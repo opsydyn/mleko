@@ -39,7 +39,7 @@ const frame = Style.make({
 });
 // Room for the props panel beside the control, once the page is wide enough.
 const split = Style.make({}).pipe(
-  Style.when(When.minWidth("760px"), { gridTemplateColumns: "minmax(0, 1fr) 260px" }),
+  Style.when(When.minWidth("760px"), { gridTemplateColumns: "minmax(0, 1fr) 300px" }),
 );
 // The faceplate the control sits on: dark, lit softly from above.
 const surface = Style.make({
@@ -61,7 +61,7 @@ const panel = Style.make({
   display: "grid",
   alignContent: "start",
   gap: "20px",
-  padding: "20px",
+  padding: "20px 16px",
   background: "#17181b",
   fontSize: "12px",
   color: dim,
@@ -87,16 +87,101 @@ const choice = Style.make({
   Style.when(When.pressed, { background: "#e8e5dd", borderColor: "#e8e5dd", color: "#131416" }),
   Style.when(When.disabled, { opacity: "0.4", cursor: "not-allowed" }),
 );
+// The event monitor: a small instrument screen, newest reading at the top.
+const rows = 6;
+const monitor = Style.make({
+  display: "grid",
+  gap: "6px",
+  padding: "8px 10px 10px",
+  borderRadius: "6px",
+  background: "linear-gradient(180deg, #0b1211, #050908)",
+  boxShadow:
+    "inset 0 1px 4px rgb(0 0 0 / 0.9), inset 0 0 0 1px rgb(255 255 255 / 0.04), 0 0.5px 0 rgb(255 255 255 / 0.12)",
+  fontFamily: "ui-monospace, monospace",
+  fontSize: "11px",
+  fontVariantNumeric: "tabular-nums",
+});
+const monitorHead = Style.make({
+  display: "flex",
+  justifyContent: "space-between",
+  alignItems: "center",
+  fontSize: "9px",
+  letterSpacing: "0.14em",
+  textTransform: "uppercase",
+  color: "#6e7681",
+});
+const lamp = Style.make({
+  display: "inline-block",
+  width: "6px",
+  height: "6px",
+  marginRight: "6px",
+  borderRadius: "50%",
+  background: "#2a2f36",
+});
+const lampLit = Style.make({ background: "#7ee787", boxShadow: "0 0 6px #7ee787" });
 const log = Style.make({
   display: "grid",
   alignContent: "start",
-  gap: "4px",
   margin: "0",
   padding: "0",
   listStyle: "none",
-  fontVariantNumeric: "tabular-nums",
-  color: ink,
-  minHeight: "108px",
+  // Six readings tall whether or not it is full, so the panel does not jump.
+  height: `${rows * 18}px`,
+  overflow: "hidden",
+});
+const line = Style.make({
+  display: "grid",
+  gridTemplateColumns: "3ch minmax(0, 1fr)",
+  gap: "8px",
+  height: "18px",
+  lineHeight: "18px",
+  paddingLeft: "6px",
+  borderLeft: "2px solid transparent",
+  whiteSpace: "nowrap",
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  color: "#e6edf3",
+});
+// The newest reading is marked; older ones dim as they sink.
+const newest = Style.make({ borderLeftColor: "#7ee787", background: "rgb(126 231 135 / 0.07)" });
+const ages = ["1", "0.78", "0.6", "0.46", "0.36", "0.28"].map((opacity) => Style.make({ opacity }));
+const idle = Style.make({ color: "#6e7681", paddingLeft: "8px", lineHeight: "18px" });
+// The colours of the code examples, so an event reads as the code that handles it.
+const tints = {
+  sequence: Style.make({ color: "#6e7681", textAlign: "right" }),
+  source: Style.make({ color: "#7ee787" }),
+  tag: Style.make({ color: "#d2a8ff" }),
+  key: Style.make({ color: "#8b949e" }),
+  number: Style.make({ color: "#79c0ff" }),
+  boolean: Style.make({ color: "#ffa657" }),
+  mark: Style.make({ color: "#6e7681" }),
+};
+
+type Token = readonly [keyof typeof tints, string];
+// Splits an event written as `Source: Tag { key: value }` into coloured parts.
+function tokens(event: string): ReadonlyArray<Token> {
+  const parts: Token[] = [];
+  const [, source, tag = "", body] = /^(?:(.+?): )?(\w+)(?: \{ (.*) \})?$/.exec(event) ?? [];
+  if (source !== undefined) parts.push(["source", source], ["mark", " \u203a "]);
+  parts.push(["tag", tag]);
+  if (body === undefined) return parts;
+  parts.push(["mark", " { "]);
+  body.split(", ").forEach((field, index) => {
+    const [key = "", value = ""] = field.split(": ");
+    if (index > 0) parts.push(["mark", ", "]);
+    parts.push(
+      ["key", key],
+      ["mark", ": "],
+      [value === "true" || value === "false" ? "boolean" : "number", value],
+    );
+  });
+  parts.push(["mark", " }"]);
+  return parts;
+}
+// An event added to the top of the log, and counted.
+const logged = (event: string) => ({
+  events: (events: ReadonlyArray<string>) => [event, ...events].slice(0, rows),
+  count: (count: number) => count + 1,
 });
 const sizes = {
   Knob: Style.make({ width: "148px" }),
@@ -150,8 +235,9 @@ const Stage = Html.component({
     ink: Schema.Literals(inkNames),
     // Which pads hold a cue.
     pads: Schema.Array(Schema.Boolean),
-    // The most recent events, newest first.
+    // The most recent events, newest first, and how many there have been in all.
     events: Schema.Array(Schema.String),
+    count: Schema.Number,
   }),
 }).make({
   init: ({ props }) => {
@@ -166,52 +252,50 @@ const Stage = Html.component({
       ink: "Material" as const,
       pads: padColors.map((_, index) => index === 0 || index === 5),
       events: [],
+      count: 0,
     };
   },
   update: {
     Changed: ($, { value }) =>
       $.evolve({
         value,
-        events: (events) =>
-          [`Changed { value: ${Number(value.toPrecision(5))} }`, ...events].slice(0, 6),
+        ...logged(`Changed { value: ${Number(value.toPrecision(5))} }`),
       }),
     Turned: ($, { turns }) =>
       $.evolve({
         value: (total) => total + turns,
-        events: (events) =>
-          [`Turned { turns: ${Number(turns.toPrecision(3))} }`, ...events].slice(0, 6),
+        ...logged(`Turned { turns: ${Number(turns.toPrecision(3))} }`),
       }),
     Held: ($, { held }) =>
       $.evolve({
         held,
-        events: (events) => [`Held { held: ${held} }`, ...events].slice(0, 6),
+        ...logged(`Held { held: ${held} }`),
       }),
     // A strike sets the pad's cue; holding the pad clears it.
     PadStruck: ($, { index, velocity }) =>
       $.evolve({
         value: velocity,
         pads: (pads) => pads.map((lit, at) => lit || at === index),
-        events: (events) =>
-          [`Pad ${index + 1}: Struck { velocity: ${velocity} }`, ...events].slice(0, 6),
+        ...logged(`P${index + 1}: Struck { velocity: ${Number(velocity.toFixed(2))} }`),
       }),
     PadHeld: ($, { index }) =>
       $.evolve({
         pads: (pads) => pads.map((lit, at) => lit && at !== index),
-        events: (events) => [`Pad ${index + 1}: Held`, ...events].slice(0, 6),
+        ...logged(`P${index + 1}: Held`),
       }),
     PadReleased: ($, { index }) =>
       $.evolve({
-        events: (events) => [`Pad ${index + 1}: Released`, ...events].slice(0, 6),
+        ...logged(`P${index + 1}: Released`),
       }),
     Armed: ($, { armed }) =>
       $.evolve({
         armed,
-        events: (events) => [`Armed { armed: ${armed} }`, ...events].slice(0, 6),
+        ...logged(`Armed { armed: ${armed} }`),
       }),
     Killed: ($, { killed }) =>
       $.evolve({
         held: killed,
-        events: (events) => [`Killed { killed: ${killed} }`, ...events].slice(0, 6),
+        ...logged(`Killed { killed: ${killed} }`),
       }),
     PickedInk: ($, { ink }) => $.evolve({ ink }),
     PickedMaterial: ($, { material }) => $.evolve({ material }),
@@ -378,16 +462,33 @@ const Stage = Html.component({
                 .value(String(model.length))
                 .on("input", ({ value }) => Message.Resized({ length: value })),
             ),
-          h.fieldset.pipe(css(group)).children(
-            h.legend.pipe(css(legend)).children("Events"),
+          h.div.pipe(css(monitor)).children(
+            h.div
+              .pipe(css(monitorHead))
+              .children(
+                h.span(h.span.pipe(css(lamp, model.count > 0 && lampLit)), "Events"),
+                h.span(`n = ${String(model.count).padStart(3, "0")}`),
+              ),
             h.ol
-              .attr("aria-live", "polite")
+              .attrs({ "aria-live": "polite", "aria-label": "Events, newest first" })
               .pipe(css(log))
               .children(
                 model.events.length === 0
-                  ? h.li.key("empty").children("Move the control")
+                  ? h.li.key("empty").pipe(css(idle)).children("waiting for input")
                   : model.events.map((event, index) =>
-                      h.li.key(`${model.events.length - index}`).children(event),
+                      h.li
+                        .key(`${model.count - index}`)
+                        .pipe(css(line, ages[index], index === 0 && newest))
+                        .children(
+                          h.span
+                            .pipe(css(tints.sequence))
+                            .children(String(model.count - index).padStart(3, "0")),
+                          h.span(
+                            tokens(event).map(([tint, text], at) =>
+                              h.span.key(`${at}`).pipe(css(tints[tint])).children(text),
+                            ),
+                          ),
+                        ),
                     ),
               ),
           ),
