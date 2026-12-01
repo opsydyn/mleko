@@ -587,13 +587,15 @@ const pushProps = (name: "Cue" | "Play", model: Model) =>
     Match.when("Cue", () => ({
       label: "Cue",
       legend: "CUE",
+      icon: "cue" as const,
       ring: rings[model.ring],
       lit: model.held,
       pulse: false,
     })),
     Match.when("Play", () => ({
       label: "Play or pause",
-      legend: "▶ ❚❚",
+      legend: "PLAY",
+      icon: "play" as const,
       ring: rings.Green,
       lit: model.running,
       pulse: !model.running,

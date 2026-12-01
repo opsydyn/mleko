@@ -1,0 +1,205 @@
+---
+import { Code } from "astro:components";
+import Shell from "../layouts/Shell.astro";
+import { iconNames, iconPaths } from "../../../../packages/effect-knobs/src/icons";
+
+const svg = (name: (typeof iconNames)[number]) =>
+  `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${iconPaths[name]}"/></svg>`;
+const usage = `import { Icon, PushButton } from "@opsydyn/effect-knobs";
+
+// Beside a label, in the colour of the text.
+h.span.children(Icon(h, "lineIn"), "Line in")
+
+// Engraved on a button's face.
+PushButton(h, {
+  props: { label: "Play or pause", legend: "PLAY", icon: "play", ring: "#39e06a", lit: true },
+  onEmit,
+})`;
+---
+
+<Shell title="Icons" wide>
+  <h1>Icons</h1>
+  <p>
+    The library's own icons, in one style. Each is a single solid piece, as if stamped from
+    sheet metal, and every detail is a thin cut with a round end that runs in from an edge.
+    They take the colour of the text beside them, so they follow a panel's ink.
+  </p>
+
+  <div class="set">
+    {
+      iconNames.map((name) => (
+        <div class="tile">
+          <span class="big" set:html={svg(name)} />
+          <span class="pixels" set:html={svg(name)} />
+          <code>{name}</code>
+        </div>
+      ))
+    }
+  </div>
+
+  <h2>Where they go</h2>
+  <div class="panels">
+    <div class="panel graphite">
+      <div class="faces">
+        {
+          (["return", "play", "pause", "stop", "cue", "record"] as const).map((name) => (
+            <span class="face" set:html={svg(name)} />
+          ))
+        }
+      </div>
+      <div class="legends">
+        {
+          iconNames.map((name) => (
+            <span class="legend">
+              <span class="small" set:html={svg(name)} />
+              {name}
+            </span>
+          ))
+        }
+      </div>
+    </div>
+    <div class="panel cream">
+      <div class="legends">
+        {
+          iconNames.map((name) => (
+            <span class="legend">
+              <span class="small" set:html={svg(name)} />
+              {name}
+            </span>
+          ))
+        }
+      </div>
+      <div class="lit">
+        {
+          (["lineIn", "headphones", "loop", "tempo", "lowPass", "highPass", "meter"] as const).map(
+            (name) => <span class="lamp" set:html={svg(name)} />,
+          )
+        }
+      </div>
+    </div>
+  </div>
+
+  <h2>Usage</h2>
+  <Code code={usage} lang="ts" theme="github-dark-default" />
+</Shell>
+
+<style>
+  .set {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+    gap: 10px;
+  }
+  .tile {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    padding: 14px 6px 10px;
+    border: 1px solid #2a2c30;
+    border-radius: 8px;
+    color: #e8e5dd;
+  }
+  .big :global(svg) {
+    display: block;
+    width: 48px;
+    height: 48px;
+  }
+  .pixels :global(svg) {
+    display: block;
+    width: 16px;
+    height: 16px;
+    color: #8d8f8a;
+  }
+  .tile code {
+    font-size: 11px;
+    color: #8d8f8a;
+  }
+  .panels {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .panel {
+    display: grid;
+    gap: 16px;
+    align-content: start;
+    padding: 18px;
+    border-radius: 14px;
+  }
+  .graphite {
+    color: #d8d5cc;
+    background: linear-gradient(180deg, #27292d, #111214);
+    border: 1px solid #1c1d20;
+  }
+  .cream {
+    color: #2a251e;
+    background: linear-gradient(180deg, #f3eddd, #cfc6ae);
+    border: 1px solid #a9a188;
+  }
+  .faces,
+  .lit {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .face {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    color: #1b1c1f;
+    background: conic-gradient(
+      from 25deg,
+      #eceef0,
+      #8b8e95 11%,
+      #dfe1e5 24%,
+      #7b7e85 38%,
+      #eef0f2 50%,
+      #8b8e95 61%,
+      #dfe1e5 74%,
+      #7b7e85 88%,
+      #eceef0
+    );
+    box-shadow:
+      0 0 0 4px #101012,
+      0 0 0 5px #3a3c41,
+      0 3px 5px rgb(0 0 0 / 0.7);
+  }
+  .face :global(svg) {
+    width: 24px;
+    height: 24px;
+  }
+  .legends {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+  }
+  .legend {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .small :global(svg) {
+    display: block;
+    width: 16px;
+    height: 16px;
+  }
+  .lamp {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 6px;
+    background: #0b1211;
+    color: #f2681d;
+    box-shadow: inset 0 1px 4px rgb(0 0 0 / 0.9);
+  }
+  .lamp :global(svg) {
+    width: 20px;
+    height: 20px;
+    filter: drop-shadow(0 0 3px rgb(242 104 29 / 0.7));
+  }
+</style>

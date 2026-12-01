@@ -2,10 +2,11 @@ import { UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { Global, Style, Var, When } from "@pleat/core";
 import { css } from "@pleat/ui";
-import { Match, Schema } from "effect";
+import { Match, Option, Schema } from "effect";
 
 import type { Builder } from "./control.ts";
 import { present, pressing, primary } from "./decide.ts";
+import { Icon, iconNames, type IconName } from "./icons.ts";
 
 // A big transport button: a metal face in a ring of light. It reports when it is
 // pressed and when it is let go. What the ring shows, and in what colour, is the
@@ -40,6 +41,8 @@ const add = (declarations: Parameters<typeof Style.make>[0]) =>
   Style.merge(Style.make(declarations));
 
 const skin = {
+  // An icon on the face, sized against the button and not the text.
+  engraving: Style.make({ display: "grid", width: "44cqi", height: "44cqi" }),
   root: Style.make({
     appearance: "none",
     border: "0",
@@ -143,6 +146,13 @@ export function buttonOn(element: Builder<Message, "button">, label: string, dow
     .on("keyup", ({ key }) => pressing(key, Message.Up()));
 }
 
+// What is on the face: the icon if there is one, and the printed legend if not.
+const engraved = <M>(h: Html.H<M>, props: { readonly legend: string; readonly icon?: IconName }) =>
+  Option.match(Option.fromUndefinedOr(props.icon), {
+    onNone: () => props.legend,
+    onSome: (name) => h.span.pipe(css(skin.engraving)).children(Icon(h, name)),
+  });
+
 export const PushButton = Html.component({
   name: "PushButton",
   props: Schema.Struct({
@@ -150,6 +160,8 @@ export const PushButton = Html.component({
     label: Schema.String,
     /** What is engraved on its face, e.g. "CUE". */
     legend: Schema.String,
+    /** One of the library's icons, engraved on the face in place of the legend. */
+    icon: Schema.optionalKey(Schema.Literals(iconNames)),
     /** The colour of the ring of light, as any CSS colour. */
     ring: Schema.String,
     lit: Schema.Boolean,
@@ -178,7 +190,7 @@ export const PushButton = Html.component({
         h.span.attr("data-lit", glowing).attr("data-pressed", held).pipe(css(skin.spill)),
         h.span.attr("data-lit", glowing).pipe(css(skin.ring)),
         h.span.attr("data-pulse", present(pulses === true)).pipe(css(skin.glow)),
-        h.span.attr("data-pressed", held).pipe(css(skin.face)).children(h.props.legend),
+        h.span.attr("data-pressed", held).pipe(css(skin.face)).children(engraved(h, h.props)),
       );
   },
 });

@@ -1,4 +1,5 @@
 import { HtmlLocator, HtmlScene } from "@effect/ui/html/testing";
+import { Locator } from "@effect/ui/testing";
 import { expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 
@@ -63,4 +64,19 @@ it.effect("lets go if focus leaves while it is held", () =>
       .blur(button)
       .emitted(ButtonEvent.Released());
   }),
+);
+
+it.effect(
+  "engraves an icon on its face in place of the legend, and is still named by its label",
+  () =>
+    Effect.gen(function* () {
+      const s = yield* HtmlScene.make(PushButton, { ...props, icon: "play" });
+      s.expect(button)
+        .toExist()
+        .expect(Locator.inside(button, Locator.tag("svg")))
+        .toHaveAttributes({ "data-icon": "play", "aria-hidden": "true" })
+        // The legend is what is printed when there is no icon: with one, it is not drawn.
+        .expect(Locator.text("CUE"))
+        .toBeAbsent();
+    }),
 );
