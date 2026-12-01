@@ -23,7 +23,13 @@ const { story } = Astro.props;
   <table>
     <tbody>
       {
-        story.control === "Jog" ? (
+        story.control === "Pads" ? (
+          <>
+            <tr><th scope="row">Press</th><td>Strikes the pad. Nearer the centre is harder; a pen or force-sensing screen uses real pressure.</td></tr>
+            <tr><th scope="row">Press and hold</th><td>Reports a hold after 450 ms.</td></tr>
+            <tr><th scope="row"><kbd>Space</kbd> / <kbd>Enter</kbd></th><td>Strikes at full velocity; releasing the key lets go.</td></tr>
+          </>
+        ) : story.control === "Jog" ? (
           <>
             <tr><th scope="row">Drag round the centre</th><td>Turns the platter with your hand.</td></tr>
             <tr><th scope="row">Flick and release</th><td>Coasts to a stop. Grabbing it again stops it at once.</td></tr>

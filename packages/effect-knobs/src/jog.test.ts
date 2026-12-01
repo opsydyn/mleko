@@ -136,7 +136,7 @@ it.effect("emits a hold and a turn for a grab and a sweep", () =>
   Effect.gen(function* () {
     const s = yield* HtmlScene.make(JogWheel, props);
     s.expectMount(Grab())
-      .mounted(Grab, { ...three, ...centre })
+      .mounted(Grab, { _tag: "Down", value: { ...three, ...centre } })
       .emitted(JogEvent.Held({ held: true }))
       .expect(wheel)
       .toHaveAttribute("data-pressed", "")
@@ -150,7 +150,11 @@ it.effect("emits a hold and a turn for a grab and a sweep", () =>
         pointerId: 1,
         pointerType: "mouse",
       })
-      .emitted(JogEvent.Turned({ turns: 0.25 }));
+      .emitted(JogEvent.Turned({ turns: 0.25 }))
+      .mounted(Grab, { _tag: "Up" })
+      .emitted(JogEvent.Held({ held: false }))
+      .expect(wheel)
+      .toHaveAttribute("data-pressed", false);
   }),
 );
 

@@ -2,9 +2,10 @@ import { Mount, UiSchema } from "@effect/ui";
 import { Html, HtmlSubscription } from "@effect/ui/html";
 import { Style, Var, When } from "@pleat/core";
 import { css } from "@pleat/ui";
-import { Effect, Queue, Schema, Stream } from "effect";
+import { Schema } from "effect";
 
 import { round } from "./control";
+import { presses } from "./press";
 import { tokens, turn } from "./skin";
 
 // An endless wheel. It has no value of its own: it reports how far it turned, in
@@ -137,39 +138,15 @@ export function step(model: Model, message: Message): Step {
   }
 }
 
-interface Grabbed {
-  readonly x: number;
-  readonly y: number;
-  readonly cx: number;
-  readonly cy: number;
-}
 // The view cannot know where the wheel is on screen, so the press is read from the
-// element itself, which also keeps the rest of the drag coming to it.
+// element itself.
 export const Grab = Mount.makeStream("JogGrab", {}, (node: HTMLElement) =>
-  Stream.callback<Grabbed>((queue) =>
-    Effect.acquireRelease(
-      Effect.sync(() => {
-        const listener = (event: PointerEvent) => {
-          if (event.button !== 0) return;
-          const box = node.getBoundingClientRect();
-          Queue.offerUnsafe(queue, {
-            x: event.clientX,
-            y: event.clientY,
-            cx: box.left + box.width / 2,
-            cy: box.top + box.height / 2,
-          });
-          // A pointer that is already gone cannot be captured; the grab still stands
-          // and simply ends when the pointer leaves the wheel.
-          try {
-            node.setPointerCapture(event.pointerId);
-          } catch {}
-        };
-        node.addEventListener("pointerdown", listener);
-        return () => node.removeEventListener("pointerdown", listener);
-      }),
-      (remove) => Effect.sync(remove),
-    ),
-  ),
+  presses(node, (event, box) => ({
+    x: event.clientX,
+    y: event.clientY,
+    cx: box.left + box.width / 2,
+    cy: box.top + box.height / 2,
+  })),
 );
 
 const step96 = 1 / 96;
@@ -302,10 +279,14 @@ export const JogWheel = Html.component({
       })
       .attr("data-pressed", pressed)
       .pipe(css(skin.root, Var.bind(turn, round(model.angle))))
-      .onMount(Grab().pipe(Mount.map((grabbed) => Message.Grabbed(grabbed))))
+      .onMount(
+        Grab().pipe(
+          Mount.map((press) =>
+            press._tag === "Down" ? Message.Grabbed(press.value) : Message.Released(),
+          ),
+        ),
+      )
       .on("pointermove", ({ x, y }) => (model.drag === null ? undefined : Message.Moved({ x, y })))
-      .on("pointerup", Message.Released())
-      .on("pointercancel", Message.Released())
       .on(
         "keydown",
         ({ key, shift }) => {

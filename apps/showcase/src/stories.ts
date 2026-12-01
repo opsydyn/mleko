@@ -4,7 +4,7 @@ export interface Story {
   readonly slug: string;
   readonly title: string;
   readonly summary: string;
-  readonly control: "Knob" | "Fader" | "Jog";
+  readonly control: "Knob" | "Fader" | "Jog" | "Pads";
   readonly label: string;
   readonly min: number;
   readonly max: number;
@@ -12,7 +12,7 @@ export interface Story {
   readonly taper: Taper;
   readonly orientation: Orientation;
   readonly length: number;
-  readonly unit: "ratio" | "decibels" | "hertz" | "balance" | "turns";
+  readonly unit: "ratio" | "decibels" | "hertz" | "balance" | "turns" | "velocity";
   readonly usage: string;
 }
 
@@ -151,6 +151,36 @@ export const stories: ReadonlyArray<Story> = [
       : Message.TouchedPlatter({ held: event.held }),
 })`,
   },
+  {
+    slug: "pads",
+    title: "Performance pads",
+    summary:
+      "Backlit rubber pads. Each reports how hard it was struck, when it has been held, and when it is let go; what a pad is lit for is up to you. Here a strike sets a cue and holding a pad clears it.",
+    control: "Pads",
+    label: "Cue pads",
+    min: 0,
+    max: 1,
+    rest: 0,
+    taper: "Linear",
+    orientation: "Vertical",
+    length: 0,
+    unit: "velocity",
+    usage: `Pad(h, {
+  key: cue.id,
+  props: {
+    label: "Cue 1",
+    status: cue.set ? "set" : "empty",
+    color: "#3aa0ff",
+    lit: cue.set,
+  },
+  onEmit: (event) =>
+    event._tag === "Struck"
+      ? Message.TriggeredCue({ id: cue.id, velocity: event.velocity })
+      : event._tag === "Held"
+        ? Message.ClearedCue({ id: cue.id })
+        : Message.ReleasedCue({ id: cue.id }),
+})`,
+  },
 ];
 
 export function format(unit: Story["unit"], value: number) {
@@ -159,6 +189,8 @@ export function format(unit: Story["unit"], value: number) {
       return (value > 0 ? "+" : "") + value.toFixed(1) + " dB";
     case "hertz":
       return value < 1000 ? value.toFixed(0) + " Hz" : (value / 1000).toFixed(1) + " kHz";
+    case "velocity":
+      return value === 0 ? "Strike a pad" : "Velocity " + value.toFixed(2);
     case "turns":
       return (value > 0 ? "+" : "") + value.toFixed(2) + " turns";
     case "ratio":
