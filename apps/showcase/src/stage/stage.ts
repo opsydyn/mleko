@@ -3,7 +3,7 @@ import { BrowserHost, Html } from "@effect/ui/html";
 import { Style, When } from "@pleat/core";
 import { css } from "@pleat/ui";
 import { Effect, Schema } from "effect";
-import { Fader, JogWheel, Knob, materialAttribute, Pad } from "effect-knobs";
+import { Fader, JogWheel, KillSwitch, Knob, materialAttribute, Pad } from "effect-knobs";
 
 import { format, stories } from "../stories";
 
@@ -99,6 +99,8 @@ const sizes = {
   Vertical: Style.make({ width: "56px" }),
   Horizontal: Style.make({ height: "56px" }),
   Jog: Style.make({ width: "min(260px, 100%)" }),
+  // Room above for the cover to swing up into.
+  Kill: Style.make({ width: "120px", marginTop: "70px" }),
   Pads: Style.make({
     display: "grid",
     gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
@@ -114,6 +116,8 @@ const Message = UiSchema.TaggedEnum({
   PadStruck: { index: Schema.Number, velocity: Schema.Number },
   PadHeld: { index: Schema.Number },
   PadReleased: { index: Schema.Number },
+  Armed: { armed: Schema.Boolean },
+  Killed: { killed: Schema.Boolean },
   PickedMaterial: { material: Schema.Literals(materials) },
   PickedTaper: { taper: Schema.Literals(tapers) },
   Resized: { length: Schema.String },
@@ -135,6 +139,7 @@ const Stage = Html.component({
     taper: Schema.Literals(tapers),
     length: Schema.Number,
     held: Schema.Boolean,
+    armed: Schema.Boolean,
     // Which pads hold a cue.
     pads: Schema.Array(Schema.Boolean),
     // The most recent events, newest first.
@@ -149,6 +154,7 @@ const Stage = Html.component({
       taper: story.taper,
       length: story.length,
       held: false,
+      armed: false,
       pads: padColors.map((_, index) => index === 0 || index === 5),
       events: [],
     };
@@ -188,6 +194,16 @@ const Stage = Html.component({
       $.evolve({
         events: (events) => [`Pad ${index + 1}: Released`, ...events].slice(0, 6),
       }),
+    Armed: ($, { armed }) =>
+      $.evolve({
+        armed,
+        events: (events) => [`Armed { armed: ${armed} }`, ...events].slice(0, 6),
+      }),
+    Killed: ($, { killed }) =>
+      $.evolve({
+        held: killed,
+        events: (events) => [`Killed { killed: ${killed} }`, ...events].slice(0, 6),
+      }),
     PickedMaterial: ($, { material }) => $.evolve({ material }),
     PickedTaper: ($, { taper }) => $.evolve({ taper }),
     Resized: ($, { length }) => {
@@ -200,7 +216,14 @@ const Stage = Html.component({
   view: (h, model) => {
     const story = storyOf(h.props.slug);
     const valueText =
-      format(story.unit, model.value) + (story.control === "Jog" && model.held ? " · held" : "");
+      story.control === "Kill"
+        ? model.held
+          ? "Killing"
+          : model.armed
+            ? "Armed"
+            : "Guard closed"
+        : format(story.unit, model.value) +
+          (story.control === "Jog" && model.held ? " · held" : "");
     const range = {
       label: story.label,
       valueText,
@@ -212,44 +235,54 @@ const Stage = Html.component({
     };
     const onEmit = ({ value }: { readonly value: number }) => Message.Changed({ value });
     const control =
-      story.control === "Pads"
-        ? h.div.pipe(css(sizes.Pads)).children(
-            padColors.map((color, index) =>
-              Pad(h, {
-                key: String(index),
-                props: {
-                  label: `Cue ${index + 1}`,
-                  status: model.pads[index] ? "set" : "empty",
-                  color,
-                  lit: model.pads[index] === true,
-                },
-                onEmit: (event) =>
-                  event._tag === "Struck"
-                    ? Message.PadStruck({ index, velocity: event.velocity })
-                    : event._tag === "Held"
-                      ? Message.PadHeld({ index })
-                      : Message.PadReleased({ index }),
-              }),
-            ),
+      story.control === "Kill"
+        ? h.div.pipe(css(sizes.Kill)).children(
+            KillSwitch(h, {
+              props: { label: story.label },
+              onEmit: (event) =>
+                event._tag === "Armed"
+                  ? Message.Armed({ armed: event.armed })
+                  : Message.Killed({ killed: event.killed }),
+            }),
           )
-        : story.control === "Jog"
-          ? h.div.pipe(css(sizes.Jog)).children(
-              JogWheel(h, {
-                props: { label: story.label, valueText },
-                onEmit: (event) =>
-                  event._tag === "Turned"
-                    ? Message.Turned({ turns: event.turns })
-                    : Message.Held({ held: event.held }),
-              }),
-            )
-          : story.control === "Knob"
-            ? h.div.pipe(css(sizes.Knob)).children(Knob(h, { props: range, onEmit }))
-            : h.div.pipe(css(sizes[story.orientation])).children(
-                Fader(h, {
-                  props: { ...range, orientation: story.orientation, length: model.length },
-                  onEmit,
+        : story.control === "Pads"
+          ? h.div.pipe(css(sizes.Pads)).children(
+              padColors.map((color, index) =>
+                Pad(h, {
+                  key: String(index),
+                  props: {
+                    label: `Cue ${index + 1}`,
+                    status: model.pads[index] ? "set" : "empty",
+                    color,
+                    lit: model.pads[index] === true,
+                  },
+                  onEmit: (event) =>
+                    event._tag === "Struck"
+                      ? Message.PadStruck({ index, velocity: event.velocity })
+                      : event._tag === "Held"
+                        ? Message.PadHeld({ index })
+                        : Message.PadReleased({ index }),
                 }),
-              );
+              ),
+            )
+          : story.control === "Jog"
+            ? h.div.pipe(css(sizes.Jog)).children(
+                JogWheel(h, {
+                  props: { label: story.label, valueText },
+                  onEmit: (event) =>
+                    event._tag === "Turned"
+                      ? Message.Turned({ turns: event.turns })
+                      : Message.Held({ held: event.held }),
+                }),
+              )
+            : story.control === "Knob"
+              ? h.div.pipe(css(sizes.Knob)).children(Knob(h, { props: range, onEmit }))
+              : h.div.pipe(css(sizes[story.orientation])).children(
+                  Fader(h, {
+                    props: { ...range, orientation: story.orientation, length: model.length },
+                    onEmit,
+                  }),
+                );
     const pick = <A extends string>(
       title: string,
       options: ReadonlyArray<A>,
@@ -285,6 +318,7 @@ const Stage = Html.component({
             ),
           story.control !== "Jog" &&
             story.control !== "Pads" &&
+            story.control !== "Kill" &&
             pick(
               "Taper",
               tapers,

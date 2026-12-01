@@ -23,7 +23,15 @@ const { story } = Astro.props;
   <table>
     <tbody>
       {
-        story.control === "Pads" ? (
+        story.control === "Kill" ? (
+          <>
+            <tr><th scope="row">Press the guard</th><td>Opens it. Press it again to close.</td></tr>
+            <tr><th scope="row">Press and hold the switch</th><td>Kills for as long as it is held. Only possible with the guard open.</td></tr>
+            <tr><th scope="row"><kbd>Space</kbd> / <kbd>Enter</kbd></th><td>The same, on whichever of the two has focus.</td></tr>
+            <tr><th scope="row"><kbd>Esc</kbd>, or moving focus away</th><td>Closes the guard, releasing the switch first.</td></tr>
+            <tr><th scope="row">Four seconds untouched</th><td>The guard closes by itself.</td></tr>
+          </>
+        ) : story.control === "Pads" ? (
           <>
             <tr><th scope="row">Press</th><td>Strikes the pad. Nearer the centre is harder; a pen or force-sensing screen uses real pressure.</td></tr>
             <tr><th scope="row">Press and hold</th><td>Reports a hold after 450 ms.</td></tr>

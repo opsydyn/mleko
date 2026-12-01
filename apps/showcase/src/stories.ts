@@ -4,7 +4,7 @@ export interface Story {
   readonly slug: string;
   readonly title: string;
   readonly summary: string;
-  readonly control: "Knob" | "Fader" | "Jog" | "Pads";
+  readonly control: "Knob" | "Fader" | "Jog" | "Pads" | "Kill";
   readonly label: string;
   readonly min: number;
   readonly max: number;
@@ -179,6 +179,28 @@ export const stories: ReadonlyArray<Story> = [
       : event._tag === "Held"
         ? Message.ClearedCue({ id: cue.id })
         : Message.ReleasedCue({ id: cue.id }),
+})`,
+  },
+  {
+    slug: "kill",
+    title: "Kill switch",
+    summary:
+      "A red kill switch under an opaque guard. Opening the guard never fires it: that takes a second press, and the kill lasts only while the switch is held. Left alone, the guard closes itself.",
+    control: "Kill",
+    label: "Kill audio",
+    min: 0,
+    max: 1,
+    rest: 0,
+    taper: "Linear",
+    orientation: "Vertical",
+    length: 0,
+    unit: "ratio",
+    usage: `KillSwitch(h, {
+  props: { label: "Kill audio" },
+  onEmit: (event) =>
+    event._tag === "Killed"
+      ? Message.CutAudio({ cut: event.killed })
+      : Message.GuardMoved({ open: event.armed }),
 })`,
   },
 ];

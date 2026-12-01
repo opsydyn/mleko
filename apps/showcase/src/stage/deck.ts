@@ -3,7 +3,15 @@ import { BrowserHost, Html } from "@effect/ui/html";
 import { Style, When } from "@pleat/core";
 import { css } from "@pleat/ui";
 import { Effect, Schema } from "effect";
-import { Fader, JogWheel, Knob, materialAttribute, Pad, type Material } from "effect-knobs";
+import {
+  Fader,
+  JogWheel,
+  KillSwitch,
+  Knob,
+  materialAttribute,
+  Pad,
+  type Material,
+} from "effect-knobs";
 
 const sides = ["A", "B"] as const;
 type Side = (typeof sides)[number];
@@ -133,6 +141,15 @@ const cross = Style.make({
   height: "62px",
   gridTemplateRows: "40px auto",
 });
+const kill = Style.make({
+  gridColumn: "1 / -1",
+  display: "grid",
+  justifyItems: "center",
+  gap: "8px",
+  // Room above for the cover to swing up into.
+  paddingTop: "34px",
+});
+const killBox = Style.make({ width: "58px" });
 const heading = Style.make({ color: ink, fontSize: "11px" });
 
 const Message = UiSchema.TaggedEnum({
@@ -141,6 +158,7 @@ const Message = UiSchema.TaggedEnum({
   Touched: { side: Schema.Literals(sides), held: Schema.Boolean },
   Struck: { side: Schema.Literals(sides), index: Schema.Number },
   Cleared: { side: Schema.Literals(sides), index: Schema.Number },
+  Killed: { killed: Schema.Boolean },
 });
 
 const start = (side: Side) => [
@@ -158,6 +176,8 @@ const Deck = Html.component({
     position: Schema.Struct({ A: Schema.Number, B: Schema.Number }),
     touched: Schema.Struct({ A: Schema.Boolean, B: Schema.Boolean }),
     cues: Schema.Struct({ A: Schema.Array(Schema.Boolean), B: Schema.Array(Schema.Boolean) }),
+    // True while the kill switch is held: both decks show their output cut.
+    killed: Schema.Boolean,
   }),
 }).make({
   init: () => ({
@@ -168,6 +188,7 @@ const Deck = Html.component({
       A: padColors.map((_, index) => index < 3),
       B: padColors.map((_, index) => index === 0 || index === 4),
     },
+    killed: false,
   }),
   update: {
     Set: ($, { name, value }) => $.evolve({ values: (values) => ({ ...values, [name]: value }) }),
@@ -185,6 +206,7 @@ const Deck = Html.component({
       $.evolve({
         cues: (cues) => ({ ...cues, [side]: cues[side].map((set, at) => set || at === index) }),
       }),
+    Killed: ($, { killed }) => $.evolve({ killed }),
     Cleared: ($, { side, index }) =>
       $.evolve({
         cues: (cues) => ({ ...cues, [side]: cues[side].map((set, at) => set && at !== index) }),
@@ -261,7 +283,9 @@ const Deck = Html.component({
           h.div
             .pipe(css(screen))
             .children(
-              h.span(`Deck ${side}${model.touched[side] ? " · hold" : ""}`),
+              h.span(
+                `Deck ${side}${model.killed ? " · cut" : model.touched[side] ? " · hold" : ""}`,
+              ),
               h.span(position),
               h.span(tempoText(tempo)),
             ),
@@ -344,6 +368,16 @@ const Deck = Html.component({
                 onEmit: set("crossfader"),
               }),
               h.span(`Crossfader · ${balance(crossfader)}`),
+            ),
+            h.div.pipe(css(kill)).children(
+              h.div.pipe(css(killBox)).children(
+                KillSwitch(h, {
+                  props: { label: "Kill audio" },
+                  onEmit: (event) =>
+                    event._tag === "Killed" ? Message.Killed({ killed: event.killed }) : undefined,
+                }),
+              ),
+              h.span(model.killed ? "Kill · cut" : "Kill"),
             ),
           ),
         deck("B"),
