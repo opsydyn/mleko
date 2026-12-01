@@ -1,6 +1,6 @@
 # Rework the GPU packages: typed diagnostics, one error channel, one uniform layout
 
-Proposed, 2026-12-01; amended the same day to begin with a Schema for the preset. Not yet accepted. Companion to [0006](0006-audio-in-idiomatic-effect.md), which does the same for audio.
+Accepted, 2026-12-01; amended the same day to begin with a Schema for the preset, and to favour newtypes and optics. Companion to [0006](0006-audio-in-idiomatic-effect.md), which does the same for audio.
 
 ## Context
 
@@ -47,6 +47,20 @@ Rework the three packages in six steps. Each can be released alone, and each is 
 
 **Step 6. The validator gives reasons, and stages have keys.** Each rule fails with its own tagged reason. A stage carries an explicit key, and the pipeline cache uses it.
 
+**Throughout: newtypes for quantities, optics for the preset and the plan.**
+
+These packages also pass different quantities as bare `number`s: a frame count, a width in pixels, a uniform's slot, a time in seconds, a count of floats in a buffer. `fill(tick, width, height, uniforms, storage)` takes three of them in a row. Each becomes a newtype (`Tick`, `Pixels`, `Seconds`, `Slot`, `Floats`), as [0006](0006-audio-in-idiomatic-effect.md) does for audio, and for the same reason: the distinction costs nothing at run time, so it can be kept even in `step` and `fill`.
+
+Optics fit two of the steps directly.
+
+- **The preset (step 1).** A preset is a deep struct: scalars, four shapes, four waves, code blocks. A lens per setting is derived from the Schema, a traversal reaches the same setting across all four shapes or waves, and a prism reaches a shape only when it is enabled. Equations that assign to a setting each frame become `modify` through that setting's lens, in place of writing into a record by name.
+- **The uniforms (step 3).** The one description of the uniforms is a list of entries, each a name, a WGSL type and an optic into the preset or the frame's signals. Producing the WGSL struct reads the names and types; filling the buffer reads through the optics. The table and the Schema cannot drift apart, because an optic into a setting that does not exist does not compile.
+- **The plan (step 5).** The per-frame plan is built by updating a small struct of targets and passes, which is again lenses in place of spreads.
+
+Optics are for building and updating descriptions: the preset, the uniform table, the plan. They are not used inside `step` or `fill`, where an update per frame per field would allocate. There the optics are applied once, when a preset is loaded, to produce the plain function that `fill` then calls.
+
+Both come from the installed `effect` 4.1.6. `Optic` is marked stable. `Newtype` is marked unstable, and its wrap and unwrap are identity casts: the distinction exists only in the type checker and nothing is allocated, which is what allows it inside loops that must not allocate.
+
 `ui-webgpu` needs little: its host is mutable because Effect UI's host interface is. It gains tests for the 13 mutants that survive, and its hand-written checks of a stage and a frame input are replaced by the ones `@widmo/webgpu` exports.
 
 The perturbations move out of `firstLightInput` into the test that uses them, and the fixture import becomes a parameter.
@@ -66,6 +80,8 @@ The perturbations move out of `firstLightInput` into the test that uses them, an
 - The Schema records what we accept, not everything MilkDrop defines. It was checked against one collection of 552 presets; a preset from elsewhere may use a setting it lacks, and will be told so by name.
 - Step 3 changes how shaders are assembled. The generated WGSL must be compared, text for text, with what is written today before the hand-written version is removed.
 - The packages will import more of Effect, so the repository's lint rules will apply to more of their code. `step`, `fill` and the interpreters' inner loops need the same recorded exemption as the audio render loop.
+- `Newtype` is marked unstable in Effect 4.1.6, so its API may change under us. The exposure is an interface declaration per quantity and calls to `Newtype.value` and `Newtype.makeIso`; `Brand` is the fallback.
+- Deriving a lens per setting from the Schema ties this code to how Effect relates Schemas and optics (`Schema.toIso` and the `key` and `tag` combinators). If a derived optic proves awkward for a nested or optional setting, a hand-written lens for that setting is acceptable, and is still checked against the Schema's type.
 - `bun run mutants` now runs mutant.cafe over every package, so each step can be measured against the table above.
 
 ## Follow-ups and review

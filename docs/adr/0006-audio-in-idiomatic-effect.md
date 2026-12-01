@@ -1,6 +1,6 @@
 # Rework the audio package as Effect services around an imperative audio thread
 
-Proposed, 2026-12-01. Not yet accepted. Builds on [0004](0004-platter-playback.md); the platter model and the worklet stay.
+Accepted, 2026-12-01; amended the same day to favour newtypes and optics. Builds on [0004](0004-platter-playback.md); the platter model and the worklet stay.
 
 ## Context
 
@@ -40,6 +40,22 @@ Make the audio package idiomatic Effect everywhere except inside the loops that 
 - In the player, loading a file and starting playback become Commands. Interruption replaces the revision counters and the `closed` flag: a load that has been overtaken is cancelled, not allowed to finish and then ignored. The position feed and the meters become Subscriptions.
 - `estimateBpm` returns an `Option`. Whether it also moves off the main thread is left for when it is measured to matter.
 
+**Throughout: newtypes for quantities, optics for updates.**
+
+The package passes many different quantities around as bare `number`s, and the bugs that invites are the ones a type can stop. `platter.position` is in samples, a command's `seconds` is in seconds, and `apply` converts between them with `command.seconds * sampleRate` wherever it remembers to. A fader's travel and the gain it becomes are both a number from 0 to 1. A newtype makes each of these its own type at no cost at run time.
+
+- `Samples`, `Seconds` and `Rate` (samples of buffer per sample of output) for the platter and its commands, with one named conversion between samples and seconds.
+- `Level` (a fader's travel) and `Gain` (what is multiplied into the signal), so `levelGain` is the only way from one to the other.
+- `Hertz` for the filter, and `Jump` for the number that tells a report from before a seek from one after it.
+
+A newtype says what a number is, not that it is in range. Where a range must hold at a boundary, such as a level within 0 to 1 arriving from a control, the Schema for that message checks it; inside the package the newtype is enough.
+
+Step 1 makes `step` return a new platter, and that is where optics come in. A platter is a struct, a hand on the record is an optional part of it, and each command changes one or two fields. A lens per field (`Optic.id<Platter>().key("rate")`) and a prism for the part that exists only while a hand is following replace the object spreads that pure updates otherwise need, and name what each command touches. The same lenses give the tests a way to say "this command changes only these fields". `Newtype.makeIso` is itself an optic, so a lens can focus through a `Seconds` to the number inside it where arithmetic needs it.
+
+Optics are not used in `render`, the analysis or the tempo estimate. An optic builds a new value on every update, which is the allocation those loops exist to avoid; they keep assigning to fields. Newtypes are used there, because they cost nothing.
+
+Both come from the installed `effect` 4.1.6. `Optic` is marked stable. `Newtype` is marked unstable, and its wrap and unwrap are identity casts: the distinction exists only in the type checker and nothing is allocated, which is what allows it inside loops that must not allocate.
+
 `createAnalysis` is not changed. It is called every frame by the renderer, it is correct against the native reference ([0001](0001-first-light.md)), and its loops are the same kind of code as `render`.
 
 ## Alternatives
@@ -57,6 +73,8 @@ Make the audio package idiomatic Effect everywhere except inside the loops that 
 - The audio thread still holds its own copy of the samples, and the page still learns the position a few milliseconds late. Neither is addressed here; both are recorded in [0004](0004-platter-playback.md).
 - Importing Schema types into `platter.ts` must not pull the Effect runtime into the worklet bundle. A check on the built worklet's size goes into the package's tests so that a stray runtime import fails loudly.
 - The audio package gains `effect` as a dependency. Today it has none.
+- `Newtype` is marked unstable in Effect 4.1.6, so its API may change under us. The exposure is small: an interface declaration per quantity and calls to `Newtype.value` and `Newtype.makeIso`. If it moves, `Brand` is the fallback, at the cost of a constructor call where a newtype has a cast.
+- Tests and callers must build quantities through the isos. That is a little more to type in a test, and it is the point: a test can no longer pass seconds where samples are wanted.
 - Once the files import Effect, the repository's lint rules apply to them, including `no-if-statement` and `no-ternary`. `render`, the analysis and the tempo estimate will need a recorded exemption: they are loops over samples, and matching per sample is the allocation this decision exists to avoid.
 
 ## Follow-ups and review
