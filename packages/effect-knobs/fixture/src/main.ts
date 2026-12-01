@@ -1,6 +1,6 @@
 import { UiSchema } from "@effect/ui";
 import { BrowserHost, Html } from "@effect/ui/html";
-import { Effect, Schema } from "effect";
+import { Effect, Schema, Boolean as Bool } from "effect";
 import { HeadlessButton, Knob, Panel } from "@opsydyn/effect-knobs";
 
 // A project that is not this workspace: it has only the packed tarball and the peers.
@@ -40,17 +40,15 @@ const App = Html.component({
         props: { label: "Cue" },
         onEmit: ({ _tag }) => Message.Pushed({ down: _tag === "Pressed" }),
         view: (headlessButton) =>
-          headlessButton.root(h.button).children(model.down ? "down" : "up"),
+          headlessButton
+            .root(h.button)
+            .children(Bool.match(model.down, { onTrue: () => "down", onFalse: () => "up" })),
       }),
       h.output.attr("id", "gain").children(model.gain.toFixed(1)),
     ),
 });
 
-Effect.runFork(
-  Effect.scoped(
-    Effect.gen(function* () {
-      yield* BrowserHost.mountEffect(App, {}, document.querySelector<HTMLElement>("#app")!);
-      yield* Effect.never;
-    }),
-  ),
-);
+Effect.gen(function* () {
+  yield* BrowserHost.mountEffect(App, {}, document.querySelector<HTMLElement>("#app")!);
+  yield* Effect.never;
+}).pipe(Effect.scoped, Effect.runFork);

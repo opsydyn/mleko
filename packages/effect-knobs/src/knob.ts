@@ -1,10 +1,9 @@
 import { Html } from "@effect/ui/html";
 import { Style, Var } from "@pleat/core";
 import { css } from "@pleat/ui";
-import { Schema } from "effect";
+import { Schema, Array as Arr } from "effect";
 
 import * as control from "./control.ts";
-import { ticked } from "./feedback.ts";
 import { Scale, scaleInset } from "./scale.ts";
 import * as skin from "./skin.ts";
 
@@ -40,12 +39,9 @@ export const Knob = Html.component({
   init: ({ props }) => control.init(props),
   update: ($, message) => {
     const next = control.step($.model, $.props, message, fullTravel);
-    const set = $.set(next.model);
-    const told =
-      next.request === undefined
-        ? set
-        : set.emit(control.ControlEvent.Changed({ value: next.request }));
-    return next.landed && $.props.feedback ? told.run(ticked()) : told;
+    return $.set(next.model)
+      .emit(...control.changes(next))
+      .run(...control.ticks(next, $.props));
   },
   subscriptions: ({ model, props }) => control.subscriptions(model, props),
   view: (h, model) => {
@@ -70,8 +66,10 @@ export const Knob = Html.component({
       );
     const { scale } = h.props;
     // With a scale, the knob draws itself smaller, inside the room its markings need.
-    return scale === undefined || scale.length === 0
-      ? dial.children(parts)
-      : dial.children(Scale(h, h.props, scale), h.div.pipe(css(body)).children(parts));
+    return Arr.match(scale ?? [], {
+      onEmpty: () => dial.children(parts),
+      onNonEmpty: (marks) =>
+        dial.children(Scale(h, h.props, marks), h.div.pipe(css(body)).children(parts)),
+    });
   },
 });

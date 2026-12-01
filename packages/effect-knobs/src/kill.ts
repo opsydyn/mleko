@@ -2,9 +2,10 @@ import { UiSchema } from "@effect/ui";
 import { Html, HtmlSubscription } from "@effect/ui/html";
 import { Style, Var, When } from "@pleat/core";
 import { css } from "@pleat/ui";
-import { Schema } from "effect";
+import { Boolean as Bool, Match, Option, Schema } from "effect";
 
 import { round, type Builder, type Div } from "./control.ts";
+import { position, present, pressing, primary, spelled } from "./decide.ts";
 import { atRest, spring } from "./motion.ts";
 import { tokens } from "./skin.ts";
 
@@ -58,85 +59,108 @@ export interface Step {
   readonly events: ReadonlyArray<KillEvent>;
 }
 
-// The guard closes. A switch still held under it is released first.
-const disarm = (model: Model): Step => ({
-  model: { ...model, armed: false, pressed: false, idle: 0 },
-  events: [
-    ...(model.pressed ? [KillEvent.Killed({ killed: false })] : []),
-    KillEvent.Armed({ armed: false }),
-  ],
-});
-
 // A latching switch stays thrown until it is pressed again, so whether it is thrown is
 // the caller's to hold and to pass back in.
 export interface Latch {
   readonly killed: boolean;
 }
 
-// The guard closes on a latching switch, which switches it off, as a real guard does.
-const closeLatch = (model: Model, latch: Latch): Step => ({
-  model: { ...model, armed: false, pressed: false, idle: 0 },
-  events: [
-    ...(latch.killed ? [KillEvent.Killed({ killed: false })] : []),
-    KillEvent.Armed({ armed: false }),
-  ],
-});
+const still = (model: Model): Step => ({ model, events: [] });
+const thrown = (latch: Latch | undefined) => latch?.killed === true;
+
+// The guard closes. Whatever is killing under it stops first: a momentary switch that
+// is still held, or a latch that is thrown, which a real guard switches off as it shuts.
+const close = (model: Model, latch: Latch | undefined): Step => {
+  const killing = Option.match(Option.fromUndefinedOr(latch), {
+    onNone: () => model.pressed,
+    onSome: ({ killed }) => killed,
+  });
+  const armed = KillEvent.Armed({ armed: false });
+  return {
+    model: { ...model, armed: false, pressed: false, idle: 0 },
+    events: Bool.match(killing, {
+      onTrue: () => [KillEvent.Killed({ killed: false }), armed],
+      onFalse: () => [armed],
+    }),
+  };
+};
+
+const frame = (model: Model, delta: number, latch: Latch | undefined): Step => {
+  const target = position(model.armed);
+  const swing = Bool.match(model.reducedMotion, {
+    onTrue: () => ({ position: target, velocity: 0 }),
+    onFalse: () => spring({ position: model.lift, velocity: model.velocity }, target, delta),
+  });
+  const moved = { ...model, lift: swing.position, velocity: swing.velocity };
+  // Waiting is measured in real time, so a slow frame counts in full.
+  const idle = model.idle + Math.max(delta, 0);
+  return Match.value({
+    // The guard stays open over a held switch or a thrown latch.
+    counting: model.armed && !model.pressed && !thrown(latch),
+    due: idle >= autoCloseMs,
+  }).pipe(
+    Match.when({ counting: false }, () => still(moved)),
+    Match.when({ due: false }, () => still({ ...moved, idle })),
+    Match.orElse(() => close(moved, latch)),
+  );
+};
+
+const coverPressed = (model: Model, latch: Latch | undefined): Step =>
+  Bool.match(model.armed, {
+    onTrue: () => close(model, latch),
+    onFalse: () => ({
+      model: { ...model, armed: true, idle: 0 },
+      events: [KillEvent.Armed({ armed: true })],
+    }),
+  });
+
+const switchDown = (model: Model, latch: Latch | undefined): Step =>
+  Bool.match(model.armed && !model.pressed, {
+    onFalse: () => still(model),
+    onTrue: () => ({
+      model: { ...model, pressed: true, idle: 0 },
+      // A momentary switch kills; a latching one flips whatever it was.
+      events: [KillEvent.Killed({ killed: !thrown(latch) })],
+    }),
+  });
+
+// Letting go ends a momentary kill and leaves a latch as it is.
+const letGo = (model: Model, latch: Latch | undefined): Step => {
+  const events = Option.match(Option.fromUndefinedOr(latch), {
+    onNone: () => [KillEvent.Killed({ killed: false })],
+    onSome: () => [],
+  });
+  return { model: { ...model, pressed: false, idle: 0 }, events };
+};
+const switchUp = (model: Model, latch: Latch | undefined): Step =>
+  Bool.match(model.pressed, {
+    onFalse: () => still(model),
+    onTrue: () => letGo(model, latch),
+  });
+
+// Escape and a wandering focus must not undo a kill that was thrown on purpose.
+const dismissed = (model: Model, latch: Latch | undefined): Step =>
+  Bool.match(model.armed && !thrown(latch), {
+    onTrue: () => close(model, latch),
+    onFalse: () => still(model),
+  });
 
 /** `latch` is given for a latching switch and left out for a momentary one. */
-export function step(model: Model, message: Message, latch?: Latch): Step {
-  switch (message._tag) {
-    case "CoverPressed":
-      return model.armed
-        ? latch === undefined
-          ? disarm(model)
-          : closeLatch(model, latch)
-        : {
-            model: { ...model, armed: true, idle: 0 },
-            events: [KillEvent.Armed({ armed: true })],
-          };
-    case "SwitchDown":
-      return !model.armed || model.pressed
-        ? { model, events: [] }
-        : {
-            model: { ...model, pressed: true, idle: 0 },
-            // A momentary switch kills; a latching one flips whatever it was.
-            events: [KillEvent.Killed({ killed: latch === undefined ? true : !latch.killed })],
-          };
-    case "SwitchUp":
-      return model.pressed
-        ? {
-            model: { ...model, pressed: false, idle: 0 },
-            // Letting go ends a momentary kill and leaves a latch as it is.
-            events: latch === undefined ? [KillEvent.Killed({ killed: false })] : [],
-          }
-        : { model, events: [] };
-    case "Dismissed":
-      // Escape and a wandering focus must not undo a kill that was thrown on purpose.
-      if (!model.armed || latch?.killed) return { model, events: [] };
-      return latch === undefined ? disarm(model) : closeLatch(model, latch);
-    case "Frame": {
-      const target = model.armed ? 1 : 0;
-      const swing = model.reducedMotion
-        ? { position: target, velocity: 0 }
-        : spring({ position: model.lift, velocity: model.velocity }, target, message.delta);
-      const moved = { ...model, lift: swing.position, velocity: swing.velocity };
-      // The guard stays open over a held switch or a thrown latch.
-      if (!model.armed || model.pressed || latch?.killed) return { model: moved, events: [] };
-      // Waiting is measured in real time, so a slow frame counts in full.
-      const idle = model.idle + Math.max(message.delta, 0);
-      if (idle < autoCloseMs) return { model: { ...moved, idle }, events: [] };
-      return latch === undefined ? disarm(moved) : closeLatch(moved, latch);
-    }
-    case "Motion":
-      return { model: { ...model, reducedMotion: message.reduced }, events: [] };
-  }
-}
+export const step = (model: Model, message: Message, latch?: Latch): Step =>
+  Message.match(message, {
+    CoverPressed: () => coverPressed(model, latch),
+    SwitchDown: () => switchDown(model, latch),
+    SwitchUp: () => switchUp(model, latch),
+    Dismissed: () => dismissed(model, latch),
+    Frame: ({ delta }) => frame(model, delta, latch),
+    Motion: ({ reduced }) => still({ ...model, reducedMotion: reduced }),
+  });
 
 // Frames are needed while the cover is swinging or an open guard is counting down. A
 // guard held open by a thrown latch is doing neither.
 const animating = (model: Model, latch?: Latch) =>
-  (model.armed && !latch?.killed) ||
-  !atRest({ position: model.lift, velocity: model.velocity }, model.armed ? 1 : 0);
+  (model.armed && !thrown(latch)) ||
+  !atRest({ position: model.lift, velocity: model.velocity }, position(model.armed));
 
 const lift = Var.number("kill-lift");
 const pressed = When.data("pressed");
@@ -249,7 +273,11 @@ const skin = {
 export const latchOf = (props: {
   readonly latching?: boolean;
   readonly killed?: boolean;
-}): Latch | undefined => (props.latching ? { killed: props.killed === true } : undefined);
+}): Latch | undefined =>
+  Bool.match(props.latching === true, {
+    onTrue: () => ({ killed: props.killed === true }),
+    onFalse: () => undefined,
+  });
 
 export const subscriptions = (model: Model, latch: Latch | undefined) => [
   HtmlSubscription.onMediaQuery(reducedMotion, (reduced) => Message.Motion({ reduced })),
@@ -257,13 +285,14 @@ export const subscriptions = (model: Model, latch: Latch | undefined) => [
 ];
 
 /** A thrown latch looks held down with no finger on it. */
-export const heldDown = (model: Model, latch: Latch | undefined) =>
-  model.pressed || latch?.killed === true;
+export const heldDown = (model: Model, latch: Latch | undefined) => model.pressed || thrown(latch);
 
 /** What holds the guard and the switch: focus leaving both closes the guard. */
 export const killRootOn = (element: Div<Message>) =>
   // Focus moving between the guard and the switch stays inside; anywhere else closes it.
-  element.on("focusout", ({ within }) => (within ? undefined : Message.Dismissed()));
+  element.on("focusout", ({ within }) =>
+    Bool.match(within, { onTrue: () => undefined, onFalse: () => Message.Dismissed() }),
+  );
 
 /** The switch's semantics and input, put on a `button` of the caller's. */
 export function killButtonOn(
@@ -272,15 +301,19 @@ export function killButtonOn(
   model: Model,
   latch: Latch | undefined,
 ) {
-  const fires = (key: string) => key === " " || key === "Enter";
   return (
     element
       .attrs({ type: "button", "aria-label": label })
-      .attr("aria-pressed", latch === undefined ? undefined : latch.killed ? "true" : "false")
+      .attr(
+        "aria-pressed",
+        Option.getOrUndefined(
+          Option.map(Option.fromUndefinedOr(latch), ({ killed }) => spelled(killed)),
+        ),
+      )
       // Under a closed guard the switch cannot be reached by pointer, key or reader.
-      .attr("inert", model.armed ? undefined : "")
-      .attr("data-pressed", heldDown(model, latch) ? "" : undefined)
-      .on("pointerdown", ({ button }) => (button === 0 ? Message.SwitchDown() : undefined), {
+      .attr("inert", present(!model.armed))
+      .attr("data-pressed", present(heldDown(model, latch)))
+      .on("pointerdown", ({ button }) => primary(button, Message.SwitchDown()), {
         capturePointer: true,
       })
       .on("pointerup", Message.SwitchUp())
@@ -288,10 +321,14 @@ export function killButtonOn(
       .on(
         "keydown",
         ({ key }) =>
-          fires(key) ? Message.SwitchDown() : key === "Escape" ? Message.Dismissed() : undefined,
+          Match.value(key).pipe(
+            Match.whenOr(" ", "Enter", () => Message.SwitchDown()),
+            Match.when("Escape", () => Message.Dismissed()),
+            Match.orElse(() => undefined),
+          ),
         { preventDefault: true },
       )
-      .on("keyup", ({ key }) => (fires(key) ? Message.SwitchUp() : undefined))
+      .on("keyup", ({ key }) => pressing(key, Message.SwitchUp()))
   );
 }
 
@@ -301,10 +338,15 @@ export const killGuardOn = (element: Builder<Message, "button">, label: string, 
     .attrs({
       type: "button",
       "aria-label": `${label} guard`,
-      "aria-expanded": model.armed ? "true" : "false",
+      "aria-expanded": spelled(model.armed),
     })
     .on("click", Message.CoverPressed())
-    .on("keydown", ({ key }) => (key === "Escape" ? Message.Dismissed() : undefined));
+    .on("keydown", ({ key }) =>
+      Match.value(key).pipe(
+        Match.when("Escape", () => Message.Dismissed()),
+        Match.orElse(() => undefined),
+      ),
+    );
 
 export const KillSwitch = Html.component({
   name: "KillSwitch",
@@ -327,7 +369,7 @@ export const KillSwitch = Html.component({
   subscriptions: ({ model, props }) => subscriptions(model, latchOf(props)),
   view: (h, model) => {
     const latch = latchOf(h.props);
-    const held = heldDown(model, latch) ? "" : undefined;
+    const held = present(heldDown(model, latch));
     return killRootOn(h.div.pipe(css(skin.root, Var.bind(lift, round(model.lift))))).children(
       h.div.pipe(css(skin.bay)),
       h.div.attr("data-pressed", held).pipe(css(skin.floor)),

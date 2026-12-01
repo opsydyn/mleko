@@ -5,7 +5,6 @@ import { Schema } from "effect";
 
 import * as choice from "./choice.ts";
 import { round } from "./control.ts";
-import { ticked } from "./feedback.ts";
 import * as skin from "./skin.ts";
 
 // A knob that clicks between named positions, with those names printed round it.
@@ -127,15 +126,9 @@ export const Selector = Html.component({
   init: ({ props }) => choice.init(props),
   update: ($, message) => {
     const next = choice.step($.model, $.props, message, gearing);
-    const set = $.set(next.model);
-    if (next.select === undefined) return set;
-    const told = set.emit(
-      choice.ChoiceEvent.Selected({
-        value: $.props.options[next.select] ?? "",
-        index: next.select,
-      }),
-    );
-    return $.props.feedback ? told.run(ticked()) : told;
+    return $.set(next.model)
+      .emit(...choice.selections(next, $.props))
+      .run(...choice.ticks(next, $.props));
   },
   subscriptions: ({ model, props }) => choice.subscriptions(model, props),
   view: (h, model) => {

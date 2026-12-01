@@ -2,7 +2,7 @@ import { Html } from "@effect/ui/html";
 import { HtmlLocator, HtmlScene } from "@effect/ui/html/testing";
 import { Locator, Story } from "@effect/ui/testing";
 import { expect, it } from "@effect/vitest";
-import { Effect } from "effect";
+import { Effect, Boolean as Bool } from "effect";
 
 import { ButtonEvent } from "./button.ts";
 import { ChoiceEvent, init as initChoice } from "./choice.ts";
@@ -20,6 +20,8 @@ import { Grab, init as initJog, JogEvent } from "./jog.ts";
 import { KillEvent } from "./kill.ts";
 import { PadEvent, Strike } from "./pad.ts";
 import { StepEvent, StepFocus } from "./steps.ts";
+
+const downOrUp = (down: boolean) => Bool.match(down, { onTrue: () => "down", onFalse: () => "up" });
 
 const gain = {
   label: "Gain",
@@ -101,8 +103,7 @@ it.effect("strikes a caller's own pad from the keyboard and reports it held down
       { label: "Cue 1", status: "set" },
       {
         elements: Html,
-        view: (headlessPad, h) =>
-          headlessPad.root(h.div).children(headlessPad.pressed ? "down" : "up"),
+        view: (headlessPad, h) => headlessPad.root(h.div).children(downOrUp(headlessPad.pressed)),
       },
     );
     s.expectMount(Strike());
@@ -203,7 +204,7 @@ it.effect("presses a caller's own button once however long the key repeats", () 
       {
         elements: Html,
         view: (headlessButton, h) =>
-          headlessButton.root(h.button).children(headlessButton.pressed ? "down" : "up"),
+          headlessButton.root(h.button).children(downOrUp(headlessButton.pressed)),
       },
     );
     s.keydown(cue, "Enter")
@@ -251,14 +252,15 @@ it.effect("guards a caller's own kill switch until its cover is opened", () =>
       {
         elements: Html,
         view: (headlessKillSwitch, h) =>
-          headlessKillSwitch
-            .root(h.div)
-            .children(
-              headlessKillSwitch.button(h.button).children("kill"),
-              headlessKillSwitch
-                .guard(h.button)
-                .children(headlessKillSwitch.armed ? "open" : "shut"),
+          headlessKillSwitch.root(h.div).children(
+            headlessKillSwitch.button(h.button).children("kill"),
+            headlessKillSwitch.guard(h.button).children(
+              Bool.match(headlessKillSwitch.armed, {
+                onTrue: () => "open",
+                onFalse: () => "shut",
+              }),
             ),
+          ),
       },
     );
     s.expect(button)

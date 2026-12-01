@@ -2,9 +2,10 @@ import { UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { Global, Style, Var, When } from "@pleat/core";
 import { css } from "@pleat/ui";
-import { Schema } from "effect";
+import { Match, Schema } from "effect";
 
 import type { Builder } from "./control.ts";
+import { present, pressing, primary } from "./decide.ts";
 
 // A big transport button: a metal face in a ring of light. It reports when it is
 // pressed and when it is let go. What the ring shows, and in what colour, is the
@@ -16,12 +17,15 @@ export const Message = UiSchema.TaggedEnum({ Down: {}, Up: {} });
 export type Message = (typeof Message)["Type"];
 
 /** Whether the button is down after `message`, and what to report. Repeats report nothing. */
-export function step(down: boolean, message: Message) {
-  const next = message._tag === "Down";
-  const events: ReadonlyArray<ButtonEvent> =
-    next === down ? [] : [next ? ButtonEvent.Pressed() : ButtonEvent.Released()];
+export const step = (down: boolean, message: Message) => {
+  const next = Message.match(message, { Down: () => true, Up: () => false });
+  const events: ReadonlyArray<ButtonEvent> = Match.value({ changed: next !== down, next }).pipe(
+    Match.when({ changed: false }, () => []),
+    Match.when({ next: true }, () => [ButtonEvent.Pressed()]),
+    Match.orElse(() => [ButtonEvent.Released()]),
+  );
   return { down: next, events };
-}
+};
 
 const ring = Var.string("button-ring", { fallback: "#ff8a3d" });
 const breathe = Global.keyframes("effect-knobs-button-pulse", {
@@ -124,20 +128,19 @@ const skin = {
 
 /** A push button's semantics and input, put on a `button` of the caller's. */
 export function buttonOn(element: Builder<Message, "button">, label: string, down: boolean) {
-  const fires = (key: string) => key === " " || key === "Enter";
   return element
     .attrs({ type: "button", "aria-label": label })
-    .attr("data-pressed", down ? "" : undefined)
-    .on("pointerdown", ({ button }) => (button === 0 ? Message.Down() : undefined), {
+    .attr("data-pressed", present(down))
+    .on("pointerdown", ({ button }) => primary(button, Message.Down()), {
       capturePointer: true,
     })
     .on("pointerup", Message.Up())
     .on("pointercancel", Message.Up())
     .on("blur", Message.Up())
-    .on("keydown", ({ key }) => (fires(key) ? Message.Down() : undefined), {
+    .on("keydown", ({ key }) => pressing(key, Message.Down()), {
       preventDefault: true,
     })
-    .on("keyup", ({ key }) => (fires(key) ? Message.Up() : undefined));
+    .on("keyup", ({ key }) => pressing(key, Message.Up()));
 }
 
 export const PushButton = Html.component({
@@ -164,17 +167,17 @@ export const PushButton = Html.component({
   },
   view: (h, down) => {
     const { lit: isLit, pulse: pulses } = h.props;
-    const held = down ? "" : undefined;
-    const glowing = isLit ? "" : undefined;
+    const held = present(down);
+    const glowing = present(isLit);
     return buttonOn(h.button, h.props.label, down)
       .attr("data-lit", glowing)
-      .attr("data-pulse", pulses ? "" : undefined)
+      .attr("data-pulse", present(pulses === true))
       .pipe(css(skin.root, Var.bind(ring, h.props.ring)))
       .children(
         h.span.pipe(css(skin.well)),
         h.span.attr("data-lit", glowing).attr("data-pressed", held).pipe(css(skin.spill)),
         h.span.attr("data-lit", glowing).pipe(css(skin.ring)),
-        h.span.attr("data-pulse", pulses ? "" : undefined).pipe(css(skin.glow)),
+        h.span.attr("data-pulse", present(pulses === true)).pipe(css(skin.glow)),
         h.span.attr("data-pressed", held).pipe(css(skin.face)).children(h.props.legend),
       );
   },

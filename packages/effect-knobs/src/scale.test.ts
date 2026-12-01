@@ -1,7 +1,7 @@
 import { HtmlLocator, HtmlScene } from "@effect/ui/html/testing";
 import { Locator } from "@effect/ui/testing";
 import { expect, it } from "@effect/vitest";
-import { Effect } from "effect";
+import { Effect, Boolean as Bool } from "effect";
 
 import { Wheel } from "./control.ts";
 import { Knob } from "./knob.ts";
@@ -19,7 +19,11 @@ it("spaces marks evenly round the dial, which on a Log knob is evenly in octaves
 it("prints each mark with the caller's wording, or not at all", () => {
   const plain = scaleMarks(gain, 3);
   expect(plain.every((mark) => mark.label === undefined)).toBe(true);
-  const worded = scaleMarks(gain, 3, (value) => (value > 0 ? "+" : "") + value);
+  const worded = scaleMarks(
+    gain,
+    3,
+    (value) => Bool.match(value > 0, { onTrue: () => "+", onFalse: () => "" }) + value,
+  );
   expect(worded.map((mark) => mark.label)).toEqual(["-12", "0", "+12"]);
   // A single mark sits at the bottom of the range rather than dividing by zero.
   expect(scaleMarks(gain, 1).map((mark) => mark.value)).toEqual([-12]);

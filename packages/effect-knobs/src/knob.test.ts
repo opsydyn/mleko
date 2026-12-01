@@ -1,6 +1,6 @@
 import { HtmlLocator, HtmlScene } from "@effect/ui/html/testing";
 import { expect, it } from "@effect/vitest";
-import { Effect } from "effect";
+import { Effect, Result } from "effect";
 
 import { Wheel, wheelTravel } from "./control.ts";
 import { Knob, KnobEvent } from "./knob.ts";
@@ -96,9 +96,9 @@ it.effect("springs to a keyboard change and then stops asking for frames", () =>
       .props({ ...props, value: toValue(props, 0.52) });
     let frames = 0;
     // A settled knob drops its frame subscription, and `frame` throws without one.
-    try {
+    Result.try(() => {
       for (; frames < 120; frames++) s.frame(16);
-    } catch {}
+    });
     expect(frames).toBeGreaterThan(3);
     expect(frames).toBeLessThan(60);
     s.expect(slider).toHaveAttribute("style", turn("0.52"));

@@ -40,7 +40,9 @@ const run = (model: Model, ...messages: ReadonlyArray<(typeof Message)["Type"]>)
     { model, events: [] as ReadonlyArray<(typeof JogEvent)["Type"]> },
   );
 const turns = (events: ReadonlyArray<(typeof JogEvent)["Type"]>) =>
-  events.flatMap((event) => (event._tag === "Turned" ? [event.turns] : []));
+  events.flatMap((event) =>
+    JogEvent.match(event, { Turned: ({ turns }) => [turns], Held: () => [] }),
+  );
 const sum = (values: ReadonlyArray<number>) => values.reduce((total, value) => total + value, 0);
 
 // A quarter turn clockwise in 100 ms, then let go.

@@ -3,12 +3,17 @@ import { HtmlLocator, HtmlScene } from "@effect/ui/html/testing";
 import { Locator } from "@effect/ui/testing";
 import { expect, it } from "@effect/vitest";
 import { Style } from "@pleat/core";
-import { Effect, Option, Schema } from "effect";
+import { Effect, Option, Schema, Match } from "effect";
 
 import { cells, glyph, Lcd } from "./lcd.ts";
 
 const kinds = (value: string, digits?: number) =>
-  cells(value, digits).map((cell) => (cell.kind === "Digit" ? cell.lit || "blank" : cell.kind));
+  cells(value, digits).map((cell) =>
+    Match.value(cell).pipe(
+      Match.when({ kind: "Digit" }, ({ lit }) => lit || "blank"),
+      Match.orElse(({ kind }) => kind),
+    ),
+  );
 
 it("lights the right segments for each digit", () => {
   // Segments are lettered a to g: top, upper right, lower right, bottom, lower left,

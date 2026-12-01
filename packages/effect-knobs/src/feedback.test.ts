@@ -1,6 +1,6 @@
 import { HtmlLocator, HtmlScene } from "@effect/ui/html/testing";
 import { expect, it } from "@effect/vitest";
-import { Effect } from "effect";
+import { Effect, Match } from "effect";
 
 import { init, Message, step, Wheel, type ControlProps } from "./control.ts";
 import { Tick, tick } from "./feedback.ts";
@@ -23,14 +23,14 @@ const drag = (...heights: ReadonlyArray<number | { at: number; fine: true }>) =>
   let current = props;
   const landings: boolean[] = [];
   for (const height of heights) {
-    const move =
-      typeof height === "number"
-        ? Message.Moved({ at: height, fine: false })
-        : Message.Moved(height);
+    const move = Match.value(height).pipe(
+      Match.when(Match.number, (at) => Message.Moved({ at, fine: false })),
+      Match.orElse((fine) => Message.Moved(fine)),
+    );
     const next = step(model, current, move, gearing);
     model = next.model;
     // The caller accepts each request, as a controlled value's owner does.
-    if (next.request !== undefined) current = { ...current, value: next.request };
+    current = { ...current, value: next.request ?? current.value };
     landings.push(next.landed === true);
   }
   return landings;

@@ -1,8 +1,10 @@
 import { UiSchema } from "@effect/ui";
 import { type Html, HtmlSubscription } from "@effect/ui/html";
-import { Schema } from "effect";
+import { Boolean as Bool, Match, Option, Schema } from "effect";
 
-import type { Div, Orientation } from "./control.ts";
+import { along, ariaOrientation, type Div, type Orientation } from "./control.ts";
+import { present, primary } from "./decide.ts";
+import { ticked } from "./feedback.ts";
 import { atRest, spring } from "./motion.ts";
 
 // What a selector and a toggle share: one of a few named positions, with a detent
@@ -72,48 +74,86 @@ export interface Step {
   readonly select?: number;
 }
 
-// `gearing` is the pointer distance, in pixels, from one position to the next.
-export function step(model: Model, props: ChoiceProps, message: Message, gearing: number): Step {
-  const current = indexOf(props);
-  const last = props.options.length - 1;
-  const asking = (next: Model, index: number): Step => {
-    const bounded = Math.min(last, Math.max(0, index));
-    return bounded === current ? { model: next } : { model: next, select: bounded };
-  };
-  switch (message._tag) {
-    case "Pressed":
-      return { model: { ...model, drag: { at: message.at, from: current, moved: false } } };
-    case "Moved": {
-      if (model.drag === null) return { model };
-      const distance = message.at - model.drag.at;
-      const moved = model.drag.moved || Math.abs(distance) > slop;
-      return asking(
-        { ...model, drag: { ...model.drag, moved } },
-        Math.round(model.drag.from + distance / gearing),
-      );
-    }
-    case "Released": {
-      if (model.drag === null) return { model };
-      const released = { ...model, drag: null };
-      // A press that never became a drag throws the switch on, wrapping at the end.
-      return message.cycles && !model.drag.moved
-        ? asking(released, current === last ? 0 : current + 1)
-        : { model: released };
-    }
-    case "Stepped":
-      return asking(model, current + message.by);
-    case "Jumped":
-      return asking(model, message.index);
-    case "Frame": {
-      const motion = model.reducedMotion
-        ? { position: current, velocity: 0 }
-        : spring(model, current, message.delta);
-      return { model: { ...model, ...motion } };
-    }
-    case "Motion":
-      return { model: { ...model, reducedMotion: message.reduced } };
-  }
+type Drag = NonNullable<Model["drag"]>;
+
+// The model after a step, with the position it asks for when that is not the chosen one.
+const asking = (props: ChoiceProps, next: Model, index: number): Step => {
+  const bounded = Math.min(props.options.length - 1, Math.max(0, index));
+  return Bool.match(bounded === indexOf(props), {
+    onTrue: () => ({ model: next }),
+    onFalse: () => ({ model: next, select: bounded }),
+  });
+};
+
+interface Move {
+  readonly at: number;
+  readonly gearing: number;
 }
+const movedTo = (model: Model, props: ChoiceProps, drag: Drag, move: Move): Step => {
+  const distance = move.at - drag.at;
+  const moved = drag.moved || Math.abs(distance) > slop;
+  return asking(
+    props,
+    { ...model, drag: { ...drag, moved } },
+    Math.round(drag.from + distance / move.gearing),
+  );
+};
+
+// The position after the chosen one, wrapping at the end.
+const following = (props: ChoiceProps) =>
+  Match.value(indexOf(props)).pipe(
+    Match.when(props.options.length - 1, () => 0),
+    Match.orElse((current) => current + 1),
+  );
+// A press that never became a drag throws the switch on.
+const released = (model: Model, props: ChoiceProps, drag: Drag, cycles: boolean): Step => {
+  const free = { ...model, drag: null };
+  return Bool.match(cycles && !drag.moved, {
+    onTrue: () => asking(props, free, following(props)),
+    onFalse: () => ({ model: free }),
+  });
+};
+
+const framed = (model: Model, props: ChoiceProps, delta: number): Step => {
+  const current = indexOf(props);
+  const motion = Bool.match(model.reducedMotion, {
+    onTrue: () => ({ position: current, velocity: 0 }),
+    onFalse: () => spring(model, current, delta),
+  });
+  return { model: { ...model, ...motion } };
+};
+
+// What a press in progress does with a message; with no press, nothing.
+const whileDragging = (model: Model, then: (drag: Drag) => Step): Step =>
+  Option.match(Option.fromNullOr(model.drag), { onNone: () => ({ model }), onSome: then });
+
+// `gearing` is the pointer distance, in pixels, from one position to the next.
+export const step = (model: Model, props: ChoiceProps, message: Message, gearing: number): Step =>
+  Message.match(message, {
+    Pressed: ({ at }) => ({
+      model: { ...model, drag: { at, from: indexOf(props), moved: false } },
+    }),
+    Moved: ({ at }) => whileDragging(model, (drag) => movedTo(model, props, drag, { at, gearing })),
+    Released: ({ cycles }) => whileDragging(model, (drag) => released(model, props, drag, cycles)),
+    Stepped: ({ by }) => asking(props, model, indexOf(props) + by),
+    Jumped: ({ index }) => asking(props, model, index),
+    Frame: ({ delta }) => framed(model, props, delta),
+    Motion: ({ reduced }) => ({ model: { ...model, reducedMotion: reduced } }),
+  });
+
+/** What a step reports to the control's owner: the option asked for, if one was. */
+export const selections = (next: Step, props: ChoiceProps) =>
+  Option.match(Option.fromUndefinedOr(next.select), {
+    onNone: () => [],
+    onSome: (index) => [ChoiceEvent.Selected({ value: props.options[index] ?? "", index })],
+  });
+
+/** The click a step makes: one for each position passed, with feedback on. */
+export const ticks = (next: Step, props: ChoiceProps) =>
+  Bool.match(next.select !== undefined && props.feedback === true, {
+    onTrue: () => [ticked()],
+    onFalse: () => [],
+  });
 
 export const subscriptions = (model: Model, props: ChoiceProps) => [
   HtmlSubscription.onMediaQuery(reducedMotion, (reduced) => Message.Motion({ reduced })),
@@ -146,40 +186,45 @@ export function chooserOn(
   orientation: Orientation,
   cycles: boolean,
 ) {
-  const along = ({ x, y }: { readonly x: number; readonly y: number }) =>
-    orientation === "Horizontal" ? x : -y;
+  const place = along(orientation);
   const index = indexOf(props);
   return element
     .attrs({
       role: "slider",
       tabindex: "0",
       "aria-label": props.label,
-      "aria-orientation": orientation === "Horizontal" ? "horizontal" : "vertical",
+      "aria-orientation": ariaOrientation(orientation),
       "aria-valuemin": "0",
       "aria-valuemax": String(Math.max(0, props.options.length - 1)),
       "aria-valuenow": String(index),
       "aria-valuetext": props.options[index] ?? "",
     })
-    .attr("data-pressed", model.drag === null ? undefined : "")
+    .attr("data-pressed", present(model.drag !== null))
     .on(
       "pointerdown",
-      (pointer) => (pointer.button === 0 ? Message.Pressed({ at: along(pointer) }) : undefined),
+      (pointer) => primary(pointer.button, Message.Pressed({ at: place(pointer) })),
       { capturePointer: true, preventDefault: true },
     )
     .on("pointermove", (pointer) =>
-      model.drag === null ? undefined : Message.Moved({ at: along(pointer) }),
+      Option.match(Option.fromNullOr(model.drag), {
+        onNone: () => undefined,
+        onSome: () => Message.Moved({ at: place(pointer) }),
+      }),
     )
     .on("pointerup", Message.Released({ cycles }))
     .on("pointercancel", Message.Released({ cycles: false }))
     .on(
       "keydown",
-      ({ key }) => {
-        const by = steps[key];
-        if (by !== undefined) return Message.Stepped({ by });
-        if (key === "Home") return Message.Jumped({ index: 0 });
-        if (key === "End") return Message.Jumped({ index: props.options.length - 1 });
-        return undefined;
-      },
+      ({ key }) =>
+        Match.value(key).pipe(
+          Match.when("Home", () => Message.Jumped({ index: 0 })),
+          Match.when("End", () => Message.Jumped({ index: props.options.length - 1 })),
+          Match.orElse(() =>
+            Option.getOrUndefined(
+              Option.map(Option.fromUndefinedOr(steps[key]), (by) => Message.Stepped({ by })),
+            ),
+          ),
+        ),
       { preventDefault: true },
     );
 }

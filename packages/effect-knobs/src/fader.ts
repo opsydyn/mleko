@@ -1,10 +1,9 @@
 import { Html } from "@effect/ui/html";
 import { Style, Var, When } from "@pleat/core";
 import { css } from "@pleat/ui";
-import { Schema } from "effect";
+import { Schema, Boolean as Bool } from "effect";
 
 import * as control from "./control.ts";
-import { ticked } from "./feedback.ts";
 import { from, to, tokens, turn } from "./skin.ts";
 
 // The cap's size along the track, in pixels. The cap's run is the length less this,
@@ -164,17 +163,18 @@ export const Fader = Html.component({
   model: control.Model,
 }).make({
   init: ({ props }) => {
-    if (!(props.length > capLength)) throw new Error("A fader must be longer than its cap");
-    return control.init(props);
+    return Bool.match(props.length > capLength, {
+      onTrue: () => control.init(props),
+      onFalse: () => {
+        throw new Error("A fader must be longer than its cap");
+      },
+    });
   },
   update: ($, message) => {
     const next = control.step($.model, $.props, message, $.props.length - capLength);
-    const set = $.set(next.model);
-    const told =
-      next.request === undefined
-        ? set
-        : set.emit(control.ControlEvent.Changed({ value: next.request }));
-    return next.landed && $.props.feedback ? told.run(ticked()) : told;
+    return $.set(next.model)
+      .emit(...control.changes(next))
+      .run(...control.ticks(next, $.props));
   },
   subscriptions: ({ model, props }) => control.subscriptions(model, props),
   view: (h, model) => {

@@ -2,7 +2,7 @@ import { Html } from "@effect/ui/html";
 import { HtmlLocator, HtmlScene } from "@effect/ui/html/testing";
 import { Locator } from "@effect/ui/testing";
 import { expect, it } from "@effect/vitest";
-import { Effect, Schema } from "effect";
+import { Effect, Schema, Boolean as Bool } from "effect";
 
 import { Led } from "./led.ts";
 import { nextStep, StepEvent, StepFocus, StepRow } from "./steps.ts";
@@ -43,7 +43,9 @@ it.effect("says whether a named lamp is on, and keeps an unnamed one out of the 
 const pattern = [true, false, false, false, true, false, false, false];
 const props = { label: "Bass drum", steps: pattern, playing: 4 };
 const step = (number: number, on: boolean) =>
-  HtmlLocator.role("button", { name: `Step ${number}, ${on ? "on" : "off"}` });
+  HtmlLocator.role("button", {
+    name: `Step ${number}, ${Bool.match(on, { onTrue: () => "on", onFalse: () => "off" })}`,
+  });
 
 it.effect("shows each step as a toggle and marks the one being played", () =>
   Effect.gen(function* () {

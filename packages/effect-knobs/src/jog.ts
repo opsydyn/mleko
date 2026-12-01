@@ -2,10 +2,11 @@ import { Mount, UiSchema } from "@effect/ui";
 import { Html, HtmlSubscription } from "@effect/ui/html";
 import { Style, Var, When } from "@pleat/core";
 import { css } from "@pleat/ui";
-import { Schema } from "effect";
+import { Boolean as Bool, Match, Option, Schema } from "effect";
 
 import { round, type Div } from "./control.ts";
-import { presses } from "./press.ts";
+import { present, unlessZero } from "./decide.ts";
+import { presses, type Press } from "./press.ts";
 import { tokens, turn } from "./skin.ts";
 
 // An endless wheel. It has no value of its own: it reports how far it turned, in
@@ -52,12 +53,15 @@ const reducedMotion = "(prefers-reduced-motion: reduce)";
 const wrap = (turns: number) => turns - Math.round(turns);
 const within = (turns: number) => turns - Math.floor(turns);
 
-function angleAt(cx: number, cy: number, x: number, y: number) {
+const angleAt = (cx: number, cy: number, x: number, y: number) => {
   const dx = x - cx;
   const dy = y - cy;
-  // Screen y grows downward, so a growing angle is a clockwise turn.
-  return Math.hypot(dx, dy) < deadRadius ? null : Math.atan2(dy, dx) / (2 * Math.PI);
-}
+  return Bool.match(Math.hypot(dx, dy) < deadRadius, {
+    onTrue: () => null,
+    // Screen y grows downward, so a growing angle is a clockwise turn.
+    onFalse: () => Math.atan2(dy, dx) / (2 * Math.PI),
+  });
+};
 
 // A hand's path round the wheel's centre. Two readings can only say which way the
 // hand went if less than half a turn lies between them, so the path is followed at
@@ -73,12 +77,15 @@ export const startSweep = (cx: number, cy: number, x: number, y: number): Sweep 
   cy,
   at: angleAt(cx, cy, x, y),
 });
-export function sweepTo(sweep: Sweep, x: number, y: number) {
+export const sweepTo = (sweep: Sweep, x: number, y: number) => {
   const at = angleAt(sweep.cx, sweep.cy, x, y);
   // Leaving the centre re-anchors without turning: the angle there was unknown.
-  const turns = at === null || sweep.at === null ? 0 : wrap(at - sweep.at);
+  const turns = Option.match(Option.all([Option.fromNullOr(at), Option.fromNullOr(sweep.at)]), {
+    onNone: () => 0,
+    onSome: ([now, before]) => wrap(now - before),
+  });
   return { sweep: { ...sweep, at }, turns };
-}
+};
 
 export const init = (): Model => ({ angle: 0, velocity: 0, drag: null, reducedMotion: false });
 
@@ -86,70 +93,95 @@ export interface Step {
   readonly model: Model;
   readonly events: ReadonlyArray<JogEvent>;
 }
+const still = (model: Model): Step => ({ model, events: [] });
 const turned = (model: Model, turns: number): Step =>
-  turns === 0
-    ? { model, events: [] }
-    : {
-        model: { ...model, angle: within(model.angle + turns) },
-        events: [JogEvent.Turned({ turns })],
-      };
+  Match.value(turns).pipe(
+    Match.when(0, () => still(model)),
+    Match.orElse(() => ({
+      model: { ...model, angle: within(model.angle + turns) },
+      events: [JogEvent.Turned({ turns })],
+    })),
+  );
+// A wheel turning slower than this has stopped.
+const settled = (velocity: number) =>
+  Bool.match(Math.abs(velocity) < stillness, { onTrue: () => 0, onFalse: () => velocity });
 
-export function step(model: Model, message: Message): Step {
-  switch (message._tag) {
-    case "Grabbed":
-      // A hand on the platter stops it, as it does a record.
-      return {
-        model: { ...model, velocity: 0, drag: { swept: 0 } },
-        events: [JogEvent.Held({ held: true })],
-      };
-    case "Swept":
-      if (model.drag === null) return { model, events: [] };
-      return turned({ ...model, drag: { swept: model.drag.swept + message.turns } }, message.turns);
-    case "Released": {
-      if (model.drag === null) return { model, events: [] };
-      const coasts = !model.reducedMotion && Math.abs(model.velocity) >= stillness;
-      return {
-        model: { ...model, drag: null, velocity: coasts ? model.velocity : 0 },
-        events: [JogEvent.Held({ held: false })],
-      };
-    }
-    case "Nudged":
-      return turned({ ...model, velocity: 0 }, message.turns);
-    case "Frame": {
-      const elapsed = Math.max(message.delta, 0) / 1000;
-      if (elapsed === 0) return { model, events: [] };
-      if (model.drag !== null) {
-        // The hand's speed is measured against real time, however late the frame.
-        // Smoothed, so one hurried or idle frame does not set the momentum.
-        const measured = 0.5 * model.velocity + 0.5 * (model.drag.swept / elapsed);
-        const velocity = Math.min(topSpeed, Math.max(-topSpeed, measured));
-        return {
-          model: {
-            ...model,
-            velocity: Math.abs(velocity) < stillness ? 0 : velocity,
-            drag: { ...model.drag, swept: 0 },
-          },
-          events: [],
-        };
-      }
-      // A tab returning from the background reports one very long frame.
-      const seconds = Math.min(elapsed, maxFrameMs / 1000);
-      const slowed = model.velocity * Math.exp(-friction * seconds);
-      const velocity = Math.abs(slowed) < stillness ? 0 : slowed;
-      // The distance covered while slowing from one speed to the other.
-      return turned({ ...model, velocity }, (model.velocity - slowed) / friction);
-    }
-    case "Motion":
-      return {
-        model: {
-          ...model,
-          reducedMotion: message.reduced,
-          velocity: message.reduced && model.drag === null ? 0 : model.velocity,
-        },
-        events: [],
-      };
-  }
-}
+type Drag = NonNullable<Model["drag"]>;
+// The hand's speed is measured against real time, however late the frame. Smoothed,
+// so one hurried or idle frame does not set the momentum.
+const measured = (model: Model, drag: Drag, elapsed: number): Step => {
+  const speed = 0.5 * model.velocity + 0.5 * (drag.swept / elapsed);
+  const velocity = Math.min(topSpeed, Math.max(-topSpeed, speed));
+  return still({ ...model, velocity: settled(velocity), drag: { ...drag, swept: 0 } });
+};
+const coasting = (model: Model, elapsed: number): Step => {
+  // A tab returning from the background reports one very long frame.
+  const seconds = Math.min(elapsed, maxFrameMs / 1000);
+  const slowed = model.velocity * Math.exp(-friction * seconds);
+  // The distance covered while slowing from one speed to the other.
+  return turned({ ...model, velocity: settled(slowed) }, (model.velocity - slowed) / friction);
+};
+
+const swept = (model: Model, turns: number): Step =>
+  Option.match(Option.fromNullOr(model.drag), {
+    onNone: () => still(model),
+    onSome: (drag) => turned({ ...model, drag: { swept: drag.swept + turns } }, turns),
+  });
+
+// Thrown hard enough, it coasts.
+const letGo = (model: Model): Step => {
+  const velocity = Bool.match(model.reducedMotion, {
+    onTrue: () => 0,
+    onFalse: () => settled(model.velocity),
+  });
+  return { model: { ...model, drag: null, velocity }, events: [JogEvent.Held({ held: false })] };
+};
+const released = (model: Model): Step =>
+  Option.match(Option.fromNullOr(model.drag), {
+    onNone: () => still(model),
+    onSome: () => letGo(model),
+  });
+
+const moving = (model: Model, elapsed: number): Step =>
+  Option.match(Option.fromNullOr(model.drag), {
+    onSome: (drag) => measured(model, drag, elapsed),
+    onNone: () => coasting(model, elapsed),
+  });
+const framed = (model: Model, delta: number): Step =>
+  Match.value(Math.max(delta, 0) / 1000).pipe(
+    Match.when(0, () => still(model)),
+    Match.orElse((elapsed) => moving(model, elapsed)),
+  );
+
+// A wheel left coasting stops; one in the hand is the hand's.
+const motionSet = (model: Model, reduced: boolean): Step => {
+  const velocity = Bool.match(reduced && model.drag === null, {
+    onTrue: () => 0,
+    onFalse: () => model.velocity,
+  });
+  return still({ ...model, reducedMotion: reduced, velocity });
+};
+
+export const step = (model: Model, message: Message): Step =>
+  Message.match(message, {
+    // A hand on the platter stops it, as it does a record.
+    Grabbed: () => ({
+      model: { ...model, velocity: 0, drag: { swept: 0 } },
+      events: [JogEvent.Held({ held: true })],
+    }),
+    Swept: ({ turns }) => swept(model, turns),
+    Released: () => released(model),
+    Nudged: ({ turns }) => turned({ ...model, velocity: 0 }, turns),
+    Frame: ({ delta }) => framed(model, delta),
+    Motion: ({ reduced }) => motionSet(model, reduced),
+  });
+
+// The hand's path since the last movement. Before a press there is no path to follow.
+const traced = (sweep: Sweep | undefined, event: PointerEvent) =>
+  Option.match(Option.fromUndefinedOr(sweep), {
+    onNone: () => ({ sweep, turns: 0 }),
+    onSome: (from) => sweepTo(from, event.clientX, event.clientY),
+  });
 
 // The view cannot know where the wheel is on screen, so the press and the hand's
 // path are read from the element itself.
@@ -170,15 +202,14 @@ export const Grab = Mount.makeStream("JogGrab", {}, (node: HTMLElement) => {
     },
     {
       move(event) {
-        if (!sweep) return;
-        const next = sweepTo(sweep, event.clientX, event.clientY);
+        const next = traced(sweep, event);
         sweep = next.sweep;
         pending += next.turns;
       },
       take() {
         const turns = pending;
         pending = 0;
-        return turns === 0 ? undefined : turns;
+        return unlessZero(turns);
       },
     },
   );
@@ -285,6 +316,14 @@ export const subscriptions = (model: Model) => [
     HtmlSubscription.onAnimationFrame((delta) => Message.Frame({ delta })),
 ];
 
+const grabbedBy = (press: Press<null, number>) =>
+  Match.value(press).pipe(
+    Match.tag("Down", () => Message.Grabbed()),
+    Match.tag("Move", ({ value }) => Message.Swept({ turns: value })),
+    Match.tag("Up", () => Message.Released()),
+    Match.exhaustive,
+  );
+
 /** A jog wheel's semantics and input, put on an element of the caller's. */
 export const jogOn = (
   element: Div<Message>,
@@ -299,26 +338,18 @@ export const jogOn = (
       "aria-label": props.label,
       "aria-valuetext": props.valueText,
     })
-    .attr("data-pressed", model.drag === null ? undefined : "")
-    .onMount(
-      Grab().pipe(
-        Mount.map((press) =>
-          press._tag === "Down"
-            ? Message.Grabbed()
-            : press._tag === "Move"
-              ? Message.Swept({ turns: press.value })
-              : Message.Released(),
-        ),
-      ),
-    )
+    .attr("data-pressed", present(model.drag !== null))
+    .onMount(Grab().pipe(Mount.map(grabbedBy)))
     .on(
       "keydown",
-      ({ key, shift }) => {
-        const turns = nudges[key];
-        return turns === undefined
-          ? undefined
-          : Message.Nudged({ turns: shift ? turns / 10 : turns });
-      },
+      ({ key, shift }) =>
+        Option.getOrUndefined(
+          Option.map(Option.fromUndefinedOr(nudges[key]), (turns) =>
+            Message.Nudged({
+              turns: Bool.match(shift, { onTrue: () => turns / 10, onFalse: () => turns }),
+            }),
+          ),
+        ),
       { preventDefault: true },
     );
 
@@ -336,13 +367,11 @@ export const JogWheel = Html.component({
   init: () => init(),
   update: ($, message) => {
     const next = step($.model, message);
-    const set = $.set(next.model);
-    const [first, ...rest] = next.events;
-    return first === undefined ? set : set.emit(first, ...rest);
+    return $.set(next.model).emit(...next.events);
   },
   subscriptions: ({ model }) => subscriptions(model),
   view: (h, model) => {
-    const pressed = model.drag === null ? undefined : "";
+    const pressed = present(model.drag !== null);
     return jogOn(h.div, h.props, model)
       .pipe(css(skin.root, Var.bind(turn, round(model.angle))))
       .children(

@@ -13,19 +13,20 @@ export default defineConfig({
 
     // Adoption backlog. These rules had findings when the preset was adopted on
     // 1 December 2026, so they start off; the other 96 are enforced. The number is the
-    // count of findings then. Remove a line once its findings are fixed.
-    "linteffect/no-ternary": "off", // 254
-    "linteffect/no-if-statement": "off", // 130
-    "linteffect/no-magic-domain-string": "off", // 118
-    "linteffect/prefer-extracted-concept": "off", // 111
-    "linteffect/no-return-in-arrow": "off", // 68
+    // count of findings still open. The library enforces five of them already, in the
+    // first override below. Remove a line once its findings are fixed everywhere.
+    "linteffect/no-ternary": "off", // 136
+    "linteffect/no-if-statement": "off", // 83
+    "linteffect/no-magic-domain-string": "off", // 90
+    "linteffect/prefer-extracted-concept": "off", // 109
+    "linteffect/no-return-in-arrow": "off", // 54
     "linteffect/no-string-sentinel-const": "off", // 25
-    "linteffect/no-call-tower": "off", // 21
-    "linteffect/no-try-catch": "off", // 18
+    "linteffect/no-call-tower": "off", // 15
+    "linteffect/no-try-catch": "off", // 11
     "linteffect/no-clever-effect-expression": "off", // 15
     "linteffect/no-naked-object-state-update": "off", // 9
-    "linteffect/no-switch-statement": "off", // 8
-    "linteffect/no-nested-effect-call": "off", // 7
+    "linteffect/no-switch-statement": "off", // 2
+    "linteffect/no-nested-effect-call": "off", // 6
     "linteffect/no-effect-wrapper-alias": "off", // 6
     "linteffect/no-effect-never": "off", // 6
     "linteffect/no-adhoc-domain-error": "off", // 6
@@ -37,10 +38,22 @@ export default defineConfig({
     "linteffect/warn-effect-sync-wrapper": "off", // 2
     "linteffect/no-iife-wrapper": "off", // 1
     "linteffect/no-return-null": "off", // 1
-    "linteffect/no-try-catch-in-effect-logic": "off", // 1
-    "linteffect/no-boundary-try-catch-without-effect-map": "off", // 1
+    "linteffect/no-try-catch-in-effect-logic": "off", // 0
+    "linteffect/no-boundary-try-catch-without-effect-map": "off", // 0
   },
   overrides: [
+    {
+      // The library decides by pattern matching all the way down: Match, Option and
+      // Boolean.match in place of `if`, `switch` and the conditional operator.
+      files: ["packages/effect-knobs/**"],
+      rules: {
+        "linteffect/no-ternary": "error",
+        "linteffect/no-if-statement": "error",
+        "linteffect/no-switch-statement": "error",
+        "linteffect/no-try-catch": "error",
+        "linteffect/no-call-tower": "error",
+      },
+    },
     {
       // Build and check scripts run on Node or Bun, not in a page.
       files: [
@@ -53,6 +66,8 @@ export default defineConfig({
       rules: {
         "linteffect/no-node-platform-in-shared-code": "off",
         "linteffect/no-process-env-direct-read": "off",
+        // A script cleans up after itself in `finally`.
+        "linteffect/no-try-catch": "off",
       },
     },
   ],

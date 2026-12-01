@@ -103,6 +103,6 @@ it.effect("steps from the keyboard and returns to rest on double-click", () =>
 
 it("rejects a fader too short to carry its cap", () => {
   expect(() =>
-    Effect.runSync(Effect.scoped(HtmlScene.make(Fader, { ...props, length: capLength }))),
+    HtmlScene.make(Fader, { ...props, length: capLength }).pipe(Effect.scoped, Effect.runSync),
   ).toThrow("longer than its cap");
 });

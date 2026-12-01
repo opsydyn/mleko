@@ -4,11 +4,11 @@ import { linear } from "@opsydyn/foldkit-viz/math/scale";
 import { area } from "@opsydyn/foldkit-viz/shape/area";
 import { Style, Var, When } from "@pleat/core";
 import { css } from "@pleat/ui";
-import { Schema } from "effect";
+import { Boolean as Bool, Match, Option, Schema } from "effect";
 
 import { round } from "./control.ts";
 import { clamp } from "./motion.ts";
-import { presses } from "./press.ts";
+import { presses, type Press } from "./press.ts";
 import { tokens } from "./skin.ts";
 import { recess } from "./surface.ts";
 
@@ -24,16 +24,20 @@ const Message = UiSchema.TaggedEnum({
   Nudged: { by: Schema.Number },
 });
 
+// A column with no usable reading is drawn as silence.
+const finiteOrSilent = (value: number) =>
+  Bool.match(Number.isFinite(value), { onTrue: () => value, onFalse: () => 0 });
+
 /**
  * Reduces `samples` to `columns` pairs of lowest and highest value. Keeping both ends of
  * every column, rather than an average, is what keeps a single loud hit visible.
  */
-export function envelope(samples: ArrayLike<number>, columns: number) {
+export const envelope = (samples: ArrayLike<number>, columns: number) => {
   const low = Array.from({ length: columns }, () => 0);
   const high = Array.from({ length: columns }, () => 0);
   const count = samples.length;
-  if (count === 0) return { low, high };
-  for (let column = 0; column < columns; column++) {
+  // With no samples there is nothing to read, and every column stays at silence.
+  for (let column = 0; column < columns && count > 0; column++) {
     const from = Math.floor((column * count) / columns);
     // A column narrower than one sample still reads the sample it falls on.
     const to = Math.max(from + 1, Math.floor(((column + 1) * count) / columns));
@@ -41,22 +45,21 @@ export function envelope(samples: ArrayLike<number>, columns: number) {
     let most = -Infinity;
     for (let index = from; index < to && index < count; index++) {
       const value = samples[index]!;
-      if (value < least) least = value;
-      if (value > most) most = value;
+      least = Math.min(least, value);
+      most = Math.max(most, value);
     }
-    low[column] = Number.isFinite(least) ? least : 0;
-    high[column] = Number.isFinite(most) ? most : 0;
+    low[column] = finiteOrSilent(least);
+    high[column] = finiteOrSilent(most);
   }
   return { low, high };
-}
+};
 
 /** The envelope as one closed SVG path, a unit wide per column and `height` tall. */
-export function waveformPath(
+export const waveformPath = (
   low: ReadonlyArray<number>,
   high: ReadonlyArray<number>,
   height: number,
-) {
-  if (high.length === 0) return "";
+) => {
   // Full scale stops a little short of the edges, so peaks are not clipped by the frame.
   const y = linear({ domain: [-1, 1], range: [height * 0.97, height * 0.03], clamp: true });
   // Each column is drawn across its full width, so a single column is still a bar.
@@ -65,13 +68,19 @@ export function waveformPath(
       [column, y(value)],
       [column + 1, y(value)],
     ]);
-  return area(edges(high), edges(low), { digits: 2 }) ?? "";
-}
+  return Match.value(high.length).pipe(
+    Match.when(0, () => ""),
+    Match.orElse(() => area(edges(high), edges(low), { digits: 2 }) ?? ""),
+  );
+};
 
 // Where along the bar a pointer is. It may run past either end during a drag.
 const fraction = (event: PointerEvent, node: HTMLElement) => {
   const box = node.getBoundingClientRect();
-  return box.width === 0 ? 0 : (event.clientX - box.left) / box.width;
+  return Match.value(box.width).pipe(
+    Match.when(0, () => 0),
+    Match.orElse((width) => (event.clientX - box.left) / width),
+  );
 };
 // The bar's position on screen is only known to the element, so presses are read there.
 export const Seek = Mount.makeStream("WaveformSeek", {}, (node: HTMLElement) => {
@@ -96,6 +105,23 @@ const nudges: Readonly<Record<string, number>> = {
   PageUp: 0.1,
   PageDown: -0.1,
 };
+
+// The release needs no report: the last movement already said where.
+const soughtBy = (press: Press<number, number>) =>
+  Match.value(press).pipe(
+    Match.tag("Up", () => Component.noop),
+    Match.orElse(({ value }) => Message.Sought({ position: value })),
+  );
+const nudgedBy = (key: string) =>
+  Option.getOrUndefined(
+    Option.map(Option.fromUndefinedOr(nudges[key]), (by) => Message.Nudged({ by })),
+  );
+const keyed = (key: string) =>
+  Match.value(key).pipe(
+    Match.when("Home", () => Message.Sought({ position: 0 })),
+    Match.when("End", () => Message.Sought({ position: 1 })),
+    Match.orElse(() => nudgedBy(key)),
+  );
 
 const progress = Var.number("waveform-progress");
 const layer = Style.make({
@@ -197,25 +223,8 @@ export const Waveform = Html.component({
         "aria-valuetext": h.props.valueText,
       })
       .pipe(css(styles.root, Var.bind(progress, round(at))))
-      .onMount(
-        Seek().pipe(
-          Mount.map((press) =>
-            // The release needs no report: the last movement already said where.
-            press._tag === "Up" ? Component.noop : Message.Sought({ position: press.value }),
-          ),
-        ),
-      )
-      .on(
-        "keydown",
-        ({ key }) => {
-          const by = nudges[key];
-          if (by !== undefined) return Message.Nudged({ by });
-          if (key === "Home") return Message.Sought({ position: 0 });
-          if (key === "End") return Message.Sought({ position: 1 });
-          return undefined;
-        },
-        { preventDefault: true },
-      )
+      .onMount(Seek().pipe(Mount.map(soughtBy)))
+      .on("keydown", ({ key }) => keyed(key), { preventDefault: true })
       .children(drawing(styles.ahead), drawing(styles.played), h.div.pipe(css(styles.playhead)));
   },
 });

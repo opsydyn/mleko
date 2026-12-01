@@ -4,8 +4,8 @@ import { css } from "@pleat/ui";
 import { Schema } from "effect";
 
 import * as choice from "./choice.ts";
+import { present } from "./decide.ts";
 import { round } from "./control.ts";
-import { ticked } from "./feedback.ts";
 import { tokens } from "./skin.ts";
 
 // A slide switch with two or more positions: a cap in a slot, with each position's
@@ -100,22 +100,16 @@ export const Toggle = Html.component({
   init: ({ props }) => choice.init(props),
   update: ($, message) => {
     const next = choice.step($.model, $.props, message, gearing);
-    const set = $.set(next.model);
-    if (next.select === undefined) return set;
-    const told = set.emit(
-      choice.ChoiceEvent.Selected({
-        value: $.props.options[next.select] ?? "",
-        index: next.select,
-      }),
-    );
-    return $.props.feedback ? told.run(ticked()) : told;
+    return $.set(next.model)
+      .emit(...choice.selections(next, $.props))
+      .run(...choice.ticks(next, $.props));
   },
   subscriptions: ({ model, props }) => choice.subscriptions(model, props),
   view: (h, model) => {
     const { options, orientation } = h.props;
     const skin = skins[orientation];
     const index = choice.indexOf(h.props);
-    const held = model.drag === null ? undefined : "";
+    const held = present(model.drag !== null);
     return choice
       .chooser(h, h.props, model, orientation, true)
       .pipe(css(skin.root, Var.bind(at, round(model.position / Math.max(1, options.length - 1)))))

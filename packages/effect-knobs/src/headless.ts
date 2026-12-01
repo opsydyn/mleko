@@ -4,7 +4,6 @@ import { Schema } from "effect";
 import * as button from "./button.ts";
 import * as choice from "./choice.ts";
 import * as control from "./control.ts";
-import { ticked } from "./feedback.ts";
 import * as jog from "./jog.ts";
 import * as kill from "./kill.ts";
 import * as pad from "./pad.ts";
@@ -38,12 +37,9 @@ export const HeadlessSlider = Html.component({
   init: ({ props }) => control.init(props),
   update: ($, message) => {
     const next = control.step($.model, $.props, message, $.props.travel ?? defaultTravel);
-    const set = $.set(next.model);
-    const told =
-      next.request === undefined
-        ? set
-        : set.emit(control.ControlEvent.Changed({ value: next.request }));
-    return next.landed && $.props.feedback ? told.run(ticked()) : told;
+    return $.set(next.model)
+      .emit(...control.changes(next))
+      .run(...control.ticks(next, $.props));
   },
   subscriptions: ({ model, props }) => control.subscriptions(model, props),
   parts: (p, model) => {
@@ -71,9 +67,7 @@ export const HeadlessJogWheel = Html.component({
   init: () => jog.init(),
   update: ($, message) => {
     const next = jog.step($.model, message);
-    const set = $.set(next.model);
-    const [first, ...rest] = next.events;
-    return first === undefined ? set : set.emit(first, ...rest);
+    return $.set(next.model).emit(...next.events);
   },
   subscriptions: ({ model }) => jog.subscriptions(model),
   parts: (p, model) => ({
@@ -133,15 +127,9 @@ export const HeadlessChoice = Html.component({
   init: ({ props }) => choice.init(props),
   update: ($, message) => {
     const next = choice.step($.model, $.props, message, $.props.pitch ?? defaultPitch);
-    const set = $.set(next.model);
-    if (next.select === undefined) return set;
-    const told = set.emit(
-      choice.ChoiceEvent.Selected({
-        value: $.props.options[next.select] ?? "",
-        index: next.select,
-      }),
-    );
-    return $.props.feedback ? told.run(ticked()) : told;
+    return $.set(next.model)
+      .emit(...choice.selections(next, $.props))
+      .run(...choice.ticks(next, $.props));
   },
   subscriptions: ({ model, props }) => choice.subscriptions(model, props),
   parts: (p, model) => ({

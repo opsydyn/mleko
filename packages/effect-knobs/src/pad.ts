@@ -2,11 +2,12 @@ import { Mount, UiSchema } from "@effect/ui";
 import { Html, HtmlSubscription } from "@effect/ui/html";
 import { Style, Var, When } from "@pleat/core";
 import { css } from "@pleat/ui";
-import { Schema } from "effect";
+import { Boolean as Bool, Match, Option, Schema } from "effect";
 
 import { round, type Div } from "./control.ts";
+import { present, pressing } from "./decide.ts";
 import { clamp } from "./motion.ts";
-import { presses } from "./press.ts";
+import { presses, type Press } from "./press.ts";
 import { tokens } from "./skin.ts";
 
 // A pad reports what the hand did. Whether it is lit, and in what colour, is the
@@ -50,47 +51,61 @@ export interface Step {
   readonly events: ReadonlyArray<PadEvent>;
 }
 
-export function step(model: Model, message: Message): Step {
-  switch (message._tag) {
-    case "Struck":
-      // Key repeat and a second finger arrive as strikes on a pad that is already down.
-      if (model.down !== null) return { model, events: [] };
-      return {
-        model: {
-          ...model,
-          down: { heldFor: 0, reported: false },
-          flash: model.reducedMotion ? 0 : message.velocity,
-        },
-        events: [PadEvent.Struck({ velocity: message.velocity })],
-      };
-    case "Lifted":
-      return model.down === null
-        ? { model, events: [] }
-        : { model: { ...model, down: null }, events: [PadEvent.Released()] };
-    case "Frame": {
-      // A hold is measured in real time, so a slow frame counts in full.
-      const delta = Math.max(message.delta, 0);
-      const faded = model.flash * Math.exp(-delta / flashMs);
-      const flash = faded < 0.01 ? 0 : faded;
-      if (model.down === null) return { model: { ...model, flash }, events: [] };
-      const heldFor = model.down.heldFor + delta;
-      const holds = !model.down.reported && heldFor >= holdMs;
-      return {
-        model: { ...model, flash, down: { heldFor, reported: model.down.reported || holds } },
-        events: holds ? [PadEvent.Held()] : [],
-      };
-    }
-    case "Motion":
-      return {
-        model: {
-          ...model,
-          reducedMotion: message.reduced,
-          flash: message.reduced ? 0 : model.flash,
-        },
-        events: [],
-      };
-  }
-}
+const still = (model: Model): Step => ({ model, events: [] });
+// Nothing flashes for someone who has asked for less motion.
+const unlessReduced = (reduced: boolean, flash: number) =>
+  Bool.match(reduced, { onTrue: () => 0, onFalse: () => flash });
+
+type Down = NonNullable<Model["down"]>;
+
+const struck = (model: Model, velocity: number): Step =>
+  Option.match(Option.fromNullOr(model.down), {
+    // Key repeat and a second finger arrive as strikes on a pad that is already down.
+    onSome: () => still(model),
+    onNone: () => ({
+      model: {
+        ...model,
+        down: { heldFor: 0, reported: false },
+        flash: unlessReduced(model.reducedMotion, velocity),
+      },
+      events: [PadEvent.Struck({ velocity })],
+    }),
+  });
+
+const lifted = (model: Model): Step =>
+  Option.match(Option.fromNullOr(model.down), {
+    onNone: () => still(model),
+    onSome: () => ({ model: { ...model, down: null }, events: [PadEvent.Released()] }),
+  });
+
+// A hold is reported once, when the pad has been down long enough.
+const holding = (model: Model, down: Down, delta: number): Step => {
+  const heldFor = down.heldFor + delta;
+  const holds = !down.reported && heldFor >= holdMs;
+  const events = Bool.match(holds, { onTrue: () => [PadEvent.Held()], onFalse: () => [] });
+  return { model: { ...model, down: { heldFor, reported: down.reported || holds } }, events };
+};
+
+const framed = (model: Model, elapsed: number): Step => {
+  // A hold is measured in real time, so a slow frame counts in full.
+  const delta = Math.max(elapsed, 0);
+  const faded = model.flash * Math.exp(-delta / flashMs);
+  const flash = Bool.match(faded < 0.01, { onTrue: () => 0, onFalse: () => faded });
+  const dimmed = { ...model, flash };
+  return Option.match(Option.fromNullOr(model.down), {
+    onNone: () => still(dimmed),
+    onSome: (down) => holding(dimmed, down, delta),
+  });
+};
+
+export const step = (model: Model, message: Message): Step =>
+  Message.match(message, {
+    Struck: ({ velocity }) => struck(model, velocity),
+    Lifted: () => lifted(model),
+    Frame: ({ delta }) => framed(model, delta),
+    Motion: ({ reduced }) =>
+      still({ ...model, reducedMotion: reduced, flash: unlessReduced(reduced, model.flash) }),
+  });
 
 // Frames are needed while a hold is still to be reported or a flash is still fading.
 const animating = (model: Model) =>
@@ -105,18 +120,20 @@ export interface Hit {
   readonly halfWidth: number;
   readonly halfHeight: number;
 }
-export function velocityOf(hit: Hit) {
+export const velocityOf = (hit: Hit) =>
   // A mouse always reports 0.5 and a screen without force sensing 0 or 0.5, so only a
   // pen or a touch with another reading is telling us about force.
-  const sensed = hit.pointerType !== "mouse" && hit.pressure > 0 && hit.pressure !== 0.5;
-  if (sensed) return clamp(hit.pressure, 0.05, 1);
-  // Otherwise a pad is loudest in the middle and softer toward its edge, as a drum is.
-  const off = Math.max(
-    Math.abs(hit.dx) / Math.max(hit.halfWidth, 1),
-    Math.abs(hit.dy) / Math.max(hit.halfHeight, 1),
-  );
-  return round(1 - (1 - softest) * clamp(off));
-}
+  Bool.match(hit.pointerType !== "mouse" && hit.pressure > 0 && hit.pressure !== 0.5, {
+    onTrue: () => clamp(hit.pressure, 0.05, 1),
+    // Otherwise a pad is loudest in the middle and softer toward its edge, as a drum is.
+    onFalse: () => {
+      const off = Math.max(
+        Math.abs(hit.dx) / Math.max(hit.halfWidth, 1),
+        Math.abs(hit.dy) / Math.max(hit.halfHeight, 1),
+      );
+      return round(1 - (1 - softest) * clamp(off));
+    },
+  });
 
 // Force and the place of the hit are only known to the element, so the press is
 // read there.
@@ -208,6 +225,13 @@ export const subscriptions = (model: Model) => [
   animating(model) && HtmlSubscription.onAnimationFrame((delta) => Message.Frame({ delta })),
 ];
 
+// A press on the element becomes a strike, and its release a lift.
+const struckBy = (press: Press<number>) =>
+  Match.value(press).pipe(
+    Match.tag("Down", ({ value }) => Message.Struck({ velocity: value })),
+    Match.orElse(() => Message.Lifted()),
+  );
+
 /** A pad's semantics and input, put on an element of the caller's. */
 export function padOn(
   element: Div<Message>,
@@ -215,25 +239,19 @@ export function padOn(
   model: Model,
 ) {
   const strike = Message.Struck({ velocity: 1 });
+  const name = Match.value(props.status).pipe(
+    Match.when("", () => props.label),
+    Match.orElse((status) => `${props.label}, ${status}`),
+  );
   return element
-    .attrs({
-      role: "button",
-      tabindex: "0",
-      "aria-label": props.status === "" ? props.label : `${props.label}, ${props.status}`,
-    })
-    .attr("data-pressed", model.down === null ? undefined : "")
-    .onMount(
-      Strike().pipe(
-        Mount.map((press) =>
-          press._tag === "Down" ? Message.Struck({ velocity: press.value }) : Message.Lifted(),
-        ),
-      ),
-    )
+    .attrs({ role: "button", tabindex: "0", "aria-label": name })
+    .attr("data-pressed", present(model.down !== null))
+    .onMount(Strike().pipe(Mount.map(struckBy)))
     .on("blur", Message.Lifted())
-    .on("keydown", ({ key }) => (key === " " || key === "Enter" ? strike : undefined), {
+    .on("keydown", ({ key }) => pressing(key, strike), {
       preventDefault: true,
     })
-    .on("keyup", ({ key }) => (key === " " || key === "Enter" ? Message.Lifted() : undefined));
+    .on("keyup", ({ key }) => pressing(key, Message.Lifted()));
 }
 
 export const Pad = Html.component({
@@ -257,8 +275,8 @@ export const Pad = Html.component({
   },
   subscriptions: ({ model }) => subscriptions(model),
   view: (h, model) => {
-    const down = model.down === null ? undefined : "";
-    const glowing = h.props.lit ? "" : undefined;
+    const down = present(model.down !== null);
+    const glowing = present(h.props.lit);
     return padOn(h.div, h.props, model)
       .attr("data-lit", glowing)
       .pipe(css(skin.root, Var.bind(color, h.props.color), Var.bind(flash, round(model.flash))))

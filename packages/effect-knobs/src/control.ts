@@ -1,7 +1,10 @@
 import { Mount, UiSchema, type View } from "@effect/ui";
 import { type Html, HtmlSubscription } from "@effect/ui/html";
-import { Effect, Queue, Schema, Stream } from "effect";
+import { Boolean as Bool, Match, Option, Queue, Schema, Stream } from "effect";
 
+import { present, primary } from "./decide.ts";
+import { ticked } from "./feedback.ts";
+import { listening } from "./press.ts";
 import { atRest, clamp, snap, spring, toPosition, toValue, type Range } from "./motion.ts";
 
 // What every control shares: one value on a range, dragged along one axis.
@@ -70,53 +73,106 @@ export interface Step {
   readonly landed?: true;
 }
 
-// `gearing` is the pointer distance, in pixels, that covers the whole travel.
-export function step(model: Model, props: ControlProps, message: Message, gearing: number): Step {
-  const asking = (next: Model, position: number): Step => {
-    const value = toValue(props, position);
-    return value === props.value ? { model: next } : { model: next, request: value };
-  };
-  switch (message._tag) {
-    case "Pressed": {
-      const travel = toPosition(props, props.value);
-      return {
-        model: { ...model, drag: { at: message.at, travel }, position: travel, velocity: 0 },
-      };
-    }
-    case "Moved": {
-      if (model.drag === null) return { model };
-      const distance = (message.at - model.drag.at) / gearing;
-      const travel = clamp(model.drag.travel + (message.fine ? distance / fineRatio : distance));
-      const detent = toPosition(props, props.rest);
-      const position = message.fine ? travel : snap(travel, [detent], detentWidth);
-      const moved = asking(
-        { ...model, drag: { at: message.at, travel }, position, velocity: 0 },
-        position,
-      );
-      // Arriving counts once; resting there, or passing through on a fine drag, does not.
-      const landed = !message.fine && position === detent && model.position !== detent;
-      return landed ? { ...moved, landed } : moved;
-    }
-    case "Released":
-      return { model: { ...model, drag: null } };
-    case "Reset":
-      return asking(model, toPosition(props, props.rest));
-    case "Nudged":
-      return asking(model, clamp(toPosition(props, props.value) + message.travel));
-    case "Jumped":
-      return asking(model, message.position);
-    case "Frame": {
-      if (model.drag !== null) return { model };
-      const target = toPosition(props, props.value);
-      const motion = model.reducedMotion
-        ? { position: target, velocity: 0 }
-        : spring(model, target, message.delta);
-      return { model: { ...model, ...motion } };
-    }
-    case "Motion":
-      return { model: { ...model, reducedMotion: message.reduced } };
-  }
+type Drag = NonNullable<Model["drag"]>;
+
+// The model after a step, with the value it asks for when that is not the one in props.
+const asking = (props: ControlProps, next: Model, position: number): Step => {
+  const value = toValue(props, position);
+  return Bool.match(value === props.value, {
+    onTrue: () => ({ model: next }),
+    onFalse: () => ({ model: next, request: value }),
+  });
+};
+
+// A fine drag is geared down, and passes through the detent without catching.
+const travelled = (props: ControlProps, drag: Drag, distance: number, fine: boolean) =>
+  Bool.match(fine, {
+    onTrue: () => {
+      const travel = clamp(drag.travel + distance / fineRatio);
+      return { travel, position: travel };
+    },
+    onFalse: () => {
+      const travel = clamp(drag.travel + distance);
+      return { travel, position: snap(travel, [toPosition(props, props.rest)], detentWidth) };
+    },
+  });
+
+interface Move {
+  readonly at: number;
+  readonly fine: boolean;
+  readonly gearing: number;
 }
+const dragged = (model: Model, props: ControlProps, drag: Drag, move: Move): Step => {
+  const { travel, position } = travelled(
+    props,
+    drag,
+    (move.at - drag.at) / move.gearing,
+    move.fine,
+  );
+  const moved = asking(
+    props,
+    { ...model, drag: { at: move.at, travel }, position, velocity: 0 },
+    position,
+  );
+  const detent = toPosition(props, props.rest);
+  // Arriving counts once; resting there, or passing through on a fine drag, does not.
+  return Bool.match(!move.fine && position === detent && model.position !== detent, {
+    onTrue: () => ({ ...moved, landed: true as const }),
+    onFalse: () => moved,
+  });
+};
+const moved = (model: Model, props: ControlProps, move: Move): Step =>
+  Option.match(Option.fromNullOr(model.drag), {
+    onNone: () => ({ model }),
+    onSome: (drag) => dragged(model, props, drag, move),
+  });
+
+const settling = (model: Model, props: ControlProps, delta: number): Step => {
+  const target = toPosition(props, props.value);
+  const motion = Bool.match(model.reducedMotion, {
+    onTrue: () => ({ position: target, velocity: 0 }),
+    onFalse: () => spring(model, target, delta),
+  });
+  return { model: { ...model, ...motion } };
+};
+// A control in the hand is wherever the hand has put it.
+const framed = (model: Model, props: ControlProps, delta: number): Step =>
+  Option.match(Option.fromNullOr(model.drag), {
+    onSome: () => ({ model }),
+    onNone: () => settling(model, props, delta),
+  });
+
+const pressedAt = (model: Model, props: ControlProps, at: number): Step => {
+  const travel = toPosition(props, props.value);
+  return { model: { ...model, drag: { at, travel }, position: travel, velocity: 0 } };
+};
+
+// `gearing` is the pointer distance, in pixels, that covers the whole travel.
+export const step = (model: Model, props: ControlProps, message: Message, gearing: number): Step =>
+  Message.match(message, {
+    Pressed: ({ at }) => pressedAt(model, props, at),
+    Moved: ({ at, fine }) => moved(model, props, { at, fine, gearing }),
+    Released: () => ({ model: { ...model, drag: null } }),
+    Reset: () => asking(props, model, toPosition(props, props.rest)),
+    Nudged: ({ travel }) => asking(props, model, clamp(toPosition(props, props.value) + travel)),
+    Jumped: ({ position }) => asking(props, model, position),
+    Frame: ({ delta }) => framed(model, props, delta),
+    Motion: ({ reduced }) => ({ model: { ...model, reducedMotion: reduced } }),
+  });
+
+/** What a step reports to the control's owner: the value asked for, if one was. */
+export const changes = (next: Step) =>
+  Option.match(Option.fromUndefinedOr(next.request), {
+    onNone: () => [],
+    onSome: (value) => [ControlEvent.Changed({ value })],
+  });
+
+/** The click a step makes: one, on landing on the detent with feedback on. */
+export const ticks = (next: Step, props: ControlProps) =>
+  Bool.match(next.landed === true && props.feedback === true, {
+    onTrue: () => [ticked()],
+    onFalse: () => [],
+  });
 
 export const subscriptions = (model: Model, props: ControlProps) => [
   HtmlSubscription.onMediaQuery(reducedMotion, (reduced) => Message.Motion({ reduced })),
@@ -148,54 +204,63 @@ const notchPixels = 100;
 const notchTravel = 0.02;
 const unitPixels = [1, notchPixels / 3, 800];
 
+// Shift and wheel arrives as sideways scrolling on many platforms.
+const scrolled = (turn: WheelTurn) =>
+  Match.value(turn.deltaY).pipe(
+    Match.when(0, () => turn.deltaX),
+    Match.orElse((deltaY) => deltaY),
+  );
+const turnTravel = (turn: WheelTurn) => {
+  const pixels = scrolled(turn) * (unitPixels[turn.deltaMode] ?? 1);
+  return geared(turn.shift, (-pixels / notchPixels) * notchTravel);
+};
+
 /** The travel a wheel movement asks for. Scrolling up raises the value. */
-export function wheelTravel(turn: WheelTurn) {
+export const wheelTravel = (turn: WheelTurn) =>
   // Control and wheel is a pinch or a page zoom, which is not ours to take.
-  if (turn.ctrl) return 0;
-  // Shift and wheel arrives as sideways scrolling on many platforms.
-  const delta = turn.deltaY !== 0 ? turn.deltaY : turn.deltaX;
-  const pixels = delta * (unitPixels[turn.deltaMode] ?? 1);
-  const travel = (-pixels / notchPixels) * notchTravel;
-  return turn.shift ? travel / 10 : travel;
-}
+  Bool.match(turn.ctrl, { onTrue: () => 0, onFalse: () => turnTravel(turn) });
 
 // The wheel adjusts a control only while it has focus. A page full of controls must
 // still scroll when the pointer happens to pass over one.
 export const Wheel = Mount.makeStream("ControlWheel", {}, (node: HTMLElement) =>
   Stream.callback<number>((queue) =>
-    Effect.acquireRelease(
-      Effect.sync(() => {
-        let pending = 0;
-        let frame: number | undefined;
-        const flush = () => {
-          frame = undefined;
-          const travel = pending;
-          pending = 0;
-          if (travel !== 0) Queue.offerUnsafe(queue, travel);
-        };
-        const wheel = (event: WheelEvent) => {
-          if (document.activeElement !== node) return;
-          const travel = wheelTravel({
-            deltaX: event.deltaX,
-            deltaY: event.deltaY,
-            deltaMode: event.deltaMode,
-            shift: event.shiftKey,
-            ctrl: event.ctrlKey,
-          });
-          if (travel === 0) return;
-          // The movement is the control's now, so the page stays put.
-          event.preventDefault();
-          pending += travel;
-          frame ??= requestAnimationFrame(flush);
-        };
-        node.addEventListener("wheel", wheel, { passive: false });
-        return () => {
-          if (frame !== undefined) cancelAnimationFrame(frame);
-          node.removeEventListener("wheel", wheel);
-        };
-      }),
-      (remove) => Effect.sync(remove),
-    ),
+    listening(() => {
+      let pending = 0;
+      let frame: number | undefined;
+      const flush = () => {
+        frame = undefined;
+        const travel = pending;
+        pending = 0;
+        return Match.value(travel).pipe(
+          Match.when(0, () => false),
+          Match.orElse(() => Queue.offerUnsafe(queue, travel)),
+        );
+      };
+      // The movement is the control's now, so the page stays put.
+      const take = (event: WheelEvent, travel: number) => {
+        event.preventDefault();
+        pending += travel;
+        frame ??= requestAnimationFrame(flush);
+      };
+      const wheel = (event: WheelEvent) => {
+        const travel = wheelTravel({
+          deltaX: event.deltaX,
+          deltaY: event.deltaY,
+          deltaMode: event.deltaMode,
+          shift: event.shiftKey,
+          ctrl: event.ctrlKey,
+        });
+        return Bool.match(document.activeElement === node && travel !== 0, {
+          onTrue: () => take(event, travel),
+          onFalse: () => undefined,
+        });
+      };
+      node.addEventListener("wheel", wheel, { passive: false });
+      return () => {
+        Option.map(Option.fromUndefinedOr(frame), cancelAnimationFrame);
+        node.removeEventListener("wheel", wheel);
+      };
+    }),
   ),
 );
 
@@ -212,6 +277,28 @@ export type Builder<M, Tag extends keyof Html.H<M>> =
   Html.H<M>[Tag] extends View.Shorthand<infer Element> ? Element : never;
 export type Div<M> = Builder<M, "div">;
 
+/** A pointer's place along a control's axis, growing toward the higher value. */
+export const along =
+  (orientation: Orientation) =>
+  ({ x, y }: { readonly x: number; readonly y: number }) =>
+    Match.value(orientation).pipe(
+      Match.when("Horizontal", () => x),
+      Match.when("Vertical", () => -y),
+      Match.exhaustive,
+    );
+
+/** `aria-orientation` for a control laid out this way. */
+export const ariaOrientation = (orientation: Orientation) =>
+  Match.value(orientation).pipe(
+    Match.when("Horizontal", () => "horizontal" as const),
+    Match.when("Vertical", () => "vertical" as const),
+    Match.exhaustive,
+  );
+
+// Shift gears a keyboard or wheel movement down to a tenth.
+const geared = (shift: boolean, travel: number) =>
+  Bool.match(shift, { onTrue: () => travel / 10, onFalse: () => travel });
+
 /** A slider's semantics and input, put on an element of the caller's. */
 export function sliderOn(
   element: Div<Message>,
@@ -219,14 +306,13 @@ export function sliderOn(
   model: Model,
   orientation: Orientation,
 ) {
-  const along = ({ x, y }: { readonly x: number; readonly y: number }) =>
-    orientation === "Horizontal" ? x : -y;
+  const place = along(orientation);
   return element
     .attrs({
       role: "slider",
       tabindex: "0",
       "aria-label": props.label,
-      "aria-orientation": orientation === "Horizontal" ? "horizontal" : "vertical",
+      "aria-orientation": ariaOrientation(orientation),
       "aria-valuemin": String(props.min),
       "aria-valuemax": String(props.max),
       "aria-valuenow": String(props.value),
@@ -236,29 +322,36 @@ export function sliderOn(
     .onMount(Wheel().pipe(Mount.map((travel) => Message.Nudged({ travel }))))
     .on(
       "pointerdown",
-      (pointer) => (pointer.button === 0 ? Message.Pressed({ at: along(pointer) }) : undefined),
+      (pointer) => primary(pointer.button, Message.Pressed({ at: place(pointer) })),
       { capturePointer: true, preventDefault: true },
     )
     .on("pointermove", (pointer) =>
-      model.drag === null ? undefined : Message.Moved({ at: along(pointer), fine: pointer.shift }),
+      Option.match(Option.fromNullOr(model.drag), {
+        onNone: () => undefined,
+        onSome: () => Message.Moved({ at: place(pointer), fine: pointer.shift }),
+      }),
     )
     .on("pointerup", Message.Released())
     .on("pointercancel", Message.Released())
     .on("dblclick", Message.Reset())
     .on(
       "keydown",
-      ({ key, shift }) => {
-        const travel = nudges[key];
-        if (travel !== undefined) return Message.Nudged({ travel: shift ? travel / 10 : travel });
-        const position = jumps[key];
-        return position === undefined ? undefined : Message.Jumped({ position });
-      },
+      ({ key, shift }) =>
+        Option.fromUndefinedOr(nudges[key]).pipe(
+          Option.map((travel) => Message.Nudged({ travel: geared(shift, travel) })),
+          Option.orElse(() =>
+            Option.map(Option.fromUndefinedOr(jumps[key]), (position) =>
+              Message.Jumped({ position }),
+            ),
+          ),
+          Option.getOrUndefined,
+        ),
       { preventDefault: true },
     );
 }
 
 // The value of `data-pressed` for the parts of a skin that react to a held control.
-export const pressed = (model: Model) => (model.drag === null ? undefined : "");
+export const pressed = (model: Model) => present(model.drag !== null);
 
 // Positions for a skin's custom properties, rounded so settled frames compare equal.
 export const round = (value: number) => Math.round(value * 10000) / 10000;
