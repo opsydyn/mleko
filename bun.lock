@@ -51,6 +51,9 @@
     },
     "packages/audio": {
       "name": "@widmo/audio",
+      "peerDependencies": {
+        "effect": "4.1.6",
+      },
     },
     "packages/effect-knobs": {
       "name": "@opsydyn/effect-knobs",

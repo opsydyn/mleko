@@ -16,7 +16,8 @@ export interface Story {
     | "Toggle"
     | "Button"
     | "Waveform"
-    | "Meter";
+    | "Meter"
+    | "Jack";
   readonly label: string;
   readonly min: number;
   readonly max: number;
@@ -213,6 +214,33 @@ export const stories: ReadonlyArray<Story> = [
     event._tag === "Killed"
       ? Message.CutAudio({ cut: event.killed })
       : Message.GuardMoved({ open: event.armed }),
+})`,
+  },
+  {
+    slug: "jack",
+    title: "Jack",
+    summary:
+      "A jack socket and its plug. Pressing it asks for the plug in or out; whether anything is connected is yours to say. While you wait for an answer, as when a browser asks permission to listen, the plug rests at the mouth of the socket. It seats with a click, and a lamp shows signal arriving.",
+    control: "Jack",
+    label: "Line in",
+    min: 0,
+    max: 1,
+    rest: 0,
+    taper: "Linear",
+    orientation: "Vertical",
+    length: 0,
+    unit: "ratio",
+    usage: `Jack(h, {
+  props: {
+    label: "Line in",
+    connected: model.input._tag === "Live",
+    pending: model.input._tag === "Asking",
+    device: model.deviceName,
+    signal: model.level,
+    feedback: true,
+  },
+  onEmit: ({ plugged }) =>
+    plugged ? Message.RequestedInput() : Message.ReleasedInput(),
 })`,
   },
   {

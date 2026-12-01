@@ -4,6 +4,7 @@ export { capLength, Fader } from "./fader.ts";
 export { JogEvent, JogWheel } from "./jog.ts";
 export { holdMs, Pad, PadEvent } from "./pad.ts";
 export { autoCloseMs, KillEvent, KillSwitch } from "./kill.ts";
+export { Jack, JackEvent } from "./jack.ts";
 export {
   HeadlessButton,
   HeadlessChoice,

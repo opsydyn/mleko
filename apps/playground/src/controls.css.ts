@@ -68,6 +68,8 @@ export const dial = style({
   userSelect: "none",
 });
 export const dialKnob = style({ width: 64 });
+// Tall and narrow, so the jack stands as high as the knobs beside it.
+export const dialJack = style({ width: 34 });
 export const dialJog = style({ width: 84 });
 export const dialFader = style({ width: 34 });
 // The waveform runs the full width, above the rest of the transport.

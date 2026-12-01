@@ -5,6 +5,7 @@ import { css } from "@pleat/ui";
 import { Array as Arr, Boolean as Bool, Match, Option, Schema } from "effect";
 import {
   Fader,
+  Jack,
   JogWheel,
   KillSwitch,
   Knob,
@@ -35,6 +36,9 @@ const baseBpm = 128;
 const stepMs = 125;
 const transports = ["Run", "Stop"] as const;
 const killModes = ["Momentary", "Latching"] as const;
+const jackStates = ["Empty", "Waiting", "Connected"] as const;
+// How long the made-up permission prompt takes to be answered.
+const grantMs = 900;
 const voices = ["BD", "SD", "LT", "MT", "HT", "RS", "CP", "CB", "CY", "OH", "CH"];
 const variations = ["A", "AB", "B"];
 const ranges = ["LO", "HI"];
@@ -273,6 +277,7 @@ const sizes = {
   Jog: Style.make({ width: "min(260px, 100%)" }),
   // Room above for the cover to swing up into.
   Kill: Style.make({ width: "120px", marginTop: "70px" }),
+  Jack: Style.make({ width: "96px" }),
   Lcd: Style.make({ display: "grid", justifyItems: "center", gap: "26px" }),
   Steps: Style.make({ width: "min(560px, 100%)" }),
   Selector: Style.make({ width: "200px" }),
@@ -317,6 +322,7 @@ const Message = UiSchema.TaggedEnum({
   Pushed: { name: Schema.String, down: Schema.Boolean },
   Sought: { position: Schema.Number },
   Killed: { killed: Schema.Boolean },
+  Plugged: { plugged: Schema.Boolean },
   PickedMaterial: { material: Schema.Literals(materials) },
   PickedTaper: { taper: Schema.Literals(tapers) },
   Resized: { length: Schema.String },
@@ -336,6 +342,8 @@ const Model = Schema.Struct({
   held: Schema.Boolean,
   armed: Schema.Boolean,
   killMode: Schema.Literals(killModes),
+  // The jack story's made-up connection: asked for, then granted a moment later.
+  jack: Schema.Literals(jackStates),
   ink: Schema.Literals(inkNames),
   // The step sequencer: its pattern, where playback is, and time toward the next step.
   pattern: Schema.Array(Schema.Boolean),
@@ -367,6 +375,9 @@ const pushedHeld = (name: string, down: boolean, held: boolean) =>
     Match.when("Cue", () => down),
     Match.orElse(() => held),
   );
+// Asking for the plug starts the wait; asking for it back empties the socket at once.
+const pluggedState = (plugged: boolean) =>
+  Bool.match(plugged, { onTrue: () => "Waiting" as const, onFalse: () => "Empty" as const });
 const pushWord = (down: boolean) =>
   Bool.match(down, { onTrue: () => "Pressed", onFalse: () => "Released" });
 
@@ -386,9 +397,17 @@ const played = (model: Model, frame: number) => {
   const progress = (model.progress + frame / 1000 / trackSeconds) % 1;
   return { progress, peak: holdPeak(model.peak, demoLevel(progress) * model.value, frame) };
 };
+// A jack that is waiting is let in once the wait is over.
+const granted = (model: Model, frame: number) =>
+  Match.value({ state: model.jack, due: model.clock + frame >= grantMs }).pipe(
+    Match.when({ state: "Waiting", due: true }, () => ({ jack: "Connected" as const, clock: 0 })),
+    Match.when({ state: "Waiting" }, () => ({ jack: model.jack, clock: model.clock + frame })),
+    Match.orElse(() => ({ jack: model.jack, clock: 0 })),
+  );
 const ticked = (model: Model, story: Story, frame: number): Partial<Model> =>
   Match.value(story.control).pipe(
     Match.when("Steps", () => stepped(model, frame)),
+    Match.when("Jack", () => ({ ...played(model, frame), ...granted(model, frame) })),
     Match.orElse(() => played(model, frame)),
   );
 
@@ -417,6 +436,13 @@ const killText = (model: Model) =>
     Match.when({ armed: true }, () => "Armed"),
     Match.orElse(() => "Guard closed"),
   );
+const jackText = (model: Model) =>
+  Match.value(model.jack).pipe(
+    Match.when("Empty", () => "Nothing connected"),
+    Match.when("Waiting", () => "Asking to listen"),
+    Match.when("Connected", () => "Listening to Demo interface"),
+    Match.exhaustive,
+  );
 const heldText = (model: Model) =>
   Bool.match(model.held, { onTrue: () => " · held", onFalse: () => "" });
 // What the stage says under its control, in the story's own terms.
@@ -429,6 +455,7 @@ const valueTextOf = (story: Story, model: Model) =>
     Match.when("Waveform", () => trackText(model)),
     Match.when("Steps", () => `Step ${model.playhead + 1} of ${model.pattern.length}`),
     Match.when("Kill", () => killText(model)),
+    Match.when("Jack", () => jackText(model)),
     Match.when("Jog", () => format(story.unit, model.value) + heldText(model)),
     Match.orElse(() => format(story.unit, model.value)),
   );
@@ -659,6 +686,22 @@ const killStage = (h: H, { story, model }: Scene) =>
     }),
   );
 
+const jackStage = (h: H, { story, model }: Scene) =>
+  h.div.pipe(css(sizes.Jack)).children(
+    Jack(h, {
+      props: {
+        label: story.label,
+        connected: model.jack === "Connected",
+        pending: model.jack === "Waiting",
+        device: "Demo interface",
+        // The made-up track stands in for whatever is on the other end of the cable.
+        signal: demoLevel(model.progress),
+        feedback: true,
+      },
+      onEmit: ({ plugged }) => Message.Plugged({ plugged }),
+    }),
+  );
+
 const cueText = (set: boolean) => Bool.match(set, { onTrue: () => "set", onFalse: () => "empty" });
 const padsStage = (h: H, { model }: Scene) =>
   h.div.pipe(css(sizes.Pads)).children(
@@ -719,6 +762,7 @@ const controlOf = (h: H, scene: Scene) =>
     Match.when("Steps", () => stepsStage(h, scene)),
     Match.when("Lcd", () => lcdStage(h, scene)),
     Match.when("Kill", () => killStage(h, scene)),
+    Match.when("Jack", () => jackStage(h, scene)),
     Match.when("Pads", () => padsStage(h, scene)),
     Match.when("Jog", () => jogStage(h, scene)),
     Match.when("Knob", () => knobStage(h, scene)),
@@ -764,6 +808,7 @@ const Stage = Html.component({
       held: false,
       armed: false,
       killMode: "Momentary" as const,
+      jack: "Empty" as const,
       ink: "Material" as const,
       pattern: Array.from({ length: 16 }, (_, index) => index % 4 === 0 || index === 10),
       playhead: 0,
@@ -817,6 +862,12 @@ const Stage = Html.component({
         armed,
         ...logged(`Armed { armed: ${armed} }`),
       }),
+    Plugged: ($, { plugged }) =>
+      $.evolve({
+        jack: pluggedState(plugged),
+        clock: 0,
+        ...logged(`Plugged { plugged: ${plugged} }`),
+      }),
     Killed: ($, { killed }) =>
       $.evolve({
         held: killed,
@@ -855,7 +906,7 @@ const Stage = Html.component({
   },
   subscriptions: ({ model, props }) => [
     model.running &&
-      ["Steps", "Waveform", "Button", "Meter"].includes(storyOf(props.slug).control) &&
+      ["Steps", "Waveform", "Button", "Meter", "Jack"].includes(storyOf(props.slug).control) &&
       HtmlSubscription.onAnimationFrame((delta) => Message.Ticked({ delta })),
   ],
   view: (h, model) => {

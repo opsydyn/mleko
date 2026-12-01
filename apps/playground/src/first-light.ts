@@ -2,7 +2,7 @@ import { Renderer, UiSchema } from "@effect/ui";
 import { BrowserHost, Html } from "@effect/ui/html";
 import { Style } from "@pleat/core";
 import { css } from "@pleat/ui";
-import { Deferred, Effect, Schema } from "effect";
+import { Deferred, Effect, Fiber, Match, Schema } from "effect";
 import {
   VisualScene,
   firstLightInput,
@@ -15,7 +15,14 @@ import {
 } from "@widmo/visuals";
 import { GpuTarget, makeHost } from "@widmo/ui-webgpu";
 import { openGraphSession } from "@widmo/webgpu";
-import { estimateBpm, levelGain, localTrack } from "@widmo/audio";
+import {
+  estimateBpm,
+  levelGain,
+  localTrack,
+  openLineIn,
+  type LineIn,
+  type LineInFailure,
+} from "@widmo/audio";
 import presetUrl from "../../../verification/fixtures/first-light.milk?url&no-inline";
 import traceUrl from "../../../verification/reference/signals.f32?url";
 import platterUrl from "../../../packages/audio/src/platter-processor.ts?worker&url";
@@ -24,6 +31,7 @@ import {
   Fader,
   holdPeak,
   JogWheel,
+  Jack,
   Knob,
   Lcd,
   Legend,
@@ -42,6 +50,7 @@ import {
   dials,
   dialFader,
   dialJog,
+  dialJack,
   dialKnob,
   picker,
   pickerInput,
@@ -70,10 +79,30 @@ const Action = UiSchema.TaggedEnum({
   Hold: { held: Schema.Boolean },
   // A place in the track, from 0 at its start to 1 at its end.
   Seek: { position: Schema.Number },
+  // The line-in jack: the user wants the plug in, or wants it out.
+  LineIn: { plugged: Schema.Boolean },
   // How the transport's own panel is dressed. Neither leaves this component.
   Dressed: { colourway: Schema.String },
   Finished: { finish: Schema.String },
 });
+const lineStates = ["Empty", "Asking", "Live"] as const;
+type LineState = (typeof lineStates)[number];
+// The jack's reading, as short as a panel would print it.
+const lineText = (line: LineState) =>
+  Match.value(line).pipe(
+    Match.when("Empty", () => "Off"),
+    Match.when("Asking", () => "Asking"),
+    Match.when("Live", () => "Live"),
+    Match.exhaustive,
+  );
+// What to tell someone whose input could not be opened.
+const lineInRefusal = (failure: LineInFailure) =>
+  Match.value(failure._tag).pipe(
+    Match.when("Refused", () => "Line in refused · allow this page to use the microphone"),
+    Match.when("NoInput", () => "Line in found no audio input"),
+    Match.when("Unreadable", () => "Line in could not be opened · " + failure.message),
+    Match.exhaustive,
+  );
 const colourways = [
   "Graphite",
   "Cream",
@@ -118,6 +147,10 @@ const Controls = Html.component({
     right: Schema.Number,
     leftPeak: Schema.Number,
     rightPeak: Schema.Number,
+    // The line-in jack: whether an input is connected, which, and how loud it is.
+    line: Schema.Literals(lineStates),
+    lineDevice: Schema.String,
+    lineLevel: Schema.Number,
   }),
 }).make({
   init: () => ({
@@ -249,6 +282,23 @@ const Controls = Html.component({
               h.span.pipe(css(reading)).children(h.props.track ? "Track" : "No track"),
             ),
             h.div.class(dial).children(
+              h.div.class(dialJack).children(
+                Jack(h, {
+                  props: {
+                    label: "Line in",
+                    connected: h.props.line === "Live",
+                    pending: h.props.line === "Asking",
+                    device: h.props.lineDevice,
+                    signal: h.props.lineLevel,
+                    feedback: true,
+                  },
+                  onEmit: ({ plugged }) => Action.LineIn({ plugged }),
+                }),
+              ),
+              Legend(h, "Line in"),
+              h.span.pipe(css(reading)).children(lineText(h.props.line)),
+            ),
+            h.div.class(dial).children(
               h.div.class(dialKnob).children(
                 Knob(h, {
                   key: "filter",
@@ -353,6 +403,14 @@ export const showFirstLight = (
     const perturb = query.get("control") ?? "none";
     const allowed: readonly string[] = ["none", "swap", "freeze", "clear", "tint"];
     let context: AudioContext | undefined, track: ReturnType<typeof localTrack> | undefined;
+    // A live input, when one is plugged in. It takes over from the track as what the
+    // picture and the meters read; the track, if there is one, is left as it was.
+    let lineIn: LineIn | undefined,
+      // The fiber that holds the input open. Interrupting it lets go of the device.
+      listening: Fiber.Fiber<void> | undefined,
+      lineState: LineState = "Empty",
+      lineRevision = 0;
+    const source = () => lineIn?.read ?? track?.read;
     let platter: Promise<void> | undefined;
     const waveColumns = 600;
     // What the meters show: the loudest sample each side has just played, after the fader.
@@ -383,7 +441,7 @@ export const showFirstLight = (
         {
           preset,
           get readPcm() {
-            return track?.read;
+            return source();
           },
           get zoomTrim() {
             return zoomTrim;
@@ -434,6 +492,9 @@ export const showFirstLight = (
       right: heard.right,
       leftPeak: peaks.left.level,
       rightPeak: peaks.right.level,
+      line: lineState,
+      lineDevice: lineIn?.device ?? "",
+      lineLevel: lineIn?.level() ?? 0,
     });
     // Once a frame: measure what was just played. A needle that has not moved is playing
     // nothing, so the meters fall away instead of holding their last reading.
@@ -442,17 +503,20 @@ export const showFirstLight = (
       const delta = meterTime === 0 ? 16 : Math.min(100, now - meterTime);
       meterTime = now;
       const before = `${heard.left.toFixed(3)} ${heard.right.toFixed(3)} ${peaks.left.level.toFixed(3)} ${peaks.right.level.toFixed(3)}`;
-      const position = track?.position() ?? -1;
-      if (track && position !== meteredAt) {
+      // A live input is always playing; a track is only playing while its needle moves.
+      const position = lineIn ? now : (track?.position() ?? -1);
+      const read = source();
+      if (read && position !== meteredAt) {
         meteredAt = position;
-        track.read(meterPcm);
+        read(meterPcm);
         let left = 0,
           right = 0;
         for (let i = 0; i < meterPcm.length; i += 2) {
           left = Math.max(left, Math.abs(meterPcm[i]!));
           right = Math.max(right, Math.abs(meterPcm[i + 1]!));
         }
-        const gain = levelGain(level);
+        // The fader is on the track's way to the speakers. A line-in is not played back.
+        const gain = lineIn ? 1 : levelGain(level);
         heard.left = meterFall(heard.left, left * gain, delta);
         heard.right = meterFall(heard.right, right * gain, delta);
       } else {
@@ -470,7 +534,9 @@ export const showFirstLight = (
       document.querySelector("header span")!.textContent =
         presetName +
         " / " +
-        (trackName || (usesRecordedSignals ? "recorded signals" : "synthetic stereo"));
+        (lineIn
+          ? "line in · " + lineIn.device
+          : trackName || (usesRecordedSignals ? "recorded signals" : "synthetic stereo"));
       canvas.setAttribute("aria-label", presetName + " audio-reactive visualisation");
     }
     const detail = (error: unknown) => (error instanceof Error ? error.message : String(error));
@@ -534,11 +600,7 @@ export const showFirstLight = (
         if (file.size > maxMilkBytes) throw new Error("Preset exceeds 256 KiB");
         const text = await file.text();
         if (closed || revision !== presetRevision) return;
-        const imported = importMilk(
-          text,
-          () => track?.read,
-          () => zoomTrim,
-        );
+        const imported = importMilk(text, source, () => zoomTrim);
         const next = imported.kind === "graph" ? imported.scene : properties(imported.preset);
         if ("stages" in next) await session.prepare(next.stages);
         if (closed || revision !== presetRevision) return;
@@ -574,6 +636,52 @@ export const showFirstLight = (
       }
       session.resume();
     }
+    // Pulls the plug: lets go of the input, and the picture goes back to the track.
+    function unplug(said: string) {
+      ++lineRevision;
+      const held = listening;
+      lineIn = undefined;
+      listening = undefined;
+      lineState = "Empty";
+      if (held) Effect.runFork(Fiber.interrupt(held));
+      if (!closed) {
+        status.textContent = said;
+        describe();
+      }
+    }
+    function plugIn() {
+      const revision = ++lineRevision;
+      // What happens to this plug only counts while it is still the one in the socket.
+      const current = (act: () => void) =>
+        Effect.sync(() => {
+          if (!closed && revision === lineRevision) act();
+        });
+      lineState = "Asking";
+      status.textContent = "Asking to listen";
+      controls.setProps(readings());
+      context ??= new AudioContext({ sampleRate: 48000 });
+      const audio = context;
+      // The input lives in this fiber's scope: open while the fiber runs, let go of
+      // when it ends, whether the cable is pulled, the plug is, or the page closes.
+      listening = Effect.runFork(
+        Effect.gen(function* () {
+          yield* Effect.promise(() => audio.resume());
+          const input = yield* openLineIn(audio);
+          yield* current(() => {
+            lineIn = input;
+            lineState = "Live";
+            status.textContent = "Listening to " + input.device;
+            describe();
+            session.resume();
+          });
+          yield* input.unplugged;
+          yield* current(() => unplug("Line in was unplugged"));
+        }).pipe(
+          Effect.scoped,
+          Effect.catch((failure) => current(() => unplug(lineInRefusal(failure)))),
+        ),
+      );
+    }
     const controls = yield* BrowserHost.mountEffect(
       Controls,
       readings(),
@@ -599,6 +707,10 @@ export const showFirstLight = (
               break;
             case "Resume":
               void play();
+              break;
+            case "LineIn":
+              if (a.plugged) plugIn();
+              else unplug("Line in unplugged");
               break;
             case "Zoom":
               zoomTrim = a.value;
@@ -658,6 +770,7 @@ export const showFirstLight = (
       Effect.promise(async () => {
         closed = true;
         track?.close();
+        if (listening) await Effect.runPromise(Fiber.interrupt(listening));
         if (context && context.state !== "closed") await context.close();
       }),
     );

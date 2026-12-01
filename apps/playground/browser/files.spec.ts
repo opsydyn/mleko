@@ -133,7 +133,7 @@ test("drops a preset on the visualiser and keeps it active after an unsupported 
   }
   await drop("canvas", [["from-finder.MILK", milk]]);
   await expect(status).toHaveText("Loaded from-finder.MILK");
-  await drop("#controls button:first-of-type", [["unsupported.milk", milk + "comp_1=custom"]]);
+  await drop('#controls button:text-is("Pause")', [["unsupported.milk", milk + "comp_1=custom"]]);
   await expect(status).toContainText("comp_1");
   await drop("header", [
     ["one.milk", milk],
