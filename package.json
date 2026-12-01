@@ -22,6 +22,7 @@
   },
   "dependencies": {
     "@effect/ui": "file:./vendor/effect-ui/effect-ui-9a74c8278e18ceea2ef0aa153d1b78fb69a8694a.tgz",
+    "@opsydyn/foldkit-viz": "^1.0.1",
     "@pleat/core": "file:./vendor/pleat/pleat-core-0.2.0-a732e0b1a264ea45f9e538d51ee2aa1c29842e09.tgz",
     "@pleat/ui": "file:./vendor/pleat/pleat-ui-0.2.0-a732e0b1a264ea45f9e538d51ee2aa1c29842e09.tgz",
     "effect": "4.1.6"

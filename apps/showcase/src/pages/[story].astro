@@ -24,7 +24,27 @@ const { story } = Astro.props;
   <table>
     <tbody>
       {
-        story.control === "Steps" ? (
+        story.control === "Selector" || story.control === "Toggle" ? (
+          <>
+            <tr><th scope="row">Drag</th><td>Moves it one position at a time; it never rests between two.</td></tr>
+            <tr><th scope="row">Press a name</th><td>Goes straight to that position.</td></tr>
+            {story.control === "Toggle" && <tr><th scope="row">Tap the switch</th><td>Throws it to the next position, round to the first again after the last.</td></tr>}
+            <tr><th scope="row"><kbd>↑</kbd> <kbd>→</kbd> / <kbd>↓</kbd> <kbd>←</kbd></th><td>The next or the previous position. <kbd>Home</kbd> and <kbd>End</kbd> go to the first and last.</td></tr>
+          </>
+        ) : story.control === "Button" ? (
+          <>
+            <tr><th scope="row">Press and release</th><td>Each is reported, once.</td></tr>
+            <tr><th scope="row"><kbd>Space</kbd> / <kbd>Enter</kbd></th><td>The same. Holding the key does not repeat the press.</td></tr>
+            <tr><th scope="row">Focus leaving</th><td>Lets go of a held button.</td></tr>
+          </>
+        ) : story.control === "Waveform" ? (
+          <>
+            <tr><th scope="row">Press or drag</th><td>Asks for that place in the track.</td></tr>
+            <tr><th scope="row"><kbd>←</kbd> <kbd>→</kbd></th><td>One hundredth of the track back or forward.</td></tr>
+            <tr><th scope="row"><kbd>Page Up</kbd> / <kbd>Page Down</kbd></th><td>A tenth of the track.</td></tr>
+            <tr><th scope="row"><kbd>Home</kbd> / <kbd>End</kbd></th><td>The start or the end.</td></tr>
+          </>
+        ) : story.control === "Steps" ? (
           <>
             <tr><th scope="row">Press a key</th><td>Asks to switch that step on or off.</td></tr>
             <tr><th scope="row"><kbd>←</kbd> <kbd>→</kbd></th><td>Move between steps. <kbd>Home</kbd> and <kbd>End</kbd> jump to the first and last.</td></tr>

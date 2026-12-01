@@ -5,6 +5,7 @@
   "exports": "./src/index.ts",
   "peerDependencies": {
     "@effect/ui": "*",
+    "@opsydyn/foldkit-viz": "^1.0.1",
     "@pleat/core": "^0.2.0",
     "@pleat/ui": "^0.2.0",
     "effect": "4.1.6"

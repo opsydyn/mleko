@@ -4,7 +4,18 @@ export interface Story {
   readonly slug: string;
   readonly title: string;
   readonly summary: string;
-  readonly control: "Knob" | "Fader" | "Jog" | "Pads" | "Kill" | "Lcd" | "Steps";
+  readonly control:
+    | "Knob"
+    | "Fader"
+    | "Jog"
+    | "Pads"
+    | "Kill"
+    | "Lcd"
+    | "Steps"
+    | "Selector"
+    | "Toggle"
+    | "Button"
+    | "Waveform";
   readonly label: string;
   readonly min: number;
   readonly max: number;
@@ -248,6 +259,106 @@ export const stories: ReadonlyArray<Story> = [
     playing: model.playhead,
   },
   onEmit: ({ index, on }) => Message.SetStep({ index, on }),
+})`,
+  },
+  {
+    slug: "selector",
+    title: "Rotary selector",
+    summary:
+      "A knob that clicks between named positions, with the names printed round it. It has no in-between: it rests on one option or the next. Drag it, use the arrow keys, or press a name.",
+    control: "Selector",
+    label: "Instrument",
+    min: 0,
+    max: 1,
+    rest: 0,
+    taper: "Linear",
+    orientation: "Vertical",
+    length: 0,
+    unit: "ratio",
+    usage: `Selector(h, {
+  props: {
+    label: "Instrument",
+    options: ["BD", "SD", "LT", "MT"],
+    value: model.instrument,
+  },
+  onEmit: ({ value }) => Message.ChoseInstrument({ value }),
+})`,
+  },
+  {
+    slug: "toggle",
+    title: "Toggle switch",
+    summary:
+      "A slide switch with two or more positions, lying flat or standing up. A tap throws it to the next position; a drag takes it where you leave it.",
+    control: "Toggle",
+    label: "Variation",
+    min: 0,
+    max: 1,
+    rest: 0,
+    taper: "Linear",
+    orientation: "Vertical",
+    length: 0,
+    unit: "ratio",
+    usage: `Toggle(h, {
+  props: {
+    label: "Variation",
+    options: ["A", "AB", "B"],
+    value: model.variation,
+    orientation: "Horizontal",
+  },
+  onEmit: ({ value }) => Message.ChoseVariation({ value }),
+})`,
+  },
+  {
+    slug: "button",
+    title: "Push button",
+    summary:
+      "A big transport button: a brushed metal face in a ring of light, in any colour. It reports a press and a release; whether the ring is lit, dark or breathing is yours to say. Here Cue lights while held, and Play latches.",
+    control: "Button",
+    label: "Transport",
+    min: 0,
+    max: 1,
+    rest: 0,
+    taper: "Linear",
+    orientation: "Vertical",
+    length: 0,
+    unit: "ratio",
+    usage: `PushButton(h, {
+  props: {
+    label: "Play or pause",
+    legend: "PLAY",
+    ring: "#39e06a",
+    lit: model.playing,
+    pulse: !model.playing,
+  },
+  onEmit: (event) =>
+    event._tag === "Pressed" ? Message.ToggledPlay() : undefined,
+})`,
+  },
+  {
+    slug: "waveform",
+    title: "Waveform",
+    summary:
+      "A track's loudness drawn end to end, the part already played lit, with a playhead you can drag. It is a seek bar: press or drag anywhere to ask for that place. The shape is drawn with foldkit-viz.",
+    control: "Waveform",
+    label: "Track position",
+    min: 0,
+    max: 1,
+    rest: 0,
+    taper: "Linear",
+    orientation: "Vertical",
+    length: 0,
+    unit: "ratio",
+    usage: `const { low, high } = envelope(samples, 240);
+
+Waveform(h, {
+  props: {
+    label: "Track position",
+    valueText: "0:12 of 0:40",
+    low,
+    high,
+    progress: model.position / model.duration,
+  },
+  onEmit: ({ position }) => Message.Sought({ position }),
 })`,
   },
 ];

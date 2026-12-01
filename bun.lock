@@ -6,6 +6,7 @@
       "name": "widmo-workspace",
       "dependencies": {
         "@effect/ui": "file:./vendor/effect-ui/effect-ui-9a74c8278e18ceea2ef0aa153d1b78fb69a8694a.tgz",
+        "@opsydyn/foldkit-viz": "^1.0.1",
         "@pleat/core": "file:./vendor/pleat/pleat-core-0.2.0-a732e0b1a264ea45f9e538d51ee2aa1c29842e09.tgz",
         "@pleat/ui": "file:./vendor/pleat/pleat-ui-0.2.0-a732e0b1a264ea45f9e538d51ee2aa1c29842e09.tgz",
         "effect": "4.1.6",
@@ -317,6 +318,8 @@
     "@jridgewell/trace-mapping": ["@jridgewell/trace-mapping@0.3.31", "", { "dependencies": { "@jridgewell/resolve-uri": "^3.1.0", "@jridgewell/sourcemap-codec": "^1.4.14" } }, "sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw=="],
 
     "@napi-rs/wasm-runtime": ["@napi-rs/wasm-runtime@1.2.6", "", { "dependencies": { "@tybys/wasm-util": "^0.10.3" }, "peerDependencies": { "@emnapi/core": "^1.7.1 || 2.0.0-beta.2", "@emnapi/runtime": "^1.7.1 || 2.0.0-beta.2" } }, "sha512-mRyDmEw9/fCDXCGfL1sbgIw/GUK0PVxRW4YwgPN61F3LQ+fSyoBFarJVzgGyhF6kRzEQZ0FejDqm4WLXSeqQmw=="],
+
+    "@opsydyn/foldkit-viz": ["@opsydyn/foldkit-viz@1.0.1", "", { "peerDependencies": { "@effect/ui": "0.0.0", "@opsydyn/effect-three": ">=0.6.4 <0.8.0", "effect": ">=4.0.0 <5.0.0" }, "optionalPeers": ["@effect/ui", "@opsydyn/effect-three", "effect"] }, "sha512-ct9x5+biRYdl3e9ekEVg/znpdJYGbDxPHp7qDkCFhM2Ba/RGcp8gUndFwhEcQsHDgojfvZVRR4Ss8lVz67HRnw=="],
 
     "@oslojs/encoding": ["@oslojs/encoding@1.1.0", "", {}, "sha512-70wQhgYmndg4GCPxPPxPGevRKqTIJ2Nh4OkiMWmDAVYsTQ+Ta7Sq+rPevXyXGdzr30/qZBnyOalCszoMxlyldQ=="],
 
