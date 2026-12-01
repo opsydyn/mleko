@@ -3,7 +3,8 @@ import { style } from "@vanilla-extract/css";
 export const button = style({
   marginRight: 8,
   background: "#25292a",
-  color: "inherit",
+  // Its own light text, whatever colour the panel it sits on prints in.
+  color: "#e8e5dd",
   border: "1px solid #62615d",
   padding: ".65em 1em",
   borderRadius: 3,
@@ -62,11 +63,10 @@ export const dial = style({
   fontVariantNumeric: "tabular-nums",
   whiteSpace: "nowrap",
   // A fixed width, so a readout changing length cannot move the controls about.
-  width: "6.5rem",
+  width: "5.25rem",
   textAlign: "center",
   userSelect: "none",
 });
-export const dialValue = style({ color: "#e8e5dd" });
 export const dialKnob = style({ width: 64 });
 export const dialJog = style({ width: 84 });
 export const dialFader = style({ width: 34 });

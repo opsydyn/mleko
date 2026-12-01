@@ -1,5 +1,7 @@
 import { Renderer, UiSchema } from "@effect/ui";
 import { BrowserHost, Html } from "@effect/ui/html";
+import { Style } from "@pleat/core";
+import { css } from "@pleat/ui";
 import { Deferred, Effect, Schema } from "effect";
 import {
   VisualScene,
@@ -24,9 +26,14 @@ import {
   JogWheel,
   Knob,
   Lcd,
+  Legend,
   Meter,
   meterFall,
+  Panel,
+  surface,
   Waveform,
+  type Colourway,
+  type Finish,
   type Peak,
 } from "effect-knobs";
 import {
@@ -36,7 +43,6 @@ import {
   dialFader,
   dialJog,
   dialKnob,
-  dialValue,
   picker,
   pickerInput,
   pickers,
@@ -64,18 +70,39 @@ const Action = UiSchema.TaggedEnum({
   Hold: { held: Schema.Boolean },
   // A place in the track, from 0 at its start to 1 at its end.
   Seek: { position: Schema.Number },
+  // How the transport's own panel is dressed. Neither leaves this component.
+  Dressed: { colourway: Schema.String },
+  Finished: { finish: Schema.String },
 });
+const colourways = [
+  "Graphite",
+  "Cream",
+  "Teal",
+  "Signal",
+] as const satisfies ReadonlyArray<Colourway>;
+const finishes = ["Brushed", "Satin", "Matte"] as const satisfies ReadonlyArray<Finish>;
+// The panel is kept slim, so the picture above it keeps its height.
+const slim = Style.make({ padding: "10px 14px", borderRadius: "12px" });
+// A reading under a dial, in the panel's own ink so it shows on any colourway.
+const reading = Style.make({ color: surface.ink });
 // How much of the track one turn of the jog wheel covers.
 const secondsPerTurn = 1.8;
 const filterText = (value: number) =>
   value === 0
     ? "Off"
-    : (value < 0 ? "Low-pass " : "High-pass ") + Math.round(Math.abs(value) * 100) + "%";
+    : // Short, as a panel would print it, so the reading fits under its dial.
+      (value < 0 ? "LP " : "HP ") + Math.round(Math.abs(value) * 100) + "%";
 const Controls = Html.component({
   name: "Transport",
   message: Action,
   events: Action,
-  model: Schema.Struct({ zoom: Schema.Number, level: Schema.Number, filter: Schema.Number }),
+  model: Schema.Struct({
+    zoom: Schema.Number,
+    level: Schema.Number,
+    filter: Schema.Number,
+    colourway: Schema.Literals(colourways),
+    finish: Schema.Literals(finishes),
+  }),
   // `time` and `bpm` are already formatted for the display.
   props: Schema.Struct({
     track: Schema.String,
@@ -93,7 +120,13 @@ const Controls = Html.component({
     rightPeak: Schema.Number,
   }),
 }).make({
-  init: () => ({ zoom: 1, level: 1, filter: 0 }),
+  init: () => ({
+    zoom: 1,
+    level: 1,
+    filter: 0,
+    colourway: "Graphite" as const,
+    finish: "Brushed" as const,
+  }),
   update: ($, a) => {
     switch (a._tag) {
       case "Zoom":
@@ -102,161 +135,202 @@ const Controls = Html.component({
         return $.evolve({ level: a.value }).emit(a);
       case "Filter":
         return $.evolve({ filter: a.value }).emit(a);
+      case "Dressed": {
+        const colourway = colourways.find((name) => name === a.colourway);
+        return colourway === undefined ? $.model : $.evolve({ colourway });
+      }
+      case "Finished": {
+        const finish = finishes.find((name) => name === a.finish);
+        return finish === undefined ? $.model : $.evolve({ finish });
+      }
       default:
         return $.emit(a);
     }
   },
   view: (h, model) =>
-    h.div.class(transport).children(
-      h.div.class(wave).children(
-        Waveform(h, {
-          props: {
-            label: h.props.track ? "Track position" : "Track position, no track loaded",
-            valueText: h.props.span,
-            low: h.props.low,
-            high: h.props.high,
-            progress: h.props.progress,
-          },
-          onEmit: ({ position }) => Action.Seek({ position }),
-        }),
-      ),
-      h.div.class(transportMain).children(
-        h.div.class(pickers).children(
-          h.label.class(picker).children(
-            "MP3 audio",
-            h.input
-              .class(pickerInput)
-              .attr("type", "file")
-              .attr("accept", ".mp3,audio/mpeg")
-              .value("")
-              .on("change", ({ files }) => Action.Audio({ files })),
-          ),
-          h.label.class(picker).children(
-            "MilkDrop preset (choose or drop)",
-            h.input
-              .class(pickerInput)
-              .attr("type", "file")
-              .attr("accept", ".milk")
-              .value("")
-              .on("change", ({ files }) => Action.Preset({ files })),
-          ),
-          h.a
-            .attr("href", presetUrl)
-            .attr("download", "first-light.milk")
-            .children("Example .milk"),
-        ),
-        h.button.class(button).on("click", Action.Pause()).children("Pause"),
-        h.button
-          .class(button)
-          .on("click", Action.Resume())
-          .children(h.props.track ? "Play" : "Resume"),
-        h.button.class(button).on("click", Action.Step()).children("Step"),
-        h.button.class(button).on("click", Action.Reset()).children("Reset"),
-        h.button.class(button).on("click", Action.Close()).children("Close session"),
-      ),
-      h.div.class(dials).children(
-        Lcd(h, {
-          label: h.props.track || "No track loaded",
-          readouts: [
-            { caption: "Time", value: h.props.time, digits: 5 },
-            { caption: "BPM", value: h.props.bpm, digits: 4 },
-          ],
-        }),
-        h.div.class(dial).children(
-          h.div.class(dialJog).children(
-            JogWheel(h, {
-              props: { label: "Scrub", valueText: h.props.track || "No track loaded" },
-              onEmit: (event) =>
-                event._tag === "Turned"
-                  ? Action.Scrub({ seconds: event.turns * secondsPerTurn })
-                  : Action.Hold({ held: event.held }),
-            }),
-          ),
-          h.span("Scrub"),
-          h.span.class(dialValue).children(h.props.track ? "Track" : "No track"),
-        ),
-        h.div.class(dial).children(
-          h.div.class(dialKnob).children(
-            Knob(h, {
-              key: "filter",
+    Panel(h, { label: "Transport", finish: model.finish, colourway: model.colourway })
+      .pipe(css(slim))
+      .children(
+        h.div.class(transport).children(
+          h.div.class(wave).children(
+            Waveform(h, {
               props: {
-                label: "Filter",
-                valueText: filterText(model.filter),
-                value: model.filter,
-                min: -1,
-                max: 1,
-                rest: 0,
-                taper: "Linear",
+                label: h.props.track ? "Track position" : "Track position, no track loaded",
+                valueText: h.props.span,
+                low: h.props.low,
+                high: h.props.high,
+                progress: h.props.progress,
               },
-              onEmit: ({ value }) => Action.Filter({ value }),
+              onEmit: ({ position }) => Action.Seek({ position }),
             }),
           ),
-          h.span("Filter"),
-          h.span.class(dialValue).children(filterText(model.filter)),
-        ),
-        h.div.class(dial).children(
-          h.div.class(levelRow).children(
-            h.div.class(dialFader).children(
-              Fader(h, {
-                props: {
-                  label: "Level",
-                  valueText: Math.round(model.level * 100) + "%",
-                  value: model.level,
-                  min: 0,
-                  max: 1,
-                  rest: 1,
-                  taper: "Linear",
-                  orientation: "Vertical",
-                  length: 96,
-                },
-                onEmit: ({ value }) => Action.Level({ value }),
-              }),
-            ),
-            h.div.class(meters).children(
-              h.div.class(meterBar).children(
-                Meter(h, {
-                  label: "Left output",
-                  level: h.props.left,
-                  peak: h.props.leftPeak,
-                  segments: 14,
-                  orientation: "Vertical",
-                }),
+          h.div.class(transportMain).children(
+            h.div.class(pickers).children(
+              h.label.class(picker).children(
+                "MP3 audio",
+                h.input
+                  .class(pickerInput)
+                  .attr("type", "file")
+                  .attr("accept", ".mp3,audio/mpeg")
+                  .value("")
+                  .on("change", ({ files }) => Action.Audio({ files })),
               ),
-              h.div.class(meterBar).children(
-                Meter(h, {
-                  label: "Right output",
-                  level: h.props.right,
-                  peak: h.props.rightPeak,
-                  segments: 14,
-                  orientation: "Vertical",
-                }),
+              h.label.class(picker).children(
+                "MilkDrop preset (choose or drop)",
+                h.input
+                  .class(pickerInput)
+                  .attr("type", "file")
+                  .attr("accept", ".milk")
+                  .value("")
+                  .on("change", ({ files }) => Action.Preset({ files })),
+              ),
+              h.a
+                .attr("href", presetUrl)
+                .attr("download", "first-light.milk")
+                // In the panel's ink, so it can be read on a light colourway too.
+                .pipe(css(reading))
+                .children("Example .milk"),
+              h.label.class(picker).children(
+                "Panel",
+                h.select
+                  .attr("aria-label", "Panel colourway")
+                  .on("change", ({ value }) => Action.Dressed({ colourway: value }))
+                  .children(
+                    colourways.map((name) =>
+                      h.option
+                        .key(name)
+                        .attrs({ value: name })
+                        .attr("selected", name === model.colourway ? "" : undefined)
+                        .children(name),
+                    ),
+                  ),
+                h.select
+                  .attr("aria-label", "Panel finish")
+                  .on("change", ({ value }) => Action.Finished({ finish: value }))
+                  .children(
+                    finishes.map((name) =>
+                      h.option
+                        .key(name)
+                        .attrs({ value: name })
+                        .attr("selected", name === model.finish ? "" : undefined)
+                        .children(name),
+                    ),
+                  ),
               ),
             ),
+            h.button.class(button).on("click", Action.Pause()).children("Pause"),
+            h.button
+              .class(button)
+              .on("click", Action.Resume())
+              .children(h.props.track ? "Play" : "Resume"),
+            h.button.class(button).on("click", Action.Step()).children("Step"),
+            h.button.class(button).on("click", Action.Reset()).children("Reset"),
+            h.button.class(button).on("click", Action.Close()).children("Close session"),
           ),
-          h.span("Level"),
-          h.span.class(dialValue).children(Math.round(model.level * 100) + "%"),
-        ),
-        h.div.class(dial).children(
-          h.div.class(dialKnob).children(
-            Knob(h, {
-              key: "zoom",
-              props: {
-                label: "Zoom",
-                valueText: model.zoom.toFixed(3) + "×",
-                value: model.zoom,
-                min: 0.94,
-                max: 1.06,
-                rest: 1,
-                taper: "Linear",
-              },
-              onEmit: ({ value }) => Action.Zoom({ value }),
+          h.div.class(dials).children(
+            Lcd(h, {
+              label: h.props.track || "No track loaded",
+              readouts: [
+                { caption: "Time", value: h.props.time, digits: 5 },
+                { caption: "BPM", value: h.props.bpm, digits: 4 },
+              ],
             }),
+            h.div.class(dial).children(
+              h.div.class(dialJog).children(
+                JogWheel(h, {
+                  props: { label: "Scrub", valueText: h.props.track || "No track loaded" },
+                  onEmit: (event) =>
+                    event._tag === "Turned"
+                      ? Action.Scrub({ seconds: event.turns * secondsPerTurn })
+                      : Action.Hold({ held: event.held }),
+                }),
+              ),
+              Legend(h, "Scrub"),
+              h.span.pipe(css(reading)).children(h.props.track ? "Track" : "No track"),
+            ),
+            h.div.class(dial).children(
+              h.div.class(dialKnob).children(
+                Knob(h, {
+                  key: "filter",
+                  props: {
+                    label: "Filter",
+                    valueText: filterText(model.filter),
+                    value: model.filter,
+                    min: -1,
+                    max: 1,
+                    rest: 0,
+                    taper: "Linear",
+                  },
+                  onEmit: ({ value }) => Action.Filter({ value }),
+                }),
+              ),
+              Legend(h, "Filter"),
+              h.span.pipe(css(reading)).children(filterText(model.filter)),
+            ),
+            h.div.class(dial).children(
+              h.div.class(levelRow).children(
+                h.div.class(dialFader).children(
+                  Fader(h, {
+                    props: {
+                      label: "Level",
+                      valueText: Math.round(model.level * 100) + "%",
+                      value: model.level,
+                      min: 0,
+                      max: 1,
+                      rest: 1,
+                      taper: "Linear",
+                      orientation: "Vertical",
+                      length: 96,
+                    },
+                    onEmit: ({ value }) => Action.Level({ value }),
+                  }),
+                ),
+                h.div.class(meters).children(
+                  h.div.class(meterBar).children(
+                    Meter(h, {
+                      label: "Left output",
+                      level: h.props.left,
+                      peak: h.props.leftPeak,
+                      segments: 14,
+                      orientation: "Vertical",
+                    }),
+                  ),
+                  h.div.class(meterBar).children(
+                    Meter(h, {
+                      label: "Right output",
+                      level: h.props.right,
+                      peak: h.props.rightPeak,
+                      segments: 14,
+                      orientation: "Vertical",
+                    }),
+                  ),
+                ),
+              ),
+              Legend(h, "Level"),
+              h.span.pipe(css(reading)).children(Math.round(model.level * 100) + "%"),
+            ),
+            h.div.class(dial).children(
+              h.div.class(dialKnob).children(
+                Knob(h, {
+                  key: "zoom",
+                  props: {
+                    label: "Zoom",
+                    valueText: model.zoom.toFixed(3) + "×",
+                    value: model.zoom,
+                    min: 0.94,
+                    max: 1.06,
+                    rest: 1,
+                    taper: "Linear",
+                  },
+                  onEmit: ({ value }) => Action.Zoom({ value }),
+                }),
+              ),
+              Legend(h, "Zoom"),
+              h.span.pipe(css(reading)).children(model.zoom.toFixed(3) + "×"),
+            ),
           ),
-          h.span("Zoom"),
-          h.span.class(dialValue).children(model.zoom.toFixed(3) + "×"),
         ),
       ),
-    ),
 });
 export const showFirstLight = (
   canvas: HTMLCanvasElement,
