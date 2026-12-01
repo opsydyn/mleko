@@ -2,7 +2,7 @@ import { Mount, UiSchema, type View } from "@effect/ui";
 import { type Html, HtmlSubscription } from "@effect/ui/html";
 import { Effect, Queue, Schema, Stream } from "effect";
 
-import { atRest, clamp, snap, spring, toPosition, toValue, type Range } from "./motion";
+import { atRest, clamp, snap, spring, toPosition, toValue, type Range } from "./motion.ts";
 
 // What every control shares: one value on a range, dragged along one axis.
 export const rangeFields = {

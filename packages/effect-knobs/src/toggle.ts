@@ -3,10 +3,10 @@ import { Style, Var, When } from "@pleat/core";
 import { css } from "@pleat/ui";
 import { Schema } from "effect";
 
-import * as choice from "./choice";
-import { round } from "./control";
-import { ticked } from "./feedback";
-import { tokens } from "./skin";
+import * as choice from "./choice.ts";
+import { round } from "./control.ts";
+import { ticked } from "./feedback.ts";
+import { tokens } from "./skin.ts";
 
 // A slide switch with two or more positions: a cap in a slot, with each position's
 // name printed beside it. A tap throws it to the next position.

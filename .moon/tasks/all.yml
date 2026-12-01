@@ -1,0 +1,5 @@
+# Inherited by every project. A lockfile or root manifest change can change any result.
+implicitInputs:
+  - '/bun.lock'
+  - '/package.json'
+  - '/tsconfig.json'

@@ -5,7 +5,7 @@ import { expect, it } from "@effect/vitest";
 import { Style } from "@pleat/core";
 import { Effect, Option, Schema } from "effect";
 
-import { cells, glyph, Lcd } from "./lcd";
+import { cells, glyph, Lcd } from "./lcd.ts";
 
 const kinds = (value: string, digits?: number) =>
   cells(value, digits).map((cell) => (cell.kind === "Digit" ? cell.lit || "blank" : cell.kind));

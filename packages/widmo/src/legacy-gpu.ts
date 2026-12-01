@@ -14,7 +14,7 @@ let cell=id/6u;let index=vec2u(cell%32u,cell/32u)+offsets[id%6u];
 let offset=33u+(index.x+33u*index.y)*2u;
 let uv=vec2f(index)/vec2f(32.,24.);
 return V(vec4f(uv*vec2f(2,-2)+vec2f(-1,1),0,1),vec2f(data[offset],data[offset+1u]),uv+.5/params.xy);}`;
-export const meshStorage = 33 + 33 * 25 * 2;
+const meshStorage = 33 + 33 * 25 * 2;
 export function imageStage(
   kind: "warp" | "comp",
   body: string,

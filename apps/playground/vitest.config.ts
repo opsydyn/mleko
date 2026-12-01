@@ -1,6 +1,6 @@
 import { defineConfig } from "vitest/config";
-import { pleatSources } from "./pleat.ts";
+import { sources } from "./pleat.ts";
 export default defineConfig({
-  resolve: { alias: pleatSources },
+  resolve: { alias: sources },
   test: { include: ["packages/**/*.test.ts", "apps/playground/**/*.test.ts"] },
 });

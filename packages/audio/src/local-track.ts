@@ -18,7 +18,7 @@ export function filterSetting(value: number): { type: BiquadFilterType; frequenc
 }
 
 /** The name the platter processor registers under. Its module must be added to the context first. */
-export const platterProcessor = "platter";
+const platterProcessor = "platter";
 const platterNode = (context: AudioContext) =>
   new AudioWorkletNode(context, platterProcessor, {
     numberOfInputs: 0,

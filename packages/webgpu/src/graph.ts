@@ -1,5 +1,5 @@
-export type Intermediate = `target:${string}`;
-export interface Attachment {
+type Intermediate = `target:${string}`;
+interface Attachment {
   readonly target: "previous" | "history" | "screen" | Intermediate;
   readonly read: "none" | "previous" | "current" | Intermediate;
   readonly readFrame?: "previous";

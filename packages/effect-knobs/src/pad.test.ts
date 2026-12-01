@@ -2,7 +2,17 @@ import { HtmlLocator, HtmlScene } from "@effect/ui/html/testing";
 import { expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 
-import { holdMs, init, Message, Pad, PadEvent, step, Strike, velocityOf, type Model } from "./pad";
+import {
+  holdMs,
+  init,
+  Message,
+  Pad,
+  PadEvent,
+  step,
+  Strike,
+  velocityOf,
+  type Model,
+} from "./pad.ts";
 
 const run = (model: Model, ...messages: ReadonlyArray<(typeof Message)["Type"]>) =>
   messages.reduce(

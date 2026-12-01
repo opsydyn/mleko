@@ -2,7 +2,7 @@ import { HtmlLocator, HtmlScene } from "@effect/ui/html/testing";
 import { expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 
-import { ButtonEvent, Message, PushButton, step } from "./button";
+import { ButtonEvent, Message, PushButton, step } from "./button.ts";
 
 it("reports one press and one release however many times the key repeats", () => {
   const down = step(false, Message.Down());

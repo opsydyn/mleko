@@ -4,9 +4,9 @@ import { Style, Var, When } from "@pleat/core";
 import { css } from "@pleat/ui";
 import { Schema } from "effect";
 
-import { round, type Builder, type Div } from "./control";
-import { atRest, spring } from "./motion";
-import { tokens } from "./skin";
+import { round, type Builder, type Div } from "./control.ts";
+import { atRest, spring } from "./motion.ts";
+import { tokens } from "./skin.ts";
 
 // A momentary kill switch under an opaque guard. Opening the guard never fires the
 // switch: it takes a second, separate press, and the kill lasts only while that

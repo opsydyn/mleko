@@ -3,9 +3,9 @@ import { Locator } from "@effect/ui/testing";
 import { expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 
-import { ChoiceEvent, init, Message, step, type ChoiceProps } from "./choice";
-import { Selector } from "./selector";
-import { Toggle } from "./toggle";
+import { ChoiceEvent, init, Message, step, type ChoiceProps } from "./choice.ts";
+import { Selector } from "./selector.ts";
+import { Toggle } from "./toggle.ts";
 
 const voices = ["BD", "SD", "LT", "MT"];
 const props: ChoiceProps = { label: "Instrument", options: voices, value: "SD" };

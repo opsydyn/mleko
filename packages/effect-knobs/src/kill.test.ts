@@ -2,7 +2,7 @@ import { HtmlLocator, HtmlScene } from "@effect/ui/html/testing";
 import { expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 
-import { autoCloseMs, init, KillEvent, KillSwitch, Message, step, type Model } from "./kill";
+import { autoCloseMs, init, KillEvent, KillSwitch, Message, step, type Model } from "./kill.ts";
 
 const run = (model: Model, ...messages: ReadonlyArray<(typeof Message)["Type"]>) =>
   messages.reduce(

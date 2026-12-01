@@ -2,8 +2,8 @@ import type { Html } from "@effect/ui/html";
 import { Style, Var } from "@pleat/core";
 import { css } from "@pleat/ui";
 
-import { tokens } from "./skin";
-import { recess } from "./surface";
+import { tokens } from "./skin.ts";
+import { recess } from "./surface.ts";
 
 // A segment display, drawn rather than typeset: seven bars per digit, each either lit
 // or left as the faint ghost an unlit LCD segment shows. Segments are lettered a to g:

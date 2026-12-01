@@ -35,7 +35,7 @@ import {
   type Colourway,
   type Finish,
   type Peak,
-} from "effect-knobs";
+} from "@opsydyn/effect-knobs";
 import {
   button,
   dial,

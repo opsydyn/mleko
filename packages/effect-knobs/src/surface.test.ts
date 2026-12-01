@@ -5,9 +5,9 @@ import { expect, it } from "@effect/vitest";
 import { Style } from "@pleat/core";
 import { Effect, Option, Schema } from "effect";
 
-import { Lcd } from "./lcd";
-import { Meter } from "./meter";
-import { Inset, Legend, Panel, recess, Section } from "./surface";
+import { Lcd } from "./lcd.ts";
+import { Meter } from "./meter.ts";
+import { Inset, Legend, Panel, recess, Section } from "./surface.ts";
 
 const styleOf = (
   node: { readonly attrs?: Readonly<Record<string, string | undefined>> | undefined } | undefined,

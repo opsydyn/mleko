@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { expect, it } from "vitest";
-import { atRest, snap, spring, toPosition, toValue, type Range } from "./motion";
+import { atRest, snap, spring, toPosition, toValue, type Range } from "./motion.ts";
 
 const linear: Range = { min: -12, max: 12, taper: "Linear" };
 const log: Range = { min: 20, max: 20000, taper: "Log" };

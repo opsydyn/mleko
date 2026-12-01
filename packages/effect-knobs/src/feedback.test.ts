@@ -2,10 +2,10 @@ import { HtmlLocator, HtmlScene } from "@effect/ui/html/testing";
 import { expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 
-import { init, Message, step, Wheel, type ControlProps } from "./control";
-import { Tick, tick } from "./feedback";
-import { Knob, KnobEvent } from "./knob";
-import { toValue } from "./motion";
+import { init, Message, step, Wheel, type ControlProps } from "./control.ts";
+import { Tick, tick } from "./feedback.ts";
+import { Knob, KnobEvent } from "./knob.ts";
+import { toValue } from "./motion.ts";
 
 const props: ControlProps = {
   label: "Gain",

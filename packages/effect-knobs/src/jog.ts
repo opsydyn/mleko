@@ -4,9 +4,9 @@ import { Style, Var, When } from "@pleat/core";
 import { css } from "@pleat/ui";
 import { Schema } from "effect";
 
-import { round, type Div } from "./control";
-import { presses } from "./press";
-import { tokens, turn } from "./skin";
+import { round, type Div } from "./control.ts";
+import { presses } from "./press.ts";
+import { tokens, turn } from "./skin.ts";
 
 // An endless wheel. It has no value of its own: it reports how far it turned, in
 // turns, clockwise positive, and whether a hand is on it.

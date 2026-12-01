@@ -3,10 +3,10 @@ import { Style, Var, When } from "@pleat/core";
 import { css } from "@pleat/ui";
 import { Schema } from "effect";
 
-import * as choice from "./choice";
-import { round } from "./control";
-import { ticked } from "./feedback";
-import * as skin from "./skin";
+import * as choice from "./choice.ts";
+import { round } from "./control.ts";
+import { ticked } from "./feedback.ts";
+import * as skin from "./skin.ts";
 
 // A knob that clicks between named positions, with those names printed round it.
 // Pixels of vertical drag from one position to the next.

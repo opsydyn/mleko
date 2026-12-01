@@ -2,8 +2,8 @@ import type { Html } from "@effect/ui/html";
 import { Style, When } from "@pleat/core";
 import { css } from "@pleat/ui";
 
-import type { Orientation } from "./control";
-import { recess } from "./surface";
+import type { Orientation } from "./control.ts";
+import { recess } from "./surface.ts";
 
 // A level meter: a ladder of lamps that climbs with the signal, green through amber to
 // red. It only displays. The level is an amplitude, where 1 is full scale.

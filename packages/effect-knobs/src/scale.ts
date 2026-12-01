@@ -2,9 +2,9 @@ import type { Html } from "@effect/ui/html";
 import { Style, Var } from "@pleat/core";
 import { css } from "@pleat/ui";
 
-import { round } from "./control";
-import { toPosition, toValue, type Range } from "./motion";
-import { surface } from "./surface";
+import { round } from "./control.ts";
+import { toPosition, toValue, type Range } from "./motion.ts";
+import { surface } from "./surface.ts";
 
 // The scale printed round a knob: a tick at each marked value, and a number at those
 // that have one. It is printing on the panel, so it takes the panel's ink.

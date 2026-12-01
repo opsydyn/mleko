@@ -1,4 +1,4 @@
-import type { Orientation, Taper } from "effect-knobs";
+import type { Orientation, Taper } from "@opsydyn/effect-knobs";
 
 export interface Story {
   readonly slug: string;

@@ -3,11 +3,11 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@opsydyn/effect-knobs": "workspace:*",
     "@vanilla-extract/css": "1.21.3",
     "@widmo/audio": "workspace:*",
     "@widmo/ui-webgpu": "workspace:*",
     "@widmo/visuals": "workspace:*",
-    "@widmo/webgpu": "workspace:*",
-    "effect-knobs": "workspace:*"
+    "@widmo/webgpu": "workspace:*"
   }
 }

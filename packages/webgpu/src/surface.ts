@@ -1,7 +1,7 @@
 import { Deferred, Effect } from "effect";
 
 type FailureKind = "Unsupported" | "Device" | "Shader" | "Surface" | "DeviceLost";
-export interface GpuFailure {
+interface GpuFailure {
   readonly _tag: FailureKind;
   readonly message: string;
 }

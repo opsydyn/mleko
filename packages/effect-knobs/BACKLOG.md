@@ -14,4 +14,7 @@ Everything found by comparing the library against a Roland TR-808's front panel 
 
 ## Open
 
-- **Distribution, last.** This is the only item left. Copy-as-source was chosen on 1 December 2026 and then set aside the same day: the controls share so much code that copying one means copying the core, and the ergonomics and developer experience of that may be worse than a package. The current leaning is a package. Either way it needs Pleat and Effect UI available from a registry, which today they are not.
+- **Publish to npm.** Decided in [ADR 0005](../../docs/adr/0005-distributing-effect-knobs.md). Stage 1 is built: the package builds to `dist`, packs to a tarball, and `bun run knobs:pack-check` installs that tarball into a clean project and drives it in a browser. Stage 2 is publishing, and waits until `@effect/ui`, `@pleat/core` and `@pleat/ui` are on npm. Check with `npm view`; none were on 1 December 2026.
+- **Somewhere to release from.** The repository has no git remote, so the tarball has no release to be attached to.
+- **Ask Pleat's maintainers** whether an npm release with a built `dist` is planned. Until then every consumer must read Pleat from source.
+- **Effect lint adoption.** `@opsydyn/oxlint-effect` is on, with its Effect UI strict rules, and 96 of its 121 rules are enforced. The other 25 had 827 findings across the workspace on 1 December 2026 and start off; `oxlint.config.ts` lists each with its count. Most are style rules (`no-ternary`, `no-if-statement`, `no-magic-domain-string`, `prefer-extracted-concept`). Decide per rule whether to fix the code or leave the rule off for good.

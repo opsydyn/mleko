@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "exactOptionalPropertyTypes": true,
+    "module": "ESNext",
+    "target": "ES2023",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "skipLibCheck": true,
+    "noEmit": true,
+    // Pleat ships TypeScript source only, behind this condition.
+    "customConditions": ["@pleat/source"],
+    "allowImportingTsExtensions": true
+  },
+  "include": ["src"]
+}

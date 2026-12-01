@@ -4,9 +4,9 @@ import { Style, Var, When } from "@pleat/core";
 import { css } from "@pleat/ui";
 import { Effect, Queue, Schema, Stream } from "effect";
 
-import type { Builder, Div } from "./control";
-import { Led } from "./led";
-import { tokens } from "./skin";
+import type { Builder, Div } from "./control.ts";
+import { Led } from "./led.ts";
+import { tokens } from "./skin.ts";
 
 // A row of step keys, as on a drum machine: each step is on or off, and a play
 // position moves along them. Which steps are on and where playback is are the

@@ -19,7 +19,8 @@
     "skipLibCheck": true,
     "noEmit": true,
     "customConditions": [
-      "@pleat/source"
+      "@pleat/source",
+      "@effect-knobs/source"
     ],
     "allowImportingTsExtensions": true
   },
@@ -27,5 +28,9 @@
     "packages",
     "apps/playground",
     "apps/showcase/src"
+  ],
+  "exclude": [
+    "packages/effect-knobs/fixture",
+    "packages/effect-knobs/dist"
   ]
 }

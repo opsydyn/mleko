@@ -2,7 +2,7 @@ import { HtmlLocator, HtmlScene } from "@effect/ui/html/testing";
 import { expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 
-import { envelope, Seek, Waveform, WaveformEvent, waveformPath } from "./waveform";
+import { envelope, Seek, Waveform, WaveformEvent, waveformPath } from "./waveform.ts";
 
 it("keeps each column's lowest and highest sample, so no peak is lost in the reduction", () => {
   // Quiet throughout, with one loud sample up and one down.

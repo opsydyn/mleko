@@ -1,0 +1,20 @@
+{
+  "name": "effect-knobs-fixture",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@effect/ui": "file:./vendor/effect-ui.tgz",
+    "@opsydyn/effect-knobs": "file:./vendor/effect-knobs.tgz",
+    "@pleat/core": "file:./vendor/pleat-core.tgz",
+    "@pleat/ui": "file:./vendor/pleat-ui.tgz",
+    "effect": "4.1.6"
+  },
+  "devDependencies": {
+    "typescript": "7.0.2",
+    "vite": "8.3.8"
+  }
+}

@@ -1,0 +1,3 @@
+# The versions moon tasks run on. Astro and oxlint need a newer Node than proto's global default.
+node = "24.15.0"
+bun = "1.4.4"

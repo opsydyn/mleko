@@ -1,13 +1,42 @@
 {
-  "name": "effect-knobs",
-  "private": true,
+  "name": "@opsydyn/effect-knobs",
+  "version": "0.1.0",
+  "description": "Skeuomorphic audio controls for Effect UI: knobs, faders, a jog wheel, pads, switches, displays and the panels they sit on.",
+  "license": "MIT",
+  "files": [
+    "dist",
+    "!dist/pack",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
   "type": "module",
-  "exports": "./src/index.ts",
+  "sideEffects": true,
+  "exports": {
+    ".": {
+      "@effect-knobs/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "rm -rf dist && bun build src/index.ts --outdir dist --format esm --target browser --packages external && tsc -p tsconfig.build.json && bun declarations.ts",
+    "pack:check": "bun run build && publint && rm -rf dist/pack && bun pm pack --destination dist/pack && attw dist/pack/*.tgz --profile esm-only"
+  },
+  "dependencies": {
+    "@opsydyn/foldkit-viz": "^1.0.1"
+  },
+  "devDependencies": {
+    "@arethetypeswrong/cli": "0.18.5",
+    "publint": "0.3.25"
+  },
   "peerDependencies": {
     "@effect/ui": "*",
-    "@opsydyn/foldkit-viz": "^1.0.1",
     "@pleat/core": "^0.2.0",
     "@pleat/ui": "^0.2.0",
-    "effect": "4.1.6"
+    "effect": "^4.1.6"
   }
 }

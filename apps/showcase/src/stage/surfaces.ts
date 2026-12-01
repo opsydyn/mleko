@@ -14,7 +14,7 @@ import {
   type Colourway,
   type Depth,
   type Finish,
-} from "effect-knobs";
+} from "@opsydyn/effect-knobs";
 
 const finishes = ["Brushed", "Satin", "Matte"] as const satisfies ReadonlyArray<Finish>;
 const colourways = [

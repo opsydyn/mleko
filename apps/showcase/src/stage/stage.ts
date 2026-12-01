@@ -20,7 +20,7 @@ import {
   StepRow,
   Toggle,
   Waveform,
-} from "effect-knobs";
+} from "@opsydyn/effect-knobs";
 
 import { format, stories } from "../stories";
 

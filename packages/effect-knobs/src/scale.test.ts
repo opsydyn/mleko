@@ -3,9 +3,9 @@ import { Locator } from "@effect/ui/testing";
 import { expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 
-import { Wheel } from "./control";
-import { Knob } from "./knob";
-import { markAngle, scaleMarks } from "./scale";
+import { Wheel } from "./control.ts";
+import { Knob } from "./knob.ts";
+import { markAngle, scaleMarks } from "./scale.ts";
 
 const gain = { min: -12, max: 12, taper: "Linear" as const };
 const filter = { min: 20, max: 20000, taper: "Log" as const };

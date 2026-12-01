@@ -4,9 +4,9 @@ import { Locator, Story } from "@effect/ui/testing";
 import { expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 
-import { ButtonEvent } from "./button";
-import { ChoiceEvent, init as initChoice } from "./choice";
-import { ControlEvent, init as initControl, Wheel } from "./control";
+import { ButtonEvent } from "./button.ts";
+import { ChoiceEvent, init as initChoice } from "./choice.ts";
+import { ControlEvent, init as initControl, Wheel } from "./control.ts";
 import {
   HeadlessButton,
   HeadlessChoice,
@@ -15,11 +15,11 @@ import {
   HeadlessPad,
   HeadlessSlider,
   HeadlessStepRow,
-} from "./headless";
-import { Grab, init as initJog, JogEvent } from "./jog";
-import { KillEvent } from "./kill";
-import { PadEvent, Strike } from "./pad";
-import { StepEvent, StepFocus } from "./steps";
+} from "./headless.ts";
+import { Grab, init as initJog, JogEvent } from "./jog.ts";
+import { KillEvent } from "./kill.ts";
+import { PadEvent, Strike } from "./pad.ts";
+import { StepEvent, StepFocus } from "./steps.ts";
 
 const gain = {
   label: "Gain",

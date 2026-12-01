@@ -14,7 +14,7 @@ import {
   sweepTo,
   type Model,
   type Sweep,
-} from "./jog";
+} from "./jog.ts";
 
 const centre = { cx: 500, cy: 400 };
 // Points on a 100 px circle round the centre, by clock position.

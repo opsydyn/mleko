@@ -6,11 +6,11 @@ import { Style, Var, When } from "@pleat/core";
 import { css } from "@pleat/ui";
 import { Schema } from "effect";
 
-import { round } from "./control";
-import { clamp } from "./motion";
-import { presses } from "./press";
-import { tokens } from "./skin";
-import { recess } from "./surface";
+import { round } from "./control.ts";
+import { clamp } from "./motion.ts";
+import { presses } from "./press.ts";
+import { tokens } from "./skin.ts";
+import { recess } from "./surface.ts";
 
 // A track's waveform as a seek bar: the whole track's loudness drawn end to end, the
 // part already played lit, and a playhead that can be dragged.

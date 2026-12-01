@@ -1,3 +1,32 @@
+# moon runs the workspace's checks. Each check is a task that is cached by the hash
+# of its inputs, so one that has nothing new to look at is not run again.
+#
+#   bun run check                  every check, cached
+#   bun moon run root:test         one task
+#   bun moon run showcase:build    one task and whatever it depends on
 projects:
-  widmo: 'apps/playground'
-defaultProject: widmo
+  globs: ['packages/*']
+  sources:
+    root: '.'
+    playground: 'apps/playground'
+    showcase: 'apps/showcase'
+defaultProject: playground
+
+# Outputs are stored by content, and every git worktree of this repository shares
+# one cache, so a check that passed in one checkout is not repeated in another.
+experiments:
+  casOutputsCache: true
+cache:
+  unstable_sharedWorktreeCache: true
+
+hasher:
+  # Hash what git sees. Explicit input globs do not consult git, so each path that
+  # .gitignore ignores is listed here too, with a leading **/.
+  walkStrategy: vcs
+  ignorePatterns:
+    - '**/node_modules/**'
+    - '**/dist/**'
+    - '**/.moon/cache/**'
+    - '**/test-results/**'
+    - '**/.astro/**'
+    - '**/.DS_Store'

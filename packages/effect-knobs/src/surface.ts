@@ -2,7 +2,7 @@ import type { Html } from "@effect/ui/html";
 import { Global, Style, Theme, Token, When } from "@pleat/core";
 import { css } from "@pleat/ui";
 
-import { matte, tokens as controlTokens } from "./skin";
+import { matte, tokens as controlTokens } from "./skin.ts";
 
 // Surfaces are what instruments are laid out on: a faceplate, the sections marked out
 // on it, and the wells set into it. They nest, and each is a container that takes

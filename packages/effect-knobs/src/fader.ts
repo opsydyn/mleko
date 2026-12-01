@@ -3,9 +3,9 @@ import { Style, Var, When } from "@pleat/core";
 import { css } from "@pleat/ui";
 import { Schema } from "effect";
 
-import * as control from "./control";
-import { ticked } from "./feedback";
-import { from, to, tokens, turn } from "./skin";
+import * as control from "./control.ts";
+import { ticked } from "./feedback.ts";
+import { from, to, tokens, turn } from "./skin.ts";
 
 // The cap's size along the track, in pixels. The cap's run is the length less this,
 // which is also the drag gearing, so the cap stays under the pointer.

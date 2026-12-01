@@ -2,8 +2,8 @@ import { UiSchema } from "@effect/ui";
 import { type Html, HtmlSubscription } from "@effect/ui/html";
 import { Schema } from "effect";
 
-import type { Div, Orientation } from "./control";
-import { atRest, spring } from "./motion";
+import type { Div, Orientation } from "./control.ts";
+import { atRest, spring } from "./motion.ts";
 
 // What a selector and a toggle share: one of a few named positions, with a detent
 // at each and nothing in between.

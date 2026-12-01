@@ -1,9 +1,9 @@
-export { Knob, KnobEvent } from "./knob";
-export { markAngle, scaleMarks, type Mark } from "./scale";
-export { capLength, Fader } from "./fader";
-export { JogEvent, JogWheel } from "./jog";
-export { holdMs, Pad, PadEvent } from "./pad";
-export { autoCloseMs, KillEvent, KillSwitch } from "./kill";
+export { Knob, KnobEvent } from "./knob.ts";
+export { markAngle, scaleMarks, type Mark } from "./scale.ts";
+export { capLength, Fader } from "./fader.ts";
+export { JogEvent, JogWheel } from "./jog.ts";
+export { holdMs, Pad, PadEvent } from "./pad.ts";
+export { autoCloseMs, KillEvent, KillSwitch } from "./kill.ts";
 export {
   HeadlessButton,
   HeadlessChoice,
@@ -12,10 +12,10 @@ export {
   HeadlessPad,
   HeadlessSlider,
   HeadlessStepRow,
-} from "./headless";
-export { Tick, tick } from "./feedback";
-export { cells, glyph, Lcd, type Readout } from "./lcd";
-export { Led } from "./led";
+} from "./headless.ts";
+export { Tick, tick } from "./feedback.ts";
+export { cells, glyph, Lcd, type Readout } from "./lcd.ts";
+export { Led } from "./led.ts";
 export {
   colourwayAttribute,
   finishAttribute,
@@ -28,7 +28,7 @@ export {
   type Colourway,
   type Depth,
   type Finish,
-} from "./surface";
+} from "./surface.ts";
 export {
   holdPeak,
   litSegments,
@@ -37,14 +37,14 @@ export {
   meterText,
   meterTravel,
   type Peak,
-} from "./meter";
-export { ChoiceEvent, type ChoiceProps } from "./choice";
-export { Selector } from "./selector";
-export { Toggle } from "./toggle";
-export { ButtonEvent, PushButton } from "./button";
-export { envelope, Waveform, WaveformEvent, waveformPath } from "./waveform";
-export { nextStep, StepEvent, StepRow } from "./steps";
-export { ControlEvent, type ControlProps, type Orientation } from "./control";
-export { materialAttribute, tokens, type Material } from "./skin";
-export { atRest, clamp, snap, spring, toPosition, toValue } from "./motion";
-export type { Motion, Range, Taper } from "./motion";
+} from "./meter.ts";
+export { ChoiceEvent, type ChoiceProps } from "./choice.ts";
+export { Selector } from "./selector.ts";
+export { Toggle } from "./toggle.ts";
+export { ButtonEvent, PushButton } from "./button.ts";
+export { envelope, Waveform, WaveformEvent, waveformPath } from "./waveform.ts";
+export { nextStep, StepEvent, StepRow } from "./steps.ts";
+export { ControlEvent, type ControlProps, type Orientation } from "./control.ts";
+export { materialAttribute, tokens, type Material } from "./skin.ts";
+export { atRest, clamp, snap, spring, toPosition, toValue } from "./motion.ts";
+export type { Motion, Range, Taper } from "./motion.ts";

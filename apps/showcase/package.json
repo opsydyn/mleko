@@ -4,7 +4,7 @@
   "type": "module",
   "dependencies": {
     "astro": "7.4.13",
-    "effect-knobs": "workspace:*"
+    "@opsydyn/effect-knobs": "workspace:*"
   },
   "scripts": {
     "dev": "ASTRO_TELEMETRY_DISABLED=1 astro dev",

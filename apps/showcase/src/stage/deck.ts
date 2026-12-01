@@ -18,7 +18,7 @@ import {
   type Colourway,
   type Finish,
   type Material,
-} from "effect-knobs";
+} from "@opsydyn/effect-knobs";
 
 const sides = ["A", "B"] as const;
 type Side = (typeof sides)[number];

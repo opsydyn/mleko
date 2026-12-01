@@ -1,0 +1,27 @@
+# The repository root as a moon project: the checks that cover every file. A root
+# project's default inputs leave out the repository's files, so each task names them.
+tasks:
+  typecheck:
+    description: tsc over the workspace
+    script: tsc --noEmit
+    inputs: ['/packages/**/*', '/apps/**/*']
+  lint:
+    description: oxlint with the Effect rules
+    script: oxlint --config oxlint.config.ts packages apps/playground apps/showcase/src oxlint.config.ts
+    inputs: ['/packages/**/*', '/apps/**/*', '/oxlint.config.ts']
+  format:
+    description: oxfmt --check
+    script: oxfmt --check packages apps/playground apps/showcase/src oxlint.config.ts
+    inputs: ['/packages/**/*', '/apps/**/*', '/oxlint.config.ts', '/.oxfmtrc.json']
+  dead-code:
+    description: fallow, for files, exports and dependencies nothing uses
+    script: fallow dead-code
+    inputs: ['/packages/**/*', '/apps/**/*', '/verification/native/*.ts', '/.fallowrc.json']
+  test:
+    description: unit and scene tests
+    script: vitest run --config apps/playground/vitest.config.ts
+    inputs: ['/packages/**/*', '/apps/playground/**/*']
+  gpu:
+    description: the playground built and driven in Chrome with WebGPU
+    script: vite build apps/playground && playwright test --config apps/playground/playwright.config.ts
+    inputs: ['/packages/**/*', '/apps/playground/**/*']

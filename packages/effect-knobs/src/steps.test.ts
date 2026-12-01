@@ -4,8 +4,8 @@ import { Locator } from "@effect/ui/testing";
 import { expect, it } from "@effect/vitest";
 import { Effect, Schema } from "effect";
 
-import { Led } from "./led";
-import { nextStep, StepEvent, StepFocus, StepRow } from "./steps";
+import { Led } from "./led.ts";
+import { nextStep, StepEvent, StepFocus, StepRow } from "./steps.ts";
 
 it("moves between steps with the arrow keys and stops at either end", () => {
   expect(nextStep("ArrowRight", 3, 16)).toBe(4);

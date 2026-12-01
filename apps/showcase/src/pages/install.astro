@@ -1,0 +1,82 @@
+---
+import { Code } from "astro:components";
+import Shell from "../layouts/Shell.astro";
+
+const dependencies = `{
+  "dependencies": {
+    "effect": "4.1.6",
+    "@effect/ui": "file:./vendor/effect-ui-9a74c82.tgz",
+    "@pleat/core": "file:./vendor/pleat-core-0.2.0.tgz",
+    "@pleat/ui": "file:./vendor/pleat-ui-0.2.0.tgz",
+    "@opsydyn/effect-knobs": "file:./vendor/opsydyn-effect-knobs-0.1.0.tgz"
+  }
+}`;
+const vite = `import { defineConfig } from "vite";
+
+export default defineConfig({
+  resolve: { conditions: ["@pleat/source"] },
+});`;
+const tsconfig = `{
+  "compilerOptions": {
+    "moduleResolution": "Bundler",
+    "customConditions": ["@pleat/source"]
+  }
+}`;
+const usage = `import { Knob } from "@opsydyn/effect-knobs";
+
+Knob(h, {
+  props: {
+    label: "Gain",
+    valueText: "0.0 dB",
+    value: model.gain,
+    min: -12,
+    max: 12,
+    rest: 0,
+    taper: "Linear",
+  },
+  onEmit: ({ value }) => Message.Turned({ value }),
+})`;
+---
+
+<Shell title="Install">
+  <h1>Install</h1>
+  <p>
+    <code>@opsydyn/effect-knobs</code> 0.1.0 is one package, handed out as a tarball. It is not on npm yet, because two
+    of the packages it stands on are not. Until they are, installing it takes the three steps
+    below. They are the steps this project itself is tested with.
+  </p>
+
+  <h2>1. The package and its peers</h2>
+  <table>
+    <tbody>
+      <tr><th scope="row"><code>effect</code></th><td>On npm.</td></tr>
+      <tr><th scope="row"><code>@effect/ui</code></th><td>Not on npm. Pack it from the Effect UI repository at commit <code>9a74c82</code>, which is what this is tested against, and keep the tarball in your project. The project also serves a tarball of each commit from <code>pkg.pr.new</code>; installing from there has not been tried here.</td></tr>
+      <tr><th scope="row"><code>@pleat/core</code>, <code>@pleat/ui</code></th><td>Not on npm, and not served anywhere. Pack both from the Pleat repository and keep the tarballs in your project. Tested against 0.2.0 at commit <code>a732e0b</code>.</td></tr>
+      <tr><th scope="row"><code>@opsydyn/effect-knobs</code></th><td>The tarball, kept in your project beside Pleat's.</td></tr>
+    </tbody>
+  </table>
+  <Code code={dependencies} lang="json" theme="github-dark-default" />
+
+  <h2>2. Read Pleat from source</h2>
+  <p>
+    Pleat's tarballs hold TypeScript source only, behind an export condition. Your bundler and
+    TypeScript both need to be told to use it.
+  </p>
+  <Code code={vite} lang="ts" theme="github-dark-default" />
+  <Code code={tsconfig} lang="json" theme="github-dark-default" />
+
+  <h2>3. Use a control</h2>
+  <p>
+    Importing the package registers its themes. Each control reports what the user asked for and
+    shows the value you pass back.
+  </p>
+  <Code code={usage} lang="ts" theme="github-dark-default" />
+
+  <h2>Limits</h2>
+  <table>
+    <tbody>
+      <tr><th scope="row">Bundler needed</th><td>Pleat is read from source, so a project needs a bundler that can compile TypeScript from <code>node_modules</code>.</td></tr>
+      <tr><th scope="row">Pinned peers</th><td>Effect UI is at <code>0.0.0</code> and changes daily. A commit other than the tested one may not work.</td></tr>
+    </tbody>
+  </table>
+</Shell>

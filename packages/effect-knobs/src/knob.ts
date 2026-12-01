@@ -3,10 +3,10 @@ import { Style, Var } from "@pleat/core";
 import { css } from "@pleat/ui";
 import { Schema } from "effect";
 
-import * as control from "./control";
-import { ticked } from "./feedback";
-import { Scale, scaleInset } from "./scale";
-import * as skin from "./skin";
+import * as control from "./control.ts";
+import { ticked } from "./feedback.ts";
+import { Scale, scaleInset } from "./scale.ts";
+import * as skin from "./skin.ts";
 
 // Pixels of vertical drag for the whole travel; Shift gears it down for fine work.
 const fullTravel = 200;

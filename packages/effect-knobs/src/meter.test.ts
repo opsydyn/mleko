@@ -4,7 +4,7 @@ import { Locator } from "@effect/ui/testing";
 import { expect, it } from "@effect/vitest";
 import { Effect, Schema } from "effect";
 
-import { holdPeak, litSegments, Meter, meterFall, meterText, meterTravel } from "./meter";
+import { holdPeak, litSegments, Meter, meterFall, meterText, meterTravel } from "./meter.ts";
 
 it("places a level on a decibel scale, with silence at the bottom and full scale at the top", () => {
   expect(meterTravel(0)).toBe(0);

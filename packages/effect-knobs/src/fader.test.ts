@@ -2,9 +2,9 @@ import { HtmlLocator, HtmlScene } from "@effect/ui/html/testing";
 import { expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 
-import { ControlEvent, Wheel } from "./control";
-import { capLength, Fader } from "./fader";
-import { toValue } from "./motion";
+import { ControlEvent, Wheel } from "./control.ts";
+import { capLength, Fader } from "./fader.ts";
+import { toValue } from "./motion.ts";
 
 // A 200 px run for the cap, so 50 px of pointer travel is a quarter of the range.
 const props = {

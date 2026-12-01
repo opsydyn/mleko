@@ -11,7 +11,7 @@ import {
   HeadlessPad,
   HeadlessSlider,
   HeadlessStepRow,
-} from "effect-knobs";
+} from "@opsydyn/effect-knobs";
 
 // The same three controls, drawn flat. Nothing here comes from the library's skins: the
 // behaviour is the library's, and every line of markup and style below is the page's.

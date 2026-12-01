@@ -4,7 +4,7 @@ import { Global, Style, Var, When } from "@pleat/core";
 import { css } from "@pleat/ui";
 import { Schema } from "effect";
 
-import type { Builder } from "./control";
+import type { Builder } from "./control.ts";
 
 // A big transport button: a metal face in a ring of light. It reports when it is
 // pressed and when it is let go. What the ring shows, and in what colour, is the

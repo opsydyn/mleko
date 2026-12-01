@@ -4,10 +4,10 @@ import { Style, Var, When } from "@pleat/core";
 import { css } from "@pleat/ui";
 import { Schema } from "effect";
 
-import { round, type Div } from "./control";
-import { clamp } from "./motion";
-import { presses } from "./press";
-import { tokens } from "./skin";
+import { round, type Div } from "./control.ts";
+import { clamp } from "./motion.ts";
+import { presses } from "./press.ts";
+import { tokens } from "./skin.ts";
 
 // A pad reports what the hand did. Whether it is lit, and in what colour, is the
 // caller's to decide from those reports.

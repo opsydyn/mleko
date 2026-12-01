@@ -1,0 +1,10 @@
+tasks:
+  build:
+    description: the static showcase site
+    script: bun run build
+    # The site reads the library and the Pleat aliases from source.
+    inputs:
+      - '**/*'
+      - '/packages/effect-knobs/src/**/*'
+      - '/apps/playground/pleat.ts'
+    outputs: ['dist/**/*']

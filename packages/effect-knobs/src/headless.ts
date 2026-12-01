@@ -1,14 +1,14 @@
 import { Html } from "@effect/ui/html";
 import { Schema } from "effect";
 
-import * as button from "./button";
-import * as choice from "./choice";
-import * as control from "./control";
-import { ticked } from "./feedback";
-import * as jog from "./jog";
-import * as kill from "./kill";
-import * as pad from "./pad";
-import * as steps from "./steps";
+import * as button from "./button.ts";
+import * as choice from "./choice.ts";
+import * as control from "./control.ts";
+import { ticked } from "./feedback.ts";
+import * as jog from "./jog.ts";
+import * as kill from "./kill.ts";
+import * as pad from "./pad.ts";
+import * as steps from "./steps.ts";
 
 // The controls without their skins. Each keeps its behaviour: the model, the motion,
 // the pointer and keyboard handling, the ARIA. The caller draws it: `root` goes on an

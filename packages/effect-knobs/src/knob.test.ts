@@ -2,9 +2,9 @@ import { HtmlLocator, HtmlScene } from "@effect/ui/html/testing";
 import { expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 
-import { Wheel, wheelTravel } from "./control";
-import { Knob, KnobEvent } from "./knob";
-import { toValue } from "./motion";
+import { Wheel, wheelTravel } from "./control.ts";
+import { Knob, KnobEvent } from "./knob.ts";
+import { toValue } from "./motion.ts";
 
 const props = {
   label: "Zoom",
