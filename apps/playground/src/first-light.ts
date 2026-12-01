@@ -1,24 +1,68 @@
 import { Renderer, UiSchema } from "@effect/ui";
 import { BrowserHost, Html } from "@effect/ui/html";
 import { Deferred, Effect, Schema } from "effect";
-import { FirstLight, firstLightInput, type Perturbation } from "@widmo/visuals";
+import {
+  FirstLight,
+  firstLightInput,
+  builtIn,
+  waveStyle,
+  maxMilkBytes,
+  parseMilk,
+  type MilkPreset,
+  type Perturbation,
+} from "@widmo/visuals";
 import { GpuTarget, makeHost } from "@widmo/ui-webgpu";
 import { openGraphSession } from "@widmo/webgpu";
+import { localTrack } from "@widmo/audio";
+import presetUrl from "../../../verification/fixtures/first-light.milk?url&no-inline";
 import traceUrl from "../../../verification/reference/signals.f32?url";
-import { button } from "./controls.css";
-const Action = UiSchema.TaggedEnum({ Pause: {}, Resume: {}, Step: {}, Reset: {}, Close: {} });
+import { button, picker, pickerInput, pickers } from "./controls.css";
+const Action = UiSchema.TaggedEnum({
+  Pause: {},
+  Resume: {},
+  Step: {},
+  Reset: {},
+  Close: {},
+  Audio: { files: Schema.Array(Schema.instanceOf(File)) },
+  Preset: { files: Schema.Array(Schema.instanceOf(File)) },
+});
 const Controls = Html.component({
   name: "Transport",
   message: Action,
   events: Action,
   model: Schema.Null,
+  props: Schema.Struct({ track: Schema.String }),
 }).make({
   init: () => null,
   update: ($, a) => $.emit(a),
   view: (h) =>
     h.div(
+      h.div.class(pickers).children(
+        h.label.class(picker).children(
+          "MP3 audio",
+          h.input
+            .class(pickerInput)
+            .attr("type", "file")
+            .attr("accept", ".mp3,audio/mpeg")
+            .value("")
+            .on("change", ({ files }) => Action.Audio({ files })),
+        ),
+        h.label.class(picker).children(
+          "MilkDrop preset",
+          h.input
+            .class(pickerInput)
+            .attr("type", "file")
+            .attr("accept", ".milk")
+            .value("")
+            .on("change", ({ files }) => Action.Preset({ files })),
+        ),
+        h.a.attr("href", presetUrl).attr("download", "first-light.milk").children("Example .milk"),
+      ),
       h.button.class(button).on("click", Action.Pause()).children("Pause"),
-      h.button.class(button).on("click", Action.Resume()).children("Resume"),
+      h.button
+        .class(button)
+        .on("click", Action.Resume())
+        .children(h.props.track ? "Play" : "Resume"),
       h.button.class(button).on("click", Action.Step()).children("Step"),
       h.button.class(button).on("click", Action.Reset()).children("Reset"),
       h.button.class(button).on("click", Action.Close()).children("Close session"),
@@ -43,39 +87,169 @@ export const showFirstLight = (
         : undefined;
     const perturb = query.get("control") ?? "none";
     const allowed: readonly string[] = ["none", "swap", "freeze", "clear", "tint"];
-    const session = yield* openGraphSession(
-      canvas,
-      firstLightInput(trace, allowed.includes(perturb) ? (perturb as Perturbation) : "none"),
+    let context: AudioContext | undefined, track: ReturnType<typeof localTrack> | undefined;
+    const properties = (preset: MilkPreset) => ({
+      ...waveStyle(preset),
+      input: firstLightInput(
+        trace,
+        allowed.includes(perturb) ? (perturb as Perturbation) : "none",
+        {
+          preset,
+          get readPcm() {
+            return track?.read;
+          },
+        },
+      ),
+    });
+    const initial = properties(builtIn);
+    const session = yield* openGraphSession(canvas, initial.input);
+    let drawAfterCommit = false;
+    const { host, container } = makeHost(
+      () => {},
+      (stages, input) => {
+        session.reconcile(stages, input);
+        if (drawAfterCommit && stages.length) {
+          drawAfterCommit = false;
+          session.reset();
+          session.step();
+        }
+      },
     );
-    const { host, container } = makeHost(() => {}, session.reconcile);
-    yield* Renderer.mount(FirstLight, {}, container).pipe(
+    const root = yield* Renderer.mount(FirstLight, initial, container).pipe(
       Effect.provide(Renderer.layer(host)),
       Effect.provideService(GpuTarget, { kind: "WidmoGpuTarget" }),
     );
     const stop = yield* Deferred.make<void>();
-    yield* BrowserHost.mountEffect(Controls, {}, document.querySelector("#controls")!, {
-      onEmit: (a) => {
-        switch (a._tag) {
-          case "Pause":
-            session.pause();
-            break;
-          case "Resume":
-            session.resume();
-            break;
-          case "Reset":
-            session.reset();
-            session.step();
-            break;
-          case "Step":
-            session.pause();
-            session.step();
-            break;
-          case "Close":
-            Deferred.doneUnsafe(stop, Effect.void);
-            break;
+    let closed = false,
+      audioRevision = 0,
+      presetRevision = 0,
+      transportRevision = 0;
+    let trackName = "",
+      presetName = "First Light";
+    function describe() {
+      controls.setProps({ track: trackName });
+      document.querySelector("header span")!.textContent =
+        presetName + " / " + (trackName || (trace ? "recorded signals" : "synthetic stereo"));
+      canvas.setAttribute("aria-label", presetName + " stereo waveform and recursive trails");
+    }
+    const detail = (error: unknown) => (error instanceof Error ? error.message : String(error));
+    async function loadAudio(file: File) {
+      const revision = ++audioRevision;
+      try {
+        if (!/\.mp3$/i.test(file.name)) throw new Error("Choose an MP3 file");
+        status.textContent = "Decoding " + file.name;
+        context ??= new AudioContext({ sampleRate: 48000 });
+        const bytes = await file.arrayBuffer();
+        if (closed || revision !== audioRevision) return;
+        const decoded = await context.decodeAudioData(bytes);
+        if (closed || revision !== audioRevision) return;
+        const next = localTrack(context, decoded, () => {
+          session.pause();
+          status.textContent = "Finished " + file.name + " · Play to replay";
+        });
+        ++transportRevision;
+        track?.pause();
+        session.pause();
+        track = next;
+        trackName = file.name;
+        session.reset();
+        session.step();
+        describe();
+        status.textContent = file.name + " ready · Press Play";
+      } catch (error) {
+        if (!closed && revision === audioRevision)
+          status.textContent = file.name + " · " + detail(error);
+      }
+    }
+    async function loadPreset(file: File) {
+      const revision = ++presetRevision;
+      try {
+        if (!/\.milk$/i.test(file.name)) throw new Error("Choose a .milk preset");
+        if (file.size > maxMilkBytes) throw new Error("Preset exceeds 256 KiB");
+        const text = await file.text();
+        if (closed || revision !== presetRevision) return;
+        const next = properties(parseMilk(text));
+        drawAfterCommit = true;
+        root.setProps(next);
+        presetName = file.name;
+        describe();
+        status.textContent = "Loaded " + file.name;
+      } catch (error) {
+        if (!closed && revision === presetRevision)
+          status.textContent = file.name + " · " + detail(error);
+      }
+    }
+    async function play() {
+      const revision = ++transportRevision;
+      if (track && context) {
+        try {
+          await context.resume();
+          if (closed || revision !== transportRevision) return;
+          track.play();
+          status.textContent = "Playing " + trackName;
+        } catch (error) {
+          if (!closed && revision === transportRevision)
+            status.textContent = "Playback failed · " + detail(error);
+          return;
         }
+      }
+      session.resume();
+    }
+    const controls = yield* BrowserHost.mountEffect(
+      Controls,
+      { track: trackName },
+      document.querySelector("#controls")!,
+      {
+        onEmit: (a) => {
+          switch (a._tag) {
+            case "Audio":
+              if (a.files[0]) void loadAudio(a.files[0]);
+              break;
+            case "Preset":
+              if (a.files[0]) void loadPreset(a.files[0]);
+              break;
+            case "Pause":
+              ++transportRevision;
+              session.pause();
+              track?.pause();
+              if (track) status.textContent = "Paused " + trackName;
+              break;
+            case "Resume":
+              void play();
+              break;
+            case "Reset": {
+              const running = session.stats().running;
+              ++transportRevision;
+              track?.reset();
+              session.reset();
+              session.step();
+              if (track) {
+                if (running) void play();
+                else status.textContent = trackName + " ready · Press Play";
+              }
+              break;
+            }
+            case "Step":
+              ++transportRevision;
+              session.pause();
+              track?.step();
+              session.step();
+              if (track) status.textContent = "Stepped " + trackName;
+              break;
+            case "Close":
+              Deferred.doneUnsafe(stop, Effect.void);
+              break;
+          }
+        },
       },
-    });
+    );
+    yield* Effect.addFinalizer(() =>
+      Effect.promise(async () => {
+        closed = true;
+        track?.pause();
+        if (context && context.state !== "closed") await context.close();
+      }),
+    );
     if (query.has("probe")) {
       Object.assign(window, { widmoGraph: { step: session.step, stats: session.stats } });
       yield* Effect.addFinalizer(() =>

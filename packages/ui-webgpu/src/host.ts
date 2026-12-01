@@ -1,5 +1,6 @@
 import type { Renderer } from "@effect/ui";
-import type { DrawMesh, Geometry, Stage } from "@widmo/webgpu";
+import type { DrawMesh, Geometry, Stage, FrameInput } from "@widmo/webgpu";
+import { isFrameInput } from "@widmo/webgpu";
 import { vocabulary } from "./vocabulary";
 
 type Tag = "container" | "scene" | "mesh" | "pass" | "empty";
@@ -9,6 +10,7 @@ interface HostNode {
   parent?: HostNode;
   vertices?: Geometry;
   stage?: Stage;
+  frameInput?: FrameInput;
 }
 
 const node = (tag: Tag): HostNode => ({ tag, children: [] });
@@ -36,7 +38,7 @@ function emptyText(value: string) {
 
 export function makeHost(
   present: (meshes: ReadonlyArray<DrawMesh>) => void,
-  passes?: (stages: readonly Stage[]) => void,
+  passes?: (stages: readonly Stage[], input?: FrameInput) => void,
 ) {
   const container = node("container");
   const host: Renderer.Host<HostNode> = {
@@ -59,6 +61,12 @@ export function makeHost(
       throw new Error(`Unsupported GPU attribute ${name}`);
     },
     setProp(child, name, value) {
+      if (child.tag === "scene" && name === "frameInput") {
+        if (value === undefined) delete child.frameInput;
+        else if (isFrameInput(value)) child.frameInput = value;
+        else throw new Error("Invalid scene frame input");
+        return;
+      }
       if (child.tag === "pass" && name === "stage") {
         if (value === undefined) delete child.stage;
         else if (
@@ -100,14 +108,19 @@ export function makeHost(
     commit() {
       const meshes: DrawMesh[] = [];
       const stages: Stage[] = [];
+      let input: FrameInput | undefined;
       function visit(child: HostNode) {
+        if (child.frameInput) {
+          if (input) throw new Error("Only one frame input is supported per session");
+          input = child.frameInput;
+        }
         if (child.stage) stages.push(child.stage);
         if (child.vertices?.length) meshes.push({ id: child, vertices: child.vertices });
         child.children.forEach(visit);
       }
       visit(container);
       present(meshes);
-      passes?.(stages);
+      passes?.(stages, input);
     },
     unmounting() {
       present([]);

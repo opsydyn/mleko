@@ -16,6 +16,12 @@ bun run dev
 
 Open the address printed by Vite. The default scene loops a two-second stereo test signal with a quiet section, a level change, a final burst and silence. The audio fixture drives the visualisation silently. Pause holds the current image. Step advances one logical frame. Reset clears history and draws the first frame. Use `/?clock=manual` for manual stepping, `/?source=recorded` to replay the captured native signals and `/?scene=triangle` for the non-musical scene.
 
+## Use your own files
+
+Choose **MP3 audio**, wait for the track to load and press **Play**. Choose **MilkDrop preset** to apply a local `.milk` file. You can select either file first, change the preset during playback or play an MP3 against the built-in First Light scene. Both files stay in the browser. Decoded MP3s are held in memory for the session. Pause, Step and Reset control the audio playhead and the visual together.
+
+Use **Example .milk** to download a working preset. The importer supports the stereo line renderer (`nWaveMode=7`, `bTexWrap=0`, `fGammaAdj=1`), waveform colour, alpha, smoothing, additive and thick lines, borders, centre darkening, decay, warp, rotation and zoom. Numbered per-frame assignments can set `zoom`, `rot` or individual `wave_r/g/b` channels using numbers, `time`, `bass_att`, arithmetic, parentheses, `sin`, `cos` and `abs`. Each entry takes one assignment. Unsupported features, including custom shaders and shapes, produce a diagnostic and keep the active preset playing. [File-loading decision](docs/adr/0002-local-files.md)
+
 ## Architecture
 
 | Package | Responsibility |

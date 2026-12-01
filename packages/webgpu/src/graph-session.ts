@@ -5,7 +5,7 @@ import { validateGraph, type Stage, type FrameInput } from "./graph";
 export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =>
   Effect.gen(function* () {
     const { device, context, format, fail, ...surface } = yield* openSurface(canvas);
-    const uniformData = new Float32Array(16),
+    const uniformData = new Float32Array(input.uniformFloats ?? 16),
       storageData = new Float32Array(input.storageFloats);
     const buffer = (size: number, usage: number) =>
       device.createBuffer({ size, usage: usage | GPUBufferUsage.COPY_DST });
@@ -66,7 +66,7 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
       history = [];
       previous = 0;
     }
-    function reconcile(stages: readonly Stage[]) {
+    function reconcile(stages: readonly Stage[], nextInput?: FrameInput) {
       if (closed) return;
       if (!stages.length) {
         ordered = [];
@@ -75,6 +75,12 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
       }
       try {
         validateGraph(stages);
+        if (
+          nextInput &&
+          (nextInput.storageFloats !== storageData.length ||
+            (nextInput.uniformFloats ?? 16) !== uniformData.length)
+        )
+          throw new Error("Scene frame input exceeds or differs from the session buffer layout");
         for (const stage of stages) {
           if (compiled.has(stage)) continue;
           const module = device.createShaderModule({ code: stage.code });
@@ -107,6 +113,7 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
           );
         }
         for (const key of compiled.keys()) if (!stages.includes(key)) compiled.delete(key);
+        if (nextInput) input = nextInput;
         ordered = stages;
       } catch (error) {
         fail(failure("Shader", error));

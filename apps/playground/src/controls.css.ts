@@ -15,3 +15,18 @@ export const primary = style([
   button,
   { background: "#e8ad76", borderColor: "#e8ad76", color: "#161713" },
 ]);
+
+export const pickers = style({
+  display: "flex",
+  alignItems: "center",
+  flexWrap: "wrap",
+  gap: "0.7rem 1.5rem",
+  marginBottom: ".7rem",
+});
+export const picker = style({
+  display: "inline-flex",
+  alignItems: "center",
+  gap: ".6rem",
+  fontSize: ".85rem",
+});
+export const pickerInput = style({ maxWidth: "13rem", font: "inherit" });

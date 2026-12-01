@@ -106,7 +106,7 @@ test("measures native 1080p cadence and session lifetime", async ({ page }, info
   await page.getByRole("button", { name: "Step" }).click();
   const resized = await page.evaluate(() => window.widmoGraph.stats());
   expect([resized.width, resized.height, resized.tick]).toEqual([960, 540, s.tick + 1]);
-  await page.getByRole("button", { name: "Reset" }).click();
+  await page.getByRole("button", { name: "Reset", exact: true }).click();
   expect(await page.evaluate(() => window.widmoGraph.stats().tick)).toBe(1);
   await page.getByRole("button", { name: "Resume" }).click();
   await expect.poll(() => page.evaluate(() => window.widmoGraph.stats().tick)).toBeGreaterThan(2);

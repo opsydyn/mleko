@@ -11,3 +11,5 @@ export { openSession } from "./session";
 
 export { openGraphSession } from "./graph-session";
 export type { Stage, FrameInput } from "./graph";
+
+export { isFrameInput } from "./graph";

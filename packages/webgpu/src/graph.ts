@@ -23,6 +23,7 @@ export function validateGraph(stages: readonly Attachment[]) {
 }
 export interface FrameInput {
   readonly storageFloats: number;
+  readonly uniformFloats?: number;
   readonly reset: () => void;
   readonly fill: (
     tick: number,
@@ -31,4 +32,23 @@ export interface FrameInput {
     uniforms: Float32Array,
     storage: Float32Array,
   ) => void;
+}
+
+export function isFrameInput(value: unknown): value is FrameInput {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "fill" in value &&
+    typeof value.fill === "function" &&
+    "reset" in value &&
+    typeof value.reset === "function" &&
+    "storageFloats" in value &&
+    typeof value.storageFloats === "number" &&
+    Number.isSafeInteger(value.storageFloats) &&
+    value.storageFloats > 0 &&
+    (!("uniformFloats" in value) ||
+      (typeof value.uniformFloats === "number" &&
+        Number.isSafeInteger(value.uniformFloats) &&
+        value.uniformFloats > 0))
+  );
 }

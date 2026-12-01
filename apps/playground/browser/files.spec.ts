@@ -1,0 +1,96 @@
+import { test, expect } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { PNG } from "pngjs";
+const milk = readFileSync(
+  new URL("../../../verification/fixtures/first-light.milk", import.meta.url),
+  "utf8",
+);
+test("applies local preset data, plays decoded MP3 samples and preserves active files after rejection", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const write = GPUQueue.prototype.writeBuffer;
+    GPUQueue.prototype.writeBuffer = function (...args) {
+      const data = args[2];
+      if (data instanceof Float32Array && data.length === 960)
+        Object.assign(window, {
+          lastWave: [Math.max(...data.subarray(0, 480)), Math.max(...data.subarray(480))],
+        });
+      return Reflect.apply(write, this, args);
+    };
+  });
+  await page.goto("/?probe&clock=manual");
+  const status = page.getByRole("status");
+  await expect(status).toHaveText("Ready");
+  const preset = page.getByLabel("MilkDrop preset"),
+    audio = page.getByLabel("MP3 audio");
+  const setMilk = (name: string, text: string) =>
+    preset.setInputFiles({ name, mimeType: "text/plain", buffer: Buffer.from(text) });
+  await setMilk(
+    "blue.milk",
+    milk.replace("ib_r=0.950000", "ib_r=0.02").replace("ib_b=0.030000", "ib_b=1"),
+  );
+  await expect(status).toContainText("blue.milk");
+  const canvas = page.locator("canvas");
+  await page.addStyleTag({ content: "canvas{width:640px;height:400px}" });
+  await page.getByRole("button", { name: "Step", exact: true }).click();
+  const img = PNG.sync.read(await canvas.screenshot()),
+    idx = 4 * (img.width * 3 + 300);
+  expect(img.data[idx + 2]!).toBeGreaterThan(img.data[idx]! + 70);
+  await setMilk("unsupported.milk", milk + "comp_1=arbitrary");
+  await expect(status).toContainText("comp_1");
+  await audio.setInputFiles(new URL("./fixtures/left-tone.mp3", import.meta.url).pathname);
+  await expect(status).toContainText("left-tone.mp3 ready");
+  await expect(page.locator("header")).toContainText("blue.milk / left-tone.mp3");
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const [left, right] = Reflect.get(window, "lastWave") as [number, number];
+        return left > 0.25 && right < 0.005;
+      }),
+    )
+    .toBe(true);
+  await page.getByRole("button", { name: "Pause", exact: true }).click();
+  const tick = await page.evaluate(() => window.widmoGraph.stats().tick);
+  await page.waitForTimeout(100);
+  expect(await page.evaluate(() => window.widmoGraph.stats().tick)).toBe(tick);
+  await audio.setInputFiles({
+    name: "bad.mp3",
+    mimeType: "audio/mpeg",
+    buffer: Buffer.from("broken"),
+  });
+  await expect(status).toHaveText(/^bad\.mp3 · /);
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  await expect(status).toContainText("Playing left-tone.mp3");
+  await expect(status).toContainText("Finished left-tone.mp3");
+  await page.getByRole("button", { name: "Close session" }).click();
+  await expect(status).toHaveText("Session closed");
+});
+
+test("retains the latest preset while an earlier file read is pending", async ({ page }) => {
+  await page.addInitScript(() => {
+    const read = File.prototype.text;
+    File.prototype.text = async function () {
+      if (this.name === "slow.milk")
+        await new Promise<void>((resolve) => Object.assign(window, { finishRead: resolve }));
+      return read.call(this);
+    };
+  });
+  await page.goto("/?clock=manual");
+  const input = page.getByLabel("MilkDrop preset");
+  for (const name of ["slow.milk", "latest.milk"]) {
+    await input.setInputFiles({ name, mimeType: "text/plain", buffer: Buffer.from(milk) });
+    if (name === "slow.milk")
+      await page.waitForFunction(() => typeof Reflect.get(window, "finishRead") === "function");
+  }
+  await expect(page.getByRole("status")).toHaveText("Loaded latest.milk");
+  await page.evaluate(() => Reflect.get(window, "finishRead")());
+  await page.waitForTimeout(60);
+  await expect(page.locator("header")).toContainText("latest.milk");
+  const download = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Example .milk" }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe("first-light.milk");
+  expect(readFileSync((await file.path())!, "utf8")).toBe(milk);
+});
