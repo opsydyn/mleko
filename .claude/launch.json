@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "playground",
+      "runtimeExecutable": "bun",
+      "runtimeArgs": ["x", "vite", "apps/playground", "--port", "5199", "--strictPort"],
+      "port": 5199
+    }
+  ]
+}

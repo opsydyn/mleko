@@ -1,0 +1,119 @@
+import { HtmlLocator, HtmlScene } from "@effect/ui/html/testing";
+import { expect, it } from "@effect/vitest";
+import { Effect } from "effect";
+
+import { Knob, KnobEvent } from "./knob";
+import { toValue } from "./motion";
+
+const props = {
+  label: "Zoom",
+  valueText: "1.00×",
+  value: 1,
+  min: 0.9,
+  max: 1.1,
+  rest: 1,
+  taper: "Linear" as const,
+};
+const slider = HtmlLocator.role("slider");
+const pointer = (y: number, shift = false) => ({
+  button: 0,
+  x: 0,
+  y,
+  shift,
+  ctrl: false,
+  alt: false,
+  meta: false,
+  pointerId: 1,
+  pointerType: "mouse" as const,
+});
+const changed = (position: number) => KnobEvent.Changed({ value: toValue(props, position) });
+const turn = (value: string) => new RegExp(`--knob-turn:${value}(;|$)`);
+
+it.effect("describes itself as a slider", () =>
+  Effect.gen(function* () {
+    const s = yield* HtmlScene.make(Knob, props);
+    s.expect(slider).toHaveAttributes({
+      "aria-label": "Zoom",
+      "aria-valuenow": "1",
+      "aria-valuemin": "0.9",
+      "aria-valuemax": "1.1",
+      "aria-valuetext": "1.00×",
+      tabindex: "0",
+    });
+  }),
+);
+
+it.effect("follows a drag exactly and rests on the detent on the way back", () =>
+  Effect.gen(function* () {
+    const s = yield* HtmlScene.make(Knob, props);
+    s.fire(slider, "pointerdown", pointer(100))
+      .expect(slider)
+      .toHaveAttribute("data-pressed", "")
+      .fire(slider, "pointermove", pointer(50))
+      .emitted(changed(0.75))
+      .expect(slider)
+      .toHaveAttribute("style", turn("0.75"))
+      .props({ ...props, value: toValue(props, 0.75) })
+      // 2 px short of the start is inside the detent, so the knob lands on it.
+      .fire(slider, "pointermove", pointer(98))
+      .emitted(changed(0.5))
+      .props(props)
+      .fire(slider, "pointerup", pointer(98))
+      .expect(slider)
+      .toHaveAttribute("data-pressed", false);
+  }),
+);
+
+it.effect("gears down and ignores the detent while Shift is held", () =>
+  Effect.gen(function* () {
+    const s = yield* HtmlScene.make(Knob, props);
+    s.fire(slider, "pointerdown", pointer(100))
+      .fire(slider, "pointermove", pointer(84, true))
+      .emitted(changed(0.51))
+      .fire(slider, "pointerup", pointer(84));
+  }),
+);
+
+it.effect("ignores pointer movement without a press", () =>
+  Effect.gen(function* () {
+    const s = yield* HtmlScene.make(Knob, props);
+    s.fire(slider, "pointermove", pointer(10)).expectIgnored();
+  }),
+);
+
+it.effect("springs to a keyboard change and then stops asking for frames", () =>
+  Effect.gen(function* () {
+    const s = yield* HtmlScene.make(Knob, props);
+    s.keydown(slider, "ArrowUp")
+      .emitted(changed(0.52))
+      .expectDefaultPrevented()
+      .props({ ...props, value: toValue(props, 0.52) });
+    let frames = 0;
+    // A settled knob drops its frame subscription, and `frame` throws without one.
+    try {
+      for (; frames < 120; frames++) s.frame(16);
+    } catch {}
+    expect(frames).toBeGreaterThan(3);
+    expect(frames).toBeLessThan(60);
+    s.expect(slider).toHaveAttribute("style", turn("0.52"));
+    s.keydown(slider, "End").emitted(changed(1)).keydown(slider, "a").expectIgnored();
+  }),
+);
+
+it.effect("jumps without animating when the user prefers reduced motion", () =>
+  Effect.gen(function* () {
+    const s = yield* HtmlScene.make(Knob, props);
+    s.mediaQuery("(prefers-reduced-motion: reduce)", true)
+      .props({ ...props, value: props.max })
+      .frame(16)
+      .expect(slider)
+      .toHaveAttribute("style", turn("1"));
+  }),
+);
+
+it.effect("returns to rest on double-click", () =>
+  Effect.gen(function* () {
+    const s = yield* HtmlScene.make(Knob, { ...props, value: 1.08 });
+    s.fire(slider, "dblclick", pointer(0)).emitted(changed(0.5));
+  }),
+);

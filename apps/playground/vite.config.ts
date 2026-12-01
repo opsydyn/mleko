@@ -1,3 +1,7 @@
 import { defineConfig } from "vite";
 import { vanillaExtractPlugin } from "@vanilla-extract/vite-plugin";
-export default defineConfig({ plugins: [vanillaExtractPlugin()] });
+import { pleatSources } from "./pleat.ts";
+export default defineConfig({
+  resolve: { alias: pleatSources },
+  plugins: [vanillaExtractPlugin()],
+});

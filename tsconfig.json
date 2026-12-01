@@ -6,10 +6,25 @@
     "module": "ESNext",
     "target": "ES2023",
     "moduleResolution": "Bundler",
-    "lib": ["ES2023", "DOM", "DOM.Iterable"],
-    "types": ["@webgpu/types", "vite/client", "node"],
+    "lib": [
+      "ES2023",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "types": [
+      "@webgpu/types",
+      "vite/client",
+      "node"
+    ],
     "skipLibCheck": true,
-    "noEmit": true
+    "noEmit": true,
+    "customConditions": [
+      "@pleat/source"
+    ],
+    "allowImportingTsExtensions": true
   },
-  "include": ["packages", "apps/playground"]
+  "include": [
+    "packages",
+    "apps/playground"
+  ]
 }

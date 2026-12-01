@@ -7,6 +7,7 @@
     "@widmo/audio": "workspace:*",
     "@widmo/ui-webgpu": "workspace:*",
     "@widmo/visuals": "workspace:*",
-    "@widmo/webgpu": "workspace:*"
+    "@widmo/webgpu": "workspace:*",
+    "effect-knobs": "workspace:*"
   }
 }

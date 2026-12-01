@@ -6,6 +6,8 @@
       "name": "widmo-workspace",
       "dependencies": {
         "@effect/ui": "file:./vendor/effect-ui/effect-ui-9a74c8278e18ceea2ef0aa153d1b78fb69a8694a.tgz",
+        "@pleat/core": "file:./vendor/pleat/pleat-core-0.2.0-a732e0b1a264ea45f9e538d51ee2aa1c29842e09.tgz",
+        "@pleat/ui": "file:./vendor/pleat/pleat-ui-0.2.0-a732e0b1a264ea45f9e538d51ee2aa1c29842e09.tgz",
         "effect": "4.1.6",
       },
       "devDependencies": {
@@ -32,10 +34,20 @@
         "@widmo/ui-webgpu": "workspace:*",
         "@widmo/visuals": "workspace:*",
         "@widmo/webgpu": "workspace:*",
+        "effect-knobs": "workspace:*",
       },
     },
     "packages/audio": {
       "name": "@widmo/audio",
+    },
+    "packages/effect-knobs": {
+      "name": "effect-knobs",
+      "peerDependencies": {
+        "@effect/ui": "*",
+        "@pleat/core": "^0.2.0",
+        "@pleat/ui": "^0.2.0",
+        "effect": "4.1.6",
+      },
     },
     "packages/ui-webgpu": {
       "name": "@widmo/ui-webgpu",
@@ -261,6 +273,10 @@
 
     "@playwright/test": ["@playwright/test@1.65.0", "", { "dependencies": { "playwright": "1.65.0" }, "bin": { "playwright": "cli.js" } }, "sha512-iGURLGuKDLakSEl7Pgfv8h7f+XLT+V861Wfhz0zlEl5nyFuKUopdkFBPKqTllTUp06aOwPuH8iuUEb3yp3MpbQ=="],
 
+    "@pleat/core": ["@pleat/core@./vendor/pleat/pleat-core-0.2.0-a732e0b1a264ea45f9e538d51ee2aa1c29842e09.tgz", { "dependencies": { "csstype": "3.2.3" }, "peerDependencies": { "effect": "^4.1.4" } }, "sha512-OHRjxuQMWiHvYil/fdsOS32EDzh/y2kxGDYzLX5/JzwiDHGeNSYRmsNWa3AODWVBQLP/vwRtk/F3NBydeSn57g=="],
+
+    "@pleat/ui": ["@pleat/ui@./vendor/pleat/pleat-ui-0.2.0-a732e0b1a264ea45f9e538d51ee2aa1c29842e09.tgz", { "peerDependencies": { "@effect/ui": "*", "@pleat/core": "^0.2.0", "effect": "^4.1.4" } }, "sha512-9L9fxYkLeHaWVE/lAHpDLhO+8KFx2XkiFBX99idLRzMHHozE17eNv5o179a6Nx2D6Y1D8TZj1qPJNC/MOOhU1g=="],
+
     "@rolldown/binding-android-arm-eabi": ["@rolldown/binding-android-arm-eabi@1.2.19", "", { "os": "android", "cpu": "arm" }, "sha512-e+Ebe0WT+9tbXmNKPIiC8YrWAHYwug3m6i4p3rZGGulfZri1jtI4HslT+OZnFf/OIHowWF71DTlHwXBP2SiA7A=="],
 
     "@rolldown/binding-android-arm64": ["@rolldown/binding-android-arm64@1.2.19", "", { "os": "android", "cpu": "arm64" }, "sha512-hOombrTJ+szt2ciEzS7oCA78lMPBgF5UMQWCJIyNfnrI7GLl8HYoFqCnpL2gcPOaXMqryGCU5ExdQKyDDcC+yA=="],
@@ -395,7 +411,7 @@
 
     "css-what": ["css-what@6.2.2", "", {}, "sha512-u/O3vwbptzhMs3L1fQE82ZSLHQQfto5gyZzwteVIEyeaY5Fc7R4dapF/BvRoSYFeqfBk4m0V1Vafq5Pjv25wvA=="],
 
-    "csstype": ["csstype@3.2.4", "", {}, "sha512-PoKaoPzQapnEoqUSnHx1u6W6ku8CVEgKsnpmmzU3m1nwkidpPBQ8V/Zq2+bWNrsOKoKLwTGdbx6xF7BXP1zLVQ=="],
+    "csstype": ["csstype@3.2.3", "", {}, "sha512-z1HGKcYy2xA8AGQfwrn0PAy+PB7X/GSj3UVJW9qKyn43xWa+gl5nXmU4qqLMRzWVLFC8KusUX8T/0kCiOYpAIQ=="],
 
     "debug": ["debug@4.4.3", "", { "dependencies": { "ms": "^2.1.3" }, "peerDependencies": { "supports-color": "*" }, "optionalPeers": ["supports-color"] }, "sha512-RGwwWnwQvkVfavKVt22FGLw+xYSdzARwm0ru6DhTVA3umU5hZc28V3kO4stgYryrTlLpuvgI9GiijltAjNbcqA=="],
 
@@ -408,6 +424,8 @@
     "detect-libc": ["detect-libc@2.1.2", "", {}, "sha512-Btj2BOOO83o3WyH59e8MgXsxEQVcarkUOpEYrubB0urwnN10yQ364rsiByU11nZlqWYZm05i/of7io4mzihBtQ=="],
 
     "effect": ["effect@4.1.6", "", {}, "sha512-P3CxMsdcSCle/7/FnPILd9GJkNqGtduKam2LX9Xsb8LoOjmeQ9Kmsuh16JwtIthaxLyiTCOzUUt+PZsXIohl+A=="],
+
+    "effect-knobs": ["effect-knobs@workspace:packages/effect-knobs"],
 
     "electron-to-chromium": ["electron-to-chromium@1.5.496", "", {}, "sha512-4sf4mO47X5zvV2sdcuxiI2JCk7isjijaim3YGhl3bleY+fOf7dvua8Ucg889v3htWk8bP3T2+eYVxx9bUGTvPQ=="],
 
@@ -554,6 +572,8 @@
     "yocto-queue": ["yocto-queue@0.1.0", "", {}, "sha512-rVksvsnNCdJ/ohGc6xgPwyN8eheCxsiLM8mxuE/t/mOVqJewPuO1miLpTHQiRgTKCLexL4MeAFVagts7HmNZ2Q=="],
 
     "@babel/helper-compilation-targets/lru-cache": ["lru-cache@5.1.1", "", { "dependencies": { "yallist": "^3.0.2" } }, "sha512-KpNARQA3Iwv+jTA0utUVVbrh+Jlrr1Fv0e56GGzAFOXN7dk/FviaDW8LHmK52DlcH4WP2n6gI8vN1aesBFgo9w=="],
+
+    "@vanilla-extract/css/csstype": ["csstype@3.2.4", "", {}, "sha512-PoKaoPzQapnEoqUSnHx1u6W6ku8CVEgKsnpmmzU3m1nwkidpPBQ8V/Zq2+bWNrsOKoKLwTGdbx6xF7BXP1zLVQ=="],
 
     "vite-node/obug": ["obug@2.2.1", "", {}, "sha512-XrsrhT5sybtKI6wakr2SPOlGZWWYbUXZ7a0jT8/QOeAPau+1X/bSegNe5YR75oJmEZQbKningirmGOEJCIk61Q=="],
   }
