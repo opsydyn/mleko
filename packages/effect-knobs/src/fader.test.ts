@@ -2,7 +2,7 @@ import { HtmlLocator, HtmlScene } from "@effect/ui/html/testing";
 import { expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 
-import { ControlEvent } from "./control";
+import { ControlEvent, Wheel } from "./control";
 import { capLength, Fader } from "./fader";
 import { toValue } from "./motion";
 
@@ -36,6 +36,7 @@ const changed = (position: number) => ControlEvent.Changed({ value: toValue(prop
 it.effect("describes its orientation and range as a slider", () =>
   Effect.gen(function* () {
     const s = yield* HtmlScene.make(Fader, props);
+    s.expectMount(Wheel());
     s.expect(slider).toHaveAttributes({
       "aria-label": "Channel A",
       "aria-orientation": "vertical",
@@ -45,6 +46,7 @@ it.effect("describes its orientation and range as a slider", () =>
       "aria-valuetext": "0.0 dB",
     });
     const crossfader = yield* HtmlScene.make(Fader, { ...props, orientation: "Horizontal" });
+    crossfader.expectMount(Wheel());
     crossfader.expect(slider).toHaveAttribute("aria-orientation", "horizontal");
   }),
 );
@@ -52,6 +54,7 @@ it.effect("describes its orientation and range as a slider", () =>
 it.effect("moves a vertical cap one-to-one with the pointer", () =>
   Effect.gen(function* () {
     const s = yield* HtmlScene.make(Fader, props);
+    s.expectMount(Wheel());
     s.fire(slider, "pointerdown", pointer(0, 300))
       .fire(slider, "pointermove", pointer(0, 350))
       .emitted(changed(rest - 0.25))
@@ -65,6 +68,7 @@ it.effect("moves a vertical cap one-to-one with the pointer", () =>
 it.effect("moves a horizontal cap with x and ignores y", () =>
   Effect.gen(function* () {
     const s = yield* HtmlScene.make(Fader, { ...props, orientation: "Horizontal" });
+    s.expectMount(Wheel());
     s.fire(slider, "pointerdown", pointer(100, 0))
       .fire(slider, "pointermove", pointer(120, 90))
       .emitted(changed(rest + 0.1))
@@ -75,6 +79,7 @@ it.effect("moves a horizontal cap with x and ignores y", () =>
 it.effect("stops at the end of its run and comes straight back", () =>
   Effect.gen(function* () {
     const s = yield* HtmlScene.make(Fader, props);
+    s.expectMount(Wheel());
     s.fire(slider, "pointerdown", pointer(0, 300))
       .fire(slider, "pointermove", pointer(0, -700))
       .emitted(changed(1))
@@ -88,6 +93,7 @@ it.effect("stops at the end of its run and comes straight back", () =>
 it.effect("steps from the keyboard and returns to rest on double-click", () =>
   Effect.gen(function* () {
     const s = yield* HtmlScene.make(Fader, { ...props, value: props.min });
+    s.expectMount(Wheel());
     s.keydown(slider, "ArrowUp")
       .emitted(changed(0.02))
       .fire(slider, "dblclick", pointer(0, 0))

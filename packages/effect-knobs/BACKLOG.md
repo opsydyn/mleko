@@ -6,8 +6,6 @@ Controls and improvements not yet built. Each entry says what it is for and what
 
 Noted while building the controls:
 
-- **Scroll-wheel adjustment** for knobs and faders. Effect UI has no element wheel event, so it needs a mount.
-- **Glass-capped knob**, the knob counterpart of the fader's frosted cap.
 - **Headless parts.** `Knob`, `Fader`, `JogWheel` and `Pad` draw their own skins. A `parts` form would let a caller supply the markup and keep the behaviour.
 - **Detent ticks and haptics.** A short click through Web Audio and `navigator.vibrate` where the device has it, when a control crosses its detent.
 - **A top speed for the jog wheel**, if an unbounded flick turns out to coast too far under a real hand.

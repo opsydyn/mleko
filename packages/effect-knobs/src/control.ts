@@ -1,6 +1,6 @@
-import { UiSchema } from "@effect/ui";
+import { Mount, UiSchema } from "@effect/ui";
 import { type Html, HtmlSubscription } from "@effect/ui/html";
-import { Schema } from "effect";
+import { Effect, Queue, Schema, Stream } from "effect";
 
 import { atRest, clamp, snap, spring, toPosition, toValue, type Range } from "./motion";
 
@@ -128,6 +128,70 @@ const nudges: Readonly<Record<string, number>> = {
 };
 const jumps: Readonly<Record<string, number>> = { Home: 0, End: 1 };
 
+export interface WheelTurn {
+  readonly deltaX: number;
+  readonly deltaY: number;
+  // 0 for pixels, 1 for lines, 2 for pages, as a wheel event reports it.
+  readonly deltaMode: number;
+  readonly shift: boolean;
+  readonly ctrl: boolean;
+}
+// A hundred pixels is about one notch of a wheel, and is worth one arrow-key step.
+const notchPixels = 100;
+const notchTravel = 0.02;
+const unitPixels = [1, notchPixels / 3, 800];
+
+/** The travel a wheel movement asks for. Scrolling up raises the value. */
+export function wheelTravel(turn: WheelTurn) {
+  // Control and wheel is a pinch or a page zoom, which is not ours to take.
+  if (turn.ctrl) return 0;
+  // Shift and wheel arrives as sideways scrolling on many platforms.
+  const delta = turn.deltaY !== 0 ? turn.deltaY : turn.deltaX;
+  const pixels = delta * (unitPixels[turn.deltaMode] ?? 1);
+  const travel = (-pixels / notchPixels) * notchTravel;
+  return turn.shift ? travel / 10 : travel;
+}
+
+// The wheel adjusts a control only while it has focus. A page full of controls must
+// still scroll when the pointer happens to pass over one.
+export const Wheel = Mount.makeStream("ControlWheel", {}, (node: HTMLElement) =>
+  Stream.callback<number>((queue) =>
+    Effect.acquireRelease(
+      Effect.sync(() => {
+        let pending = 0;
+        let frame: number | undefined;
+        const flush = () => {
+          frame = undefined;
+          const travel = pending;
+          pending = 0;
+          if (travel !== 0) Queue.offerUnsafe(queue, travel);
+        };
+        const wheel = (event: WheelEvent) => {
+          if (document.activeElement !== node) return;
+          const travel = wheelTravel({
+            deltaX: event.deltaX,
+            deltaY: event.deltaY,
+            deltaMode: event.deltaMode,
+            shift: event.shiftKey,
+            ctrl: event.ctrlKey,
+          });
+          if (travel === 0) return;
+          // The movement is the control's now, so the page stays put.
+          event.preventDefault();
+          pending += travel;
+          frame ??= requestAnimationFrame(flush);
+        };
+        node.addEventListener("wheel", wheel, { passive: false });
+        return () => {
+          if (frame !== undefined) cancelAnimationFrame(frame);
+          node.removeEventListener("wheel", wheel);
+        };
+      }),
+      (remove) => Effect.sync(remove),
+    ),
+  ),
+);
+
 // The focusable slider element with its semantics and input, ready for a skin.
 export function slider(
   h: Html.H<Message>,
@@ -149,6 +213,7 @@ export function slider(
       "aria-valuetext": props.valueText,
     })
     .attr("data-pressed", pressed(model))
+    .onMount(Wheel().pipe(Mount.map((travel) => Message.Nudged({ travel }))))
     .on(
       "pointerdown",
       (pointer) => (pointer.button === 0 ? Message.Pressed({ at: along(pointer) }) : undefined),

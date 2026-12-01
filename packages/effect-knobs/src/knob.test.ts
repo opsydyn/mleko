@@ -2,6 +2,7 @@ import { HtmlLocator, HtmlScene } from "@effect/ui/html/testing";
 import { expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 
+import { Wheel, wheelTravel } from "./control";
 import { Knob, KnobEvent } from "./knob";
 import { toValue } from "./motion";
 
@@ -32,6 +33,7 @@ const turn = (value: string) => new RegExp(`--knob-turn:${value}(;|$)`);
 it.effect("describes itself as a slider", () =>
   Effect.gen(function* () {
     const s = yield* HtmlScene.make(Knob, props);
+    s.expectMount(Wheel());
     s.expect(slider).toHaveAttributes({
       "aria-label": "Zoom",
       "aria-valuenow": "1",
@@ -46,6 +48,7 @@ it.effect("describes itself as a slider", () =>
 it.effect("follows a drag exactly and rests on the detent on the way back", () =>
   Effect.gen(function* () {
     const s = yield* HtmlScene.make(Knob, props);
+    s.expectMount(Wheel());
     s.fire(slider, "pointerdown", pointer(100))
       .expect(slider)
       .toHaveAttribute("data-pressed", "")
@@ -67,6 +70,7 @@ it.effect("follows a drag exactly and rests on the detent on the way back", () =
 it.effect("gears down and ignores the detent while Shift is held", () =>
   Effect.gen(function* () {
     const s = yield* HtmlScene.make(Knob, props);
+    s.expectMount(Wheel());
     s.fire(slider, "pointerdown", pointer(100))
       .fire(slider, "pointermove", pointer(84, true))
       .emitted(changed(0.51))
@@ -77,6 +81,7 @@ it.effect("gears down and ignores the detent while Shift is held", () =>
 it.effect("ignores pointer movement without a press", () =>
   Effect.gen(function* () {
     const s = yield* HtmlScene.make(Knob, props);
+    s.expectMount(Wheel());
     s.fire(slider, "pointermove", pointer(10)).expectIgnored();
   }),
 );
@@ -84,6 +89,7 @@ it.effect("ignores pointer movement without a press", () =>
 it.effect("springs to a keyboard change and then stops asking for frames", () =>
   Effect.gen(function* () {
     const s = yield* HtmlScene.make(Knob, props);
+    s.expectMount(Wheel());
     s.keydown(slider, "ArrowUp")
       .emitted(changed(0.52))
       .expectDefaultPrevented()
@@ -103,6 +109,7 @@ it.effect("springs to a keyboard change and then stops asking for frames", () =>
 it.effect("jumps without animating when the user prefers reduced motion", () =>
   Effect.gen(function* () {
     const s = yield* HtmlScene.make(Knob, props);
+    s.expectMount(Wheel());
     s.mediaQuery("(prefers-reduced-motion: reduce)", true)
       .props({ ...props, value: props.max })
       .frame(16)
@@ -114,6 +121,26 @@ it.effect("jumps without animating when the user prefers reduced motion", () =>
 it.effect("returns to rest on double-click", () =>
   Effect.gen(function* () {
     const s = yield* HtmlScene.make(Knob, { ...props, value: 1.08 });
+    s.expectMount(Wheel());
     s.fire(slider, "dblclick", pointer(0)).emitted(changed(0.5));
+  }),
+);
+
+it("turns a wheel notch into one keyboard step, finer with Shift, and leaves pinch-zoom alone", () => {
+  const notch = { deltaX: 0, deltaY: -100, deltaMode: 0, shift: false, ctrl: false };
+  expect(wheelTravel(notch)).toBeCloseTo(0.02, 9);
+  expect(wheelTravel({ ...notch, deltaY: 100 })).toBeCloseTo(-0.02, 9);
+  expect(wheelTravel({ ...notch, shift: true })).toBeCloseTo(0.002, 9);
+  // Many platforms turn Shift and wheel into sideways scrolling.
+  expect(wheelTravel({ ...notch, deltaY: 0, deltaX: -100, shift: true })).toBeCloseTo(0.002, 9);
+  // Line-based wheels report a few lines per notch, not a hundred pixels.
+  expect(wheelTravel({ ...notch, deltaY: -3, deltaMode: 1 })).toBeCloseTo(0.02, 2);
+  expect(wheelTravel({ ...notch, ctrl: true })).toBe(0);
+});
+
+it.effect("changes the value from the scroll wheel", () =>
+  Effect.gen(function* () {
+    const s = yield* HtmlScene.make(Knob, props);
+    s.expectMount(Wheel()).mounted(Wheel, 0.02).emitted(changed(0.52));
   }),
 );

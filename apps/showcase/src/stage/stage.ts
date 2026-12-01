@@ -7,7 +7,7 @@ import { Fader, JogWheel, KillSwitch, Knob, materialAttribute, Pad } from "effec
 
 import { format, stories } from "../stories";
 
-const materials = ["Matte", "Aluminium", "Signal"] as const;
+const materials = ["Matte", "Aluminium", "Signal", "Glass"] as const;
 const tapers = ["Linear", "Log"] as const;
 const lengths = { min: 140, max: 360 };
 // Two rows of four, coloured the way a deck's cue pads usually are.

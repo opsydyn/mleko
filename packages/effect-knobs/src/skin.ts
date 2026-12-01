@@ -36,14 +36,25 @@ const signal = Theme.extend(matte, tokens, {
   accent: "#8cc2f8",
 });
 
+// Frosted glass: the cap is translucent, so the grip turning beneath it shows
+// through as a soft, moving blur.
+const glass = Theme.extend(matte, tokens, {
+  bodyLit: "#d5e9ff",
+  bodyShade: "#1a3350",
+  face: "linear-gradient(180deg, rgb(255 255 255 / 0.42), rgb(255 255 255 / 0.1) 48%, rgb(0 0 0 / 0.22))",
+  indicator: "#ffffff",
+  accent: "#7fd0ff",
+});
+
 export const materialAttribute = "data-knob-material";
-export type Material = "Matte" | "Aluminium" | "Signal";
+export type Material = "Matte" | "Aluminium" | "Signal" | "Glass";
 
 // Matte is the default; any element can re-skin the controls inside it.
 Global.theme(matte);
 Global.theme(matte, { selector: `[${materialAttribute}="Matte"]` });
 Global.theme(aluminium, { selector: `[${materialAttribute}="Aluminium"]` });
 Global.theme(signal, { selector: `[${materialAttribute}="Signal"]` });
+Global.theme(glass, { selector: `[${materialAttribute}="Glass"]` });
 
 // Travel in [0, 1], bound per render. `from`/`to` bracket the lit part of the ring.
 export const turn = Var.number("knob-turn");
@@ -138,6 +149,8 @@ export const face = layer.pipe(
     Style.make({
       inset: "23%",
       background: tokens.face,
+      // Only a translucent face lets this show: it frosts whatever turns underneath.
+      backdropFilter: "blur(1.6cqi) saturate(1.5)",
       boxShadow:
         "inset 0 0.5px 0 rgb(255 255 255 / 0.4), inset 0 -1cqi 2cqi rgb(0 0 0 / 0.45), 0 1cqi 2cqi rgb(0 0 0 / 0.55)",
     }),
