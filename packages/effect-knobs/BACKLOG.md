@@ -18,4 +18,5 @@ Noted while building the controls:
 
 - **Headless parts.** `Knob`, `Fader`, `JogWheel` and `Pad` draw their own skins. A `parts` form would let a caller supply the markup and keep the behaviour.
 - **Distribution.** Publish as a package, or offer copy-the-source installs as a registry. Not decided.
+- **Surfaces, what is left.** Panels, sections, insets and legends are built, with three finishes and four colourways, and the showcase's full deck is laid out on them. Still to do: move the player's transport onto a panel; give light colourways a fader cap that stands out, since the glass cap is pale on cream; and try a generated noise texture for the grain, which is drawn with CSS gradients for now.
 - **A latching kill switch.** The one built is momentary: it kills only while held. A latching form would stay thrown until reset and needs a `killed` prop from the caller.

@@ -7,6 +7,19 @@ export { Tick, tick } from "./feedback";
 export { cells, glyph, Lcd, type Readout } from "./lcd";
 export { Led } from "./led";
 export {
+  colourwayAttribute,
+  finishAttribute,
+  Inset,
+  Legend,
+  Panel,
+  recess,
+  Section,
+  surface,
+  type Colourway,
+  type Depth,
+  type Finish,
+} from "./surface";
+export {
   holdPeak,
   litSegments,
   Meter,

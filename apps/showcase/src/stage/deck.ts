@@ -6,11 +6,17 @@ import { Effect, Schema } from "effect";
 import {
   Fader,
   JogWheel,
+  Inset,
   KillSwitch,
   Lcd,
+  Legend,
   Knob,
   materialAttribute,
   Pad,
+  Panel,
+  Section,
+  type Colourway,
+  type Finish,
   type Material,
 } from "effect-knobs";
 
@@ -74,24 +80,45 @@ const clock = (seconds: number) => {
 
 const ink = "#e8e5dd";
 const dim = "#8d8f8a";
-const faceplate = Style.make({
+const finishes = ["Brushed", "Satin", "Matte"] as const satisfies ReadonlyArray<Finish>;
+const colourways = [
+  "Graphite",
+  "Cream",
+  "Teal",
+  "Signal",
+] as const satisfies ReadonlyArray<Colourway>;
+// Only the arrangement: the panel itself, its finish and its colour come from surfaces.
+const layout = Style.make({
   display: "grid",
   gridTemplateColumns: "minmax(0, 1fr)",
-  gap: "28px",
-  padding: "28px",
-  border: "1px solid #2c2e33",
-  borderRadius: "20px",
-  background: "linear-gradient(180deg, #1e2023, #131416)",
-  boxShadow: "inset 0 1px 0 rgb(255 255 255 / 0.07), 0 40px 60px -40px rgb(0 0 0 / 0.9)",
-  color: dim,
-  fontSize: "10px",
-  textTransform: "uppercase",
-  letterSpacing: "0.12em",
+  gap: "20px",
 }).pipe(
   Style.when(When.minWidth("980px"), {
     gridTemplateColumns: "minmax(0, 1fr) auto minmax(0, 1fr)",
     alignItems: "start",
   }),
+);
+const page = Style.make({ display: "grid", gap: "16px" });
+const pickers = Style.make({
+  display: "flex",
+  flexWrap: "wrap",
+  alignItems: "center",
+  gap: "8px 20px",
+  fontSize: "12px",
+  color: dim,
+});
+const pickerGroup = Style.make({ display: "flex", alignItems: "center", gap: "6px" });
+const option = Style.make({
+  padding: "6px 10px",
+  border: "1px solid #34363b",
+  borderRadius: "6px",
+  background: "#1e2023",
+  color: ink,
+  font: "inherit",
+  cursor: "pointer",
+}).pipe(
+  Style.when(When.focusVisible, { outline: "2px solid #3aa0ff", outlineOffset: "2px" }),
+  Style.when(When.pressed, { background: "#e8e5dd", borderColor: "#e8e5dd", color: "#131416" }),
 );
 const column = Style.make({ display: "grid", justifyItems: "center", gap: "18px" });
 const screen = Style.make({ width: "100%", maxWidth: "300px" });
@@ -137,7 +164,6 @@ const kill = Style.make({
   paddingTop: "34px",
 });
 const killBox = Style.make({ width: "58px" });
-const heading = Style.make({ color: ink, fontSize: "11px" });
 
 const Message = UiSchema.TaggedEnum({
   Set: { name: Schema.String, value: Schema.Number },
@@ -146,6 +172,8 @@ const Message = UiSchema.TaggedEnum({
   Struck: { side: Schema.Literals(sides), index: Schema.Number },
   Cleared: { side: Schema.Literals(sides), index: Schema.Number },
   Killed: { killed: Schema.Boolean },
+  Finished: { finish: Schema.Literals(finishes) },
+  Coloured: { colourway: Schema.Literals(colourways) },
 });
 
 const start = (side: Side) => [
@@ -165,6 +193,8 @@ const Deck = Html.component({
     cues: Schema.Struct({ A: Schema.Array(Schema.Boolean), B: Schema.Array(Schema.Boolean) }),
     // True while the kill switch is held: both decks show their output cut.
     killed: Schema.Boolean,
+    finish: Schema.Literals(finishes),
+    colourway: Schema.Literals(colourways),
   }),
 }).make({
   init: () => ({
@@ -176,6 +206,8 @@ const Deck = Html.component({
       B: padColors.map((_, index) => index === 0 || index === 4),
     },
     killed: false,
+    finish: "Brushed" as const,
+    colourway: "Graphite" as const,
   }),
   update: {
     Set: ($, { name, value }) => $.evolve({ values: (values) => ({ ...values, [name]: value }) }),
@@ -194,6 +226,8 @@ const Deck = Html.component({
         cues: (cues) => ({ ...cues, [side]: cues[side].map((set, at) => set || at === index) }),
       }),
     Killed: ($, { killed }) => $.evolve({ killed }),
+    Finished: ($, { finish }) => $.evolve({ finish }),
+    Coloured: ($, { colourway }) => $.evolve({ colourway }),
     Cleared: ($, { side, index }) =>
       $.evolve({
         cues: (cues) => ({ ...cues, [side]: cues[side].map((set, at) => set && at !== index) }),
@@ -226,7 +260,7 @@ const Deck = Html.component({
             },
             onEmit: set(name),
           }),
-          h.span(spec.caption),
+          Legend(h, spec.caption),
         );
     };
 
@@ -237,7 +271,7 @@ const Deck = Html.component({
         .key(side)
         .pipe(css(strip))
         .children(
-          h.span.pipe(css(heading)).children(side),
+          Legend(h, side),
           dials.map((spec) => dial(side, spec)),
           h.div.pipe(css(faderBox)).children(
             Fader(h, {
@@ -256,7 +290,7 @@ const Deck = Html.component({
               },
               onEmit: set(name),
             }),
-            h.span("Level"),
+            Legend(h, "Level"),
           ),
         );
     };
@@ -264,131 +298,161 @@ const Deck = Html.component({
     const deck = (side: Side) => {
       const tempo = valueOf(`${side}.tempo`, 0);
       const position = clock(model.position[side]);
-      return h.section
+      return Section(h, { title: `Deck ${side}`, depth: "Flush" })
         .key(side)
-        .attr("aria-label", `Deck ${side}`)
-        .pipe(css(column))
         .children(
-          h.div.pipe(css(screen)).children(
-            Lcd(h, {
-              label: `Deck ${side} display`,
-              readouts: [
-                {
-                  caption: "BPM",
-                  value: (baseBpm[side] * (1 + tempo / 100)).toFixed(1),
-                  digits: 4,
-                  size: "Large",
-                },
-                { caption: "Time", value: position, digits: 5 },
-                {
-                  caption: "Pitch",
-                  value: tempoText(tempo).replace("%", ""),
-                  digits: 3,
-                  unit: "%",
-                },
-                {
-                  caption: "Deck",
-                  value: model.killed ? "CUt" : model.touched[side] ? "HOLd" : "PLAY",
-                  digits: 4,
-                },
-              ],
-            }),
-          ),
-          h.div.pipe(css(platter)).children(
-            JogWheel(h, {
-              key: side,
-              props: { label: `Deck ${side} jog`, valueText: position },
-              onEmit: (event) =>
-                event._tag === "Turned"
-                  ? Message.Scrubbed({ side, turns: event.turns })
-                  : Message.Touched({ side, held: event.held }),
-            }),
-            h.div.pipe(css(faderBox)).children(
-              Fader(h, {
-                key: `${side}.tempo`,
-                props: {
-                  label: `Deck ${side} tempo`,
-                  valueText: tempoText(tempo),
-                  value: tempo,
-                  min: -8,
-                  max: 8,
-                  rest: 0,
-                  taper: "Linear",
-                  feedback: true,
-                  orientation: "Vertical",
-                  length: 180,
-                },
-                onEmit: set(`${side}.tempo`),
-              }),
-              h.span("Tempo"),
+          h.div.pipe(css(column)).children(
+            h.div.pipe(css(screen)).children(
+              Inset(h, { glazed: true }).children(
+                Lcd(h, {
+                  label: `Deck ${side} display`,
+                  readouts: [
+                    {
+                      caption: "BPM",
+                      value: (baseBpm[side] * (1 + tempo / 100)).toFixed(1),
+                      digits: 4,
+                      size: "Large",
+                    },
+                    { caption: "Time", value: position, digits: 5 },
+                    {
+                      caption: "Pitch",
+                      value: tempoText(tempo).replace("%", ""),
+                      digits: 3,
+                      unit: "%",
+                    },
+                    {
+                      caption: "Deck",
+                      value: model.killed ? "CUt" : model.touched[side] ? "HOLd" : "PLAY",
+                      digits: 4,
+                    },
+                  ],
+                }),
+              ),
             ),
-          ),
-          h.div.pipe(css(pads)).children(
-            padColors.map((color, index) =>
-              Pad(h, {
-                key: `${side}.${index}`,
-                props: {
-                  label: `Deck ${side} cue ${index + 1}`,
-                  status: model.cues[side][index] ? "set" : "empty",
-                  color,
-                  lit: model.cues[side][index] === true,
-                },
+            h.div.pipe(css(platter)).children(
+              JogWheel(h, {
+                key: side,
+                props: { label: `Deck ${side} jog`, valueText: position },
                 onEmit: (event) =>
-                  event._tag === "Struck"
-                    ? Message.Struck({ side, index })
-                    : event._tag === "Held"
-                      ? Message.Cleared({ side, index })
-                      : undefined,
+                  event._tag === "Turned"
+                    ? Message.Scrubbed({ side, turns: event.turns })
+                    : Message.Touched({ side, held: event.held }),
               }),
+              h.div.pipe(css(faderBox)).children(
+                Fader(h, {
+                  key: `${side}.tempo`,
+                  props: {
+                    label: `Deck ${side} tempo`,
+                    valueText: tempoText(tempo),
+                    value: tempo,
+                    min: -8,
+                    max: 8,
+                    rest: 0,
+                    taper: "Linear",
+                    feedback: true,
+                    orientation: "Vertical",
+                    length: 180,
+                  },
+                  onEmit: set(`${side}.tempo`),
+                }),
+                Legend(h, "Tempo"),
+              ),
+            ),
+            h.div.pipe(css(pads)).children(
+              padColors.map((color, index) =>
+                Pad(h, {
+                  key: `${side}.${index}`,
+                  props: {
+                    label: `Deck ${side} cue ${index + 1}`,
+                    status: model.cues[side][index] ? "set" : "empty",
+                    color,
+                    lit: model.cues[side][index] === true,
+                  },
+                  onEmit: (event) =>
+                    event._tag === "Struck"
+                      ? Message.Struck({ side, index })
+                      : event._tag === "Held"
+                        ? Message.Cleared({ side, index })
+                        : undefined,
+                }),
+              ),
             ),
           ),
         );
     };
 
-    const crossfader = valueOf("crossfader", 0);
-    return h.div
-      .attr(materialAttribute, "Matte")
-      .pipe(css(faceplate))
-      .children(
-        deck("A"),
-        h.section
-          .attr("aria-label", "Mixer")
-          .pipe(css(mixer))
-          .children(
-            channel("A"),
-            channel("B"),
-            h.div.pipe(css(cross)).children(
-              Fader(h, {
-                key: "crossfader",
-                props: {
-                  label: "Crossfader",
-                  valueText: balance(crossfader),
-                  value: crossfader,
-                  min: -1,
-                  max: 1,
-                  rest: 0,
-                  taper: "Linear",
-                  feedback: true,
-                  orientation: "Horizontal",
-                  length: 156,
-                },
-                onEmit: set("crossfader"),
-              }),
-              h.span(`Crossfader · ${balance(crossfader)}`),
-            ),
-            h.div.pipe(css(kill)).children(
-              h.div.pipe(css(killBox)).children(
-                KillSwitch(h, {
-                  props: { label: "Kill audio" },
-                  onEmit: (event) =>
-                    event._tag === "Killed" ? Message.Killed({ killed: event.killed }) : undefined,
-                }),
-              ),
-              h.span(model.killed ? "Kill · cut" : "Kill"),
-            ),
-          ),
-        deck("B"),
+    const pick = <A extends string>(
+      title: string,
+      options: ReadonlyArray<A>,
+      current: A,
+      message: (option: A) => (typeof Message)["Type"],
+    ) =>
+      h.div.pipe(css(pickerGroup)).children(
+        h.span(title),
+        options.map((name) =>
+          h.button
+            .key(name)
+            .attrs({ type: "button", "aria-pressed": name === current ? "true" : "false" })
+            .pipe(css(option))
+            .on("click", message(name))
+            .children(name),
+        ),
       );
+
+    const crossfader = valueOf("crossfader", 0);
+    return h.div.pipe(css(page)).children(
+      h.div.pipe(css(pickers)).children(
+        pick("Colourway", colourways, model.colourway, (colourway) =>
+          Message.Coloured({ colourway }),
+        ),
+        pick("Finish", finishes, model.finish, (finish) => Message.Finished({ finish })),
+      ),
+      Panel(h, { label: "Full deck", finish: model.finish, colourway: model.colourway })
+        .attr(materialAttribute, "Matte")
+        .children(
+          h.div.pipe(css(layout)).children(
+            deck("A"),
+            Section(h, { title: "Mixer", depth: "Sunk" }).children(
+              h.div.pipe(css(mixer)).children(
+                channel("A"),
+                channel("B"),
+                h.div.pipe(css(cross)).children(
+                  Fader(h, {
+                    key: "crossfader",
+                    props: {
+                      label: "Crossfader",
+                      valueText: balance(crossfader),
+                      value: crossfader,
+                      min: -1,
+                      max: 1,
+                      rest: 0,
+                      taper: "Linear",
+                      feedback: true,
+                      orientation: "Horizontal",
+                      length: 156,
+                    },
+                    onEmit: set("crossfader"),
+                  }),
+                  Legend(h, `Crossfader · ${balance(crossfader)}`),
+                ),
+                h.div.pipe(css(kill)).children(
+                  h.div.pipe(css(killBox)).children(
+                    KillSwitch(h, {
+                      props: { label: "Kill audio" },
+                      onEmit: (event) =>
+                        event._tag === "Killed"
+                          ? Message.Killed({ killed: event.killed })
+                          : undefined,
+                    }),
+                  ),
+                  Legend(h, model.killed ? "Kill · cut" : "Kill"),
+                ),
+              ),
+            ),
+            deck("B"),
+          ),
+        ),
+    );
   },
 });
 

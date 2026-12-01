@@ -1,0 +1,42 @@
+---
+import { Code } from "astro:components";
+import Shell from "../layouts/Shell.astro";
+
+const usage = `Panel(h, { label: "Deck A", finish: "Brushed", colourway: "Teal" }).children(
+  Section(h, { title: "Mixer", depth: "Sunk" }).children(
+    Knob(h, { props: gain, onEmit }),
+    Legend(h, "Gain"),
+  ),
+  Inset(h, { glazed: true }).children(
+    Lcd(h, { label: "Tempo", readouts: [{ caption: "BPM", value: "128.0" }] }),
+  ),
+)`;
+---
+
+<Shell title="Surfaces" wide>
+  <h1>Surfaces</h1>
+  <p>
+    What instruments are laid out on: a faceplate in a finish and a colourway, sections raised
+    from it, level with it or sunk into it, and bevelled insets for gauges. They nest, and one
+    light from above falls on all of them. A colourway also sets the accent its controls light in.
+  </p>
+  <div data-surfaces></div>
+
+  <h2>Usage</h2>
+  <Code code={usage} lang="ts" theme="github-dark-default" />
+
+  <h2>Parts</h2>
+  <table>
+    <tbody>
+      <tr><th scope="row"><code>Panel</code></th><td>The faceplate. Its finish (Brushed, Satin, Matte) and colourway (Graphite, Cream, Teal, Signal) hold for everything on it.</td></tr>
+      <tr><th scope="row"><code>Section</code></th><td>An area marked out on a panel, Raised, Flush or Sunk, with an optional printed title.</td></tr>
+      <tr><th scope="row"><code>Inset</code></th><td>A bevelled well for a gauge, optionally glazed. Displays already sit in the same recess.</td></tr>
+      <tr><th scope="row"><code>Legend</code></th><td>A label printed on the panel, in the colourway's ink.</td></tr>
+    </tbody>
+  </table>
+</Shell>
+
+<script>
+  import { mountSurfaces } from "../stage/surfaces";
+  mountSurfaces();
+</script>

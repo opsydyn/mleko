@@ -3,6 +3,7 @@ import { Style, When } from "@pleat/core";
 import { css } from "@pleat/ui";
 
 import type { Orientation } from "./control";
+import { recess } from "./surface";
 
 // A level meter: a ladder of lamps that climbs with the signal, green through amber to
 // red. It only displays. The level is an amplitude, where 1 is full scale.
@@ -61,14 +62,10 @@ export function holdPeak(peak: Peak, level: number, deltaMs: number): Peak {
 
 const lit = When.data("lit");
 const peaked = When.data("peak");
-const ladder = Style.make({
-  display: "flex",
-  gap: "2px",
-  padding: "3px",
-  borderRadius: "4px",
-  background: "#060607",
-  boxShadow: "inset 0 1px 3px rgb(0 0 0 / 0.9), 0 0.5px 0 rgb(255 255 255 / 0.12)",
-});
+// The ladder sits in the same recess as every other gauge, with tighter corners.
+const ladder = recess.pipe(
+  Style.merge(Style.make({ display: "flex", gap: "2px", padding: "3px", borderRadius: "4px" })),
+);
 const directions = {
   // The first segment is the quietest: at the bottom, or on the left.
   Vertical: Style.make({ flexDirection: "column-reverse", width: "100%", height: "100%" }),

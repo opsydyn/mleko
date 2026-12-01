@@ -11,6 +11,7 @@ const current = Astro.url.pathname.replace(/\/$/, "") || "/";
 const links = [
   { href: "/", text: "Overview" },
   { href: "/deck", text: "Full deck" },
+  { href: "/surfaces", text: "Surfaces" },
   ...stories.map((story) => ({ href: `/${story.slug}`, text: story.title })),
 ];
 ---

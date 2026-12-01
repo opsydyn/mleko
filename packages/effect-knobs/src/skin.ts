@@ -13,7 +13,8 @@ export const tokens = Token.make(
   { prefix: "knob-" },
 );
 
-const matte = Theme.make(tokens, {
+// The base every other material and every colourway's accent is a change to.
+export const matte = Theme.make(tokens, {
   bodyLit: "#3a3c41",
   bodyShade: "#0b0c0d",
   face: "linear-gradient(180deg, #2d2f33, #131416)",

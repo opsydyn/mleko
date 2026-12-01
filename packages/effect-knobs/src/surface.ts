@@ -1,0 +1,240 @@
+import type { Html } from "@effect/ui/html";
+import { Global, Style, Theme, Token, When } from "@pleat/core";
+import { css } from "@pleat/ui";
+
+import { matte, tokens as controlTokens } from "./skin";
+
+// Surfaces are what instruments are laid out on: a faceplate, the sections marked out
+// on it, and the wells set into it. They nest, and each is a container that takes
+// children. One light, from above, falls on all of them, as it does on the controls.
+
+export const surface = Token.make(
+  {
+    base: Token.color,
+    // The panel's colour where the light catches it, and where it falls away.
+    lit: Token.color,
+    shade: Token.color,
+    // Printed legends, and the quieter ink for captions.
+    ink: Token.color,
+    inkDim: Token.color,
+    // The lines a finish leaves in the panel. Lighter panels need darker lines.
+    grain: Token.value,
+  },
+  { prefix: "surface-" },
+);
+
+export type Finish = "Brushed" | "Satin" | "Matte";
+export type Colourway = "Graphite" | "Cream" | "Teal" | "Signal";
+export type Depth = "Raised" | "Flush" | "Sunk";
+
+// A finish is the grain: fine parallel lines for brushed metal, finer still for satin,
+// and none for a powder coat. It is drawn in the panel's own ink, so it suits any colour.
+const grains: Readonly<Record<Finish, string>> = {
+  // The brush runs across the panel, so the lines lie flat.
+  Brushed:
+    "repeating-linear-gradient(0deg, color-mix(in srgb, currentColor 4%, transparent) 0 1px, transparent 1px 2px), repeating-linear-gradient(0deg, rgb(0 0 0 / 0.05) 0 1px, transparent 1px 5px)",
+  Satin:
+    "repeating-linear-gradient(0deg, color-mix(in srgb, currentColor 2.5%, transparent) 0 1px, transparent 1px 2px)",
+  Matte: "none",
+};
+
+// A colourway is the panel's colour, its printed ink and the accent its controls light
+// in. Graphite is the default; the others look back to studio and flight hardware.
+const colourways: Readonly<
+  Record<
+    Colourway,
+    { base: string; lit: string; shade: string; ink: string; inkDim: string; accent: string }
+  >
+> = {
+  Graphite: {
+    base: "#1b1d20",
+    lit: "#27292d",
+    shade: "#111214",
+    ink: "#d8d5cc",
+    inkDim: "#8d8f8a",
+    accent: "#3aa0ff",
+  },
+  Cream: {
+    base: "#e6dfcc",
+    lit: "#f3eddd",
+    shade: "#cfc6ae",
+    ink: "#2a251e",
+    inkDim: "#6d6455",
+    accent: "#f2681d",
+  },
+  Teal: {
+    base: "#0f3d40",
+    lit: "#18585c",
+    shade: "#0a2b2d",
+    ink: "#f2dca4",
+    inkDim: "#9fb8ab",
+    accent: "#ffb000",
+  },
+  Signal: {
+    base: "#0d0d0e",
+    lit: "#1c1c1e",
+    shade: "#050505",
+    ink: "#ece9e1",
+    inkDim: "#8a8a86",
+    accent: "#ff2d2d",
+  },
+};
+
+export const finishAttribute = "data-surface-finish";
+export const colourwayAttribute = "data-surface-colourway";
+
+const panelOf = ({ base, lit, shade, ink, inkDim }: (typeof colourways)[Colourway]) => ({
+  base,
+  lit,
+  shade,
+  ink,
+  inkDim,
+});
+const themeOf = (colourway: Colourway, finish: Finish) =>
+  Theme.make(surface, { ...panelOf(colourways[colourway]), grain: grains[finish] });
+// A panel with neither attribute is brushed graphite.
+Global.theme(themeOf("Graphite", "Brushed"));
+for (const colourway of Object.keys(colourways) as Colourway[]) {
+  const { accent } = colourways[colourway];
+  const panel = panelOf(colourways[colourway]);
+  const selector = `[${colourwayAttribute}="${colourway}"]`;
+  Global.theme(Theme.patch(themeOf("Graphite", "Brushed"), surface, panel), { selector });
+  // Only the accent is set for the controls, so a material chosen outside the panel
+  // still holds inside it.
+  Global.theme(Theme.patch(matte, controlTokens, { accent }), { selector });
+}
+for (const finish of Object.keys(grains) as Finish[]) {
+  Global.theme(Theme.patch(themeOf("Graphite", "Brushed"), surface, { grain: grains[finish] }), {
+    selector: `[${finishAttribute}="${finish}"]`,
+  });
+}
+
+const panel = Style.make({
+  position: "relative",
+  padding: "28px",
+  borderRadius: "20px",
+  color: surface.ink,
+  backgroundColor: surface.base,
+  // The grain runs across the panel under a sheen that stays where the light is.
+  backgroundImage: `${surface.grain}, linear-gradient(180deg, ${surface.lit}, ${surface.shade})`,
+  border: `1px solid color-mix(in srgb, ${surface.lit} 70%, #000000)`,
+  boxShadow:
+    "inset 0 1px 0 rgb(255 255 255 / 0.1), inset 0 -1px 0 rgb(0 0 0 / 0.45), 0 40px 60px -40px rgb(0 0 0 / 0.9)",
+});
+
+const section = Style.make({ position: "relative", borderRadius: "12px", padding: "16px" });
+const depths: Readonly<Record<Depth, Style.Style>> = {
+  // Stands proud of the panel: a lit top edge, and a shadow thrown below.
+  Raised: section.pipe(
+    Style.merge(
+      Style.make({
+        backgroundImage: `linear-gradient(180deg, ${surface.lit}, ${surface.base})`,
+        boxShadow:
+          "inset 0 1px 0 rgb(255 255 255 / 0.14), inset 0 -1px 0 rgb(0 0 0 / 0.4), 0 10px 18px -10px rgb(0 0 0 / 0.85)",
+      }),
+    ),
+  ),
+  // Level with the panel: only a scribed line marks it out.
+  Flush: section.pipe(
+    Style.merge(
+      Style.make({ boxShadow: `0 0 0 1px color-mix(in srgb, ${surface.ink} 14%, transparent)` }),
+    ),
+  ),
+  // Cut into the panel: shadowed under its top edge, lit along its bottom lip.
+  Sunk: section.pipe(
+    Style.merge(
+      Style.make({
+        backgroundImage: `linear-gradient(180deg, ${surface.shade}, color-mix(in srgb, ${surface.shade} 70%, ${surface.base}))`,
+        boxShadow:
+          "inset 0 2px 6px rgb(0 0 0 / 0.7), inset 0 0 0 1px rgb(0 0 0 / 0.35), 0 1px 0 rgb(255 255 255 / 0.08)",
+      }),
+    ),
+  ),
+};
+
+const legend = Style.make({
+  fontFamily: "ui-sans-serif, system-ui, sans-serif",
+  fontSize: "10px",
+  lineHeight: "1",
+  letterSpacing: "0.14em",
+  textTransform: "uppercase",
+  color: surface.inkDim,
+});
+const title = legend.pipe(
+  Style.merge(Style.make({ display: "block", marginBottom: "12px", color: surface.ink })),
+);
+
+/**
+ * The recess a gauge sits in: dark glass behind the panel, shadowed under its top edge.
+ * The displays use it themselves, and `Inset` gives it to anything else.
+ */
+export const recess = Style.make({
+  borderRadius: "8px",
+  background: "linear-gradient(180deg, #0b1211, #050908)",
+  boxShadow:
+    "inset 0 1px 4px rgb(0 0 0 / 0.9), inset 0 0 0 1px rgb(255 255 255 / 0.04), 0 0.5px 0 rgb(255 255 255 / 0.12)",
+});
+// The bevel that frames an inset, cut at an angle into the panel round it.
+const inset = Style.make({
+  position: "relative",
+  display: "grid",
+  padding: "5px",
+  borderRadius: "11px",
+  backgroundImage: `linear-gradient(160deg, ${surface.shade}, ${surface.lit})`,
+  boxShadow: "inset 0 1px 2px rgb(0 0 0 / 0.6), 0 1px 0 rgb(255 255 255 / 0.08)",
+});
+// A pane of glass over the well, catching the light in one corner.
+const glazed = Style.make({}).pipe(
+  Style.when(When.after, {
+    content: '""',
+    position: "absolute",
+    inset: "5px",
+    borderRadius: "8px",
+    background:
+      "linear-gradient(155deg, rgb(255 255 255 / 0.13), rgb(255 255 255 / 0.02) 28%, transparent 46%)",
+    pointerEvents: "none",
+  }),
+);
+
+/** A faceplate. Its finish and colourway hold for everything laid out on it. */
+export const Panel = <M>(
+  h: Html.H<M>,
+  options: {
+    /** What the panel is, for assistive technology, e.g. "Deck A". */
+    readonly label: string;
+    readonly finish?: Finish | undefined;
+    readonly colourway?: Colourway | undefined;
+  },
+) =>
+  h.div
+    .attrs({ role: "group", "aria-label": options.label })
+    .attr(finishAttribute, options.finish ?? "Brushed")
+    .attr(colourwayAttribute, options.colourway ?? "Graphite")
+    .pipe(css(panel));
+
+/** An area marked out on a panel: raised from it, level with it, or sunk into it. */
+export const Section = <M>(
+  h: Html.H<M>,
+  options: {
+    /** Printed at the top of the section, and its name to assistive technology. */
+    readonly title?: string | undefined;
+    readonly depth?: Depth | undefined;
+  },
+) => {
+  const box = h.div.pipe(css(depths[options.depth ?? "Flush"]));
+  return options.title === undefined
+    ? box
+    : box
+        .attrs({ role: "group", "aria-label": options.title })
+        .children(h.span.attr("aria-hidden", "true").pipe(css(title)).children(options.title));
+};
+
+/** A bevelled well for a gauge, so it reads as set behind the panel. */
+export const Inset = <M>(h: Html.H<M>, options: { readonly glazed?: boolean | undefined }) =>
+  h.div
+    .attr("data-surface-inset", "")
+    .attr("data-surface-glazed", options.glazed ? "" : undefined)
+    .pipe(css(inset, options.glazed && glazed));
+
+/** A label printed on the panel, in the colourway's ink. */
+export const Legend = <M>(h: Html.H<M>, text: string) => h.span.pipe(css(legend)).children(text);

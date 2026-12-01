@@ -10,6 +10,7 @@ import { round } from "./control";
 import { clamp } from "./motion";
 import { presses } from "./press";
 import { tokens } from "./skin";
+import { recess } from "./surface";
 
 // A track's waveform as a seek bar: the whole track's loudness drawn end to end, the
 // part already played lit, and a playhead that can be dragged.
@@ -105,22 +106,21 @@ const layer = Style.make({
   pointerEvents: "none",
 });
 const styles = {
-  root: Style.make({
-    position: "relative",
-    display: "block",
-    width: "100%",
-    height: "64px",
-    borderRadius: "8px",
-    overflow: "hidden",
-    // The same dark glass as the other displays.
-    background: "linear-gradient(180deg, #0b1211, #050908)",
-    boxShadow:
-      "inset 0 1px 4px rgb(0 0 0 / 0.9), inset 0 0 0 1px rgb(255 255 255 / 0.04), 0 0.5px 0 rgb(255 255 255 / 0.12)",
-    touchAction: "none",
-    userSelect: "none",
-    cursor: "pointer",
-    outline: "none",
-  }).pipe(
+  // The bar sits in the same recess as every other gauge.
+  root: recess.pipe(
+    Style.merge(
+      Style.make({
+        position: "relative",
+        display: "block",
+        width: "100%",
+        height: "64px",
+        overflow: "hidden",
+        touchAction: "none",
+        userSelect: "none",
+        cursor: "pointer",
+        outline: "none",
+      }),
+    ),
     Style.when(When.focusVisible, { outline: `2px solid ${tokens.accent}`, outlineOffset: "3px" }),
   ),
   // What is still to come, dim.

@@ -3,6 +3,7 @@ import { Style, Var } from "@pleat/core";
 import { css } from "@pleat/ui";
 
 import { tokens } from "./skin";
+import { recess } from "./surface";
 
 // A segment display, drawn rather than typeset: seven bars per digit, each either lit
 // or left as the faint ghost an unlit LCD segment shows. Segments are lettered a to g:
@@ -84,24 +85,24 @@ const segments: ReadonlyArray<readonly [string, string]> = [
 // The ink is the caller's colour if given, otherwise the current material's accent.
 const ink = Var.string("lcd-ink", { fallback: `${tokens.accent}` });
 
-const pane = Style.make({
-  display: "flex",
-  // One row, always. A pane that wrapped when a value grew would change height and
-  // shove whatever sits below it; give each readout `digits` so its width is fixed too.
-  flexWrap: "nowrap",
-  justifyContent: "space-between",
-  alignItems: "flex-end",
-  gap: "12px",
-  overflow: "hidden",
-  padding: "10px 14px",
-  borderRadius: "8px",
-  // Dark glass over an unlit panel.
-  background: "linear-gradient(180deg, #0b1211, #050908)",
-  boxShadow:
-    "inset 0 1px 4px rgb(0 0 0 / 0.9), inset 0 0 0 1px rgb(255 255 255 / 0.04), 0 0.5px 0 rgb(255 255 255 / 0.12)",
-  color: ink,
-  fontFamily: "ui-monospace, monospace",
-});
+// The pane sits in the same recess as every other gauge.
+const pane = recess.pipe(
+  Style.merge(
+    Style.make({
+      display: "flex",
+      // One row, always. A pane that wrapped when a value grew would change height and
+      // shove whatever sits below it; give each readout `digits` so its width is fixed too.
+      flexWrap: "nowrap",
+      justifyContent: "space-between",
+      alignItems: "flex-end",
+      gap: "12px",
+      overflow: "hidden",
+      padding: "10px 14px",
+      color: ink,
+      fontFamily: "ui-monospace, monospace",
+    }),
+  ),
+);
 const readout = Style.make({ display: "grid", gap: "5px", justifyItems: "start", flex: "none" });
 const caption = Style.make({
   fontSize: "9px",
