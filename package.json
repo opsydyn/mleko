@@ -16,6 +16,7 @@
     "build": "vite build apps/playground",
     "dev": "vite apps/playground",
     "gpu": "bun run build && playwright test --config apps/playground/playwright.config.ts",
+    "mutants": "moon run :mutants",
     "knobs:mutants": "moon run effect-knobs:mutants",
     "knobs:pack-check": "bun packages/effect-knobs/pack-check.ts",
     "dead-code": "fallow dead-code",

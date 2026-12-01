@@ -1,4 +1,4 @@
-tags: ["vitest"]
+tags: ["vitest", "mutants"]
 
 tasks:
   test:

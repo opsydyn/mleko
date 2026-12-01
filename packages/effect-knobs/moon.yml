@@ -1,4 +1,4 @@
-tags: ["vitest"]
+tags: ["vitest", "mutants"]
 
 tasks:
   build:
@@ -14,10 +14,3 @@ tasks:
     # It installs from the registry, so its result is not a function of these files.
     options:
       cache: false
-  mutants:
-    description: >-
-      mutant.cafe breaks each function in a way that still type-checks, and lists the
-      breaks no test notices
-    script: mutant-cafe --jobs 6 --advisory --summary-md mutants.out/summary.md
-    inputs: ["src/**/*", "vitest.config.ts", "tsconfig.json"]
-    outputs: ["mutants.out/summary.md", "mutants.out/missed.txt"]
