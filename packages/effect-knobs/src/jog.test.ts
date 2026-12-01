@@ -2,13 +2,34 @@ import { HtmlLocator, HtmlScene } from "@effect/ui/html/testing";
 import { expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 
-import { Grab, init, JogEvent, JogWheel, Message, step, type Model } from "./jog";
+import {
+  Grab,
+  init,
+  JogEvent,
+  JogWheel,
+  Message,
+  startSweep,
+  step,
+  sweepTo,
+  type Model,
+  type Sweep,
+} from "./jog";
 
 const centre = { cx: 500, cy: 400 };
 // Points on a 100 px circle round the centre, by clock position.
 const three = { x: 600, y: 400 };
 const six = { x: 500, y: 500 };
-const grabbed = (point: { x: number; y: number }) => Message.Grabbed({ ...point, ...centre });
+// The hand, as the element tracks it: a grab starts a sweep and each move adds to it.
+let hand: Sweep;
+const grabbed = (point: { x: number; y: number }) => {
+  hand = startSweep(centre.cx, centre.cy, point.x, point.y);
+  return Message.Grabbed();
+};
+const moved = (point: { x: number; y: number }) => {
+  const next = sweepTo(hand, point.x, point.y);
+  hand = next.sweep;
+  return Message.Swept({ turns: next.turns });
+};
 const run = (model: Model, ...messages: ReadonlyArray<(typeof Message)["Type"]>) =>
   messages.reduce(
     (state, message) => {
@@ -23,16 +44,10 @@ const sum = (values: ReadonlyArray<number>) => values.reduce((total, value) => t
 
 // A quarter turn clockwise in 100 ms, then let go.
 const flicked = () =>
-  run(
-    init(),
-    grabbed(three),
-    Message.Moved(six),
-    Message.Frame({ delta: 100 }),
-    Message.Released(),
-  );
+  run(init(), grabbed(three), moved(six), Message.Frame({ delta: 100 }), Message.Released());
 
 it("turns clockwise by the angle the pointer sweeps round the centre", () => {
-  const { model, events } = run(init(), grabbed(three), Message.Moved(six));
+  const { model, events } = run(init(), grabbed(three), moved(six));
   expect(events[0]).toEqual(JogEvent.Held({ held: true }));
   expect(turns(events)).toHaveLength(1);
   expect(turns(events)[0]).toBeCloseTo(0.25, 9);
@@ -44,7 +59,7 @@ it("takes the short way across the nine o'clock seam", () => {
     init(),
     grabbed({ x: 400, y: 405 }),
     // Upward on the left side is clockwise: a small turn, not most of one backwards.
-    Message.Moved({ x: 400, y: 395 }),
+    moved({ x: 400, y: 395 }),
   );
   expect(turns(events)[0]).toBeGreaterThan(0);
   expect(turns(events)[0]).toBeLessThan(0.02);
@@ -54,10 +69,10 @@ it("ignores the unstable centre and re-anchors on the way out", () => {
   const { events } = run(
     init(),
     grabbed(three),
-    Message.Moved({ x: 502, y: 401 }),
+    moved({ x: 502, y: 401 }),
     // Leaving the centre on the far side must not read as half a turn.
-    Message.Moved({ x: 400, y: 400 }),
-    Message.Moved({ x: 400, y: 390 }),
+    moved({ x: 400, y: 400 }),
+    moved({ x: 400, y: 390 }),
   );
   expect(turns(events)).toHaveLength(1);
   expect(Math.abs(turns(events)[0]!)).toBeLessThan(0.02);
@@ -85,8 +100,28 @@ it("coasts after a flick, slowing in the same direction until it stops", () => {
 
 it("measures the hand's speed in real time when frames arrive slowly", () => {
   // A quarter turn over a quarter of a second is one turn per second, smoothed to half.
-  const { model } = run(init(), grabbed(three), Message.Moved(six), Message.Frame({ delta: 250 }));
+  const { model } = run(init(), grabbed(three), moved(six), Message.Frame({ delta: 250 }));
   expect(model.velocity).toBeCloseTo(0.5, 6);
+});
+
+it("adds up a fast sweep truly, however far the hand goes between frames", () => {
+  // Twelve small moves, read as they happen, make six tenths of a turn clockwise.
+  // Seen only at its two ends, that sweep would look like four tenths the other way.
+  let sweep = startSweep(centre.cx, centre.cy, three.x, three.y);
+  let total = 0;
+  for (let move = 1; move <= 12; move++) {
+    const angle = move * 0.05 * 2 * Math.PI;
+    const next = sweepTo(
+      sweep,
+      centre.cx + 100 * Math.cos(angle),
+      centre.cy + 100 * Math.sin(angle),
+    );
+    sweep = next.sweep;
+    total += next.turns;
+  }
+  expect(total).toBeCloseTo(0.6, 9);
+  const { events } = run(init(), Message.Grabbed(), Message.Swept({ turns: total }));
+  expect(turns(events)[0]).toBeCloseTo(0.6, 9);
 });
 
 it("stops dead when a spinning wheel is grabbed", () => {
@@ -98,7 +133,7 @@ it("does not coast when the hand rests before letting go", () => {
   const { model } = run(
     init(),
     grabbed(three),
-    Message.Moved(six),
+    moved(six),
     ...Array.from({ length: 30 }, () => Message.Frame({ delta: 16 })),
     Message.Released(),
   );
@@ -110,7 +145,7 @@ it("does not coast when the user prefers reduced motion", () => {
     init(),
     Message.Motion({ reduced: true }),
     grabbed(three),
-    Message.Moved(six),
+    moved(six),
     Message.Frame({ delta: 100 }),
     Message.Released(),
   );
@@ -118,7 +153,7 @@ it("does not coast when the user prefers reduced motion", () => {
 });
 
 it("ignores movement without a grab", () => {
-  const { model, events } = run(init(), Message.Moved(six));
+  const { model, events } = run(init(), Message.Swept({ turns: 0.25 }));
   expect(events).toEqual([]);
   expect(model).toEqual(init());
 });
@@ -142,20 +177,11 @@ it.effect("emits a hold and a turn for a grab and a sweep", () =>
   Effect.gen(function* () {
     const s = yield* HtmlScene.make(JogWheel, props);
     s.expectMount(Grab())
-      .mounted(Grab, { _tag: "Down", value: { ...three, ...centre } })
+      .mounted(Grab, { _tag: "Down", value: null })
       .emitted(JogEvent.Held({ held: true }))
       .expect(wheel)
       .toHaveAttribute("data-pressed", "")
-      .fire(wheel, "pointermove", {
-        ...six,
-        button: 0,
-        shift: false,
-        ctrl: false,
-        alt: false,
-        meta: false,
-        pointerId: 1,
-        pointerType: "mouse",
-      })
+      .mounted(Grab, { _tag: "Move", value: 0.25 })
       .emitted(JogEvent.Turned({ turns: 0.25 }))
       .mounted(Grab, { _tag: "Up" })
       .emitted(JogEvent.Held({ held: false }))

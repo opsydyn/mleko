@@ -16,11 +16,10 @@ export const JogEvent = UiSchema.TaggedEnum({
 });
 type JogEvent = (typeof JogEvent)["Type"];
 
-const point = { x: Schema.Number, y: Schema.Number };
 export const Message = UiSchema.TaggedEnum({
-  // A press, with the wheel's centre as it was on screen at that moment.
-  Grabbed: { ...point, cx: Schema.Number, cy: Schema.Number },
-  Moved: point,
+  Grabbed: {},
+  // How far the hand has turned the wheel since the last report.
+  Swept: { turns: Schema.Number },
   Released: {},
   Nudged: { turns: Schema.Number },
   Frame: { delta: Schema.Number },
@@ -33,16 +32,8 @@ export const Model = Schema.Struct({
   angle: Schema.Number,
   // Turns per second. Measured while held, spent as momentum once released.
   velocity: Schema.Number,
-  drag: Schema.NullOr(
-    Schema.Struct({
-      cx: Schema.Number,
-      cy: Schema.Number,
-      // The pointer's angle at the last move, or null while it crosses the centre.
-      at: Schema.NullOr(Schema.Number),
-      // Turns since the last frame, from which the hand's speed is measured.
-      swept: Schema.Number,
-    }),
-  ),
+  // The hold in progress: turns since the last frame, from which the hand's speed is measured.
+  drag: Schema.NullOr(Schema.Struct({ swept: Schema.Number })),
   reducedMotion: Schema.Boolean,
 });
 export type Model = (typeof Model)["Type"];
@@ -65,6 +56,27 @@ function angleAt(cx: number, cy: number, x: number, y: number) {
   return Math.hypot(dx, dy) < deadRadius ? null : Math.atan2(dy, dx) / (2 * Math.PI);
 }
 
+// A hand's path round the wheel's centre. Two readings can only say which way the
+// hand went if less than half a turn lies between them, so the path is followed at
+// every pointer movement rather than once a frame, when frames may be far apart.
+export interface Sweep {
+  readonly cx: number;
+  readonly cy: number;
+  // The pointer's angle at the last movement, or null while it crosses the centre.
+  readonly at: number | null;
+}
+export const startSweep = (cx: number, cy: number, x: number, y: number): Sweep => ({
+  cx,
+  cy,
+  at: angleAt(cx, cy, x, y),
+});
+export function sweepTo(sweep: Sweep, x: number, y: number) {
+  const at = angleAt(sweep.cx, sweep.cy, x, y);
+  // Leaving the centre re-anchors without turning: the angle there was unknown.
+  const turns = at === null || sweep.at === null ? 0 : wrap(at - sweep.at);
+  return { sweep: { ...sweep, at }, turns };
+}
+
 export const init = (): Model => ({ angle: 0, velocity: 0, drag: null, reducedMotion: false });
 
 export interface Step {
@@ -81,21 +93,15 @@ const turned = (model: Model, turns: number): Step =>
 
 export function step(model: Model, message: Message): Step {
   switch (message._tag) {
-    case "Grabbed": {
-      const { cx, cy, x, y } = message;
+    case "Grabbed":
       // A hand on the platter stops it, as it does a record.
       return {
-        model: { ...model, velocity: 0, drag: { cx, cy, at: angleAt(cx, cy, x, y), swept: 0 } },
+        model: { ...model, velocity: 0, drag: { swept: 0 } },
         events: [JogEvent.Held({ held: true })],
       };
-    }
-    case "Moved": {
-      const { drag } = model;
-      if (drag === null) return { model, events: [] };
-      const at = angleAt(drag.cx, drag.cy, message.x, message.y);
-      const turns = at === null || drag.at === null ? 0 : wrap(at - drag.at);
-      return turned({ ...model, drag: { ...drag, at, swept: drag.swept + turns } }, turns);
-    }
+    case "Swept":
+      if (model.drag === null) return { model, events: [] };
+      return turned({ ...model, drag: { swept: model.drag.swept + message.turns } }, message.turns);
     case "Released": {
       if (model.drag === null) return { model, events: [] };
       const coasts = !model.reducedMotion && Math.abs(model.velocity) >= stillness;
@@ -141,16 +147,38 @@ export function step(model: Model, message: Message): Step {
   }
 }
 
-// The view cannot know where the wheel is on screen, so the press is read from the
-// element itself.
-export const Grab = Mount.makeStream("JogGrab", {}, (node: HTMLElement) =>
-  presses(node, (event, box) => ({
-    x: event.clientX,
-    y: event.clientY,
-    cx: box.left + box.width / 2,
-    cy: box.top + box.height / 2,
-  })),
-);
+// The view cannot know where the wheel is on screen, so the press and the hand's
+// path are read from the element itself.
+export const Grab = Mount.makeStream("JogGrab", {}, (node: HTMLElement) => {
+  let sweep: Sweep | undefined;
+  let pending = 0;
+  return presses(
+    node,
+    (event, box) => {
+      sweep = startSweep(
+        box.left + box.width / 2,
+        box.top + box.height / 2,
+        event.clientX,
+        event.clientY,
+      );
+      pending = 0;
+      return null;
+    },
+    {
+      move(event) {
+        if (!sweep) return;
+        const next = sweepTo(sweep, event.clientX, event.clientY);
+        sweep = next.sweep;
+        pending += next.turns;
+      },
+      take() {
+        const turns = pending;
+        pending = 0;
+        return turns === 0 ? undefined : turns;
+      },
+    },
+  );
+});
 
 const step96 = 1 / 96;
 const nudges: Readonly<Record<string, number>> = {
@@ -285,11 +313,14 @@ export const JogWheel = Html.component({
       .onMount(
         Grab().pipe(
           Mount.map((press) =>
-            press._tag === "Down" ? Message.Grabbed(press.value) : Message.Released(),
+            press._tag === "Down"
+              ? Message.Grabbed()
+              : press._tag === "Move"
+                ? Message.Swept({ turns: press.value })
+                : Message.Released(),
           ),
         ),
       )
-      .on("pointermove", ({ x, y }) => (model.drag === null ? undefined : Message.Moved({ x, y })))
       .on(
         "keydown",
         ({ key, shift }) => {
