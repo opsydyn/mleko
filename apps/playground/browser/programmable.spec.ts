@@ -34,6 +34,10 @@ test("renders authored shader values and keeps the active scene after a GPU type
 test("drops a programmable scene, resizes its blur targets and releases its buffers on replacement", async ({
   page,
 }) => {
+  // A tall window, so the canvas this test later sizes to 640 by 400 still fits above the
+  // transport. In the default window it would run under the buttons and take their clicks,
+  // and the test would then depend on how tall the transport happens to be.
+  await page.setViewportSize({ width: 960, height: 1100 });
   await page.addInitScript(observeGpu);
   await page.goto("/?probe&clock=manual");
   const status = page.getByRole("status");

@@ -19,6 +19,10 @@ test("applies local preset data, plays decoded MP3 samples and preserves active 
       return Reflect.apply(write, this, args);
     };
   });
+  // A tall window, so the canvas this test later sizes to 640 by 400 still fits above the
+  // transport. In the default window it would run under the buttons and take their clicks,
+  // and the test would then depend on how tall the transport happens to be.
+  await page.setViewportSize({ width: 960, height: 1100 });
   await page.goto("/?probe&clock=manual");
   const status = page.getByRole("status");
   await expect(status).toHaveText("Ready");
