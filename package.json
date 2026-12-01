@@ -3,19 +3,22 @@
   "private": true,
   "workspaces": [
     "packages/*",
-    "apps/playground"
+    "apps/playground",
+    "apps/showcase"
   ],
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "lint": "oxlint packages apps/playground",
-    "format": "oxfmt --check packages apps/playground",
+    "lint": "oxlint packages apps/playground apps/showcase/src",
+    "format": "oxfmt --check packages apps/playground apps/showcase/src",
     "test": "vitest run --config apps/playground/vitest.config.ts",
     "build": "vite build apps/playground",
     "dev": "vite apps/playground",
     "gpu": "bun run build && playwright test --config apps/playground/playwright.config.ts",
     "check": "bun run typecheck && bun run lint && bun run format && bun run test && bun run gpu",
-    "preview": "vite preview apps/playground"
+    "preview": "vite preview apps/playground",
+    "showcase": "bun run --cwd apps/showcase dev",
+    "showcase:build": "bun run --cwd apps/showcase build"
   },
   "dependencies": {
     "@effect/ui": "file:./vendor/effect-ui/effect-ui-9a74c8278e18ceea2ef0aa153d1b78fb69a8694a.tgz",

@@ -1,0 +1,37 @@
+---
+import Shell from "../layouts/Shell.astro";
+import { stories, type Story } from "../stories";
+
+export function getStaticPaths() {
+  return stories.map((story) => ({ params: { story: story.slug }, props: { story } }));
+}
+interface Props {
+  story: Story;
+}
+const { story } = Astro.props;
+---
+
+<Shell title={story.title}>
+  <h1>{story.title}</h1>
+  <p>{story.summary}</p>
+  <div data-stage={story.slug} data-panel="true"></div>
+
+  <h2>Usage</h2>
+  <pre><code>{story.usage}</code></pre>
+
+  <h2>Input</h2>
+  <table>
+    <tbody>
+      <tr><th scope="row">Drag</th><td>Moves the value. Hold <kbd>Shift</kbd> for fine adjustment, which also skips the detent.</td></tr>
+      <tr><th scope="row">Double-click</th><td>Returns to rest.</td></tr>
+      <tr><th scope="row"><kbd>↑</kbd> <kbd>→</kbd> / <kbd>↓</kbd> <kbd>←</kbd></th><td>Step up or down. With <kbd>Shift</kbd>, a tenth of a step.</td></tr>
+      <tr><th scope="row"><kbd>Page Up</kbd> / <kbd>Page Down</kbd></th><td>Large step.</td></tr>
+      <tr><th scope="row"><kbd>Home</kbd> / <kbd>End</kbd></th><td>Jump to either stop.</td></tr>
+    </tbody>
+  </table>
+</Shell>
+
+<script>
+  import { mountStages } from "../stage/stage";
+  mountStages();
+</script>

@@ -25,6 +25,7 @@
   },
   "include": [
     "packages",
-    "apps/playground"
+    "apps/playground",
+    "apps/showcase/src"
   ]
 }

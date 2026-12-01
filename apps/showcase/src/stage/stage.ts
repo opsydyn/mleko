@@ -1,0 +1,247 @@
+import { UiSchema } from "@effect/ui";
+import { BrowserHost, Html } from "@effect/ui/html";
+import { Style, When } from "@pleat/core";
+import { css } from "@pleat/ui";
+import { Effect, Schema } from "effect";
+import { Fader, Knob, materialAttribute } from "effect-knobs";
+
+import { format, stories } from "../stories";
+
+const materials = ["Matte", "Aluminium", "Signal"] as const;
+const tapers = ["Linear", "Log"] as const;
+const lengths = { min: 140, max: 360 };
+
+const ink = "#e8e5dd";
+const dim = "#8d8f8a";
+const frame = Style.make({
+  display: "grid",
+  gridTemplateColumns: "minmax(0, 1fr)",
+  gap: "1px",
+  background: "#2a2c30",
+  border: "1px solid #2a2c30",
+  borderRadius: "14px",
+  overflow: "hidden",
+}).pipe(Style.when(When.minWidth("760px"), { gridTemplateColumns: "minmax(0, 1fr) 260px" }));
+// The faceplate the control sits on: dark, lit softly from above.
+const surface = Style.make({
+  display: "grid",
+  placeItems: "center",
+  alignContent: "center",
+  gap: "22px",
+  minHeight: "360px",
+  padding: "32px",
+  background: "radial-gradient(circle at 50% 0%, #2b2d31, #121315 75%)",
+});
+const compact = Style.make({ minHeight: "240px" });
+const readout = Style.make({
+  fontVariantNumeric: "tabular-nums",
+  fontSize: "13px",
+  color: ink,
+});
+const panel = Style.make({
+  display: "grid",
+  alignContent: "start",
+  gap: "20px",
+  padding: "20px",
+  background: "#17181b",
+  fontSize: "12px",
+  color: dim,
+});
+const group = Style.make({ display: "grid", gap: "8px", margin: "0", padding: "0", border: "0" });
+const legend = Style.make({
+  padding: "0",
+  textTransform: "uppercase",
+  letterSpacing: "0.12em",
+  fontSize: "10px",
+});
+const choices = Style.make({ display: "flex", flexWrap: "wrap", gap: "6px" });
+const choice = Style.make({
+  padding: "6px 10px",
+  border: "1px solid #34363b",
+  borderRadius: "6px",
+  background: "#1e2023",
+  color: ink,
+  font: "inherit",
+  cursor: "pointer",
+}).pipe(
+  Style.when(When.focusVisible, { outline: "2px solid #3aa0ff", outlineOffset: "2px" }),
+  Style.when(When.pressed, { background: "#e8e5dd", borderColor: "#e8e5dd", color: "#131416" }),
+  Style.when(When.disabled, { opacity: "0.4", cursor: "not-allowed" }),
+);
+const log = Style.make({
+  display: "grid",
+  alignContent: "start",
+  gap: "4px",
+  margin: "0",
+  padding: "0",
+  listStyle: "none",
+  fontVariantNumeric: "tabular-nums",
+  color: ink,
+  minHeight: "108px",
+});
+const sizes = {
+  Knob: Style.make({ width: "148px" }),
+  Vertical: Style.make({ width: "56px" }),
+  Horizontal: Style.make({ height: "56px" }),
+};
+
+const Message = UiSchema.TaggedEnum({
+  Changed: { value: Schema.Number },
+  PickedMaterial: { material: Schema.Literals(materials) },
+  PickedTaper: { taper: Schema.Literals(tapers) },
+  Resized: { length: Schema.String },
+});
+
+const storyOf = (slug: string) => {
+  const story = stories.find((candidate) => candidate.slug === slug);
+  if (!story) throw new Error(`Unknown story ${slug}`);
+  return story;
+};
+
+const Stage = Html.component({
+  name: "Stage",
+  props: Schema.Struct({ slug: Schema.String, panel: Schema.Boolean }),
+  message: Message,
+  model: Schema.Struct({
+    value: Schema.Number,
+    material: Schema.Literals(materials),
+    taper: Schema.Literals(tapers),
+    length: Schema.Number,
+    // The most recent `Changed` events, newest first.
+    events: Schema.Array(Schema.String),
+  }),
+}).make({
+  init: ({ props }) => {
+    const story = storyOf(props.slug);
+    return {
+      value: story.rest,
+      material: "Matte" as const,
+      taper: story.taper,
+      length: story.length,
+      events: [],
+    };
+  },
+  update: {
+    Changed: ($, { value }) =>
+      $.evolve({
+        value,
+        events: (events) =>
+          [`Changed { value: ${Number(value.toPrecision(5))} }`, ...events].slice(0, 6),
+      }),
+    PickedMaterial: ($, { material }) => $.evolve({ material }),
+    PickedTaper: ($, { taper }) => $.evolve({ taper }),
+    Resized: ($, { length }) => {
+      const next = Number(length);
+      return Number.isFinite(next)
+        ? $.evolve({ length: Math.min(lengths.max, Math.max(lengths.min, next)) })
+        : $.model;
+    },
+  },
+  view: (h, model) => {
+    const story = storyOf(h.props.slug);
+    const valueText = format(story.unit, model.value);
+    const range = {
+      label: story.label,
+      valueText,
+      value: model.value,
+      min: story.min,
+      max: story.max,
+      rest: story.rest,
+      taper: model.taper,
+    };
+    const onEmit = ({ value }: { readonly value: number }) => Message.Changed({ value });
+    const control =
+      story.control === "Knob"
+        ? h.div.pipe(css(sizes.Knob)).children(Knob(h, { props: range, onEmit }))
+        : h.div.pipe(css(sizes[story.orientation])).children(
+            Fader(h, {
+              props: { ...range, orientation: story.orientation, length: model.length },
+              onEmit,
+            }),
+          );
+    const pick = <A extends string>(
+      title: string,
+      options: ReadonlyArray<A>,
+      current: A,
+      message: (option: A) => (typeof Message)["Type"],
+      allowed: (option: A) => boolean = () => true,
+    ) =>
+      h.fieldset.pipe(css(group)).children(
+        h.legend.pipe(css(legend)).children(title),
+        h.div.pipe(css(choices)).children(
+          options.map((option) =>
+            h.button
+              .key(option)
+              .attr("type", "button")
+              .attr("aria-pressed", option === current ? "true" : "false")
+              .attr("disabled", allowed(option) ? undefined : "")
+              .pipe(css(choice))
+              .on("click", message(option))
+              .children(option),
+          ),
+        ),
+      );
+    return h.div.pipe(css(frame)).children(
+      h.div
+        .attr(materialAttribute, model.material)
+        .pipe(css(surface, !h.props.panel && compact))
+        .children(control, h.output.pipe(css(readout)).children(valueText)),
+      h.props.panel &&
+        h.div.pipe(css(panel)).children(
+          pick("Material", materials, model.material, (material) =>
+            Message.PickedMaterial({ material }),
+          ),
+          pick(
+            "Taper",
+            tapers,
+            model.taper,
+            (taper) => Message.PickedTaper({ taper }),
+            // A Log taper has no meaning on a range that reaches zero.
+            (taper) => taper === "Linear" || story.min > 0,
+          ),
+          story.control === "Fader" &&
+            h.fieldset.pipe(css(group)).children(
+              h.legend.pipe(css(legend)).children(`Length ${model.length} px`),
+              h.input
+                .attrs({
+                  type: "range",
+                  min: String(lengths.min),
+                  max: String(lengths.max),
+                  "aria-label": "Length in pixels",
+                })
+                .value(String(model.length))
+                .on("input", ({ value }) => Message.Resized({ length: value })),
+            ),
+          h.fieldset.pipe(css(group)).children(
+            h.legend.pipe(css(legend)).children("Events"),
+            h.ol
+              .attr("aria-live", "polite")
+              .pipe(css(log))
+              .children(
+                model.events.length === 0
+                  ? h.li.key("empty").children("Move the control")
+                  : model.events.map((event, index) =>
+                      h.li.key(`${model.events.length - index}`).children(event),
+                    ),
+              ),
+          ),
+        ),
+    );
+  },
+});
+
+// Mounts a stage into every placeholder on the page, for as long as the page lives.
+export function mountStages() {
+  for (const element of document.querySelectorAll<HTMLElement>("[data-stage]")) {
+    const slug = element.dataset.stage ?? "";
+    const panel = element.dataset.panel === "true";
+    Effect.runFork(
+      Effect.scoped(
+        Effect.gen(function* () {
+          yield* BrowserHost.mountEffect(Stage, { slug, panel }, element);
+          yield* Effect.never;
+        }),
+      ),
+    );
+  }
+}

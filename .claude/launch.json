@@ -6,6 +6,12 @@
       "runtimeExecutable": "bun",
       "runtimeArgs": ["x", "vite", "apps/playground", "--port", "5199", "--strictPort"],
       "port": 5199
+    },
+    {
+      "name": "showcase",
+      "runtimeExecutable": "bun",
+      "runtimeArgs": ["run", "--cwd", "apps/showcase", "dev", "--port", "5198"],
+      "port": 5198
     }
   ]
 }
