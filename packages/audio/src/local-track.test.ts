@@ -165,6 +165,23 @@ it("finishes once when the platter reaches the end while playing, and restarts f
   ]);
 });
 
+it("tells a watcher when the needle moves, not each time it reports the same place", () => {
+  const { track, report } = open();
+  const seen: number[] = [];
+  track.watch((seconds) => seen.push(seconds));
+  report({ seconds: 0, ended: false, jump: 0 });
+  report({ seconds: 0.5, ended: false, jump: 0 });
+  report({ seconds: 0.5, ended: false, jump: 0 });
+  report({ seconds: 0.75, ended: false, jump: 0 });
+  expect(seen).toEqual([0.5, 0.75]);
+  // A jump made from the page is not news to the page.
+  track.reset();
+  expect(seen).toEqual([0.5, 0.75]);
+  track.close();
+  report({ seconds: 3, ended: false, jump: 1 });
+  expect(seen).toEqual([0.5, 0.75]);
+});
+
 it("lets go of the audio graph when closed", () => {
   const { track, wiring, report, position } = open();
   track.close();

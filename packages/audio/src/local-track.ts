@@ -61,11 +61,14 @@ export function localTrack(
   // The playhead as last heard from the platter, or as last set from here.
   let at = 0,
     jump = 0,
-    playing = false;
+    playing = false,
+    watcher: ((seconds: number) => void) | undefined;
   node.port.onmessage = ({ data }: MessageEvent<PlatterReport>) => {
     // A report from before the latest jump describes a place the needle has left.
     if (data.jump !== jump) return;
+    const moved = data.seconds !== at;
     at = data.seconds;
+    if (moved) watcher?.(at);
     if (data.ended && playing) {
       playing = false;
       send({ type: "motor", on: false });
@@ -122,8 +125,13 @@ export function localTrack(
       }
       return at;
     },
+    /** Calls `listener` whenever the platter reports the needle somewhere new. */
+    watch(listener: (seconds: number) => void) {
+      watcher = listener;
+    },
     /** Takes the track off the platter and frees the audio thread's copy. */
     close() {
+      watcher = undefined;
       node.port.onmessage = null;
       node.disconnect();
       filter.disconnect();

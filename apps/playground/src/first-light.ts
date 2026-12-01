@@ -208,6 +208,10 @@ export const showFirstLight = (
     const allowed: readonly string[] = ["none", "swap", "freeze", "clear", "tint"];
     let context: AudioContext | undefined, track: ReturnType<typeof localTrack> | undefined;
     let platter: Promise<void> | undefined;
+    // The record goes on settling for a moment after the last movement of the wheel.
+    const handLingerMs = 250;
+    let handUntil = 0,
+      redraw: number | undefined;
     let zoomTrim = 1,
       level = 1,
       filter = 0;
@@ -278,6 +282,15 @@ export const showFirstLight = (
         const next = localTrack(context, decoded, () => {
           session.pause();
           status.textContent = "Finished " + file.name + " · Play to replay";
+        });
+        // While a hand is moving a paused record, draw each new place it reaches.
+        next.watch(() => {
+          if (performance.now() > handUntil || session.stats().running || redraw !== undefined)
+            return;
+          redraw = requestAnimationFrame(() => {
+            redraw = undefined;
+            if (!closed && !session.stats().running) session.step();
+          });
         });
         ++transportRevision;
         track?.close();
@@ -379,10 +392,12 @@ export const showFirstLight = (
               break;
             case "Scrub":
               wake();
+              handUntil = performance.now() + handLingerMs;
               track?.scrub(a.seconds);
               break;
             case "Hold":
               wake();
+              handUntil = performance.now() + handLingerMs;
               track?.hold(a.held);
               break;
             case "Reset": {
