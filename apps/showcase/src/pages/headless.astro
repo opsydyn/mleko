@@ -18,7 +18,7 @@ const usage = `HeadlessSlider(h, {
   <p>
     The controls without their skins. Each keeps its behaviour, which is the motion, the pointer
     and keyboard handling, reduced motion and the ARIA, and hands you the numbers to draw from.
-    You supply every element. The three below are drawn flat by this page, with nothing from the
+    You supply every element. The seven below are drawn flat by this page, with nothing from the
     library's skins: drag them, or focus one and use the arrow keys.
   </p>
   <div data-headless></div>
@@ -32,6 +32,10 @@ const usage = `HeadlessSlider(h, {
       <tr><th scope="row"><code>HeadlessSlider</code></th><td>A knob, fader or crossfader. <code>root</code> goes on your element; <code>position</code>, <code>from</code> and <code>to</code> run from 0 to 1 along the travel; <code>pressed</code> says it is held. Takes the knob's props, an <code>orientation</code> and the <code>travel</code> of a full drag in pixels. Emits <code>Changed</code>.</td></tr>
       <tr><th scope="row"><code>HeadlessJogWheel</code></th><td><code>root</code>, the <code>angle</code> in turns, and <code>pressed</code>. Emits <code>Turned</code> and <code>Held</code>, and coasts when thrown.</td></tr>
       <tr><th scope="row"><code>HeadlessPad</code></th><td><code>root</code>, <code>pressed</code>, and <code>flash</code>, which is how hard it was last struck, dying away. Emits <code>Struck</code>, <code>Held</code> and <code>Released</code>.</td></tr>
+      <tr><th scope="row"><code>HeadlessChoice</code></th><td>A rotary selector or a toggle. <code>root</code>, and <code>option</code> for an element that chooses its position when pressed; <code>index</code> is the chosen position and <code>position</code> where to draw it as it springs across. <code>cycles</code> makes a tap throw it on, and <code>pitch</code> is the drag between positions in pixels. Emits <code>Selected</code>.</td></tr>
+      <tr><th scope="row"><code>HeadlessButton</code></th><td><code>root</code>, for a <code>button</code> of yours, and <code>pressed</code>. Emits <code>Pressed</code> and <code>Released</code>, once each however long a key repeats.</td></tr>
+      <tr><th scope="row"><code>HeadlessStepRow</code></th><td><code>root</code> round the keys, which gives them the arrow keys and one tab stop, and <code>step</code> for each key with its index. Emits <code>Toggled</code>.</td></tr>
+      <tr><th scope="row"><code>HeadlessKillSwitch</code></th><td><code>root</code>, <code>guard</code> and <code>button</code>, with <code>lift</code> for how far the guard is open, <code>armed</code> and <code>pressed</code>. Takes <code>latching</code> and <code>killed</code>. Emits <code>Armed</code> and <code>Killed</code>.</td></tr>
     </tbody>
   </table>
 </Shell>

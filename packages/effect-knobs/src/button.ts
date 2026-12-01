@@ -4,6 +4,8 @@ import { Global, Style, Var, When } from "@pleat/core";
 import { css } from "@pleat/ui";
 import { Schema } from "effect";
 
+import type { Builder } from "./control";
+
 // A big transport button: a metal face in a ring of light. It reports when it is
 // pressed and when it is let go. What the ring shows, and in what colour, is the
 // caller's: lit for running, pulsing for waiting, dark for stopped.
@@ -120,6 +122,24 @@ const skin = {
   ),
 };
 
+/** A push button's semantics and input, put on a `button` of the caller's. */
+export function buttonOn(element: Builder<Message, "button">, label: string, down: boolean) {
+  const fires = (key: string) => key === " " || key === "Enter";
+  return element
+    .attrs({ type: "button", "aria-label": label })
+    .attr("data-pressed", down ? "" : undefined)
+    .on("pointerdown", ({ button }) => (button === 0 ? Message.Down() : undefined), {
+      capturePointer: true,
+    })
+    .on("pointerup", Message.Up())
+    .on("pointercancel", Message.Up())
+    .on("blur", Message.Up())
+    .on("keydown", ({ key }) => (fires(key) ? Message.Down() : undefined), {
+      preventDefault: true,
+    })
+    .on("keyup", ({ key }) => (fires(key) ? Message.Up() : undefined));
+}
+
 export const PushButton = Html.component({
   name: "PushButton",
   props: Schema.Struct({
@@ -146,23 +166,10 @@ export const PushButton = Html.component({
     const { lit: isLit, pulse: pulses } = h.props;
     const held = down ? "" : undefined;
     const glowing = isLit ? "" : undefined;
-    const fires = (key: string) => key === " " || key === "Enter";
-    return h.button
-      .attrs({ type: "button", "aria-label": h.props.label })
+    return buttonOn(h.button, h.props.label, down)
       .attr("data-lit", glowing)
       .attr("data-pulse", pulses ? "" : undefined)
-      .attr("data-pressed", held)
       .pipe(css(skin.root, Var.bind(ring, h.props.ring)))
-      .on("pointerdown", ({ button }) => (button === 0 ? Message.Down() : undefined), {
-        capturePointer: true,
-      })
-      .on("pointerup", Message.Up())
-      .on("pointercancel", Message.Up())
-      .on("blur", Message.Up())
-      .on("keydown", ({ key }) => (fires(key) ? Message.Down() : undefined), {
-        preventDefault: true,
-      })
-      .on("keyup", ({ key }) => (fires(key) ? Message.Up() : undefined))
       .children(
         h.span.pipe(css(skin.well)),
         h.span.attr("data-lit", glowing).attr("data-pressed", held).pipe(css(skin.spill)),

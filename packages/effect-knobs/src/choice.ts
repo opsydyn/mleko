@@ -2,7 +2,7 @@ import { UiSchema } from "@effect/ui";
 import { type Html, HtmlSubscription } from "@effect/ui/html";
 import { Schema } from "effect";
 
-import type { Orientation } from "./control";
+import type { Div, Orientation } from "./control";
 import { atRest, spring } from "./motion";
 
 // What a selector and a toggle share: one of a few named positions, with a detent
@@ -130,8 +130,17 @@ const steps: Readonly<Record<string, number>> = {
 
 // The focusable element with its semantics and input, ready for a skin. A few named
 // positions on one control read best as a slider whose value is spoken as its option.
-export function chooser(
+export const chooser = (
   h: Html.H<Message>,
+  props: ChoiceProps,
+  model: Model,
+  orientation: Orientation,
+  cycles: boolean,
+) => chooserOn(h.div, props, model, orientation, cycles);
+
+/** A selector's semantics and input, put on an element of the caller's. */
+export function chooserOn(
+  element: Div<Message>,
   props: ChoiceProps,
   model: Model,
   orientation: Orientation,
@@ -140,7 +149,7 @@ export function chooser(
   const along = ({ x, y }: { readonly x: number; readonly y: number }) =>
     orientation === "Horizontal" ? x : -y;
   const index = indexOf(props);
-  return h.div
+  return element
     .attrs({
       role: "slider",
       tabindex: "0",

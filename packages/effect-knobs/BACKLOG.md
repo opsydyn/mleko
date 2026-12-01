@@ -8,11 +8,10 @@ Everything found by comparing the library against a Roland TR-808's front panel 
 
 ## Built since
 
-- **Headless parts.** `HeadlessSlider`, `HeadlessJogWheel` and `HeadlessPad` keep the behaviour and hand the caller a `root` part and the numbers to draw from. The drawn knob, fader, jog wheel and pad run the same code. The showcase's Headless parts page draws all three with its own markup.
+- **Headless parts.** `HeadlessSlider`, `HeadlessJogWheel`, `HeadlessPad`, `HeadlessChoice`, `HeadlessButton`, `HeadlessStepRow` and `HeadlessKillSwitch` keep the behaviour and hand the caller parts for their own elements and the numbers to draw from. The drawn controls run the same code. The showcase's Headless parts page draws all seven with its own markup. The displays (LCD, LED, meter, waveform) have no headless form: they are drawn from pure functions the library already exports.
 - **Surfaces.** The fader's cap is smoked glass with a dark edge, so it reads on cream as well as graphite. The grain of each finish is generated noise, drawn out sideways for brushed and satin.
 - **A latching kill switch.** `latching` and `killed` props: one press throws it, and it stays thrown until pressed again or the guard is closed on it.
 
 ## Open
 
-- **Distribution, last.** Everything else here is closed, so this is next. Copy-as-source was chosen on 1 December 2026 and then set aside the same day: the controls share so much code that copying one means copying the core, and the ergonomics and developer experience of that may be worse than a package. The current leaning is a package. Either way it needs Pleat and Effect UI available from a registry, which today they are not.
-- **Headless forms of the other controls.** Only the slider, jog wheel and pad have one. The kill switch, selector, toggle, push button and step row draw their own skins.
+- **Distribution, last.** This is the only item left. Copy-as-source was chosen on 1 December 2026 and then set aside the same day: the controls share so much code that copying one means copying the core, and the ergonomics and developer experience of that may be worse than a package. The current leaning is a package. Either way it needs Pleat and Effect UI available from a registry, which today they are not.

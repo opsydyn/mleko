@@ -4,7 +4,15 @@ export { capLength, Fader } from "./fader";
 export { JogEvent, JogWheel } from "./jog";
 export { holdMs, Pad, PadEvent } from "./pad";
 export { autoCloseMs, KillEvent, KillSwitch } from "./kill";
-export { HeadlessJogWheel, HeadlessPad, HeadlessSlider } from "./headless";
+export {
+  HeadlessButton,
+  HeadlessChoice,
+  HeadlessJogWheel,
+  HeadlessKillSwitch,
+  HeadlessPad,
+  HeadlessSlider,
+  HeadlessStepRow,
+} from "./headless";
 export { Tick, tick } from "./feedback";
 export { cells, glyph, Lcd, type Readout } from "./lcd";
 export { Led } from "./led";

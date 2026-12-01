@@ -3,7 +3,15 @@ import { BrowserHost, Html } from "@effect/ui/html";
 import { Style, Var, When } from "@pleat/core";
 import { css } from "@pleat/ui";
 import { Effect, Schema } from "effect";
-import { HeadlessJogWheel, HeadlessPad, HeadlessSlider } from "effect-knobs";
+import {
+  HeadlessButton,
+  HeadlessChoice,
+  HeadlessJogWheel,
+  HeadlessKillSwitch,
+  HeadlessPad,
+  HeadlessSlider,
+  HeadlessStepRow,
+} from "effect-knobs";
 
 // The same three controls, drawn flat. Nothing here comes from the library's skins: the
 // behaviour is the library's, and every line of markup and style below is the page's.
@@ -122,7 +130,101 @@ const strike = Style.make({
   pointerEvents: "none",
 });
 
+const lift = Var.number("byo-lift");
+const place = Var.number("byo-place");
+const pressed = When.data("pressed");
+const plain = Style.make({
+  appearance: "none",
+  margin: "0",
+  padding: "0",
+  border: `1px solid ${ink}`,
+  borderRadius: "0",
+  background: "transparent",
+  color: ink,
+  font: "inherit",
+  letterSpacing: "0.14em",
+  cursor: "pointer",
+  touchAction: "none",
+  userSelect: "none",
+  outline: "none",
+}).pipe(focus);
+
+const modes = ["OFF", "CUE", "MIX"];
+const pitch = 56;
+const choiceBar = Style.make({
+  position: "relative",
+  display: "flex",
+  width: `${pitch * modes.length}px`,
+  height: "32px",
+  borderBottom: "1px solid #4a4d53",
+  touchAction: "none",
+  userSelect: "none",
+  cursor: "ew-resize",
+  outline: "none",
+}).pipe(focus);
+const choiceName = Style.make({
+  flex: "1",
+  display: "grid",
+  placeItems: "center",
+  letterSpacing: "0.14em",
+  cursor: "pointer",
+}).pipe(Style.when(pressed, { color: ink }));
+const choiceMark = Style.make({
+  position: "absolute",
+  bottom: "-2px",
+  height: "3px",
+  width: `${pitch}px`,
+  left: `calc(${place} * ${pitch}px)`,
+  background: accent,
+  pointerEvents: "none",
+});
+
+const push = plain.pipe(
+  Style.merge(Style.make({ width: "120px", height: "44px" })),
+  Style.when(pressed, { background: accent, borderColor: accent, color: "#0e0f11" }),
+);
+
+const stepsRow = Style.make({ display: "flex", gap: "4px" });
+const stepKey = plain.pipe(
+  Style.merge(Style.make({ width: "22px", height: "44px", borderColor: "#4a4d53" })),
+  Style.when(When.pressed, { background: ink, borderColor: ink }),
+);
+
+const killBox = Style.make({
+  position: "relative",
+  width: "120px",
+  height: "76px",
+  overflow: "hidden",
+  border: "1px solid #4a4d53",
+});
+const killButton = plain.pipe(
+  Style.merge(
+    Style.make({ position: "absolute", inset: "0", width: "100%", border: "0", color: "#ff5a4f" }),
+  ),
+  Style.when(pressed, { background: "#ff5a4f", color: "#0e0f11" }),
+);
+// The guard is a shutter: it slides up out of the way as it opens.
+const killGuard = plain.pipe(
+  Style.merge(
+    Style.make({
+      position: "absolute",
+      left: "0",
+      right: "0",
+      top: "0",
+      height: "100%",
+      border: "0",
+      borderBottom: `1px solid ${ink}`,
+      background: "#1e2023",
+      transform: `translateY(calc(${lift} * -78%))`,
+    }),
+  ),
+);
+
 const Message = UiSchema.TaggedEnum({
+  Chose: { mode: Schema.String },
+  Pushed: { down: Schema.Boolean },
+  Stepped: { index: Schema.Number, on: Schema.Boolean },
+  Killed: { killed: Schema.Boolean },
   Slid: { value: Schema.Number },
   Turned: { turns: Schema.Number },
   Struck: { velocity: Schema.Number },
@@ -131,13 +233,34 @@ const Message = UiSchema.TaggedEnum({
 const Headless = Html.component({
   name: "HeadlessStage",
   message: Message,
-  model: Schema.Struct({ value: Schema.Number, turns: Schema.Number, hits: Schema.Number }),
+  model: Schema.Struct({
+    value: Schema.Number,
+    turns: Schema.Number,
+    hits: Schema.Number,
+    mode: Schema.String,
+    down: Schema.Boolean,
+    steps: Schema.Array(Schema.Boolean),
+    killed: Schema.Boolean,
+  }),
 }).make({
-  init: () => ({ value: 0.25, turns: 0, hits: 0 }),
+  init: () => ({
+    value: 0.25,
+    turns: 0,
+    hits: 0,
+    mode: "CUE",
+    down: false,
+    steps: [true, false, false, false, true, false, true, false],
+    killed: false,
+  }),
   update: {
     Slid: ($, { value }) => $.evolve({ value }),
     Turned: ($, { turns }) => $.evolve({ turns: $.model.turns + turns }),
     Struck: ($) => $.evolve({ hits: $.model.hits + 1 }),
+    Chose: ($, { mode }) => $.evolve({ mode }),
+    Pushed: ($, { down }) => $.evolve({ down }),
+    Stepped: ($, { index, on }) =>
+      $.evolve({ steps: $.model.steps.map((was, at) => (at === index ? on : was)) }),
+    Killed: ($, { killed }) => $.evolve({ killed }),
   },
   view: (h, model) =>
     h.div.pipe(css(page)).children(
@@ -201,6 +324,76 @@ const Headless = Html.component({
               .children(h.div.pipe(css(strike)), "CUE"),
         }),
         h.span(`HeadlessPad  ${model.hits} hits`),
+      ),
+      h.div.pipe(css(cell)).children(
+        HeadlessChoice(h, {
+          props: {
+            label: "Monitor",
+            options: modes,
+            value: model.mode,
+            orientation: "Horizontal",
+            pitch,
+          },
+          onEmit: ({ value }) => Message.Chose({ mode: value }),
+          view: (headlessChoice) =>
+            headlessChoice
+              .root(h.div)
+              .pipe(css(choiceBar, Var.bind(place, headlessChoice.position)))
+              .children(
+                modes.map((mode, index) =>
+                  headlessChoice
+                    .option(h.div.key(mode), index)
+                    .attr("data-pressed", index === headlessChoice.index ? "" : undefined)
+                    .pipe(css(choiceName))
+                    .children(mode),
+                ),
+                h.div.key("mark").pipe(css(choiceMark)),
+              ),
+        }),
+        h.span(`HeadlessChoice  ${model.mode}`),
+      ),
+      h.div.pipe(css(cell)).children(
+        HeadlessButton(h, {
+          props: { label: "Play" },
+          onEmit: ({ _tag }) => Message.Pushed({ down: _tag === "Pressed" }),
+          view: (headlessButton) => headlessButton.root(h.button).pipe(css(push)).children("PLAY"),
+        }),
+        h.span(`HeadlessButton  ${model.down ? "down" : "up"}`),
+      ),
+      h.div.pipe(css(cell)).children(
+        HeadlessStepRow(h, {
+          props: { label: "Hi-hat", steps: model.steps },
+          onEmit: ({ index, on }) => Message.Stepped({ index, on }),
+          view: (headlessStepRow) =>
+            headlessStepRow
+              .root(h.div)
+              .pipe(css(stepsRow))
+              .children(
+                model.steps.map((_, index) =>
+                  headlessStepRow.step(h.button.key(`${index}`), index).pipe(css(stepKey)),
+                ),
+              ),
+        }),
+        h.span(`HeadlessStepRow  ${model.steps.filter(Boolean).length} on`),
+      ),
+      h.div.pipe(css(cell)).children(
+        HeadlessKillSwitch(h, {
+          props: { label: "Kill audio" },
+          onEmit: (event) =>
+            event._tag === "Killed" ? Message.Killed({ killed: event.killed }) : undefined,
+          view: (headlessKillSwitch) =>
+            headlessKillSwitch
+              .root(h.div)
+              .pipe(css(killBox))
+              .children(
+                headlessKillSwitch.button(h.button).pipe(css(killButton)).children("KILL"),
+                headlessKillSwitch
+                  .guard(h.button)
+                  .pipe(css(killGuard, Var.bind(lift, headlessKillSwitch.lift)))
+                  .children("GUARD"),
+              ),
+        }),
+        h.span(`HeadlessKillSwitch  ${model.killed ? "killing" : "safe"}`),
       ),
     ),
 });

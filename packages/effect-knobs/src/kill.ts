@@ -4,7 +4,7 @@ import { Style, Var, When } from "@pleat/core";
 import { css } from "@pleat/ui";
 import { Schema } from "effect";
 
-import { round } from "./control";
+import { round, type Builder, type Div } from "./control";
 import { atRest, spring } from "./motion";
 import { tokens } from "./skin";
 
@@ -246,10 +246,65 @@ const skin = {
   }),
 };
 
-const latchOf = (props: {
+export const latchOf = (props: {
   readonly latching?: boolean;
   readonly killed?: boolean;
 }): Latch | undefined => (props.latching ? { killed: props.killed === true } : undefined);
+
+export const subscriptions = (model: Model, latch: Latch | undefined) => [
+  HtmlSubscription.onMediaQuery(reducedMotion, (reduced) => Message.Motion({ reduced })),
+  animating(model, latch) && HtmlSubscription.onAnimationFrame((delta) => Message.Frame({ delta })),
+];
+
+/** A thrown latch looks held down with no finger on it. */
+export const heldDown = (model: Model, latch: Latch | undefined) =>
+  model.pressed || latch?.killed === true;
+
+/** What holds the guard and the switch: focus leaving both closes the guard. */
+export const killRootOn = (element: Div<Message>) =>
+  // Focus moving between the guard and the switch stays inside; anywhere else closes it.
+  element.on("focusout", ({ within }) => (within ? undefined : Message.Dismissed()));
+
+/** The switch's semantics and input, put on a `button` of the caller's. */
+export function killButtonOn(
+  element: Builder<Message, "button">,
+  label: string,
+  model: Model,
+  latch: Latch | undefined,
+) {
+  const fires = (key: string) => key === " " || key === "Enter";
+  return (
+    element
+      .attrs({ type: "button", "aria-label": label })
+      .attr("aria-pressed", latch === undefined ? undefined : latch.killed ? "true" : "false")
+      // Under a closed guard the switch cannot be reached by pointer, key or reader.
+      .attr("inert", model.armed ? undefined : "")
+      .attr("data-pressed", heldDown(model, latch) ? "" : undefined)
+      .on("pointerdown", ({ button }) => (button === 0 ? Message.SwitchDown() : undefined), {
+        capturePointer: true,
+      })
+      .on("pointerup", Message.SwitchUp())
+      .on("pointercancel", Message.SwitchUp())
+      .on(
+        "keydown",
+        ({ key }) =>
+          fires(key) ? Message.SwitchDown() : key === "Escape" ? Message.Dismissed() : undefined,
+        { preventDefault: true },
+      )
+      .on("keyup", ({ key }) => (fires(key) ? Message.SwitchUp() : undefined))
+  );
+}
+
+/** The guard's semantics and input, put on a `button` of the caller's. */
+export const killGuardOn = (element: Builder<Message, "button">, label: string, model: Model) =>
+  element
+    .attrs({
+      type: "button",
+      "aria-label": `${label} guard`,
+      "aria-expanded": model.armed ? "true" : "false",
+    })
+    .on("click", Message.CoverPressed())
+    .on("keydown", ({ key }) => (key === "Escape" ? Message.Dismissed() : undefined));
 
 export const KillSwitch = Html.component({
   name: "KillSwitch",
@@ -269,59 +324,17 @@ export const KillSwitch = Html.component({
     const next = step($.model, message, latchOf($.props));
     return $.set(next.model).emit(...next.events);
   },
-  subscriptions: ({ model, props }) => [
-    HtmlSubscription.onMediaQuery(reducedMotion, (reduced) => Message.Motion({ reduced })),
-    animating(model, latchOf(props)) &&
-      HtmlSubscription.onAnimationFrame((delta) => Message.Frame({ delta })),
-  ],
+  subscriptions: ({ model, props }) => subscriptions(model, latchOf(props)),
   view: (h, model) => {
     const latch = latchOf(h.props);
-    // A thrown latch looks held down with no finger on it.
-    const held = model.pressed || latch?.killed ? "" : undefined;
-    const fires = (key: string) => key === " " || key === "Enter";
-    return (
-      h.div
-        .pipe(css(skin.root, Var.bind(lift, round(model.lift))))
-        // Focus moving between the guard and the switch stays inside; anywhere else closes it.
-        .on("focusout", ({ within }) => (within ? undefined : Message.Dismissed()))
-        .children(
-          h.div.pipe(css(skin.bay)),
-          h.div.attr("data-pressed", held).pipe(css(skin.floor)),
-          h.button
-            .attrs({ type: "button", "aria-label": h.props.label })
-            .attr("aria-pressed", latch === undefined ? undefined : latch.killed ? "true" : "false")
-            // Under a closed guard the switch cannot be reached by pointer, key or reader.
-            .attr("inert", model.armed ? undefined : "")
-            .attr("data-pressed", held)
-            .pipe(css(skin.switch))
-            .on("pointerdown", ({ button }) => (button === 0 ? Message.SwitchDown() : undefined), {
-              capturePointer: true,
-            })
-            .on("pointerup", Message.SwitchUp())
-            .on("pointercancel", Message.SwitchUp())
-            .on(
-              "keydown",
-              ({ key }) =>
-                fires(key)
-                  ? Message.SwitchDown()
-                  : key === "Escape"
-                    ? Message.Dismissed()
-                    : undefined,
-              { preventDefault: true },
-            )
-            .on("keyup", ({ key }) => (fires(key) ? Message.SwitchUp() : undefined))
-            .children(),
-          h.button
-            .attrs({
-              type: "button",
-              "aria-label": `${h.props.label} guard`,
-              "aria-expanded": model.armed ? "true" : "false",
-            })
-            .pipe(css(skin.cover))
-            .on("click", Message.CoverPressed())
-            .on("keydown", ({ key }) => (key === "Escape" ? Message.Dismissed() : undefined))
-            .children(h.span.pipe(css(skin.band)), h.span.pipe(css(skin.notch))),
-        )
+    const held = heldDown(model, latch) ? "" : undefined;
+    return killRootOn(h.div.pipe(css(skin.root, Var.bind(lift, round(model.lift))))).children(
+      h.div.pipe(css(skin.bay)),
+      h.div.attr("data-pressed", held).pipe(css(skin.floor)),
+      killButtonOn(h.button, h.props.label, model, latch).pipe(css(skin.switch)).children(),
+      killGuardOn(h.button, h.props.label, model)
+        .pipe(css(skin.cover))
+        .children(h.span.pipe(css(skin.band)), h.span.pipe(css(skin.notch))),
     );
   },
 });

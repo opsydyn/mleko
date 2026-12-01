@@ -207,8 +207,10 @@ export const slider = (
   orientation: Orientation,
 ) => sliderOn(h.div, props, model, orientation);
 
-/** A `div` being built: one of ours from `h.div`, or one a caller hands to a part. */
-export type Div<M> = Html.H<M>["div"] extends View.Shorthand<infer Element> ? Element : never;
+/** An element being built: one of ours from `h`, or one a caller hands to a part. */
+export type Builder<M, Tag extends keyof Html.H<M>> =
+  Html.H<M>[Tag] extends View.Shorthand<infer Element> ? Element : never;
+export type Div<M> = Builder<M, "div">;
 
 /** A slider's semantics and input, put on an element of the caller's. */
 export function sliderOn(

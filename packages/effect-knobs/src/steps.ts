@@ -4,6 +4,7 @@ import { Style, Var, When } from "@pleat/core";
 import { css } from "@pleat/ui";
 import { Effect, Queue, Schema, Stream } from "effect";
 
+import type { Builder, Div } from "./control";
 import { Led } from "./led";
 import { tokens } from "./skin";
 
@@ -14,7 +15,7 @@ export const StepEvent = UiSchema.TaggedEnum({
   Toggled: { index: Schema.Number, on: Schema.Boolean },
 });
 
-const Message = UiSchema.TaggedEnum({
+export const Message = UiSchema.TaggedEnum({
   Pressed: { index: Schema.Number },
   // Focus moved to this step from the keyboard.
   Focused: { index: Schema.Number },
@@ -111,6 +112,34 @@ const number = Style.make({
   color: "#8d8f8a",
 });
 
+export type Message = (typeof Message)["Type"];
+export const Model = Schema.Struct({ cursor: Schema.Number });
+
+/** The row's semantics and arrow keys, put on an element of the caller's. */
+export const rowOn = (element: Div<Message>, label: string) =>
+  element
+    .attrs({ role: "group", "aria-label": label })
+    .onMount(StepFocus().pipe(Mount.map((index) => Message.Focused({ index }))));
+
+/** One step key's semantics and input, put on a `button` of the caller's. */
+export function stepOn(
+  element: Builder<Message, "button">,
+  index: number,
+  steps: ReadonlyArray<boolean>,
+  cursor: number,
+) {
+  const on = steps[index] === true;
+  return element
+    .attrs({
+      type: "button",
+      "aria-pressed": on ? "true" : "false",
+      "aria-label": `Step ${index + 1}, ${on ? "on" : "off"}`,
+      // A row that has got shorter keeps its tab stop on a step that still exists.
+      tabindex: index === Math.min(cursor, steps.length - 1) ? "0" : "-1",
+    })
+    .on("click", Message.Pressed({ index }));
+}
+
 export const StepRow = Html.component({
   name: "StepRow",
   props: Schema.Struct({
@@ -125,7 +154,7 @@ export const StepRow = Html.component({
   message: Message,
   events: StepEvent,
   // The step Tab lands on: the last one pressed or reached with the arrow keys.
-  model: Schema.Struct({ cursor: Schema.Number }),
+  model: Model,
 }).make({
   init: () => ({ cursor: 0 }),
   update: {
@@ -138,8 +167,6 @@ export const StepRow = Html.component({
   view: (h, model) => {
     const { steps, playing } = h.props;
     const colors = h.props.colors?.length ? h.props.colors : palette;
-    // A row that has got shorter keeps its tab stop on a step that still exists.
-    const cursor = Math.min(model.cursor, steps.length - 1);
     const step = (index: number) => {
       const on = steps[index] === true;
       const passing = index === playing;
@@ -151,16 +178,9 @@ export const StepRow = Html.component({
             // The lamp shows the step, and flashes white as playback passes.
             Led(h, { on: on || passing, color: passing ? "#ffffff" : undefined }),
           ),
-          h.button
-            .attrs({
-              type: "button",
-              "aria-pressed": on ? "true" : "false",
-              "aria-label": `Step ${index + 1}, ${on ? "on" : "off"}`,
-              tabindex: index === cursor ? "0" : "-1",
-            })
+          stepOn(h.button, index, steps, model.cursor)
             .attr("data-playing", passing ? "" : undefined)
             .pipe(css(key, Var.bind(cap, colors[Math.floor(index / 4) % colors.length]!)))
-            .on("click", Message.Pressed({ index }))
             .children(),
           h.span
             .attr("aria-hidden", "true")
@@ -171,10 +191,8 @@ export const StepRow = Html.component({
     const groups = Array.from({ length: Math.ceil(steps.length / 4) }, (_, at) =>
       Array.from({ length: Math.min(4, steps.length - at * 4) }, (_, member) => at * 4 + member),
     );
-    return h.div
-      .attrs({ role: "group", "aria-label": h.props.label })
+    return rowOn(h.div, h.props.label)
       .pipe(css(row))
-      .onMount(StepFocus().pipe(Mount.map((index) => Message.Focused({ index }))))
       .children(
         groups.map((members, at) =>
           h.div

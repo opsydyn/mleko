@@ -1,13 +1,25 @@
 import { Html } from "@effect/ui/html";
 import { HtmlLocator, HtmlScene } from "@effect/ui/html/testing";
-import { Story } from "@effect/ui/testing";
+import { Locator, Story } from "@effect/ui/testing";
 import { expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 
+import { ButtonEvent } from "./button";
+import { ChoiceEvent, init as initChoice } from "./choice";
 import { ControlEvent, init as initControl, Wheel } from "./control";
-import { HeadlessJogWheel, HeadlessPad, HeadlessSlider } from "./headless";
+import {
+  HeadlessButton,
+  HeadlessChoice,
+  HeadlessJogWheel,
+  HeadlessKillSwitch,
+  HeadlessPad,
+  HeadlessSlider,
+  HeadlessStepRow,
+} from "./headless";
 import { Grab, init as initJog, JogEvent } from "./jog";
+import { KillEvent } from "./kill";
 import { PadEvent, Strike } from "./pad";
+import { StepEvent, StepFocus } from "./steps";
 
 const gain = {
   label: "Gain",
@@ -116,5 +128,148 @@ it.effect("turns a caller's own wheel from the keyboard", () =>
       Story.parts(HeadlessJogWheel, { model: initJog(), props: { label: "Jog", valueText: "" } })
         .angle,
     ).toBe(0);
+  }),
+);
+
+const pointer = {
+  button: 0,
+  x: 0,
+  y: 0,
+  shift: false,
+  ctrl: false,
+  alt: false,
+  meta: false,
+  pointerId: 1,
+  pointerType: "mouse" as const,
+};
+const deck = {
+  label: "Deck",
+  options: ["A", "B", "C"],
+  value: "A",
+  orientation: "Horizontal" as const,
+};
+const chooser = HtmlLocator.role("slider", { name: "Deck" });
+
+it.effect("steps a caller's own selector by key and jumps to an option that is pressed", () =>
+  Effect.gen(function* () {
+    const s = yield* HtmlScene.make(HeadlessChoice, deck, {
+      elements: Html,
+      view: (headlessChoice, h) =>
+        headlessChoice
+          .root(h.div)
+          .children(
+            deck.options.map((name, index) =>
+              headlessChoice.option(h.div.key(name), index).children(name),
+            ),
+          ),
+    });
+    s.expect(chooser)
+      .toHaveAttributes({ "aria-valuenow": "0", "aria-valuetext": "A", "aria-valuemax": "2" })
+      .keydown(chooser, "ArrowRight")
+      .emitted(ChoiceEvent.Selected({ value: "B", index: 1 }))
+      .keydown(chooser, "End")
+      .emitted(ChoiceEvent.Selected({ value: "C", index: 2 }))
+      .fire(Locator.text("C"), "pointerdown", pointer)
+      .emitted(ChoiceEvent.Selected({ value: "C", index: 2 }));
+    expect(Story.parts(HeadlessChoice, { model: initChoice(deck), props: deck }).index).toBe(0);
+  }),
+);
+
+it.effect("throws a headless toggle to its next position on a tap, only when asked to", () =>
+  Effect.gen(function* () {
+    const tapped = yield* HtmlScene.make(
+      HeadlessChoice,
+      { ...deck, cycles: true },
+      { elements: Html, view: (headlessChoice, h) => headlessChoice.root(h.div) },
+    );
+    tapped
+      .fire(chooser, "pointerdown", pointer)
+      .fire(chooser, "pointerup", pointer)
+      .emitted(ChoiceEvent.Selected({ value: "B", index: 1 }));
+    const still = yield* HtmlScene.make(HeadlessChoice, deck, {
+      elements: Html,
+      view: (headlessChoice, h) => headlessChoice.root(h.div),
+    });
+    still.fire(chooser, "pointerdown", pointer).fire(chooser, "pointerup", pointer).expectNone();
+  }),
+);
+
+it.effect("presses a caller's own button once however long the key repeats", () =>
+  Effect.gen(function* () {
+    const cue = HtmlLocator.role("button", { name: "Cue" });
+    const s = yield* HtmlScene.make(
+      HeadlessButton,
+      { label: "Cue" },
+      {
+        elements: Html,
+        view: (headlessButton, h) =>
+          headlessButton.root(h.button).children(headlessButton.pressed ? "down" : "up"),
+      },
+    );
+    s.keydown(cue, "Enter")
+      .emitted(ButtonEvent.Pressed())
+      .keydown(cue, "Enter")
+      .expect(cue)
+      .toHaveText("down")
+      .fire(cue, "keyup", { key: "Enter" })
+      .emitted(ButtonEvent.Released());
+  }),
+);
+
+it.effect("toggles a step on a caller's own keys and keeps one tab stop in the row", () =>
+  Effect.gen(function* () {
+    const props = { label: "Bass drum", steps: [true, false, false] };
+    const s = yield* HtmlScene.make(HeadlessStepRow, props, {
+      elements: Html,
+      view: (headlessStepRow, h) =>
+        headlessStepRow
+          .root(h.div)
+          .children(
+            props.steps.map((_, index) => headlessStepRow.step(h.button.key(`${index}`), index)),
+          ),
+    });
+    s.expectMount(StepFocus());
+    const second = HtmlLocator.role("button", { name: "Step 2, off" });
+    s.expect(HtmlLocator.role("button", { name: "Step 1, on" }))
+      .toHaveAttributes({ "aria-pressed": "true", tabindex: "0" })
+      .expect(second)
+      .toHaveAttribute("tabindex", "-1")
+      .click(second)
+      .emitted(StepEvent.Toggled({ index: 1, on: true }))
+      .expect(second)
+      .toHaveAttribute("tabindex", "0");
+  }),
+);
+
+it.effect("guards a caller's own kill switch until its cover is opened", () =>
+  Effect.gen(function* () {
+    const guard = HtmlLocator.role("button", { name: "Kill audio guard" });
+    const button = HtmlLocator.role("button", { name: "Kill audio", hidden: true });
+    const s = yield* HtmlScene.make(
+      HeadlessKillSwitch,
+      { label: "Kill audio" },
+      {
+        elements: Html,
+        view: (headlessKillSwitch, h) =>
+          headlessKillSwitch
+            .root(h.div)
+            .children(
+              headlessKillSwitch.button(h.button).children("kill"),
+              headlessKillSwitch
+                .guard(h.button)
+                .children(headlessKillSwitch.armed ? "open" : "shut"),
+            ),
+      },
+    );
+    s.expect(button)
+      .toHaveAttribute("inert", "")
+      .click(guard)
+      .emitted(KillEvent.Armed({ armed: true }))
+      .expect(guard)
+      .toHaveText("open")
+      .fire(button, "pointerdown", pointer)
+      .emitted(KillEvent.Killed({ killed: true }))
+      .fire(button, "pointerup", pointer)
+      .emitted(KillEvent.Killed({ killed: false }));
   }),
 );
