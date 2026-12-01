@@ -6,6 +6,15 @@ export { autoCloseMs, KillEvent, KillSwitch } from "./kill";
 export { Tick, tick } from "./feedback";
 export { cells, glyph, Lcd, type Readout } from "./lcd";
 export { Led } from "./led";
+export {
+  holdPeak,
+  litSegments,
+  Meter,
+  meterFall,
+  meterText,
+  meterTravel,
+  type Peak,
+} from "./meter";
 export { ChoiceEvent, type ChoiceProps } from "./choice";
 export { Selector } from "./selector";
 export { Toggle } from "./toggle";

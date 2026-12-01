@@ -8,8 +8,11 @@ import {
   JogWheel,
   KillSwitch,
   Knob,
+  holdPeak,
   Lcd,
   materialAttribute,
+  Meter,
+  meterText,
   Pad,
   PushButton,
   Selector,
@@ -53,6 +56,12 @@ const demoWave = (() => {
   });
   return { high, low: high.map((value) => -value * 0.92) };
 })();
+// How loud the made-up track is at `progress`, with a little movement between its columns.
+const demoLevel = (progress: number) => {
+  const at = progress * demoWave.high.length;
+  const column = Math.floor(at) % demoWave.high.length;
+  return demoWave.high[column]! * (0.75 + 0.25 * Math.cos((at - column) * Math.PI));
+};
 const lengths = { min: 140, max: 360 };
 // Two rows of four, coloured the way a deck's cue pads usually are.
 const padColors = [
@@ -239,6 +248,10 @@ const sizes = {
   Buttons: Style.make({ display: "flex", gap: "36px" }),
   Button: Style.make({ width: "104px" }),
   Wave: Style.make({ width: "min(520px, 100%)" }),
+  Meters: Style.make({ display: "flex", alignItems: "stretch", gap: "18px", height: "180px" }),
+  MeterBars: Style.make({ display: "flex", gap: "4px" }),
+  MeterBar: Style.make({ width: "14px" }),
+  MeterFader: Style.make({ width: "44px" }),
   LcdKnob: Style.make({ width: "72px" }),
   Pads: Style.make({
     display: "grid",
@@ -304,6 +317,8 @@ const Stage = Html.component({
     ring: Schema.Literals(ringNames),
     // How far through the made-up track playback is, from 0 to 1.
     progress: Schema.Number,
+    // The meter's held peak, as an amplitude and its age.
+    peak: Schema.Struct({ level: Schema.Number, age: Schema.Number }),
     // Which pads hold a cue.
     pads: Schema.Array(Schema.Boolean),
     // The most recent events, newest first, and how many there have been in all.
@@ -330,6 +345,7 @@ const Stage = Html.component({
       range: "LO",
       ring: "Orange" as const,
       progress: 0.3,
+      peak: { level: 0, age: 0 },
       pads: padColors.map((_, index) => index === 0 || index === 5),
       events: [],
       count: 0,
@@ -401,10 +417,15 @@ const Stage = Html.component({
       }),
     Ticked: ($, { delta }) => {
       // A tab back from the background reports one long frame; do not race to catch up.
-      if (storyOf($.props.slug).control !== "Steps")
+      if (storyOf($.props.slug).control !== "Steps") {
+        const frame = Math.min(delta, 100);
+        const progress = ($.model.progress + frame / 1000 / trackSeconds) % 1;
         return $.evolve({
-          progress: (progress) => (progress + Math.min(delta, 100) / 1000 / trackSeconds) % 1,
+          progress,
+          // The meter story holds a peak over the made-up track, after its fader.
+          peak: (peak) => holdPeak(peak, demoLevel(progress) * $.model.value, frame),
         });
+      }
       const clock = $.model.clock + Math.min(delta, 100);
       return clock < stepMs
         ? $.evolve({ clock })
@@ -424,7 +445,7 @@ const Stage = Html.component({
   },
   subscriptions: ({ model, props }) => [
     model.running &&
-      ["Steps", "Waveform", "Button"].includes(storyOf(props.slug).control) &&
+      ["Steps", "Waveform", "Button", "Meter"].includes(storyOf(props.slug).control) &&
       HtmlSubscription.onAnimationFrame((delta) => Message.Ticked({ delta })),
   ],
   view: (h, model) => {
@@ -435,28 +456,30 @@ const Stage = Html.component({
         .toString()
         .padStart(2, "0")}`;
     const valueText =
-      story.control === "Selector"
-        ? `Instrument ${model.choice}`
-        : story.control === "Toggle"
-          ? `Variation ${model.variation} · range ${model.range}`
-          : story.control === "Button"
-            ? model.held
-              ? "Cueing"
-              : model.running
-                ? "Playing"
-                : "Paused"
-            : story.control === "Waveform"
-              ? `${clockText(seconds)} of ${clockText(trackSeconds)}`
-              : story.control === "Steps"
-                ? `Step ${model.playhead + 1} of ${model.pattern.length}`
-                : story.control === "Kill"
-                  ? model.held
-                    ? "Killing"
-                    : model.armed
-                      ? "Armed"
-                      : "Guard closed"
-                  : format(story.unit, model.value) +
-                    (story.control === "Jog" && model.held ? " · held" : "");
+      story.control === "Meter"
+        ? `Level ${meterText(demoLevel(model.progress) * model.value)}`
+        : story.control === "Selector"
+          ? `Instrument ${model.choice}`
+          : story.control === "Toggle"
+            ? `Variation ${model.variation} · range ${model.range}`
+            : story.control === "Button"
+              ? model.held
+                ? "Cueing"
+                : model.running
+                  ? "Playing"
+                  : "Paused"
+              : story.control === "Waveform"
+                ? `${clockText(seconds)} of ${clockText(trackSeconds)}`
+                : story.control === "Steps"
+                  ? `Step ${model.playhead + 1} of ${model.pattern.length}`
+                  : story.control === "Kill"
+                    ? model.held
+                      ? "Killing"
+                      : model.armed
+                        ? "Armed"
+                        : "Guard closed"
+                    : format(story.unit, model.value) +
+                      (story.control === "Jog" && model.held ? " · held" : "");
     const range = {
       label: story.label,
       valueText,
@@ -472,161 +495,195 @@ const Stage = Html.component({
       (field: "choice" | "variation" | "range") =>
       ({ value, index }: { readonly value: string; readonly index: number }) =>
         Message.Chose({ field, value, index });
+    const heard = demoLevel(model.progress) * model.value;
     const control =
-      story.control === "Selector"
-        ? h.div.pipe(css(sizes.Selector)).children(
-            Selector(h, {
-              props: { label: story.label, options: voices, value: model.choice, feedback: true },
-              onEmit: chose("choice"),
-            }),
+      story.control === "Meter"
+        ? h.div.pipe(css(sizes.Meters)).children(
+            h.div.pipe(css(sizes.MeterBars)).children(
+              ...(["Left", "Right"] as const).map((side) =>
+                h.div
+                  .key(side)
+                  .pipe(css(sizes.MeterBar))
+                  .children(
+                    Meter(h, {
+                      label: side,
+                      // The right channel runs a touch quieter, so the two can be told apart.
+                      level: heard * (side === "Left" ? 1 : 0.8),
+                      peak: model.peak.level * (side === "Left" ? 1 : 0.8),
+                      segments: 16,
+                      orientation: "Vertical",
+                    }),
+                  ),
+              ),
+            ),
+            h.div.pipe(css(sizes.MeterFader)).children(
+              Fader(h, {
+                props: { ...range, orientation: "Vertical", length: 180 },
+                onEmit,
+              }),
+            ),
           )
-        : story.control === "Toggle"
-          ? h.div.pipe(css(sizes.Toggles)).children(
-              h.div.pipe(css(sizes.ToggleWide)).children(
-                Toggle(h, {
-                  key: "variation",
-                  props: {
-                    label: "Variation",
-                    options: variations,
-                    value: model.variation,
-                    orientation: "Horizontal",
-                    feedback: true,
-                  },
-                  onEmit: chose("variation"),
-                }),
-              ),
-              h.div.pipe(css(sizes.ToggleTall)).children(
-                Toggle(h, {
-                  key: "range",
-                  props: {
-                    label: "Range",
-                    options: ranges,
-                    value: model.range,
-                    orientation: "Vertical",
-                    feedback: true,
-                  },
-                  onEmit: chose("range"),
-                }),
-              ),
+        : story.control === "Selector"
+          ? h.div.pipe(css(sizes.Selector)).children(
+              Selector(h, {
+                props: { label: story.label, options: voices, value: model.choice, feedback: true },
+                onEmit: chose("choice"),
+              }),
             )
-          : story.control === "Button"
-            ? h.div.pipe(css(sizes.Buttons)).children(
-                ...(["Cue", "Play"] as const).map((name) =>
-                  h.div
-                    .key(name)
-                    .pipe(css(sizes.Button))
-                    .children(
-                      PushButton(h, {
-                        key: name,
-                        props: {
-                          label: name === "Cue" ? "Cue" : "Play or pause",
-                          legend: name === "Cue" ? "CUE" : "\u25b6\u2009\u275a\u275a",
-                          ring: name === "Cue" ? rings[model.ring] : rings.Green,
-                          // Cue lights while held; Play is lit while running and breathes while paused.
-                          lit: name === "Cue" ? model.held : model.running,
-                          pulse: name === "Play" && !model.running,
-                        },
-                        onEmit: (event) => Message.Pushed({ name, down: event._tag === "Pressed" }),
-                      }),
-                    ),
+          : story.control === "Toggle"
+            ? h.div.pipe(css(sizes.Toggles)).children(
+                h.div.pipe(css(sizes.ToggleWide)).children(
+                  Toggle(h, {
+                    key: "variation",
+                    props: {
+                      label: "Variation",
+                      options: variations,
+                      value: model.variation,
+                      orientation: "Horizontal",
+                      feedback: true,
+                    },
+                    onEmit: chose("variation"),
+                  }),
+                ),
+                h.div.pipe(css(sizes.ToggleTall)).children(
+                  Toggle(h, {
+                    key: "range",
+                    props: {
+                      label: "Range",
+                      options: ranges,
+                      value: model.range,
+                      orientation: "Vertical",
+                      feedback: true,
+                    },
+                    onEmit: chose("range"),
+                  }),
                 ),
               )
-            : story.control === "Waveform"
-              ? h.div.pipe(css(sizes.Wave)).children(
-                  Waveform(h, {
-                    props: {
-                      label: story.label,
-                      valueText: `${clockText(seconds)} of ${clockText(trackSeconds)}`,
-                      low: demoWave.low,
-                      high: demoWave.high,
-                      progress: model.progress,
-                    },
-                    onEmit: ({ position }) => Message.Sought({ position }),
-                  }),
+            : story.control === "Button"
+              ? h.div.pipe(css(sizes.Buttons)).children(
+                  ...(["Cue", "Play"] as const).map((name) =>
+                    h.div
+                      .key(name)
+                      .pipe(css(sizes.Button))
+                      .children(
+                        PushButton(h, {
+                          key: name,
+                          props: {
+                            label: name === "Cue" ? "Cue" : "Play or pause",
+                            legend: name === "Cue" ? "CUE" : "\u25b6\u2009\u275a\u275a",
+                            ring: name === "Cue" ? rings[model.ring] : rings.Green,
+                            // Cue lights while held; Play is lit while running and breathes while paused.
+                            lit: name === "Cue" ? model.held : model.running,
+                            pulse: name === "Play" && !model.running,
+                          },
+                          onEmit: (event) =>
+                            Message.Pushed({ name, down: event._tag === "Pressed" }),
+                        }),
+                      ),
+                  ),
                 )
-              : story.control === "Steps"
-                ? h.div.pipe(css(sizes.Steps)).children(
-                    StepRow(h, {
-                      props: { label: story.label, steps: model.pattern, playing: model.playhead },
-                      onEmit: ({ index, on }) => Message.StepToggled({ index, on }),
+              : story.control === "Waveform"
+                ? h.div.pipe(css(sizes.Wave)).children(
+                    Waveform(h, {
+                      props: {
+                        label: story.label,
+                        valueText: `${clockText(seconds)} of ${clockText(trackSeconds)}`,
+                        low: demoWave.low,
+                        high: demoWave.high,
+                        progress: model.progress,
+                      },
+                      onEmit: ({ position }) => Message.Sought({ position }),
                     }),
                   )
-                : story.control === "Lcd"
-                  ? h.div.pipe(css(sizes.Lcd)).children(
-                      Lcd(h, {
-                        label: story.label,
-                        ink: inks[model.ink],
-                        readouts: [
-                          {
-                            caption: "BPM",
-                            value: (baseBpm * (1 + model.value / 100)).toFixed(1),
-                            digits: 4,
-                            size: "Large",
-                          },
-                          {
-                            caption: "Pitch",
-                            value: (model.value > 0 ? "+" : "") + model.value.toFixed(1),
-                            digits: 3,
-                            unit: "%",
-                          },
-                          { caption: "Time", value: "1:23.4" },
-                          { caption: "Deck", value: model.value === 0 ? "LOC" : "FrEE" },
-                        ],
+                : story.control === "Steps"
+                  ? h.div.pipe(css(sizes.Steps)).children(
+                      StepRow(h, {
+                        props: {
+                          label: story.label,
+                          steps: model.pattern,
+                          playing: model.playhead,
+                        },
+                        onEmit: ({ index, on }) => Message.StepToggled({ index, on }),
                       }),
-                      h.div.pipe(css(sizes.LcdKnob)).children(Knob(h, { props: range, onEmit })),
                     )
-                  : story.control === "Kill"
-                    ? h.div.pipe(css(sizes.Kill)).children(
-                        KillSwitch(h, {
-                          props: { label: story.label },
-                          onEmit: (event) =>
-                            event._tag === "Armed"
-                              ? Message.Armed({ armed: event.armed })
-                              : Message.Killed({ killed: event.killed }),
+                  : story.control === "Lcd"
+                    ? h.div.pipe(css(sizes.Lcd)).children(
+                        Lcd(h, {
+                          label: story.label,
+                          ink: inks[model.ink],
+                          readouts: [
+                            {
+                              caption: "BPM",
+                              value: (baseBpm * (1 + model.value / 100)).toFixed(1),
+                              digits: 4,
+                              size: "Large",
+                            },
+                            {
+                              caption: "Pitch",
+                              value: (model.value > 0 ? "+" : "") + model.value.toFixed(1),
+                              digits: 3,
+                              unit: "%",
+                            },
+                            { caption: "Time", value: "1:23.4" },
+                            { caption: "Deck", value: model.value === 0 ? "LOC" : "FrEE" },
+                          ],
                         }),
+                        h.div.pipe(css(sizes.LcdKnob)).children(Knob(h, { props: range, onEmit })),
                       )
-                    : story.control === "Pads"
-                      ? h.div.pipe(css(sizes.Pads)).children(
-                          padColors.map((color, index) =>
-                            Pad(h, {
-                              key: String(index),
-                              props: {
-                                label: `Cue ${index + 1}`,
-                                status: model.pads[index] ? "set" : "empty",
-                                color,
-                                lit: model.pads[index] === true,
-                              },
-                              onEmit: (event) =>
-                                event._tag === "Struck"
-                                  ? Message.PadStruck({ index, velocity: event.velocity })
-                                  : event._tag === "Held"
-                                    ? Message.PadHeld({ index })
-                                    : Message.PadReleased({ index }),
-                            }),
-                          ),
+                    : story.control === "Kill"
+                      ? h.div.pipe(css(sizes.Kill)).children(
+                          KillSwitch(h, {
+                            props: { label: story.label },
+                            onEmit: (event) =>
+                              event._tag === "Armed"
+                                ? Message.Armed({ armed: event.armed })
+                                : Message.Killed({ killed: event.killed }),
+                          }),
                         )
-                      : story.control === "Jog"
-                        ? h.div.pipe(css(sizes.Jog)).children(
-                            JogWheel(h, {
-                              props: { label: story.label, valueText },
-                              onEmit: (event) =>
-                                event._tag === "Turned"
-                                  ? Message.Turned({ turns: event.turns })
-                                  : Message.Held({ held: event.held }),
-                            }),
-                          )
-                        : story.control === "Knob"
-                          ? h.div.pipe(css(sizes.Knob)).children(Knob(h, { props: range, onEmit }))
-                          : h.div.pipe(css(sizes[story.orientation])).children(
-                              Fader(h, {
+                      : story.control === "Pads"
+                        ? h.div.pipe(css(sizes.Pads)).children(
+                            padColors.map((color, index) =>
+                              Pad(h, {
+                                key: String(index),
                                 props: {
-                                  ...range,
-                                  orientation: story.orientation,
-                                  length: model.length,
+                                  label: `Cue ${index + 1}`,
+                                  status: model.pads[index] ? "set" : "empty",
+                                  color,
+                                  lit: model.pads[index] === true,
                                 },
-                                onEmit,
+                                onEmit: (event) =>
+                                  event._tag === "Struck"
+                                    ? Message.PadStruck({ index, velocity: event.velocity })
+                                    : event._tag === "Held"
+                                      ? Message.PadHeld({ index })
+                                      : Message.PadReleased({ index }),
                               }),
-                            );
+                            ),
+                          )
+                        : story.control === "Jog"
+                          ? h.div.pipe(css(sizes.Jog)).children(
+                              JogWheel(h, {
+                                props: { label: story.label, valueText },
+                                onEmit: (event) =>
+                                  event._tag === "Turned"
+                                    ? Message.Turned({ turns: event.turns })
+                                    : Message.Held({ held: event.held }),
+                              }),
+                            )
+                          : story.control === "Knob"
+                            ? h.div
+                                .pipe(css(sizes.Knob))
+                                .children(Knob(h, { props: range, onEmit }))
+                            : h.div.pipe(css(sizes[story.orientation])).children(
+                                Fader(h, {
+                                  props: {
+                                    ...range,
+                                    orientation: story.orientation,
+                                    length: model.length,
+                                  },
+                                  onEmit,
+                                }),
+                              );
     const pick = <A extends string>(
       title: string,
       options: ReadonlyArray<A>,
@@ -671,7 +728,9 @@ const Stage = Html.component({
             ),
           story.control === "Button" &&
             pick("Cue ring", ringNames, model.ring, (ring) => Message.PickedRing({ ring })),
-          (story.control === "Steps" || story.control === "Waveform") &&
+          (story.control === "Steps" ||
+            story.control === "Waveform" ||
+            story.control === "Meter") &&
             pick("Transport", transports, model.running ? "Run" : "Stop", (transport) =>
               Message.PickedTransport({ transport }),
             ),

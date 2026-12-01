@@ -13,11 +13,22 @@ import {
 } from "@widmo/visuals";
 import { GpuTarget, makeHost } from "@widmo/ui-webgpu";
 import { openGraphSession } from "@widmo/webgpu";
-import { estimateBpm, localTrack } from "@widmo/audio";
+import { estimateBpm, levelGain, localTrack } from "@widmo/audio";
 import presetUrl from "../../../verification/fixtures/first-light.milk?url&no-inline";
 import traceUrl from "../../../verification/reference/signals.f32?url";
 import platterUrl from "../../../packages/audio/src/platter-processor.ts?worker&url";
-import { envelope, Fader, JogWheel, Knob, Lcd, Waveform } from "effect-knobs";
+import {
+  envelope,
+  Fader,
+  holdPeak,
+  JogWheel,
+  Knob,
+  Lcd,
+  Meter,
+  meterFall,
+  Waveform,
+  type Peak,
+} from "effect-knobs";
 import {
   button,
   dial,
@@ -30,6 +41,9 @@ import {
   pickerInput,
   pickers,
   transport,
+  levelRow,
+  meterBar,
+  meters,
   transportMain,
   wave,
 } from "./controls.css";
@@ -72,6 +86,11 @@ const Controls = Html.component({
     high: Schema.Array(Schema.Number),
     progress: Schema.Number,
     span: Schema.String,
+    // What is being heard on each side, and the peak each has held, as amplitudes.
+    left: Schema.Number,
+    right: Schema.Number,
+    leftPeak: Schema.Number,
+    rightPeak: Schema.Number,
   }),
 }).make({
   init: () => ({ zoom: 1, level: 1, filter: 0 }),
@@ -176,21 +195,43 @@ const Controls = Html.component({
           h.span.class(dialValue).children(filterText(model.filter)),
         ),
         h.div.class(dial).children(
-          h.div.class(dialFader).children(
-            Fader(h, {
-              props: {
-                label: "Level",
-                valueText: Math.round(model.level * 100) + "%",
-                value: model.level,
-                min: 0,
-                max: 1,
-                rest: 1,
-                taper: "Linear",
-                orientation: "Vertical",
-                length: 96,
-              },
-              onEmit: ({ value }) => Action.Level({ value }),
-            }),
+          h.div.class(levelRow).children(
+            h.div.class(dialFader).children(
+              Fader(h, {
+                props: {
+                  label: "Level",
+                  valueText: Math.round(model.level * 100) + "%",
+                  value: model.level,
+                  min: 0,
+                  max: 1,
+                  rest: 1,
+                  taper: "Linear",
+                  orientation: "Vertical",
+                  length: 96,
+                },
+                onEmit: ({ value }) => Action.Level({ value }),
+              }),
+            ),
+            h.div.class(meters).children(
+              h.div.class(meterBar).children(
+                Meter(h, {
+                  label: "Left output",
+                  level: h.props.left,
+                  peak: h.props.leftPeak,
+                  segments: 14,
+                  orientation: "Vertical",
+                }),
+              ),
+              h.div.class(meterBar).children(
+                Meter(h, {
+                  label: "Right output",
+                  level: h.props.right,
+                  peak: h.props.rightPeak,
+                  segments: 14,
+                  orientation: "Vertical",
+                }),
+              ),
+            ),
           ),
           h.span("Level"),
           h.span.class(dialValue).children(Math.round(model.level * 100) + "%"),
@@ -240,6 +281,16 @@ export const showFirstLight = (
     let context: AudioContext | undefined, track: ReturnType<typeof localTrack> | undefined;
     let platter: Promise<void> | undefined;
     const waveColumns = 600;
+    // What the meters show: the loudest sample each side has just played, after the fader.
+    const heard = { left: 0, right: 0 };
+    const peaks: { left: Peak; right: Peak } = {
+      left: { level: 0, age: 0 },
+      right: { level: 0, age: 0 },
+    };
+    const meterPcm = new Float32Array(1600);
+    let meteredAt = -1,
+      meterFrame: number | undefined,
+      meterTime = 0;
     let shape: ReturnType<typeof envelope> = { low: [], high: [] };
     let bpm: number | undefined,
       shownTenth = -1;
@@ -305,7 +356,41 @@ export const showFirstLight = (
       high: shape.high,
       progress: track ? track.position() / track.duration : 0,
       span: track ? `${clock(track.position())} of ${clock(track.duration)}` : "No track loaded",
+      left: heard.left,
+      right: heard.right,
+      leftPeak: peaks.left.level,
+      rightPeak: peaks.right.level,
     });
+    // Once a frame: measure what was just played. A needle that has not moved is playing
+    // nothing, so the meters fall away instead of holding their last reading.
+    function meter(now: number) {
+      meterFrame = closed ? undefined : requestAnimationFrame(meter);
+      const delta = meterTime === 0 ? 16 : Math.min(100, now - meterTime);
+      meterTime = now;
+      const before = `${heard.left.toFixed(3)} ${heard.right.toFixed(3)} ${peaks.left.level.toFixed(3)} ${peaks.right.level.toFixed(3)}`;
+      const position = track?.position() ?? -1;
+      if (track && position !== meteredAt) {
+        meteredAt = position;
+        track.read(meterPcm);
+        let left = 0,
+          right = 0;
+        for (let i = 0; i < meterPcm.length; i += 2) {
+          left = Math.max(left, Math.abs(meterPcm[i]!));
+          right = Math.max(right, Math.abs(meterPcm[i + 1]!));
+        }
+        const gain = levelGain(level);
+        heard.left = meterFall(heard.left, left * gain, delta);
+        heard.right = meterFall(heard.right, right * gain, delta);
+      } else {
+        heard.left = meterFall(heard.left, 0, delta);
+        heard.right = meterFall(heard.right, 0, delta);
+      }
+      peaks.left = holdPeak(peaks.left, heard.left, delta);
+      peaks.right = holdPeak(peaks.right, heard.right, delta);
+      const after = `${heard.left.toFixed(3)} ${heard.right.toFixed(3)} ${peaks.left.level.toFixed(3)} ${peaks.right.level.toFixed(3)}`;
+      // The transport is only redrawn when a meter would look different.
+      if (after !== before && !closed) controls.setProps(readings());
+    }
     function describe() {
       controls.setProps(readings());
       document.querySelector("header span")!.textContent =
@@ -518,6 +603,12 @@ export const showFirstLight = (
         }),
       );
     }
+    meterFrame = requestAnimationFrame(meter);
+    yield* Effect.addFinalizer(() =>
+      Effect.sync(() => {
+        if (meterFrame !== undefined) cancelAnimationFrame(meterFrame);
+      }),
+    );
     status.textContent = "Ready";
     if (query.get("clock") !== "manual") session.resume();
     yield* Effect.raceFirst(Deferred.await(stop), session.failure);

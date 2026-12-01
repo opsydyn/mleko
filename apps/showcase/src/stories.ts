@@ -15,7 +15,8 @@ export interface Story {
     | "Selector"
     | "Toggle"
     | "Button"
-    | "Waveform";
+    | "Waveform"
+    | "Meter";
   readonly label: string;
   readonly min: number;
   readonly max: number;
@@ -360,6 +361,31 @@ Waveform(h, {
   },
   onEmit: ({ position }) => Message.Sought({ position }),
 })`,
+  },
+  {
+    slug: "meter",
+    title: "Level meter",
+    summary:
+      "A ladder of lamps that climbs with the signal, green through amber to red, on a decibel scale so each segment is the same step in loudness. A held peak marks the highest it reached. It only displays: the level is yours to supply. Pull the fader down to see it follow.",
+    control: "Meter",
+    label: "Level",
+    min: 0,
+    max: 1,
+    rest: 1,
+    taper: "Linear",
+    orientation: "Vertical",
+    length: 180,
+    unit: "ratio",
+    usage: `Meter(h, {
+  label: "Left",
+  level: model.left,
+  peak: model.leftPeak.level,
+  segments: 16,
+  orientation: "Vertical",
+})
+
+// Once a frame, keep the held peak:
+holdPeak(model.leftPeak, model.left, delta)`,
   },
 ];
 

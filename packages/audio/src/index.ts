@@ -167,5 +167,5 @@ export function createAnalysis() {
   };
 }
 
-export { localTrack } from "./local-track";
+export { levelGain, localTrack } from "./local-track";
 export { estimateBpm } from "./tempo";

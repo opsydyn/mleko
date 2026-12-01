@@ -72,3 +72,8 @@ export const dialJog = style({ width: 84 });
 export const dialFader = style({ width: 34 });
 // The waveform runs the full width, above the rest of the transport.
 export const wave = style({ flex: "1 1 100%" });
+// A pair of output meters, as tall as the fader beside them.
+// The fader and its meters share one cell, so the meters add no width to the row.
+export const levelRow = style({ display: "flex", alignItems: "flex-start", gap: 6 });
+export const meters = style({ display: "flex", gap: 3, height: 96 });
+export const meterBar = style({ width: 9 });
