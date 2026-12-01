@@ -1,3 +1,5 @@
+import type { PlatterCommand, PlatterReport } from "./platter";
+
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
 /** A fader's travel in [0, 1] as gain. Squared, so the top of the run is not all the loudness. */
@@ -15,57 +17,85 @@ export function filterSetting(value: number): { type: BiquadFilterType; frequenc
     : { type: "highpass", frequency: 20 * Math.pow(6000 / 20, amount) };
 }
 
-/** The AudioContext decodes and resamples the track to the analyzer's 48 kHz clock. */
-export function localTrack(context: AudioContext, buffer: AudioBuffer, ended: () => void) {
+/** The name the platter processor registers under. Its module must be added to the context first. */
+export const platterProcessor = "platter";
+const platterNode = (context: AudioContext) =>
+  new AudioWorkletNode(context, platterProcessor, {
+    numberOfInputs: 0,
+    numberOfOutputs: 1,
+    outputChannelCount: [2],
+  });
+
+/**
+ * A decoded track on a platter. The AudioContext decodes and resamples the track to the
+ * analyzer's 48 kHz clock; the platter plays it at whatever rate the motor or a hand asks.
+ */
+export function localTrack(
+  context: AudioContext,
+  buffer: AudioBuffer,
+  ended: () => void,
+  createNode: (context: AudioContext) => AudioWorkletNode = platterNode,
+) {
   if (buffer.sampleRate !== 48000 || !buffer.length)
     throw new Error("Expected non-empty 48 kHz decoded audio");
   const left = buffer.getChannelData(0),
     right = buffer.numberOfChannels > 1 ? buffer.getChannelData(1) : left;
   // What is heard passes the filter and then the fader. The analyzer reads the buffer
-  // itself, so the picture does not follow either.
+  // at the platter's position, so the picture follows a scratch but not either of these.
   const filter = context.createBiquadFilter(),
-    gain = context.createGain();
+    gain = context.createGain(),
+    node = createNode(context);
   filter.type = "allpass";
+  node.connect(filter);
   filter.connect(gain);
   gain.connect(context.destination);
-  let source: AudioBufferSourceNode | undefined,
-    at = 0,
-    started = 0;
-  function position() {
-    return Math.min(buffer.duration, at + (source ? context.currentTime - started : 0));
-  }
-  function pause() {
-    at = position();
-    if (source) {
-      source.onended = null;
-      source.stop();
-      source.disconnect();
-      source = undefined;
-    }
-  }
-  function play() {
-    if (source) return;
-    if (at >= buffer.duration) at = 0;
-    const node = context.createBufferSource();
-    node.buffer = buffer;
-    node.connect(filter);
-    node.onended = () => {
-      if (node !== source) return;
-      source = undefined;
-      node.disconnect();
+  const send = (command: PlatterCommand, transfer: Transferable[] = []) =>
+    node.port.postMessage(command, transfer);
+  // The audio thread keeps its own copy; the page still needs the samples to analyze.
+  const copyLeft = left.slice(),
+    copyRight = right === left ? copyLeft : right.slice();
+  send({ type: "load", left: copyLeft, right: copyRight }, [
+    ...new Set([copyLeft.buffer, copyRight.buffer]),
+  ]);
+
+  // The playhead as last heard from the platter, or as last set from here.
+  let at = 0,
+    jump = 0,
+    playing = false;
+  node.port.onmessage = ({ data }: MessageEvent<PlatterReport>) => {
+    // A report from before the latest jump describes a place the needle has left.
+    if (data.jump !== jump) return;
+    at = data.seconds;
+    if (data.ended && playing) {
+      playing = false;
+      send({ type: "motor", on: false });
       at = buffer.duration;
       ended();
-    };
-    started = context.currentTime;
-    node.start(0, at);
-    source = node;
+    }
+  };
+  function seek(seconds: number) {
+    at = clamp(seconds, 0, buffer.duration);
+    send({ type: "seek", seconds: at, jump: ++jump });
+  }
+  function pause() {
+    playing = false;
+    send({ type: "motor", on: false });
   }
   return {
-    play,
+    play() {
+      if (playing) return;
+      if (at >= buffer.duration) seek(0);
+      playing = true;
+      send({ type: "motor", on: true });
+    },
     pause,
-    reset: () => {
+    reset() {
       pause();
-      at = 0;
+      seek(0);
+    },
+    step() {
+      pause();
+      seek(at + 1 / 60);
     },
     setLevel(level: number) {
       gain.gain.value = levelGain(level);
@@ -75,26 +105,29 @@ export function localTrack(context: AudioContext, buffer: AudioBuffer, ended: ()
       filter.type = setting.type;
       filter.frequency.value = setting.frequency;
     },
-    /** Moves the playhead by `seconds`, and carries on playing from there if it was. */
-    scrub(seconds: number) {
-      const playing = source !== undefined;
-      pause();
-      at = clamp(at + seconds, 0, buffer.duration);
-      if (playing) play();
+    /** A hand lands on the record, or lifts off it. */
+    hold(held: boolean) {
+      send({ type: held ? "grab" : "release" });
     },
-    step: () => {
-      pause();
-      at = Math.min(buffer.duration, at + 1 / 60);
+    /** The hand moves the record by `seconds`; the platter follows, in either direction. */
+    scrub(seconds: number) {
+      send({ type: "move", seconds });
     },
     read(pcm: Float32Array) {
-      const time = position(),
-        end = Math.floor(time * buffer.sampleRate);
+      const end = Math.floor(at * buffer.sampleRate);
       for (let i = 0; i < 800; i++) {
         const j = end - 800 + i;
         pcm[2 * i] = left[j] ?? 0;
         pcm[2 * i + 1] = right[j] ?? 0;
       }
-      return time;
+      return at;
+    },
+    /** Takes the track off the platter and frees the audio thread's copy. */
+    close() {
+      node.port.onmessage = null;
+      node.disconnect();
+      filter.disconnect();
+      gain.disconnect();
     },
   };
 }

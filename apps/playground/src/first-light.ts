@@ -17,6 +17,7 @@ import { openGraphSession } from "@widmo/webgpu";
 import { localTrack } from "@widmo/audio";
 import presetUrl from "../../../verification/fixtures/first-light.milk?url&no-inline";
 import traceUrl from "../../../verification/reference/signals.f32?url";
+import platterUrl from "../../../packages/audio/src/platter-processor.ts?worker&url";
 import { Fader, JogWheel, Knob } from "effect-knobs";
 import {
   button,
@@ -45,6 +46,8 @@ const Action = UiSchema.TaggedEnum({
   Filter: { value: Schema.Number },
   // Seconds to move the playhead by, from the jog wheel.
   Scrub: { seconds: Schema.Number },
+  // A hand on the jog wheel, or off it.
+  Hold: { held: Schema.Boolean },
 });
 // How much of the track one turn of the jog wheel covers.
 const secondsPerTurn = 1.8;
@@ -116,7 +119,7 @@ const Controls = Html.component({
               onEmit: (event) =>
                 event._tag === "Turned"
                   ? Action.Scrub({ seconds: event.turns * secondsPerTurn })
-                  : undefined,
+                  : Action.Hold({ held: event.held }),
             }),
           ),
           h.span("Scrub"),
@@ -204,6 +207,7 @@ export const showFirstLight = (
     const perturb = query.get("control") ?? "none";
     const allowed: readonly string[] = ["none", "swap", "freeze", "clear", "tint"];
     let context: AudioContext | undefined, track: ReturnType<typeof localTrack> | undefined;
+    let platter: Promise<void> | undefined;
     let zoomTrim = 1,
       level = 1,
       filter = 0;
@@ -264,6 +268,9 @@ export const showFirstLight = (
         if (!/\.mp3$/i.test(file.name)) throw new Error("Choose an MP3 file");
         status.textContent = "Decoding " + file.name;
         context ??= new AudioContext({ sampleRate: 48000 });
+        // The platter runs on the audio thread, and is loaded once per context.
+        platter ??= context.audioWorklet.addModule(platterUrl);
+        await platter;
         const bytes = await file.arrayBuffer();
         if (closed || revision !== audioRevision) return;
         const decoded = await context.decodeAudioData(bytes);
@@ -273,7 +280,7 @@ export const showFirstLight = (
           status.textContent = "Finished " + file.name + " · Play to replay";
         });
         ++transportRevision;
-        track?.pause();
+        track?.close();
         session.pause();
         track = next;
         // A newly loaded track takes up the controls as they stand.
@@ -315,6 +322,11 @@ export const showFirstLight = (
         if (!closed && revision === presetRevision)
           status.textContent = file.name + " · " + detail(error);
       }
+    }
+    // The platter only turns while the audio context runs, and a browser may hold a
+    // context suspended until the page is touched. A hand on the wheel is that touch.
+    function wake() {
+      if (context?.state === "suspended") void context.resume().catch(() => {});
     }
     async function play() {
       const revision = ++transportRevision;
@@ -366,7 +378,12 @@ export const showFirstLight = (
               track?.setFilter(filter);
               break;
             case "Scrub":
+              wake();
               track?.scrub(a.seconds);
+              break;
+            case "Hold":
+              wake();
+              track?.hold(a.held);
               break;
             case "Reset": {
               const running = session.stats().running;
@@ -397,7 +414,7 @@ export const showFirstLight = (
     yield* Effect.addFinalizer(() =>
       Effect.promise(async () => {
         closed = true;
-        track?.pause();
+        track?.close();
         if (context && context.state !== "closed") await context.close();
       }),
     );
