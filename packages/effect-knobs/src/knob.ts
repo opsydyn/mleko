@@ -4,6 +4,7 @@ import { css } from "@pleat/ui";
 import { Schema } from "effect";
 
 import * as control from "./control";
+import { ticked } from "./feedback";
 import * as skin from "./skin";
 
 // Pixels of vertical drag for the whole travel; Shift gears it down for fine work.
@@ -22,9 +23,11 @@ export const Knob = Html.component({
   update: ($, message) => {
     const next = control.step($.model, $.props, message, fullTravel);
     const set = $.set(next.model);
-    return next.request === undefined
-      ? set
-      : set.emit(control.ControlEvent.Changed({ value: next.request }));
+    const told =
+      next.request === undefined
+        ? set
+        : set.emit(control.ControlEvent.Changed({ value: next.request }));
+    return next.landed && $.props.feedback ? told.run(ticked()) : told;
   },
   subscriptions: ({ model, props }) => control.subscriptions(model, props),
   view: (h, model) => {

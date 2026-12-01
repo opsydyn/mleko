@@ -232,6 +232,7 @@ const Stage = Html.component({
       max: story.max,
       rest: story.rest,
       taper: model.taper,
+      feedback: true,
     };
     const onEmit = ({ value }: { readonly value: number }) => Message.Changed({ value });
     const control =

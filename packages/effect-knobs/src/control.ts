@@ -15,12 +15,15 @@ export const rangeFields = {
   // Where the control rests: the detent, the double-click reset and the lit origin.
   rest: Schema.Number,
   taper: Schema.Literals(["Linear", "Log"]),
+  // A click, and a nudge where the device vibrates, when a drag lands on the detent.
+  feedback: Schema.optionalKey(Schema.Boolean),
 };
 export interface ControlProps extends Range {
   readonly label: string;
   readonly valueText: string;
   readonly value: number;
   readonly rest: number;
+  readonly feedback?: boolean;
 }
 export type Orientation = "Vertical" | "Horizontal";
 
@@ -63,6 +66,8 @@ export interface Step {
   readonly model: Model;
   // Set when the user asked for a value other than the one in props.
   readonly request?: number;
+  // Set when a drag has just come to rest on the detent.
+  readonly landed?: true;
 }
 
 // `gearing` is the pointer distance, in pixels, that covers the whole travel.
@@ -82,13 +87,15 @@ export function step(model: Model, props: ControlProps, message: Message, gearin
       if (model.drag === null) return { model };
       const distance = (message.at - model.drag.at) / gearing;
       const travel = clamp(model.drag.travel + (message.fine ? distance / fineRatio : distance));
-      const position = message.fine
-        ? travel
-        : snap(travel, [toPosition(props, props.rest)], detentWidth);
-      return asking(
+      const detent = toPosition(props, props.rest);
+      const position = message.fine ? travel : snap(travel, [detent], detentWidth);
+      const moved = asking(
         { ...model, drag: { at: message.at, travel }, position, velocity: 0 },
         position,
       );
+      // Arriving counts once; resting there, or passing through on a fine drag, does not.
+      const landed = !message.fine && position === detent && model.position !== detent;
+      return landed ? { ...moved, landed } : moved;
     }
     case "Released":
       return { model: { ...model, drag: null } };

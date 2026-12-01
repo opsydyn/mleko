@@ -4,6 +4,7 @@ import { css } from "@pleat/ui";
 import { Schema } from "effect";
 
 import * as control from "./control";
+import { ticked } from "./feedback";
 import { from, to, tokens, turn } from "./skin";
 
 // The cap's size along the track, in pixels. The cap's run is the length less this,
@@ -168,9 +169,11 @@ export const Fader = Html.component({
   update: ($, message) => {
     const next = control.step($.model, $.props, message, $.props.length - capLength);
     const set = $.set(next.model);
-    return next.request === undefined
-      ? set
-      : set.emit(control.ControlEvent.Changed({ value: next.request }));
+    const told =
+      next.request === undefined
+        ? set
+        : set.emit(control.ControlEvent.Changed({ value: next.request }));
+    return next.landed && $.props.feedback ? told.run(ticked()) : told;
   },
   subscriptions: ({ model, props }) => control.subscriptions(model, props),
   view: (h, model) => {

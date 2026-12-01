@@ -48,6 +48,8 @@ const { story } = Astro.props;
           <>
             <tr><th scope="row">Drag</th><td>Moves the value. Hold <kbd>Shift</kbd> for fine adjustment, which also skips the detent.</td></tr>
             <tr><th scope="row">Double-click</th><td>Returns to rest.</td></tr>
+            <tr><th scope="row">Scroll wheel</th><td>Steps the value while the control has focus. With <kbd>Shift</kbd>, a tenth of a step.</td></tr>
+            <tr><th scope="row">Detent</th><td>Landing on rest clicks, and nudges on a device that vibrates. Off unless <code>feedback</code> is set.</td></tr>
             <tr><th scope="row"><kbd>↑</kbd> <kbd>→</kbd> / <kbd>↓</kbd> <kbd>←</kbd></th><td>Step up or down. With <kbd>Shift</kbd>, a tenth of a step.</td></tr>
             <tr><th scope="row"><kbd>Page Up</kbd> / <kbd>Page Down</kbd></th><td>Large step.</td></tr>
             <tr><th scope="row"><kbd>Home</kbd> / <kbd>End</kbd></th><td>Jump to either stop.</td></tr>

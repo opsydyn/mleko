@@ -3,6 +3,7 @@ export { capLength, Fader } from "./fader";
 export { JogEvent, JogWheel } from "./jog";
 export { holdMs, Pad, PadEvent } from "./pad";
 export { autoCloseMs, KillEvent, KillSwitch } from "./kill";
+export { Tick, tick } from "./feedback";
 export { ControlEvent, type ControlProps, type Orientation } from "./control";
 export { materialAttribute, tokens, type Material } from "./skin";
 export { atRest, clamp, snap, spring, toPosition, toValue } from "./motion";
