@@ -27,15 +27,28 @@ export type Finish = "Brushed" | "Satin" | "Matte";
 export type Colourway = "Graphite" | "Cream" | "Teal" | "Signal";
 export type Depth = "Raised" | "Flush" | "Sunk";
 
-// A finish is the grain: fine parallel lines for brushed metal, finer still for satin,
-// and none for a powder coat. It is drawn in the panel's own ink, so it suits any colour.
+// A tile of generated noise, as an image. The frequency is across then down, so a low
+// first number draws the noise out sideways into brush strokes. The noise is grey at a
+// fixed strength, so it speckles a dark panel lighter and a pale one darker. The markup
+// is percent-encoded: a style value may not hold an angle bracket.
+const noise = (frequency: string, strength: number): string => {
+  const svg =
+    `<svg xmlns='http://www.w3.org/2000/svg' width='256' height='256'>` +
+    `<filter id='n' x='0' y='0' width='100%' height='100%'>` +
+    `<feTurbulence type='fractalNoise' baseFrequency='${frequency}' numOctaves='2' stitchTiles='stitch'/>` +
+    `<feColorMatrix values='1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 0 ${strength}'/>` +
+    `</filter><rect width='100%' height='100%' filter='url(#n)'/></svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+};
+
+// A finish is the grain: long strokes for brushed metal, shorter and fainter ones for
+// satin, and an even speckle for a powder coat. Brushed keeps a few ruled lines as well,
+// in the panel's own ink, for the deeper scratches a brush leaves.
 const grains: Readonly<Record<Finish, string>> = {
-  // The brush runs across the panel, so the lines lie flat.
-  Brushed:
-    "repeating-linear-gradient(0deg, color-mix(in srgb, currentColor 4%, transparent) 0 1px, transparent 1px 2px), repeating-linear-gradient(0deg, rgb(0 0 0 / 0.05) 0 1px, transparent 1px 5px)",
-  Satin:
-    "repeating-linear-gradient(0deg, color-mix(in srgb, currentColor 2.5%, transparent) 0 1px, transparent 1px 2px)",
-  Matte: "none",
+  // The brush runs across the panel, so the strokes lie flat.
+  Brushed: `${noise("0.006 0.9", 0.13)}, repeating-linear-gradient(0deg, color-mix(in srgb, currentColor 2.5%, transparent) 0 1px, transparent 1px 3px)`,
+  Satin: noise("0.04 0.9", 0.07),
+  Matte: noise("0.8", 0.05),
 };
 
 // A colourway is the panel's colour, its printed ink and the accent its controls light

@@ -197,7 +197,7 @@ export const stories: ReadonlyArray<Story> = [
     slug: "kill",
     title: "Kill switch",
     summary:
-      "A red kill switch under an opaque guard. Opening the guard never fires it: that takes a second press, and the kill lasts only while the switch is held. Left alone, the guard closes itself.",
+      "A red kill switch under an opaque guard. Opening the guard never fires it: that takes a second press. Momentary, the kill lasts only while the switch is held. Latching, one press throws it and it stays thrown until pressed again or the guard is closed on it. Left alone and not thrown, the guard closes itself.",
     control: "Kill",
     label: "Kill audio",
     min: 0,

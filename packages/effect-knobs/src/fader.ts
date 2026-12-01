@@ -46,25 +46,26 @@ const light = part.pipe(
     }),
   ),
 );
-// Frosted glass: the lit track stays visible, blurred, through the cap. The hairline
-// top edge and the shadow underneath are fixed, as the light is.
+// Smoked glass: the lit track stays visible, blurred, through the cap. It is tinted
+// dark and edged with a dark hairline, so it stands out on a pale panel as well as a
+// dark one. The lit top edge and the shadow underneath are fixed, as the light is.
 const glass = part.pipe(
   Style.merge(
     Style.make({
       borderRadius: "5px",
       border: "0.5px solid rgb(255 255 255 / 0.22)",
-      backgroundColor: `color-mix(in srgb, ${tokens.bodyLit} 24%, transparent)`,
+      backgroundColor: `color-mix(in srgb, ${tokens.bodyShade} 40%, transparent)`,
       backgroundImage:
         "linear-gradient(180deg, rgb(255 255 255 / 0.3), rgb(255 255 255 / 0.05) 45%, rgb(0 0 0 / 0.2))",
       backdropFilter: "blur(5px) saturate(1.6)",
       boxShadow:
-        "inset 0 0.5px 0 rgb(255 255 255 / 0.7), inset 0 -0.5px 0 rgb(0 0 0 / 0.5), 0 7px 10px -3px rgb(0 0 0 / 0.75), 0 1px 2px rgb(0 0 0 / 0.6)",
+        "inset 0 0.5px 0 rgb(255 255 255 / 0.7), inset 0 -0.5px 0 rgb(0 0 0 / 0.5), 0 0 0 0.5px rgb(0 0 0 / 0.55), 0 7px 10px -3px rgb(0 0 0 / 0.75), 0 1px 2px rgb(0 0 0 / 0.6)",
     }),
   ),
   Style.when(When.motionSafe, { transition: "box-shadow 90ms ease-out" }),
   Style.when(held, {
     boxShadow:
-      "inset 0 0.5px 0 rgb(255 255 255 / 0.7), inset 0 -0.5px 0 rgb(0 0 0 / 0.5), 0 3px 5px -2px rgb(0 0 0 / 0.85), 0 0.5px 1px rgb(0 0 0 / 0.7)",
+      "inset 0 0.5px 0 rgb(255 255 255 / 0.7), inset 0 -0.5px 0 rgb(0 0 0 / 0.5), 0 0 0 0.5px rgb(0 0 0 / 0.55), 0 3px 5px -2px rgb(0 0 0 / 0.85), 0 0.5px 1px rgb(0 0 0 / 0.7)",
   }),
 );
 const line = part.pipe(

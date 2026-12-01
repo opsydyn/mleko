@@ -33,6 +33,7 @@ const baseBpm = 128;
 // Sixteenth notes at 120 beats a minute.
 const stepMs = 125;
 const transports = ["Run", "Stop"] as const;
+const killModes = ["Momentary", "Latching"] as const;
 const voices = ["BD", "SD", "LT", "MT", "HT", "RS", "CP", "CB", "CY", "OH", "CH"];
 const variations = ["A", "AB", "B"];
 const ranges = ["LO", "HI"];
@@ -271,6 +272,7 @@ const Message = UiSchema.TaggedEnum({
   PadHeld: { index: Schema.Number },
   PadReleased: { index: Schema.Number },
   Armed: { armed: Schema.Boolean },
+  PickedKillMode: { mode: Schema.Literals(killModes) },
   PickedInk: { ink: Schema.Literals(inkNames) },
   StepToggled: { index: Schema.Number, on: Schema.Boolean },
   PickedTransport: { transport: Schema.Literals(transports) },
@@ -306,6 +308,7 @@ const Stage = Html.component({
     length: Schema.Number,
     held: Schema.Boolean,
     armed: Schema.Boolean,
+    killMode: Schema.Literals(killModes),
     ink: Schema.Literals(inkNames),
     // The step sequencer: its pattern, where playback is, and time toward the next step.
     pattern: Schema.Array(Schema.Boolean),
@@ -337,6 +340,7 @@ const Stage = Html.component({
       length: story.length,
       held: false,
       armed: false,
+      killMode: "Momentary" as const,
       ink: "Material" as const,
       pattern: Array.from({ length: 16 }, (_, index) => index % 4 === 0 || index === 10),
       playhead: 0,
@@ -396,6 +400,8 @@ const Stage = Html.component({
         ...logged(`Killed { killed: ${killed} }`),
       }),
     PickedInk: ($, { ink }) => $.evolve({ ink }),
+    // Changing mode starts again with nothing thrown.
+    PickedKillMode: ($, { mode }) => $.evolve({ killMode: mode, held: false }),
     StepToggled: ($, { index, on }) =>
       $.evolve({
         pattern: (pattern) => pattern.map((step, at) => (at === index ? on : step)),
@@ -646,7 +652,11 @@ const Stage = Html.component({
                     : story.control === "Kill"
                       ? h.div.pipe(css(sizes.Kill)).children(
                           KillSwitch(h, {
-                            props: { label: story.label },
+                            props: {
+                              label: story.label,
+                              latching: model.killMode === "Latching",
+                              killed: model.held,
+                            },
                             onEmit: (event) =>
                               event._tag === "Armed"
                                 ? Message.Armed({ armed: event.armed })
@@ -741,6 +751,8 @@ const Stage = Html.component({
               // A Log taper has no meaning on a range that reaches zero.
               (taper) => taper === "Linear" || story.min > 0,
             ),
+          story.control === "Kill" &&
+            pick("Mode", killModes, model.killMode, (mode) => Message.PickedKillMode({ mode })),
           story.control === "Button" &&
             pick("Cue ring", ringNames, model.ring, (ring) => Message.PickedRing({ ring })),
           (story.control === "Steps" ||

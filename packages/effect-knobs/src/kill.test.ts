@@ -93,6 +93,55 @@ it("opens the cover at once when the user prefers reduced motion", () => {
   expect(model.lift).toBe(1);
 });
 
+// A latching switch is told whether it is thrown, as any controlled value is.
+const latched = (killed: boolean) => ({ killed });
+const runLatched = (
+  model: Model,
+  killed: boolean,
+  ...messages: ReadonlyArray<(typeof Message)["Type"]>
+) =>
+  messages.reduce(
+    (state, message) => {
+      const next = step(state.model, message, latched(killed));
+      return { model: next.model, events: [...state.events, ...next.events] };
+    },
+    { model, events: [] as ReadonlyArray<(typeof KillEvent)["Type"]> },
+  );
+
+it("throws a latching switch on one press and leaves it thrown on release", () => {
+  const { events } = runLatched(
+    armed(),
+    false,
+    Message.SwitchDown(),
+    Message.SwitchDown(),
+    Message.SwitchUp(),
+  );
+  expect(events).toEqual([KillEvent.Killed({ killed: true })]);
+});
+
+it("resets a thrown latching switch with a second press", () => {
+  const { events } = runLatched(armed(), true, Message.SwitchDown(), Message.SwitchUp());
+  expect(events).toEqual([KillEvent.Killed({ killed: false })]);
+});
+
+it("keeps the guard open over a thrown latch, whatever else happens", () => {
+  // Left alone for a long time, and with focus gone elsewhere: still open, still thrown.
+  const waited = runLatched(armed(), true, ...frames(autoCloseMs * 3), Message.Dismissed());
+  expect(waited.events).toEqual([]);
+  expect(waited.model.armed).toBe(true);
+});
+
+it("switches a thrown latch off when the guard is closed on it, as a real guard does", () => {
+  const { model, events } = runLatched(armed(), true, Message.CoverPressed());
+  expect(events).toEqual([KillEvent.Killed({ killed: false }), KillEvent.Armed({ armed: false })]);
+  expect(model.armed).toBe(false);
+});
+
+it("still closes an open guard by itself while the latch is not thrown", () => {
+  const { events } = runLatched(armed(), false, ...frames(autoCloseMs + 200));
+  expect(events).toEqual([KillEvent.Armed({ armed: false })]);
+});
+
 const props = { label: "Kill audio" };
 const cover = HtmlLocator.role("button", { name: "Kill audio guard" });
 const killSwitch = HtmlLocator.role("button", { name: "Kill audio", hidden: true });
@@ -137,5 +186,22 @@ it.effect("kills while the switch is held and stops on release", () =>
       .emitted(KillEvent.Killed({ killed: false }))
       .keydown(killSwitch, "Escape")
       .emitted(KillEvent.Armed({ armed: false }));
+  }),
+);
+
+it.effect("shows a thrown latch as pressed, and says so, without being held", () =>
+  Effect.gen(function* () {
+    const s = yield* HtmlScene.make(KillSwitch, { ...props, latching: true, killed: false });
+    s.click(cover)
+      .emitted(KillEvent.Armed({ armed: true }))
+      .expect(killSwitch)
+      .toHaveAttribute("aria-pressed", "false")
+      .fire(killSwitch, "pointerdown", pointer)
+      .emitted(KillEvent.Killed({ killed: true }))
+      .fire(killSwitch, "pointerup", pointer)
+      // The caller has accepted it: the switch stays down with no finger on it.
+      .props({ ...props, latching: true, killed: true })
+      .expect(killSwitch)
+      .toHaveAttributes({ "aria-pressed": "true", "data-pressed": "" });
   }),
 );

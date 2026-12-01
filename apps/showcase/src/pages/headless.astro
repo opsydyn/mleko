@@ -1,0 +1,42 @@
+---
+import { Code } from "astro:components";
+import Shell from "../layouts/Shell.astro";
+
+const usage = `HeadlessSlider(h, {
+  props: { ...balance, orientation: "Horizontal", travel: 240 },
+  onEmit: ({ value }) => Message.Slid({ value }),
+  view: (headlessSlider) =>
+    headlessSlider
+      .root(h.div)
+      .pipe(css(bar, Var.bind(at, headlessSlider.position)))
+      .children(h.div.pipe(css(thumb))),
+})`;
+---
+
+<Shell title="Headless parts" wide>
+  <h1>Headless parts</h1>
+  <p>
+    The controls without their skins. Each keeps its behaviour, which is the motion, the pointer
+    and keyboard handling, reduced motion and the ARIA, and hands you the numbers to draw from.
+    You supply every element. The three below are drawn flat by this page, with nothing from the
+    library's skins: drag them, or focus one and use the arrow keys.
+  </p>
+  <div data-headless></div>
+
+  <h2>Usage</h2>
+  <Code code={usage} lang="ts" theme="github-dark-default" />
+
+  <h2>Parts</h2>
+  <table>
+    <tbody>
+      <tr><th scope="row"><code>HeadlessSlider</code></th><td>A knob, fader or crossfader. <code>root</code> goes on your element; <code>position</code>, <code>from</code> and <code>to</code> run from 0 to 1 along the travel; <code>pressed</code> says it is held. Takes the knob's props, an <code>orientation</code> and the <code>travel</code> of a full drag in pixels. Emits <code>Changed</code>.</td></tr>
+      <tr><th scope="row"><code>HeadlessJogWheel</code></th><td><code>root</code>, the <code>angle</code> in turns, and <code>pressed</code>. Emits <code>Turned</code> and <code>Held</code>, and coasts when thrown.</td></tr>
+      <tr><th scope="row"><code>HeadlessPad</code></th><td><code>root</code>, <code>pressed</code>, and <code>flash</code>, which is how hard it was last struck, dying away. Emits <code>Struck</code>, <code>Held</code> and <code>Released</code>.</td></tr>
+    </tbody>
+  </table>
+</Shell>
+
+<script>
+  import { mountHeadless } from "../stage/headless";
+  mountHeadless();
+</script>

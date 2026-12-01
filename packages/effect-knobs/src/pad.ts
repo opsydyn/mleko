@@ -4,7 +4,7 @@ import { Style, Var, When } from "@pleat/core";
 import { css } from "@pleat/ui";
 import { Schema } from "effect";
 
-import { round } from "./control";
+import { round, type Div } from "./control";
 import { clamp } from "./motion";
 import { presses } from "./press";
 import { tokens } from "./skin";
@@ -203,6 +203,39 @@ const skin = {
   ),
 };
 
+export const subscriptions = (model: Model) => [
+  HtmlSubscription.onMediaQuery(reducedMotion, (reduced) => Message.Motion({ reduced })),
+  animating(model) && HtmlSubscription.onAnimationFrame((delta) => Message.Frame({ delta })),
+];
+
+/** A pad's semantics and input, put on an element of the caller's. */
+export function padOn(
+  element: Div<Message>,
+  props: { readonly label: string; readonly status: string },
+  model: Model,
+) {
+  const strike = Message.Struck({ velocity: 1 });
+  return element
+    .attrs({
+      role: "button",
+      tabindex: "0",
+      "aria-label": props.status === "" ? props.label : `${props.label}, ${props.status}`,
+    })
+    .attr("data-pressed", model.down === null ? undefined : "")
+    .onMount(
+      Strike().pipe(
+        Mount.map((press) =>
+          press._tag === "Down" ? Message.Struck({ velocity: press.value }) : Message.Lifted(),
+        ),
+      ),
+    )
+    .on("blur", Message.Lifted())
+    .on("keydown", ({ key }) => (key === " " || key === "Enter" ? strike : undefined), {
+      preventDefault: true,
+    })
+    .on("keyup", ({ key }) => (key === " " || key === "Enter" ? Message.Lifted() : undefined));
+}
+
 export const Pad = Html.component({
   name: "Pad",
   props: Schema.Struct({
@@ -222,36 +255,13 @@ export const Pad = Html.component({
     const next = step($.model, message);
     return $.set(next.model).emit(...next.events);
   },
-  subscriptions: ({ model }) => [
-    HtmlSubscription.onMediaQuery(reducedMotion, (reduced) => Message.Motion({ reduced })),
-    animating(model) && HtmlSubscription.onAnimationFrame((delta) => Message.Frame({ delta })),
-  ],
+  subscriptions: ({ model }) => subscriptions(model),
   view: (h, model) => {
-    const { label, status, lit: isLit } = h.props;
     const down = model.down === null ? undefined : "";
-    const glowing = isLit ? "" : undefined;
-    const strike = Message.Struck({ velocity: 1 });
-    return h.div
-      .attrs({
-        role: "button",
-        tabindex: "0",
-        "aria-label": status === "" ? label : `${label}, ${status}`,
-      })
+    const glowing = h.props.lit ? "" : undefined;
+    return padOn(h.div, h.props, model)
       .attr("data-lit", glowing)
-      .attr("data-pressed", down)
       .pipe(css(skin.root, Var.bind(color, h.props.color), Var.bind(flash, round(model.flash))))
-      .onMount(
-        Strike().pipe(
-          Mount.map((press) =>
-            press._tag === "Down" ? Message.Struck({ velocity: press.value }) : Message.Lifted(),
-          ),
-        ),
-      )
-      .on("blur", Message.Lifted())
-      .on("keydown", ({ key }) => (key === " " || key === "Enter" ? strike : undefined), {
-        preventDefault: true,
-      })
-      .on("keyup", ({ key }) => (key === " " || key === "Enter" ? Message.Lifted() : undefined))
       .children(
         h.div.pipe(css(skin.well)),
         h.div.attr("data-lit", glowing).attr("data-pressed", down).pipe(css(skin.spill)),

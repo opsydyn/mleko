@@ -4,7 +4,7 @@ import { Style, Var, When } from "@pleat/core";
 import { css } from "@pleat/ui";
 import { Schema } from "effect";
 
-import { round } from "./control";
+import { round, type Div } from "./control";
 import { presses } from "./press";
 import { tokens, turn } from "./skin";
 
@@ -279,6 +279,49 @@ const skin = {
   ),
 };
 
+export const subscriptions = (model: Model) => [
+  HtmlSubscription.onMediaQuery(reducedMotion, (reduced) => Message.Motion({ reduced })),
+  (model.drag !== null || model.velocity !== 0) &&
+    HtmlSubscription.onAnimationFrame((delta) => Message.Frame({ delta })),
+];
+
+/** A jog wheel's semantics and input, put on an element of the caller's. */
+export const jogOn = (
+  element: Div<Message>,
+  props: { readonly label: string; readonly valueText: string },
+  model: Model,
+) =>
+  element
+    .attrs({
+      role: "spinbutton",
+      tabindex: "0",
+      "aria-roledescription": "jog wheel",
+      "aria-label": props.label,
+      "aria-valuetext": props.valueText,
+    })
+    .attr("data-pressed", model.drag === null ? undefined : "")
+    .onMount(
+      Grab().pipe(
+        Mount.map((press) =>
+          press._tag === "Down"
+            ? Message.Grabbed()
+            : press._tag === "Move"
+              ? Message.Swept({ turns: press.value })
+              : Message.Released(),
+        ),
+      ),
+    )
+    .on(
+      "keydown",
+      ({ key, shift }) => {
+        const turns = nudges[key];
+        return turns === undefined
+          ? undefined
+          : Message.Nudged({ turns: shift ? turns / 10 : turns });
+      },
+      { preventDefault: true },
+    );
+
 export const JogWheel = Html.component({
   name: "JogWheel",
   props: Schema.Struct({
@@ -297,44 +340,11 @@ export const JogWheel = Html.component({
     const [first, ...rest] = next.events;
     return first === undefined ? set : set.emit(first, ...rest);
   },
-  subscriptions: ({ model }) => [
-    HtmlSubscription.onMediaQuery(reducedMotion, (reduced) => Message.Motion({ reduced })),
-    (model.drag !== null || model.velocity !== 0) &&
-      HtmlSubscription.onAnimationFrame((delta) => Message.Frame({ delta })),
-  ],
+  subscriptions: ({ model }) => subscriptions(model),
   view: (h, model) => {
     const pressed = model.drag === null ? undefined : "";
-    return h.div
-      .attrs({
-        role: "spinbutton",
-        tabindex: "0",
-        "aria-roledescription": "jog wheel",
-        "aria-label": h.props.label,
-        "aria-valuetext": h.props.valueText,
-      })
-      .attr("data-pressed", pressed)
+    return jogOn(h.div, h.props, model)
       .pipe(css(skin.root, Var.bind(turn, round(model.angle))))
-      .onMount(
-        Grab().pipe(
-          Mount.map((press) =>
-            press._tag === "Down"
-              ? Message.Grabbed()
-              : press._tag === "Move"
-                ? Message.Swept({ turns: press.value })
-                : Message.Released(),
-          ),
-        ),
-      )
-      .on(
-        "keydown",
-        ({ key, shift }) => {
-          const turns = nudges[key];
-          return turns === undefined
-            ? undefined
-            : Message.Nudged({ turns: shift ? turns / 10 : turns });
-        },
-        { preventDefault: true },
-      )
       .children(
         h.div.pipe(css(skin.rim)),
         h.div.attr("data-pressed", pressed).pipe(css(skin.glow)),

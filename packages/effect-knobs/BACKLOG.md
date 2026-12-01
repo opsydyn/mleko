@@ -6,11 +6,13 @@ Controls and improvements not yet built. Each entry says what it is for and what
 
 Everything found by comparing the library against a Roland TR-808's front panel is now built: the indicator LED, the step key and sixteen-step row, the rotary selector, the toggle switch, the push button, and the scale printed round a knob. The level meter, which was in the original plan and is not an 808 part, is built too. The 808's many level, tone, decay and tuning knobs are the knob as built, in other sizes and cap colours.
 
+## Built since
+
+- **Headless parts.** `HeadlessSlider`, `HeadlessJogWheel` and `HeadlessPad` keep the behaviour and hand the caller a `root` part and the numbers to draw from. The drawn knob, fader, jog wheel and pad run the same code. The showcase's Headless parts page draws all three with its own markup.
+- **Surfaces.** The fader's cap is smoked glass with a dark edge, so it reads on cream as well as graphite. The grain of each finish is generated noise, drawn out sideways for brushed and satin.
+- **A latching kill switch.** `latching` and `killed` props: one press throws it, and it stays thrown until pressed again or the guard is closed on it.
+
 ## Open
 
-Noted while building the controls:
-
-- **Headless parts.** `Knob`, `Fader`, `JogWheel` and `Pad` draw their own skins. A `parts` form would let a caller supply the markup and keep the behaviour.
-- **Distribution.** Publish as a package, or offer copy-the-source installs as a registry. Not decided.
-- **Surfaces, what is left.** Panels, sections, insets and legends are built, with three finishes and four colourways, and the showcase's full deck is laid out on them. The player's transport is on a panel too. Still to do: give light colourways a fader cap that stands out, since the glass cap is pale on cream; and try a generated noise texture for the grain, which is drawn with CSS gradients for now.
-- **A latching kill switch.** The one built is momentary: it kills only while held. A latching form would stay thrown until reset and needs a `killed` prop from the caller.
+- **Distribution, last.** Everything else here is closed, so this is next. Copy-as-source was chosen on 1 December 2026 and then set aside the same day: the controls share so much code that copying one means copying the core, and the ergonomics and developer experience of that may be worse than a package. The current leaning is a package. Either way it needs Pleat and Effect UI available from a registry, which today they are not.
+- **Headless forms of the other controls.** Only the slider, jog wheel and pad have one. The kill switch, selector, toggle, push button and step row draw their own skins.

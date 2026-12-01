@@ -1,4 +1,4 @@
-import { Mount, UiSchema } from "@effect/ui";
+import { Mount, UiSchema, type View } from "@effect/ui";
 import { type Html, HtmlSubscription } from "@effect/ui/html";
 import { Effect, Queue, Schema, Stream } from "effect";
 
@@ -200,15 +200,26 @@ export const Wheel = Mount.makeStream("ControlWheel", {}, (node: HTMLElement) =>
 );
 
 // The focusable slider element with its semantics and input, ready for a skin.
-export function slider(
+export const slider = (
   h: Html.H<Message>,
+  props: ControlProps,
+  model: Model,
+  orientation: Orientation,
+) => sliderOn(h.div, props, model, orientation);
+
+/** A `div` being built: one of ours from `h.div`, or one a caller hands to a part. */
+export type Div<M> = Html.H<M>["div"] extends View.Shorthand<infer Element> ? Element : never;
+
+/** A slider's semantics and input, put on an element of the caller's. */
+export function sliderOn(
+  element: Div<Message>,
   props: ControlProps,
   model: Model,
   orientation: Orientation,
 ) {
   const along = ({ x, y }: { readonly x: number; readonly y: number }) =>
     orientation === "Horizontal" ? x : -y;
-  return h.div
+  return element
     .attrs({
       role: "slider",
       tabindex: "0",
