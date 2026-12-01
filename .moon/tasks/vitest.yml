@@ -1,0 +1,16 @@
+# A project with tests runs only its own, so an edit elsewhere leaves them cached.
+# vitest is configured once, for the workspace, so the task runs from the root and
+# names the project's folder. A project that imports another adds that one's sources
+# to `inputs` in its own moon.yml.
+inheritedBy:
+  tags: ['vitest']
+tasks:
+  test:
+    description: this project's unit and scene tests
+    script: vitest run --config apps/playground/vitest.config.ts $projectSource/
+    inputs:
+      - '**/*'
+      - '/apps/playground/vitest.config.ts'
+      - '/apps/playground/pleat.ts'
+    options:
+      runFromWorkspaceRoot: true

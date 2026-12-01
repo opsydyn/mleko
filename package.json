@@ -18,7 +18,7 @@
     "gpu": "bun run build && playwright test --config apps/playground/playwright.config.ts",
     "knobs:pack-check": "bun packages/effect-knobs/pack-check.ts",
     "dead-code": "fallow dead-code",
-    "check": "moon run root:typecheck root:lint root:format root:dead-code root:test root:gpu showcase:build effect-knobs:pack-check",
+    "check": "moon run root:typecheck root:lint root:format root:dead-code :test playground:gpu showcase:build effect-knobs:pack-check",
     "preview": "vite preview apps/playground",
     "showcase": "bun run --cwd apps/showcase dev",
     "showcase:build": "bun run --cwd apps/showcase build"

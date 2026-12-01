@@ -1,8 +1,18 @@
-language: typescript
+tags: ["vitest"]
+
 tasks:
-  verify:
-    command: "bun run check"
+  test:
+    # The packages it imports, without their own tests.
+    inputs:
+      - "/packages/*/src/**/*"
+      - "!/packages/*/src/**/*.test.ts"
+  gpu:
+    description: the playground built and driven in Chrome with WebGPU
+    script: vite build apps/playground && playwright test --config apps/playground/playwright.config.ts
+    # Everything the page is built from. A package's tests are not part of it.
+    inputs:
+      - "**/*"
+      - "/packages/*/src/**/*"
+      - "!/packages/*/src/**/*.test.ts"
     options:
       runFromWorkspaceRoot: true
-      cache: false
-      runInCI: false

@@ -1,4 +1,5 @@
-# The repository root as a moon project: the checks that cover every file. A root
+# The repository root as a moon project: the checks that cover every file. Tests and
+# the browser run belong to the projects they exercise. A root
 # project's default inputs leave out the repository's files, so each task names them.
 tasks:
   typecheck:
@@ -17,11 +18,3 @@ tasks:
     description: fallow, for files, exports and dependencies nothing uses
     script: fallow dead-code
     inputs: ['/packages/**/*', '/apps/**/*', '/verification/native/*.ts', '/.fallowrc.json']
-  test:
-    description: unit and scene tests
-    script: vitest run --config apps/playground/vitest.config.ts
-    inputs: ['/packages/**/*', '/apps/playground/**/*']
-  gpu:
-    description: the playground built and driven in Chrome with WebGPU
-    script: vite build apps/playground && playwright test --config apps/playground/playwright.config.ts
-    inputs: ['/packages/**/*', '/apps/playground/**/*']

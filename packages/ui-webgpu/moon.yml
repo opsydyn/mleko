@@ -1,0 +1,5 @@
+tags: ["vitest"]
+
+tasks:
+  test:
+    inputs: ["/packages/webgpu/src/**/*"]
