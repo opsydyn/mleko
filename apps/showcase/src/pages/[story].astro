@@ -1,4 +1,5 @@
 ---
+import { Code } from "astro:components";
 import Shell from "../layouts/Shell.astro";
 import { stories, type Story } from "../stories";
 
@@ -17,7 +18,7 @@ const { story } = Astro.props;
   <div data-stage={story.slug} data-panel="true"></div>
 
   <h2>Usage</h2>
-  <pre><code>{story.usage}</code></pre>
+  <Code code={story.usage} lang="ts" theme="github-dark-default" />
 
   <h2>Input</h2>
   <table>

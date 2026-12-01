@@ -157,6 +157,10 @@ const links = [
     font: 13px/1.6 ui-monospace, monospace;
     color: #d6d3cb;
   }
+  /* Highlighted examples keep the page's panel colour, not the theme's own. */
+  pre.astro-code {
+    background-color: #17181b !important;
+  }
   kbd {
     padding: 1px 6px;
     border: 1px solid #34363b;
