@@ -17,8 +17,21 @@ import { openGraphSession } from "@widmo/webgpu";
 import { localTrack } from "@widmo/audio";
 import presetUrl from "../../../verification/fixtures/first-light.milk?url&no-inline";
 import traceUrl from "../../../verification/reference/signals.f32?url";
-import { Knob } from "effect-knobs";
-import { button, dial, dialKnob, picker, pickerInput, pickers, transport } from "./controls.css";
+import { Fader, JogWheel, Knob } from "effect-knobs";
+import {
+  button,
+  dial,
+  dials,
+  dialFader,
+  dialJog,
+  dialKnob,
+  dialValue,
+  picker,
+  pickerInput,
+  pickers,
+  transport,
+  transportMain,
+} from "./controls.css";
 const Action = UiSchema.TaggedEnum({
   Pause: {},
   Resume: {},
@@ -28,19 +41,40 @@ const Action = UiSchema.TaggedEnum({
   Audio: { files: Schema.Array(Schema.instanceOf(File)) },
   Preset: { files: Schema.Array(Schema.instanceOf(File)) },
   Zoom: { value: Schema.Number },
+  Level: { value: Schema.Number },
+  Filter: { value: Schema.Number },
+  // Seconds to move the playhead by, from the jog wheel.
+  Scrub: { seconds: Schema.Number },
 });
+// How much of the track one turn of the jog wheel covers.
+const secondsPerTurn = 1.8;
+const filterText = (value: number) =>
+  value === 0
+    ? "Off"
+    : (value < 0 ? "Low-pass " : "High-pass ") + Math.round(Math.abs(value) * 100) + "%";
 const Controls = Html.component({
   name: "Transport",
   message: Action,
   events: Action,
-  model: Schema.Struct({ zoom: Schema.Number }),
+  model: Schema.Struct({ zoom: Schema.Number, level: Schema.Number, filter: Schema.Number }),
   props: Schema.Struct({ track: Schema.String }),
 }).make({
-  init: () => ({ zoom: 1 }),
-  update: ($, a) => (a._tag === "Zoom" ? $.evolve({ zoom: a.value }).emit(a) : $.emit(a)),
+  init: () => ({ zoom: 1, level: 1, filter: 0 }),
+  update: ($, a) => {
+    switch (a._tag) {
+      case "Zoom":
+        return $.evolve({ zoom: a.value }).emit(a);
+      case "Level":
+        return $.evolve({ level: a.value }).emit(a);
+      case "Filter":
+        return $.evolve({ filter: a.value }).emit(a);
+      default:
+        return $.emit(a);
+    }
+  },
   view: (h, model) =>
     h.div.class(transport).children(
-      h.div(
+      h.div.class(transportMain).children(
         h.div.class(pickers).children(
           h.label.class(picker).children(
             "MP3 audio",
@@ -74,22 +108,78 @@ const Controls = Html.component({
         h.button.class(button).on("click", Action.Reset()).children("Reset"),
         h.button.class(button).on("click", Action.Close()).children("Close session"),
       ),
-      h.div.class(dial).children(
-        h.div.class(dialKnob).children(
-          Knob(h, {
-            props: {
-              label: "Zoom",
-              valueText: model.zoom.toFixed(3) + "×",
-              value: model.zoom,
-              min: 0.94,
-              max: 1.06,
-              rest: 1,
-              taper: "Linear",
-            },
-            onEmit: ({ value }) => Action.Zoom({ value }),
-          }),
+      h.div.class(dials).children(
+        h.div.class(dial).children(
+          h.div.class(dialJog).children(
+            JogWheel(h, {
+              props: { label: "Scrub", valueText: h.props.track || "No track loaded" },
+              onEmit: (event) =>
+                event._tag === "Turned"
+                  ? Action.Scrub({ seconds: event.turns * secondsPerTurn })
+                  : undefined,
+            }),
+          ),
+          h.span("Scrub"),
+          h.span.class(dialValue).children(h.props.track ? "Track" : "No track"),
         ),
-        h.span("Zoom " + model.zoom.toFixed(3) + "×"),
+        h.div.class(dial).children(
+          h.div.class(dialKnob).children(
+            Knob(h, {
+              key: "filter",
+              props: {
+                label: "Filter",
+                valueText: filterText(model.filter),
+                value: model.filter,
+                min: -1,
+                max: 1,
+                rest: 0,
+                taper: "Linear",
+              },
+              onEmit: ({ value }) => Action.Filter({ value }),
+            }),
+          ),
+          h.span("Filter"),
+          h.span.class(dialValue).children(filterText(model.filter)),
+        ),
+        h.div.class(dial).children(
+          h.div.class(dialFader).children(
+            Fader(h, {
+              props: {
+                label: "Level",
+                valueText: Math.round(model.level * 100) + "%",
+                value: model.level,
+                min: 0,
+                max: 1,
+                rest: 1,
+                taper: "Linear",
+                orientation: "Vertical",
+                length: 96,
+              },
+              onEmit: ({ value }) => Action.Level({ value }),
+            }),
+          ),
+          h.span("Level"),
+          h.span.class(dialValue).children(Math.round(model.level * 100) + "%"),
+        ),
+        h.div.class(dial).children(
+          h.div.class(dialKnob).children(
+            Knob(h, {
+              key: "zoom",
+              props: {
+                label: "Zoom",
+                valueText: model.zoom.toFixed(3) + "×",
+                value: model.zoom,
+                min: 0.94,
+                max: 1.06,
+                rest: 1,
+                taper: "Linear",
+              },
+              onEmit: ({ value }) => Action.Zoom({ value }),
+            }),
+          ),
+          h.span("Zoom"),
+          h.span.class(dialValue).children(model.zoom.toFixed(3) + "×"),
+        ),
       ),
     ),
 });
@@ -114,7 +204,9 @@ export const showFirstLight = (
     const perturb = query.get("control") ?? "none";
     const allowed: readonly string[] = ["none", "swap", "freeze", "clear", "tint"];
     let context: AudioContext | undefined, track: ReturnType<typeof localTrack> | undefined;
-    let zoomTrim = 1;
+    let zoomTrim = 1,
+      level = 1,
+      filter = 0;
     const properties = (preset: MilkPreset) => ({
       ...waveStyle(preset),
       input: firstLightInput(
@@ -184,6 +276,9 @@ export const showFirstLight = (
         track?.pause();
         session.pause();
         track = next;
+        // A newly loaded track takes up the controls as they stand.
+        next.setLevel(level);
+        next.setFilter(filter);
         trackName = file.name;
         session.reset();
         session.step();
@@ -261,6 +356,17 @@ export const showFirstLight = (
               break;
             case "Zoom":
               zoomTrim = a.value;
+              break;
+            case "Level":
+              level = a.value;
+              track?.setLevel(level);
+              break;
+            case "Filter":
+              filter = a.value;
+              track?.setFilter(filter);
+              break;
+            case "Scrub":
+              track?.scrub(a.seconds);
               break;
             case "Reset": {
               const running = session.stats().running;

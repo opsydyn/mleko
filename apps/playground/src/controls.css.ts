@@ -44,7 +44,16 @@ export const presetDropHint = style({
   fontSize: "clamp(1rem, 3vw, 2rem)",
 });
 
-export const transport = style({ display: "flex", alignItems: "center", gap: "1.5rem" });
+export const transport = style({
+  display: "flex",
+  alignItems: "flex-end",
+  justifyContent: "space-between",
+  flexWrap: "wrap",
+  gap: "1rem 1.5rem",
+});
+// The pickers and buttons give way first, so the dials stay beside them.
+export const transportMain = style({ flex: "1 1 18rem", minWidth: 0 });
+export const dials = style({ display: "flex", alignItems: "flex-end", gap: ".25rem" });
 export const dial = style({
   display: "grid",
   justifyItems: "center",
@@ -52,5 +61,12 @@ export const dial = style({
   fontSize: ".75rem",
   fontVariantNumeric: "tabular-nums",
   whiteSpace: "nowrap",
+  // A fixed width, so a readout changing length cannot move the controls about.
+  width: "6.5rem",
+  textAlign: "center",
+  userSelect: "none",
 });
+export const dialValue = style({ color: "#e8e5dd" });
 export const dialKnob = style({ width: 64 });
+export const dialJog = style({ width: 84 });
+export const dialFader = style({ width: 34 });
