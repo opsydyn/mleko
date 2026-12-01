@@ -2,7 +2,7 @@ import { Html } from "@effect/ui/html";
 import { HtmlLocator, HtmlScene } from "@effect/ui/html/testing";
 import { Locator, Story } from "@effect/ui/testing";
 import { expect, it } from "@effect/vitest";
-import { Effect, Boolean as Bool } from "effect";
+import { Effect, Boolean as Bool, Match } from "effect";
 
 import { ButtonEvent } from "./button.ts";
 import { ChoiceEvent, init as initChoice } from "./choice.ts";
@@ -16,7 +16,7 @@ import {
   HeadlessSlider,
   HeadlessStepRow,
 } from "./headless.ts";
-import { Grab, init as initJog, JogEvent } from "./jog.ts";
+import { Grab, init as initJog, JogEvent, Message as JogMessage, step as jogStep } from "./jog.ts";
 import { KillEvent } from "./kill.ts";
 import { PadEvent, Strike } from "./pad.ts";
 import { StepEvent, StepFocus } from "./steps.ts";
@@ -273,5 +273,160 @@ it.effect("guards a caller's own kill switch until its cover is opened", () =>
       .emitted(KillEvent.Killed({ killed: true }))
       .fire(button, "pointerup", pointer)
       .emitted(KillEvent.Killed({ killed: false }));
+  }),
+);
+
+// Where a moving part is drawn, as a word a test can wait for.
+const reducedMotion = "(prefers-reduced-motion: reduce)";
+const whereabouts = (at: number, from: number, to: number) =>
+  Match.value(at).pipe(
+    Match.when(from, () => "start"),
+    Match.when(to, () => "end"),
+    Match.orElse(() => "between"),
+  );
+const said = HtmlLocator.role("status");
+
+it.effect(
+  "a headless slider starts on its value and springs to a new one, unless motion is reduced",
+  () =>
+    Effect.gen(function* () {
+      const props = { ...gain, value: 6 };
+      const view = {
+        elements: Html,
+        view: (headlessSlider: { position: number; root: (element: any) => any }, h: any) =>
+          headlessSlider
+            .root(h.div)
+            .children(h.output.children(whereabouts(headlessSlider.position, 0.6, 1))),
+      };
+      const s = yield* HtmlScene.make(HeadlessSlider, props, view);
+      s.expectMount(Wheel());
+      s.expect(said).toHaveText("start");
+      // Its owner moves it: one frame on, it is on its way and not yet there.
+      s.props({ ...props, value: 10 })
+        .frame(16)
+        .expect(said)
+        .toHaveText("between");
+      // With reduced motion it is simply there.
+      s.mediaQuery(reducedMotion, true).frame(16).expect(said).toHaveText("end");
+    }),
+);
+
+it.effect(
+  "a headless selector starts on its option and springs to a new one, unless motion is reduced",
+  () =>
+    Effect.gen(function* () {
+      const props = { ...deck, value: "C" };
+      const s = yield* HtmlScene.make(HeadlessChoice, props, {
+        elements: Html,
+        view: (headlessChoice, h) =>
+          headlessChoice
+            .root(h.div)
+            .children(h.output.children(whereabouts(headlessChoice.position, 2, 0))),
+      });
+      s.expect(said).toHaveText("start");
+      s.props({ ...props, value: "A" })
+        .frame(16)
+        .expect(said)
+        .toHaveText("between");
+      s.mediaQuery(reducedMotion, true).frame(16).expect(said).toHaveText("end");
+    }),
+);
+
+it.effect(
+  "a headless pad flashes when struck and fades over frames, unless motion is reduced",
+  () =>
+    Effect.gen(function* () {
+      const pad = HtmlLocator.role("button", { name: "Cue" });
+      const view = {
+        elements: Html,
+        view: (headlessPad: { flash: number; root: (element: any) => any }, h: any) =>
+          headlessPad.root(h.div).children(h.output.children(whereabouts(headlessPad.flash, 1, 0))),
+      };
+      const s = yield* HtmlScene.make(HeadlessPad, { label: "Cue", status: "" }, view);
+      s.expectMount(Strike());
+      s.keydown(pad, " ")
+        .emitted(PadEvent.Struck({ velocity: 1 }))
+        .expect(said)
+        .toHaveText("start")
+        .frame(16)
+        .expect(said)
+        .toHaveText("between");
+      // Someone who has asked for less motion gets no flash at all.
+      s.mediaQuery(reducedMotion, true).expect(said).toHaveText("end");
+    }),
+);
+
+it.effect(
+  "a headless kill switch's guard swings open over frames, and at once when motion is reduced",
+  () =>
+    Effect.gen(function* () {
+      const guard = HtmlLocator.role("button", { name: "Kill audio guard" });
+      const view = {
+        elements: Html,
+        view: (headlessKillSwitch: any, h: any) =>
+          headlessKillSwitch
+            .root(h.div)
+            .children(
+              headlessKillSwitch.button(h.button),
+              headlessKillSwitch.guard(h.button),
+              h.output.children(whereabouts(headlessKillSwitch.lift, 0, 1)),
+            ),
+      };
+      const s = yield* HtmlScene.make(HeadlessKillSwitch, { label: "Kill audio" }, view);
+      s.expect(said).toHaveText("start");
+      s.click(guard)
+        .emitted(KillEvent.Armed({ armed: true }))
+        .frame(16)
+        .expect(said)
+        .toHaveText("between");
+      s.mediaQuery(reducedMotion, true).frame(16).expect(said).toHaveText("end");
+    }),
+);
+
+it.effect("a headless jog wheel coasts after a throw, and a headless step row follows focus", () =>
+  Effect.gen(function* () {
+    const wheel = yield* HtmlScene.make(
+      HeadlessJogWheel,
+      { label: "Jog", valueText: "" },
+      { elements: Html, view: (headlessJogWheel, h) => headlessJogWheel.root(h.div) },
+    );
+    wheel.expectMount(Grab());
+    // What the wheel's own logic says a quarter turn in a tenth of a second, let go, does
+    // a frame later: it has been thrown, so it turns on.
+    const thrown = [
+      JogMessage.Grabbed(),
+      JogMessage.Swept({ turns: 0.25 }),
+      JogMessage.Frame({ delta: 100 }),
+      JogMessage.Released(),
+    ].reduce((model, message) => jogStep(model, message).model, initJog());
+    const [coasted] = jogStep(thrown, JogMessage.Frame({ delta: 16 })).events;
+    expect(coasted).toMatchObject({ _tag: "Turned" });
+    wheel
+      .mounted(Grab, { _tag: "Down", value: null })
+      .emitted(JogEvent.Held({ held: true }))
+      .mounted(Grab, { _tag: "Move", value: 0.25 })
+      .emitted(JogEvent.Turned({ turns: 0.25 }))
+      .frame(100)
+      .mounted(Grab, { _tag: "Up" })
+      .emitted(JogEvent.Held({ held: false }))
+      .frame(16)
+      .emitted(coasted!);
+
+    const props = { label: "Bass drum", steps: [true, false, false] };
+    const row = yield* HtmlScene.make(HeadlessStepRow, props, {
+      elements: Html,
+      view: (headlessStepRow, h) =>
+        headlessStepRow
+          .root(h.div)
+          .children(
+            props.steps.map((_, index) => headlessStepRow.step(h.button.key(`${index}`), index)),
+          ),
+    });
+    row.expectMount(StepFocus());
+    // The arrow keys moved focus to the third step, so Tab now returns there.
+    row
+      .mounted(StepFocus, 2)
+      .expect(HtmlLocator.role("button", { name: "Step 3, off" }))
+      .toHaveAttribute("tabindex", "0");
   }),
 );
