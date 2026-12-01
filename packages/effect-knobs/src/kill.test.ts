@@ -205,3 +205,18 @@ it.effect("shows a thrown latch as pressed, and says so, without being held", ()
       .toHaveAttributes({ "aria-pressed": "true", "data-pressed": "" });
   }),
 );
+
+it.effect("lets go of a held switch when focus moves off it, even onto its own guard", () =>
+  Effect.gen(function* () {
+    const s = yield* HtmlScene.make(KillSwitch, props);
+    s.click(cover)
+      .emitted(KillEvent.Armed({ armed: true }))
+      .keydown(killSwitch, "Enter")
+      .emitted(KillEvent.Killed({ killed: true }))
+      // The key is released over the guard, where the switch cannot hear it.
+      .fire(killSwitch, "blur")
+      .emitted(KillEvent.Killed({ killed: false }))
+      .expect(killSwitch)
+      .toHaveAttribute("data-pressed", false);
+  }),
+);

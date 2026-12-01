@@ -137,7 +137,8 @@ export const velocityOf = (hit: Hit) =>
 
 // Force and the place of the hit are only known to the element, so the press is
 // read there.
-export const Strike = Mount.makeStream("PadStrike", {}, (node: HTMLElement) =>
+/** Presses on `node`, each with how hard it was hit. */
+export const strikes = (node: HTMLElement) =>
   presses(node, (event, box) =>
     velocityOf({
       pointerType: event.pointerType,
@@ -147,8 +148,8 @@ export const Strike = Mount.makeStream("PadStrike", {}, (node: HTMLElement) =>
       halfWidth: box.width / 2,
       halfHeight: box.height / 2,
     }),
-  ),
-);
+  );
+export const Strike = Mount.makeStream("PadStrike", {}, strikes);
 
 const color = Var.string("pad-color");
 const flash = Var.number("pad-flash");

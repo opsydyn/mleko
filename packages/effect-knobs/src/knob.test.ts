@@ -144,3 +144,13 @@ it.effect("changes the value from the scroll wheel", () =>
     s.expectMount(Wheel()).mounted(Wheel, 0.02).emitted(changed(0.52));
   }),
 );
+
+it.effect("states its value to assistive technology without arithmetic noise", () =>
+  Effect.gen(function* () {
+    // A fiftieth of 24 dB above zero is 0.4800000000000004 in floating point.
+    const noisy = { ...props, min: -12, max: 12, rest: 0, value: -12 + 24 * 0.52 };
+    const s = yield* HtmlScene.make(Knob, noisy);
+    s.expectMount(Wheel());
+    s.expect(slider).toHaveAttribute("aria-valuenow", "0.48");
+  }),
+);

@@ -54,7 +54,7 @@ export const Model = Schema.Struct({
 });
 export type Model = (typeof Model)["Type"];
 
-const fineRatio = 8;
+export const fineRatio = 8;
 const detentWidth = 0.025;
 const reducedMotion = "(prefers-reduced-motion: reduce)";
 
@@ -222,7 +222,8 @@ export const wheelTravel = (turn: WheelTurn) =>
 
 // The wheel adjusts a control only while it has focus. A page full of controls must
 // still scroll when the pointer happens to pass over one.
-export const Wheel = Mount.makeStream("ControlWheel", {}, (node: HTMLElement) =>
+/** The travel a wheel asks for, a frame at a time, while `node` has focus. */
+export const wheelTurns = (node: HTMLElement) =>
   Stream.callback<number>((queue) =>
     listening(() => {
       let pending = 0;
@@ -261,8 +262,8 @@ export const Wheel = Mount.makeStream("ControlWheel", {}, (node: HTMLElement) =>
         node.removeEventListener("wheel", wheel);
       };
     }),
-  ),
-);
+  );
+export const Wheel = Mount.makeStream("ControlWheel", {}, wheelTurns);
 
 // The focusable slider element with its semantics and input, ready for a skin.
 export const slider = (
@@ -315,7 +316,8 @@ export function sliderOn(
       "aria-orientation": ariaOrientation(orientation),
       "aria-valuemin": String(props.min),
       "aria-valuemax": String(props.max),
-      "aria-valuenow": String(props.value),
+      // Spoken and read by tools, so without the noise arithmetic leaves in its last digits.
+      "aria-valuenow": String(Number(props.value.toPrecision(12))),
       "aria-valuetext": props.valueText,
     })
     .attr("data-pressed", pressed(model))

@@ -83,7 +83,8 @@ const fraction = (event: PointerEvent, node: HTMLElement) => {
   );
 };
 // The bar's position on screen is only known to the element, so presses are read there.
-export const Seek = Mount.makeStream("WaveformSeek", {}, (node: HTMLElement) => {
+/** Presses on `node`, with where along it the pointer is. */
+export const seeks = (node: HTMLElement) => {
   let latest: number | undefined;
   return presses(node, (event) => fraction(event, node), {
     move(event) {
@@ -95,7 +96,8 @@ export const Seek = Mount.makeStream("WaveformSeek", {}, (node: HTMLElement) => 
       return value;
     },
   });
-});
+};
+export const Seek = Mount.makeStream("WaveformSeek", {}, seeks);
 
 const nudges: Readonly<Record<string, number>> = {
   ArrowRight: 0.01,

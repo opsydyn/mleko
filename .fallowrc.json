@@ -5,11 +5,20 @@
     "packages/effect-knobs/pack-check.ts",
     "packages/effect-knobs/declarations.ts"
   ],
-  "ignorePatterns": ["packages/effect-knobs/fixture/**"],
+  "ignorePatterns": [
+    "packages/effect-knobs/fixture/**"
+  ],
   "workspaces": {
-    "patterns": ["packages/*", "apps/playground", "apps/showcase"]
+    "patterns": [
+      "packages/*",
+      "apps/playground",
+      "apps/showcase"
+    ]
   },
   "rules": {
     "duplicate-exports": "off"
-  }
+  },
+  "ignoreDependencies": [
+    "mutant-cafe"
+  ]
 }

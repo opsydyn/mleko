@@ -318,6 +318,8 @@ export function killButtonOn(
       })
       .on("pointerup", Message.SwitchUp())
       .on("pointercancel", Message.SwitchUp())
+      // A key let go somewhere else is never heard here, so losing focus lets go too.
+      .on("blur", Message.SwitchUp())
       .on(
         "keydown",
         ({ key }) =>

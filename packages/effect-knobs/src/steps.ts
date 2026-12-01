@@ -42,7 +42,8 @@ const unlessMissing = (index: number) =>
 
 // Moving focus is work on the page itself, so it is done where the keys are. The row
 // is told which step now has focus so that Tab returns to it.
-export const StepFocus = Mount.makeStream("StepFocus", {}, (node: HTMLElement) =>
+/** The step that takes focus as the arrow keys move it along the row in `node`. */
+export const stepFocus = (node: HTMLElement) =>
   Stream.callback<number>((queue) =>
     listening(() => {
       const keydown = (event: KeyboardEvent) => {
@@ -64,8 +65,8 @@ export const StepFocus = Mount.makeStream("StepFocus", {}, (node: HTMLElement) =
       node.addEventListener("keydown", keydown);
       return () => node.removeEventListener("keydown", keydown);
     }),
-  ),
-);
+  );
+export const StepFocus = Mount.makeStream("StepFocus", {}, stepFocus);
 
 // Four to a group, coloured the way a sixteen-step row usually is.
 const palette = ["#d9482f", "#e9822c", "#e9c53c", "#e8e5db"];

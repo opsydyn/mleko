@@ -51,7 +51,8 @@ const maxFrameMs = 64;
 const reducedMotion = "(prefers-reduced-motion: reduce)";
 
 const wrap = (turns: number) => turns - Math.round(turns);
-const within = (turns: number) => turns - Math.floor(turns);
+// Kept below one turn even when a tiny negative turn would round up to exactly one.
+const within = (turns: number) => ((turns % 1) + 1) % 1;
 
 const angleAt = (cx: number, cy: number, x: number, y: number) => {
   const dx = x - cx;
@@ -185,7 +186,8 @@ const traced = (sweep: Sweep | undefined, event: PointerEvent) =>
 
 // The view cannot know where the wheel is on screen, so the press and the hand's
 // path are read from the element itself.
-export const Grab = Mount.makeStream("JogGrab", {}, (node: HTMLElement) => {
+/** Presses on `node`, with the turns the hand sweeps while it holds. */
+export const grabs = (node: HTMLElement) => {
   let sweep: Sweep | undefined;
   let pending = 0;
   return presses(
@@ -213,7 +215,8 @@ export const Grab = Mount.makeStream("JogGrab", {}, (node: HTMLElement) => {
       },
     },
   );
-});
+};
+export const Grab = Mount.makeStream("JogGrab", {}, grabs);
 
 const step96 = 1 / 96;
 const nudges: Readonly<Record<string, number>> = {
