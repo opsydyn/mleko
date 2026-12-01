@@ -83,6 +83,12 @@ it("coasts after a flick, slowing in the same direction until it stops", () => {
   expect(frames).toBeLessThan(600);
 });
 
+it("measures the hand's speed in real time when frames arrive slowly", () => {
+  // A quarter turn over a quarter of a second is one turn per second, smoothed to half.
+  const { model } = run(init(), grabbed(three), Message.Moved(six), Message.Frame({ delta: 250 }));
+  expect(model.velocity).toBeCloseTo(0.5, 6);
+});
+
 it("stops dead when a spinning wheel is grabbed", () => {
   const spinning = flicked().model;
   expect(step(spinning, grabbed(three)).model.velocity).toBe(0);

@@ -3,11 +3,14 @@ import { stories } from "../stories";
 
 interface Props {
   title: string;
+  // Lets a page use the full width, for a layout wider than prose.
+  wide?: boolean;
 }
-const { title } = Astro.props;
+const { title, wide = false } = Astro.props;
 const current = Astro.url.pathname.replace(/\/$/, "") || "/";
 const links = [
   { href: "/", text: "Overview" },
+  { href: "/deck", text: "Full deck" },
   ...stories.map((story) => ({ href: `/${story.slug}`, text: story.title })),
 ];
 ---
@@ -35,7 +38,7 @@ const links = [
         }
       </ul>
     </nav>
-    <main id="content">
+    <main id="content" class:list={{ wide }}>
       <slot />
     </main>
   </body>
@@ -121,6 +124,9 @@ const links = [
     padding: clamp(20px, 4vw, 48px);
     max-width: 1040px;
     width: 100%;
+  }
+  main.wide {
+    max-width: 1320px;
   }
   h1 {
     margin: 0 0 10px;

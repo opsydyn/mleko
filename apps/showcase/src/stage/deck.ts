@@ -1,0 +1,365 @@
+import { UiSchema } from "@effect/ui";
+import { BrowserHost, Html } from "@effect/ui/html";
+import { Style, When } from "@pleat/core";
+import { css } from "@pleat/ui";
+import { Effect, Schema } from "effect";
+import { Fader, JogWheel, Knob, materialAttribute, Pad, type Material } from "effect-knobs";
+
+const sides = ["A", "B"] as const;
+type Side = (typeof sides)[number];
+
+interface Dial {
+  readonly name: string;
+  readonly caption: string;
+  readonly min: number;
+  readonly max: number;
+  readonly rest: number;
+  readonly material: Material;
+  readonly text: (value: number) => string;
+}
+const decibels = (value: number) => (value > 0 ? "+" : "") + value.toFixed(1) + " dB";
+// The mixer strip, top to bottom, as it is laid out on a two-channel deck.
+const dials: ReadonlyArray<Dial> = [
+  { name: "gain", caption: "Gain", min: -12, max: 12, rest: 0, material: "Matte", text: decibels },
+  { name: "high", caption: "Hi", min: -24, max: 6, rest: 0, material: "Matte", text: decibels },
+  { name: "mid", caption: "Mid", min: -24, max: 6, rest: 0, material: "Matte", text: decibels },
+  { name: "low", caption: "Low", min: -24, max: 6, rest: 0, material: "Matte", text: decibels },
+  {
+    name: "filter",
+    caption: "Filter",
+    min: -1,
+    max: 1,
+    rest: 0,
+    material: "Signal",
+    text: (value) =>
+      value === 0
+        ? "Off"
+        : (value < 0 ? "Low-pass " : "High-pass ") + Math.round(Math.abs(value) * 100) + "%",
+  },
+];
+const padColors = [
+  "#ff4d4d",
+  "#ff9a3d",
+  "#ffd84d",
+  "#5ee06a",
+  "#3ad6c6",
+  "#3aa0ff",
+  "#8a6bff",
+  "#f25fd0",
+];
+// How much of the track one turn of the platter scrubs, in seconds.
+const secondsPerTurn = 1.8;
+
+const percent = (value: number) => Math.round(value * 100) + "%";
+const tempoText = (value: number) => (value > 0 ? "+" : "") + value.toFixed(1) + "%";
+const balance = (value: number) => {
+  const amount = Math.round(Math.abs(value) * 100);
+  return amount === 0 ? "Centre" : (value < 0 ? "A " : "B ") + amount + "%";
+};
+const clock = (seconds: number) => {
+  const whole = Math.max(0, seconds);
+  const minutes = Math.floor(whole / 60);
+  return `${minutes}:${(whole - minutes * 60).toFixed(1).padStart(4, "0")}`;
+};
+
+const ink = "#e8e5dd";
+const dim = "#8d8f8a";
+const faceplate = Style.make({
+  display: "grid",
+  gridTemplateColumns: "minmax(0, 1fr)",
+  gap: "28px",
+  padding: "28px",
+  border: "1px solid #2c2e33",
+  borderRadius: "20px",
+  background: "linear-gradient(180deg, #1e2023, #131416)",
+  boxShadow: "inset 0 1px 0 rgb(255 255 255 / 0.07), 0 40px 60px -40px rgb(0 0 0 / 0.9)",
+  color: dim,
+  fontSize: "10px",
+  textTransform: "uppercase",
+  letterSpacing: "0.12em",
+}).pipe(
+  Style.when(When.minWidth("980px"), {
+    gridTemplateColumns: "minmax(0, 1fr) auto minmax(0, 1fr)",
+    alignItems: "start",
+  }),
+);
+const column = Style.make({ display: "grid", justifyItems: "center", gap: "18px" });
+const screen = Style.make({
+  display: "flex",
+  justifyContent: "space-between",
+  gap: "16px",
+  width: "100%",
+  maxWidth: "300px",
+  padding: "8px 12px",
+  borderRadius: "6px",
+  background: "#08090a",
+  boxShadow: "inset 0 1px 3px rgb(0 0 0 / 0.9), 0 0.5px 0 rgb(255 255 255 / 0.1)",
+  fontFamily: "ui-monospace, monospace",
+  fontSize: "12px",
+  letterSpacing: "0.04em",
+  fontVariantNumeric: "tabular-nums",
+  color: "#7fd0ff",
+});
+const platter = Style.make({
+  display: "grid",
+  gridTemplateColumns: "minmax(0, 1fr) 40px",
+  alignItems: "center",
+  gap: "20px",
+  width: "100%",
+  maxWidth: "300px",
+});
+const pads = Style.make({
+  display: "grid",
+  gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
+  gap: "8px",
+  width: "100%",
+  maxWidth: "300px",
+});
+const mixer = Style.make({
+  display: "grid",
+  gridTemplateColumns: "repeat(2, 72px)",
+  justifyContent: "center",
+  gap: "20px 28px",
+  padding: "0 4px",
+});
+const strip = Style.make({ display: "grid", justifyItems: "center", gap: "12px" });
+const dialBox = Style.make({ display: "grid", justifyItems: "center", gap: "5px", width: "54px" });
+const faderBox = Style.make({ display: "grid", justifyItems: "center", gap: "6px", width: "40px" });
+const cross = Style.make({
+  gridColumn: "1 / -1",
+  display: "grid",
+  justifyItems: "center",
+  gap: "6px",
+  height: "62px",
+  gridTemplateRows: "40px auto",
+});
+const heading = Style.make({ color: ink, fontSize: "11px" });
+
+const Message = UiSchema.TaggedEnum({
+  Set: { name: Schema.String, value: Schema.Number },
+  Scrubbed: { side: Schema.Literals(sides), turns: Schema.Number },
+  Touched: { side: Schema.Literals(sides), held: Schema.Boolean },
+  Struck: { side: Schema.Literals(sides), index: Schema.Number },
+  Cleared: { side: Schema.Literals(sides), index: Schema.Number },
+});
+
+const start = (side: Side) => [
+  ...dials.map((dial) => [`${side}.${dial.name}`, dial.rest] as const),
+  [`${side}.level`, 0.8] as const,
+  [`${side}.tempo`, 0] as const,
+];
+
+const Deck = Html.component({
+  name: "Deck",
+  message: Message,
+  model: Schema.Struct({
+    // Every knob and fader, by name, e.g. "A.gain".
+    values: Schema.Record(Schema.String, Schema.Number),
+    position: Schema.Struct({ A: Schema.Number, B: Schema.Number }),
+    touched: Schema.Struct({ A: Schema.Boolean, B: Schema.Boolean }),
+    cues: Schema.Struct({ A: Schema.Array(Schema.Boolean), B: Schema.Array(Schema.Boolean) }),
+  }),
+}).make({
+  init: () => ({
+    values: Object.fromEntries([...start("A"), ...start("B"), ["crossfader", 0] as const]),
+    position: { A: 83.4, B: 12 },
+    touched: { A: false, B: false },
+    cues: {
+      A: padColors.map((_, index) => index < 3),
+      B: padColors.map((_, index) => index === 0 || index === 4),
+    },
+  }),
+  update: {
+    Set: ($, { name, value }) => $.evolve({ values: (values) => ({ ...values, [name]: value }) }),
+    Scrubbed: ($, { side, turns }) =>
+      $.evolve({
+        position: (position) => ({
+          ...position,
+          [side]: Math.max(0, position[side] + turns * secondsPerTurn),
+        }),
+      }),
+    Touched: ($, { side, held }) =>
+      $.evolve({ touched: (touched) => ({ ...touched, [side]: held }) }),
+    // A strike sets the cue; holding the pad clears it.
+    Struck: ($, { side, index }) =>
+      $.evolve({
+        cues: (cues) => ({ ...cues, [side]: cues[side].map((set, at) => set || at === index) }),
+      }),
+    Cleared: ($, { side, index }) =>
+      $.evolve({
+        cues: (cues) => ({ ...cues, [side]: cues[side].map((set, at) => set && at !== index) }),
+      }),
+  },
+  view: (h, model) => {
+    const valueOf = (name: string, fallback: number) => model.values[name] ?? fallback;
+    const set = (name: string) => (event: { readonly value: number }) =>
+      Message.Set({ name, value: event.value });
+
+    const dial = (side: Side, spec: Dial) => {
+      const name = `${side}.${spec.name}`;
+      const value = valueOf(name, spec.rest);
+      return h.div
+        .key(name)
+        .attr(materialAttribute, spec.material)
+        .pipe(css(dialBox))
+        .children(
+          Knob(h, {
+            key: name,
+            props: {
+              label: `Deck ${side} ${spec.caption}`,
+              valueText: spec.text(value),
+              value,
+              min: spec.min,
+              max: spec.max,
+              rest: spec.rest,
+              taper: "Linear",
+            },
+            onEmit: set(name),
+          }),
+          h.span(spec.caption),
+        );
+    };
+
+    const channel = (side: Side) => {
+      const name = `${side}.level`;
+      const value = valueOf(name, 0.8);
+      return h.div
+        .key(side)
+        .pipe(css(strip))
+        .children(
+          h.span.pipe(css(heading)).children(side),
+          dials.map((spec) => dial(side, spec)),
+          h.div.pipe(css(faderBox)).children(
+            Fader(h, {
+              key: name,
+              props: {
+                label: `Deck ${side} level`,
+                valueText: percent(value),
+                value,
+                min: 0,
+                max: 1,
+                rest: 0,
+                taper: "Linear",
+                orientation: "Vertical",
+                length: 170,
+              },
+              onEmit: set(name),
+            }),
+            h.span("Level"),
+          ),
+        );
+    };
+
+    const deck = (side: Side) => {
+      const tempo = valueOf(`${side}.tempo`, 0);
+      const position = clock(model.position[side]);
+      return h.section
+        .key(side)
+        .attr("aria-label", `Deck ${side}`)
+        .pipe(css(column))
+        .children(
+          h.div
+            .pipe(css(screen))
+            .children(
+              h.span(`Deck ${side}${model.touched[side] ? " · hold" : ""}`),
+              h.span(position),
+              h.span(tempoText(tempo)),
+            ),
+          h.div.pipe(css(platter)).children(
+            JogWheel(h, {
+              key: side,
+              props: { label: `Deck ${side} jog`, valueText: position },
+              onEmit: (event) =>
+                event._tag === "Turned"
+                  ? Message.Scrubbed({ side, turns: event.turns })
+                  : Message.Touched({ side, held: event.held }),
+            }),
+            h.div.pipe(css(faderBox)).children(
+              Fader(h, {
+                key: `${side}.tempo`,
+                props: {
+                  label: `Deck ${side} tempo`,
+                  valueText: tempoText(tempo),
+                  value: tempo,
+                  min: -8,
+                  max: 8,
+                  rest: 0,
+                  taper: "Linear",
+                  orientation: "Vertical",
+                  length: 180,
+                },
+                onEmit: set(`${side}.tempo`),
+              }),
+              h.span("Tempo"),
+            ),
+          ),
+          h.div.pipe(css(pads)).children(
+            padColors.map((color, index) =>
+              Pad(h, {
+                key: `${side}.${index}`,
+                props: {
+                  label: `Deck ${side} cue ${index + 1}`,
+                  status: model.cues[side][index] ? "set" : "empty",
+                  color,
+                  lit: model.cues[side][index] === true,
+                },
+                onEmit: (event) =>
+                  event._tag === "Struck"
+                    ? Message.Struck({ side, index })
+                    : event._tag === "Held"
+                      ? Message.Cleared({ side, index })
+                      : undefined,
+              }),
+            ),
+          ),
+        );
+    };
+
+    const crossfader = valueOf("crossfader", 0);
+    return h.div
+      .attr(materialAttribute, "Matte")
+      .pipe(css(faceplate))
+      .children(
+        deck("A"),
+        h.section
+          .attr("aria-label", "Mixer")
+          .pipe(css(mixer))
+          .children(
+            channel("A"),
+            channel("B"),
+            h.div.pipe(css(cross)).children(
+              Fader(h, {
+                key: "crossfader",
+                props: {
+                  label: "Crossfader",
+                  valueText: balance(crossfader),
+                  value: crossfader,
+                  min: -1,
+                  max: 1,
+                  rest: 0,
+                  taper: "Linear",
+                  orientation: "Horizontal",
+                  length: 156,
+                },
+                onEmit: set("crossfader"),
+              }),
+              h.span(`Crossfader · ${balance(crossfader)}`),
+            ),
+          ),
+        deck("B"),
+      );
+  },
+});
+
+export function mountDeck() {
+  const element = document.querySelector<HTMLElement>("[data-deck]");
+  if (!element) return;
+  Effect.runFork(
+    Effect.scoped(
+      Effect.gen(function* () {
+        yield* BrowserHost.mountEffect(Deck, {}, element);
+        yield* Effect.never;
+      }),
+    ),
+  );
+}

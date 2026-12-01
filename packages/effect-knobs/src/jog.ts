@@ -107,11 +107,12 @@ export function step(model: Model, message: Message): Step {
     case "Nudged":
       return turned({ ...model, velocity: 0 }, message.turns);
     case "Frame": {
-      const seconds = Math.min(Math.max(message.delta, 0), maxFrameMs) / 1000;
-      if (seconds === 0) return { model, events: [] };
+      const elapsed = Math.max(message.delta, 0) / 1000;
+      if (elapsed === 0) return { model, events: [] };
       if (model.drag !== null) {
+        // The hand's speed is measured against real time, however late the frame.
         // Smoothed, so one hurried or idle frame does not set the momentum.
-        const velocity = 0.5 * model.velocity + 0.5 * (model.drag.swept / seconds);
+        const velocity = 0.5 * model.velocity + 0.5 * (model.drag.swept / elapsed);
         return {
           model: {
             ...model,
@@ -121,6 +122,8 @@ export function step(model: Model, message: Message): Step {
           events: [],
         };
       }
+      // A tab returning from the background reports one very long frame.
+      const seconds = Math.min(elapsed, maxFrameMs / 1000);
       const slowed = model.velocity * Math.exp(-friction * seconds);
       const velocity = Math.abs(slowed) < stillness ? 0 : slowed;
       // The distance covered while slowing from one speed to the other.
