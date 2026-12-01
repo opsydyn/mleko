@@ -2,7 +2,8 @@ import { Html } from "@effect/ui/html";
 import { HtmlLocator, HtmlScene } from "@effect/ui/html/testing";
 import { Locator } from "@effect/ui/testing";
 import { expect, it } from "@effect/vitest";
-import { Effect, Schema } from "effect";
+import { Style } from "@pleat/core";
+import { Effect, Option, Schema } from "effect";
 
 import { cells, glyph, Lcd } from "./lcd";
 
@@ -59,5 +60,20 @@ it.effect("names the pane and each readout in words, with the segments kept out 
     s.expect(HtmlLocator.role("img", { name: "Pitch -2.4 %" })).toExist();
     // 1, 2, 8 and 0 light 20 segments; a minus, 2 and 4 light 10 more.
     expect(s.all(Locator.attr("data-lit"))).toHaveLength(30);
+  }),
+);
+
+it("keeps a signed reading the same width whichever sign it has", () => {
+  // A plus has no segments, so it is a blank cell: the same room as a minus.
+  const widths = ["+1.3", "-1.3", "0.0", "8.0"].map((value) => kinds(value, 3).length);
+  expect(new Set(widths).size).toBe(1);
+});
+
+it.effect("never wraps its readouts, so a wider value cannot make the pane taller", () =>
+  Effect.gen(function* () {
+    const s = yield* HtmlScene.make(Pane, {});
+    const pane = s.query(HtmlLocator.role("group", { name: "Deck A" }));
+    const style = Style.fromClassName(pane?.attrs?.["class"] ?? "").style;
+    expect(Option.getOrUndefined(Style.get(style, "flexWrap"))).toBe("nowrap");
   }),
 );

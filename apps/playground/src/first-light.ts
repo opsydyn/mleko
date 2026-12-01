@@ -115,7 +115,7 @@ const Controls = Html.component({
         Lcd(h, {
           label: h.props.track || "No track loaded",
           readouts: [
-            { caption: "Time", value: h.props.time, digits: 4 },
+            { caption: "Time", value: h.props.time, digits: 5 },
             { caption: "BPM", value: h.props.bpm, digits: 4 },
           ],
         }),

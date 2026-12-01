@@ -86,9 +86,13 @@ const ink = Var.string("lcd-ink", { fallback: `${tokens.accent}` });
 
 const pane = Style.make({
   display: "flex",
-  flexWrap: "wrap",
+  // One row, always. A pane that wrapped when a value grew would change height and
+  // shove whatever sits below it; give each readout `digits` so its width is fixed too.
+  flexWrap: "nowrap",
+  justifyContent: "space-between",
   alignItems: "flex-end",
-  gap: "10px 18px",
+  gap: "12px",
+  overflow: "hidden",
   padding: "10px 14px",
   borderRadius: "8px",
   // Dark glass over an unlit panel.
@@ -98,7 +102,7 @@ const pane = Style.make({
   color: ink,
   fontFamily: "ui-monospace, monospace",
 });
-const readout = Style.make({ display: "grid", gap: "5px", justifyItems: "start" });
+const readout = Style.make({ display: "grid", gap: "5px", justifyItems: "start", flex: "none" });
 const caption = Style.make({
   fontSize: "9px",
   lineHeight: "1",
