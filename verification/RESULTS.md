@@ -24,6 +24,10 @@ At 1920 × 1080 the Apple Metal adapter reported 654 frame intervals, p50 16.7 m
 
 The graph used two live history textures, two GPU buffers and four pipelines during playback. Resize and reset each replaced the history pair. On close the browser probe counted six texture destroys, two buffer destroys, one canvas unconfigure and one device destroy. The test also exercised pause, manual step and resume. The separate triangle exercises keyed structural changes and device loss. Strict typecheck, lint, format, seven unit/property tests, the production build and all five browser tests passed.
 
+## Clean checkout
+
+A fresh local Git clone of standalone source commit `0f51511cc0a3530b62998660d48196f08dd59d56` started with empty dependency and build directories. The retained evidence manifest verified, `bun install --frozen-lockfile` succeeded and `moon run widmo:verify` passed all seven unit/property tests and five browser tests. The clone finished with a clean Git status. The separate full-sequence run supplied 120 native reference images through `WIDMO_REFERENCE_DIR`. A fresh native source build also reproduced the five retained PNGs and signal trace. [Clean-run transcript](clean-check.txt) · [Input and evidence hashes](SHA256SUMS)
+
 ## Boundary and next comparison
 
 First Light exercises the fixed-function preset path, including a 32 × 24 warp mesh, decay, mode-7 stereo waves, centre darkening, borders and the final corner tint. The verified operating point is one preset, one two-second signal and one device. The browser includes an authored TypeScript composition and a reimplementation of the required behaviour. Only the native harness reads the `.milk` file. File and microphone playback, general preset import, arbitrary EEL equations and translation of legacy shader code remain open.

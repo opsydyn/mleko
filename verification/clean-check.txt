@@ -1,0 +1,55 @@
+▮▮▮▮ widmo:verify (b9820a03)
+$ bun run typecheck && bun run lint && bun run format && bun run test && bun run gpu
+$ tsc --noEmit
+▮▮▮▮ There's a new version of moon available, 2.6.0 (currently on 2.5.4)!
+▮▮▮▮ Task cleanup/wait deps, new task options, OTEL metrics, Pkl types, and more!
+▮▮▮▮ Learn more: https://moonrepo.dev/blog/moon-v2.6
+▮▮▮▮ Install with: https://moonrepo.dev/docs/install
+$ oxlint packages apps/playground
+$ oxfmt --check packages apps/playground
+Checking formatting...
+
+All matched files use the correct format.
+Finished in 6ms on 36 files using 12 threads.
+No config found, using defaults. Please add a config file or try `oxfmt --init` if needed.
+$ vitest run --config apps/playground/vitest.config.ts
+
+ RUN  v5.1.1 <fresh-widmo-clone>
+
+
+ Test Files  5 passed (5)
+      Tests  7 passed (7)
+   Start at  09:28:15
+   Duration  252ms (import 65%, transform 21%, tests 12%, worker 2%)
+
+$ bun run build && playwright test --config apps/playground/playwright.config.ts
+$ vite build apps/playground
+vite v8.3.8 building client environment for production...
+transforming...
+✓ 398 modules transformed.
+rendering chunks...
+computing gzip size...
+apps/playground/dist/index.html                     0.67 kB │ gzip:  0.38 kB
+apps/playground/dist/assets/signals-db-JSRPw.f32  462.24 kB
+apps/playground/dist/assets/index-BxM-PI2M.css      0.87 kB │ gzip:  0.53 kB
+apps/playground/dist/assets/index-Dto2_F9I.js     205.55 kB │ gzip: 71.94 kB
+
+✓ built in 476ms
+[WebServer] $ vite preview apps/playground --host "127.0.0.1" --port "48761" --strictPort
+[WebServer] (node:64218) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 5 tests using 1 worker
+
+  ✓  1 apps/playground/browser/first-light.spec.ts:45:1 › qualifies both signal paths and four discriminating controls (1.8s)
+  ✓  2 apps/playground/browser/first-light.spec.ts:86:1 › measures native 1080p cadence and session lifetime (11.5s)
+  ✓  3 apps/playground/browser/triangle.spec.ts:12:1 › presents the GPU scene, applies a model update, resizes, and closes (796ms)
+  ✓  4 apps/playground/browser/triangle.spec.ts:58:1 › reports unavailable WebGPU (187ms)
+  ✓  5 apps/playground/browser/triangle.spec.ts:64:1 › ends the session after native device loss (196ms)
+
+  5 passed (15.6s)
+▮▮▮▮ widmo:verify (20s 404ms, b9820a03)
+
+Tasks: 1 completed
+ Time: 20s 421ms
+
