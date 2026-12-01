@@ -5,6 +5,8 @@ export { holdMs, Pad, PadEvent } from "./pad";
 export { autoCloseMs, KillEvent, KillSwitch } from "./kill";
 export { Tick, tick } from "./feedback";
 export { cells, glyph, Lcd, type Readout } from "./lcd";
+export { Led } from "./led";
+export { nextStep, StepEvent, StepRow } from "./steps";
 export { ControlEvent, type ControlProps, type Orientation } from "./control";
 export { materialAttribute, tokens, type Material } from "./skin";
 export { atRest, clamp, snap, spring, toPosition, toValue } from "./motion";

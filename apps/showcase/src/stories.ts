@@ -4,7 +4,7 @@ export interface Story {
   readonly slug: string;
   readonly title: string;
   readonly summary: string;
-  readonly control: "Knob" | "Fader" | "Jog" | "Pads" | "Kill" | "Lcd";
+  readonly control: "Knob" | "Fader" | "Jog" | "Pads" | "Kill" | "Lcd" | "Steps";
   readonly label: string;
   readonly min: number;
   readonly max: number;
@@ -225,6 +225,29 @@ export const stories: ReadonlyArray<Story> = [
     { caption: "Pitch", value: "+2.4", digits: 3, unit: "%" },
     { caption: "Time", value: "1:23.4" },
   ],
+})`,
+  },
+  {
+    slug: "steps",
+    title: "Step row",
+    summary:
+      "Sixteen step keys, each with a lamp above it, grouped in fours by colour. A key switches its step on or off, and a white flash marks where playback is. The row reports which key was pressed; the pattern and the clock are yours.",
+    control: "Steps",
+    label: "Bass drum",
+    min: 0,
+    max: 1,
+    rest: 0,
+    taper: "Linear",
+    orientation: "Vertical",
+    length: 0,
+    unit: "ratio",
+    usage: `StepRow(h, {
+  props: {
+    label: "Bass drum",
+    steps: model.pattern,
+    playing: model.playhead,
+  },
+  onEmit: ({ index, on }) => Message.SetStep({ index, on }),
 })`,
   },
 ];

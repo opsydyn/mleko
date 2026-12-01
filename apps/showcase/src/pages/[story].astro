@@ -24,7 +24,14 @@ const { story } = Astro.props;
   <table>
     <tbody>
       {
-        story.control === "Lcd" ? (
+        story.control === "Steps" ? (
+          <>
+            <tr><th scope="row">Press a key</th><td>Asks to switch that step on or off.</td></tr>
+            <tr><th scope="row"><kbd>←</kbd> <kbd>→</kbd></th><td>Move between steps. <kbd>Home</kbd> and <kbd>End</kbd> jump to the first and last.</td></tr>
+            <tr><th scope="row"><kbd>Space</kbd> / <kbd>Enter</kbd></th><td>Switches the focused step.</td></tr>
+            <tr><th scope="row"><kbd>Tab</kbd></th><td>Enters the row once, on the step last used, and leaves it again.</td></tr>
+          </>
+        ) : story.control === "Lcd" ? (
           <>
             <tr><th scope="row">Digits</th><td><code>0</code> to <code>9</code>, a minus and a space.</td></tr>
             <tr><th scope="row">Point and colon</th><td>Each takes a narrow cell of its own between digits.</td></tr>
