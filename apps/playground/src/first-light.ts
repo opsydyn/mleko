@@ -17,7 +17,8 @@ import { openGraphSession } from "@widmo/webgpu";
 import { localTrack } from "@widmo/audio";
 import presetUrl from "../../../verification/fixtures/first-light.milk?url&no-inline";
 import traceUrl from "../../../verification/reference/signals.f32?url";
-import { button, picker, pickerInput, pickers } from "./controls.css";
+import { Knob } from "effect-knobs";
+import { button, dial, dialKnob, picker, pickerInput, pickers, transport } from "./controls.css";
 const Action = UiSchema.TaggedEnum({
   Pause: {},
   Resume: {},
@@ -26,47 +27,70 @@ const Action = UiSchema.TaggedEnum({
   Close: {},
   Audio: { files: Schema.Array(Schema.instanceOf(File)) },
   Preset: { files: Schema.Array(Schema.instanceOf(File)) },
+  Zoom: { value: Schema.Number },
 });
 const Controls = Html.component({
   name: "Transport",
   message: Action,
   events: Action,
-  model: Schema.Null,
+  model: Schema.Struct({ zoom: Schema.Number }),
   props: Schema.Struct({ track: Schema.String }),
 }).make({
-  init: () => null,
-  update: ($, a) => $.emit(a),
-  view: (h) =>
-    h.div(
-      h.div.class(pickers).children(
-        h.label.class(picker).children(
-          "MP3 audio",
-          h.input
-            .class(pickerInput)
-            .attr("type", "file")
-            .attr("accept", ".mp3,audio/mpeg")
-            .value("")
-            .on("change", ({ files }) => Action.Audio({ files })),
+  init: () => ({ zoom: 1 }),
+  update: ($, a) => (a._tag === "Zoom" ? $.evolve({ zoom: a.value }).emit(a) : $.emit(a)),
+  view: (h, model) =>
+    h.div.class(transport).children(
+      h.div(
+        h.div.class(pickers).children(
+          h.label.class(picker).children(
+            "MP3 audio",
+            h.input
+              .class(pickerInput)
+              .attr("type", "file")
+              .attr("accept", ".mp3,audio/mpeg")
+              .value("")
+              .on("change", ({ files }) => Action.Audio({ files })),
+          ),
+          h.label.class(picker).children(
+            "MilkDrop preset (choose or drop)",
+            h.input
+              .class(pickerInput)
+              .attr("type", "file")
+              .attr("accept", ".milk")
+              .value("")
+              .on("change", ({ files }) => Action.Preset({ files })),
+          ),
+          h.a
+            .attr("href", presetUrl)
+            .attr("download", "first-light.milk")
+            .children("Example .milk"),
         ),
-        h.label.class(picker).children(
-          "MilkDrop preset (choose or drop)",
-          h.input
-            .class(pickerInput)
-            .attr("type", "file")
-            .attr("accept", ".milk")
-            .value("")
-            .on("change", ({ files }) => Action.Preset({ files })),
-        ),
-        h.a.attr("href", presetUrl).attr("download", "first-light.milk").children("Example .milk"),
+        h.button.class(button).on("click", Action.Pause()).children("Pause"),
+        h.button
+          .class(button)
+          .on("click", Action.Resume())
+          .children(h.props.track ? "Play" : "Resume"),
+        h.button.class(button).on("click", Action.Step()).children("Step"),
+        h.button.class(button).on("click", Action.Reset()).children("Reset"),
+        h.button.class(button).on("click", Action.Close()).children("Close session"),
       ),
-      h.button.class(button).on("click", Action.Pause()).children("Pause"),
-      h.button
-        .class(button)
-        .on("click", Action.Resume())
-        .children(h.props.track ? "Play" : "Resume"),
-      h.button.class(button).on("click", Action.Step()).children("Step"),
-      h.button.class(button).on("click", Action.Reset()).children("Reset"),
-      h.button.class(button).on("click", Action.Close()).children("Close session"),
+      h.div.class(dial).children(
+        h.div.class(dialKnob).children(
+          Knob(h, {
+            props: {
+              label: "Zoom",
+              valueText: model.zoom.toFixed(3) + "×",
+              value: model.zoom,
+              min: 0.94,
+              max: 1.06,
+              rest: 1,
+              taper: "Linear",
+            },
+            onEmit: ({ value }) => Action.Zoom({ value }),
+          }),
+        ),
+        h.span("Zoom " + model.zoom.toFixed(3) + "×"),
+      ),
     ),
 });
 export const showFirstLight = (
@@ -90,6 +114,7 @@ export const showFirstLight = (
     const perturb = query.get("control") ?? "none";
     const allowed: readonly string[] = ["none", "swap", "freeze", "clear", "tint"];
     let context: AudioContext | undefined, track: ReturnType<typeof localTrack> | undefined;
+    let zoomTrim = 1;
     const properties = (preset: MilkPreset) => ({
       ...waveStyle(preset),
       input: firstLightInput(
@@ -99,6 +124,9 @@ export const showFirstLight = (
           preset,
           get readPcm() {
             return track?.read;
+          },
+          get zoomTrim() {
+            return zoomTrim;
           },
         },
       ),
@@ -174,7 +202,11 @@ export const showFirstLight = (
         const text = await file.text();
         if (closed || revision !== presetRevision) return;
         const next = /^\s*PSVERSION(?:_COMP|_WARP)?\s*=\s*[1-9]/im.test(text)
-          ? programmableMilk(text, () => track?.read)
+          ? programmableMilk(
+              text,
+              () => track?.read,
+              () => zoomTrim,
+            )
           : properties(parseMilk(text));
         if ("stages" in next) await session.prepare(next.stages);
         if (closed || revision !== presetRevision) return;
@@ -226,6 +258,9 @@ export const showFirstLight = (
               break;
             case "Resume":
               void play();
+              break;
+            case "Zoom":
+              zoomTrim = a.value;
               break;
             case "Reset": {
               const running = session.stats().running;

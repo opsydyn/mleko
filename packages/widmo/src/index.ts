@@ -85,7 +85,12 @@ const clampFinite = (n: number, min: number, max: number) =>
 export function firstLightInput(
   trace?: Float32Array,
   control: Perturbation = "none",
-  sources?: { preset: MilkPreset; readPcm?: ((pcm: Float32Array) => number) | undefined },
+  sources?: {
+    preset: MilkPreset;
+    readPcm?: ((pcm: Float32Array) => number) | undefined;
+    // A live multiplier on the preset's zoom, read every frame.
+    zoomTrim?: number | undefined;
+  },
 ): FrameInput {
   if (trace && trace.length !== 120 * 963) throw new Error("Expected 120 stereo signal frames");
   let analysis = createAnalysis();
@@ -131,7 +136,7 @@ export function firstLightInput(
         v = preset.values;
       const t = u[2]!,
         bass = u[3]!;
-      u[7] = clampFinite(preset.frame.zoom(t, bass), 0.001, 1000);
+      u[7] = clampFinite(preset.frame.zoom(t, bass) * (sources?.zoomTrim ?? 1), 0.001, 1000);
       u[8] = clampFinite(preset.frame.rot(t, bass), -1e6, 1e6);
       u[9] = v.warp;
       u[10] = v.fdecay < 0.9999 ? Math.min(v.fdecay, 0.9375) : v.fdecay;

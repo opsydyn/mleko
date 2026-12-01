@@ -8,6 +8,7 @@ import { registers } from "./eel";
 export function programmableMilk(
   source: string,
   readTrack?: () => ((pcm: Float32Array) => number) | undefined,
+  zoomTrim: () => number = () => 1,
 ) {
   const preset = legacyPreset(source),
     v = preset.values;
@@ -124,6 +125,7 @@ export function programmableMilk(
         c = 10.54 + 3 * Math.cos(t * 1.233 + 3),
         d = 11.49 + 4 * Math.cos(t * 0.933 + 5);
       Object.assign(p, f);
+      const trim = zoomTrim();
       for (let j = 0; j <= 24; j++)
         for (let i = 0; i <= 32; i++) {
           const x = i / 16 - 1,
@@ -143,7 +145,7 @@ export function programmableMilk(
           p.sx = f.sx!;
           p.sy = f.sy!;
           pixel(p);
-          const zoom = Math.pow(p.zoom, Math.pow(p.zoomexp, p.rad * 2 - 1));
+          const zoom = Math.pow(p.zoom * trim, Math.pow(p.zoomexp, p.rad * 2 - 1));
           let ux = ((x * ax * 0.5) / zoom + 0.5 - p.cx) / p.sx,
             uy = ((y * ay * 0.5) / zoom + 0.5 - p.cy) / p.sy;
           ux +=

@@ -43,3 +43,14 @@ export const presetDropHint = style({
   color: "white",
   fontSize: "clamp(1rem, 3vw, 2rem)",
 });
+
+export const transport = style({ display: "flex", alignItems: "center", gap: "1.5rem" });
+export const dial = style({
+  display: "grid",
+  justifyItems: "center",
+  gap: ".4rem",
+  fontSize: ".75rem",
+  fontVariantNumeric: "tabular-nums",
+  whiteSpace: "nowrap",
+});
+export const dialKnob = style({ width: 64 });
