@@ -1,0 +1,27 @@
+"""Instrument a private copy of the checked upstream release. Rendering code stays intact."""
+from pathlib import Path
+import sys
+
+root = Path(sys.argv[1]) / 'src/libprojectM'
+def replace(file, old, new):
+    p = root / file
+    source = p.read_text()
+    assert source.count(old) == 1, (file, old)
+    p.write_text(source.replace(old, new))
+
+replace('TimeKeeper.cpp', 'double currentFrameTime = std::chrono::duration<double>(currentTime - m_startTime).count();',
+        'double currentFrameTime = m_currentTime + 1.0 / 60.0;')
+p = root / 'MilkdropPreset/PresetState.cpp'
+s = p.read_text()
+start = s.index('    std::random_device randomDevice;')
+end = s.index('\n}',start)
+p.write_text(s[:start] + '    for (auto& offset : hueRandomOffsets) offset = 0.0f;' + s[end:])
+replace('ProjectM.cpp', '#include "ProjectM.hpp"', '#include <cstdio>\n#include <cstdlib>\n#include "ProjectM.hpp"')
+replace('ProjectM.cpp', 'auto renderContext = GetRenderContext();', '''auto renderContext = GetRenderContext();
+    static FILE* trace = std::fopen(std::getenv("WIDMO_TRACE"), "wb");
+    if (!trace) std::abort();
+    const float scalars[] = {renderContext.time, audioData.bassAtt, audioData.vol};
+    std::fwrite(scalars, sizeof(float), 3, trace);
+    std::fwrite(audioData.waveformLeft.data(), sizeof(float), 480, trace);
+    std::fwrite(audioData.waveformRight.data(), sizeof(float), 480, trace);
+    std::fflush(trace);''')

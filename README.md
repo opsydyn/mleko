@@ -1,0 +1,43 @@
+# Widmo
+
+Widmo is a standalone Effect UI rendering project for WebGPU. First Light draws an audio-reactive stereo waveform into a recursive texture. A second scene renders a keyed triangle and exercises scene updates without audio.
+
+![First Light, frame 60, rendered by Widmo from stereo PCM](verification/browser/pcm-60.png)
+
+## Run
+
+Use Bun 1.4.4 and a WebGPU browser on localhost.
+
+```sh
+shasum -a 256 -c vendor/effect-ui/SHA256SUMS
+bun install --frozen-lockfile
+bun run dev
+```
+
+Open the address printed by Vite. The default scene loops a two-second stereo test signal with a quiet section, a level change, a final burst and silence. The audio fixture drives the visualisation silently. Pause holds the current image. Step advances one logical frame. Reset clears history and draws the first frame. Use `/?clock=manual` for manual stepping, `/?source=recorded` to replay the captured native signals and `/?scene=triangle` for the non-musical scene.
+
+## Architecture
+
+| Package | Responsibility |
+| --- | --- |
+| `packages/ui-webgpu` | Effect UI vocabulary, keyed host nodes, ordered render commits |
+| `packages/webgpu` | Scoped canvas/device lifetime, retained pipelines, render targets, scheduling and submission |
+| `packages/audio` | Stereo PCM, spectral analysis and waveform alignment |
+| `packages/widmo` | First Light composition, WGSL and audio-to-uniform bindings |
+| `apps/playground` | Effect UI transport controls and mount points for the GPU and HTML hosts |
+
+The First Light view declares four keyed passes. The GPU host executes them in scene order. The frame clock moves signal data directly into reusable arrays. Pausing, resuming and stepping act on the same scoped session. The standalone build uses its own lockfile and the bundled Effect UI distribution. [Architecture decision](docs/adr/0001-first-light.md)
+
+## Verify
+
+Install Chrome and Playwright's recorder (`bun x playwright install ffmpeg` if needed), then run `bun run check` or `moon run widmo:verify`. Both exercise the production build. The qualification requires an actual hardware WebGPU adapter. Default tests use the retained native reference. Fresh screenshots, comparison reports, measurements and video appear in `apps/playground/test-results/`. [Captured evidence](verification/RESULTS.md) · [Acceptance criteria](verification/criteria.md)
+
+To regenerate the independent native reference on macOS, install Xcode Command Line Tools, CMake and Python 3. This command downloads a checksum-pinned projectM source package, instruments its clock and hue offsets, and runs it in a separate executable. The comparison uses the original preset bytes. Widmo runs its authored Effect UI composition in the browser.
+
+```sh
+reference_dir=$(mktemp -d)
+WIDMO_ALL_FRAMES=1 bash verification/native/build.sh "$reference_dir"
+WIDMO_REFERENCE_DIR="$reference_dir" bun run check
+```
+
+For a five-checkpoint native run, omit `WIDMO_ALL_FRAMES`. The retained five reference PNGs and signal file can be compared byte-for-byte on the recorded environment. Pixel thresholds are used for comparisons across renderers. The current qualification covers First Light with synthetic or recorded input. Arbitrary MilkDrop files, five built-in Widmo presets, live capture and offline export remain future milestones.

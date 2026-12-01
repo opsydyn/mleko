@@ -1,0 +1,13 @@
+{
+  "name": "@widmo/ui-webgpu",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@widmo/webgpu": "workspace:*"
+  },
+  "peerDependencies": {
+    "@effect/ui": "*",
+    "effect": "4.1.6"
+  }
+}

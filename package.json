@@ -1,0 +1,40 @@
+{
+  "name": "widmo-workspace",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/playground"
+  ],
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint packages apps/playground",
+    "format": "oxfmt --check packages apps/playground",
+    "test": "vitest run --config apps/playground/vitest.config.ts",
+    "build": "vite build apps/playground",
+    "dev": "vite apps/playground",
+    "gpu": "bun run build && playwright test --config apps/playground/playwright.config.ts",
+    "check": "bun run typecheck && bun run lint && bun run format && bun run test && bun run gpu",
+    "preview": "vite preview apps/playground"
+  },
+  "dependencies": {
+    "@effect/ui": "file:./vendor/effect-ui/effect-ui-9a74c8278e18ceea2ef0aa153d1b78fb69a8694a.tgz",
+    "effect": "4.1.6"
+  },
+  "devDependencies": {
+    "@effect/vitest": "4.1.6",
+    "@playwright/test": "1.65.0",
+    "@types/node": "26.6.10",
+    "@types/pngjs": "6.0.5",
+    "@vanilla-extract/vite-plugin": "5.2.6",
+    "@webgpu/types": "0.1.74",
+    "fast-check": "4.11.0",
+    "oxfmt": "0.81.0",
+    "oxlint": "1.96.0",
+    "pngjs": "7.0.0",
+    "typescript": "7.0.2",
+    "vite": "8.3.8",
+    "vitest": "5.1.1"
+  },
+  "packageManager": "bun@1.4.4"
+}

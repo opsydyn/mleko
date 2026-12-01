@@ -1,0 +1,21 @@
+{
+  "browser": "158.0.8127.37",
+  "width": 1920,
+  "height": 1080,
+  "samples": 654,
+  "p50": 16.699999999999818,
+  "p95": 16.700000000000728,
+  "p99": 16.800000000000182,
+  "estimatedMissedRefreshes": 0,
+  "resources": {
+    "textures": 6,
+    "destroyedTextures": 6,
+    "buffers": 2,
+    "destroyedBuffers": 2,
+    "pipelines": 4,
+    "destroyedDevices": 1,
+    "unconfigured": 1,
+    "adapter": "apple / metal-3",
+    "fallback": false
+  }
+}

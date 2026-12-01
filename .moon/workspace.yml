@@ -1,0 +1,3 @@
+projects:
+  widmo: 'apps/playground'
+defaultProject: widmo

@@ -1,0 +1,8 @@
+language: typescript
+tasks:
+  verify:
+    command: "bun run check"
+    options:
+      runFromWorkspaceRoot: true
+      cache: false
+      runInCI: false

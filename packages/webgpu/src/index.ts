@@ -1,0 +1,13 @@
+/** Clip-space XY and linear RGB. Each consecutive triple forms one triangle. */
+export type Vertex = readonly [x: number, y: number, red: number, green: number, blue: number];
+export type Geometry = ReadonlyArray<Vertex>;
+
+export interface DrawMesh {
+  readonly id: object;
+  readonly vertices: Geometry;
+}
+
+export { openSession } from "./session";
+
+export { openGraphSession } from "./graph-session";
+export type { Stage, FrameInput } from "./graph";

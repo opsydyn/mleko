@@ -1,0 +1,43 @@
+* {
+  box-sizing: border-box;
+}
+:root {
+  color-scheme: dark;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  background: #151719;
+  color: #e8e5dd;
+}
+body {
+  margin: 0;
+}
+main {
+  display: grid;
+  height: 100dvh;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  padding: clamp(12px, 3vw, 36px);
+  gap: 16px;
+}
+header,
+footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+h1 {
+  margin: 0;
+  font: 750 clamp(32px, 5vw, 58px)/1 system-ui;
+  letter-spacing: -0.07em;
+}
+header span,
+output {
+  color: #b9b9b0;
+  font-size: 0.8rem;
+}
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #070809;
+}
