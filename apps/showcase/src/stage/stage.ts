@@ -15,6 +15,7 @@ import {
   meterText,
   Pad,
   PushButton,
+  scaleMarks,
   Selector,
   StepRow,
   Toggle,
@@ -233,7 +234,8 @@ const logged = (event: string) => ({
   count: (count: number) => count + 1,
 });
 const sizes = {
-  Knob: Style.make({ width: "148px" }),
+  // Wide enough for the knob and the scale printed round it.
+  Knob: Style.make({ width: "220px" }),
   Vertical: Style.make({ width: "56px" }),
   Horizontal: Style.make({ height: "56px" }),
   Jog: Style.make({ width: "min(260px, 100%)" }),
@@ -496,6 +498,17 @@ const Stage = Html.component({
       ({ value, index }: { readonly value: string; readonly index: number }) =>
         Message.Chose({ field, value, index });
     const heard = demoLevel(model.progress) * model.value;
+    // Seven marks round the dial, numbered at every other one, in the story's own units.
+    const brief = (value: number) =>
+      story.unit === "hertz"
+        ? value < 1000
+          ? String(Math.round(value))
+          : Math.round(value / 1000) + "k"
+        : (value > 0 ? "+" : "") + Math.round(value);
+    const dialScale = scaleMarks(
+      { min: story.min, max: story.max, taper: model.taper },
+      story.unit === "hertz" ? 7 : 9,
+    ).map((mark, index) => (index % 2 === 0 ? { ...mark, label: brief(mark.value) } : mark));
     const control =
       story.control === "Meter"
         ? h.div.pipe(css(sizes.Meters)).children(
@@ -673,7 +686,9 @@ const Stage = Html.component({
                           : story.control === "Knob"
                             ? h.div
                                 .pipe(css(sizes.Knob))
-                                .children(Knob(h, { props: range, onEmit }))
+                                .children(
+                                  Knob(h, { props: { ...range, scale: dialScale }, onEmit }),
+                                )
                             : h.div.pipe(css(sizes[story.orientation])).children(
                                 Fader(h, {
                                   props: {

@@ -4,13 +4,7 @@ Controls and improvements not yet built. Each entry says what it is for and what
 
 ## Hardware a TR-808 has that the library does not
 
-From comparing the controls built so far against a Roland TR-808's front panel. In the order they would be most useful to build.
-
-- **Scale markings for knobs.** The printed ticks and numbers round a knob, as on the 808's tempo dial. The knob draws a lit ring but no legend, so a value cannot be read off it at a glance.
-
-Built since: the indicator LED, the step key and the sixteen-step row, the rotary selector, the toggle switch and the push button. The level meter, which was in the original plan and is not an 808 part, is built too.
-
-Already covered: the 808's many level, tone, decay and tuning knobs are the knob as built, in other sizes and cap colours. It has no display and no faders.
+Everything found by comparing the library against a Roland TR-808's front panel is now built: the indicator LED, the step key and sixteen-step row, the rotary selector, the toggle switch, the push button, and the scale printed round a knob. The level meter, which was in the original plan and is not an 808 part, is built too. The 808's many level, tone, decay and tuning knobs are the knob as built, in other sizes and cap colours.
 
 ## Open
 

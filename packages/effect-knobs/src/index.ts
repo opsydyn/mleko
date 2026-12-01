@@ -1,4 +1,5 @@
 export { Knob, KnobEvent } from "./knob";
+export { markAngle, scaleMarks, type Mark } from "./scale";
 export { capLength, Fader } from "./fader";
 export { JogEvent, JogWheel } from "./jog";
 export { holdMs, Pad, PadEvent } from "./pad";
