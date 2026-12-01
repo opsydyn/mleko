@@ -131,6 +131,7 @@ it("draws from wherever the platter last said the needle was", () => {
   const { track, report, position } = open();
   report({ seconds: 2.5, ended: false, jump: 0 });
   expect(position()).toBe(2.5);
+  expect(track.position()).toBe(2.5);
   const pcm = new Float32Array(1600);
   track.read(pcm);
   // The newest sample read is the one just behind the needle.

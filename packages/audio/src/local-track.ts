@@ -116,6 +116,8 @@ export function localTrack(
     scrub(seconds: number) {
       send({ type: "move", seconds });
     },
+    /** Where the needle is, in seconds, as last reported or last set. */
+    position: () => at,
     read(pcm: Float32Array) {
       const end = Math.floor(at * buffer.sampleRate);
       for (let i = 0; i < 800; i++) {

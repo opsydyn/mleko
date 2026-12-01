@@ -168,3 +168,4 @@ export function createAnalysis() {
 }
 
 export { localTrack } from "./local-track";
+export { estimateBpm } from "./tempo";

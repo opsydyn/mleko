@@ -13,11 +13,11 @@ import {
 } from "@widmo/visuals";
 import { GpuTarget, makeHost } from "@widmo/ui-webgpu";
 import { openGraphSession } from "@widmo/webgpu";
-import { localTrack } from "@widmo/audio";
+import { estimateBpm, localTrack } from "@widmo/audio";
 import presetUrl from "../../../verification/fixtures/first-light.milk?url&no-inline";
 import traceUrl from "../../../verification/reference/signals.f32?url";
 import platterUrl from "../../../packages/audio/src/platter-processor.ts?worker&url";
-import { Fader, JogWheel, Knob } from "effect-knobs";
+import { Fader, JogWheel, Knob, Lcd } from "effect-knobs";
 import {
   button,
   dial,
@@ -59,7 +59,8 @@ const Controls = Html.component({
   message: Action,
   events: Action,
   model: Schema.Struct({ zoom: Schema.Number, level: Schema.Number, filter: Schema.Number }),
-  props: Schema.Struct({ track: Schema.String }),
+  // `time` and `bpm` are already formatted for the display.
+  props: Schema.Struct({ track: Schema.String, time: Schema.String, bpm: Schema.String }),
 }).make({
   init: () => ({ zoom: 1, level: 1, filter: 0 }),
   update: ($, a) => {
@@ -111,6 +112,13 @@ const Controls = Html.component({
         h.button.class(button).on("click", Action.Close()).children("Close session"),
       ),
       h.div.class(dials).children(
+        Lcd(h, {
+          label: h.props.track || "No track loaded",
+          readouts: [
+            { caption: "Time", value: h.props.time, digits: 4 },
+            { caption: "BPM", value: h.props.bpm, digits: 4 },
+          ],
+        }),
         h.div.class(dial).children(
           h.div.class(dialJog).children(
             JogWheel(h, {
@@ -207,6 +215,8 @@ export const showFirstLight = (
     const allowed: readonly string[] = ["none", "swap", "freeze", "clear", "tint"];
     let context: AudioContext | undefined, track: ReturnType<typeof localTrack> | undefined;
     let platter: Promise<void> | undefined;
+    let bpm: number | undefined,
+      shownTenth = -1;
     // The record goes on settling for a moment after the last movement of the wheel.
     const handLingerMs = 250;
     let handUntil = 0,
@@ -256,8 +266,18 @@ export const showFirstLight = (
     let usesRecordedSignals = !!trace;
     let trackName = "",
       presetName = "First Light";
+    // What the display reads: the playhead to a tenth of a second and the track's tempo.
+    const clock = (seconds: number) => {
+      const minutes = Math.floor(seconds / 60);
+      return `${minutes}:${(seconds - minutes * 60).toFixed(1).padStart(4, "0")}`;
+    };
+    const readings = () => ({
+      track: trackName,
+      time: track ? clock(track.position()) : "-:--.-",
+      bpm: bpm === undefined ? "---.-" : bpm.toFixed(1),
+    });
     function describe() {
-      controls.setProps({ track: trackName });
+      controls.setProps(readings());
       document.querySelector("header span")!.textContent =
         presetName +
         " / " +
@@ -283,7 +303,13 @@ export const showFirstLight = (
           status.textContent = "Finished " + file.name + " · Play to replay";
         });
         // While a hand is moving a paused record, draw each new place it reaches.
-        next.watch(() => {
+        next.watch((seconds) => {
+          // The display shows tenths, so it is only told when a tenth has passed.
+          const tenth = Math.floor(seconds * 10);
+          if (tenth !== shownTenth) {
+            shownTenth = tenth;
+            controls.setProps(readings());
+          }
           if (performance.now() > handUntil || session.stats().running || redraw !== undefined)
             return;
           redraw = requestAnimationFrame(() => {
@@ -299,6 +325,8 @@ export const showFirstLight = (
         next.setLevel(level);
         next.setFilter(filter);
         trackName = file.name;
+        // No steady beat, as in speech or a held tone, leaves the tempo blank.
+        bpm = estimateBpm(decoded.getChannelData(0), decoded.sampleRate);
         session.reset();
         session.step();
         describe();
@@ -357,10 +385,14 @@ export const showFirstLight = (
     }
     const controls = yield* BrowserHost.mountEffect(
       Controls,
-      { track: trackName },
+      readings(),
       document.querySelector("#controls")!,
       {
         onEmit: (a) => {
+          // A step, a reset or a replay moves the needle from here, with no report.
+          queueMicrotask(() => {
+            if (!closed) controls.setProps(readings());
+          });
           switch (a._tag) {
             case "Audio":
               if (a.files[0]) void loadAudio(a.files[0]);
