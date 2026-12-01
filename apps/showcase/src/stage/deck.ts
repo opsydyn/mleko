@@ -2,7 +2,7 @@ import { UiSchema } from "@effect/ui";
 import { BrowserHost, Html } from "@effect/ui/html";
 import { Style, When } from "@pleat/core";
 import { css } from "@pleat/ui";
-import { Effect, Schema } from "effect";
+import { Schema, Boolean as Bool, Match } from "effect";
 import {
   Fader,
   JogWheel,
@@ -20,6 +20,8 @@ import {
   type Material,
 } from "@opsydyn/effect-knobs";
 
+import { sign, spelled, within } from "./decide";
+
 const sides = ["A", "B"] as const;
 type Side = (typeof sides)[number];
 
@@ -32,7 +34,14 @@ interface Dial {
   readonly material: Material;
   readonly text: (value: number) => string;
 }
-const decibels = (value: number) => (value > 0 ? "+" : "") + value.toFixed(1) + " dB";
+const decibels = (value: number) => sign(value) + value.toFixed(1) + " dB";
+// Below the centre the filter cuts the highs; above it, the lows.
+const filterText = (value: number) =>
+  Match.value(Math.sign(value)).pipe(
+    Match.when(0, () => "Off"),
+    Match.when(-1, () => `Low-pass ${Math.round(-value * 100)}%`),
+    Match.orElse(() => `High-pass ${Math.round(value * 100)}%`),
+  );
 // The mixer strip, top to bottom, as it is laid out on a two-channel deck.
 const dials: ReadonlyArray<Dial> = [
   { name: "gain", caption: "Gain", min: -12, max: 12, rest: 0, material: "Matte", text: decibels },
@@ -46,10 +55,7 @@ const dials: ReadonlyArray<Dial> = [
     max: 1,
     rest: 0,
     material: "Signal",
-    text: (value) =>
-      value === 0
-        ? "Off"
-        : (value < 0 ? "Low-pass " : "High-pass ") + Math.round(Math.abs(value) * 100) + "%",
+    text: (value) => filterText(value),
   },
 ];
 const padColors = [
@@ -67,11 +73,24 @@ const secondsPerTurn = 1.8;
 const baseBpm = { A: 128, B: 124 };
 
 const percent = (value: number) => Math.round(value * 100) + "%";
-const tempoText = (value: number) => (value > 0 ? "+" : "") + value.toFixed(1) + "%";
-const balance = (value: number) => {
-  const amount = Math.round(Math.abs(value) * 100);
-  return amount === 0 ? "Centre" : (value < 0 ? "A " : "B ") + amount + "%";
-};
+const tempoText = (value: number) => sign(value) + value.toFixed(1) + "%";
+// Which deck the crossfader favours, and by how much.
+const balance = (value: number) =>
+  Match.value({ amount: Math.round(Math.abs(value) * 100), toward: Math.sign(value) }).pipe(
+    Match.when({ amount: 0 }, () => "Centre"),
+    Match.when({ toward: -1 }, ({ amount }) => `A ${amount}%`),
+    Match.orElse(({ amount }) => `B ${amount}%`),
+  );
+// What a deck's display says it is doing.
+const deckState = (killed: boolean, touched: boolean) =>
+  Match.value({ killed, touched }).pipe(
+    Match.when({ killed: true }, () => "CUt"),
+    Match.when({ touched: true }, () => "HOLd"),
+    Match.orElse(() => "PLAY"),
+  );
+const cueText = (set: boolean) => Bool.match(set, { onTrue: () => "set", onFalse: () => "empty" });
+const killLegend = (killed: boolean) =>
+  Bool.match(killed, { onTrue: () => "Kill · cut", onFalse: () => "Kill" });
 const clock = (seconds: number) => {
   const whole = Math.max(0, seconds);
   const minutes = Math.floor(whole / 60);
@@ -322,7 +341,7 @@ const Deck = Html.component({
                     },
                     {
                       caption: "Deck",
-                      value: model.killed ? "CUt" : model.touched[side] ? "HOLd" : "PLAY",
+                      value: deckState(model.killed, model.touched[side]),
                       digits: 4,
                     },
                   ],
@@ -333,10 +352,10 @@ const Deck = Html.component({
               JogWheel(h, {
                 key: side,
                 props: { label: `Deck ${side} jog`, valueText: position },
-                onEmit: (event) =>
-                  event._tag === "Turned"
-                    ? Message.Scrubbed({ side, turns: event.turns })
-                    : Message.Touched({ side, held: event.held }),
+                onEmit: {
+                  Turned: ({ turns }) => Message.Scrubbed({ side, turns }),
+                  Held: ({ held }) => Message.Touched({ side, held }),
+                },
               }),
               h.div.pipe(css(faderBox)).children(
                 Fader(h, {
@@ -364,16 +383,15 @@ const Deck = Html.component({
                   key: `${side}.${index}`,
                   props: {
                     label: `Deck ${side} cue ${index + 1}`,
-                    status: model.cues[side][index] ? "set" : "empty",
+                    status: cueText(model.cues[side][index] === true),
                     color,
                     lit: model.cues[side][index] === true,
                   },
-                  onEmit: (event) =>
-                    event._tag === "Struck"
-                      ? Message.Struck({ side, index })
-                      : event._tag === "Held"
-                        ? Message.Cleared({ side, index })
-                        : undefined,
+                  onEmit: {
+                    Struck: () => Message.Struck({ side, index }),
+                    Held: () => Message.Cleared({ side, index }),
+                    Released: () => undefined,
+                  },
                 }),
               ),
             ),
@@ -392,7 +410,7 @@ const Deck = Html.component({
         options.map((name) =>
           h.button
             .key(name)
-            .attrs({ type: "button", "aria-pressed": name === current ? "true" : "false" })
+            .attrs({ type: "button", "aria-pressed": spelled(name === current) })
             .pipe(css(option))
             .on("click", message(name))
             .children(name),
@@ -439,13 +457,13 @@ const Deck = Html.component({
                   h.div.pipe(css(killBox)).children(
                     KillSwitch(h, {
                       props: { label: "Kill audio" },
-                      onEmit: (event) =>
-                        event._tag === "Killed"
-                          ? Message.Killed({ killed: event.killed })
-                          : undefined,
+                      onEmit: {
+                        Killed: ({ killed }) => Message.Killed({ killed }),
+                        Armed: () => undefined,
+                      },
                     }),
                   ),
-                  Legend(h, model.killed ? "Kill · cut" : "Kill"),
+                  Legend(h, killLegend(model.killed)),
                 ),
               ),
             ),
@@ -456,15 +474,5 @@ const Deck = Html.component({
   },
 });
 
-export function mountDeck() {
-  const element = document.querySelector<HTMLElement>("[data-deck]");
-  if (!element) return;
-  Effect.runFork(
-    Effect.scoped(
-      Effect.gen(function* () {
-        yield* BrowserHost.mountEffect(Deck, {}, element);
-        yield* Effect.never;
-      }),
-    ),
-  );
-}
+export const mountDeck = () =>
+  within("[data-deck]", (element) => BrowserHost.mountEffect(Deck, {}, element));

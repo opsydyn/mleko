@@ -2,7 +2,7 @@ import { UiSchema } from "@effect/ui";
 import { BrowserHost, Html, HtmlSubscription } from "@effect/ui/html";
 import { Style, When } from "@pleat/core";
 import { css } from "@pleat/ui";
-import { Effect, Schema } from "effect";
+import { Array as Arr, Boolean as Bool, Match, Option, Schema } from "effect";
 import {
   Fader,
   JogWheel,
@@ -22,7 +22,8 @@ import {
   Waveform,
 } from "@opsydyn/effect-knobs";
 
-import { format, stories } from "../stories";
+import { format, stories, type Story } from "../stories";
+import { kept, present, replaced, sign, spelled } from "./decide";
 
 const materials = ["Matte", "Aluminium", "Signal", "Glass"] as const;
 const tapers = ["Linear", "Log"] as const;
@@ -45,16 +46,32 @@ const rings = {
   White: "#f2f4f8",
 } as const;
 const ringNames = ["Orange", "Green", "Blue", "Red", "White"] as const;
+// How loud each part of the made-up track is: a quiet start, a drop-out, and the rest.
+const sectionAt = (through: number) =>
+  Match.value(through).pipe(
+    Match.when(
+      (at) => at < 0.2,
+      () => 0.35,
+    ),
+    Match.when(
+      (at) => at > 0.55 && at < 0.66,
+      () => 0.15,
+    ),
+    Match.orElse(() => 0.8),
+  );
+// The kick lands every eighth column and a lighter hit between; the rest wavers.
+const beatAt = (column: number) =>
+  Match.value({ bar: column % 8, half: column % 4 }).pipe(
+    Match.when({ bar: 0 }, () => 1),
+    Match.when({ half: 0 }, () => 0.7),
+    Match.orElse(() => 0.45 + 0.25 * Math.sin(column * 1.7)),
+  );
 // A made-up track to draw: a beat that builds, drops out and comes back.
 const trackSeconds = 40;
 const demoWave = (() => {
   const columns = 240;
   const high = Array.from({ length: columns }, (_, column) => {
-    const through = column / columns;
-    const section = through < 0.2 ? 0.35 : through > 0.55 && through < 0.66 ? 0.15 : 0.8;
-    const beat =
-      column % 8 === 0 ? 1 : column % 4 === 0 ? 0.7 : 0.45 + 0.25 * Math.sin(column * 1.7);
-    return Math.min(1, section * beat);
+    return Math.min(1, sectionAt(column / columns) * beatAt(column));
   });
   return { high, low: high.map((value) => -value * 0.92) };
 })();
@@ -210,25 +227,39 @@ const tints = {
 
 type Token = readonly [keyof typeof tints, string];
 // Splits an event written as `Source: Tag { key: value }` into coloured parts.
-function tokens(event: string): ReadonlyArray<Token> {
-  const parts: Token[] = [];
+const fieldTokens = (field: string): ReadonlyArray<Token> => {
+  const [key = "", value = ""] = field.split(": ");
+  const tint = Match.value(value).pipe(
+    Match.whenOr("true", "false", () => "boolean" as const),
+    Match.orElse(() => "number" as const),
+  );
+  return [
+    ["key", key],
+    ["mark", ": "],
+    [tint, value],
+  ];
+};
+const comma: ReadonlyArray<Token> = [["mark", ", "]];
+const bodyTokens = (body: string): ReadonlyArray<Token> => [
+  ["mark", " { "],
+  ...Arr.intersperse(body.split(", ").map(fieldTokens), comma).flat(),
+  ["mark", " }"],
+];
+const tokens = (event: string): ReadonlyArray<Token> => {
   const [, source, tag = "", body] = /^(?:(.+?): )?(\w+)(?: \{ (.*) \})?$/.exec(event) ?? [];
-  if (source !== undefined) parts.push(["source", source], ["mark", " \u203a "]);
-  parts.push(["tag", tag]);
-  if (body === undefined) return parts;
-  parts.push(["mark", " { "]);
-  body.split(", ").forEach((field, index) => {
-    const [key = "", value = ""] = field.split(": ");
-    if (index > 0) parts.push(["mark", ", "]);
-    parts.push(
-      ["key", key],
-      ["mark", ": "],
-      [value === "true" || value === "false" ? "boolean" : "number", value],
-    );
+  const from = Option.match(Option.fromUndefinedOr(source), {
+    onNone: (): ReadonlyArray<Token> => [],
+    onSome: (name): ReadonlyArray<Token> => [
+      ["source", name],
+      ["mark", " \u203a "],
+    ],
   });
-  parts.push(["mark", " }"]);
-  return parts;
-}
+  const fields = Option.match(Option.fromUndefinedOr(body), {
+    onNone: (): ReadonlyArray<Token> => [],
+    onSome: bodyTokens,
+  });
+  return [...from, ["tag", tag], ...fields];
+};
 // An event added to the top of the log, and counted.
 const logged = (event: string) => ({
   events: (events: ReadonlyArray<string>) => [event, ...events].slice(0, rows),
@@ -291,45 +322,437 @@ const Message = UiSchema.TaggedEnum({
   Resized: { length: Schema.String },
 });
 
-const storyOf = (slug: string) => {
-  const story = stories.find((candidate) => candidate.slug === slug);
-  if (!story) throw new Error(`Unknown story ${slug}`);
-  return story;
+const storyOf = (slug: string) =>
+  Option.getOrThrowWith(
+    Option.fromUndefinedOr(stories.find((candidate) => candidate.slug === slug)),
+    () => new Error(`Unknown story ${slug}`),
+  );
+
+const Model = Schema.Struct({
+  value: Schema.Number,
+  material: Schema.Literals(materials),
+  taper: Schema.Literals(tapers),
+  length: Schema.Number,
+  held: Schema.Boolean,
+  armed: Schema.Boolean,
+  killMode: Schema.Literals(killModes),
+  ink: Schema.Literals(inkNames),
+  // The step sequencer: its pattern, where playback is, and time toward the next step.
+  pattern: Schema.Array(Schema.Boolean),
+  playhead: Schema.Number,
+  running: Schema.Boolean,
+  clock: Schema.Number,
+  // The selector's and the two toggles' chosen options.
+  choice: Schema.String,
+  variation: Schema.String,
+  range: Schema.String,
+  ring: Schema.Literals(ringNames),
+  // How far through the made-up track playback is, from 0 to 1.
+  progress: Schema.Number,
+  // The meter's held peak, as an amplitude and its age.
+  peak: Schema.Struct({ level: Schema.Number, age: Schema.Number }),
+  // Which pads hold a cue.
+  pads: Schema.Array(Schema.Boolean),
+  // The most recent events, newest first, and how many there have been in all.
+  events: Schema.Array(Schema.String),
+  count: Schema.Number,
+});
+type Model = (typeof Model)["Type"];
+type Message = (typeof Message)["Type"];
+type H = Html.H<Message>;
+
+// Cue only shows while it is held; any other button leaves that alone.
+const pushedHeld = (name: string, down: boolean, held: boolean) =>
+  Match.value(name).pipe(
+    Match.when("Cue", () => down),
+    Match.orElse(() => held),
+  );
+const pushWord = (down: boolean) =>
+  Bool.match(down, { onTrue: () => "Pressed", onFalse: () => "Released" });
+
+// The sequencer steps on once its clock has run a step's length.
+const stepped = (model: Model, frame: number) => {
+  const clock = model.clock + frame;
+  return Bool.match(clock < stepMs, {
+    onTrue: () => ({ clock, playhead: model.playhead }),
+    onFalse: () => ({
+      clock: clock - stepMs,
+      playhead: (model.playhead + 1) % model.pattern.length,
+    }),
+  });
+};
+// The made-up track plays on, and the meter story holds a peak over it, after its fader.
+const played = (model: Model, frame: number) => {
+  const progress = (model.progress + frame / 1000 / trackSeconds) % 1;
+  return { progress, peak: holdPeak(model.peak, demoLevel(progress) * model.value, frame) };
+};
+const ticked = (model: Model, story: Story, frame: number): Partial<Model> =>
+  Match.value(story.control).pipe(
+    Match.when("Steps", () => stepped(model, frame)),
+    Match.orElse(() => played(model, frame)),
+  );
+
+// A length typed or dragged to, kept within what the stage has room for.
+const resized = (current: number, next: number) =>
+  Bool.match(Number.isFinite(next), {
+    onTrue: () => Math.min(lengths.max, Math.max(lengths.min, next)),
+    onFalse: () => current,
+  });
+
+const clockText = (value: number) =>
+  `${Math.floor(value / 60)}:${Math.floor(value % 60)
+    .toString()
+    .padStart(2, "0")}`;
+const trackText = (model: Model) =>
+  `${clockText(model.progress * trackSeconds)} of ${clockText(trackSeconds)}`;
+const buttonText = (model: Model) =>
+  Match.value(model).pipe(
+    Match.when({ held: true }, () => "Cueing"),
+    Match.when({ running: true }, () => "Playing"),
+    Match.orElse(() => "Paused"),
+  );
+const killText = (model: Model) =>
+  Match.value(model).pipe(
+    Match.when({ held: true }, () => "Killing"),
+    Match.when({ armed: true }, () => "Armed"),
+    Match.orElse(() => "Guard closed"),
+  );
+const heldText = (model: Model) =>
+  Bool.match(model.held, { onTrue: () => " · held", onFalse: () => "" });
+// What the stage says under its control, in the story's own terms.
+const valueTextOf = (story: Story, model: Model) =>
+  Match.value(story.control).pipe(
+    Match.when("Meter", () => `Level ${meterText(demoLevel(model.progress) * model.value)}`),
+    Match.when("Selector", () => `Instrument ${model.choice}`),
+    Match.when("Toggle", () => `Variation ${model.variation} · range ${model.range}`),
+    Match.when("Button", () => buttonText(model)),
+    Match.when("Waveform", () => trackText(model)),
+    Match.when("Steps", () => `Step ${model.playhead + 1} of ${model.pattern.length}`),
+    Match.when("Kill", () => killText(model)),
+    Match.when("Jog", () => format(story.unit, model.value) + heldText(model)),
+    Match.orElse(() => format(story.unit, model.value)),
+  );
+
+// Everything a stage's control is drawn from.
+interface Scene {
+  readonly story: Story;
+  readonly model: Model;
+  readonly valueText: string;
+}
+const rangeOf = ({ story, model, valueText }: Scene) => ({
+  label: story.label,
+  valueText,
+  value: model.value,
+  min: story.min,
+  max: story.max,
+  rest: story.rest,
+  taper: model.taper,
+  feedback: true,
+});
+const onEmit = ({ value }: { readonly value: number }) => Message.Changed({ value });
+const chose =
+  (field: "choice" | "variation" | "range") =>
+  ({ value, index }: { readonly value: string; readonly index: number }) =>
+    Message.Chose({ field, value, index });
+
+const thousands = (value: number) =>
+  Bool.match(value < 1000, {
+    onTrue: () => String(Math.round(value)),
+    onFalse: () => Math.round(value / 1000) + "k",
+  });
+// A mark's number, in the story's own units and as short as it can be.
+const brief = (story: Story, value: number) =>
+  Match.value(story.unit).pipe(
+    Match.when("hertz", () => thousands(value)),
+    Match.orElse(() => sign(value) + Math.round(value)),
+  );
+const markCount = (story: Story) =>
+  Match.value(story.unit).pipe(
+    Match.when("hertz", () => 7),
+    Match.orElse(() => 9),
+  );
+// Marks round the dial, numbered at every other one.
+const dialScale = ({ story, model }: Scene) =>
+  scaleMarks({ min: story.min, max: story.max, taper: model.taper }, markCount(story)).map(
+    (mark, index) =>
+      Match.value(index % 2).pipe(
+        Match.when(0, () => ({ ...mark, label: brief(story, mark.value) })),
+        Match.orElse(() => mark),
+      ),
+  );
+
+// The right channel runs a touch quieter, so the two can be told apart.
+const sideGain = (side: "Left" | "Right") =>
+  Match.value(side).pipe(
+    Match.when("Left", () => 1),
+    Match.when("Right", () => 0.8),
+    Match.exhaustive,
+  );
+const meterStage = (h: H, scene: Scene) => {
+  const heard = demoLevel(scene.model.progress) * scene.model.value;
+  return h.div.pipe(css(sizes.Meters)).children(
+    h.div.pipe(css(sizes.MeterBars)).children(
+      ...(["Left", "Right"] as const).map((side) =>
+        h.div
+          .key(side)
+          .pipe(css(sizes.MeterBar))
+          .children(
+            Meter(h, {
+              label: side,
+              level: heard * sideGain(side),
+              peak: scene.model.peak.level * sideGain(side),
+              segments: 16,
+              orientation: "Vertical",
+            }),
+          ),
+      ),
+    ),
+    h.div.pipe(css(sizes.MeterFader)).children(
+      Fader(h, {
+        props: { ...rangeOf(scene), orientation: "Vertical", length: 180 },
+        onEmit,
+      }),
+    ),
+  );
 };
 
+const selectorStage = (h: H, { story, model }: Scene) =>
+  h.div.pipe(css(sizes.Selector)).children(
+    Selector(h, {
+      props: { label: story.label, options: voices, value: model.choice, feedback: true },
+      onEmit: chose("choice"),
+    }),
+  );
+
+const toggleStage = (h: H, { model }: Scene) =>
+  h.div.pipe(css(sizes.Toggles)).children(
+    h.div.pipe(css(sizes.ToggleWide)).children(
+      Toggle(h, {
+        key: "variation",
+        props: {
+          label: "Variation",
+          options: variations,
+          value: model.variation,
+          orientation: "Horizontal",
+          feedback: true,
+        },
+        onEmit: chose("variation"),
+      }),
+    ),
+    h.div.pipe(css(sizes.ToggleTall)).children(
+      Toggle(h, {
+        key: "range",
+        props: {
+          label: "Range",
+          options: ranges,
+          value: model.range,
+          orientation: "Vertical",
+          feedback: true,
+        },
+        onEmit: chose("range"),
+      }),
+    ),
+  );
+
+// Cue lights while held; Play is lit while running and breathes while paused.
+const pushProps = (name: "Cue" | "Play", model: Model) =>
+  Match.value(name).pipe(
+    Match.when("Cue", () => ({
+      label: "Cue",
+      legend: "CUE",
+      ring: rings[model.ring],
+      lit: model.held,
+      pulse: false,
+    })),
+    Match.when("Play", () => ({
+      label: "Play or pause",
+      legend: "▶ ❚❚",
+      ring: rings.Green,
+      lit: model.running,
+      pulse: !model.running,
+    })),
+    Match.exhaustive,
+  );
+const buttonStage = (h: H, { model }: Scene) =>
+  h.div.pipe(css(sizes.Buttons)).children(
+    ...(["Cue", "Play"] as const).map((name) =>
+      h.div
+        .key(name)
+        .pipe(css(sizes.Button))
+        .children(
+          PushButton(h, {
+            key: name,
+            props: pushProps(name, model),
+            onEmit: (event) => Message.Pushed({ name, down: event._tag === "Pressed" }),
+          }),
+        ),
+    ),
+  );
+
+const waveformStage = (h: H, { story, model }: Scene) =>
+  h.div.pipe(css(sizes.Wave)).children(
+    Waveform(h, {
+      props: {
+        label: story.label,
+        valueText: trackText(model),
+        low: demoWave.low,
+        high: demoWave.high,
+        progress: model.progress,
+      },
+      onEmit: ({ position }) => Message.Sought({ position }),
+    }),
+  );
+
+const stepsStage = (h: H, { story, model }: Scene) =>
+  h.div.pipe(css(sizes.Steps)).children(
+    StepRow(h, {
+      props: { label: story.label, steps: model.pattern, playing: model.playhead },
+      onEmit: ({ index, on }) => Message.StepToggled({ index, on }),
+    }),
+  );
+
+// A deck locked to tempo says so; one that has been moved runs free.
+const deckText = (pitch: number) =>
+  Match.value(pitch).pipe(
+    Match.when(0, () => "LOC"),
+    Match.orElse(() => "FrEE"),
+  );
+const lcdStage = (h: H, scene: Scene) => {
+  const { story, model } = scene;
+  return h.div.pipe(css(sizes.Lcd)).children(
+    Lcd(h, {
+      label: story.label,
+      ink: inks[model.ink],
+      readouts: [
+        {
+          caption: "BPM",
+          value: (baseBpm * (1 + model.value / 100)).toFixed(1),
+          digits: 4,
+          size: "Large",
+        },
+        {
+          caption: "Pitch",
+          value: sign(model.value) + model.value.toFixed(1),
+          digits: 3,
+          unit: "%",
+        },
+        { caption: "Time", value: "1:23.4" },
+        { caption: "Deck", value: deckText(model.value) },
+      ],
+    }),
+    h.div.pipe(css(sizes.LcdKnob)).children(Knob(h, { props: rangeOf(scene), onEmit })),
+  );
+};
+
+const killStage = (h: H, { story, model }: Scene) =>
+  h.div.pipe(css(sizes.Kill)).children(
+    KillSwitch(h, {
+      props: {
+        label: story.label,
+        latching: model.killMode === "Latching",
+        killed: model.held,
+      },
+      onEmit: {
+        Armed: ({ armed }) => Message.Armed({ armed }),
+        Killed: ({ killed }) => Message.Killed({ killed }),
+      },
+    }),
+  );
+
+const cueText = (set: boolean) => Bool.match(set, { onTrue: () => "set", onFalse: () => "empty" });
+const padsStage = (h: H, { model }: Scene) =>
+  h.div.pipe(css(sizes.Pads)).children(
+    padColors.map((color, index) =>
+      Pad(h, {
+        key: String(index),
+        props: {
+          label: `Cue ${index + 1}`,
+          status: cueText(model.pads[index] === true),
+          color,
+          lit: model.pads[index] === true,
+        },
+        onEmit: {
+          Struck: ({ velocity }) => Message.PadStruck({ index, velocity }),
+          Held: () => Message.PadHeld({ index }),
+          Released: () => Message.PadReleased({ index }),
+        },
+      }),
+    ),
+  );
+
+const jogStage = (h: H, { story, valueText }: Scene) =>
+  h.div.pipe(css(sizes.Jog)).children(
+    JogWheel(h, {
+      props: { label: story.label, valueText },
+      onEmit: {
+        Turned: ({ turns }) => Message.Turned({ turns }),
+        Held: ({ held }) => Message.Held({ held }),
+      },
+    }),
+  );
+
+const knobStage = (h: H, scene: Scene) =>
+  h.div
+    .pipe(css(sizes.Knob))
+    .children(Knob(h, { props: { ...rangeOf(scene), scale: dialScale(scene) }, onEmit }));
+
+const faderStage = (h: H, scene: Scene) =>
+  h.div.pipe(css(sizes[scene.story.orientation])).children(
+    Fader(h, {
+      props: {
+        ...rangeOf(scene),
+        orientation: scene.story.orientation,
+        length: scene.model.length,
+      },
+      onEmit,
+    }),
+  );
+
+// The control a story is about, drawn with the stage's state.
+const controlOf = (h: H, scene: Scene) =>
+  Match.value(scene.story.control).pipe(
+    Match.when("Meter", () => meterStage(h, scene)),
+    Match.when("Selector", () => selectorStage(h, scene)),
+    Match.when("Toggle", () => toggleStage(h, scene)),
+    Match.when("Button", () => buttonStage(h, scene)),
+    Match.when("Waveform", () => waveformStage(h, scene)),
+    Match.when("Steps", () => stepsStage(h, scene)),
+    Match.when("Lcd", () => lcdStage(h, scene)),
+    Match.when("Kill", () => killStage(h, scene)),
+    Match.when("Pads", () => padsStage(h, scene)),
+    Match.when("Jog", () => jogStage(h, scene)),
+    Match.when("Knob", () => knobStage(h, scene)),
+    Match.when("Fader", () => faderStage(h, scene)),
+    Match.exhaustive,
+  );
+
+const transportOf = (model: Model) =>
+  Bool.match(model.running, { onTrue: () => "Run" as const, onFalse: () => "Stop" as const });
+
+// The log's rows, or a line to say that nothing has happened yet.
+const logRows = (h: H, model: Model) =>
+  Arr.match(model.events, {
+    onEmpty: () => [h.li.key("empty").pipe(css(idle)).children("waiting for input")],
+    onNonEmpty: (events) =>
+      events.map((event, index) =>
+        h.li
+          .key(`${model.count - index}`)
+          .pipe(css(line, ages[index], index === 0 && newest))
+          .children(
+            h.span.pipe(css(tints.sequence)).children(String(model.count - index).padStart(3, "0")),
+            h.span(
+              tokens(event).map(([tint, text], at) =>
+                h.span.key(`${at}`).pipe(css(tints[tint])).children(text),
+              ),
+            ),
+          ),
+      ),
+  });
 const Stage = Html.component({
   name: "Stage",
   props: Schema.Struct({ slug: Schema.String, panel: Schema.Boolean }),
   message: Message,
-  model: Schema.Struct({
-    value: Schema.Number,
-    material: Schema.Literals(materials),
-    taper: Schema.Literals(tapers),
-    length: Schema.Number,
-    held: Schema.Boolean,
-    armed: Schema.Boolean,
-    killMode: Schema.Literals(killModes),
-    ink: Schema.Literals(inkNames),
-    // The step sequencer: its pattern, where playback is, and time toward the next step.
-    pattern: Schema.Array(Schema.Boolean),
-    playhead: Schema.Number,
-    running: Schema.Boolean,
-    clock: Schema.Number,
-    // The selector's and the two toggles' chosen options.
-    choice: Schema.String,
-    variation: Schema.String,
-    range: Schema.String,
-    ring: Schema.Literals(ringNames),
-    // How far through the made-up track playback is, from 0 to 1.
-    progress: Schema.Number,
-    // The meter's held peak, as an amplitude and its age.
-    peak: Schema.Struct({ level: Schema.Number, age: Schema.Number }),
-    // Which pads hold a cue.
-    pads: Schema.Array(Schema.Boolean),
-    // The most recent events, newest first, and how many there have been in all.
-    events: Schema.Array(Schema.String),
-    count: Schema.Number,
-  }),
+  model: Model,
 }).make({
   init: ({ props }) => {
     const story = storyOf(props.slug);
@@ -404,7 +827,7 @@ const Stage = Html.component({
     PickedKillMode: ($, { mode }) => $.evolve({ killMode: mode, held: false }),
     StepToggled: ($, { index, on }) =>
       $.evolve({
-        pattern: (pattern) => pattern.map((step, at) => (at === index ? on : step)),
+        pattern: (pattern) => replaced(pattern, index, on),
         ...logged(`Toggled { index: ${index}, on: ${on} }`),
       }),
     PickedTransport: ($, { transport }) => $.evolve({ running: transport === "Run", clock: 0 }),
@@ -414,42 +837,21 @@ const Stage = Html.component({
     Pushed: ($, { name, down }) =>
       $.evolve({
         // Play latches on its press; Cue only shows while it is held.
-        running: (running) => (name === "Play" && down ? !running : running),
-        held: (held) => (name === "Cue" ? down : held),
-        ...logged(`${name}: ${down ? "Pressed" : "Released"}`),
+        running: (running) => running !== (name === "Play" && down),
+        held: (held) => pushedHeld(name, down, held),
+        ...logged(`${name}: ${pushWord(down)}`),
       }),
     Sought: ($, { position }) =>
       $.evolve({
         progress: position,
         ...logged(`Sought { position: ${Number(position.toFixed(3))} }`),
       }),
-    Ticked: ($, { delta }) => {
-      // A tab back from the background reports one long frame; do not race to catch up.
-      if (storyOf($.props.slug).control !== "Steps") {
-        const frame = Math.min(delta, 100);
-        const progress = ($.model.progress + frame / 1000 / trackSeconds) % 1;
-        return $.evolve({
-          progress,
-          // The meter story holds a peak over the made-up track, after its fader.
-          peak: (peak) => holdPeak(peak, demoLevel(progress) * $.model.value, frame),
-        });
-      }
-      const clock = $.model.clock + Math.min(delta, 100);
-      return clock < stepMs
-        ? $.evolve({ clock })
-        : $.evolve({
-            clock: clock - stepMs,
-            playhead: (playhead) => (playhead + 1) % $.model.pattern.length,
-          });
-    },
+    // A tab back from the background reports one long frame; do not race to catch up.
+    Ticked: ($, { delta }) =>
+      $.evolve(ticked($.model, storyOf($.props.slug), Math.min(delta, 100))),
     PickedMaterial: ($, { material }) => $.evolve({ material }),
     PickedTaper: ($, { taper }) => $.evolve({ taper }),
-    Resized: ($, { length }) => {
-      const next = Number(length);
-      return Number.isFinite(next)
-        ? $.evolve({ length: Math.min(lengths.max, Math.max(lengths.min, next)) })
-        : $.model;
-    },
+    Resized: ($, { length }) => $.evolve({ length: resized($.model.length, Number(length)) }),
   },
   subscriptions: ({ model, props }) => [
     model.running &&
@@ -458,257 +860,8 @@ const Stage = Html.component({
   ],
   view: (h, model) => {
     const story = storyOf(h.props.slug);
-    const seconds = model.progress * trackSeconds;
-    const clockText = (value: number) =>
-      `${Math.floor(value / 60)}:${Math.floor(value % 60)
-        .toString()
-        .padStart(2, "0")}`;
-    const valueText =
-      story.control === "Meter"
-        ? `Level ${meterText(demoLevel(model.progress) * model.value)}`
-        : story.control === "Selector"
-          ? `Instrument ${model.choice}`
-          : story.control === "Toggle"
-            ? `Variation ${model.variation} · range ${model.range}`
-            : story.control === "Button"
-              ? model.held
-                ? "Cueing"
-                : model.running
-                  ? "Playing"
-                  : "Paused"
-              : story.control === "Waveform"
-                ? `${clockText(seconds)} of ${clockText(trackSeconds)}`
-                : story.control === "Steps"
-                  ? `Step ${model.playhead + 1} of ${model.pattern.length}`
-                  : story.control === "Kill"
-                    ? model.held
-                      ? "Killing"
-                      : model.armed
-                        ? "Armed"
-                        : "Guard closed"
-                    : format(story.unit, model.value) +
-                      (story.control === "Jog" && model.held ? " · held" : "");
-    const range = {
-      label: story.label,
-      valueText,
-      value: model.value,
-      min: story.min,
-      max: story.max,
-      rest: story.rest,
-      taper: model.taper,
-      feedback: true,
-    };
-    const onEmit = ({ value }: { readonly value: number }) => Message.Changed({ value });
-    const chose =
-      (field: "choice" | "variation" | "range") =>
-      ({ value, index }: { readonly value: string; readonly index: number }) =>
-        Message.Chose({ field, value, index });
-    const heard = demoLevel(model.progress) * model.value;
-    // Seven marks round the dial, numbered at every other one, in the story's own units.
-    const brief = (value: number) =>
-      story.unit === "hertz"
-        ? value < 1000
-          ? String(Math.round(value))
-          : Math.round(value / 1000) + "k"
-        : (value > 0 ? "+" : "") + Math.round(value);
-    const dialScale = scaleMarks(
-      { min: story.min, max: story.max, taper: model.taper },
-      story.unit === "hertz" ? 7 : 9,
-    ).map((mark, index) => (index % 2 === 0 ? { ...mark, label: brief(mark.value) } : mark));
-    const control =
-      story.control === "Meter"
-        ? h.div.pipe(css(sizes.Meters)).children(
-            h.div.pipe(css(sizes.MeterBars)).children(
-              ...(["Left", "Right"] as const).map((side) =>
-                h.div
-                  .key(side)
-                  .pipe(css(sizes.MeterBar))
-                  .children(
-                    Meter(h, {
-                      label: side,
-                      // The right channel runs a touch quieter, so the two can be told apart.
-                      level: heard * (side === "Left" ? 1 : 0.8),
-                      peak: model.peak.level * (side === "Left" ? 1 : 0.8),
-                      segments: 16,
-                      orientation: "Vertical",
-                    }),
-                  ),
-              ),
-            ),
-            h.div.pipe(css(sizes.MeterFader)).children(
-              Fader(h, {
-                props: { ...range, orientation: "Vertical", length: 180 },
-                onEmit,
-              }),
-            ),
-          )
-        : story.control === "Selector"
-          ? h.div.pipe(css(sizes.Selector)).children(
-              Selector(h, {
-                props: { label: story.label, options: voices, value: model.choice, feedback: true },
-                onEmit: chose("choice"),
-              }),
-            )
-          : story.control === "Toggle"
-            ? h.div.pipe(css(sizes.Toggles)).children(
-                h.div.pipe(css(sizes.ToggleWide)).children(
-                  Toggle(h, {
-                    key: "variation",
-                    props: {
-                      label: "Variation",
-                      options: variations,
-                      value: model.variation,
-                      orientation: "Horizontal",
-                      feedback: true,
-                    },
-                    onEmit: chose("variation"),
-                  }),
-                ),
-                h.div.pipe(css(sizes.ToggleTall)).children(
-                  Toggle(h, {
-                    key: "range",
-                    props: {
-                      label: "Range",
-                      options: ranges,
-                      value: model.range,
-                      orientation: "Vertical",
-                      feedback: true,
-                    },
-                    onEmit: chose("range"),
-                  }),
-                ),
-              )
-            : story.control === "Button"
-              ? h.div.pipe(css(sizes.Buttons)).children(
-                  ...(["Cue", "Play"] as const).map((name) =>
-                    h.div
-                      .key(name)
-                      .pipe(css(sizes.Button))
-                      .children(
-                        PushButton(h, {
-                          key: name,
-                          props: {
-                            label: name === "Cue" ? "Cue" : "Play or pause",
-                            legend: name === "Cue" ? "CUE" : "\u25b6\u2009\u275a\u275a",
-                            ring: name === "Cue" ? rings[model.ring] : rings.Green,
-                            // Cue lights while held; Play is lit while running and breathes while paused.
-                            lit: name === "Cue" ? model.held : model.running,
-                            pulse: name === "Play" && !model.running,
-                          },
-                          onEmit: (event) =>
-                            Message.Pushed({ name, down: event._tag === "Pressed" }),
-                        }),
-                      ),
-                  ),
-                )
-              : story.control === "Waveform"
-                ? h.div.pipe(css(sizes.Wave)).children(
-                    Waveform(h, {
-                      props: {
-                        label: story.label,
-                        valueText: `${clockText(seconds)} of ${clockText(trackSeconds)}`,
-                        low: demoWave.low,
-                        high: demoWave.high,
-                        progress: model.progress,
-                      },
-                      onEmit: ({ position }) => Message.Sought({ position }),
-                    }),
-                  )
-                : story.control === "Steps"
-                  ? h.div.pipe(css(sizes.Steps)).children(
-                      StepRow(h, {
-                        props: {
-                          label: story.label,
-                          steps: model.pattern,
-                          playing: model.playhead,
-                        },
-                        onEmit: ({ index, on }) => Message.StepToggled({ index, on }),
-                      }),
-                    )
-                  : story.control === "Lcd"
-                    ? h.div.pipe(css(sizes.Lcd)).children(
-                        Lcd(h, {
-                          label: story.label,
-                          ink: inks[model.ink],
-                          readouts: [
-                            {
-                              caption: "BPM",
-                              value: (baseBpm * (1 + model.value / 100)).toFixed(1),
-                              digits: 4,
-                              size: "Large",
-                            },
-                            {
-                              caption: "Pitch",
-                              value: (model.value > 0 ? "+" : "") + model.value.toFixed(1),
-                              digits: 3,
-                              unit: "%",
-                            },
-                            { caption: "Time", value: "1:23.4" },
-                            { caption: "Deck", value: model.value === 0 ? "LOC" : "FrEE" },
-                          ],
-                        }),
-                        h.div.pipe(css(sizes.LcdKnob)).children(Knob(h, { props: range, onEmit })),
-                      )
-                    : story.control === "Kill"
-                      ? h.div.pipe(css(sizes.Kill)).children(
-                          KillSwitch(h, {
-                            props: {
-                              label: story.label,
-                              latching: model.killMode === "Latching",
-                              killed: model.held,
-                            },
-                            onEmit: (event) =>
-                              event._tag === "Armed"
-                                ? Message.Armed({ armed: event.armed })
-                                : Message.Killed({ killed: event.killed }),
-                          }),
-                        )
-                      : story.control === "Pads"
-                        ? h.div.pipe(css(sizes.Pads)).children(
-                            padColors.map((color, index) =>
-                              Pad(h, {
-                                key: String(index),
-                                props: {
-                                  label: `Cue ${index + 1}`,
-                                  status: model.pads[index] ? "set" : "empty",
-                                  color,
-                                  lit: model.pads[index] === true,
-                                },
-                                onEmit: (event) =>
-                                  event._tag === "Struck"
-                                    ? Message.PadStruck({ index, velocity: event.velocity })
-                                    : event._tag === "Held"
-                                      ? Message.PadHeld({ index })
-                                      : Message.PadReleased({ index }),
-                              }),
-                            ),
-                          )
-                        : story.control === "Jog"
-                          ? h.div.pipe(css(sizes.Jog)).children(
-                              JogWheel(h, {
-                                props: { label: story.label, valueText },
-                                onEmit: (event) =>
-                                  event._tag === "Turned"
-                                    ? Message.Turned({ turns: event.turns })
-                                    : Message.Held({ held: event.held }),
-                              }),
-                            )
-                          : story.control === "Knob"
-                            ? h.div
-                                .pipe(css(sizes.Knob))
-                                .children(
-                                  Knob(h, { props: { ...range, scale: dialScale }, onEmit }),
-                                )
-                            : h.div.pipe(css(sizes[story.orientation])).children(
-                                Fader(h, {
-                                  props: {
-                                    ...range,
-                                    orientation: story.orientation,
-                                    length: model.length,
-                                  },
-                                  onEmit,
-                                }),
-                              );
+    const valueText = valueTextOf(story, model);
+    const control = controlOf(h, { story, model, valueText });
     const pick = <A extends string>(
       title: string,
       options: ReadonlyArray<A>,
@@ -723,8 +876,8 @@ const Stage = Html.component({
             h.button
               .key(option)
               .attr("type", "button")
-              .attr("aria-pressed", option === current ? "true" : "false")
-              .attr("disabled", allowed(option) ? undefined : "")
+              .attr("aria-pressed", spelled(option === current))
+              .attr("disabled", present(!allowed(option)))
               .pipe(css(choice))
               .on("click", message(option))
               .children(option),
@@ -758,7 +911,7 @@ const Stage = Html.component({
           (story.control === "Steps" ||
             story.control === "Waveform" ||
             story.control === "Meter") &&
-            pick("Transport", transports, model.running ? "Run" : "Stop", (transport) =>
+            pick("Transport", transports, transportOf(model), (transport) =>
               Message.PickedTransport({ transport }),
             ),
           story.control === "Lcd" &&
@@ -776,53 +929,35 @@ const Stage = Html.component({
                 .value(String(model.length))
                 .on("input", ({ value }) => Message.Resized({ length: value })),
             ),
-          h.div.pipe(css(monitor)).children(
-            h.div
-              .pipe(css(monitorHead))
-              .children(
-                h.span(h.span.pipe(css(lamp, model.count > 0 && lampLit)), "Events"),
-                h.span(`n = ${String(model.count).padStart(3, "0")}`),
-              ),
-            h.ol
-              .attrs({ "aria-live": "polite", "aria-label": "Events, newest first" })
-              .pipe(css(log))
-              .children(
-                model.events.length === 0
-                  ? h.li.key("empty").pipe(css(idle)).children("waiting for input")
-                  : model.events.map((event, index) =>
-                      h.li
-                        .key(`${model.count - index}`)
-                        .pipe(css(line, ages[index], index === 0 && newest))
-                        .children(
-                          h.span
-                            .pipe(css(tints.sequence))
-                            .children(String(model.count - index).padStart(3, "0")),
-                          h.span(
-                            tokens(event).map(([tint, text], at) =>
-                              h.span.key(`${at}`).pipe(css(tints[tint])).children(text),
-                            ),
-                          ),
-                        ),
-                    ),
-              ),
-          ),
+          h.div
+            .pipe(css(monitor))
+            .children(
+              h.div
+                .pipe(css(monitorHead))
+                .children(
+                  h.span(h.span.pipe(css(lamp, model.count > 0 && lampLit)), "Events"),
+                  h.span(`n = ${String(model.count).padStart(3, "0")}`),
+                ),
+              h.ol
+                .attrs({ "aria-live": "polite", "aria-label": "Events, newest first" })
+                .pipe(css(log))
+                .children(logRows(h, model)),
+            ),
         ),
     );
   },
 });
 
 // Mounts a stage into every placeholder on the page, for as long as the page lives.
-export function mountStages() {
-  for (const element of document.querySelectorAll<HTMLElement>("[data-stage]")) {
-    const slug = element.dataset.stage ?? "";
-    const panel = element.dataset.panel === "true";
-    Effect.runFork(
-      Effect.scoped(
-        Effect.gen(function* () {
-          yield* BrowserHost.mountEffect(Stage, { slug, panel }, element);
-          yield* Effect.never;
-        }),
+export const mountStages = () =>
+  document
+    .querySelectorAll<HTMLElement>("[data-stage]")
+    .forEach((element) =>
+      kept(
+        BrowserHost.mountEffect(
+          Stage,
+          { slug: element.dataset.stage ?? "", panel: element.dataset.panel === "true" },
+          element,
+        ),
       ),
     );
-  }
-}

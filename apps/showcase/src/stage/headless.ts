@@ -2,7 +2,7 @@ import { UiSchema } from "@effect/ui";
 import { BrowserHost, Html } from "@effect/ui/html";
 import { Style, Var, When } from "@pleat/core";
 import { css } from "@pleat/ui";
-import { Effect, Schema } from "effect";
+import { Schema, Boolean as Bool } from "effect";
 import {
   HeadlessButton,
   HeadlessChoice,
@@ -12,6 +12,8 @@ import {
   HeadlessSlider,
   HeadlessStepRow,
 } from "@opsydyn/effect-knobs";
+
+import { present, replaced, sign, within } from "./decide";
 
 // The same three controls, drawn flat. Nothing here comes from the library's skins: the
 // behaviour is the library's, and every line of markup and style below is the page's.
@@ -220,6 +222,10 @@ const killGuard = plain.pipe(
   ),
 );
 
+// One of two words for a state that is on or off.
+const word = (on: boolean, yes: string, no: string) =>
+  Bool.match(on, { onTrue: () => yes, onFalse: () => no });
+
 const Message = UiSchema.TaggedEnum({
   Chose: { mode: Schema.String },
   Pushed: { down: Schema.Boolean },
@@ -258,8 +264,7 @@ const Headless = Html.component({
     Struck: ($) => $.evolve({ hits: $.model.hits + 1 }),
     Chose: ($, { mode }) => $.evolve({ mode }),
     Pushed: ($, { down }) => $.evolve({ down }),
-    Stepped: ($, { index, on }) =>
-      $.evolve({ steps: $.model.steps.map((was, at) => (at === index ? on : was)) }),
+    Stepped: ($, { index, on }) => $.evolve({ steps: replaced($.model.steps, index, on) }),
     Killed: ($, { killed }) => $.evolve({ killed }),
   },
   view: (h, model) =>
@@ -292,18 +297,18 @@ const Headless = Html.component({
               .children(
                 h.div.pipe(css(rule)),
                 h.div.pipe(css(run)),
-                h.div
-                  .attr("data-pressed", headlessSlider.pressed ? "" : undefined)
-                  .pipe(css(thumb)),
+                h.div.attr("data-pressed", present(headlessSlider.pressed)).pipe(css(thumb)),
               ),
         }),
-        h.span(`HeadlessSlider  ${model.value >= 0 ? "+" : ""}${model.value.toFixed(2)}`),
+        h.span(`HeadlessSlider  ${sign(model.value)}${model.value.toFixed(2)}`),
       ),
       h.div.pipe(css(cell)).children(
         HeadlessJogWheel(h, {
           props: { label: "Scrub", valueText: `${model.turns.toFixed(2)} turns` },
-          onEmit: (event) =>
-            event._tag === "Turned" ? Message.Turned({ turns: event.turns }) : undefined,
+          onEmit: {
+            Turned: ({ turns }) => Message.Turned({ turns }),
+            Held: () => undefined,
+          },
           view: (headlessJogWheel) =>
             headlessJogWheel
               .root(h.div)
@@ -315,8 +320,11 @@ const Headless = Html.component({
       h.div.pipe(css(cell)).children(
         HeadlessPad(h, {
           props: { label: "Cue", status: "" },
-          onEmit: (event) =>
-            event._tag === "Struck" ? Message.Struck({ velocity: event.velocity }) : undefined,
+          onEmit: {
+            Struck: ({ velocity }) => Message.Struck({ velocity }),
+            Held: () => undefined,
+            Released: () => undefined,
+          },
           view: (headlessPad) =>
             headlessPad
               .root(h.div)
@@ -343,7 +351,7 @@ const Headless = Html.component({
                 modes.map((mode, index) =>
                   headlessChoice
                     .option(h.div.key(mode), index)
-                    .attr("data-pressed", index === headlessChoice.index ? "" : undefined)
+                    .attr("data-pressed", present(index === headlessChoice.index))
                     .pipe(css(choiceName))
                     .children(mode),
                 ),
@@ -358,7 +366,7 @@ const Headless = Html.component({
           onEmit: ({ _tag }) => Message.Pushed({ down: _tag === "Pressed" }),
           view: (headlessButton) => headlessButton.root(h.button).pipe(css(push)).children("PLAY"),
         }),
-        h.span(`HeadlessButton  ${model.down ? "down" : "up"}`),
+        h.span(`HeadlessButton  ${word(model.down, "down", "up")}`),
       ),
       h.div.pipe(css(cell)).children(
         HeadlessStepRow(h, {
@@ -379,8 +387,10 @@ const Headless = Html.component({
       h.div.pipe(css(cell)).children(
         HeadlessKillSwitch(h, {
           props: { label: "Kill audio" },
-          onEmit: (event) =>
-            event._tag === "Killed" ? Message.Killed({ killed: event.killed }) : undefined,
+          onEmit: {
+            Killed: ({ killed }) => Message.Killed({ killed }),
+            Armed: () => undefined,
+          },
           view: (headlessKillSwitch) =>
             headlessKillSwitch
               .root(h.div)
@@ -393,20 +403,10 @@ const Headless = Html.component({
                   .children("GUARD"),
               ),
         }),
-        h.span(`HeadlessKillSwitch  ${model.killed ? "killing" : "safe"}`),
+        h.span(`HeadlessKillSwitch  ${word(model.killed, "killing", "safe")}`),
       ),
     ),
 });
 
-export function mountHeadless() {
-  const element = document.querySelector<HTMLElement>("[data-headless]");
-  if (!element) return;
-  Effect.runFork(
-    Effect.scoped(
-      Effect.gen(function* () {
-        yield* BrowserHost.mountEffect(Headless, {}, element);
-        yield* Effect.never;
-      }),
-    ),
-  );
-}
+export const mountHeadless = () =>
+  within("[data-headless]", (element) => BrowserHost.mountEffect(Headless, {}, element));

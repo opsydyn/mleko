@@ -2,7 +2,7 @@ import { UiSchema } from "@effect/ui";
 import { BrowserHost, Html } from "@effect/ui/html";
 import { Style, When } from "@pleat/core";
 import { css } from "@pleat/ui";
-import { Effect, Schema } from "effect";
+import { Schema } from "effect";
 import {
   Inset,
   Knob,
@@ -15,6 +15,8 @@ import {
   type Depth,
   type Finish,
 } from "@opsydyn/effect-knobs";
+
+import { spelled, within } from "./decide";
 
 const finishes = ["Brushed", "Satin", "Matte"] as const satisfies ReadonlyArray<Finish>;
 const colourways = [
@@ -104,7 +106,7 @@ const Surfaces = Html.component({
         options.map((name) =>
           h.button
             .key(name)
-            .attrs({ type: "button", "aria-pressed": name === current ? "true" : "false" })
+            .attrs({ type: "button", "aria-pressed": spelled(name === current) })
             .pipe(css(option))
             .on("click", message(name))
             .children(name),
@@ -178,15 +180,5 @@ const Surfaces = Html.component({
   },
 });
 
-export function mountSurfaces() {
-  const element = document.querySelector<HTMLElement>("[data-surfaces]");
-  if (!element) return;
-  Effect.runFork(
-    Effect.scoped(
-      Effect.gen(function* () {
-        yield* BrowserHost.mountEffect(Surfaces, {}, element);
-        yield* Effect.never;
-      }),
-    ),
-  );
-}
+export const mountSurfaces = () =>
+  within("[data-surfaces]", (element) => BrowserHost.mountEffect(Surfaces, {}, element));
