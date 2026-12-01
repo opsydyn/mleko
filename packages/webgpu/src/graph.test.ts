@@ -19,3 +19,17 @@ it("rejects attachment hazards, missing history and stages after presentation", 
     }),
   );
 });
+
+it("requires sampled scratch textures to be written before use and forbids attachment aliasing", () => {
+  const horizontal = { target: "target:half", read: "current" } as const;
+  const bloom = { target: "target:quarter", read: "target:half" } as const;
+  const result = { ...screen, auxiliary: "target:quarter" } as const;
+  expect(() => validateGraph([warp, horizontal, bloom, overlay, result])).not.toThrow();
+  for (const stages of [
+    [warp, bloom, result],
+    [warp, horizontal, { ...horizontal, read: "target:half" }, screen],
+    [warp, horizontal, result],
+    [horizontal, screen],
+  ] as const)
+    expect(() => validateGraph(stages)).toThrow();
+});

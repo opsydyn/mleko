@@ -80,7 +80,9 @@ test("retains the latest preset while an earlier file read is pending", async ({
   await page.goto("/?clock=manual");
   const input = page.getByLabel("MilkDrop preset");
   for (const name of ["slow.milk", "latest.milk"]) {
-    await input.setInputFiles({ name, mimeType: "text/plain", buffer: Buffer.from(milk) });
+    const file = { name, mimeType: "text/plain", buffer: Buffer.from(milk) };
+    if (name === "latest.milk") await page.locator("canvas").drop({ files: file });
+    else await input.setInputFiles(file);
     if (name === "slow.milk")
       await page.waitForFunction(() => typeof Reflect.get(window, "finishRead") === "function");
   }
@@ -93,4 +95,46 @@ test("retains the latest preset while an earlier file read is pending", async ({
   const file = await download;
   expect(file.suggestedFilename()).toBe("first-light.milk");
   expect(readFileSync((await file.path())!, "utf8")).toBe(milk);
+});
+
+test("drops a preset on the visualiser and keeps it active after an unsupported drop on the controls", async ({
+  page,
+}) => {
+  await page.goto("/?clock=manual");
+  const status = page.getByRole("status");
+  await expect(status).toHaveText("Ready");
+  async function drop(selector: string, files: [string, string][]) {
+    const target = page.locator(selector);
+    const data = await page.evaluateHandle((files) => {
+      const data = new DataTransfer();
+      for (const [name, source] of files) data.items.add(new File([source], name));
+      return data;
+    }, files);
+    try {
+      await target.dispatchEvent("dragenter", { dataTransfer: data });
+      await expect(page.getByText("Drop to load preset", { exact: true })).toBeVisible();
+      const cancelled = await target.evaluate(
+        (el, data) =>
+          !el.dispatchEvent(
+            new DragEvent("dragover", { dataTransfer: data, bubbles: true, cancelable: true }),
+          ),
+        data,
+      );
+      expect(cancelled).toBe(true);
+      await target.dispatchEvent("drop", { dataTransfer: data });
+      await expect(page.getByText("Drop to load preset", { exact: true })).toHaveCount(0);
+    } finally {
+      await data.dispose();
+    }
+  }
+  await drop("canvas", [["from-finder.MILK", milk]]);
+  await expect(status).toHaveText("Loaded from-finder.MILK");
+  await drop("#controls button:first-of-type", [["unsupported.milk", milk + "comp_1=custom"]]);
+  await expect(status).toContainText("comp_1");
+  await drop("header", [
+    ["one.milk", milk],
+    ["two.milk", milk],
+  ]);
+  await expect(status).toContainText("one .milk");
+  await expect(page.locator("header")).toContainText("from-finder.MILK");
 });

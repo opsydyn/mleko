@@ -1,0 +1,168 @@
+import { test, expect } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { mkdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { PNG } from "pngjs";
+import { observeGpu } from "./gpu-probe";
+import { compare } from "./pixels";
+const fixture =
+  "MILKDROP_PRESET_VERSION=201\nPSVERSION_COMP=4\n[preset00]\nfWaveAlpha=0\nper_frame_1=q1=0.25;\ncomp_1=\x60shader_body {\ncomp_2=\x60ret=float3(q1,uv.x,uv.y);\ncomp_3=\x60}";
+test("renders authored shader values and keeps the active scene after a GPU type error", async ({
+  page,
+}) => {
+  await page.goto("/?probe&clock=manual");
+  const input = page.getByLabel("MilkDrop preset"),
+    status = page.getByRole("status");
+  await expect(status).toHaveText("Ready");
+  const load = (name: string, source: string) =>
+    input.setInputFiles({ name, mimeType: "text/plain", buffer: Buffer.from(source) });
+  await load("gradient.milk", fixture);
+  await expect(status).toHaveText("Loaded gradient.milk");
+  const img = PNG.sync.read(await page.locator("canvas").screenshot()),
+    at = 4 * (Math.floor(img.height * 0.75) * img.width + Math.floor(img.width * 0.5));
+  expect(Array.from(img.data.subarray(at, at + 3))).toEqual([
+    expect.closeTo(64, -1),
+    expect.closeTo(128, -1),
+    expect.closeTo(191, -1),
+  ]);
+  await load("bad-type.milk", fixture.replace("float3(q1,uv.x,uv.y)", "float2(uv.x,uv.y)"));
+  await expect(status).toContainText("bad-type.milk ·");
+  await page.getByRole("button", { name: "Step", exact: true }).click();
+  await expect(page.locator("header")).toContainText("gradient.milk");
+  expect(await page.evaluate(() => window.widmoGraph.stats().tick)).toBe(2);
+});
+test("drops a programmable scene, resizes its blur targets and releases its buffers on replacement", async ({
+  page,
+}) => {
+  await page.addInitScript(observeGpu);
+  await page.goto("/?probe&clock=manual");
+  const status = page.getByRole("status");
+  await expect(status).toHaveText("Ready");
+  const source =
+    fixture.replace("ret=float3(q1,uv.x,uv.y)", "ret=GetMain(uv)+GetBlur1(uv)") +
+    "\nshapecode_0_enabled=1\nshapecode_0_rad=0.5\nshapecode_0_sides=6\nshape_0_per_frame1=ang=time;";
+  await page
+    .locator("canvas")
+    .drop({ files: { name: "hex.milk", mimeType: "text/plain", buffer: Buffer.from(source) } });
+  await expect(status).toHaveText("Loaded hex.milk");
+  const step = page.getByRole("button", { name: "Step", exact: true });
+  await step.click();
+  await step.click();
+  const image = PNG.sync.read(await page.locator("canvas").screenshot());
+  expect(
+    image.data[4 * (Math.floor(image.height / 2) * image.width + Math.floor(image.width / 2))],
+  ).toBeGreaterThan(100);
+  const held = await page.evaluate(() => window.widmoProbe.stats);
+  await page.addStyleTag({ content: "canvas{width:640px;height:400px}" });
+  await step.click();
+  const resized = await page.evaluate(() => window.widmoProbe.stats);
+  expect(resized.textures - held.textures).toBe(4);
+  expect(resized.destroyedTextures - held.destroyedTextures).toBe(4);
+  await page
+    .getByLabel("MilkDrop preset")
+    .setInputFiles(
+      new URL("../../../verification/fixtures/first-light.milk", import.meta.url).pathname,
+    );
+  await expect(status).toHaveText("Loaded first-light.milk");
+  await step.click();
+  expect(await page.evaluate(() => window.widmoGraph.stats().pipelines)).toBe(4);
+  await page.getByRole("button", { name: "Close session" }).click();
+  await expect(status).toHaveText("Session closed");
+  const final = await page.evaluate(() => window.widmoProbe.stats);
+  expect(final.buffers).toBe(final.destroyedBuffers);
+  expect(final.textures).toBe(final.destroyedTextures);
+  expect(final.fallback).toBe(false);
+});
+const manifest = process.env.WIDMO_MILK_CORPUS;
+if (manifest) {
+  const entries = JSON.parse(readFileSync(manifest, "utf8")) as {
+    name: string;
+    file: string;
+    reference: string;
+  }[];
+  if (!entries.length) throw new Error("Empty preset comparison manifest");
+  const checkpoints = process.env.WIDMO_ALL_FRAMES
+    ? Array.from({ length: 120 }, (_, i) => i + 1)
+    : [1, 30, 60, 90, 120];
+  for (const item of entries)
+    test("native comparison " + item.name, async ({ page }, info) => {
+      test.setTimeout(120000);
+      await page.addInitScript(observeGpu);
+      await page.goto("/?probe&clock=manual");
+      await expect(page.getByRole("status")).toHaveText("Ready");
+      await page.addStyleTag({
+        content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}",
+      });
+      await page.getByLabel("MilkDrop preset").setInputFiles(item.file);
+      await expect(page.getByRole("status")).toHaveText("Loaded " + item.name + ".milk");
+      const dir = info.outputPath("comparison");
+      await mkdir(dir, { recursive: true });
+      const results: Record<string, ReturnType<typeof compare>> = {};
+      for (const frame of checkpoints) {
+        await page.evaluate((n) => {
+          for (let i = window.widmoGraph.stats().tick; i < n; i++) window.widmoGraph.step();
+        }, frame);
+        const png = await page.locator("canvas").screenshot();
+        await writeFile(join(dir, frame + ".png"), png);
+        results[frame] = compare(
+          PNG.sync.read(png),
+          PNG.sync.read(readFileSync(join(item.reference, frame + ".png"))),
+        );
+      }
+      await writeFile(join(dir, "metrics.json"), JSON.stringify(results, null, 2));
+      if (process.env.WIDMO_CORPUS_TIMING) {
+        await page.setViewportSize({ width: 1920, height: 1200 });
+        await page.addStyleTag({
+          content:
+            "main{padding:0;gap:0;grid-template-rows:50px 1080px 70px}canvas{position:static;width:1920px;height:1080px}",
+        });
+        await page.evaluate(() => window.widmoGraph.step());
+        const before = await page.evaluate(() => window.widmoProbe.stats);
+        await page.getByRole("button", { name: "Resume" }).click();
+        await expect
+          .poll(() => page.evaluate(() => window.widmoGraph.stats().intervals.length), {
+            timeout: 40000,
+          })
+          .toBeGreaterThanOrEqual(600);
+        await page.getByRole("button", { name: "Pause", exact: true }).click();
+        const stats = await page.evaluate(() => window.widmoGraph.stats());
+        expect([stats.width, stats.height]).toEqual([1920, 1080]);
+        const held = await page.evaluate(() => window.widmoProbe.stats);
+        expect(held).toEqual(before);
+        expect(held.fallback).toBe(false);
+        const timings = stats.intervals.sort((a, b) => a - b);
+        const quantile = (n: number) => timings[Math.ceil(n * timings.length) - 1];
+        await writeFile(
+          join(dir, "performance.json"),
+          JSON.stringify(
+            {
+              browser: page.context().browser()?.version(),
+              width: stats.width,
+              height: stats.height,
+              samples: timings.length,
+              p50: quantile(0.5),
+              p95: quantile(0.95),
+              p99: quantile(0.99),
+              estimatedMissedRefreshes: timings.reduce(
+                (n, t) => n + Math.max(0, Math.round((t * 60) / 1000) - 1),
+                0,
+              ),
+              resources: held,
+            },
+            null,
+            2,
+          ),
+        );
+      }
+      for (const [frame, m] of Object.entries(results)) {
+        expect.soft(m.mae, item.name + " " + frame + " mean RGB error").toBeLessThanOrEqual(3);
+        expect
+          .soft(m.changed, item.name + " " + frame + " changed pixels")
+          .toBeLessThanOrEqual(0.03);
+        expect
+          .soft(m.precision ?? 1, item.name + " " + frame + " precision")
+          .toBeGreaterThanOrEqual(0.9);
+        expect.soft(m.recall ?? 1, item.name + " " + frame + " recall").toBeGreaterThanOrEqual(0.9);
+      }
+    });
+}

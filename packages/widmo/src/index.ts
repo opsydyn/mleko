@@ -7,6 +7,7 @@ import type { FrameInput, Stage } from "@widmo/webgpu";
 import { parseMilk, type MilkPreset } from "./milk";
 import firstLightText from "../../../verification/fixtures/first-light.milk?raw";
 export { parseMilk, maxMilkBytes, type MilkPreset } from "./milk";
+export { programmableMilk } from "./legacy";
 export const builtIn = parseMilk(firstLightText);
 import { warp, waves, borders, display } from "./shaders";
 
@@ -39,9 +40,10 @@ const stereoStyles = (blend: "add" | "over") => ({
   thin: { ...stages.stereo, blend, instances: 2 },
 });
 const stereoStages = { add: stereoStyles("add"), over: stereoStyles("over") };
-export const FirstLight = component({
-  name: "FirstLight",
+export const VisualScene = component({
+  name: "VisualScene",
   props: Schema.Struct({
+    stages: Schema.optionalKey(Schema.declare<readonly Stage[]>(Array.isArray)),
     thick: Schema.optionalKey(Schema.Boolean),
     additive: Schema.optionalKey(Schema.Boolean),
     input: Schema.optionalKey(Schema.declare<FrameInput>(isFrameInput)),
@@ -52,23 +54,30 @@ export const FirstLight = component({
   init: () => null,
   update: () => null,
   view: (h) =>
-    h.scene
-      .prop("frameInput", h.props.input)
-      .children(
-        h.pass.key("warp").pipe(stage(stages.warp)),
-        h.pass
-          .key("stereo")
-          .pipe(
-            stage(
-              stereoStages[h.props.additive === false ? "over" : "add"][
-                h.props.thick === false ? "thin" : "thick"
-              ],
-            ),
+    h.props.stages
+      ? h.scene
+          .prop("frameInput", h.props.input)
+          .children(
+            ...h.props.stages.map((spec, i) => h.pass.key("program-" + i).pipe(stage(spec))),
+          )
+      : h.scene
+          .prop("frameInput", h.props.input)
+          .children(
+            h.pass.key("warp").pipe(stage(stages.warp)),
+            h.pass
+              .key("stereo")
+              .pipe(
+                stage(
+                  stereoStages[h.props.additive === false ? "over" : "add"][
+                    h.props.thick === false ? "thin" : "thick"
+                  ],
+                ),
+              ),
+            h.pass.key("border").pipe(stage(stages.border)),
+            h.pass.key("display").pipe(stage(stages.display)),
           ),
-        h.pass.key("border").pipe(stage(stages.border)),
-        h.pass.key("display").pipe(stage(stages.display)),
-      ),
 });
+export const FirstLight = VisualScene;
 export type Perturbation = "none" | "swap" | "freeze" | "clear" | "tint";
 const clampFinite = (n: number, min: number, max: number) =>
   Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : min;

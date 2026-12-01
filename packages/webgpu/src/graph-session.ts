@@ -5,24 +5,24 @@ import { validateGraph, type Stage, type FrameInput } from "./graph";
 export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =>
   Effect.gen(function* () {
     const { device, context, format, fail, ...surface } = yield* openSurface(canvas);
-    const uniformData = new Float32Array(input.uniformFloats ?? 16),
+    let uniformData = new Float32Array(input.uniformFloats ?? 16),
       storageData = new Float32Array(input.storageFloats);
     const buffer = (size: number, usage: number) =>
       device.createBuffer({ size, usage: usage | GPUBufferUsage.COPY_DST });
-    const uniform = buffer(uniformData.byteLength, GPUBufferUsage.UNIFORM),
+    let uniform = buffer(uniformData.byteLength, GPUBufferUsage.UNIFORM),
       storage = buffer(storageData.byteLength, GPUBufferUsage.STORAGE);
     const visibility = GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT;
     const dataLayout: GPUBindGroupLayoutEntry[] = [
       { binding: 0, visibility, buffer: { type: "uniform" } },
       { binding: 3, visibility, buffer: { type: "read-only-storage" } },
     ];
-    const dataEntries: GPUBindGroupEntry[] = [
+    const dataEntries = (): GPUBindGroupEntry[] => [
       { binding: 0, resource: { buffer: uniform } },
       { binding: 3, resource: { buffer: storage } },
     ];
     const localLayout = device.createBindGroupLayout({ entries: dataLayout });
     const localPipeline = device.createPipelineLayout({ bindGroupLayouts: [localLayout] });
-    const localGroup = device.createBindGroup({ layout: localLayout, entries: dataEntries });
+    let localGroup = device.createBindGroup({ layout: localLayout, entries: dataEntries() });
     const layout = device.createBindGroupLayout({
       entries: [
         ...dataLayout,
@@ -31,6 +31,15 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
       ],
     });
     const pipelineLayout = device.createPipelineLayout({ bindGroupLayouts: [layout] });
+    const auxLayout = device.createBindGroupLayout({
+      entries: [
+        ...dataLayout,
+        { binding: 1, visibility, sampler: {} },
+        { binding: 2, visibility, texture: {} },
+        { binding: 4, visibility, texture: {} },
+      ],
+    });
+    const auxPipeline = device.createPipelineLayout({ bindGroupLayouts: [auxLayout] });
     const sampler = device.createSampler({ minFilter: "linear", magFilter: "linear" });
     const compiled = new Map<Stage, GPURenderPipeline>();
     let ordered: readonly Stage[] = [],
@@ -44,9 +53,11 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
       deadline = 0;
     const intervals = new Float64Array(1800);
     let samples = 0;
-    function target() {
+    const scratch = new Map<string, ReturnType<typeof target>>();
+    const auxGroups = new Map<GPUTextureView, Map<GPUTextureView, GPUBindGroup>>();
+    function target(width = canvas.width, height = canvas.height) {
       const texture = device.createTexture({
-        size: [canvas.width, canvas.height],
+        size: [width, height],
         format: "rgba8unorm",
         usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT,
       });
@@ -54,7 +65,7 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
       const group = device.createBindGroup({
         layout,
         entries: [
-          ...dataEntries,
+          ...dataEntries(),
           { binding: 1, resource: sampler },
           { binding: 2, resource: view },
         ],
@@ -63,8 +74,56 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
     }
     function freeTargets() {
       for (const h of history) h.texture.destroy();
+      for (const t of scratch.values()) t.texture.destroy();
+      scratch.clear();
+      auxGroups.clear();
       history = [];
       previous = 0;
+    }
+    const prepared = new WeakMap<Stage, GPURenderPipeline>();
+    function descriptor(stage: Stage, module: GPUShaderModule): GPURenderPipelineDescriptor {
+      const blend: GPUBlendState | undefined = stage.blend
+        ? {
+            color: {
+              srcFactor: "src-alpha",
+              dstFactor: stage.blend === "add" ? "one" : "one-minus-src-alpha",
+            },
+            alpha: { srcFactor: "one", dstFactor: "zero" },
+          }
+        : undefined;
+      const color: GPUColorTargetState = {
+        format: stage.target === "screen" ? format : "rgba8unorm",
+        ...(blend ? { blend } : {}),
+      };
+      return {
+        layout: stage.auxiliary
+          ? auxPipeline
+          : stage.read === "none"
+            ? localPipeline
+            : pipelineLayout,
+        vertex: { module, entryPoint: "vertex" },
+        fragment: { module, entryPoint: "fragment", targets: [color] },
+        primitive: { topology: stage.topology ?? "triangle-list" },
+      };
+    }
+    async function prepare(stages: readonly Stage[]) {
+      validateGraph(stages);
+      await Promise.all(
+        stages.map(async (stage) => {
+          if (compiled.has(stage) || prepared.has(stage)) return;
+          device.pushErrorScope("validation");
+          const module = device.createShaderModule({ code: stage.code });
+          const scope = device.popErrorScope();
+          const info = await module.getCompilationInfo();
+          const error = await scope;
+          const errors = info.messages.filter((m) => m.type === "error");
+          if (error || errors.length)
+            throw new Error(
+              errors.map((e) => e.lineNum + " " + e.message).join("\n") || error?.message,
+            );
+          prepared.set(stage, await device.createRenderPipelineAsync(descriptor(stage, module)));
+        }),
+      );
     }
     function reconcile(stages: readonly Stage[], nextInput?: FrameInput) {
       if (closed) return;
@@ -79,38 +138,30 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
           nextInput &&
           (nextInput.storageFloats !== storageData.length ||
             (nextInput.uniformFloats ?? 16) !== uniformData.length)
+        ) {
+          freeTargets();
+          uniform.destroy();
+          storage.destroy();
+          uniformData = new Float32Array(nextInput.uniformFloats ?? 16);
+          storageData = new Float32Array(nextInput.storageFloats);
+          uniform = buffer(uniformData.byteLength, GPUBufferUsage.UNIFORM);
+          storage = buffer(storageData.byteLength, GPUBufferUsage.STORAGE);
+          localGroup = device.createBindGroup({ layout: localLayout, entries: dataEntries() });
+        }
+        if (
+          stages.some((s) => !ordered.includes(s)) &&
+          (scratch.size || stages.some((s) => s.target.startsWith("target:")))
         )
-          throw new Error("Scene frame input exceeds or differs from the session buffer layout");
+          freeTargets();
         for (const stage of stages) {
-          if (compiled.has(stage)) continue;
-          const module = device.createShaderModule({ code: stage.code });
-          void module.getCompilationInfo().then((info) => {
-            const errors = info.messages.filter((x) => x.type === "error");
-            if (errors.length)
-              fail(failure("Shader", errors.map((e) => e.lineNum + " " + e.message).join("\n")));
-          });
-          const blend: GPUBlendState | undefined = stage.blend
-            ? {
-                color: {
-                  srcFactor: "src-alpha",
-                  dstFactor: stage.blend === "add" ? "one" : "one-minus-src-alpha",
-                },
-                alpha: { srcFactor: "one", dstFactor: "zero" },
-              }
-            : undefined;
-          const color: GPUColorTargetState = {
-            format: stage.target === "screen" ? format : "rgba8unorm",
-            ...(blend ? { blend } : {}),
-          };
-          compiled.set(
-            stage,
-            device.createRenderPipeline({
-              layout: stage.read === "none" ? localPipeline : pipelineLayout,
-              vertex: { module, entryPoint: "vertex" },
-              fragment: { module, entryPoint: "fragment", targets: [color] },
-              primitive: { topology: stage.topology ?? "triangle-list" },
-            }),
-          );
+          if (!compiled.has(stage))
+            compiled.set(
+              stage,
+              prepared.get(stage) ??
+                device.createRenderPipeline(
+                  descriptor(stage, device.createShaderModule({ code: stage.code })),
+                ),
+            );
         }
         for (const key of compiled.keys()) if (!stages.includes(key)) compiled.delete(key);
         if (nextInput) input = nextInput;
@@ -134,6 +185,11 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
           canvas.width = w;
           canvas.height = h;
           history = [target(), target()];
+          for (const stage of ordered)
+            if (stage.target.startsWith("target:") && !scratch.has(stage.target)) {
+              const [sw, sh] = stage.dimensions?.(w, h) ?? [w, h];
+              scratch.set(stage.target, target(sw, sh));
+            }
         }
         input.fill(tick, w, h, uniformData, storageData);
         device.queue.writeBuffer(uniform, 0, uniformData);
@@ -143,24 +199,46 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
         for (let i = 0; i < ordered.length; i++) {
           const stage = ordered[i]!,
             screen = stage.target === "screen";
-          const view = screen ? context.getCurrentTexture().createView() : history[next]!.view;
+          const view = screen
+            ? context.getCurrentTexture().createView()
+            : (scratch.get(stage.target) ?? history[next]!).view;
           const pass = encoder.beginRenderPass({
             colorAttachments: [
               {
                 view,
-                loadOp: screen || i === 0 ? "clear" : "load",
+                loadOp: screen || scratch.has(stage.target) || i === 0 ? "clear" : "load",
                 storeOp: "store",
                 clearValue: [0, 0, 0, 1],
               },
             ],
           });
           pass.setPipeline(compiled.get(stage)!);
-          pass.setBindGroup(
-            0,
-            stage.read === "none"
-              ? localGroup
-              : history[stage.read === "current" ? next : previous]!.group,
-          );
+          const source =
+            scratch.get(stage.read) ?? history[stage.read === "current" ? next : previous]!;
+          let group = stage.read === "none" ? localGroup : source.group;
+          if (stage.auxiliary) {
+            const aux = scratch.get(stage.auxiliary)!.view;
+            let groups = auxGroups.get(source.view);
+            if (!groups) {
+              groups = new Map();
+              auxGroups.set(source.view, groups);
+            }
+            if (!groups.has(aux))
+              groups.set(
+                aux,
+                device.createBindGroup({
+                  layout: auxLayout,
+                  entries: [
+                    ...dataEntries(),
+                    { binding: 1, resource: sampler },
+                    { binding: 2, resource: source.view },
+                    { binding: 4, resource: aux },
+                  ],
+                }),
+              );
+            group = groups.get(aux)!;
+          }
+          pass.setBindGroup(0, group);
           pass.draw(
             typeof stage.vertices === "number" ? stage.vertices : stage.vertices(w),
             stage.instances ?? 1,
@@ -218,6 +296,7 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
     );
     return {
       reconcile,
+      prepare,
       step,
       pause,
       resume,

@@ -30,3 +30,16 @@ export const picker = style({
   fontSize: ".85rem",
 });
 export const pickerInput = style({ maxWidth: "13rem", font: "inherit" });
+
+export const presetDropHint = style({
+  position: "fixed",
+  inset: 8,
+  zIndex: 1,
+  pointerEvents: "none",
+  display: "grid",
+  placeItems: "center",
+  border: "2px dashed #e8ad76",
+  background: "rgb(16 17 19 / 65%)",
+  color: "white",
+  fontSize: "clamp(1rem, 3vw, 2rem)",
+});

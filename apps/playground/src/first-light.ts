@@ -2,8 +2,9 @@ import { Renderer, UiSchema } from "@effect/ui";
 import { BrowserHost, Html } from "@effect/ui/html";
 import { Deferred, Effect, Schema } from "effect";
 import {
-  FirstLight,
+  VisualScene,
   firstLightInput,
+  programmableMilk,
   builtIn,
   waveStyle,
   maxMilkBytes,
@@ -48,7 +49,7 @@ const Controls = Html.component({
             .on("change", ({ files }) => Action.Audio({ files })),
         ),
         h.label.class(picker).children(
-          "MilkDrop preset",
+          "MilkDrop preset (choose or drop)",
           h.input
             .class(pickerInput)
             .attr("type", "file")
@@ -72,6 +73,7 @@ export const showFirstLight = (
   canvas: HTMLCanvasElement,
   status: HTMLOutputElement,
   query: URLSearchParams,
+  onDropReady: (handler: (files: readonly File[]) => void) => void,
 ) =>
   Effect.gen(function* () {
     const trace =
@@ -115,7 +117,7 @@ export const showFirstLight = (
         }
       },
     );
-    const root = yield* Renderer.mount(FirstLight, initial, container).pipe(
+    const root = yield* Renderer.mount(VisualScene, initial, container).pipe(
       Effect.provide(Renderer.layer(host)),
       Effect.provideService(GpuTarget, { kind: "WidmoGpuTarget" }),
     );
@@ -124,13 +126,16 @@ export const showFirstLight = (
       audioRevision = 0,
       presetRevision = 0,
       transportRevision = 0;
+    let usesRecordedSignals = !!trace;
     let trackName = "",
       presetName = "First Light";
     function describe() {
       controls.setProps({ track: trackName });
       document.querySelector("header span")!.textContent =
-        presetName + " / " + (trackName || (trace ? "recorded signals" : "synthetic stereo"));
-      canvas.setAttribute("aria-label", presetName + " stereo waveform and recursive trails");
+        presetName +
+        " / " +
+        (trackName || (usesRecordedSignals ? "recorded signals" : "synthetic stereo"));
+      canvas.setAttribute("aria-label", presetName + " audio-reactive visualisation");
     }
     const detail = (error: unknown) => (error instanceof Error ? error.message : String(error));
     async function loadAudio(file: File) {
@@ -168,9 +173,14 @@ export const showFirstLight = (
         if (file.size > maxMilkBytes) throw new Error("Preset exceeds 256 KiB");
         const text = await file.text();
         if (closed || revision !== presetRevision) return;
-        const next = properties(parseMilk(text));
+        const next = /^\s*PSVERSION(?:_COMP|_WARP)?\s*=\s*[1-9]/im.test(text)
+          ? programmableMilk(text, () => track?.read)
+          : properties(parseMilk(text));
+        if ("stages" in next) await session.prepare(next.stages);
+        if (closed || revision !== presetRevision) return;
         drawAfterCommit = true;
         root.setProps(next);
+        usesRecordedSignals = !!trace && !("stages" in next);
         presetName = file.name;
         describe();
         status.textContent = "Loaded " + file.name;
@@ -250,6 +260,14 @@ export const showFirstLight = (
         if (context && context.state !== "closed") await context.close();
       }),
     );
+    onDropReady((files) => {
+      if (files.length !== 1) {
+        ++presetRevision;
+        status.textContent = "Drop one .milk preset at a time";
+        return;
+      }
+      controls.send(Action.Preset({ files }));
+    });
     if (query.has("probe")) {
       Object.assign(window, { widmoGraph: { step: session.step, stats: session.stats } });
       yield* Effect.addFinalizer(() =>

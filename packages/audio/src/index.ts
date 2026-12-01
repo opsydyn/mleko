@@ -2,6 +2,8 @@
 export interface Signals {
   readonly left: Float32Array;
   readonly right: Float32Array;
+  readonly immediate: Float64Array;
+  readonly attenuated: Float64Array;
   readonly bassAtt: number;
   readonly volume: number;
 }
@@ -127,6 +129,8 @@ export function createAnalysis() {
   const result = {
     left: new Float32Array(480),
     right: new Float32Array(480),
+    immediate: new Float64Array(3),
+    attenuated: new Float64Array(3),
     bassAtt: 1,
     volume: 1,
   };
@@ -145,7 +149,9 @@ export function createAnalysis() {
           slow = Math.sqrt(tick < 50 ? 0.9 : 0.992);
         short[i] = fast * short[i]! + (1 - fast) * v;
         long[i] = slow * long[i]! + (1 - slow) * v;
-        volume += long[i]! < 0.001 ? 1 : v / long[i]!;
+        result.immediate[i] = long[i]! < 0.001 ? 1 : v / long[i]!;
+        result.attenuated[i] = long[i]! < 0.001 ? 1 : short[i]! / long[i]!;
+        volume += result.immediate[i]!;
       }
       result.volume = volume * 0.333;
       result.bassAtt = long[0]! < 0.001 ? 1 : short[0]! / long[0]!;

@@ -1,9 +1,12 @@
+export type Intermediate = `target:${string}`;
 export interface Attachment {
-  readonly target: "history" | "screen";
-  readonly read: "none" | "previous" | "current";
+  readonly target: "history" | "screen" | Intermediate;
+  readonly read: "none" | "previous" | "current" | Intermediate;
+  readonly auxiliary?: Intermediate;
 }
 export interface Stage extends Attachment {
   readonly code: string;
+  readonly dimensions?: (width: number, height: number) => readonly [number, number];
   readonly topology?: GPUPrimitiveTopology;
   readonly blend?: "add" | "over";
   readonly vertices: number | ((width: number) => number);
@@ -11,14 +14,17 @@ export interface Stage extends Attachment {
 }
 export function validateGraph(stages: readonly Attachment[]) {
   if (stages.length < 2) throw new Error("A graph requires history and presentation");
+  const written = new Set<string>();
   for (const [i, s] of stages.entries()) {
-    const final = i === stages.length - 1;
+    const target = s.target === "history" ? "current" : s.target;
     if (
-      final
-        ? s.target !== "screen" || s.read !== "current"
-        : s.target !== "history" || s.read === "current"
+      (s.target === "screen") !== (i === stages.length - 1) ||
+      (s.target === "screen" && s.read !== "current") ||
+      (s.read !== "none" && s.read !== "previous" && (!written.has(s.read) || s.read === target)) ||
+      (s.auxiliary && (!written.has(s.auxiliary) || s.auxiliary === target || s.read === "none"))
     )
       throw new Error("Invalid render attachment dependency at stage " + i);
+    written.add(target);
   }
 }
 export interface FrameInput {

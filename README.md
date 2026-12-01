@@ -18,9 +18,11 @@ Open the address printed by Vite. The default scene loops a two-second stereo te
 
 ## Use your own files
 
-Choose **MP3 audio**, wait for the track to load and press **Play**. Choose **MilkDrop preset** to apply a local `.milk` file. You can select either file first, change the preset during playback or play an MP3 against the built-in First Light scene. Both files stay in the browser. Decoded MP3s are held in memory for the session. Pause, Step and Reset control the audio playhead and the visual together.
+Choose **MP3 audio**, wait for the track to load and press **Play**. Drag one local `.milk` file anywhere onto the visualiser or its controls to apply it. You can also use the **MilkDrop preset** picker. You can select either file first, change the preset during playback or play an MP3 against the built-in First Light scene. Both files stay in the browser. Decoded MP3s are held in memory for the session. Pause, Step and Reset control the audio playhead and the visual together.
 
-Use **Example .milk** to download a working preset. The importer supports the stereo line renderer (`nWaveMode=7`, `bTexWrap=0`, `fGammaAdj=1`), waveform colour, alpha, smoothing, additive and thick lines, borders, centre darkening, decay, warp, rotation and zoom. Numbered per-frame assignments can set `zoom`, `rot` or individual `wave_r/g/b` channels using numbers, `time`, `bass_att`, arithmetic, parentheses, `sin`, `cos` and `abs`. Each entry takes one assignment. Unsupported features, including custom shaders and shapes, produce a diagnostic and keep the active preset playing. [File-loading decision](docs/adr/0002-local-files.md)
+Use **Example .milk** to download a working preset. The importer supports the stereo line renderer (`nWaveMode=7`, `bTexWrap=0`, `fGammaAdj=1`), waveform colour, alpha, smoothing, additive and thick lines, borders, centre darkening, decay, warp, rotation and zoom. Numbered per-frame assignments can set `zoom`, `rot` or individual `wave_r/g/b` channels using numbers, `time`, `bass_att`, arithmetic, parentheses, `sin`, `cos` and `abs`. Each entry takes one assignment. This fixed-function path also supports the captured First Light signal replay. [File-loading decision](docs/adr/0002-local-files.md)
+
+Programmable presets can supply stateful equations, a warp mesh, custom shapes and waves, and authored warp and composite shader bodies. Widmo translates supported shader operations into WGSL and checks each pipeline before switching the scene. Import diagnostics preserve the active visual and audio. This path accepts local MP3 playback and the synthetic stereo fixture. [Programmable preset architecture](docs/adr/0003-programmable-milk.md) · [Measured compatibility](verification/programmable/RESULTS.md)
 
 ## Architecture
 
@@ -29,7 +31,7 @@ Use **Example .milk** to download a working preset. The importer supports the st
 | `packages/ui-webgpu` | Effect UI vocabulary, keyed host nodes, ordered render commits |
 | `packages/webgpu` | Scoped canvas/device lifetime, retained pipelines, render targets, scheduling and submission |
 | `packages/audio` | Stereo PCM, spectral analysis and waveform alignment |
-| `packages/widmo` | First Light composition, WGSL and audio-to-uniform bindings |
+| `packages/widmo` | Preset interpretation, visual composition, WGSL and audio-to-uniform bindings |
 | `apps/playground` | Effect UI transport controls and mount points for the GPU and HTML hosts |
 
 The First Light view declares four keyed passes. The GPU host executes them in scene order. The frame clock moves signal data directly into reusable arrays. Pausing, resuming and stepping act on the same scoped session. The standalone build uses its own lockfile and the bundled Effect UI distribution. [Architecture decision](docs/adr/0001-first-light.md)
@@ -46,4 +48,4 @@ WIDMO_ALL_FRAMES=1 bash verification/native/build.sh "$reference_dir"
 WIDMO_REFERENCE_DIR="$reference_dir" bun run check
 ```
 
-For a five-checkpoint native run, omit `WIDMO_ALL_FRAMES`. The retained five reference PNGs and signal file can be compared byte-for-byte on the recorded environment. Pixel thresholds are used for comparisons across renderers. The current qualification covers First Light with synthetic or recorded input. Arbitrary MilkDrop files, five built-in Widmo presets, live capture and offline export remain future milestones.
+For a five-checkpoint native run, omit `WIDMO_ALL_FRAMES`. The retained five reference PNGs and signal file can be compared byte-for-byte on the recorded environment. Pixel thresholds are used for comparisons across renderers. First Light is qualified with synthetic and recorded input. The programmable corpus has a separate fixed-clock comparison. [Corpus verification](verification/programmable/RESULTS.md)

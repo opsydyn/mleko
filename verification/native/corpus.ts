@@ -1,0 +1,58 @@
+/** Usage: bun verification/native/corpus.ts /absolute/path/to/reference preset.milk ... */
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { basename, join, resolve } from "node:path";
+import { tmpdir } from "node:os";
+import { createHash } from "node:crypto";
+import { PNG } from "pngjs";
+import { spawnSync } from "node:child_process";
+
+const [native, ...files] = process.argv.slice(2);
+if (!native || !files.length)
+  throw new Error("Supply a native reference executable and at least one .milk file");
+const root = mkdtempSync(join(tmpdir(), "widmo-corpus-"));
+const entries = files.map((path, index) => {
+  const file = resolve(path);
+  const reference = join(root, String(index));
+  mkdirSync(reference);
+  const run = spawnSync(resolve(native), [file, reference], {
+    stdio: "inherit",
+    env: { ...process.env, WIDMO_TRACE: join(reference, "signals.f32") },
+  });
+  if (run.status !== 0) throw new Error("Native capture failed for " + file);
+  const frames = process.env.WIDMO_ALL_FRAMES
+    ? Array.from({ length: 120 }, (_, i) => i + 1)
+    : [1, 30, 60, 90, 120];
+  for (const frame of frames) {
+    const bytes = readFileSync(join(reference, frame + ".ppm"));
+    const header = Buffer.from("P6\n640 400\n255\n");
+    if (
+      !bytes.subarray(0, header.length).equals(header) ||
+      bytes.length !== header.length + 640 * 400 * 3
+    )
+      throw new Error("Invalid native frame");
+    const image = new PNG({ width: 640, height: 400 });
+    for (let pixel = 0; pixel < 640 * 400; pixel++) {
+      const src = header.length + 3 * pixel,
+        dst = 4 * pixel;
+      image.data[dst] = bytes[src]!;
+      image.data[dst + 1] = bytes[src + 1]!;
+      image.data[dst + 2] = bytes[src + 2]!;
+      image.data[dst + 3] = 255;
+    }
+    writeFileSync(join(reference, frame + ".png"), PNG.sync.write(image));
+  }
+  return {
+    name: basename(file, ".milk"),
+    file,
+    reference,
+    sha256: createHash("sha256").update(readFileSync(file)).digest("hex"),
+  };
+});
+const manifest = join(root, "manifest.json");
+writeFileSync(manifest, JSON.stringify(entries, null, 2));
+console.log("Native comparison manifest", manifest);
+const result = spawnSync("bun", ["run", "gpu"], {
+  stdio: "inherit",
+  env: { ...process.env, WIDMO_MILK_CORPUS: manifest },
+});
+process.exitCode = result.status ?? 1;
