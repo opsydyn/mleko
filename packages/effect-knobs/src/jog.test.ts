@@ -9,6 +9,7 @@ import {
   JogWheel,
   Message,
   startSweep,
+  topSpeed,
   step,
   sweepTo,
   type Model,
@@ -122,6 +123,34 @@ it("adds up a fast sweep truly, however far the hand goes between frames", () =>
   expect(total).toBeCloseTo(0.6, 9);
   const { events } = run(init(), Message.Grabbed(), Message.Swept({ turns: total }));
   expect(turns(events)[0]).toBeCloseTo(0.6, 9);
+});
+
+it("has a top speed, so the hardest flick still coasts a bounded distance", () => {
+  for (const direction of [1, -1]) {
+    // Three turns inside a single frame: far harder than any hand.
+    let state = run(
+      init(),
+      Message.Grabbed(),
+      Message.Swept({ turns: 3 * direction }),
+      Message.Frame({ delta: 16 }),
+      Message.Released(),
+    );
+    expect(Math.abs(state.model.velocity)).toBe(topSpeed);
+    expect(Math.sign(state.model.velocity)).toBe(direction);
+    let coasted = 0;
+    for (let frame = 0; frame < 2000 && state.model.velocity !== 0; frame++) {
+      const next = step(state.model, Message.Frame({ delta: 16 }));
+      coasted += sum(turns(next.events));
+      state = { ...state, model: next.model };
+    }
+    // At top speed and this friction a wheel carries on for two and a half turns.
+    expect(Math.abs(coasted)).toBeGreaterThan(2);
+    expect(Math.abs(coasted)).toBeLessThan(2.6);
+  }
+});
+
+it("leaves an ordinary flick at the speed it was thrown", () => {
+  expect(flicked().model.velocity).toBeCloseTo(1.25, 6);
 });
 
 it("stops dead when a spinning wheel is grabbed", () => {

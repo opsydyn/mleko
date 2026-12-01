@@ -43,6 +43,9 @@ const deadRadius = 10;
 // Velocity lost per second while coasting, and the speed below which the wheel is still.
 const friction = 1.6;
 const stillness = 0.03;
+// Turns per second. About as hard as a hand can throw a platter; anything faster is a
+// reading taken across a stalled frame, and would send the wheel spinning for seconds.
+export const topSpeed = 4;
 const maxFrameMs = 64;
 const reducedMotion = "(prefers-reduced-motion: reduce)";
 
@@ -118,7 +121,8 @@ export function step(model: Model, message: Message): Step {
       if (model.drag !== null) {
         // The hand's speed is measured against real time, however late the frame.
         // Smoothed, so one hurried or idle frame does not set the momentum.
-        const velocity = 0.5 * model.velocity + 0.5 * (model.drag.swept / elapsed);
+        const measured = 0.5 * model.velocity + 0.5 * (model.drag.swept / elapsed);
+        const velocity = Math.min(topSpeed, Math.max(-topSpeed, measured));
         return {
           model: {
             ...model,
