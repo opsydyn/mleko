@@ -7,6 +7,7 @@ import {
   Fader,
   JogWheel,
   KillSwitch,
+  Lcd,
   Knob,
   materialAttribute,
   Pad,
@@ -57,6 +58,7 @@ const padColors = [
 ];
 // How much of the track one turn of the platter scrubs, in seconds.
 const secondsPerTurn = 1.8;
+const baseBpm = { A: 128, B: 124 };
 
 const percent = (value: number) => Math.round(value * 100) + "%";
 const tempoText = (value: number) => (value > 0 ? "+" : "") + value.toFixed(1) + "%";
@@ -92,22 +94,7 @@ const faceplate = Style.make({
   }),
 );
 const column = Style.make({ display: "grid", justifyItems: "center", gap: "18px" });
-const screen = Style.make({
-  display: "flex",
-  justifyContent: "space-between",
-  gap: "16px",
-  width: "100%",
-  maxWidth: "300px",
-  padding: "8px 12px",
-  borderRadius: "6px",
-  background: "#08090a",
-  boxShadow: "inset 0 1px 3px rgb(0 0 0 / 0.9), 0 0.5px 0 rgb(255 255 255 / 0.1)",
-  fontFamily: "ui-monospace, monospace",
-  fontSize: "12px",
-  letterSpacing: "0.04em",
-  fontVariantNumeric: "tabular-nums",
-  color: "#7fd0ff",
-});
+const screen = Style.make({ width: "100%", maxWidth: "300px" });
 const platter = Style.make({
   display: "grid",
   gridTemplateColumns: "minmax(0, 1fr) 40px",
@@ -282,15 +269,30 @@ const Deck = Html.component({
         .attr("aria-label", `Deck ${side}`)
         .pipe(css(column))
         .children(
-          h.div
-            .pipe(css(screen))
-            .children(
-              h.span(
-                `Deck ${side}${model.killed ? " · cut" : model.touched[side] ? " · hold" : ""}`,
-              ),
-              h.span(position),
-              h.span(tempoText(tempo)),
-            ),
+          h.div.pipe(css(screen)).children(
+            Lcd(h, {
+              label: `Deck ${side} display`,
+              readouts: [
+                {
+                  caption: "BPM",
+                  value: (baseBpm[side] * (1 + tempo / 100)).toFixed(1),
+                  digits: 4,
+                  size: "Large",
+                },
+                { caption: "Time", value: position, digits: 4 },
+                {
+                  caption: "Pitch",
+                  value: tempoText(tempo).replace("%", ""),
+                  digits: 2,
+                  unit: "%",
+                },
+                {
+                  caption: "Deck",
+                  value: model.killed ? "CUt" : model.touched[side] ? "HOLd" : "PLAY",
+                },
+              ],
+            }),
+          ),
           h.div.pipe(css(platter)).children(
             JogWheel(h, {
               key: side,

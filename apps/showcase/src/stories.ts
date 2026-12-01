@@ -4,7 +4,7 @@ export interface Story {
   readonly slug: string;
   readonly title: string;
   readonly summary: string;
-  readonly control: "Knob" | "Fader" | "Jog" | "Pads" | "Kill";
+  readonly control: "Knob" | "Fader" | "Jog" | "Pads" | "Kill" | "Lcd";
   readonly label: string;
   readonly min: number;
   readonly max: number;
@@ -12,7 +12,7 @@ export interface Story {
   readonly taper: Taper;
   readonly orientation: Orientation;
   readonly length: number;
-  readonly unit: "ratio" | "decibels" | "hertz" | "balance" | "turns" | "velocity";
+  readonly unit: "ratio" | "decibels" | "hertz" | "balance" | "turns" | "velocity" | "percent";
   readonly usage: string;
 }
 
@@ -203,6 +203,30 @@ export const stories: ReadonlyArray<Story> = [
       : Message.GuardMoved({ open: event.armed }),
 })`,
   },
+  {
+    slug: "display",
+    title: "LCD display",
+    summary:
+      "A pane of readouts in lit segments, with the faint ghost of the unlit ones behind. Here it shows a deck's tempo; it takes any captions and values, so the same pane serves a clock, a level or a key. Turn the knob to change the pitch.",
+    control: "Lcd",
+    label: "Deck A",
+    min: -8,
+    max: 8,
+    rest: 0,
+    taper: "Linear",
+    orientation: "Vertical",
+    length: 0,
+    unit: "percent",
+    usage: `Lcd(h, {
+  label: "Deck A",
+  ink: "#ffb347",
+  readouts: [
+    { caption: "BPM", value: model.bpm.toFixed(1), digits: 4, size: "Large" },
+    { caption: "Pitch", value: "+2.4", digits: 3, unit: "%" },
+    { caption: "Time", value: "1:23.4" },
+  ],
+})`,
+  },
 ];
 
 export function format(unit: Story["unit"], value: number) {
@@ -211,6 +235,8 @@ export function format(unit: Story["unit"], value: number) {
       return (value > 0 ? "+" : "") + value.toFixed(1) + " dB";
     case "hertz":
       return value < 1000 ? value.toFixed(0) + " Hz" : (value / 1000).toFixed(1) + " kHz";
+    case "percent":
+      return (value > 0 ? "+" : "") + value.toFixed(1) + "%";
     case "velocity":
       return value === 0 ? "Strike a pad" : "Velocity " + value.toFixed(2);
     case "turns":

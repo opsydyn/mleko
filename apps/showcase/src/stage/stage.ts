@@ -3,12 +3,16 @@ import { BrowserHost, Html } from "@effect/ui/html";
 import { Style, When } from "@pleat/core";
 import { css } from "@pleat/ui";
 import { Effect, Schema } from "effect";
-import { Fader, JogWheel, KillSwitch, Knob, materialAttribute, Pad } from "effect-knobs";
+import { Fader, JogWheel, KillSwitch, Knob, Lcd, materialAttribute, Pad } from "effect-knobs";
 
 import { format, stories } from "../stories";
 
 const materials = ["Matte", "Aluminium", "Signal", "Glass"] as const;
 const tapers = ["Linear", "Log"] as const;
+// The pane takes the material's accent unless given a colour of its own.
+const inks = { Material: undefined, Amber: "#ffb347", Green: "#7dff9b", White: "#eef4ff" } as const;
+const inkNames = ["Material", "Amber", "Green", "White"] as const;
+const baseBpm = 128;
 const lengths = { min: 140, max: 360 };
 // Two rows of four, coloured the way a deck's cue pads usually are.
 const padColors = [
@@ -101,6 +105,8 @@ const sizes = {
   Jog: Style.make({ width: "min(260px, 100%)" }),
   // Room above for the cover to swing up into.
   Kill: Style.make({ width: "120px", marginTop: "70px" }),
+  Lcd: Style.make({ display: "grid", justifyItems: "center", gap: "26px" }),
+  LcdKnob: Style.make({ width: "72px" }),
   Pads: Style.make({
     display: "grid",
     gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
@@ -117,6 +123,7 @@ const Message = UiSchema.TaggedEnum({
   PadHeld: { index: Schema.Number },
   PadReleased: { index: Schema.Number },
   Armed: { armed: Schema.Boolean },
+  PickedInk: { ink: Schema.Literals(inkNames) },
   Killed: { killed: Schema.Boolean },
   PickedMaterial: { material: Schema.Literals(materials) },
   PickedTaper: { taper: Schema.Literals(tapers) },
@@ -140,6 +147,7 @@ const Stage = Html.component({
     length: Schema.Number,
     held: Schema.Boolean,
     armed: Schema.Boolean,
+    ink: Schema.Literals(inkNames),
     // Which pads hold a cue.
     pads: Schema.Array(Schema.Boolean),
     // The most recent events, newest first.
@@ -155,6 +163,7 @@ const Stage = Html.component({
       length: story.length,
       held: false,
       armed: false,
+      ink: "Material" as const,
       pads: padColors.map((_, index) => index === 0 || index === 5),
       events: [],
     };
@@ -204,6 +213,7 @@ const Stage = Html.component({
         held: killed,
         events: (events) => [`Killed { killed: ${killed} }`, ...events].slice(0, 6),
       }),
+    PickedInk: ($, { ink }) => $.evolve({ ink }),
     PickedMaterial: ($, { material }) => $.evolve({ material }),
     PickedTaper: ($, { taper }) => $.evolve({ taper }),
     Resized: ($, { length }) => {
@@ -236,54 +246,78 @@ const Stage = Html.component({
     };
     const onEmit = ({ value }: { readonly value: number }) => Message.Changed({ value });
     const control =
-      story.control === "Kill"
-        ? h.div.pipe(css(sizes.Kill)).children(
-            KillSwitch(h, {
-              props: { label: story.label },
-              onEmit: (event) =>
-                event._tag === "Armed"
-                  ? Message.Armed({ armed: event.armed })
-                  : Message.Killed({ killed: event.killed }),
+      story.control === "Lcd"
+        ? h.div.pipe(css(sizes.Lcd)).children(
+            Lcd(h, {
+              label: story.label,
+              ink: inks[model.ink],
+              readouts: [
+                {
+                  caption: "BPM",
+                  value: (baseBpm * (1 + model.value / 100)).toFixed(1),
+                  digits: 4,
+                  size: "Large",
+                },
+                {
+                  caption: "Pitch",
+                  value: (model.value > 0 ? "+" : "") + model.value.toFixed(1),
+                  digits: 3,
+                  unit: "%",
+                },
+                { caption: "Time", value: "1:23.4" },
+                { caption: "Deck", value: model.value === 0 ? "LOC" : "FrEE" },
+              ],
             }),
+            h.div.pipe(css(sizes.LcdKnob)).children(Knob(h, { props: range, onEmit })),
           )
-        : story.control === "Pads"
-          ? h.div.pipe(css(sizes.Pads)).children(
-              padColors.map((color, index) =>
-                Pad(h, {
-                  key: String(index),
-                  props: {
-                    label: `Cue ${index + 1}`,
-                    status: model.pads[index] ? "set" : "empty",
-                    color,
-                    lit: model.pads[index] === true,
-                  },
-                  onEmit: (event) =>
-                    event._tag === "Struck"
-                      ? Message.PadStruck({ index, velocity: event.velocity })
-                      : event._tag === "Held"
-                        ? Message.PadHeld({ index })
-                        : Message.PadReleased({ index }),
-                }),
-              ),
+        : story.control === "Kill"
+          ? h.div.pipe(css(sizes.Kill)).children(
+              KillSwitch(h, {
+                props: { label: story.label },
+                onEmit: (event) =>
+                  event._tag === "Armed"
+                    ? Message.Armed({ armed: event.armed })
+                    : Message.Killed({ killed: event.killed }),
+              }),
             )
-          : story.control === "Jog"
-            ? h.div.pipe(css(sizes.Jog)).children(
-                JogWheel(h, {
-                  props: { label: story.label, valueText },
-                  onEmit: (event) =>
-                    event._tag === "Turned"
-                      ? Message.Turned({ turns: event.turns })
-                      : Message.Held({ held: event.held }),
-                }),
-              )
-            : story.control === "Knob"
-              ? h.div.pipe(css(sizes.Knob)).children(Knob(h, { props: range, onEmit }))
-              : h.div.pipe(css(sizes[story.orientation])).children(
-                  Fader(h, {
-                    props: { ...range, orientation: story.orientation, length: model.length },
-                    onEmit,
+          : story.control === "Pads"
+            ? h.div.pipe(css(sizes.Pads)).children(
+                padColors.map((color, index) =>
+                  Pad(h, {
+                    key: String(index),
+                    props: {
+                      label: `Cue ${index + 1}`,
+                      status: model.pads[index] ? "set" : "empty",
+                      color,
+                      lit: model.pads[index] === true,
+                    },
+                    onEmit: (event) =>
+                      event._tag === "Struck"
+                        ? Message.PadStruck({ index, velocity: event.velocity })
+                        : event._tag === "Held"
+                          ? Message.PadHeld({ index })
+                          : Message.PadReleased({ index }),
                   }),
-                );
+                ),
+              )
+            : story.control === "Jog"
+              ? h.div.pipe(css(sizes.Jog)).children(
+                  JogWheel(h, {
+                    props: { label: story.label, valueText },
+                    onEmit: (event) =>
+                      event._tag === "Turned"
+                        ? Message.Turned({ turns: event.turns })
+                        : Message.Held({ held: event.held }),
+                  }),
+                )
+              : story.control === "Knob"
+                ? h.div.pipe(css(sizes.Knob)).children(Knob(h, { props: range, onEmit }))
+                : h.div.pipe(css(sizes[story.orientation])).children(
+                    Fader(h, {
+                      props: { ...range, orientation: story.orientation, length: model.length },
+                      onEmit,
+                    }),
+                  );
     const pick = <A extends string>(
       title: string,
       options: ReadonlyArray<A>,
@@ -320,6 +354,7 @@ const Stage = Html.component({
           story.control !== "Jog" &&
             story.control !== "Pads" &&
             story.control !== "Kill" &&
+            story.control !== "Lcd" &&
             pick(
               "Taper",
               tapers,
@@ -328,6 +363,8 @@ const Stage = Html.component({
               // A Log taper has no meaning on a range that reaches zero.
               (taper) => taper === "Linear" || story.min > 0,
             ),
+          story.control === "Lcd" &&
+            pick("Ink", inkNames, model.ink, (ink) => Message.PickedInk({ ink })),
           story.control === "Fader" &&
             h.fieldset.pipe(css(group)).children(
               h.legend.pipe(css(legend)).children(`Length ${model.length} px`),

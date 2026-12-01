@@ -20,11 +20,19 @@ const { story } = Astro.props;
   <h2>Usage</h2>
   <Code code={story.usage} lang="ts" theme="github-dark-default" />
 
-  <h2>Input</h2>
+  <h2>{story.control === "Lcd" ? "Characters" : "Input"}</h2>
   <table>
     <tbody>
       {
-        story.control === "Kill" ? (
+        story.control === "Lcd" ? (
+          <>
+            <tr><th scope="row">Digits</th><td><code>0</code> to <code>9</code>, a minus and a space.</td></tr>
+            <tr><th scope="row">Point and colon</th><td>Each takes a narrow cell of its own between digits.</td></tr>
+            <tr><th scope="row">Letters</th><td>Those seven segments can make: A b C d E F G H I J L n o P q r S t U y. Anything else is left blank.</td></tr>
+            <tr><th scope="row"><code>digits</code></th><td>Pads the value to a fixed width, so it does not shift as it changes.</td></tr>
+            <tr><th scope="row">Screen readers</th><td>Each readout is announced in words, as caption, value and unit.</td></tr>
+          </>
+        ) : story.control === "Kill" ? (
           <>
             <tr><th scope="row">Press the guard</th><td>Opens it. Press it again to close.</td></tr>
             <tr><th scope="row">Press and hold the switch</th><td>Kills for as long as it is held. Only possible with the guard open.</td></tr>
