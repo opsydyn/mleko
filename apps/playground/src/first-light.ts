@@ -4,11 +4,10 @@ import { Deferred, Effect, Schema } from "effect";
 import {
   VisualScene,
   firstLightInput,
-  programmableMilk,
+  importMilk,
   builtIn,
   waveStyle,
   maxMilkBytes,
-  parseMilk,
   type MilkPreset,
   type Perturbation,
 } from "@widmo/visuals";
@@ -316,13 +315,12 @@ export const showFirstLight = (
         if (file.size > maxMilkBytes) throw new Error("Preset exceeds 256 KiB");
         const text = await file.text();
         if (closed || revision !== presetRevision) return;
-        const next = /^\s*PSVERSION(?:_COMP|_WARP)?\s*=\s*[1-9]/im.test(text)
-          ? programmableMilk(
-              text,
-              () => track?.read,
-              () => zoomTrim,
-            )
-          : properties(parseMilk(text));
+        const imported = importMilk(
+          text,
+          () => track?.read,
+          () => zoomTrim,
+        );
+        const next = imported.kind === "graph" ? imported.scene : properties(imported.preset);
         if ("stages" in next) await session.prepare(next.stages);
         if (closed || revision !== presetRevision) return;
         drawAfterCommit = true;

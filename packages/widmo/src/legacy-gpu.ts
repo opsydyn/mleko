@@ -28,16 +28,18 @@ export function imageStage(
     "\n",
   );
   return {
+    addressMode: wrap ? "repeat" : "clamp-to-edge",
     target: kind === "warp" ? "history" : "screen",
     read: kind === "warp" ? "previous" : "current",
     ...(useBlur ? { auxiliary: "target:blur" as const } : {}),
+    ...(useBlur && kind === "warp" ? { auxiliaryFrame: "previous" as const } : {}),
     vertices: kind === "warp" ? 32 * 24 * 6 : 3,
     code:
       bindings +
       aux +
       (kind === "warp" ? mesh : fullscreen) +
       `
- fn sampleMain(uv:vec2f)->vec3f{return textureSample(mainImage,linearSampler,${wrap ? "fract(uv)" : "uv"}).rgb${useBlur ? "*data[32]" : ""};}
+ fn sampleMain(uv:vec2f)->vec3f{return textureSample(mainImage,linearSampler,uv).rgb${useBlur ? "*data[32]" : ""};}
  @fragment fn fragment(v:V)->@location(0) vec4f {
  var m_uv=v.uv${kind === "comp" ? "+.5/params.xy" : ""};let m_uv_orig=v.orig;let m_texsize=vec4f(params.xy,1./params.xy);let m_time=params.z;
  ${q}
@@ -87,6 +89,8 @@ export function geometryStage(
   additive: boolean,
   wave = false,
   instances = 1,
+  loop = false,
+  copyPixels = 1,
 ): Stage {
   const get = `fn point(i:u32)->Point{let k=${start}u+i*6u;return Point(vec4f(data[k],data[k+1u],0,1),vec4f(data[k+2u],data[k+3u],data[k+4u],data[k+5u]));}`;
   return {
@@ -102,30 +106,146 @@ export function geometryStage(
  struct Point{@builtin(position) pos:vec4f,@location(0) color:vec4f}
  ${get}
  @vertex fn vertex(@builtin(vertex_index) id:u32,@builtin(instance_index) copy:u32)->Point{
- ${wave ? `let i=id/2u;var p=point(i);if(id%2u==1u){p.pos=.575*(p.pos+point(i+1u).pos)-.075*(point(max(1u,i)-1u).pos+point(min(i+2u,${vertices - 1}u)).pos);}` : "var p=point(id);"}
- p.pos.x+=f32(copy==1u||copy==2u)/params.x;p.pos.y-=f32(copy>=2u)/params.y;return p;}
+ ${wave ? `let i=id/2u;var p=point(i);${loop ? `if(id==${2 * vertices - 1}u){p=point(0u);}else ` : ""}if(id%2u==1u){p.pos=.575*(p.pos+point(i+1u).pos)-.075*(point(max(1u,i)-1u).pos+point(min(i+2u,${vertices - 1}u)).pos);}` : "var p=point(id);"}
+ p.pos.x+=${copyPixels}.*f32(copy==1u||copy==2u)/params.x;p.pos.y-=${copyPixels}.*f32(copy>=2u)/params.y;return p;}
  @fragment fn fragment(v:Point)->@location(0) vec4f{return vec4f(v.color.rgb,v.color.a*data[32]);}`,
   };
 }
 
 /** MilkDrop shape borders use smooth one-pixel lines. Interpolate coverage in screen pixels. */
-export function outlineStage(start: number, segments: number, additive: boolean): Stage {
+export function outlineStage(
+  start: number,
+  segments: number,
+  additive: boolean,
+  thick = false,
+): Stage {
   return {
     target: "history",
     read: "none",
     vertices: segments * 6,
+    instances: thick ? 4 : 1,
     blend: additive ? "add" : "over",
     code:
       bindings +
       `
  struct Edge{@builtin(position) pos:vec4f,@location(0) color:vec4f,@location(1) offset:f32}
- @vertex fn vertex(@builtin(vertex_index) id:u32)->Edge{
+ @vertex fn vertex(@builtin(vertex_index) id:u32,@builtin(instance_index) copy:u32)->Edge{
  let k=${start}u+(id/6u)*12u;
  let a=vec2f(data[k],data[k+1u]);let b=vec2f(data[k+6u],data[k+7u]);
  let delta=(b-a)*params.xy;let normal=vec2f(-delta.y,delta.x)/max(length(delta),.00001);
  let corners=array<vec2f,6>(vec2f(0,-1),vec2f(1,-1),vec2f(0,1),vec2f(1,-1),vec2f(1,1),vec2f(0,1));let corner=corners[id%6u];
- return Edge(vec4f(mix(a,b,corner.x)+2.*normal*corner.y/params.xy,0,1),vec4f(data[k+2u],data[k+3u],data[k+4u],data[k+5u]),corner.y);}
+ let shift=vec2f(f32(copy==1u||copy==2u),-f32(copy>=2u));
+ return Edge(vec4f(mix(a,b,corner.x)+(shift+2.*normal*corner.y)/params.xy,0,1),vec4f(data[k+2u],data[k+3u],data[k+4u],data[k+5u]),corner.y);}
  @fragment fn fragment(v:Edge)->@location(0) vec4f{return vec4f(v.color.rgb,v.color.a*data[32]*(1.-abs(v.offset)));}
  `,
+  };
+}
+
+export const borderStart = meshStorage;
+export const borderNames = [
+  "ob_size",
+  "ib_size",
+  "ob_r",
+  "ob_g",
+  "ob_b",
+  "ob_a",
+  "ib_r",
+  "ib_g",
+  "ib_b",
+  "ib_a",
+  "darken_center",
+] as const;
+export const borderStage: Stage = {
+  target: "history",
+  read: "none",
+  blend: "over",
+  vertices: 3,
+  code:
+    bindings +
+    fullscreen +
+    `
+@fragment fn fragment(v:V)->@location(0) vec4f{
+ let k=${borderStart}u;let xy=abs(2.*v.uv-1.);let edge=max(xy.x,xy.y);let outer=1.-data[k];
+ if(edge>=outer){return vec4f(data[k+2u],data[k+3u],data[k+4u],data[k+5u]);}
+ if(edge>=outer-data[k+1u]){return vec4f(data[k+6u],data[k+7u],data[k+8u],data[k+9u]);}
+ let center=max(0.,1.-xy.x/(.05*min(1.,params.y/params.x))-xy.y/.05);
+ return vec4f(0,0,0,data[k+10u]*.09375*center);}`,
+};
+
+export function texturedShapeStage(
+  start: number,
+  texture: number,
+  sides: number,
+  instances: number,
+  additive: boolean,
+): Stage {
+  return {
+    target: "history",
+    read: "previous",
+    addressMode: "repeat",
+    blend: additive ? "add" : "over",
+    vertices: sides * 3 * instances,
+    code:
+      bindings +
+      `
+  struct ShapeVertex{@builtin(position) pos:vec4f,@location(0) color:vec4f,@location(1) uv:vec2f}
+  @vertex fn vertex(@builtin(vertex_index) id:u32)->ShapeVertex{
+   let k=${start}u+id*6u;let settings=${texture}u+(id/${3 * sides}u)*6u; let corner=id%3u;
+   let side=(id/3u+u32(corner==2u))%${sides}u;
+   let angle=f32(side)*6.2831853/${sides}.+data[settings]+.78539816;
+   var uv=vec2f(.5);
+   if(corner!=0u){uv+=.5*vec2f(cos(angle)*min(1.,params.y/params.x),sin(angle))/data[settings+1u];}
+   return ShapeVertex(vec4f(data[k],data[k+1u],0,1),vec4f(data[k+2u],data[k+3u],data[k+4u],data[k+5u]),uv);
+  }
+  @fragment fn fragment(v:ShapeVertex)->@location(0) vec4f{return textureSample(mainImage,linearSampler,v.uv)*v.color*vec4f(1,1,1,data[32]);}`,
+  };
+}
+
+export const motionMapStage: Stage = {
+  target: "target:motion",
+  read: "none",
+  format: "rg16float",
+  vertices: 32 * 24 * 6,
+  code: bindings + mesh + `@fragment fn fragment(v:V)->@location(0) vec4f{return vec4f(v.uv,0,1);}`,
+};
+export const motionNames = [
+  "mv_x",
+  "mv_y",
+  "mv_dx",
+  "mv_dy",
+  "mv_l",
+  "mv_r",
+  "mv_g",
+  "mv_b",
+  "mv_a",
+] as const;
+export function motionStage(start: number): Stage {
+  return {
+    target: "previous",
+    read: "target:motion",
+    readFrame: "previous",
+    blend: "over",
+    vertices: 6,
+    instances: 64 * 48,
+    code:
+      bindings +
+      `
+ struct Edge{@builtin(position) pos:vec4f,@location(0) offset:f32,@location(1) color:vec4f}
+ @vertex fn vertex(@builtin(vertex_index) id:u32,@builtin(instance_index) grid:u32)->Edge{
+ let k=${start}u;
+ let counts=clamp(vec2f(data[k],data[k+1u]),vec2f(0.),vec2f(64,48));
+ let index=vec2f(f32(grid%64u),f32(grid/64u));
+ let pos=(index+.25)/(counts-.75)+vec2f(data[k+2u],-data[k+3u]);
+ let color=vec4f(data[k+5u],data[k+6u],data[k+7u],data[k+8u]);
+ if(any(index>=floor(counts))||any(pos<=vec2f(.0001))||any(pos>=vec2f(.9999))||color.a<.0001){return Edge(vec4f(2,2,0,1),0.,vec4f(0));}
+ let oldUV=textureSampleLevel(mainImage,linearSampler,pos,0.).rg;
+ let dist=(oldUV-pos)*data[k+4u];let len=length(dist);let minimum=length(1.25/params.xy);
+ var delta=dist;
+ if(len<=minimum){if(len>1e-8){delta*=minimum/len;}else{delta=vec2f(minimum);}}
+ let corners=array<vec2f,6>(vec2f(0,-1),vec2f(1,-1),vec2f(0,1),vec2f(1,-1),vec2f(1,1),vec2f(0,1));
+ let corner=corners[id];let line=delta*params.xy;let normal=vec2f(-line.y,line.x)/max(.00001,length(line));
+ let uv=pos+corner.x*delta+normal*corner.y/params.xy;
+ return Edge(vec4f(uv*2.-1.,0,1),corner.y,color);}
+ @fragment fn fragment(v:Edge)->@location(0) vec4f{return vec4f(v.color.rgb,v.color.a*(1.-abs(v.offset)));}`,
   };
 }

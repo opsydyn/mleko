@@ -4,7 +4,7 @@ import { maxMilkBytes } from "./milk";
 const knownKeys = new Set(
   `
 milkdrop_preset_version psversion psversion_warp psversion_comp frating fgammaadj fdecay fvideoechozoom fvideoechoalpha nvideoechoorientation
-nwavemode badditivewaves bwavedots bwavethick bmodwavealphabyvolume bmaximizewavecolor btexwrap bdarkencenter bredbluestereo bbrighten bdarken bsolarize binvert
+bmotionvectorson nwavemode badditivewaves bwavedots bwavethick bmodwavealphabyvolume bmaximizewavecolor btexwrap bdarkencenter bredbluestereo bbrighten bdarken bsolarize binvert
 fwavealpha fwavescale fwavesmoothing fwaveparam fwaver fwaveg fwaveb fwavex fwavey fmodwavealphastart fmodwavealphaend fwarpscale fwarpanimspeed fwarprotspeed fzoomexponent fshader
 zoom rot warp cx cy dx dy sx sy wave_r wave_g wave_b wave_x wave_y ob_size ob_r ob_g ob_b ob_a ib_size ib_r ib_g ib_b ib_a
 nmotionvectorsx nmotionvectorsy mv_x mv_y mv_l mv_dx mv_dy mv_r mv_g mv_b mv_a b1n b2n b3n b1x b2x b3x b1ed
@@ -70,11 +70,12 @@ export function legacyPreset(source: string) {
   }
   if (!header) throw new Error("Missing [preset00]");
   let remainingOperations = 2_000_000;
-  const text = (key: string) =>
-    Array.from(blocks.get(key) ?? [])
-      .sort(([a], [b]) => a - b)
-      .map(([, v]) => v)
-      .join("\n");
+  const text = (key: string) => {
+    const entries = blocks.get(key);
+    const lines: string[] = [];
+    for (let i = 1; entries?.has(i); i++) lines.push(entries.get(i)!);
+    return lines.join("\n");
+  };
   return {
     values,
     text,
@@ -90,7 +91,7 @@ export function legacyPreset(source: string) {
           ? /^(?:sides|textured|thickoutline|additive|num_inst)$/
           : key.startsWith("wave_")
             ? /^samples$/
-            : /^(?:wave_\w+|[oi]b_\w+|mv_\w+|echo_\w+|blur[123]_\w+|gamma|wrap|invert|brighten|darken|darken_center|solarize)$/;
+            : /^(?:wave_(?!r$|g$|b$|a$|x$|y$|brighten$|mystery$)\w+|echo_\w+|blur[123]_\w+|gamma|wrap|invert|brighten|darken|solarize)$/;
         for (const assignment of clean.split(";")) {
           const name = /^\s*(\w+)\s*=/.exec(assignment)?.[1];
           if (name && unsupported.test(name.toLowerCase()))

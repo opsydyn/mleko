@@ -3,7 +3,14 @@ export type Registers = Record<string, number>;
 export const registers = (): Registers => Object.create(null);
 type Read = (state: Registers) => number;
 const unary = {
+  bnot: (a: number) => Number(Math.abs(a) < 1e-300),
   sin: Math.sin,
+  sqr: (x: number) => x * x,
+  atan: Math.atan,
+  asin: Math.asin,
+  acos: Math.acos,
+  sign: Math.sign,
+  log10: Math.log10,
   cos: Math.cos,
   abs: Math.abs,
   sqrt: Math.sqrt,
@@ -14,13 +21,15 @@ const unary = {
   tan: Math.tan,
 };
 const binary = {
+  band: (a: number, b: number) => Number(Math.abs(a) > 0.00001 && Math.abs(b) > 0.00001),
+  bor: (a: number, b: number) => Number(Math.abs(a) > 0.00001 || Math.abs(b) > 0.00001),
   min: Math.min,
   max: Math.max,
   pow: Math.pow,
   atan2: Math.atan2,
   above: (a: number, b: number) => Number(a > b),
   below: (a: number, b: number) => Number(a < b),
-  equal: (a: number, b: number) => Number(Math.abs(a - b) < 0.00001),
+  equal: (a: number, b: number) => Number(Math.abs(a - b) < 1e-300),
 };
 export function compileEquations(source: string) {
   const statements = source
@@ -71,19 +80,32 @@ export function compileEquations(source: string) {
         take(",");
         const c = sum();
         take(")");
-        return (s) => (Math.abs(a(s)) > 0.00001 ? b(s) : c(s));
+        return (s) => (a(s) !== 0 ? b(s) : c(s));
       }
       take(")");
       if (!Object.hasOwn(binary, token)) throw new Error("Unsupported equation function " + token);
       const f = binary[token as keyof typeof binary];
       return (s) => f(a(s), b(s));
     }
-    function product(): Read {
+    function remainder(): Read {
       let read = atom();
+      while (tokens[at] === "%") {
+        at++;
+        const a = read,
+          b = atom();
+        read = (s) => {
+          const divisor = Math.trunc(b(s));
+          return divisor ? Math.trunc(a(s)) % divisor : 0;
+        };
+      }
+      return read;
+    }
+    function product(): Read {
+      let read = remainder();
       while (tokens[at] === "*" || tokens[at] === "/") {
         const op = tokens[at++],
           a = read,
-          b = atom();
+          b = remainder();
         read =
           op === "*"
             ? (s) => a(s) * b(s)

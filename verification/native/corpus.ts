@@ -6,7 +6,22 @@ import { createHash } from "node:crypto";
 import { PNG } from "pngjs";
 import { spawnSync } from "node:child_process";
 
-const [native, ...files] = process.argv.slice(2);
+const [native, ...args] = process.argv.slice(2);
+// A scan preserves every source filename, including spaces, without shell expansion.
+const fromScan = (scan: string, directory: string) => {
+  const { rows } = JSON.parse(readFileSync(scan, "utf8")) as {
+    rows: { name: string; import?: string; sha256: string }[];
+  };
+  return rows
+    .filter((row) => row.import)
+    .map((row) => {
+      const file = resolve(directory, row.name);
+      if (createHash("sha256").update(readFileSync(file)).digest("hex") !== row.sha256)
+        throw new Error("Preset changed since scan: " + file);
+      return file;
+    });
+};
+const files = args[0] === "--scan" && args.length === 3 ? fromScan(args[1]!, args[2]!) : args;
 if (!native || !files.length)
   throw new Error("Supply a native reference executable and at least one .milk file");
 const root = mkdtempSync(join(tmpdir(), "widmo-corpus-"));
@@ -51,6 +66,7 @@ const entries = files.map((path, index) => {
 const manifest = join(root, "manifest.json");
 writeFileSync(manifest, JSON.stringify(entries, null, 2));
 console.log("Native comparison manifest", manifest);
+if (process.env.WIDMO_CAPTURE_ONLY) process.exit(0);
 const result = spawnSync("bun", ["run", "gpu"], {
   stdio: "inherit",
   env: { ...process.env, WIDMO_MILK_CORPUS: manifest },

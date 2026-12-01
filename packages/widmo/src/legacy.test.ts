@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { compileEquations } from "./eel";
+import { importMilk } from "./import-milk";
 import { shaderBody } from "./milk-shader";
 describe("programmable preset equations", () => {
   it("retains user registers and executes assignments in order", () => {
@@ -20,4 +21,56 @@ describe("programmable preset equations", () => {
     expect(() => shaderBody("hello")).toThrow();
     expect(() => shaderBody("shader_body {ret = textureLoad(secret,uv,0);}")).toThrow();
   });
+});
+import { programmableMilk } from "./legacy";
+it("renders an unshaded classic circle with animated colour and an oriented video echo", () => {
+  const scene = programmableMilk(
+    "[preset00]\nnWaveMode=0\nfWaveAlpha=1\nfGammaAdj=1.8\nfVideoEchoAlpha=0.4\nnVideoEchoOrientation=1\nper_frame_1=wave_r=0.75;",
+  );
+  const data = new Float32Array(scene.input.storageFloats);
+  scene.input.fill(0, 640, 400, new Float32Array(scene.input.uniformFloats ?? 16), data);
+  expect(scene.stages.map((s) => s.target)).toEqual(["history", "history", "screen"]);
+  expect(data).toContain(0.75);
+});
+
+it("samples prior feedback for a textured polygon and repeats its thick outline", () => {
+  const scene = programmableMilk(
+    "[preset00]\nfWaveAlpha=0\nshapecode_0_enabled=1\nshapecode_0_textured=1\nshapecode_0_thickoutline=1\nshapecode_0_tex_zoom=2",
+  );
+  expect(scene.stages[1]).toMatchObject({
+    target: "history",
+    read: "previous",
+    addressMode: "repeat",
+  });
+  expect(scene.stages[2]?.instances).toBe(4);
+});
+
+it("evaluates boolean functions at MilkDrop's tolerance and integer remainder", () => {
+  const state = Object.create(null);
+  compileEquations("x=band(-1,bor(bnot(0),bnot(0.000001)));y=3*2%5;z=bnot(0.000001);")(state);
+  expect(state.x).toBe(1);
+  expect(state.y).toBe(6);
+  expect(state.z).toBe(0);
+});
+
+it("draws motion vectors onto previous history before warp, using the prior UV map", () => {
+  const scene = programmableMilk(
+    "[preset00]\nnWaveMode=0\nfWaveAlpha=0\nbMotionVectorsOn=1\nper_frame_1=mv_l=2;",
+  );
+  expect(scene.stages[0]).toMatchObject({
+    target: "previous",
+    read: "target:motion",
+    readFrame: "previous",
+  });
+  expect(scene.stages.find((s) => s.target === "target:motion")).toMatchObject({
+    format: "rg16float",
+  });
+});
+
+it("uses MilkDrop's default waveform for a classic preset without nWaveMode", () => {
+  expect(importMilk("[preset00]\nfWaveAlpha=1\nfGammaAdj=1.5").kind).toBe("graph");
+});
+
+it("broadcasts a literal initializer to the declared HLSL vector width", () => {
+  expect(shaderBody("shader_body {float3 texm=0;ret=texm;}")).toContain("vec3f(0)");
 });

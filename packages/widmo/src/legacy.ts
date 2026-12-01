@@ -1,9 +1,19 @@
 import { createAnalysis, fillFixture } from "@widmo/audio";
 import type { FrameInput, Stage } from "@widmo/webgpu";
 import { legacyGeometry } from "./legacy-geometry";
-import { imageStage, blurStages } from "./legacy-gpu";
+import {
+  imageStage,
+  motionStage,
+  motionNames,
+  motionMapStage,
+  blurStages,
+  borderStage,
+  borderStart,
+  borderNames,
+} from "./legacy-gpu";
 import { legacyPreset } from "./legacy-preset";
 import { shaderBody } from "./milk-shader";
+import { classicDisplay } from "./classic-display";
 import { registers } from "./eel";
 export function programmableMilk(
   source: string,
@@ -14,33 +24,73 @@ export function programmableMilk(
     v = preset.values;
   const comp = preset.text("comp"),
     warp = preset.text("warp");
-  if (!comp) throw new Error("Missing composite shader body");
+  if (!comp && (v.psversion_comp ?? v.psversion ?? 0) > 0)
+    throw new Error("Missing composite shader body");
   if ((v.psversion_warp ?? 0) > 0 && !warp) throw new Error("Missing warp shader body");
   if ((v.psversion_comp ?? v.psversion ?? 0) > 4 || (v.psversion_warp ?? 0) > 4)
     throw new Error("Unsupported shader version");
-  if ((v.mv_a ?? 0) !== 0 || (v.ob_a ?? 0) !== 0 || (v.ib_a ?? 0) !== 0 || v.bdarkencenter)
-    throw new Error(
-      "Visible borders, motion vectors or darken centre in programmable presets are unsupported",
-    );
+  const motionAlpha = v.mv_a ?? Number(!!v.bmotionvectorson);
+  const hasMotion =
+    (motionAlpha >= 0.0001 && (v.nmotionvectorsx ?? 12) > 0 && (v.nmotionvectorsy ?? 9) > 0) ||
+    /\bmv_\w+\s*=/i.test(preset.text("per_frame") + preset.text("per_frame_init"));
+
+  const hasBorders = !!(
+    v.ob_a ||
+    v.ib_a ||
+    v.bdarkencenter ||
+    /\b(?:[oi]b_\w+|darken_center)\s*=/i.test(preset.text("per_frame"))
+  );
   if ((v.b1n ?? 0) !== 0 || (v.b1x ?? 1) !== 1) throw new Error("Unsupported custom blur range");
-  if (/\bGetBlur1\s*\(/.test(warp)) throw new Error("Warp-stage blur sampling is unsupported");
-  const blur = /\bGetBlur1\s*\(/.test(comp);
+  const warpBlur = /\bGetBlur1\s*\(/.test(warp);
+  const compBlur = /\bGetBlur1\s*\(/.test(comp);
+  const blur = warpBlur || compBlur;
   const geometry = legacyGeometry(preset),
     stages: Stage[] = [
+      ...(hasMotion ? [motionStage(geometry.floats)] : []),
       imageStage(
         "warp",
         warp ? shaderBody(warp) : "m_ret=sampleMain(m_uv)*params.w;",
-        !!v.btexwrap,
-        false,
+        (v.btexwrap ?? 1) !== 0,
+        warpBlur,
       ),
+      ...(hasMotion ? [motionMapStage] : []),
       ...(blur ? blurStages(v.b1ed ?? 0.25) : []),
       ...geometry.stages,
-      imageStage("comp", shaderBody(comp), false, blur),
+      ...(hasBorders ? [borderStage] : []),
+      comp ? imageStage("comp", shaderBody(comp), false, compBlur) : classicDisplay(v),
     ];
   const frame = preset.equations("per_frame"),
     pixel = preset.equations("per_pixel", 33 * 25),
     init = preset.equations("per_frame_init");
   const initial = {
+    mv_x: v.nmotionvectorsx ?? 12,
+    mv_y: v.nmotionvectorsy ?? 9,
+    mv_dx: v.mv_dx ?? 0,
+    mv_dy: v.mv_dy ?? 0,
+    mv_l: v.mv_l ?? 0.9,
+    mv_r: v.mv_r ?? 1,
+    mv_g: v.mv_g ?? 1,
+    mv_b: v.mv_b ?? 1,
+    mv_a: motionAlpha,
+    ob_size: v.ob_size ?? 0.01,
+    ib_size: v.ib_size ?? 0.01,
+    ob_r: v.ob_r ?? 0,
+    ob_g: v.ob_g ?? 0,
+    ob_b: v.ob_b ?? 0,
+    ob_a: v.ob_a ?? 0,
+    ib_r: v.ib_r ?? 0.25,
+    ib_g: v.ib_g ?? 0.25,
+    ib_b: v.ib_b ?? 0.25,
+    ib_a: v.ib_a ?? 0,
+    darken_center: v.bdarkencenter ?? 0,
+    wave_a: v.fwavealpha ?? 0.8,
+    wave_r: v.wave_r ?? 1,
+    wave_g: v.wave_g ?? 1,
+    wave_b: v.wave_b ?? 1,
+    wave_x: v.wave_x ?? 0.5,
+    wave_y: v.wave_y ?? 0.5,
+    wave_brighten: v.bmaximizewavecolor ?? 1,
+    wave_mystery: v.fwaveparam ?? 0,
     zoom: v.zoom ?? 1,
     zoomexp: v.fzoomexponent ?? 1,
     rot: v.rot ?? 0,
@@ -74,7 +124,7 @@ export function programmableMilk(
   };
   reset();
   const input: FrameInput = {
-    storageFloats: geometry.floats,
+    storageFloats: geometry.floats + (hasMotion ? motionNames.length : 0),
     uniformFloats: 4,
     reset,
     fill(tick, w, h, u, out) {
@@ -86,7 +136,7 @@ export function programmableMilk(
       const signal = analysis.update(pcm, tick);
       Object.assign(f, initial, {
         time,
-        frame: tick + 1,
+        frame: tick,
         fps: 60,
         meshx: 32,
         meshy: 24,
@@ -105,6 +155,16 @@ export function programmableMilk(
         f[key] = qStart[i]!;
       });
       frame(f);
+      if (hasMotion) {
+        motionNames.forEach((key, i) => {
+          out[geometry.floats + i] =
+            key === "mv_a" && (lastWidth !== w || lastHeight !== h) ? 0 : f[key]!;
+        });
+      }
+      if (hasBorders)
+        borderNames.forEach((name, i) => {
+          out[borderStart + i] = f[name]!;
+        });
       q.forEach((key, i) => {
         out[i] = f[key] ?? 0;
       });

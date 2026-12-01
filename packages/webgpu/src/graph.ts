@@ -1,11 +1,16 @@
 export type Intermediate = `target:${string}`;
 export interface Attachment {
-  readonly target: "history" | "screen" | Intermediate;
+  readonly target: "previous" | "history" | "screen" | Intermediate;
   readonly read: "none" | "previous" | "current" | Intermediate;
+  readonly readFrame?: "previous";
   readonly auxiliary?: Intermediate;
+  /** A previous-frame sample must precede this frame's writer of the retained target. */
+  readonly auxiliaryFrame?: "previous";
 }
 export interface Stage extends Attachment {
   readonly code: string;
+  readonly format?: "rg16float";
+  readonly addressMode?: "clamp-to-edge" | "repeat";
   readonly dimensions?: (width: number, height: number) => readonly [number, number];
   readonly topology?: GPUPrimitiveTopology;
   readonly blend?: "add" | "over";
@@ -15,15 +20,26 @@ export interface Stage extends Attachment {
 export function validateGraph(stages: readonly Attachment[]) {
   if (stages.length < 2) throw new Error("A graph requires history and presentation");
   const written = new Set<string>();
+  const targets = new Set(stages.map((s) => s.target));
+  let previousConsumed = false;
+  const validInput = (key: Attachment["read"], prior: boolean, target: string) => {
+    if (key === target) return false;
+    if (prior)
+      return key.startsWith("target:") && !written.has(key) && targets.has(key as Intermediate);
+    return key === "none" || key === "previous" || written.has(key);
+  };
   for (const [i, s] of stages.entries()) {
     const target = s.target === "history" ? "current" : s.target;
     if (
       (s.target === "screen") !== (i === stages.length - 1) ||
       (s.target === "screen" && s.read !== "current") ||
-      (s.read !== "none" && s.read !== "previous" && (!written.has(s.read) || s.read === target)) ||
-      (s.auxiliary && (!written.has(s.auxiliary) || s.auxiliary === target || s.read === "none"))
+      !validInput(s.read, !!s.readFrame, target) ||
+      (target === "previous" && previousConsumed) ||
+      (s.auxiliaryFrame && !s.auxiliary) ||
+      (s.auxiliary && (s.read === "none" || !validInput(s.auxiliary, !!s.auxiliaryFrame, target)))
     )
       throw new Error("Invalid render attachment dependency at stage " + i);
+    previousConsumed ||= s.read === "previous";
     written.add(target);
   }
 }

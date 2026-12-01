@@ -33,3 +33,20 @@ it("requires sampled scratch textures to be written before use and forbids attac
   ] as const)
     expect(() => validateGraph(stages)).toThrow();
 });
+
+it("samples the prior frame of a retained target only before its writer", () => {
+  const prior = { ...warp, auxiliary: "target:blur", auxiliaryFrame: "previous" } as const;
+  const write = { target: "target:blur", read: "current" } as const;
+  expect(() => validateGraph([prior, write, screen])).not.toThrow();
+  expect(() => validateGraph([prior, screen])).toThrow();
+  expect(() => validateGraph([warp, write, prior, screen])).toThrow();
+});
+
+it("preserves an earlier-frame motion attachment until its consumer has finished", () => {
+  const draw = { target: "previous", read: "target:uv", readFrame: "previous" } as const;
+  const map = { target: "target:uv", read: "none" } as const;
+  expect(() => validateGraph([draw, warp, map, screen])).not.toThrow();
+  expect(() => validateGraph([map, draw, warp, screen])).toThrow();
+  expect(() => validateGraph([warp, draw, map, screen])).toThrow();
+  expect(() => validateGraph([{ target: "previous", read: "previous" }, warp, screen])).toThrow();
+});

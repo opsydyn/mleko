@@ -17,3 +17,11 @@ ProjectM’s native first blur allocation affects the initial history draw. Isol
 ## Consequences
 
 Users can switch between First Light and programmable presets through the existing picker or drop target. File errors leave the previous selection active. Shader support grows by adding language features and independently captured reference cases. The renderer’s public graph contract contains generic texture dependencies. MilkDrop parsing, coordinate conventions, blur weights and waveform semantics live in the visual package. The only native projectM executable is the offline comparator. [Corpus verification](../../verification/programmable/RESULTS.md)
+
+## Classic presets and prior-frame reads
+
+Classic compositions without shader bodies use the same Effect UI pass vocabulary as programmable compositions. The importer retains First Light's recorded-signal path. Classic waveform generation, spectrum sampling, EEL state, video echo, filters and preset-specific texture coordinates belong to Widmo. Audio owns the preallocated stereo spectra.
+
+The WebGPU contract now allows a declared prior-frame read of a retained intermediate. Graph validation requires a writer later in the frame and rejects read/write aliasing. Motion vectors draw on previous history before the warp samples it. A separate RG16F pass records the interpolated mesh coordinates for the following frame. The blur path uses a retained prior-frame sample in warp and the updated texture in composite. Resize and reset clear these dependencies. Repeat filtering uses a retained WebGPU sampler so interpolated samples can cross the texture seam.
+
+The compatibility target is observable behaviour. Each upstream input is identified by its original file hash. Import, browser rendering, five-checkpoint agreement and 120-frame agreement are measured separately. [Reproduction and measured coverage](../../verification/classic/RESULTS.md)

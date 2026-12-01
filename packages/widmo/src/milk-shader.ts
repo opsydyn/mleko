@@ -73,7 +73,15 @@ export function shaderBody(source: string) {
       if (locals.has(t)) return "m_" + t;
       throw new Error("Unsupported shader symbol " + t);
     });
-    output.push(prefix + " " + op[1] + " " + translated.join(" ") + ";");
+    let expression = translated.join(" ");
+    if (
+      decl &&
+      decl[1] !== "float" &&
+      /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(expr.trim())
+    ) {
+      expression = types[decl[1] as keyof typeof types] + "(" + expression + ")";
+    }
+    output.push(prefix + " " + op[1] + " " + expression + ";");
   }
   if (!writes) throw new Error("Shader must assign ret");
   return output.join("\n");

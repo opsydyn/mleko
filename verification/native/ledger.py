@@ -1,0 +1,53 @@
+"""Combine a Widmo importer scan and a Playwright JSON run into a portable per-file ledger."""
+import json
+import sys
+import re
+from pathlib import Path
+
+scan_path, report_path, results_path = map(Path, sys.argv[1:4])
+rows = json.loads(scan_path.read_text())["rows"]
+report = json.loads(report_path.read_text())
+if report["errors"]:
+    raise ValueError("Browser run reported infrastructure errors")
+by_name = {Path(row["name"]).stem: row for row in rows if "import" in row}
+if len(by_name) != sum("import" in row for row in rows):
+    raise ValueError("Preset basenames must be unique for this comparator")
+
+def specs(suite):
+    yield from suite.get("specs", [])
+    for child in suite.get("suites", []):
+        yield from specs(child)
+
+seen = set()
+for spec in specs(report):
+    prefix = "native comparison "
+    if not spec["title"].startswith(prefix):
+        continue
+    name = spec["title"][len(prefix):]
+    row = by_name[name]
+    if name in seen:
+        raise ValueError(f"Repeated comparison for {name}")
+    seen.add(name)
+    result, = spec["tests"][0]["results"]
+    if result["status"] not in ("passed", "failed", "timedOut"):
+        raise ValueError(f"Incomplete comparison for {name}")
+    video = next(a for a in result["attachments"] if a["name"] == "video")
+    metrics = results_path / Path(video["path"]).parent.name / "comparison" / "metrics.json"
+    if metrics.exists():
+        frames = json.loads(metrics.read_text())
+        if set(frames) != {"1", "30", "60", "90", "120"}:
+            raise ValueError(f"Incomplete checkpoint measurements for {name}")
+        row["status"] = "matched" if result["status"] == "passed" else "diverged"
+        row["frames"] = frames
+    else:
+        if result["status"] == "passed":
+            raise ValueError(f"Missing metrics for {name}")
+        row["status"] = "browser-error"
+        message = re.sub(r"\x1b\[[0-9;]*m", "", result["errors"][0]["message"])
+        row["diagnostic"] = next((line for line in message.splitlines() if line.startswith("Received:")), message.splitlines()[0])
+if seen != set(by_name):
+    raise ValueError("Every imported preset must have a browser result")
+for row in rows:
+    if "error" in row:
+        row["status"] = "import-error"
+print(json.dumps({"presetRevision": sys.argv[4], "rows": rows}, ensure_ascii=False, indent=2))

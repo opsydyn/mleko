@@ -1,6 +1,12 @@
 import type { Stage } from "@widmo/webgpu";
 import type { Signals } from "@widmo/audio";
-import { geometryStage, meshStorage, outlineStage } from "./legacy-gpu";
+import {
+  texturedShapeStage,
+  geometryStage,
+  borderStart,
+  borderNames,
+  outlineStage,
+} from "./legacy-gpu";
 import type { LegacyPreset } from "./legacy-preset";
 import { registers, type Registers } from "./eel";
 type Draw = (frame: Registers, signal: Signals, w: number, h: number, out: Float32Array) => void;
@@ -23,11 +29,12 @@ const inherited = [
 const inherit = (target: Registers, source: Registers) => {
   for (const key of inherited) target[key] = source[key] ?? 0;
 };
+import { classicWave } from "./classic-wave";
 export function legacyGeometry(preset: LegacyPreset) {
   const stages: Stage[] = [],
     draws: Draw[] = [],
     resets: (() => void)[] = [];
-  let floats = meshStorage;
+  let floats = borderStart + borderNames.length;
   const reserve = (n: number) => {
     const start = floats;
     floats += n * 6;
@@ -42,6 +49,8 @@ export function legacyGeometry(preset: LegacyPreset) {
         y: 0.5,
         rad: 0.1,
         ang: 0,
+        tex_ang: 0,
+        tex_zoom: 1,
         r: 1,
         a: 1,
         g2: 1,
@@ -52,8 +61,6 @@ export function legacyGeometry(preset: LegacyPreset) {
       preset.properties("shapecode_" + id + "_"),
     );
     if (!v.enabled) continue;
-    if (v.textured || v.thickoutline)
-      throw new Error("Unsupported textured shape or thick outline");
     const sides = Math.max(3, Math.min(100, Math.trunc(v.sides ?? 4))),
       instances = Math.max(1, Math.min(1024, Math.trunc(v.num_inst ?? 1)));
     const frame = preset.equations("shape_" + id + "_per_frame", instances),
@@ -68,9 +75,12 @@ export function legacyGeometry(preset: LegacyPreset) {
     reset();
     const fill = reserve(sides * instances * 3),
       line = reserve(sides * instances * 2);
+    const texture = v.textured ? reserve(instances) : undefined;
     stages.push(
-      geometryStage(fill, sides * instances * 3, "triangle-list", !!v.additive),
-      outlineStage(line, sides * instances, !!v.additive),
+      texture !== undefined
+        ? texturedShapeStage(fill, texture, sides, instances, !!v.additive)
+        : geometryStage(fill, sides * instances * 3, "triangle-list", !!v.additive),
+      outlineStage(line, sides * instances, !!v.additive, !!v.thickoutline),
     );
     draws.push((f, _signal, w, h, out) => {
       let a = fill,
@@ -80,6 +90,10 @@ export function legacyGeometry(preset: LegacyPreset) {
         Object.assign(s, v);
         s.instance = i;
         frame(s);
+        if (texture !== undefined) {
+          out[texture + i * 6] = s.tex_ang!;
+          out[texture + i * 6 + 1] = s.tex_zoom!;
+        }
         const cx = 2 * s.x! - 1,
           cy = 2 * s.y! - 1,
           r = s.rad!,
@@ -114,9 +128,9 @@ export function legacyGeometry(preset: LegacyPreset) {
   for (let id = 0; id < 4; id++) {
     const v = preset.properties("wavecode_" + id + "_");
     if (!v.enabled) continue;
-    if (v.bspectrum) throw new Error("Spectrum custom waveform is unsupported");
+    const limit = v.bspectrum ? 512 : 480;
     const sep = Math.trunc(v.sep ?? 0),
-      count = Math.min(480, Math.trunc(v.samples ?? 480)) - sep;
+      count = Math.min(limit, Math.trunc(v.samples ?? limit)) - sep;
     if (sep < 0 || count < 2) throw new Error("Invalid custom waveform sample count");
     const start = reserve(count),
       frame = preset.equations("wave_" + id + "_per_frame"),
@@ -150,16 +164,22 @@ export function legacyGeometry(preset: LegacyPreset) {
       inherit(p, s);
       for (let i = 1; i <= 8; i++) p["t" + i] = s["t" + i] ?? 0;
       const mix = Math.sqrt(0.98 * (v.smoothing ?? 0)),
-        scale = (v.scaling ?? 1) * (preset.values.fwavescale ?? 1) * 0.004;
+        scale = (v.scaling ?? 1) * (preset.values.fwavescale ?? 1) * (v.bspectrum ? 0.15 : 0.004);
+      const stride = v.bspectrum ? Math.floor((limit - sep) / count) : 1;
       function smooth(src: Float32Array, dst: Float32Array, offset: number) {
         dst[0] = src[offset]!;
-        for (let i = 1; i < count; i++) dst[i] = (1 - mix) * src[offset + i]! + mix * dst[i - 1]!;
+        for (let i = 1; i < count; i++)
+          dst[i] = (1 - mix) * src[offset + i * stride]! + mix * dst[i - 1]!;
         for (let i = count - 2; i >= 0; i--) dst[i] = (1 - mix) * dst[i]! + mix * dst[i + 1]!;
       }
       const base = Math.trunc((480 - count) / 2),
         shift = Math.trunc(sep / 2);
-      smooth(signal.left, left, base - shift);
-      smooth(signal.right, right, base + shift);
+      smooth(v.bspectrum ? signal.spectrumLeft : signal.left, left, v.bspectrum ? 0 : base - shift);
+      smooth(
+        v.bspectrum ? signal.spectrumRight : signal.right,
+        right,
+        v.bspectrum ? 0 : base + shift,
+      );
       for (let i = 0; i < count; i++) {
         p.sample = i / (count - 1);
         p.value1 = left[i]! * scale;
@@ -181,54 +201,10 @@ export function legacyGeometry(preset: LegacyPreset) {
       }
     });
   }
-  if (preset.values.fwavealpha && preset.values.nwavemode === 2) {
-    const start = reserve(480);
-    const v = preset.values;
-    stages.push(
-      geometryStage(
-        start,
-        480,
-        v.bwavedots ? "point-list" : "line-strip",
-        !!v.badditivewaves,
-        true,
-      ),
-    );
-    const left = new Float32Array(512),
-      right = new Float32Array(480);
-    draws.push((_f, signal, w, h, out) => {
-      let l = 0,
-        r = 0;
-      const smooth = v.fwavesmoothing ?? 0.75;
-      for (let i = 0; i < 480; i++) {
-        const scale = (v.fwavescale ?? 1) / 128;
-        l = i ? smooth * l + (1 - smooth) * signal.left[i]! * scale : signal.left[0]! * scale;
-        r = i ? smooth * r + (1 - smooth) * signal.right[i]! * scale : signal.right[0]! * scale;
-        left[i] = l;
-        right[i] = r;
-      }
-      const size = Math.max(w, h),
-        alpha =
-          v.fwavealpha! *
-          (size <= 256
-            ? 0.07
-            : size <= 512
-              ? 0.09
-              : size <= 1024
-                ? 0.11
-                : size <= 2048
-                  ? 0.13
-                  : 0.15);
-      for (let i = 0; i < 480; i++) {
-        const at = start + i * 6;
-        out[at] = right[i]! * Math.min(1, h / w) + (v.wave_x ?? 0.5) * 2 - 1;
-        out[at + 1] = -left[i + 32]! * Math.min(1, w / h) - (v.wave_y ?? 0.5) * 2 + 1;
-        out[at + 2] = v.wave_r ?? 1;
-        out[at + 3] = v.wave_g ?? 1;
-        out[at + 4] = v.wave_b ?? 1;
-        out[at + 5] = alpha;
-      }
-    });
-  } else if (preset.values.fwavealpha)
-    throw new Error("Unsupported visible default waveform mode " + preset.values.nwavemode);
+  if ((preset.values.fwavealpha ?? 0.8) !== 0 || /\bwave_a\s*=/i.test(preset.text("per_frame"))) {
+    const wave = classicWave(preset.values, reserve);
+    stages.push(...wave.stages);
+    draws.push(wave.draw);
+  }
   return { stages, floats, draws, reset: () => resets.forEach((fn) => fn()) };
 }

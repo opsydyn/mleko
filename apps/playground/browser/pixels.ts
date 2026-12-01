@@ -1,10 +1,16 @@
 import type { PNG } from "pngjs";
-export function compare(a: PNG, b: PNG) {
+export function compare(a: PNG, b: PNG, foreground: "red" | "rgb" = "red") {
   const w = a.width,
     h = a.height;
   if (w !== b.width || h !== b.height) throw new Error("Image size differs");
   let sum = 0,
     changed = 0;
+  function lit(image: PNG, i: number) {
+    return (
+      image.data[i]! > 48 ||
+      (foreground === "rgb" && (image.data[i + 1]! > 48 || image.data[i + 2]! > 48))
+    );
+  }
   const active = [0, 0],
     matched = [0, 0],
     images = [a, b];
@@ -20,12 +26,12 @@ export function compare(a: PNG, b: PNG) {
       if (peak > 16) changed++;
       if (x < 16 || y < 16 || x >= w - 16 || y >= h - 16) continue;
       for (let s = 0; s < 2; s++) {
-        if (images[s]!.data[i]! <= 48) continue;
+        if (!lit(images[s]!, i)) continue;
         active[s] = active[s]! + 1;
         let near = false;
         for (let dy = -2; dy <= 2 && !near; dy++)
           for (let dx = -2; dx <= 2; dx++)
-            if (images[1 - s]!.data[i + 4 * (dy * w + dx)]! > 48) {
+            if (lit(images[1 - s]!, i + 4 * (dy * w + dx))) {
               near = true;
               break;
             }

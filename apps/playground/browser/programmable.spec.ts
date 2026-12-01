@@ -74,95 +74,114 @@ test("drops a programmable scene, resizes its blur targets and releases its buff
   expect(final.fallback).toBe(false);
 });
 const manifest = process.env.WIDMO_MILK_CORPUS;
-if (manifest) {
-  const entries = JSON.parse(readFileSync(manifest, "utf8")) as {
+{
+  const external = (manifest ? JSON.parse(readFileSync(manifest, "utf8")) : []) as {
     name: string;
     file: string;
     reference: string;
   }[];
-  if (!entries.length) throw new Error("Empty preset comparison manifest");
-  const checkpoints = process.env.WIDMO_ALL_FRAMES
-    ? Array.from({ length: 120 }, (_, i) => i + 1)
-    : [1, 30, 60, 90, 120];
+  if (manifest && !external.length) throw new Error("Empty preset comparison manifest");
+  const retained = [
+    ["echo-circle", "circle"],
+    ["vector-grid", "vectors"],
+  ].map(([name, directory]) => ({
+    name: name!,
+    file: new URL("../../../verification/fixtures/" + name + ".milk", import.meta.url).pathname,
+    reference: new URL("../../../verification/classic/" + directory, import.meta.url).pathname,
+  }));
+  const entries = [...retained, ...external];
   for (const item of entries)
-    test("native comparison " + item.name, async ({ page }, info) => {
-      test.setTimeout(120000);
-      await page.addInitScript(observeGpu);
-      await page.goto("/?probe&clock=manual");
-      await expect(page.getByRole("status")).toHaveText("Ready");
-      await page.addStyleTag({
-        content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}",
-      });
-      await page.getByLabel("MilkDrop preset").setInputFiles(item.file);
-      await expect(page.getByRole("status")).toHaveText("Loaded " + item.name + ".milk");
-      const dir = info.outputPath("comparison");
-      await mkdir(dir, { recursive: true });
-      const results: Record<string, ReturnType<typeof compare>> = {};
-      for (const frame of checkpoints) {
-        await page.evaluate((n) => {
-          for (let i = window.widmoGraph.stats().tick; i < n; i++) window.widmoGraph.step();
-        }, frame);
-        const png = await page.locator("canvas").screenshot();
-        await writeFile(join(dir, frame + ".png"), png);
-        results[frame] = compare(
-          PNG.sync.read(png),
-          PNG.sync.read(readFileSync(join(item.reference, frame + ".png"))),
-        );
-      }
-      await writeFile(join(dir, "metrics.json"), JSON.stringify(results, null, 2));
-      if (process.env.WIDMO_CORPUS_TIMING) {
-        await page.setViewportSize({ width: 1920, height: 1200 });
+    test(
+      (retained.includes(item) ? "retained classic comparison " : "native comparison ") + item.name,
+      async ({ page }, info) => {
+        test.setTimeout(120000);
+        await page.addInitScript(observeGpu);
+        await page.goto("/?probe&clock=manual");
+        await expect(page.getByRole("status")).toHaveText("Ready");
         await page.addStyleTag({
-          content:
-            "main{padding:0;gap:0;grid-template-rows:50px 1080px 70px}canvas{position:static;width:1920px;height:1080px}",
+          content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}",
         });
-        await page.evaluate(() => window.widmoGraph.step());
-        const before = await page.evaluate(() => window.widmoProbe.stats);
-        await page.getByRole("button", { name: "Resume" }).click();
-        await expect
-          .poll(() => page.evaluate(() => window.widmoGraph.stats().intervals.length), {
-            timeout: 40000,
-          })
-          .toBeGreaterThanOrEqual(600);
-        await page.getByRole("button", { name: "Pause", exact: true }).click();
-        const stats = await page.evaluate(() => window.widmoGraph.stats());
-        expect([stats.width, stats.height]).toEqual([1920, 1080]);
-        const held = await page.evaluate(() => window.widmoProbe.stats);
-        expect(held).toEqual(before);
-        expect(held.fallback).toBe(false);
-        const timings = stats.intervals.sort((a, b) => a - b);
-        const quantile = (n: number) => timings[Math.ceil(n * timings.length) - 1];
-        await writeFile(
-          join(dir, "performance.json"),
-          JSON.stringify(
-            {
-              browser: page.context().browser()?.version(),
-              width: stats.width,
-              height: stats.height,
-              samples: timings.length,
-              p50: quantile(0.5),
-              p95: quantile(0.95),
-              p99: quantile(0.99),
-              estimatedMissedRefreshes: timings.reduce(
-                (n, t) => n + Math.max(0, Math.round((t * 60) / 1000) - 1),
-                0,
-              ),
-              resources: held,
-            },
-            null,
-            2,
-          ),
-        );
-      }
-      for (const [frame, m] of Object.entries(results)) {
-        expect.soft(m.mae, item.name + " " + frame + " mean RGB error").toBeLessThanOrEqual(3);
-        expect
-          .soft(m.changed, item.name + " " + frame + " changed pixels")
-          .toBeLessThanOrEqual(0.03);
-        expect
-          .soft(m.precision ?? 1, item.name + " " + frame + " precision")
-          .toBeGreaterThanOrEqual(0.9);
-        expect.soft(m.recall ?? 1, item.name + " " + frame + " recall").toBeGreaterThanOrEqual(0.9);
-      }
-    });
+        await page.getByLabel("MilkDrop preset").setInputFiles(item.file);
+        await expect(page.getByRole("status")).toHaveText("Loaded " + item.name + ".milk");
+        const gpu = await page.evaluate(() => window.widmoProbe.stats);
+        expect(gpu.adapter).toBeTruthy();
+        expect(gpu.fallback).toBe(false);
+        const dir = info.outputPath("comparison");
+        await mkdir(dir, { recursive: true });
+        const results: Record<string, ReturnType<typeof compare>> = {};
+        const checkpoints =
+          !retained.includes(item) && process.env.WIDMO_ALL_FRAMES
+            ? Array.from({ length: 120 }, (_, i) => i + 1)
+            : [1, 30, 60, 90, 120];
+        for (const frame of checkpoints) {
+          await page.evaluate((n) => {
+            for (let i = window.widmoGraph.stats().tick; i < n; i++) window.widmoGraph.step();
+          }, frame);
+          const png = await page.locator("canvas").screenshot();
+          await writeFile(join(dir, frame + ".png"), png);
+          results[frame] = compare(
+            PNG.sync.read(png),
+            PNG.sync.read(readFileSync(join(item.reference, frame + ".png"))),
+            retained.includes(item) || process.env.WIDMO_RGB_MASK ? "rgb" : "red",
+          );
+        }
+        await writeFile(join(dir, "metrics.json"), JSON.stringify(results, null, 2));
+        if (process.env.WIDMO_CORPUS_TIMING) {
+          await page.setViewportSize({ width: 1920, height: 1200 });
+          await page.addStyleTag({
+            content:
+              "main{padding:0;gap:0;grid-template-rows:50px 1080px 70px}canvas{position:static;width:1920px;height:1080px}",
+          });
+          await page.evaluate(() => window.widmoGraph.step());
+          const before = await page.evaluate(() => window.widmoProbe.stats);
+          await page.getByRole("button", { name: "Resume" }).click();
+          await expect
+            .poll(() => page.evaluate(() => window.widmoGraph.stats().intervals.length), {
+              timeout: 40000,
+            })
+            .toBeGreaterThanOrEqual(600);
+          await page.getByRole("button", { name: "Pause", exact: true }).click();
+          const stats = await page.evaluate(() => window.widmoGraph.stats());
+          expect([stats.width, stats.height]).toEqual([1920, 1080]);
+          const held = await page.evaluate(() => window.widmoProbe.stats);
+          expect(held).toEqual(before);
+          expect(held.fallback).toBe(false);
+          const timings = stats.intervals.sort((a, b) => a - b);
+          const quantile = (n: number) => timings[Math.ceil(n * timings.length) - 1];
+          await writeFile(
+            join(dir, "performance.json"),
+            JSON.stringify(
+              {
+                browser: page.context().browser()?.version(),
+                width: stats.width,
+                height: stats.height,
+                samples: timings.length,
+                p50: quantile(0.5),
+                p95: quantile(0.95),
+                p99: quantile(0.99),
+                estimatedMissedRefreshes: timings.reduce(
+                  (n, t) => n + Math.max(0, Math.round((t * 60) / 1000) - 1),
+                  0,
+                ),
+                resources: held,
+              },
+              null,
+              2,
+            ),
+          );
+        }
+        for (const [frame, m] of Object.entries(results)) {
+          expect.soft(m.mae, item.name + " " + frame + " mean RGB error").toBeLessThanOrEqual(3);
+          expect
+            .soft(m.changed, item.name + " " + frame + " changed pixels")
+            .toBeLessThanOrEqual(0.03);
+          expect
+            .soft(m.precision ?? 1, item.name + " " + frame + " precision")
+            .toBeGreaterThanOrEqual(0.9);
+          expect
+            .soft(m.recall ?? 1, item.name + " " + frame + " recall")
+            .toBeGreaterThanOrEqual(0.9);
+        }
+      },
+    );
 }

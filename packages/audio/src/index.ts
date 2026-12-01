@@ -2,6 +2,8 @@
 export interface Signals {
   readonly left: Float32Array;
   readonly right: Float32Array;
+  readonly spectrumLeft: Float32Array;
+  readonly spectrumRight: Float32Array;
   readonly immediate: Float64Array;
   readonly attenuated: Float64Array;
   readonly bassAtt: number;
@@ -77,16 +79,14 @@ function spectrumBands() {
     imag = new Float32Array(1024),
     rev = new Uint16Array(1024);
   const window = new Float32Array(480),
-    weight = new Float32Array(256),
-    sums = new Float32Array(3);
+    weight = new Float32Array(512);
   for (let i = 1; i < 1024; i++) rev[i] = (rev[i >> 1]! >> 1) | ((i & 1) << 9);
   for (let i = 0; i < 480; i++)
     window[i] = f(0.5 + 0.5 * f(Math.sin(f(i * f(f(1 / 480) * 2 * pi) - f(pi * 0.5)))));
-  for (let i = 0; i < 256; i++) weight[i] = -0.02 * Math.log(1 - i / 512);
-  return (wave: Float32Array) => {
+  for (let i = 0; i < 512; i++) weight[i] = -0.02 * Math.log(1 - i / 512);
+  return (wave: Float32Array, output: Float32Array) => {
     real.fill(0);
     imag.fill(0);
-    sums.fill(0);
     for (let i = 0; i < 480; i++)
       real[rev[i]!] = 0.5 * (wave[i]! + wave[Math.max(0, i - 1)]!) * window[i]!;
     for (let size = 2; size <= 1024; size *= 2) {
@@ -110,11 +110,7 @@ function spectrumBands() {
         wr = nr;
       }
     }
-    for (let i = 0; i < 256; i++) {
-      const band = i < 85 ? 0 : i < 170 ? 1 : 2;
-      sums[band] = sums[band]! + weight[i]! * Math.hypot(real[i]!, imag[i]!);
-    }
-    return sums;
+    for (let i = 0; i < 512; i++) output[i] = weight[i]! * Math.hypot(real[i]!, imag[i]!);
   };
 }
 
@@ -123,12 +119,15 @@ export function createAnalysis() {
     right = new Float32Array(576);
   const lAlign = aligner(),
     rAlign = aligner(),
-    bands = spectrumBands();
+    transform = spectrumBands();
+  const current = new Float32Array(3);
   const short = new Float64Array(3),
     long = new Float64Array(3);
   const result = {
     left: new Float32Array(480),
     right: new Float32Array(480),
+    spectrumLeft: new Float32Array(512),
+    spectrumRight: new Float32Array(512),
     immediate: new Float64Array(3),
     attenuated: new Float64Array(3),
     bassAtt: 1,
@@ -141,7 +140,13 @@ export function createAnalysis() {
         left[i] = pcm[(224 + i) * 2]! * 128;
         right[i] = pcm[(224 + i) * 2 + 1]! * 128;
       }
-      const current = bands(left);
+      transform(left, result.spectrumLeft);
+      transform(right, result.spectrumRight);
+      current.fill(0);
+      for (let k = 0; k < 256; k++) {
+        const band = k < 85 ? 0 : k < 170 ? 1 : 2;
+        current[band] = current[band]! + result.spectrumLeft[k]!;
+      }
       let volume = 0;
       for (let i = 0; i < 3; i++) {
         const v = current[i]!;

@@ -1,0 +1,47 @@
+# Original MilkDrop preset compatibility
+
+On 1 December 2026 we tested the 552 files in projectM's original MilkDrop collection at commit `e03b83e3338d8f1ed6cbcf908c719f249ef24288`. Before this change, the playground importer rejected every file in that revision. The reference renderer is native projectM 4.1.3 on an Apple M4 Pro. Widmo runs its independent Effect UI/WebGPU implementation in Chrome 158.0.8127.37. The two engines receive the same 48 kHz synthetic stereo samples and advance at 60 logical frames per second. [Original collection](https://github.com/projectM-visualizer/presets-milkdrop-original/tree/e03b83e3338d8f1ed6cbcf908c719f249ef24288)
+
+| Outcome | Presets |
+| --- | ---: |
+| Passed every sampled frame | 77 |
+| Rendered and differed at one or more checkpoints | 72 |
+| Stopped in the importer | 403 |
+| Total | 552 |
+
+At 640 × 400 and DPR 1 the browser captured frames 1, 30, 60, 90 and 120. The limits are mean absolute RGB error ≤3 channel levels, ≤3% of pixels with any channel differing by more than 16, and foreground precision and recall ≥90% within two pixels. For this collection, any RGB channel above 48 counts as foreground within the 16-pixel interior margin. Empty foreground masks are recorded explicitly. 512 of the 745 checkpoints passed all image tolerances. Each of the 149 rendered presets had visible reference foreground in at least one checkpoint. [Original hashes, import diagnostics and every measured frame](originals.json)
+
+The local First Light, afterglow, club, evolving and 003 regressions also run against all 120 native frames. The same full-sequence check covers three upstream originals selected for further verification. Airhandler and Swirlie 4 exercise recursive feedback. A Million Miles from Earth uses an animated 64-column motion-vector field. [Full-sequence measurements](sequences.json)
+
+The delivered checkout passed strict TypeScript checking, lint, formatting, 42 unit tests and 19 hardware-browser integration tests. These include both First Light signal paths, MP3 playback, preset replacement after failure, resize, device loss and resource cleanup. The separate original-collection comparison deliberately reports its 72 visual failures. The full-sequence run used the delivered checkout. The collection run used an isolated build with identical audio, visual, GPU and file-loading sources.
+
+[![Geiss - Swirlie 4 at frame 60 in the standalone playground](playground.png)](playground.png)
+
+## Known differences
+
+The 403 import errors record the first unsupported construct in each file. Fifty-nine stop at the shader-body grammar, including shaders with declarations before the body. Another 29 stop at shader assignments, 28 at unsupported `tex2D` forms and 20 at `texsize_noise_lq`. Supporting named textures requires the corresponding image data and sampler semantics. Finishing the shader parser alone cannot verify the resulting image.
+
+A rendered example is `Goody - The Wild Vort`. HLSL broadcasts its scalar initializer to a three-component vector. Widmo now compiles that shader, but the first image still differs by about 14 mean RGB levels. The ledger preserves the failure. The next rendering investigation can isolate its warp, blur and composite passes at frame 1 before recursive feedback accumulates.
+
+This measurement covers one synthetic signal, one device, one orientation and two seconds of playback. Comparing to original Winamp MilkDrop, external texture packs, other audio, longer runs and other GPU implementations requires separate evidence.
+
+## Reproduce the collection run on macOS
+
+Use the project toolchain in the root README, Chrome, CMake, Python 3 and Xcode Command Line Tools. Run these commands in the Widmo checkout. The upstream presets stay outside the source tree.
+
+```sh
+work=$(mktemp -d)
+revision=e03b83e3338d8f1ed6cbcf908c719f249ef24288
+git clone https://github.com/projectM-visualizer/presets-milkdrop-original.git "$work/presets"
+git -C "$work/presets" checkout --detach "$revision"
+bun verification/native/scan.ts "$work/presets" > "$work/scan.json"
+bash verification/native/build.sh "$work/first-light" > "$work/build.log"
+native=$(sed -n 's/^Reference executable: //p' "$work/build.log")
+WIDMO_CAPTURE_ONLY=1 bun verification/native/corpus.ts "$native" --scan "$work/scan.json" "$work/presets" > "$work/capture.log"
+manifest=$(sed -n 's/^Native comparison manifest //p' "$work/capture.log")
+bun run build
+WIDMO_RGB_MASK=1 WIDMO_MILK_CORPUS="$manifest" bunx playwright test -c apps/playground/playwright.config.ts -g 'native comparison' --output="$work/browser" --reporter=json > "$work/browser.json"
+python3 verification/native/ledger.py "$work/scan.json" "$work/browser.json" "$work/browser" "$revision" > "$work/ledger.json"
+```
+
+The collection comparison exits nonzero while any preset diverges. The ledger command requires a browser outcome for every imported file. For full-sequence qualification, set `WIDMO_ALL_FRAMES=1` for both native capture and Playwright. The normal project browser suite includes two independently captured five-checkpoint fixtures, [Echo Circle](../fixtures/echo-circle.milk) and [Vector Grid](../fixtures/vector-grid.milk).

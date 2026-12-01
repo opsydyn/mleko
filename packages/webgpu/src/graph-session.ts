@@ -41,6 +41,12 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
     });
     const auxPipeline = device.createPipelineLayout({ bindGroupLayouts: [auxLayout] });
     const sampler = device.createSampler({ minFilter: "linear", magFilter: "linear" });
+    const repeatSampler = device.createSampler({
+      minFilter: "linear",
+      magFilter: "linear",
+      addressModeU: "repeat",
+      addressModeV: "repeat",
+    });
     const compiled = new Map<Stage, GPURenderPipeline>();
     let ordered: readonly Stage[] = [],
       history: ReturnType<typeof target>[] = [],
@@ -54,29 +60,37 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
     const intervals = new Float64Array(1800);
     let samples = 0;
     const scratch = new Map<string, ReturnType<typeof target>>();
-    const auxGroups = new Map<GPUTextureView, Map<GPUTextureView, GPUBindGroup>>();
-    function target(width = canvas.width, height = canvas.height) {
+    const auxGroups = [
+      new Map<GPUTextureView, Map<GPUTextureView, GPUBindGroup>>(),
+      new Map<GPUTextureView, Map<GPUTextureView, GPUBindGroup>>(),
+    ];
+    function target(
+      width = canvas.width,
+      height = canvas.height,
+      textureFormat: GPUTextureFormat = "rgba8unorm",
+    ) {
       const texture = device.createTexture({
         size: [width, height],
-        format: "rgba8unorm",
+        format: textureFormat,
         usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT,
       });
       const view = texture.createView();
-      const group = device.createBindGroup({
-        layout,
-        entries: [
-          ...dataEntries(),
-          { binding: 1, resource: sampler },
-          { binding: 2, resource: view },
-        ],
-      });
-      return { texture, view, group };
+      const bind = (address: GPUSampler) =>
+        device.createBindGroup({
+          layout,
+          entries: [
+            ...dataEntries(),
+            { binding: 1, resource: address },
+            { binding: 2, resource: view },
+          ],
+        });
+      return { texture, view, group: bind(sampler), repeated: bind(repeatSampler) };
     }
     function freeTargets() {
       for (const h of history) h.texture.destroy();
       for (const t of scratch.values()) t.texture.destroy();
       scratch.clear();
-      auxGroups.clear();
+      for (const cache of auxGroups) cache.clear();
       history = [];
       previous = 0;
     }
@@ -92,7 +106,7 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
           }
         : undefined;
       const color: GPUColorTargetState = {
-        format: stage.target === "screen" ? format : "rgba8unorm",
+        format: stage.target === "screen" ? format : (stage.format ?? "rgba8unorm"),
         ...(blend ? { blend } : {}),
       };
       return {
@@ -188,7 +202,7 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
           for (const stage of ordered)
             if (stage.target.startsWith("target:") && !scratch.has(stage.target)) {
               const [sw, sh] = stage.dimensions?.(w, h) ?? [w, h];
-              scratch.set(stage.target, target(sw, sh));
+              scratch.set(stage.target, target(sw, sh, stage.format));
             }
         }
         input.fill(tick, w, h, uniformData, storageData);
@@ -196,32 +210,42 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
         device.queue.writeBuffer(storage, 0, storageData);
         const encoder = device.createCommandEncoder(),
           next = 1 - previous;
+        let historyWritten = false;
         for (let i = 0; i < ordered.length; i++) {
           const stage = ordered[i]!,
             screen = stage.target === "screen";
           const view = screen
             ? context.getCurrentTexture().createView()
-            : (scratch.get(stage.target) ?? history[next]!).view;
+            : (scratch.get(stage.target) ?? history[stage.target === "previous" ? previous : next]!)
+                .view;
           const pass = encoder.beginRenderPass({
             colorAttachments: [
               {
                 view,
-                loadOp: screen || scratch.has(stage.target) || i === 0 ? "clear" : "load",
+                loadOp:
+                  screen ||
+                  scratch.has(stage.target) ||
+                  (stage.target === "history" && !historyWritten)
+                    ? "clear"
+                    : "load",
                 storeOp: "store",
                 clearValue: [0, 0, 0, 1],
               },
             ],
           });
+          historyWritten ||= stage.target === "history";
           pass.setPipeline(compiled.get(stage)!);
           const source =
             scratch.get(stage.read) ?? history[stage.read === "current" ? next : previous]!;
-          let group = stage.read === "none" ? localGroup : source.group;
+          const repeat = stage.addressMode === "repeat";
+          let group = stage.read === "none" ? localGroup : repeat ? source.repeated : source.group;
           if (stage.auxiliary) {
             const aux = scratch.get(stage.auxiliary)!.view;
-            let groups = auxGroups.get(source.view);
+            const cache = auxGroups[Number(repeat)]!;
+            let groups = cache.get(source.view);
             if (!groups) {
               groups = new Map();
-              auxGroups.set(source.view, groups);
+              cache.set(source.view, groups);
             }
             if (!groups.has(aux))
               groups.set(
@@ -230,7 +254,7 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
                   layout: auxLayout,
                   entries: [
                     ...dataEntries(),
-                    { binding: 1, resource: sampler },
+                    { binding: 1, resource: repeat ? repeatSampler : sampler },
                     { binding: 2, resource: source.view },
                     { binding: 4, resource: aux },
                   ],
