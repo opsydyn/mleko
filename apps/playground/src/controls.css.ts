@@ -70,3 +70,5 @@ export const dialValue = style({ color: "#e8e5dd" });
 export const dialKnob = style({ width: 64 });
 export const dialJog = style({ width: 84 });
 export const dialFader = style({ width: 34 });
+// The waveform runs the full width, above the rest of the transport.
+export const wave = style({ flex: "1 1 100%" });

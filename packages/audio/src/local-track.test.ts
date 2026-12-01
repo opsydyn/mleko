@@ -183,6 +183,24 @@ it("tells a watcher when the needle moves, not each time it reports the same pla
   expect(seen).toEqual([0.5, 0.75]);
 });
 
+it("jumps to a place in the track, held inside it, and keeps playing if it was", () => {
+  const { track, report, sent } = open();
+  expect(track.duration).toBe(seconds);
+  track.play();
+  track.seek(4);
+  expect(track.position()).toBe(4);
+  expect(sent().at(-1)).toEqual({ type: "seek", seconds: 4, jump: 1 });
+  // The motor was never touched, so playback carries on from the new place.
+  expect(sent().filter((command) => command.type === "motor")).toHaveLength(1);
+  track.seek(99);
+  expect(track.position()).toBe(seconds);
+  track.seek(-5);
+  expect(track.position()).toBe(0);
+  // A report from before the jumps does not drag the needle back.
+  report({ seconds: 4.01, ended: false, jump: 1 });
+  expect(track.position()).toBe(0);
+});
+
 it("lets go of the audio graph when closed", () => {
   const { track, wiring, report, position } = open();
   track.close();

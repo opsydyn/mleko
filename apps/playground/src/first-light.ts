@@ -17,7 +17,7 @@ import { estimateBpm, localTrack } from "@widmo/audio";
 import presetUrl from "../../../verification/fixtures/first-light.milk?url&no-inline";
 import traceUrl from "../../../verification/reference/signals.f32?url";
 import platterUrl from "../../../packages/audio/src/platter-processor.ts?worker&url";
-import { Fader, JogWheel, Knob, Lcd } from "effect-knobs";
+import { envelope, Fader, JogWheel, Knob, Lcd, Waveform } from "effect-knobs";
 import {
   button,
   dial,
@@ -31,6 +31,7 @@ import {
   pickers,
   transport,
   transportMain,
+  wave,
 } from "./controls.css";
 const Action = UiSchema.TaggedEnum({
   Pause: {},
@@ -47,6 +48,8 @@ const Action = UiSchema.TaggedEnum({
   Scrub: { seconds: Schema.Number },
   // A hand on the jog wheel, or off it.
   Hold: { held: Schema.Boolean },
+  // A place in the track, from 0 at its start to 1 at its end.
+  Seek: { position: Schema.Number },
 });
 // How much of the track one turn of the jog wheel covers.
 const secondsPerTurn = 1.8;
@@ -60,7 +63,16 @@ const Controls = Html.component({
   events: Action,
   model: Schema.Struct({ zoom: Schema.Number, level: Schema.Number, filter: Schema.Number }),
   // `time` and `bpm` are already formatted for the display.
-  props: Schema.Struct({ track: Schema.String, time: Schema.String, bpm: Schema.String }),
+  props: Schema.Struct({
+    track: Schema.String,
+    time: Schema.String,
+    bpm: Schema.String,
+    // The loaded track's loudness, column by column, and how far through it playback is.
+    low: Schema.Array(Schema.Number),
+    high: Schema.Array(Schema.Number),
+    progress: Schema.Number,
+    span: Schema.String,
+  }),
 }).make({
   init: () => ({ zoom: 1, level: 1, filter: 0 }),
   update: ($, a) => {
@@ -77,6 +89,18 @@ const Controls = Html.component({
   },
   view: (h, model) =>
     h.div.class(transport).children(
+      h.div.class(wave).children(
+        Waveform(h, {
+          props: {
+            label: h.props.track ? "Track position" : "Track position, no track loaded",
+            valueText: h.props.span,
+            low: h.props.low,
+            high: h.props.high,
+            progress: h.props.progress,
+          },
+          onEmit: ({ position }) => Action.Seek({ position }),
+        }),
+      ),
       h.div.class(transportMain).children(
         h.div.class(pickers).children(
           h.label.class(picker).children(
@@ -215,6 +239,8 @@ export const showFirstLight = (
     const allowed: readonly string[] = ["none", "swap", "freeze", "clear", "tint"];
     let context: AudioContext | undefined, track: ReturnType<typeof localTrack> | undefined;
     let platter: Promise<void> | undefined;
+    const waveColumns = 600;
+    let shape: ReturnType<typeof envelope> = { low: [], high: [] };
     let bpm: number | undefined,
       shownTenth = -1;
     // The record goes on settling for a moment after the last movement of the wheel.
@@ -275,6 +301,10 @@ export const showFirstLight = (
       track: trackName,
       time: track ? clock(track.position()) : "-:--.-",
       bpm: bpm === undefined ? "---.-" : bpm.toFixed(1),
+      low: shape.low,
+      high: shape.high,
+      progress: track ? track.position() / track.duration : 0,
+      span: track ? `${clock(track.position())} of ${clock(track.duration)}` : "No track loaded",
     });
     function describe() {
       controls.setProps(readings());
@@ -327,6 +357,8 @@ export const showFirstLight = (
         trackName = file.name;
         // No steady beat, as in speech or a held tone, leaves the tempo blank.
         bpm = estimateBpm(decoded.getChannelData(0), decoded.sampleRate);
+        // One column for about every other pixel of a wide window.
+        shape = envelope(decoded.getChannelData(0), waveColumns);
         session.reset();
         session.step();
         describe();
@@ -429,6 +461,13 @@ export const showFirstLight = (
               wake();
               handUntil = performance.now() + handLingerMs;
               track?.hold(a.held);
+              break;
+            case "Seek":
+              if (!track) break;
+              wake();
+              track.seek(a.position * track.duration);
+              // A paused picture is drawn again from the new place.
+              if (!session.stats().running) session.step();
               break;
             case "Reset": {
               const running = session.stats().running;

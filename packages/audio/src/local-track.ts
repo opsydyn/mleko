@@ -116,6 +116,10 @@ export function localTrack(
     scrub(seconds: number) {
       send({ type: "move", seconds });
     },
+    /** The track's length in seconds. */
+    duration: buffer.duration,
+    /** Puts the needle down at `seconds`, held within the track. Playback carries on if it was running. */
+    seek,
     /** Where the needle is, in seconds, as last reported or last set. */
     position: () => at,
     read(pcm: Float32Array) {
