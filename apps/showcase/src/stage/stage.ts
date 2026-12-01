@@ -3,7 +3,7 @@ import { BrowserHost, Html } from "@effect/ui/html";
 import { Style, When } from "@pleat/core";
 import { css } from "@pleat/ui";
 import { Effect, Schema } from "effect";
-import { Fader, Knob, materialAttribute } from "effect-knobs";
+import { Fader, JogWheel, Knob, materialAttribute } from "effect-knobs";
 
 import { format, stories } from "../stories";
 
@@ -21,7 +21,11 @@ const frame = Style.make({
   border: "1px solid #2a2c30",
   borderRadius: "14px",
   overflow: "hidden",
-}).pipe(Style.when(When.minWidth("760px"), { gridTemplateColumns: "minmax(0, 1fr) 260px" }));
+});
+// Room for the props panel beside the control, once the page is wide enough.
+const split = Style.make({}).pipe(
+  Style.when(When.minWidth("760px"), { gridTemplateColumns: "minmax(0, 1fr) 260px" }),
+);
 // The faceplate the control sits on: dark, lit softly from above.
 const surface = Style.make({
   display: "grid",
@@ -83,10 +87,13 @@ const sizes = {
   Knob: Style.make({ width: "148px" }),
   Vertical: Style.make({ width: "56px" }),
   Horizontal: Style.make({ height: "56px" }),
+  Jog: Style.make({ width: "min(260px, 100%)" }),
 };
 
 const Message = UiSchema.TaggedEnum({
   Changed: { value: Schema.Number },
+  Turned: { turns: Schema.Number },
+  Held: { held: Schema.Boolean },
   PickedMaterial: { material: Schema.Literals(materials) },
   PickedTaper: { taper: Schema.Literals(tapers) },
   Resized: { length: Schema.String },
@@ -107,7 +114,8 @@ const Stage = Html.component({
     material: Schema.Literals(materials),
     taper: Schema.Literals(tapers),
     length: Schema.Number,
-    // The most recent `Changed` events, newest first.
+    held: Schema.Boolean,
+    // The most recent events, newest first.
     events: Schema.Array(Schema.String),
   }),
 }).make({
@@ -118,6 +126,7 @@ const Stage = Html.component({
       material: "Matte" as const,
       taper: story.taper,
       length: story.length,
+      held: false,
       events: [],
     };
   },
@@ -127,6 +136,17 @@ const Stage = Html.component({
         value,
         events: (events) =>
           [`Changed { value: ${Number(value.toPrecision(5))} }`, ...events].slice(0, 6),
+      }),
+    Turned: ($, { turns }) =>
+      $.evolve({
+        value: (total) => total + turns,
+        events: (events) =>
+          [`Turned { turns: ${Number(turns.toPrecision(3))} }`, ...events].slice(0, 6),
+      }),
+    Held: ($, { held }) =>
+      $.evolve({
+        held,
+        events: (events) => [`Held { held: ${held} }`, ...events].slice(0, 6),
       }),
     PickedMaterial: ($, { material }) => $.evolve({ material }),
     PickedTaper: ($, { taper }) => $.evolve({ taper }),
@@ -139,7 +159,8 @@ const Stage = Html.component({
   },
   view: (h, model) => {
     const story = storyOf(h.props.slug);
-    const valueText = format(story.unit, model.value);
+    const valueText =
+      format(story.unit, model.value) + (story.control === "Jog" && model.held ? " · held" : "");
     const range = {
       label: story.label,
       valueText,
@@ -151,14 +172,24 @@ const Stage = Html.component({
     };
     const onEmit = ({ value }: { readonly value: number }) => Message.Changed({ value });
     const control =
-      story.control === "Knob"
-        ? h.div.pipe(css(sizes.Knob)).children(Knob(h, { props: range, onEmit }))
-        : h.div.pipe(css(sizes[story.orientation])).children(
-            Fader(h, {
-              props: { ...range, orientation: story.orientation, length: model.length },
-              onEmit,
+      story.control === "Jog"
+        ? h.div.pipe(css(sizes.Jog)).children(
+            JogWheel(h, {
+              props: { label: story.label, valueText },
+              onEmit: (event) =>
+                event._tag === "Turned"
+                  ? Message.Turned({ turns: event.turns })
+                  : Message.Held({ held: event.held }),
             }),
-          );
+          )
+        : story.control === "Knob"
+          ? h.div.pipe(css(sizes.Knob)).children(Knob(h, { props: range, onEmit }))
+          : h.div.pipe(css(sizes[story.orientation])).children(
+              Fader(h, {
+                props: { ...range, orientation: story.orientation, length: model.length },
+                onEmit,
+              }),
+            );
     const pick = <A extends string>(
       title: string,
       options: ReadonlyArray<A>,
@@ -181,7 +212,7 @@ const Stage = Html.component({
           ),
         ),
       );
-    return h.div.pipe(css(frame)).children(
+    return h.div.pipe(css(frame, h.props.panel && split)).children(
       h.div
         .attr(materialAttribute, model.material)
         .pipe(css(surface, !h.props.panel && compact))
@@ -191,14 +222,15 @@ const Stage = Html.component({
           pick("Material", materials, model.material, (material) =>
             Message.PickedMaterial({ material }),
           ),
-          pick(
-            "Taper",
-            tapers,
-            model.taper,
-            (taper) => Message.PickedTaper({ taper }),
-            // A Log taper has no meaning on a range that reaches zero.
-            (taper) => taper === "Linear" || story.min > 0,
-          ),
+          story.control !== "Jog" &&
+            pick(
+              "Taper",
+              tapers,
+              model.taper,
+              (taper) => Message.PickedTaper({ taper }),
+              // A Log taper has no meaning on a range that reaches zero.
+              (taper) => taper === "Linear" || story.min > 0,
+            ),
           story.control === "Fader" &&
             h.fieldset.pipe(css(group)).children(
               h.legend.pipe(css(legend)).children(`Length ${model.length} px`),

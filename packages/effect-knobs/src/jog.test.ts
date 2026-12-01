@@ -1,0 +1,168 @@
+import { HtmlLocator, HtmlScene } from "@effect/ui/html/testing";
+import { expect, it } from "@effect/vitest";
+import { Effect } from "effect";
+
+import { Grab, init, JogEvent, JogWheel, Message, step, type Model } from "./jog";
+
+const centre = { cx: 500, cy: 400 };
+// Points on a 100 px circle round the centre, by clock position.
+const three = { x: 600, y: 400 };
+const six = { x: 500, y: 500 };
+const grabbed = (point: { x: number; y: number }) => Message.Grabbed({ ...point, ...centre });
+const run = (model: Model, ...messages: ReadonlyArray<(typeof Message)["Type"]>) =>
+  messages.reduce(
+    (state, message) => {
+      const next = step(state.model, message);
+      return { model: next.model, events: [...state.events, ...next.events] };
+    },
+    { model, events: [] as ReadonlyArray<(typeof JogEvent)["Type"]> },
+  );
+const turns = (events: ReadonlyArray<(typeof JogEvent)["Type"]>) =>
+  events.flatMap((event) => (event._tag === "Turned" ? [event.turns] : []));
+const sum = (values: ReadonlyArray<number>) => values.reduce((total, value) => total + value, 0);
+
+// A quarter turn clockwise in 100 ms, then let go.
+const flicked = () =>
+  run(
+    init(),
+    grabbed(three),
+    Message.Moved(six),
+    Message.Frame({ delta: 100 }),
+    Message.Released(),
+  );
+
+it("turns clockwise by the angle the pointer sweeps round the centre", () => {
+  const { model, events } = run(init(), grabbed(three), Message.Moved(six));
+  expect(events[0]).toEqual(JogEvent.Held({ held: true }));
+  expect(turns(events)).toHaveLength(1);
+  expect(turns(events)[0]).toBeCloseTo(0.25, 9);
+  expect(model.angle).toBeCloseTo(0.25, 9);
+});
+
+it("takes the short way across the nine o'clock seam", () => {
+  const { events } = run(
+    init(),
+    grabbed({ x: 400, y: 405 }),
+    // Upward on the left side is clockwise: a small turn, not most of one backwards.
+    Message.Moved({ x: 400, y: 395 }),
+  );
+  expect(turns(events)[0]).toBeGreaterThan(0);
+  expect(turns(events)[0]).toBeLessThan(0.02);
+});
+
+it("ignores the unstable centre and re-anchors on the way out", () => {
+  const { events } = run(
+    init(),
+    grabbed(three),
+    Message.Moved({ x: 502, y: 401 }),
+    // Leaving the centre on the far side must not read as half a turn.
+    Message.Moved({ x: 400, y: 400 }),
+    Message.Moved({ x: 400, y: 390 }),
+  );
+  expect(turns(events)).toHaveLength(1);
+  expect(Math.abs(turns(events)[0]!)).toBeLessThan(0.02);
+});
+
+it("coasts after a flick, slowing in the same direction until it stops", () => {
+  let state = flicked();
+  expect(state.events.at(-1)).toEqual(JogEvent.Held({ held: false }));
+  expect(state.model.velocity).toBeGreaterThan(0.5);
+  const coasted: number[] = [];
+  let frames = 0;
+  while (state.model.velocity !== 0 && frames < 2000) {
+    const next = step(state.model, Message.Frame({ delta: 16 }));
+    coasted.push(...turns(next.events));
+    state = { ...state, model: next.model };
+    frames++;
+  }
+  expect(state.model.velocity).toBe(0);
+  expect(coasted.every((turn) => turn > 0)).toBe(true);
+  expect(coasted[0]!).toBeGreaterThan(coasted.at(-1)!);
+  // Enough weight to carry on, not so little friction that it spins for ever.
+  expect(sum(coasted)).toBeGreaterThan(0.2);
+  expect(frames).toBeLessThan(600);
+});
+
+it("stops dead when a spinning wheel is grabbed", () => {
+  const spinning = flicked().model;
+  expect(step(spinning, grabbed(three)).model.velocity).toBe(0);
+});
+
+it("does not coast when the hand rests before letting go", () => {
+  const { model } = run(
+    init(),
+    grabbed(three),
+    Message.Moved(six),
+    ...Array.from({ length: 30 }, () => Message.Frame({ delta: 16 })),
+    Message.Released(),
+  );
+  expect(model.velocity).toBe(0);
+});
+
+it("does not coast when the user prefers reduced motion", () => {
+  const { model } = run(
+    init(),
+    Message.Motion({ reduced: true }),
+    grabbed(three),
+    Message.Moved(six),
+    Message.Frame({ delta: 100 }),
+    Message.Released(),
+  );
+  expect(model.velocity).toBe(0);
+});
+
+it("ignores movement without a grab", () => {
+  const { model, events } = run(init(), Message.Moved(six));
+  expect(events).toEqual([]);
+  expect(model).toEqual(init());
+});
+
+const wheel = HtmlLocator.role("spinbutton");
+const props = { label: "Deck A jog", valueText: "1:23.4" };
+
+it.effect("describes itself to assistive technology", () =>
+  Effect.gen(function* () {
+    const s = yield* HtmlScene.make(JogWheel, props);
+    s.expectMount(Grab()).expect(wheel).toHaveAttributes({
+      "aria-label": "Deck A jog",
+      "aria-roledescription": "jog wheel",
+      "aria-valuetext": "1:23.4",
+      tabindex: "0",
+    });
+  }),
+);
+
+it.effect("emits a hold and a turn for a grab and a sweep", () =>
+  Effect.gen(function* () {
+    const s = yield* HtmlScene.make(JogWheel, props);
+    s.expectMount(Grab())
+      .mounted(Grab, { ...three, ...centre })
+      .emitted(JogEvent.Held({ held: true }))
+      .expect(wheel)
+      .toHaveAttribute("data-pressed", "")
+      .fire(wheel, "pointermove", {
+        ...six,
+        button: 0,
+        shift: false,
+        ctrl: false,
+        alt: false,
+        meta: false,
+        pointerId: 1,
+        pointerType: "mouse",
+      })
+      .emitted(JogEvent.Turned({ turns: 0.25 }));
+  }),
+);
+
+it.effect("steps from the keyboard without momentum", () =>
+  Effect.gen(function* () {
+    const s = yield* HtmlScene.make(JogWheel, props);
+    s.expectMount(Grab())
+      .keydown(wheel, "ArrowRight")
+      .emitted(JogEvent.Turned({ turns: 1 / 96 }))
+      .expectDefaultPrevented()
+      .keydown(wheel, "ArrowLeft", { shift: true })
+      .emitted(JogEvent.Turned({ turns: -1 / 960 }));
+    expect(() => s.frame(16)).toThrow();
+  }),
+);

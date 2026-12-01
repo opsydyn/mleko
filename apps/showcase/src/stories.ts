@@ -4,7 +4,7 @@ export interface Story {
   readonly slug: string;
   readonly title: string;
   readonly summary: string;
-  readonly control: "Knob" | "Fader";
+  readonly control: "Knob" | "Fader" | "Jog";
   readonly label: string;
   readonly min: number;
   readonly max: number;
@@ -12,7 +12,7 @@ export interface Story {
   readonly taper: Taper;
   readonly orientation: Orientation;
   readonly length: number;
-  readonly unit: "ratio" | "decibels" | "hertz" | "balance";
+  readonly unit: "ratio" | "decibels" | "hertz" | "balance" | "turns";
   readonly usage: string;
 }
 
@@ -129,6 +129,28 @@ export const stories: ReadonlyArray<Story> = [
   onEmit: ({ value }) => Message.MovedCrossfader({ value }),
 })`,
   },
+  {
+    slug: "jog",
+    title: "Jog wheel",
+    summary:
+      "An endless platter. Drag it round its centre and it follows your hand; flick it and it coasts to a stop; put a hand back on it and it stops dead. It reports turns, not a value.",
+    control: "Jog",
+    label: "Deck A jog",
+    min: 0,
+    max: 1,
+    rest: 0,
+    taper: "Linear",
+    orientation: "Vertical",
+    length: 0,
+    unit: "turns",
+    usage: `JogWheel(h, {
+  props: { label: "Deck A jog", valueText: "1:23.4" },
+  onEmit: (event) =>
+    event._tag === "Turned"
+      ? Message.Scrubbed({ turns: event.turns })
+      : Message.TouchedPlatter({ held: event.held }),
+})`,
+  },
 ];
 
 export function format(unit: Story["unit"], value: number) {
@@ -137,6 +159,8 @@ export function format(unit: Story["unit"], value: number) {
       return (value > 0 ? "+" : "") + value.toFixed(1) + " dB";
     case "hertz":
       return value < 1000 ? value.toFixed(0) + " Hz" : (value / 1000).toFixed(1) + " kHz";
+    case "turns":
+      return (value > 0 ? "+" : "") + value.toFixed(2) + " turns";
     case "ratio":
       return Math.round(value * 100) + "%";
     case "balance": {
