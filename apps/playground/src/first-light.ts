@@ -572,9 +572,11 @@ export const showFirstLight = (
     let trackName = "",
       presetName = "First Light";
     // What the display reads: the playhead to a tenth of a second and the track's tempo.
+    // Tenths that have passed, never rounded up: 59.96 is 0:59.9, not 0:60.0.
     const clock = (seconds: number) => {
-      const minutes = Math.floor(seconds / 60);
-      return `${minutes}:${(seconds - minutes * 60).toFixed(1).padStart(4, "0")}`;
+      const tenths = Math.floor(seconds * 10 + 1e-6);
+      const minutes = Math.floor(tenths / 600);
+      return `${minutes}:${((tenths - minutes * 600) / 10).toFixed(1).padStart(4, "0")}`;
     };
     const readings = () => ({
       track: trackName,
