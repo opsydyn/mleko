@@ -35,9 +35,12 @@ export function resolveExpression(
     else if (/^vec[234]f$/.test(name)) width = Number(name[3]);
     else if (name.startsWith("sample"))
       width = /^(sampleMain|sampleNamed|sampleBlur[123])$/.test(name) ? 3 : 4;
+    if (name === "pow" && args.length === 2 && args.every((arg) => arg.width > 1))
+      width = Math.min(args[0]!.width, args[1]!.width);
     const values = args.map((a, i) => {
       if (name.startsWith("sample") && i === 0) return truncate(a, 2);
-      return name === "mix" && i < 2 && a.width === 1 && width > 1
+      if (name === "pow" && a.width > width) return truncate(a, width);
+      return ((name === "mix" && i < 2) || name === "pow") && a.width === 1 && width > 1
         ? "vec" + width + "f(" + a.code + ")"
         : a.code;
     });
@@ -70,7 +73,12 @@ export function resolveExpression(
       const mask = tokens[index + 1];
       if (!mask || !/^(?:[xyzw]{1,4}|[rgba]{1,4})$/.test(mask))
         throw new Error("Invalid shader swizzle");
-      value = { code: value.code + " . " + mask, width: mask.length };
+      if (value.width === 1 && /^(?:x+|r+)$/.test(mask)) {
+        if (mask.length > 1)
+          value = { code: "vec" + mask.length + "f(" + value.code + ")", width: mask.length };
+      } else {
+        value = { code: value.code + " . " + mask, width: mask.length };
+      }
       index += 2;
     }
     return value;

@@ -22,13 +22,33 @@ const textureCatalog = new Map([
   ["sampler_cells", new URL("../assets/cells.jpg", import.meta.url).href],
 ]);
 export function translateShader(source: string) {
-  const clean = source.replace(/\/\/[^\n]*/g, "");
-  const parts = /^\s*((?:sampler\s+sampler_\w+\s*;\s*)*)shader_body\s*\{([^{}]*)\}\s*$/.exec(clean);
-  const body = parts?.[2];
-  const declared = new Set(parts?.[1]?.match(/sampler_\w+/g));
+  const clean = source.replace(/\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)/g, (comment) => {
+    if (comment.startsWith("/*") && (comment.length < 4 || !comment.endsWith("*/")))
+      throw new Error("Unterminated shader comment");
+    return " ";
+  });
+  const header = /\bshader_body\s*\{/.exec(clean);
+  if (!header) throw new Error("Expected a MilkDrop shader_body");
+  const prelude = clean.slice(0, header.index).trim();
+  const block = clean.slice(header.index + header[0].length).trimEnd();
+  if (!block.endsWith("}")) throw new Error("Expected closing shader brace");
+  const body = block.slice(0, -1);
+  const declared = new Set<string>();
+  const globals: string[] = [];
+  if (prelude) {
+    if (prelude.includes("#")) throw new Error("Unsupported shader preprocessor directive");
+    if (!prelude.endsWith(";")) throw new Error("Expected shader declaration terminator");
+    for (const entry of prelude.slice(0, -1).split(";")) {
+      const sampler = /^sampler\s+(sampler_\w+)$/.exec(entry.trim());
+      if (sampler) declared.add(sampler[1]!);
+      else if (/^float[1-4]?\s+[A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)*$/.test(entry.trim()))
+        globals.push(entry.trim());
+      else throw new Error("Unsupported shader declaration " + entry.trim().slice(0, 64));
+    }
+  }
+  if (/[{}]/.test(body)) throw new Error("Unsupported nested shader block or initializer");
   let usesNoise = false;
   let imageUrl: string | undefined;
-  if (!body) throw new Error("Expected a MilkDrop shader_body");
   const locals = new Set([
     "ret",
     "uv",
@@ -45,8 +65,12 @@ export function translateShader(source: string) {
   ]);
   const output: string[] = [];
   let writes = false;
-  const statements = body.split(";");
-  if (statements.pop()?.trim()) throw new Error("Expected shader statement terminator");
+  const bodyStatements = body.split(";");
+  if (bodyStatements.pop()?.trim()) throw new Error("Expected shader statement terminator");
+  const statements = [...globals, ...bodyStatements].flatMap((statement) => {
+    const list = /^(float[1-4]?)\s+([A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)+)$/.exec(statement.trim());
+    return list ? list[2]!.split(",").map((name) => list[1] + " " + name.trim()) : [statement];
+  });
   if (statements.length > 256) throw new Error("Shader exceeds 256 statements");
   for (let s of statements) {
     s = s.trim();

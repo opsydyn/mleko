@@ -286,3 +286,34 @@ it("shares EEL random draws across preset blocks and restarts them on session re
   scene.input.reset();
   expect(draw()).toEqual(first);
 });
+
+it("lowers uninitialized shader globals and comma declarations into invocation-local variables", () => {
+  const source = `// ignored /*
+    float2 a, b; /* shader_body {ret=0;} // */ sampler sampler_cells;
+    float factor;
+    shader_body { float r, g; a=uv; b=a*2; factor=0.5;
+      r=tex2D(sampler_cells,b).r; g=r*factor; ret=float3(r,g,b.y); }`;
+  const inline = `sampler sampler_cells; shader_body { float2 a; float2 b; float factor;
+    float r; float g; a=uv; b=a*2; factor=0.5; r=tex2D(sampler_cells,b).r;
+    g=r*factor; ret=float3(r,g,b.y); }`;
+  expect(translateShader(source)).toEqual(translateShader(inline));
+  for (const prelude of ["float a, a;", "float a[3];", "float a=0;", "#define A 1\n", "/*"]) {
+    expect(() => translateShader(prelude + "shader_body {ret=0;}")).toThrow();
+  }
+});
+
+it("counts each comma declarator toward the shader statement limit", () => {
+  const names = Array.from({ length: 256 }, (_, i) => "v" + i).join(",");
+  expect(() => translateShader("float " + names + "; shader_body {ret=0;}")).toThrow(
+    "Shader exceeds 256 statements",
+  );
+});
+
+it("broadcasts scalar pow operands and scalar x swizzles to their HLSL lane count", () => {
+  const lower = (expr: string) =>
+    translateShader("shader_body {float a=0.5;ret=" + expr + ";}").body;
+  expect(lower("pow(ret,a)")).toContain("vec3f(m_a)");
+  expect(lower("pow(a,ret)")).toContain("vec3f(m_a)");
+  expect(lower("a.xxx")).toContain("vec3f(m_a)");
+  expect(lower("a.r")).not.toContain("m_a . r");
+});

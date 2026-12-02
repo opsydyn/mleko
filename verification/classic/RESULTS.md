@@ -1,6 +1,6 @@
 # Original MilkDrop preset compatibility
 
-The [mixed-vector shader fix](mixed-vector-product/RESULTS.md) resolves the last recorded GPU preparation failure. The [current ledger](mixed-vector-product/corpus.json) has 130 five-checkpoint matches, 124 rendered originals with visual differences, and 298 import errors across the 552 pinned originals.
+The [shader declaration batch](shader-declarations/RESULTS.md) adds nine measured originals, including a new match for *landing on Fractopia*. The [current ledger](shader-declarations/corpus.json) records 133 five-checkpoint matches, 130 rendered originals with visual differences and 289 import errors across the 552 pinned originals.
 
 The [sampler-coordinate follow-up](sampler-coordinates/RESULTS.md) measures the final two GPU preparation failures. The latest full collection comparison covers [scalar assignments and mixed-width interpolation](shader-conversions/RESULTS.md).
 
