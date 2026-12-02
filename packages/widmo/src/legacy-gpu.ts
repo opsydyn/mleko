@@ -1,3 +1,4 @@
+import { milkNoisePixels } from "./milk-noise";
 import { waveformRasterY } from "./shaders";
 import type { Stage } from "@widmo/webgpu";
 const bindings = `
@@ -22,6 +23,7 @@ export function imageStage(
   wrap: boolean,
   levels: readonly number[],
   imageUrl?: string,
+  usesNoise = false,
 ): Stage {
   const useBlur = levels.length > 0;
   const aux = useBlur
@@ -38,6 +40,7 @@ export function imageStage(
   );
   return {
     ...(imageUrl ? { imageUrl } : {}),
+    ...(usesNoise ? { imagePixels: milkNoisePixels() } : {}),
     addressMode: wrap ? "repeat" : "clamp-to-edge",
     target: kind === "warp" ? "history" : "screen",
     read: kind === "warp" ? "previous" : "current",
@@ -47,6 +50,13 @@ export function imageStage(
     code:
       bindings +
       aux +
+      (usesNoise
+        ? `@group(1) @binding(0) var noiseImage:texture_2d<f32>;
+        @group(1) @binding(1) var noiseLinear:sampler;
+        ${body.includes("samplePW (") ? "" : "@group(0) @binding(11) var samplerPW:sampler;"}
+        fn sampleNoise(uv:vec2f)->vec4f{return textureSample(noiseImage,noiseLinear,uv);}
+        fn sampleNoisePoint(uv:vec2f)->vec4f{return textureSample(noiseImage,samplerPW,uv);}`
+        : "") +
       (imageUrl
         ? `@group(1) @binding(0) var namedImage:texture_2d<f32>; @group(1) @binding(1) var namedSampler:sampler; fn sampleNamed(uv:vec2f)->vec3f{return textureSample(namedImage,namedSampler,uv).rgb;}`
         : "") +
@@ -62,7 +72,7 @@ export function imageStage(
       `
  fn sampleMain(uv:vec2f)->vec3f{return textureSample(mainImage,linearSampler,uv).rgb${useBlur ? "*data[32]" : ""};}
  @fragment fn fragment(v:V)->@location(0) vec4f {
- var m_uv=v.uv${kind === "comp" ? "+.5/params.xy" : ""};let m_uv_orig=v.orig;let m_texsize=vec4f(params.xy,1./params.xy);let m_time=params.z;
+ let m_texsize_noise_lq=vec4f(256.,256.,1./256.,1./256.);var m_uv=v.uv${kind === "comp" ? "+.5/params.xy" : ""};let m_uv_orig=v.orig;let m_texsize=vec4f(params.xy,1./params.xy);let m_time=params.z;
  ${q}
  var m_ret=vec3f(0.);${body}
  return vec4f(m_ret,1.);}`,

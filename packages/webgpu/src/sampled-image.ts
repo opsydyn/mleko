@@ -24,7 +24,7 @@ export function uploadSampledImage(
   device: GPUDevice,
   layout: GPUBindGroupLayout,
   sampler: GPUSampler,
-  image: ImageData,
+  image: Pick<ImageData, "data" | "width" | "height">,
 ) {
   const size = { width: image.width, height: image.height };
   const texture = device.createTexture({

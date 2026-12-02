@@ -1,0 +1,115 @@
+{
+  "seed": 1,
+  "nativeRgbaSha256": "95cfd8dd4087e87812f37306d0782809c53abfa76d67b477099eb6c5af67882f",
+  "repeatNativePpmSha256": {
+    "1": "d62ac7f10a5c7beb826de588d06e6532b2740ae447f86ee5395ba41a6abb6648",
+    "30": "d62ac7f10a5c7beb826de588d06e6532b2740ae447f86ee5395ba41a6abb6648",
+    "60": "d62ac7f10a5c7beb826de588d06e6532b2740ae447f86ee5395ba41a6abb6648",
+    "90": "d62ac7f10a5c7beb826de588d06e6532b2740ae447f86ee5395ba41a6abb6648",
+    "120": "d62ac7f10a5c7beb826de588d06e6532b2740ae447f86ee5395ba41a6abb6648"
+  },
+  "fractional": {
+    "1": {
+      "mae": 0.12505729166666665,
+      "changed": 0,
+      "active": [
+        223702,
+        223705
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "30": {
+      "mae": 0.12505729166666665,
+      "changed": 0,
+      "active": [
+        223702,
+        223705
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "60": {
+      "mae": 0.12505729166666665,
+      "changed": 0,
+      "active": [
+        223702,
+        223705
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "90": {
+      "mae": 0.12505729166666665,
+      "changed": 0,
+      "active": [
+        223702,
+        223705
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "120": {
+      "mae": 0.12505729166666665,
+      "changed": 0,
+      "active": [
+        223702,
+        223705
+      ],
+      "precision": 1,
+      "recall": 1
+    }
+  },
+  "integerBoundary": {
+    "1": {
+      "mae": 21.22138671875,
+      "changed": 0.65446875,
+      "active": [
+        223730,
+        223736
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "30": {
+      "mae": 21.22138671875,
+      "changed": 0.65446875,
+      "active": [
+        223730,
+        223736
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "60": {
+      "mae": 21.22138671875,
+      "changed": 0.65446875,
+      "active": [
+        223730,
+        223736
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "90": {
+      "mae": 21.22138671875,
+      "changed": 0.65446875,
+      "active": [
+        223730,
+        223736
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "120": {
+      "mae": 21.22138671875,
+      "changed": 0.65446875,
+      "active": [
+        223730,
+        223736
+      ],
+      "precision": 1,
+      "recall": 1
+    }
+  }
+}

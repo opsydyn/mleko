@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { describe, it, expect } from "vitest";
 import { compileEquations } from "./eel";
 import { importMilk } from "./import-milk";
@@ -161,4 +162,22 @@ it("keeps alpha when a qualified texture sample is passed into length", () => {
   const code = translateShader("shader_body {ret.x=length(tex2D(sampler_pc_main,uv));}").body;
   expect(code).not.toContain(".rgb");
   expect(code).toContain("samplePC");
+});
+
+it("binds built-in noise without a sampler declaration and resolves its dimensions independently", () => {
+  const preset = (expr: string) =>
+    programmableMilk("[preset00]\ncomp_1=`shader_body {ret=" + expr + ";}");
+  const dims = preset("texsize_noise_lq.xyz").stages.at(-1)!;
+  expect(dims.imagePixels).toBeUndefined();
+  const pixels = preset(
+    "tex2D(sampler_noise_lq,uv).rgb+tex2D(sampler_pw_noise_lq,uv).aaa",
+  ).stages.at(-1)!.imagePixels;
+  expect(pixels?.width).toBe(256);
+  expect(pixels?.height).toBe(256);
+  expect(pixels?.data.length).toBe(256 * 256 * 4);
+  // Independent native noise-lq-texels capture, reconstructed in RGBA order.
+  expect(createHash("sha256").update(pixels!.data).digest("hex")).toBe(
+    "95cfd8dd4087e87812f37306d0782809c53abfa76d67b477099eb6c5af67882f",
+  );
+  expect(preset("tex2D(sampler_noise_lq,uv)").stages.at(-1)!.imagePixels).toBe(pixels);
 });

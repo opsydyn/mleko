@@ -11,6 +11,8 @@ export interface Stage extends Attachment {
   readonly code: string;
   /** Trusted application asset, sampled with linear repeat at group 1. */
   readonly imageUrl?: string;
+  /** Trusted, immutable straight RGBA8 texels shared by object identity. */
+  readonly imagePixels?: Pick<ImageData, "data" | "width" | "height">;
   readonly format?: "rg16float";
   readonly addressMode?: "clamp-to-edge" | "repeat";
   readonly dimensions?: (width: number, height: number) => readonly [number, number];

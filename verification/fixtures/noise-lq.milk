@@ -1,0 +1,10 @@
+MILKDROP_PRESET_VERSION=201
+PSVERSION_COMP=2
+[preset00]
+fWaveAlpha=0
+comp_1=`shader_body {
+comp_2=`float2 p=uv*texsize.xy*texsize_noise_lq.zw + float2(-0.249,0.126);
+comp_3=`float4 filteredColor=tex2D(sampler_noise_lq,p);
+comp_4=`float4 pointColor=tex2D(sampler_pw_noise_lq,p);
+comp_5=`ret=float3(filteredColor.r,pointColor.g,filteredColor.a);
+comp_6=`}

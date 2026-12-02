@@ -16,6 +16,7 @@ tasks:
       - "/verification/fixtures/*.milk"
       - "/verification/classic/blur-levels/*.png"
       - "/verification/classic/component-writes/*.png"
+      - "/verification/classic/noise-lq/*.png"
       - "/packages/*/src/**/*"
       - "!/packages/*/src/**/*.test.ts"
     options:

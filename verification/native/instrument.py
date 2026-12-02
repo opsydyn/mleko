@@ -25,3 +25,8 @@ replace('ProjectM.cpp', 'auto renderContext = GetRenderContext();', '''auto rend
     std::fwrite(audioData.waveformLeft.data(), sizeof(float), 480, trace);
     std::fwrite(audioData.waveformRight.data(), sizeof(float), 480, trace);
     std::fflush(trace);''')
+
+# The original samples the wall clock separately for each noise texture. Pin only noise_lq.
+replace('Renderer/MilkdropNoise.cpp',
+        'std::default_random_engine randomGenerator(randomSeed);\n    std::uniform_int_distribution<int> randomDistribution(0, INT32_MAX);\n\n    std::vector<uint32_t> textureData;\n    textureData.resize(size * size);',
+        'std::default_random_engine randomGenerator(size == 256 && zoomFactor == 1 ? 1u : randomSeed);\n    std::uniform_int_distribution<int> randomDistribution(0, INT32_MAX);\n\n    std::vector<uint32_t> textureData;\n    textureData.resize(size * size);')

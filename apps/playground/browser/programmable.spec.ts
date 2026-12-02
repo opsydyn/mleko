@@ -170,6 +170,35 @@ test("recovers from a missing image, samples its texels and releases it on scene
   const final = await stats();
   expect(final.textures).toBe(final.destroyedTextures);
 });
+test("shares one straight RGBA noise texture across warp and composite and releases it", async ({
+  page,
+}) => {
+  await page.addInitScript(observeGpu);
+  await page.goto("/?probe&clock=manual");
+  const status = page.getByRole("status");
+  await expect(status).toHaveText("Ready");
+  const input = page.getByLabel("MilkDrop preset");
+  const source =
+    "MILKDROP_PRESET_VERSION=201\nPSVERSION_WARP=2\nPSVERSION_COMP=2\n[preset00]\nfWaveAlpha=0\nwarp_1=`shader_body {ret=tex2D(sampler_pw_main,uv).rgb+tex2D(sampler_pw_noise_lq,uv).rgb;}\ncomp_1=`shader_body {ret=tex2D(sampler_noise_lq,uv).rgb;}";
+  await input.setInputFiles({
+    name: "dual-noise.milk",
+    mimeType: "text/plain",
+    buffer: Buffer.from(source),
+  });
+  await expect(status).toHaveText("Loaded dual-noise.milk");
+  const live = () =>
+    page.evaluate(
+      () => window.widmoProbe.stats.textures - window.widmoProbe.stats.destroyedTextures,
+    );
+  await expect.poll(live).toBe(3);
+  await input.setInputFiles(
+    new URL("../../../verification/fixtures/first-light.milk", import.meta.url).pathname,
+  );
+  await expect(status).toHaveText("Loaded first-light.milk");
+  await expect.poll(live).toBe(2);
+  await page.getByRole("button", { name: "Close session" }).click();
+  await expect.poll(live).toBe(0);
+});
 const manifest = process.env.WIDMO_MILK_CORPUS;
 {
   const external = (manifest ? JSON.parse(readFileSync(manifest, "utf8")) : []) as {
@@ -183,6 +212,7 @@ const manifest = process.env.WIDMO_MILK_CORPUS;
     ["vector-grid", "vectors"],
     ["blur-pyramid", "blur-levels"],
     ["main-samplers", "component-writes"],
+    ["noise-lq", "noise-lq"],
   ].map(([name, directory]) => ({
     name: name!,
     file: new URL("../../../verification/fixtures/" + name + ".milk", import.meta.url).pathname,

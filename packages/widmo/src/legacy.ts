@@ -59,13 +59,21 @@ export function programmableMilk(
       (v.btexwrap ?? 1) !== 0,
       warpBlur,
       warpShader?.imageUrl,
+      warpShader?.usesNoise,
     ),
     ...(hasMotion ? [motionMapStage] : []),
     ...(blur ? blurStages(v.b1ed ?? 0.25, blur) : []),
     ...geometry.stages,
     ...(hasBorders ? [borderStage] : []),
     compShader
-      ? imageStage("comp", compShader.body, false, compBlur, compShader.imageUrl)
+      ? imageStage(
+          "comp",
+          compShader.body,
+          false,
+          compBlur,
+          compShader.imageUrl,
+          compShader.usesNoise,
+        )
       : classicDisplay(v),
   ];
   const frame = preset.equations("per_frame"),

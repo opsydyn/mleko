@@ -24,6 +24,7 @@ export function translateShader(source: string) {
   const parts = /^\s*((?:sampler\s+sampler_\w+\s*;\s*)*)shader_body\s*\{([^{}]*)\}\s*$/.exec(clean);
   const body = parts?.[2];
   const declared = new Set(parts?.[1]?.match(/sampler_\w+/g));
+  let usesNoise = false;
   let imageUrl: string | undefined;
   if (!body) throw new Error("Expected a MilkDrop shader_body");
   const locals = new Set([
@@ -32,6 +33,7 @@ export function translateShader(source: string) {
     "uv_orig",
     "time",
     "texsize",
+    "texsize_noise_lq",
     ...Array.from({ length: 32 }, (_, i) => "q" + (i + 1)),
   ]);
   const widths = new Map([
@@ -100,7 +102,8 @@ export function translateShader(source: string) {
       if (t === "tex2D" && tokens[i + 1] === "(" && tokens[i + 3] === ",") {
         const sampler = tokens[i + 2]!;
         const mode = /^sampler_(fc|fw|pc|pw)_main$/i.exec(sampler)?.[1];
-        if (mode) {
+        const noise = sampler === "sampler_noise_lq" || sampler === "sampler_pw_noise_lq";
+        if (mode || noise) {
           let end = i + 4,
             depth = 1;
           for (; end < tokens.length; end++) {
@@ -115,14 +118,25 @@ export function translateShader(source: string) {
               direct && width === 1 ? ".r" : direct && width === 2 ? ".rg" : ".rgb",
             );
           }
-          translated.push("sample" + mode.toUpperCase(), "(");
+          if (noise) {
+            if (imageUrl) throw new Error("Multiple named images in one shader are unsupported");
+            usesNoise = true;
+          }
+          translated.push(
+            mode
+              ? "sample" + mode.toUpperCase()
+              : sampler === "sampler_noise_lq"
+                ? "sampleNoise"
+                : "sampleNoisePoint",
+            "(",
+          );
           i += 3;
           continue;
         }
         if (!declared.has(sampler)) throw new Error("Undeclared texture sampler " + sampler);
         const asset = textureCatalog.get(sampler);
         if (!asset) throw new Error("Missing preset texture " + sampler);
-        if (imageUrl && imageUrl !== asset)
+        if (usesNoise || (imageUrl && imageUrl !== asset))
           throw new Error("Multiple named images in one shader are unsupported");
         imageUrl = asset;
         translated.push("sampleNamed", "(");
@@ -162,5 +176,5 @@ export function translateShader(source: string) {
   if (!writes) throw new Error("Shader must assign ret");
   const code = output.join("\n");
   const blurLevels = [1, 2, 3].filter((level) => code.includes("sampleBlur" + level + " ("));
-  return { body: code, imageUrl, blurLevels };
+  return { body: code, imageUrl, blurLevels, usesNoise };
 }

@@ -82,8 +82,25 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
     const imageRequests = new AbortController();
     const decodedImages = new WeakMap<Stage, ImageData>();
     const loadingImages = new Map<string, Promise<ImageData>>();
-    const images = new Map<string, ReturnType<typeof uploadSampledImage>>();
+    const imageSource = (stage: Stage) => stage.imagePixels ?? stage.imageUrl;
+    const images = new Map<
+      string | NonNullable<Stage["imagePixels"]>,
+      ReturnType<typeof uploadSampledImage>
+    >();
     async function prepareImage(stage: Stage) {
+      if (stage.imagePixels) {
+        const { width, height, data } = stage.imagePixels;
+        if (
+          stage.imageUrl ||
+          !Number.isSafeInteger(width) ||
+          !Number.isSafeInteger(height) ||
+          Math.min(width, height) < 1 ||
+          Math.max(width, height) > device.limits.maxTextureDimension2D ||
+          data.length !== width * height * 4
+        )
+          throw new Error("Invalid sampled RGBA image");
+        return;
+      }
       const url = stage.imageUrl;
       if (!url || decodedImages.has(stage)) return;
       let loading = loadingImages.get(url);
@@ -99,7 +116,7 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
     }
     function releaseUnusedImages(stages: readonly Stage[]) {
       for (const [url, image] of images)
-        if (!stages.some((stage) => stage.imageUrl === url)) {
+        if (!stages.some((stage) => imageSource(stage) === url)) {
           image.texture.destroy();
           images.delete(url);
         }
@@ -170,7 +187,7 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
           ? localLayouts
           : mainLayouts;
       return {
-        layout: stage.imageUrl ? layouts.sampled : layouts.standard,
+        layout: imageSource(stage) ? layouts.sampled : layouts.standard,
         vertex: { module, entryPoint: "vertex" },
         fragment: { module, entryPoint: "fragment", targets: [color] },
         primitive: { topology: stage.topology ?? "triangle-list" },
@@ -180,7 +197,7 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
       validateGraph(stages);
       await Promise.all(
         stages.map(async (stage) => {
-          if (stage.imageUrl) await prepareImage(stage);
+          if (imageSource(stage)) await prepareImage(stage);
           if (compiled.has(stage) || prepared.has(stage)) return;
           device.pushErrorScope("validation");
           const module = device.createShaderModule({ code: stage.code });
@@ -226,13 +243,11 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
         )
           freeTargets();
         for (const stage of stages) {
-          if (stage.imageUrl && !images.has(stage.imageUrl)) {
-            const decoded = decodedImages.get(stage);
+          const source = imageSource(stage);
+          if (source && !images.has(source)) {
+            const decoded = stage.imagePixels ?? decodedImages.get(stage);
             if (!decoded) throw new Error("Image stage must be prepared before use");
-            images.set(
-              stage.imageUrl,
-              uploadSampledImage(device, imageLayout, repeatSampler, decoded),
-            );
+            images.set(source, uploadSampledImage(device, imageLayout, repeatSampler, decoded));
           }
           if (!compiled.has(stage))
             compiled.set(
@@ -331,7 +346,8 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
             group = cached;
           }
           pass.setBindGroup(0, group);
-          if (stage.imageUrl) pass.setBindGroup(1, images.get(stage.imageUrl)!.group);
+          const sampled = imageSource(stage);
+          if (sampled) pass.setBindGroup(1, images.get(sampled)!.group);
           pass.draw(
             typeof stage.vertices === "number" ? stage.vertices : stage.vertices(w),
             stage.instances ?? 1,
