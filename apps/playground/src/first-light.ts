@@ -30,6 +30,7 @@ import {
   envelope,
   Fader,
   holdPeak,
+  Icon,
   JogWheel,
   Jack,
   Knob,
@@ -42,10 +43,12 @@ import {
   Waveform,
   type Colourway,
   type Finish,
+  type IconName,
   type Peak,
 } from "@opsydyn/effect-knobs";
 import {
   button,
+  buttonIcon,
   dial,
   dials,
   dialFader,
@@ -85,6 +88,8 @@ const Action = UiSchema.TaggedEnum({
   Dressed: { colourway: Schema.String },
   Finished: { finish: Schema.String },
 });
+// A button's icon, before its word. The word names the button; the icon is decoration.
+const mark = <M>(h: Html.H<M>, name: IconName) => h.span.class(buttonIcon).children(Icon(h, name));
 const lineStates = ["Empty", "Asking", "Live"] as const;
 type LineState = (typeof lineStates)[number];
 // The jack's reading, as short as a panel would print it.
@@ -251,14 +256,17 @@ const Controls = Html.component({
                   ),
               ),
             ),
-            h.button.class(button).on("click", Action.Pause()).children("Pause"),
+            h.button.class(button).on("click", Action.Pause()).children(mark(h, "pause"), "Pause"),
             h.button
               .class(button)
               .on("click", Action.Resume())
-              .children(h.props.track ? "Play" : "Resume"),
-            h.button.class(button).on("click", Action.Step()).children("Step"),
-            h.button.class(button).on("click", Action.Reset()).children("Reset"),
-            h.button.class(button).on("click", Action.Close()).children("Close session"),
+              .children(mark(h, "play"), h.props.track ? "Play" : "Resume"),
+            h.button.class(button).on("click", Action.Step()).children(mark(h, "step"), "Step"),
+            h.button.class(button).on("click", Action.Reset()).children(mark(h, "return"), "Reset"),
+            h.button
+              .class(button)
+              .on("click", Action.Close())
+              .children(mark(h, "eject"), "Close session"),
           ),
           h.div.class(dials).children(
             Lcd(h, {

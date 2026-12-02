@@ -1,17 +1,24 @@
 import { style } from "@vanilla-extract/css";
 
 export const button = style({
-  marginRight: 8,
+  marginRight: 6,
   background: "#25292a",
   // Its own light text, whatever colour the panel it sits on prints in.
   color: "#e8e5dd",
   border: "1px solid #62615d",
-  padding: ".65em 1em",
+  // Narrow at the sides, so three still fit to a row with their icons.
+  padding: ".65em .6em",
   borderRadius: 3,
   font: "inherit",
   cursor: "pointer",
+  // The icon sits before the word, on its centre line.
+  display: "inline-flex",
+  alignItems: "center",
+  gap: ".35em",
   ":focus-visible": { outline: "2px solid white", outlineOffset: 3 },
 });
+// A little larger than the letters beside it, as a legend's mark is.
+export const buttonIcon = style({ display: "grid", width: "1.1em", height: "1.1em" });
 export const primary = style([
   button,
   { background: "#e8ad76", borderColor: "#e8ad76", color: "#161713" },
