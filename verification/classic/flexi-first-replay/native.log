@@ -1,0 +1,9 @@
+After context and engine creation: GL 500
+FIRST_WARP program=22 framebuffer=6
+FIRST_WARP sampler_noise_lq unit=4 texture=14 sampler=13 size=256x256
+FIRST_WARP sampler_blur1 unit=1 texture=0 sampler=1 size=0x0
+FIRST_WARP sampler_blur3 unit=3 texture=0 sampler=1 size=0x0
+FIRST_WARP sampler_main unit=0 texture=4 sampler=2 size=640x400
+UNSUPPORTED (log once): POSSIBLE ISSUE: unit 0 GLD_TEXTURE_INDEX_2D is unloadable and bound to sampler type (Float) - using zero texture because texture unloadable
+Before readback: GL 500
+120 frames on Apple M4 Pro

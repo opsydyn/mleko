@@ -1,0 +1,36 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<style>
+:root{color-scheme:dark;font:16px system-ui;background:#121314;color:#efefef}main{max-width:900px;margin:4vh auto;padding:1rem}h1{font-size:clamp(1.4rem,4vw,2.4rem)}canvas{display:block;width:100%;height:auto;background:#000}fieldset{display:flex;align-items:center;gap:1.5em;flex-wrap:wrap;margin:1rem 0;border:0;padding:0}input{vertical-align:middle;accent-color:#ffe26b}p{font-variant-numeric:tabular-nums}label{line-height:2}output{color:#ffe26b}
+</style>
+<main><h1>{{TITLE}}</h1><canvas aria-label="Frame comparison with adjustable divider"></canvas>
+<fieldset><legend>Comparison controls</legend>
+<label>projectM on the left · Widmo on the right <input id="split" type="range" min="0" max="100" value="50"></label>
+<label><input id="mask" type="checkbox"> Highlight pixels over tolerance</label></fieldset>
+<p role="status">Loading frames…</p></main>
+<script type="module">
+const canvas=document.querySelector("canvas"), split=document.querySelector("#split"), mask=document.querySelector("#mask"), status=document.querySelector('[role="status"]');
+async function load(data){const image=new Image();image.src="data:image/png;base64,"+data;await image.decode();return image}
+try {
+ const [a,b]=await Promise.all([load("{{REFERENCE}}"),load("{{CANDIDATE}}")]);
+ if(a.width!==b.width||a.height!==b.height)throw Error("Frame dimensions differ");
+ const w=canvas.width=a.width,h=canvas.height=a.height,ctx=canvas.getContext("2d",{willReadFrequently:true});
+ function pixels(image){ctx.drawImage(image,0,0);return ctx.getImageData(0,0,w,h)}
+ const left=pixels(a),right=pixels(b),overlay=ctx.createImageData(w,h);
+ let count=0;
+ for(let i=0;i<right.data.length;i+=4){
+  const over=[0,1,2].some(c=>Math.abs(left.data[i+c]-right.data[i+c])>16);
+  if(over)count++;
+  overlay.data.set(over?[255,75,145,255]:[0,0,0,0],i);
+ }
+ const layer=document.createElement("canvas");layer.width=w;layer.height=h;layer.getContext("2d").putImageData(overlay,0,0);
+ function draw(){
+  const x=Math.round(w*Number(split.value)/100);
+  ctx.drawImage(b,0,0);if(x>0)ctx.drawImage(a,0,0,x,h,0,0,x,h);
+  if(mask.checked)ctx.drawImage(layer,0,0);
+  if(x>0&&x<w){ctx.fillStyle="white";ctx.fillRect(x,0,1,h)}
+ }
+ split.oninput=mask.onchange=draw;draw();
+ status.textContent=count.toLocaleString("en-US")+" of "+(w*h).toLocaleString("en-US")+" pixels differ by more than 16 RGB levels ("+(100*count/(w*h)).toFixed(5)+"%).";
+} catch(e){status.textContent="Comparison failed. "+e.message;}
+</script></html>
