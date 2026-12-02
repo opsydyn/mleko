@@ -1,0 +1,74 @@
+[
+  {
+    "frame": 4,
+    "stage": "feedback",
+    "mae": 0.0009791666666666666,
+    "changed": 0,
+    "active": [
+      223744,
+      223744
+    ],
+    "precision": 1,
+    "recall": 1
+  },
+  {
+    "frame": 4,
+    "stage": "warp",
+    "mae": 0.0009791666666666666,
+    "changed": 0,
+    "active": [
+      223744,
+      223744
+    ],
+    "precision": 1,
+    "recall": 1
+  },
+  {
+    "frame": 4,
+    "stage": "overlay",
+    "mae": 0.0009791666666666666,
+    "changed": 0,
+    "active": [
+      223744,
+      223744
+    ],
+    "precision": 1,
+    "recall": 1
+  },
+  {
+    "frame": 30,
+    "stage": "feedback",
+    "mae": 0.0009791666666666666,
+    "changed": 0,
+    "active": [
+      223744,
+      223744
+    ],
+    "precision": 1,
+    "recall": 1
+  },
+  {
+    "frame": 30,
+    "stage": "warp",
+    "mae": 0.0009791666666666666,
+    "changed": 0,
+    "active": [
+      223744,
+      223744
+    ],
+    "precision": 1,
+    "recall": 1
+  },
+  {
+    "frame": 30,
+    "stage": "overlay",
+    "mae": 0.0009791666666666666,
+    "changed": 0,
+    "active": [
+      223744,
+      223744
+    ],
+    "precision": 1,
+    "recall": 1
+  }
+]

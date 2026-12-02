@@ -1,0 +1,63 @@
+--- a/src/libprojectM/MilkdropPreset/MilkdropPreset.cpp
++++ b/src/libprojectM/MilkdropPreset/MilkdropPreset.cpp
+@@ -20,6 +20,9 @@
+  */
+ 
+ #include "MilkdropPreset.hpp"
++#include <cstdio>
++#include <cstdlib>
++#include <vector>
+ 
+ #include "Factory.hpp"
+ #include "MilkdropPresetExceptions.hpp"
+@@ -89,6 +92,26 @@
+ 
+     m_state.mainTexture = m_framebuffer.GetColorAttachmentTexture(m_previousFrameBuffer, 0);
+ 
++    static unsigned frame = 0;
++    ++frame;
++    auto capture = [&](const char* stage, const auto& texture, bool reverseRows) {
++        const char* dir = std::getenv("WIDMO_STAGES");
++        if (!dir || (frame != 4 && frame != 30)) return;
++        if (!texture || texture->Width() != 640 || texture->Height() != 400) std::abort();
++        GLint binding;
++        glGetIntegerv(GL_TEXTURE_BINDING_2D, &binding);
++        glBindTexture(GL_TEXTURE_2D, texture->TextureID());
++        std::vector<unsigned char> rgba(640 * 400 * 4);
++        glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba.data());
++        glBindTexture(GL_TEXTURE_2D, binding);
++        auto path = std::string(dir) + "/" + std::to_string(frame) + "-" + stage + ".rgba";
++        FILE* out = std::fopen(path.c_str(), "wb");
++        if (!out) std::abort();
++        for (int y = 0; y < 400; ++y)
++            if (std::fwrite(rgba.data() + (reverseRows ? 399-y : y)*2560, 1, 2560, out) != 2560) std::abort();
++        if (std::fclose(out)) std::abort();
++    };
++
+     // First evaluate per-frame code
+     PerFrameUpdate();
+ 
+@@ -106,6 +129,7 @@
+     m_flipTexture.Draw(m_framebuffer.GetColorAttachmentTexture(m_previousFrameBuffer, 0), nullptr, true, false);
+     m_state.mainTexture = m_flipTexture.Texture();
+ 
++    capture("feedback", m_state.mainTexture.lock(), false);
+     // We now draw to the current framebuffer.
+     m_framebuffer.Bind(m_currentFrameBuffer);
+ 
+@@ -115,6 +139,7 @@
+     // Draw previous frame image warped via per-pixel mesh and warp shader
+     m_perPixelMesh.Draw(m_state, m_perFrameContext, m_perPixelContext);
+ 
++    capture("warp", m_framebuffer.GetColorAttachmentTexture(m_currentFrameBuffer, 0), true);
+     // Remove the u/v texture from the framebuffer.
+     m_framebuffer.RemoveColorAttachment(m_currentFrameBuffer, 1);
+ 
+@@ -153,6 +178,7 @@
+     m_framebuffer.BindRead(m_currentFrameBuffer);
+     m_framebuffer.BindDraw(m_previousFrameBuffer);
+ 
++    capture("overlay", m_state.mainTexture.lock(), false);
+     m_finalComposite.Draw(m_state, m_perFrameContext);
+ 
+     // ToDo: Draw user sprites (can have evaluated code)

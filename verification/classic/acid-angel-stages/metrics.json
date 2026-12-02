@@ -1,0 +1,74 @@
+[
+  {
+    "frame": 4,
+    "stage": "feedback",
+    "mae": 0.34868619791666666,
+    "changed": 0.000296875,
+    "active": [
+      404,
+      368
+    ],
+    "precision": 1,
+    "recall": 1
+  },
+  {
+    "frame": 4,
+    "stage": "warp",
+    "mae": 0.32227213541666666,
+    "changed": 0.00053125,
+    "active": [
+      465,
+      433
+    ],
+    "precision": 1,
+    "recall": 1
+  },
+  {
+    "frame": 4,
+    "stage": "overlay",
+    "mae": 0.308078125,
+    "changed": 0.00058203125,
+    "active": [
+      499,
+      466
+    ],
+    "precision": 1,
+    "recall": 1
+  },
+  {
+    "frame": 30,
+    "stage": "feedback",
+    "mae": 18.989299479166668,
+    "changed": 0.4024921875,
+    "active": [
+      52448,
+      101806
+    ],
+    "precision": 1,
+    "recall": 0.5643085869202208
+  },
+  {
+    "frame": 30,
+    "stage": "warp",
+    "mae": 19.5073359375,
+    "changed": 0.41198828125,
+    "active": [
+      54322,
+      104429
+    ],
+    "precision": 1,
+    "recall": 0.569180974633483
+  },
+  {
+    "frame": 30,
+    "stage": "overlay",
+    "mae": 19.191619791666668,
+    "changed": 0.4119140625,
+    "active": [
+      54482,
+      104571
+    ],
+    "precision": 1,
+    "recall": 0.5716594466917214
+  }
+]

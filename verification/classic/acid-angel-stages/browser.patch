@@ -1,0 +1,84 @@
+diff --git a/packages/webgpu/src/graph-session.ts b/packages/webgpu/src/graph-session.ts
+index c8f379f..30637ce 100644
+--- a/packages/webgpu/src/graph-session.ts
++++ b/packages/webgpu/src/graph-session.ts
+@@ -143,7 +143,7 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
+       const texture = device.createTexture({
+         size: [width, height],
+         format: textureFormat,
+-        usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT,
++        usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC,
+       });
+       const view = texture.createView();
+       const bind = (address: GPUSampler) =>
+@@ -300,6 +300,28 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
+             ? context.getCurrentTexture().createView()
+             : (scratch.get(stage.target) ?? history[stage.target === "previous" ? previous : next]!)
+                 .view;
++          const tracing = (tick === 3 || tick === 29) && w === 640 && h === 400;
++          const warp = stage.target === "history" && stage.read === "previous";
++          const capture = (name: string, texture: GPUTexture) => {
++            if (texture.format !== "rgba8unorm") throw new Error(name);
++            const readback = device.createBuffer({
++              size: w * h * 4,
++              usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
++            });
++            encoder.copyTextureToBuffer(
++              { texture: texture }, { buffer: readback, bytesPerRow: w * 4 }, [w, h],
++            );
++            Object.assign(window, { ["read_" + name]: async () => {
++              await readback.mapAsync(GPUMapMode.READ);
++              try { return Array.from(new Uint8Array(readback.getMappedRange())); }
++              finally { readback.unmap(); readback.destroy(); }
++            } });
++          };
++          if (tracing && warp) capture("feedback", history[previous]!.texture);
++          if (tracing && screen) {
++            if (stage.read !== "current") throw new Error("Unexpected screen source");
++            capture("overlay", history[next]!.texture);
++          }
+           const pass = encoder.beginRenderPass({
+             colorAttachments: [
+               {
+@@ -353,6 +375,7 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
+             stage.instances ?? 1,
+           );
+           pass.end();
++          if (tracing && warp) capture("warp", history[next]!.texture);
+         }
+         device.queue.submit([encoder.finish()]);
+         previous = next;
+diff --git a/apps/playground/browser/acid-trace.spec.ts b/apps/playground/browser/acid-trace.spec.ts
+new file mode 100644
+index 0000000..1666b37
+--- /dev/null
++++ b/apps/playground/browser/acid-trace.spec.ts
+@@ -0,0 +1,28 @@
++import { expect, test } from "@playwright/test";
++import { writeFile } from "node:fs/promises";
++import { basename } from "node:path";
++import { PNG } from "pngjs";
++import { observeGpu } from "./gpu-probe";
++
++test("captures three stage textures at frames 4 and 30", async ({ page }, info) => {
++  const preset = process.env.WIDMO_STAGE_PRESET!;
++  await page.addInitScript(observeGpu);
++  await page.goto("/?probe&clock=manual");
++  await expect(page.getByRole("status")).toHaveText("Ready");
++  await page.addStyleTag({ content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}" });
++  await page.getByLabel("MilkDrop preset").setInputFiles(preset);
++  await expect(page.getByRole("status")).toHaveText("Loaded " + basename(preset));
++  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
++  for (const frame of [4, 30]) {
++    await page.evaluate(n => { while (window.widmoGraph.stats().tick < n) window.widmoGraph.step(); }, frame);
++    for (const stage of ["feedback", "warp", "overlay"]) {
++      const pixels = await page.evaluate(name =>
++        (window as unknown as Record<string, () => Promise<number[]>>)["read_" + name]!(), stage);
++      expect(pixels.length).toBe(640 * 400 * 4);
++      const png = new PNG({ width: 640, height: 400 });
++      png.data = Buffer.from(pixels);
++      await writeFile(info.outputPath(frame + "-" + stage + ".png"), PNG.sync.write(png));
++    }
++    await page.locator("canvas").screenshot({ path: info.outputPath(frame + "-final.png") });
++  }
++});
