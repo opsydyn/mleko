@@ -379,3 +379,20 @@ it("interpolates rad and ang over each stage's mesh and shares the composite gri
   }
   expect(combined.input.storageFloats).toBe(polar.input.storageFloats + 12);
 });
+
+it("widens the native float clock before evaluating EEL time thresholds", () => {
+  const source = "[preset00]\nper_frame_1=q1=above(time,last+.2);last=if(q1,time,last);";
+  let current = 0;
+  // Both the built-in 60 Hz clock and a playback timestamp cross at the native frames.
+  for (const read of [undefined, () => () => (current + 2) / 60]) {
+    const { input } = programmableMilk(source, read);
+    const uniforms = new Float32Array(4);
+    const storage = new Float32Array(input.storageFloats);
+    const crossings = [];
+    for (current = 0; current < 60; current++) {
+      input.fill(current, 640, 400, uniforms, storage);
+      if (storage[0]) crossings.push(current + 1);
+    }
+    expect(crossings).toEqual([11, 23, 35, 48]);
+  }
+});

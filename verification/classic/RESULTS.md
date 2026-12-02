@@ -1,6 +1,6 @@
 # Original MilkDrop preset compatibility
 
-The polar-coordinate batch cleared the first import error for all 16 affected originals. Seven became playable and all seven diverged on replay. The current ledger records 157 matches, 154 visual divergences and 241 import errors across the 552 pinned originals. [Polar-coordinate measurements](shader-polar/RESULTS.md) · [Current ledger](shader-polar/corpus.json) · [Previous hue batch](shader-hue/RESULTS.md)
+The EEL clock correction brings *tiling the tube* and *shader authoring motivation set* within all five projectM checkpoints. The current ledger records 159 matches, 152 visual divergences and 241 import errors across the 552 pinned originals. [Frame-60 experiment and replays](tiling-the-tube/RESULTS.md) · [Current ledger](tiling-the-tube/corpus.json) · [Previous polar-coordinate batch](shader-polar/RESULTS.md)
 
 The [sampler-coordinate follow-up](sampler-coordinates/RESULTS.md) measures the final two GPU preparation failures. The latest full collection comparison covers [scalar assignments and mixed-width interpolation](shader-conversions/RESULTS.md).
 

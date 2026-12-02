@@ -1,0 +1,71 @@
+{
+  "priorRevision": "bd1dfd83cd89e210c8a5901bdbebd6215a1e552a",
+  "presetRevision": "e03b83e3338d8f1ed6cbcf908c719f249ef24288",
+  "rows": [
+    {
+      "name": "Milkdrop-Original/Flexi, Stahlregen, Nitorami + Shifter - shader authoring motivation set.milk",
+      "sha256": "12f09954b25b1651b71af41651be6169bcfc89f00e1d0081f867b6c0f001cfee",
+      "historicalStatus": "diverged",
+      "historicalFirstFailure": 30,
+      "priorControlStatus": "diverged",
+      "priorControlFirstFailure": 30,
+      "priorControlFrames": {
+        "1": {
+          "mae": 1.1654869791666667,
+          "changed": 0,
+          "active": [
+            0,
+            0
+          ],
+          "precision": null,
+          "recall": null
+        },
+        "30": {
+          "mae": 60.22241145833333,
+          "changed": 0.64165234375,
+          "active": [
+            102269,
+            110565
+          ],
+          "precision": 0.6508423862558547,
+          "recall": 0.6026138470582915
+        },
+        "60": {
+          "mae": 31.818805989583332,
+          "changed": 0.72566015625,
+          "active": [
+            204764,
+            212607
+          ],
+          "precision": 0.9655945381024008,
+          "recall": 0.9340473267578208
+        },
+        "90": {
+          "mae": 19.355661458333334,
+          "changed": 0.66443359375,
+          "active": [
+            221251,
+            223156
+          ],
+          "precision": 0.9999683617249188,
+          "recall": 0.9964240262417322
+        },
+        "120": {
+          "mae": 12.549671875,
+          "changed": 0.444703125,
+          "active": [
+            222788,
+            221097
+          ],
+          "precision": 0.9998653428371367,
+          "recall": 0.9999366793760205
+        }
+      },
+      "currentStatus": "matched",
+      "currentFirstFailure": null,
+      "nativePngComparedAt": 30,
+      "sameNativePngAtComparedFrame": true
+    }
+  ],
+  "collateralReplaysChecked": 283
+}

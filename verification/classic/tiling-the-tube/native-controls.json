@@ -1,0 +1,54 @@
+{
+  "presetSha256": "0feb561573fa97f3172ed715e98efe729fa2bfb7f65a658bdbac2521ddfb6ae1",
+  "frame": 60,
+  "hardware": "Apple M4 Pro",
+  "width": 640,
+  "height": 400,
+  "stageRgba8Sha256": {
+    "feedback": "f154d6531437b0e1865637a97f2de553f8ac37a7a994d144259e8d341200d9a4",
+    "priorBlur1": "edb6174b6b5df795d43642cf696535c7d45cb69aef7908cc5b88a10911021fc7",
+    "warp": "13f93c9b29d8dcd42d981f53d857516143cc46d0b217e58a156da81b4383e8da",
+    "main": "dcd186b457b984057c1a3830279fd4e41ba0a87b3013e5038edef4d0374924c9",
+    "blur1": "343a4066a453cb8c3f8dc0824734779919793b1f2dd1a849bdcc0851cefd3738"
+  },
+  "normal": {
+    "main": "dcd186b457b984057c1a3830279fd4e41ba0a87b3013e5038edef4d0374924c9",
+    "blur1": "343a4066a453cb8c3f8dc0824734779919793b1f2dd1a849bdcc0851cefd3738",
+    "ppmSha256": "b51a4615f30bd8d717208579d58530bc20d5329ab6e29cef7acf47022e34f96a",
+    "rgb8Sha256": "9dc52f2665547225e9922511fbf1cd3c8cbff91f1be6cdf9f61bbeb550f1dcab"
+  },
+  "overlayReinjection": {
+    "mainReadback": "dcd186b457b984057c1a3830279fd4e41ba0a87b3013e5038edef4d0374924c9",
+    "blur1": "343a4066a453cb8c3f8dc0824734779919793b1f2dd1a849bdcc0851cefd3738",
+    "ppmSha256": "b51a4615f30bd8d717208579d58530bc20d5329ab6e29cef7acf47022e34f96a"
+  },
+  "warpReinjection": {
+    "mainReadback": "13f93c9b29d8dcd42d981f53d857516143cc46d0b217e58a156da81b4383e8da",
+    "blur1": "343a4066a453cb8c3f8dc0824734779919793b1f2dd1a849bdcc0851cefd3738",
+    "ppmSha256": "0b5f83e0ddd57687b570bd15064398e80a43f6b8eb25f476a6dbbbef90d5748a"
+  },
+  "identicalPpmSha256AtOtherCheckpoints": {
+    "1": "ac07bf8769f0134c1db5aa0269ac04e9c60c2abf26f17951b74fafeed6068cf6",
+    "30": "ea5246138a433fc8c92c59f4c7a0e99f3b44cad52b5e2008c82ab9f84ece6f00",
+    "90": "651efa3611fbfd3b5e2a30c44cf22023d51a4f393f81a478335e7d829041c364",
+    "120": "550f2a34d016f8d6a18311283cfaeb0620c5362c9d6e48fb4a5d7b6ea3bc9dbd"
+  },
+  "identicalStereoTraceSha256": "67f74e8e9e975fa5d68e8852367d5352fd091eadfaf2d8a3e47740a980a2e409",
+  "identicalFrame60UniformsTsvSha256": "262cca3c9f179a0c4d13801e57e8d7a07d814d85b851fe2b2c3381e827c3fb91",
+  "nativeBeatFrames": [
+    11,
+    23,
+    35,
+    48,
+    61,
+    73
+  ],
+  "nativeFrame60": {
+    "time": 1.01666665077,
+    "fps": 60.0,
+    "q1": 0.824630943356,
+    "q2": 0.565671112272,
+    "q28": 6.80774042603,
+    "q30": -0.19012676579
+  }
+}

@@ -199,7 +199,8 @@ export function programmableMilk(
       else fillFixture(frameId, pcm);
       const signal = analysis.update(pcm, tick);
       Object.assign(f, initial, {
-        time,
+        // projectM widens its float render clock to a double when loading EEL variables.
+        time: Math.fround(time),
         frame: tick,
         fps: 60,
         meshx: 32,
