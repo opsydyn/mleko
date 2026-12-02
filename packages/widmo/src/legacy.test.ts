@@ -94,3 +94,21 @@ it("requires a declaration for each named read and ignores unused sampler declar
     translateShader("sampler sampler_unknown; shader_body { ret=GetMain(uv); }").imageUrl,
   ).toBeUndefined();
 });
+
+it("evaluates the two-argument EEL sigmoid at native limits and on both slopes", () => {
+  const step = compileEquations("q1=1+sigmoid(x,slope);");
+  const state = { x: 0, slope: 0, q1: 0 };
+  for (const [x, slope, expected] of [
+    [5, 0, 0.5],
+    [Math.log(3), 1, 0.75],
+    [Math.log(3), -1, 0.25],
+    [1000, 1, 1],
+    [-1000, 1, 0],
+    [Infinity, 0, 0],
+  ] as const) {
+    state.x = x;
+    state.slope = slope;
+    step(state);
+    expect(state.q1).toBeCloseTo(1 + expected, 14);
+  }
+});

@@ -1,0 +1,823 @@
+{
+  "presetRevision": "e03b83e3338d8f1ed6cbcf908c719f249ef24288",
+  "rows": [
+    {
+      "name": "Milkdrop-Original/3dRaGoNs & Unchained - Dragon Science.milk",
+      "sha256": "8dc4b1e809388233d82cd3d6afb62fe0aeb2d029b05be6d8addae0d50a094162",
+      "import": "graph",
+      "status": "matched",
+      "frames": {
+        "1": {
+          "mae": 1.3020833333333333e-06,
+          "changed": 0,
+          "active": [
+            1198,
+            1198
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "30": {
+          "mae": 0.002459635416666667,
+          "changed": 0,
+          "active": [
+            126185,
+            126184
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "60": {
+          "mae": 0.00179296875,
+          "changed": 0,
+          "active": [
+            147976,
+            147975
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "90": {
+          "mae": 0.0011419270833333333,
+          "changed": 0,
+          "active": [
+            137846,
+            137844
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "120": {
+          "mae": 0.0006380208333333333,
+          "changed": 0,
+          "active": [
+            176339,
+            176342
+          ],
+          "precision": 1,
+          "recall": 1
+        }
+      }
+    },
+    {
+      "name": "Milkdrop-Original/Flexi - supersonic.milk",
+      "sha256": "1cfe2ac9e3fe05611ee04447d8fc4f46ed3085832c29c207c19cf46020d02213",
+      "error": "Unsupported shader symbol hue_shader",
+      "status": "import-error"
+    },
+    {
+      "name": "Milkdrop-Original/Rovastar & Unchained - Unified Drag 2 (Ghostly Vision Mix).milk",
+      "sha256": "cf8ee4e4a79e70b8adc774eccf8bdfef0f319ecb84465a7d1e71b9c74fc09117",
+      "import": "graph",
+      "status": "diverged",
+      "frames": {
+        "1": {
+          "mae": 7.421875e-05,
+          "changed": 0,
+          "active": [
+            27310,
+            27310
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "30": {
+          "mae": 12.601204427083333,
+          "changed": 0.34056640625,
+          "active": [
+            223744,
+            223744
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "60": {
+          "mae": 9.982423177083334,
+          "changed": 0.23925390625,
+          "active": [
+            223744,
+            223744
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "90": {
+          "mae": 11.239048177083333,
+          "changed": 0.2799453125,
+          "active": [
+            223744,
+            223740
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "120": {
+          "mae": 8.819716145833333,
+          "changed": 0.21312109375,
+          "active": [
+            223744,
+            223744
+          ],
+          "precision": 1,
+          "recall": 1
+        }
+      }
+    },
+    {
+      "name": "Milkdrop-Original/Rozzor & Unchained - Crescat Scientia, Vita Excolatur.milk",
+      "sha256": "f1bd7f742ee241477a51aded33dd70af675cbd2d5271ba3872590e1e9b83b3c4",
+      "import": "graph",
+      "status": "matched",
+      "frames": {
+        "1": {
+          "mae": 0.0004127604166666667,
+          "changed": 7.8125e-06,
+          "active": [
+            5630,
+            5630
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "30": {
+          "mae": 1.2590533854166666,
+          "changed": 0.00099609375,
+          "active": [
+            85313,
+            81442
+          ],
+          "precision": 0.9947956348973779,
+          "recall": 1
+        },
+        "60": {
+          "mae": 1.37233984375,
+          "changed": 0.00888671875,
+          "active": [
+            138415,
+            129271
+          ],
+          "precision": 0.9983600043347903,
+          "recall": 1
+        },
+        "90": {
+          "mae": 1.047578125,
+          "changed": 6.640625e-05,
+          "active": [
+            208072,
+            206049
+          ],
+          "precision": 0.9994473067015264,
+          "recall": 1
+        },
+        "120": {
+          "mae": 0.6814622395833333,
+          "changed": 0.00057421875,
+          "active": [
+            220166,
+            219918
+          ],
+          "precision": 0.9999909159452414,
+          "recall": 1
+        }
+      }
+    },
+    {
+      "name": "Milkdrop-Original/Unchained - Beyond The Strife Nexus.milk",
+      "sha256": "5531239ba6e209cafed340214e85556aff652711a4c9856aefc39ee1b6cd8b96",
+      "import": "graph",
+      "status": "matched",
+      "frames": {
+        "1": {
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            22,
+            22
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "30": {
+          "mae": 0.30526302083333334,
+          "changed": 0,
+          "active": [
+            30440,
+            30225
+          ],
+          "precision": 0.9993101182654403,
+          "recall": 0.9999669148056245
+        },
+        "60": {
+          "mae": 0.09559505208333334,
+          "changed": 3.125e-05,
+          "active": [
+            7445,
+            7416
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "90": {
+          "mae": 0.06088671875,
+          "changed": 0,
+          "active": [
+            3050,
+            3047
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "120": {
+          "mae": 0.041904947916666664,
+          "changed": 0,
+          "active": [
+            702,
+            702
+          ],
+          "precision": 1,
+          "recall": 1
+        }
+      }
+    },
+    {
+      "name": "Milkdrop-Original/Unchained - Hard Science.milk",
+      "sha256": "47af27c21615398cf286fa7eae7d80742474f736a14f661ac996c755a1ab5c79",
+      "import": "graph",
+      "status": "matched",
+      "frames": {
+        "1": {
+          "mae": 0.00050390625,
+          "changed": 7.8125e-06,
+          "active": [
+            239,
+            239
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "30": {
+          "mae": 2.8645833333333333e-05,
+          "changed": 0,
+          "active": [
+            5028,
+            5028
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "60": {
+          "mae": 0.025803385416666668,
+          "changed": 0.0002421875,
+          "active": [
+            44958,
+            44964
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "90": {
+          "mae": 0.005236979166666667,
+          "changed": 3.90625e-06,
+          "active": [
+            30449,
+            30448
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "120": {
+          "mae": 0.003440104166666667,
+          "changed": 0,
+          "active": [
+            50039,
+            50032
+          ],
+          "precision": 1,
+          "recall": 1
+        }
+      }
+    },
+    {
+      "name": "Milkdrop-Original/Unchained - Making a Science of It 3.milk",
+      "sha256": "6855b3de96a3e36f169275c089a4254fd741541169cd63cc9b7883871b805f5f",
+      "import": "graph",
+      "status": "matched",
+      "frames": {
+        "1": {
+          "mae": 0.00053125,
+          "changed": 0,
+          "active": [
+            98,
+            100
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "30": {
+          "mae": 0.007473958333333333,
+          "changed": 7.8125e-05,
+          "active": [
+            180506,
+            180504
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "60": {
+          "mae": 0.06285026041666666,
+          "changed": 0,
+          "active": [
+            211688,
+            211674
+          ],
+          "precision": 0.9999952760666642,
+          "recall": 1
+        },
+        "90": {
+          "mae": 0.013786458333333333,
+          "changed": 0,
+          "active": [
+            172286,
+            172282
+          ],
+          "precision": 1,
+          "recall": 0.9999825866892653
+        },
+        "120": {
+          "mae": 0.0010768229166666667,
+          "changed": 0,
+          "active": [
+            127403,
+            127404
+          ],
+          "precision": 1,
+          "recall": 1
+        }
+      }
+    },
+    {
+      "name": "Milkdrop-Original/Unchained - Making a Science of It 4.milk",
+      "sha256": "37e0f1c6bbabbed5d41451db51fd590c859a2cdd6ed3ee5aa8226bb694328731",
+      "import": "graph",
+      "status": "matched",
+      "frames": {
+        "1": {
+          "mae": 0.0019010416666666668,
+          "changed": 0,
+          "active": [
+            62,
+            62
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "30": {
+          "mae": 0.029444010416666666,
+          "changed": 0.0001328125,
+          "active": [
+            145300,
+            145315
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "60": {
+          "mae": 0.054611979166666665,
+          "changed": 0.00030078125,
+          "active": [
+            136787,
+            136813
+          ],
+          "precision": 0.9999707574550213,
+          "recall": 0.9999853815061435
+        },
+        "90": {
+          "mae": 0.016083333333333335,
+          "changed": 0,
+          "active": [
+            138985,
+            138993
+          ],
+          "precision": 0.9999856099579091,
+          "recall": 1
+        },
+        "120": {
+          "mae": 0.0022473958333333335,
+          "changed": 0,
+          "active": [
+            130863,
+            130862
+          ],
+          "precision": 1,
+          "recall": 1
+        }
+      }
+    },
+    {
+      "name": "Milkdrop-Original/Unchained - Making a Science of It 7.milk",
+      "sha256": "cb1f3de3d4587285c1a8198cce10e2ad489decfcd60df1fb783ea95aef01a9e8",
+      "import": "graph",
+      "status": "matched",
+      "frames": {
+        "1": {
+          "mae": 0.00040755208333333333,
+          "changed": 7.8125e-06,
+          "active": [
+            478,
+            478
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "30": {
+          "mae": 0.004263020833333333,
+          "changed": 7.8125e-06,
+          "active": [
+            38850,
+            38853
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "60": {
+          "mae": 0.083359375,
+          "changed": 0.00028125,
+          "active": [
+            174949,
+            174936
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "90": {
+          "mae": 0.025020833333333332,
+          "changed": 0,
+          "active": [
+            144811,
+            144800
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "120": {
+          "mae": 0.007770833333333334,
+          "changed": 0,
+          "active": [
+            199683,
+            199685
+          ],
+          "precision": 1,
+          "recall": 1
+        }
+      }
+    },
+    {
+      "name": "Milkdrop-Original/Unchained - Making a Science of It.milk",
+      "sha256": "d4f242fec4159bd07e8a28e45360c8b281b3cee79d59e14941a94dcfda1cad0b",
+      "import": "graph",
+      "status": "matched",
+      "frames": {
+        "1": {
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            54,
+            54
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "30": {
+          "mae": 0.0012955729166666667,
+          "changed": 0,
+          "active": [
+            32233,
+            32234
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "60": {
+          "mae": 0.00991015625,
+          "changed": 0.000125,
+          "active": [
+            38285,
+            38292
+          ],
+          "precision": 0.9999738801097036,
+          "recall": 1
+        },
+        "90": {
+          "mae": 0.0017005208333333334,
+          "changed": 0,
+          "active": [
+            4377,
+            4376
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "120": {
+          "mae": 0.0008125,
+          "changed": 0,
+          "active": [
+            2186,
+            2185
+          ],
+          "precision": 1,
+          "recall": 1
+        }
+      }
+    },
+    {
+      "name": "Milkdrop-Original/Unchained - Spinal Mixdown 2.milk",
+      "sha256": "14cd0c24e838ccebd8c22a6d166d39dda7b4399968213db81eba37291bfe88b8",
+      "import": "graph",
+      "status": "diverged",
+      "frames": {
+        "1": {
+          "mae": 2.6041666666666666e-06,
+          "changed": 0,
+          "active": [
+            2271,
+            2271
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "30": {
+          "mae": 0.0026549479166666666,
+          "changed": 0,
+          "active": [
+            177345,
+            177340
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "60": {
+          "mae": 0.0076796875,
+          "changed": 0,
+          "active": [
+            104740,
+            104745
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "90": {
+          "mae": 5.596708333333333,
+          "changed": 0.14518359375,
+          "active": [
+            126133,
+            126492
+          ],
+          "precision": 0.9991437609507424,
+          "recall": 0.9992252474464788
+        },
+        "120": {
+          "mae": 7.319885416666667,
+          "changed": 0.1522109375,
+          "active": [
+            97020,
+            96133
+          ],
+          "precision": 0.9877963306534735,
+          "recall": 0.98970176734316
+        }
+      }
+    },
+    {
+      "name": "Milkdrop-Original/Unchained - Unclaimed Wreckage 2 (Hemi-Sync).milk",
+      "sha256": "aa8ca470c65cee3423b33a968a24b554b13f8ac2ee1861e3998e120f3da9756b",
+      "import": "graph",
+      "status": "diverged",
+      "frames": {
+        "1": {
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            1912,
+            1912
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "30": {
+          "mae": 0.0043138020833333336,
+          "changed": 0,
+          "active": [
+            117611,
+            117618
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "60": {
+          "mae": 0.031170572916666667,
+          "changed": 0,
+          "active": [
+            167526,
+            167553
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "90": {
+          "mae": 4.6505859375,
+          "changed": 0.14736328125,
+          "active": [
+            74380,
+            74464
+          ],
+          "precision": 0.9989244420543156,
+          "recall": 0.9989390846583585
+        },
+        "120": {
+          "mae": 7.477171875,
+          "changed": 0.2278359375,
+          "active": [
+            87604,
+            87560
+          ],
+          "precision": 0.9797497831149262,
+          "recall": 0.9819552306989493
+        }
+      }
+    },
+    {
+      "name": "Milkdrop-Original/Unchained - Unclaimed Wreckage 2 (Sub-Spinal Daemon).milk",
+      "sha256": "6d4a87649e31f9dce71793bff665ccee8631a33562b5e5d234f491bbe62fe3a2",
+      "import": "graph",
+      "status": "diverged",
+      "frames": {
+        "1": {
+          "mae": 0.00038932291666666667,
+          "changed": 0,
+          "active": [
+            1214,
+            1214
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "30": {
+          "mae": 0.00346484375,
+          "changed": 0,
+          "active": [
+            149109,
+            149109
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "60": {
+          "mae": 0.00957421875,
+          "changed": 0,
+          "active": [
+            186067,
+            186070
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "90": {
+          "mae": 4.56984765625,
+          "changed": 0.09990625,
+          "active": [
+            170348,
+            171143
+          ],
+          "precision": 0.9995597247986475,
+          "recall": 0.999421536376013
+        },
+        "120": {
+          "mae": 7.42167578125,
+          "changed": 0.151265625,
+          "active": [
+            80386,
+            81343
+          ],
+          "precision": 0.9977359241658995,
+          "recall": 0.9894520733191547
+        }
+      }
+    },
+    {
+      "name": "Milkdrop-Original/Unchained - Unified Drag 2.milk",
+      "sha256": "315f374a3af4132b197d3f3a408712445361e44c1f335b805512d50be1c35d69",
+      "import": "graph",
+      "status": "matched",
+      "frames": {
+        "1": {
+          "mae": 3.515625e-05,
+          "changed": 0,
+          "active": [
+            1365,
+            1365
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "30": {
+          "mae": 0.02737890625,
+          "changed": 4.296875e-05,
+          "active": [
+            119404,
+            119390
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "60": {
+          "mae": 0.0892734375,
+          "changed": 0.00033984375,
+          "active": [
+            112616,
+            112643
+          ],
+          "precision": 0.9999911202671024,
+          "recall": 1
+        },
+        "90": {
+          "mae": 0.048365885416666664,
+          "changed": 0.0008125,
+          "active": [
+            99723,
+            99721
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "120": {
+          "mae": 0.2833216145833333,
+          "changed": 0.00448046875,
+          "active": [
+            6192,
+            6188
+          ],
+          "precision": 0.9949935400516796,
+          "recall": 0.9956367162249515
+        }
+      }
+    },
+    {
+      "name": "Milkdrop-Original/Unchained - Unified Drag.milk",
+      "sha256": "39f9e5f5ecd1300fa558220805e0c263a5fc8de6d18e744ab91bda952263edc7",
+      "import": "graph",
+      "status": "matched",
+      "frames": {
+        "1": {
+          "mae": 0.0005638020833333334,
+          "changed": 7.8125e-06,
+          "active": [
+            482,
+            482
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "30": {
+          "mae": 0.0022955729166666667,
+          "changed": 0,
+          "active": [
+            177442,
+            177440
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "60": {
+          "mae": 0.0069375,
+          "changed": 4.296875e-05,
+          "active": [
+            175278,
+            175279
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "90": {
+          "mae": 0.004604166666666667,
+          "changed": 0,
+          "active": [
+            102467,
+            102441
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "120": {
+          "mae": 0.04106901041666667,
+          "changed": 0,
+          "active": [
+            45717,
+            45774
+          ],
+          "precision": 1,
+          "recall": 1
+        }
+      }
+    }
+  ]
+}

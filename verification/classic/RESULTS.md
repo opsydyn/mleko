@@ -19,6 +19,16 @@ The delivered checkout passed strict TypeScript checking, lint, formatting, 42 u
 
 For the 2 December follow-up, see the [named-texture comparison, regression results and updated corpus counts](cell-tissue/RESULTS.md).
 
+## EEL sigmoid · 2 December 2026
+
+At the Flexi baseline, 14 originals first failed on a per-pixel sigmoid and one failed on a waveform-point sigmoid. Widmo now implements the two-argument function from the pinned projectM evaluator. Rescanning all 552 originals admitted 14 additional files. The fifteenth, *Flexi - supersonic*, reached an unsupported `hue_shader` reference.
+
+All 14 new imports rendered in hardware Chrome on the M4 Pro. Ten passed the existing image limits at frames 1, 30, 60, 90 and 120. Four diverged. Combined with the preceding run’s 150 measured imports, the ledger now has **88 matched, 76 visually different and 388 import errors**. The preceding 150 results are carried forward. [Hashes, outcomes and frames for the changed inputs](sigmoid/checkpoints.json)
+
+*3dRaGoNs & Unchained - Dragon Science* passed all 120 frames. Its worst mean RGB error was 0.00319 levels out of 255, and no pixel differed by more than 16 levels in any channel. In a separate native control, replacing the sigmoid expression with its midpoint of 0.5 raised the frame-60 error against the original native capture to 26.84 levels. [Full sequence metrics](sigmoid/dragon-science.json) · [Widmo frame 60](sigmoid/dragon-science-60.png)
+
+To repeat the 14-preset run, use the collection commands below with `verification/classic/sigmoid/checkpoints.json` as the scan input to `corpus.ts --scan`. For the full sequence, pass the original Dragon Science preset to `corpus.ts` and enable `WIDMO_ALL_FRAMES=1` in both capture and comparison.
+
 ## Known differences
 
 The 403 import errors record the first unsupported construct in each file. Fifty-nine stop at the shader-body grammar, including shaders with declarations before the body. Another 29 stop at shader assignments, 28 at unsupported `tex2D` forms and 20 at `texsize_noise_lq`. Supporting named textures requires the corresponding image data and sampler semantics. Finishing the shader parser alone cannot verify the resulting image.

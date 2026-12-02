@@ -21,6 +21,11 @@ const unary = {
   tan: Math.tan,
 };
 const binary = {
+  sigmoid: (value: number, slope: number) => {
+    const denominator = 1 + Math.exp(-value * slope);
+    // A defined denominator is at least one. Native EEL returns zero for NaN.
+    return denominator >= 1 ? 1 / denominator : 0;
+  },
   band: (a: number, b: number) => Number(Math.abs(a) > 0.00001 && Math.abs(b) > 0.00001),
   bor: (a: number, b: number) => Number(Math.abs(a) > 0.00001 || Math.abs(b) > 0.00001),
   min: Math.min,
