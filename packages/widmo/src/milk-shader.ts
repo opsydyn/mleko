@@ -34,6 +34,10 @@ export function translateShader(source: string) {
     "texsize",
     ...Array.from({ length: 32 }, (_, i) => "q" + (i + 1)),
   ]);
+  const widths = new Map([
+    ["ret", 3],
+    ["uv", 2],
+  ]);
   const output: string[] = [];
   let writes = false;
   const statements = body.split(";");
@@ -44,10 +48,14 @@ export function translateShader(source: string) {
     if (!s) continue;
     const decl = /^(float[1234]?)\s+([A-Za-z_]\w*)\s*(.*)$/s.exec(s);
     let prefix = "";
+    let width = 0;
+    let mask = "";
     if (decl) {
       const [, t, name, rest] = decl;
       if (locals.has(name!)) throw new Error("Duplicate shader variable " + name);
       locals.add(name!);
+      width = Number(t!.slice(5)) || 1;
+      widths.set(name!, width);
       prefix = "var m_" + name + ":" + types[t as keyof typeof types];
       s = rest!.trim();
       if (!s) {
@@ -55,26 +63,62 @@ export function translateShader(source: string) {
         continue;
       }
     } else {
-      const assign = /^([A-Za-z_]\w*)\s*(.*)$/s.exec(s);
+      const assign = /^([A-Za-z_]\w*)\s*(?:\.\s*([A-Za-z_]+))?\s*(.*)$/s.exec(s);
       if (!assign || !locals.has(assign[1]!))
         throw new Error("Unsupported shader statement " + s.slice(0, 64));
       prefix = "m_" + assign[1];
       writes ||= assign[1] === "ret";
-      s = assign[2]!;
+      width = widths.get(assign[1]!) ?? 0;
+      if (assign[2]) {
+        const field = assign[2];
+        if (!/^(?:[xyzw]{1,4}|[rgba]{1,4})$/.test(field))
+          throw new Error("Invalid shader write mask " + field);
+        mask = field.replace(/[rgba]/g, (c) => "xyzw"["rgba".indexOf(c)]!);
+        if (
+          width < 2 ||
+          new Set(mask).size !== mask.length ||
+          [...mask].some((c) => "xyzw".indexOf(c) >= width)
+        )
+          throw new Error("Invalid shader write mask " + field);
+        width = mask.length;
+      }
+      s = assign[3]!;
     }
     const op = /^([+\-*/]?=)\s*(.+)$/s.exec(s);
     if (!op) throw new Error("Expected shader assignment");
     // HLSL's tex2D returns float4; colour calculations in these shader bodies consume its RGB.
     const expr = op[2]!
+      .replace(/\btex2d(?=\s*\()/g, "tex2D")
       .replace(/\btex2D\s*\(\s*sampler_main\s*,/g, "GetMain(")
       .replace(/(GetMain\s*\([^()]*\))\.(?:xyz|rgb)\b/g, "$1");
     const tokens = expr.match(/(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?|[a-zA-Z_]\w*|\S/g) ?? [];
     if (tokens.length > 512) throw new Error("Shader expression exceeds 512 tokens");
     const translated: string[] = [];
+    const sampleSwizzles = new Map<number, string>();
     for (let i = 0; i < tokens.length; i++) {
       const t = tokens[i]!;
       if (t === "tex2D" && tokens[i + 1] === "(" && tokens[i + 3] === ",") {
         const sampler = tokens[i + 2]!;
+        const mode = /^sampler_(fc|fw|pc|pw)_main$/i.exec(sampler)?.[1];
+        if (mode) {
+          let end = i + 4,
+            depth = 1;
+          for (; end < tokens.length; end++) {
+            if (tokens[end] === "(") depth++;
+            if (tokens[end] === ")" && --depth === 0) break;
+          }
+          if (end === tokens.length) throw new Error("Unclosed texture sample");
+          if (i === 0 && tokens[end + 1] !== "." && width !== 4) {
+            const direct = end === tokens.length - 1;
+            sampleSwizzles.set(
+              end,
+              direct && width === 1 ? ".r" : direct && width === 2 ? ".rg" : ".rgb",
+            );
+          }
+          translated.push("sample" + mode.toUpperCase(), "(");
+          i += 3;
+          continue;
+        }
         if (!declared.has(sampler)) throw new Error("Undeclared texture sampler " + sampler);
         const asset = textureCatalog.get(sampler);
         if (!asset) throw new Error("Missing preset texture " + sampler);
@@ -86,6 +130,8 @@ export function translateShader(source: string) {
         continue;
       }
       translated.push(translateToken(t, i));
+      const swizzle = sampleSwizzles.get(i);
+      if (swizzle) translated.push(swizzle);
     }
     function translateToken(t: string, i: number): string {
       if (/^[.\d]/.test(t) && t !== ".") {
@@ -96,18 +142,22 @@ export function translateShader(source: string) {
       if (tokens[i - 1] === "." && /^(?:[xyzw]{1,4}|[rgba]{1,4})$/.test(t)) return t;
       if (tokens[i + 1] === "(" && Object.hasOwn(functions, t) && t !== "tex2D")
         return functions[t]!;
-      if (locals.has(t)) return "m_" + t;
+      if (locals.has(t) && tokens[i + 1] !== "(") return "m_" + t;
       throw new Error("Unsupported shader symbol " + t);
     }
     let expression = translated.join(" ");
-    if (
-      decl &&
-      types[decl[1] as keyof typeof types] !== "f32" &&
-      /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(expr.trim())
-    ) {
-      expression = types[decl[1] as keyof typeof types] + "(" + expression + ")";
+    if (width > 1 && mask.length === 0 && op[1] === "=")
+      expression = "vec" + width + "f(" + expression + ")";
+    if (mask.length > 1) {
+      // Evaluate the RHS once before any destination lane changes (e.g. ret.yx=ret.xy).
+      const temp = "rhs" + output.length;
+      output.push("let " + temp + "=vec" + mask.length + "f(" + expression + ");");
+      [...mask].forEach((lane, i) =>
+        output.push(prefix + "." + lane + " " + op[1] + " " + temp + "." + "xyzw"[i] + ";"),
+      );
+    } else {
+      output.push(prefix + (mask ? "." + mask : "") + " " + op[1] + " " + expression + ";");
     }
-    output.push(prefix + " " + op[1] + " " + expression + ";");
   }
   if (!writes) throw new Error("Shader must assign ret");
   const code = output.join("\n");

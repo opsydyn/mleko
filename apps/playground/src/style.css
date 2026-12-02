@@ -49,3 +49,8 @@ header span,
 #status {
   overflow-wrap: anywhere;
 }
+
+#status {
+  max-block-size: 4lh;
+  overflow: auto;
+}

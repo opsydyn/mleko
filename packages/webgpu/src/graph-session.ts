@@ -23,9 +23,16 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
     ];
     const localLayout = device.createBindGroupLayout({ entries: dataLayout });
     let localGroup = device.createBindGroup({ layout: localLayout, entries: dataEntries() });
+    // Fixed sampler bindings let a shader sample one view with several filter/address modes.
+    const samplerLayouts = [8, 9, 10, 11].map((binding) => ({
+      binding,
+      visibility: GPUShaderStage.FRAGMENT,
+      sampler: {},
+    }));
     const layout = device.createBindGroupLayout({
       entries: [
         ...dataLayout,
+        ...samplerLayouts,
         { binding: 1, visibility, sampler: {} },
         { binding: 2, visibility, texture: {} },
       ],
@@ -34,6 +41,7 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
       device.createBindGroupLayout({
         entries: [
           ...dataLayout,
+          ...samplerLayouts,
           { binding: 1, visibility, sampler: {} },
           { binding: 2, visibility, texture: {} },
           ...Array.from({ length: index + 1 }, (_, i) => ({
@@ -52,6 +60,12 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
       addressModeU: "repeat",
       addressModeV: "repeat",
     });
+    const samplerEntries = [
+      sampler,
+      repeatSampler,
+      device.createSampler({}),
+      device.createSampler({ addressModeU: "repeat", addressModeV: "repeat" }),
+    ].map((resource, index) => ({ binding: 8 + index, resource }));
     const imageLayout = device.createBindGroupLayout({
       entries: [
         { binding: 0, visibility: GPUShaderStage.FRAGMENT, texture: {} },
@@ -120,6 +134,7 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
           layout,
           entries: [
             ...dataEntries(),
+            ...samplerEntries,
             { binding: 1, resource: address },
             { binding: 2, resource: view },
           ],
@@ -304,6 +319,7 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
                 layout: auxLayouts[keys.length - 1]!,
                 entries: [
                   ...dataEntries(),
+                  ...samplerEntries,
                   { binding: 1, resource: repeat ? repeatSampler : sampler },
                   { binding: 2, resource: source.view },
                   ...keys.map((key, i) => ({ binding: 4 + i, resource: scratch.get(key)!.view })),

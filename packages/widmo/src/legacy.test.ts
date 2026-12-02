@@ -144,3 +144,21 @@ it("retains only the requested warp inputs and builds the levels they depend on"
     [32, 28],
   ]);
 });
+
+it("compiles component writes and keeps qualified history samples independent", () => {
+  const code = translateShader(
+    "shader_body { ret.r=tex2D(sampler_fc_main,uv).r; ret.g+=tex2d(sampler_PW_main,uv).g; ret.yx=ret.xy; }",
+  ).body;
+  expect(code).toContain("m_ret.x = sampleFC");
+  expect(code).toContain("m_ret.y += samplePW");
+  expect(code).toContain("vec2f(m_ret . xy)");
+  for (const lhs of ["ret.xx", "ret.w", "ret.rx", "time.x"]) {
+    expect(() => translateShader("shader_body { " + lhs + "=0; }")).toThrow();
+  }
+});
+
+it("keeps alpha when a qualified texture sample is passed into length", () => {
+  const code = translateShader("shader_body {ret.x=length(tex2D(sampler_pc_main,uv));}").body;
+  expect(code).not.toContain(".rgb");
+  expect(code).toContain("samplePC");
+});

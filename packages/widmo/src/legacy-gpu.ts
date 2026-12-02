@@ -50,6 +50,14 @@ export function imageStage(
       (imageUrl
         ? `@group(1) @binding(0) var namedImage:texture_2d<f32>; @group(1) @binding(1) var namedSampler:sampler; fn sampleNamed(uv:vec2f)->vec3f{return textureSample(namedImage,namedSampler,uv).rgb;}`
         : "") +
+      ["FC", "FW", "PC", "PW"]
+        .map((mode, index) =>
+          body.includes("sample" + mode + " (")
+            ? `@group(0) @binding(${8 + index}) var sampler${mode}:sampler;
+         fn sample${mode}(uv:vec2f)->vec4f{return textureSample(mainImage,sampler${mode},uv)${useBlur ? "*vec4f(vec3f(data[32]),1.)" : ""};}`
+            : "",
+        )
+        .join("\n") +
       (kind === "warp" ? mesh : fullscreen) +
       `
  fn sampleMain(uv:vec2f)->vec3f{return textureSample(mainImage,linearSampler,uv).rgb${useBlur ? "*data[32]" : ""};}
