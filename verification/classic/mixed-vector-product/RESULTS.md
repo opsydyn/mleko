@@ -19,3 +19,5 @@ python3 verification/native/batch.py "$presets" "$native" "$work/mixed-vector-pr
 ```
 
 The native process completed 120 frames on Apple M4 Pro. In addition to the previously observed GL 0x500 startup/readback messages, the driver reported an unloadable texture on unit zero and use of a zero texture for the original. The captures retain that behavior. A useful follow-up is to compare the incoming feedback, warp and composite images at frame 120 before attributing the remaining color difference to a particular pass.
+
+The [frame-120 matched-input replays](../flexi-frame-120/RESULTS.md) isolate the contributions of incoming history, warp, blur and composite textures.
