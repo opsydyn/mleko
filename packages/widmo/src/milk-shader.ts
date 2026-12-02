@@ -6,7 +6,9 @@ const functions: Readonly<Record<string, string>> = {
   frac: "fract",
   GetPixel: "sampleMain",
   GetMain: "sampleMain",
-  GetBlur1: "sampleBlur",
+  GetBlur1: "sampleBlur1",
+  GetBlur2: "sampleBlur2",
+  GetBlur3: "sampleBlur3",
   tex2D: "sampleMain",
   ...Object.fromEntries(
     "abs atan2 cos dot exp floor length max min normalize pow saturate sin smoothstep step sqrt clamp"
@@ -108,5 +110,7 @@ export function translateShader(source: string) {
     output.push(prefix + " " + op[1] + " " + expression + ";");
   }
   if (!writes) throw new Error("Shader must assign ret");
-  return { body: output.join("\n"), imageUrl };
+  const code = output.join("\n");
+  const blurLevels = [1, 2, 3].filter((level) => code.includes("sampleBlur" + level + " ("));
+  return { body: code, imageUrl, blurLevels };
 }

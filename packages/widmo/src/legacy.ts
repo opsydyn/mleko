@@ -41,29 +41,33 @@ export function programmableMilk(
     /\b(?:[oi]b_\w+|darken_center)\s*=/i.test(preset.text("per_frame"))
   );
   if ((v.b1n ?? 0) !== 0 || (v.b1x ?? 1) !== 1) throw new Error("Unsupported custom blur range");
-  const warpBlur = /\bGetBlur1\s*\(/.test(warp);
-  const compBlur = /\bGetBlur1\s*\(/.test(comp);
-  const blur = warpBlur || compBlur;
   const geometry = legacyGeometry(preset),
     warpShader = warp ? translateShader(warp) : undefined,
     compShader = comp ? translateShader(comp) : undefined,
-    stages: Stage[] = [
-      ...(hasMotion ? [motionStage(geometry.floats)] : []),
-      imageStage(
-        "warp",
-        warpShader?.body ?? "m_ret=sampleMain(m_uv)*params.w;",
-        (v.btexwrap ?? 1) !== 0,
-        warpBlur,
-        warpShader?.imageUrl,
-      ),
-      ...(hasMotion ? [motionMapStage] : []),
-      ...(blur ? blurStages(v.b1ed ?? 0.25) : []),
-      ...geometry.stages,
-      ...(hasBorders ? [borderStage] : []),
-      compShader
-        ? imageStage("comp", compShader.body, false, compBlur, compShader.imageUrl)
-        : classicDisplay(v),
-    ];
+    warpBlur = warpShader?.blurLevels ?? [],
+    compBlur = compShader?.blurLevels ?? [],
+    blur = Math.max(0, ...warpBlur, ...compBlur);
+  for (let level = 2; level <= blur; level++) {
+    if ((v["b" + level + "n"] ?? 0) !== 0 || (v["b" + level + "x"] ?? 1) !== 1)
+      throw new Error("Unsupported custom blur range");
+  }
+  const stages: Stage[] = [
+    ...(hasMotion ? [motionStage(geometry.floats)] : []),
+    imageStage(
+      "warp",
+      warpShader?.body ?? "m_ret=sampleMain(m_uv)*params.w;",
+      (v.btexwrap ?? 1) !== 0,
+      warpBlur,
+      warpShader?.imageUrl,
+    ),
+    ...(hasMotion ? [motionMapStage] : []),
+    ...(blur ? blurStages(v.b1ed ?? 0.25, blur) : []),
+    ...geometry.stages,
+    ...(hasBorders ? [borderStage] : []),
+    compShader
+      ? imageStage("comp", compShader.body, false, compBlur, compShader.imageUrl)
+      : classicDisplay(v),
+  ];
   const frame = preset.equations("per_frame"),
     pixel = preset.equations("per_pixel", 33 * 25),
     init = preset.equations("per_frame_init");

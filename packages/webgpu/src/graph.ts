@@ -3,7 +3,7 @@ interface Attachment {
   readonly target: "previous" | "history" | "screen" | Intermediate;
   readonly read: "none" | "previous" | "current" | Intermediate;
   readonly readFrame?: "previous";
-  readonly auxiliary?: Intermediate;
+  readonly auxiliary?: Intermediate | readonly Intermediate[];
   /** A previous-frame sample must precede this frame's writer of the retained target. */
   readonly auxiliaryFrame?: "previous";
 }
@@ -19,6 +19,9 @@ export interface Stage extends Attachment {
   readonly vertices: number | ((width: number) => number);
   readonly instances?: number;
 }
+export function auxiliaryTargets(stage: Attachment): readonly Intermediate[] {
+  return typeof stage.auxiliary === "string" ? [stage.auxiliary] : (stage.auxiliary ?? []);
+}
 export function validateGraph(stages: readonly Attachment[]) {
   if (stages.length < 2) throw new Error("A graph requires history and presentation");
   const written = new Set<string>();
@@ -32,13 +35,16 @@ export function validateGraph(stages: readonly Attachment[]) {
   };
   for (const [i, s] of stages.entries()) {
     const target = s.target === "history" ? "current" : s.target;
+    const auxiliary = auxiliaryTargets(s);
     if (
       (s.target === "screen") !== (i === stages.length - 1) ||
       (s.target === "screen" && s.read !== "current") ||
       !validInput(s.read, !!s.readFrame, target) ||
       (target === "previous" && previousConsumed) ||
-      (s.auxiliaryFrame && !s.auxiliary) ||
-      (s.auxiliary && (s.read === "none" || !validInput(s.auxiliary, !!s.auxiliaryFrame, target)))
+      (s.auxiliaryFrame && !auxiliary.length) ||
+      (s.auxiliary && !auxiliary.length) ||
+      auxiliary.length > 3 ||
+      auxiliary.some((key) => s.read === "none" || !validInput(key, !!s.auxiliaryFrame, target))
     )
       throw new Error("Invalid render attachment dependency at stage " + i);
     previousConsumed ||= s.read === "previous";

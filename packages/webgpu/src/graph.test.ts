@@ -50,3 +50,11 @@ it("preserves an earlier-frame motion attachment until its consumer has finished
   expect(() => validateGraph([warp, draw, map, screen])).toThrow();
   expect(() => validateGraph([{ target: "previous", read: "previous" }, warp, screen])).toThrow();
 });
+
+it("checks every auxiliary texture in a multi-texture pass", () => {
+  const one = { target: "target:one", read: "current" } as const;
+  const two = { target: "target:two", read: "target:one" } as const;
+  const both = { ...screen, auxiliary: ["target:one", "target:two"] } as const;
+  expect(() => validateGraph([warp, one, two, both])).not.toThrow();
+  expect(() => validateGraph([warp, one, both])).toThrow();
+});

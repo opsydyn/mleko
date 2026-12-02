@@ -119,3 +119,28 @@ it("reads GetPixel through the main texture and treats float1 as a scalar", () =
     translateShader("shader_body { float gain=0.5; ret=GetMain(uv)*gain; }").body,
   );
 });
+
+it("retains only the requested warp inputs and builds the levels they depend on", () => {
+  const { stages } = programmableMilk(
+    "[preset00]\nfWaveAlpha=0\nwarp_1=`shader_body {ret=GetBlur3(uv)+GetBlur1(uv);}",
+  );
+  expect(stages[0]?.auxiliary).toEqual(["target:blur1", "target:blur3"]);
+  expect(stages[0]?.auxiliaryFrame).toBe("previous");
+  const levels = stages.filter((s) => s.dimensions);
+  expect(levels.map((s) => s.read)).toEqual([
+    "current",
+    "target:horizontal1",
+    "target:blur1",
+    "target:horizontal2",
+    "target:blur2",
+    "target:horizontal3",
+  ]);
+  expect(levels.map((s) => s.dimensions!(640, 400))).toEqual([
+    [320, 200],
+    [160, 100],
+    [80, 52],
+    [80, 52],
+    [32, 28],
+    [32, 28],
+  ]);
+});

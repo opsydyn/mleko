@@ -1,7 +1,7 @@
 import { decodeSampledImage, uploadSampledImage } from "./sampled-image";
-import { Effect, Match } from "effect";
+import { Effect } from "effect";
 import { failure, openSurface } from "./surface";
-import { validateGraph, type Stage, type FrameInput } from "./graph";
+import { auxiliaryTargets, validateGraph, type Stage, type FrameInput } from "./graph";
 
 export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =>
   Effect.gen(function* () {
@@ -30,14 +30,21 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
         { binding: 2, visibility, texture: {} },
       ],
     });
-    const auxLayout = device.createBindGroupLayout({
-      entries: [
-        ...dataLayout,
-        { binding: 1, visibility, sampler: {} },
-        { binding: 2, visibility, texture: {} },
-        { binding: 4, visibility, texture: {} },
-      ],
-    });
+    const auxLayouts = Array.from({ length: 3 }, (_, index) =>
+      device.createBindGroupLayout({
+        entries: [
+          ...dataLayout,
+          { binding: 1, visibility, sampler: {} },
+          { binding: 2, visibility, texture: {} },
+          ...Array.from({ length: index + 1 }, (_, i) => ({
+            binding: 4 + i,
+            visibility,
+            texture: {},
+          })),
+          { binding: 7, visibility, sampler: {} },
+        ],
+      }),
+    );
     const sampler = device.createSampler({ minFilter: "linear", magFilter: "linear" });
     const repeatSampler = device.createSampler({
       minFilter: "linear",
@@ -56,7 +63,7 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
       sampled: device.createPipelineLayout({ bindGroupLayouts: [base, imageLayout] }),
     });
     const mainLayouts = pipelineLayouts(layout);
-    const auxiliaryLayouts = pipelineLayouts(auxLayout);
+    const auxiliaryLayouts = auxLayouts.map(pipelineLayouts);
     const localLayouts = pipelineLayouts(localLayout);
     const imageRequests = new AbortController();
     const decodedImages = new WeakMap<Stage, ImageData>();
@@ -96,10 +103,7 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
     const intervals = new Float64Array(1800);
     let samples = 0;
     const scratch = new Map<string, ReturnType<typeof target>>();
-    const auxGroups = [
-      new Map<GPUTextureView, Map<GPUTextureView, GPUBindGroup>>(),
-      new Map<GPUTextureView, Map<GPUTextureView, GPUBindGroup>>(),
-    ];
+    const auxGroups = new Map<Stage, Map<GPUTextureView, GPUBindGroup>>();
     function target(
       width = canvas.width,
       height = canvas.height,
@@ -126,7 +130,7 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
       for (const h of history) h.texture.destroy();
       for (const t of scratch.values()) t.texture.destroy();
       scratch.clear();
-      for (const cache of auxGroups) cache.clear();
+      auxGroups.clear();
       history = [];
       previous = 0;
     }
@@ -145,11 +149,11 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
         format: stage.target === "screen" ? format : (stage.format ?? "rgba8unorm"),
         ...(blend ? { blend } : {}),
       };
-      const layouts = Match.value(stage).pipe(
-        Match.when({ auxiliary: Match.string }, () => auxiliaryLayouts),
-        Match.when({ read: "none" }, () => localLayouts),
-        Match.orElse(() => mainLayouts),
-      );
+      const layouts = stage.auxiliary
+        ? auxiliaryLayouts[auxiliaryTargets(stage).length - 1]!
+        : stage.read === "none"
+          ? localLayouts
+          : mainLayouts;
       return {
         layout: stage.imageUrl ? layouts.sampled : layouts.standard,
         vertex: { module, entryPoint: "vertex" },
@@ -288,27 +292,27 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
           const repeat = stage.addressMode === "repeat";
           let group = stage.read === "none" ? localGroup : repeat ? source.repeated : source.group;
           if (stage.auxiliary) {
-            const aux = scratch.get(stage.auxiliary)!.view;
-            const cache = auxGroups[Number(repeat)]!;
-            let groups = cache.get(source.view);
+            let groups = auxGroups.get(stage);
             if (!groups) {
               groups = new Map();
-              cache.set(source.view, groups);
+              auxGroups.set(stage, groups);
             }
-            if (!groups.has(aux))
-              groups.set(
-                aux,
-                device.createBindGroup({
-                  layout: auxLayout,
-                  entries: [
-                    ...dataEntries(),
-                    { binding: 1, resource: repeat ? repeatSampler : sampler },
-                    { binding: 2, resource: source.view },
-                    { binding: 4, resource: aux },
-                  ],
-                }),
-              );
-            group = groups.get(aux)!;
+            let cached = groups.get(source.view);
+            if (!cached) {
+              const keys = auxiliaryTargets(stage);
+              cached = device.createBindGroup({
+                layout: auxLayouts[keys.length - 1]!,
+                entries: [
+                  ...dataEntries(),
+                  { binding: 1, resource: repeat ? repeatSampler : sampler },
+                  { binding: 2, resource: source.view },
+                  ...keys.map((key, i) => ({ binding: 4 + i, resource: scratch.get(key)!.view })),
+                  { binding: 7, resource: sampler },
+                ],
+              });
+              groups.set(source.view, cached);
+            }
+            group = cached;
           }
           pass.setBindGroup(0, group);
           if (stage.imageUrl) pass.setBindGroup(1, images.get(stage.imageUrl)!.group);

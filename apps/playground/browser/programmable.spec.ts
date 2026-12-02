@@ -68,7 +68,10 @@ test("drops a programmable scene, resizes its blur targets and releases its buff
   const status = page.getByRole("status");
   await expect(status).toHaveText("Ready");
   const source =
-    fixture.replace("ret=float3(q1,uv.x,uv.y)", "ret=GetMain(uv)+GetBlur1(uv)") +
+    fixture.replace(
+      "ret=float3(q1,uv.x,uv.y)",
+      "ret=GetMain(uv)+GetBlur1(uv)+GetBlur2(uv)+GetBlur3(uv)",
+    ) +
     "\nshapecode_0_enabled=1\nshapecode_0_rad=0.5\nshapecode_0_sides=6\nshape_0_per_frame1=ang=time;";
   await page
     .locator("canvas")
@@ -85,8 +88,8 @@ test("drops a programmable scene, resizes its blur targets and releases its buff
   await page.addStyleTag({ content: "canvas{width:640px;height:400px}" });
   await step.click();
   const resized = await page.evaluate(() => window.widmoProbe.stats);
-  expect(resized.textures - held.textures).toBe(4);
-  expect(resized.destroyedTextures - held.destroyedTextures).toBe(4);
+  expect(resized.textures - held.textures).toBe(8);
+  expect(resized.destroyedTextures - held.destroyedTextures).toBe(8);
   await page
     .getByLabel("MilkDrop preset")
     .setInputFiles(
@@ -178,6 +181,7 @@ const manifest = process.env.WIDMO_MILK_CORPUS;
   const retained = [
     ["echo-circle", "circle"],
     ["vector-grid", "vectors"],
+    ["blur-pyramid", "blur-levels"],
   ].map(([name, directory]) => ({
     name: name!,
     file: new URL("../../../verification/fixtures/" + name + ".milk", import.meta.url).pathname,

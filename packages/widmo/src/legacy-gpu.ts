@@ -20,11 +20,18 @@ export function imageStage(
   kind: "warp" | "comp",
   body: string,
   wrap: boolean,
-  useBlur: boolean,
+  levels: readonly number[],
   imageUrl?: string,
 ): Stage {
+  const useBlur = levels.length > 0;
   const aux = useBlur
-    ? "@group(0) @binding(4) var blurImage:texture_2d<f32>; fn sampleBlur(uv:vec2f)->vec3f{return textureSample(blurImage,linearSampler,uv).rgb;}"
+    ? "@group(0) @binding(7) var blurSampler:sampler;" +
+      levels
+        .map(
+          (level, index) =>
+            `@group(0) @binding(${4 + index}) var blurImage${level}:texture_2d<f32>; fn sampleBlur${level}(uv:vec2f)->vec3f{return textureSample(blurImage${level},blurSampler,uv).rgb;}`,
+        )
+        .join("\n")
     : "";
   const q = Array.from({ length: 32 }, (_, i) => "let m_q" + (i + 1) + "=data[" + i + "];").join(
     "\n",
@@ -34,7 +41,7 @@ export function imageStage(
     addressMode: wrap ? "repeat" : "clamp-to-edge",
     target: kind === "warp" ? "history" : "screen",
     read: kind === "warp" ? "previous" : "current",
-    ...(useBlur ? { auxiliary: "target:blur" as const } : {}),
+    ...(useBlur ? { auxiliary: levels.map((level) => blurTarget(level)) } : {}),
     ...(useBlur && kind === "warp" ? { auxiliaryFrame: "previous" as const } : {}),
     vertices: kind === "warp" ? 32 * 24 * 6 : 3,
     code:
@@ -53,9 +60,10 @@ export function imageStage(
  return vec4f(m_ret,1.);}`,
   };
 }
-export function blurStages(edge: number): Stage[] {
+const blurTarget = (level: number) => `target:blur${level}` as const;
+export function blurStages(edge: number, depth: number): Stage[] {
   const weights = [4, 3.8, 3.5, 2.9, 1.9, 1.2, 0.7, 0.3];
-  const pass = (vertical: boolean): Stage => {
+  const pass = (level: number, vertical: boolean): Stage => {
     const group = vertical ? 4 : 2,
       taps: string[] = [];
     for (let i = 0; i < 8; i += group) {
@@ -67,10 +75,11 @@ export function blurStages(edge: number): Stage[] {
         : "vec2f(" + distance + "/size.x,0.)";
       taps.push("color+= " + (a + b) + "*(tap(uv+" + offset + ")+tap(uv-" + offset + "));");
     }
-    const divisor = vertical ? 4 : 2;
+    const divisor = level === 1 && !vertical ? 2 : 2 ** (level + 1);
+    const horizontal = `target:horizontal${level}` as const;
     return {
-      target: vertical ? "target:blur" : "target:horizontal",
-      read: vertical ? "target:horizontal" : "current",
+      target: vertical ? blurTarget(level) : horizontal,
+      read: vertical ? horizontal : level === 1 ? "current" : blurTarget(level - 1),
       vertices: 3,
       dimensions: (w, h) => [
         Math.max(16, Math.floor((Math.floor(w / divisor) + 3) / 16) * 16),
@@ -81,12 +90,12 @@ export function blurStages(edge: number): Stage[] {
         fullscreen +
         `
  fn tap(uv:vec2f)->vec3f{return textureSample(mainImage,linearSampler,uv).rgb;}
- @fragment fn fragment(v:V)->@location(0) vec4f{let size=vec2f(textureDimensions(mainImage));let uv=v.uv${vertical ? "" : "+vec2f(1.,-1.)/size"};var color=vec3f(0);${taps.join("\n")}
- let fade=${vertical ? "1.-" + edge + "*(1.-saturate(5.*sqrt(min(min(uv.x,uv.y),1.-max(uv.x,uv.y)))))" : "1."};
+ @fragment fn fragment(v:V)->@location(0) vec4f{let size=vec2f(textureDimensions(mainImage));let uv=v.uv${vertical ? "" : level === 1 ? "+vec2f(1.,-1.)/size" : "+vec2f(1.,1.)/size"};var color=vec3f(0);${taps.join("\n")}
+ let fade=${vertical && level === 1 ? "1.-" + edge + "*(1.-saturate(5.*sqrt(min(min(uv.x,uv.y),1.-max(uv.x,uv.y)))))" : "1."};
  return vec4f(color*fade/36.6,1.);}`,
     };
   };
-  return [pass(false), pass(true)];
+  return Array.from({ length: depth }, (_, i) => [pass(i + 1, false), pass(i + 1, true)]).flat();
 }
 export function geometryStage(
   start: number,
