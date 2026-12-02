@@ -11,6 +11,7 @@ export function truncate(value: Value, width: number): string {
 
 const uniformWidths = new Map([
   ["uv_orig", 2],
+  ["aspect", 4],
   ["texsize", 4],
   ["texsize_noise_lq", 4],
   ["rand_frame", 4],

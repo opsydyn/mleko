@@ -39,6 +39,9 @@ export function imageStage(
     if (unitZero && mode !== "MAIN" && mode !== (wrap ? "FW" : "FC")) sampler = "linearSampler";
     return "textureSample(mainImage," + sampler + ",uv)";
   }
+  const aspect = /\bm_aspect\b/.test(body)
+    ? "let aspectXY=params.xy/max(params.x,params.y);let m_aspect=vec4f(aspectXY,1./aspectXY);"
+    : "";
   const useBlur = levels.length > 0;
   const aux = useBlur
     ? "@group(0) @binding(7) var blurSampler:sampler;" +
@@ -97,7 +100,7 @@ export function imageStage(
       `
  fn sampleMain(uv:vec2f)->vec3f{return ${mainSample("MAIN")}.rgb${useBlur ? "*data[32]" : ""};}
  @fragment fn fragment(v:V)->@location(0) vec4f {
- let m_texsize_noise_lq=vec4f(256.,256.,1./256.,1./256.);var m_uv=v.uv${kind === "comp" ? "+.5/params.xy" : ""};let m_uv_orig=v.orig;let m_texsize=vec4f(params.xy,1./params.xy);let m_time=params.z;
+ let m_texsize_noise_lq=vec4f(256.,256.,1./256.,1./256.);var m_uv=v.uv${kind === "comp" ? "+.5/params.xy" : ""};let m_uv_orig=v.orig;let m_texsize=vec4f(params.xy,1./params.xy);let m_time=params.z;${aspect}
  ${randomOffset === undefined ? "" : `let m_rand_frame=vec4f(data[${randomOffset}],data[${randomOffset + 1}],data[${randomOffset + 2}],data[${randomOffset + 3}]);`}
  ${q}
  var m_ret=vec3f(0.);${body}

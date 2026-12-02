@@ -29,8 +29,10 @@ static bool capture(const char* path, int w, int h) {
 }
 
 int main(int argc, char** argv) { @autoreleasepool {
-    if (argc != 3) return 1;
-    constexpr int w = 640, h = 400;
+    const bool portrait = argc == 4 && std::string(argv[3]) == "--portrait";
+    if (argc != 3 && !portrait) return 1;
+    const int w = portrait ? 400 : 640;
+    const int h = portrait ? 640 : 400;
     [NSApplication sharedApplication];
     [NSApp setActivationPolicy:NSApplicationActivationPolicyProhibited];
     const auto rect = NSMakeRect(0,0,w,h);

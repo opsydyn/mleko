@@ -53,6 +53,7 @@ export function translateShader(source: string) {
     "ret",
     "uv",
     "uv_orig",
+    "aspect",
     "time",
     "texsize",
     "texsize_noise_lq",

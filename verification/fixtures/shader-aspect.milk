@@ -1,0 +1,12 @@
+MILKDROP_PRESET_VERSION=201
+PSVERSION_WARP=2
+PSVERSION_COMP=2
+[preset00]
+fWaveAlpha=0
+warp_1=`shader_body {
+warp_2=`ret=float3(aspect.xy,lerp(aspect.z,aspect.w,step(0.25,uv_orig.x)))*0.4;
+warp_3=`}
+comp_1=`shader_body {
+comp_2=`float3 screen=float3(aspect.xy,lerp(aspect.z,aspect.w,step(0.75,uv.x)))*0.32;
+comp_3=`ret=lerp(GetPixel(uv),screen,step(0.5,uv.x));
+comp_4=`}

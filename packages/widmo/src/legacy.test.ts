@@ -317,3 +317,14 @@ it("broadcasts scalar pow operands and scalar x swizzles to their HLSL lane coun
   expect(lower("a.xxx")).toContain("vec3f(m_a)");
   expect(lower("a.r")).not.toContain("m_a . r");
 });
+
+it("exposes aspect as a four-component viewport uniform in warp and composite shaders", () => {
+  const stages = programmableMilk(
+    "[preset00]\nwarp_1=`shader_body {ret=aspect;}\ncomp_1=`shader_body {ret=aspect.wzy;}",
+  ).stages;
+  const warp = stages.find((stage) => stage.target === "history" && stage.read === "previous");
+  const composite = stages.find((stage) => stage.target === "screen");
+  expect(warp?.code).toContain("(m_aspect).xyz");
+  expect(composite?.code).toContain("m_aspect . wzy");
+  for (const stage of [warp, composite]) expect(stage?.code).toContain("let m_aspect=");
+});

@@ -1,6 +1,6 @@
 # Original MilkDrop preset compatibility
 
-The [shader declaration batch](shader-declarations/RESULTS.md) adds nine measured originals, including a new match for *landing on Fractopia*. The [current ledger](shader-declarations/corpus.json) records 133 five-checkpoint matches, 130 rendered originals with visual differences and 289 import errors across the 552 pinned originals.
+The [aspect shader batch](shader-aspect/RESULTS.md) adds eight five-checkpoint matches. The [current ledger](shader-aspect/corpus.json) records 141 matched originals, 135 with measured visual differences and 276 import errors across the 552 pinned files.
 
 The [sampler-coordinate follow-up](sampler-coordinates/RESULTS.md) measures the final two GPU preparation failures. The latest full collection comparison covers [scalar assignments and mixed-width interpolation](shader-conversions/RESULTS.md).
 

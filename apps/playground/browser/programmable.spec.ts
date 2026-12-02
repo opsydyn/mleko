@@ -61,6 +61,60 @@ for (const line of [
   });
 }
 
+test("exposes all four native aspect lanes in both shaders after a live resize", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 960, height: 900 });
+  await page.addInitScript(observeGpu);
+  await page.goto("/?probe&clock=manual");
+  const status = page.getByRole("status");
+  await expect(status).toHaveText("Ready");
+  await page
+    .getByLabel("MilkDrop preset")
+    .setInputFiles(
+      new URL("../../../verification/fixtures/shader-aspect.milk", import.meta.url).pathname,
+    );
+  await expect(status).toHaveText("Loaded shader-aspect.milk");
+  const adapter = await page.evaluate(() => window.widmoProbe.stats);
+  expect(adapter.adapter).toBeTruthy();
+  expect(adapter.fallback).toBe(false);
+  // Native RGB at the centers of the warp.xyz, warp.xyw, composite.xyz and composite.xyw bands.
+  for (const [width, height, colors] of [
+    [
+      640,
+      400,
+      [
+        [102, 64, 102],
+        [102, 64, 163],
+        [82, 51, 82],
+        [82, 51, 131],
+      ],
+    ],
+    [
+      400,
+      640,
+      [
+        [64, 102, 163],
+        [64, 102, 102],
+        [51, 82, 131],
+        [51, 82, 82],
+      ],
+    ],
+  ] as const) {
+    await page.addStyleTag({
+      content: `canvas{position:fixed;left:0;top:0;width:${width}px;height:${height}px}`,
+    });
+    await page.evaluate(() => window.widmoGraph.step());
+    const frame = PNG.sync.read(await page.locator("canvas").screenshot());
+    expect([frame.width, frame.height]).toEqual([width, height]);
+    for (const [band, rgb] of colors.entries()) {
+      const pixel = 4 * ((height / 2) * width + ((2 * band + 1) * width) / 8);
+      for (const [channel, expected] of rgb.entries())
+        expect(Math.abs(frame.data[pixel + channel]! - expected)).toBeLessThanOrEqual(1);
+    }
+  }
+});
+
 test("normalizes the blur kernel before writing half-level colors to feedback targets", async ({
   page,
 }) => {
