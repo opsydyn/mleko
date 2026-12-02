@@ -4,9 +4,16 @@ import { Style, When } from "@pleat/core";
 import { css } from "@pleat/ui";
 import { Schema, Boolean as Bool, Match } from "effect";
 import {
+  Badge,
+  Cabinet,
   Fader,
+  Feet,
+  Grille,
+  Handle,
   JogWheel,
   Inset,
+  kitNames,
+  kits,
   KillSwitch,
   Lcd,
   Legend,
@@ -14,9 +21,12 @@ import {
   materialAttribute,
   Pad,
   Panel,
+  Pilot,
   Section,
+  Valve,
   type Colourway,
   type Finish,
+  type Kit,
   type Material,
 } from "@opsydyn/effect-knobs";
 
@@ -105,7 +115,30 @@ const colourways = [
   "Cream",
   "Teal",
   "Signal",
+  "Ash",
+  "Silver",
 ] as const satisfies ReadonlyArray<Colourway>;
+// The cabinets the deck can be put in. "None" leaves the bare faceplate.
+const cases = ["None", ...kitNames] as const;
+type Case = (typeof cases)[number];
+const caseTitles: Readonly<Record<Case, string>> = {
+  None: "None",
+  Stack: "Stack",
+  RhythmBox: "Rhythm box",
+  FlightCase: "Flight case",
+  MonoSynth: "Mono synth",
+  TapeEcho: "Tape echo",
+  HiFi: "Hi-fi",
+};
+// The top of the case: a pilot lamp, the grille with its badge, and the valves.
+const top = Style.make({ display: "flex", alignItems: "center", gap: "14px" });
+const lampWell = Style.make({ display: "grid", placeItems: "center", width: "30px", flex: "none" });
+const cloth = Style.make({ flex: "1", minWidth: "0", minHeight: "56px" });
+// Room above for the handle and below for the feet, which stand outside the case.
+// The case's edge is kept narrow, so the deck inside keeps the width its displays need.
+const stood = Style.make({ marginTop: "22px", marginBottom: "10px", padding: "16px" });
+// In a case the faceplate gives up its own margin, by as much as the case's edge takes.
+const snug = Style.make({ padding: "12px" });
 // Only the arrangement: the panel itself, its finish and its colour come from surfaces.
 const layout = Style.make({
   display: "grid",
@@ -193,6 +226,7 @@ const Message = UiSchema.TaggedEnum({
   Killed: { killed: Schema.Boolean },
   Finished: { finish: Schema.Literals(finishes) },
   Coloured: { colourway: Schema.Literals(colourways) },
+  Cased: { kit: Schema.Literals(cases) },
 });
 
 const start = (side: Side) => [
@@ -200,6 +234,25 @@ const start = (side: Side) => [
   [`${side}.level`, 0.8] as const,
   [`${side}.tempo`, 0] as const,
 ];
+
+// What choosing a case changes. A case brings the panel that suits it, and the panel can
+// still be changed after; taking the case off leaves the panel as it is.
+const dressed = (kit: Case) =>
+  Match.value(kit).pipe(
+    Match.when("None", () => ({ kit })),
+    Match.orElse((name) => ({
+      kit,
+      colourway: kits[name].colourway,
+      finish: kits[name].finish,
+    })),
+  );
+
+// What is drawn for a case: the bare faceplate for none, and the faceplate in it otherwise.
+const housed = <A, B>(kit: Case, bare: () => A, inCase: (kit: Kit) => B) =>
+  Match.value(kit).pipe(Match.when("None", bare), Match.orElse(inCase));
+// The level the case's pieces follow: nothing while the kill switch is held.
+const heard = (killed: boolean, level: number) =>
+  Bool.match(killed, { onTrue: () => 0, onFalse: () => level });
 
 const Deck = Html.component({
   name: "Deck",
@@ -214,6 +267,7 @@ const Deck = Html.component({
     killed: Schema.Boolean,
     finish: Schema.Literals(finishes),
     colourway: Schema.Literals(colourways),
+    kit: Schema.Literals(cases),
   }),
 }).make({
   init: () => ({
@@ -227,6 +281,7 @@ const Deck = Html.component({
     killed: false,
     finish: "Brushed" as const,
     colourway: "Graphite" as const,
+    kit: "None" as Case,
   }),
   update: {
     Set: ($, { name, value }) => $.evolve({ values: (values) => ({ ...values, [name]: value }) }),
@@ -247,6 +302,7 @@ const Deck = Html.component({
     Killed: ($, { killed }) => $.evolve({ killed }),
     Finished: ($, { finish }) => $.evolve({ finish }),
     Coloured: ($, { colourway }) => $.evolve({ colourway }),
+    Cased: ($, { kit }) => $.evolve(dressed(kit)),
     Cleared: ($, { side, index }) =>
       $.evolve({
         cues: (cues) => ({ ...cues, [side]: cues[side].map((set, at) => set && at !== index) }),
@@ -404,6 +460,7 @@ const Deck = Html.component({
       options: ReadonlyArray<A>,
       current: A,
       message: (option: A) => (typeof Message)["Type"],
+      titles?: Readonly<Record<A, string>>,
     ) =>
       h.div.pipe(css(pickerGroup)).children(
         h.span(title),
@@ -413,63 +470,87 @@ const Deck = Html.component({
             .attrs({ type: "button", "aria-pressed": spelled(name === current) })
             .pipe(css(option))
             .on("click", message(name))
-            .children(name),
+            .children(titles?.[name] ?? name),
         ),
       );
 
     const crossfader = valueOf("crossfader", 0);
+    const board = () =>
+      h.div.pipe(css(layout)).children(
+        deck("A"),
+        Section(h, { title: "Mixer", depth: "Sunk" }).children(
+          h.div.pipe(css(mixer)).children(
+            channel("A"),
+            channel("B"),
+            h.div.pipe(css(cross)).children(
+              Fader(h, {
+                key: "crossfader",
+                props: {
+                  label: "Crossfader",
+                  valueText: balance(crossfader),
+                  value: crossfader,
+                  min: -1,
+                  max: 1,
+                  rest: 0,
+                  taper: "Linear",
+                  feedback: true,
+                  orientation: "Horizontal",
+                  length: 156,
+                },
+                onEmit: set("crossfader"),
+              }),
+              Legend(h, `Crossfader · ${balance(crossfader)}`),
+            ),
+            h.div.pipe(css(kill)).children(
+              h.div.pipe(css(killBox)).children(
+                KillSwitch(h, {
+                  props: { label: "Kill audio" },
+                  onEmit: {
+                    Killed: ({ killed }) => Message.Killed({ killed }),
+                    Armed: () => undefined,
+                  },
+                }),
+              ),
+              Legend(h, killLegend(model.killed)),
+            ),
+          ),
+        ),
+        deck("B"),
+      );
+    // There is no music here, so the two channel faders stand in for it: the case's
+    // grille and valves follow them, and everything goes quiet while the kill is held.
+    const playing = heard(model.killed, (valueOf("A.level", 0) + valueOf("B.level", 0)) / 2);
+    const faceplate = Panel(h, {
+      label: "Full deck",
+      finish: model.finish,
+      colourway: model.colourway,
+    })
+      .attr(materialAttribute, "Matte")
+      .children(board());
+    const cased = (kit: Kit) =>
+      Cabinet(h, { label: "Deck case", kit })
+        .pipe(css(stood))
+        .children(
+          Handle(h, { kit }),
+          Feet(h, { kit }),
+          h.div.pipe(css(top)).children(
+            h.span.pipe(css(lampWell)).children(Pilot(h, { on: !model.killed })),
+            Grille(h, { kit, drive: playing })
+              .pipe(css(cloth))
+              .children(Badge(h, { text: "Widmo", kit })),
+            Valve(h, { glow: playing }),
+          ),
+          faceplate.pipe(css(snug)),
+        );
     return h.div.pipe(css(page)).children(
       h.div.pipe(css(pickers)).children(
+        pick("Case", cases, model.kit, (kit) => Message.Cased({ kit }), caseTitles),
         pick("Colourway", colourways, model.colourway, (colourway) =>
           Message.Coloured({ colourway }),
         ),
         pick("Finish", finishes, model.finish, (finish) => Message.Finished({ finish })),
       ),
-      Panel(h, { label: "Full deck", finish: model.finish, colourway: model.colourway })
-        .attr(materialAttribute, "Matte")
-        .children(
-          h.div.pipe(css(layout)).children(
-            deck("A"),
-            Section(h, { title: "Mixer", depth: "Sunk" }).children(
-              h.div.pipe(css(mixer)).children(
-                channel("A"),
-                channel("B"),
-                h.div.pipe(css(cross)).children(
-                  Fader(h, {
-                    key: "crossfader",
-                    props: {
-                      label: "Crossfader",
-                      valueText: balance(crossfader),
-                      value: crossfader,
-                      min: -1,
-                      max: 1,
-                      rest: 0,
-                      taper: "Linear",
-                      feedback: true,
-                      orientation: "Horizontal",
-                      length: 156,
-                    },
-                    onEmit: set("crossfader"),
-                  }),
-                  Legend(h, `Crossfader · ${balance(crossfader)}`),
-                ),
-                h.div.pipe(css(kill)).children(
-                  h.div.pipe(css(killBox)).children(
-                    KillSwitch(h, {
-                      props: { label: "Kill audio" },
-                      onEmit: {
-                        Killed: ({ killed }) => Message.Killed({ killed }),
-                        Armed: () => undefined,
-                      },
-                    }),
-                  ),
-                  Legend(h, killLegend(model.killed)),
-                ),
-              ),
-            ),
-            deck("B"),
-          ),
-        ),
+      housed(model.kit, () => faceplate, cased),
     );
   },
 });
