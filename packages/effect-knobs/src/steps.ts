@@ -9,6 +9,7 @@ import { present, spelled } from "./decide.ts";
 import { Led } from "./led.ts";
 import { listening } from "./press.ts";
 import { tokens } from "./skin.ts";
+import { surface } from "./surface.ts";
 
 // A row of step keys, as on a drum machine: each step is on or off, and a play
 // position moves along them. Which steps are on and where playback is are the
@@ -113,7 +114,8 @@ const number = Style.make({
   fontFamily: "ui-monospace, monospace",
   fontSize: "9px",
   lineHeight: "1",
-  color: "#8d8f8a",
+  // The panel's own quiet ink, so the numbers read on a pale panel as well as a dark one.
+  color: surface.inkDim,
 });
 
 export type Message = (typeof Message)["Type"];

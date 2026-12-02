@@ -13,18 +13,25 @@ import type { Colourway, Finish } from "./surface.ts";
 // gradients and generated pictures. None copies a maker's product, and a badge carries
 // the caller's own words.
 
-export const coverings = ["Vinyl", "Moulded", "Laminate"] as const;
-export const grilles = ["Weave", "Mesh", "Vents", "Perforated"] as const;
-export const trims = ["Piping", "Stripe", "Extrusion"] as const;
-export const letterings = ["Plate", "Print", "Stencil"] as const;
-export const hardwares = ["Corners", "Screws", "Balls"] as const;
+export const coverings = ["Vinyl", "Moulded", "Laminate", "Shell", "Wood"] as const;
+export const grilles = ["Weave", "Mesh", "Vents", "Perforated", "Glass"] as const;
+export const trims = ["Piping", "Stripe", "Extrusion", "Cheeks", "Bezel"] as const;
+export const letterings = ["Plate", "Print", "Stencil", "Enamel", "Etched"] as const;
+export const hardwares = ["Corners", "Screws", "Balls", "Hex"] as const;
 export type Covering = (typeof coverings)[number];
 export type GrillePattern = (typeof grilles)[number];
 export type Trim = (typeof trims)[number];
 export type Lettering = (typeof letterings)[number];
 export type Hardware = (typeof hardwares)[number];
 
-export const kitNames = ["Stack", "RhythmBox", "FlightCase"] as const;
+export const kitNames = [
+  "Stack",
+  "RhythmBox",
+  "FlightCase",
+  "MonoSynth",
+  "TapeEcho",
+  "HiFi",
+] as const;
 export type Kit = (typeof kitNames)[number];
 
 /** One piece for every slot, and the panel that suits them. */
@@ -69,6 +76,36 @@ export const kits: Readonly<Record<Kit, KitPieces>> = {
     colourway: "Signal",
     finish: "Satin",
   },
+  // A small synthesiser: a grey plastic shell between two wooden end cheeks.
+  MonoSynth: {
+    covering: "Shell",
+    grille: "Vents",
+    trim: "Cheeks",
+    lettering: "Print",
+    hardware: "Screws",
+    colourway: "Ash",
+    finish: "Matte",
+  },
+  // A tape echo: a vinyl-covered box, a green panel, cream enamel lettering.
+  TapeEcho: {
+    covering: "Vinyl",
+    grille: "Perforated",
+    trim: "Bezel",
+    lettering: "Enamel",
+    hardware: "Corners",
+    colourway: "Teal",
+    finish: "Satin",
+  },
+  // Hi-fi separates: a walnut sleeve, an aluminium front, a window of smoked glass.
+  HiFi: {
+    covering: "Wood",
+    grille: "Glass",
+    trim: "Bezel",
+    lettering: "Etched",
+    hardware: "Hex",
+    colourway: "Silver",
+    finish: "Brushed",
+  },
 };
 
 // A generated picture, as an image. The markup is percent-encoded: a style value may
@@ -88,6 +125,18 @@ const pebbled = (frequency: number, height: number, colour: string) =>
       `<feDiffuseLighting surfaceScale='${height}' lighting-color='${colour}'>` +
       `<feDistantLight azimuth='270' elevation='58'/></feDiffuseLighting></filter>` +
       `<rect width='100%' height='100%' filter='url(#p)'/>`,
+  );
+
+// Noise drawn out along the grain and coloured as timber. The frequency is across then
+// down, so a low first number runs the grain sideways.
+const timber = (frequency: string) =>
+  picture(
+    200,
+    200,
+    `<filter id='w' x='0' y='0' width='100%' height='100%'>` +
+      `<feTurbulence type='fractalNoise' baseFrequency='${frequency}' numOctaves='3' seed='7' stitchTiles='stitch'/>` +
+      `<feColorMatrix values='0 0 0 .62 .12 0 0 0 .4 .06 0 0 0 .2 .02 0 0 0 0 1'/></filter>` +
+      `<rect width='100%' height='100%' filter='url(#w)'/>`,
   );
 
 const cabinet = Style.make({
@@ -135,6 +184,23 @@ const coveringStyles: Readonly<Record<Covering, Style.Style>> = {
     )}`,
     boxShadow: "0 30px 50px -30px rgb(0 0 0 / 0.9)",
   }),
+  // Grey plastic from a mould, with the slight sheen it comes out with.
+  Shell: Style.make({
+    borderRadius: "8px",
+    backgroundColor: "#8b9195",
+    backgroundImage: `linear-gradient(180deg, #a9afb3, #767c81), ${pebbled(0.95, 0.5, "#9aa0a4")}`,
+    backgroundBlendMode: "soft-light, normal",
+    boxShadow:
+      "inset 0 1px 0 rgb(255 255 255 / 0.4), inset 0 -1px 0 rgb(0 0 0 / 0.45), 0 24px 40px -26px rgb(0 0 0 / 0.9)",
+  }),
+  // A walnut sleeve, oiled, with the grain running along it.
+  Wood: Style.make({
+    borderRadius: "5px",
+    backgroundColor: "#5a3a1e",
+    backgroundImage: `linear-gradient(180deg, rgb(255 255 255 / 0.1), rgb(0 0 0 / 0.3)), ${timber("0.008 0.22")}`,
+    boxShadow:
+      "inset 0 1px 0 rgb(255 255 255 / 0.18), inset 0 -2px 3px rgb(0 0 0 / 0.5), 0 30px 50px -30px rgb(0 0 0 / 0.9)",
+  }),
 };
 
 const trimStyles: Readonly<Record<Trim, Style.Style>> = {
@@ -171,6 +237,29 @@ const trimStyles: Readonly<Record<Trim, Style.Style>> = {
       borderColor: "#dfe1e4 #a3a6ac #74777d #a3a6ac",
       boxShadow:
         "inset 0 0 0 1px rgb(0 0 0 / 0.65), inset 0 3px 4px rgb(0 0 0 / 0.55), 0 0 0 1px rgb(0 0 0 / 0.6)",
+    }),
+  ),
+  // A wooden end cheek down each side of the case.
+  Cheeks: Style.make({}).pipe(
+    Style.when(When.before, {
+      ...overlay,
+      inset: "0",
+      backgroundImage: `linear-gradient(90deg, rgb(255 255 255 / 0.18), rgb(0 0 0 / 0.35)), linear-gradient(90deg, rgb(255 255 255 / 0.18), rgb(0 0 0 / 0.35)), ${timber("0.3 0.01")}, ${timber("0.3 0.01")}`,
+      backgroundRepeat: "no-repeat, no-repeat, repeat-y, repeat-y",
+      backgroundPosition: "left top, right top, left top, right top",
+      backgroundSize: "14px 100%, 14px 100%, 14px 200px, 14px 200px",
+      boxShadow: "inset 15px 0 0 -14px rgb(0 0 0 / 0.6), inset -15px 0 0 -14px rgb(0 0 0 / 0.6)",
+    }),
+  ),
+  // A thin bright line scribed round what the case frames.
+  Bezel: Style.make({}).pipe(
+    Style.when(When.before, {
+      ...overlay,
+      inset: "14px",
+      borderRadius: "5px",
+      border: "1px solid",
+      borderColor: "#f1f1ee #b9bbbd #7d8084 #b9bbbd",
+      boxShadow: "0 0 0 1px rgb(0 0 0 / 0.5), inset 0 0 0 1px rgb(0 0 0 / 0.35)",
     }),
   ),
 };
@@ -238,6 +327,20 @@ const hardwareStyles: Readonly<Record<Hardware, Style.Style>> = {
             `<circle cx='11' cy='11' r='9' fill='#18191b'/><circle cx='11' cy='11' r='8' fill='url(#m)'/>`,
         ),
         0,
+      ),
+    ),
+  ),
+  // A socket-head bolt at each corner.
+  Hex: Style.make({}).pipe(
+    Style.when(
+      When.after,
+      atCorners(
+        turned(
+          12,
+          `${metal}<circle cx='6' cy='6' r='5.4' fill='#08080a'/><circle cx='6' cy='6' r='4.4' fill='url(#m)'/>` +
+            `<path d='M6 3.4 8.25 4.7V7.3L6 8.6 3.75 7.3V4.7Z' fill='#141517'/>`,
+        ),
+        5,
       ),
     ),
   ),
@@ -317,6 +420,12 @@ const grilleStyles: Readonly<Record<GrillePattern, Style.Style>> = {
         `<circle cx='6' cy='6' r='1.6' fill='#050506'/><path d='M.6 2.6A1.6 1.6 0 0 0 3.4 2.6M4.6 6.6A1.6 1.6 0 0 0 7.4 6.6' fill='none' stroke='#55585e' stroke-width='.5'/>`,
     )}`,
   }),
+  // Smoked glass over a dark window, catching the light in one corner.
+  Glass: Style.make({
+    backgroundColor: "#06080a",
+    backgroundImage:
+      "linear-gradient(155deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.03) 26%, transparent 44%), linear-gradient(180deg, #10151a, #030405)",
+  }),
 };
 
 const badge = Style.make({
@@ -368,6 +477,28 @@ const letteringStyles: Readonly<Record<Lettering, Style.Style>> = {
     color: "#e9e4d4",
     border: "2px solid #e9e4d4",
     opacity: "0.88",
+  }),
+  // Cream enamel, painted on in a slanted hand.
+  Enamel: Style.make({
+    fontFamily: '"Avenir Next", "Gill Sans", ui-sans-serif, system-ui, sans-serif',
+    fontStyle: "italic",
+    fontWeight: "600",
+    fontSize: "16px",
+    letterSpacing: "0.02em",
+    color: "#f2dca4",
+    textShadow: "0 1px 1px rgb(0 0 0 / 0.8)",
+  }),
+  // Thin capitals, wide apart, etched so the light comes through them.
+  Etched: Style.make({
+    fontFamily: '"Avenir Next", "Helvetica Neue", ui-sans-serif, system-ui, sans-serif',
+    fontWeight: "300",
+    fontSize: "13px",
+    letterSpacing: "0.5em",
+    // The last letter's spacing would otherwise push the word off centre.
+    paddingLeft: "0.5em",
+    textTransform: "uppercase",
+    color: "#dfe3e6",
+    textShadow: "0 0 6px rgb(190 215 235 / 0.55)",
   }),
 };
 

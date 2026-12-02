@@ -24,6 +24,8 @@ const colourways = [
   "Cream",
   "Teal",
   "Signal",
+  "Ash",
+  "Silver",
 ] as const satisfies ReadonlyArray<Colourway>;
 const depths = ["Raised", "Flush", "Sunk"] as const satisfies ReadonlyArray<Depth>;
 

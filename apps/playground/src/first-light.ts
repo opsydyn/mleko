@@ -120,6 +120,8 @@ const colourways = [
   "Cream",
   "Teal",
   "Signal",
+  "Ash",
+  "Silver",
 ] as const satisfies ReadonlyArray<Colourway>;
 const finishes = ["Brushed", "Satin", "Matte"] as const satisfies ReadonlyArray<Finish>;
 // The cabinets the transport can be put in. "None" leaves the bare panel.
@@ -129,6 +131,9 @@ const caseTitles: Readonly<Record<(typeof cases)[number], string>> = {
   Stack: "Stack",
   RhythmBox: "Rhythm box",
   FlightCase: "Flight case",
+  MonoSynth: "Mono synth",
+  TapeEcho: "Tape echo",
+  HiFi: "Hi-fi",
 };
 // A narrow grille along the top of the case, so the picture above keeps its height.
 const strip = Style.make({ minHeight: "44px" });

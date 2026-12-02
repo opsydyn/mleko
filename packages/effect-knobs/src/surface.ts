@@ -24,7 +24,7 @@ export const surface = Token.make(
 );
 
 export type Finish = "Brushed" | "Satin" | "Matte";
-export type Colourway = "Graphite" | "Cream" | "Teal" | "Signal";
+export type Colourway = "Graphite" | "Cream" | "Teal" | "Signal" | "Ash" | "Silver";
 export type Depth = "Raised" | "Flush" | "Sunk";
 
 // A tile of generated noise, as an image. The frequency is across then down, so a low
@@ -90,6 +90,24 @@ const colourways: Readonly<
     ink: "#ece9e1",
     inkDim: "#8a8a86",
     accent: "#ff2d2d",
+  },
+  // Grey moulded plastic, as a small synthesiser is cased in.
+  Ash: {
+    base: "#9aa0a4",
+    lit: "#b3b9bd",
+    shade: "#7f858a",
+    ink: "#17181a",
+    inkDim: "#3f4347",
+    accent: "#e23b2e",
+  },
+  // Bare aluminium, as on the front of a hi-fi amplifier.
+  Silver: {
+    base: "#cfd1d4",
+    lit: "#eceded",
+    shade: "#a9acb1",
+    ink: "#1a1b1d",
+    inkDim: "#575a5f",
+    accent: "#ffb000",
   },
 };
 

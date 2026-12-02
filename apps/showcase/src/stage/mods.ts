@@ -68,7 +68,14 @@ const bench = Style.make({
   alignItems: "start",
 });
 
-const titles = { Stack: "Stack", RhythmBox: "Rhythm box", FlightCase: "Flight case" } as const;
+const titles = {
+  Stack: "Stack",
+  RhythmBox: "Rhythm box",
+  FlightCase: "Flight case",
+  MonoSynth: "Mono synth",
+  TapeEcho: "Tape echo",
+  HiFi: "Hi-fi",
+} as const;
 
 const Message = UiSchema.TaggedEnum({
   Driven: { drive: Schema.Number },
