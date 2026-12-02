@@ -18,6 +18,9 @@ import { openGraphSession } from "@widmo/webgpu";
 import {
   estimateBeatOffset,
   estimateBpm,
+  trackBeats,
+  beatSpanAt,
+  type BeatSpan,
   levelGain,
   localTrack,
   lowBand,
@@ -524,6 +527,8 @@ export const showFirstLight = (
     let bpm: number | undefined,
       // Seconds into the track that a beat falls on.
       beatOffset = 0,
+      // The beat as it goes through the track, where it could be followed.
+      beats: ReadonlyArray<BeatSpan> = [],
       shownTenth = -1;
     // The record goes on settling for a moment after the last movement of the wheel.
     const handLingerMs = 250;
@@ -601,6 +606,14 @@ export const showFirstLight = (
     });
     // Once a frame: measure what was just played. A needle that has not moved is playing
     // nothing, so the meters fall away instead of holding their last reading.
+    // Whether the lamp is lit at `seconds`: by the beat as followed through the track,
+    // or, where it could not be followed, by one beat and the track's tempo overall.
+    const onBeat = (seconds: number, overall: number) => {
+      const span = beatSpanAt(beats, seconds);
+      return span === undefined
+        ? beatLit(seconds - beatOffset, overall)
+        : beatLit(seconds - span.beat, span.bpm);
+    };
     function meter(now: number) {
       meterFrame = closed ? undefined : requestAnimationFrame(meter);
       const delta = meterTime === 0 ? 16 : Math.min(100, now - meterTime);
@@ -629,10 +642,7 @@ export const showFirstLight = (
         heard.bass = meterFall(heard.bass, Math.min(1, lowBand(meterPcm, 48000) * gain * 2), delta);
         // Only a track has a tempo and a place in it to keep time by.
         heard.beat =
-          !lineIn &&
-          track !== undefined &&
-          bpm !== undefined &&
-          beatLit(track.position() - beatOffset, bpm);
+          !lineIn && track !== undefined && bpm !== undefined && onBeat(track.position(), bpm);
       } else {
         heard.bass = meterFall(heard.bass, 0, delta);
         heard.beat = false;
@@ -698,11 +708,13 @@ export const showFirstLight = (
         trackName = file.name;
         // No steady beat, as in speech or a held tone, leaves the tempo blank.
         bpm = estimateBpm(decoded.getChannelData(0), decoded.sampleRate);
-        // Where the beat falls, so the lamp is on it and not merely in time with it.
+        // Where the beat falls, so the lamp is on it and not merely in time with it: once
+        // for the whole track, and again every few seconds as the track goes, since one
+        // tempo taken as fixed drifts off the music.
+        const mono = decoded.getChannelData(0);
         beatOffset =
-          bpm === undefined
-            ? 0
-            : (estimateBeatOffset(decoded.getChannelData(0), decoded.sampleRate, bpm) ?? 0);
+          bpm === undefined ? 0 : (estimateBeatOffset(mono, decoded.sampleRate, bpm) ?? 0);
+        beats = bpm === undefined ? [] : trackBeats(mono, decoded.sampleRate, bpm);
         // One column for about every other pixel of a wide window.
         shape = envelope(decoded.getChannelData(0), waveColumns);
         session.reset();

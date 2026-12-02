@@ -179,3 +179,179 @@ export function estimateBeatOffset(
   const phase = ((centre % period) + period) % period;
   return Math.round((phase / rate) * 1000) / 1000;
 }
+
+// Following the beat through a track. One tempo and one beat, taken as fixed, drift off
+// the music: the tempo is only known to a tenth, and tracks change. So the track is
+// listened to in short overlapping stretches, each giving the tempo and a beat near its
+// middle, and each trusted only for the few seconds around that middle.
+
+/** The tempo over a stretch of a track, and a time a beat falls on within it. */
+export interface BeatSpan {
+  /** The time in the track from which this holds, until the next span's. */
+  readonly from: number;
+  readonly bpm: number;
+  /** A time, in seconds, that a beat falls on. Beats come every `60 / bpm` from it. */
+  readonly beat: number;
+}
+
+const stretchSeconds = 12;
+const stepSeconds = 6;
+// A stretch this much quieter than the track's loudest is a break, not a beat.
+const quiet = 0.05;
+// How far the tempo is looked for either side of the last one, and how finely.
+const reach = 0.08;
+const coarse = 0.004;
+const fine = 0.0005;
+// Share of the hits on the beat at which the tempo near the last one is taken without
+// looking further afield.
+const sure = 0.5;
+// How much better a tempo from further afield must fit to be taken over one nearby.
+const better = 1.25;
+
+interface Hit {
+  readonly frame: number;
+  readonly weight: number;
+}
+interface Fit {
+  readonly bpm: number;
+  /** The share of the hits that fall on the beat. */
+  readonly share: number;
+  /** How far into its beat the gathering of hits is, in frames. */
+  readonly phase: number;
+}
+
+// How well `hits` keep a beat of `bpm`: where in the beat most of them gather, and how
+// much of the hitting is there. `width` is how many frames either side count as there.
+function fit(hits: ReadonlyArray<Hit>, total: number, rate: number, bpm: number, width: number) {
+  const period = (rate * 60) / bpm;
+  const bins = Math.ceil(period);
+  const weight = new Float32Array(bins);
+  for (const hit of hits) weight[Math.min(bins - 1, Math.floor(hit.frame % period))]! += hit.weight;
+  let best = 0;
+  let top = -1;
+  let sum = 0;
+  for (let near = -width; near <= width; near++) sum += weight[(near + bins) % bins]!;
+  for (let bin = 0; bin < bins; bin++) {
+    if (sum > top) {
+      top = sum;
+      best = bin;
+    }
+    sum += weight[(bin + width + 1) % bins]! - weight[(bin - width + bins) % bins]!;
+  }
+  // The middle of the gathering, measured round the beat.
+  let lean = 0;
+  let mass = 0;
+  for (const hit of hits) {
+    let from = (hit.frame % period) - (best + 0.5);
+    if (from > period / 2) from -= period;
+    if (from < -period / 2) from += period;
+    if (Math.abs(from) > width + 0.5) continue;
+    lean += hit.weight * from;
+    mass += hit.weight;
+  }
+  const centre = best + 0.5 + (mass === 0 ? 0 : lean / mass);
+  return { bpm, share: top / total, phase: ((centre % period) + period) % period };
+}
+
+// The tempo within `reach` of `around` that the hits keep best, found coarsely and then
+// finely. Among tempos that fit as well as each other, the one nearest `around`.
+function nearest(hits: ReadonlyArray<Hit>, total: number, rate: number, around: number): Fit {
+  const sweep = (centre: number, span: number, step: number, width: number) => {
+    let best = fit(hits, total, rate, centre, width);
+    for (let off = step; off <= span + 1e-9; off += step) {
+      for (const bpm of [centre * (1 + off), centre * (1 - off)]) {
+        const next = fit(hits, total, rate, bpm, width);
+        if (next.share > best.share + 1e-6) best = next;
+      }
+    }
+    return best;
+  };
+  const roughly = sweep(around, reach, coarse, spread);
+  const closely = sweep(roughly.bpm, coarse, fine, 1);
+  return fit(hits, total, rate, closely.bpm, spread);
+}
+
+// A tempo twice or half the last is the same beat counted differently, not a change.
+const sameBeat = (bpm: number, last: number) =>
+  [0.5, 2].some((times) => Math.abs(bpm / (last * times) - 1) < 0.04);
+
+/**
+ * The beat of a track as it goes: spans in order, each with the tempo and a beat that
+ * hold from its `from` to the next. `bpm` is the track's tempo overall, as `estimateBpm`
+ * gives it, and is where the listening starts. Empty where there is no beat to follow.
+ */
+export function trackBeats(
+  samples: Float32Array,
+  sampleRate: number,
+  bpm: number,
+): ReadonlyArray<BeatSpan> {
+  if (!Number.isFinite(bpm) || bpm <= 0) return [];
+  if (samples.length < minSeconds * sampleRate) return [];
+  const hop = Math.round(sampleRate / framesPerSecond);
+  const rate = sampleRate / hop;
+  const frames = Math.floor(samples.length / hop);
+  const level = new Float32Array(frames);
+  let loudest = 0;
+  for (let frame = 0; frame < frames; frame++) {
+    let sum = 0;
+    const from = frame * hop;
+    for (let i = 0; i < hop; i++) sum += samples[from + i]! ** 2;
+    level[frame] = Math.sqrt(sum / hop);
+    loudest = Math.max(loudest, level[frame]!);
+  }
+  if (loudest < 1e-4) return [];
+
+  const stretch = Math.round(stretchSeconds * rate);
+  const step = Math.round(stepSeconds * rate);
+  const spans: Array<BeatSpan> = [];
+  let last = bpm;
+  for (let start = 0; start + minSeconds * rate <= frames; start += step) {
+    const end = Math.min(frames, start + stretch);
+    let peak = 0;
+    for (let frame = start; frame < end; frame++) peak = Math.max(peak, level[frame]!);
+    if (peak < quiet * loudest) continue;
+    const hits: Array<Hit> = [];
+    let total = 0;
+    for (let frame = Math.max(1, start); frame < end; frame++) {
+      const rise = level[frame]! - level[frame - 1]!;
+      if (rise > gate * peak) {
+        hits.push({ frame, weight: rise });
+        total += rise;
+      }
+    }
+    if (total === 0) continue;
+
+    let found = nearest(hits, total, rate, last);
+    if (found.share < sure) {
+      // Not clearly the last tempo: listen to this stretch afresh, as after a cut.
+      const afresh = estimateBpm(samples.subarray(start * hop, end * hop), sampleRate);
+      if (afresh !== undefined && !sameBeat(afresh, last)) {
+        const other = nearest(hits, total, rate, afresh);
+        if (other.share > found.share * better) found = other;
+      }
+    }
+    if (found.share < onBeat) continue;
+    last = found.bpm;
+
+    // The beat nearest the middle of the stretch, where this tempo is most to be trusted.
+    const period = (rate * 60) / found.bpm;
+    const middle = (start + end) / 2;
+    const beat = found.phase + Math.round((middle - found.phase) / period) * period;
+    spans.push({
+      from: spans.length === 0 ? 0 : (start + step / 2) / rate,
+      bpm: Math.round(found.bpm * 100) / 100,
+      beat: Math.round((beat / rate) * 1000) / 1000,
+    });
+  }
+  return spans;
+}
+
+/** The span that holds at `seconds`. Before the first, the first, counted backwards. */
+export function beatSpanAt(spans: ReadonlyArray<BeatSpan>, seconds: number): BeatSpan | undefined {
+  let held = spans[0];
+  for (const span of spans) {
+    if (span.from > seconds) break;
+    held = span;
+  }
+  return held;
+}
