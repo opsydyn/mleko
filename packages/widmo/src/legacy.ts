@@ -6,6 +6,7 @@ import {
   motionStage,
   motionNames,
   motionMapStage,
+  blurExtent,
   blurStages,
   borderStage,
   borderStart,
@@ -224,8 +225,14 @@ export function programmableMilk(
       q.forEach((key, i) => {
         out[i] = f[key] ?? 0;
       });
-      // Native blur allocation interrupts the first history draw after a resize.
-      out[32] = Number(!blur || (lastWidth === w && lastHeight === h));
+      // projectM loses the history binding when its first blur framebuffer changes size.
+      const blurResized =
+        blur &&
+        (lastWidth !== w || lastHeight !== h) &&
+        (lastWidth === 0 ||
+          blurExtent(w, 2, 16) !== blurExtent(lastWidth, 2, 16) ||
+          blurExtent(h, 2, 4) !== blurExtent(lastHeight, 2, 4));
+      out[32] = Number(!blurResized);
       lastWidth = w;
       lastHeight = h;
       u[0] = w;

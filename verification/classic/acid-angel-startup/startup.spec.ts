@@ -2,8 +2,8 @@ import { expect, test } from "@playwright/test";
 import { readFile, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { PNG } from "pngjs";
-import { observeGpu } from "./gpu-probe";
-import { compare } from "./pixels";
+import { observeGpu } from "../../../apps/playground/browser/gpu-probe";
+import { compare } from "../../../apps/playground/browser/pixels";
 
 const preset = process.env.WIDMO_STAGE_PRESET!;
 const native = process.env.WIDMO_NATIVE_DIR!;

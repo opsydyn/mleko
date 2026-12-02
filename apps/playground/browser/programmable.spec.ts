@@ -361,3 +361,40 @@ const manifest = process.env.WIDMO_MILK_CORPUS;
       },
     );
 }
+
+for (const blur of [true, false]) {
+  test("matches native border history on startup and resize, blur " + blur, async ({ page }) => {
+    await page.addInitScript(observeGpu);
+    await page.goto("/?probe&clock=manual");
+    await expect(page.getByRole("status")).toHaveText("Ready");
+    await page.addStyleTag({
+      content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}",
+    });
+    const authored = readFileSync(
+      new URL("../../../verification/fixtures/border-allocation.milk", import.meta.url),
+      "utf8",
+    );
+    const source = blur ? authored : authored.replace(" + 0.0*GetBlur1(uv)", "");
+    await page.getByLabel("MilkDrop preset").setInputFiles({
+      name: "border.milk",
+      mimeType: "text/plain",
+      buffer: Buffer.from(source),
+    });
+    await expect(page.getByRole("status")).toHaveText("Loaded border.milk");
+    expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+    const widths = [640, 640, 512, 512, 513, 513];
+    // Native corner red levels. The last resize preserves the rounded blur framebuffer size.
+    const red = blur ? [0, 128, 0, 128, 128, 191] : [128, 191, 128, 191, 128, 191];
+    for (const [i, width] of widths.entries()) {
+      if (i > 0)
+        await page.evaluate((w) => {
+          document.querySelector("canvas")!.style.width = w + "px";
+          window.widmoGraph.step();
+        }, width);
+      expect(await page.evaluate(() => window.widmoGraph.stats().tick)).toBe(i + 1);
+      const image = PNG.sync.read(await page.locator("canvas").screenshot());
+      expect(image.width).toBe(width);
+      expect.soft([...image.data.subarray(0, 3)], "frame " + (i + 1)).toEqual([red[i], 0, 0]);
+    }
+  });
+}

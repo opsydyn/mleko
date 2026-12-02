@@ -105,6 +105,9 @@ export function imageStage(
   };
 }
 const blurTarget = (level: number) => `target:blur${level}` as const;
+export const blurExtent = (size: number, divisor: number, alignment: number) =>
+  Math.max(16, Math.floor((Math.floor(size / divisor) + 3) / alignment) * alignment);
+
 export function blurStages(edge: number, depth: number): Stage[] {
   const weights = [4, 3.8, 3.5, 2.9, 1.9, 1.2, 0.7, 0.3];
   const pass = (level: number, vertical: boolean): Stage => {
@@ -125,10 +128,7 @@ export function blurStages(edge: number, depth: number): Stage[] {
       target: vertical ? blurTarget(level) : horizontal,
       read: vertical ? horizontal : level === 1 ? "current" : blurTarget(level - 1),
       vertices: 3,
-      dimensions: (w, h) => [
-        Math.max(16, Math.floor((Math.floor(w / divisor) + 3) / 16) * 16),
-        Math.max(16, Math.floor((Math.floor(h / divisor) + 3) / 4) * 4),
-      ],
+      dimensions: (w, h) => [blurExtent(w, divisor, 16), blurExtent(h, divisor, 4)],
       code:
         bindings +
         fullscreen +
@@ -227,6 +227,7 @@ export const borderStage: Stage = {
     fullscreen +
     `
 @fragment fn fragment(v:V)->@location(0) vec4f{
+ if(data[32]==0.){discard;}
  let k=${borderStart}u;let xy=abs(2.*v.uv-1.);let edge=max(xy.x,xy.y);let outer=1.-data[k];
  if(edge>=outer){return vec4f(data[k+2u],data[k+3u],data[k+4u],data[k+5u]);}
  if(edge>=outer-data[k+1u]){return vec4f(data[k+6u],data[k+7u],data[k+8u],data[k+9u]);}

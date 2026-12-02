@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { observeGpu } from "./gpu-probe";
+import { observeGpu } from "../../../apps/playground/browser/gpu-probe";
 
 function summarize(before: Buffer, after: Buffer) {
   expect(before.length).toBe(640 * 400 * 4);

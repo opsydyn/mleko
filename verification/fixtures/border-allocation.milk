@@ -1,0 +1,14 @@
+MILKDROP_PRESET_VERSION=201
+PSVERSION_WARP=2
+PSVERSION_COMP=2
+[preset00]
+fWaveAlpha=0
+ob_size=0.1
+ob_r=1
+ob_a=0.5
+warp_1=`shader_body {
+warp_2=`ret=tex2D(sampler_fw_main,uv_orig).rgb;
+warp_3=`}
+comp_1=`shader_body {
+comp_2=`ret=tex2D(sampler_fw_main,uv).rgb + 0.0*GetBlur1(uv);
+comp_3=`}
