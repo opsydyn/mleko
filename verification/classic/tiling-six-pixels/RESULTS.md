@@ -45,7 +45,7 @@ We checked the SHA-256 and importer outcome of all 552 originals against the [pr
 
 All 1,555 checkpoints retained their previous pass or fail outcome. 1,087 passed and 468 fell outside tolerance. The ledger remains at **163 matches, 148 visual divergences and 241 import errors**. [All 552 outcomes](corpus.json)
 
-The corrected build passed strict TypeScript, lint, formatting, dead-code checks, 385 unit tests and all 44 standard hardware browser cases. The separate 120-frame hardware comparison passed. Every one of the 311 playable originals produced five measured checkpoints in the ledger. The completed runs recorded zero skipped cases. The native collateral captures logged 41 texture-unit warnings. Every requested checkpoint produced an image.
+The corrected build passed strict TypeScript, lint, formatting and 385 unit tests. All 43 standard hardware browser cases and the external target case passed. The separate 120-frame hardware comparison also passed. The dead-code run on the build checkout preceded inclusion of the two standalone diagnostic scripts. The [outline follow-up](../tiling-outlines/RESULTS.md) registered and checked those commands in the integrated evidence tree. Every one of the 311 playable originals produced five measured checkpoints in the ledger. The completed runs recorded zero skipped cases. The native collateral captures logged 41 texture-unit warnings. Every requested checkpoint produced an image.
 
 ## Reproduction
 

@@ -1,0 +1,47 @@
+diff --git a/packages/widmo/src/legacy-gpu.ts b/packages/widmo/src/legacy-gpu.ts
+index 54c005a..37f11e9 100644
+--- a/packages/widmo/src/legacy-gpu.ts
++++ b/packages/widmo/src/legacy-gpu.ts
+@@ -212,6 +212,20 @@ export function outlineStage(
+   additive: boolean,
+   thick = false,
+ ): Stage {
++  const experiment=(globalThis as typeof globalThis & { outlineVariant?:string; outlineFrames?:number[] });
++  const variant=(experiment.outlineVariant??"original").split("+");
++  const modes=experiment.outlineFrames??[];
++  const condition=modes.length?modes.map(n=>"abs(params.z-"+(n+1)+ "./60.)<.00001").join(" || "):"true";
++  const base=variant.includes("direct")?"clamp(1.-abs(dot((v.pos.xy-v.origin)*vec2f(1,-1),v.norm)),0.,1.)":"level";
++  let coverage=base;
++  for (const [name,expression] of Object.entries({
++    round8:"round(C*255.)/255.",floor8:"floor(C*255.)/255.",floor256:"min(255.,floor(C*256.))/255.",
++    round256:"round(C*256.)/256.",floor256over256:"floor(C*256.)/256.",ceil8:"ceil(C*255.)/255.",
++    half:"unpack2x16float(pack2x16float(vec2f(C,0.))).x",
++    round128:"round(C*128.)/128.",floor128:"floor(C*128.)/128.",
++    round16:"round(C*65535.)/65535.",round4:"round(C*15.)/15."}))
++    if (variant.includes(name))coverage=expression.replaceAll("C",base);
++  const quant = variant.includes("roundColor")?"round(v.color.rgb*255.)/255.":variant.includes("floorColor")?"floor(v.color.rgb*255.)/255.":"v.color.rgb";
+   return {
+     target: "history",
+     read: "none",
+@@ -221,15 +235,17 @@ export function outlineStage(
+     code:
+       bindings +
+       `
+- struct Edge{@builtin(position) pos:vec4f,@location(0) color:vec4f,@location(1) offset:f32}
++ struct Edge{@builtin(position) pos:vec4f,@location(0) color:vec4f,@location(1) offset:f32,@location(2) @interpolate(flat) origin:vec2f,@location(3) @interpolate(flat) norm:vec2f}
+  @vertex fn vertex(@builtin(vertex_index) id:u32,@builtin(instance_index) copy:u32)->Edge{
+  let k=${start}u+(id/6u)*12u;
+- let a=vec2f(data[k],data[k+1u]);let b=vec2f(data[k+6u],data[k+7u]);
++ var a=vec2f(data[k],data[k+1u]);var b=vec2f(data[k+6u],data[k+7u]);
++ ${variant.includes("snap8")?"a=(round((a*.5+.5)*params.xy*256.)/(params.xy*256.)-.5)*2.; b=(round((b*.5+.5)*params.xy*256.)/(params.xy*256.)-.5)*2.;":""}
++ ${variant.includes("floorSnap8")?"a=(floor((a*.5+.5)*params.xy*256.)/(params.xy*256.)-.5)*2.; b=(floor((b*.5+.5)*params.xy*256.)/(params.xy*256.)-.5)*2.;":""}
+  let delta=(b-a)*params.xy;let normal=vec2f(-delta.y,delta.x)/max(length(delta),.00001);
+  let corners=array<vec2f,6>(vec2f(0,-1),vec2f(1,-1),vec2f(0,1),vec2f(1,-1),vec2f(1,1),vec2f(0,1));let corner=corners[id%6u];
+  let shift=vec2f(f32(copy==1u||copy==2u),-f32(copy>=2u));
+- return Edge(vec4f(mix(a,b,corner.x)+(shift+2.*normal*corner.y)/params.xy,0,1),vec4f(data[k+2u],data[k+3u],data[k+4u],data[k+5u]),corner.y);}
+- @fragment fn fragment(v:Edge)->@location(0) vec4f{return vec4f(v.color.rgb,v.color.a*data[32]*(1.-abs(v.offset)));}
++ return Edge(vec4f(mix(a,b,corner.x)+(shift+2.*normal*corner.y)/params.xy,0,1),vec4f(data[k+2u],data[k+3u],data[k+4u],data[k+5u]),corner.y,vec2f((a.x*.5+.5)*params.x,(.5-a.y*.5)*params.y)+vec2f(shift.x,-shift.y)*.5,normal);}
++ @fragment fn fragment(v:Edge)->@location(0) vec4f{let level=1.-abs(v.offset);return vec4f(${quant},v.color.a*data[32]*select(level,${coverage},${condition}));}
+  `,
+   };
+ }

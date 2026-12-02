@@ -1,6 +1,6 @@
 # Original MilkDrop preset compatibility
 
-The warp mesh precision correction restores two of the six frame-60 outliers in *tiling the tube* exactly. All 311 playable originals were replayed against native projectM. Across 552 originals the ledger records 163 five-checkpoint matches, 148 visual divergences and 241 import errors. [Six-pixel trace and replay](tiling-six-pixels/RESULTS.md) · [Current ledger](tiling-six-pixels/corpus.json) · [Previous composite sampler comparison](composite-sampler-seam/RESULTS.md)
+The shape-outline correction brings the last four frame-60 outliers in *tiling the tube* inside tolerance. All 137 affected originals completed their five projectM checkpoints. Across 552 originals the ledger records 163 five-checkpoint matches, 148 visual divergences and 241 import errors. [Outline coverage and replays](tiling-outlines/RESULTS.md) · [Current ledger](tiling-outlines/corpus.json) · [Previous warp mesh correction](tiling-six-pixels/RESULTS.md)
 
 The [sampler-coordinate follow-up](sampler-coordinates/RESULTS.md) measures the final two GPU preparation failures. The latest full collection comparison covers [scalar assignments and mixed-width interpolation](shader-conversions/RESULTS.md).
 

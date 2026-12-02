@@ -1,0 +1,23 @@
+MILKDROP_PRESET_VERSION=201
+PSVERSION_WARP=2
+PSVERSION_COMP=2
+[preset00]
+fWaveAlpha=0
+warp=0
+zoom=1
+shapecode_0_enabled=1
+shapecode_0_sides=4
+shapecode_0_num_inst=64
+shapecode_0_thickOutline=1
+shapecode_0_rad=0.071
+shapecode_0_a=0
+shapecode_0_a2=0
+shapecode_0_border_r=1
+shapecode_0_border_g=0
+shapecode_0_border_b=0.7
+shapecode_0_border_a=1
+shape_0_per_frame1=x=(40+80*(instance%8)+(instance+.25)/67)/640;
+shape_0_per_frame2=y=1-(25+50*int(instance/8)+(instance+.5)/71)/400;
+shape_0_per_frame3=ang=.27+.17*(instance%8)+.02*sin(time);
+warp_1=`shader_body {ret=float3(0,1,0.2627451);}
+comp_1=`shader_body {ret=tex2D(sampler_pc_main,uv-.5*texsize.zw).rgb;}

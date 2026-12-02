@@ -1,0 +1,270 @@
+[
+  {
+    "variant": "direct",
+    "preset": "rotated-thick",
+    "sha256": "22dc98a0b0d8108df83c452ee327dfe394fde851fcd3c09cc5304727bb8d0bc1",
+    "frames": {
+      "1": {
+        "mae": 0.6870208333333333,
+        "changed": 0.01721875,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1,
+        "differentPixels": 10512,
+        "max": 249
+      },
+      "30": {
+        "mae": 0.68645703125,
+        "changed": 0.01729296875,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1,
+        "differentPixels": 10488,
+        "max": 243
+      },
+      "60": {
+        "mae": 0.6837565104166666,
+        "changed": 0.01698828125,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1,
+        "differentPixels": 10463,
+        "max": 250
+      },
+      "90": {
+        "mae": 0.6837877604166667,
+        "changed": 0.01688671875,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1,
+        "differentPixels": 10387,
+        "max": 251
+      },
+      "120": {
+        "mae": 0.6866184895833334,
+        "changed": 0.01694921875,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1,
+        "differentPixels": 10461,
+        "max": 250
+      }
+    }
+  },
+  {
+    "variant": "direct",
+    "preset": "rotated-thin",
+    "sha256": "a0dc04f5f6163adc5d87af3788e3c8ae3376d3439750babd72c899e80d313593",
+    "frames": {
+      "1": {
+        "mae": 0.5140234375,
+        "changed": 0.01386328125,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1,
+        "differentPixels": 9743,
+        "max": 224
+      },
+      "30": {
+        "mae": 0.5128489583333333,
+        "changed": 0.014015625,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1,
+        "differentPixels": 9712,
+        "max": 223
+      },
+      "60": {
+        "mae": 0.50737109375,
+        "changed": 0.01386328125,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1,
+        "differentPixels": 9678,
+        "max": 242
+      },
+      "90": {
+        "mae": 0.5032291666666666,
+        "changed": 0.0137734375,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1,
+        "differentPixels": 9599,
+        "max": 249
+      },
+      "120": {
+        "mae": 0.5062265625,
+        "changed": 0.013875,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1,
+        "differentPixels": 9654,
+        "max": 244
+      }
+    }
+  },
+  {
+    "variant": "original",
+    "preset": "rotated-thick",
+    "sha256": "22dc98a0b0d8108df83c452ee327dfe394fde851fcd3c09cc5304727bb8d0bc1",
+    "frames": {
+      "1": {
+        "mae": 0.68718359375,
+        "changed": 0.01724609375,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1,
+        "differentPixels": 10523,
+        "max": 249
+      },
+      "30": {
+        "mae": 0.6865598958333333,
+        "changed": 0.017296875,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1,
+        "differentPixels": 10489,
+        "max": 243
+      },
+      "60": {
+        "mae": 0.6836588541666667,
+        "changed": 0.016984375,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1,
+        "differentPixels": 10453,
+        "max": 249
+      },
+      "90": {
+        "mae": 0.6835403645833333,
+        "changed": 0.0168984375,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1,
+        "differentPixels": 10361,
+        "max": 251
+      },
+      "120": {
+        "mae": 0.6867330729166666,
+        "changed": 0.01697265625,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1,
+        "differentPixels": 10442,
+        "max": 250
+      }
+    }
+  },
+  {
+    "variant": "original",
+    "preset": "rotated-thin",
+    "sha256": "a0dc04f5f6163adc5d87af3788e3c8ae3376d3439750babd72c899e80d313593",
+    "frames": {
+      "1": {
+        "mae": 0.513984375,
+        "changed": 0.01385546875,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1,
+        "differentPixels": 9712,
+        "max": 224
+      },
+      "30": {
+        "mae": 0.51310546875,
+        "changed": 0.01404296875,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1,
+        "differentPixels": 9697,
+        "max": 223
+      },
+      "60": {
+        "mae": 0.5074427083333334,
+        "changed": 0.01384375,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1,
+        "differentPixels": 9649,
+        "max": 242
+      },
+      "90": {
+        "mae": 0.50306640625,
+        "changed": 0.01375390625,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1,
+        "differentPixels": 9564,
+        "max": 249
+      },
+      "120": {
+        "mae": 0.5063072916666667,
+        "changed": 0.01388671875,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1,
+        "differentPixels": 9647,
+        "max": 244
+      }
+    }
+  }
+]

@@ -1,0 +1,85 @@
+{
+  "format": "RGBA32F",
+  "blendEnabled": false,
+  "original": [
+    {
+      "frame": 52,
+      "x": 556,
+      "y": 4,
+      "nativeAlpha": 0.0957641602,
+      "endpointCoverage": 0.09594479999999805
+    },
+    {
+      "frame": 57,
+      "x": 564,
+      "y": 12,
+      "nativeAlpha": 0.328796387,
+      "endpointCoverage": 0.32899479999999315
+    },
+    {
+      "frame": 57,
+      "x": 565,
+      "y": 12,
+      "nativeAlpha": 0.328857422,
+      "endpointCoverage": 0.32899479999999315
+    },
+    {
+      "frame": 57,
+      "x": 566,
+      "y": 12,
+      "nativeAlpha": 0.328857422,
+      "endpointCoverage": 0.32899479999999315
+    },
+    {
+      "frame": 58,
+      "x": 584,
+      "y": 13,
+      "nativeAlpha": 0.673553467,
+      "endpointCoverage": 0.6738544000000068
+    },
+    {
+      "frame": 58,
+      "x": 585,
+      "y": 13,
+      "nativeAlpha": 0.673553467,
+      "endpointCoverage": 0.6738544000000068
+    }
+  ],
+  "phaseSweeps": [
+    {
+      "fractionOfSubpixelStep": 0.05,
+      "samples": 1024,
+      "minSignedErrorInLevels": 0.03503521500156759,
+      "maxSignedErrorInLevels": 0.05936094001153955,
+      "meanSignedErrorInLevels": 0.04887822553424329
+    },
+    {
+      "fractionOfSubpixelStep": 0.25,
+      "samples": 1024,
+      "minSignedErrorInLevels": 0.2441849400006535,
+      "maxSignedErrorInLevels": 0.2531587444477327,
+      "meanSignedErrorInLevels": 0.24903626076773297
+    },
+    {
+      "fractionOfSubpixelStep": 0.5,
+      "samples": 1024,
+      "minSignedErrorInLevels": 0.020488740001587402,
+      "maxSignedErrorInLevels": 0.50141722274416,
+      "meanSignedErrorInLevels": 0.48813510967050827
+    },
+    {
+      "fractionOfSubpixelStep": 0.75,
+      "samples": 1024,
+      "minSignedErrorInLevels": 0.24509595300043796,
+      "maxSignedErrorInLevels": 0.25280802000043207,
+      "meanSignedErrorInLevels": 0.24897499273984397
+    },
+    {
+      "fractionOfSubpixelStep": 0.95,
+      "samples": 1024,
+      "minSignedErrorInLevels": 0.04181515499655508,
+      "maxSignedErrorInLevels": 0.058361340001300555,
+      "meanSignedErrorInLevels": 0.04860368146764064
+    }
+  ]
+}
