@@ -65,4 +65,4 @@ The controls are controlled: each reports what the user asked for, and shows the
 ## Limits
 
 - Pleat is read from source, so a project needs a bundler that can compile TypeScript from `node_modules`.
-- Effect UI is at `0.0.0` and changes daily. Another commit of it may not work.
+- Tested with `effect` 4.2.0 and Pleat 0.2.0 at commit `a732e0b`. Pleat has no releases yet, so another commit of it may not work.

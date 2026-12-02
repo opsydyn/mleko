@@ -43,25 +43,25 @@ Knob(h, {
 <Shell title="Install">
   <h1>Install</h1>
   <p>
-    <code>@opsydyn/effect-knobs</code> 0.1.0 is one package, handed out as a tarball. It is not on npm yet, because two
-    of the packages it stands on are not. Until they are, installing it takes the three steps
-    below. They are the steps this project itself is tested with.
+    <code>@opsydyn/effect-knobs</code> 0.1.0 is one package, handed out as a tarball. It is not on npm yet, because Pleat, which it is
+    styled with, is not. Until it is, installing takes the three steps below. They are the steps
+    this project itself is tested with.
   </p>
 
   <h2>1. The package and its peers</h2>
   <table>
     <tbody>
-<tr><th scope="row"><code>effect</code></th><td>On npm, 4.2.0 or later. Effect UI ships inside it, as <code>effect/ui</code>.</td></tr>
+      <tr><th scope="row"><code>effect</code></th><td>On npm, 4.2.0 or later. Effect UI ships inside it, as <code>effect/ui</code>.</td></tr>
       <tr><th scope="row"><code>@pleat/core</code>, <code>@pleat/ui</code></th><td>Not on npm, and not served anywhere. Pack both from the Pleat repository and keep the tarballs in your project. Tested against 0.2.0 at commit <code>a732e0b</code>.</td></tr>
       <tr><th scope="row"><code>@opsydyn/effect-knobs</code></th><td>The tarball, kept in your project beside Pleat's.</td></tr>
     </tbody>
   </table>
   <Code code={dependencies} lang="json" theme="github-dark-default" />
   <p>
-    The <code>overrides</code> entry is for Pleat. Pleat 0.2.0 still names
-    <code>@effect/ui</code> as a peer, a package that was never published, though it imports
-    nothing from it. Without the entry the install fails looking for it. The entry points that
-    name at <code>effect</code>, which is where Effect UI now lives.
+    The <code>overrides</code> entry is for Pleat. Pleat 0.2.0 still lists <code>@effect/ui</code> as
+    a peer. That package was never published, and Pleat imports nothing from it, but without
+    the entry the install fails looking for it. The entry points that name at <code>effect</code>,
+    which is where Effect UI now lives.
   </p>
 
   <h2>2. Read Pleat from source</h2>
@@ -83,7 +83,8 @@ Knob(h, {
   <table>
     <tbody>
       <tr><th scope="row">Bundler needed</th><td>Pleat is read from source, so a project needs a bundler that can compile TypeScript from <code>node_modules</code>.</td></tr>
-      <tr><th scope="row">Pinned peers</th><td>Effect UI is at <code>0.0.0</code> and changes daily. A commit other than the tested one may not work.</td></tr>
+      <tr><th scope="row">Tested versions</th><td>Tested with <code>effect</code> 4.2.0 and Pleat 0.2.0 at commit <code>a732e0b</code>. Pleat has no releases yet, so another commit may not work.</td></tr>
+      <tr><th scope="row">The override</th><td>Needed until Pleat stops listing <code>@effect/ui</code> as a peer. It is harmless after that, and can then be removed.</td></tr>
     </tbody>
   </table>
 </Shell>
