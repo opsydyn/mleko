@@ -284,6 +284,59 @@ test("interpolates the native composite hue grid across position and time", asyn
   }
 });
 
+for (const wrap of [0, 1]) {
+  test(
+    "matches native composite main samplers across both seams with bTexWrap=" + wrap,
+    async ({ page }, info) => {
+      await page.addInitScript(observeGpu);
+      await page.goto("/?probe&clock=manual");
+      const status = page.getByRole("status");
+      await expect(status).toHaveText("Ready");
+      await page.addStyleTag({
+        content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}",
+      });
+      const file = new URL(
+        "../../../verification/fixtures/composite-main-wrap.milk",
+        import.meta.url,
+      );
+      const source = readFileSync(file, "utf8").replace("bTexWrap=0", "bTexWrap=" + wrap);
+      await page.getByLabel("MilkDrop preset").setInputFiles({
+        name: "composite-main-wrap.milk",
+        mimeType: "text/plain",
+        buffer: Buffer.from(source),
+      });
+      await expect(status).toHaveText("Loaded composite-main-wrap.milk");
+      const gpu = await page.evaluate(() => window.widmoProbe.stats);
+      expect(gpu.adapter).toBeTruthy();
+      expect(gpu.fallback).toBe(false);
+      const png = await page
+        .locator("canvas")
+        .screenshot({ path: info.outputPath("composite.png") });
+      const frame = PNG.sync.read(png);
+      expect([frame.width, frame.height]).toEqual([640, 400]);
+      // Each native row contains the changing channel for GetPixel, sampler_main, FC, FW, PC and PW.
+      const probes = [
+        { channel: 0, expected: [191, 191, 0, 191, 0, 255] },
+        { channel: 0, expected: [64, 64, 255, 64, 255, 0] },
+        { channel: 1, expected: [191, 191, 0, 191, 0, 255] },
+        { channel: 1, expected: [64, 64, 255, 64, 255, 0] },
+        { channel: 0, expected: [255, 255, 255, 255, 255, 255] },
+        { channel: 1, expected: [191, 191, 191, 191, 255, 255] },
+      ];
+      for (const [row, { channel, expected }] of probes.entries()) {
+        for (const [column, value] of expected.entries()) {
+          const x = Math.floor(((column + 0.5) * frame.width) / 6);
+          const y = Math.floor(((row + 0.5) * frame.height) / 6);
+          const pixel = 4 * (y * frame.width + x);
+          expect
+            .soft(Math.abs(frame.data[pixel + channel]! - value), `row ${row}, sampler ${column}`)
+            .toBeLessThanOrEqual(1);
+        }
+      }
+    },
+  );
+}
+
 test("matches native luminance weights and color mixes in warp and composite", async ({ page }) => {
   await page.addInitScript(observeGpu);
   await page.goto("/?probe&clock=manual");

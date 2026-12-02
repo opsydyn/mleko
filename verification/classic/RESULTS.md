@@ -1,6 +1,6 @@
 # Original MilkDrop preset compatibility
 
-The EEL clock correction brings *tiling the tube* and *shader authoring motivation set* within all five projectM checkpoints. The current ledger records 159 matches, 152 visual divergences and 241 import errors across the 552 pinned originals. [Frame-60 experiment and replays](tiling-the-tube/RESULTS.md) · [Current ledger](tiling-the-tube/corpus.json) · [Previous polar-coordinate batch](shader-polar/RESULTS.md)
+The composite main sampler correction moves four originals into tolerance at all five projectM checkpoints. The current ledger records 163 matches, 148 visual divergences and 241 import errors across the 552 pinned originals. [Seam fixture and affected replays](composite-sampler-seam/RESULTS.md) · [Current ledger](composite-sampler-seam/corpus.json) · [Previous EEL clock batch](tiling-the-tube/RESULTS.md)
 
 The [sampler-coordinate follow-up](sampler-coordinates/RESULTS.md) measures the final two GPU preparation failures. The latest full collection comparison covers [scalar assignments and mixed-width interpolation](shader-conversions/RESULTS.md).
 

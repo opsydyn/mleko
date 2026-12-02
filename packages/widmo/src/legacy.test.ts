@@ -121,6 +121,43 @@ it("reads GetPixel through the main texture and treats float1 as a scalar", () =
   );
 });
 
+it.each([0, 1])("repeats plain composite reads independently of bTexWrap=%i", (wrap) => {
+  const preset = "[preset00]\nfWaveAlpha=0\nbTexWrap=" + wrap;
+  for (const read of ["GetMain(uv)", "GetPixel(uv)", "tex2D(sampler_main,uv).rgb"]) {
+    const { stages } = programmableMilk(
+      preset +
+        "\nwarp_1=`shader_body {ret=" +
+        read +
+        ";}\ncomp_1=`shader_body {ret=" +
+        read +
+        "+GetBlur1(uv);}",
+    );
+    const warp = stages[0]!;
+    expect(warp.addressMode).toBe(wrap ? "repeat" : "clamp-to-edge");
+    expect(warp.code).toContain("textureSample(mainImage,linearSampler,uv)");
+    const comp = stages.at(-1)!;
+    expect(comp.code).toContain("textureSample(mainImage,samplerFW,uv)");
+    expect(comp.code).toContain("textureSample(blurImage1,blurSampler,uv)");
+    expect(comp.addressMode).toBe("clamp-to-edge");
+  }
+});
+
+it("leaves composite stages with no plain main read on their own samplers", () => {
+  const preset = "[preset00]\nfWaveAlpha=0\ncomp_1=`sampler sampler_main; shader_body {ret=";
+  for (const mode of ["FC", "FW", "PC", "PW"]) {
+    const comp = programmableMilk(
+      preset + "tex2D(sampler_" + mode.toLowerCase() + "_main,uv).rgb; /* GetMain(uv) */}",
+    ).stages.at(-1)!;
+    expect(comp.code).toContain("textureSample(mainImage,sampler" + mode + ",uv)");
+    expect(comp.code).toContain(
+      "fn sampleMain(uv:vec2f)->vec3f{return textureSample(mainImage,linearSampler,uv).rgb;",
+    );
+    expect(comp.code.match(/@binding\(9\) var samplerFW/g) ?? []).toHaveLength(
+      Number(mode === "FW"),
+    );
+  }
+});
+
 it("retains only the requested warp inputs and builds the levels they depend on", () => {
   const { stages } = programmableMilk(
     "[preset00]\nfWaveAlpha=0\nwarp_1=`shader_body {ret=GetBlur3(uv)+GetBlur1(uv);}",

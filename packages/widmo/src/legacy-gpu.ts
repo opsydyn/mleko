@@ -49,8 +49,9 @@ export function imageStage(
   const grid = kind === "comp" && (polar || hueOffset !== undefined);
   const vertexType = grid ? "HueVertex" : polar ? "WarpVertex" : "V";
   const dynamicWrap = wrapOffset !== undefined;
+  // projectM binds plain main with linear repeat. Only warp overrides texture unit zero.
   const repeatPlain =
-    kind === "warp" && firstMain !== "MAIN" && !wrap && body.includes("sampleMain (");
+    body.includes("sampleMain (") && (kind === "comp" || (firstMain !== "MAIN" && !wrap));
   function mainSample(mode: string) {
     const unitZero = kind === "warp" && firstMain === mode;
     if (unitZero && dynamicWrap) return "sampleWarpMain(uv)";
