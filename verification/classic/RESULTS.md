@@ -1,6 +1,6 @@
 # Original MilkDrop preset compatibility
 
-The [warp sampler update](warp-unit-zero/RESULTS.md) brings the current ledger to 102 checkpoint matches across 552 originals.
+The [thick custom waveform batch](thick-custom-waves/RESULTS.md) brings the [current ledger](thick-custom-waves/corpus.json) to 105 checkpoint matches across 552 originals. Eighty render with visual differences and 367 stop at import.
 
 The [sampler-coordinate follow-up](sampler-coordinates/RESULTS.md) measures the final two GPU preparation failures. The latest full collection comparison covers [scalar assignments and mixed-width interpolation](shader-conversions/RESULTS.md).
 
