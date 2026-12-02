@@ -262,6 +262,7 @@ const manifest = process.env.WIDMO_MILK_CORPUS;
     ["main-samplers", "component-writes"],
     ["noise-lq", "noise-lq"],
     ["rand-frame", "rand-frame"],
+    ["eel-rand", "eel-rand"],
     ["warp-unit-zero", "warp-unit-zero"],
     ["sampler-coordinates", "sampler-coordinates"],
     ["shader-conversions", "shader-conversions"],

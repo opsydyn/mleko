@@ -159,6 +159,7 @@ export function programmableMilk(
   let analysis = createAnalysis();
   const reset = () => {
     lastWidth = lastHeight = 0;
+    preset.resetRandom();
     if (usesRandom) {
       randomState = 1;
       // Each native shader constructor draws four preset values and 20 triples of vec3.

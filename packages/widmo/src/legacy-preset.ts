@@ -1,3 +1,4 @@
+import { eelRandom } from "./eel-random";
 import { literal } from "./expression";
 import { compileEquations, registers } from "./eel";
 import { maxMilkBytes } from "./milk";
@@ -24,6 +25,7 @@ for (let index = 0; index < 4; index++) {
 }
 export function legacyPreset(source: string) {
   if (source.length > maxMilkBytes) throw new Error("Preset exceeds 256 KiB");
+  const random = eelRandom();
   const values = registers(),
     blocks = new Map<string, Map<number, string>>();
   let header = false;
@@ -78,6 +80,7 @@ export function legacyPreset(source: string) {
   };
   return {
     values,
+    resetRandom: random.reset,
     text,
     equations: (key: string, repetitions = 1) => {
       try {
@@ -101,7 +104,7 @@ export function legacyPreset(source: string) {
           )
             throw new Error("Unsupported animated parameter " + name);
         }
-        return compileEquations(code);
+        return compileEquations(code, random.next);
       } catch (e) {
         throw new Error(key + ": " + String(e));
       }

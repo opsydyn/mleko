@@ -33,7 +33,8 @@ import { classicWave } from "./classic-wave";
 export function legacyGeometry(preset: LegacyPreset) {
   const stages: Stage[] = [],
     draws: Draw[] = [],
-    resets: (() => void)[] = [];
+    shapeResets: (() => void)[] = [],
+    waveResets: (() => void)[] = [];
   let floats = borderStart + borderNames.length;
   const reserve = (n: number) => {
     const start = floats;
@@ -41,6 +42,14 @@ export function legacyGeometry(preset: LegacyPreset) {
     if (floats > 2_000_000) throw new Error("Geometry exceeds preset vertex budget");
     return start;
   };
+  // projectM executes init equations even for disabled slots. Their random draws
+  // advance the shared stream without producing any geometry.
+  function disabledInit(key: string, resets: (() => void)[], initial: Registers) {
+    if (/\brand\s*\(/i.test(preset.text(key))) {
+      const init = preset.equations(key);
+      resets.push(() => init(Object.assign(registers(), initial)));
+    }
+  }
   for (let id = 0; id < 4; id++) {
     const v = Object.assign(
       registers(),
@@ -60,7 +69,10 @@ export function legacyGeometry(preset: LegacyPreset) {
       },
       preset.properties("shapecode_" + id + "_"),
     );
-    if (!v.enabled) continue;
+    if (!v.enabled) {
+      disabledInit("shape_" + id + "_init", shapeResets, v);
+      continue;
+    }
     const sides = Math.max(3, Math.min(100, Math.trunc(v.sides ?? 4))),
       instances = Math.max(1, Math.min(1024, Math.trunc(v.num_inst ?? 1)));
     const frame = preset.equations("shape_" + id + "_per_frame", instances),
@@ -71,8 +83,7 @@ export function legacyGeometry(preset: LegacyPreset) {
       Object.assign(s, v);
       init(s);
     };
-    resets.push(reset);
-    reset();
+    shapeResets.push(reset);
     const fill = reserve(sides * instances * 3),
       line = reserve(sides * instances * 2);
     const texture = v.textured ? reserve(instances) : undefined;
@@ -127,7 +138,10 @@ export function legacyGeometry(preset: LegacyPreset) {
   }
   for (let id = 0; id < 4; id++) {
     const v = preset.properties("wavecode_" + id + "_");
-    if (!v.enabled) continue;
+    if (!v.enabled) {
+      disabledInit("wave_" + id + "_init", waveResets, v);
+      continue;
+    }
     const limit = v.bspectrum ? 512 : 480;
     const sep = Math.trunc(v.sep ?? 0),
       count = Math.min(limit, Math.trunc(v.samples ?? limit)) - sep;
@@ -145,8 +159,7 @@ export function legacyGeometry(preset: LegacyPreset) {
       Object.assign(s, v);
       init(s);
     };
-    resets.push(reset);
-    reset();
+    waveResets.push(reset);
     stages.push(
       geometryStage(
         start,
@@ -206,5 +219,13 @@ export function legacyGeometry(preset: LegacyPreset) {
     stages.push(...wave.stages);
     draws.push(wave.draw);
   }
-  return { stages, floats, draws, reset: () => resets.forEach((fn) => fn()) };
+  return {
+    stages,
+    floats,
+    draws,
+    reset: () => {
+      for (const reset of waveResets) reset();
+      for (const reset of shapeResets) reset();
+    },
+  };
 }

@@ -13,7 +13,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("presets", type=Path)
 parser.add_argument("reference", type=Path)
 parser.add_argument("output", type=Path, help="a new directory for this run")
-parser.add_argument("--baseline", type=Path, default=root / "verification/classic/thick-custom-waves/corpus.json")
+parser.add_argument("--baseline", type=Path, default=root / "verification/classic/eel-rand/corpus.json")
 parser.add_argument("--select", action="append", default=[], help="regex matching a preset name or previous diagnostic")
 parser.add_argument("--full", action="store_true", help="compare all importable originals")
 args = parser.parse_args()
@@ -45,7 +45,7 @@ save("scan.json", scan)
 cohort = []
 for row in scan["rows"]:
     prior = old[row["name"]]
-    if (args.full or row.get("import") != prior.get("import") or row.get("error") != prior.get("error")
+    if (args.full or prior["status"] == "pending-comparison" or row.get("import") != prior.get("import") or row.get("error") != prior.get("error")
             or any(p.search(row["name"]) or p.search(prior.get("error", "")) for p in patterns)):
         cohort.append(row)
 save("cohort.json", {"rows": cohort})

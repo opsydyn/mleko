@@ -1,6 +1,6 @@
 # Original MilkDrop preset compatibility
 
-The [thick custom waveform batch](thick-custom-waves/RESULTS.md) brings the [current ledger](thick-custom-waves/corpus.json) to 105 checkpoint matches across 552 originals. Eighty render with visual differences and 367 stop at import.
+The [EEL rand qualification](eel-rand/RESULTS.md) brings the [current ledger](eel-rand/corpus.json) to 110 checkpoint matches across 552 originals. Eighty-eight have measured visual differences, 56 import and await visual comparison, and 298 stop at import.
 
 The [sampler-coordinate follow-up](sampler-coordinates/RESULTS.md) measures the final two GPU preparation failures. The latest full collection comparison covers [scalar assignments and mixed-width interpolation](shader-conversions/RESULTS.md).
 

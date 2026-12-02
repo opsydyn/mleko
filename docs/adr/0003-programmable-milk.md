@@ -79,3 +79,9 @@ The pinned projectM renderer inserts plain `main` into its sampler name set, sor
 Widmo resolves that ordering during shader translation. A per-frame wrap assignment reserves one scalar in the existing storage buffer. The warp selects between the existing linear samplers at mip level zero of the single-level history texture. Changing wrap during playback requires no new pipeline or texture. [Native fixture and original measurements](../../verification/classic/warp-unit-zero/RESULTS.md)
 
 The stage-measurement CLI is registered as an explicit Fallow support entry because it runs directly from the reproduction instructions. Fallow continues to check its imports.
+
+## EEL random expressions
+
+Each programmable preset owns a single EEL MT19937 stream shared by its equation blocks. Reset restores the native fresh-process seed, 0x4141f00d. The state array is allocated on first draw. Shader frame randomness continues to use its separate native algorithm. This permits independent sessions and reproducible replay. Native projectM-eval keeps EEL state in process-static storage, so arbitrary multi-preset switching histories can start at a different stream position. The reference runs use one fresh process per preset.
+
+Operand evaluation proceeds left to right, including division and remainder. Conditional expressions consume draws only in the chosen branch. Geometry initialization follows native waveform-then-shape order and includes random-consuming disabled slots. [Native evaluator and GPU qualification](../../verification/classic/eel-rand/RESULTS.md)

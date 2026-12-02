@@ -1,3 +1,4 @@
+import { eelRandom } from "./eel-random";
 // Compile immutable expression closures over a preset-local numeric register bank.
 export type Registers = Record<string, number>;
 export const registers = (): Registers => Object.create(null);
@@ -36,7 +37,7 @@ const binary = {
   below: (a: number, b: number) => Number(a < b),
   equal: (a: number, b: number) => Number(Math.abs(a - b) < 1e-300),
 };
-export function compileEquations(source: string) {
+export function compileEquations(source: string, random = eelRandom().next) {
   const statements = source
     .replace(/\/\/[^\n]*/g, "")
     .split(";")
@@ -74,6 +75,10 @@ export function compileEquations(source: string) {
       if (tokens[at] !== "(") return (s) => s[token] ?? 0;
       take("(");
       const a = sum();
+      if (token === "rand") {
+        take(")");
+        return (s) => random(a(s));
+      }
       if (Object.hasOwn(unary, token)) {
         take(")");
         const f = unary[token as keyof typeof unary];
@@ -99,8 +104,9 @@ export function compileEquations(source: string) {
         const a = read,
           b = atom();
         read = (s) => {
+          const dividend = Math.trunc(a(s));
           const divisor = Math.trunc(b(s));
-          return divisor ? Math.trunc(a(s)) % divisor : 0;
+          return divisor ? dividend % divisor : 0;
         };
       }
       return read;
@@ -115,8 +121,9 @@ export function compileEquations(source: string) {
           op === "*"
             ? (s) => a(s) * b(s)
             : (s) => {
+                const numerator = a(s);
                 const v = b(s);
-                return v === 0 ? 0 : a(s) / v;
+                return v === 0 ? 0 : numerator / v;
               };
       }
       return read;

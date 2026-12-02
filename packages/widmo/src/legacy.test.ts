@@ -247,3 +247,42 @@ it("broadcasts scalar endpoints of nested lerp calls and preserves vector weight
   );
   expect(body).toContain("vec3f(4)");
 });
+
+it("matches the native EEL rand stream through ordered operands and a second MT block", () => {
+  const state: Record<string, number> = {};
+  const run = compileEquations(
+    "a=rand(1);b=rand(-2);c=rand(2.9);d=if(0,rand(100),rand(100));e=rand(100)/rand(20);f=rand(100)%rand(20)",
+  );
+  run(state);
+  expect(Object.values(state)).toEqual([
+    0.22772551216830628, 0.34074419092869951, 1.7873035370808337, 94.959303851928397,
+    5.073028465285554, 1,
+  ]);
+  const draw = compileEquations("x=rand(1)");
+  const boundary: number[] = [];
+  for (let i = 1; i <= 626; i++) {
+    draw(state);
+    if (i >= 623) boundary.push(state.x!);
+  }
+  expect(boundary).toEqual([
+    0.91333326229670397, 0.28265056788983067, 0.68763855464934343, 0.83638094804165442,
+  ]);
+  for (const expression of ["rand()", "rand(1,2)"])
+    expect(() => compileEquations("x=" + expression)).toThrow();
+});
+
+it("shares EEL random draws across preset blocks and restarts them on session reset", () => {
+  const scene = programmableMilk(
+    "[preset00]\nfWaveAlpha=0\nper_frame_init_1=q1=rand(1);\nper_frame_1=q2=rand(-2);",
+  );
+  const storage = new Float32Array(scene.input.storageFloats);
+  const draw = () => {
+    scene.input.fill(0, 640, 400, new Float32Array(4), storage);
+    return [...storage.slice(0, 2)];
+  };
+  const first = draw();
+  expect(first).toEqual([Math.fround(0.22772551216830628), Math.fround(0.34074419092869951)]);
+  expect(draw()).not.toEqual(first);
+  scene.input.reset();
+  expect(draw()).toEqual(first);
+});
