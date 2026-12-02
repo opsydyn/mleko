@@ -1,0 +1,448 @@
+import type { Html } from "@effect/ui/html";
+import { Style, Var, When } from "@pleat/core";
+import { css } from "@pleat/ui";
+import { Boolean as Bool, Option } from "effect";
+
+import { present } from "./decide.ts";
+import type { Colourway, Finish } from "./surface.ts";
+
+// Mods are the pieces an instrument is dressed in and that do nothing when touched: the
+// covering a cabinet is wrapped in, the grille over its speaker, the trim between the
+// two, a badge, and the hardware at its corners. Each is a slot with a few pieces that
+// fit it, and a kit is one piece for every slot. The pieces are drawn here from
+// gradients and generated pictures. None copies a maker's product, and a badge carries
+// the caller's own words.
+
+export const coverings = ["Vinyl", "Moulded", "Laminate"] as const;
+export const grilles = ["Weave", "Mesh", "Vents", "Perforated"] as const;
+export const trims = ["Piping", "Stripe", "Extrusion"] as const;
+export const letterings = ["Plate", "Print", "Stencil"] as const;
+export const hardwares = ["Corners", "Screws", "Balls"] as const;
+export type Covering = (typeof coverings)[number];
+export type GrillePattern = (typeof grilles)[number];
+export type Trim = (typeof trims)[number];
+export type Lettering = (typeof letterings)[number];
+export type Hardware = (typeof hardwares)[number];
+
+export const kitNames = ["Stack", "RhythmBox", "FlightCase"] as const;
+export type Kit = (typeof kitNames)[number];
+
+/** One piece for every slot, and the panel that suits them. */
+export interface KitPieces {
+  readonly covering: Covering;
+  readonly grille: GrillePattern;
+  readonly trim: Trim;
+  readonly lettering: Lettering;
+  readonly hardware: Hardware;
+  readonly colourway: Colourway;
+  readonly finish: Finish;
+}
+
+export const kits: Readonly<Record<Kit, KitPieces>> = {
+  // A guitar amplifier: pebbled vinyl, woven cloth, a bead of gold piping.
+  Stack: {
+    covering: "Vinyl",
+    grille: "Weave",
+    trim: "Piping",
+    lettering: "Plate",
+    hardware: "Corners",
+    colourway: "Cream",
+    finish: "Brushed",
+  },
+  // A drum machine: moulded plastic, cooling slots, one orange rule and a grey lip.
+  RhythmBox: {
+    covering: "Moulded",
+    grille: "Vents",
+    trim: "Stripe",
+    lettering: "Print",
+    hardware: "Screws",
+    colourway: "Graphite",
+    finish: "Matte",
+  },
+  // A road case: black laminate in aluminium edging, with ball corners.
+  FlightCase: {
+    covering: "Laminate",
+    grille: "Perforated",
+    trim: "Extrusion",
+    lettering: "Stencil",
+    hardware: "Balls",
+    colourway: "Signal",
+    finish: "Satin",
+  },
+};
+
+// A generated picture, as an image. The markup is percent-encoded: a style value may
+// not hold an angle bracket.
+const picture = (width: number, height: number, body: string): string =>
+  `url("data:image/svg+xml,${encodeURIComponent(
+    `<svg xmlns='http://www.w3.org/2000/svg' width='${width}' height='${height}'>${body}</svg>`,
+  )}")`;
+
+// Noise raised into bumps and lit from above, for a surface with a texture you could feel.
+const pebbled = (frequency: number, height: number, colour: string) =>
+  picture(
+    160,
+    160,
+    `<filter id='p' x='0' y='0' width='100%' height='100%'>` +
+      `<feTurbulence type='fractalNoise' baseFrequency='${frequency}' numOctaves='2' stitchTiles='stitch'/>` +
+      `<feDiffuseLighting surfaceScale='${height}' lighting-color='${colour}'>` +
+      `<feDistantLight azimuth='270' elevation='58'/></feDiffuseLighting></filter>` +
+      `<rect width='100%' height='100%' filter='url(#p)'/>`,
+  );
+
+const cabinet = Style.make({
+  position: "relative",
+  display: "grid",
+  gap: "12px",
+  padding: "22px",
+  // Its own stacking context, so the trim and hardware stay inside it.
+  isolation: "isolate",
+});
+// The trim and the hardware each lie over the cabinet without taking the pointer.
+const overlay = {
+  content: '""',
+  position: "absolute",
+  pointerEvents: "none",
+  borderRadius: "inherit",
+} as const;
+
+const coveringStyles: Readonly<Record<Covering, Style.Style>> = {
+  Vinyl: Style.make({
+    borderRadius: "18px",
+    backgroundColor: "#151517",
+    backgroundImage: `linear-gradient(180deg, rgb(255 255 255 / 0.05), rgb(0 0 0 / 0.3)), ${pebbled(0.42, 1.5, "#34343a")}`,
+    boxShadow:
+      "inset 0 1px 0 rgb(255 255 255 / 0.1), inset 0 -2px 3px rgb(0 0 0 / 0.6), 0 30px 50px -30px rgb(0 0 0 / 0.9)",
+  }),
+  Moulded: Style.make({
+    borderRadius: "10px",
+    backgroundColor: "#1c1d1f",
+    backgroundImage: `linear-gradient(180deg, #2b2c2f, #151618), ${pebbled(0.95, 0.5, "#2a2b2e")}`,
+    backgroundBlendMode: "soft-light, normal",
+    boxShadow:
+      "inset 0 1px 0 rgb(255 255 255 / 0.12), inset 0 -1px 0 rgb(0 0 0 / 0.6), 0 24px 40px -26px rgb(0 0 0 / 0.9)",
+  }),
+  Laminate: Style.make({
+    borderRadius: "6px",
+    backgroundColor: "#17181a",
+    // A fine stipple, pressed into the sheet: a lit dot beside a shadowed one.
+    backgroundImage: `linear-gradient(180deg, rgb(255 255 255 / 0.04), rgb(0 0 0 / 0.25)), ${picture(
+      6,
+      6,
+      `<rect width='6' height='6' fill='#17181a'/><circle cx='1.5' cy='1.5' r='1' fill='#2b2d30'/>` +
+        `<circle cx='4.5' cy='4.5' r='1' fill='#2b2d30'/><circle cx='2' cy='2' r='.6' fill='#0c0d0e'/>` +
+        `<circle cx='5' cy='5' r='.6' fill='#0c0d0e'/>`,
+    )}`,
+    boxShadow: "0 30px 50px -30px rgb(0 0 0 / 0.9)",
+  }),
+};
+
+const trimStyles: Readonly<Record<Trim, Style.Style>> = {
+  // A round bead between the covering and what it frames, lit along its top.
+  Piping: Style.make({}).pipe(
+    Style.when(When.before, {
+      ...overlay,
+      inset: "11px",
+      borderRadius: "10px",
+      border: "3px solid",
+      borderColor: "#ecd58d #b8963f #7f6322 #b8963f",
+      boxShadow:
+        "0 0 0 1px rgb(0 0 0 / 0.55), 0 2px 3px rgb(0 0 0 / 0.7), inset 0 0 0 1px rgb(0 0 0 / 0.5)",
+    }),
+  ),
+  // One printed rule under the top edge, and a grey lip along the bottom.
+  Stripe: Style.make({}).pipe(
+    Style.when(When.before, {
+      ...overlay,
+      inset: "0",
+      backgroundImage:
+        "linear-gradient(#f2681d, #f2681d), linear-gradient(180deg, #a3a5a8, #77797d)",
+      backgroundRepeat: "no-repeat",
+      backgroundPosition: "left 22px top 11px, left 0 bottom 0",
+      backgroundSize: "calc(100% - 44px) 2px, 100% 10px",
+    }),
+  ),
+  // Aluminium edging, wrapped round the outside of the case.
+  Extrusion: Style.make({}).pipe(
+    Style.when(When.before, {
+      ...overlay,
+      inset: "0",
+      border: "7px solid",
+      borderColor: "#dfe1e4 #a3a6ac #74777d #a3a6ac",
+      boxShadow:
+        "inset 0 0 0 1px rgb(0 0 0 / 0.65), inset 0 3px 4px rgb(0 0 0 / 0.55), 0 0 0 1px rgb(0 0 0 / 0.6)",
+    }),
+  ),
+};
+
+// One corner piece, drawn for the top left and turned over for the other three.
+const turned = (size: number, body: string) => (across: 1 | -1, down: 1 | -1) =>
+  picture(
+    size,
+    size,
+    `<g transform='translate(${(size * (1 - across)) / 2} ${(size * (1 - down)) / 2}) scale(${across} ${down})'>${body}</g>`,
+  );
+const atCorners = (piece: ReturnType<typeof turned>, offset: number) => ({
+  ...overlay,
+  inset: "0",
+  backgroundImage: [piece(1, 1), piece(-1, 1), piece(1, -1), piece(-1, -1)].join(", "),
+  backgroundRepeat: "no-repeat",
+  backgroundPosition: `left ${offset}px top ${offset}px, right ${offset}px top ${offset}px, left ${offset}px bottom ${offset}px, right ${offset}px bottom ${offset}px`,
+});
+const metal =
+  `<radialGradient id='m' cx='38%' cy='32%' r='75%'><stop offset='0' stop-color='#ffffff'/>` +
+  `<stop offset='.45' stop-color='#b4b7bd'/><stop offset='1' stop-color='#55585e'/></radialGradient>`;
+
+const hardwareStyles: Readonly<Record<Hardware, Style.Style>> = {
+  // A moulded protector capping each corner, held by one brass rivet.
+  Corners: Style.make({}).pipe(
+    Style.when(
+      When.after,
+      atCorners(
+        turned(
+          34,
+          `<radialGradient id='b' cx='35%' cy='30%' r='80%'><stop offset='0' stop-color='#f6e3a1'/><stop offset='1' stop-color='#8a6d27'/></radialGradient>` +
+            `<path d='M0 0H34A34 34 0 0 1 0 34Z' fill='#0d0d0f'/>` +
+            `<path d='M0 0H32A32 32 0 0 1 0 32Z' fill='#1f1f23'/>` +
+            `<path d='M1 1H30A30 30 0 0 1 22 15' fill='none' stroke='#4a4a50' stroke-width='1'/>` +
+            `<circle cx='11' cy='11' r='3' fill='url(#b)' stroke='#0a0a0b' stroke-width='.8'/>`,
+        ),
+        0,
+      ),
+    ),
+  ),
+  // A slotted screw at each corner of the moulding.
+  Screws: Style.make({}).pipe(
+    Style.when(
+      When.after,
+      atCorners(
+        turned(
+          12,
+          `${metal}<circle cx='6' cy='6' r='5.4' fill='#08080a'/><circle cx='6' cy='6' r='4.4' fill='url(#m)'/>` +
+            `<path d='M3 8.4 9 3.6' stroke='#1a1b1d' stroke-width='1.3' stroke-linecap='round'/>`,
+        ),
+        6,
+      ),
+    ),
+  ),
+  // A steel ball corner on a riveted bracket.
+  Balls: Style.make({}).pipe(
+    Style.when(
+      When.after,
+      atCorners(
+        turned(
+          36,
+          `${metal}<linearGradient id='s' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#d9dbdf'/><stop offset='1' stop-color='#84878d'/></linearGradient>` +
+            `<path d='M0 0H36V11H17Q11 11 11 17V36H0Z' fill='url(#s)' stroke='#2a2b2e' stroke-width='1'/>` +
+            `<circle cx='29' cy='5.5' r='1.8' fill='#5b5e63'/><circle cx='5.5' cy='29' r='1.8' fill='#5b5e63'/>` +
+            `<circle cx='11' cy='11' r='9' fill='#18191b'/><circle cx='11' cy='11' r='8' fill='url(#m)'/>`,
+        ),
+        0,
+      ),
+    ),
+  ),
+};
+
+// How far the cloth is pushed out, from rest at 0 to full at 1, bound per render.
+const drive = Var.number("mod-drive", { fallback: "0" });
+
+/** How far a grille's cloth moves for a level: within 0 and 1, and at rest for no number. */
+export const excursion = (level: number): number =>
+  Bool.match(Number.isFinite(level), {
+    onTrue: () => Math.min(1, Math.max(0, level)),
+    onFalse: () => 0,
+  });
+
+const grille = Style.make({
+  position: "relative",
+  display: "grid",
+  placeItems: "center",
+  minHeight: "64px",
+  borderRadius: "6px",
+  overflow: "hidden",
+  pointerEvents: "none",
+  // Set behind the covering: shadowed under its top edge.
+  boxShadow:
+    "inset 0 3px 7px rgb(0 0 0 / 0.85), inset 0 0 0 1px rgb(0 0 0 / 0.7), 0 1px 0 rgb(255 255 255 / 0.07)",
+}).pipe(
+  // The speaker behind the cloth: where it pushes out, the weave catches more light.
+  Style.when(When.all(When.data("mod-driven"), When.after), {
+    content: '""',
+    position: "absolute",
+    inset: "-10% 20%",
+    borderRadius: "50%",
+    pointerEvents: "none",
+    background:
+      "radial-gradient(closest-side, rgb(255 255 255 / 0.22), rgb(255 255 255 / 0.06) 55%, transparent)",
+    opacity: `calc(${drive} * 1)`,
+    transform: `scale(calc(0.8 + ${drive} * 0.2))`,
+  }),
+);
+const shade = "linear-gradient(180deg, rgb(255 255 255 / 0.05), rgb(0 0 0 / 0.32))";
+const grilleStyles: Readonly<Record<GrillePattern, Style.Style>> = {
+  // Salt-and-pepper cloth: pale threads across, darker ones down, over and under.
+  Weave: Style.make({
+    backgroundColor: "#22211e",
+    backgroundImage: `${shade}, ${picture(
+      8,
+      8,
+      `<rect width='8' height='8' fill='#22211e'/><rect y='.5' width='4.5' height='3' fill='#cbc3ae'/>` +
+        `<rect x='4' y='4.5' width='4.5' height='3' fill='#cbc3ae'/><rect x='-.5' y='4.5' width='1' height='3' fill='#cbc3ae'/>` +
+        `<rect x='5' width='2.2' height='4' fill='#7e7868'/><rect x='1' y='4' width='2.2' height='4' fill='#7e7868'/>`,
+    )}`,
+  }),
+  // Expanded metal: gold wire in diamonds over a dark baffle.
+  Mesh: Style.make({
+    backgroundColor: "#0e1118",
+    backgroundImage: `${shade}, ${picture(
+      12,
+      12,
+      `<rect width='12' height='12' fill='#0e1118'/>` +
+        `<path d='M0 6 6 0 12 6 6 12Z' fill='none' stroke='#6e5a22' stroke-width='2.4'/>` +
+        `<path d='M0 5.6 6 -.4 12 5.6 6 11.6Z' fill='none' stroke='#e3c877' stroke-width='1.3'/>`,
+    )}`,
+  }),
+  // Cooling slots moulded into the case.
+  Vents: Style.make({
+    backgroundColor: "#1b1c1e",
+    backgroundImage: `${shade}, repeating-linear-gradient(180deg, #040405 0 4px, #3a3c40 4px 5px, #1f2023 5px 10px)`,
+  }),
+  // Punched steel: rows of round holes, each row set half a step along.
+  Perforated: Style.make({
+    backgroundColor: "#2c2e32",
+    backgroundImage: `${shade}, ${picture(
+      8,
+      8,
+      `<rect width='8' height='8' fill='#2c2e32'/><circle cx='2' cy='2' r='1.6' fill='#050506'/>` +
+        `<circle cx='6' cy='6' r='1.6' fill='#050506'/><path d='M.6 2.6A1.6 1.6 0 0 0 3.4 2.6M4.6 6.6A1.6 1.6 0 0 0 7.4 6.6' fill='none' stroke='#55585e' stroke-width='.5'/>`,
+    )}`,
+  }),
+};
+
+const badge = Style.make({
+  position: "relative",
+  zIndex: "1",
+  display: "inline-block",
+  justifySelf: "center",
+  lineHeight: "1",
+  whiteSpace: "nowrap",
+  pointerEvents: "none",
+  userSelect: "none",
+});
+const letteringStyles: Readonly<Record<Lettering, Style.Style>> = {
+  // An engraved brass plate, held by a pin at each end.
+  Plate: Style.make({
+    padding: "6px 22px 7px",
+    borderRadius: "3px",
+    fontFamily: 'Didot, "Bodoni 72", "Bodoni MT", Georgia, serif',
+    fontStyle: "italic",
+    fontWeight: "700",
+    fontSize: "17px",
+    letterSpacing: "0.04em",
+    color: "#2b2109",
+    textShadow: "0 1px 0 rgb(255 255 255 / 0.45)",
+    backgroundImage:
+      "radial-gradient(circle at 8px 50%, #3b2e0d 1.6px, transparent 2.2px), radial-gradient(circle at calc(100% - 8px) 50%, #3b2e0d 1.6px, transparent 2.2px), linear-gradient(180deg, #f1dc98, #c9a84f 48%, #9a7b2c)",
+    boxShadow:
+      "inset 0 1px 0 rgb(255 255 255 / 0.6), inset 0 -1px 0 rgb(0 0 0 / 0.4), 0 2px 4px rgb(0 0 0 / 0.8)",
+  }),
+  // Printed straight on the case, over a rule.
+  Print: Style.make({
+    padding: "0 0 5px",
+    fontFamily: "ui-sans-serif, system-ui, sans-serif",
+    fontWeight: "700",
+    fontSize: "13px",
+    letterSpacing: "0.34em",
+    textTransform: "uppercase",
+    color: "#f2681d",
+    borderBottom: "2px solid #f2681d",
+  }),
+  // Sprayed through a stencil, inside its box.
+  Stencil: Style.make({
+    padding: "6px 12px",
+    fontFamily: 'ui-monospace, "SF Mono", Menlo, monospace',
+    fontWeight: "800",
+    fontSize: "13px",
+    letterSpacing: "0.22em",
+    textTransform: "uppercase",
+    color: "#e9e4d4",
+    border: "2px solid #e9e4d4",
+    opacity: "0.88",
+  }),
+};
+
+const firstKit: Kit = kitNames[0];
+
+/**
+ * The case an instrument sits in. Name a `kit` for all three of its pieces, and any one
+ * piece to swap it. What it holds is its children: grilles, badges and panels.
+ */
+export const Cabinet = <M>(
+  h: Html.H<M>,
+  options: {
+    /** What the cabinet is, for assistive technology, e.g. "Player". */
+    readonly label: string;
+    readonly kit?: Kit | undefined;
+    readonly covering?: Covering | undefined;
+    readonly trim?: Trim | undefined;
+    readonly hardware?: Hardware | undefined;
+  },
+) => {
+  const pieces = kits[options.kit ?? firstKit];
+  const covering = options.covering ?? pieces.covering;
+  const trim = options.trim ?? pieces.trim;
+  const hardware = options.hardware ?? pieces.hardware;
+  return h.div
+    .attrs({ role: "group", "aria-label": options.label })
+    .attr("data-mod-covering", covering)
+    .attr("data-mod-trim", trim)
+    .attr("data-mod-hardware", hardware)
+    .pipe(css(cabinet, coveringStyles[covering], trimStyles[trim], hardwareStyles[hardware]));
+};
+
+/**
+ * A grille, as decoration. Give it a `drive` from the music, 0 to 1, and the cloth
+ * moves with it; without one it is still.
+ */
+export const Grille = <M>(
+  h: Html.H<M>,
+  options: {
+    readonly kit?: Kit | undefined;
+    readonly pattern?: GrillePattern | undefined;
+    readonly drive?: number | undefined;
+  },
+) => {
+  const pattern = options.pattern ?? kits[options.kit ?? firstKit].grille;
+  const travel = Option.map(
+    Option.fromUndefinedOr(options.drive),
+    (level) => Math.round(excursion(level) * 1000) / 1000,
+  );
+  return h.div
+    .attr("aria-hidden", "true")
+    .attr("data-mod-grille", pattern)
+    .attr("data-mod-driven", present(Option.isSome(travel)))
+    .pipe(
+      css(
+        grille,
+        grilleStyles[pattern],
+        Option.getOrUndefined(Option.map(travel, (amount) => Var.bind(drive, amount))),
+      ),
+    );
+};
+
+/** A nameplate, as decoration: its words are not announced. */
+export const Badge = <M>(
+  h: Html.H<M>,
+  options: {
+    readonly text: string;
+    readonly kit?: Kit | undefined;
+    readonly lettering?: Lettering | undefined;
+  },
+) => {
+  const lettering = options.lettering ?? kits[options.kit ?? firstKit].lettering;
+  return h.span
+    .attr("aria-hidden", "true")
+    .attr("data-mod-badge", lettering)
+    .pipe(css(badge, letteringStyles[lettering]))
+    .children(options.text);
+};

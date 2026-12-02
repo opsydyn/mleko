@@ -39,6 +39,26 @@ export {
   meterTravel,
   type Peak,
 } from "./meter.ts";
+export {
+  Badge,
+  Cabinet,
+  coverings,
+  excursion,
+  Grille,
+  grilles,
+  hardwares,
+  kitNames,
+  kits,
+  letterings,
+  trims,
+  type Covering,
+  type GrillePattern,
+  type Hardware,
+  type Kit,
+  type KitPieces,
+  type Lettering,
+  type Trim,
+} from "./mods.ts";
 export { ChoiceEvent, type ChoiceProps } from "./choice.ts";
 export { Selector } from "./selector.ts";
 export { Toggle } from "./toggle.ts";

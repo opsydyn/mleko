@@ -1,0 +1,49 @@
+---
+import { Code } from "astro:components";
+import Shell from "../layouts/Shell.astro";
+
+const usage = `import { Badge, Cabinet, Grille, kits, Panel } from "@opsydyn/effect-knobs";
+
+Cabinet(h, { label: "Player", kit: "Stack" }).children(
+  // \`drive\` is a level from the music, 0 to 1. Leave it out and the cloth is still.
+  Grille(h, { kit: "Stack", drive: bass }).children(Badge(h, { text: "Widmo", kit: "Stack" })),
+  Panel(h, { label: "Transport", colourway: kits.Stack.colourway, finish: kits.Stack.finish }),
+)
+
+// Any one piece can be swapped, and the rest of the kit holds.
+Cabinet(h, { label: "Road", kit: "FlightCase", trim: "Piping" })`;
+---
+
+<Shell title="Mods" wide>
+  <h1>Mods</h1>
+  <p>
+    The pieces an instrument is dressed in, which do nothing when touched: the covering a
+    cabinet is wrapped in, the grille over its speaker, the trim between the two, a badge and
+    the hardware at its corners. A kit is one piece for each. Turn Drive and the cloth moves, as
+    it would with the music behind it.
+  </p>
+  <div data-mods></div>
+
+  <h2>Usage</h2>
+  <Code code={usage} lang="ts" theme="github-dark-default" />
+
+  <h2>Slots</h2>
+  <table>
+    <tbody>
+      <tr><th scope="row">Covering</th><td>Vinyl (pebbled), Moulded (matt plastic) or Laminate (stippled sheet). Set on <code>Cabinet</code>.</td></tr>
+      <tr><th scope="row">Grille</th><td>Weave, Mesh, Vents or Perforated. <code>Grille</code> is decoration: it is hidden from assistive technology and ignores the pointer.</td></tr>
+      <tr><th scope="row">Trim</th><td>Piping (a gold bead), Stripe (one printed rule and a grey lip) or Extrusion (aluminium edging). Set on <code>Cabinet</code>.</td></tr>
+      <tr><th scope="row">Badge</th><td>Plate (engraved brass), Print or Stencil. <code>Badge</code> carries your own words, and they are not announced.</td></tr>
+      <tr><th scope="row">Hardware</th><td>Corners (moulded protectors), Screws or Balls (steel ball corners). Set on <code>Cabinet</code>.</td></tr>
+    </tbody>
+  </table>
+  <p>
+    The pieces are drawn from gradients and generated pictures, with no image files. None copies
+    a maker's product.
+  </p>
+</Shell>
+
+<script>
+  import { mountMods } from "../stage/mods";
+  mountMods();
+</script>

@@ -27,12 +27,17 @@ import presetUrl from "../../../verification/fixtures/first-light.milk?url&no-in
 import traceUrl from "../../../verification/reference/signals.f32?url";
 import platterUrl from "../../../packages/audio/src/platter-processor.ts?worker&url";
 import {
+  Badge,
+  Cabinet,
   envelope,
   Fader,
+  Grille,
   holdPeak,
   Icon,
   JogWheel,
   Jack,
+  kitNames,
+  kits,
   Knob,
   Lcd,
   Legend,
@@ -87,6 +92,8 @@ const Action = UiSchema.TaggedEnum({
   // How the transport's own panel is dressed. Neither leaves this component.
   Dressed: { colourway: Schema.String },
   Finished: { finish: Schema.String },
+  // The cabinet the transport sits in, or "None" for the bare panel.
+  Kitted: { kit: Schema.String },
 });
 // A button's icon, before its word. The word names the button; the icon is decoration.
 const mark = <M>(h: Html.H<M>, name: IconName) => h.span.class(buttonIcon).children(Icon(h, name));
@@ -115,6 +122,16 @@ const colourways = [
   "Signal",
 ] as const satisfies ReadonlyArray<Colourway>;
 const finishes = ["Brushed", "Satin", "Matte"] as const satisfies ReadonlyArray<Finish>;
+// The cabinets the transport can be put in. "None" leaves the bare panel.
+const cases = ["None", ...kitNames] as const;
+const caseTitles: Readonly<Record<(typeof cases)[number], string>> = {
+  None: "No case",
+  Stack: "Stack",
+  RhythmBox: "Rhythm box",
+  FlightCase: "Flight case",
+};
+// A narrow grille along the top of the case, so the picture above keeps its height.
+const strip = Style.make({ minHeight: "44px" });
 // The panel is kept slim, so the picture above it keeps its height.
 const slim = Style.make({ padding: "10px 14px", borderRadius: "12px" });
 // A reading under a dial, in the panel's own ink so it shows on any colourway.
@@ -136,6 +153,7 @@ const Controls = Html.component({
     filter: Schema.Number,
     colourway: Schema.Literals(colourways),
     finish: Schema.Literals(finishes),
+    kit: Schema.Literals(cases),
   }),
   // `time` and `bpm` are already formatted for the display.
   props: Schema.Struct({
@@ -164,6 +182,7 @@ const Controls = Html.component({
     filter: 0,
     colourway: "Graphite" as const,
     finish: "Brushed" as const,
+    kit: "None" as const,
   }),
   update: ($, a) => {
     switch (a._tag) {
@@ -181,12 +200,24 @@ const Controls = Html.component({
         const finish = finishes.find((name) => name === a.finish);
         return finish === undefined ? $.model : $.evolve({ finish });
       }
+      case "Kitted": {
+        const kit = cases.find((name) => name === a.kit);
+        if (kit === undefined) return $.model;
+        // A case brings the panel that suits it; the panel can still be changed after.
+        return kit === "None"
+          ? $.evolve({ kit })
+          : $.evolve({ kit, colourway: kits[kit].colourway, finish: kits[kit].finish });
+      }
       default:
         return $.emit(a);
     }
   },
-  view: (h, model) =>
-    Panel(h, { label: "Transport", finish: model.finish, colourway: model.colourway })
+  view: (h, model) => {
+    const panel = Panel(h, {
+      label: "Transport",
+      finish: model.finish,
+      colourway: model.colourway,
+    })
       .pipe(css(slim))
       .children(
         h.div.class(transport).children(
@@ -228,6 +259,21 @@ const Controls = Html.component({
                 // In the panel's ink, so it can be read on a light colourway too.
                 .pipe(css(reading))
                 .children("Example .milk"),
+              h.label.class(picker).children(
+                "Case",
+                h.select
+                  .attr("aria-label", "Case")
+                  .on("change", ({ value }) => Action.Kitted({ kit: value }))
+                  .children(
+                    cases.map((name) =>
+                      h.option
+                        .key(name)
+                        .attrs({ value: name })
+                        .attr("selected", name === model.kit ? "" : undefined)
+                        .children(caseTitles[name]),
+                    ),
+                  ),
+              ),
               h.label.class(picker).children(
                 "Panel",
                 h.select
@@ -388,7 +434,17 @@ const Controls = Html.component({
             ),
           ),
         ),
-      ),
+      );
+    return model.kit === "None"
+      ? panel
+      : // The transport in its case: a grille that moves with what is heard, a badge, the panel.
+        Cabinet(h, { label: "Player", kit: model.kit }).children(
+          Grille(h, { kit: model.kit, drive: Math.max(h.props.left, h.props.right) })
+            .pipe(css(strip))
+            .children(Badge(h, { text: "Widmo", kit: model.kit })),
+          panel,
+        );
+  },
 });
 export const showFirstLight = (
   canvas: HTMLCanvasElement,
