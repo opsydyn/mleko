@@ -39,3 +39,5 @@ PY
 ```
 
 For the consecutive frames, pass the original Acid Angel file to `verification/native/corpus.ts` with `WIDMO_ALL_FRAMES=1`, `WIDMO_RGB_MASK=1` and `WIDMO_TEXTURE_DIR` set to the repository's `packages/widmo/assets`. The assertions report the remaining divergent frames and write the measured differences.
+
+The [peak-frame stage trace](../acid-angel-peaks/RESULTS.md) compares the remaining errors at frames 47 and 48 and tests the composite with native inputs.

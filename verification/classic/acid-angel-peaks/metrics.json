@@ -1,0 +1,1370 @@
+[
+  {
+    "frame": 47,
+    "mode": "all",
+    "stages": {
+      "feedback": {
+        "mae": 1.0182044270833333,
+        "changed": 0.0027265625,
+        "active": [
+          51423,
+          49883
+        ],
+        "precision": 0.9995527293234545,
+        "recall": 1
+      },
+      "warp": {
+        "mae": 0.90108203125,
+        "changed": 0.00251953125,
+        "active": [
+          44907,
+          43256
+        ],
+        "precision": 0.9981962722960785,
+        "recall": 1
+      },
+      "overlay": {
+        "mae": 0,
+        "changed": 0,
+        "active": [
+          43256,
+          43256
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "blur1": {
+        "mae": 0,
+        "changed": 0,
+        "active": [
+          157,
+          157
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "blur2": {
+        "mae": 0,
+        "changed": 0,
+        "active": [
+          0,
+          0
+        ],
+        "precision": null,
+        "recall": null
+      },
+      "blur3": {
+        "mae": 0,
+        "changed": 0,
+        "active": [
+          0,
+          0
+        ],
+        "precision": null,
+        "recall": null
+      }
+    },
+    "final": {
+      "mae": 0,
+      "changed": 0,
+      "active": [
+        19439,
+        19439
+      ],
+      "precision": 1,
+      "recall": 1
+    }
+  },
+  {
+    "frame": 47,
+    "mode": "blur1",
+    "stages": {
+      "feedback": {
+        "mae": 1.0182044270833333,
+        "changed": 0.0027265625,
+        "active": [
+          51423,
+          49883
+        ],
+        "precision": 0.9995527293234545,
+        "recall": 1
+      },
+      "warp": {
+        "mae": 0.90108203125,
+        "changed": 0.00251953125,
+        "active": [
+          44907,
+          43256
+        ],
+        "precision": 0.9981962722960785,
+        "recall": 1
+      },
+      "overlay": {
+        "mae": 0.8812838541666667,
+        "changed": 0.00246484375,
+        "active": [
+          44907,
+          43256
+        ],
+        "precision": 0.9981962722960785,
+        "recall": 1
+      },
+      "blur1": {
+        "mae": 0,
+        "changed": 0,
+        "active": [
+          157,
+          157
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "blur2": {
+        "mae": 0.8717147435897435,
+        "changed": 0,
+        "active": [
+          0,
+          0
+        ],
+        "precision": null,
+        "recall": null
+      },
+      "blur3": {
+        "mae": 0.7749255952380952,
+        "changed": 0,
+        "active": [
+          0,
+          0
+        ],
+        "precision": null,
+        "recall": null
+      }
+    },
+    "final": {
+      "mae": 3.3092890625,
+      "changed": 0.08019921875,
+      "active": [
+        21544,
+        19439
+      ],
+      "precision": 0.9842647604901597,
+      "recall": 1
+    }
+  },
+  {
+    "frame": 47,
+    "mode": "blur2",
+    "stages": {
+      "feedback": {
+        "mae": 1.0182044270833333,
+        "changed": 0.0027265625,
+        "active": [
+          51423,
+          49883
+        ],
+        "precision": 0.9995527293234545,
+        "recall": 1
+      },
+      "warp": {
+        "mae": 0.90108203125,
+        "changed": 0.00251953125,
+        "active": [
+          44907,
+          43256
+        ],
+        "precision": 0.9981962722960785,
+        "recall": 1
+      },
+      "overlay": {
+        "mae": 0.8812838541666667,
+        "changed": 0.00246484375,
+        "active": [
+          44907,
+          43256
+        ],
+        "precision": 0.9981962722960785,
+        "recall": 1
+      },
+      "blur1": {
+        "mae": 0.9157083333333333,
+        "changed": 0.0005,
+        "active": [
+          210,
+          157
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "blur2": {
+        "mae": 0,
+        "changed": 0,
+        "active": [
+          0,
+          0
+        ],
+        "precision": null,
+        "recall": null
+      },
+      "blur3": {
+        "mae": 0.7749255952380952,
+        "changed": 0,
+        "active": [
+          0,
+          0
+        ],
+        "precision": null,
+        "recall": null
+      }
+    },
+    "final": {
+      "mae": 3.817796875,
+      "changed": 0.08342578125,
+      "active": [
+        22208,
+        19439
+      ],
+      "precision": 0.9586185158501441,
+      "recall": 1
+    }
+  },
+  {
+    "frame": 47,
+    "mode": "blur3",
+    "stages": {
+      "feedback": {
+        "mae": 1.0182044270833333,
+        "changed": 0.0027265625,
+        "active": [
+          51423,
+          49883
+        ],
+        "precision": 0.9995527293234545,
+        "recall": 1
+      },
+      "warp": {
+        "mae": 0.90108203125,
+        "changed": 0.00251953125,
+        "active": [
+          44907,
+          43256
+        ],
+        "precision": 0.9981962722960785,
+        "recall": 1
+      },
+      "overlay": {
+        "mae": 0.8812838541666667,
+        "changed": 0.00246484375,
+        "active": [
+          44907,
+          43256
+        ],
+        "precision": 0.9981962722960785,
+        "recall": 1
+      },
+      "blur1": {
+        "mae": 0.9157083333333333,
+        "changed": 0.0005,
+        "active": [
+          210,
+          157
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "blur2": {
+        "mae": 0.8717147435897435,
+        "changed": 0,
+        "active": [
+          0,
+          0
+        ],
+        "precision": null,
+        "recall": null
+      },
+      "blur3": {
+        "mae": 0,
+        "changed": 0,
+        "active": [
+          0,
+          0
+        ],
+        "precision": null,
+        "recall": null
+      }
+    },
+    "final": {
+      "mae": 3.65195703125,
+      "changed": 0.08268359375,
+      "active": [
+        22057,
+        19439
+      ],
+      "precision": 0.9640476946094211,
+      "recall": 1
+    }
+  },
+  {
+    "frame": 47,
+    "mode": "blurs",
+    "stages": {
+      "feedback": {
+        "mae": 1.0182044270833333,
+        "changed": 0.0027265625,
+        "active": [
+          51423,
+          49883
+        ],
+        "precision": 0.9995527293234545,
+        "recall": 1
+      },
+      "warp": {
+        "mae": 0.90108203125,
+        "changed": 0.00251953125,
+        "active": [
+          44907,
+          43256
+        ],
+        "precision": 0.9981962722960785,
+        "recall": 1
+      },
+      "overlay": {
+        "mae": 0.8812838541666667,
+        "changed": 0.00246484375,
+        "active": [
+          44907,
+          43256
+        ],
+        "precision": 0.9981962722960785,
+        "recall": 1
+      },
+      "blur1": {
+        "mae": 0,
+        "changed": 0,
+        "active": [
+          157,
+          157
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "blur2": {
+        "mae": 0,
+        "changed": 0,
+        "active": [
+          0,
+          0
+        ],
+        "precision": null,
+        "recall": null
+      },
+      "blur3": {
+        "mae": 0,
+        "changed": 0,
+        "active": [
+          0,
+          0
+        ],
+        "precision": null,
+        "recall": null
+      }
+    },
+    "final": {
+      "mae": 3.1115638020833334,
+      "changed": 0.079265625,
+      "active": [
+        21493,
+        19439
+      ],
+      "precision": 0.9852975387335412,
+      "recall": 1
+    }
+  },
+  {
+    "frame": 47,
+    "mode": "feedback",
+    "stages": {
+      "feedback": {
+        "mae": 0,
+        "changed": 0,
+        "active": [
+          49883,
+          49883
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "warp": {
+        "mae": 1.3020833333333334e-05,
+        "changed": 0,
+        "active": [
+          43256,
+          43256
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "overlay": {
+        "mae": 1.3020833333333334e-05,
+        "changed": 0,
+        "active": [
+          43256,
+          43256
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "blur1": {
+        "mae": 0.0359375,
+        "changed": 0,
+        "active": [
+          157,
+          157
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "blur2": {
+        "mae": 0.051522435897435895,
+        "changed": 0,
+        "active": [
+          0,
+          0
+        ],
+        "precision": null,
+        "recall": null
+      },
+      "blur3": {
+        "mae": 0.05505952380952381,
+        "changed": 0,
+        "active": [
+          0,
+          0
+        ],
+        "precision": null,
+        "recall": null
+      }
+    },
+    "final": {
+      "mae": 0.04207552083333333,
+      "changed": 0.0004453125,
+      "active": [
+        19537,
+        19439
+      ],
+      "precision": 1,
+      "recall": 1
+    }
+  },
+  {
+    "frame": 47,
+    "mode": "none",
+    "stages": {
+      "feedback": {
+        "mae": 1.0182044270833333,
+        "changed": 0.0027265625,
+        "active": [
+          51423,
+          49883
+        ],
+        "precision": 0.9995527293234545,
+        "recall": 1
+      },
+      "warp": {
+        "mae": 0.90108203125,
+        "changed": 0.00251953125,
+        "active": [
+          44907,
+          43256
+        ],
+        "precision": 0.9981962722960785,
+        "recall": 1
+      },
+      "overlay": {
+        "mae": 0.8812838541666667,
+        "changed": 0.00246484375,
+        "active": [
+          44907,
+          43256
+        ],
+        "precision": 0.9981962722960785,
+        "recall": 1
+      },
+      "blur1": {
+        "mae": 0.9157083333333333,
+        "changed": 0.0005,
+        "active": [
+          210,
+          157
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "blur2": {
+        "mae": 0.8717147435897435,
+        "changed": 0,
+        "active": [
+          0,
+          0
+        ],
+        "precision": null,
+        "recall": null
+      },
+      "blur3": {
+        "mae": 0.7749255952380952,
+        "changed": 0,
+        "active": [
+          0,
+          0
+        ],
+        "precision": null,
+        "recall": null
+      }
+    },
+    "final": {
+      "mae": 3.817796875,
+      "changed": 0.08342578125,
+      "active": [
+        22208,
+        19439
+      ],
+      "precision": 0.9586185158501441,
+      "recall": 1
+    }
+  },
+  {
+    "frame": 47,
+    "mode": "overlay",
+    "stages": {
+      "feedback": {
+        "mae": 1.0182044270833333,
+        "changed": 0.0027265625,
+        "active": [
+          51423,
+          49883
+        ],
+        "precision": 0.9995527293234545,
+        "recall": 1
+      },
+      "warp": {
+        "mae": 0.90108203125,
+        "changed": 0.00251953125,
+        "active": [
+          44907,
+          43256
+        ],
+        "precision": 0.9981962722960785,
+        "recall": 1
+      },
+      "overlay": {
+        "mae": 0,
+        "changed": 0,
+        "active": [
+          43256,
+          43256
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "blur1": {
+        "mae": 0.9157083333333333,
+        "changed": 0.0005,
+        "active": [
+          210,
+          157
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "blur2": {
+        "mae": 0.8717147435897435,
+        "changed": 0,
+        "active": [
+          0,
+          0
+        ],
+        "precision": null,
+        "recall": null
+      },
+      "blur3": {
+        "mae": 0.7749255952380952,
+        "changed": 0,
+        "active": [
+          0,
+          0
+        ],
+        "precision": null,
+        "recall": null
+      }
+    },
+    "final": {
+      "mae": 1.1158971354166667,
+      "changed": 0.04484765625,
+      "active": [
+        20364,
+        19439
+      ],
+      "precision": 0.9995580436063641,
+      "recall": 1
+    }
+  },
+  {
+    "frame": 47,
+    "mode": "warp",
+    "stages": {
+      "feedback": {
+        "mae": 1.0182044270833333,
+        "changed": 0.0027265625,
+        "active": [
+          51423,
+          49883
+        ],
+        "precision": 0.9995527293234545,
+        "recall": 1
+      },
+      "warp": {
+        "mae": 0,
+        "changed": 0,
+        "active": [
+          43256,
+          43256
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "overlay": {
+        "mae": 0,
+        "changed": 0,
+        "active": [
+          43256,
+          43256
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "blur1": {
+        "mae": 0.0359375,
+        "changed": 0,
+        "active": [
+          157,
+          157
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "blur2": {
+        "mae": 0.051522435897435895,
+        "changed": 0,
+        "active": [
+          0,
+          0
+        ],
+        "precision": null,
+        "recall": null
+      },
+      "blur3": {
+        "mae": 0.05505952380952381,
+        "changed": 0,
+        "active": [
+          0,
+          0
+        ],
+        "precision": null,
+        "recall": null
+      }
+    },
+    "final": {
+      "mae": 0.0420703125,
+      "changed": 0.0004453125,
+      "active": [
+        19537,
+        19439
+      ],
+      "precision": 1,
+      "recall": 1
+    }
+  },
+  {
+    "frame": 48,
+    "mode": "all",
+    "stages": {
+      "feedback": {
+        "mae": 0.8812838541666667,
+        "changed": 0.00246484375,
+        "active": [
+          44907,
+          43256
+        ],
+        "precision": 0.9981962722960785,
+        "recall": 1
+      },
+      "warp": {
+        "mae": 0.75713671875,
+        "changed": 0.002453125,
+        "active": [
+          37847,
+          36129
+        ],
+        "precision": 0.997225671783761,
+        "recall": 1
+      },
+      "overlay": {
+        "mae": 0,
+        "changed": 0,
+        "active": [
+          36129,
+          36129
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "blur1": {
+        "mae": 0,
+        "changed": 0,
+        "active": [
+          145,
+          145
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "blur2": {
+        "mae": 0,
+        "changed": 0,
+        "active": [
+          0,
+          0
+        ],
+        "precision": null,
+        "recall": null
+      },
+      "blur3": {
+        "mae": 0,
+        "changed": 0,
+        "active": [
+          0,
+          0
+        ],
+        "precision": null,
+        "recall": null
+      }
+    },
+    "final": {
+      "mae": 0,
+      "changed": 0,
+      "active": [
+        13544,
+        13544
+      ],
+      "precision": 1,
+      "recall": 1
+    }
+  },
+  {
+    "frame": 48,
+    "mode": "blur1",
+    "stages": {
+      "feedback": {
+        "mae": 0.8812838541666667,
+        "changed": 0.00246484375,
+        "active": [
+          44907,
+          43256
+        ],
+        "precision": 0.9981962722960785,
+        "recall": 1
+      },
+      "warp": {
+        "mae": 0.75713671875,
+        "changed": 0.002453125,
+        "active": [
+          37847,
+          36129
+        ],
+        "precision": 0.997225671783761,
+        "recall": 1
+      },
+      "overlay": {
+        "mae": 0.7372864583333333,
+        "changed": 0.00242578125,
+        "active": [
+          37847,
+          36129
+        ],
+        "precision": 0.997225671783761,
+        "recall": 1
+      },
+      "blur1": {
+        "mae": 0,
+        "changed": 0,
+        "active": [
+          145,
+          145
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "blur2": {
+        "mae": 0.722275641025641,
+        "changed": 0,
+        "active": [
+          0,
+          0
+        ],
+        "precision": null,
+        "recall": null
+      },
+      "blur3": {
+        "mae": 0.6067708333333334,
+        "changed": 0,
+        "active": [
+          0,
+          0
+        ],
+        "precision": null,
+        "recall": null
+      }
+    },
+    "final": {
+      "mae": 2.6629596354166667,
+      "changed": 0.0805,
+      "active": [
+        14971,
+        13544
+      ],
+      "precision": 0.9982633090641908,
+      "recall": 1
+    }
+  },
+  {
+    "frame": 48,
+    "mode": "blur2",
+    "stages": {
+      "feedback": {
+        "mae": 0.8812838541666667,
+        "changed": 0.00246484375,
+        "active": [
+          44907,
+          43256
+        ],
+        "precision": 0.9981962722960785,
+        "recall": 1
+      },
+      "warp": {
+        "mae": 0.75713671875,
+        "changed": 0.002453125,
+        "active": [
+          37847,
+          36129
+        ],
+        "precision": 0.997225671783761,
+        "recall": 1
+      },
+      "overlay": {
+        "mae": 0.7372864583333333,
+        "changed": 0.00242578125,
+        "active": [
+          37847,
+          36129
+        ],
+        "precision": 0.997225671783761,
+        "recall": 1
+      },
+      "blur1": {
+        "mae": 0.7747916666666667,
+        "changed": 0.0004375,
+        "active": [
+          197,
+          145
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "blur2": {
+        "mae": 0,
+        "changed": 0,
+        "active": [
+          0,
+          0
+        ],
+        "precision": null,
+        "recall": null
+      },
+      "blur3": {
+        "mae": 0.6067708333333334,
+        "changed": 0,
+        "active": [
+          0,
+          0
+        ],
+        "precision": null,
+        "recall": null
+      }
+    },
+    "final": {
+      "mae": 3.0816666666666666,
+      "changed": 0.08354296875,
+      "active": [
+        15547,
+        13544
+      ],
+      "precision": 0.9717630411011771,
+      "recall": 1
+    }
+  },
+  {
+    "frame": 48,
+    "mode": "blur3",
+    "stages": {
+      "feedback": {
+        "mae": 0.8812838541666667,
+        "changed": 0.00246484375,
+        "active": [
+          44907,
+          43256
+        ],
+        "precision": 0.9981962722960785,
+        "recall": 1
+      },
+      "warp": {
+        "mae": 0.75713671875,
+        "changed": 0.002453125,
+        "active": [
+          37847,
+          36129
+        ],
+        "precision": 0.997225671783761,
+        "recall": 1
+      },
+      "overlay": {
+        "mae": 0.7372864583333333,
+        "changed": 0.00242578125,
+        "active": [
+          37847,
+          36129
+        ],
+        "precision": 0.997225671783761,
+        "recall": 1
+      },
+      "blur1": {
+        "mae": 0.7747916666666667,
+        "changed": 0.0004375,
+        "active": [
+          197,
+          145
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "blur2": {
+        "mae": 0.722275641025641,
+        "changed": 0,
+        "active": [
+          0,
+          0
+        ],
+        "precision": null,
+        "recall": null
+      },
+      "blur3": {
+        "mae": 0,
+        "changed": 0,
+        "active": [
+          0,
+          0
+        ],
+        "precision": null,
+        "recall": null
+      }
+    },
+    "final": {
+      "mae": 2.9140377604166665,
+      "changed": 0.0827421875,
+      "active": [
+        15251,
+        13544
+      ],
+      "precision": 0.9752147400170481,
+      "recall": 1
+    }
+  },
+  {
+    "frame": 48,
+    "mode": "blurs",
+    "stages": {
+      "feedback": {
+        "mae": 0.8812838541666667,
+        "changed": 0.00246484375,
+        "active": [
+          44907,
+          43256
+        ],
+        "precision": 0.9981962722960785,
+        "recall": 1
+      },
+      "warp": {
+        "mae": 0.75713671875,
+        "changed": 0.002453125,
+        "active": [
+          37847,
+          36129
+        ],
+        "precision": 0.997225671783761,
+        "recall": 1
+      },
+      "overlay": {
+        "mae": 0.7372864583333333,
+        "changed": 0.00242578125,
+        "active": [
+          37847,
+          36129
+        ],
+        "precision": 0.997225671783761,
+        "recall": 1
+      },
+      "blur1": {
+        "mae": 0,
+        "changed": 0,
+        "active": [
+          145,
+          145
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "blur2": {
+        "mae": 0,
+        "changed": 0,
+        "active": [
+          0,
+          0
+        ],
+        "precision": null,
+        "recall": null
+      },
+      "blur3": {
+        "mae": 0,
+        "changed": 0,
+        "active": [
+          0,
+          0
+        ],
+        "precision": null,
+        "recall": null
+      }
+    },
+    "final": {
+      "mae": 2.5065572916666667,
+      "changed": 0.07938671875,
+      "active": [
+        14538,
+        13544
+      ],
+      "precision": 0.9986930802036044,
+      "recall": 1
+    }
+  },
+  {
+    "frame": 48,
+    "mode": "feedback",
+    "stages": {
+      "feedback": {
+        "mae": 0,
+        "changed": 0,
+        "active": [
+          43256,
+          43256
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "warp": {
+        "mae": 4.036458333333333e-05,
+        "changed": 0,
+        "active": [
+          36129,
+          36129
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "overlay": {
+        "mae": 4.036458333333333e-05,
+        "changed": 0,
+        "active": [
+          36129,
+          36129
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "blur1": {
+        "mae": 0.034729166666666665,
+        "changed": 0,
+        "active": [
+          145,
+          145
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "blur2": {
+        "mae": 0.036458333333333336,
+        "changed": 0,
+        "active": [
+          0,
+          0
+        ],
+        "precision": null,
+        "recall": null
+      },
+      "blur3": {
+        "mae": 0.030133928571428572,
+        "changed": 0,
+        "active": [
+          0,
+          0
+        ],
+        "precision": null,
+        "recall": null
+      }
+    },
+    "final": {
+      "mae": 0.03786328125,
+      "changed": 0.000515625,
+      "active": [
+        13554,
+        13544
+      ],
+      "precision": 1,
+      "recall": 1
+    }
+  },
+  {
+    "frame": 48,
+    "mode": "none",
+    "stages": {
+      "feedback": {
+        "mae": 0.8812838541666667,
+        "changed": 0.00246484375,
+        "active": [
+          44907,
+          43256
+        ],
+        "precision": 0.9981962722960785,
+        "recall": 1
+      },
+      "warp": {
+        "mae": 0.75713671875,
+        "changed": 0.002453125,
+        "active": [
+          37847,
+          36129
+        ],
+        "precision": 0.997225671783761,
+        "recall": 1
+      },
+      "overlay": {
+        "mae": 0.7372864583333333,
+        "changed": 0.00242578125,
+        "active": [
+          37847,
+          36129
+        ],
+        "precision": 0.997225671783761,
+        "recall": 1
+      },
+      "blur1": {
+        "mae": 0.7747916666666667,
+        "changed": 0.0004375,
+        "active": [
+          197,
+          145
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "blur2": {
+        "mae": 0.722275641025641,
+        "changed": 0,
+        "active": [
+          0,
+          0
+        ],
+        "precision": null,
+        "recall": null
+      },
+      "blur3": {
+        "mae": 0.6067708333333334,
+        "changed": 0,
+        "active": [
+          0,
+          0
+        ],
+        "precision": null,
+        "recall": null
+      }
+    },
+    "final": {
+      "mae": 3.0816666666666666,
+      "changed": 0.08354296875,
+      "active": [
+        15547,
+        13544
+      ],
+      "precision": 0.9717630411011771,
+      "recall": 1
+    }
+  },
+  {
+    "frame": 48,
+    "mode": "overlay",
+    "stages": {
+      "feedback": {
+        "mae": 0.8812838541666667,
+        "changed": 0.00246484375,
+        "active": [
+          44907,
+          43256
+        ],
+        "precision": 0.9981962722960785,
+        "recall": 1
+      },
+      "warp": {
+        "mae": 0.75713671875,
+        "changed": 0.002453125,
+        "active": [
+          37847,
+          36129
+        ],
+        "precision": 0.997225671783761,
+        "recall": 1
+      },
+      "overlay": {
+        "mae": 0,
+        "changed": 0,
+        "active": [
+          36129,
+          36129
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "blur1": {
+        "mae": 0.7747916666666667,
+        "changed": 0.0004375,
+        "active": [
+          197,
+          145
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "blur2": {
+        "mae": 0.722275641025641,
+        "changed": 0,
+        "active": [
+          0,
+          0
+        ],
+        "precision": null,
+        "recall": null
+      },
+      "blur3": {
+        "mae": 0.6067708333333334,
+        "changed": 0,
+        "active": [
+          0,
+          0
+        ],
+        "precision": null,
+        "recall": null
+      }
+    },
+    "final": {
+      "mae": 1.1467682291666668,
+      "changed": 0.04703515625,
+      "active": [
+        14174,
+        13544
+      ],
+      "precision": 0.9998588965711867,
+      "recall": 1
+    }
+  },
+  {
+    "frame": 48,
+    "mode": "warp",
+    "stages": {
+      "feedback": {
+        "mae": 0.8812838541666667,
+        "changed": 0.00246484375,
+        "active": [
+          44907,
+          43256
+        ],
+        "precision": 0.9981962722960785,
+        "recall": 1
+      },
+      "warp": {
+        "mae": 0,
+        "changed": 0,
+        "active": [
+          36129,
+          36129
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "overlay": {
+        "mae": 0,
+        "changed": 0,
+        "active": [
+          36129,
+          36129
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "blur1": {
+        "mae": 0.034729166666666665,
+        "changed": 0,
+        "active": [
+          145,
+          145
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "blur2": {
+        "mae": 0.036458333333333336,
+        "changed": 0,
+        "active": [
+          0,
+          0
+        ],
+        "precision": null,
+        "recall": null
+      },
+      "blur3": {
+        "mae": 0.030133928571428572,
+        "changed": 0,
+        "active": [
+          0,
+          0
+        ],
+        "precision": null,
+        "recall": null
+      }
+    },
+    "final": {
+      "mae": 0.037795572916666666,
+      "changed": 0.000515625,
+      "active": [
+        13554,
+        13544
+      ],
+      "precision": 1,
+      "recall": 1
+    }
+  }
+]

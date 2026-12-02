@@ -1,0 +1,113 @@
+diff --git a/packages/webgpu/src/graph-session.ts b/packages/webgpu/src/graph-session.ts
+index c8f379f..00351fe 100644
+--- a/packages/webgpu/src/graph-session.ts
++++ b/packages/webgpu/src/graph-session.ts
+@@ -143,7 +143,7 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
+       const texture = device.createTexture({
+         size: [width, height],
+         format: textureFormat,
+-        usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT,
++        usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC | GPUTextureUsage.COPY_DST,
+       });
+       const view = texture.createView();
+       const bind = (address: GPUSampler) =>
+@@ -292,6 +292,35 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
+         device.queue.writeBuffer(storage, 0, storageData);
+         const encoder = device.createCommandEncoder(),
+           next = 1 - previous;
++        const probe = window as unknown as {
++          peak?: number; replace?: Record<string, Uint8Array>;
++          captures?: Record<string, () => Promise<string>>;
++        };
++        const tracing = probe.peak === tick+1 && w === 640 && h === 400;
++        function capture(name: string, texture: GPUTexture) {
++          if (texture.format !== "rgba8unorm") throw new Error(name);
++          const row = texture.width * 4, rows = texture.height;
++          const stride = Math.ceil(row / 256) * 256;
++          const bytes = probe.replace?.[name];
++          if (bytes) {
++            if (bytes.length !== row*rows) throw new Error("Replay dimensions: " + name);
++            const upload = device.createBuffer({size:stride*rows,usage:GPUBufferUsage.COPY_SRC,mappedAtCreation:true});
++            const mapped = new Uint8Array(upload.getMappedRange());
++            for (let y=0;y<rows;y++) mapped.set(bytes.subarray(y*row,(y+1)*row),y*stride);
++            upload.unmap();
++            encoder.copyBufferToTexture({buffer:upload,bytesPerRow:stride},{texture},[texture.width,rows]);
++          }
++          const buf = device.createBuffer({size:stride*rows,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ});
++          encoder.copyTextureToBuffer({texture},{buffer:buf,bytesPerRow:stride},[texture.width,rows]);
++          (probe.captures ??= {})[name] = async () => {
++            await buf.mapAsync(GPUMapMode.READ);
++            try {
++              const padded = new Uint8Array(buf.getMappedRange()), raw = new Uint8Array(row*rows);
++              for (let y=0;y<rows;y++) raw.set(padded.subarray(y*stride,y*stride+row),y*row);
++              return (raw as Uint8Array & {toBase64():string}).toBase64();
++            } finally { buf.unmap(); buf.destroy(); }
++          };
++        }
+         let historyWritten = false;
+         for (let i = 0; i < ordered.length; i++) {
+           const stage = ordered[i]!,
+@@ -300,6 +329,13 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
+             ? context.getCurrentTexture().createView()
+             : (scratch.get(stage.target) ?? history[stage.target === "previous" ? previous : next]!)
+                 .view;
++          const warp = stage.target === "history" && stage.read === "previous";
++          if (tracing && warp) capture("feedback",history[previous]!.texture);
++          if (tracing && screen) {
++            if (stage.read !== "current") throw new Error("Unexpected composite source");
++            capture("overlay",history[next]!.texture);
++            for (const key of auxiliaryTargets(stage)) capture(key.slice(7), scratch.get(key)!.texture);
++          }
+           const pass = encoder.beginRenderPass({
+             colorAttachments: [
+               {
+@@ -353,6 +389,7 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
+             stage.instances ?? 1,
+           );
+           pass.end();
++          if (tracing && warp) capture("warp",history[next]!.texture);
+         }
+         device.queue.submit([encoder.finish()]);
+         previous = next;
+diff --git a/apps/playground/browser/peak.spec.ts b/apps/playground/browser/peak.spec.ts
+new file mode 100644
+index 0000000..7a87940
+--- /dev/null
++++ b/apps/playground/browser/peak.spec.ts
+@@ -0,0 +1,36 @@
++import { expect, test } from "@playwright/test";
++import { readFile, writeFile } from "node:fs/promises";
++import { basename, join } from "node:path";
++import { observeGpu } from "./gpu-probe";
++const stages = ["feedback","warp","overlay","blur1","blur2","blur3"];
++const preset = process.env.WIDMO_STAGE_PRESET!;
++const reference = process.env.WIDMO_NATIVE_DIR!;
++for (const frame of [47,48]) for (const reset of (process.env.WIDMO_MODES ?? "none").split(",")) {
++  test("frame " + frame + " " + reset, async ({page},info) => {
++    await page.addInitScript(observeGpu);
++    await page.goto("/?probe&clock=manual");
++    await expect(page.getByRole("status")).toHaveText("Ready");
++    await page.addStyleTag({content:"canvas{position:fixed;left:0;top:0;width:640px;height:400px}"});
++    await page.getByLabel("MilkDrop preset").setInputFiles(preset);
++    await expect(page.getByRole("status")).toHaveText("Loaded " + basename(preset));
++    expect(await page.evaluate(()=>window.widmoProbe.stats.fallback)).toBe(false);
++    const inputs:Record<string,string>={};
++    for(const stage of stages) {
++      if((reset==="all" && !["feedback","warp"].includes(stage)) || reset===stage || (reset==="blurs" && stage.startsWith("blur"))) {
++        inputs[stage]=(await readFile(join(reference,frame+"-"+stage+".rgba"))).toString("base64");
++      }
++    }
++    await page.evaluate(({frame,inputs})=>{
++      const replace=Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,Uint8Array.from(atob(v),c=>c.charCodeAt(0))]));
++      Object.assign(window,{peak:frame,replace});
++      while(window.widmoGraph.stats().tick<frame)window.widmoGraph.step();
++    },{frame,inputs});
++    for(const name of stages){
++      const data=await page.evaluate(n=>(window as unknown as {captures:Record<string,()=>Promise<string>>}).captures[n]!(),name);
++      const bytes=Buffer.from(data,"base64");
++      if(inputs[name]) expect(bytes.equals(Buffer.from(inputs[name]!,"base64"))).toBe(true);
++      await writeFile(info.outputPath(name+".rgba"),bytes);
++    }
++    await page.locator("canvas").screenshot({path:info.outputPath("final.png")});
++  });
++}
