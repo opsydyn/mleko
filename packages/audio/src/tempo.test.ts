@@ -238,3 +238,39 @@ it("finds no beats to follow in silence, a tone, a short clip or without a tempo
   expect(trackBeats(pattern(120, 30), rate, 0)).toEqual([]);
   expect(beatSpanAt([], 10)).toBeUndefined();
 });
+
+// Nearer to a record than a drum machine's clicks: a kick that is mostly low end, a bass
+// note held under it, and hats on every quarter of the beat. The loudness of the bass
+// rises and falls with its own wave, many times between one beat and the next.
+function record(bpm: number, seconds: number, lead: number) {
+  const samples = new Float32Array(rate * seconds);
+  const beat = 60 / bpm;
+  for (let i = 0; i < samples.length; i++) {
+    samples[i] = 0.35 * Math.sin((2 * Math.PI * 47 * i) / rate);
+  }
+  for (let at = lead; at < seconds; at += beat) {
+    const start = Math.floor(at * rate);
+    for (let i = 0; i < 9600 && start + i < samples.length; i++) {
+      samples[start + i]! += 0.6 * Math.sin((2 * Math.PI * 58 * i) / rate) * Math.exp(-i / 2400);
+    }
+    for (let quarter = 0; quarter < 4; quarter++) {
+      const hat = Math.floor((at + (quarter * beat) / 4) * rate);
+      for (let i = 0; i < 1200 && hat + i < samples.length; i++) {
+        samples[hat + i]! += 0.12 * Math.sin(i * 2.1) * Math.exp(-i / 200);
+      }
+    }
+  }
+  return samples;
+}
+
+it("follows the kick of a record, under a held bass note and hats between the beats", () => {
+  const samples = record(138, 90, 0.26);
+  const times = beatTimes(0.26, 90, () => 138);
+  const spans = trackBeats(samples, rate, 138);
+  // A span for nearly every six seconds: it does not lose the beat after the first.
+  expect(spans.length).toBeGreaterThanOrEqual(12);
+  expect(worstMiss(spans, times)).toBeLessThan(0.015);
+  const found = estimateBeatOffset(samples, rate, 138);
+  expect(found).toBeDefined();
+  expect(offBeat(found!, 0.26, 138)).toBeLessThan(0.015);
+});

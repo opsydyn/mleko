@@ -11,8 +11,34 @@ const windowSeconds = 90;
 // A rise counts as a hit only if it is this much of the loudest level, which leaves
 // out the ripple in a steady tone.
 const gate = 0.1;
+// The same for the steadied loudness, whose rises are spread over several frames and so
+// are each smaller.
+const steadyGate = 0.03;
 // How well the rises must line up with themselves, one beat apart, to be called a beat.
 const confidence = 0.3;
+
+// Loudness measured a few milliseconds at a time rises and falls with the wave of a bass
+// note itself, many times between one beat and the next, and each rise looks like a hit.
+// So before hits are looked for, the loudness is averaged over this many frames, about
+// one wave of the lowest notes, and then held, falling away slowly, so that only a new
+// sound raises it.
+const steadyFrames = 8;
+const steadyFall = 0.99;
+function steadied(level: Float32Array): Float32Array {
+  const out = new Float32Array(level.length);
+  let power = 0;
+  let held = 0;
+  for (let frame = 0; frame < level.length; frame++) {
+    power += level[frame]! ** 2;
+    if (frame >= steadyFrames) power -= level[frame - steadyFrames]! ** 2;
+    held = Math.max(Math.sqrt(Math.max(0, power) / steadyFrames), held * steadyFall);
+    out[frame] = held;
+  }
+  return out;
+}
+// A hit raises the steadied loudness over the frames it is averaged across, most in the
+// first of them, so its rise is found a couple of frames late.
+const steadyLag = 2;
 
 interface Onsets {
   /** How much louder each frame is than the one before, where that is a hit. */
@@ -24,7 +50,7 @@ interface Onsets {
   readonly first: number;
 }
 // Where the loudness jumps, over the stretch of the track that is listened to.
-function onsets(samples: Float32Array, sampleRate: number): Onsets | undefined {
+function onsets(samples: Float32Array, sampleRate: number, steady = false): Onsets | undefined {
   if (samples.length < minSeconds * sampleRate) return undefined;
   const hop = Math.round(sampleRate / framesPerSecond);
   const long = samples.length > (windowSeconds + 10) * sampleRate;
@@ -45,10 +71,13 @@ function onsets(samples: Float32Array, sampleRate: number): Onsets | undefined {
     peak = Math.max(peak, level[frame]!);
   }
   if (peak < 1e-4) return undefined;
+  const heard = steady ? steadied(level) : level;
+  const floor = steady ? steadyGate : gate;
   const rise = new Float32Array(frames);
-  for (let frame = 1; frame < frames; frame++) {
-    const step = level[frame]! - level[frame - 1]!;
-    if (step > gate * peak) rise[frame] = step;
+  // The average fills over its first frames, which is not a hit.
+  for (let frame = steady ? steadyFrames : 1; frame < frames; frame++) {
+    const step = heard[frame]! - heard[frame - 1]!;
+    if (step > floor * peak) rise[frame] = step;
   }
   return { rise, frames, rate: sampleRate / hop, first };
 }
@@ -125,7 +154,7 @@ export function estimateBeatOffset(
   bpm: number,
 ): number | undefined {
   if (!Number.isFinite(bpm) || bpm <= 0) return undefined;
-  const heard = onsets(samples, sampleRate);
+  const heard = onsets(samples, sampleRate, true);
   if (heard === undefined) return undefined;
   const { rise, frames, rate, first } = heard;
   const period = (rate * 60) / bpm;
@@ -176,7 +205,7 @@ export function estimateBeatOffset(
   const centre = best + 0.5 + (mass === 0 ? 0 : lean / mass);
   // A rise is measured in the frame the hit begins in, so the frame's start is the beat
   // to within a frame.
-  const phase = ((centre % period) + period) % period;
+  const phase = (((centre - steadyLag) % period) + period) % period;
   return Math.round((phase / rate) * 1000) / 1000;
 }
 
@@ -300,6 +329,7 @@ export function trackBeats(
     loudest = Math.max(loudest, level[frame]!);
   }
   if (loudest < 1e-4) return [];
+  const heard = steadied(level);
 
   const stretch = Math.round(stretchSeconds * rate);
   const step = Math.round(stepSeconds * rate);
@@ -308,13 +338,14 @@ export function trackBeats(
   for (let start = 0; start + minSeconds * rate <= frames; start += step) {
     const end = Math.min(frames, start + stretch);
     let peak = 0;
-    for (let frame = start; frame < end; frame++) peak = Math.max(peak, level[frame]!);
+    for (let frame = start; frame < end; frame++) peak = Math.max(peak, heard[frame]!);
     if (peak < quiet * loudest) continue;
     const hits: Array<Hit> = [];
     let total = 0;
-    for (let frame = Math.max(1, start); frame < end; frame++) {
-      const rise = level[frame]! - level[frame - 1]!;
-      if (rise > gate * peak) {
+    // The average fills over the track's first frames, which is not a hit.
+    for (let frame = Math.max(steadyFrames, start); frame < end; frame++) {
+      const rise = heard[frame]! - heard[frame - 1]!;
+      if (rise > steadyGate * peak) {
         hits.push({ frame, weight: rise });
         total += rise;
       }
@@ -336,7 +367,8 @@ export function trackBeats(
     // The beat nearest the middle of the stretch, where this tempo is most to be trusted.
     const period = (rate * 60) / found.bpm;
     const middle = (start + end) / 2;
-    const beat = found.phase + Math.round((middle - found.phase) / period) * period;
+    const phase = found.phase - steadyLag;
+    const beat = phase + Math.round((middle - phase) / period) * period;
     spans.push({
       from: spans.length === 0 ? 0 : (start + step / 2) / rate,
       bpm: Math.round(found.bpm * 100) / 100,
