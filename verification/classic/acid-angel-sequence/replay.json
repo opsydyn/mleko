@@ -1,0 +1,38 @@
+[
+  {
+    "frame": 9,
+    "stage": "feedback",
+    "mae": 0,
+    "changed": 0,
+    "active": [
+      2860,
+      2860
+    ],
+    "precision": 1,
+    "recall": 1
+  },
+  {
+    "frame": 9,
+    "stage": "warp",
+    "mae": 0.5243984375,
+    "changed": 0.01374609375,
+    "active": [
+      6245,
+      6245
+    ],
+    "precision": 1,
+    "recall": 1
+  },
+  {
+    "frame": 9,
+    "stage": "overlay",
+    "mae": 0.48885677083333334,
+    "changed": 0.01377734375,
+    "active": [
+      6427,
+      6412
+    ],
+    "precision": 1,
+    "recall": 1
+  }
+]

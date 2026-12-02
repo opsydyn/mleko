@@ -28,3 +28,5 @@ bun verification/classic/acid-angel-stages/measure.ts "$native_output" "$browser
 ```
 
 Repeat with the sampler-coordinates fixture to verify orientation and channel agreement. The probes live in the verification patches and require no changes to the shipped renderer.
+
+The [consecutive-frame trace and same-input replay](../acid-angel-sequence/RESULTS.md) locate the first main-texture threshold crossing at frame 9.

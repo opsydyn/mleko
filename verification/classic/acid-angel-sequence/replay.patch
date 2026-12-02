@@ -1,0 +1,63 @@
+--- a/packages/webgpu/src/graph-session.ts
++++ b/packages/webgpu/src/graph-session.ts
+@@ -143,7 +143,7 @@
+       const texture = device.createTexture({
+         size: [width, height],
+         format: textureFormat,
+-        usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC,
++        usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_DST | GPUTextureUsage.COPY_SRC,
+       });
+       const view = texture.createView();
+       const bind = (address: GPUSampler) =>
+@@ -317,6 +317,14 @@
+               finally { readback.unmap(); readback.destroy(); }
+             } });
+           };
++          if (tracing && warp && tick === 8) {
++            const bytes = (window as unknown as { nativeInput: Uint8Array }).nativeInput;
++            if (bytes.length !== w * h * 4) throw new Error("Invalid replay input");
++            const upload = device.createBuffer({size: bytes.length, usage: GPUBufferUsage.COPY_SRC, mappedAtCreation: true});
++            new Uint8Array(upload.getMappedRange()).set(bytes);
++            upload.unmap();
++            encoder.copyBufferToTexture({buffer: upload, bytesPerRow: w * 4}, {texture: history[previous]!.texture}, [w,h]);
++          }
+           if (tracing && warp) capture("feedback", history[previous]!.texture);
+           if (tracing && screen) {
+             if (stage.read !== "current") throw new Error("Unexpected screen source");
+@@ -375,6 +383,14 @@
+             stage.instances ?? 1,
+           );
+           pass.end();
++          if (tracing && warp && tick === 8) {
++            const bytes = (window as unknown as { nativeInput: Uint8Array }).nativeInput;
++            if (bytes.length !== w * h * 4) throw new Error("Invalid replay input");
++            const upload = device.createBuffer({size: bytes.length, usage: GPUBufferUsage.COPY_SRC, mappedAtCreation: true});
++            new Uint8Array(upload.getMappedRange()).set(bytes);
++            upload.unmap();
++            encoder.copyBufferToTexture({buffer: upload, bytesPerRow: w * 4}, {texture: history[previous]!.texture}, [w,h]);
++          }
+           if (tracing && warp) capture("warp", history[next]!.texture);
+         }
+         device.queue.submit([encoder.finish()]);
+--- a/apps/playground/browser/acid-trace.spec.ts
++++ b/apps/playground/browser/acid-trace.spec.ts
+@@ -1,5 +1,5 @@
+ import { expect, test } from "@playwright/test";
+-import { writeFile } from "node:fs/promises";
++import { readFile, writeFile } from "node:fs/promises";
+ import { basename } from "node:path";
+ import { PNG } from "pngjs";
+ import { observeGpu } from "./gpu-probe";
+@@ -14,7 +14,11 @@
+   await page.getByLabel("MilkDrop preset").setInputFiles(preset);
+   await expect(page.getByRole("status")).toHaveText("Loaded " + basename(preset));
+   expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+-  for (let frame = 4; frame <= 30; frame++) {
++  const input = await readFile(process.env.WIDMO_NATIVE_INPUT!);
++  await page.evaluate(base64 => Object.assign(window, {
++    nativeInput: Uint8Array.from(atob(base64), c => c.charCodeAt(0))
++  }) && undefined, input.toString("base64"));
++  for (let frame = 9; frame <= 9; frame++) {
+     await page.evaluate(n => { while (window.widmoGraph.stats().tick < n) window.widmoGraph.step(); }, frame);
+     for (const stage of ["feedback", "warp", "overlay"]) {
+       const pixels = await page.evaluate(name =>
