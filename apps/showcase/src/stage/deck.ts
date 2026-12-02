@@ -1,11 +1,13 @@
-import { Mount, UiSchema } from "effect/ui";
+import { Command, Mount, UiSchema } from "effect/ui";
 import { BrowserHost, Html } from "effect/ui/html";
 import { Style, When } from "@pleat/core";
 import { css } from "@pleat/ui";
-import { Schema, Boolean as Bool, Match, Option } from "effect";
+import { Effect, Layer, Schema, Boolean as Bool, Match, Option } from "effect";
+import { KeyValueStore } from "effect/persistence";
 import {
   arm,
   Badge,
+  Bindings,
   Cabinet,
   describeSource,
   disarm,
@@ -16,9 +18,11 @@ import {
   Handle,
   JogWheel,
   Inset,
+  KeepBindings,
   kitNames,
   kits,
   lampsFor,
+  layerMidiMemory,
   KillSwitch,
   Lcd,
   Legend,
@@ -30,6 +34,8 @@ import {
   Panel,
   parse,
   Pilot,
+  RecallBindings,
+  recalled,
   released,
   route,
   Router,
@@ -264,6 +270,8 @@ const Message = UiSchema.TaggedEnum({
   Learning: {},
   Forgotten: {},
   Midi: { event: MidiEvent },
+  Recalled: { bindings: Bindings },
+  Kept: { kept: Schema.Boolean },
   Set: { name: Schema.String, value: Schema.Number },
   Scrubbed: { side: Schema.Literals(sides), turns: Schema.Number },
   Touched: { side: Schema.Literals(sides), held: Schema.Boolean },
@@ -347,17 +355,38 @@ const movedBy = (values: Values, outcome: Outcome): Values =>
     Match.tag("Moved", ({ name, position }) => placed(values, name, position)),
     Match.orElse(() => values),
   );
+// Where the deck keeps what it was taught, in whatever storage it is given.
+const memoryKey = "effect-knobs/deck/midi";
+const keep = (bindings: Bindings) =>
+  KeepBindings.make({ key: memoryKey, bindings }).pipe(
+    Command.map((kept) => Message.Kept({ kept })),
+  );
+const recall = RecallBindings.make({ key: memoryKey }).pipe(
+  Command.map((bindings) => Message.Recalled({ bindings })),
+);
+// What was just taught is kept at once, so a reload does not lose it.
+const keptAfter = (outcome: Outcome, router: Router) =>
+  Match.value(outcome).pipe(
+    Match.tag("Learned", () => [keep(router.bindings)]),
+    Match.orElse(() => []),
+  );
 // A message from the hardware: it may teach a control, move one, or do nothing yet.
 const played = (wired: Wired, bytes: ReadonlyArray<number>) => {
   const { router, outcome } = route(wired.router, parse(bytes), travelOf(wired.values));
   const values = movedBy(wired.values, outcome);
-  return { router, values };
+  const commands = keptAfter(outcome, router);
+  return { fields: { router, values }, commands };
 };
+const told = (fields: {
+  readonly midi: MidiState;
+  readonly ports?: ReadonlyArray<string>;
+  readonly note?: string;
+}) => ({ fields, commands: [] });
 const heardFrom = (wired: Wired, event: MidiEvent) =>
   Match.value(event).pipe(
-    Match.tag("Opened", ({ inputs }) => ({ midi: "On" as MidiState, ports: inputs })),
-    Match.tag("Refused", ({ reason }) => ({ midi: "Refused" as MidiState, note: reason })),
-    Match.tag("Unsupported", () => ({ midi: "Unsupported" as MidiState })),
+    Match.tag("Opened", ({ inputs }) => told({ midi: "On", ports: inputs })),
+    Match.tag("Refused", ({ reason }) => told({ midi: "Refused", note: reason })),
+    Match.tag("Unsupported", () => told({ midi: "Unsupported" })),
     Match.tag("Received", ({ bytes }) => played(wired, bytes)),
     Match.exhaustive,
   );
@@ -376,6 +405,7 @@ type Wiring = Wired & {
   readonly midi: MidiState;
   readonly ports: ReadonlyArray<string>;
   readonly note: string;
+  readonly unkept: boolean;
 };
 // The port is asked for, and kept, only while MIDI is wanted and not refused.
 const portWanted = (state: MidiState) => state === "Asking" || state === "On";
@@ -415,6 +445,16 @@ const taught = (h: Html.H<Message>, router: Router) => {
     onTrue: () => taughtList(h, bindings),
   });
 };
+const warned = (h: Html.H<Message>, unkept: boolean) =>
+  Bool.match(unkept, {
+    onFalse: () => [],
+    onTrue: () => [
+      h.span
+        .key("unkept")
+        .attr("role", "alert")
+        .children("Not kept · this browser's storage refused, so a reload will forget"),
+    ],
+  });
 const learnControls = (h: Html.H<Message>, wiring: Wiring) =>
   Bool.match(wiring.midi === "On", {
     onFalse: () => [],
@@ -425,6 +465,7 @@ const learnControls = (h: Html.H<Message>, wiring: Wiring) =>
         onTrue: () => [h.span.key("hint").children(learnHint(wiring.router.armed))],
       }),
       ...taught(h, wiring.router),
+      ...warned(h, wiring.unkept),
     ],
   });
 // The port itself: an element that asks for MIDI when it appears and lets go when it goes.
@@ -474,33 +515,42 @@ const Deck = Html.component({
     // Why MIDI was refused, as the browser put it.
     note: Schema.String,
     learning: Schema.Boolean,
+    // Storage refused what was taught, so a reload will lose it.
+    unkept: Schema.Boolean,
     router: Router,
   }),
 }).make({
-  init: () => ({
-    values: Object.fromEntries([...start("A"), ...start("B"), ["crossfader", 0] as const]),
-    position: { A: 83.4, B: 12 },
-    touched: { A: false, B: false },
-    cues: {
-      A: padColors.map((_, index) => index < 3),
-      B: padColors.map((_, index) => index === 0 || index === 4),
-    },
-    killed: false,
-    finish: "Brushed" as const,
-    colourway: "Graphite" as const,
-    kit: "None" as Case,
-    midi: "Off" as MidiState,
-    ports: [],
-    note: "",
-    learning: false,
-    router: emptyRouter,
-  }),
+  init: ($) =>
+    $.set({
+      values: Object.fromEntries([...start("A"), ...start("B"), ["crossfader", 0] as const]),
+      position: { A: 83.4, B: 12 },
+      touched: { A: false, B: false },
+      cues: {
+        A: padColors.map((_, index) => index < 3),
+        B: padColors.map((_, index) => index === 0 || index === 4),
+      },
+      killed: false,
+      finish: "Brushed" as const,
+      colourway: "Graphite" as const,
+      kit: "None" as Case,
+      midi: "Off" as MidiState,
+      ports: [],
+      note: "",
+      learning: false,
+      unkept: false,
+      router: emptyRouter,
+    }).run(recall),
   update: {
     Set: ($, { name, value }) => $.evolve(touched($.model, name, value)),
     MidiToggled: ($) => $.evolve(toggled($.model.midi)),
     Learning: ($) => $.evolve(learnToggled($.model)),
-    Forgotten: ($) => $.evolve({ router: emptyRouter }),
-    Midi: ($, { event }) => $.evolve(heardFrom($.model, event)),
+    Forgotten: ($) => $.evolve({ router: emptyRouter }).run(keep({})),
+    Midi: ($, { event }) => {
+      const heard = heardFrom($.model, event);
+      return $.evolve(heard.fields).run(...heard.commands);
+    },
+    Kept: ($, { kept }) => $.evolve({ unkept: !kept }),
+    Recalled: ($, { bindings }) => $.evolve({ router: (router) => recalled(router, bindings) }),
     Scrubbed: ($, { side, turns }) =>
       $.evolve({
         position: (position) => ({
@@ -772,5 +822,11 @@ const Deck = Html.component({
   },
 });
 
+// What the deck was taught is kept in the browser's own storage, for this site only.
+const memory = layerMidiMemory.pipe(
+  Layer.provide(KeyValueStore.layerStorage(() => globalThis.localStorage)),
+);
 export const mountDeck = () =>
-  within("[data-deck]", (element) => BrowserHost.mountEffect(Deck, {}, element));
+  within("[data-deck]", (element) =>
+    BrowserHost.mountEffect(Deck, {}, element).pipe(Effect.provide(memory)),
+  );

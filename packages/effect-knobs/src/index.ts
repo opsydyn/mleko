@@ -100,3 +100,10 @@ export {
   type Outcome,
   type Routed,
 } from "./midi.ts";
+export {
+  Bindings,
+  KeepBindings,
+  layerMidiMemory,
+  RecallBindings,
+  recalled,
+} from "./midi-memory.ts";

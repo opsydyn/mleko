@@ -71,6 +71,23 @@ waiting for the hardware to reach it, or a control moved. Keep a `Router` in you
 pass `lampsFor` to the port to send positions back to the hardware. The showcase's full deck
 is a worked example. Web MIDI is not in Safari.
 
+To keep what was taught between visits, run `RecallBindings` when your component starts and
+`KeepBindings` when a control is taught, and provide `layerMidiMemory` over a `KeyValueStore`
+from `effect/persistence`:
+
+```ts
+import { Layer } from "effect";
+import { KeyValueStore } from "effect/persistence";
+import { layerMidiMemory } from "@opsydyn/effect-knobs";
+
+const memory = layerMidiMemory.pipe(
+  Layer.provide(KeyValueStore.layerStorage(() => globalThis.localStorage)),
+);
+```
+
+`KeepBindings` answers `false` when storage refuses, so you can tell the user. In a test,
+provide `KeyValueStore.layerMemory` instead.
+
 ## Limits
 
 - Pleat is read from source, so a project needs a bundler that can compile TypeScript from `node_modules`.
