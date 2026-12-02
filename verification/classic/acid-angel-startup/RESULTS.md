@@ -23,3 +23,5 @@ The experiment identifies a priority for implementation. It leaves open why the 
 3. Each run starts from a fresh Chrome page. The test verifies hardware rendering, reads back the first-frame history, confirms the intervention byte-for-byte, disarms the probe, then advances the same session through frame 48. The untouched run also verifies its first history differs from the native input. Compare each run's metrics.json with the [recorded metrics](metrics.json).
 
 All four Chrome runs passed on Apple M4 Pro. Repeated runs of each condition gave identical metrics at all seven checkpoints. The untreated peak frames reproduced all five previously recorded metrics exactly. The native harness rendered 120 frames and logged the same GL 0x500 warnings at initialization and before its first default-framebuffer readback as the previous investigation.
+
+The [constant-color controls](../acid-angel-border/RESULTS.md) locate the first-frame difference in native blur allocation and framebuffer binding.

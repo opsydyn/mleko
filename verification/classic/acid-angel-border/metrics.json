@@ -1,0 +1,266 @@
+[
+  {
+    "preset": "original",
+    "frame": 1,
+    "native": {
+      "rgba": [
+        0.617863295,
+        0.610366591,
+        0,
+        0.100000001
+      ],
+      "preBlurFramebuffer": 6,
+      "drawFramebuffer": 0,
+      "changed": 0,
+      "cornerBefore": [
+        0,
+        0,
+        0
+      ],
+      "cornerAfter": [
+        0,
+        0,
+        0
+      ]
+    },
+    "widmo": {
+      "rgba": [
+        0.6178632974624634,
+        0.6103665828704834,
+        0,
+        0.10000000149011612
+      ],
+      "changed": 24960,
+      "cornerBefore": [
+        0,
+        0,
+        0
+      ],
+      "cornerAfter": [
+        16,
+        16,
+        0
+      ]
+    }
+  },
+  {
+    "preset": "original",
+    "frame": 2,
+    "native": {
+      "rgba": [
+        0.591277623,
+        0.584927922,
+        0,
+        0.100000001
+      ],
+      "preBlurFramebuffer": 7,
+      "drawFramebuffer": 7,
+      "changed": 24960,
+      "cornerBefore": [
+        0,
+        0,
+        0
+      ],
+      "cornerAfter": [
+        15,
+        15,
+        0
+      ]
+    },
+    "widmo": {
+      "rgba": [
+        0.5912775993347168,
+        0.5849279165267944,
+        0,
+        0.10000000149011612
+      ],
+      "changed": 24960,
+      "cornerBefore": [
+        16,
+        16,
+        0
+      ],
+      "cornerAfter": [
+        29,
+        29,
+        0
+      ]
+    }
+  },
+  {
+    "preset": "constant",
+    "frame": 1,
+    "native": {
+      "rgba": [
+        1,
+        0.5,
+        0.25,
+        0.100000001
+      ],
+      "preBlurFramebuffer": 6,
+      "drawFramebuffer": 0,
+      "changed": 0,
+      "cornerBefore": [
+        0,
+        0,
+        0
+      ],
+      "cornerAfter": [
+        0,
+        0,
+        0
+      ]
+    },
+    "widmo": {
+      "rgba": [
+        1,
+        0.5,
+        0.25,
+        0.10000000149011612
+      ],
+      "changed": 24960,
+      "cornerBefore": [
+        0,
+        0,
+        0
+      ],
+      "cornerAfter": [
+        26,
+        13,
+        6
+      ]
+    }
+  },
+  {
+    "preset": "constant",
+    "frame": 2,
+    "native": {
+      "rgba": [
+        1,
+        0.5,
+        0.25,
+        0.100000001
+      ],
+      "preBlurFramebuffer": 7,
+      "drawFramebuffer": 7,
+      "changed": 24960,
+      "cornerBefore": [
+        0,
+        0,
+        0
+      ],
+      "cornerAfter": [
+        26,
+        13,
+        6
+      ]
+    },
+    "widmo": {
+      "rgba": [
+        1,
+        0.5,
+        0.25,
+        0.10000000149011612
+      ],
+      "changed": 24960,
+      "cornerBefore": [
+        26,
+        13,
+        6
+      ],
+      "cornerAfter": [
+        49,
+        24,
+        12
+      ]
+    }
+  },
+  {
+    "preset": "constant-no-blur",
+    "frame": 1,
+    "native": {
+      "rgba": [
+        1,
+        0.5,
+        0.25,
+        0.100000001
+      ],
+      "preBlurFramebuffer": 6,
+      "drawFramebuffer": 6,
+      "changed": 24960,
+      "cornerBefore": [
+        0,
+        0,
+        0
+      ],
+      "cornerAfter": [
+        26,
+        13,
+        6
+      ]
+    },
+    "widmo": {
+      "rgba": [
+        1,
+        0.5,
+        0.25,
+        0.10000000149011612
+      ],
+      "changed": 24960,
+      "cornerBefore": [
+        0,
+        0,
+        0
+      ],
+      "cornerAfter": [
+        26,
+        13,
+        6
+      ]
+    }
+  },
+  {
+    "preset": "constant-no-blur",
+    "frame": 2,
+    "native": {
+      "rgba": [
+        1,
+        0.5,
+        0.25,
+        0.100000001
+      ],
+      "preBlurFramebuffer": 7,
+      "drawFramebuffer": 7,
+      "changed": 24960,
+      "cornerBefore": [
+        26,
+        13,
+        6
+      ],
+      "cornerAfter": [
+        49,
+        24,
+        12
+      ]
+    },
+    "widmo": {
+      "rgba": [
+        1,
+        0.5,
+        0.25,
+        0.10000000149011612
+      ],
+      "changed": 24960,
+      "cornerBefore": [
+        26,
+        13,
+        6
+      ],
+      "cornerAfter": [
+        49,
+        24,
+        12
+      ]
+    }
+  }
+]
