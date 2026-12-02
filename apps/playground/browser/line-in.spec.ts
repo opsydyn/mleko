@@ -29,7 +29,7 @@ test("a plugged-in line input drives the picture, and unplugging gives it back",
     };
   });
   await page.setViewportSize({ width: 960, height: 1100 });
-  await page.goto("/");
+  await page.goto("/?probe");
   const status = page.getByRole("status");
   await expect(status).toHaveText("Ready");
   const jack = page.getByRole("switch", { name: /^Line in/ });
@@ -50,9 +50,22 @@ test("a plugged-in line input drives the picture, and unplugging gives it back",
     .toBeGreaterThan(0.01);
   await expect(jack).toHaveAttribute("data-signal", "", { timeout: 15_000 });
 
+  // The live source owns the picture even while the underlying file is loaded or ends.
+  const track = new URL("./fixtures/left-tone.mp3", import.meta.url).pathname;
+  await page.getByLabel("MP3 audio").setInputFiles(track);
+  await expect(status).toContainText("left-tone.mp3 ready");
+  const graph = () => page.evaluate(() => window.widmoGraph.stats());
+  expect.soft((await graph()).running).toBe(true);
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  await expect(status).toContainText("Finished left-tone.mp3");
+  const endedAt = (await graph()).tick;
+  await expect.poll(async () => (await graph()).tick).toBeGreaterThan(endedAt + 2);
+  await expect(jack).toHaveAttribute("data-signal", "");
+
   await jack.click();
   await expect(jack).toHaveAttribute("aria-checked", "false");
   await expect(status).toHaveText("Line in unplugged");
   await expect(jack).toHaveAccessibleName("Line in");
   await expect(page.locator("header span")).not.toContainText("line in");
+  expect((await graph()).running).toBe(false);
 });

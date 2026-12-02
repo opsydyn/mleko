@@ -1,49 +1,9 @@
-import { expect, it } from "vitest";
-import { filterSetting, levelGain, localTrack } from "./local-track";
-import type { PlatterCommand, PlatterReport } from "./platter";
+import { expect, it } from "@effect/vitest";
+import { Effect, Exit, Layer, Scope, Stream } from "effect";
+import { vi } from "vitest";
+import { filterSetting, levelGain, makeTrack, TrackAudio } from "./local-track";
+import type { PlatterCommand, PlatterReport } from "./platter-protocol";
 
-// The smallest Web Audio surface the track touches, recording what it is asked to do.
-function open() {
-  const wiring: string[] = [];
-  const commands: PlatterCommand[] = [];
-  const named = (name: string, extra: object = {}) => ({
-    name,
-    connect: (to: { name: string }) => wiring.push(`${name}>${to.name}`),
-    disconnect: () => wiring.push(`${name} off`),
-    ...extra,
-  });
-  const gain = named("gain", { gain: { value: 1 } });
-  const filter = named("filter", { type: "", frequency: { value: 0 } });
-  const port = {
-    onmessage: null as ((event: { data: PlatterReport }) => void) | null,
-    postMessage: (command: PlatterCommand) => commands.push(command),
-  };
-  const node = named("platter", { port });
-  const context = {
-    destination: { name: "destination" },
-    createGain: () => gain,
-    createBiquadFilter: () => filter,
-  };
-  let finished = 0;
-  const track = localTrack(
-    context as unknown as AudioContext,
-    buffer,
-    () => finished++,
-    () => node as unknown as AudioWorkletNode,
-  );
-  return {
-    track,
-    wiring,
-    gain: gain as unknown as { gain: { value: number } },
-    filter: filter as unknown as { type: string; frequency: { value: number } },
-    // Commands since the track was loaded, without the buffer hand-over.
-    sent: () => commands.filter((command) => command.type !== "load"),
-    loaded: () => commands.find((command) => command.type === "load"),
-    report: (report: PlatterReport) => port.onmessage?.({ data: report }),
-    position: () => track.read(new Float32Array(1600)),
-    finished: () => finished,
-  };
-}
 const seconds = 10;
 const samples = Float32Array.from({ length: 48000 * seconds }, (_, index) => index);
 const buffer = {
@@ -52,21 +12,88 @@ const buffer = {
   duration: seconds,
   numberOfChannels: 1,
   getChannelData: () => samples,
-} as unknown as AudioBuffer;
+};
 
-it("leaves the sound untouched at rest and sweeps each filter away from it", () => {
-  expect(filterSetting(0).type).toBe("allpass");
-  const gentle = filterSetting(-0.25);
-  const deep = filterSetting(-1);
+// Record connections separately from audio samples. Each side of the output tap can
+// be fed a known signal, independently of what was decoded or where the needle moved.
+const fixture = (decoded = buffer) => {
+  const wiring: string[] = [];
+  const commands: PlatterCommand[] = [];
+  const named = (name: string) => ({
+    name,
+    connect: (to: { name: string }, output?: number) =>
+      wiring.push(`${name}${output === undefined ? "" : output}>${to.name}`),
+    disconnect: (to?: { name: string }) =>
+      wiring.push(to ? `${name} off ${to.name}` : `${name} off`),
+  });
+  const gain = { ...named("gain"), gain: { value: 1 } };
+  const filter = { ...named("filter"), type: "", frequency: { value: 0 } };
+  const port = {
+    onmessage: null as ((event: { data: PlatterReport }) => void) | null,
+    postMessage: (command: PlatterCommand) => commands.push(command),
+    close: () => wiring.push("port closed"),
+  };
+  const node = { ...named("platter"), port };
+  const windows: Float32Array[] = [];
+  const signal = { chronological: false };
+  const analyser = (name: string, polarity: number) => ({
+    ...named(name),
+    fftSize: 0,
+    getFloatTimeDomainData: (array: Float32Array) => {
+      windows.push(array);
+      for (let i = 0; i < array.length; i++)
+        array[i] = signal.chronological
+          ? polarity * (context.currentTime * 48000 - array.length + i)
+          : 0;
+    },
+  });
+  let side = 0;
+  const context = {
+    sampleRate: 48000,
+    state: "running",
+    sinkId: "" as string | { type: "none" },
+    currentTime: 10,
+    getOutputTimestamp: () => ({ contextTime: 0, performanceTime: 0 }),
+    destination: named("destination"),
+    createGain: () => gain,
+    createBiquadFilter: () => filter,
+    createChannelSplitter: () => named("split"),
+    createAnalyser: () => (side++ === 0 ? analyser("left", 1) : analyser("right", -1)),
+  };
+  const layer = Layer.succeed(TrackAudio, {
+    context: context as unknown as AudioContext,
+    createPlatter: () => node as unknown as AudioWorkletNode,
+  });
+  return {
+    open: makeTrack(decoded).pipe(Effect.provide(layer)),
+    context,
+    gain,
+    filter,
+    port,
+    wiring,
+    signal,
+    windows,
+    sent: () => commands.filter((command) => command._tag !== "Load"),
+    loaded: () => commands.find((command) => command._tag === "Load"),
+    report: (seconds: number, jump = 0, ended = false, contextTime = context.currentTime) =>
+      port.onmessage?.({
+        data: { seconds, jump, _tag: ended ? "Ended" : "Position", contextTime },
+      }),
+  };
+};
+
+it("bypasses at rest and sweeps each filter away from it", () => {
+  expect(filterSetting(0).type).toBe("bypass");
+  const gentle = filterSetting(-0.25),
+    deep = filterSetting(-1);
   expect(gentle.type).toBe("lowpass");
   expect(deep.frequency).toBeLessThan(gentle.frequency);
   expect(deep.frequency).toBeGreaterThan(20);
-  const high = filterSetting(0.25);
-  const higher = filterSetting(1);
+  const high = filterSetting(0.25),
+    higher = filterSetting(1);
   expect(high.type).toBe("highpass");
   expect(higher.frequency).toBeGreaterThan(high.frequency);
   expect(higher.frequency).toBeLessThan(20000);
-  // Out-of-range input is held at the stops.
   expect(filterSetting(5)).toEqual(filterSetting(1));
 });
 
@@ -78,133 +105,361 @@ it("gives the fader an audio taper between silence and unity", () => {
   expect(levelGain(3)).toBe(1);
 });
 
-it("plays the platter through the filter and then the fader", () => {
-  const { wiring } = open();
-  expect(wiring).toEqual(["platter>filter", "filter>gain", "gain>destination"]);
-});
+it.effect(
+  "sends the unfiltered platter to the fader, and splits its destination feed for analysis",
+  () =>
+    Effect.gen(function* () {
+      const { open, wiring } = fixture();
+      const track = yield* open;
+      track.setFilter(0);
+      expect(wiring).toEqual([
+        "platter>gain",
+        "gain>destination",
+        "gain>split",
+        "split0>left",
+        "split1>right",
+      ]);
+      track.setFilter(1);
+      track.setFilter(0.1);
+      track.setFilter(-0.8);
+      track.setFilter(0);
+      expect(wiring.slice(5)).toEqual([
+        "platter off gain",
+        "platter>filter",
+        "filter>gain",
+        "platter off filter",
+        "filter off gain",
+        "platter>gain",
+      ]);
+    }),
+);
 
-it("hands the audio thread its own copy of the samples", () => {
-  const { loaded } = open();
-  const load = loaded();
-  expect(load?.type).toBe("load");
-  if (load?.type !== "load") return;
-  expect(load.left).not.toBe(samples);
-  expect(load.left.length).toBe(samples.length);
-  expect(load.left[1234]).toBe(1234);
-});
+it.effect("hands the audio thread its own copy of the samples", () =>
+  Effect.gen(function* () {
+    const { open, loaded } = fixture();
+    yield* open;
+    const load = loaded();
+    expect(load?._tag).toBe("Load");
+    expect(load?.left).not.toBe(samples);
+    expect(load?.left.length).toBe(samples.length);
+    expect(load?.left[1234]).toBe(1234);
+  }),
+);
 
-it("applies level and filter to the output chain", () => {
-  const { track, gain, filter } = open();
-  track.setLevel(0.5);
-  expect(gain.gain.value).toBe(levelGain(0.5));
-  track.setFilter(-0.5);
-  expect(filter.type).toBe("lowpass");
-  expect(filter.frequency.value).toBe(filterSetting(-0.5).frequency);
-});
+it.effect("applies level and filter to the output chain", () =>
+  Effect.gen(function* () {
+    const { open, gain, filter } = fixture();
+    const track = yield* open;
+    track.setLevel(0.5);
+    expect(gain.gain.value).toBe(levelGain(0.5));
+    track.setFilter(-0.5);
+    expect(filter.type).toBe("lowpass");
+    expect(filter.frequency.value).toBe(filterSetting(-0.5).frequency);
+  }),
+);
 
-it("runs the motor for play and pause, once each", () => {
-  const { track, sent } = open();
-  track.play();
-  track.play();
-  track.pause();
-  expect(sent()).toEqual([
-    { type: "motor", on: true },
-    { type: "motor", on: false },
-  ]);
-});
+it.effect("runs the motor for play and pause, once each", () =>
+  Effect.gen(function* () {
+    const { open, sent } = fixture();
+    const track = yield* open;
+    track.play();
+    track.play();
+    track.pause();
+    expect(sent()).toEqual([
+      { _tag: "Motor", on: true },
+      { _tag: "Motor", on: false },
+    ]);
+    expect(track.playing()).toBe(false);
+  }),
+);
 
-it("passes a hand's hold and movement to the platter", () => {
-  const { track, sent } = open();
-  track.hold(true);
-  track.scrub(0.25);
-  track.scrub(-0.5);
-  track.hold(false);
-  expect(sent()).toEqual([
-    { type: "grab" },
-    { type: "move", seconds: 0.25 },
-    { type: "move", seconds: -0.5 },
-    { type: "release" },
-  ]);
-});
+it.effect("passes a hand's hold and movement to the platter", () =>
+  Effect.gen(function* () {
+    const { open, sent } = fixture();
+    const track = yield* open;
+    track.hold(true);
+    track.scrub(0.25);
+    track.scrub(-0.5);
+    track.hold(false);
+    expect(sent()).toEqual([
+      { _tag: "Grab" },
+      { _tag: "Move", seconds: 0.25 },
+      { _tag: "Move", seconds: -0.5 },
+      { _tag: "Release" },
+    ]);
+  }),
+);
 
-it("draws from wherever the platter last said the needle was", () => {
-  const { track, report, position } = open();
-  report({ seconds: 2.5, ended: false, jump: 0 });
-  expect(position()).toBe(2.5);
-  expect(track.position()).toBe(2.5);
-  const pcm = new Float32Array(1600);
-  track.read(pcm);
-  // The newest sample read is the one just behind the needle.
-  expect(pcm[1598]).toBe(2.5 * 48000 - 1);
-});
+it.effect(
+  "reads silence from a muted output while the source playhead moves; cue previews still inspect the source",
+  () =>
+    Effect.gen(function* () {
+      const { open, report } = fixture();
+      const track = yield* open;
+      track.play();
+      track.setLevel(0);
+      report(2.5);
+      const pcm = new Float32Array(1600);
+      expect(track.read(pcm)).toBe(2.5);
+      expect(Math.max(...pcm)).toBe(0);
+      expect(track.preview(pcm)).toBe(2.5);
+      expect(pcm[1598]).toBe(2.5 * 48000 - 1);
+    }),
+);
 
-it("steps a paused track by one frame and ignores reports from before the jump", () => {
-  const { track, report, position, sent } = open();
-  report({ seconds: 1, ended: false, jump: 0 });
-  track.step();
-  expect(position()).toBeCloseTo(1 + 1 / 60, 9);
-  expect(sent().at(-1)).toEqual({ type: "seek", seconds: 1 + 1 / 60, jump: 1 });
-  // Still in flight from before the step.
-  report({ seconds: 1.004, ended: false, jump: 0 });
-  expect(position()).toBeCloseTo(1 + 1 / 60, 9);
-  report({ seconds: 1 + 1 / 60, ended: false, jump: 1 });
-  track.reset();
-  expect(position()).toBe(0);
-});
+it.effect("steps a paused track by one frame and ignores stale transport reports", () =>
+  Effect.gen(function* () {
+    const { open, report, sent } = fixture();
+    const track = yield* open;
+    report(1);
+    track.step();
+    expect(track.position()).toBeCloseTo(1 + 1 / 60, 9);
+    expect(sent().at(-1)).toEqual({ _tag: "Seek", seconds: 1 + 1 / 60, jump: 1 });
+    report(1.004);
+    expect(track.position()).toBeCloseTo(1 + 1 / 60, 9);
+    report(1 + 1 / 60, 1);
+    track.reset();
+    expect(track.position()).toBe(0);
+  }),
+);
 
-it("finishes once when the platter reaches the end while playing, and restarts from the top", () => {
-  const { track, report, position, sent, finished } = open();
-  track.play();
-  report({ seconds: seconds, ended: true, jump: 0 });
-  report({ seconds: seconds, ended: true, jump: 0 });
-  expect(finished()).toBe(1);
-  expect(position()).toBe(seconds);
-  track.play();
-  expect(sent().slice(-2)).toEqual([
-    { type: "seek", seconds: 0, jump: 1 },
-    { type: "motor", on: true },
-  ]);
-});
+it.effect("streams each movement and finish once, and restarts from the top", () =>
+  Effect.gen(function* () {
+    const { open, report, sent } = fixture();
+    const track = yield* open;
+    const seen: { seconds: number; ended: boolean }[] = [];
+    yield* track.reports.pipe(
+      Stream.runForEach(({ seconds, _tag }) =>
+        Effect.sync(() => {
+          seen.push({ seconds, ended: _tag === "Ended" });
+        }),
+      ),
+      Effect.forkScoped({ startImmediately: true }),
+    );
+    track.play();
+    report(0);
+    report(0.5);
+    report(0.5);
+    report(0.75);
+    report(seconds, 0, true);
+    report(seconds, 0, true);
+    yield* Effect.yieldNow;
+    expect(seen).toEqual([
+      { seconds: 0.5, ended: false },
+      { seconds: 0.75, ended: false },
+      { seconds, ended: true },
+    ]);
+    expect(track.position()).toBe(seconds);
+    expect(track.playing()).toBe(false);
+    track.play();
+    expect(sent().slice(-2)).toEqual([
+      { _tag: "Seek", seconds: 0, jump: 1 },
+      { _tag: "Motor", on: true },
+    ]);
+  }),
+);
 
-it("tells a watcher when the needle moves, not each time it reports the same place", () => {
-  const { track, report } = open();
-  const seen: number[] = [];
-  track.watch((seconds) => seen.push(seconds));
-  report({ seconds: 0, ended: false, jump: 0 });
-  report({ seconds: 0.5, ended: false, jump: 0 });
-  report({ seconds: 0.5, ended: false, jump: 0 });
-  report({ seconds: 0.75, ended: false, jump: 0 });
-  expect(seen).toEqual([0.5, 0.75]);
-  // A jump made from the page is not news to the page.
-  track.reset();
-  expect(seen).toEqual([0.5, 0.75]);
-  track.close();
-  report({ seconds: 3, ended: false, jump: 1 });
-  expect(seen).toEqual([0.5, 0.75]);
-});
+it.effect("jumps inside the track without stopping its motor", () =>
+  Effect.gen(function* () {
+    const { open, report, sent } = fixture();
+    const track = yield* open;
+    expect(track.duration).toBe(seconds);
+    track.play();
+    track.seek(4);
+    expect(track.position()).toBe(4);
+    expect(sent().at(-1)).toEqual({ _tag: "Seek", seconds: 4, jump: 1 });
+    expect(sent().filter((command) => command._tag === "Motor")).toHaveLength(1);
+    track.seek(99);
+    expect(track.position()).toBe(seconds);
+    track.seek(-5);
+    report(4.01, 1);
+    expect(track.position()).toBe(0);
+    expect(track.playing()).toBe(true);
+  }),
+);
 
-it("jumps to a place in the track, held inside it, and keeps playing if it was", () => {
-  const { track, report, sent } = open();
-  expect(track.duration).toBe(seconds);
-  track.play();
-  track.seek(4);
-  expect(track.position()).toBe(4);
-  expect(sent().at(-1)).toEqual({ type: "seek", seconds: 4, jump: 1 });
-  // The motor was never touched, so playback carries on from the new place.
-  expect(sent().filter((command) => command.type === "motor")).toHaveLength(1);
-  track.seek(99);
-  expect(track.position()).toBe(seconds);
-  track.seek(-5);
-  expect(track.position()).toBe(0);
-  // A report from before the jumps does not drag the needle back.
-  report({ seconds: 4.01, ended: false, jump: 1 });
-  expect(track.position()).toBe(0);
-});
+it.effect("releases every node and its worklet when the track scope closes", () =>
+  Effect.gen(function* () {
+    const { open, report, wiring, sent } = fixture();
+    const scope = yield* Scope.make();
+    const track = yield* Scope.provide(open, scope);
+    yield* Scope.close(scope, Exit.void);
+    expect(wiring.slice(-7).sort()).toEqual(
+      [
+        "port closed",
+        "platter off",
+        "gain off",
+        "filter off",
+        "split off",
+        "left off",
+        "right off",
+      ].sort(),
+    );
+    expect(sent().at(-1)).toEqual({ _tag: "Dispose" });
+    report(4);
+    expect(track.position()).toBe(0);
+  }),
+);
 
-it("lets go of the audio graph when closed", () => {
-  const { track, wiring, report, position } = open();
-  track.close();
-  expect(wiring.slice(-3)).toEqual(["platter off", "filter off", "gain off"]);
-  report({ seconds: 4, ended: false, jump: 0 });
-  expect(position()).toBe(0);
-});
+it.effect("rejects audio outside the projectM clock through the typed error channel", () =>
+  Effect.gen(function* () {
+    const { open, wiring } = fixture({ ...buffer, sampleRate: 44100 });
+    expect((yield* Effect.flip(open))._tag).toBe("TrackFailure");
+    expect(wiring).toEqual([]);
+  }),
+);
+
+it.effect(
+  "reads both output channels and interpolates a reversing playhead at the device's audible frame",
+  () =>
+    Effect.gen(function* () {
+      const { open, report, context, signal, windows } = fixture();
+      const track = yield* open;
+      const now = vi.spyOn(performance, "now").mockReturnValue(10000);
+      yield* Effect.addFinalizer(() =>
+        Effect.sync(() => {
+          now.mockRestore();
+        }),
+      );
+      // The device was at 9.95 when sampled 10 ms ago. Its estimated head is 9.96.
+      context.getOutputTimestamp = () => ({ contextTime: 9.95, performanceTime: 9990 });
+      signal.chronological = true;
+      report(5, 0, false, 9.94);
+      report(4.96, 0, false, 9.98);
+      const pcm = new Float32Array(1600);
+      expect(track.read(pcm)).toBeCloseTo(4.98, 8);
+      expect([...pcm.slice(0, 2)]).toEqual([477280, -477280]);
+      expect([...pcm.slice(-2)]).toEqual([478079, -478079]);
+      track.read(pcm);
+      expect(windows).toHaveLength(2);
+      context.currentTime += 128 / 48000;
+      track.read(pcm);
+      expect(windows[0]).toBe(windows[2]);
+      expect(windows[1]).toBe(windows[3]);
+    }),
+);
+
+it.effect("never interpolates across a cue jump and uses the newest audio on a silent sink", () =>
+  Effect.gen(function* () {
+    const { open, report, context, signal } = fixture();
+    const track = yield* open;
+    const now = vi.spyOn(performance, "now").mockReturnValue(10000);
+    yield* Effect.addFinalizer(() =>
+      Effect.sync(() => {
+        now.mockRestore();
+      }),
+    );
+    context.getOutputTimestamp = () => ({ contextTime: 9.96, performanceTime: 10000 });
+    signal.chronological = true;
+    report(3, 0, false, 9.94);
+    track.seek(8);
+    report(8, 1, false, 9.98);
+    const pcm = new Float32Array(1600);
+    expect(track.read(pcm)).toBe(3);
+    context.sinkId = { type: "none" };
+    context.currentTime += 1;
+    expect(track.read(pcm)).toBe(8);
+    expect(pcm[1598]).toBe(11 * 48000 - 1);
+    context.sinkId = "";
+    context.currentTime += 1;
+    context.getOutputTimestamp = () => ({ contextTime: 0, performanceTime: 0 });
+    track.read(pcm);
+    expect(pcm[1598]).toBe(12 * 48000 - 1);
+    context.currentTime += 1;
+    context.getOutputTimestamp = () => ({ contextTime: 3, performanceTime: 10000 });
+    track.read(pcm);
+    expect(pcm[0]).toBe(13 * 48000 - 32768);
+  }),
+);
+
+it.effect(
+  "finishes when the output clock reaches the last rendered quantum, including for a late subscriber",
+  () =>
+    Effect.gen(function* () {
+      const { open, context, report } = fixture();
+      const track = yield* open;
+      const now = vi.spyOn(performance, "now").mockReturnValue(10000);
+      yield* Effect.addFinalizer(() =>
+        Effect.sync(() => {
+          now.mockRestore();
+        }),
+      );
+      let heard = 9.9;
+      context.getOutputTimestamp = () => ({ contextTime: heard, performanceTime: 10000 });
+      track.play();
+      report(seconds, 0, true, 10);
+      expect(track.playing()).toBe(true);
+      heard = 9.99;
+      context.currentTime += 0.09;
+      report(seconds, 0, false, 10.09);
+      expect(track.playing()).toBe(true);
+      heard = 10;
+      context.currentTime += 0.01;
+      report(seconds, 0, false, 10.1);
+      expect(track.playing()).toBe(false);
+      const last = yield* track.reports.pipe(Stream.take(1), Stream.runCollect);
+      expect(last[0]).toMatchObject({ seconds, contextTime: 10 });
+    }),
+);
+
+it.effect("cancels a queued finish on seek and on replay before it can stop the new playback", () =>
+  Effect.gen(function* () {
+    const { open, context, report } = fixture();
+    const track = yield* open;
+    const now = vi.spyOn(performance, "now").mockReturnValue(10000);
+    yield* Effect.addFinalizer(() =>
+      Effect.sync(() => {
+        now.mockRestore();
+      }),
+    );
+    let heard = 9.9;
+    context.getOutputTimestamp = () => ({ contextTime: heard, performanceTime: 10000 });
+    track.play();
+    report(seconds, 0, true, 10);
+    track.seek(2);
+    heard = 10;
+    report(seconds, 0, false, 10.1);
+    report(2.02, 1, false, 10.12);
+    expect(track.playing()).toBe(true);
+    expect(track.position()).toBe(2.02);
+    context.currentTime = 20;
+    heard = 19.9;
+    report(seconds, 1, true, 20);
+    track.play();
+    heard = 20;
+    report(seconds, 1, false, 20.1);
+    report(0.02, 2, false, 20.12);
+    expect(track.playing()).toBe(true);
+    expect(track.position()).toBe(0.02);
+  }),
+);
+
+it.effect("can pull the record back after EOF and updates the stopped cue as the hand moves", () =>
+  Effect.gen(function* () {
+    const { open, report, sent } = fixture();
+    const track = yield* open;
+    track.play();
+    report(seconds, 0, true);
+    track.hold(true);
+    track.scrub(-0.25);
+    const seek = sent().findLast((command) => command._tag === "Seek");
+    report(seconds - 0.18, seek?.jump ?? 0);
+    expect(track.position()).toBe(seconds - 0.18);
+    expect(track.playing()).toBe(false);
+  }),
+);
+
+it.effect("replays from the start if a paused platter coasts to the last sample", () =>
+  Effect.gen(function* () {
+    const { open, report, sent } = fixture();
+    const track = yield* open;
+    track.play();
+    track.pause();
+    report(seconds - 1 / 48000, 0, true);
+    track.play();
+    expect(sent().slice(-2)).toEqual([
+      { _tag: "Seek", seconds: 0, jump: 1 },
+      { _tag: "Motor", on: true },
+    ]);
+  }),
+);

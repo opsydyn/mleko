@@ -46,7 +46,13 @@ test("applies local preset data, plays decoded MP3 samples and preserves active 
   await audio.setInputFiles(new URL("./fixtures/left-tone.mp3", import.meta.url).pathname);
   await expect(status).toContainText("left-tone.mp3 ready");
   await expect(page.locator("header")).toContainText("blue.milk / left-tone.mp3");
+  const level = page.getByRole("slider", { name: "Level", exact: true });
+  await level.press("Home");
   await page.getByRole("button", { name: "Play", exact: true }).click();
+  // The playhead advances through the tone while the output is muted.
+  await expect.poll(() => page.evaluate(() => window.widmoGraph.stats().tick)).toBeGreaterThan(37);
+  expect(await page.evaluate(() => Reflect.get(window, "lastWave"))).toEqual([0, 0]);
+  await level.press("End");
   await expect
     .poll(() =>
       page.evaluate(() => {
@@ -70,6 +76,62 @@ test("applies local preset data, plays decoded MP3 samples and preserves active 
   await expect(status).toContainText("Finished left-tone.mp3");
   await page.getByRole("button", { name: "Close session" }).click();
   await expect(status).toHaveText("Session closed");
+});
+
+test("a paused cue updates the transport and a delayed scratch reaches the picture", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    AudioContext.prototype.getOutputTimestamp = function () {
+      return {
+        contextTime: Math.max(0, this.currentTime - 0.45),
+        performanceTime: performance.now(),
+      };
+    };
+  });
+  await page.goto("/?probe&clock=manual");
+  await page
+    .getByLabel("MP3 audio")
+    .setInputFiles(new URL("./fixtures/left-tone.mp3", import.meta.url).pathname);
+  await expect(page.getByRole("status")).toContainText("left-tone.mp3 ready");
+  const cue = page.getByRole("slider", { name: "Track position", exact: true });
+  await page.getByRole("button", { name: "Step", exact: true }).click();
+  await expect(cue).toHaveAttribute("aria-valuenow", "1");
+  await page.getByRole("button", { name: "Reset", exact: true }).click();
+  await expect(cue).toHaveAttribute("aria-valuenow", "0");
+
+  // Allow the selected midpoint to reach the simulated output before nudging the record.
+  await cue.click();
+  await page.waitForTimeout(600);
+  await page.getByRole("spinbutton", { name: "Scrub" }).press("ArrowRight");
+  await page.waitForTimeout(300);
+  const early = await page.evaluate(() => window.widmoGraph.stats().tick);
+  await expect
+    .poll(() => page.evaluate(() => window.widmoGraph.stats().tick))
+    .toBeGreaterThan(early + 2);
+  expect(await page.evaluate(() => window.widmoGraph.stats().running)).toBe(false);
+});
+
+test("a newer track owns playback if an earlier file read finishes later", async ({ page }) => {
+  await page.addInitScript(() => {
+    const read = File.prototype.arrayBuffer;
+    File.prototype.arrayBuffer = async function () {
+      if (this.name === "slow.mp3")
+        await new Promise<void>((resolve) => Object.assign(window, { finishAudioRead: resolve }));
+      return read.call(this);
+    };
+  });
+  await page.goto("/?clock=manual");
+  const audio = page.getByLabel("MP3 audio");
+  const buffer = readFileSync(new URL("./fixtures/left-tone.mp3", import.meta.url));
+  await audio.setInputFiles({ name: "slow.mp3", mimeType: "audio/mpeg", buffer });
+  await page.waitForFunction(() => typeof Reflect.get(window, "finishAudioRead") === "function");
+  await audio.setInputFiles({ name: "current.mp3", mimeType: "audio/mpeg", buffer });
+  await expect(page.getByRole("status")).toContainText("current.mp3 ready");
+  await page.evaluate(() => Reflect.get(window, "finishAudioRead")());
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("Finished current.mp3 · Play to replay");
+  await expect(page.locator("header")).toContainText("current.mp3");
 });
 
 test("retains the latest preset while an earlier file read is pending", async ({ page }) => {

@@ -1,147 +1,223 @@
-import type { PlatterCommand, PlatterReport } from "./platter";
+import { Context, Effect, Layer, PubSub, Schema, Stream } from "effect";
+import { frames } from "./line-in";
+import { outputPcm, outputPosition, outputReached } from "./output-pcm";
+import type { PlatterCommand, PlatterReport } from "./platter-protocol";
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
 /** A fader's travel in [0, 1] as gain. Squared, so the top of the run is not all the loudness. */
 export const levelGain = (level: number) => clamp(level, 0, 1) ** 2;
 
-/**
- * One knob for two filters: turned down from rest it closes a low-pass from the top of
- * the spectrum, turned up it opens a high-pass from the bottom, and at rest it passes all.
- */
-export function filterSetting(value: number): { type: BiquadFilterType; frequency: number } {
+/** A neutral knob bypasses the filter. Either side sweeps the corresponding cutoff. */
+export function filterSetting(value: number) {
   const amount = clamp(value, -1, 1);
-  if (amount === 0) return { type: "allpass", frequency: 1000 };
+  if (amount === 0) return { type: "bypass" as const, frequency: 0 };
   return amount < 0
-    ? { type: "lowpass", frequency: 20000 * Math.pow(120 / 20000, -amount) }
-    : { type: "highpass", frequency: 20 * Math.pow(6000 / 20, amount) };
+    ? { type: "lowpass" as const, frequency: 20000 * Math.pow(120 / 20000, -amount) }
+    : { type: "highpass" as const, frequency: 20 * Math.pow(6000 / 20, amount) };
 }
 
-/** The name the platter processor registers under. Its module must be added to the context first. */
-const platterProcessor = "platter";
-const platterNode = (context: AudioContext) =>
-  new AudioWorkletNode(context, platterProcessor, {
-    numberOfInputs: 0,
-    numberOfOutputs: 1,
-    outputChannelCount: [2],
+export class TrackFailure extends Schema.TaggedError<TrackFailure>()("TrackFailure", {
+  message: Schema.String,
+}) {}
+const trackFailure = (cause: unknown) =>
+  new TrackFailure({ message: cause instanceof Error ? cause.message : String(cause) });
+
+/** The browser graph and the worklet module already installed in it. */
+export const TrackAudio = Context.Service<{
+  readonly context: AudioContext;
+  readonly createPlatter: () => AudioWorkletNode;
+}>("widmo/TrackAudio");
+
+const liveAudio = (context: AudioContext) =>
+  Layer.succeed(TrackAudio, {
+    context,
+    createPlatter: () =>
+      new AudioWorkletNode(context, "platter", {
+        numberOfInputs: 0,
+        numberOfOutputs: 1,
+        outputChannelCount: [2],
+      }),
   });
 
-/**
- * A decoded track on a platter. The AudioContext decodes and resamples the track to the
- * analyzer's 48 kHz clock; the platter plays it at whatever rate the motor or a hand asks.
- */
-export function localTrack(
-  context: AudioContext,
-  buffer: AudioBuffer,
-  ended: () => void,
-  createNode: (context: AudioContext) => AudioWorkletNode = platterNode,
-) {
-  if (buffer.sampleRate !== 48000 || !buffer.length)
-    throw new Error("Expected non-empty 48 kHz decoded audio");
-  const left = buffer.getChannelData(0),
-    right = buffer.numberOfChannels > 1 ? buffer.getChannelData(1) : left;
-  // What is heard passes the filter and then the fader. The analyzer reads the buffer
-  // at the platter's position, so the picture follows a scratch but not either of these.
-  const filter = context.createBiquadFilter(),
-    gain = context.createGain(),
-    node = createNode(context);
-  filter.type = "allpass";
-  node.connect(filter);
-  filter.connect(gain);
-  gain.connect(context.destination);
-  const send = (command: PlatterCommand, transfer: Transferable[] = []) =>
-    node.port.postMessage(command, transfer);
-  // The audio thread keeps its own copy; the page still needs the samples to analyze.
-  const copyLeft = left.slice(),
-    copyRight = right === left ? copyLeft : right.slice();
-  send({ type: "load", left: copyLeft, right: copyRight }, [
-    ...new Set([copyLeft.buffer, copyRight.buffer]),
-  ]);
-
-  // The playhead as last heard from the platter, or as last set from here.
-  let at = 0,
-    jump = 0,
-    playing = false,
-    watcher: ((seconds: number) => void) | undefined;
-  node.port.onmessage = ({ data }: MessageEvent<PlatterReport>) => {
-    // A report from before the latest jump describes a place the needle has left.
-    if (data.jump !== jump) return;
-    const moved = data.seconds !== at;
-    at = data.seconds;
-    if (moved) watcher?.(at);
-    if (data.ended && playing) {
-      playing = false;
-      send({ type: "motor", on: false });
-      at = buffer.duration;
-      ended();
-    }
-  };
-  function seek(seconds: number) {
-    at = clamp(seconds, 0, buffer.duration);
-    send({ type: "seek", seconds: at, jump: ++jump });
-  }
-  function pause() {
-    playing = false;
-    send({ type: "motor", on: false });
-  }
-  return {
-    play() {
-      if (playing) return;
-      if (at >= buffer.duration) seek(0);
-      playing = true;
-      send({ type: "motor", on: true });
-    },
-    pause,
-    reset() {
-      pause();
-      seek(0);
-    },
-    step() {
-      pause();
-      seek(at + 1 / 60);
-    },
-    setLevel(level: number) {
-      gain.gain.value = levelGain(level);
-    },
-    setFilter(value: number) {
-      const setting = filterSetting(value);
-      filter.type = setting.type;
-      filter.frequency.value = setting.frequency;
-    },
-    /** A hand lands on the record, or lifts off it. */
-    hold(held: boolean) {
-      send({ type: held ? "grab" : "release" });
-    },
-    /** The hand moves the record by `seconds`; the platter follows, in either direction. */
-    scrub(seconds: number) {
-      send({ type: "move", seconds });
-    },
-    /** The track's length in seconds. */
-    duration: buffer.duration,
-    /** Puts the needle down at `seconds`, held within the track. Playback carries on if it was running. */
-    seek,
-    /** Where the needle is, in seconds, as last reported or last set. */
-    position: () => at,
-    read(pcm: Float32Array) {
-      const end = Math.floor(at * buffer.sampleRate);
-      for (let i = 0; i < 800; i++) {
-        const j = end - 800 + i;
-        pcm[2 * i] = left[j] ?? 0;
-        pcm[2 * i + 1] = right[j] ?? 0;
+/** Opens one track in the caller's scope, with its output and transport subscriptions. */
+export const makeTrack = (
+  buffer: Pick<
+    AudioBuffer,
+    "sampleRate" | "length" | "duration" | "numberOfChannels" | "getChannelData"
+  >,
+) =>
+  Effect.gen(function* () {
+    const { context, createPlatter } = yield* TrackAudio;
+    if (buffer.sampleRate !== 48000 || context.sampleRate !== buffer.sampleRate || !buffer.length)
+      return yield* new TrackFailure({ message: "Expected non-empty 48 kHz decoded audio" });
+    const sourceLeft = buffer.getChannelData(0);
+    const sourceRight = buffer.numberOfChannels > 1 ? buffer.getChannelData(1) : sourceLeft;
+    const reports = yield* Effect.acquireRelease(
+      PubSub.sliding<PlatterReport>({ capacity: 64, replay: 1 }),
+      PubSub.shutdown,
+    );
+    const { node, filter, gain, splitter, left, right } = yield* Effect.acquireRelease(
+      Effect.try({
+        try: () => ({
+          filter: context.createBiquadFilter(),
+          gain: context.createGain(),
+          splitter: context.createChannelSplitter(2),
+          left: context.createAnalyser(),
+          right: context.createAnalyser(),
+          node: createPlatter(),
+        }),
+        catch: trackFailure,
+      }),
+      ({ node, filter, gain, splitter, left, right }) =>
+        Effect.sync(() => {
+          node.port.onmessage = null;
+          node.port.postMessage({ _tag: "Dispose" });
+          node.port.close();
+          for (const part of [node, filter, gain, splitter, left, right]) part.disconnect();
+        }),
+    );
+    const send = (command: PlatterCommand, transfer: Transferable[] = []) =>
+      node.port.postMessage(command, transfer);
+    yield* Effect.try({
+      try: () => {
+        // Off is a wire: even an all-pass biquad would change waveform phase.
+        node.connect(gain);
+        gain.connect(context.destination);
+        gain.connect(splitter);
+        splitter.connect(left, 0);
+        splitter.connect(right, 1);
+        const copyLeft = sourceLeft.slice();
+        const copyRight = sourceRight === sourceLeft ? copyLeft : sourceRight.slice();
+        send({ _tag: "Load", left: copyLeft, right: copyRight }, [
+          ...new Set([copyLeft.buffer, copyRight.buffer]),
+        ]);
+      },
+      catch: trackFailure,
+    });
+    const sampleOutput = outputPcm(context, left, right);
+    const timeline = outputPosition();
+    let at = 0;
+    let jump = 0;
+    let playing = false;
+    let finished = false;
+    let pendingEnd: PlatterReport | undefined;
+    let filterInCircuit = false;
+    node.port.onmessage = ({ data }: MessageEvent<PlatterReport>) => {
+      // Even pre-seek reports can still describe samples in the output device's queue.
+      timeline.record(data);
+      if (data.jump !== jump) return;
+      if (!finished) {
+        const moved = data.seconds !== at;
+        at = data.seconds;
+        if (data._tag === "Ended") {
+          finished = true;
+          at = buffer.duration;
+          if (playing) pendingEnd = { ...data, seconds: at };
+          else
+            PubSub.publishUnsafe<PlatterReport>(reports, {
+              ...data,
+              _tag: "Position",
+              seconds: at,
+            });
+        } else if (moved) {
+          PubSub.publishUnsafe(reports, data);
+        }
       }
-      return at;
-    },
-    /** Calls `listener` whenever the platter reports the needle somewhere new. */
-    watch(listener: (seconds: number) => void) {
-      watcher = listener;
-    },
-    /** Takes the track off the platter and frees the audio thread's copy. */
-    close() {
-      watcher = undefined;
-      node.port.onmessage = null;
-      node.disconnect();
-      filter.disconnect();
-      gain.disconnect();
-    },
-  };
-}
+      // EOF is rendered ahead of a physical output. The worklet keeps reporting
+      // while its last samples drain, so the device clock can finish the transport.
+      if (pendingEnd && outputReached(context, pendingEnd.contextTime)) {
+        playing = false;
+        send({ _tag: "Motor", on: false });
+        PubSub.publishUnsafe(reports, pendingEnd);
+        pendingEnd = undefined;
+      }
+    };
+    function seek(seconds: number) {
+      pendingEnd = undefined;
+      finished = false;
+      at = clamp(seconds, 0, buffer.duration);
+      send({ _tag: "Seek", seconds: at, jump: ++jump });
+    }
+    function pause() {
+      pendingEnd = undefined;
+      playing = false;
+      send({ _tag: "Motor", on: false });
+    }
+    return {
+      reports: Stream.fromPubSub(reports).pipe(
+        Stream.filter(
+          (report) => report.jump === jump && (report._tag !== "Ended" || (finished && !playing)),
+        ),
+      ),
+      duration: buffer.duration,
+      position: () => at,
+      playing: () => playing,
+      play() {
+        if (playing && !pendingEnd) return;
+        if (at >= buffer.duration) seek(0);
+        playing = true;
+        send({ _tag: "Motor", on: true });
+      },
+      pause,
+      seek,
+      reset() {
+        pause();
+        seek(0);
+      },
+      step() {
+        pause();
+        seek(at + 1 / 60);
+      },
+      setLevel(level: number) {
+        gain.gain.value = levelGain(level);
+      },
+      setFilter(value: number) {
+        const setting = filterSetting(value);
+        if (setting.type === "bypass") {
+          if (filterInCircuit) {
+            node.disconnect(filter);
+            filter.disconnect(gain);
+            node.connect(gain);
+            filterInCircuit = false;
+          }
+          return;
+        }
+        filter.type = setting.type;
+        filter.frequency.value = setting.frequency;
+        if (!filterInCircuit) {
+          node.disconnect(gain);
+          node.connect(filter);
+          filter.connect(gain);
+          filterInCircuit = true;
+        }
+      },
+      hold(held: boolean) {
+        send({ _tag: held ? "Grab" : "Release" });
+      },
+      scrub(seconds: number) {
+        // A hand can pull a finished record back into the groove. Re-arm its EOF
+        // generation at the last sample, even when the device is draining the tail.
+        if (finished && seconds < 0) seek((buffer.length - 1) / buffer.sampleRate);
+        send({ _tag: "Move", seconds });
+      },
+      /** Audio at the output device's estimated playhead, including hand, filter and gain. */
+      read(pcm: Float32Array) {
+        return timeline.at(sampleOutput(pcm));
+      },
+      /** Explicit paused cue or step: inspect source samples at the chosen track position. */
+      preview(pcm: Float32Array) {
+        const end = Math.floor(at * buffer.sampleRate);
+        for (let i = 0; i < frames; i++) {
+          const j = end - frames + i;
+          pcm[2 * i] = sourceLeft[j] ?? 0;
+          pcm[2 * i + 1] = sourceRight[j] ?? 0;
+        }
+        return at;
+      },
+    };
+  });
+
+export type Track = Effect.Success<ReturnType<typeof makeTrack>>;
+export const openTrack = (context: AudioContext, buffer: AudioBuffer) =>
+  makeTrack(buffer).pipe(Effect.provide(liveAudio(context)));

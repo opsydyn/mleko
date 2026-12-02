@@ -82,3 +82,13 @@ Both come from the installed `effect` 4.1.6. `Optic` is marked stable. `Newtype`
 - Owner: Alan. Step 1 can start when this is accepted.
 - Before step 1, record the platter's mutation score, so the rework is shown not to weaken it.
 - Review if a click or drop-out appears that was not there before step 1, or if the worklet bundle grows past a few kilobytes.
+
+## Scoped track output · 2 December 2026
+
+The fidelity work applies the track-lifetime portion of step 2. Acquire the decoded track and its output tap in a scoped Effect. Closing the track’s scope releases its nodes, report subscription and worklet. Timestamp reports on the audio thread and consume them as a stream on the page. Keep frame reads and the platter sample loop imperative, with reusable typed arrays. Both MilkDrop paths consume the selected PCM through the existing frame-input binding. Effect UI owns transport intent and the GPU session owns drawing. [Playback decision](0004-platter-playback.md#playback-fidelity-and-live-input--2-december-2026) · [Track tests](../../packages/audio/src/local-track.test.ts)
+
+The page and worklet share a Schema for tagged commands and reports. A pure `step` returns the next platter for each motion command. The worklet imports the message types at compile time and uses plain record updates in `step`. The package test builds the worklet, checks its module dependencies and caps the minified bundle at 4 KiB. The production bundle for this change is 2,096 bytes. [Wire protocol](../../packages/audio/src/platter-protocol.ts) · [Worklet build test](../../packages/audio/src/platter-worklet.test.ts)
+
+Applying newtypes and optics throughout the platter model, and migrating the remaining transport commands and subscriptions, are separate steps.
+
+For this change, mutant.cafe 0.2.0 ran with one worker on `src/platter.ts` and its own tests in isolated snapshots. At `b329637`, tests caught all six generated mutations. After consolidating the motion commands in `step`, tests caught all three generated mutations, including both replacements of the reducer. One function in each version had no generated mutation.

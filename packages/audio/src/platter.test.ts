@@ -1,14 +1,7 @@
-import { expect, it } from "vitest";
-import {
-  apply,
-  createPlatter,
-  grab,
-  moveHand,
-  release,
-  render,
-  seek,
-  type Platter,
-} from "./platter";
+import { expect, it } from "@effect/vitest";
+import { Schema } from "effect";
+import { PlatterCommand, PlatterReport } from "./platter-protocol";
+import { createPlatter, render, step, type Platter } from "./platter";
 
 const rate = 48000;
 // A buffer whose every sample is its own index, scaled, so output shows where it was read.
@@ -53,6 +46,53 @@ it("spins up to speed and then plays the buffer in step with time", () => {
   expect(heard.at(-1)!).toBeCloseTo(platter.position / length, 4);
 });
 
+it.each(["play", "scratch release", "fractional seek"])(
+  "reproduces the decoded stereo samples exactly once %s settles",
+  (action) => {
+    let platter = at(1);
+    platter.motor = 1;
+    if (action === "scratch release") {
+      platter = step(platter, { _tag: "Grab" }, rate);
+      platter = step(platter, { _tag: "Move", seconds: -0.25 + 0.375 / rate }, rate);
+      play(platter, 0.1);
+      platter = step(platter, { _tag: "Release" }, rate);
+    } else if (action === "fractional seek") {
+      play(platter, 1);
+      platter = step(platter, { _tag: "Seek", seconds: 1 + 0.375 / rate, jump: 1 }, rate);
+    }
+    play(platter, 1);
+    const left = Float32Array.from(
+      { length },
+      (_, i) => 0.5 * Math.sin((2 * Math.PI * i * 20000) / rate),
+    );
+    const right = Float32Array.from(
+      { length },
+      (_, i) => 0.8 * Math.cos((2 * Math.PI * i * 15000) / rate),
+    );
+    const outLeft = new Float32Array(block),
+      outRight = new Float32Array(block);
+    render(platter, left, right, outLeft, outRight, rate);
+    const end = Math.round(platter.position) + 1;
+    expect(outLeft).toEqual(left.subarray(end - block, end));
+    expect(outRight).toEqual(right.subarray(end - block, end));
+  },
+);
+
+it("approaches the settled sample grid without a discontinuity in the read position", () => {
+  const platter = createPlatter();
+  platter.motor = platter.rate = 1;
+  platter.position = 0.49;
+  const positions = Float32Array.from({ length: 4096 }, (_, i) => i);
+  const out = new Float32Array(2048);
+  render(platter, positions, positions, out, out, rate);
+  let previous = 0.49;
+  for (const position of out) {
+    expect(Math.abs(position - previous - 1)).toBeLessThan(0.01);
+    previous = position;
+  }
+  expect(previous).toBe(Math.round(previous));
+});
+
 it("slows to a stop when the motor is switched off", () => {
   const platter = at(0);
   platter.motor = 1;
@@ -66,10 +106,10 @@ it("slows to a stop when the motor is switched off", () => {
 });
 
 it("follows a hand forwards to where it was put, and holds there", () => {
-  const platter = at(1);
+  let platter = at(1);
   platter.motor = 1;
-  grab(platter);
-  moveHand(platter, 1.5 * rate);
+  platter = step(platter, { _tag: "Grab" }, rate);
+  platter = step(platter, { _tag: "Move", seconds: 0.5 }, rate);
   play(platter, 0.5);
   expect(platter.position).toBeCloseTo(1.5 * rate, -1);
   // The motor is on, but a hand on the record wins.
@@ -77,9 +117,9 @@ it("follows a hand forwards to where it was put, and holds there", () => {
 });
 
 it("plays backwards when the hand pulls the record back", () => {
-  const platter = at(2);
-  grab(platter);
-  moveHand(platter, 1.5 * rate);
+  let platter = at(2);
+  platter = step(platter, { _tag: "Grab" }, rate);
+  platter = step(platter, { _tag: "Move", seconds: -0.5 }, rate);
   const heard = play(platter, 0.05);
   expect(platter.rate).toBeLessThan(0);
   expect(platter.position).toBeLessThan(2 * rate);
@@ -89,29 +129,29 @@ it("plays backwards when the hand pulls the record back", () => {
 });
 
 it("returns to the motor's speed once the hand lets go and the record has caught up", () => {
-  const platter = at(1);
+  let platter = at(1);
   platter.motor = 1;
-  grab(platter);
-  moveHand(platter, 1.2 * rate);
+  platter = step(platter, { _tag: "Grab" }, rate);
+  platter = step(platter, { _tag: "Move", seconds: 0.2 }, rate);
   play(platter, 0.5);
-  release(platter);
+  platter = step(platter, { _tag: "Release" }, rate);
   play(platter, 1);
   expect(platter.rate).toBeCloseTo(1, 3);
   expect(platter.position).toBeGreaterThan(2 * rate);
 });
 
 it("keeps following a target set after release, as a coasting wheel does", () => {
-  const platter = at(1);
-  moveHand(platter, 1.5 * rate);
+  let platter = at(1);
+  platter = step(platter, { _tag: "Move", seconds: 0.5 }, rate);
   play(platter, 0.5);
   expect(platter.following).toBe(false);
   expect(platter.position).toBeCloseTo(1.5 * rate, -1);
 });
 
 it("stops at either end of the buffer and reports reaching the end once", () => {
-  const start = at(0.01);
-  grab(start);
-  moveHand(start, -5 * rate);
+  let start = at(0.01);
+  start = step(start, { _tag: "Grab" }, rate);
+  start = step(start, { _tag: "Move", seconds: -5 }, rate);
   play(start, 0.5);
   expect(start.position).toBe(0);
   expect(start.ended).toBe(false);
@@ -126,10 +166,38 @@ it("stops at either end of the buffer and reports reaching the end once", () => 
   expect(heard.every(Number.isFinite)).toBe(true);
 });
 
+it("plays the final decoded sample once at normal speed before falling silent", () => {
+  const platter = createPlatter();
+  platter.motor = platter.rate = 1;
+  const source = Float32Array.of(0, 0.25, -0.5, 0.75);
+  const out = new Float32Array(5);
+  render(platter, source, source, out, out, rate);
+  expect(out).toEqual(Float32Array.of(0.25, -0.5, 0.75, 0, 0));
+  expect(platter.ended).toBe(true);
+});
+
+it.each(["start", "end"])("returns control to the motor after dragging beyond the %s", (edge) => {
+  let platter = at(2);
+  platter.motor = 1;
+  platter = step(platter, { _tag: "Grab" }, rate);
+  platter = step(platter, { _tag: "Move", seconds: edge === "start" ? -3 : 3 }, rate);
+  play(platter, 0.5);
+  expect(platter.ended).toBe(false);
+  platter = step(platter, { _tag: "Release" }, rate);
+  play(platter, 1);
+  if (edge === "start") {
+    expect(platter.position).toBeGreaterThan(rate * 0.9);
+    expect(platter.rate).toBe(1);
+  } else {
+    expect(platter.ended).toBe(true);
+    expect(platter.position).toBe(length - 1);
+  }
+});
+
 it("reads between samples at a fractional speed", () => {
-  const platter = at(1);
-  grab(platter);
-  moveHand(platter, rate + 10);
+  let platter = at(1);
+  platter = step(platter, { _tag: "Grab" }, rate);
+  platter = step(platter, { _tag: "Move", seconds: 10 / rate }, rate);
   const heard = play(platter, 0.01).filter((sample) => sample !== 0);
   // Ten samples of travel spread over many output samples, each step under a sample.
   const steps = heard.slice(1).map((sample, index) => (sample - heard[index]!) * length);
@@ -137,32 +205,51 @@ it("reads between samples at a fractional speed", () => {
 });
 
 it("stays exactly where a stopped record is put down, even while spinning down", () => {
-  const platter = at(0);
+  let platter = at(0);
   platter.motor = 1;
   play(platter, 1);
   platter.motor = 0;
   play(platter, 0.01);
   expect(platter.rate).toBeGreaterThan(0);
-  seek(platter, 2 * rate);
+  platter = step(platter, { _tag: "Seek", seconds: 2, jump: 1 }, rate);
   play(platter, 0.2);
   expect(platter.position).toBe(2 * rate);
 });
 
 it("keeps playing from a jump made while the motor is on", () => {
-  const platter = at(0);
+  let platter = at(0);
   platter.motor = 1;
   play(platter, 1);
-  seek(platter, 3 * rate);
+  platter = step(platter, { _tag: "Seek", seconds: 3, jump: 1 }, rate);
   play(platter, 0.1);
   expect(platter.position).toBeGreaterThan(3 * rate + 0.09 * rate);
 });
 
 it("adds successive hand movements together before the record has caught up", () => {
-  const platter = at(1);
-  apply(platter, { type: "grab" }, rate);
-  apply(platter, { type: "move", seconds: 0.2 }, rate);
-  apply(platter, { type: "move", seconds: 0.3 }, rate);
+  let platter = at(1);
+  platter = step(platter, { _tag: "Grab" }, rate);
+  platter = step(platter, { _tag: "Move", seconds: 0.2 }, rate);
+  platter = step(platter, { _tag: "Move", seconds: 0.3 }, rate);
   expect(platter.target).toBeCloseTo(1.5 * rate, 6);
   play(platter, 0.5);
   expect(platter.position).toBeCloseTo(1.5 * rate, -1);
+});
+
+const motion = PlatterCommand.cases;
+
+it.prop(
+  "a motion command produces a new platter and preserves the previous state",
+  { command: Schema.Union([motion.Motor, motion.Grab, motion.Release, motion.Move, motion.Seek]) },
+  ({ command }) => {
+    const original = Object.freeze(at(1));
+    expect(step(original, command, rate)).not.toBe(original);
+  },
+);
+
+it("accepts structured-cloned stereo loads and timestamped end reports", () => {
+  const load = { _tag: "Load", left: Float32Array.of(-1), right: Float32Array.of(0.5) };
+  const report = { _tag: "Ended", seconds: 1, contextTime: 1.25, jump: 2 };
+  expect(Schema.is(PlatterCommand)(structuredClone(load))).toBe(true);
+  expect(Schema.is(PlatterReport)(structuredClone(report))).toBe(true);
+  expect(Schema.is(PlatterReport)({ ...report, contextTime: undefined })).toBe(false);
 });

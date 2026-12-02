@@ -11,8 +11,12 @@ export const frames = 800;
 const windowSize = 1024;
 
 /** Writes the newest `frames` samples of each side into `pcm`, interleaved. */
-export const interleave = (left: Float32Array, right: Float32Array, pcm: Float32Array) => {
-  const from = left.length - frames;
+export const interleave = (
+  left: Float32Array,
+  right: Float32Array,
+  pcm: Float32Array,
+  from = left.length - frames,
+) => {
   for (let index = 0; index < frames; index++) {
     pcm[2 * index] = left[from + index]!;
     pcm[2 * index + 1] = right[from + index]!;

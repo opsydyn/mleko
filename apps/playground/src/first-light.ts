@@ -1,8 +1,8 @@
-import { Renderer, UiSchema } from "effect/ui";
-import { BrowserHost, Html } from "effect/ui/html";
+import { Renderer, Subscription, UiSchema } from "effect/ui";
+import { BrowserHost, Html, HtmlSubscription } from "effect/ui/html";
 import { Style } from "@pleat/core";
 import { css } from "@pleat/ui";
-import { Deferred, Effect, Fiber, Match, Schema } from "effect";
+import { Deferred, Effect, Fiber, Match, Schema, ScopedRef, Stream } from "effect";
 import {
   VisualScene,
   firstLightInput,
@@ -17,13 +17,21 @@ import { GpuTarget, makeHost } from "@widmo/ui-webgpu";
 import { openGraphSession } from "@widmo/webgpu";
 import {
   estimateBpm,
-  levelGain,
-  localTrack,
+  openTrack,
+  TrackFailure,
+  type Track,
   lowBand,
   openLineIn,
   type LineIn,
   type LineInFailure,
 } from "@widmo/audio";
+import {
+  LoadTrack,
+  MoveTransport,
+  TrackReports,
+  trackControlsLayer,
+  type transportActions,
+} from "./track-controls";
 import presetUrl from "../../../verification/fixtures/first-light.milk?url&no-inline";
 import traceUrl from "../../../verification/reference/signals.f32?url";
 import platterUrl from "../../../packages/audio/src/platter-processor.ts?worker&url";
@@ -77,6 +85,8 @@ import {
   wave,
 } from "./controls.css";
 const Action = UiSchema.TaggedEnum({
+  Frame: { delta: Schema.Number },
+  TrackEnded: { generation: Schema.Number },
   Pause: {},
   Resume: {},
   Step: {},
@@ -176,6 +186,7 @@ const Controls = Html.component({
   // `time` and `bpm` are already formatted for the display.
   props: Schema.Struct({
     track: Schema.String,
+    generation: Schema.Number,
     time: Schema.String,
     bpm: Schema.String,
     // The loaded track's loudness, column by column, and how far through it playback is.
@@ -207,6 +218,13 @@ const Controls = Html.component({
   }),
   update: ($, a) => {
     switch (a._tag) {
+      case "Audio":
+        return a.files[0] ? $.run(LoadTrack.make({ file: a.files[0] })) : $.model;
+      case "Pause":
+      case "Resume":
+      case "Step":
+      case "Reset":
+        return $.run(MoveTransport.make({ action: a._tag }));
       case "Zoom":
         return $.evolve({ zoom: a.value }).emit(a);
       case "Level":
@@ -233,6 +251,17 @@ const Controls = Html.component({
         return $.emit(a);
     }
   },
+  subscriptions: ({ props }) => [
+    (props.generation > 0 || props.line === "Live") &&
+      HtmlSubscription.onAnimationFrame((delta) => Action.Frame({ delta })),
+    props.generation > 0 &&
+      Subscription.make("track ended", props.generation, (generation) =>
+        Stream.unwrap(Effect.map(TrackReports, (current) => current())).pipe(
+          Stream.filter((report) => report._tag === "Ended"),
+          Stream.map(() => Action.TrackEnded({ generation })),
+        ),
+      ),
+  ],
   view: (h, model) => {
     const panel = Panel(h, {
       label: "Transport",
@@ -498,7 +527,16 @@ export const showFirstLight = (
         : undefined;
     const perturb = query.get("control") ?? "none";
     const allowed: readonly string[] = ["none", "swap", "freeze", "clear", "tint"];
-    let context: AudioContext | undefined, track: ReturnType<typeof localTrack> | undefined;
+    let context: AudioContext | undefined;
+    yield* Effect.addFinalizer(() =>
+      Effect.promise(async () => {
+        if (context && context.state !== "closed") await context.close();
+      }),
+    );
+    const tracks = yield* ScopedRef.make<Track | undefined>(() => undefined);
+    const activeTrack = () => ScopedRef.getUnsafe(tracks);
+    let generation = 0;
+    let previewingCue = false;
     // A live input, when one is plugged in. It takes over from the track as what the
     // picture and the meters read; the track, if there is one, is left as it was.
     let lineIn: LineIn | undefined,
@@ -506,7 +544,8 @@ export const showFirstLight = (
       listening: Fiber.Fiber<void> | undefined,
       lineState: LineState = "Empty",
       lineRevision = 0;
-    const source = () => lineIn?.read ?? track?.read;
+    const source = () =>
+      lineIn?.read ?? (previewingCue ? activeTrack()?.preview : activeTrack()?.read);
     let platter: Promise<void> | undefined;
     const waveColumns = 600;
     // What the meters show: the loudest sample each side has just played, after the fader.
@@ -516,16 +555,12 @@ export const showFirstLight = (
       right: { level: 0, age: 0 },
     };
     const meterPcm = new Float32Array(1600);
-    let meteredAt = -1,
-      meterFrame: number | undefined,
-      meterTime = 0;
+    let lastOutputPosition: number | undefined;
     let shape: ReturnType<typeof envelope> = { low: [], high: [] };
     let bpm: number | undefined,
       shownTenth = -1;
-    // The record goes on settling for a moment after the last movement of the wheel.
-    const handLingerMs = 250;
-    let handUntil = 0,
-      redraw: number | undefined;
+    // A paused scratch can reach the output well after the hand has stopped moving.
+    let followingHand = false;
     let zoomTrim = 1,
       level = 1,
       filter = 0;
@@ -547,6 +582,15 @@ export const showFirstLight = (
     });
     const initial = properties(builtIn);
     const session = yield* openGraphSession(canvas, initial.input);
+    // Only an explicit stopped cue reads the file. A moving platter always uses the output tap.
+    function drawCue() {
+      previewingCue = !activeTrack()?.playing();
+      try {
+        session.step();
+      } finally {
+        previewingCue = false;
+      }
+    }
     let drawAfterCommit = false;
     const { host, container } = makeHost(
       () => {},
@@ -555,7 +599,7 @@ export const showFirstLight = (
         if (drawAfterCommit && stages.length) {
           drawAfterCommit = false;
           session.reset();
-          session.step();
+          drawCue();
         }
       },
     );
@@ -565,9 +609,7 @@ export const showFirstLight = (
     );
     const stop = yield* Deferred.make<void>();
     let closed = false,
-      audioRevision = 0,
-      presetRevision = 0,
-      transportRevision = 0;
+      presetRevision = 0;
     let usesRecordedSignals = !!trace;
     let trackName = "",
       presetName = "First Light";
@@ -576,55 +618,52 @@ export const showFirstLight = (
       const minutes = Math.floor(seconds / 60);
       return `${minutes}:${(seconds - minutes * 60).toFixed(1).padStart(4, "0")}`;
     };
-    const readings = () => ({
-      track: trackName,
-      time: track ? clock(track.position()) : "-:--.-",
-      bpm: bpm === undefined ? "---.-" : bpm.toFixed(1),
-      low: shape.low,
-      high: shape.high,
-      progress: track ? track.position() / track.duration : 0,
-      span: track ? `${clock(track.position())} of ${clock(track.duration)}` : "No track loaded",
-      left: heard.left,
-      right: heard.right,
-      leftPeak: peaks.left.level,
-      rightPeak: peaks.right.level,
-      line: lineState,
-      lineDevice: lineIn?.device ?? "",
-      lineLevel: lineIn?.level() ?? 0,
-      bass: heard.bass,
-      beat: heard.beat,
-    });
-    // Once a frame: measure what was just played. A needle that has not moved is playing
-    // nothing, so the meters fall away instead of holding their last reading.
-    function meter(now: number) {
-      meterFrame = closed ? undefined : requestAnimationFrame(meter);
-      const delta = meterTime === 0 ? 16 : Math.min(100, now - meterTime);
-      meterTime = now;
+    const readings = () => {
+      const track = activeTrack();
+      return {
+        generation,
+        track: trackName,
+        time: track ? clock(track.position()) : "-:--.-",
+        bpm: bpm === undefined ? "---.-" : bpm.toFixed(1),
+        low: shape.low,
+        high: shape.high,
+        progress: track ? track.position() / track.duration : 0,
+        span: track ? `${clock(track.position())} of ${clock(track.duration)}` : "No track loaded",
+        left: heard.left,
+        right: heard.right,
+        leftPeak: peaks.left.level,
+        rightPeak: peaks.right.level,
+        line: lineState,
+        lineDevice: lineIn?.device ?? "",
+        lineLevel: lineIn?.level() ?? 0,
+        bass: heard.bass,
+        beat: heard.beat,
+      };
+    };
+    function meter(frameDelta: number) {
+      const track = activeTrack();
+      const delta = Math.min(100, frameDelta);
       const shown = () =>
         `${heard.left.toFixed(3)} ${heard.right.toFixed(3)} ${peaks.left.level.toFixed(3)} ${peaks.right.level.toFixed(3)} ${heard.bass.toFixed(2)} ${heard.beat}`;
       const before = shown();
-      // A live input is always playing; a track is only playing while its needle moves.
-      const position = lineIn ? now : (track?.position() ?? -1);
-      const read = source();
-      if (read && position !== meteredAt) {
-        meteredAt = position;
-        read(meterPcm);
+      const position = track?.position() ?? -1;
+      const read = lineIn?.read ?? track?.read;
+      const heardAt = read?.(meterPcm);
+      if (heardAt !== undefined) {
         let left = 0,
           right = 0;
         for (let i = 0; i < meterPcm.length; i += 2) {
           left = Math.max(left, Math.abs(meterPcm[i]!));
           right = Math.max(right, Math.abs(meterPcm[i + 1]!));
         }
-        // The fader is on the track's way to the speakers. A line-in is not played back.
-        const gain = lineIn ? 1 : levelGain(level);
-        heard.left = meterFall(heard.left, left * gain, delta);
-        heard.right = meterFall(heard.right, right * gain, delta);
+        heard.left = meterFall(heard.left, left, delta);
+        heard.right = meterFall(heard.right, right, delta);
         // The low end is doubled: a bass note at full level is about half of full scale
         // once the two sides are averaged and the top rolled off.
-        heard.bass = meterFall(heard.bass, Math.min(1, lowBand(meterPcm, 48000) * gain * 2), delta);
+        heard.bass = meterFall(heard.bass, Math.min(1, lowBand(meterPcm, 48000) * 2), delta);
         // Only a track has a tempo and a place in it to keep time by.
         heard.beat =
-          !lineIn && track !== undefined && bpm !== undefined && beatLit(track.position(), bpm);
+          !lineIn && track?.playing() === true && bpm !== undefined && beatLit(heardAt, bpm);
       } else {
         heard.bass = meterFall(heard.bass, 0, delta);
         heard.beat = false;
@@ -635,7 +674,19 @@ export const showFirstLight = (
       peaks.right = holdPeak(peaks.right, heard.right, delta);
       const after = shown();
       // The transport is only redrawn when a meter would look different.
-      if (after !== before && !closed) controls.setProps(readings());
+      const tenth = Math.floor(position * 10);
+      if (after !== before || tenth !== shownTenth) {
+        shownTenth = tenth;
+        controls.setProps(readings());
+      }
+      if (
+        !lineIn &&
+        followingHand &&
+        (heardAt !== lastOutputPosition || after !== before) &&
+        !session.stats().running
+      )
+        session.step();
+      lastOutputPosition = heardAt;
     }
     function describe() {
       controls.setProps(readings());
@@ -648,59 +699,66 @@ export const showFirstLight = (
       canvas.setAttribute("aria-label", presetName + " audio-reactive visualisation");
     }
     const detail = (error: unknown) => (error instanceof Error ? error.message : String(error));
-    async function loadAudio(file: File) {
-      const revision = ++audioRevision;
-      try {
-        if (!/\.mp3$/i.test(file.name)) throw new Error("Choose an MP3 file");
+    const audioFailure = (error: unknown) => new TrackFailure({ message: detail(error) });
+    const loadAudio = (file: File) =>
+      Effect.gen(function* () {
+        if (!/\.mp3$/i.test(file.name))
+          return yield* Effect.fail(new TrackFailure({ message: "Choose an MP3 file" }));
         status.textContent = "Decoding " + file.name;
-        context ??= new AudioContext({ sampleRate: 48000 });
-        // The platter runs on the audio thread, and is loaded once per context.
-        platter ??= context.audioWorklet.addModule(platterUrl);
-        await platter;
-        const bytes = await file.arrayBuffer();
-        if (closed || revision !== audioRevision) return;
-        const decoded = await context.decodeAudioData(bytes);
-        if (closed || revision !== audioRevision) return;
-        const next = localTrack(context, decoded, () => {
-          session.pause();
-          status.textContent = "Finished " + file.name + " · Play to replay";
+        const audio = yield* Effect.try({
+          try: () => (context ??= new AudioContext({ sampleRate: 48000 })),
+          catch: audioFailure,
         });
-        // While a hand is moving a paused record, draw each new place it reaches.
-        next.watch((seconds) => {
-          // The display shows tenths, so it is only told when a tenth has passed.
-          const tenth = Math.floor(seconds * 10);
-          if (tenth !== shownTenth) {
-            shownTenth = tenth;
-            controls.setProps(readings());
-          }
-          if (performance.now() > handUntil || session.stats().running || redraw !== undefined)
-            return;
-          redraw = requestAnimationFrame(() => {
-            redraw = undefined;
-            if (!closed && !session.stats().running) session.step();
-          });
+        yield* Effect.tryPromise({
+          try: () =>
+            (platter ??= audio.audioWorklet.addModule(platterUrl).catch((error) => {
+              platter = undefined;
+              throw error;
+            })),
+          catch: audioFailure,
         });
-        ++transportRevision;
-        track?.close();
-        session.pause();
-        track = next;
-        // A newly loaded track takes up the controls as they stand.
-        next.setLevel(level);
-        next.setFilter(filter);
-        trackName = file.name;
-        // No steady beat, as in speech or a held tone, leaves the tempo blank.
-        bpm = estimateBpm(decoded.getChannelData(0), decoded.sampleRate);
-        // One column for about every other pixel of a wide window.
-        shape = envelope(decoded.getChannelData(0), waveColumns);
-        session.reset();
-        session.step();
-        describe();
-        status.textContent = file.name + " ready · Press Play";
-      } catch (error) {
-        if (!closed && revision === audioRevision)
-          status.textContent = file.name + " · " + detail(error);
-      }
-    }
+        const bytes = yield* Effect.tryPromise({
+          try: () => file.arrayBuffer(),
+          catch: audioFailure,
+        });
+        const decoded = yield* Effect.tryPromise({
+          try: () => audio.decodeAudioData(bytes),
+          catch: audioFailure,
+        });
+        const tempo = estimateBpm(decoded.getChannelData(0), decoded.sampleRate);
+        const waveform = envelope(decoded.getChannelData(0), waveColumns);
+        // A superseding command can interrupt the decode. Once the new scope replaces the old
+        // one, publish its transport and label together, even if another file has just arrived.
+        const install = ScopedRef.set(tracks, openTrack(audio, decoded)).pipe(
+          Effect.andThen(() =>
+            Effect.sync(() => {
+              const next = activeTrack()!;
+              next.setLevel(level);
+              next.setFilter(filter);
+              followingHand = false;
+              generation++;
+              trackName = file.name;
+              bpm = tempo;
+              shape = waveform;
+              if (!lineIn) {
+                session.pause();
+                session.reset();
+                drawCue();
+              }
+              describe();
+              status.textContent = file.name + " ready · Press Play";
+            }),
+          ),
+          Effect.uninterruptible,
+        );
+        yield* install;
+      }).pipe(
+        Effect.catch((error) =>
+          Effect.sync(() => {
+            status.textContent = file.name + " · " + error.message;
+          }),
+        ),
+      );
     async function loadPreset(file: File) {
       const revision = ++presetRevision;
       try {
@@ -728,27 +786,72 @@ export const showFirstLight = (
     function wake() {
       if (context?.state === "suspended") void context.resume().catch(() => {});
     }
-    async function play() {
-      const revision = ++transportRevision;
-      if (track && context) {
-        try {
-          await context.resume();
-          if (closed || revision !== transportRevision) return;
+    const play = () =>
+      Effect.gen(function* () {
+        const track = activeTrack();
+        if (track && context) {
+          const audio = context;
+          yield* Effect.tryPromise({ try: () => audio.resume(), catch: audioFailure });
+          if (track !== activeTrack()) return;
           track.play();
           status.textContent = "Playing " + trackName;
-        } catch (error) {
-          if (!closed && revision === transportRevision)
-            status.textContent = "Playback failed · " + detail(error);
-          return;
         }
-      }
-      session.resume();
-    }
+        session.resume();
+      }).pipe(
+        Effect.catch((error) =>
+          Effect.sync(() => {
+            status.textContent = "Playback failed · " + error.message;
+          }),
+        ),
+      );
+    const moveTransport = (action: typeof transportActions.Type) =>
+      Effect.gen(function* () {
+        const track = activeTrack();
+        followingHand = false;
+        switch (action) {
+          case "Resume":
+            return yield* play();
+          case "Pause":
+            session.pause();
+            track?.pause();
+            if (track) status.textContent = "Paused " + trackName;
+            return;
+          case "Step":
+            session.pause();
+            track?.step();
+            drawCue();
+            controls.setProps(readings());
+            if (track) status.textContent = "Stepped " + trackName;
+            return;
+          case "Reset": {
+            const replay = lineIn ? track?.playing() : session.stats().running;
+            track?.reset();
+            session.reset();
+            drawCue();
+            controls.setProps(readings());
+            if (track && replay) return yield* play();
+            if (track) status.textContent = trackName + " ready · Press Play";
+            return;
+          }
+        }
+      });
     // Pulls the plug: lets go of the input, and the picture goes back to the track.
     function unplug(said: string) {
       ++lineRevision;
       const held = listening;
+      const track = activeTrack();
+      const returnToStoppedTrack = lineIn && track && !track.playing();
+      if (lineIn && !track) {
+        heard.left = heard.right = heard.bass = 0;
+        heard.beat = false;
+        peaks.left = { level: 0, age: 0 };
+        peaks.right = { level: 0, age: 0 };
+      }
       lineIn = undefined;
+      if (returnToStoppedTrack) {
+        session.pause();
+        session.step();
+      }
       listening = undefined;
       lineState = "Empty";
       if (held) Effect.runFork(Fiber.interrupt(held));
@@ -790,31 +893,34 @@ export const showFirstLight = (
         ),
       );
     }
-    const controls = yield* BrowserHost.mountEffect(
+    const mountControls = BrowserHost.mountEffect(
       Controls,
       readings(),
       document.querySelector("#controls")!,
       {
         onEmit: (a) => {
+          if (a._tag === "Frame") {
+            meter(a.delta);
+            return;
+          }
+          if (a._tag === "TrackEnded") {
+            if (a.generation === generation && !activeTrack()?.playing()) {
+              if (!lineIn) {
+                session.pause();
+                session.step();
+              }
+              status.textContent = "Finished " + trackName + " · Play to replay";
+            }
+            return;
+          }
+          const track = activeTrack();
           // A step, a reset or a replay moves the needle from here, with no report.
           queueMicrotask(() => {
             if (!closed) controls.setProps(readings());
           });
           switch (a._tag) {
-            case "Audio":
-              if (a.files[0]) void loadAudio(a.files[0]);
-              break;
             case "Preset":
               if (a.files[0]) void loadPreset(a.files[0]);
-              break;
-            case "Pause":
-              ++transportRevision;
-              session.pause();
-              track?.pause();
-              if (track) status.textContent = "Paused " + trackName;
-              break;
-            case "Resume":
-              void play();
               break;
             case "LineIn":
               if (a.plugged) plugIn();
@@ -833,39 +939,21 @@ export const showFirstLight = (
               break;
             case "Scrub":
               wake();
-              handUntil = performance.now() + handLingerMs;
+              followingHand = true;
               track?.scrub(a.seconds);
               break;
             case "Hold":
               wake();
-              handUntil = performance.now() + handLingerMs;
+              followingHand = true;
               track?.hold(a.held);
               break;
             case "Seek":
               if (!track) break;
+              followingHand = false;
               wake();
               track.seek(a.position * track.duration);
               // A paused picture is drawn again from the new place.
-              if (!session.stats().running) session.step();
-              break;
-            case "Reset": {
-              const running = session.stats().running;
-              ++transportRevision;
-              track?.reset();
-              session.reset();
-              session.step();
-              if (track) {
-                if (running) void play();
-                else status.textContent = trackName + " ready · Press Play";
-              }
-              break;
-            }
-            case "Step":
-              ++transportRevision;
-              session.pause();
-              track?.step();
-              session.step();
-              if (track) status.textContent = "Stepped " + trackName;
+              if (!session.stats().running) drawCue();
               break;
             case "Close":
               Deferred.doneUnsafe(stop, Effect.void);
@@ -873,13 +961,12 @@ export const showFirstLight = (
           }
         },
       },
-    );
+    ).pipe(Effect.provide(trackControlsLayer(loadAudio, moveTransport, activeTrack)));
+    const controls = yield* mountControls;
     yield* Effect.addFinalizer(() =>
       Effect.promise(async () => {
         closed = true;
-        track?.close();
         if (listening) await Effect.runPromise(Fiber.interrupt(listening));
-        if (context && context.state !== "closed") await context.close();
       }),
     );
     onDropReady((files) => {
@@ -898,12 +985,6 @@ export const showFirstLight = (
         }),
       );
     }
-    meterFrame = requestAnimationFrame(meter);
-    yield* Effect.addFinalizer(() =>
-      Effect.sync(() => {
-        if (meterFrame !== undefined) cancelAnimationFrame(meterFrame);
-      }),
-    );
     status.textContent = "Ready";
     if (query.get("clock") !== "manual") session.resume();
     yield* Effect.raceFirst(Deferred.await(stop), session.failure);

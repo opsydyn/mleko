@@ -1,0 +1,105 @@
+{
+  "chrome": "158.0.8127.107",
+  "bundles": {
+    "index-C9cMzTID.js": "03a238771f903905db76dedbe41827a52f28a232a9f52b250fd51072eea6fa41",
+    "platter-processor-C5m8fRlb.js": "4b8c91462d8c65b0da4ea3ab616813fcd2d2ecd4a2a80180341a03636fa7dfb3"
+  },
+  "fileSha256": "e559fe7915bd24dc523f20613bc073652cac1eb8ff2c28418062c89b37b79c92",
+  "file": {
+    "resolution": [
+      1920,
+      1080
+    ],
+    "sink": "none",
+    "audio": 39,
+    "visual": 39,
+    "matched": 39,
+    "offsetMs": {
+      "min": 1.625,
+      "p50": 12.021,
+      "p95": 22.437,
+      "p99": 23.792,
+      "max": 23.792
+    },
+    "frameIntervals": 1443,
+    "intervalMs": {
+      "min": 16.5,
+      "p50": 16.7,
+      "p95": 16.8,
+      "p99": 16.8,
+      "max": 16.8
+    },
+    "estimatedMissed": 0
+  },
+  "line": {
+    "resolution": [
+      1920,
+      1080
+    ],
+    "sink": "none",
+    "audio": 39,
+    "visual": 39,
+    "matched": 39,
+    "offsetMs": {
+      "min": 2.021,
+      "p50": 10.292,
+      "p95": 21.229,
+      "p99": 21.729,
+      "max": 21.729
+    },
+    "frameIntervals": 1478,
+    "intervalMs": {
+      "min": 16.5,
+      "p50": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "max": 16.8
+    },
+    "estimatedMissed": 0
+  },
+  "controls": {
+    "unity": {
+      "frames": 36,
+      "audioPeak": 0.458,
+      "wavePeak": 0.479
+    },
+    "mute": {
+      "frames": 36,
+      "audioPeak": 0,
+      "wavePeak": 0.479
+    },
+    "lowpass": {
+      "frames": 37,
+      "audioPeak": 0.007,
+      "wavePeak": 0.479
+    }
+  },
+  "lineContinuity": {
+    "lineActive": true,
+    "afterLoad": {
+      "running": false,
+      "frames": 0
+    },
+    "afterEnd": {
+      "running": false,
+      "frames": 0
+    }
+  },
+  "programmablePixel": {
+    "unity": [
+      255,
+      0,
+      0
+    ],
+    "mute": [
+      255,
+      0,
+      0
+    ],
+    "restored": [
+      255,
+      0,
+      0
+    ]
+  }
+}

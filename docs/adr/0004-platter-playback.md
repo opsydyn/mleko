@@ -26,3 +26,11 @@ The model is a pure function over plain arrays in `packages/audio`, so it is tes
 - The worklet module must be loaded before a track is opened. A browser without audio worklets cannot play a track; the visualiser still runs on its built-in signal.
 
 Review this when live input or more than one deck is added, since both change who owns the playhead.
+
+## Playback fidelity and live input · 2 December 2026
+
+The audiophile playback requirement revises the sample read above. After spin-up the old motor settled half a sample off the decoded grid. Linear interpolation then cut a 20 kHz tone by 11.74 dB during ordinary Play. Keep the platter’s spin and scratch response. As the motor reaches 1×, ease onto the nearest source sample and copy decoded stereo samples directly. Filter Off routes the platter straight to the fader. [Platter tests](../../packages/audio/src/platter.test.ts) · [Before and after measurements](../../verification/audio-sync/RESULTS.md)
+
+During playback, feed MilkDrop and the meters from the stereo signal that leaves the fader. The filter, mute, reverse motion and spin-down are already present in those samples. Use the output-device timestamp, when available, to select the 800-sample window and match its end to the platter’s reported track position. The silent sink and browsers without a usable output clock use the latest rendered window. A paused cue or manual step can preview the decoded file at the selected position. The meters continue to read the output. [Audio-to-visual binding](../../apps/playground/src/first-light.ts) · [Output history and clock](../../packages/audio/src/output-pcm.ts)
+
+A connected line input owns the live picture and meters. Loading a local track or reaching its end leaves the live picture running. Unplugging returns control to the local transport. The capture path feeds analysis only, so an external player can retain its own output chain. [Line-in browser regression](../../apps/playground/browser/line-in.spec.ts)

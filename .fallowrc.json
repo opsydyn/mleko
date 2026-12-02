@@ -2,6 +2,8 @@
   "$schema": "./node_modules/fallow/schema.json",
   "supportEntry": [
     "verification/native/*.ts",
+    "verification/audio-sync/*.mjs",
+    "verification/audio-sync/audio-tap.js",
     "verification/classic/acid-angel-stages/measure.ts",
     "verification/classic/shader-declarations/classify.ts",
     "packages/effect-knobs/pack-check.ts",
