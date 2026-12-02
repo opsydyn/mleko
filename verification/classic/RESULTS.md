@@ -1,6 +1,6 @@
 # Original MilkDrop preset compatibility
 
-The [hue_shader batch](shader-hue/RESULTS.md) adds nine five-checkpoint matches. The [current ledger](shader-hue/corpus.json) records 157 matched originals, 147 with measured visual differences and 248 import errors across the 552 pinned files.
+The composite main sampler correction moves four originals into tolerance at all five projectM checkpoints. The current ledger records 163 matches, 148 visual divergences and 241 import errors across the 552 pinned originals. [Seam fixture and affected replays](composite-sampler-seam/RESULTS.md) · [Current ledger](composite-sampler-seam/corpus.json) · [Previous EEL clock batch](tiling-the-tube/RESULTS.md)
 
 The [sampler-coordinate follow-up](sampler-coordinates/RESULTS.md) measures the final two GPU preparation failures. The latest full collection comparison covers [scalar assignments and mixed-width interpolation](shader-conversions/RESULTS.md).
 

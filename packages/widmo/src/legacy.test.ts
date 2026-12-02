@@ -121,6 +121,43 @@ it("reads GetPixel through the main texture and treats float1 as a scalar", () =
   );
 });
 
+it.each([0, 1])("repeats plain composite reads independently of bTexWrap=%i", (wrap) => {
+  const preset = "[preset00]\nfWaveAlpha=0\nbTexWrap=" + wrap;
+  for (const read of ["GetMain(uv)", "GetPixel(uv)", "tex2D(sampler_main,uv).rgb"]) {
+    const { stages } = programmableMilk(
+      preset +
+        "\nwarp_1=`shader_body {ret=" +
+        read +
+        ";}\ncomp_1=`shader_body {ret=" +
+        read +
+        "+GetBlur1(uv);}",
+    );
+    const warp = stages[0]!;
+    expect(warp.addressMode).toBe(wrap ? "repeat" : "clamp-to-edge");
+    expect(warp.code).toContain("textureSample(mainImage,linearSampler,uv)");
+    const comp = stages.at(-1)!;
+    expect(comp.code).toContain("textureSample(mainImage,samplerFW,uv)");
+    expect(comp.code).toContain("textureSample(blurImage1,blurSampler,uv)");
+    expect(comp.addressMode).toBe("clamp-to-edge");
+  }
+});
+
+it("leaves composite stages with no plain main read on their own samplers", () => {
+  const preset = "[preset00]\nfWaveAlpha=0\ncomp_1=`sampler sampler_main; shader_body {ret=";
+  for (const mode of ["FC", "FW", "PC", "PW"]) {
+    const comp = programmableMilk(
+      preset + "tex2D(sampler_" + mode.toLowerCase() + "_main,uv).rgb; /* GetMain(uv) */}",
+    ).stages.at(-1)!;
+    expect(comp.code).toContain("textureSample(mainImage,sampler" + mode + ",uv)");
+    expect(comp.code).toContain(
+      "fn sampleMain(uv:vec2f)->vec3f{return textureSample(mainImage,linearSampler,uv).rgb;",
+    );
+    expect(comp.code.match(/@binding\(9\) var samplerFW/g) ?? []).toHaveLength(
+      Number(mode === "FW"),
+    );
+  }
+});
+
 it("retains only the requested warp inputs and builds the levels they depend on", () => {
   const { stages } = programmableMilk(
     "[preset00]\nfWaveAlpha=0\nwarp_1=`shader_body {ret=GetBlur3(uv)+GetBlur1(uv);}",
@@ -358,4 +395,41 @@ it("interpolates hue_shader on the composite grid with reproducible corner color
   expect(colors(1)).not.toEqual(first);
   hue.input.reset?.();
   expect(colors(0)).toEqual(first);
+});
+
+it("interpolates rad and ang over each stage's mesh and shares the composite grid with hue", () => {
+  const source =
+    "[preset00]\nwarp_1=`shader_body {ret=float3(rad,ang,0);}\ncomp_1=`shader_body {ret=";
+  const polar = programmableMilk(source + "float3(ang,rad,0);}");
+  const combined = programmableMilk(source + "hue_shader*rad+ang;}");
+  for (const preset of [polar, combined]) {
+    const warp = preset.stages.find(
+      (stage) => stage.target === "history" && stage.read === "previous",
+    );
+    const comp = preset.stages.at(-1)!;
+    expect(warp?.vertices).toBe(32 * 24 * 6);
+    expect(comp.vertices).toBe(30 * 22 * 6);
+    for (const stage of [warp!, comp]) {
+      expect(stage.code).toContain("let m_rad=v.polar.x");
+      expect(stage.code).toContain("let m_ang=v.polar.y");
+    }
+  }
+  expect(combined.input.storageFloats).toBe(polar.input.storageFloats + 12);
+});
+
+it("widens the native float clock before evaluating EEL time thresholds", () => {
+  const source = "[preset00]\nper_frame_1=q1=above(time,last+.2);last=if(q1,time,last);";
+  let current = 0;
+  // Both the built-in 60 Hz clock and a playback timestamp cross at the native frames.
+  for (const read of [undefined, () => () => (current + 2) / 60]) {
+    const { input } = programmableMilk(source, read);
+    const uniforms = new Float32Array(4);
+    const storage = new Float32Array(input.storageFloats);
+    const crossings = [];
+    for (current = 0; current < 60; current++) {
+      input.fill(current, 640, 400, uniforms, storage);
+      if (storage[0]) crossings.push(current + 1);
+    }
+    expect(crossings).toEqual([11, 23, 35, 48]);
+  }
 });

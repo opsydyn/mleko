@@ -16,7 +16,11 @@ import {
 import { GpuTarget, makeHost } from "@widmo/ui-webgpu";
 import { openGraphSession } from "@widmo/webgpu";
 import {
+  beatSpanAt,
+  type BeatSpan,
+  estimateBeatOffset,
   estimateBpm,
+  trackBeats,
   openTrack,
   TrackFailure,
   type Track,
@@ -558,6 +562,10 @@ export const showFirstLight = (
     let lastOutputPosition: number | undefined;
     let shape: ReturnType<typeof envelope> = { low: [], high: [] };
     let bpm: number | undefined,
+      // Seconds into the track that a beat falls on.
+      beatOffset = 0,
+      // The beat as it goes through the track, where it could be followed.
+      beats: ReadonlyArray<BeatSpan> = [],
       shownTenth = -1;
     // A paused scratch can reach the output well after the hand has stopped moving.
     let followingHand = false;
@@ -614,9 +622,11 @@ export const showFirstLight = (
     let trackName = "",
       presetName = "First Light";
     // What the display reads: the playhead to a tenth of a second and the track's tempo.
+    // Tenths that have passed, never rounded up: 59.96 is 0:59.9, not 0:60.0.
     const clock = (seconds: number) => {
-      const minutes = Math.floor(seconds / 60);
-      return `${minutes}:${(seconds - minutes * 60).toFixed(1).padStart(4, "0")}`;
+      const tenths = Math.floor(seconds * 10 + 1e-6);
+      const minutes = Math.floor(tenths / 600);
+      return `${minutes}:${((tenths - minutes * 600) / 10).toFixed(1).padStart(4, "0")}`;
     };
     const readings = () => {
       const track = activeTrack();
@@ -639,6 +649,14 @@ export const showFirstLight = (
         bass: heard.bass,
         beat: heard.beat,
       };
+    };
+    // Whether the lamp is lit at `seconds`: by the beat as followed through the track,
+    // or, where it could not be followed, by one beat and the track's tempo overall.
+    const onBeat = (seconds: number, overall: number) => {
+      const span = beatSpanAt(beats, seconds);
+      return span === undefined
+        ? beatLit(seconds - beatOffset, overall)
+        : beatLit(seconds - span.beat, span.bpm);
     };
     function meter(frameDelta: number) {
       const track = activeTrack();
@@ -663,7 +681,7 @@ export const showFirstLight = (
         heard.bass = meterFall(heard.bass, Math.min(1, lowBand(meterPcm, 48000) * 2), delta);
         // Only a track has a tempo and a place in it to keep time by.
         heard.beat =
-          !lineIn && track?.playing() === true && bpm !== undefined && beatLit(heardAt, bpm);
+          !lineIn && track?.playing() === true && bpm !== undefined && onBeat(heardAt, bpm);
       } else {
         heard.bass = meterFall(heard.bass, 0, delta);
         heard.beat = false;
@@ -725,8 +743,12 @@ export const showFirstLight = (
           try: () => audio.decodeAudioData(bytes),
           catch: audioFailure,
         });
-        const tempo = estimateBpm(decoded.getChannelData(0), decoded.sampleRate);
-        const waveform = envelope(decoded.getChannelData(0), waveColumns);
+        const mono = decoded.getChannelData(0);
+        const tempo = estimateBpm(mono, decoded.sampleRate);
+        const offset =
+          tempo === undefined ? 0 : (estimateBeatOffset(mono, decoded.sampleRate, tempo) ?? 0);
+        const spans = tempo === undefined ? [] : trackBeats(mono, decoded.sampleRate, tempo);
+        const waveform = envelope(mono, waveColumns);
         // A superseding command can interrupt the decode. Once the new scope replaces the old
         // one, publish its transport and label together, even if another file has just arrived.
         const install = ScopedRef.set(tracks, openTrack(audio, decoded)).pipe(
@@ -739,6 +761,8 @@ export const showFirstLight = (
               generation++;
               trackName = file.name;
               bpm = tempo;
+              beatOffset = offset;
+              beats = spans;
               shape = waveform;
               if (!lineIn) {
                 session.pause();

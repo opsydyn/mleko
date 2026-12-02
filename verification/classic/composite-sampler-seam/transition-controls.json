@@ -1,0 +1,513 @@
+{
+  "priorRevision": "275b5e5a696d5426a73b4b81a93ae954f6983aad",
+  "presetRevision": "e03b83e3338d8f1ed6cbcf908c719f249ef24288",
+  "rows": [
+    {
+      "name": "Milkdrop-Original/Flexi + bdrv - va ultramix #148 [infinity mix].milk",
+      "sha256": "773deaa3c7c4ca9e2de77932082e387fe06750000fe9033624bcf9993da3c2a0",
+      "historicalStatus": "diverged",
+      "historicalFirstFailure": 30,
+      "priorControlStatus": "diverged",
+      "priorControlFirstFailure": 30,
+      "priorControlFrames": {
+        "1": {
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            223744,
+            223744
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "30": {
+          "mae": 6.559162760416666,
+          "changed": 0.11311328125,
+          "active": [
+            223744,
+            223744
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "60": {
+          "mae": 12.3593046875,
+          "changed": 0.179359375,
+          "active": [
+            223744,
+            223744
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "90": {
+          "mae": 11.222266927083334,
+          "changed": 0.20951953125,
+          "active": [
+            223744,
+            223744
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "120": {
+          "mae": 3.8145377604166666,
+          "changed": 0.083296875,
+          "active": [
+            223744,
+            223744
+          ],
+          "precision": 1,
+          "recall": 1
+        }
+      },
+      "currentStatus": "matched",
+      "currentFirstFailure": null,
+      "historicalFailedCheckpoints": [
+        30,
+        60,
+        90,
+        120
+      ],
+      "priorControlFailedCheckpoints": [
+        30,
+        60,
+        90,
+        120
+      ],
+      "currentFailedCheckpoints": [],
+      "regressedCheckpoints": [],
+      "currentFrames": {
+        "1": {
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            223744,
+            223744
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "30": {
+          "mae": 0.019786458333333333,
+          "changed": 0.00016796875,
+          "active": [
+            223744,
+            223744
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "60": {
+          "mae": 0.05796875,
+          "changed": 0.00053125,
+          "active": [
+            223744,
+            223744
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "90": {
+          "mae": 0.07470963541666667,
+          "changed": 0.0007578125,
+          "active": [
+            223744,
+            223744
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "120": {
+          "mae": 0.09615104166666667,
+          "changed": 0.00076953125,
+          "active": [
+            223744,
+            223744
+          ],
+          "precision": 1,
+          "recall": 1
+        }
+      },
+      "nativePngComparedAt": 30,
+      "sameNativePngAtComparedFrame": true
+    },
+    {
+      "name": "Milkdrop-Original/Flexi - kaleidoscope template [commented composite shader].milk",
+      "sha256": "0489215431c647565e4e5b40af0d743af1c5e9facfcf403b8246e2552bf92ba1",
+      "historicalStatus": "diverged",
+      "historicalFirstFailure": 120,
+      "priorControlStatus": "diverged",
+      "priorControlFirstFailure": 120,
+      "priorControlFrames": {
+        "1": {
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            0,
+            0
+          ],
+          "precision": null,
+          "recall": null
+        },
+        "30": {
+          "mae": 0.00016015625,
+          "changed": 0,
+          "active": [
+            384,
+            384
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "60": {
+          "mae": 0.00037890625,
+          "changed": 0,
+          "active": [
+            468,
+            468
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "90": {
+          "mae": 0.01332421875,
+          "changed": 3.125e-05,
+          "active": [
+            14936,
+            14936
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "120": {
+          "mae": 5.82709765625,
+          "changed": 0.025953125,
+          "active": [
+            15131,
+            13399
+          ],
+          "precision": 0.9337122463816007,
+          "recall": 0.9989551459064109
+        }
+      },
+      "currentStatus": "matched",
+      "currentFirstFailure": null,
+      "historicalFailedCheckpoints": [
+        120
+      ],
+      "priorControlFailedCheckpoints": [
+        120
+      ],
+      "currentFailedCheckpoints": [],
+      "regressedCheckpoints": [],
+      "currentFrames": {
+        "1": {
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            0,
+            0
+          ],
+          "precision": null,
+          "recall": null
+        },
+        "30": {
+          "mae": 0.00016015625,
+          "changed": 0,
+          "active": [
+            384,
+            384
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "60": {
+          "mae": 0.00037890625,
+          "changed": 0,
+          "active": [
+            468,
+            468
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "90": {
+          "mae": 0.01332421875,
+          "changed": 3.125e-05,
+          "active": [
+            14936,
+            14936
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "120": {
+          "mae": 0.4049453125,
+          "changed": 0.003359375,
+          "active": [
+            13374,
+            13399
+          ],
+          "precision": 0.9987288769253776,
+          "recall": 0.9989551459064109
+        }
+      },
+      "nativePngComparedAt": 120,
+      "sameNativePngAtComparedFrame": true
+    },
+    {
+      "name": "Milkdrop-Original/Geiss - Tokamak Plus 4.milk",
+      "sha256": "3ea69e4b80730aecc2dc9f7166792abe1888a43c1c82870ec3c978f314f16b6c",
+      "historicalStatus": "diverged",
+      "historicalFirstFailure": 30,
+      "priorControlStatus": "diverged",
+      "priorControlFirstFailure": 30,
+      "priorControlFrames": {
+        "1": {
+          "mae": 1.171875e-05,
+          "changed": 0,
+          "active": [
+            1042,
+            1042
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "30": {
+          "mae": 1.4710078125,
+          "changed": 0.0385390625,
+          "active": [
+            46615,
+            46802
+          ],
+          "precision": 0.9920197361364368,
+          "recall": 0.9817315499337635
+        },
+        "60": {
+          "mae": 1.0590234375,
+          "changed": 0.03369140625,
+          "active": [
+            51762,
+            50776
+          ],
+          "precision": 0.976643097252811,
+          "recall": 0.9930872853316528
+        },
+        "90": {
+          "mae": 0.3593515625,
+          "changed": 0.01737890625,
+          "active": [
+            0,
+            0
+          ],
+          "precision": null,
+          "recall": null
+        },
+        "120": {
+          "mae": 0.03813932291666667,
+          "changed": 0,
+          "active": [
+            0,
+            0
+          ],
+          "precision": null,
+          "recall": null
+        }
+      },
+      "currentStatus": "matched",
+      "currentFirstFailure": null,
+      "historicalFailedCheckpoints": [
+        30,
+        60
+      ],
+      "priorControlFailedCheckpoints": [
+        30,
+        60
+      ],
+      "currentFailedCheckpoints": [],
+      "regressedCheckpoints": [],
+      "currentFrames": {
+        "1": {
+          "mae": 1.171875e-05,
+          "changed": 0,
+          "active": [
+            1042,
+            1042
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "30": {
+          "mae": 0.004923177083333333,
+          "changed": 2.734375e-05,
+          "active": [
+            46824,
+            46802
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "60": {
+          "mae": 0.008384114583333333,
+          "changed": 0,
+          "active": [
+            50725,
+            50776
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "90": {
+          "mae": 0.0005690104166666667,
+          "changed": 0,
+          "active": [
+            0,
+            0
+          ],
+          "precision": null,
+          "recall": null
+        },
+        "120": {
+          "mae": 3.90625e-06,
+          "changed": 0,
+          "active": [
+            0,
+            0
+          ],
+          "precision": null,
+          "recall": null
+        }
+      },
+      "nativePngComparedAt": 30,
+      "sameNativePngAtComparedFrame": true
+    },
+    {
+      "name": "Milkdrop-Original/Goody - The Thing That Lives Between.milk",
+      "sha256": "2014f6b4923e654ad063cd1c22900ec6cae39c09ae98fff5c4fa4bf62659f4f1",
+      "historicalStatus": "diverged",
+      "historicalFirstFailure": 30,
+      "priorControlStatus": "diverged",
+      "priorControlFirstFailure": 30,
+      "priorControlFrames": {
+        "1": {
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            0,
+            0
+          ],
+          "precision": null,
+          "recall": null
+        },
+        "30": {
+          "mae": 18.480979166666668,
+          "changed": 0.1455234375,
+          "active": [
+            63461,
+            93423
+          ],
+          "precision": 1,
+          "recall": 0.6811705896834827
+        },
+        "60": {
+          "mae": 15.400098958333333,
+          "changed": 0.38530078125,
+          "active": [
+            221790,
+            221789
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "90": {
+          "mae": 0.7132526041666667,
+          "changed": 0.0195703125,
+          "active": [
+            220890,
+            220888
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "120": {
+          "mae": 0.011076822916666666,
+          "changed": 0,
+          "active": [
+            0,
+            0
+          ],
+          "precision": null,
+          "recall": null
+        }
+      },
+      "currentStatus": "matched",
+      "currentFirstFailure": null,
+      "historicalFailedCheckpoints": [
+        30,
+        60
+      ],
+      "priorControlFailedCheckpoints": [
+        30,
+        60
+      ],
+      "currentFailedCheckpoints": [],
+      "regressedCheckpoints": [],
+      "currentFrames": {
+        "1": {
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            0,
+            0
+          ],
+          "precision": null,
+          "recall": null
+        },
+        "30": {
+          "mae": 0.07565104166666667,
+          "changed": 0.00185546875,
+          "active": [
+            93418,
+            93423
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "60": {
+          "mae": 1.2981171875,
+          "changed": 0.02896484375,
+          "active": [
+            221790,
+            221789
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "90": {
+          "mae": 0.6094986979166667,
+          "changed": 0.01686328125,
+          "active": [
+            220890,
+            220888
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "120": {
+          "mae": 0.0010559895833333333,
+          "changed": 0,
+          "active": [
+            0,
+            0
+          ],
+          "precision": null,
+          "recall": null
+        }
+      },
+      "nativePngComparedAt": 30,
+      "sameNativePngAtComparedFrame": true
+    }
+  ],
+  "collateralReplaysChecked": 83
+}

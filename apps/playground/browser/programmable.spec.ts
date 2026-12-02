@@ -115,6 +115,93 @@ test("exposes all four native aspect lanes in both shaders after a live resize",
   }
 });
 
+// Each probe holds x, y, projectM warp RGB on frame 1 and composite RGB on frame 60.
+for (const { width, height, probes } of [
+  {
+    width: 640,
+    height: 400,
+    probes: [
+      [0, 200, 127, 255, 253, 216, 127, 99],
+      [320, 0, 79, 64, 126, 135, 191, 29],
+      [639, 200, 127, 128, 253, 216, 0, 99],
+      [320, 399, 79, 191, 126, 135, 64, 29],
+      [0, 0, 150, 23, 181, 255, 150, 253],
+      [639, 399, 150, 150, 181, 255, 23, 253],
+      [160, 199, 64, 247, 253, 108, 128, 176],
+      [160, 200, 64, 255, 253, 108, 127, 176],
+      [480, 199, 64, 127, 2, 108, 255, 179],
+      [480, 200, 64, 128, 2, 108, 0, 179],
+      [319, 199, 0, 129, 3, 1, 155, 2],
+      [320, 200, 0, 129, 3, 1, 27, 2],
+      [316, 205, 3, 155, 23, 5, 88, 18],
+      [333, 191, 7, 113, 53, 11, 231, 44],
+    ],
+  },
+  {
+    width: 400,
+    height: 640,
+    probes: [
+      [0, 320, 80, 255, 126, 135, 127, 29],
+      [200, 0, 127, 64, 253, 216, 191, 99],
+      [399, 320, 80, 128, 126, 135, 0, 29],
+      [200, 639, 127, 191, 253, 216, 64, 99],
+      [0, 0, 150, 41, 181, 255, 169, 253],
+      [399, 639, 150, 169, 181, 255, 41, 253],
+      [100, 319, 40, 250, 62, 67, 128, 14],
+      [100, 320, 40, 255, 62, 67, 127, 14],
+      [300, 319, 40, 127, 66, 68, 255, 17],
+      [300, 320, 40, 128, 66, 68, 0, 17],
+      [199, 319, 0, 131, 3, 1, 152, 2],
+      [200, 320, 0, 129, 3, 1, 24, 2],
+      [196, 325, 3, 154, 22, 5, 89, 18],
+      [213, 311, 7, 114, 59, 11, 233, 44],
+    ],
+  },
+] as const) {
+  test(`renders projectM polar mesh coordinates and angle seams at ${width}×${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 960, height: 900 });
+    await page.addInitScript(observeGpu);
+    await page.goto("/?probe&clock=manual");
+    const status = page.getByRole("status");
+    await expect(status).toHaveText("Ready");
+    await page.addStyleTag({
+      content: `canvas{position:fixed;left:0;top:0;width:${width}px;height:${height}px}`,
+    });
+    await page
+      .getByLabel("MilkDrop preset")
+      .setInputFiles(
+        new URL("../../../verification/fixtures/shader-polar.milk", import.meta.url).pathname,
+      );
+    await expect(status).toHaveText("Loaded shader-polar.milk");
+    const gpu = await page.evaluate(() => window.widmoProbe.stats);
+    expect(gpu.adapter).toBeTruthy();
+    expect(gpu.fallback).toBe(false);
+    for (const [tick, rgbOffset] of [
+      [1, 2],
+      [60, 5],
+    ] as const) {
+      await page.evaluate((target) => {
+        while (window.widmoGraph.stats().tick < target) window.widmoGraph.step();
+      }, tick);
+      expect(await page.evaluate(() => window.widmoGraph.stats().tick)).toBe(tick);
+      const frame = PNG.sync.read(await page.locator("canvas").screenshot());
+      expect([frame.width, frame.height]).toEqual([width, height]);
+      for (const probe of probes) {
+        const [x, y] = probe;
+        const pixel = 4 * (y * width + x);
+        for (let c = 0; c < 3; c++) {
+          expect(
+            Math.abs(frame.data[pixel + c]! - probe[rgbOffset + c]!),
+            `frame ${tick} at ${x},${y} channel ${c}`,
+          ).toBeLessThanOrEqual(1);
+        }
+      }
+    }
+  });
+}
+
 test("interpolates the native composite hue grid across position and time", async ({ page }) => {
   await page.addInitScript(observeGpu);
   await page.goto("/?probe&clock=manual");
@@ -196,6 +283,59 @@ test("interpolates the native composite hue grid across position and time", asyn
     }
   }
 });
+
+for (const wrap of [0, 1]) {
+  test(
+    "matches native composite main samplers across both seams with bTexWrap=" + wrap,
+    async ({ page }, info) => {
+      await page.addInitScript(observeGpu);
+      await page.goto("/?probe&clock=manual");
+      const status = page.getByRole("status");
+      await expect(status).toHaveText("Ready");
+      await page.addStyleTag({
+        content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}",
+      });
+      const file = new URL(
+        "../../../verification/fixtures/composite-main-wrap.milk",
+        import.meta.url,
+      );
+      const source = readFileSync(file, "utf8").replace("bTexWrap=0", "bTexWrap=" + wrap);
+      await page.getByLabel("MilkDrop preset").setInputFiles({
+        name: "composite-main-wrap.milk",
+        mimeType: "text/plain",
+        buffer: Buffer.from(source),
+      });
+      await expect(status).toHaveText("Loaded composite-main-wrap.milk");
+      const gpu = await page.evaluate(() => window.widmoProbe.stats);
+      expect(gpu.adapter).toBeTruthy();
+      expect(gpu.fallback).toBe(false);
+      const png = await page
+        .locator("canvas")
+        .screenshot({ path: info.outputPath("composite.png") });
+      const frame = PNG.sync.read(png);
+      expect([frame.width, frame.height]).toEqual([640, 400]);
+      // Each native row contains the changing channel for GetPixel, sampler_main, FC, FW, PC and PW.
+      const probes = [
+        { channel: 0, expected: [191, 191, 0, 191, 0, 255] },
+        { channel: 0, expected: [64, 64, 255, 64, 255, 0] },
+        { channel: 1, expected: [191, 191, 0, 191, 0, 255] },
+        { channel: 1, expected: [64, 64, 255, 64, 255, 0] },
+        { channel: 0, expected: [255, 255, 255, 255, 255, 255] },
+        { channel: 1, expected: [191, 191, 191, 191, 255, 255] },
+      ];
+      for (const [row, { channel, expected }] of probes.entries()) {
+        for (const [column, value] of expected.entries()) {
+          const x = Math.floor(((column + 0.5) * frame.width) / 6);
+          const y = Math.floor(((row + 0.5) * frame.height) / 6);
+          const pixel = 4 * (y * frame.width + x);
+          expect
+            .soft(Math.abs(frame.data[pixel + channel]! - value), `row ${row}, sampler ${column}`)
+            .toBeLessThanOrEqual(1);
+        }
+      }
+    },
+  );
+}
 
 test("matches native luminance weights and color mixes in warp and composite", async ({ page }) => {
   await page.addInitScript(observeGpu);

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { estimateBpm } from "./tempo";
+import { beatSpanAt, estimateBeatOffset, estimateBpm, trackBeats, type BeatSpan } from "./tempo";
 
 const rate = 48000;
 // A drum-machine pattern: a loud hit on each beat, with optional quieter hits between.
@@ -45,4 +45,196 @@ it("declines to name a tempo for silence, a steady tone or a clip too short to t
   const tone = Float32Array.from({ length: rate * 10 }, (_, i) => 0.5 * Math.sin(i * 0.0576));
   expect(estimateBpm(tone, rate)).toBeUndefined();
   expect(estimateBpm(pattern(120, 2), rate)).toBeUndefined();
+});
+
+// How far `found` is from a beat that falls at `lead` and every `60 / bpm` after, in seconds.
+function offBeat(found: number, lead: number, bpm: number) {
+  const period = 60 / bpm;
+  const apart = (((found - lead) % period) + period) % period;
+  return Math.min(apart, period - apart);
+}
+// `body` after `seconds` of silence.
+function delayed(body: Float32Array, seconds: number, sampleRate = rate) {
+  const track = new Float32Array(Math.round(seconds * sampleRate) + body.length);
+  track.set(body, track.length - body.length);
+  return track;
+}
+
+it("finds a beat that falls on zero", () => {
+  for (const bpm of [90, 120, 128, 174]) {
+    const found = estimateBeatOffset(pattern(bpm, 20), rate, bpm);
+    expect(found, `${bpm} BPM`).toBeDefined();
+    expect(offBeat(found!, 0, bpm), `${bpm} BPM read as ${found}`).toBeLessThan(0.01);
+  }
+});
+
+it("finds where the beat falls when the track does not start on one", () => {
+  for (const [bpm, lead] of [
+    [120, 0.137],
+    [120, 0.31],
+    [96, 0.5],
+    [128, 0.05],
+    [140, 1.234],
+    [174, 0.2],
+  ] as const) {
+    const found = estimateBeatOffset(delayed(pattern(bpm, 20), lead), rate, bpm);
+    expect(found, `${bpm} BPM from ${lead}`).toBeDefined();
+    expect(offBeat(found!, lead, bpm), `${bpm} BPM from ${lead} read as ${found}`).toBeLessThan(
+      0.01,
+    );
+  }
+});
+
+it("gives the offset as a time within the first beat", () => {
+  const found = estimateBeatOffset(delayed(pattern(120, 20), 1.234), rate, 120)!;
+  expect(found).toBeGreaterThanOrEqual(0);
+  expect(found).toBeLessThan(0.5);
+});
+
+it("keeps to the beat, not the quieter hits between the beats", () => {
+  const found = estimateBeatOffset(delayed(pattern(124, 20, 0.35), 0.1), rate, 124)!;
+  expect(offBeat(found, 0.1, 124)).toBeLessThan(0.01);
+});
+
+it("counts from the start of a long track, though it listens to a stretch in the middle", () => {
+  const found = estimateBeatOffset(delayed(pattern(120, 140), 0.21), rate, 120)!;
+  expect(offBeat(found, 0.21, 120)).toBeLessThan(0.01);
+});
+
+it("lines up with the tempo it is given by the estimate, on a clip", () => {
+  const track = delayed(pattern(126, 20), 0.18);
+  const bpm = estimateBpm(track, rate)!;
+  const found = estimateBeatOffset(track, rate, bpm)!;
+  // Judged in the middle of the clip, where a tenth of a beat a minute has not drifted.
+  const beats = Math.round((10 - found) / (60 / bpm));
+  expect(offBeat(found + beats * (60 / bpm), 0.18, 126)).toBeLessThan(0.015);
+});
+
+it("finds no beat to stand on in silence, a tone, or without a tempo", () => {
+  expect(estimateBeatOffset(new Float32Array(rate * 10), rate, 120)).toBeUndefined();
+  const tone = Float32Array.from({ length: rate * 10 }, (_, i) => 0.5 * Math.sin(i * 0.0576));
+  expect(estimateBeatOffset(tone, rate, 120)).toBeUndefined();
+  expect(estimateBeatOffset(pattern(120, 20), rate, 0)).toBeUndefined();
+  expect(estimateBeatOffset(pattern(120, 20), rate, Number.NaN)).toBeUndefined();
+});
+
+it("reads the same tempo and beat at 44.1 kHz as at 48", () => {
+  const cd = 44100;
+  const samples = new Float32Array(cd * 20);
+  const beat = (60 / 120) * cd;
+  for (let at = 0.25 * cd; at < samples.length; at += beat) {
+    for (let i = 0; i < 2200 && at + i < samples.length; i++) {
+      samples[Math.floor(at) + i]! += 0.9 * Math.sin(i * 0.99) * Math.exp(-i / 460);
+    }
+  }
+  expect(Math.abs(estimateBpm(samples, cd)! - 120)).toBeLessThan(0.15);
+  expect(offBeat(estimateBeatOffset(samples, cd, 120)!, 0.25, 120)).toBeLessThan(0.01);
+});
+
+// A track with a hit at each of `times`, in seconds.
+function struckAt(times: ReadonlyArray<number>, seconds: number, level = 0.9) {
+  const samples = new Float32Array(rate * seconds);
+  for (const time of times) {
+    const start = Math.floor(time * rate);
+    for (let i = 0; i < 2400 && start + i < samples.length; i++) {
+      samples[start + i]! += level * Math.sin(i * 0.91) * Math.exp(-i / 500);
+    }
+  }
+  return samples;
+}
+// Beat times from `from` to `until`, at a tempo that may change as it goes.
+function beatTimes(from: number, until: number, bpmAt: (seconds: number) => number) {
+  const times: Array<number> = [];
+  for (let at = from; at < until; at += 60 / bpmAt(at)) times.push(at);
+  return times;
+}
+// How far from a beat the spans put each of `times`, at worst, in seconds.
+function worstMiss(spans: ReadonlyArray<BeatSpan>, times: ReadonlyArray<number>) {
+  let worst = 0;
+  for (const time of times) {
+    const span = beatSpanAt(spans, time)!;
+    worst = Math.max(worst, offBeat(time, span.beat, span.bpm));
+  }
+  return worst;
+}
+
+it("follows a steady beat from the start of a track to its end", () => {
+  const times = beatTimes(0.21, 60, () => 120);
+  const spans = trackBeats(struckAt(times, 60), rate, 120);
+  expect(spans.length).toBeGreaterThan(3);
+  expect(spans[0]!.from).toBe(0);
+  expect(spans.map((span) => span.from)).toEqual(
+    [...spans.map((span) => span.from)].sort((a, b) => a - b),
+  );
+  for (const span of spans) expect(Math.abs(span.bpm - 120)).toBeLessThan(0.3);
+  expect(worstMiss(spans, times)).toBeLessThan(0.01);
+});
+
+it("stays on the beat of a long track whose tempo is a little off the one it was given", () => {
+  // The tempo is only known to a tenth. Counted from one fixed beat, 120.07 taken as
+  // 120 is a tenth of a second out after three minutes.
+  const times = beatTimes(0.1, 180, () => 120.07);
+  const samples = struckAt(times, 180);
+  const fixed = estimateBeatOffset(samples, rate, 120)!;
+  expect(Math.max(...times.map((time) => offBeat(time, fixed, 120)))).toBeGreaterThan(0.04);
+  expect(worstMiss(trackBeats(samples, rate, 120), times)).toBeLessThan(0.015);
+});
+
+it("follows a tempo that drifts as the track goes", () => {
+  const times = beatTimes(0.3, 120, (at) => 120 + (6 * at) / 120);
+  const spans = trackBeats(struckAt(times, 120), rate, 123);
+  expect(worstMiss(spans, times)).toBeLessThan(0.025);
+  expect(spans.at(-1)!.bpm).toBeGreaterThan(spans[0]!.bpm + 3);
+});
+
+it("picks up a new tempo within a few seconds of a change", () => {
+  const times = beatTimes(0, 80, (at) => (at < 40 ? 120 : 128));
+  const spans = trackBeats(struckAt(times, 80), rate, 120);
+  const settled = times.filter((time) => time < 33 || time > 47);
+  expect(worstMiss(spans, settled)).toBeLessThan(0.015);
+  expect(Math.abs(beatSpanAt(spans, 20)!.bpm - 120)).toBeLessThan(0.5);
+  expect(Math.abs(beatSpanAt(spans, 70)!.bpm - 128)).toBeLessThan(0.5);
+});
+
+it("picks up a tempo far from the last one, as after a cut in a mix", () => {
+  const times = beatTimes(0, 90, (at) => (at < 45 ? 100 : 140));
+  const spans = trackBeats(struckAt(times, 90), rate, 100);
+  expect(Math.abs(beatSpanAt(spans, 80)!.bpm - 140)).toBeLessThan(1);
+  expect(
+    worstMiss(
+      spans,
+      times.filter((time) => time > 60),
+    ),
+  ).toBeLessThan(0.015);
+});
+
+it("keeps counting through a break, and is on the beat when it comes back", () => {
+  const all = beatTimes(0.15, 70, () => 126);
+  const played = all.filter((time) => time < 25 || time > 39);
+  const spans = trackBeats(struckAt(played, 70), rate, 126);
+  expect(worstMiss(spans, all)).toBeLessThan(0.02);
+});
+
+it("keeps to the beat where quieter hits fall between the beats", () => {
+  const beats = beatTimes(0.1, 60, () => 124);
+  const between = beats.map((time) => time + 30 / 124);
+  const samples = struckAt(beats, 60);
+  struckAt(between, 60, 0.35).forEach((value, index) => (samples[index]! += value));
+  expect(worstMiss(trackBeats(samples, rate, 124), beats)).toBeLessThan(0.01);
+});
+
+it("counts back from the first beat it finds, where a track opens without one", () => {
+  const times = beatTimes(20.2, 70, () => 120);
+  const spans = trackBeats(struckAt(times, 70), rate, 120);
+  const early = beatSpanAt(spans, 5)!;
+  expect(offBeat(5, early.beat, early.bpm)).toBeCloseTo(offBeat(5, 20.2, 120), 2);
+});
+
+it("finds no beats to follow in silence, a tone, a short clip or without a tempo", () => {
+  expect(trackBeats(new Float32Array(rate * 30), rate, 120)).toEqual([]);
+  const tone = Float32Array.from({ length: rate * 30 }, (_, i) => 0.5 * Math.sin(i * 0.0576));
+  expect(trackBeats(tone, rate, 120)).toEqual([]);
+  expect(trackBeats(pattern(120, 2), rate, 120)).toEqual([]);
+  expect(trackBeats(pattern(120, 30), rate, 0)).toEqual([]);
+  expect(beatSpanAt([], 10)).toBeUndefined();
 });

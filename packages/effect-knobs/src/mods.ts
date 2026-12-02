@@ -395,7 +395,7 @@ const grille = Style.make({
     borderRadius: "50%",
     pointerEvents: "none",
     background:
-      "radial-gradient(closest-side, rgb(255 255 255 / 0.22), rgb(255 255 255 / 0.06) 55%, transparent)",
+      "radial-gradient(closest-side, rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.16) 55%, transparent)",
     opacity: `calc(${drive} * 1)`,
     transform: `scale(calc(0.8 + ${drive} * 0.2))`,
   }),

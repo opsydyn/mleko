@@ -175,6 +175,6 @@ export function createAnalysis() {
 }
 
 export { levelGain, openTrack, TrackFailure, type Track } from "./local-track";
-export { estimateBpm } from "./tempo";
+export { beatSpanAt, estimateBeatOffset, estimateBpm, trackBeats, type BeatSpan } from "./tempo";
 export { openLineIn, type LineIn, type LineInFailure } from "./line-in";
 export { lowBand } from "./band";
