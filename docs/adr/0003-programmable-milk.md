@@ -67,3 +67,7 @@ For reference comparisons each preset starts from seed 1. Native projectM normal
 The translator tracks expression width through declarations, calls, grouped arithmetic and swizzles. A scalar destination takes the first component of the evaluated vector result. This applies to an individual channel on the left of a compound assignment. Intrinsics such as `length` and `dot` already return scalars.
 
 For HLSL `lerp`, scalar endpoints are broadcast to the common vector width before WebGPU evaluates `mix`. The factor retains its authored width so a preset can interpolate individual colour channels independently. Conversion occurs during translation; rendering uses the existing passes and resources. [Control fixture and original comparisons](../../verification/classic/shader-conversions/RESULTS.md)
+
+### Two-dimensional texture coordinates
+
+A translated 2D sampler consumes the leading two lanes of a wider coordinate expression. Assignment to a narrower destination takes the leading destination-width lanes after evaluating the right-hand expression. Both conversions use the same component-selection rule. The native control feeds an asymmetric coordinate to a gradient texture and reads the three-component result into a two-component variable. [Measurements and channel-selection control](../../verification/classic/sampler-coordinates/RESULTS.md)

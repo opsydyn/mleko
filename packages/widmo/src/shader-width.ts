@@ -5,6 +5,10 @@ interface Value {
   readonly width: number;
 }
 
+export function truncate(value: Value, width: number): string {
+  return value.width > width ? "(" + value.code + ")." + "xyzw".slice(0, width) : value.code;
+}
+
 const uniformWidths = new Map([
   ["uv_orig", 2],
   ["texsize", 4],
@@ -31,11 +35,12 @@ export function resolveExpression(
     else if (/^vec[234]f$/.test(name)) width = Number(name[3]);
     else if (name.startsWith("sample"))
       width = /^(sampleMain|sampleNamed|sampleBlur[123])$/.test(name) ? 3 : 4;
-    const values = args.map((a, i) =>
-      name === "mix" && i < 2 && a.width === 1 && width > 1
+    const values = args.map((a, i) => {
+      if (name.startsWith("sample") && i === 0) return truncate(a, 2);
+      return name === "mix" && i < 2 && a.width === 1 && width > 1
         ? "vec" + width + "f(" + a.code + ")"
-        : a.code,
-    );
+        : a.code;
+    });
     return { code: name + " ( " + values.join(" , ") + " )", width };
   }
   function close() {

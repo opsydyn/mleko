@@ -19,6 +19,7 @@ tasks:
       - "/verification/classic/noise-lq/*.png"
       - "/verification/classic/rand-frame/*.png"
       - "/verification/classic/shader-conversions/*.png"
+      - "/verification/classic/sampler-coordinates/*.png"
       - "/verification/classic/rand-frame/warp-composite.txt"
       - "/packages/*/src/**/*"
       - "!/packages/*/src/**/*.test.ts"
