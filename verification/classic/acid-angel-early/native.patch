@@ -1,0 +1,82 @@
+--- a/src/libprojectM/MilkdropPreset/MilkdropPreset.cpp
++++ b/src/libprojectM/MilkdropPreset/MilkdropPreset.cpp
+@@ -20,6 +20,9 @@
+  */
+ 
+ #include "MilkdropPreset.hpp"
++#include <cstdio>
++#include <cstdlib>
++#include <vector>
+ 
+ #include "Factory.hpp"
+ #include "MilkdropPresetExceptions.hpp"
+@@ -88,6 +91,27 @@
+     }
+ 
+     m_state.mainTexture = m_framebuffer.GetColorAttachmentTexture(m_previousFrameBuffer, 0);
++
++    static unsigned frame = 0;
++    ++frame;
++    auto capture = [&](const char* stage, const auto& texture, bool reverseRows) {
++        const char* dir = std::getenv("WIDMO_STAGES");
++        if (!dir || frame > 48) return;
++        if (!texture) std::abort();
++        const auto width = texture->Width(), height = texture->Height();
++        GLint binding;
++        glGetIntegerv(GL_TEXTURE_BINDING_2D, &binding);
++        glBindTexture(GL_TEXTURE_2D, texture->TextureID());
++        std::vector<unsigned char> rgba(width * height * 4);
++        glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba.data());
++        glBindTexture(GL_TEXTURE_2D, binding);
++        auto path = std::string(dir) + "/" + std::to_string(frame) + "-" + stage + ".rgba";
++        FILE* out = std::fopen(path.c_str(), "wb");
++        if (!out) std::abort();
++        for (int y = 0; y < height; ++y)
++            if (std::fwrite(rgba.data() + (reverseRows ? height-1-y : y)*width*4, 1, width*4, out) != static_cast<size_t>(width)*4) std::abort();
++        if (std::fclose(out)) std::abort();
++    };
+ 
+     // First evaluate per-frame code
+     PerFrameUpdate();
+@@ -106,6 +130,7 @@
+     m_flipTexture.Draw(m_framebuffer.GetColorAttachmentTexture(m_previousFrameBuffer, 0), nullptr, true, false);
+     m_state.mainTexture = m_flipTexture.Texture();
+ 
++    capture("feedback", m_state.mainTexture.lock(), false);
+     // We now draw to the current framebuffer.
+     m_framebuffer.Bind(m_currentFrameBuffer);
+ 
+@@ -115,6 +140,7 @@
+     // Draw previous frame image warped via per-pixel mesh and warp shader
+     m_perPixelMesh.Draw(m_state, m_perFrameContext, m_perPixelContext);
+ 
++    capture("warp", m_framebuffer.GetColorAttachmentTexture(m_currentFrameBuffer, 0), true);
+     // Remove the u/v texture from the framebuffer.
+     m_framebuffer.RemoveColorAttachment(m_currentFrameBuffer, 1);
+ 
+@@ -134,7 +160,9 @@
+     {
+         wave->Draw(m_perFrameContext);
+     }
++    capture("custom", m_framebuffer.GetColorAttachmentTexture(m_currentFrameBuffer, 0), true);
+     m_waveform.Draw(m_perFrameContext);
++    capture("basic", m_framebuffer.GetColorAttachmentTexture(m_currentFrameBuffer, 0), true);
+ 
+     // Done in DrawSprites() in Milkdrop
+     if (*m_perFrameContext.darken_center > 0)
+@@ -142,6 +170,7 @@
+         m_darkenCenter.Draw();
+     }
+     m_border.Draw(m_perFrameContext);
++    if (frame <= 2) capture("border", m_framebuffer.GetColorAttachmentTexture(m_currentFrameBuffer, 0), true);
+ 
+     // Todo: Song title anim would go here
+ 
+@@ -153,6 +182,7 @@
+     m_framebuffer.BindRead(m_currentFrameBuffer);
+     m_framebuffer.BindDraw(m_previousFrameBuffer);
+ 
++    capture("overlay", m_state.mainTexture.lock(), false);
+     m_finalComposite.Draw(m_state, m_perFrameContext);
+ 
+     // ToDo: Draw user sprites (can have evaluated code)
