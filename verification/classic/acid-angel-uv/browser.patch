@@ -1,0 +1,103 @@
+diff --git a/packages/webgpu/src/graph-session.ts b/packages/webgpu/src/graph-session.ts
+index c8f379f..43f2476 100644
+--- a/packages/webgpu/src/graph-session.ts
++++ b/packages/webgpu/src/graph-session.ts
+@@ -189,7 +189,7 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
+       return {
+         layout: imageSource(stage) ? layouts.sampled : layouts.standard,
+         vertex: { module, entryPoint: "vertex" },
+-        fragment: { module, entryPoint: "fragment", targets: [color] },
++        fragment: { module, entryPoint: "fragment", targets: stage.code.includes("struct TraceUV") ? [color, {format:"rg32float"}] : [color] },
+         primitive: { topology: stage.topology ?? "triangle-list" },
+       };
+     }
+@@ -292,6 +292,7 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
+         device.queue.writeBuffer(storage, 0, storageData);
+         const encoder = device.createCommandEncoder(),
+           next = 1 - previous;
++        let uvTexture: GPUTexture | undefined;
+         let historyWritten = false;
+         for (let i = 0; i < ordered.length; i++) {
+           const stage = ordered[i]!,
+@@ -300,6 +301,8 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
+             ? context.getCurrentTexture().createView()
+             : (scratch.get(stage.target) ?? history[stage.target === "previous" ? previous : next]!)
+                 .view;
++          const trace = stage.code.includes("struct TraceUV");
++          if (trace) uvTexture = device.createTexture({size:[w,h],format:"rg32float",usage:GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC});
+           const pass = encoder.beginRenderPass({
+             colorAttachments: [
+               {
+@@ -313,6 +316,7 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
+                 storeOp: "store",
+                 clearValue: [0, 0, 0, 1],
+               },
++              ...(trace ? [{view:uvTexture!.createView(), loadOp:"clear" as const,storeOp:"store" as const,clearValue:[0,0,0,0] as GPUColor}] : []),
+             ],
+           });
+           historyWritten ||= stage.target === "history";
+@@ -353,8 +357,18 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
+             stage.instances ?? 1,
+           );
+           pass.end();
++          if (trace && tick === 8 && w === 640 && h === 400) {
++            const buffer = device.createBuffer({size:w*h*8,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ});
++            encoder.copyTextureToBuffer({texture:uvTexture!},{buffer,bytesPerRow:w*8},[w,h]);
++            Object.assign(window,{readUV: async () => {
++              await buffer.mapAsync(GPUMapMode.READ);
++              try { return (new Uint8Array(buffer.getMappedRange()) as Uint8Array & { toBase64(): string }).toBase64(); }
++              finally { buffer.unmap(); buffer.destroy(); }
++            }});
++          }
+         }
+         device.queue.submit([encoder.finish()]);
++        uvTexture?.destroy();
+         previous = next;
+         tick++;
+       } catch (err) {
+diff --git a/packages/widmo/src/legacy-gpu.ts b/packages/widmo/src/legacy-gpu.ts
+index 69e44e6..d11216e 100644
+--- a/packages/widmo/src/legacy-gpu.ts
++++ b/packages/widmo/src/legacy-gpu.ts
+@@ -72,12 +72,13 @@ export function imageStage(
+       (kind === "warp" ? mesh : fullscreen) +
+       `
+  fn sampleMain(uv:vec2f)->vec3f{return textureSample(mainImage,linearSampler,uv).rgb${useBlur ? "*data[32]" : ""};}
+- @fragment fn fragment(v:V)->@location(0) vec4f {
++ ${kind === "warp" ? "struct TraceUV { @location(0) colour:vec4f, @location(1) uv:vec2f }" : ""}
++ @fragment fn fragment(v:V)->${kind === "warp" ? "TraceUV" : "@location(0) vec4f"} {
+  let m_texsize_noise_lq=vec4f(256.,256.,1./256.,1./256.);var m_uv=v.uv${kind === "comp" ? "+.5/params.xy" : ""};let m_uv_orig=v.orig;let m_texsize=vec4f(params.xy,1./params.xy);let m_time=params.z;
+  ${randomOffset === undefined ? "" : `let m_rand_frame=vec4f(data[${randomOffset}],data[${randomOffset + 1}],data[${randomOffset + 2}],data[${randomOffset + 3}]);`}
+  ${q}
+  var m_ret=vec3f(0.);${body}
+- return vec4f(m_ret,1.);}`,
++ return ${kind === "warp" ? "TraceUV(vec4f(m_ret,1.),m_uv)" : "vec4f(m_ret,1.)"};}`,
+   };
+ }
+ const blurTarget = (level: number) => `target:blur${level}` as const;
+diff --git a/apps/playground/browser/trace-uv.spec.ts b/apps/playground/browser/trace-uv.spec.ts
+new file mode 100644
+index 0000000..a4a1348
+--- /dev/null
++++ b/apps/playground/browser/trace-uv.spec.ts
+@@ -0,0 +1,20 @@
++import { expect, test } from "@playwright/test";
++import { writeFile } from "node:fs/promises";
++import { basename } from "node:path";
++import { observeGpu } from "./gpu-probe";
++test("reads frame 9 warp coordinates", async ({page}, info) => {
++  const preset = process.env.WIDMO_STAGE_PRESET!;
++  await page.addInitScript(observeGpu);
++  await page.goto("/?probe&clock=manual");
++  await expect(page.getByRole("status")).toHaveText("Ready");
++  await page.addStyleTag({content:"canvas{position:fixed;left:0;top:0;width:640px;height:400px}"});
++  await page.getByLabel("MilkDrop preset").setInputFiles(preset);
++  await expect(page.getByRole("status")).toHaveText("Loaded " + basename(preset));
++  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
++  const bytes = await page.evaluate(async () => {
++    while (window.widmoGraph.stats().tick < 9) window.widmoGraph.step();
++    return (window as unknown as {readUV(): Promise<string>}).readUV();
++  });
++  await writeFile(info.outputPath("uv.f32"), Buffer.from(bytes, "base64"));
++  await page.locator("canvas").screenshot({path:info.outputPath("final.png")});
++});

@@ -1,0 +1,44 @@
+--- a/src/libprojectM/MilkdropPreset/MilkdropPreset.cpp
++++ b/src/libprojectM/MilkdropPreset/MilkdropPreset.cpp
+@@ -20,6 +20,9 @@
+  */
+ 
+ #include "MilkdropPreset.hpp"
++#include <vector>
++#include <cstdio>
++#include <cstdlib>
+ 
+ #include "Factory.hpp"
+ #include "MilkdropPresetExceptions.hpp"
+@@ -115,6 +118,22 @@
+     // Draw previous frame image warped via per-pixel mesh and warp shader
+     m_perPixelMesh.Draw(m_state, m_perFrameContext, m_perPixelContext);
+ 
++    static unsigned draws = 0;
++    if (++draws == 9 && std::getenv("WIDMO_UV_TRACE")) {
++        auto uv = m_motionVectorUVMap->Texture();
++        if (uv->Width() != 640 || uv->Height() != 400) std::abort();
++        GLint binding;
++        glGetIntegerv(GL_TEXTURE_BINDING_2D, &binding);
++        glBindTexture(GL_TEXTURE_2D, uv->TextureID());
++        std::vector<float> values(640 * 400 * 2);
++        glGetTexImage(GL_TEXTURE_2D, 0, GL_RG, GL_FLOAT, values.data());
++        glBindTexture(GL_TEXTURE_2D, binding);
++        FILE* out = std::fopen(std::getenv("WIDMO_UV_TRACE"), "wb");
++        if (!out) std::abort();
++        for (int y = 399; y >= 0; --y)
++            if (std::fwrite(values.data() + y*1280, sizeof(float), 1280, out) != 1280) std::abort();
++        if (std::fclose(out)) std::abort();
++    }
+     // Remove the u/v texture from the framebuffer.
+     m_framebuffer.RemoveColorAttachment(m_currentFrameBuffer, 1);
+ 
+@@ -240,7 +259,7 @@
+ void MilkdropPreset::InitializePreset(PresetFileParser& parsedFile)
+ {
+     // Create the offscreen rendering surfaces.
+-    m_motionVectorUVMap = std::make_shared<Renderer::TextureAttachment>(GL_RG16F, GL_RG, GL_FLOAT, 0, 0);
++    m_motionVectorUVMap = std::make_shared<Renderer::TextureAttachment>(GL_RG32F, GL_RG, GL_FLOAT, 0, 0);
+     m_framebuffer.CreateColorAttachment(0, 0); // Main image 1
+     m_framebuffer.CreateColorAttachment(1, 0); // Main image 2
+ 

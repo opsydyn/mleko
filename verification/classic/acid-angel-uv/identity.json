@@ -1,0 +1,35 @@
+{
+  "nativeSHA256": "797764a93858b46af09ac945e7b8e5427e7e339f8f947b7305eed4ef212cd718",
+  "widmoSHA256": "b8d956d08c15f8831bf0e7ce79c4a88c61128c0565b78f5e84c6a02fd0e4b3cd",
+  "pixels": 256000,
+  "absoluteU": {
+    "mean": 2.0513474009931086e-06,
+    "p95": 9.5367431640625e-06,
+    "p99": 9.5367431640625e-06,
+    "maximum": 9.5367431640625e-06
+  },
+  "absoluteV": {
+    "mean": 1.0832445695996284e-05,
+    "p95": 2.384185791015625e-05,
+    "p99": 2.384185791015625e-05,
+    "maximum": 4.76837158203125e-05
+  },
+  "distanceTexels": {
+    "mean": 1.1925479612193573e-05,
+    "p95": 2.506940465547215e-05,
+    "p99": 2.5678466830894966e-05,
+    "maximum": 4.8628039489677285e-05
+  },
+  "peakPixel": [
+    24,
+    366
+  ],
+  "aboveOneThousandthTexel": 0,
+  "maxIdealBilinearDelta8Bit": 0.014591217041015625,
+  "nativeOutsideUnitSquare": 1039,
+  "differentRepeatTile": 0,
+  "maxIdentityErrorTexels": {
+    "native": 0.0013038133574734406,
+    "widmo": 0.001328588467961731
+  }
+}

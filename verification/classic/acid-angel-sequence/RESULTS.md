@@ -23,3 +23,5 @@ In a fresh run, Widmo advanced from reset through frame 8 normally. Immediately 
 Use the [previous stage-capture instructions](../acid-angel-stages/RESULTS.md#reproduce). In the native probe change its gate from `(frame != 4 && frame != 30)` to `(frame < 4 || frame > 30)` before compiling. Run the native process once. Apply the previous browser probe followed by [sequence.patch](sequence.patch), rebuild the playground, and run the same Playwright probe. For measurement, run a copy of the previous measure.ts in the same directory with its outer loop changed to `for (let frame = 4; frame <= 30; frame++)`.
 
 For the counterfactual replay, apply [replay.patch](replay.patch) on top of the sequence probe, rebuild, and set `WIDMO_NATIVE_INPUT` to the absolute path of `9-feedback.rgba` from the native run. Use a fresh Playwright output directory and measure only frame 9. The probes and the input override are verification-only.
+
+The [frame-9 UV comparison](../acid-angel-uv/RESULTS.md) measures the sample locations used by both warp draws.
