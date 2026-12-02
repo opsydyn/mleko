@@ -68,7 +68,9 @@ The controls are controlled: each reports what the user asked for, and shows the
 each message into what it means for your controls: nothing, a control just taught, a control
 waiting for the hardware to reach it, or a control moved. Keep a `Router` in your model, call
 `arm` when the user picks a control to teach and `released` when they move one on screen, and
-pass `lampsFor` to the port to send positions back to the hardware. The showcase's full deck
+pass `lampsFor` to the port to send positions back to the hardware. For a pad or button, call
+`arm(router, name, "Press")`: the next note or button press teaches it, and `route` then answers
+`Pressed` and `Lifted` for it. The showcase's full deck
 is a worked example. Web MIDI is not in Safari.
 
 To keep what was taught between visits, run `RecallBindings` when your component starts and

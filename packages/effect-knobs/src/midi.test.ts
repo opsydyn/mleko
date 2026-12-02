@@ -290,3 +290,142 @@ it.effect("sends each light once, and again only when it changes", () =>
     ]);
   }),
 );
+
+// Pads and buttons: things that are pressed, taught from a note or from a button's CC.
+const noteOn = (note: number, velocity = 100, channel = 0) =>
+  parse([0x90 | channel, note, velocity]);
+const noteOff = (note: number, channel = 0) => parse([0x80 | channel, note, 0]);
+const pressLearnt = (name = "pad") =>
+  route(arm(emptyRouter, name, "Press"), noteOn(36), at({})).router;
+
+it("teaches a pad from the next note struck, and names it as a manual would", () => {
+  const heard = route(arm(emptyRouter, "pad", "Press"), noteOn(36, 90, 9), at({}));
+  expect(heard.outcome).toEqual({ _tag: "Learned", name: "pad", source: "note:9:36" });
+  expect(heard.router.armed).toBeUndefined();
+  expect(heard.router.bindings).toEqual({ "note:9:36": "pad" });
+  // A press has no travel to catch, so no hand is kept for it.
+  expect(heard.router.hands).toEqual({});
+  expect(describeSource("note:9:36")).toBe("Note 36 · ch 10");
+});
+
+it("teaches a pad from a button that sends a control change", () => {
+  const armed = arm(emptyRouter, "kill", "Press");
+  // The button coming up is not what teaches it.
+  const up = route(armed, cc(20, 0), at({}));
+  expect(up.outcome).toEqual({ _tag: "Ignored" });
+  expect(up.router.armed).toBe("kill");
+  const down = route(armed, cc(20, 127), at({}));
+  expect(down.outcome).toEqual({ _tag: "Learned", name: "kill", source: "button:0:20" });
+  expect(describeSource("button:0:20")).toBe("CC 20 · ch 1 · button");
+  expect(route(down.router, cc(20, 127), at({})).outcome).toEqual({
+    _tag: "Pressed",
+    name: "kill",
+    velocity: 1,
+  });
+  expect(route(down.router, cc(20, 0), at({})).outcome).toEqual({ _tag: "Lifted", name: "kill" });
+});
+
+it("presses and lifts a taught pad, with how hard it was struck", () => {
+  const router = pressLearnt();
+  const down = route(router, noteOn(36, 127), at({}));
+  expect(down.outcome).toEqual({ _tag: "Pressed", name: "pad", velocity: 1 });
+  expect(down.router).toEqual(router);
+  expect(route(router, noteOn(36, 64), at({})).outcome).toEqual({
+    _tag: "Pressed",
+    name: "pad",
+    velocity: 64 / 127,
+  });
+  expect(route(router, noteOff(36), at({})).outcome).toEqual({ _tag: "Lifted", name: "pad" });
+  // A note on at no velocity is a note off.
+  expect(route(router, noteOn(36, 0), at({})).outcome).toEqual({ _tag: "Lifted", name: "pad" });
+  expect(route(router, noteOn(37), at({})).outcome).toEqual({ _tag: "Ignored" });
+  expect(route(router, noteOn(36, 100, 1), at({})).outcome).toEqual({ _tag: "Ignored" });
+});
+
+it("does not teach a knob from a note, or a pad from a knob being turned down", () => {
+  const knob = arm(emptyRouter, "gain");
+  const struck = route(knob, noteOn(36), at({}));
+  expect(struck.outcome).toEqual({ _tag: "Ignored" });
+  expect(struck.router).toEqual(knob);
+  const pad = arm(emptyRouter, "pad", "Press");
+  const lifted = route(pad, noteOff(36), at({}));
+  expect(lifted.outcome).toEqual({ _tag: "Ignored" });
+  expect(lifted.router).toEqual(pad);
+});
+
+it("lets a held pad go even while something else is being taught", () => {
+  const teaching = arm(pressLearnt("kill"), "pad", "Press");
+  const lifted = route(teaching, noteOff(36), at({}));
+  expect(lifted.outcome).toEqual({ _tag: "Lifted", name: "kill" });
+  expect(lifted.router.armed).toBe("pad");
+});
+
+it("gives one physical control one job, whichever way it was taught", () => {
+  // Controller 20 turns a knob, then is taught as a button: the knob lets go of it.
+  const asKnob = route(arm(emptyRouter, "gain"), cc(20, 10), at({})).router;
+  const asButton = route(arm(asKnob, "kill", "Press"), cc(20, 127), at({})).router;
+  expect(asButton.bindings).toEqual({ "button:0:20": "kill" });
+  expect(asButton.hands).toEqual({});
+  // And back again.
+  const again = route(arm(asButton, "gain"), cc(20, 30), at({})).router;
+  expect(again.bindings).toEqual({ "cc:0:20": "gain" });
+  // A pad taught a second note answers only to the second.
+  const moved = route(arm(pressLearnt(), "pad", "Press"), noteOn(40), at({})).router;
+  expect(moved.bindings).toEqual({ "note:0:40": "pad" });
+});
+
+it("lights a pad from the screen, and sends it as the kind of message that taught it", () => {
+  const router = route(arm(pressLearnt(), "kill", "Press"), cc(20, 127), at({})).router;
+  expect(lampsFor(router, at({ pad: 1, kill: 0 }))).toEqual({ "note:0:36": 127, "button:0:20": 0 });
+});
+
+it.effect("lights a note with a note, and a button with a control change", () =>
+  Effect.gen(function* () {
+    const lights = port("Lights");
+    const reading = yield* Effect.forkChild(
+      Stream.runDrain(
+        midiEvents(
+          () => Promise.resolve(access([port("Keys")], [lights])),
+          Stream.make({ "note:9:36": 127, "button:0:20": 127 }, { "note:9:36": 0 }),
+        ),
+      ),
+    );
+    yield* settle;
+    yield* Fiber.interrupt(reading);
+    expect(lights.sent).toEqual([
+      [0x99, 36, 127],
+      [0xb0, 20, 127],
+      [0x99, 36, 0],
+    ]);
+  }),
+);
+
+const anyPlaying = {
+  messages: Schema.Array(
+    Schema.Struct({
+      status: Schema.Literals([0x80, 0x90, 0xb0]),
+      number: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 127 })),
+      value: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 127 })),
+    }),
+  ),
+};
+it.prop("never moves a pad or presses a knob, whatever is played", anyPlaying, ({ messages }) => {
+  // Note 36 is a pad, controller 20 a button, controller 7 a knob.
+  let router: Router = route(
+    arm(route(arm(pressLearnt(), "kill", "Press"), cc(20, 127), at({})).router, "gain"),
+    cc(7, 0),
+    at({}),
+  ).router;
+  const bound = { ...router.bindings };
+  for (const { status, number, value } of messages) {
+    const heard = route(router, parse([status, number, value]), at({ gain: 0.5 }));
+    router = heard.router;
+    const name = Match.value(heard.outcome).pipe(
+      Match.tag("Moved", "Waiting", ({ name }) => `travel:${name}`),
+      Match.tag("Pressed", "Lifted", ({ name }) => `press:${name}`),
+      Match.orElse(() => "none"),
+    );
+    expect(["travel:gain", "press:pad", "press:kill", "none"]).toContain(name);
+  }
+  expect(router.bindings).toEqual(bound);
+});

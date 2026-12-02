@@ -250,10 +250,16 @@ const midiText = (state: MidiState, ports: ReadonlyArray<string>, note: string) 
     Match.when("Unsupported", () => "This browser has no Web MIDI"),
     Match.exhaustive,
   );
-const learnHint = (armed: string | undefined) =>
-  Option.match(Option.fromUndefinedOr(armed), {
-    onNone: () => "Move a control on the deck",
-    onSome: (name) => `Now move a control on your hardware · ${name}`,
+const askFor = (router: Router, name: string) =>
+  Match.value(router.armedAs).pipe(
+    Match.when("Travel", () => `Now move a knob or fader on your hardware · ${name}`),
+    Match.when("Press", () => `Now press a pad or button on your hardware · ${name}`),
+    Match.exhaustive,
+  );
+const learnHint = (router: Router) =>
+  Option.match(Option.fromUndefinedOr(router.armed), {
+    onNone: () => "Move a control, strike a pad or throw the kill switch on the deck",
+    onSome: (name) => askFor(router, name),
   });
 const midiBar = Style.make({
   display: "flex",
@@ -327,11 +333,89 @@ const travelOf = (values: Values) => (name: string) =>
       toPosition(range, values[name] ?? range.min),
     ),
   );
+type Cues = Readonly<Record<Side, ReadonlyArray<boolean>>>;
 interface Wired {
   readonly values: Values;
   readonly router: Router;
   readonly learning: boolean;
+  readonly cues: Cues;
+  readonly killed: boolean;
 }
+// Everything a controller's pad or button can be taught, by name.
+type Press =
+  | { readonly _tag: "Pad"; readonly side: Side; readonly index: number }
+  | { readonly _tag: "Kill" };
+const padName = (side: Side, index: number) => `${side}.pad.${index}`;
+const killName = "kill";
+const presses: Readonly<Record<string, Press>> = Object.fromEntries([
+  ...sides.flatMap((side) =>
+    padColors.map((_, index) => [padName(side, index), { _tag: "Pad", side, index }] as const),
+  ),
+  [killName, { _tag: "Kill" }] as const,
+]);
+const cueSet = (cues: Cues, side: Side, index: number): Cues => ({
+  ...cues,
+  [side]: cues[side].map((set, at) => set || at === index),
+});
+// Whether a pad or button is lit on screen, as the 1 or 0 its light on the hardware takes.
+const litOf = (wired: Wired, press: Press) =>
+  Match.value(press).pipe(
+    Match.tag("Pad", ({ side, index }) => Number(wired.cues[side][index] === true)),
+    Match.tag("Kill", () => Number(wired.killed)),
+    Match.exhaustive,
+  );
+// What the hardware's lights should show: a knob's travel, or whether a pad is lit.
+const shownOf = (wired: Wired) => (name: string) =>
+  Option.match(Option.fromUndefinedOr(presses[name]), {
+    onNone: () => travelOf(wired.values)(name),
+    onSome: (press) => litOf(wired, press),
+  });
+// A pad struck or the switch thrown on screen. While learning, that picks it to teach.
+const picked = (wired: Wired, name: string) =>
+  Bool.match(wired.learning, {
+    onTrue: () => arm(wired.router, name, "Press"),
+    onFalse: () => wired.router,
+  });
+// The switch coming back up picks nothing.
+const thrown = (wired: Wired, killed: boolean) =>
+  Bool.match(killed, {
+    onTrue: () => picked(wired, killName),
+    onFalse: () => wired.router,
+  });
+// A press from the hardware does what the same press does on screen. A pad sets its
+// cue; the kill switch cuts for as long as the button is held.
+const pressedBy = (wired: Wired, press: Press) =>
+  Match.value(press).pipe(
+    Match.tag("Pad", ({ side, index }) => ({
+      cues: cueSet(wired.cues, side, index),
+      killed: wired.killed,
+    })),
+    Match.tag("Kill", () => ({ cues: wired.cues, killed: true })),
+    Match.exhaustive,
+  );
+const liftedBy = (wired: Wired, press: Press) =>
+  Match.value(press).pipe(
+    Match.tag("Pad", () => ({ cues: wired.cues, killed: wired.killed })),
+    Match.tag("Kill", () => ({ cues: wired.cues, killed: false })),
+    Match.exhaustive,
+  );
+const unpressed = (wired: Wired) => ({ cues: wired.cues, killed: wired.killed });
+const pressOutcome = (wired: Wired, outcome: Outcome) =>
+  Match.value(outcome).pipe(
+    Match.tag("Pressed", ({ name }) =>
+      Option.match(Option.fromUndefinedOr(presses[name]), {
+        onNone: () => unpressed(wired),
+        onSome: (press) => pressedBy(wired, press),
+      }),
+    ),
+    Match.tag("Lifted", ({ name }) =>
+      Option.match(Option.fromUndefinedOr(presses[name]), {
+        onNone: () => unpressed(wired),
+        onSome: (press) => liftedBy(wired, press),
+      }),
+    ),
+    Match.orElse(() => unpressed(wired)),
+  );
 // A control moved on screen. While learning, that is also how one is picked to teach.
 const touched = (wired: Wired, name: string, value: number) => {
   const values = { ...wired.values, [name]: value };
@@ -375,7 +459,8 @@ const played = (wired: Wired, bytes: ReadonlyArray<number>) => {
   const { router, outcome } = route(wired.router, parse(bytes), travelOf(wired.values));
   const values = movedBy(wired.values, outcome);
   const commands = keptAfter(outcome, router);
-  return { fields: { router, values }, commands };
+  const { cues, killed } = pressOutcome(wired, outcome);
+  return { fields: { router, values, cues, killed }, commands };
 };
 const told = (fields: {
   readonly midi: MidiState;
@@ -462,7 +547,7 @@ const learnControls = (h: Html.H<Message>, wiring: Wiring) =>
       toggle(h, "Learn", wiring.learning, Message.Learning()),
       ...Bool.match(wiring.learning, {
         onFalse: () => [],
-        onTrue: () => [h.span.key("hint").children(learnHint(wiring.router.armed))],
+        onTrue: () => [h.span.key("hint").children(learnHint(wiring.router))],
       }),
       ...taught(h, wiring.router),
       ...warned(h, wiring.unkept),
@@ -476,7 +561,7 @@ const port = (h: Html.H<Message>, wiring: Wiring) =>
       h.span
         .key("port")
         .onMount(
-          MidiPort({ lamps: lampsFor(wiring.router, travelOf(wiring.values)) }).pipe(
+          MidiPort({ lamps: lampsFor(wiring.router, shownOf(wiring)) }).pipe(
             Mount.map((event) => Message.Midi({ event })),
           ),
         ),
@@ -563,9 +648,10 @@ const Deck = Html.component({
     // A strike sets the cue; holding the pad clears it.
     Struck: ($, { side, index }) =>
       $.evolve({
-        cues: (cues) => ({ ...cues, [side]: cues[side].map((set, at) => set || at === index) }),
+        cues: (cues) => cueSet(cues, side, index),
+        router: picked($.model, padName(side, index)),
       }),
-    Killed: ($, { killed }) => $.evolve({ killed }),
+    Killed: ($, { killed }) => $.evolve({ killed, router: thrown($.model, killed) }),
     Finished: ($, { finish }) => $.evolve({ finish }),
     Coloured: ($, { colourway }) => $.evolve({ colourway }),
     Cased: ($, { kit }) => $.evolve(dressed(kit)),

@@ -81,6 +81,7 @@ export { atRest, clamp, snap, spring, toPosition, toValue } from "./motion.ts";
 export type { Motion, Range, Taper } from "./motion.ts";
 export {
   arm,
+  type Arming,
   boundTo,
   describeSource,
   disarm,

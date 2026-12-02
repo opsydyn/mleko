@@ -73,38 +73,75 @@ export const encode = (message: MidiMessage): ReadonlyArray<number> =>
     Match.exhaustive,
   );
 
-// A source is one physical control on the hardware: a controller number on a channel.
-const sourceOf = (channel: number, controller: number) => `cc:${channel}:${controller}`;
+// A source is one physical control on the hardware and the way it speaks: a knob or
+// fader's controller number ("cc"), a button that sends a controller number ("button"),
+// or a pad's note ("note"), each on a channel.
+type SourceKind = "cc" | "button" | "note";
+const sourceOf = (kind: SourceKind, channel: number, number: number) =>
+  `${kind}:${channel}:${number}`;
 const partsOf = (source: string) => {
-  const [, channel, controller] = source.split(":").map(Number);
-  return { channel: channel ?? 0, controller: controller ?? 0 };
+  const [kind, channel, number] = source.split(":");
+  return { kind: kind ?? "cc", channel: Number(channel ?? 0), number: Number(number ?? 0) };
 };
 /** A source as a controller's manual would print it, with channels counted from one. */
 export const describeSource = (source: string) => {
-  const { channel, controller } = partsOf(source);
-  return `CC ${controller} · ch ${channel + 1}`;
+  const { kind, channel, number } = partsOf(source);
+  return Match.value(kind).pipe(
+    Match.when("note", () => `Note ${number} · ch ${channel + 1}`),
+    Match.when("button", () => `CC ${number} · ch ${channel + 1} · button`),
+    Match.orElse(() => `CC ${number} · ch ${channel + 1}`),
+  );
+};
+// A controller number is one physical control, whether it was taught as a knob or as a
+// button, so teaching it one way forgets the other.
+const twinsOf = (source: string) => {
+  const { kind, channel, number } = partsOf(source);
+  return Match.value(kind).pipe(
+    Match.when("note", () => [source]),
+    Match.orElse(() => [sourceOf("cc", channel, number), sourceOf("button", channel, number)]),
+  );
 };
 
 /** Where a piece of hardware was last, and whether it has caught the control it moves. */
 const Hand = Schema.Struct({ last: Schema.Number, caught: Schema.Boolean });
 type Hand = (typeof Hand)["Type"];
 /**
- * Which controller moves which control. `armed` is the control waiting to be taught;
- * `bindings` goes from a source to a control's name, and `hands` from a source to
- * where its hardware is.
+ * Which controller moves which control. `armed` is the control waiting to be taught,
+ * and `armedAs` says what it is: something that travels, taught by a knob or fader, or
+ * something pressed, taught by a pad or button. `bindings` goes from a source to a
+ * control's name, and `hands` from a source to where its hardware is.
  */
+const armings = ["Travel", "Press"] as const;
+export type Arming = (typeof armings)[number];
 export const Router = Schema.Struct({
   armed: Schema.UndefinedOr(Schema.String),
+  armedAs: Schema.Literals(armings),
   bindings: Schema.Record(Schema.String, Schema.String),
   hands: Schema.Record(Schema.String, Hand),
 });
 export type Router = (typeof Router)["Type"];
-export const emptyRouter: Router = { armed: undefined, bindings: {}, hands: {} };
+export const emptyRouter: Router = {
+  armed: undefined,
+  armedAs: "Travel",
+  bindings: {},
+  hands: {},
+};
 
-/** `router`, waiting to bind `name` to the next controller that moves. */
-export const arm = (router: Router, name: string): Router => ({ ...router, armed: name });
+/**
+ * `router`, waiting to bind `name` to the next controller that moves, or, for a
+ * `"Press"`, to the next pad or button that is pressed.
+ */
+export const arm = (router: Router, name: string, as: Arming = "Travel"): Router => ({
+  ...router,
+  armed: name,
+  armedAs: as,
+});
 /** `router`, no longer waiting to be taught anything. */
-export const disarm = (router: Router): Router => ({ ...router, armed: undefined });
+export const disarm = (router: Router): Router => ({
+  ...router,
+  armed: undefined,
+  armedAs: "Travel",
+});
 /** The source bound to `name`, if one is. */
 export const boundTo = (router: Router, name: string): string | undefined =>
   Object.entries(router.bindings).find(([, bound]) => bound === name)?.[0];
@@ -137,7 +174,10 @@ export type Outcome =
   | { readonly _tag: "Learned"; readonly name: string; readonly source: string }
   // Bound, but the hardware has not yet come to where the control is on screen.
   | { readonly _tag: "Waiting"; readonly name: string }
-  | { readonly _tag: "Moved"; readonly name: string; readonly position: number };
+  | { readonly _tag: "Moved"; readonly name: string; readonly position: number }
+  // A pad or button went down, `velocity` hard from 0 to 1, or came back up.
+  | { readonly _tag: "Pressed"; readonly name: string; readonly velocity: number }
+  | { readonly _tag: "Lifted"; readonly name: string };
 export interface Routed {
   readonly router: Router;
   readonly outcome: Outcome;
@@ -147,10 +187,11 @@ const ignored = (router: Router): Routed => ({ router, outcome: { _tag: "Ignored
 // One controller answers to one control, and one control to one controller, so
 // whatever either was bound to before is dropped.
 const learned = (router: Router, source: string, name: string, position: number): Routed => {
-  const gone = sourcesOf(router, name, [source]);
+  const gone = sourcesOf(router, name, twinsOf(source));
   return {
     router: {
       armed: undefined,
+      armedAs: "Travel",
       bindings: { ...without(router.bindings, gone), [source]: name },
       // Not yet caught: learning a control does not move it.
       hands: { ...without(router.hands, gone), [source]: { last: position, caught: false } },
@@ -201,9 +242,72 @@ const turned = (
     onNone: () => bound(router, source, position, screen),
   });
 
+// A press has no travel to catch, so it keeps no hand.
+const learnedPress = (router: Router, source: string, name: string): Routed => {
+  const gone = sourcesOf(router, name, twinsOf(source));
+  return {
+    router: {
+      armed: undefined,
+      armedAs: "Travel",
+      bindings: { ...without(router.bindings, gone), [source]: name },
+      hands: without(router.hands, gone),
+    },
+    outcome: { _tag: "Learned", name, source },
+  };
+};
+const pressed = (router: Router, source: string, velocity: number): Routed =>
+  Option.match(Option.fromUndefinedOr(router.bindings[source]), {
+    onNone: () => ignored(router),
+    onSome: (name) => ({ router, outcome: { _tag: "Pressed", name, velocity } }),
+  });
+const lifted = (router: Router, source: string): Routed =>
+  Option.match(Option.fromUndefinedOr(router.bindings[source]), {
+    onNone: () => ignored(router),
+    onSome: (name) => ({ router, outcome: { _tag: "Lifted", name } }),
+  });
+// The control waiting to be taught, if it is the kind `as` can teach.
+const waiting = (router: Router, as: Arming) =>
+  Option.filter(Option.fromUndefinedOr(router.armed), () => router.armedAs === as);
+// Something went down: it teaches a waiting pad, or presses the one it is bound to.
+const down = (router: Router, source: string, velocity: number): Routed =>
+  Option.match(waiting(router, "Press"), {
+    onSome: (name) => learnedPress(router, source, name),
+    onNone: () => pressed(router, source, velocity),
+  });
+// A button's controller number: down in the top half of its range, up in the bottom.
+// Coming up never teaches anything.
+const buttoned = (router: Router, source: string, value: number): Routed =>
+  Bool.match(value >= 64, {
+    onTrue: () => down(router, source, value / 127),
+    onFalse: () => lifted(router, source),
+  });
+// A controller number is a button if a press is waiting to be taught, or if one was
+// taught from it and no knob is waiting; otherwise it is a knob or fader. A note cannot teach a knob.
+const controlled = (
+  router: Router,
+  channel: number,
+  controller: number,
+  value: number,
+  screen: (name: string) => number | undefined,
+): Routed => {
+  const button = sourceOf("button", channel, controller);
+  const taught = button in router.bindings && Option.isNone(waiting(router, "Travel"));
+  const asButton = Option.isSome(waiting(router, "Press")) || taught;
+  return Bool.match(asButton, {
+    onTrue: () => buttoned(router, button, value),
+    onFalse: () => turned(router, sourceOf("cc", channel, controller), value / 127, screen),
+  });
+};
+const noted = (router: Router, source: string, velocity: number): Routed =>
+  Bool.match(Option.isSome(waiting(router, "Travel")), {
+    onTrue: () => ignored(router),
+    onFalse: () => down(router, source, velocity / 127),
+  });
+
 /**
  * What `message` does. `screen` gives a control's travel on screen, 0 to 1, by name.
- * A `Moved` outcome is the travel to give the control; the caller sets it.
+ * A `Moved` outcome is the travel to give the control; the caller sets it. `Pressed`
+ * and `Lifted` are a pad or button going down and coming up; the caller acts on them.
  */
 export const route = (
   router: Router,
@@ -212,8 +316,12 @@ export const route = (
 ): Routed =>
   Match.value(message).pipe(
     Match.tag("ControlChange", ({ channel, controller, value }) =>
-      turned(router, sourceOf(channel, controller), value / 127, screen),
+      controlled(router, channel, controller, value, screen),
     ),
+    Match.tag("NoteOn", ({ channel, note, velocity }) =>
+      noted(router, sourceOf("note", channel, note), velocity),
+    ),
+    Match.tag("NoteOff", ({ channel, note }) => lifted(router, sourceOf("note", channel, note))),
     Match.orElse(() => ignored(router)),
   );
 
@@ -315,6 +423,25 @@ const received = (access: MIDIAccess) =>
     }),
   );
 
+// A light is lit the way its control speaks: a pad's with a note, the rest with a
+// controller number. A note on at no velocity puts a pad's light out.
+const lampMessage = (source: string, value: number): MidiMessage => {
+  const { kind, channel, number } = partsOf(source);
+  return Match.value(kind).pipe(
+    Match.when("note", (): MidiMessage => ({
+      _tag: "NoteOn",
+      channel,
+      note: number,
+      velocity: value,
+    })),
+    Match.orElse((): MidiMessage => ({
+      _tag: "ControlChange",
+      channel,
+      controller: number,
+      value,
+    })),
+  );
+};
 // Sends the lights that differ from what was last sent, to every output.
 const light = (
   access: MIDIAccess,
@@ -325,8 +452,7 @@ const light = (
     .filter(([source, value]) => sent.get(source) !== value)
     .forEach(([source, value]) => {
       sent.set(source, value);
-      const { channel, controller } = partsOf(source);
-      const bytes = encode({ _tag: "ControlChange", channel, controller, value });
+      const bytes = encode(lampMessage(source, value));
       // A port that has gone, or will not take the message, is not an error here.
       access.outputs.forEach((output) => attempt(() => output.send(bytes)));
     });
