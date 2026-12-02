@@ -46,41 +46,51 @@ export function resolveExpression(
   function close() {
     if (tokens[index++] !== ")") throw new Error("Expected closing shader parenthesis");
   }
-  function expression(): Value {
-    const parts: string[] = [];
-    let width = 1;
-    while (index < tokens.length && tokens[index] !== ")" && tokens[index] !== ",") {
-      const token = tokens[index++]!;
-      if (/^[+*/-]$/.test(token)) {
-        parts.push(token);
-        continue;
-      }
-      let value: Value;
-      if (token === "(") {
-        const inner = expression();
-        close();
-        value = { code: "( " + inner.code + " )", width: inner.width };
-      } else if (tokens[index] === "(") {
-        index++;
-        value = call(token);
-      } else {
-        const name = token.startsWith("m_") ? token.slice(2) : "";
-        value = { code: token, width: variables.get(name) ?? uniformWidths.get(name) ?? 1 };
-      }
-      let code = value.code,
-        lanes = value.width;
-      while (tokens[index] === ".") {
-        const mask = tokens[index + 1];
-        if (!mask || !/^(?:[xyzw]{1,4}|[rgba]{1,4})$/.test(mask))
-          throw new Error("Invalid shader swizzle");
-        code += " . " + mask;
-        lanes = mask.length;
-        index += 2;
-      }
-      width = Math.max(width, lanes);
-      parts.push(code);
+  function operand(): Value {
+    const token = tokens[index++];
+    if (!token || token === "," || token === ")" || token === "*" || token === "/")
+      throw new Error("Expected shader operand");
+    if (token === "-" || token === "+") {
+      const value = operand();
+      return { code: token + " " + value.code, width: value.width };
     }
-    return { code: parts.join(" "), width };
+    let value: Value;
+    if (token === "(") {
+      const inner = expression();
+      close();
+      value = { code: "( " + inner.code + " )", width: inner.width };
+    } else if (tokens[index] === "(") {
+      index++;
+      value = call(token);
+    } else {
+      const name = token.startsWith("m_") ? token.slice(2) : "";
+      value = { code: token, width: variables.get(name) ?? uniformWidths.get(name) ?? 1 };
+    }
+    while (tokens[index] === ".") {
+      const mask = tokens[index + 1];
+      if (!mask || !/^(?:[xyzw]{1,4}|[rgba]{1,4})$/.test(mask))
+        throw new Error("Invalid shader swizzle");
+      value = { code: value.code + " . " + mask, width: mask.length };
+      index += 2;
+    }
+    return value;
+  }
+  function expression(minPrecedence = 1): Value {
+    let left = operand();
+    while (index < tokens.length) {
+      const op = tokens[index]!;
+      const precedence = op === "*" || op === "/" ? 2 : op === "+" || op === "-" ? 1 : 0;
+      if (precedence < minPrecedence) break;
+      index++;
+      const right = expression(precedence + 1);
+      // HLSL keeps the common leading lanes of two vectors. A scalar spans all lanes.
+      const width =
+        left.width === 1 || right.width === 1
+          ? Math.max(left.width, right.width)
+          : Math.min(left.width, right.width);
+      left = { code: truncate(left, width) + " " + op + " " + truncate(right, width), width };
+    }
+    return left;
   }
   const result = expression();
   if (index !== tokens.length) throw new Error("Unexpected shader delimiter");

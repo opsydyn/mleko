@@ -1,0 +1,11 @@
+MILKDROP_PRESET_VERSION=201
+PSVERSION_COMP=2
+[preset00]
+fWaveAlpha=0
+comp_1=`shader_body {
+comp_2=`float3 wide=float3(uv.x,0.5,0.9);
+comp_3=`float2 narrow=float2(0.25,uv.y);
+comp_4=`float2 a=float2(0.1,0.2)+wide*narrow;
+comp_5=`float2 b=narrow*(wide+float3(0.1,0.2,0.3));
+comp_6=`ret=float3(a.x,b.y, (wide.zyx*narrow).x);
+comp_7=`}
