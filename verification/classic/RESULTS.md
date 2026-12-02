@@ -1,6 +1,6 @@
 # Original MilkDrop preset compatibility
 
-The shape-outline correction brings the last four frame-60 outliers in *tiling the tube* inside tolerance. All 137 affected originals completed their five projectM checkpoints. Across 552 originals the ledger records 163 five-checkpoint matches, 148 visual divergences and 241 import errors. [Outline coverage and replays](tiling-outlines/RESULTS.md) · [Current ledger](tiling-outlines/corpus.json) · [Previous warp mesh correction](tiling-six-pixels/RESULTS.md)
+The frame-39 traceback in *tiling the tube* located three one-level red errors in earlier warp draws. The corrected renderer brings all 141 screen outliers inside tolerance. Frame 60 also remains within 16 levels at every pixel. All 311 importable originals were replayed. The ledger records 163 five-checkpoint matches, 148 visual divergences and 241 import errors. [Warp traceback and replays](tiling-frame-39/RESULTS.md) · [Current corpus ledger](tiling-frame-39/corpus.json) · [Earlier shape-outline correction](tiling-outlines/RESULTS.md)
 
 The [sampler-coordinate follow-up](sampler-coordinates/RESULTS.md) measures the final two GPU preparation failures. The latest full collection comparison covers [scalar assignments and mixed-width interpolation](shader-conversions/RESULTS.md).
 

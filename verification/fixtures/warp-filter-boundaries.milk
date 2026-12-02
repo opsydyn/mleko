@@ -1,0 +1,22 @@
+MILKDROP_PRESET_VERSION=201
+PSVERSION_WARP=3
+PSVERSION_COMP=3
+[preset00]
+fWaveAlpha=0
+fWarpAnimSpeed=1.459500
+fWarpScale=2.006700
+zoom=1.01
+warp=0.01
+sx=0.999900
+warp_1=`shader_body {
+warp_2=`float2 pixel=uv_orig*texsize.xy;
+warp_3=`float edge19=step(583.5,pixel.x)*lerp(255,170,step(156.5,pixel.y));
+warp_4=`float edge23=180*(1-step(156.5,pixel.y));
+warp_5=`float edge33=step(202.5,pixel.y)*lerp(22,7,step(58.5,pixel.x));
+warp_6=`float seed=lerp(lerp(edge23,edge33,step(180,pixel.y)),edge19,step(320,pixel.x))/255;
+warp_7=`float2 h1=.1*sin((uv-.5)*aspect.xy*127);
+warp_8=`float3 color=tex2D(sampler_fw_main,uv-lum(float2(-.1,-.1))*.4*sin(h1));
+warp_9=`float showWarp=step(.325,time)-step(.34,time)+step(.395,time)-step(.405,time)+step(.56,time)-step(.57,time);
+warp_10=`ret=lerp(float3(seed,0,0),saturate(color)*.99-.005,showWarp);
+warp_11=`}
+comp_1=`shader_body {ret=tex2D(sampler_pc_main,uv-.5*texsize.zw).rgb;}

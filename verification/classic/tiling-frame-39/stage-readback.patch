@@ -1,0 +1,49 @@
+diff --git a/packages/webgpu/src/graph-session.ts b/packages/webgpu/src/graph-session.ts
+index e1cfe23..3ac219e 100644
+--- a/packages/webgpu/src/graph-session.ts
++++ b/packages/webgpu/src/graph-session.ts
+@@ -306,17 +306,20 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
+         const probe = window as unknown as {
+           peak?: number;
+           replace?: Record<string, Uint8Array>;
++          stageNames?: string[];
+           uniformTrace?: number[];
+           storageTrace?: number[];
+           captures?: Record<string, () => Promise<string>>;
+         };
+         const tracing = probe.peak === tick + 1 && w === 640 && h === 400;
++        const invertedWarp = tracing && ordered.some((stage) => stage.target === "target:warp");
+         const uploads: GPUBuffer[] = [];
+         if (tracing) {
+           probe.uniformTrace = [...uniformData];
+           probe.storageTrace = [...storageData.slice(0, 33)];
+         }
+         function capture(name: string, texture: GPUTexture) {
++          if (probe.stageNames && !probe.stageNames.includes(name)) return;
+           if (texture.format !== "rgba8unorm") throw new Error(name);
+           const row = texture.width * 4,
+             rows = texture.height;
+@@ -369,7 +372,8 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
+             ? context.getCurrentTexture().createView()
+             : (scratch.get(stage.target) ?? history[stage.target === "previous" ? previous : next]!)
+                 .view;
+-          const warp = stage.target === "history" && stage.read === "previous";
++          const warp = stage.read === "previous" && (stage.target === "history" || stage.target === "target:warp");
++          const completedWarp = (warp && stage.target === "history") || stage.read === "target:warp";
+           if (tracing && warp) {
+             capture("feedback", history[previous]!.texture);
+             capture("prior1", scratch.get("target:blur1")!.texture);
+@@ -434,7 +438,12 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
+             stage.instances ?? 1,
+           );
+           pass.end();
+-          if (tracing && warp) capture("warp", history[next]!.texture);
++          if (tracing && completedWarp) capture("warp", history[next]!.texture);
++          if (tracing) {
++            const layer = i - (invertedWarp ? 6 : 5);
++            const name = ["fill", "shapes", "wave0", "basic"][layer];
++            if (name) capture(name, history[next]!.texture);
++          }
+         }
+         device.queue.submit([encoder.finish()]);
+         for (const upload of uploads) upload.destroy();

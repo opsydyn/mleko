@@ -1,0 +1,26 @@
+{
+  "sources": {
+    "packages/widmo/src/legacy.ts": {
+      "replayedSource": "f78140351dc68ee85bd2e3b2ad26f662fd47d5447207cbd3c8eb0852f1f24a2b",
+      "finalSource": "b7c7c7bbcf9bea16e532125f0590ed8515d0a0a3afc79e425ec3523eafd93bc8"
+    },
+    "packages/widmo/src/legacy-gpu.ts": {
+      "replayedSource": "0955b7c21e94de1b9cfd7010a77d37d4fcaa2195219e648b0401a9cb55c8f44a",
+      "finalSource": "0955b7c21e94de1b9cfd7010a77d37d4fcaa2195219e648b0401a9cb55c8f44a"
+    }
+  },
+  "viewport": [
+    640,
+    400
+  ],
+  "ticks": [
+    0,
+    119
+  ],
+  "hashedOriginals": 552,
+  "unchangedImportOutcomes": 552,
+  "identicalGraphs": 311,
+  "identicalUniformAndStorageBufferFrames": 37320,
+  "changedOriginals": 0,
+  "audio": "deterministic synthetic replay"
+}

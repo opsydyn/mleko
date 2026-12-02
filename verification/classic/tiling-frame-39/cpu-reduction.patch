@@ -1,0 +1,51 @@
+--- a/packages/widmo/src/legacy.ts
++++ b/packages/widmo/src/legacy.ts
+@@ -264,6 +264,10 @@
+         b = 8.77 + 3 * Math.cos(t * 1.113 + 7),
+         c = 10.54 + 3 * Math.cos(t * 1.233 + 3),
+         d = 11.49 + 4 * Math.cos(t * 0.933 + 5);
++      const fr=Math.fround;
++      const wt=fr(fr(time)*fr(v.fwarpanimspeed??1)), ws=fr(1/fr(v.fwarpscale||1));
++      const factor=(base:number,amp:number,freq:number,offset:number)=>fr(fr(base)+amp*fr(Math.cos(fr(wt*fr(freq)+offset))));
++      const wa=factor(11.68,4,1.413,10),wb=factor(8.77,3,1.113,7),wc=factor(10.54,3,1.233,3),wd=factor(11.49,4,.933,5);
+       Object.assign(p, f);
+       const trim = zoomTrim();
+       for (let j = 0; j <= 24; j++)
+@@ -285,24 +289,19 @@
+           p.sx = f.sx!;
+           p.sy = f.sy!;
+           pixel(p);
+-          const zoom = Math.pow(p.zoom * trim, Math.pow(p.zoomexp, p.rad * 2 - 1));
+-          let ux = ((x * ax * 0.5) / zoom + 0.5 - p.cx) / p.sx,
+-            uy = ((y * ay * 0.5) / zoom + 0.5 - p.cy) / p.sy;
+-          ux +=
+-            p.warp *
+-            0.0035 *
+-            (Math.sin(t * 0.333 + scale * (x * a - y * d)) +
+-              Math.cos(t * 0.753 - scale * (x * b - y * c)));
+-          uy +=
+-            p.warp *
+-            0.0035 *
+-            (Math.cos(t * 0.375 - scale * (x * c + y * b)) +
+-              Math.sin(t * 0.825 + scale * (x * a + y * d)));
+-          const co = Math.cos(p.rot),
+-            si = Math.sin(p.rot),
+-            at = 33 + (j * 33 + i) * 2;
+-          out[at] = (ux * co - uy * si + p.cx - p.dx - 0.5) / ax + 0.5 + 0.5 / w;
+-          out[at + 1] = (ux * si + uy * co + p.cy - p.dy - 0.5) / ay + 0.5 + 0.5 / h;
++          const fr = Math.fround;
++          const invZoom = fr(1 / fr(Math.pow(fr(p.zoom*trim), Math.pow(fr(p.zoomexp),fr(p.rad)*2-1))));
++          const sx=fr(1/fr(p.sx)), sy=fr(1/fr(p.sy));
++          const ux=fr((fr(x*.5*invZoom)*fr(ax)+(.5-fr(p.cx)))*sx);
++          const uy=fr((fr(y*.5*invZoom)*fr(ay)+(.5-fr(p.cy)))*sy);
++          const gain=fr(fr(p.warp)*fr(.0035));
++          const waveX=Math.sin(wt*.333+ws*(x*wa-y*wd))+Math.cos(wt*.753-ws*(x*wb-y*wc));
++          const waveY=Math.cos(wt*.375-ws*(x*wc+y*wb))+Math.sin(wt*.825+ws*(x*wa+y*wd));
++          const px=fr(ux+gain*waveX),py=fr(uy+gain*waveY);
++          const co=Math.cos(fr(p.rot)),si=Math.sin(fr(p.rot));
++          const at=33+(33*j+i)*2;
++          out[at]=fr(px*co-py*si+fr(p.cx)-fr(p.dx)-.5)*fr(1/ax)+fr(.5+.5/w);
++          out[at+1]=fr(px*si+py*co+fr(p.cy)-fr(p.dy)-.5)*fr(1/ay)+fr(.5+.5/h);
+         }
+       for (const draw of geometry.draws) draw(f, signal, w, h, out);
+     },

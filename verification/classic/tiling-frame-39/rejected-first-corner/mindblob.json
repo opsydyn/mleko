@@ -1,0 +1,252 @@
+{
+  "candidate": "Rejected first-triangle-corner UV interpolation",
+  "reason": "Regression against a previously matching original in two checkpoints, reproduced against the same native images.",
+  "rejectedCohortRowsCompleted": 216,
+  "productionRenderer": "Inverted warp target followed by a flipped copy into history, with the native float32 warp transform.",
+  "priorAndRejectedControl": {
+    "name": "Milkdrop-Original/Flexi - mindblob 2.0.milk",
+    "sha256": "ce1d80fd809af2ae9d2c74f2d90db0cc36ee2ebb523bcc8b11d1f49417a64b63",
+    "historicalStatus": "matched",
+    "historicalFirstFailure": null,
+    "priorControlStatus": "matched",
+    "priorControlFirstFailure": null,
+    "priorControlFrames": {
+      "1": {
+        "mae": 3,
+        "changed": 0,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "30": {
+        "mae": 0.0002578125,
+        "changed": 0,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "60": {
+        "mae": 5.46875e-05,
+        "changed": 0,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "90": {
+        "mae": 0.04340364583333333,
+        "changed": 0,
+        "active": [
+          223654,
+          223654
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "120": {
+        "mae": 0.77403515625,
+        "changed": 0.0147421875,
+        "active": [
+          214104,
+          214122
+        ],
+        "precision": 0.9998271867877293,
+        "recall": 0.9997057752122621
+      }
+    },
+    "currentStatus": "diverged",
+    "currentFirstFailure": 90,
+    "historicalFailedCheckpoints": [],
+    "priorControlFailedCheckpoints": [],
+    "currentFailedCheckpoints": [
+      90,
+      120
+    ],
+    "regressedCheckpoints": [
+      90,
+      120
+    ],
+    "currentFrames": {
+      "1": {
+        "mae": 3,
+        "changed": 0,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "30": {
+        "mae": 0.00026171875,
+        "changed": 0,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "60": {
+        "mae": 0.01064453125,
+        "changed": 0.00030859375,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "90": {
+        "mae": 0.9227057291666667,
+        "changed": 0.03615234375,
+        "active": [
+          223654,
+          223654
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "120": {
+        "mae": 5.5980390625,
+        "changed": 0.175984375,
+        "active": [
+          217119,
+          214122
+        ],
+        "precision": 0.9858050193672594,
+        "recall": 0.9975294458299474
+      }
+    },
+    "nativePngComparedAt": 90,
+    "sameNativePngAtComparedFrame": true,
+    "sameReferenceCurrentFailedCheckpoints": [
+      90,
+      120
+    ],
+    "sameReferenceCurrentStatus": "diverged",
+    "sameReferenceCurrentFirstFailure": 90,
+    "sameReferenceCurrentFrames": {
+      "1": {
+        "mae": 3,
+        "changed": 0,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "30": {
+        "mae": 0.00026171875,
+        "changed": 0,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "60": {
+        "mae": 0.01064453125,
+        "changed": 0.00030859375,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "90": {
+        "mae": 0.9227057291666667,
+        "changed": 0.03615234375,
+        "active": [
+          223654,
+          223654
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "120": {
+        "mae": 5.5980390625,
+        "changed": 0.175984375,
+        "active": [
+          217119,
+          214122
+        ],
+        "precision": 0.9858050193672594,
+        "recall": 0.9975294458299474
+      }
+    }
+  },
+  "shippingComparison": {
+    "name": "Milkdrop-Original/Flexi - mindblob 2.0.milk",
+    "sha256": "ce1d80fd809af2ae9d2c74f2d90db0cc36ee2ebb523bcc8b11d1f49417a64b63",
+    "import": "graph",
+    "status": "matched",
+    "frames": {
+      "1": {
+        "mae": 3,
+        "changed": 0,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "30": {
+        "mae": 0.0002578125,
+        "changed": 0,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "60": {
+        "mae": 8.072916666666667e-05,
+        "changed": 0,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "90": {
+        "mae": 0.043720052083333336,
+        "changed": 0,
+        "active": [
+          223654,
+          223654
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "120": {
+        "mae": 0.85400390625,
+        "changed": 0.01675390625,
+        "active": [
+          213901,
+          214122
+        ],
+        "precision": 0.999789622301906,
+        "recall": 0.9995283062926743
+      }
+    }
+  },
+  "frame90PngSha256": {
+    "native.png": "e7d1ad88c96fcaa1e655bb6fa18064f1d17947239ffe8143a7c9bba9ea6e47c7",
+    "widmo.png": "b1f0efc678a1e6a0f6de74f7b72b5ecf11e7982ae6f09f8c530b6208061b7d7c"
+  }
+}

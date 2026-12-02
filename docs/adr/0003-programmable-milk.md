@@ -85,3 +85,11 @@ The stage-measurement CLI is registered as an explicit Fallow support entry beca
 Each programmable preset owns a single EEL MT19937 stream shared by its equation blocks. Reset restores the native fresh-process seed, 0x4141f00d. The state array is allocated on first draw. Shader frame randomness continues to use its separate native algorithm. This permits independent sessions and reproducible replay. Native projectM-eval keeps EEL state in process-static storage, so arbitrary multi-preset switching histories can start at a different stream position. The reference runs use one fresh process per preset.
 
 Operand evaluation proceeds left to right, including division and remainder. Conditional expressions consume draws only in the chosen branch. Geometry initialization follows native waveform-then-shape order and includes random-consuming disabled slots. [Native evaluator and GPU qualification](../../verification/classic/eel-rand/RESULTS.md)
+
+## Warp raster orientation and mesh precision
+
+On 2 December 2026 we traced a one-level feedback error to warp interpolation. At the three vertices surrounding the first affected texel, both renderers supplied identical horizontal texture coordinates. Their interpolated horizontal coordinates landed on opposite sides of a filter boundary. Native projectM renders the warp with an inverted projection and flips the framebuffer before subsequent consumers read it.
+
+Programmable scenes now declare a full-resolution RGBA8 warp target. The warp draws there in native raster orientation. The next pass loads the corresponding integer texel from the opposite row into current history. Blur and overlays consume that history. The render graph owns the extra texture through resize and session disposal. This costs four bytes per framebuffer pixel and one full-screen pass per frame.
+
+Mesh equations still evaluate in their EEL context. The CPU narrows the resulting transform parameters and intermediate coordinates to float32 at the measured native boundaries. Native transform feedback, fragment readbacks and ordinary playback qualify this decision. Interpolating UVs relative to a triangle corner corrected the first observed byte but introduced a reproducible failure in *mindblob 2.0*. [Warp traceback, alternatives and GPU controls](../../verification/classic/tiling-frame-39/RESULTS.md)

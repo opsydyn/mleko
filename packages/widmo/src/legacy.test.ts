@@ -30,7 +30,12 @@ it("renders an unshaded classic circle with animated colour and an oriented vide
   );
   const data = new Float32Array(scene.input.storageFloats);
   scene.input.fill(0, 640, 400, new Float32Array(scene.input.uniformFloats ?? 16), data);
-  expect(scene.stages.map((s) => s.target)).toEqual(["history", "history", "screen"]);
+  expect(scene.stages.map((s) => s.target)).toEqual([
+    "target:warp",
+    "history",
+    "history",
+    "screen",
+  ]);
   expect(data).toContain(0.75);
 });
 
@@ -38,12 +43,13 @@ it("samples prior feedback for a textured polygon and repeats its thick outline"
   const scene = programmableMilk(
     "[preset00]\nfWaveAlpha=0\nshapecode_0_enabled=1\nshapecode_0_textured=1\nshapecode_0_thickoutline=1\nshapecode_0_tex_zoom=2",
   );
-  expect(scene.stages[1]).toMatchObject({
+  expect(scene.stages[1]).toMatchObject({ target: "history", read: "target:warp" });
+  expect(scene.stages[2]).toMatchObject({
     target: "history",
     read: "previous",
     addressMode: "repeat",
   });
-  expect(scene.stages[2]?.instances).toBe(4);
+  expect(scene.stages[3]?.instances).toBe(4);
 });
 
 it("evaluates boolean functions at MilkDrop's tolerance and integer remainder", () => {
@@ -359,7 +365,7 @@ it("exposes aspect as a four-component viewport uniform in warp and composite sh
   const stages = programmableMilk(
     "[preset00]\nwarp_1=`shader_body {ret=aspect;}\ncomp_1=`shader_body {ret=aspect.wzy;}",
   ).stages;
-  const warp = stages.find((stage) => stage.target === "history" && stage.read === "previous");
+  const warp = stages.find((stage) => stage.target === "target:warp" && stage.read === "previous");
   const composite = stages.find((stage) => stage.target === "screen");
   expect(warp?.code).toContain("(m_aspect).xyz");
   expect(composite?.code).toContain("m_aspect . wzy");
@@ -404,7 +410,7 @@ it("interpolates rad and ang over each stage's mesh and shares the composite gri
   const combined = programmableMilk(source + "hue_shader*rad+ang;}");
   for (const preset of [polar, combined]) {
     const warp = preset.stages.find(
-      (stage) => stage.target === "history" && stage.read === "previous",
+      (stage) => stage.target === "target:warp" && stage.read === "previous",
     );
     const comp = preset.stages.at(-1)!;
     expect(warp?.vertices).toBe(32 * 24 * 6);

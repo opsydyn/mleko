@@ -11,7 +11,7 @@ struct V { @builtin(position) pos:vec4f, @location(0) uv:vec2f, @location(1) ori
 `;
 const fullscreen = `@vertex fn vertex(@builtin(vertex_index) id:u32)->V {
 let uv=vec2f(f32((id<<1u)&2u),f32(id&2u));return V(vec4f(uv*vec2f(2,-2)+vec2f(-1,1),0,1),uv,uv);}`;
-const warpMesh = (polar: boolean) => `${
+const warpMesh = (polar: boolean, inverted: boolean) => `${
   polar
     ? `struct WarpVertex {
   @builtin(position) pos:vec4f, @location(0) uv:vec2f, @location(1) orig:vec2f, @location(2) polar:vec2f
@@ -31,7 +31,7 @@ let offsets=array<vec2u,6>(vec2u(0,0),vec2u(1,0),vec2u(0,1),vec2u(1,0),vec2u(0,1
 let cell=id/6u;let index=vec2u(cell%32u,cell/32u)+offsets[id%6u];
 let offset=33u+(index.x+33u*index.y)*2u;
 let uv=vec2f(index)/vec2f(32.,24.);
-return ${polar ? "WarpVertex" : "V"}(vec4f(uv*vec2f(2,-2)+vec2f(-1,1),0,1),vec2f(data[offset],data[offset+1u]),uv+.5/params.xy${polar ? ",warpPolar(uv,index)" : ""});}`;
+return ${polar ? "WarpVertex" : "V"}(vec4f(${inverted ? "uv*vec2f(2,2)-vec2f(1,1)" : "uv*vec2f(2,-2)+vec2f(-1,1)"},0,1),vec2f(data[offset],data[offset+1u]),uv+.5/params.xy${polar ? ",warpPolar(uv,index)" : ""});}`;
 const meshStorage = 33 + 33 * 25 * 2;
 export function imageStage(
   kind: "warp" | "comp",
@@ -80,7 +80,7 @@ export function imageStage(
     ...(imageUrl ? { imageUrl } : {}),
     ...(usesNoise ? { imagePixels: milkNoisePixels() } : {}),
     addressMode: wrap ? "repeat" : "clamp-to-edge",
-    target: kind === "warp" ? "history" : "screen",
+    target: kind === "warp" ? "target:warp" : "screen",
     read: kind === "warp" ? "previous" : "current",
     ...(useBlur ? { auxiliary: levels.map((level) => blurTarget(level)) } : {}),
     ...(useBlur && kind === "warp" ? { auxiliaryFrame: "previous" as const } : {}),
@@ -117,7 +117,11 @@ export function imageStage(
             : "",
         )
         .join("\n") +
-      (kind === "warp" ? warpMesh(polar) : grid ? compositeMesh(hueOffset, polar) : fullscreen) +
+      (kind === "warp"
+        ? warpMesh(polar, true)
+        : grid
+          ? compositeMesh(hueOffset, polar)
+          : fullscreen) +
       `
  fn sampleMain(uv:vec2f)->vec3f{return ${mainSample("MAIN")}.rgb${useBlur ? "*data[32]" : ""};}
  @fragment fn fragment(v:${vertexType})->@location(0) vec4f {${hueOffset === undefined ? "" : "let m_hue_shader=v.hue;"}${polar ? "let m_rad=v.polar.x;let m_ang=v.polar.y;" : ""}
@@ -128,6 +132,20 @@ export function imageStage(
  return vec4f(m_ret,1.);}`,
   };
 }
+// projectM rasterizes the warp on its inverted framebuffer, then flips it for feedback.
+export const warpToHistory: Stage = {
+  target: "history",
+  read: "target:warp",
+  vertices: 3,
+  code:
+    bindings +
+    fullscreen +
+    `
+  @fragment fn fragment(v:V)->@location(0) vec4f {
+    let p=vec2i(v.pos.xy);
+    return textureLoad(mainImage,vec2i(p.x,i32(textureDimensions(mainImage).y)-1-p.y),0);
+  }`,
+};
 const blurTarget = (level: number) => `target:blur${level}` as const;
 export const blurExtent = (size: number, divisor: number, alignment: number) =>
   Math.max(16, Math.floor((Math.floor(size / divisor) + 3) / alignment) * alignment);
@@ -309,7 +327,7 @@ export const motionMapStage: Stage = {
   vertices: 32 * 24 * 6,
   code:
     bindings +
-    warpMesh(false) +
+    warpMesh(false, false) +
     `@fragment fn fragment(v:V)->@location(0) vec4f{return vec4f(v.uv,0,1);}`,
 };
 export const motionNames = [

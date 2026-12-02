@@ -1,9 +1,14 @@
-"""Generate copies of the pinned preset that expose its frame-60 sampling coordinates."""
+"""Generate copies of the pinned preset that expose its sampling coordinates at a selected frame."""
 from pathlib import Path
 import hashlib
 import sys
 
 original, output = map(Path, sys.argv[1:3])
+frame = int(sys.argv[3]) if len(sys.argv) == 4 else 60
+if frame < 1 or frame > 120:
+    raise ValueError("Frame must be in [1, 120]")
+# Original shader time at logical frame n is (n+1)/60.
+threshold = '1.01' if frame == 60 else f"{(frame + 0.5) / 60:.2f}".lstrip("0")
 source = original.read_bytes()
 if hashlib.sha256(source).hexdigest() != "0feb561573fa97f3172ed715e98efe729fa2bfb7f65a658bdbac2521ddfb6ae1":
     raise ValueError("Expected the pinned tiling the tube original")
@@ -26,7 +31,7 @@ for stage in ("main", "feedback", "warpMesh", "dx", "dy", "blur"):
                 diagnostic = "bytes"
             else:
                 diagnostic = "floor(frac((" + value + ")*float3(1,256,65536))*256)/255"
-        edit = marker + before + "ret=lerp(ret," + diagnostic + ",step(1.01,time));"
+        edit = marker + before + "ret=lerp(ret," + diagnostic + ",step(" + threshold + ",time));"
         result = source.replace(marker, edit)
         if warp:
             # Present the encoded history texel without filtering. The trace verifies that

@@ -1,0 +1,315 @@
+{
+  "native": "projectM 4.1.3, Apple M4 Pro",
+  "priorRevision": "184c5a148aedb66a71316919dfd7d6821d0d5fe1",
+  "frames": [
+    19,
+    23,
+    33
+  ],
+  "gridVertices": 825,
+  "coordinateErrorUnit": "texels, absolute UV error times width or height of the relevant axis",
+  "rotatedAffinePreset": "MILKDROP_PRESET_VERSION=201\nPSVERSION_WARP=2\nPSVERSION_COMP=2\n[preset00]\nfWaveAlpha=0\nfWarpAnimSpeed=1.37\nfWarpScale=1.89\nfZoomExponent=1.08\nzoom=1.07123\nrot=0.273\nwarp=0.26\ncx=0.379\ncy=0.621\ndx=0.0241\ndy=-0.0339\nsx=0.91234\nsy=1.09645\nwarp_1=`shader_body {ret=float3(uv.x,uv.y,0);}\ncomp_1=`shader_body {ret=tex2D(sampler_pc_main,uv).rgb;}\n",
+  "perPixelSuffix": "per_pixel_1=rot=rot+0.075*sin(ang);zoom=zoom+0.13*rad;dx=dx+0.02*x;sy=sy+0.04*y;\n",
+  "radiusWriteSuffix": "per_pixel_1=rad=0.25;\n",
+  "transforms": [
+    {
+      "preset": "affine",
+      "size": [
+        640,
+        400
+      ],
+      "presetSha256": "bdda64331f2522d749262ee601c13f426424ee80c9f965987b1f07412dda021c",
+      "nativeVertexStreamsSha256": "fe67d10a2dd6a848349361d8a43d701f10263157b74133a650e56f437249e24e",
+      "results": [
+        {
+          "renderer": "prior",
+          "axisSamples": 4950,
+          "exact": 2181,
+          "meanTexels": 1.455587146784922e-05,
+          "p99Texels": 7.62939453125e-05,
+          "maxTexels": 0.000152587890625
+        },
+        {
+          "renderer": "shipping",
+          "axisSamples": 4950,
+          "exact": 2976,
+          "meanTexels": 1.0027954674730397e-05,
+          "p99Texels": 4.76837158203125e-05,
+          "maxTexels": 0.000152587890625
+        }
+      ]
+    },
+    {
+      "preset": "affine",
+      "size": [
+        400,
+        640
+      ],
+      "presetSha256": "bdda64331f2522d749262ee601c13f426424ee80c9f965987b1f07412dda021c",
+      "nativeVertexStreamsSha256": "44e95d0a8d81a4fcdc6b8f491fc82729724a976b4eb878fb07e77729c891d8f6",
+      "results": [
+        {
+          "renderer": "prior",
+          "axisSamples": 4950,
+          "exact": 1955,
+          "meanTexels": 1.6317113109798444e-05,
+          "p99Texels": 7.62939453125e-05,
+          "maxTexels": 0.000152587890625
+        },
+        {
+          "renderer": "shipping",
+          "axisSamples": 4950,
+          "exact": 2977,
+          "meanTexels": 1.0042131944286704e-05,
+          "p99Texels": 4.76837158203125e-05,
+          "maxTexels": 7.62939453125e-05
+        }
+      ]
+    },
+    {
+      "preset": "per-pixel",
+      "size": [
+        640,
+        400
+      ],
+      "presetSha256": "600d93ca7928352297060cb9f92b0df288a4368a317d2c548d41e36fcf341d71",
+      "nativeVertexStreamsSha256": "225b26a1db0b5531e7431c6bb92a6ed3108ace6f306f6aa3aed890f44e594a5d",
+      "results": [
+        {
+          "renderer": "prior",
+          "axisSamples": 4950,
+          "exact": 2454,
+          "meanTexels": 1.3448373235837377e-05,
+          "p99Texels": 7.62939453125e-05,
+          "maxTexels": 0.00011444091796875
+        },
+        {
+          "renderer": "shipping",
+          "axisSamples": 4950,
+          "exact": 2660,
+          "meanTexels": 1.2747928349658696e-05,
+          "p99Texels": 7.62939453125e-05,
+          "maxTexels": 9.5367431640625e-05
+        }
+      ]
+    },
+    {
+      "preset": "per-pixel",
+      "size": [
+        400,
+        640
+      ],
+      "presetSha256": "600d93ca7928352297060cb9f92b0df288a4368a317d2c548d41e36fcf341d71",
+      "nativeVertexStreamsSha256": "c489147d733aa8adef776d7a8f53c3de85a963cacea944dc4afac4705c3f4142",
+      "results": [
+        {
+          "renderer": "prior",
+          "axisSamples": 4950,
+          "exact": 1904,
+          "meanTexels": 1.585379694447373e-05,
+          "p99Texels": 5.7220458984375e-05,
+          "maxTexels": 9.5367431640625e-05
+        },
+        {
+          "renderer": "shipping",
+          "axisSamples": 4950,
+          "exact": 2719,
+          "meanTexels": 1.2270255823328038e-05,
+          "p99Texels": 7.62939453125e-05,
+          "maxTexels": 9.5367431640625e-05
+        }
+      ]
+    },
+    {
+      "preset": "write-rad",
+      "size": [
+        640,
+        400
+      ],
+      "presetSha256": "ab0fa1e611faf2e13ee6ad2ffa01e33d223251ec04893f3c186188882b21c3f7",
+      "nativeVertexStreamsSha256": "fe67d10a2dd6a848349361d8a43d701f10263157b74133a650e56f437249e24e",
+      "results": [
+        {
+          "renderer": "prior",
+          "axisSamples": 4950,
+          "exact": 9,
+          "meanTexels": 0.7064084903873278,
+          "p99Texels": 2.9775887727737427,
+          "maxTexels": 3.6683011054992676
+        },
+        {
+          "renderer": "shipping",
+          "axisSamples": 4950,
+          "exact": 12,
+          "meanTexels": 0.7064024265742663,
+          "p99Texels": 2.9775619506835938,
+          "maxTexels": 3.6682891845703125
+        }
+      ]
+    },
+    {
+      "preset": "write-rad",
+      "size": [
+        400,
+        640
+      ],
+      "presetSha256": "ab0fa1e611faf2e13ee6ad2ffa01e33d223251ec04893f3c186188882b21c3f7",
+      "nativeVertexStreamsSha256": "44e95d0a8d81a4fcdc6b8f491fc82729724a976b4eb878fb07e77729c891d8f6",
+      "results": [
+        {
+          "renderer": "prior",
+          "axisSamples": 4950,
+          "exact": 13,
+          "meanTexels": 0.667456425450721,
+          "p99Texels": 2.6583099365234375,
+          "maxTexels": 3.22479248046875
+        },
+        {
+          "renderer": "shipping",
+          "axisSamples": 4950,
+          "exact": 15,
+          "meanTexels": 0.6674532485908871,
+          "p99Texels": 2.6583099365234375,
+          "maxTexels": 3.22479248046875
+        }
+      ]
+    }
+  ],
+  "orientationPreset": "MILKDROP_PRESET_VERSION=201\nPSVERSION_WARP=2\nPSVERSION_COMP=2\n[preset00]\nfWaveAlpha=0\nbDarkenCenter=0\nwarp_1=`shader_body {ret=float3(uv_orig.x,uv_orig.y,0);}\ncomp_1=`shader_body {ret=tex2D(sampler_pc_main,uv-.5*texsize.zw).rgb;}\n",
+  "lifecycle": {
+    "start": {
+      "textures": 3,
+      "freed": 0,
+      "buffers": 4,
+      "destroyedBuffers": 2,
+      "pipelines": 7,
+      "tick": 2,
+      "width": 641,
+      "height": 397,
+      "fallback": false,
+      "adapter": "apple / metal-3",
+      "unconfigured": 0,
+      "destroyedDevices": 0
+    },
+    "landscapeRGB": [
+      [
+        64,
+        64,
+        0
+      ],
+      [
+        191,
+        191,
+        0
+      ]
+    ],
+    "steady": {
+      "textures": 3,
+      "freed": 0,
+      "buffers": 4,
+      "destroyedBuffers": 2,
+      "pipelines": 7,
+      "tick": 122,
+      "width": 641,
+      "height": 397,
+      "fallback": false,
+      "adapter": "apple / metal-3",
+      "unconfigured": 0,
+      "destroyedDevices": 0
+    },
+    "zero": {
+      "textures": 3,
+      "freed": 0,
+      "buffers": 4,
+      "destroyedBuffers": 2,
+      "pipelines": 7,
+      "tick": 122,
+      "width": 641,
+      "height": 397,
+      "fallback": false,
+      "adapter": "apple / metal-3",
+      "unconfigured": 0,
+      "destroyedDevices": 0
+    },
+    "resize": {
+      "textures": 6,
+      "freed": 3,
+      "buffers": 4,
+      "destroyedBuffers": 2,
+      "pipelines": 7,
+      "tick": 123,
+      "width": 401,
+      "height": 639,
+      "fallback": false,
+      "adapter": "apple / metal-3",
+      "unconfigured": 0,
+      "destroyedDevices": 0
+    },
+    "portraitRGB": [
+      [
+        64,
+        64,
+        0
+      ],
+      [
+        191,
+        192,
+        0
+      ]
+    ],
+    "reset": {
+      "textures": 9,
+      "freed": 6,
+      "buffers": 4,
+      "destroyedBuffers": 2,
+      "pipelines": 7,
+      "tick": 1,
+      "width": 401,
+      "height": 639,
+      "fallback": false,
+      "adapter": "apple / metal-3",
+      "unconfigured": 0,
+      "destroyedDevices": 0
+    },
+    "rejected": {
+      "textures": 9,
+      "freed": 6,
+      "buffers": 4,
+      "destroyedBuffers": 2,
+      "pipelines": 8,
+      "tick": 3,
+      "width": 401,
+      "height": 639,
+      "fallback": false,
+      "adapter": "apple / metal-3",
+      "unconfigured": 0,
+      "destroyedDevices": 0
+    },
+    "newPreset": {
+      "textures": 12,
+      "freed": 9,
+      "buffers": 4,
+      "destroyedBuffers": 2,
+      "pipelines": 10,
+      "tick": 122,
+      "width": 401,
+      "height": 639,
+      "fallback": false,
+      "adapter": "apple / metal-3",
+      "unconfigured": 0,
+      "destroyedDevices": 0
+    },
+    "close": {
+      "textures": 12,
+      "destroyedTextures": 12,
+      "buffers": 4,
+      "destroyedBuffers": 4,
+      "pipelines": 10,
+      "destroyedDevices": 1,
+      "unconfigured": 1,
+      "adapter": "apple / metal-3",
+      "fallback": false
+    },
+    "pageErrors": []
+  }
+}

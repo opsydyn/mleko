@@ -1,0 +1,122 @@
+--- a/src/libprojectM/MilkdropPreset/MilkdropPreset.cpp
++++ b/src/libprojectM/MilkdropPreset/MilkdropPreset.cpp
+@@ -162,6 +162,20 @@
+
+     capture("warp", m_framebuffer.GetColorAttachmentTexture(m_currentFrameBuffer, 0), true);
+
++
++    if ((frame==19 || frame==23 || frame==33) && std::getenv("WIDMO_UV_TRACE")) {
++        auto path=std::string(std::getenv("WIDMO_UV_TRACE"))+"/"+std::to_string(frame)+".rg32f";
++        const auto tex=m_motionVectorUVMap->Texture(); GLint saved;
++        glGetIntegerv(GL_TEXTURE_BINDING_2D,&saved);
++        glBindTexture(GL_TEXTURE_2D,tex->TextureID());
++        std::vector<float> v(640*400*2);
++        glGetTexImage(GL_TEXTURE_2D,0,GL_RG,GL_FLOAT,v.data());
++        glBindTexture(GL_TEXTURE_2D,saved);
++        FILE *f=std::fopen(path.c_str(),"wb");
++        if (!f) std::abort();
++        for(int y=399;y>=0;--y) if (std::fwrite(v.data()+y*1280,sizeof(float),1280,f)!=1280) std::abort();
++        if (std::fclose(f)) std::abort();
++    }
+     // Remove the u/v texture from the framebuffer.
+     m_framebuffer.RemoveColorAttachment(m_currentFrameBuffer, 1);
+
+@@ -323,7 +337,7 @@
+ void MilkdropPreset::InitializePreset(PresetFileParser& parsedFile)
+ {
+     // Create the offscreen rendering surfaces.
+-    m_motionVectorUVMap = std::make_shared<Renderer::TextureAttachment>(GL_RG16F, GL_RG, GL_FLOAT, 0, 0);
++    m_motionVectorUVMap = std::make_shared<Renderer::TextureAttachment>(GL_RG32F, GL_RG, GL_FLOAT, 0, 0);
+     m_framebuffer.CreateColorAttachment(0, 0); // Main image 1
+     m_framebuffer.CreateColorAttachment(1, 0); // Main image 2
+
+--- a/src/libprojectM/MilkdropPreset/PerPixelMesh.cpp
++++ b/src/libprojectM/MilkdropPreset/PerPixelMesh.cpp
+@@ -142,6 +142,15 @@
+     }
+     // Calculate the dynamic movement values
+     CalculateMesh(presetState, perFrameContext, perPixelContext);
++    if (const char* dir = std::getenv("WIDMO_MESH_INPUTS")) {
++        static int frame = 0;
++        ++frame;
++        if(frame==19 || frame==23 || frame==33) {
++            auto path=std::string(dir)+"/"+std::to_string(frame)+"-mesh.f32";
++            FILE* f=std::fopen(path.c_str(),"wb");
++            if(!f || std::fwrite(m_vertices.data(),sizeof(MeshVertex),m_vertices.size(),f)!=m_vertices.size() || std::fclose(f)) std::abort();
++        }
++    }
+
+     // Render the resulting mesh.
+     WarpedBlit(presetState, perFrameContext);
+@@ -384,6 +393,19 @@
+     int triangleCount = m_gridSizeX * m_gridSizeY * 2; // Two triangles per quad/grid cell.
+     int sourceIndex = 0;
+
++    static int frameNumber=0;
++    ++frameNumber;
++    const char* vertexOutput=std::getenv("WIDMO_VERTEX_OUTPUTS");
++    FILE* vertices=nullptr;
++    if(vertexOutput && (frameNumber==19 || frameNumber==23 || frameNumber==33)) {
++        auto name=std::string(vertexOutput)+"/"+std::to_string(frameNumber)+"-triangle-output.f32";
++        const auto uniformName = std::string(vertexOutput) + "/" + std::to_string(frameNumber) + "-uniforms.f32";
++        const float uniforms[]{warpTime, warpScaleInverse, warpFactors[0], warpFactors[1], warpFactors[2], warpFactors[3]};
++        auto* uniformFile = std::fopen(uniformName.c_str(), "wb");
++        if (!uniformFile || std::fwrite(uniforms, sizeof(float), 6, uniformFile) != 6 || std::fclose(uniformFile)) std::abort();
++        vertices=std::fopen(name.c_str(),"wb");
++        if(!vertices) std::abort();
++    }
+     while (sourceIndex < triangleCount * 3)
+     {
+         int trianglesQueued = 0;
+@@ -402,10 +424,29 @@
+         if (trianglesQueued > 0)
+         {
+             glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(MeshVertex) * trianglesQueued * 3, m_drawVertices.data());
++            GLuint feedbackBuffer=0;
++            const auto byteCount=trianglesQueued*3*8*sizeof(float);
++            if(vertices) {
++                glGenBuffers(1,&feedbackBuffer);
++                glBindBuffer(GL_TRANSFORM_FEEDBACK_BUFFER,feedbackBuffer);
++                glBufferData(GL_TRANSFORM_FEEDBACK_BUFFER,byteCount,nullptr,GL_STREAM_READ);
++                glBindBufferBase(GL_TRANSFORM_FEEDBACK_BUFFER,0,feedbackBuffer);
++                glBeginTransformFeedback(GL_TRIANGLES);
++            }
+             glDrawArrays(GL_TRIANGLES, 0, trianglesQueued * 3);
+-        }
+-    }
+-
++            if(vertices) {
++                glEndTransformFeedback();
++                std::vector<float> data(trianglesQueued*3*8);
++                glGetBufferSubData(GL_TRANSFORM_FEEDBACK_BUFFER,0,byteCount,data.data());
++                if(std::fwrite(data.data(),1,byteCount,vertices)!=byteCount) std::abort();
++                glBindBufferBase(GL_TRANSFORM_FEEDBACK_BUFFER,0,0);
++                glBindBuffer(GL_TRANSFORM_FEEDBACK_BUFFER,0);
++                glDeleteBuffers(1,&feedbackBuffer);
++            }
++        }
++    }
++
++    if(vertices && std::fclose(vertices)) std::abort();
+     glBindVertexArray(0);
+     glBindBuffer(GL_ARRAY_BUFFER, 0);
+
+--- a/src/libprojectM/Renderer/Shader.cpp
++++ b/src/libprojectM/Renderer/Shader.cpp
+@@ -1,4 +1,5 @@
+ #include "Shader.hpp"
++#include <cstdlib>
+
+ #include <glm/gtc/type_ptr.hpp>
+
+@@ -29,6 +30,10 @@
+     glAttachShader(m_shaderProgram, vertexShader);
+     glAttachShader(m_shaderProgram, fragmentShader);
+
++    if (std::getenv("WIDMO_VERTEX_OUTPUTS") && vertexShaderSource.find("zoom2Inverse")!=std::string::npos) {
++        const char* varyings[]={"gl_Position","frag_TEXCOORD0"};
++        glTransformFeedbackVaryings(m_shaderProgram,2,varyings,GL_INTERLEAVED_ATTRIBS);
++    }
+     glLinkProgram(m_shaderProgram);
+
+     // Shader objects are no longer needed after linking, free the memory.

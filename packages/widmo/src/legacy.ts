@@ -4,6 +4,7 @@ import type { FrameInput, Stage } from "@widmo/webgpu";
 import { legacyGeometry } from "./legacy-geometry";
 import {
   imageStage,
+  warpToHistory,
   motionStage,
   motionNames,
   motionMapStage,
@@ -23,6 +24,17 @@ const warpRowPositions = Float32Array.from(
   { length: 25 },
   (_, row) => Math.fround(row / 24) * 2 - 1,
 );
+
+function warpFactor(
+  time: number,
+  base: number,
+  amplitude: number,
+  frequency: number,
+  phase: number,
+) {
+  const f32 = Math.fround;
+  return f32(f32(base) + amplitude * f32(Math.cos(f32(time * f32(frequency) + phase))));
+}
 
 export function programmableMilk(
   source: string,
@@ -99,6 +111,7 @@ export function programmableMilk(
       warpShader?.firstMain,
       wrapOffset,
     ),
+    warpToHistory,
     ...(hasMotion ? [motionMapStage] : []),
     ...(blur ? blurStages(v.b1ed ?? 0.25, blur) : []),
     ...geometry.stages,
@@ -256,14 +269,21 @@ export function programmableMilk(
       u[2] = time;
       if (hueOffset !== undefined) fillHueCorners(time, out, hueOffset);
       u[3] = f.decay! < 0.9999 ? Math.min(f.decay!, 0.9375) : f.decay!;
+      const f32 = Math.fround;
       const ax = Math.min(1, w / h),
-        ay = Math.min(1, h / w),
-        t = time * (v.fwarpanimspeed ?? 1),
-        scale = 1 / (v.fwarpscale || 1);
-      const a = 11.68 + 4 * Math.cos(t * 1.413 + 10),
-        b = 8.77 + 3 * Math.cos(t * 1.113 + 7),
-        c = 10.54 + 3 * Math.cos(t * 1.233 + 3),
-        d = 11.49 + 4 * Math.cos(t * 0.933 + 5);
+        ay = Math.min(1, h / w);
+      const aspectX = f32(ax),
+        aspectY = f32(ay);
+      const invAspectX = f32(1 / ax),
+        invAspectY = f32(1 / ay);
+      const centerX = f32(0.5 + 0.5 / w),
+        centerY = f32(0.5 + 0.5 / h);
+      const t = f32(f32(time) * f32(v.fwarpanimspeed ?? 1)),
+        scale = f32(1 / f32(v.fwarpscale || 1));
+      const a = warpFactor(t, 11.68, 4, 1.413, 10),
+        b = warpFactor(t, 8.77, 3, 1.113, 7),
+        c = warpFactor(t, 10.54, 3, 1.233, 3),
+        d = warpFactor(t, 11.49, 4, 0.933, 5);
       Object.assign(p, f);
       const trim = zoomTrim();
       for (let j = 0; j <= 24; j++)
@@ -285,24 +305,33 @@ export function programmableMilk(
           p.sx = f.sx!;
           p.sy = f.sy!;
           pixel(p);
-          const zoom = Math.pow(p.zoom * trim, Math.pow(p.zoomexp, p.rad * 2 - 1));
-          let ux = ((x * ax * 0.5) / zoom + 0.5 - p.cx) / p.sx,
-            uy = ((y * ay * 0.5) / zoom + 0.5 - p.cy) / p.sy;
-          ux +=
-            p.warp *
-            0.0035 *
-            (Math.sin(t * 0.333 + scale * (x * a - y * d)) +
-              Math.cos(t * 0.753 - scale * (x * b - y * c)));
-          uy +=
-            p.warp *
-            0.0035 *
-            (Math.cos(t * 0.375 - scale * (x * c + y * b)) +
-              Math.sin(t * 0.825 + scale * (x * a + y * d)));
-          const co = Math.cos(p.rot),
-            si = Math.sin(p.rot),
-            at = 33 + (j * 33 + i) * 2;
-          out[at] = (ux * co - uy * si + p.cx - p.dx - 0.5) / ax + 0.5 + 0.5 / w;
-          out[at + 1] = (ux * si + uy * co + p.cy - p.dy - 0.5) / ay + 0.5 + 0.5 / h;
+          // Native mesh attributes enter the vertex transform as floats after EEL evaluation.
+          const invZoom = f32(
+            1 / f32(Math.pow(f32(p.zoom * trim), Math.pow(f32(p.zoomexp), f32(p.rad) * 2 - 1))),
+          );
+          const cx = f32(p.cx),
+            cy = f32(p.cy),
+            gain = f32(f32(p.warp) * f32(0.0035));
+          const baseX = f32((f32(x * 0.5 * invZoom) * aspectX + (0.5 - cx)) * f32(1 / f32(p.sx)));
+          const baseY = f32((f32(y * 0.5 * invZoom) * aspectY + (0.5 - cy)) * f32(1 / f32(p.sy)));
+          const ux = f32(
+            baseX +
+              gain *
+                (Math.sin(t * 0.333 + scale * (x * a - y * d)) +
+                  Math.cos(t * 0.753 - scale * (x * b - y * c))),
+          );
+          const uy = f32(
+            baseY +
+              gain *
+                (Math.cos(t * 0.375 - scale * (x * c + y * b)) +
+                  Math.sin(t * 0.825 + scale * (x * a + y * d))),
+          );
+          const rotation = f32(p.rot),
+            co = Math.cos(rotation),
+            si = Math.sin(rotation);
+          const at = 33 + (33 * j + i) * 2;
+          out[at] = f32(ux * co - uy * si + cx - f32(p.dx) - 0.5) * invAspectX + centerX;
+          out[at + 1] = f32(ux * si + uy * co + cy - f32(p.dy) - 0.5) * invAspectY + centerY;
         }
       for (const draw of geometry.draws) draw(f, signal, w, h, out);
     },

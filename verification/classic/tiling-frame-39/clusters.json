@@ -1,0 +1,241 @@
+{
+  "frame": 39,
+  "coordinateSystem": "top-left origin with x increasing right and y increasing down",
+  "componentPixelRule": "maximum absolute RGB channel difference exceeds 16",
+  "boundsOrder": [
+    "xmin",
+    "ymin",
+    "xmax",
+    "ymax"
+  ],
+  "nearGrayErrorsRule": "signed channel differences span at most one level",
+  "nativePpmSha256": "11ca8d482d6edd185c5b9e649347bf98643bac9469e8b1417d05286023f1d551",
+  "before": {
+    "browserPngSha256": "072a67054c2453806999fa685ac3272431b35acd3cce40599f32ad017df7e8b2",
+    "frame": 39,
+    "width": 640,
+    "height": 400,
+    "mae": 0.03723828125,
+    "pixels": 141,
+    "bounds": [
+      428,
+      105,
+      631,
+      344
+    ],
+    "over32": 53,
+    "over64": 20,
+    "over128": 0,
+    "eightConnected": [
+      {
+        "size": 89,
+        "bounds": [
+          596,
+          323,
+          613,
+          344
+        ],
+        "peakXY": [
+          611,
+          337
+        ],
+        "peakMaxRGB": 109,
+        "peakNative": [
+          255,
+          255,
+          255
+        ],
+        "peakWidmo": [
+          146,
+          159,
+          159
+        ]
+      },
+      {
+        "size": 40,
+        "bounds": [
+          584,
+          317,
+          594,
+          323
+        ],
+        "peakXY": [
+          587,
+          318
+        ],
+        "peakMaxRGB": 34,
+        "peakNative": [
+          70,
+          79,
+          79
+        ],
+        "peakWidmo": [
+          104,
+          113,
+          113
+        ]
+      },
+      {
+        "size": 5,
+        "bounds": [
+          619,
+          302,
+          622,
+          304
+        ],
+        "peakXY": [
+          622,
+          304
+        ],
+        "peakMaxRGB": 39,
+        "peakNative": [
+          139,
+          174,
+          174
+        ],
+        "peakWidmo": [
+          100,
+          135,
+          135
+        ]
+      },
+      {
+        "size": 3,
+        "bounds": [
+          493,
+          105,
+          495,
+          105
+        ],
+        "peakXY": [
+          494,
+          105
+        ],
+        "peakMaxRGB": 76,
+        "peakNative": [
+          18,
+          185,
+          185
+        ],
+        "peakWidmo": [
+          0,
+          109,
+          109
+        ]
+      },
+      {
+        "size": 1,
+        "bounds": [
+          428,
+          248,
+          428,
+          248
+        ],
+        "peakXY": [
+          428,
+          248
+        ],
+        "peakMaxRGB": 81,
+        "peakNative": [
+          255,
+          255,
+          255
+        ],
+        "peakWidmo": [
+          174,
+          197,
+          197
+        ]
+      },
+      {
+        "size": 1,
+        "bounds": [
+          631,
+          310,
+          631,
+          310
+        ],
+        "peakXY": [
+          631,
+          310
+        ],
+        "peakMaxRGB": 41,
+        "peakNative": [
+          237,
+          255,
+          255
+        ],
+        "peakWidmo": [
+          196,
+          227,
+          227
+        ]
+      },
+      {
+        "size": 1,
+        "bounds": [
+          624,
+          305,
+          624,
+          305
+        ],
+        "peakXY": [
+          624,
+          305
+        ],
+        "peakMaxRGB": 31,
+        "peakNative": [
+          121,
+          155,
+          155
+        ],
+        "peakWidmo": [
+          90,
+          124,
+          124
+        ]
+      },
+      {
+        "size": 1,
+        "bounds": [
+          614,
+          300,
+          614,
+          300
+        ],
+        "peakXY": [
+          614,
+          300
+        ],
+        "peakMaxRGB": 17,
+        "peakNative": [
+          73,
+          111,
+          111
+        ],
+        "peakWidmo": [
+          90,
+          128,
+          128
+        ]
+      }
+    ],
+    "fourConnectedCount": 10,
+    "nearGrayErrors": 125
+  },
+  "after": {
+    "browserPngSha256": "9e21345507fd1efc4a0ba211d56f17ae75abcf3ca6640fe4bbf20869a3316522",
+    "frame": 39,
+    "width": 640,
+    "height": 400,
+    "mae": 0.0003802083333333333,
+    "pixels": 0,
+    "bounds": [],
+    "over32": 0,
+    "over64": 0,
+    "over128": 0,
+    "eightConnected": [],
+    "fourConnectedCount": 0,
+    "nearGrayErrors": 0
+  }
+}

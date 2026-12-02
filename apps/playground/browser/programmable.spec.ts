@@ -431,8 +431,9 @@ test("drops a programmable scene, resizes its blur targets and releases its buff
   await page.addStyleTag({ content: "canvas{width:640px;height:400px}" });
   await step.click();
   const resized = await page.evaluate(() => window.widmoProbe.stats);
-  expect(resized.textures - held.textures).toBe(8);
-  expect(resized.destroyedTextures - held.destroyedTextures).toBe(8);
+  // Two feedback textures, six blur targets and the full-resolution warp target.
+  expect(resized.textures - held.textures).toBe(9);
+  expect(resized.destroyedTextures - held.destroyedTextures).toBe(9);
   await page
     .getByLabel("MilkDrop preset")
     .setInputFiles(
@@ -494,10 +495,10 @@ test("recovers from a missing image, samples its texels and releases it on scene
   rgb.forEach((v, i) => expect(Math.abs(v - png.data[at + i]!)).toBeLessThan(2));
   const stats = () => page.evaluate(() => ({ ...window.widmoProbe.stats }));
   const held = await stats();
-  expect(held.textures - held.destroyedTextures).toBe(3);
+  expect(held.textures - held.destroyedTextures).toBe(4);
   await page.addStyleTag({ content: "canvas{width:610px;height:380px}" });
   await page.getByRole("button", { name: "Step", exact: true }).click();
-  expect((await stats()).textures - held.textures).toBe(2);
+  expect((await stats()).textures - held.textures).toBe(3);
   await input.setInputFiles(
     new URL("../../../verification/fixtures/first-light.milk", import.meta.url).pathname,
   );
@@ -533,7 +534,7 @@ test("shares one straight RGBA noise texture across warp and composite and relea
     page.evaluate(
       () => window.widmoProbe.stats.textures - window.widmoProbe.stats.destroyedTextures,
     );
-  await expect.poll(live).toBe(3);
+  await expect.poll(live).toBe(4);
   await input.setInputFiles(
     new URL("../../../verification/fixtures/first-light.milk", import.meta.url).pathname,
   );
@@ -794,5 +795,37 @@ test("blends moving shape outlines over known background colors", async ({ page 
         .soft([...image.data.subarray(offset, offset + 3)], `frame ${frame} at ${x},${row}`)
         .toEqual(rgb);
     }
+  }
+});
+test("samples a warped edge on the native side of a filter boundary", async ({ page }) => {
+  await page.addInitScript(observeGpu);
+  await page.goto("/?probe&clock=manual");
+  const status = page.getByRole("status");
+  await expect(status).toHaveText("Ready");
+  await page.addStyleTag({
+    content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}",
+  });
+  await page
+    .getByLabel("MilkDrop preset")
+    .setInputFiles(
+      new URL("../../../verification/fixtures/warp-filter-boundaries.milk", import.meta.url)
+        .pathname,
+    );
+  await expect(status).toHaveText("Loaded warp-filter-boundaries.milk");
+  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  for (const [frame, x, y, expectedRed] of [
+    [19, 583, 156, 176],
+    [23, 74, 156, 22],
+    [33, 56, 201, 19],
+  ] as const) {
+    await page.evaluate((tick) => {
+      while (window.widmoGraph.stats().tick < tick) window.widmoGraph.step();
+    }, frame);
+    const image = PNG.sync.read(await page.locator("canvas").screenshot());
+    expect([image.width, image.height]).toEqual([640, 400]);
+    const offset = 4 * (y * image.width + x);
+    expect
+      .soft([...image.data.subarray(offset, offset + 3)], `frame ${frame} at ${x},${y}`)
+      .toEqual([expectedRed, 0, 0]);
   }
 });

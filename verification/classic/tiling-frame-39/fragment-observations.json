@@ -1,0 +1,1255 @@
+{
+  "unquantizedFloatOrder": [
+    "meshX",
+    "meshY",
+    "primaryX",
+    "primaryY",
+    "filteredRed",
+    "decayedRed"
+  ],
+  "onsets": {
+    "19": {
+      "xy": [
+        583,
+        156
+      ],
+      "native": {
+        "mesh": [
+          0.9084465503692627,
+          0.393552303314209
+        ],
+        "sample": [
+          0.9116790294647217,
+          0.3908727169036865
+        ],
+        "colors": [
+          0.7007352709770203,
+          0.6887279152870178
+        ]
+      },
+      "nativeTriangle": [
+        {
+          "grid": [
+            29,
+            9
+          ],
+          "nativeUv": [
+            0.9030390381813049,
+            0.3774905204772949
+          ],
+          "widmoUv": [
+            0.9030390381813049,
+            0.37749049067497253
+          ],
+          "delta": [
+            0.0,
+            2.9802322387695312e-08
+          ]
+        },
+        {
+          "grid": [
+            30,
+            9
+          ],
+          "nativeUv": [
+            0.9340046048164368,
+            0.3774595856666565
+          ],
+          "widmoUv": [
+            0.9340046048164368,
+            0.3774595558643341
+          ],
+          "delta": [
+            0.0,
+            2.9802322387695312e-08
+          ]
+        },
+        {
+          "grid": [
+            29,
+            10
+          ],
+          "nativeUv": [
+            0.9030096530914307,
+            0.4186916649341583
+          ],
+          "widmoUv": [
+            0.9030096530914307,
+            0.41869163513183594
+          ],
+          "delta": [
+            0.0,
+            2.9802322387695312e-08
+          ]
+        }
+      ],
+      "vertexModels": {
+        "original": {
+          "warpAtTexel": 175,
+          "wrongRedBytesMatchedWarp": 36,
+          "ordinary": {
+            "over16": 141,
+            "different": 2365,
+            "mae": 0.03723828125,
+            "max": 109
+          }
+        },
+        "param": {
+          "warpAtTexel": 176,
+          "wrongRedBytesMatchedWarp": 31,
+          "ordinary": {
+            "over16": 138,
+            "different": 2288,
+            "mae": 0.036283854166666664,
+            "max": 109
+          }
+        },
+        "f32": {
+          "warpAtTexel": 176,
+          "wrongRedBytesMatchedWarp": 32,
+          "ordinary": {
+            "over16": 168,
+            "different": 2733,
+            "mae": 0.0442734375,
+            "max": 139
+          }
+        },
+        "gpu": {
+          "warpAtTexel": 176,
+          "wrongRedBytesMatchedWarp": 24,
+          "ordinary": {
+            "over16": 2,
+            "different": 204,
+            "mae": 0.0014752604166666666,
+            "max": 81
+          }
+        }
+      },
+      "transformedVertexSubstitution": {
+        "grid": {
+          "warpAtTexel": 175,
+          "ordinary": {
+            "over16": 141,
+            "different": 2365,
+            "mae": 0.03723828125,
+            "max": 109
+          }
+        },
+        "tri": {
+          "warpAtTexel": 175,
+          "ordinary": {
+            "over16": 141,
+            "different": 2365,
+            "mae": 0.03723828125,
+            "max": 109
+          }
+        },
+        "full-x": {
+          "warpAtTexel": 175,
+          "ordinary": {
+            "over16": 141,
+            "different": 2365,
+            "mae": 0.03723828125,
+            "max": 109
+          }
+        },
+        "full-y": {
+          "warpAtTexel": 175,
+          "ordinary": {
+            "over16": 141,
+            "different": 2365,
+            "mae": 0.03723828125,
+            "max": 109
+          }
+        },
+        "tri-x": {
+          "warpAtTexel": 175,
+          "ordinary": {
+            "over16": 141,
+            "different": 2365,
+            "mae": 0.03723828125,
+            "max": 109
+          }
+        },
+        "tri-y": {
+          "warpAtTexel": 175,
+          "ordinary": {
+            "over16": 141,
+            "different": 2365,
+            "mae": 0.03723828125,
+            "max": 109
+          }
+        }
+      },
+      "fragmentControls": {
+        "normal": {
+          "warpAtTexel": 175,
+          "ordinary": {
+            "over16": 141,
+            "different": 2365,
+            "mae": 0.03723828125,
+            "max": 109
+          },
+          "observedF32": [
+            0.9084464907646179,
+            0.3935522437095642,
+            0.9116789698600769,
+            0.39087265729904175,
+            0.6977941393852234,
+            0.68581622838974
+          ]
+        },
+        "mesh": {
+          "warpAtTexel": 176,
+          "ordinary": {
+            "over16": 138,
+            "different": 2289,
+            "mae": 0.03632291666666667,
+            "max": 109
+          },
+          "observedF32": [
+            0.9084465503692627,
+            0.393552303314209,
+            0.9116790294647217,
+            0.3908727169036865,
+            0.7007352709770203,
+            0.6887279152870178
+          ]
+        },
+        "meshX": {
+          "warpAtTexel": 176
+        },
+        "meshY": {
+          "warpAtTexel": 175
+        },
+        "sample": {
+          "warpAtTexel": 176,
+          "ordinary": {
+            "over16": 138,
+            "different": 2289,
+            "mae": 0.03632291666666667,
+            "max": 109
+          }
+        },
+        "sampleX": {
+          "warpAtTexel": 176
+        },
+        "sampleY": {
+          "warpAtTexel": 175
+        },
+        "fma": {
+          "warpAtTexel": 175,
+          "ordinary": {
+            "over16": 141,
+            "different": 2365,
+            "mae": 0.03723828125,
+            "max": 109
+          },
+          "observedF32": [
+            0.9084464907646179,
+            0.3935522437095642,
+            0.9116789698600769,
+            0.39087265729904175,
+            0.6977941393852234,
+            0.68581622838974
+          ]
+        },
+        "separate": {
+          "warpAtTexel": 175,
+          "ordinary": {
+            "over16": 141,
+            "different": 2365,
+            "mae": 0.03723828125,
+            "max": 109
+          },
+          "observedF32": [
+            0.9084464907646179,
+            0.3935522437095642,
+            0.9116789698600769,
+            0.39087265729904175,
+            0.6977941393852234,
+            0.68581622838974
+          ]
+        },
+        "order": {
+          "warpAtTexel": 175
+        }
+      },
+      "rejectedOriginRelativeAnchor": {
+        "warpAtTexel": 176,
+        "observedF32": [
+          0.9084465503692627,
+          0.3935522735118866,
+          0.9116790294647217,
+          0.39087268710136414,
+          0.7007352709770203,
+          0.6887279152870178
+        ],
+        "ordinary": {
+          "over16": 1,
+          "different": 346,
+          "mae": 0.001984375,
+          "max": 69
+        }
+      },
+      "corrected": {
+        "warpAtTexel": 176,
+        "observedF32": [
+          0.9084465503692627,
+          0.393552303314209,
+          0.9116790294647217,
+          0.3908727169036865,
+          0.7007352709770203,
+          0.6887279152870178
+        ],
+        "ordinary": {
+          "over16": 0,
+          "different": 78,
+          "mae": 0.0003802083333333333,
+          "max": 13
+        }
+      },
+      "replayedBaseline": {
+        "warpAtTexel": 175,
+        "observedF32": [
+          0.9084464907646179,
+          0.3935522437095642,
+          0.9116789698600769,
+          0.39087265729904175,
+          0.6977941393852234,
+          0.68581622838974
+        ],
+        "ordinary": {
+          "over16": 141,
+          "different": 2365,
+          "mae": 0.03723828125,
+          "max": 109
+        }
+      }
+    },
+    "23": {
+      "xy": [
+        74,
+        156
+      ],
+      "native": {
+        "mesh": [
+          0.12089309096336365,
+          0.39359942078590393
+        ],
+        "sample": [
+          0.12365511059761047,
+          0.39091306924819946
+        ],
+        "colors": [
+          0.0938725471496582,
+          0.08793382346630096
+        ]
+      },
+      "nativeTriangle": [
+        {
+          "grid": [
+            4,
+            9
+          ],
+          "nativeUv": [
+            0.12939274311065674,
+            0.37751197814941406
+          ],
+          "widmoUv": [
+            0.12939275801181793,
+            0.3775119483470917
+          ],
+          "delta": [
+            -1.4901161193847656e-08,
+            2.9802322387695312e-08
+          ]
+        },
+        {
+          "grid": [
+            3,
+            10
+          ],
+          "nativeUv": [
+            0.09847858548164368,
+            0.41876688599586487
+          ],
+          "widmoUv": [
+            0.09847860038280487,
+            0.4187668561935425
+          ],
+          "delta": [
+            -1.4901161193847656e-08,
+            2.9802322387695312e-08
+          ]
+        },
+        {
+          "grid": [
+            4,
+            10
+          ],
+          "nativeUv": [
+            0.1294078826904297,
+            0.4187607169151306
+          ],
+          "widmoUv": [
+            0.12940789759159088,
+            0.4187606871128082
+          ],
+          "delta": [
+            -1.4901161193847656e-08,
+            2.9802322387695312e-08
+          ]
+        }
+      ],
+      "vertexModels": {
+        "original": {
+          "warpAtTexel": 23,
+          "wrongRedBytesMatchedWarp": 35,
+          "ordinary": {
+            "over16": 141,
+            "different": 2365,
+            "mae": 0.03723828125,
+            "max": 109
+          }
+        },
+        "param": {
+          "warpAtTexel": 23,
+          "wrongRedBytesMatchedWarp": 34,
+          "ordinary": {
+            "over16": 138,
+            "different": 2288,
+            "mae": 0.036283854166666664,
+            "max": 109
+          }
+        },
+        "f32": {
+          "warpAtTexel": 23,
+          "wrongRedBytesMatchedWarp": 42,
+          "ordinary": {
+            "over16": 168,
+            "different": 2733,
+            "mae": 0.0442734375,
+            "max": 139
+          }
+        },
+        "gpu": {
+          "warpAtTexel": 22,
+          "wrongRedBytesMatchedWarp": 34,
+          "ordinary": {
+            "over16": 2,
+            "different": 204,
+            "mae": 0.0014752604166666666,
+            "max": 81
+          }
+        }
+      },
+      "transformedVertexSubstitution": {
+        "grid": {
+          "warpAtTexel": 22,
+          "ordinary": {
+            "over16": 4,
+            "different": 493,
+            "mae": 0.0031223958333333334,
+            "max": 81
+          }
+        },
+        "tri": {
+          "warpAtTexel": 22,
+          "ordinary": {
+            "over16": 4,
+            "different": 493,
+            "mae": 0.0031223958333333334,
+            "max": 81
+          }
+        },
+        "full-x": {
+          "warpAtTexel": 23,
+          "ordinary": {
+            "over16": 141,
+            "different": 2365,
+            "mae": 0.03723828125,
+            "max": 109
+          }
+        },
+        "full-y": {
+          "warpAtTexel": 22,
+          "ordinary": {
+            "over16": 4,
+            "different": 493,
+            "mae": 0.0031223958333333334,
+            "max": 81
+          }
+        },
+        "tri-x": {
+          "warpAtTexel": 23,
+          "ordinary": {
+            "over16": 141,
+            "different": 2365,
+            "mae": 0.03723828125,
+            "max": 109
+          }
+        },
+        "tri-y": {
+          "warpAtTexel": 22,
+          "ordinary": {
+            "over16": 4,
+            "different": 493,
+            "mae": 0.0031223958333333334,
+            "max": 81
+          }
+        }
+      },
+      "fragmentControls": {
+        "normal": {
+          "warpAtTexel": 23,
+          "ordinary": {
+            "over16": 141,
+            "different": 2365,
+            "mae": 0.03723828125,
+            "max": 109
+          },
+          "observedF32": [
+            0.12089309841394424,
+            0.39359936118125916,
+            0.12365511804819107,
+            0.3909130394458771,
+            0.09656862914562225,
+            0.09060294181108475
+          ]
+        },
+        "mesh": {
+          "warpAtTexel": 22,
+          "ordinary": {
+            "over16": 4,
+            "different": 493,
+            "mae": 0.0031223958333333334,
+            "max": 81
+          },
+          "observedF32": [
+            0.12089309096336365,
+            0.39359942078590393,
+            0.12365511059761047,
+            0.39091306924819946,
+            0.0938725471496582,
+            0.08793382346630096
+          ]
+        },
+        "meshX": {
+          "warpAtTexel": 23
+        },
+        "meshY": {
+          "warpAtTexel": 22
+        },
+        "sample": {
+          "warpAtTexel": 22,
+          "ordinary": {
+            "over16": 4,
+            "different": 493,
+            "mae": 0.0031223958333333334,
+            "max": 81
+          }
+        },
+        "sampleX": {
+          "warpAtTexel": 23
+        },
+        "sampleY": {
+          "warpAtTexel": 22
+        },
+        "fma": {
+          "warpAtTexel": 23,
+          "ordinary": {
+            "over16": 141,
+            "different": 2365,
+            "mae": 0.03723828125,
+            "max": 109
+          },
+          "observedF32": [
+            0.12089309841394424,
+            0.39359936118125916,
+            0.12365511804819107,
+            0.3909130394458771,
+            0.09656862914562225,
+            0.09060294181108475
+          ]
+        },
+        "separate": {
+          "warpAtTexel": 23,
+          "ordinary": {
+            "over16": 141,
+            "different": 2365,
+            "mae": 0.03723828125,
+            "max": 109
+          },
+          "observedF32": [
+            0.12089309841394424,
+            0.39359936118125916,
+            0.12365511804819107,
+            0.3909130394458771,
+            0.09656862914562225,
+            0.09060294181108475
+          ]
+        },
+        "order": {
+          "warpAtTexel": 23
+        }
+      },
+      "rejectedOriginRelativeAnchor": {
+        "warpAtTexel": 22,
+        "observedF32": [
+          0.12089310586452484,
+          0.39359939098358154,
+          0.12365511804819107,
+          0.39091306924819946,
+          0.0938725471496582,
+          0.08793382346630096
+        ],
+        "ordinary": {
+          "over16": 1,
+          "different": 346,
+          "mae": 0.001984375,
+          "max": 69
+        }
+      },
+      "corrected": {
+        "warpAtTexel": 22,
+        "observedF32": [
+          0.12089309096336365,
+          0.39359942078590393,
+          0.12365511059761047,
+          0.39091306924819946,
+          0.0938725471496582,
+          0.08793382346630096
+        ],
+        "ordinary": {
+          "over16": 0,
+          "different": 78,
+          "mae": 0.0003802083333333333,
+          "max": 13
+        }
+      },
+      "replayedBaseline": {
+        "warpAtTexel": 23,
+        "observedF32": [
+          0.12089309841394424,
+          0.39359936118125916,
+          0.12365511804819107,
+          0.3909130394458771,
+          0.09656862914562225,
+          0.09060294181108475
+        ],
+        "ordinary": {
+          "over16": 141,
+          "different": 2365,
+          "mae": 0.03723828125,
+          "max": 109
+        }
+      }
+    },
+    "33": {
+      "xy": [
+        56,
+        201
+      ],
+      "native": {
+        "mesh": [
+          0.09311357885599136,
+          0.5049706101417542
+        ],
+        "sample": [
+          0.08992103487253189,
+          0.5062156915664673
+        ],
+        "colors": [
+          0.08210784196853638,
+          0.07628676295280457
+        ]
+      },
+      "nativeTriangle": [
+        {
+          "grid": [
+            2,
+            12
+          ],
+          "nativeUv": [
+            0.067589670419693,
+            0.5012724995613098
+          ],
+          "widmoUv": [
+            0.06758969277143478,
+            0.5012724995613098
+          ],
+          "delta": [
+            -2.2351741790771484e-08,
+            0.0
+          ]
+        },
+        {
+          "grid": [
+            3,
+            12
+          ],
+          "nativeUv": [
+            0.0985279381275177,
+            0.5012576580047607
+          ],
+          "widmoUv": [
+            0.09852797538042068,
+            0.5012576580047607
+          ],
+          "delta": [
+            -3.725290298461914e-08,
+            0.0
+          ]
+        },
+        {
+          "grid": [
+            2,
+            13
+          ],
+          "nativeUv": [
+            0.06758788228034973,
+            0.5425025820732117
+          ],
+          "widmoUv": [
+            0.06758790463209152,
+            0.5425025820732117
+          ],
+          "delta": [
+            -2.2351741790771484e-08,
+            0.0
+          ]
+        }
+      ],
+      "vertexModels": {
+        "original": {
+          "warpAtTexel": 20,
+          "wrongRedBytesMatchedWarp": 44,
+          "ordinary": {
+            "over16": 141,
+            "different": 2365,
+            "mae": 0.03723828125,
+            "max": 109
+          }
+        },
+        "param": {
+          "warpAtTexel": 20,
+          "wrongRedBytesMatchedWarp": 37,
+          "ordinary": {
+            "over16": 138,
+            "different": 2288,
+            "mae": 0.036283854166666664,
+            "max": 109
+          }
+        },
+        "f32": {
+          "warpAtTexel": 20,
+          "wrongRedBytesMatchedWarp": 41,
+          "ordinary": {
+            "over16": 168,
+            "different": 2733,
+            "mae": 0.0442734375,
+            "max": 139
+          }
+        },
+        "gpu": {
+          "warpAtTexel": 20,
+          "wrongRedBytesMatchedWarp": 28,
+          "ordinary": {
+            "over16": 2,
+            "different": 204,
+            "mae": 0.0014752604166666666,
+            "max": 81
+          }
+        }
+      },
+      "transformedVertexSubstitution": {
+        "grid": {
+          "warpAtTexel": 20,
+          "ordinary": {
+            "over16": 141,
+            "different": 2303,
+            "mae": 0.03703776041666667,
+            "max": 109
+          }
+        },
+        "tri": {
+          "warpAtTexel": 20,
+          "ordinary": {
+            "over16": 141,
+            "different": 2365,
+            "mae": 0.03723828125,
+            "max": 109
+          }
+        },
+        "full-x": {
+          "warpAtTexel": 20,
+          "ordinary": {
+            "over16": 141,
+            "different": 2365,
+            "mae": 0.03723828125,
+            "max": 109
+          }
+        },
+        "full-y": {
+          "warpAtTexel": 20,
+          "ordinary": {
+            "over16": 141,
+            "different": 2303,
+            "mae": 0.03703776041666667,
+            "max": 109
+          }
+        },
+        "tri-x": {
+          "warpAtTexel": 20,
+          "ordinary": {
+            "over16": 141,
+            "different": 2365,
+            "mae": 0.03723828125,
+            "max": 109
+          }
+        },
+        "tri-y": {
+          "warpAtTexel": 20,
+          "ordinary": {
+            "over16": 141,
+            "different": 2365,
+            "mae": 0.03723828125,
+            "max": 109
+          }
+        }
+      },
+      "fragmentControls": {
+        "normal": {
+          "warpAtTexel": 20,
+          "ordinary": {
+            "over16": 141,
+            "different": 2365,
+            "mae": 0.03723828125,
+            "max": 109
+          },
+          "observedF32": [
+            0.09311360865831375,
+            0.5049706697463989,
+            0.08992106467485428,
+            0.5062158107757568,
+            0.08235294371843338,
+            0.07652941346168518
+          ]
+        },
+        "mesh": {
+          "warpAtTexel": 19,
+          "ordinary": {
+            "over16": 140,
+            "different": 2357,
+            "mae": 0.03694140625,
+            "max": 109
+          },
+          "observedF32": [
+            0.09311357885599136,
+            0.5049706101417542,
+            0.08992103487253189,
+            0.5062156915664673,
+            0.08210784196853638,
+            0.07628676295280457
+          ]
+        },
+        "meshX": {
+          "warpAtTexel": 20
+        },
+        "meshY": {
+          "warpAtTexel": 19
+        },
+        "sample": {
+          "warpAtTexel": 19,
+          "ordinary": {
+            "over16": 140,
+            "different": 2357,
+            "mae": 0.03694140625,
+            "max": 109
+          }
+        },
+        "sampleX": {
+          "warpAtTexel": 20
+        },
+        "sampleY": {
+          "warpAtTexel": 19
+        },
+        "fma": {
+          "warpAtTexel": 20,
+          "ordinary": {
+            "over16": 141,
+            "different": 2365,
+            "mae": 0.03723828125,
+            "max": 109
+          },
+          "observedF32": [
+            0.09311360865831375,
+            0.5049706697463989,
+            0.08992106467485428,
+            0.5062158107757568,
+            0.08235294371843338,
+            0.07652941346168518
+          ]
+        },
+        "separate": {
+          "warpAtTexel": 20,
+          "ordinary": {
+            "over16": 141,
+            "different": 2365,
+            "mae": 0.03723828125,
+            "max": 109
+          },
+          "observedF32": [
+            0.09311360865831375,
+            0.5049706697463989,
+            0.08992106467485428,
+            0.5062158107757568,
+            0.08235294371843338,
+            0.07652941346168518
+          ]
+        },
+        "order": {
+          "warpAtTexel": 20
+        }
+      },
+      "rejectedOriginRelativeAnchor": {
+        "warpAtTexel": 20,
+        "observedF32": [
+          0.09311361610889435,
+          0.5049706697463989,
+          0.08992107212543488,
+          0.5062158107757568,
+          0.08235294371843338,
+          0.07652941346168518
+        ],
+        "ordinary": {
+          "over16": 1,
+          "different": 346,
+          "mae": 0.001984375,
+          "max": 69
+        }
+      },
+      "corrected": {
+        "warpAtTexel": 19,
+        "observedF32": [
+          0.09311357885599136,
+          0.5049706101417542,
+          0.08992103487253189,
+          0.5062156915664673,
+          0.08210784196853638,
+          0.07628676295280457
+        ],
+        "ordinary": {
+          "over16": 0,
+          "different": 78,
+          "mae": 0.0003802083333333333,
+          "max": 13
+        }
+      },
+      "replayedBaseline": {
+        "warpAtTexel": 20,
+        "observedF32": [
+          0.09311360865831375,
+          0.5049706697463989,
+          0.08992106467485428,
+          0.5062158107757568,
+          0.08235294371843338,
+          0.07652941346168518
+        ],
+        "ordinary": {
+          "over16": 141,
+          "different": 2365,
+          "mae": 0.03723828125,
+          "max": 109
+        }
+      }
+    }
+  },
+  "ordinaryPixelArithmetic": {
+    "fma": {
+      "over16": 141,
+      "different": 2365,
+      "mae": 0.03723828125,
+      "max": 109
+    },
+    "separate": {
+      "over16": 141,
+      "different": 2365,
+      "mae": 0.03723828125,
+      "max": 109
+    },
+    "order": {
+      "over16": 141,
+      "different": 2365,
+      "mae": 0.03723828125,
+      "max": 109
+    }
+  },
+  "allOnsetsVertexSubstitution": {
+    "tri": {
+      "over16": 4,
+      "different": 493,
+      "mae": 0.0031223958333333334,
+      "max": 81
+    },
+    "grid": {
+      "over16": 4,
+      "different": 431,
+      "mae": 0.002921875,
+      "max": 81
+    }
+  },
+  "explicitInterpolationAlternates": {
+    "plane256": {
+      "ordinary": {
+        "over16": 3,
+        "different": 622,
+        "mae": 0.004044270833333334,
+        "max": 81
+      },
+      "origins": {
+        "19": {
+          "warpAtTexel": 176,
+          "interpolatedMeshUV": [
+            0.9084465503692627,
+            0.3935522437095642
+          ]
+        },
+        "23": {
+          "warpAtTexel": 22,
+          "interpolatedMeshUV": [
+            0.12089310586452484,
+            0.39359939098358154
+          ]
+        },
+        "33": {
+          "warpAtTexel": 20,
+          "interpolatedMeshUV": [
+            0.09311360865831375,
+            0.5049706697463989
+          ]
+        }
+      }
+    },
+    "planeRaw": {
+      "ordinary": {
+        "over16": 370,
+        "different": 13127,
+        "mae": 0.12861197916666667,
+        "max": 216
+      },
+      "origins": {
+        "19": {
+          "warpAtTexel": 176,
+          "interpolatedMeshUV": [
+            0.9084465503692627,
+            0.3935534656047821
+          ]
+        },
+        "23": {
+          "warpAtTexel": 22,
+          "interpolatedMeshUV": [
+            0.12089310586452484,
+            0.39360061287879944
+          ]
+        },
+        "33": {
+          "warpAtTexel": 20,
+          "interpolatedMeshUV": [
+            0.09311360865831375,
+            0.5049709677696228
+          ]
+        }
+      }
+    },
+    "bary256": {
+      "ordinary": {
+        "over16": 2,
+        "different": 626,
+        "mae": 0.0037513020833333335,
+        "max": 69
+      },
+      "origins": {
+        "19": {
+          "warpAtTexel": 176,
+          "interpolatedMeshUV": [
+            0.9084465503692627,
+            0.3935522437095642
+          ]
+        },
+        "23": {
+          "warpAtTexel": 22,
+          "interpolatedMeshUV": [
+            0.12089310586452484,
+            0.39359939098358154
+          ]
+        },
+        "33": {
+          "warpAtTexel": 20,
+          "interpolatedMeshUV": [
+            0.09311361610889435,
+            0.5049706697463989
+          ]
+        }
+      }
+    },
+    "baryRaw": {
+      "ordinary": {
+        "over16": 369,
+        "different": 13111,
+        "mae": 0.128265625,
+        "max": 216
+      },
+      "origins": {
+        "19": {
+          "warpAtTexel": 176,
+          "interpolatedMeshUV": [
+            0.9084465503692627,
+            0.3935534656047821
+          ]
+        },
+        "23": {
+          "warpAtTexel": 22,
+          "interpolatedMeshUV": [
+            0.12089310586452484,
+            0.39360061287879944
+          ]
+        },
+        "33": {
+          "warpAtTexel": 20,
+          "interpolatedMeshUV": [
+            0.09311361610889435,
+            0.504970908164978
+          ]
+        }
+      }
+    },
+    "plane256Fma": {
+      "ordinary": {
+        "over16": 2,
+        "different": 335,
+        "mae": 0.0021276041666666665,
+        "max": 81
+      },
+      "origins": {
+        "19": {
+          "warpAtTexel": 176,
+          "interpolatedMeshUV": [
+            0.9084465503692627,
+            0.3935522735118866
+          ]
+        },
+        "23": {
+          "warpAtTexel": 22,
+          "interpolatedMeshUV": [
+            0.12089310586452484,
+            0.39359939098358154
+          ]
+        },
+        "33": {
+          "warpAtTexel": 20,
+          "interpolatedMeshUV": [
+            0.09311361610889435,
+            0.5049706697463989
+          ]
+        }
+      }
+    },
+    "planeRawFma": {
+      "ordinary": {
+        "over16": 368,
+        "different": 12833,
+        "mae": 0.1263359375,
+        "max": 216
+      },
+      "origins": {
+        "19": {
+          "warpAtTexel": 176,
+          "interpolatedMeshUV": [
+            0.9084465503692627,
+            0.3935534954071045
+          ]
+        },
+        "23": {
+          "warpAtTexel": 22,
+          "interpolatedMeshUV": [
+            0.12089310586452484,
+            0.39360061287879944
+          ]
+        },
+        "33": {
+          "warpAtTexel": 20,
+          "interpolatedMeshUV": [
+            0.09311361610889435,
+            0.504970908164978
+          ]
+        }
+      }
+    },
+    "plane256Split": {
+      "ordinary": {
+        "over16": 3,
+        "different": 617,
+        "mae": 0.004015625,
+        "max": 81
+      },
+      "origins": {
+        "19": {
+          "warpAtTexel": 176,
+          "interpolatedMeshUV": [
+            0.9084465503692627,
+            0.3935522437095642
+          ]
+        },
+        "23": {
+          "warpAtTexel": 22,
+          "interpolatedMeshUV": [
+            0.12089310586452484,
+            0.39359939098358154
+          ]
+        },
+        "33": {
+          "warpAtTexel": 20,
+          "interpolatedMeshUV": [
+            0.09311360865831375,
+            0.5049706697463989
+          ]
+        }
+      }
+    },
+    "planeRawSplit": {
+      "ordinary": {
+        "over16": 369,
+        "different": 13119,
+        "mae": 0.1284453125,
+        "max": 216
+      },
+      "origins": {
+        "19": {
+          "warpAtTexel": 176,
+          "interpolatedMeshUV": [
+            0.9084465503692627,
+            0.3935534656047821
+          ]
+        },
+        "23": {
+          "warpAtTexel": 22,
+          "interpolatedMeshUV": [
+            0.12089310586452484,
+            0.39360061287879944
+          ]
+        },
+        "33": {
+          "warpAtTexel": 20,
+          "interpolatedMeshUV": [
+            0.09311360865831375,
+            0.5049709677696228
+          ]
+        }
+      }
+    }
+  },
+  "selectedModel": "Centered native vertex arithmetic, inverted warp, exact row-restoration pass",
+  "rejectedOriginRelativeAnchor": "Baseline CPU vertex transforms, first-corner UV offset interpolation, original raster direction. Rejected at f60."
+}
