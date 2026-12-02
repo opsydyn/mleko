@@ -39,3 +39,5 @@ python3 measure.py "$native_identity/uv.f32" "$browser_identity/uv.f32" --identi
 ```
 
 5. For the colour control, repeat with the standard native build and with the unpatched WebGPU renderer, stepping the same preset to frame 9 and taking the same canvas screenshot. Compare each renderer's instrumented output with its own baseline. The probes only run in the verification builds.
+
+The [sample and storage comparison](../acid-angel-sampler/RESULTS.md) tests the two address modes on the original frame and a shared high-contrast fixture.

@@ -1,0 +1,51 @@
+{
+  "inputSHA256": "4ddde9ca4e5296459114b72fb41b111330a5e2f6bdbaa81319de7dd3e1c1faef",
+  "sampleDifference": {
+    "mean": 3.295895217377165e-05,
+    "max": 0.9999999403953552,
+    "pixelsOver16": 0
+  },
+  "storedDifference": {
+    "mean": 2.8645833333333333e-05,
+    "max": 1,
+    "pixelsOver16": 0
+  },
+  "writeError": {
+    "native": {
+      "mean": 0.011266521952578311,
+      "max": 0.5,
+      "pixelsOver16": 0
+    },
+    "widmo": {
+      "mean": 0.011264487470730614,
+      "max": 0.5,
+      "pixelsOver16": 0
+    }
+  },
+  "pixelsWithEdgeFootprint": 3990,
+  "interiorSampleFailures": 0,
+  "repeat": {
+    "native": {
+      "mean": 0.0014856563396810976,
+      "max": 0.8130411493129941,
+      "pixelsOver16": 0
+    },
+    "widmo": {
+      "mean": 0.001484060689348516,
+      "max": 0.8130411493129941,
+      "pixelsOver16": 0
+    }
+  },
+  "clamp": {
+    "native": {
+      "mean": 0.5261519059766907,
+      "max": 150.68749576807022,
+      "pixelsOver16": 3521
+    },
+    "widmo": {
+      "mean": 0.5261516565251495,
+      "max": 150.68749576807022,
+      "pixelsOver16": 3521
+    }
+  }
+}

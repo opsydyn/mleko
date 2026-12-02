@@ -1,0 +1,83 @@
+--- a/src/libprojectM/MilkdropPreset/MilkdropPreset.cpp
++++ b/src/libprojectM/MilkdropPreset/MilkdropPreset.cpp
+@@ -20,6 +20,9 @@
+  */
+ 
+ #include "MilkdropPreset.hpp"
++#include <vector>
++#include <cstdio>
++#include <cstdlib>
+ 
+ #include "Factory.hpp"
+ #include "MilkdropPresetExceptions.hpp"
+@@ -106,6 +109,38 @@
+     m_flipTexture.Draw(m_framebuffer.GetColorAttachmentTexture(m_previousFrameBuffer, 0), nullptr, true, false);
+     m_state.mainTexture = m_flipTexture.Texture();
+ 
++    static unsigned draws = 0;
++    const char* directory = std::getenv("WIDMO_CAPTURE");
++    const bool trace = ++draws == 9 && directory;
++    const auto dump = [&](auto texture, const char* name, bool floating, bool flip) {
++        if (texture->Width() != 640 || texture->Height() != 400) std::abort();
++        GLint binding;
++        glGetIntegerv(GL_TEXTURE_BINDING_2D, &binding);
++        glBindTexture(GL_TEXTURE_2D, texture->TextureID());
++        size_t stride = 640 * 4 * (floating ? sizeof(float) : 1);
++        std::vector<unsigned char> bytes(stride * 400);
++        glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, floating ? GL_FLOAT : GL_UNSIGNED_BYTE, bytes.data());
++        glBindTexture(GL_TEXTURE_2D, binding);
++        FILE* out = std::fopen((std::string(directory) + "/" + name).c_str(),"wb");
++        if (!out) std::abort();
++        for (int y=0;y<400;++y)
++            if (std::fwrite(bytes.data()+stride*(flip ? 399-y : y),1,stride,out)!=stride) std::abort();
++        if (std::fclose(out)) std::abort();
++    };
++    if (trace) {
++        auto texture = m_state.mainTexture.lock();
++        if (const char* input = std::getenv("WIDMO_INPUT")) {
++            std::vector<unsigned char> bytes(640*400*4);
++            FILE* file = std::fopen(input,"rb");
++            if (!file || std::fread(bytes.data(),1,bytes.size(),file)!=bytes.size() || std::fgetc(file)!=EOF || std::fclose(file)) std::abort();
++            GLint binding;
++            glGetIntegerv(GL_TEXTURE_BINDING_2D, &binding);
++            glBindTexture(GL_TEXTURE_2D, texture->TextureID());
++            glTexSubImage2D(GL_TEXTURE_2D,0,0,0,640,400,GL_RGBA,GL_UNSIGNED_BYTE,bytes.data());
++            glBindTexture(GL_TEXTURE_2D,binding);
++        }
++        dump(texture,"input.rgba",false,false);
++    }
+     // We now draw to the current framebuffer.
+     m_framebuffer.Bind(m_currentFrameBuffer);
+ 
+@@ -115,6 +150,10 @@
+     // Draw previous frame image warped via per-pixel mesh and warp shader
+     m_perPixelMesh.Draw(m_state, m_perFrameContext, m_perPixelContext);
+ 
++    if (trace) {
++        dump(m_motionVectorUVMap->Texture(),"fragment.f32",true,true);
++        dump(m_framebuffer.GetColorAttachmentTexture(m_currentFrameBuffer,0),"stored.rgba",false,true);
++    }
+     // Remove the u/v texture from the framebuffer.
+     m_framebuffer.RemoveColorAttachment(m_currentFrameBuffer, 1);
+ 
+@@ -240,7 +279,7 @@
+ void MilkdropPreset::InitializePreset(PresetFileParser& parsedFile)
+ {
+     // Create the offscreen rendering surfaces.
+-    m_motionVectorUVMap = std::make_shared<Renderer::TextureAttachment>(GL_RG16F, GL_RG, GL_FLOAT, 0, 0);
++    m_motionVectorUVMap = std::make_shared<Renderer::TextureAttachment>(GL_RGBA32F, GL_RGBA, GL_FLOAT, 0, 0);
+     m_framebuffer.CreateColorAttachment(0, 0); // Main image 1
+     m_framebuffer.CreateColorAttachment(1, 0); // Main image 2
+ 
+--- a/src/libprojectM/MilkdropPreset/MilkdropShader.cpp
++++ b/src/libprojectM/MilkdropPreset/MilkdropShader.cpp
+@@ -411,6 +411,9 @@
+     found = program.rfind('}');
+     if (found != std::string::npos)
+     {
++        if (m_type == ShaderType::WarpShader && !std::getenv("WIDMO_UV_ONLY")) {
++            program.replace(int(found), 1, "_mv_tex_coords = float4(ret.xyz, 1.0); _return_value = float4(ret.xyz, 1.0); }\n");
++        } else
+         program.replace(int(found), 1, "_return_value = float4(ret.xyz, 1.0);\n"
+                                        "}\n");
+     }
