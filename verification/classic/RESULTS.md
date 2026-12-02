@@ -1,6 +1,6 @@
 # Original MilkDrop preset compatibility
 
-The [lum shader batch](shader-luminance/RESULTS.md) adds seven five-checkpoint matches. The [current ledger](shader-luminance/corpus.json) records 148 matched originals, 140 with measured visual differences and 264 import errors across the 552 pinned files.
+The [hue_shader batch](shader-hue/RESULTS.md) adds nine five-checkpoint matches. The [current ledger](shader-hue/corpus.json) records 157 matched originals, 147 with measured visual differences and 248 import errors across the 552 pinned files.
 
 The [sampler-coordinate follow-up](sampler-coordinates/RESULTS.md) measures the final two GPU preparation failures. The latest full collection comparison covers [scalar assignments and mixed-width interpolation](shader-conversions/RESULTS.md).
 

@@ -1,0 +1,8 @@
+MILKDROP_PRESET_VERSION=201
+PSVERSION_COMP=2
+[preset00]
+fWaveAlpha=0
+comp_1=`shader_body {
+comp_2=`float patch=step(0.02,uv.x)*step(uv.x,0.19)*step(0.02,uv.y)*step(uv.y,0.19);
+comp_3=`ret=lerp(hue_shader,frac(hue_shader*32),patch);
+comp_4=`}

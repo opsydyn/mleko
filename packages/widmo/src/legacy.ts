@@ -1,3 +1,4 @@
+import { fillHueCorners } from "./hue-shader";
 import { createAnalysis, fillFixture } from "@widmo/audio";
 import type { FrameInput, Stage } from "@widmo/webgpu";
 import { legacyGeometry } from "./legacy-geometry";
@@ -43,8 +44,8 @@ export function programmableMilk(
   );
   if ((v.b1n ?? 0) !== 0 || (v.b1x ?? 1) !== 1) throw new Error("Unsupported custom blur range");
   const geometry = legacyGeometry(preset),
-    warpShader = warp ? translateShader(warp) : undefined,
-    compShader = comp ? translateShader(comp) : undefined,
+    warpShader = warp ? translateShader(warp, "warp") : undefined,
+    compShader = comp ? translateShader(comp, "comp") : undefined,
     warpBlur = warpShader?.blurLevels ?? [],
     compBlur = compShader?.blurLevels ?? [],
     blur = Math.max(0, ...warpBlur, ...compBlur);
@@ -75,6 +76,9 @@ export function programmableMilk(
   const wrapOffset = /\bwrap\s*=/i.test(preset.text("per_frame").replace(/\/\/[^\n]*/g, ""))
     ? randomOffset + (usesRandom ? 8 : 0)
     : undefined;
+  const frameFloats = randomOffset + (usesRandom ? 8 : 0) + Number(wrapOffset !== undefined);
+  const hueOffset =
+    compShader && /\bm_hue_shader\b/.test(compShader.body) ? frameFloats : undefined;
   const stages: Stage[] = [
     ...(hasMotion ? [motionStage(geometry.floats)] : []),
     imageStage(
@@ -101,6 +105,9 @@ export function programmableMilk(
           compShader.imageUrl,
           compShader.usesNoise,
           compRandom ? randomOffset + 4 : undefined,
+          undefined,
+          undefined,
+          hueOffset,
         )
       : classicDisplay(v),
   ];
@@ -177,7 +184,7 @@ export function programmableMilk(
   };
   reset();
   const input: FrameInput = {
-    storageFloats: randomOffset + (usesRandom ? 8 : 0) + Number(wrapOffset !== undefined),
+    storageFloats: frameFloats + (hueOffset === undefined ? 0 : 12),
     uniformFloats: 4,
     reset,
     fill(tick, w, h, u, out) {
@@ -239,6 +246,7 @@ export function programmableMilk(
       u[0] = w;
       u[1] = h;
       u[2] = time;
+      if (hueOffset !== undefined) fillHueCorners(time, out, hueOffset);
       u[3] = f.decay! < 0.9999 ? Math.min(f.decay!, 0.9375) : f.decay!;
       const ax = Math.min(1, w / h),
         ay = Math.min(1, h / w),

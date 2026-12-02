@@ -115,6 +115,88 @@ test("exposes all four native aspect lanes in both shaders after a live resize",
   }
 });
 
+test("interpolates the native composite hue grid across position and time", async ({ page }) => {
+  await page.addInitScript(observeGpu);
+  await page.goto("/?probe&clock=manual");
+  const status = page.getByRole("status");
+  await expect(status).toHaveText("Ready");
+  await page.addStyleTag({
+    content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}",
+  });
+  await page
+    .getByLabel("MilkDrop preset")
+    .setInputFiles(
+      new URL("../../../verification/fixtures/shader-hue.milk", import.meta.url).pathname,
+    );
+  await expect(status).toHaveText("Loaded shader-hue.milk");
+  const adapter = await page.evaluate(() => window.widmoProbe.stats);
+  expect(adapter.adapter).toBeTruthy();
+  expect(adapter.fallback).toBe(false);
+  // Four corners, an asymmetric interior point and two points in the amplified interpolation patch.
+  const points = [
+    [0, 0],
+    [639, 0],
+    [0, 399],
+    [639, 399],
+    [421, 123],
+    [27, 22],
+    [41, 11],
+  ] as const;
+  for (const [tick, colors] of [
+    [
+      1,
+      [
+        [174, 255, 240],
+        [223, 255, 205],
+        [211, 244, 255],
+        [251, 255, 175],
+        [216, 254, 212],
+        [103, 235, 10],
+        [105, 245, 227],
+      ],
+    ],
+    [
+      60,
+      [
+        [186, 255, 226],
+        [201, 255, 218],
+        [195, 236, 255],
+        [255, 247, 184],
+        [208, 251, 217],
+        [112, 221, 140],
+        [114, 238, 109],
+      ],
+    ],
+    [
+      120,
+      [
+        [204, 255, 213],
+        [185, 255, 233],
+        [185, 231, 255],
+        [255, 239, 199],
+        [204, 249, 224],
+        [108, 212, 35],
+        [110, 233, 12],
+      ],
+    ],
+  ] as const) {
+    await page.evaluate((target) => {
+      while (window.widmoGraph.stats().tick < target) window.widmoGraph.step();
+    }, tick);
+    expect(await page.evaluate(() => window.widmoGraph.stats().tick)).toBe(tick);
+    const frame = PNG.sync.read(await page.locator("canvas").screenshot());
+    expect([frame.width, frame.height]).toEqual([640, 400]);
+    for (const [i, [x, y]] of points.entries()) {
+      const pixel = 4 * (y * frame.width + x);
+      for (const [channel, expected] of colors[i]!.entries())
+        expect(
+          Math.abs(frame.data[pixel + channel]! - expected),
+          `frame ${tick} at ${x},${y} channel ${channel}`,
+        ).toBeLessThanOrEqual(1);
+    }
+  }
+});
+
 test("matches native luminance weights and color mixes in warp and composite", async ({ page }) => {
   await page.addInitScript(observeGpu);
   await page.goto("/?probe&clock=manual");

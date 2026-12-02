@@ -1,3 +1,4 @@
+import { hueMesh, hueVertices } from "./hue-shader";
 import { milkNoisePixels } from "./milk-noise";
 import { waveformRasterY } from "./shaders";
 import type { Stage } from "@widmo/webgpu";
@@ -27,6 +28,7 @@ export function imageStage(
   randomOffset?: number,
   firstMain = "MAIN",
   wrapOffset?: number,
+  hueOffset?: number,
 ): Stage {
   const dynamicWrap = wrapOffset !== undefined;
   const repeatPlain =
@@ -63,7 +65,7 @@ export function imageStage(
     read: kind === "warp" ? "previous" : "current",
     ...(useBlur ? { auxiliary: levels.map((level) => blurTarget(level)) } : {}),
     ...(useBlur && kind === "warp" ? { auxiliaryFrame: "previous" as const } : {}),
-    vertices: kind === "warp" ? 32 * 24 * 6 : 3,
+    vertices: kind === "warp" ? 32 * 24 * 6 : hueOffset === undefined ? 3 : hueVertices,
     code:
       bindings +
       aux +
@@ -96,10 +98,10 @@ export function imageStage(
             : "",
         )
         .join("\n") +
-      (kind === "warp" ? mesh : fullscreen) +
+      (kind === "warp" ? mesh : hueOffset === undefined ? fullscreen : hueMesh(hueOffset)) +
       `
  fn sampleMain(uv:vec2f)->vec3f{return ${mainSample("MAIN")}.rgb${useBlur ? "*data[32]" : ""};}
- @fragment fn fragment(v:V)->@location(0) vec4f {
+ @fragment fn fragment(v:${hueOffset === undefined ? "V" : "HueVertex"})->@location(0) vec4f {${hueOffset === undefined ? "" : "let m_hue_shader=v.hue;"}
  let m_texsize_noise_lq=vec4f(256.,256.,1./256.,1./256.);var m_uv=v.uv${kind === "comp" ? "+.5/params.xy" : ""};let m_uv_orig=v.orig;let m_texsize=vec4f(params.xy,1./params.xy);let m_time=params.z;${aspect}
  ${randomOffset === undefined ? "" : `let m_rand_frame=vec4f(data[${randomOffset}],data[${randomOffset + 1}],data[${randomOffset + 2}],data[${randomOffset + 3}]);`}
  ${q}

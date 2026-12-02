@@ -21,7 +21,7 @@ const functions: Readonly<Record<string, string>> = {
 const textureCatalog = new Map([
   ["sampler_cells", new URL("../assets/cells.jpg", import.meta.url).href],
 ]);
-export function translateShader(source: string) {
+export function translateShader(source: string, stage: "warp" | "comp" = "comp") {
   const clean = source.replace(/\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)/g, (comment) => {
     if (comment.startsWith("/*") && (comment.length < 4 || !comment.endsWith("*/")))
       throw new Error("Unterminated shader comment");
@@ -60,6 +60,7 @@ export function translateShader(source: string) {
     "rand_frame",
     ...Array.from({ length: 32 }, (_, i) => "q" + (i + 1)),
   ]);
+  if (stage === "comp") locals.add("hue_shader");
   const widths = new Map([
     ["ret", 3],
     ["uv", 2],

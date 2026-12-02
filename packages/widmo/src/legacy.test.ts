@@ -337,3 +337,25 @@ it("lowers lum with projectM weights, vector promotion and a scalar result", () 
   expect(lower("texsize")).toContain("dot(m_texsize,vec4f(0.32,0.49,0.29,0.))");
   for (const expr of ["", "ret,1", "ret,"]) expect(() => lower(expr)).toThrow();
 });
+
+it("interpolates hue_shader on the composite grid with reproducible corner colors", () => {
+  const scene = (stage: string, expr: string) =>
+    programmableMilk("[preset00]\n" + stage + "_1=`shader_body {ret=" + expr + ";}");
+  const hue = scene("comp", "hue_shader");
+  const plain = scene("comp", "0");
+  expect(() => scene("warp", "hue_shader")).toThrow("Unsupported shader symbol hue_shader");
+  expect(hue.stages.at(-1)?.vertices).toBe(30 * 22 * 6);
+  expect(plain.stages.at(-1)?.vertices).toBe(3);
+  expect(hue.input.storageFloats).toBe(plain.input.storageFloats + 12);
+  const storage = new Float32Array(hue.input.storageFloats);
+  const colors = (tick: number) => {
+    hue.input.fill(tick, 640, 400, new Float32Array(4), storage);
+    return [...storage.slice(-12)];
+  };
+  const first = colors(0);
+  for (const [index, value] of [0.8735154, 0.6839196, 0.9839382, 0.8265635].entries())
+    expect(first[3 * index]).toBeCloseTo(value, 5);
+  expect(colors(1)).not.toEqual(first);
+  hue.input.reset?.();
+  expect(colors(0)).toEqual(first);
+});
