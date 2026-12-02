@@ -108,3 +108,12 @@ export const clockHeard = (clock: ClockState, message: MidiMessage, at: number):
     Match.tag("Stop", () => stood({ ...clock, running: false, idle: 0 })),
     Match.orElse(() => ({ clock, beat: undefined })),
   );
+
+/** How long a running clock may send nothing, in milliseconds, before it is taken to be gone. */
+export const clockSilence = 500;
+/**
+ * Whether `clock` has gone: it was running, and no tick has come for `since` milliseconds.
+ * A stopped clock is not gone, because many machines send no clock while stopped.
+ */
+export const clockQuiet = (clock: ClockState, since: number) =>
+  clock.running && clock.times.length > 0 && since > clockSilence;

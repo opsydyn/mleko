@@ -474,10 +474,23 @@ const played = (wired: Wired, bytes: ReadonlyArray<number>) => {
   return { fields: { router, values, cues, killed }, commands };
 };
 // The tempo fader that brings a deck to `bpm`, as far as the fader goes.
-const tempoFor = (side: Side, bpm: number) => {
-  const wanted = (bpm / baseBpm[side] - 1) * 100;
-  return Math.round(Math.min(8, Math.max(-8, wanted)) * 100) / 100;
-};
+const tempoReach = 8;
+const tempoWanted = (side: Side, bpm: number) => (bpm / baseBpm[side] - 1) * 100;
+const tempoFor = (side: Side, bpm: number) =>
+  Math.round(Math.min(tempoReach, Math.max(-tempoReach, tempoWanted(side, bpm))) * 100) / 100;
+// The decks whose tempo fader cannot bring them to `bpm`. Half a hundredth is rounding.
+const beyond = (bpm: number) =>
+  sides.filter((side) => Math.abs(tempoWanted(side, bpm)) > tempoReach + 0.005);
+const reachText = (out: ReadonlyArray<Side>, bpm: number) =>
+  `Deck ${out.join(" and ")} cannot reach ${bpm.toFixed(1)} · beyond ±${tempoReach}%`;
+// Said while sync is on and the clock is too far from a deck for its fader.
+const outOfReach = (sync: boolean, clock: Clock) =>
+  Option.fromUndefinedOr(clock.bpm).pipe(
+    Option.filter(() => sync),
+    Option.map((bpm) => ({ bpm, out: beyond(bpm) })),
+    Option.filter(({ out }) => out.length > 0),
+    Option.map(({ bpm, out }) => reachText(out, bpm)),
+  );
 // Both decks brought to the clock's tempo. A hardware fader taught to a tempo no longer
 // has it, and must come and catch it again.
 const matched = (wired: Wired, bpm: number) => {
@@ -498,7 +511,7 @@ const following = (wired: Wired, sync: boolean, clock: Clock | undefined) =>
   );
 const clockedBy = (wired: Wired, clock: Clock) => {
   const { values, router } = following(wired, wired.sync, clock);
-  return { fields: { clock, values, router }, commands: [] };
+  return { fields: { clock, clockLost: false, values, router }, commands: [] };
 };
 const syncToggled = (wired: Wired) => {
   const sync = !wired.sync;
@@ -530,6 +543,7 @@ const heardFrom = (wired: Wired, event: MidiEvent) =>
     Match.tag("Refused", ({ reason }) => told({ midi: "Refused", note: reason })),
     Match.tag("Unsupported", () => told({ midi: "Unsupported" })),
     Match.tag("Received", ({ bytes }) => played(wired, bytes)),
+    Match.tag("Unclocked", () => ({ fields: { clock: undefined, clockLost: true }, commands: [] })),
     Match.tag("Clocked", ({ bpm, beat, lit, running }) =>
       clockedBy(wired, { bpm, beat, lit, running }),
     ),
@@ -543,6 +557,7 @@ const toggled = (state: MidiState) =>
       ports: [],
       learning: false,
       clock: undefined,
+      clockLost: false,
     })),
   );
 // Leaving learn mode also stops waiting for a controller.
@@ -556,6 +571,7 @@ type Wiring = Wired & {
   readonly ports: ReadonlyArray<string>;
   readonly note: string;
   readonly unkept: boolean;
+  readonly clockLost: boolean;
 };
 // The port is asked for, and kept, only while MIDI is wanted and not refused.
 const portWanted = (state: MidiState) => state === "Asking" || state === "On";
@@ -633,9 +649,20 @@ const port = (h: Html.H<Message>, wiring: Wiring) =>
     ],
   });
 // A clock, once one is heard: its lamp, its tempo, and the way to follow it.
+const reachNote = (h: Html.H<Message>, sync: boolean, clock: Clock) =>
+  Option.match(outOfReach(sync, clock), {
+    onNone: () => [],
+    onSome: (text) => [h.span.key("reach").attr("role", "status").children(text)],
+  });
+// A clock that went without saying stop: said until MIDI is turned off or one comes back.
+const lostNote = (h: Html.H<Message>, lost: boolean) =>
+  Bool.match(lost, {
+    onFalse: () => [],
+    onTrue: () => [h.span.key("lost").attr("role", "status").children("Clock lost")],
+  });
 const clockControls = (h: Html.H<Message>, wiring: Wiring) =>
   Option.match(Option.fromUndefinedOr(wiring.clock), {
-    onNone: () => [],
+    onNone: () => lostNote(h, wiring.clockLost),
     onSome: (clock) => [
       h.span
         .key("beat")
@@ -643,6 +670,7 @@ const clockControls = (h: Html.H<Message>, wiring: Wiring) =>
         .children(Pilot(h, { on: clock.lit })),
       h.span.key("clock").children(clockText(clock)),
       toggle(h, "Sync", wiring.sync, Message.Synced()),
+      ...reachNote(h, wiring.sync, clock),
     ],
   });
 const midiStrip = (h: Html.H<Message>, wiring: Wiring) =>
@@ -682,6 +710,7 @@ const Deck = Html.component({
     // Whether the decks keep the tempo of a clock from outside, and that clock.
     sync: Schema.Boolean,
     clock: Schema.UndefinedOr(Clock),
+    clockLost: Schema.Boolean,
     // Storage refused what was taught, so a reload will lose it.
     unkept: Schema.Boolean,
     router: Router,
@@ -706,6 +735,7 @@ const Deck = Html.component({
       learning: false,
       sync: false,
       clock: undefined,
+      clockLost: false,
       unkept: false,
       router: emptyRouter,
     }).run(recall),

@@ -92,7 +92,8 @@ provide `KeyValueStore.layerMemory` instead.
 
 The port also keeps time with another machine. Clock ticks never arrive as `Received`: the
 port counts them and reports `Clocked`, with the tempo, the beat, whether the beat's light is
-on, and whether the transport is running. `clockHeard` and `clockTempo` do the counting, if you
+on, and whether the transport is running. A running clock that goes quiet for half a second
+without saying stop, as when a cable is pulled, is reported as `Unclocked`. `clockHeard` and `clockTempo` do the counting, if you
 have MIDI from somewhere other than the port.
 
 ## Limits

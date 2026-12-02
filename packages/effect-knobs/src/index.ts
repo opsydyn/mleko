@@ -110,6 +110,8 @@ export {
 } from "./midi-memory.ts";
 export {
   clockHeard,
+  clockQuiet,
+  clockSilence,
   clockTempo,
   emptyClock,
   type ClockBeat,

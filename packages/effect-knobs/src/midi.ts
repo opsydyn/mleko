@@ -2,7 +2,7 @@ import { Mount, UiSchema } from "effect/ui";
 import { Boolean as Bool, Effect, Match, Option, Queue, Schema, Stream } from "effect";
 
 import { attempt, given } from "./decide.ts";
-import { clockHeard, emptyClock } from "./midi-clock.ts";
+import { clockHeard, clockQuiet, clockSilence, emptyClock } from "./midi-clock.ts";
 import { listening } from "./press.ts";
 
 // MIDI for the controls: a hardware controller's knobs and faders moving the ones on
@@ -396,6 +396,8 @@ export const MidiEvent = UiSchema.TaggedEnum({
     lit: Schema.Boolean,
     running: Schema.Boolean,
   },
+  // A running clock stopped arriving without saying stop, as when a cable is pulled.
+  Unclocked: {},
   Refused: { reason: Schema.String },
   Unsupported: {},
 });
@@ -423,9 +425,12 @@ const received = (access: MIDIAccess) =>
       let clock = emptyClock;
       // Clock, transport and active sensing come many times a second. They are counted
       // here, and only what the count has to tell goes on.
+      // When the last clock byte came, by this machine's own time, for noticing silence.
+      let lastHeard = 0;
       const keepTime = (data: Uint8Array, at: number) => {
         const heard = clockHeard(clock, parse(data), at);
         clock = heard.clock;
+        lastHeard = performance.now();
         return Option.map(Option.fromUndefinedOr(heard.beat), (beat) =>
           Queue.offerUnsafe(queue, MidiEvent.Clocked(beat)),
         );
@@ -461,9 +466,20 @@ const received = (access: MIDIAccess) =>
           onFalse: () => announce(event, names),
         });
       };
+      const forget = () => {
+        clock = emptyClock;
+        Queue.offerUnsafe(queue, MidiEvent.Unclocked());
+      };
+      const listen = () =>
+        Bool.match(clockQuiet(clock, performance.now() - lastHeard), {
+          onTrue: forget,
+          onFalse: () => undefined,
+        });
+      const listener = setInterval(listen, clockSilence / 2);
       changed();
       access.addEventListener("statechange", changed);
       return () => {
+        clearInterval(listener);
         access.removeEventListener("statechange", changed);
         heard.forEach((input) => input.removeEventListener("midimessage", hear));
       };

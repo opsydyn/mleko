@@ -3,6 +3,8 @@ import { Effect, Fiber, Schema, Stream } from "effect";
 
 import {
   clockHeard,
+  clockQuiet,
+  clockSilence,
   clockTempo,
   emptyClock,
   type ClockBeat,
@@ -193,5 +195,71 @@ it.effect("reports a clock as its beats, not as fifty messages a second", () =>
     expect(after[3]).toMatchObject({ _tag: "Clocked", beat: 2, lit: true, running: true });
     expect((after[3] as { bpm?: number }).bpm).toBeCloseTo(120, 6);
     expect(after[4]).toEqual({ _tag: "Received", bytes: [0xb0, 7, 64] });
+  }),
+);
+
+it("takes a running clock to be gone once its ticks have stopped for half a second", () => {
+  const running = ticking(fresh(), 120, 24).clock;
+  expect(clockQuiet(running, 100)).toBe(false);
+  expect(clockQuiet(running, clockSilence)).toBe(false);
+  expect(clockQuiet(running, clockSilence + 1)).toBe(true);
+  // A clock that never came has not gone.
+  expect(clockQuiet(emptyClock, 10_000)).toBe(false);
+  // Many machines stop sending the clock when they stop: that is not a pulled cable.
+  const stopped = hear(ticking(fresh(), 120, 24), stop).clock;
+  expect(clockQuiet(stopped, 10_000)).toBe(false);
+});
+
+const pause = (ms: number) =>
+  Effect.promise(() => new Promise<void>((done) => setTimeout(done, ms)));
+it.effect("says once when a running clock goes quiet, and hears it again if it comes back", () =>
+  Effect.gen(function* () {
+    const keys = port("Keys");
+    const events: Array<MidiEvent> = [];
+    const reading = yield* Effect.forkChild(
+      Stream.runForEach(
+        midiEvents(() => Promise.resolve(access(keys)), Stream.empty),
+        (event) => Effect.sync(() => events.push(event)),
+      ),
+    );
+    yield* settle;
+    Array.from({ length: 7 }, (_, index) => keys.sayAt([0xf8], 1000 + index * gap(120)));
+    yield* pause(clockSilence + 600);
+    expect(events.map((event) => event._tag)).toEqual([
+      "Opened",
+      "Clocked",
+      "Clocked",
+      "Unclocked",
+    ]);
+    // It starts over: the next tick is the top of beat one, with no tempo yet.
+    keys.sayAt([0xf8], 9000);
+    yield* settle;
+    expect(events.at(-1)).toEqual({
+      _tag: "Clocked",
+      bpm: undefined,
+      beat: 1,
+      lit: true,
+      running: true,
+    });
+    yield* Fiber.interrupt(reading);
+  }),
+);
+
+it.effect("does not call a stopped clock gone", () =>
+  Effect.gen(function* () {
+    const keys = port("Keys");
+    const events: Array<MidiEvent> = [];
+    const reading = yield* Effect.forkChild(
+      Stream.runForEach(
+        midiEvents(() => Promise.resolve(access(keys)), Stream.empty),
+        (event) => Effect.sync(() => events.push(event)),
+      ),
+    );
+    yield* settle;
+    keys.sayAt([0xf8], 1000);
+    keys.sayAt([0xfc], 1010);
+    yield* pause(clockSilence + 600);
+    yield* Fiber.interrupt(reading);
+    expect(events.map((event) => event._tag)).toEqual(["Opened", "Clocked", "Clocked"]);
   }),
 );
