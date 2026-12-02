@@ -7,8 +7,12 @@ import {
   Badge,
   Cabinet,
   coverings,
+  Feet,
+  feetKinds,
   Grille,
   grilles,
+  Handle,
+  handles,
   hardwares,
   kitNames,
   kits,
@@ -16,8 +20,10 @@ import {
   Legend,
   letterings,
   Panel,
+  Pilot,
   StepRow,
   trims,
+  Valve,
 } from "@opsydyn/effect-knobs";
 
 import { replaced, spelled, within } from "./decide";
@@ -30,6 +36,11 @@ const shelf = Style.make({
   alignItems: "start",
 });
 const stand = Style.make({ display: "grid", gap: "10px" });
+// Room above for a handle and below for feet, which stand outside the cabinet.
+const stood = Style.make({ marginTop: "22px", marginBottom: "8px" });
+const top = Style.make({ display: "flex", alignItems: "center", gap: "12px" });
+const wide = Style.make({ flex: "1", minWidth: "0" });
+const lampWell = Style.make({ display: "grid", placeItems: "center", width: "26px", flex: "none" });
 const caption = Style.make({ fontSize: "12px", color: "#8d8f8a" });
 const controls = Style.make({ display: "flex", alignItems: "center", gap: "16px" });
 const knobBox = Style.make({ width: "56px", flex: "none" });
@@ -85,6 +96,8 @@ const Message = UiSchema.TaggedEnum({
   Trimmed: { trim: Schema.Literals(trims) },
   Lettered: { lettering: Schema.Literals(letterings) },
   Fitted: { hardware: Schema.Literals(hardwares) },
+  Handled: { handle: Schema.Literals(handles) },
+  Footed: { feet: Schema.Literals(feetKinds) },
 });
 
 const Mods = Html.component({
@@ -98,6 +111,8 @@ const Mods = Html.component({
     trim: Schema.Literals(trims),
     lettering: Schema.Literals(letterings),
     hardware: Schema.Literals(hardwares),
+    handle: Schema.Literals(handles),
+    feet: Schema.Literals(feetKinds),
   }),
 }).make({
   init: () => ({
@@ -109,6 +124,8 @@ const Mods = Html.component({
     trim: "Piping" as const,
     lettering: "Plate" as const,
     hardware: "Screws" as const,
+    handle: "Strap" as const,
+    feet: "Rubber" as const,
   }),
   update: {
     Driven: ($, { drive }) => $.evolve({ drive }),
@@ -118,6 +135,8 @@ const Mods = Html.component({
     Trimmed: ($, { trim }) => $.evolve({ trim }),
     Lettered: ($, { lettering }) => $.evolve({ lettering }),
     Fitted: ($, { hardware }) => $.evolve({ hardware }),
+    Handled: ($, { handle }) => $.evolve({ handle }),
+    Footed: ($, { feet }) => $.evolve({ feet }),
   },
   view: (h, model) => {
     const pick = <A extends string>(
@@ -166,31 +185,42 @@ const Mods = Html.component({
             .key(kit)
             .pipe(css(stand))
             .children(
-              Cabinet(h, { label: titles[kit], kit }).children(
-                Grille(h, { kit, drive: model.drive }).children(Badge(h, { text: "Widmo", kit })),
-                Panel(h, {
-                  label: `${titles[kit]} controls`,
-                  colourway: kits[kit].colourway,
-                  finish: kits[kit].finish,
-                })
-                  .pipe(css(slim))
-                  .children(
-                    h.div.pipe(css(controls)).children(
-                      drive(kit),
-                      h.div.pipe(css(steps)).children(
-                        StepRow(h, {
-                          key: kit,
-                          props: {
-                            label: `${titles[kit]} pattern`,
-                            steps: model.steps,
-                            playing: -1,
-                          },
-                          onEmit: ({ index, on }) => Message.Stepped({ index, on }),
-                        }),
+              Cabinet(h, { label: titles[kit], kit })
+                .pipe(css(stood))
+                .children(
+                  Handle(h, { kit }),
+                  Feet(h, { kit }),
+                  h.div.pipe(css(top)).children(
+                    // Lit past half way, where a real one would be lit on the beat.
+                    h.span.pipe(css(lampWell)).children(Pilot(h, { on: model.drive > 0.5 })),
+                    Grille(h, { kit, drive: model.drive })
+                      .pipe(css(wide))
+                      .children(Badge(h, { text: "Widmo", kit })),
+                    Valve(h, { glow: model.drive }),
+                  ),
+                  Panel(h, {
+                    label: `${titles[kit]} controls`,
+                    colourway: kits[kit].colourway,
+                    finish: kits[kit].finish,
+                  })
+                    .pipe(css(slim))
+                    .children(
+                      h.div.pipe(css(controls)).children(
+                        drive(kit),
+                        h.div.pipe(css(steps)).children(
+                          StepRow(h, {
+                            key: kit,
+                            props: {
+                              label: `${titles[kit]} pattern`,
+                              steps: model.steps,
+                              playing: -1,
+                            },
+                            onEmit: ({ index, on }) => Message.Stepped({ index, on }),
+                          }),
+                        ),
                       ),
                     ),
-                  ),
-              ),
+                ),
               h.span.pipe(css(caption)).children(titles[kit]),
             ),
         ),
@@ -204,17 +234,23 @@ const Mods = Html.component({
             Message.Lettered({ lettering }),
           ),
           pick("Hardware", hardwares, model.hardware, (hardware) => Message.Fitted({ hardware })),
+          pick("Handle", handles, model.handle, (handle) => Message.Handled({ handle })),
+          pick("Feet", feetKinds, model.feet, (feet) => Message.Footed({ feet })),
         ),
         Cabinet(h, {
           label: "Your own",
           covering: model.covering,
           trim: model.trim,
           hardware: model.hardware,
-        }).children(
-          Grille(h, { pattern: model.grille, drive: model.drive }).children(
-            Badge(h, { text: "Your name", lettering: model.lettering }),
+        })
+          .pipe(css(stood))
+          .children(
+            Handle(h, { kind: model.handle }),
+            Feet(h, { kind: model.feet }),
+            Grille(h, { pattern: model.grille, drive: model.drive }).children(
+              Badge(h, { text: "Your name", lettering: model.lettering }),
+            ),
           ),
-        ),
       ),
     );
   },

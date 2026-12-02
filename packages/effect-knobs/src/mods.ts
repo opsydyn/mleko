@@ -18,11 +18,16 @@ export const grilles = ["Weave", "Mesh", "Vents", "Perforated", "Glass"] as cons
 export const trims = ["Piping", "Stripe", "Extrusion", "Cheeks", "Bezel"] as const;
 export const letterings = ["Plate", "Print", "Stencil", "Enamel", "Etched"] as const;
 export const hardwares = ["Corners", "Screws", "Balls", "Hex"] as const;
+// A handle and feet stand outside the cabinet's box, and a kit may have neither.
+export const handles = ["None", "Strap", "Bar"] as const;
+export const feetKinds = ["None", "Rubber", "Glide"] as const;
 export type Covering = (typeof coverings)[number];
 export type GrillePattern = (typeof grilles)[number];
 export type Trim = (typeof trims)[number];
 export type Lettering = (typeof letterings)[number];
 export type Hardware = (typeof hardwares)[number];
+export type HandleKind = (typeof handles)[number];
+export type FeetKind = (typeof feetKinds)[number];
 
 export const kitNames = [
   "Stack",
@@ -41,6 +46,8 @@ export interface KitPieces {
   readonly trim: Trim;
   readonly lettering: Lettering;
   readonly hardware: Hardware;
+  readonly handle: HandleKind;
+  readonly feet: FeetKind;
   readonly colourway: Colourway;
   readonly finish: Finish;
 }
@@ -53,6 +60,8 @@ export const kits: Readonly<Record<Kit, KitPieces>> = {
     trim: "Piping",
     lettering: "Plate",
     hardware: "Corners",
+    handle: "Strap",
+    feet: "Rubber",
     colourway: "Cream",
     finish: "Brushed",
   },
@@ -63,6 +72,8 @@ export const kits: Readonly<Record<Kit, KitPieces>> = {
     trim: "Stripe",
     lettering: "Print",
     hardware: "Screws",
+    handle: "None",
+    feet: "Rubber",
     colourway: "Graphite",
     finish: "Matte",
   },
@@ -73,6 +84,8 @@ export const kits: Readonly<Record<Kit, KitPieces>> = {
     trim: "Extrusion",
     lettering: "Stencil",
     hardware: "Balls",
+    handle: "Bar",
+    feet: "None",
     colourway: "Signal",
     finish: "Satin",
   },
@@ -83,6 +96,8 @@ export const kits: Readonly<Record<Kit, KitPieces>> = {
     trim: "Cheeks",
     lettering: "Print",
     hardware: "Screws",
+    handle: "None",
+    feet: "Rubber",
     colourway: "Ash",
     finish: "Matte",
   },
@@ -93,6 +108,8 @@ export const kits: Readonly<Record<Kit, KitPieces>> = {
     trim: "Bezel",
     lettering: "Enamel",
     hardware: "Corners",
+    handle: "Strap",
+    feet: "Rubber",
     colourway: "Teal",
     finish: "Satin",
   },
@@ -103,6 +120,8 @@ export const kits: Readonly<Record<Kit, KitPieces>> = {
     trim: "Bezel",
     lettering: "Etched",
     hardware: "Hex",
+    handle: "None",
+    feet: "Glide",
     colourway: "Silver",
     finish: "Brushed",
   },
@@ -577,3 +596,209 @@ export const Badge = <M>(
     .pipe(css(badge, letteringStyles[lettering]))
     .children(options.text);
 };
+
+const outside = {
+  position: "absolute",
+  pointerEvents: "none",
+} as const;
+const handle = Style.make({
+  ...outside,
+  bottom: "100%",
+  left: "50%",
+  transform: "translateX(-50%)",
+  boxSizing: "border-box",
+  borderBottom: "0",
+});
+// The fixing at each end of a handle, standing on the cabinet's top edge.
+const ends = (colour: string) =>
+  ({
+    content: '""',
+    position: "absolute",
+    bottom: "0",
+    width: "14px",
+    height: "6px",
+    borderRadius: "2px 2px 0 0",
+    background: colour,
+    boxShadow: "inset 0 1px 0 rgb(255 255 255 / 0.5), 0 0 0 1px rgb(0 0 0 / 0.6)",
+  }) as const;
+const brass = "linear-gradient(180deg, #f1dc98, #9a7b2c)";
+const steel = "linear-gradient(180deg, #e3e5e8, #7d8086)";
+const handleStyles: Readonly<Record<HandleKind, Style.Style>> = {
+  None: Style.make({ display: "none" }),
+  // A strap, seen edge on: it bows up from a brass end cap either side.
+  Strap: Style.make({
+    display: "block",
+    width: "min(34%, 190px)",
+    height: "15px",
+    border: "5px solid #1b1b1e",
+    borderRadius: "50% 50% 0 0 / 100% 100% 0 0",
+    filter: "drop-shadow(0 -1px 0 rgb(255 255 255 / 0.12))",
+  }).pipe(
+    Style.when(When.before, { ...ends(brass), left: "-12px" }),
+    Style.when(When.after, { ...ends(brass), right: "-12px" }),
+  ),
+  // A steel bar on two posts.
+  Bar: Style.make({
+    display: "block",
+    width: "min(28%, 160px)",
+    height: "13px",
+    border: "4px solid",
+    borderColor: "#e3e5e8 #a3a6ac",
+    borderRadius: "5px 5px 0 0",
+  }).pipe(
+    Style.when(When.before, { ...ends(steel), left: "-9px" }),
+    Style.when(When.after, { ...ends(steel), right: "-9px" }),
+  ),
+};
+
+const foot = (body: string) => {
+  const drawn = picture(36, 8, body);
+  return {
+    display: "block",
+    backgroundImage: `${drawn}, ${drawn}`,
+    backgroundRepeat: "no-repeat",
+    backgroundPosition: "left 26px top, right 26px top",
+  } as const;
+};
+const feet = Style.make({ ...outside, top: "100%", left: "0", right: "0", height: "8px" });
+const feetStyles: Readonly<Record<FeetKind, Style.Style>> = {
+  None: Style.make({ display: "none" }),
+  Rubber: Style.make(
+    foot(
+      `<path d='M0 0H36V4Q36 8 32 8H4Q0 8 0 4Z' fill='#0b0b0c'/><path d='M1 1H35' stroke='#3a3a3e' stroke-width='1'/>`,
+    ),
+  ),
+  // A turned metal foot: a wide flange, and a narrower disc that meets the shelf.
+  Glide: Style.make(
+    foot(
+      `<linearGradient id='g' x1='0' y1='0' x2='1' y2='0'><stop offset='0' stop-color='#8a8d93'/><stop offset='.35' stop-color='#f0f1f2'/><stop offset='1' stop-color='#6d7076'/></linearGradient>` +
+        `<path d='M3 0H33V3H28V8H8V3H3Z' fill='url(#g)' stroke='#1b1c1e' stroke-width='.6'/>`,
+    ),
+  ),
+};
+
+/** A carrying handle on the cabinet's top edge. Put it inside the `Cabinet` it belongs to. */
+export const Handle = <M>(
+  h: Html.H<M>,
+  options: { readonly kit?: Kit | undefined; readonly kind?: HandleKind | undefined },
+) => {
+  const kind = options.kind ?? kits[options.kit ?? firstKit].handle;
+  return h.span
+    .attr("aria-hidden", "true")
+    .attr("data-mod-handle", kind)
+    .pipe(css(handle, handleStyles[kind]));
+};
+
+/** Feet under the cabinet's bottom edge. Put them inside the `Cabinet` they belong to. */
+export const Feet = <M>(
+  h: Html.H<M>,
+  options: { readonly kit?: Kit | undefined; readonly kind?: FeetKind | undefined },
+) => {
+  const kind = options.kind ?? kits[options.kit ?? firstKit].feet;
+  return h.span
+    .attr("aria-hidden", "true")
+    .attr("data-mod-feet", kind)
+    .pipe(css(feet, feetStyles[kind]));
+};
+
+// How hard the valves are working, from idle at 0 to full at 1, bound per render.
+const glow = Var.number("mod-glow", { fallback: "0" });
+const valve = Style.make({
+  display: "inline-flex",
+  alignItems: "flex-end",
+  justifyContent: "center",
+  gap: "7px",
+  padding: "7px 12px 0",
+  height: "44px",
+  boxSizing: "border-box",
+  borderRadius: "6px",
+  overflow: "hidden",
+  pointerEvents: "none",
+  background: "linear-gradient(180deg, #0a0706, #050303)",
+  boxShadow:
+    "inset 0 3px 7px rgb(0 0 0 / 0.9), inset 0 0 0 1px rgb(0 0 0 / 0.7), 0 1px 0 rgb(255 255 255 / 0.07)",
+});
+// One valve: a glass envelope, with the heater alight low down inside it. A valve that
+// is switched on glows a little at rest, and more the harder it is driven.
+const tube = Style.make({
+  width: "15px",
+  height: "33px",
+  borderRadius: "7px 7px 2px 2px",
+  backgroundImage: `linear-gradient(90deg, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.02) 38%, rgb(255 255 255 / 0.09) 82%, rgb(255 255 255 / 0.02)), radial-gradient(ellipse 70% 55% at 50% 72%, rgb(255 150 50 / calc(0.3 + ${glow} * 0.7)), rgb(255 90 20 / calc(0.08 + ${glow} * 0.3)) 55%, transparent 80%), linear-gradient(180deg, #1c1614, #0d0a09)`,
+  boxShadow: `0 0 calc(3px + ${glow} * 12px) rgb(255 120 30 / calc(0.12 + ${glow} * 0.5)), inset 0 0 0 1px rgb(255 255 255 / 0.08)`,
+});
+
+/**
+ * A window onto the valves, as decoration. `glow` is a level from the music, 0 to 1:
+ * they are lit a little at rest and burn brighter with it.
+ */
+export const Valve = <M>(
+  h: Html.H<M>,
+  options: { readonly glow?: number | undefined; readonly count?: number | undefined },
+) => {
+  const count = Math.max(1, Math.round(options.count ?? 2));
+  const level = Math.round(excursion(options.glow ?? 0) * 1000) / 1000;
+  return h.span
+    .attr("aria-hidden", "true")
+    .attr("data-mod-valve", `${count}`)
+    .pipe(css(valve, Var.bind(glow, level)))
+    .children(
+      Array.from({ length: count }, (_, at) =>
+        h.span.key(`${at}`).attr("data-mod-tube", "").pipe(css(tube)),
+      ),
+    );
+};
+
+/**
+ * Whether a lamp keeping time is lit `seconds` into a track at `bpm`: on the beat, and
+ * for `share` of the way to the next. Dark when there is no tempo or no time to go by.
+ */
+export const beatLit = (seconds: number, bpm: number, share = 0.25): boolean =>
+  Bool.match(Number.isFinite(seconds) && Number.isFinite(bpm) && bpm > 0, {
+    onTrue: () => {
+      const beats = (seconds * bpm) / 60;
+      // Rounded to a millionth of a beat, so a beat that lands on the line counts as on it.
+      const into = Math.round((beats - Math.floor(beats)) * 1e6) / 1e6;
+      return into % 1 < share;
+    },
+    onFalse: () => false,
+  });
+
+// The lamp's colour when lit: the red of a mains indicator unless the caller says.
+const jewel = Var.string("mod-pilot", { fallback: "#ff4a3a" });
+const pilot = Style.make({
+  display: "inline-block",
+  flex: "none",
+  width: "16px",
+  height: "16px",
+  borderRadius: "50%",
+  pointerEvents: "none",
+  // A faceted lens in a chrome bezel. Unlit, the jewel still shows its colour.
+  backgroundImage: `repeating-conic-gradient(from 0deg, rgb(255 255 255 / 0.1) 0 30deg, rgb(0 0 0 / 0.16) 30deg 60deg), radial-gradient(circle at 42% 36%, color-mix(in srgb, ${jewel} 42%, #1a1a1c), color-mix(in srgb, ${jewel} 16%, #060607))`,
+  boxShadow:
+    "0 0 0 2px #1a1b1d, 0 0 0 3.5px #c9ccd1, 0 0 0 4.5px #55585e, 0 2px 3px 4px rgb(0 0 0 / 0.6)",
+}).pipe(
+  Style.when(When.motionSafe, { transition: "box-shadow 60ms linear" }),
+  Style.when(When.data("lit"), {
+    backgroundImage: `repeating-conic-gradient(from 0deg, rgb(255 255 255 / 0.22) 0 30deg, rgb(0 0 0 / 0.08) 30deg 60deg), radial-gradient(circle at 42% 36%, #ffffff, ${jewel} 45%, color-mix(in srgb, ${jewel} 60%, #000000))`,
+    boxShadow: `0 0 0 2px #1a1b1d, 0 0 0 3.5px #c9ccd1, 0 0 0 4.5px #55585e, 0 0 14px 4px ${jewel}`,
+  }),
+);
+
+/** A jewelled pilot lamp, as decoration. Light it on the beat with `beatLit`. */
+export const Pilot = <M>(
+  h: Html.H<M>,
+  options: { readonly on: boolean; readonly color?: string | undefined },
+) =>
+  h.span
+    .attr("aria-hidden", "true")
+    .attr("data-mod-pilot", "")
+    .attr("data-lit", present(options.on))
+    .pipe(
+      css(
+        pilot,
+        Option.getOrUndefined(
+          Option.map(Option.fromUndefinedOr(options.color), (colour) => Var.bind(jewel, colour)),
+        ),
+      ),
+    );

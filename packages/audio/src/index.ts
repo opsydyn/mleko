@@ -177,3 +177,4 @@ export function createAnalysis() {
 export { levelGain, localTrack } from "./local-track";
 export { estimateBpm } from "./tempo";
 export { openLineIn, type LineIn, type LineInFailure } from "./line-in";
+export { lowBand } from "./band";

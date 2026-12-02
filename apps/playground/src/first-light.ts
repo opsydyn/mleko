@@ -19,6 +19,7 @@ import {
   estimateBpm,
   levelGain,
   localTrack,
+  lowBand,
   openLineIn,
   type LineIn,
   type LineInFailure,
@@ -28,10 +29,13 @@ import traceUrl from "../../../verification/reference/signals.f32?url";
 import platterUrl from "../../../packages/audio/src/platter-processor.ts?worker&url";
 import {
   Badge,
+  beatLit,
   Cabinet,
   envelope,
   Fader,
+  Feet,
   Grille,
+  Handle,
   holdPeak,
   Icon,
   JogWheel,
@@ -44,7 +48,9 @@ import {
   Meter,
   meterFall,
   Panel,
+  Pilot,
   surface,
+  Valve,
   Waveform,
   type Colourway,
   type Finish,
@@ -136,7 +142,14 @@ const caseTitles: Readonly<Record<(typeof cases)[number], string>> = {
   HiFi: "Hi-fi",
 };
 // A narrow grille along the top of the case, so the picture above keeps its height.
-const strip = Style.make({ minHeight: "44px" });
+const strip = Style.make({ minHeight: "44px", flex: "1", minWidth: "0" });
+// The top of the case: a lamp keeping time, the grille, and the valves where a kit has them.
+const top = Style.make({ display: "flex", alignItems: "center", gap: "14px" });
+const lampWell = Style.make({ display: "grid", placeItems: "center", width: "30px" });
+// The kits whose originals ran on valves.
+const valved: ReadonlyArray<string> = ["Stack", "TapeEcho", "HiFi"];
+// Room above for the handle and below for the feet, which stand outside the case.
+const stood = Style.make({ marginTop: "22px", marginBottom: "10px" });
 // The panel is kept slim, so the picture above it keeps its height.
 const slim = Style.make({ padding: "10px 14px", borderRadius: "12px" });
 // A reading under a dial, in the panel's own ink so it shows on any colourway.
@@ -179,6 +192,9 @@ const Controls = Html.component({
     line: Schema.Literals(lineStates),
     lineDevice: Schema.String,
     lineLevel: Schema.Number,
+    // The low end of what is heard, and whether playback is on a beat.
+    bass: Schema.Number,
+    beat: Schema.Boolean,
   }),
 }).make({
   init: () => ({
@@ -443,12 +459,23 @@ const Controls = Html.component({
     return model.kit === "None"
       ? panel
       : // The transport in its case: a grille that moves with what is heard, a badge, the panel.
-        Cabinet(h, { label: "Player", kit: model.kit }).children(
-          Grille(h, { kit: model.kit, drive: Math.max(h.props.left, h.props.right) })
-            .pipe(css(strip))
-            .children(Badge(h, { text: "Widmo", kit: model.kit })),
-          panel,
-        );
+        Cabinet(h, { label: "Player", kit: model.kit })
+          .pipe(css(stood))
+          .children(
+            Handle(h, { kit: model.kit }),
+            Feet(h, { kit: model.kit }),
+            h.div.pipe(css(top)).children(
+              h.span.pipe(css(lampWell)).children(Pilot(h, { on: h.props.beat })),
+              // The cloth moves with the bass, as a cone would behind it.
+              Grille(h, { kit: model.kit, drive: h.props.bass })
+                .pipe(css(strip))
+                .children(Badge(h, { text: "Widmo", kit: model.kit })),
+              valved.includes(model.kit)
+                ? Valve(h, { glow: Math.max(h.props.left, h.props.right) })
+                : h.span.pipe(css(lampWell)),
+            ),
+            panel,
+          );
   },
 });
 export const showFirstLight = (
@@ -483,7 +510,7 @@ export const showFirstLight = (
     let platter: Promise<void> | undefined;
     const waveColumns = 600;
     // What the meters show: the loudest sample each side has just played, after the fader.
-    const heard = { left: 0, right: 0 };
+    const heard = { left: 0, right: 0, bass: 0, beat: false };
     const peaks: { left: Peak; right: Peak } = {
       left: { level: 0, age: 0 },
       right: { level: 0, age: 0 },
@@ -564,6 +591,8 @@ export const showFirstLight = (
       line: lineState,
       lineDevice: lineIn?.device ?? "",
       lineLevel: lineIn?.level() ?? 0,
+      bass: heard.bass,
+      beat: heard.beat,
     });
     // Once a frame: measure what was just played. A needle that has not moved is playing
     // nothing, so the meters fall away instead of holding their last reading.
@@ -571,7 +600,9 @@ export const showFirstLight = (
       meterFrame = closed ? undefined : requestAnimationFrame(meter);
       const delta = meterTime === 0 ? 16 : Math.min(100, now - meterTime);
       meterTime = now;
-      const before = `${heard.left.toFixed(3)} ${heard.right.toFixed(3)} ${peaks.left.level.toFixed(3)} ${peaks.right.level.toFixed(3)}`;
+      const shown = () =>
+        `${heard.left.toFixed(3)} ${heard.right.toFixed(3)} ${peaks.left.level.toFixed(3)} ${peaks.right.level.toFixed(3)} ${heard.bass.toFixed(2)} ${heard.beat}`;
+      const before = shown();
       // A live input is always playing; a track is only playing while its needle moves.
       const position = lineIn ? now : (track?.position() ?? -1);
       const read = source();
@@ -588,13 +619,21 @@ export const showFirstLight = (
         const gain = lineIn ? 1 : levelGain(level);
         heard.left = meterFall(heard.left, left * gain, delta);
         heard.right = meterFall(heard.right, right * gain, delta);
+        // The low end is doubled: a bass note at full level is about half of full scale
+        // once the two sides are averaged and the top rolled off.
+        heard.bass = meterFall(heard.bass, Math.min(1, lowBand(meterPcm, 48000) * gain * 2), delta);
+        // Only a track has a tempo and a place in it to keep time by.
+        heard.beat =
+          !lineIn && track !== undefined && bpm !== undefined && beatLit(track.position(), bpm);
       } else {
+        heard.bass = meterFall(heard.bass, 0, delta);
+        heard.beat = false;
         heard.left = meterFall(heard.left, 0, delta);
         heard.right = meterFall(heard.right, 0, delta);
       }
       peaks.left = holdPeak(peaks.left, heard.left, delta);
       peaks.right = holdPeak(peaks.right, heard.right, delta);
-      const after = `${heard.left.toFixed(3)} ${heard.right.toFixed(3)} ${peaks.left.level.toFixed(3)} ${peaks.right.level.toFixed(3)}`;
+      const after = shown();
       // The transport is only redrawn when a meter would look different.
       if (after !== before && !closed) controls.setProps(readings());
     }
