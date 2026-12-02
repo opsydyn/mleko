@@ -1,0 +1,811 @@
+{
+  "started": "2026-12-02T20:29:38.058Z",
+  "chrome": "158.0.8127.107",
+  "duration": 600,
+  "presetSha256": "df8ff827b62dd58b929381634e9009c6e74e6b59512444f8da77f5203aa47e36",
+  "fileSha256": "6021cc173e61ab88654756006ada23fa54677311311ea89ebc53ec3c51946066",
+  "bundles": {
+    "index-6QSkVSz5.js": "5b79a3c6429205d9cb0d26cbc49765280105b9f81ead3cf14c8e2ef5dba5e935",
+    "platter-processor-Bs9_cT1M.js": "f37e5379f146b5b98fbeb24f8db5a63b6294b1e156c138773bf115db104dfd4e"
+  },
+  "routes": {
+    "file": {
+      "wallDurationSec": 600.1826,
+      "observedGraphSeconds": 600.1593,
+      "sampleRate": 48000,
+      "sink": "none",
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "description": ""
+      },
+      "graph": {
+        "width": 1920,
+        "height": 1080,
+        "pipelines": 8,
+        "history": 2,
+        "tick": 36013,
+        "running": true
+      },
+      "audioOnsets": 592,
+      "brightEdges": 592,
+      "matched": 592,
+      "unmatchedAudio": 0,
+      "unmatchedVideo": 0,
+      "offsetMs": {
+        "min": 3.1875,
+        "p50": 11.6042,
+        "p95": 22.0,
+        "p99": 23.9792,
+        "max": 48.3333
+      },
+      "offsetFirst30sMs": {
+        "min": 3.5,
+        "p50": 11.1667,
+        "p95": 21.6042,
+        "p99": 22.8958,
+        "max": 22.8958
+      },
+      "offsetAfter30sMs": {
+        "min": 3.1875,
+        "p50": 11.6042,
+        "p95": 22.0,
+        "p99": 23.9792,
+        "max": 48.3333
+      },
+      "leastSquaresMsPerMinute": -0.0266,
+      "steadyLeastSquaresMsPerMinute": -0.0377,
+      "medianPairwiseMinuteSlopeMsPerMinute": 0.0,
+      "lastMinusFirstMinuteMedianMs": 0.375,
+      "cadence": {
+        "intervals": 36006,
+        "ms": {
+          "min": 16.5,
+          "p50": 16.7,
+          "p95": 16.7,
+          "p99": 16.8,
+          "max": 50.0
+        },
+        "twoRefresh": 3,
+        "threeOrMoreRefresh": 1,
+        "in33p2To33p5Ms": 3,
+        "estimatedMissedRefreshes": 5,
+        "longAfterObserverReadback": 1
+      },
+      "cadenceFirst30s": {
+        "intervals": 1797,
+        "ms": {
+          "min": 16.5,
+          "p50": 16.7,
+          "p95": 16.7,
+          "p99": 16.8,
+          "max": 50.0
+        },
+        "twoRefresh": 0,
+        "threeOrMoreRefresh": 1,
+        "in33p2To33p5Ms": 0,
+        "estimatedMissedRefreshes": 2,
+        "longAfterObserverReadback": 0
+      },
+      "cadenceAfter30s": {
+        "intervals": 34209,
+        "ms": {
+          "min": 16.5,
+          "p50": 16.7,
+          "p95": 16.7,
+          "p99": 16.8,
+          "max": 33.4
+        },
+        "twoRefresh": 3,
+        "threeOrMoreRefresh": 0,
+        "in33p2To33p5Ms": 3,
+        "estimatedMissedRefreshes": 3,
+        "longAfterObserverReadback": 1
+      },
+      "pixelReadbacks": 1185,
+      "pixelLevels": {
+        "0": 593,
+        "255": 592
+      },
+      "pixelMismatches": 0,
+      "readbackCompletionAfterSubmitMs": {
+        "min": 0.0,
+        "p50": 0.0,
+        "p95": 10.6667,
+        "p99": 10.6667,
+        "max": 18.6667
+      },
+      "minutes": [
+        {
+          "minute": 1,
+          "matched": 59,
+          "medianMinute": 0.4981,
+          "offsetMs": {
+            "min": 3.1875,
+            "p50": 11.3958,
+            "p95": 22.8958,
+            "p99": 23.6875,
+            "max": 23.6875
+          },
+          "cadence": {
+            "intervals": 3597,
+            "ms": {
+              "min": 16.5,
+              "p50": 16.7,
+              "p95": 16.7,
+              "p99": 16.8,
+              "max": 50.0
+            },
+            "twoRefresh": 0,
+            "threeOrMoreRefresh": 1,
+            "in33p2To33p5Ms": 0,
+            "estimatedMissedRefreshes": 2,
+            "longAfterObserverReadback": 0
+          }
+        },
+        {
+          "minute": 2,
+          "matched": 59,
+          "medianMinute": 1.4949,
+          "offsetMs": {
+            "min": 3.3542,
+            "p50": 11.6042,
+            "p95": 22.8333,
+            "p99": 24.1875,
+            "max": 24.1875
+          },
+          "cadence": {
+            "intervals": 3600,
+            "ms": {
+              "min": 16.5,
+              "p50": 16.7,
+              "p95": 16.8,
+              "p99": 16.8,
+              "max": 16.8
+            },
+            "twoRefresh": 0,
+            "threeOrMoreRefresh": 0,
+            "in33p2To33p5Ms": 0,
+            "estimatedMissedRefreshes": 0,
+            "longAfterObserverReadback": 0
+          }
+        },
+        {
+          "minute": 3,
+          "matched": 60,
+          "medianMinute": 2.5002,
+          "offsetMs": {
+            "min": 3.2292,
+            "p50": 11.2708,
+            "p95": 21.0625,
+            "p99": 23.8333,
+            "max": 23.8333
+          },
+          "cadence": {
+            "intervals": 3600,
+            "ms": {
+              "min": 16.5,
+              "p50": 16.7,
+              "p95": 16.8,
+              "p99": 16.8,
+              "max": 16.8
+            },
+            "twoRefresh": 0,
+            "threeOrMoreRefresh": 0,
+            "in33p2To33p5Ms": 0,
+            "estimatedMissedRefreshes": 0,
+            "longAfterObserverReadback": 0
+          }
+        },
+        {
+          "minute": 4,
+          "matched": 59,
+          "medianMinute": 3.5054,
+          "offsetMs": {
+            "min": 3.1875,
+            "p50": 12.0,
+            "p95": 22.9375,
+            "p99": 23.7708,
+            "max": 23.7708
+          },
+          "cadence": {
+            "intervals": 3600,
+            "ms": {
+              "min": 16.5,
+              "p50": 16.7,
+              "p95": 16.7,
+              "p99": 16.8,
+              "max": 16.8
+            },
+            "twoRefresh": 0,
+            "threeOrMoreRefresh": 0,
+            "in33p2To33p5Ms": 0,
+            "estimatedMissedRefreshes": 0,
+            "longAfterObserverReadback": 0
+          }
+        },
+        {
+          "minute": 5,
+          "matched": 59,
+          "medianMinute": 4.5022,
+          "offsetMs": {
+            "min": 3.4375,
+            "p50": 13.5,
+            "p95": 21.7292,
+            "p99": 23.9792,
+            "max": 23.9792
+          },
+          "cadence": {
+            "intervals": 3600,
+            "ms": {
+              "min": 16.5,
+              "p50": 16.7,
+              "p95": 16.7,
+              "p99": 16.8,
+              "max": 33.4
+            },
+            "twoRefresh": 1,
+            "threeOrMoreRefresh": 0,
+            "in33p2To33p5Ms": 1,
+            "estimatedMissedRefreshes": 1,
+            "longAfterObserverReadback": 0
+          }
+        },
+        {
+          "minute": 6,
+          "matched": 59,
+          "medianMinute": 5.499,
+          "offsetMs": {
+            "min": 3.3333,
+            "p50": 10.7292,
+            "p95": 21.1667,
+            "p99": 23.3333,
+            "max": 23.3333
+          },
+          "cadence": {
+            "intervals": 3600,
+            "ms": {
+              "min": 16.5,
+              "p50": 16.7,
+              "p95": 16.7,
+              "p99": 16.8,
+              "max": 16.8
+            },
+            "twoRefresh": 0,
+            "threeOrMoreRefresh": 0,
+            "in33p2To33p5Ms": 0,
+            "estimatedMissedRefreshes": 0,
+            "longAfterObserverReadback": 0
+          }
+        },
+        {
+          "minute": 7,
+          "matched": 59,
+          "medianMinute": 6.4958,
+          "offsetMs": {
+            "min": 3.2708,
+            "p50": 11.3958,
+            "p95": 22.8958,
+            "p99": 24.3333,
+            "max": 24.3333
+          },
+          "cadence": {
+            "intervals": 3600,
+            "ms": {
+              "min": 16.5,
+              "p50": 16.7,
+              "p95": 16.7,
+              "p99": 16.8,
+              "max": 16.8
+            },
+            "twoRefresh": 0,
+            "threeOrMoreRefresh": 0,
+            "in33p2To33p5Ms": 0,
+            "estimatedMissedRefreshes": 0,
+            "longAfterObserverReadback": 0
+          }
+        },
+        {
+          "minute": 8,
+          "matched": 60,
+          "medianMinute": 7.5011,
+          "offsetMs": {
+            "min": 3.4375,
+            "p50": 11.8958,
+            "p95": 21.6042,
+            "p99": 24.1875,
+            "max": 24.1875
+          },
+          "cadence": {
+            "intervals": 3600,
+            "ms": {
+              "min": 16.5,
+              "p50": 16.7,
+              "p95": 16.7,
+              "p99": 16.8,
+              "max": 16.8
+            },
+            "twoRefresh": 0,
+            "threeOrMoreRefresh": 0,
+            "in33p2To33p5Ms": 0,
+            "estimatedMissedRefreshes": 0,
+            "longAfterObserverReadback": 0
+          }
+        },
+        {
+          "minute": 9,
+          "matched": 59,
+          "medianMinute": 8.5064,
+          "offsetMs": {
+            "min": 3.2917,
+            "p50": 10.8333,
+            "p95": 22.8333,
+            "p99": 48.3333,
+            "max": 48.3333
+          },
+          "cadence": {
+            "intervals": 3598,
+            "ms": {
+              "min": 16.5,
+              "p50": 16.7,
+              "p95": 16.7,
+              "p99": 16.8,
+              "max": 33.4
+            },
+            "twoRefresh": 2,
+            "threeOrMoreRefresh": 0,
+            "in33p2To33p5Ms": 2,
+            "estimatedMissedRefreshes": 2,
+            "longAfterObserverReadback": 1
+          }
+        },
+        {
+          "minute": 10,
+          "matched": 59,
+          "medianMinute": 9.5032,
+          "offsetMs": {
+            "min": 3.5208,
+            "p50": 11.7708,
+            "p95": 20.8333,
+            "p99": 24.3333,
+            "max": 24.3333
+          },
+          "cadence": {
+            "intervals": 3611,
+            "ms": {
+              "min": 16.5,
+              "p50": 16.7,
+              "p95": 16.7,
+              "p99": 16.8,
+              "max": 16.8
+            },
+            "twoRefresh": 0,
+            "threeOrMoreRefresh": 0,
+            "in33p2To33p5Ms": 0,
+            "estimatedMissedRefreshes": 0,
+            "longAfterObserverReadback": 0
+          }
+        }
+      ],
+      "longFrames": [
+        {
+          "frame": 19,
+          "endSec": 0.3616,
+          "ms": 50.0,
+          "afterReadback": false
+        },
+        {
+          "frame": 16522,
+          "endSec": 275.4173,
+          "ms": 33.4,
+          "afterReadback": false
+        },
+        {
+          "frame": 28859,
+          "endSec": 481.0424,
+          "ms": 33.4,
+          "afterReadback": true
+        },
+        {
+          "frame": 28860,
+          "endSec": 481.0757,
+          "ms": 33.3,
+          "afterReadback": false
+        }
+      ]
+    },
+    "line": {
+      "wallDurationSec": 600.249,
+      "observedGraphSeconds": 600.226,
+      "sampleRate": 48000,
+      "sink": "none",
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "description": ""
+      },
+      "graph": {
+        "width": 1920,
+        "height": 1080,
+        "pipelines": 8,
+        "history": 2,
+        "tick": 36023,
+        "running": true
+      },
+      "audioOnsets": 592,
+      "brightEdges": 592,
+      "matched": 592,
+      "unmatchedAudio": 0,
+      "unmatchedVideo": 0,
+      "offsetMs": {
+        "min": 3.0,
+        "p50": 12.0,
+        "p95": 21.5833,
+        "p99": 24.0208,
+        "max": 31.1875
+      },
+      "offsetFirst30sMs": {
+        "min": 3.5833,
+        "p50": 12.3333,
+        "p95": 24.0833,
+        "p99": 31.1875,
+        "max": 31.1875
+      },
+      "offsetAfter30sMs": {
+        "min": 3.0,
+        "p50": 11.9792,
+        "p95": 21.2917,
+        "p99": 23.8125,
+        "max": 24.2917
+      },
+      "leastSquaresMsPerMinute": 0.0022,
+      "steadyLeastSquaresMsPerMinute": 0.053,
+      "medianPairwiseMinuteSlopeMsPerMinute": 0.0278,
+      "lastMinusFirstMinuteMedianMs": -0.375,
+      "cadence": {
+        "intervals": 36013,
+        "ms": {
+          "min": 16.5,
+          "p50": 16.7,
+          "p95": 16.7,
+          "p99": 16.8,
+          "max": 33.3
+        },
+        "twoRefresh": 2,
+        "threeOrMoreRefresh": 0,
+        "in33p2To33p5Ms": 2,
+        "estimatedMissedRefreshes": 2,
+        "longAfterObserverReadback": 0
+      },
+      "cadenceFirst30s": {
+        "intervals": 1798,
+        "ms": {
+          "min": 16.5,
+          "p50": 16.7,
+          "p95": 16.8,
+          "p99": 16.8,
+          "max": 33.3
+        },
+        "twoRefresh": 1,
+        "threeOrMoreRefresh": 0,
+        "in33p2To33p5Ms": 1,
+        "estimatedMissedRefreshes": 1,
+        "longAfterObserverReadback": 0
+      },
+      "cadenceAfter30s": {
+        "intervals": 34215,
+        "ms": {
+          "min": 16.5,
+          "p50": 16.7,
+          "p95": 16.7,
+          "p99": 16.8,
+          "max": 33.3
+        },
+        "twoRefresh": 1,
+        "threeOrMoreRefresh": 0,
+        "in33p2To33p5Ms": 1,
+        "estimatedMissedRefreshes": 1,
+        "longAfterObserverReadback": 0
+      },
+      "pixelReadbacks": 1185,
+      "pixelLevels": {
+        "0": 593,
+        "255": 592
+      },
+      "pixelMismatches": 0,
+      "readbackCompletionAfterSubmitMs": {
+        "min": 0.0,
+        "p50": 0.0,
+        "p95": 10.6667,
+        "p99": 10.6667,
+        "max": 10.6667
+      },
+      "minutes": [
+        {
+          "minute": 1,
+          "matched": 59,
+          "medianMinute": 0.4973,
+          "offsetMs": {
+            "min": 3.25,
+            "p50": 11.7917,
+            "p95": 23.2292,
+            "p99": 31.1875,
+            "max": 31.1875
+          },
+          "cadence": {
+            "intervals": 3598,
+            "ms": {
+              "min": 16.5,
+              "p50": 16.7,
+              "p95": 16.7,
+              "p99": 16.8,
+              "max": 33.3
+            },
+            "twoRefresh": 1,
+            "threeOrMoreRefresh": 0,
+            "in33p2To33p5Ms": 1,
+            "estimatedMissedRefreshes": 1,
+            "longAfterObserverReadback": 0
+          }
+        },
+        {
+          "minute": 2,
+          "matched": 59,
+          "medianMinute": 1.4943,
+          "offsetMs": {
+            "min": 3.0,
+            "p50": 10.6875,
+            "p95": 21.8542,
+            "p99": 23.0208,
+            "max": 23.0208
+          },
+          "cadence": {
+            "intervals": 3600,
+            "ms": {
+              "min": 16.5,
+              "p50": 16.7,
+              "p95": 16.7,
+              "p99": 16.8,
+              "max": 16.8
+            },
+            "twoRefresh": 0,
+            "threeOrMoreRefresh": 0,
+            "in33p2To33p5Ms": 0,
+            "estimatedMissedRefreshes": 0,
+            "longAfterObserverReadback": 0
+          }
+        },
+        {
+          "minute": 3,
+          "matched": 60,
+          "medianMinute": 2.4995,
+          "offsetMs": {
+            "min": 3.5,
+            "p50": 12.5208,
+            "p95": 22.0833,
+            "p99": 24.2917,
+            "max": 24.2917
+          },
+          "cadence": {
+            "intervals": 3600,
+            "ms": {
+              "min": 16.5,
+              "p50": 16.7,
+              "p95": 16.7,
+              "p99": 16.8,
+              "max": 16.8
+            },
+            "twoRefresh": 0,
+            "threeOrMoreRefresh": 0,
+            "in33p2To33p5Ms": 0,
+            "estimatedMissedRefreshes": 0,
+            "longAfterObserverReadback": 0
+          }
+        },
+        {
+          "minute": 4,
+          "matched": 59,
+          "medianMinute": 3.5048,
+          "offsetMs": {
+            "min": 3.3958,
+            "p50": 10.8333,
+            "p95": 21.2292,
+            "p99": 23.4167,
+            "max": 23.4167
+          },
+          "cadence": {
+            "intervals": 3600,
+            "ms": {
+              "min": 16.5,
+              "p50": 16.7,
+              "p95": 16.7,
+              "p99": 16.8,
+              "max": 16.8
+            },
+            "twoRefresh": 0,
+            "threeOrMoreRefresh": 0,
+            "in33p2To33p5Ms": 0,
+            "estimatedMissedRefreshes": 0,
+            "longAfterObserverReadback": 0
+          }
+        },
+        {
+          "minute": 5,
+          "matched": 59,
+          "medianMinute": 4.5016,
+          "offsetMs": {
+            "min": 3.2917,
+            "p50": 12.3958,
+            "p95": 21.125,
+            "p99": 22.4792,
+            "max": 22.4792
+          },
+          "cadence": {
+            "intervals": 3600,
+            "ms": {
+              "min": 16.5,
+              "p50": 16.7,
+              "p95": 16.7,
+              "p99": 16.8,
+              "max": 16.8
+            },
+            "twoRefresh": 0,
+            "threeOrMoreRefresh": 0,
+            "in33p2To33p5Ms": 0,
+            "estimatedMissedRefreshes": 0,
+            "longAfterObserverReadback": 0
+          }
+        },
+        {
+          "minute": 6,
+          "matched": 59,
+          "medianMinute": 5.4984,
+          "offsetMs": {
+            "min": 3.0,
+            "p50": 12.0625,
+            "p95": 21.0833,
+            "p99": 23.8125,
+            "max": 23.8125
+          },
+          "cadence": {
+            "intervals": 3601,
+            "ms": {
+              "min": 16.5,
+              "p50": 16.7,
+              "p95": 16.7,
+              "p99": 16.8,
+              "max": 16.8
+            },
+            "twoRefresh": 0,
+            "threeOrMoreRefresh": 0,
+            "in33p2To33p5Ms": 0,
+            "estimatedMissedRefreshes": 0,
+            "longAfterObserverReadback": 0
+          }
+        },
+        {
+          "minute": 7,
+          "matched": 59,
+          "medianMinute": 6.4952,
+          "offsetMs": {
+            "min": 3.4167,
+            "p50": 11.9583,
+            "p95": 21.5208,
+            "p99": 22.8958,
+            "max": 22.8958
+          },
+          "cadence": {
+            "intervals": 3600,
+            "ms": {
+              "min": 16.5,
+              "p50": 16.7,
+              "p95": 16.7,
+              "p99": 16.8,
+              "max": 16.8
+            },
+            "twoRefresh": 0,
+            "threeOrMoreRefresh": 0,
+            "in33p2To33p5Ms": 0,
+            "estimatedMissedRefreshes": 0,
+            "longAfterObserverReadback": 0
+          }
+        },
+        {
+          "minute": 8,
+          "matched": 60,
+          "medianMinute": 7.5004,
+          "offsetMs": {
+            "min": 3.3958,
+            "p50": 13.5,
+            "p95": 22.5208,
+            "p99": 24.2292,
+            "max": 24.2292
+          },
+          "cadence": {
+            "intervals": 3599,
+            "ms": {
+              "min": 16.5,
+              "p50": 16.7,
+              "p95": 16.8,
+              "p99": 16.8,
+              "max": 33.3
+            },
+            "twoRefresh": 1,
+            "threeOrMoreRefresh": 0,
+            "in33p2To33p5Ms": 1,
+            "estimatedMissedRefreshes": 1,
+            "longAfterObserverReadback": 0
+          }
+        },
+        {
+          "minute": 9,
+          "matched": 59,
+          "medianMinute": 8.5057,
+          "offsetMs": {
+            "min": 3.2917,
+            "p50": 12.0,
+            "p95": 21.1458,
+            "p99": 23.7917,
+            "max": 23.7917
+          },
+          "cadence": {
+            "intervals": 3600,
+            "ms": {
+              "min": 16.5,
+              "p50": 16.7,
+              "p95": 16.7,
+              "p99": 16.8,
+              "max": 16.8
+            },
+            "twoRefresh": 0,
+            "threeOrMoreRefresh": 0,
+            "in33p2To33p5Ms": 0,
+            "estimatedMissedRefreshes": 0,
+            "longAfterObserverReadback": 0
+          }
+        },
+        {
+          "minute": 10,
+          "matched": 59,
+          "medianMinute": 9.5025,
+          "offsetMs": {
+            "min": 3.2292,
+            "p50": 11.4167,
+            "p95": 22.4167,
+            "p99": 24.2917,
+            "max": 24.2917
+          },
+          "cadence": {
+            "intervals": 3615,
+            "ms": {
+              "min": 16.5,
+              "p50": 16.7,
+              "p95": 16.7,
+              "p99": 16.8,
+              "max": 16.8
+            },
+            "twoRefresh": 0,
+            "threeOrMoreRefresh": 0,
+            "in33p2To33p5Ms": 0,
+            "estimatedMissedRefreshes": 0,
+            "longAfterObserverReadback": 0
+          }
+        }
+      ],
+      "longFrames": [
+        {
+          "frame": 1444,
+          "endSec": 24.0945,
+          "ms": 33.3,
+          "afterReadback": false
+        },
+        {
+          "frame": 26434,
+          "endSec": 440.5944,
+          "ms": 33.3,
+          "afterReadback": false
+        }
+      ]
+    }
+  }
+}

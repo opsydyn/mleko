@@ -1,0 +1,804 @@
+{
+  "date": "2026-12-02",
+  "playgroundSource": "55e4640199118f5bc5dbbec7915e12c935f8c75c",
+  "capture": {
+    "camera": "HD Pro Webcam C920",
+    "microphone": "HD Pro Webcam C920",
+    "cameraMode": "640x480 at 30 fps",
+    "roi": {
+      "x": 422,
+      "y": 166,
+      "width": 16,
+      "height": 8
+    },
+    "audioWindowMs": 4,
+    "screen": "Primary Dell U2422H, 1920x1080, 60 Hz",
+    "speaker": "Mac mini speakers",
+    "fileSource": "Widmo local MP3",
+    "lineSource": "Independent system MP3 playback through the speakers, default Yeti stereo microphone into Widmo",
+    "geometry": "1200x919 CSS pixel viewport at DPR 1 on the primary display",
+    "feedback": "The live input feeds visualization only. It is not sent to the speakers by Widmo.",
+    "sensorSession": "Continuous AVFoundation camera and microphone acquisition for both physical routes and the reference segment",
+    "numericAcquisitionSha256": "9cce8af0e69ad2279bbe00188722614dfc7919745d5f917989a31162c4587181"
+  },
+  "physicalMarker": {
+    "presetSha256": "01efe0f250fde7fd8b9af524291c70c40e2eb88dd9ec87189182f4c3f67e7adc",
+    "description": "Three-level MilkDrop blur preset with eight GPU passes. The central 36% by 36% switches from black to white from q1 = above(bass,2)."
+  },
+  "locator": {
+    "found": false,
+    "roi": "16:8:422:166",
+    "x_center": 430,
+    "y_center": 170,
+    "input_size": [
+      640,
+      480
+    ],
+    "train_luma": 10.0,
+    "heldout_luma": 10.0,
+    "heldout_correct": 12,
+    "heldout_slots": 12,
+    "heldout_bits": [
+      1,
+      1,
+      0,
+      1,
+      0,
+      0,
+      1,
+      0,
+      1,
+      1,
+      0,
+      1
+    ],
+    "expected_heldout_bits": [
+      1,
+      1,
+      0,
+      1,
+      0,
+      0,
+      1,
+      0,
+      1,
+      1,
+      0,
+      1
+    ],
+    "connected_tiles": 1,
+    "tile_side": 20,
+    "source_start_capture_seconds": 6.6000000000000005,
+    "frames_sampled": 1200,
+    "use": "Candidate only. Its location was validated independently against the irregular audio stimulus in each physical route."
+  },
+  "routes": {
+    "file": {
+      "stimulus_sha256": "77eb174e049a2e5170ed2dbdb5c0d8a0564c003eb244a1388881ba34973b9c51",
+      "method": "30 irregular pulses. Independently identify each recorded train. Discard contrast below 2.5x baseline MAD or 5 dB acoustic/3 levels optical. A sounding pulse needs a sustained acoustic rise within 16 ms of its measured consensus schedule. Each optical crossing is bracketed by consecutive camera frames, each sound by a 4 ms RMS window. Raw-capture offset = optical midpoint minus acoustic midpoint. Positive means light later.",
+      "discarded": [
+        {
+          "pulse": 2,
+          "sound_reason": "pulse contrast 6.2 below 6.8",
+          "light_reason": null
+        },
+        {
+          "pulse": 6,
+          "sound_reason": "pulse contrast 3.7 below 5.0",
+          "light_reason": null
+        },
+        {
+          "pulse": 9,
+          "sound_reason": "no sustained rising edge in arrival window",
+          "light_reason": null
+        },
+        {
+          "pulse": 10,
+          "sound_reason": "pulse contrast -3.2 below 17.3",
+          "light_reason": null
+        },
+        {
+          "pulse": 11,
+          "sound_reason": "pulse contrast 6.2 below 9.4",
+          "light_reason": null
+        },
+        {
+          "pulse": 12,
+          "sound_reason": "pulse contrast 10.4 below 10.4",
+          "light_reason": null
+        },
+        {
+          "pulse": 13,
+          "sound_reason": "pulse contrast -11.1 below 6.1",
+          "light_reason": null
+        },
+        {
+          "pulse": 15,
+          "sound_reason": "pulse contrast 3.3 below 11.0",
+          "light_reason": null
+        },
+        {
+          "pulse": 16,
+          "sound_reason": "no sustained rising edge in arrival window",
+          "light_reason": null
+        },
+        {
+          "pulse": 17,
+          "sound_reason": "pulse contrast 6.7 below 11.9",
+          "light_reason": null
+        },
+        {
+          "pulse": 18,
+          "sound_reason": "pulse contrast 6.3 below 8.6",
+          "light_reason": null
+        }
+      ],
+      "acoustic_anchor_seconds": 12.66475,
+      "initial_consensus": 18,
+      "acoustic_edges": 19,
+      "optical_edges": 30,
+      "paired": 19,
+      "pairs": [
+        {
+          "pulse": 1,
+          "time": 16.66175,
+          "acoustic_bracket_s": [
+            16.66175,
+            16.66575
+          ],
+          "optical_bracket_s": [
+            16.7,
+            16.733333
+          ],
+          "lower_ms": 34.25,
+          "mid_ms": 52.916,
+          "upper_ms": 71.583,
+          "audio_rise_db": 6.58,
+          "optical_rise": 13.4
+        },
+        {
+          "pulse": 3,
+          "time": 18.49375,
+          "acoustic_bracket_s": [
+            18.49375,
+            18.49775
+          ],
+          "optical_bracket_s": [
+            18.5,
+            18.533333
+          ],
+          "lower_ms": 2.25,
+          "mid_ms": 20.917,
+          "upper_ms": 39.583,
+          "audio_rise_db": 6.6,
+          "optical_rise": 13.38
+        },
+        {
+          "pulse": 4,
+          "time": 19.30975,
+          "acoustic_bracket_s": [
+            19.30975,
+            19.31375
+          ],
+          "optical_bracket_s": [
+            19.333333,
+            19.366667
+          ],
+          "lower_ms": 19.583,
+          "mid_ms": 38.25,
+          "upper_ms": 56.917,
+          "audio_rise_db": 8.52,
+          "optical_rise": 13.72
+        },
+        {
+          "pulse": 5,
+          "time": 20.52175,
+          "acoustic_bracket_s": [
+            20.52175,
+            20.52575
+          ],
+          "optical_bracket_s": [
+            20.533333,
+            20.566667
+          ],
+          "lower_ms": 7.583,
+          "mid_ms": 26.25,
+          "upper_ms": 44.917,
+          "audio_rise_db": 6.94,
+          "optical_rise": 13.82
+        },
+        {
+          "pulse": 7,
+          "time": 22.11775,
+          "acoustic_bracket_s": [
+            22.11775,
+            22.12175
+          ],
+          "optical_bracket_s": [
+            22.133333,
+            22.166667
+          ],
+          "lower_ms": 11.583,
+          "mid_ms": 30.25,
+          "upper_ms": 48.917,
+          "audio_rise_db": 7.58,
+          "optical_rise": 13.47
+        },
+        {
+          "pulse": 8,
+          "time": 23.18575,
+          "acoustic_bracket_s": [
+            23.18575,
+            23.18975
+          ],
+          "optical_bracket_s": [
+            23.233333,
+            23.266667
+          ],
+          "lower_ms": 43.583,
+          "mid_ms": 62.25,
+          "upper_ms": 80.917,
+          "audio_rise_db": 7.46,
+          "optical_rise": 13.5
+        },
+        {
+          "pulse": 14,
+          "time": 28.87375,
+          "acoustic_bracket_s": [
+            28.87375,
+            28.87775
+          ],
+          "optical_bracket_s": [
+            28.9,
+            28.933333
+          ],
+          "lower_ms": 22.25,
+          "mid_ms": 40.916,
+          "upper_ms": 59.583,
+          "audio_rise_db": 6.14,
+          "optical_rise": 12.86
+        },
+        {
+          "pulse": 19,
+          "time": 33.56575,
+          "acoustic_bracket_s": [
+            33.56575,
+            33.56975
+          ],
+          "optical_bracket_s": [
+            33.6,
+            33.633333
+          ],
+          "lower_ms": 30.25,
+          "mid_ms": 48.917,
+          "upper_ms": 67.583,
+          "audio_rise_db": 7.6,
+          "optical_rise": 12.8
+        },
+        {
+          "pulse": 20,
+          "time": 34.36175,
+          "acoustic_bracket_s": [
+            34.36175,
+            34.36575
+          ],
+          "optical_bracket_s": [
+            34.366667,
+            34.4
+          ],
+          "lower_ms": 0.917,
+          "mid_ms": 19.583,
+          "upper_ms": 38.25,
+          "audio_rise_db": 7.97,
+          "optical_rise": 12.74
+        },
+        {
+          "pulse": 21,
+          "time": 35.53375,
+          "acoustic_bracket_s": [
+            35.53375,
+            35.53775
+          ],
+          "optical_bracket_s": [
+            35.566667,
+            35.6
+          ],
+          "lower_ms": 28.917,
+          "mid_ms": 47.584,
+          "upper_ms": 66.25,
+          "audio_rise_db": 7.92,
+          "optical_rise": 12.12
+        },
+        {
+          "pulse": 22,
+          "time": 36.41375,
+          "acoustic_bracket_s": [
+            36.41375,
+            36.41775
+          ],
+          "optical_bracket_s": [
+            36.433333,
+            36.466667
+          ],
+          "lower_ms": 15.583,
+          "mid_ms": 34.25,
+          "upper_ms": 52.917,
+          "audio_rise_db": 11.82,
+          "optical_rise": 13.11
+        },
+        {
+          "pulse": 23,
+          "time": 37.42175,
+          "acoustic_bracket_s": [
+            37.42175,
+            37.42575
+          ],
+          "optical_bracket_s": [
+            37.466667,
+            37.5
+          ],
+          "lower_ms": 40.917,
+          "mid_ms": 59.583,
+          "upper_ms": 78.25,
+          "audio_rise_db": 11.26,
+          "optical_rise": 12.41
+        },
+        {
+          "pulse": 24,
+          "time": 38.13775,
+          "acoustic_bracket_s": [
+            38.13775,
+            38.14175
+          ],
+          "optical_bracket_s": [
+            38.166667,
+            38.2
+          ],
+          "lower_ms": 24.917,
+          "mid_ms": 43.584,
+          "upper_ms": 62.25,
+          "audio_rise_db": 13.62,
+          "optical_rise": 12.4
+        },
+        {
+          "pulse": 25,
+          "time": 39.25375,
+          "acoustic_bracket_s": [
+            39.25375,
+            39.25775
+          ],
+          "optical_bracket_s": [
+            39.3,
+            39.333333
+          ],
+          "lower_ms": 42.25,
+          "mid_ms": 60.917,
+          "upper_ms": 79.583,
+          "audio_rise_db": 10.48,
+          "optical_rise": 10.85
+        },
+        {
+          "pulse": 26,
+          "time": 40.08575,
+          "acoustic_bracket_s": [
+            40.08575,
+            40.08975
+          ],
+          "optical_bracket_s": [
+            40.133333,
+            40.166667
+          ],
+          "lower_ms": 43.583,
+          "mid_ms": 62.25,
+          "upper_ms": 80.917,
+          "audio_rise_db": 10.41,
+          "optical_rise": 12.3
+        },
+        {
+          "pulse": 27,
+          "time": 41.28575,
+          "acoustic_bracket_s": [
+            41.28575,
+            41.28975
+          ],
+          "optical_bracket_s": [
+            41.333333,
+            41.366667
+          ],
+          "lower_ms": 43.583,
+          "mid_ms": 62.25,
+          "upper_ms": 80.917,
+          "audio_rise_db": 11.31,
+          "optical_rise": 12.84
+        },
+        {
+          "pulse": 28,
+          "time": 42.20175,
+          "acoustic_bracket_s": [
+            42.20175,
+            42.20575
+          ],
+          "optical_bracket_s": [
+            42.233333,
+            42.266667
+          ],
+          "lower_ms": 27.583,
+          "mid_ms": 46.25,
+          "upper_ms": 64.917,
+          "audio_rise_db": 11.86,
+          "optical_rise": 12.36
+        },
+        {
+          "pulse": 29,
+          "time": 42.88575,
+          "acoustic_bracket_s": [
+            42.88575,
+            42.88975
+          ],
+          "optical_bracket_s": [
+            42.9,
+            42.933333
+          ],
+          "lower_ms": 10.25,
+          "mid_ms": 28.916,
+          "upper_ms": 47.583,
+          "audio_rise_db": 12.75,
+          "optical_rise": 12.34
+        },
+        {
+          "pulse": 30,
+          "time": 43.94175,
+          "acoustic_bracket_s": [
+            43.94175,
+            43.94575
+          ],
+          "optical_bracket_s": [
+            43.966667,
+            44.0
+          ],
+          "lower_ms": 20.917,
+          "mid_ms": 39.584,
+          "upper_ms": 58.25,
+          "audio_rise_db": 11.62,
+          "optical_rise": 12.61
+        }
+      ],
+      "raw_ms_low_mid_high": [
+        24.917,
+        43.584,
+        62.25
+      ],
+      "raw_midpoint_mad_ms": 13.334,
+      "renderedSignalRisingEdges": 30,
+      "medianTrainMatchedOpticalIncreaseLuma": 13.06,
+      "medianTrainMatchedAcousticIncreaseDb": 10.11
+    },
+    "line": {
+      "stimulus_sha256": "77eb174e049a2e5170ed2dbdb5c0d8a0564c003eb244a1388881ba34973b9c51",
+      "method": "30 irregular pulses. Independently identify each recorded train. Discard contrast below 2.5x baseline MAD or 5 dB acoustic/3 levels optical. A sounding pulse needs a sustained acoustic rise within 16 ms of its measured consensus schedule. Each optical crossing is bracketed by consecutive camera frames, each sound by a 4 ms RMS window. Raw-capture offset = optical midpoint minus acoustic midpoint. Positive means light later.",
+      "discarded": [
+        {
+          "pulse": 1,
+          "sound_reason": "pulse contrast -0.2 below 10.9",
+          "light_reason": null
+        },
+        {
+          "pulse": 2,
+          "sound_reason": "pulse contrast 9.9 below 13.2",
+          "light_reason": null
+        },
+        {
+          "pulse": 3,
+          "sound_reason": "pulse contrast -0.6 below 14.5",
+          "light_reason": null
+        },
+        {
+          "pulse": 4,
+          "sound_reason": "pulse contrast 3.6 below 7.1",
+          "light_reason": null
+        },
+        {
+          "pulse": 5,
+          "sound_reason": "pulse contrast 6.2 below 10.9",
+          "light_reason": null
+        },
+        {
+          "pulse": 6,
+          "sound_reason": "pulse contrast 3.8 below 15.5",
+          "light_reason": null
+        },
+        {
+          "pulse": 7,
+          "sound_reason": "pulse contrast 7.5 below 8.2",
+          "light_reason": null
+        },
+        {
+          "pulse": 8,
+          "sound_reason": "pulse contrast 6.1 below 7.8",
+          "light_reason": null
+        },
+        {
+          "pulse": 10,
+          "sound_reason": "pulse contrast 5.7 below 6.1",
+          "light_reason": null
+        },
+        {
+          "pulse": 11,
+          "sound_reason": "pulse contrast 10.0 below 11.6",
+          "light_reason": null
+        },
+        {
+          "pulse": 12,
+          "sound_reason": "pulse contrast 7.8 below 9.5",
+          "light_reason": null
+        },
+        {
+          "pulse": 13,
+          "sound_reason": "pulse contrast 8.2 below 9.5",
+          "light_reason": null
+        },
+        {
+          "pulse": 14,
+          "sound_reason": "pulse contrast 5.6 below 9.1",
+          "light_reason": null
+        },
+        {
+          "pulse": 15,
+          "sound_reason": "pulse contrast 7.1 below 9.1",
+          "light_reason": null
+        },
+        {
+          "pulse": 16,
+          "sound_reason": "pulse contrast 7.2 below 8.2",
+          "light_reason": null
+        },
+        {
+          "pulse": 17,
+          "sound_reason": "pulse contrast 9.7 below 9.7",
+          "light_reason": null
+        },
+        {
+          "pulse": 22,
+          "sound_reason": "pulse contrast 8.7 below 11.2",
+          "light_reason": null
+        },
+        {
+          "pulse": 29,
+          "sound_reason": "pulse contrast 8.5 below 9.4",
+          "light_reason": null
+        }
+      ],
+      "acoustic_anchor_seconds": 55.87875,
+      "initial_consensus": 18,
+      "acoustic_edges": 12,
+      "optical_edges": 30,
+      "paired": 12,
+      "pairs": [
+        {
+          "pulse": 9,
+          "time": 67.19375,
+          "acoustic_bracket_s": [
+            67.19375,
+            67.19775
+          ],
+          "optical_bracket_s": [
+            67.3,
+            67.333333
+          ],
+          "lower_ms": 102.25,
+          "mid_ms": 120.916,
+          "upper_ms": 139.583,
+          "audio_rise_db": 10.1,
+          "optical_rise": 13.49
+        },
+        {
+          "pulse": 18,
+          "time": 75.71775,
+          "acoustic_bracket_s": [
+            75.71775,
+            75.72175
+          ],
+          "optical_bracket_s": [
+            75.8,
+            75.833333
+          ],
+          "lower_ms": 78.25,
+          "mid_ms": 96.916,
+          "upper_ms": 115.583,
+          "audio_rise_db": 10.18,
+          "optical_rise": 13.16
+        },
+        {
+          "pulse": 19,
+          "time": 76.78175,
+          "acoustic_bracket_s": [
+            76.78175,
+            76.78575
+          ],
+          "optical_bracket_s": [
+            76.866667,
+            76.9
+          ],
+          "lower_ms": 80.917,
+          "mid_ms": 99.584,
+          "upper_ms": 118.25,
+          "audio_rise_db": 8.51,
+          "optical_rise": 13.52
+        },
+        {
+          "pulse": 20,
+          "time": 77.57375,
+          "acoustic_bracket_s": [
+            77.57375,
+            77.57775
+          ],
+          "optical_bracket_s": [
+            77.666667,
+            77.7
+          ],
+          "lower_ms": 88.917,
+          "mid_ms": 107.583,
+          "upper_ms": 126.25,
+          "audio_rise_db": 9.01,
+          "optical_rise": 13.54
+        },
+        {
+          "pulse": 21,
+          "time": 78.74575,
+          "acoustic_bracket_s": [
+            78.74575,
+            78.74975
+          ],
+          "optical_bracket_s": [
+            78.833333,
+            78.866667
+          ],
+          "lower_ms": 83.583,
+          "mid_ms": 102.25,
+          "upper_ms": 120.917,
+          "audio_rise_db": 9.37,
+          "optical_rise": 13.43
+        },
+        {
+          "pulse": 23,
+          "time": 80.63775,
+          "acoustic_bracket_s": [
+            80.63775,
+            80.64175
+          ],
+          "optical_bracket_s": [
+            80.7,
+            80.733333
+          ],
+          "lower_ms": 58.25,
+          "mid_ms": 76.917,
+          "upper_ms": 95.583,
+          "audio_rise_db": 9.26,
+          "optical_rise": 13.41
+        },
+        {
+          "pulse": 24,
+          "time": 81.35375,
+          "acoustic_bracket_s": [
+            81.35375,
+            81.35775
+          ],
+          "optical_bracket_s": [
+            81.433333,
+            81.466667
+          ],
+          "lower_ms": 75.583,
+          "mid_ms": 94.25,
+          "upper_ms": 112.917,
+          "audio_rise_db": 9.83,
+          "optical_rise": 13.44
+        },
+        {
+          "pulse": 25,
+          "time": 82.46175,
+          "acoustic_bracket_s": [
+            82.46175,
+            82.46575
+          ],
+          "optical_bracket_s": [
+            82.566667,
+            82.6
+          ],
+          "lower_ms": 100.917,
+          "mid_ms": 119.583,
+          "upper_ms": 138.25,
+          "audio_rise_db": 8.81,
+          "optical_rise": 11.9
+        },
+        {
+          "pulse": 26,
+          "time": 83.28975,
+          "acoustic_bracket_s": [
+            83.28975,
+            83.29375
+          ],
+          "optical_bracket_s": [
+            83.4,
+            83.433333
+          ],
+          "lower_ms": 106.25,
+          "mid_ms": 124.917,
+          "upper_ms": 143.583,
+          "audio_rise_db": 8.07,
+          "optical_rise": 13.77
+        },
+        {
+          "pulse": 27,
+          "time": 84.49775,
+          "acoustic_bracket_s": [
+            84.49775,
+            84.50175
+          ],
+          "optical_bracket_s": [
+            84.6,
+            84.633333
+          ],
+          "lower_ms": 98.25,
+          "mid_ms": 116.916,
+          "upper_ms": 135.583,
+          "audio_rise_db": 11.79,
+          "optical_rise": 13.51
+        },
+        {
+          "pulse": 28,
+          "time": 85.41775,
+          "acoustic_bracket_s": [
+            85.41775,
+            85.42175
+          ],
+          "optical_bracket_s": [
+            85.5,
+            85.533333
+          ],
+          "lower_ms": 78.25,
+          "mid_ms": 96.916,
+          "upper_ms": 115.583,
+          "audio_rise_db": 9.26,
+          "optical_rise": 13.27
+        },
+        {
+          "pulse": 30,
+          "time": 87.16175,
+          "acoustic_bracket_s": [
+            87.16175,
+            87.16575
+          ],
+          "optical_bracket_s": [
+            87.233333,
+            87.266667
+          ],
+          "lower_ms": 67.583,
+          "mid_ms": 86.25,
+          "upper_ms": 104.917,
+          "audio_rise_db": 9.25,
+          "optical_rise": 13.59
+        }
+      ],
+      "raw_ms_low_mid_high": [
+        82.25,
+        100.917,
+        119.584
+      ],
+      "raw_midpoint_mad_ms": 10.667,
+      "renderedSignalRisingEdges": 44,
+      "medianTrainMatchedOpticalIncreaseLuma": 13.45,
+      "medianTrainMatchedAcousticIncreaseDb": 11.02
+    }
+  },
+  "cameraBiasCorrectionMs": null,
+  "reference": {
+    "displayed": "A steady white patch in the measurement location for 53 s after both routes",
+    "opticalLumaMinMaxDuringInterior": [
+      61.48,
+      62.65
+    ],
+    "interiorFrames": 1497,
+    "validMechanicalPairs": 0,
+    "biasStatus": "No repeated acoustic strikes paired with an optical contact edge. The C920 recording bias is unmeasured."
+  }
+}
