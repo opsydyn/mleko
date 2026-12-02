@@ -433,3 +433,16 @@ it("widens the native float clock before evaluating EEL time thresholds", () => 
     expect(crossings).toEqual([11, 23, 35, 48]);
   }
 });
+
+it("uses projectM's mesh row positions before running per-pixel equations", () => {
+  const { input } = programmableMilk(
+    "[preset00]\nfWaveAlpha=0\nwarp=0\nzoom=1\nper_pixel_1=dx=0.25*above(y,0.47395833);",
+  );
+  const storage = new Float32Array(input.storageFloats);
+  input.fill(0, 640, 400, new Float32Array(4), storage);
+  // The threshold lies between the native and double-precision values of y on row 13.
+  const centerU = (row: number) => storage[33 + 2 * (row * 33 + 16)];
+  expect([centerU(12), centerU(13), centerU(14)]).toEqual(
+    [0.25, 0.5, 0.5].map((u) => Math.fround(u + 0.5 / 640)),
+  );
+});

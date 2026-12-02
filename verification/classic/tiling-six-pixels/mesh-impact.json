@@ -1,0 +1,2187 @@
+{
+  "presetRevision": "e03b83e3338d8f1ed6cbcf908c719f249ef24288",
+  "resolution": [
+    640,
+    400
+  ],
+  "limitFrames": 120,
+  "storageChanges": [
+    {
+      "sha256": "8dc4b1e809388233d82cd3d6afb62fe0aeb2d029b05be6d8addae0d50a094162",
+      "firstFrame": 1,
+      "index": 99,
+      "before": -0.016061732545495033,
+      "after": -0.016061730682849884
+    },
+    {
+      "sha256": "65389de19955d6b6ce80bc17d98f28904ebd9a193ae7fa845d19ae78ac59a2b7",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.06176571920514107,
+      "after": 0.06176570802927017
+    },
+    {
+      "sha256": "28223de475c09839e26c9ba7394313d99d37a8aedf3728029d68a24fdb3e400c",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.06446109712123871,
+      "after": 0.06446108967065811
+    },
+    {
+      "sha256": "1ee41c0193d6b5f6f1d52911e818a1164ec4f8ad465b34266de8efea0ada40a8",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.05312366411089897,
+      "after": 0.053123652935028076
+    },
+    {
+      "sha256": "33a24a29d4ef41164d52496db0056c6df3534a2fdf3841992899a3365bba5cc9",
+      "firstFrame": 1,
+      "index": 99,
+      "before": 0.13050180673599243,
+      "after": 0.13050182163715363
+    },
+    {
+      "sha256": "d6de890d6577f5d2cb943673eee58aa9b3a4f811035e11dafa5f84db4212f759",
+      "firstFrame": 1,
+      "index": 103,
+      "before": 0.47598499059677124,
+      "after": 0.47598496079444885
+    },
+    {
+      "sha256": "580769188fa8c7b52272f778904f72d31d4e879cb263ccafc769326172ac2f3a",
+      "firstFrame": 1,
+      "index": 100,
+      "before": -0.26077988743782043,
+      "after": -0.2607799172401428
+    },
+    {
+      "sha256": "00ee2f92c90ce31750a2ea08925f8e670d8bc0cc9586b5cda2add0e0750bc6a7",
+      "firstFrame": 1,
+      "index": 100,
+      "before": -0.10817274451255798,
+      "after": -0.10817275196313858
+    },
+    {
+      "sha256": "7f2c35c5eb7c7321c9eed5f61c89149fe1a0686457b8e3052ae3be9d718f209c",
+      "firstFrame": 1,
+      "index": 99,
+      "before": 0.050471749156713486,
+      "after": 0.050471704453229904
+    },
+    {
+      "sha256": "bd4d2a55ffd92373c55d38e1fe20cac742478b5673a1b0224056c7ec3f32fea5",
+      "firstFrame": 1,
+      "index": 105,
+      "before": 0.02286648564040661,
+      "after": 0.02286648377776146
+    },
+    {
+      "sha256": "3aa5ae73e170ae432bccbfc7393b6a6b242f3723de4b421d9553ca28faea3405",
+      "firstFrame": 1,
+      "index": 99,
+      "before": 0.0054165069013834,
+      "after": 0.005416507367044687
+    },
+    {
+      "sha256": "96ad86d6a4b489ec77320cc1d0a9c890389607f05669e7483ad9cea81bc68b4c",
+      "firstFrame": 1,
+      "index": 99,
+      "before": -0.0019226238364353776,
+      "after": -0.0019226237200200558
+    },
+    {
+      "sha256": "04ae97ae70750da46aa29eff099f316e9e824b1d6409296cb345b3cc15b4f740",
+      "firstFrame": 1,
+      "index": 101,
+      "before": -0.053182415664196014,
+      "after": -0.05318241938948631
+    },
+    {
+      "sha256": "60a5cf8e8a0f6494086cc5662b1f7308659953604ade4ff51ac988e4c196c2d5",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.08471152186393738,
+      "after": 0.08471150696277618
+    },
+    {
+      "sha256": "747c51ec1471b7ed3679dcf4abc744534598c288ec88376df08f20dd5005b9b4",
+      "firstFrame": 1,
+      "index": 99,
+      "before": 0.07967229932546616,
+      "after": 0.07967229187488556
+    },
+    {
+      "sha256": "5a49dacf010b6b5f46ad62fae043237b0ac2ce837ee983e5ac5bfc7a2d0eaf16",
+      "firstFrame": 1,
+      "index": 110,
+      "before": 0.28821027278900146,
+      "after": 0.2882102429866791
+    },
+    {
+      "sha256": "63d525a14c058367c8fef898a1e82bfa4e0544e369f6ac1b313590c33768fbc5",
+      "firstFrame": 1,
+      "index": 99,
+      "before": 0.0015470425132662058,
+      "after": 0.001547040301375091
+    },
+    {
+      "sha256": "420e0d301304d49443b905cc08db3ee8dc08de980dec8b3f256ad93e77ef94f0",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.050900667905807495,
+      "after": 0.0509006567299366
+    },
+    {
+      "sha256": "d798e2ee9a790ca796a7866fb362c9a01679ea524577b148b2cf4e6f4f694924",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.08136733621358871,
+      "after": 0.08136732876300812
+    },
+    {
+      "sha256": "4f8a39599601489191297f306d8316e0edf8eaf2d3cd34c13b88839d93ca2c57",
+      "firstFrame": 1,
+      "index": 101,
+      "before": 0.4340194761753082,
+      "after": 0.4340195059776306
+    },
+    {
+      "sha256": "0cbe49744993304c4f24cfadf5325b713529e74e1218074069480bdf5cdbbb7f",
+      "firstFrame": 1,
+      "index": 112,
+      "before": -1.4027477502822876,
+      "after": -1.4027478694915771
+    },
+    {
+      "sha256": "40a7f8c85fa41de75c6913f3aaa6b5024c6eee159b5451a71b6992466b2103ca",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.040777552872896194,
+      "after": 0.0407775416970253
+    },
+    {
+      "sha256": "08cf4769fae29a373b6a5db566324586a20efb47c053de82fe2cf13964f5c71a",
+      "firstFrame": 1,
+      "index": 99,
+      "before": 0.0715499296784401,
+      "after": 0.07154993712902069
+    },
+    {
+      "sha256": "817e0d3d941de10e7d58035a553f037b813d30273cdc8b1fc6ee74cacae98933",
+      "firstFrame": 1,
+      "index": 311,
+      "before": 0.44771841168403625,
+      "after": 0.44771838188171387
+    },
+    {
+      "sha256": "d2a6f46bf2a3f747e84734f7e227c00621a6650ff404e8b1baeb5d79e8ad0fda",
+      "firstFrame": 1,
+      "index": 108,
+      "before": -0.7871567606925964,
+      "after": -0.7871568202972412
+    },
+    {
+      "sha256": "cc7deb1d94f7e24e157392f22da7ea72cc3eef0f8a936d5a6ba2e2053cca0326",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.04419904947280884,
+      "after": 0.04419903829693794
+    },
+    {
+      "sha256": "82d1be3aab74f37472b4ae3da4d766a8cd5d91a073b05cad9b0021518ddcdeb7",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.045196931809186935,
+      "after": 0.04519692063331604
+    },
+    {
+      "sha256": "aaab42d56a44cc092a1a48176089561b99a643645f8ba066268d5037d50d3d93",
+      "firstFrame": 1,
+      "index": 115,
+      "before": 0.374035120010376,
+      "after": 0.37403514981269836
+    },
+    {
+      "sha256": "96e9b0d3bd29edbf330f004dbe3ad897cb139b5e0f35b7509daa1e7a2a9ee940",
+      "firstFrame": 1,
+      "index": 100,
+      "before": -0.012980623170733452,
+      "after": -0.012980633415281773
+    },
+    {
+      "sha256": "86ef6950f25b6739dc41f159a9e361fff3eface125ce8533bbcdf5ad79cc25ec",
+      "firstFrame": 1,
+      "index": 99,
+      "before": 0.000772148952819407,
+      "after": 0.0007721491274423897
+    },
+    {
+      "sha256": "6700690faec19546e614236b09da17d83f35eb6f20a202126444bb4d17e13250",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.10255447030067444,
+      "after": 0.10255446285009384
+    },
+    {
+      "sha256": "883b156eeaa0ed10a0f5c94d53f0be361cf318ef728c2e9a5351538e713e2625",
+      "firstFrame": 1,
+      "index": 99,
+      "before": 0.0017701529432088137,
+      "after": 0.0017701530596241355
+    },
+    {
+      "sha256": "fd61ceed65a7ea24f1a7b8335f5c04d91768d0720842839c3956050b2f39f6d4",
+      "firstFrame": 1,
+      "index": 99,
+      "before": 0.7646592259407043,
+      "after": 0.7646594643592834
+    },
+    {
+      "sha256": "15bc964f5d5f06d24d9b6389e454a98a2c0f4da9415b4ec53ecec95dd3035c9d",
+      "firstFrame": 1,
+      "index": 106,
+      "before": 0.2706109583377838,
+      "after": 0.2706109285354614
+    },
+    {
+      "sha256": "c11979cb3fe519ae7c2b5a8fb78ad51ce9206b1863889391d5eea9313f7b4c95",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.0845833346247673,
+      "after": 0.0845833271741867
+    },
+    {
+      "sha256": "20f7d339baf453610226a64b9628d600dbaa052bf4dab7348758e030b870d60b",
+      "firstFrame": 1,
+      "index": 99,
+      "before": 0.0016456552548334002,
+      "after": 0.0016456538578495383
+    },
+    {
+      "sha256": "2a2a28f3943e2d28dce5503e76c8023ff0e18ed479baec5dc68fe40e0be5394c",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.04383150488138199,
+      "after": 0.04383149370551109
+    },
+    {
+      "sha256": "56a4aa2193216863bed135de6c047b08f59de7cd7171ea124079186cccfe0946",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.04727805778384209,
+      "after": 0.04727804660797119
+    },
+    {
+      "sha256": "548c03c0a73634afe717f9388e3b35c3d5a3090c64e3f592b2814da026d6b8db",
+      "firstFrame": 1,
+      "index": 100,
+      "before": -0.014263587072491646,
+      "after": -0.014263599179685116
+    },
+    {
+      "sha256": "819785b23f78d11a427f460d59ca6d07e3842409424027a4477051b4c14df2e5",
+      "firstFrame": 1,
+      "index": 102,
+      "before": 0.9550573825836182,
+      "after": 0.9550574421882629
+    },
+    {
+      "sha256": "c80efbf03375406b511de83e5a9031acc904055ba69b369f1d5e2962a45d2371",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.039723630994558334,
+      "after": 0.03972362354397774
+    },
+    {
+      "sha256": "22d6e87d484211da650a5361d5627146dc7459a8f037627f0128c8184597dc80",
+      "firstFrame": 1,
+      "index": 101,
+      "before": 1.460294246673584,
+      "after": 1.4602943658828735
+    },
+    {
+      "sha256": "c3030e5d39b5ec55d843c8d80d5f5a8703a4286c848a41f35f94952f94bf2948",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.04745462164282799,
+      "after": 0.04745461046695709
+    },
+    {
+      "sha256": "8e1774d2f62b56b2c5fb9a8f2b611836b5f8b46f1f98709d2800d4457a42cd02",
+      "firstFrame": 1,
+      "index": 166,
+      "before": 0.9163166880607605,
+      "after": 0.9163166284561157
+    },
+    {
+      "sha256": "ad9331e6cae1c4ddc933b338d8ffb9453736d2d4bcaddcd77da534f31ca2e7f7",
+      "firstFrame": 1,
+      "index": 100,
+      "before": -0.07700520008802414,
+      "after": -0.07700521498918533
+    },
+    {
+      "sha256": "4178947670c38a718a2cb939a57f4ed3b2220f23ff0154589a956dce0b4af32c",
+      "firstFrame": 1,
+      "index": 99,
+      "before": -0.15321418642997742,
+      "after": -0.1532142013311386
+    },
+    {
+      "sha256": "a7bb305635e15c45d5d10957f13900463c90c80fef952a11289edd7c0725ca4d",
+      "firstFrame": 1,
+      "index": 113,
+      "before": 1.0767892599105835,
+      "after": 1.076789140701294
+    },
+    {
+      "sha256": "4b56d74e3cb76079da892f3068da9b415bf593cd12953609de588435baea77f4",
+      "firstFrame": 1,
+      "index": 106,
+      "before": 0.4998185336589813,
+      "after": 0.49981850385665894
+    },
+    {
+      "sha256": "ba558097276991f5936a358404185ac991ebec6e8836b636475d0636c4f6110b",
+      "firstFrame": 1,
+      "index": 100,
+      "before": -0.002882156288251281,
+      "after": -0.002882167464122176
+    },
+    {
+      "sha256": "cc113d48784740434aa74581c0e404151231af417f757d0d0a8aa81fad5c3683",
+      "firstFrame": 1,
+      "index": 100,
+      "before": -0.008858299814164639,
+      "after": -0.008858310990035534
+    },
+    {
+      "sha256": "968a9043a935fdfbca6d1419e087679b0004cfc462faa30c733cbe54d731fc41",
+      "firstFrame": 1,
+      "index": 102,
+      "before": -1.434179663658142,
+      "after": -1.4341797828674316
+    },
+    {
+      "sha256": "8cf50eaf25ba5165c8c4bdb386813f6a4d28142dbc1a92ca5b2cbaf1c2796f72",
+      "firstFrame": 1,
+      "index": 105,
+      "before": 0.28410911560058594,
+      "after": 0.2841091454029083
+    },
+    {
+      "sha256": "214cb977f7f45a16b9d229f29f4daca975c5575113839651c8761a0527dbd8b9",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.4571133255958557,
+      "after": 0.4571134150028229
+    },
+    {
+      "sha256": "b533586500b287701060f8378ee0645dfe63a8ac8ce0436749e3951bf41c665e",
+      "firstFrame": 1,
+      "index": 105,
+      "before": 0.24953307211399078,
+      "after": 0.24953308701515198
+    },
+    {
+      "sha256": "7fe6d9d2c9ec1b163e5dbaae98f9153ab4fa55474c8299f7a1288c2a9c08738f",
+      "firstFrame": 1,
+      "index": 109,
+      "before": 0.8697051405906677,
+      "after": 0.8697052001953125
+    },
+    {
+      "sha256": "b7434033becb0197e670ebb4a7cb7e755209541c3d666387d238ccb12a951431",
+      "firstFrame": 1,
+      "index": 99,
+      "before": -0.29202383756637573,
+      "after": -0.2920238673686981
+    },
+    {
+      "sha256": "516c844efadf141ec813028e3e8356dd2dc1f60e73d3b77819aaaa51075719da",
+      "firstFrame": 1,
+      "index": 99,
+      "before": -0.29202383756637573,
+      "after": -0.2920238673686981
+    },
+    {
+      "sha256": "46801e287529967c4bda05d0085ba9534889881799badb6d927dec26dc83a937",
+      "firstFrame": 1,
+      "index": 99,
+      "before": -0.29202383756637573,
+      "after": -0.2920238673686981
+    },
+    {
+      "sha256": "933f4973fe66c4eef525709291e160a35ff4bce8df59ec97ce52003fc9010416",
+      "firstFrame": 1,
+      "index": 100,
+      "before": -0.02201472409069538,
+      "after": -0.022014733403921127
+    },
+    {
+      "sha256": "e694fb1c69411472de8110d7641a81f050c3de2268a1c89793d2acf945247f56",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.08502105623483658,
+      "after": 0.08502104878425598
+    },
+    {
+      "sha256": "23ee4ed983f8206e1dcbd51be339387339b988c886377e590f1a4960702130f8",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.04631935805082321,
+      "after": 0.046319346874952316
+    },
+    {
+      "sha256": "f3a3ff78d97b86253ceb5129da4903c45d4acaa965e5fdeec5287cd0166fa1f6",
+      "firstFrame": 1,
+      "index": 99,
+      "before": -0.0007549672154709697,
+      "after": -0.0007549672736786306
+    },
+    {
+      "sha256": "602ff02de21022fe9241be46a9d1013adee245a0b21e70510f4689463ea8ce61",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.8721389770507812,
+      "after": 0.8721389174461365
+    },
+    {
+      "sha256": "773deaa3c7c4ca9e2de77932082e387fe06750000fe9033624bcf9993da3c2a0",
+      "firstFrame": 1,
+      "index": 99,
+      "before": 0.001451954827643931,
+      "after": 0.0014519925462082028
+    },
+    {
+      "sha256": "9518c503971f8599fb10afa15133ba86621b1bafb0dac428a0133ac3cb1a5782",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.042916666716337204,
+      "after": 0.04291665554046631
+    },
+    {
+      "sha256": "6b8c3716de94f0752f28a3db3e084313af31224522a32702e06b96479ebbd9c1",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.04286119341850281,
+      "after": 0.04286118596792221
+    },
+    {
+      "sha256": "9ac376919b56ba9ca5e54935b5c620ae4e43677735ca06154e5c27525399afd0",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.07962167263031006,
+      "after": 0.07962166517972946
+    },
+    {
+      "sha256": "f182bb315622eecf00b1c025b15596b23f9b4277712b3b123976c9312c4e3ad3",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.042916666716337204,
+      "after": 0.04291665554046631
+    },
+    {
+      "sha256": "3141a658122cf70ddeee552994ce866aa9f233c1ed6ada6227844a375384b360",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.04192432016134262,
+      "after": 0.041924308985471725
+    },
+    {
+      "sha256": "bc78f735a8eed4d7ac9ffc340a008018df9fc38d2df41c893cbc70051cc54b16",
+      "firstFrame": 1,
+      "index": 105,
+      "before": -2.1150448322296143,
+      "after": -2.1150450706481934
+    },
+    {
+      "sha256": "b6f689ced34e26ce3b4faebd42bbd9e69cc4034a25867a190754a4db9702abae",
+      "firstFrame": 1,
+      "index": 99,
+      "before": 1.7655057907104492,
+      "after": 1.7655059099197388
+    },
+    {
+      "sha256": "8e95041b047daff4ba2e60447a22fa67b4a23f1c532f95920ffcadc7b350d4e8",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.07962167263031006,
+      "after": 0.07962166517972946
+    },
+    {
+      "sha256": "555b7dd6d235ea9c80ca2a60af3e71263c57b93ea23dcb4a61bedc9b7b188d8b",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.07962167263031006,
+      "after": 0.07962166517972946
+    },
+    {
+      "sha256": "017fc2c4bb01247279c1acdc8afbe97babba52e48c8cd3668a5f628315926bb1",
+      "firstFrame": 1,
+      "index": 100,
+      "before": -0.004088251851499081,
+      "after": -0.004088263027369976
+    },
+    {
+      "sha256": "dec7ff0d7ca00553584b0af5e6727599fe7dfa32c5ab8b000cf6ecec8e55cb78",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.04778628423810005,
+      "after": 0.047786273062229156
+    },
+    {
+      "sha256": "973ab04de2fb7eb5a4a9d9fd792ae1f8be3d73a279016be8a99aa44327b36b2d",
+      "firstFrame": 1,
+      "index": 99,
+      "before": 0.0021022704895585775,
+      "after": 0.0021022711880505085
+    },
+    {
+      "sha256": "597e66f52ecb6fe822ed2f22bf303f3c94f6e04f9a25b9e409e886072037a5e6",
+      "firstFrame": 1,
+      "index": 109,
+      "before": -2.099074363708496,
+      "after": -2.099074602127075
+    },
+    {
+      "sha256": "0489215431c647565e4e5b40af0d743af1c5e9facfcf403b8246e2552bf92ba1",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.042707715183496475,
+      "after": 0.04270770400762558
+    },
+    {
+      "sha256": "1bc2174d57d7df068c8ce05eb1ed042b53c065042339000072aac614e7d38123",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.04270211234688759,
+      "after": 0.04270210117101669
+    },
+    {
+      "sha256": "5b45f5727e70bb27b271845cd35c8bed9676822af1e88c823c915e1e25b2b8a9",
+      "firstFrame": 1,
+      "index": 99,
+      "before": -0.011306751519441605,
+      "after": -0.01130675245076418
+    },
+    {
+      "sha256": "ce1d80fd809af2ae9d2c74f2d90db0cc36ee2ebb523bcc8b11d1f49417a64b63",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.042916666716337204,
+      "after": 0.04291665554046631
+    },
+    {
+      "sha256": "23a33698222f5f82216bb3b5e95bb6145490ec2af94cfd3937a5b57a0515db11",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.04460296779870987,
+      "after": 0.04460296034812927
+    },
+    {
+      "sha256": "2d73c2689fb6874390f715163c340eedb25c845f6503c581190f29e058790519",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.04289199039340019,
+      "after": 0.0428919792175293
+    },
+    {
+      "sha256": "1bdacdd819364033b8e534daa28453263224b4e852a6cd4459a068321232ecbb",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.04296073690056801,
+      "after": 0.04296072944998741
+    },
+    {
+      "sha256": "7bbae8a965e4a4dcee26c6ec90cf524d71c71246186dd6b37e53cba07dc17503",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.042916666716337204,
+      "after": 0.04291665554046631
+    },
+    {
+      "sha256": "ff8843024c8b4ecc6351c68d7dec55af8af302912f7e8a0a187104268a4a943f",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.042916666716337204,
+      "after": 0.04291665554046631
+    },
+    {
+      "sha256": "55ee2a6170a1040bb28d86fea034c6cb467afb4ca5245488ec56fc78151f838a",
+      "firstFrame": 1,
+      "index": 119,
+      "before": -1.808471918106079,
+      "after": -1.8084720373153687
+    },
+    {
+      "sha256": "e554a2f72ca2672164d7b110b2c95fcda7cf2ed7eab8559592500690ad58d4d8",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.04358987137675285,
+      "after": 0.04358986020088196
+    },
+    {
+      "sha256": "1bbc9eca7d31f02df5ea8b6e6bfdc83ff83411f0d3a25240874d4447f24cb797",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.04358987137675285,
+      "after": 0.04358986020088196
+    },
+    {
+      "sha256": "fded36807b137328aaa7b0b67d3cb108b02a1a900de7d9662efc1bb40b7546b0",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.013703919015824795,
+      "after": 0.013703909702599049
+    },
+    {
+      "sha256": "1cfe2ac9e3fe05611ee04447d8fc4f46ed3085832c29c207c19cf46020d02213",
+      "firstFrame": 1,
+      "index": 105,
+      "before": -2.1150448322296143,
+      "after": -2.1150450706481934
+    },
+    {
+      "sha256": "2b599677e16fa853d99c10e4fc55574dfb24a0e00bc19636cbba9fcb0406dd2b",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.05754845589399338,
+      "after": 0.05754844471812248
+    },
+    {
+      "sha256": "13663d098d47e7256e02980577669d4501dc91eb64107900166c873b81e52b78",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.04192432016134262,
+      "after": 0.041924308985471725
+    },
+    {
+      "sha256": "56dca74a50e6dfd0af82e8adf8ecb79ec5036366c2297646fc6f920b9d911239",
+      "firstFrame": 1,
+      "index": 100,
+      "before": -0.8810005187988281,
+      "after": -0.8810005784034729
+    },
+    {
+      "sha256": "2d61a0c6ef575462227caba6444363b5a5a26f2ca6080a8a85b73f2cb5fb6b9b",
+      "firstFrame": 1,
+      "index": 101,
+      "before": 0.984605073928833,
+      "after": 0.9846051335334778
+    },
+    {
+      "sha256": "12f09954b25b1651b71af41651be6169bcfc89f00e1d0081f867b6c0f001cfee",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.09734463691711426,
+      "after": 0.09734462946653366
+    },
+    {
+      "sha256": "6b8b45fa748ffc743fb90292cac5cd9000b93b2dd5f26da23bcc7ca4f66bc37f",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.05754845589399338,
+      "after": 0.05754844471812248
+    },
+    {
+      "sha256": "cb4115329686898c3f437afb016bf6e8cb40f5af374ff5241cc4462c9c8b5ae3",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.04699856787919998,
+      "after": 0.046998556703329086
+    },
+    {
+      "sha256": "5139e49f31cd2c714a6ea7c6a43a222572a6d6d2ed801d507e9f4bddc5db6ffa",
+      "firstFrame": 22,
+      "index": 100,
+      "before": -0.5507326722145081,
+      "after": -0.5507327318191528
+    },
+    {
+      "sha256": "56a3f8b88d6e816b85bc958920939e404246976314f26a324a39efe92eabe755",
+      "firstFrame": 1,
+      "index": 99,
+      "before": -0.007989374920725822,
+      "after": -0.007989375852048397
+    },
+    {
+      "sha256": "754acb4708e88fa0ababe5246cb83ec25f18287aff31defe31566f21b7937156",
+      "firstFrame": 1,
+      "index": 125,
+      "before": 0.6198684573173523,
+      "after": 0.6198685169219971
+    },
+    {
+      "sha256": "30bf78a3b5b3790ec718d8ddf8fc200653ee5ad56311b7263b7bab2562f56582",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.11735227704048157,
+      "after": 0.11735226958990097
+    },
+    {
+      "sha256": "ddf8ee8186748676729a3504fe7a542cdb930622e066b3bc976656a57c3a5930",
+      "firstFrame": 1,
+      "index": 99,
+      "before": -0.02197803370654583,
+      "after": -0.02197803184390068
+    },
+    {
+      "sha256": "36ed4fba5f885b2e31433043b6cb99e39a73d5df3e2dc1f3d88a729020669961",
+      "firstFrame": 1,
+      "index": 101,
+      "before": 0.17112953960895538,
+      "after": 0.17112955451011658
+    },
+    {
+      "sha256": "51cda393dbba0f50983de4362fd48394b4c97ff05f49e9aaa1ae8ad744113cb8",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.0707022100687027,
+      "after": 0.0707022026181221
+    },
+    {
+      "sha256": "6ee26ed649cd3d335a9d0cfdaa33e764d21249e516efd147eb1321314b90cef1",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.06674214452505112,
+      "after": 0.06674213707447052
+    },
+    {
+      "sha256": "650821ba53c2c749c23f0bd69981f99650955f014d168a934881389b87c73b4a",
+      "firstFrame": 1,
+      "index": 99,
+      "before": 0.08777966350317001,
+      "after": 0.08777967095375061
+    },
+    {
+      "sha256": "b2f3da5694541681d9aa0dff0e16aba9dca4bd9d8b81ba296ad41d8ea9c73974",
+      "firstFrame": 1,
+      "index": 99,
+      "before": 0.011869493871927261,
+      "after": 0.011869494803249836
+    },
+    {
+      "sha256": "647e75d0ad14b7e5dff9a7d9f2e4905b712f0ed677a75bb3270531c98e53f9e2",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.11526501178741455,
+      "after": 0.11526500433683395
+    },
+    {
+      "sha256": "028ceebeb43f9198cf9a78df87d4c9acba14ca61dfb5d4886ffbdcf50405b48b",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.08856217563152313,
+      "after": 0.08856216818094254
+    },
+    {
+      "sha256": "4bf6c973d48e32cc4127ee4421f5ea14ce876290bc8cd5ff08fffa861d6e4086",
+      "firstFrame": 1,
+      "index": 100,
+      "before": -0.11009707301855087,
+      "after": -0.11009708046913147
+    },
+    {
+      "sha256": "ee73c74f7a7a4d027e3f3dcea2a85b3402d6982fe1b774227ff38498cf71e8dd",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.0009803144494071603,
+      "after": 0.0009803050197660923
+    },
+    {
+      "sha256": "85b96a56f321a7531a978699bde492b7eb4e6749b5886db1618160ad77217771",
+      "firstFrame": 1,
+      "index": 100,
+      "before": -0.0029983052518218756,
+      "after": -0.002998316427692771
+    },
+    {
+      "sha256": "3ea69e4b80730aecc2dc9f7166792abe1888a43c1c82870ec3c978f314f16b6c",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.09989669919013977,
+      "after": 0.09989668428897858
+    },
+    {
+      "sha256": "81654bb9a443cdb571201a87ebe1c2970bf49591a54593757cd4fb3eed871255",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.04663921147584915,
+      "after": 0.046639200299978256
+    },
+    {
+      "sha256": "1d87e11317e90652bacb407f0da4fb9027c7d682ad685cbc54a2318e60c6a718",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.10751122236251831,
+      "after": 0.10751121491193771
+    },
+    {
+      "sha256": "edce38f39b3f80f5c8d8f38248c149a617fb096720d7665acc66bc6f6858dd21",
+      "firstFrame": 1,
+      "index": 99,
+      "before": 0.007680986542254686,
+      "after": 0.007680971175432205
+    },
+    {
+      "sha256": "fcf3d8c47ed3a8f4643a61f2759fcfc9610d0ece74ee62e594f883a2c9fd0095",
+      "firstFrame": 1,
+      "index": 99,
+      "before": 0.24123485386371613,
+      "after": 0.24123483896255493
+    },
+    {
+      "sha256": "63a92f1bec140bad10f0406c6d8151838feff9d093d10f6693c4c1f3676e8b70",
+      "firstFrame": 1,
+      "index": 104,
+      "before": 0.24865524470806122,
+      "after": 0.24865522980690002
+    },
+    {
+      "sha256": "2014f6b4923e654ad063cd1c22900ec6cae39c09ae98fff5c4fa4bf62659f4f1",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.08786912262439728,
+      "after": 0.08786911517381668
+    },
+    {
+      "sha256": "834a0609deb837f7818ed57cf8767a1879f54e93005ea9eddba0329a4c49b8e5",
+      "firstFrame": 1,
+      "index": 99,
+      "before": -0.01442006416618824,
+      "after": -0.014420071616768837
+    },
+    {
+      "sha256": "4c3f7f01027788e61ceabb1aaf7bb8e7bfa887795a6842aedb4fb4e59cba176a",
+      "firstFrame": 1,
+      "index": 99,
+      "before": 0.000934717187192291,
+      "after": 0.0009347170125693083
+    },
+    {
+      "sha256": "62d70a52d4a300f8eb17123ec712a5fc89297605b209daed8a08a225195bf976",
+      "firstFrame": 1,
+      "index": 99,
+      "before": 0.000934717187192291,
+      "after": 0.0009347170125693083
+    },
+    {
+      "sha256": "44054339738af759e853e4e2849e761a5daee86bdb721e036fadccba7925d017",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.038333795964717865,
+      "after": 0.03833378478884697
+    },
+    {
+      "sha256": "40f11ef85f2f0213b619a17449336b446ee963ebbacd373307b091cf214aaa8a",
+      "firstFrame": 1,
+      "index": 99,
+      "before": 0.004356671124696732,
+      "after": 0.00435666972771287
+    },
+    {
+      "sha256": "4991f933fd28d6fc9cc4882fece9dd1bce7cd96c3eab9ef541bcabc30c3db4f7",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.04298441484570503,
+      "after": 0.04298440366983414
+    },
+    {
+      "sha256": "2226fc8eb61b9c59b955685892243532e5a53e3c1ce23d919cc2ecfd795ec9c8",
+      "firstFrame": 1,
+      "index": 108,
+      "before": 0.307437926530838,
+      "after": 0.3074378967285156
+    },
+    {
+      "sha256": "b5f8bed5df87fd0f63a7e00236374a01c6764c491f1abea03f5d94c2e8185b6f",
+      "firstFrame": 1,
+      "index": 100,
+      "before": -0.11343824863433838,
+      "after": -0.11343825608491898
+    },
+    {
+      "sha256": "9810b335e166e586f69410eadbf36b3113833948f97207206e108614ecfd4a65",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.0012448499910533428,
+      "after": 0.0012448388151824474
+    },
+    {
+      "sha256": "3d61cd83dec33ab47405722dfd18c883834c9f4b9a04969837da4256d9f848d5",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.021103981882333755,
+      "after": 0.02110397256910801
+    },
+    {
+      "sha256": "e3e676f317367dadc40a40993f008841a6e30087a05b00d3d04bd3982c1aebd9",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.03286360949277878,
+      "after": 0.03286359831690788
+    },
+    {
+      "sha256": "35f9e1f12ea58a1c1333132e31c5889d99f58354d66db744a8c22a5e0605452c",
+      "firstFrame": 1,
+      "index": 150,
+      "before": 0.6910061836242676,
+      "after": 0.6910062432289124
+    },
+    {
+      "sha256": "fc1cc6617a28cf48873ca674ed57e685fcd132f341c1cd7d4d8dba850c1cc0e2",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.036462944000959396,
+      "after": 0.0364629328250885
+    },
+    {
+      "sha256": "5e735a324a4b329530e0a01738b00d5defcc81fd618ebca4d3aad69ae821db00",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.04380037635564804,
+      "after": 0.043800365179777145
+    },
+    {
+      "sha256": "e3e2abf77534d340522e9917ce2cb949e49652d3f9692f586379d94ea141075c",
+      "firstFrame": 1,
+      "index": 99,
+      "before": 7.535408973693848,
+      "after": 7.5354084968566895
+    },
+    {
+      "sha256": "87b506e29fec46bea6b3f89d5e76b7212dc246692462a63993cf5481742f28a5",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.04314986243844032,
+      "after": 0.043149854987859726
+    },
+    {
+      "sha256": "f13acdcefeeffb485728e030d0139fcfeb40d95331b19fb9f91fce1e357d6ddb",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.06473945081233978,
+      "after": 0.06473944336175919
+    },
+    {
+      "sha256": "a624bad294338072aacb05173360cf49a9a9b01bac7c116597e9f74bf97a1826",
+      "firstFrame": 1,
+      "index": 105,
+      "before": 0.4552276134490967,
+      "after": 0.4552275836467743
+    },
+    {
+      "sha256": "6ed79f6fddba9dc48eade0e27b4c780b3cf432d54a3e1e54acb634b2220b0c62",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.042914871126413345,
+      "after": 0.04291485995054245
+    },
+    {
+      "sha256": "d3e947386ed5530f8cf3f4fce5b959984bd6c060abd77447a75c604d40972b6c",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.042914871126413345,
+      "after": 0.04291485995054245
+    },
+    {
+      "sha256": "a35bcfd396623943e095135804f1f7ce3812a0ea0282842d9cfdbf1533d710eb",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.05200214311480522,
+      "after": 0.052002131938934326
+    },
+    {
+      "sha256": "e33a6c591d387066edbb2cf9cbbd8cde6c60111c4ae558ed636bb866086cee95",
+      "firstFrame": 1,
+      "index": 99,
+      "before": 0.0025296960957348347,
+      "after": 0.002529693301767111
+    },
+    {
+      "sha256": "5bdfaa4e66894e0e2697ad2601d996f76334991c3f707db9f91a70b310f23246",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.04291486740112305,
+      "after": 0.04291485622525215
+    },
+    {
+      "sha256": "85750edbe49ede2980f70d1f1325fb885fa6335a533780c9f3d6b5751124d97f",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.042914871126413345,
+      "after": 0.04291485995054245
+    },
+    {
+      "sha256": "e42a1526e3b476665f48bc60851a12e3faf9da793af346d5d100557db9e95851",
+      "firstFrame": 1,
+      "index": 101,
+      "before": 0.013694923371076584,
+      "after": 0.01369492243975401
+    },
+    {
+      "sha256": "95a22991b537f2acf850ca92b9b06b9c52a27c217ff743c4f0bf1aa14379b54f",
+      "firstFrame": 1,
+      "index": 99,
+      "before": -0.0072834668681025505,
+      "after": -0.007283299695700407
+    },
+    {
+      "sha256": "01f130285f2d37841dbd67453a3987c9492faaf34be216f4dc69fd56a9868f2b",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.05198884382843971,
+      "after": 0.051988836377859116
+    },
+    {
+      "sha256": "5bb0a0ff17fd2bc96f25833e4eb94bbd2289009f50aec77ec7f9df9957c74193",
+      "firstFrame": 1,
+      "index": 99,
+      "before": -0.1409914195537567,
+      "after": -0.1409914344549179
+    },
+    {
+      "sha256": "1523f6f3a2cd5f2335a4d25e1a05160ac581cef00e5eb7b18bf6cad3f444a3cf",
+      "firstFrame": 1,
+      "index": 100,
+      "before": -0.03989708796143532,
+      "after": -0.03989709913730621
+    },
+    {
+      "sha256": "84513e44db9d083a4174bc52f17a8f93bb6d741554d4361b0ac855cbae13f4dd",
+      "firstFrame": 1,
+      "index": 99,
+      "before": 0.0008986102766357362,
+      "after": 0.0008986106840893626
+    },
+    {
+      "sha256": "9698c98cc41ff43c53ed4b652f0801a2bfcbc19d26b20cbb5ea38c980ab0c197",
+      "firstFrame": 1,
+      "index": 99,
+      "before": 0.006903713569045067,
+      "after": 0.006903714966028929
+    },
+    {
+      "sha256": "7d637bf8d4d9be47f68a7e4e6414d1d13e62e8fcab11751c27d46ec4b4c4f9e6",
+      "firstFrame": 1,
+      "index": 151,
+      "before": 0.1084318533539772,
+      "after": 0.1084318459033966
+    },
+    {
+      "sha256": "7734e6c2357e4bc2fb95d667e4239498a3cee13063235eebfb82225fb7c86327",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.013029797933995724,
+      "after": 0.013029790483415127
+    },
+    {
+      "sha256": "45b3a604581eb05bdfee95c24ac61d707302fc5f6304b9b38b03a7a1f58a4999",
+      "firstFrame": 1,
+      "index": 99,
+      "before": 0.010553098283708096,
+      "after": 0.010553182102739811
+    },
+    {
+      "sha256": "65802c6e218ec9ee9592a892920a5cc204ed983399167d304b73d93a470a7073",
+      "firstFrame": 1,
+      "index": 99,
+      "before": 0.013879011385142803,
+      "after": 0.013879071921110153
+    },
+    {
+      "sha256": "ba133c4a7d5e0ccb9499f9ec44ea5c459187c7a65a55ffc7228551065677582a",
+      "firstFrame": 1,
+      "index": 99,
+      "before": 0.0008986102766357362,
+      "after": 0.0008986106840893626
+    },
+    {
+      "sha256": "ab3705e6f2875d1b76607c0d272a319f5b2500a4b50e48ef7c9d7fc611858690",
+      "firstFrame": 1,
+      "index": 100,
+      "before": -0.8809974789619446,
+      "after": -0.8809975385665894
+    },
+    {
+      "sha256": "d0fad3a660767eb62abcb80f3ebbdc219def726a29ce8f0ddce579f551ee818b",
+      "firstFrame": 1,
+      "index": 99,
+      "before": -0.017736267298460007,
+      "after": -0.017735710367560387
+    },
+    {
+      "sha256": "97c3bba2c756bece39f146e38b6bc62f0964e392847f3f31e56c22c02b82099f",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.04149482026696205,
+      "after": 0.041494809091091156
+    },
+    {
+      "sha256": "ce37a28c90a8a337f916ff4ec7dea47c7ed2c6a65fcfb7bb178035e090e53918",
+      "firstFrame": 1,
+      "index": 99,
+      "before": -0.0051212189719080925,
+      "after": -0.005121218506246805
+    },
+    {
+      "sha256": "f44ca4f4fd2af69859b7fe521b5a6621d6c5546f4b53bd87c074e24f15dcec56",
+      "firstFrame": 1,
+      "index": 99,
+      "before": 0.044533487409353256,
+      "after": 0.044533491134643555
+    },
+    {
+      "sha256": "76a8d079ec38d82a805ed3f705867468c6fe30883b6875494894b08e24738e8e",
+      "firstFrame": 1,
+      "index": 411,
+      "before": 8.917359352111816,
+      "after": 8.9173583984375
+    },
+    {
+      "sha256": "56db98a9261a28752d09da5128f213b85aec8daa8909d585072847dbbe50ffd3",
+      "firstFrame": 1,
+      "index": 100,
+      "before": -0.019079772755503654,
+      "after": -0.01907975599169731
+    },
+    {
+      "sha256": "3f7a122325be780430dfdf3fa4f712c91176be0a0cbc0fb803492aaaef2198db",
+      "firstFrame": 1,
+      "index": 100,
+      "before": -0.06301935017108917,
+      "after": -0.06301936507225037
+    },
+    {
+      "sha256": "3ab9e989cd7f65bad92a82ba30383fc59eb1bbfa7299b818b1b7df28f5734c49",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.06183323636651039,
+      "after": 0.061833228915929794
+    },
+    {
+      "sha256": "1e5c784500477ecf1e337cba15b15c3698bb743e8bff05b7209f984dc9cd3036",
+      "firstFrame": 1,
+      "index": 103,
+      "before": 0.6512397527694702,
+      "after": 0.651239812374115
+    },
+    {
+      "sha256": "0fb526e9b62db2f8c70c2c3af309479d33499d782af18979975027a7ff21109a",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.04092731699347496,
+      "after": 0.040927305817604065
+    },
+    {
+      "sha256": "bca4c0f0e9c2f1519a757a1c8bbcd50edf858808aba68435bc80051fcf860c0c",
+      "firstFrame": 1,
+      "index": 99,
+      "before": 0.13674122095108032,
+      "after": 0.13674119114875793
+    },
+    {
+      "sha256": "b07ca14f610fe7a48f0a536e215343f0b708e32d4034cbad0b2a060af09b0931",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.058283381164073944,
+      "after": 0.05828336998820305
+    },
+    {
+      "sha256": "e3641fd008a38ebf4257aaf8f6093c770b89ab05eb7e4cb169e1436330e2bcc3",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.04857828468084335,
+      "after": 0.048578277230262756
+    },
+    {
+      "sha256": "8ce7060583877026faf128884f28aa262286df849cb39f9c1ffea1a6c117bab7",
+      "firstFrame": 1,
+      "index": 99,
+      "before": 0.045903176069259644,
+      "after": 0.04603290557861328
+    },
+    {
+      "sha256": "cf8ee4e4a79e70b8adc774eccf8bdfef0f319ecb84465a7d1e71b9c74fc09117",
+      "firstFrame": 1,
+      "index": 99,
+      "before": 0.5117383599281311,
+      "after": 0.5117384195327759
+    },
+    {
+      "sha256": "259c182103067fa84282e408e737f93d5e43187efa9f5fb66374976146fc1205",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.10010537505149841,
+      "after": 0.10010536760091782
+    },
+    {
+      "sha256": "c2a70223516a413b1da285f7b1a87132b8085ac0ef1edb4553c066068e41ce94",
+      "firstFrame": 1,
+      "index": 323,
+      "before": 0.5053592920303345,
+      "after": 0.5053592324256897
+    },
+    {
+      "sha256": "69cc6c1922c9353f43beb021ecca420b75a2627fd2bcccf6c0e11392a5788c9a",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.029901431873440742,
+      "after": 0.029901420697569847
+    },
+    {
+      "sha256": "6ce3acb460ed6aaf586ebd1b5e657cda7f5752ce43467b68e256f9306b0797ca",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.022420914843678474,
+      "after": 0.02242090366780758
+    },
+    {
+      "sha256": "9c605cbfbd897ada496e5606877e811365ed353b889bc4c0e0c28ffc72cd3947",
+      "firstFrame": 1,
+      "index": 171,
+      "before": 0.0005214304546825588,
+      "after": 0.0005214305128902197
+    },
+    {
+      "sha256": "90e994086745e06f7a8390f7206d51dc436d4b4a3ac74f1fd2007829b39c25df",
+      "firstFrame": 1,
+      "index": 106,
+      "before": -0.6529855132102966,
+      "after": -0.6529854536056519
+    },
+    {
+      "sha256": "f9857e91d76bfd638118e623956c24eaefac3f0b30d98cec8c8ebec3ac10b28c",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.061044711619615555,
+      "after": 0.06104472279548645
+    },
+    {
+      "sha256": "b1fc5796249dde8f46aa75fc61feea30331df5f7fd05d17aa478de44fe8c5328",
+      "firstFrame": 1,
+      "index": 99,
+      "before": 0.41256651282310486,
+      "after": 0.41256654262542725
+    },
+    {
+      "sha256": "1a35760d2b4e19fbf51a59d8b86d6decace2bb6e6747ba213e32908d8e6c678b",
+      "firstFrame": 2,
+      "index": 514,
+      "before": 0.49442529678344727,
+      "after": 0.4944252669811249
+    },
+    {
+      "sha256": "5f463dd30fda1e14d6e88837ce576b58ab48b8fd39281ecc4e6a9df7a44fdb1c",
+      "firstFrame": 1,
+      "index": 100,
+      "before": -0.11816795915365219,
+      "after": -0.11816799640655518
+    },
+    {
+      "sha256": "9d38d8aa8569206461750352c840dde8a6bd13530654da79555a791336ba65da",
+      "firstFrame": 1,
+      "index": 100,
+      "before": -0.08116114139556885,
+      "after": -0.08116117864847183
+    },
+    {
+      "sha256": "c5ffcaf07676c33361e4f46c13aa59d328387be041f31f09465d0fa8c564fde0",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.8721389770507812,
+      "after": 0.8721389174461365
+    },
+    {
+      "sha256": "f027b218a5ce9b50c079ae10574072e27dc46bff457f495685f7105ad1d7544f",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.8721389770507812,
+      "after": 0.8721389174461365
+    },
+    {
+      "sha256": "907b90c9e4f7343fd6a356878b8160bac91f8a259e993fc633b190512765e264",
+      "firstFrame": 1,
+      "index": 100,
+      "before": -0.022301333025097847,
+      "after": -0.022301342338323593
+    },
+    {
+      "sha256": "07d120356b2f229a6c2a152a2c8a6f9a59425f1ee03f74ad63786d4149afbbde",
+      "firstFrame": 1,
+      "index": 99,
+      "before": 0.6788008213043213,
+      "after": 0.6788008809089661
+    },
+    {
+      "sha256": "48305e3f833de0168812c2f38b294d485976393b0e13ac3afcfc5c76ab3b2958",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.040675751864910126,
+      "after": 0.04067574068903923
+    },
+    {
+      "sha256": "55de82504b4c9ca45662aa949334bc59e5d6c88c1e43f2df820b79c64cf2ac25",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.04153284430503845,
+      "after": 0.04153283312916756
+    },
+    {
+      "sha256": "b0d853b6e49b3acc9c32ed71c1808d5e5cb8480ff55056f31dd40527d91f75d8",
+      "firstFrame": 1,
+      "index": 142,
+      "before": -0.3377082943916321,
+      "after": -0.33770832419395447
+    },
+    {
+      "sha256": "49f504d66be62a4d4e2a3b5677201e92602d6e627440e5c56de892cf9027c688",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.04768441244959831,
+      "after": 0.047684404999017715
+    },
+    {
+      "sha256": "69868d0a7befbdefea1cbe87eed0c6e2a69c270efbcc7f3d863a256b24e59afc",
+      "firstFrame": 1,
+      "index": 102,
+      "before": -0.352970153093338,
+      "after": -0.3529701828956604
+    },
+    {
+      "sha256": "3fdc58c1db8c9ceaa72e549cfd19828f4c72ba2f8d5f9f5b4c584055eab641f2",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.18641111254692078,
+      "after": 0.18641109764575958
+    },
+    {
+      "sha256": "7c92155fc744f0114d986621d47fd567501a8b3f8e6b4f495cbbd58c2a8c80f3",
+      "firstFrame": 1,
+      "index": 99,
+      "before": 0.11482784152030945,
+      "after": 0.11482786387205124
+    },
+    {
+      "sha256": "84df417a40a9feeda37d55ccedecaddb2078b80c44994f87c9489f129d38008b",
+      "firstFrame": 1,
+      "index": 152,
+      "before": 0.6499534249305725,
+      "after": 0.6499533653259277
+    },
+    {
+      "sha256": "d153a58421458efdddf34b397a0c647aff50933c248ced851d639413663b26d6",
+      "firstFrame": 1,
+      "index": 99,
+      "before": -0.003431062214076519,
+      "after": -0.003431104589253664
+    },
+    {
+      "sha256": "93b529c002b13b56496b4ae9425385744c7b813c48a705569926dbd73ee291dc",
+      "firstFrame": 1,
+      "index": 328,
+      "before": 0.5023658275604248,
+      "after": 0.5023658871650696
+    },
+    {
+      "sha256": "84c038d9509c1b6f7762e723e5c3055e507e70cea5b4359cf6db413eb53700fc",
+      "firstFrame": 1,
+      "index": 99,
+      "before": -0.007169256452471018,
+      "after": -0.007169260643422604
+    },
+    {
+      "sha256": "9a4b7b08ef3ca1b6e895b98d7e64f81a9281b402c3e8d5ffb662f1f273b164d9",
+      "firstFrame": 1,
+      "index": 223,
+      "before": 0.4908851385116577,
+      "after": 0.4908851087093353
+    },
+    {
+      "sha256": "11d88184a64bf7c80c6d21f5d050c3bea5c05e3650d7f29be6b199cbc79420d6",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.9311631917953491,
+      "after": 0.9311632513999939
+    },
+    {
+      "sha256": "649530358486005a901ab60e6270c6fd2232a15167632e3c44bad5af75e18c1f",
+      "firstFrame": 1,
+      "index": 100,
+      "before": -0.08508232235908508,
+      "after": -0.08508232980966568
+    },
+    {
+      "sha256": "adcdaa46b6a48c81a23e48eee9632008671a9eb3c56fe16189fa59cf3e5bf31e",
+      "firstFrame": 1,
+      "index": 101,
+      "before": 0.010390982031822205,
+      "after": 0.010390980169177055
+    },
+    {
+      "sha256": "dbbf93ee43b7527a2106dd0645bfd6dcc6f4e30bdc7c90f31cc6889c8601b956",
+      "firstFrame": 1,
+      "index": 100,
+      "before": -0.007803256623446941,
+      "after": -0.007803266402333975
+    },
+    {
+      "sha256": "eda9e28342f6f05117d9d44c2a9261d54bf6c0ea696c90668e7ebbd81f60da9c",
+      "firstFrame": 1,
+      "index": 100,
+      "before": -0.02201472409069538,
+      "after": -0.022014733403921127
+    },
+    {
+      "sha256": "787f68b64fe6519a2780d54072bece61924b2031f40bd366160300e9d6e6538f",
+      "firstFrame": 1,
+      "index": 100,
+      "before": -0.02194622904062271,
+      "after": -0.021946238353848457
+    },
+    {
+      "sha256": "af80484de25f1231d20d6ff891e967977f1f4d88839393cd6af1f3bd6ebc7e70",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.026573266834020615,
+      "after": 0.02657325752079487
+    },
+    {
+      "sha256": "020f4bf35a6c91fd23b128539d3ca8645d1a67742a8cdbf6128a0294c77a18fc",
+      "firstFrame": 1,
+      "index": 104,
+      "before": 0.21517454087734222,
+      "after": 0.21517452597618103
+    },
+    {
+      "sha256": "f1bd7f742ee241477a51aded33dd70af675cbd2d5271ba3872590e1e9b83b3c4",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.024851664900779724,
+      "after": 0.024851655587553978
+    },
+    {
+      "sha256": "3d7271fa279eb6ded713c99d0305e89e85d34851d50112f1a858db3dd48352e5",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 1.6884435415267944,
+      "after": 1.688443660736084
+    },
+    {
+      "sha256": "9dc1ac2d63ca21ac345abc7806d981153c1c7938526628406edf0215afc16e5e",
+      "firstFrame": 1,
+      "index": 99,
+      "before": 0.09421572834253311,
+      "after": 0.0942157432436943
+    },
+    {
+      "sha256": "250f085efae51c26c600906d4c202916c0dbbcc978dc7caf4fbdb578adb0be9f",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.0731763020157814,
+      "after": 0.0731762945652008
+    },
+    {
+      "sha256": "95ae833f8341bd21974615625d509cccb9df3c47eff0ccae9db26d583784e556",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.056436359882354736,
+      "after": 0.05643635243177414
+    },
+    {
+      "sha256": "7df150d418fe263693da075a18b74d80c6098727898977032835399dda3a535d",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.056436359882354736,
+      "after": 0.05643635243177414
+    },
+    {
+      "sha256": "0eba12766ede6ef143ab07b45236585367272face3a068d7dbcff52f9db1d3e4",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.029869068413972855,
+      "after": 0.02986905910074711
+    },
+    {
+      "sha256": "8c7863eb1f66b9d89ddc0267dad2ba84034935eb63b931bf7f2289d2e4918b2b",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.006414078176021576,
+      "after": 0.006414067931473255
+    },
+    {
+      "sha256": "b8a01ca1cb97640d7a234971c3c8b3dcb1d98bf9f4e7f3f9c097a4216a4f1e3a",
+      "firstFrame": 1,
+      "index": 99,
+      "before": 0.09662070125341415,
+      "after": 0.09662070870399475
+    },
+    {
+      "sha256": "383bff1de6bcbbb5147d30f1c9023d31b40a4ca47a440c15fa6e89034aa5fee2",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.05864286795258522,
+      "after": 0.058642856776714325
+    },
+    {
+      "sha256": "fbbcbea5f2bf2cbca76dd179d6f057f62b2e726aef1b8c9fc41ad3c31d8e3f87",
+      "firstFrame": 1,
+      "index": 100,
+      "before": -0.014263587072491646,
+      "after": -0.014263599179685116
+    },
+    {
+      "sha256": "73e17787ef3fd4f52664df746f7850cfb53d1b23c14abd6d882681bdd3e9c6fe",
+      "firstFrame": 1,
+      "index": 100,
+      "before": -0.004088251851499081,
+      "after": -0.004088263027369976
+    },
+    {
+      "sha256": "b35dcbb9813f81d5b1513d1ea1185e75e986a68bd75392e61a7234f9f034f792",
+      "firstFrame": 1,
+      "index": 134,
+      "before": 0.3815310597419739,
+      "after": 0.3815310299396515
+    },
+    {
+      "sha256": "d8bd290a41fa1dfc9a6357c778d6d9a885f3c73708aa3877187aaa0b65dd1a0a",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.04910077899694443,
+      "after": 0.04910077154636383
+    },
+    {
+      "sha256": "ad9692d3ba0832283911d2ab7e8227e46ecf040fcba39b05ce9f89d0e3915775",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.11594542860984802,
+      "after": 0.11594542115926743
+    },
+    {
+      "sha256": "2a17081047d6c0de8515fa3d0bab1342e3eb9914aa0bcfaf179d9b76ddbf07b0",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.04270409047603607,
+      "after": 0.042704083025455475
+    },
+    {
+      "sha256": "cef1a6787d845e2249e80b8819432f908cf5cedda3746051039b9ea4fdce4810",
+      "firstFrame": 1,
+      "index": 99,
+      "before": -0.0009410588536411524,
+      "after": -0.0009410587954334915
+    },
+    {
+      "sha256": "0f6dba9d7f16358e324cb7608556595a8035c27cd4c155e830cff82b621ccef3",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.029901431873440742,
+      "after": 0.029901420697569847
+    },
+    {
+      "sha256": "f573d44fb931a79b56565bd62fa806a88462efba047c28f610431b668cf74add",
+      "firstFrame": 1,
+      "index": 760,
+      "before": 0.487975537776947,
+      "after": 0.4879755675792694
+    },
+    {
+      "sha256": "cc5144bd2ba3fe760810f5872b09e5c5495539a2e8722cb04db36437773b7bca",
+      "firstFrame": 1,
+      "index": 102,
+      "before": -0.5118780732154846,
+      "after": -0.5118781328201294
+    },
+    {
+      "sha256": "5531239ba6e209cafed340214e85556aff652711a4c9856aefc39ee1b6cd8b96",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.04339102283120155,
+      "after": 0.043391015380620956
+    },
+    {
+      "sha256": "de4d0e09fab535e15829d897049a00ea70f4a60ae31816778a15bbf784d979b3",
+      "firstFrame": 1,
+      "index": 99,
+      "before": -0.043369755148887634,
+      "after": -0.04336975887417793
+    },
+    {
+      "sha256": "47af27c21615398cf286fa7eae7d80742474f736a14f661ac996c755a1ab5c79",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.029851287603378296,
+      "after": 0.0298512764275074
+    },
+    {
+      "sha256": "fde66dea4ca0a6857927151c75db92aaebae248c0b5f9aaafb8955ba690bc368",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.08608320355415344,
+      "after": 0.08608319610357285
+    },
+    {
+      "sha256": "e904da134310f27dfc986ce608e3c4129f89bede8b396e814c17cb8dc17eaa2c",
+      "firstFrame": 1,
+      "index": 106,
+      "before": -1.1596757173538208,
+      "after": -1.1596758365631104
+    },
+    {
+      "sha256": "1e4ff29e6fc24064627edeb2866f0e79cfb7333ae2712ec2e03c18d8fd11ded8",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.07193981111049652,
+      "after": 0.07193979620933533
+    },
+    {
+      "sha256": "6855b3de96a3e36f169275c089a4254fd741541169cd63cc9b7883871b805f5f",
+      "firstFrame": 1,
+      "index": 99,
+      "before": -0.06466151773929596,
+      "after": -0.06466152518987656
+    },
+    {
+      "sha256": "37e0f1c6bbabbed5d41451db51fd590c859a2cdd6ed3ee5aa8226bb694328731",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.024741236120462418,
+      "after": 0.024741224944591522
+    },
+    {
+      "sha256": "cb1f3de3d4587285c1a8198cce10e2ad489decfcd60df1fb783ea95aef01a9e8",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.02482784166932106,
+      "after": 0.024827830493450165
+    },
+    {
+      "sha256": "d4f242fec4159bd07e8a28e45360c8b281b3cee79d59e14941a94dcfda1cad0b",
+      "firstFrame": 1,
+      "index": 104,
+      "before": -0.317313015460968,
+      "after": -0.3173130452632904
+    },
+    {
+      "sha256": "8a43c0c8613321ff813b71e28ab2bb22af2a8d3e6dff5ca3d5b042f1697da9da",
+      "firstFrame": 1,
+      "index": 99,
+      "before": 0.45586174726486206,
+      "after": 0.45586177706718445
+    },
+    {
+      "sha256": "1fc7cbc73ea3bc7e058ce786a6c8cc6c94c0cf0da793f560276dcc7bdb685f19",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.07941143959760666,
+      "after": 0.07941142469644547
+    },
+    {
+      "sha256": "14cd0c24e838ccebd8c22a6d166d39dda7b4399968213db81eba37291bfe88b8",
+      "firstFrame": 1,
+      "index": 100,
+      "before": -0.15826819837093353,
+      "after": -0.15826821327209473
+    },
+    {
+      "sha256": "aa8ca470c65cee3423b33a968a24b554b13f8ac2ee1861e3998e120f3da9756b",
+      "firstFrame": 1,
+      "index": 99,
+      "before": -4.742814064025879,
+      "after": -4.742815017700195
+    },
+    {
+      "sha256": "6d4a87649e31f9dce71793bff665ccee8631a33562b5e5d234f491bbe62fe3a2",
+      "firstFrame": 1,
+      "index": 99,
+      "before": -4.742814064025879,
+      "after": -4.742815017700195
+    },
+    {
+      "sha256": "315f374a3af4132b197d3f3a408712445361e44c1f335b805512d50be1c35d69",
+      "firstFrame": 1,
+      "index": 99,
+      "before": 0.5117383599281311,
+      "after": 0.5117384195327759
+    },
+    {
+      "sha256": "39f9e5f5ecd1300fa558220805e0c263a5fc8de6d18e744ab91bda952263edc7",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.004776658955961466,
+      "after": 0.0047766463831067085
+    },
+    {
+      "sha256": "89860e7a073a7fe9baf23d144d01e38d8b48f4e436e6665394af2739856a9951",
+      "firstFrame": 1,
+      "index": 99,
+      "before": 0.004401724319905043,
+      "after": 0.004401723388582468
+    },
+    {
+      "sha256": "bf07825e026087daf46b3e596aebdcee19eec24a994c508a35021bc098f40792",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.023819545283913612,
+      "after": 0.023819535970687866
+    },
+    {
+      "sha256": "6768fc089ccda1043972df5b8455b2cc671d13d39f8f2dfd9aa34ec37da33fea",
+      "firstFrame": 1,
+      "index": 100,
+      "before": -1.2676652669906616,
+      "after": -1.2676653861999512
+    },
+    {
+      "sha256": "aae7245ff2f771cc3a7b89dc29e4434206dd682b935015fb2de3399f8ae6362e",
+      "firstFrame": 1,
+      "index": 100,
+      "before": -0.7292648553848267,
+      "after": -0.7292649149894714
+    },
+    {
+      "sha256": "745f9e12bb8e0a2e7444bf4d276d096bda8dc25d57a6c1557863fb0f6ad32cbe",
+      "firstFrame": 1,
+      "index": 99,
+      "before": 0.12434141337871552,
+      "after": 0.12434142082929611
+    },
+    {
+      "sha256": "6ddb8ca6d0a024f9bacac7a00f9ab057da44fea570cbc9be75f34cad636be42e",
+      "firstFrame": 1,
+      "index": 122,
+      "before": 0.1717686951160431,
+      "after": 0.1717686802148819
+    },
+    {
+      "sha256": "b02878ad5b08f261e3055c99d9684301322f7b948f2dbec33f0ee5ce9b87eb3b",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.12132960557937622,
+      "after": 0.12132959812879562
+    },
+    {
+      "sha256": "fd51734cbaa2deb2b8e865811a3d8d32981b47dc4bc8b2fa203d0eeb080b3800",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.1193055585026741,
+      "after": 0.11930554360151291
+    },
+    {
+      "sha256": "67dde00b67689905d808e679e6ee550b27d0b8794ba45383063f8748879531d3",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.047920919954776764,
+      "after": 0.04792091250419617
+    },
+    {
+      "sha256": "06ec287353814898bac5a0d057c97dfbffc6e0a3ea0474b7395decc7e06db825",
+      "firstFrame": 1,
+      "index": 127,
+      "before": 0.3814244568347931,
+      "after": 0.3814244270324707
+    },
+    {
+      "sha256": "944a1fa1ab1dfdd6982da867675806a655055a1dcc8dce69e8be99e5569cfc98",
+      "firstFrame": 1,
+      "index": 100,
+      "before": -0.05695215240120888,
+      "after": -0.05695216357707977
+    },
+    {
+      "sha256": "63b4bed8fc269950fe2e187178a1dfdd310811b9a37e14c6dbdf03611d15cf09",
+      "firstFrame": 1,
+      "index": 150,
+      "before": -1.4931341409683228,
+      "after": -1.4931340217590332
+    },
+    {
+      "sha256": "68d717add378bb3c914708558376f4f5882c12860401e6e5dc3c50fafd4d27c1",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.017019936814904213,
+      "after": 0.017019927501678467
+    },
+    {
+      "sha256": "6d89247c886f0cf21eda0f16f68ba11e8b2a95a48358e2ee6cbaa967b4adfb9e",
+      "firstFrame": 1,
+      "index": 99,
+      "before": -0.010616540908813477,
+      "after": -0.0106165437027812
+    },
+    {
+      "sha256": "1083d3e106a4c1c5f1bea2e60faa059f7b702c6bf065da596b499f0a1ed729bc",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.04243868961930275,
+      "after": 0.042438678443431854
+    },
+    {
+      "sha256": "97cddc340b0517bf7a50ce2146318306c4af74cf35db9c3f8304f383706fdbde",
+      "firstFrame": 1,
+      "index": 104,
+      "before": -0.30053457617759705,
+      "after": -0.30053460597991943
+    },
+    {
+      "sha256": "cae8c83ce1ed40d8e22a896cc1f434579acb652c8d131df931883b265403dc4f",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.10310754925012589,
+      "after": 0.10310754179954529
+    },
+    {
+      "sha256": "45e39f7b9950015525dccbdd63e75545e02a9286f274b543d9aef1e966d033d0",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.045901164412498474,
+      "after": 0.04590115696191788
+    },
+    {
+      "sha256": "7c6b1a6118f5e55bb2ca6fe1245f4692d0afb6fa62eb3b5cfe0bcf844f3fafe0",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.04337454214692116,
+      "after": 0.04337453097105026
+    },
+    {
+      "sha256": "59975928223023a55c0768eaea4e7c74cdbf582e635130ca28249fa748004582",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.09734463691711426,
+      "after": 0.09734462946653366
+    },
+    {
+      "sha256": "e34f4d157a9f85d3db9cd225ce40cb327fc53facb4717de0c4a933031be390bf",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.04270312562584877,
+      "after": 0.04270311817526817
+    },
+    {
+      "sha256": "02207a17fa5a78755bc6cbd975eb31f2f4517279ce5de985b61cee2a558211ae",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.04337454214692116,
+      "after": 0.04337453097105026
+    },
+    {
+      "sha256": "e0fb5f3a96ccb88dff7d1c812ef9d64d7252da1d6b02053589dd23419c5e2551",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.1433805376291275,
+      "after": 0.1433805227279663
+    },
+    {
+      "sha256": "f381b07cfc1e2ba15f4b3ca0d719e30c992a49bf450c3ad5433c8ecb6640a85b",
+      "firstFrame": 1,
+      "index": 99,
+      "before": 0.058084238320589066,
+      "after": 0.058084242045879364
+    },
+    {
+      "sha256": "6b367c5b56401c0dc1172e3bf8d8ac2f815be2662cf16936215e8d29a4063b76",
+      "firstFrame": 1,
+      "index": 99,
+      "before": -0.0008595767430961132,
+      "after": -0.0008595766848884523
+    },
+    {
+      "sha256": "b37cba51d6d26aa718d934037fcd931265af7f45aa16a14c2b54d63d7b8d0b8e",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.014895346015691757,
+      "after": 0.014895335771143436
+    },
+    {
+      "sha256": "c2a94228857fbc6b0261adb91143e68692aa704bd8a8138a36376bc76fa42e79",
+      "firstFrame": 1,
+      "index": 103,
+      "before": 0.1209549531340599,
+      "after": 0.1209549605846405
+    },
+    {
+      "sha256": "84a1b7e4fcf379404d5ded62e36a240eee433450cdae1ec08281a7e339eed9b4",
+      "firstFrame": 1,
+      "index": 99,
+      "before": 0.2730220556259155,
+      "after": 0.2730221450328827
+    },
+    {
+      "sha256": "9ba9a145b8af6608fd092c902f758ca53ce87303ad86fdc5395632ff71af77da",
+      "firstFrame": 1,
+      "index": 101,
+      "before": -0.5379094481468201,
+      "after": -0.5379095077514648
+    },
+    {
+      "sha256": "c8e7fe6f538f1d4f20c51959136c8885dfa9e92d662331bbfa20210d9d0c417a",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.051167894154787064,
+      "after": 0.05116788297891617
+    },
+    {
+      "sha256": "20ab846cfe40877c64d26b1bef743df7ba6daf89aa7a40bc644f417dd6a457d0",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.07039644569158554,
+      "after": 0.07039643824100494
+    },
+    {
+      "sha256": "0fa8c62f6e4ad195dcbf6df5737e3dcd9719f2fc7bb39315c5d50f3e957657e6",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.10157255828380585,
+      "after": 0.10157255083322525
+    },
+    {
+      "sha256": "8e9fbb31f86b79e00a082d2d80c9cddecf86670730cdee0f3acf065eac709746",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.04270496219396591,
+      "after": 0.042704951018095016
+    },
+    {
+      "sha256": "d124829291d2281ccca180652bd2a93f8d936d0dab0ed96dbb34c7e8e0d45157",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.09514680504798889,
+      "after": 0.0951467975974083
+    },
+    {
+      "sha256": "18613b93297c14e61960bd6b0d8d2f844b61e00d2e92ec53140f7b05187c7516",
+      "firstFrame": 1,
+      "index": 99,
+      "before": 0.0005954671651124954,
+      "after": 0.0005954671069048345
+    },
+    {
+      "sha256": "8cdafb592f514954db3ca4786e2ac6380c0b57c5ad3677f1a516febe43495a4a",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.042916666716337204,
+      "after": 0.04291665554046631
+    },
+    {
+      "sha256": "85e3889834492fe237fc39feb5412c40b5683484d75584d729be67d0de4969e8",
+      "firstFrame": 1,
+      "index": 108,
+      "before": -4.161676406860352,
+      "after": -4.16167688369751
+    },
+    {
+      "sha256": "6186c06628423277248f5aa35ea537e540ef2c1f56709c3f85cfd90de46704bf",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.060532424598932266,
+      "after": 0.06053241714835167
+    },
+    {
+      "sha256": "0feb561573fa97f3172ed715e98efe729fa2bfb7f65a658bdbac2521ddfb6ae1",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.047442175447940826,
+      "after": 0.04744216427206993
+    },
+    {
+      "sha256": "38b7b7fe5e12162c3a014e1617b5cf00bd55dad6ab7b220bdd2f1568a9b99e51",
+      "firstFrame": 1,
+      "index": 108,
+      "before": 0.18110179901123047,
+      "after": 0.18110178411006927
+    },
+    {
+      "sha256": "8f07e4e7ae3cdcf3503656a17d7fb167e9bc448656bc8b874dfd23dad1678995",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.1806446611881256,
+      "after": 0.18064464628696442
+    },
+    {
+      "sha256": "15b6fa879999c449029e6f0c98f4df8c837c7712423dd34b9b72f255bfe86500",
+      "firstFrame": 1,
+      "index": 99,
+      "before": 0.0016657774103805423,
+      "after": 0.001665777526795864
+    },
+    {
+      "sha256": "b3634b935782ba39e1585c5ba7a0e8b98151d250cacbb43992f3a1ed2a76ec23",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.9399945735931396,
+      "after": 0.9399945139884949
+    },
+    {
+      "sha256": "e7c6398d6b28ffd202d0c9b4a78e2a2c78a95085b2b5b6c9a36c27d535af3b57",
+      "firstFrame": 1,
+      "index": 121,
+      "before": 0.7437595725059509,
+      "after": 0.7437596321105957
+    },
+    {
+      "sha256": "7f3f9cf27c3487f791d58bc305247fff2343e2bf0f18d51cc5eaed0b8fa80e02",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.1517561376094818,
+      "after": 0.15175612270832062
+    },
+    {
+      "sha256": "b3dbb28a0e3901262ce39f6dbb8be8cc7da656773ab512bff467ddfa6c508bfa",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.1517561376094818,
+      "after": 0.15175612270832062
+    },
+    {
+      "sha256": "f72da5489b3df30e1fc25266f6c2fe24e9a0bdf11209829d20cd434c643ae9fd",
+      "firstFrame": 1,
+      "index": 99,
+      "before": -0.01892453245818615,
+      "after": -0.018924541771411896
+    },
+    {
+      "sha256": "9b3f17bb718833e88a852f5fb00a44054b81bc25e8b81bea7a91d45e6fd18250",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.04276023060083389,
+      "after": 0.042760219424963
+    },
+    {
+      "sha256": "3900bd78956fd00165a6414487325ada301a6826d859b71b024a52d2f63f7310",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.05662884935736656,
+      "after": 0.056628838181495667
+    },
+    {
+      "sha256": "65786a0d22753b27cdba0979fb97716af11d77541cf20771c82dcca3d3a63231",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.031665951013565063,
+      "after": 0.03166593983769417
+    },
+    {
+      "sha256": "68f3005e23590633040674ee94d2bd875f5710a7d7cbd5a7195fef0998ea1c46",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.042693350464105606,
+      "after": 0.04269333928823471
+    },
+    {
+      "sha256": "0d812deb7a492ad63afe7e2facd66a46aedaeaeb14ca613914845da0bd1cccac",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.7352754473686218,
+      "after": 0.735275387763977
+    },
+    {
+      "sha256": "24849089b6fe60b759372362ef5abaccc6d79a149efb4d019cb0e4ec02891c3f",
+      "firstFrame": 1,
+      "index": 108,
+      "before": -0.9072734117507935,
+      "after": -0.9072734713554382
+    },
+    {
+      "sha256": "4889a7efd9acf3c533f110f0f77565ee10841f8bcce1361fc25352368ee915fe",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.0429278202354908,
+      "after": 0.042927809059619904
+    },
+    {
+      "sha256": "bedab5499c590a094b69725a6023e2068484bcaa746393a7984e4e9f90f6c3fb",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.04318038374185562,
+      "after": 0.043180372565984726
+    },
+    {
+      "sha256": "c8600409fb6a94844da6cb3b39025f68c79993a210f2c8579243947034bded93",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.9566081762313843,
+      "after": 0.956608235836029
+    },
+    {
+      "sha256": "8a3a7a863da669345f0b7d60d816652293c60382fb886db604c6c06b8b172ed7",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.04543491452932358,
+      "after": 0.04543490707874298
+    },
+    {
+      "sha256": "ab12b3f1258fb11780e2e855dd386d449ef1bbdde1262ae82320c8565d07e3fb",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.04270409047603607,
+      "after": 0.042704083025455475
+    },
+    {
+      "sha256": "72d0a00d45bbcff39e09f4a535619768c62af858a0f869bbc8d89b3d09fe227b",
+      "firstFrame": 1,
+      "index": 100,
+      "before": -0.10146860778331757,
+      "after": -0.10146861523389816
+    },
+    {
+      "sha256": "5f54ed089a3d27a41d1380f2148ad471cd3e2891f2acdf66c32acfac40353282",
+      "firstFrame": 1,
+      "index": 300,
+      "before": 0.988175094127655,
+      "after": 0.9881751537322998
+    },
+    {
+      "sha256": "80671a0f55509ec492fef8098795ff1811996bc85f949193e18898ee361f2a13",
+      "firstFrame": 1,
+      "index": 99,
+      "before": 0.06181681901216507,
+      "after": 0.06181681528687477
+    },
+    {
+      "sha256": "5c4b709122d121ceee62425a5a3734f28617ef25543a79b2957b9dd66d12f411",
+      "firstFrame": 1,
+      "index": 119,
+      "before": 0.4864727258682251,
+      "after": 0.4864726960659027
+    },
+    {
+      "sha256": "170024dc3f9a788b6b9f633a4805849627457584e05475f2ce4c0f4691e0aefb",
+      "firstFrame": 1,
+      "index": 99,
+      "before": 0.006244050804525614,
+      "after": 0.006244049873203039
+    },
+    {
+      "sha256": "5ed673f37ce0630b5aecec5e38c2bd375420ac5b73d7b46e4199854d622d2837",
+      "firstFrame": 1,
+      "index": 99,
+      "before": -0.013951846398413181,
+      "after": -0.013951853848993778
+    },
+    {
+      "sha256": "21ad2d9a0beb27a2adf51db776e54d331d9df12215b344cde03c023f3e971a2c",
+      "firstFrame": 1,
+      "index": 99,
+      "before": -0.00083689927123487,
+      "after": -0.0008368988637812436
+    },
+    {
+      "sha256": "27d051cf9ce40daf1dfcb1a581a335eb04a23a0b51435301deb9c8b5943a1c29",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.042735934257507324,
+      "after": 0.04273592680692673
+    },
+    {
+      "sha256": "f1c8e75ee84b17ba2269c5cd6d086c53d8c37c7f9f66c137160d497bed5a46c7",
+      "firstFrame": 1,
+      "index": 100,
+      "before": 0.04337218031287193,
+      "after": 0.04337216913700104
+    }
+  ]
+}

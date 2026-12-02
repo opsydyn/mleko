@@ -6,12 +6,14 @@
     "verification/audio-sync/audio-tap.js",
     "verification/classic/acid-angel-stages/measure.ts",
     "verification/classic/shader-declarations/classify.ts",
+    "verification/classic/tiling-six-pixels/*.mjs",
     "packages/effect-knobs/pack-check.ts",
     "packages/effect-knobs/declarations.ts"
   ],
   "ignorePatterns": [
     "packages/effect-knobs/fixture/**",
-    "verification/classic/*/*.spec.ts"
+    "verification/classic/*/*.spec.ts",
+    "verification/classic/tiling-outlines/*.spec.js"
   ],
   "workspaces": {
     "patterns": [

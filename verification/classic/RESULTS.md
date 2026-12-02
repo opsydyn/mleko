@@ -1,6 +1,6 @@
 # Original MilkDrop preset compatibility
 
-The composite main sampler correction moves four originals into tolerance at all five projectM checkpoints. The current ledger records 163 matches, 148 visual divergences and 241 import errors across the 552 pinned originals. [Seam fixture and affected replays](composite-sampler-seam/RESULTS.md) · [Current ledger](composite-sampler-seam/corpus.json) · [Previous EEL clock batch](tiling-the-tube/RESULTS.md)
+The shape-outline correction brings the last four frame-60 outliers in *tiling the tube* inside tolerance. All 137 affected originals completed their five projectM checkpoints. Across 552 originals the ledger records 163 five-checkpoint matches, 148 visual divergences and 241 import errors. [Outline coverage and replays](tiling-outlines/RESULTS.md) · [Current ledger](tiling-outlines/corpus.json) · [Previous warp mesh correction](tiling-six-pixels/RESULTS.md)
 
 The [sampler-coordinate follow-up](sampler-coordinates/RESULTS.md) measures the final two GPU preparation failures. The latest full collection comparison covers [scalar assignments and mixed-width interpolation](shader-conversions/RESULTS.md).
 

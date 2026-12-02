@@ -1,5 +1,5 @@
 import type { Html } from "effect/ui/html";
-import { Style, Var } from "@pleat/core";
+import { Style, Var, When } from "@pleat/core";
 import { css } from "@pleat/ui";
 import { Boolean as Bool, Match } from "effect";
 
@@ -99,7 +99,6 @@ const pane = recess.pipe(
       flexWrap: "nowrap",
       justifyContent: "space-between",
       alignItems: "flex-end",
-      gap: "12px",
       overflow: "hidden",
       padding: "10px 14px",
       color: ink,
@@ -107,9 +106,20 @@ const pane = recess.pipe(
     }),
   ),
 );
-const readout = Style.make({ display: "grid", gap: "5px", justifyItems: "start", flex: "none" });
+// Every size in the pane is so many of this. It is a pixel, unless the pane is fitted to
+// its width, when it is whatever share of one the pane has room for.
+const unit1 = Var.string("lcd-unit", { fallback: "1px" });
+const of = (count: number) => `calc(${count} * ${unit1})`;
+// A fitted pane measures itself, so its readouts can be sized from the width it is given.
+const fitted = Style.make({ containerType: "inline-size" });
+const readout = Style.make({
+  display: "grid",
+  gap: "5px",
+  justifyItems: "start",
+  flex: "none",
+}).pipe(Style.when(When.not(When.firstChild), { marginLeft: of(12) }));
 const caption = Style.make({
-  fontSize: "9px",
+  fontSize: of(9),
   lineHeight: "1",
   letterSpacing: "0.14em",
   textTransform: "uppercase",
@@ -125,13 +135,13 @@ const digits = Style.make({
 });
 const cell = Style.make({ display: "block", width: "auto", overflow: "visible" });
 const sizes = {
-  Large: Style.make({ fontSize: "30px" }),
-  Small: Style.make({ fontSize: "16px" }),
+  Large: Style.make({ fontSize: of(30) }),
+  Small: Style.make({ fontSize: of(16) }),
 };
 const tall = Style.make({ height: "1em" });
 const lit = Style.make({ fill: ink });
 const ghost = Style.make({ fill: ink, opacity: "0.08" });
-const unit = Style.make({ fontSize: "10px", lineHeight: "1", letterSpacing: "0.08em" });
+const unit = Style.make({ fontSize: of(10), lineHeight: "1", letterSpacing: "0.08em" });
 
 export interface Readout {
   /** What the value is, e.g. "BPM". */
@@ -186,6 +196,12 @@ export const Lcd = <M>(
     readonly readouts: ReadonlyArray<Readout>;
     /** The colour of the lit segments, as any CSS colour. */
     readonly ink?: string | undefined;
+    /**
+     * The width in pixels at which the readouts are full size. Given this, a pane
+     * narrower than that shows smaller digits rather than cutting its last readout off.
+     * The pane then takes the width its surroundings give it, so give it one.
+     */
+    readonly fit?: number | undefined;
   },
 ) =>
   h.div
@@ -194,6 +210,9 @@ export const Lcd = <M>(
       css(
         pane,
         given(options.ink, (colour) => Var.bind(ink, colour)),
+        given(options.fit, () => fitted),
+        // The pane's padding is no part of the room its readouts have.
+        given(options.fit, (width) => Var.bind(unit1, `min(1px, calc(100cqi / ${width - 28}))`)),
       ),
     )
     .children(

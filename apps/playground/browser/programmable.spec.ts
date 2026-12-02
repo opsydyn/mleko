@@ -606,6 +606,7 @@ const manifest = process.env.WIDMO_MILK_CORPUS;
     ["shader-conversions", "shader-conversions"],
     ["mixed-vector-product", "mixed-vector-product"],
     ["shader-declarations", "shader-declarations"],
+    ["warp-mesh-rows", "tiling-six-pixels/mesh-rows"],
   ].map(([name, directory]) => ({
     name: name!,
     file: new URL("../../../verification/fixtures/" + name + ".milk", import.meta.url).pathname,
@@ -744,3 +745,54 @@ for (const blur of [true, false]) {
     }
   });
 }
+
+test("blends moving shape outlines over known background colors", async ({ page }) => {
+  await page.addInitScript(observeGpu);
+  await page.goto("/?probe&clock=manual");
+  const status = page.getByRole("status");
+  await expect(status).toHaveText("Ready");
+  await page.addStyleTag({
+    content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}",
+  });
+  await page
+    .getByLabel("MilkDrop preset")
+    .setInputFiles(
+      new URL("../../../verification/fixtures/shape-outline-coverage.milk", import.meta.url)
+        .pathname,
+    );
+  await expect(status).toHaveText("Loaded shape-outline-coverage.milk");
+  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  // Native RGB after a 70% red outline crosses each controlled background.
+  for (const [frame, row, samples] of [
+    [52, 4, [[556, [52, 34, 32]]]],
+    [
+      57,
+      12,
+      [
+        [564, [88, 28, 26]],
+        [565, [88, 28, 26]],
+        [566, [88, 28, 27]],
+      ],
+    ],
+    [
+      58,
+      13,
+      [
+        [584, [132, 11, 10]],
+        [585, [132, 11, 10]],
+      ],
+    ],
+  ] as const) {
+    await page.evaluate((target) => {
+      while (window.widmoGraph.stats().tick < target) window.widmoGraph.step();
+    }, frame);
+    const image = PNG.sync.read(await page.locator("canvas").screenshot());
+    expect([image.width, image.height]).toEqual([640, 400]);
+    for (const [x, rgb] of samples) {
+      const offset = 4 * (row * image.width + x);
+      expect
+        .soft([...image.data.subarray(offset, offset + 3)], `frame ${frame} at ${x},${row}`)
+        .toEqual(rgb);
+    }
+  }
+});

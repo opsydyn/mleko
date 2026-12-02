@@ -1,6 +1,6 @@
 import { UiSchema } from "effect/ui";
 import { BrowserHost, Html } from "effect/ui/html";
-import { Style, When } from "@pleat/core";
+import { Style } from "@pleat/core";
 import { css } from "@pleat/ui";
 import { Schema } from "effect";
 import {
@@ -16,7 +16,8 @@ import {
   type Finish,
 } from "@opsydyn/effect-knobs";
 
-import { spelled, within } from "./decide";
+import { within } from "./decide";
+import { KeyBank, keyRow } from "./keys";
 
 const finishes = ["Brushed", "Satin", "Matte"] as const satisfies ReadonlyArray<Finish>;
 const colourways = [
@@ -30,27 +31,6 @@ const colourways = [
 const depths = ["Raised", "Flush", "Sunk"] as const satisfies ReadonlyArray<Depth>;
 
 const page = Style.make({ display: "grid", gap: "16px" });
-const pickers = Style.make({
-  display: "flex",
-  flexWrap: "wrap",
-  alignItems: "center",
-  gap: "8px 20px",
-  fontSize: "12px",
-  color: "#8d8f8a",
-});
-const pickerGroup = Style.make({ display: "flex", alignItems: "center", gap: "6px" });
-const option = Style.make({
-  padding: "6px 10px",
-  border: "1px solid #34363b",
-  borderRadius: "6px",
-  background: "#1e2023",
-  color: "#e8e5dd",
-  font: "inherit",
-  cursor: "pointer",
-}).pipe(
-  Style.when(When.focusVisible, { outline: "2px solid #3aa0ff", outlineOffset: "2px" }),
-  Style.when(When.pressed, { background: "#e8e5dd", borderColor: "#e8e5dd", color: "#131416" }),
-);
 const row = Style.make({
   display: "grid",
   gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
@@ -102,21 +82,10 @@ const Surfaces = Html.component({
       options: ReadonlyArray<A>,
       current: A,
       message: (name: A) => (typeof Message)["Type"],
-    ) =>
-      h.div.pipe(css(pickerGroup)).children(
-        h.span(title),
-        options.map((name) =>
-          h.button
-            .key(name)
-            .attrs({ type: "button", "aria-pressed": spelled(name === current) })
-            .pipe(css(option))
-            .on("click", message(name))
-            .children(name),
-        ),
-      );
+    ) => KeyBank(h, { label: title, options, value: current, pick: message });
     const level = (model.Raised + model.Flush + model.Sunk) / 3;
     return h.div.pipe(css(page)).children(
-      h.div.pipe(css(pickers)).children(
+      h.div.pipe(css(keyRow)).children(
         pick("Colourway", colourways, model.colourway, (colourway) =>
           Message.Coloured({ colourway }),
         ),

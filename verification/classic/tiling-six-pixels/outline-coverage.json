@@ -1,0 +1,54 @@
+{
+  "fixtureSha256": "76909aff4cdd72c5a9cb7008f36604a88747a09f6dcc465326eb6d5f0f2584bc",
+  "samples": [
+    {
+      "frame": 2,
+      "x": 308,
+      "y": 27,
+      "nativeCoverageLevel": 74,
+      "widmoCoverageLevel": 75
+    },
+    {
+      "frame": 52,
+      "x": 556,
+      "y": 4,
+      "nativeCoverageLevel": 24,
+      "widmoCoverageLevel": 25
+    },
+    {
+      "frame": 57,
+      "x": 564,
+      "y": 12,
+      "nativeCoverageLevel": 84,
+      "widmoCoverageLevel": 84
+    },
+    {
+      "frame": 57,
+      "x": 565,
+      "y": 12,
+      "nativeCoverageLevel": 84,
+      "widmoCoverageLevel": 84
+    },
+    {
+      "frame": 57,
+      "x": 566,
+      "y": 12,
+      "nativeCoverageLevel": 84,
+      "widmoCoverageLevel": 84
+    },
+    {
+      "frame": 58,
+      "x": 584,
+      "y": 13,
+      "nativeCoverageLevel": 172,
+      "widmoCoverageLevel": 172
+    },
+    {
+      "frame": 58,
+      "x": 585,
+      "y": 13,
+      "nativeCoverageLevel": 172,
+      "widmoCoverageLevel": 172
+    }
+  ]
+}

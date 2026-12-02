@@ -1,0 +1,278 @@
+diff --git a/apps/playground/browser/recursion.spec.ts b/apps/playground/browser/recursion.spec.ts
+new file mode 100644
+index 0000000..6f01b7a
+--- /dev/null
++++ b/apps/playground/browser/recursion.spec.ts
+@@ -0,0 +1,233 @@
++import { expect, test, type Page } from "@playwright/test";
++import { readFile, writeFile, mkdir } from "node:fs/promises";
++import { join, basename } from "node:path";
++import { PNG } from "pngjs";
++import { observeGpu } from "./gpu-probe";
++const dir = process.env.WIDMO_HISTORY_OUT!,
++  source = process.env.WIDMO_NATIVE_DIR!,
++  preset = process.env.WIDMO_STAGE_PRESET!;
++const names = ["feedback", "prior1", "warp", "overlay", "blur1"];
++const positions = [
++  [342, 176],
++  [343, 177],
++  [344, 180],
++  [346, 183],
++  [298, 203],
++  [296, 204],
++] as const;
++type Probe = {
++  peak: number;
++  replace: Record<string, Uint8Array>;
++  captures?: Record<string, () => Promise<string>>;
++};
++async function load(page: Page, peak = 1, replace: Record<string, string> = {}) {
++  await page.addInitScript(observeGpu);
++  await page.goto("/?probe&clock=manual");
++  await expect(page.getByRole("status")).toHaveText("Ready");
++  await page.addStyleTag({
++    content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}",
++  });
++  await page.evaluate(
++    ({ peak, replace }) =>
++      Object.assign(window, {
++        peak,
++        replace: Object.fromEntries(
++          Object.entries(replace).map(([k, v]) => [
++            k,
++            Uint8Array.from(atob(v), (c) => c.charCodeAt(0)),
++          ]),
++        ),
++      }),
++    { peak, replace },
++  );
++  await page.getByLabel("MilkDrop preset").setInputFiles(preset);
++  await expect(page.getByRole("status")).toHaveText("Loaded " + basename(preset));
++  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
++}
++async function step(page: Page, n: number) {
++  await page.evaluate((n) => {
++    while (window.widmoGraph.stats().tick < n) window.widmoGraph.step();
++  }, n);
++  expect(await page.evaluate(() => window.widmoGraph.stats().tick)).toBe(n);
++}
++async function bytes(page: Page, name: string) {
++  return Buffer.from(
++    await page.evaluate((key) => (window as unknown as Probe).captures![key]!(), name),
++    "base64",
++  );
++}
++async function final(page: Page) {
++  await step(page, 60);
++  const im = PNG.sync.read(await page.locator("canvas").screenshot());
++  return positions.map(([x, y]) =>
++    Array.from(im.data.subarray((x + y * 640) * 4, (x + y * 640) * 4 + 3)),
++  );
++}
++test("sequential natural layers", async ({ page }) => {
++  test.setTimeout(120000);
++  await load(page);
++  await mkdir(dir, { recursive: true });
++  for (let i = 1; i <= 60; i++) {
++    await page.evaluate((n) => ((window as unknown as Probe).peak = n), i);
++    await step(page, i);
++    for (const name of names)
++      await writeFile(join(dir, i + "-" + name + ".rgba"), await bytes(page, name));
++  }
++  await writeFile(join(dir, "pixels.json"), JSON.stringify(await final(page)));
++});
++for (const frame of (process.env.WIDMO_REPLACE_FRAMES || "")
++  .split(",")
++  .filter(Boolean)
++  .map(Number)) {
++  for (const name of (process.env.WIDMO_REPLACE_STAGES || "overlay").split(",")) {
++    test("single " + name + " frame " + frame, async ({ page }, info) => {
++      const reference = await readFile(
++        join(source, name === "prior1" ? frame - 1 + "-blur1.rgba" : frame + "-" + name + ".rgba"),
++      );
++      await load(page, frame, { [name]: reference.toString("base64") });
++      await step(page, frame);
++      expect((await bytes(page, name)).equals(reference)).toBe(true);
++      const pixels = await final(page);
++      await writeFile(info.outputPath("pixels.json"), JSON.stringify({ frame, name, pixels }));
++    });
++  }
++}
++const special = [
++  { frame: 43, stage: "warp", indices: [4, 5] },
++  { frame: 52, stage: "overlay", indices: [0, 1] },
++  { frame: 57, stage: "overlay", indices: [2] },
++  { frame: 58, stage: "overlay", indices: [3] },
++];
++for (const { frame, stage, indices } of special) {
++  test("isolate texels at " + frame, async ({ page }, info) => {
++    test.setTimeout(120000);
++    const ours = await readFile(join(dir, frame + "-" + stage + ".rgba"));
++    const theirs = await readFile(join(source, frame + "-" + stage + ".rgba"));
++    const diff = [];
++    for (let i = 0; i < 640 * 400; i++)
++      if (!ours.subarray(4 * i, 4 * i + 3).equals(theirs.subarray(4 * i, 4 * i + 3))) diff.push(i);
++    await load(page);
++    let trials = 0;
++    async function replay(keep: number[], redOnly = false) {
++      trials++;
++      const patched = Buffer.from(ours);
++      for (const i of keep) theirs.copy(patched, 4 * i, 4 * i, 4 * i + (redOnly ? 1 : 4));
++      await page.evaluate(
++        ({ frame, stage, v }) => {
++          const probe = window as unknown as Probe & { sixReset: () => void };
++          probe.sixReset();
++          probe.peak = frame;
++          probe.replace = { [stage]: Uint8Array.from(atob(v), (c) => c.charCodeAt(0)) };
++        },
++        { frame, stage, v: patched.toString("base64") },
++      );
++      await step(page, frame);
++      const actual = await bytes(page, stage);
++      expect(actual.equals(patched)).toBe(true);
++      const pixels = await final(page);
++      return pixels;
++    }
++    const natural = await replay([]),
++      fixed = await replay(diff);
++    const key = (p: number[][]) => JSON.stringify(indices.map((i) => p[i]));
++    expect(key(natural)).not.toBe(key(fixed));
++    let keep = diff,
++      granularity = 2;
++    while (keep.length > 1 && granularity <= keep.length) {
++      let shrank = false;
++      const size = Math.ceil(keep.length / granularity);
++      const blocks = [];
++      for (let i = 0; i < keep.length; i += size) blocks.push(keep.slice(i, i + size));
++      for (const subset of blocks) {
++        if (key(await replay(subset)) === key(fixed)) {
++          keep = subset;
++          granularity = 2;
++          shrank = true;
++          break;
++        }
++      }
++      if (shrank) continue;
++      if (blocks.length > 2)
++        for (const subset of blocks) {
++          const exclude = new Set(subset),
++            rest = keep.filter((x) => !exclude.has(x));
++          if (key(await replay(rest)) === key(fixed)) {
++            keep = rest;
++            granularity = 2;
++            shrank = true;
++            break;
++          }
++        }
++      if (shrank) continue;
++      if (granularity === keep.length) break;
++      granularity = Math.min(keep.length, granularity * 2);
++    }
++    const pixels = await replay(keep);
++    const redOnly = await replay(keep, true);
++    expect(redOnly).toEqual(pixels);
++    expect(key(pixels)).toEqual(key(fixed));
++    const texels = keep.map((i) => ({
++      x: i % 640,
++      y: Math.floor(i / 640),
++      browser: [...ours.subarray(4 * i, 4 * i + 4)],
++      native: [...theirs.subarray(4 * i, 4 * i + 4)],
++    }));
++    await writeFile(
++      info.outputPath("isolation.json"),
++      JSON.stringify(
++        {
++          frame,
++          stage,
++          indices,
++          initialDiffering: diff.length,
++          trials,
++          natural,
++          fixed,
++          pixels,
++          redOnly,
++          texels,
++        },
++        null,
++        2,
++      ),
++    );
++  });
++}
++const sourceTexels = [
++  [305, 66],
++  [556, 4],
++  [564, 12],
++  [565, 12],
++  [566, 12],
++] as const;
++for (const flag of ["off", "only43", "except43", "all"]) {
++  test("mesh row only " + flag, async ({ page }, info) => {
++    await page.addInitScript((flag) => Object.assign(window, { meshMode: flag }), flag);
++    await load(page, 43);
++    await step(page, 43);
++    const sample: Record<string, number[][]> = {};
++    for (const k of ["feedback", "prior1", "warp", "shapes", "basic", "overlay"]) {
++      const data = await bytes(page, k);
++      await writeFile(info.outputPath(k + ".rgba"), data);
++      if (k !== "prior1")
++        sample[k] = sourceTexels.map(([x, y]) => [
++          ...data.subarray((x + 640 * y) * 4, (x + 640 * y) * 4 + 4),
++        ]);
++    }
++    const pixels = await final(page);
++    await writeFile(
++      info.outputPath("causal.json"),
++      JSON.stringify({ flag, pixels, sample }, null, 2),
++    );
++  });
++}
++for (const frame of [2, 3, 43, 52, 57, 58]) {
++  test("overlay draws " + frame, async ({ page }, info) => {
++    await load(page, frame);
++    await step(page, frame);
++    for (const k of ["shapeFill", "shapes", "basic", "overlay"]) {
++      const data = await bytes(page, k);
++      await writeFile(info.outputPath(k + ".rgba"), data);
++    }
++  });
++}
+diff --git a/packages/webgpu/src/graph-session.ts b/packages/webgpu/src/graph-session.ts
+index e1cfe23..fc698a2 100644
+--- a/packages/webgpu/src/graph-session.ts
++++ b/packages/webgpu/src/graph-session.ts
+@@ -435,6 +435,8 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
+           );
+           pass.end();
+           if (tracing && warp) capture("warp", history[next]!.texture);
++          if (tracing && (i === 5 || i === 6 || i === 8))
++            capture(i === 5 ? "shapeFill" : i === 6 ? "shapes" : "basic", history[next]!.texture);
+         }
+         device.queue.submit([encoder.finish()]);
+         for (const upload of uploads) upload.destroy();
+@@ -468,6 +470,7 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
+       deadline = performance.now();
+       request = requestAnimationFrame(frame);
+     }
++    Object.assign(window, { sixReset: reset });
+     function reset() {
+       freeTargets();
+       tick = 0;
+diff --git a/packages/widmo/src/legacy.ts b/packages/widmo/src/legacy.ts
+index 191eb40..5ec5463 100644
+--- a/packages/widmo/src/legacy.ts
++++ b/packages/widmo/src/legacy.ts
+@@ -259,10 +259,12 @@ export function programmableMilk(
+         d = 11.49 + 4 * Math.cos(t * 0.933 + 5);
+       Object.assign(p, f);
+       const trim = zoomTrim();
++      const flag = (globalThis as typeof globalThis & { meshMode?: string }).meshMode;
++      const nativeRow = flag === "all" || (tick === 42 ? flag === "only43" : flag === "except43");
+       for (let j = 0; j <= 24; j++)
+         for (let i = 0; i <= 32; i++) {
+           const x = i / 16 - 1,
+-            y = j / 12 - 1;
++            y = nativeRow ? Math.fround(Math.fround(j / 24) * 2 - 1) : j / 12 - 1;
+           p.x = x * 0.5 * ax + 0.5;
+           p.y = -y * 0.5 * ay + 0.5;
+           p.rad = Math.hypot(x * ax, y * ay);
