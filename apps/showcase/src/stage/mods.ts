@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui";
-import { BrowserHost, Html } from "@effect/ui/html";
+import { UiSchema } from "effect/ui";
+import { BrowserHost, Html } from "effect/ui/html";
 import { Style, When } from "@pleat/core";
 import { css } from "@pleat/ui";
 import { Schema } from "effect";

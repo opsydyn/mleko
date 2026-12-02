@@ -26,13 +26,12 @@
     "showcase:build": "bun run --cwd apps/showcase build"
   },
   "dependencies": {
-    "@effect/ui": "file:./vendor/effect-ui/effect-ui-9a74c8278e18ceea2ef0aa153d1b78fb69a8694a.tgz",
     "@pleat/core": "file:./vendor/pleat/pleat-core-0.2.0-a732e0b1a264ea45f9e538d51ee2aa1c29842e09.tgz",
     "@pleat/ui": "file:./vendor/pleat/pleat-ui-0.2.0-a732e0b1a264ea45f9e538d51ee2aa1c29842e09.tgz",
-    "effect": "4.1.6"
+    "effect": "4.2.0"
   },
   "devDependencies": {
-    "@effect/vitest": "4.1.6",
+    "@effect/vitest": "4.2.0",
     "@moonrepo/cli": "2.6.8",
     "@opsydyn/oxlint-effect": "2.6.0",
     "@playwright/test": "1.65.0",
@@ -51,5 +50,8 @@
     "vite": "8.3.8",
     "vitest": "5.1.1"
   },
-  "packageManager": "bun@1.4.4"
+  "packageManager": "bun@1.4.4",
+  "overrides": {
+    "@effect/ui": "npm:effect@4.2.0"
+  }
 }

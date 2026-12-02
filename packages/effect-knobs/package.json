@@ -34,9 +34,8 @@
     "publint": "0.3.25"
   },
   "peerDependencies": {
-    "@effect/ui": "*",
     "@pleat/core": "^0.2.0",
     "@pleat/ui": "^0.2.0",
-    "effect": "^4.1.6"
+    "effect": "^4.2.0"
   }
 }

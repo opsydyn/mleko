@@ -1,5 +1,5 @@
-import { Mount, UiSchema, type View } from "@effect/ui";
-import { type Html, HtmlSubscription } from "@effect/ui/html";
+import { Mount, UiSchema, type View } from "effect/ui";
+import { type Html, HtmlSubscription } from "effect/ui/html";
 import { Boolean as Bool, Match, Option, Queue, Schema, Stream } from "effect";
 
 import { present, primary } from "./decide.ts";

@@ -1,4 +1,4 @@
-import { Story } from "@effect/ui/testing";
+import { Story } from "effect/ui/testing";
 import { expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 import { Triangle, Messages } from "./triangle";

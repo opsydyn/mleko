@@ -42,7 +42,6 @@ try {
   const vendor = join(work, "vendor");
   run(here, "bun", "pm", "pack", "--destination", vendor);
   cpSync(only(vendor, "opsydyn-effect-knobs-"), join(vendor, "effect-knobs.tgz"));
-  cpSync(only(join(root, "vendor/effect-ui"), "effect-ui-"), join(vendor, "effect-ui.tgz"));
   cpSync(only(join(root, "vendor/pleat"), "pleat-core-"), join(vendor, "pleat-core.tgz"));
   cpSync(only(join(root, "vendor/pleat"), "pleat-ui-"), join(vendor, "pleat-ui.tgz"));
 

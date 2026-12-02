@@ -1,28 +1,31 @@
 # @opsydyn/effect-knobs
 
-Skeuomorphic audio controls for [Effect UI](https://github.com/Effect-TS/ui), styled with [Pleat](https://github.com/Manzanita-Research/pleat): knobs, faders, a jog wheel, pads, a guarded kill switch, selectors, toggles, push buttons, a step row, displays, meters and the panels they sit on. Every control handles the pointer, the keyboard, reduced motion and ARIA. Seven of them also come headless, with the behaviour and none of the markup.
+Skeuomorphic audio controls for Effect UI, which ships inside [`effect`](https://effect.website) as `effect/ui`, styled with [Pleat](https://github.com/Manzanita-Research/pleat): knobs, faders, a jog wheel, pads, a guarded kill switch, selectors, toggles, push buttons, a step row, displays, meters and the panels they sit on. Every control handles the pointer, the keyboard, reduced motion and ARIA. Seven of them also come headless, with the behaviour and none of the markup.
 
 ## Install
 
-Version 0.1.0 is distributed as a tarball. It is not on npm yet, because two of its peers are not:
+Version 0.1.0 is distributed as a tarball. It is not on npm yet, because one of the libraries it stands on is not:
 
-| Peer                       | Where to get it today                                                                                                                                                                                                                                                                                |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `effect`                   | npm, `^4.1.6`                                                                                                                                                                                                                                                                                        |
-| `@effect/ui`               | Not on npm. Pack it from the Effect UI repository at commit `9a74c8278e18ceea2ef0aa153d1b78fb69a8694a`, which is what this is tested against. The project also serves a tarball of each commit at `https://pkg.pr.new/Effect-TS/ui/@effect/ui@<sha>`; installing from there has not been tried here. |
-| `@pleat/core`, `@pleat/ui` | Not on npm. Pack them from the Pleat repository. Tested against 0.2.0 at `a732e0b1a264ea45f9e538d51ee2aa1c29842e09`.                                                                                                                                                                                 |
+| Peer                       | Where to get it today                                                                                                |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `effect`                   | npm, `^4.2.0`. Effect UI is part of it.                                                                              |
+| `@pleat/core`, `@pleat/ui` | Not on npm. Pack them from the Pleat repository. Tested against 0.2.0 at `a732e0b1a264ea45f9e538d51ee2aa1c29842e09`. |
 
 ```json
 {
   "dependencies": {
-    "effect": "4.1.6",
-    "@effect/ui": "file:./vendor/effect-ui-9a74c82.tgz",
+    "effect": "4.2.0",
     "@pleat/core": "file:./vendor/pleat-core-0.2.0.tgz",
     "@pleat/ui": "file:./vendor/pleat-ui-0.2.0.tgz",
     "@opsydyn/effect-knobs": "file:./vendor/opsydyn-effect-knobs-0.1.0.tgz"
+  },
+  "overrides": {
+    "@effect/ui": "npm:effect@4.2.0"
   }
 }
 ```
+
+The `overrides` entry is for Pleat. Pleat 0.2.0 still names `@effect/ui` as a peer, a package that was never published, though it imports nothing from it. Without the entry the install fails looking for it. The entry points that name at `effect`, which is where Effect UI now lives.
 
 Pleat's tarballs hold TypeScript source only, behind an export condition. Tell your bundler and TypeScript to use it:
 

@@ -1,4 +1,4 @@
-import { UiSchema } from "@effect/ui";
+import { UiSchema } from "effect/ui";
 import { Schema } from "effect";
 import { component, vertices } from "@widmo/ui-webgpu";
 import type { Geometry } from "@widmo/webgpu";

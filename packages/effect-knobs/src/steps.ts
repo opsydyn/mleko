@@ -1,5 +1,5 @@
-import { Mount, UiSchema } from "@effect/ui";
-import { Html } from "@effect/ui/html";
+import { Mount, UiSchema } from "effect/ui";
+import { Html } from "effect/ui/html";
 import { Style, Var, When } from "@pleat/core";
 import { css } from "@pleat/ui";
 import { Array as Arr, Boolean as Bool, Match, Option, Queue, Schema, Stream } from "effect";

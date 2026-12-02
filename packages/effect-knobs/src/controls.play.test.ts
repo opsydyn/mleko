@@ -1,12 +1,12 @@
-import { UiSchema } from "@effect/ui";
-import { Html } from "@effect/ui/html";
+import { UiSchema } from "effect/ui";
+import { Html } from "effect/ui/html";
 import {
   HtmlLocator,
   HtmlPlay,
   TestAnimationFrames,
   TestMediaQueries,
-} from "@effect/ui/html/testing";
-import { TestHost } from "@effect/ui/testing";
+} from "effect/ui/html/testing";
+import { TestHost } from "effect/ui/testing";
 import { it } from "@effect/vitest";
 import { Effect, Layer, Schema } from "effect";
 

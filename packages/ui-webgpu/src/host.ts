@@ -1,4 +1,4 @@
-import type { Renderer } from "@effect/ui";
+import type { Renderer } from "effect/ui";
 import type { DrawMesh, Geometry, Stage, FrameInput } from "@widmo/webgpu";
 import { isFrameInput } from "@widmo/webgpu";
 import { vocabulary } from "./vocabulary";
@@ -98,7 +98,6 @@ export function makeHost(
       parent.children.splice(ref ? parent.children.indexOf(ref) : parent.children.length, 0, child);
       child.parent = parent;
     },
-    createContainer: () => node("container"),
     remove: detach,
     parentOf: (child) => child.parent,
     nextOf(child) {

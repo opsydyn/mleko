@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui";
-import { type Html, HtmlSubscription } from "@effect/ui/html";
+import { UiSchema } from "effect/ui";
+import { type Html, HtmlSubscription } from "effect/ui/html";
 import { Boolean as Bool, Match, Option, Schema } from "effect";
 
 import { along, ariaOrientation, type Div, type Orientation } from "./control.ts";

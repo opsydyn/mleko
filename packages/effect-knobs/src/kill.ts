@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui";
-import { Html, HtmlSubscription } from "@effect/ui/html";
+import { UiSchema } from "effect/ui";
+import { Html, HtmlSubscription } from "effect/ui/html";
 import { Style, Var, When } from "@pleat/core";
 import { css } from "@pleat/ui";
 import { Boolean as Bool, Match, Option, Schema } from "effect";

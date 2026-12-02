@@ -1,8 +1,10 @@
-import type { Html } from "@effect/ui/html";
+import type { Html } from "effect/ui/html";
 import { Style, When } from "@pleat/core";
 import { css } from "@pleat/ui";
+import { Boolean as Bool, Match } from "effect";
 
 import type { Orientation } from "./control.ts";
+import { given, present } from "./decide.ts";
 import { recess } from "./surface.ts";
 
 // A level meter: a ladder of lamps that climbs with the signal, green through amber to
@@ -13,18 +15,26 @@ const floorDb = -48;
 const decibels = (amplitude: number) => 20 * Math.log10(amplitude);
 
 /** Where `amplitude` falls on the meter, from 0 at the bottom of the scale to 1 at full scale. */
-export function meterTravel(amplitude: number) {
-  if (!(amplitude > 0)) return 0;
-  return Math.min(1, Math.max(0, 1 - decibels(amplitude) / floorDb));
-}
+export const meterTravel = (amplitude: number): number =>
+  // Not a number is not above zero either, so it reads as silence.
+  Bool.match(amplitude > 0, {
+    onTrue: () => Math.min(1, Math.max(0, 1 - decibels(amplitude) / floorDb)),
+    onFalse: () => 0,
+  });
 
 /** How many of `count` segments a meter at `travel` lights. Any signal on the scale lights one. */
 export const litSegments = (travel: number, count: number) =>
-  travel <= 0 ? 0 : Math.min(count, Math.max(1, Math.round(travel * count)));
+  Bool.match(travel <= 0, {
+    onTrue: () => 0,
+    onFalse: () => Math.min(count, Math.max(1, Math.round(travel * count))),
+  });
 
 /** The level in words, for assistive technology. */
 export const meterText = (amplitude: number) =>
-  meterTravel(amplitude) === 0 ? "silent" : `${decibels(Math.min(1, amplitude)).toFixed(1)} dB`;
+  Bool.match(meterTravel(amplitude) === 0, {
+    onTrue: () => "silent",
+    onFalse: () => `${decibels(Math.min(1, amplitude)).toFixed(1)} dB`,
+  });
 
 // How long a reading takes to fall to about a third once the signal has gone.
 const fallMs = 300;
@@ -36,7 +46,7 @@ const fallMs = 300;
 export function meterFall(shown: number, measured: number, deltaMs: number) {
   const sunk = shown * Math.exp(-Math.max(0, deltaMs) / fallMs);
   const level = Math.max(measured, sunk);
-  return level < 1e-3 ? 0 : level;
+  return Bool.match(level < 1e-3, { onTrue: () => 0, onFalse: () => level });
 }
 
 export interface Peak {
@@ -53,11 +63,24 @@ const release = 0.985;
  * the old one is held for a moment and then falls toward the level.
  */
 export function holdPeak(peak: Peak, level: number, deltaMs: number): Peak {
-  if (level >= peak.level) return { level, age: 0 };
   const age = peak.age + Math.max(0, deltaMs);
-  if (age < holdMs) return { level: peak.level, age };
-  const fallen = level + (peak.level - level) * Math.pow(1 - release, Math.max(0, deltaMs) / 1000);
-  return { level: fallen - level < 1e-4 ? level : fallen, age };
+  const falling = (): Peak => {
+    const fallen =
+      level + (peak.level - level) * Math.pow(1 - release, Math.max(0, deltaMs) / 1000);
+    return {
+      level: Bool.match(fallen - level < 1e-4, { onTrue: () => level, onFalse: () => fallen }),
+      age,
+    };
+  };
+  const held = (): Peak =>
+    Bool.match(age < holdMs, {
+      onTrue: (): Peak => ({ level: peak.level, age }),
+      onFalse: falling,
+    });
+  return Bool.match(level >= peak.level, {
+    onTrue: (): Peak => ({ level, age: 0 }),
+    onFalse: held,
+  });
 }
 
 const lit = When.data("lit");
@@ -88,11 +111,14 @@ const zone = (color: string) =>
 const zones = { safe: zone("#39e06a"), warm: zone("#ffc53d"), hot: zone("#ff4d4d") };
 // The top sixth is red and the third below it amber, as on most mixers.
 const zoneOf = (index: number, count: number) =>
-  index >= count - Math.max(1, Math.round(count / 6))
-    ? zones.hot
-    : index >= count - Math.max(2, Math.round(count / 2.4))
-      ? zones.warm
-      : zones.safe;
+  Match.value({
+    hot: index >= count - Math.max(1, Math.round(count / 6)),
+    warm: index >= count - Math.max(2, Math.round(count / 2.4)),
+  }).pipe(
+    Match.when({ hot: true }, () => zones.hot),
+    Match.when({ warm: true }, () => zones.warm),
+    Match.orElse(() => zones.safe),
+  );
 
 /**
  * A level meter. `level` and `peak` are amplitudes, where 1 is full scale; the scale is
@@ -112,7 +138,7 @@ export const Meter = <M>(
   const travel = meterTravel(options.level);
   const count = Math.max(1, Math.round(options.segments));
   const lights = litSegments(travel, count);
-  const marked = options.peak === undefined ? 0 : litSegments(meterTravel(options.peak), count);
+  const marked = given(options.peak, (peak) => litSegments(meterTravel(peak), count)) ?? 0;
   return h.div
     .attrs({
       role: "meter",
@@ -127,9 +153,9 @@ export const Meter = <M>(
       Array.from({ length: count }, (_, index) =>
         h.span
           .key(`${index}`)
-          .attr("data-lit", index < lights ? "" : undefined)
+          .attr("data-lit", present(index < lights))
           // Only shown where the level has not already lit the segment.
-          .attr("data-peak", index === marked - 1 && index >= lights ? "" : undefined)
+          .attr("data-peak", present(index === marked - 1 && index >= lights))
           .pipe(css(zoneOf(index, count))),
       ),
     );

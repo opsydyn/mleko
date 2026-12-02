@@ -7,7 +7,8 @@
     "packages/effect-knobs/declarations.ts"
   ],
   "ignorePatterns": [
-    "packages/effect-knobs/fixture/**"
+    "packages/effect-knobs/fixture/**",
+    "verification/classic/*/*.spec.ts"
   ],
   "workspaces": {
     "patterns": [

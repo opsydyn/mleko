@@ -9,7 +9,7 @@ Widmo is a standalone Effect UI rendering project for WebGPU. First Light draws 
 Use Bun 1.4.4 and a WebGPU browser on localhost.
 
 ```sh
-shasum -a 256 -c vendor/effect-ui/SHA256SUMS
+shasum -a 256 -c vendor/pleat/SHA256SUMS
 bun install --frozen-lockfile
 bun run dev
 ```

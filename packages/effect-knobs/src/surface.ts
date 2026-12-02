@@ -1,6 +1,9 @@
-import type { Html } from "@effect/ui/html";
+import type { Html } from "effect/ui/html";
 import { Global, Style, Theme, Token, When } from "@pleat/core";
 import { css } from "@pleat/ui";
+import { Option } from "effect";
+
+import { present } from "./decide.ts";
 
 import { matte, tokens as controlTokens } from "./skin.ts";
 
@@ -253,18 +256,20 @@ export const Section = <M>(
   },
 ) => {
   const box = h.div.pipe(css(depths[options.depth ?? "Flush"]));
-  return options.title === undefined
-    ? box
-    : box
-        .attrs({ role: "group", "aria-label": options.title })
-        .children(h.span.attr("aria-hidden", "true").pipe(css(title)).children(options.title));
+  return Option.match(Option.fromUndefinedOr(options.title), {
+    onNone: () => box,
+    onSome: (text) =>
+      box
+        .attrs({ role: "group", "aria-label": text })
+        .children(h.span.attr("aria-hidden", "true").pipe(css(title)).children(text)),
+  });
 };
 
 /** A bevelled well for a gauge, so it reads as set behind the panel. */
 export const Inset = <M>(h: Html.H<M>, options: { readonly glazed?: boolean | undefined }) =>
   h.div
     .attr("data-surface-inset", "")
-    .attr("data-surface-glazed", options.glazed ? "" : undefined)
+    .attr("data-surface-glazed", present(options.glazed === true))
     .pipe(css(inset, options.glazed && glazed));
 
 /** A label printed on the panel, in the colourway's ink. */

@@ -1,5 +1,5 @@
 import fc from "fast-check";
-import { Renderer } from "@effect/ui";
+import { Renderer } from "effect/ui";
 import { expect, it } from "@effect/vitest";
 import { Effect, Schema } from "effect";
 import { component, GpuTarget, vertices } from "./index";

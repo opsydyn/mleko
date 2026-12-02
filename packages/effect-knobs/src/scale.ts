@@ -1,6 +1,7 @@
-import type { Html } from "@effect/ui/html";
+import type { Html } from "effect/ui/html";
 import { Style, Var } from "@pleat/core";
 import { css } from "@pleat/ui";
+import { Boolean as Bool, Option } from "effect";
 
 import { round } from "./control.ts";
 import { toPosition, toValue, type Range } from "./motion.ts";
@@ -31,10 +32,16 @@ export function scaleMarks(
   format?: (value: number) => string,
 ): ReadonlyArray<Mark> {
   return Array.from({ length: Math.max(1, Math.round(count)) }, (_, index) => {
-    const position = count <= 1 ? 0 : index / (count - 1);
+    const position = Bool.match(count <= 1, {
+      onTrue: () => 0,
+      onFalse: () => index / (count - 1),
+    });
     // Trimmed, so a mark meant to be 2000 is not 1999.9999999998.
     const value = Number(toValue(range, position).toPrecision(12));
-    return format === undefined ? { value } : { value, label: format(value) };
+    return Option.match(Option.fromUndefinedOr(format), {
+      onNone: (): Mark => ({ value }),
+      onSome: (print): Mark => ({ value, label: print(value) }),
+    });
   });
 }
 

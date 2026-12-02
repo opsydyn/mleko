@@ -1,5 +1,5 @@
-import { Renderer } from "@effect/ui";
-import { BrowserHost } from "@effect/ui/html";
+import { Renderer } from "effect/ui";
+import { BrowserHost } from "effect/ui/html";
 import { Cause, Deferred, Effect, Fiber } from "effect";
 import { GpuTarget, makeHost } from "@widmo/ui-webgpu";
 import { openSession } from "@widmo/webgpu";

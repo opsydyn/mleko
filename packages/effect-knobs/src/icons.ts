@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html";
+import type { Html } from "effect/ui/html";
 
 // The library's own icons, in one style: each is a single solid piece, as if stamped
 // from sheet metal, and every detail is a thin cut with a round end that runs in from

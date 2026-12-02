@@ -1,4 +1,4 @@
-import { Command } from "@effect/ui";
+import { Command } from "effect/ui";
 import { Boolean as Bool, Effect } from "effect";
 
 import { attempt } from "./decide.ts";

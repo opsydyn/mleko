@@ -1,5 +1,5 @@
-import { Renderer, UiSchema } from "@effect/ui";
-import { BrowserHost, Html } from "@effect/ui/html";
+import { Renderer, UiSchema } from "effect/ui";
+import { BrowserHost, Html } from "effect/ui/html";
 import { Style } from "@pleat/core";
 import { css } from "@pleat/ui";
 import { Deferred, Effect, Fiber, Match, Schema } from "effect";

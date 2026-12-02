@@ -1,6 +1,6 @@
-import { Html } from "@effect/ui/html";
-import { HtmlLocator, HtmlScene } from "@effect/ui/html/testing";
-import { Locator, Story } from "@effect/ui/testing";
+import { Html } from "effect/ui/html";
+import { HtmlLocator, HtmlScene } from "effect/ui/html/testing";
+import { Locator, Story } from "effect/ui/testing";
 import { expect, it } from "@effect/vitest";
 import { Effect, Boolean as Bool, Match } from "effect";
 

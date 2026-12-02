@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui";
-import { BrowserHost, Html } from "@effect/ui/html";
+import { UiSchema } from "effect/ui";
+import { BrowserHost, Html } from "effect/ui/html";
 import { Effect, Schema, Boolean as Bool } from "effect";
 import { HeadlessButton, Knob, Panel } from "@opsydyn/effect-knobs";
 

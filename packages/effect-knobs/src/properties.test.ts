@@ -1,4 +1,4 @@
-import { UiSchema } from "@effect/ui";
+import { UiSchema } from "effect/ui";
 import { expect, it } from "@effect/vitest";
 import { Boolean as Bool, Schema } from "effect";
 

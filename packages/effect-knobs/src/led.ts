@@ -1,6 +1,9 @@
-import type { Html } from "@effect/ui/html";
+import type { Html } from "effect/ui/html";
 import { Style, Var, When } from "@pleat/core";
 import { css } from "@pleat/ui";
+import { Boolean as Bool, Option } from "effect";
+
+import { given, present } from "./decide.ts";
 
 // The lamp's colour when lit. Red unless the caller says otherwise, as most are.
 const ink = Var.string("led-ink", { fallback: "#ff3b30" });
@@ -36,14 +39,15 @@ export const Led = <M>(
     readonly label?: string | undefined;
   },
 ) => {
-  const named =
-    options.label === undefined
-      ? h.span.attr("aria-hidden", "true")
-      : h.span.attrs({
-          role: "img",
-          "aria-label": `${options.label}, ${options.on ? "on" : "off"}`,
-        });
-  return named
-    .attr("data-lit", options.on ? "" : undefined)
-    .pipe(css(lamp, options.color === undefined ? undefined : Var.bind(ink, options.color)));
+  const state = Bool.match(options.on, { onTrue: () => "on", onFalse: () => "off" });
+  const named = Option.match(Option.fromUndefinedOr(options.label), {
+    onNone: () => h.span.attr("aria-hidden", "true"),
+    onSome: (label) => h.span.attrs({ role: "img", "aria-label": `${label}, ${state}` }),
+  });
+  return named.attr("data-lit", present(options.on)).pipe(
+    css(
+      lamp,
+      given(options.color, (colour) => Var.bind(ink, colour)),
+    ),
+  );
 };

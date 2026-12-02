@@ -1,4 +1,4 @@
-import { Boolean as Bool, Match, Result } from "effect";
+import { Boolean as Bool, Match, Option, Result } from "effect";
 
 // The small decisions every control makes, each with a name. They are matches, not
 // branches, so a control's own code reads as what it decides and never how.
@@ -10,6 +10,10 @@ export const present = (on: boolean) =>
 /** The value of an attribute that spells its state out, such as `aria-pressed`. */
 export const spelled = (on: boolean) =>
   Bool.match(on, { onTrue: () => "true" as const, onFalse: () => "false" as const });
+
+/** What `to` makes of `value`, or nothing when there is no value to make it from. */
+export const given = <A, B>(value: A | undefined, to: (value: A) => B): B | undefined =>
+  Option.getOrUndefined(Option.map(Option.fromUndefinedOr(value), to));
 
 /** `message` for the primary pointer button, and nothing for any other. */
 export const primary = <M>(button: number, message: M) =>

@@ -1,6 +1,6 @@
 import { component, stage } from "@widmo/ui-webgpu";
 import { Schema } from "effect";
-import { UiSchema } from "@effect/ui";
+import { UiSchema } from "effect/ui";
 import { createAnalysis, fillFixture } from "@widmo/audio";
 import { isFrameInput } from "@widmo/webgpu";
 import type { FrameInput, Stage } from "@widmo/webgpu";

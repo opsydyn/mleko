@@ -1,4 +1,4 @@
-import { Component, View } from "@effect/ui";
+import { Component, View } from "effect/ui";
 import { Context } from "effect";
 import type { Geometry, Stage } from "@widmo/webgpu";
 

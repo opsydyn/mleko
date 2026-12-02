@@ -1,6 +1,9 @@
-import type { Html } from "@effect/ui/html";
+import type { Html } from "effect/ui/html";
 import { Style, Var } from "@pleat/core";
 import { css } from "@pleat/ui";
+import { Boolean as Bool, Match } from "effect";
+
+import { given } from "./decide.ts";
 
 import { tokens } from "./skin.ts";
 import { recess } from "./surface.ts";
@@ -53,19 +56,20 @@ export type Cell =
   | { readonly kind: "Dot" }
   | { readonly kind: "Colon" };
 
+const cellOf = (character: string): Cell =>
+  Match.value(character).pipe(
+    Match.when(".", (): Cell => ({ kind: "Dot" })),
+    Match.when(":", (): Cell => ({ kind: "Colon" })),
+    Match.orElse((): Cell => ({ kind: "Digit", lit: glyph(character) })),
+  );
+
 /**
  * The cells that show `value`. A point or colon takes a narrow cell of its own. With
  * `digits`, the value is padded on the left to that many digit cells, so a readout
  * keeps its width as the value changes.
  */
 export function cells(value: string, digits = 0): ReadonlyArray<Cell> {
-  const shown = [...value].map((character): Cell =>
-    character === "."
-      ? { kind: "Dot" }
-      : character === ":"
-        ? { kind: "Colon" }
-        : { kind: "Digit", lit: glyph(character) },
-  );
+  const shown = [...value].map(cellOf);
   const count = shown.filter((cell) => cell.kind === "Digit").length;
   const blank: Cell = { kind: "Digit", lit: "" };
   return [...Array.from({ length: Math.max(0, digits - count) }, () => blank), ...shown];
@@ -141,6 +145,35 @@ export interface Readout {
   readonly size?: "Large" | "Small";
 }
 
+// One bar of a digit: lit, or the ghost of itself that an unlit segment still shows.
+const bar = <M>(h: Html.H<M>, bars: string, name: string, path: string) =>
+  Bool.match(bars.includes(name), {
+    onTrue: () => h.path.key(name).attrs({ d: path, "data-lit": "" }).pipe(css(lit)),
+    onFalse: () => h.path.key(name).attr("d", path).pipe(css(ghost)),
+  });
+const digitCell = <M>(h: Html.H<M>, bars: string, at: number) =>
+  h.svg
+    .key(`${at}`)
+    .attr("viewBox", "0 0 10 18")
+    .pipe(css(cell, tall))
+    .children(segments.map(([name, path]) => bar(h, bars, name, path)));
+const point = <M>(h: Html.H<M>, key: string, cy: string) =>
+  h.circle.key(key).attrs({ cx: "1.5", cy, r: "1" }).pipe(css(lit));
+// A point sits on the baseline; a colon is a pair, one above the other.
+const points = <M>(h: Html.H<M>, kind: "Dot" | "Colon") =>
+  Match.value(kind).pipe(
+    Match.when("Dot", () => [point(h, "point", "16.9")]),
+    Match.when("Colon", () => [point(h, "upper", "6"), point(h, "lower", "12")]),
+    Match.exhaustive,
+  );
+const markCell = <M>(h: Html.H<M>, kind: "Dot" | "Colon", at: number) =>
+  h.svg.key(`${at}`).attr("viewBox", "0 0 3 18").pipe(css(cell, tall)).children(points(h, kind));
+const drawn = <M>(h: Html.H<M>, shown: Cell, at: number) =>
+  Match.value(shown).pipe(
+    Match.when({ kind: "Digit" }, ({ lit: bars }) => digitCell(h, bars, at)),
+    Match.orElse(({ kind }) => markCell(h, kind, at)),
+  );
+
 /**
  * An LCD pane: a row of readouts, each a caption over a value in lit segments. It only
  * displays. Each readout is one image to a screen reader, named in words.
@@ -157,7 +190,12 @@ export const Lcd = <M>(
 ) =>
   h.div
     .attrs({ role: "group", "aria-label": options.label })
-    .pipe(css(pane, options.ink === undefined ? undefined : Var.bind(ink, options.ink)))
+    .pipe(
+      css(
+        pane,
+        given(options.ink, (colour) => Var.bind(ink, colour)),
+      ),
+    )
     .children(
       options.readouts.map((item, index) =>
         h.div
@@ -173,40 +211,9 @@ export const Lcd = <M>(
               .attr("aria-hidden", "true")
               .pipe(css(row, sizes[item.size ?? "Small"]))
               .children(
-                h.div.pipe(css(digits)).children(
-                  cells(item.value, item.digits).map((shown, at) =>
-                    shown.kind === "Digit"
-                      ? h.svg
-                          .key(`${at}`)
-                          .attr("viewBox", "0 0 10 18")
-                          .pipe(css(cell, tall))
-                          .children(
-                            segments.map(([name, path]) =>
-                              shown.lit.includes(name)
-                                ? h.path.key(name).attrs({ d: path, "data-lit": "" }).pipe(css(lit))
-                                : h.path.key(name).attr("d", path).pipe(css(ghost)),
-                            ),
-                          )
-                      : h.svg
-                          .key(`${at}`)
-                          .attr("viewBox", "0 0 3 18")
-                          .pipe(css(cell, tall))
-                          .children(
-                            shown.kind === "Dot"
-                              ? h.circle.attrs({ cx: "1.5", cy: "16.9", r: "1" }).pipe(css(lit))
-                              : [
-                                  h.circle
-                                    .key("upper")
-                                    .attrs({ cx: "1.5", cy: "6", r: "1" })
-                                    .pipe(css(lit)),
-                                  h.circle
-                                    .key("lower")
-                                    .attrs({ cx: "1.5", cy: "12", r: "1" })
-                                    .pipe(css(lit)),
-                                ],
-                          ),
-                  ),
-                ),
+                h.div
+                  .pipe(css(digits))
+                  .children(cells(item.value, item.digits).map((shown, at) => drawn(h, shown, at))),
                 item.unit !== undefined && h.span.pipe(css(unit)).children(item.unit),
               ),
           ),

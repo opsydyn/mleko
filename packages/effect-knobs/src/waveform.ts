@@ -1,5 +1,5 @@
-import { Component, Mount, UiSchema } from "@effect/ui";
-import { Html } from "@effect/ui/html";
+import { Component, Mount, UiSchema } from "effect/ui";
+import { Html } from "effect/ui/html";
 import { linear } from "@opsydyn/foldkit-viz/math/scale";
 import { area } from "@opsydyn/foldkit-viz/shape/area";
 import { Style, Var, When } from "@pleat/core";

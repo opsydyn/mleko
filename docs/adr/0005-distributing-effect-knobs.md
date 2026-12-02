@@ -1,6 +1,18 @@
 # Distribute effect-knobs as one package, published once its peers are on npm
 
-Accepted, 2026-12-01. Stage 1 is built; stage 2 waits on the peers.
+Accepted, 2026-12-01. Stage 1 is built; stage 2 waits on the peers. Amended 2026-12-02: Effect UI now ships inside `effect`, so stage 2 waits on Pleat alone.
+
+## Amendment, 2 December 2026
+
+Effect 4.2.0 ships Effect UI inside `effect`, as `effect/ui`, `effect/ui/html` and their `testing` modules. `@effect/ui` was never published to npm. The workspace moved to `effect` 4.2.0 the same day: every import of `@effect/ui` became `effect/ui`, the vendored Effect UI tarball was removed, and the package's peers are now `effect`, `@pleat/core` and `@pleat/ui`.
+
+What follows from that:
+
+- The table below is out of date on one row. `@effect/ui` is no longer a dependency of anything we write.
+- Stage 2 now waits only on `@pleat/core` and `@pleat/ui` reaching npm.
+- The consequence about re-verifying against a moving Effect UI commit is replaced by an ordinary version range on `effect`.
+- One wrinkle remains. Pleat 0.2.0, at the commit we vendor and at its repository's head on this date, still declares `@effect/ui` as a peer, though it imports nothing from it. An install then fails looking for a package that does not exist. The workspace and the fixture both carry an `overrides` entry pointing `@effect/ui` at `effect`, and the install page tells consumers to do the same. It goes when Pleat drops the peer.
+
 
 ## Context
 

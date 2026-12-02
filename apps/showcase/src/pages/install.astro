@@ -4,11 +4,13 @@ import Shell from "../layouts/Shell.astro";
 
 const dependencies = `{
   "dependencies": {
-    "effect": "4.1.6",
-    "@effect/ui": "file:./vendor/effect-ui-9a74c82.tgz",
+    "effect": "4.2.0",
     "@pleat/core": "file:./vendor/pleat-core-0.2.0.tgz",
     "@pleat/ui": "file:./vendor/pleat-ui-0.2.0.tgz",
     "@opsydyn/effect-knobs": "file:./vendor/opsydyn-effect-knobs-0.1.0.tgz"
+  },
+  "overrides": {
+    "@effect/ui": "npm:effect@4.2.0"
   }
 }`;
 const vite = `import { defineConfig } from "vite";
@@ -49,13 +51,18 @@ Knob(h, {
   <h2>1. The package and its peers</h2>
   <table>
     <tbody>
-      <tr><th scope="row"><code>effect</code></th><td>On npm.</td></tr>
-      <tr><th scope="row"><code>@effect/ui</code></th><td>Not on npm. Pack it from the Effect UI repository at commit <code>9a74c82</code>, which is what this is tested against, and keep the tarball in your project. The project also serves a tarball of each commit from <code>pkg.pr.new</code>; installing from there has not been tried here.</td></tr>
+<tr><th scope="row"><code>effect</code></th><td>On npm, 4.2.0 or later. Effect UI ships inside it, as <code>effect/ui</code>.</td></tr>
       <tr><th scope="row"><code>@pleat/core</code>, <code>@pleat/ui</code></th><td>Not on npm, and not served anywhere. Pack both from the Pleat repository and keep the tarballs in your project. Tested against 0.2.0 at commit <code>a732e0b</code>.</td></tr>
       <tr><th scope="row"><code>@opsydyn/effect-knobs</code></th><td>The tarball, kept in your project beside Pleat's.</td></tr>
     </tbody>
   </table>
   <Code code={dependencies} lang="json" theme="github-dark-default" />
+  <p>
+    The <code>overrides</code> entry is for Pleat. Pleat 0.2.0 still names
+    <code>@effect/ui</code> as a peer, a package that was never published, though it imports
+    nothing from it. Without the entry the install fails looking for it. The entry points that
+    name at <code>effect</code>, which is where Effect UI now lives.
+  </p>
 
   <h2>2. Read Pleat from source</h2>
   <p>
