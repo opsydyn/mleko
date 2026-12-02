@@ -14,15 +14,23 @@ const gate = 0.1;
 // How well the rises must line up with themselves, one beat apart, to be called a beat.
 const confidence = 0.3;
 
-/**
- * The tempo of `samples` in beats per minute, to a tenth, or undefined where there is
- * no steady beat to find: silence, a held tone, or too short a clip.
- */
-export function estimateBpm(samples: Float32Array, sampleRate: number): number | undefined {
+interface Onsets {
+  /** How much louder each frame is than the one before, where that is a hit. */
+  readonly rise: Float32Array;
+  readonly frames: number;
+  /** Frames a second, exactly: the hop is a whole number of samples. */
+  readonly rate: number;
+  /** The frame of the track that `rise[0]` is. */
+  readonly first: number;
+}
+// Where the loudness jumps, over the stretch of the track that is listened to.
+function onsets(samples: Float32Array, sampleRate: number): Onsets | undefined {
   if (samples.length < minSeconds * sampleRate) return undefined;
   const hop = Math.round(sampleRate / framesPerSecond);
   const long = samples.length > (windowSeconds + 10) * sampleRate;
-  const start = long ? Math.floor(samples.length * 0.2) : 0;
+  // The stretch starts on a whole frame of the track, so its frames count from zero.
+  const first = long ? Math.floor((samples.length * 0.2) / hop) : 0;
+  const start = first * hop;
   const end = long ? Math.min(samples.length, start + windowSeconds * sampleRate) : samples.length;
   const frames = Math.floor((end - start) / hop);
 
@@ -42,6 +50,17 @@ export function estimateBpm(samples: Float32Array, sampleRate: number): number |
     const step = level[frame]! - level[frame - 1]!;
     if (step > gate * peak) rise[frame] = step;
   }
+  return { rise, frames, rate: sampleRate / hop, first };
+}
+
+/**
+ * The tempo of `samples` in beats per minute, to a tenth, or undefined where there is
+ * no steady beat to find: silence, a held tone, or too short a clip.
+ */
+export function estimateBpm(samples: Float32Array, sampleRate: number): number | undefined {
+  const heard = onsets(samples, sampleRate);
+  if (heard === undefined) return undefined;
+  const { rise, frames, rate } = heard;
 
   // How strongly the rises repeat `lag` frames later.
   const repeat = (lag: number) => {
@@ -52,8 +71,8 @@ export function estimateBpm(samples: Float32Array, sampleRate: number): number |
   const power = repeat(0);
   if (power === 0) return undefined;
 
-  const shortest = Math.floor((framesPerSecond * 60) / fastest);
-  const longest = Math.ceil((framesPerSecond * 60) / slowest);
+  const shortest = Math.floor((rate * 60) / fastest);
+  const longest = Math.ceil((rate * 60) / slowest);
   const scores = new Float32Array(longest + 2);
   let best = 0;
   for (let lag = shortest; lag <= longest; lag++) {
@@ -84,6 +103,79 @@ export function estimateBpm(samples: Float32Array, sampleRate: number): number |
     after = repeat(lag + 1);
   const curve = before - 2 * top + after;
   const exact = lag + (curve === 0 ? 0 : (0.5 * (before - after)) / curve);
-  const bpm = (framesPerSecond * 60 * span) / exact;
+  const bpm = (rate * 60 * span) / exact;
   return Math.round(bpm * 10) / 10;
+}
+
+// A hit lands within a few frames of its beat, and a tempo a little out smears the
+// beats of a long stretch across a few more.
+const spread = 3;
+// The share of all the hits that must fall on the beat for it to be called one. Hits
+// scattered at random would put about a fiftieth there.
+const onBeat = 0.15;
+
+/**
+ * Where the beat falls: the time in seconds, within the first beat, that a beat of
+ * `bpm` lands on, so that beats come at this and every `60 / bpm` after. Undefined where
+ * there is no beat to stand on.
+ */
+export function estimateBeatOffset(
+  samples: Float32Array,
+  sampleRate: number,
+  bpm: number,
+): number | undefined {
+  if (!Number.isFinite(bpm) || bpm <= 0) return undefined;
+  const heard = onsets(samples, sampleRate);
+  if (heard === undefined) return undefined;
+  const { rise, frames, rate, first } = heard;
+  const period = (rate * 60) / bpm;
+  const bins = Math.ceil(period);
+  // Each hit, by how far into its beat it comes, counted from the start of the track.
+  const phaseOf = (frame: number) => (first + frame) % period;
+  const weight = new Float32Array(bins);
+  let total = 0;
+  for (let frame = 0; frame < frames; frame++) {
+    const hit = rise[frame]!;
+    if (hit === 0) continue;
+    weight[Math.min(bins - 1, Math.floor(phaseOf(frame)))]! += hit;
+    total += hit;
+  }
+  if (total === 0) return undefined;
+
+  // The beat is where the most hitting gathers, a few frames either side taken together.
+  const around = (bin: number) => {
+    let sum = 0;
+    for (let near = -spread; near <= spread; near++) sum += weight[(bin + near + bins) % bins]!;
+    return sum;
+  };
+  let best = 0;
+  let top = -1;
+  for (let bin = 0; bin < bins; bin++) {
+    const sum = around(bin);
+    if (sum > top) {
+      top = sum;
+      best = bin;
+    }
+  }
+  if (top < onBeat * total) return undefined;
+
+  // The middle of that gathering, measured round the beat so one at the very start of
+  // the beat is not split between its two ends.
+  let lean = 0;
+  let mass = 0;
+  for (let frame = 0; frame < frames; frame++) {
+    const hit = rise[frame]!;
+    if (hit === 0) continue;
+    let from = phaseOf(frame) - (best + 0.5);
+    if (from > period / 2) from -= period;
+    if (from < -period / 2) from += period;
+    if (Math.abs(from) > spread + 0.5) continue;
+    lean += hit * from;
+    mass += hit;
+  }
+  const centre = best + 0.5 + (mass === 0 ? 0 : lean / mass);
+  // A rise is measured in the frame the hit begins in, so the frame's start is the beat
+  // to within a frame.
+  const phase = ((centre % period) + period) % period;
+  return Math.round((phase / rate) * 1000) / 1000;
 }
