@@ -185,6 +185,14 @@ export function translateShader(source: string) {
   const blurLevels = [1, 2, 3].filter((level) => code.includes("sampleBlur" + level + " ("));
   return {
     body: code,
+    // projectM inserts plain main, then binds main descriptors in bytewise name order.
+    firstMain: [
+      "main",
+      ...Array.from(source.matchAll(/sampler_((?:fc|fw|pc|pw)_main)\b/gi), (m) => m[1]!),
+    ]
+      .sort()[0]!
+      .split("_")[0]!
+      .toUpperCase(),
     imageUrl,
     blurLevels,
     usesNoise,

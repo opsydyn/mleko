@@ -71,6 +71,9 @@ export function programmableMilk(
     // Four random matrices consume three rotation and three translation draws each.
     for (let i = 0; i < 24; i++) drawRandom();
   }
+  const wrapOffset = /\bwrap\s*=/i.test(preset.text("per_frame").replace(/\/\/[^\n]*/g, ""))
+    ? randomOffset + (usesRandom ? 8 : 0)
+    : undefined;
   const stages: Stage[] = [
     ...(hasMotion ? [motionStage(geometry.floats)] : []),
     imageStage(
@@ -81,6 +84,8 @@ export function programmableMilk(
       warpShader?.imageUrl,
       warpShader?.usesNoise,
       warpRandom ? randomOffset : undefined,
+      warpShader?.firstMain,
+      wrapOffset,
     ),
     ...(hasMotion ? [motionMapStage] : []),
     ...(blur ? blurStages(v.b1ed ?? 0.25, blur) : []),
@@ -102,6 +107,7 @@ export function programmableMilk(
     pixel = preset.equations("per_pixel", 33 * 25),
     init = preset.equations("per_frame_init");
   const initial = {
+    wrap: Number((v.btexwrap ?? 1) !== 0),
     mv_x: v.nmotionvectorsx ?? 12,
     mv_y: v.nmotionvectorsy ?? 9,
     mv_dx: v.mv_dx ?? 0,
@@ -169,7 +175,7 @@ export function programmableMilk(
   };
   reset();
   const input: FrameInput = {
-    storageFloats: randomOffset + (usesRandom ? 8 : 0),
+    storageFloats: randomOffset + (usesRandom ? 8 : 0) + Number(wrapOffset !== undefined),
     uniformFloats: 4,
     reset,
     fill(tick, w, h, u, out) {
@@ -204,6 +210,7 @@ export function programmableMilk(
         f[key] = qStart[i]!;
       });
       frame(f);
+      if (wrapOffset !== undefined) out[wrapOffset] = Number(f.wrap! > 0.0001);
       if (hasMotion) {
         motionNames.forEach((key, i) => {
           out[geometry.floats + i] =

@@ -71,3 +71,11 @@ For HLSL `lerp`, scalar endpoints are broadcast to the common vector width befor
 ### Two-dimensional texture coordinates
 
 A translated 2D sampler consumes the leading two lanes of a wider coordinate expression. Assignment to a narrower destination takes the leading destination-width lanes after evaluating the right-hand expression. Both conversions use the same component-selection rule. The native control feeds an asymmetric coordinate to a gradient texture and reads the three-component result into a two-component variable. [Measurements and channel-selection control](../../verification/classic/sampler-coordinates/RESULTS.md)
+
+### Warp texture unit zero
+
+The pinned projectM renderer inserts plain `main` into its sampler name set, sorts the names, and binds main texture descriptors before blur and image descriptors. Before the warp mesh draw it binds a linear sampler to unit zero. Its per-frame `wrap` value selects repeat above 0.0001 and clamp otherwise. A qualified main sampler can therefore occupy unit zero while plain main retains its default linear repeat on a later unit.
+
+Widmo resolves that ordering during shader translation. A per-frame wrap assignment reserves one scalar in the existing storage buffer. The warp selects between the existing linear samplers at mip level zero of the single-level history texture. Changing wrap during playback requires no new pipeline or texture. [Native fixture and original measurements](../../verification/classic/warp-unit-zero/RESULTS.md)
+
+The stage-measurement CLI is registered as an explicit Fallow support entry because it runs directly from the reproduction instructions. Fallow continues to check its imports.

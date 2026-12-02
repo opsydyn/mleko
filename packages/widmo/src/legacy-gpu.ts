@@ -25,7 +25,20 @@ export function imageStage(
   imageUrl?: string,
   usesNoise = false,
   randomOffset?: number,
+  firstMain = "MAIN",
+  wrapOffset?: number,
 ): Stage {
+  const dynamicWrap = wrapOffset !== undefined;
+  const repeatPlain =
+    kind === "warp" && firstMain !== "MAIN" && !wrap && body.includes("sampleMain (");
+  function mainSample(mode: string) {
+    const unitZero = kind === "warp" && firstMain === mode;
+    if (unitZero && dynamicWrap) return "sampleWarpMain(uv)";
+    let sampler =
+      mode === "MAIN" ? (repeatPlain ? "samplerFW" : "linearSampler") : "sampler" + mode;
+    if (unitZero && mode !== "MAIN" && mode !== (wrap ? "FW" : "FC")) sampler = "linearSampler";
+    return "textureSample(mainImage," + sampler + ",uv)";
+  }
   const useBlur = levels.length > 0;
   const aux = useBlur
     ? "@group(0) @binding(7) var blurSampler:sampler;" +
@@ -61,17 +74,28 @@ export function imageStage(
       (imageUrl
         ? `@group(1) @binding(0) var namedImage:texture_2d<f32>; @group(1) @binding(1) var namedSampler:sampler; fn sampleNamed(uv:vec2f)->vec3f{return textureSample(namedImage,namedSampler,uv).rgb;}`
         : "") +
+      (dynamicWrap && !body.includes("sampleFC (")
+        ? "@group(0) @binding(8) var samplerFC:sampler;"
+        : "") +
+      ((dynamicWrap || repeatPlain) && !body.includes("sampleFW (")
+        ? "@group(0) @binding(9) var samplerFW:sampler;"
+        : "") +
+      (dynamicWrap
+        ? `fn sampleWarpMain(uv:vec2f)->vec4f {
+        if (data[${wrapOffset}] > 0.) {return textureSampleLevel(mainImage,samplerFW,uv,0.);}
+        return textureSampleLevel(mainImage,samplerFC,uv,0.);}`
+        : "") +
       ["FC", "FW", "PC", "PW"]
         .map((mode, index) =>
           body.includes("sample" + mode + " (")
             ? `@group(0) @binding(${8 + index}) var sampler${mode}:sampler;
-         fn sample${mode}(uv:vec2f)->vec4f{return textureSample(mainImage,sampler${mode},uv)${useBlur ? "*vec4f(vec3f(data[32]),1.)" : ""};}`
+         fn sample${mode}(uv:vec2f)->vec4f{return ${mainSample(mode)}${useBlur ? "*vec4f(vec3f(data[32]),1.)" : ""};}`
             : "",
         )
         .join("\n") +
       (kind === "warp" ? mesh : fullscreen) +
       `
- fn sampleMain(uv:vec2f)->vec3f{return textureSample(mainImage,linearSampler,uv).rgb${useBlur ? "*data[32]" : ""};}
+ fn sampleMain(uv:vec2f)->vec3f{return ${mainSample("MAIN")}.rgb${useBlur ? "*data[32]" : ""};}
  @fragment fn fragment(v:V)->@location(0) vec4f {
  let m_texsize_noise_lq=vec4f(256.,256.,1./256.,1./256.);var m_uv=v.uv${kind === "comp" ? "+.5/params.xy" : ""};let m_uv_orig=v.orig;let m_texsize=vec4f(params.xy,1./params.xy);let m_time=params.z;
  ${randomOffset === undefined ? "" : `let m_rand_frame=vec4f(data[${randomOffset}],data[${randomOffset + 1}],data[${randomOffset + 2}],data[${randomOffset + 3}]);`}
