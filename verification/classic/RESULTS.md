@@ -59,3 +59,17 @@ python3 verification/native/ledger.py "$work/scan.json" "$work/browser.json" "$w
 ```
 
 The collection comparison exits nonzero while any preset diverges. The ledger command requires a browser outcome for every imported file. For full-sequence qualification, set `WIDMO_ALL_FRAMES=1` for both native capture and Playwright. The normal project browser suite includes two independently captured five-checkpoint fixtures, [Echo Circle](../fixtures/echo-circle.milk) and [Vector Grid](../fixtures/vector-grid.milk).
+
+## Batch compatibility work
+
+Group changes by rendering behaviour, for example shader declarations and assignments. Select the affected families and a known passing control in one command. The runner rescans all 552 original files, checks their hashes against the baseline, and includes every change in importability or importer diagnostic even when it falls outside the selection. It builds Widmo once and runs one Playwright suite for the importable cohort. A visual mismatch is recorded while the suite continues through the remaining files.
+
+```sh
+python3 verification/native/batch.py "$work/presets" "$native" "$work/shader-batch" \
+  --select 'Expected a MilkDrop shader_body|Expected shader assignment' \
+  --select 'Dragon Science'
+```
+
+Use a new output directory per run. It holds the full importer scan, selected cohort, native captures, browser measurements and a **cohort-only** ledger. The summary reports how many files actually reached comparison. A nonzero exit records remaining import or visual failures, or a verification error. Pass `--full` for a fresh collection-wide comparison after shared renderer changes. A previous full ledger can be supplied with `--baseline`. The existing 120-frame qualification remains the check for sustained feedback.
+
+The first shader batch added the projectM main-texture alias `GetPixel` and scalar `float1`. All 14 affected originals advanced to another importer diagnostic. Seven next required `GetBlur2` and two required `GetBlur3`. Dragon Science matched the native reference at all five checkpoints. This batch added zero matched presets.

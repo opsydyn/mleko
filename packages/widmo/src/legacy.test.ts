@@ -112,3 +112,10 @@ it("evaluates the two-argument EEL sigmoid at native limits and on both slopes",
     expect(state.q1).toBeCloseTo(1 + expected, 14);
   }
 });
+
+it("reads GetPixel through the main texture and treats float1 as a scalar", () => {
+  const shader = translateShader("shader_body { float1 gain=0.5; ret=GetPixel(uv)*gain; }");
+  expect(shader.body).toBe(
+    translateShader("shader_body { float gain=0.5; ret=GetMain(uv)*gain; }").body,
+  );
+});

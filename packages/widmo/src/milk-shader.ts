@@ -1,9 +1,10 @@
 // Only declarations, assignments, arithmetic and these HLSL intrinsics cross the GPU boundary.
-const types = { float: "f32", float2: "vec2f", float3: "vec3f", float4: "vec4f" };
+const types = { float: "f32", float1: "f32", float2: "vec2f", float3: "vec3f", float4: "vec4f" };
 const functions: Readonly<Record<string, string>> = {
   ...types,
   lerp: "mix",
   frac: "fract",
+  GetPixel: "sampleMain",
   GetMain: "sampleMain",
   GetBlur1: "sampleBlur",
   tex2D: "sampleMain",
@@ -39,7 +40,7 @@ export function translateShader(source: string) {
   for (let s of statements) {
     s = s.trim();
     if (!s) continue;
-    const decl = /^(float[234]?)\s+([A-Za-z_]\w*)\s*(.*)$/s.exec(s);
+    const decl = /^(float[1234]?)\s+([A-Za-z_]\w*)\s*(.*)$/s.exec(s);
     let prefix = "";
     if (decl) {
       const [, t, name, rest] = decl;
@@ -99,7 +100,7 @@ export function translateShader(source: string) {
     let expression = translated.join(" ");
     if (
       decl &&
-      decl[1] !== "float" &&
+      types[decl[1] as keyof typeof types] !== "f32" &&
       /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(expr.trim())
     ) {
       expression = types[decl[1] as keyof typeof types] + "(" + expression + ")";
