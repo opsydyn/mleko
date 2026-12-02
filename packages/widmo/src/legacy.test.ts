@@ -233,3 +233,17 @@ it.each([
     expect(digest.digest("hex")).toBe(hash);
   },
 );
+
+it("truncates a compound scalar write after evaluating its vector expression", () => {
+  const { body } = translateShader(
+    "shader_body {float2 a=float2(1,2); ret.y+=(a+a)*2; ret.z+=length(a);}",
+  );
+  expect(body).toMatch(/m_ret\.y \+= \(.+\)\.x;/);
+  expect(body).not.toMatch(/length[^;]+\)\.x;/);
+});
+it("broadcasts scalar endpoints of nested lerp calls and preserves vector weights", () => {
+  const { body } = translateShader(
+    "shader_body {ret=lerp(ret,lerp(4,float3(2,0,0),uv.x),float3(1,0,1));}",
+  );
+  expect(body).toContain("vec3f(4)");
+});

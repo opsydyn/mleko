@@ -1,3 +1,5 @@
+import { resolveExpression } from "./shader-width";
+
 // Only declarations, assignments, arithmetic and these HLSL intrinsics cross the GPU boundary.
 const types = { float: "f32", float1: "f32", float2: "vec2f", float3: "vec3f", float4: "vec4f" };
 const functions: Readonly<Record<string, string>> = {
@@ -149,7 +151,7 @@ export function translateShader(source: string) {
       }
       translated.push(translateToken(t, i));
       const swizzle = sampleSwizzles.get(i);
-      if (swizzle) translated.push(swizzle);
+      if (swizzle) translated.push(".", swizzle.slice(1));
     }
     function translateToken(t: string, i: number): string {
       if (/^[.\d]/.test(t) && t !== ".") {
@@ -163,7 +165,8 @@ export function translateShader(source: string) {
       if (locals.has(t) && tokens[i + 1] !== "(") return "m_" + t;
       throw new Error("Unsupported shader symbol " + t);
     }
-    let expression = translated.join(" ");
+    const value = resolveExpression(translated, widths);
+    let expression = width === 1 && value.width > 1 ? "(" + value.code + ").x" : value.code;
     if (width > 1 && mask.length === 0 && op[1] === "=")
       expression = "vec" + width + "f(" + expression + ")";
     if (mask.length > 1) {

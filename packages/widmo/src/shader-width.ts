@@ -1,0 +1,83 @@
+// The tokenizer has already checked the shader vocabulary. Preserve arithmetic order
+// and grouping while resolving the component counts used by HLSL conversions.
+interface Value {
+  readonly code: string;
+  readonly width: number;
+}
+
+const uniformWidths = new Map([
+  ["uv_orig", 2],
+  ["texsize", 4],
+  ["texsize_noise_lq", 4],
+  ["rand_frame", 4],
+]);
+
+export function resolveExpression(
+  tokens: readonly string[],
+  variables: ReadonlyMap<string, number>,
+): Value {
+  let index = 0;
+  function call(name: string): Value {
+    const args: Value[] = [];
+    while (index < tokens.length && tokens[index] !== ")") {
+      args.push(expression());
+      if (tokens[index] !== ",") break;
+      index++;
+    }
+    close();
+    const argumentWidth = Math.max(1, ...args.map((a) => a.width));
+    let width = argumentWidth;
+    if (name === "dot" || name === "length" || name === "f32") width = 1;
+    else if (/^vec[234]f$/.test(name)) width = Number(name[3]);
+    else if (name.startsWith("sample"))
+      width = /^(sampleMain|sampleNamed|sampleBlur[123])$/.test(name) ? 3 : 4;
+    const values = args.map((a, i) =>
+      name === "mix" && i < 2 && a.width === 1 && width > 1
+        ? "vec" + width + "f(" + a.code + ")"
+        : a.code,
+    );
+    return { code: name + " ( " + values.join(" , ") + " )", width };
+  }
+  function close() {
+    if (tokens[index++] !== ")") throw new Error("Expected closing shader parenthesis");
+  }
+  function expression(): Value {
+    const parts: string[] = [];
+    let width = 1;
+    while (index < tokens.length && tokens[index] !== ")" && tokens[index] !== ",") {
+      const token = tokens[index++]!;
+      if (/^[+*/-]$/.test(token)) {
+        parts.push(token);
+        continue;
+      }
+      let value: Value;
+      if (token === "(") {
+        const inner = expression();
+        close();
+        value = { code: "( " + inner.code + " )", width: inner.width };
+      } else if (tokens[index] === "(") {
+        index++;
+        value = call(token);
+      } else {
+        const name = token.startsWith("m_") ? token.slice(2) : "";
+        value = { code: token, width: variables.get(name) ?? uniformWidths.get(name) ?? 1 };
+      }
+      let code = value.code,
+        lanes = value.width;
+      while (tokens[index] === ".") {
+        const mask = tokens[index + 1];
+        if (!mask || !/^(?:[xyzw]{1,4}|[rgba]{1,4})$/.test(mask))
+          throw new Error("Invalid shader swizzle");
+        code += " . " + mask;
+        lanes = mask.length;
+        index += 2;
+      }
+      width = Math.max(width, lanes);
+      parts.push(code);
+    }
+    return { code: parts.join(" "), width };
+  }
+  const result = expression();
+  if (index !== tokens.length) throw new Error("Unexpected shader delimiter");
+  return result;
+}

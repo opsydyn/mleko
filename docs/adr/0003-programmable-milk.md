@@ -61,3 +61,9 @@ A generic WebGPU stage can supply a trusted pixel object in place of a decoded i
 Widmo binds the four `rand_frame` components to the shader stage that consumes them. A preset's frame input owns its seeded stream. Reset rewinds it; rendering a logical frame advances it. Warp consumes its draws before composite. The default programmable composite also consumes draws when the preset omits its composite version. Stages that use the uniform read four float32 values from the existing storage buffer. Presets without a read allocate no extra frame storage.
 
 For reference comparisons each preset starts from seed 1. Native projectM normally draws from the process-wide C RNG. On macOS a seeded private `rand_r` stream produces the same sequence without incidental draws from other process code. The comparator isolates the existing shader random calls and records the actual values submitted to each stage. This establishes the deterministic per-preset sequence used by Widmo. It does not establish continuity across arbitrary live projectM preset transitions. [Native trace and browser evidence](../../verification/classic/rand-frame/RESULTS.md)
+
+## Scalar assignments and interpolated shader values
+
+The translator tracks expression width through declarations, calls, grouped arithmetic and swizzles. A scalar destination takes the first component of the evaluated vector result. This applies to an individual channel on the left of a compound assignment. Intrinsics such as `length` and `dot` already return scalars.
+
+For HLSL `lerp`, scalar endpoints are broadcast to the common vector width before WebGPU evaluates `mix`. The factor retains its authored width so a preset can interpolate individual colour channels independently. Conversion occurs during translation; rendering uses the existing passes and resources. [Control fixture and original comparisons](../../verification/classic/shader-conversions/RESULTS.md)
