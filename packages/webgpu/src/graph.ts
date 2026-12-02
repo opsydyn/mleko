@@ -9,6 +9,8 @@ interface Attachment {
 }
 export interface Stage extends Attachment {
   readonly code: string;
+  /** Trusted application asset, sampled with linear repeat at group 1. */
+  readonly imageUrl?: string;
   readonly format?: "rg16float";
   readonly addressMode?: "clamp-to-edge" | "repeat";
   readonly dimensions?: (width: number, height: number) => readonly [number, number];

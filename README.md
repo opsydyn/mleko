@@ -40,7 +40,7 @@ The First Light view declares four keyed passes. The GPU host executes them in s
 
 ## Verify
 
-Install Chrome and Playwright's recorder (`bun x playwright install ffmpeg` if needed), then run `bun run check` or `moon run widmo:verify`. Both exercise the production build. The qualification requires an actual hardware WebGPU adapter. Default tests use the retained native reference. Fresh screenshots, comparison reports, measurements and video appear in `apps/playground/test-results/`. [Captured evidence](verification/RESULTS.md) · [Acceptance criteria](verification/criteria.md)
+Install Chrome and Playwright's recorder (`bun x playwright install ffmpeg` if needed), then run `bun run check` for the Moon workspace gate. Use `bun run check --force` for a fresh run of every check, including the production build and hardware browser tests. The qualification requires an actual hardware WebGPU adapter. Default tests use the retained native reference. Fresh screenshots, comparison reports, measurements and video appear in `apps/playground/test-results/`. [Captured evidence](verification/RESULTS.md) · [Acceptance criteria](verification/criteria.md)
 
 To regenerate the independent native reference on macOS, install Xcode Command Line Tools, CMake and Python 3. This command downloads a checksum-pinned projectM source package, instruments its clock and hue offsets, and runs it in a separate executable. The comparison uses the original preset bytes. Widmo runs its authored Effect UI composition in the browser.
 

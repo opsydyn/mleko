@@ -20,6 +20,7 @@ export function imageStage(
   body: string,
   wrap: boolean,
   useBlur: boolean,
+  imageUrl?: string,
 ): Stage {
   const aux = useBlur
     ? "@group(0) @binding(4) var blurImage:texture_2d<f32>; fn sampleBlur(uv:vec2f)->vec3f{return textureSample(blurImage,linearSampler,uv).rgb;}"
@@ -28,6 +29,7 @@ export function imageStage(
     "\n",
   );
   return {
+    ...(imageUrl ? { imageUrl } : {}),
     addressMode: wrap ? "repeat" : "clamp-to-edge",
     target: kind === "warp" ? "history" : "screen",
     read: kind === "warp" ? "previous" : "current",
@@ -37,6 +39,9 @@ export function imageStage(
     code:
       bindings +
       aux +
+      (imageUrl
+        ? `@group(1) @binding(0) var namedImage:texture_2d<f32>; @group(1) @binding(1) var namedSampler:sampler; fn sampleNamed(uv:vec2f)->vec3f{return textureSample(namedImage,namedSampler,uv).rgb;}`
+        : "") +
       (kind === "warp" ? mesh : fullscreen) +
       `
  fn sampleMain(uv:vec2f)->vec3f{return textureSample(mainImage,linearSampler,uv).rgb${useBlur ? "*data[32]" : ""};}

@@ -83,12 +83,12 @@ function spectrumBands() {
   for (let i = 1; i < 1024; i++) rev[i] = (rev[i >> 1]! >> 1) | ((i & 1) << 9);
   for (let i = 0; i < 480; i++)
     window[i] = f(0.5 + 0.5 * f(Math.sin(f(i * f(f(1 / 480) * 2 * pi) - f(pi * 0.5)))));
-  for (let i = 0; i < 512; i++) weight[i] = -0.02 * Math.log(1 - i / 512);
+  for (let i = 0; i < 512; i++) weight[i] = f(-0.02) * f(Math.log(1 - i / 512));
   return (wave: Float32Array, output: Float32Array) => {
     real.fill(0);
     imag.fill(0);
     for (let i = 0; i < 480; i++)
-      real[rev[i]!] = 0.5 * (wave[i]! + wave[Math.max(0, i - 1)]!) * window[i]!;
+      real[rev[i]!] = f(0.5 * (wave[i]! + wave[Math.max(0, i - 1)]!)) * window[i]!;
     for (let size = 2; size <= 1024; size *= 2) {
       const angle = f((-2 * pi) / size),
         cos = f(Math.cos(angle)),
@@ -110,7 +110,7 @@ function spectrumBands() {
         wr = nr;
       }
     }
-    for (let i = 0; i < 512; i++) output[i] = weight[i]! * Math.hypot(real[i]!, imag[i]!);
+    for (let i = 0; i < 512; i++) output[i] = weight[i]! * f(Math.hypot(real[i]!, imag[i]!));
   };
 }
 
@@ -121,8 +121,15 @@ export function createAnalysis() {
     rAlign = aligner(),
     transform = spectrumBands();
   const current = new Float32Array(3);
-  const short = new Float64Array(3),
-    long = new Float64Array(3);
+  const f = Math.fround;
+  // projectM converts its 30 Hz envelope constants at single precision before smoothing.
+  const frameRate = (base: number) => f(Math.pow(f(Math.pow(f(base), 30)), f(1 / 60)));
+  const attack = frameRate(0.2),
+    release = frameRate(0.5),
+    warmup = frameRate(0.9),
+    steady = frameRate(0.992);
+  const short = new Float32Array(3),
+    long = new Float32Array(3);
   const result = {
     left: new Float32Array(480),
     right: new Float32Array(480),
@@ -150,12 +157,12 @@ export function createAnalysis() {
       let volume = 0;
       for (let i = 0; i < 3; i++) {
         const v = current[i]!;
-        const fast = Math.sqrt(v > short[i]! ? 0.2 : 0.5),
-          slow = Math.sqrt(tick < 50 ? 0.9 : 0.992);
-        short[i] = fast * short[i]! + (1 - fast) * v;
-        long[i] = slow * long[i]! + (1 - slow) * v;
-        result.immediate[i] = long[i]! < 0.001 ? 1 : v / long[i]!;
-        result.attenuated[i] = long[i]! < 0.001 ? 1 : short[i]! / long[i]!;
+        const fast = v > short[i]! ? attack : release,
+          slow = tick < 50 ? warmup : steady;
+        short[i] = fast * short[i]! + f((1 - fast) * v);
+        long[i] = slow * long[i]! + f((1 - slow) * v);
+        result.immediate[i] = long[i]! < 0.001 ? 1 : f(v / long[i]!);
+        result.attenuated[i] = long[i]! < 0.001 ? 1 : f(short[i]! / long[i]!);
         volume += result.immediate[i]!;
       }
       result.volume = volume * 0.333;

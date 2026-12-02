@@ -13,9 +13,15 @@ const functions: Readonly<Record<string, string>> = {
       .map((x) => [x, x]),
   ),
 };
-export function shaderBody(source: string) {
+const textureCatalog = new Map([
+  ["sampler_cells", new URL("../assets/cells.jpg", import.meta.url).href],
+]);
+export function translateShader(source: string) {
   const clean = source.replace(/\/\/[^\n]*/g, "");
-  const body = /^\s*shader_body\s*\{([^{}]*)\}\s*$/.exec(clean)?.[1];
+  const parts = /^\s*((?:sampler\s+sampler_\w+\s*;\s*)*)shader_body\s*\{([^{}]*)\}\s*$/.exec(clean);
+  const body = parts?.[2];
+  const declared = new Set(parts?.[1]?.match(/sampler_\w+/g));
+  let imageUrl: string | undefined;
   if (!body) throw new Error("Expected a MilkDrop shader_body");
   const locals = new Set([
     "ret",
@@ -61,7 +67,24 @@ export function shaderBody(source: string) {
       .replace(/(GetMain\s*\([^()]*\))\.(?:xyz|rgb)\b/g, "$1");
     const tokens = expr.match(/(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?|[a-zA-Z_]\w*|\S/g) ?? [];
     if (tokens.length > 512) throw new Error("Shader expression exceeds 512 tokens");
-    const translated = tokens.map((t, i) => {
+    const translated: string[] = [];
+    for (let i = 0; i < tokens.length; i++) {
+      const t = tokens[i]!;
+      if (t === "tex2D" && tokens[i + 1] === "(" && tokens[i + 3] === ",") {
+        const sampler = tokens[i + 2]!;
+        if (!declared.has(sampler)) throw new Error("Undeclared texture sampler " + sampler);
+        const asset = textureCatalog.get(sampler);
+        if (!asset) throw new Error("Missing preset texture " + sampler);
+        if (imageUrl && imageUrl !== asset)
+          throw new Error("Multiple named images in one shader are unsupported");
+        imageUrl = asset;
+        translated.push("sampleNamed", "(");
+        i += 3;
+        continue;
+      }
+      translated.push(translateToken(t, i));
+    }
+    function translateToken(t: string, i: number): string {
       if (/^[.\d]/.test(t) && t !== ".") {
         if (!Number.isFinite(Number(t))) throw new Error("Invalid shader number");
         return t;
@@ -69,10 +92,10 @@ export function shaderBody(source: string) {
       if (t === "." || /^[()+*/,-]$/.test(t)) return t;
       if (tokens[i - 1] === "." && /^(?:[xyzw]{1,4}|[rgba]{1,4})$/.test(t)) return t;
       if (tokens[i + 1] === "(" && Object.hasOwn(functions, t) && t !== "tex2D")
-        return functions[t];
+        return functions[t]!;
       if (locals.has(t)) return "m_" + t;
       throw new Error("Unsupported shader symbol " + t);
-    });
+    }
     let expression = translated.join(" ");
     if (
       decl &&
@@ -84,5 +107,5 @@ export function shaderBody(source: string) {
     output.push(prefix + " " + op[1] + " " + expression + ";");
   }
   if (!writes) throw new Error("Shader must assign ret");
-  return output.join("\n");
+  return { body: output.join("\n"), imageUrl };
 }

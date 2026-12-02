@@ -12,7 +12,7 @@ import {
   borderNames,
 } from "./legacy-gpu";
 import { legacyPreset } from "./legacy-preset";
-import { shaderBody } from "./milk-shader";
+import { translateShader } from "./milk-shader";
 import { classicDisplay } from "./classic-display";
 import { registers } from "./eel";
 export function programmableMilk(
@@ -45,19 +45,24 @@ export function programmableMilk(
   const compBlur = /\bGetBlur1\s*\(/.test(comp);
   const blur = warpBlur || compBlur;
   const geometry = legacyGeometry(preset),
+    warpShader = warp ? translateShader(warp) : undefined,
+    compShader = comp ? translateShader(comp) : undefined,
     stages: Stage[] = [
       ...(hasMotion ? [motionStage(geometry.floats)] : []),
       imageStage(
         "warp",
-        warp ? shaderBody(warp) : "m_ret=sampleMain(m_uv)*params.w;",
+        warpShader?.body ?? "m_ret=sampleMain(m_uv)*params.w;",
         (v.btexwrap ?? 1) !== 0,
         warpBlur,
+        warpShader?.imageUrl,
       ),
       ...(hasMotion ? [motionMapStage] : []),
       ...(blur ? blurStages(v.b1ed ?? 0.25) : []),
       ...geometry.stages,
       ...(hasBorders ? [borderStage] : []),
-      comp ? imageStage("comp", shaderBody(comp), false, compBlur) : classicDisplay(v),
+      compShader
+        ? imageStage("comp", compShader.body, false, compBlur, compShader.imageUrl)
+        : classicDisplay(v),
     ];
   const frame = preset.equations("per_frame"),
     pixel = preset.equations("per_pixel", 33 * 25),

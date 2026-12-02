@@ -51,6 +51,9 @@ int main(int argc, char** argv) { @autoreleasepool {
     auto engine = projectm_create();
     if (!engine) return 4;
     for (auto e = glGetError(); e; e = glGetError()) fprintf(stderr, "After context and engine creation: GL %x\n", e);
+    if (const char* directory = std::getenv("WIDMO_TEXTURE_DIR")) {
+        projectm_set_texture_search_paths(engine, &directory, 1);
+    }
     projectm_set_window_size(engine, w, h);
     projectm_set_fps(engine,60);
     projectm_set_preset_switch_failed_event_callback(engine, failed, nullptr);

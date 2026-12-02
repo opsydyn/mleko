@@ -1,4 +1,5 @@
-import { Effect } from "effect";
+import { decodeSampledImage, uploadSampledImage } from "./sampled-image";
+import { Effect, Match } from "effect";
 import { failure, openSurface } from "./surface";
 import { validateGraph, type Stage, type FrameInput } from "./graph";
 
@@ -21,7 +22,6 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
       { binding: 3, resource: { buffer: storage } },
     ];
     const localLayout = device.createBindGroupLayout({ entries: dataLayout });
-    const localPipeline = device.createPipelineLayout({ bindGroupLayouts: [localLayout] });
     let localGroup = device.createBindGroup({ layout: localLayout, entries: dataEntries() });
     const layout = device.createBindGroupLayout({
       entries: [
@@ -30,7 +30,6 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
         { binding: 2, visibility, texture: {} },
       ],
     });
-    const pipelineLayout = device.createPipelineLayout({ bindGroupLayouts: [layout] });
     const auxLayout = device.createBindGroupLayout({
       entries: [
         ...dataLayout,
@@ -39,7 +38,6 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
         { binding: 4, visibility, texture: {} },
       ],
     });
-    const auxPipeline = device.createPipelineLayout({ bindGroupLayouts: [auxLayout] });
     const sampler = device.createSampler({ minFilter: "linear", magFilter: "linear" });
     const repeatSampler = device.createSampler({
       minFilter: "linear",
@@ -47,6 +45,44 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
       addressModeU: "repeat",
       addressModeV: "repeat",
     });
+    const imageLayout = device.createBindGroupLayout({
+      entries: [
+        { binding: 0, visibility: GPUShaderStage.FRAGMENT, texture: {} },
+        { binding: 1, visibility: GPUShaderStage.FRAGMENT, sampler: {} },
+      ],
+    });
+    const pipelineLayouts = (base: GPUBindGroupLayout) => ({
+      standard: device.createPipelineLayout({ bindGroupLayouts: [base] }),
+      sampled: device.createPipelineLayout({ bindGroupLayouts: [base, imageLayout] }),
+    });
+    const mainLayouts = pipelineLayouts(layout);
+    const auxiliaryLayouts = pipelineLayouts(auxLayout);
+    const localLayouts = pipelineLayouts(localLayout);
+    const imageRequests = new AbortController();
+    const decodedImages = new WeakMap<Stage, ImageData>();
+    const loadingImages = new Map<string, Promise<ImageData>>();
+    const images = new Map<string, ReturnType<typeof uploadSampledImage>>();
+    async function prepareImage(stage: Stage) {
+      const url = stage.imageUrl;
+      if (!url || decodedImages.has(stage)) return;
+      let loading = loadingImages.get(url);
+      if (!loading) {
+        loading = decodeSampledImage(
+          url,
+          device.limits.maxTextureDimension2D,
+          imageRequests.signal,
+        ).finally(() => loadingImages.delete(url));
+        loadingImages.set(url, loading);
+      }
+      decodedImages.set(stage, await loading);
+    }
+    function releaseUnusedImages(stages: readonly Stage[]) {
+      for (const [url, image] of images)
+        if (!stages.some((stage) => stage.imageUrl === url)) {
+          image.texture.destroy();
+          images.delete(url);
+        }
+    }
     const compiled = new Map<Stage, GPURenderPipeline>();
     let ordered: readonly Stage[] = [],
       history: ReturnType<typeof target>[] = [],
@@ -109,12 +145,13 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
         format: stage.target === "screen" ? format : (stage.format ?? "rgba8unorm"),
         ...(blend ? { blend } : {}),
       };
+      const layouts = Match.value(stage).pipe(
+        Match.when({ auxiliary: Match.string }, () => auxiliaryLayouts),
+        Match.when({ read: "none" }, () => localLayouts),
+        Match.orElse(() => mainLayouts),
+      );
       return {
-        layout: stage.auxiliary
-          ? auxPipeline
-          : stage.read === "none"
-            ? localPipeline
-            : pipelineLayout,
+        layout: stage.imageUrl ? layouts.sampled : layouts.standard,
         vertex: { module, entryPoint: "vertex" },
         fragment: { module, entryPoint: "fragment", targets: [color] },
         primitive: { topology: stage.topology ?? "triangle-list" },
@@ -124,6 +161,7 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
       validateGraph(stages);
       await Promise.all(
         stages.map(async (stage) => {
+          if (stage.imageUrl) await prepareImage(stage);
           if (compiled.has(stage) || prepared.has(stage)) return;
           device.pushErrorScope("validation");
           const module = device.createShaderModule({ code: stage.code });
@@ -144,6 +182,7 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
       if (!stages.length) {
         ordered = [];
         compiled.clear();
+        releaseUnusedImages([]);
         return;
       }
       try {
@@ -168,6 +207,14 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
         )
           freeTargets();
         for (const stage of stages) {
+          if (stage.imageUrl && !images.has(stage.imageUrl)) {
+            const decoded = decodedImages.get(stage);
+            if (!decoded) throw new Error("Image stage must be prepared before use");
+            images.set(
+              stage.imageUrl,
+              uploadSampledImage(device, imageLayout, repeatSampler, decoded),
+            );
+          }
           if (!compiled.has(stage))
             compiled.set(
               stage,
@@ -178,6 +225,7 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
             );
         }
         for (const key of compiled.keys()) if (!stages.includes(key)) compiled.delete(key);
+        releaseUnusedImages(stages);
         if (nextInput) input = nextInput;
         ordered = stages;
       } catch (error) {
@@ -263,6 +311,7 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
             group = groups.get(aux)!;
           }
           pass.setBindGroup(0, group);
+          if (stage.imageUrl) pass.setBindGroup(1, images.get(stage.imageUrl)!.group);
           pass.draw(
             typeof stage.vertices === "number" ? stage.vertices : stage.vertices(w),
             stage.instances ?? 1,
@@ -310,10 +359,12 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
     yield* Effect.addFinalizer(() =>
       Effect.sync(() => {
         closed = true;
+        imageRequests.abort();
         pause();
         freeTargets();
         uniform.destroy();
         storage.destroy();
+        releaseUnusedImages([]);
         compiled.clear();
         ordered = [];
       }),

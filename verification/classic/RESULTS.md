@@ -17,6 +17,8 @@ The delivered checkout passed strict TypeScript checking, lint, formatting, 42 u
 
 [![Geiss - Swirlie 4 at frame 60 in the standalone playground](playground.png)](playground.png)
 
+For the 2 December follow-up, see the [named-texture comparison, regression results and updated corpus counts](cell-tissue/RESULTS.md).
+
 ## Known differences
 
 The 403 import errors record the first unsupported construct in each file. Fifty-nine stop at the shader-body grammar, including shaders with declarations before the body. Another 29 stop at shader assignments, 28 at unsupported `tex2D` forms and 20 at `texsize_noise_lq`. Supporting named textures requires the corresponding image data and sampler semantics. Finishing the shader parser alone cannot verify the resulting image.
@@ -37,7 +39,7 @@ git -C "$work/presets" checkout --detach "$revision"
 bun verification/native/scan.ts "$work/presets" > "$work/scan.json"
 bash verification/native/build.sh "$work/first-light" > "$work/build.log"
 native=$(sed -n 's/^Reference executable: //p' "$work/build.log")
-WIDMO_CAPTURE_ONLY=1 bun verification/native/corpus.ts "$native" --scan "$work/scan.json" "$work/presets" > "$work/capture.log"
+WIDMO_TEXTURE_DIR="$PWD/packages/widmo/assets" WIDMO_CAPTURE_ONLY=1 bun verification/native/corpus.ts "$native" --scan "$work/scan.json" "$work/presets" > "$work/capture.log"
 manifest=$(sed -n 's/^Native comparison manifest //p' "$work/capture.log")
 bun run build
 WIDMO_RGB_MASK=1 WIDMO_MILK_CORPUS="$manifest" bunx playwright test -c apps/playground/playwright.config.ts -g 'native comparison' --output="$work/browser" --reporter=json > "$work/browser.json"

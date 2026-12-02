@@ -12,6 +12,7 @@ tasks:
     # Everything the page is built from. A package's tests are not part of it.
     inputs:
       - "**/*"
+      - "/packages/widmo/assets/**/*"
       - "/packages/*/src/**/*"
       - "!/packages/*/src/**/*.test.ts"
     options:

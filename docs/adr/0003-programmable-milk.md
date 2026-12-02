@@ -25,3 +25,15 @@ Classic compositions without shader bodies use the same Effect UI pass vocabular
 The WebGPU contract now allows a declared prior-frame read of a retained intermediate. Graph validation requires a writer later in the frame and rejects read/write aliasing. Motion vectors draw on previous history before the warp samples it. A separate RG16F pass records the interpolated mesh coordinates for the following frame. The blur path uses a retained prior-frame sample in warp and the updated texture in composite. Resize and reset clear these dependencies. Repeat filtering uses a retained WebGPU sampler so interpolated samples can cross the texture seam.
 
 The compatibility target is observable behaviour. Each upstream input is identified by its original file hash. Import, browser rendering, five-checkpoint agreement and 120-frame agreement are measured separately. [Reproduction and measured coverage](../../verification/classic/RESULTS.md)
+
+## Named shader textures · 2 December 2026
+
+A MilkDrop sampler declaration introduces a name. A read of that name resolves against Widmo’s catalog of bundled assets. The first entry is `sampler_cells`. An unknown name used by a shader produces an import diagnostic. Unused declarations need no image. A preset cannot supply a URL.
+
+Each translated shader carries its WGSL and optional image dependency into its Effect UI stage. The generic host binds that image with linear repeat sampling in a group separate from feedback and blur. The session shares the GPU texture between stages that use the same asset, retains it across resize, and releases it when the last stage disappears or the scope closes. Preparing the stage decodes the image before the active preset changes. This slice supports one named image per stage. [Native and browser evidence](../../verification/classic/cell-tissue/RESULTS.md)
+
+### Coding and verification decisions in force
+
+- [ADR 0006](0006-audio-in-idiomatic-effect.md) keeps typed-array analysis loops imperative. The native comparison exposed an accumulated warp error from the precision of weak audio bands. The correction rounds at projectM’s single-precision boundaries and keeps the existing buffers. The track-service and platter migrations are separate work.
+- [ADR 0007](0007-gpu-packages-rework.md) assigns image ownership to the GPU session and preset semantics to Widmo. Its accepted direction uses newtypes for quantities and optics when updating descriptions. Frame filling stays allocation-free. Parser diagnostics and an Effect-returning session preparation API are recorded migration steps.
+- The workspace enforces the recommended Effect and strict Effect UI rules from `@opsydyn/oxlint-effect` through Oxlint. Its current overrides also enforce the bans on conditionals, switches, try/catch and call towers in effect-knobs and the showcase. Oxfmt checks formatting. Moon runs type checking, lint, format, dead-code detection, per-project tests, the GPU browser suite, showcase build and package installation check. The playground GPU task also hashes bundled texture bytes. [Lint configuration](../../oxlint.config.ts) · [Workspace gate](../../package.json)

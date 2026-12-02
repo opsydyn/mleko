@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { compileEquations } from "./eel";
 import { importMilk } from "./import-milk";
-import { shaderBody } from "./milk-shader";
+import { translateShader } from "./milk-shader";
 describe("programmable preset equations", () => {
   it("retains user registers and executes assignments in order", () => {
     const step = compileEquations(
@@ -18,8 +18,8 @@ describe("programmable preset equations", () => {
       expect(() => compileEquations(s)).toThrow();
   });
   it("requires a shader body and rejects arbitrary directives", () => {
-    expect(() => shaderBody("hello")).toThrow();
-    expect(() => shaderBody("shader_body {ret = textureLoad(secret,uv,0);}")).toThrow();
+    expect(() => translateShader("hello")).toThrow();
+    expect(() => translateShader("shader_body {ret = textureLoad(secret,uv,0);}")).toThrow();
   });
 });
 import { programmableMilk } from "./legacy";
@@ -72,5 +72,25 @@ it("uses MilkDrop's default waveform for a classic preset without nWaveMode", ()
 });
 
 it("broadcasts a literal initializer to the declared HLSL vector width", () => {
-  expect(shaderBody("shader_body {float3 texm=0;ret=texm;}")).toContain("vec3f(0)");
+  expect(translateShader("shader_body {float3 texm=0;ret=texm;}").body).toContain("vec3f(0)");
+});
+
+it("binds a declared texture for its shader stage and rejects unresolved texture names", () => {
+  const preset =
+    "[preset00]\nwarp_1=`sampler sampler_cells;\nwarp_2=`shader_body { ret=tex2D(sampler_cells,uv); }";
+  const { stages } = programmableMilk(preset);
+  expect(stages[0]?.imageUrl).toMatch(/cells.*\.jpg/);
+  expect(stages.at(-1)?.imageUrl).toBeUndefined();
+  expect(() => programmableMilk(preset.replaceAll("sampler_cells", "sampler_missing"))).toThrow(
+    "Missing preset texture sampler_missing",
+  );
+});
+
+it("requires a declaration for each named read and ignores unused sampler declarations", () => {
+  expect(() => translateShader("shader_body { ret=tex2D(sampler_cells,uv); }")).toThrow(
+    "Undeclared texture sampler sampler_cells",
+  );
+  expect(
+    translateShader("sampler sampler_unknown; shader_body { ret=GetMain(uv); }").imageUrl,
+  ).toBeUndefined();
 });

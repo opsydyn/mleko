@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
@@ -76,6 +77,71 @@ test("drops a programmable scene, resizes its blur targets and releases its buff
   expect(final.buffers).toBe(final.destroyedBuffers);
   expect(final.textures).toBe(final.destroyedTextures);
   expect(final.fallback).toBe(false);
+});
+test("recovers from a missing image, samples its texels and releases it on scene replacement", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 960, height: 1100 });
+  await page.addInitScript(observeGpu);
+  await page.goto("/?probe&clock=manual");
+  const status = page.getByRole("status");
+  await expect(status).toHaveText("Ready");
+  const input = page.getByLabel("MilkDrop preset");
+  const source = fixture
+    .replace("shader_body {", "sampler sampler_cells; shader_body {")
+    .replace("float3(q1,uv.x,uv.y)", "tex2D(sampler_cells,float2(0.5,0.5))");
+  const load = () =>
+    input.setInputFiles({
+      name: "image.milk",
+      mimeType: "text/plain",
+      buffer: Buffer.from(source),
+    });
+  const asset = /\/cells[^/]*\.jpg$/;
+  await page.route(asset, (route) => route.fulfill({ status: 404 }));
+  await load();
+  await expect(status).toContainText("Texture load failed: 404");
+  await expect(page.locator("header")).not.toContainText("image.milk");
+  await page.unroute(asset);
+  const download = page.waitForResponse((r) => asset.test(r.url()));
+  await load();
+  await expect(status).toHaveText("Loaded image.milk");
+  const response = await download;
+  expect(
+    createHash("sha256")
+      .update(await response.body())
+      .digest("hex"),
+  ).toBe("73c63dafb7f61ea742ba0612cd9b070a62d66e5e4c28abfac738acfa9aaeeaf8");
+  const rgb = await page.evaluate(async (url) => {
+    const bitmap = await createImageBitmap(await (await fetch(url)).blob());
+    const ctx = new OffscreenCanvas(256, 256).getContext("2d")!;
+    ctx.drawImage(bitmap, 0, 0);
+    bitmap.close();
+    const four = ctx.getImageData(127, 127, 2, 2).data;
+    return [0, 1, 2].map((i) => (four[i]! + four[i + 4]! + four[i + 8]! + four[i + 12]!) / 4);
+  }, response.url());
+  const png = PNG.sync.read(await page.locator("canvas").screenshot());
+  const at = 4 * (Math.floor(png.height / 2) * png.width + Math.floor(png.width / 2));
+  rgb.forEach((v, i) => expect(Math.abs(v - png.data[at + i]!)).toBeLessThan(2));
+  const stats = () => page.evaluate(() => ({ ...window.widmoProbe.stats }));
+  const held = await stats();
+  expect(held.textures - held.destroyedTextures).toBe(3);
+  await page.addStyleTag({ content: "canvas{width:610px;height:380px}" });
+  await page.getByRole("button", { name: "Step", exact: true }).click();
+  expect((await stats()).textures - held.textures).toBe(2);
+  await input.setInputFiles(
+    new URL("../../../verification/fixtures/first-light.milk", import.meta.url).pathname,
+  );
+  await expect(status).toHaveText("Loaded first-light.milk");
+  await expect
+    .poll(async () => {
+      const s = await stats();
+      return s.textures - s.destroyedTextures;
+    })
+    .toBe(2);
+  await page.getByRole("button", { name: "Close session" }).click();
+  await expect(status).toHaveText("Session closed");
+  const final = await stats();
+  expect(final.textures).toBe(final.destroyedTextures);
 });
 const manifest = process.env.WIDMO_MILK_CORPUS;
 {
