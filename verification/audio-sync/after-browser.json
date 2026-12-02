@@ -1,7 +1,7 @@
 {
   "chrome": "158.0.8127.107",
   "bundles": {
-    "index-BGKtTIZZ.js": "a19129eb6edb5dbf2764096f76413bb856a239cb7c94947e13a2dbeed0d5fc84",
+    "index-6QSkVSz5.js": "5b79a3c6429205d9cb0d26cbc49765280105b9f81ead3cf14c8e2ef5dba5e935",
     "platter-processor-Bs9_cT1M.js": "f37e5379f146b5b98fbeb24f8db5a63b6294b1e156c138773bf115db104dfd4e"
   },
   "fileSha256": "e559fe7915bd24dc523f20613bc073652cac1eb8ff2c28418062c89b37b79c92",
@@ -15,17 +15,17 @@
     "visual": 39,
     "matched": 39,
     "offsetMs": {
-      "min": 1.667,
+      "min": 2,
       "p50": 9.667,
-      "p95": 21.896,
-      "p99": 22.729,
-      "max": 22.729
+      "p95": 20.604,
+      "p99": 22.479,
+      "max": 22.479
     },
-    "frameIntervals": 1442,
+    "frameIntervals": 1443,
     "intervalMs": {
       "min": 16.5,
       "p50": 16.7,
-      "p95": 16.8,
+      "p95": 16.7,
       "p99": 16.8,
       "max": 16.8
     },
@@ -41,9 +41,9 @@
     "visual": 39,
     "matched": 39,
     "offsetMs": {
-      "min": 2.25,
-      "p50": 10.229,
-      "p95": 21.458,
+      "min": 2.021,
+      "p50": 10.292,
+      "p95": 21.229,
       "p99": 21.729,
       "max": 21.729
     },
@@ -51,7 +51,7 @@
     "intervalMs": {
       "min": 0,
       "p50": 16.7,
-      "p95": 16.7,
+      "p95": 16.8,
       "p99": 16.8,
       "max": 33.3
     },

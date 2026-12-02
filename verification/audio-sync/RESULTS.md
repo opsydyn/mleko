@@ -1,6 +1,6 @@
 # Audio fidelity and MilkDrop timing
 
-On 2 December 2026 the same probes ran against a production build of `b329637` and the updated worktree. Both used Chrome 158.0.8127.107 on macOS 26.6.2 and the same generated MP3 (SHA-256 `e559fe7915bd24dc523f20613bc073652cac1eb8ff2c28418062c89b37b79c92`).
+On 2 December 2026 the same probes ran against pre-integration main `f3d44296e33a22dd96822bc1297c32802fc79cdb` (before) and that main revision with the output-aligned audio changes, `a0b0b4753a0de83f57d83a0f7150a2f8f8bff7d8` (after). Both used Chrome 158.0.8127.107 on macOS 26.6.2 and the same generated MP3 (SHA-256 `e559fe7915bd24dc523f20613bc073652cac1eb8ff2c28418062c89b37b79c92`).
 
 ## Normal playback
 
@@ -30,20 +30,22 @@ With line-in active, loading a local file previously stopped the visualizer, as 
 
 | Route and build | Pulse matches | Median offset | p95 offset | Worst offset | p99 frame interval | Estimated missed refreshes |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Local file before | 39/39 | 12.02 ms | 22.44 ms | 23.79 ms | 16.8 ms | 0 |
-| Local file after | 39/39 | 9.67 ms | 21.90 ms | 22.73 ms | 16.8 ms | 0 |
-| Line-in before | 39/39 | 10.29 ms | 21.23 ms | 21.73 ms | 16.8 ms | 0 |
-| Line-in after | 39/39 | 10.23 ms | 21.46 ms | 21.73 ms | 16.8 ms | 1 |
+| Local file before | 39/39 | 15.06 ms | 23.79 ms | 28.19 ms | 16.8 ms | 0 |
+| Local file after | 39/39 | 9.67 ms | 20.60 ms | 22.48 ms | 16.8 ms | 0 |
+| Line-in before | 39/39 | 12.17 ms | 21.23 ms | 21.46 ms | 16.8 ms | 0 |
+| Line-in after | 39/39 | 10.29 ms | 21.23 ms | 21.73 ms | 16.8 ms | 1 |
 
 The after line-in run included a 33.3 ms interval. Each timing row describes one run. More repetitions would be needed to attribute millisecond-scale changes in timing to the implementation. [Before browser results](before-browser.json) · [After browser results](after-browser.json)
 
 ## Regression checks
 
-The shipping worktree passed all 360 workspace tests and all 37 playground browser tests. The paused-jog browser regression simulated an output timestamp lag of 450 ms and confirmed that the delayed scratch continued drawing while the transport remained paused. [Paused-jog regression](../../apps/playground/browser/files.spec.ts)
+The combined source passed all 384 workspace tests and all 42 production playground browser tests. The beat-pilot regression also passed three targeted repeats and exercised a change of beat phase against a simulated 140 ms output delay. [Beat-pilot regression](../../apps/playground/browser/beat-pilot.spec.ts)
+
+The paused-jog browser regression simulated an output timestamp lag of 450 ms and confirmed that the delayed scratch continued drawing while the transport remained paused. [Paused-jog regression](../../apps/playground/browser/files.spec.ts)
 
 ## Reproduce
 
-Run from the worktree root with dependencies installed, Chrome available to Playwright, and ffmpeg with libmp3lame on PATH. Build each revision separately and supply its build directory to the same browser probe. For the baseline build and DSP source, use a separate checkout of `b329637`. The browser JSON includes SHA-256 hashes of the production JavaScript bundles.
+Run from the worktree root with dependencies installed, Chrome available to Playwright, and ffmpeg with libmp3lame on PATH. Build each revision separately and supply its build directory to the same browser probe. For the baseline build and DSP source, use a separate checkout of `f3d4429`. The browser JSON includes SHA-256 hashes of the production JavaScript bundles.
 
 ```sh
 bun run build
