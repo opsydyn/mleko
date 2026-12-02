@@ -1,6 +1,6 @@
 import { UiSchema } from "effect/ui";
 import { BrowserHost, Html } from "effect/ui/html";
-import { Style } from "@pleat/core";
+import { Style, When } from "@pleat/core";
 import { css } from "@pleat/ui";
 import { Schema } from "effect";
 import {
@@ -49,12 +49,17 @@ const dial = Style.make({ display: "grid", justifyItems: "center", gap: "8px" })
 const steps = Style.make({ flex: "1", minWidth: "0" });
 const slim = Style.make({ padding: "14px 16px", borderRadius: "8px" });
 const pickers = Style.make({ display: "grid", gap: "6px" });
+// The choices beside what they build, or above it where there is no room for both.
 const bench = Style.make({
   display: "grid",
-  gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1.2fr)",
+  gridTemplateColumns: "minmax(0, 1fr)",
   gap: "24px",
   alignItems: "start",
-});
+}).pipe(
+  Style.when(When.minWidth("980px"), {
+    gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1.2fr)",
+  }),
+);
 
 const titles = {
   Stack: "Stack",

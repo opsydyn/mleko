@@ -74,7 +74,10 @@ const palette = ["#d9482f", "#e9822c", "#e9c53c", "#e8e5db"];
 const cap = Var.string("step-cap", { fallback: palette[0]! });
 
 // Groups of four sit a little apart, and every key in the row is the same width.
-const row = Style.make({ display: "flex", gap: "14px", width: "100%" });
+const row = Style.make({ display: "flex", gap: "14px", width: "100%" }).pipe(
+  // Under a finger the groups go on to further rows before a key gets too narrow to hit.
+  Style.when(When.media("(pointer: coarse)"), { flexWrap: "wrap" }),
+);
 const group = Style.make({
   display: "grid",
   gridAutoFlow: "column",
@@ -83,7 +86,12 @@ const group = Style.make({
   // A short last group keeps its keys the size of the others.
   flex: "var(--step-count) 1 0",
   minWidth: "0",
-});
+}).pipe(
+  // 24px a key, the least a finger can be asked to hit, and the gaps between them.
+  Style.when(When.media("(pointer: coarse)"), {
+    minWidth: "calc(var(--step-count) * 30px - 6px)",
+  }),
+);
 const cell = Style.make({ display: "grid", justifyItems: "center", gap: "7px" });
 const lampSize = Style.make({ fontSize: "8px", lineHeight: "1" });
 const key = Style.make({

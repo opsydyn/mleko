@@ -60,6 +60,12 @@ const key = Style.make({
     pointerEvents: "none",
   }),
   Style.when(When.disabled, { opacity: "0.35", cursor: "not-allowed" }),
+  // Under a finger rather than a mouse, a key is tall enough to hit.
+  Style.when(When.media("(pointer: coarse)"), {
+    height: "32px",
+    padding: "0 11px",
+    fontSize: "11px",
+  }),
 );
 // The recess a row of keys sits in. Keys that do not fit go on to another row.
 const bank = Style.make({

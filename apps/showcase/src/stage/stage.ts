@@ -110,9 +110,10 @@ const frame = Style.make({
   borderRadius: "14px",
   overflow: "hidden",
 });
-// Room for the props panel beside the control, once the page is wide enough.
+// Room for the props panel beside the control, once the page is wide enough. The page's
+// own list of links takes 220px from 760px up, so the control needs more than that.
 const split = Style.make({}).pipe(
-  Style.when(When.minWidth("760px"), { gridTemplateColumns: "minmax(0, 1fr) 300px" }),
+  Style.when(When.minWidth("980px"), { gridTemplateColumns: "minmax(0, 1fr) 300px" }),
 );
 // The faceplate the control sits on: dark, lit softly from above.
 const surface = Style.make({
@@ -146,6 +147,8 @@ const legend = Style.make({
   letterSpacing: "0.12em",
   fontSize: "10px",
 });
+// A native slider, given the height a finger needs.
+const slide = Style.make({ width: "100%", minHeight: "28px", margin: "0" });
 // The event monitor: a small instrument screen, newest reading at the top.
 const rows = 6;
 const monitor = Style.make({
@@ -959,6 +962,7 @@ const Stage = Html.component({
                   max: String(lengths.max),
                   "aria-label": "Length in pixels",
                 })
+                .pipe(css(slide))
                 .value(String(model.length))
                 .on("input", ({ value }) => Message.Resized({ length: value })),
             ),

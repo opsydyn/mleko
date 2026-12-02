@@ -818,6 +818,7 @@ const Deck = Html.component({
               Inset(h, { glazed: true }).children(
                 Lcd(h, {
                   label: `Deck ${side} display`,
+                  fit: 300,
                   readouts: [
                     {
                       caption: "BPM",

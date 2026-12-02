@@ -188,7 +188,7 @@ const push = plain.pipe(
 
 const stepsRow = Style.make({ display: "flex", gap: "4px" });
 const stepKey = plain.pipe(
-  Style.merge(Style.make({ width: "22px", height: "44px", borderColor: "#4a4d53" })),
+  Style.merge(Style.make({ width: "26px", height: "44px", borderColor: "#4a4d53" })),
   Style.when(When.pressed, { background: ink, borderColor: ink }),
 );
 
