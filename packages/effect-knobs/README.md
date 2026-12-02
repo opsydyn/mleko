@@ -62,6 +62,15 @@ Knob(h, {
 
 The controls are controlled: each reports what the user asked for, and shows the value you pass back. Importing the package registers its themes, so it has side effects.
 
+## MIDI
+
+`MidiPort` is a mount that asks the browser for MIDI and reports what arrives. `route` turns
+each message into what it means for your controls: nothing, a control just taught, a control
+waiting for the hardware to reach it, or a control moved. Keep a `Router` in your model, call
+`arm` when the user picks a control to teach and `released` when they move one on screen, and
+pass `lampsFor` to the port to send positions back to the hardware. The showcase's full deck
+is a worked example. Web MIDI is not in Safari.
+
 ## Limits
 
 - Pleat is read from source, so a project needs a bundler that can compile TypeScript from `node_modules`.

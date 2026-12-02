@@ -1,11 +1,15 @@
-import { UiSchema } from "effect/ui";
+import { Mount, UiSchema } from "effect/ui";
 import { BrowserHost, Html } from "effect/ui/html";
 import { Style, When } from "@pleat/core";
 import { css } from "@pleat/ui";
-import { Schema, Boolean as Bool, Match } from "effect";
+import { Schema, Boolean as Bool, Match, Option } from "effect";
 import {
+  arm,
   Badge,
   Cabinet,
+  describeSource,
+  disarm,
+  emptyRouter,
   Fader,
   Feet,
   Grille,
@@ -14,20 +18,31 @@ import {
   Inset,
   kitNames,
   kits,
+  lampsFor,
   KillSwitch,
   Lcd,
   Legend,
   Knob,
   materialAttribute,
+  MidiEvent,
+  MidiPort,
   Pad,
   Panel,
+  parse,
   Pilot,
+  released,
+  route,
+  Router,
   Section,
+  toPosition,
+  toValue,
   Valve,
   type Colourway,
   type Finish,
   type Kit,
   type Material,
+  type Outcome,
+  type Range,
 } from "@opsydyn/effect-knobs";
 
 import { sign, spelled, within } from "./decide";
@@ -217,7 +232,38 @@ const kill = Style.make({
 });
 const killBox = Style.make({ width: "58px" });
 
+// MIDI: off until asked for, then whatever the browser and the user say.
+const midiStates = ["Off", "Asking", "On", "Refused", "Unsupported"] as const;
+type MidiState = (typeof midiStates)[number];
+const midiText = (state: MidiState, ports: ReadonlyArray<string>, note: string) =>
+  Match.value(state).pipe(
+    Match.when("Off", () => "Off"),
+    Match.when("Asking", () => "Asking the browser"),
+    Match.when("On", () => ports.join(", ") || "No controller found · plug one in"),
+    Match.when("Refused", () => `Refused · ${note}`),
+    Match.when("Unsupported", () => "This browser has no Web MIDI"),
+    Match.exhaustive,
+  );
+const learnHint = (armed: string | undefined) =>
+  Option.match(Option.fromUndefinedOr(armed), {
+    onNone: () => "Move a control on the deck",
+    onSome: (name) => `Now move a control on your hardware · ${name}`,
+  });
+const midiBar = Style.make({
+  display: "flex",
+  flexWrap: "wrap",
+  alignItems: "center",
+  gap: "8px 12px",
+  fontSize: "12px",
+  color: dim,
+});
+const boundList = Style.make({ display: "flex", flexWrap: "wrap", gap: "4px 14px", color: ink });
+
 const Message = UiSchema.TaggedEnum({
+  MidiToggled: {},
+  Learning: {},
+  Forgotten: {},
+  Midi: { event: MidiEvent },
   Set: { name: Schema.String, value: Schema.Number },
   Scrubbed: { side: Schema.Literals(sides), turns: Schema.Number },
   Touched: { side: Schema.Literals(sides), held: Schema.Boolean },
@@ -228,6 +274,7 @@ const Message = UiSchema.TaggedEnum({
   Coloured: { colourway: Schema.Literals(colourways) },
   Cased: { kit: Schema.Literals(cases) },
 });
+type Message = (typeof Message)["Type"];
 
 const start = (side: Side) => [
   ...dials.map((dial) => [`${side}.${dial.name}`, dial.rest] as const),
@@ -254,6 +301,160 @@ const housed = <A, B>(kit: Case, bare: () => A, inCase: (kit: Kit) => B) =>
 const heard = (killed: boolean, level: number) =>
   Bool.match(killed, { onTrue: () => 0, onFalse: () => level });
 
+// Every knob and fader a controller can be taught, by name, with the range it travels.
+const linear = (min: number, max: number): Range => ({ min, max, taper: "Linear" });
+const ranges: Readonly<Record<string, Range>> = Object.fromEntries([
+  ...sides.flatMap((side) => [
+    ...dials.map((spec) => [`${side}.${spec.name}`, linear(spec.min, spec.max)] as const),
+    [`${side}.level`, linear(0, 1)] as const,
+    [`${side}.tempo`, linear(-8, 8)] as const,
+  ]),
+  ["crossfader", linear(-1, 1)] as const,
+]);
+type Values = Readonly<Record<string, number>>;
+// Where a control is in its travel on screen, for the ones a controller can move.
+const travelOf = (values: Values) => (name: string) =>
+  Option.getOrUndefined(
+    Option.map(Option.fromUndefinedOr(ranges[name]), (range) =>
+      toPosition(range, values[name] ?? range.min),
+    ),
+  );
+interface Wired {
+  readonly values: Values;
+  readonly router: Router;
+  readonly learning: boolean;
+}
+// A control moved on screen. While learning, that is also how one is picked to teach.
+const touched = (wired: Wired, name: string, value: number) => {
+  const values = { ...wired.values, [name]: value };
+  const let_go = released(wired.router, name, travelOf(values)(name) ?? 0);
+  return {
+    values,
+    router: Bool.match(wired.learning && name in ranges, {
+      onTrue: () => arm(let_go, name),
+      onFalse: () => let_go,
+    }),
+  };
+};
+// Where the hardware put a control, as the value the deck keeps for it.
+const placed = (values: Values, name: string, position: number): Values =>
+  Option.match(Option.fromUndefinedOr(ranges[name]), {
+    onNone: () => values,
+    onSome: (range) => ({ ...values, [name]: toValue(range, position) }),
+  });
+const movedBy = (values: Values, outcome: Outcome): Values =>
+  Match.value(outcome).pipe(
+    Match.tag("Moved", ({ name, position }) => placed(values, name, position)),
+    Match.orElse(() => values),
+  );
+// A message from the hardware: it may teach a control, move one, or do nothing yet.
+const played = (wired: Wired, bytes: ReadonlyArray<number>) => {
+  const { router, outcome } = route(wired.router, parse(bytes), travelOf(wired.values));
+  const values = movedBy(wired.values, outcome);
+  return { router, values };
+};
+const heardFrom = (wired: Wired, event: MidiEvent) =>
+  Match.value(event).pipe(
+    Match.tag("Opened", ({ inputs }) => ({ midi: "On" as MidiState, ports: inputs })),
+    Match.tag("Refused", ({ reason }) => ({ midi: "Refused" as MidiState, note: reason })),
+    Match.tag("Unsupported", () => ({ midi: "Unsupported" as MidiState })),
+    Match.tag("Received", ({ bytes }) => played(wired, bytes)),
+    Match.exhaustive,
+  );
+const toggled = (state: MidiState) =>
+  Match.value(state).pipe(
+    Match.when("Off", () => ({ midi: "Asking" as MidiState })),
+    Match.orElse(() => ({ midi: "Off" as MidiState, ports: [], learning: false })),
+  );
+// Leaving learn mode also stops waiting for a controller.
+const learnToggled = (wired: Wired) =>
+  Bool.match(wired.learning, {
+    onTrue: () => ({ learning: false, router: disarm(wired.router) }),
+    onFalse: () => ({ learning: true, router: wired.router }),
+  });
+type Wiring = Wired & {
+  readonly midi: MidiState;
+  readonly ports: ReadonlyArray<string>;
+  readonly note: string;
+};
+// The port is asked for, and kept, only while MIDI is wanted and not refused.
+const portWanted = (state: MidiState) => state === "Asking" || state === "On";
+
+const toggle = (h: Html.H<Message>, text: string, on: boolean, message: Message) =>
+  h.button
+    .key(text)
+    .attrs({ type: "button", "aria-pressed": spelled(on) })
+    .pipe(css(option))
+    .on("click", message)
+    .children(text);
+// What is taught so far, and the way to forget it.
+const taughtList = (h: Html.H<Message>, bindings: ReadonlyArray<readonly [string, string]>) => [
+  h.span
+    .key("bound")
+    .attrs({ role: "list", "aria-label": "Taught controls" })
+    .pipe(css(boundList))
+    .children(
+      bindings.map(([source, name]) =>
+        h.span
+          .key(source)
+          .attr("role", "listitem")
+          .children(`${name} ← ${describeSource(source)}`),
+      ),
+    ),
+  h.button
+    .key("forget")
+    .attr("type", "button")
+    .pipe(css(option))
+    .on("click", Message.Forgotten())
+    .children("Forget all"),
+];
+const taught = (h: Html.H<Message>, router: Router) => {
+  const bindings = Object.entries(router.bindings);
+  return Bool.match(bindings.length > 0, {
+    onFalse: () => [],
+    onTrue: () => taughtList(h, bindings),
+  });
+};
+const learnControls = (h: Html.H<Message>, wiring: Wiring) =>
+  Bool.match(wiring.midi === "On", {
+    onFalse: () => [],
+    onTrue: () => [
+      toggle(h, "Learn", wiring.learning, Message.Learning()),
+      ...Bool.match(wiring.learning, {
+        onFalse: () => [],
+        onTrue: () => [h.span.key("hint").children(learnHint(wiring.router.armed))],
+      }),
+      ...taught(h, wiring.router),
+    ],
+  });
+// The port itself: an element that asks for MIDI when it appears and lets go when it goes.
+const port = (h: Html.H<Message>, wiring: Wiring) =>
+  Bool.match(portWanted(wiring.midi), {
+    onFalse: () => [],
+    onTrue: () => [
+      h.span
+        .key("port")
+        .onMount(
+          MidiPort({ lamps: lampsFor(wiring.router, travelOf(wiring.values)) }).pipe(
+            Mount.map((event) => Message.Midi({ event })),
+          ),
+        ),
+    ],
+  });
+const midiStrip = (h: Html.H<Message>, wiring: Wiring) =>
+  h.div
+    .attrs({ role: "group", "aria-label": "MIDI" })
+    .pipe(css(midiBar))
+    .children(
+      toggle(h, "MIDI", wiring.midi !== "Off", Message.MidiToggled()),
+      h.span
+        .key("status")
+        .attr("role", "status")
+        .children(midiText(wiring.midi, wiring.ports, wiring.note)),
+      ...learnControls(h, wiring),
+      ...port(h, wiring),
+    );
+
 const Deck = Html.component({
   name: "Deck",
   message: Message,
@@ -268,6 +469,12 @@ const Deck = Html.component({
     finish: Schema.Literals(finishes),
     colourway: Schema.Literals(colourways),
     kit: Schema.Literals(cases),
+    midi: Schema.Literals(midiStates),
+    ports: Schema.Array(Schema.String),
+    // Why MIDI was refused, as the browser put it.
+    note: Schema.String,
+    learning: Schema.Boolean,
+    router: Router,
   }),
 }).make({
   init: () => ({
@@ -282,9 +489,18 @@ const Deck = Html.component({
     finish: "Brushed" as const,
     colourway: "Graphite" as const,
     kit: "None" as Case,
+    midi: "Off" as MidiState,
+    ports: [],
+    note: "",
+    learning: false,
+    router: emptyRouter,
   }),
   update: {
-    Set: ($, { name, value }) => $.evolve({ values: (values) => ({ ...values, [name]: value }) }),
+    Set: ($, { name, value }) => $.evolve(touched($.model, name, value)),
+    MidiToggled: ($) => $.evolve(toggled($.model.midi)),
+    Learning: ($) => $.evolve(learnToggled($.model)),
+    Forgotten: ($) => $.evolve({ router: emptyRouter }),
+    Midi: ($, { event }) => $.evolve(heardFrom($.model, event)),
     Scrubbed: ($, { side, turns }) =>
       $.evolve({
         position: (position) => ({
@@ -543,6 +759,7 @@ const Deck = Html.component({
           faceplate.pipe(css(snug)),
         );
     return h.div.pipe(css(page)).children(
+      midiStrip(h, model),
       h.div.pipe(css(pickers)).children(
         pick("Case", cases, model.kit, (kit) => Message.Cased({ kit }), caseTitles),
         pick("Colourway", colourways, model.colourway, (colourway) =>

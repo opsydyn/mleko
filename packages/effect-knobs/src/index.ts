@@ -79,3 +79,24 @@ export { ControlEvent, type ControlProps, type Orientation } from "./control.ts"
 export { materialAttribute, tokens, type Material } from "./skin.ts";
 export { atRest, clamp, snap, spring, toPosition, toValue } from "./motion.ts";
 export type { Motion, Range, Taper } from "./motion.ts";
+export {
+  arm,
+  boundTo,
+  describeSource,
+  disarm,
+  emptyRouter,
+  encode,
+  lampsFor,
+  MidiEvent,
+  midiEvents,
+  MidiPort,
+  parse,
+  pickupTolerance,
+  released,
+  route,
+  Router,
+  unbind,
+  type MidiMessage,
+  type Outcome,
+  type Routed,
+} from "./midi.ts";
