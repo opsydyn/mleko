@@ -24,7 +24,8 @@ import {
 } from "@opsydyn/effect-knobs";
 
 import { format, stories, type Story } from "../stories";
-import { kept, present, replaced, sign, spelled } from "./decide";
+import { kept, replaced, sign } from "./decide";
+import { KeyBank } from "./keys";
 
 const materials = ["Matte", "Aluminium", "Signal", "Glass"] as const;
 const tapers = ["Linear", "Log"] as const;
@@ -145,20 +146,6 @@ const legend = Style.make({
   letterSpacing: "0.12em",
   fontSize: "10px",
 });
-const choices = Style.make({ display: "flex", flexWrap: "wrap", gap: "6px" });
-const choice = Style.make({
-  padding: "6px 10px",
-  border: "1px solid #34363b",
-  borderRadius: "6px",
-  background: "#1e2023",
-  color: ink,
-  font: "inherit",
-  cursor: "pointer",
-}).pipe(
-  Style.when(When.focusVisible, { outline: "2px solid #3aa0ff", outlineOffset: "2px" }),
-  Style.when(When.pressed, { background: "#e8e5dd", borderColor: "#e8e5dd", color: "#131416" }),
-  Style.when(When.disabled, { opacity: "0.4", cursor: "not-allowed" }),
-);
 // The event monitor: a small instrument screen, newest reading at the top.
 const rows = 6;
 const monitor = Style.make({
@@ -922,21 +909,14 @@ const Stage = Html.component({
       message: (option: A) => (typeof Message)["Type"],
       allowed: (option: A) => boolean = () => true,
     ) =>
-      h.fieldset.pipe(css(group)).children(
-        h.legend.pipe(css(legend)).children(title),
-        h.div.pipe(css(choices)).children(
-          options.map((option) =>
-            h.button
-              .key(option)
-              .attr("type", "button")
-              .attr("aria-pressed", spelled(option === current))
-              .attr("disabled", present(!allowed(option)))
-              .pipe(css(choice))
-              .on("click", message(option))
-              .children(option),
-          ),
-        ),
-      );
+      KeyBank(h, {
+        label: title,
+        options,
+        value: current,
+        pick: message,
+        allowed,
+        legend: "Above",
+      });
     return h.div.pipe(css(frame, h.props.panel && split)).children(
       h.div
         .attr(materialAttribute, model.material)
