@@ -1,0 +1,15 @@
+[preset00]
+nWaveMode=7
+fWaveAlpha=1
+fWaveScale=0
+fWaveParam=0
+wave_r=1
+wave_g=1
+wave_b=1
+wave_x=0.5
+wave_y=0.5
+fGammaAdj=1
+fDecay=0
+fVideoEchoAlpha=0
+mv_a=0
+per_frame_1=warp=0;

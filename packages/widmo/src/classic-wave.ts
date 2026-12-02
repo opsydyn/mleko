@@ -44,7 +44,7 @@ export function classicWave(v: Registers, reserve: (n: number) => number) {
       count,
       v.bwavedots ? "point-list" : "line-strip",
       !!v.badditivewaves,
-      true,
+      mode === 7 ? "double-line" : "smoothed",
       v.bwavethick || v.bwavedots ? 4 : 1,
       loop,
       2,

@@ -153,7 +153,7 @@ export function legacyGeometry(preset: LegacyPreset) {
         count,
         v.busedots ? "point-list" : "line-strip",
         !!v.badditive,
-        true,
+        "smoothed",
         v.bdrawthick && !v.busedots ? 4 : 1,
       ),
     );

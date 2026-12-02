@@ -1,5 +1,7 @@
 # Original MilkDrop preset compatibility
 
+The latest full collection comparison covers the [double-line waveform correction](waveform-rows/RESULTS.md).
+
 On 1 December 2026 we tested the 552 files in projectM's original MilkDrop collection at commit `e03b83e3338d8f1ed6cbcf908c719f249ef24288`. Before this change, the playground importer rejected every file in that revision. The reference renderer is native projectM 4.1.3 on an Apple M4 Pro. Widmo runs its independent Effect UI/WebGPU implementation in Chrome 158.0.8127.37. The two engines receive the same 48 kHz synthetic stereo samples and advance at 60 logical frames per second. [Original collection](https://github.com/projectM-visualizer/presets-milkdrop-original/tree/e03b83e3338d8f1ed6cbcf908c719f249ef24288)
 
 | Outcome | Presets |

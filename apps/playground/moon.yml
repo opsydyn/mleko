@@ -13,6 +13,7 @@ tasks:
     inputs:
       - "**/*"
       - "/packages/widmo/assets/**/*"
+      - "/verification/fixtures/*.milk"
       - "/packages/*/src/**/*"
       - "!/packages/*/src/**/*.test.ts"
     options:

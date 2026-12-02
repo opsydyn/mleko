@@ -1,3 +1,4 @@
+import { waveformRasterY } from "./shaders";
 import type { Stage } from "@widmo/webgpu";
 const bindings = `
 @group(0) @binding(0) var<uniform> params:vec4f;
@@ -92,12 +93,13 @@ export function geometryStage(
   vertices: number,
   topology: GPUPrimitiveTopology,
   additive: boolean,
-  wave = false,
+  wave?: "smoothed" | "double-line",
   instances = 1,
   loop = false,
   copyPixels = 1,
 ): Stage {
   const get = `fn point(i:u32)->Point{let k=${start}u+i*6u;return Point(vec4f(data[k],data[k+1u],0,1),vec4f(data[k+2u],data[k+3u],data[k+4u],data[k+5u]));}`;
+  const doubleLine = wave === "double-line" && topology === "line-strip";
   return {
     target: "history",
     read: "none",
@@ -107,12 +109,14 @@ export function geometryStage(
     blend: additive ? "add" : "over",
     code:
       bindings +
+      (doubleLine ? waveformRasterY : "") +
       `
  struct Point{@builtin(position) pos:vec4f,@location(0) color:vec4f}
  ${get}
  @vertex fn vertex(@builtin(vertex_index) id:u32,@builtin(instance_index) copy:u32)->Point{
  ${wave ? `let i=id/2u;var p=point(i);${loop ? `if(id==${2 * vertices - 1}u){p=point(0u);}else ` : ""}if(id%2u==1u){p.pos=.575*(p.pos+point(i+1u).pos)-.075*(point(max(1u,i)-1u).pos+point(min(i+2u,${vertices - 1}u)).pos);}` : "var p=point(id);"}
- p.pos.x+=${copyPixels}.*f32(copy==1u||copy==2u)/params.x;p.pos.y-=${copyPixels}.*f32(copy>=2u)/params.y;return p;}
+ p.pos.x+=${copyPixels}.*f32(copy==1u||copy==2u)/params.x;p.pos.y-=${copyPixels}.*f32(copy>=2u)/params.y;
+ ${doubleLine ? "p.pos.y=waveformRasterY(p.pos.y,params.y);" : ""}return p;}
  @fragment fn fragment(v:Point)->@location(0) vec4f{return vec4f(v.color.rgb,v.color.a*data[32]);}`,
   };
 }

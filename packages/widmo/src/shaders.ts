@@ -32,8 +32,16 @@ struct WarpVertex { @builtin(position) position:vec4f, @location(0) uv:vec2f }
 @fragment fn fragment(v:WarpVertex)->@location(0) vec4f {
  return vec4f(textureSample(image,samp,v.uv).rgb*p.decay*p.historyGain,1);
 }`;
+// The native projectM reference draws a horizontal boundary tie on the following raster row.
+export const waveformRasterY = `
+fn waveformRasterY(clipY:f32,height:f32)->f32 {
+ let row=(1.-clipY)*height*.5;
+ let bias=select(0.,1./(64.*height),abs(row-round(row))<1./256.);
+ return clipY-bias;
+}`;
 export const waves =
   inputs +
+  waveformRasterY +
   `
 fn samplePoint(i:i32,channel:u32,count:i32)->vec2f {
  let n=clamp(i,0,count-1);
@@ -46,10 +54,7 @@ fn samplePoint(i:i32,channel:u32,count:i32)->vec2f {
  var a=samplePoint(k,channel,n);
  if((i%2u)==1u){a=.575*(a+samplePoint(k+1,channel,n))-.075*(samplePoint(k-1,channel,n)+samplePoint(k+2,channel,n));}
  a+=2.*vec2f(f32(iter==1u||iter==2u),f32(iter>=2u))/p.size;
- // Resolve the pixel-boundary tie for horizontal lines toward the next raster row.
- let row=(a.y+1.)*p.size.y*.5;
- let tieBias=select(0.,1./(64.*p.size.y),abs(row-round(row))<1./256.);
- return vec4f(a.x,-a.y-tieBias,0,1);
+ return vec4f(a.x,waveformRasterY(-a.y,p.size.y),0,1);
 }
 @fragment fn fragment()->@location(0) vec4f{
  return vec4f(p.waveR,p.waveG,p.waveB,p.alpha);
