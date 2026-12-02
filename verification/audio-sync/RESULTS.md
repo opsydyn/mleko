@@ -2,6 +2,8 @@
 
 On 2 December 2026 the same probes ran against pre-integration main `f3d44296e33a22dd96822bc1297c32802fc79cdb` (before) and that main revision with the output-aligned audio changes, `a0b0b4753a0de83f57d83a0f7150a2f8f8bff7d8` (after). Both used Chrome 158.0.8127.107 on macOS 26.6.2 and the same generated MP3 (SHA-256 `e559fe7915bd24dc523f20613bc073652cac1eb8ff2c28418062c89b37b79c92`).
 
+The subsequent 1080p runs measured drift and long frames over ten minutes per route. A physical test measured the sound and light from the speakers and monitor at the listening position. [Ten-minute and physical measurements](LONG-RUN.md)
+
 ## Normal playback
 
 | Sine frequency | Before, dB | After, dB |

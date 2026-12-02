@@ -46,14 +46,25 @@ The physical trials used 30 irregularly spaced 115 ms tone bursts and a camera-v
 
 The intended clapper calibration produced no identifiable sound/contact pairs at the measured region. The physical offsets include any difference between the C920 camera and microphone timing. The sampling bounds apply to edge timing within the recording. Absolute speaker-to-display latency carries additional uncertainty from the recorder bias.
 
-## Reproduce
+The original 176-second capture contains 44,001 timestamped microphone RMS readings and 5,269 timestamped readings of average brightness in the camera region. Both routes and the unsuccessful reference segment are present. The hashes in the observations identify the capture, the stereo MP3 played on both routes, and the white marker preset. [Numeric capture](physical/capture.json) · [Stimulus MP3](physical/pulses.mp3) · [Pulse schedule](physical/pulses.json) · [Physical preset](physical/marker.milk)
 
-Run from the audio worktree with the workspace dependencies, Chrome and ffmpeg available.
+## Verify the recorded results
+
+Run these commands from the repository root. The first two reproduce the ten-minute summary from the recorded frames and pulses. The third checks the physical measurement against the original sensor readings.
 
 ```sh
-bun run build
-node verification/audio-sync/long-browser.mjs apps/playground/dist verification/audio-sync/long-1080p-raw.json 600
-python3 verification/audio-sync/long-analysis.py verification/audio-sync/long-1080p-raw.json verification/audio-sync/long-1080p-summary.json
+python3 verification/audio-sync/long-analysis.py verification/audio-sync/long-1080p-raw.json /tmp/widmo-long-summary.json
+cmp /tmp/widmo-long-summary.json verification/audio-sync/long-1080p-summary.json
+python3 verification/audio-sync/physical/replay.py
+```
+
+## Repeat the browser measurement
+
+Use a checkout of the measured revision `55e4640` for the original playground build. Build the playground there with `bun run build`. Run the retained probes from the repository containing this report with the workspace dependencies, Chrome and ffmpeg available. Pass the appropriate build directory when testing another revision.
+
+```sh
+node verification/audio-sync/long-browser.mjs /path/to/playground/dist /tmp/widmo-new-raw.json 600
+python3 verification/audio-sync/long-analysis.py /tmp/widmo-new-raw.json /tmp/widmo-new-summary.json
 ```
 
 The raw JSON contains hashes for the MP3, preset and built JavaScript. [Earlier short-run measurements](RESULTS.md)
