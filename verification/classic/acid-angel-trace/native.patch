@@ -1,0 +1,40 @@
+--- a/src/libprojectM/MilkdropPreset/MilkdropPreset.cpp
++++ b/src/libprojectM/MilkdropPreset/MilkdropPreset.cpp
+@@ -20,6 +20,9 @@
+  */
+ 
+ #include "MilkdropPreset.hpp"
++#include <cstdio>
++#include <cstdlib>
++#include <vector>
+ 
+ #include "Factory.hpp"
+ #include "MilkdropPresetExceptions.hpp"
+@@ -153,6 +156,27 @@
+     m_framebuffer.BindRead(m_currentFrameBuffer);
+     m_framebuffer.BindDraw(m_previousFrameBuffer);
+ 
++    // Capture the texture bound as sampler_main before final compositing.
++    if (const char* path = std::getenv("WIDMO_FRAME30_MAIN"))
++    {
++        static unsigned draws = 0;
++        if (++draws == 30)
++        {
++            auto texture = m_state.mainTexture.lock();
++            if (!texture) std::abort();
++            GLint binding;
++            glGetIntegerv(GL_TEXTURE_BINDING_2D, &binding);
++            glBindTexture(GL_TEXTURE_2D, texture->TextureID());
++            const auto w = texture->Width(), h = texture->Height();
++            std::vector<unsigned char> rgba(w * h * 4);
++            glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba.data());
++            glBindTexture(GL_TEXTURE_2D, binding);
++            FILE* out = std::fopen(path, "wb");
++            if (!out || w != 640 || h != 400 ||
++                std::fwrite(rgba.data(), 1, rgba.size(), out) != rgba.size() ||
++                std::fclose(out)) std::abort();
++        }
++    }
+     m_finalComposite.Draw(m_state, m_perFrameContext);
+ 
+     // ToDo: Draw user sprites (can have evaluated code)

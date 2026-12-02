@@ -30,4 +30,4 @@ bun verification/native/corpus.ts "$native" \
   "$work/presets/Milkdrop-Original/Goody - Vertigo - revisited.milk"
 ```
 
-The sequence assertions report failures for both originals and retain the measured differences. The first informative stage comparison for Acid Angel would capture the feedback texture before its nonlinear composite at frame 30, where both engines have substantial visible output.
+The sequence assertions report failures for both originals and retain the measured differences. The [frame-30 trace](../acid-angel-trace/RESULTS.md) captures the main texture supplied to Acid Angel’s composite in both engines.
