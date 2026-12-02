@@ -44,7 +44,10 @@ for spec in specs(report):
             raise ValueError(f"Missing metrics for {name}")
         row["status"] = "browser-error"
         message = re.sub(r"\x1b\[[0-9;]*m", "", result["errors"][0]["message"])
-        row["diagnostic"] = next((line for line in message.splitlines() if line.startswith("Received:")), message.splitlines()[0])
+        lines = message.splitlines()
+        # A multiline shader diagnostic is displayed as a Playwright text diff.
+        added = next((line[2:] for line in lines if line.startswith("+ ") and " · " in line), None)
+        row["diagnostic"] = added or next((line for line in lines if line.startswith("Received:")), lines[0])
 if seen != set(by_name):
     raise ValueError("Every imported preset must have a browser result")
 for row in rows:

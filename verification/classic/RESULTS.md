@@ -1,6 +1,6 @@
 # Original MilkDrop preset compatibility
 
-The [EEL rand qualification](eel-rand/RESULTS.md) brings the [current ledger](eel-rand/corpus.json) to 110 checkpoint matches across 552 originals. Eighty-eight have measured visual differences, 56 import and await visual comparison, and 298 stop at import.
+The [56-original EEL rand batch](eel-rand-batch/RESULTS.md) brings the [current ledger](eel-rand-batch/corpus.json) to 130 checkpoint matches across 552 originals. Another 123 render with visual differences, one fails GPU preparation, and 298 stop at import. All originals have a recorded outcome.
 
 The [sampler-coordinate follow-up](sampler-coordinates/RESULTS.md) measures the final two GPU preparation failures. The latest full collection comparison covers [scalar assignments and mixed-width interpolation](shader-conversions/RESULTS.md).
 
