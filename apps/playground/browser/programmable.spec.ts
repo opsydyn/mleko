@@ -32,29 +32,34 @@ test("renders authored shader values and keeps the active scene after a GPU type
   await expect(page.locator("header")).toContainText("gradient.milk");
   expect(await page.evaluate(() => window.widmoGraph.stats().tick)).toBe(2);
 });
-test("places a horizontal double waveform on the native pixel rows", async ({ page }) => {
-  await page.goto("/?probe&clock=manual");
-  const status = page.getByRole("status");
-  await expect(status).toHaveText("Ready");
-  await page.addStyleTag({
-    content: "canvas{position:fixed;top:0;left:0;width:640px;height:400px}",
+for (const line of [
+  { name: "flat-double-line", threshold: 128, rows: [150, 250] },
+  { name: "thick-custom-line", threshold: 64, rows: [199, 200] },
+]) {
+  test("places " + line.name + " on the native pixel rows", async ({ page }) => {
+    await page.goto("/?probe&clock=manual");
+    const status = page.getByRole("status");
+    await expect(status).toHaveText("Ready");
+    await page.addStyleTag({
+      content: "canvas{position:fixed;top:0;left:0;width:640px;height:400px}",
+    });
+    await page
+      .getByLabel("MilkDrop preset")
+      .setInputFiles(
+        new URL("../../../verification/fixtures/" + line.name + ".milk", import.meta.url).pathname,
+      );
+    await expect(status).toHaveText("Loaded " + line.name + ".milk");
+    const frame = PNG.sync.read(await page.locator("canvas").screenshot());
+    expect([frame.width, frame.height]).toEqual([640, 400]);
+    // Visible rows in projectM's first frame at this resolution.
+    for (const x of [160, 320, 480]) {
+      const rows = Array.from({ length: frame.height }, (_, y) => y).filter(
+        (y) => frame.data[4 * (y * frame.width + x)]! > line.threshold,
+      );
+      expect(rows).toEqual(line.rows);
+    }
   });
-  await page
-    .getByLabel("MilkDrop preset")
-    .setInputFiles(
-      new URL("../../../verification/fixtures/flat-double-line.milk", import.meta.url).pathname,
-    );
-  await expect(status).toHaveText("Loaded flat-double-line.milk");
-  const frame = PNG.sync.read(await page.locator("canvas").screenshot());
-  expect([frame.width, frame.height]).toEqual([640, 400]);
-  // Rows brighter than half intensity in projectM's first frame of the same fixture.
-  for (const x of [160, 320, 480]) {
-    const rows = Array.from({ length: frame.height }, (_, y) => y).filter(
-      (y) => frame.data[4 * (y * frame.width + x)]! > 128,
-    );
-    expect(rows).toEqual([150, 250]);
-  }
-});
+}
 
 test("drops a programmable scene, resizes its blur targets and releases its buffers on replacement", async ({
   page,

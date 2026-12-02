@@ -21,3 +21,5 @@ The experiment isolates one draw on each frame. The production renderer and the 
 3. The probe uses the same vertex function and storage inputs in the line draw and a separate readback pass. The latter writes clip position and RGBA to an RGBA32Float texture, covering 31 vertices per strip and all four instances. Each trial verifies the warp replacement byte-for-byte and compares the complete post-waveform RGB image. For native replay the readback also checks exact position and color values. Each target frame starts from fresh playback before the one-frame substitution.
 
 All 30 hardware Chrome trials passed on Apple M4 Pro. Both repetitions of each condition produced identical metrics. The native process completed 120 frames and emitted the previously observed GL 0x500 at startup and before its first default-framebuffer readback. The temporary browser probe type-checked. Its inherited graph-session window cast triggers the production lint rule in the disposable checkout. [All stage and vertex measurements](metrics.json)
+
+The [production fix and 120-frame comparison](../acid-angel-wave-fix/RESULTS.md) verify the width-based offset with uninterrupted feedback.
