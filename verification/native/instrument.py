@@ -30,3 +30,23 @@ replace('ProjectM.cpp', 'auto renderContext = GetRenderContext();', '''auto rend
 replace('Renderer/MilkdropNoise.cpp',
         'std::default_random_engine randomGenerator(randomSeed);\n    std::uniform_int_distribution<int> randomDistribution(0, INT32_MAX);\n\n    std::vector<uint32_t> textureData;\n    textureData.resize(size * size);',
         'std::default_random_engine randomGenerator(size == 256 && zoomFactor == 1 ? 1u : randomSeed);\n    std::uniform_int_distribution<int> randomDistribution(0, INT32_MAX);\n\n    std::vector<uint32_t> textureData;\n    textureData.resize(size * size);')
+
+# macOS rand_r has the same sequence as rand. Isolate shader draws from unrelated
+# process-wide callers (extra draws were observed around framebuffer captures).
+replace('MilkdropPreset/MilkdropShader.cpp', 'static_cast<float>(rand() % 7381)',
+        'static_cast<float>([] { static unsigned seed = 1; return rand_r(&seed); }() % 7381)')
+replace('MilkdropPreset/MilkdropShader.cpp', '#include "MilkdropShader.hpp"',
+        '#include <cstdio>\n#include <cstdlib>\n#include "MilkdropShader.hpp"')
+replace('MilkdropPreset/MilkdropShader.cpp', '''m_shader.SetUniformFloat4("rand_frame", {floatRand(),
+                                             floatRand(),
+                                             floatRand(),
+                                             floatRand()});''', '''const glm::vec4 frameRandom{floatRand(), floatRand(), floatRand(), floatRand()};
+    m_shader.SetUniformFloat4("rand_frame", frameRandom);
+    if (const char* path = std::getenv("WIDMO_RAND_TRACE")) {
+        static FILE* trace = std::fopen(path, "w");
+        if (!trace) std::abort();
+        std::fprintf(trace, "%d %s %.9g %.9g %.9g %.9g\\n", presetState.renderContext.frame,
+            m_type == ShaderType::WarpShader ? "warp" : "comp",
+            frameRandom.x, frameRandom.y, frameRandom.z, frameRandom.w);
+        std::fflush(trace);
+    }''')

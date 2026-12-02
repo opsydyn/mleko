@@ -51,6 +51,26 @@ export function programmableMilk(
     if ((v["b" + level + "n"] ?? 0) !== 0 || (v["b" + level + "x"] ?? 1) !== 1)
       throw new Error("Unsupported custom blur range");
   }
+  const randomOffset = geometry.floats + (hasMotion ? motionNames.length : 0);
+  const warpRandom = warpShader?.usesFrameRandom;
+  const compRandom = compShader?.usesFrameRandom;
+  const usesRandom = warpRandom || compRandom;
+  // For version 201 a missing COMP version defaults to a programmable composite.
+  const compositeDraw =
+    !!compShader ||
+    (v.milkdrop_preset_version === 200
+      ? (v.psversion ?? 2) > 0
+      : (v.milkdrop_preset_version ?? 0) > 200 && (v.psversion_comp ?? 2) > 0);
+  let randomState = 1;
+  function drawRandom() {
+    randomState = (randomState * 16807) % 2147483647;
+    return randomState;
+  }
+  function fillRandom(target: Float32Array, offset: number) {
+    for (let lane = 0; lane < 4; lane++) target[offset + lane] = (drawRandom() % 7381) / 7380;
+    // Four random matrices consume three rotation and three translation draws each.
+    for (let i = 0; i < 24; i++) drawRandom();
+  }
   const stages: Stage[] = [
     ...(hasMotion ? [motionStage(geometry.floats)] : []),
     imageStage(
@@ -60,6 +80,7 @@ export function programmableMilk(
       warpBlur,
       warpShader?.imageUrl,
       warpShader?.usesNoise,
+      warpRandom ? randomOffset : undefined,
     ),
     ...(hasMotion ? [motionMapStage] : []),
     ...(blur ? blurStages(v.b1ed ?? 0.25, blur) : []),
@@ -73,6 +94,7 @@ export function programmableMilk(
           compBlur,
           compShader.imageUrl,
           compShader.usesNoise,
+          compRandom ? randomOffset + 4 : undefined,
         )
       : classicDisplay(v),
   ];
@@ -130,6 +152,12 @@ export function programmableMilk(
   let analysis = createAnalysis();
   const reset = () => {
     lastWidth = lastHeight = 0;
+    if (usesRandom) {
+      randomState = 1;
+      // Each native shader constructor draws four preset values and 20 triples of vec3.
+      const setup = 184 * (Number(!!warpShader) + Number(compositeDraw));
+      for (let i = 0; i < setup; i++) drawRandom();
+    }
     analysis = createAnalysis();
     for (const r of [f, p]) for (const k of Object.keys(r)) delete r[k];
     Object.assign(f, initial);
@@ -141,10 +169,14 @@ export function programmableMilk(
   };
   reset();
   const input: FrameInput = {
-    storageFloats: geometry.floats + (hasMotion ? motionNames.length : 0),
+    storageFloats: randomOffset + (usesRandom ? 8 : 0),
     uniformFloats: 4,
     reset,
     fill(tick, w, h, u, out) {
+      if (usesRandom) {
+        if (warpShader) fillRandom(out, randomOffset);
+        if (compositeDraw) fillRandom(out, randomOffset + 4);
+      }
       const frameId = tick % 120,
         read = readTrack?.();
       let time = (tick + 2) / 60;

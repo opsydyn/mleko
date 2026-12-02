@@ -53,10 +53,8 @@ it("draws the surviving keys in the declared order for arbitrary subsets and per
   await fc.assert(
     fc.asyncProperty(fc.shuffledSubarray(ids), async (order) => {
       let scene: ReadonlyArray<DrawMesh> = [];
-      let commits = 0;
       const target = makeHost((next) => {
         scene = next;
-        commits++;
       });
       await Effect.runPromise(
         Effect.scoped(
@@ -67,11 +65,16 @@ it("draws the surviving keys in the declared order for arbitrary subsets and per
             );
             yield* Effect.promise(() => expect.poll(() => scene.length).toBe(ids.length));
             const original = new Map(ids.map((key, index) => [key, scene[index]!.id]));
-            const before = commits;
             root.setProps({ ids: [...order] });
-            yield* Effect.promise(() => expect.poll(() => commits).toBeGreaterThan(before));
-            expect(scene).toHaveLength(order.length);
-            order.forEach((key, index) => expect(scene[index]!.id).toBe(original.get(key)));
+            yield* Effect.promise(() =>
+              expect
+                .poll(
+                  () =>
+                    scene.length === order.length &&
+                    order.every((key, index) => scene[index]!.id === original.get(key)),
+                )
+                .toBe(true),
+            );
           }),
         ),
       );

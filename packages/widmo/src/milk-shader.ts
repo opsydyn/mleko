@@ -34,6 +34,7 @@ export function translateShader(source: string) {
     "time",
     "texsize",
     "texsize_noise_lq",
+    "rand_frame",
     ...Array.from({ length: 32 }, (_, i) => "q" + (i + 1)),
   ]);
   const widths = new Map([
@@ -99,6 +100,9 @@ export function translateShader(source: string) {
     const sampleSwizzles = new Map<number, string>();
     for (let i = 0; i < tokens.length; i++) {
       const t = tokens[i]!;
+      // WGSL has no prefix plus; preserve binary plus between operands.
+      if (t === "+" && (i === 0 || ["(", ",", "+", "-", "*", "/"].includes(tokens[i - 1]!)))
+        continue;
       if (t === "tex2D" && tokens[i + 1] === "(" && tokens[i + 3] === ",") {
         const sampler = tokens[i + 2]!;
         const mode = /^sampler_(fc|fw|pc|pw)_main$/i.exec(sampler)?.[1];
@@ -176,5 +180,11 @@ export function translateShader(source: string) {
   if (!writes) throw new Error("Shader must assign ret");
   const code = output.join("\n");
   const blurLevels = [1, 2, 3].filter((level) => code.includes("sampleBlur" + level + " ("));
-  return { body: code, imageUrl, blurLevels, usesNoise };
+  return {
+    body: code,
+    imageUrl,
+    blurLevels,
+    usesNoise,
+    usesFrameRandom: /\bm_rand_frame\b/.test(code),
+  };
 }

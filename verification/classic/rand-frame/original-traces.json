@@ -1,0 +1,37 @@
+[
+  {
+    "name": "Milkdrop-Original/Flexi + Geiss - pogo-cubes on tokamak matter.milk",
+    "sha256": "f3a3ff78d97b86253ceb5129da4903c45d4acaa965e5fdeec5287cd0166fa1f6",
+    "vectors": 240,
+    "mismatches": 0,
+    "nativeFloat32Sha256": "058171089e7f8cd6f59a74e0c912ed11d121b8efc0d1208e48969b0ea135ebb0"
+  },
+  {
+    "name": "Milkdrop-Original/Flexi - meta4free.milk",
+    "sha256": "5b45f5727e70bb27b271845cd35c8bed9676822af1e88c823c915e1e25b2b8a9",
+    "vectors": 240,
+    "mismatches": 0,
+    "nativeFloat32Sha256": "058171089e7f8cd6f59a74e0c912ed11d121b8efc0d1208e48969b0ea135ebb0"
+  },
+  {
+    "name": "Milkdrop-Original/Geiss - Cosmic Dust 2 - Tiny Reaction Diffusion Mix.milk",
+    "sha256": "36ed4fba5f885b2e31433043b6cb99e39a73d5df3e2dc1f3d88a729020669961",
+    "vectors": 240,
+    "mismatches": 0,
+    "nativeFloat32Sha256": "058171089e7f8cd6f59a74e0c912ed11d121b8efc0d1208e48969b0ea135ebb0"
+  },
+  {
+    "name": "Milkdrop-Original/Geiss - Reaction Diffusion 3 (Lichen Mix).milk",
+    "sha256": "028ceebeb43f9198cf9a78df87d4c9acba14ca61dfb5d4886ffbdcf50405b48b",
+    "vectors": 240,
+    "mismatches": 0,
+    "nativeFloat32Sha256": "058171089e7f8cd6f59a74e0c912ed11d121b8efc0d1208e48969b0ea135ebb0"
+  },
+  {
+    "name": "Milkdrop-Original/Hexcollie, Flexi, ORB, Eo.S. n DaNOnE - Pineal Massage [5 minute composite quickshot].milk",
+    "sha256": "2226fc8eb61b9c59b955685892243532e5a53e3c1ce23d919cc2ecfd795ec9c8",
+    "vectors": 240,
+    "mismatches": 0,
+    "nativeFloat32Sha256": "058171089e7f8cd6f59a74e0c912ed11d121b8efc0d1208e48969b0ea135ebb0"
+  }
+]

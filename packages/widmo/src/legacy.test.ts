@@ -181,3 +181,55 @@ it("binds built-in noise without a sampler declaration and resolves its dimensio
   );
   expect(preset("tex2D(sampler_noise_lq,uv)").stages.at(-1)!.imagePixels).toBe(pixels);
 });
+
+it("writes separate native warp and composite frame vectors and rewinds them on reset", () => {
+  const { input } = programmableMilk(
+    "MILKDROP_PRESET_VERSION=201\nPSVERSION_WARP=2\nPSVERSION_COMP=2\n[preset00]\nwarp_1=`shader_body {ret=rand_frame.rgb;}\ncomp_1=`shader_body {ret=rand_frame.wzy;}",
+  );
+  const out = new Float32Array(input.storageFloats),
+    u = new Float32Array(4);
+  input.fill(0, 640, 400, u, out);
+  const first = out.slice(-8);
+  expect(Array.from(first, (v) => Math.round(v * 7380))).toEqual([
+    2929, 3991, 3429, 5884, 5711, 437, 2861, 60,
+  ]);
+  input.fill(1, 640, 400, u, out);
+  expect(out.slice(-8)).not.toEqual(first);
+  input.reset();
+  input.fill(0, 640, 400, u, out);
+  expect(out.slice(-8)).toEqual(first);
+});
+
+it("accepts prefix plus on a random component while retaining binary addition", () => {
+  const body = (expr: string) => translateShader("shader_body {ret.x=" + expr + ";}").body;
+  expect(body("(+rand_frame.x)+(+rand_frame.y)")).toBe(body("(rand_frame.x)+(rand_frame.y)"));
+});
+
+it.each([
+  [true, true, 2, "058171089e7f8cd6f59a74e0c912ed11d121b8efc0d1208e48969b0ea135ebb0"],
+  [false, true, 2, "2a113f42695cb129dcfe3500556e3aab42362221c49b7667cfe184f19fc48cfe"],
+  [true, false, 0, "2a113f42695cb129dcfe3500556e3aab42362221c49b7667cfe184f19fc48cfe"],
+  [true, false, undefined, "058171089e7f8cd6f59a74e0c912ed11d121b8efc0d1208e48969b0ea135ebb0"],
+] as const)(
+  "matches 120 native stage traces (warp %s, composite %s, level %s)",
+  (warp, comp, version, hash) => {
+    const source = [
+      "MILKDROP_PRESET_VERSION=201",
+      "PSVERSION_WARP=" + Number(warp) * 2,
+      ...(version === undefined ? [] : ["PSVERSION_COMP=" + version]),
+      "[preset00]",
+      ...(warp ? ["warp_1=`shader_body {ret=rand_frame.xyz;}"] : []),
+      ...(comp ? ["comp_1=`shader_body {ret=rand_frame.xyz;}"] : []),
+    ].join("\n");
+    const { input } = programmableMilk(source);
+    const storage = new Float32Array(input.storageFloats),
+      u = new Float32Array(4),
+      digest = createHash("sha256");
+    for (let i = 0; i < 120; i++) {
+      input.fill(i, 640, 400, u, storage);
+      if (warp) digest.update(storage.subarray(-8, -4));
+      if (version !== 0) digest.update(storage.subarray(-4));
+    }
+    expect(digest.digest("hex")).toBe(hash);
+  },
+);

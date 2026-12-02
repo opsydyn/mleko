@@ -24,6 +24,7 @@ export function imageStage(
   levels: readonly number[],
   imageUrl?: string,
   usesNoise = false,
+  randomOffset?: number,
 ): Stage {
   const useBlur = levels.length > 0;
   const aux = useBlur
@@ -73,6 +74,7 @@ export function imageStage(
  fn sampleMain(uv:vec2f)->vec3f{return textureSample(mainImage,linearSampler,uv).rgb${useBlur ? "*data[32]" : ""};}
  @fragment fn fragment(v:V)->@location(0) vec4f {
  let m_texsize_noise_lq=vec4f(256.,256.,1./256.,1./256.);var m_uv=v.uv${kind === "comp" ? "+.5/params.xy" : ""};let m_uv_orig=v.orig;let m_texsize=vec4f(params.xy,1./params.xy);let m_time=params.z;
+ ${randomOffset === undefined ? "" : `let m_rand_frame=vec4f(data[${randomOffset}],data[${randomOffset + 1}],data[${randomOffset + 2}],data[${randomOffset + 3}]);`}
  ${q}
  var m_ret=vec3f(0.);${body}
  return vec4f(m_ret,1.);}`,

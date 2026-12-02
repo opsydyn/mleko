@@ -199,6 +199,49 @@ test("shares one straight RGBA noise texture across warp and composite and relea
   await page.getByRole("button", { name: "Close session" }).click();
   await expect.poll(live).toBe(0);
 });
+test("presents the native warp and composite random colours at every logical frame", async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  const trace = readFileSync(
+    new URL("../../../verification/classic/rand-frame/warp-composite.txt", import.meta.url),
+    "utf8",
+  )
+    .trim()
+    .split("\n");
+  await page.goto("/?probe&clock=manual");
+  const status = page.getByRole("status");
+  await expect(status).toHaveText("Ready");
+  await page
+    .getByLabel("MilkDrop preset")
+    .setInputFiles(
+      new URL("../../../verification/fixtures/rand-frame.milk", import.meta.url).pathname,
+    );
+  await expect(status).toHaveText("Loaded rand-frame.milk");
+  const canvas = page.locator("canvas");
+  for (let frame = 0; frame < 120; frame++) {
+    if (frame) await page.evaluate(() => window.widmoGraph.step());
+    const image = PNG.sync.read(await canvas.screenshot());
+    for (const [stage, channels] of [
+      [0, [0, 1, 2]],
+      [1, [3, 2, 1]],
+    ] as const) {
+      const values = trace[2 * frame + stage]!.split(" ");
+      expect(values.slice(0, 2)).toEqual([String(frame), stage === 0 ? "warp" : "comp"]);
+      const at =
+        4 *
+        (Math.floor(image.height / 2) * image.width +
+          Math.floor(image.width * (stage === 0 ? 0.25 : 0.75)));
+      for (const [i, lane] of channels.entries()) {
+        const expected = Math.round(Number(values[2 + lane]) * 255);
+        expect(
+          Math.abs(image.data[at + i]! - expected),
+          `frame ${frame} stage ${stage} channel ${i}`,
+        ).toBeLessThanOrEqual(1);
+      }
+    }
+  }
+});
 const manifest = process.env.WIDMO_MILK_CORPUS;
 {
   const external = (manifest ? JSON.parse(readFileSync(manifest, "utf8")) : []) as {
@@ -213,6 +256,7 @@ const manifest = process.env.WIDMO_MILK_CORPUS;
     ["blur-pyramid", "blur-levels"],
     ["main-samplers", "component-writes"],
     ["noise-lq", "noise-lq"],
+    ["rand-frame", "rand-frame"],
   ].map(([name, directory]) => ({
     name: name!,
     file: new URL("../../../verification/fixtures/" + name + ".milk", import.meta.url).pathname,
