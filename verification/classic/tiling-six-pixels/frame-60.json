@@ -1,0 +1,134 @@
+{
+  "width": 640,
+  "height": 400,
+  "origin": "top-left",
+  "threshold": 16,
+  "rows": [
+    {
+      "x": 342,
+      "y": 176,
+      "projectM": [
+        38,
+        59,
+        60
+      ],
+      "before": [
+        55,
+        76,
+        76
+      ],
+      "after": [
+        55,
+        76,
+        76
+      ],
+      "maxErrorBefore": 17,
+      "maxErrorAfter": 17
+    },
+    {
+      "x": 343,
+      "y": 177,
+      "projectM": [
+        35,
+        56,
+        56
+      ],
+      "before": [
+        55,
+        76,
+        76
+      ],
+      "after": [
+        55,
+        76,
+        76
+      ],
+      "maxErrorBefore": 20,
+      "maxErrorAfter": 20
+    },
+    {
+      "x": 344,
+      "y": 180,
+      "projectM": [
+        50,
+        68,
+        69
+      ],
+      "before": [
+        71,
+        89,
+        89
+      ],
+      "after": [
+        71,
+        89,
+        89
+      ],
+      "maxErrorBefore": 21,
+      "maxErrorAfter": 21
+    },
+    {
+      "x": 346,
+      "y": 183,
+      "projectM": [
+        80,
+        98,
+        98
+      ],
+      "before": [
+        60,
+        78,
+        78
+      ],
+      "after": [
+        60,
+        78,
+        78
+      ],
+      "maxErrorBefore": 20,
+      "maxErrorAfter": 20
+    },
+    {
+      "x": 298,
+      "y": 203,
+      "projectM": [
+        105,
+        114,
+        114
+      ],
+      "before": [
+        136,
+        145,
+        145
+      ],
+      "after": [
+        105,
+        114,
+        114
+      ],
+      "maxErrorBefore": 31,
+      "maxErrorAfter": 0
+    },
+    {
+      "x": 296,
+      "y": 204,
+      "projectM": [
+        74,
+        80,
+        80
+      ],
+      "before": [
+        94,
+        100,
+        100
+      ],
+      "after": [
+        74,
+        80,
+        80
+      ],
+      "maxErrorBefore": 20,
+      "maxErrorAfter": 0
+    }
+  ]
+}

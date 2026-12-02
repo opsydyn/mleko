@@ -606,6 +606,7 @@ const manifest = process.env.WIDMO_MILK_CORPUS;
     ["shader-conversions", "shader-conversions"],
     ["mixed-vector-product", "mixed-vector-product"],
     ["shader-declarations", "shader-declarations"],
+    ["warp-mesh-rows", "tiling-six-pixels/mesh-rows"],
   ].map(([name, directory]) => ({
     name: name!,
     file: new URL("../../../verification/fixtures/" + name + ".milk", import.meta.url).pathname,

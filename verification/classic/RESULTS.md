@@ -1,6 +1,6 @@
 # Original MilkDrop preset compatibility
 
-The composite main sampler correction moves four originals into tolerance at all five projectM checkpoints. The current ledger records 163 matches, 148 visual divergences and 241 import errors across the 552 pinned originals. [Seam fixture and affected replays](composite-sampler-seam/RESULTS.md) · [Current ledger](composite-sampler-seam/corpus.json) · [Previous EEL clock batch](tiling-the-tube/RESULTS.md)
+The warp mesh precision correction restores two of the six frame-60 outliers in *tiling the tube* exactly. All 311 playable originals were replayed against native projectM. Across 552 originals the ledger records 163 five-checkpoint matches, 148 visual divergences and 241 import errors. [Six-pixel trace and replay](tiling-six-pixels/RESULTS.md) · [Current ledger](tiling-six-pixels/corpus.json) · [Previous composite sampler comparison](composite-sampler-seam/RESULTS.md)
 
 The [sampler-coordinate follow-up](sampler-coordinates/RESULTS.md) measures the final two GPU preparation failures. The latest full collection comparison covers [scalar assignments and mixed-width interpolation](shader-conversions/RESULTS.md).
 

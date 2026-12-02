@@ -17,6 +17,13 @@ import { legacyPreset } from "./legacy-preset";
 import { translateShader } from "./milk-shader";
 import { classicDisplay } from "./classic-display";
 import { registers } from "./eel";
+
+// projectM divides the warp row index in float before mapping it to [-1, 1].
+const warpRowPositions = Float32Array.from(
+  { length: 25 },
+  (_, row) => Math.fround(row / 24) * 2 - 1,
+);
+
 export function programmableMilk(
   source: string,
   readTrack?: () => ((pcm: Float32Array) => number) | undefined,
@@ -262,7 +269,7 @@ export function programmableMilk(
       for (let j = 0; j <= 24; j++)
         for (let i = 0; i <= 32; i++) {
           const x = i / 16 - 1,
-            y = j / 12 - 1;
+            y = warpRowPositions[j]!;
           p.x = x * 0.5 * ax + 0.5;
           p.y = -y * 0.5 * ay + 0.5;
           p.rad = Math.hypot(x * ax, y * ay);
