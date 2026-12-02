@@ -2,6 +2,7 @@ import { Mount, UiSchema } from "effect/ui";
 import { Boolean as Bool, Effect, Match, Option, Queue, Schema, Stream } from "effect";
 
 import { attempt, given } from "./decide.ts";
+import { clockHeard, emptyClock } from "./midi-clock.ts";
 import { listening } from "./press.ts";
 
 // MIDI for the controls: a hardware controller's knobs and faders moving the ones on
@@ -24,7 +25,12 @@ export type MidiMessage =
       readonly velocity: number;
     }
   | { readonly _tag: "NoteOff"; readonly channel: number; readonly note: number }
-  // Clock, pitch bend, system messages and anything cut short: read, and set aside.
+  // Another machine keeping time: 24 clocks to the beat, and its transport.
+  | { readonly _tag: "Clock" }
+  | { readonly _tag: "Start" }
+  | { readonly _tag: "Continue" }
+  | { readonly _tag: "Stop" }
+  // Pitch bend, system messages and anything cut short: read, and set aside.
   | { readonly _tag: "Other" };
 
 const other: MidiMessage = { _tag: "Other" };
@@ -50,13 +56,26 @@ const voiced = (kind: number, channel: number, first: number, second: number): M
     Match.orElse(() => other),
   );
 
-/** The message in `bytes`, as a controller sends it: a status byte and two of data. */
-export const parse = (bytes: ArrayLike<number>): MidiMessage => {
-  const status = bytes[0] ?? 0;
-  return Option.match(Option.all([dataByte(bytes, 1), dataByte(bytes, 2)]), {
+const voice = (bytes: ArrayLike<number>, status: number): MidiMessage =>
+  Option.match(Option.all([dataByte(bytes, 1), dataByte(bytes, 2)]), {
     onNone: () => other,
     onSome: ([first, second]) => voiced(status >> 4, status & 0xf, first, second),
   });
+// Realtime messages are a status byte alone, from 0xf8 up.
+const realtime = 0xf8;
+/**
+ * The message in `bytes`, as a controller sends it: a status byte and two of data, or
+ * for clock and transport the status byte alone.
+ */
+export const parse = (bytes: ArrayLike<number>): MidiMessage => {
+  const status = bytes[0] ?? 0;
+  return Match.value(status).pipe(
+    Match.when(0xf8, (): MidiMessage => ({ _tag: "Clock" })),
+    Match.when(0xfa, (): MidiMessage => ({ _tag: "Start" })),
+    Match.when(0xfb, (): MidiMessage => ({ _tag: "Continue" })),
+    Match.when(0xfc, (): MidiMessage => ({ _tag: "Stop" })),
+    Match.orElse(() => voice(bytes, status)),
+  );
 };
 
 /** The bytes that say `message`, or none for one this library does not write. */
@@ -69,6 +88,10 @@ export const encode = (message: MidiMessage): ReadonlyArray<number> =>
     ]),
     Match.tag("NoteOn", ({ channel, note, velocity }) => [0x90 | channel, note, velocity]),
     Match.tag("NoteOff", ({ channel, note }) => [0x80 | channel, note, 0]),
+    Match.tag("Clock", () => [0xf8]),
+    Match.tag("Start", () => [0xfa]),
+    Match.tag("Continue", () => [0xfb]),
+    Match.tag("Stop", () => [0xfc]),
     Match.tag("Other", () => []),
     Match.exhaustive,
   );
@@ -365,6 +388,14 @@ export const MidiEvent = UiSchema.TaggedEnum({
   // The ports that are there now. Sent again when one is plugged in or pulled out.
   Opened: { inputs: Schema.Array(Schema.String), outputs: Schema.Array(Schema.String) },
   Received: { bytes: Schema.Array(Schema.Number) },
+  // A clock another machine is keeping. Its ticks are counted here and told as beats:
+  // when the beat's light goes on or off, and when it starts, stops or continues.
+  Clocked: {
+    bpm: Schema.UndefinedOr(Schema.Number),
+    beat: Schema.Number,
+    lit: Schema.Boolean,
+    running: Schema.Boolean,
+  },
   Refused: { reason: Schema.String },
   Unsupported: {},
 });
@@ -389,9 +420,25 @@ const received = (access: MIDIAccess) =>
     listening(() => {
       const heard = new Set<MIDIInput>();
       let listed = "";
+      let clock = emptyClock;
+      // Clock, transport and active sensing come many times a second. They are counted
+      // here, and only what the count has to tell goes on.
+      const keepTime = (data: Uint8Array, at: number) => {
+        const heard = clockHeard(clock, parse(data), at);
+        clock = heard.clock;
+        return Option.map(Option.fromUndefinedOr(heard.beat), (beat) =>
+          Queue.offerUnsafe(queue, MidiEvent.Clocked(beat)),
+        );
+      };
+      const pass = (data: Uint8Array, at: number) =>
+        Bool.match((data[0] ?? 0) >= realtime, {
+          onTrue: () => keepTime(data, at),
+          onFalse: () =>
+            Option.some(Queue.offerUnsafe(queue, MidiEvent.Received({ bytes: [...data] }))),
+        });
       const hear = (event: Event) =>
         Option.map(Option.fromNullOr((event as MIDIMessageEvent).data), (data) =>
-          Queue.offerUnsafe(queue, MidiEvent.Received({ bytes: [...data] })),
+          pass(data, event.timeStamp),
         );
       const attach = (input: MIDIInput) => {
         heard.add(input);

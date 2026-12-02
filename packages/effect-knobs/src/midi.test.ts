@@ -39,7 +39,7 @@ it("reads a control change, a note on and a note off, with their channel", () =>
 });
 
 it("sets aside what it does not handle, and what is cut short", () => {
-  expect(parse([0xf8])).toEqual({ _tag: "Other" });
+  expect(parse([0xfe])).toEqual({ _tag: "Other" });
   expect(parse([0xe0, 0, 64])).toEqual({ _tag: "Other" });
   expect(parse([0xb0, 7])).toEqual({ _tag: "Other" });
   expect(parse([])).toEqual({ _tag: "Other" });
@@ -51,7 +51,9 @@ it("writes a message back as the bytes it was read from", () => {
   expect(encode(parse([0xb2, 7, 100]))).toEqual([0xb2, 7, 100]);
   expect(encode(parse([0x90, 60, 127]))).toEqual([0x90, 60, 127]);
   expect(encode(parse([0x8f, 60, 0]))).toEqual([0x8f, 60, 0]);
-  expect(encode(parse([0xf8]))).toEqual([]);
+  expect(encode(parse([0xf8]))).toEqual([0xf8]);
+  expect(encode(parse([0xfa]))).toEqual([0xfa]);
+  expect(encode(parse([0xe0, 0, 64]))).toEqual([]);
 });
 
 it.prop(

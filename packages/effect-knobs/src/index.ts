@@ -108,3 +108,10 @@ export {
   RecallBindings,
   recalled,
 } from "./midi-memory.ts";
+export {
+  clockHeard,
+  clockTempo,
+  emptyClock,
+  type ClockBeat,
+  type ClockState,
+} from "./midi-clock.ts";

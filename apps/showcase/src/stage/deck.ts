@@ -278,6 +278,7 @@ const Message = UiSchema.TaggedEnum({
   Midi: { event: MidiEvent },
   Recalled: { bindings: Bindings },
   Kept: { kept: Schema.Boolean },
+  Synced: {},
   Set: { name: Schema.String, value: Schema.Number },
   Scrubbed: { side: Schema.Literals(sides), turns: Schema.Number },
   Touched: { side: Schema.Literals(sides), held: Schema.Boolean },
@@ -334,7 +335,17 @@ const travelOf = (values: Values) => (name: string) =>
     ),
   );
 type Cues = Readonly<Record<Side, ReadonlyArray<boolean>>>;
+// A clock another machine is keeping, as the port last told it.
+const Clock = Schema.Struct({
+  bpm: Schema.UndefinedOr(Schema.Number),
+  beat: Schema.Number,
+  lit: Schema.Boolean,
+  running: Schema.Boolean,
+});
+type Clock = (typeof Clock)["Type"];
 interface Wired {
+  readonly sync: boolean;
+  readonly clock: Clock | undefined;
   readonly values: Values;
   readonly router: Router;
   readonly learning: boolean;
@@ -462,6 +473,52 @@ const played = (wired: Wired, bytes: ReadonlyArray<number>) => {
   const { cues, killed } = pressOutcome(wired, outcome);
   return { fields: { router, values, cues, killed }, commands };
 };
+// The tempo fader that brings a deck to `bpm`, as far as the fader goes.
+const tempoFor = (side: Side, bpm: number) => {
+  const wanted = (bpm / baseBpm[side] - 1) * 100;
+  return Math.round(Math.min(8, Math.max(-8, wanted)) * 100) / 100;
+};
+// Both decks brought to the clock's tempo. A hardware fader taught to a tempo no longer
+// has it, and must come and catch it again.
+const matched = (wired: Wired, bpm: number) => {
+  const tempos = sides.map((side) => [`${side}.tempo`, tempoFor(side, bpm)] as const);
+  const values: Values = { ...wired.values, ...Object.fromEntries(tempos) };
+  const router = tempos.reduce(
+    (next, [name]) => released(next, name, travelOf(values)(name) ?? 0),
+    wired.router,
+  );
+  return { values, router };
+};
+const unmatched = (wired: Wired) => ({ values: wired.values, router: wired.router });
+// While sync is on and the clock has a tempo, the decks keep it.
+const following = (wired: Wired, sync: boolean, clock: Clock | undefined) =>
+  Option.match(
+    Option.filter(Option.fromUndefinedOr(clock?.bpm), () => sync),
+    { onNone: () => unmatched(wired), onSome: (bpm) => matched(wired, bpm) },
+  );
+const clockedBy = (wired: Wired, clock: Clock) => {
+  const { values, router } = following(wired, wired.sync, clock);
+  return { fields: { clock, values, router }, commands: [] };
+};
+const syncToggled = (wired: Wired) => {
+  const sync = !wired.sync;
+  const { values, router } = following(wired, sync, wired.clock);
+  return { sync, values, router };
+};
+const clockText = (clock: Clock) => {
+  const tempo = Option.match(Option.fromUndefinedOr(clock.bpm), {
+    onNone: () => "listening",
+    onSome: (bpm) => `${bpm.toFixed(1)} BPM`,
+  });
+  const state = Bool.match(clock.running, { onTrue: () => "", onFalse: () => " · stopped" });
+  return `Clock · ${tempo}${state}`;
+};
+// The lamp keeps the clock's beat when there is one, and otherwise shows the deck is live.
+const lampOn = (clock: Clock | undefined, killed: boolean) =>
+  Option.match(Option.fromUndefinedOr(clock), {
+    onNone: () => !killed,
+    onSome: ({ lit }) => lit,
+  });
 const told = (fields: {
   readonly midi: MidiState;
   readonly ports?: ReadonlyArray<string>;
@@ -473,12 +530,20 @@ const heardFrom = (wired: Wired, event: MidiEvent) =>
     Match.tag("Refused", ({ reason }) => told({ midi: "Refused", note: reason })),
     Match.tag("Unsupported", () => told({ midi: "Unsupported" })),
     Match.tag("Received", ({ bytes }) => played(wired, bytes)),
+    Match.tag("Clocked", ({ bpm, beat, lit, running }) =>
+      clockedBy(wired, { bpm, beat, lit, running }),
+    ),
     Match.exhaustive,
   );
 const toggled = (state: MidiState) =>
   Match.value(state).pipe(
     Match.when("Off", () => ({ midi: "Asking" as MidiState })),
-    Match.orElse(() => ({ midi: "Off" as MidiState, ports: [], learning: false })),
+    Match.orElse(() => ({
+      midi: "Off" as MidiState,
+      ports: [],
+      learning: false,
+      clock: undefined,
+    })),
   );
 // Leaving learn mode also stops waiting for a controller.
 const learnToggled = (wired: Wired) =>
@@ -567,6 +632,19 @@ const port = (h: Html.H<Message>, wiring: Wiring) =>
         ),
     ],
   });
+// A clock, once one is heard: its lamp, its tempo, and the way to follow it.
+const clockControls = (h: Html.H<Message>, wiring: Wiring) =>
+  Option.match(Option.fromUndefinedOr(wiring.clock), {
+    onNone: () => [],
+    onSome: (clock) => [
+      h.span
+        .key("beat")
+        .pipe(css(lampWell))
+        .children(Pilot(h, { on: clock.lit })),
+      h.span.key("clock").children(clockText(clock)),
+      toggle(h, "Sync", wiring.sync, Message.Synced()),
+    ],
+  });
 const midiStrip = (h: Html.H<Message>, wiring: Wiring) =>
   h.div
     .attrs({ role: "group", "aria-label": "MIDI" })
@@ -577,6 +655,7 @@ const midiStrip = (h: Html.H<Message>, wiring: Wiring) =>
         .key("status")
         .attr("role", "status")
         .children(midiText(wiring.midi, wiring.ports, wiring.note)),
+      ...clockControls(h, wiring),
       ...learnControls(h, wiring),
       ...port(h, wiring),
     );
@@ -600,6 +679,9 @@ const Deck = Html.component({
     // Why MIDI was refused, as the browser put it.
     note: Schema.String,
     learning: Schema.Boolean,
+    // Whether the decks keep the tempo of a clock from outside, and that clock.
+    sync: Schema.Boolean,
+    clock: Schema.UndefinedOr(Clock),
     // Storage refused what was taught, so a reload will lose it.
     unkept: Schema.Boolean,
     router: Router,
@@ -622,12 +704,15 @@ const Deck = Html.component({
       ports: [],
       note: "",
       learning: false,
+      sync: false,
+      clock: undefined,
       unkept: false,
       router: emptyRouter,
     }).run(recall),
   update: {
     Set: ($, { name, value }) => $.evolve(touched($.model, name, value)),
     MidiToggled: ($) => $.evolve(toggled($.model.midi)),
+    Synced: ($) => $.evolve(syncToggled($.model)),
     Learning: ($) => $.evolve(learnToggled($.model)),
     Forgotten: ($) => $.evolve({ router: emptyRouter }).run(keep({})),
     Midi: ($, { event }) => {
@@ -886,7 +971,9 @@ const Deck = Html.component({
           Handle(h, { kit }),
           Feet(h, { kit }),
           h.div.pipe(css(top)).children(
-            h.span.pipe(css(lampWell)).children(Pilot(h, { on: !model.killed })),
+            h.span
+              .pipe(css(lampWell))
+              .children(Pilot(h, { on: lampOn(model.clock, model.killed) })),
             Grille(h, { kit, drive: playing })
               .pipe(css(cloth))
               .children(Badge(h, { text: "Widmo", kit })),

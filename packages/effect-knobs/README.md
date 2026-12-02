@@ -90,6 +90,11 @@ const memory = layerMidiMemory.pipe(
 `KeepBindings` answers `false` when storage refuses, so you can tell the user. In a test,
 provide `KeyValueStore.layerMemory` instead.
 
+The port also keeps time with another machine. Clock ticks never arrive as `Received`: the
+port counts them and reports `Clocked`, with the tempo, the beat, whether the beat's light is
+on, and whether the transport is running. `clockHeard` and `clockTempo` do the counting, if you
+have MIDI from somewhere other than the port.
+
 ## Limits
 
 - Pleat is read from source, so a project needs a bundler that can compile TypeScript from `node_modules`.
