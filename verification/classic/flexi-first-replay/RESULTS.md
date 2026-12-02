@@ -17,3 +17,5 @@ Generate the interactive offline comparison with the following command. Open the
 ```sh
 python3 inspect-frame.py "$WIDMO_NATIVE_DIR/120.ppm" "$browser_output/timeline-untouched/120.png" frame-120.html --title 'Flexi · frame 120'
 ```
+
+The [blur normalization fix](../blur-normalization/RESULTS.md) resolves the 11 frame-5 pixels and brings the entire recorded Flexi sequence within tolerance.

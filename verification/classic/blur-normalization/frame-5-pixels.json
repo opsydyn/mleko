@@ -1,0 +1,376 @@
+[
+  {
+    "x": 382,
+    "y": 191,
+    "reference": [
+      74,
+      55,
+      45
+    ],
+    "untouched": [
+      57,
+      43,
+      34
+    ],
+    "nativeWarp": [
+      57,
+      43,
+      34
+    ],
+    "nativeHorizontal": [
+      68,
+      51,
+      41
+    ],
+    "nativeBlur": [
+      74,
+      55,
+      45
+    ],
+    "correctedKernel": [
+      74,
+      55,
+      45
+    ]
+  },
+  {
+    "x": 377,
+    "y": 192,
+    "reference": [
+      12,
+      9,
+      6
+    ],
+    "untouched": [
+      29,
+      21,
+      16
+    ],
+    "nativeWarp": [
+      29,
+      21,
+      16
+    ],
+    "nativeHorizontal": [
+      18,
+      13,
+      8
+    ],
+    "nativeBlur": [
+      12,
+      9,
+      6
+    ],
+    "correctedKernel": [
+      12,
+      9,
+      6
+    ]
+  },
+  {
+    "x": 382,
+    "y": 192,
+    "reference": [
+      74,
+      55,
+      45
+    ],
+    "untouched": [
+      49,
+      36,
+      29
+    ],
+    "nativeWarp": [
+      49,
+      36,
+      29
+    ],
+    "nativeHorizontal": [
+      55,
+      41,
+      32
+    ],
+    "nativeBlur": [
+      74,
+      55,
+      45
+    ],
+    "correctedKernel": [
+      74,
+      55,
+      45
+    ]
+  },
+  {
+    "x": 380,
+    "y": 193,
+    "reference": [
+      45,
+      33,
+      26
+    ],
+    "untouched": [
+      26,
+      19,
+      14
+    ],
+    "nativeWarp": [
+      26,
+      19,
+      14
+    ],
+    "nativeHorizontal": [
+      31,
+      23,
+      17
+    ],
+    "nativeBlur": [
+      45,
+      33,
+      26
+    ],
+    "correctedKernel": [
+      45,
+      33,
+      26
+    ]
+  },
+  {
+    "x": 383,
+    "y": 193,
+    "reference": [
+      80,
+      60,
+      48
+    ],
+    "untouched": [
+      60,
+      45,
+      36
+    ],
+    "nativeWarp": [
+      60,
+      45,
+      36
+    ],
+    "nativeHorizontal": [
+      74,
+      55,
+      45
+    ],
+    "nativeBlur": [
+      80,
+      60,
+      48
+    ],
+    "correctedKernel": [
+      80,
+      60,
+      48
+    ]
+  },
+  {
+    "x": 383,
+    "y": 194,
+    "reference": [
+      65,
+      48,
+      39
+    ],
+    "untouched": [
+      48,
+      35,
+      28
+    ],
+    "nativeWarp": [
+      48,
+      35,
+      28
+    ],
+    "nativeHorizontal": [
+      57,
+      42,
+      34
+    ],
+    "nativeBlur": [
+      65,
+      48,
+      39
+    ],
+    "correctedKernel": [
+      65,
+      48,
+      39
+    ]
+  },
+  {
+    "x": 385,
+    "y": 194,
+    "reference": [
+      90,
+      67,
+      55
+    ],
+    "untouched": [
+      73,
+      54,
+      44
+    ],
+    "nativeWarp": [
+      73,
+      54,
+      44
+    ],
+    "nativeHorizontal": [
+      90,
+      67,
+      55
+    ],
+    "nativeBlur": [
+      90,
+      67,
+      55
+    ],
+    "correctedKernel": [
+      90,
+      67,
+      55
+    ]
+  },
+  {
+    "x": 386,
+    "y": 194,
+    "reference": [
+      74,
+      55,
+      45
+    ],
+    "untouched": [
+      101,
+      76,
+      62
+    ],
+    "nativeWarp": [
+      101,
+      76,
+      62
+    ],
+    "nativeHorizontal": [
+      74,
+      55,
+      45
+    ],
+    "nativeBlur": [
+      74,
+      55,
+      45
+    ],
+    "correctedKernel": [
+      74,
+      55,
+      45
+    ]
+  },
+  {
+    "x": 385,
+    "y": 195,
+    "reference": [
+      73,
+      54,
+      44
+    ],
+    "untouched": [
+      46,
+      34,
+      28
+    ],
+    "nativeWarp": [
+      46,
+      34,
+      28
+    ],
+    "nativeHorizontal": [
+      73,
+      54,
+      44
+    ],
+    "nativeBlur": [
+      73,
+      54,
+      44
+    ],
+    "correctedKernel": [
+      73,
+      54,
+      44
+    ]
+  },
+  {
+    "x": 386,
+    "y": 195,
+    "reference": [
+      72,
+      53,
+      43
+    ],
+    "untouched": [
+      92,
+      69,
+      56
+    ],
+    "nativeWarp": [
+      92,
+      69,
+      56
+    ],
+    "nativeHorizontal": [
+      72,
+      53,
+      43
+    ],
+    "nativeBlur": [
+      72,
+      53,
+      43
+    ],
+    "correctedKernel": [
+      72,
+      53,
+      43
+    ]
+  },
+  {
+    "x": 385,
+    "y": 196,
+    "reference": [
+      65,
+      48,
+      39
+    ],
+    "untouched": [
+      45,
+      34,
+      27
+    ],
+    "nativeWarp": [
+      45,
+      34,
+      27
+    ],
+    "nativeHorizontal": [
+      65,
+      48,
+      39
+    ],
+    "nativeBlur": [
+      65,
+      48,
+      39
+    ],
+    "correctedKernel": [
+      65,
+      48,
+      39
+    ]
+  }
+]

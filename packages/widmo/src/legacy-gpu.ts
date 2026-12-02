@@ -109,19 +109,24 @@ export const blurExtent = (size: number, divisor: number, alignment: number) =>
   Math.max(16, Math.floor((Math.floor(size / divisor) + 3) / alignment) * alignment);
 
 export function blurStages(edge: number, depth: number): Stage[] {
-  const weights = [4, 3.8, 3.5, 2.9, 1.9, 1.2, 0.7, 0.3];
+  const weights = [4, 3.8, 3.5, 2.9, 1.9, 1.2, 0.7, 0.3].map(Math.fround);
+  const addFloat = (a: number, b: number) => Math.fround(a + b);
   const pass = (level: number, vertical: boolean): Stage => {
     const group = vertical ? 4 : 2,
       taps: string[] = [];
+    let weightSum = 0;
     for (let i = 0; i < 8; i += group) {
-      const a = weights.slice(i, i + group / 2).reduce((x, y) => x + y),
-        b = weights.slice(i + group / 2, i + group).reduce((x, y) => x + y),
-        distance = (i * 2) / group + (2 * b) / (a + b);
+      const weight = weights.slice(i, i + group).reduce(addFloat),
+        b = weights.slice(i + group / 2, i + group).reduce(addFloat),
+        distance = Math.fround((i * 2) / group + Math.fround((2 * b) / weight));
+      weightSum = addFloat(weightSum, weight);
       const offset = vertical
         ? "vec2f(0.," + distance + "/size.y)"
         : "vec2f(" + distance + "/size.x,0.)";
-      taps.push("color+= " + (a + b) + "*(tap(uv+" + offset + ")+tap(uv-" + offset + "));");
+      taps.push("color+= " + weight + "*(tap(uv+" + offset + ")+tap(uv-" + offset + "));");
     }
+    // projectM normalizes the grouped float weights before quantizing each blur target.
+    const gain = Math.fround(0.5 / weightSum);
     const divisor = level === 1 && !vertical ? 2 : 2 ** (level + 1);
     const horizontal = `target:horizontal${level}` as const;
     return {
@@ -136,7 +141,7 @@ export function blurStages(edge: number, depth: number): Stage[] {
  fn tap(uv:vec2f)->vec3f{return textureSample(mainImage,linearSampler,uv).rgb;}
  @fragment fn fragment(v:V)->@location(0) vec4f{let size=vec2f(textureDimensions(mainImage));let uv=v.uv${vertical ? "" : level === 1 ? "+vec2f(1.,-1.)/size" : "+vec2f(1.,1.)/size"};var color=vec3f(0);${taps.join("\n")}
  let fade=${vertical && level === 1 ? "1.-" + edge + "*(1.-saturate(5.*sqrt(min(min(uv.x,uv.y),1.-max(uv.x,uv.y)))))" : "1."};
- return vec4f(color*fade/36.6,1.);}`,
+ return vec4f(color*${gain}*fade,1.);}`,
     };
   };
   return Array.from({ length: depth }, (_, i) => [pass(i + 1, false), pass(i + 1, true)]).flat();

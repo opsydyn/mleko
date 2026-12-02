@@ -61,6 +61,32 @@ for (const line of [
   });
 }
 
+test("normalizes the blur kernel before writing half-level colors to feedback targets", async ({
+  page,
+}) => {
+  await page.addInitScript(observeGpu);
+  await page.goto("/?probe&clock=manual");
+  const status = page.getByRole("status");
+  await expect(status).toHaveText("Ready");
+  await page.addStyleTag({
+    content: "canvas{position:fixed;top:0;left:0;width:640px;height:400px}",
+  });
+  await page
+    .getByLabel("MilkDrop preset")
+    .setInputFiles(
+      new URL("../../../verification/fixtures/blur-rounding.milk", import.meta.url).pathname,
+    );
+  await expect(status).toHaveText("Loaded blur-rounding.milk");
+  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  const frame = PNG.sync.read(await page.locator("canvas").screenshot());
+  expect([frame.width, frame.height]).toEqual([640, 400]);
+  // The fixture amplifies alternating low-intensity rows by 32 after blur.
+  for (const y of [50, 200, 350]) {
+    const pixel = 4 * (y * frame.width + 320);
+    expect([...frame.data.subarray(pixel, pixel + 3)]).toEqual([32, 96, 160]);
+  }
+});
+
 test("drops a programmable scene, resizes its blur targets and releases its buffers on replacement", async ({
   page,
 }) => {
