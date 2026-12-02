@@ -42,6 +42,8 @@ export function resolveExpression(
       const weights = input.width === 4 ? "vec4f(0.32,0.49,0.29,0.)" : "vec3f(0.32,0.49,0.29)";
       return { code: "dot(" + color + "," + weights + ")", width: 1 };
     }
+    if (name === "clamp" && args.length !== 3)
+      throw new Error("clamp expects three shader arguments");
     const argumentWidth = Math.max(1, ...args.map((a) => a.width));
     let width = argumentWidth;
     if (name === "dot" || name === "length" || name === "f32") width = 1;
@@ -52,6 +54,11 @@ export function resolveExpression(
       width = Math.min(args[0]!.width, args[1]!.width);
     const values = args.map((a, i) => {
       if (name.startsWith("sample") && i === 0) return truncate(a, 2);
+      // Native clamp selects a common float/vector overload for all three inputs.
+      if (name === "clamp" && a.width < width) {
+        const padding = a.width === 1 ? "" : ",0.".repeat(width - a.width);
+        return "vec" + width + "f(" + a.code + padding + ")";
+      }
       if (name === "pow" && a.width > width) return truncate(a, width);
       return ((name === "mix" && i < 2) || name === "pow") && a.width === 1 && width > 1
         ? "vec" + width + "f(" + a.code + ")"

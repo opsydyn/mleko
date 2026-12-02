@@ -1,6 +1,6 @@
 # Original MilkDrop preset compatibility
 
-The [hue_shader batch](shader-hue/RESULTS.md) adds nine five-checkpoint matches. The [current ledger](shader-hue/corpus.json) records 157 matched originals, 147 with measured visual differences and 248 import errors across the 552 pinned files.
+The polar-coordinate batch cleared the first import error for all 16 affected originals. Seven became playable and all seven diverged on replay. The current ledger records 157 matches, 154 visual divergences and 241 import errors across the 552 pinned originals. [Polar-coordinate measurements](shader-polar/RESULTS.md) · [Current ledger](shader-polar/corpus.json) · [Previous hue batch](shader-hue/RESULTS.md)
 
 The [sampler-coordinate follow-up](sampler-coordinates/RESULTS.md) measures the final two GPU preparation failures. The latest full collection comparison covers [scalar assignments and mixed-width interpolation](shader-conversions/RESULTS.md).
 

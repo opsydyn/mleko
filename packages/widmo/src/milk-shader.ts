@@ -54,6 +54,8 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
     "uv",
     "uv_orig",
     "aspect",
+    "rad",
+    "ang",
     "time",
     "texsize",
     "texsize_noise_lq",

@@ -1,4 +1,4 @@
-import { hueMesh, hueVertices } from "./hue-shader";
+import { compositeMesh, compositeGridVertices } from "./hue-shader";
 import { milkNoisePixels } from "./milk-noise";
 import { waveformRasterY } from "./shaders";
 import type { Stage } from "@widmo/webgpu";
@@ -11,12 +11,27 @@ struct V { @builtin(position) pos:vec4f, @location(0) uv:vec2f, @location(1) ori
 `;
 const fullscreen = `@vertex fn vertex(@builtin(vertex_index) id:u32)->V {
 let uv=vec2f(f32((id<<1u)&2u),f32(id&2u));return V(vec4f(uv*vec2f(2,-2)+vec2f(-1,1),0,1),uv,uv);}`;
-const mesh = `@vertex fn vertex(@builtin(vertex_index) id:u32)->V{
+const warpMesh = (polar: boolean) => `${
+  polar
+    ? `struct WarpVertex {
+  @builtin(position) pos:vec4f, @location(0) uv:vec2f, @location(1) orig:vec2f, @location(2) polar:vec2f
+}
+fn warpPolar(uv:vec2f,index:vec2u)->vec2f {
+  if (all(index==vec2u(16,12))) {return vec2f(0.);}
+  let p=(2.*uv-1.)*(params.xy/max(params.x,params.y));
+  // The signed branch cut runs along the negative x axis, including +pi on the axis.
+  var angle=select(0.,3.141592653589793,p.x<0.);
+  if(index.y!=12u) {angle=atan2(p.y,p.x);}
+  return vec2f(length(p),angle);
+}
+`
+    : ""
+}@vertex fn vertex(@builtin(vertex_index) id:u32)->${polar ? "WarpVertex" : "V"}{
 let offsets=array<vec2u,6>(vec2u(0,0),vec2u(1,0),vec2u(0,1),vec2u(1,0),vec2u(0,1),vec2u(1,1));
 let cell=id/6u;let index=vec2u(cell%32u,cell/32u)+offsets[id%6u];
 let offset=33u+(index.x+33u*index.y)*2u;
 let uv=vec2f(index)/vec2f(32.,24.);
-return V(vec4f(uv*vec2f(2,-2)+vec2f(-1,1),0,1),vec2f(data[offset],data[offset+1u]),uv+.5/params.xy);}`;
+return ${polar ? "WarpVertex" : "V"}(vec4f(uv*vec2f(2,-2)+vec2f(-1,1),0,1),vec2f(data[offset],data[offset+1u]),uv+.5/params.xy${polar ? ",warpPolar(uv,index)" : ""});}`;
 const meshStorage = 33 + 33 * 25 * 2;
 export function imageStage(
   kind: "warp" | "comp",
@@ -30,6 +45,9 @@ export function imageStage(
   wrapOffset?: number,
   hueOffset?: number,
 ): Stage {
+  const polar = /\bm_(?:rad|ang)\b/.test(body);
+  const grid = kind === "comp" && (polar || hueOffset !== undefined);
+  const vertexType = grid ? "HueVertex" : polar ? "WarpVertex" : "V";
   const dynamicWrap = wrapOffset !== undefined;
   const repeatPlain =
     kind === "warp" && firstMain !== "MAIN" && !wrap && body.includes("sampleMain (");
@@ -65,7 +83,7 @@ export function imageStage(
     read: kind === "warp" ? "previous" : "current",
     ...(useBlur ? { auxiliary: levels.map((level) => blurTarget(level)) } : {}),
     ...(useBlur && kind === "warp" ? { auxiliaryFrame: "previous" as const } : {}),
-    vertices: kind === "warp" ? 32 * 24 * 6 : hueOffset === undefined ? 3 : hueVertices,
+    vertices: kind === "warp" ? 32 * 24 * 6 : grid ? compositeGridVertices : 3,
     code:
       bindings +
       aux +
@@ -98,10 +116,10 @@ export function imageStage(
             : "",
         )
         .join("\n") +
-      (kind === "warp" ? mesh : hueOffset === undefined ? fullscreen : hueMesh(hueOffset)) +
+      (kind === "warp" ? warpMesh(polar) : grid ? compositeMesh(hueOffset, polar) : fullscreen) +
       `
  fn sampleMain(uv:vec2f)->vec3f{return ${mainSample("MAIN")}.rgb${useBlur ? "*data[32]" : ""};}
- @fragment fn fragment(v:${hueOffset === undefined ? "V" : "HueVertex"})->@location(0) vec4f {${hueOffset === undefined ? "" : "let m_hue_shader=v.hue;"}
+ @fragment fn fragment(v:${vertexType})->@location(0) vec4f {${hueOffset === undefined ? "" : "let m_hue_shader=v.hue;"}${polar ? "let m_rad=v.polar.x;let m_ang=v.polar.y;" : ""}
  let m_texsize_noise_lq=vec4f(256.,256.,1./256.,1./256.);var m_uv=v.uv${kind === "comp" ? "+.5/params.xy" : ""};let m_uv_orig=v.orig;let m_texsize=vec4f(params.xy,1./params.xy);let m_time=params.z;${aspect}
  ${randomOffset === undefined ? "" : `let m_rand_frame=vec4f(data[${randomOffset}],data[${randomOffset + 1}],data[${randomOffset + 2}],data[${randomOffset + 3}]);`}
  ${q}
@@ -281,7 +299,10 @@ export const motionMapStage: Stage = {
   read: "none",
   format: "rg16float",
   vertices: 32 * 24 * 6,
-  code: bindings + mesh + `@fragment fn fragment(v:V)->@location(0) vec4f{return vec4f(v.uv,0,1);}`,
+  code:
+    bindings +
+    warpMesh(false) +
+    `@fragment fn fragment(v:V)->@location(0) vec4f{return vec4f(v.uv,0,1);}`,
 };
 export const motionNames = [
   "mv_x",

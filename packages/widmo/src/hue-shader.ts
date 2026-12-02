@@ -17,14 +17,39 @@ export function fillHueCorners(time: number, storage: Float32Array, offset: numb
 
 // The native 32 by 24 grid duplicates both center lines to handle the polar-angle seam.
 // Cells on the seam have no area. Draw the 30 by 22 remaining cells directly.
-export const hueVertices = 30 * 22 * 6;
-export const hueMesh = (offset: number) => `
-struct HueVertex {
-  @builtin(position) pos:vec4f, @location(0) uv:vec2f, @location(1) orig:vec2f, @location(2) hue:vec3f
+export const compositeGridVertices = 30 * 22 * 6;
+const compositePolar = `
+fn compositePolar(position:vec2f,grid:vec2u,left:bool,top:bool)->vec2f {
+  let pi=3.141592653589793;
+  let aspect=params.xy/max(params.x,params.y);
+  let p=position*aspect;
+  var angle:f32;
+  if (grid.x==15u && grid.y==11u) {
+    // Each quadrant owns its center vertex and its own angle there.
+    angle=pi*select(select(.25,.75,left),select(1.75,1.25,left),top);
+  } else if (grid.x==15u) {
+    angle=pi*select(.5,1.5,top);
+  } else if (grid.y==11u) {
+    angle=select(select(0.,2.*pi,top),pi,left);
+  } else {
+    angle=atan2(p.y,p.x);
+    if(angle<0.) {angle+=2.*pi;}
+  }
+  return vec2f(length(p)/length(aspect),angle);
 }
-fn hueCorner(corner:u32)->vec3f {
+`;
+
+export const compositeMesh = (offset: number | undefined, polar: boolean) => `
+struct HueVertex {
+  @builtin(position) pos:vec4f, @location(0) uv:vec2f, @location(1) orig:vec2f${offset === undefined ? "" : ", @location(2) hue:vec3f"}${polar ? ", @location(3) polar:vec2f" : ""}
+}
+${polar ? compositePolar : ""}${
+  offset === undefined
+    ? ""
+    : `fn hueCorner(corner:u32)->vec3f {
   let k=${offset}u+corner*3u;
   return vec3f(data[k],data[k+1u],data[k+2u]);
+}`
 }
 @vertex fn vertex(@builtin(vertex_index) id:u32)->HueVertex {
   let cell=vec2u(id/6u%30u,id/6u/30u);
@@ -38,6 +63,6 @@ fn hueCorner(corner:u32)->vec3f {
   let center=2.*vec2f(grid)/vec2f(30,22)-1.;
   let position=center*center*center;
   let uv=position*.5+.5;
-  let hue=mix(mix(hueCorner(1u),hueCorner(0u),uv.x),mix(hueCorner(3u),hueCorner(2u),uv.x),uv.y);
-  return HueVertex(vec4f(position.x,-position.y,0,1),uv,uv+.5/params.xy,hue);
+  ${offset === undefined ? "" : "let hue=mix(mix(hueCorner(1u),hueCorner(0u),uv.x),mix(hueCorner(3u),hueCorner(2u),uv.x),uv.y);"}
+  return HueVertex(vec4f(position.x,-position.y,0,1),uv,uv+.5/params.xy${offset === undefined ? "" : ",hue"}${polar ? ",compositePolar(position,grid,left,top)" : ""});
 }`;

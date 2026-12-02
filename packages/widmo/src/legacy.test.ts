@@ -359,3 +359,23 @@ it("interpolates hue_shader on the composite grid with reproducible corner color
   hue.input.reset?.();
   expect(colors(0)).toEqual(first);
 });
+
+it("interpolates rad and ang over each stage's mesh and shares the composite grid with hue", () => {
+  const source =
+    "[preset00]\nwarp_1=`shader_body {ret=float3(rad,ang,0);}\ncomp_1=`shader_body {ret=";
+  const polar = programmableMilk(source + "float3(ang,rad,0);}");
+  const combined = programmableMilk(source + "hue_shader*rad+ang;}");
+  for (const preset of [polar, combined]) {
+    const warp = preset.stages.find(
+      (stage) => stage.target === "history" && stage.read === "previous",
+    );
+    const comp = preset.stages.at(-1)!;
+    expect(warp?.vertices).toBe(32 * 24 * 6);
+    expect(comp.vertices).toBe(30 * 22 * 6);
+    for (const stage of [warp!, comp]) {
+      expect(stage.code).toContain("let m_rad=v.polar.x");
+      expect(stage.code).toContain("let m_ang=v.polar.y");
+    }
+  }
+  expect(combined.input.storageFloats).toBe(polar.input.storageFloats + 12);
+});
