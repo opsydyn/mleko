@@ -13,7 +13,7 @@ const functions: Readonly<Record<string, string>> = {
   GetBlur3: "sampleBlur3",
   tex2D: "sampleMain",
   ...Object.fromEntries(
-    "abs atan2 cos dot exp floor length max min normalize pow saturate sin smoothstep step sqrt clamp"
+    "abs atan2 cos dot exp floor length lum max min normalize pow saturate sin smoothstep step sqrt clamp"
       .split(" ")
       .map((x) => [x, x]),
   ),

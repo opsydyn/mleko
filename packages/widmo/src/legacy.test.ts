@@ -328,3 +328,12 @@ it("exposes aspect as a four-component viewport uniform in warp and composite sh
   expect(composite?.code).toContain("m_aspect . wzy");
   for (const stage of [warp, composite]) expect(stage?.code).toContain("let m_aspect=");
 });
+
+it("lowers lum with projectM weights, vector promotion and a scalar result", () => {
+  const lower = (expr: string) => translateShader("shader_body {ret=lum(" + expr + ").xxx;}").body;
+  expect(lower("time")).toContain("vec3f(dot(vec3f(m_time),vec3f(0.32,0.49,0.29)))");
+  expect(lower("uv")).toContain("dot(vec3f(m_uv,0.),vec3f(0.32,0.49,0.29))");
+  expect(lower("ret")).toContain("dot(m_ret,vec3f(0.32,0.49,0.29))");
+  expect(lower("texsize")).toContain("dot(m_texsize,vec4f(0.32,0.49,0.29,0.))");
+  for (const expr of ["", "ret,1", "ret,"]) expect(() => lower(expr)).toThrow();
+});

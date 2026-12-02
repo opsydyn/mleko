@@ -115,6 +115,42 @@ test("exposes all four native aspect lanes in both shaders after a live resize",
   }
 });
 
+test("matches native luminance weights and color mixes in warp and composite", async ({ page }) => {
+  await page.addInitScript(observeGpu);
+  await page.goto("/?probe&clock=manual");
+  const status = page.getByRole("status");
+  await expect(status).toHaveText("Ready");
+  await page.addStyleTag({
+    content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}",
+  });
+  await page
+    .getByLabel("MilkDrop preset")
+    .setInputFiles(
+      new URL("../../../verification/fixtures/shader-luminance.milk", import.meta.url).pathname,
+    );
+  await expect(status).toHaveText("Loaded shader-luminance.milk");
+  const adapter = await page.evaluate(() => window.widmoProbe.stats);
+  expect(adapter.adapter).toBeTruthy();
+  expect(adapter.fallback).toBe(false);
+  const frame = PNG.sync.read(await page.locator("canvas").screenshot());
+  expect([frame.width, frame.height]).toEqual([640, 400]);
+  // Native band centers for RGB primaries, mixed colors, and scalar/float2/float4 arguments.
+  const colors = [
+    [82, 125, 74],
+    [105, 123, 140],
+    [70, 116, 124],
+    [74, 82, 125],
+    [140, 105, 123],
+    [124, 70, 116],
+  ];
+  for (const [band, rgb] of colors.entries()) {
+    const x = Math.floor(((band + 0.5) * frame.width) / colors.length);
+    const pixel = 4 * (200 * frame.width + x);
+    for (const [channel, expected] of rgb.entries())
+      expect(Math.abs(frame.data[pixel + channel]! - expected)).toBeLessThanOrEqual(1);
+  }
+});
+
 test("normalizes the blur kernel before writing half-level colors to feedback targets", async ({
   page,
 }) => {

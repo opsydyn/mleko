@@ -28,8 +28,19 @@ export function resolveExpression(
       args.push(expression());
       if (tokens[index] !== ",") break;
       index++;
+      if (tokens[index] === ")") throw new Error("Expected shader argument");
     }
     close();
+    if (name === "lum") {
+      const input = args[0];
+      if (!input || args.length !== 1) throw new Error("lum expects one shader argument");
+      // projectM promotes the shorter vector for dot and fills missing lanes with zero.
+      let color = input.code;
+      if (input.width === 1) color = "vec3f(" + color + ")";
+      if (input.width === 2) color = "vec3f(" + color + ",0.)";
+      const weights = input.width === 4 ? "vec4f(0.32,0.49,0.29,0.)" : "vec3f(0.32,0.49,0.29)";
+      return { code: "dot(" + color + "," + weights + ")", width: 1 };
+    }
     const argumentWidth = Math.max(1, ...args.map((a) => a.width));
     let width = argumentWidth;
     if (name === "dot" || name === "length" || name === "f32") width = 1;

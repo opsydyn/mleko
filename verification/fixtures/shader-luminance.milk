@@ -1,0 +1,17 @@
+MILKDROP_PRESET_VERSION=201
+PSVERSION_WARP=2
+PSVERSION_COMP=2
+[preset00]
+fWaveAlpha=0
+warp_1=`shader_body {
+warp_2=`float3 weights=float3(lum(float3(1,0,0)),lum(float3(0,1,0)),lum(float3(0,0,1)));
+warp_3=`float3 mixed=float3(lum(float3(0.1,0.3,0.8)),lum(float3(0.8,0.4,0.1)),lum(float3(0.5,0.5,0.5)));
+warp_4=`float3 widths=float3(lum(0.25),lum(float2(0.2,0.8)),lum(float4(0.2,0.8,0.1,0.9)));
+warp_5=`ret=lerp(lerp(weights,mixed,step(1.0/6.0,uv_orig.x)),widths,step(2.0/6.0,uv_orig.x));
+warp_6=`}
+comp_1=`shader_body {
+comp_2=`float3 weights=float3(lum(float3(0,0,1)),lum(float3(1,0,0)),lum(float3(0,1,0)));
+comp_3=`float3 mixed=float3(lum(float3(0.5,0.5,0.5)),lum(float3(0.1,0.3,0.8)),lum(float3(0.8,0.4,0.1)));
+comp_4=`float3 widths=float3(lum(float4(0.2,0.8,0.1,0.2)),lum(0.25),lum(float2(0.2,0.8)));
+comp_5=`ret=lerp(GetPixel(uv),lerp(lerp(weights,mixed,step(4.0/6.0,uv.x)),widths,step(5.0/6.0,uv.x)),step(0.5,uv.x));
+comp_6=`}
