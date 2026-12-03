@@ -1,0 +1,10 @@
+MILKDROP_PRESET_VERSION=201
+PSVERSION_COMP=2
+[preset00]
+fWaveAlpha=0
+per_frame_1=q1=.2;q2=.4;q3=.6;q4=.8;
+comp_1=`shader_body {
+comp_2=`_qa=float4(.2,.4,.6,.8);q1=.7;_qa.z=.3;
+comp_3=`rand_preset=float4(.1,.2,.3,.4);
+comp_4=`ret=lerp(min(.65,_qa.xyz),lerp(max(rand_preset.wzy,q3),rand_preset,.25).xyz,step(.5,uv.x));
+comp_5=`}

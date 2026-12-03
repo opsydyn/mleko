@@ -1,3 +1,4 @@
+import { shaderVectors } from "./shader-inputs";
 import { compositeMesh, compositeGridVertices } from "./hue-shader";
 import { milkNoisePixels } from "./milk-noise";
 import { waveformRasterY } from "./shaders";
@@ -77,6 +78,7 @@ export function imageStage(
   wrapOffset?: number,
   hueOffset?: number,
   bandsOffset?: number,
+  presetRandom?: readonly number[],
 ): Stage {
   const body = shaderBody ?? "";
   const polar = /\bm_(?:rad|ang)\b/.test(body);
@@ -113,6 +115,9 @@ export function imageStage(
       : ["bass", "mid", "treb", "bass_att", "mid_att", "treb_att"]
           .map((name, i) => "let m_" + name + "=data[" + (bandsOffset + i) + "];")
           .join("\n");
+  const vectors = Array.from(shaderVectors, ([name, expression]) =>
+    body.includes("m_" + name) ? "var m_" + name + "=" + expression + ";" : "",
+  ).join("");
   const q = Array.from({ length: 32 }, (_, i) => "let m_q" + (i + 1) + "=data[" + i + "];").join(
     "\n",
   );
@@ -128,6 +133,9 @@ export function imageStage(
     vertices: kind === "warp" ? 32 * 24 * 6 : grid ? compositeGridVertices : 3,
     code:
       bindings +
+      (body.includes("packedMatrix2(")
+        ? "fn packedMatrix2(v:vec4f)->mat2x2f{return transpose(mat2x2f(v.xy,v.zw));}"
+        : "") +
       aux +
       (volume
         ? `@group(1) @binding(0) var volumeImage:texture_3d<f32>;
@@ -178,7 +186,7 @@ export function imageStage(
  @fragment fn fragment(v:${vertexType})->@location(0) vec4f {${hueOffset === undefined ? "" : "let m_hue_shader=v.hue;"}${polar ? "let m_rad=v.polar.x;let m_ang=v.polar.y;" : ""}
  ${body.includes("m_texsize_noise_hq") ? "let m_texsize_noise_hq=vec4f(256.,256.,1./256.,1./256.);" : ""}let m_texsize_noise_lq=vec4f(256.,256.,1./256.,1./256.);var m_uv=v.uv${kind === "comp" ? "+.5/params.xy" : ""};let m_uv_orig=v.orig;let m_texsize=vec4f(params.xy,1./params.xy);let m_time=params.z;${aspect}
  ${randomOffset === undefined ? "" : `let m_rand_frame=vec4f(data[${randomOffset}],data[${randomOffset + 1}],data[${randomOffset + 2}],data[${randomOffset + 3}]);`}
- ${q}${bands}
+ ${q}${bands}${vectors}${presetRandom ? "var m_rand_preset=vec4f(" + presetRandom.join(",") + ");" : ""}
  var m_ret=vec3f(0.);${body}
  return vec4f(m_ret,1.);}`),
   };

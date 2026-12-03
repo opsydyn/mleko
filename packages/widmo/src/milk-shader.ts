@@ -1,3 +1,4 @@
+import { shaderVectors } from "./shader-inputs";
 import { resolveExpression, truncate } from "./shader-width";
 
 // Only declarations, assignments, arithmetic and these HLSL intrinsics cross the GPU boundary.
@@ -14,7 +15,7 @@ const functions: Readonly<Record<string, string>> = {
   GetBlur3: "sampleBlur3",
   tex2D: "sampleMain",
   ...Object.fromEntries(
-    "abs atan2 cos dot exp floor length lum max min normalize pow saturate sin tan smoothstep step sqrt clamp"
+    "abs atan2 cos dot exp floor length lum max min normalize pow saturate sign log sin tan smoothstep step sqrt clamp"
       .split(" ")
       .map((x) => [x, x]),
   ),
@@ -69,10 +70,15 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
     "texsize_noise_lq",
     "texsize_noise_hq",
     "rand_frame",
+    "rand_preset",
+    ...shaderVectors.keys(),
     ...Array.from({ length: 32 }, (_, i) => "q" + (i + 1)),
   ]);
   if (stage === "comp") locals.add("hue_shader");
   const widths = new Map([
+    ...Array.from(shaderVectors.keys(), (name): [string, number] => [name, 4]),
+    ...Array.from({ length: 32 }, (_, i): [string, number] => ["q" + (i + 1), 1]),
+    ["rand_preset", 4],
     ["ret", 3],
     ["uv", 2],
   ]);
@@ -97,13 +103,17 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
   const matrices = new Set<string>();
   const scopes: { names: string[]; conditional: boolean }[] = [];
   let allowElse = false;
-  const statements = [...globals, ...bodyStatements].flatMap((statement) => {
+  const expand = (statement: string): string[] => {
     const list = /^(float[1-4]?)\s+([A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)+)$/.exec(statement.trim());
     return list ? list[2]!.split(",").map((name) => list[1] + " " + name.trim()) : [statement];
-  });
+  };
+  const globalDeclarations = globals.flatMap(expand);
+  const statements = [...globalDeclarations, ...bodyStatements.flatMap(expand)];
+  const shadowableGlobals = new Set<string>();
+  let bodyBlock = false;
   if (statements.length > 256) throw new Error("Shader exceeds 256 statements");
-  for (let s of statements) {
-    s = s.trim();
+  for (const [index, statement] of statements.entries()) {
+    let s = statement.trim();
     if (!s) continue;
     const followsIf = allowElse;
     allowElse = false;
@@ -151,7 +161,13 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
     let matrix = false;
     if (decl) {
       const [, t, name, rest] = decl;
-      if (locals.has(name!)) throw new Error("Duplicate shader variable " + name);
+      if (locals.has(name!)) {
+        if (index < globalDeclarations.length || scopes.length || !shadowableGlobals.delete(name!))
+          throw new Error("Duplicate shader variable " + name);
+        if (!bodyBlock) output.push("{");
+        bodyBlock = true;
+      }
+      if (index < globalDeclarations.length) shadowableGlobals.add(name!);
       locals.add(name!);
       scopes.at(-1)?.names.push(name!);
       matrix = t === "float2x2";
@@ -290,6 +306,9 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
       if (t === "float2x2" && tokens[i + 1] === "(") return "matrix2";
       if (tokens[i + 1] === "(" && Object.hasOwn(functions, t) && t !== "tex2D")
         return functions[t]!;
+      if (t === "M_PI") return "3.14159265359";
+      if (t === "M_PI_2") return "6.28318530718";
+      if (t === "M_INV_PI_2") return "0.159154943091895";
       if (locals.has(t) && tokens[i + 1] !== "(") return "m_" + t;
       throw new Error("Unsupported shader symbol " + t);
     }
@@ -297,7 +316,15 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
   }
   if (scopes.length) throw new Error("Unclosed shader scope");
   if (!writes) throw new Error("Shader must assign ret");
-  const code = output.join("\n");
+  if (bodyBlock) output.push("}");
+  let code = output.join("\n");
+  // q1..q32 are aliases of the packed bank lanes, including for local shader writes.
+  if (/\bm__q[a-h]\b|\bm_q\d+ [+*/-]?=(?!=)/.test(code))
+    code = code.replace(/\bm_q(\d+)\b/g, (_, number: string) => {
+      const lane = Number(number) - 1;
+      if (lane < 0 || lane >= 32 || number.startsWith("0")) return "m_q" + number;
+      return "m__q" + "abcdefgh"[lane >> 2] + "." + "xyzw"[lane % 4];
+    });
   const blurLevels = [1, 2, 3].filter((level) => code.includes("sampleBlur" + level + " ("));
   return {
     body: code,

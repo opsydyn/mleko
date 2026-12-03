@@ -1,6 +1,8 @@
 # Original MilkDrop preset compatibility
 
-Echo alpha and orientation equations admitted eleven originals. Six match all five checkpoints. Across 552 originals, **255 match, 140 render with differences and 157 fail import**. [Echo controls and replay](echo-alpha-orientation/RESULTS.md) · [Current corpus ledger](echo-alpha-orientation/corpus.json)
+The shader-input batch reached 45 originals and added ten five-checkpoint matches. Across 552 originals, **265 match, 146 render with differences and 141 fail import**. [Combined controls and replay](shader-inputs/RESULTS.md) · [Current corpus ledger](shader-inputs/corpus.json)
+
+Echo alpha and orientation equations admitted eleven originals. Six match all five checkpoints. Across 552 originals, **255 match, 140 render with differences and 157 fail import**. [Echo controls and replay](echo-alpha-orientation/RESULTS.md) · [Echo alpha and orientation ledger](echo-alpha-orientation/corpus.json)
 
 Video-echo zoom equations admitted five originals. Four match all five checkpoints. Across 552 originals, **249 match, 135 render with differences and 168 fail import**. [Echo controls and replay](echo-zoom/RESULTS.md) · [Echo zoom ledger](echo-zoom/corpus.json)
 

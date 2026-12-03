@@ -1,0 +1,179 @@
+{
+  "baseline": "fec214b",
+  "unitTestsPassed": 411,
+  "hardwareSuite": {
+    "startTime": "2026-12-03T18:18:28.928Z",
+    "duration": 96355.132,
+    "expected": 73,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "originalReplay": {
+    "startTime": "2026-12-03T18:18:07.651Z",
+    "duration": 21007.968,
+    "expected": 10,
+    "skipped": 0,
+    "unexpected": 6,
+    "flaky": 0
+  },
+  "fixtureMetrics": {
+    "shader-inputs": {
+      "1": {
+        "mae": 0.5005026041666667,
+        "changed": 0.0044921875,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "30": {
+        "mae": 0.3484700520833333,
+        "changed": 0.0044921875,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "60": {
+        "mae": 0.3516796875,
+        "changed": 0.0044921875,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "90": {
+        "mae": 0.51700390625,
+        "changed": 0.0044921875,
+        "active": [
+          199889,
+          200032
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "120": {
+        "mae": 0.4656809895833333,
+        "changed": 0.0044921875,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1
+      }
+    },
+    "shader-packed-matrix": {
+      "1": {
+        "mae": 0,
+        "changed": 0,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "30": {
+        "mae": 0,
+        "changed": 0,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "60": {
+        "mae": 0,
+        "changed": 0,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "90": {
+        "mae": 0,
+        "changed": 0,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "120": {
+        "mae": 0,
+        "changed": 0,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1
+      }
+    },
+    "shader-input-writes": {
+      "1": {
+        "mae": 0,
+        "changed": 0,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "30": {
+        "mae": 0,
+        "changed": 0,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "60": {
+        "mae": 0,
+        "changed": 0,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "90": {
+        "mae": 0,
+        "changed": 0,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "120": {
+        "mae": 0,
+        "changed": 0,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1
+      }
+    }
+  },
+  "priorOriginalsWithIdenticalEmittedShaders": 395
+}

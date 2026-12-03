@@ -1,3 +1,4 @@
+import { shaderVectors } from "./shader-inputs";
 // The tokenizer has already checked the shader vocabulary. Preserve arithmetic order
 // and grouping while resolving the component counts used by HLSL conversions.
 interface Value {
@@ -18,6 +19,8 @@ const uniformWidths = new Map([
   ["texsize_noise_lq", 4],
   ["texsize_noise_hq", 4],
   ["rand_frame", 4],
+  ["rand_preset", 4],
+  ...Array.from(shaderVectors.keys(), (key): [string, number] => [key, 4]),
 ]);
 
 export function resolveExpression(
@@ -38,6 +41,8 @@ export function resolveExpression(
     if (name === "sampleVolume" && (args.length !== 1 || args[0]!.width < 3 || args[0]!.matrix))
       throw new Error("Volume sampling requires three coordinates");
     if (name === "matrix2") {
+      if (args.length === 1 && args[0]!.width === 4 && !args[0]!.matrix)
+        return { code: "packedMatrix2(" + args[0]!.code + ")", width: 4, matrix: true };
       if (args.length !== 4 || args.some((a) => a.width !== 1))
         throw new Error("Expected four scalar matrix elements");
       return {
@@ -58,6 +63,8 @@ export function resolveExpression(
       return { code: "((" + a.code + ") * (" + b.code + "))", width: 2 };
     }
     if (args.some((a) => a.matrix)) throw new Error("Unsupported matrix argument");
+    if ((name === "sign" || name === "log") && args.length !== 1)
+      throw new Error(name + " expects one shader argument");
     if (name === "tan" && args.length !== 1)
       throw new Error("tan expects one scalar or vector argument");
     if (name === "lum") {
@@ -84,13 +91,19 @@ export function resolveExpression(
       if (name === "sampleVolume" && i === 0) return truncate(a, 3);
       if (name.startsWith("sample") && i === 0)
         return a.width === 1 ? "vec2f(" + a.code + ")" : truncate(a, 2);
-      // Native clamp selects a common float/vector overload for all three inputs.
-      if (name === "clamp" && a.width < width) {
+      // Native overloads broadcast scalars and fill missing vector lanes with zero.
+      if (
+        (name === "clamp" ||
+          name === "min" ||
+          name === "max" ||
+          (name === "mix" && (i < 2 || a.width > 1))) &&
+        a.width < width
+      ) {
         const padding = a.width === 1 ? "" : ",0.".repeat(width - a.width);
         return "vec" + width + "f(" + a.code + padding + ")";
       }
       if (name === "pow" && a.width > width) return truncate(a, width);
-      return ((name === "mix" && i < 2) || name === "pow") && a.width === 1 && width > 1
+      return name === "pow" && a.width === 1 && width > 1
         ? "vec" + width + "f(" + a.code + ")"
         : a.code;
     });

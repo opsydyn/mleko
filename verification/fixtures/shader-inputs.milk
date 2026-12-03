@@ -1,0 +1,21 @@
+MILKDROP_PRESET_VERSION=201
+PSVERSION_WARP=2
+PSVERSION_COMP=2
+[preset00]
+fWaveAlpha=0
+mv_a=0
+per_frame_1=q1=.11;q2=.22;q3=.33;q4=.44;q29=.51;q30=.62;q31=.73;q32=.84;
+warp_1=`shader_body {
+warp_2=`ret=lerp(rand_preset.xyz,float3(rand_preset.w,_qa.y,_qh.w),step(.25,uv_orig.x));
+warp_3=`}
+comp_1=`shader_body {
+comp_2=`float3 c=lerp(rand_preset.xyz,float3(rand_preset.w,_qa.w,_qh.x),step(.65,uv.x));
+comp_3=`ret=lerp(GetPixel(uv),c,step(.5,uv.x));
+comp_4=`ret=lerp(ret,roam_cos.xyz,step(.25,uv.y));
+comp_5=`ret=lerp(ret,float3(roam_cos.w,roam_sin.xy),step(.4,uv.y));
+comp_6=`ret=lerp(ret,float3(roam_sin.zw,slow_roam_cos.x),step(.5,uv.y));
+comp_7=`ret=lerp(ret,slow_roam_cos.yzw,step(.6,uv.y));
+comp_8=`ret=lerp(ret,slow_roam_sin.xyz,step(.7,uv.y));
+comp_9=`ret=lerp(ret,float3(slow_roam_sin.w,M_PI*M_INV_PI_2,log(M_PI_2)*.25),step(.8,uv.y));
+comp_10=`ret=lerp(ret,0.5+0.4*sign(float3(-.2,0,.3)),step(.9,uv.y));
+comp_11=`}

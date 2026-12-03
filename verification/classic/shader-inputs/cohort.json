@@ -1,0 +1,483 @@
+[
+  {
+    "name": "Milkdrop-Original/Flexi + Geiss - pogo-cubes on tokamak matter [mind over matter remix].milk",
+    "was": "import-error",
+    "now": "diverged",
+    "priorDiagnostic": "Unsupported shader symbol log",
+    "nextDiagnostic": null,
+    "previousPassingFrames": [],
+    "passingFrames": [
+      "1",
+      "30",
+      "60"
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Flexi - age of shading chaos.milk",
+    "was": "import-error",
+    "now": "diverged",
+    "priorDiagnostic": "Unsupported shader symbol M_INV_PI_2",
+    "nextDiagnostic": null,
+    "previousPassingFrames": [],
+    "passingFrames": [
+      "1",
+      "30"
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Flexi - psychenapping.milk",
+    "was": "import-error",
+    "now": "matched",
+    "priorDiagnostic": "Unsupported shader symbol log",
+    "nextDiagnostic": null,
+    "previousPassingFrames": [],
+    "passingFrames": [
+      "1",
+      "30",
+      "60",
+      "90",
+      "120"
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Flexi - working with infinity.milk",
+    "was": "import-error",
+    "now": "matched",
+    "priorDiagnostic": "Duplicate shader variable c",
+    "nextDiagnostic": null,
+    "previousPassingFrames": [],
+    "passingFrames": [
+      "1",
+      "30",
+      "60",
+      "90",
+      "120"
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Forum collaboration thread - second try #4 [Goody(2), Stahlregen (2)].milk",
+    "was": "import-error",
+    "now": "matched",
+    "priorDiagnostic": "Unsupported shader symbol rand_preset",
+    "nextDiagnostic": null,
+    "previousPassingFrames": [],
+    "passingFrames": [
+      "1",
+      "30",
+      "60",
+      "90",
+      "120"
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Geiss + Flexi + Martin - disconnected.milk",
+    "was": "import-error",
+    "now": "import-error",
+    "priorDiagnostic": "Unsupported shader symbol roam_cos",
+    "nextDiagnostic": "Missing preset texture sampler_rand00",
+    "previousPassingFrames": [],
+    "passingFrames": []
+  },
+  {
+    "name": "Milkdrop-Original/Geiss - Explosion 2.milk",
+    "was": "import-error",
+    "now": "import-error",
+    "priorDiagnostic": "Unsupported shader symbol slow_roam_cos",
+    "nextDiagnostic": "Missing preset texture sampler_lichen",
+    "previousPassingFrames": [],
+    "passingFrames": []
+  },
+  {
+    "name": "Milkdrop-Original/Geiss - Explosion 3.milk",
+    "was": "import-error",
+    "now": "import-error",
+    "priorDiagnostic": "Unsupported shader symbol slow_roam_cos",
+    "nextDiagnostic": "Missing preset texture sampler_lichen",
+    "previousPassingFrames": [],
+    "passingFrames": []
+  },
+  {
+    "name": "Milkdrop-Original/Goody - The Shakes.milk",
+    "was": "import-error",
+    "now": "import-error",
+    "priorDiagnostic": "Unsupported shader symbol roam_cos",
+    "nextDiagnostic": "Multiple named images in one shader are unsupported",
+    "previousPassingFrames": [],
+    "passingFrames": []
+  },
+  {
+    "name": "Milkdrop-Original/Hexcollie - Personal Mashup3 [Flexi's portal mix].milk",
+    "was": "import-error",
+    "now": "matched",
+    "priorDiagnostic": "Unsupported shader symbol M_INV_PI_2",
+    "nextDiagnostic": null,
+    "previousPassingFrames": [],
+    "passingFrames": [
+      "1",
+      "30",
+      "60",
+      "90",
+      "120"
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Martin - wire dance.milk",
+    "was": "import-error",
+    "now": "matched",
+    "priorDiagnostic": "Unsupported shader symbol roam_cos",
+    "nextDiagnostic": null,
+    "previousPassingFrames": [],
+    "passingFrames": [
+      "1",
+      "30",
+      "60",
+      "90",
+      "120"
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Stahlregen & AdamFx + Eo.S + Flexi + Geiss + Phat + Rovastar + Zylot - Fractopia Kaleidoscope.milk",
+    "was": "import-error",
+    "now": "import-error",
+    "priorDiagnostic": "Unsupported shader symbol M_INV_PI_2",
+    "nextDiagnostic": "Unsupported shader statement #if 1\n          ang2 += time*0.025",
+    "previousPassingFrames": [],
+    "passingFrames": []
+  },
+  {
+    "name": "Milkdrop-Original/Stahlregen & Eo.S + Geiss + ORB + Phat - Fruitsticks (Flexi-Tex Shader).milk",
+    "was": "import-error",
+    "now": "matched",
+    "priorDiagnostic": "Unsupported shader symbol roam_sin",
+    "nextDiagnostic": null,
+    "previousPassingFrames": [],
+    "passingFrames": [
+      "1",
+      "30",
+      "60",
+      "90",
+      "120"
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Stahlregen + Flexi - gimme color (Bubble Spinner Mix).milk",
+    "was": "import-error",
+    "now": "matched",
+    "priorDiagnostic": "Unsupported shader statement rand_preset = float4(q6,q7,q8,q9)",
+    "nextDiagnostic": null,
+    "previousPassingFrames": [],
+    "passingFrames": [
+      "1",
+      "30",
+      "60",
+      "90",
+      "120"
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Stahlregen + martin + others - Psychedelic Metal Flower.milk",
+    "was": "import-error",
+    "now": "matched",
+    "priorDiagnostic": "Unsupported shader symbol rand_preset",
+    "nextDiagnostic": null,
+    "previousPassingFrames": [],
+    "passingFrames": [
+      "1",
+      "30",
+      "60",
+      "90",
+      "120"
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Stahlregen - Spiral Beats (Fluctuating Flowers).milk",
+    "was": "import-error",
+    "now": "diverged",
+    "priorDiagnostic": "Unsupported shader symbol _qa",
+    "nextDiagnostic": null,
+    "previousPassingFrames": [],
+    "passingFrames": [
+      "1",
+      "30",
+      "120"
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/martin - Geiss - Psychotic Roulette.milk",
+    "was": "import-error",
+    "now": "diverged",
+    "priorDiagnostic": "Unsupported shader symbol M_INV_PI_2",
+    "nextDiagnostic": null,
+    "previousPassingFrames": [],
+    "passingFrames": [
+      "1",
+      "30"
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/martin - Thinking about you.milk",
+    "was": "import-error",
+    "now": "import-error",
+    "priorDiagnostic": "Unsupported shader symbol rand_preset",
+    "nextDiagnostic": "per_frame: Error: Unexpected equation token beat",
+    "previousPassingFrames": [],
+    "passingFrames": []
+  },
+  {
+    "name": "Milkdrop-Original/martin - axon3.milk",
+    "was": "import-error",
+    "now": "import-error",
+    "priorDiagnostic": "Duplicate shader variable dx",
+    "nextDiagnostic": "Unsupported shader statement int anz = 3",
+    "previousPassingFrames": [],
+    "passingFrames": []
+  },
+  {
+    "name": "Milkdrop-Original/martin - dark galaxy.milk",
+    "was": "import-error",
+    "now": "import-error",
+    "priorDiagnostic": "Unsupported shader symbol roam_sin",
+    "nextDiagnostic": "Unsupported shader block while (n <= anz)",
+    "previousPassingFrames": [],
+    "passingFrames": []
+  },
+  {
+    "name": "Milkdrop-Original/martin - deep blue.milk",
+    "was": "import-error",
+    "now": "import-error",
+    "priorDiagnostic": "Duplicate shader variable dx",
+    "nextDiagnostic": "Unsupported shader declaration float2x2 dir",
+    "previousPassingFrames": [],
+    "passingFrames": []
+  },
+  {
+    "name": "Milkdrop-Original/martin - disco mix 1.milk",
+    "was": "import-error",
+    "now": "import-error",
+    "priorDiagnostic": "Unsupported shader symbol rand_preset",
+    "nextDiagnostic": "Unsupported shader symbol >",
+    "previousPassingFrames": [],
+    "passingFrames": []
+  },
+  {
+    "name": "Milkdrop-Original/martin - disco mix 2.milk",
+    "was": "import-error",
+    "now": "import-error",
+    "priorDiagnostic": "Unsupported shader symbol roam_cos",
+    "nextDiagnostic": "Unsupported shader symbol <",
+    "previousPassingFrames": [],
+    "passingFrames": []
+  },
+  {
+    "name": "Milkdrop-Original/martin - disco mix 4.milk",
+    "was": "import-error",
+    "now": "matched",
+    "priorDiagnostic": "Unsupported shader symbol roam_cos",
+    "nextDiagnostic": null,
+    "previousPassingFrames": [],
+    "passingFrames": [
+      "1",
+      "30",
+      "60",
+      "90",
+      "120"
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/martin - fruit machine.milk",
+    "was": "import-error",
+    "now": "import-error",
+    "priorDiagnostic": "Duplicate shader variable uv2",
+    "nextDiagnostic": "Unsupported shader block while (n <= anz)",
+    "previousPassingFrames": [],
+    "passingFrames": []
+  },
+  {
+    "name": "Milkdrop-Original/martin - ghost city.milk",
+    "was": "import-error",
+    "now": "import-error",
+    "priorDiagnostic": "Unsupported shader symbol slow_roam_cos",
+    "nextDiagnostic": "Unsupported shader symbol >",
+    "previousPassingFrames": [],
+    "passingFrames": []
+  },
+  {
+    "name": "Milkdrop-Original/martin - glass corridor.milk",
+    "was": "import-error",
+    "now": "import-error",
+    "priorDiagnostic": "Unsupported shader symbol _qb",
+    "nextDiagnostic": "Unsupported shader symbol >",
+    "previousPassingFrames": [],
+    "passingFrames": []
+  },
+  {
+    "name": "Milkdrop-Original/martin - hardcore mix 2.milk",
+    "was": "import-error",
+    "now": "import-error",
+    "priorDiagnostic": "Unsupported shader symbol _qa",
+    "nextDiagnostic": "Unsupported shader symbol >",
+    "previousPassingFrames": [],
+    "passingFrames": []
+  },
+  {
+    "name": "Milkdrop-Original/martin - liquid gold.milk",
+    "was": "import-error",
+    "now": "import-error",
+    "priorDiagnostic": "Unsupported shader symbol _qa",
+    "nextDiagnostic": "per_frame: Error: Unexpected equation token beat",
+    "previousPassingFrames": [],
+    "passingFrames": []
+  },
+  {
+    "name": "Milkdrop-Original/martin - moonlight splash.milk",
+    "was": "import-error",
+    "now": "import-error",
+    "priorDiagnostic": "Unsupported shader symbol _qa",
+    "nextDiagnostic": "Unsupported shader statement int anz = 4",
+    "previousPassingFrames": [],
+    "passingFrames": []
+  },
+  {
+    "name": "Milkdrop-Original/martin - move this body.milk",
+    "was": "import-error",
+    "now": "import-error",
+    "priorDiagnostic": "Duplicate shader variable uv2",
+    "nextDiagnostic": "Unsupported shader block while (n <= anz)",
+    "previousPassingFrames": [],
+    "passingFrames": []
+  },
+  {
+    "name": "Milkdrop-Original/martin - mucus cervix.milk",
+    "was": "import-error",
+    "now": "import-error",
+    "priorDiagnostic": "Unsupported shader symbol roam_cos",
+    "nextDiagnostic": "Unsupported shader block while (n <= anz)",
+    "previousPassingFrames": [],
+    "passingFrames": []
+  },
+  {
+    "name": "Milkdrop-Original/martin - neon space ps2.milk",
+    "was": "import-error",
+    "now": "import-error",
+    "priorDiagnostic": "Unsupported shader symbol rand_preset",
+    "nextDiagnostic": "Unsupported shader statement int anz = 2",
+    "previousPassingFrames": [],
+    "passingFrames": []
+  },
+  {
+    "name": "Milkdrop-Original/martin - neon space ps3.milk",
+    "was": "import-error",
+    "now": "import-error",
+    "priorDiagnostic": "Unsupported shader symbol rand_preset",
+    "nextDiagnostic": "Unsupported shader statement int anz = 4",
+    "previousPassingFrames": [],
+    "passingFrames": []
+  },
+  {
+    "name": "Milkdrop-Original/martin - night in the forest.milk",
+    "was": "import-error",
+    "now": "import-error",
+    "priorDiagnostic": "Unsupported shader symbol sign",
+    "nextDiagnostic": "Unsupported shader statement int n = 1",
+    "previousPassingFrames": [],
+    "passingFrames": []
+  },
+  {
+    "name": "Milkdrop-Original/martin - organic light.milk",
+    "was": "import-error",
+    "now": "diverged",
+    "priorDiagnostic": "Unsupported shader symbol roam_cos",
+    "nextDiagnostic": null,
+    "previousPassingFrames": [],
+    "passingFrames": []
+  },
+  {
+    "name": "Milkdrop-Original/martin - pendulum in brass ps3.milk",
+    "was": "import-error",
+    "now": "import-error",
+    "priorDiagnostic": "Unsupported shader symbol sign",
+    "nextDiagnostic": "Unsupported shader symbol >",
+    "previousPassingFrames": [],
+    "passingFrames": []
+  },
+  {
+    "name": "Milkdrop-Original/martin - reflections on black tiles.milk",
+    "was": "import-error",
+    "now": "matched",
+    "priorDiagnostic": "Unsupported shader symbol _qa",
+    "nextDiagnostic": null,
+    "previousPassingFrames": [],
+    "passingFrames": [
+      "1",
+      "30",
+      "60",
+      "90",
+      "120"
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/martin - satellite view.milk",
+    "was": "import-error",
+    "now": "import-error",
+    "priorDiagnostic": "Unsupported shader symbol roam_sin",
+    "nextDiagnostic": "Unsupported shader block while (n <= anz)",
+    "previousPassingFrames": [],
+    "passingFrames": []
+  },
+  {
+    "name": "Milkdrop-Original/martin - sparky caleidoscope.milk",
+    "was": "import-error",
+    "now": "import-error",
+    "priorDiagnostic": "Unsupported shader symbol roam_cos",
+    "nextDiagnostic": "Unsupported shader declaration float2x2 rota = float2x2(.7,.7,-.7,.7)",
+    "previousPassingFrames": [],
+    "passingFrames": []
+  },
+  {
+    "name": "Milkdrop-Original/martin - sunset over the river.milk",
+    "was": "import-error",
+    "now": "import-error",
+    "priorDiagnostic": "Unsupported shader symbol sign",
+    "nextDiagnostic": "Unsupported shader statement int n = 1",
+    "previousPassingFrames": [],
+    "passingFrames": []
+  },
+  {
+    "name": "Milkdrop-Original/martin - the Dome ps2.milk",
+    "was": "import-error",
+    "now": "import-error",
+    "priorDiagnostic": "Unsupported shader symbol rand_preset",
+    "nextDiagnostic": "per_frame: Error: Unexpected equation token beat",
+    "previousPassingFrames": [],
+    "passingFrames": []
+  },
+  {
+    "name": "Milkdrop-Original/martin - the Dome ps3.milk",
+    "was": "import-error",
+    "now": "import-error",
+    "priorDiagnostic": "Unsupported shader symbol rand_preset",
+    "nextDiagnostic": "per_frame: Error: Unexpected equation token beat",
+    "previousPassingFrames": [],
+    "passingFrames": []
+  },
+  {
+    "name": "Milkdrop-Original/martin - the beast.milk",
+    "was": "import-error",
+    "now": "diverged",
+    "priorDiagnostic": "Duplicate shader variable dx",
+    "nextDiagnostic": null,
+    "previousPassingFrames": [],
+    "passingFrames": [
+      "1"
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/martin - violet flash.milk",
+    "was": "import-error",
+    "now": "import-error",
+    "priorDiagnostic": "Unsupported shader symbol _qa",
+    "nextDiagnostic": "Unsupported shader statement int anz = 4",
+    "previousPassingFrames": [],
+    "passingFrames": []
+  }
+]

@@ -28,3 +28,10 @@ it("rejects invalid tangent argument counts before GPU preparation", () => {
       "tan expects one scalar or vector argument",
     );
 });
+
+it("retains four lanes for packed Q banks, preset randomness and roaming shader inputs", () => {
+  for (const name of ["_qa", "_qh", "rand_preset", "roam_cos", "slow_roam_sin"]) {
+    const { body } = translateShader("shader_body { ret=" + name + "; }");
+    expect(body).toContain(".xyz");
+  }
+});

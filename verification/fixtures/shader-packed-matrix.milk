@@ -1,0 +1,11 @@
+MILKDROP_PRESET_VERSION=201
+PSVERSION_COMP=2
+[preset00]
+fWaveAlpha=0
+per_frame_1=q1=.1;q2=.3;q3=.5;q4=.7;
+comp_1=`float3 sampleColor;
+comp_2=`shader_body {
+comp_3=`float2 sampleColor=mul(float2(0.2,0.8),float2x2(_qa));
+comp_4=`float2 other=mul(float2x2(_qa),float2(0.2,0.8));
+comp_5=`ret=lerp(float3(sampleColor,other.x),float3(other,sampleColor.y),step(.5,uv.x));
+comp_6=`}

@@ -69,3 +69,15 @@ replace('MilkdropPreset/MilkdropPreset.cpp', echo_clamp,
             rawEchoZoom, *m_perFrameContext.echo_zoom, static_cast<float>(m_state.videoEchoZoom));
         std::fflush(trace);
     }''')
+
+# Opt-in trace for comparing native overload selection with Widmo's WGSL lowering.
+replace('MilkdropPreset/MilkdropShader.cpp',
+        '    // Now we have GLSL source for the preset shader program (hopefully it\'s valid!)',
+        '''    if (const char* directory = std::getenv("WIDMO_SHADER_DUMP")) {
+        const auto path = std::string(directory) + "/" +
+                          (m_type == ShaderType::WarpShader ? "warp.glsl" : "comp.glsl");
+        auto* output = std::fopen(path.c_str(), "w");
+        if (!output) std::abort();
+        std::fputs(generator.GetResult(), output);
+        if (std::fclose(output)) std::abort();
+    }''')

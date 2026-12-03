@@ -91,6 +91,17 @@ export function programmableMilk(
     // Four random matrices consume three rotation and three translation draws each.
     for (let i = 0; i < 24; i++) drawRandom();
   }
+  // Each native shader constructor starts with four values, then initializes 20 matrices.
+  function presetVector() {
+    const lanes = Array.from({ length: 4 }, () => Math.fround((drawRandom() % 7381) / 7380));
+    for (let i = 0; i < 180; i++) drawRandom();
+    return lanes;
+  }
+  const wantsWarpVector = warpShader?.body.includes("m_rand_preset");
+  const wantsCompVector = compShader?.body.includes("m_rand_preset");
+  const warpVector =
+    warpShader && (wantsWarpVector || wantsCompVector) ? presetVector() : undefined;
+  const compVector = wantsCompVector ? presetVector() : undefined;
   const wrapOffset = /\bwrap\s*=/i.test(preset.text("per_frame").replace(/\/\/[^\n]*/g, ""))
     ? randomOffset + (usesRandom ? 8 : 0)
     : undefined;
@@ -119,6 +130,7 @@ export function programmableMilk(
       wrapOffset,
       undefined,
       bandsOffset,
+      wantsWarpVector ? warpVector : undefined,
     ),
     warpToHistory,
     ...(hasMotion ? [motionMapStage] : []),
@@ -140,6 +152,7 @@ export function programmableMilk(
           undefined,
           hueOffset,
           bandsOffset,
+          compVector,
         )
       : classicDisplay(v),
   ];
