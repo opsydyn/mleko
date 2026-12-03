@@ -1,0 +1,371 @@
+[
+  {
+    "name": "Milkdrop-Original/Benski - Atom Smasher.milk",
+    "sha256": "ce818a1d13c01b2dcd3710a08d8408dcc8fd127652c9ea09fac52d9023692723",
+    "priorDiagnostic": "shape_3_per_frame: Error: Unsupported animated parameter sides",
+    "outcome": "import-error",
+    "nextDiagnostic": "Unsupported shader declaration sampler2D sampler_fw_lichen"
+  },
+  {
+    "name": "Milkdrop-Original/Eo.S. - dark side of the moon (plus a few more hits and a pill).milk",
+    "sha256": "2abc66ee5389d09252ef6c0c11827dd3b66ecf312544ab85ba18f4dca2b6fef5",
+    "priorDiagnostic": "shape_3_per_frame: Error: Unsupported animated parameter additive",
+    "outcome": "matched",
+    "passingFrames": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Eo.S. - heater core C_Phat's_class + sparks_mix.milk",
+    "sha256": "0d8f66ce74d97537aaccda906a38c78866e57730828721d11a89d0e6d1bda6f7",
+    "priorDiagnostic": "shape_1_per_frame: Error: Unsupported animated parameter sides",
+    "outcome": "diverged",
+    "passingFrames": [
+      1,
+      30,
+      60
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Hexcollie - Personal Mashup3 [Flexi's portal mix].milk",
+    "sha256": "1edfc8127861a52b318aacc6f5868cc887c23c5951bb92370065cf04ae6c803f",
+    "priorDiagnostic": "shape_0_per_frame: Error: Unsupported animated parameter sides",
+    "outcome": "import-error",
+    "nextDiagnostic": "Unsupported shader symbol M_INV_PI_2"
+  },
+  {
+    "name": "Milkdrop-Original/Reenen Geiss - Soft Triple Feedback.milk",
+    "sha256": "4078c1a2c70a7c219050c336e5cb71087f4701c109aa1a32c702422e804b6bf4",
+    "priorDiagnostic": "shape_0_per_frame: Error: Unsupported animated parameter sides",
+    "outcome": "matched",
+    "passingFrames": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Reenen Geiss - Triple Feedback_phat_edit.milk",
+    "sha256": "4d54d3fa3b6befccc300826459a467d6ac0b286085188cbad1adb7874e22b34a",
+    "priorDiagnostic": "shape_0_per_frame: Error: Unsupported animated parameter sides",
+    "outcome": "matched",
+    "passingFrames": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Rovastar & Loadus + Zylot - FractalDrop (Spark Machine v2.0).milk",
+    "sha256": "855943ce846298352e4ea14628422dda6f53b0904ae144e567f896ffeeef896d",
+    "priorDiagnostic": "shape_0_per_frame: Error: Unsupported animated parameter additive",
+    "outcome": "import-error",
+    "nextDiagnostic": "per_pixel: Error: Unexpected equation token &"
+  },
+  {
+    "name": "Milkdrop-Original/Rovastar & Loadus - FractalDrop (Active Sparks Mix).milk",
+    "sha256": "b34d20a3ba53cc266dcae809e38dc54e3ee9fb8ad78365878e0e5f65e9c1505a",
+    "priorDiagnostic": "shape_0_per_frame: Error: Unsupported animated parameter additive",
+    "outcome": "matched",
+    "passingFrames": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Rovastar + Flexi + Loadus + Geiss - Tone-mapped FractalDrop 4 [moebius edit].milk",
+    "sha256": "b3a73eecef064e75a76f03fcb1ce2293d268060b673063292016a1940d547436",
+    "priorDiagnostic": "shape_0_per_frame: Error: Unsupported animated parameter additive",
+    "outcome": "matched",
+    "passingFrames": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Rovastar + Loadus + Geiss - FractalDrop (Spinning Mix).milk",
+    "sha256": "975f86ba5d20ec06074f1810b726ab7c619182b7f84da2f272e881c7984feba0",
+    "priorDiagnostic": "shape_0_per_frame: Error: Unsupported animated parameter additive",
+    "outcome": "import-error",
+    "nextDiagnostic": "Unsupported shader statement const float mipbias = 0"
+  },
+  {
+    "name": "Milkdrop-Original/Rovastar + Loadus + Geiss - FractalDrop (Triple Mix).milk",
+    "sha256": "69393d5c969d9c5a24df5d37cae73f0e1f6ad971339e17a607e310f7940c264f",
+    "priorDiagnostic": "shape_0_per_frame: Error: Unsupported animated parameter additive",
+    "outcome": "matched",
+    "passingFrames": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Rovastar + Loadus + Geiss - Tone-mapped FractalDrop 7c.milk",
+    "sha256": "7b2c6e7c8d963b7731f84120010e0636650c7cd6e1df131b335b01677ae80df4",
+    "priorDiagnostic": "shape_0_per_frame: Error: Unsupported animated parameter additive",
+    "outcome": "matched",
+    "passingFrames": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Rovastar - Altars Of Harlequin's Madness (Dark Disorder Mix).milk",
+    "sha256": "83145d2922a59c7d869e05f3565027f926babd533398ee8a8f3ea361c497356d",
+    "priorDiagnostic": "shape_2_per_frame: Error: Unsupported animated parameter sides",
+    "outcome": "import-error",
+    "nextDiagnostic": "per_frame: Error: Unsupported animated parameter solarize"
+  },
+  {
+    "name": "Milkdrop-Original/Rovastar - Tripmaker (Space Trip Mix).milk",
+    "sha256": "2de449c02334120317b59d728340b276eb0fff6d84703e59fcde0c7125c4570a",
+    "priorDiagnostic": "shape_0_per_frame: Error: Unsupported animated parameter additive",
+    "outcome": "diverged",
+    "passingFrames": [
+      1
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Rovastar - Tripmaker.milk",
+    "sha256": "28b24efeda8f95a1261a8da5ba5f0008421dff06a93559cf147c590820cc3f35",
+    "priorDiagnostic": "shape_0_per_frame: Error: Unsupported animated parameter additive",
+    "outcome": "matched",
+    "passingFrames": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Rozzor & Unchained - Scientifically Shapely.milk",
+    "sha256": "6a5e8a298ebf8b22c4c28ee9e05ad8e29ba93ea601b89dad63e0dc5049a3b60e",
+    "priorDiagnostic": "shape_0_per_frame: Error: Unsupported animated parameter sides",
+    "outcome": "matched",
+    "passingFrames": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Stahlregen & Aderrasi + Flexi + Rovastar - Fractal Twist (A feat. hexcollie).milk",
+    "sha256": "7135c9276fd3dfda17f2709aa29e8176a9bc1c84e9d5a7aef49ef0f0b2eb92a0",
+    "priorDiagnostic": "shape_2_per_frame: Error: Unsupported animated parameter sides",
+    "outcome": "diverged",
+    "passingFrames": [
+      1,
+      30,
+      90,
+      120
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Unchained - Scientific Shapes 2.milk",
+    "sha256": "1448252924d569c9823d8b4c36b54a69bf461479462dcac07ff46337fbc97791",
+    "priorDiagnostic": "shape_0_per_frame: Error: Unsupported animated parameter sides",
+    "outcome": "matched",
+    "passingFrames": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Unchained vs Rovastar vs Zylot - Tripmaker (Trip Machine v3).milk",
+    "sha256": "bcbdf04e442bbad15cc2fdf7288e66dea2e6287e420548487d1de96e3795ad38",
+    "priorDiagnostic": "shape_0_per_frame: Error: Unsupported animated parameter additive",
+    "outcome": "import-error",
+    "nextDiagnostic": "per_pixel: Error: Unexpected equation token &"
+  },
+  {
+    "name": "Milkdrop-Original/Unchained vs Rovastar vs Zylot - Tripmaker (Trip machine).milk",
+    "sha256": "6fb9ee3df8754988e25795b3f85e5862461599dc5009e569187fa47ce472a9dd",
+    "priorDiagnostic": "shape_0_per_frame: Error: Unsupported animated parameter additive",
+    "outcome": "matched",
+    "passingFrames": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/martin - Thinking about you.milk",
+    "sha256": "105bbc02b96d84e02cd4fe46a63a74403467a2d591b620a6040943b9286de0c9",
+    "priorDiagnostic": "shape_1_per_frame: Error: Unsupported animated parameter textured",
+    "outcome": "import-error",
+    "nextDiagnostic": "Unsupported shader symbol rand_preset"
+  },
+  {
+    "name": "Milkdrop-Original/martin - disco mix 1.milk",
+    "sha256": "2a10984a991bf01c4a7188413aa5eaee941165a1f4a6311b6892d25bf7d3be8d",
+    "priorDiagnostic": "shape_1_per_frame: Error: Unsupported animated parameter textured",
+    "outcome": "import-error",
+    "nextDiagnostic": "Unsupported shader symbol rand_preset"
+  },
+  {
+    "name": "Milkdrop-Original/martin - electric pool.milk",
+    "sha256": "7ddfa27a0f9c15376d7e02e09ea1045002206e64af189d42d3ef8e326aeace8e",
+    "priorDiagnostic": "shape_0_per_frame: Error: Unsupported animated parameter textured",
+    "outcome": "import-error",
+    "nextDiagnostic": "Unsupported shader symbol %"
+  },
+  {
+    "name": "Milkdrop-Original/martin - foggy notion.milk",
+    "sha256": "6ff83ccd0bd725b8f2c12e02e35919f57356900e2835de9f1dcba8a5ed4c7b3f",
+    "priorDiagnostic": "shape_1_per_frame: Error: Unsupported animated parameter textured",
+    "outcome": "import-error",
+    "nextDiagnostic": "Unsupported shader statement int anz = 2"
+  },
+  {
+    "name": "Milkdrop-Original/martin - fruit machine.milk",
+    "sha256": "323935343c1167c7d16cb39810dfa0435738493d602b54cf8e373ce87533ac1f",
+    "priorDiagnostic": "shape_1_per_frame: Error: Unsupported animated parameter textured",
+    "outcome": "import-error",
+    "nextDiagnostic": "Unsupported shader symbol tan"
+  },
+  {
+    "name": "Milkdrop-Original/martin - girlie affairs.milk",
+    "sha256": "323e1fca1795c6d49f147ff42d4f1a7dde829bc1ca4e6f9012cfb78fdc677c3d",
+    "priorDiagnostic": "shape_0_per_frame: Error: Unsupported animated parameter textured",
+    "outcome": "import-error",
+    "nextDiagnostic": "Unsupported shader statement int anz = 6"
+  },
+  {
+    "name": "Milkdrop-Original/martin - golden mirror.milk",
+    "sha256": "2747737feb4e5cd7d9172443b317af484d6d4979c3afeaec2552d588676e88f5",
+    "priorDiagnostic": "shape_1_per_frame: Error: Unsupported animated parameter textured",
+    "outcome": "import-error",
+    "nextDiagnostic": "Unsupported shader symbol tan"
+  },
+  {
+    "name": "Milkdrop-Original/martin - ludicrous speed.milk",
+    "sha256": "dc42cab5b68c1a7a9ef519b3f6ef4306b8477785d142d27d0a6359ad51be185e",
+    "priorDiagnostic": "shape_0_per_frame: Error: Unsupported animated parameter textured",
+    "outcome": "import-error",
+    "nextDiagnostic": "Unsupported shader statement int k2 = int(q29)"
+  },
+  {
+    "name": "Milkdrop-Original/martin - sparky caleidoscope.milk",
+    "sha256": "64f944e3688e8e3714b1ef904e91b8c301af7a85356d629db5d5ffaa3d217080",
+    "priorDiagnostic": "shape_1_per_frame: Error: Unsupported animated parameter textured",
+    "outcome": "import-error",
+    "nextDiagnostic": "Unsupported shader symbol tan"
+  },
+  {
+    "name": "Milkdrop-Original/martin - violet flash.milk",
+    "sha256": "d9394996510c036da17102b5d56f97ab75e7095f26154ee373fdfc549fc7c62e",
+    "priorDiagnostic": "shape_0_per_frame: Error: Unsupported animated parameter textured",
+    "outcome": "import-error",
+    "nextDiagnostic": "Unsupported shader symbol tan"
+  },
+  {
+    "name": "Milkdrop-Original/phat + Eo.S. - 2ct2V5.milk",
+    "sha256": "292f46b473787d7dc10e1bcfdffa46175d116b79eca66d99b43106e440f533e5",
+    "priorDiagnostic": "shape_1_per_frame: Error: Unsupported animated parameter sides",
+    "outcome": "diverged",
+    "passingFrames": [
+      1,
+      90
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/phat + Eo.S. - 2ct2V6.milk",
+    "sha256": "93703c364926f7f969f1f0420e8546452fbf919c74baaa661c8410bd97b646eb",
+    "priorDiagnostic": "shape_1_per_frame: Error: Unsupported animated parameter sides",
+    "outcome": "matched",
+    "passingFrames": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/phat + Eo.S. - PeopleWhoEatAcid_phatColoursV2.milk",
+    "sha256": "884d1d109a98b7cf4e214da609584b5c5e1c7a2091d51bd3e011a3090754797c",
+    "priorDiagnostic": "shape_1_per_frame: Error: Unsupported animated parameter sides",
+    "outcome": "import-error",
+    "nextDiagnostic": "per_frame: Error: Unsupported animated parameter echo_zoom"
+  },
+  {
+    "name": "Milkdrop-Original/phat + Eo.S. - TesellatingFractal_Mix3.milk",
+    "sha256": "5aa6f803c455f3d6215f3bebf5279b9f719fc881523b69cf62cc04ab1d35d464",
+    "priorDiagnostic": "shape_1_per_frame: Error: Unsupported animated parameter sides",
+    "outcome": "diverged",
+    "passingFrames": [
+      1
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/phat_It'sJustNumbers_remix3.milk",
+    "sha256": "3139febe8f3d7a82680f49ca5abf3d6a9e505f1325c4d905c57590eb4a9698e6",
+    "priorDiagnostic": "shape_1_per_frame: Error: Unsupported animated parameter sides",
+    "outcome": "matched",
+    "passingFrames": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/shifter - swarm.milk",
+    "sha256": "f879d5b08c4f3d2af47df92b852f9117fe12b2664f55a3fb87288748b563a080",
+    "priorDiagnostic": "shape_0_per_frame: Error: Unsupported animated parameter sides",
+    "outcome": "matched",
+    "passingFrames": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/yin - 300 - Daydreamer.milk",
+    "sha256": "9bc219b919adfb9dd1a96dd4e1601d3a19f1742c19c93ffddb3e09de4f9df6d8",
+    "priorDiagnostic": "shape_0_per_frame: Error: Unsupported animated parameter sides",
+    "outcome": "diverged",
+    "passingFrames": [
+      1,
+      30
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/yin - 315 - Ocean of Light (yo im peakin yo Eo.S.-Phat).milk",
+    "sha256": "5422ca03cba5950c8d3daa5ec14bcc53885bdbbb0d6d8698f8a8aa276042d26b",
+    "priorDiagnostic": "shape_2_per_frame: Error: Unsupported animated parameter additive",
+    "outcome": "import-error",
+    "nextDiagnostic": "per_frame: Error: Unsupported animated parameter darken"
+  }
+]

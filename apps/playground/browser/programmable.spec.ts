@@ -607,6 +607,7 @@ const manifest = process.env.WIDMO_MILK_CORPUS;
   }[];
   if (manifest && !external.length) throw new Error("Empty preset comparison manifest");
   const retained = [
+    ["animated-shape-instances", "animated-shapes"],
     ["echo-circle", "circle"],
     ["vector-grid", "vectors"],
     ["blur-pyramid", "blur-levels"],
@@ -898,3 +899,76 @@ for (const fixture of [
       }
     },
   );
+
+test("alternates shape instance draws without allocating new GPU resources", async ({ page }) => {
+  await page.addInitScript(observeGpu);
+  await page.goto("/?probe&clock=manual");
+  const status = page.getByRole("status");
+  await expect(status).toHaveText("Ready");
+  await page.addStyleTag({
+    content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}",
+  });
+  await page
+    .getByLabel("MilkDrop preset")
+    .setInputFiles(
+      new URL("../../../verification/fixtures/animated-shape-instances.milk", import.meta.url)
+        .pathname,
+    );
+  await expect(status).toHaveText("Loaded animated-shape-instances.milk");
+  const resources = () => page.evaluate(() => ({ ...window.widmoProbe.stats }));
+  const initial = await resources();
+  expect(initial.fallback).toBe(false);
+  const expected = [
+    [
+      [171, 68, 139],
+      [171, 68, 139],
+      [38, 51, 89],
+      [171, 68, 139],
+    ],
+    [
+      [98, 141, 99],
+      [135, 28, 60],
+      [98, 140, 99],
+      [65, 25, 49],
+    ],
+    [
+      [111, 96, 70],
+      [240, 72, 139],
+      [58, 89, 50],
+      [101, 52, 66],
+    ],
+    [
+      [110, 153, 102],
+      [169, 28, 60],
+      [137, 142, 99],
+      [104, 25, 49],
+    ],
+  ];
+  for (const [i, samples] of expected.entries()) {
+    await page.evaluate((n) => {
+      while (window.widmoGraph.stats().tick < n) window.widmoGraph.step();
+    }, i + 1);
+    const image = PNG.sync.read(await page.locator("canvas").screenshot());
+    for (const [j, [x, y]] of (
+      [
+        [320, 200],
+        [230, 200],
+        [400, 200],
+        [320, 90],
+      ] as const
+    ).entries()) {
+      const offset = 4 * (640 * y + x);
+      for (let c = 0; c < 3; c++)
+        expect
+          .soft(
+            Math.abs(image.data[offset + c]! - samples[j]![c]!),
+            `frame ${i + 1} pixel ${x},${y}`,
+          )
+          .toBeLessThanOrEqual(1);
+    }
+  }
+  await page.evaluate(() => {
+    while (window.widmoGraph.stats().tick < 240) window.widmoGraph.step();
+  });
+  expect(await resources()).toEqual(initial);
+});

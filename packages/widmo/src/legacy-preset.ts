@@ -90,13 +90,17 @@ export function legacyPreset(source: string) {
         remainingOperations -= cost;
         if (remainingOperations < 0)
           throw new Error("Preset exceeds the per-frame equation budget");
-        const unsupported = key.startsWith("shape_")
-          ? /^(?:sides|textured|thickoutline|additive|num_inst)$/
-          : key.startsWith("wave_")
-            ? /^samples$/
-            : /^(?:wave_(?!r$|g$|b$|a$|x$|y$|brighten$|mystery$)\w+|echo_\w+|blur[123]_\w+|gamma|invert|brighten|darken|solarize)$/;
+        const writes = new Set<string>();
+        const unsupported = /^shape_\d_per_frame$/.test(key)
+          ? /^(?:thickoutline|num_inst)$/
+          : key.startsWith("shape_")
+            ? /^(?:sides|textured|thickoutline|additive|num_inst)$/
+            : key.startsWith("wave_")
+              ? /^samples$/
+              : /^(?:wave_(?!r$|g$|b$|a$|x$|y$|brighten$|mystery$)\w+|echo_\w+|blur[123]_\w+|gamma|invert|brighten|darken|solarize)$/;
         for (const assignment of clean.split(";")) {
           const name = /^\s*(\w+)\s*=/.exec(assignment)?.[1];
+          if (name) writes.add(name.toLowerCase());
           if (
             name &&
             (unsupported.test(name.toLowerCase()) ||
@@ -104,7 +108,7 @@ export function legacyPreset(source: string) {
           )
             throw new Error("Unsupported animated parameter " + name);
         }
-        return compileEquations(code, random.next);
+        return Object.assign(compileEquations(code, random.next), { writes });
       } catch (e) {
         throw new Error(key + ": " + String(e));
       }

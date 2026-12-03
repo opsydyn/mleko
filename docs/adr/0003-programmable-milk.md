@@ -119,3 +119,11 @@ MilkDrop blended passes opt into the generic stage setting `alphaBlend: "match-c
 The fixed-function warp attenuates RGB by decay and carries sampled alpha into the destination. A custom warp returns its computed RGB with opaque alpha, as in the native shader wrapper. A fixed-warp control retains 64 and 80 levels across consecutive frames.
 
 The two black shapes in the programmable-warp feedback regression write alpha on frame 2. The next warp reads the stored alpha into visible RGB. The native M4 Pro reference produces 191 levels under the ordinary shape and 207 where the additive shape overlaps. [Qualification and corpus replay](../../verification/classic/feedback-alpha/RESULTS.md)
+
+## Animated custom-shape draws
+
+For a shape with per-frame assignments to `sides`, `additive` or `textured`, Widmo evaluates the equations separately for each instance. It restores the shape’s initial T registers, truncates side counts and clamps them to 3–100. It truncates each blend or texture flag before testing for a nonzero value. Native projectM applies those rules in `ShapePerFrameContext::LoadStateVariables` and `CustomShape::Draw`.
+
+The composition declares only the fill and outline variants that the equations can select. For each instance, the fill and its outline precede the next instance. Instances share immutable stage objects. The generic host prepares each distinct stage once and records each occurrence’s index during reconciliation. Its optional vertex range selects a preallocated slice of frame storage and supplies the current draw count. A zero-count overlay can be omitted once history is initialized. Side changes therefore use the existing buffer and mode changes select an already prepared pipeline.
+
+Static shapes keep their packed geometry. Animated sides reserve room for 100 sides per instance within the existing geometry budget. The overlap fixture combines different shape modes in one slot, reads previous-frame alpha in the warp, and measures GPU resource creation across 240 frames. [Native images and corpus replay](../../verification/classic/animated-shapes/RESULTS.md)

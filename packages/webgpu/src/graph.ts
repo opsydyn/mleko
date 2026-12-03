@@ -29,6 +29,11 @@ export interface Stage extends Attachment {
   readonly alphaBlend?: "match-color" | "replace";
   readonly vertices: number | ((width: number) => number);
   readonly instances?: number;
+  /** Repeated uses of this stage address consecutive vertex ranges in scene order. */
+  readonly vertexRange?: {
+    readonly stride: number;
+    readonly count: (storage: Float32Array, occurrence: number) => number;
+  };
 }
 export function auxiliaryTargets(stage: Attachment): readonly Intermediate[] {
   return typeof stage.auxiliary === "string" ? [stage.auxiliary] : (stage.auxiliary ?? []);

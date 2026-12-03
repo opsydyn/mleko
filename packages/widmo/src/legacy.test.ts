@@ -491,3 +491,23 @@ it("resolves constant vector lanes and validates discarded arithmetic", () => {
   );
   expect(() => translateShader("shader_body {1-host();ret=0;}")).toThrow();
 });
+
+it("resets shape t registers for each instance and clamps animated sides to 3..100", () => {
+  const scene = programmableMilk(
+    [
+      "[preset00]",
+      "fWaveAlpha=0",
+      "shapecode_0_enabled=1",
+      "shapecode_0_num_inst=3",
+      "shape_0_init1=t1=4;",
+      "shape_0_per_frame1=t1=t1+1; sides=if(equal(instance,0),200,if(equal(instance,1),-4,t1));",
+    ].join("\n"),
+  );
+  const buffers = new Float32Array(scene.input.storageFloats);
+  const uniforms = new Float32Array(scene.input.uniformFloats ?? 16);
+  const fill = scene.stages.find((stage) => stage.vertexRange)!.vertexRange!;
+  for (const tick of [0, 1, 2]) {
+    scene.input.fill(tick, 640, 400, uniforms, buffers);
+    expect([0, 1, 2].map((i) => fill.count(buffers, i))).toEqual([300, 9, 15]);
+  }
+});

@@ -350,7 +350,9 @@ export function texturedShapeStage(
   sides: number,
   instances: number,
   additive: boolean,
+  variableSides = false,
 ): Stage {
+  const sideCount = variableSides ? "u32(data[settings+2u])" : sides + "u";
   return {
     target: "history",
     read: "previous",
@@ -364,8 +366,8 @@ export function texturedShapeStage(
   struct ShapeVertex{@builtin(position) pos:vec4f,@location(0) color:vec4f,@location(1) uv:vec2f}
   @vertex fn vertex(@builtin(vertex_index) id:u32)->ShapeVertex{
    let k=${start}u+id*6u;let settings=${texture}u+(id/${3 * sides}u)*6u; let corner=id%3u;
-   let side=(id/3u+u32(corner==2u))%${sides}u;
-   let angle=f32(side)*6.2831853/${sides}.+data[settings]+.78539816;
+   let side=((id/3u)%${sides}u+u32(corner==2u))%${sideCount};
+   let angle=f32(side)*6.2831853/f32(${sideCount})+data[settings]+.78539816;
    var uv=vec2f(.5);
    if(corner!=0u){uv+=.5*vec2f(cos(angle)*min(1.,params.y/params.x),sin(angle))/data[settings+1u];}
    return ShapeVertex(vec4f(data[k],data[k+1u],0,1),vec4f(data[k+2u],data[k+3u],data[k+4u],data[k+5u]),uv);

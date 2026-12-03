@@ -1,6 +1,8 @@
 # Original MilkDrop preset compatibility
 
-The feedback-alpha replay measured all 338 importable originals at all five checkpoints. Across 552 originals, **221 match, 117 render with visual differences and 214 fail import**. All 178 earlier full matches were retained. One individual checkpoint regressed. [Replay and promotion evidence](feedback-alpha/RESULTS.md) · [Current corpus ledger](feedback-alpha/corpus.json)
+Animated custom shapes admitted 20 originals. Fourteen match all five checkpoints. All 338 prior imports reproduced their earlier measurements. Across 552 originals, **235 match, 123 render with visual differences and 194 fail import**. [Shape controls and replay](animated-shapes/RESULTS.md) · [Current corpus ledger](animated-shapes/corpus.json)
+
+The feedback-alpha replay measured all 338 importable originals at all five checkpoints. That replay recorded **221 matches, 117 visual differences and 214 import errors**. All 178 earlier full matches were retained. One individual checkpoint regressed. [Replay and promotion evidence](feedback-alpha/RESULTS.md) · [Feedback-alpha corpus ledger](feedback-alpha/corpus.json)
 
 A draw-by-draw replay of four divergent ORB presets found a shared feedback-alpha error on frame 1. An isolated blend change made all four pass frame 2. [ORB traceback and control measurements](orb-first-draw/RESULTS.md)
 

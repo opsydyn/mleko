@@ -144,6 +144,7 @@ export const openGraphEngine = (
         }
     }
     const compiled = new Map<Stage, GPURenderPipeline>();
+    let occurrences = new Uint32Array(0);
     let ordered: readonly Stage[] = [],
       history: ReturnType<typeof target>[] = [],
       previous = 0,
@@ -229,7 +230,7 @@ export const openGraphEngine = (
     async function prepare(stages: readonly Stage[]) {
       validateGraph(stages);
       await Promise.all(
-        stages.map(async (stage) => {
+        [...new Set(stages)].map(async (stage) => {
           if (imageSource(stage)) await prepareImage(stage);
           if (compiled.has(stage) || prepared.has(stage)) return;
           device.pushErrorScope("validation");
@@ -302,6 +303,13 @@ export const openGraphEngine = (
         for (const key of compiled.keys()) if (!stages.includes(key)) compiled.delete(key);
         releaseUnusedImages(stages);
         if (nextInput) input = nextInput;
+        const seen = new Map<Stage, number>();
+        occurrences = Uint32Array.from(stages, (stage) => {
+          if (!stage.vertexRange) return 0;
+          const occurrence = seen.get(stage) ?? 0;
+          seen.set(stage, occurrence + 1);
+          return occurrence;
+        });
         ordered = stages;
       } catch (error) {
         if (offscreen) throw error;
@@ -349,6 +357,13 @@ export const openGraphEngine = (
         for (let i = 0; i < ordered.length; i++) {
           const stage = ordered[i]!,
             screen = stage.target === "screen";
+          const occurrence = occurrences[i]!;
+          const count = stage.vertexRange
+            ? stage.vertexRange.count(storageData, occurrence)
+            : typeof stage.vertices === "number"
+              ? stage.vertices
+              : stage.vertices(w);
+          if (!count && stage.target === "history" && historyWritten) continue;
           const view = screen
             ? (outputView ?? context.getCurrentTexture().createView())
             : (scratch.get(stage.target) ?? history[stage.target === "previous" ? previous : next]!)
@@ -401,10 +416,7 @@ export const openGraphEngine = (
           pass.setBindGroup(0, group);
           const sampled = imageSource(stage);
           if (sampled) pass.setBindGroup(1, images.get(sampled)!.group);
-          pass.draw(
-            typeof stage.vertices === "number" ? stage.vertices : stage.vertices(w),
-            stage.instances ?? 1,
-          );
+          pass.draw(count, stage.instances ?? 1, occurrence * (stage.vertexRange?.stride ?? 0));
           pass.end();
         }
         device.queue.submit([encoder.finish()]);

@@ -77,33 +77,91 @@ export function legacyGeometry(preset: LegacyPreset) {
       instances = Math.max(1, Math.min(1024, Math.trunc(v.num_inst ?? 1)));
     const frame = preset.equations("shape_" + id + "_per_frame", instances),
       init = preset.equations("shape_" + id + "_init");
+    const dynamicSides = frame.writes.has("sides");
+    const dynamicBlend = frame.writes.has("additive");
+    const dynamicTexture = frame.writes.has("textured");
+    const animated = dynamicSides || dynamicBlend || dynamicTexture;
+    const initialTemps = registers();
+    if (animated) {
+      v.sides ??= sides;
+      v.num_inst = instances;
+      v.thick = Number(!!v.thickoutline);
+      for (const name of ["additive", "textured", "g", "b", "r2", "b2", "a2", "border_a"])
+        v[name] ??= 0;
+    }
     const s = registers();
     const reset = () => {
       for (const k of Object.keys(s)) delete s[k];
       Object.assign(s, v);
       init(s);
+      if (animated) {
+        for (let t = 1; t <= 8; t++) initialTemps["t" + t] = s["t" + t] ?? 0;
+      }
     };
     shapeResets.push(reset);
-    const fill = reserve(sides * instances * 3),
-      line = reserve(sides * instances * 2);
-    const texture = v.textured ? reserve(instances) : undefined;
-    stages.push(
-      texture !== undefined
-        ? texturedShapeStage(fill, texture, sides, instances, !!v.additive)
-        : geometryStage(fill, sides * instances * 3, "triangle-list", !!v.additive),
-      outlineStage(line, sides * instances, !!v.additive, !!v.thickoutline),
-    );
+    const capacity = dynamicSides ? 100 : sides;
+    const fill = reserve(capacity * instances * 3);
+    const line = reserve(capacity * instances * 2);
+    const texture = v.textured || animated ? reserve(instances) : undefined;
+    if (animated && texture !== undefined) {
+      // Each instance's fill precedes its outline and the next instance's fill.
+      // The same stages and pipelines serve every occurrence in the scene.
+      const variants: Stage[] = [];
+      const addRange = (
+        stage: Stage,
+        multiplier: number,
+        additive: boolean,
+        textured?: boolean,
+      ) => {
+        variants.push({
+          ...stage,
+          vertexRange: {
+            stride: capacity * multiplier,
+            count: (data, instance) => {
+              const k = texture + 6 * instance;
+              if ((data[k + 3] !== 0) !== additive) return 0;
+              if (textured !== undefined && (data[k + 4] !== 0) !== textured) return 0;
+              return data[k + 2]! * multiplier;
+            },
+          },
+        });
+      };
+      for (const additive of dynamicBlend ? [false, true] : [!!v.additive]) {
+        for (const textured of dynamicTexture ? [false, true] : [!!v.textured]) {
+          const stage = textured
+            ? texturedShapeStage(fill, texture, capacity, 1, additive, dynamicSides)
+            : geometryStage(fill, capacity * 3, "triangle-list", additive);
+          addRange(stage, 3, additive, textured);
+        }
+        addRange(outlineStage(line, capacity, additive, !!v.thickoutline), 6, additive);
+      }
+      for (let i = 0; i < instances; i++) stages.push(...variants);
+    } else {
+      stages.push(
+        texture !== undefined
+          ? texturedShapeStage(fill, texture, sides, instances, !!v.additive)
+          : geometryStage(fill, sides * instances * 3, "triangle-list", !!v.additive),
+        outlineStage(line, sides * instances, !!v.additive, !!v.thickoutline),
+      );
+    }
     draws.push((f, _signal, w, h, out) => {
-      let a = fill,
-        b = line;
       for (let i = 0; i < instances; i++) {
         inherit(s, f);
         Object.assign(s, v);
+        if (animated) Object.assign(s, initialTemps);
         s.instance = i;
         frame(s);
+        const count = dynamicSides ? Math.max(3, Math.min(100, Math.trunc(s.sides!))) : sides;
+        let a = fill + i * capacity * 18;
+        let b = line + i * capacity * 12;
         if (texture !== undefined) {
           out[texture + i * 6] = s.tex_ang!;
           out[texture + i * 6 + 1] = s.tex_zoom!;
+          if (animated) {
+            out[texture + i * 6 + 2] = count;
+            out[texture + i * 6 + 3] = Math.trunc(s.additive!);
+            out[texture + i * 6 + 4] = Math.trunc(s.textured!);
+          }
         }
         const cx = 2 * s.x! - 1,
           cy = 2 * s.y! - 1,
@@ -121,8 +179,8 @@ export function legacyGeometry(preset: LegacyPreset) {
         };
         let x = cx + r * Math.cos(s.ang! + Math.PI / 4) * aspect,
           y = cy - r * Math.sin(s.ang! + Math.PI / 4);
-        for (let j = 1; j <= sides; j++) {
-          const theta = s.ang! + Math.PI / 4 + (2 * Math.PI * j) / sides,
+        for (let j = 1; j <= count; j++) {
+          const theta = s.ang! + Math.PI / 4 + (2 * Math.PI * j) / count,
             xx = cx + r * Math.cos(theta) * aspect,
             yy = cy - r * Math.sin(theta);
           a = write(a, cx, cy, false, false);

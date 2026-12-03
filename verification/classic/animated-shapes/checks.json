@@ -1,0 +1,121 @@
+{
+  "baseline": "95b84b8",
+  "unitTestsPassed": 402,
+  "hardwareSuite": {
+    "startTime": "2026-12-03T15:35:49.600Z",
+    "duration": 86698.51,
+    "expected": 62,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "initialConcurrentSuite": {
+    "startTime": "2026-12-03T15:25:27.335Z",
+    "duration": 88355.02299999999,
+    "expected": 61,
+    "skipped": 0,
+    "unexpected": 1,
+    "flaky": 0
+  },
+  "initialSerialSuite": {
+    "startTime": "2026-12-03T15:32:48.351Z",
+    "duration": 87268.505,
+    "expected": 61,
+    "skipped": 0,
+    "unexpected": 1,
+    "flaky": 0
+  },
+  "djDeviceClockBaseline": {
+    "startTime": "2026-12-03T15:34:40.618Z",
+    "duration": 11365.646999999999,
+    "expected": 0,
+    "skipped": 0,
+    "unexpected": 3,
+    "flaky": 0
+  },
+  "djDeviceClockCandidate": {
+    "startTime": "2026-12-03T15:34:52.198Z",
+    "duration": 11326.664999999999,
+    "expected": 0,
+    "skipped": 0,
+    "unexpected": 3,
+    "flaky": 0
+  },
+  "djControlledClockCandidate": {
+    "startTime": "2026-12-03T15:35:30.693Z",
+    "duration": 11790.218,
+    "expected": 3,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "originalReplay": {
+    "startTime": "2026-12-03T15:25:46.289Z",
+    "duration": 417187.38,
+    "expected": 235,
+    "skipped": 0,
+    "unexpected": 123,
+    "flaky": 0
+  },
+  "oldImports": 338,
+  "newImports": 20,
+  "comparedCheckpoints": 1790,
+  "passingCheckpoints": 1446,
+  "priorMetricsChanged": 0,
+  "previousStatusChanges": [],
+  "priorCheckpointGains": [],
+  "priorCheckpointLosses": [],
+  "fixtureSha256": "16cb3851007d30d0bc7f44895917f18444cf5f104a10f1087062829edb28d76e",
+  "fixture": {
+    "1": {
+      "mae": 0.0636484375,
+      "changed": 1.5625e-05,
+      "active": [
+        223744,
+        223744
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "30": {
+      "mae": 0.08288671875,
+      "changed": 7.421875e-05,
+      "active": [
+        223744,
+        223744
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "60": {
+      "mae": 0.08287109375,
+      "changed": 7.421875e-05,
+      "active": [
+        223744,
+        223744
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "90": {
+      "mae": 0.08263020833333333,
+      "changed": 7.8125e-05,
+      "active": [
+        223744,
+        223744
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "120": {
+      "mae": 0.08254296875,
+      "changed": 7.8125e-05,
+      "active": [
+        223744,
+        223744
+      ],
+      "precision": 1,
+      "recall": 1
+    }
+  }
+}
