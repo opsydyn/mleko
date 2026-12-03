@@ -1,0 +1,681 @@
+{
+  "presetRevision": "e03b83e3338d8f1ed6cbcf908c719f249ef24288",
+  "assets": {
+    "cells.jpg": "73c63dafb7f61ea742ba0612cd9b070a62d66e5e4c28abfac738acfa9aaeeaf8",
+    "noisevol-hq.rgba": "d181d78fa0eb41e821685ec16095565347e8f01b7b242eab29b0fff00c7274ee",
+    "noisevol-lq.rgba": "466336b740ce2ff4eb07c83a9573dbc0fa52f80ecbe95cd41de368b3c4c594a4"
+  },
+  "rows": [
+    {
+      "name": "Milkdrop-Original/Flexi - 100% shader fractal [origami edit].milk",
+      "sha256": "63fecd5733a29c3393a7d8b96490be1533303ea0a4b1c932ef65610360432f90",
+      "importError": "Missing preset texture sampler_paper",
+      "checkpointSha256": {
+        "1": "f3ee47648d6ba080ffab59f9c5cc84d66a44ee6de07c5fa3edbe222e95021062",
+        "30": "5583b57f4298cb6cacfbd04a3766051796b61a79a84f40cb5325a618c94da492",
+        "60": "f48eb9f8f1f5163817c106f4ca9be7ab1219e9b0f679f33ee70e670fe2b2005e",
+        "90": "a2961f0fa4f8cdc8ab4451f9ee51a8ce53dbff9ad6ef4de00e488638bc991719",
+        "120": "21c700a62effd29af0d1b671d328124fb459f0ffa7413155cb3f9346a387d696"
+      },
+      "bindings": [
+        "0 warp sampler_fc_main 0 4 640 400 9729 33071 attachment 0,0,0,0",
+        "0 comp sampler_main 0 4 640 400 9729 10497 attachment 0,0,0,0",
+        "0 comp sampler_blur1 1 7 160 100 9729 33071 attachment 0,0,0,0",
+        "0 comp sampler_paper 3 10 1 1 9729 10497 placeholder 0,0,0,0",
+        "0 comp sampler_blur2 2 9 80 52 9729 33071 attachment 0,0,0,0",
+        "1 warp sampler_fc_main 0 4 640 400 9729 33071 attachment 0,0,0,0",
+        "1 comp sampler_main 0 4 640 400 9729 10497 attachment 0,0,0,0",
+        "1 comp sampler_blur1 1 7 160 100 9729 33071 attachment 0,0,0,0",
+        "1 comp sampler_paper 3 10 1 1 9729 10497 placeholder 0,0,0,0",
+        "1 comp sampler_blur2 2 9 80 52 9729 33071 attachment 0,0,0,0"
+      ],
+      "shaderDiagnostics": [],
+      "shaderSha256": {
+        "comp.glsl": "25e72df7f6dee30bd1c73aa5b69e0bc8b3d48e8817bcf35456dec5ebb83f367f",
+        "warp.glsl": "1e0e919affa8c1b0853ad51d4407eb2c202aaa33b9467fc392e67f8c7ec75f55"
+      }
+    },
+    {
+      "name": "Milkdrop-Original/Flexi - dawn has broken.milk",
+      "sha256": "4f1d5cf52b774af13f67b0940d8e83384d555864749d61e0c0d4d5071ca00cd9",
+      "importError": "Missing preset texture sampler_sunrise",
+      "checkpointSha256": {
+        "1": "f3ee47648d6ba080ffab59f9c5cc84d66a44ee6de07c5fa3edbe222e95021062",
+        "30": "662a52ff398f57eb8290b82358cc87747d61cb337f67a164c9c45e666e878c9d",
+        "60": "fa188277d91ff2fcbe87fc7f0f886a0e9998277427c9a924808d4e1487ba2c8d",
+        "90": "591e1be3cee2596f39e17e47701cd83f4bc12e8f8bc6a450486f6eb25c8b4df6",
+        "120": "a380ebd661a5d46ade994e236a615e3326209c838535033fd512728fcdccff54"
+      },
+      "bindings": [
+        "0 warp sampler_noise_lq 5 14 256 256 9729 10497 noise_lq 0,0,0,0",
+        "0 warp sampler_blur1 2 0 0 0 9729 33071 attachment 0,0,0,0",
+        "0 warp sampler_fc_main 0 4 640 400 9729 33071 attachment 0,0,0,0",
+        "0 warp sampler_main 1 4 640 400 9729 10497 attachment 0,0,0,0",
+        "0 comp sampler_main 0 4 640 400 9729 10497 attachment 0,0,0,0",
+        "0 comp sampler_blur3 3 20 32 28 9729 33071 attachment 0,0,0,0",
+        "0 comp sampler_blur1 1 7 160 100 9729 33071 attachment 0,0,0,0",
+        "0 comp sampler_sunrise 4 10 1 1 9729 10497 placeholder 0,0,0,0",
+        "1 warp sampler_noise_lq 5 14 256 256 9729 10497 noise_lq 0,0,0,0",
+        "1 warp sampler_blur1 2 7 160 100 9729 33071 attachment 0,0,0,0",
+        "1 warp sampler_fc_main 0 4 640 400 9729 33071 attachment 0,0,0,0",
+        "1 warp sampler_main 1 4 640 400 9729 10497 attachment 0,0,0,0",
+        "1 comp sampler_main 0 4 640 400 9729 10497 attachment 0,0,0,0",
+        "1 comp sampler_blur3 3 20 32 28 9729 33071 attachment 0,0,0,0",
+        "1 comp sampler_blur1 1 7 160 100 9729 33071 attachment 0,0,0,0",
+        "1 comp sampler_sunrise 4 10 1 1 9729 10497 placeholder 0,0,0,0"
+      ],
+      "shaderDiagnostics": [],
+      "shaderSha256": {
+        "comp.glsl": "b25075706b94bf68921014ccf5c7471a761ed4705a0dac9b285aaa0868292d36",
+        "warp.glsl": "b6dcf31b79a0d3a7f67e88f3d05f4cf9020ce060d1d6845a19108e17ffde2794"
+      }
+    },
+    {
+      "name": "Milkdrop-Original/Flexi - fractal remix weed.milk",
+      "sha256": "3fbf8a996ab6d3eda8f2e793723814a55d3cd0bc109965f72a65f19479b9dd06",
+      "importError": "Missing preset texture sampler_fc_seaweed",
+      "checkpointSha256": {
+        "1": "f3ee47648d6ba080ffab59f9c5cc84d66a44ee6de07c5fa3edbe222e95021062",
+        "30": "f3ee47648d6ba080ffab59f9c5cc84d66a44ee6de07c5fa3edbe222e95021062",
+        "60": "f3ee47648d6ba080ffab59f9c5cc84d66a44ee6de07c5fa3edbe222e95021062",
+        "90": "f3ee47648d6ba080ffab59f9c5cc84d66a44ee6de07c5fa3edbe222e95021062",
+        "120": "f3ee47648d6ba080ffab59f9c5cc84d66a44ee6de07c5fa3edbe222e95021062"
+      },
+      "bindings": [
+        "0 comp sampler_blur1 1 7 160 100 9729 33071 attachment 0,0,0,0",
+        "0 comp sampler_fc_seaweed 2 10 1 1 9729 33071 placeholder 0,0,0,0",
+        "1 comp sampler_blur1 1 7 160 100 9729 33071 attachment 0,0,0,0",
+        "1 comp sampler_fc_seaweed 2 10 1 1 9729 33071 placeholder 0,0,0,0"
+      ],
+      "shaderDiagnostics": [],
+      "shaderSha256": {
+        "comp.glsl": "4123f0a1be93397f883b5f2610d7f8fb6f265338f2b04eeeafd53c2cfa12418b",
+        "warp.glsl": "b0b4d0c9f060e01b30cba83ef95fb1ce10772ecc0ba98b8d28cbec56ab36102c"
+      }
+    },
+    {
+      "name": "Milkdrop-Original/Flexi - mindblob 2.0 [stahlregens glass texture garden mix].milk",
+      "sha256": "6ac3f3db2b129700279700bd00f42d420b180d44fbe70038cbfb35725999848f",
+      "importError": "Missing preset texture sampler_rand00",
+      "checkpointSha256": {
+        "1": "274ad1834988d5b09b4a65c7d95542a276818ed922a6d706ad6703f9495cf945",
+        "30": "61d6b4699bd8f9014e398d98600712632516d7257719bbd0837e376fb6b2339b",
+        "60": "ba1af74a926292c4eee77ef9c4289d59556a45b3990d5610daa9e81652dff004",
+        "90": "b84c61c7c848eae4b43d62c9dec03eaf0ae3ec6b7ab69ccd3cc85a07ee4aea7b",
+        "120": "24542278c92e4a8bd1ca4f44a9c3f9035e0b98106c05800e7da83f7c6128d716"
+      },
+      "bindings": [
+        "0 warp sampler_blur1 2 0 0 0 9729 33071 attachment 0,0,0,0",
+        "0 warp sampler_blur3 4 0 0 0 9729 33071 attachment 0,0,0,0",
+        "0 warp sampler_blur2 3 0 0 0 9729 33071 attachment 0,0,0,0",
+        "0 warp sampler_fw_main 0 5 640 400 9729 10497 attachment 0,0,0,0",
+        "0 comp sampler_main 1 5 640 400 9729 10497 attachment 0,0,0,0",
+        "0 comp sampler_blur1 2 8 160 100 9729 33071 attachment 0,0,0,0",
+        "0 comp sampler_rand00 5 4 256 256 9729 10497  0,0,0,0",
+        "0 comp sampler_rand01 6 4 256 256 9729 10497  0,0,0,0",
+        "0 comp sampler_fw_main 0 5 640 400 9729 10497 attachment 0,0,0,0",
+        "1 warp sampler_blur1 2 8 160 100 9729 33071 attachment 0,0,0,0",
+        "1 warp sampler_blur3 4 21 32 28 9729 33071 attachment 0,0,0,0",
+        "1 warp sampler_blur2 3 19 80 52 9729 33071 attachment 0,0,0,0",
+        "1 warp sampler_fw_main 0 5 640 400 9729 10497 attachment 0,0,0,0",
+        "1 comp sampler_main 1 5 640 400 9729 10497 attachment 0,0,0,0",
+        "1 comp sampler_blur1 2 8 160 100 9729 33071 attachment 0,0,0,0",
+        "1 comp sampler_rand00 5 4 256 256 9729 10497  0,0,0,0",
+        "1 comp sampler_rand01 6 4 256 256 9729 10497  0,0,0,0",
+        "1 comp sampler_fw_main 0 5 640 400 9729 10497 attachment 0,0,0,0"
+      ],
+      "shaderDiagnostics": [],
+      "shaderSha256": {
+        "comp.glsl": "6c0270f07d3e05572a389dda74b0517df3cff7886265a879f6e206099abfc1d0",
+        "warp.glsl": "b680338cbdcd772a4b632d420a1bb31fd9d83a20314f40551d10ea557b05a2df"
+      }
+    },
+    {
+      "name": "Milkdrop-Original/Flexi - when monopolies were the future [simple warp + non-reactive moebius].milk",
+      "sha256": "40b480a7b08594dedb05128fc2befda2a3149f0a0acf1bfae7e60481f0282a06",
+      "importError": "Missing preset texture sampler_sunrise",
+      "checkpointSha256": {
+        "1": "f3ee47648d6ba080ffab59f9c5cc84d66a44ee6de07c5fa3edbe222e95021062",
+        "30": "f3ee47648d6ba080ffab59f9c5cc84d66a44ee6de07c5fa3edbe222e95021062",
+        "60": "f3ee47648d6ba080ffab59f9c5cc84d66a44ee6de07c5fa3edbe222e95021062",
+        "90": "f3ee47648d6ba080ffab59f9c5cc84d66a44ee6de07c5fa3edbe222e95021062",
+        "120": "f3ee47648d6ba080ffab59f9c5cc84d66a44ee6de07c5fa3edbe222e95021062"
+      },
+      "bindings": [
+        "0 warp sampler_sunrise 2 10 1 1 9729 10497 placeholder 0,0,0,0",
+        "0 comp sampler_blur1 1 7 160 100 9729 33071 attachment 0,0,0,0",
+        "1 warp sampler_sunrise 2 10 1 1 9729 10497 placeholder 0,0,0,0",
+        "1 comp sampler_blur1 1 7 160 100 9729 33071 attachment 0,0,0,0"
+      ],
+      "shaderDiagnostics": [],
+      "shaderSha256": {
+        "comp.glsl": "4f187b329a0ad7e48b66101a7147e71fcf5c244971350f618966e08f9577d72d",
+        "warp.glsl": "70b124bd453b6fbab5a6cb062a93f76aa1d2195cc6e6930dc89ec9f716bceea1"
+      }
+    },
+    {
+      "name": "Milkdrop-Original/Forum collaboration thread - second try #6 [Goody(2), Stahlregen (3), fed (1)].milk",
+      "sha256": "565d15e0d6fd003651b09a461c6167678dd65b72e0c4055fd661298f614d89ef",
+      "importError": "Missing preset texture sampler_fw_clouds",
+      "checkpointSha256": {
+        "1": "f3ee47648d6ba080ffab59f9c5cc84d66a44ee6de07c5fa3edbe222e95021062",
+        "30": "adb8b4ae2de35a50bb12ce404de16ca815a68595640f9ec523c714cdab0992a6",
+        "60": "1e80a73a06f6bb32477242369a5b1163fcda60613c325fa6be6ca99aa3ee0a12",
+        "90": "18ce387869da4a9d6bb1f922dd61b5e1b95e562504dbabef260a98d909d39b3b",
+        "120": "1bb2fbd6480a6c694db6d71bf422a376d4e3f788631d5cfbb41aa68b9c9b0234"
+      },
+      "bindings": [
+        "0 warp sampler_main 0 4 640 400 9729 10497 attachment 0,0,0,0",
+        "0 warp sampler_blur1 1 0 0 0 9729 33071 attachment 0,0,0,0",
+        "0 warp sampler_fw_clouds 4 10 1 1 9729 10497 placeholder 0,0,0,0",
+        "0 comp sampler_main 0 4 640 400 9729 10497 attachment 0,0,0,0",
+        "0 comp sampler_blur3 3 20 32 28 9729 33071 attachment 0,0,0,0",
+        "0 comp sampler_blur1 1 7 160 100 9729 33071 attachment 0,0,0,0",
+        "0 comp sampler_blur2 2 9 80 52 9729 33071 attachment 0,0,0,0",
+        "1 warp sampler_main 0 4 640 400 9729 10497 attachment 0,0,0,0",
+        "1 warp sampler_blur1 1 7 160 100 9729 33071 attachment 0,0,0,0",
+        "1 warp sampler_fw_clouds 4 10 1 1 9729 10497 placeholder 0,0,0,0",
+        "1 comp sampler_main 0 4 640 400 9729 10497 attachment 0,0,0,0",
+        "1 comp sampler_blur3 3 20 32 28 9729 33071 attachment 0,0,0,0",
+        "1 comp sampler_blur1 1 7 160 100 9729 33071 attachment 0,0,0,0",
+        "1 comp sampler_blur2 2 9 80 52 9729 33071 attachment 0,0,0,0"
+      ],
+      "shaderDiagnostics": [],
+      "shaderSha256": {
+        "comp.glsl": "aa8d6da58041a5a590ea7377476489b6a35872bbe73e75b23e3057fa4155e124",
+        "warp.glsl": "75b8c2decb2d20339901047dd824870f5714205f62dbae9e5c82588cc36625ef"
+      }
+    },
+    {
+      "name": "Milkdrop-Original/Forum collaboration thread - second try #6c1.5 [Goody(2), Stahlregen (3.5), fed (1)].milk",
+      "sha256": "00cc3a573a99e9e7c04c1effe38b7f2eecea761a49b847b575be021367db17a6",
+      "importError": "Missing preset texture sampler_fw_clouds",
+      "checkpointSha256": {
+        "1": "f3ee47648d6ba080ffab59f9c5cc84d66a44ee6de07c5fa3edbe222e95021062",
+        "30": "74de9d82553603014310c531327d36b2bc2a7a9e9084337d16382757e2b90fa0",
+        "60": "084c14db4996ddfd6bc47fd4be539a251dcf0ae65501dc9fba4e3a9f8ffaf989",
+        "90": "5943f1d15b36c7061bcaef60451fb31771685664def1021d40a280d378358b23",
+        "120": "f3ee47648d6ba080ffab59f9c5cc84d66a44ee6de07c5fa3edbe222e95021062"
+      },
+      "bindings": [
+        "0 warp sampler_main 0 4 640 400 9729 10497 attachment 0,0,0,0",
+        "0 warp sampler_blur1 1 0 0 0 9729 33071 attachment 0,0,0,0",
+        "0 warp sampler_fw_clouds 4 10 1 1 9729 10497 placeholder 0,0,0,0",
+        "0 comp sampler_main 0 4 640 400 9729 10497 attachment 0,0,0,0",
+        "0 comp sampler_blur3 3 20 32 28 9729 33071 attachment 0,0,0,0",
+        "0 comp sampler_blur1 1 7 160 100 9729 33071 attachment 0,0,0,0",
+        "0 comp sampler_blur2 2 9 80 52 9729 33071 attachment 0,0,0,0",
+        "1 warp sampler_main 0 4 640 400 9729 10497 attachment 0,0,0,0",
+        "1 warp sampler_blur1 1 7 160 100 9729 33071 attachment 0,0,0,0",
+        "1 warp sampler_fw_clouds 4 10 1 1 9729 10497 placeholder 0,0,0,0",
+        "1 comp sampler_main 0 4 640 400 9729 10497 attachment 0,0,0,0",
+        "1 comp sampler_blur3 3 20 32 28 9729 33071 attachment 0,0,0,0",
+        "1 comp sampler_blur1 1 7 160 100 9729 33071 attachment 0,0,0,0",
+        "1 comp sampler_blur2 2 9 80 52 9729 33071 attachment 0,0,0,0"
+      ],
+      "shaderDiagnostics": [],
+      "shaderSha256": {
+        "comp.glsl": "fd2669c586bc222dc71e7d79668715c72c73ba19e9bfd9ecff7e4585a432a894",
+        "warp.glsl": "1b03a6f74be6fc03d9c446d26621b2c8acd4f0024f47dbd7e93bc50614e86397"
+      }
+    },
+    {
+      "name": "Milkdrop-Original/Geiss + Flexi + Martin - disconnected.milk",
+      "sha256": "96b6a3ea82959f13c804b894e2512c0d078b77659324ef9963e4a14fd6af5bf9",
+      "importError": "Missing preset texture sampler_rand00",
+      "checkpointSha256": {
+        "1": "f3ee47648d6ba080ffab59f9c5cc84d66a44ee6de07c5fa3edbe222e95021062",
+        "30": "052b1932d5436095699bd95fd4b2f0398711d9bb8726c381a7967bcfd7fcbe4c",
+        "60": "2a5695b612b0d0e87a63aeee0c950de399886547fe650de36a02804bcaa0078d",
+        "90": "ebcb280a7d63257d80def98adfc1c4f2be6fa1130c65c970bec03b5a6e8369ee",
+        "120": "70727311438e59718bbb6ee2e4377342b30b6b3624d8a739906bd795ab2b7d10"
+      },
+      "bindings": [
+        "0 warp sampler_blur1 1 0 0 0 9729 33071 attachment 0,0,0,0",
+        "0 warp sampler_main 0 5 640 400 9729 10497 attachment 0,0,0,0",
+        "0 comp sampler_main 0 5 640 400 9729 10497 attachment 0,0,0,0",
+        "0 comp sampler_rand00 2 4 256 256 9729 10497  0,0,0,0",
+        "1 warp sampler_blur1 1 8 160 100 9729 33071 attachment 0,0,0,0",
+        "1 warp sampler_main 0 5 640 400 9729 10497 attachment 0,0,0,0",
+        "1 comp sampler_main 0 5 640 400 9729 10497 attachment 0,0,0,0",
+        "1 comp sampler_rand00 2 4 256 256 9729 10497  0,0,0,0"
+      ],
+      "shaderDiagnostics": [],
+      "shaderSha256": {
+        "comp.glsl": "61ffb0252a4912843f73adffc4a95cad696f86c2e5321fcdb232b5f84d65ed3b",
+        "warp.glsl": "eb7202e5dc979d0a3f535bfe7af647718f18c29e7da1348f6a829d001269a8b6"
+      }
+    },
+    {
+      "name": "Milkdrop-Original/Geiss - Explosion 2.milk",
+      "sha256": "5715c4a877cbc8f7a9e7ab21278ec665cd2d07ef0a99a686de2b1f92cddd82a1",
+      "importError": "Missing preset texture sampler_lichen",
+      "checkpointSha256": {
+        "1": "f3ee47648d6ba080ffab59f9c5cc84d66a44ee6de07c5fa3edbe222e95021062",
+        "30": "42c5025d60e98dad2d840f898b2156ddbdf6f4accef97e14b8f600c898af51ff",
+        "60": "a6ff669f6e4b15c0fe8552c953e191dcac15ace636b08898706ba762343518b6",
+        "90": "964c394a1e822041c39e7269ceadd645aa58a9ff1736888d5e684f62e239ae0c",
+        "120": "7de5d46b456dee2d90b4688e428c3635954197c11394042db544254c9655ece0"
+      },
+      "bindings": [
+        "0 warp sampler_noise_lq 2 14 256 256 9729 10497 noise_lq 0,0,0,0",
+        "0 warp sampler_lichen 1 10 1 1 9729 10497 placeholder 0,0,0,0",
+        "0 warp sampler_main 0 4 640 400 9729 10497 attachment 0,0,0,0",
+        "0 comp sampler_main 0 4 640 400 9729 10497 attachment 0,0,0,0",
+        "1 warp sampler_noise_lq 2 14 256 256 9729 10497 noise_lq 0,0,0,0",
+        "1 warp sampler_lichen 1 10 1 1 9729 10497 placeholder 0,0,0,0",
+        "1 warp sampler_main 0 4 640 400 9729 10497 attachment 0,0,0,0",
+        "1 comp sampler_main 0 4 640 400 9729 10497 attachment 0,0,0,0"
+      ],
+      "shaderDiagnostics": [],
+      "shaderSha256": {
+        "comp.glsl": "6aaf1359efa2c8741d1ebf1f59491a36c414fbb54714e69d9000f8367262bc24",
+        "warp.glsl": "2ba3bedace159a7022cb396e4536224303a284e75280dae164a38ec80a51bde9"
+      }
+    },
+    {
+      "name": "Milkdrop-Original/Geiss - Explosion 3.milk",
+      "sha256": "fa4999f9f2af4540a44c4351c2b591aa16ca56fd37a85c3a1bc33325d3a67783",
+      "importError": "Missing preset texture sampler_lichen",
+      "checkpointSha256": {
+        "1": "f3ee47648d6ba080ffab59f9c5cc84d66a44ee6de07c5fa3edbe222e95021062",
+        "30": "f0cdbe47bd838fb62712ecbe7da5e8f3bf762efb3509ef0d62cd7972249a7a60",
+        "60": "ccef0869d674df56ae1ef0ff9925b49d434f0fe2c71ad4d8f0c49a107189a517",
+        "90": "0f7fa49b6bc50df8dc5bdcf71be4e282b1602ec0ee8dd1d4b285ba775af6051f",
+        "120": "599e41deb390a44444920107c206efdd2a20a924955ca5d4ffd837a7f0bf259f"
+      },
+      "bindings": [
+        "0 warp sampler_noise_lq 2 14 256 256 9729 10497 noise_lq 0,0,0,0",
+        "0 warp sampler_lichen 1 10 1 1 9729 10497 placeholder 0,0,0,0",
+        "0 warp sampler_main 0 4 640 400 9729 10497 attachment 0,0,0,0",
+        "0 comp sampler_main 0 4 640 400 9729 10497 attachment 0,0,0,0",
+        "1 warp sampler_noise_lq 2 14 256 256 9729 10497 noise_lq 0,0,0,0",
+        "1 warp sampler_lichen 1 10 1 1 9729 10497 placeholder 0,0,0,0",
+        "1 warp sampler_main 0 4 640 400 9729 10497 attachment 0,0,0,0",
+        "1 comp sampler_main 0 4 640 400 9729 10497 attachment 0,0,0,0"
+      ],
+      "shaderDiagnostics": [],
+      "shaderSha256": {
+        "comp.glsl": "6aaf1359efa2c8741d1ebf1f59491a36c414fbb54714e69d9000f8367262bc24",
+        "warp.glsl": "2ba3bedace159a7022cb396e4536224303a284e75280dae164a38ec80a51bde9"
+      }
+    },
+    {
+      "name": "Milkdrop-Original/Geiss - Myriad Mosaics.milk",
+      "sha256": "e766b79fef818e7eeb7bd3b3c7abc3373111d95075cc4695ed77550faeb82054",
+      "importError": "Multiple named images in one shader are unsupported",
+      "checkpointSha256": {
+        "1": "c15b4594f8a26383cc65fab9e3428093e71257b59d02117035dc8f3eed50e3f7",
+        "30": "e4322891e0d2f250ad61b05b7ca3d8c303d5bf194317b85f6a54ee4d72c0307e",
+        "60": "3dc368240bd371d62a5ee7c30b82bb4a19edd46285d0aef681689d7d28177ce1",
+        "90": "cffd335b6178575259a1d7a2ec0a13014f17d93ec9968ef596aef8e4d24735af",
+        "120": "f243808c484371c96fe05d03d770c730202adf25086555c3fc348c1cecabe654"
+      },
+      "bindings": [
+        "0 warp sampler_noise_lq 1 14 256 256 9729 10497 noise_lq 0,0,0,0",
+        "0 warp sampler_noisevol_hq 2 18 32 32 9729 10497 noisevol_hq 0,0,0,0",
+        "0 warp sampler_main 0 4 640 400 9729 10497 attachment 0,0,0,0",
+        "0 comp sampler_main 0 4 640 400 9729 10497 attachment 0,0,0,0",
+        "1 warp sampler_noise_lq 1 14 256 256 9729 10497 noise_lq 0,0,0,0",
+        "1 warp sampler_noisevol_hq 2 18 32 32 9729 10497 noisevol_hq 0,0,0,0",
+        "1 warp sampler_main 0 4 640 400 9729 10497 attachment 0,0,0,0",
+        "1 comp sampler_main 0 4 640 400 9729 10497 attachment 0,0,0,0"
+      ],
+      "shaderDiagnostics": [],
+      "shaderSha256": {
+        "comp.glsl": "09c2c29ec62ee43986ce7b9fc88e9c783783b426305ca8dd7688a4279cd8e66b",
+        "warp.glsl": "208c6b32d181a088fc85ea8862503e81168b73101d69381cccd813b18b5641d9"
+      }
+    },
+    {
+      "name": "Milkdrop-Original/Geiss - Myriad Spirals.milk",
+      "sha256": "e32787115164464c15433db89383ff2e4e97df913e1881ecd3b8e205ff54075c",
+      "importError": "Multiple named images in one shader are unsupported",
+      "checkpointSha256": {
+        "1": "333aae22f16e2c17f3566c9e3cffaee3495881521fb0e7ef0a095745af293d8c",
+        "30": "268eebd0279902e95f46a8709981152c8a58551f8b1a6b82eb2abd5f890fdbd0",
+        "60": "201a97461de5325fefa47933cf8c6a92f43f38d9683924e6a1b2ba2d70f23eb6",
+        "90": "cb4f5a396369acc7922db3a8940a327ed359ff762ddf2f10a46a3073d110e373",
+        "120": "4da7218de8920951e9ba5447c3e5679b06265115a9b3b3ad3d7d98f606e67660"
+      },
+      "bindings": [
+        "0 warp sampler_noise_lq 1 14 256 256 9729 10497 noise_lq 0,0,0,0",
+        "0 warp sampler_noisevol_hq 2 18 32 32 9729 10497 noisevol_hq 0,0,0,0",
+        "0 warp sampler_main 0 4 640 400 9729 10497 attachment 0,0,0,0",
+        "0 comp sampler_main 0 4 640 400 9729 10497 attachment 0,0,0,0",
+        "1 warp sampler_noise_lq 1 14 256 256 9729 10497 noise_lq 0,0,0,0",
+        "1 warp sampler_noisevol_hq 2 18 32 32 9729 10497 noisevol_hq 0,0,0,0",
+        "1 warp sampler_main 0 4 640 400 9729 10497 attachment 0,0,0,0",
+        "1 comp sampler_main 0 4 640 400 9729 10497 attachment 0,0,0,0"
+      ],
+      "shaderDiagnostics": [],
+      "shaderSha256": {
+        "comp.glsl": "09c2c29ec62ee43986ce7b9fc88e9c783783b426305ca8dd7688a4279cd8e66b",
+        "warp.glsl": "c3abe3bdff68e589876e2575fc12081df5dd0094ff03b1ced67c301746b6a0b1"
+      }
+    },
+    {
+      "name": "Milkdrop-Original/Goody - Acid Angel - REvisitation.milk",
+      "sha256": "dbaf0a9524d7d68aad70313d54a3b2cf4652870004af23315e0b83937660716d",
+      "importError": "Multiple named images in one shader are unsupported",
+      "checkpointSha256": {
+        "1": "bb0eb9939df7fb93c503ef4806e35a35103cf7232bcb4c5d4779acc4dab3a668",
+        "30": "7630354615e24c076eb423f2437c6fb373878529c71f762a9022cb2088eea497",
+        "60": "b3d1a6c77b23514fdeb951e2ac1e42a4d36b805877ad32ea05449ed4483649bb",
+        "90": "c49c7d04ee695eb9caf8ce025689e460b80515e2c5a12120deaa674e9d943b74",
+        "120": "93eaeeff8fe373219ccbd3843f174804238a4798baed290df804655d03851db6"
+      },
+      "bindings": [
+        "0 warp sampler_fw_main 0 4 640 400 9729 10497 attachment 0,0,0,0",
+        "0 comp sampler_blur2 3 9 80 52 9729 33071 attachment 0,0,0,0",
+        "0 comp sampler_blur3 4 20 32 28 9729 33071 attachment 0,0,0,0",
+        "0 comp sampler_noise_hq 5 16 256 256 9729 10497 noise_hq 0,0,0,0",
+        "0 comp sampler_blur1 2 7 160 100 9729 33071 attachment 0,0,0,0",
+        "0 comp sampler_noise_lq 6 14 256 256 9729 10497 noise_lq 0,0,0,0",
+        "0 comp sampler_fw_main 0 4 640 400 9729 10497 attachment 0,0,0,0",
+        "1 warp sampler_fw_main 0 4 640 400 9729 10497 attachment 0,0,0,0",
+        "1 comp sampler_blur2 3 9 80 52 9729 33071 attachment 0,0,0,0",
+        "1 comp sampler_blur3 4 20 32 28 9729 33071 attachment 0,0,0,0",
+        "1 comp sampler_noise_hq 5 16 256 256 9729 10497 noise_hq 0,0,0,0",
+        "1 comp sampler_blur1 2 7 160 100 9729 33071 attachment 0,0,0,0",
+        "1 comp sampler_noise_lq 6 14 256 256 9729 10497 noise_lq 0,0,0,0",
+        "1 comp sampler_fw_main 0 4 640 400 9729 10497 attachment 0,0,0,0"
+      ],
+      "shaderDiagnostics": [],
+      "shaderSha256": {
+        "comp.glsl": "455446ae356680a70bdc0498d9095336e9f9a019cbcf8c71d4e40dd88891b8a2",
+        "warp.glsl": "a128e9341294a6af9ecc664b6a1ba6cbef787b6223ccec42628ce74c35d5fde2"
+      }
+    },
+    {
+      "name": "Milkdrop-Original/Goody - The Shakes.milk",
+      "sha256": "3ec1ae4f7016006f2f39cbf856bab024803591bb1f666a3624c0c778cc22c099",
+      "importError": "Multiple named images in one shader are unsupported",
+      "checkpointSha256": {
+        "1": "08650daa45d65ef1f2502461d61829b803c595717011f224c142cdcd2f6a5336",
+        "30": "02e03117d09b5dd17057bea6840c5ee58c63b2d8d1de98d29db6dc566b73edff",
+        "60": "f829222d3e43cb4776561b30e1d0841138e845fc3868c36fbad2677023291cc6",
+        "90": "06cb246b0e81cf4e518c27e33d0985a07bf3f673883a33b593c8a6dd2ac111e5",
+        "120": "d1c673b89ca577f3481423d7d341dc6f315fc4c189c9ec863e8c4fe03cfa582a"
+      },
+      "bindings": [
+        "0 warp sampler_main 0 4 640 400 9729 10497 attachment 0,0,0,0",
+        "0 warp sampler_noise_hq 1 16 256 256 9729 10497 noise_hq 0,0,0,0",
+        "0 comp sampler_main 0 4 640 400 9729 10497 attachment 0,0,0,0",
+        "1 warp sampler_main 0 4 640 400 9729 10497 attachment 0,0,0,0",
+        "1 warp sampler_noise_hq 1 16 256 256 9729 10497 noise_hq 0,0,0,0",
+        "1 comp sampler_main 0 4 640 400 9729 10497 attachment 0,0,0,0"
+      ],
+      "shaderDiagnostics": [
+        "(127) : Undeclared identifier 'mfnoise'"
+      ],
+      "shaderSha256": {
+        "comp.glsl": "442fa60429febfbacf3cae478f3dc9ae4c02cc24d591810f28f43edd52cc6cdd",
+        "warp.glsl": "188b0abeaa66b8994fe6052ac1c2bbd7eb432d07e498569e3d5ce51ca2cb8a6f"
+      }
+    },
+    {
+      "name": "Milkdrop-Original/Krash + Geiss + martin - War Machine (Stahl's ultimate Mash Mix).milk",
+      "sha256": "97e776cef062c4573c28fdd0f6ed9daecdfe85d07058d229e42ad16717477757",
+      "importError": "Missing preset texture sampler_rand00",
+      "checkpointSha256": {
+        "1": "7820170dc465814af025ed9dd385156377464b596c3465146562b7b50ef5e40e",
+        "30": "3e158b2ea9ff2040ffce457d60d1c13154f3170b7993e6083f89d2fefee1a1cf",
+        "60": "c55d03f5e25813f5ac928f8d2f42221ca824819281e509fc55ec0bba72b07e8c",
+        "90": "2a7f223266e64442eea9e6c61a6ab2f4d16bfc0ab7828d190b0fc88d91841b9a",
+        "120": "e0bfff7397220dbe4ce3893cf3c6b98df902ecbca55da9a626742d959e37e455"
+      },
+      "bindings": [
+        "0 warp sampler_main 0 5 640 400 9729 10497 attachment 0,0,0,0",
+        "0 warp sampler_noise_lq 1 14 256 256 9729 10497 noise_lq 0,0,0,0",
+        "0 comp sampler_main 0 5 640 400 9729 10497 attachment 0,0,0,0",
+        "0 comp sampler_rand00 1 4 256 256 9729 10497  0,0,0,0",
+        "1 warp sampler_main 0 5 640 400 9729 10497 attachment 0,0,0,0",
+        "1 warp sampler_noise_lq 1 14 256 256 9729 10497 noise_lq 0,0,0,0",
+        "1 comp sampler_main 0 5 640 400 9729 10497 attachment 0,0,0,0",
+        "1 comp sampler_rand00 1 4 256 256 9729 10497  0,0,0,0"
+      ],
+      "shaderDiagnostics": [],
+      "shaderSha256": {
+        "comp.glsl": "1f5af1c8bcd4b620d0b3a1a156c53b5ef8b8d211f8776fe8859c0decf49928c1",
+        "warp.glsl": "0b895965caf8cb8b2f8e8b32674cab5c59016e8cbdc64f061fe9781632e56742"
+      }
+    },
+    {
+      "name": "Milkdrop-Original/Stahlregen & fishbrain + flexi + geiss - The Machine that conquered the Aether.milk",
+      "sha256": "06112389a1644e42c49a9a61d1f4ef0b29a8e043b2d808453583c9a576d6c728",
+      "importError": "Missing preset texture sampler_smalltiled_ensign_meat",
+      "checkpointSha256": {
+        "1": "f3ee47648d6ba080ffab59f9c5cc84d66a44ee6de07c5fa3edbe222e95021062",
+        "30": "87acb90646317d5d9de875fe9deb0809d8c95f3094a9569442b6f77cdba2f168",
+        "60": "8c519ed5bd7be394d86e96367778e8498c209cd67f7af30da2a990a7127115d8",
+        "90": "9f78d0efb2a594778e85ed34537c355d0d04f3e1b0da0e8056efff66704eb5d1",
+        "120": "5c6e9c78417cf417fa32346a7f171b1f5b04dc50cbe96de426131c43e6f6572a"
+      },
+      "bindings": [
+        "0 warp sampler_fc_main 0 4 640 400 9729 33071 attachment 0,0,0,0",
+        "0 warp sampler_smalltiled_ensign_meat 3 10 1 1 9729 10497 placeholder 0,0,0,0",
+        "0 comp sampler_main 1 4 640 400 9729 10497 attachment 0,0,0,0",
+        "0 comp sampler_blur1 2 7 160 100 9729 33071 attachment 0,0,0,0",
+        "0 comp sampler_fc_main 0 4 640 400 9729 33071 attachment 0,0,0,0",
+        "1 warp sampler_fc_main 0 4 640 400 9729 33071 attachment 0,0,0,0",
+        "1 warp sampler_smalltiled_ensign_meat 3 10 1 1 9729 10497 placeholder 0,0,0,0",
+        "1 comp sampler_main 1 4 640 400 9729 10497 attachment 0,0,0,0",
+        "1 comp sampler_blur1 2 7 160 100 9729 33071 attachment 0,0,0,0",
+        "1 comp sampler_fc_main 0 4 640 400 9729 33071 attachment 0,0,0,0"
+      ],
+      "shaderDiagnostics": [],
+      "shaderSha256": {
+        "comp.glsl": "cdf333563e3543713d84cf908d7fb98b6837fac090df0bb6ff40bfc4c04bef15",
+        "warp.glsl": "182698fb0d12bdace1c216bd43b17ea6eaa29ed17669a28187b855598608b7ab"
+      }
+    },
+    {
+      "name": "Milkdrop-Original/Stahlregen + Flexi - dots (layered).milk",
+      "sha256": "30a253f6260e1354fd638342ec09b4d11bdb7776b5db7b9426aa6f9f09cd083c",
+      "importError": "Missing preset texture sampler_rand00_smalltiled",
+      "checkpointSha256": {
+        "1": "f3ee47648d6ba080ffab59f9c5cc84d66a44ee6de07c5fa3edbe222e95021062",
+        "30": "e5eed6b668ceb5ead9fbf0ea826f8560ae21656510d60d76fc413513af2b15ae",
+        "60": "580f57a252799a8ca21c40e10843d5c038a918fb442557ba6403eb1a3c7ad9d8",
+        "90": "610c6b6c66b51f63f4d661eb42804c9185158663f4625e17b2ceb4b2b77ae95e",
+        "120": "8620fd71cf4300b52846d46f2975202bb137c8843bd84d6f0698994eae06eaab"
+      },
+      "bindings": [
+        "0 warp sampler_main 0 4 640 400 9729 10497 attachment 0,0,0,0",
+        "0 comp sampler_main 0 4 640 400 9729 10497 attachment 0,0,0,0",
+        "1 warp sampler_main 0 4 640 400 9729 10497 attachment 0,0,0,0",
+        "1 comp sampler_main 0 4 640 400 9729 10497 attachment 0,0,0,0"
+      ],
+      "shaderDiagnostics": [
+        "(84) : Undeclared identifier 'sampler_rand00_smalltiled'"
+      ],
+      "shaderSha256": {
+        "comp.glsl": "442fa60429febfbacf3cae478f3dc9ae4c02cc24d591810f28f43edd52cc6cdd",
+        "warp.glsl": "a1cfa25fa8c9a6d50b3ca7586e33773cd8d156d49f0b1fa812f83cdb5e305545"
+      }
+    },
+    {
+      "name": "Milkdrop-Original/flexi - bouncing icecubes [good morning edit].milk",
+      "sha256": "aa33143412ca63b9bd59330a7f3a55c363c28ed6a0c009228f91dad20b07ba4c",
+      "importError": "Missing preset texture sampler_fc_clouds2",
+      "checkpointSha256": {
+        "1": "f3ee47648d6ba080ffab59f9c5cc84d66a44ee6de07c5fa3edbe222e95021062",
+        "30": "f3ee47648d6ba080ffab59f9c5cc84d66a44ee6de07c5fa3edbe222e95021062",
+        "60": "f3ee47648d6ba080ffab59f9c5cc84d66a44ee6de07c5fa3edbe222e95021062",
+        "90": "f3ee47648d6ba080ffab59f9c5cc84d66a44ee6de07c5fa3edbe222e95021062",
+        "120": "f3ee47648d6ba080ffab59f9c5cc84d66a44ee6de07c5fa3edbe222e95021062"
+      },
+      "bindings": [
+        "0 warp sampler_noise_lq 5 14 256 256 9729 10497 noise_lq 0,0,0,0",
+        "0 warp sampler_blur1 2 0 0 0 9729 33071 attachment 0,0,0,0",
+        "0 warp sampler_fc_main 0 4 640 400 9729 33071 attachment 0,0,0,0",
+        "0 comp sampler_main 0 4 640 400 9729 10497 attachment 0,0,0,0",
+        "0 comp sampler_fc_clouds 3 10 1 1 9729 33071 placeholder 0,0,0,0",
+        "0 comp sampler_blur1 1 7 160 100 9729 33071 attachment 0,0,0,0",
+        "0 comp sampler_fc_clouds2 4 10 1 1 9729 33071 placeholder 0,0,0,0",
+        "0 comp sampler_fc_sunrise 5 10 1 1 9729 33071 placeholder 0,0,0,0",
+        "0 comp sampler_blur2 2 9 80 52 9729 33071 attachment 0,0,0,0",
+        "1 warp sampler_noise_lq 5 14 256 256 9729 10497 noise_lq 0,0,0,0",
+        "1 warp sampler_blur1 2 7 160 100 9729 33071 attachment 0,0,0,0",
+        "1 warp sampler_fc_main 0 4 640 400 9729 33071 attachment 0,0,0,0",
+        "1 comp sampler_main 0 4 640 400 9729 10497 attachment 0,0,0,0",
+        "1 comp sampler_fc_clouds 3 10 1 1 9729 33071 placeholder 0,0,0,0",
+        "1 comp sampler_blur1 1 7 160 100 9729 33071 attachment 0,0,0,0",
+        "1 comp sampler_fc_clouds2 4 10 1 1 9729 33071 placeholder 0,0,0,0",
+        "1 comp sampler_fc_sunrise 5 10 1 1 9729 33071 placeholder 0,0,0,0",
+        "1 comp sampler_blur2 2 9 80 52 9729 33071 attachment 0,0,0,0"
+      ],
+      "shaderDiagnostics": [],
+      "shaderSha256": {
+        "comp.glsl": "ccc007b23b88d31b8d178c85111ca55824bb4902a05ff707607117efc6512e60",
+        "warp.glsl": "c36794a02113951ed01ad16617587599ccdf6ff763544d7f8e267760fd4e5199"
+      }
+    },
+    {
+      "name": "Milkdrop-Original/flexi - moebius transformation [random texture mix].milk",
+      "sha256": "c2110da37fd0d5019785e3c47d9b962948f3ac18291a74ee2b4ed8a30cac5eeb",
+      "importError": "Missing preset texture sampler_rand00",
+      "checkpointSha256": {
+        "1": "861ed1a9ea99e064bae25f7b3c62665aee31929552f61fc77cdf22919edbcf32",
+        "30": "7319090a07483173e16336f02660545b65e2559fcfc0ae5f8ad5e17430e99a1b",
+        "60": "afa0dba0fe54d78c38541df67fb868de9522ad8206f698edecf6a8e08c476509",
+        "90": "5a3d6261eb02e0ae47da7086434d67ed68392459da74ff98f51208e62b58e14b",
+        "120": "bf74f92b70638530f643430112778ed29dd472ac12a702605a18cb33b1e18e45"
+      },
+      "bindings": [
+        "0 warp sampler_main 0 5 640 400 9729 10497 attachment 0,0,0,0",
+        "0 warp sampler_rand00 1 4 256 256 9729 10497  0,0,0,0",
+        "0 comp sampler_fc_main 0 5 640 400 9729 33071 attachment 0,0,0,0",
+        "1 warp sampler_main 0 5 640 400 9729 10497 attachment 0,0,0,0",
+        "1 warp sampler_rand00 1 4 256 256 9729 10497  0,0,0,0",
+        "1 comp sampler_fc_main 0 5 640 400 9729 33071 attachment 0,0,0,0"
+      ],
+      "shaderDiagnostics": [],
+      "shaderSha256": {
+        "comp.glsl": "6925368f17cb5e4e369c39ca98bb2e23b3c587de3901aaeae1300f1d9bf95029",
+        "warp.glsl": "41d13fded5a6bb03474b570bb44ae050d27034cbef1c601c7a976a0fa779c908"
+      }
+    },
+    {
+      "name": "Milkdrop-Original/martin - glass corridor.milk",
+      "sha256": "07dd9bcd843c28f742a42b74c30894c4f4428e3e1070a6a7fbe626e5c514f460",
+      "importError": "Multiple named images in one shader are unsupported",
+      "checkpointSha256": {
+        "1": "652b66704706196748d6e1ee833cb648af3a790dbaf8703b45b9653d1ae001e6",
+        "30": "1f325c2c7292e5ea52c33340bae17ca6d6c534f9eda6c1ad06ed1ed126090d63",
+        "60": "2777880d7899758606febbae8d6075f46724576fddb59e3302c6fa2d31dd9631",
+        "90": "daa5f1ff28a08285197df509452b5ae675059b165ebc15c25a249b20708e9d11",
+        "120": "cb0eb329050aee73b3869d0102ca488a422d7e6c04202647ee41440eb782f8f5"
+      },
+      "bindings": [
+        "0 warp sampler_pw_noise_lq 3 14 256 256 9728 10497 noise_lq 0,0,0,0",
+        "0 warp sampler_noise_hq 1 16 256 256 9729 10497 noise_hq 0,0,0,0",
+        "0 comp sampler_main 0 4 640 400 9729 10497 attachment 0,0,0,0",
+        "0 comp sampler_clouds2 1 10 1 1 9729 10497 placeholder 0,0,0,0",
+        "1 warp sampler_pw_noise_lq 3 14 256 256 9728 10497 noise_lq 0,0,0,0",
+        "1 warp sampler_noise_hq 1 16 256 256 9729 10497 noise_hq 0,0,0,0",
+        "1 comp sampler_main 0 4 640 400 9729 10497 attachment 0,0,0,0",
+        "1 comp sampler_clouds2 1 10 1 1 9729 10497 placeholder 0,0,0,0"
+      ],
+      "shaderDiagnostics": [],
+      "shaderSha256": {
+        "comp.glsl": "9457411f1d7d4f52c4ab356a510601b647f24afbe79c2ce7af127dab56a8a23d",
+        "warp.glsl": "3136fd436589c99a694c05df63974f85864b8993cdca31958ed02e5277467745"
+      }
+    },
+    {
+      "name": "Milkdrop-Original/martin - night in the forest.milk",
+      "sha256": "7c203d04ade3e66fb08a3fa0aed01a5177ed94ecdb3fe1ff532973ba2798df80",
+      "importError": "Multiple named images in one shader are unsupported",
+      "checkpointSha256": {
+        "1": "0c51c37d42d60546e09f3d3a6a0f0638b85b73a59a88177e20685d0a021c5712",
+        "30": "f75f63d4fa5f441598198ef979f4553dd44f2100d5774319be85bd25e23c2502",
+        "60": "1467a934c96ed53feb8755d2bc78c65bac7cc672b9d454afdb867d742f2edfc1",
+        "90": "26419829281029f2f83391a9cae4552e548301d7930047fd315b6908cbe789c1",
+        "120": "8b0b43c6cf9ed59ae36116a64ed378733554de21a578f647c437d0eb59666cce"
+      },
+      "bindings": [
+        "0 warp sampler_noise_lq 3 14 256 256 9729 10497 noise_lq 0,0,0,0",
+        "0 warp sampler_noise_hq 2 16 256 256 9729 10497 noise_hq 0,0,0,0",
+        "0 warp sampler_main 0 4 640 400 9729 10497 attachment 0,0,0,0",
+        "0 comp sampler_main 0 4 640 400 9729 10497 attachment 0,0,0,0",
+        "0 comp sampler_noise_hq 2 16 256 256 9729 10497 noise_hq 0,0,0,0",
+        "0 comp sampler_blur1 1 7 160 100 9729 33071 attachment 0,0,0,0",
+        "1 warp sampler_noise_lq 3 14 256 256 9729 10497 noise_lq 0,0,0,0",
+        "1 warp sampler_noise_hq 2 16 256 256 9729 10497 noise_hq 0,0,0,0",
+        "1 warp sampler_main 0 4 640 400 9729 10497 attachment 0,0,0,0",
+        "1 comp sampler_main 0 4 640 400 9729 10497 attachment 0,0,0,0",
+        "1 comp sampler_noise_hq 2 16 256 256 9729 10497 noise_hq 0,0,0,0",
+        "1 comp sampler_blur1 1 7 160 100 9729 33071 attachment 0,0,0,0"
+      ],
+      "shaderDiagnostics": [],
+      "shaderSha256": {
+        "comp.glsl": "45a5a7f31c6b7bdf37ef4c54aaf01e756c0c9cf9a05bd3ebac008b2c41dd4e52",
+        "warp.glsl": "4fd2cc6da43044d00ff2f5a3605fad538bd32fdb1a6feb027045b87f375ae9be"
+      }
+    },
+    {
+      "name": "Milkdrop-Original/martin - no religion.milk",
+      "sha256": "aa59948ddeb2971ea36fd5f53189e3606c70b429d0ea884c0efc8c851a6a370e",
+      "importError": "Multiple named images in one shader are unsupported",
+      "checkpointSha256": {
+        "1": "2f1ffb1a29eb62a4db4f2387edeb130df7f06c4f3af7384278af681f890a58a9",
+        "30": "0c1d698fe6a82e40c3c0797fe36bffae24ad17c8cce28cca67c17d814f9e2189",
+        "60": "b8ecbb57d9c3ef34ab91e1d05fd89045c2d8f0bca11d9648d1c9c3d0fb573f12",
+        "90": "5f971c502be62384bbd6754db898aaaa0db671d23177d1c5cde3a6afa79ced8b",
+        "120": "7b36efc7c47d9d9baccfbc7fe44948752524d3fbe97155d39491d82402912aba"
+      },
+      "bindings": [
+        "0 warp sampler_noise_lq 5 14 256 256 9729 10497 noise_lq 0,0,0,0",
+        "0 warp sampler_blur1 1 0 0 0 9729 33071 attachment 0,0,0,0",
+        "0 warp sampler_noise_hq 4 16 256 256 9729 10497 noise_hq 0,0,0,0",
+        "0 warp sampler_main 0 4 640 400 9729 10497 attachment 0,0,0,0",
+        "0 comp sampler_main 0 4 640 400 9729 10497 attachment 0,0,0,0",
+        "0 comp sampler_blur3 3 20 32 28 9729 33071 attachment 0,0,0,0",
+        "1 warp sampler_noise_lq 5 14 256 256 9729 10497 noise_lq 0,0,0,0",
+        "1 warp sampler_blur1 1 7 160 100 9729 33071 attachment 0,0,0,0",
+        "1 warp sampler_noise_hq 4 16 256 256 9729 10497 noise_hq 0,0,0,0",
+        "1 warp sampler_main 0 4 640 400 9729 10497 attachment 0,0,0,0",
+        "1 comp sampler_main 0 4 640 400 9729 10497 attachment 0,0,0,0",
+        "1 comp sampler_blur3 3 20 32 28 9729 33071 attachment 0,0,0,0"
+      ],
+      "shaderDiagnostics": [],
+      "shaderSha256": {
+        "comp.glsl": "35ff35a61185a9e3c4849bc93c481f129d67157b4013937765b98cbc80ed59c4",
+        "warp.glsl": "96a89824af397ab9f6f497e7f921d3437eca495c7c0f17ff47a64cec0d7565e2"
+      }
+    },
+    {
+      "name": "Milkdrop-Original/martin - soma in pink.milk",
+      "sha256": "b17a599cdcef562c78ebc22f2296bfdb6fab107000143a56f9dc5e4452890025",
+      "importError": "Multiple named images in one shader are unsupported",
+      "checkpointSha256": {
+        "1": "8a5dc59fb34f624a1de88a6bc9fd14e2d4c7ab94f7e4955ae2e8475c4c0ee5c0",
+        "30": "40b276a54c1d519cbd961faa0013cb23c474c4f11ab317999fd87bbdc5a2d8b8",
+        "60": "de3a6334c5cc8b6795785843bcfdf39d23a0d064bc6e362e20f7ac9ac279a8cb",
+        "90": "67bb3f24a0e002e5c2fbcb3429de0ffdcd3c5f24ccfa92e0aa67a2bd0c549944",
+        "120": "9f160d614ef17eb865218e90d67432b2271a24ff38a6415ed004e8a46ec91f75"
+      },
+      "bindings": [
+        "0 warp sampler_noise_lq 4 14 256 256 9729 10497 noise_lq 0,0,0,0",
+        "0 warp sampler_blur1 1 0 0 0 9729 33071 attachment 0,0,0,0",
+        "0 warp sampler_noise_hq 3 16 256 256 9729 10497 noise_hq 0,0,0,0",
+        "0 warp sampler_main 0 4 640 400 9729 10497 attachment 0,0,0,0",
+        "0 comp sampler_main 0 4 640 400 9729 10497 attachment 0,0,0,0",
+        "0 comp sampler_blur2 2 9 80 52 9729 33071 attachment 0,0,0,0",
+        "1 warp sampler_noise_lq 4 14 256 256 9729 10497 noise_lq 0,0,0,0",
+        "1 warp sampler_blur1 1 7 160 100 9729 33071 attachment 0,0,0,0",
+        "1 warp sampler_noise_hq 3 16 256 256 9729 10497 noise_hq 0,0,0,0",
+        "1 warp sampler_main 0 4 640 400 9729 10497 attachment 0,0,0,0",
+        "1 comp sampler_main 0 4 640 400 9729 10497 attachment 0,0,0,0",
+        "1 comp sampler_blur2 2 9 80 52 9729 33071 attachment 0,0,0,0"
+      ],
+      "shaderDiagnostics": [],
+      "shaderSha256": {
+        "comp.glsl": "b9c378b64c7ac51338e44aa946bdcb35f9984ab04b6c928b065ce0852363eacf",
+        "warp.glsl": "71b53fd388910fab0ff215a257dfa7a2618945fc23c78c257a5c8f24dfb15f0a"
+      }
+    }
+  ]
+}

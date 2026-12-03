@@ -1,0 +1,49 @@
+--- a/src/libprojectM/MilkdropPreset/MilkdropShader.cpp
++++ b/src/libprojectM/MilkdropPreset/MilkdropShader.cpp
+@@ -330,6 +330,46 @@
+         desc.Bind(textureUnit, m_shader);
+         textureUnit++;
+     }
++
++    if (const char* path = std::getenv("WIDMO_BINDINGS")) {
++        static FILE* output = std::fopen(path, "w");
++        if (!output) std::abort();
++        if (presetState.renderContext.frame > 1) return;
++        GLint program, active, count;
++        glGetIntegerv(GL_CURRENT_PROGRAM, &program);
++        glGetIntegerv(GL_ACTIVE_TEXTURE, &active);
++        glGetProgramiv(program, GL_ACTIVE_UNIFORMS, &count);
++        for (GLint i = 0; i < count; ++i) {
++            char name[256]; GLenum type; GLint size;
++            glGetActiveUniform(program, i, sizeof(name), nullptr, &size, &type, name);
++            if (type != GL_SAMPLER_2D && type != GL_SAMPLER_3D) continue;
++            GLint unit, id, width, height, filter = 0, wrap = 0, sampler;
++            glGetUniformiv(program, glGetUniformLocation(program,name), &unit);
++            glActiveTexture(GL_TEXTURE0 + unit);
++            const GLenum target = type == GL_SAMPLER_3D ? GL_TEXTURE_3D : GL_TEXTURE_2D;
++            glGetIntegerv(type == GL_SAMPLER_3D ? GL_TEXTURE_BINDING_3D : GL_TEXTURE_BINDING_2D, &id);
++            glGetIntegerv(GL_SAMPLER_BINDING, &sampler);
++            if (sampler) {
++                glGetSamplerParameteriv(sampler, GL_TEXTURE_MIN_FILTER, &filter);
++                glGetSamplerParameteriv(sampler, GL_TEXTURE_WRAP_S, &wrap);
++            }
++            glGetTexLevelParameteriv(target,0,GL_TEXTURE_WIDTH,&width);
++            glGetTexLevelParameteriv(target,0,GL_TEXTURE_HEIGHT,&height);
++            std::string label = "attachment";
++            for (auto& descriptor : m_textureSamplerDescriptors) {
++                auto texture = descriptor.Texture();
++                if (texture && texture->TextureID() == static_cast<GLuint>(id)) label = texture->Name();
++            }
++            unsigned char pixel[4]{};
++            if (width == 1 && height == 1 && target == GL_TEXTURE_2D)
++                glGetTexImage(target,0,GL_RGBA,GL_UNSIGNED_BYTE,pixel);
++            std::fprintf(output,"%d %s %s %d %d %d %d %d %d %s %u,%u,%u,%u\n",
++                int(presetState.renderContext.frame), m_type == ShaderType::WarpShader ? "warp" : "comp",
++                name,unit,id,width,height,filter,wrap,label.c_str(),pixel[0],pixel[1],pixel[2],pixel[3]);
++        }
++        glActiveTexture(active);
++        std::fflush(output);
++    }
+ }
+ 
+ auto MilkdropShader::Shader() -> Renderer::Shader&
