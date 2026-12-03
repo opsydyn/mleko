@@ -1,0 +1,13 @@
+MILKDROP_PRESET_VERSION=201
+PSVERSION_WARP=2
+PSVERSION_COMP=0
+[preset00]
+fWaveAlpha=0
+mv_a=0
+fGammaAdj=1.5
+fVideoEchoAlpha=0
+fVideoEchoZoom=1.75
+nVideoEchoOrientation=1
+per_frame_init_1=q3=gamma;gamma=9;
+per_frame_1=q1=gamma;gamma=if(below(frame,20),-2,if(below(frame,50),0,if(below(frame,80),2.5,if(below(frame,110),8,12))));q2=gamma;
+warp_1=`shader_body {ret=float3(uv_orig.x*.25+q1*.04,uv_orig.y*.25+q3*.04,.08+.01*(q2+2));}

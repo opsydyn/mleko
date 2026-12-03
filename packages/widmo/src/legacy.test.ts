@@ -577,6 +577,31 @@ it("reloads the preset waveform mode before each frame and exposes subsequent wr
   }
 });
 
+it("loads static gamma for init and each frame, with raw reads before the clamp", () => {
+  const preset = readFileSync(
+    new URL("../../../verification/fixtures/animated-gamma.milk", import.meta.url),
+    "utf8",
+  );
+  for (const [source, expected] of [
+    [preset, 1.5],
+    [preset.replace("fGammaAdj=1.5", ""), 2],
+  ] as const) {
+    const { input } = programmableMilk(source + "\nper_pixel_1=zoom=1+gamma;");
+    const storage = new Float32Array(input.storageFloats);
+    for (const [tick, raw] of [
+      [0, -2],
+      [29, 0],
+      [59, 2.5],
+      [89, 8],
+      [119, 12],
+    ] as const) {
+      input.fill(tick, 640, 400, new Float32Array(input.uniformFloats ?? 16), storage);
+      expect([...storage.slice(0, 3)]).toEqual([expected, raw, expected]);
+      expect(storage[warpVertexStart]).toBe(1);
+    }
+  }
+});
+
 it("loads echo_zoom before init and each frame and preserves raw reads inside frame equations", () => {
   const { input } = programmableMilk(
     "[preset00]\nfVideoEchoZoom=1.75\nper_frame_init_1=q3=echo_zoom;echo_zoom=9;\nper_frame_1=q1=echo_zoom;echo_zoom=if(frame,1500,-2);q2=echo_zoom;\nper_pixel_1=zoom=1+echo_zoom;",

@@ -8,6 +8,9 @@ echo "25cefe874b73cb8da95def230af489949f0b9e77788e1777eaf345c860d6ca5a  $artifac
 tar -xzf "$artifact" -C "$work"
 src="$work/projectm-sys-1.2.2/libprojectM"
 python3 verification/native/instrument.py "$src"
+if [ "${WIDMO_GAMMA_PROBE:-0}" = 1 ]; then
+    patch -d "$src" -p1 < verification/classic/animated-gamma/native.patch
+fi
 if [ "${WIDMO_BINDING_PROBE:-0}" = 1 ]; then
     patch -d "$src" -p1 < verification/classic/texture-bindings/native.patch
 fi

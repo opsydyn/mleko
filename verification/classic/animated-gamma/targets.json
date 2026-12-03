@@ -1,0 +1,85 @@
+[
+  {
+    "name": "Milkdrop-Original/Eo.S. + Phat - chasers 11 sentinel C_poltergeist_mix response daemon.milk",
+    "was": "import-error",
+    "now": "matched",
+    "priorDiagnostic": "per_frame: Error: Unsupported animated parameter gamma",
+    "nextDiagnostic": null,
+    "previousPassingFrames": [],
+    "passingFrames": [
+      "1",
+      "30",
+      "60",
+      "90",
+      "120"
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Eo.S. + Phat - chasers 14 sentinel 616.milk",
+    "was": "import-error",
+    "now": "matched",
+    "priorDiagnostic": "per_frame: Error: Unsupported animated parameter gamma",
+    "nextDiagnostic": null,
+    "previousPassingFrames": [],
+    "passingFrames": [
+      "1",
+      "30",
+      "60",
+      "90",
+      "120"
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Eo.S. + Phat - chasers 18 hallway.milk",
+    "was": "import-error",
+    "now": "diverged",
+    "priorDiagnostic": "per_frame: Error: Unsupported animated parameter gamma",
+    "nextDiagnostic": null,
+    "previousPassingFrames": [],
+    "passingFrames": [
+      "1",
+      "30",
+      "60",
+      "90"
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Eo.S. - pointfield 09 the gases beyond 85c.milk",
+    "was": "import-error",
+    "now": "import-error",
+    "priorDiagnostic": "per_frame: Error: Unsupported animated parameter gamma",
+    "nextDiagnostic": "per_frame: Error: Unsupported animated parameter invert",
+    "previousPassingFrames": [],
+    "passingFrames": []
+  },
+  {
+    "name": "Milkdrop-Original/Phat_Zylot_Eo.S. rainbow bubble_mid3-flash.milk",
+    "was": "import-error",
+    "now": "matched",
+    "priorDiagnostic": "per_frame: Error: Unsupported animated parameter gamma",
+    "nextDiagnostic": null,
+    "previousPassingFrames": [],
+    "passingFrames": [
+      "1",
+      "30",
+      "60",
+      "90",
+      "120"
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/shifter & fiShbRaiN - witchcraft (i'm melting).milk",
+    "was": "import-error",
+    "now": "matched",
+    "priorDiagnostic": "per_frame: Error: Unsupported animated parameter gamma",
+    "nextDiagnostic": null,
+    "previousPassingFrames": [],
+    "passingFrames": [
+      "1",
+      "30",
+      "60",
+      "90",
+      "120"
+    ]
+  }
+]

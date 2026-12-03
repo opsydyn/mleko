@@ -631,6 +631,7 @@ const manifest = process.env.WIDMO_MILK_CORPUS;
     ["noise-lq", "noise-lq"],
     ["noise-hq", "noise-hq"],
     ["wave-mode", "wave-mode"],
+    ["animated-gamma", "animated-gamma/fixture"],
     ["echo-zoom", "echo-zoom"],
     ["shader-input-writes", "shader-inputs/writes"],
     ["shader-packed-matrix", "shader-inputs/matrix"],

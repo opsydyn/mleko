@@ -177,6 +177,7 @@ export function programmableMilk(
     ib_b: v.ib_b ?? 0.25,
     ib_a: v.ib_a ?? 0,
     darken_center: v.bdarkencenter ?? 0,
+    gamma: Math.fround(v.fgammaadj ?? 2),
     echo_alpha: Math.fround(v.fvideoechoalpha ?? 0),
     echo_orient: Math.trunc(v.nvideoechoorientation ?? 0),
     echo_zoom: Math.fround(v.fvideoechozoom ?? 2),
@@ -281,7 +282,8 @@ export function programmableMilk(
         f[key] = qStart[i]!;
       });
       frame(f);
-      // VideoEcho draws from preset state. Only the EEL register is clamped here.
+      // VideoEcho reads static preset values. The EEL registers are clamped after frame code.
+      f.gamma = Math.max(0, Math.min(8, f.gamma!));
       f.echo_zoom = Math.max(0.001, Math.min(1000, f.echo_zoom!));
       if (wrapOffset !== undefined) out[wrapOffset] = Number(f.wrap! > 0.0001);
       if (hasMotion) {

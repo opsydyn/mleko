@@ -1,0 +1,14 @@
+--- a/src/libprojectM/MilkdropPreset/MilkdropPreset.cpp
++++ b/src/libprojectM/MilkdropPreset/MilkdropPreset.cpp
+@@ -267,3 +267,11 @@
+     // Clamp gamma and echo zoom values
++    const double rawGamma = *m_perFrameContext.gamma;
+     *m_perFrameContext.gamma = std::max(0.0, std::min(8.0, *m_perFrameContext.gamma));
++    if (const char* path = std::getenv("WIDMO_GAMMA_TRACE")) {
++        static FILE* trace = std::fopen(path, "w");
++        if (!trace) std::abort();
++        std::fprintf(trace, "%.0f %.17g %.17g %.17g\n", *m_perFrameContext.frame,
++                     rawGamma, *m_perFrameContext.gamma, static_cast<double>(m_state.gammaAdj));
++        std::fflush(trace);
++    }
+     const auto rawEchoZoom = *m_perFrameContext.echo_zoom;
