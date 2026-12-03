@@ -577,6 +577,37 @@ it("reloads the preset waveform mode before each frame and exposes subsequent wr
   }
 });
 
+it("loads final-filter flags before init and each frame and preserves dependent numeric writes", () => {
+  const fixture = readFileSync(
+    new URL("../../../verification/fixtures/animated-darken.milk", import.meta.url),
+    "utf8",
+  );
+  for (const [source, flags] of [
+    [fixture, [1, 0, 0]],
+    [
+      fixture
+        .replace("bDarken=1", "bDarken=-1")
+        .replace("bBrighten=0", "bBrighten=2")
+        .replace("bSolarize=0", "bSolarize=1"),
+      [0, 1, 1],
+    ],
+  ] as const) {
+    const { input } = programmableMilk(source + "\nper_pixel_1=zoom=1+darken+brighten+solarize;");
+    const storage = new Float32Array(input.storageFloats);
+    for (const [tick, raw] of [
+      [0, -2],
+      [29, 0],
+      [59, 0.25],
+      [89, 1],
+      [119, 3],
+    ] as const) {
+      input.fill(tick, 640, 400, new Float32Array(input.uniformFloats ?? 16), storage);
+      expect([...storage.slice(0, 9)]).toEqual([...flags, raw, 1 - raw, raw * 0.5, ...flags]);
+      expect(storage[warpVertexStart]).toBe(1);
+    }
+  }
+});
+
 it("reloads the static invert flag for init and each frame and preserves numeric writes", () => {
   const fixture = readFileSync(
     new URL("../../../verification/fixtures/animated-invert.milk", import.meta.url),

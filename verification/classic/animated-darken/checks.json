@@ -1,0 +1,127 @@
+{
+  "frames": [
+    1,
+    30,
+    60,
+    90,
+    120
+  ],
+  "paths": {
+    "classic": {
+      "matchedRegisterFrames": 120,
+      "animatedEqualsLiteral": true,
+      "filters": {
+        "Darken": {
+          "changedPixels": [
+            256000,
+            256000,
+            256000,
+            256000,
+            256000
+          ],
+          "maxByteErrorFromFilter": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "Brighten": {
+          "changedPixels": [
+            256000,
+            256000,
+            256000,
+            256000,
+            256000
+          ],
+          "maxByteErrorFromFilter": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "Solarize": {
+          "changedPixels": [
+            256000,
+            256000,
+            256000,
+            256000,
+            256000
+          ],
+          "maxByteErrorFromFilter": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "composite": {
+      "matchedRegisterFrames": 120,
+      "animatedEqualsLiteral": true,
+      "filters": {
+        "Darken": {
+          "changedPixels": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "maxByteErrorFromFilter": []
+        },
+        "Brighten": {
+          "changedPixels": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "maxByteErrorFromFilter": []
+        },
+        "Solarize": {
+          "changedPixels": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "maxByteErrorFromFilter": []
+        }
+      }
+    }
+  },
+  "originals": [
+    {
+      "name": "Milkdrop-Original/Rovastar - Altars Of Harlequin's Madness (Dark Disorder Mix).milk",
+      "sha256": "83145d2922a59c7d869e05f3565027f926babd533398ee8a8f3ea361c497356d",
+      "forcedAssignments": 1,
+      "identicalCheckpoints": [
+        1,
+        30,
+        60,
+        90,
+        120
+      ]
+    },
+    {
+      "name": "Milkdrop-Original/yin - 315 - Ocean of Light (yo im peakin yo Eo.S.-Phat).milk",
+      "sha256": "5422ca03cba5950c8d3daa5ec14bcc53885bdbbb0d6d8698f8a8aa276042d26b",
+      "forcedAssignments": 4,
+      "identicalCheckpoints": [
+        1,
+        30,
+        60,
+        90,
+        120
+      ]
+    }
+  ]
+}

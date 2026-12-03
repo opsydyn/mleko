@@ -1,0 +1,32 @@
+[
+  {
+    "name": "Milkdrop-Original/Rovastar - Altars Of Harlequin's Madness (Dark Disorder Mix).milk",
+    "was": "import-error",
+    "now": "matched",
+    "priorDiagnostic": "per_frame: Error: Unsupported animated parameter solarize",
+    "nextDiagnostic": null,
+    "previousPassingFrames": [],
+    "passingFrames": [
+      "1",
+      "30",
+      "60",
+      "90",
+      "120"
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/yin - 315 - Ocean of Light (yo im peakin yo Eo.S.-Phat).milk",
+    "was": "import-error",
+    "now": "matched",
+    "priorDiagnostic": "per_frame: Error: Unsupported animated parameter darken",
+    "nextDiagnostic": null,
+    "previousPassingFrames": [],
+    "passingFrames": [
+      "1",
+      "30",
+      "60",
+      "90",
+      "120"
+    ]
+  }
+]

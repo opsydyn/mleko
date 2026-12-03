@@ -67,7 +67,7 @@ export function legacyPreset(source: string) {
     try {
       const token = value.split("//")[0]!.trim();
       const number = literal(token);
-      if (key === "binvert") {
+      if (key === "binvert" || key === "bdarken" || key === "bbrighten" || key === "bsolarize") {
         // projectM reads this boolean with std::stoi and defaults to false on overflow.
         const integer = Number.parseInt(token, 10);
         values[key] = Number(integer > 0 && integer <= 2147483647);
@@ -103,7 +103,7 @@ export function legacyPreset(source: string) {
             ? /^(?:sides|textured|thickoutline|additive|num_inst)$/
             : key.startsWith("wave_")
               ? /^samples$/
-              : /^(?:wave_(?!r$|g$|b$|a$|x$|y$|brighten$|mystery$|mode$)\w+|echo_(?!(?:zoom|alpha|orient|orientation)$)\w+|blur[123]_\w+|brighten|darken|solarize)$/;
+              : /^(?:wave_(?!r$|g$|b$|a$|x$|y$|brighten$|mystery$|mode$)\w+|echo_(?!(?:zoom|alpha|orient|orientation)$)\w+|blur[123]_\w+)$/;
         for (const assignment of clean.split(";")) {
           const name = /^\s*(\w+)\s*=/.exec(assignment)?.[1];
           if (name) writes.add(name.toLowerCase());
@@ -116,6 +116,9 @@ export function legacyPreset(source: string) {
                   "wave_mode",
                   "gamma",
                   "invert",
+                  "darken",
+                  "brighten",
+                  "solarize",
                   "echo_zoom",
                   "echo_alpha",
                   "echo_orient",

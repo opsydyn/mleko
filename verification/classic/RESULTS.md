@@ -1,6 +1,8 @@
 # Original MilkDrop preset compatibility
 
-Animated invert admitted *Pointfield 09* and *PeopleWhoEatAcid*. Both matched all five checkpoints. A third writer, *Ocean of Light*, remains blocked at animated darken. Across 552 originals, **390 match, 89 render with differences and 73 fail import**. [Native final-draw controls](animated-invert/RESULTS.md) · [Current corpus ledger](animated-invert/corpus.json)
+Frame darken and its coupled final-filter registers admitted *Ocean of Light* and *Altars of Harlequin’s Madness*. Both matched all five checkpoints. Across 552 originals, **392 match, 89 render with differences and 71 fail import**. [Native register and draw controls](animated-darken/RESULTS.md) · [Current corpus ledger](animated-darken/corpus.json)
+
+Animated invert admitted *Pointfield 09* and *PeopleWhoEatAcid*. Both matched all five checkpoints. A third writer, *Ocean of Light*, remains blocked at animated darken. Across 552 originals, **390 match, 89 render with differences and 73 fail import**. [Native final-draw controls](animated-invert/RESULTS.md) · [Animated-invert ledger](animated-invert/corpus.json)
 
 Animated gamma admitted five originals. Four matched at all five checkpoints and one diverged at frame 120. Across 552 originals, **388 match, 89 render with differences and 75 fail import**. [Native clamp and draw controls](animated-gamma/RESULTS.md) · [Animated-gamma ledger](animated-gamma/corpus.json)
 
