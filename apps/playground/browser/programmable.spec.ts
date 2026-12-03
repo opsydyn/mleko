@@ -817,6 +817,8 @@ test("samples a warped edge on the native side of a filter boundary", async ({ p
     [19, 583, 156, 176],
     [23, 74, 156, 22],
     [33, 56, 201, 19],
+    [50, 148, 372, 151],
+    [96, 560, 351, 91],
   ] as const) {
     await page.evaluate((tick) => {
       while (window.widmoGraph.stats().tick < tick) window.widmoGraph.step();

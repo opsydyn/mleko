@@ -8,15 +8,19 @@ fWarpScale=2.006700
 zoom=1.01
 warp=0.01
 sx=0.999900
+per_frame_1=zoom=if(above(time,1.5),.9954724311828613,if(above(time,.7),1.0087573528289795,1.01));
 warp_1=`shader_body {
 warp_2=`float2 pixel=uv_orig*texsize.xy;
 warp_3=`float edge19=step(583.5,pixel.x)*lerp(255,170,step(156.5,pixel.y));
 warp_4=`float edge23=180*(1-step(156.5,pixel.y));
 warp_5=`float edge33=step(202.5,pixel.y)*lerp(22,7,step(58.5,pixel.x));
-warp_6=`float seed=lerp(lerp(edge23,edge33,step(180,pixel.y)),edge19,step(320,pixel.x))/255;
-warp_7=`float2 h1=.1*sin((uv-.5)*aspect.xy*127);
-warp_8=`float3 color=tex2D(sampler_fw_main,uv-lum(float2(-.1,-.1))*.4*sin(h1));
-warp_9=`float showWarp=step(.325,time)-step(.34,time)+step(.395,time)-step(.405,time)+step(.56,time)-step(.57,time);
-warp_10=`ret=lerp(float3(seed,0,0),saturate(color)*.99-.005,showWarp);
-warp_11=`}
+warp_6=`float early=lerp(lerp(edge23,edge33,step(180,pixel.y)),edge19,step(320,pixel.x));
+warp_7=`float edge50=lerp(lerp(255,203,step(149.5,pixel.x)),lerp(121,94,step(149.5,pixel.x)),step(372.5,pixel.y));
+warp_8=`float edge96=lerp(98,1,step(352.5,pixel.y));
+warp_9=`float seed=lerp(early,lerp(edge50,edge96,step(320,pixel.x)),step(.7,time))/255;
+warp_10=`float2 h1=.1*sin((uv-.5)*aspect.xy*127);
+warp_11=`float3 color=tex2D(sampler_fw_main,uv-lum(float2(-.1,-.1))*.4*sin(h1));
+warp_12=`float showWarp=step(.325,time)-step(.34,time)+step(.395,time)-step(.405,time)+step(.56,time)-step(.57,time)+step(.845,time)-step(.86,time)+step(1.61,time)-step(1.63,time);
+warp_13=`ret=lerp(float3(seed,0,0),saturate(color)*.99-.005,showWarp);
+warp_14=`}
 comp_1=`shader_body {ret=tex2D(sampler_pc_main,uv-.5*texsize.zw).rgb;}

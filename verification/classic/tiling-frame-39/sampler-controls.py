@@ -5,7 +5,8 @@ import sys
 
 out = Path(sys.argv[1])
 out.mkdir(parents=True, exist_ok=True)
-for row in json.loads(Path(__file__).with_name("sampler-inputs.json").read_text()):
+inputs = Path(sys.argv[2]) if len(sys.argv) > 2 else Path(__file__).with_name("sampler-inputs.json")
+for row in json.loads(inputs.read_text()):
     frame = row["frame"]
     uv = row["uv"]
     x, y = row["base"]

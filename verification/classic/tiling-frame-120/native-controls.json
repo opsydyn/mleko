@@ -1,0 +1,26 @@
+{
+  "finalFramesIdentical": 120,
+  "concatenatedPpmSha256": "d2c712bbdec5dd59916b4edb10cf4dc05d26ab2b0708cff053ace18e02e132aa",
+  "signalsSha256": "67f74e8e9e975fa5d68e8852367d5352fd091eadfaf2d8a3e47740a980a2e409",
+  "feedbackEqualToPreviousOverlay": {
+    "from": 2,
+    "through": 120
+  },
+  "priorBlurEqualToPreviousBlur": {
+    "from": 2,
+    "through": 120
+  },
+  "frame120": {
+    "finalPpmSha256": "550f2a34d016f8d6a18311283cfaeb0620c5362c9d6e48fb4a5d7b6ea3bc9dbd",
+    "stageSha256": {
+      "feedback": "f93955e34753b33e97019abaaba7b8bc0a4e8573356a335ad18c702ac048c8b2",
+      "warp": "9442bf15fdcb191dd641814da2e46ed49e3adf6d7644d5e8ae58f21735f96b4a",
+      "fill": "2f3589095e838e01f1c435a2a423799dd06403298452f59d97f677a7dfda6f6b",
+      "shapes": "8b0e8c4ae6a4086f0ab00b2bb0d9af6453e4e8345b40be289734c2f11415dd61",
+      "basic": "8b0e8c4ae6a4086f0ab00b2bb0d9af6453e4e8345b40be289734c2f11415dd61",
+      "overlay": "8b0e8c4ae6a4086f0ab00b2bb0d9af6453e4e8345b40be289734c2f11415dd61",
+      "blur1": "b205b3bdfb4b27450e63ba5a66fb58609d6c211642a085b4c52b66ded9d2cee8",
+      "prior1": "7a88c6f4ceb29a6f09d1f40caa89faebe0ab9384e2ebeecb6010201f023f6285"
+    }
+  }
+}

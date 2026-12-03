@@ -1,0 +1,80 @@
+{
+  "priorRevision": "042712c6fcea53de3d118ab7b253429f001aba09",
+  "presetRevision": "e03b83e3338d8f1ed6cbcf908c719f249ef24288",
+  "rows": [
+    {
+      "name": "Milkdrop-Original/Eo.S. - tumbler demon mix high fps Phat_edit.milk",
+      "sha256": "8e1774d2f62b56b2c5fb9a8f2b611836b5f8b46f1f98709d2800d4457a42cd02",
+      "historicalFailedCheckpoints": [
+        30,
+        60,
+        90
+      ],
+      "currentFailedCheckpoints": [
+        30
+      ],
+      "sameReferencePriorFailedCheckpoints": [
+        30,
+        60,
+        90
+      ],
+      "sameReferencePriorFrames": {
+        "1": {
+          "mae": 0.004373697916666666,
+          "changed": 9.375e-05,
+          "active": [
+            7753,
+            7752
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "30": {
+          "mae": 17.55128515625,
+          "changed": 0.1984921875,
+          "active": [
+            45731,
+            15230
+          ],
+          "precision": 0.6532330366709672,
+          "recall": 1
+        },
+        "60": {
+          "mae": 19.347248697916665,
+          "changed": 0.2517734375,
+          "active": [
+            41825,
+            9228
+          ],
+          "precision": 0.48769874476987446,
+          "recall": 1
+        },
+        "90": {
+          "mae": 10.58625390625,
+          "changed": 0.16947265625,
+          "active": [
+            32724,
+            0
+          ],
+          "precision": 0,
+          "recall": null
+        },
+        "120": {
+          "mae": 2.1578763020833334,
+          "changed": 0.0051328125,
+          "active": [
+            0,
+            0
+          ],
+          "precision": null,
+          "recall": null
+        }
+      },
+      "nativePngSha256ByRecoveredFrame": {
+        "60": "7161ed715875665d0a228f926531828b57f28015e1a1cfa84699a9f2d7611bde",
+        "90": "ab65b74fdef1619d24438ec083d08304208e5ca4a949bb199fb467fc1eb3f1c2"
+      }
+    }
+  ],
+  "collateralReplaysChecked": 311
+}

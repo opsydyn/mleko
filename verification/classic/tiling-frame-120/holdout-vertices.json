@@ -1,0 +1,102 @@
+[
+  {
+    "case": "affine-landscape",
+    "exact": 3399,
+    "samples": 4950,
+    "exactPerFrame": {
+      "19": 1136,
+      "23": 1151,
+      "33": 1112
+    },
+    "meanTexels": 7.156621326099742e-06,
+    "p99Texels": 4.76837158203125e-05,
+    "maxTexels": 7.62939453125e-05,
+    "nativeSha256": "fe67d10a2dd6a848349361d8a43d701f10263157b74133a650e56f437249e24e"
+  },
+  {
+    "case": "affine-portrait",
+    "exact": 3503,
+    "samples": 4950,
+    "exactPerFrame": {
+      "19": 1149,
+      "23": 1183,
+      "33": 1171
+    },
+    "meanTexels": 6.785113928896008e-06,
+    "p99Texels": 4.76837158203125e-05,
+    "maxTexels": 7.62939453125e-05,
+    "nativeSha256": "44e95d0a8d81a4fcdc6b8f491fc82729724a976b4eb878fb07e77729c891d8f6"
+  },
+  {
+    "case": "original",
+    "exact": 8247,
+    "samples": 8250,
+    "exactPerFrame": {
+      "19": 1650,
+      "23": 1649,
+      "33": 1650,
+      "50": 1649,
+      "96": 1649
+    },
+    "meanTexels": 6.6468209931344695e-09,
+    "p99Texels": 0.0,
+    "maxTexels": 2.384185791015625e-05,
+    "nativeSha256": "f2f8cea87f17eea89d511236b018bccdeecd086ad8e82ac9d1027daefd104a29"
+  },
+  {
+    "case": "per-pixel-landscape",
+    "exact": 2798,
+    "samples": 4950,
+    "exactPerFrame": {
+      "19": 945,
+      "23": 926,
+      "33": 927
+    },
+    "meanTexels": 1.1746570317432134e-05,
+    "p99Texels": 7.62939453125e-05,
+    "maxTexels": 0.00011444091796875,
+    "nativeSha256": "225b26a1db0b5531e7431c6bb92a6ed3108ace6f306f6aa3aed890f44e594a5d"
+  },
+  {
+    "case": "per-pixel-portrait",
+    "exact": 2901,
+    "samples": 4950,
+    "exactPerFrame": {
+      "19": 965,
+      "23": 1003,
+      "33": 933
+    },
+    "meanTexels": 1.0935473020630653e-05,
+    "p99Texels": 5.7220458984375e-05,
+    "maxTexels": 9.5367431640625e-05,
+    "nativeSha256": "c489147d733aa8adef776d7a8f53c3de85a963cacea944dc4afac4705c3f4142"
+  },
+  {
+    "case": "write-rad-landscape",
+    "exact": 13,
+    "samples": 4950,
+    "exactPerFrame": {
+      "19": 5,
+      "23": 3,
+      "33": 5
+    },
+    "meanTexels": 0.7063967578338854,
+    "p99Texels": 2.9775238037109375,
+    "maxTexels": 3.6682891845703125,
+    "nativeSha256": "fe67d10a2dd6a848349361d8a43d701f10263157b74133a650e56f437249e24e"
+  },
+  {
+    "case": "write-rad-portrait",
+    "exact": 16,
+    "samples": 4950,
+    "exactPerFrame": {
+      "19": 6,
+      "23": 5,
+      "33": 5
+    },
+    "meanTexels": 0.6674469562246808,
+    "p99Texels": 2.6582908630371094,
+    "maxTexels": 3.22479248046875,
+    "nativeSha256": "44e95d0a8d81a4fcdc6b8f491fc82729724a976b4eb878fb07e77729c891d8f6"
+  }
+]
