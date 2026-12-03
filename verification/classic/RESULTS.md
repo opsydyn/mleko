@@ -1,6 +1,8 @@
 # Original MilkDrop preset compatibility
 
-Video-echo zoom equations admitted five originals. Four match all five checkpoints. Across 552 originals, **249 match, 135 render with differences and 168 fail import**. [Echo controls and replay](echo-zoom/RESULTS.md) · [Current corpus ledger](echo-zoom/corpus.json)
+Echo alpha and orientation equations admitted eleven originals. Six match all five checkpoints. Across 552 originals, **255 match, 140 render with differences and 157 fail import**. [Echo controls and replay](echo-alpha-orientation/RESULTS.md) · [Current corpus ledger](echo-alpha-orientation/corpus.json)
+
+Video-echo zoom equations admitted five originals. Four match all five checkpoints. Across 552 originals, **249 match, 135 render with differences and 168 fail import**. [Echo controls and replay](echo-zoom/RESULTS.md) · [Echo zoom ledger](echo-zoom/corpus.json)
 
 Waveform-mode equations admitted ten originals, including eight five-checkpoint matches. Across 552 originals, **245 match, 134 render with differences and 173 fail import**. [Waveform controls and replay](wave-mode/RESULTS.md) · [Waveform-mode ledger](wave-mode/corpus.json)
 

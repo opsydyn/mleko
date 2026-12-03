@@ -5,7 +5,7 @@ export function classicDisplay(v: Registers): Stage {
   const gamma = Math.max(0, v.fgammaadj ?? 2),
     echo = v.fvideoechoalpha ?? 0,
     zoom = v.fvideoechozoom ?? 2,
-    orientation = Math.trunc(v.nvideoechoorientation ?? 0);
+    orientation = Math.max(0, Math.trunc(v.nvideoechoorientation ?? 0) % 4);
   if (echo > 0.001 && zoom <= 0) throw new Error("Video echo zoom must be positive");
   const displayGamma = echo > 0.001 ? Math.max(1, gamma) : gamma;
   const filters = [

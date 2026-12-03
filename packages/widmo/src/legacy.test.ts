@@ -560,3 +560,25 @@ it("loads echo_zoom before init and each frame and preserves raw reads inside fr
     expect(storage[warpVertexStart]).toBe(1);
   }
 });
+
+it("reloads echo built-ins each frame and retains the independent echo_orientation variable", () => {
+  const { input } = programmableMilk(
+    "[preset00]\nfVideoEchoAlpha=0.625\nnVideoEchoOrientation=5\nper_frame_init_1=q6=echo_orientation;echo_orientation=0.5;echo_orient=9;echo_alpha=9;\nper_frame_1=q1=echo_alpha;q2=echo_orient;q3=echo_orientation;echo_alpha=-0.5;echo_orient=2.75;echo_orientation=echo_orientation+1;q4=echo_alpha;q5=echo_orient;\nper_pixel_1=zoom=1+echo_alpha+echo_orient+echo_orientation;",
+  );
+  const buffer = new Float32Array(input.storageFloats);
+  for (const frame of [0, 1]) {
+    input.fill(frame, 640, 400, new Float32Array(input.uniformFloats ?? 16), buffer);
+    expect([...buffer.slice(0, 6)]).toEqual([0.625, 5, frame + 0.5, -0.5, 2.75, 0]);
+    expect(buffer[warpVertexStart]).toBe(1);
+  }
+});
+
+it("uses projectM's signed orientation remainder for the classic echo draw", () => {
+  const display = (mode: number) =>
+    programmableMilk("[preset00]\nfVideoEchoAlpha=0.625\nnVideoEchoOrientation=" + mode).stages.at(
+      -1,
+    )!.code;
+  expect(display(-1)).toBe(display(0));
+  expect(display(5)).toBe(display(1));
+  expect(display(1)).not.toBe(display(2));
+});

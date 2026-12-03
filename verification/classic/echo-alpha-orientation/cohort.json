@@ -1,0 +1,153 @@
+[
+  {
+    "name": "Milkdrop-Original/Aderrasi - Songflower (Hybrid Plant).milk",
+    "sha256": "b3dde5e9479a6a75e9b8bc80eaf8820bf460af9e6d9fb33ccb62a420a197bde6",
+    "previous": "import-error",
+    "outcome": "diverged",
+    "priorDiagnostic": "per_frame: Error: Unsupported animated parameter echo_orient",
+    "passingFrames": [
+      1,
+      60
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Aderrasi - Songflower (Moss Posy).milk",
+    "sha256": "317a20a564dff40cb7a3823f2a40e92038a8d725cef894e8d5deffd477c2ed8e",
+    "previous": "import-error",
+    "outcome": "diverged",
+    "priorDiagnostic": "per_frame: Error: Unsupported animated parameter echo_orient",
+    "passingFrames": [
+      1
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Che - Escape.milk",
+    "sha256": "cf7ded2d4078898ae027d23cc11084a8b8d3c2d3937f8cdc756596b656e9197a",
+    "previous": "import-error",
+    "outcome": "matched",
+    "priorDiagnostic": "per_frame: Error: Unsupported animated parameter echo_alpha",
+    "passingFrames": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Che - Terracarbon Stream.milk",
+    "sha256": "7f1e333e301dc6064acf0f725db86cfe20ab2125c8aeba770e7d028fde11dcd5",
+    "previous": "import-error",
+    "outcome": "matched",
+    "priorDiagnostic": "per_frame: Error: Unsupported animated parameter echo_alpha",
+    "passingFrames": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Goody - Unstable Sonic Reactor - Final.milk",
+    "sha256": "7381114f300628241a18237ba16f3ce875570ba4f9c76c86a3cdcef6cbbd8dea",
+    "previous": "import-error",
+    "outcome": "matched",
+    "priorDiagnostic": "per_frame: Error: Unsupported animated parameter echo_alpha",
+    "passingFrames": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Phat_Zylot_Eo.S._Krash I_hope_someone_will_see_this_triping_v2b.milk",
+    "sha256": "4109506e390b288551c181340e7207ace1ca5c7eabc2215ccb5fe9f9d42246a2",
+    "previous": "import-error",
+    "outcome": "matched",
+    "priorDiagnostic": "per_frame: Error: Unsupported animated parameter echo_orient",
+    "passingFrames": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Rovastar - Harlequin's Fractal Encounter.milk",
+    "sha256": "a4d2acf6a6e12f138b20fb8ca2c85e3f7d6d4786c498b1e041328815a50f54f3",
+    "previous": "import-error",
+    "outcome": "matched",
+    "priorDiagnostic": "per_frame: Error: Unsupported animated parameter echo_orient",
+    "passingFrames": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Stahlregen & fiSHbRaiN + flexi + Geiss + shifter - Stonecraft (Beetle Relief mix).milk",
+    "sha256": "c7047d208fa6f82436be605c92f887cb32ccaa2ea6d5f1a22c99e38d39030062",
+    "previous": "import-error",
+    "outcome": "diverged",
+    "priorDiagnostic": "per_frame: Error: Unsupported animated parameter echo_alpha",
+    "passingFrames": [
+      1,
+      30,
+      120
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Unchained - Making a Science of It 2.milk",
+    "sha256": "e3f4d07030f0fb4af7353e3094ec239e353233025884edf63c1cfd29b9ad3f79",
+    "previous": "import-error",
+    "outcome": "matched",
+    "priorDiagnostic": "per_frame: Error: Unsupported animated parameter echo_orientation",
+    "passingFrames": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Unchained - Quine.milk",
+    "sha256": "cec57b50c731f4d7e4612c4c1429cc30cd3513b09f04e9b443ffb59174f1e2e8",
+    "previous": "import-error",
+    "outcome": "diverged",
+    "priorDiagnostic": "per_frame: Error: Unsupported animated parameter echo_orientation",
+    "passingFrames": [
+      1,
+      30,
+      60,
+      90
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/martin + suksma + fed + goody and others - blarfff [Zebra puke mash-up by Stahlregen].milk",
+    "sha256": "b097d617310ab80be5fb4110c8299cd4cd583630b63403e1f0426fc98dd11008",
+    "previous": "import-error",
+    "outcome": "diverged",
+    "priorDiagnostic": "per_frame: Error: Unsupported animated parameter echo_alpha",
+    "passingFrames": [
+      1,
+      30,
+      60,
+      90
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/phat + Eo.S. - PeopleWhoEatAcid_phatColoursV2.milk",
+    "sha256": "884d1d109a98b7cf4e214da609584b5c5e1c7a2091d51bd3e011a3090754797c",
+    "previous": "import-error",
+    "outcome": "import-error",
+    "priorDiagnostic": "per_frame: Error: Unsupported animated parameter echo_alpha",
+    "nextDiagnostic": "per_frame: Error: Unsupported animated parameter invert"
+  }
+]

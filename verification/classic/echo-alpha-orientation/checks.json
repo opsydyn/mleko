@@ -1,0 +1,117 @@
+{
+  "baseline": "3cf081b",
+  "unitTestsPassed": 410,
+  "hardwareSuite": {
+    "startTime": "2026-12-03T18:02:22.697Z",
+    "duration": 93118.36,
+    "expected": 70,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "originalsReplay": {
+    "startTime": "2026-12-03T18:02:05.333Z",
+    "duration": 16547.41,
+    "expected": 6,
+    "skipped": 0,
+    "unexpected": 5,
+    "flaky": 0
+  },
+  "fixtureMetrics": {
+    "1": {
+      "mae": 0.012115885416666666,
+      "changed": 0,
+      "active": [
+        223744,
+        223744
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "30": {
+      "mae": 9.114583333333334e-06,
+      "changed": 0,
+      "active": [
+        223744,
+        223744
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "60": {
+      "mae": 6.510416666666667e-06,
+      "changed": 0,
+      "active": [
+        223744,
+        223744
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "90": {
+      "mae": 1.3020833333333334e-05,
+      "changed": 0,
+      "active": [
+        223744,
+        223744
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "120": {
+      "mae": 3.90625e-06,
+      "changed": 0,
+      "active": [
+        223744,
+        223744
+      ],
+      "precision": 1,
+      "recall": 1
+    }
+  },
+  "nativeControls": {
+    "1": {
+      "literal": true,
+      "wraps": true,
+      "negativeEqualsZero": true,
+      "alphaMAE": 7.779744791666666,
+      "orientationMAE": 19.431197916666665,
+      "literalMAE": 0
+    },
+    "30": {
+      "literal": true,
+      "wraps": true,
+      "negativeEqualsZero": true,
+      "alphaMAE": 7.78480078125,
+      "orientationMAE": 19.3642734375,
+      "literalMAE": 0
+    },
+    "60": {
+      "literal": true,
+      "wraps": true,
+      "negativeEqualsZero": true,
+      "alphaMAE": 7.741305989583333,
+      "orientationMAE": 19.23982552083333,
+      "literalMAE": 0
+    },
+    "90": {
+      "literal": true,
+      "wraps": true,
+      "negativeEqualsZero": true,
+      "alphaMAE": 7.748576822916666,
+      "orientationMAE": 19.174154947916666,
+      "literalMAE": 0
+    },
+    "120": {
+      "literal": true,
+      "wraps": true,
+      "negativeEqualsZero": true,
+      "alphaMAE": 7.809423177083334,
+      "orientationMAE": 19.18870703125,
+      "literalMAE": 0
+    }
+  },
+  "newOriginalCheckpoints": 55,
+  "newOriginalPassingCheckpoints": 44,
+  "priorOriginalsWithIdenticalEmittedShaders": 384
+}
