@@ -135,7 +135,7 @@ export function resolveExpression(
   function close() {
     if (tokens[index++] !== ")") throw new Error("Expected closing shader parenthesis");
   }
-  function operand(): Value {
+  function operand(vectorProduct = false): Value {
     const token = tokens[index++];
     if (!token || token === "," || token === ")" || token === "*" || token === "/")
       throw new Error("Expected shader operand");
@@ -147,6 +147,14 @@ export function resolveExpression(
     let value: Value;
     if (token === "(") {
       const inner = expression();
+      // projectM's GLSL generator broadcasts the first grouped scalar in a vector product.
+      if (vectorProduct && inner.width === 1 && !inner.integer) {
+        while (tokens[index] === ",") {
+          index++;
+          const next = expression();
+          if (next.width !== 1 || next.integer) throw new Error("Expected grouped shader scalar");
+        }
+      }
       close();
       value = { ...inner, code: "( " + inner.code + " )" };
     } else if (tokens[index] === "(") {
@@ -195,8 +203,8 @@ export function resolveExpression(
     }
     return value;
   }
-  function expression(minPrecedence = 1): Value {
-    let left = operand();
+  function expression(minPrecedence = 1, vectorProduct = false): Value {
+    let left = operand(vectorProduct);
     while (index < tokens.length) {
       const op = tokens[index]!;
       const comparison = ["<", ">", "<=", ">=", "==", "!="].includes(op);
@@ -212,7 +220,7 @@ export function resolveExpression(
                 : 0;
       if (precedence < minPrecedence) break;
       index++;
-      const right = expression(precedence + 1);
+      const right = expression(precedence + 1, op === "*" && left.width > 1 && !left.matrix);
       if (left.matrix || right.matrix) throw new Error("Use mul for a matrix product");
       // HLSL keeps the common leading lanes of two vectors. A scalar spans all lanes.
       const width =

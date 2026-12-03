@@ -44,3 +44,15 @@ it("lowers the scalar normalization and comparison masks used by the crystal pal
   expect(body).toContain("min(max(m_uv . y,.8),.2)");
   expect(body).toContain("select(vec3f(0.0),vec3f(1.0),m_ret >= vec3f(0))");
 });
+
+it("keeps the first grouped scalar in projectM vector multiplication", () => {
+  const compile = (rhs: string) =>
+    translateShader("shader_body { ret=texsize.zx*" + rhs + "; }").body;
+  expect(compile("(.125,.875)")).toEqual(compile("(.125)"));
+  expect(() => compile("(.125,)")).toThrow("Expected shader operand");
+  expect(() => compile("(.125,.875")).toThrow();
+  expect(() => compile("(.125,uv)")).toThrow("Expected grouped shader scalar");
+  expect(() => translateShader("shader_body { float v=(.125,.875); ret=v; }")).toThrow(
+    "Expected closing shader parenthesis",
+  );
+});

@@ -1,0 +1,12 @@
+MILKDROP_PRESET_VERSION=201
+PSVERSION_WARP=2
+PSVERSION_COMP=2
+[preset00]
+fWaveAlpha=0
+mv_a=0
+warp_1=`shader_body {
+warp_2=`float2 v=texsize.zx*(0.125,0.875);
+warp_3=`float2 g=texsize.zx*(uv_orig.x,uv_orig.y);
+warp_4=`ret=float3(v.x*texsize.x,g.x*texsize.x,0.25);
+warp_5=`}
+comp_1=`shader_body {ret=GetPixel(uv);}

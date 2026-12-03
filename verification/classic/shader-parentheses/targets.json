@@ -1,0 +1,53 @@
+[
+  {
+    "name": "Milkdrop-Original/ORB - Crysal Storm .milk",
+    "was": "import-error",
+    "now": "matched",
+    "priorDiagnostic": "Expected closing shader parenthesis",
+    "nextDiagnostic": null,
+    "previousPassingFrames": [],
+    "passingFrames": [
+      "1",
+      "30",
+      "60",
+      "90",
+      "120"
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/ORB - Inferno.milk",
+    "was": "import-error",
+    "now": "import-error",
+    "priorDiagnostic": "Expected closing shader parenthesis",
+    "nextDiagnostic": "Undeclared texture sampler sampler_noise_mq",
+    "previousPassingFrames": [],
+    "passingFrames": []
+  },
+  {
+    "name": "Milkdrop-Original/ORB - Pastel Primer.milk",
+    "was": "import-error",
+    "now": "import-error",
+    "priorDiagnostic": "Expected closing shader parenthesis",
+    "nextDiagnostic": "Undeclared texture sampler sampler_noise_mq",
+    "previousPassingFrames": [],
+    "passingFrames": []
+  },
+  {
+    "name": "Milkdrop-Original/ORB - Quicksand Lab.milk",
+    "was": "import-error",
+    "now": "import-error",
+    "priorDiagnostic": "Expected closing shader parenthesis",
+    "nextDiagnostic": "Undeclared texture sampler sampler_noise_mq",
+    "previousPassingFrames": [],
+    "passingFrames": []
+  },
+  {
+    "name": "Milkdrop-Original/ORB - Quicksand.milk",
+    "was": "import-error",
+    "now": "import-error",
+    "priorDiagnostic": "Expected closing shader parenthesis",
+    "nextDiagnostic": "Undeclared texture sampler sampler_noise_mq",
+    "previousPassingFrames": [],
+    "passingFrames": []
+  }
+]

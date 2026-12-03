@@ -1,6 +1,8 @@
 # Original MilkDrop preset compatibility
 
-Frame darken and its coupled final-filter registers admitted *Ocean of Light* and *Altars of Harlequin’s Madness*. Both matched all five checkpoints. Across 552 originals, **392 match, 89 render with differences and 71 fail import**. [Native register and draw controls](animated-darken/RESULTS.md) · [Current corpus ledger](animated-darken/corpus.json)
+Grouped scalars in warp multiplication cleared the closing-parenthesis diagnostic in five originals. *Crysal Storm* matched all five checkpoints. The other four now reach the medium-quality noise sampler. Across 552 originals, **393 match, 89 render with differences and 70 fail import**. [Native operand controls and replay](shader-parentheses/RESULTS.md) · [Current corpus ledger](shader-parentheses/corpus.json)
+
+Frame darken and its coupled final-filter registers admitted *Ocean of Light* and *Altars of Harlequin’s Madness*. Both matched all five checkpoints. Across 552 originals, **392 match, 89 render with differences and 71 fail import**. [Native register and draw controls](animated-darken/RESULTS.md) · [Animated-darken ledger](animated-darken/corpus.json)
 
 Animated invert admitted *Pointfield 09* and *PeopleWhoEatAcid*. Both matched all five checkpoints. A third writer, *Ocean of Light*, remains blocked at animated darken. Across 552 originals, **390 match, 89 render with differences and 73 fail import**. [Native final-draw controls](animated-invert/RESULTS.md) · [Animated-invert ledger](animated-invert/corpus.json)
 

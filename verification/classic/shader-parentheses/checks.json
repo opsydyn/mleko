@@ -1,0 +1,46 @@
+{
+  "originals": {
+    "Milkdrop-Original/ORB - Crysal Storm .milk": {
+      "source": "warp_8=`    uv2 = uv + texsize.zx*(q3,q3);",
+      "glsl": "(uv2 = ((_uv).xy + mult0((_c7).zx,vec2 ((_qa).z))));"
+    },
+    "Milkdrop-Original/ORB - Inferno.milk": {
+      "source": "warp_8=`    uv2 = uv + texsize.zx*(q3,q3);",
+      "glsl": "(uv2 = ((_uv).xy + mult0((_c7).zx,vec2 ((_qa).z))));"
+    },
+    "Milkdrop-Original/ORB - Pastel Primer.milk": {
+      "source": "warp_6=`    uv2 = uv + texsize.zx*(q3,q3);",
+      "glsl": "(uv2 = ((_uv).xy + mult0((_c7).zx,vec2 ((_qa).z))));"
+    },
+    "Milkdrop-Original/ORB - Quicksand Lab.milk": {
+      "source": "warp_6=`    uv2 = uv + texsize.zx*(q3,q3);",
+      "glsl": "(uv2 = ((_uv).xy + mult0((_c7).zx,vec2 ((_qa).z))));"
+    },
+    "Milkdrop-Original/ORB - Quicksand.milk": {
+      "source": "warp_8=`    uv2 = uv + texsize.zx*(q3,q3);",
+      "glsl": "(uv2 = ((_uv).xy + mult0((_c7).zx,vec2 ((_qa).z))));"
+    }
+  },
+  "fixture": {
+    "1": {
+      "equalFirstPixels": 256000,
+      "differingLastPixels": 256000
+    },
+    "30": {
+      "equalFirstPixels": 256000,
+      "differingLastPixels": 256000
+    },
+    "60": {
+      "equalFirstPixels": 256000,
+      "differingLastPixels": 256000
+    },
+    "90": {
+      "equalFirstPixels": 256000,
+      "differingLastPixels": 256000
+    },
+    "120": {
+      "equalFirstPixels": 256000,
+      "differingLastPixels": 256000
+    }
+  }
+}
