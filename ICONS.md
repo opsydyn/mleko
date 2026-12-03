@@ -35,6 +35,7 @@ One drawing serves all three. Nothing is shown large enough yet to need its own.
 - **Pause is joined at the foot.** Two separate bars would break the one-piece rule. The join is at the bottom, where a stamped part would keep its bridge.
 - **Record has a cut.** A plain disc would be the same shape as jog at 16 px without one; record's cut runs in from the right and jog's from the top.
 - **Low-pass and high-pass are the area under the curve**, not the curve as a line, because the style has no lines.
+- **Disco is a mirror ball, and breaks the one-piece rule.** A dancer was drawn first: at 16 px it read as a person with an arm up, not as disco. A ball with cuts read as a striped bauble, because cuts cannot cross and so cannot make a grid. So this one icon is separate tiles, with gaps of 1.4, a stem and a single glint. It is the only exception; a new icon does not take it as licence.
 - **There is no settings or sync icon yet.** A gear and a pair of opposed arrows both need more than one cut to read, and were left until something needs them.
 
 ## Neighbours
