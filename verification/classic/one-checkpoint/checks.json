@@ -1,0 +1,59 @@
+{
+  "baselineTrace": {
+    "expected": 64,
+    "unexpected": 0,
+    "skipped": 0,
+    "flaky": 0
+  },
+  "onsetInterventions": {
+    "expected": 24,
+    "unexpected": 0,
+    "skipped": 0,
+    "flaky": 0
+  },
+  "checkpointInterventions": {
+    "expected": 96,
+    "unexpected": 0,
+    "skipped": 0,
+    "flaky": 0
+  },
+  "browserRegressionSuite": {
+    "expected": 75,
+    "unexpected": 0,
+    "skipped": 0,
+    "flaky": 0
+  },
+  "unitTests": 411,
+  "typecheck": "passed",
+  "lint": "passed",
+  "format": "passed",
+  "deadCode": "passed",
+  "build": "passed",
+  "nativeReference": "seeded projectM 4.1.3",
+  "hardware": "Apple M4 Pro",
+  "freshTraceReproduction": {
+    "presets": 32,
+    "startupAndCheckpointStageTests": 64,
+    "singleFrameSubstitutionTests": 120,
+    "testsPassed": 184,
+    "skipped": 0,
+    "retries": 0,
+    "identicalSubstitutionMetrics": 120
+  },
+  "originalReplay": {
+    "presets": 411,
+    "checkpoints": 2055,
+    "passedCheckpoints": 1676,
+    "retries": 0,
+    "skips": 0,
+    "gained": 15,
+    "lost": 0
+  },
+  "selected32": {
+    "matched": 8,
+    "passedCheckpoints": 136,
+    "baselinePassedCheckpoints": 128,
+    "totalCheckpoints": 160
+  },
+  "bundledPlayground": "index-vj_p0-lh.js"
+}

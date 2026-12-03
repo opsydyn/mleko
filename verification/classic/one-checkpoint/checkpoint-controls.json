@@ -1,0 +1,1274 @@
+[
+  {
+    "name": "Eo.S. - tumbler demon mix high fps Phat_edit",
+    "sha256": "8e1774d2f62b56b2c5fb9a8f2b611836b5f8b46f1f98709d2800d4457a42cd02",
+    "frame": 30,
+    "metrics": {
+      "control": {
+        "mae": 1.00705078125,
+        "changed": 0.03252734375,
+        "active": [
+          14773,
+          15230
+        ],
+        "precision": 1,
+        "recall": 0.9946158896913986
+      },
+      "previous": {
+        "mae": 0.8235104166666667,
+        "changed": 0.0266953125,
+        "active": [
+          14976,
+          15230
+        ],
+        "precision": 1,
+        "recall": 0.9952724885095207
+      },
+      "warp": {
+        "mae": 1.00705078125,
+        "changed": 0.03252734375,
+        "active": [
+          14773,
+          15230
+        ],
+        "precision": 1,
+        "recall": 0.9946158896913986
+      },
+      "precomp": {
+        "mae": 0,
+        "changed": 0,
+        "active": [
+          15230,
+          15230
+        ],
+        "precision": 1,
+        "recall": 1
+      }
+    },
+    "passes": {
+      "control": false,
+      "previous": true,
+      "warp": false,
+      "precomp": true
+    }
+  },
+  {
+    "name": "Stahlregen & Geiss + Rovastar + Illusion + Krash + Rozzor - Cyclopean Shift (Eyeless Mix)",
+    "sha256": "8c7863eb1f66b9d89ddc0267dad2ba84034935eb63b931bf7f2289d2e4918b2b",
+    "frame": 30,
+    "metrics": {
+      "control": {
+        "mae": 5.03439453125,
+        "changed": 0.00057421875,
+        "active": [
+          222851,
+          222796
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "previous": {
+        "mae": 0.5753372395833334,
+        "changed": 0,
+        "active": [
+          222795,
+          222796
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "warp": {
+        "mae": 0.0025950520833333333,
+        "changed": 0,
+        "active": [
+          222795,
+          222796
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "precomp": {
+        "mae": 0.0025950520833333333,
+        "changed": 0,
+        "active": [
+          222795,
+          222796
+        ],
+        "precision": 1,
+        "recall": 1
+      }
+    },
+    "passes": {
+      "control": false,
+      "previous": true,
+      "warp": true,
+      "precomp": true
+    }
+  },
+  {
+    "name": "Stahlregen & Aderrasi + Flexi + Rovastar - Fractal Twist (A feat. hexcollie)",
+    "sha256": "7135c9276fd3dfda17f2709aa29e8176a9bc1c84e9d5a7aef49ef0f0b2eb92a0",
+    "frame": 60,
+    "metrics": {
+      "control": {
+        "mae": 1.4029973958333333,
+        "changed": 0.04269921875,
+        "active": [
+          179763,
+          179782
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "previous": {
+        "mae": 0.3229765625,
+        "changed": 0.00803515625,
+        "active": [
+          179789,
+          179782
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "warp": {
+        "mae": 0.014389322916666667,
+        "changed": 0,
+        "active": [
+          179785,
+          179782
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "precomp": {
+        "mae": 1.14440234375,
+        "changed": 0.0335078125,
+        "active": [
+          179775,
+          179782
+        ],
+        "precision": 1,
+        "recall": 1
+      }
+    },
+    "passes": {
+      "control": false,
+      "previous": true,
+      "warp": true,
+      "precomp": false
+    }
+  },
+  {
+    "name": "fiShbRaiN - witchcraft",
+    "sha256": "8e9fbb31f86b79e00a082d2d80c9cddecf86670730cdee0f3acf065eac709746",
+    "frame": 60,
+    "metrics": {
+      "control": {
+        "mae": 1.3024973958333332,
+        "changed": 0.02683984375,
+        "active": [
+          2499,
+          2581
+        ],
+        "precision": 0.8775510204081632,
+        "recall": 0.8438589693917087
+      },
+      "previous": {
+        "mae": 0.15513541666666666,
+        "changed": 0.002484375,
+        "active": [
+          2592,
+          2581
+        ],
+        "precision": 0.9745370370370371,
+        "recall": 0.9802402169701666
+      },
+      "warp": {
+        "mae": 0.15513541666666666,
+        "changed": 0.002484375,
+        "active": [
+          2592,
+          2581
+        ],
+        "precision": 0.9745370370370371,
+        "recall": 0.9802402169701666
+      },
+      "precomp": {
+        "mae": 4.036458333333333e-05,
+        "changed": 0,
+        "active": [
+          2581,
+          2581
+        ],
+        "precision": 1,
+        "recall": 1
+      }
+    },
+    "passes": {
+      "control": false,
+      "previous": true,
+      "warp": true,
+      "precomp": true
+    }
+  },
+  {
+    "name": "Bmelgren - Pentultimate Nerual Slipstream (Tweak 2)",
+    "sha256": "4f8a39599601489191297f306d8316e0edf8eaf2d3cd34c13b88839d93ca2c57",
+    "frame": 90,
+    "metrics": {
+      "control": {
+        "mae": 1.5625e-05,
+        "changed": 0,
+        "active": [
+          4,
+          3
+        ],
+        "precision": 0.75,
+        "recall": 1
+      },
+      "previous": {
+        "mae": 1.3020833333333333e-06,
+        "changed": 0,
+        "active": [
+          3,
+          3
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "warp": {
+        "mae": 0,
+        "changed": 0,
+        "active": [
+          3,
+          3
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "precomp": {
+        "mae": 0,
+        "changed": 0,
+        "active": [
+          3,
+          3
+        ],
+        "precision": 1,
+        "recall": 1
+      }
+    },
+    "passes": {
+      "control": false,
+      "previous": true,
+      "warp": true,
+      "precomp": true
+    }
+  },
+  {
+    "name": "Eo.S. - glowsticks v2 05 and proton lights (+Krash's beat code) _Phat_remix03 madhatter_v2",
+    "sha256": "56a4aa2193216863bed135de6c047b08f59de7cd7171ea124079186cccfe0946",
+    "frame": 90,
+    "metrics": {
+      "control": {
+        "mae": 2.4550690104166666,
+        "changed": 0.08833203125,
+        "active": [
+          205621,
+          205621
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "previous": {
+        "mae": 1.39012890625,
+        "changed": 0.0560546875,
+        "active": [
+          205622,
+          205621
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "warp": {
+        "mae": 1.3876067708333333,
+        "changed": 0.056015625,
+        "active": [
+          205622,
+          205621
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "precomp": {
+        "mae": 6.510416666666667e-05,
+        "changed": 0,
+        "active": [
+          205621,
+          205621
+        ],
+        "precision": 1,
+        "recall": 1
+      }
+    },
+    "passes": {
+      "control": false,
+      "previous": false,
+      "warp": false,
+      "precomp": true
+    }
+  },
+  {
+    "name": "Flexi, martin + geiss - dedicated to the sherwin maxawow",
+    "sha256": "62decc547161dbd759c6a9f47a719bc3885c626ea743994610084100ee258b29",
+    "frame": 90,
+    "metrics": {
+      "control": {
+        "mae": 2.3907786458333335,
+        "changed": 0.04690234375,
+        "active": [
+          223711,
+          223709
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "previous": {
+        "mae": 0.00031640625,
+        "changed": 0,
+        "active": [
+          223709,
+          223709
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "warp": {
+        "mae": 0.00022395833333333333,
+        "changed": 0,
+        "active": [
+          223709,
+          223709
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "precomp": {
+        "mae": 0.00022395833333333333,
+        "changed": 0,
+        "active": [
+          223709,
+          223709
+        ],
+        "precision": 1,
+        "recall": 1
+      }
+    },
+    "passes": {
+      "control": false,
+      "previous": true,
+      "warp": true,
+      "precomp": true
+    }
+  },
+  {
+    "name": "martin - first try",
+    "sha256": "85e3889834492fe237fc39feb5412c40b5683484d75584d729be67d0de4969e8",
+    "frame": 90,
+    "metrics": {
+      "control": {
+        "mae": 2.5344270833333336,
+        "changed": 0.040203125,
+        "active": [
+          104895,
+          104921
+        ],
+        "precision": 0.9992468659135326,
+        "recall": 0.9994567341142383
+      },
+      "previous": {
+        "mae": 0.0035364583333333333,
+        "changed": 4.6875e-05,
+        "active": [
+          104917,
+          104921
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "warp": {
+        "mae": 0.003459635416666667,
+        "changed": 4.6875e-05,
+        "active": [
+          104917,
+          104921
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "precomp": {
+        "mae": 0.7182604166666666,
+        "changed": 0.001390625,
+        "active": [
+          104772,
+          104921
+        ],
+        "precision": 0.9993891497728401,
+        "recall": 0.999532981957854
+      }
+    },
+    "passes": {
+      "control": false,
+      "previous": true,
+      "warp": true,
+      "precomp": true
+    }
+  },
+  {
+    "name": "Eo.S. + Phat - chasers 19 Portal",
+    "sha256": "cc7deb1d94f7e24e157392f22da7ea72cc3eef0f8a936d5a6ba2e2053cca0326",
+    "frame": 120,
+    "metrics": {
+      "control": {
+        "mae": 1.4421315104166668,
+        "changed": 0.0520078125,
+        "active": [
+          53582,
+          53152
+        ],
+        "precision": 0.9792467619723041,
+        "recall": 0.9795115894039735
+      },
+      "previous": {
+        "mae": 0.56887890625,
+        "changed": 0.017,
+        "active": [
+          53596,
+          53152
+        ],
+        "precision": 0.9878722292708411,
+        "recall": 0.9895770620108368
+      },
+      "warp": {
+        "mae": 0.56987109375,
+        "changed": 0.01701953125,
+        "active": [
+          53592,
+          53152
+        ],
+        "precision": 0.9879459620838931,
+        "recall": 0.9895582480433474
+      },
+      "precomp": {
+        "mae": 3.90625e-06,
+        "changed": 0,
+        "active": [
+          53152,
+          53152
+        ],
+        "precision": 1,
+        "recall": 1
+      }
+    },
+    "passes": {
+      "control": false,
+      "previous": true,
+      "warp": true,
+      "precomp": true
+    }
+  },
+  {
+    "name": "Flexi + fiShbRaiN - witchcraft [complex terraforming - fiddling twists in the fabric of space]",
+    "sha256": "d08d893d06f3334ff118707ba232ba0a9b497b26d06a3ae71fcb3a3da927182a",
+    "frame": 120,
+    "metrics": {
+      "control": {
+        "mae": 1.1697473958333333,
+        "changed": 0.03771484375,
+        "active": [
+          37017,
+          36289
+        ],
+        "precision": 0.9653132344598427,
+        "recall": 0.9840723084130177
+      },
+      "previous": {
+        "mae": 0.06276302083333334,
+        "changed": 0.00175,
+        "active": [
+          36067,
+          36289
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "warp": {
+        "mae": 0.0021705729166666666,
+        "changed": 7.8125e-06,
+        "active": [
+          36289,
+          36289
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "precomp": {
+        "mae": 0.0021705729166666666,
+        "changed": 7.8125e-06,
+        "active": [
+          36289,
+          36289
+        ],
+        "precision": 1,
+        "recall": 1
+      }
+    },
+    "passes": {
+      "control": false,
+      "previous": true,
+      "warp": true,
+      "precomp": true
+    }
+  },
+  {
+    "name": "Goody - Aurora Totalis",
+    "sha256": "40fe064065971c10c6655f701c54741e97f85571e7214143498ad5ef39269245",
+    "frame": 120,
+    "metrics": {
+      "control": {
+        "mae": 26.897936197916668,
+        "changed": 0.76103515625,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "previous": {
+        "mae": 0.05101692708333333,
+        "changed": 0,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "warp": {
+        "mae": 0.05101692708333333,
+        "changed": 0,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "precomp": {
+        "mae": 26.897936197916668,
+        "changed": 0.76103515625,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1
+      }
+    },
+    "passes": {
+      "control": false,
+      "previous": true,
+      "warp": true,
+      "precomp": false
+    }
+  },
+  {
+    "name": "Goody - Need - Desire remix",
+    "sha256": "7c4127ab4980f2f8a8b247726bb5bffabe97c489d2bd325d6202b5534b232231",
+    "frame": 120,
+    "metrics": {
+      "control": {
+        "mae": 15.862743489583334,
+        "changed": 0.82293359375,
+        "active": [
+          208907,
+          207668
+        ],
+        "precision": 0.9984394970010579,
+        "recall": 1
+      },
+      "previous": {
+        "mae": 0.00464453125,
+        "changed": 0,
+        "active": [
+          207668,
+          207668
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "warp": {
+        "mae": 0.00464453125,
+        "changed": 0,
+        "active": [
+          207668,
+          207668
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "precomp": {
+        "mae": 13.4949921875,
+        "changed": 0.7725703125,
+        "active": [
+          208855,
+          207668
+        ],
+        "precision": 0.9985875368078332,
+        "recall": 1
+      }
+    },
+    "passes": {
+      "control": false,
+      "previous": true,
+      "warp": true,
+      "precomp": false
+    }
+  },
+  {
+    "name": "Goody - Need - Transcendance remix",
+    "sha256": "09c4f39229d55ab172d82b463e3047df70e11e3d606ab9afc90ba226e00e829a",
+    "frame": 120,
+    "metrics": {
+      "control": {
+        "mae": 6.09373046875,
+        "changed": 0.10730078125,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "previous": {
+        "mae": 0.0023528645833333335,
+        "changed": 0,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "warp": {
+        "mae": 0.0023528645833333335,
+        "changed": 0,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "precomp": {
+        "mae": 0.986359375,
+        "changed": 0,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1
+      }
+    },
+    "passes": {
+      "control": false,
+      "previous": true,
+      "warp": true,
+      "precomp": true
+    }
+  },
+  {
+    "name": "Goody - Need",
+    "sha256": "20c4d6bf71f4fc3c407a3b830010b9f595c667b0a7acab044229db76837d978c",
+    "frame": 120,
+    "metrics": {
+      "control": {
+        "mae": 9.396330729166667,
+        "changed": 0.168796875,
+        "active": [
+          175393,
+          187634
+        ],
+        "precision": 0.9998175525819161,
+        "recall": 0.949332210580172
+      },
+      "previous": {
+        "mae": 0.049502604166666665,
+        "changed": 0,
+        "active": [
+          187590,
+          187634
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "warp": {
+        "mae": 0.049502604166666665,
+        "changed": 0,
+        "active": [
+          187590,
+          187634
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "precomp": {
+        "mae": 3.264533854166667,
+        "changed": 0.09236328125,
+        "active": [
+          186087,
+          187634
+        ],
+        "precision": 0.9994894861005874,
+        "recall": 0.9950382126906637
+      }
+    },
+    "passes": {
+      "control": false,
+      "previous": true,
+      "warp": true,
+      "precomp": false
+    }
+  },
+  {
+    "name": "Mstress - Acoustic Nerve Impulses",
+    "sha256": "87b506e29fec46bea6b3f89d5e76b7212dc246692462a63993cf5481742f28a5",
+    "frame": 120,
+    "metrics": {
+      "control": {
+        "mae": 0.11920833333333333,
+        "changed": 0,
+        "active": [
+          21,
+          0
+        ],
+        "precision": 0,
+        "recall": null
+      },
+      "previous": {
+        "mae": 0.013579427083333333,
+        "changed": 0,
+        "active": [
+          1,
+          0
+        ],
+        "precision": 0,
+        "recall": null
+      },
+      "warp": {
+        "mae": 0.030173177083333332,
+        "changed": 0,
+        "active": [
+          1,
+          0
+        ],
+        "precision": 0,
+        "recall": null
+      },
+      "precomp": {
+        "mae": 0,
+        "changed": 0,
+        "active": [
+          0,
+          0
+        ],
+        "precision": null,
+        "recall": null
+      }
+    },
+    "passes": {
+      "control": false,
+      "previous": false,
+      "warp": false,
+      "precomp": true
+    }
+  },
+  {
+    "name": "ORB - Planetary Alignment Acid Burn",
+    "sha256": "a1569f547904f33ea9c0348b053fd94bfde80e34b1795978ac2e8fcd06e78381",
+    "frame": 120,
+    "metrics": {
+      "control": {
+        "mae": 11.834786458333333,
+        "changed": 0.27201171875,
+        "active": [
+          108158,
+          105554
+        ],
+        "precision": 0.9705800772943287,
+        "recall": 0.9865471701688235
+      },
+      "previous": {
+        "mae": 5.434921875,
+        "changed": 0.13511328125,
+        "active": [
+          106012,
+          105554
+        ],
+        "precision": 0.9975474474587782,
+        "recall": 0.9986736646645319
+      },
+      "warp": {
+        "mae": 0.0006979166666666667,
+        "changed": 0,
+        "active": [
+          105554,
+          105554
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "precomp": {
+        "mae": 0.00014583333333333335,
+        "changed": 0,
+        "active": [
+          105554,
+          105554
+        ],
+        "precision": 1,
+        "recall": 1
+      }
+    },
+    "passes": {
+      "control": false,
+      "previous": false,
+      "warp": true,
+      "precomp": true
+    }
+  },
+  {
+    "name": "Rovastar - eclectic interface (despair mix)",
+    "sha256": "649530358486005a901ab60e6270c6fd2232a15167632e3c44bad5af75e18c1f",
+    "frame": 120,
+    "metrics": {
+      "control": {
+        "mae": 0.0059635416666666665,
+        "changed": 5.46875e-05,
+        "active": [
+          6,
+          3
+        ],
+        "precision": 0.8333333333333334,
+        "recall": 1
+      },
+      "previous": {
+        "mae": 0.0059635416666666665,
+        "changed": 5.46875e-05,
+        "active": [
+          6,
+          3
+        ],
+        "precision": 0.8333333333333334,
+        "recall": 1
+      },
+      "warp": {
+        "mae": 0,
+        "changed": 0,
+        "active": [
+          3,
+          3
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "precomp": {
+        "mae": 0,
+        "changed": 0,
+        "active": [
+          3,
+          3
+        ],
+        "precision": 1,
+        "recall": 1
+      }
+    },
+    "passes": {
+      "control": false,
+      "previous": false,
+      "warp": true,
+      "precomp": true
+    }
+  },
+  {
+    "name": "Unchained - In Memory Of Peg",
+    "sha256": "e904da134310f27dfc986ce608e3c4129f89bede8b396e814c17cb8dc17eaa2c",
+    "frame": 120,
+    "metrics": {
+      "control": {
+        "mae": 4.95121875,
+        "changed": 0.00034765625,
+        "active": [
+          222783,
+          222820
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "previous": {
+        "mae": 0.7785716145833333,
+        "changed": 7.8125e-06,
+        "active": [
+          222816,
+          222820
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "warp": {
+        "mae": 0.000578125,
+        "changed": 0,
+        "active": [
+          222820,
+          222820
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "precomp": {
+        "mae": 0.000578125,
+        "changed": 0,
+        "active": [
+          222820,
+          222820
+        ],
+        "precision": 1,
+        "recall": 1
+      }
+    },
+    "passes": {
+      "control": false,
+      "previous": true,
+      "warp": true,
+      "precomp": true
+    }
+  },
+  {
+    "name": "Unchained - Picture Of Poison",
+    "sha256": "a65ade5769b5c9b7408ff1effb1cef7ae0ce8ff8da03a03bdfc7a7a99a528bc8",
+    "frame": 120,
+    "metrics": {
+      "control": {
+        "mae": 4.095915364583333,
+        "changed": 0.0006875,
+        "active": [
+          177960,
+          174288
+        ],
+        "precision": 0.999803326590245,
+        "recall": 1
+      },
+      "previous": {
+        "mae": 2.3642799479166667,
+        "changed": 0.00026171875,
+        "active": [
+          176834,
+          174288
+        ],
+        "precision": 0.9998416594093896,
+        "recall": 1
+      },
+      "warp": {
+        "mae": 0.00022526041666666666,
+        "changed": 0,
+        "active": [
+          174288,
+          174288
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "precomp": {
+        "mae": 0.00022526041666666666,
+        "changed": 0,
+        "active": [
+          174288,
+          174288
+        ],
+        "precision": 1,
+        "recall": 1
+      }
+    },
+    "passes": {
+      "control": false,
+      "previous": true,
+      "warp": true,
+      "precomp": true
+    }
+  },
+  {
+    "name": "Unchained - Quine",
+    "sha256": "cec57b50c731f4d7e4612c4c1429cc30cd3513b09f04e9b443ffb59174f1e2e8",
+    "frame": 120,
+    "metrics": {
+      "control": {
+        "mae": 7.4176640625,
+        "changed": 0.22087890625,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "previous": {
+        "mae": 0.5283229166666666,
+        "changed": 0,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "warp": {
+        "mae": 0.00023697916666666667,
+        "changed": 0,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "precomp": {
+        "mae": 0.00023697916666666667,
+        "changed": 0,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1
+      }
+    },
+    "passes": {
+      "control": false,
+      "previous": true,
+      "warp": true,
+      "precomp": true
+    }
+  },
+  {
+    "name": "fiShbRaiN - a quiet death",
+    "sha256": "e0fb5f3a96ccb88dff7d1c812ef9d64d7252da1d6b02053589dd23419c5e2551",
+    "frame": 120,
+    "metrics": {
+      "control": {
+        "mae": 0.72765234375,
+        "changed": 1.5625e-05,
+        "active": [
+          56,
+          46
+        ],
+        "precision": 0.8392857142857143,
+        "recall": 1
+      },
+      "previous": {
+        "mae": 0.17598828125,
+        "changed": 1.5625e-05,
+        "active": [
+          46,
+          46
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "warp": {
+        "mae": 0.0035299479166666665,
+        "changed": 1.5625e-05,
+        "active": [
+          46,
+          46
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "precomp": {
+        "mae": 0,
+        "changed": 0,
+        "active": [
+          46,
+          46
+        ],
+        "precision": 1,
+        "recall": 1
+      }
+    },
+    "passes": {
+      "control": false,
+      "previous": true,
+      "warp": true,
+      "precomp": true
+    }
+  },
+  {
+    "name": "fiShbRaiN - breakfast cruiser",
+    "sha256": "f381b07cfc1e2ba15f4b3ca0d719e30c992a49bf450c3ad5433c8ecb6640a85b",
+    "frame": 120,
+    "metrics": {
+      "control": {
+        "mae": 0.03578645833333333,
+        "changed": 0.00096484375,
+        "active": [
+          103,
+          135
+        ],
+        "precision": 1,
+        "recall": 0.8962962962962963
+      },
+      "previous": {
+        "mae": 0.00661328125,
+        "changed": 8.984375e-05,
+        "active": [
+          135,
+          135
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "warp": {
+        "mae": 0.008375,
+        "changed": 0.000203125,
+        "active": [
+          133,
+          135
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "precomp": {
+        "mae": 0,
+        "changed": 0,
+        "active": [
+          135,
+          135
+        ],
+        "precision": 1,
+        "recall": 1
+      }
+    },
+    "passes": {
+      "control": false,
+      "previous": true,
+      "warp": true,
+      "precomp": true
+    }
+  },
+  {
+    "name": "fiShbRaiN - crystal glasses",
+    "sha256": "6b367c5b56401c0dc1172e3bf8d8ac2f815be2662cf16936215e8d29a4063b76",
+    "frame": 120,
+    "metrics": {
+      "control": {
+        "mae": 3.6723333333333334,
+        "changed": 0.0181328125,
+        "active": [
+          60766,
+          46547
+        ],
+        "precision": 0.993581937267551,
+        "recall": 0.9999355490149742
+      },
+      "previous": {
+        "mae": 0.7088294270833333,
+        "changed": 0.00502734375,
+        "active": [
+          48026,
+          46547
+        ],
+        "precision": 0.9998750676716779,
+        "recall": 0.9998710980299482
+      },
+      "warp": {
+        "mae": 0.1538359375,
+        "changed": 0.00103515625,
+        "active": [
+          47176,
+          46547
+        ],
+        "precision": 0.9995124639647278,
+        "recall": 0.9999785163383247
+      },
+      "precomp": {
+        "mae": 3.6458333333333336e-05,
+        "changed": 0,
+        "active": [
+          46546,
+          46547
+        ],
+        "precision": 1,
+        "recall": 1
+      }
+    },
+    "passes": {
+      "control": false,
+      "previous": true,
+      "warp": true,
+      "precomp": true
+    }
+  },
+  {
+    "name": "martin + suksma + fed + goody and others - blarfff [Zebra puke mash-up by Stahlregen]",
+    "sha256": "b097d617310ab80be5fb4110c8299cd4cd583630b63403e1f0426fc98dd11008",
+    "frame": 120,
+    "metrics": {
+      "control": {
+        "mae": 10.82966796875,
+        "changed": 0.1355546875,
+        "active": [
+          51884,
+          51063
+        ],
+        "precision": 0.9501580448693239,
+        "recall": 0.9497679337289231
+      },
+      "previous": {
+        "mae": 0.7254479166666666,
+        "changed": 0.00748046875,
+        "active": [
+          51338,
+          51063
+        ],
+        "precision": 0.9974093264248705,
+        "recall": 0.9997258288780526
+      },
+      "warp": {
+        "mae": 0.00016796875,
+        "changed": 0,
+        "active": [
+          51063,
+          51063
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "precomp": {
+        "mae": 0.00016796875,
+        "changed": 0,
+        "active": [
+          51063,
+          51063
+        ],
+        "precision": 1,
+        "recall": 1
+      }
+    },
+    "passes": {
+      "control": false,
+      "previous": true,
+      "warp": true,
+      "precomp": true
+    }
+  }
+]

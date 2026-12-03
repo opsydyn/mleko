@@ -983,3 +983,51 @@ test("alternates shape instance draws without allocating new GPU resources", asy
   });
   expect(await resources()).toEqual(initial);
 });
+
+test("samples the warped main image during composite blur allocation", async ({ page }) => {
+  await page.addInitScript(observeGpu);
+  await page.goto("/?probe&clock=manual");
+  await expect(page.getByRole("status")).toHaveText("Ready");
+  await page
+    .getByLabel("MilkDrop preset")
+    .setInputFiles(
+      new URL("../../../verification/fixtures/composite-blur-allocation.milk", import.meta.url)
+        .pathname,
+    );
+  await expect(page.getByRole("status")).toHaveText("Loaded composite-blur-allocation.milk");
+  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  for (const frame of [1, 30]) {
+    await page.evaluate((n) => {
+      while (window.widmoGraph.stats().tick < n) window.widmoGraph.step();
+    }, frame);
+    const image = PNG.sync.read(await page.locator("canvas").screenshot());
+    const i = 4 * (Math.floor(image.height / 2) * image.width + Math.floor(image.width / 2));
+    expect.soft([...image.data.subarray(i, i + 3)], "frame " + frame).toEqual([64, 128, 191]);
+  }
+});
+
+test("blends overlapping native border triangles when a radius crosses zero", async ({ page }) => {
+  await page.addInitScript(observeGpu);
+  await page.goto("/?probe&clock=manual");
+  await expect(page.getByRole("status")).toHaveText("Ready");
+  await page.addStyleTag({
+    content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}",
+  });
+  await page
+    .getByLabel("MilkDrop preset")
+    .setInputFiles(
+      new URL("../../../verification/fixtures/folded-borders.milk", import.meta.url).pathname,
+    );
+  await expect(page.getByRole("status")).toHaveText("Loaded folded-borders.milk");
+  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  const image = PNG.sync.read(await page.locator("canvas").screenshot());
+  for (const [x, y, color] of [
+    [320, 200, [239, 0, 0]],
+    [100, 200, [143, 128, 32]],
+    [20, 200, [96, 128, 32]],
+    [527, 255, [191, 64, 16]],
+  ] as const) {
+    const i = 4 * (y * image.width + x);
+    expect.soft([...image.data.subarray(i, i + 3)]).toEqual(color);
+  }
+});

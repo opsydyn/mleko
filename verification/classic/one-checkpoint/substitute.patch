@@ -1,0 +1,54 @@
+--- a/packages/webgpu/src/graph-session.ts
++++ b/packages/webgpu/src/graph-session.ts
+@@ -166,7 +166,7 @@
+       const texture = device.createTexture({
+         size: [width, height],
+         format: textureFormat,
+-        usage: GPUTextureUsage.COPY_SRC | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT,
++        usage: GPUTextureUsage.COPY_DST | GPUTextureUsage.COPY_SRC | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT,
+       });
+       const view = texture.createView();
+       const bind = (address: GPUSampler) =>
+@@ -337,7 +337,7 @@
+             output = device.createTexture({
+               size: [w, h],
+               format,
+-              usage: GPUTextureUsage.COPY_SRC | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT,
++              usage: GPUTextureUsage.COPY_DST | GPUTextureUsage.COPY_SRC | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT,
+             });
+             outputView = output.createView();
+           }
+@@ -355,8 +355,16 @@
+           next = 1 - previous;
+         const probe = (window as any).singleTrace;
+         const trace = probe && (probe.pixels ? tick + 1 === probe.frame : tick + 1 <= probe.frame) && w === 640 && h === 400;
++        let injection: GPUBuffer | undefined;
+         const snapshot = (key:string,texture:GPUTexture) => {
+-          if(!trace) return;
++          if(!trace || (probe.inject && key!==probe.inject.key)) return;
++          if(probe.inject) {
++            if(probe.applied) throw Error("Repeated stage substitution");
++            injection=device.createBuffer({size:w*h*4,usage:GPUBufferUsage.COPY_SRC,mappedAtCreation:true});
++            new Uint8Array(injection.getMappedRange()).set(probe.inject.data);injection.unmap();
++            encoder.copyBufferToTexture({buffer:injection,bytesPerRow:w*4},{texture},[w,h]);
++            probe.applied=true;
++          }
+           const buffer=device.createBuffer({size:w*h*4,usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST});
+           encoder.copyTextureToBuffer({texture},{buffer,bytesPerRow:w*4},[w,h]);
+           probe.draws[key]=async()=>{
+@@ -379,6 +387,7 @@
+           const label = (stage as any).traceLabel || "";
+           if(pending && pending!==label) snapshot(pending,history[next]!.texture);
+           pending=label;
++          if(screen && probe?.inject?.key === "precomp") snapshot("precomp",history[next]!.texture);
+           const occurrence = occurrences[i]!;
+           const count = stage.vertexRange
+             ? stage.vertexRange.count(storageData, occurrence)
+@@ -443,6 +452,7 @@
+           if (stage.target==="previous") snapshot("motion",history[previous]!.texture);
+         }
+         device.queue.submit([encoder.finish()]);
++        injection?.destroy();
+         previous = next;
+         tick++;
+       } catch (err) {

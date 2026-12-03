@@ -1,6 +1,8 @@
 # Original MilkDrop preset compatibility
 
-The shader-input batch reached 45 originals and added ten five-checkpoint matches. Across 552 originals, **265 match, 146 render with differences and 141 fail import**. [Combined controls and replay](shader-inputs/RESULTS.md) · [Current corpus ledger](shader-inputs/corpus.json)
+Composite blur sampling and overlapping border geometry recovered 8 originals. The replay covered all 411 imports and preserved all 265 previous matches. Across 552 originals, **274 match, 137 render with differences and 141 fail import**. [Draw traces and full replay](one-checkpoint/RESULTS.md) · [Current corpus ledger](one-checkpoint/corpus.json)
+
+The shader-input batch reached 45 originals and added ten five-checkpoint matches. Across 552 originals, **265 match, 146 render with differences and 141 fail import**. [Combined controls and replay](shader-inputs/RESULTS.md) · [Shader-input corpus ledger](shader-inputs/corpus.json)
 
 Echo alpha and orientation equations admitted eleven originals. Six match all five checkpoints. Across 552 originals, **255 match, 140 render with differences and 157 fail import**. [Echo controls and replay](echo-alpha-orientation/RESULTS.md) · [Echo alpha and orientation ledger](echo-alpha-orientation/corpus.json)
 

@@ -1,0 +1,8522 @@
+[
+  {
+    "name": "Flexi - julian affairs [remix]",
+    "sha256": "33f0fccc652314449db2f7c5c81a69b8558412fcc7694c253f53c144cba4f73b",
+    "frame": 1,
+    "stages": {
+      "previous": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "warp": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          15,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          15,
+          0,
+          0,
+          255
+        ]
+      },
+      "shape-0": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          15,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          15,
+          0,
+          0,
+          255
+        ]
+      },
+      "shape-1": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          15,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          15,
+          0,
+          0,
+          255
+        ]
+      },
+      "shape-2": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          15,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          15,
+          0,
+          0,
+          255
+        ]
+      },
+      "shape-3": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          15,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          15,
+          0,
+          0,
+          255
+        ]
+      },
+      "wave-0": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          15,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          15,
+          0,
+          0,
+          255
+        ]
+      },
+      "wave-1": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          15,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          15,
+          0,
+          0,
+          255
+        ]
+      },
+      "wave-2": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          15,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          15,
+          0,
+          0,
+          255
+        ]
+      },
+      "wave-3": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          15,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          15,
+          0,
+          0,
+          255
+        ]
+      },
+      "wave": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          15,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          15,
+          0,
+          0,
+          255
+        ]
+      },
+      "border": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          15,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          15,
+          0,
+          0,
+          255
+        ]
+      }
+    },
+    "display": {
+      "mae": 9.666666666666666,
+      "changed": 0,
+      "active": [
+        0,
+        0
+      ],
+      "precision": null,
+      "recall": null
+    },
+    "firstHistoryDifference": {
+      "frame": 3,
+      "key": "warp",
+      "native": "3340cd6879bce82cdf1d050c5656618be60f606f58d794df414b72baa818dc6f",
+      "widmo": "c04d638a082cef0474774a83adda982df518c8067ff870d0f215ae6e39e1c9f0"
+    },
+    "firstCheckpointStage": "display"
+  },
+  {
+    "name": "Geiss - Skin Dots Multi-layer 3",
+    "sha256": "4bf6c973d48e32cc4127ee4421f5ea14ce876290bc8cd5ff08fffa861d6e4086",
+    "frame": 1,
+    "stages": {
+      "previous": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "warp": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          0,
+          16,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          16,
+          0,
+          255
+        ]
+      },
+      "shape-0": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          0,
+          16,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          16,
+          0,
+          255
+        ]
+      },
+      "shape-1": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          0,
+          16,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          16,
+          0,
+          255
+        ]
+      },
+      "shape-2": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          0,
+          16,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          16,
+          0,
+          255
+        ]
+      },
+      "shape-3": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          0,
+          16,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          16,
+          0,
+          255
+        ]
+      },
+      "wave-0": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          0,
+          16,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          16,
+          0,
+          255
+        ]
+      },
+      "wave-1": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          0,
+          16,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          16,
+          0,
+          255
+        ]
+      },
+      "wave-2": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          0,
+          16,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          16,
+          0,
+          255
+        ]
+      },
+      "wave-3": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          0,
+          16,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          16,
+          0,
+          255
+        ]
+      },
+      "wave": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          0,
+          16,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          16,
+          0,
+          255
+        ]
+      },
+      "border": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          0,
+          16,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          16,
+          0,
+          255
+        ]
+      }
+    },
+    "display": {
+      "mae": 17.9850390625,
+      "changed": 0.52947265625,
+      "active": [
+        0,
+        125
+      ],
+      "precision": null,
+      "recall": 0
+    },
+    "firstHistoryDifference": {
+      "frame": 2,
+      "key": "warp",
+      "native": "1d9dd46ac5ef3adaff5488f448998162f397b1b7b63a3f10806e9fcd4841fc28",
+      "widmo": "feda678ab1ff8b42546962bfb751007e624868624531cebcd2c0e2eccf3478a4"
+    },
+    "firstCheckpointStage": "display"
+  },
+  {
+    "name": "PieturP - triptrap_(getting_concrete_visions_through_a_diafragma_version)",
+    "sha256": "db67fa68addb07e6b2cc1d35d18a2e72de3d39c491e7811c4febf0e6f7d8d81c",
+    "frame": 1,
+    "stages": {
+      "previous": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "warp": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "shape-0": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "shape-1": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "shape-2": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "shape-3": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "wave-0": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "wave-1": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "wave-2": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "wave-3": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "wave": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "border": {
+        "mae": 0.45721223958333335,
+        "over16": 3098,
+        "diff": 6698,
+        "max": 115,
+        "alpha": 255959,
+        "native0": [
+          0,
+          0,
+          0,
+          101
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          58
+        ]
+      }
+    },
+    "display": {
+      "mae": 0.23478385416666667,
+      "changed": 0.00373828125,
+      "active": [
+        213,
+        0
+      ],
+      "precision": 0,
+      "recall": null
+    },
+    "firstHistoryDifference": {
+      "frame": 1,
+      "key": "border",
+      "native": "f210fa65dbfd88fc9fa00fa84bb84a10b637491653d750a2580d77e0cb91df51",
+      "widmo": "eb1f61333cc692454ca36d2dc46cea0890dd7de50a82d68fab3f52444e048d42"
+    },
+    "firstCheckpointStage": "border"
+  },
+  {
+    "name": "Stahlregen + Flexi - psychotic flower gelatine burst",
+    "sha256": "73e17787ef3fd4f52664df746f7850cfb53d1b23c14abd6d882681bdd3e9c6fe",
+    "frame": 1,
+    "stages": {
+      "previous": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "warp": {
+        "mae": 3.125e-05,
+        "over16": 0,
+        "diff": 24,
+        "max": 1,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          255
+        ]
+      },
+      "shape-0": {
+        "mae": 3.125e-05,
+        "over16": 0,
+        "diff": 24,
+        "max": 1,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          255
+        ]
+      },
+      "shape-1": {
+        "mae": 3.125e-05,
+        "over16": 0,
+        "diff": 24,
+        "max": 1,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          255
+        ]
+      },
+      "shape-2": {
+        "mae": 3.125e-05,
+        "over16": 0,
+        "diff": 24,
+        "max": 1,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          255
+        ]
+      },
+      "shape-3": {
+        "mae": 3.125e-05,
+        "over16": 0,
+        "diff": 24,
+        "max": 1,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          255
+        ]
+      },
+      "wave-0": {
+        "mae": 3.125e-05,
+        "over16": 0,
+        "diff": 24,
+        "max": 1,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          255
+        ]
+      },
+      "wave-1": {
+        "mae": 3.125e-05,
+        "over16": 0,
+        "diff": 24,
+        "max": 1,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          255
+        ]
+      },
+      "wave-2": {
+        "mae": 3.125e-05,
+        "over16": 0,
+        "diff": 24,
+        "max": 1,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          255
+        ]
+      },
+      "wave-3": {
+        "mae": 3.125e-05,
+        "over16": 0,
+        "diff": 24,
+        "max": 1,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          255
+        ]
+      },
+      "wave": {
+        "mae": 3.125e-05,
+        "over16": 0,
+        "diff": 24,
+        "max": 1,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          255
+        ]
+      },
+      "border": {
+        "mae": 3.125e-05,
+        "over16": 0,
+        "diff": 24,
+        "max": 1,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          255
+        ]
+      }
+    },
+    "display": {
+      "mae": 5.017944010416667,
+      "changed": 0.15994921875,
+      "active": [
+        22317,
+        112742
+      ],
+      "precision": 1,
+      "recall": 0.22309343456741942
+    },
+    "firstHistoryDifference": {
+      "frame": 1,
+      "key": "warp",
+      "native": "0bfc0499f073bee5cc24013538214d81ea822c14c6ffd7643593c1fca8682414",
+      "widmo": "b1a645ae3ae36b7b95e7ee0160d4c7513d4459706d6a52c1f0703d5c02058fc7"
+    },
+    "firstCheckpointStage": "warp"
+  },
+  {
+    "name": "TEcHNO & SandStorm - Psychodelic Highway",
+    "sha256": "ad9692d3ba0832283911d2ab7e8227e46ecf040fcba39b05ce9f89d0e3915775",
+    "frame": 1,
+    "stages": {
+      "previous": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "warp": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "shape-0": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "shape-1": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "shape-2": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "shape-3": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "wave-0": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "wave-1": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "wave-2": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "wave-3": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "wave": {
+        "mae": 0.00230078125,
+        "over16": 3,
+        "diff": 3,
+        "max": 255,
+        "alpha": 3,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "border": {
+        "mae": 2.924524739583333,
+        "over16": 778,
+        "diff": 256000,
+        "max": 176,
+        "alpha": 256000,
+        "native0": [
+          4,
+          5,
+          5,
+          58
+        ],
+        "gpu0": [
+          2,
+          2,
+          2,
+          23
+        ]
+      }
+    },
+    "display": {
+      "mae": 2.47921875,
+      "changed": 0.006078125,
+      "active": [
+        1556,
+        0
+      ],
+      "precision": 0,
+      "recall": null
+    },
+    "firstHistoryDifference": {
+      "frame": 1,
+      "key": "wave",
+      "native": "a89ba113840d5ea2450387847b8a69f0994b04a459fe0678b45ab0c111c0ba25",
+      "widmo": "62bd46d1c08e5d68282e944abf7ac266a4ff732018f046387fd83027a896519f"
+    },
+    "firstCheckpointStage": "wave"
+  },
+  {
+    "name": "cope - digital sea",
+    "sha256": "5ea950b0f94ef985e5494567dc2f248301a6269a8fe4a394d2795d67e88327c4",
+    "frame": 1,
+    "stages": {
+      "previous": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "warp": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          10,
+          10,
+          10,
+          255
+        ],
+        "gpu0": [
+          10,
+          10,
+          10,
+          255
+        ]
+      },
+      "shape-0": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          10,
+          10,
+          10,
+          255
+        ],
+        "gpu0": [
+          10,
+          10,
+          10,
+          255
+        ]
+      },
+      "shape-1": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          10,
+          10,
+          10,
+          255
+        ],
+        "gpu0": [
+          10,
+          10,
+          10,
+          255
+        ]
+      },
+      "shape-2": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          10,
+          10,
+          10,
+          255
+        ],
+        "gpu0": [
+          10,
+          10,
+          10,
+          255
+        ]
+      },
+      "shape-3": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          10,
+          10,
+          10,
+          255
+        ],
+        "gpu0": [
+          10,
+          10,
+          10,
+          255
+        ]
+      },
+      "wave-0": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          10,
+          10,
+          10,
+          255
+        ],
+        "gpu0": [
+          10,
+          10,
+          10,
+          255
+        ]
+      },
+      "wave-1": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          10,
+          10,
+          10,
+          255
+        ],
+        "gpu0": [
+          10,
+          10,
+          10,
+          255
+        ]
+      },
+      "wave-2": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          10,
+          10,
+          10,
+          255
+        ],
+        "gpu0": [
+          10,
+          10,
+          10,
+          255
+        ]
+      },
+      "wave-3": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          10,
+          10,
+          10,
+          255
+        ],
+        "gpu0": [
+          10,
+          10,
+          10,
+          255
+        ]
+      },
+      "wave": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          10,
+          10,
+          10,
+          255
+        ],
+        "gpu0": [
+          10,
+          10,
+          10,
+          255
+        ]
+      },
+      "border": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          10,
+          10,
+          10,
+          255
+        ],
+        "gpu0": [
+          10,
+          10,
+          10,
+          255
+        ]
+      }
+    },
+    "display": {
+      "mae": 9.8434921875,
+      "changed": 0.03672265625,
+      "active": [
+        0,
+        0
+      ],
+      "precision": null,
+      "recall": null
+    },
+    "firstHistoryDifference": {
+      "frame": 2,
+      "key": "wave-1",
+      "native": "5f8053672da8da90fdd4d6d4c7d07ad008d0109e667cd00172cdd1b20d066c82",
+      "widmo": "a44c0a2ab43683d2c07a113b591e55a3cd9c687bc562371e4c39a4b402ee4f21"
+    },
+    "firstCheckpointStage": "display"
+  },
+  {
+    "name": "fiShbRaiN + Flexi - stitchcraft",
+    "sha256": "7c6b1a6118f5e55bb2ca6fe1245f4692d0afb6fa62eb3b5cfe0bcf844f3fafe0",
+    "frame": 1,
+    "stages": {
+      "previous": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "warp": {
+        "mae": 3.125e-05,
+        "over16": 0,
+        "diff": 24,
+        "max": 1,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          255
+        ]
+      },
+      "shape-0": {
+        "mae": 3.125e-05,
+        "over16": 0,
+        "diff": 24,
+        "max": 1,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          255
+        ]
+      },
+      "shape-1": {
+        "mae": 3.125e-05,
+        "over16": 0,
+        "diff": 24,
+        "max": 1,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          255
+        ]
+      },
+      "shape-2": {
+        "mae": 3.125e-05,
+        "over16": 0,
+        "diff": 24,
+        "max": 1,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          255
+        ]
+      },
+      "shape-3": {
+        "mae": 3.125e-05,
+        "over16": 0,
+        "diff": 24,
+        "max": 1,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          255
+        ]
+      },
+      "wave-0": {
+        "mae": 3.125e-05,
+        "over16": 0,
+        "diff": 24,
+        "max": 1,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          255
+        ]
+      },
+      "wave-1": {
+        "mae": 3.125e-05,
+        "over16": 0,
+        "diff": 24,
+        "max": 1,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          255
+        ]
+      },
+      "wave-2": {
+        "mae": 3.125e-05,
+        "over16": 0,
+        "diff": 24,
+        "max": 1,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          255
+        ]
+      },
+      "wave-3": {
+        "mae": 3.125e-05,
+        "over16": 0,
+        "diff": 24,
+        "max": 1,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          255
+        ]
+      },
+      "wave": {
+        "mae": 3.125e-05,
+        "over16": 0,
+        "diff": 24,
+        "max": 1,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          255
+        ]
+      },
+      "border": {
+        "mae": 3.125e-05,
+        "over16": 0,
+        "diff": 24,
+        "max": 1,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          255
+        ]
+      }
+    },
+    "display": {
+      "mae": 0.7274192708333334,
+      "changed": 0,
+      "active": [
+        0,
+        7688
+      ],
+      "precision": null,
+      "recall": 0
+    },
+    "firstHistoryDifference": {
+      "frame": 1,
+      "key": "warp",
+      "native": "0bfc0499f073bee5cc24013538214d81ea822c14c6ffd7643593c1fca8682414",
+      "widmo": "b1a645ae3ae36b7b95e7ee0160d4c7513d4459706d6a52c1f0703d5c02058fc7"
+    },
+    "firstCheckpointStage": "warp"
+  },
+  {
+    "name": "martin - unholy amulet",
+    "sha256": "2aa98819f4e91b182ada944522564b065682f58a1a74bc5d45d978502254a8dd",
+    "frame": 1,
+    "stages": {
+      "previous": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "warp": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          4,
+          4,
+          4,
+          255
+        ],
+        "gpu0": [
+          4,
+          4,
+          4,
+          255
+        ]
+      },
+      "shape-0": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          4,
+          4,
+          4,
+          255
+        ],
+        "gpu0": [
+          4,
+          4,
+          4,
+          255
+        ]
+      },
+      "shape-1": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          4,
+          4,
+          4,
+          255
+        ],
+        "gpu0": [
+          4,
+          4,
+          4,
+          255
+        ]
+      },
+      "shape-2": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          4,
+          4,
+          4,
+          255
+        ],
+        "gpu0": [
+          4,
+          4,
+          4,
+          255
+        ]
+      },
+      "shape-3": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          4,
+          4,
+          4,
+          255
+        ],
+        "gpu0": [
+          4,
+          4,
+          4,
+          255
+        ]
+      },
+      "wave-0": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          4,
+          4,
+          4,
+          255
+        ],
+        "gpu0": [
+          4,
+          4,
+          4,
+          255
+        ]
+      },
+      "wave-1": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          4,
+          4,
+          4,
+          255
+        ],
+        "gpu0": [
+          4,
+          4,
+          4,
+          255
+        ]
+      },
+      "wave-2": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          4,
+          4,
+          4,
+          255
+        ],
+        "gpu0": [
+          4,
+          4,
+          4,
+          255
+        ]
+      },
+      "wave-3": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          4,
+          4,
+          4,
+          255
+        ],
+        "gpu0": [
+          4,
+          4,
+          4,
+          255
+        ]
+      },
+      "wave": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          4,
+          4,
+          4,
+          255
+        ],
+        "gpu0": [
+          4,
+          4,
+          4,
+          255
+        ]
+      },
+      "border": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          4,
+          4,
+          4,
+          255
+        ],
+        "gpu0": [
+          4,
+          4,
+          4,
+          255
+        ]
+      }
+    },
+    "display": {
+      "mae": 3.99806640625,
+      "changed": 0,
+      "active": [
+        223744,
+        223744
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "firstHistoryDifference": {
+      "frame": 3,
+      "key": "warp",
+      "native": "ca13e12c2df13b78d1189030573a0bcd0f3f6716f220c4538e2c8e12a168ba8a",
+      "widmo": "c167d229cfc64cd9a3143639fdf8cddba15ffcfa440ca776600913e9de1d6179"
+    },
+    "firstCheckpointStage": "display"
+  },
+  {
+    "name": "Eo.S. - tumbler demon mix high fps Phat_edit",
+    "sha256": "8e1774d2f62b56b2c5fb9a8f2b611836b5f8b46f1f98709d2800d4457a42cd02",
+    "frame": 30,
+    "stages": {
+      "previous": {
+        "mae": 1.17556640625,
+        "over16": 10302,
+        "diff": 25346,
+        "max": 196,
+        "alpha": 10459,
+        "native0": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          255
+        ]
+      },
+      "motion": {
+        "mae": 1.17556640625,
+        "over16": 10302,
+        "diff": 25346,
+        "max": 196,
+        "alpha": 10459,
+        "native0": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          255
+        ]
+      },
+      "warp": {
+        "mae": 0,
+        "over16": 0,
+        "diff": 0,
+        "max": 0,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          255
+        ]
+      },
+      "shape-0": {
+        "mae": 1.3793138020833333,
+        "over16": 11610,
+        "diff": 25991,
+        "max": 185,
+        "alpha": 15148,
+        "native0": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          255
+        ]
+      },
+      "shape-1": {
+        "mae": 1.3793138020833333,
+        "over16": 11610,
+        "diff": 25991,
+        "max": 185,
+        "alpha": 15148,
+        "native0": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          255
+        ]
+      },
+      "shape-2": {
+        "mae": 1.3793138020833333,
+        "over16": 11610,
+        "diff": 25991,
+        "max": 185,
+        "alpha": 15148,
+        "native0": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          255
+        ]
+      },
+      "shape-3": {
+        "mae": 1.3793138020833333,
+        "over16": 11610,
+        "diff": 25991,
+        "max": 185,
+        "alpha": 15148,
+        "native0": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          255
+        ]
+      },
+      "wave-0": {
+        "mae": 1.3793216145833334,
+        "over16": 11606,
+        "diff": 25993,
+        "max": 189,
+        "alpha": 14738,
+        "native0": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          255
+        ]
+      },
+      "wave-1": {
+        "mae": 1.34978125,
+        "over16": 11416,
+        "diff": 25928,
+        "max": 185,
+        "alpha": 12642,
+        "native0": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          255
+        ]
+      },
+      "wave-2": {
+        "mae": 1.3132825520833333,
+        "over16": 11299,
+        "diff": 25914,
+        "max": 185,
+        "alpha": 11344,
+        "native0": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          255
+        ]
+      },
+      "wave-3": {
+        "mae": 1.3098658854166667,
+        "over16": 11281,
+        "diff": 25911,
+        "max": 185,
+        "alpha": 11333,
+        "native0": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          255
+        ]
+      },
+      "wave": {
+        "mae": 1.3098658854166667,
+        "over16": 11281,
+        "diff": 25911,
+        "max": 185,
+        "alpha": 11333,
+        "native0": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          255
+        ]
+      },
+      "border": {
+        "mae": 1.3098658854166667,
+        "over16": 11281,
+        "diff": 25911,
+        "max": 185,
+        "alpha": 11333,
+        "native0": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          255
+        ]
+      }
+    },
+    "display": {
+      "mae": 1.00705078125,
+      "changed": 0.03252734375,
+      "active": [
+        14773,
+        15230
+      ],
+      "precision": 1,
+      "recall": 0.9946158896913986
+    },
+    "firstHistoryDifference": {
+      "frame": 1,
+      "key": "wave-0",
+      "native": "26000e6966a254423ee7c11206cabeea722df95edc8addf7f57b038f63504a49",
+      "widmo": "2097349bb3d1841acb6eb5f29ef2ada197ff55b8c8ff0cc8a05ff97847979375"
+    },
+    "firstCheckpointStage": "previous"
+  },
+  {
+    "name": "Stahlregen & Geiss + Rovastar + Illusion + Krash + Rozzor - Cyclopean Shift (Eyeless Mix)",
+    "sha256": "8c7863eb1f66b9d89ddc0267dad2ba84034935eb63b931bf7f2289d2e4918b2b",
+    "frame": 30,
+    "stages": {
+      "previous": {
+        "mae": 3.41213671875,
+        "over16": 12296,
+        "diff": 184217,
+        "max": 28,
+        "alpha": 0,
+        "native0": [
+          121,
+          126,
+          123,
+          214
+        ],
+        "gpu0": [
+          121,
+          130,
+          125,
+          214
+        ]
+      },
+      "motion": {
+        "mae": 3.463924479166667,
+        "over16": 13049,
+        "diff": 184369,
+        "max": 33,
+        "alpha": 16289,
+        "native0": [
+          121,
+          126,
+          123,
+          214
+        ],
+        "gpu0": [
+          121,
+          130,
+          125,
+          214
+        ]
+      },
+      "warp": {
+        "mae": 3.3769583333333335,
+        "over16": 11237,
+        "diff": 185571,
+        "max": 28,
+        "alpha": 0,
+        "native0": [
+          150,
+          154,
+          151,
+          255
+        ],
+        "gpu0": [
+          151,
+          156,
+          152,
+          255
+        ]
+      },
+      "shape-0": {
+        "mae": 3.3769583333333335,
+        "over16": 11237,
+        "diff": 185571,
+        "max": 28,
+        "alpha": 0,
+        "native0": [
+          150,
+          154,
+          151,
+          255
+        ],
+        "gpu0": [
+          151,
+          156,
+          152,
+          255
+        ]
+      },
+      "shape-1": {
+        "mae": 3.3769583333333335,
+        "over16": 11237,
+        "diff": 185571,
+        "max": 28,
+        "alpha": 0,
+        "native0": [
+          150,
+          154,
+          151,
+          255
+        ],
+        "gpu0": [
+          151,
+          156,
+          152,
+          255
+        ]
+      },
+      "shape-2": {
+        "mae": 3.3769583333333335,
+        "over16": 11237,
+        "diff": 185571,
+        "max": 28,
+        "alpha": 0,
+        "native0": [
+          150,
+          154,
+          151,
+          255
+        ],
+        "gpu0": [
+          151,
+          156,
+          152,
+          255
+        ]
+      },
+      "shape-3": {
+        "mae": 3.3769583333333335,
+        "over16": 11237,
+        "diff": 185571,
+        "max": 28,
+        "alpha": 0,
+        "native0": [
+          150,
+          154,
+          151,
+          255
+        ],
+        "gpu0": [
+          151,
+          156,
+          152,
+          255
+        ]
+      },
+      "wave-0": {
+        "mae": 3.3769583333333335,
+        "over16": 11237,
+        "diff": 185571,
+        "max": 28,
+        "alpha": 0,
+        "native0": [
+          150,
+          154,
+          151,
+          255
+        ],
+        "gpu0": [
+          151,
+          156,
+          152,
+          255
+        ]
+      },
+      "wave-1": {
+        "mae": 3.3769583333333335,
+        "over16": 11237,
+        "diff": 185571,
+        "max": 28,
+        "alpha": 0,
+        "native0": [
+          150,
+          154,
+          151,
+          255
+        ],
+        "gpu0": [
+          151,
+          156,
+          152,
+          255
+        ]
+      },
+      "wave-2": {
+        "mae": 3.3769583333333335,
+        "over16": 11237,
+        "diff": 185571,
+        "max": 28,
+        "alpha": 0,
+        "native0": [
+          150,
+          154,
+          151,
+          255
+        ],
+        "gpu0": [
+          151,
+          156,
+          152,
+          255
+        ]
+      },
+      "wave-3": {
+        "mae": 3.3769583333333335,
+        "over16": 11237,
+        "diff": 185571,
+        "max": 28,
+        "alpha": 0,
+        "native0": [
+          150,
+          154,
+          151,
+          255
+        ],
+        "gpu0": [
+          151,
+          156,
+          152,
+          255
+        ]
+      },
+      "wave": {
+        "mae": 3.3731861979166666,
+        "over16": 11237,
+        "diff": 185437,
+        "max": 28,
+        "alpha": 0,
+        "native0": [
+          150,
+          154,
+          151,
+          255
+        ],
+        "gpu0": [
+          151,
+          156,
+          152,
+          255
+        ]
+      },
+      "border": {
+        "mae": 3.3634401041666666,
+        "over16": 11237,
+        "diff": 185210,
+        "max": 28,
+        "alpha": 0,
+        "native0": [
+          120,
+          123,
+          121,
+          214
+        ],
+        "gpu0": [
+          121,
+          125,
+          122,
+          214
+        ]
+      }
+    },
+    "display": {
+      "mae": 5.03439453125,
+      "changed": 0.00057421875,
+      "active": [
+        222851,
+        222796
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "firstHistoryDifference": {
+      "frame": 1,
+      "key": "wave",
+      "native": "a5bdb3427130ab62f62dab81f7b9dad51679d96148bf21e04af19687f87ffd9b",
+      "widmo": "1bfbd16a15c4d4b2694e336ae6157fa283f1597ae42c751f1faf453ba4a402f0"
+    },
+    "firstCheckpointStage": "previous"
+  },
+  {
+    "name": "Stahlregen & Aderrasi + Flexi + Rovastar - Fractal Twist (A feat. hexcollie)",
+    "sha256": "7135c9276fd3dfda17f2709aa29e8176a9bc1c84e9d5a7aef49ef0f0b2eb92a0",
+    "frame": 60,
+    "stages": {
+      "previous": {
+        "mae": 0.3036627604166667,
+        "over16": 1339,
+        "diff": 94392,
+        "max": 219,
+        "alpha": 521,
+        "native0": [
+          255,
+          255,
+          255,
+          255
+        ],
+        "gpu0": [
+          255,
+          255,
+          255,
+          255
+        ]
+      },
+      "motion": {
+        "mae": 0.3036627604166667,
+        "over16": 1339,
+        "diff": 94392,
+        "max": 219,
+        "alpha": 521,
+        "native0": [
+          255,
+          255,
+          255,
+          255
+        ],
+        "gpu0": [
+          255,
+          255,
+          255,
+          255
+        ]
+      },
+      "warp": {
+        "mae": 0.4349921875,
+        "over16": 2973,
+        "diff": 103635,
+        "max": 219,
+        "alpha": 0,
+        "native0": [
+          253,
+          35,
+          87,
+          255
+        ],
+        "gpu0": [
+          253,
+          35,
+          87,
+          255
+        ]
+      },
+      "shape-0": {
+        "mae": 0.43415234375,
+        "over16": 2973,
+        "diff": 103181,
+        "max": 219,
+        "alpha": 0,
+        "native0": [
+          253,
+          35,
+          87,
+          255
+        ],
+        "gpu0": [
+          253,
+          35,
+          87,
+          255
+        ]
+      },
+      "shape-1": {
+        "mae": 0.4347421875,
+        "over16": 2973,
+        "diff": 102982,
+        "max": 219,
+        "alpha": 285,
+        "native0": [
+          253,
+          35,
+          87,
+          255
+        ],
+        "gpu0": [
+          253,
+          35,
+          87,
+          255
+        ]
+      },
+      "shape-2": {
+        "mae": 0.4352421875,
+        "over16": 2974,
+        "diff": 102886,
+        "max": 219,
+        "alpha": 538,
+        "native0": [
+          253,
+          35,
+          87,
+          255
+        ],
+        "gpu0": [
+          253,
+          35,
+          87,
+          255
+        ]
+      },
+      "shape-3": {
+        "mae": 0.4352421875,
+        "over16": 2974,
+        "diff": 102886,
+        "max": 219,
+        "alpha": 538,
+        "native0": [
+          253,
+          35,
+          87,
+          255
+        ],
+        "gpu0": [
+          253,
+          35,
+          87,
+          255
+        ]
+      },
+      "wave-0": {
+        "mae": 0.4352421875,
+        "over16": 2974,
+        "diff": 102886,
+        "max": 219,
+        "alpha": 538,
+        "native0": [
+          253,
+          35,
+          87,
+          255
+        ],
+        "gpu0": [
+          253,
+          35,
+          87,
+          255
+        ]
+      },
+      "wave-1": {
+        "mae": 0.4342096354166667,
+        "over16": 2965,
+        "diff": 102694,
+        "max": 219,
+        "alpha": 538,
+        "native0": [
+          253,
+          35,
+          87,
+          255
+        ],
+        "gpu0": [
+          253,
+          35,
+          87,
+          255
+        ]
+      },
+      "wave-2": {
+        "mae": 0.4342096354166667,
+        "over16": 2965,
+        "diff": 102694,
+        "max": 219,
+        "alpha": 538,
+        "native0": [
+          253,
+          35,
+          87,
+          255
+        ],
+        "gpu0": [
+          253,
+          35,
+          87,
+          255
+        ]
+      },
+      "wave-3": {
+        "mae": 0.4342096354166667,
+        "over16": 2965,
+        "diff": 102694,
+        "max": 219,
+        "alpha": 538,
+        "native0": [
+          253,
+          35,
+          87,
+          255
+        ],
+        "gpu0": [
+          253,
+          35,
+          87,
+          255
+        ]
+      },
+      "wave": {
+        "mae": 0.4342096354166667,
+        "over16": 2965,
+        "diff": 102694,
+        "max": 219,
+        "alpha": 538,
+        "native0": [
+          253,
+          35,
+          87,
+          255
+        ],
+        "gpu0": [
+          253,
+          35,
+          87,
+          255
+        ]
+      },
+      "border": {
+        "mae": 0.41951822916666665,
+        "over16": 2887,
+        "diff": 99022,
+        "max": 219,
+        "alpha": 538,
+        "native0": [
+          255,
+          255,
+          255,
+          255
+        ],
+        "gpu0": [
+          255,
+          255,
+          255,
+          255
+        ]
+      }
+    },
+    "display": {
+      "mae": 1.4029973958333333,
+      "changed": 0.04269921875,
+      "active": [
+        179763,
+        179782
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "firstHistoryDifference": {
+      "frame": 2,
+      "key": "shape-1",
+      "native": "9808e39a94a40608dc3b476d776ae758b381bb7f4324c5e95ab01add5725e5e6",
+      "widmo": "f5376848a5b53474f9e0c3e48eddff6d2faeb13778a0d00caeaf2604f8cc6ccd"
+    },
+    "firstCheckpointStage": "previous"
+  },
+  {
+    "name": "fiShbRaiN - witchcraft",
+    "sha256": "8e9fbb31f86b79e00a082d2d80c9cddecf86670730cdee0f3acf065eac709746",
+    "frame": 60,
+    "stages": {
+      "previous": {
+        "mae": 1.57021484375,
+        "over16": 5243,
+        "diff": 16727,
+        "max": 255,
+        "alpha": 18072,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "motion": {
+        "mae": 1.57021484375,
+        "over16": 5243,
+        "diff": 16727,
+        "max": 255,
+        "alpha": 18072,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "warp": {
+        "mae": 1.37178125,
+        "over16": 5306,
+        "diff": 17165,
+        "max": 239,
+        "alpha": 18686,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "shape-0": {
+        "mae": 1.37178125,
+        "over16": 5306,
+        "diff": 17165,
+        "max": 239,
+        "alpha": 18686,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "shape-1": {
+        "mae": 1.37178125,
+        "over16": 5306,
+        "diff": 17165,
+        "max": 239,
+        "alpha": 18686,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "shape-2": {
+        "mae": 1.37178125,
+        "over16": 5306,
+        "diff": 17165,
+        "max": 239,
+        "alpha": 18686,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "shape-3": {
+        "mae": 1.37178125,
+        "over16": 5306,
+        "diff": 17165,
+        "max": 239,
+        "alpha": 18686,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "wave-0": {
+        "mae": 1.37178125,
+        "over16": 5306,
+        "diff": 17165,
+        "max": 239,
+        "alpha": 18686,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "wave-1": {
+        "mae": 1.37178125,
+        "over16": 5306,
+        "diff": 17165,
+        "max": 239,
+        "alpha": 18686,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "wave-2": {
+        "mae": 1.4065234375,
+        "over16": 5332,
+        "diff": 17161,
+        "max": 255,
+        "alpha": 18668,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "wave-3": {
+        "mae": 1.52788671875,
+        "over16": 5429,
+        "diff": 17257,
+        "max": 255,
+        "alpha": 18763,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "wave": {
+        "mae": 1.52788671875,
+        "over16": 5429,
+        "diff": 17257,
+        "max": 255,
+        "alpha": 18763,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "border": {
+        "mae": 1.52788671875,
+        "over16": 5429,
+        "diff": 17257,
+        "max": 255,
+        "alpha": 18763,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "display": {
+      "mae": 1.3024973958333332,
+      "changed": 0.02683984375,
+      "active": [
+        2499,
+        2581
+      ],
+      "precision": 0.8775510204081632,
+      "recall": 0.8438589693917087
+    },
+    "firstHistoryDifference": {
+      "frame": 25,
+      "key": "wave-2",
+      "native": "046f3d75766688567f2b0330e670a5f8046f5e20a6abe35dff441f43e0295fc5",
+      "widmo": "21938ccfead1472bdd7cb9107a3fd517b5f67dac31002704786654d55ca9b6bf"
+    },
+    "firstCheckpointStage": "previous"
+  },
+  {
+    "name": "Bmelgren - Pentultimate Nerual Slipstream (Tweak 2)",
+    "sha256": "4f8a39599601489191297f306d8316e0edf8eaf2d3cd34c13b88839d93ca2c57",
+    "frame": 90,
+    "stages": {
+      "previous": {
+        "mae": 3.125e-05,
+        "over16": 0,
+        "diff": 24,
+        "max": 1,
+        "alpha": 28,
+        "native0": [
+          8,
+          8,
+          8,
+          215
+        ],
+        "gpu0": [
+          8,
+          8,
+          8,
+          215
+        ]
+      },
+      "motion": {
+        "mae": 3.125e-05,
+        "over16": 0,
+        "diff": 24,
+        "max": 1,
+        "alpha": 28,
+        "native0": [
+          8,
+          8,
+          8,
+          215
+        ],
+        "gpu0": [
+          8,
+          8,
+          8,
+          215
+        ]
+      },
+      "warp": {
+        "mae": 2.734375e-05,
+        "over16": 0,
+        "diff": 21,
+        "max": 1,
+        "alpha": 32,
+        "native0": [
+          8,
+          8,
+          8,
+          215
+        ],
+        "gpu0": [
+          8,
+          8,
+          8,
+          215
+        ]
+      },
+      "shape-0": {
+        "mae": 2.734375e-05,
+        "over16": 0,
+        "diff": 21,
+        "max": 1,
+        "alpha": 32,
+        "native0": [
+          8,
+          8,
+          8,
+          215
+        ],
+        "gpu0": [
+          8,
+          8,
+          8,
+          215
+        ]
+      },
+      "shape-1": {
+        "mae": 2.734375e-05,
+        "over16": 0,
+        "diff": 21,
+        "max": 1,
+        "alpha": 32,
+        "native0": [
+          8,
+          8,
+          8,
+          215
+        ],
+        "gpu0": [
+          8,
+          8,
+          8,
+          215
+        ]
+      },
+      "shape-2": {
+        "mae": 2.734375e-05,
+        "over16": 0,
+        "diff": 21,
+        "max": 1,
+        "alpha": 32,
+        "native0": [
+          8,
+          8,
+          8,
+          215
+        ],
+        "gpu0": [
+          8,
+          8,
+          8,
+          215
+        ]
+      },
+      "shape-3": {
+        "mae": 2.734375e-05,
+        "over16": 0,
+        "diff": 21,
+        "max": 1,
+        "alpha": 32,
+        "native0": [
+          8,
+          8,
+          8,
+          215
+        ],
+        "gpu0": [
+          8,
+          8,
+          8,
+          215
+        ]
+      },
+      "wave-0": {
+        "mae": 2.734375e-05,
+        "over16": 0,
+        "diff": 21,
+        "max": 1,
+        "alpha": 32,
+        "native0": [
+          8,
+          8,
+          8,
+          215
+        ],
+        "gpu0": [
+          8,
+          8,
+          8,
+          215
+        ]
+      },
+      "wave-1": {
+        "mae": 2.734375e-05,
+        "over16": 0,
+        "diff": 21,
+        "max": 1,
+        "alpha": 32,
+        "native0": [
+          8,
+          8,
+          8,
+          215
+        ],
+        "gpu0": [
+          8,
+          8,
+          8,
+          215
+        ]
+      },
+      "wave-2": {
+        "mae": 2.734375e-05,
+        "over16": 0,
+        "diff": 21,
+        "max": 1,
+        "alpha": 32,
+        "native0": [
+          8,
+          8,
+          8,
+          215
+        ],
+        "gpu0": [
+          8,
+          8,
+          8,
+          215
+        ]
+      },
+      "wave-3": {
+        "mae": 2.734375e-05,
+        "over16": 0,
+        "diff": 21,
+        "max": 1,
+        "alpha": 32,
+        "native0": [
+          8,
+          8,
+          8,
+          215
+        ],
+        "gpu0": [
+          8,
+          8,
+          8,
+          215
+        ]
+      },
+      "wave": {
+        "mae": 2.734375e-05,
+        "over16": 0,
+        "diff": 21,
+        "max": 1,
+        "alpha": 32,
+        "native0": [
+          8,
+          8,
+          8,
+          215
+        ],
+        "gpu0": [
+          8,
+          8,
+          8,
+          215
+        ]
+      },
+      "border": {
+        "mae": 2.734375e-05,
+        "over16": 0,
+        "diff": 21,
+        "max": 1,
+        "alpha": 32,
+        "native0": [
+          8,
+          8,
+          8,
+          215
+        ],
+        "gpu0": [
+          8,
+          8,
+          8,
+          215
+        ]
+      }
+    },
+    "display": {
+      "mae": 1.5625e-05,
+      "changed": 0,
+      "active": [
+        4,
+        3
+      ],
+      "precision": 0.75,
+      "recall": 1
+    },
+    "firstHistoryDifference": {
+      "frame": 3,
+      "key": "warp",
+      "native": "97a9d82f11769f15efbc12316fdc4590ce643fb5a6e80fe919a85a7b608fe268",
+      "widmo": "5b6110c04ccfc0b638a9f6b711a837139e1487fe9cdabf14d99ec391935e2820"
+    },
+    "firstCheckpointStage": "previous"
+  },
+  {
+    "name": "Eo.S. - glowsticks v2 05 and proton lights (+Krash's beat code) _Phat_remix03 madhatter_v2",
+    "sha256": "56a4aa2193216863bed135de6c047b08f59de7cd7171ea124079186cccfe0946",
+    "frame": 90,
+    "stages": {
+      "previous": {
+        "mae": 2.43246484375,
+        "over16": 13829,
+        "diff": 66203,
+        "max": 254,
+        "alpha": 51270,
+        "native0": [
+          255,
+          255,
+          255,
+          255
+        ],
+        "gpu0": [
+          255,
+          255,
+          255,
+          255
+        ]
+      },
+      "motion": {
+        "mae": 2.43246484375,
+        "over16": 13829,
+        "diff": 66203,
+        "max": 254,
+        "alpha": 51270,
+        "native0": [
+          255,
+          255,
+          255,
+          255
+        ],
+        "gpu0": [
+          255,
+          255,
+          255,
+          255
+        ]
+      },
+      "warp": {
+        "mae": 1.5876770833333333,
+        "over16": 11269,
+        "diff": 74790,
+        "max": 231,
+        "alpha": 58744,
+        "native0": [
+          255,
+          255,
+          255,
+          255
+        ],
+        "gpu0": [
+          255,
+          255,
+          255,
+          255
+        ]
+      },
+      "shape-0": {
+        "mae": 1.5876770833333333,
+        "over16": 11269,
+        "diff": 74790,
+        "max": 231,
+        "alpha": 58744,
+        "native0": [
+          255,
+          255,
+          255,
+          255
+        ],
+        "gpu0": [
+          255,
+          255,
+          255,
+          255
+        ]
+      },
+      "shape-1": {
+        "mae": 1.5876770833333333,
+        "over16": 11269,
+        "diff": 74790,
+        "max": 231,
+        "alpha": 58744,
+        "native0": [
+          255,
+          255,
+          255,
+          255
+        ],
+        "gpu0": [
+          255,
+          255,
+          255,
+          255
+        ]
+      },
+      "shape-2": {
+        "mae": 1.5876770833333333,
+        "over16": 11269,
+        "diff": 74790,
+        "max": 231,
+        "alpha": 58744,
+        "native0": [
+          255,
+          255,
+          255,
+          255
+        ],
+        "gpu0": [
+          255,
+          255,
+          255,
+          255
+        ]
+      },
+      "shape-3": {
+        "mae": 1.5876770833333333,
+        "over16": 11269,
+        "diff": 74790,
+        "max": 231,
+        "alpha": 58744,
+        "native0": [
+          255,
+          255,
+          255,
+          255
+        ],
+        "gpu0": [
+          255,
+          255,
+          255,
+          255
+        ]
+      },
+      "wave-0": {
+        "mae": 2.4440690104166665,
+        "over16": 15461,
+        "diff": 79242,
+        "max": 253,
+        "alpha": 62487,
+        "native0": [
+          255,
+          255,
+          255,
+          255
+        ],
+        "gpu0": [
+          255,
+          255,
+          255,
+          255
+        ]
+      },
+      "wave-1": {
+        "mae": 2.61913671875,
+        "over16": 16732,
+        "diff": 81665,
+        "max": 253,
+        "alpha": 64635,
+        "native0": [
+          255,
+          255,
+          255,
+          255
+        ],
+        "gpu0": [
+          255,
+          255,
+          255,
+          255
+        ]
+      },
+      "wave-2": {
+        "mae": 2.6349075520833334,
+        "over16": 16871,
+        "diff": 81755,
+        "max": 253,
+        "alpha": 64688,
+        "native0": [
+          255,
+          255,
+          255,
+          255
+        ],
+        "gpu0": [
+          255,
+          255,
+          255,
+          255
+        ]
+      },
+      "wave-3": {
+        "mae": 2.6555208333333336,
+        "over16": 17021,
+        "diff": 81818,
+        "max": 253,
+        "alpha": 64799,
+        "native0": [
+          255,
+          255,
+          255,
+          255
+        ],
+        "gpu0": [
+          255,
+          255,
+          255,
+          255
+        ]
+      },
+      "wave": {
+        "mae": 2.6555208333333336,
+        "over16": 17021,
+        "diff": 81818,
+        "max": 253,
+        "alpha": 64799,
+        "native0": [
+          255,
+          255,
+          255,
+          255
+        ],
+        "gpu0": [
+          255,
+          255,
+          255,
+          255
+        ]
+      },
+      "border": {
+        "mae": 2.60753125,
+        "over16": 16826,
+        "diff": 76698,
+        "max": 253,
+        "alpha": 60596,
+        "native0": [
+          255,
+          255,
+          255,
+          255
+        ],
+        "gpu0": [
+          255,
+          255,
+          255,
+          255
+        ]
+      }
+    },
+    "display": {
+      "mae": 2.4550690104166666,
+      "changed": 0.08833203125,
+      "active": [
+        205621,
+        205621
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "firstHistoryDifference": {
+      "frame": 1,
+      "key": "wave-0",
+      "native": "9c49e811dcd81bd2c6aabee9596f5a0925530924659f903b9f3bec7c1dddbc2a",
+      "widmo": "61024903ed39c63ea52b9d5240f9a4ba5d2a1f4c53a9e38cdbac0302d6efab08"
+    },
+    "firstCheckpointStage": "previous"
+  },
+  {
+    "name": "Flexi, martin + geiss - dedicated to the sherwin maxawow",
+    "sha256": "62decc547161dbd759c6a9f47a719bc3885c626ea743994610084100ee258b29",
+    "frame": 90,
+    "stages": {
+      "previous": {
+        "mae": 0.33785546875,
+        "over16": 0,
+        "diff": 167827,
+        "max": 7,
+        "alpha": 0,
+        "native0": [
+          250,
+          55,
+          243,
+          255
+        ],
+        "gpu0": [
+          250,
+          55,
+          243,
+          255
+        ]
+      },
+      "motion": {
+        "mae": 0.33785546875,
+        "over16": 0,
+        "diff": 167827,
+        "max": 7,
+        "alpha": 0,
+        "native0": [
+          250,
+          55,
+          243,
+          255
+        ],
+        "gpu0": [
+          250,
+          55,
+          243,
+          255
+        ]
+      },
+      "warp": {
+        "mae": 0.3359479166666667,
+        "over16": 0,
+        "diff": 167332,
+        "max": 8,
+        "alpha": 0,
+        "native0": [
+          249,
+          55,
+          244,
+          255
+        ],
+        "gpu0": [
+          249,
+          55,
+          244,
+          255
+        ]
+      },
+      "shape-0": {
+        "mae": 0.3359479166666667,
+        "over16": 0,
+        "diff": 167332,
+        "max": 8,
+        "alpha": 0,
+        "native0": [
+          249,
+          55,
+          244,
+          255
+        ],
+        "gpu0": [
+          249,
+          55,
+          244,
+          255
+        ]
+      },
+      "shape-1": {
+        "mae": 0.3359479166666667,
+        "over16": 0,
+        "diff": 167332,
+        "max": 8,
+        "alpha": 0,
+        "native0": [
+          249,
+          55,
+          244,
+          255
+        ],
+        "gpu0": [
+          249,
+          55,
+          244,
+          255
+        ]
+      },
+      "shape-2": {
+        "mae": 0.3359479166666667,
+        "over16": 0,
+        "diff": 167332,
+        "max": 8,
+        "alpha": 0,
+        "native0": [
+          249,
+          55,
+          244,
+          255
+        ],
+        "gpu0": [
+          249,
+          55,
+          244,
+          255
+        ]
+      },
+      "shape-3": {
+        "mae": 0.3359479166666667,
+        "over16": 0,
+        "diff": 167332,
+        "max": 8,
+        "alpha": 0,
+        "native0": [
+          249,
+          55,
+          244,
+          255
+        ],
+        "gpu0": [
+          249,
+          55,
+          244,
+          255
+        ]
+      },
+      "wave-0": {
+        "mae": 0.3359479166666667,
+        "over16": 0,
+        "diff": 167332,
+        "max": 8,
+        "alpha": 0,
+        "native0": [
+          249,
+          55,
+          244,
+          255
+        ],
+        "gpu0": [
+          249,
+          55,
+          244,
+          255
+        ]
+      },
+      "wave-1": {
+        "mae": 0.3359479166666667,
+        "over16": 0,
+        "diff": 167332,
+        "max": 8,
+        "alpha": 0,
+        "native0": [
+          249,
+          55,
+          244,
+          255
+        ],
+        "gpu0": [
+          249,
+          55,
+          244,
+          255
+        ]
+      },
+      "wave-2": {
+        "mae": 0.3359479166666667,
+        "over16": 0,
+        "diff": 167332,
+        "max": 8,
+        "alpha": 0,
+        "native0": [
+          249,
+          55,
+          244,
+          255
+        ],
+        "gpu0": [
+          249,
+          55,
+          244,
+          255
+        ]
+      },
+      "wave-3": {
+        "mae": 0.3359479166666667,
+        "over16": 0,
+        "diff": 167332,
+        "max": 8,
+        "alpha": 0,
+        "native0": [
+          249,
+          55,
+          244,
+          255
+        ],
+        "gpu0": [
+          249,
+          55,
+          244,
+          255
+        ]
+      },
+      "wave": {
+        "mae": 0.3359479166666667,
+        "over16": 0,
+        "diff": 167332,
+        "max": 8,
+        "alpha": 0,
+        "native0": [
+          249,
+          55,
+          244,
+          255
+        ],
+        "gpu0": [
+          249,
+          55,
+          244,
+          255
+        ]
+      },
+      "border": {
+        "mae": 0.33374609375,
+        "over16": 0,
+        "diff": 166364,
+        "max": 8,
+        "alpha": 0,
+        "native0": [
+          252,
+          60,
+          242,
+          255
+        ],
+        "gpu0": [
+          252,
+          60,
+          242,
+          255
+        ]
+      }
+    },
+    "display": {
+      "mae": 2.3907786458333335,
+      "changed": 0.04690234375,
+      "active": [
+        223711,
+        223709
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "firstHistoryDifference": {
+      "frame": 1,
+      "key": "warp",
+      "native": "bbaadef5f89fe46478622c8d566d1150e55c0dfecf5a2543e2f4e8a3b2b630e0",
+      "widmo": "e987536fb322c73a1f5932cd1d34caae769a1dec0a848886c8e4f634f5d6d95d"
+    },
+    "firstCheckpointStage": "previous"
+  },
+  {
+    "name": "martin - first try",
+    "sha256": "85e3889834492fe237fc39feb5412c40b5683484d75584d729be67d0de4969e8",
+    "frame": 90,
+    "stages": {
+      "previous": {
+        "mae": 0.4117135416666667,
+        "over16": 4353,
+        "diff": 27763,
+        "max": 40,
+        "alpha": 0,
+        "native0": [
+          7,
+          19,
+          19,
+          255
+        ],
+        "gpu0": [
+          7,
+          19,
+          19,
+          255
+        ]
+      },
+      "motion": {
+        "mae": 0.4117135416666667,
+        "over16": 4353,
+        "diff": 27763,
+        "max": 40,
+        "alpha": 0,
+        "native0": [
+          7,
+          19,
+          19,
+          255
+        ],
+        "gpu0": [
+          7,
+          19,
+          19,
+          255
+        ]
+      },
+      "warp": {
+        "mae": 0.42648307291666665,
+        "over16": 4572,
+        "diff": 28021,
+        "max": 35,
+        "alpha": 0,
+        "native0": [
+          8,
+          12,
+          10,
+          255
+        ],
+        "gpu0": [
+          8,
+          12,
+          10,
+          255
+        ]
+      },
+      "shape-0": {
+        "mae": 0.42648307291666665,
+        "over16": 4572,
+        "diff": 28021,
+        "max": 35,
+        "alpha": 0,
+        "native0": [
+          8,
+          12,
+          10,
+          255
+        ],
+        "gpu0": [
+          8,
+          12,
+          10,
+          255
+        ]
+      },
+      "shape-1": {
+        "mae": 0.42648307291666665,
+        "over16": 4572,
+        "diff": 28021,
+        "max": 35,
+        "alpha": 0,
+        "native0": [
+          8,
+          12,
+          10,
+          255
+        ],
+        "gpu0": [
+          8,
+          12,
+          10,
+          255
+        ]
+      },
+      "shape-2": {
+        "mae": 0.42648307291666665,
+        "over16": 4572,
+        "diff": 28021,
+        "max": 35,
+        "alpha": 0,
+        "native0": [
+          8,
+          12,
+          10,
+          255
+        ],
+        "gpu0": [
+          8,
+          12,
+          10,
+          255
+        ]
+      },
+      "shape-3": {
+        "mae": 0.42648307291666665,
+        "over16": 4572,
+        "diff": 28021,
+        "max": 35,
+        "alpha": 0,
+        "native0": [
+          8,
+          12,
+          10,
+          255
+        ],
+        "gpu0": [
+          8,
+          12,
+          10,
+          255
+        ]
+      },
+      "wave-0": {
+        "mae": 0.42721744791666666,
+        "over16": 4578,
+        "diff": 28027,
+        "max": 55,
+        "alpha": 0,
+        "native0": [
+          8,
+          12,
+          10,
+          255
+        ],
+        "gpu0": [
+          8,
+          12,
+          10,
+          255
+        ]
+      },
+      "wave-1": {
+        "mae": 0.42721744791666666,
+        "over16": 4578,
+        "diff": 28027,
+        "max": 55,
+        "alpha": 0,
+        "native0": [
+          8,
+          12,
+          10,
+          255
+        ],
+        "gpu0": [
+          8,
+          12,
+          10,
+          255
+        ]
+      },
+      "wave-2": {
+        "mae": 0.42721744791666666,
+        "over16": 4578,
+        "diff": 28027,
+        "max": 55,
+        "alpha": 0,
+        "native0": [
+          8,
+          12,
+          10,
+          255
+        ],
+        "gpu0": [
+          8,
+          12,
+          10,
+          255
+        ]
+      },
+      "wave-3": {
+        "mae": 0.42721744791666666,
+        "over16": 4578,
+        "diff": 28027,
+        "max": 55,
+        "alpha": 0,
+        "native0": [
+          8,
+          12,
+          10,
+          255
+        ],
+        "gpu0": [
+          8,
+          12,
+          10,
+          255
+        ]
+      },
+      "wave": {
+        "mae": 0.42721744791666666,
+        "over16": 4578,
+        "diff": 28027,
+        "max": 55,
+        "alpha": 0,
+        "native0": [
+          8,
+          12,
+          10,
+          255
+        ],
+        "gpu0": [
+          8,
+          12,
+          10,
+          255
+        ]
+      },
+      "border": {
+        "mae": 0.42721744791666666,
+        "over16": 4578,
+        "diff": 28027,
+        "max": 55,
+        "alpha": 0,
+        "native0": [
+          8,
+          12,
+          10,
+          255
+        ],
+        "gpu0": [
+          8,
+          12,
+          10,
+          255
+        ]
+      }
+    },
+    "display": {
+      "mae": 2.5344270833333336,
+      "changed": 0.040203125,
+      "active": [
+        104895,
+        104921
+      ],
+      "precision": 0.9992468659135326,
+      "recall": 0.9994567341142383
+    },
+    "firstHistoryDifference": {
+      "frame": 2,
+      "key": "wave-0",
+      "native": "d0f1c9f53ecbbf855aa32a27efe038c714569566882ebf1df9305dc26e2b46e1",
+      "widmo": "3d5d650bd08991bfb2383ef9ccc9c899f87ee3c65e6ac20ddcb9f162a46fc0fa"
+    },
+    "firstCheckpointStage": "previous"
+  },
+  {
+    "name": "Eo.S. + Phat - chasers 19 Portal",
+    "sha256": "cc7deb1d94f7e24e157392f22da7ea72cc3eef0f8a936d5a6ba2e2053cca0326",
+    "frame": 120,
+    "stages": {
+      "previous": {
+        "mae": 2.207828125,
+        "over16": 15276,
+        "diff": 90003,
+        "max": 255,
+        "alpha": 160613,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "motion": {
+        "mae": 2.207828125,
+        "over16": 15276,
+        "diff": 90003,
+        "max": 255,
+        "alpha": 160613,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "warp": {
+        "mae": 2.0480638020833335,
+        "over16": 15639,
+        "diff": 102277,
+        "max": 173,
+        "alpha": 165982,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "shape-0": {
+        "mae": 2.0480638020833335,
+        "over16": 15639,
+        "diff": 102277,
+        "max": 173,
+        "alpha": 165982,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "shape-1": {
+        "mae": 2.0181705729166666,
+        "over16": 15375,
+        "diff": 102947,
+        "max": 173,
+        "alpha": 165959,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "shape-2": {
+        "mae": 2.007209635416667,
+        "over16": 15272,
+        "diff": 102941,
+        "max": 173,
+        "alpha": 165937,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "shape-3": {
+        "mae": 2.007125,
+        "over16": 15272,
+        "diff": 102941,
+        "max": 173,
+        "alpha": 165936,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "wave-0": {
+        "mae": 2.0288333333333335,
+        "over16": 15502,
+        "diff": 102938,
+        "max": 173,
+        "alpha": 166176,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "wave-1": {
+        "mae": 2.0288333333333335,
+        "over16": 15502,
+        "diff": 102938,
+        "max": 173,
+        "alpha": 166176,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "wave-2": {
+        "mae": 2.4805859375,
+        "over16": 16960,
+        "diff": 103859,
+        "max": 255,
+        "alpha": 166516,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "wave-3": {
+        "mae": 2.27384375,
+        "over16": 15708,
+        "diff": 93809,
+        "max": 255,
+        "alpha": 161981,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "wave": {
+        "mae": 2.27384375,
+        "over16": 15708,
+        "diff": 93809,
+        "max": 255,
+        "alpha": 161981,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "border": {
+        "mae": 2.27384375,
+        "over16": 15708,
+        "diff": 93809,
+        "max": 255,
+        "alpha": 161981,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "display": {
+      "mae": 1.4421315104166668,
+      "changed": 0.0520078125,
+      "active": [
+        53582,
+        53152
+      ],
+      "precision": 0.9792467619723041,
+      "recall": 0.9795115894039735
+    },
+    "firstHistoryDifference": {
+      "frame": 1,
+      "key": "shape-2",
+      "native": "d22c8bf085639ed0b79c39c4687be647c628b96288eae278a19d0dfc6fd9e9f3",
+      "widmo": "a66033d13a96fd3c0691a268b5e62a892c78f7a37bbcab36d65e11f4f7bf1002"
+    },
+    "firstCheckpointStage": "previous"
+  },
+  {
+    "name": "Flexi + fiShbRaiN - witchcraft [complex terraforming - fiddling twists in the fabric of space]",
+    "sha256": "d08d893d06f3334ff118707ba232ba0a9b497b26d06a3ae71fcb3a3da927182a",
+    "frame": 120,
+    "stages": {
+      "previous": {
+        "mae": 1.285109375,
+        "over16": 15215,
+        "diff": 46308,
+        "max": 198,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          255
+        ]
+      },
+      "motion": {
+        "mae": 1.285109375,
+        "over16": 15215,
+        "diff": 46308,
+        "max": 198,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          255
+        ]
+      },
+      "warp": {
+        "mae": 1.3018658854166667,
+        "over16": 15406,
+        "diff": 46926,
+        "max": 200,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          1,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          1,
+          255
+        ]
+      },
+      "shape-0": {
+        "mae": 1.3018658854166667,
+        "over16": 15406,
+        "diff": 46926,
+        "max": 200,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          1,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          1,
+          255
+        ]
+      },
+      "shape-1": {
+        "mae": 1.3018658854166667,
+        "over16": 15406,
+        "diff": 46926,
+        "max": 200,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          1,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          1,
+          255
+        ]
+      },
+      "shape-2": {
+        "mae": 1.3018658854166667,
+        "over16": 15406,
+        "diff": 46926,
+        "max": 200,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          1,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          1,
+          255
+        ]
+      },
+      "shape-3": {
+        "mae": 1.3018658854166667,
+        "over16": 15406,
+        "diff": 46926,
+        "max": 200,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          1,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          1,
+          255
+        ]
+      },
+      "wave-0": {
+        "mae": 1.3018658854166667,
+        "over16": 15406,
+        "diff": 46926,
+        "max": 200,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          1,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          1,
+          255
+        ]
+      },
+      "wave-1": {
+        "mae": 1.3018658854166667,
+        "over16": 15406,
+        "diff": 46926,
+        "max": 200,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          1,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          1,
+          255
+        ]
+      },
+      "wave-2": {
+        "mae": 1.3018658854166667,
+        "over16": 15406,
+        "diff": 46926,
+        "max": 200,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          1,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          1,
+          255
+        ]
+      },
+      "wave-3": {
+        "mae": 1.3018658854166667,
+        "over16": 15406,
+        "diff": 46926,
+        "max": 200,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          1,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          1,
+          255
+        ]
+      },
+      "wave": {
+        "mae": 1.3018658854166667,
+        "over16": 15406,
+        "diff": 46926,
+        "max": 200,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          1,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          1,
+          255
+        ]
+      },
+      "border": {
+        "mae": 1.3018658854166667,
+        "over16": 15406,
+        "diff": 46926,
+        "max": 200,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          1,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          1,
+          255
+        ]
+      }
+    },
+    "display": {
+      "mae": 1.1697473958333333,
+      "changed": 0.03771484375,
+      "active": [
+        37017,
+        36289
+      ],
+      "precision": 0.9653132344598427,
+      "recall": 0.9840723084130177
+    },
+    "firstHistoryDifference": {
+      "frame": 1,
+      "key": "warp",
+      "native": "afa283bc3555a332524350128e51f757b0dcf00ad9a8ab5ec9df1c33e67ff823",
+      "widmo": "b10f3d3d2f8e940d9ca0db5bf8ed5b5adf3a339040147e9baa2d776b86450c15"
+    },
+    "firstCheckpointStage": "previous"
+  },
+  {
+    "name": "Goody - Aurora Totalis",
+    "sha256": "40fe064065971c10c6655f701c54741e97f85571e7214143498ad5ef39269245",
+    "frame": 120,
+    "stages": {
+      "previous": {
+        "mae": 4.93744140625,
+        "over16": 66379,
+        "diff": 177981,
+        "max": 151,
+        "alpha": 1272,
+        "native0": [
+          21,
+          11,
+          0,
+          255
+        ],
+        "gpu0": [
+          21,
+          11,
+          0,
+          255
+        ]
+      },
+      "motion": {
+        "mae": 4.98130859375,
+        "over16": 66609,
+        "diff": 183563,
+        "max": 151,
+        "alpha": 23161,
+        "native0": [
+          21,
+          11,
+          0,
+          255
+        ],
+        "gpu0": [
+          21,
+          11,
+          0,
+          255
+        ]
+      },
+      "warp": {
+        "mae": 4.7605989583333335,
+        "over16": 63585,
+        "diff": 178313,
+        "max": 105,
+        "alpha": 0,
+        "native0": [
+          21,
+          11,
+          0,
+          255
+        ],
+        "gpu0": [
+          21,
+          11,
+          0,
+          255
+        ]
+      },
+      "shape-0": {
+        "mae": 4.7605989583333335,
+        "over16": 63585,
+        "diff": 178313,
+        "max": 105,
+        "alpha": 0,
+        "native0": [
+          21,
+          11,
+          0,
+          255
+        ],
+        "gpu0": [
+          21,
+          11,
+          0,
+          255
+        ]
+      },
+      "shape-1": {
+        "mae": 4.7605989583333335,
+        "over16": 63585,
+        "diff": 178313,
+        "max": 105,
+        "alpha": 0,
+        "native0": [
+          21,
+          11,
+          0,
+          255
+        ],
+        "gpu0": [
+          21,
+          11,
+          0,
+          255
+        ]
+      },
+      "shape-2": {
+        "mae": 4.7605989583333335,
+        "over16": 63585,
+        "diff": 178313,
+        "max": 105,
+        "alpha": 0,
+        "native0": [
+          21,
+          11,
+          0,
+          255
+        ],
+        "gpu0": [
+          21,
+          11,
+          0,
+          255
+        ]
+      },
+      "shape-3": {
+        "mae": 4.7605989583333335,
+        "over16": 63585,
+        "diff": 178313,
+        "max": 105,
+        "alpha": 0,
+        "native0": [
+          21,
+          11,
+          0,
+          255
+        ],
+        "gpu0": [
+          21,
+          11,
+          0,
+          255
+        ]
+      },
+      "wave-0": {
+        "mae": 4.7605989583333335,
+        "over16": 63585,
+        "diff": 178313,
+        "max": 105,
+        "alpha": 0,
+        "native0": [
+          21,
+          11,
+          0,
+          255
+        ],
+        "gpu0": [
+          21,
+          11,
+          0,
+          255
+        ]
+      },
+      "wave-1": {
+        "mae": 4.7605989583333335,
+        "over16": 63585,
+        "diff": 178313,
+        "max": 105,
+        "alpha": 0,
+        "native0": [
+          21,
+          11,
+          0,
+          255
+        ],
+        "gpu0": [
+          21,
+          11,
+          0,
+          255
+        ]
+      },
+      "wave-2": {
+        "mae": 4.7605989583333335,
+        "over16": 63585,
+        "diff": 178313,
+        "max": 105,
+        "alpha": 0,
+        "native0": [
+          21,
+          11,
+          0,
+          255
+        ],
+        "gpu0": [
+          21,
+          11,
+          0,
+          255
+        ]
+      },
+      "wave-3": {
+        "mae": 4.7605989583333335,
+        "over16": 63585,
+        "diff": 178313,
+        "max": 105,
+        "alpha": 0,
+        "native0": [
+          21,
+          11,
+          0,
+          255
+        ],
+        "gpu0": [
+          21,
+          11,
+          0,
+          255
+        ]
+      },
+      "wave": {
+        "mae": 4.896385416666667,
+        "over16": 63611,
+        "diff": 178313,
+        "max": 150,
+        "alpha": 1272,
+        "native0": [
+          21,
+          11,
+          0,
+          255
+        ],
+        "gpu0": [
+          21,
+          11,
+          0,
+          255
+        ]
+      },
+      "border": {
+        "mae": 4.896385416666667,
+        "over16": 63611,
+        "diff": 178313,
+        "max": 150,
+        "alpha": 1272,
+        "native0": [
+          21,
+          11,
+          0,
+          255
+        ],
+        "gpu0": [
+          21,
+          11,
+          0,
+          255
+        ]
+      }
+    },
+    "display": {
+      "mae": 26.897936197916668,
+      "changed": 0.76103515625,
+      "active": [
+        223744,
+        223744
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "firstHistoryDifference": {
+      "frame": 2,
+      "key": "motion",
+      "native": "ef1768db4f1e3c43840ca7cd03d515b5bc00b0843ac7486d54a398bd3d744a71",
+      "widmo": "548d804eccd9ea87255f7c229ae4b8f73ab23bd2c271d198f2eb07751bd9f96e"
+    },
+    "firstCheckpointStage": "previous"
+  },
+  {
+    "name": "Goody - Need - Desire remix",
+    "sha256": "7c4127ab4980f2f8a8b247726bb5bffabe97c489d2bd325d6202b5534b232231",
+    "frame": 120,
+    "stages": {
+      "previous": {
+        "mae": 2.73365234375,
+        "over16": 646,
+        "diff": 123616,
+        "max": 255,
+        "alpha": 0,
+        "native0": [
+          175,
+          158,
+          147,
+          255
+        ],
+        "gpu0": [
+          180,
+          163,
+          152,
+          255
+        ]
+      },
+      "motion": {
+        "mae": 2.73365234375,
+        "over16": 646,
+        "diff": 123616,
+        "max": 255,
+        "alpha": 0,
+        "native0": [
+          175,
+          158,
+          147,
+          255
+        ],
+        "gpu0": [
+          180,
+          163,
+          152,
+          255
+        ]
+      },
+      "warp": {
+        "mae": 2.6771640625,
+        "over16": 1280,
+        "diff": 126895,
+        "max": 176,
+        "alpha": 0,
+        "native0": [
+          176,
+          159,
+          147,
+          255
+        ],
+        "gpu0": [
+          180,
+          163,
+          152,
+          255
+        ]
+      },
+      "shape-0": {
+        "mae": 2.6771640625,
+        "over16": 1280,
+        "diff": 126895,
+        "max": 176,
+        "alpha": 0,
+        "native0": [
+          176,
+          159,
+          147,
+          255
+        ],
+        "gpu0": [
+          180,
+          163,
+          152,
+          255
+        ]
+      },
+      "shape-1": {
+        "mae": 2.6771640625,
+        "over16": 1280,
+        "diff": 126895,
+        "max": 176,
+        "alpha": 0,
+        "native0": [
+          176,
+          159,
+          147,
+          255
+        ],
+        "gpu0": [
+          180,
+          163,
+          152,
+          255
+        ]
+      },
+      "shape-2": {
+        "mae": 2.6771640625,
+        "over16": 1280,
+        "diff": 126895,
+        "max": 176,
+        "alpha": 0,
+        "native0": [
+          176,
+          159,
+          147,
+          255
+        ],
+        "gpu0": [
+          180,
+          163,
+          152,
+          255
+        ]
+      },
+      "shape-3": {
+        "mae": 2.6771640625,
+        "over16": 1280,
+        "diff": 126895,
+        "max": 176,
+        "alpha": 0,
+        "native0": [
+          176,
+          159,
+          147,
+          255
+        ],
+        "gpu0": [
+          180,
+          163,
+          152,
+          255
+        ]
+      },
+      "wave-0": {
+        "mae": 2.6771640625,
+        "over16": 1280,
+        "diff": 126895,
+        "max": 176,
+        "alpha": 0,
+        "native0": [
+          176,
+          159,
+          147,
+          255
+        ],
+        "gpu0": [
+          180,
+          163,
+          152,
+          255
+        ]
+      },
+      "wave-1": {
+        "mae": 2.6771640625,
+        "over16": 1280,
+        "diff": 126895,
+        "max": 176,
+        "alpha": 0,
+        "native0": [
+          176,
+          159,
+          147,
+          255
+        ],
+        "gpu0": [
+          180,
+          163,
+          152,
+          255
+        ]
+      },
+      "wave-2": {
+        "mae": 2.6771640625,
+        "over16": 1280,
+        "diff": 126895,
+        "max": 176,
+        "alpha": 0,
+        "native0": [
+          176,
+          159,
+          147,
+          255
+        ],
+        "gpu0": [
+          180,
+          163,
+          152,
+          255
+        ]
+      },
+      "wave-3": {
+        "mae": 2.6771640625,
+        "over16": 1280,
+        "diff": 126895,
+        "max": 176,
+        "alpha": 0,
+        "native0": [
+          176,
+          159,
+          147,
+          255
+        ],
+        "gpu0": [
+          180,
+          163,
+          152,
+          255
+        ]
+      },
+      "wave": {
+        "mae": 2.651420572916667,
+        "over16": 644,
+        "diff": 126260,
+        "max": 253,
+        "alpha": 0,
+        "native0": [
+          176,
+          159,
+          147,
+          255
+        ],
+        "gpu0": [
+          180,
+          163,
+          152,
+          255
+        ]
+      },
+      "border": {
+        "mae": 2.651420572916667,
+        "over16": 644,
+        "diff": 126260,
+        "max": 253,
+        "alpha": 0,
+        "native0": [
+          176,
+          159,
+          147,
+          255
+        ],
+        "gpu0": [
+          180,
+          163,
+          152,
+          255
+        ]
+      }
+    },
+    "display": {
+      "mae": 15.862743489583334,
+      "changed": 0.82293359375,
+      "active": [
+        208907,
+        207668
+      ],
+      "precision": 0.9984394970010579,
+      "recall": 1
+    },
+    "firstHistoryDifference": {
+      "frame": 3,
+      "key": "warp",
+      "native": "75c953ffbc2dee11e0fda7c23d26ef43ca8bb380f3ac9da1afa3f3d279e96aad",
+      "widmo": "fe014018b3920b12443d26cb7c402f95e02c4f8e1d0515ee13f1710f2a3d5e0b"
+    },
+    "firstCheckpointStage": "previous"
+  },
+  {
+    "name": "Goody - Need - Transcendance remix",
+    "sha256": "09c4f39229d55ab172d82b463e3047df70e11e3d606ab9afc90ba226e00e829a",
+    "frame": 120,
+    "stages": {
+      "previous": {
+        "mae": 2.1504322916666667,
+        "over16": 645,
+        "diff": 129405,
+        "max": 239,
+        "alpha": 0,
+        "native0": [
+          83,
+          145,
+          255,
+          255
+        ],
+        "gpu0": [
+          88,
+          148,
+          255,
+          255
+        ]
+      },
+      "motion": {
+        "mae": 2.1504322916666667,
+        "over16": 645,
+        "diff": 129405,
+        "max": 239,
+        "alpha": 0,
+        "native0": [
+          83,
+          145,
+          255,
+          255
+        ],
+        "gpu0": [
+          88,
+          148,
+          255,
+          255
+        ]
+      },
+      "warp": {
+        "mae": 2.171537760416667,
+        "over16": 1280,
+        "diff": 130244,
+        "max": 152,
+        "alpha": 0,
+        "native0": [
+          83,
+          144,
+          255,
+          255
+        ],
+        "gpu0": [
+          87,
+          148,
+          255,
+          255
+        ]
+      },
+      "shape-0": {
+        "mae": 2.171537760416667,
+        "over16": 1280,
+        "diff": 130244,
+        "max": 152,
+        "alpha": 0,
+        "native0": [
+          83,
+          144,
+          255,
+          255
+        ],
+        "gpu0": [
+          87,
+          148,
+          255,
+          255
+        ]
+      },
+      "shape-1": {
+        "mae": 2.171537760416667,
+        "over16": 1280,
+        "diff": 130244,
+        "max": 152,
+        "alpha": 0,
+        "native0": [
+          83,
+          144,
+          255,
+          255
+        ],
+        "gpu0": [
+          87,
+          148,
+          255,
+          255
+        ]
+      },
+      "shape-2": {
+        "mae": 2.171537760416667,
+        "over16": 1280,
+        "diff": 130244,
+        "max": 152,
+        "alpha": 0,
+        "native0": [
+          83,
+          144,
+          255,
+          255
+        ],
+        "gpu0": [
+          87,
+          148,
+          255,
+          255
+        ]
+      },
+      "shape-3": {
+        "mae": 2.171537760416667,
+        "over16": 1280,
+        "diff": 130244,
+        "max": 152,
+        "alpha": 0,
+        "native0": [
+          83,
+          144,
+          255,
+          255
+        ],
+        "gpu0": [
+          87,
+          148,
+          255,
+          255
+        ]
+      },
+      "wave-0": {
+        "mae": 2.171537760416667,
+        "over16": 1280,
+        "diff": 130244,
+        "max": 152,
+        "alpha": 0,
+        "native0": [
+          83,
+          144,
+          255,
+          255
+        ],
+        "gpu0": [
+          87,
+          148,
+          255,
+          255
+        ]
+      },
+      "wave-1": {
+        "mae": 2.171537760416667,
+        "over16": 1280,
+        "diff": 130244,
+        "max": 152,
+        "alpha": 0,
+        "native0": [
+          83,
+          144,
+          255,
+          255
+        ],
+        "gpu0": [
+          87,
+          148,
+          255,
+          255
+        ]
+      },
+      "wave-2": {
+        "mae": 2.171537760416667,
+        "over16": 1280,
+        "diff": 130244,
+        "max": 152,
+        "alpha": 0,
+        "native0": [
+          83,
+          144,
+          255,
+          255
+        ],
+        "gpu0": [
+          87,
+          148,
+          255,
+          255
+        ]
+      },
+      "wave-3": {
+        "mae": 2.171537760416667,
+        "over16": 1280,
+        "diff": 130244,
+        "max": 152,
+        "alpha": 0,
+        "native0": [
+          83,
+          144,
+          255,
+          255
+        ],
+        "gpu0": [
+          87,
+          148,
+          255,
+          255
+        ]
+      },
+      "wave": {
+        "mae": 2.15809765625,
+        "over16": 645,
+        "diff": 129609,
+        "max": 239,
+        "alpha": 0,
+        "native0": [
+          83,
+          144,
+          255,
+          255
+        ],
+        "gpu0": [
+          87,
+          148,
+          255,
+          255
+        ]
+      },
+      "border": {
+        "mae": 2.15809765625,
+        "over16": 645,
+        "diff": 129609,
+        "max": 239,
+        "alpha": 0,
+        "native0": [
+          83,
+          144,
+          255,
+          255
+        ],
+        "gpu0": [
+          87,
+          148,
+          255,
+          255
+        ]
+      }
+    },
+    "display": {
+      "mae": 6.09373046875,
+      "changed": 0.10730078125,
+      "active": [
+        223744,
+        223744
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "firstHistoryDifference": {
+      "frame": 3,
+      "key": "warp",
+      "native": "98fe3b8924ef2d65a6f09b581e917a58461acad3f083243d73fafff9a6130431",
+      "widmo": "898d05d404cfb9ace929ea1e9be1c12aaa3c6683c436642cac57307372f0a1bc"
+    },
+    "firstCheckpointStage": "previous"
+  },
+  {
+    "name": "Goody - Need",
+    "sha256": "20c4d6bf71f4fc3c407a3b830010b9f595c667b0a7acab044229db76837d978c",
+    "frame": 120,
+    "stages": {
+      "previous": {
+        "mae": 3.4515377604166666,
+        "over16": 15732,
+        "diff": 108478,
+        "max": 255,
+        "alpha": 0,
+        "native0": [
+          40,
+          55,
+          165,
+          255
+        ],
+        "gpu0": [
+          40,
+          55,
+          165,
+          255
+        ]
+      },
+      "motion": {
+        "mae": 3.4515377604166666,
+        "over16": 15732,
+        "diff": 108478,
+        "max": 255,
+        "alpha": 0,
+        "native0": [
+          40,
+          55,
+          165,
+          255
+        ],
+        "gpu0": [
+          40,
+          55,
+          165,
+          255
+        ]
+      },
+      "warp": {
+        "mae": 3.6681171875,
+        "over16": 17247,
+        "diff": 118699,
+        "max": 160,
+        "alpha": 0,
+        "native0": [
+          54,
+          72,
+          207,
+          255
+        ],
+        "gpu0": [
+          54,
+          72,
+          207,
+          255
+        ]
+      },
+      "shape-0": {
+        "mae": 3.6681171875,
+        "over16": 17247,
+        "diff": 118699,
+        "max": 160,
+        "alpha": 0,
+        "native0": [
+          54,
+          72,
+          207,
+          255
+        ],
+        "gpu0": [
+          54,
+          72,
+          207,
+          255
+        ]
+      },
+      "shape-1": {
+        "mae": 3.6681171875,
+        "over16": 17247,
+        "diff": 118699,
+        "max": 160,
+        "alpha": 0,
+        "native0": [
+          54,
+          72,
+          207,
+          255
+        ],
+        "gpu0": [
+          54,
+          72,
+          207,
+          255
+        ]
+      },
+      "shape-2": {
+        "mae": 3.6681171875,
+        "over16": 17247,
+        "diff": 118699,
+        "max": 160,
+        "alpha": 0,
+        "native0": [
+          54,
+          72,
+          207,
+          255
+        ],
+        "gpu0": [
+          54,
+          72,
+          207,
+          255
+        ]
+      },
+      "shape-3": {
+        "mae": 3.6681171875,
+        "over16": 17247,
+        "diff": 118699,
+        "max": 160,
+        "alpha": 0,
+        "native0": [
+          54,
+          72,
+          207,
+          255
+        ],
+        "gpu0": [
+          54,
+          72,
+          207,
+          255
+        ]
+      },
+      "wave-0": {
+        "mae": 3.6681171875,
+        "over16": 17247,
+        "diff": 118699,
+        "max": 160,
+        "alpha": 0,
+        "native0": [
+          54,
+          72,
+          207,
+          255
+        ],
+        "gpu0": [
+          54,
+          72,
+          207,
+          255
+        ]
+      },
+      "wave-1": {
+        "mae": 3.6681171875,
+        "over16": 17247,
+        "diff": 118699,
+        "max": 160,
+        "alpha": 0,
+        "native0": [
+          54,
+          72,
+          207,
+          255
+        ],
+        "gpu0": [
+          54,
+          72,
+          207,
+          255
+        ]
+      },
+      "wave-2": {
+        "mae": 3.6681171875,
+        "over16": 17247,
+        "diff": 118699,
+        "max": 160,
+        "alpha": 0,
+        "native0": [
+          54,
+          72,
+          207,
+          255
+        ],
+        "gpu0": [
+          54,
+          72,
+          207,
+          255
+        ]
+      },
+      "wave-3": {
+        "mae": 3.6681171875,
+        "over16": 17247,
+        "diff": 118699,
+        "max": 160,
+        "alpha": 0,
+        "native0": [
+          54,
+          72,
+          207,
+          255
+        ],
+        "gpu0": [
+          54,
+          72,
+          207,
+          255
+        ]
+      },
+      "wave": {
+        "mae": 3.6788528645833334,
+        "over16": 16652,
+        "diff": 118127,
+        "max": 255,
+        "alpha": 0,
+        "native0": [
+          54,
+          72,
+          207,
+          255
+        ],
+        "gpu0": [
+          54,
+          72,
+          207,
+          255
+        ]
+      },
+      "border": {
+        "mae": 3.6788528645833334,
+        "over16": 16652,
+        "diff": 118127,
+        "max": 255,
+        "alpha": 0,
+        "native0": [
+          54,
+          72,
+          207,
+          255
+        ],
+        "gpu0": [
+          54,
+          72,
+          207,
+          255
+        ]
+      }
+    },
+    "display": {
+      "mae": 9.396330729166667,
+      "changed": 0.168796875,
+      "active": [
+        175393,
+        187634
+      ],
+      "precision": 0.9998175525819161,
+      "recall": 0.949332210580172
+    },
+    "firstHistoryDifference": {
+      "frame": 4,
+      "key": "warp",
+      "native": "a52c6ea735ae17b79c63df2945fd08cdb0bccc7783322e405ce71410b13f4c7e",
+      "widmo": "0fa8b6f3188ae0ce43e62d64d7c67ecf61c47e227cb0eac0539c609f7645fb51"
+    },
+    "firstCheckpointStage": "previous"
+  },
+  {
+    "name": "Mstress - Acoustic Nerve Impulses",
+    "sha256": "87b506e29fec46bea6b3f89d5e76b7212dc246692462a63993cf5481742f28a5",
+    "frame": 120,
+    "stages": {
+      "previous": {
+        "mae": 0.13596354166666666,
+        "over16": 0,
+        "diff": 33042,
+        "max": 14,
+        "alpha": 72730,
+        "native0": [
+          1,
+          1,
+          0,
+          0
+        ],
+        "gpu0": [
+          1,
+          1,
+          0,
+          0
+        ]
+      },
+      "motion": {
+        "mae": 0.13596354166666666,
+        "over16": 0,
+        "diff": 33042,
+        "max": 14,
+        "alpha": 72730,
+        "native0": [
+          1,
+          1,
+          0,
+          0
+        ],
+        "gpu0": [
+          1,
+          1,
+          0,
+          0
+        ]
+      },
+      "warp": {
+        "mae": 0.12494270833333333,
+        "over16": 0,
+        "diff": 32165,
+        "max": 11,
+        "alpha": 71414,
+        "native0": [
+          1,
+          1,
+          0,
+          0
+        ],
+        "gpu0": [
+          1,
+          1,
+          0,
+          0
+        ]
+      },
+      "shape-0": {
+        "mae": 0.13103125,
+        "over16": 0,
+        "diff": 32527,
+        "max": 13,
+        "alpha": 72421,
+        "native0": [
+          1,
+          1,
+          0,
+          0
+        ],
+        "gpu0": [
+          1,
+          1,
+          0,
+          0
+        ]
+      },
+      "shape-1": {
+        "mae": 0.13192057291666667,
+        "over16": 0,
+        "diff": 32611,
+        "max": 13,
+        "alpha": 72568,
+        "native0": [
+          1,
+          1,
+          0,
+          0
+        ],
+        "gpu0": [
+          1,
+          1,
+          0,
+          0
+        ]
+      },
+      "shape-2": {
+        "mae": 0.132765625,
+        "over16": 0,
+        "diff": 32722,
+        "max": 13,
+        "alpha": 72535,
+        "native0": [
+          1,
+          1,
+          0,
+          0
+        ],
+        "gpu0": [
+          1,
+          1,
+          0,
+          0
+        ]
+      },
+      "shape-3": {
+        "mae": 0.13528515625,
+        "over16": 0,
+        "diff": 32655,
+        "max": 14,
+        "alpha": 72521,
+        "native0": [
+          1,
+          1,
+          0,
+          0
+        ],
+        "gpu0": [
+          1,
+          1,
+          0,
+          0
+        ]
+      },
+      "wave-0": {
+        "mae": 0.13528515625,
+        "over16": 0,
+        "diff": 32655,
+        "max": 14,
+        "alpha": 72521,
+        "native0": [
+          1,
+          1,
+          0,
+          0
+        ],
+        "gpu0": [
+          1,
+          1,
+          0,
+          0
+        ]
+      },
+      "wave-1": {
+        "mae": 0.13528515625,
+        "over16": 0,
+        "diff": 32655,
+        "max": 14,
+        "alpha": 72521,
+        "native0": [
+          1,
+          1,
+          0,
+          0
+        ],
+        "gpu0": [
+          1,
+          1,
+          0,
+          0
+        ]
+      },
+      "wave-2": {
+        "mae": 0.13528515625,
+        "over16": 0,
+        "diff": 32655,
+        "max": 14,
+        "alpha": 72521,
+        "native0": [
+          1,
+          1,
+          0,
+          0
+        ],
+        "gpu0": [
+          1,
+          1,
+          0,
+          0
+        ]
+      },
+      "wave-3": {
+        "mae": 0.13528515625,
+        "over16": 0,
+        "diff": 32655,
+        "max": 14,
+        "alpha": 72521,
+        "native0": [
+          1,
+          1,
+          0,
+          0
+        ],
+        "gpu0": [
+          1,
+          1,
+          0,
+          0
+        ]
+      },
+      "wave": {
+        "mae": 0.13528515625,
+        "over16": 0,
+        "diff": 32655,
+        "max": 14,
+        "alpha": 72521,
+        "native0": [
+          1,
+          1,
+          0,
+          0
+        ],
+        "gpu0": [
+          1,
+          1,
+          0,
+          0
+        ]
+      },
+      "border": {
+        "mae": 0.13528515625,
+        "over16": 0,
+        "diff": 32655,
+        "max": 14,
+        "alpha": 72521,
+        "native0": [
+          1,
+          1,
+          0,
+          0
+        ],
+        "gpu0": [
+          1,
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "display": {
+      "mae": 0.11920833333333333,
+      "changed": 0,
+      "active": [
+        21,
+        0
+      ],
+      "precision": 0,
+      "recall": null
+    },
+    "firstHistoryDifference": {
+      "frame": 1,
+      "key": "shape-3",
+      "native": "d11a5ea82f5b829e4325f37903692697cc31cf13ae2186bfb1708a38a1966c26",
+      "widmo": "5d0a1558d3361f84c531e97be5e44c8513d2a0fb41e2040afccdbc18c24bd786"
+    },
+    "firstCheckpointStage": "previous"
+  },
+  {
+    "name": "ORB - Planetary Alignment Acid Burn",
+    "sha256": "a1569f547904f33ea9c0348b053fd94bfde80e34b1795978ac2e8fcd06e78381",
+    "frame": 120,
+    "stages": {
+      "previous": {
+        "mae": 6.783075520833333,
+        "over16": 51295,
+        "diff": 137500,
+        "max": 254,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          255
+        ]
+      },
+      "motion": {
+        "mae": 6.783075520833333,
+        "over16": 51295,
+        "diff": 137500,
+        "max": 254,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          255
+        ]
+      },
+      "warp": {
+        "mae": 7.7667942708333335,
+        "over16": 57051,
+        "diff": 142857,
+        "max": 254,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          255
+        ]
+      },
+      "shape-0": {
+        "mae": 7.7667942708333335,
+        "over16": 57051,
+        "diff": 142857,
+        "max": 254,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          255
+        ]
+      },
+      "shape-1": {
+        "mae": 7.7667942708333335,
+        "over16": 57051,
+        "diff": 142857,
+        "max": 254,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          255
+        ]
+      },
+      "shape-2": {
+        "mae": 7.7667942708333335,
+        "over16": 57051,
+        "diff": 142857,
+        "max": 254,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          255
+        ]
+      },
+      "shape-3": {
+        "mae": 7.7667942708333335,
+        "over16": 57051,
+        "diff": 142857,
+        "max": 254,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          255
+        ]
+      },
+      "wave-0": {
+        "mae": 7.757098958333334,
+        "over16": 56954,
+        "diff": 142877,
+        "max": 254,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          255
+        ]
+      },
+      "wave-1": {
+        "mae": 7.756451822916667,
+        "over16": 56954,
+        "diff": 142907,
+        "max": 254,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          255
+        ]
+      },
+      "wave-2": {
+        "mae": 7.717338541666667,
+        "over16": 56716,
+        "diff": 142834,
+        "max": 254,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          255
+        ]
+      },
+      "wave-3": {
+        "mae": 7.717338541666667,
+        "over16": 56716,
+        "diff": 142834,
+        "max": 254,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          255
+        ]
+      },
+      "wave": {
+        "mae": 7.717338541666667,
+        "over16": 56716,
+        "diff": 142834,
+        "max": 254,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          255
+        ]
+      },
+      "border": {
+        "mae": 7.69933984375,
+        "over16": 56669,
+        "diff": 142799,
+        "max": 254,
+        "alpha": 0,
+        "native0": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          255
+        ]
+      }
+    },
+    "display": {
+      "mae": 11.834786458333333,
+      "changed": 0.27201171875,
+      "active": [
+        108158,
+        105554
+      ],
+      "precision": 0.9705800772943287,
+      "recall": 0.9865471701688235
+    },
+    "firstHistoryDifference": {
+      "frame": 46,
+      "key": "wave-0",
+      "native": "61ad4c959664f22527878adf22790204f662ae2a9026f8a12375e318cccd2f27",
+      "widmo": "b79a3a20c7c27bba2111080e742e6fc3ebcf3fd96485cdb428071320459706cd"
+    },
+    "firstCheckpointStage": "previous"
+  },
+  {
+    "name": "Rovastar - eclectic interface (despair mix)",
+    "sha256": "649530358486005a901ab60e6270c6fd2232a15167632e3c44bad5af75e18c1f",
+    "frame": 120,
+    "stages": {
+      "previous": {
+        "mae": 0.0030377604166666665,
+        "over16": 15,
+        "diff": 80,
+        "max": 56,
+        "alpha": 73,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "motion": {
+        "mae": 0.0276953125,
+        "over16": 145,
+        "diff": 935,
+        "max": 175,
+        "alpha": 744,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "warp": {
+        "mae": 0.0036158854166666666,
+        "over16": 14,
+        "diff": 88,
+        "max": 135,
+        "alpha": 79,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "shape-0": {
+        "mae": 0.0036158854166666666,
+        "over16": 14,
+        "diff": 88,
+        "max": 135,
+        "alpha": 79,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "shape-1": {
+        "mae": 0.0036158854166666666,
+        "over16": 14,
+        "diff": 88,
+        "max": 135,
+        "alpha": 79,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "shape-2": {
+        "mae": 0.0036158854166666666,
+        "over16": 14,
+        "diff": 88,
+        "max": 135,
+        "alpha": 79,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "shape-3": {
+        "mae": 0.0036158854166666666,
+        "over16": 14,
+        "diff": 88,
+        "max": 135,
+        "alpha": 79,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "wave-0": {
+        "mae": 0.0036158854166666666,
+        "over16": 14,
+        "diff": 88,
+        "max": 135,
+        "alpha": 79,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "wave-1": {
+        "mae": 0.0036158854166666666,
+        "over16": 14,
+        "diff": 88,
+        "max": 135,
+        "alpha": 79,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "wave-2": {
+        "mae": 0.0036158854166666666,
+        "over16": 14,
+        "diff": 88,
+        "max": 135,
+        "alpha": 79,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "wave-3": {
+        "mae": 0.0036158854166666666,
+        "over16": 14,
+        "diff": 88,
+        "max": 135,
+        "alpha": 79,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "wave": {
+        "mae": 0.0036158854166666666,
+        "over16": 14,
+        "diff": 88,
+        "max": 135,
+        "alpha": 79,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "border": {
+        "mae": 0.0036158854166666666,
+        "over16": 14,
+        "diff": 88,
+        "max": 135,
+        "alpha": 79,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "display": {
+      "mae": 0.0059635416666666665,
+      "changed": 5.46875e-05,
+      "active": [
+        6,
+        3
+      ],
+      "precision": 0.8333333333333334,
+      "recall": 1
+    },
+    "firstHistoryDifference": {
+      "frame": 1,
+      "key": "wave",
+      "native": "0cde2ffa6eb86bd514e5f87f66fef63ef59317b2f405f93aa63755b6bc6b1c82",
+      "widmo": "854e2b556054960fda4dfd5a5e6c6695ad98fe941fe0fa86552514afcdff45a1"
+    },
+    "firstCheckpointStage": "previous"
+  },
+  {
+    "name": "Unchained - In Memory Of Peg",
+    "sha256": "e904da134310f27dfc986ce608e3c4129f89bede8b396e814c17cb8dc17eaa2c",
+    "frame": 120,
+    "stages": {
+      "previous": {
+        "mae": 3.608076822916667,
+        "over16": 8,
+        "diff": 245341,
+        "max": 23,
+        "alpha": 242942,
+        "native0": [
+          47,
+          51,
+          28,
+          254
+        ],
+        "gpu0": [
+          47,
+          51,
+          28,
+          254
+        ]
+      },
+      "motion": {
+        "mae": 4.037665364583333,
+        "over16": 110,
+        "diff": 247774,
+        "max": 26,
+        "alpha": 245795,
+        "native0": [
+          47,
+          51,
+          28,
+          254
+        ],
+        "gpu0": [
+          47,
+          51,
+          28,
+          254
+        ]
+      },
+      "warp": {
+        "mae": 3.816239583333333,
+        "over16": 2,
+        "diff": 251095,
+        "max": 17,
+        "alpha": 249765,
+        "native0": [
+          90,
+          117,
+          98,
+          103
+        ],
+        "gpu0": [
+          92,
+          121,
+          100,
+          99
+        ]
+      },
+      "shape-0": {
+        "mae": 3.816239583333333,
+        "over16": 2,
+        "diff": 251095,
+        "max": 17,
+        "alpha": 249765,
+        "native0": [
+          90,
+          117,
+          98,
+          103
+        ],
+        "gpu0": [
+          92,
+          121,
+          100,
+          99
+        ]
+      },
+      "shape-1": {
+        "mae": 3.816239583333333,
+        "over16": 2,
+        "diff": 251095,
+        "max": 17,
+        "alpha": 249765,
+        "native0": [
+          90,
+          117,
+          98,
+          103
+        ],
+        "gpu0": [
+          92,
+          121,
+          100,
+          99
+        ]
+      },
+      "shape-2": {
+        "mae": 3.816239583333333,
+        "over16": 2,
+        "diff": 251095,
+        "max": 17,
+        "alpha": 249765,
+        "native0": [
+          90,
+          117,
+          98,
+          103
+        ],
+        "gpu0": [
+          92,
+          121,
+          100,
+          99
+        ]
+      },
+      "shape-3": {
+        "mae": 3.816239583333333,
+        "over16": 2,
+        "diff": 251095,
+        "max": 17,
+        "alpha": 249765,
+        "native0": [
+          90,
+          117,
+          98,
+          103
+        ],
+        "gpu0": [
+          92,
+          121,
+          100,
+          99
+        ]
+      },
+      "wave-0": {
+        "mae": 3.816239583333333,
+        "over16": 2,
+        "diff": 251095,
+        "max": 17,
+        "alpha": 249765,
+        "native0": [
+          90,
+          117,
+          98,
+          103
+        ],
+        "gpu0": [
+          92,
+          121,
+          100,
+          99
+        ]
+      },
+      "wave-1": {
+        "mae": 3.816239583333333,
+        "over16": 2,
+        "diff": 251095,
+        "max": 17,
+        "alpha": 249765,
+        "native0": [
+          90,
+          117,
+          98,
+          103
+        ],
+        "gpu0": [
+          92,
+          121,
+          100,
+          99
+        ]
+      },
+      "wave-2": {
+        "mae": 3.816239583333333,
+        "over16": 2,
+        "diff": 251095,
+        "max": 17,
+        "alpha": 249765,
+        "native0": [
+          90,
+          117,
+          98,
+          103
+        ],
+        "gpu0": [
+          92,
+          121,
+          100,
+          99
+        ]
+      },
+      "wave-3": {
+        "mae": 3.816239583333333,
+        "over16": 2,
+        "diff": 251095,
+        "max": 17,
+        "alpha": 249765,
+        "native0": [
+          90,
+          117,
+          98,
+          103
+        ],
+        "gpu0": [
+          92,
+          121,
+          100,
+          99
+        ]
+      },
+      "wave": {
+        "mae": 3.8054375,
+        "over16": 2,
+        "diff": 250860,
+        "max": 17,
+        "alpha": 248493,
+        "native0": [
+          90,
+          117,
+          98,
+          103
+        ],
+        "gpu0": [
+          92,
+          121,
+          100,
+          99
+        ]
+      },
+      "border": {
+        "mae": 3.687764322916667,
+        "over16": 2,
+        "diff": 245971,
+        "max": 17,
+        "alpha": 243613,
+        "native0": [
+          45,
+          52,
+          28,
+          254
+        ],
+        "gpu0": [
+          45,
+          52,
+          28,
+          254
+        ]
+      }
+    },
+    "display": {
+      "mae": 4.9512057291666665,
+      "changed": 0.00034765625,
+      "active": [
+        222783,
+        222820
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "firstHistoryDifference": {
+      "frame": 2,
+      "key": "motion",
+      "native": "feeaf286a77b80debfa3764b291b2a6e0b99727ad7899b699470c056fbac1c1e",
+      "widmo": "6bf3c318b75ff663360e5c42ba1fae2dcfe339630c5008242fe60a1e1c1d2a70"
+    },
+    "firstCheckpointStage": "previous"
+  },
+  {
+    "name": "Unchained - Picture Of Poison",
+    "sha256": "a65ade5769b5c9b7408ff1effb1cef7ae0ce8ff8da03a03bdfc7a7a99a528bc8",
+    "frame": 120,
+    "stages": {
+      "previous": {
+        "mae": 3.2133125,
+        "over16": 932,
+        "diff": 216785,
+        "max": 42,
+        "alpha": 199142,
+        "native0": [
+          47,
+          54,
+          62,
+          229
+        ],
+        "gpu0": [
+          47,
+          54,
+          62,
+          229
+        ]
+      },
+      "motion": {
+        "mae": 4.5089375,
+        "over16": 3387,
+        "diff": 237080,
+        "max": 53,
+        "alpha": 222042,
+        "native0": [
+          47,
+          54,
+          62,
+          229
+        ],
+        "gpu0": [
+          47,
+          54,
+          62,
+          229
+        ]
+      },
+      "warp": {
+        "mae": 3.2889270833333333,
+        "over16": 618,
+        "diff": 216685,
+        "max": 29,
+        "alpha": 202553,
+        "native0": [
+          87,
+          91,
+          103,
+          179
+        ],
+        "gpu0": [
+          88,
+          93,
+          105,
+          178
+        ]
+      },
+      "shape-0": {
+        "mae": 3.2889270833333333,
+        "over16": 618,
+        "diff": 216685,
+        "max": 29,
+        "alpha": 202553,
+        "native0": [
+          87,
+          91,
+          103,
+          179
+        ],
+        "gpu0": [
+          88,
+          93,
+          105,
+          178
+        ]
+      },
+      "shape-1": {
+        "mae": 3.2889270833333333,
+        "over16": 618,
+        "diff": 216685,
+        "max": 29,
+        "alpha": 202553,
+        "native0": [
+          87,
+          91,
+          103,
+          179
+        ],
+        "gpu0": [
+          88,
+          93,
+          105,
+          178
+        ]
+      },
+      "shape-2": {
+        "mae": 3.2889270833333333,
+        "over16": 618,
+        "diff": 216685,
+        "max": 29,
+        "alpha": 202553,
+        "native0": [
+          87,
+          91,
+          103,
+          179
+        ],
+        "gpu0": [
+          88,
+          93,
+          105,
+          178
+        ]
+      },
+      "shape-3": {
+        "mae": 3.2889270833333333,
+        "over16": 618,
+        "diff": 216685,
+        "max": 29,
+        "alpha": 202553,
+        "native0": [
+          87,
+          91,
+          103,
+          179
+        ],
+        "gpu0": [
+          88,
+          93,
+          105,
+          178
+        ]
+      },
+      "wave-0": {
+        "mae": 3.2889270833333333,
+        "over16": 618,
+        "diff": 216685,
+        "max": 29,
+        "alpha": 202553,
+        "native0": [
+          87,
+          91,
+          103,
+          179
+        ],
+        "gpu0": [
+          88,
+          93,
+          105,
+          178
+        ]
+      },
+      "wave-1": {
+        "mae": 3.2889270833333333,
+        "over16": 618,
+        "diff": 216685,
+        "max": 29,
+        "alpha": 202553,
+        "native0": [
+          87,
+          91,
+          103,
+          179
+        ],
+        "gpu0": [
+          88,
+          93,
+          105,
+          178
+        ]
+      },
+      "wave-2": {
+        "mae": 3.2889270833333333,
+        "over16": 618,
+        "diff": 216685,
+        "max": 29,
+        "alpha": 202553,
+        "native0": [
+          87,
+          91,
+          103,
+          179
+        ],
+        "gpu0": [
+          88,
+          93,
+          105,
+          178
+        ]
+      },
+      "wave-3": {
+        "mae": 3.2889270833333333,
+        "over16": 618,
+        "diff": 216685,
+        "max": 29,
+        "alpha": 202553,
+        "native0": [
+          87,
+          91,
+          103,
+          179
+        ],
+        "gpu0": [
+          88,
+          93,
+          105,
+          178
+        ]
+      },
+      "wave": {
+        "mae": 3.2700885416666665,
+        "over16": 615,
+        "diff": 216033,
+        "max": 29,
+        "alpha": 201799,
+        "native0": [
+          87,
+          91,
+          103,
+          179
+        ],
+        "gpu0": [
+          88,
+          93,
+          105,
+          178
+        ]
+      },
+      "border": {
+        "mae": 3.1750924479166667,
+        "over16": 562,
+        "diff": 213060,
+        "max": 29,
+        "alpha": 198373,
+        "native0": [
+          46,
+          53,
+          59,
+          228
+        ],
+        "gpu0": [
+          46,
+          53,
+          59,
+          228
+        ]
+      }
+    },
+    "display": {
+      "mae": 4.095915364583333,
+      "changed": 0.0006875,
+      "active": [
+        177960,
+        174288
+      ],
+      "precision": 0.999803326590245,
+      "recall": 1
+    },
+    "firstHistoryDifference": {
+      "frame": 2,
+      "key": "motion",
+      "native": "e7a09e2a41bed430a6348236a79842cd11376bbe2fbabed58eee5bb89de8b02c",
+      "widmo": "c8e9283fee9dea82cd8a79c74e74449cd16ac3cae7a52a693e9515d409144221"
+    },
+    "firstCheckpointStage": "previous"
+  },
+  {
+    "name": "Unchained - Quine",
+    "sha256": "cec57b50c731f4d7e4612c4c1429cc30cd3513b09f04e9b443ffb59174f1e2e8",
+    "frame": 120,
+    "stages": {
+      "previous": {
+        "mae": 6.834860677083333,
+        "over16": 13818,
+        "diff": 238066,
+        "max": 29,
+        "alpha": 229397,
+        "native0": [
+          21,
+          21,
+          251,
+          255
+        ],
+        "gpu0": [
+          21,
+          21,
+          251,
+          255
+        ]
+      },
+      "motion": {
+        "mae": 7.182438802083333,
+        "over16": 16416,
+        "diff": 244227,
+        "max": 37,
+        "alpha": 238097,
+        "native0": [
+          21,
+          21,
+          251,
+          255
+        ],
+        "gpu0": [
+          21,
+          21,
+          251,
+          255
+        ]
+      },
+      "warp": {
+        "mae": 7.5264856770833335,
+        "over16": 9429,
+        "diff": 249553,
+        "max": 35,
+        "alpha": 245864,
+        "native0": [
+          213,
+          210,
+          219,
+          44
+        ],
+        "gpu0": [
+          221,
+          220,
+          227,
+          36
+        ]
+      },
+      "shape-0": {
+        "mae": 7.5264856770833335,
+        "over16": 9429,
+        "diff": 249553,
+        "max": 35,
+        "alpha": 245864,
+        "native0": [
+          213,
+          210,
+          219,
+          44
+        ],
+        "gpu0": [
+          221,
+          220,
+          227,
+          36
+        ]
+      },
+      "shape-1": {
+        "mae": 7.5264856770833335,
+        "over16": 9429,
+        "diff": 249553,
+        "max": 35,
+        "alpha": 245864,
+        "native0": [
+          213,
+          210,
+          219,
+          44
+        ],
+        "gpu0": [
+          221,
+          220,
+          227,
+          36
+        ]
+      },
+      "shape-2": {
+        "mae": 7.5264856770833335,
+        "over16": 9429,
+        "diff": 249553,
+        "max": 35,
+        "alpha": 245864,
+        "native0": [
+          213,
+          210,
+          219,
+          44
+        ],
+        "gpu0": [
+          221,
+          220,
+          227,
+          36
+        ]
+      },
+      "shape-3": {
+        "mae": 7.5264856770833335,
+        "over16": 9429,
+        "diff": 249553,
+        "max": 35,
+        "alpha": 245864,
+        "native0": [
+          213,
+          210,
+          219,
+          44
+        ],
+        "gpu0": [
+          221,
+          220,
+          227,
+          36
+        ]
+      },
+      "wave-0": {
+        "mae": 7.5264856770833335,
+        "over16": 9429,
+        "diff": 249553,
+        "max": 35,
+        "alpha": 245864,
+        "native0": [
+          213,
+          210,
+          219,
+          44
+        ],
+        "gpu0": [
+          221,
+          220,
+          227,
+          36
+        ]
+      },
+      "wave-1": {
+        "mae": 7.5264856770833335,
+        "over16": 9429,
+        "diff": 249553,
+        "max": 35,
+        "alpha": 245864,
+        "native0": [
+          213,
+          210,
+          219,
+          44
+        ],
+        "gpu0": [
+          221,
+          220,
+          227,
+          36
+        ]
+      },
+      "wave-2": {
+        "mae": 7.5264856770833335,
+        "over16": 9429,
+        "diff": 249553,
+        "max": 35,
+        "alpha": 245864,
+        "native0": [
+          213,
+          210,
+          219,
+          44
+        ],
+        "gpu0": [
+          221,
+          220,
+          227,
+          36
+        ]
+      },
+      "wave-3": {
+        "mae": 7.5264856770833335,
+        "over16": 9429,
+        "diff": 249553,
+        "max": 35,
+        "alpha": 245864,
+        "native0": [
+          213,
+          210,
+          219,
+          44
+        ],
+        "gpu0": [
+          221,
+          220,
+          227,
+          36
+        ]
+      },
+      "wave": {
+        "mae": 7.50680859375,
+        "over16": 9413,
+        "diff": 249551,
+        "max": 35,
+        "alpha": 244896,
+        "native0": [
+          213,
+          210,
+          219,
+          44
+        ],
+        "gpu0": [
+          221,
+          220,
+          227,
+          36
+        ]
+      },
+      "border": {
+        "mae": 6.6912981770833335,
+        "over16": 8025,
+        "diff": 238475,
+        "max": 35,
+        "alpha": 228710,
+        "native0": [
+          17,
+          17,
+          251,
+          255
+        ],
+        "gpu0": [
+          17,
+          17,
+          251,
+          255
+        ]
+      }
+    },
+    "display": {
+      "mae": 7.4176640625,
+      "changed": 0.22087890625,
+      "active": [
+        223744,
+        223744
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "firstHistoryDifference": {
+      "frame": 2,
+      "key": "motion",
+      "native": "9ccfe45f5a2b2d2c6e582c6e2e2651065a817393b3651ab8aebf36fe3dc2cdb8",
+      "widmo": "d561a2a03e840186bce77771bc19459eaddae3a1ec20aeecbcca21e6fb707eef"
+    },
+    "firstCheckpointStage": "previous"
+  },
+  {
+    "name": "fiShbRaiN - a quiet death",
+    "sha256": "e0fb5f3a96ccb88dff7d1c812ef9d64d7252da1d6b02053589dd23419c5e2551",
+    "frame": 120,
+    "stages": {
+      "previous": {
+        "mae": 0.8609583333333334,
+        "over16": 9,
+        "diff": 146887,
+        "max": 245,
+        "alpha": 164872,
+        "native0": [
+          19,
+          5,
+          16,
+          17
+        ],
+        "gpu0": [
+          22,
+          5,
+          19,
+          14
+        ]
+      },
+      "motion": {
+        "mae": 0.9815442708333333,
+        "over16": 86,
+        "diff": 151112,
+        "max": 245,
+        "alpha": 166149,
+        "native0": [
+          19,
+          5,
+          16,
+          17
+        ],
+        "gpu0": [
+          22,
+          5,
+          19,
+          14
+        ]
+      },
+      "warp": {
+        "mae": 0.8605403645833334,
+        "over16": 7,
+        "diff": 145009,
+        "max": 23,
+        "alpha": 164855,
+        "native0": [
+          18,
+          5,
+          16,
+          16
+        ],
+        "gpu0": [
+          22,
+          5,
+          18,
+          14
+        ]
+      },
+      "shape-0": {
+        "mae": 0.8605403645833334,
+        "over16": 7,
+        "diff": 145009,
+        "max": 23,
+        "alpha": 164855,
+        "native0": [
+          18,
+          5,
+          16,
+          16
+        ],
+        "gpu0": [
+          22,
+          5,
+          18,
+          14
+        ]
+      },
+      "shape-1": {
+        "mae": 0.85944921875,
+        "over16": 7,
+        "diff": 145116,
+        "max": 23,
+        "alpha": 164695,
+        "native0": [
+          18,
+          5,
+          16,
+          16
+        ],
+        "gpu0": [
+          22,
+          5,
+          18,
+          14
+        ]
+      },
+      "shape-2": {
+        "mae": 0.8593880208333333,
+        "over16": 7,
+        "diff": 145238,
+        "max": 23,
+        "alpha": 164187,
+        "native0": [
+          18,
+          5,
+          16,
+          16
+        ],
+        "gpu0": [
+          22,
+          5,
+          18,
+          14
+        ]
+      },
+      "shape-3": {
+        "mae": 0.8593880208333333,
+        "over16": 7,
+        "diff": 145238,
+        "max": 23,
+        "alpha": 164187,
+        "native0": [
+          18,
+          5,
+          16,
+          16
+        ],
+        "gpu0": [
+          22,
+          5,
+          18,
+          14
+        ]
+      },
+      "wave-0": {
+        "mae": 0.8593880208333333,
+        "over16": 7,
+        "diff": 145238,
+        "max": 23,
+        "alpha": 164187,
+        "native0": [
+          18,
+          5,
+          16,
+          16
+        ],
+        "gpu0": [
+          22,
+          5,
+          18,
+          14
+        ]
+      },
+      "wave-1": {
+        "mae": 0.8612682291666667,
+        "over16": 9,
+        "diff": 145240,
+        "max": 245,
+        "alpha": 164187,
+        "native0": [
+          18,
+          5,
+          16,
+          16
+        ],
+        "gpu0": [
+          22,
+          5,
+          18,
+          14
+        ]
+      },
+      "wave-2": {
+        "mae": 0.8612682291666667,
+        "over16": 9,
+        "diff": 145240,
+        "max": 245,
+        "alpha": 164187,
+        "native0": [
+          18,
+          5,
+          16,
+          16
+        ],
+        "gpu0": [
+          22,
+          5,
+          18,
+          14
+        ]
+      },
+      "wave-3": {
+        "mae": 0.8612682291666667,
+        "over16": 9,
+        "diff": 145240,
+        "max": 245,
+        "alpha": 164187,
+        "native0": [
+          18,
+          5,
+          16,
+          16
+        ],
+        "gpu0": [
+          22,
+          5,
+          18,
+          14
+        ]
+      },
+      "wave": {
+        "mae": 0.8612682291666667,
+        "over16": 9,
+        "diff": 145240,
+        "max": 245,
+        "alpha": 164187,
+        "native0": [
+          18,
+          5,
+          16,
+          16
+        ],
+        "gpu0": [
+          22,
+          5,
+          18,
+          14
+        ]
+      },
+      "border": {
+        "mae": 0.8612682291666667,
+        "over16": 9,
+        "diff": 145240,
+        "max": 245,
+        "alpha": 164187,
+        "native0": [
+          18,
+          5,
+          16,
+          16
+        ],
+        "gpu0": [
+          22,
+          5,
+          18,
+          14
+        ]
+      }
+    },
+    "display": {
+      "mae": 0.72765234375,
+      "changed": 1.5625e-05,
+      "active": [
+        56,
+        46
+      ],
+      "precision": 0.8392857142857143,
+      "recall": 1
+    },
+    "firstHistoryDifference": {
+      "frame": 1,
+      "key": "wave-0",
+      "native": "8f47775145c9ceb471a545408faa905de9111c51e90fac143479ec20bda47913",
+      "widmo": "eec8c03d889e42e3ecc0f24a92a2516bd9ba0e74ae06192c61c6bcdc12d4c2aa"
+    },
+    "firstCheckpointStage": "previous"
+  },
+  {
+    "name": "fiShbRaiN - breakfast cruiser",
+    "sha256": "f381b07cfc1e2ba15f4b3ca0d719e30c992a49bf450c3ad5433c8ecb6640a85b",
+    "frame": 120,
+    "stages": {
+      "previous": {
+        "mae": 0.02460546875,
+        "over16": 133,
+        "diff": 328,
+        "max": 250,
+        "alpha": 399,
+        "native0": [
+          1,
+          1,
+          1,
+          0
+        ],
+        "gpu0": [
+          1,
+          1,
+          1,
+          0
+        ]
+      },
+      "motion": {
+        "mae": 0.02460546875,
+        "over16": 133,
+        "diff": 328,
+        "max": 250,
+        "alpha": 399,
+        "native0": [
+          1,
+          1,
+          1,
+          0
+        ],
+        "gpu0": [
+          1,
+          1,
+          1,
+          0
+        ]
+      },
+      "warp": {
+        "mae": 0.0186640625,
+        "over16": 119,
+        "diff": 314,
+        "max": 229,
+        "alpha": 383,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "shape-0": {
+        "mae": 0.020748697916666666,
+        "over16": 130,
+        "diff": 326,
+        "max": 231,
+        "alpha": 393,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "shape-1": {
+        "mae": 0.020748697916666666,
+        "over16": 130,
+        "diff": 326,
+        "max": 231,
+        "alpha": 393,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "shape-2": {
+        "mae": 0.020748697916666666,
+        "over16": 130,
+        "diff": 326,
+        "max": 231,
+        "alpha": 393,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "shape-3": {
+        "mae": 0.020748697916666666,
+        "over16": 130,
+        "diff": 326,
+        "max": 231,
+        "alpha": 393,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "wave-0": {
+        "mae": 0.020748697916666666,
+        "over16": 130,
+        "diff": 326,
+        "max": 231,
+        "alpha": 393,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "wave-1": {
+        "mae": 0.020748697916666666,
+        "over16": 130,
+        "diff": 326,
+        "max": 231,
+        "alpha": 393,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "wave-2": {
+        "mae": 0.020748697916666666,
+        "over16": 130,
+        "diff": 326,
+        "max": 231,
+        "alpha": 393,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "wave-3": {
+        "mae": 0.020748697916666666,
+        "over16": 130,
+        "diff": 326,
+        "max": 231,
+        "alpha": 393,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "wave": {
+        "mae": 0.024188802083333332,
+        "over16": 130,
+        "diff": 326,
+        "max": 250,
+        "alpha": 393,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "border": {
+        "mae": 0.024188802083333332,
+        "over16": 130,
+        "diff": 326,
+        "max": 250,
+        "alpha": 393,
+        "native0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "gpu0": [
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "display": {
+      "mae": 0.03578645833333333,
+      "changed": 0.00096484375,
+      "active": [
+        103,
+        135
+      ],
+      "precision": 1,
+      "recall": 0.8962962962962963
+    },
+    "firstHistoryDifference": {
+      "frame": 1,
+      "key": "wave",
+      "native": "081add9f15e9719f9ef4fea544675075f637c0145ec3fbaa911666ffc9a9bc3a",
+      "widmo": "3fd508d02569167f1b8c138596e2c0dc68d38b9beae55dbe04c9c7d29fbf70c3"
+    },
+    "firstCheckpointStage": "previous"
+  },
+  {
+    "name": "fiShbRaiN - crystal glasses",
+    "sha256": "6b367c5b56401c0dc1172e3bf8d8ac2f815be2662cf16936215e8d29a4063b76",
+    "frame": 120,
+    "stages": {
+      "previous": {
+        "mae": 6.8150208333333335,
+        "over16": 30828,
+        "diff": 232544,
+        "max": 225,
+        "alpha": 237541,
+        "native0": [
+          8,
+          9,
+          6,
+          80
+        ],
+        "gpu0": [
+          8,
+          9,
+          6,
+          81
+        ]
+      },
+      "motion": {
+        "mae": 7.746147135416667,
+        "over16": 37703,
+        "diff": 233119,
+        "max": 234,
+        "alpha": 238222,
+        "native0": [
+          8,
+          9,
+          6,
+          80
+        ],
+        "gpu0": [
+          8,
+          9,
+          6,
+          81
+        ]
+      },
+      "warp": {
+        "mae": 6.849747395833333,
+        "over16": 30144,
+        "diff": 233289,
+        "max": 177,
+        "alpha": 238023,
+        "native0": [
+          7,
+          8,
+          6,
+          80
+        ],
+        "gpu0": [
+          7,
+          8,
+          6,
+          81
+        ]
+      },
+      "shape-0": {
+        "mae": 6.88280859375,
+        "over16": 31159,
+        "diff": 232965,
+        "max": 177,
+        "alpha": 237962,
+        "native0": [
+          7,
+          8,
+          6,
+          80
+        ],
+        "gpu0": [
+          7,
+          8,
+          6,
+          81
+        ]
+      },
+      "shape-1": {
+        "mae": 6.88280859375,
+        "over16": 31159,
+        "diff": 232965,
+        "max": 177,
+        "alpha": 237962,
+        "native0": [
+          7,
+          8,
+          6,
+          80
+        ],
+        "gpu0": [
+          7,
+          8,
+          6,
+          81
+        ]
+      },
+      "shape-2": {
+        "mae": 6.88280859375,
+        "over16": 31159,
+        "diff": 232965,
+        "max": 177,
+        "alpha": 237962,
+        "native0": [
+          7,
+          8,
+          6,
+          80
+        ],
+        "gpu0": [
+          7,
+          8,
+          6,
+          81
+        ]
+      },
+      "shape-3": {
+        "mae": 6.88280859375,
+        "over16": 31159,
+        "diff": 232965,
+        "max": 177,
+        "alpha": 237962,
+        "native0": [
+          7,
+          8,
+          6,
+          80
+        ],
+        "gpu0": [
+          7,
+          8,
+          6,
+          81
+        ]
+      },
+      "wave-0": {
+        "mae": 6.88326171875,
+        "over16": 31159,
+        "diff": 232965,
+        "max": 201,
+        "alpha": 237962,
+        "native0": [
+          7,
+          8,
+          6,
+          80
+        ],
+        "gpu0": [
+          7,
+          8,
+          6,
+          81
+        ]
+      },
+      "wave-1": {
+        "mae": 6.88398828125,
+        "over16": 31159,
+        "diff": 232965,
+        "max": 225,
+        "alpha": 237962,
+        "native0": [
+          7,
+          8,
+          6,
+          80
+        ],
+        "gpu0": [
+          7,
+          8,
+          6,
+          81
+        ]
+      },
+      "wave-2": {
+        "mae": 6.88398828125,
+        "over16": 31159,
+        "diff": 232965,
+        "max": 225,
+        "alpha": 237962,
+        "native0": [
+          7,
+          8,
+          6,
+          80
+        ],
+        "gpu0": [
+          7,
+          8,
+          6,
+          81
+        ]
+      },
+      "wave-3": {
+        "mae": 6.88398828125,
+        "over16": 31159,
+        "diff": 232965,
+        "max": 225,
+        "alpha": 237962,
+        "native0": [
+          7,
+          8,
+          6,
+          80
+        ],
+        "gpu0": [
+          7,
+          8,
+          6,
+          81
+        ]
+      },
+      "wave": {
+        "mae": 6.88398828125,
+        "over16": 31159,
+        "diff": 232965,
+        "max": 225,
+        "alpha": 237962,
+        "native0": [
+          7,
+          8,
+          6,
+          80
+        ],
+        "gpu0": [
+          7,
+          8,
+          6,
+          81
+        ]
+      },
+      "border": {
+        "mae": 6.836265625,
+        "over16": 30801,
+        "diff": 232706,
+        "max": 225,
+        "alpha": 237542,
+        "native0": [
+          7,
+          8,
+          6,
+          80
+        ],
+        "gpu0": [
+          7,
+          8,
+          6,
+          81
+        ]
+      }
+    },
+    "display": {
+      "mae": 3.6723333333333334,
+      "changed": 0.0181328125,
+      "active": [
+        60766,
+        46547
+      ],
+      "precision": 0.993581937267551,
+      "recall": 0.9999355490149742
+    },
+    "firstHistoryDifference": {
+      "frame": 1,
+      "key": "wave-0",
+      "native": "88518a7d62b44fd77318a93ba207239bd889bd89a31188fbfefde6f3de997325",
+      "widmo": "f880f9dda08c99a7b61809dc843a1644aa10ac8ba37cfa274c4d7534ae66ccce"
+    },
+    "firstCheckpointStage": "previous"
+  },
+  {
+    "name": "martin + suksma + fed + goody and others - blarfff [Zebra puke mash-up by Stahlregen]",
+    "sha256": "b097d617310ab80be5fb4110c8299cd4cd583630b63403e1f0426fc98dd11008",
+    "frame": 120,
+    "stages": {
+      "previous": {
+        "mae": 25.170946614583332,
+        "over16": 75926,
+        "diff": 118333,
+        "max": 255,
+        "alpha": 0,
+        "native0": [
+          255,
+          255,
+          255,
+          255
+        ],
+        "gpu0": [
+          255,
+          255,
+          255,
+          255
+        ]
+      },
+      "motion": {
+        "mae": 25.170946614583332,
+        "over16": 75926,
+        "diff": 118333,
+        "max": 255,
+        "alpha": 0,
+        "native0": [
+          255,
+          255,
+          255,
+          255
+        ],
+        "gpu0": [
+          255,
+          255,
+          255,
+          255
+        ]
+      },
+      "warp": {
+        "mae": 26.126360677083333,
+        "over16": 71081,
+        "diff": 112734,
+        "max": 255,
+        "alpha": 0,
+        "native0": [
+          255,
+          255,
+          255,
+          255
+        ],
+        "gpu0": [
+          255,
+          255,
+          255,
+          255
+        ]
+      },
+      "shape-0": {
+        "mae": 26.126360677083333,
+        "over16": 71081,
+        "diff": 112734,
+        "max": 255,
+        "alpha": 0,
+        "native0": [
+          255,
+          255,
+          255,
+          255
+        ],
+        "gpu0": [
+          255,
+          255,
+          255,
+          255
+        ]
+      },
+      "shape-1": {
+        "mae": 26.126360677083333,
+        "over16": 71081,
+        "diff": 112734,
+        "max": 255,
+        "alpha": 0,
+        "native0": [
+          255,
+          255,
+          255,
+          255
+        ],
+        "gpu0": [
+          255,
+          255,
+          255,
+          255
+        ]
+      },
+      "shape-2": {
+        "mae": 26.086553385416668,
+        "over16": 70989,
+        "diff": 112350,
+        "max": 255,
+        "alpha": 0,
+        "native0": [
+          255,
+          255,
+          255,
+          255
+        ],
+        "gpu0": [
+          255,
+          255,
+          255,
+          255
+        ]
+      },
+      "shape-3": {
+        "mae": 26.086553385416668,
+        "over16": 70989,
+        "diff": 112350,
+        "max": 255,
+        "alpha": 0,
+        "native0": [
+          255,
+          255,
+          255,
+          255
+        ],
+        "gpu0": [
+          255,
+          255,
+          255,
+          255
+        ]
+      },
+      "wave-0": {
+        "mae": 26.086553385416668,
+        "over16": 70989,
+        "diff": 112350,
+        "max": 255,
+        "alpha": 0,
+        "native0": [
+          255,
+          255,
+          255,
+          255
+        ],
+        "gpu0": [
+          255,
+          255,
+          255,
+          255
+        ]
+      },
+      "wave-1": {
+        "mae": 26.086553385416668,
+        "over16": 70989,
+        "diff": 112350,
+        "max": 255,
+        "alpha": 0,
+        "native0": [
+          255,
+          255,
+          255,
+          255
+        ],
+        "gpu0": [
+          255,
+          255,
+          255,
+          255
+        ]
+      },
+      "wave-2": {
+        "mae": 26.086553385416668,
+        "over16": 70989,
+        "diff": 112350,
+        "max": 255,
+        "alpha": 0,
+        "native0": [
+          255,
+          255,
+          255,
+          255
+        ],
+        "gpu0": [
+          255,
+          255,
+          255,
+          255
+        ]
+      },
+      "wave-3": {
+        "mae": 26.086553385416668,
+        "over16": 70989,
+        "diff": 112350,
+        "max": 255,
+        "alpha": 0,
+        "native0": [
+          255,
+          255,
+          255,
+          255
+        ],
+        "gpu0": [
+          255,
+          255,
+          255,
+          255
+        ]
+      },
+      "wave": {
+        "mae": 26.086553385416668,
+        "over16": 70989,
+        "diff": 112350,
+        "max": 255,
+        "alpha": 0,
+        "native0": [
+          255,
+          255,
+          255,
+          255
+        ],
+        "gpu0": [
+          255,
+          255,
+          255,
+          255
+        ]
+      },
+      "border": {
+        "mae": 26.086553385416668,
+        "over16": 70989,
+        "diff": 112350,
+        "max": 255,
+        "alpha": 0,
+        "native0": [
+          255,
+          255,
+          255,
+          255
+        ],
+        "gpu0": [
+          255,
+          255,
+          255,
+          255
+        ]
+      }
+    },
+    "display": {
+      "mae": 10.82966796875,
+      "changed": 0.1355546875,
+      "active": [
+        51884,
+        51063
+      ],
+      "precision": 0.9501580448693239,
+      "recall": 0.9497679337289231
+    },
+    "firstHistoryDifference": {
+      "frame": 2,
+      "key": "shape-0",
+      "native": "68304826a4e69e1995cf8882ac343260430cc98c800fc297783e6e90dfb289dc",
+      "widmo": "b9546dca08cb59610307feac6a20cab6df7d9ea14209550dec689a67a2f0b086"
+    },
+    "firstCheckpointStage": "previous"
+  }
+]

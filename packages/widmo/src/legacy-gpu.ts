@@ -100,6 +100,7 @@ export function imageStage(
     ? "let aspectXY=params.xy/max(params.x,params.y);let m_aspect=vec4f(aspectXY,1./aspectXY);"
     : "";
   const useBlur = levels.length > 0;
+  const maskWarpMain = kind === "warp" && useBlur;
   const aux = useBlur
     ? "@group(0) @binding(7) var blurSampler:sampler;" +
       levels
@@ -167,7 +168,7 @@ export function imageStage(
         .map((mode, index) =>
           body.includes("sample" + mode + " (")
             ? `@group(0) @binding(${8 + index}) var sampler${mode}:sampler;
-         fn sample${mode}(uv:vec2f)->vec4f{return ${mainSample(mode)}${useBlur ? "*vec4f(vec3f(data[32]),1.)" : ""};}`
+         fn sample${mode}(uv:vec2f)->vec4f{return ${mainSample(mode)}${maskWarpMain ? "*vec4f(vec3f(data[32]),1.)" : ""};}`
             : "",
         )
         .join("\n") +
@@ -182,7 +183,7 @@ export function imageStage(
             return ${mainSample("MAIN")}*vec4f(vec3f(params.w),1.);
           }`
         : `
- fn sampleMain(uv:vec2f)->vec3f{return ${mainSample("MAIN")}.rgb${useBlur ? "*data[32]" : ""};}
+ fn sampleMain(uv:vec2f)->vec3f{return ${mainSample("MAIN")}.rgb${maskWarpMain ? "*data[32]" : ""};}
  @fragment fn fragment(v:${vertexType})->@location(0) vec4f {${hueOffset === undefined ? "" : "let m_hue_shader=v.hue;"}${polar ? "let m_rad=v.polar.x;let m_ang=v.polar.y;" : ""}
  ${body.includes("m_texsize_noise_hq") ? "let m_texsize_noise_hq=vec4f(256.,256.,1./256.,1./256.);" : ""}let m_texsize_noise_lq=vec4f(256.,256.,1./256.,1./256.);var m_uv=v.uv${kind === "comp" ? "+.5/params.xy" : ""};let m_uv_orig=v.orig;let m_texsize=vec4f(params.xy,1./params.xy);let m_time=params.z;${aspect}
  ${randomOffset === undefined ? "" : `let m_rand_frame=vec4f(data[${randomOffset}],data[${randomOffset + 1}],data[${randomOffset + 2}],data[${randomOffset + 3}]);`}
@@ -381,16 +382,36 @@ export const borderStage: Stage = {
   read: "none",
   alphaBlend: "match-color",
   blend: "over",
-  vertices: 3,
+  // One center triangle, followed by four quads for each of the two borders.
+  vertices: 51,
   code:
     bindings +
-    fullscreen +
     `
-@fragment fn fragment(v:V)->@location(0) vec4f{
+struct BorderVertex {
+ @builtin(position) pos:vec4f, @location(0) uv:vec2f, @location(1) @interpolate(flat) layer:u32,
+}
+@vertex fn vertex(@builtin(vertex_index) id:u32)->BorderVertex {
+ let k=${borderStart}u;let outer=data[k];let inner=data[k+1u];
+ if(id<3u){
+   let uv=vec2f(f32((id<<1u)&2u),f32(id&2u));
+   return BorderVertex(vec4f(uv*vec2f(2,-2)+vec2f(-1,1),0,1),uv,0u);
+ }
+ // projectM rotates one four-vertex triangle fan around each side of each border.
+ let n=id-3u;let layer=n/24u;
+ let r=select(1.,1.-outer,layer==1u);let s=select(1.-outer,1.-outer-inner,layer==1u);
+ let corners=array<vec2f,4>(vec2f(s,s),vec2f(r,r),vec2f(r,-r),vec2f(s,-s));
+ let tri=array<u32,6>(0,1,2,0,2,3);var p=corners[tri[n%6u]];
+ switch (n/6u)%4u {case 1u:{p=vec2f(-p.y,p.x);}case 2u:{p=-p;}case 3u:{p=vec2f(p.y,-p.x);}default:{}}
+ return BorderVertex(vec4f(p.x,-p.y,0,1),vec2f(0),layer+1u);
+}
+@fragment fn fragment(v:BorderVertex)->@location(0) vec4f{
  if(data[32]==0.){discard;}
- let k=${borderStart}u;let xy=abs(2.*v.uv-1.);let edge=max(xy.x,xy.y);let outer=1.-data[k];
- if(edge>=outer){return vec4f(data[k+2u],data[k+3u],data[k+4u],data[k+5u]);}
- if(edge>=outer-data[k+1u]){return vec4f(data[k+6u],data[k+7u],data[k+8u],data[k+9u]);}
+ let k=${borderStart}u;let xy=abs(2.*v.uv-1.);
+ if(v.layer>0u) {
+   let at=k+select(2u,6u,v.layer==2u);
+   if(data[at+3u]<=.001){discard;}
+   return vec4f(data[at],data[at+1u],data[at+2u],data[at+3u]);
+ }
  let center=max(0.,1.-xy.x/(.05*min(1.,params.y/params.x))-xy.y/.05);
  return vec4f(0,0,0,data[k+10u]*.09375*center);}`,
 };

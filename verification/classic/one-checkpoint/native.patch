@@ -1,0 +1,100 @@
+--- a/src/libprojectM/MilkdropPreset/MilkdropPreset.cpp
++++ b/src/libprojectM/MilkdropPreset/MilkdropPreset.cpp
+@@ -31,6 +31,45 @@
+ #include <iostream>
+ #endif
+ 
++
++#include <cstdio>
++#include <cstdlib>
++static int selectedOrbFrame() {
++    const char* frame = std::getenv("ORB_FRAME");
++    return frame ? std::atoi(frame) : 0;
++}
++#include <CommonCrypto/CommonDigest.h>
++static int sampleFrame;
++static GLint historyDraw;
++static void captureOrb(const std::string& name) {
++    const char* dir = std::getenv("WIDMO_ORB_DRAWS");
++    if (!dir) return;
++    GLint draw, read, buffer;
++    glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &draw);
++    glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &read);
++    if(name=="warp")historyDraw=draw;
++    glBindFramebuffer(GL_READ_FRAMEBUFFER,(name=="previous" || name=="motion" || name=="warp")?draw:historyDraw);
++    glGetIntegerv(GL_READ_BUFFER, &buffer);
++    glReadBuffer(GL_COLOR_ATTACHMENT0);
++    std::vector<unsigned char> bytes(640*400*4);
++    glReadPixels(0,0,640,400,GL_RGBA,GL_UNSIGNED_BYTE,bytes.data());
++    glReadBuffer(buffer);
++    glBindFramebuffer(GL_READ_FRAMEBUFFER,read);
++    if(std::getenv("WIDMO_TRACE_DIGESTS")) {
++        std::vector<unsigned char> flipped(bytes.size());
++        for(int y=0;y<400;y++) std::copy_n(bytes.data()+(399-y)*640*4,640*4,flipped.data()+y*640*4);
++        unsigned char digest[CC_SHA256_DIGEST_LENGTH]; CC_SHA256(flipped.data(),flipped.size(),digest);
++        std::printf("digest %d %s ",sampleFrame,name.c_str()); for(auto b:digest)std::printf("%02x",b);std::puts("");
++        return;
++    }
++    auto path = std::string(dir) + "/" + name + ".rgba";
++    FILE* f = std::fopen(path.c_str(),"wb");
++    if (!f) std::abort();
++    for (int y=399; y>=0; --y)
++        if (std::fwrite(bytes.data()+y*640*4,4,640,f)!=640) std::abort();
++    if (std::fclose(f)) std::abort();
++}
++
+ namespace libprojectM {
+ namespace MilkdropPreset {
+ 
+@@ -97,11 +136,13 @@
+     glViewport(0, 0, renderContext.viewportSizeX, renderContext.viewportSizeY);
+ 
+     m_framebuffer.Bind(m_previousFrameBuffer);
++    static int frame = 0; sampleFrame=++frame; bool trace = std::getenv("WIDMO_TRACE_DIGESTS") ? frame<=selectedOrbFrame() : frame==selectedOrbFrame(); if(trace) captureOrb("previous");
+     // Motion vector field. Drawn to the previous frame texture before warping it.
+     // Only do it after drawing one frame after init or resize.
+     if (!m_isFirstFrame)
+     {
+         m_motionVectors.Draw(m_perFrameContext, m_motionVectorUVMap->Texture());
++    if(trace) captureOrb("motion");
+     }
+ 
+     // y-flip the previous frame and assign the flipped texture as "main"
+@@ -116,6 +157,7 @@
+ 
+     // Draw previous frame image warped via per-pixel mesh and warp shader
+     m_perPixelMesh.Draw(m_state, m_perFrameContext, m_perPixelContext);
++    if(trace) captureOrb("warp");
+ 
+     // Remove the u/v texture from the framebuffer.
+     m_framebuffer.RemoveColorAttachment(m_currentFrameBuffer, 1);
+@@ -128,15 +170,20 @@
+     }
+ 
+     // Draw audio-data-related stuff
++    int shapeId = 0;
+     for (auto& shape : m_customShapes)
+     {
+         shape->Draw();
+-    }
++        if(trace) captureOrb("shape-"+std::to_string(shapeId++));
++    }
++    int waveId = 0;
+     for (auto& wave : m_customWaveforms)
+     {
+         wave->Draw(m_perFrameContext);
++        if(trace) captureOrb("wave-"+std::to_string(waveId++));
+     }
+     m_waveform.Draw(m_perFrameContext);
++    if(trace) captureOrb("wave");
+ 
+     // Done in DrawSprites() in Milkdrop
+     if (*m_perFrameContext.darken_center > 0)
+@@ -144,6 +191,7 @@
+         m_darkenCenter.Draw();
+     }
+     m_border.Draw(m_perFrameContext);
++    if(trace) captureOrb("border");
+ 
+     // Todo: Song title anim would go here
+ 

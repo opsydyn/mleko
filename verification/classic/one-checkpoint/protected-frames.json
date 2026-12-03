@@ -1,0 +1,36 @@
+{
+  "name": "martin - tiling the tube",
+  "sha256": "0feb561573fa97f3172ed715e98efe729fa2bfb7f65a658bdbac2521ddfb6ae1",
+  "frames": {
+    "39": {
+      "mae": 0.0003802083333333333,
+      "changed": 0,
+      "active": [
+        30026,
+        30025
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "60": {
+      "mae": 0.0005924479166666667,
+      "changed": 0,
+      "active": [
+        61403,
+        61401
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "120": {
+      "mae": 0.0009596354166666667,
+      "changed": 0,
+      "active": [
+        65384,
+        65383
+      ],
+      "precision": 0.9999847057384069,
+      "recall": 1
+    }
+  }
+}
