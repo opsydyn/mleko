@@ -20,6 +20,8 @@ Audio owns deck timing and the output-clock crossfader history. The UI owns cont
 
 The DJ can expand the same Program surface with a compact overlay. The deck buttons and crossfader dispatch the existing DJ actions. H hides or restores the controls, and the reveal button stays reachable by touch or keyboard. Leaving fullscreen restores the desk and focus to the entry button. If the browser declines native fullscreen, Disco fills the page viewport. The audience-only fullscreen action remains available beside Disco mode. [Approved design](assets/disco-mode-controls.png)
 
+Open the [interactive mockup](../design/disco-mode/index.html) and press H to switch between the two approved states. [Controls visible](../design/disco-mode/controls-visible.png) · [Controls hidden](../design/disco-mode/controls-hidden.png)
+
 ## Verification
 
 Exercise replacement, cue isolation, fader endpoints, midpoint and reversal, then switch views during playback. Compare the real mixed pixels, captured audio and frame intervals. Record timing and drift with demanding presets at 1080p. The existing single-deck results provide the comparison baseline. [Platter playback](0004-platter-playback.md) · [Effect audio ownership](0006-audio-in-idiomatic-effect.md) · [GPU resources](0007-gpu-packages-rework.md) · [Single-deck measurements](../../verification/audio-sync/LONG-RUN.md)

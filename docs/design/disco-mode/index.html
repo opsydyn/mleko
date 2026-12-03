@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Widmo · Disco mode mockup</title>
+<style>
+:root {color-scheme:dark; --ink:#f3f2ec; --dim:#b4b8b3; --teal:#72ded4; --amber:#f7b867; font:15px/1.3 -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;color:var(--ink);background:#050706}
+* {box-sizing:border-box} body {margin:0} [hidden]{display:none!important}
+button,input {font:inherit} button {cursor:pointer;color:inherit} button:focus-visible,input:focus-visible {outline:3px solid white;outline-offset:4px}
+main {height:100vh;height:100dvh;position:relative;overflow:hidden;background:#030504 url(program.png) center/cover no-repeat}
+header {position:absolute;inset:0 0 auto;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:24px clamp(16px,3vw,48px);background:linear-gradient(#050706ab,transparent)}
+.brand,.actions,.deck,.identity,.mix-label,.switch {display:flex;align-items:center}
+.brand{gap:12px;text-shadow:0 1px 8px black}.brand strong {font-size:23px;font-weight:740;letter-spacing:-1.5px}.brand small{font-size:13px;border-left:1px solid #ffffff57;padding-left:14px;color:#e4e6e1}
+.wave{display:inline-flex;align-items:center;gap:3px}.wave i{width:3px;height:12px;background:#e4e9e4;border-radius:2px}.wave i:nth-child(2){height:21px}.wave i:nth-child(3){height:27px}.wave i:nth-child(4){height:17px}
+.actions {gap:8px}.switch,.back,.enter {border:1px solid #ffffff38;background:#111514eb;color:#ecefea;border-radius:9px;min-height:42px;padding:0 14px;font-size:13px;font-weight:550;box-shadow:0 3px 12px #0004}
+.switch {gap:8px;justify-content:center;min-width:135px}.switch::before{content:"";height:9px;width:13px;border:1px solid currentColor;border-radius:2px;background:linear-gradient(transparent 52%,currentColor 52%,currentColor 66%,transparent 66%)}
+main.collapsed header {justify-content:flex-end;background:none}.collapsed .switch {background:#0a0d0cc9;color:#d8ded8;border-color:#ffffff35}
+.dock {position:absolute;bottom:max(24px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(884px,calc(100% - 44px));display:grid;grid-template-columns:1fr .87fr 1fr;align-items:center;gap:24px;padding:17px 21px;background:linear-gradient(115deg,#202625f2,#111514f2 55%,#211f1cf5);border:1px solid #ffffff30;border-top-color:#ffffff50;border-radius:14px;box-shadow:0 9px 38px #000a,inset 0 1px #ffffff0b}
+.deck {gap:12px;min-width:0}.side {width:42px;height:45px;flex:none;border:1px solid color-mix(in srgb,var(--accent) 43%,transparent);color:var(--accent);border-radius:8px;background:color-mix(in srgb,var(--accent) 8%,#111818);font-weight:700;font-size:15px;line-height:1.15;display:grid;align-content:center;justify-items:center;gap:3px}.symbol {font-size:10px;letter-spacing:1px}
+.deck-info {min-width:0}.identity{font-size:16px;font-weight:620;letter-spacing:-.35px;white-space:nowrap}.meta,.mix-label,.ends {font:11px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace}.meta{margin-top:4px;color:#c1c5c0;white-space:nowrap}.a{--accent:var(--teal)}.b{--accent:var(--amber);justify-content:flex-end}
+.mix {padding:0 20px;border-inline:1px solid #ffffff22}.mix-label{justify-content:space-between;gap:8px;color:#dee1da}.mix-label output{color:var(--dim)}.rail{display:flex;align-items:center;gap:9px}.ends{font-weight:650}.rail .ends:first-child{color:var(--teal)}.rail .ends:last-child{color:var(--amber)}
+input[type=range]{appearance:none;margin:0;width:100%;min-width:0;height:32px;background:transparent;cursor:pointer}input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(90deg,#51968e,#595b52 50%,#b4844b)}input[type=range]::-webkit-slider-thumb{appearance:none;width:14px;height:21px;border-radius:3px;border:1px solid #9b9e95;margin-top:-9px;box-shadow:0 1px 4px #000;background:linear-gradient(90deg,#555a54,#292e2a 45%,#dde1da 45%,#dde1da 55%,#3f443f 55%)}input[type=range]::-moz-range-track{height:4px;background:#71827a}input[type=range]::-moz-range-thumb{height:20px;width:12px;background:#c9cdc6}
+#desk{height:100vh;height:100dvh;background:#101213 url(../../adr/assets/dj-mode-program-mix.png) center/contain no-repeat}.enter {position:absolute;bottom:24px;right:24px;background:#1b2522}
+@media(max-width:660px){header{padding:15px 12px}.brand small{display:none}.actions{gap:5px}.switch,.back{padding:0 8px;font-size:12px}.switch{min-width:104px}.dock{width:calc(100% - 20px);bottom:12px;padding:12px;grid-template-columns:1fr 1fr;gap:10px}.mix{grid-column:1/-1;grid-row:2;border:0;border-top:1px solid #ffffff25;padding:8px 0 0}.side{width:34px}.deck{gap:7px}.meta{font-size:9px}.identity{font-size:14px}}
+</style>
+<main id="program" aria-label="Disco mode">
+<header><div class="brand" id="brand"><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><strong>Widmo</strong><small>Disco mode</small></div>
+<div class="actions"><button class="back" id="back">DJ desk ↗</button><button class="switch" id="toggle" aria-controls="dock" aria-expanded="true" aria-keyshortcuts="H">Hide controls</button></div></header>
+<section class="dock" id="dock" aria-label="Performance controls">
+<div class="deck a"><button class="side" data-deck="A" aria-label="Pause deck A">A<span class="symbol" aria-hidden="true">Ⅱ</span></button><div class="deck-info"><div class="identity">Slipstream</div><div class="meta">128.0 BPM · 02:18</div></div></div>
+<div class="mix"><label class="mix-label" for="fader">Crossfader <output id="balance" for="fader">50 / 50</output></label><div class="rail"><span class="ends" aria-hidden="true">A</span><input id="fader" type="range" min="0" max="100" value="50" aria-valuetext="50% A, 50% B"><span class="ends" aria-hidden="true">B</span></div></div>
+<div class="deck b"><div class="deck-info"><div class="identity">Night Signal</div><div class="meta">128.0 BPM · 00:34</div></div><button class="side" data-deck="B" aria-label="Pause deck B">B<span class="symbol" aria-hidden="true">Ⅱ</span></button></div>
+</section></main>
+<section id="desk" aria-label="DJ desk reference" hidden><button class="enter" id="enter">Enter Disco mode</button></section>
+<script>
+const find=id=>document.getElementById(id);
+const program=find('program'), dock=find('dock'), desk=find('desk'), toggle=find('toggle'), back=find('back'), enter=find('enter'), fader=find('fader');
+function controls(show){
+  dock.hidden=back.hidden=find('brand').hidden=!show;
+  program.classList.toggle('collapsed',!show);
+  toggle.textContent=show?'Hide controls':'Show controls';
+  toggle.setAttribute('aria-expanded',String(show));
+  toggle.focus({preventScroll:true});
+}
+function leave(){program.hidden=true;desk.hidden=false;enter.focus()}
+toggle.onclick=()=>controls(dock.hidden);
+back.onclick=leave;
+enter.onclick=async()=>{desk.hidden=true;program.hidden=false;controls(true);if(!document.fullscreenElement)try{await program.requestFullscreen()}catch{}};
+back.addEventListener('click',()=>{if(document.fullscreenElement)document.exitFullscreen()});
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&!program.hidden)leave()});
+document.addEventListener('keydown',e=>{if(program.hidden||e.altKey||e.ctrlKey||e.metaKey||e.repeat)return;if(e.key.toLowerCase()==='h'){e.preventDefault();controls(dock.hidden)}else if(e.key==='Escape'&&!document.fullscreenElement)leave()});
+fader.oninput=()=>{const b=Number(fader.value);find('balance').value=(100-b)+' / '+b;fader.setAttribute('aria-valuetext',(100-b)+'% A, '+b+'% B')};
+for(const button of document.querySelectorAll('[data-deck]')) button.onclick=()=>{const paused=button.getAttribute('aria-label').startsWith('Pause');button.setAttribute('aria-label',(paused?'Play':'Pause')+' deck '+button.dataset.deck);button.querySelector('.symbol').textContent=paused?'▶':'Ⅱ'};
+</script></html>
