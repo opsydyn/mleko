@@ -1,0 +1,991 @@
+{
+  "nativeVersion": "projectM 4.1.3",
+  "presetRevision": "e03b83e3338d8f1ed6cbcf908c719f249ef24288",
+  "classification": "both-reject-before-render",
+  "observations": [
+    {
+      "name": "Milkdrop-Original/martin - Thinking about you.milk",
+      "sha256": "105bbc02b96d84e02cd4fe46a63a74403467a2d591b620a6040943b9286de0c9",
+      "beatLine": 23,
+      "nativeError": "rejected\t23\t1\tsyntax error, unexpected VAR",
+      "widmoError": "Error: per_frame: Error: Unexpected equation token beat",
+      "originalLoad": {
+        "exit": 2,
+        "frames": []
+      },
+      "joinedLoad": {
+        "exit": 0,
+        "frames": [
+          1,
+          30,
+          60,
+          90,
+          120
+        ]
+      },
+      "controls": [
+        {
+          "mode": "prefix",
+          "matchedFrames": 120,
+          "onsets": 8,
+          "nonzeroK1": 0,
+          "checkpoints": [
+            [
+              1,
+              0.5,
+              0,
+              0,
+              0
+            ],
+            [
+              19,
+              3,
+              0,
+              1,
+              0
+            ],
+            [
+              30,
+              0.5,
+              0,
+              2,
+              0
+            ],
+            [
+              60,
+              0.5,
+              0,
+              4,
+              0
+            ],
+            [
+              90,
+              0.5,
+              1,
+              7,
+              0
+            ],
+            [
+              120,
+              0.5,
+              0,
+              8,
+              0
+            ]
+          ]
+        },
+        {
+          "mode": "joined",
+          "matchedFrames": 120,
+          "onsets": 8,
+          "nonzeroK1": 4,
+          "checkpoints": [
+            [
+              1,
+              0.5,
+              0,
+              0,
+              0
+            ],
+            [
+              19,
+              3,
+              0,
+              1,
+              0
+            ],
+            [
+              30,
+              0.5,
+              0,
+              2,
+              0
+            ],
+            [
+              60,
+              0.5,
+              0,
+              4,
+              0
+            ],
+            [
+              90,
+              0.5,
+              1,
+              7,
+              0
+            ],
+            [
+              120,
+              0.5,
+              0,
+              8,
+              0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Milkdrop-Original/martin - disco mix 1.milk",
+      "sha256": "2a10984a991bf01c4a7188413aa5eaee941165a1f4a6311b6892d25bf7d3be8d",
+      "beatLine": 23,
+      "nativeError": "rejected\t23\t1\tsyntax error, unexpected VAR",
+      "widmoError": "Error: per_frame: Error: Unexpected equation token beat",
+      "originalLoad": {
+        "exit": 2,
+        "frames": []
+      },
+      "joinedLoad": {
+        "exit": 0,
+        "frames": [
+          1,
+          30,
+          60,
+          90,
+          120
+        ]
+      },
+      "controls": [
+        {
+          "mode": "prefix",
+          "matchedFrames": 120,
+          "onsets": 9,
+          "nonzeroK1": 0,
+          "checkpoints": [
+            [
+              1,
+              0.5,
+              0,
+              0,
+              0
+            ],
+            [
+              19,
+              3,
+              0,
+              1,
+              0
+            ],
+            [
+              30,
+              0.5,
+              0,
+              2,
+              0
+            ],
+            [
+              60,
+              0.5,
+              0,
+              4,
+              0
+            ],
+            [
+              90,
+              0.5,
+              1,
+              7,
+              0
+            ],
+            [
+              120,
+              0.5,
+              0,
+              9,
+              0
+            ]
+          ]
+        },
+        {
+          "mode": "joined",
+          "matchedFrames": 120,
+          "onsets": 9,
+          "nonzeroK1": 4,
+          "checkpoints": [
+            [
+              1,
+              0.5,
+              0,
+              0,
+              0
+            ],
+            [
+              19,
+              3,
+              0,
+              1,
+              0
+            ],
+            [
+              30,
+              0.5,
+              0,
+              2,
+              0
+            ],
+            [
+              60,
+              0.5,
+              0,
+              4,
+              0
+            ],
+            [
+              90,
+              0.5,
+              1,
+              7,
+              0
+            ],
+            [
+              120,
+              0.5,
+              0,
+              9,
+              0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Milkdrop-Original/martin - fruit machine.milk",
+      "sha256": "323935343c1167c7d16cb39810dfa0435738493d602b54cf8e373ce87533ac1f",
+      "beatLine": 26,
+      "nativeError": "rejected\t26\t1\tsyntax error, unexpected VAR",
+      "widmoError": "Error: per_frame: Error: Unexpected equation token beat",
+      "originalLoad": {
+        "exit": 2,
+        "frames": []
+      },
+      "joinedLoad": {
+        "exit": 0,
+        "frames": [
+          1,
+          30,
+          60,
+          90,
+          120
+        ]
+      },
+      "controls": [
+        {
+          "mode": "prefix",
+          "matchedFrames": 120,
+          "onsets": 9,
+          "nonzeroK1": 0,
+          "checkpoints": [
+            [
+              1,
+              0.765625,
+              0,
+              0,
+              0
+            ],
+            [
+              19,
+              14.0625,
+              0,
+              1,
+              0
+            ],
+            [
+              30,
+              0.765625,
+              0,
+              2,
+              0
+            ],
+            [
+              60,
+              0.765625,
+              0,
+              4,
+              0
+            ],
+            [
+              90,
+              0.765625,
+              1,
+              7,
+              0
+            ],
+            [
+              120,
+              0.765625,
+              0,
+              1,
+              0
+            ]
+          ]
+        },
+        {
+          "mode": "joined",
+          "matchedFrames": 120,
+          "onsets": 9,
+          "nonzeroK1": 4,
+          "checkpoints": [
+            [
+              1,
+              0.765625,
+              0,
+              0,
+              0
+            ],
+            [
+              19,
+              14.0625,
+              0,
+              1,
+              0
+            ],
+            [
+              30,
+              0.765625,
+              0,
+              2,
+              0
+            ],
+            [
+              60,
+              0.765625,
+              0,
+              4,
+              0
+            ],
+            [
+              90,
+              0.765625,
+              1,
+              7,
+              0
+            ],
+            [
+              120,
+              0.765625,
+              0,
+              1,
+              0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Milkdrop-Original/martin - liquid gold.milk",
+      "sha256": "c0732e6fd749b1c882109200bd2d284ce2ade9a644b8e53da23371f078ab4c31",
+      "beatLine": 23,
+      "nativeError": "rejected\t23\t1\tsyntax error, unexpected VAR",
+      "widmoError": "Error: per_frame: Error: Unexpected equation token beat",
+      "originalLoad": {
+        "exit": 2,
+        "frames": []
+      },
+      "joinedLoad": {
+        "exit": 0,
+        "frames": [
+          1,
+          30,
+          60,
+          90,
+          120
+        ]
+      },
+      "controls": [
+        {
+          "mode": "prefix",
+          "matchedFrames": 120,
+          "onsets": 6,
+          "nonzeroK1": 0,
+          "checkpoints": [
+            [
+              1,
+              0.5,
+              0,
+              0,
+              0
+            ],
+            [
+              19,
+              3,
+              1,
+              1,
+              0
+            ],
+            [
+              30,
+              0.5,
+              0,
+              1,
+              0
+            ],
+            [
+              60,
+              0.5,
+              0,
+              3,
+              0
+            ],
+            [
+              90,
+              0.5,
+              0,
+              0,
+              0
+            ],
+            [
+              120,
+              0.5,
+              0,
+              2,
+              0
+            ]
+          ]
+        },
+        {
+          "mode": "joined",
+          "matchedFrames": 120,
+          "onsets": 6,
+          "nonzeroK1": 3,
+          "checkpoints": [
+            [
+              1,
+              0.5,
+              0,
+              0,
+              0
+            ],
+            [
+              19,
+              3,
+              1,
+              1,
+              0
+            ],
+            [
+              30,
+              0.5,
+              0,
+              1,
+              0
+            ],
+            [
+              60,
+              0.5,
+              0,
+              3,
+              0
+            ],
+            [
+              90,
+              0.5,
+              0,
+              0,
+              0
+            ],
+            [
+              120,
+              0.5,
+              0,
+              2,
+              0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Milkdrop-Original/martin - purple pulsator.milk",
+      "sha256": "483032b16917fcc1ad60fd5d6afbc9ce2e86d973142e9c8e39d03e12673753be",
+      "beatLine": 23,
+      "nativeError": "rejected\t23\t1\tsyntax error, unexpected VAR",
+      "widmoError": "Error: per_frame: Error: Unexpected equation token beat",
+      "originalLoad": {
+        "exit": 2,
+        "frames": []
+      },
+      "joinedLoad": {
+        "exit": 0,
+        "frames": [
+          1,
+          30,
+          60,
+          90,
+          120
+        ]
+      },
+      "controls": [
+        {
+          "mode": "prefix",
+          "matchedFrames": 120,
+          "onsets": 6,
+          "nonzeroK1": 0,
+          "checkpoints": [
+            [
+              1,
+              0.5,
+              0,
+              0,
+              0
+            ],
+            [
+              19,
+              3,
+              1,
+              1,
+              0
+            ],
+            [
+              30,
+              0.5,
+              0,
+              1,
+              0
+            ],
+            [
+              60,
+              0.5,
+              0,
+              3,
+              0
+            ],
+            [
+              90,
+              0.5,
+              0,
+              4,
+              0
+            ],
+            [
+              120,
+              0.5,
+              0,
+              6,
+              0
+            ]
+          ]
+        },
+        {
+          "mode": "joined",
+          "matchedFrames": 120,
+          "onsets": 6,
+          "nonzeroK1": 3,
+          "checkpoints": [
+            [
+              1,
+              0.5,
+              0,
+              0,
+              0
+            ],
+            [
+              19,
+              3,
+              1,
+              1,
+              0
+            ],
+            [
+              30,
+              0.5,
+              0,
+              1,
+              0
+            ],
+            [
+              60,
+              0.5,
+              0,
+              3,
+              0
+            ],
+            [
+              90,
+              0.5,
+              0,
+              4,
+              0
+            ],
+            [
+              120,
+              0.5,
+              0,
+              6,
+              0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Milkdrop-Original/martin - the Dome ps2.milk",
+      "sha256": "93756087e4f5c11d23e39240c9acee14429e0057cd2455a5282df77d3972f16a",
+      "beatLine": 27,
+      "nativeError": "rejected\t27\t1\tsyntax error, unexpected VAR",
+      "widmoError": "Error: per_frame: Error: Unexpected equation token beat",
+      "originalLoad": {
+        "exit": 2,
+        "frames": []
+      },
+      "joinedLoad": {
+        "exit": 0,
+        "frames": [
+          1,
+          30,
+          60,
+          90,
+          120
+        ]
+      },
+      "controls": [
+        {
+          "mode": "prefix",
+          "matchedFrames": 120,
+          "onsets": 8,
+          "nonzeroK1": 0,
+          "checkpoints": [
+            [
+              1,
+              0.765625,
+              0,
+              0,
+              0
+            ],
+            [
+              19,
+              14.0625,
+              0,
+              1,
+              0
+            ],
+            [
+              30,
+              0.765625,
+              0,
+              2,
+              0
+            ],
+            [
+              60,
+              0.765625,
+              0,
+              4,
+              0
+            ],
+            [
+              90,
+              0.765625,
+              1,
+              7,
+              0
+            ],
+            [
+              120,
+              0.765625,
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        {
+          "mode": "joined",
+          "matchedFrames": 120,
+          "onsets": 8,
+          "nonzeroK1": 4,
+          "checkpoints": [
+            [
+              1,
+              0.765625,
+              0,
+              0,
+              0
+            ],
+            [
+              19,
+              14.0625,
+              0,
+              1,
+              0
+            ],
+            [
+              30,
+              0.765625,
+              0,
+              2,
+              0
+            ],
+            [
+              60,
+              0.765625,
+              0,
+              4,
+              0
+            ],
+            [
+              90,
+              0.765625,
+              1,
+              7,
+              0
+            ],
+            [
+              120,
+              0.765625,
+              0,
+              0,
+              0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Milkdrop-Original/martin - the Dome ps3.milk",
+      "sha256": "e8efe8f033e9ca762be0b5cc3ecc3111ad18b5fad4deda80d2d8793520d6e75f",
+      "beatLine": 27,
+      "nativeError": "rejected\t27\t1\tsyntax error, unexpected VAR",
+      "widmoError": "Error: per_frame: Error: Unexpected equation token beat",
+      "originalLoad": {
+        "exit": 2,
+        "frames": []
+      },
+      "joinedLoad": {
+        "exit": 0,
+        "frames": [
+          1,
+          30,
+          60,
+          90,
+          120
+        ]
+      },
+      "controls": [
+        {
+          "mode": "prefix",
+          "matchedFrames": 120,
+          "onsets": 8,
+          "nonzeroK1": 0,
+          "checkpoints": [
+            [
+              1,
+              0.765625,
+              0,
+              0,
+              0
+            ],
+            [
+              19,
+              14.0625,
+              0,
+              1,
+              0
+            ],
+            [
+              30,
+              0.765625,
+              0,
+              2,
+              0
+            ],
+            [
+              60,
+              0.765625,
+              0,
+              4,
+              0
+            ],
+            [
+              90,
+              0.765625,
+              1,
+              7,
+              0
+            ],
+            [
+              120,
+              0.765625,
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        {
+          "mode": "joined",
+          "matchedFrames": 120,
+          "onsets": 8,
+          "nonzeroK1": 4,
+          "checkpoints": [
+            [
+              1,
+              0.765625,
+              0,
+              0,
+              0
+            ],
+            [
+              19,
+              14.0625,
+              0,
+              1,
+              0
+            ],
+            [
+              30,
+              0.765625,
+              0,
+              2,
+              0
+            ],
+            [
+              60,
+              0.765625,
+              0,
+              4,
+              0
+            ],
+            [
+              90,
+              0.765625,
+              1,
+              7,
+              0
+            ],
+            [
+              120,
+              0.765625,
+              0,
+              0,
+              0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Milkdrop-Original/martin - the forge of Isengard.milk",
+      "sha256": "1cf9b8733a73194a4e5449a3b7f483958746aca3fa7efd4daff5f7ec09c0b76c",
+      "beatLine": 23,
+      "nativeError": "rejected\t23\t1\tsyntax error, unexpected VAR",
+      "widmoError": "Error: per_frame: Error: Unexpected equation token beat",
+      "originalLoad": {
+        "exit": 2,
+        "frames": []
+      },
+      "joinedLoad": {
+        "exit": 0,
+        "frames": [
+          1,
+          30,
+          60,
+          90,
+          120
+        ]
+      },
+      "controls": [
+        {
+          "mode": "prefix",
+          "matchedFrames": 120,
+          "onsets": 3,
+          "nonzeroK1": 0,
+          "checkpoints": [
+            [
+              1,
+              0.5,
+              0,
+              0,
+              0
+            ],
+            [
+              19,
+              3,
+              0,
+              0,
+              0
+            ],
+            [
+              30,
+              0.5,
+              0,
+              0,
+              0
+            ],
+            [
+              60,
+              0.5,
+              0,
+              1,
+              0
+            ],
+            [
+              90,
+              0.5,
+              0,
+              2,
+              0
+            ],
+            [
+              120,
+              0.5,
+              0,
+              3,
+              0
+            ]
+          ]
+        },
+        {
+          "mode": "joined",
+          "matchedFrames": 120,
+          "onsets": 3,
+          "nonzeroK1": 1,
+          "checkpoints": [
+            [
+              1,
+              0.5,
+              0,
+              0,
+              0
+            ],
+            [
+              19,
+              3,
+              0,
+              0,
+              0
+            ],
+            [
+              30,
+              0.5,
+              0,
+              0,
+              0
+            ],
+            [
+              60,
+              0.5,
+              0,
+              1,
+              0
+            ],
+            [
+              90,
+              0.5,
+              0,
+              2,
+              0
+            ],
+            [
+              120,
+              0.5,
+              0,
+              3,
+              0
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -15,6 +15,22 @@ describe("programmable preset equations", () => {
     expect(state.q1).toBeCloseTo(0.1);
     expect(state.a).toBe(0.75);
   });
+  it("preserves a token boundary between numbered frame equations", () => {
+    const preset = [
+      "PSVERSION_COMP=2",
+      "[preset00]",
+      "per_frame_1=is_beat=7;beat=3;q1=is_",
+      "per_frame_2=beat*2;",
+      "comp_1=`shader_body {ret=q1;}",
+    ].join("\n");
+    expect(() => importMilk(preset)).toThrow("Unexpected equation token beat");
+    const joined = programmableMilk(
+      preset.replace("is_\nper_frame_2=beat", "is_beat\nper_frame_2="),
+    );
+    const storage = new Float32Array(joined.input.storageFloats);
+    joined.input.fill(0, 640, 400, new Float32Array(joined.input.uniformFloats ?? 16), storage);
+    expect(storage[0]).toBe(14);
+  });
   it("rejects unsupported calls and host language syntax", () => {
     for (const s of ["x=window.open(1)", "x=constructor(3)", "for(;;){}"])
       expect(() => compileEquations(s)).toThrow();

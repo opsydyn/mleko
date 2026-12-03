@@ -1,5 +1,7 @@
 # Original MilkDrop preset compatibility
 
+Eight of the 80 Widmo import failures also fail to load in projectM 4.1.3. Both parsers reject the token after a numbered entry splits the identifier is_beat. All eight single-boundary control copies rendered natively through frame 120. The visual totals remain **384 matched, 88 divergent and 80 import failures**. [Native rejection ledger and register controls](beat-equations/RESULTS.md) · [Machine-readable outcomes](beat-equations/outcomes.json)
+
 Multi-image shader bindings admitted six originals. Five match at all five checkpoints. The full replay of all 472 imports preserved the measurements for every previous import. Across 552 originals, **384 match, 88 render with differences and 80 fail import**. [Three-image controls and lifecycle evidence](multi-images/RESULTS.md) · [Current corpus ledger](multi-images/corpus.json)
 
 Opaque-black missing images, 1×1 texture sizes and explicit-level blur reads admitted ten originals. Eight matched all five checkpoints. All 146 previously imported originals affected by the shader change reproduced their prior measurements. Across 552 originals, **379 match, 87 render with differences and 86 fail import**. [Native alpha control and replay](missing-images/RESULTS.md) · [Missing-image corpus ledger](missing-images/corpus.json)
