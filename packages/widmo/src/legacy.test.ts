@@ -633,3 +633,36 @@ it("loads inverse viewport aspects in frame EEL and direct aspects in pixel EEL"
     ]);
   }
 });
+
+it("matches the pinned EEL scanner for single ampersand", () => {
+  const source = readFileSync(
+    new URL("../../../verification/fixtures/eel-ampersand.milk", import.meta.url),
+    "utf8",
+  );
+  const { input } = programmableMilk(source);
+  const values = new Float32Array(input.storageFloats);
+  input.fill(0, 640, 400, new Float32Array(4), values);
+  expect(Array.from(values.subarray(0, 6))).toEqual([1, -1, 0, 2, 2, 0]);
+  expect(() => compileEquations("x=1&&2;")).toThrow();
+});
+
+it("accepts inclusive fixed shader loops and rejects unproven increments or bounds", () => {
+  const compile = (body: string) => translateShader("shader_body {" + body + "}").body;
+  expect(compile("int limit=3;float i=0;while(i<=limit){ret+=i/limit;i++;}")).toContain("while");
+  for (const body of [
+    "int limit=3;float i=0;while(i<=limit){ret+=i;}",
+    "float limit=q1;float i=0;while(i<=limit){ret+=i;i++;}",
+    "int limit=3;float i=0;while(i<=limit){limit+=1;ret+=i;i++;}",
+    "int limit=3;float i=0;while(i<=limit){i=0;ret+=i;i++;}",
+    "int limit=1000000;float i=0;while(i<=limit){ret+=i;i++;}",
+  ])
+    expect(() => compile(body)).toThrow();
+});
+
+it("invalidates an outer loop limit when shadowed by a dynamic declaration", () => {
+  expect(() =>
+    translateShader(
+      "float lim; shader_body {lim=3; float lim=q1; float i=0; while(i<=lim){ret+=i;i++;}}",
+    ),
+  ).toThrow("loop bounds");
+});

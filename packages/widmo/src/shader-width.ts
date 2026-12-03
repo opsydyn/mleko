@@ -5,9 +5,11 @@ interface Value {
   readonly code: string;
   readonly width: number;
   readonly matrix?: boolean;
+  readonly integer?: boolean;
 }
 
 export function truncate(value: Value, width: number): string {
+  if (value.integer) return "f32(" + value.code + ")";
   return value.width > width ? "(" + value.code + ")." + "xyzw".slice(0, width) : value.code;
 }
 
@@ -27,17 +29,27 @@ export function resolveExpression(
   tokens: readonly string[],
   variables: ReadonlyMap<string, number>,
   matrices: ReadonlySet<string>,
+  integers: ReadonlySet<string>,
 ): Value {
   let index = 0;
+  const typedIntegers = integers.size > 0 || tokens.includes("i32");
   function call(name: string): Value {
     const args: Value[] = [];
     while (index < tokens.length && tokens[index] !== ")") {
-      args.push(expression());
+      const argument = expression();
+      args.push(
+        argument.integer && name !== "i32" ? { code: truncate(argument, 1), width: 1 } : argument,
+      );
       if (tokens[index] !== ",") break;
       index++;
       if (tokens[index] === ")") throw new Error("Expected shader argument");
     }
     close();
+    if (name === "i32") {
+      if (args.length !== 1 || args[0]!.width !== 1)
+        throw new Error("Expected scalar integer cast");
+      return { code: "i32(" + args[0]!.code + ")", width: 1, integer: true };
+    }
     if (name === "sampleVolume" && (args.length !== 1 || args[0]!.width < 3 || args[0]!.matrix))
       throw new Error("Volume sampling requires three coordinates");
     if (name === "matrix2") {
@@ -65,6 +77,8 @@ export function resolveExpression(
     if (args.some((a) => a.matrix)) throw new Error("Unsupported matrix argument");
     if ((name === "sign" || name === "log") && args.length !== 1)
       throw new Error(name + " expects one shader argument");
+    if (name === "normalize" && args.length === 1 && args[0]!.width === 1)
+      return { code: "select(-1.0,1.0," + args[0]!.code + " >= 0.0)", width: 1 };
     if (name === "tan" && args.length !== 1)
       throw new Error("tan expects one scalar or vector argument");
     if (name === "lum") {
@@ -107,6 +121,12 @@ export function resolveExpression(
         ? "vec" + width + "f(" + a.code + ")"
         : a.code;
     });
+    // Native GLSL on the reference device returns the high bound for a reversed literal pair.
+    if (
+      name === "clamp" &&
+      Number(args[1]!.code.replaceAll(" ", "")) > Number(args[2]!.code.replaceAll(" ", ""))
+    )
+      return { code: "min(max(" + values[0] + "," + values[1] + ")," + values[2] + ")", width };
     return { code: name + " ( " + values.join(" , ") + " )", width };
   }
   function close() {
@@ -133,7 +153,8 @@ export function resolveExpression(
       const name = token.startsWith("m_") ? token.slice(2) : "";
       value = {
         matrix: matrices.has(name),
-        code: token,
+        integer: typedIntegers && (integers.has(name) || /^\d+$/.test(token)),
+        code: typedIntegers && /^\d+$/.test(token) ? "i32(" + token + ")" : token,
         width: variables.get(name) ?? uniformWidths.get(name) ?? 1,
       };
     }
@@ -160,7 +181,10 @@ export function resolveExpression(
         throw new Error("Invalid shader swizzle");
       if (value.width === 1 && /^(?:x+|r+)$/.test(mask)) {
         if (mask.length > 1)
-          value = { code: "vec" + mask.length + "f(" + value.code + ")", width: mask.length };
+          value = {
+            code: "vec" + mask.length + "f(" + truncate(value, 1) + ")",
+            width: mask.length,
+          };
       } else {
         value = { code: value.code + " . " + mask, width: mask.length };
       }
@@ -172,7 +196,17 @@ export function resolveExpression(
     let left = operand();
     while (index < tokens.length) {
       const op = tokens[index]!;
-      const precedence = op === "*" || op === "/" ? 2 : op === "+" || op === "-" ? 1 : 0;
+      const comparison = ["<", ">", "<=", ">=", "==", "!="].includes(op);
+      const precedence =
+        op === "*" || op === "/" || op === "%"
+          ? 4
+          : op === "+" || op === "-"
+            ? 3
+            : op === "==" || op === "!="
+              ? 1
+              : comparison
+                ? 2
+                : 0;
       if (precedence < minPrecedence) break;
       index++;
       const right = expression(precedence + 1);
@@ -182,7 +216,19 @@ export function resolveExpression(
         left.width === 1 || right.width === 1
           ? Math.max(left.width, right.width)
           : Math.min(left.width, right.width);
-      left = { code: truncate(left, width) + " " + op + " " + truncate(right, width), width };
+      const integer = Boolean(left.integer && right.integer);
+      let a = integer ? left.code : truncate(left, width);
+      let b = integer ? right.code : truncate(right, width);
+      if (comparison && width > 1) {
+        if (left.width === 1) a = "vec" + width + "f(" + a + ")";
+        if (right.width === 1) b = "vec" + width + "f(" + b + ")";
+      }
+      const code = a + " " + op + " " + b;
+      if (comparison) {
+        const zero = width === 1 ? "0.0" : "vec" + width + "f(0.0)";
+        const one = width === 1 ? "1.0" : "vec" + width + "f(1.0)";
+        left = { code: "select(" + zero + "," + one + "," + code + ")", width };
+      } else left = { code, width, integer };
     }
     return left;
   }

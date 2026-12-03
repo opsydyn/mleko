@@ -611,6 +611,7 @@ const manifest = process.env.WIDMO_MILK_CORPUS;
     ["collapsed-blur-ranges", "custom-blur-ranges/collapsed"],
     ["custom-blur-ranges", "custom-blur-ranges"],
     ["shader-tan", "shader-tan"],
+    ["bounded-loop-types", "loops-and/fixture"],
     ["echo-circle", "circle"],
     ["vector-grid", "vectors"],
     ["blur-pyramid", "blur-levels"],

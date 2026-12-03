@@ -1,0 +1,112 @@
+{
+  "nativeVersion": "projectM 4.1.3",
+  "hardware": "Apple M4 Pro",
+  "resolution": [
+    640,
+    400
+  ],
+  "originals": [
+    {
+      "name": "Goody + martin - crystal palace - Aqua Lumens",
+      "presetSHA256": "bc5536b1f6e1df923dbe12c74580f62e4b2ed5df3e4164e933bbd591d7846a5d",
+      "counterType": "float",
+      "start": 0,
+      "boundType": "int",
+      "bound": 14,
+      "inclusiveIterations": 15,
+      "comparison": "while ((n <= float (anz))) {",
+      "angleExpression": "(ang2 = ((mult0(float(6.28),n) / float (anz)) + (_qh).y));",
+      "glslSHA256": "a06ccad80a1a536b11dc2dfc32d19a939da572488a28c9270cd5264698f5dc9e"
+    },
+    {
+      "name": "martin - crystal palace",
+      "presetSHA256": "a4ac6d1ae2030cfd5ef77f7617781ce560bddd7dede48fb51dc495bb82917a6c",
+      "counterType": "float",
+      "start": 0,
+      "boundType": "int",
+      "bound": 3,
+      "inclusiveIterations": 4,
+      "comparison": "while ((n <= float (anz))) {",
+      "angleExpression": "(ang2 = ((mult0(float(6.28),n) / float (anz)) + (_qh).y));",
+      "glslSHA256": "a7a69f9b8aecb484a484cd13c03c2e58f7ec6360af191c81b298dc74b4541074"
+    },
+    {
+      "name": "martin - gentle happiness",
+      "presetSHA256": "9d7a2b7161568152cd95cfa00d35f0be08596dfb3187c855a6fcb34fdfdae4f2",
+      "counterType": "int",
+      "start": 0,
+      "boundType": "int",
+      "bound": 6,
+      "inclusiveIterations": 7,
+      "comparison": "while ((n <= anz)) {",
+      "angleExpression": "(ang2 = (mult0(float(6.28),float (n)) / float (anz)));",
+      "glslSHA256": "b3ed47739f9a55ef03eb683068b0e46be91e897aecddf48f931abdc6c03ed6da"
+    }
+  ],
+  "eelRegisters": [
+    1.0,
+    -1.0,
+    0.0,
+    2.0,
+    2.0,
+    0.0
+  ],
+  "eelFrames": 120,
+  "nativeLoopFixtureRGB": [
+    64,
+    128,
+    128
+  ],
+  "fixtureFrames": {
+    "1": {
+      "mae": 0,
+      "changed": 0,
+      "active": [
+        223744,
+        223744
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "30": {
+      "mae": 0,
+      "changed": 0,
+      "active": [
+        223744,
+        223744
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "60": {
+      "mae": 0,
+      "changed": 0,
+      "active": [
+        223744,
+        223744
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "90": {
+      "mae": 0,
+      "changed": 0,
+      "active": [
+        223744,
+        223744
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "120": {
+      "mae": 0,
+      "changed": 0,
+      "active": [
+        223744,
+        223744
+      ],
+      "precision": 1,
+      "recall": 1
+    }
+  }
+}

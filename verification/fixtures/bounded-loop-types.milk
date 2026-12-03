@@ -1,0 +1,13 @@
+MILKDROP_PRESET_VERSION=201
+PSVERSION_COMP=2
+[preset00]
+comp_1=`shader_body {
+comp_2=`int limit=3;
+comp_3=`int i=0;
+comp_4=`float sums=0;
+comp_5=`while(i<=limit){sums+=i/limit;i++;}
+comp_6=`float j=0;
+comp_7=`float fractions=0;
+comp_8=`while(j<=limit){fractions+=j/limit;j++;}
+comp_9=`ret=float3(sums*.25,fractions*.25,j*.125);
+comp_10=`}

@@ -1,6 +1,8 @@
 # Original MilkDrop preset compatibility
 
-Matching the fixed FFT window corrected all five controlled rotation mismatches. Four of the five originals pass every checkpoint. Replaying all 411 importable originals gained 46 passing checkpoints and lost 0. Across 552 originals, **342 match, 69 render with differences and 141 fail import**. [Frame Q traces and GPU evidence](rotation-q/RESULTS.md) · [Current corpus ledger](rotation-q/corpus.json)
+Counted shader loops, scalar integer arithmetic, shader comparisons and projectM’s single-ampersand EEL behavior admitted 45 originals. Replaying all 456 imports yielded **371 matches, 85 rendered divergences and 96 import errors**. Every previously passing checkpoint held. [Native controls and cohort results](loops-and/RESULTS.md) · [Current corpus ledger](loops-and/corpus.json)
+
+Matching the fixed FFT window corrected all five controlled rotation mismatches. Four of the five originals pass every checkpoint. Replaying all 411 importable originals gained 46 passing checkpoints and lost 0. Across 552 originals, **342 match, 69 render with differences and 141 fail import**. [Frame Q traces and GPU evidence](rotation-q/RESULTS.md) · [Rotation batch ledger](rotation-q/corpus.json)
 
 Correcting the viewport aspect supplied to frame equations recovered seven five-checkpoint matches. The 28-original replay gained 29 passing checkpoints and lost zero. The corpus now has **320 matches, 91 rendered divergences and 141 import errors**. [Fixed-texture warp measurements](warp-aspect/RESULTS.md) · [Aspect batch ledger](warp-aspect/corpus.json)
 

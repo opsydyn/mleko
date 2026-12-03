@@ -1,0 +1,962 @@
+[
+  {
+    "group": "other",
+    "name": "Milkdrop-Original/Flexi + Martin - astral projection.milk",
+    "sha256": "143ba8bdab376631465bc5e404b19efae99a2ed121943654a6c55edb4c35d765",
+    "status": "diverged",
+    "passingFrames": [],
+    "previousDiagnostic": "Unsupported shader statement int mask = (c.y>0)",
+    "nextDiagnostic": null,
+    "nativeFramesWithSpatialVariation": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "group": "other",
+    "name": "Milkdrop-Original/Flexi + Martin - dive.milk",
+    "sha256": "54a9e58320ba8cd2f402aaa4a25cd93c226164049af2c49e7466d3a78868bfc7",
+    "status": "diverged",
+    "passingFrames": [],
+    "previousDiagnostic": "Unsupported shader statement int mask = (c.y>0)",
+    "nextDiagnostic": null,
+    "nativeFramesWithSpatialVariation": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "group": "other",
+    "name": "Milkdrop-Original/Flexi - Milkcore [Martin's ripple on water insertion].milk",
+    "sha256": "020a7b5d7c09d9d688138abc7cbc97165186149560719a61848272cce4bad6c4",
+    "status": "matched",
+    "passingFrames": [
+      "1",
+      "30",
+      "60",
+      "90",
+      "120"
+    ],
+    "previousDiagnostic": "Unsupported shader statement int mask = (c.y>0)",
+    "nextDiagnostic": null,
+    "nativeFramesWithSpatialVariation": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "group": "other",
+    "name": "Milkdrop-Original/martin - disco mix 2.milk",
+    "sha256": "3ed01367698e28cbe945e1b5dce22fc54026503b139617d2168a164ab96802fa",
+    "status": "matched",
+    "passingFrames": [
+      "1",
+      "30",
+      "60",
+      "90",
+      "120"
+    ],
+    "previousDiagnostic": "Unsupported shader symbol <",
+    "nextDiagnostic": null,
+    "nativeFramesWithSpatialVariation": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "group": "other",
+    "name": "Milkdrop-Original/martin - electric pool.milk",
+    "sha256": "7ddfa27a0f9c15376d7e02e09ea1045002206e64af189d42d3ef8e326aeace8e",
+    "status": "matched",
+    "passingFrames": [
+      "1",
+      "30",
+      "60",
+      "90",
+      "120"
+    ],
+    "previousDiagnostic": "Unsupported shader symbol %",
+    "nextDiagnostic": null,
+    "nativeFramesWithSpatialVariation": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "group": "other",
+    "name": "Milkdrop-Original/martin - gate to moria.milk",
+    "sha256": "3fa6d020c301b86408f7ef57e5a31b83b81d002ccdedbdf54435d343b90d8554",
+    "status": "diverged",
+    "passingFrames": [
+      "1",
+      "30"
+    ],
+    "previousDiagnostic": "Unsupported shader symbol >",
+    "nextDiagnostic": null,
+    "nativeFramesWithSpatialVariation": [
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "group": "other",
+    "name": "Milkdrop-Original/martin - golden mirror.milk",
+    "sha256": "2747737feb4e5cd7d9172443b317af484d6d4979c3afeaec2552d588676e88f5",
+    "status": "diverged",
+    "passingFrames": [],
+    "previousDiagnostic": "Unsupported shader symbol >",
+    "nextDiagnostic": null,
+    "nativeFramesWithSpatialVariation": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "group": "other",
+    "name": "Milkdrop-Original/martin - hardcore mix 2.milk",
+    "sha256": "be795675564399b296f34becd0be9b100ad4d305aa88ba9121f6d608e0c6c214",
+    "status": "matched",
+    "passingFrames": [
+      "1",
+      "30",
+      "60",
+      "90",
+      "120"
+    ],
+    "previousDiagnostic": "Unsupported shader symbol >",
+    "nextDiagnostic": null,
+    "nativeFramesWithSpatialVariation": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "group": "other",
+    "name": "Milkdrop-Original/martin - pendulum in brass ps3.milk",
+    "sha256": "63be49bcfa5d33bcd674d017c35a9f0992a15d93b5af543c0dfaff3568e9b1be",
+    "status": "diverged",
+    "passingFrames": [],
+    "previousDiagnostic": "Unsupported shader symbol >",
+    "nextDiagnostic": null,
+    "nativeFramesWithSpatialVariation": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "group": "loop",
+    "name": "Milkdrop-Original/Goody + martin - crystal palace - Aqua Lumens.milk",
+    "sha256": "bc5536b1f6e1df923dbe12c74580f62e4b2ed5df3e4164e933bbd591d7846a5d",
+    "status": "diverged",
+    "passingFrames": [],
+    "previousDiagnostic": "Unsupported shader symbol <",
+    "nextDiagnostic": null,
+    "nativeFramesWithSpatialVariation": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "group": "loop",
+    "name": "Milkdrop-Original/Goody + martin - crystal palace - Ocular Anima.milk",
+    "sha256": "fa9e169483c8c32bf1e4c4b697ac198f38f81d0bd29ea9079ee4d93c549ef622",
+    "status": "diverged",
+    "passingFrames": [],
+    "previousDiagnostic": "Unsupported shader symbol <",
+    "nextDiagnostic": null,
+    "nativeFramesWithSpatialVariation": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "group": "loop",
+    "name": "Milkdrop-Original/Stahlregen & aderrasi + martin + rocke + rovastar - Charmed Spun Sugar.milk",
+    "sha256": "3c5b40e0aa300fc0565834906dced4921307c5ff75722bd6c641be1931ca0918",
+    "status": "matched",
+    "passingFrames": [
+      "1",
+      "30",
+      "60",
+      "90",
+      "120"
+    ],
+    "previousDiagnostic": "Unsupported shader statement int anz = 5",
+    "nextDiagnostic": null,
+    "nativeFramesWithSpatialVariation": [
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "group": "loop",
+    "name": "Milkdrop-Original/Stahlregen & fishbrain + geiss + martin  - Flowercraft.milk",
+    "sha256": "1ece2c78422aef632f60ed76ace9692bbb6677eb3f8ac059c1ac87eb01df0763",
+    "status": "matched",
+    "passingFrames": [
+      "1",
+      "30",
+      "60",
+      "90",
+      "120"
+    ],
+    "previousDiagnostic": "Unsupported shader statement int anz = 5",
+    "nextDiagnostic": null,
+    "nativeFramesWithSpatialVariation": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "group": "loop",
+    "name": "Milkdrop-Original/martin - axon3.milk",
+    "sha256": "b721e6b68604f59dfb40ba55ca70e2dc83ec67d83e7d37f2675fef625592afcf",
+    "status": "diverged",
+    "passingFrames": [],
+    "previousDiagnostic": "Unsupported shader statement int anz = 3",
+    "nextDiagnostic": null,
+    "nativeFramesWithSpatialVariation": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "group": "loop",
+    "name": "Milkdrop-Original/martin - crystal palace.milk",
+    "sha256": "a4ac6d1ae2030cfd5ef77f7617781ce560bddd7dede48fb51dc495bb82917a6c",
+    "status": "diverged",
+    "passingFrames": [],
+    "previousDiagnostic": "Unsupported shader symbol >",
+    "nextDiagnostic": null,
+    "nativeFramesWithSpatialVariation": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "group": "loop",
+    "name": "Milkdrop-Original/martin - dark galaxy.milk",
+    "sha256": "199d60dab816ee3dbef431ad62c4512a5408228ba5f345ae21184a114551dfd2",
+    "status": "matched",
+    "passingFrames": [
+      "1",
+      "30",
+      "60",
+      "90",
+      "120"
+    ],
+    "previousDiagnostic": "Unsupported shader block while (n <= anz)",
+    "nextDiagnostic": null,
+    "nativeFramesWithSpatialVariation": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "group": "loop",
+    "name": "Milkdrop-Original/martin - dont drink and drive (police mix).milk",
+    "sha256": "72263b752ecf97b75b1e3640ae685f9eb6b0926edfa2b09a0ed2580a285e2f7c",
+    "status": "matched",
+    "passingFrames": [
+      "1",
+      "30",
+      "60",
+      "90",
+      "120"
+    ],
+    "previousDiagnostic": "Unsupported shader statement int anz = 4",
+    "nextDiagnostic": null,
+    "nativeFramesWithSpatialVariation": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "group": "loop",
+    "name": "Milkdrop-Original/martin - foggy notion.milk",
+    "sha256": "6ff83ccd0bd725b8f2c12e02e35919f57356900e2835de9f1dcba8a5ed4c7b3f",
+    "status": "matched",
+    "passingFrames": [
+      "1",
+      "30",
+      "60",
+      "90",
+      "120"
+    ],
+    "previousDiagnostic": "Unsupported shader statement int anz = 2",
+    "nextDiagnostic": null,
+    "nativeFramesWithSpatialVariation": [
+      1,
+      30,
+      60,
+      120
+    ]
+  },
+  {
+    "group": "loop",
+    "name": "Milkdrop-Original/martin - fruit machine.milk",
+    "sha256": "323935343c1167c7d16cb39810dfa0435738493d602b54cf8e373ce87533ac1f",
+    "status": "import-error",
+    "passingFrames": [],
+    "previousDiagnostic": "Unsupported shader block while (n <= anz)",
+    "nextDiagnostic": "per_frame: Error: Unexpected equation token beat",
+    "nativeFramesWithSpatialVariation": null
+  },
+  {
+    "group": "loop",
+    "name": "Milkdrop-Original/martin - gentle happiness.milk",
+    "sha256": "9d7a2b7161568152cd95cfa00d35f0be08596dfb3187c855a6fcb34fdfdae4f2",
+    "status": "import-error",
+    "passingFrames": [],
+    "previousDiagnostic": "Unsupported shader statement int2 k1 = (texsize.xy*uv)%2",
+    "nextDiagnostic": "Unsupported shader statement int2 k1 = (texsize.xy*uv)%2",
+    "nativeFramesWithSpatialVariation": null
+  },
+  {
+    "group": "loop",
+    "name": "Milkdrop-Original/martin - ghost city.milk",
+    "sha256": "09c95df1874187bed91d1f7d2ddbc46285ae9fe887335b01c09bda6005e0decb",
+    "status": "import-error",
+    "passingFrames": [],
+    "previousDiagnostic": "Unsupported shader symbol >",
+    "nextDiagnostic": "Duplicate shader variable uv3",
+    "nativeFramesWithSpatialVariation": null
+  },
+  {
+    "group": "loop",
+    "name": "Milkdrop-Original/martin - girlie affairs.milk",
+    "sha256": "323e1fca1795c6d49f147ff42d4f1a7dde829bc1ca4e6f9012cfb78fdc677c3d",
+    "status": "diverged",
+    "passingFrames": [
+      "1",
+      "30",
+      "90",
+      "120"
+    ],
+    "previousDiagnostic": "Unsupported shader statement int anz = 6",
+    "nextDiagnostic": null,
+    "nativeFramesWithSpatialVariation": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "group": "loop",
+    "name": "Milkdrop-Original/martin - jellyfish dance.milk",
+    "sha256": "a9d704b852643bf6d784b447a3ec451c62c6b5ca16bf0b59c990e80bc0dfad35",
+    "status": "import-error",
+    "passingFrames": [],
+    "previousDiagnostic": "Unsupported shader declaration ",
+    "nextDiagnostic": "Unsupported shader declaration ",
+    "nativeFramesWithSpatialVariation": null
+  },
+  {
+    "group": "loop",
+    "name": "Milkdrop-Original/martin - ludicrous speed.milk",
+    "sha256": "dc42cab5b68c1a7a9ef519b3f6ef4306b8477785d142d27d0a6359ad51be185e",
+    "status": "matched",
+    "passingFrames": [
+      "1",
+      "30",
+      "60",
+      "90",
+      "120"
+    ],
+    "previousDiagnostic": "Unsupported shader statement int k2 = int(q29)",
+    "nextDiagnostic": null,
+    "nativeFramesWithSpatialVariation": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "group": "loop",
+    "name": "Milkdrop-Original/martin - moonlight splash.milk",
+    "sha256": "264c456ae4c7348ada1b130434f3537fe46ab6a2c9dd647e9d46ec506781d7d4",
+    "status": "diverged",
+    "passingFrames": [
+      "1"
+    ],
+    "previousDiagnostic": "Unsupported shader statement int anz = 4",
+    "nextDiagnostic": null,
+    "nativeFramesWithSpatialVariation": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "group": "loop",
+    "name": "Milkdrop-Original/martin - move this body.milk",
+    "sha256": "b5135b51d6234a0e7db6bd1c1022acdd20052ba0fc472b43f2ee41ecddcb3d69",
+    "status": "matched",
+    "passingFrames": [
+      "1",
+      "30",
+      "60",
+      "90",
+      "120"
+    ],
+    "previousDiagnostic": "Unsupported shader block while (n <= anz)",
+    "nextDiagnostic": null,
+    "nativeFramesWithSpatialVariation": [
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "group": "loop",
+    "name": "Milkdrop-Original/martin - mucus cervix.milk",
+    "sha256": "79e40c21a5a5c8a3da7bad83c9d899ee1958e0288d09e13c75b8c622b2c916c1",
+    "status": "diverged",
+    "passingFrames": [
+      "1"
+    ],
+    "previousDiagnostic": "Unsupported shader block while (n <= anz)",
+    "nextDiagnostic": null,
+    "nativeFramesWithSpatialVariation": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "group": "loop",
+    "name": "Milkdrop-Original/martin - no religion.milk",
+    "sha256": "aa59948ddeb2971ea36fd5f53189e3606c70b429d0ea884c0efc8c851a6a370e",
+    "status": "import-error",
+    "passingFrames": [],
+    "previousDiagnostic": "Multiple named images in one shader are unsupported",
+    "nextDiagnostic": "Multiple named images in one shader are unsupported",
+    "nativeFramesWithSpatialVariation": null
+  },
+  {
+    "group": "loop",
+    "name": "Milkdrop-Original/martin - satellite view.milk",
+    "sha256": "d77a19f01e9dfc7287e3bcce285d43c0f67be8015fb2e57882a1430dfa3f1afe",
+    "status": "matched",
+    "passingFrames": [
+      "1",
+      "30",
+      "60",
+      "90",
+      "120"
+    ],
+    "previousDiagnostic": "Unsupported shader block while (n <= anz)",
+    "nextDiagnostic": null,
+    "nativeFramesWithSpatialVariation": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "group": "loop",
+    "name": "Milkdrop-Original/martin - sparky caleidoscope.milk",
+    "sha256": "64f944e3688e8e3714b1ef904e91b8c301af7a85356d629db5d5ffaa3d217080",
+    "status": "import-error",
+    "passingFrames": [],
+    "previousDiagnostic": "Unsupported shader declaration float2x2 rota = float2x2(.7,.7,-.7,.7)",
+    "nextDiagnostic": "Unsupported shader declaration float2x2 rota = float2x2(.7,.7,-.7,.7)",
+    "nativeFramesWithSpatialVariation": null
+  },
+  {
+    "group": "loop",
+    "name": "Milkdrop-Original/martin - this beautiful planet.milk",
+    "sha256": "95f55c8134d4c7e39bf53c1c3dba96fd83ed8c5780fcd1b3b51a1b500abb1ea6",
+    "status": "matched",
+    "passingFrames": [
+      "1",
+      "30",
+      "60",
+      "90",
+      "120"
+    ],
+    "previousDiagnostic": "Unsupported shader statement int anz = 3",
+    "nextDiagnostic": null,
+    "nativeFramesWithSpatialVariation": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "group": "loop",
+    "name": "Milkdrop-Original/martin - violet flash.milk",
+    "sha256": "d9394996510c036da17102b5d56f97ab75e7095f26154ee373fdfc549fc7c62e",
+    "status": "diverged",
+    "passingFrames": [],
+    "previousDiagnostic": "Unsupported shader statement int anz = 4",
+    "nextDiagnostic": null,
+    "nativeFramesWithSpatialVariation": []
+  },
+  {
+    "group": "eel",
+    "name": "Milkdrop-Original/Idiot - 9-7-02 (Remix 2).milk",
+    "sha256": "9279501fb5e1d457079b823276c76f94741faf36c9fd9d06fa2d11e1132ee877",
+    "status": "matched",
+    "passingFrames": [
+      "1",
+      "30",
+      "60",
+      "90",
+      "120"
+    ],
+    "previousDiagnostic": "per_pixel: Error: Unexpected equation token &",
+    "nextDiagnostic": null,
+    "nativeFramesWithSpatialVariation": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "group": "eel",
+    "name": "Milkdrop-Original/Idiot - 9-7-02.milk",
+    "sha256": "25e82c2e814fd49ff79a7a5a7e504dbcde11d94b48b2339bcd698688d62cb391",
+    "status": "diverged",
+    "passingFrames": [
+      "1",
+      "120"
+    ],
+    "previousDiagnostic": "per_pixel: Error: Expected , in box=if(above(q1,q3),rad&rad+.2-x-y*.25*sin(Q3),rad&rad-.4)",
+    "nextDiagnostic": null,
+    "nativeFramesWithSpatialVariation": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "group": "eel",
+    "name": "Milkdrop-Original/Idiot - Marphets Surreal Dream (Hypnotic Spiral Mix).milk",
+    "sha256": "f7d98f3e1ea9fd1c69c47227b3ae2fb5cd275cc53d62c72313bcd5bcbe32c931",
+    "status": "matched",
+    "passingFrames": [
+      "1",
+      "30",
+      "60",
+      "90",
+      "120"
+    ],
+    "previousDiagnostic": "per_frame: Error: Expected , in new_bass=if(above(Bass,bass_effect),bass&bass_att,bass_effect+bass_thresh)",
+    "nextDiagnostic": null,
+    "nativeFramesWithSpatialVariation": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "group": "eel",
+    "name": "Milkdrop-Original/Idiot - Subnormal Trance (Remix).milk",
+    "sha256": "a972b9deade476a38b6def2820ccdd68cb254d2eb7c21320fe217bec76bb71a0",
+    "status": "matched",
+    "passingFrames": [
+      "1",
+      "30",
+      "60",
+      "90",
+      "120"
+    ],
+    "previousDiagnostic": "per_frame: Error: Unexpected equation token &",
+    "nextDiagnostic": null,
+    "nativeFramesWithSpatialVariation": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "group": "eel",
+    "name": "Milkdrop-Original/Idiot - Tentacle Dreams.milk",
+    "sha256": "af382c312be76a13eaaff7a37706467a0a925d9238371ae130cb98f7b2a931df",
+    "status": "matched",
+    "passingFrames": [
+      "1",
+      "30",
+      "60",
+      "90",
+      "120"
+    ],
+    "previousDiagnostic": "per_frame: Error: Expected , in new_bass=if(above(react,bass_effect),bass&bass_att,bass_effect+bass_thresh)",
+    "nextDiagnostic": null,
+    "nativeFramesWithSpatialVariation": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "group": "eel",
+    "name": "Milkdrop-Original/Krash & Rovastar - Cerebral Demons - Phat + Eo.S. Killer Death Bunny Remix.milk",
+    "sha256": "faaa6a288e7959c8d95a8859e717d350e5eda86fce2549e5bbb6c2f7cf374669",
+    "status": "matched",
+    "passingFrames": [
+      "1",
+      "30",
+      "60",
+      "90",
+      "120"
+    ],
+    "previousDiagnostic": "per_pixel: Error: Expected ) in cx = ((0&(x*q3-q5))+q5)*q4",
+    "nextDiagnostic": null,
+    "nativeFramesWithSpatialVariation": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "group": "eel",
+    "name": "Milkdrop-Original/Krash & Rovastar - Cerebral Demons - Phat + Eo.S. Moire Remix.milk",
+    "sha256": "18256a2e17d1175481db57fba566326158d5b44a1c52e0f5b1dec95ac254ddf5",
+    "status": "matched",
+    "passingFrames": [
+      "1",
+      "30",
+      "60",
+      "90",
+      "120"
+    ],
+    "previousDiagnostic": "per_pixel: Error: Expected ) in cx = ((0&(x*q3-q5))+q5)*q4",
+    "nextDiagnostic": null,
+    "nativeFramesWithSpatialVariation": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "group": "eel",
+    "name": "Milkdrop-Original/Krash & Rovastar - Cerebral Demons - Phat + Eo.S. Stars Remix.milk",
+    "sha256": "9046a500f4bbded585a084b7e5df0e475d694b859f83fc3804d5af4af244b2e6",
+    "status": "diverged",
+    "passingFrames": [
+      "1"
+    ],
+    "previousDiagnostic": "per_pixel: Error: Expected ) in cx = ((0&(x*q3-q5))+q5)*q4",
+    "nextDiagnostic": null,
+    "nativeFramesWithSpatialVariation": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "group": "eel",
+    "name": "Milkdrop-Original/Krash & Rovastar - The Devil Is In The Details.milk",
+    "sha256": "aa0b86eae2ded436429afa2d7baffca313e50ea8c1f597f82101977e7821b518",
+    "status": "matched",
+    "passingFrames": [
+      "1",
+      "30",
+      "60",
+      "90",
+      "120"
+    ],
+    "previousDiagnostic": "per_pixel: Error: Expected ) in cx = ((0&(x*q3-q5))+q5)*q4",
+    "nextDiagnostic": null,
+    "nativeFramesWithSpatialVariation": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "group": "eel",
+    "name": "Milkdrop-Original/Rovastar & Krash - Cerebral Demons (Beat Pulse Mix).milk",
+    "sha256": "f41f3e8950dfaafba6fa01a97f801790c5c4261e4bb44ff1c4d7fa03d8284545",
+    "status": "matched",
+    "passingFrames": [
+      "1",
+      "30",
+      "60",
+      "90",
+      "120"
+    ],
+    "previousDiagnostic": "per_pixel: Error: Expected ) in cx = (0&(x*10-0.5))*0.1+0.05",
+    "nextDiagnostic": null,
+    "nativeFramesWithSpatialVariation": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "group": "eel",
+    "name": "Milkdrop-Original/Rovastar & Loadus + Zylot - FractalDrop (Spark Machine v2.0).milk",
+    "sha256": "855943ce846298352e4ea14628422dda6f53b0904ae144e567f896ffeeef896d",
+    "status": "matched",
+    "passingFrames": [
+      "1",
+      "30",
+      "60",
+      "90",
+      "120"
+    ],
+    "previousDiagnostic": "per_pixel: Error: Unexpected equation token &",
+    "nextDiagnostic": null,
+    "nativeFramesWithSpatialVariation": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "group": "eel",
+    "name": "Milkdrop-Original/Rovastar & Unchained - Demonology (Vampire Soul Mix).milk",
+    "sha256": "0177a96e9647aafdadb04b1ed530ca02f5ca8cca43db5a6009a9f8ce592ae437",
+    "status": "matched",
+    "passingFrames": [
+      "1",
+      "30",
+      "60",
+      "90",
+      "120"
+    ],
+    "previousDiagnostic": "per_pixel: Error: Expected ) in cx =if(test,(0&(x*15-0.5*rad))*(1/(15-0.5*rad))+0,0.5)",
+    "nextDiagnostic": null,
+    "nativeFramesWithSpatialVariation": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "group": "eel",
+    "name": "Milkdrop-Original/Rovastar & Zylot - Crystal Ball (Many Visions Mix).milk",
+    "sha256": "1d1ca5562624a029cfb153a2ece02df3ececa2502815c93c8e1679782cf2b7be",
+    "status": "matched",
+    "passingFrames": [
+      "1",
+      "30",
+      "60",
+      "90",
+      "120"
+    ],
+    "previousDiagnostic": "wave_2_per_point: Error: Unexpected equation token &",
+    "nextDiagnostic": null,
+    "nativeFramesWithSpatialVariation": []
+  },
+  {
+    "group": "eel",
+    "name": "Milkdrop-Original/Rovastar - 3am Somewhere.milk",
+    "sha256": "ad846b3ff8ec83ccc555cd814b6cf94ff051aa72f5100af2869f16a0efd18507",
+    "status": "diverged",
+    "passingFrames": [
+      "1",
+      "30",
+      "90",
+      "120"
+    ],
+    "previousDiagnostic": "per_pixel: Error: Expected ) in cx = (0&(x*q3-0.5))*q4+0.05",
+    "nextDiagnostic": null,
+    "nativeFramesWithSpatialVariation": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "group": "eel",
+    "name": "Milkdrop-Original/Rovastar - Jester's Calling 2.milk",
+    "sha256": "9927a0d9246d8e6a3e575b8c79e650df097291a49594d816136a587e20c886b5",
+    "status": "matched",
+    "passingFrames": [
+      "1",
+      "30",
+      "60",
+      "90",
+      "120"
+    ],
+    "previousDiagnostic": "per_pixel: Error: Expected ) in cx =if(q3,0.5,(0&(x*q7-q1))*(1/q7)+0.1*q1)",
+    "nextDiagnostic": null,
+    "nativeFramesWithSpatialVariation": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "group": "eel",
+    "name": "Milkdrop-Original/Rovastar - Mosaics Of Ages.milk",
+    "sha256": "1586e69d4857b41723b532061d9f8c5dfb64e666d3ac3c7b7fb8182860eae5b4",
+    "status": "matched",
+    "passingFrames": [
+      "1",
+      "30",
+      "60",
+      "90",
+      "120"
+    ],
+    "previousDiagnostic": "per_pixel: Error: Expected ) in qx = (0&(x*10-0.5))*0.1+0.05",
+    "nextDiagnostic": null,
+    "nativeFramesWithSpatialVariation": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "group": "eel",
+    "name": "Milkdrop-Original/Stahlregen & baked + Geiss + Krash - Washing Machine (V2).milk",
+    "sha256": "48072d6c0d27e6a6fbfc0df6557a4c247dd52b1e64bd91efb1f74476b5cae108",
+    "status": "matched",
+    "passingFrames": [
+      "1",
+      "30",
+      "60",
+      "90",
+      "120"
+    ],
+    "previousDiagnostic": "per_pixel: Error: Expected ) in cx = ((0&(x*q2-0.5))+0.5)*q3",
+    "nextDiagnostic": null,
+    "nativeFramesWithSpatialVariation": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "group": "eel",
+    "name": "Milkdrop-Original/Unchained vs Rovastar vs Zylot - Tripmaker (Trip Machine v3).milk",
+    "sha256": "bcbdf04e442bbad15cc2fdf7288e66dea2e6287e420548487d1de96e3795ad38",
+    "status": "matched",
+    "passingFrames": [
+      "1",
+      "30",
+      "60",
+      "90",
+      "120"
+    ],
+    "previousDiagnostic": "per_pixel: Error: Unexpected equation token &",
+    "nextDiagnostic": null,
+    "nativeFramesWithSpatialVariation": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "group": "eel",
+    "name": "Milkdrop-Original/Zylot & Krash - Snowflake Halo (Ice Cube mix).milk",
+    "sha256": "b7030fe1a5c6b36c6488118d2aa968743e286488691864d2d98f9862a5e39143",
+    "status": "matched",
+    "passingFrames": [
+      "1",
+      "30",
+      "60",
+      "90",
+      "120"
+    ],
+    "previousDiagnostic": "wave_1_per_point: Error: Unexpected equation token &",
+    "nextDiagnostic": null,
+    "nativeFramesWithSpatialVariation": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  }
+]

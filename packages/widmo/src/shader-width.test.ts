@@ -35,3 +35,12 @@ it("retains four lanes for packed Q banks, preset randomness and roaming shader 
     expect(body).toContain(".xyz");
   }
 });
+
+it("lowers the scalar normalization and comparison masks used by the crystal palace shaders", () => {
+  const body = translateShader(
+    "shader_body {float n=uv.x-.5; ret=float3(normalize(n),normalize(0.),clamp(uv.y,.8,.2)); ret *= (ret >= 0);}",
+  ).body;
+  expect(body).toContain("select(-1.0,1.0,m_n >= 0.0)");
+  expect(body).toContain("min(max(m_uv . y,.8),.2)");
+  expect(body).toContain("select(vec3f(0.0),vec3f(1.0),m_ret >= vec3f(0))");
+});

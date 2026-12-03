@@ -99,7 +99,8 @@ export function compileEquations(source: string, random = eelRandom().next) {
     }
     function remainder(): Read {
       let read = atom();
-      while (tokens[at] === "%") {
+      // projectM 4.1.3 Scanner.l returns the remainder token for single ampersand.
+      while (tokens[at] === "%" || tokens[at] === "&") {
         at++;
         const a = read,
           b = atom();

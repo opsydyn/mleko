@@ -1,3 +1,4 @@
+import { boundedLoops } from "./shader-loops";
 import { shaderVectors } from "./shader-inputs";
 import { resolveExpression, truncate } from "./shader-width";
 
@@ -5,6 +6,7 @@ import { resolveExpression, truncate } from "./shader-width";
 const types = { float: "f32", float1: "f32", float2: "vec2f", float3: "vec3f", float4: "vec4f" };
 const functions: Readonly<Record<string, string>> = {
   ...types,
+  int: "i32",
   mul: "mul",
   lerp: "mix",
   frac: "fract",
@@ -78,6 +80,7 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
   const widths = new Map([
     ...Array.from(shaderVectors.keys(), (name): [string, number] => [name, 4]),
     ...Array.from({ length: 32 }, (_, i): [string, number] => ["q" + (i + 1), 1]),
+    ["hue_shader", 3],
     ["rand_preset", 4],
     ["ret", 3],
     ["uv", 2],
@@ -112,11 +115,18 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
   const shadowableGlobals = new Set<string>();
   let bodyBlock = false;
   if (statements.length > 256) throw new Error("Shader exceeds 256 statements");
+  const loops = boundedLoops(statements);
+  const integers = new Set<string>();
   for (const [index, statement] of statements.entries()) {
     let s = statement.trim();
     if (!s) continue;
     const followsIf = allowElse;
     allowElse = false;
+    const increment = loops.increments.get(index);
+    if (increment) {
+      output.push("m_" + increment + " += 1;");
+      continue;
+    }
     if (s === "}") {
       const scope = scopes.pop();
       if (!scope) throw new Error("Unexpected closing shader brace");
@@ -125,6 +135,7 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
         locals.delete(name);
         widths.delete(name);
         matrices.delete(name);
+        integers.delete(name);
       }
       output.push("}");
       continue;
@@ -132,7 +143,9 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
     if (s.endsWith("{")) {
       const header = s.slice(0, -1).trim();
       if (/^else\b/.test(header) && !followsIf) throw new Error("Unexpected shader else");
-      if (!header || header === "else") output.push(header + "{");
+      const loopHeader = loops.headers.get(index);
+      if (loopHeader) output.push(loopHeader);
+      else if (!header || header === "else") output.push(header + "{");
       else {
         const condition = /^(if|else\s+if)\s*\((.*)\)$/s.exec(header);
         if (!condition) throw new Error("Unsupported shader block " + header.slice(0, 64));
@@ -143,7 +156,14 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
         if (left.width !== 1 || right.width !== 1)
           throw new Error("Expected scalar shader comparison");
         output.push(
-          condition[1] + " (" + left.code + " " + comparison[2] + " " + right.code + ") {",
+          condition[1] +
+            " (" +
+            truncate(left, 1) +
+            " " +
+            comparison[2] +
+            " " +
+            truncate(right, 1) +
+            ") {",
         );
       }
       scopes.push({ names: [], conditional: /\bif\s*\(/.test(header) });
@@ -154,11 +174,12 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
       output.push("_ = " + expression(s).code + ";");
       continue;
     }
-    const decl = /^(float2x2|float[1234]?)\s+([A-Za-z_]\w*)\s*(.*)$/s.exec(s);
+    const decl = /^(int|float2x2|float[1234]?)\s+([A-Za-z_]\w*)\s*(.*)$/s.exec(s);
     let prefix = "";
     let width = 0;
     let mask = "";
     let matrix = false;
+    let integer = false;
     if (decl) {
       const [, t, name, rest] = decl;
       if (locals.has(name!)) {
@@ -170,11 +191,17 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
       if (index < globalDeclarations.length) shadowableGlobals.add(name!);
       locals.add(name!);
       scopes.at(-1)?.names.push(name!);
+      integer = t === "int";
+      if (integer) integers.add(name!);
       matrix = t === "float2x2";
       if (matrix) matrices.add(name!);
       width = matrix ? 4 : Number(t!.slice(5)) || 1;
       widths.set(name!, width);
-      prefix = "var m_" + name + ":" + (matrix ? "mat2x2f" : types[t as keyof typeof types]);
+      prefix =
+        "var m_" +
+        name +
+        ":" +
+        (integer ? "i32" : matrix ? "mat2x2f" : types[t as keyof typeof types]);
       s = rest!.trim();
       if (!s) {
         output.push(prefix + ";");
@@ -185,6 +212,7 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
       if (/^(for|while)\s*\(/.test(s)) throw new Error("Unsupported shader loop");
       if (!assign || !locals.has(assign[1]!))
         throw new Error("Unsupported shader statement " + s.slice(0, 64));
+      integer = integers.has(assign[1]!);
       matrix = matrices.has(assign[1]!);
       if (matrix && assign[2]) throw new Error("Unsupported matrix write mask");
       prefix = "m_" + assign[1];
@@ -220,6 +248,12 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
       [...mask].forEach((lane, i) =>
         output.push(prefix + "." + lane + " " + op[1] + " " + temp + "." + "xyzw"[i] + ";"),
       );
+    } else if (integer) {
+      if (width !== 1 || value.width !== 1 || mask)
+        throw new Error("Expected scalar integer assignment");
+      if (op[1] === "=" || value.integer)
+        output.push(prefix + " " + op[1] + " i32(" + value.code + ");");
+      else output.push(prefix + " = i32(f32(" + prefix + ") " + op[1]![0] + " (" + rhs + "));");
     } else {
       output.push(prefix + (mask ? "." + mask : "") + " " + op[1] + " " + rhs + ";");
     }
@@ -230,7 +264,8 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
       .replace(/\btex2d(?=\s*\()/g, "tex2D")
       .replace(/\btex2D\s*\(\s*sampler_main\s*,/g, "GetMain(")
       .replace(/(GetMain\s*\([^()]*\))\.(?:xyz|rgb)\b/g, "$1");
-    const tokens = expr.match(/(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?|[a-zA-Z_]\w*|\S/g) ?? [];
+    const tokens =
+      expr.match(/<=|>=|==|!=|(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?|[a-zA-Z_]\w*|\S/g) ?? [];
     if (tokens.length > 512) throw new Error("Shader expression exceeds 512 tokens");
     const translated: string[] = [];
     const sampleSwizzles = new Map<number, string>();
@@ -301,6 +336,7 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
         if (!Number.isFinite(Number(t))) throw new Error("Invalid shader number");
         return t;
       }
+      if (["%", "<", ">", "<=", ">=", "==", "!="].includes(t)) return t;
       if (t === "[" || t === "]" || t === "." || /^[()+*/,-]$/.test(t)) return t;
       if (tokens[i - 1] === "." && /^(?:[xyzw]{1,4}|[rgba]{1,4})$/.test(t)) return t;
       if (t === "float2x2" && tokens[i + 1] === "(") return "matrix2";
@@ -312,7 +348,7 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
       if (locals.has(t) && tokens[i + 1] !== "(") return "m_" + t;
       throw new Error("Unsupported shader symbol " + t);
     }
-    return resolveExpression(translated, widths, matrices);
+    return resolveExpression(translated, widths, matrices, integers);
   }
   if (scopes.length) throw new Error("Unclosed shader scope");
   if (!writes) throw new Error("Shader must assign ret");
