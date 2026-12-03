@@ -193,13 +193,17 @@ export const openGraphEngine = (
     }
     const prepared = new WeakMap<Stage, GPURenderPipeline>();
     function descriptor(stage: Stage, module: GPUShaderModule): GPURenderPipelineDescriptor {
+      const colorBlend: GPUBlendComponent = {
+        srcFactor: "src-alpha",
+        dstFactor: stage.blend === "add" ? "one" : "one-minus-src-alpha",
+      };
       const blend: GPUBlendState | undefined = stage.blend
         ? {
-            color: {
-              srcFactor: "src-alpha",
-              dstFactor: stage.blend === "add" ? "one" : "one-minus-src-alpha",
-            },
-            alpha: { srcFactor: "one", dstFactor: "zero" },
+            color: colorBlend,
+            alpha:
+              stage.alphaBlend === "match-color"
+                ? colorBlend
+                : { srcFactor: "one", dstFactor: "zero" },
           }
         : undefined;
       const color: GPUColorTargetState = {

@@ -65,7 +65,7 @@ return ${polar ? "WarpVertex" : "V"}(vec4f(${inverted ? "uv*vec2f(2,2)-vec2f(1,1
 const meshStorage = warpVertexStart + 33 * 25 * warpVertexStride;
 export function imageStage(
   kind: "warp" | "comp",
-  body: string,
+  shaderBody: string | undefined,
   wrap: boolean,
   levels: readonly number[],
   imageUrl?: string,
@@ -77,6 +77,7 @@ export function imageStage(
   hueOffset?: number,
   bandsOffset?: number,
 ): Stage {
+  const body = shaderBody ?? "";
   const polar = /\bm_(?:rad|ang)\b/.test(body);
   const grid = kind === "comp" && (polar || hueOffset !== undefined);
   const vertexType = grid ? "HueVertex" : polar ? "WarpVertex" : "V";
@@ -166,14 +167,19 @@ export function imageStage(
         : grid
           ? compositeMesh(hueOffset, polar)
           : fullscreen) +
-      `
+      (shaderBody === undefined
+        ? `@fragment fn fragment(v:V)->@location(0) vec4f {
+            let uv=v.uv;
+            return ${mainSample("MAIN")}*vec4f(vec3f(params.w),1.);
+          }`
+        : `
  fn sampleMain(uv:vec2f)->vec3f{return ${mainSample("MAIN")}.rgb${useBlur ? "*data[32]" : ""};}
  @fragment fn fragment(v:${vertexType})->@location(0) vec4f {${hueOffset === undefined ? "" : "let m_hue_shader=v.hue;"}${polar ? "let m_rad=v.polar.x;let m_ang=v.polar.y;" : ""}
  let m_texsize_noise_lq=vec4f(256.,256.,1./256.,1./256.);var m_uv=v.uv${kind === "comp" ? "+.5/params.xy" : ""};let m_uv_orig=v.orig;let m_texsize=vec4f(params.xy,1./params.xy);let m_time=params.z;${aspect}
  ${randomOffset === undefined ? "" : `let m_rand_frame=vec4f(data[${randomOffset}],data[${randomOffset + 1}],data[${randomOffset + 2}],data[${randomOffset + 3}]);`}
  ${q}${bands}
  var m_ret=vec3f(0.);${body}
- return vec4f(m_ret,1.);}`,
+ return vec4f(m_ret,1.);}`),
   };
 }
 // projectM rasterizes the warp on its inverted framebuffer, then flips it for feedback.
@@ -252,6 +258,7 @@ export function geometryStage(
     vertices: wave ? 2 * vertices - 1 : vertices,
     instances,
     topology,
+    alphaBlend: "match-color",
     blend: additive ? "add" : "over",
     code:
       bindings +
@@ -279,6 +286,7 @@ export function outlineStage(
     read: "none",
     vertices: segments * 6,
     instances: thick ? 4 : 1,
+    alphaBlend: "match-color",
     blend: additive ? "add" : "over",
     code:
       bindings +
@@ -320,6 +328,7 @@ export const borderNames = [
 export const borderStage: Stage = {
   target: "history",
   read: "none",
+  alphaBlend: "match-color",
   blend: "over",
   vertices: 3,
   code:
@@ -346,6 +355,7 @@ export function texturedShapeStage(
     target: "history",
     read: "previous",
     addressMode: "repeat",
+    alphaBlend: "match-color",
     blend: additive ? "add" : "over",
     vertices: sides * 3 * instances,
     code:
@@ -390,6 +400,7 @@ export function motionStage(start: number): Stage {
     target: "previous",
     read: "target:motion",
     readFrame: "previous",
+    alphaBlend: "match-color",
     blend: "over",
     vertices: 6,
     instances: 64 * 48,

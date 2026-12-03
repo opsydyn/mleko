@@ -30,7 +30,8 @@ struct WarpVertex { @builtin(position) position:vec4f, @location(0) uv:vec2f }
  return WarpVertex(vec4f(pos.x,-pos.y,0,1),uv);
 }
 @fragment fn fragment(v:WarpVertex)->@location(0) vec4f {
- return vec4f(textureSample(image,samp,v.uv).rgb*p.decay*p.historyGain,1);
+ let previous=textureSample(image,samp,v.uv);
+ return vec4f(previous.rgb*p.decay*p.historyGain,previous.a);
 }`;
 // The native projectM reference draws a horizontal boundary tie on the following raster row.
 export const waveformRasterY = `

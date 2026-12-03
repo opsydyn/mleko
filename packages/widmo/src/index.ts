@@ -20,9 +20,17 @@ const stages = {
     vertices: (w: number) => 2 * (w < 720 ? 80 : 240) - 1,
     instances: 8,
     topology: "line-strip",
+    alphaBlend: "match-color",
     blend: "add",
   },
-  border: { target: "history", read: "none", code: borders, vertices: 3, blend: "over" },
+  border: {
+    target: "history",
+    read: "none",
+    code: borders,
+    vertices: 3,
+    blend: "over",
+    alphaBlend: "match-color",
+  },
   display: {
     target: "screen",
     read: "current",

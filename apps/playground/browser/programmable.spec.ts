@@ -843,3 +843,58 @@ test("samples a warped edge on the native side of a filter boundary", async ({ p
       .toEqual([expectedRed, 0, 0]);
   }
 });
+
+for (const fixture of [
+  {
+    name: "feedback-alpha",
+    levels: [
+      [2, 128, 128],
+      [3, 191, 207],
+    ],
+  },
+  {
+    name: "fixed-warp-alpha",
+    levels: [
+      [1, 0, 0],
+      [2, 64, 80],
+      [3, 64, 80],
+    ],
+  },
+] as const)
+  test(
+    "reads MilkDrop over and additive alpha on the next frame: " + fixture.name,
+    async ({ page }) => {
+      await page.addInitScript(observeGpu);
+      await page.goto("/?probe&clock=manual");
+      const status = page.getByRole("status");
+      await expect(status).toHaveText("Ready");
+      await page.addStyleTag({
+        content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}",
+      });
+      await page
+        .getByLabel("MilkDrop preset")
+        .setInputFiles(
+          new URL("../../../verification/fixtures/" + fixture.name + ".milk", import.meta.url)
+            .pathname,
+        );
+      await expect(status).toHaveText("Loaded " + fixture.name + ".milk");
+      expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+      // Native RGB levels when the authored warp or composite exposes feedback alpha.
+      for (const [frame, left, right] of fixture.levels) {
+        await page.evaluate((n) => {
+          while (window.widmoGraph.stats().tick < n) window.widmoGraph.step();
+        }, frame);
+        const image = PNG.sync.read(await page.locator("canvas").screenshot());
+        expect([image.width, image.height]).toEqual([640, 400]);
+        for (const [x, value] of [
+          [160, left],
+          [480, right],
+        ] as const) {
+          const start = 4 * (200 * image.width + x);
+          expect
+            .soft([...image.data.subarray(start, start + 3)], `frame ${frame} x=${x}`)
+            .toEqual([value, value, value]);
+        }
+      }
+    },
+  );

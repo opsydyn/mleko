@@ -110,7 +110,7 @@ export function programmableMilk(
     ...(hasMotion ? [motionStage(geometry.floats)] : []),
     imageStage(
       "warp",
-      warpShader?.body ?? "m_ret=sampleMain(m_uv)*params.w;",
+      warpShader?.body,
       (v.btexwrap ?? 1) !== 0,
       warpBlur,
       warpShader?.imageUrl,

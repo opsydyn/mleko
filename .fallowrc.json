@@ -6,6 +6,7 @@
     "verification/dj-mode/*.mjs",
     "verification/audio-sync/audio-tap.js",
     "verification/classic/acid-angel-stages/measure.ts",
+    "verification/classic/orb-first-draw/measure.mjs",
     "verification/classic/shader-declarations/classify.ts",
     "verification/classic/tiling-six-pixels/*.mjs",
     "verification/classic/tiling-frame-39/*.mjs",
@@ -18,6 +19,7 @@
     "packages/effect-knobs/fixture/**",
     "verification/classic/*/*.spec.ts",
     "verification/classic/tiling-outlines/*.spec.js",
+    "verification/classic/orb-first-draw/orb.spec.js",
     "verification/classic/tiling-frame-39/*.spec.js"
   ],
   "workspaces": {

@@ -25,6 +25,8 @@ export interface Stage extends Attachment {
   readonly dimensions?: (width: number, height: number) => readonly [number, number];
   readonly topology?: GPUPrimitiveTopology;
   readonly blend?: "add" | "over";
+  /** Use the color factors for attachment alpha, or replace it with source alpha (default). */
+  readonly alphaBlend?: "match-color" | "replace";
   readonly vertices: number | ((width: number) => number);
   readonly instances?: number;
 }

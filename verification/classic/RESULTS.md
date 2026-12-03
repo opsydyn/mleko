@@ -1,8 +1,10 @@
 # Original MilkDrop preset compatibility
 
+The feedback-alpha replay measured all 338 importable originals at all five checkpoints. Across 552 originals, **221 match, 117 render with visual differences and 214 fail import**. All 178 earlier full matches were retained. One individual checkpoint regressed. [Replay and promotion evidence](feedback-alpha/RESULTS.md) · [Current corpus ledger](feedback-alpha/corpus.json)
+
 A draw-by-draw replay of four divergent ORB presets found a shared feedback-alpha error on frame 1. An isolated blend change made all four pass frame 2. [ORB traceback and control measurements](orb-first-draw/RESULTS.md)
 
-The volume-noise batch admitted 25 more originals. Nine passed all five checkpoints. Across 552 originals, **178 match, 160 render with visual differences and 214 fail import**. [Volume evidence](volume-noise/RESULTS.md) · [Current corpus ledger](volume-noise/corpus.json)
+The volume-noise batch admitted 25 more originals. Nine passed all five checkpoints. That replay recorded **178 matches, 160 visual differences and 214 import errors**. [Volume evidence](volume-noise/RESULTS.md) · [Volume-noise corpus ledger](volume-noise/corpus.json)
 
 The preceding scoped-shader batch imported two more originals with scoped statements or row-major matrix initializers. Both render in hardware and diverge from projectM at one or more checkpoints. Across 552 originals the ledger recorded **169 five-checkpoint matches, 144 visual divergences and 239 import errors**. [Shader batch and checkpoints](shader-scopes/RESULTS.md) · [Scoped-shader corpus ledger](shader-scopes/corpus.json)
 

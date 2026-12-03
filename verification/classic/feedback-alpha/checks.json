@@ -1,0 +1,88 @@
+{
+  "baseline": "08a4cfc",
+  "native": "projectM 4.1.3",
+  "referenceSha256": "bfaf636ec522a19afac35e9748b8f6562e12fbd8e1bc68e5c80551f48d7eacef",
+  "unitTestsPassed": 401,
+  "hardwareSuite": {
+    "startTime": "2026-12-03T14:55:00.813Z",
+    "duration": 91483.075,
+    "expected": 60,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "originalReplayBatches": [
+    {
+      "startTime": "2026-12-03T14:54:51.960Z",
+      "duration": 56318.594000000005,
+      "expected": 34,
+      "skipped": 0,
+      "unexpected": 9,
+      "flaky": 0
+    },
+    {
+      "startTime": "2026-12-03T14:55:48.571Z",
+      "duration": 52435.551,
+      "expected": 29,
+      "skipped": 0,
+      "unexpected": 14,
+      "flaky": 0
+    },
+    {
+      "startTime": "2026-12-03T14:56:41.276Z",
+      "duration": 54302.450000000004,
+      "expected": 23,
+      "skipped": 0,
+      "unexpected": 20,
+      "flaky": 0
+    },
+    {
+      "startTime": "2026-12-03T14:57:35.841Z",
+      "duration": 56955.465000000004,
+      "expected": 27,
+      "skipped": 0,
+      "unexpected": 16,
+      "flaky": 0
+    },
+    {
+      "startTime": "2026-12-03T14:58:33.068Z",
+      "duration": 53506.140999999996,
+      "expected": 27,
+      "skipped": 0,
+      "unexpected": 16,
+      "flaky": 0
+    },
+    {
+      "startTime": "2026-12-03T14:59:26.837Z",
+      "duration": 54864.22,
+      "expected": 22,
+      "skipped": 0,
+      "unexpected": 21,
+      "flaky": 0
+    },
+    {
+      "startTime": "2026-12-03T15:00:21.956Z",
+      "duration": 53601.516,
+      "expected": 32,
+      "skipped": 0,
+      "unexpected": 11,
+      "flaky": 0
+    },
+    {
+      "startTime": "2026-12-03T15:01:15.815Z",
+      "duration": 45151.749,
+      "expected": 27,
+      "skipped": 0,
+      "unexpected": 10,
+      "flaky": 0
+    }
+  ],
+  "presets": 552,
+  "imported": 338,
+  "checkpoints": 1690,
+  "passingCheckpoints": 1363,
+  "fixtures": {
+    "feedback-alpha": "8e98c333928b828afb3e235841a6ac7470df6b24cb7f498c1818b5d22cda8450",
+    "fixed-warp-alpha": "4d657cbd910d1e8d8756732235d2837c511d9eff12b0c8396a79410079f453f0"
+  }
+}

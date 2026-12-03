@@ -111,3 +111,11 @@ The translator emits WGSL lexical blocks for standalone scopes and braced if, el
 The renderer accepts a sampled RGBA8 volume with a URL and explicit dimensions. A rendering session owns its GPU texture, shares an identical source descriptor across stages and releases the texture on close. MilkDrop supplies two immutable 32³ assets. The pinned projectM verification build fixes the generator seed at one and can read back both uploads in RGBA order. This makes a particular noise realization reproducible across the two engines. The shipping renderer uses WebGPU linear filtering and repeat addressing on all three axes. Each stage currently supports one named sampled image or volume.
 
 MilkDrop shader band variables occupy six additional frame-storage floats when used. Their immediate and attenuated values follow projectM’s shader uniform scaling of 0.01. The expression translator groups compound matrix-product operands before lowering and maps literal vector indices to validated components. [Volume sampling and original replays](../../verification/classic/volume-noise/RESULTS.md)
+
+## Feedback attachment alpha
+
+MilkDrop blended passes opt into the generic stage setting `alphaBlend: "match-color"`. Both color and alpha use the source alpha factor. Ordinary draws weight the destination by one minus source alpha. Additive draws use the full destination. The GPU quantizes the result in the RGBA8 feedback attachment before the next frame samples it. Other graph callers retain source-alpha replacement by default.
+
+The fixed-function warp attenuates RGB by decay and carries sampled alpha into the destination. A custom warp returns its computed RGB with opaque alpha, as in the native shader wrapper. A fixed-warp control retains 64 and 80 levels across consecutive frames.
+
+The two black shapes in the programmable-warp feedback regression write alpha on frame 2. The next warp reads the stored alpha into visible RGB. The native M4 Pro reference produces 191 levels under the ordinary shape and 207 where the additive shape overlaps. [Qualification and corpus replay](../../verification/classic/feedback-alpha/RESULTS.md)

@@ -1,0 +1,26 @@
+{
+  "name": "Milkdrop-Original/ORB - Acid Cycle [flexi composite].milk",
+  "frame": 120,
+  "baselineCommit": "08a4cfc",
+  "unchangedBaselineReproducedAllFiveFrames": true,
+  "previous": {
+    "mae": 1.53358984375,
+    "changed": 0.02601953125,
+    "active": [
+      223570,
+      221492
+    ],
+    "precision": 0.9924945207317618,
+    "recall": 1
+  },
+  "candidate": {
+    "mae": 0.9825182291666666,
+    "changed": 0.03425390625,
+    "active": [
+      223744,
+      221492
+    ],
+    "precision": 0.9917226830663616,
+    "recall": 1
+  }
+}
