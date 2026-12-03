@@ -1,0 +1,13 @@
+diff --git a/packages/webgpu/src/graph-session.ts b/packages/webgpu/src/graph-session.ts
+index bd3e923..e8c4c89 100644
+--- a/packages/webgpu/src/graph-session.ts
++++ b/packages/webgpu/src/graph-session.ts
+@@ -199,7 +199,7 @@ export const openGraphEngine = (
+               srcFactor: "src-alpha",
+               dstFactor: stage.blend === "add" ? "one" : "one-minus-src-alpha",
+             },
+-            alpha: { srcFactor: "one", dstFactor: "zero" },
++            alpha: { srcFactor: "src-alpha", dstFactor: stage.blend === "add" ? "one" : "one-minus-src-alpha" },
+           }
+         : undefined;
+       const color: GPUColorTargetState = {

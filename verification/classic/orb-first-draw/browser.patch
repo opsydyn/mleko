@@ -1,0 +1,45 @@
+diff --git a/packages/webgpu/src/graph-session.ts b/packages/webgpu/src/graph-session.ts
+index bd3e923..1e9f9d9 100644
+--- a/packages/webgpu/src/graph-session.ts
++++ b/packages/webgpu/src/graph-session.ts
+@@ -165,7 +165,7 @@ export const openGraphEngine = (
+       const texture = device.createTexture({
+         size: [width, height],
+         format: textureFormat,
+-        usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT,
++        usage: GPUTextureUsage.COPY_SRC | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT,
+       });
+       const view = texture.createView();
+       const bind = (address: GPUSampler) =>
+@@ -325,7 +325,7 @@ export const openGraphEngine = (
+             output = device.createTexture({
+               size: [w, h],
+               format,
+-              usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT,
++              usage: GPUTextureUsage.COPY_SRC | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT,
+             });
+             outputView = output.createView();
+           }
+@@ -402,6 +402,22 @@ export const openGraphEngine = (
+             stage.instances ?? 1,
+           );
+           pass.end();
++          if (tick + 1 === (window as unknown as {orbFrame:number}).orbFrame && stage.target === "history" && w === 640 && h === 400) {
++            const trace = window as unknown as { orbDraws?: (() => Promise<string>)[] };
++            if (trace.orbDraws) {
++              const buffer = device.createBuffer({size: w*h*4, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST});
++              encoder.copyTextureToBuffer({texture:history[next]!.texture}, {buffer, bytesPerRow:w*4}, [w,h]);
++              trace.orbDraws.push(async () => {
++                await buffer.mapAsync(GPUMapMode.READ);
++                const pixels = new Uint8Array(buffer.getMappedRange());
++                let text = "";
++                for(let i=0;i<pixels.length;i+=8192) text += String.fromCharCode(...pixels.subarray(i,i+8192));
++                buffer.unmap();
++                buffer.destroy();
++                return btoa(text);
++              });
++            }
++          }
+         }
+         device.queue.submit([encoder.finish()]);
+         previous = next;
