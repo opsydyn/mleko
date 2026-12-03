@@ -1067,3 +1067,35 @@ for (const dots of [false, true]) {
     }
   });
 }
+
+test("matches native motion-vector coverage over black on frame two", async ({ page }) => {
+  await page.addInitScript(observeGpu);
+  await page.goto("/?probe&clock=manual");
+  await expect(page.getByRole("status")).toHaveText("Ready");
+  await page.addStyleTag({
+    content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}",
+  });
+  await page
+    .getByLabel("MilkDrop preset")
+    .setInputFiles(
+      new URL("../../../verification/fixtures/motion-vector-coverage.milk", import.meta.url)
+        .pathname,
+    );
+  await expect(page.getByRole("status")).toHaveText("Loaded motion-vector-coverage.milk");
+  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  await page.evaluate(() => {
+    while (window.widmoGraph.stats().tick < 2) window.widmoGraph.step();
+  });
+  const image = PNG.sync.read(await page.locator("canvas").screenshot());
+  const nativeBlue = [
+    [13, 51, 70, 33],
+    [29, 86, 89, 32],
+    [24, 50, 36, 9],
+  ];
+  for (const [row, values] of nativeBlue.entries()) {
+    for (const [column, expected] of values.entries()) {
+      const at = 4 * ((row + 6) * 640 + column + 4) + 2;
+      expect.soft(Math.abs(image.data[at]! - expected)).toBeLessThanOrEqual(2);
+    }
+  }
+});

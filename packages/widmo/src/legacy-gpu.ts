@@ -503,8 +503,12 @@ export function motionStage(start: number): Stage {
  var delta=dist;
  if(len<=minimum){if(len>1e-8){delta*=minimum/len;}else{delta=vec2f(minimum);}}
  let corners=array<vec2f,6>(vec2f(0,-1),vec2f(1,-1),vec2f(0,1),vec2f(1,-1),vec2f(1,1),vec2f(0,1));
- let corner=corners[id];let line=delta*params.xy;let normal=vec2f(-line.y,line.x)/max(.00001,length(line));
- let uv=pos+corner.x*delta+normal*corner.y/params.xy;
+ // A smooth native line covers two neighboring samples on the minor screen axis.
+ // Its end planes stay perpendicular to the major axis, including for short trails.
+ let line=delta*params.xy;
+ let minor=select(vec2f(1,0),vec2f(0,1),abs(line.x)>=abs(line.y));
+ let corner=corners[id];
+ let uv=pos+corner.x*delta+minor*corner.y/params.xy;
  return Edge(vec4f(uv*2.-1.,0,1),corner.y,color);}
  @fragment fn fragment(v:Edge)->@location(0) vec4f{return vec4f(v.color.rgb,v.color.a*(1.-abs(v.offset)));}`,
   };

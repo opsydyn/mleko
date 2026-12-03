@@ -1,6 +1,8 @@
 # Original MilkDrop preset compatibility
 
-Mode-4 waveform rasterization recovered nine originals, including all four Goody feedback cases. The 28-original replay gained 13 passing checkpoints and lost zero. Across 552 originals, **283 match, 128 render with differences and 141 fail import**. [Matched-history traces and native controls](feedback-growth/RESULTS.md) · [Current corpus ledger](feedback-growth/corpus.json)
+Motion-vector line coverage recovered 22 originals. All four controlled originals pass the five standard checkpoints. Across the 125 affected originals, 58 checkpoints gained a pass and zero lost one. The corpus now has **305 matches, 106 rendered divergences and 141 import errors**. [Native controls and replay](motion-vectors/RESULTS.md) · [Current corpus ledger](motion-vectors/corpus.json)
+
+Mode-4 waveform rasterization recovered nine originals, including all four Goody feedback cases. The 28-original replay gained 13 passing checkpoints and lost zero. Across 552 originals, **283 match, 128 render with differences and 141 fail import**. [Matched-history traces and native controls](feedback-growth/RESULTS.md) · [Waveform batch ledger](feedback-growth/corpus.json)
 
 Composite blur sampling and overlapping border geometry recovered 8 originals. The replay covered all 411 imports and preserved all 265 previous matches. Across 552 originals, **274 match, 137 render with differences and 141 fail import**. [Draw traces and full replay](one-checkpoint/RESULTS.md) · [Single-checkpoint ledger](one-checkpoint/corpus.json)
 

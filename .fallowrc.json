@@ -22,6 +22,7 @@
     "verification/classic/orb-first-draw/orb.spec.js",
     "verification/classic/one-checkpoint/*.spec.js",
     "verification/classic/feedback-growth/growth.spec.js",
+    "verification/classic/motion-vectors/control.spec.js",
     "verification/classic/tiling-frame-39/*.spec.js"
   ],
   "workspaces": {
