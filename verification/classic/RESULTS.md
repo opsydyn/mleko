@@ -1,6 +1,8 @@
 # Original MilkDrop preset compatibility
 
-Static custom blur ranges admitted three originals. Two match projectM at all five checkpoints. Across 552 originals, **237 match, 127 render with differences and 188 fail import**. [Blur range controls and replay](custom-blur-ranges/RESULTS.md) · [Current corpus ledger](custom-blur-ranges/corpus.json)
+High-quality 2D noise admitted five originals. Across 552 originals, **237 match, 132 render with differences and 183 fail import**. [HQ texture and replay evidence](noise-hq/RESULTS.md) · [Current corpus ledger](noise-hq/corpus.json)
+
+Static custom blur ranges admitted three originals. Two match projectM at all five checkpoints. Across 552 originals, **237 match, 127 render with differences and 188 fail import**. [Blur range controls and replay](custom-blur-ranges/RESULTS.md) · [Blur range ledger](custom-blur-ranges/corpus.json)
 
 Shader tangent support cleared the first diagnostic for 21 originals. Three more render through frame 120. Across 552 originals, **235 match, 126 render with visual differences and 191 fail import**. [Tangent controls and checkpoints](shader-tan/RESULTS.md) · [Shader tangent ledger](shader-tan/corpus.json)
 

@@ -521,3 +521,18 @@ it("nests custom blur limits per level and propagates a collapsed range to deepe
   expect(collapsed).toContain("*0+" + Math.fround(0.2));
   expect(collapsed).toContain("*0+" + Math.fround(Math.fround(0.35) - Math.fround(0.05)));
 });
+
+it("resolves the high-quality 2D noise texture and its independent dimensions", () => {
+  const preset = (expr: string) =>
+    programmableMilk("[preset00]\ncomp_1=`shader_body {ret=" + expr + ";}").stages.at(-1)!;
+  expect(preset("texsize_noise_hq.xyz").imagePixels).toBeUndefined();
+  const pixels = preset("tex2D(sampler_noise_hq,uv).rgb").imagePixels;
+  expect(pixels?.data.length).toBe(256 * 256 * 4);
+  expect(createHash("sha256").update(pixels!.data).digest("hex")).toBe(
+    "b6caccd03c2d467a8a17c4cc26b84a98cb46dac6b7652b73557d493eb7c68d2d",
+  );
+  expect(preset("tex2D(sampler_pw_noise_hq,uv).aaa").imagePixels).toBe(pixels);
+  expect(() => preset("tex2D(sampler_noise_hq,uv)+tex2D(sampler_noise_lq,uv)")).toThrow(
+    "Multiple named images",
+  );
+});

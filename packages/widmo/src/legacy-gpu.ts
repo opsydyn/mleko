@@ -70,7 +70,7 @@ export function imageStage(
   levels: readonly number[],
   ranges: readonly BlurRange[],
   imageUrl?: string,
-  usesNoise = false,
+  noiseQuality?: "lq" | "hq",
   volume?: keyof typeof noiseVolumes,
   randomOffset?: number,
   firstMain = "MAIN",
@@ -119,7 +119,7 @@ export function imageStage(
   return {
     ...(imageUrl ? { imageUrl } : {}),
     ...(volume ? { volume: noiseVolumes[volume] } : {}),
-    ...(usesNoise ? { imagePixels: milkNoisePixels() } : {}),
+    ...(noiseQuality ? { imagePixels: milkNoisePixels(noiseQuality) } : {}),
     addressMode: wrap ? "repeat" : "clamp-to-edge",
     target: kind === "warp" ? "target:warp" : "screen",
     read: kind === "warp" ? "previous" : "current",
@@ -134,7 +134,7 @@ export function imageStage(
        @group(1) @binding(1) var volumeSampler:sampler;
        fn sampleVolume(uvw:vec3f)->vec4f{return textureSample(volumeImage,volumeSampler,uvw);}`
         : "") +
-      (usesNoise
+      (noiseQuality
         ? `@group(1) @binding(0) var noiseImage:texture_2d<f32>;
         @group(1) @binding(1) var noiseLinear:sampler;
         ${body.includes("samplePW (") ? "" : "@group(0) @binding(11) var samplerPW:sampler;"}
@@ -176,7 +176,7 @@ export function imageStage(
         : `
  fn sampleMain(uv:vec2f)->vec3f{return ${mainSample("MAIN")}.rgb${useBlur ? "*data[32]" : ""};}
  @fragment fn fragment(v:${vertexType})->@location(0) vec4f {${hueOffset === undefined ? "" : "let m_hue_shader=v.hue;"}${polar ? "let m_rad=v.polar.x;let m_ang=v.polar.y;" : ""}
- let m_texsize_noise_lq=vec4f(256.,256.,1./256.,1./256.);var m_uv=v.uv${kind === "comp" ? "+.5/params.xy" : ""};let m_uv_orig=v.orig;let m_texsize=vec4f(params.xy,1./params.xy);let m_time=params.z;${aspect}
+ ${body.includes("m_texsize_noise_hq") ? "let m_texsize_noise_hq=vec4f(256.,256.,1./256.,1./256.);" : ""}let m_texsize_noise_lq=vec4f(256.,256.,1./256.,1./256.);var m_uv=v.uv${kind === "comp" ? "+.5/params.xy" : ""};let m_uv_orig=v.orig;let m_texsize=vec4f(params.xy,1./params.xy);let m_time=params.z;${aspect}
  ${randomOffset === undefined ? "" : `let m_rand_frame=vec4f(data[${randomOffset}],data[${randomOffset + 1}],data[${randomOffset + 2}],data[${randomOffset + 3}]);`}
  ${q}${bands}
  var m_ret=vec3f(0.);${body}

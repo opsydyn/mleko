@@ -1,0 +1,146 @@
+{
+  "baseline": "f4ac4a9",
+  "unitTestsPassed": 406,
+  "hardwareSuite": {
+    "startTime": "2026-12-03T16:55:00.632Z",
+    "duration": 90367.367,
+    "expected": 67,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "textureBytesVerified": 262144,
+  "textureSHA256": "b6caccd03c2d467a8a17c4cc26b84a98cb46dac6b7652b73557d493eb7c68d2d",
+  "frame30MeanAbsoluteRGBByControl": {
+    "swapped": [
+      4.07732421875,
+      4.0291015625,
+      3.9296953125
+    ],
+    "clamp": [
+      67.11687890625,
+      55.5973125,
+      73.25759375
+    ],
+    "requested": [
+      0.029578125,
+      0,
+      0.02928515625
+    ]
+  },
+  "fixtureMetrics": {
+    "noise-hq": {
+      "1": {
+        "mae": 0.01962109375,
+        "changed": 0,
+        "active": [
+          222985,
+          222985
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "30": {
+        "mae": 0.01962109375,
+        "changed": 0,
+        "active": [
+          222985,
+          222985
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "60": {
+        "mae": 0.01962109375,
+        "changed": 0,
+        "active": [
+          222985,
+          222985
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "90": {
+        "mae": 0.01962109375,
+        "changed": 0,
+        "active": [
+          222985,
+          222985
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "120": {
+        "mae": 0.01962109375,
+        "changed": 0,
+        "active": [
+          222985,
+          222985
+        ],
+        "precision": 1,
+        "recall": 1
+      }
+    },
+    "scalar-noise-coordinates": {
+      "1": {
+        "mae": 0.0036458333333333334,
+        "changed": 0,
+        "active": [
+          217120,
+          217120
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "30": {
+        "mae": 0.0036458333333333334,
+        "changed": 0,
+        "active": [
+          217120,
+          217120
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "60": {
+        "mae": 0.0036458333333333334,
+        "changed": 0,
+        "active": [
+          217120,
+          217120
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "90": {
+        "mae": 0.0036458333333333334,
+        "changed": 0,
+        "active": [
+          217120,
+          217120
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "120": {
+        "mae": 0.0036458333333333334,
+        "changed": 0,
+        "active": [
+          217120,
+          217120
+        ],
+        "precision": 1,
+        "recall": 1
+      }
+    }
+  },
+  "newOriginalsReplay": {
+    "startTime": "2026-12-03T16:54:52.285Z",
+    "duration": 8087.388,
+    "expected": 0,
+    "skipped": 0,
+    "unexpected": 5,
+    "flaky": 0
+  },
+  "priorOriginalsWithIdenticalEmittedShaders": 364
+}

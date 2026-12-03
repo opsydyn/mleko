@@ -48,7 +48,7 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
     }
   }
 
-  let usesNoise = false;
+  let noiseQuality: "lq" | "hq" | undefined;
   let volume: "lq" | "hq" | undefined;
   let imageUrl: string | undefined;
   const locals = new Set([
@@ -67,6 +67,7 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
     "time",
     "texsize",
     "texsize_noise_lq",
+    "texsize_noise_hq",
     "rand_frame",
     ...Array.from({ length: 32 }, (_, i) => "q" + (i + 1)),
   ]);
@@ -227,7 +228,7 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
         if (sampler !== "sampler_noisevol_lq" && sampler !== "sampler_noisevol_hq")
           throw new Error("Unsupported volume sampler " + sampler);
         const quality = sampler === "sampler_noisevol_lq" ? "lq" : "hq";
-        if (imageUrl || usesNoise || (volume && volume !== quality))
+        if (imageUrl || noiseQuality || (volume && volume !== quality))
           throw new Error("Multiple sampled images in one shader are unsupported");
         volume = quality;
         translated.push("sampleVolume", "(");
@@ -237,7 +238,7 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
       if (t === "tex2D" && tokens[i + 1] === "(" && tokens[i + 3] === ",") {
         const sampler = tokens[i + 2]!;
         const mode = /^sampler_(fc|fw|pc|pw)_main$/i.exec(sampler)?.[1];
-        const noise = sampler === "sampler_noise_lq" || sampler === "sampler_pw_noise_lq";
+        const noise = /^sampler_(pw_)?noise_(lq|hq)$/.exec(sampler);
         if (mode || noise) {
           let end = i + 4,
             depth = 1;
@@ -254,16 +255,12 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
             );
           }
           if (noise) {
-            if (imageUrl || volume)
+            if (imageUrl || volume || (noiseQuality && noiseQuality !== noise[2]))
               throw new Error("Multiple named images in one shader are unsupported");
-            usesNoise = true;
+            noiseQuality = noise[2] === "hq" ? "hq" : "lq";
           }
           translated.push(
-            mode
-              ? "sample" + mode.toUpperCase()
-              : sampler === "sampler_noise_lq"
-                ? "sampleNoise"
-                : "sampleNoisePoint",
+            mode ? "sample" + mode.toUpperCase() : !noise?.[1] ? "sampleNoise" : "sampleNoisePoint",
             "(",
           );
           i += 3;
@@ -272,7 +269,7 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
         if (!declared.has(sampler)) throw new Error("Undeclared texture sampler " + sampler);
         const asset = textureCatalog.get(sampler);
         if (!asset) throw new Error("Missing preset texture " + sampler);
-        if (volume || usesNoise || (imageUrl && imageUrl !== asset))
+        if (volume || noiseQuality || (imageUrl && imageUrl !== asset))
           throw new Error("Multiple named images in one shader are unsupported");
         imageUrl = asset;
         translated.push("sampleNamed", "(");
@@ -314,7 +311,7 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
       .toUpperCase(),
     imageUrl,
     blurLevels,
-    usesNoise,
+    noiseQuality,
     volume,
     usesFrameRandom: /\bm_rand_frame\b/.test(code),
   };

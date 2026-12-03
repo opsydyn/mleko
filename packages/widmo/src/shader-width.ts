@@ -16,6 +16,7 @@ const uniformWidths = new Map([
   ["hue_shader", 3],
   ["texsize", 4],
   ["texsize_noise_lq", 4],
+  ["texsize_noise_hq", 4],
   ["rand_frame", 4],
 ]);
 
@@ -81,7 +82,8 @@ export function resolveExpression(
       width = Math.min(args[0]!.width, args[1]!.width);
     const values = args.map((a, i) => {
       if (name === "sampleVolume" && i === 0) return truncate(a, 3);
-      if (name.startsWith("sample") && i === 0) return truncate(a, 2);
+      if (name.startsWith("sample") && i === 0)
+        return a.width === 1 ? "vec2f(" + a.code + ")" : truncate(a, 2);
       // Native clamp selects a common float/vector overload for all three inputs.
       if (name === "clamp" && a.width < width) {
         const padding = a.width === 1 ? "" : ",0.".repeat(width - a.width);

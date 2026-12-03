@@ -616,6 +616,8 @@ const manifest = process.env.WIDMO_MILK_CORPUS;
     ["blur-pyramid", "blur-levels"],
     ["main-samplers", "component-writes"],
     ["noise-lq", "noise-lq"],
+    ["noise-hq", "noise-hq"],
+    ["scalar-noise-coordinates", "noise-hq/scalar-coordinates"],
     ["rand-frame", "rand-frame"],
     ["eel-rand", "eel-rand"],
     ["warp-unit-zero", "warp-unit-zero"],

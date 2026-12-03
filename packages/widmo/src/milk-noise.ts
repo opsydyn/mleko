@@ -1,5 +1,5 @@
-// projectM 4.1.3 generate2D(256, 1), using the pinned macOS reference's libc++ engine.
-function createNoisePixels() {
+// projectM 4.1.3 seeded 256² noise, using the pinned macOS reference's libc++ engine.
+function createNoisePixels(quality: "lq" | "hq") {
   const size = 256;
   let state = 1;
   function bits(count: number) {
@@ -11,20 +11,19 @@ function createNoisePixels() {
     return (state - 1) % span;
   }
   // uniform_int_distribution(0, INT32_MAX) joins a 15-bit and a 16-bit draw.
-  // The generator and its row swaps only use the low eight bits.
-  function byte() {
-    bits(15);
-    return bits(16) & 255;
+  function draw() {
+    return bits(15) * 65536 + bits(16);
   }
+  const range = quality === "hq" ? 216 : 256;
+  const channel = () => (draw() % range) + range / 2;
   const data = new Uint8ClampedArray(size * size * 4);
   const row = new Uint32Array(size);
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++)
-      row[x] =
-        ((byte() + 128) << 24) | ((byte() + 128) << 16) | ((byte() + 128) << 8) | (byte() + 128);
+      row[x] = (channel() << 24) | (channel() << 16) | (channel() << 8) | channel();
     for (let x = 0; x < size; x++) {
-      const a = byte(),
-        b = byte(),
+      const a = draw() % size,
+        b = draw() % size,
         value = row[a]!;
       row[a] = row[b]!;
       row[b] = value;
@@ -38,7 +37,36 @@ function createNoisePixels() {
       data[i + 3] = word >>> 24;
     }
   }
+  if (quality === "hq") {
+    // Wrap four lattice points on each axis. The native intermediate is RGBA8.
+    const f = Math.fround;
+    function interpolate(offset: number, stride: number, position: number) {
+      const base = position - (position % 8);
+      const t = (position % 8) / 8;
+      for (let lane = 0; lane < 4; lane++) {
+        const sample = (delta: number) =>
+          f(data[offset + ((base + delta + size) % size) * stride + lane]! / 255);
+        const y0 = sample(-8),
+          y1 = sample(0),
+          y2 = sample(8),
+          y3 = sample(16);
+        const a0 = f(f(f(y3 - y2) - y0) + y1);
+        const a1 = f(f(y0 - y1) - a0),
+          a2 = f(y2 - y0);
+        // Match the native float products and fused multiply-add rounding boundaries.
+        const t2 = t * t;
+        const cubic = f(f(a0 * t) * t2 + f(a1 * t2));
+        const value = f(f(cubic + a2 * t) + y1);
+        data[offset + position * stride + lane] = Math.trunc(f(value * 255));
+      }
+    }
+    for (let y = 0; y < size; y += 8)
+      for (let x = 0; x < size; x++) if (x % 8) interpolate(y * size * 4, 4, x);
+    for (let x = 0; x < size; x++)
+      for (let y = 0; y < size; y++) if (y % 8) interpolate(x * 4, size * 4, y);
+  }
   return { width: size, height: size, data };
 }
-let pixels: ReturnType<typeof createNoisePixels> | undefined;
-export const milkNoisePixels = () => (pixels ??= createNoisePixels());
+const pixels: Partial<Record<"lq" | "hq", ReturnType<typeof createNoisePixels>>> = {};
+export const milkNoisePixels = (quality: "lq" | "hq") =>
+  (pixels[quality] ??= createNoisePixels(quality));

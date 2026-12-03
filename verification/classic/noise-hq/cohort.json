@@ -1,0 +1,157 @@
+[
+  {
+    "name": "Milkdrop-Original/Goody - Acid Angel - REvisitation.milk",
+    "sha256": "dbaf0a9524d7d68aad70313d54a3b2cf4652870004af23315e0b83937660716d",
+    "priorDiagnostic": "Undeclared texture sampler sampler_noise_hq",
+    "outcome": "import-error",
+    "nextDiagnostic": "Multiple named images in one shader are unsupported"
+  },
+  {
+    "name": "Milkdrop-Original/Goody - Aurora Totalis.milk",
+    "sha256": "40fe064065971c10c6655f701c54741e97f85571e7214143498ad5ef39269245",
+    "priorDiagnostic": "Undeclared texture sampler sampler_noise_hq",
+    "outcome": "diverged",
+    "passingFrames": [
+      1,
+      30,
+      60,
+      90
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Goody - Ego Decontructor.milk",
+    "sha256": "beac8014587c0f068699eb1e36beefc198303f675c4879c21947ab09a2c7d6f8",
+    "priorDiagnostic": "Undeclared texture sampler sampler_noise_hq",
+    "outcome": "diverged",
+    "passingFrames": [
+      1
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Goody - Need - Desire remix.milk",
+    "sha256": "7c4127ab4980f2f8a8b247726bb5bffabe97c489d2bd325d6202b5534b232231",
+    "priorDiagnostic": "Undeclared texture sampler sampler_noise_hq",
+    "outcome": "diverged",
+    "passingFrames": [
+      1,
+      30,
+      60,
+      90
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Goody - Need - Transcendance remix.milk",
+    "sha256": "09c4f39229d55ab172d82b463e3047df70e11e3d606ab9afc90ba226e00e829a",
+    "priorDiagnostic": "Undeclared texture sampler sampler_noise_hq",
+    "outcome": "diverged",
+    "passingFrames": [
+      1,
+      30,
+      60,
+      90
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Goody - Need.milk",
+    "sha256": "20c4d6bf71f4fc3c407a3b830010b9f595c667b0a7acab044229db76837d978c",
+    "priorDiagnostic": "Undeclared texture sampler sampler_noise_hq",
+    "outcome": "diverged",
+    "passingFrames": [
+      1,
+      30,
+      60,
+      90
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Goody - The Shakes.milk",
+    "sha256": "3ec1ae4f7016006f2f39cbf856bab024803591bb1f666a3624c0c778cc22c099",
+    "priorDiagnostic": "Undeclared texture sampler sampler_noise_hq",
+    "outcome": "import-error",
+    "nextDiagnostic": "Unsupported shader symbol roam_cos"
+  },
+  {
+    "name": "Milkdrop-Original/martin - axon3.milk",
+    "sha256": "b721e6b68604f59dfb40ba55ca70e2dc83ec67d83e7d37f2675fef625592afcf",
+    "priorDiagnostic": "Undeclared texture sampler sampler_noise_hq",
+    "outcome": "import-error",
+    "nextDiagnostic": "Duplicate shader variable dx"
+  },
+  {
+    "name": "Milkdrop-Original/martin - deep blue.milk",
+    "sha256": "489a6efce14c7bf67bf8a6ba65227605b2a9b2817d4b753ebf61f90826816704",
+    "priorDiagnostic": "Undeclared texture sampler sampler_noise_hq",
+    "outcome": "import-error",
+    "nextDiagnostic": "Duplicate shader variable dx"
+  },
+  {
+    "name": "Milkdrop-Original/martin - funky illusions.milk",
+    "sha256": "638a83b1da9ef718135f3f577a5b1e118b5dfcef170ae6038c363b12e596fc7d",
+    "priorDiagnostic": "Unsupported shader symbol texsize_noise_hq",
+    "outcome": "import-error",
+    "nextDiagnostic": "Undeclared texture sampler sampler_noise_mq"
+  },
+  {
+    "name": "Milkdrop-Original/martin - jellyfish dance.milk",
+    "sha256": "a9d704b852643bf6d784b447a3ec451c62c6b5ca16bf0b59c990e80bc0dfad35",
+    "priorDiagnostic": "Undeclared texture sampler sampler_noise_hq",
+    "outcome": "import-error",
+    "nextDiagnostic": "Unsupported shader declaration "
+  },
+  {
+    "name": "Milkdrop-Original/martin - lightning [Goody tunnel artifact tweak].milk",
+    "sha256": "e9ee80840c9846752a78611d789161ea896f97bdf38c1c0c799e490f3f32bc73",
+    "priorDiagnostic": "Unsupported shader symbol texsize_noise_hq",
+    "outcome": "import-error",
+    "nextDiagnostic": "Unsupported shader statement double3 blur = lum(GetBlur1 (uv3))"
+  },
+  {
+    "name": "Milkdrop-Original/martin - mucus cervix.milk",
+    "sha256": "79e40c21a5a5c8a3da7bad83c9d899ee1958e0288d09e13c75b8c622b2c916c1",
+    "priorDiagnostic": "Undeclared texture sampler sampler_noise_hq",
+    "outcome": "import-error",
+    "nextDiagnostic": "Unsupported shader symbol roam_cos"
+  },
+  {
+    "name": "Milkdrop-Original/martin - night in the forest.milk",
+    "sha256": "7c203d04ade3e66fb08a3fa0aed01a5177ed94ecdb3fe1ff532973ba2798df80",
+    "priorDiagnostic": "Unsupported shader symbol texsize_noise_hq",
+    "outcome": "import-error",
+    "nextDiagnostic": "Unsupported shader symbol sign"
+  },
+  {
+    "name": "Milkdrop-Original/martin - no religion.milk",
+    "sha256": "aa59948ddeb2971ea36fd5f53189e3606c70b429d0ea884c0efc8c851a6a370e",
+    "priorDiagnostic": "Undeclared texture sampler sampler_noise_hq",
+    "outcome": "import-error",
+    "nextDiagnostic": "Multiple named images in one shader are unsupported"
+  },
+  {
+    "name": "Milkdrop-Original/martin - soma in pink.milk",
+    "sha256": "b17a599cdcef562c78ebc22f2296bfdb6fab107000143a56f9dc5e4452890025",
+    "priorDiagnostic": "Undeclared texture sampler sampler_noise_hq",
+    "outcome": "import-error",
+    "nextDiagnostic": "Multiple named images in one shader are unsupported"
+  },
+  {
+    "name": "Milkdrop-Original/martin - sunset over the river.milk",
+    "sha256": "2648fbf68353dfb9a5662a2aab4ac01573be1298d99fc74142de2c6812b2bf5b",
+    "priorDiagnostic": "Unsupported shader symbol texsize_noise_hq",
+    "outcome": "import-error",
+    "nextDiagnostic": "Unsupported shader symbol sign"
+  },
+  {
+    "name": "Milkdrop-Original/martin - the beast.milk",
+    "sha256": "73da30b51cdbe38fb04475f0ae8781f9a91899096cdb19244525e4cc7b372eae",
+    "priorDiagnostic": "Undeclared texture sampler sampler_noise_hq",
+    "outcome": "import-error",
+    "nextDiagnostic": "Duplicate shader variable dx"
+  },
+  {
+    "name": "Milkdrop-Original/martin - the forge of Isengard.milk",
+    "sha256": "1cf9b8733a73194a4e5449a3b7f483958746aca3fa7efd4daff5f7ec09c0b76c",
+    "priorDiagnostic": "Undeclared texture sampler sampler_noise_hq",
+    "outcome": "import-error",
+    "nextDiagnostic": "Unsupported shader symbol %"
+  }
+]
