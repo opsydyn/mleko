@@ -22,6 +22,8 @@ Users can switch between First Light and programmable presets through the existi
 
 Classic compositions without shader bodies use the same Effect UI pass vocabulary as programmable compositions. The importer retains First Light's recorded-signal path. Classic waveform generation, spectrum sampling, EEL state, video echo, filters and preset-specific texture coordinates belong to Widmo. Audio owns the preallocated stereo spectra.
 
+The default waveform uses the preset’s static geometry mode. Following projectM 4.1.3, the per-frame EEL context initializes its separate `wave_mode` register from `nWaveMode` before init and again before every frame. Subsequent equations in that frame can read the assigned value, including its fractional part. This register has no binding in the per-pixel context. [Waveform controls and replay](../../verification/classic/wave-mode/RESULTS.md)
+
 The WebGPU contract now allows a declared prior-frame read of a retained intermediate. Graph validation requires a writer later in the frame and rejects read/write aliasing. Motion vectors draw on previous history before the warp samples it. A separate RG16F pass records the interpolated mesh coordinates for the following frame. The blur path uses a retained prior-frame sample in warp and the updated texture in composite. Resize and reset clear these dependencies. Repeat filtering uses a retained WebGPU sampler so interpolated samples can cross the texture seam.
 
 The compatibility target is observable behaviour. Each upstream input is identified by its original file hash. Import, browser rendering, five-checkpoint agreement and 120-frame agreement are measured separately. [Reproduction and measured coverage](../../verification/classic/RESULTS.md)

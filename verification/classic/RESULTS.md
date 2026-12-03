@@ -1,6 +1,8 @@
 # Original MilkDrop preset compatibility
 
-High-quality 2D noise admitted five originals. Across 552 originals, **237 match, 132 render with differences and 183 fail import**. [HQ texture and replay evidence](noise-hq/RESULTS.md) · [Current corpus ledger](noise-hq/corpus.json)
+Waveform-mode equations admitted ten originals, including eight five-checkpoint matches. Across 552 originals, **245 match, 134 render with differences and 173 fail import**. [Waveform controls and replay](wave-mode/RESULTS.md) · [Current corpus ledger](wave-mode/corpus.json)
+
+High-quality 2D noise admitted five originals. Across 552 originals, **237 match, 132 render with differences and 183 fail import**. [HQ texture and replay evidence](noise-hq/RESULTS.md) · [High-quality noise ledger](noise-hq/corpus.json)
 
 Static custom blur ranges admitted three originals. Two match projectM at all five checkpoints. Across 552 originals, **237 match, 127 render with differences and 188 fail import**. [Blur range controls and replay](custom-blur-ranges/RESULTS.md) · [Blur range ledger](custom-blur-ranges/corpus.json)
 

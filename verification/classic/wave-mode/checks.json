@@ -1,0 +1,124 @@
+{
+  "baseline": "88365c1",
+  "unitTestsPassed": 407,
+  "hardwareSuite": {
+    "startTime": "2026-12-03T17:09:19.379Z",
+    "duration": 90871.727,
+    "expected": 68,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "originalsReplay": {
+    "startTime": "2026-12-03T17:08:54.248Z",
+    "duration": 19325.04,
+    "expected": 11,
+    "skipped": 0,
+    "unexpected": 5,
+    "flaky": 0
+  },
+  "fixtureMetrics": {
+    "1": {
+      "mae": 0,
+      "changed": 0,
+      "active": [
+        2432,
+        2432
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "30": {
+      "mae": 0,
+      "changed": 0,
+      "active": [
+        2432,
+        2432
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "60": {
+      "mae": 0,
+      "changed": 0,
+      "active": [
+        2432,
+        2432
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "90": {
+      "mae": 0,
+      "changed": 0,
+      "active": [
+        2432,
+        2432
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "120": {
+      "mae": 0,
+      "changed": 0,
+      "active": [
+        2432,
+        2432
+      ],
+      "precision": 1,
+      "recall": 1
+    }
+  },
+  "nativeControls": {
+    "1": {
+      "backgroundRGB": [
+        36,
+        1,
+        36
+      ],
+      "literalEqual": true,
+      "changedPixelsWithCircle": 3892
+    },
+    "30": {
+      "backgroundRGB": [
+        36,
+        1,
+        36
+      ],
+      "literalEqual": true,
+      "changedPixelsWithCircle": 3888
+    },
+    "60": {
+      "backgroundRGB": [
+        36,
+        34,
+        36
+      ],
+      "literalEqual": true,
+      "changedPixelsWithCircle": 3888
+    },
+    "90": {
+      "backgroundRGB": [
+        36,
+        1,
+        36
+      ],
+      "literalEqual": true,
+      "changedPixelsWithCircle": 3888
+    },
+    "120": {
+      "backgroundRGB": [
+        36,
+        34,
+        36
+      ],
+      "literalEqual": true,
+      "changedPixelsWithCircle": 3888
+    }
+  },
+  "newOriginalCheckpoints": 50,
+  "newOriginalPassingCheckpoints": 47,
+  "identicalNewOriginalMeasurementsAcrossTwoRuns": true,
+  "previouslyAcceptedReadersReplayed": 6,
+  "unchangedPriorReaderMeasurements": 30
+}

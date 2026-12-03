@@ -1,0 +1,15 @@
+MILKDROP_PRESET_VERSION=201
+PSVERSION_COMP=2
+[preset00]
+nWaveMode=7
+fWaveAlpha=1
+fWaveScale=0
+wave_r=1
+wave_g=1
+wave_b=1
+fDecay=0
+fVideoEchoAlpha=0
+mv_a=0
+per_frame_init_1=q3=wave_mode;wave_mode=3;
+per_frame_1=q1=wave_mode;wave_mode=if(below(frame%60,30),0.25,6.75);q2=wave_mode;warp=0;
+comp_1=`shader_body {ret=GetPixel(uv)*0.7+float3(q1,q2,q3)*0.02;}

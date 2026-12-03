@@ -536,3 +536,15 @@ it("resolves the high-quality 2D noise texture and its independent dimensions", 
     "Multiple named images",
   );
 });
+
+it("reloads the preset waveform mode before each frame and exposes subsequent writes to EEL", () => {
+  const { input } = programmableMilk(
+    "[preset00]\nnWaveMode=7\nper_frame_init_1=q3=wave_mode;wave_mode=2;\nper_frame_1=q1=wave_mode;wave_mode=frame+0.25;q2=wave_mode;\nper_pixel_1=zoom=1+wave_mode;",
+  );
+  const storage = new Float32Array(input.storageFloats);
+  for (const tick of [0, 1, 2]) {
+    input.fill(tick, 640, 400, new Float32Array(input.uniformFloats ?? 16), storage);
+    expect(storage[warpVertexStart]).toBe(1);
+    expect([...storage.slice(0, 3)]).toEqual([7, tick + 0.25, 7]);
+  }
+});

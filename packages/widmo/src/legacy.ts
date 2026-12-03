@@ -168,6 +168,8 @@ export function programmableMilk(
     ib_b: v.ib_b ?? 0.25,
     ib_a: v.ib_a ?? 0,
     darken_center: v.bdarkencenter ?? 0,
+    // projectM reloads the EEL register from nWaveMode; the waveform draw uses preset state.
+    wave_mode: Math.trunc(v.nwavemode ?? 0),
     wave_a: v.fwavealpha ?? 0.8,
     wave_r: v.wave_r ?? 1,
     wave_g: v.wave_g ?? 1,
@@ -303,6 +305,7 @@ export function programmableMilk(
         c = warpFactor(t, 10.54, 3, 1.233, 3),
         d = warpFactor(t, 11.49, 4, 0.933, 5);
       Object.assign(p, f);
+      p.wave_mode = 0; // The per-pixel context has no built-in waveform-mode register.
       const trim = zoomTrim();
       for (let j = 0; j <= 24; j++)
         for (let i = 0; i <= 32; i++) {

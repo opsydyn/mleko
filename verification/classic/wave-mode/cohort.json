@@ -1,0 +1,238 @@
+[
+  {
+    "name": "Milkdrop-Original/Esotic & Rozzer - Hippie Hypnotizer.milk",
+    "sha256": "b7434033becb0197e670ebb4a7cb7e755209541c3d666387d238ccb12a951431",
+    "previous": "matched",
+    "outcome": "matched",
+    "passingFrames": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Esotic & Rozzer - Now And Later.milk",
+    "sha256": "516c844efadf141ec813028e3e8356dd2dc1f60e73d3b77819aaaa51075719da",
+    "previous": "diverged",
+    "outcome": "diverged",
+    "passingFrames": [
+      1
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Esotic & Rozzer - The Dark Side Of My Moon.milk",
+    "sha256": "46801e287529967c4bda05d0085ba9534889881799badb6d927dec26dc83a937",
+    "previous": "diverged",
+    "outcome": "diverged",
+    "passingFrames": [
+      1
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Esotic & Rozzor - Pixie Party Light ((No Wave Invasion) Mandala Chill Red Yellow Mix).milk",
+    "sha256": "933f4973fe66c4eef525709291e160a35ff4bce8df59ec97ce52003fc9010416",
+    "previous": "matched",
+    "outcome": "matched",
+    "passingFrames": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Rovastar & Unchained - Demonology (Vampire Soul Mix).milk",
+    "sha256": "0177a96e9647aafdadb04b1ed530ca02f5ca8cca43db5a6009a9f8ce592ae437",
+    "previous": "import-error",
+    "outcome": "import-error",
+    "priorDiagnostic": "per_frame: Error: Unsupported animated parameter wave_mode",
+    "nextDiagnostic": "per_pixel: Error: Expected ) in cx =if(test,(0&(x*15-0.5*rad))*(1/(15-0.5*rad))+0,0.5)"
+  },
+  {
+    "name": "Milkdrop-Original/Rozzor & Esotic - PPL (NWI) Mandala Chill Color Reactive Texture Tweaked.milk",
+    "sha256": "eda9e28342f6f05117d9d44c2a9261d54bf6c0ea696c90668e7ebbd81f60da9c",
+    "previous": "matched",
+    "outcome": "matched",
+    "passingFrames": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Rozzor & Esotic - Pixie Party Light (With Liquid Refreshment Mix).milk",
+    "sha256": "787f68b64fe6519a2780d54072bece61924b2031f40bd366160300e9d6e6538f",
+    "previous": "diverged",
+    "outcome": "diverged",
+    "passingFrames": [
+      1,
+      30
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Rozzor & Unchained - Painful Plasma (Multi-Wave Mirrored Rage (Triangle Tweak)).milk",
+    "sha256": "b6301bf0cb347dd580eb3e135f11a27a1d7f4412d6b87c2464dc44109462920b",
+    "previous": "import-error",
+    "outcome": "diverged",
+    "priorDiagnostic": "per_frame: Error: Unsupported animated parameter wave_mode",
+    "passingFrames": [
+      1,
+      90,
+      120
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Unchained & Rovastar - Luckless.milk",
+    "sha256": "40e187af2da77a3e56eed346df2c7fa5d239d5a0cd4dc09b7882a00a4e7e68ec",
+    "previous": "import-error",
+    "outcome": "matched",
+    "priorDiagnostic": "per_frame: Error: Unsupported animated parameter wave_mode",
+    "passingFrames": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Unchained - Beat Demo 2.4.milk",
+    "sha256": "ffec6a38b41b0b4388eefaa8f26d3d1292c22de106da4c99c60272fa1328c349",
+    "previous": "import-error",
+    "outcome": "import-error",
+    "priorDiagnostic": "per_frame: Error: Unsupported animated parameter wave_mode",
+    "nextDiagnostic": "per_frame: Error: Expected an assignment in ob_bob_b+ob_b*sin(q2+q3*2.14)"
+  },
+  {
+    "name": "Milkdrop-Original/Unchained - Beat Demo 2.5.milk",
+    "sha256": "d5ac80b9c6195acbd4d07154f04b35f71d5c6139cebd57e75870a300d0558ea8",
+    "previous": "import-error",
+    "outcome": "import-error",
+    "priorDiagnostic": "per_frame: Error: Unsupported animated parameter wave_mode",
+    "nextDiagnostic": "per_frame: Error: Expected an assignment in ob_bob_b+ob_b*sin(q2+time*1.73)"
+  },
+  {
+    "name": "Milkdrop-Original/Unchained - Demonology.milk",
+    "sha256": "91a73518a54cfcca2ebc787fc5bdb51a70299528eac05a1191637462b0e95f9f",
+    "previous": "import-error",
+    "outcome": "matched",
+    "priorDiagnostic": "per_frame: Error: Unsupported animated parameter wave_mode",
+    "passingFrames": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Unchained - Fuzzy Sciences.milk",
+    "sha256": "1d5b1e5ae5a81a1723fc7ef04c00a8a53010d9a5da77f9175f3fcb0a137c2ab9",
+    "previous": "import-error",
+    "outcome": "matched",
+    "priorDiagnostic": "per_frame: Error: Unsupported animated parameter wave_mode",
+    "passingFrames": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Unchained - Goofy Beat Detection.milk",
+    "sha256": "04f4b7c12563f0372df370c52a5263c53414a308ead3f0677e2f7d46e53a7d5b",
+    "previous": "import-error",
+    "outcome": "matched",
+    "priorDiagnostic": "per_frame: Error: Unsupported animated parameter wave_mode",
+    "passingFrames": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Unchained - Not As Fun As It Looks.milk",
+    "sha256": "aa181872d0f86ec0de920cf8b29c0f73035be897556d9b5621f03da21a964a22",
+    "previous": "import-error",
+    "outcome": "matched",
+    "priorDiagnostic": "per_frame: Error: Unsupported animated parameter wave_mode",
+    "passingFrames": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Unchained - Picture Of Exile.milk",
+    "sha256": "c47f22a9c69202e64bd4ceaf798e04e07c94e88109291b8d523159031e0b4108",
+    "previous": "import-error",
+    "outcome": "matched",
+    "priorDiagnostic": "per_frame: Error: Unsupported animated parameter wave_mode",
+    "passingFrames": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Unchained - Picture Of Poison.milk",
+    "sha256": "a65ade5769b5c9b7408ff1effb1cef7ae0ce8ff8da03a03bdfc7a7a99a528bc8",
+    "previous": "import-error",
+    "outcome": "diverged",
+    "priorDiagnostic": "per_frame: Error: Unsupported animated parameter wave_mode",
+    "passingFrames": [
+      1,
+      30,
+      60,
+      90
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Unchained - Quine.milk",
+    "sha256": "cec57b50c731f4d7e4612c4c1429cc30cd3513b09f04e9b443ffb59174f1e2e8",
+    "previous": "import-error",
+    "outcome": "import-error",
+    "priorDiagnostic": "per_frame: Error: Unsupported animated parameter wave_mode",
+    "nextDiagnostic": "per_frame: Error: Unsupported animated parameter echo_orientation"
+  },
+  {
+    "name": "Milkdrop-Original/Unchained - ReAwoke.milk",
+    "sha256": "a36f22f46f53ed45525b31742f13e147430aea7f3f1e7313dd9193772a22e579",
+    "previous": "import-error",
+    "outcome": "matched",
+    "priorDiagnostic": "per_frame: Error: Unsupported animated parameter wave_mode",
+    "passingFrames": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Unchained - Those Who Doubted.milk",
+    "sha256": "5bf7a7f4fb69ecb00228b9da9e32eae0685599c50778da011d969cd61dbe563b",
+    "previous": "import-error",
+    "outcome": "matched",
+    "priorDiagnostic": "per_frame: Error: Unsupported animated parameter wave_mode",
+    "passingFrames": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  }
+]

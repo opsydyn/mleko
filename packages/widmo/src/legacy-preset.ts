@@ -97,14 +97,14 @@ export function legacyPreset(source: string) {
             ? /^(?:sides|textured|thickoutline|additive|num_inst)$/
             : key.startsWith("wave_")
               ? /^samples$/
-              : /^(?:wave_(?!r$|g$|b$|a$|x$|y$|brighten$|mystery$)\w+|echo_\w+|blur[123]_\w+|gamma|invert|brighten|darken|solarize)$/;
+              : /^(?:wave_(?!r$|g$|b$|a$|x$|y$|brighten$|mystery$|mode$)\w+|echo_\w+|blur[123]_\w+|gamma|invert|brighten|darken|solarize)$/;
         for (const assignment of clean.split(";")) {
           const name = /^\s*(\w+)\s*=/.exec(assignment)?.[1];
           if (name) writes.add(name.toLowerCase());
           if (
             name &&
             (unsupported.test(name.toLowerCase()) ||
-              (name.toLowerCase() === "wrap" && key === "per_pixel"))
+              (key === "per_pixel" && ["wrap", "wave_mode"].includes(name.toLowerCase())))
           )
             throw new Error("Unsupported animated parameter " + name);
         }
