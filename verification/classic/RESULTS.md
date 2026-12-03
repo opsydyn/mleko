@@ -1,6 +1,8 @@
 # Original MilkDrop preset compatibility
 
-Animated gamma admitted five originals. Four matched at all five checkpoints and one diverged at frame 120. Across 552 originals, **388 match, 89 render with differences and 75 fail import**. [Native clamp and draw controls](animated-gamma/RESULTS.md) · [Current corpus ledger](animated-gamma/corpus.json)
+Animated invert admitted *Pointfield 09* and *PeopleWhoEatAcid*. Both matched all five checkpoints. A third writer, *Ocean of Light*, remains blocked at animated darken. Across 552 originals, **390 match, 89 render with differences and 73 fail import**. [Native final-draw controls](animated-invert/RESULTS.md) · [Current corpus ledger](animated-invert/corpus.json)
+
+Animated gamma admitted five originals. Four matched at all five checkpoints and one diverged at frame 120. Across 552 originals, **388 match, 89 render with differences and 75 fail import**. [Native clamp and draw controls](animated-gamma/RESULTS.md) · [Animated-gamma ledger](animated-gamma/corpus.json)
 
 Eight of the 80 Widmo import failures also fail to load in projectM 4.1.3. Both parsers reject the token after a numbered entry splits the identifier is_beat. All eight single-boundary control copies rendered natively through frame 120. The visual totals remain **384 matched, 88 divergent and 80 import failures**. [Native rejection ledger and register controls](beat-equations/RESULTS.md) · [Machine-readable outcomes](beat-equations/outcomes.json)
 

@@ -1,0 +1,41 @@
+[
+  {
+    "name": "Milkdrop-Original/Eo.S. - pointfield 09 the gases beyond 85c.milk",
+    "was": "import-error",
+    "now": "matched",
+    "priorDiagnostic": "per_frame: Error: Unsupported animated parameter invert",
+    "nextDiagnostic": null,
+    "previousPassingFrames": [],
+    "passingFrames": [
+      "1",
+      "30",
+      "60",
+      "90",
+      "120"
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/phat + Eo.S. - PeopleWhoEatAcid_phatColoursV2.milk",
+    "was": "import-error",
+    "now": "matched",
+    "priorDiagnostic": "per_frame: Error: Unsupported animated parameter invert",
+    "nextDiagnostic": null,
+    "previousPassingFrames": [],
+    "passingFrames": [
+      "1",
+      "30",
+      "60",
+      "90",
+      "120"
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/yin - 315 - Ocean of Light (yo im peakin yo Eo.S.-Phat).milk",
+    "was": "import-error",
+    "now": "import-error",
+    "priorDiagnostic": "per_frame: Error: Unsupported animated parameter darken",
+    "nextDiagnostic": "per_frame: Error: Unsupported animated parameter darken",
+    "previousPassingFrames": [],
+    "passingFrames": []
+  }
+]

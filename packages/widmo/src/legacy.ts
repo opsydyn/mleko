@@ -177,6 +177,7 @@ export function programmableMilk(
     ib_b: v.ib_b ?? 0.25,
     ib_a: v.ib_a ?? 0,
     darken_center: v.bdarkencenter ?? 0,
+    invert: v.binvert ?? 0,
     gamma: Math.fround(v.fgammaadj ?? 2),
     echo_alpha: Math.fround(v.fvideoechoalpha ?? 0),
     echo_orient: Math.trunc(v.nvideoechoorientation ?? 0),

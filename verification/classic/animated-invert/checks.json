@@ -1,0 +1,68 @@
+{
+  "frames": [
+    1,
+    30,
+    60,
+    90,
+    120
+  ],
+  "controls": {
+    "classic-0": {
+      "animatedEqualsLiteral": true,
+      "staticFlipChangedPixels": [
+        256000,
+        256000,
+        256000,
+        256000,
+        256000
+      ]
+    },
+    "classic-1": {
+      "animatedEqualsLiteral": true,
+      "staticFlipChangedPixels": [
+        256000,
+        256000,
+        256000,
+        256000,
+        256000
+      ]
+    },
+    "composite-0": {
+      "animatedEqualsLiteral": true,
+      "staticFlipChangedPixels": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "composite-1": {
+      "animatedEqualsLiteral": true,
+      "staticFlipChangedPixels": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "originals": [
+    {
+      "name": "Milkdrop-Original/Eo.S. - pointfield 09 the gases beyond 85c.milk",
+      "sha256": "485303c9e6701894d6471d65b50efb954f1e0e28b736cdb3845f9fcb2a03ee84",
+      "forcedNineEqualsOriginal": true
+    },
+    {
+      "name": "Milkdrop-Original/phat + Eo.S. - PeopleWhoEatAcid_phatColoursV2.milk",
+      "sha256": "884d1d109a98b7cf4e214da609584b5c5e1c7a2091d51bd3e011a3090754797c",
+      "forcedNineEqualsOriginal": true
+    },
+    {
+      "name": "Milkdrop-Original/yin - 315 - Ocean of Light (yo im peakin yo Eo.S.-Phat).milk",
+      "sha256": "5422ca03cba5950c8d3daa5ec14bcc53885bdbbb0d6d8698f8a8aa276042d26b",
+      "forcedNineEqualsOriginal": true
+    }
+  ]
+}

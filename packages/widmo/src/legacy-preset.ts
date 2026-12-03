@@ -65,7 +65,13 @@ export function legacyPreset(source: string) {
       throw new Error("Unsupported preset entry " + key + " at line " + (i + 1));
     if (Object.hasOwn(values, key)) throw new Error("Duplicate " + key);
     try {
-      values[key] = literal(value.split("//")[0]!.trim());
+      const token = value.split("//")[0]!.trim();
+      const number = literal(token);
+      if (key === "binvert") {
+        // projectM reads this boolean with std::stoi and defaults to false on overflow.
+        const integer = Number.parseInt(token, 10);
+        values[key] = Number(integer > 0 && integer <= 2147483647);
+      } else values[key] = number;
     } catch {
       throw new Error("Unsupported " + key + " at line " + (i + 1));
     }
@@ -97,7 +103,7 @@ export function legacyPreset(source: string) {
             ? /^(?:sides|textured|thickoutline|additive|num_inst)$/
             : key.startsWith("wave_")
               ? /^samples$/
-              : /^(?:wave_(?!r$|g$|b$|a$|x$|y$|brighten$|mystery$|mode$)\w+|echo_(?!(?:zoom|alpha|orient|orientation)$)\w+|blur[123]_\w+|invert|brighten|darken|solarize)$/;
+              : /^(?:wave_(?!r$|g$|b$|a$|x$|y$|brighten$|mystery$|mode$)\w+|echo_(?!(?:zoom|alpha|orient|orientation)$)\w+|blur[123]_\w+|brighten|darken|solarize)$/;
         for (const assignment of clean.split(";")) {
           const name = /^\s*(\w+)\s*=/.exec(assignment)?.[1];
           if (name) writes.add(name.toLowerCase());
@@ -109,6 +115,7 @@ export function legacyPreset(source: string) {
                   "wrap",
                   "wave_mode",
                   "gamma",
+                  "invert",
                   "echo_zoom",
                   "echo_alpha",
                   "echo_orient",

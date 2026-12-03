@@ -577,6 +577,37 @@ it("reloads the preset waveform mode before each frame and exposes subsequent wr
   }
 });
 
+it("reloads the static invert flag for init and each frame and preserves numeric writes", () => {
+  const fixture = readFileSync(
+    new URL("../../../verification/fixtures/animated-invert.milk", import.meta.url),
+    "utf8",
+  );
+  for (const [value, flag] of [
+    ["1", 1],
+    ["2", 1],
+    ["-1", 0],
+    ["0.75", 0],
+    ["1e-1", 1],
+    ["2147483648", 0],
+  ] as const) {
+    const { input } = programmableMilk(
+      fixture.replace("bInvert=1", "bInvert=" + value) + "\nper_pixel_1=zoom=1+invert;",
+    );
+    const storage = new Float32Array(input.storageFloats);
+    for (const [tick, raw] of [
+      [0, -2],
+      [29, 0],
+      [59, 0.25],
+      [89, 1],
+      [119, 3],
+    ] as const) {
+      input.fill(tick, 640, 400, new Float32Array(input.uniformFloats ?? 16), storage);
+      expect([...storage.slice(0, 3)]).toEqual([flag, raw, flag]);
+      expect(storage[warpVertexStart]).toBe(1);
+    }
+  }
+});
+
 it("loads static gamma for init and each frame, with raw reads before the clamp", () => {
   const preset = readFileSync(
     new URL("../../../verification/fixtures/animated-gamma.milk", import.meta.url),
