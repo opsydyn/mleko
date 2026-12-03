@@ -7,9 +7,8 @@ interface Attachment {
   /** A previous-frame sample must precede this frame's writer of the retained target. */
   readonly auxiliaryFrame?: "previous";
 }
-export interface Stage extends Attachment {
-  readonly code: string;
-  /** Trusted application asset, sampled with linear repeat at group 1. */
+export interface SampledImageSource {
+  /** Trusted application asset, sampled with linear repeat. */
   readonly imageUrl?: string;
   /** Trusted tightly packed RGBA8 volume in X, Y, Z order. */
   readonly volume?: {
@@ -20,6 +19,11 @@ export interface Stage extends Attachment {
   };
   /** Trusted, immutable straight RGBA8 texels shared by object identity. */
   readonly imagePixels?: Pick<ImageData, "data" | "width" | "height">;
+}
+export interface Stage extends Attachment, SampledImageSource {
+  readonly code: string;
+  /** Consecutive sample groups after the stage's first image at group 1. */
+  readonly additionalImages?: readonly SampledImageSource[];
   readonly format?: "rg16float";
   readonly addressMode?: "clamp-to-edge" | "repeat";
   readonly dimensions?: (width: number, height: number) => readonly [number, number];

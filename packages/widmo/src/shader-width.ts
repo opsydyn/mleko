@@ -50,7 +50,10 @@ export function resolveExpression(
         throw new Error("Expected scalar integer cast");
       return { code: "i32(" + args[0]!.code + ")", width: 1, integer: true };
     }
-    if (name === "sampleVolume" && (args.length !== 1 || args[0]!.width < 3 || args[0]!.matrix))
+    if (
+      name.startsWith("sampleVolume") &&
+      (args.length !== 1 || args[0]!.width < 3 || args[0]!.matrix)
+    )
       throw new Error("Volume sampling requires three coordinates");
     if (name === "matrix2") {
       if (args.length === 1 && args[0]!.width === 4 && !args[0]!.matrix)
@@ -98,11 +101,11 @@ export function resolveExpression(
     if (name === "dot" || name === "length" || name === "f32") width = 1;
     else if (/^vec[234]f$/.test(name)) width = Number(name[3]);
     else if (name.startsWith("sample"))
-      width = /^(sampleMain|sampleNamed|sampleBlur[123])$/.test(name) ? 3 : 4;
+      width = /^(sampleMain|sampleNamed\d*|sampleBlur[123])$/.test(name) ? 3 : 4;
     if (name === "pow" && args.length === 2 && args.every((arg) => arg.width > 1))
       width = Math.min(args[0]!.width, args[1]!.width);
     const values = args.map((a, i) => {
-      if (name === "sampleVolume" && i === 0) return truncate(a, 3);
+      if (name.startsWith("sampleVolume") && i === 0) return truncate(a, 3);
       if (name.startsWith("sample") && i === 0)
         return a.width === 1 ? "vec2f(" + a.code + ")" : truncate(a, 2);
       // Native overloads broadcast scalars and fill missing vector lanes with zero.

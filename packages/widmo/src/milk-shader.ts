@@ -48,6 +48,9 @@ function isMissingImage(name: string) {
     !/^rand(?:0\d|1[0-5])/.test(base)
   );
 }
+export type MilkImage =
+  | { readonly kind: "noise" | "volume"; readonly quality: "lq" | "hq" }
+  | { readonly kind: "image"; readonly url: string };
 export function translateShader(source: string, stage: "warp" | "comp" = "comp") {
   const clean = source.replace(/\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)/g, (comment) => {
     if (comment.startsWith("/*") && (comment.length < 4 || !comment.endsWith("*/")))
@@ -74,9 +77,16 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
     }
   }
 
-  let noiseQuality: "lq" | "hq" | undefined;
-  let volume: "lq" | "hq" | undefined;
-  let imageUrl: string | undefined;
+  const images: MilkImage[] = [];
+  function sampleFunction(image: MilkImage, name: string) {
+    let index = images.findIndex((slot) =>
+      slot.kind === "image"
+        ? image.kind === "image" && slot.url === image.url
+        : image.kind === slot.kind && slot.quality === image.quality,
+    );
+    if (index < 0) index = images.push(image) - 1;
+    return name + (index || "");
+  }
   const locals = new Set([
     "bass",
     "mid",
@@ -305,10 +315,7 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
         if (sampler !== "sampler_noisevol_lq" && sampler !== "sampler_noisevol_hq")
           throw new Error("Unsupported volume sampler " + sampler);
         const quality = sampler === "sampler_noisevol_lq" ? "lq" : "hq";
-        if (imageUrl || noiseQuality || (volume && volume !== quality))
-          throw new Error("Multiple sampled images in one shader are unsupported");
-        volume = quality;
-        translated.push("sampleVolume", "(");
+        translated.push(sampleFunction({ kind: "volume", quality }, "sampleVolume"), "(");
         i += 3;
         continue;
       }
@@ -331,15 +338,13 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
               direct && width === 1 ? ".r" : direct && width === 2 ? ".rg" : ".rgb",
             );
           }
-          if (noise) {
-            if (imageUrl || volume || (noiseQuality && noiseQuality !== noise[2]))
-              throw new Error("Multiple named images in one shader are unsupported");
-            noiseQuality = noise[2] === "hq" ? "hq" : "lq";
-          }
-          translated.push(
-            mode ? "sample" + mode.toUpperCase() : !noise?.[1] ? "sampleNoise" : "sampleNoisePoint",
-            "(",
-          );
+          const fn = noise
+            ? sampleFunction(
+                { kind: "noise", quality: noise[2] === "hq" ? "hq" : "lq" },
+                noise[1] ? "sampleNoisePoint" : "sampleNoise",
+              )
+            : "sample" + mode!.toUpperCase();
+          translated.push(fn, "(");
           i += 3;
           continue;
         }
@@ -351,10 +356,7 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
         }
         const asset = textureCatalog.get(sampler);
         if (!asset) throw new Error("Missing preset texture " + sampler);
-        if (volume || noiseQuality || (imageUrl && imageUrl !== asset))
-          throw new Error("Multiple named images in one shader are unsupported");
-        imageUrl = asset;
-        translated.push("sampleNamed", "(");
+        translated.push(sampleFunction({ kind: "image", url: asset }, "sampleNamed"), "(");
         i += 3;
         continue;
       }
@@ -411,10 +413,8 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
       .sort()[0]!
       .split("_")[0]!
       .toUpperCase(),
-    imageUrl,
+    images,
     blurLevels,
-    noiseQuality,
-    volume,
     usesFrameRandom: /\bm_rand_frame\b/.test(code),
   };
 }

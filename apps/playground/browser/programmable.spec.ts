@@ -514,47 +514,57 @@ test("recovers from a missing image, samples its texels and releases it on scene
   const final = await stats();
   expect(final.textures).toBe(final.destroyedTextures);
 });
-for (const volume of [false, true])
-  test(
-    "shares one " +
-      (volume ? "3D" : "2D") +
-      " noise texture across warp and composite and releases it",
-    async ({ page }) => {
-      await page.addInitScript(observeGpu);
-      await page.goto("/?probe&clock=manual");
-      const status = page.getByRole("status");
-      await expect(status).toHaveText("Ready");
-      const input = page.getByLabel("MilkDrop preset");
-      const sample = volume
-        ? "tex3D(sampler_noisevol_lq,float3(uv,time))"
-        : "tex2D(sampler_noise_lq,uv)";
-      const warpSample = volume ? sample : "tex2D(sampler_pw_noise_lq,uv)";
-      const source =
-        "MILKDROP_PRESET_VERSION=201\nPSVERSION_WARP=2\nPSVERSION_COMP=2\n[preset00]\nfWaveAlpha=0\nwarp_1=`shader_body {ret=tex2D(sampler_pw_main,uv).rgb+" +
-        warpSample +
-        ".rgb;}\ncomp_1=`shader_body {ret=" +
-        sample +
-        ".rgb;}";
-      await input.setInputFiles({
-        name: "dual-noise.milk",
-        mimeType: "text/plain",
-        buffer: Buffer.from(source),
-      });
-      await expect(status).toHaveText("Loaded dual-noise.milk");
-      const live = () =>
-        page.evaluate(
-          () => window.widmoProbe.stats.textures - window.widmoProbe.stats.destroyedTextures,
-        );
-      await expect.poll(live).toBe(4);
-      await input.setInputFiles(
-        new URL("../../../verification/fixtures/first-light.milk", import.meta.url).pathname,
+const noise2D = "tex2D(sampler_noise_lq,uv)";
+const noise3D = "tex3D(sampler_noisevol_lq,float3(uv,time))";
+const pointNoise = "tex2D(sampler_pw_noise_lq,uv)";
+for (const [name, warpSample, sample, liveTextures] of [
+  ["2D", pointNoise, noise2D, 4],
+  ["3D", noise3D, noise3D, 4],
+  ["2D and 3D in reversed slots", pointNoise + ".rgb+" + noise3D, noise3D + ".rgb+" + noise2D, 5],
+] as const)
+  test("shares " + name + " noise across warp and composite and releases it", async ({ page }) => {
+    await page.addInitScript(observeGpu);
+    await page.goto("/?probe&clock=manual");
+    const status = page.getByRole("status");
+    await expect(status).toHaveText("Ready");
+    const input = page.getByLabel("MilkDrop preset");
+    const source =
+      "MILKDROP_PRESET_VERSION=201\nPSVERSION_WARP=2\nPSVERSION_COMP=2\n[preset00]\nfWaveAlpha=0\nwarp_1=`shader_body {ret=tex2D(sampler_pw_main,uv).rgb+" +
+      warpSample +
+      ".rgb;}\ncomp_1=`shader_body {ret=" +
+      sample +
+      ".rgb;}";
+    await input.setInputFiles({
+      name: "dual-noise.milk",
+      mimeType: "text/plain",
+      buffer: Buffer.from(source),
+    });
+    await expect(status).toHaveText("Loaded dual-noise.milk");
+    const live = () =>
+      page.evaluate(
+        () => window.widmoProbe.stats.textures - window.widmoProbe.stats.destroyedTextures,
       );
-      await expect(status).toHaveText("Loaded first-light.milk");
-      await expect.poll(live).toBe(2);
-      await page.getByRole("button", { name: "Close session" }).click();
-      await expect.poll(live).toBe(0);
-    },
-  );
+    await expect.poll(live).toBe(liveTextures);
+    if (liveTextures === 5) {
+      const volumeOnly = source
+        .replace(warpSample + ".rgb", noise3D + ".rgb")
+        .replace(sample + ".rgb", noise3D + ".rgb");
+      await input.setInputFiles({
+        name: "volume-only.milk",
+        mimeType: "text/plain",
+        buffer: Buffer.from(volumeOnly),
+      });
+      await expect(status).toHaveText("Loaded volume-only.milk");
+      await expect.poll(live).toBe(4);
+    }
+    await input.setInputFiles(
+      new URL("../../../verification/fixtures/first-light.milk", import.meta.url).pathname,
+    );
+    await expect(status).toHaveText("Loaded first-light.milk");
+    await expect.poll(live).toBe(2);
+    await page.getByRole("button", { name: "Close session" }).click();
+    await expect.poll(live).toBe(0);
+  });
 test("presents the native warp and composite random colours at every logical frame", async ({
   page,
 }) => {
@@ -611,6 +621,7 @@ const manifest = process.env.WIDMO_MILK_CORPUS;
     ["collapsed-blur-ranges", "custom-blur-ranges/collapsed"],
     ["custom-blur-ranges", "custom-blur-ranges"],
     ["shader-tan", "shader-tan"],
+    ["multi-images", "multi-images/fixture"],
     ["missing-image", "missing-images/fixture"],
     ["bounded-loop-types", "loops-and/fixture"],
     ["echo-circle", "circle"],

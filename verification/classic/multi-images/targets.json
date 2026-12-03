@@ -1,0 +1,104 @@
+[
+  {
+    "name": "Milkdrop-Original/Geiss - Myriad Mosaics.milk",
+    "was": "import-error",
+    "now": "matched",
+    "priorDiagnostic": "Multiple named images in one shader are unsupported",
+    "nextDiagnostic": null,
+    "previousPassingFrames": [],
+    "passingFrames": [
+      "1",
+      "30",
+      "60",
+      "90",
+      "120"
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Geiss - Myriad Spirals.milk",
+    "was": "import-error",
+    "now": "matched",
+    "priorDiagnostic": "Multiple named images in one shader are unsupported",
+    "nextDiagnostic": null,
+    "previousPassingFrames": [],
+    "passingFrames": [
+      "1",
+      "30",
+      "60",
+      "90",
+      "120"
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Goody - Acid Angel - REvisitation.milk",
+    "was": "import-error",
+    "now": "matched",
+    "priorDiagnostic": "Multiple named images in one shader are unsupported",
+    "nextDiagnostic": null,
+    "previousPassingFrames": [],
+    "passingFrames": [
+      "1",
+      "30",
+      "60",
+      "90",
+      "120"
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Goody - The Shakes.milk",
+    "was": "import-error",
+    "now": "diverged",
+    "priorDiagnostic": "Multiple named images in one shader are unsupported",
+    "nextDiagnostic": null,
+    "previousPassingFrames": [],
+    "passingFrames": []
+  },
+  {
+    "name": "Milkdrop-Original/martin - glass corridor.milk",
+    "was": "import-error",
+    "now": "matched",
+    "priorDiagnostic": "Multiple named images in one shader are unsupported",
+    "nextDiagnostic": null,
+    "previousPassingFrames": [],
+    "passingFrames": [
+      "1",
+      "30",
+      "60",
+      "90",
+      "120"
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/martin - night in the forest.milk",
+    "was": "import-error",
+    "now": "import-error",
+    "priorDiagnostic": "Multiple named images in one shader are unsupported",
+    "nextDiagnostic": "Unsupported shader declaration float2x2 dir",
+    "previousPassingFrames": [],
+    "passingFrames": []
+  },
+  {
+    "name": "Milkdrop-Original/martin - no religion.milk",
+    "was": "import-error",
+    "now": "import-error",
+    "priorDiagnostic": "Multiple named images in one shader are unsupported",
+    "nextDiagnostic": "Unsupported shader statement double3 crisp = tex2D(sampler_main,uv+zz*.03)",
+    "previousPassingFrames": [],
+    "passingFrames": []
+  },
+  {
+    "name": "Milkdrop-Original/martin - soma in pink.milk",
+    "was": "import-error",
+    "now": "matched",
+    "priorDiagnostic": "Multiple named images in one shader are unsupported",
+    "nextDiagnostic": null,
+    "previousPassingFrames": [],
+    "passingFrames": [
+      "1",
+      "30",
+      "60",
+      "90",
+      "120"
+    ]
+  }
+]

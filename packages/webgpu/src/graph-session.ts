@@ -6,7 +6,13 @@ import {
 } from "./sampled-image";
 import { Effect } from "effect";
 import { failure, openSurface } from "./surface";
-import { auxiliaryTargets, validateGraph, type Stage, type FrameInput } from "./graph";
+import {
+  auxiliaryTargets,
+  validateGraph,
+  type Stage,
+  type SampledImageSource,
+  type FrameInput,
+} from "./graph";
 
 export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =>
   Effect.flatMap(openSurface(canvas), (surface) => openGraphEngine(canvas, input, surface));
@@ -91,23 +97,48 @@ export const openGraphEngine = (
       });
     const imageLayout = sampledLayout("2d"),
       volumeLayout = sampledLayout("3d");
-    const pipelineLayouts = (base: GPUBindGroupLayout) => ({
-      volume: device.createPipelineLayout({ bindGroupLayouts: [base, volumeLayout] }),
-      standard: device.createPipelineLayout({ bindGroupLayouts: [base] }),
-      sampled: device.createPipelineLayout({ bindGroupLayouts: [base, imageLayout] }),
-    });
+    const imageSource = (slot: SampledImageSource) =>
+      slot.volume ?? slot.imagePixels ?? slot.imageUrl;
+    function slots(stage: Stage): readonly SampledImageSource[] {
+      if (stage.additionalImages?.length) {
+        if (!imageSource(stage) || stage.additionalImages.some((slot) => !imageSource(slot)))
+          throw new Error("Empty sampled image slot");
+        if (2 + stage.additionalImages.length > device.limits.maxBindGroups)
+          throw new Error("Sampled images exceed device bind group limit");
+        return [stage, ...stage.additionalImages];
+      }
+      return imageSource(stage) ? [stage] : [];
+    }
+    const pipelineLayouts = (base: GPUBindGroupLayout) => {
+      const cache = new Map<string, GPUPipelineLayout>();
+      return (stage: Stage) => {
+        const sources = slots(stage);
+        const key = sources.map((slot) => (slot.volume ? "3" : "2")).join("");
+        let result = cache.get(key);
+        if (!result) {
+          result = device.createPipelineLayout({
+            bindGroupLayouts: [
+              base,
+              ...sources.map((slot) => (slot.volume ? volumeLayout : imageLayout)),
+            ],
+          });
+          cache.set(key, result);
+        }
+        return result;
+      };
+    };
     const mainLayouts = pipelineLayouts(layout);
     const auxiliaryLayouts = auxLayouts.map(pipelineLayouts);
     const localLayouts = pipelineLayouts(localLayout);
     const imageRequests = new AbortController();
-    const decodedImages = new WeakMap<Stage, SampledPixels>();
+    const decodedImages = new WeakMap<SampledImageSource, SampledPixels>();
     const loadingImages = new Map<string | NonNullable<Stage["volume"]>, Promise<SampledPixels>>();
-    const imageSource = (stage: Stage) => stage.volume ?? stage.imagePixels ?? stage.imageUrl;
+    const stageGroups = new WeakMap<Stage, readonly GPUBindGroup[]>();
     const images = new Map<
       string | NonNullable<Stage["volume"]> | NonNullable<Stage["imagePixels"]>,
       ReturnType<typeof uploadSampledImage>
     >();
-    async function prepareImage(stage: Stage) {
+    async function prepareImage(stage: SampledImageSource) {
       if (stage.volume && (stage.imageUrl || stage.imagePixels))
         throw new Error("Multiple sampled images on stage");
       if (stage.imagePixels) {
@@ -138,7 +169,7 @@ export const openGraphEngine = (
     }
     function releaseUnusedImages(stages: readonly Stage[]) {
       for (const [url, image] of images)
-        if (!stages.some((stage) => imageSource(stage) === url)) {
+        if (!stages.some((stage) => slots(stage).some((slot) => imageSource(slot) === url))) {
           image.texture.destroy();
           images.delete(url);
         }
@@ -217,11 +248,7 @@ export const openGraphEngine = (
           ? localLayouts
           : mainLayouts;
       return {
-        layout: stage.volume
-          ? layouts.volume
-          : imageSource(stage)
-            ? layouts.sampled
-            : layouts.standard,
+        layout: layouts(stage),
         vertex: { module, entryPoint: "vertex" },
         fragment: { module, entryPoint: "fragment", targets: [color] },
         primitive: { topology: stage.topology ?? "triangle-list" },
@@ -231,7 +258,7 @@ export const openGraphEngine = (
       validateGraph(stages);
       await Promise.all(
         [...new Set(stages)].map(async (stage) => {
-          if (imageSource(stage)) await prepareImage(stage);
+          await Promise.all(slots(stage).map(prepareImage));
           if (compiled.has(stage) || prepared.has(stage)) return;
           device.pushErrorScope("validation");
           const module = device.createShaderModule({ code: stage.code });
@@ -277,20 +304,25 @@ export const openGraphEngine = (
         )
           freeTargets();
         for (const stage of stages) {
-          const source = imageSource(stage);
-          if (source && !images.has(source)) {
-            const decoded = stage.imagePixels ?? decodedImages.get(stage);
-            if (!decoded) throw new Error("Image stage must be prepared before use");
-            images.set(
-              source,
-              uploadSampledImage(
-                device,
-                stage.volume ? volumeLayout : imageLayout,
-                repeatSampler,
-                decoded,
-              ),
-            );
-          }
+          stageGroups.set(
+            stage,
+            slots(stage).map((slot) => {
+              const source = imageSource(slot)!;
+              let image = images.get(source);
+              if (!image) {
+                const decoded = slot.imagePixels ?? decodedImages.get(slot);
+                if (!decoded) throw new Error("Image stage must be prepared before use");
+                image = uploadSampledImage(
+                  device,
+                  slot.volume ? volumeLayout : imageLayout,
+                  repeatSampler,
+                  decoded,
+                );
+                images.set(source, image);
+              }
+              return image.group;
+            }),
+          );
           if (!compiled.has(stage))
             compiled.set(
               stage,
@@ -414,8 +446,8 @@ export const openGraphEngine = (
             group = cached;
           }
           pass.setBindGroup(0, group);
-          const sampled = imageSource(stage);
-          if (sampled) pass.setBindGroup(1, images.get(sampled)!.group);
+          const sampled = stageGroups.get(stage)!;
+          for (let i = 0; i < sampled.length; i++) pass.setBindGroup(i + 1, sampled[i]!);
           pass.draw(count, stage.instances ?? 1, occurrence * (stage.vertexRange?.stride ?? 0));
           pass.end();
         }

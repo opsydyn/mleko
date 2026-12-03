@@ -109,8 +109,8 @@ it("requires a declaration for each named read and ignores unused sampler declar
     "Undeclared texture sampler sampler_cells",
   );
   expect(
-    translateShader("sampler sampler_unknown; shader_body { ret=GetMain(uv); }").imageUrl,
-  ).toBeUndefined();
+    translateShader("sampler sampler_unknown; shader_body { ret=GetMain(uv); }").images,
+  ).toEqual([]);
 });
 
 it("evaluates the two-argument EEL sigmoid at native limits and on both slopes", () => {
@@ -542,9 +542,11 @@ it("resolves the high-quality 2D noise texture and its independent dimensions", 
     "b6caccd03c2d467a8a17c4cc26b84a98cb46dac6b7652b73557d493eb7c68d2d",
   );
   expect(preset("tex2D(sampler_pw_noise_hq,uv).aaa").imagePixels).toBe(pixels);
-  expect(() => preset("tex2D(sampler_noise_hq,uv)+tex2D(sampler_noise_lq,uv)")).toThrow(
-    "Multiple named images",
-  );
+  const mixed = preset("tex2D(sampler_noise_hq,uv)+tex2D(sampler_pw_noise_lq,uv)");
+  expect(mixed.imagePixels).toBe(pixels);
+  expect(mixed.additionalImages?.map((slot) => slot.imagePixels)).toEqual([
+    preset("tex2D(sampler_noise_lq,uv)").imagePixels,
+  ]);
 });
 
 it("reloads the preset waveform mode before each frame and exposes subsequent writes to EEL", () => {

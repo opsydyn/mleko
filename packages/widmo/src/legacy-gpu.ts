@@ -2,7 +2,8 @@ import { shaderVectors } from "./shader-inputs";
 import { compositeMesh, compositeGridVertices } from "./hue-shader";
 import { milkNoisePixels } from "./milk-noise";
 import { waveformRasterY } from "./shaders";
-import type { Stage } from "@widmo/webgpu";
+import type { MilkImage } from "./milk-shader";
+import type { SampledImageSource, Stage } from "@widmo/webgpu";
 const noiseVolumes = {
   lq: {
     url: new URL("../assets/noisevol-lq.rgba", import.meta.url).href,
@@ -70,9 +71,7 @@ export function imageStage(
   wrap: boolean,
   levels: readonly number[],
   ranges: readonly BlurRange[],
-  imageUrl?: string,
-  noiseQuality?: "lq" | "hq",
-  volume?: keyof typeof noiseVolumes,
+  images: readonly MilkImage[] = [],
   randomOffset?: number,
   firstMain = "MAIN",
   wrapOffset?: number,
@@ -122,10 +121,40 @@ export function imageStage(
   const q = Array.from({ length: 32 }, (_, i) => "let m_q" + (i + 1) + "=data[" + i + "];").join(
     "\n",
   );
+  const sources = images.map((image): SampledImageSource => {
+    if (image.kind === "image") return { imageUrl: image.url };
+    if (image.kind === "volume") return { volume: noiseVolumes[image.quality] };
+    return { imagePixels: milkNoisePixels(image.quality) };
+  });
+  const sampledBindings = images
+    .map((image, index) => {
+      const suffix = index || "";
+      const group = index + 1;
+      const texture = "sampledImage" + group;
+      const sampler = "imageSampler" + group;
+      const dimension = image.kind === "volume" ? "3d" : "2d";
+      const declarations = `@group(${group}) @binding(0) var ${texture}:texture_${dimension}<f32>;
+      @group(${group}) @binding(1) var ${sampler}:sampler;`;
+      if (image.kind === "volume")
+        return (
+          declarations +
+          `fn sampleVolume${suffix}(uvw:vec3f)->vec4f{return textureSample(${texture},${sampler},uvw);}`
+        );
+      if (image.kind === "image")
+        return (
+          declarations +
+          `fn sampleNamed${suffix}(uv:vec2f)->vec3f{return textureSample(${texture},${sampler},uv).rgb;}`
+        );
+      return (
+        declarations +
+        `fn sampleNoise${suffix}(uv:vec2f)->vec4f{return textureSample(${texture},${sampler},uv);}
+       fn sampleNoisePoint${suffix}(uv:vec2f)->vec4f{return textureSample(${texture},samplerPW,uv);}`
+      );
+    })
+    .join("\n");
   return {
-    ...(imageUrl ? { imageUrl } : {}),
-    ...(volume ? { volume: noiseVolumes[volume] } : {}),
-    ...(noiseQuality ? { imagePixels: milkNoisePixels(noiseQuality) } : {}),
+    ...sources[0],
+    ...(sources.length > 1 ? { additionalImages: sources.slice(1) } : {}),
     addressMode: wrap ? "repeat" : "clamp-to-edge",
     target: kind === "warp" ? "target:warp" : "screen",
     read: kind === "warp" ? "previous" : "current",
@@ -138,23 +167,12 @@ export function imageStage(
         ? "fn packedMatrix2(v:vec4f)->mat2x2f{return transpose(mat2x2f(v.xy,v.zw));}"
         : "") +
       aux +
-      (volume
-        ? `@group(1) @binding(0) var volumeImage:texture_3d<f32>;
-       @group(1) @binding(1) var volumeSampler:sampler;
-       fn sampleVolume(uvw:vec3f)->vec4f{return textureSample(volumeImage,volumeSampler,uvw);}`
+      (images.some((image) => image.kind === "noise") && !body.includes("samplePW (")
+        ? "@group(0) @binding(11) var samplerPW:sampler;"
         : "") +
-      (noiseQuality
-        ? `@group(1) @binding(0) var noiseImage:texture_2d<f32>;
-        @group(1) @binding(1) var noiseLinear:sampler;
-        ${body.includes("samplePW (") ? "" : "@group(0) @binding(11) var samplerPW:sampler;"}
-        fn sampleNoise(uv:vec2f)->vec4f{return textureSample(noiseImage,noiseLinear,uv);}
-        fn sampleNoisePoint(uv:vec2f)->vec4f{return textureSample(noiseImage,samplerPW,uv);}`
-        : "") +
+      sampledBindings +
       (body.includes("sampleMissing (")
         ? "fn sampleMissing(uv:vec2f)->vec4f{return vec4f(0.,0.,0.,1.);}"
-        : "") +
-      (imageUrl
-        ? `@group(1) @binding(0) var namedImage:texture_2d<f32>; @group(1) @binding(1) var namedSampler:sampler; fn sampleNamed(uv:vec2f)->vec3f{return textureSample(namedImage,namedSampler,uv).rgb;}`
         : "") +
       (dynamicWrap && !body.includes("sampleFC (")
         ? "@group(0) @binding(8) var samplerFC:sampler;"

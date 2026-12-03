@@ -10,7 +10,7 @@ export interface DrawMesh {
 export { openSession } from "./session";
 
 export { openGraphSession } from "./graph-session";
-export type { Stage, FrameInput } from "./graph";
+export type { Stage, FrameInput, SampledImageSource } from "./graph";
 
 export { isFrameInput } from "./graph";
 

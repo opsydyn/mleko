@@ -1,6 +1,8 @@
 # Original MilkDrop preset compatibility
 
-Opaque-black missing images, 1×1 texture sizes and explicit-level blur reads admitted ten originals. Eight matched all five checkpoints. All 146 previously imported originals affected by the shader change reproduced their prior measurements. Across 552 originals, **379 match, 87 render with differences and 86 fail import**. [Native alpha control and replay](missing-images/RESULTS.md) · [Current corpus ledger](missing-images/corpus.json)
+Multi-image shader bindings admitted six originals. Five match at all five checkpoints. The full replay of all 472 imports preserved the measurements for every previous import. Across 552 originals, **384 match, 88 render with differences and 80 fail import**. [Three-image controls and lifecycle evidence](multi-images/RESULTS.md) · [Current corpus ledger](multi-images/corpus.json)
+
+Opaque-black missing images, 1×1 texture sizes and explicit-level blur reads admitted ten originals. Eight matched all five checkpoints. All 146 previously imported originals affected by the shader change reproduced their prior measurements. Across 552 originals, **379 match, 87 render with differences and 86 fail import**. [Native alpha control and replay](missing-images/RESULTS.md) · [Missing-image corpus ledger](missing-images/corpus.json)
 
 The native binding audit covered all 23 originals blocked first by missing textures or multiple named images. Eleven sampled a placeholder and seven used two noise textures in the same stage. Two composite shaders fell back after native compilation diagnostics. The probe preserved all 115 native checkpoint images byte for byte. [Binding census and reproduction](texture-bindings/RESULTS.md)
 

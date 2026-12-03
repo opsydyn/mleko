@@ -1,0 +1,6 @@
+0 comp sampler_noisevol_hq 2 18 32 32 9729 10497 noisevol_hq 0,0,0,0
+0 comp sampler_noise_hq 1 16 256 256 9729 10497 noise_hq 0,0,0,0
+0 comp sampler_pw_noise_lq 3 14 256 256 9728 10497 noise_lq 0,0,0,0
+1 comp sampler_noisevol_hq 2 18 32 32 9729 10497 noisevol_hq 0,0,0,0
+1 comp sampler_noise_hq 1 16 256 256 9729 10497 noise_hq 0,0,0,0
+1 comp sampler_pw_noise_lq 3 14 256 256 9728 10497 noise_lq 0,0,0,0
