@@ -630,6 +630,7 @@ const manifest = process.env.WIDMO_MILK_CORPUS;
     ["main-samplers", "component-writes"],
     ["noise-lq", "noise-lq"],
     ["noise-hq", "noise-hq"],
+    ["noise-mq", "noise-mq/fixture"],
     ["wave-mode", "wave-mode"],
     ["shader-comma", "shader-parentheses/fixture"],
     ["animated-darken", "animated-darken/fixture"],

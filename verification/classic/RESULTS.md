@@ -1,6 +1,8 @@
 # Original MilkDrop preset compatibility
 
-Grouped scalars in warp multiplication cleared the closing-parenthesis diagnostic in five originals. *Crysal Storm* matched all five checkpoints. The other four now reach the medium-quality noise sampler. Across 552 originals, **393 match, 89 render with differences and 70 fail import**. [Native operand controls and replay](shader-parentheses/RESULTS.md) · [Current corpus ledger](shader-parentheses/corpus.json)
+Medium-quality 2D noise cleared the first diagnostic in five originals. Three now render, with seven of 15 checkpoints passing. All seven passes were black frames. Across 552 originals, **393 match, 92 render with differences and 67 fail import**. [Texel verification, sampler controls and replay](noise-mq/RESULTS.md) · [Current corpus ledger](noise-mq/corpus.json)
+
+Grouped scalars in warp multiplication cleared the closing-parenthesis diagnostic in five originals. *Crysal Storm* matched all five checkpoints. The other four now reach the medium-quality noise sampler. Across 552 originals, **393 match, 89 render with differences and 70 fail import**. [Native operand controls and replay](shader-parentheses/RESULTS.md) · [Grouped-scalar ledger](shader-parentheses/corpus.json)
 
 Frame darken and its coupled final-filter registers admitted *Ocean of Light* and *Altars of Harlequin’s Madness*. Both matched all five checkpoints. Across 552 originals, **392 match, 89 render with differences and 71 fail import**. [Native register and draw controls](animated-darken/RESULTS.md) · [Animated-darken ledger](animated-darken/corpus.json)
 

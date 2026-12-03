@@ -1,0 +1,9 @@
+MILKDROP_PRESET_VERSION=201
+PSVERSION_COMP=2
+[preset00]
+fWaveAlpha=0
+comp_1=`shader_body {
+comp_2=`float2 pixel=floor(uv*texsize.xy-0.35);
+comp_3=`float4 value=tex2D(sampler_pw_noise_mq,(pixel+0.25)*texsize_noise_mq.zw);
+comp_4=`ret=lerp(value.rgb,value.aaa,step(texsize_noise_mq.x,pixel.x));
+comp_5=`}

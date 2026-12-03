@@ -1,0 +1,84 @@
+{
+  "outcomes": {
+    "matched": 393,
+    "import-error": 67,
+    "diverged": 92
+  },
+  "cohortOutcomes": {
+    "diverged": 3,
+    "import-error": 2
+  },
+  "passingCheckpointsGained": 7,
+  "passingCheckpointsLost": 0,
+  "firstFailingCheckpoint": {
+    "30": 42,
+    "90": 16,
+    "120": 5,
+    "1": 14,
+    "60": 15
+  },
+  "singleFailingCheckpoint": {
+    "1": [],
+    "30": [
+      "Milkdrop-Original/Eo.S. - tumbler demon mix high fps Phat_edit.milk",
+      "Milkdrop-Original/Rovastar + Geiss - Snapshot Of Space (LSB mix).milk"
+    ],
+    "60": [
+      "Milkdrop-Original/Rovastar - 3am Somewhere.milk",
+      "Milkdrop-Original/Rovastar - VooV's Organic Light.milk",
+      "Milkdrop-Original/martin - girlie affairs.milk"
+    ],
+    "90": [
+      "Milkdrop-Original/Flexi, martin + geiss - dedicated to the sherwin maxawow.milk",
+      "Milkdrop-Original/Rovastar - VooV's Light Pattern.milk",
+      "Milkdrop-Original/Unchained - Free to Feel (Valium Remix).milk"
+    ],
+    "120": [
+      "Milkdrop-Original/Eo.S. + Phat - chasers 18 hallway.milk",
+      "Milkdrop-Original/Eo.S. + Phat - chasers 19 Portal.milk",
+      "Milkdrop-Original/ORB - Planetary Alignment Acid Burn.milk",
+      "Milkdrop-Original/fiShbRaiN - breakfast cruiser.milk",
+      "Milkdrop-Original/martin + suksma + fed + goody and others - blarfff [Zebra puke mash-up by Stahlregen].milk"
+    ]
+  },
+  "remainingImportDiagnostics": {
+    "Unsupported shader statement const float mipbias = 0": 3,
+    "Unsupported shader declaration sampler2D sampler_fw_lichen": 1,
+    "Invalid preset entry at line 64": 2,
+    "Unsupported shader symbol tex3d": 1,
+    "Missing preset texture sampler_rand00": 4,
+    "Undeclared texture sampler sampler_blur2": 1,
+    "Unsupported shader symbol frame": 1,
+    "per_frame: Error: Unsupported animated parameter wave_mysyery": 1,
+    "per_frame: Error: Unsupported animated parameter wave_myster": 1,
+    "Unsupported rot at line 31": 1,
+    "Duplicate per_frame_4": 1,
+    "wave_0_per_point: Error: Equation exceeds 256 tokens": 2,
+    "Unsupported shader declaration const float4 samples[4] = {\n   -1.0,    0.0,    0,    0.25,\n    ": 2,
+    "Unsupported shader declaration const float4 samples[5] = {\n    0.0,    0.0,    0,    11.0/3.0,\n": 1,
+    "Unsupported shader loop": 1,
+    "Unsupported shader preprocessor directive": 4,
+    "per_frame: Error: Unexpected equation token yspeed": 1,
+    "Unsupported shader statement #if 1\n          ang2 += time*0.025": 1,
+    "Unsupported shader declaration ": 2,
+    "Missing preset texture sampler_rand00_smalltiled": 1,
+    "per_frame: Error: Expected an assignment in ob_bob_b+ob_b*sin(q2+time*1.73)": 2,
+    "per_frame: Error: Expected an assignment in ob_bob_b+ob_b*sin(q2+q3*2.14)": 1,
+    "per_pixel: Error: Expected ) in rot=rot*atan2(-rad,sin(ang*20-ang*20*ang*10*atan2(above(bass,bass_Att),above(Tre": 1,
+    "Unsupported shader symbol cross": 1,
+    "per_frame: Error: Unexpected equation token beat": 8,
+    "Unsupported shader declaration int n": 1,
+    "Unsupported shader declaration float2x2 dir": 3,
+    "Expected shader declaration terminator": 1,
+    "Unsupported shader statement int2 k1 = (texsize.xy*uv)%2": 2,
+    "Duplicate shader variable uv3": 1,
+    "wave_1_init: Error: Expected an assignment in t": 3,
+    "Unsupported shader statement double3 blur = lum(GetBlur1 (uv3))": 1,
+    "Unsupported shader block while (n >= 0)": 2,
+    "Unsupported shader statement double3 crisp = tex2D(sampler_main,uv+zz*.03)": 1,
+    "Unsupported shader declaration float2x2 rota = float2x2(.7,.7,-.7,.7)": 1,
+    "Unsupported shader statement double2 zz = float2(dx,dy)": 1,
+    "wave_2_per_point: Error: Preset exceeds the per-frame equation budget": 4,
+    "wave_3_per_point: Error: Preset exceeds the per-frame equation budget": 1
+  }
+}

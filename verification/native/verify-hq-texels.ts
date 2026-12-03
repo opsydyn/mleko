@@ -1,4 +1,4 @@
-// Pass a native frame from noise-hq-texels.milk rendered at 640 × 400.
+// Pass a native frame from noise-hq-texels.milk or noise-mq-texels.milk (pass mq as the second argument) rendered at 640 × 400.
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { PNG } from "pngjs";
@@ -6,7 +6,7 @@ import { milkNoisePixels } from "../../packages/widmo/src/milk-noise";
 
 const image = PNG.sync.read(readFileSync(process.argv[2]!));
 if (image.width !== 640 || image.height !== 400) throw new Error("Expected a 640 × 400 capture");
-const { width, height, data } = milkNoisePixels("hq");
+const { width, height, data } = milkNoisePixels(process.argv[3] === "mq" ? "mq" : "hq");
 const native = Buffer.alloc(width * height * 4);
 for (let y = 0; y < height; y++) {
   for (let x = 0; x < width; x++) {

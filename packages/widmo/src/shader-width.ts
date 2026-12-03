@@ -19,6 +19,7 @@ const uniformWidths = new Map([
   ["hue_shader", 3],
   ["texsize", 4],
   ["texsize_noise_lq", 4],
+  ["texsize_noise_mq", 4],
   ["texsize_noise_hq", 4],
   ["rand_frame", 4],
   ["rand_preset", 4],

@@ -108,7 +108,7 @@ it("binds a declared texture for its shader stage and specializes absent image s
   expect(stages.at(-1)?.imageUrl).toBeUndefined();
   const missing = programmableMilk(preset.replaceAll("sampler_cells", "sampler_fc_missing"));
   expect(missing.stages[0]?.imageUrl).toBeUndefined();
-  for (const name of ["rand00", "rand00_cloud", "noise_mq", "fc_cells"]) {
+  for (const name of ["rand00", "rand00_cloud", "noise_lq_lite", "fc_cells"]) {
     expect(() => programmableMilk(preset.replaceAll("sampler_cells", "sampler_" + name))).toThrow();
   }
 });
@@ -546,6 +546,18 @@ it("nests custom blur limits per level and propagates a collapsed range to deepe
   const collapsed = programmableMilk(preset.replace("b2x=1", "b2x=.25")).stages.at(-1)!.code;
   expect(collapsed).toContain("*0+" + Math.fround(0.2));
   expect(collapsed).toContain("*0+" + Math.fround(Math.fround(0.35) - Math.fround(0.05)));
+});
+
+it("resolves the medium-quality 2D noise texture and its independent dimensions", () => {
+  const preset = (expr: string) =>
+    programmableMilk("[preset00]\ncomp_1=`shader_body {ret=" + expr + ";}").stages.at(-1)!;
+  expect(preset("texsize_noise_mq.xyz").imagePixels).toBeUndefined();
+  const pixels = preset("tex2D(sampler_noise_mq,uv).rgb").imagePixels;
+  expect(pixels?.data.length).toBe(256 * 256 * 4);
+  expect(createHash("sha256").update(pixels!.data).digest("hex")).toBe(
+    "f0cd823ed98fc99682faa8a0901a9fcc036427b1da24a676b6dc94c40893d0a6",
+  );
+  expect(preset("tex2D(sampler_pw_noise_mq,uv).aaa").imagePixels).toBe(pixels);
 });
 
 it("resolves the high-quality 2D noise texture and its independent dimensions", () => {

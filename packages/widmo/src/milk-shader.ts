@@ -1,3 +1,4 @@
+import type { NoiseQuality } from "./milk-noise";
 import { boundedLoops } from "./shader-loops";
 import { shaderVectors } from "./shader-inputs";
 import { resolveExpression, truncate } from "./shader-width";
@@ -49,7 +50,8 @@ function isMissingImage(name: string) {
   );
 }
 export type MilkImage =
-  | { readonly kind: "noise" | "volume"; readonly quality: "lq" | "hq" }
+  | { readonly kind: "noise"; readonly quality: NoiseQuality }
+  | { readonly kind: "volume"; readonly quality: "lq" | "hq" }
   | { readonly kind: "image"; readonly url: string };
 export function translateShader(source: string, stage: "warp" | "comp" = "comp") {
   const clean = source.replace(/\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)/g, (comment) => {
@@ -103,6 +105,7 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
     "time",
     "texsize",
     "texsize_noise_lq",
+    "texsize_noise_mq",
     "texsize_noise_hq",
     "rand_frame",
     "rand_preset",
@@ -322,7 +325,7 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
       if (t === "tex2D" && tokens[i + 1] === "(" && tokens[i + 3] === ",") {
         const sampler = tokens[i + 2]!;
         const mode = /^sampler_(fc|fw|pc|pw)_main$/i.exec(sampler)?.[1];
-        const noise = /^sampler_(pw_)?noise_(lq|hq)$/.exec(sampler);
+        const noise = /^sampler_(pw_)?noise_(lq|mq|hq)$/.exec(sampler);
         if (mode || noise) {
           let end = i + 4,
             depth = 1;
@@ -340,7 +343,10 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
           }
           const fn = noise
             ? sampleFunction(
-                { kind: "noise", quality: noise[2] === "hq" ? "hq" : "lq" },
+                {
+                  kind: "noise",
+                  quality: noise[2] === "mq" ? "mq" : noise[2] === "hq" ? "hq" : "lq",
+                },
                 noise[1] ? "sampleNoisePoint" : "sampleNoise",
               )
             : "sample" + mode!.toUpperCase();
