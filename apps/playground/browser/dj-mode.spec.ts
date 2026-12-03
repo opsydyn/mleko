@@ -1,3 +1,4 @@
+import { PNG } from "pngjs";
 import { test, expect } from "@playwright/test";
 
 const tone = new URL("./fixtures/left-tone.mp3", import.meta.url).pathname;
@@ -85,4 +86,40 @@ test("device loss leaves the decks playing and DJ can reopen the Program", async
   await page.getByRole("button", { name: "DJ", exact: true }).click();
   await expect(page.getByRole("status")).toContainText("DJ Program ready");
   await expect(desk.getByRole("button", { name: "Pause deck B" })).toBeVisible();
+});
+
+test("Player line-in displays the selected A preset after visiting DJ", async ({ page }) => {
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = async () => {
+      const context = new AudioContext(),
+        source = context.createOscillator(),
+        stream = context.createMediaStreamDestination();
+      source.connect(stream);
+      source.start();
+      return stream.stream;
+    };
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "DJ", exact: true }).click();
+  await expect(page.locator("#dj-desk")).toBeVisible();
+  await page.getByRole("button", { name: "Player", exact: true }).click();
+  const jack = page.getByRole("switch", { name: /^Line in/ });
+  await jack.click();
+  const playerCanvas = page.locator("main > canvas");
+  await expect(playerCanvas).toBeVisible();
+  const preset =
+    "MILKDROP_PRESET_VERSION=201\nPSVERSION_COMP=2\n[preset00]\nfWaveAlpha=0\ncomp_1=`shader_body { ret=float3(0,1,0); }";
+  await page
+    .getByLabel("MilkDrop preset")
+    .setInputFiles({ name: "green.milk", mimeType: "text/plain", buffer: Buffer.from(preset) });
+  await expect(page.getByRole("status")).toHaveText("Loaded green.milk");
+  await expect
+    .poll(async () => {
+      const img = PNG.sync.read(await playerCanvas.screenshot()),
+        i = (Math.floor(img.height / 2) * img.width + Math.floor(img.width / 2)) * 4;
+      return [...img.data.subarray(i, i + 3)];
+    })
+    .toEqual([0, 255, 0]);
+  await jack.click();
+  await expect(page.locator("#dj-player-output canvas")).toBeVisible();
 });

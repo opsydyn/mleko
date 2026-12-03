@@ -116,7 +116,10 @@ function instrument() {
   const submit = GPUQueue.prototype.submit;
   GPUQueue.prototype.submit = function (commands) {
     const s = window.longRun;
-    if (!s || !surface || armed === undefined || !s.running) return submit.call(this, commands);
+    if (!s || !surface || armed === undefined || !s.running) {
+      surface = undefined;
+      return submit.call(this, commands);
+    }
     s.lastPassCount = passes;
     if (s.passCounts) s.passCounts[passes] = (s.passCounts[passes] ?? 0) + 1;
     passes = 0;
@@ -269,7 +272,16 @@ async function routeRun(route) {
     },
     { route, duration },
   );
+  await page.waitForTimeout(1500);
+  const initial = await page.evaluate(() => ({
+    frames: window.longRun.frameStamps.length,
+    status: document.querySelector("#status").textContent,
+    errors: window.longRun.errors,
+  }));
+  if (initial.frames < 10 || initial.errors.length)
+    throw Error("Program capture failed: " + JSON.stringify(initial));
   const actions = [];
+  let previousFrames = 0;
   console.log(new Date().toISOString(), route, "started", duration, "seconds");
   for (let elapsed = 0; elapsed < duration; elapsed += 60) {
     const until = Math.min(duration, elapsed + 60);
@@ -278,6 +290,25 @@ async function routeRun(route) {
       until,
       { timeout: 65000, polling: 250 },
     );
+    const health = await page.evaluate(() => ({
+      frames: window.longRun.frameStamps.length,
+      errors: window.longRun.errors,
+      status: document.querySelector("#status").textContent,
+    }));
+    if (health.frames <= previousFrames || health.errors.length || pageErrors.length)
+      throw Error("Capture stalled: " + JSON.stringify({ health, pageErrors }));
+    previousFrames = health.frames;
+    if (route === "dj-set" && until === 600) {
+      const snapshot = await capture(page, route, false);
+      writeFileSync(
+        output + ".steady.json",
+        JSON.stringify({
+          chrome: browser.version(),
+          duration: 600,
+          routes: { dj: encode(snapshot) },
+        }) + "\n",
+      );
+    }
     if (route === "dj-set" && until >= 600 && until < duration) {
       const side = (until / 60) % 2 === 1 ? "A" : "B";
       const fader = page.getByRole("slider", { name: "Crossfader", exact: true });
@@ -327,54 +358,70 @@ async function routeRun(route) {
       })),
     );
   }
-  const raw = await page.evaluate(async (route) => {
-    const s = window.longRun;
-    s.running = false;
-    const end = performance.now();
-    await window.gpuProbeDevice.queue.onSubmittedWorkDone();
-    await new Promise((resolve) => setTimeout(resolve, 80));
-    const canvas = document.querySelector("#dj-program-slot canvas");
-    const stats = route.startsWith("dj")
-      ? {
-          width: canvas.width,
-          height: canvas.height,
-          renderPasses: s.lastPassCount,
-          tick: s.frameStamps.length,
-          running: true,
-        }
-      : window.widmoGraph.stats();
-    const info = window.gpuProbeDevice.adapterInfo;
-    return {
-      audio: s.audio,
-      frames: s.frameStamps,
-      readbacks: s.reads,
-      errors: s.errors,
-      skippedReadbacks: s.skippedReadbacks,
-      start: s.started,
-      audioStart: s.audioStart,
-      duration: (end - s.started) / 1000,
-      sink: s.node.context.sinkId.type,
-      sampleRate: s.node.context.sampleRate,
-      adapter: info && {
-        vendor: info.vendor,
-        architecture: info.architecture,
-        description: info.description,
-      },
-      graph: {
-        width: stats.width,
-        height: stats.height,
-        pipelines: stats.pipelines,
-        renderPasses: stats.renderPasses,
-        passCounts: s.passCounts,
-        history: stats.history,
-        tick: stats.tick,
-        running: stats.running,
-      },
-      state: document.visibilityState,
-    };
-  }, route);
+  const raw = await capture(page, route, true);
   await page.close();
   return { ...raw, actions, pageErrors };
+}
+
+function capture(page, route, stop) {
+  return page.evaluate(
+    async ({ route, stop }) => {
+      const s = window.longRun;
+      if (stop) s.running = false;
+      const end = performance.now();
+      await window.gpuProbeDevice.queue.onSubmittedWorkDone();
+      await new Promise((resolve) => setTimeout(resolve, 80));
+      const canvas = document.querySelector("#dj-program-slot canvas");
+      const stats = route.startsWith("dj")
+        ? {
+            width: canvas.width,
+            height: canvas.height,
+            renderPasses: s.lastPassCount,
+            tick: s.frameStamps.length,
+            running: true,
+          }
+        : window.widmoGraph.stats();
+      const info = window.gpuProbeDevice.adapterInfo;
+      return {
+        audio: s.audio,
+        frames: s.frameStamps,
+        readbacks: s.reads,
+        errors: s.errors,
+        skippedReadbacks: s.skippedReadbacks,
+        start: s.started,
+        audioStart: s.audioStart,
+        duration: (end - s.started) / 1000,
+        sink: s.node.context.sinkId.type,
+        sampleRate: s.node.context.sampleRate,
+        adapter: info && {
+          vendor: info.vendor,
+          architecture: info.architecture,
+          description: info.description,
+        },
+        graph: {
+          width: stats.width,
+          height: stats.height,
+          pipelines: stats.pipelines,
+          renderPasses: stats.renderPasses,
+          passCounts: s.passCounts,
+          history: stats.history,
+          tick: stats.tick,
+          running: stats.running,
+        },
+        state: document.visibilityState,
+      };
+    },
+    { route, stop },
+  );
+}
+
+function encode(raw) {
+  const { frames, start, ...rest } = raw;
+  return {
+    ...rest,
+    firstFrameMs: Math.round((frames[0] - start) * 10) / 10,
+    intervalTenthsMs: frames.slice(1).map((v, i) => Math.round((v - frames[i]) * 10)),
+  };
 }
 
 try {
@@ -432,12 +479,7 @@ try {
   for (const route of routes) {
     const raw = await routeRun(route);
     // Retain the full per-frame cadence at its observed 0.1 ms resolution using delta encoding.
-    const { frames, start, ...rest } = raw;
-    report.routes[route] = {
-      ...rest,
-      firstFrameMs: Math.round((frames[0] - start) * 10) / 10,
-      intervalTenthsMs: frames.slice(1).map((v, i) => Math.round((v - frames[i]) * 10)),
-    };
+    report.routes[route] = encode(raw);
     writeFileSync(output, JSON.stringify(report) + "\n");
     console.log(
       "saved",
