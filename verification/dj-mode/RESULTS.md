@@ -2,6 +2,10 @@
 
 The layout decision and reference image are in [ADR 0008](../../docs/adr/0008-dj-mode-program-output.md). The browser tests use the production playground build.
 
+![The running DJ desk mixing two generated test tracks and two live shader presets.](program-desktop.png)
+
+The desktop capture shows the browser rendering the mix. Beat count can correct a half-time or double-time detection for the selected track independently of playback speed. Loading a new track resets its correction.
+
 ## Audio
 
 Chrome 158 rendered a four-channel offline destination at 48 kHz. Master A appeared on channels 1–2 and pre-fader B on channels 3–4, with zero sample error on all four channels. A stereo destination refused private cue. A-only, B-only and restored-neutral stereo output matched the input exactly. The equal-power midpoint differed from the calculated stereo signal by at most 2.98 × 10⁻⁸ full scale. This qualifies digital routing. Physical headphone isolation requires a wired four-output interface. [Raw results](offline-audio-chrome.json) · [Browser test](../../apps/playground/browser/dj-audio.spec.ts)

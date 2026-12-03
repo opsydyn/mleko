@@ -33,6 +33,7 @@ const actions = {
   Seek: { ...side, position: Schema.Number },
   HotCue: cue,
   ClearCue: cue,
+  BeatCount: { ...side, count: Schema.Literals([0.5, 1, 2]) },
   Adjust: { ...side, control: Control, value: Schema.Number },
   Crossfade: { value: Schema.Number },
   Headphones: {},
@@ -54,6 +55,7 @@ const Deck = Schema.Struct({
   duration: Schema.Number,
   position: Schema.Number,
   bpm: Schema.Number,
+  beatCount: Schema.Literals([0.5, 1, 2]),
   pitch: Schema.Number,
   lowWave: Schema.Array(Schema.Number),
   highWave: Schema.Array(Schema.Number),
@@ -86,6 +88,7 @@ const emptyDeck: DjDeckProps = {
   duration: 0,
   position: 0,
   bpm: 0,
+  beatCount: 1,
   pitch: 0,
   lowWave: [],
   highWave: [],
@@ -197,12 +200,31 @@ function summary(h: View, side: DjSide, deck: DjDeckProps) {
               h.span(clock(deck.duration)),
             ),
         ),
-      h.dl
-        .class("dj-facts")
-        .children(
-          fact("BPM", deck.bpm > 0 ? deck.bpm.toFixed(1) : "—"),
-          fact("Pitch", signed(deck.pitch) + "%"),
-        ),
+      h.dl.class("dj-facts").children(
+        fact("BPM", deck.bpm > 0 ? deck.bpm.toFixed(1) : "—"),
+        fact("Pitch", signed(deck.pitch) + "%"),
+        deck.bpm > 0 &&
+          h.div.children(
+            h.dt("Beat count"),
+            h.dd.children(
+              h.select
+                .attr("aria-label", "Beat count for deck " + side)
+                .attr("title", "Correct the displayed BPM without changing playback speed")
+                .on("change", ({ value }) =>
+                  Message.BeatCount({ side, count: value === "2" ? 2 : value === "0.5" ? 0.5 : 1 }),
+                )
+                .children(
+                  ([0.5, 1, 2] as const).map((count) =>
+                    h.option
+                      .key(String(count))
+                      .attr("value", String(count))
+                      .attr("selected", count === deck.beatCount ? "" : undefined)
+                      .children(count === 0.5 ? "½×" : count + "×"),
+                  ),
+                ),
+            ),
+          ),
+      ),
       h.div
         .class("dj-preset")
         .children(

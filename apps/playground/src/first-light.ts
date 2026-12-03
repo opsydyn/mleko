@@ -563,6 +563,7 @@ export const showFirstLight = (
     const activeTrack = () => ScopedRef.getUnsafe(tracks);
     const loadB = yield* FiberHandle.makeRuntime<never>();
     let generation = 0;
+    let beatsB: ReadonlyArray<BeatSpan> = [];
     let mediaB = {
       track: "",
       duration: 0,
@@ -807,6 +808,7 @@ export const showFirstLight = (
           Effect.andThen(() =>
             Effect.sync(() => {
               if (side === "B") {
+                beatsB = spans;
                 mediaB = {
                   track: file.name,
                   duration: decoded.duration,
@@ -1074,16 +1076,21 @@ export const showFirstLight = (
     const controls = yield* mountControls;
     dj = yield* mountDj({
       track: (side) => (side === "A" ? activeTrack() : ScopedRef.getUnsafe(tracksB)),
-      media: (side) =>
-        side === "B"
-          ? mediaB
-          : {
-              track: trackName,
-              duration: activeTrack()?.duration ?? 0,
-              bpm: bpm ?? 0,
-              lowWave: shape.low,
-              highWave: shape.high,
-            },
+      media(side) {
+        const data =
+          side === "B"
+            ? mediaB
+            : {
+                track: trackName,
+                duration: activeTrack()?.duration ?? 0,
+                bpm: bpm ?? 0,
+                lowWave: shape.low,
+                highWave: shape.high,
+              };
+        const track = side === "B" ? ScopedRef.getUnsafe(tracksB) : activeTrack();
+        const at = track?.playing() ? track.audiblePosition() : (track?.position() ?? 0);
+        return { ...data, bpm: beatSpanAt(side === "B" ? beatsB : beats, at)?.bpm ?? data.bpm };
+      },
       mixer: () => mixerEffect,
       currentMixer: () => mixer,
       resume: () => context!.resume(),

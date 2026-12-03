@@ -6,7 +6,7 @@ Widmo is a standalone Effect UI rendering project for WebGPU. First Light draws 
 
 ## DJ mode
 
-Open the playground and choose **DJ**. A track already loaded in Player is Deck A. Load an MP3 and a MilkDrop preset on either deck. Play each independently, adjust its tempo with the pitch fader, and hold a nudge button for a temporary bend. A hot cue stores the current audible position on first press and returns to it on subsequent presses. Cue points belong to the loaded track.
+Open the playground and choose **DJ**. A track already loaded in Player is Deck A. Load an MP3 and a MilkDrop preset on either deck. Play each independently, adjust its tempo with the pitch fader, and hold a nudge button for a temporary bend. A hot cue stores the current audible position on first press and returns to it on subsequent presses. Cue points belong to the loaded track. The BPM reading follows the local tempo where the analysis finds it. If the detector counts half-time or double-time, change **Beat count** to correct the reading independently of pitch.
 
 The central crossfader mixes the audio and the Program picture. Double-click it for the centre detent. Use the Program fullscreen control for a clean audience display. Switching back to Player keeps the mix running and identifies the audible decks. Its transport controls Deck A.
 

@@ -123,3 +123,35 @@ test("Player line-in displays the selected A preset after visiting DJ", async ({
   await jack.click();
   await expect(page.locator("#dj-player-output canvas")).toBeVisible();
 });
+
+test("corrects a half-time BPM without changing pitch or the other deck", async ({ page }) => {
+  await page.addInitScript(() => {
+    AudioContext.prototype.decodeAudioData = async function () {
+      const pcm = this.createBuffer(1, 48000 * 12, 48000),
+        samples = pcm.getChannelData(0);
+      for (let start = 0; start < samples.length; start += 24000)
+        for (let i = 0; i < 2400 && start + i < samples.length; i++)
+          samples[start + i] = Math.sin(i * 0.13) * Math.exp(-i / 500);
+      return pcm;
+    };
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "DJ", exact: true }).click();
+  await expect(page.locator("#dj-desk")).toBeVisible();
+  const desk = page.locator("#dj-desk"),
+    deck = desk.locator('.dj-summary[data-side="B"]');
+  await desk.getByLabel("Load track for deck B").setInputFiles(tone);
+  const count = deck.getByRole("combobox", { name: "Beat count for deck B" });
+  await expect(count).toHaveValue("1");
+  const bpm = deck.locator(".dj-facts dd").first();
+  const detected = Number(await bpm.textContent());
+  await count.selectOption("2");
+  await expect(bpm).toHaveText((detected * 2).toFixed(1));
+  await expect(desk.getByRole("slider", { name: "Deck B tempo", exact: true })).toHaveAttribute(
+    "aria-valuenow",
+    "0",
+  );
+  await expect(desk.getByRole("combobox", { name: "Beat count for deck A" })).toHaveCount(0);
+  await desk.getByLabel("Load track for deck B").setInputFiles(tone);
+  await expect(count).toHaveValue("1");
+});

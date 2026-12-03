@@ -75,7 +75,7 @@ export const mountDj = (api: {
       return {
         ...base,
         ...media,
-        bpm: media.bpm * (1 + base.pitch / 100),
+        bpm: media.bpm * base.beatCount * (1 + base.pitch / 100),
         position: track?.playing() ? track.audiblePosition() : (track?.position() ?? 0),
         playing: track?.playing() ?? false,
         ...(side === "A" ? { level: api.level(), filter: api.filter() } : {}),
@@ -175,6 +175,9 @@ export const mountDj = (api: {
           break;
         case "Hold":
           t?.hold(a.held);
+          break;
+        case "BeatCount":
+          update(side, { beatCount: a.count });
           break;
         case "Nudge":
           t?.setNudge(a.bend);
@@ -366,7 +369,7 @@ export const mountDj = (api: {
       loaded(side: DjSide) {
         const t = api.track(side);
         t?.setTempo(1 + state[side].pitch / 100);
-        update(side, { cues: Array.from({ length: 8 }, () => null) });
+        update(side, { beatCount: 1, cues: Array.from({ length: 8 }, () => null) });
       },
       setPresetName(side: DjSide, preset: string) {
         update(side, { preset });
