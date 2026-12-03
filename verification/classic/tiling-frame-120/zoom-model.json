@@ -1,0 +1,175 @@
+{
+  "verticesPerAxis": 99000,
+  "axesExact": {
+    "cpu": [
+      89686,
+      89852
+    ],
+    "metalReciprocal": [
+      89972,
+      89998
+    ],
+    "metalExp2": [
+      98992,
+      98981
+    ],
+    "metalPowr": [
+      98992,
+      98981
+    ]
+  },
+  "effectiveInverseFit": {
+    "frames": 120,
+    "searchedUlpOffsets": [
+      -2,
+      -1,
+      0,
+      1,
+      2
+    ],
+    "uniqueBest": 120,
+    "metalExp2Best": 120,
+    "offsetsFromCpu": {
+      "0": 98,
+      "-1": 15,
+      "1": 7
+    }
+  },
+  "keyFrames": {
+    "19": {
+      "zoom": 1.0099999904632568,
+      "inverse": {
+        "cpu": 0.9900990128517151,
+        "metalReciprocal": 0.9900990128517151,
+        "metalExp2": 0.9900990128517151,
+        "metalPowr": 0.9900990128517151
+      },
+      "axesExactOf825": {
+        "cpu": [
+          825,
+          825
+        ],
+        "metalReciprocal": [
+          825,
+          825
+        ],
+        "metalExp2": [
+          825,
+          825
+        ],
+        "metalPowr": [
+          825,
+          825
+        ]
+      }
+    },
+    "23": {
+      "zoom": 1.0099999904632568,
+      "inverse": {
+        "cpu": 0.9900990128517151,
+        "metalReciprocal": 0.9900990128517151,
+        "metalExp2": 0.9900990128517151,
+        "metalPowr": 0.9900990128517151
+      },
+      "axesExactOf825": {
+        "cpu": [
+          825,
+          824
+        ],
+        "metalReciprocal": [
+          825,
+          824
+        ],
+        "metalExp2": [
+          825,
+          824
+        ],
+        "metalPowr": [
+          825,
+          824
+        ]
+      }
+    },
+    "33": {
+      "zoom": 1.0099999904632568,
+      "inverse": {
+        "cpu": 0.9900990128517151,
+        "metalReciprocal": 0.9900990128517151,
+        "metalExp2": 0.9900990128517151,
+        "metalPowr": 0.9900990128517151
+      },
+      "axesExactOf825": {
+        "cpu": [
+          825,
+          825
+        ],
+        "metalReciprocal": [
+          825,
+          825
+        ],
+        "metalExp2": [
+          825,
+          825
+        ],
+        "metalPowr": [
+          825,
+          825
+        ]
+      }
+    },
+    "50": {
+      "zoom": 1.0087573528289795,
+      "inverse": {
+        "cpu": 0.9913186430931091,
+        "metalReciprocal": 0.9913187026977539,
+        "metalExp2": 0.9913187026977539,
+        "metalPowr": 0.9913187026977539
+      },
+      "axesExactOf825": {
+        "cpu": [
+          400,
+          507
+        ],
+        "metalReciprocal": [
+          824,
+          825
+        ],
+        "metalExp2": [
+          824,
+          825
+        ],
+        "metalPowr": [
+          824,
+          825
+        ]
+      }
+    },
+    "96": {
+      "zoom": 0.9954724311828613,
+      "inverse": {
+        "cpu": 1.004548192024231,
+        "metalReciprocal": 1.004548192024231,
+        "metalExp2": 1.0045480728149414,
+        "metalPowr": 1.0045480728149414
+      },
+      "axesExactOf825": {
+        "cpu": [
+          322,
+          331
+        ],
+        "metalReciprocal": [
+          322,
+          331
+        ],
+        "metalExp2": [
+          825,
+          824
+        ],
+        "metalPowr": [
+          825,
+          824
+        ]
+      }
+    }
+  }
+}

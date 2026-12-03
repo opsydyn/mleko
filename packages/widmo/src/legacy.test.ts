@@ -24,6 +24,7 @@ describe("programmable preset equations", () => {
   });
 });
 import { programmableMilk } from "./legacy";
+import { warpVertexStart, warpVertexStride } from "./legacy-gpu";
 it("renders an unshaded classic circle with animated colour and an oriented video echo", () => {
   const scene = programmableMilk(
     "[preset00]\nnWaveMode=0\nfWaveAlpha=1\nfGammaAdj=1.8\nfVideoEchoAlpha=0.4\nnVideoEchoOrientation=1\nper_frame_1=wave_r=0.75;",
@@ -447,8 +448,7 @@ it("uses projectM's mesh row positions before running per-pixel equations", () =
   const storage = new Float32Array(input.storageFloats);
   input.fill(0, 640, 400, new Float32Array(4), storage);
   // The threshold lies between the native and double-precision values of y on row 13.
-  const centerU = (row: number) => storage[33 + 2 * (row * 33 + 16)];
-  expect([centerU(12), centerU(13), centerU(14)]).toEqual(
-    [0.25, 0.5, 0.5].map((u) => Math.fround(u + 0.5 / 640)),
-  );
+  const translationX = (row: number) =>
+    storage[warpVertexStart + (row * 33 + 16) * warpVertexStride + 11];
+  expect([translationX(12), translationX(13), translationX(14)]).toEqual([0.25, 0, 0]);
 });

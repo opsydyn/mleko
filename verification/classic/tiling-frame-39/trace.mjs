@@ -3,11 +3,13 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { PNG } from "pngjs";
 
-const [native, browser, nativeProbes, browserProbes, output] = process.argv.slice(2);
+const [native, browser, nativeProbes, browserProbes, output, frameNumber = "39", expectedOutliers = "141"] = process.argv.slice(2);
 if (!output)
   throw Error(
     "Supply native and browser stage directories, native and browser probe directories and output JSON",
   );
+const frame = Number(frameNumber);
+assert(Number.isInteger(frame) && frame >= 1 && frame <= 120);
 const W = 640,
   H = 400;
 function ppm(file) {
@@ -24,12 +26,12 @@ function png(file) {
 }
 const read = (img, x, y) =>
   Array.from(img.pixels.subarray((y * W + x) * img.stride, (y * W + x) * img.stride + 3));
-const final = [ppm(join(native, "39.ppm")), png(join(browser, "39.png"))];
+const final = [ppm(join(native, `${frame}.ppm`)), png(join(browser, `${frame}.png`))];
 const stages = ["warp", "fill", "shapes", "basic", "overlay"];
 const stagesByEngine = [native, browser].map((dir) =>
   Object.fromEntries(
     stages.map((stage) => {
-      const pixels = readFileSync(join(dir, "39-" + stage + ".rgba"));
+      const pixels = readFileSync(join(dir, frame + "-" + stage + ".rgba"));
       assert.equal(pixels.length, W * H * 4);
       return [stage, pixels];
     }),
@@ -39,7 +41,7 @@ const names = ["main-x", "main-y", "dx", "dy", "blur"];
 const probe = Object.fromEntries(
   names.map((k) => [
     k,
-    [ppm(join(nativeProbes, k, "39.ppm")), png(join(browserProbes, k + ".milk.png"))],
+    [ppm(join(nativeProbes, k, `${frame}.ppm`)), png(join(browserProbes, k + ".milk.png"))],
   ]),
 );
 function unit(name, e, x, y) {
@@ -52,7 +54,7 @@ const texels = new Map(),
 const q30 = Number(
   readFileSync(new URL("../tiling-the-tube/native-registers.csv", import.meta.url), "utf8")
     .split("\n")
-    .find((s) => s.startsWith("39,"))
+    .find((s) => s.startsWith(frame + ","))
     .split(",")
     .at(-1),
 );
@@ -91,11 +93,11 @@ for (let y = 0; y < H; y++)
     });
     outliers.push({ x, y, rgb, uv, gradients, blur, predicted, differingRedTexels: [...ids] });
   }
-assert.equal(outliers.length, 141);
+assert.equal(outliers.length, Number(expectedOutliers));
 writeFileSync(
   output,
   JSON.stringify({
-    frame: 39,
+    frame,
     engines: ["projectM", "Widmo"],
     stages,
     outliers,

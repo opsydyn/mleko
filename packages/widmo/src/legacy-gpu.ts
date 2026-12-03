@@ -11,6 +11,9 @@ struct V { @builtin(position) pos:vec4f, @location(0) uv:vec2f, @location(1) ori
 `;
 const fullscreen = `@vertex fn vertex(@builtin(vertex_index) id:u32)->V {
 let uv=vec2f(f32((id<<1u)&2u),f32(id&2u));return V(vec4f(uv*vec2f(2,-2)+vec2f(-1,1),0,1),uv,uv);}`;
+// q1–q32, history availability, aspect, inverse aspect and half-texel center precede the mesh.
+export const warpVertexStart = 39;
+export const warpVertexStride = 14;
 const warpMesh = (polar: boolean, inverted: boolean) => `${
   polar
     ? `struct WarpVertex {
@@ -29,10 +32,23 @@ fn warpPolar(uv:vec2f,index:vec2u)->vec2f {
 }@vertex fn vertex(@builtin(vertex_index) id:u32)->${polar ? "WarpVertex" : "V"}{
 let offsets=array<vec2u,6>(vec2u(0,0),vec2u(1,0),vec2u(0,1),vec2u(1,0),vec2u(0,1),vec2u(1,1));
 let cell=id/6u;let index=vec2u(cell%32u,cell/32u)+offsets[id%6u];
-let offset=33u+(index.x+33u*index.y)*2u;
+let offset=${warpVertexStart}u+(index.x+33u*index.y)*${warpVertexStride}u;
 let uv=vec2f(index)/vec2f(32.,24.);
-return ${polar ? "WarpVertex" : "V"}(vec4f(${inverted ? "uv*vec2f(2,2)-vec2f(1,1)" : "uv*vec2f(2,-2)+vec2f(-1,1)"},0,1),vec2f(data[offset],data[offset+1u]),uv+.5/params.xy${polar ? ",warpPolar(uv,index)" : ""});}`;
-const meshStorage = 33 + 33 * 25 * 2;
+let position=vec2f(uv.x*2.-1.,data[offset+13u]);
+let aspect=vec2f(data[33],data[34]);
+let zoom=data[offset];let exponent=data[offset+1u];
+let invZoom=exp2(-exponent*log2(zoom));
+let center=vec2f(data[offset+2u],data[offset+3u]);
+let stretch=vec2f(data[offset+4u],data[offset+5u]);
+let base=fma(position*(.5*invZoom),aspect,.5-center)*stretch;
+let wave=vec2f(data[offset+6u],data[offset+7u]);
+let warped=fma(vec2f(data[offset+8u]),wave,base);
+let co=data[offset+9u];let si=data[offset+10u];
+let delta=vec2f(data[offset+11u],data[offset+12u]);
+let rotated=fma(vec2f(warped.x),vec2f(co,si),warped.y*vec2f(-si,co));
+let transformed=fma(rotated+((center-.5)-delta),vec2f(data[35],data[36]),vec2f(data[37],data[38]));
+return ${polar ? "WarpVertex" : "V"}(vec4f(${inverted ? "uv*vec2f(2,2)-vec2f(1,1)" : "uv*vec2f(2,-2)+vec2f(-1,1)"},0,1),transformed,uv+.5/params.xy${polar ? ",warpPolar(uv,index)" : ""});}`;
+const meshStorage = warpVertexStart + 33 * 25 * warpVertexStride;
 export function imageStage(
   kind: "warp" | "comp",
   body: string,

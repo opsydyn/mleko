@@ -1,0 +1,781 @@
+{
+  "priorRevision": "042712c6fcea53de3d118ab7b253429f001aba09",
+  "presetRevision": "e03b83e3338d8f1ed6cbcf908c719f249ef24288",
+  "rows": [
+    {
+      "name": "Milkdrop-Original/Aderrasi - Brakefreak-bitcore tweak.milk",
+      "sha256": "d6de890d6577f5d2cb943673eee58aa9b3a4f811035e11dafa5f84db4212f759",
+      "historicalStatus": "diverged",
+      "historicalFirstFailure": 90,
+      "priorControlStatus": "diverged",
+      "priorControlFirstFailure": 90,
+      "priorControlFrames": {
+        "1": {
+          "mae": 0.005078125,
+          "changed": 0,
+          "active": [
+            20,
+            20
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "30": {
+          "mae": 0.017494791666666665,
+          "changed": 7.8125e-06,
+          "active": [
+            109684,
+            109674
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "60": {
+          "mae": 0.029908854166666665,
+          "changed": 0,
+          "active": [
+            145465,
+            145469
+          ],
+          "precision": 1,
+          "recall": 0.9999931256831353
+        },
+        "90": {
+          "mae": 48.31883723958333,
+          "changed": 0.865515625,
+          "active": [
+            123015,
+            223744
+          ],
+          "precision": 1,
+          "recall": 0.8788258009153318
+        },
+        "120": {
+          "mae": 1.8790859375,
+          "changed": 0,
+          "active": [
+            28212,
+            28222
+          ],
+          "precision": 1,
+          "recall": 1
+        }
+      },
+      "currentStatus": "matched",
+      "currentFirstFailure": null,
+      "historicalFailedCheckpoints": [
+        90
+      ],
+      "priorControlFailedCheckpoints": [
+        90
+      ],
+      "currentFailedCheckpoints": [],
+      "regressedCheckpoints": [],
+      "currentFrames": {
+        "1": {
+          "mae": 0.005078125,
+          "changed": 0,
+          "active": [
+            20,
+            20
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "30": {
+          "mae": 0.017360677083333335,
+          "changed": 7.8125e-06,
+          "active": [
+            109686,
+            109674
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "60": {
+          "mae": 0.02980859375,
+          "changed": 0,
+          "active": [
+            145464,
+            145469
+          ],
+          "precision": 1,
+          "recall": 0.9999931256831353
+        },
+        "90": {
+          "mae": 0.01435546875,
+          "changed": 0,
+          "active": [
+            223744,
+            223744
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "120": {
+          "mae": 0.0006861979166666667,
+          "changed": 0,
+          "active": [
+            28221,
+            28222
+          ],
+          "precision": 1,
+          "recall": 1
+        }
+      },
+      "nativePngComparedAt": 90,
+      "sameNativePngAtComparedFrame": true,
+      "nativePngsEqualAtAllFiveFrames": true
+    },
+    {
+      "name": "Milkdrop-Original/Eo.S. + Phat - CAT Scan (Nirvana flux).milk",
+      "sha256": "817e0d3d941de10e7d58035a553f037b813d30273cdc8b1fc6ee74cacae98933",
+      "historicalStatus": "diverged",
+      "historicalFirstFailure": 30,
+      "priorControlStatus": "diverged",
+      "priorControlFirstFailure": 30,
+      "priorControlFrames": {
+        "1": {
+          "mae": 0.00291796875,
+          "changed": 1.953125e-05,
+          "active": [
+            464,
+            464
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "30": {
+          "mae": 12.17705078125,
+          "changed": 0.21419921875,
+          "active": [
+            223744,
+            223744
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "60": {
+          "mae": 12.670248697916668,
+          "changed": 0.35962109375,
+          "active": [
+            52346,
+            25934
+          ],
+          "precision": 0.6656860123027547,
+          "recall": 1
+        },
+        "90": {
+          "mae": 27.983123697916668,
+          "changed": 0.79394140625,
+          "active": [
+            53649,
+            12194
+          ],
+          "precision": 0.36144196536748124,
+          "recall": 0.9999179924553059
+        },
+        "120": {
+          "mae": 43.39444270833334,
+          "changed": 0.24883203125,
+          "active": [
+            57052,
+            11335
+          ],
+          "precision": 0.2843020402439879,
+          "recall": 0.9996471107190119
+        }
+      },
+      "currentStatus": "matched",
+      "currentFirstFailure": null,
+      "historicalFailedCheckpoints": [
+        30,
+        60,
+        90,
+        120
+      ],
+      "priorControlFailedCheckpoints": [
+        30,
+        60,
+        90,
+        120
+      ],
+      "currentFailedCheckpoints": [],
+      "regressedCheckpoints": [],
+      "currentFrames": {
+        "1": {
+          "mae": 0.00291796875,
+          "changed": 1.953125e-05,
+          "active": [
+            464,
+            464
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "30": {
+          "mae": 0.15968229166666667,
+          "changed": 1.5625e-05,
+          "active": [
+            223744,
+            223744
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "60": {
+          "mae": 0.1727734375,
+          "changed": 4.296875e-05,
+          "active": [
+            26007,
+            25934
+          ],
+          "precision": 0.9998846464413427,
+          "recall": 0.999768643479602
+        },
+        "90": {
+          "mae": 0.41655338541666664,
+          "changed": 0.00912109375,
+          "active": [
+            12526,
+            12194
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "120": {
+          "mae": 0.16990625,
+          "changed": 8.203125e-05,
+          "active": [
+            11369,
+            11335
+          ],
+          "precision": 0.9999120415164042,
+          "recall": 0.9999117776797529
+        }
+      },
+      "nativePngComparedAt": 30,
+      "sameNativePngAtComparedFrame": true,
+      "nativePngsEqualAtAllFiveFrames": true
+    },
+    {
+      "name": "Milkdrop-Original/Mstress & Zylot - Acid UFO.milk",
+      "sha256": "e3e2abf77534d340522e9917ce2cb949e49652d3f9692f586379d94ea141075c",
+      "historicalStatus": "diverged",
+      "historicalFirstFailure": 90,
+      "priorControlStatus": "diverged",
+      "priorControlFirstFailure": 90,
+      "priorControlFrames": {
+        "1": {
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            38,
+            38
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "30": {
+          "mae": 0.023872395833333334,
+          "changed": 0,
+          "active": [
+            96182,
+            96189
+          ],
+          "precision": 0.9999792060884573,
+          "recall": 0.999948019004252
+        },
+        "60": {
+          "mae": 0.016161458333333333,
+          "changed": 2.734375e-05,
+          "active": [
+            74333,
+            74343
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "90": {
+          "mae": 11.923639322916667,
+          "changed": 0.61101953125,
+          "active": [
+            5230,
+            6369
+          ],
+          "precision": 1,
+          "recall": 0.8214790390956194
+        },
+        "120": {
+          "mae": 0.21646484375,
+          "changed": 0,
+          "active": [
+            0,
+            0
+          ],
+          "precision": null,
+          "recall": null
+        }
+      },
+      "currentStatus": "matched",
+      "currentFirstFailure": null,
+      "historicalFailedCheckpoints": [
+        90
+      ],
+      "priorControlFailedCheckpoints": [
+        90
+      ],
+      "currentFailedCheckpoints": [],
+      "regressedCheckpoints": [],
+      "currentFrames": {
+        "1": {
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            38,
+            38
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "30": {
+          "mae": 0.023893229166666665,
+          "changed": 0,
+          "active": [
+            96183,
+            96189
+          ],
+          "precision": 0.9999792063046484,
+          "recall": 0.999948019004252
+        },
+        "60": {
+          "mae": 0.016225260416666668,
+          "changed": 2.734375e-05,
+          "active": [
+            74333,
+            74343
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "90": {
+          "mae": 0.00236328125,
+          "changed": 7.8125e-06,
+          "active": [
+            6364,
+            6369
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "120": {
+          "mae": 0.0012421875,
+          "changed": 0,
+          "active": [
+            0,
+            0
+          ],
+          "precision": null,
+          "recall": null
+        }
+      },
+      "nativePngComparedAt": 90,
+      "sameNativePngAtComparedFrame": true,
+      "nativePngsEqualAtAllFiveFrames": true
+    },
+    {
+      "name": "Milkdrop-Original/Rovastar - Cerebral Parasites (Attack Mix).milk",
+      "sha256": "9c605cbfbd897ada496e5606877e811365ed353b889bc4c0e0c28ffc72cd3947",
+      "historicalStatus": "diverged",
+      "historicalFirstFailure": 30,
+      "priorControlStatus": "diverged",
+      "priorControlFirstFailure": 30,
+      "priorControlFrames": {
+        "1": {
+          "mae": 0.004489583333333333,
+          "changed": 2.34375e-05,
+          "active": [
+            4255,
+            4255
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "30": {
+          "mae": 106.81523958333334,
+          "changed": 0.88261328125,
+          "active": [
+            223744,
+            223744
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "60": {
+          "mae": 110.12631119791666,
+          "changed": 0.8990625,
+          "active": [
+            223744,
+            223744
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "90": {
+          "mae": 47.88246744791667,
+          "changed": 0.86350390625,
+          "active": [
+            223744,
+            223744
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "120": {
+          "mae": 59.830494791666666,
+          "changed": 0.88234765625,
+          "active": [
+            223744,
+            223744
+          ],
+          "precision": 1,
+          "recall": 1
+        }
+      },
+      "currentStatus": "matched",
+      "currentFirstFailure": null,
+      "historicalFailedCheckpoints": [
+        30,
+        60,
+        90,
+        120
+      ],
+      "priorControlFailedCheckpoints": [
+        30,
+        60,
+        90,
+        120
+      ],
+      "currentFailedCheckpoints": [],
+      "regressedCheckpoints": [],
+      "currentFrames": {
+        "1": {
+          "mae": 0.004489583333333333,
+          "changed": 2.34375e-05,
+          "active": [
+            4255,
+            4255
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "30": {
+          "mae": 0.0013372395833333333,
+          "changed": 3.90625e-05,
+          "active": [
+            223744,
+            223744
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "60": {
+          "mae": 0.037647135416666665,
+          "changed": 0.00065234375,
+          "active": [
+            223744,
+            223744
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "90": {
+          "mae": 0.037234375,
+          "changed": 0.0004375,
+          "active": [
+            223744,
+            223744
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "120": {
+          "mae": 0.05422005208333333,
+          "changed": 0.0004453125,
+          "active": [
+            223744,
+            223744
+          ],
+          "precision": 1,
+          "recall": 1
+        }
+      },
+      "nativePngComparedAt": 30,
+      "sameNativePngAtComparedFrame": true,
+      "nativePngsEqualAtAllFiveFrames": true
+    },
+    {
+      "name": "Milkdrop-Original/Rovastar - Xtal.milk",
+      "sha256": "11d88184a64bf7c80c6d21f5d050c3bea5c05e3650d7f29be6b199cbc79420d6",
+      "historicalStatus": "diverged",
+      "historicalFirstFailure": 30,
+      "priorControlStatus": "diverged",
+      "priorControlFirstFailure": 30,
+      "priorControlFrames": {
+        "1": {
+          "mae": 2.2135416666666668e-05,
+          "changed": 0,
+          "active": [
+            2113,
+            2113
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "30": {
+          "mae": 61.9104296875,
+          "changed": 0.7984765625,
+          "active": [
+            205328,
+            219631
+          ],
+          "precision": 1,
+          "recall": 0.9963302083949898
+        },
+        "60": {
+          "mae": 37.17236979166667,
+          "changed": 0.80829296875,
+          "active": [
+            211697,
+            219361
+          ],
+          "precision": 1,
+          "recall": 0.994734706716326
+        },
+        "90": {
+          "mae": 52.23575911458333,
+          "changed": 0.88871875,
+          "active": [
+            223744,
+            223703
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "120": {
+          "mae": 55.27608854166667,
+          "changed": 0.9023828125,
+          "active": [
+            223744,
+            223744
+          ],
+          "precision": 1,
+          "recall": 1
+        }
+      },
+      "currentStatus": "matched",
+      "currentFirstFailure": null,
+      "historicalFailedCheckpoints": [
+        30,
+        60,
+        90,
+        120
+      ],
+      "priorControlFailedCheckpoints": [
+        30,
+        60,
+        90,
+        120
+      ],
+      "currentFailedCheckpoints": [],
+      "regressedCheckpoints": [],
+      "currentFrames": {
+        "1": {
+          "mae": 2.2135416666666668e-05,
+          "changed": 0,
+          "active": [
+            2113,
+            2113
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "30": {
+          "mae": 0.00962109375,
+          "changed": 0,
+          "active": [
+            219626,
+            219631
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "60": {
+          "mae": 0.013180989583333334,
+          "changed": 0,
+          "active": [
+            219359,
+            219361
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "90": {
+          "mae": 1.5625e-05,
+          "changed": 0,
+          "active": [
+            223703,
+            223703
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "120": {
+          "mae": 1.0416666666666666e-05,
+          "changed": 0,
+          "active": [
+            223744,
+            223744
+          ],
+          "precision": 1,
+          "recall": 1
+        }
+      },
+      "nativePngComparedAt": 30,
+      "sameNativePngAtComparedFrame": true,
+      "nativePngsEqualAtAllFiveFrames": true
+    },
+    {
+      "name": "Milkdrop-Original/phat_2C-B6.milk",
+      "sha256": "b3634b935782ba39e1585c5ba7a0e8b98151d250cacbb43992f3a1ed2a76ec23",
+      "historicalStatus": "diverged",
+      "historicalFirstFailure": 30,
+      "priorControlStatus": "diverged",
+      "priorControlFirstFailure": 30,
+      "priorControlFrames": {
+        "1": {
+          "mae": 0.0548984375,
+          "changed": 0.0015078125,
+          "active": [
+            2590,
+            2432
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "30": {
+          "mae": 75.63860286458333,
+          "changed": 0.9937890625,
+          "active": [
+            218654,
+            223744
+          ],
+          "precision": 1,
+          "recall": 0.9952356264302059
+        },
+        "60": {
+          "mae": 111.09826302083333,
+          "changed": 0.99666796875,
+          "active": [
+            223744,
+            223744
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "90": {
+          "mae": 111.65632942708334,
+          "changed": 0.9963671875,
+          "active": [
+            223744,
+            223744
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "120": {
+          "mae": 103.81538411458334,
+          "changed": 0.9961484375,
+          "active": [
+            223744,
+            223744
+          ],
+          "precision": 1,
+          "recall": 1
+        }
+      },
+      "currentStatus": "matched",
+      "currentFirstFailure": null,
+      "historicalFailedCheckpoints": [
+        30,
+        60,
+        90,
+        120
+      ],
+      "priorControlFailedCheckpoints": [
+        30,
+        60,
+        90,
+        120
+      ],
+      "currentFailedCheckpoints": [],
+      "regressedCheckpoints": [],
+      "currentFrames": {
+        "1": {
+          "mae": 0.0548984375,
+          "changed": 0.0015078125,
+          "active": [
+            2590,
+            2432
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "30": {
+          "mae": 1.1309778645833333,
+          "changed": 0.00021484375,
+          "active": [
+            223744,
+            223744
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "60": {
+          "mae": 1.015484375,
+          "changed": 0.00037890625,
+          "active": [
+            223744,
+            223744
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "90": {
+          "mae": 1.06822265625,
+          "changed": 0.00011328125,
+          "active": [
+            223744,
+            223744
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "120": {
+          "mae": 0.7233606770833333,
+          "changed": 0,
+          "active": [
+            223744,
+            223744
+          ],
+          "precision": 1,
+          "recall": 1
+        }
+      },
+      "nativePngComparedAt": 30,
+      "sameNativePngAtComparedFrame": true,
+      "nativePngsEqualAtAllFiveFrames": true
+    }
+  ],
+  "collateralReplaysChecked": 311
+}

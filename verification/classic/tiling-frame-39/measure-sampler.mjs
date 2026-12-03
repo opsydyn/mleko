@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PNG } from "pngjs";
 
-const [nativeDir, browserDir] = process.argv.slice(2);
+const [nativeDir, browserDir, inputPath] = process.argv.slice(2);
 if (!browserDir) throw Error("Supply the native and WebGPU sampler fixture output directories");
 function pair(name) {
   const header = Buffer.from("P6\n640 400\n255\n");
@@ -20,7 +20,9 @@ function pair(name) {
     ];
   };
 }
-const inputs = JSON.parse(readFileSync(new URL("sampler-inputs.json", import.meta.url), "utf8"));
+const inputs = JSON.parse(
+  readFileSync(inputPath ?? new URL("sampler-inputs.json", import.meta.url), "utf8"),
+);
 const results = inputs.map(({ frame, red }) => {
   const [filtered, decayed, xUV, yUV, taps] = ["frame", "decay", "uvx", "uvy", "taps"].map((p) =>
     pair(p + "-" + frame),

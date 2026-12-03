@@ -5,6 +5,8 @@ import { legacyGeometry } from "./legacy-geometry";
 import {
   imageStage,
   warpToHistory,
+  warpVertexStride,
+  warpVertexStart,
   motionStage,
   motionNames,
   motionMapStage,
@@ -272,12 +274,13 @@ export function programmableMilk(
       const f32 = Math.fround;
       const ax = Math.min(1, w / h),
         ay = Math.min(1, h / w);
-      const aspectX = f32(ax),
-        aspectY = f32(ay);
-      const invAspectX = f32(1 / ax),
-        invAspectY = f32(1 / ay);
-      const centerX = f32(0.5 + 0.5 / w),
-        centerY = f32(0.5 + 0.5 / h);
+      // projectM uploads these frame constants after rounding once to float.
+      out[33] = ax;
+      out[34] = ay;
+      out[35] = 1 / ax;
+      out[36] = 1 / ay;
+      out[37] = 0.5 + 0.5 / w;
+      out[38] = 0.5 + 0.5 / h;
       const t = f32(f32(time) * f32(v.fwarpanimspeed ?? 1)),
         scale = f32(1 / f32(v.fwarpscale || 1));
       const a = warpFactor(t, 11.68, 4, 1.413, 10),
@@ -305,33 +308,26 @@ export function programmableMilk(
           p.sx = f.sx!;
           p.sy = f.sy!;
           pixel(p);
-          // Native mesh attributes enter the vertex transform as floats after EEL evaluation.
-          const invZoom = f32(
-            1 / f32(Math.pow(f32(p.zoom * trim), Math.pow(f32(p.zoomexp), f32(p.rad) * 2 - 1))),
-          );
-          const cx = f32(p.cx),
-            cy = f32(p.cy),
-            gain = f32(f32(p.warp) * f32(0.0035));
-          const baseX = f32((f32(x * 0.5 * invZoom) * aspectX + (0.5 - cx)) * f32(1 / f32(p.sx)));
-          const baseY = f32((f32(y * 0.5 * invZoom) * aspectY + (0.5 - cy)) * f32(1 / f32(p.sy)));
-          const ux = f32(
-            baseX +
-              gain *
-                (Math.sin(t * 0.333 + scale * (x * a - y * d)) +
-                  Math.cos(t * 0.753 - scale * (x * b - y * c))),
-          );
-          const uy = f32(
-            baseY +
-              gain *
-                (Math.cos(t * 0.375 - scale * (x * c + y * b)) +
-                  Math.sin(t * 0.825 + scale * (x * a + y * d))),
-          );
-          const rotation = f32(p.rot),
-            co = Math.cos(rotation),
-            si = Math.sin(rotation);
-          const at = 33 + (33 * j + i) * 2;
-          out[at] = f32(ux * co - uy * si + cx - f32(p.dx) - 0.5) * invAspectX + centerX;
-          out[at + 1] = f32(ux * si + uy * co + cy - f32(p.dy) - 0.5) * invAspectY + centerY;
+          const at = warpVertexStart + (33 * j + i) * warpVertexStride;
+          // Keep the inverse power in the warp vertex shader, where it determines the filter phase.
+          out[at] = p.zoom * trim;
+          out[at + 1] = Math.pow(f32(p.zoomexp), f32(p.rad) * 2 - 1);
+          out[at + 2] = p.cx;
+          out[at + 3] = p.cy;
+          out[at + 4] = 1 / f32(p.sx);
+          out[at + 5] = 1 / f32(p.sy);
+          out[at + 6] =
+            Math.sin(t * 0.333 + scale * (x * a - y * d)) +
+            Math.cos(t * 0.753 - scale * (x * b - y * c));
+          out[at + 7] =
+            Math.cos(t * 0.375 - scale * (x * c + y * b)) +
+            Math.sin(t * 0.825 + scale * (x * a + y * d));
+          out[at + 8] = f32(p.warp) * f32(0.0035);
+          out[at + 9] = Math.cos(f32(p.rot));
+          out[at + 10] = Math.sin(f32(p.rot));
+          out[at + 11] = p.dx;
+          out[at + 12] = p.dy;
+          out[at + 13] = y;
         }
       for (const draw of geometry.draws) draw(f, signal, w, h, out);
     },

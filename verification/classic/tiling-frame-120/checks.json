@@ -1,0 +1,89 @@
+{
+  "device": "Apple M4 Pro",
+  "reference": "projectM 4.1.3",
+  "syntheticSampleRateHz": 48000,
+  "logicalFrameRateHz": 60,
+  "verificationDateUTC": "2026-12-03",
+  "baseline": "042712c6fcea53de3d118ab7b253429f001aba09",
+  "sourceParity": {
+    "verifiedTrackedSourceAndConfigFiles": 193,
+    "hardwareBrowserTestDirectory": "apps/playground/browser",
+    "rendererSha256": {
+      "packages/widmo/src/legacy-gpu.ts": "2d74f5ff010ca414c7e2a129d5b6293c8693842ec66460976d0f0d6313df6626",
+      "packages/widmo/src/legacy.ts": "c2a426d3a999988f3c9e02ae418019e73d7226f54dcd73c059bedef010f3ef9b"
+    }
+  },
+  "verify": [
+    "bun run typecheck",
+    "bun run lint",
+    "bun run format",
+    "bun run dead-code",
+    "bun run test",
+    "bun run build",
+    "bunx playwright test -c apps/playground/playwright.config.ts"
+  ],
+  "unit": {
+    "files": 41,
+    "passed": 385
+  },
+  "hardwareBrowser": {
+    "expected": 45,
+    "unexpected": 0,
+    "skipped": 0,
+    "flaky": 0,
+    "durationMs": 62780.058,
+    "workers": 1
+  },
+  "priorHardwareBrowser": {
+    "counts": {
+      "expected": 44,
+      "unexpected": 1,
+      "skipped": 0,
+      "flaky": 0
+    },
+    "test": "measures native 1080p cadence and session lifetime",
+    "failure": "Browser context teardown exceeded the test's 60 second timeout. The clean full-suite rerun passed with the same timeout."
+  },
+  "hardwareFullSequence": {
+    "expected": 1,
+    "unexpected": 0,
+    "skipped": 0,
+    "flaky": 0,
+    "frames": 120,
+    "viewport": [
+      640,
+      400
+    ]
+  },
+  "firstLightCadence": {
+    "fixture": "First Light",
+    "intervalUnit": "milliseconds",
+    "browser": "158.0.8127.107",
+    "width": 1920,
+    "height": 1080,
+    "samples": 653,
+    "p50": 16.699999999999818,
+    "p95": 16.700000000000728,
+    "p99": 16.80000000000109,
+    "estimatedMissedRefreshes": 0,
+    "resources": {
+      "textures": 6,
+      "destroyedTextures": 6,
+      "buffers": 2,
+      "destroyedBuffers": 2,
+      "pipelines": 4,
+      "destroyedDevices": 1,
+      "unconfigured": 1,
+      "adapter": "apple / metal-3",
+      "fallback": false
+    }
+  },
+  "holdoutFilesSha256": {
+    "HOLDOUTS.md": "f46b7d1a542675c5e645b9aef4d40f12a8620421c542b6406d77d5144ee1504d",
+    "holdout-errors.py": "639be0034973848759a664597c8504c73874ae71c5c1f9c40a186c18f251ce82",
+    "holdout-inputs.mjs": "df86a3a3f69ed9eb31fadf7d8496da163a207195418c769ad42cd551d5ba4e87",
+    "holdout-points.mjs": "b04ce5676b3b2b7a1c4cc34589f65016feffb4041293ed28736fc23793688b25",
+    "holdout-vertices.json": "8fd6af2e490d46f8acb80faebcbfb568a2f7799a3798c64a190945e30a8e41e0"
+  },
+  "holdoutMeasurementsRebuiltFromReadbacks": true
+}
