@@ -548,3 +548,15 @@ it("reloads the preset waveform mode before each frame and exposes subsequent wr
     expect([...storage.slice(0, 3)]).toEqual([7, tick + 0.25, 7]);
   }
 });
+
+it("loads echo_zoom before init and each frame and preserves raw reads inside frame equations", () => {
+  const { input } = programmableMilk(
+    "[preset00]\nfVideoEchoZoom=1.75\nper_frame_init_1=q3=echo_zoom;echo_zoom=9;\nper_frame_1=q1=echo_zoom;echo_zoom=if(frame,1500,-2);q2=echo_zoom;\nper_pixel_1=zoom=1+echo_zoom;",
+  );
+  const storage = new Float32Array(input.storageFloats);
+  for (const tick of [0, 1]) {
+    input.fill(tick, 640, 400, new Float32Array(input.uniformFloats ?? 16), storage);
+    expect([...storage.slice(0, 3)]).toEqual([1.75, tick ? 1500 : -2, 1.75]);
+    expect(storage[warpVertexStart]).toBe(1);
+  }
+});

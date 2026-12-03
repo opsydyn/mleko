@@ -1,6 +1,8 @@
 # Original MilkDrop preset compatibility
 
-Waveform-mode equations admitted ten originals, including eight five-checkpoint matches. Across 552 originals, **245 match, 134 render with differences and 173 fail import**. [Waveform controls and replay](wave-mode/RESULTS.md) · [Current corpus ledger](wave-mode/corpus.json)
+Video-echo zoom equations admitted five originals. Four match all five checkpoints. Across 552 originals, **249 match, 135 render with differences and 168 fail import**. [Echo controls and replay](echo-zoom/RESULTS.md) · [Current corpus ledger](echo-zoom/corpus.json)
+
+Waveform-mode equations admitted ten originals, including eight five-checkpoint matches. Across 552 originals, **245 match, 134 render with differences and 173 fail import**. [Waveform controls and replay](wave-mode/RESULTS.md) · [Waveform-mode ledger](wave-mode/corpus.json)
 
 High-quality 2D noise admitted five originals. Across 552 originals, **237 match, 132 render with differences and 183 fail import**. [HQ texture and replay evidence](noise-hq/RESULTS.md) · [High-quality noise ledger](noise-hq/corpus.json)
 

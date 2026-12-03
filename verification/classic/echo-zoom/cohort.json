@@ -1,0 +1,111 @@
+[
+  {
+    "name": "Milkdrop-Original/Aderrasi - Songflower (Hybrid Plant).milk",
+    "sha256": "b3dde5e9479a6a75e9b8bc80eaf8820bf460af9e6d9fb33ccb62a420a197bde6",
+    "previous": "import-error",
+    "outcome": "import-error",
+    "priorDiagnostic": "per_frame: Error: Unsupported animated parameter echo_zoom",
+    "nextDiagnostic": "per_frame: Error: Unsupported animated parameter echo_orient"
+  },
+  {
+    "name": "Milkdrop-Original/Aderrasi - Songflower (Moss Posy).milk",
+    "sha256": "317a20a564dff40cb7a3823f2a40e92038a8d725cef894e8d5deffd477c2ed8e",
+    "previous": "import-error",
+    "outcome": "import-error",
+    "priorDiagnostic": "per_frame: Error: Unsupported animated parameter echo_zoom",
+    "nextDiagnostic": "per_frame: Error: Unsupported animated parameter echo_orient"
+  },
+  {
+    "name": "Milkdrop-Original/ORB - Blue Emotion.milk",
+    "sha256": "3105fc263fc445ae404397866d1dd8aa924dbf9782bf5db53f87aeaf9def0e81",
+    "previous": "import-error",
+    "outcome": "matched",
+    "priorDiagnostic": "per_frame: Error: Unsupported animated parameter echo_zoom",
+    "passingFrames": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/PieturP - triptrap_(getting_concrete_visions_through_a_diafragma_version).milk",
+    "sha256": "db67fa68addb07e6b2cc1d35d18a2e72de3d39c491e7811c4febf0e6f7d8d81c",
+    "previous": "import-error",
+    "outcome": "diverged",
+    "priorDiagnostic": "per_frame: Error: Unsupported animated parameter echo_zoom",
+    "passingFrames": [
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/PieturP - triptrap_(ultimate-trip-mix).milk",
+    "sha256": "bad108204443ec329fb6178c2aa917140f322f7e767fa7c947c9631dd39e3050",
+    "previous": "import-error",
+    "outcome": "matched",
+    "priorDiagnostic": "per_frame: Error: Unsupported animated parameter echo_zoom",
+    "passingFrames": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Rovastar - Harlequin's Fractal Encounter.milk",
+    "sha256": "a4d2acf6a6e12f138b20fb8ca2c85e3f7d6d4786c498b1e041328815a50f54f3",
+    "previous": "import-error",
+    "outcome": "import-error",
+    "priorDiagnostic": "per_frame: Error: Unsupported animated parameter echo_zoom",
+    "nextDiagnostic": "per_frame: Error: Unsupported animated parameter echo_orient"
+  },
+  {
+    "name": "Milkdrop-Original/Unchained - Making a Science of It 2.milk",
+    "sha256": "e3f4d07030f0fb4af7353e3094ec239e353233025884edf63c1cfd29b9ad3f79",
+    "previous": "import-error",
+    "outcome": "import-error",
+    "priorDiagnostic": "per_frame: Error: Unsupported animated parameter echo_zoom",
+    "nextDiagnostic": "per_frame: Error: Unsupported animated parameter echo_orientation"
+  },
+  {
+    "name": "Milkdrop-Original/fiShbRaiN - lost in the bottle.milk",
+    "sha256": "9d550fea77da965d9e5652ba598729868d77e45982ac329791ca378af1215bd3",
+    "previous": "import-error",
+    "outcome": "matched",
+    "priorDiagnostic": "per_frame: Error: Unsupported animated parameter echo_zoom",
+    "passingFrames": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/fiShbRaiN - white scream firefly.milk",
+    "sha256": "72d8e8cd0a755b5b9efc58196aecfb1a65a72c7e82a454ee99958b0577b56b33",
+    "previous": "import-error",
+    "outcome": "matched",
+    "priorDiagnostic": "per_frame: Error: Unsupported animated parameter echo_zoom",
+    "passingFrames": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/phat + Eo.S. - PeopleWhoEatAcid_phatColoursV2.milk",
+    "sha256": "884d1d109a98b7cf4e214da609584b5c5e1c7a2091d51bd3e011a3090754797c",
+    "previous": "import-error",
+    "outcome": "import-error",
+    "priorDiagnostic": "per_frame: Error: Unsupported animated parameter echo_zoom",
+    "nextDiagnostic": "per_frame: Error: Unsupported animated parameter echo_alpha"
+  }
+]

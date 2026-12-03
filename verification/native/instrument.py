@@ -55,3 +55,17 @@ replace('MilkdropPreset/MilkdropShader.cpp', '''m_shader.SetUniformFloat4("rand_
 replace('Renderer/MilkdropNoise.cpp',
         'auto MilkdropNoise::generate3D(int size, int zoomFactor) -> std::vector<uint32_t>\n{\n    uint32_t randomSeed = static_cast<uint32_t>(std::chrono::system_clock::now().time_since_epoch().count());',
         'auto MilkdropNoise::generate3D(int size, int zoomFactor) -> std::vector<uint32_t>\n{\n    uint32_t randomSeed = 1u;')
+
+# Observe the EEL register before/after the native clamp and the separate display setting.
+replace('MilkdropPreset/MilkdropPreset.cpp', '#include "MilkdropPreset.hpp"',
+        '#include <cstdio>\n#include <cstdlib>\n#include "MilkdropPreset.hpp"')
+echo_clamp = '    *m_perFrameContext.echo_zoom = std::max(0.001, std::min(1000.0, *m_perFrameContext.echo_zoom));'
+replace('MilkdropPreset/MilkdropPreset.cpp', echo_clamp,
+        '    const auto rawEchoZoom = *m_perFrameContext.echo_zoom;\n' + echo_clamp + '''
+    if (const char* path = std::getenv("WIDMO_ECHO_ZOOM_TRACE")) {
+        static FILE* trace = std::fopen(path, "w");
+        if (!trace) std::abort();
+        std::fprintf(trace, "%.0f %.17g %.17g %.9g\\n", *m_perFrameContext.frame,
+            rawEchoZoom, *m_perFrameContext.echo_zoom, static_cast<float>(m_state.videoEchoZoom));
+        std::fflush(trace);
+    }''')
