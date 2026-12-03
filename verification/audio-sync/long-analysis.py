@@ -96,7 +96,7 @@ def report_route(raw, route=None):
     if mismatches:
         raise ValueError(f"{mismatches} marker predictions disagree with rendered pixels")
     graph = raw["graph"]
-    if (graph["width"], graph["height"]) != (1920, 1080) or (graph.get("renderPasses") != 19 if route == "dj" else graph["pipelines"] != 8):
+    if (graph["width"], graph["height"]) != (1920, 1080) or (graph.get("renderPasses") != 19 if route in ("dj", "dj-disco") else graph["pipelines"] != 8):
         raise ValueError("Wrong resolution or missing blur stages")
     if raw["state"] != "visible":
         raise ValueError("The test page was backgrounded")

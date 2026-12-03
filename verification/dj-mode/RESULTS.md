@@ -6,6 +6,12 @@ The layout decision and reference image are in [ADR 0008](../../docs/adr/0008-dj
 
 The desktop capture shows the browser rendering the mix. Beat count can correct a half-time or double-time detection for the selected track independently of playback speed. Loading a new track resets its correction.
 
+## Disco mode
+
+The live browser capture shows a centred mix of two local test tracks and two rendered presets in native fullscreen. The overlay operates the same transports and crossfader as the DJ desk. The browser tests exercise keyboard and touch-sized controls, focus restoration, fullscreen denial, GPU loss, preset colours and the return to the original canvas. [Live Disco capture](disco-live.png) · [Interaction tests](../../apps/playground/browser/disco-mode.spec.ts)
+
+Chrome ran the two demanding blur presets on a 1920 × 1080 Program surface for two minutes. The test toggled the overlay eleven times. It submitted 7,205 frames, with a p99 and maximum interval of 16.8 ms. All 119 master-audio pulses paired with a visible marker and all 238 pixel readbacks agreed. Median audio onset to GPU submission was 12.69 ms and p95 was 22.63 ms on the silent 48 kHz output. The timing window begins after entering fullscreen. Like the existing renderer’s other canvas resizes, changing output dimensions reallocates the preset feedback textures. [Capture with bundle hashes and toggle timestamps](disco-1080p.json)
+
 ## One-press tempo matching
 
 The production DJ desk loaded 135-second MP3 pulse trains at 128 and 124 BPM. Deck A’s tempo fader was at +0.32% and the crossfader at centre. In Chrome, two worklet taps timed each deck’s pulses on its own channel of the 48 kHz stereo master. A quiet copy of B on the left supplied input to the track analyser and remained below the pulse detector’s threshold. The capture used a silent audio sink. Each measurement omits the first observed pulse from the mean interval because the tap can connect partway through it.

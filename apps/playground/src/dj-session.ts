@@ -83,6 +83,77 @@ export const mountDj = (api: {
     };
     const intent = { A: 0, B: 0 };
     let refresh = () => {};
+    let focusRequest = 0;
+    function setDisco(disco: DjDeskProps["disco"]) {
+      state = { ...state, disco };
+      if (disco === "off") delete main.dataset.disco;
+      else main.dataset.disco = disco;
+      refresh();
+      cancelAnimationFrame(focusRequest);
+      focusRequest = requestAnimationFrame(() => {
+        desk
+          .querySelector<HTMLButtonElement>(disco === "off" ? "#disco-enter" : "#disco-toggle")
+          ?.focus({ preventScroll: true });
+      });
+    }
+    function leaveDisco() {
+      if (state.disco === "off") return;
+      setDisco("off");
+      if (
+        document.fullscreenElement?.matches(".dj-program") &&
+        desk.contains(document.fullscreenElement)
+      )
+        void document.exitFullscreen().catch((error) => api.status(String(error)));
+    }
+    function enterDisco() {
+      const surface = desk.querySelector<HTMLElement>(".dj-program");
+      if (!surface || !program || state.disco !== "off" || mode !== "DJ") return;
+      setDisco("shown");
+      // Keep the viewport presentation when the embedding page disallows native fullscreen.
+      if (surface.requestFullscreen)
+        void surface
+          .requestFullscreen()
+          .then(() => {
+            if (state.disco === "off" && document.fullscreenElement === surface)
+              return document.exitFullscreen();
+          })
+          .catch(() => {});
+    }
+    function toggleDiscoControls() {
+      if (state.disco !== "off") setDisco(state.disco === "shown" ? "hidden" : "shown");
+    }
+    function fullscreenChanged() {
+      if (state.disco !== "off" && !document.fullscreenElement) setDisco("off");
+    }
+    function discoKey(event: KeyboardEvent) {
+      if (
+        state.disco === "off" ||
+        event.defaultPrevented ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.isComposing ||
+        event.repeat
+      )
+        return;
+      if (event.key.toLowerCase() === "h") toggleDiscoControls();
+      else if (event.key === "Escape") leaveDisco();
+      else return;
+      event.preventDefault();
+    }
+    yield* Effect.acquireRelease(
+      Effect.sync(() => {
+        document.addEventListener("fullscreenchange", fullscreenChanged);
+        document.addEventListener("keydown", discoKey);
+      }),
+      () =>
+        Effect.sync(() => {
+          document.removeEventListener("keydown", discoKey);
+          document.removeEventListener("fullscreenchange", fullscreenChanged);
+          leaveDisco();
+          cancelAnimationFrame(focusRequest);
+        }),
+    );
     function describeMix() {
       const mix = api.currentMixer()?.crossfaderAtOutput() ?? state.crossfader;
       const onAir = (["A", "B"] as const).filter(
@@ -152,6 +223,9 @@ export const mountDj = (api: {
         refresh();
         return;
       }
+      if (a._tag === "EnterDisco") return enterDisco();
+      if (a._tag === "ExitDisco") return leaveDisco();
+      if (a._tag === "ToggleDiscoControls") return toggleDiscoControls();
       if (a._tag === "Fullscreen") {
         void canvas.requestFullscreen().catch((err) => api.status(String(err)));
         return;
@@ -272,7 +346,10 @@ export const mountDj = (api: {
       () => Effect.sync(() => window.removeEventListener("blur", releaseHands)),
     );
     function switchView(next: "Player" | "DJ") {
-      if (next === "Player" && mode === "DJ") releaseHands();
+      if (next === "Player" && mode === "DJ") {
+        leaveDisco();
+        releaseHands();
+      }
       mode = next;
       main.dataset.view = mode;
       nav.setProps({ mode });
@@ -321,6 +398,7 @@ export const mountDj = (api: {
       p.setMix(state.crossfader);
       const watchFailure = Effect.catch(p.failure, (error) => {
         if (program === p) {
+          leaveDisco();
           program = undefined;
           api.status("Program output lost · select DJ to reconnect · " + error.message);
         }
@@ -351,7 +429,11 @@ export const mountDj = (api: {
         });
       };
       const polling = Effect.acquireRelease(
-        Effect.sync(() => window.setInterval(refresh, 100)),
+        Effect.sync(() =>
+          window.setInterval(() => {
+            if (state.disco !== "hidden") refresh();
+          }, 100),
+        ),
         (id) => Effect.sync(() => clearInterval(id)),
       ).pipe(Scope.provide(scope));
       if (!engaged) yield* polling;

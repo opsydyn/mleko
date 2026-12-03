@@ -41,6 +41,9 @@ const actions = {
   CueMix: { value: Schema.Number },
   CueLevel: { value: Schema.Number },
   Fullscreen: {},
+  EnterDisco: {},
+  ExitDisco: {},
+  ToggleDiscoControls: {},
 };
 const Events = UiSchema.TaggedEnum(actions);
 export type DjAction = typeof Events.Type;
@@ -71,6 +74,7 @@ const Deck = Schema.Struct({
 });
 export type DjDeckProps = typeof Deck.Type;
 const Desk = Schema.Struct({
+  disco: Schema.Literals(["off", "shown", "hidden"]),
   A: Deck,
   B: Deck,
   crossfader: Schema.Number,
@@ -103,6 +107,7 @@ const emptyDeck: DjDeckProps = {
   cues: [],
 };
 export const initialDjDesk: DjDeskProps = {
+  disco: "off",
   A: emptyDeck,
   B: emptyDeck,
   crossfader: 0,
@@ -236,7 +241,85 @@ function summary(h: View, side: DjSide, deck: DjDeckProps) {
     );
 }
 
-function program(h: View) {
+function crossfader(h: View, value: number, key = "crossfader") {
+  return Fader(h, {
+    key,
+    props: {
+      label: "Crossfader",
+      valueText: "A " + percent(1 - value) + " · B " + percent(value),
+      value,
+      min: 0,
+      max: 1,
+      rest: 0.5,
+      taper: "Linear",
+      orientation: "Horizontal",
+      length: 126,
+    },
+    onEmit: ({ value }) => Message.Crossfade({ value }),
+  });
+}
+
+function discoDeck(h: View, side: DjSide, deck: DjDeckProps) {
+  return h.div
+    .class("disco-deck")
+    .attr("data-side", side)
+    .children(
+      h.button
+        .class("disco-play")
+        .attr("disabled", deck.track ? undefined : "")
+        .attr("aria-label", (deck.playing ? "Pause" : "Play") + " deck " + side)
+        .on("click", Message.Play({ side }))
+        .children(side, Icon(h, deck.playing ? "pause" : "play")),
+      h.div
+        .class("disco-track")
+        .children(
+          h.strong(deck.track.replace(/\.[^.]+$/, "") || deck.track || "No track loaded"),
+          h.small(
+            (deck.bpm > 0 ? deck.bpm.toFixed(1) + " BPM" : "— BPM") + " · " + clock(deck.position),
+          ),
+        ),
+    );
+}
+function discoOverlay(h: View, desk: DjDeskProps) {
+  const shown = desk.disco === "shown";
+  const percentB = Math.round(100 * desk.crossfader);
+  return h.div.class("disco-overlay").children(
+    h.div.class("disco-bar").children(
+      h.div.class("disco-brand").children(h.strong("Widmo"), h.span("Disco mode")),
+      h.button.class("disco-back").on("click", Message.ExitDisco()).children("DJ desk"),
+      h.button
+        .id("disco-toggle")
+        .attr("aria-controls", "disco-dock")
+        .attr("aria-expanded", shown ? "true" : "false")
+        .attr("aria-keyshortcuts", "H")
+        .attr("title", "Toggle controls (H)")
+        .on("click", Message.ToggleDiscoControls())
+        .children(shown ? "Hide controls" : "Show controls"),
+    ),
+    h.section
+      .id("disco-dock")
+      .attr("aria-label", "Disco controls")
+      .children(
+        discoDeck(h, "A", desk.A),
+        h.div
+          .class("disco-mix")
+          .children(
+            h.div
+              .class("disco-balance")
+              .children(h.span("Crossfader"), h.span(100 - percentB + " / " + percentB)),
+            h.div
+              .class("dj-cross-row")
+              .children(
+                h.b.attr("data-side", "A").children("A"),
+                crossfader(h, desk.crossfader, "disco-crossfader"),
+                h.b.attr("data-side", "B").children("B"),
+              ),
+          ),
+        discoDeck(h, "B", desk.B),
+      ),
+  );
+}
+function program(h: View, desk: DjDeskProps) {
   return h.section
     .class("dj-program dj-card")
     .attr("aria-label", "Program output")
@@ -247,6 +330,11 @@ function program(h: View) {
           h.h2("Program"),
           h.span.class("dj-audience").children("Audience output"),
           h.button
+            .id("disco-enter")
+            .class("dj-button")
+            .on("click", Message.EnterDisco())
+            .children("Disco mode"),
+          h.button
             .class("dj-fullscreen")
             .attr("aria-label", "Fullscreen program")
             .attr("title", "Fullscreen program")
@@ -254,6 +342,7 @@ function program(h: View) {
             .children("⛶"),
         ),
       h.div.id("dj-program-slot").children(),
+      desk.disco !== "off" && discoOverlay(h, desk),
     );
 }
 
@@ -458,7 +547,6 @@ function mixer(h: View, desk: DjDeskProps) {
         }),
       );
   };
-  const mixText = "A " + percent(1 - desk.crossfader) + " · B " + percent(desk.crossfader);
   return h.section
     .class("dj-mixer dj-card")
     .attr("aria-label", "Mixer")
@@ -482,28 +570,18 @@ function mixer(h: View, desk: DjDeskProps) {
             ),
           level("B"),
         ),
-      h.div.class("dj-cross").children(
-        h.div.class("dj-cross-row").children(
-          h.b.attr("data-side", "A").children("A"),
-          Fader(h, {
-            key: "crossfader",
-            props: {
-              label: "Crossfader",
-              valueText: mixText,
-              value: desk.crossfader,
-              min: 0,
-              max: 1,
-              rest: 0.5,
-              taper: "Linear",
-              orientation: "Horizontal",
-              length: 126,
-            },
-            onEmit: ({ value }) => Message.Crossfade({ value }),
-          }),
-          h.b.attr("data-side", "B").children("B"),
+      h.div
+        .class("dj-cross")
+        .children(
+          h.div
+            .class("dj-cross-row")
+            .children(
+              h.b.attr("data-side", "A").children("A"),
+              crossfader(h, desk.crossfader),
+              h.b.attr("data-side", "B").children("B"),
+            ),
+          h.span("Audio + visuals linked"),
         ),
-        h.span("Audio + visuals linked"),
-      ),
     );
 }
 
@@ -569,7 +647,7 @@ export const DjControls = Html.component({
     h.div.class("dj-desk").children(
       h.div
         .class("dj-monitors")
-        .children(summary(h, "A", h.props.A), program(h), summary(h, "B", h.props.B)),
+        .children(summary(h, "A", h.props.A), program(h, h.props), summary(h, "B", h.props.B)),
       h.div
         .class("dj-console")
         .children(

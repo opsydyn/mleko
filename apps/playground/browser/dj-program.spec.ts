@@ -39,6 +39,14 @@ test("the Program blends and reverses two authored preset outputs and keeps the 
   await fader.dblclick();
   await expect(fader).toHaveAttribute("aria-valuenow", "0.5");
   await expect.poll(() => centre(program)).toEqual([188, 0, 188]);
+  await page.getByRole("button", { name: "Disco mode", exact: true }).click();
+  await page.getByRole("button", { name: "Hide controls" }).click();
+  await expect.poll(() => centre(program)).toEqual([188, 0, 188]);
+  await page.getByRole("button", { name: "Show controls" }).click();
+  await page.getByRole("region", { name: "Disco controls" }).getByRole("slider").press("End");
+  await expect.poll(() => centre(program)).toEqual([0, 0, 255]);
+  await page.getByRole("button", { name: "DJ desk", exact: true }).click();
+
   await fader.press("End");
   await expect.poll(() => centre(program)).toEqual([0, 0, 255]);
   await fader.press("Home");

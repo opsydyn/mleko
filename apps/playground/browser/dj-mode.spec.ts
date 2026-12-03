@@ -78,6 +78,8 @@ test("device loss leaves the decks playing and DJ can reopen the Program", async
   await desk.getByRole("button", { name: "Play deck B" }).click();
   await page.evaluate(() => Reflect.get(window, "loseGpu")(0));
   await expect(page.getByRole("status")).toContainText("Player picture lost");
+  await page.getByRole("button", { name: "Disco mode", exact: true }).click();
+  await page.getByRole("button", { name: "Hide controls" }).click();
   await page.evaluate(() => Reflect.get(window, "loseGpu")(1));
   await expect(page.getByRole("status")).toContainText("Program output lost");
   const time = desk.locator('.dj-summary[data-side="B"] .dj-clock strong');

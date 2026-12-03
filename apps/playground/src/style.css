@@ -111,7 +111,8 @@ main[data-view="DJ"] > header h1 {
   font: 700 30px/1 system-ui;
   letter-spacing: -0.06em;
 }
-main[data-view="DJ"] > header h1::before {
+main[data-view="DJ"] > header h1::before,
+.disco-brand::before {
   content: "";
   width: 26px;
   height: 24px;

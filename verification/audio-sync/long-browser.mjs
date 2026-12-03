@@ -22,10 +22,10 @@ if (
   !output ||
   !Number.isInteger(duration) ||
   duration < 6 ||
-  routes.some((x) => !["file", "line", "dj", "dj-set"].includes(x))
+  routes.some((x) => !["file", "line", "dj", "dj-set", "dj-disco"].includes(x))
 )
   throw Error(
-    "Expected build, output path, optional whole seconds >= 6, optional file,line,dj,dj-set",
+    "Expected build, output path, optional whole seconds >= 6, optional file,line,dj,dj-set,dj-disco",
   );
 const root = resolve(build);
 const sha = (data) => createHash("sha256").update(data).digest("hex");
@@ -176,8 +176,9 @@ function instrument() {
 }
 
 async function routeRun(route) {
+  const disco = route === "dj-disco";
   const page = await browser.newPage({
-    viewport: { width: 1920, height: 1280 },
+    viewport: { width: 1920, height: disco ? 1080 : 1280 },
     deviceScaleFactor: 1,
   });
   const pageErrors = [];
@@ -190,9 +191,10 @@ async function routeRun(route) {
   await page.addInitScript(instrument);
   await page.goto("http://127.0.0.1:" + server.address().port + "/?probe&clock=manual");
   await page.getByRole("status").filter({ hasText: "Ready" }).waitFor();
-  await page.addStyleTag({
-    content: "canvas{width:1920px!important;height:1080px!important;pointer-events:none}",
-  });
+  if (!disco)
+    await page.addStyleTag({
+      content: "canvas{width:1920px!important;height:1080px!important;pointer-events:none}",
+    });
   if (route.startsWith("dj")) {
     await page.getByRole("button", { name: "DJ", exact: true }).click();
     await page.locator("#dj-program-slot canvas").waitFor();
@@ -262,6 +264,14 @@ async function routeRun(route) {
     },
     { tapCode, route },
   );
+  if (disco) {
+    await page.getByRole("button", { name: "Disco mode", exact: true }).click();
+    await page.waitForFunction(
+      () =>
+        document.fullscreenElement?.matches(".dj-program") &&
+        document.querySelector("#dj-program-slot canvas").width === 1920,
+    );
+  }
   if (route.startsWith("dj")) {
     await page.evaluate(() => {
       for (const side of ["A", "B"])
@@ -295,8 +305,9 @@ async function routeRun(route) {
   const stamp = () => page.evaluate(() => performance.now() - window.longRun.started);
   let previousFrames = 0;
   console.log(new Date().toISOString(), route, "started", duration, "seconds");
-  for (let elapsed = 0; elapsed < duration; elapsed += cadence) {
-    const until = Math.min(duration, elapsed + cadence);
+  const checkpoint = disco ? 10 : cadence;
+  for (let elapsed = 0; elapsed < duration; elapsed += checkpoint) {
+    const until = Math.min(duration, elapsed + checkpoint);
     await page.waitForFunction(
       (until) => performance.now() >= window.longRun.started + until * 1000,
       until,
@@ -310,6 +321,15 @@ async function routeRun(route) {
     if (health.frames <= previousFrames || health.errors.length || pageErrors.length)
       throw Error("Capture stalled: " + JSON.stringify({ health, pageErrors }));
     previousFrames = health.frames;
+    if (disco && until < duration) {
+      await page.keyboard.press("h");
+      const controls = (until / checkpoint) % 2 === 1 ? "hidden" : "shown";
+      await page.waitForFunction(
+        (expected) => document.querySelector("main").dataset.disco === expected,
+        controls,
+      );
+      actions.push({ second: until, controls });
+    }
     if (route === "dj-set" && until === firstSwap && !quickSwaps) {
       const snapshot = await capture(page, route, false);
       writeFileSync(
