@@ -1,0 +1,230 @@
+[
+  {
+    "name": "ORB - Inferno",
+    "sha256": "323165d0c86cc744bdd42dfd7c7ee3435f054d05ab46fe1c1350fd64d610fe19",
+    "frame": 79,
+    "firstNativeLitDraw": [
+      "79",
+      "motion",
+      "84491"
+    ],
+    "onset": {
+      "previous": {
+        "mae": 0,
+        "out": 0,
+        "alpha": 0
+      },
+      "motion": {
+        "mae": 0.025552083333333333,
+        "out": 128,
+        "alpha": 128
+      },
+      "warp": {
+        "mae": 0.024962239583333334,
+        "out": 261,
+        "alpha": 0
+      },
+      "wave": {
+        "mae": 0.024962239583333334,
+        "out": 261,
+        "alpha": 0
+      },
+      "border": {
+        "mae": 0.024822916666666667,
+        "out": 261,
+        "alpha": 0
+      }
+    },
+    "warp": {
+      "ordinary": {
+        "mae": 0.024962239583333334,
+        "out": 261,
+        "alpha": 0
+      },
+      "history": {
+        "mae": 1.6927083333333333e-05,
+        "out": 0,
+        "alpha": 0
+      },
+      "coords": {
+        "mae": 1.6927083333333333e-05,
+        "out": 0,
+        "alpha": 0
+      }
+    }
+  },
+  {
+    "name": "ORB - Inferno fixed",
+    "sha256": "573f33c15d78e7e93cc6b787bf7c7b7c3dd1f01e4a7f67a9a052d7cb353368c2",
+    "frame": 79,
+    "warp": {
+      "ordinary": {
+        "mae": 0.025024739583333334,
+        "out": 244,
+        "alpha": 0
+      },
+      "history": {
+        "mae": 1.8229166666666668e-05,
+        "out": 0,
+        "alpha": 0
+      },
+      "coords": {
+        "mae": 1.8229166666666668e-05,
+        "out": 0,
+        "alpha": 0
+      }
+    }
+  },
+  {
+    "name": "ORB - Pastel Primer",
+    "sha256": "85b921abfb76ba5cd7d76eebb7f958ecceeae944456f1a6317c984b8e029eb10",
+    "frame": 3,
+    "firstNativeLitDraw": [
+      "2",
+      "wave-0",
+      "16962"
+    ],
+    "onset": {
+      "previous": {
+        "mae": 0,
+        "out": 0,
+        "alpha": 0
+      },
+      "warp": {
+        "mae": 0,
+        "out": 0,
+        "alpha": 0
+      },
+      "wave-0": {
+        "mae": 0.5151510416666667,
+        "out": 6548,
+        "alpha": 0
+      },
+      "wave": {
+        "mae": 0.5151510416666667,
+        "out": 6548,
+        "alpha": 0
+      },
+      "border": {
+        "mae": 0.5151510416666667,
+        "out": 6548,
+        "alpha": 0
+      }
+    },
+    "warp": {
+      "ordinary": {
+        "mae": 0.37925,
+        "out": 4022,
+        "alpha": 0
+      },
+      "history": {
+        "mae": 1.0416666666666666e-05,
+        "out": 0,
+        "alpha": 0
+      },
+      "coords": {
+        "mae": 1.0416666666666666e-05,
+        "out": 0,
+        "alpha": 0
+      }
+    }
+  },
+  {
+    "name": "ORB - Pastel Primer fixed",
+    "sha256": "ae66b8443a8ad63dd4f73beec5a20652e6f558d234190959595a7b5237c4e208",
+    "frame": 3,
+    "warp": {
+      "ordinary": {
+        "mae": 0.38742447916666667,
+        "out": 4130,
+        "alpha": 0
+      },
+      "history": {
+        "mae": 1.3020833333333334e-05,
+        "out": 0,
+        "alpha": 0
+      },
+      "coords": {
+        "mae": 1.3020833333333334e-05,
+        "out": 0,
+        "alpha": 0
+      }
+    }
+  },
+  {
+    "name": "ORB - Quicksand",
+    "sha256": "2e0d9326487675a9c7970bf716bfed147105c95a01153a7b6fc45de6fc5ea205",
+    "frame": 79,
+    "firstNativeLitDraw": [
+      "79",
+      "motion",
+      "84491"
+    ],
+    "onset": {
+      "previous": {
+        "mae": 0,
+        "out": 0,
+        "alpha": 0
+      },
+      "motion": {
+        "mae": 0.018549479166666667,
+        "out": 118,
+        "alpha": 128
+      },
+      "warp": {
+        "mae": 0.018166666666666668,
+        "out": 183,
+        "alpha": 0
+      },
+      "wave": {
+        "mae": 0.018166666666666668,
+        "out": 183,
+        "alpha": 0
+      },
+      "border": {
+        "mae": 0.018109375,
+        "out": 182,
+        "alpha": 0
+      }
+    },
+    "warp": {
+      "ordinary": {
+        "mae": 0.018166666666666668,
+        "out": 183,
+        "alpha": 0
+      },
+      "history": {
+        "mae": 3.90625e-06,
+        "out": 0,
+        "alpha": 0
+      },
+      "coords": {
+        "mae": 3.90625e-06,
+        "out": 0,
+        "alpha": 0
+      }
+    }
+  },
+  {
+    "name": "ORB - Quicksand fixed",
+    "sha256": "f0db3ab0bac0040acafc744e78f49e824655cd15eb45a17c5f4336362764d311",
+    "frame": 79,
+    "warp": {
+      "ordinary": {
+        "mae": 0.018166666666666668,
+        "out": 183,
+        "alpha": 0
+      },
+      "history": {
+        "mae": 3.90625e-06,
+        "out": 0,
+        "alpha": 0
+      },
+      "coords": {
+        "mae": 3.90625e-06,
+        "out": 0,
+        "alpha": 0
+      }
+    }
+  }
+]

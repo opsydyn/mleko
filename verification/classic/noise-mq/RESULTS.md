@@ -16,7 +16,7 @@ All 552 source hashes matched the baseline. The 482 prior graph imports generate
 | ORB – Quicksand Lab | No replay | Composite array initializer `const float4 samples[5]` |
 | martin – funky illusions | No replay | Composite prelude with helper functions reaches `Expected shader declaration terminator` |
 
-All seven passing original checkpoints were black in both renderers. All eight visible checkpoints diverged. The first differing draw in those originals remains unverified. The corpus now has **393 matches, 92 divergences and 67 import errors**. [Per-frame measurements](corpus.json) · [Cohort diagnostics](targets.json)
+All seven passing original checkpoints were black in both renderers. All eight visible checkpoints diverged. A subsequent controlled replay traced the earliest visible differences to motion vectors in Inferno and Quicksand and custom waveform 0 in Pastel Primer. [First visible draw measurements](first-draw/RESULTS.md) The corpus now has **393 matches, 92 divergences and 67 import errors**. [Per-frame measurements](corpus.json) · [Cohort diagnostics](targets.json)
 
 ## Reproduction
 

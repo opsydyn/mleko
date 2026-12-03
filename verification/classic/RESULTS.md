@@ -1,5 +1,7 @@
 # Original MilkDrop preset compatibility
 
+The three newly rendered MQ presets show two earlier sources of warp error. At the first visible warp, supplying native post-motion history eliminated all RGB outliers in all three. [First visible draw measurements](noise-mq/first-draw/RESULTS.md)
+
 Medium-quality 2D noise cleared the first diagnostic in five originals. Three now render, with seven of 15 checkpoints passing. All seven passes were black frames. Across 552 originals, **393 match, 92 render with differences and 67 fail import**. [Texel verification, sampler controls and replay](noise-mq/RESULTS.md) · [Current corpus ledger](noise-mq/corpus.json)
 
 Grouped scalars in warp multiplication cleared the closing-parenthesis diagnostic in five originals. *Crysal Storm* matched all five checkpoints. The other four now reach the medium-quality noise sampler. Across 552 originals, **393 match, 89 render with differences and 70 fail import**. [Native operand controls and replay](shader-parentheses/RESULTS.md) · [Grouped-scalar ledger](shader-parentheses/corpus.json)

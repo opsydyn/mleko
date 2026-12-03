@@ -1,0 +1,15 @@
+--- a/src/libprojectM/MilkdropPreset/MilkdropPreset.cpp
++++ b/src/libprojectM/MilkdropPreset/MilkdropPreset.cpp
+@@ -55,6 +55,12 @@
+     glReadPixels(0,0,640,400,GL_RGBA,GL_UNSIGNED_BYTE,bytes.data());
+     glReadBuffer(buffer);
+     glBindFramebuffer(GL_READ_FRAMEBUFFER,read);
++    if(std::getenv("MQ_ONSET")) {
++        int count=0;
++        for(size_t i=0;i<bytes.size();i+=4) if(bytes[i]||bytes[i+1]||bytes[i+2])count++;
++        std::printf("mq %d %s %d\n",sampleFrame,name.c_str(),count);
++        return;
++    }
+     if(std::getenv("WIDMO_TRACE_DIGESTS")) {
+         std::vector<unsigned char> flipped(bytes.size());
+         for(int y=0;y<400;y++) std::copy_n(bytes.data()+(399-y)*640*4,640*4,flipped.data()+y*640*4);

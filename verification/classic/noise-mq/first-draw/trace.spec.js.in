@@ -1,0 +1,59 @@
+// Copy to apps/playground/browser in the instrumented checkout.
+import { test, expect } from "@playwright/test";
+import { readFileSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { join } from "node:path";
+import { observeGpu } from "./gpu-probe";
+
+const root = process.env.WARP_STUDY;
+const jobs = JSON.parse(readFileSync(join(root, "all.json")));
+function compare(actual, expected) {
+  expect(actual.length).toBe(640 * 400 * 4);
+  expect(expected.length).toBe(actual.length);
+  let sum = 0, out = 0, alpha = 0;
+  for (let i = 0; i < actual.length; i += 4) {
+    let peak = 0;
+    for (let lane = 0; lane < 3; lane++) {
+      const delta = Math.abs(actual[i + lane] - expected[i + lane]);
+      sum += delta;
+      peak = Math.max(peak, delta);
+    }
+    if (peak > 16) out++;
+    if (actual[i + 3] !== expected[i + 3]) alpha++;
+  }
+  return { mae: sum / (640 * 400 * 3), out, alpha };
+}
+
+for (const job of jobs) {
+  for (const mode of ["onset", "ordinary", "history", "coords"]) {
+    if (mode === "onset" && job.name.endsWith(" fixed")) continue;
+    test(job.name + " " + mode, async ({ page }) => {
+      const frame = mode === "onset" ? Number(job.firstLitDraw[0]) : job.frame;
+      const directory = join(root, frame === job.frame ? "native" : "onsets", job.sha256);
+      const read = (file) => readFileSync(join(directory, file));
+      const inject = mode === "coords" || mode === "history";
+      await page.addInitScript(observeGpu);
+      await page.goto("/?probe&clock=manual");
+      await expect(page.getByRole("status")).toHaveText("Ready");
+      await page.addStyleTag({ content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}" });
+      await page.evaluate(({ frame, history, coordinates }) => {
+        const bytes = (text) => Uint8Array.from(atob(text), c => c.charCodeAt(0));
+        window.singleTrace = { frame, pixels: true, draws: {},
+          inject: history ? { key: "sampleInput", data: bytes(history) } : undefined,
+          uv: coordinates ? new Float32Array(bytes(coordinates).buffer) : undefined };
+      }, {frame, history: inject && read("input.rgba").toString("base64"),
+          coordinates: mode === "coords" && read("uv.f32").toString("base64")});
+      expect(createHash("sha256").update(readFileSync(job.file)).digest("hex")).toBe(job.sha256);
+      await page.getByLabel("MilkDrop preset").setInputFiles(job.file);
+      await expect(page.getByRole("status")).toHaveText("Loaded " + job.name + ".milk");
+      expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+      await page.evaluate(n => { while (window.widmoGraph.stats().tick < n) window.widmoGraph.step(); }, frame);
+      const fetch = async key => Buffer.from(await page.evaluate(k => window.singleTrace.draws[k](), key), "base64");
+      if (inject) expect((await fetch("sampleInput")).equals(read("input.rgba"))).toBe(true);
+      const labels = mode === "onset" ? await page.evaluate(() => Object.keys(window.singleTrace.draws)) : ["warp"];
+      const result = {};
+      for (const label of labels) result[label] = compare(await fetch(label), read(label + ".rgba"));
+      writeFileSync(join(root, job.sha256 + "-" + mode + ".json"), JSON.stringify(result));
+    });
+  }
+}
