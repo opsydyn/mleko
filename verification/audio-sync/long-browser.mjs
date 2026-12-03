@@ -3,7 +3,7 @@ import { chromium } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createReadStream, existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { mkdtemp, rm } from "node:fs/promises";
+import { link, mkdtemp, rm } from "node:fs/promises";
 import { createServer } from "node:http";
 import { once } from "node:events";
 import { tmpdir } from "node:os";
@@ -12,6 +12,11 @@ import { extname, resolve, sep } from "node:path";
 const [build, output, durationArg = "600", routesArg = "file,line"] = process.argv.slice(2);
 const duration = Number(durationArg);
 const routes = routesArg.split(",");
+// Diagnostic runs keep the release fixture lengths and shorten only the spacing between swaps.
+const quickSwaps = routesArg === "dj-set" && process.env.WIDMO_QUICK_SWAPS === "1";
+const bufferUpload = quickSwaps && process.env.WIDMO_BUFFER_UPLOAD === "1";
+const cadence = quickSwaps ? 5 : 60;
+const firstSwap = quickSwaps ? 5 : 600;
 if (
   !build ||
   !output ||
@@ -180,6 +185,8 @@ async function routeRun(route) {
     pageErrors.push(e.message);
     console.error("page error", e.message);
   });
+  const profile =
+    quickSwaps && process.env.WIDMO_PROFILE ? await page.context().newCDPSession(page) : null;
   await page.addInitScript(instrument);
   await page.goto("http://127.0.0.1:" + server.address().port + "/?probe&clock=manual");
   await page.getByRole("status").filter({ hasText: "Ready" }).waitFor();
@@ -280,11 +287,16 @@ async function routeRun(route) {
   }));
   if (initial.frames < 10 || initial.errors.length)
     throw Error("Program capture failed: " + JSON.stringify(initial));
+  if (profile) {
+    await profile.send("Profiler.enable");
+    await profile.send("Profiler.start");
+  }
   const actions = [];
+  const stamp = () => page.evaluate(() => performance.now() - window.longRun.started);
   let previousFrames = 0;
   console.log(new Date().toISOString(), route, "started", duration, "seconds");
-  for (let elapsed = 0; elapsed < duration; elapsed += 60) {
-    const until = Math.min(duration, elapsed + 60);
+  for (let elapsed = 0; elapsed < duration; elapsed += cadence) {
+    const until = Math.min(duration, elapsed + cadence);
     await page.waitForFunction(
       (until) => performance.now() >= window.longRun.started + until * 1000,
       until,
@@ -298,7 +310,7 @@ async function routeRun(route) {
     if (health.frames <= previousFrames || health.errors.length || pageErrors.length)
       throw Error("Capture stalled: " + JSON.stringify({ health, pageErrors }));
     previousFrames = health.frames;
-    if (route === "dj-set" && until === 600) {
+    if (route === "dj-set" && until === firstSwap && !quickSwaps) {
       const snapshot = await capture(page, route, false);
       writeFileSync(
         output + ".steady.json",
@@ -309,18 +321,30 @@ async function routeRun(route) {
         }) + "\n",
       );
     }
-    if (route === "dj-set" && until >= 600 && until < duration) {
-      const side = (until / 60) % 2 === 1 ? "A" : "B";
+    if (route === "dj-set" && until >= firstSwap && until < duration) {
+      const side = (until / cadence) % 2 === 1 ? "A" : "B";
       const fader = page.getByRole("slider", { name: "Crossfader", exact: true });
       await fader.press(side === "A" ? "End" : "Home");
       const name = "take-" + until + ".mp3";
-      await page
-        .getByLabel("Load track for deck " + side)
-        .setInputFiles({ name, mimeType: "audio/mpeg", buffer: readFileSync(replacement) });
+      const input = page.getByLabel("Load track for deck " + side);
+      const audioStart = await stamp();
+      if (bufferUpload) {
+        // Profiling control: Playwright constructs the File from bytes on the rendering thread.
+        await input.setInputFiles({
+          name,
+          mimeType: "audio/mpeg",
+          buffer: readFileSync(replacement),
+        });
+      } else {
+        const diskFile = resolve(fixtures, name);
+        await link(replacement, diskFile);
+        await input.setInputFiles(diskFile);
+      }
       await page
         .locator(".dj-summary[data-side=" + side + "]")
         .getByText(name, { exact: true })
         .waitFor();
+      const presetStart = await stamp();
       const presetName = "set-" + until + ".milk";
       await page
         .getByLabel("Load preset for deck " + side)
@@ -329,6 +353,7 @@ async function routeRun(route) {
         .getByRole("status")
         .filter({ hasText: "Loaded " + presetName })
         .waitFor();
+      const controlsStart = await stamp();
       const rate = page.getByRole("slider", { name: "Deck " + side + " tempo", exact: true });
       await rate.dblclick();
       await rate.press(side === "A" ? "ArrowRight" : "ArrowLeft");
@@ -341,6 +366,10 @@ async function routeRun(route) {
       await fader.dblclick();
       actions.push({
         second: until,
+        audioStart,
+        presetStart,
+        controlsStart,
+        end: await stamp(),
         side,
         track: name,
         preset: presetName,
@@ -359,6 +388,11 @@ async function routeRun(route) {
     );
   }
   const raw = await capture(page, route, true);
+  if (profile)
+    writeFileSync(
+      process.env.WIDMO_PROFILE,
+      JSON.stringify((await profile.send("Profiler.stop")).profile),
+    );
   await page.close();
   return { ...raw, actions, pageErrors };
 }
@@ -433,7 +467,11 @@ try {
     "lavfi",
     "-i",
     "aevalsrc=0.65*sin(2*PI*1000*t)*between(mod(t+0.5837\\,1.0137)\\,0\\,0.052):s=48000:d=" +
-      (routes.every((r) => r === "dj-set") ? Math.min(duration + 2, 750) : duration + 2),
+      (routes.every((r) => r === "dj-set")
+        ? quickSwaps
+          ? 750
+          : Math.min(duration + 2, 750)
+        : duration + 2),
     "-ac",
     "2",
     "-c:a",
@@ -469,6 +507,13 @@ try {
     duration,
     presetSha256: sha(preset),
     fileSha256: sha(readFileSync(file)),
+    ...(routes.includes("dj-set") && {
+      deckReplacements: {
+        trackSelection: bufferUpload ? "injected-bytes" : "local-file",
+        firstSwapSeconds: firstSwap,
+        intervalSeconds: cadence,
+      },
+    }),
     bundles: Object.fromEntries(
       readdirSync(resolve(root, "assets"))
         .filter((x) => x.endsWith(".js"))
