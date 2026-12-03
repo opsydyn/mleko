@@ -105,3 +105,9 @@ The scene now uploads 14 floats per mesh vertex in place of two and six addition
 ## Scoped shaders and two-dimensional matrices
 
 The translator emits WGSL lexical blocks for standalone scopes and braced if, else-if and else branches with scalar comparisons. Leaving a scope removes its declarations from symbol resolution. Shadow declarations and loop control remain outside this subset. Row-major HLSL float2x2 initializers accept four scalar expressions. Transposing the WGSL column constructor preserves element order. The expression resolver tracks a matrix separately from vector width and preserves operand order in vector–matrix and matrix–vector products. An asymmetric two-sided multiplication fixture qualifies this behavior on hardware. [Batch results](../../verification/classic/shader-scopes/RESULTS.md)
+
+## Immutable sampled volumes
+
+The renderer accepts a sampled RGBA8 volume with a URL and explicit dimensions. A rendering session owns its GPU texture, shares an identical source descriptor across stages and releases the texture on close. MilkDrop supplies two immutable 32³ assets. The pinned projectM verification build fixes the generator seed at one and can read back both uploads in RGBA order. This makes a particular noise realization reproducible across the two engines. The shipping renderer uses WebGPU linear filtering and repeat addressing on all three axes. Each stage currently supports one named sampled image or volume.
+
+MilkDrop shader band variables occupy six additional frame-storage floats when used. Their immediate and attenuated values follow projectM’s shader uniform scaling of 0.01. The expression translator groups compound matrix-product operands before lowering and maps literal vector indices to validated components. [Volume sampling and original replays](../../verification/classic/volume-noise/RESULTS.md)

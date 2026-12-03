@@ -2,6 +2,20 @@ import { compositeMesh, compositeGridVertices } from "./hue-shader";
 import { milkNoisePixels } from "./milk-noise";
 import { waveformRasterY } from "./shaders";
 import type { Stage } from "@widmo/webgpu";
+const noiseVolumes = {
+  lq: {
+    url: new URL("../assets/noisevol-lq.rgba", import.meta.url).href,
+    width: 32,
+    height: 32,
+    depth: 32,
+  },
+  hq: {
+    url: new URL("../assets/noisevol-hq.rgba", import.meta.url).href,
+    width: 32,
+    height: 32,
+    depth: 32,
+  },
+};
 const bindings = `
 @group(0) @binding(0) var<uniform> params:vec4f;
 @group(0) @binding(3) var<storage,read> data:array<f32>;
@@ -56,10 +70,12 @@ export function imageStage(
   levels: readonly number[],
   imageUrl?: string,
   usesNoise = false,
+  volume?: keyof typeof noiseVolumes,
   randomOffset?: number,
   firstMain = "MAIN",
   wrapOffset?: number,
   hueOffset?: number,
+  bandsOffset?: number,
 ): Stage {
   const polar = /\bm_(?:rad|ang)\b/.test(body);
   const grid = kind === "comp" && (polar || hueOffset !== undefined);
@@ -89,11 +105,18 @@ export function imageStage(
         )
         .join("\n")
     : "";
+  const bands =
+    bandsOffset === undefined
+      ? ""
+      : ["bass", "mid", "treb", "bass_att", "mid_att", "treb_att"]
+          .map((name, i) => "let m_" + name + "=data[" + (bandsOffset + i) + "];")
+          .join("\n");
   const q = Array.from({ length: 32 }, (_, i) => "let m_q" + (i + 1) + "=data[" + i + "];").join(
     "\n",
   );
   return {
     ...(imageUrl ? { imageUrl } : {}),
+    ...(volume ? { volume: noiseVolumes[volume] } : {}),
     ...(usesNoise ? { imagePixels: milkNoisePixels() } : {}),
     addressMode: wrap ? "repeat" : "clamp-to-edge",
     target: kind === "warp" ? "target:warp" : "screen",
@@ -104,6 +127,11 @@ export function imageStage(
     code:
       bindings +
       aux +
+      (volume
+        ? `@group(1) @binding(0) var volumeImage:texture_3d<f32>;
+       @group(1) @binding(1) var volumeSampler:sampler;
+       fn sampleVolume(uvw:vec3f)->vec4f{return textureSample(volumeImage,volumeSampler,uvw);}`
+        : "") +
       (usesNoise
         ? `@group(1) @binding(0) var noiseImage:texture_2d<f32>;
         @group(1) @binding(1) var noiseLinear:sampler;
@@ -143,7 +171,7 @@ export function imageStage(
  @fragment fn fragment(v:${vertexType})->@location(0) vec4f {${hueOffset === undefined ? "" : "let m_hue_shader=v.hue;"}${polar ? "let m_rad=v.polar.x;let m_ang=v.polar.y;" : ""}
  let m_texsize_noise_lq=vec4f(256.,256.,1./256.,1./256.);var m_uv=v.uv${kind === "comp" ? "+.5/params.xy" : ""};let m_uv_orig=v.orig;let m_texsize=vec4f(params.xy,1./params.xy);let m_time=params.z;${aspect}
  ${randomOffset === undefined ? "" : `let m_rand_frame=vec4f(data[${randomOffset}],data[${randomOffset + 1}],data[${randomOffset + 2}],data[${randomOffset + 3}]);`}
- ${q}
+ ${q}${bands}
  var m_ret=vec3f(0.);${body}
  return vec4f(m_ret,1.);}`,
   };

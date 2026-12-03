@@ -50,3 +50,8 @@ replace('MilkdropPreset/MilkdropShader.cpp', '''m_shader.SetUniformFloat4("rand_
             frameRandom.x, frameRandom.y, frameRandom.z, frameRandom.w);
         std::fflush(trace);
     }''')
+
+# Seed only the two 32³ volume generators for paired synthetic replays.
+replace('Renderer/MilkdropNoise.cpp',
+        'auto MilkdropNoise::generate3D(int size, int zoomFactor) -> std::vector<uint32_t>\n{\n    uint32_t randomSeed = static_cast<uint32_t>(std::chrono::system_clock::now().time_since_epoch().count());',
+        'auto MilkdropNoise::generate3D(int size, int zoomFactor) -> std::vector<uint32_t>\n{\n    uint32_t randomSeed = 1u;')

@@ -20,20 +20,45 @@ export async function decodeSampledImage(
   }
 }
 
+export type SampledPixels = Pick<ImageData, "data" | "width" | "height"> & {
+  readonly depth?: number;
+};
+
+export async function decodeVolume(
+  volume: NonNullable<import("./graph").Stage["volume"]>,
+  limit: number,
+  signal: AbortSignal,
+): Promise<SampledPixels> {
+  const { width, height, depth, url } = volume;
+  if (![width, height, depth].every((n) => Number.isSafeInteger(n) && n >= 1 && n <= limit))
+    throw new Error("Invalid sampled volume dimensions");
+  const response = await fetch(url, { signal });
+  if (!response.ok) throw new Error("Volume load failed: " + response.status + " " + url);
+  const bytes = new Uint8ClampedArray(await response.arrayBuffer());
+  if (bytes.length !== width * height * depth * 4)
+    throw new Error("Invalid sampled RGBA volume length");
+  return { width, height, depth, data: bytes };
+}
 export function uploadSampledImage(
   device: GPUDevice,
   layout: GPUBindGroupLayout,
   sampler: GPUSampler,
-  image: Pick<ImageData, "data" | "width" | "height">,
+  image: SampledPixels,
 ) {
-  const size = { width: image.width, height: image.height };
+  const size = { width: image.width, height: image.height, depthOrArrayLayers: image.depth ?? 1 };
   const texture = device.createTexture({
     size,
+    dimension: image.depth === undefined ? "2d" : "3d",
     format: "rgba8unorm",
     usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
   });
   try {
-    device.queue.writeTexture({ texture }, image.data, { bytesPerRow: image.width * 4 }, size);
+    device.queue.writeTexture(
+      { texture },
+      image.data,
+      { bytesPerRow: image.width * 4, rowsPerImage: image.height },
+      size,
+    );
     const group = device.createBindGroup({
       layout,
       entries: [

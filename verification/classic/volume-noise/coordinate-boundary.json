@@ -1,0 +1,52 @@
+{
+  "expression": "floor(uv_orig*texsize.xy)",
+  "frame": 1,
+  "metrics": {
+    "lq": {
+      "mae": 45.24616666666667,
+      "changed": 0.677140625,
+      "active": [
+        214943,
+        215006
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "hq": {
+      "mae": 45.72402734375,
+      "changed": 0.67250390625,
+      "active": [
+        211815,
+        211878
+      ],
+      "precision": 1,
+      "recall": 1
+    }
+  },
+  "lowQualitySample": {
+    "screenPixel": [
+      10,
+      10
+    ],
+    "nativeRGB": [
+      133,
+      17,
+      62
+    ],
+    "nativeVoxel": [
+      11,
+      10,
+      0
+    ],
+    "webgpuRGB": [
+      39,
+      125,
+      63
+    ],
+    "webgpuVoxel": [
+      10,
+      10,
+      0
+    ]
+  }
+}

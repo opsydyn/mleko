@@ -100,6 +100,12 @@ export function programmableMilk(
   const frameFloats = randomOffset + (usesRandom ? 8 : 0) + Number(wrapOffset !== undefined);
   const hueOffset =
     compShader && /\bm_hue_shader\b/.test(compShader.body) ? frameFloats : undefined;
+  const frameSize = frameFloats + (hueOffset === undefined ? 0 : 12);
+  const bandsOffset = /\bm_(?:bass|mid|treb)(?:_att)?\b/.test(
+    (warpShader?.body ?? "") + (compShader?.body ?? ""),
+  )
+    ? frameSize
+    : undefined;
   const stages: Stage[] = [
     ...(hasMotion ? [motionStage(geometry.floats)] : []),
     imageStage(
@@ -109,9 +115,12 @@ export function programmableMilk(
       warpBlur,
       warpShader?.imageUrl,
       warpShader?.usesNoise,
+      warpShader?.volume,
       warpRandom ? randomOffset : undefined,
       warpShader?.firstMain,
       wrapOffset,
+      undefined,
+      bandsOffset,
     ),
     warpToHistory,
     ...(hasMotion ? [motionMapStage] : []),
@@ -126,10 +135,12 @@ export function programmableMilk(
           compBlur,
           compShader.imageUrl,
           compShader.usesNoise,
+          compShader.volume,
           compRandom ? randomOffset + 4 : undefined,
           undefined,
           undefined,
           hueOffset,
+          bandsOffset,
         )
       : classicDisplay(v),
   ];
@@ -206,7 +217,7 @@ export function programmableMilk(
   };
   reset();
   const input: FrameInput = {
-    storageFloats: frameFloats + (hueOffset === undefined ? 0 : 12),
+    storageFloats: frameSize + (bandsOffset === undefined ? 0 : 6),
     uniformFloats: 4,
     reset,
     fill(tick, w, h, u, out) {
@@ -220,6 +231,11 @@ export function programmableMilk(
       if (read) time = read(pcm);
       else fillFixture(frameId, pcm);
       const signal = analysis.update(pcm, tick);
+      if (bandsOffset !== undefined)
+        for (let i = 0; i < 3; i++) {
+          out[bandsOffset + i] = signal.immediate[i]! / 100;
+          out[bandsOffset + 3 + i] = signal.attenuated[i]! / 100;
+        }
       Object.assign(f, initial, {
         // projectM widens its float render clock to a double when loading EEL variables.
         time: Math.fround(time),

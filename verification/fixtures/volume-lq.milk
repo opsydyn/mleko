@@ -1,0 +1,15 @@
+MILKDROP_PRESET_VERSION=201
+PSVERSION_WARP=3
+PSVERSION_COMP=3
+[preset00]
+fWaveAlpha=0
+warp_1=`shader_body {ret=0;}
+comp_1=`shader_body {
+comp_2=`float2 p=floor(uv_orig*texsize.xy-.25);
+comp_3=`float slice=floor(p.x/32)+8*floor(p.y/32);
+comp_4=`float3 index=float3(frac(p.x/32)*32,frac(p.y/32)*32,slice);
+comp_5=`float phase=step(256,p.x);
+comp_6=`float3 pos=(index+.5+phase*float3(.25,.5,.75))/32-float3(1,2,1);
+comp_7=`float4 v=tex3D(sampler_noisevol_lq,pos);
+comp_8=`ret=lerp(v.rgb,v.aaa,step(200,p.y));
+comp_9=`}

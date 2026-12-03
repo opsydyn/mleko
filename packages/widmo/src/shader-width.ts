@@ -34,6 +34,8 @@ export function resolveExpression(
       if (tokens[index] === ")") throw new Error("Expected shader argument");
     }
     close();
+    if (name === "sampleVolume" && (args.length !== 1 || args[0]!.width < 3 || args[0]!.matrix))
+      throw new Error("Volume sampling requires three coordinates");
     if (name === "matrix2") {
       if (args.length !== 4 || args.some((a) => a.width !== 1))
         throw new Error("Expected four scalar matrix elements");
@@ -52,7 +54,7 @@ export function resolveExpression(
         !((a.width === 2 && b.matrix) || (a.matrix && b.width === 2))
       )
         throw new Error("Unsupported shader matrix product");
-      return { code: "(" + a.code + " * " + b.code + ")", width: 2 };
+      return { code: "((" + a.code + ") * (" + b.code + "))", width: 2 };
     }
     if (args.some((a) => a.matrix)) throw new Error("Unsupported matrix argument");
     if (name === "lum") {
@@ -76,6 +78,7 @@ export function resolveExpression(
     if (name === "pow" && args.length === 2 && args.every((arg) => arg.width > 1))
       width = Math.min(args[0]!.width, args[1]!.width);
     const values = args.map((a, i) => {
+      if (name === "sampleVolume" && i === 0) return truncate(a, 3);
       if (name.startsWith("sample") && i === 0) return truncate(a, 2);
       // Native clamp selects a common float/vector overload for all three inputs.
       if (name === "clamp" && a.width < width) {
@@ -98,6 +101,7 @@ export function resolveExpression(
       throw new Error("Expected shader operand");
     if (token === "-" || token === "+") {
       const value = operand();
+      if (value.matrix && token === "-") return { ...value, code: "(-1.0 * (" + value.code + "))" };
       return { ...value, code: token + " " + value.code };
     }
     let value: Value;
@@ -116,7 +120,23 @@ export function resolveExpression(
         width: variables.get(name) ?? uniformWidths.get(name) ?? 1,
       };
     }
-    while (tokens[index] === ".") {
+    while (tokens[index] === "." || tokens[index] === "[") {
+      if (tokens[index] === "[") {
+        const lane = tokens[index + 1];
+        if (
+          value.matrix ||
+          value.width < 2 ||
+          !lane ||
+          !/^[0-3]$/.test(lane) ||
+          Number(lane) >= value.width ||
+          tokens[index + 2] !== "]"
+        )
+          throw new Error("Invalid constant vector index");
+        value = { code: value.code + "." + "xyzw"[Number(lane)], width: 1 };
+        index += 3;
+        continue;
+      }
+
       if (value.matrix) throw new Error("Unsupported matrix swizzle");
       const mask = tokens[index + 1];
       if (!mask || !/^(?:[xyzw]{1,4}|[rgba]{1,4})$/.test(mask))

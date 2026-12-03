@@ -8,6 +8,10 @@ echo "25cefe874b73cb8da95def230af489949f0b9e77788e1777eaf345c860d6ca5a  $artifac
 tar -xzf "$artifact" -C "$work"
 src="$work/projectm-sys-1.2.2/libprojectM"
 python3 verification/native/instrument.py "$src"
+if [ -n "${WIDMO_VOLUME_OUTPUT:-}" ]; then
+    mkdir -p "$WIDMO_VOLUME_OUTPUT"
+    python3 verification/classic/volume-noise/enable-readback.py "$src"
+fi
 cmake -S "$src" -B "$work/build" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$work/lib" -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DENABLE_SYSTEM_PROJECTM_EVAL=OFF -DENABLE_PLAYLIST=OFF
 cmake --build "$work/build" -j6
 cmake --install "$work/build"

@@ -49,8 +49,15 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
   }
 
   let usesNoise = false;
+  let volume: "lq" | "hq" | undefined;
   let imageUrl: string | undefined;
   const locals = new Set([
+    "bass",
+    "mid",
+    "treb",
+    "bass_att",
+    "mid_att",
+    "treb_att",
     "ret",
     "uv",
     "uv_orig",
@@ -129,6 +136,11 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
         );
       }
       scopes.push({ names: [], conditional: /\bif\s*\(/.test(header) });
+      continue;
+    }
+    // Some presets leave a discarded arithmetic expression after an assignment.
+    if (/^[.\d]/.test(s)) {
+      output.push("_ = " + expression(s).code + ";");
       continue;
     }
     const decl = /^(float2x2|float[1234]?)\s+([A-Za-z_]\w*)\s*(.*)$/s.exec(s);
@@ -210,6 +222,18 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
       // WGSL has no prefix plus; preserve binary plus between operands.
       if (t === "+" && (i === 0 || ["(", ",", "+", "-", "*", "/"].includes(tokens[i - 1]!)))
         continue;
+      if (t === "tex3D" && tokens[i + 1] === "(" && tokens[i + 3] === ",") {
+        const sampler = tokens[i + 2];
+        if (sampler !== "sampler_noisevol_lq" && sampler !== "sampler_noisevol_hq")
+          throw new Error("Unsupported volume sampler " + sampler);
+        const quality = sampler === "sampler_noisevol_lq" ? "lq" : "hq";
+        if (imageUrl || usesNoise || (volume && volume !== quality))
+          throw new Error("Multiple sampled images in one shader are unsupported");
+        volume = quality;
+        translated.push("sampleVolume", "(");
+        i += 3;
+        continue;
+      }
       if (t === "tex2D" && tokens[i + 1] === "(" && tokens[i + 3] === ",") {
         const sampler = tokens[i + 2]!;
         const mode = /^sampler_(fc|fw|pc|pw)_main$/i.exec(sampler)?.[1];
@@ -230,7 +254,8 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
             );
           }
           if (noise) {
-            if (imageUrl) throw new Error("Multiple named images in one shader are unsupported");
+            if (imageUrl || volume)
+              throw new Error("Multiple named images in one shader are unsupported");
             usesNoise = true;
           }
           translated.push(
@@ -247,7 +272,7 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
         if (!declared.has(sampler)) throw new Error("Undeclared texture sampler " + sampler);
         const asset = textureCatalog.get(sampler);
         if (!asset) throw new Error("Missing preset texture " + sampler);
-        if (usesNoise || (imageUrl && imageUrl !== asset))
+        if (volume || usesNoise || (imageUrl && imageUrl !== asset))
           throw new Error("Multiple named images in one shader are unsupported");
         imageUrl = asset;
         translated.push("sampleNamed", "(");
@@ -263,7 +288,7 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
         if (!Number.isFinite(Number(t))) throw new Error("Invalid shader number");
         return t;
       }
-      if (t === "." || /^[()+*/,-]$/.test(t)) return t;
+      if (t === "[" || t === "]" || t === "." || /^[()+*/,-]$/.test(t)) return t;
       if (tokens[i - 1] === "." && /^(?:[xyzw]{1,4}|[rgba]{1,4})$/.test(t)) return t;
       if (t === "float2x2" && tokens[i + 1] === "(") return "matrix2";
       if (tokens[i + 1] === "(" && Object.hasOwn(functions, t) && t !== "tex2D")
@@ -290,6 +315,7 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
     imageUrl,
     blurLevels,
     usesNoise,
+    volume,
     usesFrameRandom: /\bm_rand_frame\b/.test(code),
   };
 }

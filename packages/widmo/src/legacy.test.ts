@@ -454,9 +454,9 @@ it("uses projectM's mesh row positions before running per-pixel equations", () =
 });
 
 it("lowers row-major matrix initialization and vector multiplication", () => {
-  const result = translateShader("shader_body { float2x2 r={1,2,3,4}; ret.xy=mul(uv,r); }");
+  const result = translateShader("shader_body { float2x2 r={1,2,3,4}; ret.xy=mul(uv-.5,-r); }");
   expect(result.body).toContain("transpose(mat2x2f(");
-  expect(result.body).toContain("m_uv * m_r");
+  expect(result.body).toContain("(m_uv - .5) * ((-1.0 * (m_r)))");
 });
 it("preserves conditional scope and rejects escaped locals", () => {
   const result = translateShader("shader_body { if(q1==1){float z=2;ret*=z;} else {ret=0;} }");
@@ -474,4 +474,20 @@ it("rejects orphan branches, incomplete matrices and mixed matrix arithmetic", (
     "float2x2 m={1,2,3,4}; ret=m+1;",
   ])
     expect(() => translateShader("shader_body {" + body + "}")).toThrow();
+});
+
+it("retains three coordinates when sampling a built-in noise volume", () => {
+  const stage = programmableMilk(
+    "[preset00]\ncomp_1=`shader_body {ret=tex3D(sampler_noisevol_lq,float3(uv,time)).xyz;}",
+  ).stages.at(-1)!;
+  expect(stage.code).toContain("texture_3d<f32>");
+  expect(stage.code).toContain("sampleVolume ( vec3f");
+});
+
+it("resolves constant vector lanes and validates discarded arithmetic", () => {
+  expect(translateShader("shader_body {1-ret*(1-ret);ret=ret[2];}").body).toContain("m_ret.z");
+  expect(() => translateShader("shader_body {ret=uv[2];}")).toThrow(
+    "Invalid constant vector index",
+  );
+  expect(() => translateShader("shader_body {1-host();ret=0;}")).toThrow();
 });

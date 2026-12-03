@@ -1,0 +1,129 @@
+{
+  "baseline": "112a519",
+  "unitTestsPassed": 401,
+  "hardwareBrowser": {
+    "startTime": "2026-12-03T14:05:02.515Z",
+    "duration": 85200.807,
+    "expected": 60,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "identicalPreviouslyImportedStageShaders": 313,
+  "fixtures": {
+    "lq": {
+      "volumeBytes": 131072,
+      "volumeSha256": "466336b740ce2ff4eb07c83a9573dbc0fa52f80ecbe95cd41de368b3c4c594a4",
+      "fixtureSha256": "bbe836a5fdf0c16f27cfdac969afcf0c04a06c65d59fbcaf82a030266ab88354",
+      "frames": {
+        "1": {
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            214943,
+            214943
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "30": {
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            214943,
+            214943
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "60": {
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            214943,
+            214943
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "90": {
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            214943,
+            214943
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "120": {
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            214943,
+            214943
+          ],
+          "precision": 1,
+          "recall": 1
+        }
+      }
+    },
+    "hq": {
+      "volumeBytes": 131072,
+      "volumeSha256": "d181d78fa0eb41e821685ec16095565347e8f01b7b242eab29b0fff00c7274ee",
+      "fixtureSha256": "3516ba430455de84fc5c25ab045eb4d19246b9517728086b20023201668faa53",
+      "frames": {
+        "1": {
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            211815,
+            211815
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "30": {
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            211815,
+            211815
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "60": {
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            211815,
+            211815
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "90": {
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            211815,
+            211815
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "120": {
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            211815,
+            211815
+          ],
+          "precision": 1,
+          "recall": 1
+        }
+      }
+    }
+  }
+}

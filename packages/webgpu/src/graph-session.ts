@@ -1,4 +1,9 @@
-import { decodeSampledImage, uploadSampledImage } from "./sampled-image";
+import {
+  type SampledPixels,
+  decodeVolume,
+  decodeSampledImage,
+  uploadSampledImage,
+} from "./sampled-image";
 import { Effect } from "effect";
 import { failure, openSurface } from "./surface";
 import { auxiliaryTargets, validateGraph, type Stage, type FrameInput } from "./graph";
@@ -69,6 +74,7 @@ export const openGraphEngine = (
       magFilter: "linear",
       addressModeU: "repeat",
       addressModeV: "repeat",
+      addressModeW: "repeat",
     });
     const samplerEntries = [
       sampler,
@@ -76,13 +82,17 @@ export const openGraphEngine = (
       device.createSampler({}),
       device.createSampler({ addressModeU: "repeat", addressModeV: "repeat" }),
     ].map((resource, index) => ({ binding: 8 + index, resource }));
-    const imageLayout = device.createBindGroupLayout({
-      entries: [
-        { binding: 0, visibility: GPUShaderStage.FRAGMENT, texture: {} },
-        { binding: 1, visibility: GPUShaderStage.FRAGMENT, sampler: {} },
-      ],
-    });
+    const sampledLayout = (viewDimension: GPUTextureViewDimension) =>
+      device.createBindGroupLayout({
+        entries: [
+          { binding: 0, visibility: GPUShaderStage.FRAGMENT, texture: { viewDimension } },
+          { binding: 1, visibility: GPUShaderStage.FRAGMENT, sampler: {} },
+        ],
+      });
+    const imageLayout = sampledLayout("2d"),
+      volumeLayout = sampledLayout("3d");
     const pipelineLayouts = (base: GPUBindGroupLayout) => ({
+      volume: device.createPipelineLayout({ bindGroupLayouts: [base, volumeLayout] }),
       standard: device.createPipelineLayout({ bindGroupLayouts: [base] }),
       sampled: device.createPipelineLayout({ bindGroupLayouts: [base, imageLayout] }),
     });
@@ -90,14 +100,16 @@ export const openGraphEngine = (
     const auxiliaryLayouts = auxLayouts.map(pipelineLayouts);
     const localLayouts = pipelineLayouts(localLayout);
     const imageRequests = new AbortController();
-    const decodedImages = new WeakMap<Stage, ImageData>();
-    const loadingImages = new Map<string, Promise<ImageData>>();
-    const imageSource = (stage: Stage) => stage.imagePixels ?? stage.imageUrl;
+    const decodedImages = new WeakMap<Stage, SampledPixels>();
+    const loadingImages = new Map<string | NonNullable<Stage["volume"]>, Promise<SampledPixels>>();
+    const imageSource = (stage: Stage) => stage.volume ?? stage.imagePixels ?? stage.imageUrl;
     const images = new Map<
-      string | NonNullable<Stage["imagePixels"]>,
+      string | NonNullable<Stage["volume"]> | NonNullable<Stage["imagePixels"]>,
       ReturnType<typeof uploadSampledImage>
     >();
     async function prepareImage(stage: Stage) {
+      if (stage.volume && (stage.imageUrl || stage.imagePixels))
+        throw new Error("Multiple sampled images on stage");
       if (stage.imagePixels) {
         const { width, height, data } = stage.imagePixels;
         if (
@@ -111,14 +123,14 @@ export const openGraphEngine = (
           throw new Error("Invalid sampled RGBA image");
         return;
       }
-      const url = stage.imageUrl;
+      const url = stage.volume ?? stage.imageUrl;
       if (!url || decodedImages.has(stage)) return;
       let loading = loadingImages.get(url);
       if (!loading) {
-        loading = decodeSampledImage(
-          url,
-          device.limits.maxTextureDimension2D,
-          imageRequests.signal,
+        loading = (
+          typeof url !== "string"
+            ? decodeVolume(url, device.limits.maxTextureDimension3D, imageRequests.signal)
+            : decodeSampledImage(url, device.limits.maxTextureDimension2D, imageRequests.signal)
         ).finally(() => loadingImages.delete(url));
         loadingImages.set(url, loading);
       }
@@ -200,7 +212,11 @@ export const openGraphEngine = (
           ? localLayouts
           : mainLayouts;
       return {
-        layout: imageSource(stage) ? layouts.sampled : layouts.standard,
+        layout: stage.volume
+          ? layouts.volume
+          : imageSource(stage)
+            ? layouts.sampled
+            : layouts.standard,
         vertex: { module, entryPoint: "vertex" },
         fragment: { module, entryPoint: "fragment", targets: [color] },
         primitive: { topology: stage.topology ?? "triangle-list" },
@@ -260,7 +276,15 @@ export const openGraphEngine = (
           if (source && !images.has(source)) {
             const decoded = stage.imagePixels ?? decodedImages.get(stage);
             if (!decoded) throw new Error("Image stage must be prepared before use");
-            images.set(source, uploadSampledImage(device, imageLayout, repeatSampler, decoded));
+            images.set(
+              source,
+              uploadSampledImage(
+                device,
+                stage.volume ? volumeLayout : imageLayout,
+                repeatSampler,
+                decoded,
+              ),
+            );
           }
           if (!compiled.has(stage))
             compiled.set(
