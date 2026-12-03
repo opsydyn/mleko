@@ -485,7 +485,7 @@ try {
       "saved",
       route,
       "frames",
-      frames.length,
+      raw.frames.length,
       "pixel mismatches",
       raw.readbacks.filter((x) => x.expected !== x.red >= 128).length,
       "errors",

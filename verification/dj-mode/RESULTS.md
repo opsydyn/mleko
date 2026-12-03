@@ -6,6 +6,32 @@ The layout decision and reference image are in [ADR 0008](../../docs/adr/0008-dj
 
 The desktop capture shows the browser rendering the mix. Beat count can correct a half-time or double-time detection for the selected track independently of playback speed. Loading a new track resets its correction.
 
+## Release candidate, one hour at 1080p
+
+Chrome 158 played two decks on one 48 kHz silent output and rendered both demanding three-level blur presets into the Program canvas. The first ten minutes kept the crossfader centred. For the remaining fifty minutes, the test moved the fader to one side each minute, replaced the off-air track and preset, sought and changed its tempo, restarted it and returned the fader to centre. All 50 replacements completed. The raw file identifies the exact JavaScript bundles by hash. [Hour capture](release-set.json) · [Hour analysis](release-set-summary.json)
+
+| Measurement | Release candidate |
+| --- | ---: |
+| Duration / submitted Program frames | 3,600.015 s / 215,870 |
+| Median / p95 / p99 frame interval | 16.7 / 16.7 / 16.8 ms |
+| Intervals from 33.2 through 33.5 ms | 91 |
+| Three-refresh intervals / longest interval | 24 / 50.1 ms |
+| Brightness checks on the actual blended pixel | 12,659 |
+| Marker disagreements / readback or page errors | 0 / 0 |
+| Detected master pulses / longest interval between onsets | 4,977 / 1.017 s |
+
+All 24 three-refresh intervals fell within two seconds of a scripted deck replacement. The event groups include file loading, GPU preparation, seeking and fader movement. The measurements locate the stalls within that sequence but do not assign a cause to one of its operations. Render cadence is measured at GPU submission. The pulse counter verifies continuity of the test signal at its onset spacing and cannot detect every sub-pulse audio glitch.
+
+In the first ten minutes, all 592 master-audio onsets matched Program pixels. The median offset was 11.96 ms, p95 was 21.98 ms and the fitted slope was −0.0383 ms/min. This window had 12 two-refresh intervals and a 33.4 ms maximum. For comparison, the earlier single-deck file run measured 11.60 ms median, 22.00 ms p95 and three near-33 ms intervals in ten minutes. Once the tracks were changed, their pulses were independently phased. The hour-wide evidence measures cadence, master onsets and composite-pixel agreement. [Ten-minute checkpoint](release-10m-raw.json) · [Timing and per-minute results](release-10m-summary.json) · [Single-deck baseline](../audio-sync/LONG-RUN.md)
+
+The capture was saved successfully. The probe initially threw while printing its final frame count after the save. The reporting statement was corrected and exercised in a separate short run. The raw hour file was analyzed independently. To reproduce with the worktree build:
+
+```sh
+bun run build
+node verification/audio-sync/long-browser.mjs apps/playground/dist /tmp/dj-set.json 3600 dj-set
+python3 verification/dj-mode/set-analysis.py /tmp/dj-set.json /tmp/dj-set-summary.json
+```
+
 ## Audio
 
 Chrome 158 rendered a four-channel offline destination at 48 kHz. Master A appeared on channels 1–2 and pre-fader B on channels 3–4, with zero sample error on all four channels. A stereo destination refused private cue. A-only, B-only and restored-neutral stereo output matched the input exactly. The equal-power midpoint differed from the calculated stereo signal by at most 2.98 × 10⁻⁸ full scale. This qualifies digital routing. Physical headphone isolation requires a wired four-output interface. [Raw results](offline-audio-chrome.json) · [Browser test](../../apps/playground/browser/dj-audio.spec.ts)

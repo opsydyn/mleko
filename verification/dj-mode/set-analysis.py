@@ -36,5 +36,9 @@ summary = {"steadyFirstTenMinutes":analysis.report_route(first,"dj"),
            "fullSet":{"seconds":run["duration"],"frames":len(times),
                       "cadence":analysis.frame_stats(frames,observed_reads),
                       "audioOnsetsByMinute":minute_counts,"actions":run["actions"],
-                      "passCounts":run["graph"]["passCounts"],"errors":run["pageErrors"]+run["errors"]}}
+                      "passCounts":run["graph"]["passCounts"],
+                      "pixelReadbacks":len(run["readbacks"]),
+                      "markerDisagreements":[{"second":round(times[r["n"]]/1000,3),"predictedBright":r["expected"],"red":r["red"]} for r in run["readbacks"] if r["expected"] != (r["red"]>=128)],
+                      "longestMasterOnsetGapSeconds":round(max(b-a for a,b in zip(run["audio"],run["audio"][1:])),4),
+                      "errors":run["pageErrors"]+run["errors"]}}
 Path(sys.argv[2]).write_text(json.dumps(summary,indent=2)+"\n")
