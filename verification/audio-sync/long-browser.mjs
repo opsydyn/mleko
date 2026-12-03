@@ -17,15 +17,18 @@ if (
   !output ||
   !Number.isInteger(duration) ||
   duration < 6 ||
-  routes.some((x) => !["file", "line"].includes(x))
+  routes.some((x) => !["file", "line", "dj", "dj-set"].includes(x))
 )
-  throw Error("Expected build, output path, optional whole seconds >= 6, optional file,line");
+  throw Error(
+    "Expected build, output path, optional whole seconds >= 6, optional file,line,dj,dj-set",
+  );
 const root = resolve(build);
 const sha = (data) => createHash("sha256").update(data).digest("hex");
 const tapCode = readFileSync(new URL("./audio-tap.js", import.meta.url), "utf8");
 const preset = readFileSync(new URL("./long-preset.milk", import.meta.url));
 const fixtures = await mkdtemp(resolve(tmpdir(), "widmo-long-signal-"));
 const file = resolve(fixtures, "pulses.mp3");
+const replacement = resolve(fixtures, "replacement.mp3");
 const server = createServer((req, res) => {
   const path = new URL(req.url, "http://localhost").pathname;
   const target = resolve(root, "." + (path === "/" ? "/index.html" : path));
@@ -83,30 +86,49 @@ function instrument() {
       usage: (options.usage ?? GPUTextureUsage.RENDER_ATTACHMENT) | GPUTextureUsage.COPY_SRC,
     });
   };
-  let surface;
+  let surface,
+    passes = 0;
+  const begin = GPUCommandEncoder.prototype.beginRenderPass;
+  GPUCommandEncoder.prototype.beginRenderPass = function (...args) {
+    if (window.longRun?.running) passes++;
+    return Reflect.apply(begin, this, args);
+  };
   const getTexture = GPUCanvasContext.prototype.getCurrentTexture;
   GPUCanvasContext.prototype.getCurrentTexture = function () {
     surface = getTexture.call(this);
     return surface;
   };
-  let armed;
+  let armed,
+    previousDeck,
+    programMix = 0;
   const write = GPUQueue.prototype.writeBuffer;
   GPUQueue.prototype.writeBuffer = function (...args) {
     const s = window.longRun;
-    if (s && args[0].usage & GPUBufferUsage.STORAGE && args[2] instanceof Float32Array)
-      armed = args[2][0] >= 0.5;
+    if (s && args[2] instanceof Float32Array) {
+      if (args[0].usage & GPUBufferUsage.STORAGE) {
+        previousDeck = armed;
+        armed = args[2][0] >= 0.5;
+      }
+      if (surface && s.passCounts && args[2].length === 4) programMix = args[2][2];
+    }
     return Reflect.apply(write, this, args);
   };
   const submit = GPUQueue.prototype.submit;
   GPUQueue.prototype.submit = function (commands) {
     const s = window.longRun;
     if (!s || !surface || armed === undefined || !s.running) return submit.call(this, commands);
+    s.lastPassCount = passes;
+    if (s.passCounts) s.passCounts[passes] = (s.passCounts[passes] ?? 0) + 1;
+    passes = 0;
     const started = performance.now(),
       frameStamp = document.timeline.currentTime;
     // Capture the first visible patch change and an independent heartbeat every two seconds.
-    const edge = s.last !== armed,
+    const expected = s.passCounts
+      ? (previousDeck ? 1 - programMix : 0) + (armed ? programMix : 0) >= 0.216
+      : armed;
+    const edge = s.last !== expected,
       heartbeat = started - s.checked > 2000;
-    const expected = armed;
+
     const buf = (edge || heartbeat) && s.free.pop();
     if ((edge || heartbeat) && !buf) s.skippedReadbacks++;
     if (buf) {
@@ -150,14 +172,41 @@ async function routeRun(route) {
     viewport: { width: 1920, height: 1280 },
     deviceScaleFactor: 1,
   });
-  page.on("pageerror", (e) => console.error("page error", e.message));
+  const pageErrors = [];
+  page.on("pageerror", (e) => {
+    pageErrors.push(e.message);
+    console.error("page error", e.message);
+  });
   await page.addInitScript(instrument);
   await page.goto("http://127.0.0.1:" + server.address().port + "/?probe&clock=manual");
   await page.getByRole("status").filter({ hasText: "Ready" }).waitFor();
   await page.addStyleTag({
     content: "canvas{width:1920px!important;height:1080px!important;pointer-events:none}",
   });
-  if (route === "file") {
+  if (route.startsWith("dj")) {
+    await page.getByRole("button", { name: "DJ", exact: true }).click();
+    await page.locator("#dj-program-slot canvas").waitFor();
+    for (const side of ["A", "B"]) {
+      await page.getByLabel("Load track for deck " + side).setInputFiles(file);
+      await page
+        .locator(".dj-summary[data-side=" + side + "]")
+        .getByText("pulses.mp3", { exact: true })
+        .waitFor({ timeout: 120000 });
+      await page.getByLabel("Load preset for deck " + side).setInputFiles({
+        name: "stress-" + side + ".milk",
+        mimeType: "text/plain",
+        buffer: preset,
+      });
+      await page
+        .getByRole("status")
+        .filter({ hasText: "Loaded stress-" + side + ".milk" })
+        .waitFor();
+    }
+    const fader = page.getByRole("slider", { name: "Crossfader", exact: true });
+    await fader.dblclick();
+    const mix = Number(await fader.getAttribute("aria-valuenow"));
+    if (!(mix === 0.5)) throw Error("Both decks must contribute: " + mix);
+  } else if (route === "file") {
     await page.getByLabel("MP3 audio").setInputFiles(file);
     await page
       .getByRole("status")
@@ -167,13 +216,15 @@ async function routeRun(route) {
     await page.getByRole("switch", { name: /^Line in/ }).click();
     await page.getByRole("status").filter({ hasText: "Listening" }).waitFor();
   }
-  await page
-    .getByLabel("MilkDrop preset")
-    .setInputFiles({ name: "long-preset.milk", mimeType: "text/plain", buffer: preset });
-  await page.getByRole("status").filter({ hasText: "Loaded long-preset.milk" }).waitFor();
+  if (!route.startsWith("dj")) {
+    await page
+      .getByLabel("MilkDrop preset")
+      .setInputFiles({ name: "long-preset.milk", mimeType: "text/plain", buffer: preset });
+    await page.getByRole("status").filter({ hasText: "Loaded long-preset.milk" }).waitFor();
+  }
   await page.evaluate(
     async ({ tapCode, route }) => {
-      const node = route === "file" ? window.playbackGain : window.lineSource;
+      const node = route !== "line" ? window.playbackGain : window.lineSource;
       const context = node.context;
       const url = URL.createObjectURL(new Blob([tapCode], { type: "application/javascript" }));
       await context.audioWorklet.addModule(url);
@@ -181,6 +232,7 @@ async function routeRun(route) {
       const tap = new AudioWorkletNode(context, "widmo-measure-pulse");
       const s = (window.longRun = {
         node,
+        passCounts: route.startsWith("dj") ? {} : undefined,
         audio: [],
         frameStamps: [],
         reads: [],
@@ -200,6 +252,12 @@ async function routeRun(route) {
     },
     { tapCode, route },
   );
+  if (route.startsWith("dj")) {
+    await page.evaluate(() => {
+      for (const side of ["A", "B"])
+        document.querySelector('button[aria-label="Play deck ' + side + '"]').click();
+    });
+  }
   if (route === "file") await page.getByRole("button", { name: "Play", exact: true }).click();
   await page.evaluate(
     ({ route, duration }) => {
@@ -211,6 +269,7 @@ async function routeRun(route) {
     },
     { route, duration },
   );
+  const actions = [];
   console.log(new Date().toISOString(), route, "started", duration, "seconds");
   for (let elapsed = 0; elapsed < duration; elapsed += 60) {
     const until = Math.min(duration, elapsed + 60);
@@ -219,6 +278,44 @@ async function routeRun(route) {
       until,
       { timeout: 65000, polling: 250 },
     );
+    if (route === "dj-set" && until >= 600 && until < duration) {
+      const side = (until / 60) % 2 === 1 ? "A" : "B";
+      const fader = page.getByRole("slider", { name: "Crossfader", exact: true });
+      await fader.press(side === "A" ? "End" : "Home");
+      const name = "take-" + until + ".mp3";
+      await page
+        .getByLabel("Load track for deck " + side)
+        .setInputFiles({ name, mimeType: "audio/mpeg", buffer: readFileSync(replacement) });
+      await page
+        .locator(".dj-summary[data-side=" + side + "]")
+        .getByText(name, { exact: true })
+        .waitFor();
+      const presetName = "set-" + until + ".milk";
+      await page
+        .getByLabel("Load preset for deck " + side)
+        .setInputFiles({ name: presetName, mimeType: "text/plain", buffer: preset });
+      await page
+        .getByRole("status")
+        .filter({ hasText: "Loaded " + presetName })
+        .waitFor();
+      const rate = page.getByRole("slider", { name: "Deck " + side + " tempo", exact: true });
+      await rate.dblclick();
+      await rate.press(side === "A" ? "ArrowRight" : "ArrowLeft");
+      const position = page.getByRole("slider", {
+        name: "Deck " + side + " position",
+        exact: true,
+      });
+      await position.press("ArrowRight");
+      await page.getByRole("button", { name: "Play deck " + side, exact: true }).click();
+      await fader.dblclick();
+      actions.push({
+        second: until,
+        side,
+        track: name,
+        preset: presetName,
+        pitch: await rate.getAttribute("aria-valuenow"),
+      });
+    }
     console.log(
       new Date().toISOString(),
       route,
@@ -230,13 +327,22 @@ async function routeRun(route) {
       })),
     );
   }
-  const raw = await page.evaluate(async () => {
+  const raw = await page.evaluate(async (route) => {
     const s = window.longRun;
     s.running = false;
     const end = performance.now();
     await window.gpuProbeDevice.queue.onSubmittedWorkDone();
     await new Promise((resolve) => setTimeout(resolve, 80));
-    const stats = window.widmoGraph.stats();
+    const canvas = document.querySelector("#dj-program-slot canvas");
+    const stats = route.startsWith("dj")
+      ? {
+          width: canvas.width,
+          height: canvas.height,
+          renderPasses: s.lastPassCount,
+          tick: s.frameStamps.length,
+          running: true,
+        }
+      : window.widmoGraph.stats();
     const info = window.gpuProbeDevice.adapterInfo;
     return {
       audio: s.audio,
@@ -258,15 +364,17 @@ async function routeRun(route) {
         width: stats.width,
         height: stats.height,
         pipelines: stats.pipelines,
+        renderPasses: stats.renderPasses,
+        passCounts: s.passCounts,
         history: stats.history,
         tick: stats.tick,
         running: stats.running,
       },
       state: document.visibilityState,
     };
-  });
+  }, route);
   await page.close();
-  return raw;
+  return { ...raw, actions, pageErrors };
 }
 
 try {
@@ -278,7 +386,7 @@ try {
     "lavfi",
     "-i",
     "aevalsrc=0.65*sin(2*PI*1000*t)*between(mod(t+0.5837\\,1.0137)\\,0\\,0.052):s=48000:d=" +
-      (duration + 2),
+      (routes.every((r) => r === "dj-set") ? Math.min(duration + 2, 750) : duration + 2),
     "-ac",
     "2",
     "-c:a",
@@ -287,6 +395,18 @@ try {
     "64k",
     file,
   ]);
+  if (routes.includes("dj-set"))
+    execFileSync("ffmpeg", [
+      "-loglevel",
+      "error",
+      "-i",
+      file,
+      "-t",
+      "180",
+      "-c",
+      "copy",
+      replacement,
+    ]);
   const listening = once(server, "listening");
   server.listen(0, "127.0.0.1");
   await listening;

@@ -3,6 +3,7 @@
   "supportEntry": [
     "verification/native/*.ts",
     "verification/audio-sync/*.mjs",
+    "verification/dj-mode/*.mjs",
     "verification/audio-sync/audio-tap.js",
     "verification/classic/acid-angel-stages/measure.ts",
     "verification/classic/shader-declarations/classify.ts",

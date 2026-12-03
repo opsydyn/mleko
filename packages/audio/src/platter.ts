@@ -10,6 +10,9 @@ export interface Platter {
   rate: number;
   /** 1 while playing, 0 while stopped. */
   motor: number;
+  tempo: number;
+  bend: number;
+  firstFrame: boolean;
   held: boolean;
   /** Where the hand has put the record, while `following`. */
   target: number;
@@ -22,6 +25,9 @@ export const createPlatter = (): Platter => ({
   position: 0,
   rate: 0,
   motor: 0,
+  tempo: 1,
+  bend: 0,
+  firstFrame: false,
   held: false,
   target: 0,
   following: false,
@@ -38,6 +44,30 @@ const still = 1e-4;
 // with a source sample. Limit each correction to the same fraction of a sample.
 const lockTolerance = 1 / 1024;
 
+// The same Blackman-windowed sinc serves forward and reverse playback. Scaling the
+// sinc cutoff by inverse speed prevents source frequencies above output Nyquist folding
+// back into the mix. Tables are constructed once, outside process(), in worklet scope.
+const radius = 32;
+const resolution = 512;
+const sinc = new Float64Array(radius * resolution + 2);
+const window = new Float64Array(sinc.length);
+for (let i = 0; i <= radius * resolution; i++) {
+  const x = (Math.PI * i) / resolution;
+  sinc[i] = i === 0 ? 1 : Math.sin(x) / x;
+  window[i] = 0.42 + 0.5 * Math.cos(x / radius) + 0.08 * Math.cos((2 * x) / radius);
+}
+function lookup(table: Float64Array, x: number) {
+  const index = Math.floor(x);
+  return table[index]! + (x - index) * (table[index + 1]! - table[index]!);
+}
+
+// Odd reflection preserves a ramp at either boundary and also supports short clips.
+function sample(buffer: Float32Array, j: number, last: number) {
+  if (j < 0) return 2 * buffer[0]! - buffer[Math.min(last, -j)]!;
+  if (j > last) return 2 * buffer[last]! - buffer[Math.max(0, 2 * last - j)]!;
+  return buffer[j]!;
+}
+
 /** Fills an audio-thread block in place so playback needs no per-sample allocations. */
 export function render(
   platter: Platter,
@@ -50,22 +80,24 @@ export function render(
   const last = left.length - 1;
   const motorPull = 1 - Math.exp(-1 / (spinSeconds * sampleRate));
   const followSamples = followSeconds * sampleRate;
+  const speed = platter.motor * platter.tempo * (1 + platter.bend);
   let { position, rate } = platter;
   for (let index = 0; index < outLeft.length; index++) {
     if (platter.following) {
       const distance = platter.target - position;
       rate = Math.min(maxRate, Math.max(-maxRate, distance / followSamples));
       if (!platter.held && Math.abs(distance) < 0.5) platter.following = false;
-    } else if (platter.motor === 1 && Math.abs(1 - rate) <= lockTolerance) {
+    } else if (speed === 1 && Math.abs(1 - rate) <= lockTolerance) {
       // A fractional position at 1× would blend adjacent samples indefinitely.
       // Ease onto the sample grid so the transition is continuous after a scratch or seek.
       const offset = Math.round(position) - position;
       rate = 1 + Math.min(lockTolerance, Math.max(-lockTolerance, offset));
     } else {
-      rate += (platter.motor - rate) * motorPull;
+      rate += (speed - rate) * motorPull;
     }
     if (Math.abs(rate) < still && (platter.following || platter.motor === 0)) rate = 0;
-    position += rate;
+    if (platter.firstFrame) platter.firstFrame = false;
+    else position += rate;
     if (position <= 0) {
       position = 0;
       if (rate < 0) rate = 0;
@@ -87,15 +119,24 @@ export function render(
       continue;
     }
     const whole = Math.floor(position);
-    if (position === whole) {
+    const cutoff = 1 / Math.max(1, Math.abs(rate));
+    if (position === whole && cutoff === 1) {
       outLeft[index] = left[whole]!;
       outRight[index] = right[whole]!;
       continue;
     }
-    const next = Math.min(whole + 1, last);
-    const mix = position - whole;
-    outLeft[index] = left[whole]! + (left[next]! - left[whole]!) * mix;
-    outRight[index] = right[whole]! + (right[next]! - right[whole]!) * mix;
+    let l = 0,
+      r = 0,
+      sum = 0;
+    for (let j = whole - radius + 1; j <= whole + radius; j++) {
+      const distance = Math.abs(position - j) * resolution;
+      const weight = lookup(sinc, distance * cutoff) * lookup(window, distance);
+      l += sample(left, j, last) * weight;
+      r += sample(right, j, last) * weight;
+      sum += weight;
+    }
+    outLeft[index] = l / sum;
+    outRight[index] = r / sum;
   }
   platter.position = position;
   platter.rate = rate;
@@ -106,6 +147,20 @@ type MotionCommand = Exclude<PlatterCommand, { _tag: "Load" | "Dispose" }>;
 /** Apply one control message between render quanta. Only render mutates the current platter. */
 export function step(platter: Platter, command: MotionCommand, sampleRate: number): Platter {
   switch (command._tag) {
+    case "Tempo":
+      return { ...platter, tempo: command.ratio };
+    case "Nudge":
+      return { ...platter, bend: command.bend };
+    case "Transport":
+      return {
+        ...platter,
+        motor: command.on ? 1 : 0,
+        rate: command.on ? platter.tempo * (1 + platter.bend) : 0,
+        firstFrame: command.on,
+        ended: command.on ? false : platter.ended,
+        following: false,
+        held: false,
+      };
     case "Motor":
       return { ...platter, motor: command.on ? 1 : 0, ended: command.on ? false : platter.ended };
     case "Grab":
@@ -122,6 +177,7 @@ export function step(platter: Platter, command: MotionCommand, sampleRate: numbe
         ...platter,
         position,
         target: position,
+        firstFrame: platter.motor !== 0 && !platter.held,
         following: platter.held,
         ended: false,
         // A stopped record put down somewhere stays there, even mid spin-down.

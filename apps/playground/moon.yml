@@ -14,6 +14,8 @@ tasks:
       - "**/*"
       - "/packages/widmo/assets/**/*"
       - "/verification/fixtures/*.milk"
+      - "/verification/dj-mode/offline-audio.ts"
+      - "/verification/audio-sync/physical/pulses.mp3"
       - "/verification/classic/blur-levels/*.png"
       - "/verification/classic/component-writes/*.png"
       - "/verification/classic/noise-lq/*.png"

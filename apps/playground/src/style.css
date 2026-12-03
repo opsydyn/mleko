@@ -54,3 +54,85 @@ header span,
   max-block-size: 4lh;
   overflow: auto;
 }
+
+#view-controls {
+  margin-inline-start: auto;
+}
+#view-controls div {
+  display: flex;
+  padding: 3px;
+  border: 1px solid #494e50;
+  border-radius: 7px;
+}
+#view-controls button {
+  padding: 7px 17px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #b6bdbb;
+  font: 600 14px system-ui;
+}
+#view-controls button[aria-pressed="true"] {
+  background: #393f42;
+  color: #fff;
+}
+#dj-desk,
+#dj-player-output {
+  display: none;
+}
+main[data-view="DJ"] {
+  height: auto;
+  min-height: 100dvh;
+  grid-template-rows: auto 1fr auto;
+}
+main[data-view="DJ"] > canvas,
+main[data-program="mixed"] > canvas,
+main[data-view="DJ"] #controls {
+  display: none;
+}
+main[data-view="DJ"] > #dj-desk,
+main[data-view="Player"][data-program="mixed"] > #dj-player-output {
+  display: block;
+  min-height: 0;
+}
+#dj-player-output canvas:fullscreen,
+#dj-program-slot canvas:fullscreen {
+  width: 100vw;
+  height: 100vh;
+}
+main[data-view="DJ"] > header {
+  border-bottom: 1px solid #383c3f;
+  padding-block-end: 14px;
+}
+main[data-view="DJ"] > header h1 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 700 30px/1 system-ui;
+  letter-spacing: -0.06em;
+}
+main[data-view="DJ"] > header h1::before {
+  content: "";
+  width: 26px;
+  height: 24px;
+  background:
+    linear-gradient(currentColor, currentColor) 0 50%/2px 25%,
+    linear-gradient(currentColor, currentColor) 5px 50%/2px 65%,
+    linear-gradient(currentColor, currentColor) 10px 50%/2px 95%,
+    linear-gradient(currentColor, currentColor) 15px 50%/2px 60%,
+    linear-gradient(currentColor, currentColor) 20px 50%/2px 80%,
+    linear-gradient(currentColor, currentColor) 25px 50%/2px 22%;
+  background-repeat: no-repeat;
+}
+main[data-view="DJ"] #now-playing {
+  display: none;
+}
+
+#deck-a-controls-label {
+  display: none;
+}
+main[data-view="Player"][data-program] #deck-a-controls-label {
+  display: block;
+  width: 100%;
+  font: 600 12px system-ui;
+}

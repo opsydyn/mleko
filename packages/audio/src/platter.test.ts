@@ -253,3 +253,37 @@ it("accepts structured-cloned stereo loads and timestamped end reports", () => {
   expect(Schema.is(PlatterReport)(structuredClone(report))).toBe(true);
   expect(Schema.is(PlatterReport)({ ...report, contextTime: undefined })).toBe(false);
 });
+
+it("starts and stops the DJ transport immediately and returns to its persistent tempo after a nudge", () => {
+  let p = step(at(1), { _tag: "Tempo", ratio: 1.25 }, rate);
+  p = step(p, { _tag: "Transport", on: true }, rate);
+  play(p, 0.01);
+  expect(p.position - rate).toBeCloseTo(511 * 1.25, 6);
+  p = step(p, { _tag: "Nudge", bend: -0.04 }, rate);
+  play(p, 0.5);
+  expect(p.rate).toBeCloseTo(1.2, 4);
+  p = step(p, { _tag: "Nudge", bend: 0 }, rate);
+  play(p, 0.5);
+  expect(p.rate).toBeCloseTo(1.25, 4);
+  p = step(p, { _tag: "Transport", on: false }, rate);
+  const end = p.position;
+  expect(play(p, 0.1).every((v) => v === 0)).toBe(true);
+  expect(p.position).toBe(end);
+});
+
+it("keeps treble at fractional DJ tempo and rejects ultrasonic source content when speeding up", () => {
+  const measure = (hz: number, ratio: number) => {
+    const source = Float32Array.from({ length: rate }, (_, i) =>
+      Math.sin((2 * Math.PI * hz * i) / rate),
+    );
+    let p = step(at(0.11), { _tag: "Tempo", ratio }, rate);
+    p = step(p, { _tag: "Transport", on: true }, rate);
+    const out = new Float32Array(rate / 10);
+    render(p, source, source, out, out, rate);
+    return 10 * Math.log10((2 * out.reduce((sum, v) => sum + v * v, 0)) / out.length);
+  };
+  expect(Math.abs(measure(18000, 1.08))).toBeLessThan(0.1);
+  expect(Math.abs(measure(20000, 0.92))).toBeLessThan(0.1);
+  expect(measure(20000, 1.5)).toBeLessThan(-65);
+  expect(measure(20000, 2)).toBeLessThan(-65);
+});

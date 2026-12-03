@@ -4,6 +4,14 @@ Widmo is a standalone Effect UI rendering project for WebGPU. First Light draws 
 
 ![First Light, frame 60, rendered by Widmo from stereo PCM](verification/browser/pcm-60.png)
 
+## DJ mode
+
+Open the playground and choose **DJ**. A track already loaded in Player is Deck A. Load an MP3 and a MilkDrop preset on either deck. Play each independently, adjust its tempo with the pitch fader, and hold a nudge button for a temporary bend. A hot cue stores the current audible position on first press and returns to it on subsequent presses. Cue points belong to the loaded track.
+
+The central crossfader mixes the audio and the Program picture. Double-click it for the centre detent. Use the Program fullscreen control for a clean audience display. Switching back to Player keeps the mix running and identifies the audible decks. Its transport controls Deck A.
+
+On a destination exposing four discrete output channels, enable headphones to route stereo master to 1–2 and private cue to 3–4. Cue/master blend and headphone level are independent of the master. Stereo destinations support mixing through the main output. [Approved layout and routing decision](docs/adr/0008-dj-mode-program-output.md)
+
 ## Run
 
 Use Bun 1.4.4 and a WebGPU browser on localhost.

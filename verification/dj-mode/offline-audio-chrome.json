@@ -1,0 +1,61 @@
+{
+  "version": "158.0.8127.107",
+  "measurements": [
+    {
+      "scene": "A",
+      "channels": 2,
+      "cueEnabled": false,
+      "maxAbsoluteError": [
+        0,
+        0
+      ]
+    },
+    {
+      "scene": "B",
+      "channels": 2,
+      "cueEnabled": false,
+      "maxAbsoluteError": [
+        0,
+        0
+      ]
+    },
+    {
+      "scene": "middle",
+      "channels": 2,
+      "cueEnabled": false,
+      "maxAbsoluteError": [
+        2.9802322387695312e-8,
+        2.9802322387695312e-8
+      ]
+    },
+    {
+      "scene": "stereo cue",
+      "channels": 2,
+      "cueEnabled": false,
+      "maxAbsoluteError": [
+        0,
+        0
+      ]
+    },
+    {
+      "scene": "neutral restore",
+      "channels": 2,
+      "cueEnabled": false,
+      "maxAbsoluteError": [
+        0,
+        0
+      ]
+    },
+    {
+      "scene": "four-channel cue",
+      "channels": 4,
+      "cueEnabled": true,
+      "maxAbsoluteError": [
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

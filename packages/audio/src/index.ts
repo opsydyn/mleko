@@ -178,3 +178,4 @@ export { levelGain, openTrack, TrackFailure, type Track } from "./local-track";
 export { beatSpanAt, estimateBeatOffset, estimateBpm, trackBeats, type BeatSpan } from "./tempo";
 export { openLineIn, type LineIn, type LineInFailure } from "./line-in";
 export { lowBand } from "./band";
+export { openDjMixer, type DjMixer } from "./dj-mixer";

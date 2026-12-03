@@ -1,0 +1,381 @@
+import { Cause, Effect, Exit, Scope, Semaphore } from "effect";
+import { BrowserHost } from "effect/ui/html";
+import type { DjMixer, Track } from "@widmo/audio";
+import {
+  DjControls,
+  initialDjDesk,
+  type DjAction,
+  type DjSide,
+  type DjDeckProps,
+  type DjDeskProps,
+} from "./dj-controls";
+import { PlayerMode } from "./player-mode";
+import { openDjProgram } from "./dj-program";
+
+type DeckMedia = Pick<DjDeckProps, "track" | "duration" | "bpm" | "lowWave" | "highWave">;
+export const mountDj = (api: {
+  track(side: DjSide): Track | undefined;
+  media(side: DjSide): DeckMedia;
+  mixer(): Effect.Effect<DjMixer, { message: string }>;
+  currentMixer(): DjMixer | undefined;
+  resume(): Promise<void>;
+  loadTrack(side: DjSide, file: File): void;
+  loadPreset(side: DjSide, file: File): Promise<void>;
+  currentPreset(): string | undefined;
+  onMixDescription(text: string): void;
+  status(text: string): void;
+  active(view: "Player" | "DJ"): void;
+  channelA(level: number, filter: number): void;
+  zoom(): number;
+  level(): number;
+  filter(): number;
+  maxChannels(): number;
+}) =>
+  Effect.gen(function* () {
+    const scope = yield* Effect.scope;
+    const launch = <E>(job: Effect.Effect<void, E>) =>
+      Effect.runFork(
+        job.pipe(
+          Effect.catchCause((cause) => Effect.sync(() => api.status(Cause.pretty(cause)))),
+          Effect.forkIn(scope),
+        ),
+      );
+    const desk = document.querySelector<HTMLElement>("#dj-desk")!;
+    const main = desk.closest("main")!;
+    const canvas = document.createElement("canvas");
+    canvas.setAttribute("aria-label", "Program output");
+    const silent = (pcm: Float32Array) => {
+      pcm.fill(0);
+      return 0;
+    };
+
+    const read = (side: DjSide) => (pcm: Float32Array) => {
+      const track = api.track(side),
+        mixer = api.currentMixer();
+      if (!track || !mixer) return silent(pcm);
+      const at = track.audiblePosition();
+      mixer.readDeck(side, pcm);
+      return at;
+    };
+    type Program = Effect.Success<ReturnType<typeof openDjProgram>>;
+    let engaged = false,
+      presetB: string | undefined;
+    let program: Program | undefined,
+      mode: "DJ" | "Player" = "Player",
+      requested: "DJ" | "Player" = "Player";
+    let state: DjDeskProps = {
+      ...initialDjDesk,
+      A: { ...initialDjDesk.A, preset: "First Light" },
+      B: { ...initialDjDesk.B, preset: "First Light" },
+    };
+    const deckState = (side: DjSide): DjDeckProps => {
+      const media = api.media(side),
+        track = api.track(side),
+        base = state[side];
+      return {
+        ...base,
+        ...media,
+        bpm: media.bpm * (1 + base.pitch / 100),
+        position: track?.playing() ? track.audiblePosition() : (track?.position() ?? 0),
+        playing: track?.playing() ?? false,
+        ...(side === "A" ? { level: api.level(), filter: api.filter() } : {}),
+      };
+    };
+    const intent = { A: 0, B: 0 };
+    let refresh = () => {};
+    function describeMix() {
+      const mix = api.currentMixer()?.crossfaderAtOutput() ?? state.crossfader;
+      const onAir = (["A", "B"] as const).filter(
+        (side) =>
+          api.track(side)?.playing() &&
+          (side === "A" ? api.level() : state.B.level) > 0 &&
+          (side === "A" ? mix < 1 : mix > 0),
+      );
+      const titles = onAir.map((side) => side + " · " + api.media(side).track);
+      return "DJ mix / " + (titles.join(" + ") || "Master silent");
+    }
+    function update(side: DjSide, patch: Partial<DjDeckProps>) {
+      state = { ...state, [side]: { ...state[side], ...patch } };
+      refresh();
+    }
+    function mixerSettings(m: DjMixer, side: DjSide) {
+      const d = state[side];
+      m.setLevel(side, side === "A" ? api.level() : d.level);
+      m.setFilter(side, side === "A" ? api.filter() : d.filter);
+      m.setTrim(side, d.gain);
+      m.setEq(side, "low", d.low);
+      m.setEq(side, "mid", d.mid);
+      m.setEq(side, "high", d.high);
+    }
+    function action(a: DjAction) {
+      const m = api.currentMixer();
+      if (a._tag === "Crossfade") {
+        state = { ...state, crossfader: a.value };
+        m?.setCrossfader(a.value);
+        program?.setMix(a.value);
+        refresh();
+        return;
+      }
+      if (a._tag === "CueMix" || a._tag === "CueLevel") {
+        if (a._tag === "CueMix") {
+          state = { ...state, cueMix: a.value };
+          m?.setCueMix(a.value);
+        } else {
+          state = { ...state, cueLevel: a.value };
+          m?.setCueLevel(a.value);
+        }
+        refresh();
+        return;
+      }
+      if (a._tag === "Fullscreen") {
+        void canvas.requestFullscreen().catch((err) => api.status(String(err)));
+        return;
+      }
+      if (a._tag === "Headphones") {
+        if (m?.headphonesEnabled()) m.disableHeadphones();
+        else if (!m?.enableHeadphones())
+          api.status("Headphone cue requires four discrete output channels");
+        refresh();
+        return;
+      }
+      const side = a.side,
+        t = api.track(side),
+        d = state[side];
+      if (a._tag === "Audio" || a._tag === "Preset") {
+        const file = a.files[0];
+        if (file) {
+          if (a._tag === "Audio") api.loadTrack(side, file);
+          else void api.loadPreset(side, file);
+        }
+        return;
+      }
+      switch (a._tag) {
+        case "Play": {
+          const current = ++intent[side];
+          if (t?.playing()) t.pauseImmediate();
+          else if (t)
+            void api
+              .resume()
+              .then(() => {
+                if (current === intent[side] && t === api.track(side)) t.playImmediate();
+              })
+              .catch((err) => api.status(String(err)));
+          break;
+        }
+        case "Cue":
+          ++intent[side];
+          t?.pauseImmediate();
+          t?.seek(d.cues[0] ?? 0);
+          break;
+        case "Pfl":
+          if (m?.headphonesEnabled()) {
+            m.setCue(side, !d.pfl);
+            update(side, { pfl: !d.pfl });
+          }
+          break;
+        case "Hold":
+          t?.hold(a.held);
+          break;
+        case "Nudge":
+          t?.setNudge(a.bend);
+          break;
+        case "Scrub":
+          t?.scrub(a.seconds);
+          break;
+        case "Seek":
+          if (t) t.seek(a.position * t.duration);
+          break;
+        case "ClearCue":
+        case "HotCue": {
+          if (!t) break;
+          const cues = [...d.cues],
+            stored = cues[a.index];
+          if (a._tag === "ClearCue") cues[a.index] = null;
+          else if (stored != null) t.seek(stored);
+          else cues[a.index] = t.playing() ? t.audiblePosition() : t.position();
+          update(side, { cues });
+          break;
+        }
+        case "Adjust": {
+          update(side, { [a.control]: a.value });
+          if (side === "A" && (a.control === "level" || a.control === "filter"))
+            api.channelA(
+              a.control === "level" ? a.value : api.level(),
+              a.control === "filter" ? a.value : api.filter(),
+            );
+          switch (a.control) {
+            case "pitch":
+              t?.setTempo(1 + a.value / 100);
+              break;
+            case "gain":
+              m?.setTrim(side, a.value);
+              break;
+            case "filter":
+              m?.setFilter(side, a.value);
+              break;
+            case "level":
+              m?.setLevel(side, a.value);
+              break;
+            default:
+              m?.setEq(side, a.control, a.value);
+          }
+          break;
+        }
+      }
+      refresh();
+    }
+    const deskMount = yield* Effect.cached(
+      BrowserHost.mountEffect(DjControls, state, desk, { onEmit: action }).pipe(
+        Scope.provide(scope),
+      ),
+    );
+    const releaseHands = () => {
+      for (const side of ["A", "B"] as const) {
+        api.track(side)?.setNudge(0);
+        api.track(side)?.hold(false);
+      }
+    };
+    yield* Effect.acquireRelease(
+      Effect.sync(() => window.addEventListener("blur", releaseHands)),
+      () => Effect.sync(() => window.removeEventListener("blur", releaseHands)),
+    );
+    function switchView(next: "Player" | "DJ") {
+      if (next === "Player" && mode === "DJ") releaseHands();
+      mode = next;
+      main.dataset.view = mode;
+      nav.setProps({ mode });
+      if (program) {
+        if (next === "DJ") program.resume();
+        const slot = document.querySelector(
+          mode === "DJ" ? "#dj-program-slot" : "#dj-player-output",
+        )!;
+        slot.append(canvas);
+        main.dataset.program = "mixed";
+      }
+      api.active(mode);
+      refresh();
+    }
+    const lock = yield* Semaphore.make(1);
+    const prepareProgram = Effect.fn("DJ.prepareProgram")(function* () {
+      if (program) return;
+      const ui = yield* deskMount;
+      const mixer = yield* api.mixer();
+      desk.querySelector("#dj-program-slot")!.append(canvas);
+      const candidateScope = yield* Scope.fork(scope);
+      const start = Effect.fn("DJ.openProgram")(function* () {
+        const p = yield* Scope.provide(
+          openDjProgram(
+            canvas,
+            { A: read("A"), B: read("B") },
+            () => mixer.crossfaderAtOutput(),
+            api.zoom,
+          ),
+          candidateScope,
+        );
+        let applied: string | undefined;
+        do {
+          applied = api.currentPreset();
+          if (applied) yield* p.loadPreset("A", applied);
+          if (presetB) yield* p.loadPreset("B", presetB);
+        } while (applied !== api.currentPreset());
+        return p;
+      });
+      const startProgram = start().pipe(
+        Effect.onError(() => Scope.close(candidateScope, Exit.void)),
+      );
+      const p = yield* startProgram;
+      for (const side of ["A", "B"] as const) mixerSettings(mixer, side);
+      program = p;
+      p.setMix(state.crossfader);
+      const watchFailure = Effect.catch(p.failure, (error) => {
+        if (program === p) {
+          program = undefined;
+          api.status("Program output lost · select DJ to reconnect · " + error.message);
+        }
+        return Scope.close(candidateScope, Exit.void);
+      });
+      launch(watchFailure);
+      const samples = new Float32Array(1600);
+      refresh = () => {
+        if (mode === "Player") {
+          api.onMixDescription(describeMix());
+          return;
+        }
+        mixer.readMaster(samples);
+        let masterLeft = 0,
+          masterRight = 0;
+        for (let i = 0; i < samples.length; i += 2) {
+          masterLeft = Math.max(masterLeft, Math.abs(samples[i]!));
+          masterRight = Math.max(masterRight, Math.abs(samples[i + 1]!));
+        }
+        ui.setProps({
+          ...state,
+          masterLeft,
+          masterRight,
+          A: deckState("A"),
+          B: deckState("B"),
+          cueOutput: mixer.headphonesEnabled(),
+          canCueOutput: api.maxChannels() >= 4,
+        });
+      };
+      const polling = Effect.acquireRelease(
+        Effect.sync(() => window.setInterval(refresh, 100)),
+        (id) => Effect.sync(() => clearInterval(id)),
+      ).pipe(Scope.provide(scope));
+      if (!engaged) yield* polling;
+      engaged = true;
+    });
+    const initialize = lock.withPermit(prepareProgram());
+    const nav = yield* BrowserHost.mountEffect(
+      PlayerMode,
+      { mode },
+      document.querySelector("#view-controls")!,
+      {
+        onEmit: ({ mode: next }) => {
+          requested = next;
+          if (next === "Player" || program) {
+            switchView(next);
+            return;
+          }
+          api.status("Preparing DJ Program");
+          launch(
+            initialize.pipe(
+              Effect.andThen(() =>
+                Effect.sync(() => {
+                  switchView(requested);
+                  api.status("DJ Program ready");
+                }),
+              ),
+            ),
+          );
+        },
+      },
+    );
+    return {
+      get enabled() {
+        return engaged;
+      },
+      describeMix,
+      get playerVisual() {
+        return mode === "Player" && state.crossfader === 0 ? program : undefined;
+      },
+
+      get mode() {
+        return mode;
+      },
+      loaded(side: DjSide) {
+        const t = api.track(side);
+        t?.setTempo(1 + state[side].pitch / 100);
+        update(side, { cues: Array.from({ length: 8 }, () => null) });
+      },
+      setPresetName(side: DjSide, preset: string) {
+        update(side, { preset });
+      },
+      async loadPreset(side: DjSide, text: string) {
+        if (!program) throw new Error("Select DJ to reconnect the Program output");
+        const loaded = await Effect.runPromise(program.loadPreset(side, text));
+        if (loaded && side === "B") presetB = text;
+        return loaded;
+      },
+    };
+  });
