@@ -32,7 +32,10 @@ export const Shell = Html.component({
     return main.children(
       h.header(
         h.h1("Widmo"),
-        h.span(h.props.triangle ? "GPU host / triangle" : "First Light / stereo feedback"),
+        h.span
+          .id("now-playing")
+          .children(h.props.triangle ? "GPU host / triangle" : "First Light / stereo feedback"),
+        !h.props.triangle && h.nav.id("view-controls").attr("aria-label", "Player mode").children(),
       ),
       h.canvas
         .attr(
@@ -42,7 +45,10 @@ export const Shell = Html.component({
             : "First Light stereo waveform and recursive trails",
         )
         .children(),
+      !h.props.triangle && h.div.id("dj-desk").children(),
+      !h.props.triangle && h.div.id("dj-player-output").children(),
       h.footer(
+        !h.props.triangle && h.strong.id("deck-a-controls-label").children("Deck A transport"),
         h.div.id("controls").children(),
         h.output.id("status").attr("role", "status").children("Starting"),
       ),

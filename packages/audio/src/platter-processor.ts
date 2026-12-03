@@ -14,47 +14,63 @@ declare function registerProcessor(name: string, processor: new () => AudioWorkl
 const reportEvery = 2;
 
 class PlatterProcessor extends AudioWorkletProcessor {
-  private platter = createPlatter();
-  private left: Float32Array | undefined;
-  private right: Float32Array | undefined;
-  private jump = 0;
-  private blocks = 0;
-  private reportedEnd = false;
-  private disposed = false;
+  #platter = createPlatter();
+  // Undefined while awaiting the initial PCM, null after the scope closes.
+  #audio: Extract<PlatterCommand, { _tag: "Load" }> | undefined | null;
+  #jump = 0;
+  #blocks = 0;
+  #transition = false;
+  #last = new Float32Array(2);
 
   constructor() {
     super();
     this.port.onmessage = ({ data }: MessageEvent<PlatterCommand>) => {
       if (data._tag === "Dispose") {
-        this.disposed = true;
-        this.left = this.right = undefined;
+        this.#audio = null;
         return;
       }
       if (data._tag === "Load") {
-        this.left = data.left;
-        this.right = data.right;
+        this.#audio = data;
         return;
       }
-      if (data._tag === "Seek") this.jump = data.jump;
-      if (data._tag === "Seek" || (data._tag === "Motor" && data.on)) this.reportedEnd = false;
-      this.platter = step(this.platter, data, sampleRate);
+      if (data._tag === "Transport" || data._tag === "Seek") this.#transition = true;
+      if (data._tag === "Seek") this.#jump = data.jump;
+      this.#platter = step(this.#platter, data, sampleRate);
     };
   }
 
   process(_inputs: Float32Array[][], outputs: Float32Array[][]) {
-    if (this.disposed) return false;
     const output = outputs[0];
     const outLeft = output?.[0];
-    if (!this.left || !this.right || !outLeft) return true;
-    render(this.platter, this.left, this.right, outLeft, output[1] ?? outLeft, sampleRate);
-    const ended = this.platter.ended && !this.reportedEnd;
-    if (ended || ++this.blocks % reportEvery === 0) {
-      this.reportedEnd ||= ended;
+    if (!this.#audio || !outLeft) return this.#audio !== null;
+    const wasEnded = this.#platter.ended;
+    render(
+      this.#platter,
+      this.#audio.left,
+      this.#audio.right,
+      outLeft,
+      output[1] ?? outLeft,
+      sampleRate,
+    );
+    for (let side = 0; side < output.length; side++) {
+      const samples = output[side]!;
+      if (this.#transition) {
+        // A 1.33 ms bridge begins a new position at the previous sample's level.
+        const tail = this.#last[side]!;
+        const count = Math.min(64, samples.length);
+        for (let j = 0; j < count; j++)
+          samples[j] = tail + ((samples[j]! - tail) * (j + 1)) / count;
+      }
+      this.#last[side] = samples[samples.length - 1]!;
+    }
+    this.#transition = false;
+    const ended = this.#platter.ended && !wasEnded;
+    if (ended || ++this.#blocks % reportEvery === 0) {
       const report: PlatterReport = {
         _tag: ended ? "Ended" : "Position",
-        seconds: this.platter.position / sampleRate,
+        seconds: this.#platter.position / sampleRate,
         contextTime: (currentFrame + outLeft.length) / sampleRate,
-        jump: this.jump,
+        jump: this.#jump,
       };
       this.port.postMessage(report);
     }

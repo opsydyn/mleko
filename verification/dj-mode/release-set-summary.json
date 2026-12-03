@@ -1,0 +1,904 @@
+{
+  "steadyFirstTenMinutes": {
+    "wallDurationSec": 600,
+    "observedGraphSeconds": 599.9759,
+    "sampleRate": 48000,
+    "sink": "none",
+    "adapter": {
+      "vendor": "apple",
+      "architecture": "metal-3",
+      "description": ""
+    },
+    "graph": {
+      "width": 1920,
+      "height": 1080,
+      "renderPasses": 19,
+      "passCounts": {
+        "19": 215819,
+        "20": 1,
+        "28": 1,
+        "29": 49
+      },
+      "tick": 35989,
+      "running": true
+    },
+    "audioOnsets": 592,
+    "brightEdges": 592,
+    "matched": 592,
+    "unmatchedAudio": 0,
+    "unmatchedVideo": 0,
+    "offsetMs": {
+      "min": 1.9792,
+      "p50": 11.9583,
+      "p95": 21.9792,
+      "p99": 23.8958,
+      "max": 24.2917
+    },
+    "offsetFirst30sMs": {
+      "min": 1.9792,
+      "p50": 11.125,
+      "p95": 22.625,
+      "p99": 23.9583,
+      "max": 23.9583
+    },
+    "offsetAfter30sMs": {
+      "min": 3.2292,
+      "p50": 11.9583,
+      "p95": 21.9792,
+      "p99": 23.875,
+      "max": 24.2917
+    },
+    "leastSquaresMsPerMinute": -0.0383,
+    "steadyLeastSquaresMsPerMinute": -0.0546,
+    "medianPairwiseMinuteSlopeMsPerMinute": -0.0627,
+    "lastMinusFirstMinuteMedianMs": -1.375,
+    "cadence": {
+      "intervals": 35988,
+      "ms": {
+        "min": 16.5,
+        "p50": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 33.4
+      },
+      "twoRefresh": 12,
+      "threeOrMoreRefresh": 0,
+      "in33p2To33p5Ms": 12,
+      "estimatedMissedRefreshes": 12,
+      "longAfterObserverReadback": 1
+    },
+    "cadenceFirst30s": {
+      "intervals": 1799,
+      "ms": {
+        "min": 16.5,
+        "p50": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8
+      },
+      "twoRefresh": 0,
+      "threeOrMoreRefresh": 0,
+      "in33p2To33p5Ms": 0,
+      "estimatedMissedRefreshes": 0,
+      "longAfterObserverReadback": 0
+    },
+    "cadenceAfter30s": {
+      "intervals": 34189,
+      "ms": {
+        "min": 16.5,
+        "p50": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 33.4
+      },
+      "twoRefresh": 12,
+      "threeOrMoreRefresh": 0,
+      "in33p2To33p5Ms": 12,
+      "estimatedMissedRefreshes": 12,
+      "longAfterObserverReadback": 1
+    },
+    "pixelReadbacks": 1185,
+    "pixelLevels": {
+      "0": 593,
+      "188": 71,
+      "255": 521
+    },
+    "pixelMismatches": 0,
+    "readbackCompletionAfterSubmitMs": {
+      "min": 0.0,
+      "p50": 0.0,
+      "p95": 10.6667,
+      "p99": 10.6667,
+      "max": 10.6667
+    },
+    "minutes": [
+      {
+        "minute": 1,
+        "matched": 59,
+        "medianMinute": 0.4971,
+        "offsetMs": {
+          "min": 1.9792,
+          "p50": 12.1875,
+          "p95": 22.625,
+          "p99": 23.9583,
+          "max": 23.9583
+        },
+        "cadence": {
+          "intervals": 3598,
+          "ms": {
+            "min": 16.5,
+            "p50": 16.7,
+            "p95": 16.7,
+            "p99": 16.8,
+            "max": 33.3
+          },
+          "twoRefresh": 1,
+          "threeOrMoreRefresh": 0,
+          "in33p2To33p5Ms": 1,
+          "estimatedMissedRefreshes": 1,
+          "longAfterObserverReadback": 0
+        }
+      },
+      {
+        "minute": 2,
+        "matched": 59,
+        "medianMinute": 1.4939,
+        "offsetMs": {
+          "min": 3.2917,
+          "p50": 12.125,
+          "p95": 21.9792,
+          "p99": 23.8958,
+          "max": 23.8958
+        },
+        "cadence": {
+          "intervals": 3599,
+          "ms": {
+            "min": 16.5,
+            "p50": 16.7,
+            "p95": 16.7,
+            "p99": 16.8,
+            "max": 33.3
+          },
+          "twoRefresh": 1,
+          "threeOrMoreRefresh": 0,
+          "in33p2To33p5Ms": 1,
+          "estimatedMissedRefreshes": 1,
+          "longAfterObserverReadback": 0
+        }
+      },
+      {
+        "minute": 3,
+        "matched": 60,
+        "medianMinute": 2.4992,
+        "offsetMs": {
+          "min": 3.5625,
+          "p50": 11.9792,
+          "p95": 21.8125,
+          "p99": 23.3333,
+          "max": 23.3333
+        },
+        "cadence": {
+          "intervals": 3599,
+          "ms": {
+            "min": 16.5,
+            "p50": 16.7,
+            "p95": 16.7,
+            "p99": 16.8,
+            "max": 33.4
+          },
+          "twoRefresh": 1,
+          "threeOrMoreRefresh": 0,
+          "in33p2To33p5Ms": 1,
+          "estimatedMissedRefreshes": 1,
+          "longAfterObserverReadback": 0
+        }
+      },
+      {
+        "minute": 4,
+        "matched": 59,
+        "medianMinute": 3.5044,
+        "offsetMs": {
+          "min": 3.4167,
+          "p50": 11.0833,
+          "p95": 21.6042,
+          "p99": 24.2917,
+          "max": 24.2917
+        },
+        "cadence": {
+          "intervals": 3599,
+          "ms": {
+            "min": 16.5,
+            "p50": 16.7,
+            "p95": 16.8,
+            "p99": 16.8,
+            "max": 33.3
+          },
+          "twoRefresh": 2,
+          "threeOrMoreRefresh": 0,
+          "in33p2To33p5Ms": 2,
+          "estimatedMissedRefreshes": 2,
+          "longAfterObserverReadback": 0
+        }
+      },
+      {
+        "minute": 5,
+        "matched": 59,
+        "medianMinute": 4.5012,
+        "offsetMs": {
+          "min": 3.3958,
+          "p50": 12.125,
+          "p95": 23.3125,
+          "p99": 24.1458,
+          "max": 24.1458
+        },
+        "cadence": {
+          "intervals": 3599,
+          "ms": {
+            "min": 16.5,
+            "p50": 16.7,
+            "p95": 16.8,
+            "p99": 16.8,
+            "max": 33.4
+          },
+          "twoRefresh": 1,
+          "threeOrMoreRefresh": 0,
+          "in33p2To33p5Ms": 1,
+          "estimatedMissedRefreshes": 1,
+          "longAfterObserverReadback": 0
+        }
+      },
+      {
+        "minute": 6,
+        "matched": 59,
+        "medianMinute": 5.498,
+        "offsetMs": {
+          "min": 3.25,
+          "p50": 12.8125,
+          "p95": 23.1042,
+          "p99": 23.7917,
+          "max": 23.7917
+        },
+        "cadence": {
+          "intervals": 3599,
+          "ms": {
+            "min": 16.5,
+            "p50": 16.7,
+            "p95": 16.8,
+            "p99": 16.8,
+            "max": 33.3
+          },
+          "twoRefresh": 1,
+          "threeOrMoreRefresh": 0,
+          "in33p2To33p5Ms": 1,
+          "estimatedMissedRefreshes": 1,
+          "longAfterObserverReadback": 0
+        }
+      },
+      {
+        "minute": 7,
+        "matched": 59,
+        "medianMinute": 6.4948,
+        "offsetMs": {
+          "min": 3.6458,
+          "p50": 12.4167,
+          "p95": 22.125,
+          "p99": 24.25,
+          "max": 24.25
+        },
+        "cadence": {
+          "intervals": 3598,
+          "ms": {
+            "min": 16.5,
+            "p50": 16.7,
+            "p95": 16.7,
+            "p99": 16.8,
+            "max": 33.4
+          },
+          "twoRefresh": 2,
+          "threeOrMoreRefresh": 0,
+          "in33p2To33p5Ms": 2,
+          "estimatedMissedRefreshes": 2,
+          "longAfterObserverReadback": 0
+        }
+      },
+      {
+        "minute": 8,
+        "matched": 60,
+        "medianMinute": 7.5001,
+        "offsetMs": {
+          "min": 3.3125,
+          "p50": 11.625,
+          "p95": 22.8542,
+          "p99": 24.2708,
+          "max": 24.2708
+        },
+        "cadence": {
+          "intervals": 3599,
+          "ms": {
+            "min": 16.5,
+            "p50": 16.7,
+            "p95": 16.7,
+            "p99": 16.8,
+            "max": 33.3
+          },
+          "twoRefresh": 1,
+          "threeOrMoreRefresh": 0,
+          "in33p2To33p5Ms": 1,
+          "estimatedMissedRefreshes": 1,
+          "longAfterObserverReadback": 0
+        }
+      },
+      {
+        "minute": 9,
+        "matched": 59,
+        "medianMinute": 8.5054,
+        "offsetMs": {
+          "min": 3.2917,
+          "p50": 11.9792,
+          "p95": 21.4583,
+          "p99": 23.3333,
+          "max": 23.3333
+        },
+        "cadence": {
+          "intervals": 3599,
+          "ms": {
+            "min": 16.5,
+            "p50": 16.7,
+            "p95": 16.7,
+            "p99": 16.8,
+            "max": 33.3
+          },
+          "twoRefresh": 1,
+          "threeOrMoreRefresh": 0,
+          "in33p2To33p5Ms": 1,
+          "estimatedMissedRefreshes": 1,
+          "longAfterObserverReadback": 0
+        }
+      },
+      {
+        "minute": 10,
+        "matched": 59,
+        "medianMinute": 9.5022,
+        "offsetMs": {
+          "min": 3.2292,
+          "p50": 10.8125,
+          "p95": 21.8125,
+          "p99": 23.875,
+          "max": 23.875
+        },
+        "cadence": {
+          "intervals": 3599,
+          "ms": {
+            "min": 16.5,
+            "p50": 16.7,
+            "p95": 16.8,
+            "p99": 16.8,
+            "max": 33.4
+          },
+          "twoRefresh": 1,
+          "threeOrMoreRefresh": 0,
+          "in33p2To33p5Ms": 1,
+          "estimatedMissedRefreshes": 1,
+          "longAfterObserverReadback": 1
+        }
+      }
+    ],
+    "longFrames": [
+      {
+        "frame": 2744,
+        "endSec": 45.7574,
+        "ms": 33.3,
+        "afterReadback": false
+      },
+      {
+        "frame": 5546,
+        "endSec": 92.4721,
+        "ms": 33.3,
+        "afterReadback": false
+      },
+      {
+        "frame": 8343,
+        "endSec": 139.1037,
+        "ms": 33.4,
+        "afterReadback": false
+      },
+      {
+        "frame": 11150,
+        "endSec": 185.9017,
+        "ms": 33.2,
+        "afterReadback": false
+      },
+      {
+        "frame": 13952,
+        "endSec": 232.6165,
+        "ms": 33.3,
+        "afterReadback": false
+      },
+      {
+        "frame": 16763,
+        "endSec": 279.4814,
+        "ms": 33.4,
+        "afterReadback": false
+      },
+      {
+        "frame": 19544,
+        "endSec": 325.8461,
+        "ms": 33.3,
+        "afterReadback": false
+      },
+      {
+        "frame": 22355,
+        "endSec": 372.7109,
+        "ms": 33.3,
+        "afterReadback": false
+      },
+      {
+        "frame": 25098,
+        "endSec": 418.4425,
+        "ms": 33.4,
+        "afterReadback": false
+      },
+      {
+        "frame": 27918,
+        "endSec": 465.4572,
+        "ms": 33.3,
+        "afterReadback": false
+      },
+      {
+        "frame": 30699,
+        "endSec": 511.822,
+        "ms": 33.3,
+        "afterReadback": false
+      },
+      {
+        "frame": 33530,
+        "endSec": 559.0202,
+        "ms": 33.4,
+        "afterReadback": true
+      }
+    ]
+  },
+  "fullSet": {
+    "seconds": 3600.0147000000475,
+    "frames": 215870,
+    "cadence": {
+      "intervals": 215869,
+      "ms": {
+        "min": 16.5,
+        "p50": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 50.1
+      },
+      "twoRefresh": 91,
+      "threeOrMoreRefresh": 24,
+      "in33p2To33p5Ms": 91,
+      "estimatedMissedRefreshes": 139,
+      "longAfterObserverReadback": 5
+    },
+    "audioOnsetsByMinute": [
+      59,
+      59,
+      60,
+      59,
+      59,
+      59,
+      59,
+      60,
+      59,
+      59,
+      59,
+      89,
+      113,
+      60,
+      114,
+      60,
+      116,
+      89,
+      85,
+      89,
+      84,
+      82,
+      89,
+      89,
+      85,
+      87,
+      110,
+      60,
+      110,
+      60,
+      111,
+      86,
+      88,
+      90,
+      88,
+      89,
+      86,
+      85,
+      86,
+      89,
+      111,
+      60,
+      110,
+      60,
+      113,
+      86,
+      87,
+      90,
+      87,
+      85,
+      88,
+      89,
+      87,
+      89,
+      88,
+      86,
+      108,
+      59,
+      87,
+      87
+    ],
+    "actions": [
+      {
+        "second": 600,
+        "side": "B",
+        "track": "take-600.mp3",
+        "preset": "set-600.milk",
+        "pitch": "-0.32"
+      },
+      {
+        "second": 660,
+        "side": "A",
+        "track": "take-660.mp3",
+        "preset": "set-660.milk",
+        "pitch": "0.32"
+      },
+      {
+        "second": 720,
+        "side": "B",
+        "track": "take-720.mp3",
+        "preset": "set-720.milk",
+        "pitch": "-0.32"
+      },
+      {
+        "second": 780,
+        "side": "A",
+        "track": "take-780.mp3",
+        "preset": "set-780.milk",
+        "pitch": "0.32"
+      },
+      {
+        "second": 840,
+        "side": "B",
+        "track": "take-840.mp3",
+        "preset": "set-840.milk",
+        "pitch": "-0.32"
+      },
+      {
+        "second": 900,
+        "side": "A",
+        "track": "take-900.mp3",
+        "preset": "set-900.milk",
+        "pitch": "0.32"
+      },
+      {
+        "second": 960,
+        "side": "B",
+        "track": "take-960.mp3",
+        "preset": "set-960.milk",
+        "pitch": "-0.32"
+      },
+      {
+        "second": 1020,
+        "side": "A",
+        "track": "take-1020.mp3",
+        "preset": "set-1020.milk",
+        "pitch": "0.32"
+      },
+      {
+        "second": 1080,
+        "side": "B",
+        "track": "take-1080.mp3",
+        "preset": "set-1080.milk",
+        "pitch": "-0.32"
+      },
+      {
+        "second": 1140,
+        "side": "A",
+        "track": "take-1140.mp3",
+        "preset": "set-1140.milk",
+        "pitch": "0.32"
+      },
+      {
+        "second": 1200,
+        "side": "B",
+        "track": "take-1200.mp3",
+        "preset": "set-1200.milk",
+        "pitch": "-0.32"
+      },
+      {
+        "second": 1260,
+        "side": "A",
+        "track": "take-1260.mp3",
+        "preset": "set-1260.milk",
+        "pitch": "0.32"
+      },
+      {
+        "second": 1320,
+        "side": "B",
+        "track": "take-1320.mp3",
+        "preset": "set-1320.milk",
+        "pitch": "-0.32"
+      },
+      {
+        "second": 1380,
+        "side": "A",
+        "track": "take-1380.mp3",
+        "preset": "set-1380.milk",
+        "pitch": "0.32"
+      },
+      {
+        "second": 1440,
+        "side": "B",
+        "track": "take-1440.mp3",
+        "preset": "set-1440.milk",
+        "pitch": "-0.32"
+      },
+      {
+        "second": 1500,
+        "side": "A",
+        "track": "take-1500.mp3",
+        "preset": "set-1500.milk",
+        "pitch": "0.32"
+      },
+      {
+        "second": 1560,
+        "side": "B",
+        "track": "take-1560.mp3",
+        "preset": "set-1560.milk",
+        "pitch": "-0.32"
+      },
+      {
+        "second": 1620,
+        "side": "A",
+        "track": "take-1620.mp3",
+        "preset": "set-1620.milk",
+        "pitch": "0.32"
+      },
+      {
+        "second": 1680,
+        "side": "B",
+        "track": "take-1680.mp3",
+        "preset": "set-1680.milk",
+        "pitch": "-0.32"
+      },
+      {
+        "second": 1740,
+        "side": "A",
+        "track": "take-1740.mp3",
+        "preset": "set-1740.milk",
+        "pitch": "0.32"
+      },
+      {
+        "second": 1800,
+        "side": "B",
+        "track": "take-1800.mp3",
+        "preset": "set-1800.milk",
+        "pitch": "-0.32"
+      },
+      {
+        "second": 1860,
+        "side": "A",
+        "track": "take-1860.mp3",
+        "preset": "set-1860.milk",
+        "pitch": "0.32"
+      },
+      {
+        "second": 1920,
+        "side": "B",
+        "track": "take-1920.mp3",
+        "preset": "set-1920.milk",
+        "pitch": "-0.32"
+      },
+      {
+        "second": 1980,
+        "side": "A",
+        "track": "take-1980.mp3",
+        "preset": "set-1980.milk",
+        "pitch": "0.32"
+      },
+      {
+        "second": 2040,
+        "side": "B",
+        "track": "take-2040.mp3",
+        "preset": "set-2040.milk",
+        "pitch": "-0.32"
+      },
+      {
+        "second": 2100,
+        "side": "A",
+        "track": "take-2100.mp3",
+        "preset": "set-2100.milk",
+        "pitch": "0.32"
+      },
+      {
+        "second": 2160,
+        "side": "B",
+        "track": "take-2160.mp3",
+        "preset": "set-2160.milk",
+        "pitch": "-0.32"
+      },
+      {
+        "second": 2220,
+        "side": "A",
+        "track": "take-2220.mp3",
+        "preset": "set-2220.milk",
+        "pitch": "0.32"
+      },
+      {
+        "second": 2280,
+        "side": "B",
+        "track": "take-2280.mp3",
+        "preset": "set-2280.milk",
+        "pitch": "-0.32"
+      },
+      {
+        "second": 2340,
+        "side": "A",
+        "track": "take-2340.mp3",
+        "preset": "set-2340.milk",
+        "pitch": "0.32"
+      },
+      {
+        "second": 2400,
+        "side": "B",
+        "track": "take-2400.mp3",
+        "preset": "set-2400.milk",
+        "pitch": "-0.32"
+      },
+      {
+        "second": 2460,
+        "side": "A",
+        "track": "take-2460.mp3",
+        "preset": "set-2460.milk",
+        "pitch": "0.32"
+      },
+      {
+        "second": 2520,
+        "side": "B",
+        "track": "take-2520.mp3",
+        "preset": "set-2520.milk",
+        "pitch": "-0.32"
+      },
+      {
+        "second": 2580,
+        "side": "A",
+        "track": "take-2580.mp3",
+        "preset": "set-2580.milk",
+        "pitch": "0.32"
+      },
+      {
+        "second": 2640,
+        "side": "B",
+        "track": "take-2640.mp3",
+        "preset": "set-2640.milk",
+        "pitch": "-0.32"
+      },
+      {
+        "second": 2700,
+        "side": "A",
+        "track": "take-2700.mp3",
+        "preset": "set-2700.milk",
+        "pitch": "0.32"
+      },
+      {
+        "second": 2760,
+        "side": "B",
+        "track": "take-2760.mp3",
+        "preset": "set-2760.milk",
+        "pitch": "-0.32"
+      },
+      {
+        "second": 2820,
+        "side": "A",
+        "track": "take-2820.mp3",
+        "preset": "set-2820.milk",
+        "pitch": "0.32"
+      },
+      {
+        "second": 2880,
+        "side": "B",
+        "track": "take-2880.mp3",
+        "preset": "set-2880.milk",
+        "pitch": "-0.32"
+      },
+      {
+        "second": 2940,
+        "side": "A",
+        "track": "take-2940.mp3",
+        "preset": "set-2940.milk",
+        "pitch": "0.32"
+      },
+      {
+        "second": 3000,
+        "side": "B",
+        "track": "take-3000.mp3",
+        "preset": "set-3000.milk",
+        "pitch": "-0.32"
+      },
+      {
+        "second": 3060,
+        "side": "A",
+        "track": "take-3060.mp3",
+        "preset": "set-3060.milk",
+        "pitch": "0.32"
+      },
+      {
+        "second": 3120,
+        "side": "B",
+        "track": "take-3120.mp3",
+        "preset": "set-3120.milk",
+        "pitch": "-0.32"
+      },
+      {
+        "second": 3180,
+        "side": "A",
+        "track": "take-3180.mp3",
+        "preset": "set-3180.milk",
+        "pitch": "0.32"
+      },
+      {
+        "second": 3240,
+        "side": "B",
+        "track": "take-3240.mp3",
+        "preset": "set-3240.milk",
+        "pitch": "-0.32"
+      },
+      {
+        "second": 3300,
+        "side": "A",
+        "track": "take-3300.mp3",
+        "preset": "set-3300.milk",
+        "pitch": "0.32"
+      },
+      {
+        "second": 3360,
+        "side": "B",
+        "track": "take-3360.mp3",
+        "preset": "set-3360.milk",
+        "pitch": "-0.32"
+      },
+      {
+        "second": 3420,
+        "side": "A",
+        "track": "take-3420.mp3",
+        "preset": "set-3420.milk",
+        "pitch": "0.32"
+      },
+      {
+        "second": 3480,
+        "side": "B",
+        "track": "take-3480.mp3",
+        "preset": "set-3480.milk",
+        "pitch": "-0.32"
+      },
+      {
+        "second": 3540,
+        "side": "A",
+        "track": "take-3540.mp3",
+        "preset": "set-3540.milk",
+        "pitch": "0.32"
+      }
+    ],
+    "passCounts": {
+      "19": 215819,
+      "20": 1,
+      "28": 1,
+      "29": 49
+    },
+    "pixelReadbacks": 12659,
+    "markerDisagreements": [],
+    "longestMasterOnsetGapSeconds": 1.017,
+    "errors": []
+  }
+}

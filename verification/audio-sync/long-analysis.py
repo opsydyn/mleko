@@ -88,7 +88,7 @@ def minute_stats(points, frames, read_frames, duration):
     return minutes
 
 
-def report_route(raw):
+def report_route(raw, route=None):
     reads = raw["readbacks"]
     if raw["errors"] or raw["skippedReadbacks"] or any(p["red"] is None for p in reads):
         raise ValueError("An incomplete GPU readback needs investigation")
@@ -96,7 +96,7 @@ def report_route(raw):
     if mismatches:
         raise ValueError(f"{mismatches} marker predictions disagree with rendered pixels")
     graph = raw["graph"]
-    if (graph["width"], graph["height"], graph["pipelines"]) != (1920, 1080, 8):
+    if (graph["width"], graph["height"]) != (1920, 1080) or (graph.get("renderPasses") != 19 if route == "dj" else graph["pipelines"] != 8):
         raise ValueError("Wrong resolution or missing blur stages")
     if raw["state"] != "visible":
         raise ValueError("The test page was backgrounded")
@@ -166,5 +166,5 @@ if __name__ == "__main__":
     args = parser.parse_args()
     raw = json.loads(args.capture.read_text())
     summary = {key: value for key, value in raw.items() if key != "routes"}
-    summary["routes"] = {key: report_route(value) for key, value in raw["routes"].items()}
+    summary["routes"] = {key: report_route(value, key) for key, value in raw["routes"].items()}
     args.output.write_text(json.dumps(summary, indent=2) + "\n")

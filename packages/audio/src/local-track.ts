@@ -1,6 +1,6 @@
 import { Context, Effect, Layer, PubSub, Schema, Stream } from "effect";
 import { frames } from "./line-in";
-import { outputPcm, outputPosition, outputReached } from "./output-pcm";
+import { outputPcm, outputPosition, outputReached, outputTime } from "./output-pcm";
 import type { PlatterCommand, PlatterReport } from "./platter-protocol";
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
@@ -26,12 +26,14 @@ const trackFailure = (cause: unknown) =>
 /** The browser graph and the worklet module already installed in it. */
 export const TrackAudio = Context.Service<{
   readonly context: AudioContext;
+  readonly destination?: AudioNode;
   readonly createPlatter: () => AudioWorkletNode;
 }>("widmo/TrackAudio");
 
-const liveAudio = (context: AudioContext) =>
+const liveAudio = (context: AudioContext, destination: AudioNode) =>
   Layer.succeed(TrackAudio, {
     context,
+    destination,
     createPlatter: () =>
       new AudioWorkletNode(context, "platter", {
         numberOfInputs: 0,
@@ -48,7 +50,7 @@ export const makeTrack = (
   >,
 ) =>
   Effect.gen(function* () {
-    const { context, createPlatter } = yield* TrackAudio;
+    const { context, createPlatter, destination } = yield* TrackAudio;
     if (buffer.sampleRate !== 48000 || context.sampleRate !== buffer.sampleRate || !buffer.length)
       return yield* new TrackFailure({ message: "Expected non-empty 48 kHz decoded audio" });
     const sourceLeft = buffer.getChannelData(0);
@@ -83,7 +85,7 @@ export const makeTrack = (
       try: () => {
         // Off is a wire: even an all-pass biquad would change waveform phase.
         node.connect(gain);
-        gain.connect(context.destination);
+        gain.connect(destination ?? context.destination);
         gain.connect(splitter);
         splitter.connect(left, 0);
         splitter.connect(right, 1);
@@ -152,12 +154,31 @@ export const makeTrack = (
       ),
       duration: buffer.duration,
       position: () => at,
+      /** The track position currently reaching the output device, including pending seeks. */
+      audiblePosition: () => timeline.at(outputTime(context)),
       playing: () => playing,
       play() {
         if (playing && !pendingEnd) return;
         if (at >= buffer.duration) seek(0);
         playing = true;
         send({ _tag: "Motor", on: true });
+      },
+      playImmediate() {
+        if (playing && !pendingEnd) return;
+        if (at >= buffer.duration) seek(0);
+        playing = true;
+        send({ _tag: "Transport", on: true });
+      },
+      pauseImmediate() {
+        pendingEnd = undefined;
+        playing = false;
+        send({ _tag: "Transport", on: false });
+      },
+      setTempo(ratio: number) {
+        if (Number.isFinite(ratio)) send({ _tag: "Tempo", ratio: clamp(ratio, 0.5, 2) });
+      },
+      setNudge(bend: number) {
+        if (Number.isFinite(bend)) send({ _tag: "Nudge", bend: clamp(bend, -0.08, 0.08) });
       },
       pause,
       seek,
@@ -219,5 +240,8 @@ export const makeTrack = (
   });
 
 export type Track = Effect.Success<ReturnType<typeof makeTrack>>;
-export const openTrack = (context: AudioContext, buffer: AudioBuffer) =>
-  makeTrack(buffer).pipe(Effect.provide(liveAudio(context)));
+export const openTrack = (
+  context: AudioContext,
+  buffer: AudioBuffer,
+  destination: AudioNode = context.destination,
+) => makeTrack(buffer).pipe(Effect.provide(liveAudio(context, destination)));

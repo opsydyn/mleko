@@ -327,6 +327,8 @@ it.effect(
       report(5, 0, false, 9.94);
       report(4.96, 0, false, 9.98);
       const pcm = new Float32Array(1600);
+      expect(track.audiblePosition()).toBeCloseTo(4.98, 8);
+      expect(windows).toHaveLength(0);
       expect(track.read(pcm)).toBeCloseTo(4.98, 8);
       expect([...pcm.slice(0, 2)]).toEqual([477280, -477280]);
       expect([...pcm.slice(-2)]).toEqual([478079, -478079]);
@@ -355,6 +357,7 @@ it.effect("never interpolates across a cue jump and uses the newest audio on a s
     track.seek(8);
     report(8, 1, false, 9.98);
     const pcm = new Float32Array(1600);
+    expect(track.audiblePosition()).toBe(3);
     expect(track.read(pcm)).toBe(3);
     context.sinkId = { type: "none" };
     context.currentTime += 1;

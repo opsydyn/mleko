@@ -4,8 +4,18 @@ import { failure, openSurface } from "./surface";
 import { auxiliaryTargets, validateGraph, type Stage, type FrameInput } from "./graph";
 
 export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =>
+  Effect.flatMap(openSurface(canvas), (surface) => openGraphEngine(canvas, input, surface));
+
+/** Each instance owns its complete feedback history, regardless of its destination. */
+export const openGraphEngine = (
+  canvas: HTMLCanvasElement,
+  input: FrameInput,
+  { device, context, format, fail, ...surface }: Effect.Success<ReturnType<typeof openSurface>>,
+  offscreen = false,
+) =>
   Effect.gen(function* () {
-    const { device, context, format, fail, ...surface } = yield* openSurface(canvas);
+    let output: GPUTexture | undefined;
+    let outputView: GPUTextureView | undefined;
     let uniformData = new Float32Array(input.uniformFloats ?? 16),
       storageData = new Float32Array(input.storageFloats);
     const buffer = (size: number, usage: number) =>
@@ -164,6 +174,9 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
       scratch.clear();
       auxGroups.clear();
       history = [];
+      output?.destroy();
+      output = undefined;
+      outputView = undefined;
       previous = 0;
     }
     const prepared = new WeakMap<Stage, GPURenderPipeline>();
@@ -263,23 +276,35 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
         if (nextInput) input = nextInput;
         ordered = stages;
       } catch (error) {
+        if (offscreen) throw error;
         fail(failure("Shader", error));
       }
     }
     function step() {
-      if (closed || !ordered.length || !canvas.clientWidth || !canvas.clientHeight) return;
+      if (closed || !ordered.length) return;
+      const width = canvas.clientWidth || (offscreen ? canvas.width : 0);
+      const height = canvas.clientHeight || (offscreen ? canvas.height : 0);
+      if (!width || !height) return;
       try {
         const scale = Math.min(
-          devicePixelRatio,
-          device.limits.maxTextureDimension2D / canvas.clientWidth,
-          device.limits.maxTextureDimension2D / canvas.clientHeight,
+          canvas.clientWidth && canvas.clientHeight ? devicePixelRatio : 1,
+          device.limits.maxTextureDimension2D / width,
+          device.limits.maxTextureDimension2D / height,
         );
-        const w = Math.max(1, Math.round(canvas.clientWidth * scale)),
-          h = Math.max(1, Math.round(canvas.clientHeight * scale));
-        if (!history.length || canvas.width !== w || canvas.height !== h) {
+        const w = Math.max(1, Math.round(width * scale)),
+          h = Math.max(1, Math.round(height * scale));
+        if (history[0]?.texture.width !== w || history[0].texture.height !== h) {
           freeTargets();
-          canvas.width = w;
-          canvas.height = h;
+          if (canvas.width !== w) canvas.width = w;
+          if (canvas.height !== h) canvas.height = h;
+          if (offscreen) {
+            output = device.createTexture({
+              size: [w, h],
+              format,
+              usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT,
+            });
+            outputView = output.createView();
+          }
           history = [target(), target()];
           for (const stage of ordered)
             if (stage.target.startsWith("target:") && !scratch.has(stage.target)) {
@@ -297,7 +322,7 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
           const stage = ordered[i]!,
             screen = stage.target === "screen";
           const view = screen
-            ? context.getCurrentTexture().createView()
+            ? (outputView ?? context.getCurrentTexture().createView())
             : (scratch.get(stage.target) ?? history[stage.target === "previous" ? previous : next]!)
                 .view;
           const pass = encoder.beginRenderPass({
@@ -358,6 +383,7 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
         previous = next;
         tick++;
       } catch (err) {
+        if (offscreen) throw err;
         fail(failure("Surface", err));
       }
     }
@@ -406,6 +432,7 @@ export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =
       }),
     );
     return {
+      output: () => outputView,
       reconcile,
       prepare,
       step,

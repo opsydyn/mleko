@@ -3,12 +3,16 @@ import { Newtype } from "effect";
 import { frames, interleave } from "./line-in";
 import type { PlatterReport } from "./platter-protocol";
 
+// Offline rendering has the same sample clock and no physical presentation timestamp.
+export type OutputClock = Pick<BaseAudioContext, "state" | "sampleRate" | "currentTime"> &
+  Partial<Pick<AudioContext, "getOutputTimestamp">> & { readonly sinkId?: unknown };
+
 interface ContextSeconds extends Newtype.Newtype<"ContextSeconds", number> {}
 const contextSeconds = Newtype.makeIso<ContextSeconds>();
 
 // Convert the output device's last timestamp to the current performance-clock instant.
 // A silent sink, or a browser without an established device clock, uses the render head.
-function audibleTime(context: AudioContext, head: number): ContextSeconds {
+function audibleTime(context: OutputClock, head: number): ContextSeconds {
   if (context.state === "running" && !("sinkId" in context && typeof context.sinkId === "object")) {
     const stamp = context.getOutputTimestamp?.();
     if (
@@ -24,13 +28,16 @@ function audibleTime(context: AudioContext, head: number): ContextSeconds {
 }
 
 /** The device has consumed audio through the worklet's reported final quantum. */
-export const outputReached = (context: AudioContext, end: number) =>
+export const outputReached = (context: OutputClock, end: number) =>
   Newtype.value(audibleTime(context, context.currentTime)) >= end;
+
+/** Estimated presentation time on the audio graph clock, falling back to its render head. */
+export const outputTime = (context: OutputClock) => audibleTime(context, context.currentTime);
 
 // Web Audio retains up to 32768 frames of analyser history. Short wired paths only
 // need a small window. Grow scratch arrays once when a slower output first needs them.
 const maxWindow = 32768;
-export function outputPcm(context: AudioContext, left: AnalyserNode, right: AnalyserNode) {
+export function outputPcm(context: OutputClock, left: AnalyserNode, right: AnalyserNode) {
   let size = 1024;
   left.fftSize = right.fftSize = size;
   let leftWindow = new Float32Array(size),

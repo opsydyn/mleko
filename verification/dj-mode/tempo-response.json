@@ -1,0 +1,31 @@
+{
+  "sampleRate": 48000,
+  "frames": 4800,
+  "reference": "RMS relative to input sine",
+  "measurements": [
+    {
+      "sourceHz": 18000,
+      "tempoRatio": 1.08,
+      "linearReferenceDb": -3.64642,
+      "djRenderDb": 0.00017
+    },
+    {
+      "sourceHz": 20000,
+      "tempoRatio": 0.92,
+      "linearReferenceDb": -4.21376,
+      "djRenderDb": -0.00055
+    },
+    {
+      "sourceHz": 20000,
+      "tempoRatio": 1.5,
+      "linearReferenceDb": -2.72871,
+      "djRenderDb": -84.35058
+    },
+    {
+      "sourceHz": 20000,
+      "tempoRatio": 2,
+      "linearReferenceDb": 0,
+      "djRenderDb": -103.2024
+    }
+  ]
+}
