@@ -1,8 +1,10 @@
 # Original MilkDrop preset compatibility
 
+Opaque-black missing images, 1×1 texture sizes and explicit-level blur reads admitted ten originals. Eight matched all five checkpoints. All 146 previously imported originals affected by the shader change reproduced their prior measurements. Across 552 originals, **379 match, 87 render with differences and 86 fail import**. [Native alpha control and replay](missing-images/RESULTS.md) · [Current corpus ledger](missing-images/corpus.json)
+
 The native binding audit covered all 23 originals blocked first by missing textures or multiple named images. Eleven sampled a placeholder and seven used two noise textures in the same stage. Two composite shaders fell back after native compilation diagnostics. The probe preserved all 115 native checkpoint images byte for byte. [Binding census and reproduction](texture-bindings/RESULTS.md)
 
-Counted shader loops, scalar integer arithmetic, shader comparisons and projectM’s single-ampersand EEL behavior admitted 45 originals. Replaying all 456 imports yielded **371 matches, 85 rendered divergences and 96 import errors**. Every previously passing checkpoint held. [Native controls and cohort results](loops-and/RESULTS.md) · [Current corpus ledger](loops-and/corpus.json)
+Counted shader loops, scalar integer arithmetic, shader comparisons and projectM’s single-ampersand EEL behavior admitted 45 originals. Replaying all 456 imports yielded **371 matches, 85 rendered divergences and 96 import errors**. Every previously passing checkpoint held. [Native controls and cohort results](loops-and/RESULTS.md) · [Counted-loop corpus ledger](loops-and/corpus.json)
 
 Matching the fixed FFT window corrected all five controlled rotation mismatches. Four of the five originals pass every checkpoint. Replaying all 411 importable originals gained 46 passing checkpoints and lost 0. Across 552 originals, **342 match, 69 render with differences and 141 fail import**. [Frame Q traces and GPU evidence](rotation-q/RESULTS.md) · [Rotation batch ledger](rotation-q/corpus.json)
 

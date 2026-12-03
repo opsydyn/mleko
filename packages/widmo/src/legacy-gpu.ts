@@ -106,7 +106,7 @@ export function imageStage(
       levels
         .map(
           (level, index) =>
-            `@group(0) @binding(${4 + index}) var blurImage${level}:texture_2d<f32>; fn sampleBlur${level}(uv:vec2f)->vec3f{return textureSample(blurImage${level},blurSampler,uv).rgb${ranges[level - 1]!.decode};}`,
+            `@group(0) @binding(${4 + index}) var blurImage${level}:texture_2d<f32>; fn sampleBlur${level}(uv:vec2f)->vec3f{return textureSampleLevel(blurImage${level},blurSampler,uv,0.).rgb${ranges[level - 1]!.decode};}`,
         )
         .join("\n")
     : "";
@@ -149,6 +149,9 @@ export function imageStage(
         ${body.includes("samplePW (") ? "" : "@group(0) @binding(11) var samplerPW:sampler;"}
         fn sampleNoise(uv:vec2f)->vec4f{return textureSample(noiseImage,noiseLinear,uv);}
         fn sampleNoisePoint(uv:vec2f)->vec4f{return textureSample(noiseImage,samplerPW,uv);}`
+        : "") +
+      (body.includes("sampleMissing (")
+        ? "fn sampleMissing(uv:vec2f)->vec4f{return vec4f(0.,0.,0.,1.);}"
         : "") +
       (imageUrl
         ? `@group(1) @binding(0) var namedImage:texture_2d<f32>; @group(1) @binding(1) var namedSampler:sampler; fn sampleNamed(uv:vec2f)->vec3f{return textureSample(namedImage,namedSampler,uv).rgb;}`

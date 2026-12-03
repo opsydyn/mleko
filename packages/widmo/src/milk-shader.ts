@@ -25,6 +25,29 @@ const functions: Readonly<Record<string, string>> = {
 const textureCatalog = new Map([
   ["sampler_cells", new URL("../assets/cells.jpg", import.meta.url).href],
 ]);
+const builtInImages = new Set([
+  "main",
+  "blur1",
+  "blur2",
+  "blur3",
+  "idlem",
+  "idleheadphones",
+  "noise_lq_lite",
+  "noise_lq",
+  "noise_mq",
+  "noise_hq",
+  "noisevol_lq",
+  "noisevol_hq",
+]);
+// projectM strips the two-character sampler prefix before looking up an image.
+function isMissingImage(name: string) {
+  const base = name.replace(/^.._(?=.)/, "").toLowerCase();
+  return (
+    !textureCatalog.has("sampler_" + base) &&
+    !builtInImages.has(base) &&
+    !/^rand(?:0\d|1[0-5])/.test(base)
+  );
+}
 export function translateShader(source: string, stage: "warp" | "comp" = "comp") {
   const clean = source.replace(/\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)/g, (comment) => {
     if (comment.startsWith("/*") && (comment.length < 4 || !comment.endsWith("*/")))
@@ -110,7 +133,10 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
     const list = /^(float[1-4]?)\s+([A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)+)$/.exec(statement.trim());
     return list ? list[2]!.split(",").map((name) => list[1] + " " + name.trim()) : [statement];
   };
-  const globalDeclarations = globals.flatMap(expand);
+  const globalDeclarations = globals.flatMap(expand).map((declaration) => {
+    const size = /^float4\s+texsize_(\w+)$/.exec(declaration);
+    return size && isMissingImage(size[1]!) ? declaration + "=1." : declaration;
+  });
   const statements = [...globalDeclarations, ...bodyStatements.flatMap(expand)];
   const shadowableGlobals = new Set<string>();
   let bodyBlock = false;
@@ -318,6 +344,11 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
           continue;
         }
         if (!declared.has(sampler)) throw new Error("Undeclared texture sampler " + sampler);
+        if (isMissingImage(sampler.slice("sampler_".length))) {
+          translated.push("sampleMissing", "(");
+          i += 3;
+          continue;
+        }
         const asset = textureCatalog.get(sampler);
         if (!asset) throw new Error("Missing preset texture " + sampler);
         if (volume || noiseQuality || (imageUrl && imageUrl !== asset))
@@ -325,6 +356,14 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
         imageUrl = asset;
         translated.push("sampleNamed", "(");
         i += 3;
+        continue;
+      }
+      if (
+        t.startsWith("texsize_") &&
+        !locals.has(t) &&
+        isMissingImage(t.slice("texsize_".length))
+      ) {
+        translated.push("vec4f", "(", "1.", ")");
         continue;
       }
       translated.push(translateToken(t, i));

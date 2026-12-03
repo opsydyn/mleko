@@ -32,9 +32,11 @@ The WebGPU contract now allows a declared prior-frame read of a retained interme
 
 The compatibility target is observable behaviour. Each upstream input is identified by its original file hash. Import, browser rendering, five-checkpoint agreement and 120-frame agreement are measured separately. [Reproduction and measured coverage](../../verification/classic/RESULTS.md)
 
-## Named shader textures · 2 December 2026
+## Named shader textures · updated 3 December 2026
 
-A MilkDrop sampler declaration introduces a name. A read of that name resolves against Widmo’s catalog of bundled assets. The first entry is `sampler_cells`. An unknown name used by a shader produces an import diagnostic. Unused declarations need no image. A preset cannot supply a URL.
+A MilkDrop sampler declaration introduces a name. A read of that name resolves against Widmo’s catalog of bundled assets. The first entry is `sampler_cells`. For an ordinary user image absent from that catalog, the importer specializes sampling to opaque black and its size vector to (1, 1, 1, 1). Linear and nearest filtering with repeat and clamp all yield the same sample for this 1×1 image. Random slots and built-in resources have independent resolution rules. Unsupported reads of those resources produce diagnostics. Unused declarations need no image. A preset cannot supply a URL.
+
+The projectM constructor for a missing image uses an RGB texture. A shader-output fixture verifies the sampled alpha, every size component and all four sampler modes. The native binding probe alone cannot establish the shader-visible alpha. Blur targets have a single mip level. The shader generator samples level zero explicitly so blur reads also work inside pixel-dependent control flow. [Native fixture and replay](../../verification/classic/missing-images/RESULTS.md)
 
 Each translated shader carries its WGSL and optional image dependency into its Effect UI stage. The generic host binds that image with linear repeat sampling in a group separate from feedback and blur. The session shares the GPU texture between stages that use the same asset, retains it across resize, and releases it when the last stage disappears or the scope closes. Preparing the stage decodes the image before the active preset changes. This slice supports one named image per stage. [Native and browser evidence](../../verification/classic/cell-tissue/RESULTS.md)
 

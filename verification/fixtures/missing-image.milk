@@ -1,0 +1,14 @@
+MILKDROP_PRESET_VERSION=201
+PSVERSION_COMP=2
+[preset00]
+fWaveAlpha=0
+comp_1=`sampler sampler_fc_absent;
+comp_2=`sampler sampler_fw_absent;
+comp_3=`sampler sampler_pc_absent;
+comp_4=`sampler sampler_pw_absent;
+comp_5=`float4 texsize_absent;
+comp_6=`shader_body {
+comp_7=`float2 p=uv*3-1;
+comp_8=`float4 c=tex2D(sampler_fc_absent,p)+tex2D(sampler_fw_absent,p)+tex2D(sampler_pc_absent,p)+tex2D(sampler_pw_absent,p);
+comp_9=`ret=float3(0.25*(uv.x*texsize_absent.x+0.25*texsize_absent.z)+0.125*c.a,0.5*(uv.y*texsize_absent.y+0.25*texsize_absent.w)+c.g,0.25+c.r+c.b);
+comp_10=`}

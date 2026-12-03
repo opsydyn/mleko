@@ -4,13 +4,13 @@ The prior corpus ledger identifies 15 originals whose first import error names a
 
 | Active binding observed | Originals | Details |
 | --- | ---: | --- |
-| Ordinary missing image | 11 | Seven distinct basenames resolved to a shared class of 1×1 placeholders. Each readback returned RGBA (0, 0, 0, 0). Qualified clamp and repeat sampler modes survived resolution. |
+| Ordinary missing image | 11 | Seven distinct basenames resolved to a shared class of 1×1 placeholders. The probe recorded (0, 0, 0, 0). A later shader-output test measured sampled RGBA (0, 0, 0, 1). Qualified clamp and repeat sampler modes survived resolution. |
 | Unfiltered random image | 4 | The test directory contained one scannable image, cells.jpg. Both random slots in *mindblob 2.0* used the same 256×256 texture object through distinct units. |
 | Low- and high-quality 2D noise in one program | 5 | *glass corridor* also required nearest-repeat for low-quality noise and linear-repeat for high-quality noise. |
 | 2D low-quality noise and 3D high-quality noise in one program | 2 | *Myriad Mosaics* and *Myriad Spirals* used both in their warp stage. |
 | Composite shader fallback | 2 | *dots (layered)* reported an undeclared filtered random sampler. *The Shakes* reported an undeclared mfnoise. Both final composite programs sampled only the main texture. |
 
-Categories overlap. In particular, *glass corridor* also sampled a missing image in its composite stage. The unfiltered random result depends on the contents of the scanned directory. projectM chooses among matching files with a random-device-seeded engine when there is more than one candidate. Zero RGBA is an observation on this hardware. The capture does not establish the contents of an uninitialized placeholder on other drivers.
+Categories overlap. In particular, *glass corridor* also sampled a missing image in its composite stage. The unfiltered random result depends on the contents of the scanned directory. projectM chooses among matching files with a random-device-seeded engine when there is more than one candidate. The probe zero-initializes its readback buffer and does not check the individual GL read for errors. Use the [shader-output fixture](../missing-images/RESULTS.md) for sampled alpha. Other drivers remain unqualified.
 
 **Next implementation batch.** Resolve ordinary named reads against the asset catalogue, preserve sampler mode independently of texture identity, and handle missing names and their 1×1 size uniforms. Eleven originals exercised that path. Qualify it with a missing-texture alpha/size fixture, a known-image control and a five-checkpoint replay of every newly importable original. The two compiler fallbacks warrant separate fixtures because they change the whole composite program.
 

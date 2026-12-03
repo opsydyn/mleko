@@ -84,15 +84,24 @@ it("broadcasts a literal initializer to the declared HLSL vector width", () => {
   expect(translateShader("shader_body {float3 texm=0;ret=texm;}").body).toContain("vec3f(0)");
 });
 
-it("binds a declared texture for its shader stage and rejects unresolved texture names", () => {
+it("binds a declared texture for its shader stage and specializes absent image samples without loading an asset", () => {
   const preset =
     "[preset00]\nwarp_1=`sampler sampler_cells;\nwarp_2=`shader_body { ret=tex2D(sampler_cells,uv); }";
   const { stages } = programmableMilk(preset);
   expect(stages[0]?.imageUrl).toMatch(/cells.*\.jpg/);
   expect(stages.at(-1)?.imageUrl).toBeUndefined();
-  expect(() => programmableMilk(preset.replaceAll("sampler_cells", "sampler_missing"))).toThrow(
-    "Missing preset texture sampler_missing",
-  );
+  const missing = programmableMilk(preset.replaceAll("sampler_cells", "sampler_fc_missing"));
+  expect(missing.stages[0]?.imageUrl).toBeUndefined();
+  for (const name of ["rand00", "rand00_cloud", "noise_mq", "fc_cells"]) {
+    expect(() => programmableMilk(preset.replaceAll("sampler_cells", "sampler_" + name))).toThrow();
+  }
+});
+
+it("resolves a size-only missing image and preserves a shader-local variable of the same name", () => {
+  expect(translateShader("shader_body {ret=texsize_absent.xyz;}").body).toContain("vec4f ( 1. )");
+  expect(
+    translateShader("shader_body {float4 texsize_absent=0;ret=texsize_absent.xyz;}").body,
+  ).toContain("m_texsize_absent . xyz");
 });
 
 it("requires a declaration for each named read and ignores unused sampler declarations", () => {
@@ -145,7 +154,7 @@ it.each([0, 1])("repeats plain composite reads independently of bTexWrap=%i", (w
     expect(warp.code).toContain("textureSample(mainImage,linearSampler,uv)");
     const comp = stages.at(-1)!;
     expect(comp.code).toContain("textureSample(mainImage,samplerFW,uv)");
-    expect(comp.code).toContain("textureSample(blurImage1,blurSampler,uv)");
+    expect(comp.code).toContain("textureSampleLevel(blurImage1,blurSampler,uv,0.)");
     expect(comp.addressMode).toBe("clamp-to-edge");
   }
 });

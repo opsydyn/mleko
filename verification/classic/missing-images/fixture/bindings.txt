@@ -1,0 +1,8 @@
+0 comp sampler_fw_absent 3 10 1 1 9729 10497 placeholder 0,0,0,0
+0 comp sampler_pw_absent 5 10 1 1 9728 10497 placeholder 0,0,0,0
+0 comp sampler_fc_absent 2 10 1 1 9729 33071 placeholder 0,0,0,0
+0 comp sampler_pc_absent 4 10 1 1 9728 33071 placeholder 0,0,0,0
+1 comp sampler_fw_absent 3 10 1 1 9729 10497 placeholder 0,0,0,0
+1 comp sampler_pw_absent 5 10 1 1 9728 10497 placeholder 0,0,0,0
+1 comp sampler_fc_absent 2 10 1 1 9729 33071 placeholder 0,0,0,0
+1 comp sampler_pc_absent 4 10 1 1 9728 33071 placeholder 0,0,0,0
