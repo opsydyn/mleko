@@ -6,6 +6,10 @@ The layout decision and reference image are in [ADR 0008](../../docs/adr/0008-dj
 
 The desktop capture shows the browser rendering the mix. Beat count can correct a half-time or double-time detection for the selected track independently of playback speed. Loading a new track resets its correction.
 
+## Combined build with the projectM warp change
+
+The merge with main commit `c8f2c0f` includes the inverse-zoom warp shader. On the combined production build, 50 alternating local track and preset replacements completed in 255.23 seconds at 1920 × 1080. The test used the hour-long rehearsal’s MP3 and preset fixture hashes, with five seconds between replacements. Across 15,314 submitted frames the longest interval was 16.8 ms. All 715 mixed-pixel checks agreed, with zero skipped readbacks and zero page errors. The workspace passed all 13 checks, including 53 Chrome browser tests. A separate full unit run passed all 396 tests. The one-hour measurements below identify the earlier DJ build by its bundle hashes. [Combined-build capture](merged-local-set.json)
+
 ## Frame pacing after the deck-replacement investigation
 
 Two effects accounted for the earlier repeat pattern. The test driver constructed each replacement MP3 on the page thread. Selecting a local file removed the swap-associated stalls in a controlled pair of CPU profiles. During steady playback, the DJ scheduler also skipped a refresh roughly every 46 seconds as the display and nominal 60 Hz clocks moved apart. The revised scheduler follows the display at nominal 60 Hz and preserves a 60 fps target on faster displays. [Controlled reproduction, profiles and scheduler regression](file-selection/README.md)

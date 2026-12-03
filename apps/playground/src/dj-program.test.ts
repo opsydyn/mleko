@@ -3,6 +3,7 @@ import { Effect } from "effect";
 import { expect, it } from "@effect/vitest";
 import { afterEach, vi } from "vitest";
 import type { FrameInput } from "@widmo/webgpu";
+import { warpVertexStart } from "../../../packages/widmo/src/legacy-gpu";
 import { openDjProgram } from "./dj-program";
 
 const layers: { ticks: number; uniforms: Float32Array; storage: Float32Array }[] = [];
@@ -98,15 +99,16 @@ it.effect("Player steps and resets A without advancing B and resumes just one RA
     // The programmable mesh uses the same live trim as the fixed-format uniform.
     yield* program.loadPreset(
       "A",
-      "PSVERSION_COMP=2\n[preset00]\nfWaveAlpha=0\ncomp_1=`shader_body { ret=GetPixel(uv); }",
+      "PSVERSION_COMP=2\n[preset00]\nzoom=1.5\nfWaveAlpha=0\ncomp_1=`shader_body { ret=GetPixel(uv); }",
     );
     expect(program.stats().tick).toBe(beforeLoad + 1);
     expect(callbacks.size).toBe(0);
     const mesh = layers[2]!.storage;
-    const zoomedCorner = mesh[33]!;
+    // The warp shader receives the authored zoom multiplied by the live trim.
+    expect(mesh[warpVertexStart]).toBe(3);
     zoom = 1;
     program.step();
-    expect(mesh[33]).toBeLessThan(zoomedCorner - 0.2);
+    expect(mesh[warpVertexStart]).toBe(1.5);
   }),
 );
 
