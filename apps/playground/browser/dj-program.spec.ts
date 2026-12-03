@@ -73,6 +73,13 @@ test("the Program blends and reverses two authored preset outputs and keeps the 
 });
 
 test("a deck develops its own feedback while the other deck is on air", async ({ page }) => {
+  // Present the current mixer time so hardware output latency cannot keep A on screen
+  // during the first screenshot of B. Both feedback graphs still run on the GPU.
+  await page.addInitScript(() => {
+    AudioContext.prototype.getOutputTimestamp = function () {
+      return { contextTime: this.currentTime, performanceTime: performance.now() };
+    };
+  });
   await page.goto("/");
   await page.getByRole("button", { name: "DJ", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("DJ Program ready");
