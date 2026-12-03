@@ -109,3 +109,33 @@ it.effect("Player steps and resets A without advancing B and resumes just one RA
     expect(mesh[33]).toBeLessThan(zoomedCorner - 0.2);
   }),
 );
+
+it.effect("presents every nominal 60 Hz refresh and paces faster displays at 60 fps", () =>
+  Effect.gen(function* () {
+    let callback: FrameRequestCallback;
+    vi.stubGlobal("requestAnimationFrame", (next: FrameRequestCallback) => {
+      callback = next;
+      return 1;
+    });
+    vi.stubGlobal("cancelAnimationFrame", () => {});
+    const canvas = document.createElement("canvas");
+    Object.defineProperties(canvas, { clientWidth: { value: 100 }, clientHeight: { value: 100 } });
+    const program = yield* openDjProgram(canvas, { A: () => 0, B: () => 0 });
+    // Chrome's measured 60 Hz callback period was 16.666 ms, exposed to 0.1 ms.
+    const presentRefreshes = (period: number, count: number) => {
+      for (let i = 0; i < count; i++) callback(Math.round((100 + i * period) * 10) / 10);
+      return program.stats().tick;
+    };
+    expect(presentRefreshes(16.666, 4000)).toBe(4000);
+    for (const refreshRate of [90, 120, 144, 175, 240]) {
+      program.reset();
+      const frames = presentRefreshes(1000 / refreshRate, 10 * refreshRate);
+      expect(frames).toBeGreaterThanOrEqual(599);
+      expect(frames).toBeLessThanOrEqual(601);
+    }
+    const beforeStall = program.stats().tick;
+    callback!(12000);
+    callback!(12006.9);
+    expect(program.stats().tick).toBe(beforeStall + 1);
+  }),
+);

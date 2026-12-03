@@ -85,7 +85,8 @@ export const openDjProgram = (
     let mix = 0;
     let frames = 0,
       running = false;
-    let lastFrame = 0,
+    let lastRefresh = 0,
+      lastFrame = 0,
       deadline = 0,
       request = 0;
     const intervals = new Float64Array(3600);
@@ -93,6 +94,7 @@ export const openDjProgram = (
       longest = 0,
       repeated = 0;
     const dissolveMs = 450;
+    const framePeriod = 1000 / 60;
 
     function picture(slot: Slot, now: number) {
       const live = slot.scene.output()!;
@@ -130,7 +132,10 @@ export const openDjProgram = (
     function frame(now: number) {
       if (!running || closed) return;
       if (canvas.clientWidth && canvas.clientHeight) {
-        if (now >= deadline - 1) {
+        // Follow a nominal 60 Hz display even when its hardware clock runs slightly fast.
+        const nativeCadence = lastRefresh !== 0 && Math.abs(now - lastRefresh - framePeriod) < 1;
+        lastRefresh = now;
+        if (nativeCadence || now >= deadline - 1) {
           if (!draw(now, true)) return;
           if (lastFrame) {
             const elapsed = now - lastFrame;
@@ -139,11 +144,14 @@ export const openDjProgram = (
             if (elapsed >= 25) repeated++;
           }
           lastFrame = now;
-          // Preserve phase on normal RAF jitter and skip missed ticks after a stall.
-          deadline = Math.max(deadline, now - 1) + 1000 / 60;
+          // On faster displays keep the 60 Hz phase across callbacks. Rebase after a stall.
+          deadline =
+            nativeCadence || !deadline || now >= deadline + framePeriod - 1
+              ? now + framePeriod
+              : deadline + framePeriod;
         }
       } else {
-        lastFrame = deadline = 0;
+        lastRefresh = lastFrame = deadline = 0;
       }
       request = requestAnimationFrame(frame);
     }
@@ -155,7 +163,7 @@ export const openDjProgram = (
     function pause() {
       running = false;
       cancelAnimationFrame(request);
-      lastFrame = deadline = 0;
+      lastRefresh = lastFrame = deadline = 0;
     }
     function step() {
       if (!closed && canvas.clientWidth && canvas.clientHeight) draw(performance.now(), false);
@@ -165,7 +173,7 @@ export const openDjProgram = (
       slots.A.outgoing?.dispose();
       slots.A.outgoing = undefined;
       slots.A.scene.reset();
-      frames = samples = longest = repeated = lastFrame = deadline = 0;
+      frames = samples = longest = repeated = lastRefresh = lastFrame = deadline = 0;
     }
 
     const install = (deck: Deck, text: string, revision: number, scope: Scope.Closeable) =>

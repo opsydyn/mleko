@@ -29,3 +29,9 @@ python3 verification/dj-mode/set-analysis.py /tmp/local.json /tmp/local-summary.
 ```
 
 The default hour uses local files, starts replacements after ten steady minutes and spaces them one minute apart. The prior hour capture remains available in the [DJ verification report](../RESULTS.md).
+
+## Independent steady-playback repeat
+
+The local file path isolated a second source of repeats. An uninterrupted ten-minute capture on the original player build had 12 near-33 ms intervals, roughly one every 46 seconds. All 592 sound onsets paired with bright Program pixels. The earlier release capture showed the same regular spacing. [Steady capture before the scheduler change](steady-before.json)
+
+The observed browser refresh period was approximately 16.666 ms. Program advanced a nominal 1000/60 ms deadline each frame. The small clock difference accumulated until the scheduler skipped a refresh. Replaying the observed period at browser timestamp precision submitted 3,999 frames for 4,000 available callbacks in the original scheduler. The revised scheduler follows near-60 Hz callbacks directly and maintains a 60 fps phase on faster displays. A single callback after a stall advances the picture once. The regression exercises 90, 120, 144, 175 and 240 Hz in addition to the measured 60 Hz cadence. [Program pacing test](../../../apps/playground/src/dj-program.test.ts)
