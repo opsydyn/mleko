@@ -262,8 +262,6 @@ export function programmableMilk(
         meshy: 24,
         pixelsx: w,
         pixelsy: h,
-        aspectx: Math.min(1, w / h),
-        aspecty: Math.min(1, h / w),
         bass: signal.immediate[0],
         mid: signal.immediate[1],
         treb: signal.immediate[2],
@@ -273,9 +271,16 @@ export function programmableMilk(
       };
       // The pixel context receives clock, audio and viewport values before frame code runs.
       // Its user variables persist in their own bank between vertices and frames.
+      const ax = Math.min(1, w / h);
+      const ay = Math.min(1, h / w);
       Object.assign(p, frameInputs);
+      p.aspectx = Math.fround(ax);
+      p.aspecty = Math.fround(ay);
       p.progress = 0;
       Object.assign(f, initial, frameInputs);
+      // projectM exposes inverse aspect ratios only in the frame equation context.
+      f.aspectx = Math.fround(1 / p.aspectx);
+      f.aspecty = Math.fround(1 / p.aspecty);
       q.forEach((key, i) => {
         f[key] = qStart[i]!;
       });
@@ -313,8 +318,7 @@ export function programmableMilk(
       if (hueOffset !== undefined) fillHueCorners(time, out, hueOffset);
       u[3] = f.decay! < 0.9999 ? Math.min(f.decay!, 0.9375) : f.decay!;
       const f32 = Math.fround;
-      const ax = Math.min(1, w / h),
-        ay = Math.min(1, h / w);
+
       // projectM uploads these frame constants after rounding once to float.
       out[33] = ax;
       out[34] = ay;

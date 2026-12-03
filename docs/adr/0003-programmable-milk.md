@@ -153,3 +153,5 @@ The frame-series Playwright probe and the two earlier single-checkpoint probe te
 ## Per-pixel equation state
 
 The per-frame and per-pixel EEL evaluators each own their user variables. On each tick, load clock, audio and viewport inputs into both contexts before running frame equations. Then copy q1–q32 from the frame evaluator into the pixel evaluator once. Reload the ten geometric transforms before each vertex. Pixel-local writes survive subsequent vertices and frames until reset. This follows projectM 4.1.3 in `MilkdropPreset::PerFrameUpdate` and `PerPixelMesh::CalculateMesh`. The indefinite playback clock supplies zero for pixel `progress`. [Native fixture and controlled warp comparisons](../../verification/classic/warp-inputs/RESULTS.md)
+
+Viewport aspect registers differ by evaluator. The pixel evaluator receives projectM’s single-precision aspect on each axis (at most one). The frame evaluator receives its single-precision reciprocal. Copying a frame aspect to a Q register exposes that frame value to pixel equations alongside their own direct aspect. [Native mesh and replay evidence](../../verification/classic/warp-aspect/RESULTS.md)

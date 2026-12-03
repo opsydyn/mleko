@@ -609,3 +609,27 @@ it("keeps pixel-local EEL state across vertices and frames and samples time befo
     }
   }
 });
+
+it("loads inverse viewport aspects in frame EEL and direct aspects in pixel EEL", () => {
+  const preset = readFileSync(
+    new URL("../../../verification/fixtures/warp-aspect-contexts.milk", import.meta.url),
+    "utf8",
+  );
+  const { input } = programmableMilk(preset);
+  const values = new Float32Array(input.storageFloats);
+  const uniforms = new Float32Array(4);
+  for (const [w, h, frameX, frameY, pixelX, pixelY] of [
+    [640, 400, 1, Math.fround(1.6), 1, 0.625],
+    [400, 640, Math.fround(1.6), 1, 0.625, 1],
+    [400, 400, 1, 1, 1, 1],
+  ] as const) {
+    input.fill(0, w, h, uniforms, values);
+    const at = warpVertexStart;
+    expect([values[at + 2], values[at + 3], values[at + 11], values[at + 12]]).toEqual([
+      frameX,
+      frameY,
+      pixelX,
+      pixelY,
+    ]);
+  }
+});

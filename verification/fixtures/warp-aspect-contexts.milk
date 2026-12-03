@@ -1,0 +1,4 @@
+[preset00]
+warp=0
+per_frame_1=q1=aspectx;q2=aspecty;
+per_pixel_1=cx=q1;cy=q2;dx=aspectx;dy=aspecty;

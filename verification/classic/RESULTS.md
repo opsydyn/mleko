@@ -1,6 +1,8 @@
 # Original MilkDrop preset compatibility
 
-Separating the frame and pixel EEL registers recovered seven of the 22 warp mismatches. All 411 importable originals were replayed at all five checkpoints. The change gained 25 passing checkpoints and lost zero. Across 552 originals, **313 match, 98 render with differences and 141 fail import**. [Warp controls and ordinary replay](warp-inputs/RESULTS.md) · [Current corpus ledger](warp-inputs/corpus.json)
+Correcting the viewport aspect supplied to frame equations recovered seven five-checkpoint matches. The 28-original replay gained 29 passing checkpoints and lost zero. The corpus now has **320 matches, 91 rendered divergences and 141 import errors**. [Fixed-texture warp measurements](warp-aspect/RESULTS.md) · [Current corpus ledger](warp-aspect/corpus.json)
+
+Separating the frame and pixel EEL registers recovered seven of the 22 warp mismatches. All 411 importable originals were replayed at all five checkpoints. The change gained 25 passing checkpoints and lost zero. Across 552 originals, **313 match, 98 render with differences and 141 fail import**. [Warp controls and ordinary replay](warp-inputs/RESULTS.md) · [Pixel register batch ledger](warp-inputs/corpus.json)
 
 A first-draw census of all 106 visual misses found 29 custom-shape cases. Matching native smooth outline coverage gained three passing checkpoints across 197 affected originals and lost zero. The collection now has **306 matches, 105 rendered divergences and 141 import errors**. [First draws, equal-history controls and replay](draw-census/RESULTS.md) · [Draw census ledger](draw-census/corpus.json)
 

@@ -1,0 +1,407 @@
+[
+  {
+    "name": "Flexi + fiShbRaiN - operation fatcap II",
+    "sha256": "9518c503971f8599fb10afa15133ba86621b1bafb0dac428a0133ac3cb1a5782",
+    "frame": 30,
+    "textureSHA256": "6dabeaaecb489ba7e10ddfc5e4127a44a285fb25f329b0e1875455310fbb67e6",
+    "priorMeshTexels": {
+      "max": 80.02945321263817,
+      "median": 0,
+      "overOne": 127,
+      "nonfinite": 0
+    },
+    "meshTexels": {
+      "max": 8.425997279678484e-05,
+      "median": 0,
+      "overOne": 0,
+      "nonfinite": 0
+    },
+    "plainSample": {
+      "mae": 1.0416666666666666e-05,
+      "out": 0,
+      "max": 1,
+      "alpha": 0
+    },
+    "nativeCoordinatesPlainSample": {
+      "mae": 7.8125e-06,
+      "out": 0,
+      "max": 1,
+      "alpha": 0
+    },
+    "priorOriginalWarp": {
+      "mae": 3.1615130208333335,
+      "out": 20501,
+      "alpha": 0
+    },
+    "originalWarp": {
+      "mae": 0.002006510416666667,
+      "out": 0,
+      "alpha": 0
+    },
+    "nativeCoordinatesOriginalWarp": {
+      "mae": 0.0020052083333333332,
+      "out": 0,
+      "alpha": 0
+    }
+  },
+  {
+    "name": "Flexi - predator-prey-spirals [stahlregens gelatine finish]",
+    "sha256": "7bbae8a965e4a4dcee26c6ec90cf524d71c71246186dd6b37e53cba07dc17503",
+    "frame": 30,
+    "textureSHA256": "bd4590295bb74e7c4bd7f560690f59d5db23d169a16020600dee2b4a7fe3767e",
+    "priorMeshTexels": {
+      "max": 80.02945321263817,
+      "median": 0,
+      "overOne": 127,
+      "nonfinite": 0
+    },
+    "meshTexels": {
+      "max": 8.425997279678484e-05,
+      "median": 0,
+      "overOne": 0,
+      "nonfinite": 0
+    },
+    "plainSample": {
+      "mae": 9.114583333333334e-06,
+      "out": 0,
+      "max": 1,
+      "alpha": 0
+    },
+    "nativeCoordinatesPlainSample": {
+      "mae": 1.0416666666666666e-05,
+      "out": 0,
+      "max": 1,
+      "alpha": 0
+    },
+    "priorOriginalWarp": {
+      "mae": 3.289270833333333,
+      "out": 23103,
+      "alpha": 0
+    },
+    "originalWarp": {
+      "mae": 0.003942708333333334,
+      "out": 0,
+      "alpha": 0
+    },
+    "nativeCoordinatesOriginalWarp": {
+      "mae": 0.00394140625,
+      "out": 0,
+      "alpha": 0
+    }
+  },
+  {
+    "name": "PieturP - IT_MIGHT_BE_EVIL_phat_remix",
+    "sha256": "97c3bba2c756bece39f146e38b6bc62f0964e392847f3f31e56c22c02b82099f",
+    "frame": 90,
+    "textureSHA256": "5976ad27e3e2d2bd61dd48ec192eb2dc2b4bff18fd8d1b4d42246d46d31d74b8",
+    "priorMeshTexels": {
+      "max": 26.251528493498203,
+      "median": 16.11456763230083,
+      "overOne": 825,
+      "nonfinite": 0
+    },
+    "meshTexels": {
+      "max": 26.251528493498203,
+      "median": 16.11456763230083,
+      "overOne": 825,
+      "nonfinite": 0
+    },
+    "plainSample": {
+      "mae": 28.76644921875,
+      "out": 99022,
+      "max": 255,
+      "alpha": 127832
+    },
+    "nativeCoordinatesPlainSample": {
+      "mae": 0,
+      "out": 0,
+      "max": 0,
+      "alpha": 0
+    },
+    "priorOriginalWarp": {
+      "mae": 28.76644921875,
+      "out": 99022,
+      "alpha": 127832
+    },
+    "originalWarp": {
+      "mae": 28.76644921875,
+      "out": 99022,
+      "alpha": 127832
+    },
+    "nativeCoordinatesOriginalWarp": {
+      "mae": 0,
+      "out": 0,
+      "alpha": 0
+    }
+  },
+  {
+    "name": "Rovastar & Aderrasi - Airs Of Change",
+    "sha256": "3ab9e989cd7f65bad92a82ba30383fc59eb1bbfa7299b818b1b7df28f5734c49",
+    "frame": 90,
+    "textureSHA256": "3a7dc0d44f2bc501063044d439494ee0b3e5f67c76da25628dba414f5651d46a",
+    "priorMeshTexels": {
+      "max": 218297062.9916519,
+      "median": 6.925328445074582,
+      "overOne": 721,
+      "nonfinite": 0
+    },
+    "meshTexels": {
+      "max": 218297062.9916519,
+      "median": 6.925328445074582,
+      "overOne": 721,
+      "nonfinite": 0
+    },
+    "plainSample": {
+      "mae": 8.615329427083333,
+      "out": 40488,
+      "max": 189,
+      "alpha": 49208
+    },
+    "nativeCoordinatesPlainSample": {
+      "mae": 3.515625e-05,
+      "out": 0,
+      "max": 1,
+      "alpha": 5
+    },
+    "priorOriginalWarp": {
+      "mae": 8.615329427083333,
+      "out": 40488,
+      "alpha": 49208
+    },
+    "originalWarp": {
+      "mae": 8.615329427083333,
+      "out": 40488,
+      "alpha": 49208
+    },
+    "nativeCoordinatesOriginalWarp": {
+      "mae": 3.515625e-05,
+      "out": 0,
+      "alpha": 5
+    }
+  },
+  {
+    "name": "Rovastar - Destiny Star (Starbrust Mix)",
+    "sha256": "b1fc5796249dde8f46aa75fc61feea30331df5f7fd05d17aa478de44fe8c5328",
+    "frame": 90,
+    "textureSHA256": "fb5385fef7727b9e19512f62d425ca81b4730a36f73eb407549faab4ba750344",
+    "priorMeshTexels": {
+      "max": 18.266445822220167,
+      "median": 6.006247859483136,
+      "overOne": 810,
+      "nonfinite": 0
+    },
+    "meshTexels": {
+      "max": 18.266445822220167,
+      "median": 6.006247859483136,
+      "overOne": 810,
+      "nonfinite": 0
+    },
+    "plainSample": {
+      "mae": 18.387630208333334,
+      "out": 108598,
+      "max": 228,
+      "alpha": 236711
+    },
+    "nativeCoordinatesPlainSample": {
+      "mae": 0,
+      "out": 0,
+      "max": 0,
+      "alpha": 0
+    },
+    "priorOriginalWarp": {
+      "mae": 18.387630208333334,
+      "out": 108598,
+      "alpha": 236711
+    },
+    "originalWarp": {
+      "mae": 18.387630208333334,
+      "out": 108598,
+      "alpha": 236711
+    },
+    "nativeCoordinatesOriginalWarp": {
+      "mae": 0,
+      "out": 0,
+      "alpha": 0
+    }
+  },
+  {
+    "name": "Rovastar - Torrid Tales",
+    "sha256": "d153a58421458efdddf34b397a0c647aff50933c248ced851d639413663b26d6",
+    "frame": 90,
+    "textureSHA256": "37e749fe94ced50dbc2d7fb89c0635466f0c21d39b28337d7a9069d686eca1d3",
+    "priorMeshTexels": {
+      "max": 8.07642376340552,
+      "median": 5.015674251490833,
+      "overOne": 822,
+      "nonfinite": 0
+    },
+    "meshTexels": {
+      "max": 8.07642376340552,
+      "median": 5.015674251490833,
+      "overOne": 822,
+      "nonfinite": 0
+    },
+    "plainSample": {
+      "mae": 9.863774739583333,
+      "out": 43590,
+      "max": 249,
+      "alpha": 60104
+    },
+    "nativeCoordinatesPlainSample": {
+      "mae": 4.9479166666666665e-05,
+      "out": 0,
+      "max": 1,
+      "alpha": 9
+    },
+    "priorOriginalWarp": {
+      "mae": 9.863774739583333,
+      "out": 43590,
+      "alpha": 60104
+    },
+    "originalWarp": {
+      "mae": 9.863774739583333,
+      "out": 43590,
+      "alpha": 60104
+    },
+    "nativeCoordinatesOriginalWarp": {
+      "mae": 4.9479166666666665e-05,
+      "out": 0,
+      "alpha": 9
+    }
+  },
+  {
+    "name": "Rovastar - VooV's Light Pattern",
+    "sha256": "93b529c002b13b56496b4ae9425385744c7b813c48a705569926dbd73ee291dc",
+    "frame": 90,
+    "textureSHA256": "3b79bb54f4f854d8d329415227a7b321e6715cc3e32434e4d46723e40d0c559f",
+    "priorMeshTexels": {
+      "max": 1266.3364840157262,
+      "median": 571.454771780413,
+      "overOne": 825,
+      "nonfinite": 0
+    },
+    "meshTexels": {
+      "max": 1266.3364840157262,
+      "median": 571.454771780413,
+      "overOne": 825,
+      "nonfinite": 0
+    },
+    "plainSample": {
+      "mae": 3.6620247395833334,
+      "out": 6082,
+      "max": 46,
+      "alpha": 215606
+    },
+    "nativeCoordinatesPlainSample": {
+      "mae": 0,
+      "out": 0,
+      "max": 0,
+      "alpha": 0
+    },
+    "priorOriginalWarp": {
+      "mae": 3.3912942708333333,
+      "out": 5272,
+      "alpha": 215606
+    },
+    "originalWarp": {
+      "mae": 3.3912942708333333,
+      "out": 5272,
+      "alpha": 215606
+    },
+    "nativeCoordinatesOriginalWarp": {
+      "mae": 0,
+      "out": 0,
+      "alpha": 0
+    }
+  },
+  {
+    "name": "Rovastar - VooV's Movement (After Dark Mix)",
+    "sha256": "84c038d9509c1b6f7762e723e5c3055e507e70cea5b4359cf6db413eb53700fc",
+    "frame": 90,
+    "textureSHA256": "1fe2b2b37179cb7af7a37fa912f0cdc1cb946250a934b91fdf3bc329a26f8f8f",
+    "priorMeshTexels": {
+      "max": 63.77811813149567,
+      "median": 11.247130990454735,
+      "overOne": 819,
+      "nonfinite": 0
+    },
+    "meshTexels": {
+      "max": 63.77811813149567,
+      "median": 11.247130990454735,
+      "overOne": 819,
+      "nonfinite": 0
+    },
+    "plainSample": {
+      "mae": 19.020282552083334,
+      "out": 76586,
+      "max": 250,
+      "alpha": 193570
+    },
+    "nativeCoordinatesPlainSample": {
+      "mae": 9.244791666666666e-05,
+      "out": 0,
+      "max": 1,
+      "alpha": 13
+    },
+    "priorOriginalWarp": {
+      "mae": 19.020282552083334,
+      "out": 76586,
+      "alpha": 193570
+    },
+    "originalWarp": {
+      "mae": 19.020282552083334,
+      "out": 76586,
+      "alpha": 193570
+    },
+    "nativeCoordinatesOriginalWarp": {
+      "mae": 9.244791666666666e-05,
+      "out": 0,
+      "alpha": 13
+    }
+  },
+  {
+    "name": "Rozzor & Esotic - Pixie Party Light (With Liquid Refreshment Mix)",
+    "sha256": "787f68b64fe6519a2780d54072bece61924b2031f40bd366160300e9d6e6538f",
+    "frame": 60,
+    "textureSHA256": "718f3b42b04059e40ea5b3bcd85f442d3e2df166c02048725cff7d8fe579bc59",
+    "priorMeshTexels": {
+      "max": 115.0503691061229,
+      "median": 115.05032842813695,
+      "overOne": 825,
+      "nonfinite": 0
+    },
+    "meshTexels": {
+      "max": 115.0503691061229,
+      "median": 115.05032842813695,
+      "overOne": 825,
+      "nonfinite": 0
+    },
+    "plainSample": {
+      "mae": 4.557013020833334,
+      "out": 2208,
+      "max": 135,
+      "alpha": 161372
+    },
+    "nativeCoordinatesPlainSample": {
+      "mae": 0,
+      "out": 0,
+      "max": 0,
+      "alpha": 0
+    },
+    "priorOriginalWarp": {
+      "mae": 4.09806640625,
+      "out": 1456,
+      "alpha": 161372
+    },
+    "originalWarp": {
+      "mae": 4.09806640625,
+      "out": 1456,
+      "alpha": 161372
+    },
+    "nativeCoordinatesOriginalWarp": {
+      "mae": 0,
+      "out": 0,
+      "alpha": 0
+    }
+  }
+]
