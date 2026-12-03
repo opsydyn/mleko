@@ -452,3 +452,26 @@ it("uses projectM's mesh row positions before running per-pixel equations", () =
     storage[warpVertexStart + (row * 33 + 16) * warpVertexStride + 11];
   expect([translationX(12), translationX(13), translationX(14)]).toEqual([0.25, 0, 0]);
 });
+
+it("lowers row-major matrix initialization and vector multiplication", () => {
+  const result = translateShader("shader_body { float2x2 r={1,2,3,4}; ret.xy=mul(uv,r); }");
+  expect(result.body).toContain("transpose(mat2x2f(");
+  expect(result.body).toContain("m_uv * m_r");
+});
+it("preserves conditional scope and rejects escaped locals", () => {
+  const result = translateShader("shader_body { if(q1==1){float z=2;ret*=z;} else {ret=0;} }");
+  expect(result.body).toContain("if (m_q1 == 1)");
+  expect(() => translateShader("shader_body {{float z=2;}ret=z;}")).toThrow(
+    "Unsupported shader symbol z",
+  );
+});
+
+it("rejects orphan branches, incomplete matrices and mixed matrix arithmetic", () => {
+  for (const body of [
+    "else {ret=1;}",
+    "float2x2 m={1,2,3}; ret=1;",
+    "float2x2 m={1,2,3,4}; ret=mul(1,m);",
+    "float2x2 m={1,2,3,4}; ret=m+1;",
+  ])
+    expect(() => translateShader("shader_body {" + body + "}")).toThrow();
+});

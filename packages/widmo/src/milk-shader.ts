@@ -4,6 +4,7 @@ import { resolveExpression, truncate } from "./shader-width";
 const types = { float: "f32", float1: "f32", float2: "vec2f", float3: "vec3f", float4: "vec4f" };
 const functions: Readonly<Record<string, string>> = {
   ...types,
+  mul: "mul",
   lerp: "mix",
   frac: "fract",
   GetPixel: "sampleMain",
@@ -46,7 +47,7 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
       else throw new Error("Unsupported shader declaration " + entry.trim().slice(0, 64));
     }
   }
-  if (/[{}]/.test(body)) throw new Error("Unsupported nested shader block or initializer");
+
   let usesNoise = false;
   let imageUrl: string | undefined;
   const locals = new Set([
@@ -69,8 +70,25 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
   ]);
   const output: string[] = [];
   let writes = false;
-  const bodyStatements = body.split(";");
-  if (bodyStatements.pop()?.trim()) throw new Error("Expected shader statement terminator");
+  // Matrix braces delimit four row-major elements. Other braces delimit lexical scopes.
+  const program = body.replace(
+    /\bfloat2x2\s+([A-Za-z_]\w*)\s*=\s*\{([^{};]*)\}\s*;/g,
+    (_, name: string, entries: string) => "float2x2 " + name + "=float2x2(" + entries + ");",
+  );
+  const bodyStatements: string[] = [];
+  let start = 0;
+  for (const match of program.matchAll(/[;{}]/g)) {
+    const text = program.slice(start, match.index).trim();
+    start = match.index + 1;
+    if (match[0] === "}") {
+      if (text) throw new Error("Expected shader statement terminator");
+      bodyStatements.push("}");
+    } else bodyStatements.push(text + (match[0] === "{" ? "{" : ""));
+  }
+  if (program.slice(start).trim()) throw new Error("Expected shader statement terminator");
+  const matrices = new Set<string>();
+  const scopes: { names: string[]; conditional: boolean }[] = [];
+  let allowElse = false;
   const statements = [...globals, ...bodyStatements].flatMap((statement) => {
     const list = /^(float[1-4]?)\s+([A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)+)$/.exec(statement.trim());
     return list ? list[2]!.split(",").map((name) => list[1] + " " + name.trim()) : [statement];
@@ -79,17 +97,55 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
   for (let s of statements) {
     s = s.trim();
     if (!s) continue;
-    const decl = /^(float[1234]?)\s+([A-Za-z_]\w*)\s*(.*)$/s.exec(s);
+    const followsIf = allowElse;
+    allowElse = false;
+    if (s === "}") {
+      const scope = scopes.pop();
+      if (!scope) throw new Error("Unexpected closing shader brace");
+      allowElse = scope.conditional;
+      for (const name of scope.names) {
+        locals.delete(name);
+        widths.delete(name);
+        matrices.delete(name);
+      }
+      output.push("}");
+      continue;
+    }
+    if (s.endsWith("{")) {
+      const header = s.slice(0, -1).trim();
+      if (/^else\b/.test(header) && !followsIf) throw new Error("Unexpected shader else");
+      if (!header || header === "else") output.push(header + "{");
+      else {
+        const condition = /^(if|else\s+if)\s*\((.*)\)$/s.exec(header);
+        if (!condition) throw new Error("Unsupported shader block " + header.slice(0, 64));
+        const comparison = /^(.+?)\s*(==|!=|<=|>=|<|>)\s*(.+)$/s.exec(condition[2]!);
+        if (!comparison) throw new Error("Expected scalar shader comparison");
+        const left = expression(comparison[1]!),
+          right = expression(comparison[3]!);
+        if (left.width !== 1 || right.width !== 1)
+          throw new Error("Expected scalar shader comparison");
+        output.push(
+          condition[1] + " (" + left.code + " " + comparison[2] + " " + right.code + ") {",
+        );
+      }
+      scopes.push({ names: [], conditional: /\bif\s*\(/.test(header) });
+      continue;
+    }
+    const decl = /^(float2x2|float[1234]?)\s+([A-Za-z_]\w*)\s*(.*)$/s.exec(s);
     let prefix = "";
     let width = 0;
     let mask = "";
+    let matrix = false;
     if (decl) {
       const [, t, name, rest] = decl;
       if (locals.has(name!)) throw new Error("Duplicate shader variable " + name);
       locals.add(name!);
-      width = Number(t!.slice(5)) || 1;
+      scopes.at(-1)?.names.push(name!);
+      matrix = t === "float2x2";
+      if (matrix) matrices.add(name!);
+      width = matrix ? 4 : Number(t!.slice(5)) || 1;
       widths.set(name!, width);
-      prefix = "var m_" + name + ":" + types[t as keyof typeof types];
+      prefix = "var m_" + name + ":" + (matrix ? "mat2x2f" : types[t as keyof typeof types]);
       s = rest!.trim();
       if (!s) {
         output.push(prefix + ";");
@@ -97,8 +153,11 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
       }
     } else {
       const assign = /^([A-Za-z_]\w*)\s*(?:\.\s*([A-Za-z_]+))?\s*(.*)$/s.exec(s);
+      if (/^(for|while)\s*\(/.test(s)) throw new Error("Unsupported shader loop");
       if (!assign || !locals.has(assign[1]!))
         throw new Error("Unsupported shader statement " + s.slice(0, 64));
+      matrix = matrices.has(assign[1]!);
+      if (matrix && assign[2]) throw new Error("Unsupported matrix write mask");
       prefix = "m_" + assign[1];
       writes ||= assign[1] === "ret";
       width = widths.get(assign[1]!) ?? 0;
@@ -119,8 +178,26 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
     }
     const op = /^([+\-*/]?=)\s*(.+)$/s.exec(s);
     if (!op) throw new Error("Expected shader assignment");
+    const value = expression(op[2]!, width);
+    if (Boolean(value.matrix) !== matrix || (matrix && op[1] !== "="))
+      throw new Error("Incompatible matrix assignment");
+    let rhs = truncate(value, width);
+    if (width > 1 && !matrix && mask.length === 0 && op[1] === "=")
+      rhs = "vec" + width + "f(" + rhs + ")";
+    if (mask.length > 1) {
+      // Evaluate the RHS once before any destination lane changes (e.g. ret.yx=ret.xy).
+      const temp = "rhs" + output.length;
+      output.push("let " + temp + "=vec" + mask.length + "f(" + rhs + ");");
+      [...mask].forEach((lane, i) =>
+        output.push(prefix + "." + lane + " " + op[1] + " " + temp + "." + "xyzw"[i] + ";"),
+      );
+    } else {
+      output.push(prefix + (mask ? "." + mask : "") + " " + op[1] + " " + rhs + ";");
+    }
+  }
+  function expression(source: string, width = 1) {
     // HLSL's tex2D returns float4; colour calculations in these shader bodies consume its RGB.
-    const expr = op[2]!
+    const expr = source
       .replace(/\btex2d(?=\s*\()/g, "tex2D")
       .replace(/\btex2D\s*\(\s*sampler_main\s*,/g, "GetMain(")
       .replace(/(GetMain\s*\([^()]*\))\.(?:xyz|rgb)\b/g, "$1");
@@ -188,26 +265,15 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
       }
       if (t === "." || /^[()+*/,-]$/.test(t)) return t;
       if (tokens[i - 1] === "." && /^(?:[xyzw]{1,4}|[rgba]{1,4})$/.test(t)) return t;
+      if (t === "float2x2" && tokens[i + 1] === "(") return "matrix2";
       if (tokens[i + 1] === "(" && Object.hasOwn(functions, t) && t !== "tex2D")
         return functions[t]!;
       if (locals.has(t) && tokens[i + 1] !== "(") return "m_" + t;
       throw new Error("Unsupported shader symbol " + t);
     }
-    const value = resolveExpression(translated, widths);
-    let expression = truncate(value, width);
-    if (width > 1 && mask.length === 0 && op[1] === "=")
-      expression = "vec" + width + "f(" + expression + ")";
-    if (mask.length > 1) {
-      // Evaluate the RHS once before any destination lane changes (e.g. ret.yx=ret.xy).
-      const temp = "rhs" + output.length;
-      output.push("let " + temp + "=vec" + mask.length + "f(" + expression + ");");
-      [...mask].forEach((lane, i) =>
-        output.push(prefix + "." + lane + " " + op[1] + " " + temp + "." + "xyzw"[i] + ";"),
-      );
-    } else {
-      output.push(prefix + (mask ? "." + mask : "") + " " + op[1] + " " + expression + ";");
-    }
+    return resolveExpression(translated, widths, matrices);
   }
+  if (scopes.length) throw new Error("Unclosed shader scope");
   if (!writes) throw new Error("Shader must assign ret");
   const code = output.join("\n");
   const blurLevels = [1, 2, 3].filter((level) => code.includes("sampleBlur" + level + " ("));

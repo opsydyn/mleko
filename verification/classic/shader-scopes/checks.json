@@ -1,0 +1,15 @@
+{
+  "baseline": "8aa0e5e",
+  "unitTestsPassed": 399,
+  "hardwareBrowser": {
+    "startTime": "2026-12-03T13:53:07.930Z",
+    "duration": 83429.673,
+    "expected": 58,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "identicalPreviouslyImportedStageShaders": 311,
+  "nativeReferenceSha256": "c2860df849360675452ce6388002bd11e751d5dda49f63a33627ab02d1f496d5",
+  "fixtureSha256": "1aaba4cf1a217e8fcb7c0053701753b65272f7a41879edfd3577c090a1726134"
+}

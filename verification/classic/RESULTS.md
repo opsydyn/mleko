@@ -1,6 +1,8 @@
 # Original MilkDrop preset compatibility
 
-The frame-120 traceback in *tiling the tube* located two one-level red errors in earlier warp draws. Correcting inverse zoom cleared all 92 outliers and kept frames 39 and 60 clear. All 311 importable originals were replayed. Across 552 originals the ledger now records **169 five-checkpoint matches, 142 visual divergences and 241 import errors**. Six originals gained a full match. [Frame-120 evidence](tiling-frame-120/RESULTS.md) · [Current corpus ledger](tiling-frame-120/corpus.json) · [Frame-39 traceback](tiling-frame-39/RESULTS.md)
+The shader translator now imports two more originals with scoped statements or row-major matrix initializers. Both render in hardware and diverge from projectM at one or more checkpoints. Across 552 originals the ledger records **169 five-checkpoint matches, 144 visual divergences and 239 import errors**. [Shader batch and checkpoints](shader-scopes/RESULTS.md) · [Current corpus ledger](shader-scopes/corpus.json)
+
+The frame-120 traceback in *tiling the tube* located two one-level red errors in earlier warp draws. Correcting inverse zoom cleared all 92 outliers and kept frames 39 and 60 clear. All 311 importable originals were replayed. Across 552 originals the frame-120 ledger recorded **169 five-checkpoint matches, 142 visual divergences and 241 import errors**. Six originals gained a full match. [Frame-120 evidence](tiling-frame-120/RESULTS.md) · [Frame-120 corpus ledger](tiling-frame-120/corpus.json) · [Frame-39 traceback](tiling-frame-39/RESULTS.md)
 
 The [sampler-coordinate follow-up](sampler-coordinates/RESULTS.md) measures the final two GPU preparation failures. An earlier collection comparison covers [scalar assignments and mixed-width interpolation](shader-conversions/RESULTS.md).
 

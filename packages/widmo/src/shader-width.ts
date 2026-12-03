@@ -3,6 +3,7 @@
 interface Value {
   readonly code: string;
   readonly width: number;
+  readonly matrix?: boolean;
 }
 
 export function truncate(value: Value, width: number): string {
@@ -21,6 +22,7 @@ const uniformWidths = new Map([
 export function resolveExpression(
   tokens: readonly string[],
   variables: ReadonlyMap<string, number>,
+  matrices: ReadonlySet<string>,
 ): Value {
   let index = 0;
   function call(name: string): Value {
@@ -32,6 +34,27 @@ export function resolveExpression(
       if (tokens[index] === ")") throw new Error("Expected shader argument");
     }
     close();
+    if (name === "matrix2") {
+      if (args.length !== 4 || args.some((a) => a.width !== 1))
+        throw new Error("Expected four scalar matrix elements");
+      return {
+        code: "transpose(mat2x2f(" + args.map((a) => a.code).join(",") + "))",
+        width: 4,
+        matrix: true,
+      };
+    }
+    if (name === "mul") {
+      const [a, b] = args;
+      if (
+        args.length !== 2 ||
+        !a ||
+        !b ||
+        !((a.width === 2 && b.matrix) || (a.matrix && b.width === 2))
+      )
+        throw new Error("Unsupported shader matrix product");
+      return { code: "(" + a.code + " * " + b.code + ")", width: 2 };
+    }
+    if (args.some((a) => a.matrix)) throw new Error("Unsupported matrix argument");
     if (name === "lum") {
       const input = args[0];
       if (!input || args.length !== 1) throw new Error("lum expects one shader argument");
@@ -75,21 +98,26 @@ export function resolveExpression(
       throw new Error("Expected shader operand");
     if (token === "-" || token === "+") {
       const value = operand();
-      return { code: token + " " + value.code, width: value.width };
+      return { ...value, code: token + " " + value.code };
     }
     let value: Value;
     if (token === "(") {
       const inner = expression();
       close();
-      value = { code: "( " + inner.code + " )", width: inner.width };
+      value = { ...inner, code: "( " + inner.code + " )" };
     } else if (tokens[index] === "(") {
       index++;
       value = call(token);
     } else {
       const name = token.startsWith("m_") ? token.slice(2) : "";
-      value = { code: token, width: variables.get(name) ?? uniformWidths.get(name) ?? 1 };
+      value = {
+        matrix: matrices.has(name),
+        code: token,
+        width: variables.get(name) ?? uniformWidths.get(name) ?? 1,
+      };
     }
     while (tokens[index] === ".") {
+      if (value.matrix) throw new Error("Unsupported matrix swizzle");
       const mask = tokens[index + 1];
       if (!mask || !/^(?:[xyzw]{1,4}|[rgba]{1,4})$/.test(mask))
         throw new Error("Invalid shader swizzle");
@@ -111,6 +139,7 @@ export function resolveExpression(
       if (precedence < minPrecedence) break;
       index++;
       const right = expression(precedence + 1);
+      if (left.matrix || right.matrix) throw new Error("Use mul for a matrix product");
       // HLSL keeps the common leading lanes of two vectors. A scalar spans all lanes.
       const width =
         left.width === 1 || right.width === 1
