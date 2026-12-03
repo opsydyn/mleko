@@ -332,8 +332,10 @@ function program(h: View, desk: DjDeskProps) {
           h.button
             .id("disco-enter")
             .class("dj-button")
+            .attr("aria-label", "Disco mode")
+            .attr("title", "Disco mode")
             .on("click", Message.EnterDisco())
-            .children(Icon(h, "disco"), "Disco mode"),
+            .children(Icon(h, "disco")),
           h.button
             .class("dj-fullscreen")
             .attr("aria-label", "Fullscreen program")
