@@ -1,0 +1,172 @@
+[
+  {
+    "name": "PieturP - IT_MIGHT_BE_EVIL_phat_remix",
+    "sha256": "97c3bba2c756bece39f146e38b6bc62f0964e392847f3f31e56c22c02b82099f",
+    "frame": 90,
+    "register": "q3",
+    "nativeTraceSHA256": "6c3c9607d0ff019a866d23741868cde6d24bd040e7a8d40b54991029893ac2e5",
+    "maxPriorRegisterError": 1.4085374072310515,
+    "maxCorrectedRegisterError": 0.0,
+    "framesWithUnequalBandsBefore": 119,
+    "framesWithUnequalBandsAfter": 0,
+    "priorMeshTexels": {
+      "max": 26.251528493498203,
+      "median": 16.11456763230083,
+      "overOne": 825,
+      "nonfinite": 0
+    },
+    "meshTexels": {
+      "max": 8.996945507103541e-05,
+      "median": 3.5762786865234375e-05,
+      "overOne": 0,
+      "nonfinite": 0
+    },
+    "priorWarp": {
+      "mae": 28.76644921875,
+      "out": 99022,
+      "alpha": 127832
+    },
+    "warp": {
+      "mae": 9.635416666666667e-05,
+      "out": 0,
+      "alpha": 21
+    },
+    "fixedTextureSHA256": "5976ad27e3e2d2bd61dd48ec192eb2dc2b4bff18fd8d1b4d42246d46d31d74b8"
+  },
+  {
+    "name": "Rovastar & Aderrasi - Airs Of Change",
+    "sha256": "3ab9e989cd7f65bad92a82ba30383fc59eb1bbfa7299b818b1b7df28f5734c49",
+    "frame": 90,
+    "register": "q8",
+    "nativeTraceSHA256": "b89e2d1c4b998dba8c7c35eca1bccb477962bb16e8a4bc1f9ebdaf1fcf830215",
+    "maxPriorRegisterError": 3.253076130640693,
+    "maxCorrectedRegisterError": 1.1641532182693481e-10,
+    "framesWithUnequalBandsBefore": 119,
+    "framesWithUnequalBandsAfter": 0,
+    "priorMeshTexels": {
+      "max": 218297062.9916519,
+      "median": 6.925328445074582,
+      "overOne": 721,
+      "nonfinite": 0
+    },
+    "meshTexels": {
+      "max": 493.7203313871123,
+      "median": 5.9604644775390625e-06,
+      "overOne": 4,
+      "nonfinite": 0
+    },
+    "priorWarp": {
+      "mae": 8.615329427083333,
+      "out": 40488,
+      "alpha": 49208
+    },
+    "warp": {
+      "mae": 3.125e-05,
+      "out": 0,
+      "alpha": 5
+    },
+    "fixedTextureSHA256": "3a7dc0d44f2bc501063044d439494ee0b3e5f67c76da25628dba414f5651d46a"
+  },
+  {
+    "name": "Rovastar - Destiny Star (Starbrust Mix)",
+    "sha256": "b1fc5796249dde8f46aa75fc61feea30331df5f7fd05d17aa478de44fe8c5328",
+    "frame": 90,
+    "register": "q8",
+    "nativeTraceSHA256": "43c8ff71d16775ffa984fe0b9c648b189192e1bfbc2e12fa434402af6b097909",
+    "maxPriorRegisterError": 5.327926862053573,
+    "maxCorrectedRegisterError": 2.3283064365386963e-10,
+    "framesWithUnequalBandsBefore": 119,
+    "framesWithUnequalBandsAfter": 0,
+    "priorMeshTexels": {
+      "max": 18.266445822220167,
+      "median": 6.006247859483136,
+      "overOne": 810,
+      "nonfinite": 0
+    },
+    "meshTexels": {
+      "max": 0.0003281526667420436,
+      "median": 7.152557373046875e-05,
+      "overOne": 0,
+      "nonfinite": 0
+    },
+    "priorWarp": {
+      "mae": 18.387630208333334,
+      "out": 108598,
+      "alpha": 236711
+    },
+    "warp": {
+      "mae": 0.0006822916666666667,
+      "out": 0,
+      "alpha": 111
+    },
+    "fixedTextureSHA256": "fb5385fef7727b9e19512f62d425ca81b4730a36f73eb407549faab4ba750344"
+  },
+  {
+    "name": "Rovastar - Torrid Tales",
+    "sha256": "d153a58421458efdddf34b397a0c647aff50933c248ced851d639413663b26d6",
+    "frame": 90,
+    "register": "q8",
+    "nativeTraceSHA256": "d944c7910b80a1c4ab82680ab464261a21a87bc92d8b2f32e7f91a77c9b0c7ab",
+    "maxPriorRegisterError": 1.181043293705443,
+    "maxCorrectedRegisterError": 5.820766091346741e-11,
+    "framesWithUnequalBandsBefore": 119,
+    "framesWithUnequalBandsAfter": 0,
+    "priorMeshTexels": {
+      "max": 8.07642376340552,
+      "median": 5.015674251490833,
+      "overOne": 822,
+      "nonfinite": 0
+    },
+    "meshTexels": {
+      "max": 0.0005844903312745696,
+      "median": 5.7220458984375e-05,
+      "overOne": 0,
+      "nonfinite": 0
+    },
+    "priorWarp": {
+      "mae": 9.863774739583333,
+      "out": 43590,
+      "alpha": 60104
+    },
+    "warp": {
+      "mae": 0.00022526041666666666,
+      "out": 0,
+      "alpha": 50
+    },
+    "fixedTextureSHA256": "37e749fe94ced50dbc2d7fb89c0635466f0c21d39b28337d7a9069d686eca1d3"
+  },
+  {
+    "name": "Rovastar - VooV's Light Pattern",
+    "sha256": "93b529c002b13b56496b4ae9425385744c7b813c48a705569926dbd73ee291dc",
+    "frame": 90,
+    "register": "q8",
+    "nativeTraceSHA256": "49aea0d9fa5306327e3cdf6c72eb958e24cb87ffd65ab77dcd764caa537eb293",
+    "maxPriorRegisterError": 0.5905216468527215,
+    "maxCorrectedRegisterError": 2.9103830456733704e-11,
+    "framesWithUnequalBandsBefore": 119,
+    "framesWithUnequalBandsAfter": 0,
+    "priorMeshTexels": {
+      "max": 1266.3364840157262,
+      "median": 571.454771780413,
+      "overOne": 825,
+      "nonfinite": 0
+    },
+    "meshTexels": {
+      "max": 0.0003579773784470264,
+      "median": 1.9073486328125e-05,
+      "overOne": 0,
+      "nonfinite": 0
+    },
+    "priorWarp": {
+      "mae": 3.3912942708333333,
+      "out": 5272,
+      "alpha": 215606
+    },
+    "warp": {
+      "mae": 4.6875e-05,
+      "out": 0,
+      "alpha": 21
+    },
+    "fixedTextureSHA256": "3b79bb54f4f854d8d329415227a7b321e6715cc3e32434e4d46723e40d0c559f"
+  }
+]

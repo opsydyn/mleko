@@ -28,11 +28,12 @@ it("keeps both 512-bin spectra distinct and locates a tone above the band-summar
 it("retains native band precision when the treble band is weak", () => {
   const pcm = new Float32Array(1600),
     a = createAnalysis();
-  for (let frame = 0; frame < 30; frame++) {
+  for (let frame = 0; frame <= 78; frame++) {
     fillFixture(frame, pcm);
     const bands = a.update(pcm, frame).immediate;
     if (frame === 0) expect(bands[0]).toBeCloseTo(19.486818313599, 5);
-    // The fixture's treble comes from FFT leakage here. Compare relative error across math libraries.
-    if (frame === 29) expect(Math.abs(bands[2]! / 2.0350110530853 - 1)).toBeLessThan(1e-4);
+    // Native frame 30 measures weak FFT leakage; frame 79 contains the transient before silence.
+    if (frame === 29) expect(bands[2]).toBe(2.035011053085327);
+    if (frame === 78) expect(bands[2]).toBe(238.8363037109375);
   }
 });

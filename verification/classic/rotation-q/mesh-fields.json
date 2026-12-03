@@ -1,0 +1,92 @@
+[
+  {
+    "name": "PieturP - IT_MIGHT_BE_EVIL_phat_remix",
+    "sha256": "97c3bba2c756bece39f146e38b6bc62f0964e392847f3f31e56c22c02b82099f",
+    "frame": 90,
+    "peaks": {
+      "zoom": 0,
+      "zoomExponentPower": 0,
+      "centerX": 0,
+      "centerY": 0,
+      "inverseStretchX": 0,
+      "inverseStretchY": 0,
+      "warpAmplitude": 0,
+      "rotationCosine": 0,
+      "rotationSine": 0,
+      "translationX": 0,
+      "translationY": 0
+    }
+  },
+  {
+    "name": "Rovastar & Aderrasi - Airs Of Change",
+    "sha256": "3ab9e989cd7f65bad92a82ba30383fc59eb1bbfa7299b818b1b7df28f5734c49",
+    "frame": 90,
+    "peaks": {
+      "zoom": 1.1920928955078125e-7,
+      "zoomExponentPower": 0,
+      "centerX": 0,
+      "centerY": 0,
+      "inverseStretchX": 0,
+      "inverseStretchY": 0,
+      "warpAmplitude": 0,
+      "rotationCosine": 0.000005245208740234375,
+      "rotationSine": 9.5367431640625e-7,
+      "translationX": 0.703125,
+      "translationY": 0.3203125
+    }
+  },
+  {
+    "name": "Rovastar - Destiny Star (Starbrust Mix)",
+    "sha256": "b1fc5796249dde8f46aa75fc61feea30331df5f7fd05d17aa478de44fe8c5328",
+    "frame": 90,
+    "peaks": {
+      "zoom": 0,
+      "zoomExponentPower": 2.384185791015625e-7,
+      "centerX": 0,
+      "centerY": 0,
+      "inverseStretchX": 0,
+      "inverseStretchY": 0,
+      "warpAmplitude": 0,
+      "rotationCosine": 5.960464477539063e-8,
+      "rotationSine": 3.46451997756958e-7,
+      "translationX": 0,
+      "translationY": 0
+    }
+  },
+  {
+    "name": "Rovastar - Torrid Tales",
+    "sha256": "d153a58421458efdddf34b397a0c647aff50933c248ced851d639413663b26d6",
+    "frame": 90,
+    "peaks": {
+      "zoom": 0,
+      "zoomExponentPower": 0,
+      "centerX": 0,
+      "centerY": 0,
+      "inverseStretchX": 0,
+      "inverseStretchY": 0,
+      "warpAmplitude": 0,
+      "rotationCosine": 0,
+      "rotationSine": 3.871973603963852e-7,
+      "translationX": 7.743947207927704e-7,
+      "translationY": 0
+    }
+  },
+  {
+    "name": "Rovastar - VooV's Light Pattern",
+    "sha256": "93b529c002b13b56496b4ae9425385744c7b813c48a705569926dbd73ee291dc",
+    "frame": 90,
+    "peaks": {
+      "zoom": 5.960464477539063e-8,
+      "zoomExponentPower": 0,
+      "centerX": 0,
+      "centerY": 0,
+      "inverseStretchX": 0,
+      "inverseStretchY": 0,
+      "warpAmplitude": 0,
+      "rotationCosine": 4.76837158203125e-7,
+      "rotationSine": 2.980232238769531e-7,
+      "translationX": 0,
+      "translationY": 0
+    }
+  }
+]

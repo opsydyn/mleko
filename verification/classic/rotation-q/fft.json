@@ -1,0 +1,19 @@
+{
+  "windowSHA256": "fe989826a6f7e944d4849456d79837bf3885375c3d2ae75b0bf4072e84bfebd2",
+  "differences": [
+    {
+      "index": 379,
+      "prior": 0.37692320346832275,
+      "native": 0.37692317366600037
+    },
+    {
+      "index": 469,
+      "prior": 0.00517427921295166,
+      "native": 0.0051742494106292725
+    }
+  ],
+  "windowCoefficientsCompared": 480,
+  "equalizationBinsCompared": 512,
+  "twiddleComponentsCompared": 20,
+  "stereoInputSamplesCompared": 138240
+}

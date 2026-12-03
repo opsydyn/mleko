@@ -1,6 +1,8 @@
 # Original MilkDrop preset compatibility
 
-Correcting the viewport aspect supplied to frame equations recovered seven five-checkpoint matches. The 28-original replay gained 29 passing checkpoints and lost zero. The corpus now has **320 matches, 91 rendered divergences and 141 import errors**. [Fixed-texture warp measurements](warp-aspect/RESULTS.md) · [Current corpus ledger](warp-aspect/corpus.json)
+Matching the fixed FFT window corrected all five controlled rotation mismatches. Four of the five originals pass every checkpoint. Replaying all 411 importable originals gained 46 passing checkpoints and lost 0. Across 552 originals, **342 match, 69 render with differences and 141 fail import**. [Frame Q traces and GPU evidence](rotation-q/RESULTS.md) · [Current corpus ledger](rotation-q/corpus.json)
+
+Correcting the viewport aspect supplied to frame equations recovered seven five-checkpoint matches. The 28-original replay gained 29 passing checkpoints and lost zero. The corpus now has **320 matches, 91 rendered divergences and 141 import errors**. [Fixed-texture warp measurements](warp-aspect/RESULTS.md) · [Aspect batch ledger](warp-aspect/corpus.json)
 
 Separating the frame and pixel EEL registers recovered seven of the 22 warp mismatches. All 411 importable originals were replayed at all five checkpoints. The change gained 25 passing checkpoints and lost zero. Across 552 originals, **313 match, 98 render with differences and 141 fail import**. [Warp controls and ordinary replay](warp-inputs/RESULTS.md) · [Pixel register batch ledger](warp-inputs/corpus.json)
 

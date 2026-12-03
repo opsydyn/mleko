@@ -1,0 +1,48 @@
+--- a/src/libprojectM/MilkdropPreset/MilkdropPreset.cpp
++++ b/src/libprojectM/MilkdropPreset/MilkdropPreset.cpp
+@@ -250,4 +250,19 @@
+     m_perPixelContext.LoadPerFrameQVariables(m_state, m_perFrameContext);
+ 
++    if (const char* path = std::getenv("WIDMO_Q_TRACE")) {
++        static FILE* out = std::fopen(path, "wb");
++        if (!out) std::abort();
++        const auto& f = m_perFrameContext;
++        const double inputs[] = {*f.frame, *f.time, *f.fps, *f.bass, *f.mid, *f.treb,
++                                 *f.bass_att, *f.mid_att, *f.treb_att};
++        std::fwrite(inputs, sizeof(double), 9, out);
++        for (int q = 0; q < 32; ++q) {
++            const double value = *f.q_vars[q];
++            std::fwrite(&value, sizeof(value), 1, out);
++        }
++        std::fflush(out);
++    }
++
++
+     // Clamp gamma and echo zoom values
+     *m_perFrameContext.gamma = std::max(0.0, std::min(8.0, *m_perFrameContext.gamma));
+--- a/src/libprojectM/Audio/MilkdropFFT.cpp
++++ b/src/libprojectM/Audio/MilkdropFFT.cpp
+@@ -29,4 +29,6 @@
+ 
+ #include "MilkdropFFT.hpp"
++#include <cstdio>
++#include <cstdlib>
+ 
+ namespace libprojectM {
+@@ -156,4 +158,16 @@
+     }
+ 
++    if (const char* path = std::getenv("WIDMO_FFT_TRACE")) {
++        static FILE* output = std::fopen(path, "wb");
++        static bool first = true;
++        if (!output) std::abort();
++        if (first) {
++            std::fwrite(m_envelope.data(), sizeof(float), m_envelope.size(), output);
++            std::fwrite(m_equalize.data(), sizeof(float), m_equalize.size(), output);
++            std::fwrite(m_cosSinTable.data(), sizeof(std::complex<float>), m_cosSinTable.size(), output);
++            first = false;
++        }
++        std::fwrite(waveformData.data(), sizeof(float), waveformData.size(), output);
++    }
+     // 1. Set up input to the FFT
+     std::vector<std::complex<float>> spectrumData(m_numFrequencies, std::complex<float>());

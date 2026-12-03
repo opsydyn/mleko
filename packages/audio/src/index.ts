@@ -1,3 +1,5 @@
+import { fftWindow } from "./fft-window";
+
 /** 48 kHz stereo PCM and 60 Hz fixed frames. Outputs are reused until the next update. */
 export interface Signals {
   readonly left: Float32Array;
@@ -78,17 +80,14 @@ function spectrumBands() {
   const real = new Float32Array(1024),
     imag = new Float32Array(1024),
     rev = new Uint16Array(1024);
-  const window = new Float32Array(480),
-    weight = new Float32Array(512);
+  const weight = new Float32Array(512);
   for (let i = 1; i < 1024; i++) rev[i] = (rev[i >> 1]! >> 1) | ((i & 1) << 9);
-  for (let i = 0; i < 480; i++)
-    window[i] = f(0.5 + 0.5 * f(Math.sin(f(i * f(f(1 / 480) * 2 * pi) - f(pi * 0.5)))));
   for (let i = 0; i < 512; i++) weight[i] = f(-0.02) * f(Math.log(1 - i / 512));
   return (wave: Float32Array, output: Float32Array) => {
     real.fill(0);
     imag.fill(0);
     for (let i = 0; i < 480; i++)
-      real[rev[i]!] = f(0.5 * (wave[i]! + wave[Math.max(0, i - 1)]!)) * window[i]!;
+      real[rev[i]!] = f(0.5 * (wave[i]! + wave[Math.max(0, i - 1)]!)) * fftWindow[i]!;
     for (let size = 2; size <= 1024; size *= 2) {
       const angle = f((-2 * pi) / size),
         cos = f(Math.cos(angle)),

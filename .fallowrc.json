@@ -4,6 +4,7 @@
     "verification/native/*.ts",
     "verification/classic/warp-inputs/capture.mjs",
     "verification/classic/warp-aspect/mesh.ts",
+    "verification/classic/rotation-q/*.ts",
     "verification/audio-sync/*.mjs",
     "verification/dj-mode/*.mjs",
     "verification/audio-sync/audio-tap.js",
