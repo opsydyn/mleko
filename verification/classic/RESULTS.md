@@ -1,6 +1,8 @@
 # Original MilkDrop preset compatibility
 
-Animated custom shapes admitted 20 originals. Fourteen match all five checkpoints. All 338 prior imports reproduced their earlier measurements. Across 552 originals, **235 match, 123 render with visual differences and 194 fail import**. [Shape controls and replay](animated-shapes/RESULTS.md) · [Current corpus ledger](animated-shapes/corpus.json)
+Shader tangent support cleared the first diagnostic for 21 originals. Three more render through frame 120. Across 552 originals, **235 match, 126 render with visual differences and 191 fail import**. [Tangent controls and checkpoints](shader-tan/RESULTS.md) · [Current corpus ledger](shader-tan/corpus.json)
+
+Animated custom shapes admitted 20 originals. Fourteen match all five checkpoints. All 338 prior imports reproduced their earlier measurements. Across 552 originals, **235 match, 123 render with visual differences and 194 fail import**. [Shape controls and replay](animated-shapes/RESULTS.md) · [Animated shapes ledger](animated-shapes/corpus.json)
 
 The feedback-alpha replay measured all 338 importable originals at all five checkpoints. That replay recorded **221 matches, 117 visual differences and 214 import errors**. All 178 earlier full matches were retained. One individual checkpoint regressed. [Replay and promotion evidence](feedback-alpha/RESULTS.md) · [Feedback-alpha corpus ledger](feedback-alpha/corpus.json)
 

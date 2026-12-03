@@ -13,3 +13,18 @@ it("matches clamp operand widths for scalar bounds, scalar values and vector lim
   expect(compile("clamp(0.5,0,1)")).toContain("clamp ( 0.5 , 0 , 1 )");
   expect(() => compile("clamp(ret,0)")).toThrow("clamp expects three shader arguments");
 });
+
+it("preserves tangent operand width in both shader stages", () => {
+  for (const stage of ["warp", "comp"] as const) {
+    const { body } = translateShader("shader_body { ret = float3(tan(q1),tan(uv)); }", stage);
+    expect(body).toMatch(/vec3f\s*\(\s*tan\s*\(/);
+    expect(body).toMatch(/tan\s*\(\s*m_uv\s*\)/);
+  }
+});
+
+it("rejects invalid tangent argument counts before GPU preparation", () => {
+  for (const args of ["", "uv,q1"])
+    expect(() => translateShader("shader_body { ret = tan(" + args + "); }")).toThrow(
+      "tan expects one scalar or vector argument",
+    );
+});

@@ -1,0 +1,160 @@
+[
+  {
+    "name": "Milkdrop-Original/Geiss + Flexi + Martin - disconnected.milk",
+    "sha256": "96b6a3ea82959f13c804b894e2512c0d078b77659324ef9963e4a14fd6af5bf9",
+    "priorDiagnostic": "Unsupported shader symbol tan",
+    "outcome": "import-error",
+    "nextDiagnostic": "Unsupported shader symbol roam_cos"
+  },
+  {
+    "name": "Milkdrop-Original/Geiss - Liquid Beats (janky ripple warp reflecto).milk",
+    "sha256": "99a47b241593b3779a03080bb957a3e441ac3e68b2777f0ce2bdd68cdd0bd616",
+    "priorDiagnostic": "Unsupported shader symbol tan",
+    "outcome": "diverged",
+    "passingFrames": [
+      1,
+      120
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/Goody + martin - crystal palace - Aqua Lumens.milk",
+    "sha256": "bc5536b1f6e1df923dbe12c74580f62e4b2ed5df3e4164e933bbd591d7846a5d",
+    "priorDiagnostic": "Unsupported shader symbol tan",
+    "outcome": "import-error",
+    "nextDiagnostic": "Unsupported shader symbol <"
+  },
+  {
+    "name": "Milkdrop-Original/Goody + martin - crystal palace - Ocular Anima.milk",
+    "sha256": "fa9e169483c8c32bf1e4c4b697ac198f38f81d0bd29ea9079ee4d93c549ef622",
+    "priorDiagnostic": "Unsupported shader symbol tan",
+    "outcome": "import-error",
+    "nextDiagnostic": "Unsupported shader symbol <"
+  },
+  {
+    "name": "Milkdrop-Original/martin - crystal palace.milk",
+    "sha256": "a4ac6d1ae2030cfd5ef77f7617781ce560bddd7dede48fb51dc495bb82917a6c",
+    "priorDiagnostic": "Unsupported shader symbol tan",
+    "outcome": "import-error",
+    "nextDiagnostic": "Unsupported shader symbol >"
+  },
+  {
+    "name": "Milkdrop-Original/martin - dark galaxy.milk",
+    "sha256": "199d60dab816ee3dbef431ad62c4512a5408228ba5f345ae21184a114551dfd2",
+    "priorDiagnostic": "Unsupported shader symbol tan",
+    "outcome": "import-error",
+    "nextDiagnostic": "Unsupported shader symbol roam_sin"
+  },
+  {
+    "name": "Milkdrop-Original/martin - disco mix 4.milk",
+    "sha256": "436bbba5398477e04555fea550d1148e8933fdc25b92d9e1d1a4b05dd573fe4c",
+    "priorDiagnostic": "Unsupported shader symbol tan",
+    "outcome": "import-error",
+    "nextDiagnostic": "Unsupported shader symbol roam_cos"
+  },
+  {
+    "name": "Milkdrop-Original/martin - dont drink and drive (police mix).milk",
+    "sha256": "72263b752ecf97b75b1e3640ae685f9eb6b0926edfa2b09a0ed2580a285e2f7c",
+    "priorDiagnostic": "Unsupported shader symbol tan",
+    "outcome": "import-error",
+    "nextDiagnostic": "Unsupported shader statement int anz = 4"
+  },
+  {
+    "name": "Milkdrop-Original/martin - fruit machine.milk",
+    "sha256": "323935343c1167c7d16cb39810dfa0435738493d602b54cf8e373ce87533ac1f",
+    "priorDiagnostic": "Unsupported shader symbol tan",
+    "outcome": "import-error",
+    "nextDiagnostic": "Duplicate shader variable uv2"
+  },
+  {
+    "name": "Milkdrop-Original/martin - golden mirror.milk",
+    "sha256": "2747737feb4e5cd7d9172443b317af484d6d4979c3afeaec2552d588676e88f5",
+    "priorDiagnostic": "Unsupported shader symbol tan",
+    "outcome": "import-error",
+    "nextDiagnostic": "Unsupported shader symbol >"
+  },
+  {
+    "name": "Milkdrop-Original/martin - hardcore mix 2.milk",
+    "sha256": "be795675564399b296f34becd0be9b100ad4d305aa88ba9121f6d608e0c6c214",
+    "priorDiagnostic": "Unsupported shader symbol tan",
+    "outcome": "import-error",
+    "nextDiagnostic": "Unsupported shader symbol _qa"
+  },
+  {
+    "name": "Milkdrop-Original/martin - liquid gold.milk",
+    "sha256": "c0732e6fd749b1c882109200bd2d284ce2ade9a644b8e53da23371f078ab4c31",
+    "priorDiagnostic": "Unsupported shader symbol tan",
+    "outcome": "import-error",
+    "nextDiagnostic": "Unsupported shader symbol _qa"
+  },
+  {
+    "name": "Milkdrop-Original/martin - pendulum in brass ps3.milk",
+    "sha256": "63be49bcfa5d33bcd674d017c35a9f0992a15d93b5af543c0dfaff3568e9b1be",
+    "priorDiagnostic": "Unsupported shader symbol tan",
+    "outcome": "import-error",
+    "nextDiagnostic": "Unsupported shader symbol sign"
+  },
+  {
+    "name": "Milkdrop-Original/martin - purple pulsator.milk",
+    "sha256": "483032b16917fcc1ad60fd5d6afbc9ce2e86d973142e9c8e39d03e12673753be",
+    "priorDiagnostic": "Unsupported shader symbol tan",
+    "outcome": "import-error",
+    "nextDiagnostic": "per_frame: Error: Unexpected equation token beat"
+  },
+  {
+    "name": "Milkdrop-Original/martin - satellite view.milk",
+    "sha256": "d77a19f01e9dfc7287e3bcce285d43c0f67be8015fb2e57882a1430dfa3f1afe",
+    "priorDiagnostic": "Unsupported shader symbol tan",
+    "outcome": "import-error",
+    "nextDiagnostic": "Unsupported shader symbol roam_sin"
+  },
+  {
+    "name": "Milkdrop-Original/martin - silversmith.milk",
+    "sha256": "fb8bcb84e861f721fd4399ac69c98c16584624791ff326940f1f72339be58332",
+    "priorDiagnostic": "Unsupported shader symbol tan",
+    "outcome": "diverged",
+    "passingFrames": [
+      1,
+      30
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/martin - soma in pink.milk",
+    "sha256": "b17a599cdcef562c78ebc22f2296bfdb6fab107000143a56f9dc5e4452890025",
+    "priorDiagnostic": "Unsupported shader symbol tan",
+    "outcome": "import-error",
+    "nextDiagnostic": "Undeclared texture sampler sampler_noise_hq"
+  },
+  {
+    "name": "Milkdrop-Original/martin - sparky caleidoscope.milk",
+    "sha256": "64f944e3688e8e3714b1ef904e91b8c301af7a85356d629db5d5ffaa3d217080",
+    "priorDiagnostic": "Unsupported shader symbol tan",
+    "outcome": "import-error",
+    "nextDiagnostic": "Unsupported shader symbol roam_cos"
+  },
+  {
+    "name": "Milkdrop-Original/martin - the forge of Isengard.milk",
+    "sha256": "1cf9b8733a73194a4e5449a3b7f483958746aca3fa7efd4daff5f7ec09c0b76c",
+    "priorDiagnostic": "Unsupported shader symbol tan",
+    "outcome": "import-error",
+    "nextDiagnostic": "Undeclared texture sampler sampler_noise_hq"
+  },
+  {
+    "name": "Milkdrop-Original/martin - unholy amulet.milk",
+    "sha256": "2aa98819f4e91b182ada944522564b065682f58a1a74bc5d45d978502254a8dd",
+    "priorDiagnostic": "Unsupported shader symbol tan",
+    "outcome": "diverged",
+    "passingFrames": [
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/martin - violet flash.milk",
+    "sha256": "d9394996510c036da17102b5d56f97ab75e7095f26154ee373fdfc549fc7c62e",
+    "priorDiagnostic": "Unsupported shader symbol tan",
+    "outcome": "import-error",
+    "nextDiagnostic": "Unsupported shader symbol _qa"
+  }
+]

@@ -57,6 +57,8 @@ export function resolveExpression(
       return { code: "((" + a.code + ") * (" + b.code + "))", width: 2 };
     }
     if (args.some((a) => a.matrix)) throw new Error("Unsupported matrix argument");
+    if (name === "tan" && args.length !== 1)
+      throw new Error("tan expects one scalar or vector argument");
     if (name === "lum") {
       const input = args[0];
       if (!input || args.length !== 1) throw new Error("lum expects one shader argument");
