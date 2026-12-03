@@ -1,0 +1,722 @@
+[
+  {
+    "name": "Bmelgren - Pentultimate Nerual Slipstream (Tweak 2)",
+    "sha256": "4f8a39599601489191297f306d8316e0edf8eaf2d3cd34c13b88839d93ca2c57",
+    "checkpoint": 90,
+    "ordinaryMaeBefore": 1.5625e-05,
+    "ordinaryMaeAfter": 1.5625e-05,
+    "matchedInputBefore": {
+      "warp": {
+        "peakMaeFrame": 9,
+        "peakMae": 0.00020182291666666667,
+        "firstFrameOutsideRgbLimits": null
+      },
+      "precomp": {
+        "peakMaeFrame": 67,
+        "peakMae": 0.0004557291666666667,
+        "firstFrameOutsideRgbLimits": null
+      }
+    },
+    "matchedInputAfter": {
+      "warp": {
+        "peakMaeFrame": 9,
+        "peakMae": 0.00020182291666666667,
+        "firstFrameOutsideRgbLimits": null
+      },
+      "precomp": {
+        "peakMaeFrame": 67,
+        "peakMae": 0.0004557291666666667,
+        "firstFrameOutsideRgbLimits": null
+      }
+    }
+  },
+  {
+    "name": "Eo.S. + Phat - chasers 19 Portal",
+    "sha256": "cc7deb1d94f7e24e157392f22da7ea72cc3eef0f8a936d5a6ba2e2053cca0326",
+    "checkpoint": 120,
+    "ordinaryMaeBefore": 1.4421315104166668,
+    "ordinaryMaeAfter": 1.4421315104166668,
+    "matchedInputBefore": {
+      "motion": {
+        "peakMaeFrame": 1,
+        "peakMae": 0.0,
+        "firstFrameOutsideRgbLimits": null
+      },
+      "warp": {
+        "peakMaeFrame": 106,
+        "peakMae": 1.953125e-05,
+        "firstFrameOutsideRgbLimits": null
+      },
+      "precomp": {
+        "peakMaeFrame": 112,
+        "peakMae": 0.8355520833333333,
+        "firstFrameOutsideRgbLimits": null
+      }
+    },
+    "matchedInputAfter": {
+      "motion": {
+        "peakMaeFrame": 1,
+        "peakMae": 0.0,
+        "firstFrameOutsideRgbLimits": null
+      },
+      "warp": {
+        "peakMaeFrame": 106,
+        "peakMae": 1.953125e-05,
+        "firstFrameOutsideRgbLimits": null
+      },
+      "precomp": {
+        "peakMaeFrame": 112,
+        "peakMae": 0.8355520833333333,
+        "firstFrameOutsideRgbLimits": null
+      }
+    }
+  },
+  {
+    "name": "Eo.S. - tumbler demon mix high fps Phat_edit",
+    "sha256": "8e1774d2f62b56b2c5fb9a8f2b611836b5f8b46f1f98709d2800d4457a42cd02",
+    "checkpoint": 30,
+    "ordinaryMaeBefore": 1.00705078125,
+    "ordinaryMaeAfter": 1.00705078125,
+    "matchedInputBefore": {
+      "motion": {
+        "peakMaeFrame": 1,
+        "peakMae": 0.0,
+        "firstFrameOutsideRgbLimits": null
+      },
+      "warp": {
+        "peakMaeFrame": 1,
+        "peakMae": 0.0,
+        "firstFrameOutsideRgbLimits": null
+      },
+      "precomp": {
+        "peakMaeFrame": 26,
+        "peakMae": 1.1146276041666667,
+        "firstFrameOutsideRgbLimits": 8
+      }
+    },
+    "matchedInputAfter": {
+      "motion": {
+        "peakMaeFrame": 1,
+        "peakMae": 0.0,
+        "firstFrameOutsideRgbLimits": null
+      },
+      "warp": {
+        "peakMaeFrame": 1,
+        "peakMae": 0.0,
+        "firstFrameOutsideRgbLimits": null
+      },
+      "precomp": {
+        "peakMaeFrame": 26,
+        "peakMae": 1.1146276041666667,
+        "firstFrameOutsideRgbLimits": 8
+      }
+    }
+  },
+  {
+    "name": "Flexi + fiShbRaiN - witchcraft [complex terraforming - fiddling twists in the fabric of space]",
+    "sha256": "d08d893d06f3334ff118707ba232ba0a9b497b26d06a3ae71fcb3a3da927182a",
+    "checkpoint": 120,
+    "ordinaryMaeBefore": 1.1697473958333333,
+    "ordinaryMaeAfter": 1.1697473958333333,
+    "matchedInputBefore": {
+      "warp": {
+        "peakMaeFrame": 53,
+        "peakMae": 0.0005546875,
+        "firstFrameOutsideRgbLimits": null
+      },
+      "precomp": {
+        "peakMaeFrame": 67,
+        "peakMae": 0.07054947916666666,
+        "firstFrameOutsideRgbLimits": null
+      }
+    },
+    "matchedInputAfter": {
+      "warp": {
+        "peakMaeFrame": 53,
+        "peakMae": 0.0005546875,
+        "firstFrameOutsideRgbLimits": null
+      },
+      "precomp": {
+        "peakMaeFrame": 67,
+        "peakMae": 0.07054947916666666,
+        "firstFrameOutsideRgbLimits": null
+      }
+    }
+  },
+  {
+    "name": "Flexi, martin + geiss - dedicated to the sherwin maxawow",
+    "sha256": "62decc547161dbd759c6a9f47a719bc3885c626ea743994610084100ee258b29",
+    "checkpoint": 90,
+    "ordinaryMaeBefore": 2.3907786458333335,
+    "ordinaryMaeAfter": 2.3907786458333335,
+    "matchedInputBefore": {
+      "warp": {
+        "peakMaeFrame": 79,
+        "peakMae": 0.15211588541666668,
+        "firstFrameOutsideRgbLimits": null
+      },
+      "precomp": {
+        "peakMaeFrame": 79,
+        "peakMae": 0.14816927083333334,
+        "firstFrameOutsideRgbLimits": null
+      }
+    },
+    "matchedInputAfter": {
+      "warp": {
+        "peakMaeFrame": 79,
+        "peakMae": 0.15211588541666668,
+        "firstFrameOutsideRgbLimits": null
+      },
+      "precomp": {
+        "peakMaeFrame": 79,
+        "peakMae": 0.14816927083333334,
+        "firstFrameOutsideRgbLimits": null
+      }
+    }
+  },
+  {
+    "name": "Goody - Aurora Totalis",
+    "sha256": "40fe064065971c10c6655f701c54741e97f85571e7214143498ad5ef39269245",
+    "checkpoint": 120,
+    "ordinaryMaeBefore": 26.897936197916668,
+    "ordinaryMaeAfter": 0.058208333333333334,
+    "matchedInputBefore": {
+      "motion": {
+        "peakMaeFrame": 80,
+        "peakMae": 2.2820716145833333,
+        "firstFrameOutsideRgbLimits": 80
+      },
+      "warp": {
+        "peakMaeFrame": 2,
+        "peakMae": 1.0794856770833334,
+        "firstFrameOutsideRgbLimits": null
+      },
+      "precomp": {
+        "peakMaeFrame": 2,
+        "peakMae": 1.0794856770833334,
+        "firstFrameOutsideRgbLimits": null
+      }
+    },
+    "matchedInputAfter": {
+      "motion": {
+        "peakMaeFrame": 80,
+        "peakMae": 2.2820716145833333,
+        "firstFrameOutsideRgbLimits": 80
+      },
+      "warp": {
+        "peakMaeFrame": 2,
+        "peakMae": 1.0794856770833334,
+        "firstFrameOutsideRgbLimits": null
+      },
+      "precomp": {
+        "peakMaeFrame": 2,
+        "peakMae": 1.0794856770833334,
+        "firstFrameOutsideRgbLimits": null
+      }
+    }
+  },
+  {
+    "name": "Goody - Need",
+    "sha256": "20c4d6bf71f4fc3c407a3b830010b9f595c667b0a7acab044229db76837d978c",
+    "checkpoint": 120,
+    "ordinaryMaeBefore": 9.396330729166667,
+    "ordinaryMaeAfter": 0.052083333333333336,
+    "matchedInputBefore": {
+      "warp": {
+        "peakMaeFrame": 35,
+        "peakMae": 0.00580859375,
+        "firstFrameOutsideRgbLimits": null
+      },
+      "precomp": {
+        "peakMaeFrame": 80,
+        "peakMae": 0.4908255208333333,
+        "firstFrameOutsideRgbLimits": null
+      }
+    },
+    "matchedInputAfter": {
+      "warp": {
+        "peakMaeFrame": 35,
+        "peakMae": 0.00580859375,
+        "firstFrameOutsideRgbLimits": null
+      },
+      "precomp": {
+        "peakMaeFrame": 35,
+        "peakMae": 0.005783854166666666,
+        "firstFrameOutsideRgbLimits": null
+      }
+    }
+  },
+  {
+    "name": "Goody - Need - Desire remix",
+    "sha256": "7c4127ab4980f2f8a8b247726bb5bffabe97c489d2bd325d6202b5534b232231",
+    "checkpoint": 120,
+    "ordinaryMaeBefore": 15.862743489583334,
+    "ordinaryMaeAfter": 0.03375911458333333,
+    "matchedInputBefore": {
+      "warp": {
+        "peakMaeFrame": 35,
+        "peakMae": 0.004658854166666667,
+        "firstFrameOutsideRgbLimits": null
+      },
+      "precomp": {
+        "peakMaeFrame": 80,
+        "peakMae": 0.504296875,
+        "firstFrameOutsideRgbLimits": null
+      }
+    },
+    "matchedInputAfter": {
+      "warp": {
+        "peakMaeFrame": 35,
+        "peakMae": 0.004658854166666667,
+        "firstFrameOutsideRgbLimits": null
+      },
+      "precomp": {
+        "peakMaeFrame": 35,
+        "peakMae": 0.004647135416666667,
+        "firstFrameOutsideRgbLimits": null
+      }
+    }
+  },
+  {
+    "name": "Goody - Need - Transcendance remix",
+    "sha256": "09c4f39229d55ab172d82b463e3047df70e11e3d606ab9afc90ba226e00e829a",
+    "checkpoint": 120,
+    "ordinaryMaeBefore": 6.09373046875,
+    "ordinaryMaeAfter": 0.0037513020833333335,
+    "matchedInputBefore": {
+      "warp": {
+        "peakMaeFrame": 35,
+        "peakMae": 0.00571484375,
+        "firstFrameOutsideRgbLimits": null
+      },
+      "precomp": {
+        "peakMaeFrame": 79,
+        "peakMae": 0.32795833333333335,
+        "firstFrameOutsideRgbLimits": null
+      }
+    },
+    "matchedInputAfter": {
+      "warp": {
+        "peakMaeFrame": 35,
+        "peakMae": 0.00571484375,
+        "firstFrameOutsideRgbLimits": null
+      },
+      "precomp": {
+        "peakMaeFrame": 35,
+        "peakMae": 0.0056927083333333335,
+        "firstFrameOutsideRgbLimits": null
+      }
+    }
+  },
+  {
+    "name": "Stahlregen & Aderrasi + Flexi + Rovastar - Fractal Twist (A feat. hexcollie)",
+    "sha256": "7135c9276fd3dfda17f2709aa29e8176a9bc1c84e9d5a7aef49ef0f0b2eb92a0",
+    "checkpoint": 60,
+    "ordinaryMaeBefore": 1.4029973958333333,
+    "ordinaryMaeAfter": 1.4029973958333333,
+    "matchedInputBefore": {
+      "warp": {
+        "peakMaeFrame": 57,
+        "peakMae": 0.10620052083333334,
+        "firstFrameOutsideRgbLimits": null
+      },
+      "precomp": {
+        "peakMaeFrame": 57,
+        "peakMae": 0.10444791666666667,
+        "firstFrameOutsideRgbLimits": null
+      }
+    },
+    "matchedInputAfter": {
+      "warp": {
+        "peakMaeFrame": 57,
+        "peakMae": 0.10620052083333334,
+        "firstFrameOutsideRgbLimits": null
+      },
+      "precomp": {
+        "peakMaeFrame": 57,
+        "peakMae": 0.10444791666666667,
+        "firstFrameOutsideRgbLimits": null
+      }
+    }
+  },
+  {
+    "name": "Stahlregen & Geiss + Rovastar + Illusion + Krash + Rozzor - Cyclopean Shift (Eyeless Mix)",
+    "sha256": "8c7863eb1f66b9d89ddc0267dad2ba84034935eb63b931bf7f2289d2e4918b2b",
+    "checkpoint": 30,
+    "ordinaryMaeBefore": 5.03439453125,
+    "ordinaryMaeAfter": 5.03439453125,
+    "matchedInputBefore": {
+      "motion": {
+        "peakMaeFrame": 2,
+        "peakMae": 0.31713411458333335,
+        "firstFrameOutsideRgbLimits": null
+      },
+      "warp": {
+        "peakMaeFrame": 12,
+        "peakMae": 0.6276901041666667,
+        "firstFrameOutsideRgbLimits": null
+      },
+      "precomp": {
+        "peakMaeFrame": 12,
+        "peakMae": 0.62286328125,
+        "firstFrameOutsideRgbLimits": null
+      }
+    },
+    "matchedInputAfter": {
+      "motion": {
+        "peakMaeFrame": 2,
+        "peakMae": 0.31713411458333335,
+        "firstFrameOutsideRgbLimits": null
+      },
+      "warp": {
+        "peakMaeFrame": 12,
+        "peakMae": 0.6276901041666667,
+        "firstFrameOutsideRgbLimits": null
+      },
+      "precomp": {
+        "peakMaeFrame": 12,
+        "peakMae": 0.62286328125,
+        "firstFrameOutsideRgbLimits": null
+      }
+    }
+  },
+  {
+    "name": "Unchained - In Memory Of Peg",
+    "sha256": "e904da134310f27dfc986ce608e3c4129f89bede8b396e814c17cb8dc17eaa2c",
+    "checkpoint": 120,
+    "ordinaryMaeBefore": 4.95121875,
+    "ordinaryMaeAfter": 4.95121875,
+    "matchedInputBefore": {
+      "motion": {
+        "peakMaeFrame": 2,
+        "peakMae": 1.2651770833333333,
+        "firstFrameOutsideRgbLimits": null
+      },
+      "warp": {
+        "peakMaeFrame": 2,
+        "peakMae": 1.0896953125,
+        "firstFrameOutsideRgbLimits": null
+      },
+      "precomp": {
+        "peakMaeFrame": 2,
+        "peakMae": 0.9878645833333334,
+        "firstFrameOutsideRgbLimits": null
+      }
+    },
+    "matchedInputAfter": {
+      "motion": {
+        "peakMaeFrame": 2,
+        "peakMae": 1.2651770833333333,
+        "firstFrameOutsideRgbLimits": null
+      },
+      "warp": {
+        "peakMaeFrame": 2,
+        "peakMae": 1.0896953125,
+        "firstFrameOutsideRgbLimits": null
+      },
+      "precomp": {
+        "peakMaeFrame": 2,
+        "peakMae": 0.9878645833333334,
+        "firstFrameOutsideRgbLimits": null
+      }
+    }
+  },
+  {
+    "name": "Unchained - Picture Of Poison",
+    "sha256": "a65ade5769b5c9b7408ff1effb1cef7ae0ce8ff8da03a03bdfc7a7a99a528bc8",
+    "checkpoint": 120,
+    "ordinaryMaeBefore": 4.095915364583333,
+    "ordinaryMaeAfter": 4.095915364583333,
+    "matchedInputBefore": {
+      "motion": {
+        "peakMaeFrame": 2,
+        "peakMae": 2.8314596354166666,
+        "firstFrameOutsideRgbLimits": 2
+      },
+      "warp": {
+        "peakMaeFrame": 115,
+        "peakMae": 2.0755611979166666,
+        "firstFrameOutsideRgbLimits": null
+      },
+      "precomp": {
+        "peakMaeFrame": 115,
+        "peakMae": 1.9812330729166667,
+        "firstFrameOutsideRgbLimits": null
+      }
+    },
+    "matchedInputAfter": {
+      "motion": {
+        "peakMaeFrame": 2,
+        "peakMae": 2.8314596354166666,
+        "firstFrameOutsideRgbLimits": 2
+      },
+      "warp": {
+        "peakMaeFrame": 115,
+        "peakMae": 2.0755611979166666,
+        "firstFrameOutsideRgbLimits": null
+      },
+      "precomp": {
+        "peakMaeFrame": 115,
+        "peakMae": 1.9812330729166667,
+        "firstFrameOutsideRgbLimits": null
+      }
+    }
+  },
+  {
+    "name": "Unchained - Quine",
+    "sha256": "cec57b50c731f4d7e4612c4c1429cc30cd3513b09f04e9b443ffb59174f1e2e8",
+    "checkpoint": 120,
+    "ordinaryMaeBefore": 7.4176640625,
+    "ordinaryMaeAfter": 7.4176640625,
+    "matchedInputBefore": {
+      "motion": {
+        "peakMaeFrame": 108,
+        "peakMae": 1.326890625,
+        "firstFrameOutsideRgbLimits": null
+      },
+      "warp": {
+        "peakMaeFrame": 109,
+        "peakMae": 1.4277291666666667,
+        "firstFrameOutsideRgbLimits": null
+      },
+      "precomp": {
+        "peakMaeFrame": 109,
+        "peakMae": 1.2890638020833334,
+        "firstFrameOutsideRgbLimits": null
+      }
+    },
+    "matchedInputAfter": {
+      "motion": {
+        "peakMaeFrame": 108,
+        "peakMae": 1.326890625,
+        "firstFrameOutsideRgbLimits": null
+      },
+      "warp": {
+        "peakMaeFrame": 109,
+        "peakMae": 1.4277291666666667,
+        "firstFrameOutsideRgbLimits": null
+      },
+      "precomp": {
+        "peakMaeFrame": 109,
+        "peakMae": 1.2890638020833334,
+        "firstFrameOutsideRgbLimits": null
+      }
+    }
+  },
+  {
+    "name": "fiShbRaiN - a quiet death",
+    "sha256": "e0fb5f3a96ccb88dff7d1c812ef9d64d7252da1d6b02053589dd23419c5e2551",
+    "checkpoint": 120,
+    "ordinaryMaeBefore": 0.72765234375,
+    "ordinaryMaeAfter": 0.72765234375,
+    "matchedInputBefore": {
+      "motion": {
+        "peakMaeFrame": 112,
+        "peakMae": 0.13292317708333334,
+        "firstFrameOutsideRgbLimits": null
+      },
+      "warp": {
+        "peakMaeFrame": 105,
+        "peakMae": 0.21258463541666667,
+        "firstFrameOutsideRgbLimits": null
+      },
+      "precomp": {
+        "peakMaeFrame": 36,
+        "peakMae": 0.5270169270833334,
+        "firstFrameOutsideRgbLimits": null
+      }
+    },
+    "matchedInputAfter": {
+      "motion": {
+        "peakMaeFrame": 112,
+        "peakMae": 0.13292317708333334,
+        "firstFrameOutsideRgbLimits": null
+      },
+      "warp": {
+        "peakMaeFrame": 105,
+        "peakMae": 0.21258463541666667,
+        "firstFrameOutsideRgbLimits": null
+      },
+      "precomp": {
+        "peakMaeFrame": 36,
+        "peakMae": 0.5270169270833334,
+        "firstFrameOutsideRgbLimits": null
+      }
+    }
+  },
+  {
+    "name": "fiShbRaiN - breakfast cruiser",
+    "sha256": "f381b07cfc1e2ba15f4b3ca0d719e30c992a49bf450c3ad5433c8ecb6640a85b",
+    "checkpoint": 120,
+    "ordinaryMaeBefore": 0.03578645833333333,
+    "ordinaryMaeAfter": 0.03578645833333333,
+    "matchedInputBefore": {
+      "warp": {
+        "peakMaeFrame": 52,
+        "peakMae": 1.953125e-05,
+        "firstFrameOutsideRgbLimits": null
+      },
+      "precomp": {
+        "peakMaeFrame": 38,
+        "peakMae": 0.022739583333333334,
+        "firstFrameOutsideRgbLimits": null
+      }
+    },
+    "matchedInputAfter": {
+      "warp": {
+        "peakMaeFrame": 52,
+        "peakMae": 1.953125e-05,
+        "firstFrameOutsideRgbLimits": null
+      },
+      "precomp": {
+        "peakMaeFrame": 38,
+        "peakMae": 0.022739583333333334,
+        "firstFrameOutsideRgbLimits": null
+      }
+    }
+  },
+  {
+    "name": "fiShbRaiN - crystal glasses",
+    "sha256": "6b367c5b56401c0dc1172e3bf8d8ac2f815be2662cf16936215e8d29a4063b76",
+    "checkpoint": 120,
+    "ordinaryMaeBefore": 3.6723333333333334,
+    "ordinaryMaeAfter": 3.6723333333333334,
+    "matchedInputBefore": {
+      "motion": {
+        "peakMaeFrame": 2,
+        "peakMae": 1.8185364583333334,
+        "firstFrameOutsideRgbLimits": 2
+      },
+      "warp": {
+        "peakMaeFrame": 2,
+        "peakMae": 1.5912955729166667,
+        "firstFrameOutsideRgbLimits": 2
+      },
+      "precomp": {
+        "peakMaeFrame": 7,
+        "peakMae": 2.40005078125,
+        "firstFrameOutsideRgbLimits": 2
+      }
+    },
+    "matchedInputAfter": {
+      "motion": {
+        "peakMaeFrame": 2,
+        "peakMae": 1.8185364583333334,
+        "firstFrameOutsideRgbLimits": 2
+      },
+      "warp": {
+        "peakMaeFrame": 2,
+        "peakMae": 1.5912955729166667,
+        "firstFrameOutsideRgbLimits": 2
+      },
+      "precomp": {
+        "peakMaeFrame": 7,
+        "peakMae": 2.40005078125,
+        "firstFrameOutsideRgbLimits": 2
+      }
+    }
+  },
+  {
+    "name": "fiShbRaiN - witchcraft",
+    "sha256": "8e9fbb31f86b79e00a082d2d80c9cddecf86670730cdee0f3acf065eac709746",
+    "checkpoint": 60,
+    "ordinaryMaeBefore": 1.3024973958333332,
+    "ordinaryMaeAfter": 1.3024973958333332,
+    "matchedInputBefore": {
+      "warp": {
+        "peakMaeFrame": 1,
+        "peakMae": 0.0,
+        "firstFrameOutsideRgbLimits": null
+      },
+      "precomp": {
+        "peakMaeFrame": 55,
+        "peakMae": 0.53649609375,
+        "firstFrameOutsideRgbLimits": null
+      }
+    },
+    "matchedInputAfter": {
+      "warp": {
+        "peakMaeFrame": 1,
+        "peakMae": 0.0,
+        "firstFrameOutsideRgbLimits": null
+      },
+      "precomp": {
+        "peakMaeFrame": 55,
+        "peakMae": 0.53649609375,
+        "firstFrameOutsideRgbLimits": null
+      }
+    }
+  },
+  {
+    "name": "martin + suksma + fed + goody and others - blarfff [Zebra puke mash-up by Stahlregen]",
+    "sha256": "b097d617310ab80be5fb4110c8299cd4cd583630b63403e1f0426fc98dd11008",
+    "checkpoint": 120,
+    "ordinaryMaeBefore": 10.82966796875,
+    "ordinaryMaeAfter": 10.82966796875,
+    "matchedInputBefore": {
+      "motion": {
+        "peakMaeFrame": 1,
+        "peakMae": 0.0,
+        "firstFrameOutsideRgbLimits": null
+      },
+      "warp": {
+        "peakMaeFrame": 4,
+        "peakMae": 0.0023619791666666667,
+        "firstFrameOutsideRgbLimits": null
+      },
+      "precomp": {
+        "peakMaeFrame": 30,
+        "peakMae": 0.0062825520833333336,
+        "firstFrameOutsideRgbLimits": null
+      }
+    },
+    "matchedInputAfter": {
+      "motion": {
+        "peakMaeFrame": 1,
+        "peakMae": 0.0,
+        "firstFrameOutsideRgbLimits": null
+      },
+      "warp": {
+        "peakMaeFrame": 4,
+        "peakMae": 0.0023619791666666667,
+        "firstFrameOutsideRgbLimits": null
+      },
+      "precomp": {
+        "peakMaeFrame": 30,
+        "peakMae": 0.0062825520833333336,
+        "firstFrameOutsideRgbLimits": null
+      }
+    }
+  },
+  {
+    "name": "martin - first try",
+    "sha256": "85e3889834492fe237fc39feb5412c40b5683484d75584d729be67d0de4969e8",
+    "checkpoint": 90,
+    "ordinaryMaeBefore": 2.5344270833333336,
+    "ordinaryMaeAfter": 0.22257682291666667,
+    "matchedInputBefore": {
+      "warp": {
+        "peakMaeFrame": 35,
+        "peakMae": 0.003963541666666666,
+        "firstFrameOutsideRgbLimits": null
+      },
+      "precomp": {
+        "peakMaeFrame": 79,
+        "peakMae": 0.28097916666666667,
+        "firstFrameOutsideRgbLimits": null
+      }
+    },
+    "matchedInputAfter": {
+      "warp": {
+        "peakMaeFrame": 35,
+        "peakMae": 0.003963541666666666,
+        "firstFrameOutsideRgbLimits": null
+      },
+      "precomp": {
+        "peakMaeFrame": 35,
+        "peakMae": 0.003963541666666666,
+        "firstFrameOutsideRgbLimits": null
+      }
+    }
+  }
+]

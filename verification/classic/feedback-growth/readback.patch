@@ -1,0 +1,34 @@
+--- a/packages/webgpu/src/graph-session.ts
++++ b/packages/webgpu/src/graph-session.ts
+@@ -357,6 +357,22 @@
+         const trace = probe && (probe.pixels ? tick + 1 === probe.frame : tick + 1 <= probe.frame) && w === 640 && h === 400;
+         let injection: GPUBuffer | undefined;
+         const snapshot = (key:string,texture:GPUTexture) => {
++          if (probe?.series) {
++            if (!["previous","motion","warp","precomp"].includes(key) || w!==640 || h!==400) return;
++            if(key==="previous" && probe.history){
++              injection=device.createBuffer({size:w*h*4,usage:GPUBufferUsage.COPY_SRC,mappedAtCreation:true});
++              new Uint8Array(injection.getMappedRange()).set(probe.history);injection.unmap();
++              encoder.copyBufferToTexture({buffer:injection,bytesPerRow:w*4},{texture},[w,h]);
++            }
++            const read=device.createBuffer({size:w*h*4,usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST});
++            encoder.copyTextureToBuffer({texture},{buffer:read,bytesPerRow:w*4},[w,h]);
++            probe.draws[key]=async()=>{
++              await read.mapAsync(GPUMapMode.READ);
++              const pixels=new Uint8Array(read.getMappedRange().slice(0));
++              read.unmap();read.destroy();return pixels;
++            };
++            return;
++          }
+           if(!trace || (probe.inject && key!==probe.inject.key)) return;
+           if(probe.inject) {
+             if(probe.applied) throw Error("Repeated stage substitution");
+@@ -387,7 +403,7 @@
+           const label = (stage as any).traceLabel || "";
+           if(pending && pending!==label) snapshot(pending,history[next]!.texture);
+           pending=label;
+-          if(screen && probe?.inject?.key === "precomp") snapshot("precomp",history[next]!.texture);
++          if(screen && (probe?.series || probe?.inject?.key === "precomp")) snapshot("precomp",history[next]!.texture);
+           const occurrence = occurrences[i]!;
+           const count = stage.vertexRange
+             ? stage.vertexRange.count(storageData, occurrence)

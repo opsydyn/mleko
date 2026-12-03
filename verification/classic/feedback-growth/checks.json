@@ -1,0 +1,30 @@
+{
+  "native": "seeded projectM 4.1.3",
+  "hardware": "Apple M4 Pro",
+  "resolution": [
+    640,
+    400
+  ],
+  "sourceHashesVerified": 552,
+  "importableGraphsComparedForShaderChanges": 411,
+  "changedImports": 13,
+  "traceSubjects": 20,
+  "framesPerTrajectoryAcrossSubjects": 2010,
+  "trajectoriesPerBuild": 2,
+  "verifiedBuilds": 2,
+  "totalFrameObservations": 8040,
+  "fiveCheckpointOriginals": 28,
+  "passingCheckpoints": 120,
+  "measuredCheckpoints": 140,
+  "gainedCheckpoints": 13,
+  "lostCheckpoints": 0,
+  "unitTests": 411,
+  "hardwareTests": 77,
+  "hardwareSkips": 0,
+  "hardwareRetries": 0,
+  "typecheck": "pass",
+  "lint": "pass",
+  "format": "pass",
+  "deadCode": "pass",
+  "build": "pass"
+}

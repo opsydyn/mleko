@@ -1,6 +1,8 @@
 # Original MilkDrop preset compatibility
 
-Composite blur sampling and overlapping border geometry recovered 8 originals. The replay covered all 411 imports and preserved all 265 previous matches. Across 552 originals, **274 match, 137 render with differences and 141 fail import**. [Draw traces and full replay](one-checkpoint/RESULTS.md) · [Current corpus ledger](one-checkpoint/corpus.json)
+Mode-4 waveform rasterization recovered nine originals, including all four Goody feedback cases. The 28-original replay gained 13 passing checkpoints and lost zero. Across 552 originals, **283 match, 128 render with differences and 141 fail import**. [Matched-history traces and native controls](feedback-growth/RESULTS.md) · [Current corpus ledger](feedback-growth/corpus.json)
+
+Composite blur sampling and overlapping border geometry recovered 8 originals. The replay covered all 411 imports and preserved all 265 previous matches. Across 552 originals, **274 match, 137 render with differences and 141 fail import**. [Draw traces and full replay](one-checkpoint/RESULTS.md) · [Single-checkpoint ledger](one-checkpoint/corpus.json)
 
 The shader-input batch reached 45 originals and added ten five-checkpoint matches. Across 552 originals, **265 match, 146 render with differences and 141 fail import**. [Combined controls and replay](shader-inputs/RESULTS.md) · [Shader-input corpus ledger](shader-inputs/corpus.json)
 

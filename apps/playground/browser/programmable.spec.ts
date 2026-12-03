@@ -1031,3 +1031,39 @@ test("blends overlapping native border triangles when a radius crosses zero", as
     expect.soft([...image.data.subarray(i, i + 3)]).toEqual(color);
   }
 });
+
+for (const dots of [false, true]) {
+  test("places a flat derivative waveform on the native rows, dots " + dots, async ({ page }) => {
+    await page.addInitScript(observeGpu);
+    await page.goto("/?probe&clock=manual");
+    await expect(page.getByRole("status")).toHaveText("Ready");
+    await page.addStyleTag({
+      content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}",
+    });
+    const source = readFileSync(
+      new URL("../../../verification/fixtures/flat-derivative-wave.milk", import.meta.url),
+      "utf8",
+    );
+    const file = "derivative.milk";
+    await page.getByLabel("MilkDrop preset").setInputFiles({
+      name: file,
+      mimeType: "text/plain",
+      buffer: Buffer.from(source.replace("bWaveDots=0", "bWaveDots=" + Number(dots))),
+    });
+    await expect(page.getByRole("status")).toHaveText("Loaded " + file);
+    expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+    // The reference crosses the boundary between frames 41 and 42 at 640 × 400.
+    const intensity = dots ? 32 : 64;
+    for (const frame of [1, 41, 42, 61, 120]) {
+      await page.evaluate((n) => {
+        while (window.widmoGraph.stats().tick < n) window.widmoGraph.step();
+      }, frame);
+      const image = PNG.sync.read(await page.locator("canvas").screenshot());
+      const colors = [198, 199, 200, 201, 202].map((y) => image.data[4 * (640 * y + 320)]);
+      const strip = [intensity, 2 * intensity, intensity];
+      expect
+        .soft(colors, "frame " + frame)
+        .toEqual(frame < 42 ? [...strip, 0, 0] : [0, ...strip, 0]);
+    }
+  });
+}
