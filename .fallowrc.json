@@ -2,6 +2,7 @@
   "$schema": "./node_modules/fallow/schema.json",
   "supportEntry": [
     "verification/native/*.ts",
+    "verification/classic/warp-inputs/capture.mjs",
     "verification/audio-sync/*.mjs",
     "verification/dj-mode/*.mjs",
     "verification/audio-sync/audio-tap.js",
@@ -24,6 +25,7 @@
     "verification/classic/feedback-growth/growth.spec.js",
     "verification/classic/motion-vectors/control.spec.js",
     "verification/classic/draw-census/probe.spec.js",
+    "verification/classic/warp-inputs/*.spec.js",
     "verification/classic/tiling-frame-39/*.spec.js"
   ],
   "workspaces": {

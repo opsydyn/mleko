@@ -1,0 +1,6 @@
+[preset00]
+fWaveAlpha=0
+warp=0
+per_frame_init_1=local_value=40;
+per_frame_1=local_value=100;time=50;q1=.25;zoom=2;
+per_pixel_1=local_value=local_value+.001;dx=local_value;dy=time;cx=q1;

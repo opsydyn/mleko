@@ -1,0 +1,45 @@
+--- a/packages/widmo/src/legacy.ts
++++ b/packages/widmo/src/legacy.ts
+@@ -235,7 +235,7 @@
+   };
+   reset();
+   const input: FrameInput = {
+-    storageFloats: frameSize + (bandsOffset === undefined ? 0 : 6),
++    storageFloats: 3301 + frameSize + (bandsOffset === undefined ? 0 : 6),
+     uniformFloats: 4,
+     reset,
+     fill(tick, w, h, u, out) {
+--- a/packages/widmo/src/legacy-gpu.ts
++++ b/packages/widmo/src/legacy-gpu.ts
+@@ -61,7 +61,8 @@
+ let co=data[offset+9u];let si=data[offset+10u];
+ let delta=vec2f(data[offset+11u],data[offset+12u]);
+ let rotated=fma(vec2f(warped.x),vec2f(co,si),warped.y*vec2f(-si,co));
+-let transformed=fma(rotated+((center-.5)-delta),vec2f(data[35],data[36]),vec2f(data[37],data[38]));
++var transformed=fma(rotated+((center-.5)-delta),vec2f(data[35],data[36]),vec2f(data[37],data[38]));
++${inverted ? "let end=arrayLength(&data)-1u;if(data[end]>0.){let src=end-3300u+(33u*index.y+index.x)*4u;transformed=vec2f(data[src],data[src+1u]);}" : ""}
+ return ${polar ? "WarpVertex" : "V"}(vec4f(${inverted ? "uv*vec2f(2,2)-vec2f(1,1)" : "uv*vec2f(2,-2)+vec2f(-1,1)"},0,1),transformed,uv+.5/params.xy${polar ? ",warpPolar(uv,index)" : ""});}`;
+ const meshStorage = warpVertexStart + 33 * 25 * warpVertexStride;
+ export function imageStage(
+--- a/packages/webgpu/src/graph-session.ts
++++ b/packages/webgpu/src/graph-session.ts
+@@ -349,6 +349,11 @@
+             }
+         }
+         input.fill(tick, w, h, uniformData, storageData);
++        const coordinates=(window as any).singleTrace;
++        if(coordinates?.uv && tick+1===coordinates.frame) {
++          storageData.set(coordinates.uv,storageData.length-3301);
++          storageData[storageData.length-1]=1;
++        } else storageData[storageData.length-1]=0;
+         device.queue.writeBuffer(uniform, 0, uniformData);
+         device.queue.writeBuffer(storage, 0, storageData);
+         const encoder = device.createCommandEncoder(),
+@@ -400,6 +405,7 @@
+         for (let i = 0; i < ordered.length; i++) {
+           const stage = ordered[i]!,
+             screen = stage.target === "screen";
++          if(stage.target==="target:warp" && probe?.inject?.key==="sampleInput")snapshot("sampleInput",history[previous]!.texture);
+           const label = (stage as any).traceLabel || "";
+           if(pending && pending!==label) snapshot(pending,history[next]!.texture);
+           pending=label;

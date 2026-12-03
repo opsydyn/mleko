@@ -1,0 +1,2576 @@
+[
+  {
+    "name": "Aderrasi - Songflower (Hybrid Plant)",
+    "sha256": "b3dde5e9479a6a75e9b8bc80eaf8820bf460af9e6d9fb33ccb62a420a197bde6",
+    "frame": 30,
+    "before": {
+      "ownUV": {
+        "mae": 22.974640625,
+        "out": 168267,
+        "max": 211,
+        "alpha": 192263
+      },
+      "nativeUV": {
+        "mae": 0.00015234375,
+        "out": 0,
+        "max": 1,
+        "alpha": 27
+      },
+      "mesh": {
+        "max": 39.55130158740413,
+        "median": 10.975885584538137,
+        "overOne": 748,
+        "nonfinite": 0
+      },
+      "fields": {
+        "zoom": {
+          "max": 0.047754913568496704,
+          "count": 823
+        },
+        "exponent": {
+          "max": 1.1920928955078125e-07,
+          "count": 0
+        },
+        "cx": {
+          "max": 0,
+          "count": 0
+        },
+        "cy": {
+          "max": 0,
+          "count": 0
+        },
+        "dx": {
+          "max": 0,
+          "count": 0
+        },
+        "dy": {
+          "max": 0,
+          "count": 0
+        }
+      }
+    },
+    "after": {
+      "ownUV": {
+        "mae": 0.00022005208333333333,
+        "out": 0,
+        "max": 1,
+        "alpha": 53
+      },
+      "nativeUV": {
+        "mae": 0.00015234375,
+        "out": 0,
+        "max": 1,
+        "alpha": 27
+      },
+      "mesh": {
+        "max": 0.00015672281674904628,
+        "median": 3.5762786865234375e-05,
+        "overOne": 0,
+        "nonfinite": 0
+      },
+      "fields": {
+        "zoom": {
+          "max": 5.960464477539063e-08,
+          "count": 0
+        },
+        "exponent": {
+          "max": 1.1920928955078125e-07,
+          "count": 0
+        },
+        "cx": {
+          "max": 0,
+          "count": 0
+        },
+        "cy": {
+          "max": 0,
+          "count": 0
+        },
+        "dx": {
+          "max": 0,
+          "count": 0
+        },
+        "dy": {
+          "max": 0,
+          "count": 0
+        }
+      }
+    },
+    "matched-before": {
+      "mae": 22.974640625,
+      "out": 168267,
+      "alpha": 192263
+    },
+    "matched-after": {
+      "mae": 0.00022005208333333333,
+      "out": 0,
+      "alpha": 53
+    },
+    "input-own": {
+      "mae": 0.00022005208333333333,
+      "out": 0,
+      "alpha": 53
+    },
+    "input-native": {
+      "mae": 0.00015234375,
+      "out": 0,
+      "alpha": 27
+    }
+  },
+  {
+    "name": "Aderrasi - Songflower (Moss Posy)",
+    "sha256": "317a20a564dff40cb7a3823f2a40e92038a8d725cef894e8d5deffd477c2ed8e",
+    "frame": 30,
+    "before": {
+      "ownUV": {
+        "mae": 17.26369921875,
+        "out": 100880,
+        "max": 212,
+        "alpha": 205998
+      },
+      "nativeUV": {
+        "mae": 0.0002838541666666667,
+        "out": 0,
+        "max": 1,
+        "alpha": 90
+      },
+      "mesh": {
+        "max": 5.1316243120131535,
+        "median": 1.4915847778320312,
+        "overOne": 534,
+        "nonfinite": 0
+      },
+      "fields": {
+        "zoom": {
+          "max": 0.06512367725372314,
+          "count": 822
+        },
+        "exponent": {
+          "max": 0,
+          "count": 0
+        },
+        "cx": {
+          "max": 0,
+          "count": 0
+        },
+        "cy": {
+          "max": 0,
+          "count": 0
+        },
+        "dx": {
+          "max": 0,
+          "count": 0
+        },
+        "dy": {
+          "max": 0,
+          "count": 0
+        }
+      }
+    },
+    "after": {
+      "ownUV": {
+        "mae": 0.0002799479166666667,
+        "out": 0,
+        "max": 1,
+        "alpha": 90
+      },
+      "nativeUV": {
+        "mae": 0.0002838541666666667,
+        "out": 0,
+        "max": 1,
+        "alpha": 90
+      },
+      "mesh": {
+        "max": 7.993247325058085e-05,
+        "median": 0,
+        "overOne": 0,
+        "nonfinite": 0
+      },
+      "fields": {
+        "zoom": {
+          "max": 5.960464477539063e-08,
+          "count": 0
+        },
+        "exponent": {
+          "max": 0,
+          "count": 0
+        },
+        "cx": {
+          "max": 0,
+          "count": 0
+        },
+        "cy": {
+          "max": 0,
+          "count": 0
+        },
+        "dx": {
+          "max": 0,
+          "count": 0
+        },
+        "dy": {
+          "max": 0,
+          "count": 0
+        }
+      }
+    },
+    "matched-before": {
+      "mae": 17.26369921875,
+      "out": 100880,
+      "alpha": 205998
+    },
+    "matched-after": {
+      "mae": 0.0002799479166666667,
+      "out": 0,
+      "alpha": 90
+    },
+    "input-own": {
+      "mae": 0.0002799479166666667,
+      "out": 0,
+      "alpha": 90
+    },
+    "input-native": {
+      "mae": 0.0002838541666666667,
+      "out": 0,
+      "alpha": 90
+    }
+  },
+  {
+    "name": "Flexi + fiShbRaiN - operation fatcap II",
+    "sha256": "9518c503971f8599fb10afa15133ba86621b1bafb0dac428a0133ac3cb1a5782",
+    "frame": 30,
+    "before": {
+      "ownUV": {
+        "mae": 5.55604296875,
+        "out": 24738,
+        "max": 255,
+        "alpha": 0
+      },
+      "nativeUV": {
+        "mae": 7.8125e-06,
+        "out": 0,
+        "max": 1,
+        "alpha": 0
+      },
+      "mesh": {
+        "max": 80.02945321263817,
+        "median": 0,
+        "overOne": 127,
+        "nonfinite": 0
+      },
+      "fields": {
+        "zoom": {
+          "max": 0,
+          "count": 0
+        },
+        "exponent": {
+          "max": 1.1920928955078125e-07,
+          "count": 0
+        },
+        "cx": {
+          "max": 0,
+          "count": 0
+        },
+        "cy": {
+          "max": 0,
+          "count": 0
+        },
+        "dx": {
+          "max": 0.1173894926905632,
+          "count": 200
+        },
+        "dy": {
+          "max": 0.09818397462368011,
+          "count": 202
+        }
+      }
+    },
+    "after": {
+      "ownUV": {
+        "mae": 5.55604296875,
+        "out": 24738,
+        "max": 255,
+        "alpha": 0
+      },
+      "nativeUV": {
+        "mae": 7.8125e-06,
+        "out": 0,
+        "max": 1,
+        "alpha": 0
+      },
+      "mesh": {
+        "max": 80.02945321263817,
+        "median": 0,
+        "overOne": 127,
+        "nonfinite": 0
+      },
+      "fields": {
+        "zoom": {
+          "max": 0,
+          "count": 0
+        },
+        "exponent": {
+          "max": 1.1920928955078125e-07,
+          "count": 0
+        },
+        "cx": {
+          "max": 0,
+          "count": 0
+        },
+        "cy": {
+          "max": 0,
+          "count": 0
+        },
+        "dx": {
+          "max": 0.1173894926905632,
+          "count": 200
+        },
+        "dy": {
+          "max": 0.09818397462368011,
+          "count": 202
+        }
+      }
+    },
+    "matched-before": {
+      "mae": 3.1615130208333335,
+      "out": 20501,
+      "alpha": 0
+    },
+    "matched-after": {
+      "mae": 3.1615130208333335,
+      "out": 20501,
+      "alpha": 0
+    },
+    "input-own": {
+      "mae": 3.1615130208333335,
+      "out": 20501,
+      "alpha": 0
+    },
+    "input-native": {
+      "mae": 0.06967447916666666,
+      "out": 371,
+      "alpha": 0
+    }
+  },
+  {
+    "name": "Flexi - predator-prey-spirals [stahlregens gelatine finish]",
+    "sha256": "7bbae8a965e4a4dcee26c6ec90cf524d71c71246186dd6b37e53cba07dc17503",
+    "frame": 30,
+    "before": {
+      "ownUV": {
+        "mae": 3.10062109375,
+        "out": 22540,
+        "max": 159,
+        "alpha": 0
+      },
+      "nativeUV": {
+        "mae": 1.0416666666666666e-05,
+        "out": 0,
+        "max": 1,
+        "alpha": 0
+      },
+      "mesh": {
+        "max": 80.02945321263817,
+        "median": 0,
+        "overOne": 127,
+        "nonfinite": 0
+      },
+      "fields": {
+        "zoom": {
+          "max": 0,
+          "count": 0
+        },
+        "exponent": {
+          "max": 1.1920928955078125e-07,
+          "count": 0
+        },
+        "cx": {
+          "max": 0,
+          "count": 0
+        },
+        "cy": {
+          "max": 0,
+          "count": 0
+        },
+        "dx": {
+          "max": 0.1173894926905632,
+          "count": 200
+        },
+        "dy": {
+          "max": 0.09818397462368011,
+          "count": 202
+        }
+      }
+    },
+    "after": {
+      "ownUV": {
+        "mae": 3.10062109375,
+        "out": 22540,
+        "max": 159,
+        "alpha": 0
+      },
+      "nativeUV": {
+        "mae": 1.0416666666666666e-05,
+        "out": 0,
+        "max": 1,
+        "alpha": 0
+      },
+      "mesh": {
+        "max": 80.02945321263817,
+        "median": 0,
+        "overOne": 127,
+        "nonfinite": 0
+      },
+      "fields": {
+        "zoom": {
+          "max": 0,
+          "count": 0
+        },
+        "exponent": {
+          "max": 1.1920928955078125e-07,
+          "count": 0
+        },
+        "cx": {
+          "max": 0,
+          "count": 0
+        },
+        "cy": {
+          "max": 0,
+          "count": 0
+        },
+        "dx": {
+          "max": 0.1173894926905632,
+          "count": 200
+        },
+        "dy": {
+          "max": 0.09818397462368011,
+          "count": 202
+        }
+      }
+    },
+    "matched-before": {
+      "mae": 3.289270833333333,
+      "out": 23103,
+      "alpha": 0
+    },
+    "matched-after": {
+      "mae": 3.289270833333333,
+      "out": 23103,
+      "alpha": 0
+    },
+    "input-own": {
+      "mae": 3.289270833333333,
+      "out": 23103,
+      "alpha": 0
+    },
+    "input-native": {
+      "mae": 0.3550846354166667,
+      "out": 1221,
+      "alpha": 0
+    }
+  },
+  {
+    "name": "Fvese - Rebirth (Progression Rot Mix)",
+    "sha256": "5139e49f31cd2c714a6ea7c6a43a222572a6d6d2ed801d507e9f4bddc5db6ffa",
+    "frame": 30,
+    "before": {
+      "ownUV": {
+        "mae": 12.527173177083334,
+        "out": 46771,
+        "max": 251,
+        "alpha": 69592
+      },
+      "nativeUV": {
+        "mae": 0,
+        "out": 0,
+        "max": 0,
+        "alpha": 0
+      },
+      "mesh": {
+        "max": 1514.8709060851074,
+        "median": 596.6775790624949,
+        "overOne": 824,
+        "nonfinite": 0
+      },
+      "fields": {
+        "zoom": {
+          "max": 0.6478785872459412,
+          "count": 825
+        },
+        "exponent": {
+          "max": 1.1920928955078125e-07,
+          "count": 0
+        },
+        "cx": {
+          "max": 0,
+          "count": 0
+        },
+        "cy": {
+          "max": 0,
+          "count": 0
+        },
+        "dx": {
+          "max": 0,
+          "count": 0
+        },
+        "dy": {
+          "max": 0,
+          "count": 0
+        }
+      }
+    },
+    "after": {
+      "ownUV": {
+        "mae": 0.00011848958333333333,
+        "out": 0,
+        "max": 1,
+        "alpha": 62
+      },
+      "nativeUV": {
+        "mae": 0,
+        "out": 0,
+        "max": 0,
+        "alpha": 0
+      },
+      "mesh": {
+        "max": 8.996945507103541e-05,
+        "median": 1.8998980522155762e-05,
+        "overOne": 0,
+        "nonfinite": 0
+      },
+      "fields": {
+        "zoom": {
+          "max": 0,
+          "count": 0
+        },
+        "exponent": {
+          "max": 1.1920928955078125e-07,
+          "count": 0
+        },
+        "cx": {
+          "max": 0,
+          "count": 0
+        },
+        "cy": {
+          "max": 0,
+          "count": 0
+        },
+        "dx": {
+          "max": 0,
+          "count": 0
+        },
+        "dy": {
+          "max": 0,
+          "count": 0
+        }
+      }
+    },
+    "matched-before": {
+      "mae": 11.742669270833334,
+      "out": 46002,
+      "alpha": 69592
+    },
+    "matched-after": {
+      "mae": 0.00012239583333333332,
+      "out": 0,
+      "alpha": 62
+    },
+    "input-own": {
+      "mae": 0.00012239583333333332,
+      "out": 0,
+      "alpha": 62
+    },
+    "input-native": {
+      "mae": 0,
+      "out": 0,
+      "alpha": 0
+    }
+  },
+  {
+    "name": "Fvese - Rebirth",
+    "sha256": "56a3f8b88d6e816b85bc958920939e404246976314f26a324a39efe92eabe755",
+    "frame": 30,
+    "before": {
+      "ownUV": {
+        "mae": 2.9566666666666666,
+        "out": 21202,
+        "max": 188,
+        "alpha": 17335
+      },
+      "nativeUV": {
+        "mae": 3.6458333333333336e-05,
+        "out": 0,
+        "max": 1,
+        "alpha": 3
+      },
+      "mesh": {
+        "max": 2.5183568063947073,
+        "median": 1.589746251307186,
+        "overOne": 809,
+        "nonfinite": 0
+      },
+      "fields": {
+        "zoom": {
+          "max": 1.1920928955078125e-07,
+          "count": 0
+        },
+        "exponent": {
+          "max": 4.76837158203125e-07,
+          "count": 0
+        },
+        "cx": {
+          "max": 0,
+          "count": 0
+        },
+        "cy": {
+          "max": 0,
+          "count": 0
+        },
+        "dx": {
+          "max": 0.0027824104763567448,
+          "count": 825
+        },
+        "dy": {
+          "max": 0.0027824104763567448,
+          "count": 825
+        }
+      }
+    },
+    "after": {
+      "ownUV": {
+        "mae": 4.1666666666666665e-05,
+        "out": 0,
+        "max": 1,
+        "alpha": 4
+      },
+      "nativeUV": {
+        "mae": 3.6458333333333336e-05,
+        "out": 0,
+        "max": 1,
+        "alpha": 3
+      },
+      "mesh": {
+        "max": 7.62939453125e-05,
+        "median": 1.9073486328125e-05,
+        "overOne": 0,
+        "nonfinite": 0
+      },
+      "fields": {
+        "zoom": {
+          "max": 1.1920928955078125e-07,
+          "count": 0
+        },
+        "exponent": {
+          "max": 4.76837158203125e-07,
+          "count": 0
+        },
+        "cx": {
+          "max": 0,
+          "count": 0
+        },
+        "cy": {
+          "max": 0,
+          "count": 0
+        },
+        "dx": {
+          "max": 9.313225746154785e-10,
+          "count": 0
+        },
+        "dy": {
+          "max": 9.313225746154785e-10,
+          "count": 0
+        }
+      }
+    },
+    "matched-before": {
+      "mae": 2.7685416666666667,
+      "out": 19132,
+      "alpha": 17335
+    },
+    "matched-after": {
+      "mae": 4.4270833333333337e-05,
+      "out": 0,
+      "alpha": 4
+    },
+    "input-own": {
+      "mae": 4.4270833333333337e-05,
+      "out": 0,
+      "alpha": 4
+    },
+    "input-native": {
+      "mae": 3.255208333333333e-05,
+      "out": 0,
+      "alpha": 3
+    }
+  },
+  {
+    "name": "Fvese - Zoom Effects (Remix 3)",
+    "sha256": "ddf8ee8186748676729a3504fe7a542cdb930622e066b3bc976656a57c3a5930",
+    "frame": 30,
+    "before": {
+      "ownUV": {
+        "mae": 26.388147135416666,
+        "out": 148920,
+        "max": 230,
+        "alpha": 247127
+      },
+      "nativeUV": {
+        "mae": 0.00040234375,
+        "out": 0,
+        "max": 1,
+        "alpha": 53
+      },
+      "mesh": {
+        "max": 61.08963691906577,
+        "median": 35.92069210658812,
+        "overOne": 824,
+        "nonfinite": 0
+      },
+      "fields": {
+        "zoom": {
+          "max": 0.19715279340744019,
+          "count": 825
+        },
+        "exponent": {
+          "max": 1.1920928955078125e-07,
+          "count": 0
+        },
+        "cx": {
+          "max": 0,
+          "count": 0
+        },
+        "cy": {
+          "max": 0,
+          "count": 0
+        },
+        "dx": {
+          "max": 0.02898227423429489,
+          "count": 824
+        },
+        "dy": {
+          "max": 0,
+          "count": 0
+        }
+      }
+    },
+    "after": {
+      "ownUV": {
+        "mae": 0.00055078125,
+        "out": 0,
+        "max": 1,
+        "alpha": 59
+      },
+      "nativeUV": {
+        "mae": 0.00040234375,
+        "out": 0,
+        "max": 1,
+        "alpha": 53
+      },
+      "mesh": {
+        "max": 0.000152587890625,
+        "median": 1.9073486328125e-05,
+        "overOne": 0,
+        "nonfinite": 0
+      },
+      "fields": {
+        "zoom": {
+          "max": 0,
+          "count": 0
+        },
+        "exponent": {
+          "max": 1.1920928955078125e-07,
+          "count": 0
+        },
+        "cx": {
+          "max": 0,
+          "count": 0
+        },
+        "cy": {
+          "max": 0,
+          "count": 0
+        },
+        "dx": {
+          "max": 9.313225746154785e-10,
+          "count": 0
+        },
+        "dy": {
+          "max": 0,
+          "count": 0
+        }
+      }
+    },
+    "matched-before": {
+      "mae": 24.751354166666665,
+      "out": 142875,
+      "alpha": 247127
+    },
+    "matched-after": {
+      "mae": 0.00048177083333333335,
+      "out": 0,
+      "alpha": 59
+    },
+    "input-own": {
+      "mae": 0.00048177083333333335,
+      "out": 0,
+      "alpha": 59
+    },
+    "input-native": {
+      "mae": 0.0003424479166666667,
+      "out": 0,
+      "alpha": 53
+    }
+  },
+  {
+    "name": "Goody - Vertigo - revisited",
+    "sha256": "4c3f7f01027788e61ceabb1aaf7bb8e7bfa887795a6842aedb4fb4e59cba176a",
+    "frame": 30,
+    "before": {
+      "ownUV": {
+        "mae": 0.0002838541666666667,
+        "out": 0,
+        "max": 1,
+        "alpha": 4
+      },
+      "nativeUV": {
+        "mae": 0.00010677083333333334,
+        "out": 0,
+        "max": 1,
+        "alpha": 0
+      },
+      "mesh": {
+        "max": 8.996945507103541e-05,
+        "median": 2.9802322387695312e-05,
+        "overOne": 0,
+        "nonfinite": 0
+      },
+      "fields": {
+        "zoom": {
+          "max": 0,
+          "count": 0
+        },
+        "exponent": {
+          "max": 0,
+          "count": 0
+        },
+        "cx": {
+          "max": 0,
+          "count": 0
+        },
+        "cy": {
+          "max": 0,
+          "count": 0
+        },
+        "dx": {
+          "max": 6.83940015733242e-10,
+          "count": 0
+        },
+        "dy": {
+          "max": 3.92901711165905e-10,
+          "count": 0
+        }
+      }
+    },
+    "after": {
+      "ownUV": {
+        "mae": 0.0002838541666666667,
+        "out": 0,
+        "max": 1,
+        "alpha": 4
+      },
+      "nativeUV": {
+        "mae": 0.00010677083333333334,
+        "out": 0,
+        "max": 1,
+        "alpha": 0
+      },
+      "mesh": {
+        "max": 8.996945507103541e-05,
+        "median": 2.9802322387695312e-05,
+        "overOne": 0,
+        "nonfinite": 0
+      },
+      "fields": {
+        "zoom": {
+          "max": 0,
+          "count": 0
+        },
+        "exponent": {
+          "max": 0,
+          "count": 0
+        },
+        "cx": {
+          "max": 0,
+          "count": 0
+        },
+        "cy": {
+          "max": 0,
+          "count": 0
+        },
+        "dx": {
+          "max": 6.83940015733242e-10,
+          "count": 0
+        },
+        "dy": {
+          "max": 3.92901711165905e-10,
+          "count": 0
+        }
+      }
+    },
+    "matched-before": {
+      "mae": 4.548356770833333,
+      "out": 19982,
+      "alpha": 0
+    },
+    "matched-after": {
+      "mae": 4.548356770833333,
+      "out": 19982,
+      "alpha": 0
+    },
+    "input-own": {
+      "mae": 4.548356770833333,
+      "out": 19982,
+      "alpha": 0
+    },
+    "input-native": {
+      "mae": 4.548658854166667,
+      "out": 19984,
+      "alpha": 0
+    }
+  },
+  {
+    "name": "Goody - Vertigo",
+    "sha256": "62d70a52d4a300f8eb17123ec712a5fc89297605b209daed8a08a225195bf976",
+    "frame": 30,
+    "before": {
+      "ownUV": {
+        "mae": 0.0002916666666666667,
+        "out": 0,
+        "max": 1,
+        "alpha": 4
+      },
+      "nativeUV": {
+        "mae": 0.0001328125,
+        "out": 0,
+        "max": 1,
+        "alpha": 0
+      },
+      "mesh": {
+        "max": 8.996945507103541e-05,
+        "median": 2.9802322387695312e-05,
+        "overOne": 0,
+        "nonfinite": 0
+      },
+      "fields": {
+        "zoom": {
+          "max": 0,
+          "count": 0
+        },
+        "exponent": {
+          "max": 0,
+          "count": 0
+        },
+        "cx": {
+          "max": 0,
+          "count": 0
+        },
+        "cy": {
+          "max": 0,
+          "count": 0
+        },
+        "dx": {
+          "max": 6.83940015733242e-10,
+          "count": 0
+        },
+        "dy": {
+          "max": 3.92901711165905e-10,
+          "count": 0
+        }
+      }
+    },
+    "after": {
+      "ownUV": {
+        "mae": 0.0002916666666666667,
+        "out": 0,
+        "max": 1,
+        "alpha": 4
+      },
+      "nativeUV": {
+        "mae": 0.0001328125,
+        "out": 0,
+        "max": 1,
+        "alpha": 0
+      },
+      "mesh": {
+        "max": 8.996945507103541e-05,
+        "median": 2.9802322387695312e-05,
+        "overOne": 0,
+        "nonfinite": 0
+      },
+      "fields": {
+        "zoom": {
+          "max": 0,
+          "count": 0
+        },
+        "exponent": {
+          "max": 0,
+          "count": 0
+        },
+        "cx": {
+          "max": 0,
+          "count": 0
+        },
+        "cy": {
+          "max": 0,
+          "count": 0
+        },
+        "dx": {
+          "max": 6.83940015733242e-10,
+          "count": 0
+        },
+        "dy": {
+          "max": 3.92901711165905e-10,
+          "count": 0
+        }
+      }
+    },
+    "matched-before": {
+      "mae": 4.44916796875,
+      "out": 21464,
+      "alpha": 0
+    },
+    "matched-after": {
+      "mae": 4.44916796875,
+      "out": 21464,
+      "alpha": 0
+    },
+    "input-own": {
+      "mae": 4.44916796875,
+      "out": 21464,
+      "alpha": 0
+    },
+    "input-native": {
+      "mae": 4.449111979166666,
+      "out": 21460,
+      "alpha": 0
+    }
+  },
+  {
+    "name": "ORB - Magma Pool",
+    "sha256": "bc1e41b0ac8d28469501974137da1ed78d8535e3652be3ab6790e3a8dfe722be",
+    "frame": 30,
+    "before": {
+      "ownUV": {
+        "mae": 0.0004453125,
+        "out": 0,
+        "max": 1,
+        "alpha": 2
+      },
+      "nativeUV": {
+        "mae": 0,
+        "out": 0,
+        "max": 0,
+        "alpha": 0
+      },
+      "mesh": {
+        "max": 0.0005398167304262125,
+        "median": 0,
+        "overOne": 0,
+        "nonfinite": 0
+      },
+      "fields": {
+        "zoom": {
+          "max": 0,
+          "count": 0
+        },
+        "exponent": {
+          "max": 1.1920928955078125e-07,
+          "count": 0
+        },
+        "cx": {
+          "max": 0,
+          "count": 0
+        },
+        "cy": {
+          "max": 0,
+          "count": 0
+        },
+        "dx": {
+          "max": 0,
+          "count": 0
+        },
+        "dy": {
+          "max": 0,
+          "count": 0
+        }
+      }
+    },
+    "after": {
+      "ownUV": {
+        "mae": 0.0004453125,
+        "out": 0,
+        "max": 1,
+        "alpha": 2
+      },
+      "nativeUV": {
+        "mae": 0,
+        "out": 0,
+        "max": 0,
+        "alpha": 0
+      },
+      "mesh": {
+        "max": 0.0005398167304262125,
+        "median": 0,
+        "overOne": 0,
+        "nonfinite": 0
+      },
+      "fields": {
+        "zoom": {
+          "max": 0,
+          "count": 0
+        },
+        "exponent": {
+          "max": 1.1920928955078125e-07,
+          "count": 0
+        },
+        "cx": {
+          "max": 0,
+          "count": 0
+        },
+        "cy": {
+          "max": 0,
+          "count": 0
+        },
+        "dx": {
+          "max": 0,
+          "count": 0
+        },
+        "dy": {
+          "max": 0,
+          "count": 0
+        }
+      }
+    },
+    "matched-before": {
+      "mae": 3.296572916666667,
+      "out": 44474,
+      "alpha": 0
+    },
+    "matched-after": {
+      "mae": 3.296572916666667,
+      "out": 44474,
+      "alpha": 0
+    },
+    "input-own": {
+      "mae": 3.296572916666667,
+      "out": 44474,
+      "alpha": 0
+    },
+    "input-native": {
+      "mae": 3.2939505208333335,
+      "out": 44445,
+      "alpha": 0
+    }
+  },
+  {
+    "name": "ORB - Planetary Alignment Acid Burn",
+    "sha256": "a1569f547904f33ea9c0348b053fd94bfde80e34b1795978ac2e8fcd06e78381",
+    "frame": 120,
+    "before": {
+      "ownUV": {
+        "mae": 0,
+        "out": 0,
+        "max": 0,
+        "alpha": 0
+      },
+      "nativeUV": {
+        "mae": 0,
+        "out": 0,
+        "max": 0,
+        "alpha": 0
+      },
+      "mesh": {
+        "max": 0,
+        "median": 0,
+        "overOne": 0,
+        "nonfinite": 0
+      },
+      "fields": {
+        "zoom": {
+          "max": 0,
+          "count": 0
+        },
+        "exponent": {
+          "max": 0,
+          "count": 0
+        },
+        "cx": {
+          "max": 0,
+          "count": 0
+        },
+        "cy": {
+          "max": 0,
+          "count": 0
+        },
+        "dx": {
+          "max": 0,
+          "count": 0
+        },
+        "dy": {
+          "max": 0,
+          "count": 0
+        }
+      }
+    },
+    "after": {
+      "ownUV": {
+        "mae": 0,
+        "out": 0,
+        "max": 0,
+        "alpha": 0
+      },
+      "nativeUV": {
+        "mae": 0,
+        "out": 0,
+        "max": 0,
+        "alpha": 0
+      },
+      "mesh": {
+        "max": 0,
+        "median": 0,
+        "overOne": 0,
+        "nonfinite": 0
+      },
+      "fields": {
+        "zoom": {
+          "max": 0,
+          "count": 0
+        },
+        "exponent": {
+          "max": 0,
+          "count": 0
+        },
+        "cx": {
+          "max": 0,
+          "count": 0
+        },
+        "cy": {
+          "max": 0,
+          "count": 0
+        },
+        "dx": {
+          "max": 0,
+          "count": 0
+        },
+        "dy": {
+          "max": 0,
+          "count": 0
+        }
+      }
+    },
+    "matched-before": {
+      "mae": 4.048658854166667,
+      "out": 28170,
+      "alpha": 0
+    },
+    "matched-after": {
+      "mae": 4.048658854166667,
+      "out": 28170,
+      "alpha": 0
+    },
+    "input-own": {
+      "mae": 4.048658854166667,
+      "out": 28170,
+      "alpha": 0
+    },
+    "input-native": {
+      "mae": 4.048658854166667,
+      "out": 28170,
+      "alpha": 0
+    }
+  },
+  {
+    "name": "ORB - Temporal Rift",
+    "sha256": "b5fec468d4c0ca5625fbbf4f0a621c0ce9b9558956ff25a1a02fadcdfd0c488a",
+    "frame": 60,
+    "before": {
+      "ownUV": {
+        "mae": 0.00015104166666666667,
+        "out": 0,
+        "max": 1,
+        "alpha": 0
+      },
+      "nativeUV": {
+        "mae": 0,
+        "out": 0,
+        "max": 0,
+        "alpha": 0
+      },
+      "mesh": {
+        "max": 7.853477437760997e-05,
+        "median": 1.1920928955078125e-05,
+        "overOne": 0,
+        "nonfinite": 0
+      },
+      "fields": {
+        "zoom": {
+          "max": 0,
+          "count": 0
+        },
+        "exponent": {
+          "max": 1.1920928955078125e-07,
+          "count": 0
+        },
+        "cx": {
+          "max": 0,
+          "count": 0
+        },
+        "cy": {
+          "max": 0,
+          "count": 0
+        },
+        "dx": {
+          "max": 0,
+          "count": 0
+        },
+        "dy": {
+          "max": 0,
+          "count": 0
+        }
+      }
+    },
+    "after": {
+      "ownUV": {
+        "mae": 0.00015104166666666667,
+        "out": 0,
+        "max": 1,
+        "alpha": 0
+      },
+      "nativeUV": {
+        "mae": 0,
+        "out": 0,
+        "max": 0,
+        "alpha": 0
+      },
+      "mesh": {
+        "max": 7.853477437760997e-05,
+        "median": 1.1920928955078125e-05,
+        "overOne": 0,
+        "nonfinite": 0
+      },
+      "fields": {
+        "zoom": {
+          "max": 0,
+          "count": 0
+        },
+        "exponent": {
+          "max": 1.1920928955078125e-07,
+          "count": 0
+        },
+        "cx": {
+          "max": 0,
+          "count": 0
+        },
+        "cy": {
+          "max": 0,
+          "count": 0
+        },
+        "dx": {
+          "max": 0,
+          "count": 0
+        },
+        "dy": {
+          "max": 0,
+          "count": 0
+        }
+      }
+    },
+    "matched-before": {
+      "mae": 5.1506171875,
+      "out": 40081,
+      "alpha": 0
+    },
+    "matched-after": {
+      "mae": 5.1506171875,
+      "out": 40081,
+      "alpha": 0
+    },
+    "input-own": {
+      "mae": 5.1506171875,
+      "out": 40081,
+      "alpha": 0
+    },
+    "input-native": {
+      "mae": 5.149579427083333,
+      "out": 40076,
+      "alpha": 0
+    }
+  },
+  {
+    "name": "PieturP - IT_MIGHT_BE_EVIL_phat_remix",
+    "sha256": "97c3bba2c756bece39f146e38b6bc62f0964e392847f3f31e56c22c02b82099f",
+    "frame": 90,
+    "before": {
+      "ownUV": {
+        "mae": 28.76644921875,
+        "out": 99022,
+        "max": 255,
+        "alpha": 127832
+      },
+      "nativeUV": {
+        "mae": 0,
+        "out": 0,
+        "max": 0,
+        "alpha": 0
+      },
+      "mesh": {
+        "max": 26.251528493498203,
+        "median": 16.11456763230083,
+        "overOne": 825,
+        "nonfinite": 0
+      },
+      "fields": {
+        "zoom": {
+          "max": 0,
+          "count": 0
+        },
+        "exponent": {
+          "max": 0,
+          "count": 0
+        },
+        "cx": {
+          "max": 0,
+          "count": 0
+        },
+        "cy": {
+          "max": 0,
+          "count": 0
+        },
+        "dx": {
+          "max": 0,
+          "count": 0
+        },
+        "dy": {
+          "max": 0,
+          "count": 0
+        }
+      }
+    },
+    "after": {
+      "ownUV": {
+        "mae": 28.76644921875,
+        "out": 99022,
+        "max": 255,
+        "alpha": 127832
+      },
+      "nativeUV": {
+        "mae": 0,
+        "out": 0,
+        "max": 0,
+        "alpha": 0
+      },
+      "mesh": {
+        "max": 26.251528493498203,
+        "median": 16.11456763230083,
+        "overOne": 825,
+        "nonfinite": 0
+      },
+      "fields": {
+        "zoom": {
+          "max": 0,
+          "count": 0
+        },
+        "exponent": {
+          "max": 0,
+          "count": 0
+        },
+        "cx": {
+          "max": 0,
+          "count": 0
+        },
+        "cy": {
+          "max": 0,
+          "count": 0
+        },
+        "dx": {
+          "max": 0,
+          "count": 0
+        },
+        "dy": {
+          "max": 0,
+          "count": 0
+        }
+      }
+    },
+    "matched-before": {
+      "mae": 28.76644921875,
+      "out": 99022,
+      "alpha": 127832
+    },
+    "matched-after": {
+      "mae": 28.76644921875,
+      "out": 99022,
+      "alpha": 127832
+    },
+    "input-own": {
+      "mae": 28.76644921875,
+      "out": 99022,
+      "alpha": 127832
+    },
+    "input-native": {
+      "mae": 0,
+      "out": 0,
+      "alpha": 0
+    }
+  },
+  {
+    "name": "Redi Jedi - i dont think those were portabello mushrooms",
+    "sha256": "ce37a28c90a8a337f916ff4ec7dea47c7ed2c6a65fcfb7bb178035e090e53918",
+    "frame": 30,
+    "before": {
+      "ownUV": {
+        "mae": 13.345787760416666,
+        "out": 144159,
+        "max": 246,
+        "alpha": 248763
+      },
+      "nativeUV": {
+        "mae": 7.421875e-05,
+        "out": 0,
+        "max": 1,
+        "alpha": 33
+      },
+      "mesh": {
+        "max": 7.569886765354218,
+        "median": 4.01389384386774,
+        "overOne": 797,
+        "nonfinite": 0
+      },
+      "fields": {
+        "zoom": {
+          "max": 0,
+          "count": 0
+        },
+        "exponent": {
+          "max": 0,
+          "count": 0
+        },
+        "cx": {
+          "max": 0,
+          "count": 0
+        },
+        "cy": {
+          "max": 0,
+          "count": 0
+        },
+        "dx": {
+          "max": 0.0007513463497161865,
+          "count": 792
+        },
+        "dy": {
+          "max": 0.0008782893419265747,
+          "count": 801
+        }
+      }
+    },
+    "after": {
+      "ownUV": {
+        "mae": 9.114583333333334e-05,
+        "out": 0,
+        "max": 1,
+        "alpha": 39
+      },
+      "nativeUV": {
+        "mae": 7.421875e-05,
+        "out": 0,
+        "max": 1,
+        "alpha": 33
+      },
+      "mesh": {
+        "max": 4.76837158203125e-05,
+        "median": 0,
+        "overOne": 0,
+        "nonfinite": 0
+      },
+      "fields": {
+        "zoom": {
+          "max": 0,
+          "count": 0
+        },
+        "exponent": {
+          "max": 0,
+          "count": 0
+        },
+        "cx": {
+          "max": 0,
+          "count": 0
+        },
+        "cy": {
+          "max": 0,
+          "count": 0
+        },
+        "dx": {
+          "max": 7.450580596923828e-09,
+          "count": 0
+        },
+        "dy": {
+          "max": 5.587935447692871e-09,
+          "count": 0
+        }
+      }
+    },
+    "matched-before": {
+      "mae": 13.3448203125,
+      "out": 144175,
+      "alpha": 248763
+    },
+    "matched-after": {
+      "mae": 8.984375e-05,
+      "out": 0,
+      "alpha": 39
+    },
+    "input-own": {
+      "mae": 8.984375e-05,
+      "out": 0,
+      "alpha": 39
+    },
+    "input-native": {
+      "mae": 6.25e-05,
+      "out": 0,
+      "alpha": 33
+    }
+  },
+  {
+    "name": "Rovastar & Aderrasi - Airs Of Change",
+    "sha256": "3ab9e989cd7f65bad92a82ba30383fc59eb1bbfa7299b818b1b7df28f5734c49",
+    "frame": 90,
+    "before": {
+      "ownUV": {
+        "mae": 8.615329427083333,
+        "out": 40488,
+        "max": 189,
+        "alpha": 49208
+      },
+      "nativeUV": {
+        "mae": 3.515625e-05,
+        "out": 0,
+        "max": 1,
+        "alpha": 5
+      },
+      "mesh": {
+        "max": 218297062.9916519,
+        "median": 6.925328445074582,
+        "overOne": 721,
+        "nonfinite": 0
+      },
+      "fields": {
+        "zoom": {
+          "max": 1.1920928955078125e-07,
+          "count": 0
+        },
+        "exponent": {
+          "max": 0,
+          "count": 0
+        },
+        "cx": {
+          "max": 0,
+          "count": 0
+        },
+        "cy": {
+          "max": 0,
+          "count": 0
+        },
+        "dx": {
+          "max": 318332.5,
+          "count": 659
+        },
+        "dy": {
+          "max": 122500.9921875,
+          "count": 597
+        }
+      }
+    },
+    "after": {
+      "ownUV": {
+        "mae": 8.615329427083333,
+        "out": 40488,
+        "max": 189,
+        "alpha": 49208
+      },
+      "nativeUV": {
+        "mae": 3.515625e-05,
+        "out": 0,
+        "max": 1,
+        "alpha": 5
+      },
+      "mesh": {
+        "max": 218297062.9916519,
+        "median": 6.925328445074582,
+        "overOne": 721,
+        "nonfinite": 0
+      },
+      "fields": {
+        "zoom": {
+          "max": 1.1920928955078125e-07,
+          "count": 0
+        },
+        "exponent": {
+          "max": 0,
+          "count": 0
+        },
+        "cx": {
+          "max": 0,
+          "count": 0
+        },
+        "cy": {
+          "max": 0,
+          "count": 0
+        },
+        "dx": {
+          "max": 318332.5,
+          "count": 659
+        },
+        "dy": {
+          "max": 122500.9921875,
+          "count": 597
+        }
+      }
+    },
+    "matched-before": {
+      "mae": 8.615329427083333,
+      "out": 40488,
+      "alpha": 49208
+    },
+    "matched-after": {
+      "mae": 8.615329427083333,
+      "out": 40488,
+      "alpha": 49208
+    },
+    "input-own": {
+      "mae": 8.615329427083333,
+      "out": 40488,
+      "alpha": 49208
+    },
+    "input-native": {
+      "mae": 3.515625e-05,
+      "out": 0,
+      "alpha": 5
+    }
+  },
+  {
+    "name": "Rovastar - Destiny Star (Starbrust Mix)",
+    "sha256": "b1fc5796249dde8f46aa75fc61feea30331df5f7fd05d17aa478de44fe8c5328",
+    "frame": 90,
+    "before": {
+      "ownUV": {
+        "mae": 18.387630208333334,
+        "out": 108598,
+        "max": 228,
+        "alpha": 236711
+      },
+      "nativeUV": {
+        "mae": 0,
+        "out": 0,
+        "max": 0,
+        "alpha": 0
+      },
+      "mesh": {
+        "max": 18.266445822220167,
+        "median": 6.006247859483136,
+        "overOne": 810,
+        "nonfinite": 0
+      },
+      "fields": {
+        "zoom": {
+          "max": 0,
+          "count": 0
+        },
+        "exponent": {
+          "max": 2.384185791015625e-07,
+          "count": 0
+        },
+        "cx": {
+          "max": 0,
+          "count": 0
+        },
+        "cy": {
+          "max": 0,
+          "count": 0
+        },
+        "dx": {
+          "max": 0,
+          "count": 0
+        },
+        "dy": {
+          "max": 0,
+          "count": 0
+        }
+      }
+    },
+    "after": {
+      "ownUV": {
+        "mae": 18.387630208333334,
+        "out": 108598,
+        "max": 228,
+        "alpha": 236711
+      },
+      "nativeUV": {
+        "mae": 0,
+        "out": 0,
+        "max": 0,
+        "alpha": 0
+      },
+      "mesh": {
+        "max": 18.266445822220167,
+        "median": 6.006247859483136,
+        "overOne": 810,
+        "nonfinite": 0
+      },
+      "fields": {
+        "zoom": {
+          "max": 0,
+          "count": 0
+        },
+        "exponent": {
+          "max": 2.384185791015625e-07,
+          "count": 0
+        },
+        "cx": {
+          "max": 0,
+          "count": 0
+        },
+        "cy": {
+          "max": 0,
+          "count": 0
+        },
+        "dx": {
+          "max": 0,
+          "count": 0
+        },
+        "dy": {
+          "max": 0,
+          "count": 0
+        }
+      }
+    },
+    "matched-before": {
+      "mae": 18.320375,
+      "out": 108299,
+      "alpha": 236693
+    },
+    "matched-after": {
+      "mae": 18.320375,
+      "out": 108299,
+      "alpha": 236693
+    },
+    "input-own": {
+      "mae": 18.387630208333334,
+      "out": 108598,
+      "alpha": 236711
+    },
+    "input-native": {
+      "mae": 0,
+      "out": 0,
+      "alpha": 0
+    }
+  },
+  {
+    "name": "Rovastar - Torrid Tales",
+    "sha256": "d153a58421458efdddf34b397a0c647aff50933c248ced851d639413663b26d6",
+    "frame": 90,
+    "before": {
+      "ownUV": {
+        "mae": 9.863774739583333,
+        "out": 43590,
+        "max": 249,
+        "alpha": 60104
+      },
+      "nativeUV": {
+        "mae": 4.9479166666666665e-05,
+        "out": 0,
+        "max": 1,
+        "alpha": 9
+      },
+      "mesh": {
+        "max": 8.07642376340552,
+        "median": 5.015674251490833,
+        "overOne": 822,
+        "nonfinite": 0
+      },
+      "fields": {
+        "zoom": {
+          "max": 0,
+          "count": 0
+        },
+        "exponent": {
+          "max": 0,
+          "count": 0
+        },
+        "cx": {
+          "max": 0,
+          "count": 0
+        },
+        "cy": {
+          "max": 0,
+          "count": 0
+        },
+        "dx": {
+          "max": 0.00946208881214261,
+          "count": 825
+        },
+        "dy": {
+          "max": 0.008336290251463652,
+          "count": 800
+        }
+      }
+    },
+    "after": {
+      "ownUV": {
+        "mae": 9.863774739583333,
+        "out": 43590,
+        "max": 249,
+        "alpha": 60104
+      },
+      "nativeUV": {
+        "mae": 4.9479166666666665e-05,
+        "out": 0,
+        "max": 1,
+        "alpha": 9
+      },
+      "mesh": {
+        "max": 8.07642376340552,
+        "median": 5.015674251490833,
+        "overOne": 822,
+        "nonfinite": 0
+      },
+      "fields": {
+        "zoom": {
+          "max": 0,
+          "count": 0
+        },
+        "exponent": {
+          "max": 0,
+          "count": 0
+        },
+        "cx": {
+          "max": 0,
+          "count": 0
+        },
+        "cy": {
+          "max": 0,
+          "count": 0
+        },
+        "dx": {
+          "max": 0.00946208881214261,
+          "count": 825
+        },
+        "dy": {
+          "max": 0.008336290251463652,
+          "count": 800
+        }
+      }
+    },
+    "matched-before": {
+      "mae": 9.863774739583333,
+      "out": 43590,
+      "alpha": 60104
+    },
+    "matched-after": {
+      "mae": 9.863774739583333,
+      "out": 43590,
+      "alpha": 60104
+    },
+    "input-own": {
+      "mae": 9.863774739583333,
+      "out": 43590,
+      "alpha": 60104
+    },
+    "input-native": {
+      "mae": 4.9479166666666665e-05,
+      "out": 0,
+      "alpha": 9
+    }
+  },
+  {
+    "name": "Rovastar - VooV's Light Pattern",
+    "sha256": "93b529c002b13b56496b4ae9425385744c7b813c48a705569926dbd73ee291dc",
+    "frame": 90,
+    "before": {
+      "ownUV": {
+        "mae": 3.6620247395833334,
+        "out": 6082,
+        "max": 46,
+        "alpha": 215606
+      },
+      "nativeUV": {
+        "mae": 0,
+        "out": 0,
+        "max": 0,
+        "alpha": 0
+      },
+      "mesh": {
+        "max": 1266.3364840157262,
+        "median": 571.454771780413,
+        "overOne": 825,
+        "nonfinite": 0
+      },
+      "fields": {
+        "zoom": {
+          "max": 1.1920928955078125e-07,
+          "count": 0
+        },
+        "exponent": {
+          "max": 0,
+          "count": 0
+        },
+        "cx": {
+          "max": 0,
+          "count": 0
+        },
+        "cy": {
+          "max": 0,
+          "count": 0
+        },
+        "dx": {
+          "max": 0,
+          "count": 0
+        },
+        "dy": {
+          "max": 0,
+          "count": 0
+        }
+      }
+    },
+    "after": {
+      "ownUV": {
+        "mae": 3.6620247395833334,
+        "out": 6082,
+        "max": 46,
+        "alpha": 215606
+      },
+      "nativeUV": {
+        "mae": 0,
+        "out": 0,
+        "max": 0,
+        "alpha": 0
+      },
+      "mesh": {
+        "max": 1266.3364840157262,
+        "median": 571.454771780413,
+        "overOne": 825,
+        "nonfinite": 0
+      },
+      "fields": {
+        "zoom": {
+          "max": 1.1920928955078125e-07,
+          "count": 0
+        },
+        "exponent": {
+          "max": 0,
+          "count": 0
+        },
+        "cx": {
+          "max": 0,
+          "count": 0
+        },
+        "cy": {
+          "max": 0,
+          "count": 0
+        },
+        "dx": {
+          "max": 0,
+          "count": 0
+        },
+        "dy": {
+          "max": 0,
+          "count": 0
+        }
+      }
+    },
+    "matched-before": {
+      "mae": 3.3912942708333333,
+      "out": 5272,
+      "alpha": 215606
+    },
+    "matched-after": {
+      "mae": 3.3912942708333333,
+      "out": 5272,
+      "alpha": 215606
+    },
+    "input-own": {
+      "mae": 3.3912942708333333,
+      "out": 5272,
+      "alpha": 215606
+    },
+    "input-native": {
+      "mae": 0,
+      "out": 0,
+      "alpha": 0
+    }
+  },
+  {
+    "name": "Rovastar - VooV's Movement (After Dark Mix)",
+    "sha256": "84c038d9509c1b6f7762e723e5c3055e507e70cea5b4359cf6db413eb53700fc",
+    "frame": 90,
+    "before": {
+      "ownUV": {
+        "mae": 19.020282552083334,
+        "out": 76586,
+        "max": 250,
+        "alpha": 193570
+      },
+      "nativeUV": {
+        "mae": 9.244791666666666e-05,
+        "out": 0,
+        "max": 1,
+        "alpha": 13
+      },
+      "mesh": {
+        "max": 63.77811813149567,
+        "median": 11.247130990454735,
+        "overOne": 819,
+        "nonfinite": 0
+      },
+      "fields": {
+        "zoom": {
+          "max": 0,
+          "count": 0
+        },
+        "exponent": {
+          "max": 1.1920928955078125e-07,
+          "count": 0
+        },
+        "cx": {
+          "max": 0,
+          "count": 0
+        },
+        "cy": {
+          "max": 0,
+          "count": 0
+        },
+        "dx": {
+          "max": 0.08397265337407589,
+          "count": 825
+        },
+        "dy": {
+          "max": 0.07607412710785866,
+          "count": 825
+        }
+      }
+    },
+    "after": {
+      "ownUV": {
+        "mae": 19.020282552083334,
+        "out": 76586,
+        "max": 250,
+        "alpha": 193570
+      },
+      "nativeUV": {
+        "mae": 9.244791666666666e-05,
+        "out": 0,
+        "max": 1,
+        "alpha": 13
+      },
+      "mesh": {
+        "max": 63.77811813149567,
+        "median": 11.247130990454735,
+        "overOne": 819,
+        "nonfinite": 0
+      },
+      "fields": {
+        "zoom": {
+          "max": 0,
+          "count": 0
+        },
+        "exponent": {
+          "max": 1.1920928955078125e-07,
+          "count": 0
+        },
+        "cx": {
+          "max": 0,
+          "count": 0
+        },
+        "cy": {
+          "max": 0,
+          "count": 0
+        },
+        "dx": {
+          "max": 0.08397265337407589,
+          "count": 825
+        },
+        "dy": {
+          "max": 0.07607412710785866,
+          "count": 825
+        }
+      }
+    },
+    "matched-before": {
+      "mae": 19.020282552083334,
+      "out": 76586,
+      "alpha": 193570
+    },
+    "matched-after": {
+      "mae": 19.020282552083334,
+      "out": 76586,
+      "alpha": 193570
+    },
+    "input-own": {
+      "mae": 19.020282552083334,
+      "out": 76586,
+      "alpha": 193570
+    },
+    "input-native": {
+      "mae": 9.244791666666666e-05,
+      "out": 0,
+      "alpha": 13
+    }
+  },
+  {
+    "name": "Rozzor & Esotic - Pixie Party Light (With Liquid Refreshment Mix)",
+    "sha256": "787f68b64fe6519a2780d54072bece61924b2031f40bd366160300e9d6e6538f",
+    "frame": 60,
+    "before": {
+      "ownUV": {
+        "mae": 4.557013020833334,
+        "out": 2208,
+        "max": 135,
+        "alpha": 161372
+      },
+      "nativeUV": {
+        "mae": 0,
+        "out": 0,
+        "max": 0,
+        "alpha": 0
+      },
+      "mesh": {
+        "max": 115.0503691061229,
+        "median": 115.05032842813695,
+        "overOne": 825,
+        "nonfinite": 0
+      },
+      "fields": {
+        "zoom": {
+          "max": 0,
+          "count": 0
+        },
+        "exponent": {
+          "max": 2.384185791015625e-06,
+          "count": 0
+        },
+        "cx": {
+          "max": 1,
+          "count": 825
+        },
+        "cy": {
+          "max": 0,
+          "count": 0
+        },
+        "dx": {
+          "max": 0,
+          "count": 0
+        },
+        "dy": {
+          "max": 0,
+          "count": 0
+        }
+      }
+    },
+    "after": {
+      "ownUV": {
+        "mae": 4.557013020833334,
+        "out": 2208,
+        "max": 135,
+        "alpha": 161372
+      },
+      "nativeUV": {
+        "mae": 0,
+        "out": 0,
+        "max": 0,
+        "alpha": 0
+      },
+      "mesh": {
+        "max": 115.0503691061229,
+        "median": 115.05032842813695,
+        "overOne": 825,
+        "nonfinite": 0
+      },
+      "fields": {
+        "zoom": {
+          "max": 0,
+          "count": 0
+        },
+        "exponent": {
+          "max": 2.384185791015625e-06,
+          "count": 0
+        },
+        "cx": {
+          "max": 1,
+          "count": 825
+        },
+        "cy": {
+          "max": 0,
+          "count": 0
+        },
+        "dx": {
+          "max": 0,
+          "count": 0
+        },
+        "dy": {
+          "max": 0,
+          "count": 0
+        }
+      }
+    },
+    "matched-before": {
+      "mae": 4.09806640625,
+      "out": 1456,
+      "alpha": 161372
+    },
+    "matched-after": {
+      "mae": 4.09806640625,
+      "out": 1456,
+      "alpha": 161372
+    },
+    "input-own": {
+      "mae": 4.09806640625,
+      "out": 1456,
+      "alpha": 161372
+    },
+    "input-native": {
+      "mae": 0,
+      "out": 0,
+      "alpha": 0
+    }
+  },
+  {
+    "name": "Shreyas - Carnival",
+    "sha256": "250f085efae51c26c600906d4c202916c0dbbcc978dc7caf4fbdb578adb0be9f",
+    "frame": 30,
+    "before": {
+      "ownUV": {
+        "mae": 3.4006627604166666,
+        "out": 28921,
+        "max": 143,
+        "alpha": 106931
+      },
+      "nativeUV": {
+        "mae": 0,
+        "out": 0,
+        "max": 0,
+        "alpha": 0
+      },
+      "mesh": {
+        "max": 3.7441677314740773,
+        "median": 2.0684654907100812,
+        "overOne": 734,
+        "nonfinite": 0
+      },
+      "fields": {
+        "zoom": {
+          "max": 1.1920928955078125e-07,
+          "count": 0
+        },
+        "exponent": {
+          "max": 0,
+          "count": 0
+        },
+        "cx": {
+          "max": 0,
+          "count": 0
+        },
+        "cy": {
+          "max": 0,
+          "count": 0
+        },
+        "dx": {
+          "max": 0,
+          "count": 0
+        },
+        "dy": {
+          "max": 0,
+          "count": 0
+        }
+      }
+    },
+    "after": {
+      "ownUV": {
+        "mae": 0.00029427083333333334,
+        "out": 0,
+        "max": 1,
+        "alpha": 14
+      },
+      "nativeUV": {
+        "mae": 0,
+        "out": 0,
+        "max": 0,
+        "alpha": 0
+      },
+      "mesh": {
+        "max": 0.0003932099938981686,
+        "median": 0.00019110702922202824,
+        "overOne": 0,
+        "nonfinite": 0
+      },
+      "fields": {
+        "zoom": {
+          "max": 1.1920928955078125e-07,
+          "count": 0
+        },
+        "exponent": {
+          "max": 0,
+          "count": 0
+        },
+        "cx": {
+          "max": 0,
+          "count": 0
+        },
+        "cy": {
+          "max": 0,
+          "count": 0
+        },
+        "dx": {
+          "max": 0,
+          "count": 0
+        },
+        "dy": {
+          "max": 0,
+          "count": 0
+        }
+      }
+    },
+    "matched-before": {
+      "mae": 2.2701966145833334,
+      "out": 20373,
+      "alpha": 106931
+    },
+    "matched-after": {
+      "mae": 0.00022005208333333333,
+      "out": 0,
+      "alpha": 14
+    },
+    "input-own": {
+      "mae": 0.00022005208333333333,
+      "out": 0,
+      "alpha": 14
+    },
+    "input-native": {
+      "mae": 0,
+      "out": 0,
+      "alpha": 0
+    }
+  },
+  {
+    "name": "shifter - liquid circuitry",
+    "sha256": "3333e0a1ef994c05347f260a41444fff368fb1320e868e9525b4074ef023cdf3",
+    "frame": 30,
+    "before": {
+      "ownUV": {
+        "mae": 0,
+        "out": 0,
+        "max": 0,
+        "alpha": 0
+      },
+      "nativeUV": {
+        "mae": 0,
+        "out": 0,
+        "max": 0,
+        "alpha": 0
+      },
+      "mesh": {
+        "max": 0,
+        "median": 0,
+        "overOne": 0,
+        "nonfinite": 0
+      },
+      "fields": {
+        "zoom": {
+          "max": 0,
+          "count": 0
+        },
+        "exponent": {
+          "max": 1.430511474609375e-06,
+          "count": 0
+        },
+        "cx": {
+          "max": 0,
+          "count": 0
+        },
+        "cy": {
+          "max": 0,
+          "count": 0
+        },
+        "dx": {
+          "max": 0,
+          "count": 0
+        },
+        "dy": {
+          "max": 0,
+          "count": 0
+        }
+      }
+    },
+    "after": {
+      "ownUV": {
+        "mae": 0,
+        "out": 0,
+        "max": 0,
+        "alpha": 0
+      },
+      "nativeUV": {
+        "mae": 0,
+        "out": 0,
+        "max": 0,
+        "alpha": 0
+      },
+      "mesh": {
+        "max": 0,
+        "median": 0,
+        "overOne": 0,
+        "nonfinite": 0
+      },
+      "fields": {
+        "zoom": {
+          "max": 0,
+          "count": 0
+        },
+        "exponent": {
+          "max": 1.430511474609375e-06,
+          "count": 0
+        },
+        "cx": {
+          "max": 0,
+          "count": 0
+        },
+        "cy": {
+          "max": 0,
+          "count": 0
+        },
+        "dx": {
+          "max": 0,
+          "count": 0
+        },
+        "dy": {
+          "max": 0,
+          "count": 0
+        }
+      }
+    },
+    "matched-before": {
+      "mae": 1.5823958333333332,
+      "out": 10402,
+      "alpha": 0
+    },
+    "matched-after": {
+      "mae": 1.5823958333333332,
+      "out": 10402,
+      "alpha": 0
+    },
+    "input-own": {
+      "mae": 1.5823958333333332,
+      "out": 10402,
+      "alpha": 0
+    },
+    "input-native": {
+      "mae": 1.5823958333333332,
+      "out": 10402,
+      "alpha": 0
+    }
+  }
+]

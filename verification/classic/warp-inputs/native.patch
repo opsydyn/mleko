@@ -1,0 +1,95 @@
+--- a/src/libprojectM/Renderer/Shader.cpp
++++ b/src/libprojectM/Renderer/Shader.cpp
+@@ -2,6 +2,7 @@
+ 
+ #include <glm/gtc/type_ptr.hpp>
+ 
++#include <cstdlib>
+ #include <vector>
+ 
+ namespace libprojectM {
+@@ -29,6 +30,10 @@
+     glAttachShader(m_shaderProgram, vertexShader);
+     glAttachShader(m_shaderProgram, fragmentShader);
+ 
++    if (std::getenv("WIDMO_WARP_CONTROL") && vertexShaderSource.find("zoom2Inverse") != std::string::npos) {
++        const char* varying = "frag_TEXCOORD0";
++        glTransformFeedbackVaryings(m_shaderProgram, 1, &varying, GL_INTERLEAVED_ATTRIBS);
++    }
+     glLinkProgram(m_shaderProgram);
+ 
+     // Shader objects are no longer needed after linking, free the memory.
+--- a/src/libprojectM/MilkdropPreset/PerPixelMesh.cpp
++++ b/src/libprojectM/MilkdropPreset/PerPixelMesh.cpp
+@@ -392,6 +392,71 @@
+         }
+     }
+ 
++    static int measuredFrame=0;
++    if (++measuredFrame==std::atoi(std::getenv("ORB_FRAME")?std::getenv("ORB_FRAME"):"0") && std::getenv("WIDMO_WARP_CONTROL")) {
++        auto save=[](const char* name,const void* bytes,size_t count) {
++            auto path=std::string(std::getenv("WIDMO_ORB_DRAWS"))+"/"+name;
++            FILE* file=std::fopen(path.c_str(),"wb");
++            if (!file || std::fwrite(bytes,1,count,file)!=count || std::fclose(file))std::abort();
++        };
++        save("mesh.f32",m_vertices.data(),m_vertices.size()*sizeof(MeshVertex));
++        int repeat=*perFrameContext.wrap>0.0001f;
++        save("repeat.i32",&repeat,sizeof(repeat));
++        GLint draw,read,active;
++        glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING,&draw);
++        glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING,&read);
++        glGetIntegerv(GL_ACTIVE_TEXTURE,&active);
++        glActiveTexture(GL_TEXTURE0);
++        GLint width, height;
++        glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_WIDTH, &width);
++        glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_HEIGHT, &height);
++        if (width != 640 || height != 400 || m_vertices.size() != 825) std::abort();
++        std::vector<unsigned char> pixels(640*400*4);
++        glGetTexImage(GL_TEXTURE_2D,0,GL_RGBA,GL_UNSIGNED_BYTE,pixels.data());
++        save("input.rgba",pixels.data(),pixels.size());
++        GLuint buf=0;
++        glGenBuffers(1,&buf);glBindBuffer(GL_TRANSFORM_FEEDBACK_BUFFER,buf);
++        std::vector<float> coords(m_vertices.size()*4);
++        glBufferData(GL_TRANSFORM_FEEDBACK_BUFFER,coords.size()*4,nullptr,GL_STREAM_READ);
++        glBindBufferBase(GL_TRANSFORM_FEEDBACK_BUFFER,0,buf);
++        glBufferSubData(GL_ARRAY_BUFFER,0,m_vertices.size()*sizeof(MeshVertex),m_vertices.data());
++        glEnable(GL_RASTERIZER_DISCARD);glBeginTransformFeedback(GL_POINTS);
++        glDrawArrays(GL_POINTS,0,m_vertices.size());glEndTransformFeedback();glDisable(GL_RASTERIZER_DISCARD);
++        glGetBufferSubData(GL_TRANSFORM_FEEDBACK_BUFFER,0,coords.size()*4,coords.data());
++        save("uv.f32",coords.data(),coords.size()*4);
++        glBindBufferBase(GL_TRANSFORM_FEEDBACK_BUFFER,0,0);glDeleteBuffers(1,&buf);
++        GLuint fb=0,rb=0; glGenFramebuffers(1,&fb);glBindFramebuffer(GL_FRAMEBUFFER,fb);
++        glGenRenderbuffers(1,&rb);glBindRenderbuffer(GL_RENDERBUFFER,rb);
++        glRenderbufferStorage(GL_RENDERBUFFER,GL_RGBA8,640,400);
++        glFramebufferRenderbuffer(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_RENDERBUFFER,rb);
++        if(glCheckFramebufferStatus(GL_FRAMEBUFFER)!=GL_FRAMEBUFFER_COMPLETE)std::abort();
++        m_perPixelMeshShader.Bind();
++        m_perPixelMeshShader.SetUniformMat4x4("vertex_transformation", PresetState::orthogonalProjection);
++        m_perPixelMeshShader.SetUniformInt("texture_sampler", 0);
++        m_perPixelMeshShader.SetUniformFloat4("aspect", {presetState.renderContext.aspectX,
++                                                         presetState.renderContext.aspectY,
++                                                         presetState.renderContext.invAspectX,
++                                                         presetState.renderContext.invAspectY});
++        m_perPixelMeshShader.SetUniformFloat("warpTime", warpTime);
++        m_perPixelMeshShader.SetUniformFloat("warpScaleInverse", warpScaleInverse);
++        m_perPixelMeshShader.SetUniformFloat4("warpFactors", warpFactors);
++        m_perPixelMeshShader.SetUniformFloat2("texelOffset", texelOffsets);
++        m_perPixelMeshShader.SetUniformFloat("decay", decay);
++        m_perPixelMeshShader.SetUniformFloat("decay",1.0f);
++        glClearColor(0,0,0,0);glClear(GL_COLOR_BUFFER_BIT);
++        for(size_t begin=0;begin<m_listIndices.size();) {
++            const size_t n=std::min(m_listIndices.size()-begin,m_drawVertices.size());
++            for(size_t i=0;i<n;i++)m_drawVertices[i]=m_vertices[m_listIndices[begin+i]];
++            glBufferSubData(GL_ARRAY_BUFFER,0,n*sizeof(MeshVertex),m_drawVertices.data());
++            glDrawArrays(GL_TRIANGLES,0,n);begin+=n;
++        }
++        glReadPixels(0,0,640,400,GL_RGBA,GL_UNSIGNED_BYTE,pixels.data());
++        std::vector<unsigned char> flipped(pixels.size());
++        for(int y=0;y<400;y++)std::copy_n(pixels.data()+(399-y)*2560,2560,flipped.data()+y*2560);
++        save("sample.rgba",flipped.data(),flipped.size());
++        glBindFramebuffer(GL_DRAW_FRAMEBUFFER,draw);glBindFramebuffer(GL_READ_FRAMEBUFFER,read);
++        glDeleteFramebuffers(1,&fb);glDeleteRenderbuffers(1,&rb);glActiveTexture(active);
++    }
+     glBindVertexArray(0);
+     glBindBuffer(GL_ARRAY_BUFFER, 0);
+ 

@@ -253,7 +253,7 @@ export function programmableMilk(
           out[bandsOffset + i] = signal.immediate[i]! / 100;
           out[bandsOffset + 3 + i] = signal.attenuated[i]! / 100;
         }
-      Object.assign(f, initial, {
+      const frameInputs = {
         // projectM widens its float render clock to a double when loading EEL variables.
         time: Math.fround(time),
         frame: tick,
@@ -270,7 +270,12 @@ export function programmableMilk(
         bass_att: signal.attenuated[0],
         mid_att: signal.attenuated[1],
         treb_att: signal.attenuated[2],
-      });
+      };
+      // The pixel context receives clock, audio and viewport values before frame code runs.
+      // Its user variables persist in their own bank between vertices and frames.
+      Object.assign(p, frameInputs);
+      p.progress = 0;
+      Object.assign(f, initial, frameInputs);
       q.forEach((key, i) => {
         f[key] = qStart[i]!;
       });
@@ -289,7 +294,8 @@ export function programmableMilk(
           out[borderStart + i] = f[name]!;
         });
       q.forEach((key, i) => {
-        out[i] = f[key] ?? 0;
+        p[key] = f[key] ?? 0;
+        out[i] = p[key];
       });
       // projectM loses the history binding when its first blur framebuffer changes size.
       const blurResized =
@@ -322,12 +328,6 @@ export function programmableMilk(
         b = warpFactor(t, 8.77, 3, 1.113, 7),
         c = warpFactor(t, 10.54, 3, 1.233, 3),
         d = warpFactor(t, 11.49, 4, 0.933, 5);
-      Object.assign(p, f);
-      p.echo_alpha = 0;
-      p.echo_orient = 0;
-      p.echo_orientation = 0;
-      p.echo_zoom = 0;
-      p.wave_mode = 0; // The per-pixel context has no built-in waveform-mode register.
       const trim = zoomTrim();
       for (let j = 0; j <= 24; j++)
         for (let i = 0; i <= 32; i++) {

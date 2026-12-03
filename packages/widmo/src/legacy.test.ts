@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { describe, it, expect } from "vitest";
 import { compileEquations } from "./eel";
@@ -581,4 +582,30 @@ it("uses projectM's signed orientation remainder for the classic echo draw", () 
   expect(display(-1)).toBe(display(0));
   expect(display(5)).toBe(display(1));
   expect(display(1)).not.toBe(display(2));
+});
+
+it("keeps pixel-local EEL state across vertices and frames and samples time before frame equations", () => {
+  const preset = readFileSync(
+    new URL("../../../verification/fixtures/warp-register-scopes.milk", import.meta.url),
+    "utf8",
+  );
+  const { input } = programmableMilk(preset);
+  const values = new Float32Array(input.storageFloats);
+  const uniforms = new Float32Array(4);
+  for (let replay = 0; replay < 2; replay++) {
+    input.reset();
+    for (let tick = 0; tick < 2; tick++) input.fill(tick, 640, 400, uniforms, values);
+    for (const [vertex, dx] of [
+      [0, 0.826],
+      [824, 1.65],
+    ] as const) {
+      const start = warpVertexStart + vertex * warpVertexStride;
+      expect([values[start], values[start + 2], values[start + 11], values[start + 12]]).toEqual([
+        2,
+        0.25,
+        Math.fround(dx),
+        Math.fround(0.05),
+      ]);
+    }
+  }
 });
