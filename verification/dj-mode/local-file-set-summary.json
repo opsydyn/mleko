@@ -1,0 +1,1049 @@
+{
+  "fullSet": {
+    "seconds": 3600.1440999999045,
+    "frames": 216017,
+    "cadence": {
+      "intervals": 216016,
+      "ms": {
+        "min": 16.5,
+        "p50": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8
+      },
+      "twoRefresh": 0,
+      "threeOrMoreRefresh": 0,
+      "in33p2To33p5Ms": 0,
+      "estimatedMissedRefreshes": 0,
+      "longAfterObserverReadback": 0
+    },
+    "audioOnsetsByMinute": [
+      59,
+      59,
+      60,
+      59,
+      59,
+      59,
+      59,
+      60,
+      59,
+      59,
+      59,
+      98,
+      101,
+      59,
+      95,
+      97,
+      98,
+      61,
+      97,
+      96,
+      95,
+      61,
+      104,
+      64,
+      96,
+      62,
+      102,
+      98,
+      95,
+      64,
+      106,
+      59,
+      100,
+      61,
+      103,
+      61,
+      91,
+      64,
+      101,
+      61,
+      98,
+      62,
+      99,
+      59,
+      100,
+      64,
+      102,
+      97,
+      98,
+      62,
+      99,
+      96,
+      95,
+      60,
+      98,
+      61,
+      100,
+      60,
+      103,
+      62
+    ],
+    "actions": [
+      {
+        "second": 600,
+        "audioStart": 600425.9000000954,
+        "presetStart": 600617.7000000477,
+        "controlsStart": 600645.9000000954,
+        "end": 600742.2999999523,
+        "side": "B",
+        "track": "take-600.mp3",
+        "preset": "set-600.milk",
+        "pitch": "-0.32"
+      },
+      {
+        "second": 660,
+        "audioStart": 660243.7000000477,
+        "presetStart": 660430.7000000477,
+        "controlsStart": 660457.9000000954,
+        "end": 660557.5999999046,
+        "side": "A",
+        "track": "take-660.mp3",
+        "preset": "set-660.milk",
+        "pitch": "0.32"
+      },
+      {
+        "second": 720,
+        "audioStart": 720062.5,
+        "presetStart": 720255.5,
+        "controlsStart": 720283.5999999046,
+        "end": 720389.2000000477,
+        "side": "B",
+        "track": "take-720.mp3",
+        "preset": "set-720.milk",
+        "pitch": "-0.32"
+      },
+      {
+        "second": 780,
+        "audioStart": 780133.7000000477,
+        "presetStart": 780327.7999999523,
+        "controlsStart": 780355.5999999046,
+        "end": 780453.4000000954,
+        "side": "A",
+        "track": "take-780.mp3",
+        "preset": "set-780.milk",
+        "pitch": "0.32"
+      },
+      {
+        "second": 840,
+        "audioStart": 840218.7999999523,
+        "presetStart": 840405.5,
+        "controlsStart": 840432.7999999523,
+        "end": 840533.9000000954,
+        "side": "B",
+        "track": "take-840.mp3",
+        "preset": "set-840.milk",
+        "pitch": "-0.32"
+      },
+      {
+        "second": 900,
+        "audioStart": 900032.2999999523,
+        "presetStart": 900215.4000000954,
+        "controlsStart": 900243.7999999523,
+        "end": 900348.4000000954,
+        "side": "A",
+        "track": "take-900.mp3",
+        "preset": "set-900.milk",
+        "pitch": "0.32"
+      },
+      {
+        "second": 960,
+        "audioStart": 960095.7000000477,
+        "presetStart": 960280.9000000954,
+        "controlsStart": 960306.7999999523,
+        "end": 960411.2000000477,
+        "side": "B",
+        "track": "take-960.mp3",
+        "preset": "set-960.milk",
+        "pitch": "-0.32"
+      },
+      {
+        "second": 1020,
+        "audioStart": 1020163.4000000954,
+        "presetStart": 1020349.0999999046,
+        "controlsStart": 1020375.7999999523,
+        "end": 1020475,
+        "side": "A",
+        "track": "take-1020.mp3",
+        "preset": "set-1020.milk",
+        "pitch": "0.32"
+      },
+      {
+        "second": 1080,
+        "audioStart": 1080234.5999999046,
+        "presetStart": 1080418.5,
+        "controlsStart": 1080446.7999999523,
+        "end": 1080541.0999999046,
+        "side": "B",
+        "track": "take-1080.mp3",
+        "preset": "set-1080.milk",
+        "pitch": "-0.32"
+      },
+      {
+        "second": 1140,
+        "audioStart": 1140044.0999999046,
+        "presetStart": 1140239.5,
+        "controlsStart": 1140266.7999999523,
+        "end": 1140371.7999999523,
+        "side": "A",
+        "track": "take-1140.mp3",
+        "preset": "set-1140.milk",
+        "pitch": "0.32"
+      },
+      {
+        "second": 1200,
+        "audioStart": 1200126.5,
+        "presetStart": 1200320.5999999046,
+        "controlsStart": 1200347.0999999046,
+        "end": 1200453.4000000954,
+        "side": "B",
+        "track": "take-1200.mp3",
+        "preset": "set-1200.milk",
+        "pitch": "-0.32"
+      },
+      {
+        "second": 1260,
+        "audioStart": 1260192.0999999046,
+        "presetStart": 1260385.2999999523,
+        "controlsStart": 1260413,
+        "end": 1260518.7000000477,
+        "side": "A",
+        "track": "take-1260.mp3",
+        "preset": "set-1260.milk",
+        "pitch": "0.32"
+      },
+      {
+        "second": 1320,
+        "audioStart": 1320033.9000000954,
+        "presetStart": 1320228.5,
+        "controlsStart": 1320254.2000000477,
+        "end": 1320346.4000000954,
+        "side": "B",
+        "track": "take-1320.mp3",
+        "preset": "set-1320.milk",
+        "pitch": "-0.32"
+      },
+      {
+        "second": 1380,
+        "audioStart": 1380084.7000000477,
+        "presetStart": 1380274.4000000954,
+        "controlsStart": 1380301.0999999046,
+        "end": 1380393.9000000954,
+        "side": "A",
+        "track": "take-1380.mp3",
+        "preset": "set-1380.milk",
+        "pitch": "0.32"
+      },
+      {
+        "second": 1440,
+        "audioStart": 1440135.2000000477,
+        "presetStart": 1440329.2999999523,
+        "controlsStart": 1440356.2000000477,
+        "end": 1440458.2999999523,
+        "side": "B",
+        "track": "take-1440.mp3",
+        "preset": "set-1440.milk",
+        "pitch": "-0.32"
+      },
+      {
+        "second": 1500,
+        "audioStart": 1500194.9000000954,
+        "presetStart": 1500381.2000000477,
+        "controlsStart": 1500407.7000000477,
+        "end": 1500506.2999999523,
+        "side": "A",
+        "track": "take-1500.mp3",
+        "preset": "set-1500.milk",
+        "pitch": "0.32"
+      },
+      {
+        "second": 1560,
+        "audioStart": 1560242,
+        "presetStart": 1560426,
+        "controlsStart": 1560453.0999999046,
+        "end": 1560555.2000000477,
+        "side": "B",
+        "track": "take-1560.mp3",
+        "preset": "set-1560.milk",
+        "pitch": "-0.32"
+      },
+      {
+        "second": 1620,
+        "audioStart": 1620053.2000000477,
+        "presetStart": 1620237.0999999046,
+        "controlsStart": 1620264.2999999523,
+        "end": 1620369.5999999046,
+        "side": "A",
+        "track": "take-1620.mp3",
+        "preset": "set-1620.milk",
+        "pitch": "0.32"
+      },
+      {
+        "second": 1680,
+        "audioStart": 1680125.9000000954,
+        "presetStart": 1680320.4000000954,
+        "controlsStart": 1680347.4000000954,
+        "end": 1680450,
+        "side": "B",
+        "track": "take-1680.mp3",
+        "preset": "set-1680.milk",
+        "pitch": "-0.32"
+      },
+      {
+        "second": 1740,
+        "audioStart": 1740189.7000000477,
+        "presetStart": 1740379.7000000477,
+        "controlsStart": 1740404.2000000477,
+        "end": 1740497.4000000954,
+        "side": "A",
+        "track": "take-1740.mp3",
+        "preset": "set-1740.milk",
+        "pitch": "0.32"
+      },
+      {
+        "second": 1800,
+        "audioStart": 1800021,
+        "presetStart": 1800213.2000000477,
+        "controlsStart": 1800239.5,
+        "end": 1800344.5999999046,
+        "side": "B",
+        "track": "take-1800.mp3",
+        "preset": "set-1800.milk",
+        "pitch": "-0.32"
+      },
+      {
+        "second": 1860,
+        "audioStart": 1860096.5999999046,
+        "presetStart": 1860281.7999999523,
+        "controlsStart": 1860308.2999999523,
+        "end": 1860409.2000000477,
+        "side": "A",
+        "track": "take-1860.mp3",
+        "preset": "set-1860.milk",
+        "pitch": "0.32"
+      },
+      {
+        "second": 1920,
+        "audioStart": 1920141.7000000477,
+        "presetStart": 1920326.2000000477,
+        "controlsStart": 1920354.2000000477,
+        "end": 1920457.5999999046,
+        "side": "B",
+        "track": "take-1920.mp3",
+        "preset": "set-1920.milk",
+        "pitch": "-0.32"
+      },
+      {
+        "second": 1980,
+        "audioStart": 1980207.2999999523,
+        "presetStart": 1980390.2000000477,
+        "controlsStart": 1980418.4000000954,
+        "end": 1980522.2999999523,
+        "side": "A",
+        "track": "take-1980.mp3",
+        "preset": "set-1980.milk",
+        "pitch": "0.32"
+      },
+      {
+        "second": 2040,
+        "audioStart": 2040026.0999999046,
+        "presetStart": 2040220,
+        "controlsStart": 2040247.2999999523,
+        "end": 2040352.7999999523,
+        "side": "B",
+        "track": "take-2040.mp3",
+        "preset": "set-2040.milk",
+        "pitch": "-0.32"
+      },
+      {
+        "second": 2100,
+        "audioStart": 2100091.7999999523,
+        "presetStart": 2100285.9000000954,
+        "controlsStart": 2100313.2000000477,
+        "end": 2100417.9000000954,
+        "side": "A",
+        "track": "take-2100.mp3",
+        "preset": "set-2100.milk",
+        "pitch": "0.32"
+      },
+      {
+        "second": 2160,
+        "audioStart": 2160186.9000000954,
+        "presetStart": 2160383.7999999523,
+        "controlsStart": 2160410.5999999046,
+        "end": 2160515.7000000477,
+        "side": "B",
+        "track": "take-2160.mp3",
+        "preset": "set-2160.milk",
+        "pitch": "-0.32"
+      },
+      {
+        "second": 2220,
+        "audioStart": 2220251,
+        "presetStart": 2220435.2000000477,
+        "controlsStart": 2220461.9000000954,
+        "end": 2220560.4000000954,
+        "side": "A",
+        "track": "take-2220.mp3",
+        "preset": "set-2220.milk",
+        "pitch": "0.32"
+      },
+      {
+        "second": 2280,
+        "audioStart": 2280056.7999999523,
+        "presetStart": 2280251.2000000477,
+        "controlsStart": 2280278.5,
+        "end": 2280375,
+        "side": "B",
+        "track": "take-2280.mp3",
+        "preset": "set-2280.milk",
+        "pitch": "-0.32"
+      },
+      {
+        "second": 2340,
+        "audioStart": 2340120.5,
+        "presetStart": 2340313.4000000954,
+        "controlsStart": 2340339.7999999523,
+        "end": 2340440.2999999523,
+        "side": "A",
+        "track": "take-2340.mp3",
+        "preset": "set-2340.milk",
+        "pitch": "0.32"
+      },
+      {
+        "second": 2400,
+        "audioStart": 2400184.5,
+        "presetStart": 2400374.4000000954,
+        "controlsStart": 2400400.2000000477,
+        "end": 2400503.2999999523,
+        "side": "B",
+        "track": "take-2400.mp3",
+        "preset": "set-2400.milk",
+        "pitch": "-0.32"
+      },
+      {
+        "second": 2460,
+        "audioStart": 2460241.4000000954,
+        "presetStart": 2460432.9000000954,
+        "controlsStart": 2460459.5,
+        "end": 2460552.5,
+        "side": "A",
+        "track": "take-2460.mp3",
+        "preset": "set-2460.milk",
+        "pitch": "0.32"
+      },
+      {
+        "second": 2520,
+        "audioStart": 2520040.5,
+        "presetStart": 2520234.7999999523,
+        "controlsStart": 2520260.5,
+        "end": 2520366.7000000477,
+        "side": "B",
+        "track": "take-2520.mp3",
+        "preset": "set-2520.milk",
+        "pitch": "-0.32"
+      },
+      {
+        "second": 2580,
+        "audioStart": 2580132.7000000477,
+        "presetStart": 2580319.0999999046,
+        "controlsStart": 2580346.2000000477,
+        "end": 2580447.7000000477,
+        "side": "A",
+        "track": "take-2580.mp3",
+        "preset": "set-2580.milk",
+        "pitch": "0.32"
+      },
+      {
+        "second": 2640,
+        "audioStart": 2640180.7999999523,
+        "presetStart": 2640365.5999999046,
+        "controlsStart": 2640391.2999999523,
+        "end": 2640495.2999999523,
+        "side": "B",
+        "track": "take-2640.mp3",
+        "preset": "set-2640.milk",
+        "pitch": "-0.32"
+      },
+      {
+        "second": 2700,
+        "audioStart": 2700224.4000000954,
+        "presetStart": 2700407.0999999046,
+        "controlsStart": 2700433.5999999046,
+        "end": 2700525.7000000477,
+        "side": "A",
+        "track": "take-2700.mp3",
+        "preset": "set-2700.milk",
+        "pitch": "0.32"
+      },
+      {
+        "second": 2760,
+        "audioStart": 2760255.5999999046,
+        "presetStart": 2760443.5999999046,
+        "controlsStart": 2760470.7999999523,
+        "end": 2760574,
+        "side": "B",
+        "track": "take-2760.mp3",
+        "preset": "set-2760.milk",
+        "pitch": "-0.32"
+      },
+      {
+        "second": 2820,
+        "audioStart": 2820063.2000000477,
+        "presetStart": 2820255.2999999523,
+        "controlsStart": 2820282.4000000954,
+        "end": 2820388.2000000477,
+        "side": "A",
+        "track": "take-2820.mp3",
+        "preset": "set-2820.milk",
+        "pitch": "0.32"
+      },
+      {
+        "second": 2880,
+        "audioStart": 2880136.0999999046,
+        "presetStart": 2880320.9000000954,
+        "controlsStart": 2880348,
+        "end": 2880453.2999999523,
+        "side": "B",
+        "track": "take-2880.mp3",
+        "preset": "set-2880.milk",
+        "pitch": "-0.32"
+      },
+      {
+        "second": 2940,
+        "audioStart": 2940196,
+        "presetStart": 2940381.9000000954,
+        "controlsStart": 2940408.5999999046,
+        "end": 2940500.2999999523,
+        "side": "A",
+        "track": "take-2940.mp3",
+        "preset": "set-2940.milk",
+        "pitch": "0.32"
+      },
+      {
+        "second": 3000,
+        "audioStart": 3000250.2999999523,
+        "presetStart": 3000433.2000000477,
+        "controlsStart": 3000460.2999999523,
+        "end": 3000563,
+        "side": "B",
+        "track": "take-3000.mp3",
+        "preset": "set-3000.milk",
+        "pitch": "-0.32"
+      },
+      {
+        "second": 3060,
+        "audioStart": 3060081.2000000477,
+        "presetStart": 3060265.9000000954,
+        "controlsStart": 3060292.7999999523,
+        "end": 3060394.7999999523,
+        "side": "A",
+        "track": "take-3060.mp3",
+        "preset": "set-3060.milk",
+        "pitch": "0.32"
+      },
+      {
+        "second": 3120,
+        "audioStart": 3120148.4000000954,
+        "presetStart": 3120342,
+        "controlsStart": 3120368.7999999523,
+        "end": 3120475.2999999523,
+        "side": "B",
+        "track": "take-3120.mp3",
+        "preset": "set-3120.milk",
+        "pitch": "-0.32"
+      },
+      {
+        "second": 3180,
+        "audioStart": 3180217.9000000954,
+        "presetStart": 3180413.2999999523,
+        "controlsStart": 3180439.5999999046,
+        "end": 3180539.0999999046,
+        "side": "A",
+        "track": "take-3180.mp3",
+        "preset": "set-3180.milk",
+        "pitch": "0.32"
+      },
+      {
+        "second": 3240,
+        "audioStart": 3240013.2999999523,
+        "presetStart": 3240208.0999999046,
+        "controlsStart": 3240235.0999999046,
+        "end": 3240337.0999999046,
+        "side": "B",
+        "track": "take-3240.mp3",
+        "preset": "set-3240.milk",
+        "pitch": "-0.32"
+      },
+      {
+        "second": 3300,
+        "audioStart": 3300074.4000000954,
+        "presetStart": 3300268,
+        "controlsStart": 3300296.0999999046,
+        "end": 3300400.2999999523,
+        "side": "A",
+        "track": "take-3300.mp3",
+        "preset": "set-3300.milk",
+        "pitch": "0.32"
+      },
+      {
+        "second": 3360,
+        "audioStart": 3360135.5999999046,
+        "presetStart": 3360321.2000000477,
+        "controlsStart": 3360346.4000000954,
+        "end": 3360450.2000000477,
+        "side": "B",
+        "track": "take-3360.mp3",
+        "preset": "set-3360.milk",
+        "pitch": "-0.32"
+      },
+      {
+        "second": 3420,
+        "audioStart": 3420205.5999999046,
+        "presetStart": 3420401.2999999523,
+        "controlsStart": 3420427.5999999046,
+        "end": 3420529.9000000954,
+        "side": "A",
+        "track": "take-3420.mp3",
+        "preset": "set-3420.milk",
+        "pitch": "0.32"
+      },
+      {
+        "second": 3480,
+        "audioStart": 3480035.4000000954,
+        "presetStart": 3480227.4000000954,
+        "controlsStart": 3480254.2999999523,
+        "end": 3480360.7999999523,
+        "side": "B",
+        "track": "take-3480.mp3",
+        "preset": "set-3480.milk",
+        "pitch": "-0.32"
+      },
+      {
+        "second": 3540,
+        "audioStart": 3540090.0999999046,
+        "presetStart": 3540283.7000000477,
+        "controlsStart": 3540310.2999999523,
+        "end": 3540409,
+        "side": "A",
+        "track": "take-3540.mp3",
+        "preset": "set-3540.milk",
+        "pitch": "0.32"
+      }
+    ],
+    "passCounts": {
+      "19": 215959,
+      "20": 8,
+      "28": 8,
+      "29": 42
+    },
+    "pixelReadbacks": 12207,
+    "markerDisagreements": [],
+    "longestMasterOnsetGapSeconds": 1.017,
+    "errors": [],
+    "lateFramesByPhase": {
+      "track": {
+        "twoRefresh": 0,
+        "threeOrMoreRefresh": 0
+      },
+      "preset": {
+        "twoRefresh": 0,
+        "threeOrMoreRefresh": 0
+      },
+      "controls": {
+        "twoRefresh": 0,
+        "threeOrMoreRefresh": 0
+      },
+      "outside": {
+        "twoRefresh": 0,
+        "threeOrMoreRefresh": 0
+      }
+    }
+  },
+  "steadyFirstTenMinutes": {
+    "wallDurationSec": 600,
+    "observedGraphSeconds": 599.976,
+    "sampleRate": 48000,
+    "sink": "none",
+    "adapter": {
+      "vendor": "apple",
+      "architecture": "metal-3",
+      "description": ""
+    },
+    "graph": {
+      "width": 1920,
+      "height": 1080,
+      "renderPasses": 19,
+      "passCounts": {
+        "19": 215959,
+        "20": 8,
+        "28": 8,
+        "29": 42
+      },
+      "tick": 36001,
+      "running": true
+    },
+    "audioOnsets": 592,
+    "brightEdges": 592,
+    "matched": 592,
+    "unmatchedAudio": 0,
+    "unmatchedVideo": 0,
+    "offsetMs": {
+      "min": 3.0625,
+      "p50": 12.125,
+      "p95": 22.2292,
+      "p99": 24.25,
+      "max": 29.7292
+    },
+    "offsetFirst30sMs": {
+      "min": 3.6458,
+      "p50": 10.8125,
+      "p95": 21.7917,
+      "p99": 23.7292,
+      "max": 23.7292
+    },
+    "offsetAfter30sMs": {
+      "min": 3.0625,
+      "p50": 12.125,
+      "p95": 22.2292,
+      "p99": 24.25,
+      "max": 29.7292
+    },
+    "leastSquaresMsPerMinute": 0.0394,
+    "steadyLeastSquaresMsPerMinute": 0.0318,
+    "medianPairwiseMinuteSlopeMsPerMinute": 0.1145,
+    "lastMinusFirstMinuteMedianMs": -0.0416,
+    "cadence": {
+      "intervals": 36000,
+      "ms": {
+        "min": 16.5,
+        "p50": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8
+      },
+      "twoRefresh": 0,
+      "threeOrMoreRefresh": 0,
+      "in33p2To33p5Ms": 0,
+      "estimatedMissedRefreshes": 0,
+      "longAfterObserverReadback": 0
+    },
+    "cadenceFirst30s": {
+      "intervals": 1799,
+      "ms": {
+        "min": 16.5,
+        "p50": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8
+      },
+      "twoRefresh": 0,
+      "threeOrMoreRefresh": 0,
+      "in33p2To33p5Ms": 0,
+      "estimatedMissedRefreshes": 0,
+      "longAfterObserverReadback": 0
+    },
+    "cadenceAfter30s": {
+      "intervals": 34201,
+      "ms": {
+        "min": 16.5,
+        "p50": 16.7,
+        "p95": 16.7,
+        "p99": 16.8,
+        "max": 16.8
+      },
+      "twoRefresh": 0,
+      "threeOrMoreRefresh": 0,
+      "in33p2To33p5Ms": 0,
+      "estimatedMissedRefreshes": 0,
+      "longAfterObserverReadback": 0
+    },
+    "pixelReadbacks": 1185,
+    "pixelLevels": {
+      "0": 593,
+      "255": 527,
+      "188": 65
+    },
+    "pixelMismatches": 0,
+    "readbackCompletionAfterSubmitMs": {
+      "min": 0.0,
+      "p50": 0.0,
+      "p95": 10.6667,
+      "p99": 10.6667,
+      "max": 18.6667
+    },
+    "minutes": [
+      {
+        "minute": 1,
+        "matched": 59,
+        "medianMinute": 0.4971,
+        "offsetMs": {
+          "min": 3.0833,
+          "p50": 10.9583,
+          "p95": 23.7292,
+          "p99": 27.4792,
+          "max": 27.4792
+        },
+        "cadence": {
+          "intervals": 3599,
+          "ms": {
+            "min": 16.5,
+            "p50": 16.7,
+            "p95": 16.7,
+            "p99": 16.8,
+            "max": 16.8
+          },
+          "twoRefresh": 0,
+          "threeOrMoreRefresh": 0,
+          "in33p2To33p5Ms": 0,
+          "estimatedMissedRefreshes": 0,
+          "longAfterObserverReadback": 0
+        }
+      },
+      {
+        "minute": 2,
+        "matched": 59,
+        "medianMinute": 1.4939,
+        "offsetMs": {
+          "min": 3.4792,
+          "p50": 11.8125,
+          "p95": 21.6875,
+          "p99": 23.625,
+          "max": 23.625
+        },
+        "cadence": {
+          "intervals": 3600,
+          "ms": {
+            "min": 16.5,
+            "p50": 16.7,
+            "p95": 16.7,
+            "p99": 16.8,
+            "max": 16.8
+          },
+          "twoRefresh": 0,
+          "threeOrMoreRefresh": 0,
+          "in33p2To33p5Ms": 0,
+          "estimatedMissedRefreshes": 0,
+          "longAfterObserverReadback": 0
+        }
+      },
+      {
+        "minute": 3,
+        "matched": 60,
+        "medianMinute": 2.4992,
+        "offsetMs": {
+          "min": 3.25,
+          "p50": 11.9792,
+          "p95": 21.3958,
+          "p99": 24.125,
+          "max": 24.125
+        },
+        "cadence": {
+          "intervals": 3600,
+          "ms": {
+            "min": 16.5,
+            "p50": 16.7,
+            "p95": 16.7,
+            "p99": 16.8,
+            "max": 16.8
+          },
+          "twoRefresh": 0,
+          "threeOrMoreRefresh": 0,
+          "in33p2To33p5Ms": 0,
+          "estimatedMissedRefreshes": 0,
+          "longAfterObserverReadback": 0
+        }
+      },
+      {
+        "minute": 4,
+        "matched": 59,
+        "medianMinute": 3.5044,
+        "offsetMs": {
+          "min": 3.4167,
+          "p50": 12.1458,
+          "p95": 23.1042,
+          "p99": 23.9792,
+          "max": 23.9792
+        },
+        "cadence": {
+          "intervals": 3600,
+          "ms": {
+            "min": 16.5,
+            "p50": 16.7,
+            "p95": 16.8,
+            "p99": 16.8,
+            "max": 16.8
+          },
+          "twoRefresh": 0,
+          "threeOrMoreRefresh": 0,
+          "in33p2To33p5Ms": 0,
+          "estimatedMissedRefreshes": 0,
+          "longAfterObserverReadback": 0
+        }
+      },
+      {
+        "minute": 5,
+        "matched": 59,
+        "medianMinute": 4.5012,
+        "offsetMs": {
+          "min": 3.125,
+          "p50": 10.7917,
+          "p95": 22.2917,
+          "p99": 24.4792,
+          "max": 24.4792
+        },
+        "cadence": {
+          "intervals": 3601,
+          "ms": {
+            "min": 16.5,
+            "p50": 16.7,
+            "p95": 16.7,
+            "p99": 16.8,
+            "max": 16.8
+          },
+          "twoRefresh": 0,
+          "threeOrMoreRefresh": 0,
+          "in33p2To33p5Ms": 0,
+          "estimatedMissedRefreshes": 0,
+          "longAfterObserverReadback": 0
+        }
+      },
+      {
+        "minute": 6,
+        "matched": 59,
+        "medianMinute": 5.498,
+        "offsetMs": {
+          "min": 3.4792,
+          "p50": 13.9583,
+          "p95": 23.4792,
+          "p99": 24.3125,
+          "max": 24.3125
+        },
+        "cadence": {
+          "intervals": 3600,
+          "ms": {
+            "min": 16.5,
+            "p50": 16.7,
+            "p95": 16.7,
+            "p99": 16.8,
+            "max": 16.8
+          },
+          "twoRefresh": 0,
+          "threeOrMoreRefresh": 0,
+          "in33p2To33p5Ms": 0,
+          "estimatedMissedRefreshes": 0,
+          "longAfterObserverReadback": 0
+        }
+      },
+      {
+        "minute": 7,
+        "matched": 59,
+        "medianMinute": 6.4948,
+        "offsetMs": {
+          "min": 3.4792,
+          "p50": 12.7917,
+          "p95": 23.9583,
+          "p99": 24.4792,
+          "max": 24.4792
+        },
+        "cadence": {
+          "intervals": 3600,
+          "ms": {
+            "min": 16.5,
+            "p50": 16.7,
+            "p95": 16.7,
+            "p99": 16.8,
+            "max": 16.8
+          },
+          "twoRefresh": 0,
+          "threeOrMoreRefresh": 0,
+          "in33p2To33p5Ms": 0,
+          "estimatedMissedRefreshes": 0,
+          "longAfterObserverReadback": 0
+        }
+      },
+      {
+        "minute": 8,
+        "matched": 60,
+        "medianMinute": 7.5001,
+        "offsetMs": {
+          "min": 3.0833,
+          "p50": 12.1875,
+          "p95": 21.9792,
+          "p99": 29.7292,
+          "max": 29.7292
+        },
+        "cadence": {
+          "intervals": 3600,
+          "ms": {
+            "min": 16.5,
+            "p50": 16.7,
+            "p95": 16.7,
+            "p99": 16.8,
+            "max": 16.8
+          },
+          "twoRefresh": 0,
+          "threeOrMoreRefresh": 0,
+          "in33p2To33p5Ms": 0,
+          "estimatedMissedRefreshes": 0,
+          "longAfterObserverReadback": 0
+        }
+      },
+      {
+        "minute": 9,
+        "matched": 59,
+        "medianMinute": 8.5054,
+        "offsetMs": {
+          "min": 3.0625,
+          "p50": 12.6667,
+          "p95": 22.9375,
+          "p99": 24.125,
+          "max": 24.125
+        },
+        "cadence": {
+          "intervals": 3600,
+          "ms": {
+            "min": 16.5,
+            "p50": 16.7,
+            "p95": 16.7,
+            "p99": 16.8,
+            "max": 16.8
+          },
+          "twoRefresh": 0,
+          "threeOrMoreRefresh": 0,
+          "in33p2To33p5Ms": 0,
+          "estimatedMissedRefreshes": 0,
+          "longAfterObserverReadback": 0
+        }
+      },
+      {
+        "minute": 10,
+        "matched": 59,
+        "medianMinute": 9.5022,
+        "offsetMs": {
+          "min": 3.4167,
+          "p50": 10.9167,
+          "p95": 21.3958,
+          "p99": 23.4792,
+          "max": 23.4792
+        },
+        "cadence": {
+          "intervals": 3600,
+          "ms": {
+            "min": 16.5,
+            "p50": 16.7,
+            "p95": 16.7,
+            "p99": 16.8,
+            "max": 16.8
+          },
+          "twoRefresh": 0,
+          "threeOrMoreRefresh": 0,
+          "in33p2To33p5Ms": 0,
+          "estimatedMissedRefreshes": 0,
+          "longAfterObserverReadback": 0
+        }
+      }
+    ],
+    "longFrames": []
+  }
+}

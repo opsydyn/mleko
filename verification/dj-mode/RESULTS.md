@@ -6,7 +6,28 @@ The layout decision and reference image are in [ADR 0008](../../docs/adr/0008-dj
 
 The desktop capture shows the browser rendering the mix. Beat count can correct a half-time or double-time detection for the selected track independently of playback speed. Loading a new track resets its correction.
 
-## Release candidate, one hour at 1080p
+## Frame pacing after the deck-replacement investigation
+
+Two effects accounted for the earlier repeat pattern. The test driver constructed each replacement MP3 on the page thread. Selecting a local file removed the swap-associated stalls in a controlled pair of CPU profiles. During steady playback, the DJ scheduler also skipped a refresh roughly every 46 seconds as the display and nominal 60 Hz clocks moved apart. The revised scheduler follows the display at nominal 60 Hz and preserves a 60 fps target on faster displays. [Controlled reproduction, profiles and scheduler regression](file-selection/README.md)
+
+Chrome 158 on Apple Metal rendered a second hour at 1920 × 1080 using the same preset and audio fixture hashes, a silent 48 kHz output, and all 50 alternating off-air deck replacements. Both runs exercised the seek, tempo change, preset warm-up and return to centre. The first column includes the injected-file overhead. The controlled runs above isolate that effect from the scheduler change.
+
+| Measurement | Original rehearsal | Corrected scheduler and local files |
+| --- | ---: | ---: |
+| Submitted frames | 215,870 | 216,017 |
+| Full-hour p99 frame interval | 16.8 ms | 16.8 ms |
+| Longest frame interval | 50.1 ms | 16.8 ms |
+| Near-33 ms intervals | 91 | 0 |
+| Three-refresh intervals | 24 | 0 |
+| Tested mixed pixels / disagreements | 12,659 / 0 | 12,207 / 0 |
+| Longest gap between detected master pulses | 1.017 s | 1.017 s |
+| Steady ten-minute matched onsets | 592 / 592 | 592 / 592 |
+| Median / p95 steady audio-to-submission offset | 11.96 / 21.98 ms | 12.13 / 22.23 ms |
+| Fitted offset slope, first ten minutes | −0.0383 ms/min | +0.0394 ms/min |
+
+The corrected hour had zero late submissions during track replacement, preset loading, control operations or steady play. Drift is reported for the ten-minute steady mix, when both tracks share a pulse phase. These measurements end at GPU submission. Absolute speaker-to-display latency and physical headphone isolation remain unqualified. The final build passed 396 unit tests and 53 Chrome browser tests as well as typecheck, lint, format and dead-code checks. [Corrected hour capture](local-file-set.json) · [Hour analysis and action markers](local-file-set-summary.json) · [Ten-minute checkpoint](local-file-10m.json)
+
+## Original release candidate, one hour at 1080p
 
 Chrome 158 played two decks on one 48 kHz silent output and rendered both demanding three-level blur presets into the Program canvas. The first ten minutes kept the crossfader centred. For the remaining fifty minutes, the test moved the fader to one side each minute, replaced the off-air track and preset, sought and changed its tempo, restarted it and returned the fader to centre. All 50 replacements completed. The raw file identifies the exact JavaScript bundles by hash. [Hour capture](release-set.json) · [Hour analysis](release-set-summary.json)
 
