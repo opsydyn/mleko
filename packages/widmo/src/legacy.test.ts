@@ -511,3 +511,13 @@ it("resets shape t registers for each instance and clamps animated sides to 3..1
     expect([0, 1, 2].map((i) => fill.count(buffers, i))).toEqual([300, 9, 15]);
   }
 });
+
+it("nests custom blur limits per level and propagates a collapsed range to deeper levels", () => {
+  const preset =
+    "[preset00]\nfWaveAlpha=0\nb1n=.125\nb1x=.875\nb2n=.25\nb2x=1\nb3n=.5\nb3x=.75\ncomp_1=`shader_body {ret=GetBlur1(uv)+GetBlur2(uv)+GetBlur3(uv);}";
+  const comp = programmableMilk(preset).stages.at(-1)!.code;
+  for (const suffix of ["*0.75+0.125", "*0.625+0.25", "*0.25+0.5"]) expect(comp).toContain(suffix);
+  const collapsed = programmableMilk(preset.replace("b2x=1", "b2x=.25")).stages.at(-1)!.code;
+  expect(collapsed).toContain("*0+" + Math.fround(0.2));
+  expect(collapsed).toContain("*0+" + Math.fround(Math.fround(0.35) - Math.fround(0.05)));
+});

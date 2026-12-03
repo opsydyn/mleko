@@ -1,6 +1,8 @@
 # Original MilkDrop preset compatibility
 
-Shader tangent support cleared the first diagnostic for 21 originals. Three more render through frame 120. Across 552 originals, **235 match, 126 render with visual differences and 191 fail import**. [Tangent controls and checkpoints](shader-tan/RESULTS.md) · [Current corpus ledger](shader-tan/corpus.json)
+Static custom blur ranges admitted three originals. Two match projectM at all five checkpoints. Across 552 originals, **237 match, 127 render with differences and 188 fail import**. [Blur range controls and replay](custom-blur-ranges/RESULTS.md) · [Current corpus ledger](custom-blur-ranges/corpus.json)
+
+Shader tangent support cleared the first diagnostic for 21 originals. Three more render through frame 120. Across 552 originals, **235 match, 126 render with visual differences and 191 fail import**. [Tangent controls and checkpoints](shader-tan/RESULTS.md) · [Shader tangent ledger](shader-tan/corpus.json)
 
 Animated custom shapes admitted 20 originals. Fourteen match all five checkpoints. All 338 prior imports reproduced their earlier measurements. Across 552 originals, **235 match, 123 render with visual differences and 194 fail import**. [Shape controls and replay](animated-shapes/RESULTS.md) · [Animated shapes ledger](animated-shapes/corpus.json)
 

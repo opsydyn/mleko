@@ -68,6 +68,7 @@ export function imageStage(
   shaderBody: string | undefined,
   wrap: boolean,
   levels: readonly number[],
+  ranges: readonly BlurRange[],
   imageUrl?: string,
   usesNoise = false,
   volume?: keyof typeof noiseVolumes,
@@ -102,7 +103,7 @@ export function imageStage(
       levels
         .map(
           (level, index) =>
-            `@group(0) @binding(${4 + index}) var blurImage${level}:texture_2d<f32>; fn sampleBlur${level}(uv:vec2f)->vec3f{return textureSample(blurImage${level},blurSampler,uv).rgb;}`,
+            `@group(0) @binding(${4 + index}) var blurImage${level}:texture_2d<f32>; fn sampleBlur${level}(uv:vec2f)->vec3f{return textureSample(blurImage${level},blurSampler,uv).rgb${ranges[level - 1]!.decode};}`,
         )
         .join("\n")
     : "";
@@ -200,7 +201,46 @@ const blurTarget = (level: number) => `target:blur${level}` as const;
 export const blurExtent = (size: number, divisor: number, alignment: number) =>
   Math.max(16, Math.floor((Math.floor(size / divisor) + 3) / alignment) * alignment);
 
-export function blurStages(edge: number, depth: number): Stage[] {
+interface BlurRange {
+  readonly encode: string;
+  readonly decode: string;
+}
+
+// projectM stretches each horizontal pass relative to its parent before RGBA8 quantization.
+// GetBlurN converts that stored value back to the absolute range when sampled.
+export function blurRanges(values: Readonly<Record<string, number>>, depth: number): BlurRange[] {
+  const f = Math.fround;
+  let parentMin = 0,
+    parentMax = 1;
+  return Array.from({ length: depth }, (_, i) => {
+    const level = i + 1;
+    const requestedMin = f(values["b" + level + "n"] ?? 0);
+    const requestedMax = f(values["b" + level + "x"] ?? 1);
+    const min = i ? Math.max(requestedMin, parentMin) : requestedMin;
+    const max = i ? Math.min(requestedMax, parentMax) : requestedMax;
+    const width = f(max - min);
+    // In projectM 4.1.3 both bounds become identical below this threshold.
+    if (width < f(0.1)) {
+      parentMin = f(f(f(min + max) * 0.5) - f(0.05));
+      parentMax = parentMin;
+      // GetBlurN decodes a zero-width interval to a constant for every stored texel.
+      return { encode: "*0", decode: "*0+" + parentMin };
+    }
+    const parentWidth = f(parentMax - parentMin);
+    const low = f(f(min - parentMin) / parentWidth);
+    const high = f(f(max - parentMin) / parentWidth);
+    const scale = f(1 / f(high - low)),
+      bias = f(-low * scale);
+    parentMin = min;
+    parentMax = max;
+    return {
+      encode: scale === 1 && bias === 0 ? "" : "*" + scale + "+" + bias,
+      decode: width === 1 && min === 0 ? "" : "*" + width + "+" + min,
+    };
+  });
+}
+
+export function blurStages(edge: number, ranges: readonly BlurRange[]): Stage[] {
   const weights = [4, 3.8, 3.5, 2.9, 1.9, 1.2, 0.7, 0.3].map(Math.fround);
   const addFloat = (a: number, b: number) => Math.fround(a + b);
   const pass = (level: number, vertical: boolean): Stage => {
@@ -233,10 +273,13 @@ export function blurStages(edge: number, depth: number): Stage[] {
  fn tap(uv:vec2f)->vec3f{return textureSample(mainImage,linearSampler,uv).rgb;}
  @fragment fn fragment(v:V)->@location(0) vec4f{let size=vec2f(textureDimensions(mainImage));let uv=v.uv${vertical ? "" : level === 1 ? "+vec2f(1.,-1.)/size" : "+vec2f(1.,1.)/size"};var color=vec3f(0);${taps.join("\n")}
  let fade=${vertical && level === 1 ? "1.-" + edge + "*(1.-saturate(5.*sqrt(min(min(uv.x,uv.y),1.-max(uv.x,uv.y)))))" : "1."};
- return vec4f(color*${gain}*fade,1.);}`,
+ return vec4f(color*${gain}*fade${vertical ? "" : ranges[level - 1]!.encode},1.);}`,
     };
   };
-  return Array.from({ length: depth }, (_, i) => [pass(i + 1, false), pass(i + 1, true)]).flat();
+  return Array.from({ length: ranges.length }, (_, i) => [
+    pass(i + 1, false),
+    pass(i + 1, true),
+  ]).flat();
 }
 export function geometryStage(
   start: number,

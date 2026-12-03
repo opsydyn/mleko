@@ -1,0 +1,117 @@
+[
+  {
+    "name": "Milkdrop-Original/Martin - liquid arrows.milk",
+    "sha256": "c0eb3a35e8852894de2aff2d8e5cdb003e9030d6214f54c7ca5500e15de95c89",
+    "priorDiagnostic": "Unsupported custom blur range",
+    "outcome": "matched",
+    "passingFrames": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/ORB - Inferno.milk",
+    "sha256": "323165d0c86cc744bdd42dfd7c7ee3435f054d05ab46fe1c1350fd64d610fe19",
+    "priorDiagnostic": "Unsupported custom blur range",
+    "outcome": "import-error",
+    "nextDiagnostic": "Expected closing shader parenthesis"
+  },
+  {
+    "name": "Milkdrop-Original/cope - digital sea.milk",
+    "sha256": "5ea950b0f94ef985e5494567dc2f248301a6269a8fe4a394d2795d67e88327c4",
+    "priorDiagnostic": "Unsupported custom blur range",
+    "outcome": "diverged",
+    "passingFrames": [
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/martin - axon3.milk",
+    "sha256": "b721e6b68604f59dfb40ba55ca70e2dc83ec67d83e7d37f2675fef625592afcf",
+    "priorDiagnostic": "Unsupported custom blur range",
+    "outcome": "import-error",
+    "nextDiagnostic": "Undeclared texture sampler sampler_noise_hq"
+  },
+  {
+    "name": "Milkdrop-Original/martin - disco mix 2.milk",
+    "sha256": "3ed01367698e28cbe945e1b5dce22fc54026503b139617d2168a164ab96802fa",
+    "priorDiagnostic": "Unsupported custom blur range",
+    "outcome": "import-error",
+    "nextDiagnostic": "Unsupported shader symbol roam_cos"
+  },
+  {
+    "name": "Milkdrop-Original/martin - funky illusions.milk",
+    "sha256": "638a83b1da9ef718135f3f577a5b1e118b5dfcef170ae6038c363b12e596fc7d",
+    "priorDiagnostic": "Unsupported custom blur range",
+    "outcome": "import-error",
+    "nextDiagnostic": "Unsupported shader symbol texsize_noise_hq"
+  },
+  {
+    "name": "Milkdrop-Original/martin - gentle happiness.milk",
+    "sha256": "9d7a2b7161568152cd95cfa00d35f0be08596dfb3187c855a6fcb34fdfdae4f2",
+    "priorDiagnostic": "Unsupported custom blur range",
+    "outcome": "import-error",
+    "nextDiagnostic": "Unsupported shader statement int2 k1 = (texsize.xy*uv)%2"
+  },
+  {
+    "name": "Milkdrop-Original/martin - ghost city.milk",
+    "sha256": "09c95df1874187bed91d1f7d2ddbc46285ae9fe887335b01c09bda6005e0decb",
+    "priorDiagnostic": "Unsupported custom blur range",
+    "outcome": "import-error",
+    "nextDiagnostic": "Unsupported shader symbol slow_roam_cos"
+  },
+  {
+    "name": "Milkdrop-Original/martin - jellyfish dance.milk",
+    "sha256": "a9d704b852643bf6d784b447a3ec451c62c6b5ca16bf0b59c990e80bc0dfad35",
+    "priorDiagnostic": "Unsupported custom blur range",
+    "outcome": "import-error",
+    "nextDiagnostic": "Undeclared texture sampler sampler_noise_hq"
+  },
+  {
+    "name": "Milkdrop-Original/martin - move this body.milk",
+    "sha256": "b5135b51d6234a0e7db6bd1c1022acdd20052ba0fc472b43f2ee41ecddcb3d69",
+    "priorDiagnostic": "Unsupported custom blur range",
+    "outcome": "import-error",
+    "nextDiagnostic": "Duplicate shader variable uv2"
+  },
+  {
+    "name": "Milkdrop-Original/martin - musicogenic epilepsy.milk",
+    "sha256": "13ee1b3e69ef4c46e758a68a15eb281a39979319472ba285c6f952514a13b89a",
+    "priorDiagnostic": "Unsupported custom blur range",
+    "outcome": "matched",
+    "passingFrames": [
+      1,
+      30,
+      60,
+      90,
+      120
+    ]
+  },
+  {
+    "name": "Milkdrop-Original/martin - organic light.milk",
+    "sha256": "9efe6160d8f77fe37f88195034b570302ae678d71854ab3beb23ca173788aa63",
+    "priorDiagnostic": "Unsupported custom blur range",
+    "outcome": "import-error",
+    "nextDiagnostic": "Unsupported shader symbol roam_cos"
+  },
+  {
+    "name": "Milkdrop-Original/martin - shiny tunnel.milk",
+    "sha256": "c692a84acecec1861b46940084b2837f412910dc41207a90cc04e60765c8d966",
+    "priorDiagnostic": "Unsupported custom blur range",
+    "outcome": "import-error",
+    "nextDiagnostic": "Unsupported shader statement int2 k1 = (texsize.xy*uv)%2"
+  },
+  {
+    "name": "Milkdrop-Original/martin - the beast.milk",
+    "sha256": "73da30b51cdbe38fb04475f0ae8781f9a91899096cdb19244525e4cc7b372eae",
+    "priorDiagnostic": "Unsupported custom blur range",
+    "outcome": "import-error",
+    "nextDiagnostic": "Undeclared texture sampler sampler_noise_hq"
+  }
+]

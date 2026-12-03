@@ -608,6 +608,8 @@ const manifest = process.env.WIDMO_MILK_CORPUS;
   if (manifest && !external.length) throw new Error("Empty preset comparison manifest");
   const retained = [
     ["animated-shape-instances", "animated-shapes"],
+    ["collapsed-blur-ranges", "custom-blur-ranges/collapsed"],
+    ["custom-blur-ranges", "custom-blur-ranges"],
     ["shader-tan", "shader-tan"],
     ["echo-circle", "circle"],
     ["vector-grid", "vectors"],

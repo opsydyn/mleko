@@ -11,6 +11,7 @@ import {
   motionNames,
   motionMapStage,
   blurExtent,
+  blurRanges,
   blurStages,
   borderStage,
   borderStart,
@@ -63,17 +64,13 @@ export function programmableMilk(
     v.bdarkencenter ||
     /\b(?:[oi]b_\w+|darken_center)\s*=/i.test(preset.text("per_frame"))
   );
-  if ((v.b1n ?? 0) !== 0 || (v.b1x ?? 1) !== 1) throw new Error("Unsupported custom blur range");
   const geometry = legacyGeometry(preset),
     warpShader = warp ? translateShader(warp, "warp") : undefined,
     compShader = comp ? translateShader(comp, "comp") : undefined,
     warpBlur = warpShader?.blurLevels ?? [],
     compBlur = compShader?.blurLevels ?? [],
     blur = Math.max(0, ...warpBlur, ...compBlur);
-  for (let level = 2; level <= blur; level++) {
-    if ((v["b" + level + "n"] ?? 0) !== 0 || (v["b" + level + "x"] ?? 1) !== 1)
-      throw new Error("Unsupported custom blur range");
-  }
+  const ranges = blurRanges(v, blur);
   const randomOffset = geometry.floats + (hasMotion ? motionNames.length : 0);
   const warpRandom = warpShader?.usesFrameRandom;
   const compRandom = compShader?.usesFrameRandom;
@@ -113,6 +110,7 @@ export function programmableMilk(
       warpShader?.body,
       (v.btexwrap ?? 1) !== 0,
       warpBlur,
+      ranges,
       warpShader?.imageUrl,
       warpShader?.usesNoise,
       warpShader?.volume,
@@ -124,7 +122,7 @@ export function programmableMilk(
     ),
     warpToHistory,
     ...(hasMotion ? [motionMapStage] : []),
-    ...(blur ? blurStages(v.b1ed ?? 0.25, blur) : []),
+    ...(blur ? blurStages(v.b1ed ?? 0.25, ranges) : []),
     ...geometry.stages,
     ...(hasBorders ? [borderStage] : []),
     compShader
@@ -133,6 +131,7 @@ export function programmableMilk(
           compShader.body,
           false,
           compBlur,
+          ranges,
           compShader.imageUrl,
           compShader.usesNoise,
           compShader.volume,

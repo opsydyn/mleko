@@ -1,0 +1,128 @@
+{
+  "baseline": "e502212",
+  "unitTestsPassed": 405,
+  "hardwareSuite": {
+    "startTime": "2026-12-03T16:46:59.184Z",
+    "duration": 88139.81,
+    "expected": 65,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "fixtureMetrics": {
+    "custom": {
+      "1": {
+        "mae": 0.0005208333333333333,
+        "changed": 0,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "30": {
+        "mae": 0.0005208333333333333,
+        "changed": 0,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "60": {
+        "mae": 0.0005208333333333333,
+        "changed": 0,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "90": {
+        "mae": 0.0005208333333333333,
+        "changed": 0,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "120": {
+        "mae": 0.0005208333333333333,
+        "changed": 0,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1
+      }
+    },
+    "collapsed": {
+      "1": {
+        "mae": 0,
+        "changed": 0,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "30": {
+        "mae": 0,
+        "changed": 0,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "60": {
+        "mae": 0,
+        "changed": 0,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "90": {
+        "mae": 0,
+        "changed": 0,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "120": {
+        "mae": 0,
+        "changed": 0,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1
+      }
+    }
+  },
+  "newOriginalsReplay": {
+    "startTime": "2026-12-03T16:46:54.455Z",
+    "duration": 4476.652,
+    "expected": 2,
+    "skipped": 0,
+    "unexpected": 1,
+    "flaky": 0
+  },
+  "identicalCohortLedgersAcrossTwoRuns": true,
+  "priorOriginalsWithIdenticalEmittedShaders": 361
+}
