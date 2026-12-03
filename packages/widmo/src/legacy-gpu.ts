@@ -335,7 +335,7 @@ export function geometryStage(
   };
 }
 
-/** Measure smooth line coverage from the original segment in framebuffer pixels. */
+/** Measure smooth outline coverage at pixel centers along the minor framebuffer axis. */
 export function outlineStage(
   start: number,
   segments: number,
@@ -354,19 +354,21 @@ export function outlineStage(
       `
  struct Edge{
  @builtin(position) pos:vec4f,@location(0) color:vec4f,
- @location(1) @interpolate(flat) origin:vec2f,@location(2) @interpolate(flat) normal:vec2f
+ @location(1) @interpolate(flat) origin:vec2f,@location(2) @interpolate(flat) gradient:vec2f
  }
  @vertex fn vertex(@builtin(vertex_index) id:u32,@builtin(instance_index) copy:u32)->Edge{
  let k=${start}u+(id/6u)*12u;
  let a=vec2f(data[k],data[k+1u]);let b=vec2f(data[k+6u],data[k+7u]);
- let delta=(b-a)*params.xy;let normal=vec2f(-delta.y,delta.x)/max(length(delta),.00001);
+ let delta=(b-a)*params.xy;
+ let minor=select(vec2f(1,0),vec2f(0,1),abs(delta.x)>=abs(delta.y));
+ let gradient=vec2f(-delta.y,delta.x)/max(max(abs(delta.x),abs(delta.y)),.00001);
  let corners=array<vec2f,6>(vec2f(0,-1),vec2f(1,-1),vec2f(0,1),vec2f(1,-1),vec2f(1,1),vec2f(0,1));let corner=corners[id%6u];
  let shift=vec2f(f32(copy==1u||copy==2u),-f32(copy>=2u));
  let origin=vec2f(.5+.5*a.x,.5-.5*a.y)*params.xy+.5*vec2f(shift.x,-shift.y);
- return Edge(vec4f(mix(a,b,corner.x)+(shift+2.*normal*corner.y)/params.xy,0,1),
- vec4f(data[k+2u],data[k+3u],data[k+4u],data[k+5u]),origin,vec2f(normal.x,-normal.y));}
+ return Edge(vec4f(mix(a,b,corner.x)+(shift+2.*minor*corner.y)/params.xy,0,1),
+ vec4f(data[k+2u],data[k+3u],data[k+4u],data[k+5u]),origin,vec2f(gradient.x,-gradient.y));}
  @fragment fn fragment(v:Edge)->@location(0) vec4f{
- let coverage=saturate(1.-abs(dot(v.pos.xy-v.origin,v.normal)));
+ let coverage=saturate(1.-abs(dot(v.pos.xy-v.origin,v.gradient)));
  return vec4f(v.color.rgb,v.color.a*data[32]*coverage);}
  `,
   };

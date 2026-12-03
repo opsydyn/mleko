@@ -1099,3 +1099,29 @@ test("matches native motion-vector coverage over black on frame two", async ({ p
     }
   }
 });
+
+test("matches projectM coverage on both axes of a rotated shape outline", async ({ page }) => {
+  await page.addInitScript(observeGpu);
+  await page.goto("/?probe&clock=manual");
+  await expect(page.getByRole("status")).toHaveText("Ready");
+  await page.addStyleTag({
+    content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}",
+  });
+  await page
+    .getByLabel("MilkDrop preset")
+    .setInputFiles(
+      new URL("../../../verification/fixtures/rotated-outline-coverage.milk", import.meta.url)
+        .pathname,
+    );
+  await expect(page.getByRole("status")).toHaveText("Loaded rotated-outline-coverage.milk");
+  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  const image = PNG.sync.read(await page.locator("canvas").screenshot());
+  for (const [x, y, red] of [
+    [288, 135, 9],
+    [341, 152, 13],
+    [326, 256, 7],
+    [263, 206, 7],
+  ] as const) {
+    expect(Math.abs(image.data[4 * (640 * y + x)]! - red)).toBeLessThanOrEqual(1);
+  }
+});

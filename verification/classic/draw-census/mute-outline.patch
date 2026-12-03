@@ -1,0 +1,23 @@
+--- a/src/libprojectM/MilkdropPreset/CustomShape.cpp
++++ b/src/libprojectM/MilkdropPreset/CustomShape.cpp
+@@ -128,6 +128,11 @@
+         return;
+     }
+ 
++    static int drawFrames[4]{};
++    const int drawFrame = ++drawFrames[m_index];
++    const bool muteOutline = std::getenv("WIDMO_MUTE_SLOT") &&
++        std::atoi(std::getenv("WIDMO_MUTE_SLOT")) == m_index &&
++        std::atoi(std::getenv("ORB_FRAME")) == drawFrame;
+     glEnable(GL_BLEND);
+ 
+     for (int instance = 0; instance < m_instances; instance++)
+@@ -259,7 +264,7 @@
+             glBindVertexArray(0);
+         }
+ 
+-        if (*m_perFrameContext.border_a > 0.0001f)
++        if (!muteOutline && *m_perFrameContext.border_a > 0.0001f)
+         {
+             std::vector<ShapeVertex> points(sides);
+ 
