@@ -6,6 +6,20 @@ The layout decision and reference image are in [ADR 0008](../../docs/adr/0008-dj
 
 The desktop capture shows the browser rendering the mix. Beat count can correct a half-time or double-time detection for the selected track independently of playback speed. Loading a new track resets its correction.
 
+## One-press tempo matching
+
+The production DJ desk loaded 135-second MP3 pulse trains at 128 and 124 BPM. Deck A’s tempo fader was at +0.32% and the crossfader at centre. In Chrome, two worklet taps timed each deck’s pulses on its own channel of the 48 kHz stereo master. A quiet copy of B on the left supplied input to the track analyser and remained below the pulse detector’s threshold. The capture used a silent audio sink. Each measurement omits the first observed pulse from the mean interval because the tap can connect partway through it.
+
+| Measured at the master | Deck A | Deck B |
+| --- | ---: | ---: |
+| Four seconds before matching | 128.41010 BPM | 123.99719 BPM |
+| Two minutes after matching | 128.40959 BPM | 128.40961 BPM |
+| Pulses captured after matching | 257 | 257 |
+
+Match A set B’s pitch fader to +3.55613%. The two measured beat periods diverged by 0.011 ms per minute in magnitude on these steady tracks. This measures relative tempo. The DJ chooses the starting beat and can nudge or adjust either fader afterward. Accuracy on other recordings depends on their detected local BPM and the selected beat counts. [Timestamped measurements](match-bpm.json) · [Production browser test](../../apps/playground/browser/match-bpm.spec.ts)
+
+The standard test uses a short deterministic decoder fixture. For the long run, set `WIDMO_MATCH_FIXTURES` to a directory containing `A.mp3` and `B.mp3` and run the same browser test. The captured files used 48 kHz stereo, 192 kbps MP3, 880 Hz decaying pulses beginning 200 ms in, and 50 ms pulse windows. A was on the left, and B was on the right with a 1% left copy.
+
 ## Combined build with the projectM warp change
 
 The merge with main commit `c8f2c0f` includes the inverse-zoom warp shader. On the combined production build, 50 alternating local track and preset replacements completed in 255.23 seconds at 1920 × 1080. The test used the hour-long rehearsal’s MP3 and preset fixture hashes, with five seconds between replacements. Across 15,314 submitted frames the longest interval was 16.8 ms. All 715 mixed-pixel checks agreed, with zero skipped readbacks and zero page errors. The workspace passed all 13 checks, including 53 Chrome browser tests. A separate full unit run passed all 396 tests. The one-hour measurements below identify the earlier DJ build by its bundle hashes. [Combined-build capture](merged-local-set.json)

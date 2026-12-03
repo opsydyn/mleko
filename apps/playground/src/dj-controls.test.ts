@@ -44,6 +44,8 @@ it.effect(
         { _tag: "Nudge", side: "B", bend: 0.02 },
         { _tag: "Nudge", side: "B", bend: 0 },
       ]);
+      button("Match deck B BPM to deck A").click();
+      expect(actions.splice(0)).toEqual([{ _tag: "MatchBpm", side: "B" }]);
       button("Play deck B").click();
       button("Enable headphone output").click();
       expect(actions).toEqual([{ _tag: "Play", side: "B" }, { _tag: "Headphones" }]);

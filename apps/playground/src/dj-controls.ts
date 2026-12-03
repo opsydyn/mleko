@@ -33,6 +33,7 @@ const actions = {
   Seek: { ...side, position: Schema.Number },
   HotCue: cue,
   ClearCue: cue,
+  MatchBpm: side,
   BeatCount: { ...side, count: Schema.Literals([0.5, 1, 2]) },
   Adjust: { ...side, control: Control, value: Schema.Number },
   Crossfade: { value: Schema.Number },
@@ -135,7 +136,7 @@ function clock(seconds: number, tenths = false) {
   const remaining = String(Math.floor(ticks / 10) % 60).padStart(2, "0");
   return minutes + ":" + remaining + (tenths ? "." + String(ticks % 10) : "");
 }
-const signed = (value: number) => (value >= 0 ? "+" : "") + value.toFixed(1);
+const signed = (value: number, digits = 1) => (value >= 0 ? "+" : "") + value.toFixed(digits);
 const percent = (value: number) => String(Math.round(value * 100)) + "%";
 const badge = (h: View, deck: DjSide) =>
   h.span.class("dj-badge").attr("aria-hidden", "true").children(deck);
@@ -202,7 +203,7 @@ function summary(h: View, side: DjSide, deck: DjDeckProps) {
         ),
       h.dl.class("dj-facts").children(
         fact("BPM", deck.bpm > 0 ? deck.bpm.toFixed(1) : "—"),
-        fact("Pitch", signed(deck.pitch) + "%"),
+        fact("Pitch", signed(deck.pitch, 2) + "%"),
         deck.bpm > 0 &&
           h.div.children(
             h.dt("Beat count"),
@@ -260,6 +261,7 @@ function transport(h: View, side: DjSide, deck: DjDeckProps, clear: boolean, cue
   const loaded = Boolean(deck.track);
   const disabled = loaded ? undefined : "";
   const lit = cueOutput && deck.pfl;
+  const other = side === "A" ? "B" : "A";
   return h.section
     .class("dj-transport dj-card")
     .attr("data-side", side)
@@ -291,7 +293,7 @@ function transport(h: View, side: DjSide, deck: DjDeckProps, clear: boolean, cue
             key: "pitch-" + side,
             props: {
               label: "Deck " + side + " tempo",
-              valueText: signed(deck.pitch) + "%",
+              valueText: signed(deck.pitch, 2) + "%",
               min: -8,
               max: 8,
               value: deck.pitch,
@@ -394,6 +396,12 @@ function transport(h: View, side: DjSide, deck: DjDeckProps, clear: boolean, cue
           .attr("data-playing", String(deck.playing))
           .on("click", Message.Play({ side }))
           .children(Icon(h, deck.playing ? "pause" : "play"), deck.playing ? "Pause" : "Play"),
+        h.button
+          .class("dj-button")
+          .attr("aria-label", "Match deck " + side + " BPM to deck " + other)
+          .attr("title", "Set this deck’s tempo to deck " + other + " once")
+          .on("click", Message.MatchBpm({ side }))
+          .children("Match " + other),
         filePicker(h, side, "track", "Load track"),
       ),
     );

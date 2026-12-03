@@ -98,6 +98,31 @@ export const mountDj = (api: {
       state = { ...state, [side]: { ...state[side], ...patch } };
       refresh();
     }
+    function setPitch(side: DjSide, pitch: number) {
+      api.track(side)?.setTempo(1 + pitch / 100);
+      update(side, { pitch });
+    }
+    function matchBpm(side: DjSide) {
+      const other = side === "A" ? "B" : "A";
+      if (!api.track(side) || !api.track(other)) {
+        api.status("Load a track on both decks to match BPM");
+        return;
+      }
+      const target = deckState(other).bpm;
+      const base = api.media(side).bpm * state[side].beatCount;
+      if (!(base > 0 && target > 0 && Number.isFinite(base) && Number.isFinite(target))) {
+        api.status("Match needs a detected BPM on both decks");
+        return;
+      }
+      const pitch = 100 * (target / base - 1);
+      // Allow roundoff at the two inclusive fader endpoints.
+      if (Math.abs(pitch) > 8 + 1e-12) {
+        api.status("Match exceeds the ±8% tempo range on deck " + side + " · check beat counts");
+        return;
+      }
+      setPitch(side, Math.max(-8, Math.min(8, pitch)));
+      api.status("Deck " + side + " matched deck " + other + " at " + target.toFixed(1) + " BPM");
+    }
     function mixerSettings(m: DjMixer, side: DjSide) {
       const d = state[side];
       m.setLevel(side, side === "A" ? api.level() : d.level);
@@ -176,6 +201,9 @@ export const mountDj = (api: {
         case "Hold":
           t?.hold(a.held);
           break;
+        case "MatchBpm":
+          matchBpm(side);
+          return;
         case "BeatCount":
           update(side, { beatCount: a.count });
           break;
@@ -200,6 +228,10 @@ export const mountDj = (api: {
           break;
         }
         case "Adjust": {
+          if (a.control === "pitch") {
+            setPitch(side, a.value);
+            return;
+          }
           update(side, { [a.control]: a.value });
           if (side === "A" && (a.control === "level" || a.control === "filter"))
             api.channelA(
@@ -207,9 +239,6 @@ export const mountDj = (api: {
               a.control === "filter" ? a.value : api.filter(),
             );
           switch (a.control) {
-            case "pitch":
-              t?.setTempo(1 + a.value / 100);
-              break;
             case "gain":
               m?.setTrim(side, a.value);
               break;
