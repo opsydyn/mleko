@@ -1,0 +1,37 @@
+--- a/src/libprojectM/MilkdropPreset/MilkdropPreset.cpp
++++ b/src/libprojectM/MilkdropPreset/MilkdropPreset.cpp
+@@ -166,0 +167,17 @@
++
++    const auto traceRoot = std::getenv("DISTANT_TRACE");
++    auto dumpInput = [&](const std::string& label, auto texture) {
++        if (!traceRoot || !(sampleFrame<=3 || sampleFrame==119 || sampleFrame==120) || !texture || !texture->TextureID()) return;
++        GLint old; glGetIntegerv(GL_TEXTURE_BINDING_2D,&old);
++        std::vector<unsigned char> pixels(texture->Width()*texture->Height()*4);
++        glBindTexture(GL_TEXTURE_2D,texture->TextureID());
++        glGetTexImage(GL_TEXTURE_2D,0,GL_RGBA,GL_UNSIGNED_BYTE,pixels.data());
++        glBindTexture(GL_TEXTURE_2D,old);
++        auto path=std::string(traceRoot)+"/"+std::to_string(sampleFrame)+"-"+label+".rgba";
++        auto f=std::fopen(path.c_str(),"wb"); if(!f||std::fwrite(pixels.data(),1,pixels.size(),f)!=pixels.size()||std::fclose(f)) std::abort();
++    };
++    dumpInput("incoming",m_state.mainTexture.lock());
++    if(traceRoot && sampleFrame>1){
++        auto levels=m_state.blurTexture.GetDescriptorsForBlurLevel(BlurTexture::BlurLevel::Blur3);
++        for(int i=0;i<3;i++)dumpInput("oldblur"+std::to_string(i+1),levels.at(i).Texture());
++    }
+@@ -183,0 +201 @@
++        dumpInput("warpRaw",warpedImage);
+@@ -237,0 +256,2 @@
++    dumpInput("main",m_state.mainTexture.lock());
++    if(traceRoot)dumpInput("blur1",m_state.blurTexture.GetDescriptorsForBlurLevel(BlurTexture::BlurLevel::Blur1).at(0).Texture());
+--- a/src/libprojectM/MilkdropPreset/BlurTexture.cpp
++++ b/src/libprojectM/MilkdropPreset/BlurTexture.cpp
+@@ -248,0 +249,9 @@
++        if(auto dir=std::getenv("DISTANT_TRACE");dir && pass==0) {
++            static int frame=0; ++frame;
++            if(frame<=3 || frame==119 || frame==120){
++                std::vector<unsigned char> pixels(m_blurTextures[0]->Width()*m_blurTextures[0]->Height()*4);
++                glGetTexImage(GL_TEXTURE_2D,0,GL_RGBA,GL_UNSIGNED_BYTE,pixels.data());
++                auto path=std::string(dir)+"/"+std::to_string(frame)+"-horizontal1.rgba";
++                auto f=std::fopen(path.c_str(),"wb"); if(!f||std::fwrite(pixels.data(),1,pixels.size(),f)!=pixels.size()||std::fclose(f))std::abort();
++            }
++        }

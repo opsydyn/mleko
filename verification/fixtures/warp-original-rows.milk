@@ -1,0 +1,7 @@
+MILKDROP_PRESET_VERSION=201
+PSVERSION_WARP=2
+PSVERSION_COMP=2
+[preset00]
+fWaveAlpha=0
+warp_1=`shader_body {ret=frac(frac(uv_orig.y*32768+.33)*64);}
+comp_1=`shader_body {ret=GetPixel(uv);}

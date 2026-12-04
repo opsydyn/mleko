@@ -1,0 +1,61 @@
+{
+  "120-blur": {
+    "metrics": {
+      "mae": 1.2357747395833334,
+      "changed": 0.0196796875,
+      "active": [
+        223241,
+        223268
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "hashes": {
+      "blur1": "72a6a56c913c48312db1258bb5c83f89ac5e6ef4718e94739f12d24cf1438b82"
+    }
+  },
+  "120-both": {
+    "metrics": {
+      "mae": 0.004842447916666667,
+      "changed": 0,
+      "active": [
+        223269,
+        223268
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "hashes": {
+      "main": "e25346dab2008ea77cb848d5ab24b9bcf31539e0550029f5cd20604ed92d3c1b",
+      "blur1": "72a6a56c913c48312db1258bb5c83f89ac5e6ef4718e94739f12d24cf1438b82"
+    }
+  },
+  "120-main": {
+    "metrics": {
+      "mae": 2.9440104166666665,
+      "changed": 0.05873828125,
+      "active": [
+        223311,
+        223268
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "hashes": {
+      "main": "e25346dab2008ea77cb848d5ab24b9bcf31539e0550029f5cd20604ed92d3c1b"
+    }
+  },
+  "120-ordinary": {
+    "metrics": {
+      "mae": 3.762265625,
+      "changed": 0.06418359375,
+      "active": [
+        223313,
+        223268
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "hashes": {}
+  }
+}

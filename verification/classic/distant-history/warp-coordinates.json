@@ -1,0 +1,58 @@
+{
+  "orig": {
+    "prior": {
+      "mae": 0.0375,
+      "changed": 28800,
+      "out": 0,
+      "peak": 1
+    },
+    "candidate": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    }
+  },
+  "mixed": {
+    "prior": {
+      "mae": 0.11318359375,
+      "changed": 42071,
+      "out": 169,
+      "peak": 255
+    },
+    "candidate": {
+      "mae": 0.09462109375,
+      "changed": 32463,
+      "out": 154,
+      "peak": 255
+    }
+  },
+  "mainY": {
+    "prior": {
+      "mae": 0.00491796875,
+      "changed": 37,
+      "out": 3,
+      "peak": 239
+    },
+    "candidate": {
+      "mae": 0.0026171875,
+      "changed": 28,
+      "out": 1,
+      "peak": 239
+    }
+  },
+  "greenUV": {
+    "prior": {
+      "mae": 0.11406380208333333,
+      "changed": 42310,
+      "out": 176,
+      "peak": 255
+    },
+    "candidate": {
+      "mae": 0.09199869791666666,
+      "changed": 32575,
+      "out": 151,
+      "peak": 255
+    }
+  }
+}

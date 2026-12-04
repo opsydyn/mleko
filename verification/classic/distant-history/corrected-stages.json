@@ -1,0 +1,134 @@
+{
+  "2-matched": {
+    "incoming": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "oldblur1": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "oldblur3": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "warpRaw": {
+      "mae": 9.114583333333334e-06,
+      "changed": 7,
+      "out": 0,
+      "peak": 1
+    },
+    "horizontal1": {
+      "mae": 1.5625e-05,
+      "changed": 3,
+      "out": 0,
+      "peak": 1
+    },
+    "main": {
+      "mae": 9.114583333333334e-06,
+      "changed": 7,
+      "out": 0,
+      "peak": 1
+    },
+    "blur1": {
+      "mae": 6.25e-05,
+      "changed": 3,
+      "out": 0,
+      "peak": 1
+    }
+  },
+  "120-matched": {
+    "incoming": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "oldblur1": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "oldblur3": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "warpRaw": {
+      "mae": 8.463541666666667e-05,
+      "changed": 61,
+      "out": 0,
+      "peak": 2
+    },
+    "horizontal1": {
+      "mae": 8.854166666666667e-05,
+      "changed": 17,
+      "out": 0,
+      "peak": 1
+    },
+    "main": {
+      "mae": 8.463541666666667e-05,
+      "changed": 61,
+      "out": 0,
+      "peak": 2
+    },
+    "blur1": {
+      "mae": 0.00014583333333333335,
+      "changed": 7,
+      "out": 0,
+      "peak": 1
+    }
+  },
+  "120-ordinary": {
+    "incoming": {
+      "mae": 1.3547682291666667,
+      "changed": 122870,
+      "out": 5852,
+      "peak": 255
+    },
+    "oldblur1": {
+      "mae": 1.2667291666666667,
+      "changed": 7458,
+      "out": 676,
+      "peak": 196
+    },
+    "oldblur3": {
+      "mae": 0.8988095238095238,
+      "changed": 395,
+      "out": 13,
+      "peak": 18
+    },
+    "warpRaw": {
+      "mae": 1.4015598958333333,
+      "changed": 123867,
+      "out": 6041,
+      "peak": 255
+    },
+    "horizontal1": {
+      "mae": 1.3493229166666667,
+      "changed": 30484,
+      "out": 2474,
+      "peak": 255
+    },
+    "main": {
+      "mae": 1.4015598958333333,
+      "changed": 123867,
+      "out": 6041,
+      "peak": 255
+    },
+    "blur1": {
+      "mae": 1.3101666666666667,
+      "changed": 7488,
+      "out": 684,
+      "peak": 202
+    }
+  }
+}

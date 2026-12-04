@@ -1,0 +1,16 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { importMilk } from "../../../packages/widmo/src/import-milk";
+const [pack, baseline] = process.argv.slice(2);
+const names = [];
+for (const row of JSON.parse(readFileSync(baseline!, "utf8")).rows) {
+  if (!row.import) continue;
+  const preset = importMilk(readFileSync(join(pack!, row.name), "utf8"));
+  if (preset.kind !== "graph") continue;
+  if (preset.scene.stages.some(stage => {
+    if (stage.target !== "target:warp") return false;
+    const fragment = stage.code.split("@fragment")[1]!;
+    return /\bv\.orig\b|\bm_uv_orig\b/.test(fragment.replace("let m_uv_orig=v.orig;", ""));
+  })) names.push(row.name);
+}
+console.log(JSON.stringify(names, null, 2));

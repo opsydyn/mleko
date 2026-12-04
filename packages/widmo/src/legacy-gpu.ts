@@ -30,6 +30,7 @@ let uv=vec2f(f32((id<<1u)&2u),f32(id&2u));return V(vec4f(uv*vec2f(2,-2)+vec2f(-1
 // q1–q32, history availability, aspect, inverse aspect and half-texel center precede the mesh.
 export const warpVertexStart = 39;
 export const warpVertexStride = 14;
+// Reconstruct the original UV from the float32 clip-space mesh position, as projectM does.
 const warpMesh = (polar: boolean, inverted: boolean) => `${
   polar
     ? `struct WarpVertex {
@@ -63,7 +64,7 @@ let co=data[offset+9u];let si=data[offset+10u];
 let delta=vec2f(data[offset+11u],data[offset+12u]);
 let rotated=fma(vec2f(warped.x),vec2f(co,si),warped.y*vec2f(-si,co));
 let transformed=fma(rotated+((center-.5)-delta),vec2f(data[35],data[36]),vec2f(data[37],data[38]));
-return ${polar ? "WarpVertex" : "V"}(vec4f(${inverted ? "uv*vec2f(2,2)-vec2f(1,1)" : "uv*vec2f(2,-2)+vec2f(-1,1)"},0,1),transformed,uv+.5/params.xy${polar ? ",warpPolar(uv,index)" : ""});}`;
+return ${polar ? "WarpVertex" : "V"}(vec4f(${inverted ? "uv*vec2f(2,2)-vec2f(1,1)" : "uv*vec2f(2,-2)+vec2f(-1,1)"},0,1),transformed,(position*.5+.5)+.5/params.xy${polar ? ",warpPolar(uv,index)" : ""});}`;
 const meshStorage = warpVertexStart + 33 * 25 * warpVertexStride;
 export function imageStage(
   kind: "warp" | "comp",

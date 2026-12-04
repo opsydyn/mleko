@@ -1,0 +1,342 @@
+{
+  "1-ordinary": {
+    "incoming": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "warpRaw": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "horizontal1": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "main": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "blur1": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    }
+  },
+  "119-matched": {
+    "incoming": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "oldblur1": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "oldblur3": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "warpRaw": {
+      "mae": 8.072916666666667e-05,
+      "changed": 61,
+      "out": 0,
+      "peak": 2
+    },
+    "horizontal1": {
+      "mae": 0.0001875,
+      "changed": 36,
+      "out": 0,
+      "peak": 1
+    },
+    "main": {
+      "mae": 8.072916666666667e-05,
+      "changed": 61,
+      "out": 0,
+      "peak": 2
+    },
+    "blur1": {
+      "mae": 0.00016666666666666666,
+      "changed": 8,
+      "out": 0,
+      "peak": 1
+    }
+  },
+  "120-horizontal1": {
+    "incoming": {
+      "mae": 1.35358203125,
+      "changed": 122355,
+      "out": 5848,
+      "peak": 255
+    },
+    "oldblur1": {
+      "mae": 1.2620208333333334,
+      "changed": 7400,
+      "out": 676,
+      "peak": 196
+    },
+    "oldblur3": {
+      "mae": 0.8980654761904762,
+      "changed": 413,
+      "out": 13,
+      "peak": 18
+    },
+    "warpRaw": {
+      "mae": 1.3988216145833334,
+      "changed": 123235,
+      "out": 6042,
+      "peak": 255
+    },
+    "horizontal1": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "main": {
+      "mae": 1.3988216145833334,
+      "changed": 123235,
+      "out": 6042,
+      "peak": 255
+    },
+    "blur1": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    }
+  },
+  "120-matched": {
+    "incoming": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "oldblur1": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "oldblur3": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "warpRaw": {
+      "mae": 9.114583333333334e-05,
+      "changed": 66,
+      "out": 0,
+      "peak": 2
+    },
+    "horizontal1": {
+      "mae": 9.375e-05,
+      "changed": 18,
+      "out": 0,
+      "peak": 1
+    },
+    "main": {
+      "mae": 9.114583333333334e-05,
+      "changed": 66,
+      "out": 0,
+      "peak": 2
+    },
+    "blur1": {
+      "mae": 0.00014583333333333335,
+      "changed": 7,
+      "out": 0,
+      "peak": 1
+    }
+  },
+  "120-ordinary": {
+    "incoming": {
+      "mae": 1.35358203125,
+      "changed": 122355,
+      "out": 5848,
+      "peak": 255
+    },
+    "oldblur1": {
+      "mae": 1.2620208333333334,
+      "changed": 7400,
+      "out": 676,
+      "peak": 196
+    },
+    "oldblur3": {
+      "mae": 0.8980654761904762,
+      "changed": 413,
+      "out": 13,
+      "peak": 18
+    },
+    "warpRaw": {
+      "mae": 1.3988216145833334,
+      "changed": 123235,
+      "out": 6042,
+      "peak": 255
+    },
+    "horizontal1": {
+      "mae": 1.3438177083333334,
+      "changed": 30184,
+      "out": 2475,
+      "peak": 255
+    },
+    "main": {
+      "mae": 1.3988216145833334,
+      "changed": 123235,
+      "out": 6042,
+      "peak": 255
+    },
+    "blur1": {
+      "mae": 1.3041875,
+      "changed": 7392,
+      "out": 683,
+      "peak": 202
+    }
+  },
+  "120-warpRaw": {
+    "incoming": {
+      "mae": 1.35358203125,
+      "changed": 122355,
+      "out": 5848,
+      "peak": 255
+    },
+    "oldblur1": {
+      "mae": 1.2620208333333334,
+      "changed": 7400,
+      "out": 676,
+      "peak": 196
+    },
+    "oldblur3": {
+      "mae": 0.8980654761904762,
+      "changed": 413,
+      "out": 13,
+      "peak": 18
+    },
+    "warpRaw": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "horizontal1": {
+      "mae": 1.5625e-05,
+      "changed": 3,
+      "out": 0,
+      "peak": 1
+    },
+    "main": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "blur1": {
+      "mae": 2.0833333333333333e-05,
+      "changed": 1,
+      "out": 0,
+      "peak": 1
+    }
+  },
+  "2-matched": {
+    "incoming": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "oldblur1": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "oldblur3": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "warpRaw": {
+      "mae": 9.114583333333334e-06,
+      "changed": 7,
+      "out": 0,
+      "peak": 1
+    },
+    "horizontal1": {
+      "mae": 1.0416666666666666e-05,
+      "changed": 2,
+      "out": 0,
+      "peak": 1
+    },
+    "main": {
+      "mae": 9.114583333333334e-06,
+      "changed": 7,
+      "out": 0,
+      "peak": 1
+    },
+    "blur1": {
+      "mae": 4.1666666666666665e-05,
+      "changed": 2,
+      "out": 0,
+      "peak": 1
+    }
+  },
+  "3-matched": {
+    "incoming": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "oldblur1": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "oldblur3": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "warpRaw": {
+      "mae": 3.255208333333333e-05,
+      "changed": 25,
+      "out": 0,
+      "peak": 1
+    },
+    "horizontal1": {
+      "mae": 4.6875e-05,
+      "changed": 9,
+      "out": 0,
+      "peak": 1
+    },
+    "main": {
+      "mae": 3.255208333333333e-05,
+      "changed": 25,
+      "out": 0,
+      "peak": 1
+    },
+    "blur1": {
+      "mae": 2.0833333333333333e-05,
+      "changed": 1,
+      "out": 0,
+      "peak": 1
+    }
+  }
+}
