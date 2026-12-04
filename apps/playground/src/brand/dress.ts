@@ -23,3 +23,18 @@ export function dressedFor<M extends Dress & { readonly undressed: Dress | null 
   const unchanged = model.colourway === mlekoDress.colourway && model.finish === mlekoDress.finish;
   return { ...model, ...(unchanged ? model.undressed : {}), undressed: null };
 }
+
+/**
+ * `model` put in a case that brings the panel `brought`. Without the theme the panel
+ * takes it at once. With the theme on, the panel stays in the theme's dress and `brought`
+ * is what comes back when the theme goes off.
+ */
+export function casedFor<M extends Dress & { readonly undressed: Dress | null }>(
+  brought: Pick<M, "colourway" | "finish">,
+  model: M,
+): M {
+  const dress = { colourway: brought.colourway, finish: brought.finish };
+  return model.undressed === null
+    ? { ...model, ...dress }
+    : { ...model, ...mlekoDress, undressed: dress };
+}

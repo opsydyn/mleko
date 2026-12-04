@@ -810,7 +810,7 @@ main[data-disco] .dj-program {
   height: 100%;
   border: 0;
   border-radius: 0;
-  background: #050706;
+  background: var(--disco-ground, #050706);
 }
 main[data-disco] #dj-program-slot {
   width: 100%;
@@ -834,7 +834,7 @@ main[data-disco] #dj-program-slot {
   gap: 8px;
   padding: max(16px, env(safe-area-inset-top))
     max(clamp(16px, 3vw, 48px), env(safe-area-inset-right));
-  background: linear-gradient(#050706ab, transparent);
+  background: linear-gradient(var(--disco-shade, #050706ab), transparent);
 }
 main[data-disco="hidden"] .disco-bar {
   background: transparent;
@@ -852,18 +852,18 @@ main[data-disco="hidden"] .disco-bar {
   filter: drop-shadow(0 1px 6px black);
 }
 .disco-brand span {
-  border-left: 1px solid #ffffff57;
+  border-left: 1px solid var(--disco-divider, #ffffff57);
   padding-left: 12px;
   font-size: 13px;
 }
 .disco-overlay button {
   pointer-events: auto;
   min-height: 44px;
-  border: 1px solid #ffffff38;
+  border: 1px solid var(--disco-edge, #ffffff38);
   border-radius: 8px;
   padding: 0 13px;
-  background: #111514ec;
-  color: #ecefea;
+  background: var(--disco-button, #111514ec);
+  color: var(--disco-ink, #ecefea);
   font:
     550 13px system-ui,
     sans-serif;
@@ -884,9 +884,14 @@ main[data-disco="hidden"] .disco-bar {
   align-items: center;
   gap: 24px;
   padding: 16px 21px;
-  border: 1px solid #ffffff38;
+  border: 1px solid var(--disco-edge, #ffffff38);
   border-radius: 14px;
-  background: linear-gradient(115deg, #202625f2, #111514f2 55%, #211f1cf5);
+  background: linear-gradient(
+    115deg,
+    var(--disco-dock, #202625f2),
+    var(--disco-dock-mid, #111514f2) 55%,
+    var(--disco-dock-end, #211f1cf5)
+  );
   box-shadow: 0 8px 32px #0009;
 }
 .disco-deck {
@@ -928,10 +933,10 @@ main[data-disco="hidden"] .disco-bar {
   font:
     11px/1.5 ui-monospace,
     monospace;
-  color: #c1c5c0;
+  color: var(--disco-soft, #c1c5c0);
 }
 .disco-mix {
-  border-inline: 1px solid #ffffff22;
+  border-inline: 1px solid var(--disco-rule, #ffffff22);
   padding: 0 10px;
 }
 .disco-balance {
@@ -960,7 +965,7 @@ main[data-disco="hidden"] .disco-bar {
     grid-row: 2;
     padding: 8px 0 0;
     border: 0;
-    border-top: 1px solid #ffffff25;
+    border-top: 1px solid var(--disco-rule, #ffffff25);
   }
   .disco-deck {
     gap: 6px;
@@ -1008,6 +1013,18 @@ main[data-skin="Mleko"] .dj-desk {
   --dj-nudge: #ff5500;
   /* The mixer's own lights, the crossfader and tempo, are orange too. */
   --knob-accent: #ff5500;
+  /* Disco: the picture on the brand's black, its bar and dock in the desk's warm blacks. */
+  --disco-ground: #050403;
+  --disco-shade: #050403b3;
+  --disco-divider: #faedda57;
+  --disco-edge: #faedda33;
+  --disco-button: #17130fec;
+  --disco-ink: #faedda;
+  --disco-dock: #241c15f2;
+  --disco-dock-mid: #100d0bf2;
+  --disco-dock-end: #2a170bf5;
+  --disco-soft: #b3a795;
+  --disco-rule: #faedda24;
 }
 /* The filter knobs keep their own material, in the brand's orange rather than blue. */
 main[data-skin="Mleko"] .dj-desk [data-knob-material="Signal"] {

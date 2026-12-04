@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { PNG } from "pngjs";
 
 test("the wordmark switches the Mleko theme, which dresses the Player and lasts a reload", async ({
   page,
@@ -85,4 +86,92 @@ test("with the theme on, the demo plays the Mleko preset on deck A", async ({ pa
   const desk = page.locator("#dj-desk");
   await expect(desk.getByTitle("Mleko.milk")).toBeVisible();
   await expect(desk.getByTitle("Afterglow.milk")).toBeVisible();
+});
+
+test("with the theme on, a case keeps the cream panel and wears the brand's colours", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const kit = page.getByLabel("Case", { exact: true });
+  const colourway = page.getByLabel("Panel colourway");
+  const finish = page.getByLabel("Panel finish");
+  const badge = page.locator("[data-mod-badge]");
+  // Without the theme the tape echo brings its teal panel and its yellowed enamel.
+  await kit.selectOption("TapeEcho");
+  await expect(colourway).toHaveValue("Teal");
+  await expect(badge).toHaveCSS("color", "rgb(242, 220, 164)");
+
+  await page.getByRole("button", { name: "Mleko theme" }).click();
+  await expect(colourway).toHaveValue("Cream");
+  await expect(badge).toHaveCSS("color", "rgb(250, 237, 218)");
+  // The beat lamp is lit orange: its colour as the browser resolves it.
+  const lamp = await page.locator("[data-mod-pilot]").evaluate((el) => {
+    const probe = el.appendChild(document.createElement("i"));
+    probe.style.color = "var(--mod-pilot)";
+    const colour = getComputedStyle(probe).color;
+    probe.remove();
+    return colour;
+  });
+  expect(lamp).toBe("rgb(255, 85, 0)");
+
+  // Another case while the theme is on still sits round the cream panel...
+  await kit.selectOption("HiFi");
+  await expect(colourway).toHaveValue("Cream");
+  await expect(finish).toHaveValue("Matte");
+  // ...and with the theme off, the panel is the one the hi-fi brought.
+  await page.getByRole("button", { name: "Mleko theme" }).click();
+  await expect(colourway).toHaveValue("Silver");
+  await expect(finish).toHaveValue("Brushed");
+});
+
+test("Disco takes the theme: the brand's black behind the picture, cream on its controls", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const program = page.locator(".dj-program");
+  const back = page.getByRole("button", { name: "DJ desk" });
+  await page.getByRole("button", { name: "DJ", exact: true }).click();
+  await page.getByRole("button", { name: "Disco mode" }).click();
+  await expect(program).toHaveCSS("background-color", "rgb(5, 7, 6)");
+  await expect(back).toHaveCSS("color", "rgb(236, 239, 234)");
+  await back.click();
+
+  await page.getByRole("button", { name: "Mleko theme" }).click();
+  await page.getByRole("button", { name: "Disco mode" }).click();
+  await expect(program).toHaveCSS("background-color", "rgb(5, 4, 3)");
+  await expect(back).toHaveCSS("color", "rgb(250, 237, 218)");
+  await expect(page.locator("#disco-dock")).toHaveCSS(
+    "border-top-color",
+    "rgba(250, 237, 218, 0.2)",
+  );
+});
+
+test("the Mleko picture keeps its own warm white, untinted by the classic hue", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Mleko theme" }).click();
+  await expect(page.getByRole("status")).toHaveText("Loaded Mleko.milk");
+  // A preset without its own composite is tinted by MilkDrop's drifting corner hues:
+  // green over red early on, then blue over green. Its light, leaving out the orange
+  // dot, keeps red at or above green and green at or above blue, give or take a step.
+  for (const wait of [1_000, 2_000, 4_000]) {
+    await page.waitForTimeout(wait);
+    const img = PNG.sync.read(await page.locator("canvas").first().screenshot());
+    let red = 0,
+      green = 0,
+      blue = 0,
+      lit = 0;
+    for (let i = 0; i < img.data.length; i += 4) {
+      const [r, g, b] = [img.data[i]!, img.data[i + 1]!, img.data[i + 2]!];
+      if (r + g + b < 150 || g < 0.6 * r) continue;
+      red += r;
+      green += g;
+      blue += b;
+      lit++;
+    }
+    expect(lit).toBeGreaterThan(1_000);
+    expect(red / lit).toBeGreaterThanOrEqual(green / lit - 2);
+    expect(green / lit).toBeGreaterThanOrEqual(blue / lit - 2);
+  }
 });

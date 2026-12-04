@@ -83,7 +83,7 @@ import {
 } from "@opsydyn/effect-knobs";
 import "./player.css";
 import { brandName, skins, type Skin } from "./brand/brand";
-import { dressedFor } from "./brand/dress";
+import { casedFor, dressedFor } from "./brand/dress";
 import { houseFile, takesHousePreset, type PresetOrigin } from "./brand/house-preset";
 const Action = UiSchema.TaggedEnum({
   Frame: { delta: Schema.Number },
@@ -275,10 +275,9 @@ const Controls = Html.component({
       case "Kitted": {
         const kit = cases.find((name) => name === a.kit);
         if (kit === undefined) return $.model;
-        // A case brings the panel that suits it; the panel can still be changed after.
-        return kit === "None"
-          ? $.evolve({ kit })
-          : $.evolve({ kit, colourway: kits[kit].colourway, finish: kits[kit].finish });
+        // A case brings the panel that suits it, unless the theme is dressing the panel;
+        // either way the panel can still be changed after.
+        return kit === "None" ? $.evolve({ kit }) : $.set({ ...casedFor(kits[kit], $.model), kit });
       }
       default:
         return $.emit(a);
