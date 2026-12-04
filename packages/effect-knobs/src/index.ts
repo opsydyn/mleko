@@ -18,6 +18,18 @@ export { Tick, tick } from "./feedback.ts";
 export { cells, glyph, Lcd, type Readout } from "./lcd.ts";
 export { Led } from "./led.ts";
 export {
+  beatLength,
+  Light,
+  Lighting,
+  lightingAttribute,
+  lightMotions,
+  lightShapes,
+  schemeNames,
+  schemeSwatches,
+  type LightShape,
+  type Scheme,
+} from "./light.ts";
+export {
   colourwayAttribute,
   finishAttribute,
   Inset,

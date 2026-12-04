@@ -1,0 +1,51 @@
+---
+import { Code } from "astro:components";
+import Shell from "../layouts/Shell.astro";
+
+const usage = `Lighting(h, { scheme: "Disco", tempo: 128 }).children(
+  Light(h, { shape: "Ring", level: 0.9 }).children(JogWheel(h, jog)),
+  Light(h, { shape: "Frame", radius: "12px" }).children(Pad(h, pad)),
+  Light(h, { shape: "Strip", orientation: "Vertical", thickness: "4px" }),
+  Light(h, { shape: "Wash", scheme: "Custom", colour: "#ff3bd4" }).children(Panel(h, deck)),
+)`;
+---
+
+<Shell title="Lighting" wide>
+  <h1>Lighting</h1>
+  <p>
+    Light that sits round a control rather than in it: a ring round a platter, a frame round a
+    pad, a strip beside a fader, a wash behind a panel. A <code>Lighting</code> wrapper sets the
+    scheme and the tempo for everything inside it, and any one light can choose its own. Lights
+    are decorative, so screen readers skip them, and they hold still when the reader asks for
+    reduced motion.
+  </p>
+  <div data-lighting-demo></div>
+
+  <h2>Usage</h2>
+  <Code code={usage} lang="ts" theme="github-dark-default" />
+
+  <h2>Schemes</h2>
+  <table>
+    <tbody>
+      <tr><th scope="row"><code>Disco</code></th><td>The whole spectrum, turning round rings and flowing along lines, once every two bars.</td></tr>
+      <tr><th scope="row"><code>Trance</code></th><td>Cyan into violet, slow: eight bars a turn.</td></tr>
+      <tr><th scope="row"><code>Techno</code></th><td>Red with a white core, flashing once a beat.</td></tr>
+      <tr><th scope="row"><code>Rhythm</code></th><td>Four warm bands that step on the beat, after the drum machines of the early eighties.</td></tr>
+      <tr><th scope="row"><code>Custom</code></th><td>One colour, breathing over a bar. Without a colour it follows the colourway's accent.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Parts</h2>
+  <table>
+    <tbody>
+      <tr><th scope="row"><code>Light</code></th><td>One light: its shape (Ring, Frame, Strip, Wash), its level from 0 to 1, and optionally its scheme, colour, tempo, corner radius, thickness and orientation.</td></tr>
+      <tr><th scope="row"><code>Lighting</code></th><td>Sets the scheme, colour and tempo for every light inside it.</td></tr>
+      <tr><th scope="row"><code>beatLength</code></th><td>Seconds per beat. The tempo is held between 40 and 180 BPM, so nothing flashes more than three times a second.</td></tr>
+    </tbody>
+  </table>
+</Shell>
+
+<script>
+  import { mountLighting } from "../stage/lighting";
+  mountLighting();
+</script>
