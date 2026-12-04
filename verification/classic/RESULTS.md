@@ -1,5 +1,7 @@
 # Original MilkDrop preset compatibility
 
+Reversing the endpoints of all nine held-out outline failures produced byte-identical native coverage. The same forced axis matched each segment in both traversal orders. [Paired native and hardware replay](outline-direction/RESULTS.md)
+
 For the three near-diagonal counterexamples, separately rounding viewport products reproduced all 1,542 sampled translation decisions. Nine fresh placements contradicted the revised rule. [Measured transitions and validation](outline-axis-transitions/RESULTS.md)
 
 Rounding outline endpoints to a 1/256-pixel grid cleared the known *girlie affairs* outline outliers. Three held-out rotations or placements selected a contradicted axis. The candidate remains experimental. [4,320-segment native sweep and hardware controls](outline-axis-sweep/RESULTS.md)
