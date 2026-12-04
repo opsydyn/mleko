@@ -1,0 +1,60 @@
+import { test, expect } from "@playwright/test";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join, basename } from "node:path";
+import { PNG } from "pngjs";
+import { compare } from "./pixels";
+import { observeGpu } from "./gpu-probe";
+const root = process.env.GIRLIE_CONTROL;
+const preset = process.env.GIRLIE_PRESET;
+const native = PNG.sync.read(readFileSync(process.env.GIRLIE_REFERENCE));
+function nativeBytes(k) {
+  const bytes = readFileSync(join(root, k + ".rgba"));
+  if (k !== "warp") return bytes;
+  const row = 640 * 4;
+  return Buffer.concat(
+    Array.from({ length: 400 }, (_, y) => bytes.subarray((399 - y) * row, (400 - y) * row)),
+  );
+}
+for (const mode of ["ordinary", "main", "blur", "both", "warp"]) {
+  test(mode, async ({ page }) => {
+    await page.addInitScript(observeGpu);
+    await page.goto("/?probe&clock=manual");
+    await expect(page.getByRole("status")).toHaveText("Ready");
+    await page.addStyleTag({
+      content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}",
+    });
+    await page.getByLabel("MilkDrop preset").setInputFiles(preset);
+    await expect(page.getByRole("status")).toHaveText("Loaded " + basename(preset));
+    expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+    const keys = ["main", "blur", "warp"].filter(
+      (k) => mode === k || (mode === "both" && k !== "warp"),
+    );
+    const files = Object.fromEntries(keys.map((k) => [k, nativeBytes(k).toString("base64")]));
+    await page.evaluate((files) => {
+      const inputs = Object.fromEntries(
+        Object.entries(files).map(([k, b]) => [
+          k,
+          Uint8Array.from(atob(b), (c) => c.charCodeAt(0)),
+        ]),
+      );
+      window.compositeProbe = { inputs, reads: {}, uploads: [] };
+      while (window.widmoGraph.stats().tick < 60) window.widmoGraph.step();
+    }, files);
+    for (const k of ["main", "blur", "warp"]) {
+      const observed = Buffer.from(
+        await page.evaluate((k) => window.compositeProbe.reads[k](), k),
+        "base64",
+      );
+      if (keys.includes(k)) expect(observed.equals(nativeBytes(k))).toBe(true);
+      if (mode === "ordinary" || mode === "warp")
+        writeFileSync(join(root, mode + "-" + k + ".rgba"), observed);
+    }
+    await page.evaluate(() => window.compositeProbe.uploads.forEach((b) => b.destroy()));
+    const png = await page.locator("canvas").screenshot();
+    writeFileSync(join(root, mode + ".png"), png);
+    const m = compare(PNG.sync.read(png), native, "rgb");
+    writeFileSync(join(root, mode + ".json"), JSON.stringify(m));
+    const expected = JSON.parse(readFileSync(process.env.GIRLIE_EXPECTED, "utf8"));
+    expect(m).toEqual(expected.display[mode]);
+  });
+}

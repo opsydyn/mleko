@@ -1,0 +1,154 @@
+{
+  "frame": 60,
+  "nativeRGBA": {
+    "main": "e99f32c33f56bd5b60e94523af00b8533d0cfbd6afd10ea8b53742da63a090d4",
+    "blur": "a6d340dc15ecbc637b70f3d258648cdfef51c022f5b16cdd4edccf908be311e1",
+    "warp": "28f74e9a18e364e71c6fc51a6462f1cbe3b1b9d0922cd747972bfba633608899"
+  },
+  "display": {
+    "ordinary": {
+      "mae": 4.764377604166667,
+      "changed": 0.2003125,
+      "active": [
+        223413,
+        223379
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "main": {
+      "mae": 2.38476953125,
+      "changed": 0.0289296875,
+      "active": [
+        223395,
+        223379
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "blur": {
+      "mae": 2.51062890625,
+      "changed": 0.0383671875,
+      "active": [
+        223399,
+        223379
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "both": {
+      "mae": 0.01369921875,
+      "changed": 0,
+      "active": [
+        223379,
+        223379
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "warp": {
+      "mae": 0.01369921875,
+      "changed": 0,
+      "active": [
+        223379,
+        223379
+      ],
+      "precision": 1,
+      "recall": 1
+    }
+  },
+  "attachmentErrors": {
+    "ordinary": {
+      "main": {
+        "unequalRGBChannels": 33919,
+        "maxRGB": 117,
+        "over16Pixels": 8,
+        "unequalAlpha": 0
+      },
+      "blur": {
+        "unequalRGBChannels": 2532,
+        "maxRGB": 8,
+        "over16Pixels": 0,
+        "unequalAlpha": 0
+      },
+      "warp": {
+        "unequalRGBChannels": 33956,
+        "maxRGB": 117,
+        "over16Pixels": 8,
+        "unequalAlpha": 0
+      }
+    },
+    "warp": {
+      "main": {
+        "unequalRGBChannels": 0,
+        "maxRGB": 0,
+        "over16Pixels": 0,
+        "unequalAlpha": 0
+      },
+      "blur": {
+        "unequalRGBChannels": 1,
+        "maxRGB": 1,
+        "over16Pixels": 0,
+        "unequalAlpha": 0
+      },
+      "warp": {
+        "unequalRGBChannels": 0,
+        "maxRGB": 0,
+        "over16Pixels": 0,
+        "unequalAlpha": 0
+      }
+    }
+  },
+  "ordinaryReplay": {
+    "1": {
+      "mae": 0.00091796875,
+      "changed": 0,
+      "active": [
+        105626,
+        105627
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "30": {
+      "mae": 0.14408333333333334,
+      "changed": 0.000609375,
+      "active": [
+        202742,
+        202540
+      ],
+      "precision": 0.9999950676228901,
+      "recall": 1
+    },
+    "60": {
+      "mae": 4.764377604166667,
+      "changed": 0.2003125,
+      "active": [
+        223413,
+        223379
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "90": {
+      "mae": 0.1855078125,
+      "changed": 0.00055859375,
+      "active": [
+        168335,
+        168205
+      ],
+      "precision": 0.9999881189295156,
+      "recall": 0.9999821646205523
+    },
+    "120": {
+      "mae": 0.083734375,
+      "changed": 0.00023046875,
+      "active": [
+        151928,
+        151910
+      ],
+      "precision": 0.9999934179348112,
+      "recall": 0.9999934171548943
+    }
+  }
+}

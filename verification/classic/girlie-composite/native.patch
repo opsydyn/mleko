@@ -1,0 +1,24 @@
+--- a/src/libprojectM/MilkdropPreset/MilkdropPreset.cpp
++++ b/src/libprojectM/MilkdropPreset/MilkdropPreset.cpp
+@@ -215,6 +215,21 @@
+     m_framebuffer.BindRead(m_currentFrameBuffer);
+     m_framebuffer.BindDraw(m_previousFrameBuffer);
+ 
++    if (sampleFrame == 60 && std::getenv("GIRLIE_CONTROL")) {
++        GLint old; glGetIntegerv(GL_TEXTURE_BINDING_2D, &old);
++        auto dump = [&](const char* key, auto texture) {
++            const int w=texture->Width(), h=texture->Height();
++            std::vector<unsigned char> pixels(w*h*4);
++            glBindTexture(GL_TEXTURE_2D,texture->TextureID());
++            glGetTexImage(GL_TEXTURE_2D,0,GL_RGBA,GL_UNSIGNED_BYTE,pixels.data());
++            std::string path=std::string(std::getenv("GIRLIE_CONTROL"))+"/"+key+".rgba";
++            auto f=std::fopen(path.c_str(),"wb"); if (!f || std::fwrite(pixels.data(),1,pixels.size(),f)!=pixels.size() || std::fclose(f)) std::abort();
++            std::printf("%s %dx%d\n",key,w,h);
++        };
++        dump("main",m_state.mainTexture.lock());
++        dump("blur",m_state.blurTexture.GetDescriptorsForBlurLevel(BlurTexture::BlurLevel::Blur1).at(0).Texture());
++        glBindTexture(GL_TEXTURE_2D,old);
++    }
+     m_finalComposite.Draw(m_state, m_perFrameContext);
+ 
+     // ToDo: Draw user sprites (can have evaluated code)
