@@ -831,6 +831,32 @@ it("invalidates an outer loop limit when shadowed by a dynamic declaration", () 
   ).toThrow("loop bounds");
 });
 
+it("passes native filtered stereo spectrum values to custom wave equations", () => {
+  const scene = programmableMilk(
+    "[preset00]\nfWaveAlpha=0\nfWaveScale=1\nwavecode_0_enabled=1\nwavecode_0_samples=512\nwavecode_0_bSpectrum=1\nwavecode_0_smoothing=.5\nwave_0_per_point1=x=.5+.5*value1;y=.5+.5*value2;",
+  );
+  const storage = new Float32Array(scene.input.storageFloats);
+  const channels = [new Float32Array(512), new Float32Array(512)] as const;
+  const captures = [
+    [
+      "150df19413ccdf6f8f366fe59ab49b23d6753e4dea7e1c79bed3d3c0615b1c37",
+      "df092ba48c8ab51ebb3b1ff463dc249e04cbe2dd50cefee3c4fe2d3303021fb7",
+    ],
+    [
+      "6e2702c58f4ddff795c725ccf4568e1815fa1c1271604905fa538062c61239c8",
+      "9ae80140116994f841eba3c612713ff635f5cbb9b7bfc5f9451b435d9c78d596",
+    ],
+  ];
+  for (const [tick, expected] of captures.entries()) {
+    scene.input.fill(tick, 640, 640, new Float32Array(4), storage);
+    const wave = storage.subarray(borderStart + borderNames.length);
+    for (const [lane, channel] of channels.entries()) {
+      for (let i = 0; i < channel.length; i++) channel[i] = wave[6 * i + lane]!;
+      expect(createHash("sha256").update(channel).digest("hex")).toBe(expected[lane]);
+    }
+  }
+});
+
 it("passes native float sample positions to custom wave point equations", () => {
   const scene = programmableMilk(
     "[preset00]\nfWaveAlpha=0\nwavecode_0_enabled=1\nwavecode_0_samples=8\nwave_0_per_point1=x=above(sample,0.42857144);",

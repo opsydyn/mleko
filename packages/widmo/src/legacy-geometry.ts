@@ -213,6 +213,13 @@ export function legacyGeometry(preset: LegacyPreset) {
     const sep = Math.trunc(v.sep ?? 0),
       count = Math.min(limit, Math.trunc(v.samples ?? limit)) - sep;
     if (sep < 0 || count < 2) throw new Error("Invalid custom waveform sample count");
+    const f32 = Math.fround;
+    const mix = f32(Math.sqrt(f32(f32(0.98) * f32(v.smoothing ?? 0))));
+    const inputWeight = f32(1 - mix);
+    const scale = f32(
+      f32(f32(v.scaling ?? 1) * f32(preset.values.fwavescale ?? 1)) *
+        f32(v.bspectrum ? 0.15 : 0.004),
+    );
     const sampleStep = Math.fround(1 / (count - 1));
     const start = reserve(count),
       frame = preset.equations("wave_" + id + "_per_frame"),
@@ -244,14 +251,13 @@ export function legacyGeometry(preset: LegacyPreset) {
       frame(s);
       inherit(p, s);
       for (let i = 1; i <= 8; i++) p["t" + i] = s["t" + i] ?? 0;
-      const mix = Math.sqrt(0.98 * (v.smoothing ?? 0)),
-        scale = (v.scaling ?? 1) * (preset.values.fwavescale ?? 1) * (v.bspectrum ? 0.15 : 0.004);
       const stride = v.bspectrum ? Math.floor((limit - sep) / count) : 1;
       function smooth(src: Float32Array, dst: Float32Array, offset: number) {
         dst[0] = src[offset]!;
         for (let i = 1; i < count; i++)
-          dst[i] = (1 - mix) * src[offset + i * stride]! + mix * dst[i - 1]!;
-        for (let i = count - 2; i >= 0; i--) dst[i] = (1 - mix) * dst[i]! + mix * dst[i + 1]!;
+          dst[i] = inputWeight * src[offset + i * stride]! + f32(mix * dst[i - 1]!);
+        for (let i = count - 2; i >= 0; i--)
+          dst[i] = inputWeight * dst[i]! + f32(mix * dst[i + 1]!);
       }
       const base = Math.trunc((480 - count) / 2),
         shift = Math.trunc(sep / 2);
@@ -261,20 +267,22 @@ export function legacyGeometry(preset: LegacyPreset) {
         right,
         v.bspectrum ? 0 : base + shift,
       );
+      const inverseAspectX = f32(Math.max(1, h / w));
+      const inverseAspectY = f32(Math.max(1, w / h));
       for (let i = 0; i < count; i++) {
         p.sample = Math.fround(i * sampleStep);
-        p.value1 = left[i]! * scale;
-        p.value2 = right[i]! * scale;
-        p.x = 0.5 + p.value1;
-        p.y = 0.5 + p.value2;
+        p.value1 = f32(left[i]! * scale);
+        p.value2 = f32(right[i]! * scale);
+        p.x = f32(0.5 + p.value1);
+        p.y = f32(0.5 + p.value2);
         p.r = s.r ?? 1;
         p.g = s.g ?? 1;
         p.b = s.b ?? 1;
         p.a = s.a ?? 1;
         point(p);
         const at = start + 6 * i;
-        out[at] = (2 * p.x - 1) * Math.max(1, h / w);
-        out[at + 1] = (2 * p.y - 1) * Math.max(1, w / h);
+        out[at] = (2 * p.x - 1) * inverseAspectX;
+        out[at + 1] = (2 * p.y - 1) * inverseAspectY;
         out[at + 2] = color(p.r);
         out[at + 3] = color(p.g);
         out[at + 4] = color(p.b);

@@ -1,0 +1,882 @@
+{
+  "10-incoming": {
+    "incoming": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "oldblur1": {
+      "mae": 0.2654166666666667,
+      "changed": 3245,
+      "out": 62,
+      "peak": 49
+    },
+    "warpRaw": {
+      "mae": 1.2941966145833332,
+      "changed": 54981,
+      "out": 9578,
+      "peak": 238
+    }
+  },
+  "10-matched": {
+    "incoming": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "oldblur1": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "warpRaw": {
+      "mae": 0.00010546875,
+      "changed": 64,
+      "out": 0,
+      "peak": 3
+    }
+  },
+  "10-oldblur1": {
+    "incoming": {
+      "mae": 1.0347434895833334,
+      "changed": 41324,
+      "out": 6878,
+      "peak": 236
+    },
+    "oldblur1": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "warpRaw": {
+      "mae": 0.8179127604166667,
+      "changed": 45579,
+      "out": 5281,
+      "peak": 205
+    }
+  },
+  "10-ordinary": {
+    "incoming": {
+      "mae": 1.0347434895833334,
+      "changed": 41324,
+      "out": 6878,
+      "peak": 236
+    },
+    "oldblur1": {
+      "mae": 0.2654166666666667,
+      "changed": 3245,
+      "out": 62,
+      "peak": 49
+    },
+    "warpRaw": {
+      "mae": 1.5858736979166668,
+      "changed": 63861,
+      "out": 11765,
+      "peak": 240
+    }
+  },
+  "11-incoming": {
+    "incoming": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "oldblur1": {
+      "mae": 0.4701875,
+      "changed": 4506,
+      "out": 127,
+      "peak": 65
+    },
+    "warpRaw": {
+      "mae": 1.76497265625,
+      "changed": 74339,
+      "out": 13345,
+      "peak": 232
+    }
+  },
+  "11-matched": {
+    "incoming": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "oldblur1": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "warpRaw": {
+      "mae": 0.00012239583333333332,
+      "changed": 80,
+      "out": 0,
+      "peak": 2
+    }
+  },
+  "11-oldblur1": {
+    "incoming": {
+      "mae": 1.58472265625,
+      "changed": 63850,
+      "out": 11756,
+      "peak": 240
+    },
+    "oldblur1": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "warpRaw": {
+      "mae": 1.2583802083333333,
+      "changed": 69264,
+      "out": 8606,
+      "peak": 215
+    }
+  },
+  "11-ordinary": {
+    "incoming": {
+      "mae": 1.58472265625,
+      "changed": 63850,
+      "out": 11756,
+      "peak": 240
+    },
+    "oldblur1": {
+      "mae": 0.4701875,
+      "changed": 4506,
+      "out": 127,
+      "peak": 65
+    },
+    "warpRaw": {
+      "mae": 2.2029140625,
+      "changed": 85313,
+      "out": 17164,
+      "peak": 225
+    }
+  },
+  "12-incoming": {
+    "incoming": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "oldblur1": {
+      "mae": 0.6612291666666666,
+      "changed": 5633,
+      "out": 167,
+      "peak": 64
+    },
+    "warpRaw": {
+      "mae": 2.17874609375,
+      "changed": 92299,
+      "out": 16672,
+      "peak": 230
+    }
+  },
+  "12-matched": {
+    "incoming": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "oldblur1": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "warpRaw": {
+      "mae": 0.00015364583333333333,
+      "changed": 93,
+      "out": 0,
+      "peak": 4
+    }
+  },
+  "12-oldblur1": {
+    "incoming": {
+      "mae": 2.200346354166667,
+      "changed": 85234,
+      "out": 17130,
+      "peak": 225
+    },
+    "oldblur1": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "warpRaw": {
+      "mae": 1.8503828125,
+      "changed": 93476,
+      "out": 13839,
+      "peak": 205
+    }
+  },
+  "12-ordinary": {
+    "incoming": {
+      "mae": 2.200346354166667,
+      "changed": 85234,
+      "out": 17130,
+      "peak": 225
+    },
+    "oldblur1": {
+      "mae": 0.6612291666666666,
+      "changed": 5633,
+      "out": 167,
+      "peak": 64
+    },
+    "warpRaw": {
+      "mae": 2.9081119791666667,
+      "changed": 105559,
+      "out": 23691,
+      "peak": 227
+    }
+  },
+  "2-incoming": {
+    "incoming": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "oldblur1": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "warpRaw": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    }
+  },
+  "2-matched": {
+    "incoming": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "oldblur1": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "warpRaw": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    }
+  },
+  "2-oldblur1": {
+    "incoming": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "oldblur1": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "warpRaw": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    }
+  },
+  "2-ordinary": {
+    "incoming": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "oldblur1": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "warpRaw": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    }
+  },
+  "3-incoming": {
+    "incoming": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "oldblur1": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "warpRaw": {
+      "mae": 1.0416666666666666e-05,
+      "changed": 6,
+      "out": 0,
+      "peak": 1
+    }
+  },
+  "3-matched": {
+    "incoming": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "oldblur1": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "warpRaw": {
+      "mae": 1.0416666666666666e-05,
+      "changed": 6,
+      "out": 0,
+      "peak": 1
+    }
+  },
+  "3-oldblur1": {
+    "incoming": {
+      "mae": 0.0005716145833333334,
+      "changed": 16,
+      "out": 11,
+      "peak": 25
+    },
+    "oldblur1": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "warpRaw": {
+      "mae": 0.00029036458333333334,
+      "changed": 36,
+      "out": 1,
+      "peak": 17
+    }
+  },
+  "3-ordinary": {
+    "incoming": {
+      "mae": 0.0005716145833333334,
+      "changed": 16,
+      "out": 11,
+      "peak": 25
+    },
+    "oldblur1": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "warpRaw": {
+      "mae": 0.00029036458333333334,
+      "changed": 36,
+      "out": 1,
+      "peak": 17
+    }
+  },
+  "4-incoming": {
+    "incoming": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "oldblur1": {
+      "mae": 0.00022916666666666666,
+      "changed": 11,
+      "out": 0,
+      "peak": 1
+    },
+    "warpRaw": {
+      "mae": 0.00244140625,
+      "changed": 375,
+      "out": 4,
+      "peak": 23
+    }
+  },
+  "4-matched": {
+    "incoming": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "oldblur1": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "warpRaw": {
+      "mae": 3.3854166666666665e-05,
+      "changed": 16,
+      "out": 0,
+      "peak": 3
+    }
+  },
+  "4-oldblur1": {
+    "incoming": {
+      "mae": 0.0006067708333333333,
+      "changed": 39,
+      "out": 2,
+      "peak": 17
+    },
+    "oldblur1": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "warpRaw": {
+      "mae": 0.0004505208333333333,
+      "changed": 91,
+      "out": 0,
+      "peak": 11
+    }
+  },
+  "4-ordinary": {
+    "incoming": {
+      "mae": 0.0006067708333333333,
+      "changed": 39,
+      "out": 2,
+      "peak": 17
+    },
+    "oldblur1": {
+      "mae": 0.00022916666666666666,
+      "changed": 11,
+      "out": 0,
+      "peak": 1
+    },
+    "warpRaw": {
+      "mae": 0.00284765625,
+      "changed": 447,
+      "out": 4,
+      "peak": 23
+    }
+  },
+  "5-incoming": {
+    "incoming": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "oldblur1": {
+      "mae": 0.0013958333333333333,
+      "changed": 55,
+      "out": 0,
+      "peak": 2
+    },
+    "warpRaw": {
+      "mae": 0.0095234375,
+      "changed": 842,
+      "out": 58,
+      "peak": 53
+    }
+  },
+  "5-matched": {
+    "incoming": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "oldblur1": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "warpRaw": {
+      "mae": 4.036458333333333e-05,
+      "changed": 24,
+      "out": 0,
+      "peak": 2
+    }
+  },
+  "5-oldblur1": {
+    "incoming": {
+      "mae": 0.0031393229166666666,
+      "changed": 424,
+      "out": 4,
+      "peak": 25
+    },
+    "oldblur1": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "warpRaw": {
+      "mae": 0.0008606770833333333,
+      "changed": 227,
+      "out": 0,
+      "peak": 15
+    }
+  },
+  "5-ordinary": {
+    "incoming": {
+      "mae": 0.0031393229166666666,
+      "changed": 424,
+      "out": 4,
+      "peak": 25
+    },
+    "oldblur1": {
+      "mae": 0.0013958333333333333,
+      "changed": 55,
+      "out": 0,
+      "peak": 2
+    },
+    "warpRaw": {
+      "mae": 0.010294270833333334,
+      "changed": 1021,
+      "out": 58,
+      "peak": 53
+    }
+  },
+  "6-incoming": {
+    "incoming": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "oldblur1": {
+      "mae": 0.0050625,
+      "changed": 134,
+      "out": 0,
+      "peak": 6
+    },
+    "warpRaw": {
+      "mae": 0.047475260416666665,
+      "changed": 2769,
+      "out": 324,
+      "peak": 190
+    }
+  },
+  "6-matched": {
+    "incoming": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "oldblur1": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "warpRaw": {
+      "mae": 0.00014322916666666667,
+      "changed": 64,
+      "out": 0,
+      "peak": 5
+    }
+  },
+  "6-oldblur1": {
+    "incoming": {
+      "mae": 0.010973958333333334,
+      "changed": 1043,
+      "out": 63,
+      "peak": 53
+    },
+    "oldblur1": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "warpRaw": {
+      "mae": 0.01109375,
+      "changed": 1479,
+      "out": 40,
+      "peak": 42
+    }
+  },
+  "6-ordinary": {
+    "incoming": {
+      "mae": 0.010973958333333334,
+      "changed": 1043,
+      "out": 63,
+      "peak": 53
+    },
+    "oldblur1": {
+      "mae": 0.0050625,
+      "changed": 134,
+      "out": 0,
+      "peak": 6
+    },
+    "warpRaw": {
+      "mae": 0.05553255208333333,
+      "changed": 3698,
+      "out": 361,
+      "peak": 190
+    }
+  },
+  "7-incoming": {
+    "incoming": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "oldblur1": {
+      "mae": 0.020104166666666666,
+      "changed": 433,
+      "out": 0,
+      "peak": 9
+    },
+    "warpRaw": {
+      "mae": 0.189390625,
+      "changed": 8622,
+      "out": 1359,
+      "peak": 208
+    }
+  },
+  "7-matched": {
+    "incoming": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "oldblur1": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "warpRaw": {
+      "mae": 0.00013802083333333334,
+      "changed": 81,
+      "out": 0,
+      "peak": 3
+    }
+  },
+  "7-oldblur1": {
+    "incoming": {
+      "mae": 0.054462239583333336,
+      "changed": 3591,
+      "out": 357,
+      "peak": 190
+    },
+    "oldblur1": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "warpRaw": {
+      "mae": 0.04098567708333333,
+      "changed": 4225,
+      "out": 226,
+      "peak": 75
+    }
+  },
+  "7-ordinary": {
+    "incoming": {
+      "mae": 0.054462239583333336,
+      "changed": 3591,
+      "out": 357,
+      "peak": 190
+    },
+    "oldblur1": {
+      "mae": 0.020104166666666666,
+      "changed": 433,
+      "out": 0,
+      "peak": 9
+    },
+    "warpRaw": {
+      "mae": 0.20955338541666665,
+      "changed": 10503,
+      "out": 1475,
+      "peak": 208
+    }
+  },
+  "8-incoming": {
+    "incoming": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "oldblur1": {
+      "mae": 0.059270833333333335,
+      "changed": 1026,
+      "out": 5,
+      "peak": 23
+    },
+    "warpRaw": {
+      "mae": 0.4672421875,
+      "changed": 18523,
+      "out": 3185,
+      "peak": 221
+    }
+  },
+  "8-matched": {
+    "incoming": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "oldblur1": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "warpRaw": {
+      "mae": 0.00019401041666666666,
+      "changed": 108,
+      "out": 0,
+      "peak": 4
+    }
+  },
+  "8-oldblur1": {
+    "incoming": {
+      "mae": 0.20892057291666666,
+      "changed": 10427,
+      "out": 1472,
+      "peak": 208
+    },
+    "oldblur1": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "warpRaw": {
+      "mae": 0.15578645833333332,
+      "changed": 11515,
+      "out": 1017,
+      "peak": 175
+    }
+  },
+  "8-ordinary": {
+    "incoming": {
+      "mae": 0.20892057291666666,
+      "changed": 10427,
+      "out": 1472,
+      "peak": 208
+    },
+    "oldblur1": {
+      "mae": 0.059270833333333335,
+      "changed": 1026,
+      "out": 5,
+      "peak": 23
+    },
+    "warpRaw": {
+      "mae": 0.5436015625,
+      "changed": 22792,
+      "out": 3639,
+      "peak": 227
+    }
+  },
+  "9-incoming": {
+    "incoming": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "oldblur1": {
+      "mae": 0.15535416666666665,
+      "changed": 1941,
+      "out": 36,
+      "peak": 50
+    },
+    "warpRaw": {
+      "mae": 0.89601953125,
+      "changed": 33949,
+      "out": 5971,
+      "peak": 236
+    }
+  },
+  "9-matched": {
+    "incoming": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "oldblur1": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "warpRaw": {
+      "mae": 0.00015494791666666668,
+      "changed": 93,
+      "out": 0,
+      "peak": 4
+    }
+  },
+  "9-oldblur1": {
+    "incoming": {
+      "mae": 0.5432096354166667,
+      "changed": 22795,
+      "out": 3633,
+      "peak": 227
+    },
+    "oldblur1": {
+      "mae": 0,
+      "changed": 0,
+      "out": 0,
+      "peak": 0
+    },
+    "warpRaw": {
+      "mae": 0.4015625,
+      "changed": 24399,
+      "out": 2499,
+      "peak": 187
+    }
+  },
+  "9-ordinary": {
+    "incoming": {
+      "mae": 0.5432096354166667,
+      "changed": 22795,
+      "out": 3633,
+      "peak": 227
+    },
+    "oldblur1": {
+      "mae": 0.15535416666666665,
+      "changed": 1941,
+      "out": 36,
+      "peak": 50
+    },
+    "warpRaw": {
+      "mae": 1.0352239583333334,
+      "changed": 41336,
+      "out": 6881,
+      "peak": 236
+    }
+  }
+}
