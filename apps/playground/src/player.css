@@ -268,3 +268,11 @@ main:not([data-view="DJ"]):has(#controls [role="group"][aria-label="Player"]) {
     margin-left: 0;
   }
 }
+
+/* The Mleko theme lights the panel's controls orange, with cream for the quieter keys. */
+main[data-skin="Mleko"] .player {
+  --knob-accent: #ff5500;
+  --player-play: #ff5500;
+  --player-pause: #faedda;
+  --player-key: #faedda;
+}

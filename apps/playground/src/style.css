@@ -166,3 +166,66 @@ main[data-view="Player"][data-program] #deck-a-controls-label {
   width: 100%;
   font: 600 12px system-ui;
 }
+
+/* The wordmark is the theme's switch: no chrome of its own, only a focus ring. */
+#skin-toggle {
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+#skin-toggle:focus-visible {
+  outline: 2px solid #ff5500;
+  outline-offset: 4px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #skin-toggle img {
+    transition: transform 120ms ease-out;
+  }
+  #skin-toggle:hover img {
+    transform: rotate(-2deg) scale(1.03);
+  }
+}
+
+/* The Mleko theme: the brand's near-black ground, cream type and a single orange. */
+html:has(main[data-skin="Mleko"]) {
+  background: #090807;
+}
+main[data-skin="Mleko"] {
+  background: #090807;
+  color: #faedda;
+}
+main[data-skin="Mleko"] header span,
+main[data-skin="Mleko"] output {
+  color: #b3a795;
+}
+/* Knobs dressed in the plain Matte material light orange, not their default blue. */
+main[data-skin="Mleko"] [data-knob-material="Matte"] {
+  --knob-accent: #ff5500;
+}
+main[data-skin="Mleko"] canvas {
+  background: #050403;
+}
+main[data-skin="Mleko"] #view-controls div {
+  border-color: #3a3029;
+}
+main[data-skin="Mleko"] #view-controls button {
+  color: #c9bca8;
+}
+main[data-skin="Mleko"] #view-controls button[aria-pressed="true"] {
+  background: #2b231d;
+  color: #faedda;
+}
+main[data-skin="Mleko"] #view-controls #demo {
+  background: #ff5500;
+  color: #090807;
+}
+main[data-skin="Mleko"] #view-controls #demo[data-demo="running"] {
+  background: #faedda;
+}
+main[data-skin="Mleko"][data-view="DJ"] > header {
+  border-bottom-color: #2b231d;
+}

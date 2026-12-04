@@ -8,6 +8,8 @@ import { Shell } from "./shell";
 import { Triangle } from "./triangle";
 import "./style.css";
 import { showFirstLight } from "./first-light";
+import { browserChoices } from "./choices";
+import type { Skin } from "./brand/brand";
 
 const query = new URLSearchParams(location.search);
 const triangle = query.get("scene") === "triangle";
@@ -33,22 +35,38 @@ const showTriangle = (canvas: HTMLCanvasElement, status: HTMLOutputElement) =>
 const main = Effect.scoped(
   Effect.gen(function* () {
     let drop: ((files: readonly File[]) => void) | undefined;
+    // The theme the shell last chose, and who to tell when it changes.
+    let skin: Skin = "Standard";
+    let skinned: ((skin: Skin) => void) | undefined;
     const shell = yield* BrowserHost.mountEffect(
       Shell,
       { triangle, acceptsPresets: false },
       document.querySelector("#playground")!,
       {
-        onEmit: (event) => drop?.(event.files),
+        onEmit: (event) => {
+          if (event._tag === "Drop") return drop?.(event.files);
+          skin = event.skin;
+          skinned?.(skin);
+        },
       },
     );
     const canvas = document.querySelector("canvas")!;
     const status = document.querySelector<HTMLOutputElement>("#status")!;
     const session = triangle
       ? showTriangle(canvas, status)
-      : showFirstLight(canvas, status, query, (handler) => {
-          drop = handler;
-          shell.setProps({ triangle, acceptsPresets: true });
-        });
+      : showFirstLight(
+          canvas,
+          status,
+          query,
+          (handler) => {
+            drop = handler;
+            shell.setProps({ triangle, acceptsPresets: true });
+          },
+          (handler) => {
+            skinned = handler;
+            handler(skin);
+          },
+        );
     yield* Effect.scoped(session).pipe(
       Effect.tap(() =>
         Effect.sync(() => {
@@ -68,12 +86,14 @@ const main = Effect.scoped(
       ),
     );
     drop = undefined;
+    skinned = undefined;
     shell.setProps({ triangle, acceptsPresets: false });
     // Keep terminal diagnostics visible until the page itself is released.
     yield* Effect.never;
   }),
 );
-const fiber = Effect.runFork(main);
+// The shell keeps the theme in the browser's own storage.
+const fiber = Effect.runFork(main.pipe(Effect.provide(browserChoices)));
 const close = () => Effect.runFork(Fiber.interrupt(fiber));
 window.addEventListener("pagehide", close, { once: true });
 if (import.meta.hot)

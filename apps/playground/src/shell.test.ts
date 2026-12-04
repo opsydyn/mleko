@@ -1,0 +1,70 @@
+// @vitest-environment happy-dom
+import { BrowserHost } from "effect/ui/html";
+import { expect, it } from "@effect/vitest";
+import { vi } from "vitest";
+import { Effect } from "effect";
+import { Shell } from "./shell";
+import { keptIn, refusing, storage } from "./test-storage";
+
+// The drop hint's style comes from vanilla-extract, which these tests do not build.
+vi.mock("./controls.css", () => ({ presetDropHint: "preset-drop-hint" }));
+
+const painted = Effect.promise(
+  () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
+);
+// A page mounted on `store`: its theme, its switch, and the themes it reported.
+const mountPage = (store: Storage) =>
+  Effect.gen(function* () {
+    const page = document.createElement("div");
+    const reported: string[] = [];
+    const onEmit = (event: { _tag: string; skin?: string }) => {
+      if (event._tag === "Skinned" && event.skin) reported.push(event.skin);
+    };
+    const mount = BrowserHost.mountEffect(Shell, { triangle: false, acceptsPresets: false }, page, {
+      onEmit,
+    });
+    yield* mount.pipe(Effect.provide(keptIn(store)));
+    yield* painted;
+    const toggle = () => page.querySelector<HTMLButtonElement>("#skin-toggle")!;
+    const skin = () => page.querySelector("main")!.dataset.skin;
+    const click = () =>
+      Effect.gen(function* () {
+        toggle().click();
+        yield* painted;
+      });
+    return { toggle, skin, click, reported };
+  });
+
+it.effect("switches the theme from the wordmark and keeps it for the next visit", () =>
+  Effect.gen(function* () {
+    const store = storage();
+    const first = yield* mountPage(store);
+    expect(first.skin()).toBe("Standard");
+    expect(first.toggle().getAttribute("aria-pressed")).toBe("false");
+    expect(first.toggle().getAttribute("aria-label")).toBe("Mleko theme");
+    expect(first.toggle().querySelector("img")!.alt).toBe("Mleko");
+    yield* first.click();
+    expect(first.skin()).toBe("Mleko");
+    expect(first.toggle().getAttribute("aria-pressed")).toBe("true");
+    expect(first.reported).toEqual(["Standard", "Mleko"]);
+    const next = yield* mountPage(store);
+    expect(next.skin()).toBe("Mleko");
+    // The page is told the kept theme on arrival, so the Player can dress for it.
+    expect(next.reported).toEqual(["Mleko"]);
+    yield* next.click();
+    expect(next.skin()).toBe("Standard");
+    expect((yield* mountPage(store)).skin()).toBe("Standard");
+  }),
+);
+
+it.effect("starts Standard on anything else, and says when the theme will not last", () =>
+  Effect.gen(function* () {
+    for (const junk of ["Gold", '"Gold"', "not json"])
+      expect((yield* mountPage(storage({ "widmo/skin": junk }))).skin()).toBe("Standard");
+    const page = yield* mountPage(refusing);
+    expect(page.toggle().title).toBe("Mleko theme");
+    yield* page.click();
+    expect(page.skin()).toBe("Mleko");
+    expect(page.toggle().title).toBe("Mleko theme · this visit only");
+  }),
+);

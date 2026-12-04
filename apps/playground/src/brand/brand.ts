@@ -3,4 +3,8 @@
 import wordmark from "./mleko-wordmark.svg?url";
 
 export const brandName = "Mleko";
+// The page's look. Standard is the studio grey; Mleko is the brand's black, cream and
+// orange. The wordmark switches between them.
+export const skins = ["Standard", "Mleko"] as const;
+export type Skin = (typeof skins)[number];
 export { wordmark };

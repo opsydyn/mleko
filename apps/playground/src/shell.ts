@@ -1,28 +1,55 @@
-import { UiSchema } from "effect/ui";
+import { Command, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { Schema } from "effect";
 
 import { presetDropHint } from "./controls.css";
-import { brandName, wordmark } from "./brand/brand";
+import { brandName, skins, wordmark, type Skin } from "./brand/brand";
+import { KeepChoice, oneOf, RecallChoice } from "./choices";
 
 const files = { files: Schema.Array(Schema.instanceOf(File)) };
-const Messages = UiSchema.TaggedEnum({ Enter: {}, Leave: {}, Drop: files });
-const Events = UiSchema.TaggedEnum({ Drop: files });
+// The theme is kept between visits under this key.
+const Skin = Schema.Literals(skins);
+const skinKey = "widmo/skin";
+const Messages = UiSchema.TaggedEnum({
+  Enter: {},
+  Leave: {},
+  Drop: files,
+  ToggleSkin: {},
+  SkinRecalled: { skin: Skin },
+  SkinKept: { kept: Schema.Boolean },
+});
+const Events = UiSchema.TaggedEnum({ Drop: files, Skinned: { skin: Skin } });
+
+const recallSkin = RecallChoice.make({ key: skinKey }).pipe(
+  Command.map((value) => Messages.SkinRecalled({ skin: oneOf(skins, value, "Standard") })),
+);
+const keepSkin = (skin: Skin) =>
+  KeepChoice.make({ key: skinKey, value: skin }).pipe(
+    Command.map((kept) => Messages.SkinKept({ kept })),
+  );
+const other = (skin: Skin): Skin => (skin === "Mleko" ? "Standard" : "Mleko");
 
 export const Shell = Html.component({
   name: "Playground",
   props: Schema.Struct({ triangle: Schema.Boolean, acceptsPresets: Schema.Boolean }),
-  model: Schema.Boolean,
+  // `kept` is false once storage has refused the theme: it then lasts this visit only.
+  model: Schema.Struct({ dragging: Schema.Boolean, skin: Skin, kept: Schema.Boolean }),
   message: Messages,
   events: Events,
 }).make({
-  init: () => false,
+  init: ($) => $.set({ dragging: false, skin: "Standard", kept: true }).run(recallSkin),
   update: {
-    Enter: ($) => $.set(true),
-    Leave: ($) => $.set(false),
-    Drop: ($, { files }) => $.set(false).emit(Events.Drop({ files })),
+    Enter: ($) => $.evolve({ dragging: true }),
+    Leave: ($) => $.evolve({ dragging: false }),
+    Drop: ($, { files }) => $.evolve({ dragging: false }).emit(Events.Drop({ files })),
+    ToggleSkin: ($) => {
+      const skin = other($.model.skin);
+      return $.evolve({ skin }).run(keepSkin(skin)).emit(Events.Skinned({ skin }));
+    },
+    SkinRecalled: ($, { skin }) => $.evolve({ skin }).emit(Events.Skinned({ skin })),
+    SkinKept: ($, { kept }) => $.evolve({ kept }),
   },
-  view: (h, dragging) => {
+  view: (h, { dragging, skin, kept }) => {
     const main = h.props.acceptsPresets
       ? h.main
           .dropTarget({ accepts: ["Files"], dropEffect: "copy" })
@@ -30,9 +57,21 @@ export const Shell = Html.component({
           .on("dragleave", Messages.Leave())
           .on("drop", ({ files }) => Messages.Drop({ files }))
       : h.main;
-    return main.children(
+    return main.attr("data-skin", skin).children(
       h.header(
-        h.h1(h.img.attr("src", wordmark).attr("alt", brandName)),
+        // The wordmark is the theme's switch, on every page but the GPU triangle check.
+        h.h1(
+          h.props.triangle
+            ? h.img.attr("src", wordmark).attr("alt", brandName)
+            : h.button
+                .id("skin-toggle")
+                .attr("type", "button")
+                .attr("aria-label", brandName + " theme")
+                .attr("aria-pressed", skin === "Mleko" ? "true" : "false")
+                .attr("title", kept ? brandName + " theme" : brandName + " theme · this visit only")
+                .on("click", Messages.ToggleSkin())
+                .children(h.img.attr("src", wordmark).attr("alt", brandName)),
+        ),
         h.span
           .id("now-playing")
           .children(h.props.triangle ? "GPU host / triangle" : "First Light / stereo feedback"),

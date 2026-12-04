@@ -2,42 +2,14 @@
 import { BrowserHost } from "effect/ui/html";
 import { expect, it } from "@effect/vitest";
 import { vi } from "vitest";
-import { Effect, identity, Layer } from "effect";
-import { KeyValueStore } from "effect/persistence";
-import { DjControls, initialDjDesk, layerPlatterMemory, type DjAction } from "./dj-controls";
+import { Effect, identity } from "effect";
+import { DjControls, initialDjDesk, type DjAction } from "./dj-controls";
+import { keptIn, refusing, storage } from "./test-storage";
 
 // happy-dom lacks CSS cascade layers. Keep the actual controls and input subscriptions;
 // Playwright exercises their production styles in Chromium.
 vi.mock("@pleat/ui", () => ({ css: () => identity }));
 
-// Storage the desk can keep its platter look in: a page's own, held in a map.
-function storage(entries: Record<string, string> = {}): Storage {
-  const items = new Map(Object.entries(entries));
-  return {
-    get length() {
-      return items.size;
-    },
-    clear: () => items.clear(),
-    getItem: (key) => items.get(key) ?? null,
-    key: (index) => [...items.keys()][index] ?? null,
-    removeItem: (key) => void items.delete(key),
-    setItem: (key, value) => void items.set(key, String(value)),
-  };
-}
-const refusing: Storage = {
-  length: 0,
-  clear() {},
-  getItem: () => {
-    throw new Error("Storage is off");
-  },
-  key: () => null,
-  removeItem() {},
-  setItem: () => {
-    throw new Error("Storage is full");
-  },
-};
-const keptIn = (store: Storage) =>
-  layerPlatterMemory.pipe(Layer.provide(KeyValueStore.layerStorage(() => store)));
 const painted = Effect.promise(
   () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
 );

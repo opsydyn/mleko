@@ -1,0 +1,25 @@
+import type { Skin } from "./brand";
+
+// The Mleko theme dresses the Player's panel in cream, matte, as the brand's ground.
+// Turning it off puts back the dress from before, unless the panel was re-dressed while
+// the theme was on: then the user's own choice stays.
+
+interface Dress {
+  readonly colourway: string;
+  readonly finish: string;
+}
+export const mlekoDress = { colourway: "Cream", finish: "Matte" } as const;
+
+/** `model` dressed for `skin`, remembering in `undressed` what to put back. */
+export function dressedFor<M extends Dress & { readonly undressed: Dress | null }>(
+  skin: Skin,
+  model: M,
+): M {
+  if (skin === "Mleko")
+    return model.undressed === null
+      ? { ...model, ...mlekoDress, undressed: { colourway: model.colourway, finish: model.finish } }
+      : model;
+  if (model.undressed === null) return model;
+  const unchanged = model.colourway === mlekoDress.colourway && model.finish === mlekoDress.finish;
+  return { ...model, ...(unchanged ? model.undressed : {}), undressed: null };
+}

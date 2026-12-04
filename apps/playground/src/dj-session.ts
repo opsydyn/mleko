@@ -1,17 +1,16 @@
-import { Cause, Duration, Effect, Exit, FiberHandle, Layer, Scope, Semaphore } from "effect";
-import { KeyValueStore } from "effect/persistence";
+import { Cause, Duration, Effect, Exit, FiberHandle, Scope, Semaphore } from "effect";
 import { BrowserHost } from "effect/ui/html";
 import type { DjMixer, Track } from "@widmo/audio";
 import {
   DjControls,
   initialDjDesk,
-  layerPlatterMemory,
   type DjAction,
   type DjSide,
   type DjDeckProps,
   type DjDeskProps,
 } from "./dj-controls";
 import { PlayerMode, type DemoState } from "./player-mode";
+import { browserChoices } from "./choices";
 import { openDjProgram } from "./dj-program";
 import { fitDesk } from "./dj-layout";
 import { demoCycle, demoCycleBars, demoFile, demoSetup, demoTempo, demoTrackName } from "./dj-demo";
@@ -33,11 +32,6 @@ const watching = new Set<DjAction["_tag"]>([
   "CueLevel",
   "Pfl",
 ]);
-
-// The desk keeps its platter look in the browser's own storage.
-const platterMemory = layerPlatterMemory.pipe(
-  Layer.provide(KeyValueStore.layerStorage(() => globalThis.localStorage)),
-);
 
 type DeckMedia = Pick<DjDeckProps, "track" | "duration" | "bpm" | "lowWave" | "highWave">;
 export const mountDj = (api: {
@@ -394,7 +388,7 @@ export const mountDj = (api: {
           if (!watching.has(a._tag)) stopDemo("Demo stopped · the decks are yours");
           action(a);
         },
-      }).pipe(Effect.provide(platterMemory), Scope.provide(scope)),
+      }).pipe(Effect.provide(browserChoices), Scope.provide(scope)),
     );
     const releaseHands = () => {
       for (const side of ["A", "B"] as const) {

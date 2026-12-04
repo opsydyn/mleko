@@ -9,12 +9,12 @@ import {
   Pad,
   Waveform,
 } from "@opsydyn/effect-knobs";
-import { Effect, Layer, Option, Schema } from "effect";
-import { KeyValueStore } from "effect/persistence";
+import { Schema } from "effect";
 import { Command, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import "./dj-controls.css";
 import { brandName, wordmark } from "./brand/brand";
+import { KeepChoice, oneOf, RecallChoice } from "./choices";
 
 const Side = Schema.Literals(["A", "B"]);
 export type DjSide = typeof Side.Type;
@@ -66,45 +66,8 @@ const platters: Record<
   Halo: { ring: "Halo", surface: "Machined", follows: true },
   Turntable: { ring: "Halo", surface: "Turntable", follows: true },
 };
-// The platter look is kept between visits, in whatever storage the desk is given.
-// Storage that is missing, full or holding something else leaves the Classic look.
+// The platter look is kept between visits under this key.
 const platterKey = "widmo/dj/platter";
-const platterShelf = KeyValueStore.KeyValueStore.useSync((store) =>
-  KeyValueStore.toSchemaStore(store, Platter),
-);
-class RecallPlatter extends Command.Service<RecallPlatter>()("widmo/RecallPlatter", {
-  args: {},
-  success: Platter,
-}) {
-  static readonly layer = this.toLayer(
-    Effect.map(
-      platterShelf,
-      (store) => () =>
-        store.get(platterKey).pipe(
-          Effect.map(Option.getOrElse((): Platter => "Classic")),
-          Effect.orElseSucceed((): Platter => "Classic"),
-        ),
-    ),
-  );
-}
-// Says whether storage took the choice, so the desk can tell the user when it did not.
-class KeepPlatter extends Command.Service<KeepPlatter>()("widmo/KeepPlatter", {
-  args: { platter: Platter },
-  success: Schema.Boolean,
-}) {
-  static readonly layer = this.toLayer(
-    Effect.map(
-      platterShelf,
-      (store) =>
-        ({ platter }: { readonly platter: Platter }) =>
-          store
-            .set(platterKey, platter)
-            .pipe(Effect.match({ onSuccess: () => true, onFailure: () => false })),
-    ),
-  );
-}
-/** Keeps the desk's platter look, on whatever `KeyValueStore` is provided. */
-export const layerPlatterMemory = Layer.mergeAll(RecallPlatter.layer, KeepPlatter.layer);
 // One turn of the wheel scrubs this many seconds, which is also a record's turn at 33⅓ rpm.
 const secondsPerTurn = 1.8;
 const Message = UiSchema.TaggedEnum({
@@ -505,7 +468,7 @@ function transport(
                   props: {
                     label: "Nudge deck " + side + (bend < 0 ? " slower" : " faster"),
                     legend: bend < 0 ? "−" : "+",
-                    ring: "#79c4e3",
+                    ring: "var(--dj-nudge, #79c4e3)",
                     lit: false,
                   },
                   onEmit: {
@@ -742,14 +705,18 @@ export const DjControls = Html.component({
 }).make({
   init: ($) =>
     $.set({ clear: null, platter: "Classic", kept: true }).run(
-      RecallPlatter.make({}).pipe(Command.map((platter) => Message.PlatterRecalled({ platter }))),
+      RecallChoice.make({ key: platterKey }).pipe(
+        Command.map((value) =>
+          Message.PlatterRecalled({ platter: oneOf(Platter.literals, value, "Classic") }),
+        ),
+      ),
     ),
   update: ($, action) => {
     if (action._tag === "ArmClear")
       return $.set({ ...$.model, clear: $.model.clear === action.side ? null : action.side });
     if (action._tag === "ChoosePlatter")
       return $.set({ ...$.model, platter: action.platter }).run(
-        KeepPlatter.make({ platter: action.platter }).pipe(
+        KeepChoice.make({ key: platterKey, value: action.platter }).pipe(
           Command.map((kept) => Message.PlatterKept({ kept })),
         ),
       );

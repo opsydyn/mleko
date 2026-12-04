@@ -82,7 +82,8 @@ import {
   type Peak,
 } from "@opsydyn/effect-knobs";
 import "./player.css";
-import { brandName } from "./brand/brand";
+import { brandName, skins, type Skin } from "./brand/brand";
+import { dressedFor } from "./brand/dress";
 const Action = UiSchema.TaggedEnum({
   Frame: { delta: Schema.Number },
   TrackEnded: { generation: Schema.Number },
@@ -109,6 +110,8 @@ const Action = UiSchema.TaggedEnum({
   Finished: { finish: Schema.String },
   // The cabinet the transport sits in, or "None" for the bare panel.
   Kitted: { kit: Schema.String },
+  // The page's theme changed.
+  Skinned: { skin: Schema.Literals(skins) },
 });
 // A button's icon, before its word. The word names the button; the icon is decoration.
 const mark = <M>(h: Html.H<M>, name: IconName) =>
@@ -173,10 +176,11 @@ const filterText = (value: number) =>
       (value < 0 ? "LP " : "HP ") + Math.round(Math.abs(value) * 100) + "%";
 // The transport's keys, left to right. Play is the one the eye should find.
 const transportKeys = [
-  { action: "Reset", icon: "return", ring: "#8fa3ad" },
-  { action: "Pause", icon: "pause", ring: "#f4cc56" },
-  { action: "Resume", icon: "play", ring: "#8fe08a" },
-  { action: "Step", icon: "step", ring: "#8fa3ad" },
+  // Each ring's colour is a page variable, so a theme can relight it.
+  { action: "Reset", icon: "return", ring: "var(--player-key, #8fa3ad)" },
+  { action: "Pause", icon: "pause", ring: "var(--player-pause, #f4cc56)" },
+  { action: "Resume", icon: "play", ring: "var(--player-play, #8fe08a)" },
+  { action: "Step", icon: "step", ring: "var(--player-key, #8fa3ad)" },
 ] as const;
 type TransportKey = (typeof transportKeys)[number]["action"];
 // With a track loaded the key plays it. With none it resumes the picture alone.
@@ -202,6 +206,10 @@ const Controls = Html.component({
     colourway: Schema.Literals(colourways),
     finish: Schema.Literals(finishes),
     kit: Schema.Literals(cases),
+    // How the panel was dressed before the Mleko theme dressed it, to put back after.
+    undressed: Schema.NullOr(
+      Schema.Struct({ colourway: Schema.Literals(colourways), finish: Schema.Literals(finishes) }),
+    ),
   }),
   // `time` and `bpm` are already formatted for the display.
   props: Schema.Struct({
@@ -240,6 +248,7 @@ const Controls = Html.component({
     colourway: "Graphite" as const,
     finish: "Brushed" as const,
     kit: "None" as const,
+    undressed: null,
   }),
   update: ($, a) => {
     switch (a._tag) {
@@ -260,6 +269,8 @@ const Controls = Html.component({
         const finish = finishes.find((name) => name === a.finish);
         return finish === undefined ? $.model : $.evolve({ finish });
       }
+      case "Skinned":
+        return $.set(dressedFor(a.skin, $.model));
       case "Kitted": {
         const kit = cases.find((name) => name === a.kit);
         if (kit === undefined) return $.model;
@@ -577,6 +588,7 @@ export const showFirstLight = (
   status: HTMLOutputElement,
   query: URLSearchParams,
   onDropReady: (handler: (files: readonly File[]) => void) => void,
+  onSkin: (handler: (skin: Skin) => void) => void,
 ) =>
   Effect.gen(function* () {
     const trace =
@@ -1200,6 +1212,8 @@ export const showFirstLight = (
         if (listening) await Effect.runPromise(Fiber.interrupt(listening));
       }),
     );
+    // The page's theme dresses the panel.
+    onSkin((skin) => controls.send(Action.Skinned({ skin })));
     onDropReady((files) => {
       if (files.length !== 1) {
         ++presetRevision;
