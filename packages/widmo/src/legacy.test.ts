@@ -981,3 +981,11 @@ it("retains projectM's priority reset after a grouped constructor expression", (
   expect(shader("(float2(.2,.3)+.1)")).toMatch(/\* \( .* - 0.1 \)/);
   expect(shader("(float2(.2,.3))")).not.toMatch(/\* \( .* - 0.1 \)/);
 });
+
+it("distinguishes an unwritten shader phase from an explicit zero before its first cosine", () => {
+  const shader = (before: string) =>
+    translateShader("float2 p; shader_body {" + before + "p=.25*cos(7*p)+.4*uv;ret.xy=p;}").body;
+  expect(shader("")).not.toContain("cos (");
+  for (const before of ["p=0;", "p.x=0;", "if(q1>0){p=uv;}"])
+    expect(shader(before)).toContain("cos (");
+});

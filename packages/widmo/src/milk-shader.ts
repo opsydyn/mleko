@@ -214,6 +214,7 @@ function compileShader(source: string, stage: "warp" | "comp") {
     return size && isMissingImage(size[1]!) ? declaration + "=1." : declaration;
   });
   const statements = [...globalDeclarations, ...bodyStatements.flatMap(expand)];
+  const unwrittenPairs = new Set<string>();
   const shadowableGlobals = new Set<string>();
   let bodyBlock = false;
   if (statements.length > 256) throw new Error("Shader exceeds 256 statements");
@@ -282,6 +283,7 @@ function compileShader(source: string, stage: "warp" | "comp") {
     const immutable = /^const\s+float[1-4]?\s+/.test(s);
     if (immutable) s = s.slice(5).trimStart();
     const decl = /^(int|float2x2|float[1234]?)\s+([A-Za-z_]\w*)\s*(.*)$/s.exec(s);
+    let firstPhase: string | undefined;
     let prefix = "";
     let width = 0;
     let mask = "";
@@ -289,6 +291,9 @@ function compileShader(source: string, stage: "warp" | "comp") {
     let integer = false;
     if (decl) {
       const [, t, name, rest] = decl;
+      unwrittenPairs.delete(name!);
+      if (index < globalDeclarations.length && t === "float2" && !rest!.trim())
+        unwrittenPairs.add(name!);
       if (locals.has(name!)) {
         if (index < globalDeclarations.length || !shadowableGlobals.delete(name!))
           throw new Error("Duplicate shader variable " + name);
@@ -338,6 +343,8 @@ function compileShader(source: string, stage: "warp" | "comp") {
       if (!assign || !locals.has(assign[1]!))
         throw new Error("Unsupported shader statement " + s.slice(0, 64));
       if (constants.has(assign[1]!)) throw new Error("Cannot assign to shader constant");
+      if (unwrittenPairs.delete(assign[1]!) && !assign[2] && scopes.length === 0)
+        firstPhase = assign[1];
       integer = integers.has(assign[1]!);
       matrix = matrices.has(assign[1]!);
       if (matrix && assign[2]) throw new Error("Unsupported matrix write mask");
@@ -361,7 +368,7 @@ function compileShader(source: string, stage: "warp" | "comp") {
     }
     const op = /^([+\-*/]?=)\s*(.+)$/s.exec(s);
     if (!op || (immutable && op[1] !== "=")) throw new Error("Expected shader assignment");
-    const value = expression(op[2]!, width);
+    const value = expression(op[2]!, width, op[1] === "=" ? firstPhase : undefined);
     if (Boolean(value.matrix) !== matrix || (matrix && op[1] !== "="))
       throw new Error("Incompatible matrix assignment");
     let rhs = truncate(value, width);
@@ -384,7 +391,7 @@ function compileShader(source: string, stage: "warp" | "comp") {
       output.push(prefix + (mask ? "." + mask : "") + " " + op[1] + " " + rhs + ";");
     }
   }
-  function expression(source: string, width = 1) {
+  function expression(source: string, width = 1, firstPhase?: string) {
     // HLSL's tex2D returns float4; colour calculations in these shader bodies consume its RGB.
     const expr = source
       .replace(/\btex3d(?=\s*\()/g, "tex3D")
@@ -398,6 +405,22 @@ function compileShader(source: string, stage: "warp" | "comp") {
     const sampleSwizzles = new Map<number, string>();
     for (let i = 0; i < tokens.length; i++) {
       const t = tokens[i]!;
+      // On the reference GL backend, a scaled cosine of this unwritten pair
+      // contributes zero. An explicit zero assignment instead produces cos(0).
+      if (
+        firstPhase &&
+        t === "cos" &&
+        tokens[i + 1] === "(" &&
+        Number.isFinite(Number(tokens[i + 2])) &&
+        Number(tokens[i + 2]) > 0 &&
+        tokens[i + 3] === "*" &&
+        tokens[i + 4] === firstPhase &&
+        tokens[i + 5] === ")"
+      ) {
+        translated.push("vec2f", "(", "0.", ")");
+        i += 5;
+        continue;
+      }
       // WGSL has no prefix plus; preserve binary plus between operands.
       if (t === "+" && (i === 0 || ["(", ",", "+", "-", "*", "/"].includes(tokens[i - 1]!)))
         continue;
