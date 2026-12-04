@@ -9,8 +9,9 @@ import {
   Pad,
   Waveform,
 } from "@opsydyn/effect-knobs";
-import { Schema } from "effect";
-import { UiSchema } from "effect/ui";
+import { Effect, Layer, Option, Schema } from "effect";
+import { KeyValueStore } from "effect/persistence";
+import { Command, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import "./dj-controls.css";
 
@@ -64,12 +65,53 @@ const platters: Record<
   Halo: { ring: "Halo", surface: "Machined", follows: true },
   Turntable: { ring: "Halo", surface: "Turntable", follows: true },
 };
+// The platter look is kept between visits, in whatever storage the desk is given.
+// Storage that is missing, full or holding something else leaves the Classic look.
+const platterKey = "widmo/dj/platter";
+const platterShelf = KeyValueStore.KeyValueStore.useSync((store) =>
+  KeyValueStore.toSchemaStore(store, Platter),
+);
+class RecallPlatter extends Command.Service<RecallPlatter>()("widmo/RecallPlatter", {
+  args: {},
+  success: Platter,
+}) {
+  static readonly layer = this.toLayer(
+    Effect.map(
+      platterShelf,
+      (store) => () =>
+        store.get(platterKey).pipe(
+          Effect.map(Option.getOrElse((): Platter => "Classic")),
+          Effect.orElseSucceed((): Platter => "Classic"),
+        ),
+    ),
+  );
+}
+// Says whether storage took the choice, so the desk can tell the user when it did not.
+class KeepPlatter extends Command.Service<KeepPlatter>()("widmo/KeepPlatter", {
+  args: { platter: Platter },
+  success: Schema.Boolean,
+}) {
+  static readonly layer = this.toLayer(
+    Effect.map(
+      platterShelf,
+      (store) =>
+        ({ platter }: { readonly platter: Platter }) =>
+          store
+            .set(platterKey, platter)
+            .pipe(Effect.match({ onSuccess: () => true, onFailure: () => false })),
+    ),
+  );
+}
+/** Keeps the desk's platter look, on whatever `KeyValueStore` is provided. */
+export const layerPlatterMemory = Layer.mergeAll(RecallPlatter.layer, KeepPlatter.layer);
 // One turn of the wheel scrubs this many seconds, which is also a record's turn at 33⅓ rpm.
 const secondsPerTurn = 1.8;
 const Message = UiSchema.TaggedEnum({
   ...actions,
   ArmClear: side,
   ChoosePlatter: { platter: Platter },
+  PlatterRecalled: { platter: Platter },
+  PlatterKept: { kept: Schema.Boolean },
 });
 type UiMessage = typeof Message.Type;
 type View = Html.H<UiMessage>;
@@ -690,19 +732,30 @@ function headphoneControls(h: View, desk: DjDeskProps) {
 export const DjControls = Html.component({
   name: "DjControls",
   props: Desk,
-  model: Schema.Struct({ clear: Schema.NullOr(Side), platter: Platter }),
+  // `kept` is false once storage has refused a choice: it then lasts this visit only.
+  model: Schema.Struct({ clear: Schema.NullOr(Side), platter: Platter, kept: Schema.Boolean }),
   message: Message,
   events: Events,
 }).make({
-  init: () => ({ clear: null, platter: "Classic" as const }),
+  init: ($) =>
+    $.set({ clear: null, platter: "Classic", kept: true }).run(
+      RecallPlatter.make({}).pipe(Command.map((platter) => Message.PlatterRecalled({ platter }))),
+    ),
   update: ($, action) => {
     if (action._tag === "ArmClear")
       return $.set({ ...$.model, clear: $.model.clear === action.side ? null : action.side });
-    if (action._tag === "ChoosePlatter") return $.set({ ...$.model, platter: action.platter });
+    if (action._tag === "ChoosePlatter")
+      return $.set({ ...$.model, platter: action.platter }).run(
+        KeepPlatter.make({ platter: action.platter }).pipe(
+          Command.map((kept) => Message.PlatterKept({ kept })),
+        ),
+      );
+    if (action._tag === "PlatterKept") return $.set({ ...$.model, kept: action.kept });
+    if (action._tag === "PlatterRecalled") return $.set({ ...$.model, platter: action.platter });
     if (action._tag === "ClearCue") return $.set({ ...$.model, clear: null }).emit(action);
     return $.emit(action);
   },
-  view: (h, { clear: clearSide, platter }) =>
+  view: (h, { clear: clearSide, platter, kept }) =>
     h.div
       .class("dj-desk")
       .attr("data-platter", platter)
@@ -738,6 +791,7 @@ export const DjControls = Html.component({
           ),
           h.label.class("dj-platter-choice").children(
             "Platters",
+            kept ? null : h.span.class("dj-platter-unkept").children("This visit only"),
             h.select
               .attr("aria-label", "Platter style")
               .on("change", ({ value }) =>

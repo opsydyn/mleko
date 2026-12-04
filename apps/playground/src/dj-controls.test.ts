@@ -2,12 +2,45 @@
 import { BrowserHost } from "effect/ui/html";
 import { expect, it } from "@effect/vitest";
 import { vi } from "vitest";
-import { Effect, identity } from "effect";
-import { DjControls, initialDjDesk, type DjAction } from "./dj-controls";
+import { Effect, identity, Layer } from "effect";
+import { KeyValueStore } from "effect/persistence";
+import { DjControls, initialDjDesk, layerPlatterMemory, type DjAction } from "./dj-controls";
 
 // happy-dom lacks CSS cascade layers. Keep the actual controls and input subscriptions;
 // Playwright exercises their production styles in Chromium.
 vi.mock("@pleat/ui", () => ({ css: () => identity }));
+
+// Storage the desk can keep its platter look in: a page's own, held in a map.
+function storage(entries: Record<string, string> = {}): Storage {
+  const items = new Map(Object.entries(entries));
+  return {
+    get length() {
+      return items.size;
+    },
+    clear: () => items.clear(),
+    getItem: (key) => items.get(key) ?? null,
+    key: (index) => [...items.keys()][index] ?? null,
+    removeItem: (key) => void items.delete(key),
+    setItem: (key, value) => void items.set(key, String(value)),
+  };
+}
+const refusing: Storage = {
+  length: 0,
+  clear() {},
+  getItem: () => {
+    throw new Error("Storage is off");
+  },
+  key: () => null,
+  removeItem() {},
+  setItem: () => {
+    throw new Error("Storage is full");
+  },
+};
+const keptIn = (store: Storage) =>
+  layerPlatterMemory.pipe(Layer.provide(KeyValueStore.layerStorage(() => store)));
+const painted = Effect.promise(
+  () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
+);
 
 it.effect(
   "routes B's play and headphone controls independently of A and keeps the audience surface mounted",
@@ -65,7 +98,7 @@ it.effect(
       expect(actions.at(-1)).toEqual({ _tag: "CueMix", value: 1 });
       button("Headphone cue deck B").click();
       expect(actions.at(-1)).toEqual({ _tag: "Pfl", side: "B" });
-    }),
+    }).pipe(Effect.provide(keptIn(storage()))),
 );
 
 it.effect("delivers an actual selected file to the indicated deck and picker", () =>
@@ -86,7 +119,7 @@ it.effect("delivers an actual selected file to the indicated deck and picker", (
     picker.files = transfer.files;
     picker.dispatchEvent(new Event("change", { bubbles: true }));
     expect(actions).toEqual([{ _tag: "Preset", side: "B", files: [file] }]);
-  }),
+  }).pipe(Effect.provide(keptIn(storage()))),
 );
 
 it.effect("dresses both jog wheels from the platter choice without telling the session", () =>
@@ -98,9 +131,6 @@ it.effect("dresses both jog wheels from the platter choice without telling the s
       { ...initialDjDesk, A: { ...initialDjDesk.A, track: "a.mp3", duration: 90, position: 9 } },
       page,
       { onEmit: (event) => void actions.push(event) },
-    );
-    const painted = Effect.promise(
-      () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
     );
     const wheels = () =>
       [...page.querySelectorAll<HTMLElement>('[aria-roledescription="jog wheel"]')].map(
@@ -129,5 +159,53 @@ it.effect("dresses both jog wheels from the platter choice without telling the s
     // The turntable's readout shows the deck's position.
     expect(page.querySelector('[aria-label="Deck A jog"]')!.textContent).toBe("00:09.0");
     expect(actions).toEqual([]);
+  }).pipe(Effect.provide(keptIn(storage()))),
+);
+
+// A desk mounted on `store`, and its platter choice.
+const mountDesk = (store: Storage) =>
+  Effect.gen(function* () {
+    const page = document.createElement("div");
+    yield* BrowserHost.mountEffect(DjControls, initialDjDesk, page).pipe(
+      Effect.provide(keptIn(store)),
+    );
+    yield* painted;
+    const desk = () => page.querySelector<HTMLElement>(".dj-desk")!.dataset.platter;
+    const note = () => page.querySelector(".dj-platter-choice")!.textContent;
+    const choose = (platter: string) =>
+      Effect.gen(function* () {
+        const choice = page.querySelector<HTMLSelectElement>('select[aria-label="Platter style"]')!;
+        choice.value = platter;
+        choice.dispatchEvent(new Event("change", { bubbles: true }));
+        yield* painted;
+      });
+    return { desk, note, choose };
+  });
+
+it.effect("keeps the platter choice for the next visit, and the last choice wins", () =>
+  Effect.gen(function* () {
+    const store = storage();
+    const first = yield* mountDesk(store);
+    expect(first.desk()).toBe("Classic");
+    yield* first.choose("Halo");
+    yield* first.choose("Turntable");
+    expect(first.note()).not.toContain("This visit only");
+    expect((yield* mountDesk(store)).desk()).toBe("Turntable");
+    // Only the one key is used, so the page's other storage is left alone.
+    expect(store.length).toBe(1);
+  }),
+);
+
+it.effect("starts Classic when storage holds something else, or refuses", () =>
+  Effect.gen(function* () {
+    for (const junk of ["Gold", "not json", '{"platter":"Halo"}'])
+      expect((yield* mountDesk(storage({ "widmo/dj/platter": junk }))).desk()).toBe("Classic");
+    // Storage that refuses still lets the choice dress the desk, and says it will not last.
+    const desk = yield* mountDesk(refusing);
+    expect(desk.desk()).toBe("Classic");
+    expect(desk.note()).not.toContain("This visit only");
+    yield* desk.choose("Needle");
+    expect(desk.desk()).toBe("Needle");
+    expect(desk.note()).toContain("This visit only");
   }),
 );

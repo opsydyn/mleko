@@ -965,3 +965,9 @@ main[data-disco="hidden"] .disco-bar {
     gap: 6px;
   }
 }
+/* Storage refused the choice, so it lasts this visit only. */
+.dj-platter-unkept {
+  font-size: 0.85em;
+  letter-spacing: 0;
+  text-transform: none;
+}
