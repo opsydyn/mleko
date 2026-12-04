@@ -1,6 +1,8 @@
 # Original MilkDrop preset compatibility
 
-**497 of 552 originals match all five projectM checkpoints.** Correcting horizontal line coverage in the centered-spiro waveform cleared 30 of 32 differing frame-2 pixels in *gentle happiness*. Across 55 ordinary replays, all 275 checkpoint classifications held. [Controlled draws and five-checkpoint measurements](spiro-line-rows/RESULTS.md) · [Current ledger](spiro-line-rows/corpus.json)
+**497 of 552 originals match all five projectM checkpoints.** Correcting endpoint coverage cleared the final two frame-2 waveform pixels in *gentle happiness*. Frame 30 improved from 12.87% to 10.07% outliers. All 275 checkpoint classifications held across 55 replays. [Directed segment controls and ordinary playback](spiro-endpoints/RESULTS.md) · [Current ledger](spiro-endpoints/corpus.json)
+
+**497 of 552 originals match all five projectM checkpoints.** Correcting horizontal line coverage in the centered-spiro waveform cleared 30 of 32 differing frame-2 pixels in *gentle happiness*. Across 55 ordinary replays, all 275 checkpoint classifications held. [Controlled draws and five-checkpoint measurements](spiro-line-rows/RESULTS.md) · [Horizontal-line ledger](spiro-line-rows/corpus.json)
 
 **497 of 552 originals match all five projectM checkpoints.** Drawing each shape instance’s fill and outline together brought *dots (layered)* and *LSD Zoomtunnel* within tolerance. Across 19 replays, six checkpoints gained passes and zero lost a pass. There are 44 visual divergences and 11 import failures. [Frame-30 controls and draw evidence](dual-composite/RESULTS.md) · [Shape-order ledger](dual-composite/corpus.json)
 

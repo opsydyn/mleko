@@ -46,9 +46,11 @@ export function classicWave(v: Registers, reserve: (n: number) => number) {
       !!v.badditivewaves,
       mode === 4
         ? "derivative-line"
-        : mode === 2 || mode === 3 || mode === 7
-          ? "row-aligned-line"
-          : "smoothed",
+        : mode === 2 || mode === 3
+          ? "centered-spiro"
+          : mode === 7
+            ? "row-aligned-line"
+            : "smoothed",
       v.bwavethick || v.bwavedots ? 4 : 1,
       loop,
       2,

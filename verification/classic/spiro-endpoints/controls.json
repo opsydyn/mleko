@@ -1,0 +1,234 @@
+{
+  "1": {
+    "current": {
+      "pixels": 2,
+      "maxChannelError": 5,
+      "sumAbsoluteRGBError": 30
+    },
+    "all": {
+      "pixels": 0,
+      "maxChannelError": 0,
+      "sumAbsoluteRGBError": 0
+    },
+    "tie": {
+      "pixels": 0,
+      "maxChannelError": 0,
+      "sumAbsoluteRGBError": 0
+    },
+    "both-diagonals": {
+      "pixels": 2,
+      "maxChannelError": 5,
+      "sumAbsoluteRGBError": 30
+    },
+    "exact": {
+      "pixels": 2,
+      "maxChannelError": 5,
+      "sumAbsoluteRGBError": 30
+    },
+    "snap": {
+      "pixels": 2,
+      "maxChannelError": 5,
+      "sumAbsoluteRGBError": 30
+    }
+  },
+  "2": {
+    "current": {
+      "pixels": 2,
+      "maxChannelError": 5,
+      "sumAbsoluteRGBError": 30
+    },
+    "all": {
+      "pixels": 2,
+      "maxChannelError": 5,
+      "sumAbsoluteRGBError": 30
+    },
+    "tie": {
+      "pixels": 0,
+      "maxChannelError": 0,
+      "sumAbsoluteRGBError": 0
+    },
+    "both-diagonals": {
+      "pixels": 0,
+      "maxChannelError": 0,
+      "sumAbsoluteRGBError": 0
+    },
+    "exact": {
+      "pixels": 2,
+      "maxChannelError": 5,
+      "sumAbsoluteRGBError": 30
+    },
+    "snap": {
+      "pixels": 2,
+      "maxChannelError": 5,
+      "sumAbsoluteRGBError": 30
+    }
+  },
+  "3": {
+    "current": {
+      "pixels": 0,
+      "maxChannelError": 0,
+      "sumAbsoluteRGBError": 0
+    },
+    "all": {
+      "pixels": 4,
+      "maxChannelError": 5,
+      "sumAbsoluteRGBError": 60
+    },
+    "tie": {
+      "pixels": 0,
+      "maxChannelError": 0,
+      "sumAbsoluteRGBError": 0
+    },
+    "both-diagonals": {
+      "pixels": 0,
+      "maxChannelError": 0,
+      "sumAbsoluteRGBError": 0
+    },
+    "exact": {
+      "pixels": 0,
+      "maxChannelError": 0,
+      "sumAbsoluteRGBError": 0
+    },
+    "snap": {
+      "pixels": 0,
+      "maxChannelError": 0,
+      "sumAbsoluteRGBError": 0
+    }
+  },
+  "30": {
+    "current": {
+      "pixels": 0,
+      "maxChannelError": 0,
+      "sumAbsoluteRGBError": 0
+    },
+    "all": {
+      "pixels": 0,
+      "maxChannelError": 0,
+      "sumAbsoluteRGBError": 0
+    },
+    "tie": {
+      "pixels": 0,
+      "maxChannelError": 0,
+      "sumAbsoluteRGBError": 0
+    },
+    "both-diagonals": {
+      "pixels": 0,
+      "maxChannelError": 0,
+      "sumAbsoluteRGBError": 0
+    },
+    "exact": {
+      "pixels": 0,
+      "maxChannelError": 0,
+      "sumAbsoluteRGBError": 0
+    },
+    "snap": {
+      "pixels": 0,
+      "maxChannelError": 0,
+      "sumAbsoluteRGBError": 0
+    }
+  },
+  "60": {
+    "current": {
+      "pixels": 0,
+      "maxChannelError": 0,
+      "sumAbsoluteRGBError": 0
+    },
+    "all": {
+      "pixels": 8,
+      "maxChannelError": 5,
+      "sumAbsoluteRGBError": 120
+    },
+    "tie": {
+      "pixels": 0,
+      "maxChannelError": 0,
+      "sumAbsoluteRGBError": 0
+    },
+    "both-diagonals": {
+      "pixels": 0,
+      "maxChannelError": 0,
+      "sumAbsoluteRGBError": 0
+    },
+    "exact": {
+      "pixels": 0,
+      "maxChannelError": 0,
+      "sumAbsoluteRGBError": 0
+    },
+    "snap": {
+      "pixels": 0,
+      "maxChannelError": 0,
+      "sumAbsoluteRGBError": 0
+    }
+  },
+  "90": {
+    "current": {
+      "pixels": 0,
+      "maxChannelError": 0,
+      "sumAbsoluteRGBError": 0
+    },
+    "all": {
+      "pixels": 0,
+      "maxChannelError": 0,
+      "sumAbsoluteRGBError": 0
+    },
+    "tie": {
+      "pixels": 0,
+      "maxChannelError": 0,
+      "sumAbsoluteRGBError": 0
+    },
+    "both-diagonals": {
+      "pixels": 0,
+      "maxChannelError": 0,
+      "sumAbsoluteRGBError": 0
+    },
+    "exact": {
+      "pixels": 0,
+      "maxChannelError": 0,
+      "sumAbsoluteRGBError": 0
+    },
+    "snap": {
+      "pixels": 0,
+      "maxChannelError": 0,
+      "sumAbsoluteRGBError": 0
+    }
+  },
+  "120": {
+    "current": {
+      "pixels": 0,
+      "maxChannelError": 0,
+      "sumAbsoluteRGBError": 0
+    },
+    "all": {
+      "pixels": 0,
+      "maxChannelError": 0,
+      "sumAbsoluteRGBError": 0
+    },
+    "tie": {
+      "pixels": 0,
+      "maxChannelError": 0,
+      "sumAbsoluteRGBError": 0
+    },
+    "both-diagonals": {
+      "pixels": 0,
+      "maxChannelError": 0,
+      "sumAbsoluteRGBError": 0
+    },
+    "exact": {
+      "pixels": 0,
+      "maxChannelError": 0,
+      "sumAbsoluteRGBError": 0
+    },
+    "snap": {
+      "pixels": 0,
+      "maxChannelError": 0,
+      "sumAbsoluteRGBError": 0
+    }
+  },
+  "production-original": {
+    "differingRGBPixels": 0,
+    "differingAlphaPixels": 0
+  },
+  "production-uniform": {
+    "differingRGBPixels": 0,
+    "differingAlphaPixels": 0
+  }
+}

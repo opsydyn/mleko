@@ -695,6 +695,14 @@ const manifest = process.env.WIDMO_MILK_CORPUS;
           await writeFile(join(dir, frame + ".png"), png);
           const image = PNG.sync.read(png);
           if (item.name === "spiro-row-tie" && frame === 1) {
+            // These oblique endpoints each cover one additional native sample.
+            for (const [x, y] of [
+              [299, 219],
+              [318, 280],
+            ] as const) {
+              const endpoint = 4 * (y * image.width + x);
+              expect(Array.from(image.data.subarray(endpoint, endpoint + 3))).toEqual([64, 32, 16]);
+            }
             const offset = 4 * (250 * image.width + 345);
             expect(Array.from(image.data.subarray(offset, offset + 3))).toEqual([128, 64, 32]);
           }

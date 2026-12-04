@@ -329,7 +329,7 @@ export function geometryStage(
   vertices: number,
   topology: GPUPrimitiveTopology,
   additive: boolean,
-  wave?: "custom" | "smoothed" | "row-aligned-line" | "derivative-line",
+  wave?: "custom" | "smoothed" | "centered-spiro" | "row-aligned-line" | "derivative-line",
   instances = 1,
   loop = false,
   copyPixels = 1,
@@ -337,7 +337,8 @@ export function geometryStage(
   const get = `fn point(i:u32)->Point{let k=${start}u+i*6u;return Point(vec4f(data[k],data[k+1u],0,1),vec4f(data[k+2u],data[k+3u],data[k+4u],data[k+5u]));}`;
   // Native custom waves use viewport width for both offsets of the thick line.
   const verticalCopyExtent = wave === "custom" ? "params.x" : "params.y";
-  const alignRows = wave === "row-aligned-line" && topology === "line-strip";
+  const spiroLine = wave === "centered-spiro" && topology === "line-strip";
+  const alignRows = spiroLine || (wave === "row-aligned-line" && topology === "line-strip");
   // Native mode 4 assigns the half-subpixel tie to the next framebuffer row for lines and dots.
   const derivative = wave === "derivative-line";
   return {
@@ -369,6 +370,13 @@ export function geometryStage(
        : alignRows
          ? "p.pos.y=waveformRasterY(p.pos.y,params.y);"
          : ""
+ }${
+   spiroLine
+     ? `// Resolve ties on the 1/256-pixel diamond boundary in framebuffer coordinates.
+ let pixel=p.pos.xy*(params.xy*vec2f(.5,-.5))+params.xy*.5;
+ let relative=fract(round(pixel*256.)/256.)-.5;
+ if(abs(relative.x)+abs(relative.y)==.5){p.pos.y-=1./(128.*params.y);}`
+     : ""
  }return p;}
  @fragment fn fragment(v:Point)->@location(0) vec4f{return vec4f(v.color.rgb,v.color.a*data[32]);}`,
   };
