@@ -1,0 +1,107 @@
+import { test, expect } from "@playwright/test";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { outlineStage } from "../../../packages/widmo/src/legacy-gpu";
+const root = process.env.OUTLINE_STUDY;
+test("renders both major-axis controls and production coverage at the same vertices", async ({
+  page,
+}) => {
+  test.setTimeout(120000);
+  const sheets = JSON.parse(readFileSync(join(root, "fixtures.json")));
+  const original = outlineStage(40, 240, false).code;
+  await page.goto("/");
+  for (const mode of ["production", "horizontal", "vertical", "candidate"]) {
+    const candidate = original
+      .replace(
+        "let minor=select",
+        "let pa=round((vec2f(.5)+a*vec2f(.5,-.5))*params.xy*256.); let pb=round((vec2f(.5)+b*vec2f(.5,-.5))*params.xy*256.); let snapped=abs(pb-pa); let minor=select",
+      )
+      .replace("abs(delta.x)>=abs(delta.y)", "snapped.x>=snapped.y");
+    const code =
+      mode === "candidate"
+        ? candidate
+        : mode === "production"
+          ? original
+          : original.replace("abs(delta.x)>=abs(delta.y)", String(mode === "horizontal"));
+    const result = await page.evaluate(
+      async ({ code, sheets }) => {
+        const a = await navigator.gpu.requestAdapter();
+        if (!a || a.info.isFallbackAdapter) throw Error("hardware required");
+        const d = await a.requestDevice();
+        const module = d.createShaderModule({ code }),
+          pipe = await d.createRenderPipelineAsync({
+            layout: "auto",
+            vertex: { module },
+            fragment: { module, targets: [{ format: "rgba8unorm" }] },
+          });
+        const uniform = d.createBuffer({
+          size: 16,
+          usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+        });
+        d.queue.writeBuffer(uniform, 0, new Float32Array([640, 400, 0, 0]));
+        const storage = d.createBuffer({
+          size: (40 + 12 * 240) * 4,
+          usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+        });
+        const group = d.createBindGroup({
+          layout: pipe.getBindGroupLayout(0),
+          entries: [
+            { binding: 0, resource: { buffer: uniform } },
+            { binding: 3, resource: { buffer: storage } },
+          ],
+        });
+        const texture = d.createTexture({
+          size: [640, 400],
+          format: "rgba8unorm",
+          usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC,
+        });
+        const read = d.createBuffer({
+          size: 1024000,
+          usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST,
+        });
+        const images = [];
+        for (const { rows } of sheets) {
+          const data = new Float32Array(40 + 12 * rows.length);
+          data[32] = 1;
+          rows.forEach(([ax, ay, bx, by], i) =>
+            data.set([ax, ay, 1, 1, 1, 1, bx, by, 1, 1, 1, 1], 40 + 12 * i),
+          );
+          d.queue.writeBuffer(storage, 0, data);
+          const e = d.createCommandEncoder(),
+            p = e.beginRenderPass({
+              colorAttachments: [
+                {
+                  view: texture.createView(),
+                  loadOp: "clear",
+                  clearValue: [0, 0, 0, 0],
+                  storeOp: "store",
+                },
+              ],
+            });
+          p.setPipeline(pipe);
+          p.setBindGroup(0, group);
+          p.draw(6 * rows.length);
+          p.end();
+          e.copyTextureToBuffer({ texture }, { buffer: read, bytesPerRow: 2560 }, [640, 400]);
+          d.queue.submit([e.finish()]);
+          await read.mapAsync(GPUMapMode.READ);
+          const rgba = new Uint8Array(read.getMappedRange()),
+            alpha = new Uint8Array(256000);
+          for (let i = 0; i < alpha.length; i++) alpha[i] = rgba[4 * i + 3];
+          let s = "";
+          for (let i = 0; i < alpha.length; i += 8192)
+            s += String.fromCharCode(...alpha.subarray(i, i + 8192));
+          images.push(btoa(s));
+          read.unmap();
+        }
+        d.destroy();
+        return images;
+      },
+      { code, sheets },
+    );
+    expect(result.length).toBe(sheets.length);
+    result.forEach((s, i) =>
+      writeFileSync(join(root, mode + "-" + i + ".alpha"), Buffer.from(s, "base64")),
+    );
+  }
+});

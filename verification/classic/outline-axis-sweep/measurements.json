@@ -1,0 +1,693 @@
+{
+  "winner": "grid8-nearest-tie-H",
+  "calibration": {
+    "segments": 1728,
+    "identifiable": 1647,
+    "unresolved": 1,
+    "nativeAlphaDigest": "95589dbc45f09aec44e104824b1a5ef33a2005ce38029f2e1f8c3eb10fb20364",
+    "scores": {
+      "production": [
+        865,
+        88194,
+        243
+      ],
+      "candidate-wgsl": [
+        3,
+        7181,
+        243
+      ],
+      "best-of-two": [
+        2,
+        6951,
+        197
+      ],
+      "shipping-f32-tie-H": [
+        865,
+        88194,
+        243
+      ],
+      "shipping-f32-tie-V": [
+        908,
+        92667,
+        243
+      ],
+      "shipping-f32-tie-right": [
+        891,
+        90917,
+        243
+      ],
+      "shipping-f32-tie-rising": [
+        894,
+        91248,
+        243
+      ],
+      "shipping-f32-tie-positive-slope": [
+        892,
+        91143,
+        243
+      ],
+      "raw-tie-H": [
+        865,
+        88194,
+        243
+      ],
+      "raw-tie-V": [
+        908,
+        92667,
+        243
+      ],
+      "raw-tie-right": [
+        891,
+        90917,
+        243
+      ],
+      "raw-tie-rising": [
+        894,
+        91248,
+        243
+      ],
+      "raw-tie-positive-slope": [
+        892,
+        91143,
+        243
+      ],
+      "window-f32-tie-H": [
+        689,
+        71656,
+        243
+      ],
+      "window-f32-tie-V": [
+        1128,
+        114319,
+        243
+      ],
+      "window-f32-tie-right": [
+        897,
+        92177,
+        243
+      ],
+      "window-f32-tie-rising": [
+        898,
+        91296,
+        243
+      ],
+      "window-f32-tie-positive-slope": [
+        886,
+        91409,
+        243
+      ],
+      "viewport-mul-add-tie-H": [
+        664,
+        70227,
+        243
+      ],
+      "viewport-mul-add-tie-V": [
+        1136,
+        114634,
+        243
+      ],
+      "viewport-mul-add-tie-right": [
+        904,
+        93153,
+        243
+      ],
+      "viewport-mul-add-tie-rising": [
+        880,
+        90265,
+        243
+      ],
+      "viewport-mul-add-tie-positive-slope": [
+        880,
+        90339,
+        243
+      ],
+      "grid4-nearest-tie-H": [
+        704,
+        72988,
+        243
+      ],
+      "grid4-nearest-tie-V": [
+        2196,
+        214946,
+        243
+      ],
+      "grid4-nearest-tie-right": [
+        1511,
+        149885,
+        243
+      ],
+      "grid4-nearest-tie-rising": [
+        1581,
+        156825,
+        243
+      ],
+      "grid4-nearest-tie-positive-slope": [
+        1556,
+        154236,
+        243
+      ],
+      "grid4-floor-tie-H": [
+        702,
+        74042,
+        250
+      ],
+      "grid4-floor-tie-V": [
+        2194,
+        215939,
+        243
+      ],
+      "grid4-floor-tie-right": [
+        1375,
+        137739,
+        250
+      ],
+      "grid4-floor-tie-rising": [
+        1329,
+        133750,
+        243
+      ],
+      "grid4-floor-tie-positive-slope": [
+        1554,
+        154987,
+        243
+      ],
+      "grid8-nearest-tie-H": [
+        3,
+        7181,
+        243
+      ],
+      "grid8-nearest-tie-V": [
+        1813,
+        178758,
+        243
+      ],
+      "grid8-nearest-tie-right": [
+        903,
+        91864,
+        243
+      ],
+      "grid8-nearest-tie-rising": [
+        913,
+        92803,
+        243
+      ],
+      "grid8-nearest-tie-positive-slope": [
+        853,
+        87480,
+        243
+      ],
+      "grid8-floor-tie-H": [
+        3,
+        7181,
+        243
+      ],
+      "grid8-floor-tie-V": [
+        1813,
+        178758,
+        243
+      ],
+      "grid8-floor-tie-right": [
+        903,
+        91864,
+        243
+      ],
+      "grid8-floor-tie-rising": [
+        913,
+        92803,
+        243
+      ],
+      "grid8-floor-tie-positive-slope": [
+        853,
+        87480,
+        243
+      ],
+      "grid12-nearest-tie-H": [
+        299,
+        35080,
+        243
+      ],
+      "grid12-nearest-tie-V": [
+        1512,
+        150097,
+        243
+      ],
+      "grid12-nearest-tie-right": [
+        903,
+        92120,
+        243
+      ],
+      "grid12-nearest-tie-rising": [
+        908,
+        92297,
+        243
+      ],
+      "grid12-nearest-tie-positive-slope": [
+        808,
+        83135,
+        243
+      ],
+      "grid12-floor-tie-H": [
+        408,
+        45785,
+        243
+      ],
+      "grid12-floor-tie-V": [
+        1512,
+        150137,
+        243
+      ],
+      "grid12-floor-tie-right": [
+        956,
+        97100,
+        243
+      ],
+      "grid12-floor-tie-rising": [
+        972,
+        98562,
+        243
+      ],
+      "grid12-floor-tie-positive-slope": [
+        928,
+        94867,
+        243
+      ]
+    }
+  },
+  "validation": {
+    "segments": 2592,
+    "identifiable": 2510,
+    "unresolved": 10,
+    "nativeAlphaDigest": "85aef174330692972d8dc3f194b42c5a38ce47af7cee80df62f98375ddacb986",
+    "scores": {
+      "production": [
+        360,
+        34908,
+        246
+      ],
+      "candidate-wgsl": [
+        24,
+        9258,
+        246
+      ],
+      "best-of-two": [
+        18,
+        6944,
+        246
+      ],
+      "shipping-f32-tie-H": [
+        360,
+        34908,
+        246
+      ],
+      "shipping-f32-tie-V": [
+        380,
+        36606,
+        246
+      ],
+      "shipping-f32-tie-right": [
+        374,
+        36258,
+        246
+      ],
+      "shipping-f32-tie-rising": [
+        366,
+        35256,
+        246
+      ],
+      "shipping-f32-tie-positive-slope": [
+        380,
+        36606,
+        246
+      ],
+      "raw-tie-H": [
+        358,
+        34870,
+        246
+      ],
+      "raw-tie-V": [
+        380,
+        36606,
+        246
+      ],
+      "raw-tie-right": [
+        374,
+        36258,
+        246
+      ],
+      "raw-tie-rising": [
+        364,
+        35218,
+        246
+      ],
+      "raw-tie-positive-slope": [
+        380,
+        36606,
+        246
+      ],
+      "window-f32-tie-H": [
+        362,
+        35511,
+        246
+      ],
+      "window-f32-tie-V": [
+        500,
+        47301,
+        246
+      ],
+      "window-f32-tie-right": [
+        418,
+        40852,
+        246
+      ],
+      "window-f32-tie-rising": [
+        444,
+        41960,
+        246
+      ],
+      "window-f32-tie-positive-slope": [
+        500,
+        47301,
+        246
+      ],
+      "viewport-mul-add-tie-H": [
+        342,
+        33785,
+        246
+      ],
+      "viewport-mul-add-tie-V": [
+        500,
+        47837,
+        246
+      ],
+      "viewport-mul-add-tie-right": [
+        408,
+        39820,
+        246
+      ],
+      "viewport-mul-add-tie-rising": [
+        434,
+        41802,
+        246
+      ],
+      "viewport-mul-add-tie-positive-slope": [
+        500,
+        47837,
+        246
+      ],
+      "grid4-nearest-tie-H": [
+        378,
+        36583,
+        246
+      ],
+      "grid4-nearest-tie-V": [
+        736,
+        67146,
+        246
+      ],
+      "grid4-nearest-tie-right": [
+        530,
+        53825,
+        246
+      ],
+      "grid4-nearest-tie-rising": [
+        584,
+        49904,
+        246
+      ],
+      "grid4-nearest-tie-positive-slope": [
+        736,
+        67146,
+        246
+      ],
+      "grid4-floor-tie-H": [
+        380,
+        35697,
+        246
+      ],
+      "grid4-floor-tie-V": [
+        748,
+        66318,
+        246
+      ],
+      "grid4-floor-tie-right": [
+        496,
+        48571,
+        246
+      ],
+      "grid4-floor-tie-rising": [
+        632,
+        53444,
+        246
+      ],
+      "grid4-floor-tie-positive-slope": [
+        748,
+        66318,
+        246
+      ],
+      "grid8-nearest-tie-H": [
+        24,
+        9475,
+        246
+      ],
+      "grid8-nearest-tie-V": [
+        664,
+        63224,
+        246
+      ],
+      "grid8-nearest-tie-right": [
+        336,
+        33736,
+        246
+      ],
+      "grid8-nearest-tie-rising": [
+        352,
+        38963,
+        246
+      ],
+      "grid8-nearest-tie-positive-slope": [
+        664,
+        63224,
+        246
+      ],
+      "grid8-floor-tie-H": [
+        300,
+        32840,
+        246
+      ],
+      "grid8-floor-tie-V": [
+        752,
+        68840,
+        246
+      ],
+      "grid8-floor-tie-right": [
+        504,
+        51679,
+        246
+      ],
+      "grid8-floor-tie-rising": [
+        548,
+        50001,
+        246
+      ],
+      "grid8-floor-tie-positive-slope": [
+        752,
+        68840,
+        246
+      ],
+      "grid12-nearest-tie-H": [
+        260,
+        23877,
+        246
+      ],
+      "grid12-nearest-tie-V": [
+        650,
+        58161,
+        246
+      ],
+      "grid12-nearest-tie-right": [
+        438,
+        40503,
+        246
+      ],
+      "grid12-nearest-tie-rising": [
+        472,
+        41535,
+        246
+      ],
+      "grid12-nearest-tie-positive-slope": [
+        650,
+        58161,
+        246
+      ],
+      "grid12-floor-tie-H": [
+        248,
+        23625,
+        246
+      ],
+      "grid12-floor-tie-V": [
+        666,
+        62188,
+        246
+      ],
+      "grid12-floor-tie-right": [
+        442,
+        43082,
+        246
+      ],
+      "grid12-floor-tie-rising": [
+        472,
+        42731,
+        246
+      ],
+      "grid12-floor-tie-positive-slope": [
+        666,
+        62188,
+        246
+      ]
+    }
+  },
+  "wrongHeldOut": 3,
+  "wgslWrongHeldOut": 3,
+  "wgslCounterexamples": [
+    {
+      "sheet": 9,
+      "tile": 72,
+      "vertices": [
+        0.2515312433242798,
+        0.4379388988018036,
+        0.2461608201265335,
+        0.4465288817882538
+      ],
+      "measured": [
+        2,
+        39,
+        20
+      ],
+      "horizontal": [
+        0,
+        1,
+        1
+      ],
+      "vertical": [
+        2,
+        39,
+        20
+      ]
+    },
+    {
+      "sheet": 12,
+      "tile": 16,
+      "vertices": [
+        0.6504895687103271,
+        0.9162722229957581,
+        0.6270445585250854,
+        0.9537842273712158
+      ],
+      "measured": [
+        2,
+        255,
+        150
+      ],
+      "horizontal": [
+        2,
+        255,
+        150
+      ],
+      "vertical": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "sheet": 14,
+      "tile": 176,
+      "vertices": [
+        0.6504895687103271,
+        -0.36372777819633484,
+        0.6270445585250854,
+        -0.3262157440185547
+      ],
+      "measured": [
+        2,
+        255,
+        150
+      ],
+      "horizontal": [
+        2,
+        255,
+        150
+      ],
+      "vertical": [
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "counterexamples": [
+    {
+      "sheet": 12,
+      "tile": 16,
+      "vertices": [
+        0.6504895687103271,
+        0.9162722229957581,
+        0.6270445585250854,
+        0.9537842273712158
+      ],
+      "predicted": "horizontal",
+      "selected": [
+        2,
+        255,
+        150
+      ],
+      "alternate": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "sheet": 14,
+      "tile": 176,
+      "vertices": [
+        0.6504895687103271,
+        -0.36372777819633484,
+        0.6270445585250854,
+        -0.3262157440185547
+      ],
+      "predicted": "horizontal",
+      "selected": [
+        2,
+        255,
+        150
+      ],
+      "alternate": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "sheet": 17,
+      "tile": 38,
+      "vertices": [
+        0.8504895567893982,
+        0.7562721967697144,
+        0.8270446062088013,
+        0.7937842607498169
+      ],
+      "predicted": "horizontal",
+      "selected": [
+        2,
+        255,
+        150
+      ],
+      "alternate": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+--- a/src/libprojectM/MilkdropPreset/MilkdropPreset.cpp
++++ b/src/libprojectM/MilkdropPreset/MilkdropPreset.cpp
+@@ -83,6 +83,8 @@
+ }
+ 
+ static bool captureFirstShape = false;
++bool measureOutlineAxis() { return captureFirstShape && std::getenv("OUTLINE_SWEEP"); }
++void captureAxisSheet(unsigned i) { captureOrb("sheet-" + std::to_string(i)); }
+ void captureShapeFill() { if (captureFirstShape) captureOrb("shape-fill"); }
+ 
+ namespace libprojectM {
+--- a/src/libprojectM/MilkdropPreset/CustomShape.cpp
++++ b/src/libprojectM/MilkdropPreset/CustomShape.cpp
+@@ -10,6 +10,8 @@
+ #include <vector>
+ 
+ extern void captureShapeFill();
++extern bool measureOutlineAxis();
++extern void captureAxisSheet(unsigned);
+ 
+ namespace libprojectM {
+ namespace MilkdropPreset {
+@@ -337,7 +339,30 @@
+                 }
+ 
+                 glBufferSubData(GL_ARRAY_BUFFER, 0, static_cast<GLsizei>(sizeof(Point) * sides), points.data());
+-                glDrawArrays(GL_LINE_LOOP, 0, sides);
++                if (measureOutlineAxis()) {
++                    FILE* input = std::fopen(std::getenv("OUTLINE_SWEEP"), "rb");
++                    if (!input) std::abort();
++                    unsigned sheet = 0, count;
++                    glDisable(GL_BLEND);
++                    glVertexAttrib4f(1, 1.f, 1.f, 1.f, 1.f);
++                    glClearColor(0, 0, 0, 0);
++                    while (std::fread(&count, sizeof(count), 1, input) == 1) {
++                        if (!count || count > 240) std::abort();
++                        glClear(GL_COLOR_BUFFER_BIT);
++                        for (unsigned edge = 0; edge < count; ++edge) {
++                            float xy[4];
++                            if (std::fread(xy, sizeof(float), 4, input) != 4) std::abort();
++                            ShapeVertex pair[2]{};
++                            pair[0].x = xy[0]; pair[0].y = -xy[1];
++                            pair[1].x = xy[2]; pair[1].y = -xy[3];
++                            glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(pair), pair);
++                            glDrawArrays(GL_LINES, 0, 2);
++                        }
++                        captureAxisSheet(sheet++);
++                    }
++                    if (!std::feof(input) || std::fclose(input)) std::abort();
++                    glEnable(GL_BLEND);
++                } else glDrawArrays(GL_LINE_LOOP, 0, sides);
+             }
+         }
+     }

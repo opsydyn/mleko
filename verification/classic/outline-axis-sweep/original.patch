@@ -1,0 +1,23 @@
+--- a/apps/playground/browser/axis-original.spec.js
++++ b/apps/playground/browser/axis-original.spec.js
+@@ -31,9 +31,9 @@
+   const src = outlineStage(40, 6, false).code;
+   const result = { vertices, own, samples: {} };
+   await page.goto("/");
+-  for (const model of ["own", "native", "edge4vertical", "horizontal", "vertical"]) {
++  for (const model of ["own", "native", "edge4vertical", "horizontal", "vertical", "snappedOwn"]) {
+     const code =
+-      model === "horizontal" || model === "vertical"
++      model === "snappedOwn" ? src.replace("let minor=select","let pa=round((vec2f(.5)+a*vec2f(.5,-.5))*params.xy*256.); let pb=round((vec2f(.5)+b*vec2f(.5,-.5))*params.xy*256.); let snapped=abs(pb-pa); let minor=select").replace("abs(delta.x)>=abs(delta.y)","snapped.x>=snapped.y") : model === "horizontal" || model === "vertical"
+         ? src.replace("abs(delta.x)>=abs(delta.y)", model === "horizontal" ? "true" : "false")
+         : model === "edge4vertical"
+           ? src.replace("abs(delta.x)>=abs(delta.y)", "(id/6u != 4u && abs(delta.x)>=abs(delta.y))")
+@@ -149,7 +149,7 @@
+         },
+         {
+           code,
+-          lines: model === "own" ? own : native,
++          lines: model === "own" || model === "snappedOwn" ? own : native,
+           mode,
+           fill: read("blended", "shape-fill.rgba").toString("base64"),
+           points,

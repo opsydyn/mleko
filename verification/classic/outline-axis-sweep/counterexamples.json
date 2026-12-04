@@ -1,0 +1,107 @@
+[
+  {
+    "sheet": 9,
+    "tile": 72,
+    "projectedVertices": [
+      0.2515312433242798,
+      0.4379388988018036,
+      0.2461608201265335,
+      0.4465288817882538
+    ],
+    "length": 2.429995125378696,
+    "pixels": [
+      {
+        "pixel": [
+          399,
+          110
+        ],
+        "native": 19,
+        "production": 20,
+        "candidate": 0,
+        "horizontal": 20,
+        "vertical": 0
+      },
+      {
+        "pixel": [
+          400,
+          111
+        ],
+        "native": 0,
+        "production": 0,
+        "candidate": 20,
+        "horizontal": 0,
+        "vertical": 20
+      }
+    ]
+  },
+  {
+    "sheet": 12,
+    "tile": 16,
+    "projectedVertices": [
+      0.6504895687103271,
+      0.9162722229957581,
+      0.6270445585250854,
+      0.9537842273712158
+    ],
+    "length": 10.609998753788325,
+    "pixels": [
+      {
+        "pixel": [
+          520,
+          9
+        ],
+        "native": 150,
+        "production": 0,
+        "candidate": 0,
+        "horizontal": 0,
+        "vertical": 150
+      },
+      {
+        "pixel": [
+          528,
+          16
+        ],
+        "native": 105,
+        "production": 0,
+        "candidate": 0,
+        "horizontal": 0,
+        "vertical": 105
+      }
+    ]
+  },
+  {
+    "sheet": 14,
+    "tile": 176,
+    "projectedVertices": [
+      0.6504895687103271,
+      -0.36372777819633484,
+      0.6270445585250854,
+      -0.3262157440185547
+    ],
+    "length": 10.610002968473344,
+    "pixels": [
+      {
+        "pixel": [
+          520,
+          265
+        ],
+        "native": 150,
+        "production": 150,
+        "candidate": 0,
+        "horizontal": 0,
+        "vertical": 150
+      },
+      {
+        "pixel": [
+          528,
+          272
+        ],
+        "native": 105,
+        "production": 105,
+        "candidate": 0,
+        "horizontal": 0,
+        "vertical": 105
+      }
+    ]
+  }
+]
