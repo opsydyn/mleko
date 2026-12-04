@@ -1,0 +1,52 @@
+{
+  "1": {
+    "mae": 0,
+    "changed": 0,
+    "active": [
+      185104,
+      185104
+    ],
+    "precision": 1,
+    "recall": 1
+  },
+  "30": {
+    "mae": 0,
+    "changed": 0,
+    "active": [
+      185104,
+      185104
+    ],
+    "precision": 1,
+    "recall": 1
+  },
+  "60": {
+    "mae": 0,
+    "changed": 0,
+    "active": [
+      185104,
+      185104
+    ],
+    "precision": 1,
+    "recall": 1
+  },
+  "90": {
+    "mae": 0,
+    "changed": 0,
+    "active": [
+      185104,
+      185104
+    ],
+    "precision": 1,
+    "recall": 1
+  },
+  "120": {
+    "mae": 0,
+    "changed": 0,
+    "active": [
+      185104,
+      185104
+    ],
+    "precision": 1,
+    "recall": 1
+  }
+}

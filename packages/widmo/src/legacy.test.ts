@@ -158,6 +158,21 @@ it("reads GetPixel through the main texture and treats float1 as a scalar", () =
   );
 });
 
+it("rounds the first tangent product at its own lane count", () => {
+  const lower = (source: string) => translateShader("shader_body {ret=" + source + ";}").body;
+  for (const [argument, lanes] of [
+    ["uv.x", 1],
+    ["uv", 2],
+    ["ret", 3],
+    ["float4(ret,1)", 4],
+  ] as const) {
+    expect(lower("tan(20*" + argument + "*1.58)")).toContain("tangentProduct" + lanes + "(");
+  }
+  expect(lower("tan(uv.x*20*ret)")).toContain("tangentProduct1(");
+  expect(lower("tan(abs(ret)*20*1.58)")).toContain("tangentProduct3(");
+  expect(lower("tan(ret)+20*ret*1.58")).not.toContain("tangentProduct");
+});
+
 it.each([0, 1])("repeats plain composite reads independently of bTexWrap=%i", (wrap) => {
   const preset = "[preset00]\nfWaveAlpha=0\nbTexWrap=" + wrap;
   for (const read of ["GetMain(uv)", "GetPixel(uv)", "tex2D(sampler_main,uv).rgb"]) {

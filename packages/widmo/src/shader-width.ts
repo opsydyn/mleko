@@ -35,9 +35,12 @@ export function resolveExpression(
   integers: ReadonlySet<string>,
 ): Value {
   let index = 0;
+  let enclosingCall = "";
   const typedIntegers = integers.size > 0 || tokens.includes("i32");
   function call(name: string): Value {
     const args: Value[] = [];
+    const outer = enclosingCall;
+    enclosingCall = name;
     while (index < tokens.length && tokens[index] !== ")") {
       const argument = expression();
       args.push(
@@ -48,6 +51,7 @@ export function resolveExpression(
       if (tokens[index] === ")") throw new Error("Expected shader argument");
     }
     close();
+    enclosingCall = outer;
     if (name === "i32") {
       if (args.length !== 1 || args[0]!.width !== 1)
         throw new Error("Expected scalar integer cast");
@@ -279,6 +283,10 @@ export function resolveExpression(
       ) {
         a = "roundedRgb(" + a + ")";
         b = "roundedScalar(" + b + ")";
+      }
+      // Round each completed product before multiplying again in a tangent argument.
+      if (enclosingCall === "tan" && op === "*" && left.operation === "*" && !left.integer) {
+        a = "tangentProduct" + Math.min(left.width, width) + "(" + a + ")";
       }
       const code = a + " " + op + " " + b;
       if (comparison) {

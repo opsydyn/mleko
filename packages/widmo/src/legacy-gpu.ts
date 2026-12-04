@@ -189,6 +189,16 @@ export function imageStage(
     vertices: kind === "warp" ? 32 * 24 * 6 : grid ? compositeGridVertices : 3,
     code:
       bindings +
+      [1, 2, 3, 4]
+        .map((width) => {
+          const name = "tangentProduct" + width;
+          if (!body.includes(name + "(")) return "";
+          const type = width === 1 ? "f32" : "vec" + width + "f";
+          // modf observes the rounded intermediate. Its two parts reconstruct the
+          // finite input exactly, so the following scale cannot fold into it.
+          return `fn ${name}(v:${type})->${type}{let parts=modf(v);return parts.whole+parts.fract;}`;
+        })
+        .join("") +
       (body.includes("roundedRgb(")
         ? `fn roundedRgb(v:vec3f)->vec3f{return select(v,vec3f(0.),bitcast<vec3u>(v)==vec3u(0x80000000u));}
            fn roundedScalar(v:f32)->f32{return select(v,0.,bitcast<u32>(v)==0x80000000u);}`

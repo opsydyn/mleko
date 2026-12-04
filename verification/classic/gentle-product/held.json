@@ -1,0 +1,497 @@
+{
+  "rawWarpXY": [
+    [
+      481,
+      57
+    ],
+    [
+      506,
+      92
+    ],
+    [
+      124,
+      109
+    ],
+    [
+      530,
+      154
+    ],
+    [
+      109,
+      245
+    ],
+    [
+      515,
+      290
+    ],
+    [
+      133,
+      307
+    ],
+    [
+      158,
+      342
+    ]
+  ],
+  "terms": {
+    "baseline": {
+      "before": 8,
+      "after": 0,
+      "nativeBeforeAfterSHA256": [
+        "7138766bdfb84c9ff43f6cc300ed6976bcd45c63d97d48bdee42770897f5cb48",
+        "1c661757ca9e3740bc594888c9b65bfa57834832b5a2443fb6fa01bf1d66b856",
+        "7138766bdfb84c9ff43f6cc300ed6976bcd45c63d97d48bdee42770897f5cb48"
+      ],
+      "nativeBeforeAfterWitnessWords": [
+        [
+          "ff010101",
+          "ff020202",
+          "ff010101"
+        ],
+        [
+          "ff010101",
+          "ff020202",
+          "ff010101"
+        ],
+        [
+          "ff010101",
+          "ff020202",
+          "ff010101"
+        ],
+        [
+          "ff010101",
+          "ff020202",
+          "ff010101"
+        ],
+        [
+          "ff010101",
+          "ff020202",
+          "ff010101"
+        ],
+        [
+          "ff010101",
+          "ff020202",
+          "ff010101"
+        ],
+        [
+          "ff010101",
+          "ff020202",
+          "ff010101"
+        ],
+        [
+          "ff010101",
+          "ff020202",
+          "ff010101"
+        ]
+      ]
+    },
+    "lum": {
+      "before": 0,
+      "after": 0,
+      "nativeBeforeAfterSHA256": [
+        "e21800ee281e51c804246d1a0c2f87e23692cbe407a70b1f6fbfb54dff675d2a",
+        "e21800ee281e51c804246d1a0c2f87e23692cbe407a70b1f6fbfb54dff675d2a",
+        "e21800ee281e51c804246d1a0c2f87e23692cbe407a70b1f6fbfb54dff675d2a"
+      ],
+      "nativeBeforeAfterWitnessWords": [
+        [
+          "3da360ee",
+          "3da360ee",
+          "3da360ee"
+        ],
+        [
+          "3da360eb",
+          "3da360eb",
+          "3da360eb"
+        ],
+        [
+          "3da360da",
+          "3da360da",
+          "3da360da"
+        ],
+        [
+          "3da360d1",
+          "3da360d1",
+          "3da360d1"
+        ],
+        [
+          "3da360d1",
+          "3da360d1",
+          "3da360d1"
+        ],
+        [
+          "3da360da",
+          "3da360da",
+          "3da360da"
+        ],
+        [
+          "3da360eb",
+          "3da360eb",
+          "3da360eb"
+        ],
+        [
+          "3da360ee",
+          "3da360ee",
+          "3da360ee"
+        ]
+      ]
+    },
+    "blur": {
+      "before": 0,
+      "after": 0,
+      "nativeBeforeAfterSHA256": [
+        "4686617ebbc6917d69a9bc48adf5c905641e6985ae016e4dff750044edbcb0e9",
+        "4686617ebbc6917d69a9bc48adf5c905641e6985ae016e4dff750044edbcb0e9",
+        "4686617ebbc6917d69a9bc48adf5c905641e6985ae016e4dff750044edbcb0e9"
+      ],
+      "nativeBeforeAfterWitnessWords": [
+        [
+          "3d3f1e8f",
+          "3d3f1e8f",
+          "3d3f1e8f"
+        ],
+        [
+          "3d3f1e8f",
+          "3d3f1e8f",
+          "3d3f1e8f"
+        ],
+        [
+          "3d3f1e8f",
+          "3d3f1e8f",
+          "3d3f1e8f"
+        ],
+        [
+          "3d3f1e8f",
+          "3d3f1e8f",
+          "3d3f1e8f"
+        ],
+        [
+          "3d3f1e8f",
+          "3d3f1e8f",
+          "3d3f1e8f"
+        ],
+        [
+          "3d3f1e8f",
+          "3d3f1e8f",
+          "3d3f1e8f"
+        ],
+        [
+          "3d3f1e8f",
+          "3d3f1e8f",
+          "3d3f1e8f"
+        ],
+        [
+          "3d3f1e8f",
+          "3d3f1e8f",
+          "3d3f1e8f"
+        ]
+      ]
+    },
+    "scaled": {
+      "before": 0,
+      "after": 0,
+      "nativeBeforeAfterSHA256": [
+        "b87c72aec3b057bdb43efa5c99758f519b0a0fa3cf98f9ed93a1e65d50c04d3b",
+        "b87c72aec3b057bdb43efa5c99758f519b0a0fa3cf98f9ed93a1e65d50c04d3b",
+        "b87c72aec3b057bdb43efa5c99758f519b0a0fa3cf98f9ed93a1e65d50c04d3b"
+      ],
+      "nativeBeforeAfterWitnessWords": [
+        [
+          "3f6ee633",
+          "3f6ee633",
+          "3f6ee633"
+        ],
+        [
+          "3f6ee633",
+          "3f6ee633",
+          "3f6ee633"
+        ],
+        [
+          "3f6ee633",
+          "3f6ee633",
+          "3f6ee633"
+        ],
+        [
+          "3f6ee633",
+          "3f6ee633",
+          "3f6ee633"
+        ],
+        [
+          "3f6ee633",
+          "3f6ee633",
+          "3f6ee633"
+        ],
+        [
+          "3f6ee633",
+          "3f6ee633",
+          "3f6ee633"
+        ],
+        [
+          "3f6ee633",
+          "3f6ee633",
+          "3f6ee633"
+        ],
+        [
+          "3f6ee633",
+          "3f6ee633",
+          "3f6ee633"
+        ]
+      ]
+    },
+    "argument": {
+      "before": 80464,
+      "after": 0,
+      "nativeBeforeAfterSHA256": [
+        "c6639af6af5313eab816013e438430dc2ab235a13e8efd87e1bf3b48ee2ab387",
+        "9e291ca181139ae7144b6b56df9d4f89f5c6bbbe42e0ade9b3cd66034fa1c903",
+        "c6639af6af5313eab816013e438430dc2ab235a13e8efd87e1bf3b48ee2ab387"
+      ],
+      "nativeBeforeAfterWitnessWords": [
+        [
+          "3fbcbafb",
+          "3fbcbafa",
+          "3fbcbafb"
+        ],
+        [
+          "3fbcbafb",
+          "3fbcbafa",
+          "3fbcbafb"
+        ],
+        [
+          "3fbcbafb",
+          "3fbcbafa",
+          "3fbcbafb"
+        ],
+        [
+          "3fbcbafb",
+          "3fbcbafa",
+          "3fbcbafb"
+        ],
+        [
+          "3fbcbafb",
+          "3fbcbafa",
+          "3fbcbafb"
+        ],
+        [
+          "3fbcbafb",
+          "3fbcbafa",
+          "3fbcbafb"
+        ],
+        [
+          "3fbcbafb",
+          "3fbcbafa",
+          "3fbcbafb"
+        ],
+        [
+          "3fbcbafb",
+          "3fbcbafa",
+          "3fbcbafb"
+        ]
+      ]
+    },
+    "tangent": {
+      "before": 80056,
+      "after": 0,
+      "nativeBeforeAfterSHA256": [
+        "0eadf4e56e5a6e99545fb1e286d928e66a481e08212a27eac684b660a18f4294",
+        "917fb6bf89dae7c3fdcd0e6bb6c72a22a85e8aea5af28a1f51ea3f91086ff6f5",
+        "0eadf4e56e5a6e99545fb1e286d928e66a481e08212a27eac684b660a18f4294"
+      ],
+      "nativeBeforeAfterWitnessWords": [
+        [
+          "4125906b",
+          "4125905c",
+          "4125906b"
+        ],
+        [
+          "4125906b",
+          "4125905c",
+          "4125906b"
+        ],
+        [
+          "4125906b",
+          "4125905c",
+          "4125906b"
+        ],
+        [
+          "4125906b",
+          "4125905c",
+          "4125906b"
+        ],
+        [
+          "4125906b",
+          "4125905c",
+          "4125906b"
+        ],
+        [
+          "4125906b",
+          "4125905c",
+          "4125906b"
+        ],
+        [
+          "4125906b",
+          "4125905c",
+          "4125906b"
+        ],
+        [
+          "4125906b",
+          "4125905c",
+          "4125906b"
+        ]
+      ]
+    },
+    "linear": {
+      "before": 0,
+      "after": 0,
+      "nativeBeforeAfterSHA256": [
+        "065be90e731fc900c157b703037e5278e22f361841ec00e9b10e20920b56c124",
+        "065be90e731fc900c157b703037e5278e22f361841ec00e9b10e20920b56c124",
+        "065be90e731fc900c157b703037e5278e22f361841ec00e9b10e20920b56c124"
+      ],
+      "nativeBeforeAfterWitnessWords": [
+        [
+          "3f7f671b",
+          "3f7f671b",
+          "3f7f671b"
+        ],
+        [
+          "3f7f671b",
+          "3f7f671b",
+          "3f7f671b"
+        ],
+        [
+          "3f7f671b",
+          "3f7f671b",
+          "3f7f671b"
+        ],
+        [
+          "3f7f671b",
+          "3f7f671b",
+          "3f7f671b"
+        ],
+        [
+          "3f7f671b",
+          "3f7f671b",
+          "3f7f671b"
+        ],
+        [
+          "3f7f671b",
+          "3f7f671b",
+          "3f7f671b"
+        ],
+        [
+          "3f7f671b",
+          "3f7f671b",
+          "3f7f671b"
+        ],
+        [
+          "3f7f671b",
+          "3f7f671b",
+          "3f7f671b"
+        ]
+      ]
+    },
+    "attenuation": {
+      "before": 78159,
+      "after": 0,
+      "nativeBeforeAfterSHA256": [
+        "95e14605988f6445ff399eb429d8fa2c4d9836698eee06e63b1b12d4ea451ca3",
+        "20edda426f6911d22075f9f68ea15f8dd796e0594ae3cababbcfd18e398289db",
+        "95e14605988f6445ff399eb429d8fa2c4d9836698eee06e63b1b12d4ea451ca3"
+      ],
+      "nativeBeforeAfterWitnessWords": [
+        [
+          "3e304fc9",
+          "3e305016",
+          "3e304fc9"
+        ],
+        [
+          "3e304fc9",
+          "3e305016",
+          "3e304fc9"
+        ],
+        [
+          "3e304fc9",
+          "3e305016",
+          "3e304fc9"
+        ],
+        [
+          "3e304fc9",
+          "3e305016",
+          "3e304fc9"
+        ],
+        [
+          "3e304fc9",
+          "3e305016",
+          "3e304fc9"
+        ],
+        [
+          "3e304fc9",
+          "3e305016",
+          "3e304fc9"
+        ],
+        [
+          "3e304fc9",
+          "3e305016",
+          "3e304fc9"
+        ],
+        [
+          "3e304fc9",
+          "3e305016",
+          "3e304fc9"
+        ]
+      ]
+    },
+    "mod": {
+      "before": 78139,
+      "after": 0,
+      "nativeBeforeAfterSHA256": [
+        "cba84c36fb435d79f1b5d982ac47a6e55978d2e1040b9828aa502eef9d7daadd",
+        "e31f76e143bf5413142e23a4235410b0bc5e67e65cc785c366ba04c7d71cdbc6",
+        "cba84c36fb435d79f1b5d982ac47a6e55978d2e1040b9828aa502eef9d7daadd"
+      ],
+      "nativeBeforeAfterWitnessWords": [
+        [
+          "3c6084b5",
+          "3c608517",
+          "3c6084b5"
+        ],
+        [
+          "3c6084b1",
+          "3c608513",
+          "3c6084b1"
+        ],
+        [
+          "3c60849a",
+          "3c6084fc",
+          "3c60849a"
+        ],
+        [
+          "3c60848d",
+          "3c6084ef",
+          "3c60848d"
+        ],
+        [
+          "3c60848d",
+          "3c6084ef",
+          "3c60848d"
+        ],
+        [
+          "3c60849a",
+          "3c6084fc",
+          "3c60849a"
+        ],
+        [
+          "3c6084b1",
+          "3c608513",
+          "3c6084b1"
+        ],
+        [
+          "3c6084b5",
+          "3c608517",
+          "3c6084b5"
+        ]
+      ]
+    }
+  }
+}
