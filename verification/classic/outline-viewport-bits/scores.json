@@ -1,0 +1,719 @@
+{
+  "boundariesMatched": {
+    "production": 0,
+    "staged": 0,
+    "exact": 3,
+    "oneRound": 9,
+    "extraBit": 18
+  },
+  "boundaryDetails": [
+    {
+      "sheet": 515,
+      "tile": 24,
+      "component": "start-x",
+      "nativeLo": {
+        "production": 176,
+        "staged": 176,
+        "exact": 1,
+        "oneRound": 176,
+        "extraBit": 176
+      },
+      "nativeHi": {
+        "production": 1,
+        "staged": 1,
+        "exact": 1,
+        "oneRound": 1,
+        "extraBit": 1
+      }
+    },
+    {
+      "sheet": 515,
+      "tile": 37,
+      "component": "start-x",
+      "nativeLo": {
+        "production": 52,
+        "staged": 52,
+        "exact": 1,
+        "oneRound": 1,
+        "extraBit": 1
+      },
+      "nativeHi": {
+        "production": 0,
+        "staged": 0,
+        "exact": 53,
+        "oneRound": 0,
+        "extraBit": 0
+      }
+    },
+    {
+      "sheet": 515,
+      "tile": 235,
+      "component": "start-x",
+      "nativeLo": {
+        "production": 99,
+        "staged": 99,
+        "exact": 99,
+        "oneRound": 99,
+        "extraBit": 99
+      },
+      "nativeHi": {
+        "production": 1,
+        "staged": 1,
+        "exact": 1,
+        "oneRound": 1,
+        "extraBit": 1
+      }
+    },
+    {
+      "sheet": 517,
+      "tile": 238,
+      "component": "start-x",
+      "nativeLo": {
+        "production": 66,
+        "staged": 66,
+        "exact": 1,
+        "oneRound": 1,
+        "extraBit": 1
+      },
+      "nativeHi": {
+        "production": 1,
+        "staged": 1,
+        "exact": 66,
+        "oneRound": 1,
+        "extraBit": 1
+      }
+    },
+    {
+      "sheet": 519,
+      "tile": 227,
+      "component": "start-x",
+      "nativeLo": {
+        "production": 0,
+        "staged": 0,
+        "exact": 0,
+        "oneRound": 0,
+        "extraBit": 0
+      },
+      "nativeHi": {
+        "production": 129,
+        "staged": 129,
+        "exact": 129,
+        "oneRound": 129,
+        "extraBit": 129
+      }
+    },
+    {
+      "sheet": 521,
+      "tile": 170,
+      "component": "start-x",
+      "nativeLo": {
+        "production": 148,
+        "staged": 148,
+        "exact": 148,
+        "oneRound": 148,
+        "extraBit": 1
+      },
+      "nativeHi": {
+        "production": 1,
+        "staged": 1,
+        "exact": 1,
+        "oneRound": 1,
+        "extraBit": 1
+      }
+    },
+    {
+      "sheet": 523,
+      "tile": 123,
+      "component": "start-x",
+      "nativeLo": {
+        "production": 177,
+        "staged": 177,
+        "exact": 1,
+        "oneRound": 1,
+        "extraBit": 1
+      },
+      "nativeHi": {
+        "production": 1,
+        "staged": 1,
+        "exact": 1,
+        "oneRound": 1,
+        "extraBit": 1
+      }
+    },
+    {
+      "sheet": 525,
+      "tile": 29,
+      "component": "start-x",
+      "nativeLo": {
+        "production": 1,
+        "staged": 165,
+        "exact": 1,
+        "oneRound": 1,
+        "extraBit": 1
+      },
+      "nativeHi": {
+        "production": 165,
+        "staged": 1,
+        "exact": 165,
+        "oneRound": 1,
+        "extraBit": 1
+      }
+    },
+    {
+      "sheet": 515,
+      "tile": 24,
+      "component": "start-y",
+      "nativeLo": {
+        "production": 176,
+        "staged": 176,
+        "exact": 1,
+        "oneRound": 176,
+        "extraBit": 176
+      },
+      "nativeHi": {
+        "production": 1,
+        "staged": 1,
+        "exact": 176,
+        "oneRound": 1,
+        "extraBit": 1
+      }
+    },
+    {
+      "sheet": 515,
+      "tile": 37,
+      "component": "start-y",
+      "nativeLo": {
+        "production": 53,
+        "staged": 53,
+        "exact": 0,
+        "oneRound": 0,
+        "extraBit": 0
+      },
+      "nativeHi": {
+        "production": 1,
+        "staged": 1,
+        "exact": 53,
+        "oneRound": 1,
+        "extraBit": 1
+      }
+    },
+    {
+      "sheet": 515,
+      "tile": 235,
+      "component": "start-y",
+      "nativeLo": {
+        "production": 1,
+        "staged": 1,
+        "exact": 1,
+        "oneRound": 1,
+        "extraBit": 1
+      },
+      "nativeHi": {
+        "production": 100,
+        "staged": 100,
+        "exact": 100,
+        "oneRound": 100,
+        "extraBit": 100
+      }
+    },
+    {
+      "sheet": 517,
+      "tile": 238,
+      "component": "start-y",
+      "nativeLo": {
+        "production": 1,
+        "staged": 1,
+        "exact": 1,
+        "oneRound": 1,
+        "extraBit": 1
+      },
+      "nativeHi": {
+        "production": 66,
+        "staged": 66,
+        "exact": 66,
+        "oneRound": 66,
+        "extraBit": 1
+      }
+    },
+    {
+      "sheet": 519,
+      "tile": 227,
+      "component": "start-y",
+      "nativeLo": {
+        "production": 0,
+        "staged": 0,
+        "exact": 0,
+        "oneRound": 0,
+        "extraBit": 0
+      },
+      "nativeHi": {
+        "production": 130,
+        "staged": 130,
+        "exact": 130,
+        "oneRound": 130,
+        "extraBit": 130
+      }
+    },
+    {
+      "sheet": 521,
+      "tile": 170,
+      "component": "start-y",
+      "nativeLo": {
+        "production": 0,
+        "staged": 0,
+        "exact": 0,
+        "oneRound": 0,
+        "extraBit": 0
+      },
+      "nativeHi": {
+        "production": 148,
+        "staged": 148,
+        "exact": 148,
+        "oneRound": 148,
+        "extraBit": 1
+      }
+    },
+    {
+      "sheet": 523,
+      "tile": 123,
+      "component": "start-y",
+      "nativeLo": {
+        "production": 178,
+        "staged": 178,
+        "exact": 1,
+        "oneRound": 1,
+        "extraBit": 1
+      },
+      "nativeHi": {
+        "production": 1,
+        "staged": 1,
+        "exact": 179,
+        "oneRound": 179,
+        "extraBit": 1
+      }
+    },
+    {
+      "sheet": 525,
+      "tile": 29,
+      "component": "start-y",
+      "nativeLo": {
+        "production": 1,
+        "staged": 165,
+        "exact": 1,
+        "oneRound": 1,
+        "extraBit": 1
+      },
+      "nativeHi": {
+        "production": 165,
+        "staged": 1,
+        "exact": 165,
+        "oneRound": 1,
+        "extraBit": 1
+      }
+    },
+    {
+      "sheet": 515,
+      "tile": 24,
+      "component": "end-x",
+      "nativeLo": {
+        "production": 1,
+        "staged": 1,
+        "exact": 1,
+        "oneRound": 1,
+        "extraBit": 1
+      },
+      "nativeHi": {
+        "production": 176,
+        "staged": 176,
+        "exact": 1,
+        "oneRound": 176,
+        "extraBit": 176
+      }
+    },
+    {
+      "sheet": 515,
+      "tile": 37,
+      "component": "end-x",
+      "nativeLo": {
+        "production": 0,
+        "staged": 0,
+        "exact": 0,
+        "oneRound": 0,
+        "extraBit": 0
+      },
+      "nativeHi": {
+        "production": 53,
+        "staged": 53,
+        "exact": 53,
+        "oneRound": 53,
+        "extraBit": 2
+      }
+    },
+    {
+      "sheet": 515,
+      "tile": 235,
+      "component": "end-x",
+      "nativeLo": {
+        "production": 1,
+        "staged": 1,
+        "exact": 1,
+        "oneRound": 1,
+        "extraBit": 1
+      },
+      "nativeHi": {
+        "production": 100,
+        "staged": 100,
+        "exact": 100,
+        "oneRound": 100,
+        "extraBit": 100
+      }
+    },
+    {
+      "sheet": 517,
+      "tile": 238,
+      "component": "end-x",
+      "nativeLo": {
+        "production": 1,
+        "staged": 1,
+        "exact": 1,
+        "oneRound": 1,
+        "extraBit": 1
+      },
+      "nativeHi": {
+        "production": 65,
+        "staged": 65,
+        "exact": 65,
+        "oneRound": 65,
+        "extraBit": 1
+      }
+    },
+    {
+      "sheet": 519,
+      "tile": 227,
+      "component": "end-x",
+      "nativeLo": {
+        "production": 129,
+        "staged": 129,
+        "exact": 129,
+        "oneRound": 129,
+        "extraBit": 129
+      },
+      "nativeHi": {
+        "production": 0,
+        "staged": 0,
+        "exact": 0,
+        "oneRound": 0,
+        "extraBit": 0
+      }
+    },
+    {
+      "sheet": 521,
+      "tile": 170,
+      "component": "end-x",
+      "nativeLo": {
+        "production": 1,
+        "staged": 1,
+        "exact": 1,
+        "oneRound": 1,
+        "extraBit": 1
+      },
+      "nativeHi": {
+        "production": 148,
+        "staged": 148,
+        "exact": 148,
+        "oneRound": 148,
+        "extraBit": 148
+      }
+    },
+    {
+      "sheet": 523,
+      "tile": 123,
+      "component": "end-x",
+      "nativeLo": {
+        "production": 1,
+        "staged": 1,
+        "exact": 1,
+        "oneRound": 1,
+        "extraBit": 1
+      },
+      "nativeHi": {
+        "production": 177,
+        "staged": 177,
+        "exact": 177,
+        "oneRound": 1,
+        "extraBit": 1
+      }
+    },
+    {
+      "sheet": 525,
+      "tile": 29,
+      "component": "end-x",
+      "nativeLo": {
+        "production": 1,
+        "staged": 1,
+        "exact": 1,
+        "oneRound": 1,
+        "extraBit": 1
+      },
+      "nativeHi": {
+        "production": 165,
+        "staged": 165,
+        "exact": 165,
+        "oneRound": 1,
+        "extraBit": 1
+      }
+    },
+    {
+      "sheet": 515,
+      "tile": 24,
+      "component": "end-y",
+      "nativeLo": {
+        "production": 1,
+        "staged": 1,
+        "exact": 1,
+        "oneRound": 1,
+        "extraBit": 1
+      },
+      "nativeHi": {
+        "production": 176,
+        "staged": 176,
+        "exact": 176,
+        "oneRound": 176,
+        "extraBit": 176
+      }
+    },
+    {
+      "sheet": 515,
+      "tile": 37,
+      "component": "end-y",
+      "nativeLo": {
+        "production": 1,
+        "staged": 1,
+        "exact": 1,
+        "oneRound": 1,
+        "extraBit": 1
+      },
+      "nativeHi": {
+        "production": 53,
+        "staged": 53,
+        "exact": 53,
+        "oneRound": 53,
+        "extraBit": 0
+      }
+    },
+    {
+      "sheet": 515,
+      "tile": 235,
+      "component": "end-y",
+      "nativeLo": {
+        "production": 100,
+        "staged": 100,
+        "exact": 100,
+        "oneRound": 100,
+        "extraBit": 100
+      },
+      "nativeHi": {
+        "production": 1,
+        "staged": 1,
+        "exact": 1,
+        "oneRound": 1,
+        "extraBit": 1
+      }
+    },
+    {
+      "sheet": 517,
+      "tile": 238,
+      "component": "end-y",
+      "nativeLo": {
+        "production": 65,
+        "staged": 65,
+        "exact": 1,
+        "oneRound": 1,
+        "extraBit": 1
+      },
+      "nativeHi": {
+        "production": 1,
+        "staged": 1,
+        "exact": 66,
+        "oneRound": 66,
+        "extraBit": 1
+      }
+    },
+    {
+      "sheet": 519,
+      "tile": 227,
+      "component": "end-y",
+      "nativeLo": {
+        "production": 130,
+        "staged": 130,
+        "exact": 130,
+        "oneRound": 130,
+        "extraBit": 130
+      },
+      "nativeHi": {
+        "production": 1,
+        "staged": 1,
+        "exact": 1,
+        "oneRound": 1,
+        "extraBit": 1
+      }
+    },
+    {
+      "sheet": 521,
+      "tile": 170,
+      "component": "end-y",
+      "nativeLo": {
+        "production": 149,
+        "staged": 149,
+        "exact": 149,
+        "oneRound": 149,
+        "extraBit": 1
+      },
+      "nativeHi": {
+        "production": 1,
+        "staged": 1,
+        "exact": 1,
+        "oneRound": 1,
+        "extraBit": 1
+      }
+    },
+    {
+      "sheet": 523,
+      "tile": 123,
+      "component": "end-y",
+      "nativeLo": {
+        "production": 1,
+        "staged": 1,
+        "exact": 1,
+        "oneRound": 1,
+        "extraBit": 1
+      },
+      "nativeHi": {
+        "production": 177,
+        "staged": 177,
+        "exact": 177,
+        "oneRound": 177,
+        "extraBit": 177
+      }
+    },
+    {
+      "sheet": 525,
+      "tile": 29,
+      "component": "end-y",
+      "nativeLo": {
+        "production": 1,
+        "staged": 1,
+        "exact": 1,
+        "oneRound": 1,
+        "extraBit": 1
+      },
+      "nativeHi": {
+        "production": 165,
+        "staged": 165,
+        "exact": 165,
+        "oneRound": 0,
+        "extraBit": 0
+      }
+    }
+  ],
+  "fresh": {
+    "production": {
+      "rows": 2880,
+      "wrongAxis": 808,
+      "outliers": 1627,
+      "peak": 242
+    },
+    "staged": {
+      "rows": 2880,
+      "wrongAxis": 8,
+      "outliers": 32,
+      "peak": 242
+    },
+    "exact": {
+      "rows": 2880,
+      "wrongAxis": 77,
+      "outliers": 170,
+      "peak": 242
+    },
+    "oneRound": {
+      "rows": 2880,
+      "wrongAxis": 19,
+      "outliers": 54,
+      "peak": 242
+    },
+    "extraBit": {
+      "rows": 2880,
+      "wrongAxis": 12,
+      "outliers": 40,
+      "peak": 242
+    },
+    "betterAxis": {
+      "rows": 2880,
+      "wrongAxis": 0,
+      "outliers": 16,
+      "peak": 242
+    }
+  },
+  "firstFailures": {
+    "production": {
+      "sheet": 8,
+      "tile": 0,
+      "vertices": [
+        -0.9496497511863708,
+        0.9166905879974365,
+        -0.9655245542526245,
+        0.9421171545982361
+      ],
+      "peak": 116,
+      "alternatePeak": 1
+    },
+    "exact": {
+      "sheet": 9,
+      "tile": 22,
+      "vertices": [
+        -0.7494081258773804,
+        0.7563964128494263,
+        -0.7645278573036194,
+        0.7322134375572205
+      ],
+      "peak": 23,
+      "alternatePeak": 1
+    },
+    "staged": {
+      "sheet": 9,
+      "tile": 176,
+      "vertices": [
+        0.6514586210250854,
+        -0.3632715046405792,
+        0.6584652662277222,
+        -0.3520609438419342
+      ],
+      "peak": 31,
+      "alternatePeak": 1
+    },
+    "oneRound": {
+      "sheet": 10,
+      "tile": 221,
+      "vertices": [
+        -0.8478454947471619,
+        -0.842696487903595,
+        -0.830319881439209,
+        -0.8146554827690125
+      ],
+      "peak": 197,
+      "alternatePeak": 0
+    },
+    "extraBit": {
+      "sheet": 10,
+      "tile": 221,
+      "vertices": [
+        -0.8478454947471619,
+        -0.842696487903595,
+        -0.830319881439209,
+        -0.8146554827690125
+      ],
+      "peak": 197,
+      "alternatePeak": 0
+    }
+  }
+}
