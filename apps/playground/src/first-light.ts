@@ -774,7 +774,8 @@ export const showFirstLight = (
     const audioFailure = (error: unknown) => new TrackFailure({ message: detail(error) });
     const loadAudio = (file: File, side: "A" | "B" = "A") =>
       Effect.gen(function* () {
-        if (!/\.mp3$/i.test(file.name))
+        // The pickers offer MP3. The demo's synthesised tracks arrive as WAV.
+        if (!/\.(mp3|wav)$/i.test(file.name))
           return yield* Effect.fail(new TrackFailure({ message: "Choose an MP3 file" }));
         status.textContent = "Decoding " + file.name;
         const audio = yield* Effect.try({

@@ -1,0 +1,184 @@
+import { expect, it } from "vitest";
+import fc from "fast-check";
+import { estimateBpm } from "@widmo/audio";
+import {
+  demoBars,
+  demoCycle,
+  demoCycleBars,
+  demoFile,
+  demoSetup,
+  demoTempo,
+  synthesise,
+  wav,
+} from "./dj-demo";
+import type { DjAction, DjSide } from "./dj-controls";
+
+const sides = ["A", "B"] as const;
+
+it("synthesises the same whole number of bars every time, within full scale", () => {
+  for (const side of sides) {
+    const first = synthesise(side),
+      again = synthesise(side);
+    expect(first.left.length).toBe(Math.round((demoBars * 240 * 48000) / demoTempo[side]));
+    expect(first.right.length).toBe(first.left.length);
+    expect(again.left).toEqual(first.left);
+    let peak = 0,
+      apart = 0;
+    for (let i = 0; i < first.left.length; i++) {
+      peak = Math.max(peak, Math.abs(first.left[i]!), Math.abs(first.right[i]!));
+      apart = Math.max(apart, Math.abs(first.left[i]! - first.right[i]!));
+    }
+    expect(peak).toBeGreaterThan(0.5);
+    expect(peak).toBeLessThanOrEqual(1);
+    // The decks' visuals read both channels, so the two must differ.
+    expect(apart).toBeGreaterThan(0.05);
+  }
+});
+
+it("gives each deck a tempo the analyser finds, close enough for Match to align them", () => {
+  for (const side of sides)
+    expect(estimateBpm(synthesise(side).left, 48000)).toBeCloseTo(demoTempo[side], 1);
+  // Match refuses anything beyond the ±8% tempo fader.
+  expect(Math.abs(100 * (demoTempo.A / demoTempo.B - 1))).toBeLessThan(8);
+});
+
+it("wraps samples as 48 kHz 16-bit stereo WAV, clamping what exceeds full scale", () => {
+  fc.assert(
+    fc.property(
+      fc.array(
+        fc.tuple(
+          fc.float({ min: -2, max: 2, noNaN: true }),
+          fc.float({ min: -2, max: 2, noNaN: true }),
+        ),
+        {
+          minLength: 1,
+          maxLength: 64,
+        },
+      ),
+      (frames) => {
+        const bytes = wav(
+          Float32Array.from(frames, ([l]) => l),
+          Float32Array.from(frames, ([, r]) => r),
+        );
+        const view = new DataView(bytes.buffer);
+        const text = (at: number) => String.fromCharCode(...bytes.subarray(at, at + 4));
+        expect([text(0), text(8), text(12), text(36)]).toEqual(["RIFF", "WAVE", "fmt ", "data"]);
+        expect(bytes.length).toBe(44 + frames.length * 4);
+        expect(view.getUint32(4, true)).toBe(bytes.length - 8);
+        expect(view.getUint16(20, true)).toBe(1);
+        expect(view.getUint16(22, true)).toBe(2);
+        expect(view.getUint32(24, true)).toBe(48000);
+        expect(view.getUint32(28, true)).toBe(48000 * 4);
+        expect(view.getUint16(32, true)).toBe(4);
+        expect(view.getUint16(34, true)).toBe(16);
+        expect(view.getUint32(40, true)).toBe(frames.length * 4);
+        frames.forEach(([l, r], i) => {
+          const expected = (x: number) => Math.round(Math.max(-1, Math.min(1, x)) * 32767) + 0;
+          expect(view.getInt16(44 + i * 4, true)).toBe(expected(l));
+          expect(view.getInt16(46 + i * 4, true)).toBe(expected(r));
+        });
+      },
+    ),
+  );
+});
+
+it("names each demo track as a WAV file of its deck", async () => {
+  const file = demoFile("B");
+  expect(file.name).toMatch(/\.wav$/);
+  expect(file.name).toContain(String(demoTempo.B));
+  expect(file.name).not.toBe(demoFile("A").name);
+  expect(file.size).toBe(44 + synthesise("B").left.length * 4);
+});
+
+interface Desk {
+  crossfader: number;
+  playing: Record<DjSide, boolean>;
+  low: Record<DjSide, number>;
+  /** The bar at which each playing deck started. */
+  since: Record<DjSide, number>;
+  longest: number;
+}
+function apply(desk: Desk, bar: number, action: DjAction) {
+  if (action._tag === "Crossfade") desk.crossfader = action.value;
+  else if (action._tag === "Play") {
+    desk.playing[action.side] = !desk.playing[action.side];
+    desk.since[action.side] = bar;
+  } else if (action._tag === "Cue") {
+    if (desk.playing[action.side])
+      desk.longest = Math.max(desk.longest, bar - desk.since[action.side]);
+    desk.playing[action.side] = false;
+  } else if (action._tag === "Adjust" && action.control === "low")
+    desk.low[action.side] = action.value;
+}
+function afterSetup(): Desk {
+  const desk: Desk = {
+    crossfader: 0.7,
+    playing: { A: false, B: false },
+    low: { A: 3, B: 3 },
+    since: { A: 0, B: 0 },
+    longest: 0,
+  };
+  for (const action of demoSetup) apply(desk, 0, action);
+  return desk;
+}
+
+it("sets up deck A alone on air with deck B matched, silent in the bass and waiting", () => {
+  const desk = afterSetup();
+  expect(desk).toMatchObject({
+    crossfader: 0,
+    playing: { A: true, B: false },
+    low: { A: 0, B: -24 },
+  });
+  expect(demoSetup.findIndex((a) => a._tag === "MatchBpm" && a.side === "B")).toBeGreaterThan(-1);
+  // Match sets B's pitch, so A's must already be at rest.
+  expect(
+    demoSetup.findIndex((a) => a._tag === "Adjust" && a.side === "A" && a.control === "pitch"),
+  ).toBeLessThan(demoSetup.findIndex((a) => a._tag === "MatchBpm"));
+});
+
+it("runs in bar order and returns the desk to where the cycle began, so it can repeat", () => {
+  const cycle = demoCycle();
+  for (let i = 1; i < cycle.length; i++)
+    expect(cycle[i]!.bar).toBeGreaterThanOrEqual(cycle[i - 1]!.bar);
+  expect(cycle[0]!.bar).toBeGreaterThan(0);
+  expect(cycle.at(-1)!.bar).toBeLessThanOrEqual(demoCycleBars);
+  const desk = afterSetup();
+  const start = structuredClone({ ...desk, since: undefined, longest: undefined });
+  for (const step of cycle) apply(desk, step.bar, step.action);
+  expect({ ...desk, since: undefined, longest: undefined }).toEqual(start);
+});
+
+it("hands over to B and back, swapping the bass at the midpoint of each fade", () => {
+  const desk = afterSetup();
+  const seen: string[] = [];
+  let previous = desk.crossfader,
+    direction = 0;
+  for (const { bar, action } of demoCycle()) {
+    apply(desk, bar, action);
+    if (action._tag === "Crossfade") {
+      const turn = Math.sign(action.value - previous);
+      // One sweep each way, with no reversal inside a fade.
+      if (turn !== direction) seen.push(turn > 0 ? "to B" : "to A");
+      direction = turn;
+      previous = action.value;
+      expect(action.value).toBeGreaterThanOrEqual(0);
+      expect(action.value).toBeLessThanOrEqual(1);
+    }
+    if (action._tag === "Adjust") expect(desk.crossfader).toBeCloseTo(0.5, 10);
+    // Two kicks never sound together: at most one deck has its bass open.
+    expect(Number(desk.low.A === 0) + Number(desk.low.B === 0)).toBeLessThanOrEqual(1);
+    // A deck is only stopped once the crossfader has left it.
+    if (action._tag === "Cue") expect(desk.crossfader).toBe(action.side === "A" ? 1 : 0);
+    // A deck only starts while the crossfader is fully on the other.
+    if (action._tag === "Play") expect(desk.crossfader).toBe(action.side === "A" ? 1 : 0);
+  }
+  expect(seen).toEqual(["to B", "to A"]);
+});
+
+it("never asks a deck to play past the end of its track, over repeated cycles", () => {
+  const desk = afterSetup();
+  for (let lap = 0; lap < 3; lap++)
+    for (const step of demoCycle()) apply(desk, lap * demoCycleBars + step.bar, step.action);
+  expect(desk.longest).toBeGreaterThan(0);
+  expect(desk.longest).toBeLessThan(demoBars);
+});

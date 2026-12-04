@@ -1,4 +1,4 @@
-import { Cause, Effect, Exit, Scope, Semaphore } from "effect";
+import { Cause, Duration, Effect, Exit, FiberHandle, Scope, Semaphore } from "effect";
 import { BrowserHost } from "effect/ui/html";
 import type { DjMixer, Track } from "@widmo/audio";
 import {
@@ -9,8 +9,27 @@ import {
   type DjDeckProps,
   type DjDeskProps,
 } from "./dj-controls";
-import { PlayerMode } from "./player-mode";
+import { PlayerMode, type DemoState } from "./player-mode";
 import { openDjProgram } from "./dj-program";
+import { demoCycle, demoCycleBars, demoFile, demoSetup, demoTempo, demoTrackName } from "./dj-demo";
+import firstLight from "../../../verification/fixtures/first-light.milk?raw";
+import afterglow from "./demo/afterglow.milk?raw";
+
+const demoPresets = {
+  A: () => new File([firstLight], "First Light.milk"),
+  B: () => new File([afterglow], "Afterglow.milk"),
+};
+// Looking at the mix does not take the decks from the demo.
+const watching = new Set<DjAction["_tag"]>([
+  "EnterDisco",
+  "ExitDisco",
+  "ToggleDiscoControls",
+  "Fullscreen",
+  "Headphones",
+  "CueMix",
+  "CueLevel",
+  "Pfl",
+]);
 
 type DeckMedia = Pick<DjDeckProps, "track" | "duration" | "bpm" | "lowWave" | "highWave">;
 export const mountDj = (api: {
@@ -330,10 +349,25 @@ export const mountDj = (api: {
       }
       refresh();
     }
+    const demoRun = yield* FiberHandle.make<void>();
+    let demo: DemoState = "idle";
+    function setDemo(next: DemoState) {
+      demo = next;
+      nav.setProps({ mode, demo });
+    }
+    function stopDemo(report: string) {
+      if (demo === "idle") return;
+      Effect.runFork(FiberHandle.clear(demoRun));
+      setDemo("idle");
+      api.status(report);
+    }
     const deskMount = yield* Effect.cached(
-      BrowserHost.mountEffect(DjControls, state, desk, { onEmit: action }).pipe(
-        Scope.provide(scope),
-      ),
+      BrowserHost.mountEffect(DjControls, state, desk, {
+        onEmit: (a) => {
+          if (!watching.has(a._tag)) stopDemo("Demo stopped · the decks are yours");
+          action(a);
+        },
+      }).pipe(Scope.provide(scope)),
     );
     const releaseHands = () => {
       for (const side of ["A", "B"] as const) {
@@ -352,7 +386,7 @@ export const mountDj = (api: {
       }
       mode = next;
       main.dataset.view = mode;
-      nav.setProps({ mode });
+      nav.setProps({ mode, demo });
       if (program) {
         if (next === "DJ") program.resume();
         const slot = document.querySelector(
@@ -442,10 +476,15 @@ export const mountDj = (api: {
     const initialize = lock.withPermit(prepareProgram());
     const nav = yield* BrowserHost.mountEffect(
       PlayerMode,
-      { mode },
+      { mode, demo },
       document.querySelector("#view-controls")!,
       {
-        onEmit: ({ mode: next }) => {
+        onEmit: (event) => {
+          if (event._tag === "Demo") {
+            toggleDemo();
+            return;
+          }
+          const next = event.mode;
           requested = next;
           if (next === "Player" || program) {
             switchView(next);
@@ -465,6 +504,58 @@ export const mountDj = (api: {
         },
       },
     );
+    const demoLoaded = (side: DjSide) =>
+      api.track(side) !== undefined && api.media(side).track === demoTrackName(side);
+    const runDemo = Effect.fn("DJ.runDemo")(function* () {
+      api.status("Preparing the demo");
+      yield* initialize;
+      requested = "DJ";
+      switchView("DJ");
+      // Synthesis holds the page for a moment. Let "Loading demo…" paint first.
+      yield* Effect.sleep(Duration.millis(50));
+      for (const side of ["A", "B"] as const)
+        if (!demoLoaded(side)) api.loadTrack(side, demoFile(side));
+      yield* Effect.promise(() =>
+        Promise.all((["A", "B"] as const).map((side) => api.loadPreset(side, demoPresets[side]()))),
+      );
+      for (let waited = 0; !(demoLoaded("A") && demoLoaded("B")); waited += 100) {
+        if (waited >= 30_000)
+          return yield* Effect.fail({ message: "The demo tracks did not load" });
+        yield* Effect.sleep(Duration.millis(100));
+      }
+      for (const step of demoSetup) action(step);
+      setDemo("running");
+      api.status("Demo playing · touch any deck control to take over");
+      const barMs = 240_000 / demoTempo.A;
+      const cycle = demoCycle();
+      for (let origin = performance.now(); ; origin += demoCycleBars * barMs)
+        for (const step of cycle) {
+          const wait = origin + step.bar * barMs - performance.now();
+          if (wait > 0) yield* Effect.sleep(Duration.millis(wait));
+          action(step.action);
+        }
+    });
+    function demoFailed(cause: Cause.Cause<{ message: string }>) {
+      if (Cause.hasInterruptsOnly(cause)) return;
+      setDemo("idle");
+      api.status("Demo failed · " + Cause.pretty(cause));
+    }
+    const playDemo = runDemo().pipe(
+      Effect.catchCause((cause) => Effect.sync(() => demoFailed(cause))),
+    );
+    function toggleDemo() {
+      if (demo !== "idle") {
+        stopDemo("Demo stopped");
+        // Leave a desk that sounds whole when the user loads a track of their own.
+        for (const side of ["A", "B"] as const) {
+          if (api.track(side)?.playing()) action({ _tag: "Play", side });
+          action({ _tag: "Adjust", side, control: "low", value: 0 });
+        }
+        return;
+      }
+      setDemo("loading");
+      Effect.runFork(FiberHandle.run(demoRun, playDemo));
+    }
     return {
       get enabled() {
         return engaged;

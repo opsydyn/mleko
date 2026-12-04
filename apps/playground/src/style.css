@@ -60,6 +60,7 @@ header span,
 }
 #view-controls div {
   display: flex;
+  gap: 3px;
   padding: 3px;
   border: 1px solid #494e50;
   border-radius: 7px;
@@ -75,6 +76,16 @@ header span,
 #view-controls button[aria-pressed="true"] {
   background: #393f42;
   color: #fff;
+}
+#view-controls #demo {
+  background: #f4cc56;
+  color: #16181a;
+}
+#view-controls #demo[data-demo="loading"] {
+  opacity: 0.7;
+}
+#view-controls #demo[data-demo="running"] {
+  background: #ff6265;
 }
 #dj-desk,
 #dj-player-output {
