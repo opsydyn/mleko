@@ -1,0 +1,20 @@
+--- a/packages/widmo/src/eel.ts
++++ b/packages/widmo/src/eel.ts
+@@ -95,7 +95,7 @@
+       take(")");
+       if (!Object.hasOwn(binary, token)) throw new Error("Unsupported equation function " + token);
+       // The pinned native evaluator reports unordered operands as below in either order.
+-      if (preserveNaN && token === "below") return (s) => Number(!(a(s) >= b(s)));
++      if (preserveNaN && token === "below") return (s) => { const x=a(s), y=b(s); if(Number.isNaN(x)||Number.isNaN(y)) (globalThis as any).onPixelNaN?.("below"); return Number(!(x>=y)); };
+       const f = binary[token as keyof typeof binary];
+       return (s) => f(a(s), b(s));
+     }
+@@ -145,7 +145,7 @@
+     if (at !== tokens.length) throw new Error("Unexpected equation token " + tokens[at]);
+     const name = match[1]!;
+     return (s: Registers) => {
+-      const n = read(s);
++      const n = read(s); if(preserveNaN && Number.isNaN(n)) (globalThis as any).onPixelNaN?.(name);
+       // Native per-pixel registers can carry a domain error into a later warp assignment.
+       s[name] = Number.isFinite(n) || (preserveNaN && Number.isNaN(n)) ? n : 0;
+     };

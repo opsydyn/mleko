@@ -1238,3 +1238,26 @@ test("places spiro dots in the native cells on both sides of a pixel boundary", 
     ]);
   }
 });
+
+test("matches native feedback where the warp equation leaves the real domain", async ({ page }) => {
+  await page.addInitScript(observeGpu);
+  await page.goto("/?probe&clock=manual");
+  await expect(page.getByRole("status")).toHaveText("Ready");
+  await page.addStyleTag({
+    content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}",
+  });
+  await page
+    .getByLabel("MilkDrop preset")
+    .setInputFiles(
+      new URL("../../../verification/fixtures/warp-nan.milk", import.meta.url).pathname,
+    );
+  await expect(page.getByRole("status")).toHaveText("Loaded warp-nan.milk");
+  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  await page.evaluate(() => {
+    while (window.widmoGraph.stats().tick < 60) window.widmoGraph.step();
+  });
+  const { data, width } = PNG.sync.read(await page.locator("canvas").screenshot());
+  expect([220, 228, 236, 245, 260].map((x) => data[4 * (200 * width + x)])).toEqual([
+    0, 0, 255, 255, 0,
+  ]);
+});

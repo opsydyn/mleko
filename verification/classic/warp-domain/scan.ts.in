@@ -1,0 +1,28 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { importMilk } from "../../../packages/widmo/src/import-milk";
+
+const [pack, ledger] = process.argv.slice(2);
+const affected = [];
+let programs = 0;
+for (const row of JSON.parse(readFileSync(ledger, "utf8")).rows) {
+  if (row.import !== "graph") continue;
+  const bytes = readFileSync(join(pack, row.name));
+  if (createHash("sha256").update(bytes).digest("hex") !== row.sha256) throw Error(row.name);
+  const source = bytes.toString("utf8");
+  if (!/^\s*per_pixel_\d+\s*=/im.test(source)) continue;
+  const { input } = importMilk(source).scene!;
+  const storage = new Float32Array(input.storageFloats);
+  const uniforms = new Float32Array(4);
+  let register: string | undefined;
+  globalThis.onPixelNaN = (name: string) => { register ??= name; };
+  programs++;
+  for (let tick = 0; tick < 120; tick++) {
+    input.fill(tick, 640, 400, uniforms, storage);
+    if (register === undefined) continue;
+    affected.push({ name: row.name, sha256: row.sha256, frame: tick + 1, register });
+    break;
+  }
+}
+console.log(JSON.stringify({ programs, affected }, null, 2));

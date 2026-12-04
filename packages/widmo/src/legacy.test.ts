@@ -823,3 +823,35 @@ it("retains the filtered PCM tail for shifted spiro samples until reset", () => 
   wave.reset();
   expect(draw()).toBe(0);
 });
+
+it("carries native NaN translations through intermediate per-pixel assignments", () => {
+  const source = readFileSync(
+    new URL("../../../verification/fixtures/warp-nan.milk", import.meta.url),
+    "utf8",
+  );
+  const { input } = programmableMilk(source);
+  const storage = new Float32Array(input.storageFloats);
+  input.fill(0, 640, 400, new Float32Array(4), storage);
+  const dx = (x: number) => storage[warpVertexStart + (12 * 33 + x) * warpVertexStride + 11];
+  expect(dx(8)).toBeNaN();
+  expect(dx(16)).toBe(0);
+  expect(dx(24)).toBe(0.125);
+});
+
+it("uses native unordered below and above results in per-pixel clamps", () => {
+  const state = {};
+  compileEquations(
+    "t=pow(-1,0.5);left=below(t,1);right=below(1,t);both=below(t,t);same=below(1,1);high=above(t,1);rev=above(1,t);clamp=if(below(t,0.01),0.01,t);",
+    undefined,
+    true,
+  )(state);
+  expect(state).toMatchObject({
+    left: 1,
+    right: 1,
+    both: 1,
+    same: 0,
+    high: 0,
+    rev: 0,
+    clamp: 0.01,
+  });
+});

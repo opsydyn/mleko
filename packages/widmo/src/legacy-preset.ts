@@ -127,7 +127,7 @@ export function legacyPreset(source: string) {
           )
             throw new Error("Unsupported animated parameter " + name);
         }
-        return Object.assign(compileEquations(code, random.next), { writes });
+        return Object.assign(compileEquations(code, random.next, key === "per_pixel"), { writes });
       } catch (e) {
         throw new Error(key + ": " + String(e));
       }

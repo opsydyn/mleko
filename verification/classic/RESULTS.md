@@ -1,6 +1,8 @@
 # Original MilkDrop preset compatibility
 
-Matching projectM’s built-in waveform point coverage and retaining its filtered PCM tail brought seven more originals within tolerance. All 120 consecutive frames passed for *Snapshot Of Space*. Across 189 originals, 13 checkpoints gained a pass and zero lost one. **426 match, 59 diverge and 67 fail import.** [Draw controls and ordinary replay](spiro-point-cells/RESULTS.md) · [Current corpus ledger](spiro-point-cells/corpus.json)
+Per-pixel domain errors and native unordered comparisons brought five originals within tolerance. Across 17 replays, ten checkpoints gained a pass and zero lost one. **431 match, 54 diverge and 67 fail import.** [Warp and clamp evidence](warp-domain/RESULTS.md) · [Current corpus ledger](warp-domain/corpus.json)
+
+Matching projectM’s built-in waveform point coverage and retaining its filtered PCM tail brought seven more originals within tolerance. All 120 consecutive frames passed for *Snapshot Of Space*. Across 189 originals, 13 checkpoints gained a pass and zero lost one. **426 match, 59 diverge and 67 fail import.** [Draw controls and ordinary replay](spiro-point-cells/RESULTS.md) · [Waveform corpus ledger](spiro-point-cells/corpus.json)
 
 Textured shapes now sample feedback with projectM’s per-instance filter and address modes. At all five checkpoints, 22 more originals match. Across 162 replays, 77 checkpoints gained a pass and every previous pass held. **419 match, 66 diverge and 67 fail import.** [Frame-by-frame controls and fixtures](shape-sampler/RESULTS.md) · [Textured shape ledger](shape-sampler/corpus.json)
 

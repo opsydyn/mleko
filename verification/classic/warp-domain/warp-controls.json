@@ -1,0 +1,105 @@
+[
+  {
+    "name": "Krash & Rovastar - Cerebral Demons - Phat + Eo.S. Stars Remix",
+    "sha256": "9046a500f4bbded585a084b7e5df0e475d694b859f83fc3804d5af4af244b2e6",
+    "frame": 60,
+    "peaks": {
+      "zoom": 0,
+      "zoomExponentPower": 0,
+      "centerX": 0,
+      "centerY": 0,
+      "inverseStretchX": 0,
+      "inverseStretchY": 0,
+      "warpAmplitude": 0,
+      "rotationCosine": 0,
+      "rotationSine": 2.2351741790771484e-08,
+      "translationX": 9.313225746154785e-09,
+      "translationY": 7.450580596923828e-09,
+      "translationX:true:false": 37,
+      "translationY:true:false": 37
+    },
+    "priorOwnUV": {
+      "mae": 2.7623151041666665,
+      "out": 7704,
+      "alpha": 7862
+    },
+    "nativeUV": {
+      "mae": 3.3854166666666665e-05,
+      "out": 0,
+      "alpha": 6
+    },
+    "correctedOwnUV": {
+      "mae": 6.901041666666667e-05,
+      "out": 0,
+      "alpha": 14
+    }
+  },
+  {
+    "name": "Rovastar - 3am Somewhere",
+    "sha256": "ad846b3ff8ec83ccc555cd814b6cf94ff051aa72f5100af2869f16a0efd18507",
+    "frame": 60,
+    "peaks": {
+      "zoom": 0,
+      "zoomExponentPower": 0,
+      "centerX": 0,
+      "centerY": 0,
+      "inverseStretchX": 0,
+      "inverseStretchY": 0,
+      "warpAmplitude": 0,
+      "rotationCosine": 1.1920928955078125e-07,
+      "rotationSine": 1.1920928955078125e-07,
+      "translationX": 1.862645149230957e-09,
+      "translationY": 1.862645149230957e-09,
+      "translationX:true:false": 15,
+      "translationY:true:false": 15
+    },
+    "priorOwnUV": {
+      "mae": 0.48174348958333335,
+      "out": 2415,
+      "alpha": 4430
+    },
+    "nativeUV": {
+      "mae": 2.34375e-05,
+      "out": 0,
+      "alpha": 13
+    },
+    "correctedOwnUV": {
+      "mae": 0.00018359375,
+      "out": 0,
+      "alpha": 89
+    }
+  },
+  {
+    "name": "martin - girlie affairs",
+    "sha256": "323e1fca1795c6d49f147ff42d4f1a7dde829bc1ca4e6f9012cfb78fdc677c3d",
+    "frame": 60,
+    "peaks": {
+      "zoom": 0,
+      "zoomExponentPower": 0,
+      "centerX": 0,
+      "centerY": 0,
+      "inverseStretchX": 0,
+      "inverseStretchY": 0,
+      "warpAmplitude": 0,
+      "rotationCosine": 0,
+      "rotationSine": 0,
+      "translationX": 0,
+      "translationY": 0
+    },
+    "priorOwnUV": {
+      "mae": 5.078125e-05,
+      "out": 0,
+      "alpha": 0
+    },
+    "nativeUV": {
+      "mae": 5.078125e-05,
+      "out": 0,
+      "alpha": 0
+    },
+    "correctedOwnUV": {
+      "mae": 5.078125e-05,
+      "out": 0,
+      "alpha": 0
+    }
+  }
+]

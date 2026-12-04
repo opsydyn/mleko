@@ -37,7 +37,7 @@ const binary = {
   below: (a: number, b: number) => Number(a < b),
   equal: (a: number, b: number) => Number(Math.abs(a - b) < 1e-300),
 };
-export function compileEquations(source: string, random = eelRandom().next) {
+export function compileEquations(source: string, random = eelRandom().next, preserveNaN = false) {
   const statements = source
     .replace(/\/\/[^\n]*/g, "")
     .split(";")
@@ -94,6 +94,8 @@ export function compileEquations(source: string, random = eelRandom().next) {
       }
       take(")");
       if (!Object.hasOwn(binary, token)) throw new Error("Unsupported equation function " + token);
+      // The pinned native evaluator reports unordered operands as below in either order.
+      if (preserveNaN && token === "below") return (s) => Number(!(a(s) >= b(s)));
       const f = binary[token as keyof typeof binary];
       return (s) => f(a(s), b(s));
     }
@@ -144,7 +146,8 @@ export function compileEquations(source: string, random = eelRandom().next) {
     const name = match[1]!;
     return (s: Registers) => {
       const n = read(s);
-      s[name] = Number.isFinite(n) ? n : 0;
+      // Native per-pixel registers can carry a domain error into a later warp assignment.
+      s[name] = Number.isFinite(n) || (preserveNaN && Number.isNaN(n)) ? n : 0;
     };
   });
   return (s: Registers) => {
