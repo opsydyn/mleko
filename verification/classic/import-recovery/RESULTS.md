@@ -27,6 +27,8 @@ Load any generated .milk file through the playground's existing picker or drop t
 
 Selecting or dropping an audited original now offers **Load repaired copy**. The active visual continues until the user accepts. Starover's button reads **Load repaired copy (experimental)** and its loaded name retains that distinction. Recognition uses the SHA-256 of the actual file bytes. A different selection clears the previous offer. Each repair is an in-memory copy.
 
+On the integrated playground build, all 22 file-and-entry-point combinations passed. Every one of their 110 checkpoint measurements exactly reproduced the [previously recorded metrics](replay.json) for loading the repaired files directly. The copy generator also reproduced all eleven audited SHA-256 digests. Three further browser checks passed: a filename impostor, replacement of a pending offer by a one-byte edit, and accepting a repair on DJ deck B after its program was ready.
+
 The UI test exercises both entry points independently for each original and compares frames 1, 30, 60, 90 and 120 with the native captures of the corresponding repaired file. To reproduce, use the reference manifest printed by the native capture above.
 
 ```sh

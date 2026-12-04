@@ -73,7 +73,10 @@ it.effect("offers a keyboard-accessible repair only while a copy is available", 
   Effect.gen(function* () {
     const page = document.createElement("div");
     const events: string[] = [];
-    const props = { triangle: false, acceptsPresets: true };
+    const props: { triangle: boolean; acceptsPresets: boolean; repairLabel?: string } = {
+      triangle: false,
+      acceptsPresets: true,
+    };
     const shell = yield* BrowserHost.mountEffect(Shell, props, page, {
       onEmit: (event) => {
         events.push(event._tag);
