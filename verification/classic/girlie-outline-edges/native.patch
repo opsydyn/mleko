@@ -1,0 +1,47 @@
+--- a/src/libprojectM/MilkdropPreset/MilkdropPreset.cpp
++++ b/src/libprojectM/MilkdropPreset/MilkdropPreset.cpp
+@@ -83,6 +83,8 @@
+ }
+ 
+ static bool captureFirstShape = false;
++bool studyOutline() { return captureFirstShape && std::getenv("GIRLIE_EDGES"); }
++void captureEdge(int i) { captureOrb("edge-" + std::to_string(i)); }
+ void captureShapeFill() { if (captureFirstShape) captureOrb("shape-fill"); }
+ 
+ namespace libprojectM {
+--- a/src/libprojectM/MilkdropPreset/CustomShape.cpp
++++ b/src/libprojectM/MilkdropPreset/CustomShape.cpp
+@@ -10,6 +10,8 @@
+ #include <vector>
+ 
+ extern void captureShapeFill();
++extern bool studyOutline();
++extern void captureEdge(int);
+ 
+ namespace libprojectM {
+ namespace MilkdropPreset {
+@@ -337,7 +339,23 @@
+                 }
+ 
+                 glBufferSubData(GL_ARRAY_BUFFER, 0, static_cast<GLsizei>(sizeof(Point) * sides), points.data());
+-                glDrawArrays(GL_LINE_LOOP, 0, sides);
++                if (studyOutline()) {
++                    if (sides != 6 || iterations != 1) std::abort();
++                    GLfloat color[4]; glGetVertexAttribfv(1,GL_CURRENT_VERTEX_ATTRIB,color);
++                    auto file=std::fopen((std::string(std::getenv("WIDMO_ORB_DRAWS"))+"/vertices.txt").c_str(),"w");
++                    if (!file) std::abort();
++                    for (const auto& p:points) std::fprintf(file,"%.9g %.9g %.9g %.9g %.9g %.9g\n",p.x,-p.y,color[0],color[1],color[2],color[3]);
++                    std::fclose(file);
++                    for (int edge=0;edge<sides;edge++) {
++                        ShapeVertex pair[2]={points[edge],points[(edge+1)%sides]};
++                        glBufferSubData(GL_ARRAY_BUFFER,0,sizeof(pair),pair);
++                        if (std::getenv("GIRLIE_COVERAGE")) {
++                            glDisable(GL_BLEND);glClearColor(0,0,0,0);glClear(GL_COLOR_BUFFER_BIT);
++                        }
++                        glDrawArrays(GL_LINES,0,2);captureEdge(edge);
++                    }
++                    glEnable(GL_BLEND);
++                } else glDrawArrays(GL_LINE_LOOP, 0, sides);
+             }
+         }
+     }

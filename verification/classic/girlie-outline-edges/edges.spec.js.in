@@ -1,0 +1,166 @@
+import { test, expect } from "@playwright/test";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { importMilk } from "../../../packages/widmo/src/import-milk";
+import { outlineStage } from "../../../packages/widmo/src/legacy-gpu";
+const root = process.env.EDGE_ROOT;
+const read = (mode, name) => readFileSync(join(root, mode, name));
+const points = [
+  [344, 178],
+  [349, 183],
+  [335, 187],
+  [340, 191],
+];
+test("traces six ordered shape edges", async ({ page }) => {
+  const vertices = read("blended", "vertices.txt")
+    .toString()
+    .trim()
+    .split("\n")
+    .map((row) => row.split(" ").map(Number));
+  const native = vertices.flatMap((row, i) => [...row, ...vertices[(i + 1) % 6]]);
+  const { scene } = importMilk(readFileSync(process.env.EDGE_PRESET, "utf8"));
+  const { input } = scene,
+    storage = new Float32Array(input.storageFloats);
+  for (let tick = 0; tick < 30; tick++) input.fill(tick, 640, 400, new Float32Array(4), storage);
+  const stage = scene.stages.find(
+    (s) => s.code.includes("struct Edge") && s.code.includes("gradient"),
+  );
+  const start = Number(/let k=(\d+)u/.exec(stage.code)[1]);
+  const own = [...storage.slice(start, start + 72)];
+  expect(storage[32]).toBe(1);
+  const src = outlineStage(40, 6, false).code;
+  const result = { vertices, own, samples: {} };
+  await page.goto("/");
+  for (const model of ["own", "native", "edge4vertical", "horizontal", "vertical"]) {
+    const code =
+      model === "horizontal" || model === "vertical"
+        ? src.replace("abs(delta.x)>=abs(delta.y)", model === "horizontal" ? "true" : "false")
+        : model === "edge4vertical"
+          ? src.replace("abs(delta.x)>=abs(delta.y)", "(id/6u != 4u && abs(delta.x)>=abs(delta.y))")
+          : src;
+    for (const mode of ["blended", "coverage"]) {
+      const samples = await page.evaluate(
+        async ({ code, lines, mode, fill, points, expected }) => {
+          const adapter = await navigator.gpu.requestAdapter();
+          if (!adapter || adapter.info.isFallbackAdapter) throw Error("hardware required");
+          const d = await adapter.requestDevice();
+          const module = d.createShaderModule({ code });
+          const blend = { srcFactor: "src-alpha", dstFactor: "one-minus-src-alpha" };
+          const pipe = await d.createRenderPipelineAsync({
+            layout: "auto",
+            vertex: { module },
+            fragment: {
+              module,
+              targets: [
+                {
+                  format: "rgba8unorm",
+                  ...(mode === "blended" ? { blend: { color: blend, alpha: blend } } : {}),
+                },
+              ],
+            },
+          });
+          const buffer = (arr, usage) => {
+            const b = d.createBuffer({
+              size: arr.byteLength,
+              usage: usage | GPUBufferUsage.COPY_DST,
+            });
+            d.queue.writeBuffer(b, 0, arr);
+            return b;
+          };
+          const data = new Float32Array(112);
+          data[32] = 1;
+          data.set(lines, 40);
+          const group = d.createBindGroup({
+            layout: pipe.getBindGroupLayout(0),
+            entries: [
+              {
+                binding: 0,
+                resource: {
+                  buffer: buffer(new Float32Array([640, 400, 0, 0]), GPUBufferUsage.UNIFORM),
+                },
+              },
+              { binding: 3, resource: { buffer: buffer(data, GPUBufferUsage.STORAGE) } },
+            ],
+          });
+          const tex = d.createTexture({
+            size: [640, 400],
+            format: "rgba8unorm",
+            usage:
+              GPUTextureUsage.COPY_SRC |
+              GPUTextureUsage.COPY_DST |
+              GPUTextureUsage.RENDER_ATTACHMENT,
+          });
+          d.queue.writeTexture(
+            { texture: tex },
+            Uint8Array.from(atob(fill), (c) => c.charCodeAt(0)),
+            { bytesPerRow: 2560 },
+            [640, 400],
+          );
+          const rows = [];
+          for (let i = 0; i < 6; i++) {
+            const enc = d.createCommandEncoder(),
+              pass = enc.beginRenderPass({
+                colorAttachments: [
+                  {
+                    view: tex.createView(),
+                    loadOp: mode === "coverage" ? "clear" : "load",
+                    clearValue: [0, 0, 0, 0],
+                    storeOp: "store",
+                  },
+                ],
+              });
+            pass.setPipeline(pipe);
+            pass.setBindGroup(0, group);
+            pass.draw(6, 1, i * 6);
+            pass.end();
+            const b = d.createBuffer({
+              size: 1024000,
+              usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+            });
+            enc.copyTextureToBuffer({ texture: tex }, { buffer: b, bytesPerRow: 2560 }, [640, 400]);
+            d.queue.submit([enc.finish()]);
+            await b.mapAsync(GPUMapMode.READ);
+            const bytes = new Uint8Array(b.getMappedRange());
+            let over16 = 0,
+              max = 0;
+            if (i === 5 && mode === "blended") {
+              const ref = Uint8Array.from(atob(expected), (c) => c.charCodeAt(0));
+              for (let k = 0; k < bytes.length; k += 4) {
+                const diff = Math.max(...[0, 1, 2].map((c) => Math.abs(bytes[k + c] - ref[k + c])));
+                max = Math.max(max, diff);
+                if (diff > 16) over16++;
+              }
+            }
+            rows.push({
+              ...(i === 5 && mode === "blended" ? { over16, max } : {}),
+              pixels: points.map(([x, y]) => [
+                ...bytes.slice((640 * y + x) * 4, (640 * y + x) * 4 + 4),
+              ]),
+              digest: Array.from(
+                new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
+                (x) => x.toString(16).padStart(2, "0"),
+              ).join(""),
+            });
+            b.unmap();
+            b.destroy();
+          }
+          d.destroy();
+          return rows;
+        },
+        {
+          code,
+          lines: model === "own" ? own : native,
+          mode,
+          fill: read("blended", "shape-fill.rgba").toString("base64"),
+          points,
+          expected: read("blended", "edge-5.rgba").toString("base64"),
+        },
+      );
+      result.samples[model + "-" + mode] = samples;
+    }
+  }
+  expect(result.samples["own-blended"][5].over16).toBe(4);
+  expect(result.samples["native-blended"][5].over16).toBe(2);
+  expect(result.samples["edge4vertical-blended"][5].max).toBe(1);
+  writeFileSync(join(root, "web.json"), JSON.stringify(result));
+});
