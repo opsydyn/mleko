@@ -1,0 +1,19 @@
+--- a/src/libprojectM/MilkdropPreset/MilkdropPreset.cpp
++++ b/src/libprojectM/MilkdropPreset/MilkdropPreset.cpp
+@@ -56,6 +56,16 @@
+     glReadPixels(0,0,640,400,GL_RGBA,GL_UNSIGNED_BYTE,bytes.data());
+     glReadBuffer(buffer);
+     glBindFramebuffer(GL_READ_FRAMEBUFFER,read);
++    if (name.rfind("sheet-", 0) == 0) {
++        // Top-left tile (64,320) in the 640 x 400 attachment.
++        auto path = std::string(dir) + "/" + name + ".rgba";
++        FILE* out = std::fopen(path.c_str(), "wb");
++        if (!out) std::abort();
++        for (int y = 320; y < 352; ++y)
++            if (std::fwrite(bytes.data() + ((399-y)*640+64)*4, 4, 32, out) != 32) std::abort();
++        if (std::fclose(out)) std::abort();
++        return;
++    }
+     if(std::getenv("MQ_ONSET")) {
+         int count=0;
+         for(size_t i=0;i<bytes.size();i+=4) if(bytes[i]||bytes[i+1]||bytes[i+2])count++;
