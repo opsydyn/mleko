@@ -86,6 +86,9 @@ const { story } = Astro.props;
             <tr><th scope="row">Flick and release</th><td>Coasts to a stop. Grabbing it again stops it at once.</td></tr>
             <tr><th scope="row"><kbd>↑</kbd> <kbd>→</kbd> / <kbd>↓</kbd> <kbd>←</kbd></th><td>One step clockwise or back. With <kbd>Shift</kbd>, a tenth of a step.</td></tr>
             <tr><th scope="row"><kbd>Page Up</kbd> / <kbd>Page Down</kbd></th><td>An eighth of a turn.</td></tr>
+            <tr><th scope="row"><code>ring</code></th><td><code>Segment</code> is the wheel's own marker. <code>Needle</code> is a fine one for a track's position. <code>Halo</code> lights the whole rim, brighter while <code>lit</code>, with a notch for the position.</td></tr>
+            <tr><th scope="row"><code>surface</code></th><td><code>Machined</code> grooves, or a <code>Turntable</code>'s silver platter with a strobe band and the <code>valueText</code> shown at the spindle.</td></tr>
+            <tr><th scope="row"><code>turns</code></th><td>A track's position in turns. The rim's light follows it, and so does a turntable's platter unless motion is reduced.</td></tr>
           </>
         ) : (
           <>

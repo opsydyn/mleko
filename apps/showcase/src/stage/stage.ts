@@ -264,7 +264,21 @@ const sizes = {
   Knob: Style.make({ width: "220px" }),
   Vertical: Style.make({ width: "56px" }),
   Horizontal: Style.make({ height: "56px" }),
-  Jog: Style.make({ width: "min(260px, 100%)" }),
+  // Four wheels abreast where there is room, each with its name beneath.
+  Jog: Style.make({
+    display: "grid",
+    gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))",
+    gap: "28px 24px",
+    width: "min(760px, 100%)",
+  }),
+  JogLook: Style.make({
+    display: "grid",
+    justifyItems: "center",
+    gap: "12px",
+    margin: "0",
+    fontSize: "12px",
+    color: dim,
+  }),
   // Room above for the cover to swing up into.
   Kill: Style.make({ width: "120px", marginTop: "70px" }),
   Jack: Style.make({ width: "96px" }),
@@ -715,15 +729,49 @@ const padsStage = (h: H, { model }: Scene) =>
     ),
   );
 
-const jogStage = (h: H, { story, valueText }: Scene) =>
+// The wheel's looks. All four turn as one, so the rim's light and the turntable's platter
+// can be seen following the same position the classic wheel reports.
+const jogLooks = [
+  { name: "Segment", ring: "Segment", surface: "Machined", follows: false },
+  { name: "Needle", ring: "Needle", surface: "Machined", follows: true },
+  { name: "Halo", ring: "Halo", surface: "Machined", follows: true },
+  { name: "Turntable", ring: "Halo", surface: "Turntable", follows: true },
+] as const;
+const readingOf = (surface: "Machined" | "Turntable", valueText: string) =>
+  Match.value(surface).pipe(
+    Match.when("Turntable", () => valueText.replace(/ .*$/, "")),
+    Match.orElse(() => valueText),
+  );
+// The classic wheel is its hand's alone. The others are told where the track is.
+const followed = (follows: boolean, turns: number) =>
+  Bool.match(follows, { onTrue: () => ({ turns }), onFalse: () => ({}) });
+const jogStage = (h: H, { story, model, valueText }: Scene) =>
   h.div.pipe(css(sizes.Jog)).children(
-    JogWheel(h, {
-      props: { label: story.label, valueText },
-      onEmit: {
-        Turned: ({ turns }) => Message.Turned({ turns }),
-        Held: ({ held }) => Message.Held({ held }),
-      },
-    }),
+    jogLooks.map((look) =>
+      h.figure
+        .key(look.name)
+        .pipe(css(sizes.JogLook))
+        .children(
+          JogWheel(h, {
+            key: look.name,
+            props: {
+              label: `${story.label}, ${look.name.toLowerCase()}`,
+              // The turntable shows its reading under glass, where only the number fits.
+              valueText: readingOf(look.surface, valueText),
+              ring: look.ring,
+              surface: look.surface,
+              // A halo is alight while a hand is on any of the wheels.
+              lit: model.held,
+              ...followed(look.follows, model.value),
+            },
+            onEmit: {
+              Turned: ({ turns }) => Message.Turned({ turns }),
+              Held: ({ held }) => Message.Held({ held }),
+            },
+          }),
+          h.figcaption(look.name),
+        ),
+    ),
   );
 
 const knobStage = (h: H, scene: Scene) =>

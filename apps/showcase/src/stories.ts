@@ -146,7 +146,7 @@ export const stories: ReadonlyArray<Story> = [
     slug: "jog",
     title: "Jog wheel",
     summary:
-      "An endless platter. Drag it round its centre and it follows your hand; flick it and it coasts to a stop; put a hand back on it and it stops dead. It reports turns, not a value.",
+      "An endless platter. Drag it round its centre and it follows your hand; flick it and it coasts to a stop; put a hand back on it and it stops dead. It reports turns, not a value. Its rim can show a segment, a needle or a halo, and its face can be machined or a turntable's silver platter, either following a track's position when given one.",
     control: "Jog",
     label: "Deck A jog",
     min: 0,
@@ -157,7 +157,15 @@ export const stories: ReadonlyArray<Story> = [
     length: 0,
     unit: "turns",
     usage: `JogWheel(h, {
-  props: { label: "Deck A jog", valueText: "1:23.4" },
+  props: {
+    label: "Deck A jog",
+    valueText: "1:23.4",
+    // All optional. A machined platter with a segment of light unless given.
+    ring: "Halo", // "Segment" | "Needle" | "Halo"
+    surface: "Turntable", // "Machined" | "Turntable"
+    turns: model.position / 1.8, // the track's position, at 33⅓ rpm
+    lit: model.playing,
+  },
   onEmit: (event) =>
     event._tag === "Turned"
       ? Message.Scrubbed({ turns: event.turns })

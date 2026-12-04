@@ -418,6 +418,9 @@ const turntable = {
     display: "grid",
     placeItems: "center",
     pointerEvents: "none",
+    // The glass is a few characters wide. A longer reading is cut off, not wrapped.
+    overflow: "hidden",
+    whiteSpace: "nowrap",
     background: "radial-gradient(circle at 50% 28%, #2c3554, #080a12 72%)",
     boxShadow: "inset 0 0 0 0.4cqi #0b0c10, inset 0 0.8cqi 1.6cqi rgb(0 0 0 / 0.7)",
     color: "#a9c9ff",
