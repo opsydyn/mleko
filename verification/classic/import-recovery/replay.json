@@ -1,0 +1,643 @@
+{
+  "presetRevision": "recovery copies of gentle-texels corpus",
+  "rows": [
+    {
+      "name": "Rozzor & Neuro - Starover (Semicolon Mix).milk",
+      "sha256": "ace580a564f41912d2e412081cf8a8e648ee0194a5e1a1467ff1233a29c8082b",
+      "import": "graph",
+      "status": "matched",
+      "frames": {
+        "1": {
+          "mae": 1.3020833333333334e-05,
+          "changed": 0,
+          "active": [
+            551,
+            551
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "30": {
+          "mae": 2.604166666666667e-05,
+          "changed": 0,
+          "active": [
+            223744,
+            223744
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "60": {
+          "mae": 4.6875e-05,
+          "changed": 0,
+          "active": [
+            223744,
+            223744
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "90": {
+          "mae": 0.00010546875,
+          "changed": 0,
+          "active": [
+            223744,
+            223744
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "120": {
+          "mae": 0.0005546875,
+          "changed": 1.171875e-05,
+          "active": [
+            223744,
+            223744
+          ],
+          "precision": 1,
+          "recall": 1
+        }
+      }
+    },
+    {
+      "name": "Zylot & Idiot24-7 - Unknown Power Source.milk",
+      "sha256": "7687b8ae5f6f334e7b3100620a7e1042dc4a188c49a475e8650e29ec64a5acb0",
+      "import": "graph",
+      "status": "matched",
+      "frames": {
+        "1": {
+          "mae": 0.00026041666666666666,
+          "changed": 0,
+          "active": [
+            1472,
+            1472
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "30": {
+          "mae": 0.0010638020833333333,
+          "changed": 0,
+          "active": [
+            71691,
+            71691
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "60": {
+          "mae": 0.0015169270833333332,
+          "changed": 0,
+          "active": [
+            130975,
+            130977
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "90": {
+          "mae": 0.0012838541666666667,
+          "changed": 0,
+          "active": [
+            32599,
+            32599
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "120": {
+          "mae": 0.00010546875,
+          "changed": 0,
+          "active": [
+            6586,
+            6586
+          ],
+          "precision": 1,
+          "recall": 1
+        }
+      }
+    },
+    {
+      "name": "martin - Thinking about you.milk",
+      "sha256": "ca3cc934ed0c2ee67d05da54b41e2870f5f966d94463b23d9cd88face145c758",
+      "import": "graph",
+      "status": "matched",
+      "frames": {
+        "1": {
+          "mae": 1.5625e-05,
+          "changed": 0,
+          "active": [
+            223744,
+            223744
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "30": {
+          "mae": 0.010680989583333333,
+          "changed": 7.8125e-05,
+          "active": [
+            44292,
+            44263
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "60": {
+          "mae": 0.06212109375,
+          "changed": 0.00103125,
+          "active": [
+            164219,
+            164215
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "90": {
+          "mae": 0.08133723958333333,
+          "changed": 0.0014296875,
+          "active": [
+            133318,
+            133342
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "120": {
+          "mae": 0.13779036458333332,
+          "changed": 0.002921875,
+          "active": [
+            105972,
+            105948
+          ],
+          "precision": 1,
+          "recall": 1
+        }
+      }
+    },
+    {
+      "name": "martin - disco mix 1.milk",
+      "sha256": "76ea896f89f6013e00439a5baf48e57124fffd51e68ba913f89c8e28bb575f49",
+      "import": "graph",
+      "status": "matched",
+      "frames": {
+        "1": {
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            0,
+            0
+          ],
+          "precision": null,
+          "recall": null
+        },
+        "30": {
+          "mae": 0.34417708333333336,
+          "changed": 0.0096328125,
+          "active": [
+            23214,
+            23236
+          ],
+          "precision": 0.9994830705608685,
+          "recall": 0.9996126699948356
+        },
+        "60": {
+          "mae": 0.8680052083333333,
+          "changed": 0.02141015625,
+          "active": [
+            59295,
+            59436
+          ],
+          "precision": 0.9998144868875959,
+          "recall": 0.9998990510801534
+        },
+        "90": {
+          "mae": 0.49194661458333333,
+          "changed": 0.01352734375,
+          "active": [
+            67813,
+            67813
+          ],
+          "precision": 0.9998672820845561,
+          "recall": 0.9998820285196054
+        },
+        "120": {
+          "mae": 0.3169401041666667,
+          "changed": 0.0113671875,
+          "active": [
+            84763,
+            84732
+          ],
+          "precision": 0.9997522503922702,
+          "recall": 0.9998819808336874
+        }
+      }
+    },
+    {
+      "name": "martin - fruit machine.milk",
+      "sha256": "871056d4bede5379882257e06ba1ccaf619c75e07384fa07fbaf2a07918580df",
+      "import": "graph",
+      "status": "matched",
+      "frames": {
+        "1": {
+          "mae": 0.0002265625,
+          "changed": 0,
+          "active": [
+            182588,
+            182591
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "30": {
+          "mae": 0.012369791666666666,
+          "changed": 0.0002109375,
+          "active": [
+            126728,
+            126761
+          ],
+          "precision": 1,
+          "recall": 0.9999211113828386
+        },
+        "60": {
+          "mae": 0.009680989583333334,
+          "changed": 0.00018359375,
+          "active": [
+            121681,
+            121710
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "90": {
+          "mae": 0.010208333333333333,
+          "changed": 0.0001484375,
+          "active": [
+            133235,
+            133263
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "120": {
+          "mae": 0.03191015625,
+          "changed": 0.0004921875,
+          "active": [
+            196178,
+            196164
+          ],
+          "precision": 1,
+          "recall": 1
+        }
+      }
+    },
+    {
+      "name": "martin - liquid gold.milk",
+      "sha256": "1ff9923e626bfacce815e2a2648bb707f1f2c77ff3a653534943f9c0c11d875a",
+      "import": "graph",
+      "status": "matched",
+      "frames": {
+        "1": {
+          "mae": 0.01140625,
+          "changed": 0,
+          "active": [
+            223744,
+            223744
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "30": {
+          "mae": 0.07073046875,
+          "changed": 0.0004453125,
+          "active": [
+            223744,
+            223744
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "60": {
+          "mae": 0.06517447916666666,
+          "changed": 0.00028125,
+          "active": [
+            223744,
+            223744
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "90": {
+          "mae": 0.12459375,
+          "changed": 0.00085546875,
+          "active": [
+            191213,
+            191197
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "120": {
+          "mae": 0.0890234375,
+          "changed": 0.00072265625,
+          "active": [
+            164577,
+            164511
+          ],
+          "precision": 0.9999756952672609,
+          "recall": 0.9999696068955876
+        }
+      }
+    },
+    {
+      "name": "martin - purple pulsator.milk",
+      "sha256": "5ffc60e95c44c075163c0b6ec69758a38fc1be18ca688ae76d2dab57d78a020d",
+      "import": "graph",
+      "status": "matched",
+      "frames": {
+        "1": {
+          "mae": 0.02355078125,
+          "changed": 0,
+          "active": [
+            3945,
+            3951
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "30": {
+          "mae": 0.03367317708333333,
+          "changed": 0,
+          "active": [
+            78032,
+            78074
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "60": {
+          "mae": 0.01359765625,
+          "changed": 0,
+          "active": [
+            144956,
+            144978
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "90": {
+          "mae": 0.008438802083333334,
+          "changed": 0,
+          "active": [
+            49183,
+            49192
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "120": {
+          "mae": 0.016850260416666665,
+          "changed": 0,
+          "active": [
+            81559,
+            81559
+          ],
+          "precision": 1,
+          "recall": 1
+        }
+      }
+    },
+    {
+      "name": "martin - sparky caleidoscope.milk",
+      "sha256": "3a9831201d4643ee28155a83c6918a169ac1eea0dc23f50d9cdf15f4170f79b6",
+      "import": "graph",
+      "status": "matched",
+      "frames": {
+        "1": {
+          "mae": 0.00220703125,
+          "changed": 0,
+          "active": [
+            2058,
+            2062
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "30": {
+          "mae": 0.0016614583333333334,
+          "changed": 0,
+          "active": [
+            7673,
+            7675
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "60": {
+          "mae": 0.00187890625,
+          "changed": 3.90625e-06,
+          "active": [
+            38515,
+            38521
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "90": {
+          "mae": 0.00251171875,
+          "changed": 0,
+          "active": [
+            32502,
+            32503
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "120": {
+          "mae": 0.0028216145833333335,
+          "changed": 0,
+          "active": [
+            32926,
+            32926
+          ],
+          "precision": 1,
+          "recall": 1
+        }
+      }
+    },
+    {
+      "name": "martin - the Dome ps2.milk",
+      "sha256": "cc254c074a7fd2cfb356af596338dfc5039729c812e90561b0355b48c94a32c5",
+      "import": "graph",
+      "status": "matched",
+      "frames": {
+        "1": {
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            0,
+            0
+          ],
+          "precision": null,
+          "recall": null
+        },
+        "30": {
+          "mae": 0.0215546875,
+          "changed": 0.00041796875,
+          "active": [
+            38438,
+            38421
+          ],
+          "precision": 0.9999479681565118,
+          "recall": 0.9998958902683428
+        },
+        "60": {
+          "mae": 0.026322916666666668,
+          "changed": 2.734375e-05,
+          "active": [
+            49014,
+            49019
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "90": {
+          "mae": 0.03657552083333333,
+          "changed": 0.00090234375,
+          "active": [
+            79362,
+            79357
+          ],
+          "precision": 0.999987399511101,
+          "recall": 0.999936993585947
+        },
+        "120": {
+          "mae": 0.02742578125,
+          "changed": 0.00019921875,
+          "active": [
+            69301,
+            69359
+          ],
+          "precision": 1,
+          "recall": 1
+        }
+      }
+    },
+    {
+      "name": "martin - the Dome ps3.milk",
+      "sha256": "a1a70fef573c8006b9c35fa9154f5091d1de69cecbdf74b37923bb1ee856f889",
+      "import": "graph",
+      "status": "matched",
+      "frames": {
+        "1": {
+          "mae": 0.000703125,
+          "changed": 0,
+          "active": [
+            3011,
+            3009
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "30": {
+          "mae": 0.008796875,
+          "changed": 7.421875e-05,
+          "active": [
+            6328,
+            6326
+          ],
+          "precision": 0.9996839443742098,
+          "recall": 0.9996838444514701
+        },
+        "60": {
+          "mae": 0.017686197916666667,
+          "changed": 0.000125,
+          "active": [
+            11879,
+            11880
+          ],
+          "precision": 1,
+          "recall": 0.9999158249158249
+        },
+        "90": {
+          "mae": 0.009416666666666667,
+          "changed": 4.296875e-05,
+          "active": [
+            14284,
+            14279
+          ],
+          "precision": 0.9997199663959675,
+          "recall": 1
+        },
+        "120": {
+          "mae": 0.00876171875,
+          "changed": 1.5625e-05,
+          "active": [
+            13311,
+            13325
+          ],
+          "precision": 1,
+          "recall": 0.9999249530956849
+        }
+      }
+    },
+    {
+      "name": "martin - the forge of Isengard.milk",
+      "sha256": "509f13916948e0da9b7cac418fca4e7f814f864c1e8628595f1592a58c0941f6",
+      "import": "graph",
+      "status": "matched",
+      "frames": {
+        "1": {
+          "mae": 2.9947916666666665e-05,
+          "changed": 0,
+          "active": [
+            258,
+            258
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "30": {
+          "mae": 0.18990755208333332,
+          "changed": 0.004234375,
+          "active": [
+            216419,
+            216410
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "60": {
+          "mae": 0.03537630208333333,
+          "changed": 0,
+          "active": [
+            61373,
+            61394
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "90": {
+          "mae": 0.11892447916666667,
+          "changed": 0.0009453125,
+          "active": [
+            123519,
+            123553
+          ],
+          "precision": 1,
+          "recall": 0.9999919063074146
+        },
+        "120": {
+          "mae": 0.3517161458333333,
+          "changed": 0.0061328125,
+          "active": [
+            142797,
+            142802
+          ],
+          "precision": 0.9999859941035176,
+          "recall": 0.9999789918908699
+        }
+      }
+    }
+  ]
+}

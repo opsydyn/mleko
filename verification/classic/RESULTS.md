@@ -1,5 +1,7 @@
 # Original MilkDrop preset compatibility
 
+**Import recovery.** All eleven original files rejected by Widmo also failed native load. Separate repaired copies passed all 55 checkpoints. The Starover repair is experimental. [Recovery tool, evidence and original-byte status](import-recovery/RESULTS.md)
+
 **497 of 552 originals match all five projectM checkpoints.** With native history and blur fixed, correcting the RGB evaluation order made both RGB and luminance bit-exact across frame 3 of *gentle happiness*. Twelve output texels still differ by one level after blur modulation. All 75 checkpoint classifications held across 15 originals. [Float captures and ordinary replay](gentle-texels/RESULTS.md) · [Current ledger](gentle-texels/corpus.json)
 
 **497 of 552 originals match all five projectM checkpoints.** The first feedback difference in *gentle happiness* occurs in the frame-1 warp. Matching the native mesh radius cleared one of two differing texels. With native history and blur supplied, the frame-30 warp had zero outliers. Across 32 ordinary replays all 160 checkpoint classifications held. [Thirty-frame feedback trace](gentle-feedback/RESULTS.md) · [Feedback ledger](gentle-feedback/corpus.json)
