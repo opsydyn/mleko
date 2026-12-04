@@ -1,5 +1,7 @@
 # Original MilkDrop preset compatibility
 
+Scanning 17 viewport Y origins located two one-float32-step outline threshold shifts on sheet 521, tile 170. Both occurred as the moving endpoint crossed framebuffer Y = 128. [Adjacent threshold pairs and repeated native captures](outline-origin-staircase/RESULTS.md)
+
 Integer viewport shifts changed five of 640 native outline axis decisions. All five were start-Y or end-Y placements of one segment. [Shifted viewport measurements](outline-viewport-origin/RESULTS.md)
 
 Preserving all viewport product bits matched 3 of 32 measured outline boundaries and selected the wrong axis on 77 of 2,880 fresh placements. On tile 51, extending the quad caps restored the missing sample but overcovered nearby controls. [Viewport calculation and endpoint evidence](outline-viewport-bits/RESULTS.md)
