@@ -1,0 +1,12 @@
+[preset00]
+fDecay=0
+warp=0
+nWaveMode=3
+bWaveDots=1
+fWaveAlpha=1
+fWaveScale=0
+wave_r=1
+wave_g=1
+wave_b=1
+per_frame_1=wave_x=0.5+(frame-5)*0.0000015625;
+per_frame_2=wave_y=0.5+(frame-5)*0.0000025;

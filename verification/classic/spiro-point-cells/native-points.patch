@@ -1,0 +1,31 @@
+--- a/src/libprojectM/MilkdropPreset/Waveform.cpp
++++ b/src/libprojectM/MilkdropPreset/Waveform.cpp
+@@ -1,3 +1,5 @@
++#include <cstdio>
++#include <cstdlib>
+ #include "Waveform.hpp"
+
+ #include "PerFrameContext.hpp"
+@@ -40,6 +42,7 @@
+ {
+     m_mode = static_cast<WaveformMode>(m_presetState.waveMode % static_cast<int>(WaveformMode::Count));
+
++    static int sampleTick=0; ++sampleTick;
+     if (!m_waveformMath)
+     {
+         m_waveformMath = Waveforms::Factory::Create(m_mode);
+@@ -122,6 +125,14 @@
+                     break;
+             }
+
++            if(auto dir=std::getenv("WAVE_POINTS");dir && sampleTick<=120) {
++                auto path=std::string(dir)+"/points.bin";FILE* file=std::fopen(path.c_str(),"ab");
++                if(!file)std::abort();
++                int header[]={sampleTick,iteration,static_cast<int>(smoothedWave.size())};
++                float color[4];glGetVertexAttribfv(1,GL_CURRENT_VERTEX_ATTRIB,color);
++                std::fwrite(header,sizeof(int),3,file);std::fwrite(color,sizeof(float),4,file);
++                std::fwrite(smoothedWave.data(),sizeof(Point),smoothedWave.size(),file);std::fclose(file);
++            }
+             glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(Point) * smoothedWave.size(), smoothedWave.data());
+             glDrawArrays(drawType, 0, static_cast<GLsizei>(smoothedWave.size()));
+         }

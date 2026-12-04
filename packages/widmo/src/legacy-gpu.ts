@@ -345,12 +345,17 @@ export function geometryStage(
  ${wave ? `let i=id/2u;var p=point(i);${loop ? `if(id==${2 * vertices - 1}u){p=point(0u);}else ` : ""}if(id%2u==1u){p.pos=.575*(p.pos+point(i+1u).pos)-.075*(point(max(1u,i)-1u).pos+point(min(i+2u,${vertices - 1}u)).pos);}` : "var p=point(id);"}
  p.pos.x+=${copyPixels}.*f32(copy==1u||copy==2u)/params.x;p.pos.y-=${copyPixels}.*f32(copy>=2u)/${verticalCopyExtent};
  ${
-   derivative
-     ? `let row=(1.-p.pos.y)*params.y*.5;
+   topology === "point-list" && wave && wave !== "custom" && !derivative
+     ? `let pixel=(vec2f(p.pos.x,-p.pos.y)*.5+.5)*params.xy;
+ let subpixel=round(pixel*256.)/256.;
+ let cell=vec2f(ceil(subpixel.x)-1.,floor(subpixel.y));
+ p.pos=vec4f(((cell+.5)/params.xy*2.-1.)*vec2f(1,-1),0,1);`
+     : derivative
+       ? `let row=(1.-p.pos.y)*params.y*.5;
  if(abs(row-round(row))<=1./512.){p.pos.y=(1.-2.*round(row)/params.y)-1./(128.*params.y);}`
-     : alignRows
-       ? "p.pos.y=waveformRasterY(p.pos.y,params.y);"
-       : ""
+       : alignRows
+         ? "p.pos.y=waveformRasterY(p.pos.y,params.y);"
+         : ""
  }return p;}
  @fragment fn fragment(v:Point)->@location(0) vec4f{return vec4f(v.color.rgb,v.color.a*data[32]);}`,
   };

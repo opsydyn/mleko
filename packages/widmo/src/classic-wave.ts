@@ -57,9 +57,11 @@ export function classicWave(v: Registers, reserve: (n: number) => number) {
     const gain = (v.fwavescale ?? 1) / 128,
       smooth = v.fwavesmoothing ?? 0.75;
     target[0] = source[0]! * gain;
+    // projectM overwrites only the 480 PCM entries before filtering its persistent buffer.
     for (let i = 1; i < 512; i++)
       target[i] =
-        (i < source.length ? source[i]! : 0) * gain * (1 - smooth) + target[i - 1]! * smooth;
+        (i < source.length ? source[i]! : target[i]!) * gain * (1 - smooth) +
+        target[i - 1]! * smooth;
   };
   const draw = (f: Registers, signal: Signals, w: number, h: number, out: Float32Array) => {
     scaled(mode === 8 ? signal.spectrumLeft : signal.left, left);
@@ -157,5 +159,12 @@ export function classicWave(v: Registers, reserve: (n: number) => number) {
       out.copyWithin(start + 6 * n, start + 6 * (n - 1), start + 6 * n);
     }
   };
-  return { stages, draw };
+  return {
+    stages,
+    draw,
+    reset: () => {
+      left.fill(0);
+      right.fill(0);
+    },
+  };
 }

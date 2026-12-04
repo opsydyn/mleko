@@ -1,3 +1,5 @@
+import { classicWave } from "./classic-wave";
+import { createAnalysis } from "@widmo/audio";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { describe, it, expect } from "vitest";
@@ -803,4 +805,21 @@ it("passes native float sample positions to custom wave point equations", () => 
   scene.input.fill(0, 640, 400, new Float32Array(4), storage);
   const wave = storage.subarray(borderStart + borderNames.length);
   expect([2, 3, 4].map((index) => wave[6 * index])).toEqual([-1, 1, 1]);
+});
+
+it("retains the filtered PCM tail for shifted spiro samples until reset", () => {
+  const wave = classicWave({ nwavemode: 2, fwavescale: 128, fwavesmoothing: 0.5 }, () => 0);
+  const signal = createAnalysis().update(new Float32Array(1600), 0);
+  const frame = { wave_x: 0.5, wave_y: 0.5, wave_a: 1, wave_r: 1, wave_g: 1, wave_b: 1 };
+  const vertices = new Float32Array(481 * 6);
+  const draw = () => {
+    wave.draw(frame, signal, 640, 400, vertices);
+    return Math.abs(vertices[448 * 6 + 1]!);
+  };
+  signal.left[479] = 1;
+  expect(draw()).toBe(0.25);
+  signal.left.fill(0);
+  expect(draw()).toBe(0.125);
+  wave.reset();
+  expect(draw()).toBe(0);
 });

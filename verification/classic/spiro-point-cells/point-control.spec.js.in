@@ -1,0 +1,161 @@
+import { test, expect } from "@playwright/test";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+test("point positions and blend", async ({ page }) => {
+  const dir = process.env.POINT_DIR,
+    read = (f) => readFileSync(join(dir, f)),
+    frame = Number(process.env.POINT_FRAME || 2);
+  const stage = JSON.parse(read("stage.json")),
+    file = read("frame2/points.bin"),
+    n = 959,
+    stride = 28 + n * 8,
+    points = [],
+    colors = [];
+  for (let it = 0; it < 4; it++) {
+    const offset = (4 * (frame - 1) + it) * stride;
+    expect(file.readInt32LE(offset)).toBe(frame);
+    expect(file.readInt32LE(offset + 4)).toBe(it);
+    expect(file.readInt32LE(offset + 8)).toBe(n);
+    colors.push(...Array.from({ length: 4 }, (_, c) => file.readFloatLE(offset + 12 + 4 * c)));
+    for (let i = 0; i < n; i++)
+      points.push(file.readFloatLE(offset + 28 + 8 * i), -file.readFloatLE(offset + 32 + 8 * i));
+  }
+  await page.goto("/");
+  const result = await page.evaluate(
+    async ({ stage, storage, points, colors, bg, ref, n }) => {
+      const gpu = await navigator.gpu.requestAdapter();
+      if (!gpu || gpu.info.isFallbackAdapter) throw Error("Hardware adapter required");
+      const d = await gpu.requestDevice();
+      const decode = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+      const buf = (val, usage) => {
+        const b = d.createBuffer({ size: val.byteLength, usage: usage | GPUBufferUsage.COPY_DST });
+        d.queue.writeBuffer(b, 0, val);
+        return b;
+      };
+      const data = new Float32Array(decode(storage).buffer),
+        ext = new Float32Array(data.length + points.length + colors.length);
+      ext.set(data);
+      ext.set(points, data.length);
+      ext.set(colors, data.length + points.length);
+      const params = buf(new Float32Array([640, 400, 0, 0]), GPUBufferUsage.UNIFORM),
+        payload = buf(ext, GPUBufferUsage.STORAGE);
+      const native = decode(ref),
+        rows = [];
+      for (const [label, pos, color, rule] of [
+        ["widmo", false, false],
+        ["native-color", false, true],
+        ["native-positions", true, false],
+        ["native-both", true, true],
+        ...["floor", "rounded", "xround", "yround", "bothlower", "xlower", "ylower"].flatMap(
+          (rule) => [
+            [rule, true, true, rule],
+            ["production-" + rule, false, false, rule],
+          ],
+        ),
+      ]) {
+        if (stage.code.includes("let subpixel=") && label !== "widmo") continue;
+        const override =
+          (pos
+            ? "let j=" +
+              data.length +
+              "u+2u*(copy*" +
+              n +
+              "u+id);p.pos=vec4f(data[j],data[j+1u],0,1);"
+            : "") +
+          (color
+            ? "let c=" +
+              (data.length + points.length) +
+              "u+copy*4u;p.color=vec4f(data[c],data[c+1u],data[c+2u],data[c+3u]);"
+            : "");
+        const code = stage.code.replace(
+          "return p;}",
+          override +
+            (rule
+              ? `let pixel=(vec2f(p.pos.x,-p.pos.y)*.5+.5)*vec2f(640,400);let rounded=round(pixel*256.)/256.;let cell=floor(${{ floor: "pixel", rounded: "rounded", xround: "vec2f(rounded.x,pixel.y)", yround: "vec2f(pixel.x,rounded.y)", bothlower: "rounded-.0001", xlower: "vec2f(rounded.x-.0001,rounded.y)", ylower: "vec2f(rounded.x,rounded.y-.0001)" }[rule]});p.pos=vec4f(((cell+.5)/vec2f(640,400)*2.-1.)*vec2f(1,-1),0,1);`
+              : "") +
+            "return p;}",
+        );
+        const shader = d.createShaderModule({ code }),
+          blend = { srcFactor: "src-alpha", dstFactor: "one-minus-src-alpha" };
+        const pipe = await d.createRenderPipelineAsync({
+          layout: "auto",
+          primitive: { topology: "point-list" },
+          vertex: { module: shader },
+          fragment: {
+            module: shader,
+            targets: [{ format: "rgba8unorm", blend: { color: blend, alpha: blend } }],
+          },
+        });
+        const tex = d.createTexture({
+          size: [640, 400],
+          format: "rgba8unorm",
+          usage:
+            GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC | GPUTextureUsage.COPY_DST,
+        });
+        d.queue.writeTexture({ texture: tex }, decode(bg), { bytesPerRow: 2560 }, [640, 400]);
+        const dest = d.createBuffer({
+          size: 1024000,
+          usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+        });
+        const enc = d.createCommandEncoder(),
+          pass = enc.beginRenderPass({
+            colorAttachments: [{ view: tex.createView(), loadOp: "load", storeOp: "store" }],
+          });
+        pass.setPipeline(pipe);
+        pass.setBindGroup(
+          0,
+          d.createBindGroup({
+            layout: pipe.getBindGroupLayout(0),
+            entries: [
+              { binding: 0, resource: { buffer: params } },
+              { binding: 3, resource: { buffer: payload } },
+            ],
+          }),
+        );
+        pass.draw(n, 4);
+        pass.end();
+        enc.copyTextureToBuffer({ texture: tex }, { buffer: dest, bytesPerRow: 2560 }, [640, 400]);
+        d.queue.submit([enc.finish()]);
+        await dest.mapAsync(GPUMapMode.READ);
+        const actual = new Uint8Array(dest.getMappedRange());
+        let sum = 0,
+          out = 0,
+          alpha = 0,
+          peak = 0;
+        const examples = [];
+        for (let i = 0; i < native.length; i += 4) {
+          let mx = 0;
+          for (let j = 0; j < 3; j++) {
+            let e = Math.abs(actual[i + j] - native[i + j]);
+            sum += e;
+            mx = Math.max(mx, e);
+          }
+          peak = Math.max(peak, mx);
+          if (mx > 16) {
+            out++;
+            if (examples.length < 6)
+              examples.push([(i / 4) % 640, Math.floor(i / 2560), actual[i], native[i]]);
+          }
+          if (actual[i + 3] !== native[i + 3]) alpha++;
+        }
+        rows.push({ label, sum, out, alpha, peak, examples });
+        dest.unmap();
+        dest.destroy();
+        tex.destroy();
+      }
+      d.destroy();
+      return rows;
+    },
+    {
+      stage,
+      points,
+      colors,
+      n,
+      storage: read("storage.bin").toString("base64"),
+      bg: read("frame2/wave-3.rgba").toString("base64"),
+      ref: read("frame2/wave.rgba").toString("base64"),
+    },
+  );
+  writeFileSync(join(dir, "point-results.json"), JSON.stringify(result, null, 2));
+  expect(result).toEqual(JSON.parse(readFileSync(process.env.POINT_EXPECTED, "utf8")));
+});

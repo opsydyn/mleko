@@ -281,6 +281,7 @@ export function legacyGeometry(preset: LegacyPreset) {
   if ((preset.values.fwavealpha ?? 0.8) !== 0 || /\bwave_a\s*=/i.test(preset.text("per_frame"))) {
     const wave = classicWave(preset.values, reserve);
     stages.push(...wave.stages);
+    waveResets.push(wave.reset);
     draws.push(wave.draw);
   }
   return {

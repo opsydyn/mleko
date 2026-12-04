@@ -1200,3 +1200,41 @@ test("matches projectM coverage on both axes of a rotated shape outline", async 
     expect(Math.abs(image.data[4 * (640 * y + x)]! - red)).toBeLessThanOrEqual(1);
   }
 });
+
+test("places spiro dots in the native cells on both sides of a pixel boundary", async ({
+  page,
+}) => {
+  await page.addInitScript(observeGpu);
+  await page.goto("/?probe&clock=manual");
+  await expect(page.getByRole("status")).toHaveText("Ready");
+  await page.addStyleTag({
+    content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}",
+  });
+  await page
+    .getByLabel("MilkDrop preset")
+    .setInputFiles(
+      new URL("../../../verification/fixtures/spiro-point-ties.milk", import.meta.url).pathname,
+    );
+  await expect(page.getByRole("status")).toHaveText("Loaded spiro-point-ties.milk");
+  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  for (const [frame, left, top] of [
+    [4, 319, 199],
+    [5, 319, 200],
+    [7, 319, 200],
+    [8, 320, 200],
+  ] as const) {
+    await page.evaluate((n) => {
+      while (window.widmoGraph.stats().tick < n) window.widmoGraph.step();
+    }, frame);
+    const { data, width } = PNG.sync.read(await page.locator("canvas").screenshot());
+    const bright = [];
+    for (let y = 198; y <= 202; y++)
+      for (let x = 318; x <= 322; x++) if (data[4 * (y * width + x)]! > 128) bright.push([x, y]);
+    expect.soft(bright, "frame " + frame).toEqual([
+      [left, top],
+      [left + 1, top],
+      [left, top + 1],
+      [left + 1, top + 1],
+    ]);
+  }
+});
