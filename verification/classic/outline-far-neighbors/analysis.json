@@ -1,0 +1,120 @@
+{
+  "nativeChanges": [
+    [
+      -165
+    ],
+    [
+      163
+    ]
+  ],
+  "draws": 1970,
+  "models": {
+    "exact": {
+      "changes": [
+        [
+          -164
+        ],
+        [
+          -164
+        ]
+      ],
+      "matched": 1642
+    },
+    "final": {
+      "changes": [
+        [
+          -164
+        ],
+        [
+          -164
+        ]
+      ],
+      "matched": 1642
+    },
+    "product": {
+      "changes": [
+        [
+          -164
+        ],
+        [
+          -164
+        ]
+      ],
+      "matched": 1642
+    },
+    "lateOrigin": {
+      "changes": [
+        [
+          -164
+        ],
+        [
+          -164
+        ]
+      ],
+      "matched": 1642
+    },
+    "productLateOrigin": {
+      "changes": [
+        [
+          -164
+        ],
+        [
+          -164
+        ]
+      ],
+      "matched": 1642
+    },
+    "translateClip": {
+      "changes": [
+        [
+          -164
+        ],
+        [
+          -164
+        ]
+      ],
+      "matched": 1642
+    },
+    "translateClipLateOrigin": {
+      "changes": [
+        [
+          -164
+        ],
+        [
+          -164
+        ]
+      ],
+      "matched": 1642
+    },
+    "clipOriginFirst": {
+      "changes": [
+        [
+          -164
+        ],
+        [
+          -164
+        ]
+      ],
+      "matched": 1642
+    },
+    "product25": {
+      "changes": [
+        [
+          -164
+        ],
+        [
+          -164
+        ]
+      ],
+      "matched": 1642
+    }
+  },
+  "phaseIntervalsChecked": 990,
+  "minPhaseErrors": 0,
+  "passingPhases": [
+    [
+      0.5025634765625,
+      0.504150390625
+    ]
+  ]
+}

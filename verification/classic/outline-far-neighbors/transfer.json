@@ -1,0 +1,65 @@
+[
+  {
+    "lo": 0.5025634765625,
+    "hi": 0.50286865234375,
+    "errors": 14,
+    "bothAbsolute": 6,
+    "otherSegmentsBoth": 5
+  },
+  {
+    "lo": 0.50286865234375,
+    "hi": 0.5029296875,
+    "errors": 14,
+    "bothAbsolute": 6,
+    "otherSegmentsBoth": 5
+  },
+  {
+    "lo": 0.5029296875,
+    "hi": 0.50311279296875,
+    "errors": 14,
+    "bothAbsolute": 6,
+    "otherSegmentsBoth": 5
+  },
+  {
+    "lo": 0.50311279296875,
+    "hi": 0.503173828125,
+    "errors": 14,
+    "bothAbsolute": 6,
+    "otherSegmentsBoth": 5
+  },
+  {
+    "lo": 0.503173828125,
+    "hi": 0.50341796875,
+    "errors": 14,
+    "bothAbsolute": 6,
+    "otherSegmentsBoth": 5
+  },
+  {
+    "lo": 0.50341796875,
+    "hi": 0.50384521484375,
+    "errors": 16,
+    "bothAbsolute": 6,
+    "otherSegmentsBoth": 5
+  },
+  {
+    "lo": 0.50384521484375,
+    "hi": 0.50396728515625,
+    "errors": 16,
+    "bothAbsolute": 6,
+    "otherSegmentsBoth": 5
+  },
+  {
+    "lo": 0.50396728515625,
+    "hi": 0.5040283203125,
+    "errors": 16,
+    "bothAbsolute": 6,
+    "otherSegmentsBoth": 5
+  },
+  {
+    "lo": 0.5040283203125,
+    "hi": 0.504150390625,
+    "errors": 22,
+    "bothAbsolute": 5,
+    "otherSegmentsBoth": 4
+  }
+]

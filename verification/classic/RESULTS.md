@@ -1,5 +1,7 @@
 # Original MilkDrop preset compatibility
 
+Across three adjacent cells, the fixed endpoint pair switched at far-Y offsets −165 and +163. One grid phase fit both local boundaries, but every phase in that range failed elsewhere on the archived scans. [Native brackets and phase transfer](outline-far-neighbors/RESULTS.md)
+
 ProjectM preserved the failing outline pair’s horizontal/vertical split at every one of 327 representable far-Y positions inside a single predicted grid cell. The upper input switched at the first position above it. [Exhaustive far-endpoint sweep](outline-far-cell/RESULTS.md)
 
 Across nine viewport calculations, only the 25-bit product reproduced one of the seven remaining outline switches. It also introduced a false switch at the alternate origin. [Operation orders, controls and all 36 absolute positions](outline-operation-order/RESULTS.md)
