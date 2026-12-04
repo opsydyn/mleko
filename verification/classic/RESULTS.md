@@ -1,5 +1,7 @@
 # Original MilkDrop preset compatibility
 
+On 18 fresh segments crossing framebuffer Y = 64, 128 and 256, the preregistered final-rounding model predicted 10 signed threshold shifts and three pairs of absolute switch positions. [Blind predictions and native measurements](outline-blind-y/RESULTS.md)
+
 Scanning 17 viewport Y origins located two one-float32-step outline threshold shifts on sheet 521, tile 170. Both occurred as the moving endpoint crossed framebuffer Y = 128. [Adjacent threshold pairs and repeated native captures](outline-origin-staircase/RESULTS.md)
 
 Integer viewport shifts changed five of 640 native outline axis decisions. All five were start-Y or end-Y placements of one segment. [Shifted viewport measurements](outline-viewport-origin/RESULTS.md)
