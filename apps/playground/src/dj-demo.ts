@@ -1,5 +1,7 @@
+import { Data } from "effect";
 import type { DjAction, DjSide } from "./dj-controls";
 import { brandName } from "./brand/brand";
+import { TrackLoad } from "./track-load";
 
 const rate = 48000;
 /** Deck B runs faster, so the demo has a tempo to match. */
@@ -86,6 +88,46 @@ export const demoTrackName = (side: DjSide) =>
 export function demoFile(side: DjSide) {
   const { left, right } = synthesise(side);
   return new File([wav(left, right)], demoTrackName(side), { type: "audio/wav" });
+}
+
+/** How long the demo waits on a track that stays on one step of its load. */
+export const demoStallMs = 30_000;
+
+/** Where the demo's two tracks stand while it waits for them. */
+type DemoTracks = Data.TaggedEnum<{
+  Loaded: {};
+  /** Still on their way. `progress` says how far each has got, and changes as they move. */
+  Waiting: { readonly progress: string };
+  Failed: { readonly reason: string };
+}>;
+export const DemoTracks = Data.taggedEnum<DemoTracks>();
+
+/**
+ * The demo's tracks, from whether each deck holds its demo track yet and how that deck's
+ * latest load stands. A deck whose load of its demo track failed stops the demo at once,
+ * with that deck's own reason.
+ */
+export function demoTracks(
+  decks: Record<DjSide, { readonly holds: boolean; readonly load: TrackLoad }>,
+): DemoTracks {
+  const missing = (["A", "B"] as const).filter((side) => !decks[side].holds);
+  if (missing.length === 0) return DemoTracks.Loaded();
+  const ours = (side: DjSide, name: string) => name === demoTrackName(side);
+  for (const side of missing) {
+    const load = decks[side].load;
+    if (load._tag === "Failed" && ours(side, load.name))
+      return DemoTracks.Failed({ reason: "Deck " + side + " · " + load.reason });
+  }
+  const step = (side: DjSide) =>
+    TrackLoad.$match(decks[side].load, {
+      Loading: ({ name, stage }) => (ours(side, name) ? stage : "waiting to start"),
+      Idle: () => "waiting to start",
+      Ready: () => "waiting to start",
+      Failed: () => "waiting to start",
+    });
+  return DemoTracks.Waiting({
+    progress: missing.map((side) => "deck " + side + " " + step(side)).join(" · "),
+  });
 }
 
 const adjust = (

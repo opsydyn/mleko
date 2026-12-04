@@ -86,6 +86,7 @@ import "./player.css";
 import { brandName, skins, type Skin } from "./brand/brand";
 import { casedFor, dressedFor } from "./brand/dress";
 import { houseFile, takesHousePreset, type PresetOrigin } from "./brand/house-preset";
+import { TrackLoad, type LoadStage } from "./track-load";
 const Action = UiSchema.TaggedEnum({
   Frame: { delta: Schema.Number },
   TrackEnded: { generation: Schema.Number },
@@ -847,8 +848,14 @@ export const showFirstLight = (
         ? String(error.message)
         : String(error);
     const audioFailure = (error: unknown) => new TrackFailure({ message: detail(error) });
-    const loadAudio = (file: File, side: "A" | "B" = "A") =>
+    const loadSteps = (
+      file: File,
+      side: "A" | "B",
+      reach: (stage: LoadStage) => Effect.Effect<void>,
+      ready: () => void,
+    ) =>
       Effect.gen(function* () {
+        yield* reach("starting audio");
         // The pickers offer MP3. The demo's synthesised tracks arrive as WAV.
         if (!/\.(mp3|wav)$/i.test(file.name))
           return yield* Effect.fail(new TrackFailure({ message: "Choose an MP3 file" }));
@@ -866,6 +873,7 @@ export const showFirstLight = (
           catch: audioFailure,
         });
         const bus = yield* mixerEffect;
+        yield* reach("decoding");
         const bytes = yield* Effect.tryPromise({
           try: () => file.arrayBuffer(),
           catch: audioFailure,
@@ -874,6 +882,7 @@ export const showFirstLight = (
           try: () => audio.decodeAudioData(bytes),
           catch: audioFailure,
         });
+        yield* reach("analysing");
         const { tempo, offset, spans, waveform } = yield* analyseTrack(decoded);
         // A superseding command can interrupt the decode. Once the new scope replaces the old
         // one, publish its transport and label together, even if another file has just arrived.
@@ -883,6 +892,7 @@ export const showFirstLight = (
         ).pipe(
           Effect.andThen(() =>
             Effect.sync(() => {
+              ready();
               if (side === "B") {
                 beatsB = spans;
                 mediaB = {
@@ -918,13 +928,28 @@ export const showFirstLight = (
           Effect.uninterruptible,
         );
         yield* install;
-      }).pipe(
-        Effect.catch((error) =>
-          Effect.sync(() => {
-            status.textContent = file.name + " · " + error.message;
-          }),
-        ),
-      );
+      });
+    // Each deck's latest track load, as far as it has got. A load that a later one on the
+    // same deck has superseded no longer speaks for the deck.
+    const loads: Record<"A" | "B", TrackLoad> = { A: TrackLoad.Idle(), B: TrackLoad.Idle() };
+    const loadTurns = { A: 0, B: 0 };
+    const loadAudio = (file: File, side: "A" | "B" = "A") =>
+      Effect.suspend(() => {
+        const turn = ++loadTurns[side];
+        const mark = (load: TrackLoad) => {
+          if (turn === loadTurns[side]) loads[side] = load;
+        };
+        const reach = (stage: LoadStage) =>
+          Effect.sync(() => mark(TrackLoad.Loading({ name: file.name, stage })));
+        return loadSteps(file, side, reach, () => mark(TrackLoad.Ready({ name: file.name }))).pipe(
+          Effect.catch((error) =>
+            Effect.sync(() => {
+              mark(TrackLoad.Failed({ name: file.name, reason: error.message }));
+              status.textContent = file.name + " · " + error.message;
+            }),
+          ),
+        );
+      });
     async function loadPreset(file: File, side: "A" | "B" = "A", origin: PresetOrigin = "Chosen") {
       const selection = ++repairRevision;
       offerRepair(undefined);
@@ -1212,6 +1237,7 @@ export const showFirstLight = (
         if (side === "A") controls.send(Action.Audio({ files: [file] }));
         else loadB(loadAudio(file, side));
       },
+      trackLoad: (side) => loads[side],
       loadPreset: (side, file) => loadPreset(file, side),
       loadHousePreset: () => loadPreset(houseFile(skin), "A", skin),
       currentPreset: () => textA,

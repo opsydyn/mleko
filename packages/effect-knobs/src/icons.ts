@@ -27,6 +27,8 @@ export const iconNames = [
   "jog",
   "pad",
   "record",
+  "screen",
+  "turntable",
   "disco",
 ] as const;
 export type IconName = (typeof iconNames)[number];
@@ -63,6 +65,11 @@ export const iconPaths: Readonly<Record<IconName, string>> = {
   jog: "M12.75 2.53A9.5 9.5 0 1 1 11.25 2.53V9a.75.75 0 0 0 1.5 0Z",
   pad: "M3.5 3.5H11.25V9.5a.75.75 0 0 0 1.5 0V3.5H20.5V11.25H14.5a.75.75 0 0 0 0 1.5H20.5V20.5H12.75V14.5a.75.75 0 0 0-1.5 0V20.5H3.5V12.75H9.5a.75.75 0 0 0 0-1.5H3.5Z",
   record: "M21.47 11.25A9.5 9.5 0 1 0 21.47 12.75H14a.75.75 0 0 1 0-1.5Z",
+  // A picture on its stand.
+  screen: "M2.5 4H21.5V17H13.5V19H17V21H7V19H10.5V17H2.5V14.25H16a.75.75 0 0 0 0-1.5H2.5Z",
+  // A record under its tonearm, which comes down from its pivot and in at the edge.
+  turntable:
+    "M2.04 12.25A8 8 0 0 1 17.99 12.59L20 10.58V5H18.5V2H22V11.42L17.41 16.01A8 8 0 0 1 2.04 13.75H9.25a.75.75 0 0 0 0-1.5H2.04Z",
   // A mirror ball on its stem, with one glint. The one icon made of separate pieces:
   // a mirror ball is its tiles, and no single cut makes a grid.
   disco:

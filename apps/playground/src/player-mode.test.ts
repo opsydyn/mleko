@@ -18,19 +18,36 @@ it.effect("offers the demo beside the view switch and names what a click will do
       () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
     );
     const demo = () => page.querySelector<HTMLButtonElement>("#demo")!;
-    expect(demo().textContent).toBe("Demo");
+    // The button shows an icon, and its name is what a click will do.
+    const face = () => [
+      demo().getAttribute("aria-label"),
+      demo().querySelector("svg")?.getAttribute("data-icon"),
+    ];
+    expect(face()).toEqual(["Demo", "play"]);
+    expect(demo().textContent).toBe("");
     demo().click();
     expect(events.splice(0)).toEqual([{ _tag: "Demo" }]);
     root.setProps({ mode: "DJ", demo: "loading" });
     yield* painted;
-    expect(demo().textContent).toBe("Loading demo…");
+    expect(face()).toEqual(["Loading demo…", "play"]);
     root.setProps({ mode: "DJ", demo: "running" });
     yield* painted;
-    expect(demo().textContent).toBe("Stop demo");
+    expect(face()).toEqual(["Stop demo", "stop"]);
     expect(demo().dataset.demo).toBe("running");
     demo().click();
     expect(events.splice(0)).toEqual([{ _tag: "Demo" }]);
     // The demo button is not one of the two views.
-    expect(page.querySelectorAll("button[aria-pressed]").length).toBe(2);
+    const views = [...page.querySelectorAll("button[aria-pressed]")].map((view) => [
+      view.getAttribute("aria-label"),
+      view.querySelector("svg")?.getAttribute("data-icon"),
+      view.getAttribute("aria-pressed"),
+    ]);
+    expect(views).toEqual([
+      ["Player", "screen", "false"],
+      ["DJ", "turntable", "true"],
+    ]);
+    // Every button says more on hover.
+    for (const button of page.querySelectorAll("button"))
+      expect(button.getAttribute("title")).toMatch(/\S/);
   }),
 );

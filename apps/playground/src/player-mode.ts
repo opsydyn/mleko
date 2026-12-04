@@ -1,6 +1,7 @@
 import { Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
+import { Icon, type IconName } from "@opsydyn/effect-knobs";
 
 const Select = UiSchema.TaggedEnum({
   View: { mode: Schema.Literals(["Player", "DJ"]) },
@@ -8,6 +9,27 @@ const Select = UiSchema.TaggedEnum({
 });
 const DemoState = Schema.Literals(["idle", "loading", "running"]);
 export type DemoState = typeof DemoState.Type;
+
+// The buttons show icons. Each keeps its word as its name, and says more on hover.
+interface Face {
+  readonly icon: IconName;
+  readonly name: string;
+  readonly hint: string;
+}
+const views = {
+  Player: { icon: "screen", name: "Player", hint: "Player · one track and its picture" },
+  DJ: { icon: "turntable", name: "DJ", hint: "DJ · two decks and a mixer" },
+} as const satisfies Record<"Player" | "DJ", Face>;
+const demoFaces = {
+  idle: {
+    icon: "play",
+    name: "Demo",
+    hint: "Demo · hear and see a two-deck mix with no files of your own",
+  },
+  loading: { icon: "play", name: "Loading demo…", hint: "Loading the demo…" },
+  running: { icon: "stop", name: "Stop demo", hint: "Stop the demo" },
+} as const satisfies Record<DemoState, Face>;
+
 export const PlayerMode = Html.component({
   name: "Player mode",
   props: Schema.Struct({ mode: Schema.Literals(["Player", "DJ"]), demo: DemoState }),
@@ -17,27 +39,26 @@ export const PlayerMode = Html.component({
 }).make({
   init: () => null,
   update: ($, event) => $.emit(event),
-  view: (h) =>
-    h.div.children(
+  view: (h) => {
+    const demo: Face = demoFaces[h.props.demo];
+    return h.div.children(
       (["Player", "DJ"] as const).map((mode) =>
         h.button
           .key(mode)
           .attr("aria-pressed", h.props.mode === mode ? "true" : "false")
+          .attr("aria-label", views[mode].name)
+          .attr("title", views[mode].hint)
           .on("click", Select.View({ mode }))
-          .children(mode),
+          .children(Icon(h, views[mode].icon)),
       ),
       h.button
         .key("demo")
         .id("demo")
         .attr("data-demo", h.props.demo)
-        .attr("title", "Hear and see a two-deck mix with no files of your own")
+        .attr("aria-label", demo.name)
+        .attr("title", demo.hint)
         .on("click", Select.Demo())
-        .children(
-          h.props.demo === "idle"
-            ? "Demo"
-            : h.props.demo === "loading"
-              ? "Loading demo…"
-              : "Stop demo",
-        ),
-    ),
+        .children(Icon(h, demo.icon)),
+    );
+  },
 });

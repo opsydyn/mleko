@@ -55,3 +55,21 @@ test("the Player's Pause key ends the demo in silence", async ({ page }) => {
     "0",
   );
 });
+
+test("a demo track that cannot load stops the demo at once, with its deck's own reason", async ({
+  page,
+}) => {
+  // The tracks are analysed off the page. With the analyser's script refused, neither
+  // demo track can finish loading.
+  await page.route(/track-analysis-worker/, (route) => route.abort());
+  await page.goto("/");
+  const demo = page.locator("#demo");
+  const status = page.getByRole("status");
+  await demo.click();
+  // Long before the demo would give up on a track that had merely stalled.
+  await expect(status).toHaveText(
+    /^Demo failed · Deck [AB] · The track analyser could not start$/,
+    { timeout: 10_000 },
+  );
+  await expect(demo).toHaveAttribute("data-demo", "idle");
+});

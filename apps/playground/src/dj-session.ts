@@ -1,4 +1,4 @@
-import { Cause, Duration, Effect, Exit, FiberHandle, Scope, Semaphore } from "effect";
+import { Cause, Duration, Effect, Exit, FiberHandle, Option, Scope, Semaphore } from "effect";
 import { BrowserHost } from "effect/ui/html";
 import type { DjMixer, Track } from "@widmo/audio";
 import {
@@ -13,7 +13,17 @@ import { PlayerMode, type DemoState } from "./player-mode";
 import { browserChoices } from "./choices";
 import { openDjProgram } from "./dj-program";
 import { fitDesk } from "./dj-layout";
-import { demoCycle, demoCycleBars, demoFile, demoSetup, demoTempo, demoTrackName } from "./dj-demo";
+import {
+  demoCycle,
+  demoCycleBars,
+  demoFile,
+  demoSetup,
+  demoStallMs,
+  demoTempo,
+  demoTrackName,
+  demoTracks,
+} from "./dj-demo";
+import type { TrackLoad } from "./track-load";
 import afterglow from "./demo/afterglow.milk?raw";
 
 // Looking at the mix does not take the decks from the demo.
@@ -36,6 +46,8 @@ export const mountDj = (api: {
   currentMixer(): DjMixer | undefined;
   resume(): Promise<void>;
   loadTrack(side: DjSide, file: File): void;
+  /** How the deck's latest track load stands. */
+  trackLoad(side: DjSide): TrackLoad;
   loadPreset(side: DjSide, file: File): Promise<void>;
   /** Loads the theme's own preset onto deck A. */
   loadHousePreset(): Promise<void>;
@@ -540,9 +552,18 @@ export const mountDj = (api: {
           api.loadPreset("B", new File([afterglow], "Afterglow.milk")),
         ]),
       );
-      for (let waited = 0; !(demoLoaded("A") && demoLoaded("B")); waited += 100) {
-        if (waited >= 30_000)
-          return yield* Effect.fail({ message: "The demo tracks did not load" });
+      // A deck whose load fails stops the demo with its own reason. One that stays on
+      // the same step for a long while has stalled; a slow load that keeps moving has not.
+      for (let still = 0, last = ""; ; still += 100) {
+        const tracks = demoTracks({
+          A: { holds: demoLoaded("A"), load: api.trackLoad("A") },
+          B: { holds: demoLoaded("B"), load: api.trackLoad("B") },
+        });
+        if (tracks._tag === "Loaded") break;
+        if (tracks._tag === "Failed") return yield* Effect.fail({ message: tracks.reason });
+        if (tracks.progress !== last) [still, last] = [0, tracks.progress];
+        if (still >= demoStallMs)
+          return yield* Effect.fail({ message: "The demo tracks stalled · " + tracks.progress });
         yield* Effect.sleep(Duration.millis(100));
       }
       for (const step of demoSetup) action(step);
@@ -560,7 +581,12 @@ export const mountDj = (api: {
     function demoFailed(cause: Cause.Cause<{ message: string }>) {
       if (Cause.hasInterruptsOnly(cause)) return;
       setDemo("idle");
-      api.status("Demo failed · " + Cause.pretty(cause));
+      // A failure the demo names is told as it is named; anything else in full.
+      const reason = Option.match(Cause.findErrorOption(cause), {
+        onSome: (error) => error.message,
+        onNone: () => Cause.pretty(cause),
+      });
+      api.status("Demo failed · " + reason);
     }
     const playDemo = runDemo().pipe(
       Effect.catchCause((cause) => Effect.sync(() => demoFailed(cause))),

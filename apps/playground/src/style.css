@@ -87,12 +87,29 @@ header h1,
   border-radius: 7px;
 }
 #view-controls button {
-  padding: 7px 17px;
+  padding: 7px 13px;
   border: 0;
   border-radius: 4px;
   background: transparent;
   color: #b6bdbb;
   font: 600 14px system-ui;
+}
+/* The buttons are icons, sized by the button's type so the compact desk shrinks them too. */
+#view-controls button svg {
+  display: block;
+  width: 1.45em;
+  height: 1.45em;
+}
+/* With no words to say so, the demo's icon breathes while its tracks load. */
+@media (prefers-reduced-motion: no-preference) {
+  #view-controls #demo[data-demo="loading"] svg {
+    animation: demo-loading 0.8s ease-in-out infinite alternate;
+  }
+}
+@keyframes demo-loading {
+  to {
+    opacity: 0.35;
+  }
 }
 #view-controls button[aria-pressed="true"] {
   background: #393f42;
@@ -166,7 +183,7 @@ main[data-view="DJ"] > header h1 img {
   height: 1.05em;
 }
 main[data-view="DJ"] #view-controls button {
-  padding: clamp(3px, 0.8vh, 7px) clamp(9px, 1.6vw, 17px);
+  padding: clamp(3px, 0.8vh, 7px) clamp(8px, 1.2vw, 13px);
   font-size: clamp(11px, 1.9vh, 14px);
 }
 main[data-view="DJ"] #now-playing {
