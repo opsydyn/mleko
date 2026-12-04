@@ -1,0 +1,263 @@
+/* The Player's transport: one faceplate under the picture. A scrubber across the top,
+   then what is playing, the keys that move it and the rack that shapes it, and last a
+   thin strip for how the unit is dressed. Everything printed takes the panel's ink. */
+.player {
+  --player-dim: color-mix(in srgb, currentColor 58%, transparent);
+  --player-line: color-mix(in srgb, currentColor 22%, transparent);
+  display: grid;
+  gap: 10px;
+  font:
+    500 13px/1.3 system-ui,
+    sans-serif;
+}
+.player-deck {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px 28px;
+}
+
+/* What is playing. The title is the largest thing on the panel. */
+.player-now {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.player-title {
+  font:
+    700 clamp(20px, 2.3vw, 30px) / 1.1 system-ui,
+    sans-serif;
+  letter-spacing: -0.045em;
+}
+.player-title,
+.player-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.player-sub {
+  color: var(--player-dim);
+  font-variant-numeric: tabular-nums;
+}
+.player-preset {
+  color: currentColor;
+}
+.player-preset::after {
+  content: "·";
+  margin: 0 0.5em;
+}
+.player-sources {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin-top: 6px;
+}
+/* A file picker dressed as a key: the input covers it, so a click or a drop lands. */
+.player-open {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 6px 12px;
+  border: 1px solid var(--player-line);
+  border-radius: 999px;
+  font-weight: 600;
+  cursor: pointer;
+  overflow: hidden;
+}
+.player-open:hover {
+  border-color: currentColor;
+}
+.player-open:focus-within {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.player-open input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 0;
+}
+.player-mark {
+  display: grid;
+  width: 1.1em;
+  height: 1.1em;
+}
+.player-link {
+  color: var(--player-dim);
+  text-underline-offset: 3px;
+}
+.player-link:hover {
+  color: currentColor;
+}
+
+/* The transport keys, with Play standing larger than the rest. */
+.player-keys {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.player-key {
+  width: 50px;
+}
+.player-key[data-key="Resume"] {
+  width: 70px;
+}
+
+/* The rack: the display, then the controls a hand reaches for. */
+.player-rack {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 2px;
+}
+.player-display {
+  align-self: center;
+  margin-right: 10px;
+}
+.player-dial {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  /* A fixed width, so a readout changing length cannot move the controls about. */
+  width: 76px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-align: center;
+  user-select: none;
+}
+.player-knob {
+  width: 58px;
+}
+.player-jog {
+  width: 84px;
+}
+.player-dial[data-dial="scrub"] {
+  width: 92px;
+}
+/* Tall and narrow, so the jack stands as high as the knobs beside it. */
+.player-jack {
+  width: 32px;
+}
+.player-level {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+.player-fader {
+  width: 32px;
+}
+.player-meters {
+  display: flex;
+  gap: 3px;
+  height: 84px;
+}
+.player-meters > div {
+  width: 8px;
+}
+
+/* How the unit is dressed: small print along the bottom edge. */
+.player-setup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
+  padding-top: 8px;
+  border-top: 1px solid var(--player-line);
+  color: var(--player-dim);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.player-setup label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.player-setup select,
+.player-close {
+  padding: 3px 8px;
+  border: 1px solid var(--player-line);
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: 0;
+  text-transform: none;
+  cursor: pointer;
+}
+.player-setup select:hover,
+.player-close:hover {
+  border-color: currentColor;
+  color: currentColor;
+}
+.player-setup :focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.player-close {
+  margin-left: auto;
+}
+
+/* The panel runs the full width under the picture, with the status line beneath it. */
+main:not([data-view="DJ"]) > footer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+main:not([data-view="DJ"]) #status {
+  justify-self: end;
+  max-block-size: 2lh;
+  font-size: 0.72rem;
+}
+
+/* The Player page fills the screen with the picture taking what the panel leaves. Where
+   that would squeeze the picture, the page scrolls and the picture keeps half the screen. */
+@media (max-width: 1180px), (max-height: 760px) {
+  main:not([data-view="DJ"]) {
+    height: auto;
+    min-height: 100dvh;
+    grid-template-rows: auto 52dvh auto;
+  }
+}
+
+/* Narrower, the rack drops under the title and keys. */
+@media (max-width: 1180px) {
+  .player-deck {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .player-rack {
+    grid-column: 1 / -1;
+    justify-content: space-between;
+  }
+}
+/* On a phone the keys take their own row, and the controls a thumb cannot use well go. */
+@media (max-width: 640px) {
+  .player-deck {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .player-keys {
+    justify-content: center;
+  }
+  .player-rack {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px 2px;
+  }
+  .player-display {
+    flex: 1 1 100%;
+    display: grid;
+    justify-content: center;
+    margin-right: 0;
+  }
+  .player-dial[data-dial="scrub"],
+  .player-dial[data-dial="zoom"] {
+    display: none;
+  }
+  .player-close {
+    margin-left: 0;
+  }
+}
