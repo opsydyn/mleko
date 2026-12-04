@@ -1,5 +1,7 @@
 # Original MilkDrop preset compatibility
 
+Changing only the viewport Y origin made the passing grid-phase ranges disjoint on 12 of 18 archived segments. Y = 128, slot 0 has a verified positive gap of 25/16384 of a grid cell. [Exact ranges and native coverage witness](outline-origin-conflict/RESULTS.md)
+
 Across three adjacent cells, the fixed endpoint pair switched at far-Y offsets −165 and +163. One grid phase fit both local boundaries, but every phase in that range failed elsewhere on the archived scans. [Native brackets and phase transfer](outline-far-neighbors/RESULTS.md)
 
 ProjectM preserved the failing outline pair’s horizontal/vertical split at every one of 327 representable far-Y positions inside a single predicted grid cell. The upper input switched at the first position above it. [Exhaustive far-endpoint sweep](outline-far-cell/RESULTS.md)
