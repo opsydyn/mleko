@@ -2,6 +2,7 @@ import { Context, Effect, Layer, PubSub, Schema, Stream } from "effect";
 import { frames } from "./line-in";
 import { outputPcm, outputPosition, outputReached, outputTime } from "./output-pcm";
 import type { PlatterCommand, PlatterReport } from "./platter-protocol";
+import type { BeatSpan } from "./tempo";
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
@@ -27,18 +28,22 @@ const trackFailure = (cause: unknown) =>
 export const TrackAudio = Context.Service<{
   readonly context: AudioContext;
   readonly destination?: AudioNode;
+  /** Where to send how far into its beat the needle is, sample by sample, if anywhere. */
+  readonly beats?: AudioNode;
   readonly createPlatter: () => AudioWorkletNode;
 }>("widmo/TrackAudio");
 
-const liveAudio = (context: AudioContext, destination: AudioNode) =>
+const liveAudio = (context: AudioContext, destination: AudioNode, beats?: AudioNode) =>
   Layer.succeed(TrackAudio, {
     context,
     destination,
+    ...(beats ? { beats } : {}),
+    // The sound in stereo, and where the needle is in the beat in mono.
     createPlatter: () =>
       new AudioWorkletNode(context, "platter", {
         numberOfInputs: 0,
-        numberOfOutputs: 1,
-        outputChannelCount: [2],
+        numberOfOutputs: 2,
+        outputChannelCount: [2, 1],
       }),
   });
 
@@ -50,7 +55,7 @@ export const makeTrack = (
   >,
 ) =>
   Effect.gen(function* () {
-    const { context, createPlatter, destination } = yield* TrackAudio;
+    const { context, createPlatter, destination, beats } = yield* TrackAudio;
     if (buffer.sampleRate !== 48000 || context.sampleRate !== buffer.sampleRate || !buffer.length)
       return yield* new TrackFailure({ message: "Expected non-empty 48 kHz decoded audio" });
     const sourceLeft = buffer.getChannelData(0);
@@ -89,6 +94,7 @@ export const makeTrack = (
         gain.connect(splitter);
         splitter.connect(left, 0);
         splitter.connect(right, 1);
+        if (beats) node.connect(beats, 1);
         const copyLeft = sourceLeft.slice();
         const copyRight = sourceRight === sourceLeft ? copyLeft : sourceRight.slice();
         send({ _tag: "Load", left: copyLeft, right: copyRight }, [
@@ -146,6 +152,8 @@ export const makeTrack = (
       playing = false;
       send({ _tag: "Motor", on: false });
     }
+    let grid: { spans: ReadonlyArray<BeatSpan>; count: number } = { spans: [], count: 1 };
+    const sendGrid = () => send({ _tag: "Grid", spans: grid.spans, count: grid.count });
     return {
       reports: Stream.fromPubSub(reports).pipe(
         Stream.filter(
@@ -179,6 +187,17 @@ export const makeTrack = (
       },
       setNudge(bend: number) {
         if (Number.isFinite(bend)) send({ _tag: "Nudge", bend: clamp(bend, -0.08, 0.08) });
+      },
+      /** The beat as the analyser followed it through this track. */
+      setGrid(spans: ReadonlyArray<BeatSpan>) {
+        grid = { ...grid, spans };
+        sendGrid();
+      },
+      /** How many of the DJ's beats each beat found holds: 2 where it found half the tempo. */
+      setBeatCount(count: number) {
+        if (!(count > 0 && Number.isFinite(count))) return;
+        grid = { ...grid, count };
+        sendGrid();
       },
       pause,
       seek,
@@ -244,4 +263,5 @@ export const openTrack = (
   context: AudioContext,
   buffer: AudioBuffer,
   destination: AudioNode = context.destination,
-) => makeTrack(buffer).pipe(Effect.provide(liveAudio(context, destination)));
+  beats?: AudioNode,
+) => makeTrack(buffer).pipe(Effect.provide(liveAudio(context, destination, beats)));

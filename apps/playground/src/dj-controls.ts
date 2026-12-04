@@ -12,6 +12,7 @@ import {
 import { Schema } from "effect";
 import { Command, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
+import { colours } from "@widmo/audio";
 import "./dj-controls.css";
 import { brandName, wordmark } from "./brand/brand";
 import { KeepChoice, oneOf, RecallChoice } from "./choices";
@@ -20,6 +21,8 @@ const Side = Schema.Literals(["A", "B"]);
 export type DjSide = typeof Side.Type;
 
 const Control = Schema.Literals(["gain", "high", "mid", "low", "filter", "level", "pitch"]);
+/** What both filter knobs add as they turn: nothing more, an echo or a gate. */
+const Colour = Schema.Literals(colours);
 const side = { side: Side };
 const files = { ...side, files: Schema.Array(Schema.instanceOf(File)) };
 const cue = { ...side, index: Schema.Number };
@@ -38,6 +41,7 @@ const actions = {
   MatchBpm: side,
   BeatCount: { ...side, count: Schema.Literals([0.5, 1, 2]) },
   Adjust: { ...side, control: Control, value: Schema.Number },
+  Colour: { colour: Colour },
   Crossfade: { value: Schema.Number },
   Headphones: {},
   CueMix: { value: Schema.Number },
@@ -106,6 +110,7 @@ const Desk = Schema.Struct({
   A: Deck,
   B: Deck,
   crossfader: Schema.Number,
+  colour: Colour,
   cueOutput: Schema.Boolean,
   canCueOutput: Schema.Boolean,
   cueMix: Schema.Number,
@@ -142,6 +147,7 @@ export const initialDjDesk: DjDeskProps = {
   A: emptyDeck,
   B: emptyDeck,
   crossfader: 0,
+  colour: "Filter",
   cueOutput: false,
   canCueOutput: false,
   cueMix: 0,
@@ -561,6 +567,30 @@ function transport(
     );
 }
 
+// The filter row's caption is the choice of what both its knobs add as they turn.
+function colourChoice(h: View, colour: DjDeskProps["colour"]) {
+  return (
+    h.select
+      .class("dj-colour")
+      .attr("aria-label", "Filter knob effect")
+      .attr("title", "What both filter knobs add as they turn: filter only, echo or gate")
+      // Shows the colour in force, even after a pick the session did not take.
+      .value(colour)
+      .on("change", ({ value }) =>
+        Message.Colour({ colour: colours.find((name) => name === value) ?? "Filter" }),
+      )
+      .children(
+        colours.map((name) =>
+          h.option
+            .key(name)
+            .attr("value", name)
+            .attr("selected", name === colour ? "" : undefined)
+            .children(name),
+        ),
+      )
+  );
+}
+
 function mixer(h: View, desk: DjDeskProps) {
   const level = (side: DjSide) =>
     h.div
@@ -587,12 +617,15 @@ function mixer(h: View, desk: DjDeskProps) {
       );
   const dial = (side: DjSide, spec: (typeof dials)[number]) => {
     const value = desk[side][spec.control];
+    const sweep = (value < 0 ? "low pass " : "high pass ") + percent(Math.abs(value));
     const formatted =
-      spec.control === "filter"
-        ? value === 0
+      spec.control !== "filter"
+        ? signed(value) + " dB"
+        : value === 0
           ? "Off"
-          : (value < 0 ? "Low pass " : "High pass ") + percent(Math.abs(value))
-        : signed(value) + " dB";
+          : desk.colour === "Filter"
+            ? sweep[0]!.toUpperCase() + sweep.slice(1)
+            : desk.colour + " · " + sweep;
     return h.div
       .class("dj-knob")
       .attr(materialAttribute, spec.control === "filter" ? "Signal" : "Matte")
@@ -619,22 +652,22 @@ function mixer(h: View, desk: DjDeskProps) {
       h.div
         .class("dj-heading")
         .children(h.h2("Mixer"), h.span.class("dj-channel-name").children("2 channels")),
-      h.div
-        .class("dj-mix-strips")
-        .children(
-          level("A"),
-          h.div
-            .class("dj-dials")
-            .children(
-              dials.map((spec) =>
-                h.div
-                  .class("dj-dial-row")
-                  .key(spec.control)
-                  .children(dial("A", spec), h.span(spec.caption), dial("B", spec)),
+      h.div.class("dj-mix-strips").children(
+        level("A"),
+        h.div.class("dj-dials").children(
+          dials.map((spec) =>
+            h.div
+              .class("dj-dial-row")
+              .key(spec.control)
+              .children(
+                dial("A", spec),
+                spec.control === "filter" ? colourChoice(h, desk.colour) : h.span(spec.caption),
+                dial("B", spec),
               ),
-            ),
-          level("B"),
+          ),
         ),
+        level("B"),
+      ),
       h.div
         .class("dj-cross")
         .children(

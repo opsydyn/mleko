@@ -1,3 +1,4 @@
+import { fillBeatPhase, type BeatGrid } from "./beat-grid";
 import { createPlatter, render, step } from "./platter";
 import type { PlatterCommand, PlatterReport } from "./platter-protocol";
 
@@ -21,6 +22,7 @@ class PlatterProcessor extends AudioWorkletProcessor {
   #blocks = 0;
   #transition = false;
   #last = new Float32Array(2);
+  #grid: BeatGrid = { spans: [], count: 1 };
 
   constructor() {
     super();
@@ -31,6 +33,10 @@ class PlatterProcessor extends AudioWorkletProcessor {
       }
       if (data._tag === "Load") {
         this.#audio = data;
+        return;
+      }
+      if (data._tag === "Grid") {
+        this.#grid = data;
         return;
       }
       if (data._tag === "Transport" || data._tag === "Seek") this.#transition = true;
@@ -44,6 +50,7 @@ class PlatterProcessor extends AudioWorkletProcessor {
     const outLeft = output?.[0];
     if (!this.#audio || !outLeft) return this.#audio !== null;
     const wasEnded = this.#platter.ended;
+    const from = this.#platter.position;
     render(
       this.#platter,
       this.#audio.left,
@@ -64,6 +71,9 @@ class PlatterProcessor extends AudioWorkletProcessor {
       this.#last[side] = samples[samples.length - 1]!;
     }
     this.#transition = false;
+    // The second output, where the host asks for it, is where the needle is in the beat.
+    const beat = outputs[1]?.[0];
+    if (beat) fillBeatPhase(beat, this.#grid, from, this.#platter.position, sampleRate);
     const ended = this.#platter.ended && !wasEnded;
     if (ended || ++this.#blocks % reportEvery === 0) {
       const report: PlatterReport = {

@@ -884,11 +884,17 @@ export const showFirstLight = (
         });
         yield* reach("analysing");
         const { tempo, offset, spans, waveform } = yield* analyseTrack(decoded);
+        // The beat for the deck's gate to keep: followed through the track where it could be,
+        // else one beat and the track's tempo overall, else none.
+        const grid =
+          spans.length > 0 || tempo === undefined ? spans : [{ from: 0, bpm: tempo, beat: offset }];
         // A superseding command can interrupt the decode. Once the new scope replaces the old
         // one, publish its transport and label together, even if another file has just arrived.
         const install = ScopedRef.set(
           side === "A" ? tracks : tracksB,
-          openTrack(audio, decoded, bus.inputs[side]),
+          openTrack(audio, decoded, bus.inputs[side], bus.beats[side]).pipe(
+            Effect.tap((track) => Effect.sync(() => track.setGrid(grid))),
+          ),
         ).pipe(
           Effect.andThen(() =>
             Effect.sync(() => {

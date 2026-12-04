@@ -45,7 +45,56 @@ it("bundles the platter worklet without any runtime dependencies", async () => {
   const chunk = chunks[0]!;
   expect(Object.keys(chunk.modules).filter((name) => name.includes("/node_modules/"))).toEqual([]);
   expect(chunk.imports).toEqual([]);
-  expect(Buffer.byteLength(chunk.code)).toBeLessThan(4096);
+  // Unminified whitespace counts too. The beat output took it past 4 KiB.
+  expect(Buffer.byteLength(chunk.code)).toBeLessThan(5120);
+});
+
+it("plays where the needle is in the beat on a second output, as the needle moves", () => {
+  vi.stubGlobal("sampleRate", 48000);
+  vi.stubGlobal("currentFrame", 0);
+  try {
+    if (!registration.processor) throw new Error("No platter worklet registered");
+    const unit = new registration.processor();
+    const send = (data: PlatterCommand) => unit.port.onmessage({ data });
+    // 6000 BPM is a beat every 480 samples: several beats in a block or two.
+    const samplesPerBeat = 480;
+    const block = () => {
+      const left = new Float32Array(128),
+        right = new Float32Array(128),
+        phase = new Float32Array(128);
+      unit.process([], [[left, right], [phase]]);
+      return phase;
+    };
+    const tone = new Float32Array(48000).fill(0.5);
+    send({ _tag: "Load", left: tone, right: tone });
+    // Before a grid arrives, every sample is at the start of a beat.
+    send({ _tag: "Transport", on: true });
+    expect([...new Set(block())]).toEqual([0]);
+    send({ _tag: "Grid", spans: [{ from: 0, bpm: 6000, beat: 0 }], count: 1 });
+    send({ _tag: "Seek", seconds: 0, jump: 1 });
+    // The needle's place in the beat climbs a beat's worth of samples, then starts again.
+    // A block is drawn as an even move from where it began to where it ended, which is
+    // a sample out at most where the motor's first sample holds still.
+    const follows = (phases: number[], perBeat: number) => {
+      for (const [i, phase] of phases.entries()) {
+        const apart = (((phase - (i + 1) / perBeat) % 1) + 1) % 1;
+        expect(Math.min(apart, 1 - apart)).toBeLessThan(1.5 / perBeat);
+      }
+    };
+    follows([...block(), ...block()], samplesPerBeat);
+    // Counting each beat found as two of the DJ's, the gate runs twice as fast.
+    send({ _tag: "Grid", spans: [{ from: 0, bpm: 6000, beat: 0 }], count: 2 });
+    send({ _tag: "Seek", seconds: 0, jump: 2 });
+    follows([...block(), ...block()], samplesPerBeat / 2);
+    // A stopped record stays where it is in the beat.
+    send({ _tag: "Transport", on: false });
+    const held = block();
+    expect(new Set(held).size).toBe(1);
+    // A host that wants only the sound is given only the sound.
+    expect(() => unit.process([], [[new Float32Array(128), new Float32Array(128)]])).not.toThrow();
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });
 
 it("bridges a stereo cue jump and immediate stop without an isolated full-scale step", () => {

@@ -1,5 +1,14 @@
 import { Effect, Newtype } from "effect";
-import { filterSetting, levelGain, TrackFailure } from "./local-track";
+import {
+  colourSetting,
+  echoDamping,
+  echoDelay,
+  echoFeedback,
+  echoReturn,
+  gateCurve,
+  type Colour,
+} from "./colour";
+import { levelGain, TrackFailure } from "./local-track";
 import { outputPcm, outputTime, type OutputClock } from "./output-pcm";
 
 type Deck = "A" | "B";
@@ -15,6 +24,10 @@ const gains = (value: number) => {
 };
 
 const rampSeconds = 0.005;
+// A tempo this much off the echo's leaves it where it is: the beat found wanders by
+// hundredths of a BPM through a track. A real change glides over about this long.
+const retimeAbove = 0.002;
+const glideSeconds = 0.05;
 
 // A render head can be many milliseconds ahead of the speaker. Preserve the control
 // history so a reversal on screen follows its audible ramp, even across device latency.
@@ -64,8 +77,7 @@ export const openDjMixer = (context: BaseAudioContext & OutputClock) =>
       return node;
     };
     // Reversing a fader during a ramp must continue from its instantaneous value.
-    const ramp = (param: AudioParam, value: number) => {
-      const now = context.currentTime;
+    const hold = (param: AudioParam, now: number) => {
       if (typeof param.cancelAndHoldAtTime === "function") {
         param.cancelAndHoldAtTime(now);
       } else {
@@ -73,6 +85,10 @@ export const openDjMixer = (context: BaseAudioContext & OutputClock) =>
         param.cancelScheduledValues(now);
         param.setValueAtTime(held, now);
       }
+    };
+    const ramp = (param: AudioParam, value: number) => {
+      const now = context.currentTime;
+      hold(param, now);
       param.linearRampToValueAtTime(value, now + rampSeconds);
     };
     const stereoTap = (source: AudioNode) => {
@@ -140,12 +156,42 @@ export const openDjMixer = (context: BaseAudioContext & OutputClock) =>
           eqOut.connect(highpass);
           highpass.connect(highWet);
           highWet.connect(filtered);
+          // The colour's effects follow the filter, ahead of the level and its tap, so the
+          // deck's picture sees them too. The gate's gain is its steady part, 1 less its
+          // depth, plus the depth of the deck's beat run through the gate's shape. At no
+          // depth it is exactly 1, and the channel exactly as the filter left it.
+          const gate = gain(),
+            beats = gain(),
+            depth = gain(0),
+            shape = own(context.createWaveShaper());
+          shape.curve = gateCurve();
+          beats.connect(shape);
+          shape.connect(depth);
+          depth.connect(gate.gain);
+          filtered.connect(gate);
+          // The echo is fed only while its knob is turned. Closing the feed leaves what is
+          // already in the delay to ring out through its darkening feedback.
+          const send = gain(0),
+            delay = own(context.createDelay(2)),
+            damping = biquad("lowpass", echoDamping),
+            feedback = gain(echoFeedback),
+            echoed = gain(echoReturn),
+            coloured = gain();
+          delay.delayTime.value = echoDelay(0.5);
+          gate.connect(send);
+          send.connect(delay);
+          delay.connect(damping);
+          damping.connect(feedback);
+          feedback.connect(delay);
+          delay.connect(echoed);
+          gate.connect(coloured);
+          echoed.connect(coloured);
           const cue = gain(0),
             level = gain(),
             cross = gain(fade);
-          filtered.connect(cue);
+          coloured.connect(cue);
           cue.connect(pfl);
-          filtered.connect(level);
+          coloured.connect(level);
           const read = stereoTap(level);
           level.connect(cross);
           cross.connect(master);
@@ -164,6 +210,14 @@ export const openDjMixer = (context: BaseAudioContext & OutputClock) =>
             highWet,
             lowpass,
             highpass,
+            beats,
+            gate,
+            depth,
+            send,
+            delay,
+            colour: "Filter" as Colour,
+            knob: 0,
+            echoTime: undefined as number | undefined,
           };
         };
         return {
@@ -217,8 +271,22 @@ export const openDjMixer = (context: BaseAudioContext & OutputClock) =>
       return restore !== undefined;
     }
     const history = crossfaderHistory();
+    // The knob's filter and its colour's effect, from where the knob is and the colour.
+    function applyKnob(deck: Deck) {
+      const ch = graph[deck],
+        { filter: setting, echo, gate } = colourSetting(ch.colour, ch.knob);
+      if (setting.type !== "bypass") ramp(ch[setting.type].frequency, setting.frequency);
+      ramp(ch.dry.gain, setting.type === "bypass" ? 1 : 0);
+      ramp(ch.lowWet.gain, setting.type === "lowpass" ? 1 : 0);
+      ramp(ch.highWet.gain, setting.type === "highpass" ? 1 : 0);
+      ramp(ch.send.gain, echo);
+      ramp(ch.gate.gain, 1 - gate);
+      ramp(ch.depth.gain, gate);
+    }
     return {
       inputs: { A: graph.A.trim, B: graph.B.trim },
+      /** Where each deck sends how far into its beat its needle is, for the gate. */
+      beats: { A: graph.A.beats, B: graph.B.beats },
       crossfaderAtOutput: () => history.at(Newtype.value(outputTime(context))),
       setCrossfader(value: number) {
         if (!Number.isFinite(value)) return;
@@ -244,12 +312,30 @@ export const openDjMixer = (context: BaseAudioContext & OutputClock) =>
       },
       setFilter(deck: Deck, value: number) {
         if (!Number.isFinite(value)) return;
+        graph[deck].knob = value;
+        applyKnob(deck);
+      },
+      /** What the deck's filter knob adds as it turns: nothing more, an echo or a gate. */
+      setColour(deck: Deck, colour: Colour) {
+        graph[deck].colour = colour;
+        applyKnob(deck);
+      },
+      /**
+       * The length of the deck's beat as it plays now, in seconds, which times its echo. The
+       * first is taken at once; a later one glides there, so a ringing tail bends, not clicks.
+       */
+      setBeat(deck: Deck, seconds: number) {
+        if (!(seconds > 0 && Number.isFinite(seconds))) return;
         const ch = graph[deck],
-          setting = filterSetting(value);
-        if (setting.type !== "bypass") ramp(ch[setting.type].frequency, setting.frequency);
-        ramp(ch.dry.gain, setting.type === "bypass" ? 1 : 0);
-        ramp(ch.lowWet.gain, setting.type === "lowpass" ? 1 : 0);
-        ramp(ch.highWet.gain, setting.type === "highpass" ? 1 : 0);
+          time = echoDelay(seconds),
+          param = ch.delay.delayTime;
+        if (ch.echoTime === undefined) param.value = time;
+        else if (Math.abs(time / ch.echoTime - 1) < retimeAbove) return;
+        else {
+          hold(param, context.currentTime);
+          param.setTargetAtTime(time, context.currentTime, glideSeconds);
+        }
+        ch.echoTime = time;
       },
       setMaster(value: number) {
         if (Number.isFinite(value)) ramp(graph.master.gain, levelGain(value));

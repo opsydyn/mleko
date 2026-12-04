@@ -142,7 +142,7 @@ export function render(
   platter.rate = rate;
 }
 
-type MotionCommand = Exclude<PlatterCommand, { _tag: "Load" | "Dispose" }>;
+type MotionCommand = Exclude<PlatterCommand, { _tag: "Load" | "Grid" | "Dispose" }>;
 
 /** Apply one control message between render quanta. Only render mutates the current platter. */
 export function step(platter: Platter, command: MotionCommand, sampleRate: number): Platter {

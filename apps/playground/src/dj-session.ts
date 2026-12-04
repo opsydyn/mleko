@@ -243,9 +243,12 @@ export const mountDj = (api: {
       setPitch(side, Math.max(-8, Math.min(8, pitch)));
       api.status("Deck " + side + " matched deck " + other + " at " + target.toFixed(1) + " BPM");
     }
+    // The Player's own knob on deck A is labelled Filter, and is only that.
+    const colourOf = (side: DjSide) => (side === "A" && mode !== "DJ" ? "Filter" : state.colour);
     function mixerSettings(m: DjMixer, side: DjSide) {
       const d = state[side];
       m.setLevel(side, side === "A" ? api.level() : d.level);
+      m.setColour(side, colourOf(side));
       m.setFilter(side, side === "A" ? api.filter() : d.filter);
       m.setTrim(side, d.gain);
       m.setEq(side, "low", d.low);
@@ -258,6 +261,12 @@ export const mountDj = (api: {
         state = { ...state, crossfader: a.value };
         m?.setCrossfader(a.value);
         program?.setMix(a.value);
+        refresh();
+        return;
+      }
+      if (a._tag === "Colour") {
+        state = { ...state, colour: a.colour };
+        for (const side of ["A", "B"] as const) m?.setColour(side, colourOf(side));
         refresh();
         return;
       }
@@ -328,6 +337,7 @@ export const mountDj = (api: {
           matchBpm(side);
           return;
         case "BeatCount":
+          t?.setBeatCount(a.count);
           update(side, { beatCount: a.count });
           break;
         case "Nudge":
@@ -416,6 +426,7 @@ export const mountDj = (api: {
       }
       mode = next;
       main.dataset.view = mode;
+      api.currentMixer()?.setColour("A", colourOf("A"));
       nav.setProps({ mode, demo });
       if (program) {
         if (next === "DJ") program.resume();
@@ -482,12 +493,15 @@ export const mountDj = (api: {
           masterLeft = Math.max(masterLeft, Math.abs(samples[i]!));
           masterRight = Math.max(masterRight, Math.abs(samples[i + 1]!));
         }
+        const decks = { A: deckState("A"), B: deckState("B") };
+        // Each echo keeps time with its deck as it plays now: pitch, beat count and all.
+        for (const side of ["A", "B"] as const)
+          if (decks[side].bpm > 0) mixer.setBeat(side, 60 / decks[side].bpm);
         ui.setProps({
           ...state,
           masterLeft,
           masterRight,
-          A: deckState("A"),
-          B: deckState("B"),
+          ...decks,
           cueOutput: mixer.headphonesEnabled(),
           canCueOutput: api.maxChannels() >= 4,
         });

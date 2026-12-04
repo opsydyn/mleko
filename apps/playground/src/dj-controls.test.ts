@@ -134,6 +134,45 @@ it.effect("dresses both jog wheels from the platter choice without telling the s
   }).pipe(Effect.provide(keptIn(storage()))),
 );
 
+it.effect("offers the colours in the filter's place and names the one on each turned knob", () =>
+  Effect.gen(function* () {
+    const page = document.createElement("div");
+    const actions: DjAction[] = [];
+    const root = yield* BrowserHost.mountEffect(DjControls, initialDjDesk, page, {
+      onEmit: (event) => void actions.push(event),
+    });
+    const choice = page.querySelector<HTMLSelectElement>(
+      'select[aria-label="Filter knob effect"]',
+    )!;
+    expect([...choice.options].map((option) => option.value)).toEqual(["Filter", "Echo", "Gate"]);
+    expect(choice.value).toBe("Filter");
+    // It sits in the filter row, between the two decks' knobs.
+    expect(choice.closest(".dj-dial-row")!.querySelectorAll('[role="slider"]')).toHaveLength(2);
+    choice.value = "Gate";
+    choice.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(actions.splice(0)).toEqual([{ _tag: "Colour", colour: "Gate" }]);
+    const said = (side: string) =>
+      page
+        .querySelector(`[role="slider"][aria-label="Deck ${side} filter"]`)!
+        .getAttribute("aria-valuetext");
+    for (const [colour, a, b] of [
+      ["Filter", "Low pass 50%", "Off"],
+      ["Echo", "Echo · low pass 50%", "Off"],
+      ["Gate", "Gate · low pass 50%", "Gate · high pass 100%"],
+    ] as const) {
+      root.setProps({
+        ...initialDjDesk,
+        colour,
+        A: { ...initialDjDesk.A, filter: -0.5 },
+        B: { ...initialDjDesk.B, filter: colour === "Gate" ? 1 : 0 },
+      });
+      yield* painted;
+      expect([said("A"), said("B")]).toEqual([a, b]);
+      expect(choice.value).toBe(colour);
+    }
+  }).pipe(Effect.provide(keptIn(storage()))),
+);
+
 // A desk mounted on `store`, and its platter choice.
 const mountDesk = (store: Storage) =>
   Effect.gen(function* () {

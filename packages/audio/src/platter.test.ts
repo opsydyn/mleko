@@ -252,6 +252,12 @@ it("accepts structured-cloned stereo loads and timestamped end reports", () => {
   expect(Schema.is(PlatterCommand)(structuredClone(load))).toBe(true);
   expect(Schema.is(PlatterReport)(structuredClone(report))).toBe(true);
   expect(Schema.is(PlatterReport)({ ...report, contextTime: undefined })).toBe(false);
+  const grid = { _tag: "Grid", spans: [{ from: 0, bpm: 124, beat: 0.2 }], count: 2 };
+  expect(Schema.is(PlatterCommand)(structuredClone(grid))).toBe(true);
+  expect(Schema.is(PlatterCommand)({ ...grid, count: 0 })).toBe(false);
+  expect(Schema.is(PlatterCommand)({ ...grid, spans: [{ from: 0, bpm: -1, beat: 0 }] })).toBe(
+    false,
+  );
 });
 
 it("starts and stops the DJ transport immediately and returns to its persistent tempo after a nudge", () => {

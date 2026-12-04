@@ -16,7 +16,7 @@ const buffer = {
 
 // Record connections separately from audio samples. Each side of the output tap can
 // be fed a known signal, independently of what was decoded or where the needle moved.
-const fixture = (decoded = buffer) => {
+const fixture = (decoded = buffer, { beats = false } = {}) => {
   const wiring: string[] = [];
   const commands: PlatterCommand[] = [];
   const named = (name: string) => ({
@@ -63,6 +63,7 @@ const fixture = (decoded = buffer) => {
   const layer = Layer.succeed(TrackAudio, {
     context: context as unknown as AudioContext,
     createPlatter: () => node as unknown as AudioWorkletNode,
+    ...(beats ? { beats: named("beats") as unknown as AudioNode } : {}),
   });
   return {
     open: makeTrack(decoded).pipe(Effect.provide(layer)),
@@ -132,6 +133,36 @@ it.effect(
         "platter>gain",
       ]);
     }),
+);
+
+it.effect("sends where the needle is in the beat to the mixer, by the beat the DJ counts", () =>
+  Effect.gen(function* () {
+    const { open, wiring, sent } = fixture(buffer, { beats: true });
+    const track = yield* open;
+    expect(wiring).toContain("platter1>beats");
+    const spans = [
+      { from: 0, bpm: 124, beat: 0.1 },
+      { from: 6, bpm: 124.2, beat: 6.05 },
+    ];
+    track.setGrid(spans);
+    expect(sent().at(-1)).toEqual({ _tag: "Grid", spans, count: 1 });
+    // The DJ's beat count changes how the beats found are counted, not where they are.
+    track.setBeatCount(2);
+    expect(sent().at(-1)).toEqual({ _tag: "Grid", spans, count: 2 });
+    track.setGrid([]);
+    expect(sent().at(-1)).toEqual({ _tag: "Grid", spans: [], count: 2 });
+    // A count that is not a count is not sent.
+    for (const nonsense of [0, -1, Number.NaN]) track.setBeatCount(nonsense);
+    expect(sent().at(-1)).toEqual({ _tag: "Grid", spans: [], count: 2 });
+  }),
+);
+
+it.effect("leaves the beat output unconnected when nothing listens for it", () =>
+  Effect.gen(function* () {
+    const { open, wiring } = fixture();
+    yield* open;
+    expect(wiring.some((edge) => edge.includes("beats"))).toBe(false);
+  }),
 );
 
 it.effect("hands the audio thread its own copy of the samples", () =>

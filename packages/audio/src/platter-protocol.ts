@@ -2,9 +2,13 @@ import { Schema } from "effect";
 
 const channel = Schema.instanceOf(Float32Array);
 const jump = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
+const positive = Schema.Finite.check(Schema.isGreaterThan(0));
+const span = Schema.Struct({ from: Schema.Finite, bpm: positive, beat: Schema.Finite });
 
 export const PlatterCommand = Schema.TaggedUnion({
   Load: { left: channel, right: channel },
+  /** The beat through the track and how the DJ counts it, for the beat output. */
+  Grid: { spans: Schema.Array(span), count: positive },
   Motor: { on: Schema.Boolean },
   Transport: { on: Schema.Boolean },
   Tempo: { ratio: Schema.Finite.check(Schema.isBetween({ minimum: 0.5, maximum: 2 })) },
