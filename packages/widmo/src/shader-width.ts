@@ -6,6 +6,7 @@ interface Value {
   readonly width: number;
   readonly matrix?: boolean;
   readonly integer?: boolean;
+  readonly groupedConstructor?: boolean;
 }
 
 export function truncate(value: Value, width: number): string {
@@ -156,7 +157,23 @@ export function resolveExpression(
     }
     let value: Value;
     if (token === "(") {
+      const constructor =
+        /^(?:vec[234]f|f32|i32)$/.test(tokens[index] ?? "") && tokens[index + 1] === "(";
+      const start = index;
       const inner = expression();
+      let compound = false;
+      if (constructor) {
+        let depth = 0;
+        for (let i = start + 1; i < index; i++) {
+          if (tokens[i] === "(") depth++;
+          if (tokens[i] === ")" && --depth === 0) {
+            compound = ["+", "-", "*", "/", "%", "<", ">", "<=", ">=", "==", "!="].includes(
+              tokens[i + 1] ?? "",
+            );
+            break;
+          }
+        }
+      }
       // projectM's GLSL generator broadcasts the first grouped scalar in a vector product.
       if (vectorProduct && inner.width === 1 && !inner.integer) {
         while (tokens[index] === ",") {
@@ -166,7 +183,7 @@ export function resolveExpression(
         }
       }
       close();
-      value = { ...inner, code: "( " + inner.code + " )" };
+      value = { ...inner, groupedConstructor: compound, code: "( " + inner.code + " )" };
     } else if (tokens[index] === "(") {
       index++;
       value = call(token);
@@ -215,6 +232,10 @@ export function resolveExpression(
   }
   function expression(minPrecedence = 1, vectorProduct = false): Value {
     let left = operand(vectorProduct);
+    // ParseBinaryExpression resumes at priority zero after closing a compound
+    // parenthesized type constructor. Preserve that tree in the emitted WGSL.
+    const minimum = left.groupedConstructor ? 1 : minPrecedence;
+    let regrouped = false;
     while (index < tokens.length) {
       const op = tokens[index]!;
       const comparison = ["<", ">", "<=", ">=", "==", "!="].includes(op);
@@ -228,7 +249,8 @@ export function resolveExpression(
               : comparison
                 ? 2
                 : 0;
-      if (precedence < minPrecedence) break;
+      if (precedence < minimum) break;
+      if (precedence < minPrecedence) regrouped = true;
       index++;
       const right = expression(precedence + 1, op === "*" && left.width > 1 && !left.matrix);
       if (left.matrix || right.matrix) throw new Error("Use mul for a matrix product");
@@ -251,7 +273,7 @@ export function resolveExpression(
         left = { code: "select(" + zero + "," + one + "," + code + ")", width };
       } else left = { code, width, integer };
     }
-    return left;
+    return regrouped ? { ...left, code: "( " + left.code + " )" } : left;
   }
   const result = expression();
   if (index !== tokens.length) throw new Error("Unexpected shader delimiter");

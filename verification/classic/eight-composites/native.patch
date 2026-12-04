@@ -1,0 +1,13 @@
+--- a/src/libprojectM/MilkdropPreset/MilkdropPreset.cpp
++++ b/src/libprojectM/MilkdropPreset/MilkdropPreset.cpp
+@@ -223 +223 @@
+-    if (sampleFrame == 60 && std::getenv("GIRLIE_CONTROL")) {
++    if (std::getenv("COMPOSITE_CAP") && (sampleFrame==1 || sampleFrame==30 || sampleFrame==60 || sampleFrame==90 || sampleFrame==120)) {
+@@ -230 +230 @@
+-            std::string path=std::string(std::getenv("GIRLIE_CONTROL"))+"/"+key+".rgba";
++            std::string path=std::string(std::getenv("COMPOSITE_CAP"))+"/"+std::to_string(sampleFrame)+"-"+key+".rgba";
+@@ -235 +235,3 @@
+-        dump("blur",m_state.blurTexture.GetDescriptorsForBlurLevel(BlurTexture::BlurLevel::Blur1).at(0).Texture());
++        auto levels=std::atoi(std::getenv("COMPOSITE_LEVELS"));
++        if(levels){ auto descriptors=m_state.blurTexture.GetDescriptorsForBlurLevel(static_cast<BlurTexture::BlurLevel>(levels));
++        for(int i=0;i<levels;i++) dump(("blur"+std::to_string(i+1)).c_str(),descriptors.at(i).Texture()); }

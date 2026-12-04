@@ -1,0 +1,952 @@
+[
+  {
+    "name": "Milkdrop-Original/Bmelgren & Krash - Rainbow Orb Peacock (Lonely Signal Gone Mad Mix).milk",
+    "sha256": "d798e2ee9a790ca796a7866fb362c9a01679ea524577b148b2cf4e6f4f694924",
+    "levels": [],
+    "frames": {
+      "30": {
+        "ordinary": {
+          "metrics": {
+            "mae": 0.6589921875,
+            "changed": 0.0231953125,
+            "active": [
+              12822,
+              14871
+            ],
+            "precision": 0.9981282171268133,
+            "recall": 0.8889113038800349
+          },
+          "hashes": {},
+          "pass": false
+        },
+        "main": {
+          "metrics": {
+            "mae": 1.5625e-05,
+            "changed": 0,
+            "active": [
+              14871,
+              14871
+            ],
+            "precision": 1,
+            "recall": 1
+          },
+          "hashes": {
+            "main": "ca727b7137d27fcd4ae6e280822f7e95643ef9fc93274bd122f76aa9fac16d59"
+          },
+          "pass": true
+        }
+      },
+      "60": {
+        "ordinary": {
+          "metrics": {
+            "mae": 1.7153932291666667,
+            "changed": 0.067421875,
+            "active": [
+              12727,
+              10288
+            ],
+            "precision": 0.8668971477960242,
+            "recall": 0.9730754276827371
+          },
+          "hashes": {},
+          "pass": false
+        },
+        "main": {
+          "metrics": {
+            "mae": 1.3020833333333333e-06,
+            "changed": 0,
+            "active": [
+              10288,
+              10288
+            ],
+            "precision": 1,
+            "recall": 1
+          },
+          "hashes": {
+            "main": "13bc645ee494caf34d663eefe9ced3c27855cd352c1696326c4118c03d1cb1f2"
+          },
+          "pass": true
+        }
+      },
+      "120": {
+        "ordinary": {
+          "metrics": {
+            "mae": 12.86683984375,
+            "changed": 0.78801171875,
+            "active": [
+              198712,
+              223744
+            ],
+            "precision": 1,
+            "recall": 0.9759233767162472
+          },
+          "hashes": {},
+          "pass": false
+        },
+        "main": {
+          "metrics": {
+            "mae": 3.90625e-06,
+            "changed": 0,
+            "active": [
+              223744,
+              223744
+            ],
+            "precision": 1,
+            "recall": 1
+          },
+          "hashes": {
+            "main": "55f0001a7fa6457acbe696ac9553a0f2d7f5d81c67e7614292a89270f000a141"
+          },
+          "pass": true
+        }
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Flexi + bdrv - what to do [Phat edit].milk",
+    "sha256": "db81f9ebcd2360f2cc248678d47ae71babde9e9e7e9a919209e124af5cf48a2e",
+    "levels": [
+      1,
+      2,
+      3
+    ],
+    "frames": {
+      "30": {
+        "ordinary": {
+          "metrics": {
+            "mae": 8.196265625,
+            "changed": 0.33730078125,
+            "active": [
+              223744,
+              223744
+            ],
+            "precision": 1,
+            "recall": 1
+          },
+          "hashes": {},
+          "pass": false
+        },
+        "main": {
+          "metrics": {
+            "mae": 8.195915364583334,
+            "changed": 0.33722265625,
+            "active": [
+              223744,
+              223744
+            ],
+            "precision": 1,
+            "recall": 1
+          },
+          "hashes": {
+            "main": "8e9e1b1a5ec875b91303d8dce60bf0b01b5b46e870aeae1193a5f28e20fc87d5"
+          },
+          "pass": false
+        },
+        "both": {
+          "metrics": {
+            "mae": 8.19884765625,
+            "changed": 0.3373046875,
+            "active": [
+              223744,
+              223744
+            ],
+            "precision": 1,
+            "recall": 1
+          },
+          "hashes": {
+            "main": "8e9e1b1a5ec875b91303d8dce60bf0b01b5b46e870aeae1193a5f28e20fc87d5",
+            "blur1": "ce7e56796533c89a86d7bb409d5ff069927fdb920439d29cf02878736b9baadb",
+            "blur2": "cc7a8470fff983b4185f64baad08dc582a8bf1c20fb449b21f5a76a70c5e8c43",
+            "blur3": "65ccd1e69947b87c322b733b476e038d953848ccefe5f6e4fd205e4ca677f2c5"
+          },
+          "pass": false
+        }
+      },
+      "60": {
+        "ordinary": {
+          "metrics": {
+            "mae": 4.814881510416667,
+            "changed": 0.12987890625,
+            "active": [
+              223744,
+              223744
+            ],
+            "precision": 1,
+            "recall": 1
+          },
+          "hashes": {},
+          "pass": false
+        },
+        "main": {
+          "metrics": {
+            "mae": 4.81587109375,
+            "changed": 0.129921875,
+            "active": [
+              223744,
+              223744
+            ],
+            "precision": 1,
+            "recall": 1
+          },
+          "hashes": {
+            "main": "0c6d43d69deb193403fc6d13bc1a37b88221c559bab2f6add8c1b7479a37c1a4"
+          },
+          "pass": false
+        },
+        "both": {
+          "metrics": {
+            "mae": 4.81741015625,
+            "changed": 0.1306640625,
+            "active": [
+              223744,
+              223744
+            ],
+            "precision": 1,
+            "recall": 1
+          },
+          "hashes": {
+            "main": "0c6d43d69deb193403fc6d13bc1a37b88221c559bab2f6add8c1b7479a37c1a4",
+            "blur1": "f124e3f6dcd092cec08864a3291b00ffbe6bce988f346d5f4b9d02af6b1571c3",
+            "blur2": "747b031d8e70805080d41e8782bf543d1ad71bbbefd1b15532e29cfde1623b2f",
+            "blur3": "89d4553332003a6821231ddd93058b1e3c201d074c739b029d51815754804900"
+          },
+          "pass": false
+        }
+      },
+      "90": {
+        "ordinary": {
+          "metrics": {
+            "mae": 3.0312578125,
+            "changed": 0.02340234375,
+            "active": [
+              223744,
+              223744
+            ],
+            "precision": 1,
+            "recall": 1
+          },
+          "hashes": {},
+          "pass": false
+        },
+        "main": {
+          "metrics": {
+            "mae": 3.027080729166667,
+            "changed": 0.023546875,
+            "active": [
+              223744,
+              223744
+            ],
+            "precision": 1,
+            "recall": 1
+          },
+          "hashes": {
+            "main": "8d7f32ebf9489319ea016787e52613118757baddd52f7927a9e2aaa7151b567e"
+          },
+          "pass": false
+        },
+        "both": {
+          "metrics": {
+            "mae": 3.0351276041666666,
+            "changed": 0.022734375,
+            "active": [
+              223744,
+              223744
+            ],
+            "precision": 1,
+            "recall": 1
+          },
+          "hashes": {
+            "main": "8d7f32ebf9489319ea016787e52613118757baddd52f7927a9e2aaa7151b567e",
+            "blur1": "67df020c97e622a04f492c280a4643acc8e70efb5f134dac2afb61b5fa47788b",
+            "blur2": "8b9b53539d13cf9eb010ab4fdc35aa2c9faba0540363181e82ac7a4fc14b7545",
+            "blur3": "51841cb872ccee313c940f0b32f986142a5f2a9c77edfe8be93642e8f2c6c083"
+          },
+          "pass": false
+        }
+      },
+      "120": {
+        "ordinary": {
+          "metrics": {
+            "mae": 3.680399739583333,
+            "changed": 0.22578515625,
+            "active": [
+              223744,
+              223744
+            ],
+            "precision": 1,
+            "recall": 1
+          },
+          "hashes": {},
+          "pass": false
+        },
+        "main": {
+          "metrics": {
+            "mae": 3.6853828125,
+            "changed": 0.22591015625,
+            "active": [
+              223744,
+              223744
+            ],
+            "precision": 1,
+            "recall": 1
+          },
+          "hashes": {
+            "main": "96c62db57b3ee277d8550fc9acc7e9f70bf924cd268d7de1b75d4dbdf6710cda"
+          },
+          "pass": false
+        },
+        "both": {
+          "metrics": {
+            "mae": 3.6860677083333333,
+            "changed": 0.2260625,
+            "active": [
+              223744,
+              223744
+            ],
+            "precision": 1,
+            "recall": 1
+          },
+          "hashes": {
+            "main": "96c62db57b3ee277d8550fc9acc7e9f70bf924cd268d7de1b75d4dbdf6710cda",
+            "blur1": "a8927752a2aa0fbec5a8251a9a0a967b864b4eeaae199eeddb0318d388a810f7",
+            "blur2": "57ac31d6ad98011a475b362f81c0e51b362e24d2e6167e29e08fab3d632c2aa2",
+            "blur3": "c5892e85d9b6e0767cf5e6fc2a54165b0af3ea1587d853ca24d62e5065905cfc"
+          },
+          "pass": false
+        }
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Flexi - predator-prey-spirals [geiss' laplacian finish].milk",
+    "sha256": "d31973291302182454b5a8964f2b6e1e569594f5e75fe45210529a203825e805",
+    "levels": [
+      1
+    ],
+    "frames": {
+      "120": {
+        "ordinary": {
+          "metrics": {
+            "mae": 3.35117578125,
+            "changed": 0.05071484375,
+            "active": [
+              132903,
+              133118
+            ],
+            "precision": 0.9994958729298812,
+            "recall": 0.9994816628855602
+          },
+          "hashes": {},
+          "pass": false
+        },
+        "main": {
+          "metrics": {
+            "mae": 4.428736979166667,
+            "changed": 0.10948046875,
+            "active": [
+              135030,
+              133118
+            ],
+            "precision": 0.9972154336073465,
+            "recall": 0.9983623552036539
+          },
+          "hashes": {
+            "main": "512bb805cbea2feffa4d018859b9f47e795b5845bbdd48bad8c46d77a3b65a73"
+          },
+          "pass": false
+        },
+        "both": {
+          "metrics": {
+            "mae": 0.017359375,
+            "changed": 0,
+            "active": [
+              133120,
+              133118
+            ],
+            "precision": 1,
+            "recall": 1
+          },
+          "hashes": {
+            "main": "512bb805cbea2feffa4d018859b9f47e795b5845bbdd48bad8c46d77a3b65a73",
+            "blur1": "831c02f8cda982149f4dac0ebe98098bbbbf5c9238dbbfefff0976d1e8723e98"
+          },
+          "pass": true
+        }
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Flexi - smashing fractals [acid etching mix].milk",
+    "sha256": "1bbc9eca7d31f02df5ea8b6e6bfdc83ff83411f0d3a25240874d4447f24cb797",
+    "levels": [
+      1,
+      2
+    ],
+    "frames": {
+      "90": {
+        "ordinary": {
+          "metrics": {
+            "mae": 1.2338567708333332,
+            "changed": 0.0356640625,
+            "active": [
+              135924,
+              135930
+            ],
+            "precision": 0.999882287160472,
+            "recall": 0.9998160818068124
+          },
+          "hashes": {},
+          "pass": false
+        },
+        "main": {
+          "metrics": {
+            "mae": 0.28046614583333335,
+            "changed": 0.00813671875,
+            "active": [
+              135808,
+              135930
+            ],
+            "precision": 1,
+            "recall": 0.9999632163613624
+          },
+          "hashes": {
+            "main": "287926e444a84bd3ff03d2bd504e248a4c714da8e4138d93e8eab946b3c76489"
+          },
+          "pass": true
+        },
+        "both": {
+          "metrics": {
+            "mae": 7.03125e-05,
+            "changed": 0,
+            "active": [
+              135930,
+              135930
+            ],
+            "precision": 1,
+            "recall": 1
+          },
+          "hashes": {
+            "main": "287926e444a84bd3ff03d2bd504e248a4c714da8e4138d93e8eab946b3c76489",
+            "blur1": "22316f0a4d2bfb008668636575b4576c7991e25708842eb3aff189e844b43514",
+            "blur2": "5bd085202a3de1a698d275f729c37d30a3c77cb83ccde840233ace08562fdbda"
+          },
+          "pass": true
+        }
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Flexi - the distant point between.milk",
+    "sha256": "2b599677e16fa853d99c10e4fc55574dfb24a0e00bc19636cbba9fcb0406dd2b",
+    "levels": [
+      1
+    ],
+    "frames": {
+      "30": {
+        "ordinary": {
+          "metrics": {
+            "mae": 7.026927083333334,
+            "changed": 0.1679765625,
+            "active": [
+              223623,
+              223630
+            ],
+            "precision": 1,
+            "recall": 1
+          },
+          "hashes": {},
+          "pass": false
+        },
+        "main": {
+          "metrics": {
+            "mae": 6.996494791666667,
+            "changed": 0.16702734375,
+            "active": [
+              223621,
+              223630
+            ],
+            "precision": 1,
+            "recall": 1
+          },
+          "hashes": {
+            "main": "3697d613864008c558847f28759d6c870b220d4cdd4cfb48f412da3350eaa26a"
+          },
+          "pass": false
+        },
+        "both": {
+          "metrics": {
+            "mae": 6.951463541666667,
+            "changed": 0.1659375,
+            "active": [
+              223623,
+              223630
+            ],
+            "precision": 1,
+            "recall": 1
+          },
+          "hashes": {
+            "main": "3697d613864008c558847f28759d6c870b220d4cdd4cfb48f412da3350eaa26a",
+            "blur1": "df8cebac18a4088a054a29bde47fe8e3acdba6b3a2a265eae287360587856928"
+          },
+          "pass": false
+        }
+      },
+      "60": {
+        "ordinary": {
+          "metrics": {
+            "mae": 7.641563802083334,
+            "changed": 0.22562109375,
+            "active": [
+              223377,
+              223384
+            ],
+            "precision": 1,
+            "recall": 1
+          },
+          "hashes": {},
+          "pass": false
+        },
+        "main": {
+          "metrics": {
+            "mae": 7.58994921875,
+            "changed": 0.2244765625,
+            "active": [
+              223376,
+              223384
+            ],
+            "precision": 1,
+            "recall": 1
+          },
+          "hashes": {
+            "main": "69e4718e92131c605519f122d3722c7257fde55755ba4bda35982dbfc0d7e0ae"
+          },
+          "pass": false
+        },
+        "both": {
+          "metrics": {
+            "mae": 7.487602864583334,
+            "changed": 0.22221484375,
+            "active": [
+              223377,
+              223384
+            ],
+            "precision": 1,
+            "recall": 1
+          },
+          "hashes": {
+            "main": "69e4718e92131c605519f122d3722c7257fde55755ba4bda35982dbfc0d7e0ae",
+            "blur1": "d4240227d6f1cfbd48e1427069e69b5efbe55442632c9bd5c199cc9ee0534948"
+          },
+          "pass": false
+        }
+      },
+      "90": {
+        "ordinary": {
+          "metrics": {
+            "mae": 6.408688802083334,
+            "changed": 0.18520703125,
+            "active": [
+              222752,
+              222623
+            ],
+            "precision": 1,
+            "recall": 1
+          },
+          "hashes": {},
+          "pass": false
+        },
+        "main": {
+          "metrics": {
+            "mae": 6.179837239583334,
+            "changed": 0.1822734375,
+            "active": [
+              222749,
+              222623
+            ],
+            "precision": 1,
+            "recall": 1
+          },
+          "hashes": {
+            "main": "035d89c2edfa500880952cb836c57b084faa57faba74277b5f041d9ba4eb1630"
+          },
+          "pass": false
+        },
+        "both": {
+          "metrics": {
+            "mae": 5.722221354166667,
+            "changed": 0.171921875,
+            "active": [
+              222752,
+              222623
+            ],
+            "precision": 1,
+            "recall": 1
+          },
+          "hashes": {
+            "main": "035d89c2edfa500880952cb836c57b084faa57faba74277b5f041d9ba4eb1630",
+            "blur1": "fc68a0ec835987f6f688b67d9383726122854f7fc7b1fa3d13bb129384054b95"
+          },
+          "pass": false
+        }
+      },
+      "120": {
+        "ordinary": {
+          "metrics": {
+            "mae": 6.441821614583334,
+            "changed": 0.15208203125,
+            "active": [
+              223408,
+              223268
+            ],
+            "precision": 1,
+            "recall": 1
+          },
+          "hashes": {},
+          "pass": false
+        },
+        "main": {
+          "metrics": {
+            "mae": 5.671244791666667,
+            "changed": 0.1472578125,
+            "active": [
+              223400,
+              223268
+            ],
+            "precision": 1,
+            "recall": 1
+          },
+          "hashes": {
+            "main": "e25346dab2008ea77cb848d5ab24b9bcf31539e0550029f5cd20604ed92d3c1b"
+          },
+          "pass": false
+        },
+        "both": {
+          "metrics": {
+            "mae": 4.131846354166667,
+            "changed": 0.11820703125,
+            "active": [
+              223346,
+              223268
+            ],
+            "precision": 1,
+            "recall": 1
+          },
+          "hashes": {
+            "main": "e25346dab2008ea77cb848d5ab24b9bcf31539e0550029f5cd20604ed92d3c1b",
+            "blur1": "72a6a56c913c48312db1258bb5c83f89ac5e6ef4718e94739f12d24cf1438b82"
+          },
+          "pass": false
+        }
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Unchained - Free to Feel (Valium Remix).milk",
+    "sha256": "de4d0e09fab535e15829d897049a00ea70f4a60ae31816778a15bbf784d979b3",
+    "levels": [],
+    "frames": {
+      "90": {
+        "ordinary": {
+          "metrics": {
+            "mae": 3.001890625,
+            "changed": 0.048765625,
+            "active": [
+              156848,
+              157978
+            ],
+            "precision": 0.9998342344180353,
+            "recall": 0.9999430300421578
+          },
+          "hashes": {},
+          "pass": false
+        },
+        "main": {
+          "metrics": {
+            "mae": 0.00014453125,
+            "changed": 0,
+            "active": [
+              157978,
+              157978
+            ],
+            "precision": 1,
+            "recall": 1
+          },
+          "hashes": {
+            "main": "140eb93891cd43cf8454f759b4a0174249beca1d89a6f1d1a41aeffe4aa63cdc"
+          },
+          "pass": true
+        }
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/martin - Geiss - Psychotic Roulette.milk",
+    "sha256": "a250fcb1d9cebb17255f9e2fa008d0cc94eeb9ea3ee6f9707eda32a8d6886fa0",
+    "levels": [],
+    "frames": {
+      "60": {
+        "ordinary": {
+          "metrics": {
+            "mae": 5.07996875,
+            "changed": 0.10635546875,
+            "active": [
+              190555,
+              191257
+            ],
+            "precision": 0.9998635564535173,
+            "recall": 0.9998483715628709
+          },
+          "hashes": {},
+          "pass": false
+        },
+        "main": {
+          "metrics": {
+            "mae": 0.010305989583333333,
+            "changed": 0,
+            "active": [
+              191256,
+              191257
+            ],
+            "precision": 1,
+            "recall": 1
+          },
+          "hashes": {
+            "main": "1a8be5b4579ac924c79824c7e0a7e1dbb88c8a079d8d97334e66c438677a6834"
+          },
+          "pass": true
+        }
+      },
+      "90": {
+        "ordinary": {
+          "metrics": {
+            "mae": 49.800817708333334,
+            "changed": 0.78373046875,
+            "active": [
+              185968,
+              221131
+            ],
+            "precision": 0.9994999139636926,
+            "recall": 0.9661015416201256
+          },
+          "hashes": {},
+          "pass": false
+        },
+        "main": {
+          "metrics": {
+            "mae": 0.005572916666666667,
+            "changed": 0,
+            "active": [
+              221131,
+              221131
+            ],
+            "precision": 1,
+            "recall": 1
+          },
+          "hashes": {
+            "main": "a0000c7fd97002b8517bba1d251e885c2b25ea6e9414ede3ee6b41e3a6b9a447"
+          },
+          "pass": true
+        }
+      },
+      "120": {
+        "ordinary": {
+          "metrics": {
+            "mae": 80.77506510416667,
+            "changed": 0.9947734375,
+            "active": [
+              205040,
+              192049
+            ],
+            "precision": 0.9194108466640656,
+            "recall": 0.994532645314477
+          },
+          "hashes": {},
+          "pass": false
+        },
+        "main": {
+          "metrics": {
+            "mae": 0.002891927083333333,
+            "changed": 0,
+            "active": [
+              192046,
+              192049
+            ],
+            "precision": 1,
+            "recall": 1
+          },
+          "hashes": {
+            "main": "719723dc3ae900443801ebab04b7dabb73bd7790d607b9e4083ba5e34f88911b"
+          },
+          "pass": true
+        }
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/martin - organic light.milk",
+    "sha256": "9efe6160d8f77fe37f88195034b570302ae678d71854ab3beb23ca173788aa63",
+    "levels": [],
+    "frames": {
+      "1": {
+        "ordinary": {
+          "metrics": {
+            "mae": 145.08235807291666,
+            "changed": 0.93549609375,
+            "active": [
+              1099,
+              200501
+            ],
+            "precision": 0.8944494995450409,
+            "recall": 0.0045785307803951104
+          },
+          "hashes": {},
+          "pass": false
+        },
+        "main": {
+          "metrics": {
+            "mae": 145.08235807291666,
+            "changed": 0.93549609375,
+            "active": [
+              1099,
+              200501
+            ],
+            "precision": 0.8944494995450409,
+            "recall": 0.0045785307803951104
+          },
+          "hashes": {
+            "main": "bb6a46a8932388bff5170f2d631c6c68263b408224bc990e185f9f704727002b"
+          },
+          "pass": false
+        }
+      },
+      "30": {
+        "ordinary": {
+          "metrics": {
+            "mae": 55.373381510416664,
+            "changed": 0.46891015625,
+            "active": [
+              32254,
+              104858
+            ],
+            "precision": 0.9518199293110932,
+            "recall": 0.2979553300654218
+          },
+          "hashes": {},
+          "pass": false
+        },
+        "main": {
+          "metrics": {
+            "mae": 55.37316015625,
+            "changed": 0.46891796875,
+            "active": [
+              32253,
+              104858
+            ],
+            "precision": 0.9518184354943726,
+            "recall": 0.2978981098247153
+          },
+          "hashes": {
+            "main": "97e06f7177a4f96b6613d4d4ad74f3c741322e515a87afd9966382d39bb475e4"
+          },
+          "pass": false
+        }
+      },
+      "60": {
+        "ordinary": {
+          "metrics": {
+            "mae": 15.717962239583333,
+            "changed": 0.301109375,
+            "active": [
+              65939,
+              98813
+            ],
+            "precision": 0.9484978540772532,
+            "recall": 0.6399158005525589
+          },
+          "hashes": {},
+          "pass": false
+        },
+        "main": {
+          "metrics": {
+            "mae": 15.716828125,
+            "changed": 0.301078125,
+            "active": [
+              65943,
+              98813
+            ],
+            "precision": 0.9484099904462945,
+            "recall": 0.6399158005525589
+          },
+          "hashes": {
+            "main": "c2e93538dceac6dcb181acf37f4c60b1e8e42cc5322bddaab381e579f2efbf58"
+          },
+          "pass": false
+        }
+      },
+      "90": {
+        "ordinary": {
+          "metrics": {
+            "mae": 21.848315104166666,
+            "changed": 0.30048828125,
+            "active": [
+              88377,
+              129467
+            ],
+            "precision": 0.9867499462529844,
+            "recall": 0.7120887948280257
+          },
+          "hashes": {},
+          "pass": false
+        },
+        "main": {
+          "metrics": {
+            "mae": 21.847446614583333,
+            "changed": 0.30046484375,
+            "active": [
+              88375,
+              129467
+            ],
+            "precision": 0.9867609618104668,
+            "recall": 0.7120887948280257
+          },
+          "hashes": {
+            "main": "49338f860d01554ffe2dd5408d8809ca5bd685d37af833bb97c0ee3bdec98ff3"
+          },
+          "pass": false
+        }
+      },
+      "120": {
+        "ordinary": {
+          "metrics": {
+            "mae": 11.017259114583334,
+            "changed": 0.26146875,
+            "active": [
+              146852,
+              169906
+            ],
+            "precision": 0.9977596491705936,
+            "recall": 0.9015514460937224
+          },
+          "hashes": {},
+          "pass": false
+        },
+        "main": {
+          "metrics": {
+            "mae": 11.015149739583334,
+            "changed": 0.2614921875,
+            "active": [
+              146857,
+              169906
+            ],
+            "precision": 0.9977597254472037,
+            "recall": 0.9015279036643792
+          },
+          "hashes": {
+            "main": "85db01d74c3dcc75da278879cf2e39721f972f6a0d20a406a9c837f39f6f81ff"
+          },
+          "pass": false
+        }
+      }
+    }
+  }
+]

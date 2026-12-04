@@ -1,0 +1,38 @@
+diff --git a/packages/webgpu/src/graph-session.ts b/packages/webgpu/src/graph-session.ts
+index 60bd97a..24c120c 100644
+--- a/packages/webgpu/src/graph-session.ts
++++ b/packages/webgpu/src/graph-session.ts
+@@ -200 +200 @@ export const openGraphEngine = (
+-        usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT,
++        usage: GPUTextureUsage.COPY_SRC | GPUTextureUsage.COPY_DST | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT,
+@@ -391,0 +392,30 @@ export const openGraphEngine = (
++          const probe = (window as any).compositeProbe;
++          if (screen && probe && tick + 1 === probe.frame) {
++            const source = scratch.get(stage.read) ?? history[stage.read === "current" ? next : previous]!;
++            const attachments: [string, GPUTexture][] = [["main", source.texture]];
++            for (const level of probe.levels) attachments.push(["blur"+level,scratch.get("target:blur"+level)!.texture]);
++            for (const [name, texture] of attachments) {
++              const width = texture.width, height = texture.height, row = width * 4;
++              const pitch = Math.ceil(row / 256) * 256;
++              const desc = {bytesPerRow: pitch, rowsPerImage: height};
++              const pixels = probe.inputs[name];
++              if (pixels) {
++                if (pixels.length !== row * height) throw Error("Unexpected texture size");
++                const upload = device.createBuffer({size: pitch*height, usage: GPUBufferUsage.COPY_SRC, mappedAtCreation: true});
++                const mapped = new Uint8Array(upload.getMappedRange());
++                for (let y=0;y<height;y++) mapped.set(pixels.subarray(y*row,(y+1)*row),y*pitch);
++                upload.unmap(); encoder.copyBufferToTexture({buffer:upload,...desc},{texture},[width,height]);
++                probe.uploads.push(upload);
++              }
++              if (!pixels) continue;
++              const buffer = device.createBuffer({size:pitch*height,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ});
++              encoder.copyTextureToBuffer({texture},{buffer,...desc},[width,height]);
++              probe.reads[name] = async () => {
++                await buffer.mapAsync(GPUMapMode.READ);
++                const mapped = new Uint8Array(buffer.getMappedRange());
++                let text="";
++                for(let y=0;y<height;y++) text+=String.fromCharCode(...mapped.subarray(y*pitch,y*pitch+row));
++                buffer.unmap(); buffer.destroy();return btoa(text);
++              };
++            }
++          }

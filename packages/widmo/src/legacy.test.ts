@@ -975,3 +975,9 @@ it("replays the native stage fallback for scalar lists in a vector array constru
     translatePresetStage(source.replace("1,2,3,4", "float4(1,2,3,4)"), "warp"),
   ).toThrow();
 });
+
+it("retains projectM's priority reset after a grouped constructor expression", () => {
+  const shader = (rhs: string) => translateShader("shader_body { ret.xy=2*" + rhs + "-0.1; }").body;
+  expect(shader("(float2(.2,.3)+.1)")).toMatch(/\* \( .* - 0.1 \)/);
+  expect(shader("(float2(.2,.3))")).not.toMatch(/\* \( .* - 0.1 \)/);
+});

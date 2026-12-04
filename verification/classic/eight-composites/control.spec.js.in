@@ -1,0 +1,35 @@
+import { test, expect } from "@playwright/test";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join, basename } from "node:path";
+import { createHash } from "node:crypto";
+import { PNG } from "pngjs";
+import { compare } from "./pixels";
+import { observeGpu } from "./gpu-probe";
+const root = process.env.COMPOSITE_ROOT;
+const rows = JSON.parse(readFileSync(join(root,"cases.json")));
+for(const r of rows) for(const frame of r.frames) for(const mode of r.levels.length ? ["ordinary","main","both"] : ["ordinary","main"]) {
+test(r.i+"-"+frame+"-"+mode,async({page})=>{
+  const dir=join(root,String(r.i));
+  const names=mode==="ordinary"?[]:["main",...(mode==="both"?r.levels.map(l=>"blur"+l):[])];
+  const inputs=Object.fromEntries(names.map(k=>[k,readFileSync(join(dir,frame+"-"+k+".rgba")).toString("base64")]));
+  await page.addInitScript(observeGpu);
+  await page.goto("/?probe&clock=manual");
+  await expect(page.getByRole("status")).toHaveText("Ready");
+  await page.addStyleTag({content:"canvas{position:fixed;left:0;top:0;width:640px;height:400px}"});
+  await page.evaluate(({inputs,frame,levels})=>{window.compositeProbe={frame,levels,inputs:Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,Uint8Array.from(atob(v),c=>c.charCodeAt(0))])),uploads:[],reads:{}};},{inputs,frame,levels:r.levels});
+  await page.getByLabel("MilkDrop preset").setInputFiles(r.file);
+  await expect(page.getByRole("status")).toHaveText("Loaded "+basename(r.file));
+  expect(await page.evaluate(()=>window.widmoProbe.stats.fallback)).toBe(false);
+  await page.evaluate(n=>{while(window.widmoGraph.stats().tick<n)window.widmoGraph.step()},frame);
+  const png=await page.locator("canvas").screenshot();
+  const metrics=compare(PNG.sync.read(png),PNG.sync.read(readFileSync(join(r.ref,frame+".png"))),"rgb");
+  const hashes={};
+  for(const name of names){
+    const got=await page.evaluate(k=>window.compositeProbe.reads[k](),name);
+    expect(got===inputs[name]).toBe(true);
+    hashes[name]=createHash("sha256").update(Buffer.from(got,"base64")).digest("hex");
+  }
+  await page.evaluate(()=>window.compositeProbe.uploads.forEach(b=>b.destroy()));
+  writeFileSync(join(dir,frame+"-"+mode+".json"),JSON.stringify({metrics,hashes}));
+});
+}

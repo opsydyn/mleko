@@ -1,6 +1,8 @@
 # Original MilkDrop preset compatibility
 
-**485 of 552 originals match projectM at all five checkpoints.** The shared importer and shader changes gained 54 full matches and 279 passing checkpoints. Of the remaining originals, 49 render with differences, seven still fail import despite loading in projectM, and 11 are also rejected by projectM. [Batch evidence](remaining-originals/RESULTS.md) · [Current corpus ledger](remaining-originals/corpus.json)
+**486 of 552 originals match at all five checkpoints.** Feeding native textures into eight composites isolated a shader precedence difference in *what to do [Phat edit]*. Its four failing checkpoints now pass. The remaining corpus has 48 visual divergences and 18 import failures. [Controlled replays](eight-composites/RESULTS.md) · [Current ledger](eight-composites/corpus.json)
+
+**485 of 552 originals match projectM at all five checkpoints.** The shared importer and shader changes gained 54 full matches and 279 passing checkpoints. Of the remaining originals, 49 render with differences, seven still fail import despite loading in projectM, and 11 are also rejected by projectM. [Batch evidence](remaining-originals/RESULTS.md) · [Previous corpus ledger](remaining-originals/corpus.json)
 
 Changing only the viewport Y origin made the passing grid-phase ranges disjoint on 12 of 18 archived segments. Y = 128, slot 0 has a verified positive gap of 25/16384 of a grid cell. [Exact ranges and native coverage witness](outline-origin-conflict/RESULTS.md)
 

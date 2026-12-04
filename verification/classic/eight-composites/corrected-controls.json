@@ -1,0 +1,74 @@
+{
+  "30": {
+    "metrics": {
+      "mae": 0.0005677083333333334,
+      "changed": 0,
+      "active": [
+        223744,
+        223744
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "hashes": {
+      "main": "8e9e1b1a5ec875b91303d8dce60bf0b01b5b46e870aeae1193a5f28e20fc87d5",
+      "blur1": "ce7e56796533c89a86d7bb409d5ff069927fdb920439d29cf02878736b9baadb",
+      "blur2": "cc7a8470fff983b4185f64baad08dc582a8bf1c20fb449b21f5a76a70c5e8c43",
+      "blur3": "65ccd1e69947b87c322b733b476e038d953848ccefe5f6e4fd205e4ca677f2c5"
+    }
+  },
+  "60": {
+    "metrics": {
+      "mae": 0.00029947916666666664,
+      "changed": 0,
+      "active": [
+        223744,
+        223744
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "hashes": {
+      "main": "0c6d43d69deb193403fc6d13bc1a37b88221c559bab2f6add8c1b7479a37c1a4",
+      "blur1": "f124e3f6dcd092cec08864a3291b00ffbe6bce988f346d5f4b9d02af6b1571c3",
+      "blur2": "747b031d8e70805080d41e8782bf543d1ad71bbbefd1b15532e29cfde1623b2f",
+      "blur3": "89d4553332003a6821231ddd93058b1e3c201d074c739b029d51815754804900"
+    }
+  },
+  "90": {
+    "metrics": {
+      "mae": 0.0004921875,
+      "changed": 0,
+      "active": [
+        223744,
+        223744
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "hashes": {
+      "main": "8d7f32ebf9489319ea016787e52613118757baddd52f7927a9e2aaa7151b567e",
+      "blur1": "67df020c97e622a04f492c280a4643acc8e70efb5f134dac2afb61b5fa47788b",
+      "blur2": "8b9b53539d13cf9eb010ab4fdc35aa2c9faba0540363181e82ac7a4fc14b7545",
+      "blur3": "51841cb872ccee313c940f0b32f986142a5f2a9c77edfe8be93642e8f2c6c083"
+    }
+  },
+  "120": {
+    "metrics": {
+      "mae": 0.00057421875,
+      "changed": 0,
+      "active": [
+        223744,
+        223744
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "hashes": {
+      "main": "96c62db57b3ee277d8550fc9acc7e9f70bf924cd268d7de1b75d4dbdf6710cda",
+      "blur1": "a8927752a2aa0fbec5a8251a9a0a967b864b4eeaae199eeddb0318d388a810f7",
+      "blur2": "57ac31d6ad98011a475b362f81c0e51b362e24d2e6167e29e08fab3d632c2aa2",
+      "blur3": "c5892e85d9b6e0767cf5e6fc2a54165b0af3ea1587d853ca24d62e5065905cfc"
+    }
+  }
+}
