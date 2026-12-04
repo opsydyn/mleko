@@ -141,16 +141,26 @@ it.effect("offers the colours in the filter's place and names the one on each tu
     const root = yield* BrowserHost.mountEffect(DjControls, initialDjDesk, page, {
       onEmit: (event) => void actions.push(event),
     });
-    const choice = page.querySelector<HTMLSelectElement>(
-      'select[aria-label="Filter knob effect"]',
+    // The library's slide switch, spoken as the colour it rests on.
+    const choice = page.querySelector<HTMLElement>(
+      '[role="slider"][aria-label="Filter knob effect"]',
     )!;
-    expect([...choice.options].map((option) => option.value)).toEqual(["Filter", "Echo", "Gate"]);
-    expect(choice.value).toBe("Filter");
+    expect(choice.getAttribute("aria-valuetext")).toBe("Filter");
+    expect(choice.getAttribute("aria-valuemax")).toBe("2");
     // It sits in the filter row, between the two decks' knobs.
-    expect(choice.closest(".dj-dial-row")!.querySelectorAll('[role="slider"]')).toHaveLength(2);
-    choice.value = "Gate";
-    choice.dispatchEvent(new Event("change", { bubbles: true }));
-    expect(actions.splice(0)).toEqual([{ _tag: "Colour", colour: "Gate" }]);
+    expect(
+      [...choice.closest(".dj-dial-row")!.querySelectorAll('[role="slider"]')].map((slider) =>
+        slider.getAttribute("aria-label"),
+      ),
+    ).toEqual(["Deck A filter", "Filter knob effect", "Deck B filter"]);
+    const press = (key: string) =>
+      choice.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+    press("ArrowUp");
+    press("End");
+    expect(actions.splice(0)).toEqual([
+      { _tag: "Colour", colour: "Echo" },
+      { _tag: "Colour", colour: "Gate" },
+    ]);
     const said = (side: string) =>
       page
         .querySelector(`[role="slider"][aria-label="Deck ${side} filter"]`)!
@@ -168,7 +178,7 @@ it.effect("offers the colours in the filter's place and names the one on each tu
       });
       yield* painted;
       expect([said("A"), said("B")]).toEqual([a, b]);
-      expect(choice.value).toBe(colour);
+      expect(choice.getAttribute("aria-valuetext")).toBe(colour);
     }
   }).pipe(Effect.provide(keptIn(storage()))),
 );

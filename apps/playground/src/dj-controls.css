@@ -481,28 +481,10 @@
   font-size: 0.78em;
   color: var(--dj-muted);
 }
-/* The filter row's caption is its colour choice: a caption that opens. */
+/* The filter row's caption is the library's slide switch, standing, its colours beside it. */
 .dj-colour {
   justify-self: center;
-  max-width: 100%;
-  padding: 0.1em 0.2em;
-  border: 1px solid var(--dj-rule);
-  border-radius: 4px;
-  background: var(--dj-well, #121819);
-  color: var(--dj-muted);
-  font: inherit;
-  font-size: 0.66em;
-  font-weight: 720;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  cursor: pointer;
-}
-.dj-colour:hover {
-  color: var(--dj-ink);
-}
-.dj-colour:focus-visible {
-  outline: 2px solid var(--dj-focus, #f6f1db);
-  outline-offset: 1px;
+  height: max(44px, calc(5.5 * var(--u)));
 }
 .dj-knob {
   width: calc(3.5 * var(--u));

@@ -7,6 +7,7 @@ import {
   Meter,
   PushButton,
   Pad,
+  Toggle,
   Waveform,
 } from "@opsydyn/effect-knobs";
 import { Schema } from "effect";
@@ -567,27 +568,21 @@ function transport(
     );
 }
 
-// The filter row's caption is the choice of what both its knobs add as they turn.
+// The filter row's caption is a switch for what both its knobs add as they turn. A tap
+// throws it to the next colour.
 function colourChoice(h: View, colour: DjDeskProps["colour"]) {
-  return (
-    h.select
-      .class("dj-colour")
-      .attr("aria-label", "Filter knob effect")
-      .attr("title", "What both filter knobs add as they turn: filter only, echo or gate")
-      // Shows the colour in force, even after a pick the session did not take.
-      .value(colour)
-      .on("change", ({ value }) =>
+  return h.div.class("dj-colour").children(
+    Toggle(h, {
+      key: "colour",
+      props: {
+        label: "Filter knob effect",
+        options: colours,
+        value: colour,
+        orientation: "Vertical",
+      },
+      onEmit: ({ value }) =>
         Message.Colour({ colour: colours.find((name) => name === value) ?? "Filter" }),
-      )
-      .children(
-        colours.map((name) =>
-          h.option
-            .key(name)
-            .attr("value", name)
-            .attr("selected", name === colour ? "" : undefined)
-            .children(name),
-        ),
-      )
+    }),
   );
 }
 
