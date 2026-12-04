@@ -118,6 +118,10 @@ export function programmableMilk(
   const frameOffset = /\bm_frame\b/.test((warpShader?.body ?? "") + (compShader?.body ?? ""))
     ? storageSize
     : undefined;
+  const radiusOffset = storageSize + Number(frameOffset !== undefined);
+  const warpRadii = /\bm_rad\b/.test(warpShader?.body ?? "")
+    ? new Float32Array(33 * 25)
+    : undefined;
   const stages: Stage[] = [
     ...(hasMotion ? [motionStage(geometry.floats)] : []),
     imageStage(
@@ -134,6 +138,7 @@ export function programmableMilk(
       bandsOffset,
       wantsWarpVector ? warpVector : undefined,
       frameOffset,
+      warpRadii ? radiusOffset : undefined,
     ),
     warpToHistory,
     ...(hasMotion ? [motionMapStage] : []),
@@ -241,7 +246,7 @@ export function programmableMilk(
   };
   reset();
   const input: FrameInput = {
-    storageFloats: storageSize + Number(frameOffset !== undefined),
+    storageFloats: radiusOffset + (warpRadii?.length ?? 0),
     uniformFloats: 4,
     reset,
     fill(tick, w, h, u, out) {
@@ -319,6 +324,21 @@ export function programmableMilk(
           blurExtent(w, 2, 16) !== blurExtent(lastWidth, 2, 16) ||
           blurExtent(h, 2, 4) !== blurExtent(lastHeight, 2, 4));
       out[32] = Number(!blurResized);
+      if (warpRadii) {
+        if (w !== lastWidth || h !== lastHeight) {
+          // projectM stores hypotf of the float32 aspect-scaled clip coordinates per vertex.
+          const aspectX = Math.fround(ax);
+          const aspectY = Math.fround(ay);
+          for (let j = 0; j < warpRowPositions.length; j++) {
+            const y = Math.fround(warpRowPositions[j]! * aspectY);
+            for (let i = 0; i <= 32; i++) {
+              const x = Math.fround((i / 16 - 1) * aspectX);
+              warpRadii[j * 33 + i] = Math.hypot(x, y);
+            }
+          }
+        }
+        out.set(warpRadii, radiusOffset);
+      }
       lastWidth = w;
       lastHeight = h;
       u[0] = w;

@@ -31,7 +31,7 @@ let uv=vec2f(f32((id<<1u)&2u),f32(id&2u));return V(vec4f(uv*vec2f(2,-2)+vec2f(-1
 export const warpVertexStart = 39;
 export const warpVertexStride = 14;
 // Reconstruct the original UV from the float32 clip-space mesh position, as projectM does.
-const warpMesh = (polar: boolean, inverted: boolean) => `${
+const warpMesh = (polar: boolean, inverted: boolean, radiusOffset?: number) => `${
   polar
     ? `struct WarpVertex {
   @builtin(position) pos:vec4f, @location(0) uv:vec2f, @location(1) orig:vec2f, @location(2) polar:vec2f
@@ -42,7 +42,7 @@ fn warpPolar(uv:vec2f,index:vec2u)->vec2f {
   // The signed branch cut runs along the negative x axis, including +pi on the axis.
   var angle=select(0.,3.141592653589793,p.x<0.);
   if(index.y!=12u) {angle=atan2(p.y,p.x);}
-  return vec2f(length(p),angle);
+  return vec2f(${radiusOffset === undefined ? "length(p)" : "data[" + radiusOffset + "u+index.x+33u*index.y]"},angle);
 }
 `
     : ""
@@ -80,6 +80,7 @@ export function imageStage(
   bandsOffset?: number,
   presetRandom?: readonly number[],
   frameOffset?: number,
+  radiusOffset?: number,
 ): Stage {
   const body = shaderBody ?? "";
   const polar = /\bm_(?:rad|ang)\b/.test(body);
@@ -207,7 +208,7 @@ export function imageStage(
         )
         .join("\n") +
       (kind === "warp"
-        ? warpMesh(polar, true)
+        ? warpMesh(polar, true, radiusOffset)
         : grid
           ? compositeMesh(hueOffset, polar)
           : fullscreen) +

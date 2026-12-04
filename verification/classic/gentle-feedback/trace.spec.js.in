@@ -1,0 +1,77 @@
+import { test, expect } from "@playwright/test";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join, basename } from "node:path";
+import { observeGpu } from "./gpu-probe";
+const root = process.env.COMPOSITE_ROOT;
+const rows = JSON.parse(readFileSync(join(root, "cases.json")));
+for (const r of rows)
+  for (const frame of Array.from({ length: 30 }, (_, i) => i + 1))
+    for (const mode of frame === 1 ? ["ordinary"] : ["ordinary", "matched"]) {
+      test(frame + "-" + mode, async ({ page }) => {
+        const dir = join(root, "warp-native");
+        const names =
+          mode === "ordinary" ? [] : mode === "matched" ? ["incoming", "oldblur1"] : [mode];
+        const inputs = Object.fromEntries(
+          names.map((k) => [
+            k,
+            readFileSync(join(dir, frame + "-" + k + ".rgba")).toString("base64"),
+          ]),
+        );
+        await page.addInitScript(observeGpu);
+        await page.goto("/?probe&clock=manual");
+        await expect(page.getByRole("status")).toHaveText("Ready");
+        await page.addStyleTag({
+          content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}",
+        });
+        await page.evaluate(
+          ({ inputs, frame, levels }) => {
+            window.compositeProbe = {
+              frame,
+              levels,
+              inputs: Object.fromEntries(
+                Object.entries(inputs).map(([k, v]) => [
+                  k,
+                  Uint8Array.from(atob(v), (c) => c.charCodeAt(0)),
+                ]),
+              ),
+              uploads: [],
+              reads: {},
+            };
+          },
+          { inputs, frame, levels: r.levels },
+        );
+        await page.getByLabel("MilkDrop preset").setInputFiles(r.file);
+        await expect(page.getByRole("status")).toHaveText("Loaded " + basename(r.file));
+        expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+        await page.evaluate((n) => {
+          while (window.widmoGraph.stats().tick < n) window.widmoGraph.step();
+        }, frame);
+        const observations = {};
+        for (const name of await page.evaluate(() => Object.keys(window.compositeProbe.reads))) {
+          const pixels = Buffer.from(
+            await page.evaluate((k) => window.compositeProbe.reads[k](), name),
+            "base64",
+          );
+          const expected = readFileSync(join(dir, frame + "-" + name + ".rgba"));
+          expect(pixels.length).toBe(expected.length);
+          if (names.includes(name)) expect(pixels.equals(expected)).toBe(true);
+          let changed = 0,
+            out = 0,
+            sum = 0,
+            peak = 0;
+          for (let p = 0; p < pixels.length; p += 4) {
+            const ds = [0, 1, 2].map((j) => Math.abs(pixels[p + j] - expected[p + j]));
+            const max = Math.max(...ds);
+            if (max) changed++;
+            if (max > 16) out++;
+            peak = Math.max(max, peak);
+            sum += ds[0] + ds[1] + ds[2];
+          }
+          observations[name] = { mae: sum / (pixels.length * 0.75), changed, out, peak };
+          if (frame === 1)
+            writeFileSync(join(dir, frame + "-" + mode + "-" + name + ".web"), pixels);
+        }
+        await page.evaluate(() => window.compositeProbe.uploads.forEach((b) => b.destroy()));
+        writeFileSync(join(dir, frame + "-" + mode + ".json"), JSON.stringify(observations));
+      });
+    }

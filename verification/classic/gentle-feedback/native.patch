@@ -1,0 +1,22 @@
+--- a/src/libprojectM/MilkdropPreset/MilkdropPreset.cpp
++++ b/src/libprojectM/MilkdropPreset/MilkdropPreset.cpp
+@@ -166,0 +167,17 @@
++
++    const auto traceRoot = std::getenv("DISTANT_TRACE");
++    auto dumpInput = [&](const std::string& label, auto texture) {
++        if (!traceRoot || !(sampleFrame<=3 || sampleFrame<=30) || !texture || !texture->TextureID()) return;
++        GLint old; glGetIntegerv(GL_TEXTURE_BINDING_2D,&old);
++        std::vector<unsigned char> pixels(texture->Width()*texture->Height()*4);
++        glBindTexture(GL_TEXTURE_2D,texture->TextureID());
++        glGetTexImage(GL_TEXTURE_2D,0,GL_RGBA,GL_UNSIGNED_BYTE,pixels.data());
++        glBindTexture(GL_TEXTURE_2D,old);
++        auto path=std::string(traceRoot)+"/"+std::to_string(sampleFrame)+"-"+label+".rgba";
++        auto f=std::fopen(path.c_str(),"wb"); if(!f||std::fwrite(pixels.data(),1,pixels.size(),f)!=pixels.size()||std::fclose(f)) std::abort();
++    };
++    dumpInput("incoming",m_state.mainTexture.lock());
++    if(traceRoot && sampleFrame>1){
++        auto levels=m_state.blurTexture.GetDescriptorsForBlurLevel(BlurTexture::BlurLevel::Blur1);
++        for(int i=0;i<1;i++)dumpInput("oldblur"+std::to_string(i+1),levels.at(i).Texture());
++    }
+@@ -182,0 +200 @@
++        dumpInput("warpRaw",warpedImage);

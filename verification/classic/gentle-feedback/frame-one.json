@@ -1,0 +1,230 @@
+{
+  "rawTextureCoordinates": [
+    [
+      134,
+      47
+    ],
+    [
+      574,
+      354
+    ]
+  ],
+  "terms": {
+    "rad": {
+      "native": {
+        "sha256": "e0f3fc291ca11545734707ada8f5f4e0e53c91b690e9107f16a5cda73da56c78",
+        "differingFloat32Values": 0,
+        "witnessBits": [
+          "3f4023a6",
+          "3f6e3b92"
+        ]
+      },
+      "previous": {
+        "sha256": "f910348716cd6daf6a96a477a6ca66a3a2059ea42d6f9f0e6737532b4b2f0440",
+        "differingFloat32Values": 117865,
+        "witnessBits": [
+          "3f4023a4",
+          "3f6e3b91"
+        ]
+      },
+      "radiusControl": {
+        "sha256": "e0f3fc291ca11545734707ada8f5f4e0e53c91b690e9107f16a5cda73da56c78",
+        "differingFloat32Values": 0,
+        "witnessBits": [
+          "3f4023a6",
+          "3f6e3b92"
+        ]
+      },
+      "production": {
+        "sha256": "e0f3fc291ca11545734707ada8f5f4e0e53c91b690e9107f16a5cda73da56c78",
+        "differingFloat32Values": 0,
+        "witnessBits": [
+          "3f4023a6",
+          "3f6e3b92"
+        ]
+      }
+    },
+    "square": {
+      "native": {
+        "sha256": "97d4dd18599f72b5752322ae0f151cea5389abd2d289b10a824a5ec7a72dff3e",
+        "differingFloat32Values": 0,
+        "witnessBits": [
+          "3f10357e",
+          "3f5db2d1"
+        ]
+      },
+      "previous": {
+        "sha256": "b3489ae9199e03602de62414ff20eb484b878f417934f942b31595efe8f0a88f",
+        "differingFloat32Values": 117865,
+        "witnessBits": [
+          "3f10357b",
+          "3f5db2cf"
+        ]
+      },
+      "radiusControl": {
+        "sha256": "97d4dd18599f72b5752322ae0f151cea5389abd2d289b10a824a5ec7a72dff3e",
+        "differingFloat32Values": 0,
+        "witnessBits": [
+          "3f10357e",
+          "3f5db2d1"
+        ]
+      }
+    },
+    "blur": {
+      "native": {
+        "sha256": "7b331c02e313c7599d5a90212e17e6d3cb729bd2e1c9b873c302a63c95a2f9bf",
+        "differingFloat32Values": 0,
+        "witnessBits": [
+          "00000000",
+          "00000000"
+        ]
+      },
+      "previous": {
+        "sha256": "7b331c02e313c7599d5a90212e17e6d3cb729bd2e1c9b873c302a63c95a2f9bf",
+        "differingFloat32Values": 0,
+        "witnessBits": [
+          "00000000",
+          "00000000"
+        ]
+      },
+      "radiusControl": {
+        "sha256": "7b331c02e313c7599d5a90212e17e6d3cb729bd2e1c9b873c302a63c95a2f9bf",
+        "differingFloat32Values": 0,
+        "witnessBits": [
+          "00000000",
+          "00000000"
+        ]
+      }
+    },
+    "crisp": {
+      "native": {
+        "sha256": "9bf1033a79366b9362c13bfb2ab9d070e97967c1115d88435dc0b71c1286617a",
+        "differingFloat32Values": 0,
+        "witnessBits": [
+          "3cc79cf6",
+          "3caed104"
+        ]
+      },
+      "previous": {
+        "sha256": "150762d1d0f4382a20102a4dc711df69f79879f2383545b04b76e8e024559c93",
+        "differingFloat32Values": 63573,
+        "witnessBits": [
+          "3cc79cf7",
+          "3caed105"
+        ]
+      },
+      "radiusControl": {
+        "sha256": "c73d228b0e92f408fd4693ca5575fd702c5ea0997519afebb1808fcdedbe3861",
+        "differingFloat32Values": 28016,
+        "witnessBits": [
+          "3cc79cf6",
+          "3caed105"
+        ]
+      }
+    },
+    "lum": {
+      "native": {
+        "sha256": "66e47bd5410cdf20939ec20fa61d9cc629bcf38602cb20455409cc41689a354d",
+        "differingFloat32Values": 0,
+        "witnessBits": [
+          "3cdb930e",
+          "3cc04c51"
+        ]
+      },
+      "previous": {
+        "sha256": "d757c267f6a354eaa1eedc514882d8681d1944dd4466a4e14049275c52f4c08d",
+        "differingFloat32Values": 54998,
+        "witnessBits": [
+          "3cdb9310",
+          "3cc04c52"
+        ]
+      },
+      "radiusControl": {
+        "sha256": "dfe9ac8714fedead5a53a5b318faa2587c6c2143dec70beb921fcde1d056cf60",
+        "differingFloat32Values": 24354,
+        "witnessBits": [
+          "3cdb930e",
+          "3cc04c52"
+        ]
+      }
+    },
+    "q30": {
+      "native": {
+        "sha256": "ec5d932c4941bcc40be797a0104781bcd6f506200ba1c41da528b71afff3906e",
+        "differingFloat32Values": 0,
+        "witnessBits": [
+          "3f98494a",
+          "3f98494a"
+        ]
+      },
+      "previous": {
+        "sha256": "ec5d932c4941bcc40be797a0104781bcd6f506200ba1c41da528b71afff3906e",
+        "differingFloat32Values": 0,
+        "witnessBits": [
+          "3f98494a",
+          "3f98494a"
+        ]
+      },
+      "radiusControl": {
+        "sha256": "ec5d932c4941bcc40be797a0104781bcd6f506200ba1c41da528b71afff3906e",
+        "differingFloat32Values": 0,
+        "witnessBits": [
+          "3f98494a",
+          "3f98494a"
+        ]
+      }
+    },
+    "q32": {
+      "native": {
+        "sha256": "b2b61f389545bd65e03f29b7020fd5244878c937f3260155d5b4eb36ff294f13",
+        "differingFloat32Values": 0,
+        "witnessBits": [
+          "3f7d6d54",
+          "3f7d6d54"
+        ]
+      },
+      "previous": {
+        "sha256": "b2b61f389545bd65e03f29b7020fd5244878c937f3260155d5b4eb36ff294f13",
+        "differingFloat32Values": 0,
+        "witnessBits": [
+          "3f7d6d54",
+          "3f7d6d54"
+        ]
+      },
+      "radiusControl": {
+        "sha256": "b2b61f389545bd65e03f29b7020fd5244878c937f3260155d5b4eb36ff294f13",
+        "differingFloat32Values": 0,
+        "witnessBits": [
+          "3f7d6d54",
+          "3f7d6d54"
+        ]
+      }
+    },
+    "final": {
+      "native": {
+        "sha256": "7107a875207aa188cbcec9d4ca5c8c88d25390f4035d36722fa85e1db0fc40c5",
+        "differingFloat32Values": 0,
+        "witnessBits": [
+          "3cb0b0b0",
+          "3c909090"
+        ]
+      },
+      "previous": {
+        "sha256": "ce0aecb1d0c10686f5a4ab9189c336b43c474eb60f24e1833e72ec33b9a983d9",
+        "differingFloat32Values": 173236,
+        "witnessBits": [
+          "3cb0b0b1",
+          "3c909091"
+        ]
+      },
+      "radiusControl": {
+        "sha256": "9dce3e964d746a0f0ff9c4d7695302e2b34511a8247b4817c94ebcbef8f76f61",
+        "differingFloat32Values": 162494,
+        "witnessBits": [
+          "3cb0b0af",
+          "3c909091"
+        ]
+      }
+    }
+  }
+}

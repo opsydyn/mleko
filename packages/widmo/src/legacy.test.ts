@@ -454,6 +454,25 @@ it("interpolates rad and ang over each stage's mesh and shares the composite gri
   expect(combined.input.storageFloats).toBe(polar.input.storageFloats + 12);
 });
 
+it("reloads native warp radii on resize and fills a fresh destination on a repeated frame size", () => {
+  const scene = (expression: string) =>
+    programmableMilk("[preset00]\nwarp_1=`shader_body {ret=" + expression + ";}");
+  const offset = scene("0.").input.storageFloats;
+  const { input } = scene("rad");
+  expect(input.storageFloats).toBe(offset + 33 * 25);
+  const radius = (tick: number, width: number, height: number) => {
+    const storage = new Float32Array(input.storageFloats);
+    input.fill(tick, width, height, new Float32Array(4), storage);
+    return storage[offset + 7 * 33 + 3];
+  };
+  // Float32 hypotf at mesh column 3, row 7 on the reference host.
+  expect(radius(0, 640, 401)).toBe(0.8534123301506042);
+  expect(radius(1, 401, 640)).toBe(0.657856822013855);
+  expect(radius(2, 401, 640)).toBe(0.657856822013855);
+  input.reset?.();
+  expect(radius(0, 640, 401)).toBe(0.8534123301506042);
+});
+
 it("widens the native float clock before evaluating EEL time thresholds", () => {
   const source = "[preset00]\nper_frame_1=q1=above(time,last+.2);last=if(q1,time,last);";
   let current = 0;

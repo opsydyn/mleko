@@ -1,6 +1,8 @@
 # Original MilkDrop preset compatibility
 
-**497 of 552 originals match all five projectM checkpoints.** Correcting endpoint coverage cleared the final two frame-2 waveform pixels in *gentle happiness*. Frame 30 improved from 12.87% to 10.07% outliers. All 275 checkpoint classifications held across 55 replays. [Directed segment controls and ordinary playback](spiro-endpoints/RESULTS.md) · [Current ledger](spiro-endpoints/corpus.json)
+**497 of 552 originals match all five projectM checkpoints.** The first feedback difference in *gentle happiness* occurs in the frame-1 warp. Matching the native mesh radius cleared one of two differing texels. With native history and blur supplied, the frame-30 warp had zero outliers. Across 32 ordinary replays all 160 checkpoint classifications held. [Thirty-frame feedback trace](gentle-feedback/RESULTS.md) · [Current ledger](gentle-feedback/corpus.json)
+
+**497 of 552 originals match all five projectM checkpoints.** Correcting endpoint coverage cleared the final two frame-2 waveform pixels in *gentle happiness*. Frame 30 improved from 12.87% to 10.07% outliers. All 275 checkpoint classifications held across 55 replays. [Directed segment controls and ordinary playback](spiro-endpoints/RESULTS.md) · [Endpoint ledger](spiro-endpoints/corpus.json)
 
 **497 of 552 originals match all five projectM checkpoints.** Correcting horizontal line coverage in the centered-spiro waveform cleared 30 of 32 differing frame-2 pixels in *gentle happiness*. Across 55 ordinary replays, all 275 checkpoint classifications held. [Controlled draws and five-checkpoint measurements](spiro-line-rows/RESULTS.md) · [Horizontal-line ledger](spiro-line-rows/corpus.json)
 

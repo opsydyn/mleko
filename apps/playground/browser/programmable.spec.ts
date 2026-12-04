@@ -636,6 +636,7 @@ const manifest = process.env.WIDMO_MILK_CORPUS;
     ["overlapping-shape-outlines", "dual-composite/fixture"],
     ["composite-int-product", "final-imports/composite-int-product"],
     ["shader-frame-cells", "final-imports/shader-frame-cells"],
+    ["warp-radius-precision", "gentle-feedback/fixture"],
     ["warp-original-rows", "distant-history/fixture"],
     ["composite-uv-alias", "distant-point/fixture"],
     ["unwritten-cosine", "organic-light/fixture"],
