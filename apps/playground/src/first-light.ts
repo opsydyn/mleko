@@ -84,6 +84,7 @@ import {
 import "./player.css";
 import { brandName, skins, type Skin } from "./brand/brand";
 import { dressedFor } from "./brand/dress";
+import { houseFile, takesHousePreset, type PresetOrigin } from "./brand/house-preset";
 const Action = UiSchema.TaggedEnum({
   Frame: { delta: Schema.Number },
   TrackEnded: { generation: Schema.Number },
@@ -637,6 +638,11 @@ export const showFirstLight = (
       highWave: [] as readonly number[],
     };
     let textA: string | undefined;
+    // Where deck A's preset came from, and where the latest one asked for, perhaps still
+    // loading, came from. It opens on the standard theme's own.
+    let shownA: PresetOrigin = "Standard",
+      askedA: PresetOrigin = "Standard",
+      skin: Skin = "Standard";
     let bPresetRevision = 0;
     let previewingCue = false;
     // A live input, when one is plugged in. It takes over from the track as what the
@@ -917,10 +923,12 @@ export const showFirstLight = (
           }),
         ),
       );
-    async function loadPreset(file: File, side: "A" | "B" = "A") {
+    async function loadPreset(file: File, side: "A" | "B" = "A", origin: PresetOrigin = "Chosen") {
       const revision = side === "A" ? ++presetRevision : ++bPresetRevision;
       const current = () =>
         !closed && revision === (side === "A" ? presetRevision : bPresetRevision);
+      if (side === "A") askedA = origin;
+      let shown = false;
       try {
         if (!/\.milk$/i.test(file.name)) throw new Error("Choose a .milk preset");
         if (file.size > maxMilkBytes) throw new Error("Preset exceeds 256 KiB");
@@ -942,12 +950,17 @@ export const showFirstLight = (
         root.setProps(next);
         usesRecordedSignals = !!trace && !("stages" in next);
         textA = text;
+        shownA = origin;
+        shown = true;
         dj?.setPresetName("A", file.name);
         presetName = file.name;
         describe();
         status.textContent = "Loaded " + file.name;
       } catch (error) {
         if (current()) status.textContent = file.name + " · " + detail(error);
+      } finally {
+        // A load that came to nothing leaves deck A asking for what it still shows.
+        if (side === "A" && !shown && current()) askedA = shownA;
       }
     }
     // The platter only turns while the audio context runs, and a browser may hold a
@@ -1179,6 +1192,7 @@ export const showFirstLight = (
         else loadB(loadAudio(file, side));
       },
       loadPreset: (side, file) => loadPreset(file, side),
+      loadHousePreset: () => loadPreset(houseFile(skin), "A", skin),
       currentPreset: () => textA,
       onMixDescription(text) {
         const label = document.querySelector("#now-playing");
@@ -1212,11 +1226,16 @@ export const showFirstLight = (
         if (listening) await Effect.runPromise(Fiber.interrupt(listening));
       }),
     );
-    // The page's theme dresses the panel.
-    onSkin((skin) => controls.send(Action.Skinned({ skin })));
+    // The page's theme dresses the panel and, unless the user chose a preset, the picture.
+    onSkin((next) => {
+      skin = next;
+      controls.send(Action.Skinned({ skin }));
+      if (takesHousePreset(skin, askedA)) void loadPreset(houseFile(skin), "A", skin);
+    });
     onDropReady((files) => {
       if (files.length !== 1) {
         ++presetRevision;
+        askedA = shownA;
         status.textContent = "Drop one .milk preset at a time";
         return;
       }

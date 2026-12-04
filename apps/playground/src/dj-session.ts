@@ -14,13 +14,8 @@ import { browserChoices } from "./choices";
 import { openDjProgram } from "./dj-program";
 import { fitDesk } from "./dj-layout";
 import { demoCycle, demoCycleBars, demoFile, demoSetup, demoTempo, demoTrackName } from "./dj-demo";
-import firstLight from "../../../verification/fixtures/first-light.milk?raw";
 import afterglow from "./demo/afterglow.milk?raw";
 
-const demoPresets = {
-  A: () => new File([firstLight], "First Light.milk"),
-  B: () => new File([afterglow], "Afterglow.milk"),
-};
 // Looking at the mix does not take the decks from the demo.
 const watching = new Set<DjAction["_tag"]>([
   "EnterDisco",
@@ -42,6 +37,8 @@ export const mountDj = (api: {
   resume(): Promise<void>;
   loadTrack(side: DjSide, file: File): void;
   loadPreset(side: DjSide, file: File): Promise<void>;
+  /** Loads the theme's own preset onto deck A. */
+  loadHousePreset(): Promise<void>;
   currentPreset(): string | undefined;
   onMixDescription(text: string): void;
   status(text: string): void;
@@ -536,8 +533,12 @@ export const mountDj = (api: {
       yield* Effect.sleep(Duration.millis(50));
       for (const side of ["A", "B"] as const)
         if (!demoLoaded(side)) api.loadTrack(side, demoFile(side));
+      // Deck A plays the theme's own preset, deck B the demo's.
       yield* Effect.promise(() =>
-        Promise.all((["A", "B"] as const).map((side) => api.loadPreset(side, demoPresets[side]()))),
+        Promise.all([
+          api.loadHousePreset(),
+          api.loadPreset("B", new File([afterglow], "Afterglow.milk")),
+        ]),
       );
       for (let waited = 0; !(demoLoaded("A") && demoLoaded("B")); waited += 100) {
         if (waited >= 30_000)
