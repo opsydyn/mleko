@@ -2,7 +2,7 @@
    then what is playing, the keys that move it and the rack that shapes it, and last a
    thin strip for how the unit is dressed. Everything printed takes the panel's ink. */
 .player {
-  --player-dim: color-mix(in srgb, currentColor 58%, transparent);
+  --player-dim: color-mix(in srgb, currentColor 70%, transparent);
   --player-line: color-mix(in srgb, currentColor 22%, transparent);
   display: grid;
   gap: 10px;
@@ -222,6 +222,13 @@ main:not([data-view="DJ"]) #status {
     min-height: 100dvh;
     grid-template-rows: auto 52dvh auto;
   }
+}
+
+/* A case adds a third to the unit's height, so with one on the page scrolls as well. */
+main:not([data-view="DJ"]):has(#controls [role="group"][aria-label="Player"]) {
+  height: auto;
+  min-height: 100dvh;
+  grid-template-rows: auto 52dvh auto;
 }
 
 /* Narrower, the rack drops under the title and keys. */
