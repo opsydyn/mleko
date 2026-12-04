@@ -1,0 +1,10 @@
+model,switches,controls,positions,both,shifts,axes
+exact,0,22,0,0,6,1130
+final,0,22,14,3,10,1166
+product,0,23,29,13,15,1181
+lateOrigin,0,23,14,3,6,1166
+productLateOrigin,0,23,27,11,13,1179
+translateClip,0,22,6,0,6,1148
+translateClipLateOrigin,0,22,8,0,4,1147
+clipOriginFirst,0,22,6,0,10,1153
+product25,1,22,17,4,9,1169
