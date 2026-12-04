@@ -1000,3 +1000,34 @@ it("shares the composite uv names across reads and writes and preserves separate
     "m_uv.x",
   );
 });
+
+it("distinguishes a raw blur texture sample from its decoded RGB helper", () => {
+  const result = translateShader("shader_body {ret=tex2D(sampler_blur2,uv).aaa+GetBlur2(uv);}");
+  expect(result.blurLevels).toEqual([2]);
+  expect(result.body).toContain("sampleRawBlur2");
+  expect(result.body).toContain("sampleBlur2");
+});
+
+it("binds the shader frame and the dimensions of the cells texture", () => {
+  const result = translateShader("float4 texsize_cells; shader_body {ret=frame*texsize_cells.z;}");
+  expect(result.body).toContain("m_frame");
+  expect(result.body).toContain("256");
+});
+
+it("bounds scoped literal for counters and validates discarded integer-vector declarations", () => {
+  expect(() => translateShader("shader_body {for(int i=0;i<2;i++){ret+=i;}}")).not.toThrow();
+  expect(() => translateShader("shader_body {for(int i=0;i<33;i++){ret+=i;}}")).toThrow();
+  expect(() => translateShader("shader_body {for(int i=0;i<2;i++){i=1;}ret=0;}")).toThrow();
+  expect(() => translateShader("shader_body {for(int i=0;i<2;i++){ret+=i;}ret+=i;}")).toThrow();
+  expect(() => translateShader("shader_body {int2 p=(texsize.xy*uv)%2;ret=uv.x;}")).not.toThrow();
+  expect(() => translateShader("shader_body {int2 p=unknown;ret=uv.x;}")).toThrow();
+});
+
+it("uses the reference composite when a filtered random descriptor is empty or integer mult0 fails to compile", () => {
+  const fallback = translatePresetStage("shader_body {ret=GetPixel(uv);}", "comp")?.body;
+  for (const source of [
+    "sampler sampler_rand02_cloud; shader_body {ret=tex2D(sampler_rand02_cloud,uv).xyz;}",
+    "int mask; shader_body {mask=(uv.x>=0)*(uv.y<=1);ret=mask;}",
+  ])
+    expect(translatePresetStage(source, "comp")?.body).toBe(fallback);
+});

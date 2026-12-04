@@ -1,0 +1,106 @@
+{
+  "composite-int-product": {
+    "1": {
+      "active": [
+        223744,
+        223744
+      ],
+      "changed": 0,
+      "mae": 0,
+      "precision": 1,
+      "recall": 1
+    },
+    "120": {
+      "active": [
+        223744,
+        223744
+      ],
+      "changed": 0,
+      "mae": 0,
+      "precision": 1,
+      "recall": 1
+    },
+    "30": {
+      "active": [
+        223744,
+        223744
+      ],
+      "changed": 0,
+      "mae": 0,
+      "precision": 1,
+      "recall": 1
+    },
+    "60": {
+      "active": [
+        223744,
+        223744
+      ],
+      "changed": 0,
+      "mae": 0,
+      "precision": 1,
+      "recall": 1
+    },
+    "90": {
+      "active": [
+        223744,
+        223744
+      ],
+      "changed": 0,
+      "mae": 0,
+      "precision": 1,
+      "recall": 1
+    }
+  },
+  "shader-frame-cells": {
+    "1": {
+      "active": [
+        223744,
+        223744
+      ],
+      "changed": 0,
+      "mae": 0,
+      "precision": 1,
+      "recall": 1
+    },
+    "120": {
+      "active": [
+        223744,
+        223744
+      ],
+      "changed": 0,
+      "mae": 0,
+      "precision": 1,
+      "recall": 1
+    },
+    "30": {
+      "active": [
+        223744,
+        223744
+      ],
+      "changed": 0,
+      "mae": 0,
+      "precision": 1,
+      "recall": 1
+    },
+    "60": {
+      "active": [
+        223744,
+        223744
+      ],
+      "changed": 0,
+      "mae": 0,
+      "precision": 1,
+      "recall": 1
+    },
+    "90": {
+      "active": [
+        223744,
+        223744
+      ],
+      "changed": 0,
+      "mae": 0,
+      "precision": 1,
+      "recall": 1
+    }
+  }
+}

@@ -59,6 +59,32 @@ export type MilkImage =
 export function translatePresetStage(source: string, stage: "warp" | "comp") {
   if (!source) return undefined;
   const code = source.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, " ");
+  // The pinned GLSL generator emits mult0(int(bool),int(bool)). Its only scalar
+  // overload returns float, which GL rejects when assigned directly to a global int.
+  if (stage === "comp" && !code.includes("#")) {
+    const [prelude, body] = code.split(/\bshader_body\b/);
+    const comparison = String.raw`\(\s*\w+(?:\.[xyzw])?\s*(?:>=|<=|==|!=|>|<)\s*\w+\s*\)`;
+    if (body) {
+      const globals = new Set<string>();
+      for (const match of prelude!
+        .split("{", 1)[0]!
+        .matchAll(/\bint\s+(\w+(?:\s*,\s*\w+)*)\s*;/g)) {
+        for (const name of match[1]!.split(",")) globals.add(name.trim());
+      }
+      // Only classify unshadowed global assignments in the shader entry point.
+      for (const match of body.matchAll(/\b(?:int|float)[1-4]?\s+(\w+(?:\s*,\s*\w+)*)/g)) {
+        for (const name of match[1]!.split(",")) globals.delete(name.trim());
+      }
+      const product = new RegExp(
+        "(?:^|[;{}])\\s*(\\w+)\\s*=\\s*" + comparison + "\\s*\\*\\s*" + comparison + "\\s*(?=;)",
+        "g",
+      );
+      for (const assignment of body.matchAll(product)) {
+        if (globals.has(assignment[1]!))
+          return translateShader("shader_body {ret=GetPixel(uv);}", stage);
+      }
+    }
+  }
   const array =
     /^\s*const\s+float4\s+(\w+)\s*\[\s*(\d+)\s*\]\s*=\s*\{([^{}]+)\}\s*;\s*shader_body\s*\{/.exec(
       code,
@@ -93,6 +119,12 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
   try {
     return compileShader(prepared, stage);
   } catch (error) {
+    if (
+      stage === "comp" &&
+      error instanceof Error &&
+      /^Missing preset texture sampler_rand(?:0\d|1[0-5])_\w+$/.test(error.message)
+    )
+      return compileShader("shader_body {ret=GetPixel(uv);}", stage);
     const missing =
       error instanceof Error && /^Unsupported shader symbol (\w+)$/.exec(error.message);
     if (stage === "comp" && missing && erased.has(missing[1]!))
@@ -158,6 +190,7 @@ function compileShader(source: string, stage: "warp" | "comp") {
     "rad",
     "ang",
     "time",
+    "frame",
     "texsize",
     "texsize_noise_lq",
     "texsize_noise_mq",
@@ -186,7 +219,24 @@ function compileShader(source: string, stage: "warp" | "comp") {
     (_, name: string, entries: string) => "float2x2 " + name + "=float2x2(" + entries + ");",
   );
   // Lower flat counted for loops onto the same checked loop path as while.
-  const counted = program.replace(
+  const scoped = program.replace(
+    /\bfor\s*\(\s*int\s+(\w+)\s*=\s*(\d+)\s*;\s*\1\s*<\s*(\d+)\s*;\s*\1\s*\+\+\s*\)\s*\{([^{}]*)\}/g,
+    (_, name: string, start: string, end: string, body: string) => {
+      const count = Number(end) - Number(start);
+      if (
+        count <= 0 ||
+        count > 32 ||
+        Number(end) > 65535 ||
+        new RegExp("\\b" + name + "\\s*(?:[+*/-]?=(?!=)|\\+\\+|--)").test(body)
+      )
+        throw new Error("Unsupported shader loop bounds");
+      return Array.from(
+        { length: count },
+        (_, index) => "{int " + name + "=" + (Number(start) + index) + ";" + body + "}",
+      ).join("");
+    },
+  );
+  const counted = scoped.replace(
     /\bfor\s*\(\s*([A-Za-z_]\w*)\s*=\s*(\d+)\s*;\s*\1\s*(<=|>=)\s*(\w+)\s*;\s*\1\s*(\+\+|--)\s*\)\s*\{([^{}]*)\}/g,
     (_, name: string, start: string, op: string, bound: string, step: string, body: string) =>
       name + "=" + start + ";while(" + name + op + bound + "){" + body + ";" + name + step + ";}",
@@ -213,6 +263,7 @@ function compileShader(source: string, stage: "warp" | "comp") {
   };
   const globalDeclarations = globals.flatMap(expand).map((declaration) => {
     const size = /^float4\s+texsize_(\w+)$/.exec(declaration);
+    if (size?.[1] === "cells") return declaration + "=float4(256,256,0.00390625,0.00390625)";
     return size && isMissingImage(size[1]!) ? declaration + "=1." : declaration;
   });
   const statements = [...globalDeclarations, ...bodyStatements.flatMap(expand)];
@@ -280,6 +331,20 @@ function compileShader(source: string, stage: "warp" | "comp") {
     // Some presets leave a discarded arithmetic expression after an assignment.
     if (/^[.\d]/.test(s)) {
       output.push("_ = " + expression(s).code + ";");
+      continue;
+    }
+    // These pure vector initializers have no runtime effect when the local is never read.
+    const discarded = /^int([234])\s+(\w+)\s*=\s*(.+)$/s.exec(s);
+    if (
+      discarded &&
+      !locals.has(discarded[2]!) &&
+      !statements.some(
+        (other, j) => j !== index && new RegExp("\\b" + discarded[2] + "\\b").test(other),
+      )
+    ) {
+      const value = expression(discarded[3]!);
+      if (value.matrix || value.width !== Number(discarded[1]))
+        throw new Error("Invalid integer vector initializer");
       continue;
     }
     const immutable = /^const\s+float[1-4]?\s+/.test(s);
@@ -437,6 +502,12 @@ function compileShader(source: string, stage: "warp" | "comp") {
       }
       if (t === "tex2D" && tokens[i + 1] === "(" && tokens[i + 3] === ",") {
         const sampler = tokens[i + 2]!;
+        const blur = /^sampler_blur([123])$/.exec(sampler);
+        if (blur) {
+          translated.push("sampleRawBlur" + blur[1], "(");
+          i += 3;
+          continue;
+        }
         const mode = /^sampler_(fc|fw|pc|pw)_main$/i.exec(sampler)?.[1];
         const noise = /^sampler_(pw_)?noise_(lq|mq|hq)$/.exec(sampler);
         if (mode || noise) {
@@ -474,9 +545,12 @@ function compileShader(source: string, stage: "warp" | "comp") {
           continue;
         }
         // The bundled native texture search path contains one eligible image.
-        const asset = textureCatalog.get(
-          /^sampler_rand(?:0\d|1[0-5])$/.test(sampler) ? "sampler_cells" : sampler,
-        );
+        const random = /^sampler_rand(?:0\d|1[0-5])(?:_(\w+))?$/.exec(sampler);
+        const asset = random
+          ? [...textureCatalog].find(([name]) =>
+              name.slice(8).startsWith(random[1]?.toLowerCase() ?? ""),
+            )?.[1]
+          : textureCatalog.get(sampler);
         if (!asset) throw new Error("Missing preset texture " + sampler);
         translated.push(sampleFunction({ kind: "image", url: asset }, "sampleNamed"), "(");
         i += 3;
@@ -524,7 +598,10 @@ function compileShader(source: string, stage: "warp" | "comp") {
       if (lane < 0 || lane >= 32 || number.startsWith("0")) return "m_q" + number;
       return "m__q" + "abcdefgh"[lane >> 2] + "." + "xyzw"[lane % 4];
     });
-  const blurLevels = [1, 2, 3].filter((level) => code.includes("sampleBlur" + level + " ("));
+  const blurLevels = [1, 2, 3].filter(
+    (level) =>
+      code.includes("sampleBlur" + level + " (") || code.includes("sampleRawBlur" + level + " ("),
+  );
   return {
     body: code,
     // projectM inserts plain main, then binds main descriptors in bytewise name order.

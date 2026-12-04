@@ -114,6 +114,10 @@ export function programmableMilk(
   )
     ? frameSize
     : undefined;
+  const storageSize = frameSize + (bandsOffset === undefined ? 0 : 6);
+  const frameOffset = /\bm_frame\b/.test((warpShader?.body ?? "") + (compShader?.body ?? ""))
+    ? storageSize
+    : undefined;
   const stages: Stage[] = [
     ...(hasMotion ? [motionStage(geometry.floats)] : []),
     imageStage(
@@ -129,6 +133,7 @@ export function programmableMilk(
       undefined,
       bandsOffset,
       wantsWarpVector ? warpVector : undefined,
+      frameOffset,
     ),
     warpToHistory,
     ...(hasMotion ? [motionMapStage] : []),
@@ -149,6 +154,7 @@ export function programmableMilk(
           hueOffset,
           bandsOffset,
           compVector,
+          frameOffset,
         )
       : classicDisplay(v),
   ];
@@ -235,10 +241,11 @@ export function programmableMilk(
   };
   reset();
   const input: FrameInput = {
-    storageFloats: frameSize + (bandsOffset === undefined ? 0 : 6),
+    storageFloats: storageSize + Number(frameOffset !== undefined),
     uniformFloats: 4,
     reset,
     fill(tick, w, h, u, out) {
+      if (frameOffset !== undefined) out[frameOffset] = tick;
       if (usesRandom) {
         if (warpShader) fillRandom(out, randomOffset);
         if (compositeDraw) fillRandom(out, randomOffset + 4);

@@ -79,6 +79,7 @@ export function imageStage(
   hueOffset?: number,
   bandsOffset?: number,
   presetRandom?: readonly number[],
+  frameOffset?: number,
 ): Stage {
   const body = shaderBody ?? "";
   const polar = /\bm_(?:rad|ang)\b/.test(body);
@@ -114,7 +115,10 @@ export function imageStage(
       levels
         .map(
           (level, index) =>
-            `@group(0) @binding(${4 + index}) var blurImage${level}:texture_2d<f32>; fn sampleBlur${level}(uv:vec2f)->vec3f{return textureSampleLevel(blurImage${level},blurSampler,uv,0.).rgb${ranges[level - 1]!.decode};}`,
+            `@group(0) @binding(${4 + index}) var blurImage${level}:texture_2d<f32>; fn sampleBlur${level}(uv:vec2f)->vec3f{return textureSampleLevel(blurImage${level},blurSampler,uv,0.).rgb${ranges[level - 1]!.decode};}` +
+            (body.includes("sampleRawBlur" + level + " (")
+              ? `fn sampleRawBlur${level}(uv:vec2f)->vec4f{return textureSampleLevel(blurImage${level},blurSampler,uv,0.);}`
+              : ""),
         )
         .join("\n")
     : "";
@@ -217,7 +221,7 @@ export function imageStage(
  @fragment fn fragment(v:${vertexType})->@location(0) vec4f {${hueOffset === undefined ? "" : "var m_hue_shader=v.hue;"}${polarInputs}
  ${body.includes("m_texsize_noise_mq") ? "let m_texsize_noise_mq=vec4f(256.,256.,1./256.,1./256.);" : ""}${body.includes("m_texsize_noise_hq") ? "let m_texsize_noise_hq=vec4f(256.,256.,1./256.,1./256.);" : ""}let m_texsize_noise_lq=vec4f(256.,256.,1./256.,1./256.);var m_uv=v.uv${kind === "comp" ? "+.5/params.xy" : ""};let m_uv_orig=v.orig;let m_texsize=vec4f(params.xy,1./params.xy);let m_time=params.z;${aspect}
  ${randomOffset === undefined ? "" : `let m_rand_frame=vec4f(data[${randomOffset}],data[${randomOffset + 1}],data[${randomOffset + 2}],data[${randomOffset + 3}]);`}
- ${q}${bands}${vectors}${presetRandom ? "var m_rand_preset=vec4f(" + presetRandom.join(",") + ");" : ""}
+ ${frameOffset !== undefined && body.includes("m_frame") ? "let m_frame=data[" + frameOffset + "];" : ""}${q}${bands}${vectors}${presetRandom ? "var m_rand_preset=vec4f(" + presetRandom.join(",") + ");" : ""}
  var m_ret=vec3f(0.);${body}
  return vec4f(m_ret,1.);}`),
   };
