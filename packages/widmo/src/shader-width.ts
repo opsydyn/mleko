@@ -125,6 +125,15 @@ export function resolveExpression(
         ? "vec" + width + "f(" + a.code + ")"
         : a.code;
     });
+    if (name === "cross" && (args.length !== 2 || args.some((a) => a.width !== 3)))
+      throw new Error("cross expects two three-component vectors");
+    if (name === "sqrt" || name === "rsqrt" || name === "log" || name === "pow") {
+      if (args.length !== (name === "pow" ? 2 : 1))
+        throw new Error("Unexpected shader argument count for " + name);
+      const fn = name === "rsqrt" ? "inverseSqrt" : name;
+      values[0] = "abs(" + values[0] + ")";
+      return { code: fn + "(" + values.join(",") + ")", width };
+    }
     // Native GLSL on the reference device returns the high bound for a reversed literal pair.
     if (
       name === "clamp" &&

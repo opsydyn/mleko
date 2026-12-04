@@ -39,7 +39,8 @@ export function legacyPreset(source: string) {
       header = true;
       continue;
     }
-    const entry = /^(\w+)\s*=\s*(.*)$/.exec(line);
+    const entry = /^(\w+)\s*=\s*(.*)$/.exec(line) ?? /^(\w+) (.*)$/.exec(raw);
+    if (!entry && header && /^\w+$/.test(line)) continue;
     if (!entry) throw new Error("Invalid preset entry at line " + (i + 1));
     const key = entry[1]!.toLowerCase(),
       value = entry[2]!;
@@ -57,13 +58,13 @@ export function legacyPreset(source: string) {
         lines = new Map();
         blocks.set(name, lines);
       }
-      if (lines.has(order)) throw new Error("Duplicate " + key);
+      if (lines.has(order)) continue;
       lines.set(order, value.replace(/^\x60/, ""));
       continue;
     }
     if (!knownKeys.has(key))
       throw new Error("Unsupported preset entry " + key + " at line " + (i + 1));
-    if (Object.hasOwn(values, key)) throw new Error("Duplicate " + key);
+    if (Object.hasOwn(values, key)) continue;
     try {
       const token = value.split("//")[0]!.trim();
       const number = literal(token);
@@ -103,7 +104,7 @@ export function legacyPreset(source: string) {
             ? /^(?:sides|textured|thickoutline|additive|num_inst)$/
             : key.startsWith("wave_")
               ? /^samples$/
-              : /^(?:wave_(?!r$|g$|b$|a$|x$|y$|brighten$|mystery$|mode$)\w+|echo_(?!(?:zoom|alpha|orient|orientation)$)\w+|blur[123]_\w+)$/;
+              : /^(?:wave_(?:usedots|thick|additive)$|echo_(?!(?:zoom|alpha|orient|orientation)$)\w+|blur[123]_\w+)$/;
         for (const assignment of clean.split(";")) {
           const name = /^\s*(\w+)\s*=/.exec(assignment)?.[1];
           if (name) writes.add(name.toLowerCase());

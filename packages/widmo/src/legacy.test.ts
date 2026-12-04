@@ -112,7 +112,7 @@ it("binds a declared texture for its shader stage and specializes absent image s
   expect(stages.at(-1)?.imageUrl).toBeUndefined();
   const missing = programmableMilk(preset.replaceAll("sampler_cells", "sampler_fc_missing"));
   expect(missing.stages[0]?.imageUrl).toBeUndefined();
-  for (const name of ["rand00", "rand00_cloud", "noise_lq_lite", "fc_cells"]) {
+  for (const name of ["rand00_cloud", "noise_lq_lite", "fc_cells"]) {
     expect(() => programmableMilk(preset.replaceAll("sampler_cells", "sampler_" + name))).toThrow();
   }
 });
@@ -854,4 +854,81 @@ it("uses native unordered below and above results in per-pixel clamps", () => {
     rev: 0,
     clamp: 0.01,
   });
+});
+
+it("evaluates discarded EEL expressions in order without a destination register", () => {
+  let calls = 0;
+  const state = { q1: 0 };
+  compileEquations("t; q1 + sin(1); rand(4); q1=rand(4);", () => ++calls)(state);
+  expect(state).toEqual({ q1: 2 });
+});
+
+it("translates global matrix and integer declarations through the shader body", () => {
+  expect(
+    translateShader("float2x2 m=float2x2(1,0,0,1); int k; shader_body { k=2; ret=mul(uv,m).x*k; }")
+      .body,
+  ).toContain("mat2x2f");
+});
+
+it("resolves unfiltered random image slots from the bundled single-image catalogue", () => {
+  const random = translateShader(
+    "sampler sampler_rand00; sampler sampler_rand15; shader_body {ret=tex2D(sampler_rand00,uv)+tex2D(sampler_rand15,uv);}",
+  );
+  const named = translateShader(
+    "sampler sampler_cells; shader_body {ret=tex2D(sampler_cells,uv)+tex2D(sampler_cells,uv);}",
+  );
+  expect(random).toEqual(named);
+});
+
+it("uses the native composite fallback when sampler removal erases a referenced declaration", () => {
+  const body = "shader_body {\n// high quality sampler\nfloat a=0.5;\nret=a;\n}";
+  const pass = "shader_body {ret=tex2D(sampler_main,uv).xyz;}";
+  expect(translateShader(body)).toEqual(translateShader(pass));
+  expect(translateShader(body.replace("sampler\n", "sampler.\n")).body).toContain("m_a");
+});
+
+it("keeps immutable scalar shader initializers read-only", () => {
+  expect(translateShader("shader_body {const float k=0.25;ret=k;}").body).toContain("let m_k");
+  expect(() => translateShader("shader_body {const float k=1;k=2;ret=k;}")).toThrow();
+});
+
+it("treats unregistered wave-prefixed equation names as preset-local variables", () => {
+  const scene = programmableMilk("[preset00]\nper_frame_1=wave_myster=0.375;q1=wave_myster;");
+  const data = new Float32Array(scene.input.storageFloats);
+  scene.input.fill(0, 640, 400, new Float32Array(scene.input.uniformFloats ?? 16), data);
+  expect(data[0]).toBe(0.375);
+});
+
+it("applies projectM shader absolute-domain conversions after width conversion", () => {
+  const body = translateShader(
+    "shader_body {float v=-0.5;ret=float3(sqrt(v),pow(v,3),rsqrt(v))+log(v);}",
+  ).body;
+  for (const fn of ["sqrt", "pow", "inverseSqrt", "log"]) expect(body).toContain(fn + "(abs(");
+});
+
+it("resolves identifier aliases and literal conditional shader branches", () => {
+  const source =
+    "#define MyGet GetPixel\nshader_body {\n#if 1\nret=MyGet(uv);\n#else\nret=missing;\n#endif\n}";
+  expect(translateShader(source)).toEqual(translateShader("shader_body {ret=GetPixel(uv);}"));
+  expect(() => translateShader("#if 1\nshader_body {ret=0;}")).toThrow();
+});
+
+it("accepts native HLSL vector type and 3D sampler spellings", () => {
+  const source =
+    "sampler2D sampler_fw_lichen;;shader_body {double3 a=tex3d(sampler_noisevol_hq,float3(uv,0));ret=cross(a,ret);}";
+  expect(translateShader(source).body).toContain("cross");
+});
+
+it("keeps the first numbered equation and accepts native space-delimited entries", () => {
+  const source = "[preset00]\nper_frame_1 q1=7;\nwavecode_0_\nper_frame_1=q1=8;";
+  const scene = programmableMilk(source);
+  const data = new Float32Array(scene.input.storageFloats);
+  scene.input.fill(0, 640, 400, new Float32Array(scene.input.uniformFloats ?? 16), data);
+  expect(data[0]).toBe(7);
+});
+
+it("permits local writes to interpolated polar coordinates in a fragment", () => {
+  const scene = programmableMilk("[preset00]\ncomp_1=`shader_body { rad=pow(rad,0.5);ret=rad; }");
+  expect(scene.stages.at(-1)?.code).toContain("var m_rad=v.polar.x;");
+  expect(scene.stages.at(-1)?.code).not.toContain(").;");
 });

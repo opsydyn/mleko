@@ -46,9 +46,9 @@ export function compileEquations(source: string, random = eelRandom().next, pres
   if (statements.length > 256) throw new Error("Equation block exceeds 256 assignments");
   const assignments = statements.map((statement) => {
     const match = /^([a-z_][a-z_0-9]*)\s*=\s*(.+)$/is.exec(statement.toLowerCase());
-    if (!match) throw new Error("Expected an assignment in " + statement.slice(0, 80));
+    const expression = match?.[2] ?? statement.toLowerCase();
     const tokens =
-      match[2]!.match(/(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?|[a-z_][a-z_0-9]*|[^\s]/g) ?? [];
+      expression.match(/(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?|[a-z_][a-z_0-9]*|[^\s]/g) ?? [];
     if (tokens.length > 256) throw new Error("Equation exceeds 256 tokens");
     let at = 0;
     const take = (t: string) => {
@@ -143,6 +143,7 @@ export function compileEquations(source: string, random = eelRandom().next, pres
     }
     const read = sum();
     if (at !== tokens.length) throw new Error("Unexpected equation token " + tokens[at]);
+    if (!match) return read;
     const name = match[1]!;
     return (s: Registers) => {
       const n = read(s);

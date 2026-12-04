@@ -1,3 +1,4 @@
+import { shaderDirectives } from "./shader-directives";
 import type { NoiseQuality } from "./milk-noise";
 import { boundedLoops } from "./shader-loops";
 import { shaderVectors } from "./shader-inputs";
@@ -18,7 +19,7 @@ const functions: Readonly<Record<string, string>> = {
   GetBlur3: "sampleBlur3",
   tex2D: "sampleMain",
   ...Object.fromEntries(
-    "abs atan2 cos dot exp floor length lum max min normalize pow saturate sign log sin tan smoothstep step sqrt clamp"
+    "abs atan2 cos cross dot exp floor length lum max min normalize pow saturate sign log sin tan smoothstep step sqrt rsqrt clamp"
       .split(" ")
       .map((x) => [x, x]),
   ),
@@ -54,11 +55,36 @@ export type MilkImage =
   | { readonly kind: "volume"; readonly quality: "lq" | "hq" }
   | { readonly kind: "image"; readonly url: string };
 export function translateShader(source: string, stage: "warp" | "comp" = "comp") {
-  const clean = source.replace(/\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)/g, (comment) => {
+  // The native sampler-declaration regex can consume a newline before comments are stripped.
+  const erased = new Set<string>();
+  const prepared = source.replace(
+    /\/\*[\s\S]*?(?:\*\/|$)|\/\/[^\n]*?sampler(?:2D|3D)?[ \t]*\r?\n[^\n]*|\/\/[^\n]*/g,
+    (comment) => {
+      if (!comment.startsWith("//") || !comment.includes("\n")) return comment;
+      const next = comment.slice(comment.indexOf("\n") + 1);
+      const declaration = /^\s*(?:float[1-4]?|int)\s+([A-Za-z_]\w*)\b/.exec(next);
+      if (declaration) erased.add(declaration[1]!);
+      return "//";
+    },
+  );
+  try {
+    return compileShader(prepared, stage);
+  } catch (error) {
+    const missing =
+      error instanceof Error && /^Unsupported shader symbol (\w+)$/.exec(error.message);
+    if (stage === "comp" && missing && erased.has(missing[1]!))
+      return compileShader("shader_body {ret=tex2D(sampler_main,uv).xyz;}", stage);
+    throw error;
+  }
+}
+
+function compileShader(source: string, stage: "warp" | "comp") {
+  const uncommented = source.replace(/\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)/g, (comment) => {
     if (comment.startsWith("/*") && (comment.length < 4 || !comment.endsWith("*/")))
       throw new Error("Unterminated shader comment");
     return " ";
   });
+  const clean = shaderDirectives(uncommented).replace(/\bdouble([1-4]?)\b/g, "float$1");
   const header = /\bshader_body\s*\{/.exec(clean);
   if (!header) throw new Error("Expected a MilkDrop shader_body");
   const prelude = clean.slice(0, header.index).trim();
@@ -71,9 +97,13 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
     if (prelude.includes("#")) throw new Error("Unsupported shader preprocessor directive");
     if (!prelude.endsWith(";")) throw new Error("Expected shader declaration terminator");
     for (const entry of prelude.slice(0, -1).split(";")) {
-      const sampler = /^sampler\s+(sampler_\w+)$/.exec(entry.trim());
+      if (!entry.trim()) continue;
+      const sampler = /^sampler(?:2D)?\s+(sampler_\w+)$/.exec(entry.trim());
       if (sampler) declared.add(sampler[1]!);
-      else if (/^float[1-4]?\s+[A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)*$/.test(entry.trim()))
+      else if (
+        /^float[1-4]?\s+[A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)*$/.test(entry.trim()) ||
+        /^(?:float2x2|int)\s+[A-Za-z_]\w*(?:\s*=[^;]+)?$/.test(entry.trim())
+      )
         globals.push(entry.trim());
       else throw new Error("Unsupported shader declaration " + entry.trim().slice(0, 64));
     }
@@ -120,6 +150,8 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
     ["rand_preset", 4],
     ["ret", 3],
     ["uv", 2],
+    ["rad", 1],
+    ["ang", 1],
   ]);
   const output: string[] = [];
   let writes = false;
@@ -156,6 +188,7 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
   if (statements.length > 256) throw new Error("Shader exceeds 256 statements");
   const loops = boundedLoops(statements);
   const integers = new Set<string>();
+  const constants = new Set<string>();
   for (const [index, statement] of statements.entries()) {
     let s = statement.trim();
     if (!s) continue;
@@ -175,6 +208,7 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
         widths.delete(name);
         matrices.delete(name);
         integers.delete(name);
+        constants.delete(name);
       }
       output.push("}");
       continue;
@@ -213,6 +247,8 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
       output.push("_ = " + expression(s).code + ";");
       continue;
     }
+    const immutable = /^const\s+float[1-4]?\s+/.test(s);
+    if (immutable) s = s.slice(5).trimStart();
     const decl = /^(int|float2x2|float[1234]?)\s+([A-Za-z_]\w*)\s*(.*)$/s.exec(s);
     let prefix = "";
     let width = 0;
@@ -228,6 +264,7 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
         bodyBlock = true;
       }
       if (index < globalDeclarations.length) shadowableGlobals.add(name!);
+      if (immutable) constants.add(name!);
       locals.add(name!);
       scopes.at(-1)?.names.push(name!);
       integer = t === "int";
@@ -237,12 +274,13 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
       width = matrix ? 4 : Number(t!.slice(5)) || 1;
       widths.set(name!, width);
       prefix =
-        "var m_" +
+        (immutable ? "let m_" : "var m_") +
         name +
         ":" +
         (integer ? "i32" : matrix ? "mat2x2f" : types[t as keyof typeof types]);
       s = rest!.trim();
       if (!s) {
+        if (immutable) throw new Error("Expected constant initializer");
         output.push(prefix + ";");
         continue;
       }
@@ -251,6 +289,7 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
       if (/^(for|while)\s*\(/.test(s)) throw new Error("Unsupported shader loop");
       if (!assign || !locals.has(assign[1]!))
         throw new Error("Unsupported shader statement " + s.slice(0, 64));
+      if (constants.has(assign[1]!)) throw new Error("Cannot assign to shader constant");
       integer = integers.has(assign[1]!);
       matrix = matrices.has(assign[1]!);
       if (matrix && assign[2]) throw new Error("Unsupported matrix write mask");
@@ -273,7 +312,7 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
       s = assign[3]!;
     }
     const op = /^([+\-*/]?=)\s*(.+)$/s.exec(s);
-    if (!op) throw new Error("Expected shader assignment");
+    if (!op || (immutable && op[1] !== "=")) throw new Error("Expected shader assignment");
     const value = expression(op[2]!, width);
     if (Boolean(value.matrix) !== matrix || (matrix && op[1] !== "="))
       throw new Error("Incompatible matrix assignment");
@@ -300,6 +339,7 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
   function expression(source: string, width = 1) {
     // HLSL's tex2D returns float4; colour calculations in these shader bodies consume its RGB.
     const expr = source
+      .replace(/\btex3d(?=\s*\()/g, "tex3D")
       .replace(/\btex2d(?=\s*\()/g, "tex2D")
       .replace(/\btex2D\s*\(\s*sampler_main\s*,/g, "GetMain(")
       .replace(/(GetMain\s*\([^()]*\))\.(?:xyz|rgb)\b/g, "$1");
@@ -360,7 +400,10 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
           i += 3;
           continue;
         }
-        const asset = textureCatalog.get(sampler);
+        // The bundled native texture search path contains one eligible image.
+        const asset = textureCatalog.get(
+          /^sampler_rand(?:0\d|1[0-5])$/.test(sampler) ? "sampler_cells" : sampler,
+        );
         if (!asset) throw new Error("Missing preset texture " + sampler);
         translated.push(sampleFunction({ kind: "image", url: asset }, "sampleNamed"), "(");
         i += 3;
