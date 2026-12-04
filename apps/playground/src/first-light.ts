@@ -997,15 +997,10 @@ export const showFirstLight = (
         if (origin === "Chosen" && /\.milk$/i.test(file.name) && file.size <= maxMilkBytes) {
           const copy = await repairedCopy(file).catch(() => undefined);
           if (copy && current() && selection === repairRevision) {
-            status.textContent =
-              file.name +
-              (copy.experimental
-                ? " · Experimental semicolon repair available"
-                : " · Split identifier repair available");
+            status.textContent = file.name + " · Split identifier repair available";
             offerRepair({
-              experimental: copy.experimental,
               load: () => {
-                if (current() && selection === repairRevision) void loadPreset(copy.file, side);
+                if (current() && selection === repairRevision) void loadPreset(copy, side);
               },
             });
           }

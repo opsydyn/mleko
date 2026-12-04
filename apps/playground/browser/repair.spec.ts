@@ -62,17 +62,12 @@ if (pack && manifest) {
         const file = join(pack, "Milkdrop-Original", entry.name + ".milk");
         if (path === "picker") await page.getByLabel("MilkDrop preset").setInputFiles(file);
         else await page.locator("canvas").drop({ files: file });
-        const experimental = entry.name.includes("Starover");
-        const label = "Load repaired copy" + (experimental ? " (experimental)" : "");
+        const label = "Load repaired copy";
         const button = page.getByRole("button", { name: label, exact: true });
         await expect(button).toBeVisible();
         await expect(playing).toHaveText(prior);
         await button.click();
-        await expect(status).toHaveText(
-          "Loaded " +
-            entry.name +
-            (experimental ? " (experimental repair).milk" : " (repaired).milk"),
-        );
+        await expect(status).toHaveText("Loaded " + entry.name + " (repaired).milk");
         await expect(button).toHaveCount(0);
         expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
         const checkpoints: Record<number, ReturnType<typeof compare>> = {};

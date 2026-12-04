@@ -1,7 +1,7 @@
 // SHA-256 of the original bytes qualified in verification/classic/import-recovery.
-type Boundary = "beat" | "treble" | "semicolon";
+type Boundary = "beat" | "treble" | "yspeed";
 const boundaries = new Map<string, Boundary>([
-  ["1aa1347318e15dd91d0bd3366abbba2ce115259ab66da811624418c71af10338", "semicolon"],
+  ["1aa1347318e15dd91d0bd3366abbba2ce115259ab66da811624418c71af10338", "yspeed"],
   ["faa4e13dca07df3fcb8be4ce98bdbe8ad2c71ae33c45299a05923b6f5f753caa", "treble"],
   ["105bbc02b96d84e02cd4fe46a63a74403467a2d591b620a6040943b9286de0c9", "beat"],
   ["2a10984a991bf01c4a7188413aa5eaee941165a1f4a6311b6892d25bf7d3be8d", "beat"],
@@ -23,20 +23,16 @@ export async function repairedCopy(file: File) {
   const boundary = boundaries.get(hash);
   if (!boundary) return;
   const text = new TextDecoder().decode(bytes);
-  const experimental = boundary === "semicolon";
-  const repaired = experimental
-    ? text.replace("yspeed = yspeed - cy", "yspeed = yspeed - cy;")
-    : boundary === "treble"
-      ? text.replace(/(,t)(\r?\nper_pixel_2=)(reb_Att)/, "$1$3$2")
-      : text.replace(/(k1 =  is_)(\r?\nper_frame_\d+=)(beat)/, "$1$3$2");
-  const name = file.name.replace(
-    /\.milk$/i,
-    experimental ? " (experimental repair).milk" : " (repaired).milk",
-  );
-  return { file: new File([repaired], name, { type: file.type }), experimental };
+  const repaired =
+    boundary === "yspeed"
+      ? text.replace(/(yspeed = yspeed - cy)(\r?\nper_frame_23=)(yspeed)/, "$1$3$2")
+      : boundary === "treble"
+        ? text.replace(/(,t)(\r?\nper_pixel_2=)(reb_Att)/, "$1$3$2")
+        : text.replace(/(k1 =  is_)(\r?\nper_frame_\d+=)(beat)/, "$1$3$2");
+  const name = file.name.replace(/\.milk$/i, " (repaired).milk");
+  return new File([repaired], name, { type: file.type });
 }
 
 export interface RepairOffer {
-  readonly experimental: boolean;
   readonly load: () => void;
 }

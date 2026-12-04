@@ -71,11 +71,7 @@ const main = Effect.scoped(
             shell.setProps({
               triangle,
               acceptsPresets: true,
-              repairLabel: offer
-                ? offer.experimental
-                  ? "Load repaired copy (experimental)"
-                  : "Load repaired copy"
-                : undefined,
+              repairLabel: offer ? "Load repaired copy" : undefined,
             });
           },
           (handler) => {

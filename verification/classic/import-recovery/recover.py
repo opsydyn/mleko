@@ -18,9 +18,9 @@ for line in audit.read_text().splitlines():
         pattern = rb"(,t)(\r?\nper_pixel_2=)(reb_Att)"
         replacement = rb"\1\3\2"
     elif "Starover" in name:
-        # An experimental reading: terminate the assignment and keep both expressions.
-        pattern = rb"(yspeed = yspeed - cy)(\r?\nper_frame_23=yspeed)"
-        replacement = rb"\1;\2"
+        # MilkDrop 2 concatenates the numbered values into the identifier cyyspeed.
+        pattern = rb"(yspeed = yspeed - cy)(\r?\nper_frame_23=)(yspeed)"
+        replacement = rb"\1\3\2"
     else:
         pattern = rb"(k1 =  is_)(\r?\nper_frame_\d+=)(beat)"
         replacement = rb"\1\3\2"

@@ -82,11 +82,11 @@ it.effect("offers a keyboard-accessible repair only while a copy is available", 
         events.push(event._tag);
       },
     }).pipe(Effect.provide(keptIn(storage())));
-    shell.setProps({ ...props, repairLabel: "Load repaired copy (experimental)" });
+    shell.setProps({ ...props, repairLabel: "Load repaired copy" });
     yield* painted;
     const button = page.querySelector<HTMLButtonElement>("footer button")!;
     expect(button.type).toBe("button");
-    expect(button.textContent).toBe("Load repaired copy (experimental)");
+    expect(button.textContent).toBe("Load repaired copy");
     button.click();
     yield* painted;
     expect(events.filter((tag) => tag === "Repair")).toEqual(["Repair"]);

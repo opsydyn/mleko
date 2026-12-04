@@ -1,0 +1,104 @@
+{
+  "revision": "f05b0d811a87a17c4624170c26c93bac39b05bde",
+  "rows": [
+    {
+      "name": "Milkdrop-Original/Rozzor & Neuro - Starover (Semicolon Mix).milk",
+      "originalSha256": "1aa1347318e15dd91d0bd3366abbba2ce115259ab66da811624418c71af10338",
+      "repairedSha256": "393afceb40b4593b24b95e6b8a7f31b69387028bcf52ec46a1026bd7a9681232",
+      "block": "per_frame_",
+      "equationBytes": 1131,
+      "equationSha256": "26cd041a4e00c2ad71ad3b42f9d4e3a05839a2c78c49f279d7caaad39aa72df7",
+      "oracleSha256": "b400464a95385472a7cb035543a07d92eacf990965f9461a5b5bc010bb322ce4"
+    },
+    {
+      "name": "Milkdrop-Original/Zylot & Idiot24-7 - Unknown Power Source.milk",
+      "originalSha256": "faa4e13dca07df3fcb8be4ce98bdbe8ad2c71ae33c45299a05923b6f5f753caa",
+      "repairedSha256": "7687b8ae5f6f334e7b3100620a7e1042dc4a188c49a475e8650e29ec64a5acb0",
+      "block": "per_pixel_",
+      "equationBytes": 137,
+      "equationSha256": "5b33cddf2b3c3945e6661c0ee6863a733f4acbf5d254755b1fab1f85debc5bb6",
+      "oracleSha256": "4226f0ff645331182538557a75e13f5640c0973df2cd3164b9fdc9107ef6f20d"
+    },
+    {
+      "name": "Milkdrop-Original/martin - Thinking about you.milk",
+      "originalSha256": "105bbc02b96d84e02cd4fe46a63a74403467a2d591b620a6040943b9286de0c9",
+      "repairedSha256": "ca3cc934ed0c2ee67d05da54b41e2870f5f966d94463b23d9cd88face145c758",
+      "block": "per_frame_",
+      "equationBytes": 776,
+      "equationSha256": "a4f5d87c52867718dc0275db30a91915d0dae930c7919e0155ed9b727016a84a",
+      "oracleSha256": "48d6afcf3fe34de41708831a8c11670cca7fee0c65588a80b528e7a7a9f73502"
+    },
+    {
+      "name": "Milkdrop-Original/martin - disco mix 1.milk",
+      "originalSha256": "2a10984a991bf01c4a7188413aa5eaee941165a1f4a6311b6892d25bf7d3be8d",
+      "repairedSha256": "76ea896f89f6013e00439a5baf48e57124fffd51e68ba913f89c8e28bb575f49",
+      "block": "per_frame_",
+      "equationBytes": 771,
+      "equationSha256": "4d96f27eb6e98e858fa081cf73a05de276087e965aed7f941c2aeab2956571ea",
+      "oracleSha256": "4c08b8443c2b8bda1e3bdb0dee37e8f5bd077d7f4e1ef07f4a5074e27e34d169"
+    },
+    {
+      "name": "Milkdrop-Original/martin - fruit machine.milk",
+      "originalSha256": "323935343c1167c7d16cb39810dfa0435738493d602b54cf8e373ce87533ac1f",
+      "repairedSha256": "871056d4bede5379882257e06ba1ccaf619c75e07384fa07fbaf2a07918580df",
+      "block": "per_frame_",
+      "equationBytes": 1019,
+      "equationSha256": "46ff74484f545aeeeb6b07ceeeeac2a10ee02aaded65ff888112fab5d5383121",
+      "oracleSha256": "79e45c7ec281a4d1b531354cdfe8497b474bc2b6092809e402a0ed6f7b06e513"
+    },
+    {
+      "name": "Milkdrop-Original/martin - liquid gold.milk",
+      "originalSha256": "c0732e6fd749b1c882109200bd2d284ce2ade9a644b8e53da23371f078ab4c31",
+      "repairedSha256": "1ff9923e626bfacce815e2a2648bb707f1f2c77ff3a653534943f9c0c11d875a",
+      "block": "per_frame_",
+      "equationBytes": 783,
+      "equationSha256": "2157daa854561ac9f1965d0757aaae8c4184383211755390efa9e5ab031e6198",
+      "oracleSha256": "67477e0a0056b09d51afc0f9e40163801489404b33c66c60019254936b649b06"
+    },
+    {
+      "name": "Milkdrop-Original/martin - purple pulsator.milk",
+      "originalSha256": "483032b16917fcc1ad60fd5d6afbc9ce2e86d973142e9c8e39d03e12673753be",
+      "repairedSha256": "5ffc60e95c44c075163c0b6ec69758a38fc1be18ca688ae76d2dab57d78a020d",
+      "block": "per_frame_",
+      "equationBytes": 788,
+      "equationSha256": "31e875f1177a713f61c131d30825f695419ece27f42b804aed2e7ea061db835b",
+      "oracleSha256": "75503a2536e851174d14c2fee165f0f49357d8ed69d8b2c915c83852862c3763"
+    },
+    {
+      "name": "Milkdrop-Original/martin - sparky caleidoscope.milk",
+      "originalSha256": "64f944e3688e8e3714b1ef904e91b8c301af7a85356d629db5d5ffaa3d217080",
+      "repairedSha256": "3a9831201d4643ee28155a83c6918a169ac1eea0dc23f50d9cdf15f4170f79b6",
+      "block": "per_frame_",
+      "equationBytes": 832,
+      "equationSha256": "5ebb2ec00a49cd0df2bb3d1fd7339597d74d8e235458f25e45e6cda467b34e1d",
+      "oracleSha256": "6909d5c571a8f8e77508635d6e7b768754d6df8ec278326d5a38950859e6c7d8"
+    },
+    {
+      "name": "Milkdrop-Original/martin - the Dome ps2.milk",
+      "originalSha256": "93756087e4f5c11d23e39240c9acee14429e0057cd2455a5282df77d3972f16a",
+      "repairedSha256": "cc254c074a7fd2cfb356af596338dfc5039729c812e90561b0355b48c94a32c5",
+      "block": "per_frame_",
+      "equationBytes": 947,
+      "equationSha256": "ccb181ebcae20c0f587bd8557993c010ca47d70cd1ce584944acaf34a3277027",
+      "oracleSha256": "532390fe51739faa81966deaba41f9b74085276a561951b17b821ca4068a02dd"
+    },
+    {
+      "name": "Milkdrop-Original/martin - the Dome ps3.milk",
+      "originalSha256": "e8efe8f033e9ca762be0b5cc3ecc3111ad18b5fad4deda80d2d8793520d6e75f",
+      "repairedSha256": "a1a70fef573c8006b9c35fa9154f5091d1de69cecbdf74b37923bb1ee856f889",
+      "block": "per_frame_",
+      "equationBytes": 947,
+      "equationSha256": "ccb181ebcae20c0f587bd8557993c010ca47d70cd1ce584944acaf34a3277027",
+      "oracleSha256": "0dc9b83b8b10e300c3c1e54f3a692d5c65c2c18165b9ea0ef2cf940b8e8efcb2"
+    },
+    {
+      "name": "Milkdrop-Original/martin - the forge of Isengard.milk",
+      "originalSha256": "1cf9b8733a73194a4e5449a3b7f483958746aca3fa7efd4daff5f7ec09c0b76c",
+      "repairedSha256": "509f13916948e0da9b7cac418fca4e7f814f864c1e8628595f1592a58c0941f6",
+      "block": "per_frame_",
+      "equationBytes": 921,
+      "equationSha256": "4e927ff1efb7ae3331e8b6266669ddaab1088f331e26a3dfb54cb7664dbcc8a7",
+      "oracleSha256": "3b8bad811d97960a5ef9dc619c59a3cdc933704f1b07a3ae2df3dc15cf94b7a9"
+    }
+  ]
+}
