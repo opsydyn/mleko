@@ -44,12 +44,16 @@ export function compileEquations(source: string, random = eelRandom().next, pres
     .map((x) => x.trim())
     .filter(Boolean);
   if (statements.length > 256) throw new Error("Equation block exceeds 256 assignments");
+  let operations = 0;
   const assignments = statements.map((statement) => {
     const match = /^([a-z_][a-z_0-9]*)\s*=\s*(.+)$/is.exec(statement.toLowerCase());
     const expression = match?.[2] ?? statement.toLowerCase();
     const tokens =
       expression.match(/(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?|[a-z_][a-z_0-9]*|[^\s]/g) ?? [];
-    if (tokens.length > 256) throw new Error("Equation exceeds 256 tokens");
+    // Delimiters affect parsing depth, but produce no per-frame evaluator calls.
+    const cost = tokens.filter((t) => t !== "(" && t !== ")" && t !== ",").length + Number(!!match);
+    if (tokens.length > 512 || cost > 256) throw new Error("Equation exceeds its operation budget");
+    operations += cost;
     let at = 0;
     const take = (t: string) => {
       if (tokens[at++] !== t) throw new Error("Expected " + t + " in " + statement.slice(0, 80));
@@ -151,7 +155,10 @@ export function compileEquations(source: string, random = eelRandom().next, pres
       s[name] = Number.isFinite(n) || (preserveNaN && Number.isNaN(n)) ? n : 0;
     };
   });
-  return (s: Registers) => {
-    for (const assign of assignments) assign(s);
-  };
+  return Object.assign(
+    (s: Registers) => {
+      for (const assign of assignments) assign(s);
+    },
+    { operations },
+  );
 }

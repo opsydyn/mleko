@@ -101,7 +101,7 @@ function compileShader(source: string, stage: "warp" | "comp") {
       const sampler = /^sampler(?:2D)?\s+(sampler_\w+)$/.exec(entry.trim());
       if (sampler) declared.add(sampler[1]!);
       else if (
-        /^float[1-4]?\s+[A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)*$/.test(entry.trim()) ||
+        /^(?:float[1-4]?|int)\s+[A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)*$/.test(entry.trim()) ||
         /^(?:float2x2|int)\s+[A-Za-z_]\w*(?:\s*=[^;]+)?$/.test(entry.trim())
       )
         globals.push(entry.trim());
@@ -160,22 +160,30 @@ function compileShader(source: string, stage: "warp" | "comp") {
     /\bfloat2x2\s+([A-Za-z_]\w*)\s*=\s*\{([^{};]*)\}\s*;/g,
     (_, name: string, entries: string) => "float2x2 " + name + "=float2x2(" + entries + ");",
   );
+  // Lower flat counted for loops onto the same checked loop path as while.
+  const counted = program.replace(
+    /\bfor\s*\(\s*([A-Za-z_]\w*)\s*=\s*(\d+)\s*;\s*\1\s*(<=|>=)\s*(\w+)\s*;\s*\1\s*(\+\+|--)\s*\)\s*\{([^{}]*)\}/g,
+    (_, name: string, start: string, op: string, bound: string, step: string, body: string) =>
+      name + "=" + start + ";while(" + name + op + bound + "){" + body + ";" + name + step + ";}",
+  );
   const bodyStatements: string[] = [];
   let start = 0;
-  for (const match of program.matchAll(/[;{}]/g)) {
-    const text = program.slice(start, match.index).trim();
+  for (const match of counted.matchAll(/[;{}]/g)) {
+    const text = counted.slice(start, match.index).trim();
     start = match.index + 1;
     if (match[0] === "}") {
       if (text) throw new Error("Expected shader statement terminator");
       bodyStatements.push("}");
     } else bodyStatements.push(text + (match[0] === "{" ? "{" : ""));
   }
-  if (program.slice(start).trim()) throw new Error("Expected shader statement terminator");
+  if (counted.slice(start).trim()) throw new Error("Expected shader statement terminator");
   const matrices = new Set<string>();
-  const scopes: { names: string[]; conditional: boolean }[] = [];
+  const scopes: { names: string[]; restore: (() => void)[]; conditional: boolean }[] = [];
   let allowElse = false;
   const expand = (statement: string): string[] => {
-    const list = /^(float[1-4]?)\s+([A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)+)$/.exec(statement.trim());
+    const list = /^(float[1-4]?|int)\s+([A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)+)$/.exec(
+      statement.trim(),
+    );
     return list ? list[2]!.split(",").map((name) => list[1] + " " + name.trim()) : [statement];
   };
   const globalDeclarations = globals.flatMap(expand).map((declaration) => {
@@ -196,7 +204,7 @@ function compileShader(source: string, stage: "warp" | "comp") {
     allowElse = false;
     const increment = loops.increments.get(index);
     if (increment) {
-      output.push("m_" + increment + " += 1;");
+      output.push(increment);
       continue;
     }
     if (s === "}") {
@@ -210,6 +218,7 @@ function compileShader(source: string, stage: "warp" | "comp") {
         integers.delete(name);
         constants.delete(name);
       }
+      for (const restore of scope.restore) restore();
       output.push("}");
       continue;
     }
@@ -239,7 +248,7 @@ function compileShader(source: string, stage: "warp" | "comp") {
             ") {",
         );
       }
-      scopes.push({ names: [], conditional: /\bif\s*\(/.test(header) });
+      scopes.push({ names: [], restore: [], conditional: /\bif\s*\(/.test(header) });
       continue;
     }
     // Some presets leave a discarded arithmetic expression after an assignment.
@@ -258,10 +267,26 @@ function compileShader(source: string, stage: "warp" | "comp") {
     if (decl) {
       const [, t, name, rest] = decl;
       if (locals.has(name!)) {
-        if (index < globalDeclarations.length || scopes.length || !shadowableGlobals.delete(name!))
+        if (index < globalDeclarations.length || !shadowableGlobals.delete(name!))
           throw new Error("Duplicate shader variable " + name);
-        if (!bodyBlock) output.push("{");
-        bodyBlock = true;
+        const enclosing = scopes.at(-1);
+        const priorWidth = widths.get(name!)!;
+        const wasMatrix = matrices.delete(name!);
+        const wasInteger = integers.delete(name!);
+        const wasConstant = constants.delete(name!);
+        if (enclosing) {
+          enclosing.restore.push(() => {
+            shadowableGlobals.add(name!);
+            locals.add(name!);
+            widths.set(name!, priorWidth);
+            if (wasMatrix) matrices.add(name!);
+            if (wasInteger) integers.add(name!);
+            if (wasConstant) constants.add(name!);
+          });
+        } else {
+          if (!bodyBlock) output.push("{");
+          bodyBlock = true;
+        }
       }
       if (index < globalDeclarations.length) shadowableGlobals.add(name!);
       if (immutable) constants.add(name!);

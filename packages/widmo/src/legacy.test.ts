@@ -932,3 +932,35 @@ it("permits local writes to interpolated polar coordinates in a fragment", () =>
   expect(scene.stages.at(-1)?.code).toContain("var m_rad=v.polar.x;");
   expect(scene.stages.at(-1)?.code).not.toContain(").;");
 });
+
+it("proves bounded counted loops from local constants in either direction", () => {
+  const shader =
+    "int bound, unused; shader_body {bound=2; float n=bound; while(n>=0){ret+=n;n--;} for(n=1;n<=bound;n++){ret+=n;} }";
+  const body = translateShader(shader).body;
+  expect(body).toContain("m_n -= 1;");
+  expect(body).toContain("m_n += 1;");
+  for (const loop of ["while(n>=0){ret+=n;n++;}", "for(n=0;n<=40;n++){ret+=n;}"])
+    expect(() => translateShader("shader_body {float n=1;" + loop + "}")).toThrow();
+});
+
+it("bounds per-frame evaluator work by executable tokens", () => {
+  const code = "x=" + "sin(".repeat(65) + "sample" + ")".repeat(65);
+  const nested = "x=" + "(".repeat(140) + "7" + ")".repeat(140);
+  const state = { sample: 0.1, x: 0 };
+  compileEquations(code)(state);
+  compileEquations(nested)(state);
+  expect(state.x).toBe(7);
+  expect(() => compileEquations("x=" + "sample+".repeat(300) + "0")).toThrow();
+});
+
+it("restores a shader global after an inner declaration shadows it", () => {
+  const result = translateShader(
+    "float2 p; shader_body {if(q1>0){const float p=.5;ret*=p;}p=uv;ret.xy=p;}",
+  );
+  expect(result.body).toContain("let m_p:f32");
+  expect(() => translateShader("shader_body {{float p;float p;}}")).toThrow("Duplicate");
+});
+
+it("uses the native rotation default for a bare sign and retains the first key", () => {
+  expect(() => programmableMilk("[preset00]\nrot=-\nrot=1\nper_frame_1=q1=rot;")).not.toThrow();
+});

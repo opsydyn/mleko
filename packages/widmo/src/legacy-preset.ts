@@ -67,7 +67,8 @@ export function legacyPreset(source: string) {
     if (Object.hasOwn(values, key)) continue;
     try {
       const token = value.split("//")[0]!.trim();
-      const number = literal(token);
+      // GetFloat returns the field default when std::stof cannot read a sign alone.
+      const number = key === "rot" && /^[+-]$/.test(token) ? 0 : literal(token);
       if (key === "binvert" || key === "bdarken" || key === "bbrighten" || key === "bsolarize") {
         // projectM reads this boolean with std::stoi and defaults to false on overflow.
         const integer = Number.parseInt(token, 10);
@@ -93,8 +94,8 @@ export function legacyPreset(source: string) {
       try {
         const code = text(key);
         const clean = code.replace(/\/\/[^\n]*/g, "");
-        const cost = (clean.match(/\w+|[^\s]/g)?.length ?? 0) * repetitions;
-        remainingOperations -= cost;
+        const compiled = compileEquations(code, random.next, key === "per_pixel");
+        remainingOperations -= compiled.operations * repetitions;
         if (remainingOperations < 0)
           throw new Error("Preset exceeds the per-frame equation budget");
         const writes = new Set<string>();
@@ -128,7 +129,7 @@ export function legacyPreset(source: string) {
           )
             throw new Error("Unsupported animated parameter " + name);
         }
-        return Object.assign(compileEquations(code, random.next, key === "per_pixel"), { writes });
+        return Object.assign(compiled, { writes });
       } catch (e) {
         throw new Error(key + ": " + String(e));
       }
