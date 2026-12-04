@@ -1,5 +1,7 @@
 # Original MilkDrop preset compatibility
 
+At all seven remaining staged-product misses, projectM selected different outline axes for adjacent inputs with identical rounded viewport products. All 23 control pairs kept their axis. [Paired native captures and product bits](outline-residual-pairs/RESULTS.md)
+
 Rounding the viewport product recovered both native positions for six of eight prior shift misses. Across all 18 segments it improved exact pairs from three to 13, with seven individual switches still one input late. [Staged product measurements](outline-product-rounding/RESULTS.md)
 
 On 18 fresh segments crossing framebuffer Y = 64, 128 and 256, the preregistered final-rounding model predicted 10 signed threshold shifts and three pairs of absolute switch positions. [Blind predictions and native measurements](outline-blind-y/RESULTS.md)
