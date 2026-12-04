@@ -1,0 +1,112 @@
+import { test, expect } from "@playwright/test";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join, basename } from "node:path";
+import { PNG } from "pngjs";
+import { compare } from "./pixels";
+import { observeGpu } from "./gpu-probe";
+const root = process.env.GIRLIE_SHAPE,
+  subject = JSON.parse(readFileSync(join(root, "subject.json")));
+const native = (k) => readFileSync(join(root, "original", k + ".rgba"));
+for (const mode of [
+  "original",
+  "four",
+  "matched",
+  "native-fill",
+  "shape-off",
+  "outline-off",
+  "fill-off",
+]) {
+  test(mode, async ({ page }) => {
+    const variant = mode.endsWith("-off"),
+      file = variant ? join(root, mode, mode + ".milk") : subject.file;
+    await page.addInitScript(observeGpu);
+    await page.goto("/?probe&clock=manual");
+    await expect(page.getByRole("status")).toHaveText("Ready");
+    await page.addStyleTag({
+      content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}",
+    });
+    await page.getByLabel("MilkDrop preset").setInputFiles(file);
+    await expect(page.getByRole("status")).toHaveText("Loaded " + basename(file));
+    expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+    const pairs =
+      mode === "matched" || mode === "native-fill" ? { background: "warp", texture: "motion" } : {};
+    if (mode === "native-fill") pairs.outlineInput = "shape-fill";
+    if (!variant)
+      await page.evaluate(
+        (files) => {
+          window.shapeProbe = {
+            inputs: Object.fromEntries(
+              Object.entries(files).map(([k, v]) => [
+                k,
+                Uint8Array.from(atob(v), (c) => c.charCodeAt(0)),
+              ]),
+            ),
+            reads: {},
+            uploads: [],
+          };
+        },
+        Object.fromEntries(
+          Object.entries(pairs).map(([k, v]) => [k, native(v).toString("base64")]),
+        ),
+      );
+    const points = [
+      [344, 178],
+      [349, 183],
+      [335, 187],
+      [340, 191],
+    ];
+    if (mode === "four")
+      await page.evaluate(
+        ({ data, points }) =>
+          Object.assign(window.shapeProbe, {
+            patch: Uint8Array.from(atob(data), (c) => c.charCodeAt(0)),
+            points,
+          }) && true,
+        { data: native("shape-0").toString("base64"), points },
+      );
+    const scores = {};
+    for (const frame of [1, 30, 60, 90, 120]) {
+      await page.evaluate((n) => {
+        while (window.widmoGraph.stats().tick < n) window.widmoGraph.step();
+      }, frame);
+      if (frame === 30 && !variant) {
+        for (const k of ["background", "texture", "fill", "outlineInput", "outline"]) {
+          const bytes = Buffer.from(
+            await page.evaluate((k) => window.shapeProbe.reads[k](), k),
+            "base64",
+          );
+          if (k in pairs) expect(bytes.equals(native(pairs[k]))).toBe(true);
+          writeFileSync(join(root, mode + "-" + k + ".rgba"), bytes);
+        }
+        if (mode === "four") {
+          const expected = readFileSync(join(root, "four-outline.rgba"));
+          const reference = native("shape-0");
+          for (const [x, y] of points) {
+            const i = 4 * (y * 640 + x);
+            reference.copy(expected, i, i, i + 4);
+          }
+          expect(
+            Buffer.from(
+              await page.evaluate(() => window.shapeProbe.reads.patched()),
+              "base64",
+            ).equals(expected),
+          ).toBe(true);
+        }
+        await page.evaluate(() => window.shapeProbe.uploads.forEach((b) => b.destroy()));
+      }
+      const actual = PNG.sync.read(await page.locator("canvas").screenshot()),
+        ref = new PNG({ width: 640, height: 400 });
+      const ppm = readFileSync(join(root, variant ? mode : "original", frame + ".ppm")).subarray(
+        -640 * 400 * 3,
+      );
+      for (let i = 0; i < 256000; i++) {
+        for (let c = 0; c < 3; c++) ref.data[i * 4 + c] = ppm[i * 3 + c];
+        ref.data[i * 4 + 3] = 255;
+      }
+      scores[frame] = compare(actual, ref, "rgb");
+    }
+    writeFileSync(join(root, mode + "-scores.json"), JSON.stringify(scores));
+    if (process.env.SHAPE_EXPECTED)
+      expect(scores).toEqual(JSON.parse(readFileSync(process.env.SHAPE_EXPECTED)).display[mode]);
+  });
+}

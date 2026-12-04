@@ -1,0 +1,114 @@
+diff --git a/packages/webgpu/src/graph-session.ts b/packages/webgpu/src/graph-session.ts
+index 60bd97a..86baa34 100644
+--- a/packages/webgpu/src/graph-session.ts
++++ b/packages/webgpu/src/graph-session.ts
+@@ -197,7 +197,11 @@ export const openGraphEngine = (
+       const texture = device.createTexture({
+         size: [width, height],
+         format: textureFormat,
+-        usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT,
++        usage:
++          GPUTextureUsage.COPY_SRC |
++          GPUTextureUsage.COPY_DST |
++          GPUTextureUsage.TEXTURE_BINDING |
++          GPUTextureUsage.RENDER_ATTACHMENT,
+       });
+       const view = texture.createView();
+       const bind = (address: GPUSampler) =>
+@@ -396,6 +400,47 @@ export const openGraphEngine = (
+               ? stage.vertices
+               : stage.vertices(w);
+           if (!count && stage.target === "history" && historyWritten) continue;
++          const probe = (window as any).shapeProbe;
++          const kind = tick === 29 && probe && (stage as any).shapeProbeKind;
++          const attachment = history[next]!.texture;
++          const transfer = (key: string, texture: GPUTexture) => {
++            const src = probe.inputs[key];
++            if (src) {
++              const upload = device.createBuffer({
++                size: w * h * 4,
++                mappedAtCreation: true,
++                usage: GPUBufferUsage.COPY_SRC,
++              });
++              new Uint8Array(upload.getMappedRange()).set(src);
++              upload.unmap();
++              encoder.copyBufferToTexture({ buffer: upload, bytesPerRow: w * 4 }, { texture }, [
++                w,
++                h,
++              ]);
++              probe.uploads.push(upload);
++            }
++            if (probe.reads[key]) throw Error("Repeated shape probe " + key);
++            const b = device.createBuffer({
++              size: w * h * 4,
++              usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
++            });
++            encoder.copyTextureToBuffer({ texture }, { buffer: b, bytesPerRow: w * 4 }, [w, h]);
++            probe.reads[key] = async () => {
++              await b.mapAsync(GPUMapMode.READ);
++              const bytes = new Uint8Array(b.getMappedRange());
++              let str = "";
++              for (let i = 0; i < bytes.length; i += 8192)
++                str += String.fromCharCode(...bytes.subarray(i, i + 8192));
++              b.unmap();
++              b.destroy();
++              return btoa(str);
++            };
++          };
++          if (kind === "fill") {
++            transfer("background", attachment);
++            transfer("texture", history[previous]!.texture);
++          }
++          if (kind === "outline") transfer("outlineInput", attachment);
+           const view = screen
+             ? (outputView ?? context.getCurrentTexture().createView())
+             : (scratch.get(stage.target) ?? history[stage.target === "previous" ? previous : next]!)
+@@ -450,6 +495,24 @@ export const openGraphEngine = (
+           for (let i = 0; i < sampled.length; i++) pass.setBindGroup(i + 1, sampled[i]!);
+           pass.draw(count, stage.instances ?? 1, occurrence * (stage.vertexRange?.stride ?? 0));
+           pass.end();
++          if (kind) transfer(kind, attachment);
++          if (kind === "outline" && probe.patch) {
++            const upload = device.createBuffer({
++              size: w * h * 4,
++              mappedAtCreation: true,
++              usage: GPUBufferUsage.COPY_SRC,
++            });
++            new Uint8Array(upload.getMappedRange()).set(probe.patch);
++            upload.unmap();
++            probe.uploads.push(upload);
++            for (const [x, y] of probe.points)
++              encoder.copyBufferToTexture(
++                { buffer: upload, offset: 4 * (y * w + x) },
++                { texture: attachment, origin: [x, y] },
++                [1, 1],
++              );
++            transfer("patched", attachment);
++          }
+         }
+         device.queue.submit([encoder.finish()]);
+         previous = next;
+diff --git a/packages/widmo/src/legacy-geometry.ts b/packages/widmo/src/legacy-geometry.ts
+index 65542ae..fbc8b44 100644
+--- a/packages/widmo/src/legacy-geometry.ts
++++ b/packages/widmo/src/legacy-geometry.ts
+@@ -81,6 +81,7 @@ export function legacyGeometry(preset: LegacyPreset) {
+     const dynamicSides = frame.writes.has("sides");
+     const dynamicBlend = frame.writes.has("additive");
+     const dynamicTexture = frame.writes.has("textured");
++    const shapeStart = stages.length;
+     const animated = dynamicSides || dynamicBlend || dynamicTexture;
+     const initialTemps = registers();
+     if (animated) {
+@@ -145,6 +146,11 @@ export function legacyGeometry(preset: LegacyPreset) {
+         outlineStage(line, sides * instances, !!v.additive, !!v.thickoutline),
+       );
+     }
++    if (id === 0)
++      for (const stage of stages.slice(shapeStart))
++        Object.assign(stage, {
++          shapeProbeKind: stage.code.includes("struct Edge") ? "outline" : "fill",
++        });
+     draws.push((f, _signal, w, h, out) => {
+       for (let i = 0; i < instances; i++) {
+         inherit(s, f);
