@@ -103,8 +103,12 @@ export function legacyGeometry(preset: LegacyPreset) {
     const capacity = dynamicSides ? 100 : sides;
     const fill = reserve(capacity * instances * 3);
     const line = reserve(capacity * instances * 2);
-    const texture = v.textured || animated ? reserve(instances) : undefined;
-    if (animated && texture !== undefined) {
+    const interleave =
+      animated ||
+      (instances > 1 &&
+        (!!v.border_a || frame.writes.has("border_a") || init.writes.has("border_a")));
+    const texture = v.textured || interleave ? reserve(instances) : undefined;
+    if (interleave && texture !== undefined) {
       // Each instance's fill precedes its outline and the next instance's fill.
       // The same stages and pipelines serve every occurrence in the scene.
       const variants: Stage[] = [];
@@ -162,10 +166,10 @@ export function legacyGeometry(preset: LegacyPreset) {
           if (textured) blurSamplerBound = false;
           out[texture + i * 6] = s.tex_ang!;
           out[texture + i * 6 + 1] = s.tex_zoom!;
-          if (animated) {
+          if (interleave) {
             out[texture + i * 6 + 2] = count;
-            out[texture + i * 6 + 3] = Math.trunc(s.additive!);
-            out[texture + i * 6 + 4] = Math.trunc(s.textured!);
+            out[texture + i * 6 + 3] = Math.trunc(s.additive ?? 0);
+            out[texture + i * 6 + 4] = Math.trunc(s.textured ?? 0);
           }
         }
         const cx = 2 * s.x! - 1,

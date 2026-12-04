@@ -632,6 +632,7 @@ const manifest = process.env.WIDMO_MILK_CORPUS;
     ["noise-hq", "noise-hq"],
     ["noise-mq", "noise-mq/fixture"],
     ["wave-mode", "wave-mode"],
+    ["overlapping-shape-outlines", "dual-composite/fixture"],
     ["composite-int-product", "final-imports/composite-int-product"],
     ["shader-frame-cells", "final-imports/shader-frame-cells"],
     ["warp-original-rows", "distant-history/fixture"],
@@ -691,8 +692,14 @@ const manifest = process.env.WIDMO_MILK_CORPUS;
           }, frame);
           const png = await page.locator("canvas").screenshot();
           await writeFile(join(dir, frame + ".png"), png);
+          const image = PNG.sync.read(png);
+          if (item.name === "overlapping-shape-outlines") {
+            // Instance 1 fills over the right edge of instance 0.
+            const offset = 4 * (200 * image.width + 358);
+            expect(Array.from(image.data.subarray(offset, offset + 3))).toEqual([0, 255, 0]);
+          }
           results[frame] = compare(
-            PNG.sync.read(png),
+            image,
             PNG.sync.read(readFileSync(join(item.reference, frame + ".png"))),
             retained.includes(item) || process.env.WIDMO_RGB_MASK ? "rgb" : "red",
           );

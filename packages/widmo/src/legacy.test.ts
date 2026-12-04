@@ -1031,3 +1031,18 @@ it("uses the reference composite when a filtered random descriptor is empty or i
   ])
     expect(translatePresetStage(source, "comp")?.body).toBe(fallback);
 });
+
+it("draws each overlapping shape's outline before the next fill with fixed side counts", () => {
+  const { stages, input } = programmableMilk(
+    "[preset00]\nshapecode_0_enabled=1\nshapecode_0_num_inst=2\nshapecode_0_sides=4\n" +
+      "shapecode_0_border_a=1\nwarp_1=`shader_body {ret=0.;}\ncomp_1=`shader_body {ret=GetPixel(uv);}",
+  );
+  const storage = new Float32Array(input.storageFloats);
+  input.fill(0, 640, 400, new Float32Array(4), storage);
+  const ranges = stages.filter((stage) => stage.vertexRange);
+  expect(ranges.map((stage, i) => stage.vertexRange!.count(storage, Math.floor(i / 2)))).toEqual([
+    12, 24, 12, 24,
+  ]);
+  expect(ranges[0]).toBe(ranges[2]);
+  expect(ranges[1]).toBe(ranges[3]);
+});

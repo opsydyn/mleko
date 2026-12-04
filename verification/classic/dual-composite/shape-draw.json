@@ -1,0 +1,124 @@
+{
+  "comparedShapeInstances": 156,
+  "maximumPrintedRegisterDifference": 2.099653784171096e-11,
+  "firstLitFrame": 3,
+  "afterShapeBefore": {
+    "changed": 441,
+    "outliers": 134,
+    "peak": 255
+  },
+  "afterShapeCorrected": {
+    "changed": 298,
+    "outliers": 0,
+    "peak": 2
+  },
+  "frame3WarpBefore": {
+    "changed": 0,
+    "outliers": 0,
+    "peak": 0
+  },
+  "fixtureBefore": {
+    "1": {
+      "mae": 0.6727057291666667,
+      "changed": 0.014921875,
+      "active": [
+        45321,
+        44793
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "30": {
+      "mae": 0.6727057291666667,
+      "changed": 0.014921875,
+      "active": [
+        45321,
+        44793
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "60": {
+      "mae": 0.6727057291666667,
+      "changed": 0.014921875,
+      "active": [
+        45321,
+        44793
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "90": {
+      "mae": 0.6727057291666667,
+      "changed": 0.014921875,
+      "active": [
+        45321,
+        44793
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "120": {
+      "mae": 0.6727057291666667,
+      "changed": 0.014921875,
+      "active": [
+        45321,
+        44793
+      ],
+      "precision": 1,
+      "recall": 1
+    }
+  },
+  "fixtureAfter": {
+    "1": {
+      "mae": 0.4581588541666667,
+      "changed": 0.0129765625,
+      "active": [
+        45321,
+        44793
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "30": {
+      "mae": 0.4581588541666667,
+      "changed": 0.0129765625,
+      "active": [
+        45321,
+        44793
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "60": {
+      "mae": 0.4581588541666667,
+      "changed": 0.0129765625,
+      "active": [
+        45321,
+        44793
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "90": {
+      "mae": 0.4581588541666667,
+      "changed": 0.0129765625,
+      "active": [
+        45321,
+        44793
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "120": {
+      "mae": 0.4581588541666667,
+      "changed": 0.0129765625,
+      "active": [
+        45321,
+        44793
+      ],
+      "precision": 1,
+      "recall": 1
+    }
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "Stahlregen + Flexi - dots (layered)": {
+    "sha256": "30a253f6260e1354fd638342ec09b4d11bdb7776b5db7b9426aa6f9f09cd083c",
+    "ordinaryBefore": {
+      "mae": 1.9971549479166666,
+      "changed": 0.064359375,
+      "active": [
+        37517,
+        32321
+      ],
+      "precision": 0.906069248607298,
+      "recall": 1
+    },
+    "nativeMain": {
+      "metrics": {
+        "mae": 1.3020833333333334e-05,
+        "changed": 0,
+        "active": [
+          32321,
+          32321
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "hashes": {
+        "main": "25e9cb1f8c73d732ea66d3e8c7f47d8d2a4fead2671479c2cf61efb12856b154"
+      }
+    }
+  },
+  "martin - gentle happiness": {
+    "sha256": "9d7a2b7161568152cd95cfa00d35f0be08596dfb3187c855a6fcb34fdfdae4f2",
+    "ordinaryBefore": {
+      "mae": 7.4170260416666665,
+      "changed": 0.1411796875,
+      "active": [
+        34480,
+        32401
+      ],
+      "precision": 0.9571345707656612,
+      "recall": 0.965340575908151
+    },
+    "nativeMain": {
+      "metrics": {
+        "mae": 0.00032291666666666666,
+        "changed": 0,
+        "active": [
+          32402,
+          32401
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "hashes": {
+        "main": "0f33226d02639b57b32a0f327420d8baeb193c1d436842b57c2e466c4fef9b60"
+      }
+    }
+  }
+}
