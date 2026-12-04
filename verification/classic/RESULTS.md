@@ -1,5 +1,7 @@
 # Original MilkDrop preset compatibility
 
+Frame-79 endpoint and blend controls localized Inferno and Quicksand’s first visible motion-vector differences to smooth-line coverage. [Native and hardware WebGPU measurements](noise-mq/motion-79/RESULTS.md)
+
 The three newly rendered MQ presets show two earlier sources of warp error. At the first visible warp, supplying native post-motion history eliminated all RGB outliers in all three. [First visible draw measurements](noise-mq/first-draw/RESULTS.md)
 
 Medium-quality 2D noise cleared the first diagnostic in five originals. Three now render, with seven of 15 checkpoints passing. All seven passes were black frames. Across 552 originals, **393 match, 92 render with differences and 67 fail import**. [Texel verification, sampler controls and replay](noise-mq/RESULTS.md) · [Current corpus ledger](noise-mq/corpus.json)

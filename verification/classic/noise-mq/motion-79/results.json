@@ -1,0 +1,152 @@
+[
+  {
+    "name": "ORB - Inferno",
+    "sha256": "323165d0c86cc744bdd42dfd7c7ee3435f054d05ab46fe1c1350fd64d610fe19",
+    "frame": 79,
+    "fixed": {
+      "alphaOut": 105,
+      "alphaUnequal": 128,
+      "maxAlpha": 94,
+      "lines": 2961,
+      "mae": 0.025552083333333333,
+      "outliers": 128,
+      "alphaMae": 0.0199609375
+    },
+    "native-map": {
+      "endpoints": {
+        "lines": 2961,
+        "maxStartPixels": 4.5074153179356686e-05,
+        "maxEndPixels": 0.0012566477375157174,
+        "endsBeyondHundredthPixel": 0
+      },
+      "alphaOut": 105,
+      "alphaUnequal": 128,
+      "maxAlpha": 94,
+      "lines": 2961,
+      "mae": 0.025552083333333333,
+      "outliers": 128,
+      "alphaMae": 0.0199609375
+    },
+    "browser-map": {
+      "endpoints": {
+        "lines": 2961,
+        "maxStartPixels": 4.5074153179356686e-05,
+        "maxEndPixels": 0.0012566477375157174,
+        "endsBeyondHundredthPixel": 0
+      },
+      "alphaOut": 105,
+      "alphaUnequal": 128,
+      "maxAlpha": 94,
+      "lines": 2961,
+      "mae": 0.025552083333333333,
+      "outliers": 128,
+      "alphaMae": 0.0199609375
+    },
+    "coverage": {
+      "alphaOut": 138,
+      "alphaUnequal": 150,
+      "maxAlpha": 255,
+      "lines": 2961,
+      "mae": 0.0007994791666666667,
+      "outliers": 2,
+      "alphaMae": 0.06934765625
+    },
+    "blend": {
+      "singles": 75868,
+      "maxRGB": 1,
+      "maxAlpha": 1,
+      "ordinaryOutliers": 127
+    },
+    "ordinaryRgbOutliersByNativeFragmentCount": {
+      "1": 127,
+      "0": 1
+    },
+    "parameters": [
+      64,
+      48,
+      0,
+      0,
+      4.949999809265137,
+      1,
+      0.10000000149011612,
+      0.10000000149011612,
+      894.0236206054688
+    ],
+    "backgroundIdentical": true
+  },
+  {
+    "name": "ORB - Quicksand",
+    "sha256": "2e0d9326487675a9c7970bf716bfed147105c95a01153a7b6fc45de6fc5ea205",
+    "frame": 79,
+    "fixed": {
+      "alphaOut": 105,
+      "alphaUnequal": 128,
+      "maxAlpha": 88,
+      "lines": 2961,
+      "mae": 0.018549479166666667,
+      "outliers": 118,
+      "alphaMae": 0.0199375
+    },
+    "native-map": {
+      "endpoints": {
+        "lines": 2961,
+        "maxStartPixels": 4.5074153179356686e-05,
+        "maxEndPixels": 0.0012566477375157174,
+        "endsBeyondHundredthPixel": 0
+      },
+      "alphaOut": 105,
+      "alphaUnequal": 128,
+      "maxAlpha": 88,
+      "lines": 2961,
+      "mae": 0.018549479166666667,
+      "outliers": 118,
+      "alphaMae": 0.0199375
+    },
+    "browser-map": {
+      "endpoints": {
+        "lines": 2961,
+        "maxStartPixels": 4.5074153179356686e-05,
+        "maxEndPixels": 0.0012566477375157174,
+        "endsBeyondHundredthPixel": 0
+      },
+      "alphaOut": 105,
+      "alphaUnequal": 128,
+      "maxAlpha": 88,
+      "lines": 2961,
+      "mae": 0.018549479166666667,
+      "outliers": 118,
+      "alphaMae": 0.0199375
+    },
+    "coverage": {
+      "alphaOut": 138,
+      "alphaUnequal": 150,
+      "maxAlpha": 255,
+      "lines": 2961,
+      "mae": 0.0005807291666666667,
+      "outliers": 2,
+      "alphaMae": 0.06934765625
+    },
+    "blend": {
+      "singles": 75868,
+      "maxRGB": 1,
+      "maxAlpha": 1,
+      "ordinaryOutliers": 117
+    },
+    "ordinaryRgbOutliersByNativeFragmentCount": {
+      "1": 117,
+      "0": 1
+    },
+    "parameters": [
+      64,
+      48,
+      0,
+      0,
+      4.949999809265137,
+      0.5252932906150818,
+      0.015388550236821175,
+      0.3350900113582611,
+      894.0236206054688
+    ],
+    "backgroundIdentical": true
+  }
+]

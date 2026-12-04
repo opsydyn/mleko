@@ -1,0 +1,18 @@
+--- a/packages/webgpu/src/graph-session.ts
++++ b/packages/webgpu/src/graph-session.ts
+@@ -504,7 +504,14 @@
+           for (let i = 0; i < sampled.length; i++) pass.setBindGroup(i + 1, sampled[i]!);
+           pass.draw(count, stage.instances ?? 1, occurrence * (stage.vertexRange?.stride ?? 0));
+           pass.end();
+-          if (stage.target==="previous") snapshot("motion",history[previous]!.texture);
++          if (stage.target==="previous") {
++            if(trace) {
++              snapshot("map", scratch.get(stage.read)!.texture);
++              const k=Number(/let k=(\d+)u;/.exec(stage.code)![1]);
++              probe.params=Array.from(storageData.slice(k,k+9));
++            }
++            snapshot("motion",history[previous]!.texture);
++          }
+         }
+         device.queue.submit([encoder.finish()]);
+         injection?.destroy();

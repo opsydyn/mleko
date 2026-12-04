@@ -14,7 +14,7 @@ Each outlier is a pixel with an absolute RGB channel difference greater than 16 
 
 The native probe counted nonblack pixels after each named draw on each of 120 frames. For each first visible warp, the browser probe measured ordinary playback, then injected the native post-motion texture, then also supplied projectM’s 825 vertex UVs. The injected texture was read back and compared byte for byte. Each intervention started from a fresh session. Three additional preset copies fixed only the MQ sampler coordinate to (0.125, 0.875) throughout playback. Each copy was compared with its own native history. All six native-history comparisons had zero outliers, with and without vertex substitution. [Measurements by original and intervention](observations.json)
 
-Native instrumented display captures reproduced the prior five checkpoints byte for byte in all three originals. The existing native GL 0x500 setup/readback and unloadable-texture messages were present during these runs. The study isolates the first visible warp. Later visible checkpoint divergence, motion-vector endpoint versus coverage differences, and waveform geometry versus blending remain open. The corpus retains 393 matches, 92 divergences and 67 import failures.
+Native instrumented display captures reproduced the prior five checkpoints byte for byte in all three originals. The existing native GL 0x500 setup/readback and unloadable-texture messages were present during these runs. The study isolates the first visible warp. A [frame-79 follow-up](../motion-79/RESULTS.md) isolates coverage in the two motion draws. Later visible checkpoint divergence and waveform geometry versus blending remain open. The corpus retains 393 matches, 92 divergences and 67 import failures.
 
 ## Reproduction
 

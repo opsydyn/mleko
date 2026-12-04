@@ -1,0 +1,35 @@
+"""Capture ordinary, unblended and fragment-count draws at frame 79."""
+import hashlib
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+reference, manifest, output = (Path(arg).resolve() for arg in sys.argv[1:])
+jobs = []
+for row in json.loads(manifest.read_text()):
+    if row["name"] not in {"ORB - Inferno", "ORB - Quicksand"}:
+        continue
+    source = Path(row["file"])
+    assert hashlib.sha256(source.read_bytes()).hexdigest() == row["sha256"]
+    folder = output / row["sha256"]
+    for mode, flags in [("ordinary", {}), ("coverage", {"ORB_COVERAGE": "1"}),
+                        ("count", {"ORB_COUNT": "1"})]:
+        dest = folder if mode == "ordinary" else folder / mode
+        dest.mkdir(parents=True, exist_ok=True)
+        env = dict(os.environ, WIDMO_MOTION_CONTROL="1", ORB_FRAME="79",
+                   WIDMO_ORB_DRAWS=str(dest), WIDMO_TRACE=str(dest / "signals.f32"), **flags)
+        with (dest / "log").open("w") as log:
+            subprocess.run([reference, source, dest], env=env, check=True, stdout=log, stderr=log)
+        if mode == "ordinary":
+            for frame in (1, 30, 60, 90, 120):
+                filename = f"{frame}.ppm"
+                assert (dest / filename).read_bytes() == (Path(row["reference"]) / filename).read_bytes()
+        else:
+            for filename in ("previous.rgba", "map.bin"):
+                assert (dest / filename).read_bytes() == (folder / filename).read_bytes()
+    assert (folder / "lines.txt").read_bytes() == (folder / "coverage/lines.txt").read_bytes()
+    jobs.append(dict(**row, dir=str(folder)))
+assert len(jobs) == 2
+(output / "jobs.json").write_text(json.dumps(jobs, indent=2))
