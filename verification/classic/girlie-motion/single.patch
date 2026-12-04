@@ -1,0 +1,40 @@
+--- a/apps/playground/browser/girlie-single.spec.js
++++ b/apps/playground/browser/girlie-single.spec.js
+@@ -10,7 +10,7 @@
+       .trim()
+       .split("\n")
+       .map((s) => s.trim().split(/\s+/).map(Number));
+-    const points = rows.flatMap((r) => [r[2], r[3], r[10], r[11], ...r.slice(6, 10)]);
++    const points = rows.slice(513,514).flatMap((r) => [r[2], r[3], r[10], r[11], ...r.slice(6, 10)]);
+     const sampled = Boolean(process.env.MOTION_SAMPLE_MAP);
+     const map = read("map.bin");
+     const flipped = Buffer.alloc(map.length);
+@@ -109,6 +109,7 @@
+           outliers = 0,
+           alpha = 0;
+         for (let i = 0; i < actual.length; i += 4) {
++          const x=i/4%640,y=Math.floor(i/2560); if(x<349 || x>355 || y<118 || y>124)continue;
+           let peak = 0;
+           for (let k = 0; k < 3; k++) {
+             const e = Math.abs(actual[i + k] - native[i + k]);
+@@ -121,9 +122,10 @@
+         const samples = [396, 397, 398].map((y) =>
+           [2, 3, 4, 5].map((x) => actual[(640 * y + x) * 4 + 2]),
+         );
++        const patch=Array.from({length:7},(_,row)=>Array.from({length:7},(_,col)=>actual[((row+118)*640+349+col)*4+2]));
+         d.destroy();
+         return {
+-          pixels, lines: points.length / 8,
++          patch,pixels, lines: points.length / 8,
+           mae: sum / 768000,
+           outliers,
+           alphaMae: alpha / 256000,
+@@ -131,7 +133,7 @@
+         };
+       },
+       {
+-        code,
++        code: process.env.FORCE_X ? code.replaceAll("abs(line.x)>=abs(line.y)", "true") : code,
+         points,
+         params,
+         sampled,

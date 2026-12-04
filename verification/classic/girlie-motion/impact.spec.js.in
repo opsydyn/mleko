@@ -1,0 +1,79 @@
+import { expect, test } from "@playwright/test";
+import { createHash } from "node:crypto";
+import { PNG } from "pngjs";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join, basename } from "node:path";
+import { compare } from "./pixels";
+import { observeGpu } from "./gpu-probe";
+const root = process.env.GIRLIE_MOTION;
+const [subject] = JSON.parse(readFileSync(join(root, "jobs.json")));
+for (const mode of ["ordinary", "two", "full", "off"]) {
+  test(mode, async ({ page }) => {
+    const off = mode === "off",
+      file = off ? join(root, "motion-off.milk") : subject.file;
+    await page.addInitScript(observeGpu);
+    await page.goto("/?probe&clock=manual");
+    await expect(page.getByRole("status")).toHaveText("Ready");
+    await page.addStyleTag({
+      content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}",
+    });
+    await page.getByLabel("MilkDrop preset").setInputFiles(file);
+    await expect(page.getByRole("status")).toHaveText("Loaded " + basename(file));
+    expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+    if (!off)
+      await page.evaluate(
+        ({ mode, b }) => {
+          window.motionControl = { mode, bytes: Uint8Array.from(atob(b), (c) => c.charCodeAt(0)) };
+        },
+        { mode, b: readFileSync(join(subject.dir, "motion.rgba")).toString("base64") },
+      );
+    const metrics = {},
+      hashes = {};
+    for (const n of [1, 2, 30, 60, 90, 120]) {
+      await page.evaluate((n) => {
+        while (window.widmoGraph.stats().tick < n) window.widmoGraph.step();
+      }, n);
+      if (n === 2) {
+        if (!off)
+          writeFileSync(
+            join(root, mode + "-frame2.rgba"),
+            Buffer.from(await page.evaluate(() => window.motionControl.read()), "base64"),
+          );
+        if (!off) {
+          const before = readFileSync(join(root, mode + "-frame2.rgba")),
+            expected = Buffer.from(before);
+          const native = readFileSync(join(subject.dir, "motion.rgba"));
+          if (mode === "full") native.copy(expected);
+          if (mode === "two")
+            for (const [x, y] of [
+              [353, 120],
+              [351, 121],
+            ]) {
+              const i = 4 * (640 * y + x);
+              native.copy(expected, i, i, i + 4);
+            }
+          expect(
+            Buffer.from(
+              await page.evaluate(() => window.motionControl.read(true)),
+              "base64",
+            ).equals(expected),
+          ).toBe(true);
+        }
+        continue;
+      }
+      const actual = PNG.sync.read(await page.locator("canvas").screenshot());
+      hashes[n] = createHash("sha256").update(actual.data).digest("hex");
+      const ppm = readFileSync(
+        join(off ? join(root, "off") : subject.reference, n + ".ppm"),
+      ).subarray(-640 * 400 * 3);
+      const ref = new PNG({ width: 640, height: 400 });
+      for (let i = 0; i < 256000; i++) {
+        for (let c = 0; c < 3; c++) ref.data[i * 4 + c] = ppm[i * 3 + c];
+        ref.data[i * 4 + 3] = 255;
+      }
+      metrics[n] = compare(actual, ref, "rgb");
+    }
+    writeFileSync(join(root, mode + "-hashes.json"), JSON.stringify(hashes));
+    writeFileSync(join(root, mode + "-impact.json"), JSON.stringify(metrics));
+  });
+}

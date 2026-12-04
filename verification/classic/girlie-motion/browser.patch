@@ -1,0 +1,41 @@
+diff --git a/packages/webgpu/src/graph-session.ts b/packages/webgpu/src/graph-session.ts
+index 60bd97a..381319a 100644
+--- a/packages/webgpu/src/graph-session.ts
++++ b/packages/webgpu/src/graph-session.ts
+@@ -197,7 +197,7 @@ export const openGraphEngine = (
+       const texture = device.createTexture({
+         size: [width, height],
+         format: textureFormat,
+-        usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT,
++        usage: GPUTextureUsage.COPY_DST | GPUTextureUsage.COPY_SRC | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT,
+       });
+       const view = texture.createView();
+       const bind = (address: GPUSampler) =>
+@@ -450,6 +450,27 @@ export const openGraphEngine = (
+           for (let i = 0; i < sampled.length; i++) pass.setBindGroup(i + 1, sampled[i]!);
+           pass.draw(count, stage.instances ?? 1, occurrence * (stage.vertexRange?.stride ?? 0));
+           pass.end();
++          const control = (window as any).motionControl;
++          if (stage.target === "previous" && tick === 1 && control) {
++            const texture = history[previous]!.texture;
++            const upload = device.createBuffer({size:w*h*4,mappedAtCreation:true,usage:GPUBufferUsage.COPY_SRC});
++            new Uint8Array(upload.getMappedRange()).set(control.bytes); upload.unmap();
++            const read = device.createBuffer({size:w*h*4,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ});
++            encoder.copyTextureToBuffer({texture},{buffer:read,bytesPerRow:w*4},[w,h]);
++            const readAfter = device.createBuffer({size:w*h*4,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ});
++            const originalRead=read;
++            control.read = async (after:boolean) => {
++              const read = after ? readAfter : originalRead;
++              await read.mapAsync(GPUMapMode.READ); const bytes=new Uint8Array(read.getMappedRange());
++              let s="";for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));
++              read.unmap();read.destroy();upload.destroy();return btoa(s);
++            };
++            if(control.mode==="two") for(const [x,y] of [[353,120],[351,121]]) {
++              encoder.copyBufferToTexture({buffer:upload, offset:4*(y*w+x)}, {texture,origin:[x,y]},[1,1]);
++            }
++            if(control.mode==="full") encoder.copyBufferToTexture({buffer:upload,bytesPerRow:w*4},{texture},[w,h]);
++            encoder.copyTextureToBuffer({texture},{buffer:readAfter,bytesPerRow:w*4},[w,h]);
++          }
+         }
+         device.queue.submit([encoder.finish()]);
+         previous = next;

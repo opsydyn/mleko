@@ -1,5 +1,7 @@
 # Original MilkDrop preset compatibility
 
+In *girlie affairs*, a single near-diagonal motion-vector segment produced both frame-2 outliers. Replacing the full motion draw on frame 2 gave identical displayed image hashes at every standard checkpoint. [Endpoint controls and causal replay](girlie-motion/RESULTS.md)
+
 At frame 60 of *girlie affairs*, replacing main feedback alone left 7,406 displayed outliers and replacing blur alone left 9,822. Supplying their common native warp input cleared all displayed outliers. Ordinary playback retains the frame-60 mismatch. [Five controlled draws and ordinary replay](girlie-composite/RESULTS.md)
 
 Per-pixel domain errors and native unordered comparisons brought five originals within tolerance. Across 17 replays, ten checkpoints gained a pass and zero lost one. **431 match, 54 diverge and 67 fail import.** [Warp and clamp evidence](warp-domain/RESULTS.md) · [Current corpus ledger](warp-domain/corpus.json)

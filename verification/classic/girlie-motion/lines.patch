@@ -1,0 +1,28 @@
+--- a/apps/playground/browser/girlie-lines.spec.js
++++ b/apps/playground/browser/girlie-lines.spec.js
+@@ -104,6 +104,7 @@
+         await dest.mapAsync(GPUMapMode.READ);
+         const actual = new Uint8Array(dest.getMappedRange()),
+           native = decode(ref);
++        const pixels=[];
+         let sum = 0,
+           outliers = 0,
+           alpha = 0;
+@@ -114,7 +115,7 @@
+             sum += e;
+             peak = Math.max(peak, e);
+           }
+-          if (peak > 16) outliers++;
++          if (peak > 16) {outliers++; pixels.push({x:i/4%640,y:Math.floor(i/2560),native:[...native.slice(i,i+4)],widmo:[...actual.slice(i,i+4)]});}
+           alpha += Math.abs(actual[i + 3] - native[i + 3]);
+         }
+         const samples = [396, 397, 398].map((y) =>
+@@ -122,7 +123,7 @@
+         );
+         d.destroy();
+         return {
+-          lines: points.length / 8,
++          pixels, lines: points.length / 8,
+           mae: sum / 768000,
+           outliers,
+           alphaMae: alpha / 256000,
