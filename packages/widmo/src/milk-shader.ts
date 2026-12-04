@@ -54,6 +54,29 @@ export type MilkImage =
   | { readonly kind: "noise"; readonly quality: NoiseQuality }
   | { readonly kind: "volume"; readonly quality: "lq" | "hq" }
   | { readonly kind: "image"; readonly url: string };
+// projectM's GLSLGenerator writes a vec4[] constructor with one argument per
+// initializer. A flat list of scalar expressions cannot initialize its vector elements.
+export function translatePresetStage(source: string, stage: "warp" | "comp") {
+  if (!source) return undefined;
+  const code = source.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, " ");
+  const array =
+    /^\s*const\s+float4\s+(\w+)\s*\[\s*(\d+)\s*\]\s*=\s*\{([^{}]+)\}\s*;\s*shader_body\s*\{/.exec(
+      code,
+    );
+  if (array && !code.includes("#")) {
+    const elements = array[3]!.split(",");
+    const scalar = /^\s*[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:\s*\/\s*(?:\d+(?:\.\d*)?|\.\d+))?\s*$/;
+    if (
+      elements.length === Number(array[2]) * 4 &&
+      elements.every((element) => scalar.test(element)) &&
+      new RegExp("\\b" + array[1] + "\\s*\\[").test(code.slice(array[0].length))
+    )
+      return stage === "warp"
+        ? undefined
+        : translateShader("shader_body {ret=tex2D(sampler_main,uv).xyz;}", stage);
+  }
+  return translateShader(source, stage);
+}
 export function translateShader(source: string, stage: "warp" | "comp" = "comp") {
   // The native sampler-declaration regex can consume a newline before comments are stripped.
   const erased = new Set<string>();

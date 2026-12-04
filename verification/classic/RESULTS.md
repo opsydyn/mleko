@@ -1,5 +1,7 @@
 # Original MilkDrop preset compatibility
 
+**485 of 552 originals match projectM at all five checkpoints.** The shared importer and shader changes gained 54 full matches and 279 passing checkpoints. Of the remaining originals, 49 render with differences, seven still fail import despite loading in projectM, and 11 are also rejected by projectM. [Batch evidence](remaining-originals/RESULTS.md) · [Current corpus ledger](remaining-originals/corpus.json)
+
 Changing only the viewport Y origin made the passing grid-phase ranges disjoint on 12 of 18 archived segments. Y = 128, slot 0 has a verified positive gap of 25/16384 of a grid cell. [Exact ranges and native coverage witness](outline-origin-conflict/RESULTS.md)
 
 Across three adjacent cells, the fixed endpoint pair switched at far-Y offsets −165 and +163. One grid phase fit both local boundaries, but every phase in that range failed elsewhere on the archived scans. [Native brackets and phase transfer](outline-far-neighbors/RESULTS.md)
@@ -36,7 +38,7 @@ In *girlie affairs*, a single near-diagonal motion-vector segment produced both 
 
 At frame 60 of *girlie affairs*, replacing main feedback alone left 7,406 displayed outliers and replacing blur alone left 9,822. Supplying their common native warp input cleared all displayed outliers. Ordinary playback retains the frame-60 mismatch. [Five controlled draws and ordinary replay](girlie-composite/RESULTS.md)
 
-Per-pixel domain errors and native unordered comparisons brought five originals within tolerance. Across 17 replays, ten checkpoints gained a pass and zero lost one. **431 match, 54 diverge and 67 fail import.** [Warp and clamp evidence](warp-domain/RESULTS.md) · [Current corpus ledger](warp-domain/corpus.json)
+Per-pixel domain errors and native unordered comparisons brought five originals within tolerance. Across 17 replays, ten checkpoints gained a pass and zero lost one. **431 match, 54 diverge and 67 fail import.** [Warp and clamp evidence](warp-domain/RESULTS.md) · [Warp-domain baseline](warp-domain/corpus.json)
 
 Matching projectM’s built-in waveform point coverage and retaining its filtered PCM tail brought seven more originals within tolerance. All 120 consecutive frames passed for *Snapshot Of Space*. Across 189 originals, 13 checkpoints gained a pass and zero lost one. **426 match, 59 diverge and 67 fail import.** [Draw controls and ordinary replay](spiro-point-cells/RESULTS.md) · [Waveform corpus ledger](spiro-point-cells/corpus.json)
 

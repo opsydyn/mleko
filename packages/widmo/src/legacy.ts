@@ -18,7 +18,7 @@ import {
   borderNames,
 } from "./legacy-gpu";
 import { legacyPreset } from "./legacy-preset";
-import { translateShader } from "./milk-shader";
+import { translatePresetStage } from "./milk-shader";
 import { classicDisplay } from "./classic-display";
 import { registers } from "./eel";
 
@@ -65,8 +65,8 @@ export function programmableMilk(
     /\b(?:[oi]b_\w+|darken_center)\s*=/i.test(preset.text("per_frame"))
   );
   const geometry = legacyGeometry(preset),
-    warpShader = warp ? translateShader(warp, "warp") : undefined,
-    compShader = comp ? translateShader(comp, "comp") : undefined,
+    warpShader = translatePresetStage(warp, "warp"),
+    compShader = translatePresetStage(comp, "comp"),
     warpBlur = warpShader?.blurLevels ?? [],
     compBlur = compShader?.blurLevels ?? [],
     blur = Math.max(0, ...warpBlur, ...compBlur);

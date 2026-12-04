@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { describe, it, expect } from "vitest";
 import { compileEquations } from "./eel";
 import { importMilk } from "./import-milk";
-import { translateShader } from "./milk-shader";
+import { translatePresetStage, translateShader } from "./milk-shader";
 describe("programmable preset equations", () => {
   it("retains user registers and executes assignments in order", () => {
     const step = compileEquations(
@@ -963,4 +963,15 @@ it("restores a shader global after an inner declaration shadows it", () => {
 
 it("uses the native rotation default for a bare sign and retains the first key", () => {
   expect(() => programmableMilk("[preset00]\nrot=-\nrot=1\nper_frame_1=q1=rot;")).not.toThrow();
+});
+
+it("replays the native stage fallback for scalar lists in a vector array constructor", () => {
+  const source = "const float4 offsets[1]={1,2,3,4}; shader_body {ret=offsets[0].xyz;}";
+  expect(translatePresetStage(source, "comp")).toEqual(
+    translateShader("shader_body {ret=tex2D(sampler_main,uv).xyz;}", "comp"),
+  );
+  expect(translatePresetStage(source, "warp")).toBeUndefined();
+  expect(() =>
+    translatePresetStage(source.replace("1,2,3,4", "float4(1,2,3,4)"), "warp"),
+  ).toThrow();
 });

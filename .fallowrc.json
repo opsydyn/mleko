@@ -2,6 +2,7 @@
   "$schema": "./node_modules/fallow/schema.json",
   "supportEntry": [
     "verification/native/*.ts",
+    "verification/classic/remaining-originals/affected.ts",
     "verification/classic/beat-equations/compare.ts",
     "verification/classic/warp-inputs/capture.mjs",
     "verification/classic/warp-aspect/mesh.ts",
