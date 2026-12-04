@@ -64,6 +64,21 @@ header span,
 #view-controls {
   margin-inline-start: auto;
 }
+/* What is playing takes the room between the wordmark and the view buttons, on one line.
+   A long mix is cut short there rather than pushing the buttons onto a line of their own,
+   and the header keeps its height as the mix changes. The whole of it is still the
+   line's text, for anything reading the page; the panel and the desk name it in full. */
+header h1,
+#view-controls {
+  flex: none;
+}
+#now-playing {
+  flex: 1 1 0;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 #view-controls div {
   display: flex;
   gap: 3px;
