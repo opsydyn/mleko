@@ -846,9 +846,10 @@ main[data-disco="hidden"] .disco-bar {
   gap: 12px;
   text-shadow: 0 1px 8px black;
 }
-.disco-brand strong {
-  font-size: 23px;
-  letter-spacing: -1.5px;
+.disco-brand img {
+  display: block;
+  height: 22px;
+  filter: drop-shadow(0 1px 6px black);
 }
 .disco-brand span {
   border-left: 1px solid #ffffff57;

@@ -1,4 +1,5 @@
 import type { DjAction, DjSide } from "./dj-controls";
+import { brandName } from "./brand/brand";
 
 const rate = 48000;
 /** Deck B runs faster, so the demo has a tempo to match. */
@@ -80,7 +81,7 @@ export function wav(left: Float32Array, right: Float32Array) {
 }
 
 export const demoTrackName = (side: DjSide) =>
-  "Widmo demo " + side + " · " + demoTempo[side] + " BPM.wav";
+  brandName + " demo " + side + " · " + demoTempo[side] + " BPM.wav";
 /** A file the decks load exactly as they load one the user chose. */
 export function demoFile(side: DjSide) {
   const { left, right } = synthesise(side);

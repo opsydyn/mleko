@@ -47,7 +47,7 @@ const Amp = Html.component({
     h.div.children(
       Cabinet(h, { label: "Player", kit: "Stack" }).children(
         Grille(h, { kit: "Stack", drive: h.props.drive }).children(
-          Badge(h, { text: "Widmo", kit: "Stack" }),
+          Badge(h, { text: "Mleko", kit: "Stack" }),
         ),
         Panel(h, { label: "Transport" }),
       ),
@@ -119,7 +119,7 @@ it.effect("keeps grilles and badges out of the way of assistive technology and t
     }
     // A badge's words are decoration: nothing is announced for them.
     expect(s.all(HtmlLocator.role("img"))).toHaveLength(0);
-    s.expect(Locator.text("Widmo")).toExist();
+    s.expect(Locator.text("Mleko")).toExist();
   }),
 );
 

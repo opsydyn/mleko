@@ -14,6 +14,7 @@ import { KeyValueStore } from "effect/persistence";
 import { Command, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import "./dj-controls.css";
+import { brandName, wordmark } from "./brand/brand";
 
 const Side = Schema.Literals(["A", "B"]);
 export type DjSide = typeof Side.Type;
@@ -365,7 +366,9 @@ function discoOverlay(h: View, desk: DjDeskProps) {
   const percentB = Math.round(100 * desk.crossfader);
   return h.div.class("disco-overlay").children(
     h.div.class("disco-bar").children(
-      h.div.class("disco-brand").children(h.strong("Widmo"), h.span("Disco mode")),
+      h.div
+        .class("disco-brand")
+        .children(h.img.attr("src", wordmark).attr("alt", brandName), h.span("Disco mode")),
       h.button.class("disco-back").on("click", Message.ExitDisco()).children("DJ desk"),
       h.button
         .id("disco-toggle")

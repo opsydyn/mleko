@@ -30,6 +30,12 @@ h1 {
   font: 750 clamp(32px, 5vw, 58px)/1 system-ui;
   letter-spacing: -0.07em;
 }
+/* The wordmark stands where the name's letters did, about as tall as their capitals. */
+h1 img {
+  display: block;
+  height: 0.82em;
+  width: auto;
+}
 header span,
 output {
   color: #b9b9b0;
@@ -140,23 +146,13 @@ main[data-view="DJ"] > header h1 {
   font: 700 clamp(18px, 3.2vh, 28px) / 1 system-ui;
   letter-spacing: -0.06em;
 }
+/* The desk's header is compact, so its wordmark stands as tall as the view buttons. */
+main[data-view="DJ"] > header h1 img {
+  height: 1.05em;
+}
 main[data-view="DJ"] #view-controls button {
   padding: clamp(3px, 0.8vh, 7px) clamp(9px, 1.6vw, 17px);
   font-size: clamp(11px, 1.9vh, 14px);
-}
-main[data-view="DJ"] > header h1::before,
-.disco-brand::before {
-  content: "";
-  width: 26px;
-  height: 24px;
-  background:
-    linear-gradient(currentColor, currentColor) 0 50%/2px 25%,
-    linear-gradient(currentColor, currentColor) 5px 50%/2px 65%,
-    linear-gradient(currentColor, currentColor) 10px 50%/2px 95%,
-    linear-gradient(currentColor, currentColor) 15px 50%/2px 60%,
-    linear-gradient(currentColor, currentColor) 20px 50%/2px 80%,
-    linear-gradient(currentColor, currentColor) 25px 50%/2px 22%;
-  background-repeat: no-repeat;
 }
 main[data-view="DJ"] #now-playing {
   display: none;

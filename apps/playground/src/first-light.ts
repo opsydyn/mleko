@@ -82,6 +82,7 @@ import {
   type Peak,
 } from "@opsydyn/effect-knobs";
 import "./player.css";
+import { brandName } from "./brand/brand";
 const Action = UiSchema.TaggedEnum({
   Frame: { delta: Schema.Number },
   TrackEnded: { generation: Schema.Number },
@@ -562,7 +563,7 @@ const Controls = Html.component({
               // The cloth moves with the bass, as a cone would behind it.
               Grille(h, { kit: model.kit, drive: h.props.bass })
                 .pipe(css(strip))
-                .children(Badge(h, { text: "Widmo", kit: model.kit })),
+                .children(Badge(h, { text: brandName, kit: model.kit })),
               valved.includes(model.kit)
                 ? Valve(h, { glow: Math.max(h.props.left, h.props.right) })
                 : h.span.pipe(css(lampWell)),

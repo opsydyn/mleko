@@ -163,7 +163,7 @@ const Mods = Html.component({
                     h.span.pipe(css(lampWell)).children(Pilot(h, { on: model.drive > 0.5 })),
                     Grille(h, { kit, drive: model.drive })
                       .pipe(css(wide))
-                      .children(Badge(h, { text: "Widmo", kit })),
+                      .children(Badge(h, { text: "Mleko", kit })),
                     Valve(h, { glow: model.drive }),
                   ),
                   Panel(h, {

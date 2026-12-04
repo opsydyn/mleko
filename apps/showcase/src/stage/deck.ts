@@ -966,7 +966,7 @@ const Deck = Html.component({
               .children(Pilot(h, { on: lampOn(model.clock, model.killed) })),
             Grille(h, { kit, drive: playing })
               .pipe(css(cloth))
-              .children(Badge(h, { text: "Widmo", kit })),
+              .children(Badge(h, { text: "Mleko", kit })),
             Valve(h, { glow: playing }),
           ),
           faceplate.pipe(css(snug)),

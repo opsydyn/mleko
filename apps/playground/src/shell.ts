@@ -3,6 +3,7 @@ import { Html } from "effect/ui/html";
 import { Schema } from "effect";
 
 import { presetDropHint } from "./controls.css";
+import { brandName, wordmark } from "./brand/brand";
 
 const files = { files: Schema.Array(Schema.instanceOf(File)) };
 const Messages = UiSchema.TaggedEnum({ Enter: {}, Leave: {}, Drop: files });
@@ -31,7 +32,7 @@ export const Shell = Html.component({
       : h.main;
     return main.children(
       h.header(
-        h.h1("Widmo"),
+        h.h1(h.img.attr("src", wordmark).attr("alt", brandName)),
         h.span
           .id("now-playing")
           .children(h.props.triangle ? "GPU host / triangle" : "First Light / stereo feedback"),
