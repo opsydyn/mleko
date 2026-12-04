@@ -61,6 +61,11 @@ it("never draws the desk larger than its space, and fills one of its two dimensi
   );
 });
 
+it("does not lose a hundredth of a unit to floating point", () => {
+  // 918 / 180 is 5.1, which times 100 is 509.99… in floating point.
+  expect(fitDesk(460, 918)).toEqual({ layout: "Tall", unit: 5.1 });
+});
+
 it("grows in proportion with its space", () => {
   expect(fitDesk(1600, 880)).toEqual({ layout: "Wide", unit: 10 });
   expect(fitDesk(3200, 1760)).toEqual({ layout: "Wide", unit: 20 });

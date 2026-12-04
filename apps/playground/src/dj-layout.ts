@@ -29,6 +29,7 @@ export function fitDesk(width: number, height: number): { layout: DeskLayout; un
     if (type(candidate) > worthSwitching * type(layout)) layout = candidate;
   // The low desk is the wide one with detail folded away, so it is the last resort.
   if (type(layout) < comfortableType && type("Low") > type(layout)) layout = "Low";
-  const unit = Math.floor(unitFor(layout, width, height) * 100) / 100;
+  // Rounded down to a hundredth, with a hair's allowance so 5.1 is not read as 5.0999….
+  const unit = Math.floor(unitFor(layout, width, height) * 100 + 1e-9) / 100;
   return { layout, unit: Math.max(smallestUnit, unit) };
 }

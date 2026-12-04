@@ -184,6 +184,14 @@ const keyLabel = (action: TransportKey, track: string) =>
 const keyLit = (action: TransportKey, playing: boolean) =>
   action === "Resume" ? playing : action === "Pause" ? !playing : false;
 const keyPressed = (action: TransportKey) => Action[action]();
+// What in the Player moves deck A's track, and so takes it from a running demo.
+const playerTakes = new Set<(typeof Action.Type)["_tag"]>([
+  "Preset",
+  "LineIn",
+  "Scrub",
+  "Hold",
+  "Seek",
+]);
 const Controls = Html.component({
   name: "Transport",
   message: Action,
@@ -955,8 +963,16 @@ export const showFirstLight = (
           }),
         ),
       );
+    // A track chosen in the Player takes deck A from a running demo. The demo's own
+    // tracks arrive this way too, while it is still loading, and take nothing.
+    const loadOwnTrack = (file: File) =>
+      Effect.gen(function* () {
+        dj?.takeOver();
+        return yield* loadAudio(file);
+      });
     const moveTransport = (action: typeof transportActions.Type) =>
       Effect.gen(function* () {
+        dj?.takeOver();
         const track = activeTrack();
         followingHand = false;
         switch (action) {
@@ -1078,6 +1094,8 @@ export const showFirstLight = (
           queueMicrotask(() => {
             if (!closed) controls.setProps(readings());
           });
+          // Anything that moves deck A's track takes it from the demo. The dials do not.
+          if (playerTakes.has(a._tag)) dj?.takeOver();
           switch (a._tag) {
             case "Preset":
               if (a.files[0]) void loadPreset(a.files[0]);
@@ -1121,7 +1139,7 @@ export const showFirstLight = (
           }
         },
       },
-    ).pipe(Effect.provide(trackControlsLayer(loadAudio, moveTransport, activeTrack)));
+    ).pipe(Effect.provide(trackControlsLayer(loadOwnTrack, moveTransport, activeTrack)));
     const controls = yield* mountControls;
     dj = yield* mountDj({
       track: (side) => (side === "A" ? activeTrack() : ScopedRef.getUnsafe(tracksB)),

@@ -563,14 +563,18 @@ export const mountDj = (api: {
     const playDemo = runDemo().pipe(
       Effect.catchCause((cause) => Effect.sync(() => demoFailed(cause))),
     );
+    // Ends the demo and stops its decks, all but one the user is taking. The bass it
+    // killed comes back, so a track of the user's own sounds whole.
+    function endDemo(report: string, keep?: DjSide) {
+      stopDemo(report);
+      for (const side of ["A", "B"] as const) {
+        if (side !== keep && api.track(side)?.playing()) action({ _tag: "Play", side });
+        action({ _tag: "Adjust", side, control: "low", value: 0 });
+      }
+    }
     function toggleDemo() {
       if (demo !== "idle") {
-        stopDemo("Demo stopped");
-        // Leave a desk that sounds whole when the user loads a track of their own.
-        for (const side of ["A", "B"] as const) {
-          if (api.track(side)?.playing()) action({ _tag: "Play", side });
-          action({ _tag: "Adjust", side, control: "low", value: 0 });
-        }
+        endDemo("Demo stopped");
         return;
       }
       setDemo("loading");
@@ -587,6 +591,12 @@ export const mountDj = (api: {
 
       get mode() {
         return mode;
+      },
+      /** The Player's transport is deck A's: touching it ends the demo with A on air. */
+      takeOver() {
+        if (demo !== "running") return;
+        endDemo("Demo stopped · the player is yours", "A");
+        action({ _tag: "Crossfade", value: 0 });
       },
       loaded(side: DjSide) {
         const t = api.track(side);
