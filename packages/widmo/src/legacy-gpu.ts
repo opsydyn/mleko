@@ -467,16 +467,21 @@ export function texturedShapeStage(
     code:
       bindings +
       `
-  struct ShapeVertex{@builtin(position) pos:vec4f,@location(0) color:vec4f,@location(1) uv:vec2f}
+  @group(0) @binding(8) var blurSampler:sampler;
+  @group(0) @binding(11) var shapeSampler:sampler;
+  struct ShapeVertex{@builtin(position) pos:vec4f,@location(0) color:vec4f,@location(1) uv:vec2f,@location(2) @interpolate(flat) blur:u32}
   @vertex fn vertex(@builtin(vertex_index) id:u32)->ShapeVertex{
    let k=${start}u+id*6u;let settings=${texture}u+(id/${3 * sides}u)*6u; let corner=id%3u;
    let side=((id/3u)%${sides}u+u32(corner==2u))%${sideCount};
    let angle=f32(side)*6.2831853/f32(${sideCount})+data[settings]+.78539816;
    var uv=vec2f(.5);
    if(corner!=0u){uv+=.5*vec2f(cos(angle)*min(1.,params.y/params.x),sin(angle))/data[settings+1u];}
-   return ShapeVertex(vec4f(data[k],data[k+1u],0,1),vec4f(data[k+2u],data[k+3u],data[k+4u],data[k+5u]),uv);
+   return ShapeVertex(vec4f(data[k],data[k+1u],0,1),vec4f(data[k+2u],data[k+3u],data[k+4u],data[k+5u]),uv,u32(data[settings+5u]));
   }
-  @fragment fn fragment(v:ShapeVertex)->@location(0) vec4f{return textureSample(mainImage,linearSampler,v.uv)*v.color*vec4f(1,1,1,data[32]);}`,
+  @fragment fn fragment(v:ShapeVertex)->@location(0) vec4f{var sample:vec4f;
+   if(v.blur!=0u){sample=textureSampleLevel(mainImage,blurSampler,v.uv,0.);}
+   else{sample=textureSampleLevel(mainImage,shapeSampler,v.uv,0.);}
+   return sample*v.color*vec4f(1,1,1,data[32]);}`,
   };
 }
 

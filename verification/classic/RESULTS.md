@@ -1,6 +1,8 @@
 # Original MilkDrop preset compatibility
 
-Custom waveform sample positions now follow projectM’s float32 evaluation order. Four more originals pass all five checkpoints. Across 209 replays, 12 checkpoints gained a pass and every previous pass held. **397 match, 88 diverge and 67 fail import.** [Sample-position controls and replay](wave-sample-position/RESULTS.md) · [Current corpus ledger](wave-sample-position/corpus.json)
+Textured shapes now sample feedback with projectM’s per-instance filter and address modes. At all five checkpoints, 22 more originals match. Across 162 replays, 77 checkpoints gained a pass and every previous pass held. **419 match, 66 diverge and 67 fail import.** [Frame-by-frame controls and fixtures](shape-sampler/RESULTS.md) · [Current corpus ledger](shape-sampler/corpus.json)
+
+Custom waveform sample positions now follow projectM’s float32 evaluation order. Four more originals pass all five checkpoints. Across 209 replays, 12 checkpoints gained a pass and every previous pass held. **397 match, 88 diverge and 67 fail import.** [Sample-position controls and replay](wave-sample-position/RESULTS.md) · [Wave sample position ledger](wave-sample-position/corpus.json)
 
 Computing motion-vector coverage from each pixel center and the original endpoints reduced the frame-79 motion outliers in Inferno and Quicksand. Across all 142 affected originals, every five-checkpoint classification held. **393 match, 92 diverge and 67 fail import.** [Controlled sweep and qualification](noise-mq/motion-edge-sweep/RESULTS.md) · [Motion-vector corpus ledger](noise-mq/motion-edge-sweep/corpus.json)
 

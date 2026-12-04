@@ -67,6 +67,8 @@ it("samples prior feedback for a textured polygon and repeats its thick outline"
     read: "previous",
     addressMode: "repeat",
   });
+  expect(scene.stages[2]?.code).toContain("@binding(11) var shapeSampler:sampler");
+  expect(scene.stages[2]?.code).toContain("textureSampleLevel(mainImage,shapeSampler,v.uv,0.)");
   expect(scene.stages[3]?.instances).toBe(4);
 });
 

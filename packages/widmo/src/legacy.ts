@@ -375,7 +375,7 @@ export function programmableMilk(
           out[at + 12] = p.dy;
           out[at + 13] = y;
         }
-      for (const draw of geometry.draws) draw(f, signal, w, h, out);
+      geometry.draw(f, signal, w, h, out, blur > 0);
     },
   };
   return { stages, input };

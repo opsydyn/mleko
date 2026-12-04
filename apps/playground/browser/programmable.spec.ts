@@ -1050,6 +1050,45 @@ test("blends overlapping native border triangles when a radius crosses zero", as
   }
 });
 
+for (const fixture of [
+  {
+    file: "nearest-shape",
+    frame: 2,
+    row: 210,
+    columns: [233, 234, 235, 287, 288],
+    red: [0, 58, 255, 255, 0],
+  },
+  {
+    file: "blur-shape-samplers",
+    frame: 30,
+    row: 200,
+    columns: [102, 136, 422, 456],
+    red: [227, 223, 255, 255],
+  },
+]) {
+  test("matches native textured-shape sampling in " + fixture.file, async ({ page }) => {
+    await page.addInitScript(observeGpu);
+    await page.goto("/?probe&clock=manual");
+    await expect(page.getByRole("status")).toHaveText("Ready");
+    await page.addStyleTag({
+      content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}",
+    });
+    const file = fixture.file + ".milk";
+    await page
+      .getByLabel("MilkDrop preset")
+      .setInputFiles(new URL("../../../verification/fixtures/" + file, import.meta.url).pathname);
+    await expect(page.getByRole("status")).toHaveText("Loaded " + file);
+    expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+    await page.evaluate((frame) => {
+      while (window.widmoGraph.stats().tick < frame) window.widmoGraph.step();
+    }, fixture.frame);
+    const image = PNG.sync.read(await page.locator("canvas").screenshot());
+    expect(fixture.columns.map((x) => image.data[4 * (fixture.row * image.width + x)])).toEqual(
+      fixture.red,
+    );
+  });
+}
+
 for (const dots of [false, true]) {
   test("places a flat derivative waveform on the native rows, dots " + dots, async ({ page }) => {
     await page.addInitScript(observeGpu);

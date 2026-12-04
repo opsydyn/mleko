@@ -35,6 +35,7 @@ export function legacyGeometry(preset: LegacyPreset) {
     draws: Draw[] = [],
     shapeResets: (() => void)[] = [],
     waveResets: (() => void)[] = [];
+  let blurSamplerBound = false;
   let floats = borderStart + borderNames.length;
   const reserve = (n: number) => {
     const start = floats;
@@ -155,6 +156,10 @@ export function legacyGeometry(preset: LegacyPreset) {
         let a = fill + i * capacity * 18;
         let b = line + i * capacity * 12;
         if (texture !== undefined) {
+          // projectM unbinds the blur sampler after the first textured instance.
+          const textured = Math.trunc(s.textured ?? 0) !== 0;
+          out[texture + i * 6 + 5] = Number(textured && blurSamplerBound);
+          if (textured) blurSamplerBound = false;
           out[texture + i * 6] = s.tex_ang!;
           out[texture + i * 6 + 1] = s.tex_zoom!;
           if (animated) {
@@ -281,7 +286,10 @@ export function legacyGeometry(preset: LegacyPreset) {
   return {
     stages,
     floats,
-    draws,
+    draw(f: Registers, signal: Signals, w: number, h: number, out: Float32Array, blur: boolean) {
+      blurSamplerBound = blur;
+      for (const draw of draws) draw(f, signal, w, h, out);
+    },
     reset: () => {
       for (const reset of waveResets) reset();
       for (const reset of shapeResets) reset();

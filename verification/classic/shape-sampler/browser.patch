@@ -1,0 +1,142 @@
+--- a/packages/widmo/src/legacy.ts
++++ b/packages/widmo/src/legacy.ts
+@@ -152,6 +152,7 @@
+         )
+       : classicDisplay(v),
+   ];
++  Object.assign(warpToHistory,{traceLabel:"warp"}); Object.assign(borderStage,{traceLabel:"border"});
+   const frame = preset.equations("per_frame"),
+     pixel = preset.equations("per_pixel", 33 * 25),
+     init = preset.equations("per_frame_init");
+--- a/packages/widmo/src/legacy-geometry.ts
++++ b/packages/widmo/src/legacy-geometry.ts
+@@ -51,6 +51,7 @@
+     }
+   }
+   for (let id = 0; id < 4; id++) {
++    const before=stages.length;
+     const v = Object.assign(
+       registers(),
+       {
+@@ -144,6 +145,7 @@
+         outlineStage(line, sides * instances, !!v.additive, !!v.thickoutline),
+       );
+     }
++    for(const stage of stages.slice(before)) Object.assign(stage,{traceLabel:"shape-"+id});
+     draws.push((f, _signal, w, h, out) => {
+       for (let i = 0; i < instances; i++) {
+         inherit(s, f);
+@@ -195,6 +197,7 @@
+     });
+   }
+   for (let id = 0; id < 4; id++) {
++    const before=stages.length;
+     const v = preset.properties("wavecode_" + id + "_");
+     if (!v.enabled) {
+       disabledInit("wave_" + id + "_init", waveResets, v);
+@@ -229,6 +232,7 @@
+         v.bdrawthick && !v.busedots ? 4 : 1,
+       ),
+     );
++    for(const stage of stages.slice(before)) Object.assign(stage,{traceLabel:"wave-"+id});
+     draws.push((f, signal, w, h, out) => {
+       inherit(s, f);
+       Object.assign(s, v);
+@@ -275,6 +279,7 @@
+   }
+   if ((preset.values.fwavealpha ?? 0.8) !== 0 || /\bwave_a\s*=/i.test(preset.text("per_frame"))) {
+     const wave = classicWave(preset.values, reserve);
++    for(const stage of wave.stages) Object.assign(stage,{traceLabel:"wave"});
+     stages.push(...wave.stages);
+     draws.push(wave.draw);
+   }
+--- a/packages/webgpu/src/graph-session.ts
++++ b/packages/webgpu/src/graph-session.ts
+@@ -197,7 +197,7 @@
+       const texture = device.createTexture({
+         size: [width, height],
+         format: textureFormat,
+-        usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT,
++        usage: GPUTextureUsage.COPY_DST | GPUTextureUsage.COPY_SRC | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT,
+       });
+       const view = texture.createView();
+       const bind = (address: GPUSampler) =>
+@@ -369,7 +369,7 @@
+             output = device.createTexture({
+               size: [w, h],
+               format,
+-              usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT,
++              usage: GPUTextureUsage.COPY_DST | GPUTextureUsage.COPY_SRC | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT,
+             });
+             outputView = output.createView();
+           }
+@@ -385,10 +385,58 @@
+         device.queue.writeBuffer(storage, 0, storageData);
+         const encoder = device.createCommandEncoder(),
+           next = 1 - previous;
++        const probe = (window as any).singleTrace;
++        const trace = probe && (probe.pixels ? tick + 1 === probe.frame : tick + 1 <= probe.frame) && w === 640 && h === 400;
++        let injection: GPUBuffer | undefined;
++        const snapshot = (key:string,texture:GPUTexture) => {
++          if (probe?.series) {
++            if (w!==640 || h!==400) return;
++            if(key==="previous" && probe.history){
++              injection=device.createBuffer({size:w*h*4,usage:GPUBufferUsage.COPY_SRC,mappedAtCreation:true});
++              new Uint8Array(injection.getMappedRange()).set(probe.history);injection.unmap();
++              encoder.copyBufferToTexture({buffer:injection,bytesPerRow:w*4},{texture},[w,h]);
++            }
++            const read=device.createBuffer({size:w*h*4,usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST});
++            encoder.copyTextureToBuffer({texture},{buffer:read,bytesPerRow:w*4},[w,h]);
++            probe.draws[key]=async()=>{
++              await read.mapAsync(GPUMapMode.READ);
++              const pixels=new Uint8Array(read.getMappedRange().slice(0));
++              read.unmap();read.destroy();return pixels;
++            };
++            return;
++          }
++          if(!trace) return;
++          if(probe.inject?.key===key) {
++            if(probe.applied) throw Error("Repeated stage substitution");
++            injection=device.createBuffer({size:w*h*4,usage:GPUBufferUsage.COPY_SRC,mappedAtCreation:true});
++            new Uint8Array(injection.getMappedRange()).set(probe.inject.data);injection.unmap();
++            encoder.copyBufferToTexture({buffer:injection,bytesPerRow:w*4},{texture},[w,h]);
++            probe.applied=true;
++          }
++          const buffer=device.createBuffer({size:w*h*4,usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST});
++          encoder.copyTextureToBuffer({texture},{buffer,bytesPerRow:w*4},[w,h]);
++          probe.draws[key]=async()=>{
++            await buffer.mapAsync(GPUMapMode.READ);
++            if (probe.pixels) {
++              const bytes=new Uint8Array(buffer.getMappedRange());let text="";
++              for(let i=0;i<bytes.length;i+=8192)text+=String.fromCharCode(...bytes.subarray(i,i+8192));
++              buffer.unmap();buffer.destroy();return btoa(text);
++            }
++            const digest=await crypto.subtle.digest("SHA-256",buffer.getMappedRange().slice(0));
++            buffer.unmap();buffer.destroy();return Array.from(new Uint8Array(digest), b=>b.toString(16).padStart(2,"0")).join("");
++          }
++        };
++        snapshot("previous",history[previous]!.texture);
++        let pending="";
+         let historyWritten = false;
+         for (let i = 0; i < ordered.length; i++) {
+           const stage = ordered[i]!,
+             screen = stage.target === "screen";
++          const label = (stage as any).traceLabel || "";
++          if(pending && pending!==label) snapshot(pending,history[next]!.texture);
++          pending=label;
++          if(screen && (probe?.series || probe?.inject?.key === "precomp")) snapshot("precomp",history[next]!.texture);
++          if(probe?.mute===label && tick+1===probe.frame && stage.code.includes("struct Edge")) continue;
+           const occurrence = occurrences[i]!;
+           const count = stage.vertexRange
+             ? stage.vertexRange.count(storageData, occurrence)
+@@ -450,8 +498,10 @@
+           for (let i = 0; i < sampled.length; i++) pass.setBindGroup(i + 1, sampled[i]!);
+           pass.draw(count, stage.instances ?? 1, occurrence * (stage.vertexRange?.stride ?? 0));
+           pass.end();
++          if (stage.target==="previous") snapshot("motion",history[previous]!.texture);
+         }
+         device.queue.submit([encoder.finish()]);
++        injection?.destroy();
+         previous = next;
+         tick++;
+       } catch (err) {

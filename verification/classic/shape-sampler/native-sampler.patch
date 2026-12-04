@@ -1,0 +1,23 @@
+--- a/src/libprojectM/MilkdropPreset/CustomShape.cpp
++++ b/src/libprojectM/MilkdropPreset/CustomShape.cpp
+@@ -1,4 +1,6 @@
+ #include "CustomShape.hpp"
++#include <cstdio>
++#include <cstdlib>
+
+ #include "PresetFileParser.hpp"
+
+@@ -238,5 +240,13 @@
+             glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(TexturedPoint) * (sides + 2), vertexData.data());
+
+             glBindVertexArray(m_vaoIdTextured);
++            if (std::getenv("SHAPE_SAMPLERS")) {
++                GLint unit=0, texture=0, sampler=0, mn=0, mg=0, wrap=0, sy=0;
++                glGetIntegerv(GL_ACTIVE_TEXTURE,&unit); glActiveTexture(GL_TEXTURE0);
++                glGetIntegerv(GL_TEXTURE_BINDING_2D,&texture); glGetIntegerv(GL_SAMPLER_BINDING,&sampler);
++                if(sampler){glGetSamplerParameteriv(sampler,GL_TEXTURE_MIN_FILTER,&mn);glGetSamplerParameteriv(sampler,GL_TEXTURE_MAG_FILTER,&mg);glGetSamplerParameteriv(sampler,GL_TEXTURE_WRAP_S,&wrap);glGetSamplerParameteriv(sampler,GL_TEXTURE_WRAP_T,&sy);}
++                else{glGetTexParameteriv(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,&mn);glGetTexParameteriv(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,&mg);glGetTexParameteriv(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,&wrap);glGetTexParameteriv(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,&sy);}
++                std::printf("shape %d %d %d %d %d %d %d\n",sides,texture,sampler,mn,mg,wrap,sy);glActiveTexture(unit);
++            }
+             glDrawArrays(GL_TRIANGLE_FAN, 0, sides + 2);
+             glBindVertexArray(0);
