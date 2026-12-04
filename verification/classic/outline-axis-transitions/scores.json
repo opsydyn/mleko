@@ -1,0 +1,207 @@
+{
+  "totals": {
+    "trace": {
+      "rows": 1542,
+      "methods": {
+        "production": {
+          "outliers": 1058,
+          "sumAbsoluteError": 134921,
+          "peak": 153,
+          "wrongDecisions": 529
+        },
+        "candidate": {
+          "outliers": 1062,
+          "sumAbsoluteError": 91883,
+          "peak": 152,
+          "wrongDecisions": 531
+        },
+        "revised": {
+          "outliers": 614,
+          "sumAbsoluteError": 81281,
+          "peak": 151,
+          "wrongDecisions": 307
+        },
+        "staged": {
+          "outliers": 0,
+          "sumAbsoluteError": 3312,
+          "peak": 1,
+          "wrongDecisions": 0
+        },
+        "cpu": {
+          "outliers": 0,
+          "sumAbsoluteError": 3312,
+          "peak": 1,
+          "wrongDecisions": 0
+        },
+        "betterAxis": {
+          "outliers": 0,
+          "sumAbsoluteError": 3312,
+          "peak": 1,
+          "wrongDecisions": 0
+        }
+      },
+      "indeterminate": 0
+    },
+    "holdout": {
+      "rows": 2880,
+      "methods": {
+        "production": {
+          "outliers": 1510,
+          "sumAbsoluteError": 152686,
+          "peak": 248,
+          "wrongDecisions": 753
+        },
+        "candidate": {
+          "outliers": 204,
+          "sumAbsoluteError": 27940,
+          "peak": 250,
+          "wrongDecisions": 97
+        },
+        "revised": {
+          "outliers": 71,
+          "sumAbsoluteError": 14970,
+          "peak": 250,
+          "wrongDecisions": 30
+        },
+        "staged": {
+          "outliers": 29,
+          "sumAbsoluteError": 10229,
+          "peak": 250,
+          "wrongDecisions": 9
+        },
+        "cpu": {
+          "outliers": 29,
+          "sumAbsoluteError": 10229,
+          "peak": 250,
+          "wrongDecisions": 9
+        },
+        "betterAxis": {
+          "outliers": 12,
+          "sumAbsoluteError": 8117,
+          "peak": 236,
+          "wrongDecisions": 0
+        }
+      },
+      "indeterminate": 302
+    }
+  },
+  "counterexamples": [
+    {
+      "sheet": 515,
+      "tile": 24,
+      "vertices": [
+        -0.5477844476699829,
+        0.7579978108406067,
+        -0.5526118278503418,
+        0.7657139301300049
+      ],
+      "predicted": "horizontal",
+      "observedPeak": 176,
+      "alternativePeak": 1
+    },
+    {
+      "sheet": 515,
+      "tile": 37,
+      "vertices": [
+        0.7518984079360962,
+        0.7559276223182678,
+        0.756462574005127,
+        0.7486249208450317
+      ],
+      "predicted": "vertical",
+      "observedPeak": 53,
+      "alternativePeak": 0
+    },
+    {
+      "sheet": 515,
+      "tile": 235,
+      "vertices": [
+        0.5516664981842041,
+        -0.8403809070587158,
+        0.56180340051651,
+        -0.8241615295410156
+      ],
+      "predicted": "vertical",
+      "observedPeak": 100,
+      "alternativePeak": 1
+    },
+    {
+      "sheet": 517,
+      "tile": 238,
+      "vertices": [
+        0.8510923981666565,
+        -0.8445411324501038,
+        0.866064727306366,
+        -0.8205835819244385
+      ],
+      "predicted": "vertical",
+      "observedPeak": 66,
+      "alternativePeak": 1
+    },
+    {
+      "sheet": 519,
+      "tile": 227,
+      "vertices": [
+        -0.24696682393550873,
+        -0.84239262342453,
+        -0.2709501087665558,
+        -0.8040189743041992
+      ],
+      "predicted": "vertical",
+      "observedPeak": 130,
+      "alternativePeak": 1
+    },
+    {
+      "sheet": 521,
+      "tile": 170,
+      "vertices": [
+        0.05130022391676903,
+        -0.3600097894668579,
+        0.07134870439767838,
+        -0.3279317319393158
+      ],
+      "predicted": "vertical",
+      "observedPeak": 148,
+      "alternativePeak": 1
+    },
+    {
+      "sheet": 523,
+      "tile": 51,
+      "vertices": [
+        0.15150783956050873,
+        0.5975094437599182,
+        0.15887451171875,
+        0.6092954277992249
+      ],
+      "predicted": "vertical",
+      "observedPeak": 250,
+      "alternativePeak": 5
+    },
+    {
+      "sheet": 523,
+      "tile": 123,
+      "vertices": [
+        -0.6486755609512329,
+        -0.04362273961305618,
+        -0.6410326361656189,
+        -0.055860113352537155
+      ],
+      "predicted": "vertical",
+      "observedPeak": 177,
+      "alternativePeak": 1
+    },
+    {
+      "sheet": 525,
+      "tile": 29,
+      "vertices": [
+        -0.049627870321273804,
+        0.757646381855011,
+        -0.06434698402881622,
+        0.7811985015869141
+      ],
+      "predicted": "horizontal",
+      "observedPeak": 165,
+      "alternativePeak": 1
+    }
+  ]
+}

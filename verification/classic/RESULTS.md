@@ -1,5 +1,7 @@
 # Original MilkDrop preset compatibility
 
+For the three near-diagonal counterexamples, separately rounding viewport products reproduced all 1,542 sampled translation decisions. Nine fresh placements contradicted the revised rule. [Measured transitions and validation](outline-axis-transitions/RESULTS.md)
+
 Rounding outline endpoints to a 1/256-pixel grid cleared the known *girlie affairs* outline outliers. Three held-out rotations or placements selected a contradicted axis. The candidate remains experimental. [4,320-segment native sweep and hardware controls](outline-axis-sweep/RESULTS.md)
 
 In *girlie affairs*, two near-diagonal outline edges account for all four frame-30 shape outliers. Native vertices cleared two. Matching edge 4’s rasterization axis cleared the other two. Native coverage blended through WebGPU stayed within one channel level throughout the six draws. [Per-pixel attribution and controls](girlie-outline-edges/RESULTS.md)
