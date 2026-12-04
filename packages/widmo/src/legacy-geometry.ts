@@ -204,6 +204,7 @@ export function legacyGeometry(preset: LegacyPreset) {
     const sep = Math.trunc(v.sep ?? 0),
       count = Math.min(limit, Math.trunc(v.samples ?? limit)) - sep;
     if (sep < 0 || count < 2) throw new Error("Invalid custom waveform sample count");
+    const sampleStep = Math.fround(1 / (count - 1));
     const start = reserve(count),
       frame = preset.equations("wave_" + id + "_per_frame"),
       point = preset.equations("wave_" + id + "_per_point", count),
@@ -252,7 +253,7 @@ export function legacyGeometry(preset: LegacyPreset) {
         v.bspectrum ? 0 : base + shift,
       );
       for (let i = 0; i < count; i++) {
-        p.sample = i / (count - 1);
+        p.sample = Math.fround(i * sampleStep);
         p.value1 = left[i]! * scale;
         p.value2 = right[i]! * scale;
         p.x = 0.5 + p.value1;

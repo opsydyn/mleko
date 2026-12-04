@@ -1,0 +1,5 @@
+[preset00]
+fWaveAlpha=0
+wavecode_0_enabled=1
+wavecode_0_samples=8
+wave_0_per_point1=x=above(sample,0.42857144);

@@ -1,0 +1,730 @@
+[
+  {
+    "name": "Milkdrop-Original/Eo.S. + Phat - chasers 18 hallway.milk",
+    "sha256": "671b378fda6ff1e7996365011568cb562f83dae85f7e8d8f0e6089e421af6c3b",
+    "frames": {
+      "1": {
+        "mae": 2.8645833333333333e-05,
+        "changed": 0,
+        "active": [
+          100,
+          100
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "30": {
+        "mae": 0.04606640625,
+        "changed": 0.000515625,
+        "active": [
+          4550,
+          4595
+        ],
+        "precision": 1,
+        "recall": 0.9995647442872688
+      },
+      "60": {
+        "mae": 0.025072916666666667,
+        "changed": 1.953125e-05,
+        "active": [
+          9607,
+          9633
+        ],
+        "precision": 1,
+        "recall": 0.999896190179591
+      },
+      "90": {
+        "mae": 0.023212239583333332,
+        "changed": 0.00038671875,
+        "active": [
+          2119,
+          2158
+        ],
+        "precision": 1,
+        "recall": 0.9962928637627433
+      },
+      "120": {
+        "mae": 12.98573046875,
+        "changed": 0.31169140625,
+        "active": [
+          105120,
+          106002
+        ],
+        "precision": 0.9927321156773211,
+        "recall": 0.99241523744835
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Eo.S. + Phat - chasers 19 Portal.milk",
+    "sha256": "cc7deb1d94f7e24e157392f22da7ea72cc3eef0f8a936d5a6ba2e2053cca0326",
+    "frames": {
+      "1": {
+        "mae": 0.0004908854166666667,
+        "changed": 1.5625e-05,
+        "active": [
+          88760,
+          88760
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "30": {
+        "mae": 0.0012513020833333334,
+        "changed": 7.8125e-06,
+        "active": [
+          78746,
+          78744
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "60": {
+        "mae": 0.010338541666666666,
+        "changed": 8.984375e-05,
+        "active": [
+          73260,
+          73267
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "90": {
+        "mae": 0.01675,
+        "changed": 8.203125e-05,
+        "active": [
+          70858,
+          70866
+        ],
+        "precision": 0.9999858872674927,
+        "recall": 0.9999858888606666
+      },
+      "120": {
+        "mae": 1.19404296875,
+        "changed": 0.04376953125,
+        "active": [
+          53233,
+          53152
+        ],
+        "precision": 0.9829241260120601,
+        "recall": 0.9834060806742926
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Eo.S. - tumbler demon mix high fps Phat_edit.milk",
+    "sha256": "8e1774d2f62b56b2c5fb9a8f2b611836b5f8b46f1f98709d2800d4457a42cd02",
+    "frames": {
+      "1": {
+        "mae": 0.004373697916666666,
+        "changed": 9.375e-05,
+        "active": [
+          7753,
+          7752
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "30": {
+        "mae": 1.0049622395833333,
+        "changed": 0.0324921875,
+        "active": [
+          14770,
+          15230
+        ],
+        "precision": 1,
+        "recall": 0.9946158896913986
+      },
+      "60": {
+        "mae": 0.28843880208333333,
+        "changed": 0.007984375,
+        "active": [
+          9007,
+          9228
+        ],
+        "precision": 1,
+        "recall": 0.9994581707845687
+      },
+      "90": {
+        "mae": 0.007130208333333333,
+        "changed": 0,
+        "active": [
+          0,
+          0
+        ],
+        "precision": null,
+        "recall": null
+      },
+      "120": {
+        "mae": 0.0052591145833333335,
+        "changed": 0,
+        "active": [
+          0,
+          0
+        ],
+        "precision": null,
+        "recall": null
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Flexi, martin + geiss - dedicated to the sherwin maxawow.milk",
+    "sha256": "62decc547161dbd759c6a9f47a719bc3885c626ea743994610084100ee258b29",
+    "frames": {
+      "1": {
+        "mae": 0.00011979166666666666,
+        "changed": 0,
+        "active": [
+          0,
+          0
+        ],
+        "precision": null,
+        "recall": null
+      },
+      "30": {
+        "mae": 0.10973307291666666,
+        "changed": 0.0013828125,
+        "active": [
+          111919,
+          111919
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "60": {
+        "mae": 0.61448046875,
+        "changed": 0.0085546875,
+        "active": [
+          203106,
+          203113
+        ],
+        "precision": 0.9999803058501472,
+        "recall": 0.999990153264439
+      },
+      "90": {
+        "mae": 1.86553515625,
+        "changed": 0.0316796875,
+        "active": [
+          223709,
+          223709
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "120": {
+        "mae": 1.9777447916666666,
+        "changed": 0.02,
+        "active": [
+          223622,
+          223622
+        ],
+        "precision": 1,
+        "recall": 1
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/ORB - Planetary Alignment Acid Burn.milk",
+    "sha256": "a1569f547904f33ea9c0348b053fd94bfde80e34b1795978ac2e8fcd06e78381",
+    "frames": {
+      "1": {
+        "mae": 0,
+        "changed": 0,
+        "active": [
+          0,
+          0
+        ],
+        "precision": null,
+        "recall": null
+      },
+      "30": {
+        "mae": 0,
+        "changed": 0,
+        "active": [
+          0,
+          0
+        ],
+        "precision": null,
+        "recall": null
+      },
+      "60": {
+        "mae": 0.0009283854166666667,
+        "changed": 1.171875e-05,
+        "active": [
+          4527,
+          4526
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "90": {
+        "mae": 0.011234375,
+        "changed": 0.0002578125,
+        "active": [
+          30965,
+          30969
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "120": {
+        "mae": 1.02231640625,
+        "changed": 0.036203125,
+        "active": [
+          105631,
+          105554
+        ],
+        "precision": 0.9996875917107667,
+        "recall": 1
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Rovastar + Geiss - Snapshot Of Space (LSB mix).milk",
+    "sha256": "c2a70223516a413b1da285f7b1a87132b8085ac0ef1edb4553c066068e41ce94",
+    "frames": {
+      "1": {
+        "mae": 0,
+        "changed": 0,
+        "active": [
+          0,
+          0
+        ],
+        "precision": null,
+        "recall": null
+      },
+      "30": {
+        "mae": 3.6218893229166667,
+        "changed": 0.0511640625,
+        "active": [
+          130602,
+          131163
+        ],
+        "precision": 0.9980015619975192,
+        "recall": 0.9908815748343665
+      },
+      "60": {
+        "mae": 0.83409375,
+        "changed": 0.0106328125,
+        "active": [
+          64110,
+          63967
+        ],
+        "precision": 0.999578848853533,
+        "recall": 0.9998593024528273
+      },
+      "90": {
+        "mae": 0.35164973958333334,
+        "changed": 0.00412109375,
+        "active": [
+          5864,
+          5740
+        ],
+        "precision": 0.986869031377899,
+        "recall": 1
+      },
+      "120": {
+        "mae": 0,
+        "changed": 0,
+        "active": [
+          0,
+          0
+        ],
+        "precision": null,
+        "recall": null
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Rovastar - 3am Somewhere.milk",
+    "sha256": "ad846b3ff8ec83ccc555cd814b6cf94ff051aa72f5100af2869f16a0efd18507",
+    "frames": {
+      "1": {
+        "mae": 5.078125e-05,
+        "changed": 0,
+        "active": [
+          1537,
+          1535
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "30": {
+        "mae": 0.00034895833333333334,
+        "changed": 0,
+        "active": [
+          15451,
+          15452
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "60": {
+        "mae": 1.1789127604166667,
+        "changed": 0.03318359375,
+        "active": [
+          100400,
+          97419
+        ],
+        "precision": 0.9895019920318725,
+        "recall": 1
+      },
+      "90": {
+        "mae": 0.0016328125,
+        "changed": 0,
+        "active": [
+          122091,
+          122087
+        ],
+        "precision": 0.9999918093880794,
+        "recall": 1
+      },
+      "120": {
+        "mae": 0.017841145833333332,
+        "changed": 0,
+        "active": [
+          150286,
+          150291
+        ],
+        "precision": 1,
+        "recall": 1
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Rovastar - VooV's Light Pattern.milk",
+    "sha256": "93b529c002b13b56496b4ae9425385744c7b813c48a705569926dbd73ee291dc",
+    "frames": {
+      "1": {
+        "mae": 0.011233072916666666,
+        "changed": 5.859375e-05,
+        "active": [
+          2443,
+          2444
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "30": {
+        "mae": 0.04780598958333333,
+        "changed": 0.000265625,
+        "active": [
+          195314,
+          195314
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "60": {
+        "mae": 0.68830859375,
+        "changed": 0.00339453125,
+        "active": [
+          205243,
+          207625
+        ],
+        "precision": 1,
+        "recall": 0.9999662853702589
+      },
+      "90": {
+        "mae": 7.09864453125,
+        "changed": 0.19855859375,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "120": {
+        "mae": 0.0529140625,
+        "changed": 0,
+        "active": [
+          27029,
+          27029
+        ],
+        "precision": 1,
+        "recall": 1
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Rovastar - VooV's Organic Light.milk",
+    "sha256": "9a4b7b08ef3ca1b6e895b98d7e64f81a9281b402c3e8d5ffb662f1f273b164d9",
+    "frames": {
+      "1": {
+        "mae": 0.011233072916666666,
+        "changed": 5.859375e-05,
+        "active": [
+          2443,
+          2444
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "30": {
+        "mae": 0.16892447916666667,
+        "changed": 0.0003984375,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "60": {
+        "mae": 6.043265625,
+        "changed": 0.0958203125,
+        "active": [
+          169095,
+          172563
+        ],
+        "precision": 0.9997930157603714,
+        "recall": 0.999043827471706
+      },
+      "90": {
+        "mae": 0.0005260416666666666,
+        "changed": 0,
+        "active": [
+          223744,
+          223744
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "120": {
+        "mae": 0.000140625,
+        "changed": 0,
+        "active": [
+          6049,
+          6049
+        ],
+        "precision": 1,
+        "recall": 1
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Unchained - Free to Feel (Valium Remix).milk",
+    "sha256": "de4d0e09fab535e15829d897049a00ea70f4a60ae31816778a15bbf784d979b3",
+    "frames": {
+      "1": {
+        "mae": 0.0005729166666666667,
+        "changed": 0,
+        "active": [
+          1784,
+          1784
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "30": {
+        "mae": 0.4618515625,
+        "changed": 0.00040234375,
+        "active": [
+          221740,
+          221733
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "60": {
+        "mae": 0.07296484375,
+        "changed": 7.8125e-06,
+        "active": [
+          145161,
+          145007
+        ],
+        "precision": 0.9999586665839998,
+        "recall": 0.9999931037811968
+      },
+      "90": {
+        "mae": 3.0126080729166667,
+        "changed": 0.04896875,
+        "active": [
+          156837,
+          157978
+        ],
+        "precision": 0.9998342227918157,
+        "recall": 0.9999430300421578
+      },
+      "120": {
+        "mae": 0.20653776041666666,
+        "changed": 3.125e-05,
+        "active": [
+          153980,
+          153814
+        ],
+        "precision": 1,
+        "recall": 0.999993498641216
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/fiShbRaiN - breakfast cruiser.milk",
+    "sha256": "f381b07cfc1e2ba15f4b3ca0d719e30c992a49bf450c3ad5433c8ecb6640a85b",
+    "frames": {
+      "1": {
+        "mae": 0.0038216145833333335,
+        "changed": 0,
+        "active": [
+          346,
+          345
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "30": {
+        "mae": 0.00834765625,
+        "changed": 0,
+        "active": [
+          2886,
+          2896
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "60": {
+        "mae": 0.00268359375,
+        "changed": 0,
+        "active": [
+          0,
+          0
+        ],
+        "precision": null,
+        "recall": null
+      },
+      "90": {
+        "mae": 0.02706119791666667,
+        "changed": 0.00059375,
+        "active": [
+          55,
+          91
+        ],
+        "precision": 1,
+        "recall": 0.9230769230769231
+      },
+      "120": {
+        "mae": 0.035735677083333334,
+        "changed": 0.00096484375,
+        "active": [
+          103,
+          135
+        ],
+        "precision": 1,
+        "recall": 0.8962962962962963
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/martin + suksma + fed + goody and others - blarfff [Zebra puke mash-up by Stahlregen].milk",
+    "sha256": "b097d617310ab80be5fb4110c8299cd4cd583630b63403e1f0426fc98dd11008",
+    "frames": {
+      "1": {
+        "mae": 0,
+        "changed": 0,
+        "active": [
+          0,
+          0
+        ],
+        "precision": null,
+        "recall": null
+      },
+      "30": {
+        "mae": 0.42510416666666667,
+        "changed": 0.0036484375,
+        "active": [
+          49919,
+          50066
+        ],
+        "precision": 0.9997996754742683,
+        "recall": 0.9993808173211362
+      },
+      "60": {
+        "mae": 1.7206575520833334,
+        "changed": 0.021796875,
+        "active": [
+          80565,
+          80992
+        ],
+        "precision": 0.9970086265748154,
+        "recall": 0.9967033781114184
+      },
+      "90": {
+        "mae": 1.68603515625,
+        "changed": 0.01865234375,
+        "active": [
+          65085,
+          65105
+        ],
+        "precision": 0.9984635476684336,
+        "recall": 0.9983104216266032
+      },
+      "120": {
+        "mae": 10.957390625,
+        "changed": 0.1409921875,
+        "active": [
+          51344,
+          51063
+        ],
+        "precision": 0.9553794016827672,
+        "recall": 0.9464582966139866
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/martin - girlie affairs.milk",
+    "sha256": "323e1fca1795c6d49f147ff42d4f1a7dde829bc1ca4e6f9012cfb78fdc677c3d",
+    "frames": {
+      "1": {
+        "mae": 0.00091796875,
+        "changed": 0,
+        "active": [
+          105626,
+          105627
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "30": {
+        "mae": 0.15276302083333335,
+        "changed": 0.00061328125,
+        "active": [
+          202728,
+          202540
+        ],
+        "precision": 0.9999950672822698,
+        "recall": 1
+      },
+      "60": {
+        "mae": 4.765747395833333,
+        "changed": 0.2003125,
+        "active": [
+          223413,
+          223379
+        ],
+        "precision": 1,
+        "recall": 1
+      },
+      "90": {
+        "mae": 0.1949296875,
+        "changed": 0.00062890625,
+        "active": [
+          168332,
+          168205
+        ],
+        "precision": 0.999988118717772,
+        "recall": 0.9999821646205523
+      },
+      "120": {
+        "mae": 0.09277213541666667,
+        "changed": 0.00026171875,
+        "active": [
+          151924,
+          151910
+        ],
+        "precision": 0.9999934177615123,
+        "recall": 0.9999802514646831
+      }
+    }
+  }
+]

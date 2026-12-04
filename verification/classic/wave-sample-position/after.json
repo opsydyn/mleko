@@ -1,0 +1,202 @@
+[
+  {
+    "name": "Eo.S. + Phat - chasers 18 hallway",
+    "sha256": "671b378fda6ff1e7996365011568cb562f83dae85f7e8d8f0e6089e421af6c3b",
+    "frame": 120,
+    "ordinary": {
+      "mae": 0.09859635416666666,
+      "changed": 0.0009609375,
+      "active": [
+        105986,
+        106002
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "first": {
+      "frame": 1,
+      "stage": "wave-0",
+      "native": "06048a7f8b5e9e1a91c95558b0969b7a21f73dfcfcdee06ef2833ec932bb8e7f",
+      "widmo": "7d3df3831f4e61166e6e59e69d2df68ca9cec6643350d671cf1ff4cf97c3661b"
+    },
+    "matchedHistory": {
+      "stages": {
+        "previous": {
+          "mae": 0,
+          "out": 0,
+          "alpha": 0
+        },
+        "motion": {
+          "mae": 0,
+          "out": 0,
+          "alpha": 0
+        },
+        "warp": {
+          "mae": 1.953125e-05,
+          "out": 0,
+          "alpha": 5
+        },
+        "shape-0": {
+          "mae": 1.953125e-05,
+          "out": 0,
+          "alpha": 5
+        },
+        "shape-1": {
+          "mae": 0.15807552083333334,
+          "out": 46,
+          "alpha": 13704
+        },
+        "shape-2": {
+          "mae": 0.15807552083333334,
+          "out": 46,
+          "alpha": 13704
+        },
+        "shape-3": {
+          "mae": 0.15807552083333334,
+          "out": 46,
+          "alpha": 13704
+        },
+        "wave-0": {
+          "mae": 0.15832291666666667,
+          "out": 48,
+          "alpha": 13706
+        },
+        "wave-1": {
+          "mae": 0.15832291666666667,
+          "out": 48,
+          "alpha": 13706
+        },
+        "wave-2": {
+          "mae": 0.15832291666666667,
+          "out": 48,
+          "alpha": 13706
+        },
+        "wave-3": {
+          "mae": 0.08213932291666666,
+          "out": 50,
+          "alpha": 13398
+        },
+        "wave": {
+          "mae": 0.08213932291666666,
+          "out": 50,
+          "alpha": 13398
+        },
+        "border": {
+          "mae": 0.08213932291666666,
+          "out": 50,
+          "alpha": 13398
+        }
+      },
+      "screen": {
+        "mae": 0.06402864583333333,
+        "changed": 0.0007109375,
+        "active": [
+          105998,
+          106002
+        ],
+        "precision": 1,
+        "recall": 1
+      }
+    }
+  },
+  {
+    "name": "Eo.S. + Phat - chasers 19 Portal",
+    "sha256": "cc7deb1d94f7e24e157392f22da7ea72cc3eef0f8a936d5a6ba2e2053cca0326",
+    "frame": 120,
+    "ordinary": {
+      "mae": 0.011165364583333334,
+      "changed": 0.00010546875,
+      "active": [
+        53165,
+        53152
+      ],
+      "precision": 0.999811906329352,
+      "recall": 0.999962372065021
+    },
+    "first": {
+      "frame": 1,
+      "stage": "shape-2",
+      "native": "d22c8bf085639ed0b79c39c4687be647c628b96288eae278a19d0dfc6fd9e9f3",
+      "widmo": "ba545397fe1ccf755c86d9ddf8f6ccebe3d437b69f073c50e2f775f028232ea2"
+    },
+    "matchedHistory": {
+      "stages": {
+        "previous": {
+          "mae": 0,
+          "out": 0,
+          "alpha": 0
+        },
+        "motion": {
+          "mae": 0,
+          "out": 0,
+          "alpha": 0
+        },
+        "warp": {
+          "mae": 9.114583333333334e-06,
+          "out": 0,
+          "alpha": 3
+        },
+        "shape-0": {
+          "mae": 9.114583333333334e-06,
+          "out": 0,
+          "alpha": 3
+        },
+        "shape-1": {
+          "mae": 0.00482421875,
+          "out": 25,
+          "alpha": 1300
+        },
+        "shape-2": {
+          "mae": 0.003359375,
+          "out": 13,
+          "alpha": 1230
+        },
+        "shape-3": {
+          "mae": 0.003356770833333333,
+          "out": 13,
+          "alpha": 1229
+        },
+        "wave-0": {
+          "mae": 0.00337890625,
+          "out": 13,
+          "alpha": 1231
+        },
+        "wave-1": {
+          "mae": 0.00337890625,
+          "out": 13,
+          "alpha": 1231
+        },
+        "wave-2": {
+          "mae": 0.005024739583333333,
+          "out": 17,
+          "alpha": 1234
+        },
+        "wave-3": {
+          "mae": 0.003428385416666667,
+          "out": 12,
+          "alpha": 1168
+        },
+        "wave": {
+          "mae": 0.003428385416666667,
+          "out": 12,
+          "alpha": 1168
+        },
+        "border": {
+          "mae": 0.003428385416666667,
+          "out": 12,
+          "alpha": 1168
+        }
+      },
+      "screen": {
+        "mae": 0.0025885416666666665,
+        "changed": 7.8125e-05,
+        "active": [
+          53152,
+          53152
+        ],
+        "precision": 0.9999811860325105,
+        "recall": 0.999962372065021
+      }
+    }
+  }
+]

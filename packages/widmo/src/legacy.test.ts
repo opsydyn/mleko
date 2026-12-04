@@ -41,7 +41,7 @@ describe("programmable preset equations", () => {
   });
 });
 import { programmableMilk } from "./legacy";
-import { warpVertexStart, warpVertexStride } from "./legacy-gpu";
+import { borderNames, borderStart, warpVertexStart, warpVertexStride } from "./legacy-gpu";
 it("renders an unshaded classic circle with animated colour and an oriented video echo", () => {
   const scene = programmableMilk(
     "[preset00]\nnWaveMode=0\nfWaveAlpha=1\nfGammaAdj=1.8\nfVideoEchoAlpha=0.4\nnVideoEchoOrientation=1\nper_frame_1=wave_r=0.75;",
@@ -791,4 +791,14 @@ it("invalidates an outer loop limit when shadowed by a dynamic declaration", () 
       "float lim; shader_body {lim=3; float lim=q1; float i=0; while(i<=lim){ret+=i;i++;}}",
     ),
   ).toThrow("loop bounds");
+});
+
+it("passes native float sample positions to custom wave point equations", () => {
+  const scene = programmableMilk(
+    "[preset00]\nfWaveAlpha=0\nwavecode_0_enabled=1\nwavecode_0_samples=8\nwave_0_per_point1=x=above(sample,0.42857144);",
+  );
+  const storage = new Float32Array(scene.input.storageFloats);
+  scene.input.fill(0, 640, 400, new Float32Array(4), storage);
+  const wave = storage.subarray(borderStart + borderNames.length);
+  expect([2, 3, 4].map((index) => wave[6 * index])).toEqual([-1, 1, 1]);
 });
