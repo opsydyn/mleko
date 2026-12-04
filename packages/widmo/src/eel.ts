@@ -152,7 +152,7 @@ export function compileEquations(source: string, random = eelRandom().next, pres
     return (s: Registers) => {
       const n = read(s);
       // Native per-pixel registers can carry a domain error into a later warp assignment.
-      s[name] = Number.isFinite(n) || (preserveNaN && Number.isNaN(n)) ? n : 0;
+      s[name] = preserveNaN || !Number.isNaN(n) ? n : 0;
     };
   });
   return Object.assign(

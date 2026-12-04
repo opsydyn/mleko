@@ -1,0 +1,734 @@
+{
+  "original": [
+    {
+      "mae": 0,
+      "changed": 0,
+      "active": [
+        0,
+        0
+      ],
+      "precision": null,
+      "recall": null
+    },
+    {
+      "mae": 0.0005169270833333333,
+      "changed": 0,
+      "active": [
+        17322,
+        17323
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "mae": 0.00035546875,
+      "changed": 0,
+      "active": [
+        34607,
+        34607
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "mae": 0.001578125,
+      "changed": 0,
+      "active": [
+        43285,
+        43284
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "mae": 0.008334635416666666,
+      "changed": 0.000234375,
+      "active": [
+        58774,
+        58776
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "mae": 0.04796223958333334,
+      "changed": 0.001390625,
+      "active": [
+        75333,
+        75356
+      ],
+      "precision": 1,
+      "recall": 0.9999867296565635
+    },
+    {
+      "mae": 0.17599739583333332,
+      "changed": 0.0050546875,
+      "active": [
+        84648,
+        84697
+      ],
+      "precision": 1,
+      "recall": 0.9998937388573386
+    },
+    {
+      "mae": 0.5006966145833334,
+      "changed": 0.01324609375,
+      "active": [
+        98947,
+        99043
+      ],
+      "precision": 0.9999393614763459,
+      "recall": 0.9999596135012065
+    },
+    {
+      "mae": 1.04403125,
+      "changed": 0.02631640625,
+      "active": [
+        113383,
+        113592
+      ],
+      "precision": 0.9999470820140586,
+      "recall": 0.9998415381364885
+    },
+    {
+      "mae": 1.77181640625,
+      "changed": 0.04969921875,
+      "active": [
+        128802,
+        129236
+      ],
+      "precision": 0.9999534168724088,
+      "recall": 0.9993190751802903
+    },
+    {
+      "mae": 2.6905651041666667,
+      "changed": 0.07965234375,
+      "active": [
+        135365,
+        135649
+      ],
+      "precision": 0.9996084659993352,
+      "recall": 0.999277547199021
+    },
+    {
+      "mae": 3.7467604166666666,
+      "changed": 0.11533984375,
+      "active": [
+        135985,
+        136190
+      ],
+      "precision": 0.9991690259955142,
+      "recall": 0.9988325134003965
+    }
+  ],
+  "waveonly": [
+    {
+      "mae": 0,
+      "changed": 0,
+      "active": [
+        0,
+        0
+      ],
+      "precision": null,
+      "recall": null
+    },
+    {
+      "mae": 0.0003971354166666667,
+      "changed": 0,
+      "active": [
+        16292,
+        16292
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "mae": 0.00044140625,
+      "changed": 0,
+      "active": [
+        25043,
+        25043
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "mae": 0.00046614583333333333,
+      "changed": 0,
+      "active": [
+        24526,
+        24526
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "mae": 0.00073828125,
+      "changed": 0,
+      "active": [
+        27402,
+        27402
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "mae": 0.00040625,
+      "changed": 0,
+      "active": [
+        23291,
+        23291
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "mae": 0.00020182291666666667,
+      "changed": 0,
+      "active": [
+        9188,
+        9189
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "mae": 0.00011979166666666666,
+      "changed": 0,
+      "active": [
+        9325,
+        9325
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "mae": 8.333333333333333e-05,
+      "changed": 0,
+      "active": [
+        14970,
+        14970
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "mae": 0.00021354166666666668,
+      "changed": 0,
+      "active": [
+        17905,
+        17905
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "mae": 0.00030859375,
+      "changed": 0,
+      "active": [
+        9530,
+        9530
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "mae": 0.0001015625,
+      "changed": 0,
+      "active": [
+        349,
+        349
+      ],
+      "precision": 1,
+      "recall": 1
+    }
+  ],
+  "silentWarp": [
+    {
+      "mae": 0,
+      "changed": 0,
+      "active": [
+        0,
+        0
+      ],
+      "precision": null,
+      "recall": null
+    },
+    {
+      "mae": 0.0005169270833333333,
+      "changed": 0,
+      "active": [
+        17322,
+        17323
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "mae": 0.00036979166666666665,
+      "changed": 0,
+      "active": [
+        27280,
+        27280
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "mae": 0.00036197916666666664,
+      "changed": 0,
+      "active": [
+        26924,
+        26924
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "mae": 0.0007786458333333333,
+      "changed": 0,
+      "active": [
+        29831,
+        29831
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "mae": 0.0004049479166666667,
+      "changed": 0,
+      "active": [
+        24946,
+        24947
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "mae": 0.0002109375,
+      "changed": 0,
+      "active": [
+        9398,
+        9398
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "mae": 6.25e-05,
+      "changed": 0,
+      "active": [
+        9729,
+        9729
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "mae": 7.942708333333333e-05,
+      "changed": 0,
+      "active": [
+        15210,
+        15210
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "mae": 8.203125e-05,
+      "changed": 0,
+      "active": [
+        18442,
+        18442
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "mae": 0.00017708333333333335,
+      "changed": 0,
+      "active": [
+        9680,
+        9680
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "mae": 0.00011458333333333333,
+      "changed": 0,
+      "active": [
+        356,
+        356
+      ],
+      "precision": 1,
+      "recall": 1
+    }
+  ],
+  "staticWarp": [
+    {
+      "mae": 0,
+      "changed": 0,
+      "active": [
+        0,
+        0
+      ],
+      "precision": null,
+      "recall": null
+    },
+    {
+      "mae": 0.0005169270833333333,
+      "changed": 0,
+      "active": [
+        17322,
+        17323
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "mae": 0.00043619791666666666,
+      "changed": 0,
+      "active": [
+        30966,
+        30966
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "mae": 0.0005260416666666666,
+      "changed": 0,
+      "active": [
+        43789,
+        43789
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "mae": 0.0008645833333333333,
+      "changed": 0,
+      "active": [
+        61421,
+        61421
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "mae": 0.0009348958333333334,
+      "changed": 0,
+      "active": [
+        70879,
+        70878
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "mae": 0.00083203125,
+      "changed": 0,
+      "active": [
+        73697,
+        73698
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "mae": 0.0008880208333333333,
+      "changed": 0,
+      "active": [
+        83125,
+        83125
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "mae": 0.00090625,
+      "changed": 0,
+      "active": [
+        92983,
+        92983
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "mae": 0.00079296875,
+      "changed": 0,
+      "active": [
+        103592,
+        103592
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "mae": 0.0008971354166666666,
+      "changed": 0,
+      "active": [
+        105900,
+        105900
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "mae": 0.00098046875,
+      "changed": 0,
+      "active": [
+        106062,
+        106061
+      ],
+      "precision": 1,
+      "recall": 1
+    }
+  ],
+  "noBlur": [
+    {
+      "mae": 0.00031901041666666666,
+      "changed": 0,
+      "active": [
+        6113,
+        6113
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "mae": 0.00109765625,
+      "changed": 1.171875e-05,
+      "active": [
+        20517,
+        20517
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "mae": 0.0010533854166666667,
+      "changed": 3.90625e-06,
+      "active": [
+        38149,
+        38149
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "mae": 0.0014557291666666666,
+      "changed": 0,
+      "active": [
+        53833,
+        53834
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "mae": 0.0017135416666666666,
+      "changed": 0,
+      "active": [
+        69443,
+        69442
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "mae": 0.0015338541666666667,
+      "changed": 0,
+      "active": [
+        78875,
+        78875
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "mae": 0.0012369791666666666,
+      "changed": 0,
+      "active": [
+        86750,
+        86750
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "mae": 0.0012825520833333332,
+      "changed": 0,
+      "active": [
+        97889,
+        97889
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "mae": 0.0012903645833333333,
+      "changed": 0,
+      "active": [
+        107710,
+        107710
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "mae": 0.0013541666666666667,
+      "changed": 0,
+      "active": [
+        118482,
+        118482
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "mae": 0.0013229166666666667,
+      "changed": 0,
+      "active": [
+        122722,
+        122721
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "mae": 0.0013880208333333333,
+      "changed": 0,
+      "active": [
+        122378,
+        122378
+      ],
+      "precision": 1,
+      "recall": 1
+    }
+  ],
+  "withoutWave": [
+    {
+      "mae": 0,
+      "changed": 0,
+      "active": [
+        0,
+        0
+      ],
+      "precision": null,
+      "recall": null
+    },
+    {
+      "mae": 0,
+      "changed": 0,
+      "active": [
+        0,
+        0
+      ],
+      "precision": null,
+      "recall": null
+    },
+    {
+      "mae": 0,
+      "changed": 0,
+      "active": [
+        0,
+        0
+      ],
+      "precision": null,
+      "recall": null
+    },
+    {
+      "mae": 0,
+      "changed": 0,
+      "active": [
+        0,
+        0
+      ],
+      "precision": null,
+      "recall": null
+    },
+    {
+      "mae": 0,
+      "changed": 0,
+      "active": [
+        376,
+        376
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "mae": 0,
+      "changed": 0,
+      "active": [
+        1497,
+        1497
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "mae": 0,
+      "changed": 0,
+      "active": [
+        3204,
+        3204
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "mae": 1.3020833333333333e-06,
+      "changed": 0,
+      "active": [
+        4959,
+        4959
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "mae": 1.3020833333333333e-06,
+      "changed": 0,
+      "active": [
+        6666,
+        6666
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "mae": 3.6458333333333336e-05,
+      "changed": 0,
+      "active": [
+        8849,
+        8849
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "mae": 0,
+      "changed": 0,
+      "active": [
+        11629,
+        11629
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    {
+      "mae": 9.114583333333334e-06,
+      "changed": 0,
+      "active": [
+        14449,
+        14449
+      ],
+      "precision": 1,
+      "recall": 1
+    }
+  ]
+}

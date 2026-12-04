@@ -1,0 +1,314 @@
+{
+  "programmable-native-compar-a2b8d-ot---Fractopia-Kaleidoscope": {
+    "1": {
+      "mae": 0,
+      "changed": 0,
+      "active": [
+        0,
+        0
+      ],
+      "precision": null,
+      "recall": null
+    },
+    "30": {
+      "mae": 0.09965234375,
+      "changed": 0,
+      "active": [
+        105724,
+        105738
+      ],
+      "precision": 0.9999905414097083,
+      "recall": 0.9999621706482059
+    },
+    "60": {
+      "mae": 0.7568463541666667,
+      "changed": 0.02511328125,
+      "active": [
+        114787,
+        115037
+      ],
+      "precision": 0.9999912882120797,
+      "recall": 0.9999478428679468
+    },
+    "90": {
+      "mae": 0.06289583333333333,
+      "changed": 0,
+      "active": [
+        83965,
+        83977
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "120": {
+      "mae": 0.66884765625,
+      "changed": 0,
+      "active": [
+        209899,
+        209472
+      ],
+      "precision": 0.9987613090105241,
+      "recall": 0.9995798961197678
+    }
+  },
+  "programmable-native-compar-52c8b-ated-to-the-sherwin-maxawow": {
+    "1": {
+      "mae": 0.00011979166666666666,
+      "changed": 0,
+      "active": [
+        0,
+        0
+      ],
+      "precision": null,
+      "recall": null
+    },
+    "30": {
+      "mae": 0.09481770833333333,
+      "changed": 0.00124609375,
+      "active": [
+        111915,
+        111919
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "60": {
+      "mae": 0.5897447916666667,
+      "changed": 0.008265625,
+      "active": [
+        203091,
+        203113
+      ],
+      "precision": 0.9999753804944581,
+      "recall": 0.999990153264439
+    },
+    "90": {
+      "mae": 1.8489114583333333,
+      "changed": 0.03094921875,
+      "active": [
+        223710,
+        223709
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "120": {
+      "mae": 1.9348854166666667,
+      "changed": 0.019078125,
+      "active": [
+        223616,
+        223622
+      ],
+      "precision": 1,
+      "recall": 1
+    }
+  },
+  "programmable-native-comparison-martin---violet-flash": {
+    "1": {
+      "mae": 0.933984375,
+      "changed": 0.0163671875,
+      "active": [
+        2068,
+        0
+      ],
+      "precision": 0,
+      "recall": null
+    },
+    "30": {
+      "mae": 13.76546875,
+      "changed": 0.49741015625,
+      "active": [
+        28139,
+        0
+      ],
+      "precision": 0,
+      "recall": null
+    },
+    "60": {
+      "mae": 15.1378125,
+      "changed": 0.56008203125,
+      "active": [
+        31467,
+        0
+      ],
+      "precision": 0,
+      "recall": null
+    },
+    "90": {
+      "mae": 11.126319010416667,
+      "changed": 0.35711328125,
+      "active": [
+        22275,
+        0
+      ],
+      "precision": 0,
+      "recall": null
+    },
+    "120": {
+      "mae": 9.456744791666667,
+      "changed": 0.25726953125,
+      "active": [
+        18151,
+        0
+      ],
+      "precision": 0,
+      "recall": null
+    }
+  },
+  "programmable-native-compar-1182b----The-Dark-Side-Of-My-Moon": {
+    "1": {
+      "mae": 0.30968359375,
+      "changed": 0.01928125,
+      "active": [
+        223744,
+        223744
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "30": {
+      "mae": 73.72756380208334,
+      "changed": 1,
+      "active": [
+        223744,
+        223744
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "60": {
+      "mae": 72.86340494791666,
+      "changed": 1,
+      "active": [
+        223744,
+        223744
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "90": {
+      "mae": 75.95829817708334,
+      "changed": 1,
+      "active": [
+        223744,
+        223744
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "120": {
+      "mae": 76.6429609375,
+      "changed": 1,
+      "active": [
+        223744,
+        223744
+      ],
+      "precision": 1,
+      "recall": 1
+    }
+  },
+  "programmable-native-comparison-Esotic-Rozzer---Now-And-Later": {
+    "1": {
+      "mae": 0.3098020833333333,
+      "changed": 0.01928125,
+      "active": [
+        223744,
+        223744
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "30": {
+      "mae": 70.58836979166666,
+      "changed": 1,
+      "active": [
+        223744,
+        223744
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "60": {
+      "mae": 72.75520442708333,
+      "changed": 1,
+      "active": [
+        223744,
+        223744
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "90": {
+      "mae": 75.87203515625,
+      "changed": 1,
+      "active": [
+        223744,
+        223744
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "120": {
+      "mae": 76.59344791666666,
+      "changed": 1,
+      "active": [
+        223744,
+        223744
+      ],
+      "precision": 1,
+      "recall": 1
+    }
+  },
+  "programmable-native-comparison-martin---butterflies": {
+    "1": {
+      "mae": 4.876981770833333,
+      "changed": 0.1859140625,
+      "active": [
+        97180,
+        95985
+      ],
+      "precision": 0.9983432805103931,
+      "recall": 0.9996353596916184
+    },
+    "30": {
+      "mae": 4.913467447916666,
+      "changed": 0.18608984375,
+      "active": [
+        97309,
+        96012
+      ],
+      "precision": 0.9976055657750054,
+      "recall": 0.9989897096196309
+    },
+    "60": {
+      "mae": 4.915045572916667,
+      "changed": 0.18521875,
+      "active": [
+        96151,
+        94968
+      ],
+      "precision": 0.9979407390458758,
+      "recall": 0.9986416477129139
+    },
+    "90": {
+      "mae": 4.872122395833333,
+      "changed": 0.1840078125,
+      "active": [
+        94593,
+        93621
+      ],
+      "precision": 0.9971350945630226,
+      "recall": 0.9976287371423078
+    },
+    "120": {
+      "mae": 4.7868880208333335,
+      "changed": 0.1799765625,
+      "active": [
+        91021,
+        90278
+      ],
+      "precision": 0.9968798409158326,
+      "recall": 0.9968763153813776
+    }
+  }
+}

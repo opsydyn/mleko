@@ -1080,3 +1080,10 @@ it("draws each overlapping shape's outline before the next fill with fixed side 
   expect(ranges[0]).toBe(ranges[2]);
   expect(ranges[1]).toBe(ranges[3]);
 });
+
+it("carries signed infinity through frame registers into the following color equation", () => {
+  const state = { zero: 0, ob_b: 0, ib_b: 0 };
+  compileEquations("ob_b=-1.81535745*log10(zero)+.6;ib_b=1-ob_b;")(state);
+  expect(state.ob_b).toBe(Infinity);
+  expect(state.ib_b).toBe(-Infinity);
+});

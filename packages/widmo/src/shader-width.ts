@@ -245,13 +245,13 @@ export function resolveExpression(
       const op = tokens[index]!;
       const comparison = ["<", ">", "<=", ">=", "==", "!="].includes(op);
       const precedence =
-        op === "*" || op === "/" || op === "%"
+        op === "*" || op === "/"
           ? 4
           : op === "+" || op === "-"
             ? 3
             : op === "==" || op === "!="
               ? 1
-              : comparison
+              : comparison || op === "%"
                 ? 2
                 : 0;
       if (precedence < minimum) break;
@@ -267,6 +267,13 @@ export function resolveExpression(
       const integer = Boolean(left.integer && right.integer);
       let a = integer ? left.code : truncate(left, width);
       let b = integer ? right.code : truncate(right, width);
+      // projectM emits scalar integer remainder after parsing sums on either side.
+      if (op === "%" && width === 1) {
+        const dividend = left.integer ? left.code : "i32(" + a + ")";
+        const divisor = right.integer ? right.code : "i32(" + b + ")";
+        left = { code: "((" + dividend + ") % (" + divisor + "))", width, integer: true };
+        continue;
+      }
       if (comparison && width > 1) {
         if (left.width === 1) a = "vec" + width + "f(" + a + ")";
         if (right.width === 1) b = "vec" + width + "f(" + b + ")";

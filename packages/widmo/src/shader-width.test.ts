@@ -56,3 +56,9 @@ it("keeps the first grouped scalar in projectM vector multiplication", () => {
     "Expected closing shader parenthesis",
   );
 });
+
+it("evaluates additions on either side of native scalar shader remainder before truncation", () => {
+  const { body } = translateShader("shader_body {int n=1;ret=float3(1+n%2,n%2-.5,1+(n%2));}");
+  expect(body).toContain("(i32(1) + m_n) % (i32(2))");
+  expect(body).toContain("(m_n) % (i32(f32(i32(2)) - .5))");
+});
