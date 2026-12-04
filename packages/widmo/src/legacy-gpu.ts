@@ -177,6 +177,10 @@ export function imageStage(
     vertices: kind === "warp" ? 32 * 24 * 6 : grid ? compositeGridVertices : 3,
     code:
       bindings +
+      (body.includes("roundedRgb(")
+        ? `fn roundedRgb(v:vec3f)->vec3f{return select(v,vec3f(0.),bitcast<vec3u>(v)==vec3u(0x80000000u));}
+           fn roundedScalar(v:f32)->f32{return select(v,0.,bitcast<u32>(v)==0x80000000u);}`
+        : "") +
       (body.includes("packedMatrix2(")
         ? "fn packedMatrix2(v:vec4f)->mat2x2f{return transpose(mat2x2f(v.xy,v.zw));}"
         : "") +

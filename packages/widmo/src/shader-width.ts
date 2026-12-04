@@ -7,6 +7,7 @@ interface Value {
   readonly matrix?: boolean;
   readonly integer?: boolean;
   readonly groupedConstructor?: boolean;
+  readonly operation?: string;
 }
 
 export function truncate(value: Value, width: number): string {
@@ -266,12 +267,25 @@ export function resolveExpression(
         if (left.width === 1) a = "vec" + width + "f(" + a + ")";
         if (right.width === 1) b = "vec" + width + "f(" + b + ")";
       }
+      // The native RGB sum and scalar product each round before subtraction.
+      // Metal can reassociate both expressions unless each result is observed.
+      if (
+        op === "-" &&
+        left.width === 3 &&
+        left.operation === "+" &&
+        right.width === 1 &&
+        right.operation === "*" &&
+        !right.integer
+      ) {
+        a = "roundedRgb(" + a + ")";
+        b = "roundedScalar(" + b + ")";
+      }
       const code = a + " " + op + " " + b;
       if (comparison) {
         const zero = width === 1 ? "0.0" : "vec" + width + "f(0.0)";
         const one = width === 1 ? "1.0" : "vec" + width + "f(1.0)";
         left = { code: "select(" + zero + "," + one + "," + code + ")", width };
-      } else left = { code, width, integer };
+      } else left = { code, width, integer, operation: op };
     }
     return regrouped ? { ...left, code: "( " + left.code + " )" } : left;
   }
