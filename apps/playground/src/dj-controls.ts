@@ -105,7 +105,7 @@ const Desk = Schema.Struct({
   cueMix: Schema.Number,
   cueLevel: Schema.Number,
   /** The desk's arrangement and the size of its unit in pixels, from the space it is given. */
-  layout: Schema.Literals(["Wide", "Square", "Tall"]),
+  layout: Schema.Literals(["Wide", "Square", "Tall", "Low"]),
   unit: Schema.Number,
   masterLeft: Schema.optionalKey(Schema.Number),
   masterRight: Schema.optionalKey(Schema.Number),
@@ -148,6 +148,7 @@ const travel = {
   Wide: { tempo: 17, level: 19, crossfader: 17 },
   Square: { tempo: 21, level: 19, crossfader: 44 },
   Tall: { tempo: 21, level: 19, crossfader: 44 },
+  Low: { tempo: 17, level: 19, crossfader: 22 },
 } as const;
 const faderLength = (
   desk: Pick<DjDeskProps, "layout" | "unit">,

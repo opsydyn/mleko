@@ -569,37 +569,37 @@
   gap: 0.3em 1em;
 }
 /* The decks' cards say which is which, so the console's own headings give way. */
-:is([data-layout="Tall"], [data-layout="Square"]) .dj-console .dj-heading,
-:is([data-layout="Tall"], [data-layout="Square"]) .dj-filename,
-:is([data-layout="Tall"], [data-layout="Square"]) .dj-audience {
+:is([data-layout="Tall"], [data-layout="Square"], [data-layout="Low"]) .dj-console .dj-heading,
+:is([data-layout="Tall"], [data-layout="Square"], [data-layout="Low"]) .dj-filename,
+:is([data-layout="Tall"], [data-layout="Square"], [data-layout="Low"]) .dj-audience {
   display: none;
 }
-:is([data-layout="Tall"], [data-layout="Square"]) .dj-summary {
+:is([data-layout="Tall"], [data-layout="Square"], [data-layout="Low"]) .dj-summary {
   padding: 0.6em 0.7em;
 }
-:is([data-layout="Tall"], [data-layout="Square"]) .dj-track-name {
+:is([data-layout="Tall"], [data-layout="Square"], [data-layout="Low"]) .dj-track-name {
   margin-top: 0.25em;
   font-size: 1.45em;
 }
-:is([data-layout="Tall"], [data-layout="Square"]) .dj-wave {
+:is([data-layout="Tall"], [data-layout="Square"], [data-layout="Low"]) .dj-wave {
   flex: none;
   margin-top: 0.4em;
 }
-:is([data-layout="Tall"], [data-layout="Square"]) .dj-wave [role="slider"] {
+:is([data-layout="Tall"], [data-layout="Square"], [data-layout="Low"]) .dj-wave [role="slider"] {
   flex: none;
   height: 2.2em;
 }
-:is([data-layout="Tall"], [data-layout="Square"]) .dj-facts {
+:is([data-layout="Tall"], [data-layout="Square"], [data-layout="Low"]) .dj-facts {
   gap: 0.8em;
   margin: 0.4em 0;
 }
-:is([data-layout="Tall"], [data-layout="Square"]) .dj-facts dd {
+:is([data-layout="Tall"], [data-layout="Square"], [data-layout="Low"]) .dj-facts dd {
   font-size: 1.2em;
 }
-:is([data-layout="Tall"], [data-layout="Square"]) .dj-preset {
+:is([data-layout="Tall"], [data-layout="Square"], [data-layout="Low"]) .dj-preset {
   padding-top: 0.4em;
 }
-:is([data-layout="Tall"], [data-layout="Square"]) .dj-console .dj-card {
+:is([data-layout="Tall"], [data-layout="Square"], [data-layout="Low"]) .dj-console .dj-card {
   padding: 0.6em 0.7em;
 }
 :is([data-layout="Tall"], [data-layout="Square"]) .dj-deck-tools {
@@ -645,7 +645,7 @@
 :is([data-layout="Tall"], [data-layout="Square"]) .dj-pfl {
   grid-area: pfl;
 }
-:is([data-layout="Tall"], [data-layout="Square"]) .dj-transport-actions {
+:is([data-layout="Tall"], [data-layout="Square"], [data-layout="Low"]) .dj-transport-actions {
   gap: 0.35em;
   padding-top: 0.5em;
 }
@@ -677,6 +677,74 @@
 }
 [data-layout="Tall"] .dj-nudges {
   grid-template-columns: repeat(2, calc(4.6 * var(--u)));
+}
+/*
+ * The low desk, for a short, wide space such as a phone on its side: the wide desk's
+ * arrangement, with each track's card folded into two columns and larger type.
+ */
+.dj-desk[data-layout="Low"] {
+  font-size: calc(2.4 * var(--u));
+  grid-template-rows: minmax(0, 24fr) minmax(0, 43fr) auto;
+}
+[data-layout="Low"] .dj-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+  grid-template-areas:
+    "heading heading"
+    "name wave"
+    "facts wave"
+    "preset preset";
+  column-gap: 1em;
+}
+[data-layout="Low"] .dj-summary > .dj-heading {
+  grid-area: heading;
+}
+[data-layout="Low"] .dj-track-name {
+  grid-area: name;
+}
+[data-layout="Low"] .dj-wave {
+  grid-area: wave;
+  margin-top: 0.3em;
+  align-self: start;
+}
+/* The narrow waveform has room for the position and the length, not the zero they start from. */
+[data-layout="Low"] .dj-clock > span:first-child {
+  display: none;
+}
+[data-layout="Low"] .dj-facts {
+  grid-area: facts;
+  margin: 0.2em 0 0;
+}
+[data-layout="Low"] .dj-preset {
+  grid-area: preset;
+  align-self: end;
+}
+[data-layout="Low"] .dj-deck-tools {
+  grid-template-columns: auto auto minmax(0, 1fr);
+  padding: 0 0 0.4em;
+}
+[data-layout="Low"] .dj-jog {
+  width: calc(26 * var(--u));
+}
+.dj-desk[data-layout="Low"][data-platter="Turntable"] .dj-jog {
+  width: calc(30 * var(--u));
+}
+[data-layout="Low"] .dj-tempo > [role="slider"],
+[data-layout="Low"] .dj-level > [role="slider"] {
+  width: calc(5.5 * var(--u));
+}
+[data-layout="Low"] .dj-cues {
+  max-width: calc(30 * var(--u));
+}
+[data-layout="Low"] .dj-mix-strips {
+  margin: 0 0 0.3em;
+}
+[data-layout="Low"] .dj-knob {
+  width: calc(4.6 * var(--u));
+}
+[data-layout="Low"] .dj-nudges {
+  grid-template-columns: repeat(2, calc(4 * var(--u)));
 }
 .dj-master {
   display: flex;

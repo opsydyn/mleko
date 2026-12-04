@@ -1,33 +1,43 @@
 import { expect, it } from "vitest";
 import fc from "fast-check";
-import { deskDesign, fitDesk } from "./dj-layout";
+import { comfortableType, deskDesign, fitDesk, worthSwitching } from "./dj-layout";
 
-it("lays a landscape space out wide, a squarish one square and a portrait one tall", () => {
+it("lays a landscape space out wide, a squarish one square, a portrait one tall and a short one low", () => {
   // The desk's share of a laptop, a short laptop, a 4:3 tablet and a phone on its side.
   expect(fitDesk(1416, 780).layout).toBe("Wide");
   expect(fitDesk(1256, 605).layout).toBe("Wide");
   expect(fitDesk(1000, 650).layout).toBe("Wide");
-  expect(fitDesk(828, 290).layout).toBe("Wide");
   // A square window and a tablet held upright.
   expect(fitDesk(684, 620).layout).toBe("Square");
   expect(fitDesk(752, 940).layout).toBe("Square");
+  // A phone on its side, and a small landscape window.
+  expect(fitDesk(828, 310).layout).toBe("Low");
+  expect(fitDesk(900, 500).layout).toBe("Low");
   // A phone held upright.
   expect(fitDesk(374, 750).layout).toBe("Tall");
   expect(fitDesk(414, 800).layout).toBe("Tall");
 });
 
-it("chooses the arrangement with the largest type, unless a preferred one is nearly as large", () => {
+it("folds to the low desk only when no full arrangement reads comfortably", () => {
   fc.assert(
     fc.property(
-      fc.integer({ min: 300, max: 4000 }),
-      fc.integer({ min: 300, max: 4000 }),
+      fc.integer({ min: 200, max: 4000 }),
+      fc.integer({ min: 200, max: 4000 }),
       (w, h) => {
         const type = (layout: keyof typeof deskDesign) =>
           deskDesign[layout].type *
           Math.min(w / deskDesign[layout].width, h / deskDesign[layout].height);
-        const chosen = type(fitDesk(w, h).layout);
-        for (const layout of ["Wide", "Square", "Tall"] as const)
-          expect(chosen * 1.12 ** 2).toBeGreaterThanOrEqual(type(layout) - 1e-9);
+        const chosen = fitDesk(w, h).layout;
+        const full = ["Wide", "Square", "Tall"] as const;
+        const best = Math.max(...full.map(type));
+        if (chosen === "Low") {
+          expect(best).toBeLessThan(comfortableType * worthSwitching);
+          expect(type("Low")).toBeGreaterThan(best / worthSwitching ** 2);
+        } else {
+          // No full arrangement is passed over for one only a little larger, twice at most.
+          expect(type(chosen) * worthSwitching ** 2).toBeGreaterThanOrEqual(best - 1e-9);
+          expect(type(chosen) >= comfortableType || type("Low") <= type(chosen)).toBe(true);
+        }
       },
     ),
   );
@@ -58,6 +68,7 @@ it("grows in proportion with its space", () => {
   expect(fitDesk(900, 1800)).toEqual({ layout: "Tall", unit: 10 });
   // Height binds a wide desk on a very wide screen, and width a tall one on a very tall screen.
   expect(fitDesk(4000, 880)).toEqual({ layout: "Wide", unit: 10 });
+  expect(fitDesk(1000, 380)).toEqual({ layout: "Low", unit: 5 });
   expect(fitDesk(450, 4000)).toEqual({ layout: "Tall", unit: 5 });
 });
 
