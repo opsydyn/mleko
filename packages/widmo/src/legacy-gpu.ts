@@ -63,7 +63,9 @@ let warped=fma(vec2f(data[offset+8u]),wave,base);
 let co=data[offset+9u];let si=data[offset+10u];
 let delta=vec2f(data[offset+11u],data[offset+12u]);
 let rotated=fma(vec2f(warped.x),vec2f(co,si),warped.y*vec2f(-si,co));
-let transformed=fma(rotated+((center-.5)-delta),vec2f(data[35],data[36]),vec2f(data[37],data[38]));
+let inverseAspect=vec2f(data[35],data[36]);
+let translatedBias=fma(-delta,inverseAspect,vec2f(data[37],data[38]));
+let transformed=fma(rotated+(center-.5),inverseAspect,translatedBias);
 return ${polar ? "WarpVertex" : "V"}(vec4f(${inverted ? "uv*vec2f(2,2)-vec2f(1,1)" : "uv*vec2f(2,-2)+vec2f(-1,1)"},0,1),transformed,(position*.5+.5)+.5/params.xy${polar ? ",warpPolar(uv,index)" : ""});}`;
 const meshStorage = warpVertexStart + 33 * 25 * warpVertexStride;
 export function imageStage(

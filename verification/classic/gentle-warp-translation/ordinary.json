@@ -1,0 +1,1970 @@
+{
+  "1": {
+    "before": {
+      "incoming": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "warpRaw": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "wave": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "border": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      }
+    },
+    "after": {
+      "incoming": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "warpRaw": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "wave": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "border": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      }
+    }
+  },
+  "2": {
+    "before": {
+      "incoming": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "oldblur1": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "warpRaw": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "wave": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "border": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      }
+    },
+    "after": {
+      "incoming": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "oldblur1": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "warpRaw": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "wave": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "border": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      }
+    }
+  },
+  "3": {
+    "before": {
+      "incoming": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "oldblur1": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "warpRaw": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "wave": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "border": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      }
+    },
+    "after": {
+      "incoming": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "oldblur1": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "warpRaw": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "wave": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "border": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      }
+    }
+  },
+  "4": {
+    "before": {
+      "incoming": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "oldblur1": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "warpRaw": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "wave": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "border": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      }
+    },
+    "after": {
+      "incoming": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "oldblur1": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "warpRaw": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "wave": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "border": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      }
+    }
+  },
+  "5": {
+    "before": {
+      "incoming": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "oldblur1": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "warpRaw": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "wave": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "border": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      }
+    },
+    "after": {
+      "incoming": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "oldblur1": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "warpRaw": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "wave": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "border": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      }
+    }
+  },
+  "6": {
+    "before": {
+      "incoming": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "oldblur1": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "warpRaw": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "wave": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "border": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      }
+    },
+    "after": {
+      "incoming": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "oldblur1": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "warpRaw": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "wave": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "border": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      }
+    }
+  },
+  "7": {
+    "before": {
+      "incoming": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "oldblur1": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "warpRaw": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "wave": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "border": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      }
+    },
+    "after": {
+      "incoming": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "oldblur1": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "warpRaw": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "wave": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "border": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      }
+    }
+  },
+  "8": {
+    "before": {
+      "incoming": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "oldblur1": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "warpRaw": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "wave": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "border": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      }
+    },
+    "after": {
+      "incoming": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "oldblur1": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "warpRaw": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "wave": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "border": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      }
+    }
+  },
+  "9": {
+    "before": {
+      "incoming": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "oldblur1": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "warpRaw": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "wave": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "border": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      }
+    },
+    "after": {
+      "incoming": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "oldblur1": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "warpRaw": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "wave": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "border": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      }
+    }
+  },
+  "10": {
+    "before": {
+      "incoming": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "oldblur1": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "warpRaw": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "wave": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "border": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      }
+    },
+    "after": {
+      "incoming": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "oldblur1": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "warpRaw": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "wave": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "border": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      }
+    }
+  },
+  "11": {
+    "before": {
+      "incoming": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "oldblur1": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "warpRaw": {
+        "mae": 4.296875e-05,
+        "changed": 10,
+        "out": 0,
+        "peak": 2
+      },
+      "wave": {
+        "mae": 4.296875e-05,
+        "changed": 10,
+        "out": 0,
+        "peak": 2
+      },
+      "border": {
+        "mae": 4.296875e-05,
+        "changed": 10,
+        "out": 0,
+        "peak": 2
+      }
+    },
+    "after": {
+      "incoming": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "oldblur1": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "warpRaw": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "wave": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "border": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      }
+    }
+  },
+  "12": {
+    "before": {
+      "incoming": {
+        "mae": 4.296875e-05,
+        "changed": 10,
+        "out": 0,
+        "peak": 2
+      },
+      "oldblur1": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "warpRaw": {
+        "mae": 0.0001015625,
+        "changed": 26,
+        "out": 0,
+        "peak": 1
+      },
+      "wave": {
+        "mae": 0.0001015625,
+        "changed": 26,
+        "out": 0,
+        "peak": 1
+      },
+      "border": {
+        "mae": 0.0001015625,
+        "changed": 26,
+        "out": 0,
+        "peak": 1
+      }
+    },
+    "after": {
+      "incoming": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "oldblur1": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "warpRaw": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "wave": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "border": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      }
+    }
+  },
+  "13": {
+    "before": {
+      "incoming": {
+        "mae": 0.0001015625,
+        "changed": 26,
+        "out": 0,
+        "peak": 1
+      },
+      "oldblur1": {
+        "mae": 0.0001875,
+        "changed": 3,
+        "out": 0,
+        "peak": 1
+      },
+      "warpRaw": {
+        "mae": 0.0004921875,
+        "changed": 60,
+        "out": 2,
+        "peak": 27
+      },
+      "wave": {
+        "mae": 0.0004921875,
+        "changed": 60,
+        "out": 2,
+        "peak": 27
+      },
+      "border": {
+        "mae": 0.0004921875,
+        "changed": 60,
+        "out": 2,
+        "peak": 27
+      }
+    },
+    "after": {
+      "incoming": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "oldblur1": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "warpRaw": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "wave": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "border": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      }
+    }
+  },
+  "14": {
+    "before": {
+      "incoming": {
+        "mae": 0.0004921875,
+        "changed": 60,
+        "out": 2,
+        "peak": 27
+      },
+      "oldblur1": {
+        "mae": 0.000625,
+        "changed": 10,
+        "out": 0,
+        "peak": 1
+      },
+      "warpRaw": {
+        "mae": 0.00160546875,
+        "changed": 206,
+        "out": 1,
+        "peak": 22
+      },
+      "wave": {
+        "mae": 0.00160546875,
+        "changed": 206,
+        "out": 1,
+        "peak": 22
+      },
+      "border": {
+        "mae": 0.00160546875,
+        "changed": 206,
+        "out": 1,
+        "peak": 22
+      }
+    },
+    "after": {
+      "incoming": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "oldblur1": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "warpRaw": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "wave": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "border": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      }
+    }
+  },
+  "15": {
+    "before": {
+      "incoming": {
+        "mae": 0.00160546875,
+        "changed": 206,
+        "out": 1,
+        "peak": 22
+      },
+      "oldblur1": {
+        "mae": 0.000875,
+        "changed": 14,
+        "out": 0,
+        "peak": 1
+      },
+      "warpRaw": {
+        "mae": 0.0041484375,
+        "changed": 355,
+        "out": 12,
+        "peak": 56
+      },
+      "wave": {
+        "mae": 0.0041484375,
+        "changed": 355,
+        "out": 12,
+        "peak": 56
+      },
+      "border": {
+        "mae": 0.0041484375,
+        "changed": 355,
+        "out": 12,
+        "peak": 56
+      }
+    },
+    "after": {
+      "incoming": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "oldblur1": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "warpRaw": {
+        "mae": 3.90625e-06,
+        "changed": 1,
+        "out": 0,
+        "peak": 1
+      },
+      "wave": {
+        "mae": 3.90625e-06,
+        "changed": 1,
+        "out": 0,
+        "peak": 1
+      },
+      "border": {
+        "mae": 3.90625e-06,
+        "changed": 1,
+        "out": 0,
+        "peak": 1
+      }
+    }
+  },
+  "16": {
+    "before": {
+      "incoming": {
+        "mae": 0.0041484375,
+        "changed": 355,
+        "out": 12,
+        "peak": 56
+      },
+      "oldblur1": {
+        "mae": 0.002125,
+        "changed": 33,
+        "out": 0,
+        "peak": 2
+      },
+      "warpRaw": {
+        "mae": 0.00821875,
+        "changed": 776,
+        "out": 20,
+        "peak": 49
+      },
+      "wave": {
+        "mae": 0.00821875,
+        "changed": 776,
+        "out": 20,
+        "peak": 49
+      },
+      "border": {
+        "mae": 0.00821875,
+        "changed": 776,
+        "out": 20,
+        "peak": 49
+      }
+    },
+    "after": {
+      "incoming": {
+        "mae": 3.90625e-06,
+        "changed": 1,
+        "out": 0,
+        "peak": 1
+      },
+      "oldblur1": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "warpRaw": {
+        "mae": 7.8125e-06,
+        "changed": 2,
+        "out": 0,
+        "peak": 1
+      },
+      "wave": {
+        "mae": 7.8125e-06,
+        "changed": 2,
+        "out": 0,
+        "peak": 1
+      },
+      "border": {
+        "mae": 7.8125e-06,
+        "changed": 2,
+        "out": 0,
+        "peak": 1
+      }
+    }
+  },
+  "17": {
+    "before": {
+      "incoming": {
+        "mae": 0.00821875,
+        "changed": 776,
+        "out": 20,
+        "peak": 49
+      },
+      "oldblur1": {
+        "mae": 0.0044375,
+        "changed": 68,
+        "out": 0,
+        "peak": 2
+      },
+      "warpRaw": {
+        "mae": 0.01564453125,
+        "changed": 1352,
+        "out": 33,
+        "peak": 41
+      },
+      "wave": {
+        "mae": 0.01564453125,
+        "changed": 1352,
+        "out": 33,
+        "peak": 41
+      },
+      "border": {
+        "mae": 0.01564453125,
+        "changed": 1352,
+        "out": 33,
+        "peak": 41
+      }
+    },
+    "after": {
+      "incoming": {
+        "mae": 7.8125e-06,
+        "changed": 2,
+        "out": 0,
+        "peak": 1
+      },
+      "oldblur1": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "warpRaw": {
+        "mae": 1.171875e-05,
+        "changed": 3,
+        "out": 0,
+        "peak": 1
+      },
+      "wave": {
+        "mae": 1.171875e-05,
+        "changed": 3,
+        "out": 0,
+        "peak": 1
+      },
+      "border": {
+        "mae": 1.171875e-05,
+        "changed": 3,
+        "out": 0,
+        "peak": 1
+      }
+    }
+  },
+  "18": {
+    "before": {
+      "incoming": {
+        "mae": 0.01564453125,
+        "changed": 1352,
+        "out": 33,
+        "peak": 41
+      },
+      "oldblur1": {
+        "mae": 0.0084375,
+        "changed": 88,
+        "out": 0,
+        "peak": 8
+      },
+      "warpRaw": {
+        "mae": 0.0262734375,
+        "changed": 2038,
+        "out": 50,
+        "peak": 57
+      },
+      "wave": {
+        "mae": 0.0262734375,
+        "changed": 2038,
+        "out": 50,
+        "peak": 57
+      },
+      "border": {
+        "mae": 0.0262734375,
+        "changed": 2038,
+        "out": 50,
+        "peak": 57
+      }
+    },
+    "after": {
+      "incoming": {
+        "mae": 1.171875e-05,
+        "changed": 3,
+        "out": 0,
+        "peak": 1
+      },
+      "oldblur1": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "warpRaw": {
+        "mae": 1.171875e-05,
+        "changed": 3,
+        "out": 0,
+        "peak": 1
+      },
+      "wave": {
+        "mae": 1.171875e-05,
+        "changed": 3,
+        "out": 0,
+        "peak": 1
+      },
+      "border": {
+        "mae": 1.171875e-05,
+        "changed": 3,
+        "out": 0,
+        "peak": 1
+      }
+    }
+  },
+  "19": {
+    "before": {
+      "incoming": {
+        "mae": 0.0262734375,
+        "changed": 2038,
+        "out": 50,
+        "peak": 57
+      },
+      "oldblur1": {
+        "mae": 0.0146875,
+        "changed": 163,
+        "out": 0,
+        "peak": 6
+      },
+      "warpRaw": {
+        "mae": 0.04066015625,
+        "changed": 2915,
+        "out": 81,
+        "peak": 78
+      },
+      "wave": {
+        "mae": 0.04066015625,
+        "changed": 2915,
+        "out": 81,
+        "peak": 78
+      },
+      "border": {
+        "mae": 0.04066015625,
+        "changed": 2915,
+        "out": 81,
+        "peak": 78
+      }
+    },
+    "after": {
+      "incoming": {
+        "mae": 1.171875e-05,
+        "changed": 3,
+        "out": 0,
+        "peak": 1
+      },
+      "oldblur1": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "warpRaw": {
+        "mae": 1.171875e-05,
+        "changed": 3,
+        "out": 0,
+        "peak": 1
+      },
+      "wave": {
+        "mae": 1.171875e-05,
+        "changed": 3,
+        "out": 0,
+        "peak": 1
+      },
+      "border": {
+        "mae": 1.171875e-05,
+        "changed": 3,
+        "out": 0,
+        "peak": 1
+      }
+    }
+  },
+  "20": {
+    "before": {
+      "incoming": {
+        "mae": 0.04066015625,
+        "changed": 2915,
+        "out": 81,
+        "peak": 78
+      },
+      "oldblur1": {
+        "mae": 0.024625,
+        "changed": 236,
+        "out": 2,
+        "peak": 19
+      },
+      "warpRaw": {
+        "mae": 0.08125390625,
+        "changed": 4459,
+        "out": 254,
+        "peak": 76
+      },
+      "wave": {
+        "mae": 0.08125390625,
+        "changed": 4459,
+        "out": 254,
+        "peak": 76
+      },
+      "border": {
+        "mae": 0.08125390625,
+        "changed": 4459,
+        "out": 254,
+        "peak": 76
+      }
+    },
+    "after": {
+      "incoming": {
+        "mae": 1.171875e-05,
+        "changed": 3,
+        "out": 0,
+        "peak": 1
+      },
+      "oldblur1": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "warpRaw": {
+        "mae": 1.171875e-05,
+        "changed": 3,
+        "out": 0,
+        "peak": 1
+      },
+      "wave": {
+        "mae": 1.171875e-05,
+        "changed": 3,
+        "out": 0,
+        "peak": 1
+      },
+      "border": {
+        "mae": 1.171875e-05,
+        "changed": 3,
+        "out": 0,
+        "peak": 1
+      }
+    }
+  },
+  "21": {
+    "before": {
+      "incoming": {
+        "mae": 0.08125390625,
+        "changed": 4459,
+        "out": 254,
+        "peak": 76
+      },
+      "oldblur1": {
+        "mae": 0.0453125,
+        "changed": 388,
+        "out": 2,
+        "peak": 20
+      },
+      "warpRaw": {
+        "mae": 0.12785546875,
+        "changed": 6967,
+        "out": 400,
+        "peak": 110
+      },
+      "wave": {
+        "mae": 0.12785546875,
+        "changed": 6967,
+        "out": 400,
+        "peak": 110
+      },
+      "border": {
+        "mae": 0.12785546875,
+        "changed": 6967,
+        "out": 400,
+        "peak": 110
+      }
+    },
+    "after": {
+      "incoming": {
+        "mae": 1.171875e-05,
+        "changed": 3,
+        "out": 0,
+        "peak": 1
+      },
+      "oldblur1": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "warpRaw": {
+        "mae": 7.8125e-06,
+        "changed": 2,
+        "out": 0,
+        "peak": 1
+      },
+      "wave": {
+        "mae": 7.8125e-06,
+        "changed": 2,
+        "out": 0,
+        "peak": 1
+      },
+      "border": {
+        "mae": 7.8125e-06,
+        "changed": 2,
+        "out": 0,
+        "peak": 1
+      }
+    }
+  },
+  "22": {
+    "before": {
+      "incoming": {
+        "mae": 0.12785546875,
+        "changed": 6967,
+        "out": 400,
+        "peak": 110
+      },
+      "oldblur1": {
+        "mae": 0.06975,
+        "changed": 558,
+        "out": 5,
+        "peak": 26
+      },
+      "warpRaw": {
+        "mae": 0.19973046875,
+        "changed": 9896,
+        "out": 668,
+        "peak": 121
+      },
+      "wave": {
+        "mae": 0.19973046875,
+        "changed": 9896,
+        "out": 668,
+        "peak": 121
+      },
+      "border": {
+        "mae": 0.19973046875,
+        "changed": 9896,
+        "out": 668,
+        "peak": 121
+      }
+    },
+    "after": {
+      "incoming": {
+        "mae": 7.8125e-06,
+        "changed": 2,
+        "out": 0,
+        "peak": 1
+      },
+      "oldblur1": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "warpRaw": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "wave": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "border": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      }
+    }
+  },
+  "23": {
+    "before": {
+      "incoming": {
+        "mae": 0.19973046875,
+        "changed": 9896,
+        "out": 668,
+        "peak": 121
+      },
+      "oldblur1": {
+        "mae": 0.1128125,
+        "changed": 825,
+        "out": 8,
+        "peak": 22
+      },
+      "warpRaw": {
+        "mae": 0.33764453125,
+        "changed": 13680,
+        "out": 1263,
+        "peak": 120
+      },
+      "wave": {
+        "mae": 0.33764453125,
+        "changed": 13680,
+        "out": 1263,
+        "peak": 120
+      },
+      "border": {
+        "mae": 0.33764453125,
+        "changed": 13680,
+        "out": 1263,
+        "peak": 120
+      }
+    },
+    "after": {
+      "incoming": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "oldblur1": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "warpRaw": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "wave": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "border": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      }
+    }
+  },
+  "24": {
+    "before": {
+      "incoming": {
+        "mae": 0.33764453125,
+        "changed": 13680,
+        "out": 1263,
+        "peak": 120
+      },
+      "oldblur1": {
+        "mae": 0.1645625,
+        "changed": 1072,
+        "out": 5,
+        "peak": 30
+      },
+      "warpRaw": {
+        "mae": 0.44437890625,
+        "changed": 18452,
+        "out": 1674,
+        "peak": 117
+      },
+      "wave": {
+        "mae": 0.44437890625,
+        "changed": 18452,
+        "out": 1674,
+        "peak": 117
+      },
+      "border": {
+        "mae": 0.44437890625,
+        "changed": 18452,
+        "out": 1674,
+        "peak": 117
+      }
+    },
+    "after": {
+      "incoming": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "oldblur1": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "warpRaw": {
+        "mae": 7.8125e-06,
+        "changed": 2,
+        "out": 0,
+        "peak": 1
+      },
+      "wave": {
+        "mae": 7.8125e-06,
+        "changed": 2,
+        "out": 0,
+        "peak": 1
+      },
+      "border": {
+        "mae": 7.8125e-06,
+        "changed": 2,
+        "out": 0,
+        "peak": 1
+      }
+    }
+  },
+  "25": {
+    "before": {
+      "incoming": {
+        "mae": 0.44437890625,
+        "changed": 18452,
+        "out": 1674,
+        "peak": 117
+      },
+      "oldblur1": {
+        "mae": 0.2260625,
+        "changed": 1347,
+        "out": 22,
+        "peak": 32
+      },
+      "warpRaw": {
+        "mae": 0.6097265625,
+        "changed": 22963,
+        "out": 2385,
+        "peak": 145
+      },
+      "wave": {
+        "mae": 0.6097265625,
+        "changed": 22963,
+        "out": 2385,
+        "peak": 145
+      },
+      "border": {
+        "mae": 0.6097265625,
+        "changed": 22963,
+        "out": 2385,
+        "peak": 145
+      }
+    },
+    "after": {
+      "incoming": {
+        "mae": 7.8125e-06,
+        "changed": 2,
+        "out": 0,
+        "peak": 1
+      },
+      "oldblur1": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "warpRaw": {
+        "mae": 7.8125e-06,
+        "changed": 2,
+        "out": 0,
+        "peak": 1
+      },
+      "wave": {
+        "mae": 7.8125e-06,
+        "changed": 2,
+        "out": 0,
+        "peak": 1
+      },
+      "border": {
+        "mae": 7.8125e-06,
+        "changed": 2,
+        "out": 0,
+        "peak": 1
+      }
+    }
+  },
+  "26": {
+    "before": {
+      "incoming": {
+        "mae": 0.6097265625,
+        "changed": 22963,
+        "out": 2385,
+        "peak": 145
+      },
+      "oldblur1": {
+        "mae": 0.324,
+        "changed": 1655,
+        "out": 36,
+        "peak": 48
+      },
+      "warpRaw": {
+        "mae": 0.8213828125,
+        "changed": 28280,
+        "out": 3365,
+        "peak": 152
+      },
+      "wave": {
+        "mae": 0.8213828125,
+        "changed": 28280,
+        "out": 3365,
+        "peak": 152
+      },
+      "border": {
+        "mae": 0.8213828125,
+        "changed": 28280,
+        "out": 3365,
+        "peak": 152
+      }
+    },
+    "after": {
+      "incoming": {
+        "mae": 7.8125e-06,
+        "changed": 2,
+        "out": 0,
+        "peak": 1
+      },
+      "oldblur1": {
+        "mae": 0.000125,
+        "changed": 2,
+        "out": 0,
+        "peak": 1
+      },
+      "warpRaw": {
+        "mae": 4.6875e-05,
+        "changed": 12,
+        "out": 0,
+        "peak": 1
+      },
+      "wave": {
+        "mae": 4.6875e-05,
+        "changed": 12,
+        "out": 0,
+        "peak": 1
+      },
+      "border": {
+        "mae": 4.6875e-05,
+        "changed": 12,
+        "out": 0,
+        "peak": 1
+      }
+    }
+  },
+  "27": {
+    "before": {
+      "incoming": {
+        "mae": 0.8213828125,
+        "changed": 28280,
+        "out": 3365,
+        "peak": 152
+      },
+      "oldblur1": {
+        "mae": 0.4495625,
+        "changed": 2094,
+        "out": 62,
+        "peak": 49
+      },
+      "warpRaw": {
+        "mae": 1.037171875,
+        "changed": 33832,
+        "out": 4373,
+        "peak": 166
+      },
+      "wave": {
+        "mae": 1.037171875,
+        "changed": 33832,
+        "out": 4373,
+        "peak": 166
+      },
+      "border": {
+        "mae": 1.037171875,
+        "changed": 33832,
+        "out": 4373,
+        "peak": 166
+      }
+    },
+    "after": {
+      "incoming": {
+        "mae": 4.6875e-05,
+        "changed": 12,
+        "out": 0,
+        "peak": 1
+      },
+      "oldblur1": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "warpRaw": {
+        "mae": 3.90625e-05,
+        "changed": 10,
+        "out": 0,
+        "peak": 1
+      },
+      "wave": {
+        "mae": 3.90625e-05,
+        "changed": 10,
+        "out": 0,
+        "peak": 1
+      },
+      "border": {
+        "mae": 3.90625e-05,
+        "changed": 10,
+        "out": 0,
+        "peak": 1
+      }
+    }
+  },
+  "28": {
+    "before": {
+      "incoming": {
+        "mae": 1.037171875,
+        "changed": 33832,
+        "out": 4373,
+        "peak": 166
+      },
+      "oldblur1": {
+        "mae": 0.588625,
+        "changed": 2424,
+        "out": 90,
+        "peak": 71
+      },
+      "warpRaw": {
+        "mae": 1.2994375,
+        "changed": 40476,
+        "out": 5298,
+        "peak": 177
+      },
+      "wave": {
+        "mae": 1.2994375,
+        "changed": 40476,
+        "out": 5298,
+        "peak": 177
+      },
+      "border": {
+        "mae": 1.2994375,
+        "changed": 40476,
+        "out": 5298,
+        "peak": 177
+      }
+    },
+    "after": {
+      "incoming": {
+        "mae": 3.90625e-05,
+        "changed": 10,
+        "out": 0,
+        "peak": 1
+      },
+      "oldblur1": {
+        "mae": 0,
+        "changed": 0,
+        "out": 0,
+        "peak": 0
+      },
+      "warpRaw": {
+        "mae": 2.734375e-05,
+        "changed": 7,
+        "out": 0,
+        "peak": 1
+      },
+      "wave": {
+        "mae": 2.734375e-05,
+        "changed": 7,
+        "out": 0,
+        "peak": 1
+      },
+      "border": {
+        "mae": 2.734375e-05,
+        "changed": 7,
+        "out": 0,
+        "peak": 1
+      }
+    }
+  },
+  "29": {
+    "before": {
+      "incoming": {
+        "mae": 1.2994375,
+        "changed": 40476,
+        "out": 5298,
+        "peak": 177
+      },
+      "oldblur1": {
+        "mae": 0.7475625,
+        "changed": 2836,
+        "out": 141,
+        "peak": 58
+      },
+      "warpRaw": {
+        "mae": 1.55598828125,
+        "changed": 45438,
+        "out": 6627,
+        "peak": 157
+      },
+      "wave": {
+        "mae": 1.55598828125,
+        "changed": 45438,
+        "out": 6627,
+        "peak": 157
+      },
+      "border": {
+        "mae": 1.55598828125,
+        "changed": 45438,
+        "out": 6627,
+        "peak": 157
+      }
+    },
+    "after": {
+      "incoming": {
+        "mae": 2.734375e-05,
+        "changed": 7,
+        "out": 0,
+        "peak": 1
+      },
+      "oldblur1": {
+        "mae": 6.25e-05,
+        "changed": 1,
+        "out": 0,
+        "peak": 1
+      },
+      "warpRaw": {
+        "mae": 0.00015234375,
+        "changed": 21,
+        "out": 0,
+        "peak": 5
+      },
+      "wave": {
+        "mae": 0.00015234375,
+        "changed": 21,
+        "out": 0,
+        "peak": 5
+      },
+      "border": {
+        "mae": 0.00015234375,
+        "changed": 21,
+        "out": 0,
+        "peak": 5
+      }
+    }
+  },
+  "30": {
+    "before": {
+      "incoming": {
+        "mae": 1.55598828125,
+        "changed": 45438,
+        "out": 6627,
+        "peak": 157
+      },
+      "oldblur1": {
+        "mae": 0.9040625,
+        "changed": 3091,
+        "out": 196,
+        "peak": 60
+      },
+      "warpRaw": {
+        "mae": 1.73610546875,
+        "changed": 51459,
+        "out": 7437,
+        "peak": 165
+      },
+      "wave": {
+        "mae": 1.73610546875,
+        "changed": 51459,
+        "out": 7437,
+        "peak": 165
+      },
+      "border": {
+        "mae": 1.73610546875,
+        "changed": 51459,
+        "out": 7437,
+        "peak": 165
+      }
+    },
+    "after": {
+      "incoming": {
+        "mae": 0.00015234375,
+        "changed": 21,
+        "out": 0,
+        "peak": 5
+      },
+      "oldblur1": {
+        "mae": 0.000125,
+        "changed": 2,
+        "out": 0,
+        "peak": 1
+      },
+      "warpRaw": {
+        "mae": 0.00022265625,
+        "changed": 40,
+        "out": 0,
+        "peak": 5
+      },
+      "wave": {
+        "mae": 0.00022265625,
+        "changed": 40,
+        "out": 0,
+        "peak": 5
+      },
+      "border": {
+        "mae": 0.00022265625,
+        "changed": 40,
+        "out": 0,
+        "peak": 5
+      }
+    }
+  }
+}

@@ -1,0 +1,254 @@
+{
+  "baseline": {
+    "encoding": "rgba8",
+    "sha256": {
+      "native": "8d6769bfa9896a26fd878dd7b0dad579cebccc773770d4d7802f613d99d688a6",
+      "before": "96d8bc7ab46e7a2b1cf35066436e0e1debc641c9082443ffa30d991d4b8c482c",
+      "after": "8d6769bfa9896a26fd878dd7b0dad579cebccc773770d4d7802f613d99d688a6"
+    },
+    "differingWords": {
+      "before": 10,
+      "after": 0
+    },
+    "witnesses": [
+      {
+        "x": 549,
+        "y": 147,
+        "native": "0xff030303",
+        "before": "0xff010101",
+        "after": "0xff030303"
+      },
+      {
+        "x": 291,
+        "y": 164,
+        "native": "0xff0f0f0f",
+        "before": "0xff101010",
+        "after": "0xff0f0f0f"
+      },
+      {
+        "x": 45,
+        "y": 168,
+        "native": "0xff070707",
+        "before": "0xff080808",
+        "after": "0xff070707"
+      },
+      {
+        "x": 397,
+        "y": 168,
+        "native": "0xff020202",
+        "before": "0xff010101",
+        "after": "0xff020202"
+      },
+      {
+        "x": 386,
+        "y": 211,
+        "native": "0xff2c2c2c",
+        "before": "0xff2b2b2b",
+        "after": "0xff2c2c2c"
+      },
+      {
+        "x": 355,
+        "y": 280,
+        "native": "0xff0b0b0b",
+        "before": "0xff0c0c0c",
+        "after": "0xff0b0b0b"
+      },
+      {
+        "x": 187,
+        "y": 305,
+        "native": "0xff040404",
+        "before": "0xff050505",
+        "after": "0xff040404"
+      },
+      {
+        "x": 124,
+        "y": 338,
+        "native": "0xff050505",
+        "before": "0xff040404",
+        "after": "0xff050505"
+      },
+      {
+        "x": 412,
+        "y": 341,
+        "native": "0xff111111",
+        "before": "0xff121212",
+        "after": "0xff111111"
+      },
+      {
+        "x": 202,
+        "y": 380,
+        "native": "0xff0a0a0a",
+        "before": "0xff0b0b0b",
+        "after": "0xff0a0a0a"
+      }
+    ]
+  },
+  "u": {
+    "encoding": "float32",
+    "sha256": {
+      "native": "35d5796a1cc1a7382a23ae55f47dfb7ef31b46df812d2baadaefc0bd4cc62ae6",
+      "before": "68b3c7ce84d00e5961b45cf237f678d463c38a93d288caaa9bf0db93175b3efd",
+      "after": "35d5796a1cc1a7382a23ae55f47dfb7ef31b46df812d2baadaefc0bd4cc62ae6"
+    },
+    "differingWords": {
+      "before": 181361,
+      "after": 0
+    },
+    "witnesses": [
+      {
+        "x": 549,
+        "y": 147,
+        "native": "0x3f5c4400",
+        "before": "0x3f5c43fe",
+        "after": "0x3f5c4400"
+      },
+      {
+        "x": 291,
+        "y": 164,
+        "native": "0x3ee96b99",
+        "before": "0x3ee96b98",
+        "after": "0x3ee96b99"
+      },
+      {
+        "x": 45,
+        "y": 168,
+        "native": "0x3d8fbe66",
+        "before": "0x3d8fbe62",
+        "after": "0x3d8fbe66"
+      },
+      {
+        "x": 397,
+        "y": 168,
+        "native": "0x3f1f40cd",
+        "before": "0x3f1f40cc",
+        "after": "0x3f1f40cd"
+      },
+      {
+        "x": 386,
+        "y": 211,
+        "native": "0x3f1ad733",
+        "before": "0x3f1ad732",
+        "after": "0x3f1ad733"
+      },
+      {
+        "x": 355,
+        "y": 280,
+        "native": "0x3f0e659a",
+        "before": "0x3f0e6599",
+        "after": "0x3f0e659a"
+      },
+      {
+        "x": 187,
+        "y": 305,
+        "native": "0x3e95ee66",
+        "before": "0x3e95ee64",
+        "after": "0x3e95ee66"
+      },
+      {
+        "x": 124,
+        "y": 338,
+        "native": "0x3e46b667",
+        "before": "0x3e46b665",
+        "after": "0x3e46b667"
+      },
+      {
+        "x": 412,
+        "y": 341,
+        "native": "0x3f25469a",
+        "before": "0x3f254699",
+        "after": "0x3f25469a"
+      },
+      {
+        "x": 202,
+        "y": 380,
+        "native": "0x3ea1f933",
+        "before": "0x3ea1f931",
+        "after": "0x3ea1f933"
+      }
+    ]
+  },
+  "v": {
+    "encoding": "float32",
+    "sha256": {
+      "native": "71c39909a409ece6991ee66ead07684bd418646dcff84fd108711c28b30df4cb",
+      "before": "31bf8b4f49f66f856037c08f63d6c84a5f2a97407ea68c37654eb062e9c56ed2",
+      "after": "31bf8b4f49f66f856037c08f63d6c84a5f2a97407ea68c37654eb062e9c56ed2"
+    },
+    "differingWords": {
+      "before": 315,
+      "after": 315
+    },
+    "witnesses": [
+      {
+        "x": 549,
+        "y": 147,
+        "native": "0x3f2207f0",
+        "before": "0x3f2207f0",
+        "after": "0x3f2207f0"
+      },
+      {
+        "x": 291,
+        "y": 164,
+        "native": "0x3f171d07",
+        "before": "0x3f171d07",
+        "after": "0x3f171d07"
+      },
+      {
+        "x": 45,
+        "y": 168,
+        "native": "0x3f148c39",
+        "before": "0x3f148c39",
+        "after": "0x3f148c39"
+      },
+      {
+        "x": 397,
+        "y": 168,
+        "native": "0x3f148ddd",
+        "before": "0x3f148ddd",
+        "after": "0x3f148ddd"
+      },
+      {
+        "x": 386,
+        "y": 211,
+        "native": "0x3ef1e00e",
+        "before": "0x3ef1e00e",
+        "after": "0x3ef1e00e"
+      },
+      {
+        "x": 355,
+        "y": 280,
+        "native": "0x3e9940d9",
+        "before": "0x3e9940d9",
+        "after": "0x3e9940d9"
+      },
+      {
+        "x": 187,
+        "y": 305,
+        "native": "0x3e724a61",
+        "before": "0x3e724a61",
+        "after": "0x3e724a61"
+      },
+      {
+        "x": 124,
+        "y": 338,
+        "native": "0x3e1d8bae",
+        "before": "0x3e1d8bae",
+        "after": "0x3e1d8bae"
+      },
+      {
+        "x": 412,
+        "y": 341,
+        "native": "0x3e15d143",
+        "before": "0x3e15d143",
+        "after": "0x3e15d143"
+      },
+      {
+        "x": 202,
+        "y": 380,
+        "native": "0x3d46bae2",
+        "before": "0x3d46bae2",
+        "after": "0x3d46bae2"
+      }
+    ]
+  }
+}

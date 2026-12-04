@@ -1,6 +1,8 @@
 # Original MilkDrop preset compatibility
 
-**497 of 552 originals match all five projectM checkpoints.** Preserving the first product in a chained tangent argument cleared all eight remaining texels in the held-input frame-3 warp of *gentle happiness*. Ordinary playback still diverges at four checkpoints. All 70 checkpoint classifications held across 14 replays. [Controlled and ordinary results](gentle-product/RESULTS.md) · [Current ledger](gentle-product/corpus.json)
+**497 of 552 originals match all five projectM checkpoints.** Correcting warp translation clears the first ordinary feedback difference in *gentle happiness*. Frames 30 and 60 now pass. Six originals were replayed, gaining two passing checkpoints and losing none. [First draw and ordinary replay](gentle-warp-translation/RESULTS.md) · [Current ledger](gentle-warp-translation/corpus.json)
+
+**497 of 552 originals match all five projectM checkpoints.** Preserving the first product in a chained tangent argument cleared all eight remaining texels in the held-input frame-3 warp of *gentle happiness*. Ordinary playback still diverges at four checkpoints. All 70 checkpoint classifications held across 14 replays. [Controlled and ordinary results](gentle-product/RESULTS.md) · [Chained-product ledger](gentle-product/corpus.json)
 
 **497 of 552 originals match all five projectM checkpoints.** Preserving the decoded blur value cleared four of twelve frame-3 warp texels in *gentle happiness*. With the same argument, WebGPU and projectM produced identical tangents across the frame. [Tangent controls and ordinary playback](gentle-tangent/RESULTS.md) · [Blur rounding ledger](gentle-tangent/corpus.json)
 
