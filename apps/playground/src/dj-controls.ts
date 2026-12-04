@@ -104,6 +104,9 @@ const Desk = Schema.Struct({
   canCueOutput: Schema.Boolean,
   cueMix: Schema.Number,
   cueLevel: Schema.Number,
+  /** The desk's arrangement and the size of its unit in pixels, from the space it is given. */
+  layout: Schema.Literals(["Wide", "Square", "Tall"]),
+  unit: Schema.Number,
   masterLeft: Schema.optionalKey(Schema.Number),
   masterRight: Schema.optionalKey(Schema.Number),
 });
@@ -137,7 +140,19 @@ export const initialDjDesk: DjDeskProps = {
   canCueOutput: false,
   cueMix: 0,
   cueLevel: 1,
+  layout: "Wide",
+  unit: 8,
 };
+// Fader travel in units, by arrangement. A fader's length is a number of pixels.
+const travel = {
+  Wide: { tempo: 17, level: 19, crossfader: 17 },
+  Square: { tempo: 21, level: 19, crossfader: 44 },
+  Tall: { tempo: 21, level: 19, crossfader: 44 },
+} as const;
+const faderLength = (
+  desk: Pick<DjDeskProps, "layout" | "unit">,
+  fader: "tempo" | "level" | "crossfader",
+) => Math.round(travel[desk.layout][fader] * desk.unit);
 
 const padColors = [
   "#ff6265",
@@ -263,7 +278,7 @@ function summary(h: View, side: DjSide, deck: DjDeckProps) {
     );
 }
 
-function crossfader(h: View, value: number, key = "crossfader") {
+function crossfader(h: View, value: number, length: number, key = "crossfader") {
   return Fader(h, {
     key,
     props: {
@@ -275,7 +290,7 @@ function crossfader(h: View, value: number, key = "crossfader") {
       rest: 0.5,
       taper: "Linear",
       orientation: "Horizontal",
-      length: 126,
+      length,
     },
     onEmit: ({ value }) => Message.Crossfade({ value }),
   });
@@ -333,7 +348,7 @@ function discoOverlay(h: View, desk: DjDeskProps) {
               .class("dj-cross-row")
               .children(
                 h.b.attr("data-side", "A").children("A"),
-                crossfader(h, desk.crossfader, "disco-crossfader"),
+                crossfader(h, desk.crossfader, 126, "disco-crossfader"),
                 h.b.attr("data-side", "B").children("B"),
               ),
           ),
@@ -377,6 +392,7 @@ function transport(
   clear: boolean,
   cueOutput: boolean,
   platter: Platter,
+  desk: Pick<DjDeskProps, "layout" | "unit">,
 ) {
   const look = platters[platter];
   const loaded = Boolean(deck.track);
@@ -428,7 +444,7 @@ function transport(
               rest: 0,
               taper: "Linear",
               orientation: "Vertical",
-              length: 112,
+              length: faderLength(desk, "tempo"),
             },
             onEmit: ({ value }) => Message.Adjust({ side, control: "pitch", value }),
           }),
@@ -530,7 +546,8 @@ function transport(
           .attr("title", "Set this deck’s tempo to deck " + other + " once")
           .on("click", Message.MatchBpm({ side }))
           .children("Match " + other),
-        filePicker(h, side, "track", "Load track"),
+        // Two decks abreast on a tall desk leave no room for the longer caption.
+        filePicker(h, side, "track", desk.layout === "Tall" ? "Load" : "Load track"),
       ),
     );
 }
@@ -553,7 +570,7 @@ function mixer(h: View, desk: DjDeskProps) {
             value: desk[side].level,
             taper: "Linear",
             orientation: "Vertical",
-            length: 110,
+            length: faderLength(desk, "level"),
           },
           onEmit: ({ value }) => Message.Adjust({ side, control: "level", value }),
         }),
@@ -616,7 +633,7 @@ function mixer(h: View, desk: DjDeskProps) {
             .class("dj-cross-row")
             .children(
               h.b.attr("data-side", "A").children("A"),
-              crossfader(h, desk.crossfader),
+              crossfader(h, desk.crossfader, faderLength(desk, "crossfader")),
               h.b.attr("data-side", "B").children("B"),
             ),
           h.span("Audio + visuals linked"),
@@ -688,6 +705,7 @@ export const DjControls = Html.component({
     h.div
       .class("dj-desk")
       .attr("data-platter", platter)
+      .attr("data-layout", h.props.layout)
       .children(
         h.div
           .class("dj-monitors")
@@ -695,9 +713,9 @@ export const DjControls = Html.component({
         h.div
           .class("dj-console")
           .children(
-            transport(h, "A", h.props.A, clearSide === "A", h.props.cueOutput, platter),
+            transport(h, "A", h.props.A, clearSide === "A", h.props.cueOutput, platter, h.props),
             mixer(h, h.props),
-            transport(h, "B", h.props.B, clearSide === "B", h.props.cueOutput, platter),
+            transport(h, "B", h.props.B, clearSide === "B", h.props.cueOutput, platter, h.props),
           ),
         h.div.class("dj-routing").children(
           h.div.class("dj-master").children(

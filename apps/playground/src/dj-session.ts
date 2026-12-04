@@ -11,6 +11,7 @@ import {
 } from "./dj-controls";
 import { PlayerMode, type DemoState } from "./player-mode";
 import { openDjProgram } from "./dj-program";
+import { fitDesk } from "./dj-layout";
 import { demoCycle, demoCycleBars, demoFile, demoSetup, demoTempo, demoTrackName } from "./dj-demo";
 import firstLight from "../../../verification/fixtures/first-light.milk?raw";
 import afterglow from "./demo/afterglow.milk?raw";
@@ -102,6 +103,25 @@ export const mountDj = (api: {
     };
     const intent = { A: 0, B: 0 };
     let refresh = () => {};
+    // The desk never scrolls: its unit follows the space the page gives it.
+    function fit(width: number, height: number) {
+      if (!(width > 0 && height > 0)) return;
+      const { layout, unit } = fitDesk(width, height);
+      if (layout === state.layout && unit === state.unit) return;
+      desk.style.setProperty("--u", unit + "px");
+      state = { ...state, layout, unit };
+      refresh();
+    }
+    yield* Effect.acquireRelease(
+      Effect.sync(() => {
+        const observer = new ResizeObserver(([entry]) => {
+          if (entry) fit(entry.contentRect.width, entry.contentRect.height);
+        });
+        observer.observe(desk);
+        return observer;
+      }),
+      (observer) => Effect.sync(() => observer.disconnect()),
+    );
     let focusRequest = 0;
     function setDisco(disco: DjDeskProps["disco"]) {
       state = { ...state, disco };

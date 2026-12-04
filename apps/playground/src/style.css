@@ -91,10 +91,20 @@ header span,
 #dj-player-output {
   display: none;
 }
+/* The DJ desk is one pane of glass: the page is the height of the screen and never scrolls. */
 main[data-view="DJ"] {
-  height: auto;
-  min-height: 100dvh;
-  grid-template-rows: auto 1fr auto;
+  height: 100dvh;
+  overflow: hidden;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  padding: clamp(8px, 1.2vw, 20px);
+  gap: clamp(6px, 1vh, 12px);
+}
+main[data-view="DJ"] #status {
+  max-block-size: 1lh;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 0.75rem;
 }
 main[data-view="DJ"] > canvas,
 main[data-program="mixed"] > canvas,
@@ -106,6 +116,13 @@ main[data-view="Player"][data-program="mixed"] > #dj-player-output {
   display: block;
   min-height: 0;
 }
+main[data-view="DJ"] > #dj-desk {
+  min-width: 0;
+}
+/* The desk's unit, until the session has measured the space. */
+#dj-desk {
+  --u: 8px;
+}
 #dj-player-output canvas:fullscreen,
 #dj-program-slot canvas:fullscreen {
   width: 100vw;
@@ -113,14 +130,19 @@ main[data-view="Player"][data-program="mixed"] > #dj-player-output {
 }
 main[data-view="DJ"] > header {
   border-bottom: 1px solid #383c3f;
-  padding-block-end: 14px;
+  padding-block-end: clamp(4px, 0.9vh, 10px);
+  flex-wrap: nowrap;
 }
 main[data-view="DJ"] > header h1 {
   display: flex;
   align-items: center;
   gap: 10px;
-  font: 700 30px/1 system-ui;
+  font: 700 clamp(18px, 3.2vh, 28px) / 1 system-ui;
   letter-spacing: -0.06em;
+}
+main[data-view="DJ"] #view-controls button {
+  padding: clamp(3px, 0.8vh, 7px) clamp(9px, 1.6vw, 17px);
+  font-size: clamp(11px, 1.9vh, 14px);
 }
 main[data-view="DJ"] > header h1::before,
 .disco-brand::before {
