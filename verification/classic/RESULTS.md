@@ -1,5 +1,7 @@
 # Original MilkDrop preset compatibility
 
+Moving a single original start coordinate by one float32 step localized eight of the nine held-out outline failures. Six native switches distinguish inputs already collapsed by the staged viewport multiplication. [Independent endpoint sweeps and verified thresholds](outline-endpoint-thresholds/RESULTS.md)
+
 Reversing the endpoints of all nine held-out outline failures produced byte-identical native coverage. The same forced axis matched each segment in both traversal orders. [Paired native and hardware replay](outline-direction/RESULTS.md)
 
 For the three near-diagonal counterexamples, separately rounding viewport products reproduced all 1,542 sampled translation decisions. Nine fresh placements contradicted the revised rule. [Measured transitions and validation](outline-axis-transitions/RESULTS.md)
