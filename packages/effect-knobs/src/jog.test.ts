@@ -3,6 +3,7 @@ import { expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 
 import {
+  drawn,
   Grab,
   init,
   JogEvent,
@@ -231,5 +232,55 @@ it.effect("steps from the keyboard without momentum", () =>
       .keydown(wheel, "ArrowLeft", { shift: true })
       .emitted(JogEvent.Turned({ turns: -1 / 960 }));
     expect(() => s.frame(16)).toThrow();
+  }),
+);
+
+it("draws the rim's light at the track's position and leaves a machined platter to the hand", () => {
+  const model = { ...init(), angle: 0.25 };
+  expect(drawn(model, {})).toEqual({ needle: 0.25, platter: 0.25 });
+  expect(drawn(model, { turns: 12.345678 })).toEqual({ needle: 12.3457, platter: 0.25 });
+  expect(drawn(model, { turns: 0, surface: "Machined" })).toEqual({ needle: 0, platter: 0.25 });
+});
+
+it("turns a turntable's platter with the track, unless motion is reduced", () => {
+  const model = { ...init(), angle: 0.25 };
+  expect(drawn(model, { surface: "Turntable", turns: 3.5 })).toEqual({ needle: 3.5, platter: 3.5 });
+  // With no track to follow, it is the hand's.
+  expect(drawn(model, { surface: "Turntable" })).toEqual({ needle: 0.25, platter: 0.25 });
+  expect(drawn({ ...model, reducedMotion: true }, { surface: "Turntable", turns: 3.5 })).toEqual({
+    needle: 3.5,
+    platter: 0.25,
+  });
+});
+
+it.effect("is a machined platter with a segment of light unless asked otherwise", () =>
+  Effect.gen(function* () {
+    const plain = yield* HtmlScene.make(JogWheel, props);
+    plain
+      .expectMount(Grab())
+      .expect(wheel)
+      .toHaveAttributes({ "data-ring": "Segment", "data-surface": "Machined" });
+    const deck = yield* HtmlScene.make(JogWheel, {
+      ...props,
+      ring: "Halo",
+      surface: "Turntable",
+      turns: 46.3,
+      lit: true,
+    });
+    // Its looks change nothing about what it reports.
+    deck
+      .expectMount(Grab())
+      .expect(wheel)
+      .toHaveAttributes({
+        "data-ring": "Halo",
+        "data-surface": "Turntable",
+        "aria-valuetext": "1:23.4",
+      })
+      .mounted(Grab, { _tag: "Down", value: null })
+      .emitted(JogEvent.Held({ held: true }))
+      .mounted(Grab, { _tag: "Move", value: 0.25 })
+      .emitted(JogEvent.Turned({ turns: 0.25 }))
+      .mounted(Grab, { _tag: "Up" })
+      .emitted(JogEvent.Held({ held: false }));
   }),
 );

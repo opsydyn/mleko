@@ -88,3 +88,46 @@ it.effect("delivers an actual selected file to the indicated deck and picker", (
     expect(actions).toEqual([{ _tag: "Preset", side: "B", files: [file] }]);
   }),
 );
+
+it.effect("dresses both jog wheels from the platter choice without telling the session", () =>
+  Effect.gen(function* () {
+    const page = document.createElement("div");
+    const actions: DjAction[] = [];
+    yield* BrowserHost.mountEffect(
+      DjControls,
+      { ...initialDjDesk, A: { ...initialDjDesk.A, track: "a.mp3", duration: 90, position: 9 } },
+      page,
+      { onEmit: (event) => void actions.push(event) },
+    );
+    const painted = Effect.promise(
+      () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
+    );
+    const wheels = () =>
+      [...page.querySelectorAll<HTMLElement>('[aria-roledescription="jog wheel"]')].map(
+        (wheel) => wheel.dataset.ring + " " + wheel.dataset.surface,
+      );
+    expect(page.querySelector<HTMLElement>(".dj-desk")!.dataset.platter).toBe("Classic");
+    expect(wheels()).toEqual(["Segment Machined", "Segment Machined"]);
+    const choice = page.querySelector<HTMLSelectElement>('select[aria-label="Platter style"]')!;
+    expect([...choice.options].map((option) => option.value)).toEqual([
+      "Classic",
+      "Needle",
+      "Halo",
+      "Turntable",
+    ]);
+    for (const [platter, look] of [
+      ["Needle", "Needle Machined"],
+      ["Halo", "Halo Machined"],
+      ["Turntable", "Halo Turntable"],
+    ] as const) {
+      choice.value = platter;
+      choice.dispatchEvent(new Event("change", { bubbles: true }));
+      yield* painted;
+      expect(page.querySelector<HTMLElement>(".dj-desk")!.dataset.platter).toBe(platter);
+      expect(wheels()).toEqual([look, look]);
+    }
+    // The turntable's readout shows the deck's position.
+    expect(page.querySelector('[aria-label="Deck A jog"]')!.textContent).toBe("00:09.0");
+    expect(actions).toEqual([]);
+  }),
+);

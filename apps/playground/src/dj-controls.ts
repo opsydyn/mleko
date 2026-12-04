@@ -48,7 +48,29 @@ const actions = {
 const Events = UiSchema.TaggedEnum(actions);
 export type DjAction = typeof Events.Type;
 
-const Message = UiSchema.TaggedEnum({ ...actions, ArmClear: side });
+const Platter = Schema.Literals(["Classic", "Needle", "Halo", "Turntable"]);
+type Platter = typeof Platter.Type;
+// How each choice dresses the jog wheels. Classic is the hand's alone; the rest follow the track.
+const platters: Record<
+  Platter,
+  {
+    readonly ring: "Segment" | "Needle" | "Halo";
+    readonly surface: "Machined" | "Turntable";
+    readonly follows: boolean;
+  }
+> = {
+  Classic: { ring: "Segment", surface: "Machined", follows: false },
+  Needle: { ring: "Needle", surface: "Machined", follows: true },
+  Halo: { ring: "Halo", surface: "Machined", follows: true },
+  Turntable: { ring: "Halo", surface: "Turntable", follows: true },
+};
+// One turn of the wheel scrubs this many seconds, which is also a record's turn at 33⅓ rpm.
+const secondsPerTurn = 1.8;
+const Message = UiSchema.TaggedEnum({
+  ...actions,
+  ArmClear: side,
+  ChoosePlatter: { platter: Platter },
+});
 type UiMessage = typeof Message.Type;
 type View = Html.H<UiMessage>;
 
@@ -348,7 +370,15 @@ function program(h: View, desk: DjDeskProps) {
     );
 }
 
-function transport(h: View, side: DjSide, deck: DjDeckProps, clear: boolean, cueOutput: boolean) {
+function transport(
+  h: View,
+  side: DjSide,
+  deck: DjDeckProps,
+  clear: boolean,
+  cueOutput: boolean,
+  platter: Platter,
+) {
+  const look = platters[platter];
   const loaded = Boolean(deck.track);
   const disabled = loaded ? undefined : "";
   const lit = cueOutput && deck.pfl;
@@ -372,9 +402,16 @@ function transport(h: View, side: DjSide, deck: DjDeckProps, clear: boolean, cue
           .children(
             JogWheel(h, {
               key: "jog-" + side,
-              props: { label: "Deck " + side + " jog", valueText: clock(deck.position, true) },
+              props: {
+                label: "Deck " + side + " jog",
+                valueText: clock(deck.position, true),
+                ring: look.ring,
+                surface: look.surface,
+                lit: deck.playing,
+                ...(look.follows ? { turns: deck.position / secondsPerTurn } : {}),
+              },
               onEmit: {
-                Turned: ({ turns }) => Message.Scrub({ side, seconds: turns * 1.8 }),
+                Turned: ({ turns }) => Message.Scrub({ side, seconds: turns * secondsPerTurn }),
                 Held: ({ held }) => Message.Hold({ side, held }),
               },
             }),
@@ -635,48 +672,71 @@ function headphoneControls(h: View, desk: DjDeskProps) {
 export const DjControls = Html.component({
   name: "DjControls",
   props: Desk,
-  model: Schema.NullOr(Side),
+  model: Schema.Struct({ clear: Schema.NullOr(Side), platter: Platter }),
   message: Message,
   events: Events,
 }).make({
-  init: () => null,
+  init: () => ({ clear: null, platter: "Classic" as const }),
   update: ($, action) => {
-    if (action._tag === "ArmClear") return $.set($.model === action.side ? null : action.side);
-    if (action._tag === "ClearCue") return $.set(null).emit(action);
+    if (action._tag === "ArmClear")
+      return $.set({ ...$.model, clear: $.model.clear === action.side ? null : action.side });
+    if (action._tag === "ChoosePlatter") return $.set({ ...$.model, platter: action.platter });
+    if (action._tag === "ClearCue") return $.set({ ...$.model, clear: null }).emit(action);
     return $.emit(action);
   },
-  view: (h, clearSide) =>
-    h.div.class("dj-desk").children(
-      h.div
-        .class("dj-monitors")
-        .children(summary(h, "A", h.props.A), program(h, h.props), summary(h, "B", h.props.B)),
-      h.div
-        .class("dj-console")
-        .children(
-          transport(h, "A", h.props.A, clearSide === "A", h.props.cueOutput),
-          mixer(h, h.props),
-          transport(h, "B", h.props.B, clearSide === "B", h.props.cueOutput),
-        ),
-      h.div.class("dj-routing").children(
-        h.div.class("dj-master").children(
-          h.span("Master out 1–2"),
-          h.div.class("dj-master-meters").children(
-            Meter(h, {
-              label: "Master left",
-              level: h.props.masterLeft ?? 0,
-              segments: 14,
-              orientation: "Horizontal",
-            }),
-            Meter(h, {
-              label: "Master right",
-              level: h.props.masterRight ?? 0,
-              segments: 14,
-              orientation: "Horizontal",
-            }),
+  view: (h, { clear: clearSide, platter }) =>
+    h.div
+      .class("dj-desk")
+      .attr("data-platter", platter)
+      .children(
+        h.div
+          .class("dj-monitors")
+          .children(summary(h, "A", h.props.A), program(h, h.props), summary(h, "B", h.props.B)),
+        h.div
+          .class("dj-console")
+          .children(
+            transport(h, "A", h.props.A, clearSide === "A", h.props.cueOutput, platter),
+            mixer(h, h.props),
+            transport(h, "B", h.props.B, clearSide === "B", h.props.cueOutput, platter),
           ),
+        h.div.class("dj-routing").children(
+          h.div.class("dj-master").children(
+            h.span("Master out 1–2"),
+            h.div.class("dj-master-meters").children(
+              Meter(h, {
+                label: "Master left",
+                level: h.props.masterLeft ?? 0,
+                segments: 14,
+                orientation: "Horizontal",
+              }),
+              Meter(h, {
+                label: "Master right",
+                level: h.props.masterRight ?? 0,
+                segments: 14,
+                orientation: "Horizontal",
+              }),
+            ),
+          ),
+          h.label.class("dj-platter-choice").children(
+            "Platters",
+            h.select
+              .attr("aria-label", "Platter style")
+              .on("change", ({ value }) =>
+                Message.ChoosePlatter({
+                  platter: Platter.literals.find((name) => name === value) ?? "Classic",
+                }),
+              )
+              .children(
+                Platter.literals.map((name) =>
+                  h.option
+                    .key(name)
+                    .attr("value", name)
+                    .attr("selected", name === platter ? "" : undefined)
+                    .children(name),
+                ),
+              ),
+          ),
+          headphoneControls(h, h.props),
         ),
-
-        headphoneControls(h, h.props),
       ),
-    ),
 });
