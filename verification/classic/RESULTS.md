@@ -1,6 +1,8 @@
 # Original MilkDrop preset compatibility
 
-**489 of 552 originals match at all five checkpoints.** Sharing the composite coordinate aliases gained 15 passing checkpoints across 21 replays and lost zero. The remaining corpus has 45 visual divergences and 18 import failures. [Frame-30 blur controls](distant-point/RESULTS.md) · [Current ledger](distant-point/corpus.json)
+**490 of 552 originals match all five projectM checkpoints.** Correcting the warp mesh’s original texture coordinates gained two checkpoint passes across 115 replays, including a full match for *dedicated to the sherwin maxawow*. There are 44 remaining visual divergences and 18 import failures. [Frame-120 texture substitutions and warp controls](distant-history/RESULTS.md) · [Current ledger](distant-history/corpus.json)
+
+**489 of 552 originals match at all five checkpoints.** Sharing the composite coordinate aliases gained 15 passing checkpoints across 21 replays and lost zero. The remaining corpus has 45 visual divergences and 18 import failures. [Frame-30 blur controls](distant-point/RESULTS.md) · [Frame-30 ledger](distant-point/corpus.json)
 
 **487 of 552 originals match at all five checkpoints.** *organic light* gained five passes after matching the reference driver’s treatment of its unwritten shader phase. The remaining corpus has 47 visual divergences and 18 import failures. [Frame-one controls](organic-light/RESULTS.md) · [Organic light ledger](organic-light/corpus.json)
 

@@ -1,5 +1,7 @@
 # Frame 120 of the distant point between
 
+The hardware replay covered all 115 importable originals whose warp fragments read the corrected coordinate. Of those, 97 match and 18 still diverge. Two checkpoints gained passes and none lost a pass. *Flexi, martin + geiss – dedicated to the sherwin maxawow* gained frame 90 and now matches all five; *shifter – liquid circuitry* gained frame 30. The corpus totals are 490 matches, 44 divergences and 18 import failures. [Replay transitions](cohort-outcomes.json) · [Current corpus](corpus.json)
+
 Each row starts a new 120-frame playback on the Apple M4 Pro. The native attachments were substituted immediately before the final draw. Readback verified every uploaded byte. A pixel is an outlier if any RGB channel differs by more than 16. The qualification limits are mean RGB error ≤3, outlier fraction ≤3%, and active-mask precision and recall ≥0.9.
 
 | Native textures substituted | Mean RGB error | Pixels outside tolerance | Result |
