@@ -22,3 +22,15 @@ WIDMO_TEXTURE_DIR="$PWD/packages/widmo/assets" WIDMO_RGB_MASK=1 \
 ```
 
 Load any generated .milk file through the playground's existing picker or drop target. The normal importer continues to report the native-compatible diagnostic for the original bytes.
+
+## Repair through the playground
+
+Selecting or dropping an audited original now offers **Load repaired copy**. The active visual continues until the user accepts. Starover's button reads **Load repaired copy (experimental)** and its loaded name retains that distinction. Recognition uses the SHA-256 of the actual file bytes. A different selection clears the previous offer. Each repair is an in-memory copy.
+
+The UI test exercises both entry points independently for each original and compares frames 1, 30, 60, 90 and 120 with the native captures of the corresponding repaired file. To reproduce, use the reference manifest printed by the native capture above.
+
+```sh
+bun run build
+WIDMO_REPAIR_PACK="$PACK" WIDMO_REPAIR_REFERENCE="$MANIFEST" \
+  bunx playwright test -c apps/playground/playwright.config.ts repair.spec.ts
+```

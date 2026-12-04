@@ -47,6 +47,7 @@ import {
   trackControlsLayer,
   type transportActions,
 } from "./track-controls";
+import { repairedCopy, type RepairOffer } from "./preset-repair";
 import presetUrl from "../../../verification/fixtures/first-light.milk?url&no-inline";
 import traceUrl from "../../../verification/reference/signals.f32?url";
 import platterUrl from "../../../packages/audio/src/platter-processor.ts?worker&url";
@@ -588,6 +589,7 @@ export const showFirstLight = (
   status: HTMLOutputElement,
   query: URLSearchParams,
   onDropReady: (handler: (files: readonly File[]) => void) => void,
+  offerRepair: (offer: RepairOffer | undefined) => void,
   onSkin: (handler: (skin: Skin) => void) => void,
 ) =>
   Effect.gen(function* () {
@@ -730,7 +732,8 @@ export const showFirstLight = (
     );
     const stop = yield* Deferred.make<void>();
     let closed = false,
-      presetRevision = 0;
+      presetRevision = 0,
+      repairRevision = 0;
     let usesRecordedSignals = !!trace;
     let trackName = "",
       presetName = "First Light";
@@ -923,6 +926,8 @@ export const showFirstLight = (
         ),
       );
     async function loadPreset(file: File, side: "A" | "B" = "A", origin: PresetOrigin = "Chosen") {
+      const selection = ++repairRevision;
+      offerRepair(undefined);
       const revision = side === "A" ? ++presetRevision : ++bPresetRevision;
       const current = () =>
         !closed && revision === (side === "A" ? presetRevision : bPresetRevision);
@@ -956,7 +961,24 @@ export const showFirstLight = (
         describe();
         status.textContent = "Loaded " + file.name;
       } catch (error) {
-        if (current()) status.textContent = file.name + " · " + detail(error);
+        if (!current()) return;
+        status.textContent = file.name + " · " + detail(error);
+        if (origin === "Chosen" && /\.milk$/i.test(file.name) && file.size <= maxMilkBytes) {
+          const copy = await repairedCopy(file).catch(() => undefined);
+          if (copy && current() && selection === repairRevision) {
+            status.textContent =
+              file.name +
+              (copy.experimental
+                ? " · Experimental semicolon repair available"
+                : " · Split identifier repair available");
+            offerRepair({
+              experimental: copy.experimental,
+              load: () => {
+                if (current() && selection === repairRevision) void loadPreset(copy.file, side);
+              },
+            });
+          }
+        }
       } finally {
         // A load that came to nothing leaves deck A asking for what it still shows.
         if (side === "A" && !shown && current()) askedA = shownA;
@@ -1234,6 +1256,8 @@ export const showFirstLight = (
     onDropReady((files) => {
       if (files.length !== 1) {
         ++presetRevision;
+        ++repairRevision;
+        offerRepair(undefined);
         askedA = shownA;
         status.textContent = "Drop one .milk preset at a time";
         return;

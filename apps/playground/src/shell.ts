@@ -14,11 +14,12 @@ const Messages = UiSchema.TaggedEnum({
   Enter: {},
   Leave: {},
   Drop: files,
+  Repair: {},
   ToggleSkin: {},
   SkinRecalled: { skin: Skin },
   SkinKept: { kept: Schema.Boolean },
 });
-const Events = UiSchema.TaggedEnum({ Drop: files, Skinned: { skin: Skin } });
+const Events = UiSchema.TaggedEnum({ Repair: {}, Drop: files, Skinned: { skin: Skin } });
 
 const recallSkin = RecallChoice.make({ key: skinKey }).pipe(
   Command.map((value) => Messages.SkinRecalled({ skin: oneOf(skins, value, "Standard") })),
@@ -31,7 +32,11 @@ const other = (skin: Skin): Skin => (skin === "Mleko" ? "Standard" : "Mleko");
 
 export const Shell = Html.component({
   name: "Playground",
-  props: Schema.Struct({ triangle: Schema.Boolean, acceptsPresets: Schema.Boolean }),
+  props: Schema.Struct({
+    triangle: Schema.Boolean,
+    acceptsPresets: Schema.Boolean,
+    repairLabel: Schema.optional(Schema.String),
+  }),
   // `kept` is false once storage has refused the theme: it then lasts this visit only.
   model: Schema.Struct({ dragging: Schema.Boolean, skin: Skin, kept: Schema.Boolean }),
   message: Messages,
@@ -42,6 +47,7 @@ export const Shell = Html.component({
     Enter: ($) => $.evolve({ dragging: true }),
     Leave: ($) => $.evolve({ dragging: false }),
     Drop: ($, { files }) => $.evolve({ dragging: false }).emit(Events.Drop({ files })),
+    Repair: ($) => $.emit(Events.Repair()),
     ToggleSkin: ($) => {
       const skin = other($.model.skin);
       return $.evolve({ skin }).run(keepSkin(skin)).emit(Events.Skinned({ skin }));
@@ -90,6 +96,12 @@ export const Shell = Html.component({
       h.footer(
         !h.props.triangle && h.strong.id("deck-a-controls-label").children("Deck A transport"),
         h.div.id("controls").children(),
+        h.props.repairLabel &&
+          h.button
+            .class("player-open")
+            .attr("type", "button")
+            .on("click", Messages.Repair())
+            .children(h.props.repairLabel),
         h.output.id("status").attr("role", "status").children("Starting"),
       ),
       h.props.acceptsPresets &&

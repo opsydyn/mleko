@@ -4,6 +4,7 @@ import { Cause, Deferred, Effect, Fiber } from "effect";
 import { GpuTarget, makeHost } from "@widmo/ui-webgpu";
 import { openSession } from "@widmo/webgpu";
 import { Controls } from "./controls";
+import type { RepairOffer } from "./preset-repair";
 import { Shell } from "./shell";
 import { Triangle } from "./triangle";
 import "./style.css";
@@ -34,6 +35,7 @@ const showTriangle = (canvas: HTMLCanvasElement, status: HTMLOutputElement) =>
 
 const main = Effect.scoped(
   Effect.gen(function* () {
+    let repair: RepairOffer | undefined;
     let drop: ((files: readonly File[]) => void) | undefined;
     // The theme the shell last chose, and who to tell when it changes.
     let skin: Skin = "Standard";
@@ -44,6 +46,7 @@ const main = Effect.scoped(
       document.querySelector("#playground")!,
       {
         onEmit: (event) => {
+          if (event._tag === "Repair") return repair?.load();
           if (event._tag === "Drop") return drop?.(event.files);
           skin = event.skin;
           skinned?.(skin);
@@ -61,6 +64,19 @@ const main = Effect.scoped(
           (handler) => {
             drop = handler;
             shell.setProps({ triangle, acceptsPresets: true });
+          },
+          (offer) => {
+            if (repair === offer) return;
+            repair = offer;
+            shell.setProps({
+              triangle,
+              acceptsPresets: true,
+              repairLabel: offer
+                ? offer.experimental
+                  ? "Load repaired copy (experimental)"
+                  : "Load repaired copy"
+                : undefined,
+            });
           },
           (handler) => {
             skinned = handler;
@@ -85,6 +101,7 @@ const main = Effect.scoped(
         }),
       ),
     );
+    repair = undefined;
     drop = undefined;
     skinned = undefined;
     shell.setProps({ triangle, acceptsPresets: false });

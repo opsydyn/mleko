@@ -68,3 +68,27 @@ it.effect("starts Standard on anything else, and says when the theme will not la
     expect(page.toggle().title).toBe("Mleko theme · this visit only");
   }),
 );
+
+it.effect("offers a keyboard-accessible repair only while a copy is available", () =>
+  Effect.gen(function* () {
+    const page = document.createElement("div");
+    const events: string[] = [];
+    const props = { triangle: false, acceptsPresets: true };
+    const shell = yield* BrowserHost.mountEffect(Shell, props, page, {
+      onEmit: (event) => {
+        events.push(event._tag);
+      },
+    }).pipe(Effect.provide(keptIn(storage())));
+    shell.setProps({ ...props, repairLabel: "Load repaired copy (experimental)" });
+    yield* painted;
+    const button = page.querySelector<HTMLButtonElement>("footer button")!;
+    expect(button.type).toBe("button");
+    expect(button.textContent).toBe("Load repaired copy (experimental)");
+    button.click();
+    yield* painted;
+    expect(events.filter((tag) => tag === "Repair")).toEqual(["Repair"]);
+    shell.setProps(props);
+    yield* painted;
+    expect(page.querySelector("footer button")).toBeNull();
+  }),
+);
