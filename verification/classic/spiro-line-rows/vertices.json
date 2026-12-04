@@ -1,0 +1,23 @@
+{
+  "frame": 2,
+  "counts": {
+    "evenOriginal": {
+      "count": 480,
+      "different": 185,
+      "maxClipError": 1.4901161193847656e-08
+    },
+    "oddSmoothed": {
+      "count": 479,
+      "different": 349,
+      "maxClipError": 4.470348358154297e-08
+    }
+  },
+  "nativeColor": [
+    0.29989999532699585,
+    0.29989999532699585,
+    0.30000001192092896,
+    0.06866700202226639
+  ],
+  "nativeFrameVerticesSha256": "003c1591226832cf579fbaf0458d58d33f4386bfb09d0fa49d6fc5b536018229",
+  "wholeNativePointStreamSha256": "3d893e26e41f01c74d23ffd1f94d6700b5d6d8091e0d9b5446ee98e92a5ae17c"
+}

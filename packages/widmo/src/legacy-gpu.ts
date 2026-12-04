@@ -329,7 +329,7 @@ export function geometryStage(
   vertices: number,
   topology: GPUPrimitiveTopology,
   additive: boolean,
-  wave?: "custom" | "smoothed" | "double-line" | "derivative-line",
+  wave?: "custom" | "smoothed" | "row-aligned-line" | "derivative-line",
   instances = 1,
   loop = false,
   copyPixels = 1,
@@ -337,7 +337,7 @@ export function geometryStage(
   const get = `fn point(i:u32)->Point{let k=${start}u+i*6u;return Point(vec4f(data[k],data[k+1u],0,1),vec4f(data[k+2u],data[k+3u],data[k+4u],data[k+5u]));}`;
   // Native custom waves use viewport width for both offsets of the thick line.
   const verticalCopyExtent = wave === "custom" ? "params.x" : "params.y";
-  const alignRows = wave === "double-line" && topology === "line-strip";
+  const alignRows = wave === "row-aligned-line" && topology === "line-strip";
   // Native mode 4 assigns the half-subpixel tie to the next framebuffer row for lines and dots.
   const derivative = wave === "derivative-line";
   return {

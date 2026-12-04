@@ -632,6 +632,7 @@ const manifest = process.env.WIDMO_MILK_CORPUS;
     ["noise-hq", "noise-hq"],
     ["noise-mq", "noise-mq/fixture"],
     ["wave-mode", "wave-mode"],
+    ["spiro-row-tie", "spiro-line-rows/fixture"],
     ["overlapping-shape-outlines", "dual-composite/fixture"],
     ["composite-int-product", "final-imports/composite-int-product"],
     ["shader-frame-cells", "final-imports/shader-frame-cells"],
@@ -693,6 +694,10 @@ const manifest = process.env.WIDMO_MILK_CORPUS;
           const png = await page.locator("canvas").screenshot();
           await writeFile(join(dir, frame + ".png"), png);
           const image = PNG.sync.read(png);
+          if (item.name === "spiro-row-tie" && frame === 1) {
+            const offset = 4 * (250 * image.width + 345);
+            expect(Array.from(image.data.subarray(offset, offset + 3))).toEqual([128, 64, 32]);
+          }
           if (item.name === "overlapping-shape-outlines") {
             // Instance 1 fills over the right edge of instance 0.
             const offset = 4 * (200 * image.width + 358);

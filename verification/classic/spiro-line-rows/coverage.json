@@ -1,0 +1,538 @@
+{
+  "original": {
+    "before": [
+      {
+        "control": "widmo",
+        "differingPixels": 32,
+        "peakChannelError": 5,
+        "totalAbsoluteRGBError": 480
+      },
+      {
+        "control": "native-color",
+        "differingPixels": 32,
+        "peakChannelError": 5,
+        "totalAbsoluteRGBError": 480
+      },
+      {
+        "control": "native-positions",
+        "differingPixels": 32,
+        "peakChannelError": 5,
+        "totalAbsoluteRGBError": 480
+      },
+      {
+        "control": "native-both",
+        "differingPixels": 32,
+        "peakChannelError": 5,
+        "totalAbsoluteRGBError": 480
+      }
+    ],
+    "priorPixels": [
+      [
+        338,
+        199,
+        19,
+        14
+      ],
+      [
+        339,
+        199,
+        24,
+        19
+      ],
+      [
+        340,
+        199,
+        19,
+        14
+      ],
+      [
+        341,
+        199,
+        24,
+        19
+      ],
+      [
+        342,
+        199,
+        19,
+        14
+      ],
+      [
+        343,
+        199,
+        24,
+        19
+      ],
+      [
+        344,
+        199,
+        24,
+        19
+      ],
+      [
+        345,
+        199,
+        24,
+        19
+      ],
+      [
+        346,
+        199,
+        19,
+        14
+      ],
+      [
+        347,
+        199,
+        29,
+        24
+      ],
+      [
+        348,
+        199,
+        19,
+        14
+      ],
+      [
+        349,
+        199,
+        24,
+        19
+      ],
+      [
+        350,
+        199,
+        24,
+        19
+      ],
+      [
+        351,
+        199,
+        24,
+        19
+      ],
+      [
+        352,
+        199,
+        19,
+        14
+      ],
+      [
+        338,
+        200,
+        14,
+        19
+      ],
+      [
+        339,
+        200,
+        19,
+        24
+      ],
+      [
+        340,
+        200,
+        14,
+        19
+      ],
+      [
+        341,
+        200,
+        19,
+        24
+      ],
+      [
+        342,
+        200,
+        14,
+        19
+      ],
+      [
+        343,
+        200,
+        19,
+        24
+      ],
+      [
+        344,
+        200,
+        19,
+        24
+      ],
+      [
+        345,
+        200,
+        19,
+        24
+      ],
+      [
+        346,
+        200,
+        14,
+        19
+      ],
+      [
+        347,
+        200,
+        24,
+        29
+      ],
+      [
+        348,
+        200,
+        19,
+        24
+      ],
+      [
+        349,
+        200,
+        14,
+        19
+      ],
+      [
+        350,
+        200,
+        19,
+        24
+      ],
+      [
+        351,
+        200,
+        19,
+        24
+      ],
+      [
+        352,
+        200,
+        14,
+        19
+      ],
+      [
+        319,
+        212,
+        19,
+        14
+      ],
+      [
+        289,
+        246,
+        24,
+        29
+      ]
+    ],
+    "rules": [
+      {
+        "control": "exact",
+        "differingPixels": 2,
+        "peakChannelError": 5,
+        "totalAbsoluteRGBError": 30
+      },
+      {
+        "control": "near",
+        "differingPixels": 2,
+        "peakChannelError": 5,
+        "totalAbsoluteRGBError": 30
+      },
+      {
+        "control": "flat",
+        "differingPixels": 2,
+        "peakChannelError": 5,
+        "totalAbsoluteRGBError": 30
+      },
+      {
+        "control": "flat-both",
+        "differingPixels": 2,
+        "peakChannelError": 5,
+        "totalAbsoluteRGBError": 30
+      }
+    ],
+    "after": {
+      "control": "widmo",
+      "differingPixels": 2,
+      "peakChannelError": 5,
+      "totalAbsoluteRGBError": 30
+    },
+    "remainingPixels": [
+      [
+        319,
+        212,
+        19,
+        14
+      ],
+      [
+        289,
+        246,
+        24,
+        29
+      ]
+    ]
+  },
+  "uniform": {
+    "before": [
+      {
+        "control": "widmo",
+        "differingPixels": 32,
+        "peakChannelError": 5,
+        "totalAbsoluteRGBError": 480
+      },
+      {
+        "control": "native-color",
+        "differingPixels": 32,
+        "peakChannelError": 5,
+        "totalAbsoluteRGBError": 480
+      },
+      {
+        "control": "native-positions",
+        "differingPixels": 32,
+        "peakChannelError": 5,
+        "totalAbsoluteRGBError": 480
+      },
+      {
+        "control": "native-both",
+        "differingPixels": 32,
+        "peakChannelError": 5,
+        "totalAbsoluteRGBError": 480
+      }
+    ],
+    "priorPixels": [
+      [
+        338,
+        199,
+        37,
+        32
+      ],
+      [
+        339,
+        199,
+        42,
+        37
+      ],
+      [
+        340,
+        199,
+        37,
+        32
+      ],
+      [
+        341,
+        199,
+        42,
+        37
+      ],
+      [
+        342,
+        199,
+        37,
+        32
+      ],
+      [
+        343,
+        199,
+        42,
+        37
+      ],
+      [
+        344,
+        199,
+        42,
+        37
+      ],
+      [
+        345,
+        199,
+        42,
+        37
+      ],
+      [
+        346,
+        199,
+        37,
+        32
+      ],
+      [
+        347,
+        199,
+        47,
+        42
+      ],
+      [
+        348,
+        199,
+        37,
+        32
+      ],
+      [
+        349,
+        199,
+        42,
+        37
+      ],
+      [
+        350,
+        199,
+        42,
+        37
+      ],
+      [
+        351,
+        199,
+        42,
+        37
+      ],
+      [
+        352,
+        199,
+        37,
+        32
+      ],
+      [
+        338,
+        200,
+        32,
+        37
+      ],
+      [
+        339,
+        200,
+        37,
+        42
+      ],
+      [
+        340,
+        200,
+        32,
+        37
+      ],
+      [
+        341,
+        200,
+        37,
+        42
+      ],
+      [
+        342,
+        200,
+        32,
+        37
+      ],
+      [
+        343,
+        200,
+        37,
+        42
+      ],
+      [
+        344,
+        200,
+        37,
+        42
+      ],
+      [
+        345,
+        200,
+        37,
+        42
+      ],
+      [
+        346,
+        200,
+        32,
+        37
+      ],
+      [
+        347,
+        200,
+        42,
+        47
+      ],
+      [
+        348,
+        200,
+        37,
+        42
+      ],
+      [
+        349,
+        200,
+        32,
+        37
+      ],
+      [
+        350,
+        200,
+        37,
+        42
+      ],
+      [
+        351,
+        200,
+        37,
+        42
+      ],
+      [
+        352,
+        200,
+        32,
+        37
+      ],
+      [
+        319,
+        212,
+        37,
+        32
+      ],
+      [
+        289,
+        246,
+        42,
+        47
+      ]
+    ],
+    "rules": [
+      {
+        "control": "exact",
+        "differingPixels": 2,
+        "peakChannelError": 5,
+        "totalAbsoluteRGBError": 30
+      },
+      {
+        "control": "near",
+        "differingPixels": 2,
+        "peakChannelError": 5,
+        "totalAbsoluteRGBError": 30
+      },
+      {
+        "control": "flat",
+        "differingPixels": 2,
+        "peakChannelError": 5,
+        "totalAbsoluteRGBError": 30
+      },
+      {
+        "control": "flat-both",
+        "differingPixels": 2,
+        "peakChannelError": 5,
+        "totalAbsoluteRGBError": 30
+      }
+    ],
+    "after": {
+      "control": "widmo",
+      "differingPixels": 2,
+      "peakChannelError": 5,
+      "totalAbsoluteRGBError": 30
+    },
+    "remainingPixels": [
+      [
+        319,
+        212,
+        37,
+        32
+      ],
+      [
+        289,
+        246,
+        42,
+        47
+      ]
+    ]
+  }
+}

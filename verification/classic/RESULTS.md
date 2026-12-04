@@ -1,6 +1,8 @@
 # Original MilkDrop preset compatibility
 
-**497 of 552 originals match all five projectM checkpoints.** Drawing each shape instance’s fill and outline together brought *dots (layered)* and *LSD Zoomtunnel* within tolerance. Across 19 replays, six checkpoints gained passes and zero lost a pass. There are 44 visual divergences and 11 import failures. [Frame-30 controls and draw evidence](dual-composite/RESULTS.md) · [Current ledger](dual-composite/corpus.json)
+**497 of 552 originals match all five projectM checkpoints.** Correcting horizontal line coverage in the centered-spiro waveform cleared 30 of 32 differing frame-2 pixels in *gentle happiness*. Across 55 ordinary replays, all 275 checkpoint classifications held. [Controlled draws and five-checkpoint measurements](spiro-line-rows/RESULTS.md) · [Current ledger](spiro-line-rows/corpus.json)
+
+**497 of 552 originals match all five projectM checkpoints.** Drawing each shape instance’s fill and outline together brought *dots (layered)* and *LSD Zoomtunnel* within tolerance. Across 19 replays, six checkpoints gained passes and zero lost a pass. There are 44 visual divergences and 11 import failures. [Frame-30 controls and draw evidence](dual-composite/RESULTS.md) · [Shape-order ledger](dual-composite/corpus.json)
 
 **495 of 552 originals match all five projectM checkpoints.** Of the final 18 import failures, seven now render and five match. The other eleven also fail to load in the pinned native reference. The corpus has 46 visual divergences. [Native audit and hardware replay](final-imports/RESULTS.md) · [Final-imports ledger](final-imports/corpus.json)
 

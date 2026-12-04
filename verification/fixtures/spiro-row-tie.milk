@@ -1,0 +1,18 @@
+MILKDROP_PRESET_VERSION=201
+PSVERSION_WARP=2
+PSVERSION_COMP=2
+[preset00]
+nWaveMode=2
+bAdditiveWaves=1
+fWaveAlpha=1
+fWaveScale=1.007143
+fWaveSmoothing=0
+bModWaveAlphaByVolume=1
+fModWaveAlphaStart=0
+fModWaveAlphaEnd=0.1
+wave_r=1
+wave_g=0.5
+wave_b=0.25
+wave_y=0.625
+warp_1=`shader_body {ret=0.;}
+comp_1=`shader_body {ret=GetPixel(uv);}
