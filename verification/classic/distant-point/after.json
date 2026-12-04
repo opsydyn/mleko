@@ -1,0 +1,178 @@
+{
+  "center": {
+    "metrics": {
+      "mae": 0,
+      "changed": 0,
+      "active": [
+        75322,
+        75322
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "hashes": {
+      "main": "3697d613864008c558847f28759d6c870b220d4cdd4cfb48f412da3350eaa26a",
+      "blur1": "df8cebac18a4088a054a29bde47fe8e3acdba6b3a2a265eae287360587856928"
+    }
+  },
+  "coordinates": {
+    "metrics": {
+      "mae": 0.002915364583333333,
+      "changed": 0,
+      "active": [
+        217444,
+        217444
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "hashes": {
+      "main": "3697d613864008c558847f28759d6c870b220d4cdd4cfb48f412da3350eaa26a",
+      "blur1": "df8cebac18a4088a054a29bde47fe8e3acdba6b3a2a265eae287360587856928"
+    }
+  },
+  "down": {
+    "metrics": {
+      "mae": 0,
+      "changed": 0,
+      "active": [
+        75469,
+        75469
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "hashes": {
+      "main": "3697d613864008c558847f28759d6c870b220d4cdd4cfb48f412da3350eaa26a",
+      "blur1": "df8cebac18a4088a054a29bde47fe8e3acdba6b3a2a265eae287360587856928"
+    }
+  },
+  "dx": {
+    "metrics": {
+      "mae": 0,
+      "changed": 0,
+      "active": [
+        223744,
+        223744
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "hashes": {
+      "main": "3697d613864008c558847f28759d6c870b220d4cdd4cfb48f412da3350eaa26a",
+      "blur1": "df8cebac18a4088a054a29bde47fe8e3acdba6b3a2a265eae287360587856928"
+    }
+  },
+  "dy": {
+    "metrics": {
+      "mae": 0,
+      "changed": 0,
+      "active": [
+        223744,
+        223744
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "hashes": {
+      "main": "3697d613864008c558847f28759d6c870b220d4cdd4cfb48f412da3350eaa26a",
+      "blur1": "df8cebac18a4088a054a29bde47fe8e3acdba6b3a2a265eae287360587856928"
+    }
+  },
+  "final": {
+    "metrics": {
+      "mae": 0.0192890625,
+      "changed": 0,
+      "active": [
+        223630,
+        223630
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "hashes": {
+      "main": "3697d613864008c558847f28759d6c870b220d4cdd4cfb48f412da3350eaa26a",
+      "blur1": "df8cebac18a4088a054a29bde47fe8e3acdba6b3a2a265eae287360587856928"
+    }
+  },
+  "left": {
+    "metrics": {
+      "mae": 0,
+      "changed": 0,
+      "active": [
+        75195,
+        75195
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "hashes": {
+      "main": "3697d613864008c558847f28759d6c870b220d4cdd4cfb48f412da3350eaa26a",
+      "blur1": "df8cebac18a4088a054a29bde47fe8e3acdba6b3a2a265eae287360587856928"
+    }
+  },
+  "right": {
+    "metrics": {
+      "mae": 0,
+      "changed": 0,
+      "active": [
+        75439,
+        75439
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "hashes": {
+      "main": "3697d613864008c558847f28759d6c870b220d4cdd4cfb48f412da3350eaa26a",
+      "blur1": "df8cebac18a4088a054a29bde47fe8e3acdba6b3a2a265eae287360587856928"
+    }
+  },
+  "up": {
+    "metrics": {
+      "mae": 0,
+      "changed": 0,
+      "active": [
+        75304,
+        75304
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "hashes": {
+      "main": "3697d613864008c558847f28759d6c870b220d4cdd4cfb48f412da3350eaa26a",
+      "blur1": "df8cebac18a4088a054a29bde47fe8e3acdba6b3a2a265eae287360587856928"
+    }
+  },
+  "y": {
+    "metrics": {
+      "mae": 0.02493359375,
+      "changed": 0,
+      "active": [
+        174088,
+        174102
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "hashes": {
+      "main": "3697d613864008c558847f28759d6c870b220d4cdd4cfb48f412da3350eaa26a",
+      "blur1": "df8cebac18a4088a054a29bde47fe8e3acdba6b3a2a265eae287360587856928"
+    }
+  },
+  "z": {
+    "metrics": {
+      "mae": 0.01022265625,
+      "changed": 0,
+      "active": [
+        21198,
+        21194
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "hashes": {
+      "main": "3697d613864008c558847f28759d6c870b220d4cdd4cfb48f412da3350eaa26a",
+      "blur1": "df8cebac18a4088a054a29bde47fe8e3acdba6b3a2a265eae287360587856928"
+    }
+  }
+}

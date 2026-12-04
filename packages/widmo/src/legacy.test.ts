@@ -989,3 +989,14 @@ it("distinguishes an unwritten shader phase from an explicit zero before its fir
   for (const before of ["p=0;", "p.x=0;", "if(q1>0){p=uv;}"])
     expect(shader(before)).toContain("cos (");
 });
+
+it("shares the composite uv names across reads and writes and preserves separate warp inputs", () => {
+  const source = "shader_body {uv+=.25;ret.xy=uv_orig;}";
+  expect(translateShader(source, "comp").body).toBe(
+    translateShader(source.replace("uv_orig", "uv"), "comp").body,
+  );
+  expect(translateShader(source, "warp").body).toContain("m_uv_orig");
+  expect(translateShader("shader_body {uv_orig.x=.75;ret.xy=uv;}", "comp").body).toContain(
+    "m_uv.x",
+  );
+});

@@ -1,0 +1,178 @@
+{
+  "center": {
+    "metrics": {
+      "mae": 0.9289049479166667,
+      "changed": 0.0001484375,
+      "active": [
+        75250,
+        75322
+      ],
+      "precision": 1,
+      "recall": 0.9998805129975306
+    },
+    "hashes": {
+      "main": "3697d613864008c558847f28759d6c870b220d4cdd4cfb48f412da3350eaa26a",
+      "blur1": "df8cebac18a4088a054a29bde47fe8e3acdba6b3a2a265eae287360587856928"
+    }
+  },
+  "coordinates": {
+    "metrics": {
+      "mae": 0.17197916666666666,
+      "changed": 0,
+      "active": [
+        217384,
+        217444
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "hashes": {
+      "main": "3697d613864008c558847f28759d6c870b220d4cdd4cfb48f412da3350eaa26a",
+      "blur1": "df8cebac18a4088a054a29bde47fe8e3acdba6b3a2a265eae287360587856928"
+    }
+  },
+  "down": {
+    "metrics": {
+      "mae": 0.9268671875,
+      "changed": 0.0001484375,
+      "active": [
+        75392,
+        75469
+      ],
+      "precision": 1,
+      "recall": 0.9998807457366601
+    },
+    "hashes": {
+      "main": "3697d613864008c558847f28759d6c870b220d4cdd4cfb48f412da3350eaa26a",
+      "blur1": "df8cebac18a4088a054a29bde47fe8e3acdba6b3a2a265eae287360587856928"
+    }
+  },
+  "dx": {
+    "metrics": {
+      "mae": 0.4698046875,
+      "changed": 0,
+      "active": [
+        223744,
+        223744
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "hashes": {
+      "main": "3697d613864008c558847f28759d6c870b220d4cdd4cfb48f412da3350eaa26a",
+      "blur1": "df8cebac18a4088a054a29bde47fe8e3acdba6b3a2a265eae287360587856928"
+    }
+  },
+  "dy": {
+    "metrics": {
+      "mae": 0.6112682291666667,
+      "changed": 0,
+      "active": [
+        223744,
+        223744
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "hashes": {
+      "main": "3697d613864008c558847f28759d6c870b220d4cdd4cfb48f412da3350eaa26a",
+      "blur1": "df8cebac18a4088a054a29bde47fe8e3acdba6b3a2a265eae287360587856928"
+    }
+  },
+  "final": {
+    "metrics": {
+      "mae": 6.951463541666667,
+      "changed": 0.1659375,
+      "active": [
+        223623,
+        223630
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "hashes": {
+      "main": "3697d613864008c558847f28759d6c870b220d4cdd4cfb48f412da3350eaa26a",
+      "blur1": "df8cebac18a4088a054a29bde47fe8e3acdba6b3a2a265eae287360587856928"
+    }
+  },
+  "left": {
+    "metrics": {
+      "mae": 0.9294700520833333,
+      "changed": 0.0001484375,
+      "active": [
+        75118,
+        75195
+      ],
+      "precision": 1,
+      "recall": 0.9998803111909037
+    },
+    "hashes": {
+      "main": "3697d613864008c558847f28759d6c870b220d4cdd4cfb48f412da3350eaa26a",
+      "blur1": "df8cebac18a4088a054a29bde47fe8e3acdba6b3a2a265eae287360587856928"
+    }
+  },
+  "right": {
+    "metrics": {
+      "mae": 0.9275533854166667,
+      "changed": 0.0001484375,
+      "active": [
+        75373,
+        75439
+      ],
+      "precision": 1,
+      "recall": 0.9998806983125439
+    },
+    "hashes": {
+      "main": "3697d613864008c558847f28759d6c870b220d4cdd4cfb48f412da3350eaa26a",
+      "blur1": "df8cebac18a4088a054a29bde47fe8e3acdba6b3a2a265eae287360587856928"
+    }
+  },
+  "up": {
+    "metrics": {
+      "mae": 0.9281106770833333,
+      "changed": 0.00014453125,
+      "active": [
+        75264,
+        75304
+      ],
+      "precision": 1,
+      "recall": 0.9998804844364177
+    },
+    "hashes": {
+      "main": "3697d613864008c558847f28759d6c870b220d4cdd4cfb48f412da3350eaa26a",
+      "blur1": "df8cebac18a4088a054a29bde47fe8e3acdba6b3a2a265eae287360587856928"
+    }
+  },
+  "y": {
+    "metrics": {
+      "mae": 7.6640625,
+      "changed": 0.13918359375,
+      "active": [
+        177973,
+        174102
+      ],
+      "precision": 0.9982413062655572,
+      "recall": 0.999971281202973
+    },
+    "hashes": {
+      "main": "3697d613864008c558847f28759d6c870b220d4cdd4cfb48f412da3350eaa26a",
+      "blur1": "df8cebac18a4088a054a29bde47fe8e3acdba6b3a2a265eae287360587856928"
+    }
+  },
+  "z": {
+    "metrics": {
+      "mae": 3.2569765625,
+      "changed": 0.06134765625,
+      "active": [
+        21607,
+        21194
+      ],
+      "precision": 0.9987041236636275,
+      "recall": 0.9980654902330849
+    },
+    "hashes": {
+      "main": "3697d613864008c558847f28759d6c870b220d4cdd4cfb48f412da3350eaa26a",
+      "blur1": "df8cebac18a4088a054a29bde47fe8e3acdba6b3a2a265eae287360587856928"
+    }
+  }
+}

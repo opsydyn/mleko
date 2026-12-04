@@ -1,6 +1,8 @@
 # Original MilkDrop preset compatibility
 
-**487 of 552 originals match at all five checkpoints.** *organic light* gained five passes after matching the reference driver’s treatment of its unwritten shader phase. The remaining corpus has 47 visual divergences and 18 import failures. [Frame-one controls](organic-light/RESULTS.md) · [Current ledger](organic-light/corpus.json)
+**489 of 552 originals match at all five checkpoints.** Sharing the composite coordinate aliases gained 15 passing checkpoints across 21 replays and lost zero. The remaining corpus has 45 visual divergences and 18 import failures. [Frame-30 blur controls](distant-point/RESULTS.md) · [Current ledger](distant-point/corpus.json)
+
+**487 of 552 originals match at all five checkpoints.** *organic light* gained five passes after matching the reference driver’s treatment of its unwritten shader phase. The remaining corpus has 47 visual divergences and 18 import failures. [Frame-one controls](organic-light/RESULTS.md) · [Organic light ledger](organic-light/corpus.json)
 
 **486 of 552 originals match at all five checkpoints.** Feeding native textures into eight composites isolated a shader precedence difference in *what to do [Phat edit]*. Its four failing checkpoints now pass. The remaining corpus has 48 visual divergences and 18 import failures. [Controlled replays](eight-composites/RESULTS.md) · [Composite batch ledger](eight-composites/corpus.json)
 

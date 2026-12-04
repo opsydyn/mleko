@@ -107,7 +107,9 @@ function compileShader(source: string, stage: "warp" | "comp") {
       throw new Error("Unterminated shader comment");
     return " ";
   });
-  const clean = shaderDirectives(uncommented).replace(/\bdouble([1-4]?)\b/g, "float$1");
+  const expanded = shaderDirectives(uncommented).replace(/\bdouble([1-4]?)\b/g, "float$1");
+  // projectM aliases both composite names to _uv.xy; warp uses _uv.zw for uv_orig.
+  const clean = stage === "comp" ? expanded.replace(/\buv_orig\b/g, "uv") : expanded;
   const header = /\bshader_body\s*\{/.exec(clean);
   if (!header) throw new Error("Expected a MilkDrop shader_body");
   const prelude = clean.slice(0, header.index).trim();
