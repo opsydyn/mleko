@@ -501,6 +501,8 @@ export const motionNames = [
   "mv_b",
   "mv_a",
 ] as const;
+// Evaluate coverage at pixel centers using the unmodified endpoints. Interpolating
+// corner offsets can hide subpixel motion that becomes visible at high source alpha.
 export function motionStage(start: number): Stage {
   return {
     target: "previous",
@@ -513,14 +515,14 @@ export function motionStage(start: number): Stage {
     code:
       bindings +
       `
- struct Edge{@builtin(position) pos:vec4f,@location(0) offset:f32,@location(1) color:vec4f}
+ struct Edge{@builtin(position) pos:vec4f,@location(0) @interpolate(flat) endpoints:vec4f,@location(1) color:vec4f}
  @vertex fn vertex(@builtin(vertex_index) id:u32,@builtin(instance_index) grid:u32)->Edge{
  let k=${start}u;
  let counts=clamp(vec2f(data[k],data[k+1u]),vec2f(0.),vec2f(64,48));
  let index=vec2f(f32(grid%64u),f32(grid/64u));
  let pos=(index+.25)/(counts-.75)+vec2f(data[k+2u],-data[k+3u]);
  let color=vec4f(data[k+5u],data[k+6u],data[k+7u],data[k+8u]);
- if(any(index>=floor(counts))||any(pos<=vec2f(.0001))||any(pos>=vec2f(.9999))||color.a<.0001){return Edge(vec4f(2,2,0,1),0.,vec4f(0));}
+ if(any(index>=floor(counts))||any(pos<=vec2f(.0001))||any(pos>=vec2f(.9999))||color.a<.0001){return Edge(vec4f(2,2,0,1),vec4f(0),vec4f(0));}
  let oldUV=textureSampleLevel(mainImage,linearSampler,pos,0.).rg;
  let dist=(oldUV-pos)*data[k+4u];let len=length(dist);let minimum=length(1.25/params.xy);
  var delta=dist;
@@ -532,7 +534,14 @@ export function motionStage(start: number): Stage {
  let minor=select(vec2f(1,0),vec2f(0,1),abs(line.x)>=abs(line.y));
  let corner=corners[id];
  let uv=pos+corner.x*delta+minor*corner.y/params.xy;
- return Edge(vec4f(uv*2.-1.,0,1),corner.y,color);}
- @fragment fn fragment(v:Edge)->@location(0) vec4f{return vec4f(v.color.rgb,v.color.a*(1.-abs(v.offset)));}`,
+ return Edge(vec4f(uv*2.-1.,0,1),vec4f(pos*params.xy,(pos+delta)*params.xy),color);}
+ @fragment fn fragment(v:Edge)->@location(0) vec4f{
+ let start=v.endpoints.xy;
+ let line=v.endpoints.zw-start;
+ let pixel=vec2f(v.pos.x,params.y-v.pos.y)-start;
+ var offset:f32;
+ if(abs(line.x)>=abs(line.y)){offset=pixel.y-pixel.x*line.y/line.x;}
+ else{offset=pixel.x-pixel.y*line.x/line.y;}
+ return vec4f(v.color.rgb,v.color.a*max(0.,1.-abs(offset)));}`,
   };
 }

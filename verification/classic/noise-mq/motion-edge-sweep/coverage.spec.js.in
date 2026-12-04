@@ -1,0 +1,172 @@
+// Copy into apps/playground/browser of the unmodified renderer revision.
+import { test, expect } from "@playwright/test";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { motionStage } from "../../../packages/widmo/src/legacy-gpu";
+
+const work = process.env.LINE_SWEEP;
+const jobs = JSON.parse(readFileSync(process.env.MOTION_JOBS));
+const sweep = readFileSync(join(work, "sweep.csv"), "utf8")
+  .trim()
+  .split("\n")
+  .slice(1)
+  .map((line) => line.split(",").map(Number));
+const variants = ["baseline", "inset", "analytic", "analytic-inset"];
+const inset = "0.001167037516890792";
+
+function shader(variant) {
+  // Replace only vertex input acquisition with native transform-feedback data.
+  let code = motionStage(0).code.replace(
+    /let k=0u;[\s\S]*?let corners=/,
+    `let i=grid*8u;let start=vec2f(data[i],data[i+1u]);
+    let pos=(start+1.)*.5;let delta=(vec2f(data[i+2u],data[i+3u])-start)*.5;
+    let color=vec4f(data[i+4u],data[i+5u],data[i+6u],data[i+7u]);let corners=`,
+  );
+  if (variant === "baseline") return code;
+  if (variant === "inset")
+    return code.replace("1.-abs(v.offset)", `max(0.,1.-abs(v.offset)-${inset})`);
+  return code
+    .replace(
+      "offset:f32,@location(1)",
+      "offset:f32,@location(2) @interpolate(flat) ends:vec4f,@location(1)",
+    )
+    .replace("corner.y,color);", "corner.y,vec4f(pos*params.xy,(pos+delta)*params.xy),color);")
+    .replace(
+      "return vec4f(v.color.rgb,v.color.a*(1.-abs(v.offset)));",
+      `let a=v.ends.xy;let d=v.ends.zw-a;
+      let p=vec2f(v.pos.x,params.y-v.pos.y)-a;
+      let off=select(p.x-p.y*d.x/d.y,p.y-p.x*d.y/d.x,abs(d.x)>=abs(d.y));
+      return vec4f(v.color.rgb,v.color.a*max(0.,1.-abs(off)${variant === "analytic-inset" ? "-" + inset : ""}));`,
+    );
+}
+
+for (const variant of variants) {
+  for (const job of [null, ...jobs]) {
+    const name = job?.name ?? "point";
+    test(name + " " + variant, async ({ page }) => {
+      const points = job
+        ? readFileSync(join(job.dir, "lines.txt"), "utf8")
+            .trim()
+            .split("\n")
+            .slice(1)
+            .map((line) => {
+              const r = line.trim().split(/\s+/).map(Number);
+              return [r[2], r[3], r[10], r[11], ...r.slice(6, 10)];
+            })
+        : sweep.map(([alpha, , x, y, X, Y]) => [x, y, X, Y, 1, 0, 0, alpha]);
+      await page.goto("/");
+      const result = await page.evaluate(
+        async ({ points, code, bg, reference }) => {
+          const adapter = await navigator.gpu.requestAdapter();
+          if (!adapter || adapter.info.isFallbackAdapter) throw Error("Hardware GPU required");
+          const device = await adapter.requestDevice();
+          const module = device.createShaderModule({ code });
+          const factors = { srcFactor: "src-alpha", dstFactor: "one-minus-src-alpha" };
+          const pipeline = await device.createRenderPipelineAsync({
+            layout: "auto",
+            vertex: { module },
+            fragment: {
+              module,
+              targets: [
+                {
+                  format: "rgba8unorm",
+                  blend: bg ? { color: factors, alpha: factors } : undefined,
+                },
+              ],
+            },
+          });
+          const tex = device.createTexture({
+            size: [640, 400],
+            format: "rgba8unorm",
+            usage:
+              GPUTextureUsage.RENDER_ATTACHMENT |
+              GPUTextureUsage.COPY_SRC |
+              GPUTextureUsage.COPY_DST,
+          });
+          const decode = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+          if (bg)
+            device.queue.writeTexture(
+              { texture: tex },
+              decode(bg),
+              { bytesPerRow: 2560 },
+              [640, 400],
+            );
+          function buffer(values, usage) {
+            const bytes = new Float32Array(values);
+            const b = device.createBuffer({
+              size: bytes.byteLength,
+              usage: usage | GPUBufferUsage.COPY_DST,
+            });
+            device.queue.writeBuffer(b, 0, bytes);
+            return b;
+          }
+          const group = device.createBindGroup({
+            layout: pipeline.getBindGroupLayout(0),
+            entries: [
+              {
+                binding: 0,
+                resource: { buffer: buffer([640, 400, 0, 0], GPUBufferUsage.UNIFORM) },
+              },
+              { binding: 3, resource: { buffer: buffer(points.flat(), GPUBufferUsage.STORAGE) } },
+            ],
+          });
+          const out = device.createBuffer({
+            size: bg ? 1024000 : 256 * points.length,
+            usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+          });
+          const encoder = device.createCommandEncoder();
+          for (let i = 0; i < (bg ? 1 : points.length); i++) {
+            const pass = encoder.beginRenderPass({
+              colorAttachments: [
+                {
+                  view: tex.createView(),
+                  loadOp: bg ? "load" : "clear",
+                  storeOp: "store",
+                  clearValue: [0, 0, 0, 0],
+                },
+              ],
+            });
+            if (!bg) pass.setScissorRect(78, 1, 2, 1);
+            pass.setPipeline(pipeline);
+            pass.setBindGroup(0, group);
+            pass.draw(6, bg ? points.length : 1, 0, i);
+            pass.end();
+            encoder.copyTextureToBuffer(
+              { texture: tex, origin: bg ? [0, 0] : [78, 1] },
+              { buffer: out, offset: 256 * i, bytesPerRow: bg ? 2560 : 256 },
+              bg ? [640, 400] : [2, 1],
+            );
+          }
+          device.queue.submit([encoder.finish()]);
+          await out.mapAsync(GPUMapMode.READ);
+          const bytes = new Uint8Array(out.getMappedRange());
+          if (!bg) {
+            const pairs = points.map((_, i) => [bytes[i * 256 + 7], bytes[i * 256 + 3]]);
+            device.destroy();
+            return pairs;
+          }
+          const native = decode(reference);
+          let sum = 0,
+            outliers = 0,
+            alphaOutliers = 0;
+          for (let i = 0; i < native.length; i += 4) {
+            const errs = [0, 1, 2].map((k) => Math.abs(native[i + k] - bytes[i + k]));
+            sum += errs[0] + errs[1] + errs[2];
+            if (Math.max(...errs) > 16) outliers++;
+            if (Math.abs(native[i + 3] - bytes[i + 3]) > 16) alphaOutliers++;
+          }
+          device.destroy();
+          return { mae: sum / 768000, outliers, alphaOutliers };
+        },
+        {
+          code: shader(variant),
+          points,
+          bg: job && readFileSync(join(job.dir, "previous.rgba")).toString("base64"),
+          reference: job && readFileSync(join(job.dir, "motion.rgba")).toString("base64"),
+        },
+      );
+      writeFileSync(join(work, name + "-" + variant + ".json"), JSON.stringify(result));
+      if (!job) expect(result.length).toBe(sweep.length);
+    });
+  }
+}

@@ -1,0 +1,383 @@
+{
+  "baseline": {
+    "cohort": {
+      "matched": 115,
+      "diverged": 27
+    },
+    "passingCheckpoints": 637,
+    "passingCheckpointsGained": 0,
+    "passingCheckpointsLost": 0,
+    "mae": {
+      "lower": 0,
+      "higher": 0,
+      "equal": 710,
+      "mean": 2.024341976599178
+    },
+    "changed": {
+      "lower": 0,
+      "higher": 0,
+      "equal": 710,
+      "mean": 0.0357046875
+    },
+    "orb": {
+      "Milkdrop-Original/ORB - Inferno.milk": {
+        "1": {
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            0,
+            0
+          ],
+          "precision": null,
+          "recall": null
+        },
+        "30": {
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            0,
+            0
+          ],
+          "precision": null,
+          "recall": null
+        },
+        "60": {
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            0,
+            0
+          ],
+          "precision": null,
+          "recall": null
+        },
+        "90": {
+          "mae": 6.0435078125,
+          "changed": 0.18699609375,
+          "active": [
+            202038,
+            201924
+          ],
+          "precision": 0.9992971619200348,
+          "recall": 0.9995196212436362
+        },
+        "120": {
+          "mae": 7.328041666666667,
+          "changed": 0.163671875,
+          "active": [
+            202312,
+            197077
+          ],
+          "precision": 0.979447585906916,
+          "recall": 0.9986451995920377
+        }
+      },
+      "Milkdrop-Original/ORB - Quicksand.milk": {
+        "1": {
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            0,
+            0
+          ],
+          "precision": null,
+          "recall": null
+        },
+        "30": {
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            0,
+            0
+          ],
+          "precision": null,
+          "recall": null
+        },
+        "60": {
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            0,
+            0
+          ],
+          "precision": null,
+          "recall": null
+        },
+        "90": {
+          "mae": 3.1619322916666666,
+          "changed": 0.09116796875,
+          "active": [
+            144723,
+            144601
+          ],
+          "precision": 0.997360474838139,
+          "recall": 0.9959405536614546
+        },
+        "120": {
+          "mae": 8.4372734375,
+          "changed": 0.2495625,
+          "active": [
+            106308,
+            106342
+          ],
+          "precision": 0.9289140986567332,
+          "recall": 0.9243666660397585
+        }
+      }
+    }
+  },
+  "analytic": {
+    "cohort": {
+      "matched": 115,
+      "diverged": 27
+    },
+    "passingCheckpoints": 637,
+    "passingCheckpointsGained": 0,
+    "passingCheckpointsLost": 0,
+    "mae": {
+      "lower": 270,
+      "higher": 32,
+      "equal": 408,
+      "mean": 2.0165157570422534
+    },
+    "changed": {
+      "lower": 32,
+      "higher": 29,
+      "equal": 649,
+      "mean": 0.03560007702464789
+    },
+    "orb": {
+      "Milkdrop-Original/ORB - Inferno.milk": {
+        "1": {
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            0,
+            0
+          ],
+          "precision": null,
+          "recall": null
+        },
+        "30": {
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            0,
+            0
+          ],
+          "precision": null,
+          "recall": null
+        },
+        "60": {
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            0,
+            0
+          ],
+          "precision": null,
+          "recall": null
+        },
+        "90": {
+          "mae": 4.629015625,
+          "changed": 0.14564453125,
+          "active": [
+            201874,
+            201924
+          ],
+          "precision": 0.9997721350941676,
+          "recall": 0.9993215269111151
+        },
+        "120": {
+          "mae": 5.680822916666667,
+          "changed": 0.1408046875,
+          "active": [
+            201337,
+            197077
+          ],
+          "precision": 0.9832122262674025,
+          "recall": 0.9966561293301603
+        }
+      },
+      "Milkdrop-Original/ORB - Quicksand.milk": {
+        "1": {
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            0,
+            0
+          ],
+          "precision": null,
+          "recall": null
+        },
+        "30": {
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            0,
+            0
+          ],
+          "precision": null,
+          "recall": null
+        },
+        "60": {
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            0,
+            0
+          ],
+          "precision": null,
+          "recall": null
+        },
+        "90": {
+          "mae": 2.6537604166666666,
+          "changed": 0.074546875,
+          "active": [
+            144412,
+            144601
+          ],
+          "precision": 0.9981649724399634,
+          "recall": 0.9955256187716545
+        },
+        "120": {
+          "mae": 8.4333984375,
+          "changed": 0.272703125,
+          "active": [
+            110342,
+            106342
+          ],
+          "precision": 0.9176741403998477,
+          "recall": 0.9390175095446766
+        }
+      }
+    }
+  },
+  "analytic-inset": {
+    "cohort": {
+      "matched": 115,
+      "diverged": 27
+    },
+    "passingCheckpoints": 637,
+    "passingCheckpointsGained": 0,
+    "passingCheckpointsLost": 0,
+    "mae": {
+      "lower": 223,
+      "higher": 84,
+      "equal": 403,
+      "mean": 2.0244688123532866
+    },
+    "changed": {
+      "lower": 32,
+      "higher": 33,
+      "equal": 645,
+      "mean": 0.03576328675176056
+    },
+    "orb": {
+      "Milkdrop-Original/ORB - Inferno.milk": {
+        "1": {
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            0,
+            0
+          ],
+          "precision": null,
+          "recall": null
+        },
+        "30": {
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            0,
+            0
+          ],
+          "precision": null,
+          "recall": null
+        },
+        "60": {
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            0,
+            0
+          ],
+          "precision": null,
+          "recall": null
+        },
+        "90": {
+          "mae": 6.1275546875,
+          "changed": 0.19489453125,
+          "active": [
+            202271,
+            201924
+          ],
+          "precision": 0.9997676384652273,
+          "recall": 0.9993809552108714
+        },
+        "120": {
+          "mae": 7.6073880208333335,
+          "changed": 0.1634296875,
+          "active": [
+            202641,
+            197077
+          ],
+          "precision": 0.9792687560760162,
+          "recall": 0.9984726781917728
+        }
+      },
+      "Milkdrop-Original/ORB - Quicksand.milk": {
+        "1": {
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            0,
+            0
+          ],
+          "precision": null,
+          "recall": null
+        },
+        "30": {
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            0,
+            0
+          ],
+          "precision": null,
+          "recall": null
+        },
+        "60": {
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            0,
+            0
+          ],
+          "precision": null,
+          "recall": null
+        },
+        "90": {
+          "mae": 3.2346536458333333,
+          "changed": 0.100140625,
+          "active": [
+            144030,
+            144601
+          ],
+          "precision": 0.9978893286120947,
+          "recall": 0.9955878590051245
+        },
+        "120": {
+          "mae": 8.661481770833333,
+          "changed": 0.27105859375,
+          "active": [
+            94795,
+            106342
+          ],
+          "precision": 0.9562846141674138,
+          "recall": 0.872016700833161
+        }
+      }
+    }
+  }
+}

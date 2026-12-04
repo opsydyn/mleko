@@ -1086,37 +1086,55 @@ for (const dots of [false, true]) {
   });
 }
 
-test("matches native motion-vector coverage over black on frame two", async ({ page }) => {
-  await page.addInitScript(observeGpu);
-  await page.goto("/?probe&clock=manual");
-  await expect(page.getByRole("status")).toHaveText("Ready");
-  await page.addStyleTag({
-    content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}",
-  });
-  await page
-    .getByLabel("MilkDrop preset")
-    .setInputFiles(
-      new URL("../../../verification/fixtures/motion-vector-coverage.milk", import.meta.url)
-        .pathname,
-    );
-  await expect(page.getByRole("status")).toHaveText("Loaded motion-vector-coverage.milk");
-  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
-  await page.evaluate(() => {
-    while (window.widmoGraph.stats().tick < 2) window.widmoGraph.step();
-  });
-  const image = PNG.sync.read(await page.locator("canvas").screenshot());
-  const nativeBlue = [
-    [13, 51, 70, 33],
-    [29, 86, 89, 32],
-    [24, 50, 36, 9],
-  ];
-  for (const [row, values] of nativeBlue.entries()) {
-    for (const [column, expected] of values.entries()) {
-      const at = 4 * ((row + 6) * 640 + column + 4) + 2;
-      expect.soft(Math.abs(image.data[at]! - expected)).toBeLessThanOrEqual(2);
+for (const fixture of [
+  {
+    name: "motion-vector-coverage",
+    x: 4,
+    y: 6,
+    nativeBlue: [
+      [13, 51, 70, 33],
+      [29, 86, 89, 32],
+      [24, 50, 36, 9],
+    ],
+  },
+  {
+    name: "motion-vector-high-alpha",
+    x: 10,
+    y: 80,
+    nativeBlue: [
+      [7, 26, 29, 10],
+      [25, 102, 118, 41],
+      [27, 122, 125, 30],
+      [10, 46, 36, 0],
+    ],
+  },
+])
+  test("matches native frame-two coverage for " + fixture.name, async ({ page }) => {
+    await page.addInitScript(observeGpu);
+    await page.goto("/?probe&clock=manual");
+    await expect(page.getByRole("status")).toHaveText("Ready");
+    await page.addStyleTag({
+      content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}",
+    });
+    await page
+      .getByLabel("MilkDrop preset")
+      .setInputFiles(
+        new URL("../../../verification/fixtures/" + fixture.name + ".milk", import.meta.url)
+          .pathname,
+      );
+    await expect(page.getByRole("status")).toHaveText("Loaded " + fixture.name + ".milk");
+    expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+    await page.evaluate(() => {
+      while (window.widmoGraph.stats().tick < 2) window.widmoGraph.step();
+    });
+    const image = PNG.sync.read(await page.locator("canvas").screenshot());
+    for (const [row, values] of fixture.nativeBlue.entries()) {
+      for (const [column, expected] of values.entries()) {
+        const at = 4 * ((row + fixture.y) * 640 + column + fixture.x) + 2;
+        expect.soft(Math.abs(image.data[at]! - expected)).toBeLessThanOrEqual(2);
+      }
     }
-  }
-});
+  });
 
 test("matches projectM coverage on both axes of a rotated shape outline", async ({ page }) => {
   await page.addInitScript(observeGpu);

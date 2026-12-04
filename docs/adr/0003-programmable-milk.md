@@ -183,3 +183,7 @@ For a vector multiplied by a parenthesized scalar expression list, lower the fir
 ### Medium-quality 2D noise
 
 MQ uses the existing scoped 2D image binding and cached seeded pixel generator. The 256 × 256 RGBA8 texture uses a four-texel interpolation lattice. Both linear-repeat and point-repeat reads share the image. Its dimensions are available without allocating a texture. The native comparison pins the same seed as the other full-size noise textures. [Texture readback and sampling controls](../../verification/classic/noise-mq/RESULTS.md)
+
+### Subpixel motion-vector coverage
+
+Supply the two motion-vector endpoints in screen pixels as a flat vertex output. The fragment shader measures the signed minor-axis distance from each pixel center to the segment. Keep the existing major-axis extrusion, texture sampling and blend factors. The measured edge response and the full affected replay support this precision change. A constant fitted to one line failed independent length controls. [Native measurements and scope](../../verification/classic/noise-mq/motion-edge-sweep/RESULTS.md)

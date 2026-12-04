@@ -1,10 +1,12 @@
 # Original MilkDrop preset compatibility
 
+Computing motion-vector coverage from each pixel center and the original endpoints reduced the frame-79 motion outliers in Inferno and Quicksand. Across all 142 affected originals, every five-checkpoint classification held. **393 match, 92 diverge and 67 fail import.** [Controlled sweep and qualification](noise-mq/motion-edge-sweep/RESULTS.md) · [Current corpus ledger](noise-mq/motion-edge-sweep/corpus.json)
+
 Frame-79 endpoint and blend controls localized Inferno and Quicksand’s first visible motion-vector differences to smooth-line coverage. [Native and hardware WebGPU measurements](noise-mq/motion-79/RESULTS.md)
 
 The three newly rendered MQ presets show two earlier sources of warp error. At the first visible warp, supplying native post-motion history eliminated all RGB outliers in all three. [First visible draw measurements](noise-mq/first-draw/RESULTS.md)
 
-Medium-quality 2D noise cleared the first diagnostic in five originals. Three now render, with seven of 15 checkpoints passing. All seven passes were black frames. Across 552 originals, **393 match, 92 render with differences and 67 fail import**. [Texel verification, sampler controls and replay](noise-mq/RESULTS.md) · [Current corpus ledger](noise-mq/corpus.json)
+Medium-quality 2D noise cleared the first diagnostic in five originals. Three now render, with seven of 15 checkpoints passing. All seven passes were black frames. Across 552 originals, **393 match, 92 render with differences and 67 fail import**. [Texel verification, sampler controls and replay](noise-mq/RESULTS.md) · [MQ binding ledger](noise-mq/corpus.json)
 
 Grouped scalars in warp multiplication cleared the closing-parenthesis diagnostic in five originals. *Crysal Storm* matched all five checkpoints. The other four now reach the medium-quality noise sampler. Across 552 originals, **393 match, 89 render with differences and 70 fail import**. [Native operand controls and replay](shader-parentheses/RESULTS.md) · [Grouped-scalar ledger](shader-parentheses/corpus.json)
 
