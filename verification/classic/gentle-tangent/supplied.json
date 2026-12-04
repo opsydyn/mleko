@@ -1,0 +1,30 @@
+{
+  "suppliedScale": {
+    "nativeTerm": "argument",
+    "different": 0,
+    "differentAtWitnesses": 0,
+    "nativeSHA256": "c6639af6af5313eab816013e438430dc2ab235a13e8efd87e1bf3b48ee2ab387",
+    "webSHA256": "c6639af6af5313eab816013e438430dc2ab235a13e8efd87e1bf3b48ee2ab387"
+  },
+  "suppliedArg": {
+    "nativeTerm": "argument",
+    "different": 0,
+    "differentAtWitnesses": 0,
+    "nativeSHA256": "c6639af6af5313eab816013e438430dc2ab235a13e8efd87e1bf3b48ee2ab387",
+    "webSHA256": "c6639af6af5313eab816013e438430dc2ab235a13e8efd87e1bf3b48ee2ab387"
+  },
+  "tanAtArg": {
+    "nativeTerm": "tangent",
+    "different": 0,
+    "differentAtWitnesses": 0,
+    "nativeSHA256": "0eadf4e56e5a6e99545fb1e286d928e66a481e08212a27eac684b660a18f4294",
+    "webSHA256": "0eadf4e56e5a6e99545fb1e286d928e66a481e08212a27eac684b660a18f4294"
+  },
+  "factorAtTan": {
+    "nativeTerm": "attenuation",
+    "different": 0,
+    "differentAtWitnesses": 0,
+    "nativeSHA256": "95e14605988f6445ff399eb429d8fa2c4d9836698eee06e63b1b12d4ea451ca3",
+    "webSHA256": "95e14605988f6445ff399eb429d8fa2c4d9836698eee06e63b1b12d4ea451ca3"
+  }
+}

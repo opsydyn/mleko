@@ -114,13 +114,25 @@ export function imageStage(
   const aux = useBlur
     ? "@group(0) @binding(7) var blurSampler:sampler;" +
       levels
-        .map(
-          (level, index) =>
-            `@group(0) @binding(${4 + index}) var blurImage${level}:texture_2d<f32>; fn sampleBlur${level}(uv:vec2f)->vec3f{return textureSampleLevel(blurImage${level},blurSampler,uv,0.).rgb${ranges[level - 1]!.decode};}` +
+        .map((level, index) => {
+          const sample = `textureSampleLevel(blurImage${level},blurSampler,uv,0.)`;
+          const { scale, minimum } = ranges[level - 1]!;
+          const decoded = `${sample}.rgb*${scale}+${minimum}`;
+          // The blur target is UNORM. Its decoded endpoints bound the float that
+          // projectM rounds before applying any subsequent preset arithmetic.
+          const rgb =
+            scale === 1 && minimum === 0
+              ? sample + ".rgb"
+              : scale === 0
+                ? decoded
+                : `clamp(${decoded},vec3f(${minimum}),vec3f(${Math.fround(scale + minimum)}))`;
+          return (
+            `@group(0) @binding(${4 + index}) var blurImage${level}:texture_2d<f32>; fn sampleBlur${level}(uv:vec2f)->vec3f{return ${rgb};}` +
             (body.includes("sampleRawBlur" + level + " (")
-              ? `fn sampleRawBlur${level}(uv:vec2f)->vec4f{return textureSampleLevel(blurImage${level},blurSampler,uv,0.);}`
-              : ""),
-        )
+              ? `fn sampleRawBlur${level}(uv:vec2f)->vec4f{return ${sample};}`
+              : "")
+          );
+        })
         .join("\n")
     : "";
   const bands =
@@ -251,7 +263,8 @@ export const blurExtent = (size: number, divisor: number, alignment: number) =>
 
 interface BlurRange {
   readonly encode: string;
-  readonly decode: string;
+  readonly scale: number;
+  readonly minimum: number;
 }
 
 // projectM stretches each horizontal pass relative to its parent before RGBA8 quantization.
@@ -272,7 +285,7 @@ export function blurRanges(values: Readonly<Record<string, number>>, depth: numb
       parentMin = f(f(f(min + max) * 0.5) - f(0.05));
       parentMax = parentMin;
       // GetBlurN decodes a zero-width interval to a constant for every stored texel.
-      return { encode: "*0", decode: "*0+" + parentMin };
+      return { encode: "*0", scale: 0, minimum: parentMin };
     }
     const parentWidth = f(parentMax - parentMin);
     const low = f(f(min - parentMin) / parentWidth);
@@ -283,7 +296,8 @@ export function blurRanges(values: Readonly<Record<string, number>>, depth: numb
     parentMax = max;
     return {
       encode: scale === 1 && bias === 0 ? "" : "*" + scale + "+" + bias,
-      decode: width === 1 && min === 0 ? "" : "*" + width + "+" + min,
+      scale: width,
+      minimum: min,
     };
   });
 }
