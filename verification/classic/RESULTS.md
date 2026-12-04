@@ -1,5 +1,7 @@
 # Original MilkDrop preset compatibility
 
+Integer viewport shifts changed five of 640 native outline axis decisions. All five were start-Y or end-Y placements of one segment. [Shifted viewport measurements](outline-viewport-origin/RESULTS.md)
+
 Preserving all viewport product bits matched 3 of 32 measured outline boundaries and selected the wrong axis on 77 of 2,880 fresh placements. On tile 51, extending the quad caps restored the missing sample but overcovered nearby controls. [Viewport calculation and endpoint evidence](outline-viewport-bits/RESULTS.md)
 
 Moving a single original start coordinate by one float32 step localized eight of the nine held-out outline failures. Six native switches distinguish inputs already collapsed by the staged viewport multiplication. [Independent endpoint sweeps and verified thresholds](outline-endpoint-thresholds/RESULTS.md)

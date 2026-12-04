@@ -1,0 +1,24 @@
+--- a/src/libprojectM/MilkdropPreset/CustomShape.cpp
++++ b/src/libprojectM/MilkdropPreset/CustomShape.cpp
+@@ -343,6 +343,13 @@
+                     FILE* input = std::fopen(std::getenv("OUTLINE_SWEEP"), "rb");
+                     if (!input) std::abort();
+                     unsigned sheet = 0, count;
++                    GLint viewport[4];
++                    glGetIntegerv(GL_VIEWPORT, viewport);
++                    int dx, dy;
++                    const char* origin = std::getenv("OUTLINE_ORIGIN");
++                    if (!origin || std::sscanf(origin, "%d,%d", &dx, &dy) != 2 ||
++                        viewport[0] || viewport[1] || viewport[2] != 640 || viewport[3] != 400) std::abort();
++                    glViewport(dx, dy, viewport[2], viewport[3]);
+                     glDisable(GL_BLEND);
+                     glVertexAttrib4f(1, 1.f, 1.f, 1.f, 1.f);
+                     glClearColor(0, 0, 0, 0);
+@@ -360,6 +367,7 @@
+                         }
+                         captureAxisSheet(sheet++);
+                     }
++                    glViewport(viewport[0], viewport[1], viewport[2], viewport[3]);
+                     if (!std::feof(input) || std::fclose(input)) std::abort();
+                     glEnable(GL_BLEND);
+                 } else glDrawArrays(GL_LINE_LOOP, 0, sides);
