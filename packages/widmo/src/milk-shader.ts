@@ -438,6 +438,16 @@ function compileShader(source: string, stage: "warp" | "comp") {
     const value = expression(op[2]!, width, op[1] === "=" ? firstPhase : undefined);
     if (Boolean(value.matrix) !== matrix || (matrix && op[1] !== "="))
       throw new Error("Incompatible matrix assignment");
+    if (prefix === "m_uv" && mask.length === 1 && op[1] === "+=" && value.vectorScalarSum) {
+      // A scalar UV lane consumes the vector's first lane. The reference rounds
+      // that contribution and its sum with UV before adding the scalar product.
+      const [first, last] = value.vectorScalarSum;
+      const lane = prefix + "." + mask;
+      output.push(
+        lane + " = roundedScalar(" + lane + " + roundedScalar(" + first + ")) + " + last + ";",
+      );
+      continue;
+    }
     let rhs = truncate(value, width);
     // projectM rounds a scaled vector offset before it enters the UV accumulator.
     if (

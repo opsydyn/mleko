@@ -8,6 +8,7 @@ interface Value {
   readonly integer?: boolean;
   readonly groupedConstructor?: boolean;
   readonly operation?: string;
+  readonly vectorScalarSum?: readonly [string, string] | undefined;
 }
 
 export function truncate(value: Value, width: number): string {
@@ -158,7 +159,7 @@ export function resolveExpression(
     if (token === "-" || token === "+") {
       const value = operand();
       if (value.matrix && token === "-") return { ...value, code: "(-1.0 * (" + value.code + "))" };
-      return { ...value, code: token + " " + value.code };
+      return { ...value, vectorScalarSum: undefined, code: token + " " + value.code };
     }
     let value: Value;
     if (token === "(") {
@@ -291,6 +292,17 @@ export function resolveExpression(
         a = "roundedRgb(" + a + ")";
         b = "roundedScalar(" + b + ")";
       }
+      // projectM rounds the scaled base of a two-dimensional main texture address
+      // before adding a separately scaled displacement.
+      if (
+        enclosingCall === "sampleMain" &&
+        op === "+" &&
+        left.width === 2 &&
+        left.operation === "*" &&
+        right.width >= 2 &&
+        right.operation === "*"
+      )
+        a = "roundedUvOffset(" + a + ")";
       // Round each completed product before multiplying again in a tangent argument.
       if (enclosingCall === "tan" && op === "*" && left.operation === "*" && !left.integer) {
         a = "tangentProduct" + Math.min(left.width, width) + "(" + a + ")";
@@ -300,6 +312,8 @@ export function resolveExpression(
         const zero = width === 1 ? "0.0" : "vec" + width + "f(0.0)";
         const one = width === 1 ? "1.0" : "vec" + width + "f(1.0)";
         left = { code: "select(" + zero + "," + one + "," + code + ")", width };
+      } else if (op === "+" && left.width > 1 && right.width === 1 && right.operation === "*") {
+        left = { code, width, operation: op, vectorScalarSum: [truncate(left, 1), b] };
       } else left = { code, width, integer, operation: op };
     }
     return regrouped ? { ...left, code: "( " + left.code + " )" } : left;

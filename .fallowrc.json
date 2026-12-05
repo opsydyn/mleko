@@ -6,6 +6,7 @@
     "verification/classic/beat-equations/compare.ts",
     "verification/classic/warp-inputs/capture.mjs",
     "verification/classic/warp-aspect/mesh.ts",
+    "verification/classic/pastel-warp-address/verify.ts",
     "verification/classic/rotation-q/*.ts",
     "verification/audio-sync/*.mjs",
     "verification/dj-mode/*.mjs",

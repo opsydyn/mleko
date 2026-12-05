@@ -1141,3 +1141,18 @@ it("rounds a vector product before accumulating it into texture coordinates", ()
     "roundedUvOffset",
   );
 });
+
+it("rounds both parts of the measured warp coordinate accumulation", () => {
+  const body = translateShader(
+    "shader_body {uv.y+=abs(float3(uv,0)*.01)+bass_att*.01;ret=GetPixel(uv*.95+GetBlur1(uv)*.1);}",
+    "warp",
+  ).body;
+  expect(body).toContain("m_uv.y = roundedScalar(m_uv.y + roundedScalar(");
+  expect(body).toContain("sampleMain ( roundedUvOffset(m_uv * .95)");
+  // Negating the whole sum also negates its final scalar term.
+  const negated = translateShader(
+    "shader_body {uv.y+=-(abs(float3(uv,0)*.01)+bass_att*.01);ret=uv.y;}",
+    "warp",
+  ).body;
+  expect(negated).not.toContain("roundedScalar");
+});
