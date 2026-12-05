@@ -1,6 +1,8 @@
 # Original MilkDrop preset compatibility
 
-**Current corpus.** Drawing thick custom lines in the native framebuffer orientation cleared all 42 measured edge differences and matched all 4,088 fresh held-out masks. Of 101 replayed originals, four gained a full match. The corpus now has 505 matches, 36 visual divergences and eleven original-byte rejections. [Edge grouping and replay](custom-wave-orientation/RESULTS.md) · [Current ledger](custom-wave-orientation/corpus.json)
+**Current corpus.** The nine startup pixels in the *Pastel Primer* diagnostic match when the comparison uses projectM’s bound draw target. All 32 controlled RGBA images match. Replaying all 101 affected originals reproduced every checkpoint measurement. The ledger records 505 matches, 36 visual divergences and eleven original-byte rejections. [Draw trace and playback evidence](pastel-draw-target/RESULTS.md) · [Current ledger](pastel-draw-target/corpus.json)
+
+**Framebuffer orientation.** Drawing thick custom lines in the native framebuffer orientation cleared all 42 measured edge differences and matched all 4,088 fresh held-out masks. Of 101 replayed originals, four gained a full match. The corpus now has 505 matches, 36 visual divergences and eleven original-byte rejections. [Edge grouping and replay](custom-wave-orientation/RESULTS.md) · [Orientation ledger](custom-wave-orientation/corpus.json)
 
 **Segment 842 replay.** Segment 842 in *Pastel Primer* now matches projectM in both measured thick-line copies. Across all 101 affected originals, all 505 checkpoint classifications held. The corpus has 501 matches, 40 visual divergences and eleven original-byte rejections with verified repairs. [Edge controls and ordinary playback](segment-842/RESULTS.md) · [Segment 842 ledger](segment-842/corpus.json)
 

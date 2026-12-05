@@ -8,7 +8,7 @@ At 41 edges, WebGPU and projectM disagreed about a single endpoint pixel. Sevent
 
 Both engines received the same source vertices, original draw direction, uniform color and cleared target. The WebGPU control used the production midpoint arithmetic. A downward adjustment at half-pixel diamond boundaries corrected 35 edges and made four exact masks differ. Reversing the raster orientation and row order for readback, with the endpoint adjustment removed, corrected all 42 and preserved all 6,090 previous matches. Independently drawn native strips in the two fresh frames checked the result on all 1,022 segments per copy. [Fresh fixtures](held-out-edges.json.gz) · [Render-graph decision](../../../docs/adr/0009-thick-wave-framebuffer.md)
 
-The colored four-copy draw over black matched every RGB pixel on frames 2–12. On frame 1 the previous draw was exact and the new draw differed at nine pixels, five by more than 16 channel levels. Isolated uniform-color coverage alone cannot explain that blended result. [Full draw measurements](blended-draws.json)
+The colored four-copy draw over black matched every RGB pixel on frames 2–12. On frame 1 the previous draw was exact and the new draw differed at nine pixels, five by more than 16 channel levels. A subsequent [draw-target trace](../pastel-draw-target/RESULTS.md) reproduced those nine pixels exactly on the window backbuffer used by projectM at startup. [Full draw measurements](blended-draws.json)
 
 The upload-path regression also checks adjacent green- and red-wave rows over a colored background using the native first-frame RGB values. It covers retention of the original background and the first wave when the second blends. [Preset fixture](../../fixtures/thick-wave-background.milk)
 

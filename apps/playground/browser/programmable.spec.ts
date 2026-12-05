@@ -32,37 +32,52 @@ test("renders authored shader values and keeps the active scene after a GPU type
   await expect(page.locator("header")).toContainText("gradient.milk");
   expect(await page.evaluate(() => window.widmoGraph.stats().tick)).toBe(2);
 });
-test("retains both translucent thick waves over the current history", async ({ page }) => {
-  await page.goto("/?probe&clock=manual");
-  const status = page.getByRole("status");
-  await expect(status).toHaveText("Ready");
-  await page.addStyleTag({
-    content: "canvas{position:fixed;top:0;left:0;width:640px;height:400px}",
-  });
-  await page
-    .getByLabel("MilkDrop preset")
-    .setInputFiles(
-      new URL("../../../verification/fixtures/thick-wave-background.milk", import.meta.url)
-        .pathname,
+for (const blur of [false, true])
+  test("retains thick wave color on the native history target, blur " + blur, async ({ page }) => {
+    await page.goto("/?probe&clock=manual");
+    const status = page.getByRole("status");
+    await expect(status).toHaveText("Ready");
+    await page.addStyleTag({
+      content: "canvas{position:fixed;top:0;left:0;width:640px;height:400px}",
+    });
+    const source = readFileSync(
+      new URL("../../../verification/fixtures/thick-wave-background.milk", import.meta.url),
+      "utf8",
     );
-  await expect(status).toHaveText("Loaded thick-wave-background.milk");
-  const frame = PNG.sync.read(await page.locator("canvas").screenshot());
-  expect([frame.width, frame.height]).toEqual([640, 400]);
-  for (const [y, rgb] of [
-    [118, [26, 51, 77]],
-    [119, [14, 146, 41]],
-    [120, [14, 146, 41]],
-    [121, [26, 51, 77]],
-    [278, [26, 51, 77]],
-    [279, [133, 28, 41]],
-    [280, [133, 28, 41]],
-    [281, [26, 51, 77]],
-  ] as const) {
-    const offset = (y * frame.width + 320) * 4;
-    for (const [channel, value] of rgb.entries())
-      expect(Math.abs(frame.data[offset + channel]! - value)).toBeLessThanOrEqual(1);
-  }
-});
+    await page.getByLabel("MilkDrop preset").setInputFiles({
+      name: "waves.milk",
+      mimeType: "text/plain",
+      buffer: Buffer.from(
+        blur
+          ? source.replace(
+              "sampler_fw_main,uv).rgb;",
+              "sampler_fw_main,uv).rgb + 0.0*GetBlur1(uv);",
+            )
+          : source,
+      ),
+    });
+    await expect(status).toHaveText("Loaded waves.milk");
+    for (const tick of [1, 2]) {
+      if (tick === 2) await page.evaluate(() => window.widmoGraph.step());
+      const frame = PNG.sync.read(await page.locator("canvas").screenshot());
+      expect([frame.width, frame.height]).toEqual([640, 400]);
+      for (const [y, rgb] of [
+        [118, [26, 51, 77]],
+        [119, [14, 146, 41]],
+        [120, [14, 146, 41]],
+        [121, [26, 51, 77]],
+        [278, [26, 51, 77]],
+        [279, [133, 28, 41]],
+        [280, [133, 28, 41]],
+        [281, [26, 51, 77]],
+      ] as const) {
+        const offset = (y * frame.width + 320) * 4;
+        const expected = blur && tick === 1 ? [26, 51, 77] : rgb;
+        for (const [channel, value] of expected.entries())
+          expect(Math.abs(frame.data[offset + channel]! - value)).toBeLessThanOrEqual(1);
+      }
+    }
+  });
 for (const line of [
   { name: "flat-double-line", threshold: 128, rows: [150, 250] },
   { name: "thick-custom-line", threshold: 64, rows: [199, 200] },
