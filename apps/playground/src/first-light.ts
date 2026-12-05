@@ -74,7 +74,6 @@ import {
   Pilot,
   PushButton,
   Slot,
-  SlotStatus,
   surface,
   Valve,
   Waveform,
@@ -86,6 +85,7 @@ import "./player.css";
 import { brandName, skins, type Skin } from "./brand/brand";
 import { casedFor, dressedFor } from "./brand/dress";
 import { houseFile, takesHousePreset, type PresetOrigin } from "./brand/house-preset";
+import { presetFaults, presetStatus } from "./preset-fault";
 import { TrackLoad, TrackLoadSchema, trackStatus, type LoadStage } from "./track-load";
 const Action = UiSchema.TaggedEnum({
   Frame: { delta: Schema.Number },
@@ -220,6 +220,8 @@ const Controls = Html.component({
     track: Schema.String,
     // How far deck A's latest track load has got.
     load: TrackLoadSchema,
+    // Why deck A's latest preset was refused, for the few seconds its port shows it.
+    presetFault: Schema.optional(Schema.String),
     // The preset the picture is drawn from, and whether the transport is running.
     preset: Schema.String,
     playing: Schema.Boolean,
@@ -362,9 +364,7 @@ const Controls = Html.component({
                         legend: "LOAD PRESET",
                         media: "Cartridge",
                         accept: [".milk"],
-                        status: h.props.preset
-                          ? SlotStatus.Loaded({ name: h.props.preset })
-                          : SlotStatus.Empty(),
+                        status: presetStatus(h.props.preset, h.props.presetFault),
                         accent: "currentColor",
                       },
                       onEmit: ({ files }) => Action.Preset({ files }),
@@ -776,6 +776,7 @@ export const showFirstLight = (
         track: trackName,
         load: loads.A,
         preset: presetName.replace(/\.milk$/i, ""),
+        presetFault: faults.of("A"),
         playing: track ? track.playing() : session.stats().running,
         time: track ? clock(track.position()) : "-:--.-",
         bpm: bpm === undefined ? "---.-" : bpm.toFixed(1),
@@ -960,6 +961,11 @@ export const showFirstLight = (
     // same deck has superseded no longer speaks for the deck.
     const loads: Record<"A" | "B", TrackLoad> = { A: TrackLoad.Idle(), B: TrackLoad.Idle() };
     const loadTurns = { A: 0, B: 0 };
+    // Each deck's latest refused preset, which its port shows for a few seconds. Deck A's
+    // is the Player's too; the desk reads both as it polls.
+    const faults = presetFaults((side) => {
+      if (side === "A" && !closed) controls.setProps(readings());
+    });
     const loadAudio = (file: File, side: "A" | "B" = "A") =>
       Effect.suspend(() => {
         const turn = ++loadTurns[side];
@@ -986,6 +992,8 @@ export const showFirstLight = (
       const revision = side === "A" ? ++presetRevision : ++bPresetRevision;
       const current = () =>
         !closed && revision === (side === "A" ? presetRevision : bPresetRevision);
+      // A new preset going in ends whatever the port showed of the last refusal.
+      faults.clear(side);
       if (side === "A") askedA = origin;
       let shown = false;
       try {
@@ -1018,6 +1026,7 @@ export const showFirstLight = (
       } catch (error) {
         if (!current()) return;
         status.textContent = file.name + " · " + detail(error);
+        faults.fail(side, file.name + ": " + detail(error));
         if (origin === "Chosen" && /\.milk$/i.test(file.name) && file.size <= maxMilkBytes) {
           const copy = await repairedCopy(file).catch(() => undefined);
           if (copy && current() && selection === repairRevision) {
@@ -1267,6 +1276,7 @@ export const showFirstLight = (
         else loadB(loadAudio(file, side));
       },
       trackLoad: (side) => loads[side],
+      presetFault: (side) => faults.of(side),
       loadPreset: (side, file) => loadPreset(file, side),
       loadHousePreset: () => loadPreset(houseFile(skin), "A", skin),
       currentPreset: () => textA,
@@ -1299,6 +1309,7 @@ export const showFirstLight = (
     yield* Effect.addFinalizer(() =>
       Effect.promise(async () => {
         closed = true;
+        faults.dispose();
         if (listening) await Effect.runPromise(Fiber.interrupt(listening));
       }),
     );

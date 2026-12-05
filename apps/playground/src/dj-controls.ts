@@ -7,7 +7,6 @@ import {
   PushButton,
   Pad,
   Slot,
-  SlotStatus,
   Toggle,
   Waveform,
 } from "@opsydyn/effect-knobs";
@@ -18,6 +17,7 @@ import { colours } from "@widmo/audio";
 import "./dj-controls.css";
 import { brandName, wordmark } from "./brand/brand";
 import { KeepChoice, oneOf, RecallChoice } from "./choices";
+import { presetStatus } from "./preset-fault";
 import { titleOf, TrackLoadSchema, trackStatus } from "./track-load";
 
 const Side = Schema.Literals(["A", "B"]);
@@ -92,6 +92,8 @@ const Deck = Schema.Struct({
   // How far the deck's latest track load has got, as the session reports it.
   load: TrackLoadSchema,
   preset: Schema.String,
+  // Why the deck's latest preset was refused, for the few seconds its port shows it.
+  presetFault: Schema.optional(Schema.String),
   playing: Schema.Boolean,
   duration: Schema.Number,
   position: Schema.Number,
@@ -243,8 +245,9 @@ function discSlot(h: View, side: DjSide, deck: DjDeckProps, legend: string) {
   );
 }
 
-// The deck's preset stands in a cartridge port, its name on the label.
-function cartridgePort(h: View, side: DjSide, preset: string) {
+// The deck's preset stands in a cartridge port, its name on the label, and stays there
+// under a red lamp while the port shows one it refused.
+function cartridgePort(h: View, side: DjSide, deck: DjDeckProps) {
   return h.span.class("dj-cart").children(
     Slot(h, {
       key: "cart-" + side,
@@ -253,7 +256,7 @@ function cartridgePort(h: View, side: DjSide, preset: string) {
         legend: "LOAD",
         media: "Cartridge",
         accept: [".milk"],
-        status: preset ? SlotStatus.Loaded({ name: preset }) : SlotStatus.Empty(),
+        status: presetStatus(deck.preset, deck.presetFault),
         accent: "var(--dj-side)",
       },
       onEmit: ({ files }) => Message.Preset({ side, files }),
@@ -332,7 +335,7 @@ function summary(h: View, side: DjSide, deck: DjDeckProps) {
               ),
           ),
       ),
-      h.div.class("dj-preset").children(h.strong("Preset"), cartridgePort(h, side, deck.preset)),
+      h.div.class("dj-preset").children(h.strong("Preset"), cartridgePort(h, side, deck)),
     );
 }
 

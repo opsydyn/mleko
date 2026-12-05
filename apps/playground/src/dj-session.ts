@@ -48,6 +48,8 @@ export const mountDj = (api: {
   loadTrack(side: DjSide, file: File): void;
   /** How the deck's latest track load stands. */
   trackLoad(side: DjSide): TrackLoad;
+  /** Why the deck's latest preset was refused, while its port shows it. */
+  presetFault(side: DjSide): string | undefined;
   loadPreset(side: DjSide, file: File): Promise<void>;
   /** Loads the theme's own preset onto deck A. */
   loadHousePreset(): Promise<void>;
@@ -106,6 +108,7 @@ export const mountDj = (api: {
         ...base,
         ...media,
         load: api.trackLoad(side),
+        presetFault: api.presetFault(side),
         bpm: media.bpm * base.beatCount * (1 + base.pitch / 100),
         position: track?.playing() ? track.audiblePosition() : (track?.position() ?? 0),
         playing: track?.playing() ?? false,

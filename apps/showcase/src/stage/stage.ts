@@ -358,9 +358,11 @@ const SlotState = Schema.Struct({
   state: Schema.Literals(slotStates),
   name: Schema.String,
   clock: Schema.Number,
+  // What a slot that refused a file still holds from before, or "" for nothing.
+  held: Schema.String,
 });
 type SlotState = (typeof SlotState)["Type"];
-const emptySlot: SlotState = { state: "Empty", name: "", clock: 0 };
+const emptySlot: SlotState = { state: "Empty", name: "", clock: 0, held: "" };
 
 const Model = Schema.Struct({
   value: Schema.Number,
@@ -437,11 +439,19 @@ const granted = (model: Model, frame: number) =>
     Match.when({ state: "Waiting" }, () => ({ jack: model.jack, clock: model.clock + frame })),
     Match.orElse(() => ({ jack: model.jack, clock: 0 })),
   );
-// A file the slot takes is read for a moment; one it does not is refused at once.
-const inserted = (media: SlotMedium, name: string): SlotState =>
+// What a slot holds: what it loaded, or what it kept from before a file it refused.
+const keeps = (slot: SlotState) =>
+  Match.value(slot.state).pipe(
+    Match.when("Loaded", () => slot.name),
+    Match.when("Failed", () => slot.held),
+    Match.orElse(() => ""),
+  );
+// A file the slot takes is read for a moment; one it does not is refused at once, and
+// what the slot held stays in it.
+const inserted = (media: SlotMedium, name: string, slot: SlotState): SlotState =>
   Bool.match(takes[media].test(name), {
-    onTrue: () => ({ state: "Reading", name, clock: 0 }),
-    onFalse: () => ({ state: "Failed", name, clock: 0 }),
+    onTrue: () => ({ state: "Reading", name, clock: 0, held: "" }),
+    onFalse: () => ({ state: "Failed", name, clock: 0, held: keeps(slot) }),
   });
 const read = (slot: SlotState, media: SlotMedium, frame: number): SlotState =>
   Match.value({ state: slot.state, due: slot.clock + frame >= readMs[media] }).pipe(
@@ -813,12 +823,17 @@ const stepAt = (media: SlotMedium, clock: number) =>
     Match.when({ late: true }, () => "analysing"),
     Match.orElse(() => "decoding"),
   );
+const refused = (slot: SlotState, media: SlotMedium) =>
+  Bool.match(slot.held === "", {
+    onTrue: () => SlotStatus.Failed({ reason: refusals[media] }),
+    onFalse: () => SlotStatus.Failed({ reason: refusals[media], held: slot.held }),
+  });
 const statusOf = (slot: SlotState, media: SlotMedium) =>
   Match.value(slot.state).pipe(
     Match.when("Empty", () => SlotStatus.Empty()),
     Match.when("Reading", () => SlotStatus.Reading({ step: stepAt(media, slot.clock) })),
     Match.when("Loaded", () => SlotStatus.Loaded({ name: slot.name })),
-    Match.when("Failed", () => SlotStatus.Failed({ reason: refusals[media] })),
+    Match.when("Failed", () => refused(slot, media)),
     Match.exhaustive,
   );
 const slotProps = (media: SlotMedium, model: Model) =>
@@ -1065,12 +1080,12 @@ const Stage = Html.component({
       $.evolve({
         disc: (slot) =>
           Bool.match(media === "Disc", {
-            onTrue: () => inserted(media, name),
+            onTrue: () => inserted(media, name, slot),
             onFalse: () => slot,
           }),
         cartridge: (slot) =>
           Bool.match(media === "Cartridge", {
-            onTrue: () => inserted(media, name),
+            onTrue: () => inserted(media, name, slot),
             onFalse: () => slot,
           }),
         ...logged(`${media}: Chosen { files: [${name}] }`),

@@ -51,7 +51,7 @@ const { story } = Astro.props;
             <tr><th scope="row">Press</th><td>Opens the browser's file picker, offering the types in <code>accept</code>.</td></tr>
             <tr><th scope="row">Bring a file over it</th><td>The mouth lights; dropped, the file goes in. Every file comes to you, as from the picker, to check.</td></tr>
             <tr><th scope="row"><kbd>Tab</kbd>, <kbd>Space</kbd> / <kbd>Enter</kbd></th><td>Focuses the slot and opens the picker.</td></tr>
-            <tr><th scope="row"><code>status</code></th><td><code>Empty</code> shows the legend. <code>Reading</code> blinks the lamp amber and spins the disc, or seats the cartridge. <code>Loaded</code> shows the name, lamp green. <code>Failed</code> shows ERROR, lamp red, with the reason on hover.</td></tr>
+            <tr><th scope="row"><code>status</code></th><td><code>Empty</code> shows the legend. <code>Reading</code> blinks the lamp amber and spins the disc, or seats the cartridge. <code>Loaded</code> shows the name, lamp green. <code>Failed</code> lights the lamp red, with the reason on hover. Given <code>held</code>, what the slot still holds stays in place: the cartridge in its port, the disc's edge in the mouth. Without it, the readout shows ERROR.</td></tr>
             <tr><th scope="row">Disabled</th><td>Dimmed, and takes nothing. A drop is still caught, so the browser does not open the file in place of the page.</td></tr>
             <tr><th scope="row">Screen readers</th><td>A file input named by its label, described by what the slot holds.</td></tr>
           </>

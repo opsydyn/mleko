@@ -30,8 +30,9 @@ export const SlotStatus = UiSchema.TaggedEnum({
   // Taking something in: `step` says how far it has got, e.g. "decoding".
   Reading: { step: Schema.String },
   Loaded: { name: Schema.String },
-  // The last thing put in could not be used, and why.
-  Failed: { reason: Schema.String },
+  // The last thing put in could not be used, and why. `held` names what the slot still
+  // holds from before, if anything: that stays in place.
+  Failed: { reason: Schema.String, held: Schema.optionalKey(Schema.String) },
 });
 export type SlotStatus = (typeof SlotStatus)["Type"];
 
@@ -84,7 +85,8 @@ const spoken = (status: SlotStatus) =>
     Empty: () => "Empty",
     Reading: ({ step }) => "Reading: " + step,
     Loaded: ({ name }) => "Holds " + name,
-    Failed: ({ reason }) => "Failed: " + reason,
+    Failed: ({ reason, held }) =>
+      "Failed: " + reason + (given(held, (name) => ". Still holds " + name) ?? ""),
   });
 
 // The whole of a name or reason the readout may have had to cut short.
@@ -220,7 +222,7 @@ const skin = {
     Style.when(When.all(state("Reading"), When.motionSafe), {
       animation: `${spin} 0.9s linear infinite`,
     }),
-    Style.when(state("Loaded"), { opacity: "0.7" }),
+    Style.when(When.data("held"), { opacity: "0.7" }),
   ),
   display: Style.make({
     display: "flex",
@@ -350,7 +352,13 @@ const discFace = <M>(h: Html.H<M>, props: Props, over: "" | undefined) => [
       .attr("data-part", "mouth")
       .attr("data-over", over)
       .pipe(css(skin.mouth))
-      .children(h.span.attr("data-state", props.status._tag).pipe(css(skin.edge))),
+      .children(
+        h.span
+          .attr("data-part", "edge")
+          .attr("data-state", props.status._tag)
+          .attr("data-held", present(holds(props.status)))
+          .pipe(css(skin.edge)),
+      ),
     h.span
       .attr("data-part", "display")
       .pipe(css(skin.display))
@@ -358,23 +366,20 @@ const discFace = <M>(h: Html.H<M>, props: Props, over: "" | undefined) => [
   ),
 ];
 
-// A cartridge stands in the port while it is read and once it is in; otherwise the
-// port shows the readout.
-const inPort = (status: SlotStatus) =>
+// What the slot holds, if anything: what it took in, or what it kept from before a
+// file it could not use.
+const holding = (status: SlotStatus) =>
   SlotStatus.match(status, {
-    Empty: () => false,
-    Reading: () => true,
-    Loaded: () => true,
-    Failed: () => false,
-  });
-
-const named = (status: SlotStatus) =>
-  SlotStatus.match(status, {
-    Empty: () => "",
-    Reading: () => "",
+    Empty: () => undefined,
+    Reading: () => undefined,
     Loaded: ({ name }) => name,
-    Failed: () => "",
+    Failed: ({ held }) => held,
   });
+const holds = (status: SlotStatus) => holding(status) !== undefined;
+
+// A cartridge stands in the port while it is read and while the port holds it;
+// otherwise the port shows the readout.
+const inPort = (status: SlotStatus) => status._tag === "Reading" || holds(status);
 
 const cartridgeFace = <M>(h: Html.H<M>, props: Props, over: "" | undefined) => [
   h.span.attr("data-part", "mouth").attr("data-over", over).pipe(css(skin.port)),
@@ -384,7 +389,7 @@ const cartridgeFace = <M>(h: Html.H<M>, props: Props, over: "" | undefined) => [
         .attr("data-part", "cartridge")
         .attr("data-state", props.status._tag)
         .pipe(css(skin.body))
-        .children(h.span.pipe(css(skin.sticker)).children(named(props.status))),
+        .children(h.span.pipe(css(skin.sticker)).children(holding(props.status) ?? "")),
     onFalse: () =>
       h.span
         .attr("data-part", "display")

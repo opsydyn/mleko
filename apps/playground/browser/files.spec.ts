@@ -251,3 +251,37 @@ test("takes a track dropped on the Player's disc slot as its track, and a preset
   const seen: string[] = await page.evaluate(() => Reflect.get(window, "seen"));
   expect(seen.filter((text) => text.includes(".milk preset"))).toEqual([]);
 });
+
+test("a refused preset lights its port red over the preset still playing, in the Player and on the desk", async ({
+  page,
+}) => {
+  await page.goto("/?clock=manual");
+  const status = page.getByRole("status");
+  await expect(status).toHaveText("Ready");
+  const slot = (label: string) => page.locator("label", { has: page.getByLabel(label) });
+  const notes = { name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("not a preset") };
+  const port = slot("MilkDrop preset");
+  await expect(port).toHaveAttribute("data-state", "Loaded");
+  const playing = (await port.getAttribute("title")) ?? "";
+  await page.getByLabel("MilkDrop preset").setInputFiles(notes);
+  await expect(status).toHaveText("notes.txt · Choose a .milk preset");
+  await expect(port).toHaveAttribute("data-state", "Failed");
+  await expect(port).toHaveAttribute("title", "notes.txt: Choose a .milk preset");
+  await expect(port.locator('[data-part="cartridge"]')).toHaveText(playing);
+  // A few seconds on, the lamp goes back to the preset still playing.
+  await expect(port).toHaveAttribute("data-state", "Loaded", { timeout: 6000 });
+  // The next preset in puts the port right at once, well before the refusal's time is up.
+  await page.getByLabel("MilkDrop preset").setInputFiles(notes);
+  await expect(port).toHaveAttribute("data-state", "Failed");
+  await page
+    .getByLabel("MilkDrop preset")
+    .setInputFiles({ name: "good.milk", mimeType: "text/plain", buffer: Buffer.from(milk) });
+  await expect(status).toHaveText("Loaded good.milk");
+  await expect(port).toHaveAttribute("data-state", "Loaded", { timeout: 1500 });
+  // On the desk, a refusal shows on the port of the deck it was meant for.
+  await page.getByRole("button", { name: "DJ", exact: true }).click();
+  await expect(status).toHaveText("DJ Program ready");
+  await page.getByLabel("Load preset for deck B").setInputFiles(notes);
+  await expect(slot("Load preset for deck B")).toHaveAttribute("data-state", "Failed");
+  await expect(slot("Load preset for deck A")).toHaveAttribute("data-state", "Loaded");
+});

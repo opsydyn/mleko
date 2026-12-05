@@ -123,3 +123,52 @@ it.effect("a cartridge port prints what it holds on the cartridge's label", () =
     disc.expect(slot).toHaveAttribute("data-media", "Disc");
   }),
 );
+
+it.effect("a refused file leaves what the slot still holds in place, and says why", () =>
+  Effect.gen(function* () {
+    const reason = "notes.txt: Choose a .milk preset";
+    const cartridge = {
+      ...props,
+      label: "Load preset for deck B",
+      legend: "LOAD",
+      media: "Cartridge" as const,
+      accept: [".milk"],
+      status: SlotStatus.Failed({ reason, held: "Afterglow" }),
+    };
+    const inPort = Locator.inside(slot, Locator.attr("data-part", "cartridge"));
+    const port = yield* HtmlScene.make(Slot, cartridge);
+    port
+      .expect(slot)
+      .toHaveAttributes({ "data-state": "Failed", title: reason })
+      // The cartridge it still plays stays in the port, under the red lamp.
+      .expect(inPort)
+      .toHaveText("Afterglow")
+      .expect(HtmlLocator.label("Load preset for deck B"))
+      .toHaveAttribute("aria-description", "Failed: " + reason + ". Still holds Afterglow")
+      // With nothing left in it, the port shows the error on its readout.
+      .props({ ...cartridge, status: SlotStatus.Failed({ reason }) })
+      .expect(inPort)
+      .toBeAbsent()
+      .expect(readout)
+      .toHaveText("ERROR");
+    const edge = Locator.inside(slot, Locator.attr("data-part", "edge"));
+    const disc = yield* HtmlScene.make(Slot, {
+      ...props,
+      status: SlotStatus.Failed({ reason: "Unable to decode audio", held: "Night Signal" }),
+    });
+    disc
+      .expect(readout)
+      .toHaveText("ERROR")
+      // The disc it still plays shows its edge in the mouth.
+      .expect(edge)
+      .toHaveAttribute("data-held", "")
+      .expect(picker)
+      .toHaveAttribute(
+        "aria-description",
+        "Failed: Unable to decode audio. Still holds Night Signal",
+      )
+      .props({ ...props, status: SlotStatus.Failed({ reason: "Unable to decode audio" }) })
+      .expect(edge)
+      .toHaveAttribute("data-held", false);
+  }),
+);

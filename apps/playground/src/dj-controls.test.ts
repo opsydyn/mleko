@@ -145,6 +145,18 @@ it.effect("shows each deck's track load in its disc slot, and its preset on a ca
     expect(slot("Load preset for deck A").title).toBe("Afterglow.milk");
     expect(slot("Load preset for deck B").dataset.state).toBe("Empty");
     expect(readout("Load preset for deck B")).toBe("LOAD");
+    // A refused preset lights deck A's port red, over the preset it still plays.
+    root.setProps({
+      ...props,
+      A: { ...props.A, presetFault: "notes.txt: Choose a .milk preset" },
+    });
+    yield* painted;
+    expect(slot("Load preset for deck A").dataset.state).toBe("Failed");
+    expect(slot("Load preset for deck A").title).toBe("notes.txt: Choose a .milk preset");
+    expect(
+      slot("Load preset for deck A").querySelector('[data-part="cartridge"]')?.textContent,
+    ).toBe("Afterglow.milk");
+    expect(slot("Load preset for deck B").dataset.state).toBe("Empty");
     // Once the load is done the slot shows the track by its title, not its file name.
     root.setProps({
       ...props,
