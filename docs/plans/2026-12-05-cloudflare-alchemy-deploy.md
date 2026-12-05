@@ -449,7 +449,7 @@ current. The points that matter here:
 ## Order of work, each step on your go-ahead
 
 1. ~~Settle the open questions.~~ Done (Decisions).
-2. **Scaffolding, no install.** Done 2026-12-05, uncommitted. Beyond the list below, it also
+2. **Scaffolding, no install.** Done 2026-12-05. Beyond the list below, it also
    added `infra/**` to the scripts override in `oxlint.config.ts`, `infra/*.test.ts` to the
    vitest include in `apps/playground/vitest.config.ts`, and a `root:deploy-gate` moon task
    (in `bun run check`) for the wrapper's test.
@@ -459,8 +459,9 @@ current. The points that matter here:
    - Make the root `package.json`, `apps/showcase/package.json`, `.moon/workspace.yml`,
      `.gitignore`, `moon.yml` and `.fallowrc.json` edits.
    - Record the hosting decision as ADR 0010.
-3. **Install.** Done 2026-12-05: `bun run check` passed, `playground:gpu` 152 tests. `bun install` changes `bun.lock`. Then run
-   `bun pm ls effect`, the two infra typechecks and `bun run check`.
+3. **Install.** Done 2026-12-05. `bun install` changed `bun.lock`; `bun pm ls effect` shows
+   one Effect, 4.2.0, for Alchemy, both apps and both stacks; the two infra typechecks and
+   `bun run check` pass.
 4. **Commit.** Done 2026-12-05, staging only these files.
 5. **Plan** (needs your OK). Run `bun run plan` in each infra folder on your `live_$USER`
    stage. Read the diff: the `mleko-state-store` bootstrap, two Workers, and no domains.
