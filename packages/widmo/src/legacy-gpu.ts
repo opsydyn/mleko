@@ -372,6 +372,16 @@ export function geometryStage(
   const alignRows = spiroLine || (wave === "row-aligned-line" && topology === "line-strip");
   // Native mode 4 assigns the half-subpixel tie to the next framebuffer row for lines and dots.
   const derivative = wave === "derivative-line";
+  const thickCustomLine = wave === "custom" && topology === "line-strip" && instances === 4;
+  // Preserve the four float32 terms in projectM CustomWaveform::SmoothWave order.
+  const midpoint = thickCustomLine
+    ? `let prev=point(max(1u,i)-1u).pos.xy;
+ let next=point(i+1u).pos.xy;
+ let after=point(min(i+2u,${vertices - 1}u)).pos.xy;
+ let pair=fma(vec2f(-.15),prev,1.15*p.pos.xy);
+ let triple=fma(vec2f(1.15),next,pair);
+ p.pos=vec4f(.5*fma(vec2f(-.15),after,triple),0,1);`
+    : `p.pos=.575*(p.pos+point(i+1u).pos)-.075*(point(max(1u,i)-1u).pos+point(min(i+2u,${vertices - 1}u)).pos);`;
   return {
     target: "history",
     read: "none",
@@ -387,7 +397,7 @@ export function geometryStage(
  struct Point{@builtin(position) pos:vec4f,@location(0) color:vec4f}
  ${get}
  @vertex fn vertex(@builtin(vertex_index) id:u32,@builtin(instance_index) copy:u32)->Point{
- ${wave ? `let i=id/2u;var p=point(i);${loop ? `if(id==${2 * vertices - 1}u){p=point(0u);}else ` : ""}if(id%2u==1u){p.pos=.575*(p.pos+point(i+1u).pos)-.075*(point(max(1u,i)-1u).pos+point(min(i+2u,${vertices - 1}u)).pos);}` : "var p=point(id);"}
+ ${wave ? `let i=id/2u;var p=point(i);${loop ? `if(id==${2 * vertices - 1}u){p=point(0u);}else ` : ""}if(id%2u==1u){${midpoint}}` : "var p=point(id);"}
  p.pos.x+=${copyPixels}.*f32(copy==1u||copy==2u)/params.x;p.pos.y-=${copyPixels}.*f32(copy>=2u)/${verticalCopyExtent};
  ${
    topology === "point-list" && wave && wave !== "custom" && !derivative
@@ -407,6 +417,13 @@ export function geometryStage(
  let pixel=p.pos.xy*(params.xy*vec2f(.5,-.5))+params.xy*.5;
  let relative=fract(round(pixel*256.)/256.)-.5;
  if(abs(relative.x)+abs(relative.y)==.5){p.pos.y-=1./(128.*params.y);}`
+     : ""
+ }${
+   thickCustomLine
+     ? `// Resolve half-subpixel Y ties in projectM's bottom-up viewport.
+ let halfHeight=params.y*.5;
+ let subrow=(p.pos.y+1.)*halfHeight*256.;
+ if(fract(subrow)==.5){p.pos.y=(ceil(subrow)/256.-halfHeight)/halfHeight;}`
      : ""
  }return p;}
  @fragment fn fragment(v:Point)->@location(0) vec4f{return vec4f(v.color.rgb,v.color.a*data[32]);}`,

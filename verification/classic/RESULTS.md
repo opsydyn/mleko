@@ -1,6 +1,8 @@
 # Original MilkDrop preset compatibility
 
-**Current corpus.** Across 541 renderable originals, 501 pass all five checkpoints and 40 diverge. All eleven remaining originals have verified recovery copies available through upload and drop. [Current ledger](pastel-wave-inputs/corpus.json) · [Waveform measurements](pastel-wave-inputs/RESULTS.md) · [Recovery evidence](import-recovery/RESULTS.md)
+**Current corpus.** Segment 842 in *Pastel Primer* now matches projectM in both measured thick-line copies. Across all 101 affected originals, all 505 checkpoint classifications held. The corpus has 501 matches, 40 visual divergences and eleven original-byte rejections with verified repairs. [Edge controls and ordinary playback](segment-842/RESULTS.md) · [Current ledger](segment-842/corpus.json)
+
+**Waveform precision replay.** Across 541 renderable originals, 501 pass all five checkpoints and 40 diverge. All eleven remaining originals have verified recovery copies available through upload and drop. [Waveform ledger](pastel-wave-inputs/corpus.json) · [Waveform measurements](pastel-wave-inputs/RESULTS.md) · [Recovery evidence](import-recovery/RESULTS.md)
 
 **501 of 541 renderable originals match all five projectM checkpoints.** The full 552-file replay records 40 visual divergences and 11 originals rejected by both engines. Correcting shader remainder grouping and preserving infinite border-color registers fixed four originals. [Full replay and diagnostic controls](shader-remainder/RESULTS.md) · [Remainder ledger](shader-remainder/corpus.json)
 
