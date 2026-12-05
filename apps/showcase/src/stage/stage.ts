@@ -60,6 +60,20 @@ const rings = {
   White: "#f2f4f8",
 } as const;
 const ringNames = ["Orange", "Green", "Blue", "Red", "White"] as const;
+// The jog story's tonearm, as its pickers set it.
+const armShapeNames = ["None", "S", "Straight"] as const;
+const armFinishNames = ["Silver", "Black", "Gold"] as const;
+const armPlaces = ["Parked", "On record"] as const;
+const lampStates = ["Off", "On"] as const;
+const ArmSettings = Schema.Struct({
+  shape: Schema.Literals(armShapeNames),
+  finish: Schema.Literals(armFinishNames),
+  place: Schema.Literals(armPlaces),
+  lamp: Schema.Literals(lampStates),
+});
+type ArmSettings = (typeof ArmSettings)["Type"];
+// The jog story's record lasts this many turns, so a hand on the wheel carries the arm across it.
+const recordTurns = 12;
 // How loud each part of the made-up track is: a quiet start, a drop-out, and the rest.
 const sectionAt = (through: number) =>
   Match.value(through).pipe(
@@ -338,6 +352,7 @@ const Message = UiSchema.TaggedEnum({
     index: Schema.Number,
   },
   PickedRing: { ring: Schema.Literals(ringNames) },
+  ArmSet: { arm: ArmSettings },
   Pushed: { name: Schema.String, down: Schema.Boolean },
   Sought: { position: Schema.Number },
   Killed: { killed: Schema.Boolean },
@@ -390,6 +405,7 @@ const Model = Schema.Struct({
   variation: Schema.String,
   range: Schema.String,
   ring: Schema.Literals(ringNames),
+  arm: ArmSettings,
   // How far through the made-up track playback is, from 0 to 1.
   progress: Schema.Number,
   // The meter's held peak, as an amplitude and its age.
@@ -908,6 +924,24 @@ const readingOf = (surface: "Machined" | "Turntable", valueText: string) =>
     Match.when("Turntable", () => valueText.replace(/ .*$/, "")),
     Match.orElse(() => valueText),
   );
+// The tonearm as set, its stylus as far across the record as the wheel has been turned.
+const placed = (settings: ArmSettings, turns: number) =>
+  Bool.match(settings.place === "On record", {
+    onTrue: () => ({ progress: turns / recordTurns }),
+    onFalse: () => ({}),
+  });
+const armOf = (settings: ArmSettings, turns: number) =>
+  Match.value(settings.shape).pipe(
+    Match.when("None", () => ({})),
+    Match.orElse((shape) => ({
+      arm: {
+        shape,
+        finish: settings.finish,
+        lamp: settings.lamp === "On",
+        ...placed(settings, turns),
+      },
+    })),
+  );
 // The classic wheel is its hand's alone. The others are told where the track is.
 const followed = (follows: boolean, turns: number) =>
   Bool.match(follows, { onTrue: () => ({ turns }), onFalse: () => ({}) });
@@ -929,6 +963,7 @@ const jogStage = (h: H, { story, model, valueText }: Scene) =>
               // A halo is alight while a hand is on any of the wheels.
               lit: model.held,
               ...followed(look.follows, model.value),
+              ...armOf(model.arm, model.value),
             },
             onEmit: {
               Turned: ({ turns }) => Message.Turned({ turns }),
@@ -1028,6 +1063,7 @@ const Stage = Html.component({
       variation: "A",
       range: "LO",
       ring: "Orange" as const,
+      arm: { shape: "S", finish: "Silver", place: "On record", lamp: "On" } as const,
       progress: 0.3,
       peak: { level: 0, age: 0 },
       pads: padColors.map((_, index) => index === 0 || index === 5),
@@ -1109,6 +1145,7 @@ const Stage = Html.component({
     Chose: ($, { field, value, index }) =>
       $.evolve({ [field]: value, ...logged(`Selected { value: ${value}, index: ${index} }`) }),
     PickedRing: ($, { ring }) => $.evolve({ ring }),
+    ArmSet: ($, { arm }) => $.evolve({ arm }),
     Pushed: ($, { name, down }) =>
       $.evolve({
         // Play latches on its press; Cue only shows while it is held.
@@ -1179,6 +1216,20 @@ const Stage = Html.component({
             pick("Mode", killModes, model.killMode, (mode) => Message.PickedKillMode({ mode })),
           story.control === "Button" &&
             pick("Cue ring", ringNames, model.ring, (ring) => Message.PickedRing({ ring })),
+          story.control === "Jog" && [
+            pick("Tonearm", armShapeNames, model.arm.shape, (shape) =>
+              Message.ArmSet({ arm: { ...model.arm, shape } }),
+            ),
+            pick("Finish", armFinishNames, model.arm.finish, (finish) =>
+              Message.ArmSet({ arm: { ...model.arm, finish } }),
+            ),
+            pick("Stylus", armPlaces, model.arm.place, (place) =>
+              Message.ArmSet({ arm: { ...model.arm, place } }),
+            ),
+            pick("Lamp", lampStates, model.arm.lamp, (lamp) =>
+              Message.ArmSet({ arm: { ...model.arm, lamp } }),
+            ),
+          ],
           (story.control === "Steps" ||
             story.control === "Waveform" ||
             story.control === "Meter") &&

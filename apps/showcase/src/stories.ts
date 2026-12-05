@@ -147,7 +147,7 @@ export const stories: ReadonlyArray<Story> = [
     slug: "jog",
     title: "Jog wheel",
     summary:
-      "An endless platter. Drag it round its centre and it follows your hand; flick it and it coasts to a stop; put a hand back on it and it stops dead. It reports turns, not a value. Its rim can show a segment, a needle or a halo, and its face can be machined or a turntable's silver platter, either following a track's position when given one.",
+      "An endless platter. Drag it round its centre and it follows your hand; flick it and it coasts to a stop; put a hand back on it and it stops dead. It reports turns, not a value. Its rim can show a segment, a needle or a halo, and its face can be machined or a turntable's silver platter, either following a track's position when given one. A tonearm can lie over it, its stylus moving in across the record as the track plays.",
     control: "Jog",
     label: "Deck A jog",
     min: 0,
@@ -166,6 +166,12 @@ export const stories: ReadonlyArray<Story> = [
     surface: "Turntable", // "Machined" | "Turntable"
     turns: model.position / 1.8, // the track's position, at 33⅓ rpm
     lit: model.playing,
+    arm: {
+      progress: model.position / model.duration, // parked off the record unless given
+      shape: "S", // "S" | "Straight"
+      finish: "Silver", // "Silver" | "Black" | "Gold"
+      lamp: model.playing,
+    },
   },
   onEmit: (event) =>
     event._tag === "Turned"

@@ -1,9 +1,13 @@
 import { HtmlLocator, HtmlScene } from "effect/ui/html/testing";
+import { Locator } from "effect/ui/testing";
 import { expect, it } from "@effect/vitest";
 import { Effect } from "effect";
+import fc from "fast-check";
 
 import {
+  armAt,
   drawn,
+  grooves,
   Grab,
   init,
   JogEvent,
@@ -283,4 +287,77 @@ it.effect("is a machined platter with a segment of light unless asked otherwise"
       .mounted(Grab, { _tag: "Up" })
       .emitted(JogEvent.Held({ held: false }));
   }),
+);
+
+// Where a stylus lies, as its distance from the spindle at the centre of the wheel's box.
+const fromSpindle = ({ x, y }: { readonly x: number; readonly y: number }) =>
+  Math.hypot(x - 50, y - 50);
+const through = fc.double({ min: 0, max: 1, noNaN: true });
+
+it("lays the stylus in the groove the track has reached, moving in from the lead-in to the run-out", () => {
+  expect(fromSpindle(armAt(0).stylus)).toBeCloseTo(grooves.leadIn, 6);
+  expect(fromSpindle(armAt(1).stylus)).toBeCloseTo(grooves.runOut, 6);
+  fc.assert(
+    fc.property(through, through, (a, b) => {
+      const early = armAt(Math.min(a, b));
+      const late = armAt(Math.max(a, b));
+      expect(fromSpindle(late.stylus)).toBeLessThanOrEqual(fromSpindle(early.stylus) + 1e-9);
+      // The arm swings clockwise as it goes in.
+      expect(late.rotation).toBeGreaterThanOrEqual(early.rotation - 1e-9);
+    }),
+  );
+});
+
+it("parks the arm off the record with nothing to play, and never swings past the grooves", () => {
+  const parked = armAt(undefined);
+  expect(fromSpindle(parked.stylus)).toBeCloseTo(grooves.rest, 6);
+  expect(grooves.rest).toBeGreaterThan(grooves.leadIn);
+  expect(parked.rotation).toBeLessThan(armAt(0).rotation);
+  expect(armAt(-0.5)).toEqual(armAt(0));
+  expect(armAt(7)).toEqual(armAt(1));
+  expect(armAt(Number.NaN)).toEqual(parked);
+  // Wherever it is, the stylus is inside the wheel's box.
+  fc.assert(
+    fc.property(fc.option(fc.double(), { nil: undefined }), (progress) => {
+      const { x, y } = armAt(progress).stylus;
+      expect(Math.min(x, y)).toBeGreaterThanOrEqual(0);
+      expect(Math.max(x, y)).toBeLessThanOrEqual(100);
+    }),
+  );
+});
+
+const arm = Locator.attr("data-part", "arm");
+
+it.effect(
+  "draws a tonearm only when given one, as configured, and parked until it has a groove",
+  () =>
+    Effect.gen(function* () {
+      const plain = yield* HtmlScene.make(JogWheel, props);
+      plain.expectMount(Grab()).expect(arm).toBeAbsent();
+      const s = yield* HtmlScene.make(JogWheel, { ...props, arm: {} });
+      s.expectMount(Grab())
+        .expect(arm)
+        .toHaveAttributes({
+          "data-shape": "S",
+          "data-finish": "Silver",
+          "data-parked": "",
+          "aria-hidden": "true",
+        })
+        .expect(arm)
+        .toHaveAttribute("data-lamp", false)
+        .props({ ...props, arm: { progress: 0.4, shape: "Straight", finish: "Gold", lamp: true } })
+        .expect(arm)
+        .toHaveAttributes({ "data-shape": "Straight", "data-finish": "Gold", "data-lamp": "" })
+        .expect(arm)
+        .toHaveAttribute("data-parked", false)
+        // The arm is looks alone: the wheel says and reports what it did without one.
+        .expect(wheel)
+        .toHaveAttribute("aria-valuetext", "1:23.4")
+        .mounted(Grab, { _tag: "Down", value: null })
+        .emitted(JogEvent.Held({ held: true }))
+        .mounted(Grab, { _tag: "Move", value: 0.25 })
+        .emitted(JogEvent.Turned({ turns: 0.25 }))
+        .mounted(Grab, { _tag: "Up" })
+        .emitted(JogEvent.Held({ held: false }));
+    }),
 );

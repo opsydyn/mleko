@@ -227,16 +227,31 @@ it.effect("dresses both jog wheels from the platter choice without telling the s
     const actions: DjAction[] = [];
     yield* BrowserHost.mountEffect(
       DjControls,
-      { ...initialDjDesk, A: { ...initialDjDesk.A, track: "a.mp3", duration: 90, position: 9 } },
+      {
+        ...initialDjDesk,
+        A: { ...initialDjDesk.A, track: "a.mp3", duration: 90, position: 9, playing: true },
+      },
       page,
       { onEmit: (event) => void actions.push(event) },
     );
-    const wheels = () =>
-      [...page.querySelectorAll<HTMLElement>('[aria-roledescription="jog wheel"]')].map(
-        (wheel) => wheel.dataset.ring + " " + wheel.dataset.surface,
-      );
+    const jogs = () => [
+      ...page.querySelectorAll<HTMLElement>('[aria-roledescription="jog wheel"]'),
+    ];
+    const wheels = () => jogs().map((wheel) => wheel.dataset.ring + " " + wheel.dataset.surface);
+    // Where each wheel's tonearm is: on the record while its deck has a track, its lamp lit
+    // while the deck plays, and parked beside an empty deck.
+    const arms = () =>
+      jogs().map((wheel) => {
+        const arm = wheel.querySelector('[data-part="arm"]');
+        if (arm === null) return "no arm";
+        return (
+          (arm.hasAttribute("data-parked") ? "parked" : "on record") +
+          (arm.hasAttribute("data-lamp") ? ", lit" : "")
+        );
+      });
     expect(page.querySelector<HTMLElement>(".dj-desk")!.dataset.platter).toBe("Classic");
     expect(wheels()).toEqual(["Segment Machined", "Segment Machined"]);
+    expect(arms()).toEqual(["no arm", "no arm"]);
     // The library's slide switch, its positions printed beside it.
     const choice = page.querySelector<HTMLElement>('[role="slider"][aria-label="Platter style"]')!;
     expect(choice.getAttribute("aria-valuemax")).toBe("3");
@@ -246,16 +261,17 @@ it.effect("dresses both jog wheels from the platter choice without telling the s
       "Halo",
       "Turntable",
     ]);
-    for (const [platter, look] of [
-      ["Needle", "Needle Machined"],
-      ["Halo", "Halo Machined"],
-      ["Turntable", "Halo Turntable"],
+    for (const [platter, look, arm] of [
+      ["Needle", "Needle Machined", ["on record, lit", "parked"]],
+      ["Halo", "Halo Machined", ["no arm", "no arm"]],
+      ["Turntable", "Halo Turntable", ["no arm", "no arm"]],
     ] as const) {
       pick(page, "Platter style", platter);
       yield* painted;
       expect(page.querySelector<HTMLElement>(".dj-desk")!.dataset.platter).toBe(platter);
       expect(choice.getAttribute("aria-valuetext")).toBe(platter);
       expect(wheels()).toEqual([look, look]);
+      expect(arms()).toEqual(arm);
     }
     // The turntable's readout shows the deck's position.
     expect(page.querySelector('[aria-label="Deck A jog"]')!.textContent).toBe("00:09.0");

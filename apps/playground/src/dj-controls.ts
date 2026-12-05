@@ -60,18 +60,20 @@ export type DjAction = typeof Events.Type;
 const Platter = Schema.Literals(["Classic", "Needle", "Halo", "Turntable"]);
 type Platter = typeof Platter.Type;
 // How each choice dresses the jog wheels. Classic is the hand's alone; the rest follow the track.
+// Needle's wheels carry a tonearm, its stylus in the groove the track has reached.
 const platters: Record<
   Platter,
   {
     readonly ring: "Segment" | "Needle" | "Halo";
     readonly surface: "Machined" | "Turntable";
     readonly follows: boolean;
+    readonly arm: boolean;
   }
 > = {
-  Classic: { ring: "Segment", surface: "Machined", follows: false },
-  Needle: { ring: "Needle", surface: "Machined", follows: true },
-  Halo: { ring: "Halo", surface: "Machined", follows: true },
-  Turntable: { ring: "Halo", surface: "Turntable", follows: true },
+  Classic: { ring: "Segment", surface: "Machined", follows: false, arm: false },
+  Needle: { ring: "Needle", surface: "Machined", follows: true, arm: true },
+  Halo: { ring: "Halo", surface: "Machined", follows: true, arm: false },
+  Turntable: { ring: "Halo", surface: "Turntable", follows: true, arm: false },
 };
 // The platter look is kept between visits under this key.
 const platterKey = "widmo/dj/platter";
@@ -542,6 +544,17 @@ function transport(
                 surface: look.surface,
                 lit: deck.playing,
                 ...(look.follows ? { turns: deck.position / secondsPerTurn } : {}),
+                // An empty deck's arm stays parked off the record.
+                ...(look.arm
+                  ? {
+                      arm: {
+                        ...(loaded && deck.duration > 0
+                          ? { progress: deck.position / deck.duration }
+                          : {}),
+                        lamp: deck.playing,
+                      },
+                    }
+                  : {}),
               },
               onEmit: {
                 Turned: ({ turns }) => Message.Scrub({ side, seconds: turns * secondsPerTurn }),

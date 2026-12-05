@@ -5,7 +5,7 @@ import { css } from "@pleat/ui";
 import { Boolean as Bool, Match, Option, Schema } from "effect";
 
 import { round, type Div } from "./control.ts";
-import { present, unlessZero } from "./decide.ts";
+import { given, present, unlessZero } from "./decide.ts";
 import { presses, type Press } from "./press.ts";
 import { tokens, turn } from "./skin.ts";
 
@@ -430,6 +430,187 @@ const turntable = {
   }),
 };
 
+// A tonearm over the platter, drawn in the wheel's box taken as 100 units square with the
+// spindle at its centre. It pivots in the top right-hand corner, clear of the record, and
+// its stylus sweeps an arc across the grooves as a real one does.
+const spindle = { x: 50, y: 50 };
+const pivot = { x: 87, y: 13 };
+const armLength = 50;
+/** How far from the spindle the stylus lies: the first groove, the last, and the arm's rest off the record. */
+export const grooves = { leadIn: 40, runOut: 24, rest: 47 } as const;
+const reach = Math.hypot(spindle.x - pivot.x, spindle.y - pivot.y);
+const towardSpindle = Math.atan2(spindle.y - pivot.y, spindle.x - pivot.x);
+// Which way the arm points from its pivot, in radians clockwise from three o'clock, for its
+// stylus to lie `radius` from the spindle: on the near side of the record, as an arm swung
+// in from its rest reaches it.
+const pointing = (radius: number) =>
+  towardSpindle - Math.acos((armLength ** 2 + reach ** 2 - radius ** 2) / (2 * armLength * reach));
+const grooveAt = (progress: number) =>
+  grooves.leadIn + (grooves.runOut - grooves.leadIn) * Math.min(1, Math.max(0, progress));
+
+/**
+ * Where the tonearm lies with its stylus `progress` through the record, from 0 at the
+ * first groove to 1 at the last, or on its rest when there is nothing to play: how far
+ * it is turned from hanging straight down, in degrees clockwise, and where the stylus is
+ * in the wheel's 100-unit box.
+ */
+export const armAt = (progress: number | undefined) => {
+  const radius = Option.match(Option.filter(Option.fromUndefinedOr(progress), Number.isFinite), {
+    onNone: () => grooves.rest,
+    onSome: grooveAt,
+  });
+  const angle = pointing(radius);
+  return {
+    rotation: round((angle * 180) / Math.PI - 90),
+    stylus: { x: pivot.x + armLength * Math.cos(angle), y: pivot.y + armLength * Math.sin(angle) },
+  };
+};
+
+const armShapes = ["S", "Straight"] as const;
+const armFinishes = ["Silver", "Black", "Gold"] as const;
+const Arm = Schema.Struct({
+  /** How far the stylus is through the record, 0 to 1. Parked on its rest unless given. */
+  progress: Schema.optionalKey(Schema.Number),
+  /** The arm's tube: S-shaped unless given. */
+  shape: Schema.optionalKey(Schema.Literals(armShapes)),
+  /** The tube and headshell's metal: silver unless given. */
+  finish: Schema.optionalKey(Schema.Literals(armFinishes)),
+  /** A lamp lighting the stylus, in the accent colour: e.g. while the deck plays. */
+  lamp: Schema.optionalKey(Schema.Boolean),
+});
+type Arm = typeof Arm.Type;
+
+// The tube from behind the pivot to the headshell, hanging down from the pivot at the origin.
+const tubes = {
+  S: "M0 -6 L0 9 C0 16 4.2 19 4.2 25.5 C4.2 32 0 35 0 41",
+  Straight: "M0 -6 L0 41",
+};
+// Each metal's body, highlight and shade.
+const metals = {
+  Silver: { body: "#c5c9cf", lit: "#f6f7f9", shade: "#7b8088" },
+  Black: { body: "#2a2b2f", lit: "#71747b", shade: "#101114" },
+  Gold: { body: "#c39a46", lit: "#f7df98", shade: "#7a5b21" },
+};
+// Where the arm points, in degrees from hanging straight down.
+const armTurn = Var.number("jog-arm");
+const parked = When.data("parked");
+const tonearmSkin = {
+  frame: Style.make({
+    position: "absolute",
+    inset: "0",
+    width: "100%",
+    height: "100%",
+    overflow: "visible",
+    pointerEvents: "none",
+  }),
+  // The arm rests on the record and casts a tight shadow on it; parked, it is lifted clear.
+  swing: Style.make({
+    transform: `rotate(calc(${armTurn} * 1deg))`,
+    transformOrigin: "0 0",
+    filter: "drop-shadow(0.5cqi 1cqi 0.5cqi rgb(0 0 0 / 0.6))",
+  }).pipe(
+    Style.when(When.motionSafe, {
+      transition: "transform 450ms cubic-bezier(0.3, 0.7, 0.4, 1), filter 300ms ease-out",
+    }),
+    Style.when(parked, { filter: "drop-shadow(1.6cqi 2.6cqi 1.4cqi rgb(0 0 0 / 0.45))" }),
+  ),
+  // The lamp's pool of light round the stylus.
+  glow: Style.make({ fill: `${tokens.accent}`, opacity: "0.7", filter: "blur(1cqi)" }),
+};
+
+const tonearm = <M>(h: Html.H<M>, arm: Arm) => {
+  const finish = arm.finish ?? "Silver";
+  const metal = metals[finish];
+  const tube = tubes[arm.shape ?? "S"];
+  const isParked = arm.progress === undefined || !Number.isFinite(arm.progress);
+  return h.svg
+    .attrs({ viewBox: "0 0 100 100", "aria-hidden": "true" })
+    .attr("data-part", "arm")
+    .attr("data-shape", arm.shape ?? "S")
+    .attr("data-finish", finish)
+    .attr("data-parked", present(isParked))
+    .attr("data-lamp", present(arm.lamp === true))
+    .pipe(css(tonearmSkin.frame))
+    .children(
+      h.g.attr("transform", `translate(${pivot.x} ${pivot.y})`).children(
+        // The base the arm turns on, fixed to the deck.
+        h.circle.attrs({ r: "6.4", fill: "#1b1c1f", stroke: "#45474d", "stroke-width": "0.6" }),
+        h.circle.attrs({ r: "3.9", fill: metal.shade }),
+        h.g
+          .attr("data-parked", present(isParked))
+          .pipe(css(tonearmSkin.swing))
+          .children(
+            // The counterweight behind the pivot.
+            h.rect.attrs({
+              x: "-3.6",
+              y: "-13.5",
+              width: "7.2",
+              height: "7.5",
+              rx: "1.4",
+              fill: "#26272b",
+              stroke: "#55575d",
+              "stroke-width": "0.5",
+            }),
+            h.rect.attrs({ x: "-3.6", y: "-11.2", width: "7.2", height: "0.6", fill: "#0e0f11" }),
+            h.path.attrs({
+              d: tube,
+              fill: "none",
+              stroke: metal.shade,
+              "stroke-width": "2.6",
+              "stroke-linecap": "round",
+            }),
+            h.path.attrs({
+              d: tube,
+              fill: "none",
+              stroke: metal.body,
+              "stroke-width": "1.9",
+              "stroke-linecap": "round",
+            }),
+            h.path.attrs({
+              d: tube,
+              fill: "none",
+              stroke: metal.lit,
+              "stroke-width": "0.5",
+              "stroke-linecap": "round",
+              transform: "translate(-0.45 0)",
+            }),
+            // The bearing cap over the pivot.
+            h.circle.attrs({
+              r: "2.3",
+              fill: metal.body,
+              stroke: metal.shade,
+              "stroke-width": "0.4",
+            }),
+            h.circle.attrs({ cx: "-0.6", cy: "-0.6", r: "0.8", fill: metal.lit }),
+            // The headshell, its finger lift, and the cartridge with the stylus beneath it.
+            h.path.attrs({
+              d: "M-2.3 40 L2.3 40 L2.8 51.6 L-2.8 51.6 Z",
+              fill: metal.body,
+              stroke: metal.shade,
+              "stroke-width": "0.4",
+              "stroke-linejoin": "round",
+            }),
+            h.path.attrs({
+              d: "M2.4 43 L6.2 41.2",
+              stroke: metal.body,
+              "stroke-width": "0.9",
+              "stroke-linecap": "round",
+            }),
+            h.rect.attrs({
+              x: "-1.8",
+              y: "46.4",
+              width: "3.6",
+              height: "4.4",
+              rx: "0.4",
+              fill: "#17181b",
+            }),
+            arm.lamp === true && h.circle.attrs({ cy: "50", r: "3.4" }).pipe(css(tonearmSkin.glow)),
+            h.circle.attrs({ cy: "50", r: "0.6", fill: "#f1f2f4" }).attr("data-part", "stylus"),
+          ),
+      ),
+    );
+};
+
 export const subscriptions = (model: Model) => [
   HtmlSubscription.onMediaQuery(reducedMotion, (reduced) => Message.Motion({ reduced })),
   (model.drag !== null || model.velocity !== 0) &&
@@ -534,6 +715,8 @@ export const JogWheel = Html.component({
     turns: Schema.optionalKey(Schema.Number),
     /** Whether a halo is alight, e.g. while the deck plays. */
     lit: Schema.optionalKey(Schema.Boolean),
+    /** A tonearm over the platter, showing how far through the track it is. None unless given. */
+    arm: Schema.optionalKey(Arm),
   }),
   message: Message,
   events: JogEvent,
@@ -560,13 +743,21 @@ export const JogWheel = Html.component({
     return jogOn(h.div, h.props, model)
       .attr("data-ring", ring)
       .attr("data-surface", surface)
-      .pipe(css(skin.root, Var.bind(turn, at.platter), Var.bind(needle, at.needle)))
+      .pipe(
+        css(
+          skin.root,
+          Var.bind(turn, at.platter),
+          Var.bind(needle, at.needle),
+          given(h.props.arm, (arm) => Var.bind(armTurn, armAt(arm.progress).rotation)),
+        ),
+      )
       .children(
         ring === "Halo" && light(skin.spill).key("spill"),
         h.div.key("rim").pipe(css(skin.rim)),
         light(ringSkin[ring].glow).key("glow"),
         light(ringSkin[ring].led).key("led"),
         ...faces[surface](h, pressed, follows, h.props.valueText),
+        given(h.props.arm, (arm) => tonearm(h, arm).key("arm")),
       );
   },
 });

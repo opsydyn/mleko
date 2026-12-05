@@ -100,6 +100,7 @@ const { story } = Astro.props;
             <tr><th scope="row"><code>ring</code></th><td><code>Segment</code> is the wheel's own marker. <code>Needle</code> is a fine one for a track's position. <code>Halo</code> lights the whole rim, brighter while <code>lit</code>, with a notch for the position.</td></tr>
             <tr><th scope="row"><code>surface</code></th><td><code>Machined</code> grooves, or a <code>Turntable</code>'s silver platter with a strobe band and the <code>valueText</code> shown at the spindle.</td></tr>
             <tr><th scope="row"><code>turns</code></th><td>A track's position in turns. The rim's light follows it, and so does a turntable's platter unless motion is reduced.</td></tr>
+            <tr><th scope="row"><code>arm</code></th><td>A tonearm over the platter. <code>progress</code> lays the stylus from the first groove at 0 to the last at 1; without it the arm is parked off the record. <code>shape</code> is <code>S</code> or <code>Straight</code>, <code>finish</code> is <code>Silver</code>, <code>Black</code> or <code>Gold</code>, and <code>lamp</code> lights the stylus in the accent colour. It is looks alone: hands still turn the platter beneath it, and assistive technology does not hear it.</td></tr>
           </>
         ) : (
           <>

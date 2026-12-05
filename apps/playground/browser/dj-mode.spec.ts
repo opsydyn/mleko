@@ -157,3 +157,57 @@ test("corrects a half-time BPM without changing pitch or the other deck", async 
   await desk.getByLabel("Load track for deck B").setInputFiles(tone);
   await expect(count).toHaveAttribute("aria-valuetext", "1×");
 });
+
+test("the Needle platter's tonearm lays its stylus in the groove each deck has reached", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "DJ", exact: true }).click();
+  const desk = page.locator("#dj-desk");
+  await page
+    .getByRole("slider", { name: "Platter style" })
+    .getByText("Needle", { exact: true })
+    .click();
+  await expect(desk.locator(".dj-desk")).toHaveAttribute("data-platter", "Needle");
+  await desk.getByLabel("Load track for deck A").setInputFiles(tone);
+  await expect(page.getByRole("status")).toContainText("left-tone.mp3");
+  // How far each stylus sits from its spindle, in hundredths of the wheel's width.
+  const grooves = () =>
+    page.evaluate(() =>
+      ["A", "B"].map((side) => {
+        const wheel = document.querySelector(`[aria-label="Deck ${side} jog"]`)!;
+        const box = wheel.getBoundingClientRect();
+        const tip = wheel.querySelector('[data-part="stylus"]')!.getBoundingClientRect();
+        const x = ((tip.x + tip.width / 2 - box.x) / box.width) * 100 - 50;
+        const y = ((tip.y + tip.height / 2 - box.y) / box.height) * 100 - 50;
+        return Math.round(Math.hypot(x, y));
+      }),
+    );
+  // A's stylus is in the lead-in groove of its record; B has no record, so its arm is parked.
+  await expect.poll(grooves).toEqual([40, 47]);
+  // Turning A's platter to 0.9 s of the 2 s track carries its stylus 45% of the way in.
+  await desk.locator('[aria-label="Deck A jog"]').focus();
+  for (let turn = 0; turn < 4; turn++) await page.keyboard.press("PageUp");
+  await expect(desk.locator('[aria-label="Deck A jog"]')).toHaveAttribute(
+    "aria-valuetext",
+    "00:00.9",
+  );
+  await expect.poll(grooves).toEqual([Math.round(40 - 16 * 0.45), 47]);
+  // The arm lies over the platter but never takes a hand: a drag that starts on the stylus
+  // turns the record under it, clockwise, so the track moves on.
+  const jog = desk.locator('[aria-label="Deck A jog"]');
+  const box = (await jog.boundingBox())!;
+  const tip = (await jog.locator('[data-part="stylus"]').boundingBox())!;
+  const centre = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  const from = { x: tip.x + tip.width / 2, y: tip.y + tip.height / 2 };
+  const radius = Math.hypot(from.x - centre.x, from.y - centre.y);
+  const start = Math.atan2(from.y - centre.y, from.x - centre.x);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  for (let step = 1; step <= 8; step++) {
+    const angle = start + (step / 8) * (Math.PI / 3);
+    await page.mouse.move(centre.x + radius * Math.cos(angle), centre.y + radius * Math.sin(angle));
+  }
+  await page.mouse.up();
+  await expect.poll(async () => (await jog.getAttribute("aria-valuetext"))! > "00:00.9").toBe(true);
+});
