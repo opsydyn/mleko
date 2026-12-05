@@ -264,7 +264,7 @@ it.effect("dresses both jog wheels from the platter choice without telling the s
     for (const [platter, look, arm] of [
       ["Needle", "Needle Machined", ["on record, lit", "parked"]],
       ["Halo", "Halo Machined", ["no arm", "no arm"]],
-      ["Turntable", "Halo Turntable", ["no arm", "no arm"]],
+      ["Turntable", "Halo Turntable", ["on record, lit", "parked"]],
     ] as const) {
       pick(page, "Platter style", platter);
       yield* painted;
