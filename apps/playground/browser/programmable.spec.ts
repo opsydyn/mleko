@@ -723,6 +723,8 @@ const manifest = process.env.WIDMO_MILK_CORPUS;
     ["deep-blur-stripes", "deep-blur/fixture"],
     ["warp-rotation-translation", "fractopia-warp/fixture"],
     ["sampled-difference", "fractopia-frame4/fixture"],
+    ["remainder-clamp", "astral-remainder/fixture"],
+    ["int-floor", "int-floor/fixture"],
     ["main-samplers", "component-writes"],
     ["noise-lq", "noise-lq"],
     ["noise-hq", "noise-hq"],

@@ -3,6 +3,12 @@ import { eelRandom } from "./eel-random";
 export type Registers = Record<string, number>;
 export const registers = (): Registers => Object.create(null);
 type Read = (state: Registers) => number;
+/**
+ * projectM's `(int)` cast as arm64 performs it: toward zero, clamped to the 32-bit range, with NaN
+ * as zero. Truncation alone would let a huge dividend keep its exact remainder.
+ */
+const int32 = (value: number) =>
+  value >= 2147483647 ? 2147483647 : value <= -2147483648 ? -2147483648 : Math.trunc(value) || 0;
 const unary = {
   bnot: (a: number) => Number(Math.abs(a) < 1e-300),
   sin: Math.sin,
@@ -16,7 +22,8 @@ const unary = {
   abs: Math.abs,
   sqrt: Math.sqrt,
   floor: Math.floor,
-  int: Math.trunc,
+  // projectM registers int() as floor, so negative fractions round down.
+  int: Math.floor,
   exp: Math.exp,
   log: Math.log,
   tan: Math.tan,
@@ -111,9 +118,11 @@ export function compileEquations(source: string, random = eelRandom().next, pres
         const a = read,
           b = atom();
         read = (s) => {
-          const dividend = Math.trunc(a(s));
-          const divisor = Math.trunc(b(s));
-          return divisor ? dividend % divisor : 0;
+          // projectM reads the dividend first, which orders any rand draws.
+          const dividend = int32(a(s));
+          const divisor = int32(b(s));
+          // `| 0` drops the negative zero that C's integer remainder never produces.
+          return divisor ? (dividend % divisor) | 0 : 0;
         };
       }
       return read;

@@ -102,6 +102,12 @@ Each programmable preset owns a single EEL MT19937 stream shared by its equation
 
 Operand evaluation proceeds left to right, including division and remainder. Conditional expressions consume draws only in the chosen branch. Geometry initialization follows native waveform-then-shape order and includes random-consuming disabled slots. [Native evaluator and GPU qualification](../../verification/classic/eel-rand/RESULTS.md)
 
+### Integer remainder
+
+The remainder operator, and the single `&` that projectM reads as remainder, converts each operand with C's `(int)` cast. The reference is projectM on arm64, where that cast truncates toward zero, clamps to the signed 32-bit range and turns NaN into zero. A dividend such as `sample*983624912364` therefore leaves the same remainder for nearly every sample. A zero divisor still yields zero, and the result is never negative zero. [Native controls and replay](../../verification/classic/astral-remainder/RESULTS.md)
+
+projectM registers `int()` as `floor`, so `int(-1.5)` is −2 rather than the truncated −1. [Native controls and replay](../../verification/classic/int-floor/RESULTS.md)
+
 ## Warp raster orientation and mesh precision
 
 On 2 December 2026 we traced a one-level feedback error to warp interpolation. At the three vertices surrounding the first affected texel, both renderers supplied identical horizontal texture coordinates. Their interpolated horizontal coordinates landed on opposite sides of a filter boundary. Native projectM renders the warp with an inverted projection and flips the framebuffer before subsequent consumers read it.

@@ -82,6 +82,32 @@ it("evaluates boolean functions at MilkDrop's tolerance and integer remainder", 
   expect(state.z).toBe(0);
 });
 
+it("converts remainder operands to 32-bit integers as projectM does on arm64", () => {
+  const state = Object.create(null);
+  compileEquations(
+    "a=3000000000%10000000;b=(0-3000000000)%10000000;c=2500000000%3000000000;" +
+      "d=asin(2)%7;e=(0-10)%5;f=7.9%(0-3);g=(0-7.9)%3;",
+  )(state);
+  // Out-of-range operands clamp to the nearest 32-bit integer, and NaN becomes zero.
+  expect(state.a).toBe(2147483647 % 10000000);
+  expect(state.b).toBe(-2147483648 % 10000000);
+  expect(state.c).toBe(0);
+  expect(state.d).toBe(0);
+  // C's integer remainder takes the dividend's sign and never yields negative zero.
+  expect(Object.is(state.e, 0)).toBe(true);
+  expect(state.f).toBe(1);
+  expect(state.g).toBe(-1);
+});
+
+it("rounds int() down as projectM's floor does", () => {
+  const state = Object.create(null);
+  compileEquations("a=int(0-1.5);b=int(0-0.25);c=int(2.7);d=int(0-3);")(state);
+  expect(state.a).toBe(-2);
+  expect(state.b).toBe(-1);
+  expect(state.c).toBe(2);
+  expect(state.d).toBe(-3);
+});
+
 it("draws motion vectors onto previous history before warp, using the prior UV map", () => {
   const scene = programmableMilk(
     "[preset00]\nnWaveMode=0\nfWaveAlpha=0\nbMotionVectorsOn=1\nper_frame_1=mv_l=2;",
