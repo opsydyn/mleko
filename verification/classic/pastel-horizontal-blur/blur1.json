@@ -1,0 +1,55 @@
+{
+  "presetSha256": "85b921abfb76ba5cd7d76eebb7f958ecceeae944456f1a6317c984b8e029eb10",
+  "width": 160,
+  "height": 100,
+  "frames": [
+    {
+      "frame": 1,
+      "nativeSha256": "7ec14637056eb1148964b19c37c4bacfb4452a43cadea72ab2ca949bd59d1afc"
+    },
+    {
+      "frame": 2,
+      "nativeSha256": "7ec14637056eb1148964b19c37c4bacfb4452a43cadea72ab2ca949bd59d1afc"
+    },
+    {
+      "frame": 3,
+      "nativeSha256": "dbe1bd31afe11ecfd1462431321c4988fe624f116b41b9cba0976555d5e03aaf"
+    },
+    {
+      "frame": 4,
+      "nativeSha256": "092598f6e2ca2b2b2f59b66967e314d6fef22357a0a922eec76d7fa322943fd8"
+    },
+    {
+      "frame": 5,
+      "nativeSha256": "a57e0c9e11865f3d316b01018f64a5b2fd8682f85d3277c2029f0ebd3923e588"
+    },
+    {
+      "frame": 6,
+      "nativeSha256": "488a1de6bbfe8af46bcac11db84f5807a26456db8a0e6aea0f14d72158aaa4b2"
+    },
+    {
+      "frame": 7,
+      "nativeSha256": "a5b4c5ac5a81a421bd26061c436be5dbcb1b82f2b92d9bbcb2313883a702a7fc"
+    },
+    {
+      "frame": 8,
+      "nativeSha256": "87facb8be448cb63071d7ad86e63474abdcf04089cdb642e99c6a07afdf00421"
+    },
+    {
+      "frame": 9,
+      "nativeSha256": "a433a8ea97fdc28e63c63c21f80b083d99d933a28995fcc9a826dee7610ff7db"
+    },
+    {
+      "frame": 10,
+      "nativeSha256": "e319f0351091ee2d9a150e211282c5abbf67b1e6390965ab2c9c3b0c8ea31493"
+    },
+    {
+      "frame": 11,
+      "nativeSha256": "75664d89ea720ccad6f84509c481ee7a275acc74ff7dd95525756dbbad963da5"
+    },
+    {
+      "frame": 12,
+      "nativeSha256": "09fa74c9c481ed5a8fefce9fe6707f722e1e34fd744c8f872faee6c5e394eece"
+    }
+  ]
+}

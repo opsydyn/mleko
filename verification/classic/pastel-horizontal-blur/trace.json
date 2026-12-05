@@ -1,0 +1,706 @@
+{
+  "hardware": "Apple M4 Pro",
+  "reference": "projectM 4.1.3 OpenGL",
+  "candidate": "Chrome WebGPU",
+  "input": "synthetic PCM, 640 x 400, ordinary feedback",
+  "presetSha256": "85b921abfb76ba5cd7d76eebb7f958ecceeae944456f1a6317c984b8e029eb10",
+  "coordinates": "raw attachment storage rows, with row zero first",
+  "horizontalPass": [
+    {
+      "frame": 7,
+      "x": 243,
+      "y": 14,
+      "channel": "R",
+      "sourceWarpSha256": "c7fe164a5ff1ca888f16290911801abc84f6ae0badf6055eb723cb27213697cc",
+      "ordinaryWarpSha256": "c7fe164a5ff1ca888f16290911801abc84f6ae0badf6055eb723cb27213697cc",
+      "samplesSharedByBothPositiveNegative": [
+        [
+          0.8977941274642944,
+          0.9536764621734619
+        ],
+        [
+          0.8553921580314636,
+          0.9357843399047852
+        ],
+        [
+          0.9566176533699036,
+          0.9571078419685364
+        ],
+        [
+          0.8693627715110779,
+          0.9507352709770203
+        ]
+      ],
+      "nativePartialSums": [
+        14.441471099853516,
+        25.905000686645508,
+        31.837549209594727,
+        33.65764617919922
+      ],
+      "webgpuPartialSumsBefore": [
+        14.441471099853516,
+        25.905000686645508,
+        31.837549209594727,
+        33.657649993896484
+      ],
+      "orderedFmaSumFromMeasuredSamples": 33.65764617919922,
+      "sharedGain": 0.027322402223944664,
+      "nativeNormalized": 0.9196077585220337,
+      "webgpuNormalizedBefore": 0.9196078777313232,
+      "nativeRgba": [
+        234,
+        196,
+        0,
+        255
+      ],
+      "webgpuBeforeRgba": [
+        235,
+        196,
+        0,
+        255
+      ],
+      "orderedFmaRgba": [
+        234,
+        196,
+        0,
+        255
+      ]
+    },
+    {
+      "frame": 9,
+      "x": 15,
+      "y": 150,
+      "channel": "G",
+      "sourceWarpSha256": "be4618166b2673dd928ab8b4645ee0f9645a239b98ec48a5e92c379b9a4e01a8",
+      "ordinaryWarpSha256": "be4618166b2673dd928ab8b4645ee0f9645a239b98ec48a5e92c379b9a4e01a8",
+      "samplesSharedByBothPositiveNegative": [
+        [
+          0.05686274543404579,
+          0.05612745136022568
+        ],
+        [
+          0.06715686619281769,
+          0.07058823853731155
+        ],
+        [
+          0.06372549384832382,
+          0.08529412001371384
+        ],
+        [
+          0.057107843458652496,
+          0.08627451211214066
+        ]
+      ],
+      "nativePartialSums": [
+        0.8813235759735107,
+        1.7628923654556274,
+        2.224853038787842,
+        2.3682353496551514
+      ],
+      "webgpuPartialSumsBefore": [
+        0.8813235759735107,
+        1.7628923654556274,
+        2.224853038787842,
+        2.3682355880737305
+      ],
+      "orderedFmaSumFromMeasuredSamples": 2.3682353496551514,
+      "sharedGain": 0.027322402223944664,
+      "nativeNormalized": 0.06470587849617004,
+      "webgpuNormalizedBefore": 0.06470588594675064,
+      "nativeRgba": [
+        43,
+        16,
+        0,
+        255
+      ],
+      "webgpuBeforeRgba": [
+        43,
+        17,
+        0,
+        255
+      ],
+      "orderedFmaRgba": [
+        43,
+        16,
+        0,
+        255
+      ]
+    }
+  ],
+  "controls": {
+    "ordinary": {
+      "intervention": "ordinary playback",
+      "frames": [
+        {
+          "frame": 7,
+          "warpPixelsDifferentFromReference": 0,
+          "warpPixelsDifferentFromOrdinary": 0,
+          "blurPixelsDifferentFromReference": 1,
+          "warpSha256": "c7fe164a5ff1ca888f16290911801abc84f6ae0badf6055eb723cb27213697cc"
+        },
+        {
+          "frame": 8,
+          "warpPixelsDifferentFromReference": 0,
+          "warpPixelsDifferentFromOrdinary": 0,
+          "blurPixelsDifferentFromReference": 2,
+          "warpSha256": "9d427df56f52b726c4e5de47099d90475d00a5e3b41312da8d199d575cc955d5"
+        },
+        {
+          "frame": 9,
+          "warpPixelsDifferentFromReference": 0,
+          "warpPixelsDifferentFromOrdinary": 0,
+          "blurPixelsDifferentFromReference": 1,
+          "warpSha256": "be4618166b2673dd928ab8b4645ee0f9645a239b98ec48a5e92c379b9a4e01a8"
+        },
+        {
+          "frame": 10,
+          "warpPixelsDifferentFromReference": 10,
+          "warpPixelsDifferentFromOrdinary": 0,
+          "blurPixelsDifferentFromReference": 1,
+          "warpSha256": "2a475aa5cf1faab56521fc3a93a08267b77d26201dd5a869d21ae06d61a81e50"
+        }
+      ]
+    },
+    "sham": {
+      "intervention": "write original frame-7 red 232 back before frame 8",
+      "frames": [
+        {
+          "frame": 7,
+          "warpPixelsDifferentFromReference": 0,
+          "warpPixelsDifferentFromOrdinary": 0,
+          "blurPixelsDifferentFromReference": 1,
+          "warpSha256": "c7fe164a5ff1ca888f16290911801abc84f6ae0badf6055eb723cb27213697cc"
+        },
+        {
+          "frame": 8,
+          "warpPixelsDifferentFromReference": 0,
+          "warpPixelsDifferentFromOrdinary": 0,
+          "blurPixelsDifferentFromReference": 2,
+          "warpSha256": "9d427df56f52b726c4e5de47099d90475d00a5e3b41312da8d199d575cc955d5"
+        },
+        {
+          "frame": 9,
+          "warpPixelsDifferentFromReference": 0,
+          "warpPixelsDifferentFromOrdinary": 0,
+          "blurPixelsDifferentFromReference": 1,
+          "warpSha256": "be4618166b2673dd928ab8b4645ee0f9645a239b98ec48a5e92c379b9a4e01a8"
+        },
+        {
+          "frame": 10,
+          "warpPixelsDifferentFromReference": 10,
+          "warpPixelsDifferentFromOrdinary": 0,
+          "blurPixelsDifferentFromReference": 1,
+          "warpSha256": "2a475aa5cf1faab56521fc3a93a08267b77d26201dd5a869d21ae06d61a81e50"
+        }
+      ]
+    },
+    "correct": {
+      "intervention": "write native frame-7 red 231 before frame 8",
+      "frames": [
+        {
+          "frame": 7,
+          "warpPixelsDifferentFromReference": 0,
+          "warpPixelsDifferentFromOrdinary": 0,
+          "blurPixelsDifferentFromReference": 1,
+          "warpSha256": "c7fe164a5ff1ca888f16290911801abc84f6ae0badf6055eb723cb27213697cc"
+        },
+        {
+          "frame": 8,
+          "warpPixelsDifferentFromReference": 0,
+          "warpPixelsDifferentFromOrdinary": 0,
+          "blurPixelsDifferentFromReference": 2,
+          "warpSha256": "9d427df56f52b726c4e5de47099d90475d00a5e3b41312da8d199d575cc955d5"
+        },
+        {
+          "frame": 9,
+          "warpPixelsDifferentFromReference": 0,
+          "warpPixelsDifferentFromOrdinary": 0,
+          "blurPixelsDifferentFromReference": 1,
+          "warpSha256": "be4618166b2673dd928ab8b4645ee0f9645a239b98ec48a5e92c379b9a4e01a8"
+        },
+        {
+          "frame": 10,
+          "warpPixelsDifferentFromReference": 10,
+          "warpPixelsDifferentFromOrdinary": 0,
+          "blurPixelsDifferentFromReference": 1,
+          "warpSha256": "2a475aa5cf1faab56521fc3a93a08267b77d26201dd5a869d21ae06d61a81e50"
+        }
+      ]
+    },
+    "black": {
+      "intervention": "write red 0 at the same address before frame 8",
+      "frames": [
+        {
+          "frame": 7,
+          "warpPixelsDifferentFromReference": 0,
+          "warpPixelsDifferentFromOrdinary": 0,
+          "blurPixelsDifferentFromReference": 1,
+          "warpSha256": "c7fe164a5ff1ca888f16290911801abc84f6ae0badf6055eb723cb27213697cc"
+        },
+        {
+          "frame": 8,
+          "warpPixelsDifferentFromReference": 11,
+          "warpPixelsDifferentFromOrdinary": 11,
+          "blurPixelsDifferentFromReference": 15,
+          "warpSha256": "71cb934718c0579bafd204131e55d976375a6ff3c3d4cd1638e2cc7be1355502"
+        },
+        {
+          "frame": 9,
+          "warpPixelsDifferentFromReference": 37,
+          "warpPixelsDifferentFromOrdinary": 37,
+          "blurPixelsDifferentFromReference": 21,
+          "warpSha256": "15f5bbd2b82f226688268793ce3776cacea6a66595f5aeddb809b25c7d6f720d"
+        },
+        {
+          "frame": 10,
+          "warpPixelsDifferentFromReference": 22,
+          "warpPixelsDifferentFromOrdinary": 12,
+          "blurPixelsDifferentFromReference": 8,
+          "warpSha256": "f0ff14fc5b727d472e18a234eaaa0f4724af6769724527b88c03f66bc7031b4f"
+        }
+      ]
+    },
+    "full8": {
+      "intervention": "replace frame-8 blur before frame 9",
+      "frames": [
+        {
+          "frame": 7,
+          "warpPixelsDifferentFromReference": 0,
+          "warpPixelsDifferentFromOrdinary": 0,
+          "blurPixelsDifferentFromReference": 1,
+          "warpSha256": "c7fe164a5ff1ca888f16290911801abc84f6ae0badf6055eb723cb27213697cc"
+        },
+        {
+          "frame": 8,
+          "warpPixelsDifferentFromReference": 0,
+          "warpPixelsDifferentFromOrdinary": 0,
+          "blurPixelsDifferentFromReference": 2,
+          "warpSha256": "9d427df56f52b726c4e5de47099d90475d00a5e3b41312da8d199d575cc955d5"
+        },
+        {
+          "frame": 9,
+          "warpPixelsDifferentFromReference": 0,
+          "warpPixelsDifferentFromOrdinary": 0,
+          "blurPixelsDifferentFromReference": 1,
+          "warpSha256": "be4618166b2673dd928ab8b4645ee0f9645a239b98ec48a5e92c379b9a4e01a8"
+        },
+        {
+          "frame": 10,
+          "warpPixelsDifferentFromReference": 10,
+          "warpPixelsDifferentFromOrdinary": 0,
+          "blurPixelsDifferentFromReference": 1,
+          "warpSha256": "2a475aa5cf1faab56521fc3a93a08267b77d26201dd5a869d21ae06d61a81e50"
+        }
+      ]
+    },
+    "full9": {
+      "intervention": "replace frame-9 blur before frame 10",
+      "frames": [
+        {
+          "frame": 7,
+          "warpPixelsDifferentFromReference": 0,
+          "warpPixelsDifferentFromOrdinary": 0,
+          "blurPixelsDifferentFromReference": 1,
+          "warpSha256": "c7fe164a5ff1ca888f16290911801abc84f6ae0badf6055eb723cb27213697cc"
+        },
+        {
+          "frame": 8,
+          "warpPixelsDifferentFromReference": 0,
+          "warpPixelsDifferentFromOrdinary": 0,
+          "blurPixelsDifferentFromReference": 2,
+          "warpSha256": "9d427df56f52b726c4e5de47099d90475d00a5e3b41312da8d199d575cc955d5"
+        },
+        {
+          "frame": 9,
+          "warpPixelsDifferentFromReference": 0,
+          "warpPixelsDifferentFromOrdinary": 0,
+          "blurPixelsDifferentFromReference": 1,
+          "warpSha256": "be4618166b2673dd928ab8b4645ee0f9645a239b98ec48a5e92c379b9a4e01a8"
+        },
+        {
+          "frame": 10,
+          "warpPixelsDifferentFromReference": 0,
+          "warpPixelsDifferentFromOrdinary": 10,
+          "blurPixelsDifferentFromReference": 0,
+          "warpSha256": "68b2a2ed58598989f1c4ad09ee7339e3744a9166ea472ba04bbb4536720e467c"
+        }
+      ]
+    },
+    "h7": {
+      "intervention": "correct the horizontal texel before the frame-7 vertical pass",
+      "frames": [
+        {
+          "frame": 7,
+          "warpPixelsDifferentFromReference": 0,
+          "warpPixelsDifferentFromOrdinary": 0,
+          "blurPixelsDifferentFromReference": 0,
+          "warpSha256": "c7fe164a5ff1ca888f16290911801abc84f6ae0badf6055eb723cb27213697cc"
+        },
+        {
+          "frame": 8,
+          "warpPixelsDifferentFromReference": 0,
+          "warpPixelsDifferentFromOrdinary": 0,
+          "blurPixelsDifferentFromReference": 2,
+          "warpSha256": "9d427df56f52b726c4e5de47099d90475d00a5e3b41312da8d199d575cc955d5"
+        },
+        {
+          "frame": 9,
+          "warpPixelsDifferentFromReference": 0,
+          "warpPixelsDifferentFromOrdinary": 0,
+          "blurPixelsDifferentFromReference": 1,
+          "warpSha256": "be4618166b2673dd928ab8b4645ee0f9645a239b98ec48a5e92c379b9a4e01a8"
+        },
+        {
+          "frame": 10,
+          "warpPixelsDifferentFromReference": 10,
+          "warpPixelsDifferentFromOrdinary": 0,
+          "blurPixelsDifferentFromReference": 1,
+          "warpSha256": "2a475aa5cf1faab56521fc3a93a08267b77d26201dd5a869d21ae06d61a81e50"
+        }
+      ]
+    },
+    "h9": {
+      "intervention": "correct the horizontal texel before the frame-9 vertical pass",
+      "frames": [
+        {
+          "frame": 7,
+          "warpPixelsDifferentFromReference": 0,
+          "warpPixelsDifferentFromOrdinary": 0,
+          "blurPixelsDifferentFromReference": 1,
+          "warpSha256": "c7fe164a5ff1ca888f16290911801abc84f6ae0badf6055eb723cb27213697cc"
+        },
+        {
+          "frame": 8,
+          "warpPixelsDifferentFromReference": 0,
+          "warpPixelsDifferentFromOrdinary": 0,
+          "blurPixelsDifferentFromReference": 2,
+          "warpSha256": "9d427df56f52b726c4e5de47099d90475d00a5e3b41312da8d199d575cc955d5"
+        },
+        {
+          "frame": 9,
+          "warpPixelsDifferentFromReference": 0,
+          "warpPixelsDifferentFromOrdinary": 0,
+          "blurPixelsDifferentFromReference": 0,
+          "warpSha256": "be4618166b2673dd928ab8b4645ee0f9645a239b98ec48a5e92c379b9a4e01a8"
+        },
+        {
+          "frame": 10,
+          "warpPixelsDifferentFromReference": 0,
+          "warpPixelsDifferentFromOrdinary": 10,
+          "blurPixelsDifferentFromReference": 0,
+          "warpSha256": "68b2a2ed58598989f1c4ad09ee7339e3744a9166ea472ba04bbb4536720e467c"
+        }
+      ]
+    },
+    "h79": {
+      "intervention": "correct both horizontal texels at their respective frames",
+      "frames": [
+        {
+          "frame": 7,
+          "warpPixelsDifferentFromReference": 0,
+          "warpPixelsDifferentFromOrdinary": 0,
+          "blurPixelsDifferentFromReference": 0,
+          "warpSha256": "c7fe164a5ff1ca888f16290911801abc84f6ae0badf6055eb723cb27213697cc"
+        },
+        {
+          "frame": 8,
+          "warpPixelsDifferentFromReference": 0,
+          "warpPixelsDifferentFromOrdinary": 0,
+          "blurPixelsDifferentFromReference": 2,
+          "warpSha256": "9d427df56f52b726c4e5de47099d90475d00a5e3b41312da8d199d575cc955d5"
+        },
+        {
+          "frame": 9,
+          "warpPixelsDifferentFromReference": 0,
+          "warpPixelsDifferentFromOrdinary": 0,
+          "blurPixelsDifferentFromReference": 0,
+          "warpSha256": "be4618166b2673dd928ab8b4645ee0f9645a239b98ec48a5e92c379b9a4e01a8"
+        },
+        {
+          "frame": 10,
+          "warpPixelsDifferentFromReference": 0,
+          "warpPixelsDifferentFromOrdinary": 10,
+          "blurPixelsDifferentFromReference": 0,
+          "warpSha256": "68b2a2ed58598989f1c4ad09ee7339e3744a9166ea472ba04bbb4536720e467c"
+        }
+      ]
+    },
+    "fma": {
+      "intervention": "ordered horizontal accumulation throughout playback",
+      "frames": [
+        {
+          "frame": 7,
+          "warpPixelsDifferentFromReference": 0,
+          "warpPixelsDifferentFromOrdinary": 0,
+          "blurPixelsDifferentFromReference": 0,
+          "warpSha256": "c7fe164a5ff1ca888f16290911801abc84f6ae0badf6055eb723cb27213697cc"
+        },
+        {
+          "frame": 8,
+          "warpPixelsDifferentFromReference": 0,
+          "warpPixelsDifferentFromOrdinary": 0,
+          "blurPixelsDifferentFromReference": 0,
+          "warpSha256": "9d427df56f52b726c4e5de47099d90475d00a5e3b41312da8d199d575cc955d5"
+        },
+        {
+          "frame": 9,
+          "warpPixelsDifferentFromReference": 0,
+          "warpPixelsDifferentFromOrdinary": 0,
+          "blurPixelsDifferentFromReference": 0,
+          "warpSha256": "be4618166b2673dd928ab8b4645ee0f9645a239b98ec48a5e92c379b9a4e01a8"
+        },
+        {
+          "frame": 10,
+          "warpPixelsDifferentFromReference": 0,
+          "warpPixelsDifferentFromOrdinary": 10,
+          "blurPixelsDifferentFromReference": 0,
+          "warpSha256": "68b2a2ed58598989f1c4ad09ee7339e3744a9166ea472ba04bbb4536720e467c"
+        }
+      ]
+    }
+  },
+  "uncorrectedFrame10WarpPixels": [
+    {
+      "x": 4,
+      "y": 86,
+      "native": [
+        74,
+        32,
+        0,
+        255
+      ],
+      "webgpu": [
+        73,
+        32,
+        0,
+        255
+      ]
+    },
+    {
+      "x": 1,
+      "y": 87,
+      "native": [
+        85,
+        39,
+        0,
+        255
+      ],
+      "webgpu": [
+        86,
+        40,
+        0,
+        255
+      ]
+    },
+    {
+      "x": 3,
+      "y": 87,
+      "native": [
+        73,
+        32,
+        0,
+        255
+      ],
+      "webgpu": [
+        74,
+        32,
+        0,
+        255
+      ]
+    },
+    {
+      "x": 1,
+      "y": 88,
+      "native": [
+        75,
+        33,
+        0,
+        255
+      ],
+      "webgpu": [
+        76,
+        34,
+        0,
+        255
+      ]
+    },
+    {
+      "x": 4,
+      "y": 88,
+      "native": [
+        79,
+        35,
+        0,
+        255
+      ],
+      "webgpu": [
+        78,
+        35,
+        0,
+        255
+      ]
+    },
+    {
+      "x": 2,
+      "y": 89,
+      "native": [
+        70,
+        30,
+        0,
+        255
+      ],
+      "webgpu": [
+        69,
+        30,
+        0,
+        255
+      ]
+    },
+    {
+      "x": 3,
+      "y": 89,
+      "native": [
+        80,
+        36,
+        0,
+        255
+      ],
+      "webgpu": [
+        79,
+        36,
+        0,
+        255
+      ]
+    },
+    {
+      "x": 2,
+      "y": 91,
+      "native": [
+        81,
+        36,
+        0,
+        255
+      ],
+      "webgpu": [
+        81,
+        37,
+        0,
+        255
+      ]
+    },
+    {
+      "x": 3,
+      "y": 92,
+      "native": [
+        83,
+        37,
+        0,
+        255
+      ],
+      "webgpu": [
+        82,
+        37,
+        0,
+        255
+      ]
+    },
+    {
+      "x": 2,
+      "y": 95,
+      "native": [
+        83,
+        38,
+        0,
+        255
+      ],
+      "webgpu": [
+        83,
+        37,
+        0,
+        255
+      ]
+    }
+  ],
+  "uncorrectedBlur": [
+    {
+      "frame": 7,
+      "x": 121,
+      "y": 7,
+      "native": [
+        231,
+        197,
+        0,
+        255
+      ],
+      "webgpu": [
+        232,
+        197,
+        0,
+        255
+      ]
+    },
+    {
+      "frame": 8,
+      "x": 0,
+      "y": 65,
+      "native": [
+        72,
+        35,
+        0,
+        255
+      ],
+      "webgpu": [
+        71,
+        35,
+        0,
+        255
+      ]
+    },
+    {
+      "frame": 8,
+      "x": 0,
+      "y": 66,
+      "native": [
+        73,
+        35,
+        0,
+        255
+      ],
+      "webgpu": [
+        72,
+        35,
+        0,
+        255
+      ]
+    },
+    {
+      "frame": 9,
+      "x": 7,
+      "y": 75,
+      "native": [
+        43,
+        16,
+        0,
+        255
+      ],
+      "webgpu": [
+        43,
+        17,
+        0,
+        255
+      ]
+    }
+  ],
+  "productionRegression": {
+    "beforeFirstDifferingFrame": {
+      "horizontal": 5,
+      "blur1": 7,
+      "warp": 10
+    },
+    "lastConsecutiveExactFrame": {
+      "horizontal": 12,
+      "blur1": 12,
+      "warp": 30
+    }
+  }
+}

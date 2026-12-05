@@ -335,7 +335,13 @@ export function blurStages(edge: number, ranges: readonly BlurRange[]): Stage[] 
       const offset = vertical
         ? "vec2f(0.," + distance + "/size.y)"
         : "vec2f(" + distance + "/size.x,0.)";
-      taps.push("color+= " + weight + "*(tap(uv+" + offset + ")+tap(uv-" + offset + "));");
+      const pair = "(tap(uv+" + offset + ")+tap(uv-" + offset + "))";
+      // The horizontal pass over the main image accumulates four weighted pairs in order.
+      taps.push(
+        !vertical && level === 1
+          ? "color=fma(vec3f(" + weight + ")," + pair + ",color);"
+          : "color+= " + weight + "*" + pair + ";",
+      );
     }
     // projectM normalizes the grouped float weights before quantizing each blur target.
     const gain = Math.fround(0.5 / weightSum);

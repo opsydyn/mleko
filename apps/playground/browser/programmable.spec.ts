@@ -464,6 +464,34 @@ test("normalizes the blur kernel before writing half-level colors to feedback ta
   }
 });
 
+test("accumulates the four horizontal blur pairs across RGBA8 rounding boundaries", async ({
+  page,
+}) => {
+  await page.addInitScript(observeGpu);
+  await page.goto("/?probe&clock=manual");
+  const status = page.getByRole("status");
+  await expect(status).toHaveText("Ready");
+  await page.addStyleTag({
+    content: "canvas{position:fixed;top:0;left:0;width:640px;height:400px}",
+  });
+  await page
+    .getByLabel("MilkDrop preset")
+    .setInputFiles(
+      new URL("../../../verification/fixtures/horizontal-blur-stripes.milk", import.meta.url)
+        .pathname,
+    );
+  await expect(status).toHaveText("Loaded horizontal-blur-stripes.milk");
+  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  const rendered = PNG.sync.read(await page.locator("canvas").screenshot());
+  const native = PNG.sync.read(
+    readFileSync(
+      new URL("../../../verification/classic/pastel-horizontal-blur/stripes.png", import.meta.url),
+    ),
+  );
+  // One red-channel level over 3% of this frame gives a mean RGB error of 0.01.
+  expect(compare(rendered, native).mae).toBeLessThanOrEqual(0.01);
+});
+
 test("drops a programmable scene, resizes its blur targets and releases its buffers on replacement", async ({
   page,
 }) => {
