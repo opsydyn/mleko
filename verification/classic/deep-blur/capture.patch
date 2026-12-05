@@ -1,0 +1,28 @@
+--- a/src/libprojectM/MilkdropPreset/BlurTexture.cpp
++++ b/src/libprojectM/MilkdropPreset/BlurTexture.cpp
+@@ -5,6 +5,8 @@
+ #include "MilkdropStaticShaders.hpp"
+
+ #include <array>
++#include <cstdio>
++#include <cstdlib>
+
+ namespace libprojectM {
+ namespace MilkdropPreset {
+@@ -246,5 +248,16 @@
+         // Save to blur texture
+         m_blurTextures[pass]->Bind(0);
+         glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 0, 0, m_blurTextures[pass]->Width(), m_blurTextures[pass]->Height());
++        if (auto directory = std::getenv("WIDMO_BLUR_CAPTURE"))
++        {
++            const auto frame = static_cast<int>(*perFrameContext.frame);
++            const auto& texture = m_blurTextures[pass];
++            std::vector<unsigned char> pixels(texture->Width() * texture->Height() * 4);
++            glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
++            const auto path = std::string(directory) + "/native-" + std::to_string(frame) + "-" + std::to_string(pass);
++            FILE* file = std::fopen(path.c_str(), "wb");
++            if (!file || std::fwrite(pixels.data(), 1, pixels.size(), file) != pixels.size() || std::fclose(file))
++                std::abort();
++        }
+         m_blurTextures[pass]->Unbind(0);
+     }

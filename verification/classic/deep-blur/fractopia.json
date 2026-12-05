@@ -1,0 +1,290 @@
+{
+  "presetSha256": "76a454e99b655956cfb7e02d445298663c2dba0d871afd935b13049d00ca9443",
+  "frame": 3,
+  "coordinates": "upper-left origin in the native warp image",
+  "nativeMeshVertices": 825,
+  "beforeTranslationDifferences": {
+    "x": 432,
+    "y": 345
+  },
+  "correctedTranslationDifferences": {
+    "x": 0,
+    "y": 0
+  },
+  "warpPixels": [
+    {
+      "x": 410,
+      "y": 11,
+      "reference": [
+        0,
+        42,
+        42,
+        255
+      ],
+      "bothBlurLevelsOnly": [
+        0,
+        42,
+        43,
+        255
+      ],
+      "afterCoordinateFix": [
+        0,
+        42,
+        42,
+        255
+      ],
+      "uv": {
+        "native": [
+          0.9949919581413269,
+          0.6522382497787476
+        ],
+        "beforeCoordinateFix": [
+          0.9949920177459717,
+          0.6522382497787476
+        ]
+      },
+      "derivG": {
+        "native": [
+          -0.0012254901230335236,
+          0.0
+        ],
+        "beforeCoordinateFix": [
+          -0.0012254901230335236,
+          0.0
+        ]
+      },
+      "derivB": {
+        "native": [
+          0.0,
+          0.0
+        ],
+        "beforeCoordinateFix": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "x": 468,
+      "y": 134,
+      "reference": [
+        0,
+        68,
+        66,
+        255
+      ],
+      "bothBlurLevelsOnly": [
+        0,
+        68,
+        67,
+        255
+      ],
+      "afterCoordinateFix": [
+        0,
+        68,
+        67,
+        255
+      ],
+      "uv": {
+        "native": [
+          0.9952971339225769,
+          0.36726638674736023
+        ],
+        "beforeCoordinateFix": [
+          0.9952971935272217,
+          0.36726632714271545
+        ]
+      },
+      "derivG": {
+        "native": [
+          -0.0009803920984268188,
+          0.0
+        ],
+        "beforeCoordinateFix": [
+          -0.0009803920984268188,
+          0.0
+        ]
+      },
+      "derivB": {
+        "native": [
+          0.0,
+          0.0
+        ],
+        "beforeCoordinateFix": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "x": 116,
+      "y": 177,
+      "reference": [
+        0,
+        134,
+        129,
+        255
+      ],
+      "bothBlurLevelsOnly": [
+        0,
+        135,
+        129,
+        255
+      ],
+      "afterCoordinateFix": [
+        0,
+        135,
+        129,
+        255
+      ],
+      "uv": {
+        "native": [
+          -0.02495320327579975,
+          0.0037646815180778503
+        ],
+        "beforeCoordinateFix": [
+          -0.02495315670967102,
+          0.0037646277341991663
+        ]
+      },
+      "derivG": {
+        "native": [
+          0.0,
+          0.0
+        ],
+        "beforeCoordinateFix": [
+          0.0,
+          0.0
+        ]
+      },
+      "derivB": {
+        "native": [
+          0.0,
+          0.0
+        ],
+        "beforeCoordinateFix": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "x": 597,
+      "y": 254,
+      "reference": [
+        0,
+        106,
+        103,
+        255
+      ],
+      "bothBlurLevelsOnly": [
+        0,
+        105,
+        103,
+        255
+      ],
+      "afterCoordinateFix": [
+        0,
+        105,
+        103,
+        255
+      ],
+      "uv": {
+        "native": [
+          0.9438126683235168,
+          0.004301742650568485
+        ],
+        "beforeCoordinateFix": [
+          0.9438127279281616,
+          0.004301792476326227
+        ]
+      },
+      "derivG": {
+        "native": [
+          0.0,
+          0.0
+        ],
+        "beforeCoordinateFix": [
+          0.0,
+          0.0
+        ]
+      },
+      "derivB": {
+        "native": [
+          0.0,
+          0.0009803920984268188
+        ],
+        "beforeCoordinateFix": [
+          0.0,
+          0.0009803920984268188
+        ]
+      }
+    }
+  ],
+  "remainingDifferentWarpPixels": 3,
+  "independentCoordinateFixture": {
+    "perPixelEquation": "dx=(y-.5)*128;dy=(x-.5)*128;",
+    "viewports": [
+      {
+        "viewport": [
+          640,
+          400
+        ],
+        "nativeMeshSha256": "e3c5197cb10e7e1b143828028c9ffd1a942560488c7f53e21a82cc5b4f21592a",
+        "comparedVertices": 825,
+        "differentHorizontalTranslations": 0,
+        "differentVerticalTranslations": 0,
+        "retainedSamples": [
+          {
+            "row": 1,
+            "column": 1,
+            "dx": 36.666664123535156,
+            "dy": -60.0
+          },
+          {
+            "row": 5,
+            "column": 17,
+            "dx": 23.333335876464844,
+            "dy": 4.0
+          },
+          {
+            "row": 19,
+            "column": 25,
+            "dx": -23.333335876464844,
+            "dy": 36.0
+          }
+        ]
+      },
+      {
+        "viewport": [
+          401,
+          641
+        ],
+        "nativeMeshSha256": "f3c2bb7929bc7ef9b383b51344ceeea13605bce7ed32bacc64e82dcac1490907",
+        "comparedVertices": 825,
+        "differentHorizontalTranslations": 0,
+        "differentVerticalTranslations": 0,
+        "retainedSamples": [
+          {
+            "row": 1,
+            "column": 1,
+            "dx": 58.66667175292969,
+            "dy": -37.53510284423828
+          },
+          {
+            "row": 5,
+            "column": 17,
+            "dx": 37.333335876464844,
+            "dy": 2.5023422241210938
+          },
+          {
+            "row": 19,
+            "column": 25,
+            "dx": -37.333335876464844,
+            "dy": 22.52105712890625
+          }
+        ]
+      }
+    ]
+  }
+}

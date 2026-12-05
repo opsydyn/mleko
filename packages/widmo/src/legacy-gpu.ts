@@ -336,9 +336,9 @@ export function blurStages(edge: number, ranges: readonly BlurRange[]): Stage[] 
         ? "vec2f(0.," + distance + "/size.y)"
         : "vec2f(" + distance + "/size.x,0.)";
       const pair = "(tap(uv+" + offset + ")+tap(uv-" + offset + "))";
-      // The horizontal pass over the main image accumulates four weighted pairs in order.
+      // Every horizontal pass accumulates four weighted sample pairs in source order.
       taps.push(
-        !vertical && level === 1
+        !vertical
           ? "color=fma(vec3f(" + weight + ")," + pair + ",color);"
           : "color+= " + weight + "*" + pair + ";",
       );

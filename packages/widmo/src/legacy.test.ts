@@ -517,6 +517,39 @@ it("uses projectM's mesh row positions before running per-pixel equations", () =
   expect([translationX(12), translationX(13), translationX(14)]).toEqual([0.25, 0, 0]);
 });
 
+it.each([
+  {
+    width: 640,
+    height: 400,
+    translations: [
+      [1, 1, 36.666664123535156, -60],
+      [5, 17, 23.333335876464844, 4],
+      [19, 25, -23.333335876464844, 36],
+    ],
+  },
+  {
+    width: 401,
+    height: 641,
+    translations: [
+      [1, 1, 58.66667175292969, -37.53510284423828],
+      [5, 17, 37.333335876464844, 2.5023422241210938],
+      [19, 25, -37.333335876464844, 22.52105712890625],
+    ],
+  },
+] as const)(
+  "widens float32 viewport coordinates at $width × $height",
+  ({ width, height, translations }) => {
+    const { input } = programmableMilk("[preset00]\nper_pixel_1=dx=(y-.5)*128;dy=(x-.5)*128;");
+    const storage = new Float32Array(input.storageFloats);
+    input.fill(0, width, height, new Float32Array(4), storage);
+    // Translations read from projectM's mesh after executing the same equation.
+    for (const [row, column, dx, dy] of translations) {
+      const offset = warpVertexStart + (row * 33 + column) * warpVertexStride;
+      expect([storage[offset + 11], storage[offset + 12]]).toEqual([dx, dy]);
+    }
+  },
+);
+
 it("lowers row-major matrix initialization and vector multiplication", () => {
   const result = translateShader("shader_body { float2x2 r={1,2,3,4}; ret.xy=mul(uv-.5,-r); }");
   expect(result.body).toContain("transpose(mat2x2f(");

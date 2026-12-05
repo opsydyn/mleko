@@ -11,6 +11,9 @@ python3 verification/native/instrument.py "$src"
 if [ "${WIDMO_GAMMA_PROBE:-0}" = 1 ]; then
     patch -d "$src" -p1 < verification/classic/animated-gamma/native.patch
 fi
+if [ "${WIDMO_BLUR_PROBE:-0}" = 1 ]; then
+    patch -d "$src" -p1 < verification/classic/deep-blur/capture.patch
+fi
 if [ "${WIDMO_BINDING_PROBE:-0}" = 1 ]; then
     patch -d "$src" -p1 < verification/classic/texture-bindings/native.patch
 fi

@@ -720,6 +720,7 @@ const manifest = process.env.WIDMO_MILK_CORPUS;
     ["echo-circle", "circle"],
     ["vector-grid", "vectors"],
     ["blur-pyramid", "blur-levels"],
+    ["deep-blur-stripes", "deep-blur/fixture"],
     ["main-samplers", "component-writes"],
     ["noise-lq", "noise-lq"],
     ["noise-hq", "noise-hq"],

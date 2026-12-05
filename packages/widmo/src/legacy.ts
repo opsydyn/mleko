@@ -362,12 +362,15 @@ export function programmableMilk(
         c = warpFactor(t, 10.54, 3, 1.233, 3),
         d = warpFactor(t, 11.49, 4, 0.933, 5);
       const trim = zoomTrim();
+      const meshAspectX = f32(ax),
+        meshAspectY = f32(ay);
       for (let j = 0; j <= 24; j++)
         for (let i = 0; i <= 32; i++) {
           const x = i / 16 - 1,
             y = warpRowPositions[j]!;
-          p.x = x * 0.5 * ax + 0.5;
-          p.y = -y * 0.5 * ay + 0.5;
+          // projectM widens the completed float coordinate into the EEL register.
+          p.x = f32(x * 0.5 * meshAspectX + 0.5);
+          p.y = f32(-y * 0.5 * meshAspectY + 0.5);
           p.rad = Math.hypot(x * ax, y * ay);
           p.ang = Math.atan2(y * ay, x * ax);
           p.zoom = f.zoom!;

@@ -1,0 +1,1021 @@
+{
+  "renderer": "Apple M4 Pro, projectM 4.1.3 OpenGL and Chrome WebGPU",
+  "canvas": [
+    640,
+    400
+  ],
+  "framesPerPreset": 120,
+  "passes": [
+    "horizontal2",
+    "blur2",
+    "horizontal3",
+    "blur3"
+  ],
+  "cases": {
+    "predator": {
+      "original": "Milkdrop-Original/Flexi - predator-prey-spirals [geiss' laplacian finish].milk",
+      "sha256": "d31973291302182454b5a8964f2b6e1e569594f5e75fe45210529a203825e805",
+      "captureSha256": "f9f8b14f665a001216769e4b9b35fa7f82416265427d7c6e7d7ee5f277626d35",
+      "fixedInput": {
+        "horizontal2": {
+          "beforeDifferentPixels": 109,
+          "beforeDifferentFrames": 60,
+          "maxChannelError": 1,
+          "afterDifferentPixels": 0,
+          "firstWitness": {
+            "frame": 1,
+            "x": 51,
+            "y": 19,
+            "beforeRgba": [
+              10,
+              10,
+              10,
+              255
+            ],
+            "nativeRgba": [
+              11,
+              10,
+              10,
+              255
+            ],
+            "inputSha256": "3de4732f94533c5fe928f78cd71987df2e63183ceb7a146f8c7a9e34443b0661",
+            "ordinaryInputSha256": "3de4732f94533c5fe928f78cd71987df2e63183ceb7a146f8c7a9e34443b0661",
+            "outputSha256": "0ecef9d4bdf7a2822d24e4888d52520814241cfb9f738d5d8b29dcda9445d40b"
+          }
+        },
+        "blur2": {
+          "beforeDifferentPixels": 0,
+          "beforeDifferentFrames": 0,
+          "maxChannelError": 0,
+          "afterDifferentPixels": 0,
+          "firstWitness": null
+        },
+        "horizontal3": {
+          "beforeDifferentPixels": 198,
+          "beforeDifferentFrames": 52,
+          "maxChannelError": 1,
+          "afterDifferentPixels": 0,
+          "firstWitness": {
+            "frame": 1,
+            "x": 0,
+            "y": 5,
+            "beforeRgba": [
+              10,
+              10,
+              10,
+              255
+            ],
+            "nativeRgba": [
+              11,
+              10,
+              10,
+              255
+            ],
+            "inputSha256": "ec58832aa824587e169452700e7d3c4d83550ef262c0727be97945f53884a247",
+            "ordinaryInputSha256": "ec58832aa824587e169452700e7d3c4d83550ef262c0727be97945f53884a247",
+            "outputSha256": "8496955a4b66610a90daf90d8c03cf53bf9e6f0481a6e2d414181cb6bd3c33aa"
+          }
+        },
+        "blur3": {
+          "beforeDifferentPixels": 0,
+          "beforeDifferentFrames": 0,
+          "maxChannelError": 0,
+          "afterDifferentPixels": 0,
+          "firstWitness": null
+        }
+      },
+      "checkpoints": {
+        "baseline": {
+          "1": {
+            "mae": 0.00117578125,
+            "changed": 0,
+            "active": [
+              0,
+              0
+            ],
+            "precision": null,
+            "recall": null
+          },
+          "30": {
+            "mae": 0.022282552083333334,
+            "changed": 1.171875e-05,
+            "active": [
+              0,
+              0
+            ],
+            "precision": null,
+            "recall": null
+          },
+          "60": {
+            "mae": 0.20972395833333332,
+            "changed": 0.00105078125,
+            "active": [
+              437,
+              435
+            ],
+            "precision": 0.9748283752860412,
+            "recall": 0.9816091954022989
+          },
+          "90": {
+            "mae": 1.4146484375,
+            "changed": 0.011109375,
+            "active": [
+              133931,
+              133916
+            ],
+            "precision": 0.9999925334687264,
+            "recall": 0.9999925326323964
+          },
+          "120": {
+            "mae": 3.080998697916667,
+            "changed": 0.0447109375,
+            "active": [
+              132879,
+              133118
+            ],
+            "precision": 0.999586089600313,
+            "recall": 0.9995192235460268
+          }
+        },
+        "level2": {
+          "1": {
+            "mae": 0.00117578125,
+            "changed": 0,
+            "active": [
+              0,
+              0
+            ],
+            "precision": null,
+            "recall": null
+          },
+          "30": {
+            "mae": 0.022180989583333335,
+            "changed": 1.171875e-05,
+            "active": [
+              0,
+              0
+            ],
+            "precision": null,
+            "recall": null
+          },
+          "60": {
+            "mae": 0.20972395833333332,
+            "changed": 0.00105078125,
+            "active": [
+              437,
+              435
+            ],
+            "precision": 0.9748283752860412,
+            "recall": 0.9816091954022989
+          },
+          "90": {
+            "mae": 1.4146484375,
+            "changed": 0.011109375,
+            "active": [
+              133931,
+              133916
+            ],
+            "precision": 0.9999925334687264,
+            "recall": 0.9999925326323964
+          },
+          "120": {
+            "mae": 3.08170703125,
+            "changed": 0.0447421875,
+            "active": [
+              132880,
+              133118
+            ],
+            "precision": 0.9995860927152318,
+            "recall": 0.9995192235460268
+          }
+        },
+        "level3": {
+          "1": {
+            "mae": 0.00117578125,
+            "changed": 0,
+            "active": [
+              0,
+              0
+            ],
+            "precision": null,
+            "recall": null
+          },
+          "30": {
+            "mae": 0.004145833333333333,
+            "changed": 0,
+            "active": [
+              0,
+              0
+            ],
+            "precision": null,
+            "recall": null
+          },
+          "60": {
+            "mae": 0.0126484375,
+            "changed": 1.5625e-05,
+            "active": [
+              436,
+              435
+            ],
+            "precision": 1,
+            "recall": 1
+          },
+          "90": {
+            "mae": 0.36767838541666664,
+            "changed": 0.00040234375,
+            "active": [
+              133896,
+              133916
+            ],
+            "precision": 1,
+            "recall": 1
+          },
+          "120": {
+            "mae": 1.57473046875,
+            "changed": 0.00439453125,
+            "active": [
+              133020,
+              133118
+            ],
+            "precision": 0.9997819876710269,
+            "recall": 0.9999173665469734
+          }
+        },
+        "both": {
+          "1": {
+            "mae": 0.00117578125,
+            "changed": 0,
+            "active": [
+              0,
+              0
+            ],
+            "precision": null,
+            "recall": null
+          },
+          "30": {
+            "mae": 0.00403515625,
+            "changed": 0,
+            "active": [
+              0,
+              0
+            ],
+            "precision": null,
+            "recall": null
+          },
+          "60": {
+            "mae": 0.010721354166666667,
+            "changed": 1.171875e-05,
+            "active": [
+              435,
+              435
+            ],
+            "precision": 1,
+            "recall": 1
+          },
+          "90": {
+            "mae": 0.2986953125,
+            "changed": 0.00028125,
+            "active": [
+              133924,
+              133916
+            ],
+            "precision": 1,
+            "recall": 1
+          },
+          "120": {
+            "mae": 1.4980052083333333,
+            "changed": 0.003515625,
+            "active": [
+              133037,
+              133118
+            ],
+            "precision": 0.9998045656471508,
+            "recall": 0.9999023422827867
+          }
+        },
+        "bothWithRoundedPixelCoordinates": {
+          "1": {
+            "mae": 0.00117578125,
+            "changed": 0,
+            "active": [
+              0,
+              0
+            ],
+            "precision": null,
+            "recall": null
+          },
+          "30": {
+            "mae": 0.00316015625,
+            "changed": 0,
+            "active": [
+              0,
+              0
+            ],
+            "precision": null,
+            "recall": null
+          },
+          "60": {
+            "mae": 0.005795572916666667,
+            "changed": 0,
+            "active": [
+              435,
+              435
+            ],
+            "precision": 1,
+            "recall": 1
+          },
+          "90": {
+            "mae": 0.2386015625,
+            "changed": 0.00019140625,
+            "active": [
+              133940,
+              133916
+            ],
+            "precision": 1,
+            "recall": 1
+          },
+          "120": {
+            "mae": 1.3797161458333334,
+            "changed": 0.0029609375,
+            "active": [
+              133039,
+              133118
+            ],
+            "precision": 0.999797051992273,
+            "recall": 0.9999023422827867
+          }
+        }
+      }
+    },
+    "smashing": {
+      "original": "Milkdrop-Original/Flexi - smashing fractals [acid etching mix].milk",
+      "sha256": "1bbc9eca7d31f02df5ea8b6e6bfdc83ff83411f0d3a25240874d4447f24cb797",
+      "captureSha256": "e1cfa2ccb91e6f029c2c0a04474cb2c2e11df7a8aa657839b7276bf8e0af966c",
+      "fixedInput": {
+        "horizontal2": {
+          "beforeDifferentPixels": 111,
+          "beforeDifferentFrames": 47,
+          "maxChannelError": 1,
+          "afterDifferentPixels": 0,
+          "firstWitness": {
+            "frame": 3,
+            "x": 25,
+            "y": 21,
+            "beforeRgba": [
+              0,
+              6,
+              23,
+              255
+            ],
+            "nativeRgba": [
+              0,
+              6,
+              22,
+              255
+            ],
+            "inputSha256": "bc8bb91f43b672d652cd419bbf2fd2793f322a1aeb7bdc41c312cbf863f1c784",
+            "ordinaryInputSha256": "bc8bb91f43b672d652cd419bbf2fd2793f322a1aeb7bdc41c312cbf863f1c784",
+            "outputSha256": "8dee8787189c6ae70835649c1ad9fd1428fc4a8b38d93480df6d23130487a81f"
+          }
+        },
+        "blur2": {
+          "beforeDifferentPixels": 0,
+          "beforeDifferentFrames": 0,
+          "maxChannelError": 0,
+          "afterDifferentPixels": 0,
+          "firstWitness": null
+        },
+        "horizontal3": {
+          "beforeDifferentPixels": 28,
+          "beforeDifferentFrames": 16,
+          "maxChannelError": 1,
+          "afterDifferentPixels": 0,
+          "firstWitness": {
+            "frame": 3,
+            "x": 10,
+            "y": 9,
+            "beforeRgba": [
+              0,
+              6,
+              23,
+              255
+            ],
+            "nativeRgba": [
+              0,
+              6,
+              22,
+              255
+            ],
+            "inputSha256": "caab11caf4680b7eb8d3d2751c76820f08aaad423bc15bc1c2c3fd53173fe718",
+            "ordinaryInputSha256": "2fcb59baaa6f7555531a800d268f8720e9c07cf0f0a09d91e9852291ba5b8bbf",
+            "outputSha256": "b3a2957e19785eb922f680c2d1ced36fa9a33c95c761898c574b003d17a2d28c"
+          }
+        },
+        "blur3": {
+          "beforeDifferentPixels": 0,
+          "beforeDifferentFrames": 0,
+          "maxChannelError": 0,
+          "afterDifferentPixels": 0,
+          "firstWitness": null
+        }
+      },
+      "checkpoints": {
+        "baseline": {
+          "1": {
+            "mae": 1.3020833333333333e-06,
+            "changed": 0,
+            "active": [
+              0,
+              0
+            ],
+            "precision": null,
+            "recall": null
+          },
+          "30": {
+            "mae": 0.17115625,
+            "changed": 0.00088671875,
+            "active": [
+              215395,
+              215378
+            ],
+            "precision": 0.9998978620673646,
+            "recall": 0.9999907140005014
+          },
+          "60": {
+            "mae": 1.0133997395833334,
+            "changed": 0.0171484375,
+            "active": [
+              182800,
+              182517
+            ],
+            "precision": 0.999835886214442,
+            "recall": 1
+          },
+          "90": {
+            "mae": 1.1158997395833334,
+            "changed": 0.03294921875,
+            "active": [
+              135928,
+              135930
+            ],
+            "precision": 1,
+            "recall": 0.9999190759949974
+          },
+          "120": {
+            "mae": 1.1975338541666667,
+            "changed": 0.02083203125,
+            "active": [
+              113320,
+              112838
+            ],
+            "precision": 0.997740910695376,
+            "recall": 0.9994150906609476
+          }
+        },
+        "level2": {
+          "1": {
+            "mae": 1.3020833333333333e-06,
+            "changed": 0,
+            "active": [
+              0,
+              0
+            ],
+            "precision": null,
+            "recall": null
+          },
+          "30": {
+            "mae": 0.09070442708333333,
+            "changed": 0.0002890625,
+            "active": [
+              215385,
+              215378
+            ],
+            "precision": 1,
+            "recall": 1
+          },
+          "60": {
+            "mae": 0.6012421875,
+            "changed": 0.0084140625,
+            "active": [
+              182476,
+              182517
+            ],
+            "precision": 1,
+            "recall": 1
+          },
+          "90": {
+            "mae": 0.7290286458333334,
+            "changed": 0.021703125,
+            "active": [
+              135978,
+              135930
+            ],
+            "precision": 1,
+            "recall": 0.99994114617818
+          },
+          "120": {
+            "mae": 0.90780859375,
+            "changed": 0.0147890625,
+            "active": [
+              113350,
+              112838
+            ],
+            "precision": 0.9984384649316277,
+            "recall": 0.9999734132118613
+          }
+        },
+        "level3": {
+          "1": {
+            "mae": 1.3020833333333333e-06,
+            "changed": 0,
+            "active": [
+              0,
+              0
+            ],
+            "precision": null,
+            "recall": null
+          },
+          "30": {
+            "mae": 0.06463671875,
+            "changed": 0.00012890625,
+            "active": [
+              215362,
+              215378
+            ],
+            "precision": 1,
+            "recall": 1
+          },
+          "60": {
+            "mae": 0.485390625,
+            "changed": 0.0035390625,
+            "active": [
+              182558,
+              182517
+            ],
+            "precision": 1,
+            "recall": 1
+          },
+          "90": {
+            "mae": 0.63833203125,
+            "changed": 0.017265625,
+            "active": [
+              135878,
+              135930
+            ],
+            "precision": 1,
+            "recall": 0.9999485029059074
+          },
+          "120": {
+            "mae": 0.8577317708333333,
+            "changed": 0.01489453125,
+            "active": [
+              113290,
+              112838
+            ],
+            "precision": 0.9997087121546474,
+            "recall": 1
+          }
+        },
+        "both": {
+          "1": {
+            "mae": 1.3020833333333333e-06,
+            "changed": 0,
+            "active": [
+              0,
+              0
+            ],
+            "precision": null,
+            "recall": null
+          },
+          "30": {
+            "mae": 0.007861979166666666,
+            "changed": 0,
+            "active": [
+              215377,
+              215378
+            ],
+            "precision": 1,
+            "recall": 1
+          },
+          "60": {
+            "mae": 0.11397526041666667,
+            "changed": 0.0002109375,
+            "active": [
+              182501,
+              182517
+            ],
+            "precision": 1,
+            "recall": 1
+          },
+          "90": {
+            "mae": 0.15390234375,
+            "changed": 0.00080859375,
+            "active": [
+              135890,
+              135930
+            ],
+            "precision": 1,
+            "recall": 1
+          },
+          "120": {
+            "mae": 0.20193098958333333,
+            "changed": 0.00184375,
+            "active": [
+              112877,
+              112838
+            ],
+            "precision": 0.9999291263942167,
+            "recall": 0.9999911377372871
+          }
+        },
+        "bothWithRoundedPixelCoordinates": {
+          "1": {
+            "mae": 1.3020833333333333e-06,
+            "changed": 0,
+            "active": [
+              0,
+              0
+            ],
+            "precision": null,
+            "recall": null
+          },
+          "30": {
+            "mae": 0.007861979166666666,
+            "changed": 0,
+            "active": [
+              215377,
+              215378
+            ],
+            "precision": 1,
+            "recall": 1
+          },
+          "60": {
+            "mae": 0.11397526041666667,
+            "changed": 0.0002109375,
+            "active": [
+              182501,
+              182517
+            ],
+            "precision": 1,
+            "recall": 1
+          },
+          "90": {
+            "mae": 0.15390234375,
+            "changed": 0.00080859375,
+            "active": [
+              135890,
+              135930
+            ],
+            "precision": 1,
+            "recall": 1
+          },
+          "120": {
+            "mae": 0.20193098958333333,
+            "changed": 0.00184375,
+            "active": [
+              112877,
+              112838
+            ],
+            "precision": 0.9999291263942167,
+            "recall": 0.9999911377372871
+          }
+        }
+      }
+    },
+    "fractopia": {
+      "original": "Milkdrop-Original/Stahlregen & AdamFx + Eo.S + Flexi + Geiss + Phat + Rovastar + Zylot - Fractopia Kaleidoscope.milk",
+      "sha256": "76a454e99b655956cfb7e02d445298663c2dba0d871afd935b13049d00ca9443",
+      "captureSha256": "6f78d2944a620ddb81a65d9646c78f3493dbe07ca733a2c024495adaaca24d22",
+      "fixedInput": {
+        "horizontal2": {
+          "beforeDifferentPixels": 129,
+          "beforeDifferentFrames": 26,
+          "maxChannelError": 1,
+          "afterDifferentPixels": 0,
+          "firstWitness": {
+            "frame": 1,
+            "x": 77,
+            "y": 1,
+            "beforeRgba": [
+              0,
+              2,
+              7,
+              255
+            ],
+            "nativeRgba": [
+              0,
+              2,
+              8,
+              255
+            ],
+            "inputSha256": "14b7d57244a97363a39852f752ac10cce316a33d753a663db3cfd44d461b96ac",
+            "ordinaryInputSha256": "14b7d57244a97363a39852f752ac10cce316a33d753a663db3cfd44d461b96ac",
+            "outputSha256": "5b01fd602fb44cf0b2e047316ec728ab2c781c1d401f4ef9a7e938afbffd730f"
+          }
+        },
+        "blur2": {
+          "beforeDifferentPixels": 0,
+          "beforeDifferentFrames": 0,
+          "maxChannelError": 0,
+          "afterDifferentPixels": 0,
+          "firstWitness": null
+        },
+        "horizontal3": {
+          "beforeDifferentPixels": 3,
+          "beforeDifferentFrames": 3,
+          "maxChannelError": 1,
+          "afterDifferentPixels": 0,
+          "firstWitness": {
+            "frame": 20,
+            "x": 22,
+            "y": 16,
+            "beforeRgba": [
+              0,
+              19,
+              47,
+              255
+            ],
+            "nativeRgba": [
+              0,
+              18,
+              47,
+              255
+            ],
+            "inputSha256": "7175506883fcda30094c06f44f59a2f5668900cbdf0e4572697e6d3dd06d9dd1",
+            "ordinaryInputSha256": "af5b2974cdc2b8616e6ef3255c8fc83f1b1dd5cf522d5dc7e06e44674c776033",
+            "outputSha256": "12da8af97565149b11e1f5fa17be02e36f0ef33e305e40a57f861047a5c5cc77"
+          }
+        },
+        "blur3": {
+          "beforeDifferentPixels": 0,
+          "beforeDifferentFrames": 0,
+          "maxChannelError": 0,
+          "afterDifferentPixels": 0,
+          "firstWitness": null
+        }
+      },
+      "checkpoints": {
+        "baseline": {
+          "1": {
+            "mae": 0,
+            "changed": 0,
+            "active": [
+              0,
+              0
+            ],
+            "precision": null,
+            "recall": null
+          },
+          "30": {
+            "mae": 0.07421744791666667,
+            "changed": 0,
+            "active": [
+              105764,
+              105738
+            ],
+            "precision": 0.9999905449869521,
+            "recall": 1
+          },
+          "60": {
+            "mae": 0.421875,
+            "changed": 0.00345703125,
+            "active": [
+              114989,
+              115037
+            ],
+            "precision": 0.9999478210959309,
+            "recall": 0.9999913071446578
+          },
+          "90": {
+            "mae": 0.07247395833333334,
+            "changed": 0,
+            "active": [
+              83978,
+              83977
+            ],
+            "precision": 1,
+            "recall": 1
+          },
+          "120": {
+            "mae": 0.9981705729166667,
+            "changed": 0.00403515625,
+            "active": [
+              211219,
+              209472
+            ],
+            "precision": 0.9980352146350471,
+            "recall": 0.9997374350748549
+          }
+        },
+        "level2": {
+          "1": {
+            "mae": 0,
+            "changed": 0,
+            "active": [
+              0,
+              0
+            ],
+            "precision": null,
+            "recall": null
+          },
+          "30": {
+            "mae": 0.06811848958333333,
+            "changed": 0,
+            "active": [
+              105652,
+              105738
+            ],
+            "precision": 1,
+            "recall": 0.999981085324103
+          },
+          "60": {
+            "mae": 0.53095703125,
+            "changed": 0.0117890625,
+            "active": [
+              114846,
+              115037
+            ],
+            "precision": 1,
+            "recall": 1
+          },
+          "90": {
+            "mae": 0.06984765625,
+            "changed": 0,
+            "active": [
+              84026,
+              83977
+            ],
+            "precision": 1,
+            "recall": 1
+          },
+          "120": {
+            "mae": 1.62289453125,
+            "changed": 0.02930078125,
+            "active": [
+              210983,
+              209472
+            ],
+            "precision": 0.9993980557675263,
+            "recall": 0.9999618087381608
+          }
+        },
+        "level3": {
+          "1": {
+            "mae": 0,
+            "changed": 0,
+            "active": [
+              0,
+              0
+            ],
+            "precision": null,
+            "recall": null
+          },
+          "30": {
+            "mae": 0.07421744791666667,
+            "changed": 0,
+            "active": [
+              105764,
+              105738
+            ],
+            "precision": 0.9999905449869521,
+            "recall": 1
+          },
+          "60": {
+            "mae": 0.421875,
+            "changed": 0.00345703125,
+            "active": [
+              114989,
+              115037
+            ],
+            "precision": 0.9999478210959309,
+            "recall": 0.9999913071446578
+          },
+          "90": {
+            "mae": 0.07247395833333334,
+            "changed": 0,
+            "active": [
+              83978,
+              83977
+            ],
+            "precision": 1,
+            "recall": 1
+          },
+          "120": {
+            "mae": 0.9981705729166667,
+            "changed": 0.00403515625,
+            "active": [
+              211219,
+              209472
+            ],
+            "precision": 0.9980352146350471,
+            "recall": 0.9997374350748549
+          }
+        },
+        "both": {
+          "1": {
+            "mae": 0,
+            "changed": 0,
+            "active": [
+              0,
+              0
+            ],
+            "precision": null,
+            "recall": null
+          },
+          "30": {
+            "mae": 0.06811848958333333,
+            "changed": 0,
+            "active": [
+              105652,
+              105738
+            ],
+            "precision": 1,
+            "recall": 0.999981085324103
+          },
+          "60": {
+            "mae": 0.53095703125,
+            "changed": 0.0117890625,
+            "active": [
+              114846,
+              115037
+            ],
+            "precision": 1,
+            "recall": 1
+          },
+          "90": {
+            "mae": 0.07070963541666667,
+            "changed": 0,
+            "active": [
+              84024,
+              83977
+            ],
+            "precision": 1,
+            "recall": 1
+          },
+          "120": {
+            "mae": 1.78201171875,
+            "changed": 0.0706875,
+            "active": [
+              211558,
+              209472
+            ],
+            "precision": 0.9989648228854499,
+            "recall": 1
+          }
+        },
+        "bothWithRoundedPixelCoordinates": {
+          "1": {
+            "mae": 0,
+            "changed": 0,
+            "active": [
+              0,
+              0
+            ],
+            "precision": null,
+            "recall": null
+          },
+          "30": {
+            "mae": 0.07104036458333333,
+            "changed": 0,
+            "active": [
+              105674,
+              105738
+            ],
+            "precision": 1,
+            "recall": 0.9999905426620515
+          },
+          "60": {
+            "mae": 0.45789713541666666,
+            "changed": 0.00378125,
+            "active": [
+              114940,
+              115037
+            ],
+            "precision": 0.9999738994257874,
+            "recall": 0.9999826142893156
+          },
+          "90": {
+            "mae": 0.059875,
+            "changed": 0,
+            "active": [
+              84036,
+              83977
+            ],
+            "precision": 1,
+            "recall": 1
+          },
+          "120": {
+            "mae": 0.833359375,
+            "changed": 0.00144921875,
+            "active": [
+              208781,
+              209472
+            ],
+            "precision": 0.9998036219770956,
+            "recall": 0.9988112969752521
+          }
+        }
+      }
+    }
+  }
+}
