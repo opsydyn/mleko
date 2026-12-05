@@ -60,7 +60,8 @@ export type DjAction = typeof Events.Type;
 const Platter = Schema.Literals(["Classic", "Needle", "Halo", "Turntable"]);
 type Platter = typeof Platter.Type;
 // How each choice dresses the jog wheels. Classic is the hand's alone; the rest follow the track.
-// Needle and Turntable wheels carry a tonearm, its stylus in the groove the track has reached.
+// Needle's wheels carry a tonearm, its stylus in the groove the track has reached. The decks
+// are CD players, so Turntable's silver platter is a disc's and takes no arm.
 const platters: Record<
   Platter,
   {
@@ -73,7 +74,7 @@ const platters: Record<
   Classic: { ring: "Segment", surface: "Machined", follows: false, arm: false },
   Needle: { ring: "Needle", surface: "Machined", follows: true, arm: true },
   Halo: { ring: "Halo", surface: "Machined", follows: true, arm: false },
-  Turntable: { ring: "Halo", surface: "Turntable", follows: true, arm: true },
+  Turntable: { ring: "Halo", surface: "Turntable", follows: true, arm: false },
 };
 // The platter look is kept between visits under this key.
 const platterKey = "widmo/dj/platter";
