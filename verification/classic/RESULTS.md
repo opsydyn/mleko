@@ -1,6 +1,8 @@
 # Original MilkDrop preset compatibility
 
-**Current corpus.** *predator-prey-spirals* and *smashing fractals* now match projectM at all five checkpoints. *Fractopia Kaleidoscope* retains all five. Correcting horizontal accumulation at blur levels 2 and 3 and viewport coordinate precision gained two checkpoint passes across 309 replayed originals, with zero losses. Of 552 originals, 509 match, 32 diverge visually and 11 fail original-byte import. [Blur trace and replay](deep-blur/RESULTS.md) · [Current ledger](deep-blur/corpus.json)
+**Current corpus.** *Fractopia Kaleidoscope* now matches the native warp byte for byte through frame 3. Replaying all 541 renderable originals at five checkpoints gained 5 passes and lost 0. Across 552 originals, 511 match, 30 diverge visually and eleven fail original-byte import. [Rotation trace and replay](fractopia-warp/RESULTS.md) · [Current ledger](fractopia-warp/corpus.json)
+
+**Deep blur.** *predator-prey-spirals* and *smashing fractals* now match projectM at all five checkpoints. *Fractopia Kaleidoscope* retains all five. Correcting horizontal accumulation at blur levels 2 and 3 and viewport coordinate precision gained two checkpoint passes across 309 replayed originals, with zero losses. Of 552 originals, 509 match, 32 diverge visually and 11 fail original-byte import. [Blur trace and replay](deep-blur/RESULTS.md) · [Deep blur ledger](deep-blur/corpus.json)
 
 **Main-image blur.** *Pastel Primer* passes all five projectM checkpoints after correcting the horizontal blur over the main image. The frame-9 blur caused its ten frame-10 warp differences. The warp now matches byte for byte through frame 30. Across 189 replayed originals, the renderer gained six passing checkpoints and lost none. Of 552 originals, 507 match, 34 diverge visually and 11 fail original-byte import. [Blur trace and five-checkpoint replay](pastel-horizontal-blur/RESULTS.md) · [Main-image blur ledger](pastel-horizontal-blur/corpus.json)
 

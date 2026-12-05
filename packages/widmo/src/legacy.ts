@@ -399,11 +399,10 @@ export function programmableMilk(
             Math.cos(t * 0.375 - scale * (x * c + y * b)) +
             Math.sin(t * 0.825 + scale * (x * a + y * d));
           out[at + 8] = f32(p.warp) * f32(0.0035);
-          out[at + 9] = Math.cos(f32(p.rot));
-          out[at + 10] = Math.sin(f32(p.rot));
+          out[at + 9] = p.rot;
+          out[at + 10] = y;
           out[at + 11] = p.dx;
           out[at + 12] = p.dy;
-          out[at + 13] = y;
         }
       geometry.draw(f, signal, w, h, out, blur > 0);
     },

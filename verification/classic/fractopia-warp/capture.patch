@@ -1,0 +1,79 @@
+--- a/src/libprojectM/MilkdropPreset/MilkdropShader.cpp
++++ b/src/libprojectM/MilkdropPreset/MilkdropShader.cpp
+@@ -650,3 +650,16 @@
+     {
+-        m_shader.CompileProgram(MilkdropStaticShaders::Get()->GetPresetWarpVertexShader(), generator.GetResult());
++        std::string source = generator.GetResult();
++            if (std::getenv("WIDMO_FRACTOPIA_CAPTURE"))
++            {
++                auto insertAfter = [&](const std::string& instruction, const std::string& probe) {
++                    auto position = source.find(instruction);
++                    if (position == std::string::npos) std::abort();
++                    source.insert(position + instruction.size(), "\n" + probe);
++                };
++                insertAfter("((ret).y = (texture(sampler_fc_main, (my_uv - floor(my_uv)))).y);", "float measuredGreen = ret.y;");
++                insertAfter("((ret).z = (texture(sampler_fw_main, (my_uv - floor(my_uv)))).z);", "float measuredBlue = ret.z;");
++                insertAfter("(_return_value = vec4((ret).xyz, float(1)));",
++                            "if (_c2.z == 2.) _mv_tex_coords = vec4(_uv.xy, measuredGreen, measuredBlue);");
++            }
++            m_shader.CompileProgram(MilkdropStaticShaders::Get()->GetPresetWarpVertexShader(), source.c_str());
+     }
+--- a/src/libprojectM/MilkdropPreset/MilkdropPreset.cpp
++++ b/src/libprojectM/MilkdropPreset/MilkdropPreset.cpp
+@@ -242,3 +242,5 @@
+     // Create the offscreen rendering surfaces.
+-    m_motionVectorUVMap = std::make_shared<Renderer::TextureAttachment>(GL_RG16F, GL_RG, GL_FLOAT, 0, 0);
++    m_motionVectorUVMap = std::getenv("WIDMO_FRACTOPIA_CAPTURE")
++        ? std::make_shared<Renderer::TextureAttachment>(GL_RGBA32F, GL_RGBA, GL_FLOAT, 0, 0)
++        : std::make_shared<Renderer::TextureAttachment>(GL_RG16F, GL_RG, GL_FLOAT, 0, 0);
+     m_framebuffer.CreateColorAttachment(0, 0); // Main image 1
+--- a/src/libprojectM/MilkdropPreset/PerPixelMesh.cpp
++++ b/src/libprojectM/MilkdropPreset/PerPixelMesh.cpp
+@@ -1,2 +1,4 @@
+ #include "PerPixelMesh.hpp"
++#include <cstdio>
++#include <cstdlib>
+
+@@ -394,2 +396,42 @@
+
++    const char* directory = std::getenv("WIDMO_FRACTOPIA_CAPTURE");
++    if (directory && *perFrameContext.frame == 2)
++    {
++        auto save = [&](const char* name, const void* data, size_t length) {
++            auto path = std::string(directory) + "/" + name;
++            FILE* output = std::fopen(path.c_str(), "wb");
++            if (!output || std::fwrite(data, 1, length, output) != length || std::fclose(output)) std::abort();
++        };
++        GLint program{}, framebuffer{}, viewport[4]{};
++        glGetIntegerv(GL_CURRENT_PROGRAM, &program);
++        glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &framebuffer);
++        glGetIntegerv(GL_VIEWPORT, viewport);
++        if (viewport[2] != 640 || viewport[3] != 400) std::abort();
++        auto saveInput = [&](const char* uniform, const char* name) {
++            GLint unit{}, width{}, height{};
++            auto location = glGetUniformLocation(program, uniform);
++            if (location < 0) std::abort();
++            glGetUniformiv(program, location, &unit);
++            glActiveTexture(GL_TEXTURE0 + unit);
++            glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_WIDTH, &width);
++            glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_HEIGHT, &height);
++            std::vector<unsigned char> rgba(width * height * 4);
++            glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba.data());
++            save(name, rgba.data(), rgba.size());
++        };
++        saveInput("sampler_fc_main", "history.rgba");
++        saveInput("sampler_blur2", "blur2.rgba");
++        saveInput("sampler_blur3", "blur3.rgba");
++        glBindFramebuffer(GL_READ_FRAMEBUFFER, framebuffer);
++        glReadBuffer(GL_COLOR_ATTACHMENT0);
++        std::vector<unsigned char> warp(640 * 400 * 4);
++        glReadPixels(0, 0, 640, 400, GL_RGBA, GL_UNSIGNED_BYTE, warp.data());
++        save("warp.rgba", warp.data(), warp.size());
++        glReadBuffer(GL_COLOR_ATTACHMENT1);
++        std::vector<float> samples(640 * 400 * 4);
++        glReadPixels(0, 0, 640, 400, GL_RGBA, GL_FLOAT, samples.data());
++        save("uv-and-samples.f32", samples.data(), samples.size() * sizeof(float));
++        std::exit(0);
++    }
++
+     glBindVertexArray(0);

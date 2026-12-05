@@ -187,3 +187,7 @@ MQ uses the existing scoped 2D image binding and cached seeded pixel generator. 
 ### Subpixel motion-vector coverage
 
 Supply the two motion-vector endpoints in screen pixels as a flat vertex output. The fragment shader measures the signed minor-axis distance from each pixel center to the segment. Keep the existing major-axis extrusion, texture sampling and blend factors. The measured edge response and the full affected replay support this precision change. A constant fitted to one line failed independent length controls. [Native measurements and scope](../../verification/classic/noise-mq/motion-edge-sweep/RESULTS.md)
+
+### Warp rotation and translation precision
+
+Store the evaluated rotation angle in the vertex buffer. Evaluate sine and cosine in the GPU vertex shader, round the translation plus one half, then subtract it from the rotation center. Accumulate the cosine and signed sine contributions in that order before applying inverse aspect and the half-texel bias. The linked native draw and its texture samples determine the rounding boundaries. [Fractopia controls and corpus replay](../../verification/classic/fractopia-warp/RESULTS.md)

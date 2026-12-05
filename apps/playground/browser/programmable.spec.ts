@@ -721,6 +721,7 @@ const manifest = process.env.WIDMO_MILK_CORPUS;
     ["vector-grid", "vectors"],
     ["blur-pyramid", "blur-levels"],
     ["deep-blur-stripes", "deep-blur/fixture"],
+    ["warp-rotation-translation", "fractopia-warp/fixture"],
     ["main-samplers", "component-writes"],
     ["noise-lq", "noise-lq"],
     ["noise-hq", "noise-hq"],

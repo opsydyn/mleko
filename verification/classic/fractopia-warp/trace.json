@@ -1,0 +1,368 @@
+{
+  "original": "Milkdrop-Original/Stahlregen & AdamFx + Eo.S + Flexi + Geiss + Phat + Rovastar + Zylot - Fractopia Kaleidoscope.milk",
+  "presetSha256": "76a454e99b655956cfb7e02d445298663c2dba0d871afd935b13049d00ca9443",
+  "frame": 3,
+  "width": 640,
+  "height": 400,
+  "inputs": {
+    "history": {
+      "width": 640,
+      "height": 400,
+      "sha256": "4efc74ce76ff915a62113b6e3b39a6894e6d9fae621a132f7e542693515ff670"
+    },
+    "blur2": {
+      "width": 80,
+      "height": 52,
+      "sha256": "2aedd807b609da192d4d00547564c3d16297739c9f55936117cab86b4364d96f"
+    },
+    "blur3": {
+      "width": 32,
+      "height": 28,
+      "sha256": "1fe39bdc6a2da28345f1a5a1796896155fc613d89ba89ce31625729118573d1c"
+    }
+  },
+  "warpSha256": "162854f3db4e52cd8fc4d8524edc917f080a48a7e1b5a2c3401f3e06c5a5f307",
+  "uvAndSamplesSha256": "102e0e15460fe4f8d9ce2ba7e5bd0373790c16c89778471324c689c0dfcb44ee",
+  "coordinates": "pixel positions use top-left display origin; hashes use WebGPU warp attachment row order",
+  "nativeVertexUvSha256": "606ecfcdef9f183b4d9c49486bdbd1f6fefacc4027d2f8b017209a9ce24c4297",
+  "previous": {
+    "vertexUvDifferences": [
+      362,
+      498
+    ],
+    "interpolatedUvDifferences": [
+      119297,
+      151360
+    ],
+    "differentMainGreenSamples": 3,
+    "differentMainBlueSamples": 7,
+    "differentRgbaPixels": 3,
+    "warpSha256": "638f35a11e5874c3623286975451a72c587d6e2943d9d6366a23698d30e9bde7"
+  },
+  "corrected": {
+    "vertexUvDifferences": [
+      0,
+      0
+    ],
+    "interpolatedUvDifferences": [
+      0,
+      0
+    ],
+    "differentMainGreenSamples": 0,
+    "differentMainBlueSamples": 0,
+    "differentRgbaPixels": 0,
+    "warpSha256": "162854f3db4e52cd8fc4d8524edc917f080a48a7e1b5a2c3401f3e06c5a5f307"
+  },
+  "pixels": [
+    {
+      "x": 468,
+      "y": 134,
+      "previous": {
+        "uv": [
+          0.9952971935272217,
+          0.36726638674736023
+        ],
+        "mainGreen": 0.23725490272045135,
+        "mainBlue": 0.23357842862606049,
+        "rgba": [
+          0,
+          68,
+          67,
+          255
+        ]
+      },
+      "corrected": {
+        "uv": [
+          0.9952971339225769,
+          0.36726638674736023
+        ],
+        "mainGreen": 0.23725490272045135,
+        "mainBlue": 0.23161764442920685,
+        "rgba": [
+          0,
+          68,
+          66,
+          255
+        ]
+      },
+      "native": {
+        "uv": [
+          0.9952971339225769,
+          0.36726638674736023
+        ],
+        "mainGreen": 0.23725490272045135,
+        "mainBlue": 0.23161764442920685,
+        "rgba": [
+          0,
+          68,
+          66,
+          255
+        ]
+      }
+    },
+    {
+      "x": 116,
+      "y": 177,
+      "previous": {
+        "uv": [
+          -0.024953164160251617,
+          0.00376464263536036
+        ],
+        "mainGreen": 0.47647058963775635,
+        "mainBlue": 0.4725490212440491,
+        "rgba": [
+          0,
+          135,
+          129,
+          255
+        ]
+      },
+      "corrected": {
+        "uv": [
+          -0.02495320327579975,
+          0.0037646815180778503
+        ],
+        "mainGreen": 0.4747548997402191,
+        "mainBlue": 0.47083333134651184,
+        "rgba": [
+          0,
+          134,
+          129,
+          255
+        ]
+      },
+      "native": {
+        "uv": [
+          -0.02495320327579975,
+          0.0037646815180778503
+        ],
+        "mainGreen": 0.4747548997402191,
+        "mainBlue": 0.47083333134651184,
+        "rgba": [
+          0,
+          134,
+          129,
+          255
+        ]
+      }
+    },
+    {
+      "x": 597,
+      "y": 254,
+      "previous": {
+        "uv": [
+          0.9438126683235168,
+          0.004301792476326227
+        ],
+        "mainGreen": 0.37181371450424194,
+        "mainBlue": 0.3708333373069763,
+        "rgba": [
+          0,
+          105,
+          103,
+          255
+        ]
+      },
+      "corrected": {
+        "uv": [
+          0.9438126683235168,
+          0.004301742650568485
+        ],
+        "mainGreen": 0.3737744987010956,
+        "mainBlue": 0.3708333373069763,
+        "rgba": [
+          0,
+          106,
+          103,
+          255
+        ]
+      },
+      "native": {
+        "uv": [
+          0.9438126683235168,
+          0.004301742650568485
+        ],
+        "mainGreen": 0.3737744987010956,
+        "mainBlue": 0.3708333373069763,
+        "rgba": [
+          0,
+          106,
+          103,
+          255
+        ]
+      }
+    }
+  ],
+  "controls": {
+    "gpuTrigonometryOnly": {
+      "interpolatedUvDifferences": [
+        120576,
+        148034
+      ],
+      "differentRgbaPixels": 3
+    },
+    "nativeRotationOrderWithCpuTrigonometry": {
+      "interpolatedUvDifferences": [
+        82558,
+        139963
+      ],
+      "differentRgbaPixels": 3
+    },
+    "gpuTrigonometryAndRotationOrderWithReassociatedTranslation": {
+      "interpolatedUvDifferences": [
+        72877,
+        125824
+      ],
+      "differentRgbaPixels": 1
+    },
+    "roundAfterCenterSubtraction": {
+      "interpolatedUvDifferences": [
+        72877,
+        125824
+      ],
+      "differentRgbaPixels": 1
+    },
+    "roundTranslationBeforeCenterSubtraction": {
+      "interpolatedUvDifferences": [
+        0,
+        0
+      ],
+      "differentRgbaPixels": 0
+    },
+    "isolatedTransformFeedbackVertices": {
+      "interpolatedUvDifferences": [
+        72877,
+        125824
+      ],
+      "differentRgbaPixels": 1
+    },
+    "linkedVertexOutputs": {
+      "interpolatedUvDifferences": [
+        0,
+        0
+      ],
+      "differentRgbaPixels": 0
+    },
+    "nativeInterpolatedUv": {
+      "interpolatedUvDifferences": [
+        0,
+        0
+      ],
+      "differentRgbaPixels": 0
+    }
+  },
+  "ordinaryPlayback": [
+    {
+      "frame": 1,
+      "incomingDifferentPixels": 0,
+      "warpDifferentPixels": 0,
+      "nativeWarpSha256": "a2784499c6e81c481433345a1791a49f065f442b29da67b2fe790d9bae12d645",
+      "widmoWarpSha256": "a2784499c6e81c481433345a1791a49f065f442b29da67b2fe790d9bae12d645"
+    },
+    {
+      "frame": 2,
+      "incomingDifferentPixels": 0,
+      "warpDifferentPixels": 0,
+      "nativeWarpSha256": "f63826629ae8c6f9b8a1c2831046c5b15d9fe22ddcfe46af23e89d767c2bfeca",
+      "widmoWarpSha256": "f63826629ae8c6f9b8a1c2831046c5b15d9fe22ddcfe46af23e89d767c2bfeca"
+    },
+    {
+      "frame": 3,
+      "incomingDifferentPixels": 0,
+      "warpDifferentPixels": 0,
+      "nativeWarpSha256": "87b537b3d2c2a59549ea090a81445f540e31945b4c764b16a34df4864c5d8f15",
+      "widmoWarpSha256": "87b537b3d2c2a59549ea090a81445f540e31945b4c764b16a34df4864c5d8f15"
+    },
+    {
+      "frame": 4,
+      "incomingDifferentPixels": 0,
+      "warpDifferentPixels": 20,
+      "nativeWarpSha256": "21a1f0dcab5707354e3310b202bb1449eb4f3d34c61bd85015f91ab47a8b14e5",
+      "widmoWarpSha256": "d479b36884ffe37db83a0502bdbe203ed1c8763b189e7118096661649de1655f"
+    },
+    {
+      "frame": 5,
+      "incomingDifferentPixels": 13,
+      "warpDifferentPixels": 13,
+      "nativeWarpSha256": "21faf1d0eddcf5a2d82236e4711930e44e69dacb126b672037802cd391eb33e2",
+      "widmoWarpSha256": "6694da041daaeb03d0d74618e30835707bf548f53758a84cf6d2d2e63051c951"
+    },
+    {
+      "frame": 6,
+      "incomingDifferentPixels": 11,
+      "warpDifferentPixels": 19,
+      "nativeWarpSha256": "83ba7fc9c65ac22a4f12e21e85307ac4f56f90a1183191a034f0ba03aca07e4a",
+      "widmoWarpSha256": "f456122a671f0bbc62805fc9e8516967022cfef82a662c6332757e6cc3082773"
+    },
+    {
+      "frame": 7,
+      "incomingDifferentPixels": 13,
+      "warpDifferentPixels": 13,
+      "nativeWarpSha256": "3ecc826fd28f2897f585502fa60d06851a977d700e8a4af01427cd13eaad6c51",
+      "widmoWarpSha256": "694653b22ff9f58e8a71f628e31341207a54b7c50029c85a2c23bc7bb9ade6e2"
+    },
+    {
+      "frame": 8,
+      "incomingDifferentPixels": 11,
+      "warpDifferentPixels": 3,
+      "nativeWarpSha256": "b43f8df35da91af35077d1fb384e857acc83219c273526a7d96078ca65e0a1ce",
+      "widmoWarpSha256": "4d1f1c0eee067de72be3ccbcd9cb7962cd0577ed311203e100dd29eed3466421"
+    },
+    {
+      "frame": 9,
+      "incomingDifferentPixels": 3,
+      "warpDifferentPixels": 5,
+      "nativeWarpSha256": "855e73c15aca53e5d97555a5cf197c78c2ba8f08db2303b7a3606e2698247611",
+      "widmoWarpSha256": "8af410a7114c33af93a8356378ec3a568a8ff09a1d6d0d0234986c98657a97b2"
+    },
+    {
+      "frame": 10,
+      "incomingDifferentPixels": 4,
+      "warpDifferentPixels": 5,
+      "nativeWarpSha256": "53584c7e44c260aadab28241fd5b3d2919acf739ec2fbdffc19f9702d0add048",
+      "widmoWarpSha256": "7d29965925d152c4f8ef1e6201d21f484c38d332ced429e5c653ddb1e4a12ece"
+    }
+  ],
+  "rotation": {
+    "nativeAngleRadians": 0.21626333892345428,
+    "nativeCosSin": [
+      0.9767060875892639,
+      0.21458148956298828
+    ],
+    "previousCosSin": [
+      0.9767060875892639,
+      0.21458150446414948
+    ],
+    "firstDifferentStage": "sine of the vertex rotation",
+    "precedingStages": {
+      "clip": [
+        0,
+        0
+      ],
+      "initial": [
+        0,
+        0
+      ],
+      "stretch": [
+        0,
+        0
+      ],
+      "centered": [
+        0,
+        0
+      ],
+      "delta": [
+        0,
+        0
+      ],
+      "trig": [
+        0,
+        256000
+      ],
+      "devicetrig": [
+        0,
+        0
+      ]
+    }
+  }
+}

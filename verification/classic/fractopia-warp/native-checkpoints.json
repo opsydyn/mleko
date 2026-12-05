@@ -1,0 +1,35 @@
+[
+  {
+    "original": "Stahlregen & AdamFx + Eo.S + Flexi + Geiss + Phat + Rovastar + Zylot - Fractopia Kaleidoscope",
+    "presetSha256": "76a454e99b655956cfb7e02d445298663c2dba0d871afd935b13049d00ca9443",
+    "rgbSha256": {
+      "1": "f51560516fd7287c975fc3471ce08fa0f7ecd360af596842665a3c6fcf1bb742",
+      "30": "f4fcbfbf068cb7d8c364161a0ecb7615f5a3fa13be23ec9a81d165c27bf85402",
+      "60": "5e614faf3bb769ca6ed3461d927df56a040637e7007591e92963b391f16ae6ee",
+      "90": "d5ed19ad288308c54a76c171ad30d0f8865e6cb6cd6766dc6e41cce96ae66333",
+      "120": "5d5e9e7b18d0437945bce2f4874f216154a29df7de91b8caa156fd6dac633dae"
+    }
+  },
+  {
+    "original": "Flexi - the distant point between",
+    "presetSha256": "2b599677e16fa853d99c10e4fc55574dfb24a0e00bc19636cbba9fcb0406dd2b",
+    "rgbSha256": {
+      "1": "e802ae5b0562790bf35b214b9be534fbb4fc4d8fcc02f361c6c3b077345ec018",
+      "30": "5a4fce5dbb0bd16219a1d2e9735286db6985977412d38d9ad28449e26651d762",
+      "60": "0da006c1c5c8292918a9bfffeb453620768570b203fe0af263c9718c2fcdc2c0",
+      "90": "6ca6d3cd3e85bdc6d8f0617bf10544c889b65bd7dc8194e26bdab60241d07088",
+      "120": "e504a8977188ceeb7e99d6a70f14359e8b37351b71f71394461ae7fdef2e29cb"
+    }
+  },
+  {
+    "original": "Flexi, martin + geiss - dedicated to the sherwin maxawow",
+    "presetSha256": "62decc547161dbd759c6a9f47a719bc3885c626ea743994610084100ee258b29",
+    "rgbSha256": {
+      "1": "3eb570735fabcf84dc1b14fc4fe510d02b373f7c1c692a2bc2bcd21d0d67a5ef",
+      "30": "a0b83e6530b2254c16343e68033707c75f0aa22a6a627cff5c68a733e05f873f",
+      "60": "0666e6a272eb5982035d6c4566170a226e805dadd114ddfbb87b0f6a96fac60f",
+      "90": "f53abec70e5805885ff63e19c216abc22260931df1f8f4454227d6fbd82220ec",
+      "120": "1e972ccc3ebc839ed0cc6f12e83a15340f5e7678d7147e6c1487fce043c51849"
+    }
+  }
+]
