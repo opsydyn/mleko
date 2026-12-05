@@ -141,7 +141,9 @@ export const mountDj = (api: {
       cancelAnimationFrame(focusRequest);
       focusRequest = requestAnimationFrame(() => {
         desk
-          .querySelector<HTMLButtonElement>(disco === "off" ? "#disco-enter" : "#disco-toggle")
+          .querySelector<HTMLButtonElement>(
+            disco === "off" ? "#disco-enter button" : "#disco-toggle button",
+          )
           ?.focus({ preventScroll: true });
       });
     }

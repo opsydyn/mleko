@@ -14,6 +14,19 @@ const painted = Effect.promise(
   () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
 );
 
+// A finger's press and lift on a library button: the desk acts as it goes down.
+const tap = (target: Element) => {
+  target.dispatchEvent(new PointerEvent("pointerdown", { button: 0, pointerId: 2, bubbles: true }));
+  target.dispatchEvent(new PointerEvent("pointerup", { button: 0, pointerId: 2, bubbles: true }));
+};
+// A press on one of a library switch's printed names, which goes straight to it.
+const pick = (page: Element, label: string, option: string) =>
+  tap(
+    [...page.querySelectorAll(`[role="slider"][aria-label="${label}"] span`)].find(
+      (name) => name.textContent === option,
+    )!,
+  );
+
 it.effect(
   "routes B's play and headphone controls independently of A and keeps the audience surface mounted",
   () =>
@@ -36,6 +49,10 @@ it.effect(
       page.querySelector("#dj-program-slot")!.append(canvas);
       expect(button("Play deck A").disabled).toBe(true);
       expect(button("Headphone cue deck B").disabled).toBe(true);
+      // A press that reaches a disabled button anyway asks for nothing.
+      tap(button("Play deck A"));
+      tap(button("Clear a hot cue on deck A"));
+      expect(actions).toEqual([]);
       const nudge = button("Nudge deck B faster");
       nudge.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true }));
       nudge.dispatchEvent(new Event("blur"));
@@ -49,10 +66,10 @@ it.effect(
         { _tag: "Nudge", side: "B", bend: 0.02 },
         { _tag: "Nudge", side: "B", bend: 0 },
       ]);
-      button("Match deck B BPM to deck A").click();
+      tap(button("Match deck B BPM to deck A"));
       expect(actions.splice(0)).toEqual([{ _tag: "MatchBpm", side: "B" }]);
-      button("Play deck B").click();
-      button("Enable headphone output").click();
+      tap(button("Play deck B"));
+      tap(button("Enable headphone output"));
       expect(actions).toEqual([{ _tag: "Play", side: "B" }, { _tag: "Headphones" }]);
       root.setProps({ ...props, cueOutput: true, masterLeft: 0.5, masterRight: 0 });
       yield* Effect.promise(
@@ -68,8 +85,9 @@ it.effect(
       const cueMix = page.querySelector<HTMLElement>('[aria-label="Cue / master"]')!;
       cueMix.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true }));
       expect(actions.at(-1)).toEqual({ _tag: "CueMix", value: 1 });
-      button("Headphone cue deck B").click();
+      tap(button("Headphone cue deck B"));
       expect(actions.at(-1)).toEqual({ _tag: "Pfl", side: "B" });
+      expect(button("Disable headphone output").getAttribute("data-lit")).toBe("");
     }).pipe(Effect.provide(keptIn(storage()))),
 );
 
@@ -110,8 +128,10 @@ it.effect("dresses both jog wheels from the platter choice without telling the s
       );
     expect(page.querySelector<HTMLElement>(".dj-desk")!.dataset.platter).toBe("Classic");
     expect(wheels()).toEqual(["Segment Machined", "Segment Machined"]);
-    const choice = page.querySelector<HTMLSelectElement>('select[aria-label="Platter style"]')!;
-    expect([...choice.options].map((option) => option.value)).toEqual([
+    // The library's slide switch, its positions printed beside it.
+    const choice = page.querySelector<HTMLElement>('[role="slider"][aria-label="Platter style"]')!;
+    expect(choice.getAttribute("aria-valuemax")).toBe("3");
+    expect([...choice.querySelectorAll("span")].map((name) => name.textContent)).toEqual([
       "Classic",
       "Needle",
       "Halo",
@@ -122,10 +142,10 @@ it.effect("dresses both jog wheels from the platter choice without telling the s
       ["Halo", "Halo Machined"],
       ["Turntable", "Halo Turntable"],
     ] as const) {
-      choice.value = platter;
-      choice.dispatchEvent(new Event("change", { bubbles: true }));
+      pick(page, "Platter style", platter);
       yield* painted;
       expect(page.querySelector<HTMLElement>(".dj-desk")!.dataset.platter).toBe(platter);
+      expect(choice.getAttribute("aria-valuetext")).toBe(platter);
       expect(wheels()).toEqual([look, look]);
     }
     // The turntable's readout shows the deck's position.
@@ -183,6 +203,30 @@ it.effect("offers the colours in the filter's place and names the one on each tu
   }).pipe(Effect.provide(keptIn(storage()))),
 );
 
+it.effect("corrects a deck's beat count on a switch that only shows once there is a tempo", () =>
+  Effect.gen(function* () {
+    const page = document.createElement("div");
+    const actions: DjAction[] = [];
+    const props = { ...initialDjDesk, B: { ...initialDjDesk.B, track: "b.mp3", bpm: 127 } };
+    const root = yield* BrowserHost.mountEffect(DjControls, props, page, {
+      onEmit: (event) => void actions.push(event),
+    });
+    const count = (side: string) =>
+      page.querySelector(`[role="slider"][aria-label="Beat count for deck ${side}"]`);
+    expect(count("A")).toBeNull();
+    expect(count("B")!.getAttribute("aria-valuetext")).toBe("1×");
+    pick(page, "Beat count for deck B", "2×");
+    pick(page, "Beat count for deck B", "½×");
+    expect(actions).toEqual([
+      { _tag: "BeatCount", side: "B", count: 2 },
+      { _tag: "BeatCount", side: "B", count: 0.5 },
+    ]);
+    root.setProps({ ...props, B: { ...props.B, beatCount: 2 } });
+    yield* painted;
+    expect(count("B")!.getAttribute("aria-valuetext")).toBe("2×");
+  }).pipe(Effect.provide(keptIn(storage()))),
+);
+
 // A desk mounted on `store`, and its platter choice.
 const mountDesk = (store: Storage) =>
   Effect.gen(function* () {
@@ -195,9 +239,7 @@ const mountDesk = (store: Storage) =>
     const note = () => page.querySelector(".dj-platter-choice")!.textContent;
     const choose = (platter: string) =>
       Effect.gen(function* () {
-        const choice = page.querySelector<HTMLSelectElement>('select[aria-label="Platter style"]')!;
-        choice.value = platter;
-        choice.dispatchEvent(new Event("change", { bubbles: true }));
+        pick(page, "Platter style", platter);
         yield* painted;
       });
     return { desk, note, choose };

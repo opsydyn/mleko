@@ -59,7 +59,11 @@ test("matches the rendered tempo of both decks and keeps manual control", async 
     page.getByRole("slider", { name: "Deck " + side + " tempo", exact: true });
   const bpm = (side: string) =>
     page.locator('.dj-summary[data-side="' + side + '"] .dj-facts dd').first();
-  const beatCount = (side: string) => page.getByLabel("Beat count for deck " + side);
+  const beatCount = (side: string) =>
+    page.getByRole("slider", { name: "Beat count for deck " + side });
+  // A press on a printed count goes straight to it.
+  const setCount = (side: string, count: string) =>
+    beatCount(side).getByText(count, { exact: true }).click();
 
   await match("B", "A").click();
   await expect(page.getByRole("status")).toContainText("Load a track on both decks");
@@ -71,18 +75,17 @@ test("matches the rendered tempo of both decks and keeps manual control", async 
       .getByLabel("Load track for deck " + side)
       .setInputFiles(longFiles ? longFiles + "/" + side + ".mp3" : fixture);
     await expect(beatCount(side)).toBeVisible();
-    if (Number(await bpm(side).textContent()) < sourceBpm * 0.7)
-      await beatCount(side).selectOption("2");
+    if (Number(await bpm(side).textContent()) < sourceBpm * 0.7) await setCount(side, "2×");
     await expect
       .poll(async () => Math.abs(Number(await bpm(side).textContent()) - sourceBpm))
       .toBeLessThan(0.3);
   }
-  const originalCount = await beatCount("B").inputValue();
-  await beatCount("B").selectOption(originalCount === "2" ? "1" : "0.5");
+  const originalCount = (await beatCount("B").getAttribute("aria-valuetext"))!;
+  await setCount("B", originalCount === "2×" ? "1×" : "½×");
   await match("B", "A").click();
   await expect(page.getByRole("status")).toContainText("±8%");
   await expect(pitch("B")).toHaveAttribute("aria-valuenow", "0");
-  await beatCount("B").selectOption(originalCount);
+  await setCount("B", originalCount);
 
   await pitch("A").press("ArrowUp");
   const referencePitch = Number(await pitch("A").getAttribute("aria-valuenow"));

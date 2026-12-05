@@ -1,6 +1,5 @@
 import {
   Fader,
-  Icon,
   JogWheel,
   Knob,
   materialAttribute,
@@ -197,6 +196,28 @@ const percent = (value: number) => String(Math.round(value * 100)) + "%";
 const badge = (h: View, deck: DjSide) =>
   h.span.class("dj-badge").attr("aria-hidden", "true").children(deck);
 
+// The inks the desk's keys print their legends in, which a theme may change.
+const deskInk = "var(--dj-ink)";
+const discoInk = "var(--disco-ink, #ecefea)";
+// What a library button asks of the desk: a message as it goes down, like hardware.
+const onPress = (message: UiMessage) => ({
+  Pressed: () => message,
+  Released: () => undefined,
+});
+// The browser grants fullscreen only to a finished gesture, which on touch is the lift.
+const onRelease = (message: UiMessage) => ({
+  Pressed: () => undefined,
+  Released: () => message,
+});
+// The beat count corrects the BPM shown, never the speed played.
+const beatCounts = [
+  { count: 0.5, legend: "½×" },
+  { count: 1, legend: "1×" },
+  { count: 2, legend: "2×" },
+] as const;
+const countLegend = (count: DjDeckProps["beatCount"]) =>
+  beatCounts.find((entry) => entry.count === count)?.legend ?? "1×";
+
 function filePicker(h: View, deck: DjSide, kind: "track" | "preset", caption: string) {
   return h.label.class("dj-picker dj-button").children(
     caption,
@@ -263,23 +284,25 @@ function summary(h: View, side: DjSide, deck: DjDeckProps) {
         deck.bpm > 0 &&
           h.div.children(
             h.dt("Beat count"),
-            h.dd.children(
-              h.select
-                .attr("aria-label", "Beat count for deck " + side)
-                .attr("title", "Correct the displayed BPM without changing playback speed")
-                .on("change", ({ value }) =>
-                  Message.BeatCount({ side, count: value === "2" ? 2 : value === "0.5" ? 0.5 : 1 }),
-                )
-                .children(
-                  ([0.5, 1, 2] as const).map((count) =>
-                    h.option
-                      .key(String(count))
-                      .attr("value", String(count))
-                      .attr("selected", count === deck.beatCount ? "" : undefined)
-                      .children(count === 0.5 ? "½×" : count + "×"),
-                  ),
-                ),
-            ),
+            h.dd
+              .class("dj-count")
+              .attr("title", "Correct the displayed BPM without changing playback speed")
+              .children(
+                Toggle(h, {
+                  key: "count-" + side,
+                  props: {
+                    label: "Beat count for deck " + side,
+                    options: beatCounts.map((entry) => entry.legend),
+                    value: countLegend(deck.beatCount),
+                    orientation: "Horizontal",
+                  },
+                  onEmit: ({ value }) =>
+                    Message.BeatCount({
+                      side,
+                      count: beatCounts.find((entry) => entry.legend === value)?.count ?? 1,
+                    }),
+                }),
+              ),
           ),
       ),
       h.div
@@ -315,12 +338,22 @@ function discoDeck(h: View, side: DjSide, deck: DjDeckProps) {
     .class("disco-deck")
     .attr("data-side", side)
     .children(
-      h.button
-        .class("disco-play")
-        .attr("disabled", deck.track ? undefined : "")
-        .attr("aria-label", (deck.playing ? "Pause" : "Play") + " deck " + side)
-        .on("click", Message.Play({ side }))
-        .children(side, Icon(h, deck.playing ? "pause" : "play")),
+      h.span.class("disco-play").children(
+        PushButton(h, {
+          key: "disco-play-" + side,
+          props: {
+            label: (deck.playing ? "Pause" : "Play") + " deck " + side,
+            legend: side,
+            icon: deck.playing ? "pause" : "play",
+            shape: "Key",
+            ring: "var(--dj-side)",
+            ink: "var(--dj-side)",
+            lit: deck.playing,
+            disabled: !deck.track,
+          },
+          onEmit: onPress(Message.Play({ side })),
+        }),
+      ),
       h.div
         .class("disco-track")
         .children(
@@ -339,15 +372,37 @@ function discoOverlay(h: View, desk: DjDeskProps) {
       h.div
         .class("disco-brand")
         .children(h.img.attr("src", wordmark).attr("alt", brandName), h.span("Disco mode")),
-      h.button.class("disco-back").on("click", Message.ExitDisco()).children("DJ desk"),
-      h.button
-        .id("disco-toggle")
-        .attr("aria-controls", "disco-dock")
-        .attr("aria-expanded", shown ? "true" : "false")
-        .attr("aria-keyshortcuts", "H")
-        .attr("title", "Toggle controls (H)")
-        .on("click", Message.ToggleDiscoControls())
-        .children(shown ? "Hide controls" : "Show controls"),
+      h.span.class("disco-back").children(
+        PushButton(h, {
+          key: "disco-back",
+          props: {
+            label: "DJ desk",
+            legend: "DJ DESK",
+            shape: "Key",
+            ring: "#f2f4f8",
+            ink: discoInk,
+            lit: false,
+          },
+          onEmit: onPress(Message.ExitDisco()),
+        }),
+      ),
+      h.span.id("disco-toggle").children(
+        PushButton(h, {
+          key: "disco-toggle",
+          props: {
+            label: shown ? "Hide controls" : "Show controls",
+            legend: shown ? "HIDE CONTROLS" : "SHOW CONTROLS",
+            shape: "Key",
+            ring: "#f2f4f8",
+            ink: discoInk,
+            lit: shown,
+            discloses: { panel: "disco-dock", open: shown },
+            hint: "Toggle controls (H)",
+            shortcut: "H",
+          },
+          onEmit: onPress(Message.ToggleDiscoControls()),
+        }),
+      ),
     ),
     h.section
       .id("disco-dock")
@@ -377,25 +432,45 @@ function program(h: View, desk: DjDeskProps) {
     .class("dj-program dj-card")
     .attr("aria-label", "Program output")
     .children(
-      h.div
-        .class("dj-heading")
-        .children(
-          h.h2("Program"),
-          h.span.class("dj-audience").children("Audience output"),
-          h.button
-            .id("disco-enter")
-            .class("dj-button")
-            .attr("aria-label", "Disco mode")
-            .attr("title", "Disco mode")
-            .on("click", Message.EnterDisco())
-            .children(Icon(h, "disco")),
-          h.button
-            .class("dj-fullscreen")
-            .attr("aria-label", "Fullscreen program")
-            .attr("title", "Fullscreen program")
-            .on("click", Message.Fullscreen())
-            .children("⛶"),
+      h.div.class("dj-heading").children(
+        h.h2("Program"),
+        h.span.class("dj-audience").children("Audience output"),
+        h.span
+          .id("disco-enter")
+          .class("dj-screen-key")
+          .children(
+            PushButton(h, {
+              key: "disco-enter",
+              props: {
+                label: "Disco mode",
+                legend: "",
+                icon: "disco",
+                shape: "Key",
+                ink: deskInk,
+                ring: "var(--dj-live, #a4d89e)",
+                lit: false,
+                hint: "Disco mode",
+              },
+              onEmit: onRelease(Message.EnterDisco()),
+            }),
+          ),
+        h.span.class("dj-screen-key").children(
+          PushButton(h, {
+            key: "fullscreen",
+            props: {
+              label: "Fullscreen program",
+              legend: "",
+              icon: "screen",
+              shape: "Key",
+              ink: deskInk,
+              ring: "var(--dj-live, #a4d89e)",
+              lit: false,
+              hint: "Fullscreen program",
+            },
+            onEmit: onRelease(Message.Fullscreen()),
+          }),
         ),
+      ),
       h.div.id("dj-program-slot").children(),
       desk.disco !== "off" && discoOverlay(h, desk),
     );
@@ -489,13 +564,23 @@ function transport(
         h.div.class("dj-cues").children(
           h.div.class("dj-pad-heading").children(
             h.span("Hot cues"),
-            h.button
-              .class("dj-clear")
-              .attr("disabled", disabled)
-              .attr("aria-label", "Clear a hot cue on deck " + side)
-              .attr("aria-pressed", clear ? "true" : "false")
-              .on("click", Message.ArmClear({ side }))
-              .children(clear ? "Cancel" : "Clear"),
+            // Lit while armed: the next pad struck is cleared, and a second press stands down.
+            h.span.class("dj-clear").children(
+              PushButton(h, {
+                key: "clear-" + side,
+                props: {
+                  label: "Clear a hot cue on deck " + side,
+                  legend: "CLEAR",
+                  shape: "Key",
+                  ink: deskInk,
+                  ring: "#ff6265",
+                  lit: clear,
+                  on: clear,
+                  disabled: !loaded,
+                },
+                onEmit: onPress(Message.ArmClear({ side })),
+              }),
+            ),
           ),
           h.div
             .class("dj-pads")
@@ -529,39 +614,73 @@ function transport(
                   );
               }),
             ),
-          h.button
-            .class("dj-pfl")
-            .attr("aria-label", "Headphone cue deck " + side)
-            .attr("aria-pressed", lit ? "true" : "false")
-            .attr("disabled", cueOutput ? undefined : "")
-            .attr(
-              "title",
-              cueOutput ? "Pre-fader headphone cue" : "Requires a separate headphone output",
-            )
-            .on("click", Message.Pfl({ side }))
-            .children(Icon(h, "headphones"), lit ? "Cue on" : "Cue off"),
+          h.span.class("dj-pfl").children(
+            PushButton(h, {
+              key: "pfl-" + side,
+              props: {
+                label: "Headphone cue deck " + side,
+                legend: "CUE",
+                icon: "headphones",
+                shape: "Key",
+                ink: deskInk,
+                ring: "#f4cc56",
+                lit,
+                on: lit,
+                disabled: !cueOutput,
+                hint: cueOutput
+                  ? "Pre-fader headphone cue"
+                  : "Requires a separate headphone output",
+              },
+              onEmit: onPress(Message.Pfl({ side })),
+            }),
+          ),
         ),
       ),
       h.div.class("dj-transport-actions").children(
-        h.button
-          .class("dj-button")
-          .attr("aria-label", "Cue deck " + side)
-          .attr("disabled", disabled)
-          .on("click", Message.Cue({ side }))
-          .children("Cue"),
-        h.button
-          .class("dj-button dj-play")
-          .attr("aria-label", (deck.playing ? "Pause" : "Play") + " deck " + side)
-          .attr("disabled", disabled)
-          .attr("data-playing", String(deck.playing))
-          .on("click", Message.Play({ side }))
-          .children(Icon(h, deck.playing ? "pause" : "play"), deck.playing ? "Pause" : "Play"),
-        h.button
-          .class("dj-button")
-          .attr("aria-label", "Match deck " + side + " BPM to deck " + other)
-          .attr("title", "Set this deck’s tempo to deck " + other + " once")
-          .on("click", Message.MatchBpm({ side }))
-          .children("Match " + other),
+        // The deck's two big round buttons: Cue, and Play that breathes while it waits.
+        h.span.class("dj-round").children(
+          PushButton(h, {
+            key: "cue-" + side,
+            props: {
+              label: "Cue deck " + side,
+              legend: "CUE",
+              ring: "#ff8a3d",
+              lit: false,
+              disabled: !loaded,
+            },
+            onEmit: onPress(Message.Cue({ side })),
+          }),
+        ),
+        h.span.class("dj-round").children(
+          PushButton(h, {
+            key: "play-" + side,
+            props: {
+              label: (deck.playing ? "Pause" : "Play") + " deck " + side,
+              legend: deck.playing ? "PAUSE" : "PLAY",
+              icon: deck.playing ? "pause" : "play",
+              ring: "#39e06a",
+              lit: deck.playing,
+              pulse: loaded && !deck.playing,
+              disabled: !loaded,
+            },
+            onEmit: onPress(Message.Play({ side })),
+          }),
+        ),
+        h.span.class("dj-match").children(
+          PushButton(h, {
+            key: "match-" + side,
+            props: {
+              label: "Match deck " + side + " BPM to deck " + other,
+              legend: "MATCH " + other,
+              shape: "Key",
+              ink: deskInk,
+              ring: "#79c4e3",
+              lit: false,
+              hint: "Set this deck’s tempo to deck " + other + " once",
+            },
+            onEmit: onPress(Message.MatchBpm({ side })),
+          }),
+        ),
         // Two decks abreast on a tall desk leave no room for the longer caption.
         filePicker(h, side, "track", desk.layout === "Tall" ? "Load" : "Load track"),
       ),
@@ -678,15 +797,27 @@ function mixer(h: View, desk: DjDeskProps) {
     );
 }
 
+// The key that routes the cue to outputs 3–4, lit while it does.
+const phones = (h: View, on: boolean) =>
+  h.span.class("dj-phones").children(
+    PushButton(h, {
+      key: "phones",
+      props: {
+        label: on ? "Disable headphone output" : "Enable headphone output",
+        legend: "PHONES 3–4",
+        icon: "headphones",
+        shape: "Key",
+        ink: deskInk,
+        ring: "#f4cc56",
+        lit: on,
+      },
+      onEmit: onPress(Message.Headphones()),
+    }),
+  );
+
 function headphoneControls(h: View, desk: DjDeskProps) {
   if (!desk.cueOutput)
-    return desk.canCueOutput
-      ? h.button
-          .class("dj-button")
-          .attr("aria-label", "Enable headphone output")
-          .on("click", Message.Headphones())
-          .children("Enable headphones 3–4")
-      : h.span("Headphones unavailable · stereo output");
+    return desk.canCueOutput ? phones(h, false) : h.span("Headphones unavailable · stereo output");
   const dial = (label: string, value: number, role: "mix" | "level") =>
     h.div.class("dj-cue-setting").children(
       h.div.class("dj-knob").children(
@@ -715,11 +846,7 @@ function headphoneControls(h: View, desk: DjDeskProps) {
     .children(
       dial("Cue / master", desk.cueMix, "mix"),
       dial("Headphone level", desk.cueLevel, "level"),
-      h.button
-        .class("dj-button")
-        .attr("aria-label", "Disable headphone output")
-        .on("click", Message.Headphones())
-        .children("Headphones 3–4 · On"),
+      phones(h, true),
     );
 }
 
@@ -787,25 +914,24 @@ export const DjControls = Html.component({
               }),
             ),
           ),
-          h.label.class("dj-platter-choice").children(
-            "Platters",
+          h.div.class("dj-platter-choice").children(
+            h.span("Platters"),
             kept ? null : h.span.class("dj-platter-unkept").children("This visit only"),
-            h.select
-              .attr("aria-label", "Platter style")
-              .on("change", ({ value }) =>
-                Message.ChoosePlatter({
-                  platter: Platter.literals.find((name) => name === value) ?? "Classic",
-                }),
-              )
-              .children(
-                Platter.literals.map((name) =>
-                  h.option
-                    .key(name)
-                    .attr("value", name)
-                    .attr("selected", name === platter ? "" : undefined)
-                    .children(name),
-                ),
-              ),
+            h.div.class("dj-platter-switch").children(
+              Toggle(h, {
+                key: "platter",
+                props: {
+                  label: "Platter style",
+                  options: Platter.literals,
+                  value: platter,
+                  orientation: "Horizontal",
+                },
+                onEmit: ({ value }) =>
+                  Message.ChoosePlatter({
+                    platter: Platter.literals.find((name) => name === value) ?? "Classic",
+                  }),
+              }),
+            ),
           ),
           headphoneControls(h, h.props),
         ),

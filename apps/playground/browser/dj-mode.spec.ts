@@ -143,17 +143,17 @@ test("corrects a half-time BPM without changing pitch or the other deck", async 
   const desk = page.locator("#dj-desk"),
     deck = desk.locator('.dj-summary[data-side="B"]');
   await desk.getByLabel("Load track for deck B").setInputFiles(tone);
-  const count = deck.getByRole("combobox", { name: "Beat count for deck B" });
-  await expect(count).toHaveValue("1");
+  const count = deck.getByRole("slider", { name: "Beat count for deck B" });
+  await expect(count).toHaveAttribute("aria-valuetext", "1×");
   const bpm = deck.locator(".dj-facts dd").first();
   const detected = Number(await bpm.textContent());
-  await count.selectOption("2");
+  await count.getByText("2×", { exact: true }).click();
   await expect(bpm).toHaveText((detected * 2).toFixed(1));
   await expect(desk.getByRole("slider", { name: "Deck B tempo", exact: true })).toHaveAttribute(
     "aria-valuenow",
     "0",
   );
-  await expect(desk.getByRole("combobox", { name: "Beat count for deck A" })).toHaveCount(0);
+  await expect(desk.getByRole("slider", { name: "Beat count for deck A" })).toHaveCount(0);
   await desk.getByLabel("Load track for deck B").setInputFiles(tone);
-  await expect(count).toHaveValue("1");
+  await expect(count).toHaveAttribute("aria-valuetext", "1×");
 });

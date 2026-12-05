@@ -288,8 +288,11 @@ const sizes = {
   Toggles: Style.make({ display: "flex", alignItems: "center", gap: "40px" }),
   ToggleWide: Style.make({ width: "96px" }),
   ToggleTall: Style.make({ height: "64px" }),
+  ButtonStage: Style.make({ display: "grid", gap: "28px", justifyItems: "center" }),
   Buttons: Style.make({ display: "flex", gap: "36px" }),
   Button: Style.make({ width: "104px" }),
+  Keys: Style.make({ display: "flex", gap: "20px" }),
+  Key: Style.make({ width: "92px", height: "36px" }),
   Wave: Style.make({ width: "min(520px, 100%)" }),
   Meters: Style.make({ display: "flex", alignItems: "stretch", gap: "18px", height: "180px" }),
   MeterBars: Style.make({ display: "flex", gap: "4px" }),
@@ -353,6 +356,8 @@ const Model = Schema.Struct({
   pattern: Schema.Array(Schema.Boolean),
   playhead: Schema.Number,
   running: Schema.Boolean,
+  // Whether the button story's Sync key is latched on.
+  synced: Schema.Boolean,
   clock: Schema.Number,
   // The selector's and the two toggles' chosen options.
   choice: Schema.String,
@@ -428,12 +433,15 @@ const clockText = (value: number) =>
     .padStart(2, "0")}`;
 const trackText = (model: Model) =>
   `${clockText(model.progress * trackSeconds)} of ${clockText(trackSeconds)}`;
-const buttonText = (model: Model) =>
+const transportText = (model: Model) =>
   Match.value(model).pipe(
     Match.when({ held: true }, () => "Cueing"),
     Match.when({ running: true }, () => "Playing"),
     Match.orElse(() => "Paused"),
   );
+const buttonText = (model: Model) =>
+  transportText(model) +
+  Bool.match(model.synced, { onTrue: () => " · sync on", onFalse: () => "" });
 const killText = (model: Model) =>
   Match.value(model).pipe(
     Match.when({ held: true }, () => "Killing"),
@@ -606,19 +614,58 @@ const pushProps = (name: "Cue" | "Play", model: Model) =>
     })),
     Match.exhaustive,
   );
+// Two function keys: Sync latches, its lamp lit while it is on; Eject is out of use.
+const keyProps = (name: "Sync" | "Eject", model: Model) =>
+  Match.value(name).pipe(
+    Match.when("Sync", () => ({
+      label: "Sync",
+      legend: "SYNC",
+      shape: "Key" as const,
+      ring: rings.Blue,
+      lit: model.synced,
+      on: model.synced,
+    })),
+    Match.when("Eject", () => ({
+      label: "Eject",
+      legend: "EJECT",
+      icon: "eject" as const,
+      shape: "Key" as const,
+      ring: rings.Red,
+      lit: false,
+      disabled: true,
+      hint: "Nothing is loaded",
+    })),
+    Match.exhaustive,
+  );
 const buttonStage = (h: H, { model }: Scene) =>
-  h.div.pipe(css(sizes.Buttons)).children(
-    ...(["Cue", "Play"] as const).map((name) =>
-      h.div
-        .key(name)
-        .pipe(css(sizes.Button))
-        .children(
-          PushButton(h, {
-            key: name,
-            props: pushProps(name, model),
-            onEmit: (event) => Message.Pushed({ name, down: event._tag === "Pressed" }),
-          }),
-        ),
+  h.div.pipe(css(sizes.ButtonStage)).children(
+    h.div.pipe(css(sizes.Buttons)).children(
+      ...(["Cue", "Play"] as const).map((name) =>
+        h.div
+          .key(name)
+          .pipe(css(sizes.Button))
+          .children(
+            PushButton(h, {
+              key: name,
+              props: pushProps(name, model),
+              onEmit: (event) => Message.Pushed({ name, down: event._tag === "Pressed" }),
+            }),
+          ),
+      ),
+    ),
+    h.div.pipe(css(sizes.Keys)).children(
+      ...(["Sync", "Eject"] as const).map((name) =>
+        h.div
+          .key(name)
+          .pipe(css(sizes.Key))
+          .children(
+            PushButton(h, {
+              key: name,
+              props: keyProps(name, model),
+              onEmit: (event) => Message.Pushed({ name, down: event._tag === "Pressed" }),
+            }),
+          ),
+      ),
     ),
   );
 
@@ -853,6 +900,7 @@ const Stage = Html.component({
       pattern: Array.from({ length: 16 }, (_, index) => index % 4 === 0 || index === 10),
       playhead: 0,
       running: true,
+      synced: false,
       clock: 0,
       choice: "SD",
       variation: "A",
@@ -929,6 +977,7 @@ const Stage = Html.component({
       $.evolve({
         // Play latches on its press; Cue only shows while it is held.
         running: (running) => running !== (name === "Play" && down),
+        synced: (synced) => synced !== (name === "Sync" && down),
         held: (held) => pushedHeld(name, down, held),
         ...logged(`${name}: ${pushWord(down)}`),
       }),

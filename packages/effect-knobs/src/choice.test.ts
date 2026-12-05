@@ -109,6 +109,24 @@ it.effect("turns a selector from the keyboard, by dragging, and by its printed p
 const variation = { label: "Variation", options: ["A", "AB", "B"], value: "A" };
 const lever = HtmlLocator.role("slider");
 
+it.effect(
+  "goes straight to a printed name that is pressed, and its release throws nothing on",
+  () =>
+    Effect.gen(function* () {
+      const range = { label: "Range", options: ["LO", "MID", "HI"], value: "LO" };
+      for (const orientation of ["Horizontal", "Vertical"] as const) {
+        const s = yield* HtmlScene.make(Toggle, { ...range, orientation });
+        s.fire(Locator.text("HI"), "pointerdown", pointer(10, 0))
+          .emitted(ChoiceEvent.Selected({ value: "HI", index: 2 }))
+          // The caller takes the choice before the finger lifts.
+          .props({ ...range, value: "HI", orientation })
+          .fire(lever, "pointerup", pointer(10, 0))
+          .expect(lever)
+          .toHaveAttribute("aria-valuetext", "HI");
+      }
+    }),
+);
+
 it.effect("throws a toggle to its next position on a tap, and follows a drag", () =>
   Effect.gen(function* () {
     const s = yield* HtmlScene.make(Toggle, { ...variation, orientation: "Horizontal" });

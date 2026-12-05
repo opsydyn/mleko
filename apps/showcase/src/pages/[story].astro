@@ -43,6 +43,8 @@ const { story } = Astro.props;
             <tr><th scope="row">Press and release</th><td>Each is reported, once.</td></tr>
             <tr><th scope="row"><kbd>Space</kbd> / <kbd>Enter</kbd></th><td>The same. Holding the key does not repeat the press.</td></tr>
             <tr><th scope="row">Focus leaving</th><td>Lets go of a held button.</td></tr>
+            <tr><th scope="row">Disabled</th><td>Dimmed, and takes no press. One held as it is disabled still reports its release.</td></tr>
+            <tr><th scope="row">Screen readers</th><td>A button named by its label; a latching one is heard as pressed while it is on, and one that shows a panel says whether it is open.</td></tr>
           </>
         ) : story.control === "Waveform" ? (
           <>

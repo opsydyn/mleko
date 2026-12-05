@@ -184,14 +184,11 @@
   letter-spacing: -0.055em;
   white-space: nowrap;
 }
-.dj-facts select,
-.dj-platter-choice select {
-  font: inherit;
-  font-size: 0.6em;
+/* The beat count's switch, small enough to sit under the BPM it corrects. */
+.dj-count {
+  width: max(68px, calc(8.5 * var(--u)));
+  margin-top: 0.35em;
   letter-spacing: 0;
-}
-.dj-platter-choice select {
-  font-size: 0.9em;
 }
 .dj-preset {
   display: flex;
@@ -219,21 +216,12 @@
 .dj-program .dj-heading h2::before {
   background: var(--dj-live, #a4d89e);
 }
-.dj-fullscreen,
-.dj-clear,
-.dj-pfl {
-  border: 0;
-  padding: 0.15em 0.25em;
-  color: var(--dj-muted);
-  background: transparent;
-  font: inherit;
-  cursor: pointer;
-}
-.dj-fullscreen {
-  min-width: 1.6em;
-  min-height: 1.4em;
-  font-size: 1.35em;
-  line-height: 1;
+/* The Program's two keys, square enough to sit in its heading. */
+.dj-screen-key {
+  display: block;
+  flex: none;
+  width: calc(4.8 * var(--u));
+  height: max(15px, calc(3.6 * var(--u)));
 }
 /* The picture fills the card, whatever shape the desk leaves it. */
 #dj-program-slot {
@@ -297,6 +285,9 @@
   gap: 0.6em;
   color: var(--dj-muted);
 }
+.dj-platter-switch {
+  width: max(176px, calc(22 * var(--u)));
+}
 .dj-tempo,
 .dj-level {
   align-self: center;
@@ -318,20 +309,16 @@
 }
 .dj-pad-heading {
   display: flex;
-  align-items: baseline;
+  /* Centred, not on a baseline: the Clear key prints its legend inside its own box. */
+  align-items: center;
   justify-content: space-between;
   color: #d5d9d5;
   white-space: nowrap;
 }
 .dj-clear {
-  font-size: 0.95em;
-  font-weight: 400;
-  text-transform: none;
-  letter-spacing: 0;
-  text-decoration: underline;
-}
-.dj-clear[aria-pressed="true"] {
-  color: var(--dj-side);
+  display: block;
+  width: calc(8 * var(--u));
+  height: max(15px, calc(3.6 * var(--u)));
 }
 .dj-pads {
   display: grid;
@@ -354,7 +341,6 @@
   text-shadow: 0 1px 3px #000;
   pointer-events: none;
 }
-.dj-pfl,
 .dj-button {
   display: inline-flex;
   justify-content: center;
@@ -366,18 +352,9 @@
     sans-serif;
 }
 .dj-pfl {
-  min-height: 1.8em;
-  padding: 0;
-  color: var(--dj-ink);
-}
-.dj-pfl[aria-pressed="true"] {
-  color: var(--dj-side);
-}
-.dj-pfl svg,
-.dj-play svg {
-  width: 1em;
-  height: 1em;
-  flex: none;
+  display: block;
+  width: calc(9 * var(--u));
+  height: max(15px, calc(3.6 * var(--u)));
 }
 .dj-button {
   min-height: 2.3em;
@@ -392,41 +369,19 @@
     inset 0 1px 1px #fff1,
     0 2px 3px #0003;
 }
-#disco-enter {
-  min-width: 2.4em;
-  padding: 0.25em;
-}
-#disco-enter svg {
-  flex: none;
-  width: 1.5em;
-  height: 1.5em;
-}
 .dj-preset .dj-picker {
   min-height: 1.9em;
   padding: 0.16em 0.5em;
   font-size: 0.82em;
   color: var(--dj-soft, #cbd0ce);
 }
-.dj-button:disabled,
-.dj-clear:disabled,
-.dj-pfl:disabled {
-  cursor: default;
-  opacity: 0.55;
-}
-.dj-desk button:focus-visible,
 .dj-picker:focus-within {
   outline: 2px solid var(--dj-focus, #f6f1db);
   outline-offset: 3px;
 }
-.dj-desk button:not(:disabled):hover,
 .dj-picker:hover {
   color: var(--dj-hover-ink, white);
   border-color: var(--dj-hover, #a2abaa);
-}
-.dj-button[data-playing="true"] {
-  color: var(--dj-live-ink, #c3e6b9);
-  border-color: var(--dj-live-edge, #567e66);
-  background: var(--dj-live-bg, #293d35);
 }
 .dj-picker {
   position: relative;
@@ -452,6 +407,18 @@
 }
 .dj-transport-actions .dj-picker {
   margin-left: auto;
+}
+/* A deck's Cue and Play: the two big round buttons under the player's thumb. */
+.dj-round {
+  display: block;
+  flex: none;
+  width: calc(4.8 * var(--u));
+}
+.dj-match {
+  display: block;
+  flex: none;
+  width: calc(10 * var(--u));
+  height: max(15px, calc(4 * var(--u)));
 }
 .dj-mix-strips {
   display: grid;
@@ -654,6 +621,9 @@
   gap: 0.35em;
   padding-top: 0.5em;
 }
+:is([data-layout="Tall"], [data-layout="Square"]) .dj-round {
+  width: calc(4.4 * var(--u));
+}
 :is([data-layout="Tall"], [data-layout="Square"]) .dj-transport-actions .dj-button {
   flex: 1 1 auto;
   padding-inline: 0.3em;
@@ -777,6 +747,12 @@
 .dj-headphone-settings {
   gap: 1.2em;
 }
+.dj-phones {
+  display: block;
+  flex: none;
+  width: max(104px, calc(14 * var(--u)));
+  height: max(22px, calc(3.8 * var(--u)));
+}
 /* Hardware controls retain a numeric reading while adjusted with a mouse, touch or keys. */
 .dj-knob [role="slider"]:is(:hover, :focus-visible, [data-pressed])::after,
 .dj-level [role="slider"]:is(:hover, :focus-visible, [data-pressed])::after,
@@ -861,21 +837,16 @@ main[data-disco="hidden"] .disco-bar {
   padding-left: 12px;
   font-size: 13px;
 }
-.disco-overlay button {
+.disco-bar > :is(.disco-back, #disco-toggle) {
   pointer-events: auto;
-  min-height: 44px;
-  border: 1px solid var(--disco-edge, #ffffff38);
-  border-radius: 8px;
-  padding: 0 13px;
-  background: var(--disco-button, #111514ec);
-  color: var(--disco-ink, #ecefea);
-  font:
-    550 13px system-ui,
-    sans-serif;
-  cursor: pointer;
+  display: block;
+  height: 44px;
+}
+.disco-back {
+  width: 96px;
 }
 #disco-toggle {
-  min-width: 110px;
+  width: 150px;
 }
 #disco-dock {
   pointer-events: auto;
@@ -910,19 +881,9 @@ main[data-disco="hidden"] .disco-bar {
 }
 .disco-deck .disco-play {
   flex: none;
-  width: 44px;
-  padding: 4px;
-  color: var(--dj-side);
-  border-color: color-mix(in srgb, var(--dj-side) 45%, transparent);
-  display: grid;
-  justify-items: center;
-}
-.disco-play:disabled {
-  opacity: 0.55;
-}
-.disco-play svg {
-  width: 12px;
-  height: 12px;
+  display: block;
+  width: 64px;
+  height: 44px;
 }
 .disco-track {
   min-width: 0;

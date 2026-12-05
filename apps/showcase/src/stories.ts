@@ -349,7 +349,7 @@ export const stories: ReadonlyArray<Story> = [
     slug: "button",
     title: "Push button",
     summary:
-      "A big transport button: a brushed metal face in a ring of light, in any colour. It reports a press and a release; whether the ring is lit, dark or breathing is yours to say. Here Cue lights while held, and Play latches.",
+      "A big transport button: a brushed metal face in a ring of light, in any colour. It reports a press and a release; whether the ring is lit, dark or breathing is yours to say. Here Cue lights while held, and Play latches. As a Key it is a rectangular function key with a lamp along its top: Sync latches, and Eject is out of use.",
     control: "Button",
     label: "Transport",
     min: 0,
@@ -369,6 +369,21 @@ export const stories: ReadonlyArray<Story> = [
   },
   onEmit: (event) =>
     event._tag === "Pressed" ? Message.ToggledPlay() : undefined,
+})
+
+PushButton(h, {
+  props: {
+    label: "Sync",
+    legend: "SYNC",
+    shape: "Key",
+    ring: "#3aa0ff",
+    lit: model.synced,
+    // A latching key is heard as pressed while it is on.
+    on: model.synced,
+    disabled: !model.loaded,
+  },
+  onEmit: (event) =>
+    event._tag === "Pressed" ? Message.ToggledSync() : undefined,
 })`,
   },
   {
