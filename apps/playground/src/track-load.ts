@@ -26,10 +26,15 @@ export const titleOf = (track: string) => track.replace(/\.[^.]+$/, "") || track
 
 /**
  * What a deck's disc slot shows: the load under way or the one that failed, and
- * otherwise the track the deck holds, by its title.
+ * otherwise the track the deck holds, by its title. A failed load leaves the deck's
+ * track in place, so the slot keeps it too.
  */
 export function trackStatus(load: typeof TrackLoadSchema.Type, track: string) {
   if (load._tag === "Loading") return SlotStatus.Reading({ step: load.stage });
-  if (load._tag === "Failed") return SlotStatus.Failed({ reason: load.name + ": " + load.reason });
+  if (load._tag === "Failed")
+    return SlotStatus.Failed({
+      reason: load.name + ": " + load.reason,
+      ...(track ? { held: titleOf(track) } : {}),
+    });
   return track ? SlotStatus.Loaded({ name: titleOf(track) }) : SlotStatus.Empty();
 }

@@ -71,6 +71,15 @@ test("applies local preset data, plays decoded MP3 samples and preserves active 
     buffer: Buffer.from("broken"),
   });
   await expect(status).toHaveText(/^bad\.mp3 · /);
+  // The disc slot says the new track failed, and keeps the one the deck still plays.
+  await expect(audio).toHaveAttribute(
+    "aria-description",
+    /^Failed: bad\.mp3: .+\. Still holds left-tone$/,
+  );
+  await expect(page.locator("label", { has: audio }).locator('[data-part="edge"]')).toHaveAttribute(
+    "data-held",
+    "",
+  );
   await page.getByRole("button", { name: "Play", exact: true }).click();
   await expect(status).toContainText("Playing left-tone.mp3");
   await expect(status).toContainText("Finished left-tone.mp3");

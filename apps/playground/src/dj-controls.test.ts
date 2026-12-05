@@ -141,6 +141,14 @@ it.effect("shows each deck's track load in its disc slot, and its preset on a ca
     expect(readout("Load track for deck A")).toBe("decoding");
     expect(slot("Load track for deck B").dataset.state).toBe("Failed");
     expect(slot("Load track for deck B").title).toBe("bad.mp3: Unable to decode");
+    // The disc B still plays stays in its slot, by its title.
+    const edge = (label: string) => slot(label).querySelector('[data-part="edge"]')!;
+    expect(edge("Load track for deck B").hasAttribute("data-held")).toBe(true);
+    expect(
+      page
+        .querySelector('input[aria-label="Load track for deck B"]')!
+        .getAttribute("aria-description"),
+    ).toBe("Failed: bad.mp3: Unable to decode. Still holds live-set");
     expect(slot("Load preset for deck A").dataset.state).toBe("Loaded");
     expect(slot("Load preset for deck A").title).toBe("Afterglow.milk");
     expect(slot("Load preset for deck B").dataset.state).toBe("Empty");
@@ -169,6 +177,15 @@ it.effect("shows each deck's track load in its disc slot, and its preset on a ca
     yield* painted;
     expect(slot("Load track for deck A").dataset.state).toBe("Loaded");
     expect(readout("Load track for deck A")).toBe("night signal");
+    // A deck that held nothing has nothing to keep when its first track fails.
+    root.setProps({
+      ...props,
+      A: { ...props.A, load: { _tag: "Failed", name: "bad.mp3", reason: "Unable to decode" } },
+    });
+    yield* painted;
+    expect(slot("Load track for deck A").dataset.state).toBe("Failed");
+    expect(edge("Load track for deck A").hasAttribute("data-held")).toBe(false);
+    expect(readout("Load track for deck A")).toBe("ERROR");
     const picker = page.querySelector<HTMLInputElement>(
       'input[aria-label="Load track for deck A"]',
     )!;
