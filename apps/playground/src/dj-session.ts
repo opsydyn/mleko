@@ -23,6 +23,7 @@ import {
   demoTrackName,
   demoTracks,
 } from "./dj-demo";
+import type { PresetLoad } from "./preset-load";
 import type { TrackLoad } from "./track-load";
 import afterglow from "./demo/afterglow.milk?raw";
 
@@ -48,8 +49,8 @@ export const mountDj = (api: {
   loadTrack(side: DjSide, file: File): void;
   /** How the deck's latest track load stands. */
   trackLoad(side: DjSide): TrackLoad;
-  /** Why the deck's latest preset was refused, while its port shows it. */
-  presetFault(side: DjSide): string | undefined;
+  /** What the deck's port shows of its latest preset load. */
+  presetLoad(side: DjSide): PresetLoad;
   loadPreset(side: DjSide, file: File): Promise<void>;
   /** Loads the theme's own preset onto deck A. */
   loadHousePreset(): Promise<void>;
@@ -108,7 +109,7 @@ export const mountDj = (api: {
         ...base,
         ...media,
         load: api.trackLoad(side),
-        presetFault: api.presetFault(side),
+        presetLoad: api.presetLoad(side),
         bpm: media.bpm * base.beatCount * (1 + base.pitch / 100),
         position: track?.playing() ? track.audiblePosition() : (track?.position() ?? 0),
         playing: track?.playing() ?? false,

@@ -153,10 +153,33 @@ it.effect("shows each deck's track load in its disc slot, and its preset on a ca
     expect(slot("Load preset for deck A").title).toBe("Afterglow.milk");
     expect(slot("Load preset for deck B").dataset.state).toBe("Empty");
     expect(readout("Load preset for deck B")).toBe("LOAD");
+    // A preset that takes a while to go in seats a cartridge in deck A's port.
+    root.setProps({
+      ...props,
+      A: {
+        ...props.A,
+        presetLoad: { _tag: "Loading", name: "Nightfall.milk", step: "compiling" },
+      },
+    });
+    yield* painted;
+    expect(slot("Load preset for deck A").dataset.state).toBe("Reading");
+    // The cartridge going in carries its own name, not the one it replaces.
+    expect(
+      slot("Load preset for deck A").querySelector('[data-part="cartridge"]')?.textContent,
+    ).toBe("Nightfall.milk");
+    expect(
+      page
+        .querySelector('input[aria-label="Load preset for deck A"]')!
+        .getAttribute("aria-description"),
+    ).toBe("Reading Nightfall.milk: compiling");
+    expect(slot("Load preset for deck B").dataset.state).toBe("Empty");
     // A refused preset lights deck A's port red, over the preset it still plays.
     root.setProps({
       ...props,
-      A: { ...props.A, presetFault: "notes.txt: Choose a .milk preset" },
+      A: {
+        ...props.A,
+        presetLoad: { _tag: "Failed", reason: "notes.txt: Choose a .milk preset" },
+      },
     });
     yield* painted;
     expect(slot("Load preset for deck A").dataset.state).toBe("Failed");

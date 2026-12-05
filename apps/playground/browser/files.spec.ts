@@ -294,3 +294,58 @@ test("a refused preset lights its port red over the preset still playing, in the
   await expect(slot("Load preset for deck B")).toHaveAttribute("data-state", "Failed");
   await expect(slot("Load preset for deck A")).toHaveAttribute("data-state", "Loaded");
 });
+
+test("a preset that takes a while seats its cartridge in the port until it is in, in the Player and on the desk", async ({
+  page,
+}) => {
+  // Reads of these files wait until the test lets them finish.
+  await page.addInitScript(() => {
+    const read = File.prototype.text;
+    File.prototype.text = async function () {
+      if (this.name.startsWith("slow"))
+        await new Promise<void>((resolve) => Object.assign(window, { finishRead: resolve }));
+      return read.call(this);
+    };
+  });
+  await page.goto("/?clock=manual");
+  const status = page.getByRole("status");
+  await expect(status).toHaveText("Ready");
+  const slot = (label: string) => page.locator("label", { has: page.getByLabel(label) });
+  const hold = async (label: string, name: string) => {
+    await page
+      .getByLabel(label)
+      .setInputFiles({ name, mimeType: "text/plain", buffer: Buffer.from(milk) });
+    await page.waitForFunction(() => typeof Reflect.get(window, "finishRead") === "function");
+  };
+  const release = () =>
+    page.evaluate(() => {
+      const finish = Reflect.get(window, "finishRead");
+      Reflect.deleteProperty(window, "finishRead");
+      finish();
+    });
+  const port = slot("MilkDrop preset");
+  await hold("MilkDrop preset", "slow.milk");
+  await expect(port).toHaveAttribute("data-state", "Reading");
+  // The cartridge going in carries its own name, as the Player prints preset names.
+  await expect(port.locator('[data-part="cartridge"]')).toHaveText("slow");
+  await expect(page.getByLabel("MilkDrop preset")).toHaveAttribute(
+    "aria-description",
+    "Reading slow: reading",
+  );
+  await release();
+  await expect(status).toHaveText("Loaded slow.milk");
+  await expect(port).toHaveAttribute("data-state", "Loaded");
+  await expect(port).toHaveAttribute("title", "slow");
+  // On the desk, only the port of the deck the preset is going into shows it.
+  await page.getByRole("button", { name: "DJ", exact: true }).click();
+  await expect(status).toHaveText("DJ Program ready");
+  await hold("Load preset for deck B", "slow-b.milk");
+  await expect(slot("Load preset for deck B")).toHaveAttribute("data-state", "Reading");
+  await expect(slot("Load preset for deck A")).toHaveAttribute("data-state", "Loaded");
+  await expect(slot("Load preset for deck B").locator('[data-part="cartridge"]')).toHaveText(
+    "slow-b.milk",
+  );
+  await release();
+  await expect(status).toHaveText("Loaded slow-b.milk");
+  await expect(slot("Load preset for deck B")).toHaveAttribute("data-state", "Loaded");
+});

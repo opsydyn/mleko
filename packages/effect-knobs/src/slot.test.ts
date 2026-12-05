@@ -111,13 +111,25 @@ it.effect("a cartridge port prints what it holds on the cartridge's label", () =
       media: "Cartridge" as const,
       accept: [".milk"],
     };
+    const inPort = Locator.inside(slot, Locator.attr("data-part", "cartridge"));
     const s = yield* HtmlScene.make(Slot, cartridge);
     s.expect(slot)
       .toHaveAttribute("data-media", "Cartridge")
-      .expect(Locator.inside(slot, Locator.attr("data-part", "cartridge")))
+      .expect(inPort)
       .toBeAbsent()
+      // One going in carries its name on its label already, when the caller knows it.
+      .props({ ...cartridge, status: SlotStatus.Reading({ step: "compiling", name: "Afterglow" }) })
+      .expect(slot)
+      .toHaveAttributes({ "data-state": "Reading", title: "Afterglow" })
+      .expect(inPort)
+      .toHaveText("Afterglow")
+      .expect(HtmlLocator.label("Load preset for deck B"))
+      .toHaveAttribute("aria-description", "Reading Afterglow: compiling")
+      .props({ ...cartridge, status: SlotStatus.Reading({ step: "compiling" }) })
+      .expect(inPort)
+      .toHaveText("")
       .props({ ...cartridge, status: SlotStatus.Loaded({ name: "Afterglow" }) })
-      .expect(Locator.inside(slot, Locator.attr("data-part", "cartridge")))
+      .expect(inPort)
       .toHaveText("Afterglow");
     const disc = yield* HtmlScene.make(Slot, props);
     disc.expect(slot).toHaveAttribute("data-media", "Disc");

@@ -27,8 +27,9 @@ type SlotEvent = (typeof SlotEvent)["Type"];
 /** What the slot holds, as the caller knows it. */
 export const SlotStatus = UiSchema.TaggedEnum({
   Empty: {},
-  // Taking something in: `step` says how far it has got, e.g. "decoding".
-  Reading: { step: Schema.String },
+  // Taking something in: `step` says how far it has got, e.g. "decoding", and `name`
+  // what is going in, if the caller knows it.
+  Reading: { step: Schema.String, name: Schema.optionalKey(Schema.String) },
   Loaded: { name: Schema.String },
   // The last thing put in could not be used, and why. `held` names what the slot still
   // holds from before, if anything: that stays in place.
@@ -83,7 +84,8 @@ const readout = (status: SlotStatus, legend: string) =>
 const spoken = (status: SlotStatus) =>
   SlotStatus.match(status, {
     Empty: () => "Empty",
-    Reading: ({ step }) => "Reading: " + step,
+    Reading: ({ step, name }) =>
+      "Reading" + (given(name, (named) => " " + named) ?? "") + ": " + step,
     Loaded: ({ name }) => "Holds " + name,
     Failed: ({ reason, held }) =>
       "Failed: " + reason + (given(held, (name) => ". Still holds " + name) ?? ""),
@@ -93,7 +95,7 @@ const spoken = (status: SlotStatus) =>
 const hint = (status: SlotStatus) =>
   SlotStatus.match(status, {
     Empty: () => undefined,
-    Reading: () => undefined,
+    Reading: ({ name }) => name,
     Loaded: ({ name }) => name,
     Failed: ({ reason }) => reason,
   });
@@ -381,6 +383,15 @@ const holds = (status: SlotStatus) => holding(status) !== undefined;
 // otherwise the port shows the readout.
 const inPort = (status: SlotStatus) => status._tag === "Reading" || holds(status);
 
+// What a cartridge's label says: what is going in, or what the port holds.
+const printed = (status: SlotStatus) =>
+  SlotStatus.match(status, {
+    Empty: () => "",
+    Reading: ({ name }) => name ?? "",
+    Loaded: ({ name }) => name,
+    Failed: ({ held }) => held ?? "",
+  });
+
 const cartridgeFace = <M>(h: Html.H<M>, props: Props, over: "" | undefined) => [
   h.span.attr("data-part", "mouth").attr("data-over", over).pipe(css(skin.port)),
   Bool.match(inPort(props.status), {
@@ -389,7 +400,7 @@ const cartridgeFace = <M>(h: Html.H<M>, props: Props, over: "" | undefined) => [
         .attr("data-part", "cartridge")
         .attr("data-state", props.status._tag)
         .pipe(css(skin.body))
-        .children(h.span.pipe(css(skin.sticker)).children(holding(props.status) ?? "")),
+        .children(h.span.pipe(css(skin.sticker)).children(printed(props.status))),
     onFalse: () =>
       h.span
         .attr("data-part", "display")

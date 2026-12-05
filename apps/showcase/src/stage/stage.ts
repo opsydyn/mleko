@@ -831,7 +831,9 @@ const refused = (slot: SlotState, media: SlotMedium) =>
 const statusOf = (slot: SlotState, media: SlotMedium) =>
   Match.value(slot.state).pipe(
     Match.when("Empty", () => SlotStatus.Empty()),
-    Match.when("Reading", () => SlotStatus.Reading({ step: stepAt(media, slot.clock) })),
+    Match.when("Reading", () =>
+      SlotStatus.Reading({ step: stepAt(media, slot.clock), name: slot.name }),
+    ),
     Match.when("Loaded", () => SlotStatus.Loaded({ name: slot.name })),
     Match.when("Failed", () => refused(slot, media)),
     Match.exhaustive,

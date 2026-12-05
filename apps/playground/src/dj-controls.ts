@@ -17,7 +17,7 @@ import { colours } from "@widmo/audio";
 import "./dj-controls.css";
 import { brandName, wordmark } from "./brand/brand";
 import { KeepChoice, oneOf, RecallChoice } from "./choices";
-import { presetStatus } from "./preset-fault";
+import { PresetLoadSchema, presetStatus } from "./preset-load";
 import { titleOf, TrackLoadSchema, trackStatus } from "./track-load";
 
 const Side = Schema.Literals(["A", "B"]);
@@ -92,8 +92,8 @@ const Deck = Schema.Struct({
   // How far the deck's latest track load has got, as the session reports it.
   load: TrackLoadSchema,
   preset: Schema.String,
-  // Why the deck's latest preset was refused, for the few seconds its port shows it.
-  presetFault: Schema.optional(Schema.String),
+  // What the deck's port shows of its latest preset load, as the session reports it.
+  presetLoad: PresetLoadSchema,
   playing: Schema.Boolean,
   duration: Schema.Number,
   position: Schema.Number,
@@ -133,6 +133,7 @@ const emptyDeck: DjDeckProps = {
   track: "",
   load: { _tag: "Idle" },
   preset: "",
+  presetLoad: { _tag: "Idle" },
   playing: false,
   duration: 0,
   position: 0,
@@ -245,8 +246,9 @@ function discSlot(h: View, side: DjSide, deck: DjDeckProps, legend: string) {
   );
 }
 
-// The deck's preset stands in a cartridge port, its name on the label, and stays there
-// under a red lamp while the port shows one it refused.
+// The deck's preset stands in a cartridge port, its name on the label. A new one seats
+// there while it goes in, and the old one stays under a red lamp while the port shows
+// one it refused.
 function cartridgePort(h: View, side: DjSide, deck: DjDeckProps) {
   return h.span.class("dj-cart").children(
     Slot(h, {
@@ -256,7 +258,7 @@ function cartridgePort(h: View, side: DjSide, deck: DjDeckProps) {
         legend: "LOAD",
         media: "Cartridge",
         accept: [".milk"],
-        status: presetStatus(deck.preset, deck.presetFault),
+        status: presetStatus(deck.preset, deck.presetLoad),
         accent: "var(--dj-side)",
       },
       onEmit: ({ files }) => Message.Preset({ side, files }),

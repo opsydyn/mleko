@@ -85,7 +85,7 @@ import "./player.css";
 import { brandName, skins, type Skin } from "./brand/brand";
 import { casedFor, dressedFor } from "./brand/dress";
 import { houseFile, takesHousePreset, type PresetOrigin } from "./brand/house-preset";
-import { presetFaults, presetStatus } from "./preset-fault";
+import { PresetLoadSchema, presetLoads, presetStatus } from "./preset-load";
 import { TrackLoad, TrackLoadSchema, trackStatus, type LoadStage } from "./track-load";
 const Action = UiSchema.TaggedEnum({
   Frame: { delta: Schema.Number },
@@ -118,6 +118,8 @@ const Action = UiSchema.TaggedEnum({
   // The page's theme changed.
   Skinned: { skin: Schema.Literals(skins) },
 });
+// A preset's name as the Player prints it: its file name without the extension.
+const presetTitle = (name: string) => name.replace(/\.milk$/i, "");
 const lineStates = ["Empty", "Asking", "Live"] as const;
 type LineState = (typeof lineStates)[number];
 // The jack's reading, as short as a panel would print it.
@@ -220,8 +222,8 @@ const Controls = Html.component({
     track: Schema.String,
     // How far deck A's latest track load has got.
     load: TrackLoadSchema,
-    // Why deck A's latest preset was refused, for the few seconds its port shows it.
-    presetFault: Schema.optional(Schema.String),
+    // What deck A's port shows of its latest preset load.
+    presetLoad: PresetLoadSchema,
     // The preset the picture is drawn from, and whether the transport is running.
     preset: Schema.String,
     playing: Schema.Boolean,
@@ -364,7 +366,7 @@ const Controls = Html.component({
                         legend: "LOAD PRESET",
                         media: "Cartridge",
                         accept: [".milk"],
-                        status: presetStatus(h.props.preset, h.props.presetFault),
+                        status: presetStatus(h.props.preset, h.props.presetLoad, presetTitle),
                         accent: "currentColor",
                       },
                       onEmit: ({ files }) => Action.Preset({ files }),
@@ -775,8 +777,8 @@ export const showFirstLight = (
         filter,
         track: trackName,
         load: loads.A,
-        preset: presetName.replace(/\.milk$/i, ""),
-        presetFault: faults.of("A"),
+        preset: presetTitle(presetName),
+        presetLoad: ports.of("A"),
         playing: track ? track.playing() : session.stats().running,
         time: track ? clock(track.position()) : "-:--.-",
         bpm: bpm === undefined ? "---.-" : bpm.toFixed(1),
@@ -961,9 +963,9 @@ export const showFirstLight = (
     // same deck has superseded no longer speaks for the deck.
     const loads: Record<"A" | "B", TrackLoad> = { A: TrackLoad.Idle(), B: TrackLoad.Idle() };
     const loadTurns = { A: 0, B: 0 };
-    // Each deck's latest refused preset, which its port shows for a few seconds. Deck A's
-    // is the Player's too; the desk reads both as it polls.
-    const faults = presetFaults((side) => {
+    // What each deck's port shows of its latest preset load: one going in, or one refused.
+    // Deck A's is the Player's too; the desk reads both as it polls.
+    const ports = presetLoads((side) => {
       if (side === "A" && !closed) controls.setProps(readings());
     });
     const loadAudio = (file: File, side: "A" | "B" = "A") =>
@@ -993,14 +995,16 @@ export const showFirstLight = (
       const current = () =>
         !closed && revision === (side === "A" ? presetRevision : bPresetRevision);
       // A new preset going in ends whatever the port showed of the last refusal.
-      faults.clear(side);
+      ports.reach(side, file.name, "reading");
       if (side === "A") askedA = origin;
-      let shown = false;
+      let shown = false,
+        failed = false;
       try {
         if (!/\.milk$/i.test(file.name)) throw new Error("Choose a .milk preset");
         if (file.size > maxMilkBytes) throw new Error("Preset exceeds 256 KiB");
         const text = await file.text();
         if (!current()) return;
+        ports.reach(side, file.name, "compiling");
         if (side === "B") {
           if (dj?.enabled && (await dj.loadPreset(side, text)) && current()) {
             dj.setPresetName(side, file.name);
@@ -1026,7 +1030,8 @@ export const showFirstLight = (
       } catch (error) {
         if (!current()) return;
         status.textContent = file.name + " · " + detail(error);
-        faults.fail(side, file.name + ": " + detail(error));
+        failed = true;
+        ports.fail(side, file.name + ": " + detail(error));
         if (origin === "Chosen" && /\.milk$/i.test(file.name) && file.size <= maxMilkBytes) {
           const copy = await repairedCopy(file).catch(() => undefined);
           if (copy && current() && selection === repairRevision) {
@@ -1041,6 +1046,8 @@ export const showFirstLight = (
       } finally {
         // A load that came to nothing leaves deck A asking for what it still shows.
         if (side === "A" && !shown && current()) askedA = shownA;
+        // The deck's latest load is over: its port shows the preset it plays, or the refusal.
+        if (current() && !failed) ports.done(side);
       }
     }
     // The platter only turns while the audio context runs, and a browser may hold a
@@ -1276,7 +1283,7 @@ export const showFirstLight = (
         else loadB(loadAudio(file, side));
       },
       trackLoad: (side) => loads[side],
-      presetFault: (side) => faults.of(side),
+      presetLoad: (side) => ports.of(side),
       loadPreset: (side, file) => loadPreset(file, side),
       loadHousePreset: () => loadPreset(houseFile(skin), "A", skin),
       currentPreset: () => textA,
@@ -1309,7 +1316,7 @@ export const showFirstLight = (
     yield* Effect.addFinalizer(() =>
       Effect.promise(async () => {
         closed = true;
-        faults.dispose();
+        ports.dispose();
         if (listening) await Effect.runPromise(Fiber.interrupt(listening));
       }),
     );
