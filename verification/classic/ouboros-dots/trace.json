@@ -1,0 +1,492 @@
+{
+ "preset": "Milkdrop-Original/Stahlregen + Geiss + Martin - Ouboros (Metal Finish 2).milk",
+ "reference": "projectM 4.1.3, Apple M4 Pro, 640x400",
+ "diagnostic": "composite replaced by ret = tex2D(sampler_main, uv).xyz; so the output shows the main image",
+ "mainImageFrame2DifferingPixels": {
+  "before": 26,
+  "after": 0,
+  "pixels": [
+   {
+    "x": 204,
+    "y": 75,
+    "widmo": [
+     9,
+     46,
+     9
+    ],
+    "native": [
+     3,
+     3,
+     3
+    ]
+   },
+   {
+    "x": 205,
+    "y": 75,
+    "widmo": [
+     9,
+     46,
+     9
+    ],
+    "native": [
+     3,
+     3,
+     3
+    ]
+   },
+   {
+    "x": 204,
+    "y": 77,
+    "widmo": [
+     3,
+     3,
+     3
+    ],
+    "native": [
+     9,
+     46,
+     9
+    ]
+   },
+   {
+    "x": 205,
+    "y": 77,
+    "widmo": [
+     3,
+     3,
+     3
+    ],
+    "native": [
+     9,
+     46,
+     9
+    ]
+   },
+   {
+    "x": 253,
+    "y": 177,
+    "widmo": [
+     9,
+     46,
+     9
+    ],
+    "native": [
+     3,
+     3,
+     3
+    ]
+   },
+   {
+    "x": 254,
+    "y": 177,
+    "widmo": [
+     9,
+     46,
+     9
+    ],
+    "native": [
+     3,
+     3,
+     3
+    ]
+   },
+   {
+    "x": 253,
+    "y": 179,
+    "widmo": [
+     3,
+     3,
+     3
+    ],
+    "native": [
+     9,
+     46,
+     9
+    ]
+   },
+   {
+    "x": 254,
+    "y": 179,
+    "widmo": [
+     3,
+     3,
+     3
+    ],
+    "native": [
+     9,
+     46,
+     9
+    ]
+   },
+   {
+    "x": 308,
+    "y": 186,
+    "widmo": [
+     47,
+     129,
+     47
+    ],
+    "native": [
+     41,
+     129,
+     41
+    ]
+   },
+   {
+    "x": 309,
+    "y": 186,
+    "widmo": [
+     28,
+     66,
+     28
+    ],
+    "native": [
+     22,
+     66,
+     22
+    ]
+   },
+   {
+    "x": 308,
+    "y": 187,
+    "widmo": [
+     53,
+     172,
+     53
+    ],
+    "native": [
+     53,
+     192,
+     53
+    ]
+   },
+   {
+    "x": 309,
+    "y": 187,
+    "widmo": [
+     66,
+     172,
+     66
+    ],
+    "native": [
+     66,
+     192,
+     66
+    ]
+   },
+   {
+    "x": 308,
+    "y": 188,
+    "widmo": [
+     9,
+     46,
+     9
+    ],
+    "native": [
+     16,
+     66,
+     16
+    ]
+   },
+   {
+    "x": 309,
+    "y": 188,
+    "widmo": [
+     72,
+     172,
+     72
+    ],
+    "native": [
+     78,
+     192,
+     78
+    ]
+   },
+   {
+    "x": 276,
+    "y": 191,
+    "widmo": [
+     16,
+     89,
+     16
+    ],
+    "native": [
+     9,
+     46,
+     9
+    ]
+   },
+   {
+    "x": 277,
+    "y": 191,
+    "widmo": [
+     16,
+     89,
+     16
+    ],
+    "native": [
+     9,
+     46,
+     9
+    ]
+   },
+   {
+    "x": 276,
+    "y": 193,
+    "widmo": [
+     9,
+     46,
+     9
+    ],
+    "native": [
+     16,
+     89,
+     16
+    ]
+   },
+   {
+    "x": 277,
+    "y": 193,
+    "widmo": [
+     9,
+     46,
+     9
+    ],
+    "native": [
+     16,
+     89,
+     16
+    ]
+   },
+   {
+    "x": 204,
+    "y": 276,
+    "widmo": [
+     9,
+     46,
+     9
+    ],
+    "native": [
+     3,
+     3,
+     3
+    ]
+   },
+   {
+    "x": 205,
+    "y": 276,
+    "widmo": [
+     9,
+     46,
+     9
+    ],
+    "native": [
+     3,
+     3,
+     3
+    ]
+   },
+   {
+    "x": 204,
+    "y": 278,
+    "widmo": [
+     3,
+     3,
+     3
+    ],
+    "native": [
+     9,
+     46,
+     9
+    ]
+   },
+   {
+    "x": 205,
+    "y": 278,
+    "widmo": [
+     3,
+     3,
+     3
+    ],
+    "native": [
+     9,
+     46,
+     9
+    ]
+   },
+   {
+    "x": 249,
+    "y": 285,
+    "widmo": [
+     9,
+     46,
+     9
+    ],
+    "native": [
+     3,
+     3,
+     3
+    ]
+   },
+   {
+    "x": 250,
+    "y": 285,
+    "widmo": [
+     9,
+     46,
+     9
+    ],
+    "native": [
+     3,
+     3,
+     3
+    ]
+   },
+   {
+    "x": 249,
+    "y": 287,
+    "widmo": [
+     3,
+     3,
+     3
+    ],
+    "native": [
+     9,
+     46,
+     9
+    ]
+   },
+   {
+    "x": 250,
+    "y": 287,
+    "widmo": [
+     3,
+     3,
+     3
+    ],
+    "native": [
+     9,
+     46,
+     9
+    ]
+   }
+  ]
+ },
+ "mainImageAnyDifference": {
+  "2": {
+   "before": 26,
+   "after": 0
+  },
+  "3": {
+   "before": 151,
+   "after": 20
+  }
+ },
+ "mainImageMeanAbsoluteError": {
+  "2": {
+   "before": 0.0016,
+   "after": 0
+  },
+  "5": {
+   "before": 0.0098,
+   "after": 0.0014
+  },
+  "10": {
+   "before": 0.0862,
+   "after": 0.0369
+  },
+  "20": {
+   "before": 0.3944,
+   "after": 0.2764
+  },
+  "30": {
+   "before": 0.6514,
+   "after": 0.5646
+  },
+  "60": {
+   "before": 0.8884,
+   "after": 0.8502
+  },
+  "90": {
+   "before": 0.1653,
+   "after": 0.036
+  },
+  "120": {
+   "before": 0.6993,
+   "after": 0.6034
+  }
+ },
+ "original120Frames": {
+  "passingFrames": {
+   "before": 46,
+   "after": 55
+  },
+  "firstFailingFrame": {
+   "before": 28,
+   "after": 30
+  },
+  "meanAbsoluteError": {
+   "1": {
+    "before": 0,
+    "after": 0
+   },
+   "2": {
+    "before": 0.0015,
+    "after": 0.0
+   },
+   "5": {
+    "before": 0.0171,
+    "after": 0.0039
+   },
+   "10": {
+    "before": 0.3521,
+    "after": 0.1552
+   },
+   "20": {
+    "before": 1.683,
+    "after": 1.3376
+   },
+   "28": {
+    "before": 2.2371,
+    "after": 2.0789
+   },
+   "30": {
+    "before": 2.4521,
+    "after": 2.2615
+   },
+   "60": {
+    "before": 3.0267,
+    "after": 3.0166
+   },
+   "90": {
+    "before": 1.0542,
+    "after": 0.2323
+   },
+   "120": {
+    "before": 3.0331,
+    "after": 2.789
+   }
+  },
+  "checkpointsPassing": {
+   "before": [
+    "1",
+    "90"
+   ],
+   "after": [
+    "1",
+    "90"
+   ]
+  }
+ },
+ "originalOutputAnyDifference": {
+  "2": {
+   "before": 66,
+   "after": 23
+  },
+  "3": {
+   "before": 86,
+   "after": 16
+  }
+ },
+ "originalOutputFrame2AfterNote": "every remaining frame-2 difference is in green, by one or two levels; the main image matches, so they arise in the composite"
+}

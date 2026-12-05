@@ -726,6 +726,7 @@ const manifest = process.env.WIDMO_MILK_CORPUS;
     ["remainder-clamp", "astral-remainder/fixture"],
     ["int-floor", "int-floor/fixture"],
     ["comment-blur", "ouboros-blur/fixture"],
+    ["custom-dot-cells", "ouboros-dots/fixture"],
     ["main-samplers", "component-writes"],
     ["noise-lq", "noise-lq"],
     ["noise-hq", "noise-hq"],
@@ -816,9 +817,18 @@ const manifest = process.env.WIDMO_MILK_CORPUS;
             const offset = 4 * (200 * image.width + 358);
             expect(Array.from(image.data.subarray(offset, offset + 3))).toEqual([0, 255, 0]);
           }
+          const reference = PNG.sync.read(readFileSync(join(item.reference, frame + ".png")));
+          if (item.name === "custom-dot-cells") {
+            // Before frame 105 each dot lies on, or within 1/512 pixel of, a cell boundary.
+            const moved = [];
+            for (let i = 0; i < image.data.length; i += 4)
+              if ([0, 1, 2].some((c) => image.data[i + c] !== reference.data[i + c]))
+                moved.push([(i / 4) % image.width, Math.floor(i / 4 / image.width)]);
+            expect.soft(moved, "frame " + frame).toEqual([]);
+          }
           results[frame] = compare(
             image,
-            PNG.sync.read(readFileSync(join(item.reference, frame + ".png"))),
+            reference,
             retained.includes(item) || process.env.WIDMO_RGB_MASK ? "rgb" : "red",
           );
         }

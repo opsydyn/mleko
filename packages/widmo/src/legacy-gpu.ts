@@ -415,7 +415,8 @@ export function geometryStage(
  ${wave ? `let i=id/2u;var p=point(i);${loop ? `if(id==${2 * vertices - 1}u){p=point(0u);}else ` : ""}if(id%2u==1u){${midpoint}}` : "var p=point(id);"}
  p.pos.x+=${copyPixels}.*f32(copy==1u||copy==2u)/params.x;p.pos.y-=${copyPixels}.*f32(copy>=2u)/${verticalCopyExtent};
  ${
-   topology === "point-list" && wave && wave !== "custom" && !derivative
+   // Custom-wave dots use the same native point cells as classic dots.
+   topology === "point-list" && wave && !derivative
      ? `let pixel=(vec2f(p.pos.x,-p.pos.y)*.5+.5)*params.xy;
  let subpixel=round(pixel*256.)/256.;
  let cell=vec2f(ceil(subpixel.x)-1.,floor(subpixel.y));

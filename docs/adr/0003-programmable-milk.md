@@ -166,6 +166,10 @@ Border equations can move either radius through zero. In projectM the four rotat
 
 Mode 4 emits derivative-wave vertices for line strips or dots. At 640 × 400 on the reference M4 Pro, projectM changes the covered row between displacements of −0.0020 and −0.0019 framebuffer pixels from an integer boundary. Within half a 1/256-pixel raster step, Widmo moves the vertex to the native side of the boundary after applying the thick-copy offset. A sweep across the boundary qualifies both topologies. A separate fixed-input replay checks the fading waveform at frame 79, where different portions of the same strip cross the boundary. [Native sweep and feedback replay](../../verification/classic/feedback-growth/RESULTS.md)
 
+## Waveform dot cells
+
+projectM draws classic and custom-wave dots as one-pixel `GL_POINTS`. On the reference M4 Pro each dot snaps to 1/256 pixel. A dot that then lies on a column boundary covers the column to its left, and one on a row boundary covers the row below it in the image. WebGPU on the same machine covered the row above. Widmo moves classic and custom-wave dots to the native cell in the vertex shader. Custom-wave dots once skipped that step, so some drew one row higher than projectM. [Custom-wave dot cells](../../verification/classic/ouboros-dots/RESULTS.md)
+
 The frame-series Playwright probe and the two earlier single-checkpoint probe templates import helpers relative to their execution location in the playground. Fallow excludes those saved templates using the existing verification convention. The playground regression tests run through the normal project checks.
 
 ## Per-pixel equation state
