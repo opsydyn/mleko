@@ -1,0 +1,105 @@
+{
+  "original": "Milkdrop-Original/Stahlregen + Geiss + Martin - Ouboros (Metal Finish 2).milk",
+  "mainImage": {
+    "note": "Composite replaced by ret=tex2D(sampler_main,uv).xyz; active pixels Widmo/projectM before the correction",
+    "frames": {
+      "1": {
+        "active": [
+          2579,
+          0
+        ],
+        "mae": 4.521876302083333
+      },
+      "2": {
+        "active": [
+          8034,
+          2586
+        ],
+        "mae": 4.161190104166667
+      },
+      "3": {
+        "active": [
+          16891,
+          7996
+        ],
+        "mae": 4.648692708333333
+      },
+      "4": {
+        "active": [
+          25078,
+          16720
+        ],
+        "mae": 5.274580729166667
+      },
+      "5": {
+        "active": [
+          31813,
+          25132
+        ],
+        "mae": 4.9830703125
+      }
+    }
+  },
+  "commentRemoved": {
+    "note": "Same pass-through copy with only //GetBlur1 deleted: projectM frame 1 against Widmo frame 1 before the correction",
+    "nativeLitPixels": 252095,
+    "widmoLitPixels": 252095,
+    "differingPixels": 22
+  },
+  "sequence": {
+    "passingFramesBefore": 19,
+    "passingFramesAfter": 46,
+    "frames": 120,
+    "firstFailingAfter": 28,
+    "meanRgbError": {
+      "1": {
+        "before": 0.22035416666666666,
+        "after": 0
+      },
+      "2": {
+        "before": 0.29345182291666666,
+        "after": 0.0015221354166666666
+      },
+      "3": {
+        "before": 0.8622513020833333,
+        "after": 0.0022591145833333335
+      },
+      "5": {
+        "before": 1.6499557291666667,
+        "after": 0.01705859375
+      },
+      "10": {
+        "before": 2.9122265625,
+        "after": 0.35205989583333336
+      },
+      "20": {
+        "before": 3.5834544270833333,
+        "after": 1.68296875
+      },
+      "27": {
+        "before": 3.332703125,
+        "after": 2.191575520833333
+      },
+      "28": {
+        "before": 3.25753125,
+        "after": 2.2371276041666666
+      },
+      "30": {
+        "before": 3.2092747395833334,
+        "after": 2.45209765625
+      },
+      "60": {
+        "before": 3.0057395833333334,
+        "after": 3.0266744791666667
+      },
+      "90": {
+        "before": 1.05424609375,
+        "after": 1.05424609375
+      },
+      "120": {
+        "before": 3.03309765625,
+        "after": 3.03309765625
+      }
+    }
+  }
+}

@@ -14,6 +14,8 @@ The Effect UI view declares ordered passes and supplies a frame-input binding to
 
 ProjectM’s native first blur allocation affects the initial history draw. Isolated main-texture, blur and register captures exposed this in `003.milk`. Matching this startup and the vertical texel offset in the horizontal blur pass brought its early feedback frames within the same tolerances as the rest of the sequence.
 
+projectM decides whether to allocate blur by searching each shader's raw text, comments included, for `GetBlurN`, `sampler_blurN` or `texsize_blurN`. A preset that names a blur only in a comment still allocates it and loses its first frame's overlays. Widmo applies the same search to the startup mask and keeps rendering only the blur levels a shader samples. [Comment-only blur trace](../../verification/classic/ouboros-blur/RESULTS.md)
+
 ## Consequences
 
 Users can switch between First Light and programmable presets through the existing picker or drop target. File errors leave the previous selection active. Shader support grows by adding language features and independently captured reference cases. The renderer’s public graph contract contains generic texture dependencies. MilkDrop parsing, coordinate conventions, blur weights and waveform semantics live in the visual package. The only native projectM executable is the offline comparator. [Corpus verification](../../verification/programmable/RESULTS.md)

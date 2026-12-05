@@ -1,0 +1,111 @@
+{
+  "previous": {
+    "1": {
+      "mae": 1.04139453125,
+      "changed": 0.01269140625,
+      "active": [
+        3249,
+        0
+      ],
+      "precision": 0,
+      "recall": null
+    },
+    "30": {
+      "mae": 0,
+      "changed": 0,
+      "active": [
+        3249,
+        3249
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "60": {
+      "mae": 0,
+      "changed": 0,
+      "active": [
+        3249,
+        3249
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "90": {
+      "mae": 0,
+      "changed": 0,
+      "active": [
+        3249,
+        3249
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "120": {
+      "mae": 0,
+      "changed": 0,
+      "active": [
+        3249,
+        3249
+      ],
+      "precision": 1,
+      "recall": 1
+    }
+  },
+  "corrected": {
+    "1": {
+      "mae": 0,
+      "changed": 0,
+      "active": [
+        0,
+        0
+      ],
+      "precision": null,
+      "recall": null
+    },
+    "30": {
+      "mae": 0,
+      "changed": 0,
+      "active": [
+        3249,
+        3249
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "60": {
+      "mae": 0,
+      "changed": 0,
+      "active": [
+        3249,
+        3249
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "90": {
+      "mae": 0,
+      "changed": 0,
+      "active": [
+        3249,
+        3249
+      ],
+      "precision": 1,
+      "recall": 1
+    },
+    "120": {
+      "mae": 0,
+      "changed": 0,
+      "active": [
+        3249,
+        3249
+      ],
+      "precision": 1,
+      "recall": 1
+    }
+  },
+  "nativeLitPixels": {
+    "1": 0,
+    "30": 3249,
+    "120": 3249
+  }
+}

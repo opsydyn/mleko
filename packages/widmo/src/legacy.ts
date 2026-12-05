@@ -18,7 +18,7 @@ import {
   borderNames,
 } from "./legacy-gpu";
 import { legacyPreset } from "./legacy-preset";
-import { translatePresetStage } from "./milk-shader";
+import { allocatedBlurLevel, translatePresetStage } from "./milk-shader";
 import { classicDisplay } from "./classic-display";
 import { registers } from "./eel";
 
@@ -69,7 +69,13 @@ export function programmableMilk(
     compShader = translatePresetStage(comp, "comp"),
     warpBlur = warpShader?.blurLevels ?? [],
     compBlur = compShader?.blurLevels ?? [],
-    blur = Math.max(0, ...warpBlur, ...compBlur);
+    blur = Math.max(0, ...warpBlur, ...compBlur),
+    // projectM allocates blur from a text search that counts comments, even when nothing samples it.
+    allocatedBlur = Math.max(
+      blur,
+      warpShader ? allocatedBlurLevel(warp) : 0,
+      compShader ? allocatedBlurLevel(comp) : 0,
+    );
   const ranges = blurRanges(v, blur);
   const randomOffset = geometry.floats + (hasMotion ? motionNames.length : 0);
   const warpRandom = warpShader?.usesFrameRandom;
@@ -318,7 +324,7 @@ export function programmableMilk(
       });
       // projectM loses the history binding when its first blur framebuffer changes size.
       const blurResized =
-        blur &&
+        allocatedBlur &&
         (lastWidth !== w || lastHeight !== h) &&
         (lastWidth === 0 ||
           blurExtent(w, 2, 16) !== blurExtent(lastWidth, 2, 16) ||
@@ -404,7 +410,7 @@ export function programmableMilk(
           out[at + 11] = p.dx;
           out[at + 12] = p.dy;
         }
-      geometry.draw(f, signal, w, h, out, blur > 0);
+      geometry.draw(f, signal, w, h, out, allocatedBlur > 0);
     },
   };
   return { stages, input };

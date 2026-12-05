@@ -725,6 +725,7 @@ const manifest = process.env.WIDMO_MILK_CORPUS;
     ["sampled-difference", "fractopia-frame4/fixture"],
     ["remainder-clamp", "astral-remainder/fixture"],
     ["int-floor", "int-floor/fixture"],
+    ["comment-blur", "ouboros-blur/fixture"],
     ["main-samplers", "component-writes"],
     ["noise-lq", "noise-lq"],
     ["noise-hq", "noise-hq"],

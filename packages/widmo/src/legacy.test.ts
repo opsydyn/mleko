@@ -99,6 +99,34 @@ it("converts remainder operands to 32-bit integers as projectM does on arm64", (
   expect(state.g).toBe(-1);
 });
 
+it("masks first-frame overlays when shader text names a blur, comments included, as projectM does", () => {
+  const masks = (warpLine: string, compLine = "") => {
+    const scene = programmableMilk(
+      "[preset00]\nfWaveAlpha=0\nwarp_1=`shader_body {\nwarp_2=`" +
+        warpLine +
+        "\nwarp_3=`ret=GetPixel(uv);}\ncomp_1=`shader_body {\ncomp_2=`" +
+        compLine +
+        "\ncomp_3=`ret=GetPixel(uv);}",
+    );
+    const data = new Float32Array(scene.input.storageFloats);
+    const uniforms = new Float32Array(scene.input.uniformFloats ?? 16);
+    scene.input.fill(0, 640, 400, uniforms, data);
+    const first = data[32];
+    scene.input.fill(1 / 60, 640, 400, uniforms, data);
+    return [first, data[32]];
+  };
+  expect(masks("// nothing here")).toEqual([1, 1]);
+  // projectM searches the raw text: these comments allocate blur and lose frame 1's overlays.
+  expect(masks("// GetBlur1")).toEqual([0, 1]);
+  expect(masks("/* GetBlur3 */")).toEqual([0, 1]);
+  expect(masks("// sampler_blur2;")).toEqual([0, 1]);
+  expect(masks("// texsize_BLUR1.xy")).toEqual([0, 1]);
+  expect(masks("", "// GetBlur2")).toEqual([0, 1]);
+  // Its GetBlur search is case-sensitive, and a sampler name must end at a delimiter.
+  expect(masks("// getblur1")).toEqual([1, 1]);
+  expect(masks("// sampler_blur1x;")).toEqual([1, 1]);
+});
+
 it("rounds int() down as projectM's floor does", () => {
   const state = Object.create(null);
   compileEquations("a=int(0-1.5);b=int(0-0.25);c=int(2.7);d=int(0-3);")(state);

@@ -1,0 +1,19 @@
+MILKDROP_PRESET_VERSION=201
+PSVERSION_WARP=2
+PSVERSION_COMP=2
+[preset00]
+fWaveAlpha=0
+warp_1=`shader_body {ret=0.;} // GetBlur1
+comp_1=`shader_body {ret=GetPixel(uv);}
+shapecode_0_enabled=1
+shapecode_0_sides=4
+shapecode_0_rad=0.2
+shapecode_0_r=0
+shapecode_0_g=1
+shapecode_0_b=0
+shapecode_0_a=1
+shapecode_0_r2=0
+shapecode_0_g2=1
+shapecode_0_b2=0
+shapecode_0_a2=1
+shapecode_0_border_a=0

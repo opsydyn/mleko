@@ -56,6 +56,21 @@ export type MilkImage =
   | { readonly kind: "image"; readonly url: string };
 // projectM's GLSLGenerator writes a vec4[] constructor with one argument per
 // initializer. A flat list of scalar expressions cannot initialize its vector elements.
+/**
+ * The blur level projectM allocates for a shader. It searches the raw text, comments included,
+ * for a case-sensitive `GetBlurN`, and for `sampler_blurN` or `texsize_blurN` ending at one of its
+ * name delimiters. Allocating blur on the first frame sends that frame's overlays off the history.
+ */
+export function allocatedBlurLevel(source: string) {
+  const levels = [
+    ...Array.from(source.matchAll(/GetBlur([123])/g), (m) => m[1]!),
+    // The prefix search is case-sensitive; projectM lowercases only the name after it.
+    ...Array.from(source.matchAll(/sampler_[bB][lL][uU][rR]([123])[ ;,\n\r)]/g), (m) => m[1]!),
+    ...Array.from(source.matchAll(/texsize_[bB][lL][uU][rR]([123])[ ;,.\n\r)]/g), (m) => m[1]!),
+  ];
+  return Math.max(0, ...levels.map(Number));
+}
+
 export function translatePresetStage(source: string, stage: "warp" | "comp") {
   if (!source) return undefined;
   const code = source.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, " ");
