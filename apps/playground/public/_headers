@@ -1,0 +1,9 @@
+# Cloudflare applies this file to the deployed site (infra/mleko); vite preview serves it as a
+# plain file. WebGPU, the audio worklet, the line-in and fullscreen need only HTTPS, so there
+# is no Permissions-Policy to narrow them and no cross-origin isolation: the page shares no
+# memory between threads. Vite names everything under /assets/ by its content hash.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

@@ -62,6 +62,7 @@ export default defineConfig({
         "**/declarations.ts",
         "apps/playground/pleat.ts",
         "apps/playground/browser/**",
+        "infra/**",
       ],
       rules: {
         "linteffect/no-node-platform-in-shared-code": "off",

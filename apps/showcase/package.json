@@ -6,6 +6,9 @@
     "astro": "7.4.13",
     "@opsydyn/effect-knobs": "workspace:*"
   },
+  "devDependencies": {
+    "@alchemy.run/frontend-frameworks": "catalog:infra"
+  },
   "scripts": {
     "dev": "ASTRO_TELEMETRY_DISABLED=1 astro dev",
     "build": "ASTRO_TELEMETRY_DISABLED=1 astro build",

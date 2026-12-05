@@ -1,0 +1,22 @@
+{
+  "name": "@mleko/app-infra",
+  "private": true,
+  "description": "The Alchemy stack that builds apps/playground (Mleko) and deploys it to Cloudflare as an assets-only Worker.",
+  "type": "module",
+  "scripts": {
+    "plan": "alchemy plan --profile tech-radar",
+    "deploy": "bun ../deploy.ts --profile tech-radar",
+    "destroy": "alchemy destroy --profile tech-radar",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@alchemy.run/cloudflare": "catalog:infra",
+    "@cloudflare/workers-types": "catalog:infra",
+    "@effect/platform-bun": "4.2.0",
+    "@effect/platform-node": "4.2.0",
+    "alchemy": "catalog:infra",
+    "bun-types": "1.4.4",
+    "effect": "4.2.0",
+    "typescript": "7.0.2"
+  }
+}

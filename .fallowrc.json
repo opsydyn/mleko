@@ -39,13 +39,16 @@
     "patterns": [
       "packages/*",
       "apps/playground",
-      "apps/showcase"
+      "apps/showcase",
+      "infra/*"
     ]
   },
   "rules": {
     "duplicate-exports": "off"
   },
   "ignoreDependencies": [
-    "mutant-cafe"
+    "mutant-cafe",
+    "@alchemy.run/frontend-frameworks",
+    "@cloudflare/workers-types"
   ]
 }

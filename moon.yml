@@ -8,13 +8,20 @@ tasks:
     inputs: ['/packages/**/*', '/apps/**/*']
   lint:
     description: oxlint with the Effect rules
-    script: oxlint --config oxlint.config.ts packages apps/playground apps/showcase/src oxlint.config.ts
-    inputs: ['/packages/**/*', '/apps/**/*', '/oxlint.config.ts']
+    script: oxlint --config oxlint.config.ts packages apps/playground apps/showcase/src infra oxlint.config.ts
+    inputs: ['/packages/**/*', '/apps/**/*', '/infra/**/*', '/oxlint.config.ts']
   format:
     description: oxfmt --check
-    script: oxfmt --check packages apps/playground apps/showcase/src oxlint.config.ts
-    inputs: ['/packages/**/*', '/apps/**/*', '/oxlint.config.ts', '/.oxfmtrc.json']
+    script: oxfmt --check packages apps/playground apps/showcase/src infra oxlint.config.ts
+    inputs: ['/packages/**/*', '/apps/**/*', '/infra/**/*', '/oxlint.config.ts', '/.oxfmtrc.json']
   dead-code:
     description: fallow, for files, exports and dependencies nothing uses
     script: fallow dead-code
-    inputs: ['/packages/**/*', '/apps/**/*', '/verification/native/*.ts', '/.fallowrc.json']
+    inputs:
+      ['/packages/**/*', '/apps/**/*', '/infra/**/*', '/verification/native/*.ts', '/.fallowrc.json']
+  # The deploy wrapper both stacks share belongs to neither stack's project, so its test is the
+  # root's. The stacks themselves are checked by app-infra:typecheck and showcase-infra:typecheck.
+  deploy-gate:
+    description: the production deploy gate's stage parsing and refusals
+    script: vitest run --config apps/playground/vitest.config.ts infra/
+    inputs: ['/infra/deploy.ts', '/infra/deploy.test.ts', '/apps/playground/vitest.config.ts']

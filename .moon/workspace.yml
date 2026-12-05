@@ -10,6 +10,9 @@ projects:
     root: '.'
     playground: 'apps/playground'
     showcase: 'apps/showcase'
+    # The Alchemy stacks that deploy the two sites to Cloudflare (infra/README.md).
+    app-infra: 'infra/mleko'
+    showcase-infra: 'infra/showcase'
 defaultProject: playground
 
 # Outputs are stored by content, and every git worktree of this repository shares
@@ -29,4 +32,5 @@ hasher:
     - '**/.moon/cache/**'
     - '**/test-results/**'
     - '**/.astro/**'
+    - '**/.alchemy/**'
     - '**/.DS_Store'

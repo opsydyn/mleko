@@ -1,19 +1,34 @@
 import { defineConfig } from "@playwright/test";
+import { Option } from "effect";
+
+const local = "http://127.0.0.1:48761";
+// MLEKO_URL runs the suite against a deployed Mleko, as Alchemy built it (infra/README.md).
+// Without it, the suite serves the local build with vite preview.
+const deployed = Option.filter(
+  Option.fromUndefinedOr(process.env.MLEKO_URL),
+  (url) => url.length > 0,
+);
+
 export default defineConfig({
   testDir: "./browser",
   workers: 1,
   use: {
     channel: "chrome",
     video: { mode: "on", size: { width: 960, height: 640 } },
-    baseURL: "http://127.0.0.1:48761",
+    baseURL: Option.getOrElse(deployed, () => local),
     viewport: { width: 960, height: 640 },
     deviceScaleFactor: 1,
     launchOptions: { args: ["--enable-gpu"] },
   },
-  webServer: {
-    command: "bun run preview --host 127.0.0.1 --port 48761 --strictPort",
-    cwd: "../..",
-    url: "http://127.0.0.1:48761",
-    reuseExistingServer: false,
-  },
+  ...Option.match(deployed, {
+    onNone: () => ({
+      webServer: {
+        command: "bun run preview --host 127.0.0.1 --port 48761 --strictPort",
+        cwd: "../..",
+        url: local,
+        reuseExistingServer: false,
+      },
+    }),
+    onSome: () => ({}),
+  }),
 });

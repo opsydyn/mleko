@@ -4,14 +4,23 @@
   "workspaces": [
     "packages/*",
     "apps/playground",
-    "apps/showcase"
+    "apps/showcase",
+    "infra/*"
   ],
+  "catalogs": {
+    "infra": {
+      "@alchemy.run/cloudflare": "2.0.0-beta.88",
+      "@alchemy.run/frontend-frameworks": "2.0.0-beta.88",
+      "@cloudflare/workers-types": "5.20261203.1",
+      "alchemy": "2.0.0-beta.88"
+    }
+  },
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "lint": "oxlint --config oxlint.config.ts packages apps/playground apps/showcase/src oxlint.config.ts",
-    "format": "oxfmt --check packages apps/playground apps/showcase/src oxlint.config.ts",
-    "format:fix": "oxfmt packages apps/playground apps/showcase/src oxlint.config.ts",
+    "lint": "oxlint --config oxlint.config.ts packages apps/playground apps/showcase/src infra oxlint.config.ts",
+    "format": "oxfmt --check packages apps/playground apps/showcase/src infra oxlint.config.ts",
+    "format:fix": "oxfmt packages apps/playground apps/showcase/src infra oxlint.config.ts",
     "test": "vitest run --config apps/playground/vitest.config.ts",
     "build": "vite build apps/playground",
     "dev": "vite apps/playground",
@@ -20,7 +29,7 @@
     "knobs:mutants": "moon run effect-knobs:mutants",
     "knobs:pack-check": "bun packages/effect-knobs/pack-check.ts",
     "dead-code": "fallow dead-code",
-    "check": "moon run root:typecheck root:lint root:format root:dead-code :test playground:gpu showcase:build effect-knobs:pack-check",
+    "check": "moon run root:typecheck root:lint root:format root:dead-code root:deploy-gate :test playground:gpu showcase:build effect-knobs:pack-check app-infra:typecheck showcase-infra:typecheck",
     "preview": "vite preview apps/playground",
     "showcase": "bun run --cwd apps/showcase dev",
     "showcase:build": "bun run --cwd apps/showcase build"

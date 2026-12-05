@@ -1,0 +1,70 @@
+# Cloudflare hosting
+
+Two Alchemy stacks deploy the two sites as assets-only Cloudflare Workers. The decision is
+in [ADR 0010](../docs/adr/0010-cloudflare-hosting.md), and the full plan, with the headers
+and the reasons for each setting, is in
+[docs/plans/2026-12-05-cloudflare-alchemy-deploy.md](../docs/plans/2026-12-05-cloudflare-alchemy-deploy.md).
+
+| Folder     | Package                 | Stack            | Site                                       | Production                          |
+| ---------- | ----------------------- | ---------------- | ------------------------------------------ | ----------------------------------- |
+| `mleko`    | `@mleko/app-infra`      | `mleko`          | `apps/playground`, built by `Website.Vite` | <https://mleko.opsydyn.xyz/>        |
+| `showcase` | `@mleko/showcase-infra` | `mleko-showcase` | `apps/showcase`, built by `Website.Astro`  | <https://effect-knobs.opsydyn.xyz/> |
+
+Every other stage answers only at its workers.dev address.
+
+## Versions
+
+Every Alchemy package comes from the root's `infra` catalog, pinned at `2.0.0-beta.88`, so
+both stacks upgrade together. Effect is the workspace's own 4.2.0. Both stacks keep their
+state in `mleko-state-store`, a store of their own, separate from the account's default
+store that fold-kit-experiments uses. Read an Alchemy release's notes before moving the
+catalog: a new release can upgrade the store, and an older CLI may then lose its encryption
+key.
+
+## Credentials
+
+Local deploys use the `tech-radar` Alchemy profile, which reaches the same Cloudflare account
+as fold-kit-experiments; the package scripts pass `--profile tech-radar`. Neither site has
+runtime secrets. Never paste a token into a chat, a command line or a commit.
+
+## Use
+
+From `infra/mleko` or `infra/showcase`:
+
+```sh
+bun run plan                  # what a deploy would change, for your live_$USER stage
+bun run deploy                # deploy your live_$USER stage, on workers.dev
+bun run plan --stage prod     # what a production deploy would change
+bun run deploy --stage prod   # the production gate, then production
+bun run destroy               # remove your stage
+```
+
+Read every plan before deploying. Never pass `--adopt` to take over resources this stack did
+not create.
+
+## The production gate
+
+`bun run deploy` runs [`deploy.ts`](deploy.ts). For the `prod` stage it refuses unless the
+checkout has no uncommitted or untracked files, `main` is checked out, and `bun run check`
+passes. It always hands Alchemy the stage it checked as `--stage`, so `ALCHEMY_STAGE` in the
+shell, a `.env` file or `--env-file` cannot move a deploy past the gate. Running
+`alchemy deploy` directly skips the gate: don't, for production.
+
+The gate reads the whole checkout. Another session's uncommitted work blocks a production
+deploy too, since the build reads `packages/` and `verification/`.
+
+## After a deploy
+
+Check both sites by hand:
+
+- `curl -sI` the pages and assets for the headers in each app's `public/_headers`.
+- Open Mleko in Chrome. Check WebGPU, audio, the line-in, and that the browser console has no
+  errors.
+- Open the showcase's deck page (Web MIDI) and a path that doesn't exist (the 404 page).
+
+Then run the GPU suite against what Alchemy built, since that build adds Alchemy's Vite
+plugin to the one `playground:gpu` tests:
+
+```sh
+MLEKO_URL=<the deployed url> bunx playwright test --config apps/playground/playwright.config.ts
+```

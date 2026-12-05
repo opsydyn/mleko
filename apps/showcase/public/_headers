@@ -1,0 +1,8 @@
+# Cloudflare applies this file to the deployed site (infra/showcase). The deck page's Web MIDI
+# needs only HTTPS, so there is no Permissions-Policy to narrow it. Astro names everything
+# under /_astro/ by its content hash.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
