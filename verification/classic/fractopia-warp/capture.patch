@@ -1,11 +1,13 @@
 --- a/src/libprojectM/MilkdropPreset/MilkdropShader.cpp
 +++ b/src/libprojectM/MilkdropPreset/MilkdropShader.cpp
-@@ -650,3 +650,16 @@
+@@ -650,3 +650,18 @@
      {
 -        m_shader.CompileProgram(MilkdropStaticShaders::Get()->GetPresetWarpVertexShader(), generator.GetResult());
 +        std::string source = generator.GetResult();
 +            if (std::getenv("WIDMO_FRACTOPIA_CAPTURE"))
 +            {
++                const char* frame = std::getenv("WIDMO_FRACTOPIA_FRAME");
++                auto frameIndex = std::to_string(frame ? std::atoi(frame) - 1 : 2);
 +                auto insertAfter = [&](const std::string& instruction, const std::string& probe) {
 +                    auto position = source.find(instruction);
 +                    if (position == std::string::npos) std::abort();
@@ -14,7 +16,7 @@
 +                insertAfter("((ret).y = (texture(sampler_fc_main, (my_uv - floor(my_uv)))).y);", "float measuredGreen = ret.y;");
 +                insertAfter("((ret).z = (texture(sampler_fw_main, (my_uv - floor(my_uv)))).z);", "float measuredBlue = ret.z;");
 +                insertAfter("(_return_value = vec4((ret).xyz, float(1)));",
-+                            "if (_c2.z == 2.) _mv_tex_coords = vec4(_uv.xy, measuredGreen, measuredBlue);");
++                            "if (_c2.z == " + frameIndex + ".) _mv_tex_coords = vec4(_uv.xy, measuredGreen, measuredBlue);");
 +            }
 +            m_shader.CompileProgram(MilkdropStaticShaders::Get()->GetPresetWarpVertexShader(), source.c_str());
      }
@@ -34,10 +36,11 @@
 +#include <cstdio>
 +#include <cstdlib>
 
-@@ -394,2 +396,42 @@
+@@ -394,2 +396,43 @@
 
 +    const char* directory = std::getenv("WIDMO_FRACTOPIA_CAPTURE");
-+    if (directory && *perFrameContext.frame == 2)
++    const char* captureFrame = std::getenv("WIDMO_FRACTOPIA_FRAME");
++    if (directory && *perFrameContext.frame == (captureFrame ? std::atoi(captureFrame) - 1 : 2))
 +    {
 +        auto save = [&](const char* name, const void* data, size_t length) {
 +            auto path = std::string(directory) + "/" + name;

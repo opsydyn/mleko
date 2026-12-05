@@ -1,0 +1,662 @@
+{
+  "original": "Milkdrop-Original/Stahlregen & AdamFx + Eo.S + Flexi + Geiss + Phat + Rovastar + Zylot - Fractopia Kaleidoscope.milk",
+  "presetSha256": "76a454e99b655956cfb7e02d445298663c2dba0d871afd935b13049d00ca9443",
+  "frame": 4,
+  "width": 640,
+  "height": 400,
+  "inputs": {
+    "history": {
+      "width": 640,
+      "height": 400,
+      "sha256": "dc1fe5b33f9e304ca867bd14f0cafad5a8912f74858c47c1861b738752172e67"
+    },
+    "blur2": {
+      "width": 80,
+      "height": 52,
+      "sha256": "80b6ef509354d73e308e64ee80093683c76139f2c88003670519105b3840f028"
+    },
+    "blur3": {
+      "width": 32,
+      "height": 28,
+      "sha256": "cc50994570300947103aa53fde09be661cb11342e06b7b4249d3f86d1b3ce6a7"
+    }
+  },
+  "warpSha256": "15c347386719f4ef4974d77e134b8d45f8e59fc65dddcfe9c5ebd6f81b731046",
+  "uvAndSamplesSha256": "23a0c21fad5766f183a83fcc27ac0180cd47e94fefd3ca444cd5d6c82d191393",
+  "finalBlueSha256": "bf4ed0d469ca4998449d343d1ac79736ab6d93e1c1b4588ccd97e4bb7911f2c6",
+  "coordinates": "pixel positions use top-left display origin (row = 399 - attachment row); hashes use WebGPU warp attachment row order",
+  "nativeCapture": {
+    "frameSelector": "WIDMO_FRACTOPIA_FRAME=4 with the frame-3 capture patch",
+    "finalBlueProbe": "probe.patch with WIDMO_PROBE_OUTPUT='vec4(ret.z, measuredBlue, 0., 0.)' and no inserted probes",
+    "warpUnchangedByProbes": true
+  },
+  "statement": {
+    "hlsl": "ret.z += 0.03-GetBlur3(uv-floor(uv)).x - tex2D( sampler_main, my_uv - floor(my_uv)).y*0.05;",
+    "precededBy": "ret.z *= 0.95;"
+  },
+  "previous": {
+    "warpSha256": "82385be89f38eaaab46163d8e357a6b3d19824efe145f4610bed79cefc4ef941",
+    "differentRgbaPixels": 20,
+    "rgbaChange": "blue +1 at all 20",
+    "differentFinalBlue": 35004,
+    "finalBlueUlpDelta": {
+      "-1": 24545,
+      "+1": 8737,
+      "-2": 1193,
+      "-3": 138,
+      "+2": 79,
+      "other": 312
+    },
+    "finalBlueSha256": "df7fb0318e716f17c6f162bccb72f5cc3973204b5181aed064fcc403f65826fa"
+  },
+  "corrected": {
+    "differentRgbaPixels": 0,
+    "differentFinalBlue": 0,
+    "differentUvOrMainSamples": 0
+  },
+  "pixels": [
+    {
+      "x": 570,
+      "y": 259,
+      "native": {
+        "rgba": [
+          0,
+          0,
+          23,
+          255
+        ],
+        "blue": 0.09215685725212097
+      },
+      "previous": {
+        "rgba": [
+          0,
+          0,
+          24,
+          255
+        ],
+        "blue": 0.09215686470270157
+      }
+    },
+    {
+      "x": 568,
+      "y": 258,
+      "native": {
+        "rgba": [
+          0,
+          0,
+          23,
+          255
+        ],
+        "blue": 0.09215685725212097
+      },
+      "previous": {
+        "rgba": [
+          0,
+          0,
+          24,
+          255
+        ],
+        "blue": 0.09215686470270157
+      }
+    },
+    {
+      "x": 573,
+      "y": 258,
+      "native": {
+        "rgba": [
+          0,
+          0,
+          22,
+          255
+        ],
+        "blue": 0.0882352888584137
+      },
+      "previous": {
+        "rgba": [
+          0,
+          0,
+          23,
+          255
+        ],
+        "blue": 0.0882352963089943
+      }
+    },
+    {
+      "x": 569,
+      "y": 256,
+      "native": {
+        "rgba": [
+          0,
+          0,
+          22,
+          255
+        ],
+        "blue": 0.0882352888584137
+      },
+      "previous": {
+        "rgba": [
+          0,
+          0,
+          23,
+          255
+        ],
+        "blue": 0.0882352963089943
+      }
+    },
+    {
+      "x": 568,
+      "y": 253,
+      "native": {
+        "rgba": [
+          0,
+          0,
+          21,
+          255
+        ],
+        "blue": 0.08431372046470642
+      },
+      "previous": {
+        "rgba": [
+          0,
+          0,
+          22,
+          255
+        ],
+        "blue": 0.08431372791528702
+      }
+    },
+    {
+      "x": 569,
+      "y": 251,
+      "native": {
+        "rgba": [
+          0,
+          0,
+          20,
+          255
+        ],
+        "blue": 0.08039215207099915
+      },
+      "previous": {
+        "rgba": [
+          0,
+          0,
+          21,
+          255
+        ],
+        "blue": 0.08039215952157974
+      }
+    },
+    {
+      "x": 16,
+      "y": 241,
+      "native": {
+        "rgba": [
+          0,
+          0,
+          20,
+          255
+        ],
+        "blue": 0.08039215207099915
+      },
+      "previous": {
+        "rgba": [
+          0,
+          0,
+          21,
+          255
+        ],
+        "blue": 0.08039215952157974
+      }
+    },
+    {
+      "x": 14,
+      "y": 240,
+      "native": {
+        "rgba": [
+          0,
+          0,
+          21,
+          255
+        ],
+        "blue": 0.08431372046470642
+      },
+      "previous": {
+        "rgba": [
+          0,
+          0,
+          22,
+          255
+        ],
+        "blue": 0.08431372791528702
+      }
+    },
+    {
+      "x": 15,
+      "y": 238,
+      "native": {
+        "rgba": [
+          0,
+          0,
+          22,
+          255
+        ],
+        "blue": 0.0882352888584137
+      },
+      "previous": {
+        "rgba": [
+          0,
+          0,
+          23,
+          255
+        ],
+        "blue": 0.0882352963089943
+      }
+    },
+    {
+      "x": 99,
+      "y": 197,
+      "native": {
+        "rgba": [
+          0,
+          0,
+          20,
+          255
+        ],
+        "blue": 0.08039215207099915
+      },
+      "previous": {
+        "rgba": [
+          0,
+          0,
+          21,
+          255
+        ],
+        "blue": 0.08039215952157974
+      }
+    },
+    {
+      "x": 106,
+      "y": 188,
+      "native": {
+        "rgba": [
+          0,
+          0,
+          22,
+          255
+        ],
+        "blue": 0.0882352888584137
+      },
+      "previous": {
+        "rgba": [
+          0,
+          0,
+          23,
+          255
+        ],
+        "blue": 0.0882352963089943
+      }
+    },
+    {
+      "x": 475,
+      "y": 164,
+      "native": {
+        "rgba": [
+          0,
+          0,
+          20,
+          255
+        ],
+        "blue": 0.08039215207099915
+      },
+      "previous": {
+        "rgba": [
+          0,
+          0,
+          21,
+          255
+        ],
+        "blue": 0.08039215952157974
+      }
+    },
+    {
+      "x": 473,
+      "y": 161,
+      "native": {
+        "rgba": [
+          0,
+          0,
+          20,
+          255
+        ],
+        "blue": 0.08039215207099915
+      },
+      "previous": {
+        "rgba": [
+          0,
+          0,
+          21,
+          255
+        ],
+        "blue": 0.08039215952157974
+      }
+    },
+    {
+      "x": 191,
+      "y": 86,
+      "native": {
+        "rgba": [
+          0,
+          0,
+          22,
+          255
+        ],
+        "blue": 0.0882352888584137
+      },
+      "previous": {
+        "rgba": [
+          0,
+          0,
+          23,
+          255
+        ],
+        "blue": 0.0882352963089943
+      }
+    },
+    {
+      "x": 425,
+      "y": 52,
+      "native": {
+        "rgba": [
+          0,
+          0,
+          23,
+          255
+        ],
+        "blue": 0.09215685725212097
+      },
+      "previous": {
+        "rgba": [
+          0,
+          0,
+          24,
+          255
+        ],
+        "blue": 0.09215686470270157
+      }
+    },
+    {
+      "x": 3,
+      "y": 36,
+      "native": {
+        "rgba": [
+          0,
+          0,
+          23,
+          255
+        ],
+        "blue": 0.09215685725212097
+      },
+      "previous": {
+        "rgba": [
+          0,
+          0,
+          24,
+          255
+        ],
+        "blue": 0.09215686470270157
+      }
+    },
+    {
+      "x": 223,
+      "y": 13,
+      "native": {
+        "rgba": [
+          0,
+          0,
+          21,
+          255
+        ],
+        "blue": 0.08431372046470642
+      },
+      "previous": {
+        "rgba": [
+          0,
+          0,
+          22,
+          255
+        ],
+        "blue": 0.08431372791528702
+      }
+    },
+    {
+      "x": 224,
+      "y": 10,
+      "native": {
+        "rgba": [
+          0,
+          0,
+          21,
+          255
+        ],
+        "blue": 0.08431372046470642
+      },
+      "previous": {
+        "rgba": [
+          0,
+          0,
+          22,
+          255
+        ],
+        "blue": 0.08431372791528702
+      }
+    },
+    {
+      "x": 225,
+      "y": 7,
+      "native": {
+        "rgba": [
+          0,
+          0,
+          21,
+          255
+        ],
+        "blue": 0.08431372046470642
+      },
+      "previous": {
+        "rgba": [
+          0,
+          0,
+          22,
+          255
+        ],
+        "blue": 0.08431372791528702
+      }
+    },
+    {
+      "x": 226,
+      "y": 4,
+      "native": {
+        "rgba": [
+          0,
+          0,
+          21,
+          255
+        ],
+        "blue": 0.08431372046470642
+      },
+      "previous": {
+        "rgba": [
+          0,
+          0,
+          22,
+          255
+        ],
+        "blue": 0.08431372791528702
+      }
+    }
+  ],
+  "precedingValues": {
+    "note": "each observed in its own native capture; zero differing fragments of 256,000",
+    "blueMainSample": 0,
+    "blur3AtDisplacedUvZ": 0,
+    "blur3AtUvX": 0,
+    "mainGreenAtDisplacedUv": 0,
+    "afterTimes0_13Step": 0,
+    "afterTimes0_95Step": 0
+  },
+  "observationEffect": {
+    "note": "observing intermediates changes native contraction; the final-only capture is the reference",
+    "finalOnlyVsInputProbes": 97,
+    "finalOnlyVsStageProbes": 34908
+  },
+  "models": {
+    "note": "float32 models of the final statement from the measured inputs, scored at 256,000 fragments against the final-only native capture and native RGBA8",
+    "nativeMatch": {
+      "model": "fma(b1, 0.95, 0.03) - fma(mainGreen, 0.05, blur3X), with b1 = fma(blue - blur3Z, 0.13, blue)",
+      "floats": 256000,
+      "bytes": 256000
+    },
+    "previousWidmo": {
+      "model": "fma(b1, 0.95, fma(-mainGreen, 0.05, 0.03 - blur3X))",
+      "widmoFloats": 256000,
+      "nativeFloats": 220999,
+      "nativeBytes": 255980
+    },
+    "closestAlternative": {
+      "model": "fma(b1, 0.95, 0.03) - (blur3X + round(mainGreen * 0.05))",
+      "floats": 255903,
+      "bytes": 256000
+    }
+  },
+  "controls": {
+    "greenLine": {
+      "hlsl": "ret.y += 0.006-GetBlur3(uv-floor(uv)).x*5;",
+      "nativeModel": "g1 + fma(-blur3X, 5, 0.006)",
+      "floats": 256000,
+      "note": "one subtraction keeps its source grouping"
+    },
+    "interpolatedOperands": {
+      "presets": [
+        "controls/interpolated-a.milk",
+        "controls/interpolated-b.milk"
+      ],
+      "frame": 1,
+      "sampledFragments": "4000 per line (2000 for the three-subtraction line)",
+      "nativeModels": {
+        "v*=0.95; v+=0.03-y-p*0.05": "(fma(x,0.95,0.03-y)) - round(p*0.05)",
+        "v=x+q; v+=0.03-y-p*0.05": "best 3329/4000; no exact float model among enumerated groupings",
+        "v*=0.95; v+=0.03-y*0.05": "fma(x,0.95,0.03) - round(y*0.05)",
+        "v*=0.95; v+=0.03-y-p": "fma(x,0.95,0.03-(y+p))",
+        "v*=0.95; v+=q-y-p*0.05": "fma(x,0.95,q-y) - round(p*0.05)",
+        "v*=0.95; v+=0.03-y*0.05-p": "fma(x,0.95,0.03-p) - round(y*0.05)",
+        "v*=0.95; v+=0.03-y-p*0.05-q": "fma(x,0.95,0.03-(y+q)) - round(p*0.05)",
+        "v=v+0.03-y-p*0.05": "(fma(x,0.95,0.03-y)) - round(p*0.05)"
+      },
+      "note": "operands from interpolated coordinates group differently, so the production rule requires both subtracted terms to read textures"
+    },
+    "sampledReplicas": {
+      "note": "probe-only lines appended to the original warp body; history, blur and warp output unchanged at frame 4",
+      "lines": {
+        "e1": "float e1=tex2D(sampler_fw_main,uv_orig).z; e1+=(e1-GetBlur3(uv_orig).z)*0.13; e1*=0.95; e1+=0.03-GetBlur3(uv).x-tex2D(sampler_main,uv).y*0.05;",
+        "e2": "float e2=tex2D(sampler_fw_main,uv_orig).z; e2+=(e2-GetBlur3(uv_orig).z)*0.13; e2*=0.95; e2+=0.03-uv.y-uv_orig.x*0.05;",
+        "e3": "float e3=uv.x; e3*=0.95; e3+=0.03-GetBlur3(uv).x-tex2D(sampler_main,uv).y*0.05;",
+        "e4": "float e4=tex2D(sampler_fw_main,uv_orig).z; e4*=0.95; e4+=0.03-GetBlur3(uv).x-tex2D(sampler_main,uv).y*0.05;"
+      },
+      "differingFloats": {
+        "e1": {
+          "previous": 54557,
+          "corrected": 946
+        },
+        "e2": {
+          "previous": 60102,
+          "corrected": 60102,
+          "rule": "not applied"
+        },
+        "e3": {
+          "previous": 58250,
+          "corrected": 139
+        },
+        "e4": {
+          "previous": 23923,
+          "corrected": 482
+        }
+      },
+      "e3Residual": {
+        "nativeModel": "fma(x,0.95,0.03) - (X + round(Y*0.05))",
+        "nativeFloats": 256000,
+        "widmoModel": "fma(x,0.95,0.03) - fma(Y,0.05,X)",
+        "widmoFloats": 256000,
+        "explainedByInnerContraction": 139,
+        "note": "the replicas share one Y*0.05 product across three lines; projectM then leaves it unfused"
+      }
+    }
+  },
+  "heldInputSweep": {
+    "note": "projectM history and blur supplied at each frame; blur is zero at frame 1 because projectM has not allocated it",
+    "frames": [
+      {
+        "frame": 1,
+        "differentRgbaPixels": 0,
+        "differentUvOrMainSampleFloats": 0
+      },
+      {
+        "frame": 2,
+        "differentRgbaPixels": 0,
+        "differentUvOrMainSampleFloats": 0
+      },
+      {
+        "frame": 3,
+        "differentRgbaPixels": 0,
+        "differentUvOrMainSampleFloats": 0
+      },
+      {
+        "frame": 4,
+        "differentRgbaPixels": 0,
+        "differentUvOrMainSampleFloats": 0
+      },
+      {
+        "frame": 5,
+        "differentRgbaPixels": 0,
+        "differentUvOrMainSampleFloats": 0
+      },
+      {
+        "frame": 6,
+        "differentRgbaPixels": 0,
+        "differentUvOrMainSampleFloats": 0
+      },
+      {
+        "frame": 7,
+        "differentRgbaPixels": 0,
+        "differentUvOrMainSampleFloats": 0
+      },
+      {
+        "frame": 8,
+        "differentRgbaPixels": 0,
+        "differentUvOrMainSampleFloats": 0
+      },
+      {
+        "frame": 9,
+        "differentRgbaPixels": 0,
+        "differentUvOrMainSampleFloats": 0
+      },
+      {
+        "frame": 10,
+        "differentRgbaPixels": 0,
+        "differentUvOrMainSampleFloats": 0
+      },
+      {
+        "frame": 11,
+        "differentRgbaPixels": 0,
+        "differentUvOrMainSampleFloats": 0
+      },
+      {
+        "frame": 12,
+        "differentRgbaPixels": 0,
+        "differentUvOrMainSampleFloats": 1
+      }
+    ],
+    "frame12": "one fragment differs in the blue main-texture sample; no RGBA8 byte differs"
+  },
+  "literalPrecision": "projectM's GLSL generator printed the literal 4194304. as float(4.1943e+06); the regression fixture therefore scales by 524288. and 8."
+}

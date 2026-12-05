@@ -1,6 +1,8 @@
 # Original MilkDrop preset compatibility
 
-**Current corpus.** *Fractopia Kaleidoscope* now matches the native warp byte for byte through frame 3. Replaying all 541 renderable originals at five checkpoints gained 5 passes and lost 0. Across 552 originals, 511 match, 30 diverge visually and eleven fail original-byte import. [Rotation trace and replay](fractopia-warp/RESULTS.md) · [Current ledger](fractopia-warp/corpus.json)
+**Current corpus.** *Fractopia Kaleidoscope* now matches the native warp byte for byte at frame 4, with projectM’s history and blur held fixed. projectM regroups a literal less two sampled terms, and the translator now does the same. Replaying the 22 originals whose shader code changed at five checkpoints gained 0 passes and lost 0. Across 552 originals, 511 match, 30 diverge visually and eleven fail original-byte import. [Frame-4 trace and replay](fractopia-frame4/RESULTS.md) · [Current ledger](fractopia-frame4/corpus.json)
+
+**Warp rotation.** *Fractopia Kaleidoscope* now matches the native warp byte for byte through frame 3. Replaying all 541 renderable originals at five checkpoints gained 5 passes and lost 0. Across 552 originals, 511 match, 30 diverge visually and eleven fail original-byte import. [Rotation trace and replay](fractopia-warp/RESULTS.md) · [Rotation ledger](fractopia-warp/corpus.json)
 
 **Deep blur.** *predator-prey-spirals* and *smashing fractals* now match projectM at all five checkpoints. *Fractopia Kaleidoscope* retains all five. Correcting horizontal accumulation at blur levels 2 and 3 and viewport coordinate precision gained two checkpoint passes across 309 replayed originals, with zero losses. Of 552 originals, 509 match, 32 diverge visually and 11 fail original-byte import. [Blur trace and replay](deep-blur/RESULTS.md) · [Deep blur ledger](deep-blur/corpus.json)
 

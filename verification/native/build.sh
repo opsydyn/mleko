@@ -13,6 +13,9 @@ if [ "${WIDMO_GAMMA_PROBE:-0}" = 1 ]; then
 fi
 if [ "${WIDMO_FRACTOPIA_PROBE:-0}" = 1 ]; then
     patch -d "$src" -p1 < verification/classic/fractopia-warp/capture.patch
+    if [ "${WIDMO_EXPRESSION_PROBE:-0}" = 1 ]; then
+        patch -d "$src" -p1 < verification/classic/fractopia-frame4/probe.patch
+    fi
 fi
 if [ "${WIDMO_BLUR_PROBE:-0}" = 1 ]; then
     patch -d "$src" -p1 < verification/classic/deep-blur/capture.patch

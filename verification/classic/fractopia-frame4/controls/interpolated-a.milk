@@ -1,0 +1,14 @@
+MILKDROP_PRESET_VERSION=201
+PSVERSION_WARP=2
+PSVERSION_COMP=2
+[preset00]
+fWaveAlpha=0
+warp_1=`shader_body {
+warp_2=`float x=uv.x; float y=uv.y; float p=uv_orig.x; float q=uv_orig.y;
+warp_3=`float e1=x; e1*=0.95; e1+=0.03-y-p*0.05;
+warp_4=`float e2=x+q; e2+=0.03-y-p*0.05;
+warp_5=`float e3=x; e3*=0.95; e3+=0.03-y*0.05;
+warp_6=`float e4=x; e4*=0.95; e4+=0.03-y-p;
+warp_7=`ret=tex2D(sampler_fc_main,uv).xyz+tex2D(sampler_fw_main,uv).xyz+GetBlur2(uv)*.01+GetBlur3(uv)*.01+tex2D(sampler_main,uv).xyz*.01;
+warp_8=`}
+comp_1=`shader_body {ret=GetPixel(uv);}

@@ -448,6 +448,31 @@ function compileShader(source: string, stage: "warp" | "comp") {
       );
       continue;
     }
+    // projectM computes `v += c - s - t` as (v + c) - (s + t) when s and t read textures.
+    // Metal keeps the source order unless both groups are observed.
+    const difference = value.difference;
+    if (
+      op[1] === "+=" &&
+      width === 1 &&
+      value.width === 1 &&
+      !integer &&
+      difference?.terms.length === 2 &&
+      difference.terms.every((term) => term.sampled && term.width === 1)
+    ) {
+      const lane = prefix + (mask ? "." + mask : "");
+      const subtracted = difference.terms.map((term) => term.code).join(" + ");
+      output.push(
+        lane +
+          " = roundedScalar(" +
+          lane +
+          " + " +
+          difference.constant +
+          ") - roundedScalar(" +
+          subtracted +
+          ");",
+      );
+      continue;
+    }
     let rhs = truncate(value, width);
     // projectM rounds a scaled vector offset before it enters the UV accumulator.
     if (

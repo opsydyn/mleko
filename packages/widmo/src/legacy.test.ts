@@ -1175,6 +1175,26 @@ it("rounds a vector product before accumulating it into texture coordinates", ()
   );
 });
 
+it("regroups a constant less two sampled terms as projectM does", () => {
+  const lower = (statement: string) =>
+    translateShader("shader_body {ret.z=GetPixel(uv).z*0.95;" + statement + "}", "warp").body;
+  const sampled = "GetBlur3(uv-floor(uv)).x-tex2D(sampler_main,uv).y*0.05";
+  expect(lower("ret.z+=0.03-" + sampled + ";")).toContain(
+    "m_ret.z = roundedScalar(m_ret.z + 0.03) - roundedScalar(sampleBlur3 ( m_uv - floor ( m_uv ) ) . x + sampleMain ( m_uv ) . y * 0.05);",
+  );
+  // projectM keeps the measured order for one subtraction and for interpolated operands.
+  for (const kept of [
+    "ret.z+=0.006-GetBlur3(uv).x*5;",
+    "ret.z+=0.03-uv.y-uv_orig.x*0.05;",
+    "ret.z+=0.03-uv.y-tex2D(sampler_main,uv).y*0.05;",
+    "ret.z+=uv.x-" + sampled + ";",
+    "ret.z=0.03-" + sampled + ";",
+    "ret.z+=0.03-" + sampled + "-GetBlur2(uv).y;",
+    "ret+=0.03-GetBlur3(uv)-tex2D(sampler_main,uv)*0.05;",
+  ])
+    expect(lower(kept)).not.toContain("roundedScalar");
+});
+
 it("rounds both parts of the measured warp coordinate accumulation", () => {
   const body = translateShader(
     "shader_body {uv.y+=abs(float3(uv,0)*.01)+bass_att*.01;ret=GetPixel(uv*.95+GetBlur1(uv)*.1);}",

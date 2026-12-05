@@ -191,3 +191,7 @@ Supply the two motion-vector endpoints in screen pixels as a flat vertex output.
 ### Warp rotation and translation precision
 
 Store the evaluated rotation angle in the vertex buffer. Evaluate sine and cosine in the GPU vertex shader, round the translation plus one half, then subtract it from the rotation center. Accumulate the cosine and signed sine contributions in that order before applying inverse aspect and the half-texel bias. The linked native draw and its texture samples determine the rounding boundaries. [Fractopia controls and corpus replay](../../verification/classic/fractopia-warp/RESULTS.md)
+
+### Literal less two sampled terms
+
+projectM computes the scalar compound sum `v += c - s - t` as `(v + c) - (s + t)` when `c` is a numeric literal and both `s` and `t` read textures. Emit that grouping and observe both parenthesized results with `roundedScalar`, because Metal otherwise keeps the source order. Leave one subtraction, interpolated operands, vector destinations and plain assignment in source order. Native captures with interpolated coordinates grouped those operands differently. [Fractopia frame-4 trace and corpus replay](../../verification/classic/fractopia-frame4/RESULTS.md)

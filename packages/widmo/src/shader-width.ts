@@ -9,6 +9,11 @@ interface Value {
   readonly groupedConstructor?: boolean;
   readonly operation?: string;
   readonly vectorScalarSum?: readonly [string, string] | undefined;
+  /** True when the value reads a texture, directly or through its operands. */
+  readonly sampled?: boolean | undefined;
+  readonly literal?: boolean | undefined;
+  /** A numeric literal less one or two terms, e.g. `0.03 - a - b * 0.05`. */
+  readonly difference?: { readonly constant: string; readonly terms: readonly Value[] } | undefined;
 }
 
 export function truncate(value: Value, width: number): string {
@@ -53,6 +58,7 @@ export function resolveExpression(
     }
     close();
     enclosingCall = outer;
+    const sampled = name.startsWith("sample") || args.some((a) => a.sampled);
     if (name === "i32") {
       if (args.length !== 1 || args[0]!.width !== 1)
         throw new Error("Expected scalar integer cast");
@@ -83,13 +89,13 @@ export function resolveExpression(
         !((a.width === 2 && b.matrix) || (a.matrix && b.width === 2))
       )
         throw new Error("Unsupported shader matrix product");
-      return { code: "((" + a.code + ") * (" + b.code + "))", width: 2 };
+      return { code: "((" + a.code + ") * (" + b.code + "))", width: 2, sampled };
     }
     if (args.some((a) => a.matrix)) throw new Error("Unsupported matrix argument");
     if ((name === "sign" || name === "log") && args.length !== 1)
       throw new Error(name + " expects one shader argument");
     if (name === "normalize" && args.length === 1 && args[0]!.width === 1)
-      return { code: "select(-1.0,1.0," + args[0]!.code + " >= 0.0)", width: 1 };
+      return { code: "select(-1.0,1.0," + args[0]!.code + " >= 0.0)", width: 1, sampled };
     if (name === "tan" && args.length !== 1)
       throw new Error("tan expects one scalar or vector argument");
     if (name === "lum") {
@@ -100,7 +106,7 @@ export function resolveExpression(
       if (input.width === 1) color = "vec3f(" + color + ")";
       if (input.width === 2) color = "vec3f(" + color + ",0.)";
       const weights = input.width === 4 ? "vec4f(0.32,0.49,0.29,0.)" : "vec3f(0.32,0.49,0.29)";
-      return { code: "dot(" + color + "," + weights + ")", width: 1 };
+      return { code: "dot(" + color + "," + weights + ")", width: 1, sampled };
     }
     if (name === "clamp" && args.length !== 3)
       throw new Error("clamp expects three shader arguments");
@@ -139,15 +145,19 @@ export function resolveExpression(
         throw new Error("Unexpected shader argument count for " + name);
       const fn = name === "rsqrt" ? "inverseSqrt" : name;
       values[0] = "abs(" + values[0] + ")";
-      return { code: fn + "(" + values.join(",") + ")", width };
+      return { code: fn + "(" + values.join(",") + ")", width, sampled };
     }
     // Native GLSL on the reference device returns the high bound for a reversed literal pair.
     if (
       name === "clamp" &&
       Number(args[1]!.code.replaceAll(" ", "")) > Number(args[2]!.code.replaceAll(" ", ""))
     )
-      return { code: "min(max(" + values[0] + "," + values[1] + ")," + values[2] + ")", width };
-    return { code: name + " ( " + values.join(" , ") + " )", width };
+      return {
+        code: "min(max(" + values[0] + "," + values[1] + ")," + values[2] + ")",
+        width,
+        sampled,
+      };
+    return { code: name + " ( " + values.join(" , ") + " )", width, sampled };
   }
   function close() {
     if (tokens[index++] !== ")") throw new Error("Expected closing shader parenthesis");
@@ -159,7 +169,13 @@ export function resolveExpression(
     if (token === "-" || token === "+") {
       const value = operand();
       if (value.matrix && token === "-") return { ...value, code: "(-1.0 * (" + value.code + "))" };
-      return { ...value, vectorScalarSum: undefined, code: token + " " + value.code };
+      return {
+        ...value,
+        vectorScalarSum: undefined,
+        literal: undefined,
+        difference: undefined,
+        code: token + " " + value.code,
+      };
     }
     let value: Value;
     if (token === "(") {
@@ -195,9 +211,11 @@ export function resolveExpression(
       value = call(token);
     } else {
       const name = token.startsWith("m_") ? token.slice(2) : "";
+      const integer = typedIntegers && (integers.has(name) || /^\d+$/.test(token));
       value = {
         matrix: matrices.has(name),
-        integer: typedIntegers && (integers.has(name) || /^\d+$/.test(token)),
+        integer,
+        literal: !integer && /^(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(token),
         code: typedIntegers && /^\d+$/.test(token) ? "i32(" + token + ")" : token,
         width: variables.get(name) ?? uniformWidths.get(name) ?? 1,
       };
@@ -214,7 +232,7 @@ export function resolveExpression(
           tokens[index + 2] !== "]"
         )
           throw new Error("Invalid constant vector index");
-        value = { code: value.code + "." + "xyzw"[Number(lane)], width: 1 };
+        value = { code: value.code + "." + "xyzw"[Number(lane)], width: 1, sampled: value.sampled };
         index += 3;
         continue;
       }
@@ -228,9 +246,10 @@ export function resolveExpression(
           value = {
             code: "vec" + mask.length + "f(" + truncate(value, 1) + ")",
             width: mask.length,
+            sampled: value.sampled,
           };
       } else {
-        value = { code: value.code + " . " + mask, width: mask.length };
+        value = { code: value.code + " . " + mask, width: mask.length, sampled: value.sampled };
       }
       index += 2;
     }
@@ -266,13 +285,14 @@ export function resolveExpression(
           ? Math.max(left.width, right.width)
           : Math.min(left.width, right.width);
       const integer = Boolean(left.integer && right.integer);
+      const sampled = left.sampled || right.sampled;
       let a = integer ? left.code : truncate(left, width);
       let b = integer ? right.code : truncate(right, width);
       // projectM emits scalar integer remainder after parsing sums on either side.
       if (op === "%" && width === 1) {
         const dividend = left.integer ? left.code : "i32(" + a + ")";
         const divisor = right.integer ? right.code : "i32(" + b + ")";
-        left = { code: "((" + dividend + ") % (" + divisor + "))", width, integer: true };
+        left = { code: "((" + dividend + ") % (" + divisor + "))", width, integer: true, sampled };
         continue;
       }
       if (comparison && width > 1) {
@@ -309,13 +329,23 @@ export function resolveExpression(
         a = "tangentProduct" + Math.min(left.width, width) + "(" + a + ")";
       }
       const code = a + " " + op + " " + b;
+      // Keep a scalar literal less at most two terms for compound sums (see milk-shader).
+      const term = { ...right, code: b };
+      const difference =
+        op !== "-" || width !== 1 || integer
+          ? undefined
+          : left.literal
+            ? { constant: a, terms: [term] }
+            : left.difference?.terms.length === 1
+              ? { constant: left.difference.constant, terms: [...left.difference.terms, term] }
+              : undefined;
       if (comparison) {
         const zero = width === 1 ? "0.0" : "vec" + width + "f(0.0)";
         const one = width === 1 ? "1.0" : "vec" + width + "f(1.0)";
-        left = { code: "select(" + zero + "," + one + "," + code + ")", width };
+        left = { code: "select(" + zero + "," + one + "," + code + ")", width, sampled };
       } else if (op === "+" && left.width > 1 && right.width === 1 && right.operation === "*") {
-        left = { code, width, operation: op, vectorScalarSum: [truncate(left, 1), b] };
-      } else left = { code, width, integer, operation: op };
+        left = { code, width, operation: op, vectorScalarSum: [truncate(left, 1), b], sampled };
+      } else left = { code, width, integer, operation: op, sampled, difference };
     }
     return regrouped ? { ...left, code: "( " + left.code + " )" } : left;
   }

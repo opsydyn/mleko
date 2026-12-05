@@ -1,0 +1,178 @@
+[
+  {
+    "name": "Milkdrop-Original/Eo.S. + Geiss - glowsticks v2 03 music shifter edit b (water mix).milk",
+    "sha256": "9e5fb119104936bbbd240cae284217e31ef41d41b479e7581e17e155e257c903",
+    "reason": "emitted different shader code",
+    "previous": "matched",
+    "current": "matched",
+    "identicalMeasurements": true
+  },
+  {
+    "name": "Milkdrop-Original/Flexi - cell tissue.milk",
+    "sha256": "bc78f735a8eed4d7ac9ffc340a008018df9fc38d2df41c893cbc70051cc54b16",
+    "reason": "emitted different shader code",
+    "previous": "matched",
+    "current": "matched",
+    "identicalMeasurements": true
+  },
+  {
+    "name": "Milkdrop-Original/Flexi - intention focus.milk",
+    "sha256": "74d9ab6ec467cc0f46b6ccbf13e7f7fcbdbbcab7000fd3694d9268b89bce55f2",
+    "reason": "emitted different shader code",
+    "previous": "matched",
+    "current": "matched",
+    "identicalMeasurements": true
+  },
+  {
+    "name": "Milkdrop-Original/Flexi - mindblob 2.0 [stahlregens glass texture garden mix].milk",
+    "sha256": "6ac3f3db2b129700279700bd00f42d420b180d44fbe70038cbfb35725999848f",
+    "reason": "emitted different shader code",
+    "previous": "diverged",
+    "current": "diverged",
+    "identicalMeasurements": true
+  },
+  {
+    "name": "Milkdrop-Original/Flexi - smashing fractals [acid etching mix].milk",
+    "sha256": "1bbc9eca7d31f02df5ea8b6e6bfdc83ff83411f0d3a25240874d4447f24cb797",
+    "reason": "emitted different shader code",
+    "previous": "matched",
+    "current": "matched",
+    "identicalMeasurements": false
+  },
+  {
+    "name": "Milkdrop-Original/Geiss + Flexi + Martin - disconnected.milk",
+    "sha256": "96b6a3ea82959f13c804b894e2512c0d078b77659324ef9963e4a14fd6af5bf9",
+    "reason": "emitted different shader code",
+    "previous": "matched",
+    "current": "matched",
+    "identicalMeasurements": true
+  },
+  {
+    "name": "Milkdrop-Original/Geiss - Drop Shadow 1.milk",
+    "sha256": "b5a25866ba2f153531cca9616cebfbed9785cedf7ef26545045e6c0a5cdd23bb",
+    "reason": "emitted different shader code",
+    "previous": "matched",
+    "current": "matched",
+    "identicalMeasurements": true
+  },
+  {
+    "name": "Milkdrop-Original/Geiss - Myriad Mosaics.milk",
+    "sha256": "e766b79fef818e7eeb7bd3b3c7abc3373111d95075cc4695ed77550faeb82054",
+    "reason": "emitted different shader code",
+    "previous": "matched",
+    "current": "matched",
+    "identicalMeasurements": true
+  },
+  {
+    "name": "Milkdrop-Original/Geiss - Myriad Spirals.milk",
+    "sha256": "e32787115164464c15433db89383ff2e4e97df913e1881ecd3b8e205ff54075c",
+    "reason": "emitted different shader code",
+    "previous": "matched",
+    "current": "matched",
+    "identicalMeasurements": true
+  },
+  {
+    "name": "Milkdrop-Original/Krash + Geiss + martin - War Machine (Stahl's ultimate Mash Mix).milk",
+    "sha256": "97e776cef062c4573c28fdd0f6ed9daecdfe85d07058d229e42ad16717477757",
+    "reason": "emitted different shader code",
+    "previous": "matched",
+    "current": "matched",
+    "identicalMeasurements": true
+  },
+  {
+    "name": "Milkdrop-Original/ORB - Acid Lamp.milk",
+    "sha256": "6027ae812818b80661d9df252081ccc986fbb496879d80a7ff180859a3329919",
+    "reason": "emitted different shader code",
+    "previous": "matched",
+    "current": "matched",
+    "identicalMeasurements": true
+  },
+  {
+    "name": "Milkdrop-Original/ORB - Acid Sunrise.milk",
+    "sha256": "fe03f5085fcf8dc5ad60e6ac44cf337739c97b722c5ad9962141f53821ae003a",
+    "reason": "emitted different shader code",
+    "previous": "matched",
+    "current": "matched",
+    "identicalMeasurements": true
+  },
+  {
+    "name": "Milkdrop-Original/ORB - Dark Omen.milk",
+    "sha256": "e67593be3b02f136f434bd210a7f60f110759e99bbbdb9655d0da808ee4bfd79",
+    "reason": "emitted different shader code",
+    "previous": "matched",
+    "current": "matched",
+    "identicalMeasurements": true
+  },
+  {
+    "name": "Milkdrop-Original/ORB - Lava Lamp.milk",
+    "sha256": "9dec251cfe12771a174a48cfde8fb8e94e3a3301931f9b482917e03d19c46eb0",
+    "reason": "emitted different shader code",
+    "previous": "matched",
+    "current": "matched",
+    "identicalMeasurements": true
+  },
+  {
+    "name": "Milkdrop-Original/ORB - Magma Pool.milk",
+    "sha256": "bc1e41b0ac8d28469501974137da1ed78d8535e3652be3ab6790e3a8dfe722be",
+    "reason": "emitted different shader code",
+    "previous": "matched",
+    "current": "matched",
+    "identicalMeasurements": true
+  },
+  {
+    "name": "Milkdrop-Original/ORB - Nova Sunrise.milk",
+    "sha256": "c8461487fd20c9523ef1381b40ff54485ec63d0a6950d797dc2bc21f788b9287",
+    "reason": "emitted different shader code",
+    "previous": "matched",
+    "current": "matched",
+    "identicalMeasurements": true
+  },
+  {
+    "name": "Milkdrop-Original/ORB - Starfish.milk",
+    "sha256": "d5725b30385c1dda831646da48d47310ef09f08e54c45e2b94905726690f3c90",
+    "reason": "emitted different shader code",
+    "previous": "matched",
+    "current": "matched",
+    "identicalMeasurements": true
+  },
+  {
+    "name": "Milkdrop-Original/ORB - Temporal Rift.milk",
+    "sha256": "b5fec468d4c0ca5625fbbf4f0a621c0ce9b9558956ff25a1a02fadcdfd0c488a",
+    "reason": "emitted different shader code",
+    "previous": "matched",
+    "current": "matched",
+    "identicalMeasurements": true
+  },
+  {
+    "name": "Milkdrop-Original/Rovastar - Ritual Halostar.milk",
+    "sha256": "1038240f462d24183475c35ee155d3748e69ae72e803ebdbb01e2b7aaddb287d",
+    "reason": "emitted different shader code",
+    "previous": "matched",
+    "current": "matched",
+    "identicalMeasurements": true
+  },
+  {
+    "name": "Milkdrop-Original/Stahlregen & AdamFx + Eo.S + Flexi + Geiss + Phat + Rovastar + Zylot - Fractopia Kaleidoscope.milk",
+    "sha256": "76a454e99b655956cfb7e02d445298663c2dba0d871afd935b13049d00ca9443",
+    "reason": "emitted different shader code",
+    "previous": "matched",
+    "current": "matched",
+    "identicalMeasurements": false
+  },
+  {
+    "name": "Milkdrop-Original/Stahlregen & Flexi + Geiss - Tiger No.5 (Random texture flow).milk",
+    "sha256": "6a38918746686a2ea42f76a2f68dd4014ca809ca9036537b6a5ab23aacfa5a0f",
+    "reason": "emitted different shader code",
+    "previous": "diverged",
+    "current": "diverged",
+    "identicalMeasurements": true
+  },
+  {
+    "name": "Milkdrop-Original/flexi - moebius transformation [random texture mix].milk",
+    "sha256": "c2110da37fd0d5019785e3c47d9b962948f3ac18291a74ee2b4ed8a30cac5eeb",
+    "reason": "emitted different shader code",
+    "previous": "matched",
+    "current": "matched",
+    "identicalMeasurements": true
+  }
+]
