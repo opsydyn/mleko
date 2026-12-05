@@ -1,0 +1,290 @@
+[
+  {
+    "frame": 1,
+    "copies": 1,
+    "before": {
+      "different": 0,
+      "outliers": 0
+    },
+    "after": {
+      "different": 3,
+      "outliers": 0
+    }
+  },
+  {
+    "frame": 1,
+    "copies": 4,
+    "before": {
+      "different": 0,
+      "outliers": 0
+    },
+    "after": {
+      "different": 9,
+      "outliers": 5
+    }
+  },
+  {
+    "frame": 2,
+    "copies": 1,
+    "before": {
+      "different": 0,
+      "outliers": 0
+    },
+    "after": {
+      "different": 0,
+      "outliers": 0
+    }
+  },
+  {
+    "frame": 2,
+    "copies": 4,
+    "before": {
+      "different": 9,
+      "outliers": 5
+    },
+    "after": {
+      "different": 0,
+      "outliers": 0
+    }
+  },
+  {
+    "frame": 3,
+    "copies": 1,
+    "before": {
+      "different": 0,
+      "outliers": 0
+    },
+    "after": {
+      "different": 0,
+      "outliers": 0
+    }
+  },
+  {
+    "frame": 3,
+    "copies": 4,
+    "before": {
+      "different": 8,
+      "outliers": 1
+    },
+    "after": {
+      "different": 0,
+      "outliers": 0
+    }
+  },
+  {
+    "frame": 4,
+    "copies": 1,
+    "before": {
+      "different": 2,
+      "outliers": 0
+    },
+    "after": {
+      "different": 0,
+      "outliers": 0
+    }
+  },
+  {
+    "frame": 4,
+    "copies": 4,
+    "before": {
+      "different": 8,
+      "outliers": 1
+    },
+    "after": {
+      "different": 0,
+      "outliers": 0
+    }
+  },
+  {
+    "frame": 5,
+    "copies": 1,
+    "before": {
+      "different": 4,
+      "outliers": 1
+    },
+    "after": {
+      "different": 0,
+      "outliers": 0
+    }
+  },
+  {
+    "frame": 5,
+    "copies": 4,
+    "before": {
+      "different": 18,
+      "outliers": 4
+    },
+    "after": {
+      "different": 0,
+      "outliers": 0
+    }
+  },
+  {
+    "frame": 6,
+    "copies": 1,
+    "before": {
+      "different": 6,
+      "outliers": 0
+    },
+    "after": {
+      "different": 0,
+      "outliers": 0
+    }
+  },
+  {
+    "frame": 6,
+    "copies": 4,
+    "before": {
+      "different": 17,
+      "outliers": 2
+    },
+    "after": {
+      "different": 0,
+      "outliers": 0
+    }
+  },
+  {
+    "frame": 7,
+    "copies": 1,
+    "before": {
+      "different": 3,
+      "outliers": 1
+    },
+    "after": {
+      "different": 0,
+      "outliers": 0
+    }
+  },
+  {
+    "frame": 7,
+    "copies": 4,
+    "before": {
+      "different": 8,
+      "outliers": 1
+    },
+    "after": {
+      "different": 0,
+      "outliers": 0
+    }
+  },
+  {
+    "frame": 8,
+    "copies": 1,
+    "before": {
+      "different": 9,
+      "outliers": 2
+    },
+    "after": {
+      "different": 0,
+      "outliers": 0
+    }
+  },
+  {
+    "frame": 8,
+    "copies": 4,
+    "before": {
+      "different": 6,
+      "outliers": 0
+    },
+    "after": {
+      "different": 0,
+      "outliers": 0
+    }
+  },
+  {
+    "frame": 9,
+    "copies": 1,
+    "before": {
+      "different": 1,
+      "outliers": 1
+    },
+    "after": {
+      "different": 0,
+      "outliers": 0
+    }
+  },
+  {
+    "frame": 9,
+    "copies": 4,
+    "before": {
+      "different": 2,
+      "outliers": 2
+    },
+    "after": {
+      "different": 0,
+      "outliers": 0
+    }
+  },
+  {
+    "frame": 10,
+    "copies": 1,
+    "before": {
+      "different": 5,
+      "outliers": 2
+    },
+    "after": {
+      "different": 0,
+      "outliers": 0
+    }
+  },
+  {
+    "frame": 10,
+    "copies": 4,
+    "before": {
+      "different": 7,
+      "outliers": 0
+    },
+    "after": {
+      "different": 0,
+      "outliers": 0
+    }
+  },
+  {
+    "frame": 11,
+    "copies": 1,
+    "before": {
+      "different": 3,
+      "outliers": 2
+    },
+    "after": {
+      "different": 0,
+      "outliers": 0
+    }
+  },
+  {
+    "frame": 11,
+    "copies": 4,
+    "before": {
+      "different": 9,
+      "outliers": 3
+    },
+    "after": {
+      "different": 0,
+      "outliers": 0
+    }
+  },
+  {
+    "frame": 12,
+    "copies": 1,
+    "before": {
+      "different": 1,
+      "outliers": 1
+    },
+    "after": {
+      "different": 0,
+      "outliers": 0
+    }
+  },
+  {
+    "frame": 12,
+    "copies": 4,
+    "before": {
+      "different": 3,
+      "outliers": 2
+    },
+    "after": {
+      "different": 0,
+      "outliers": 0
+    }
+  }
+]

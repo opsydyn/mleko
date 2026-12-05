@@ -35,4 +35,4 @@ bun run build
 bunx playwright test -c apps/playground/playwright.config.ts custom-line.spec.ts
 ```
 
-For the full strict audit, set `WIDMO_FULL_EDGE_SWEEP=1` on the same Playwright command. It compares every mask against projectM and reports the outstanding differences as failures. The ordinary regression selects the 14 verified edges.
+The subsequent [framebuffer-orientation run](../custom-wave-orientation/RESULTS.md) resolved the 42 differences reported here. Its strict audit includes the original 6,132 masks and 4,088 held-out masks.

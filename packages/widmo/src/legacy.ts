@@ -4,7 +4,7 @@ import type { FrameInput, Stage } from "@widmo/webgpu";
 import { legacyGeometry } from "./legacy-geometry";
 import {
   imageStage,
-  warpToHistory,
+  flipRows,
   warpVertexStride,
   warpVertexStart,
   motionStage,
@@ -140,7 +140,7 @@ export function programmableMilk(
       frameOffset,
       warpRadii ? radiusOffset : undefined,
     ),
-    warpToHistory,
+    flipRows("target:warp", "history"),
     ...(hasMotion ? [motionMapStage] : []),
     ...(blur ? blurStages(v.b1ed ?? 0.25, ranges) : []),
     ...geometry.stages,

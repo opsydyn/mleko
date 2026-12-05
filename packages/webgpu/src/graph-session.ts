@@ -406,7 +406,7 @@ export const openGraphEngine = (
                 view,
                 loadOp:
                   screen ||
-                  scratch.has(stage.target) ||
+                  (scratch.has(stage.target) && !stage.loadIntermediate) ||
                   (stage.target === "history" && !historyWritten)
                     ? "clear"
                     : "load",

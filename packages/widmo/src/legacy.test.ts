@@ -1113,3 +1113,21 @@ it("carries signed infinity through frame registers into the following color equ
   expect(state.ob_b).toBe(Infinity);
   expect(state.ib_b).toBe(-Infinity);
 });
+
+it("preserves thick wave draw order across consecutive and separated slots", () => {
+  const waves = [1, 1, 0, 1].map((thick, i) =>
+    [`wavecode_${i}_enabled=1`, `wavecode_${i}_bDrawThick=${thick}`].join("\n"),
+  );
+  const scene = programmableMilk(["[preset00]", "fWaveAlpha=0", ...waves].join("\n"));
+  const target = "target:custom-lines";
+  expect(scene.stages.slice(2, -1).map((s) => [s.read, s.target, !!s.loadIntermediate])).toEqual([
+    ["current", target, false],
+    ["none", target, true],
+    ["none", target, true],
+    [target, "history", false],
+    ["none", "history", false],
+    ["current", target, false],
+    ["none", target, true],
+    [target, "history", false],
+  ]);
+});

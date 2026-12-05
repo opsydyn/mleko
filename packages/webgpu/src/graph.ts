@@ -1,5 +1,7 @@
 type Intermediate = `target:${string}`;
 interface Attachment {
+  /** Retain the contents of an intermediate target written earlier in this frame. */
+  readonly loadIntermediate?: boolean;
   readonly target: "previous" | "history" | "screen" | Intermediate;
   readonly read: "none" | "previous" | "current" | Intermediate;
   readonly readFrame?: "previous";
@@ -61,6 +63,7 @@ export function validateGraph(stages: readonly Attachment[]) {
       (s.target === "screen" && s.read !== "current") ||
       !validInput(s.read, !!s.readFrame, target) ||
       (target === "previous" && previousConsumed) ||
+      (s.loadIntermediate && (!target.startsWith("target:") || !written.has(target))) ||
       (s.auxiliaryFrame && !auxiliary.length) ||
       (s.auxiliary && !auxiliary.length) ||
       auxiliary.length > 3 ||

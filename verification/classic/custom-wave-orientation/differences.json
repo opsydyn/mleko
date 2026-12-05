@@ -1,0 +1,553 @@
+[
+  {
+    "frame": 1,
+    "copy": 0,
+    "segment": 30,
+    "category": "endpoint",
+    "nativeOnly": [],
+    "widmoOnly": [
+      [
+        332,
+        202
+      ]
+    ]
+  },
+  {
+    "frame": 1,
+    "copy": 0,
+    "segment": 525,
+    "category": "endpoint",
+    "nativeOnly": [
+      [
+        342,
+        198
+      ]
+    ],
+    "widmoOnly": []
+  },
+  {
+    "frame": 1,
+    "copy": 0,
+    "segment": 578,
+    "category": "endpoint",
+    "nativeOnly": [],
+    "widmoOnly": [
+      [
+        307,
+        209
+      ]
+    ]
+  },
+  {
+    "frame": 1,
+    "copy": 0,
+    "segment": 579,
+    "category": "endpoint",
+    "nativeOnly": [
+      [
+        307,
+        209
+      ]
+    ],
+    "widmoOnly": []
+  },
+  {
+    "frame": 1,
+    "copy": 0,
+    "segment": 824,
+    "category": "endpoint",
+    "nativeOnly": [],
+    "widmoOnly": [
+      [
+        308,
+        194
+      ]
+    ]
+  },
+  {
+    "frame": 1,
+    "copy": 0,
+    "segment": 825,
+    "category": "endpoint",
+    "nativeOnly": [
+      [
+        308,
+        194
+      ]
+    ],
+    "widmoOnly": []
+  },
+  {
+    "frame": 1,
+    "copy": 0,
+    "segment": 898,
+    "category": "endpoint",
+    "nativeOnly": [
+      [
+        307,
+        219
+      ]
+    ],
+    "widmoOnly": []
+  },
+  {
+    "frame": 1,
+    "copy": 0,
+    "segment": 899,
+    "category": "endpoint",
+    "nativeOnly": [],
+    "widmoOnly": [
+      [
+        307,
+        219
+      ]
+    ]
+  },
+  {
+    "frame": 1,
+    "copy": 3,
+    "segment": 354,
+    "category": "endpoint",
+    "nativeOnly": [
+      [
+        267,
+        268
+      ]
+    ],
+    "widmoOnly": []
+  },
+  {
+    "frame": 1,
+    "copy": 3,
+    "segment": 355,
+    "category": "endpoint",
+    "nativeOnly": [],
+    "widmoOnly": [
+      [
+        267,
+        268
+      ]
+    ]
+  },
+  {
+    "frame": 1,
+    "copy": 3,
+    "segment": 792,
+    "category": "endpoint",
+    "nativeOnly": [
+      [
+        305,
+        191
+      ]
+    ],
+    "widmoOnly": []
+  },
+  {
+    "frame": 1,
+    "copy": 3,
+    "segment": 793,
+    "category": "endpoint",
+    "nativeOnly": [],
+    "widmoOnly": [
+      [
+        305,
+        191
+      ]
+    ]
+  },
+  {
+    "frame": 1,
+    "copy": 3,
+    "segment": 879,
+    "category": "endpoint",
+    "nativeOnly": [
+      [
+        336,
+        199
+      ]
+    ],
+    "widmoOnly": []
+  },
+  {
+    "frame": 2,
+    "copy": 0,
+    "segment": 249,
+    "category": "endpoint",
+    "nativeOnly": [],
+    "widmoOnly": [
+      [
+        339,
+        206
+      ]
+    ]
+  },
+  {
+    "frame": 2,
+    "copy": 0,
+    "segment": 250,
+    "category": "endpoint",
+    "nativeOnly": [
+      [
+        339,
+        206
+      ]
+    ],
+    "widmoOnly": []
+  },
+  {
+    "frame": 2,
+    "copy": 0,
+    "segment": 253,
+    "category": "endpoint",
+    "nativeOnly": [
+      [
+        232,
+        243
+      ]
+    ],
+    "widmoOnly": []
+  },
+  {
+    "frame": 2,
+    "copy": 0,
+    "segment": 254,
+    "category": "endpoint",
+    "nativeOnly": [],
+    "widmoOnly": [
+      [
+        232,
+        243
+      ]
+    ]
+  },
+  {
+    "frame": 2,
+    "copy": 0,
+    "segment": 382,
+    "category": "endpoint",
+    "nativeOnly": [
+      [
+        322,
+        164
+      ]
+    ],
+    "widmoOnly": []
+  },
+  {
+    "frame": 2,
+    "copy": 0,
+    "segment": 383,
+    "category": "endpoint",
+    "nativeOnly": [],
+    "widmoOnly": [
+      [
+        322,
+        164
+      ]
+    ]
+  },
+  {
+    "frame": 2,
+    "copy": 0,
+    "segment": 467,
+    "category": "endpoint",
+    "nativeOnly": [],
+    "widmoOnly": [
+      [
+        337,
+        194
+      ]
+    ]
+  },
+  {
+    "frame": 2,
+    "copy": 0,
+    "segment": 468,
+    "category": "endpoint",
+    "nativeOnly": [
+      [
+        337,
+        194
+      ]
+    ],
+    "widmoOnly": []
+  },
+  {
+    "frame": 2,
+    "copy": 0,
+    "segment": 492,
+    "category": "endpoint",
+    "nativeOnly": [],
+    "widmoOnly": [
+      [
+        266,
+        274
+      ]
+    ]
+  },
+  {
+    "frame": 2,
+    "copy": 0,
+    "segment": 493,
+    "category": "endpoint",
+    "nativeOnly": [
+      [
+        266,
+        274
+      ]
+    ],
+    "widmoOnly": []
+  },
+  {
+    "frame": 2,
+    "copy": 3,
+    "segment": 33,
+    "category": "endpoint",
+    "nativeOnly": [],
+    "widmoOnly": [
+      [
+        441,
+        59
+      ]
+    ]
+  },
+  {
+    "frame": 2,
+    "copy": 3,
+    "segment": 406,
+    "category": "endpoint",
+    "nativeOnly": [
+      [
+        305,
+        169
+      ]
+    ],
+    "widmoOnly": []
+  },
+  {
+    "frame": 2,
+    "copy": 3,
+    "segment": 407,
+    "category": "endpoint",
+    "nativeOnly": [],
+    "widmoOnly": [
+      [
+        305,
+        169
+      ]
+    ]
+  },
+  {
+    "frame": 2,
+    "copy": 3,
+    "segment": 410,
+    "category": "endpoint",
+    "nativeOnly": [],
+    "widmoOnly": [
+      [
+        287,
+        224
+      ]
+    ]
+  },
+  {
+    "frame": 2,
+    "copy": 3,
+    "segment": 411,
+    "category": "endpoint",
+    "nativeOnly": [
+      [
+        287,
+        224
+      ]
+    ],
+    "widmoOnly": []
+  },
+  {
+    "frame": 3,
+    "copy": 0,
+    "segment": 18,
+    "category": "endpoint",
+    "nativeOnly": [],
+    "widmoOnly": [
+      [
+        262,
+        204
+      ]
+    ]
+  },
+  {
+    "frame": 3,
+    "copy": 0,
+    "segment": 19,
+    "category": "endpoint",
+    "nativeOnly": [
+      [
+        262,
+        204
+      ]
+    ],
+    "widmoOnly": []
+  },
+  {
+    "frame": 3,
+    "copy": 3,
+    "segment": 61,
+    "category": "endpoint",
+    "nativeOnly": [],
+    "widmoOnly": [
+      [
+        251,
+        206
+      ]
+    ]
+  },
+  {
+    "frame": 3,
+    "copy": 3,
+    "segment": 322,
+    "category": "endpoint",
+    "nativeOnly": [
+      [
+        483,
+        13
+      ]
+    ],
+    "widmoOnly": []
+  },
+  {
+    "frame": 3,
+    "copy": 3,
+    "segment": 323,
+    "category": "endpoint",
+    "nativeOnly": [],
+    "widmoOnly": [
+      [
+        483,
+        13
+      ]
+    ]
+  },
+  {
+    "frame": 3,
+    "copy": 3,
+    "segment": 498,
+    "category": "endpoint",
+    "nativeOnly": [
+      [
+        292,
+        193
+      ]
+    ],
+    "widmoOnly": []
+  },
+  {
+    "frame": 3,
+    "copy": 3,
+    "segment": 499,
+    "category": "endpoint",
+    "nativeOnly": [],
+    "widmoOnly": [
+      [
+        292,
+        193
+      ]
+    ]
+  },
+  {
+    "frame": 3,
+    "copy": 3,
+    "segment": 505,
+    "category": "endpoint",
+    "nativeOnly": [],
+    "widmoOnly": [
+      [
+        213,
+        284
+      ]
+    ]
+  },
+  {
+    "frame": 3,
+    "copy": 3,
+    "segment": 506,
+    "category": "endpoint",
+    "nativeOnly": [
+      [
+        213,
+        284
+      ]
+    ],
+    "widmoOnly": []
+  },
+  {
+    "frame": 3,
+    "copy": 3,
+    "segment": 534,
+    "category": "interior",
+    "nativeOnly": [
+      [
+        483,
+        17
+      ]
+    ],
+    "widmoOnly": [
+      [
+        483,
+        18
+      ]
+    ]
+  },
+  {
+    "frame": 3,
+    "copy": 3,
+    "segment": 596,
+    "category": "endpoint",
+    "nativeOnly": [
+      [
+        216,
+        285
+      ]
+    ],
+    "widmoOnly": []
+  },
+  {
+    "frame": 3,
+    "copy": 3,
+    "segment": 644,
+    "category": "endpoint",
+    "nativeOnly": [],
+    "widmoOnly": [
+      [
+        518,
+        38
+      ]
+    ]
+  },
+  {
+    "frame": 3,
+    "copy": 3,
+    "segment": 813,
+    "category": "endpoint",
+    "nativeOnly": [],
+    "widmoOnly": [
+      [
+        205,
+        282
+      ]
+    ]
+  },
+  {
+    "frame": 3,
+    "copy": 3,
+    "segment": 814,
+    "category": "endpoint",
+    "nativeOnly": [
+      [
+        205,
+        282
+      ]
+    ],
+    "widmoOnly": []
+  }
+]

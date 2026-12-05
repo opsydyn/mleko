@@ -255,10 +255,10 @@ export function imageStage(
  return vec4f(m_ret,1.);}`),
   };
 }
-// projectM rasterizes the warp on its inverted framebuffer, then flips it for feedback.
-export const warpToHistory: Stage = {
-  target: "history",
-  read: "target:warp",
+// Copy RGBA texels between the native raster orientation and history orientation.
+export const flipRows = (read: Stage["read"], target: Stage["target"]): Stage => ({
+  target,
+  read,
   vertices: 3,
   code:
     bindings +
@@ -268,7 +268,7 @@ export const warpToHistory: Stage = {
     let p=vec2i(v.pos.xy);
     return textureLoad(mainImage,vec2i(p.x,i32(textureDimensions(mainImage).y)-1-p.y),0);
   }`,
-};
+});
 const blurTarget = (level: number) => `target:blur${level}` as const;
 export const blurExtent = (size: number, divisor: number, alignment: number) =>
   Math.max(16, Math.floor((Math.floor(size / divisor) + 3) / alignment) * alignment);
@@ -383,7 +383,8 @@ export function geometryStage(
  p.pos=vec4f(.5*fma(vec2f(-.15),after,triple),0,1);`
     : `p.pos=.575*(p.pos+point(i+1u).pos)-.075*(point(max(1u,i)-1u).pos+point(min(i+2u,${vertices - 1}u)).pos);`;
   return {
-    target: "history",
+    target: thickCustomLine ? "target:custom-lines" : "history",
+    loadIntermediate: thickCustomLine,
     read: "none",
     vertices: wave ? 2 * vertices - 1 : vertices,
     instances,
@@ -418,14 +419,7 @@ export function geometryStage(
  let relative=fract(round(pixel*256.)/256.)-.5;
  if(abs(relative.x)+abs(relative.y)==.5){p.pos.y-=1./(128.*params.y);}`
      : ""
- }${
-   thickCustomLine
-     ? `// Resolve half-subpixel Y ties in projectM's bottom-up viewport.
- let halfHeight=params.y*.5;
- let subrow=(p.pos.y+1.)*halfHeight*256.;
- if(fract(subrow)==.5){p.pos.y=(ceil(subrow)/256.-halfHeight)/halfHeight;}`
-     : ""
- }return p;}
+ }${thickCustomLine ? "p.pos.y=-p.pos.y;" : ""}return p;}
  @fragment fn fragment(v:Point)->@location(0) vec4f{return vec4f(v.color.rgb,v.color.a*data[32]);}`,
   };
 }

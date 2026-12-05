@@ -3,22 +3,23 @@ import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { expect, test } from "@playwright/test";
 import { geometryStage } from "../../../packages/widmo/src/legacy-gpu";
+import orientationEdges from "../../../verification/classic/custom-wave-orientation/regression-edges.json" with { type: "json" };
 import regressionEdges from "../../../verification/classic/segment-842/edges.json" with { type: "json" };
 
 test("covers the native cells on isolated thick custom-wave segments", async ({ page }) => {
   const edges: typeof regressionEdges =
     process.env.WIDMO_FULL_EDGE_SWEEP === "1"
-      ? JSON.parse(
-          gunzipSync(
-            readFileSync(
-              new URL(
-                "../../../verification/classic/segment-842/native-edges.json.gz",
-                import.meta.url,
-              ),
-            ),
-          ).toString("utf8"),
+      ? [
+          "../../../verification/classic/segment-842/native-edges.json.gz",
+          "../../../verification/classic/custom-wave-orientation/held-out-edges.json.gz",
+        ].flatMap(
+          (path) =>
+            JSON.parse(
+              gunzipSync(readFileSync(new URL(path, import.meta.url))).toString("utf8"),
+            ) as typeof regressionEdges,
         )
-      : regressionEdges;
+      : [...regressionEdges, ...orientationEdges];
+  test.setTimeout(90_000);
   await page.goto("/?probe&clock=manual");
   const code = geometryStage(0, 4, "line-strip", true, "custom", 4).code;
   const masks = await page.evaluate(
@@ -79,8 +80,9 @@ test("covers the native cells on isolated thick custom-wave segments", async ({ 
           await read.mapAsync(GPUMapMode.READ);
           const bytes = new Uint8Array(read.getMappedRange());
           const cells: number[] = [];
-          for (let i = 0; i < bytes.length; i += 4) if (bytes[i]) cells.push(i / 4);
-          masks.push(cells);
+          for (let i = 0; i < bytes.length; i += 4)
+            if (bytes[i]) cells.push((399 - Math.floor(i / 2560)) * 640 + ((i / 4) % 640));
+          masks.push(cells.sort((a, b) => a - b));
           read.unmap();
         }
         return masks;

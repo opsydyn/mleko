@@ -58,3 +58,11 @@ it("checks every auxiliary texture in a multi-texture pass", () => {
   expect(() => validateGraph([warp, one, two, both])).not.toThrow();
   expect(() => validateGraph([warp, one, both])).toThrow();
 });
+
+it("loads an intermediate attachment only after a same-frame writer", () => {
+  const seed = { target: "target:waves", read: "current" } as const;
+  const draw = { target: "target:waves", read: "none", loadIntermediate: true } as const;
+  expect(() => validateGraph([warp, seed, draw, screen])).not.toThrow();
+  expect(() => validateGraph([warp, draw, screen])).toThrow();
+  expect(() => validateGraph([warp, { ...draw, target: "history" }, screen])).toThrow();
+});

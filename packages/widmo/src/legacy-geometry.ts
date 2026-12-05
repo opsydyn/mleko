@@ -3,6 +3,7 @@ import type { Signals } from "@widmo/audio";
 import {
   texturedShapeStage,
   geometryStage,
+  flipRows,
   borderStart,
   borderNames,
   outlineStage,
@@ -297,7 +298,14 @@ export function legacyGeometry(preset: LegacyPreset) {
     draws.push(wave.draw);
   }
   return {
-    stages,
+    stages: stages.flatMap((stage, i) => {
+      if (stage.target !== "target:custom-lines") return [stage];
+      const passes: Stage[] = [];
+      if (stages[i - 1]?.target !== stage.target) passes.push(flipRows("current", stage.target));
+      passes.push(stage);
+      if (stages[i + 1]?.target !== stage.target) passes.push(flipRows(stage.target, "history"));
+      return passes;
+    }),
     floats,
     draw(f: Registers, signal: Signals, w: number, h: number, out: Float32Array, blur: boolean) {
       blurSamplerBound = blur;
