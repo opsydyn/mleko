@@ -61,7 +61,6 @@ import {
   Grille,
   Handle,
   holdPeak,
-  Icon,
   JogWheel,
   Jack,
   kitNames,
@@ -74,19 +73,20 @@ import {
   Panel,
   Pilot,
   PushButton,
+  Slot,
+  SlotStatus,
   surface,
   Valve,
   Waveform,
   type Colourway,
   type Finish,
-  type IconName,
   type Peak,
 } from "@opsydyn/effect-knobs";
 import "./player.css";
 import { brandName, skins, type Skin } from "./brand/brand";
 import { casedFor, dressedFor } from "./brand/dress";
 import { houseFile, takesHousePreset, type PresetOrigin } from "./brand/house-preset";
-import { TrackLoad, type LoadStage } from "./track-load";
+import { TrackLoad, TrackLoadSchema, trackStatus, type LoadStage } from "./track-load";
 const Action = UiSchema.TaggedEnum({
   Frame: { delta: Schema.Number },
   TrackEnded: { generation: Schema.Number },
@@ -97,6 +97,8 @@ const Action = UiSchema.TaggedEnum({
   Close: {},
   Audio: { files: Schema.Array(Schema.instanceOf(File)) },
   Preset: { files: Schema.Array(Schema.instanceOf(File)) },
+  // Files dropped on the panel beside its slots, which the page takes as a preset.
+  Dropped: { files: Schema.Array(Schema.instanceOf(File)) },
   Zoom: { value: Schema.Number },
   Level: { value: Schema.Number },
   Filter: { value: Schema.Number },
@@ -116,9 +118,6 @@ const Action = UiSchema.TaggedEnum({
   // The page's theme changed.
   Skinned: { skin: Schema.Literals(skins) },
 });
-// A button's icon, before its word. The word names the button; the icon is decoration.
-const mark = <M>(h: Html.H<M>, name: IconName) =>
-  h.span.class("player-mark").children(Icon(h, name));
 const lineStates = ["Empty", "Asking", "Live"] as const;
 type LineState = (typeof lineStates)[number];
 // The jack's reading, as short as a panel would print it.
@@ -219,6 +218,8 @@ const Controls = Html.component({
     level: Schema.Number,
     filter: Schema.Number,
     track: Schema.String,
+    // How far deck A's latest track load has got.
+    load: TrackLoadSchema,
     // The preset the picture is drawn from, and whether the transport is running.
     preset: Schema.String,
     playing: Schema.Boolean,
@@ -305,261 +306,280 @@ const Controls = Html.component({
     })
       .pipe(css(slim))
       .children(
-        h.div.class("player").children(
-          h.div.class("player-wave").children(
-            Waveform(h, {
-              props: {
-                label: h.props.track ? "Track position" : "Track position, no track loaded",
-                valueText: h.props.span,
-                low: h.props.low,
-                high: h.props.high,
-                progress: h.props.progress,
-              },
-              onEmit: ({ position }) => Action.Seek({ position }),
-            }),
-          ),
-          h.div.class("player-deck").children(
-            h.div.class("player-now").children(
-              h.div
-                .class("player-title")
-                .attr("title", h.props.track)
-                .children(h.props.track.replace(/\.[^.]+$/, "") || "No track loaded"),
-              h.div
-                .class("player-sub")
-                .children(
-                  h.span.class("player-preset").children(h.props.preset),
-                  h.span(h.props.track ? h.props.span : "Open an MP3, or press Demo to hear a mix"),
-                ),
-              h.div.class("player-sources").children(
-                h.label.class("player-open").children(
-                  mark(h, "eject"),
-                  "Open track",
-                  h.input
-                    .attr("type", "file")
-                    .attr("accept", ".mp3,audio/mpeg")
-                    .attr("aria-label", "MP3 audio")
-                    .value("")
-                    .on("change", ({ files }) => Action.Audio({ files })),
-                ),
-                h.label.class("player-open").children(
-                  "Open preset",
-                  h.input
-                    .attr("type", "file")
-                    .attr("accept", ".milk")
-                    .attr("aria-label", "MilkDrop preset (choose or drop)")
-                    .value("")
-                    .on("change", ({ files }) => Action.Preset({ files })),
-                ),
-                h.a
-                  .class("player-link")
-                  .attr("href", presetUrl)
-                  .attr("download", "first-light.milk")
-                  .children("Example .milk"),
-              ),
+        // The panel takes its own drops: a track or preset at its slots, and a preset
+        // anywhere beside them, as the page would.
+        h.div
+          .class("player")
+          .dropTarget({ accepts: ["Files"], dropEffect: "copy" })
+          .on("drop", ({ files }) => Action.Dropped({ files }))
+          .children(
+            h.div.class("player-wave").children(
+              Waveform(h, {
+                props: {
+                  label: h.props.track ? "Track position" : "Track position, no track loaded",
+                  valueText: h.props.span,
+                  low: h.props.low,
+                  high: h.props.high,
+                  progress: h.props.progress,
+                },
+                onEmit: ({ position }) => Action.Seek({ position }),
+              }),
             ),
-            h.div
-              .class("player-keys")
-              .attr("role", "group")
-              .attr("aria-label", "Playback")
-              .children(
-                transportKeys.map((key) =>
-                  h.div
-                    .key(key.action)
-                    .class("player-key")
-                    .attr("data-key", key.action)
-                    .children(
-                      PushButton(h, {
-                        key: key.action,
-                        props: {
-                          label: keyLabel(key.action, h.props.track),
-                          legend: key.action,
-                          icon: key.icon,
-                          ring: key.ring,
-                          lit: keyLit(key.action, h.props.playing),
-                        },
-                        onEmit: {
-                          Pressed: () => keyPressed(key.action),
-                          Released: () => undefined,
-                        },
-                      }),
+            h.div.class("player-deck").children(
+              h.div.class("player-now").children(
+                h.div
+                  .class("player-title")
+                  .attr("title", h.props.track)
+                  .children(h.props.track.replace(/\.[^.]+$/, "") || "No track loaded"),
+                h.div
+                  .class("player-sub")
+                  .children(
+                    h.span.class("player-preset").children(h.props.preset),
+                    h.span(
+                      h.props.track ? h.props.span : "Open an MP3, or press Demo to hear a mix",
                     ),
-                ),
-              ),
-            h.div.class("player-rack").children(
-              h.div.class("player-display").children(
-                Lcd(h, {
-                  label: h.props.track || "No track loaded",
-                  readouts: [
-                    { caption: "Time", value: h.props.time, digits: 5 },
-                    { caption: "BPM", value: h.props.bpm, digits: 4 },
-                  ],
-                }),
-              ),
-              h.div
-                .class("player-dial")
-                .attr("data-dial", "scrub")
-                .children(
-                  h.div.class("player-jog").children(
-                    JogWheel(h, {
-                      props: { label: "Scrub", valueText: h.props.track || "No track loaded" },
-                      onEmit: (event) =>
-                        event._tag === "Turned"
-                          ? Action.Scrub({ seconds: event.turns * secondsPerTurn })
-                          : Action.Hold({ held: event.held }),
+                  ),
+                h.div.class("player-sources").children(
+                  h.span.class("player-disc").children(
+                    Slot(h, {
+                      key: "disc",
+                      props: {
+                        label: "MP3 audio",
+                        legend: "LOAD TRACK",
+                        media: "Disc",
+                        accept: [".mp3", "audio/mpeg"],
+                        status: trackStatus(h.props.load, h.props.track),
+                        accent: "currentColor",
+                      },
+                      onEmit: ({ files }) => Action.Audio({ files }),
                     }),
                   ),
-                  Legend(h, "Scrub"),
-                  h.span.pipe(css(reading)).children(h.props.track ? "Track" : "No track"),
+                  h.span.class("player-cart").children(
+                    Slot(h, {
+                      key: "cartridge",
+                      props: {
+                        label: "MilkDrop preset (choose or drop)",
+                        legend: "LOAD PRESET",
+                        media: "Cartridge",
+                        accept: [".milk"],
+                        status: h.props.preset
+                          ? SlotStatus.Loaded({ name: h.props.preset })
+                          : SlotStatus.Empty(),
+                        accent: "currentColor",
+                      },
+                      onEmit: ({ files }) => Action.Preset({ files }),
+                    }),
+                  ),
+                  h.a
+                    .class("player-link")
+                    .attr("href", presetUrl)
+                    .attr("download", "first-light.milk")
+                    .children("Example .milk"),
                 ),
-              h.div.class("player-dial").children(
-                h.div.class("player-jack").children(
-                  Jack(h, {
-                    props: {
-                      label: "Line in",
-                      connected: h.props.line === "Live",
-                      pending: h.props.line === "Asking",
-                      device: h.props.lineDevice,
-                      signal: h.props.lineLevel,
-                      feedback: true,
-                    },
-                    onEmit: ({ plugged }) => Action.LineIn({ plugged }),
-                  }),
-                ),
-                Legend(h, "Line in"),
-                h.span.pipe(css(reading)).children(lineText(h.props.line)),
-              ),
-              h.div.class("player-dial").children(
-                h.div.class("player-knob").children(
-                  Knob(h, {
-                    key: "filter",
-                    props: {
-                      label: "Filter",
-                      valueText: filterText(h.props.filter),
-                      value: h.props.filter,
-                      min: -1,
-                      max: 1,
-                      rest: 0,
-                      taper: "Linear",
-                    },
-                    onEmit: ({ value }) => Action.Filter({ value }),
-                  }),
-                ),
-                Legend(h, "Filter"),
-                h.span.pipe(css(reading)).children(filterText(h.props.filter)),
               ),
               h.div
-                .class("player-dial")
-                .attr("data-dial", "zoom")
+                .class("player-keys")
+                .attr("role", "group")
+                .attr("aria-label", "Playback")
                 .children(
+                  transportKeys.map((key) =>
+                    h.div
+                      .key(key.action)
+                      .class("player-key")
+                      .attr("data-key", key.action)
+                      .children(
+                        PushButton(h, {
+                          key: key.action,
+                          props: {
+                            label: keyLabel(key.action, h.props.track),
+                            legend: key.action,
+                            icon: key.icon,
+                            ring: key.ring,
+                            lit: keyLit(key.action, h.props.playing),
+                          },
+                          onEmit: {
+                            Pressed: () => keyPressed(key.action),
+                            Released: () => undefined,
+                          },
+                        }),
+                      ),
+                  ),
+                ),
+              h.div.class("player-rack").children(
+                h.div.class("player-display").children(
+                  Lcd(h, {
+                    label: h.props.track || "No track loaded",
+                    readouts: [
+                      { caption: "Time", value: h.props.time, digits: 5 },
+                      { caption: "BPM", value: h.props.bpm, digits: 4 },
+                    ],
+                  }),
+                ),
+                h.div
+                  .class("player-dial")
+                  .attr("data-dial", "scrub")
+                  .children(
+                    h.div.class("player-jog").children(
+                      JogWheel(h, {
+                        props: { label: "Scrub", valueText: h.props.track || "No track loaded" },
+                        onEmit: (event) =>
+                          event._tag === "Turned"
+                            ? Action.Scrub({ seconds: event.turns * secondsPerTurn })
+                            : Action.Hold({ held: event.held }),
+                      }),
+                    ),
+                    Legend(h, "Scrub"),
+                    h.span.pipe(css(reading)).children(h.props.track ? "Track" : "No track"),
+                  ),
+                h.div.class("player-dial").children(
+                  h.div.class("player-jack").children(
+                    Jack(h, {
+                      props: {
+                        label: "Line in",
+                        connected: h.props.line === "Live",
+                        pending: h.props.line === "Asking",
+                        device: h.props.lineDevice,
+                        signal: h.props.lineLevel,
+                        feedback: true,
+                      },
+                      onEmit: ({ plugged }) => Action.LineIn({ plugged }),
+                    }),
+                  ),
+                  Legend(h, "Line in"),
+                  h.span.pipe(css(reading)).children(lineText(h.props.line)),
+                ),
+                h.div.class("player-dial").children(
                   h.div.class("player-knob").children(
                     Knob(h, {
-                      key: "zoom",
+                      key: "filter",
                       props: {
-                        label: "Zoom",
-                        valueText: model.zoom.toFixed(3) + "×",
-                        value: model.zoom,
-                        min: 0.94,
-                        max: 1.06,
-                        rest: 1,
-                        taper: "Linear",
-                      },
-                      onEmit: ({ value }) => Action.Zoom({ value }),
-                    }),
-                  ),
-                  Legend(h, "Zoom"),
-                  h.span.pipe(css(reading)).children(model.zoom.toFixed(3) + "×"),
-                ),
-              h.div.class("player-dial").children(
-                h.div.class("player-level").children(
-                  h.div.class("player-fader").children(
-                    Fader(h, {
-                      props: {
-                        label: "Level",
-                        valueText: Math.round(h.props.level * 100) + "%",
-                        value: h.props.level,
-                        min: 0,
+                        label: "Filter",
+                        valueText: filterText(h.props.filter),
+                        value: h.props.filter,
+                        min: -1,
                         max: 1,
-                        rest: 1,
+                        rest: 0,
                         taper: "Linear",
-                        orientation: "Vertical",
-                        length: 84,
                       },
-                      onEmit: ({ value }) => Action.Level({ value }),
+                      onEmit: ({ value }) => Action.Filter({ value }),
                     }),
                   ),
-                  h.div.class("player-meters").children(
-                    h.div.children(
-                      Meter(h, {
-                        label: "Left output",
-                        level: h.props.left,
-                        peak: h.props.leftPeak,
-                        segments: 14,
-                        orientation: "Vertical",
+                  Legend(h, "Filter"),
+                  h.span.pipe(css(reading)).children(filterText(h.props.filter)),
+                ),
+                h.div
+                  .class("player-dial")
+                  .attr("data-dial", "zoom")
+                  .children(
+                    h.div.class("player-knob").children(
+                      Knob(h, {
+                        key: "zoom",
+                        props: {
+                          label: "Zoom",
+                          valueText: model.zoom.toFixed(3) + "×",
+                          value: model.zoom,
+                          min: 0.94,
+                          max: 1.06,
+                          rest: 1,
+                          taper: "Linear",
+                        },
+                        onEmit: ({ value }) => Action.Zoom({ value }),
                       }),
                     ),
-                    h.div.children(
-                      Meter(h, {
-                        label: "Right output",
-                        level: h.props.right,
-                        peak: h.props.rightPeak,
-                        segments: 14,
-                        orientation: "Vertical",
+                    Legend(h, "Zoom"),
+                    h.span.pipe(css(reading)).children(model.zoom.toFixed(3) + "×"),
+                  ),
+                h.div.class("player-dial").children(
+                  h.div.class("player-level").children(
+                    h.div.class("player-fader").children(
+                      Fader(h, {
+                        props: {
+                          label: "Level",
+                          valueText: Math.round(h.props.level * 100) + "%",
+                          value: h.props.level,
+                          min: 0,
+                          max: 1,
+                          rest: 1,
+                          taper: "Linear",
+                          orientation: "Vertical",
+                          length: 84,
+                        },
+                        onEmit: ({ value }) => Action.Level({ value }),
                       }),
+                    ),
+                    h.div.class("player-meters").children(
+                      h.div.children(
+                        Meter(h, {
+                          label: "Left output",
+                          level: h.props.left,
+                          peak: h.props.leftPeak,
+                          segments: 14,
+                          orientation: "Vertical",
+                        }),
+                      ),
+                      h.div.children(
+                        Meter(h, {
+                          label: "Right output",
+                          level: h.props.right,
+                          peak: h.props.rightPeak,
+                          segments: 14,
+                          orientation: "Vertical",
+                        }),
+                      ),
                     ),
                   ),
+                  Legend(h, "Level"),
+                  h.span.pipe(css(reading)).children(Math.round(h.props.level * 100) + "%"),
                 ),
-                Legend(h, "Level"),
-                h.span.pipe(css(reading)).children(Math.round(h.props.level * 100) + "%"),
               ),
             ),
-          ),
-          // How the unit is dressed, kept apart from what plays.
-          h.div.class("player-setup").children(
-            h.label.children(
-              "Case",
-              h.select
-                .attr("aria-label", "Case")
-                .on("change", ({ value }) => Action.Kitted({ kit: value }))
-                .children(
-                  cases.map((name) =>
-                    h.option
-                      .key(name)
-                      .attrs({ value: name })
-                      .attr("selected", name === model.kit ? "" : undefined)
-                      .children(caseTitles[name]),
+            // How the unit is dressed, kept apart from what plays.
+            h.div.class("player-setup").children(
+              h.label.children(
+                "Case",
+                h.select
+                  .attr("aria-label", "Case")
+                  .on("change", ({ value }) => Action.Kitted({ kit: value }))
+                  .children(
+                    cases.map((name) =>
+                      h.option
+                        .key(name)
+                        .attrs({ value: name })
+                        .attr("selected", name === model.kit ? "" : undefined)
+                        .children(caseTitles[name]),
+                    ),
                   ),
-                ),
+              ),
+              h.label.children(
+                "Panel",
+                h.select
+                  .attr("aria-label", "Panel colourway")
+                  .on("change", ({ value }) => Action.Dressed({ colourway: value }))
+                  .children(
+                    colourways.map((name) =>
+                      h.option
+                        .key(name)
+                        .attrs({ value: name })
+                        .attr("selected", name === model.colourway ? "" : undefined)
+                        .children(name),
+                    ),
+                  ),
+                h.select
+                  .attr("aria-label", "Panel finish")
+                  .on("change", ({ value }) => Action.Finished({ finish: value }))
+                  .children(
+                    finishes.map((name) =>
+                      h.option
+                        .key(name)
+                        .attrs({ value: name })
+                        .attr("selected", name === model.finish ? "" : undefined)
+                        .children(name),
+                    ),
+                  ),
+              ),
+              h.button.class("player-close").on("click", Action.Close()).children("Close session"),
             ),
-            h.label.children(
-              "Panel",
-              h.select
-                .attr("aria-label", "Panel colourway")
-                .on("change", ({ value }) => Action.Dressed({ colourway: value }))
-                .children(
-                  colourways.map((name) =>
-                    h.option
-                      .key(name)
-                      .attrs({ value: name })
-                      .attr("selected", name === model.colourway ? "" : undefined)
-                      .children(name),
-                  ),
-                ),
-              h.select
-                .attr("aria-label", "Panel finish")
-                .on("change", ({ value }) => Action.Finished({ finish: value }))
-                .children(
-                  finishes.map((name) =>
-                    h.option
-                      .key(name)
-                      .attrs({ value: name })
-                      .attr("selected", name === model.finish ? "" : undefined)
-                      .children(name),
-                  ),
-                ),
-            ),
-            h.button.class("player-close").on("click", Action.Close()).children("Close session"),
           ),
-        ),
       )
       // Everything printed on the panel takes its ink, so it reads on a light colourway too.
       .pipe(css(reading));
@@ -754,6 +774,7 @@ export const showFirstLight = (
         level,
         filter,
         track: trackName,
+        load: loads.A,
         preset: presetName.replace(/\.milk$/i, ""),
         playing: track ? track.playing() : session.stats().running,
         time: track ? clock(track.position()) : "-:--.-",
@@ -943,7 +964,10 @@ export const showFirstLight = (
       Effect.suspend(() => {
         const turn = ++loadTurns[side];
         const mark = (load: TrackLoad) => {
-          if (turn === loadTurns[side]) loads[side] = load;
+          if (turn !== loadTurns[side]) return;
+          loads[side] = load;
+          // Deck A's slot in the Player shows each step; the desk reads both as it polls.
+          if (side === "A" && !closed) controls.setProps(readings());
         };
         const reach = (stage: LoadStage) =>
           Effect.sync(() => mark(TrackLoad.Loading({ name: file.name, stage })));
@@ -1152,6 +1176,10 @@ export const showFirstLight = (
             meter(a.delta);
             return;
           }
+          if (a._tag === "Dropped") {
+            dropPresets(a.files);
+            return;
+          }
           if (a._tag === "TrackEnded") {
             if (a.generation === generation && !activeTrack()?.playing()) {
               if (!lineIn) {
@@ -1280,7 +1308,8 @@ export const showFirstLight = (
       controls.send(Action.Skinned({ skin }));
       if (takesHousePreset(skin, askedA)) void loadPreset(houseFile(skin), "A", skin);
     });
-    onDropReady((files) => {
+    // A drop on the page, or on the Player's panel beside its slots, is a preset for deck A.
+    function dropPresets(files: readonly File[]) {
       if (files.length !== 1) {
         ++presetRevision;
         ++repairRevision;
@@ -1290,7 +1319,8 @@ export const showFirstLight = (
         return;
       }
       controls.send(Action.Preset({ files }));
-    });
+    }
+    onDropReady(dropPresets);
     if (query.has("probe")) {
       Object.assign(window, { widmoGraph: { step: session.step, stats: session.stats } });
       yield* Effect.addFinalizer(() =>

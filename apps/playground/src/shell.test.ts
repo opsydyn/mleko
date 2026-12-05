@@ -99,16 +99,21 @@ it.effect("offers a keyboard-accessible repair only while a copy is available", 
   }),
 );
 
-it.effect("leaves a drop on the DJ desk to the desk's own slots, and takes one anywhere else", () =>
-  Effect.gen(function* () {
-    const milk = new File(["[preset00]"], "drop.milk");
-    const s = yield* HtmlScene.make(Shell, { triangle: false, acceptsPresets: true });
-    s.resolve(RecallChoice, null)
-      .emitted({ _tag: "Skinned", skin: "Standard" })
-      // Over the desk, a file is the desk's: its slots say which deck takes it.
-      .drop(Locator.attr("id", "dj-desk"), { files: [milk] })
-      .expectIgnored()
-      .drop(Locator.tag("canvas"), { files: [milk] })
-      .emitted({ _tag: "Drop", files: [milk] });
-  }),
+it.effect(
+  "leaves a drop on the DJ desk or the Player to their own slots, and takes one anywhere else",
+  () =>
+    Effect.gen(function* () {
+      const milk = new File(["[preset00]"], "drop.milk");
+      const s = yield* HtmlScene.make(Shell, { triangle: false, acceptsPresets: true });
+      s.resolve(RecallChoice, null)
+        .emitted({ _tag: "Skinned", skin: "Standard" })
+        // Over the desk, a file is the desk's: its slots say which deck takes it.
+        .drop(Locator.attr("id", "dj-desk"), { files: [milk] })
+        .expectIgnored()
+        // Over the Player, the Player's own slots and panel take it.
+        .drop(Locator.attr("id", "controls"), { files: [milk] })
+        .expectIgnored()
+        .drop(Locator.tag("canvas"), { files: [milk] })
+        .emitted({ _tag: "Drop", files: [milk] });
+    }),
 );

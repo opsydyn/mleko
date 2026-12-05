@@ -53,7 +53,18 @@
   gap: 6px 8px;
   margin-top: 6px;
 }
-/* A file picker dressed as a key: the input covers it, so a click or a drop lands. */
+/* Where tracks and presets go in: a disc slot and a cartridge port. */
+.player-disc {
+  display: block;
+  width: 220px;
+  height: 40px;
+}
+.player-cart {
+  display: block;
+  width: 200px;
+  height: 28px;
+}
+/* A key that offers something once, such as a repaired copy of a preset. */
 .player-open {
   position: relative;
   display: inline-flex;
@@ -72,18 +83,6 @@
 .player-open:focus-within {
   outline: 2px solid currentColor;
   outline-offset: 2px;
-}
-.player-open input {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  cursor: pointer;
-  font-size: 0;
-}
-.player-mark {
-  display: grid;
-  width: 1.1em;
-  height: 1.1em;
 }
 .player-link {
   color: var(--player-dim);

@@ -169,8 +169,10 @@ test("drops a preset on the visualiser and keeps it active after an unsupported 
   await page.goto("/?clock=manual");
   const status = page.getByRole("status");
   await expect(status).toHaveText("Ready");
-  async function drop(selector: string, files: [string, string][]) {
+  // Over the page, the page offers to take a preset; the Player's panel takes its own drops.
+  async function drop(selector: string, files: [string, string][], hint = true) {
     const target = page.locator(selector);
+    const offer = page.getByText("Drop to load preset", { exact: true });
     const data = await page.evaluateHandle((files) => {
       const data = new DataTransfer();
       for (const [name, source] of files) data.items.add(new File([source], name));
@@ -178,7 +180,8 @@ test("drops a preset on the visualiser and keeps it active after an unsupported 
     }, files);
     try {
       await target.dispatchEvent("dragenter", { dataTransfer: data });
-      await expect(page.getByText("Drop to load preset", { exact: true })).toBeVisible();
+      if (hint) await expect(offer).toBeVisible();
+      else await expect(offer).toHaveCount(0);
       const cancelled = await target.evaluate(
         (el, data) =>
           !el.dispatchEvent(
@@ -195,9 +198,11 @@ test("drops a preset on the visualiser and keeps it active after an unsupported 
   }
   await drop("canvas", [["from-finder.MILK", milk]]);
   await expect(status).toHaveText("Loaded from-finder.MILK");
-  await drop('#controls button[aria-label="Pause"]', [
-    ["unsupported.milk", milk + "comp_1=custom"],
-  ]);
+  await drop(
+    '#controls button[aria-label="Pause"]',
+    [["unsupported.milk", milk + "comp_1=custom"]],
+    false,
+  );
   await expect(status).toContainText("comp_1");
   await drop("header", [
     ["one.milk", milk],
@@ -205,4 +210,44 @@ test("drops a preset on the visualiser and keeps it active after an unsupported 
   ]);
   await expect(status).toContainText("one .milk");
   await expect(page.locator("header")).toContainText("from-finder.MILK");
+});
+
+test("takes a track dropped on the Player's disc slot as its track, and a preset on its port", async ({
+  page,
+}) => {
+  // Every status the page shows, so a drop taken twice cannot hide behind a later one.
+  await page.addInitScript(() => {
+    const seen: string[] = [];
+    Object.assign(window, { seen });
+    new MutationObserver(() => {
+      const status = document.querySelector("#status");
+      if (status) seen.push(status.textContent ?? "");
+    }).observe(document, { subtree: true, childList: true, characterData: true });
+  });
+  await page.goto("/?clock=manual");
+  const status = page.getByRole("status");
+  await expect(status).toHaveText("Ready");
+  const slot = (label: string) => page.locator("label", { has: page.getByLabel(label) });
+  const drop = (label: string, name: string, bytes: number[]) =>
+    slot(label).evaluate(
+      (target, [name, bytes]) => {
+        const data = new DataTransfer();
+        data.items.add(new File([new Uint8Array(bytes)], name));
+        for (const type of ["dragenter", "dragover", "drop"])
+          target.dispatchEvent(
+            new DragEvent(type, { dataTransfer: data, bubbles: true, cancelable: true }),
+          );
+      },
+      [name, bytes] as const,
+    );
+  const tone = [...readFileSync(new URL("./fixtures/left-tone.mp3", import.meta.url))];
+  await drop("MP3 audio", "left-tone.mp3", tone);
+  await expect(status).toHaveText("left-tone.mp3 ready · Press Play");
+  await expect(slot("MP3 audio")).toHaveAttribute("data-state", "Loaded");
+  await drop("MilkDrop preset", "dropped.milk", [...Buffer.from(milk)]);
+  await expect(status).toHaveText("Loaded dropped.milk");
+  await expect(slot("MilkDrop preset")).toHaveAttribute("title", "dropped");
+  // Each file went to its own slot alone: the page never tried the track as a preset.
+  const seen: string[] = await page.evaluate(() => Reflect.get(window, "seen"));
+  expect(seen.filter((text) => text.includes(".milk preset"))).toEqual([]);
 });

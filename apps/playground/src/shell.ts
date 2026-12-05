@@ -103,7 +103,13 @@ export const Shell = Html.component({
       !h.props.triangle && h.div.id("dj-player-output").children(),
       h.footer(
         !h.props.triangle && h.strong.id("deck-a-controls-label").children("Deck A transport"),
-        h.div.id("controls").children(),
+        // The Player takes files itself: a track or preset at its slots, and a preset
+        // anywhere else on it. A drop over it is caught here so the page doesn't take it too.
+        h.div
+          .id("controls")
+          .dropTarget({ accepts: ["Files"] })
+          .on("drop", () => undefined)
+          .children(),
         h.props.repairLabel &&
           h.button
             .class("player-open")

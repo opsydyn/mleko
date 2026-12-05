@@ -18,6 +18,7 @@ import { colours } from "@widmo/audio";
 import "./dj-controls.css";
 import { brandName, wordmark } from "./brand/brand";
 import { KeepChoice, oneOf, RecallChoice } from "./choices";
+import { titleOf, TrackLoadSchema, trackStatus } from "./track-load";
 
 const Side = Schema.Literals(["A", "B"]);
 export type DjSide = typeof Side.Type;
@@ -86,16 +87,10 @@ const Message = UiSchema.TaggedEnum({
 type UiMessage = typeof Message.Type;
 type View = Html.H<UiMessage>;
 
-// How far a deck's latest track load has got, as the session reports it.
-const Load = Schema.Union([
-  Schema.TaggedStruct("Idle", {}),
-  Schema.TaggedStruct("Loading", { name: Schema.String, stage: Schema.String }),
-  Schema.TaggedStruct("Ready", { name: Schema.String }),
-  Schema.TaggedStruct("Failed", { name: Schema.String, reason: Schema.String }),
-]);
 const Deck = Schema.Struct({
   track: Schema.String,
-  load: Load,
+  // How far the deck's latest track load has got, as the session reports it.
+  load: TrackLoadSchema,
   preset: Schema.String,
   playing: Schema.Boolean,
   duration: Schema.Number,
@@ -229,16 +224,6 @@ const beatCounts = [
 const countLegend = (count: DjDeckProps["beatCount"]) =>
   beatCounts.find((entry) => entry.count === count)?.legend ?? "1×";
 
-const titleOf = (track: string) => track.replace(/\.[^.]+$/, "") || track;
-// What a deck's disc slot shows: the load under way or the one that failed, and
-// otherwise the track the deck holds.
-function trackStatus(deck: DjDeckProps) {
-  const load = deck.load;
-  if (load._tag === "Loading") return SlotStatus.Reading({ step: load.stage });
-  if (load._tag === "Failed") return SlotStatus.Failed({ reason: load.name + ": " + load.reason });
-  return deck.track ? SlotStatus.Loaded({ name: titleOf(deck.track) }) : SlotStatus.Empty();
-}
-
 // A deck takes its track the way a player takes a disc: press the slot, or drop the
 // file on it.
 function discSlot(h: View, side: DjSide, deck: DjDeckProps, legend: string) {
@@ -250,7 +235,7 @@ function discSlot(h: View, side: DjSide, deck: DjDeckProps, legend: string) {
         legend,
         media: "Disc",
         accept: [".mp3", "audio/mpeg"],
-        status: trackStatus(deck),
+        status: trackStatus(deck.load, deck.track),
         accent: "var(--dj-side)",
       },
       onEmit: ({ files }) => Message.Audio({ side, files }),
