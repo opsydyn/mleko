@@ -1149,6 +1149,7 @@ it("rounds both parts of the measured warp coordinate accumulation", () => {
   ).body;
   expect(body).toContain("m_uv.y = roundedScalar(m_uv.y + roundedScalar(");
   expect(body).toContain("sampleMain ( roundedUvOffset(m_uv * .95)");
+  expect(body).toContain("+ roundedUvOffset((sampleBlur1 ( m_uv ) * .1).xy)");
   // Negating the whole sum also negates its final scalar term.
   const negated = translateShader(
     "shader_body {uv.y+=-(abs(float3(uv,0)*.01)+bass_att*.01);ret=uv.y;}",

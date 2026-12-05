@@ -292,8 +292,7 @@ export function resolveExpression(
         a = "roundedRgb(" + a + ")";
         b = "roundedScalar(" + b + ")";
       }
-      // projectM rounds the scaled base of a two-dimensional main texture address
-      // before adding a separately scaled displacement.
+      // projectM rounds both scaled vectors before adding them to form the main texture address.
       if (
         enclosingCall === "sampleMain" &&
         op === "+" &&
@@ -301,8 +300,10 @@ export function resolveExpression(
         left.operation === "*" &&
         right.width >= 2 &&
         right.operation === "*"
-      )
+      ) {
         a = "roundedUvOffset(" + a + ")";
+        b = "roundedUvOffset(" + b + ")";
+      }
       // Round each completed product before multiplying again in a tangent argument.
       if (enclosingCall === "tan" && op === "*" && left.operation === "*" && !left.integer) {
         a = "tangentProduct" + Math.min(left.width, width) + "(" + a + ")";

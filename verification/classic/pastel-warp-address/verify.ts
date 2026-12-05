@@ -5,8 +5,11 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import measurements from "./warp.json";
 
-const [preset, preview] = process.argv.slice(2);
-if (!preset || !preview) throw new Error("Usage: bun verify.ts PRESET PREVIEW_URL");
+const [preset, preview, through = "6"] = process.argv.slice(2);
+if (!preset || !preview) throw new Error("Usage: bun verify.ts PRESET PREVIEW_URL [LAST_FRAME]");
+const lastFrame = Number(through);
+if (!Number.isInteger(lastFrame) || lastFrame < 1 || lastFrame > measurements.frames.length)
+  throw new Error("LAST_FRAME must be between 1 and " + measurements.frames.length);
 const sha256 = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
 if (sha256(await readFile(preset)) !== measurements.presetSha256)
   throw new Error("Unexpected preset bytes");
@@ -83,20 +86,26 @@ try {
   await page.addStyleTag({
     content: "canvas{position:fixed;top:0;left:0;width:640px;height:400px}",
   });
+  // Loading a preset renders its first frame immediately in manual mode.
+  await page.evaluate(() => {
+    (window as unknown as { armWarp: boolean }).armWarp = true;
+  });
   await page.getByLabel("MilkDrop preset").setInputFiles(resolve(preset));
   await page.getByRole("status").filter({ hasText: "Loaded ORB - Pastel Primer.milk" }).waitFor();
-  for (const frame of measurements.frames.filter((f) => f.frame >= 2 && f.frame <= 5)) {
-    const hash = await page.evaluate(async () => {
+  for (const frame of measurements.frames.filter((f) => f.frame <= lastFrame)) {
+    const hash = await page.evaluate(async (step) => {
       const state = window as unknown as {
         armWarp: boolean;
         captureWarp: () => Promise<string>;
         widmoGraph: { step(): void };
       };
-      state.armWarp = true;
-      state.widmoGraph.step();
+      if (step) {
+        state.armWarp = true;
+        state.widmoGraph.step();
+      }
       if (state.armWarp) throw new Error("No warp draw");
       return state.captureWarp();
-    });
+    }, frame.frame > 1);
     if (hash !== frame.nativeSha256)
       throw new Error("Frame " + frame.frame + " warp differed: " + hash);
     console.log("Frame " + frame.frame + " warp matched " + hash);

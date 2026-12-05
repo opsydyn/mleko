@@ -1,0 +1,99 @@
+{
+  "frames": [
+    {
+      "frame": 1,
+      "warpSha256": "b25808d9d6d6af751a3bd9905a1f79c1136ff048c0d6adf5c1907895e058daa1"
+    },
+    {
+      "frame": 2,
+      "warpSha256": "b25808d9d6d6af751a3bd9905a1f79c1136ff048c0d6adf5c1907895e058daa1",
+      "nativeEndHistorySha256": "1a0708937dd11f15e4449ac1cdeedc5d3dfeff6fb2ef9b21e9b40fe558439111",
+      "webgpuEndHistorySha256": "1a0708937dd11f15e4449ac1cdeedc5d3dfeff6fb2ef9b21e9b40fe558439111",
+      "nativeBlurForNextFrameSha256": "7ec14637056eb1148964b19c37c4bacfb4452a43cadea72ab2ca949bd59d1afc",
+      "webgpuBlurForNextFrameSha256": "7ec14637056eb1148964b19c37c4bacfb4452a43cadea72ab2ca949bd59d1afc"
+    },
+    {
+      "frame": 3,
+      "warpSha256": "30713d608134d3b5344dd0369cf08b06ae86a7632e65cdc7f2bf9d42f951d6df",
+      "nativeEndHistorySha256": "07b070525f2631352a5773d42e692f6efcc12bc6098d5702c70c085a34bca80a",
+      "webgpuEndHistorySha256": "07b070525f2631352a5773d42e692f6efcc12bc6098d5702c70c085a34bca80a",
+      "nativeBlurForNextFrameSha256": "dbe1bd31afe11ecfd1462431321c4988fe624f116b41b9cba0976555d5e03aaf",
+      "webgpuBlurForNextFrameSha256": "dbe1bd31afe11ecfd1462431321c4988fe624f116b41b9cba0976555d5e03aaf"
+    },
+    {
+      "frame": 4,
+      "warpSha256": "965a70049dcaf36d1021e187021d00ae5f7796bee3a4e35228e2fd01b77bdef9",
+      "nativeEndHistorySha256": "b77333b4ba29a3ef9ccf8df2368e0f2fd309927e42f7c29d6e06b884ad769d87",
+      "webgpuEndHistorySha256": "b77333b4ba29a3ef9ccf8df2368e0f2fd309927e42f7c29d6e06b884ad769d87",
+      "nativeBlurForNextFrameSha256": "092598f6e2ca2b2b2f59b66967e314d6fef22357a0a922eec76d7fa322943fd8",
+      "webgpuBlurForNextFrameSha256": "092598f6e2ca2b2b2f59b66967e314d6fef22357a0a922eec76d7fa322943fd8"
+    },
+    {
+      "frame": 5,
+      "warpSha256": "2bba46b24ba821700e3518cebcad35bc24857467af1273448538c6e02f68bee9",
+      "nativeEndHistorySha256": "416381ea693452db57f8fa48a3629d91b12c8786f196fd9b439add7ee17b76c1",
+      "webgpuEndHistorySha256": "416381ea693452db57f8fa48a3629d91b12c8786f196fd9b439add7ee17b76c1",
+      "nativeBlurForNextFrameSha256": "a57e0c9e11865f3d316b01018f64a5b2fd8682f85d3277c2029f0ebd3923e588",
+      "webgpuBlurForNextFrameSha256": "a57e0c9e11865f3d316b01018f64a5b2fd8682f85d3277c2029f0ebd3923e588"
+    },
+    {
+      "frame": 6,
+      "warpSha256": "3d3357fad344260328deb6629616bcf7c01682f186c3af4b099ee24b7bf82ffc",
+      "nativeEndHistorySha256": "bef4e99a8d5a9ed7d5e843bbdef326bdd69d837a3640fabc176f310feebafdb4",
+      "webgpuEndHistorySha256": "bef4e99a8d5a9ed7d5e843bbdef326bdd69d837a3640fabc176f310feebafdb4",
+      "nativeBlurForNextFrameSha256": "488a1de6bbfe8af46bcac11db84f5807a26456db8a0e6aea0f14d72158aaa4b2",
+      "webgpuBlurForNextFrameSha256": "488a1de6bbfe8af46bcac11db84f5807a26456db8a0e6aea0f14d72158aaa4b2"
+    },
+    {
+      "frame": 7,
+      "warpSha256": "c7fe164a5ff1ca888f16290911801abc84f6ae0badf6055eb723cb27213697cc",
+      "nativeEndHistorySha256": "cd74acfed08c24e92b71f16268468b950d1be233ec9ab8f6081786791b79c95d",
+      "webgpuEndHistorySha256": "cd74acfed08c24e92b71f16268468b950d1be233ec9ab8f6081786791b79c95d",
+      "nativeBlurForNextFrameSha256": "a5b4c5ac5a81a421bd26061c436be5dbcb1b82f2b92d9bbcb2313883a702a7fc",
+      "webgpuBlurForNextFrameSha256": "ca723e29fe856d106377c5cad044c3963cbc2773227e2bcebf599b43b0f8742d"
+    },
+    {
+      "frame": 8,
+      "warpSha256": "9d427df56f52b726c4e5de47099d90475d00a5e3b41312da8d199d575cc955d5",
+      "nativeEndHistorySha256": "c0f6ccd95af7eb10300b1a260e338fabc838d05a50efdd8df36f20f8f7d0b786",
+      "webgpuEndHistorySha256": "c0f6ccd95af7eb10300b1a260e338fabc838d05a50efdd8df36f20f8f7d0b786",
+      "nativeBlurForNextFrameSha256": "87facb8be448cb63071d7ad86e63474abdcf04089cdb642e99c6a07afdf00421",
+      "webgpuBlurForNextFrameSha256": "54138f2fda8474878c2a38e9001abb324062a5bb6497c15357e76f2c13421c9c"
+    },
+    {
+      "frame": 9,
+      "warpSha256": "be4618166b2673dd928ab8b4645ee0f9645a239b98ec48a5e92c379b9a4e01a8",
+      "nativeEndHistorySha256": "69f1e4763a89fad274ac57da093d529916f814616f45b9e03daac8445f0dc690",
+      "webgpuEndHistorySha256": "69f1e4763a89fad274ac57da093d529916f814616f45b9e03daac8445f0dc690",
+      "nativeBlurForNextFrameSha256": "a433a8ea97fdc28e63c63c21f80b083d99d933a28995fcc9a826dee7610ff7db",
+      "webgpuBlurForNextFrameSha256": "1f15ec5d31132a25b380d7119390eadcf90f028fec1eee63cce7e0e5819e3925"
+    }
+  ],
+  "nextDifferences": {
+    "frameSevenBlur": {
+      "differentPixels": 1,
+      "maximumByteDifference": 1,
+      "storageOrder": "row order of the sampled blur texture",
+      "pixel": {
+        "x": 121,
+        "row": 7,
+        "native": [
+          231,
+          197,
+          0,
+          255
+        ],
+        "widmo": [
+          232,
+          197,
+          0,
+          255
+        ]
+      }
+    },
+    "frameTenWarp": {
+      "differentPixels": 10,
+      "maximumByteDifference": 1
+    }
+  }
+}
