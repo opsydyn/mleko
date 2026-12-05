@@ -127,8 +127,7 @@
   letter-spacing: -0.055em;
 }
 .dj-track-name,
-.dj-filename,
-.dj-preset > span {
+.dj-filename {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -200,8 +199,12 @@
 .dj-preset > strong {
   color: var(--dj-side);
 }
-.dj-preset > span {
+/* The preset's cartridge port, as tall as the row's caption allows. */
+.dj-cart {
+  display: block;
   flex: 1;
+  min-width: 0;
+  height: 1.56em;
 }
 .dj-program {
   display: grid;
@@ -341,62 +344,10 @@
   text-shadow: 0 1px 3px #000;
   pointer-events: none;
 }
-.dj-button {
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  gap: 0.45em;
-  white-space: nowrap;
-  font:
-    600 1em/1.2 system-ui,
-    sans-serif;
-}
 .dj-pfl {
   display: block;
   width: calc(9 * var(--u));
   height: max(15px, calc(3.6 * var(--u)));
-}
-.dj-button {
-  min-height: 2.3em;
-  padding: 0.4em 0.65em;
-  font-size: 0.91em;
-  cursor: pointer;
-  border: 1px solid var(--dj-key-edge, #4e5557);
-  color: var(--dj-ink);
-  border-radius: 4px;
-  background: linear-gradient(var(--dj-key, #393e40), var(--dj-key-end, #292d2e));
-  box-shadow:
-    inset 0 1px 1px #fff1,
-    0 2px 3px #0003;
-}
-.dj-preset .dj-picker {
-  min-height: 1.9em;
-  padding: 0.16em 0.5em;
-  font-size: 0.82em;
-  color: var(--dj-soft, #cbd0ce);
-}
-.dj-picker:focus-within {
-  outline: 2px solid var(--dj-focus, #f6f1db);
-  outline-offset: 3px;
-}
-.dj-picker:hover {
-  color: var(--dj-hover-ink, white);
-  border-color: var(--dj-hover, #a2abaa);
-}
-.dj-picker {
-  position: relative;
-  overflow: hidden;
-}
-.dj-picker input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: pointer;
-}
-.dj-picker input::file-selector-button {
-  cursor: pointer;
 }
 .dj-transport-actions {
   display: flex;
@@ -405,7 +356,13 @@
   border-top: 1px solid var(--dj-rule);
   padding-top: 0.75em;
 }
-.dj-transport-actions .dj-picker {
+/* The deck's disc slot takes what the row has left, out at its end. */
+.dj-disc {
+  display: block;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: calc(18 * var(--u));
+  height: max(15px, calc(4 * var(--u)));
   margin-left: auto;
 }
 /* A deck's Cue and Play: the two big round buttons under the player's thumb. */
@@ -623,10 +580,6 @@
 }
 :is([data-layout="Tall"], [data-layout="Square"]) .dj-round {
   width: calc(4.4 * var(--u));
-}
-:is([data-layout="Tall"], [data-layout="Square"]) .dj-transport-actions .dj-button {
-  flex: 1 1 auto;
-  padding-inline: 0.3em;
 }
 /* Across the tall desk a channel's five dials run in a row, A above B. */
 :is([data-layout="Tall"], [data-layout="Square"]) .dj-mix-strips {
@@ -965,17 +918,11 @@ main[data-skin="Mleko"] .dj-desk {
   --dj-stage: #050403;
   --dj-transport: #1f1914;
   --dj-transport-end: #13100d;
-  --dj-key-edge: #42372e;
-  --dj-key: #2b241e;
-  --dj-key-end: #1c1713;
   --dj-lamp-off: #5f554b;
   --dj-live: #ff5500;
   --dj-live-ink: #ffc2a0;
   --dj-live-edge: #b23f00;
   --dj-live-bg: #3b1a08;
-  --dj-focus: #ff5500;
-  --dj-hover: #faedda;
-  --dj-hover-ink: #fff8ee;
   --dj-nudge: #ff5500;
   /* The mixer's own lights, the crossfader and tempo, are orange too. */
   --knob-accent: #ff5500;

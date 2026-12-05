@@ -105,6 +105,7 @@ export const mountDj = (api: {
       return {
         ...base,
         ...media,
+        load: api.trackLoad(side),
         bpm: media.bpm * base.beatCount * (1 + base.pitch / 100),
         position: track?.playing() ? track.audiblePosition() : (track?.position() ?? 0),
         playing: track?.playing() ?? false,

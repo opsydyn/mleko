@@ -1,8 +1,11 @@
 // @vitest-environment happy-dom
 import { BrowserHost } from "effect/ui/html";
+import { HtmlScene } from "effect/ui/html/testing";
+import { Locator } from "effect/ui/testing";
 import { expect, it } from "@effect/vitest";
 import { vi } from "vitest";
 import { Effect } from "effect";
+import { RecallChoice } from "./choices";
 import { Shell } from "./shell";
 import { keptIn, refusing, storage } from "./test-storage";
 
@@ -93,5 +96,19 @@ it.effect("offers a keyboard-accessible repair only while a copy is available", 
     shell.setProps(props);
     yield* painted;
     expect(page.querySelector("footer button")).toBeNull();
+  }),
+);
+
+it.effect("leaves a drop on the DJ desk to the desk's own slots, and takes one anywhere else", () =>
+  Effect.gen(function* () {
+    const milk = new File(["[preset00]"], "drop.milk");
+    const s = yield* HtmlScene.make(Shell, { triangle: false, acceptsPresets: true });
+    s.resolve(RecallChoice, null)
+      .emitted({ _tag: "Skinned", skin: "Standard" })
+      // Over the desk, a file is the desk's: its slots say which deck takes it.
+      .drop(Locator.attr("id", "dj-desk"), { files: [milk] })
+      .expectIgnored()
+      .drop(Locator.tag("canvas"), { files: [milk] })
+      .emitted({ _tag: "Drop", files: [milk] });
   }),
 );

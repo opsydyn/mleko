@@ -6,6 +6,8 @@ import {
   Meter,
   PushButton,
   Pad,
+  Slot,
+  SlotStatus,
   Toggle,
   Waveform,
 } from "@opsydyn/effect-knobs";
@@ -84,8 +86,16 @@ const Message = UiSchema.TaggedEnum({
 type UiMessage = typeof Message.Type;
 type View = Html.H<UiMessage>;
 
+// How far a deck's latest track load has got, as the session reports it.
+const Load = Schema.Union([
+  Schema.TaggedStruct("Idle", {}),
+  Schema.TaggedStruct("Loading", { name: Schema.String, stage: Schema.String }),
+  Schema.TaggedStruct("Ready", { name: Schema.String }),
+  Schema.TaggedStruct("Failed", { name: Schema.String, reason: Schema.String }),
+]);
 const Deck = Schema.Struct({
   track: Schema.String,
+  load: Load,
   preset: Schema.String,
   playing: Schema.Boolean,
   duration: Schema.Number,
@@ -124,6 +134,7 @@ const Desk = Schema.Struct({
 export type DjDeskProps = typeof Desk.Type;
 const emptyDeck: DjDeckProps = {
   track: "",
+  load: { _tag: "Idle" },
   preset: "",
   playing: false,
   duration: 0,
@@ -218,24 +229,55 @@ const beatCounts = [
 const countLegend = (count: DjDeckProps["beatCount"]) =>
   beatCounts.find((entry) => entry.count === count)?.legend ?? "1×";
 
-function filePicker(h: View, deck: DjSide, kind: "track" | "preset", caption: string) {
-  return h.label.class("dj-picker dj-button").children(
-    caption,
-    h.input
-      .attr("type", "file")
-      .attr("accept", kind === "track" ? ".mp3,audio/mpeg" : ".milk")
-      .attr("aria-label", "Load " + kind + " for deck " + deck)
-      .value("")
-      .on("change", ({ files }) =>
-        kind === "track"
-          ? Message.Audio({ side: deck, files })
-          : Message.Preset({ side: deck, files }),
-      ),
+const titleOf = (track: string) => track.replace(/\.[^.]+$/, "") || track;
+// What a deck's disc slot shows: the load under way or the one that failed, and
+// otherwise the track the deck holds.
+function trackStatus(deck: DjDeckProps) {
+  const load = deck.load;
+  if (load._tag === "Loading") return SlotStatus.Reading({ step: load.stage });
+  if (load._tag === "Failed") return SlotStatus.Failed({ reason: load.name + ": " + load.reason });
+  return deck.track ? SlotStatus.Loaded({ name: titleOf(deck.track) }) : SlotStatus.Empty();
+}
+
+// A deck takes its track the way a player takes a disc: press the slot, or drop the
+// file on it.
+function discSlot(h: View, side: DjSide, deck: DjDeckProps, legend: string) {
+  return h.span.class("dj-disc").children(
+    Slot(h, {
+      key: "disc-" + side,
+      props: {
+        label: "Load track for deck " + side,
+        legend,
+        media: "Disc",
+        accept: [".mp3", "audio/mpeg"],
+        status: trackStatus(deck),
+        accent: "var(--dj-side)",
+      },
+      onEmit: ({ files }) => Message.Audio({ side, files }),
+    }),
+  );
+}
+
+// The deck's preset stands in a cartridge port, its name on the label.
+function cartridgePort(h: View, side: DjSide, preset: string) {
+  return h.span.class("dj-cart").children(
+    Slot(h, {
+      key: "cart-" + side,
+      props: {
+        label: "Load preset for deck " + side,
+        legend: "LOAD",
+        media: "Cartridge",
+        accept: [".milk"],
+        status: preset ? SlotStatus.Loaded({ name: preset }) : SlotStatus.Empty(),
+        accent: "var(--dj-side)",
+      },
+      onEmit: ({ files }) => Message.Preset({ side, files }),
+    }),
   );
 }
 
 function summary(h: View, side: DjSide, deck: DjDeckProps) {
-  const title = deck.track.replace(/\.[^.]+$/, "") || deck.track;
+  const title = titleOf(deck.track);
   const status = !deck.track ? "Empty" : deck.playing ? "Playing" : "Paused";
   const fact = (label: string, value: string) => h.div.children(h.dt(label), h.dd(value));
   return h.section
@@ -305,13 +347,7 @@ function summary(h: View, side: DjSide, deck: DjDeckProps) {
               ),
           ),
       ),
-      h.div
-        .class("dj-preset")
-        .children(
-          h.strong("Preset"),
-          h.span.attr("title", deck.preset).children(deck.preset || "None loaded"),
-          filePicker(h, side, "preset", "Load"),
-        ),
+      h.div.class("dj-preset").children(h.strong("Preset"), cartridgePort(h, side, deck.preset)),
     );
 }
 
@@ -681,8 +717,8 @@ function transport(
             onEmit: onPress(Message.MatchBpm({ side })),
           }),
         ),
-        // Two decks abreast on a tall desk leave no room for the longer caption.
-        filePicker(h, side, "track", desk.layout === "Tall" ? "Load" : "Load track"),
+        // Two decks abreast on a tall desk leave no room for the longer legend.
+        discSlot(h, side, deck, desk.layout === "Tall" ? "LOAD" : "LOAD TRACK"),
       ),
     );
 }

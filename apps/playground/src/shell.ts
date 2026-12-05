@@ -91,7 +91,15 @@ export const Shell = Html.component({
             : "First Light stereo waveform and recursive trails",
         )
         .children(),
-      !h.props.triangle && h.div.id("dj-desk").children(),
+      // The desk takes files at its own slots, each for its own deck, so a file over the
+      // desk is the desk's and the page's preset drop stops at its edge. A drop beside
+      // the slots is caught here and goes nowhere, rather than to deck A's preset.
+      !h.props.triangle &&
+        h.div
+          .id("dj-desk")
+          .dropTarget({ accepts: ["Files"] })
+          .on("drop", () => undefined)
+          .children(),
       !h.props.triangle && h.div.id("dj-player-output").children(),
       h.footer(
         !h.props.triangle && h.strong.id("deck-a-controls-label").children("Deck A transport"),

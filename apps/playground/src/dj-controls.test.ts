@@ -112,6 +112,63 @@ it.effect("delivers an actual selected file to the indicated deck and picker", (
   }).pipe(Effect.provide(keptIn(storage()))),
 );
 
+it.effect("shows each deck's track load in its disc slot, and its preset on a cartridge", () =>
+  Effect.gen(function* () {
+    const page = document.createElement("div");
+    const actions: DjAction[] = [];
+    const props = {
+      ...initialDjDesk,
+      A: {
+        ...initialDjDesk.A,
+        load: { _tag: "Loading", name: "night signal.mp3", stage: "decoding" } as const,
+        preset: "Afterglow.milk",
+      },
+      // B still plays what it held before the track that failed.
+      B: {
+        ...initialDjDesk.B,
+        track: "live-set.mp3",
+        load: { _tag: "Failed", name: "bad.mp3", reason: "Unable to decode" } as const,
+      },
+    };
+    const root = yield* BrowserHost.mountEffect(DjControls, props, page, {
+      onEmit: (event) => void actions.push(event),
+    });
+    const slot = (label: string) =>
+      page.querySelector(`input[aria-label="${label}"]`)!.closest("label")!;
+    const readout = (label: string) =>
+      slot(label).querySelector('[data-part="readout"]')?.textContent;
+    expect(slot("Load track for deck A").dataset.state).toBe("Reading");
+    expect(readout("Load track for deck A")).toBe("decoding");
+    expect(slot("Load track for deck B").dataset.state).toBe("Failed");
+    expect(slot("Load track for deck B").title).toBe("bad.mp3: Unable to decode");
+    expect(slot("Load preset for deck A").dataset.state).toBe("Loaded");
+    expect(slot("Load preset for deck A").title).toBe("Afterglow.milk");
+    expect(slot("Load preset for deck B").dataset.state).toBe("Empty");
+    expect(readout("Load preset for deck B")).toBe("LOAD");
+    // Once the load is done the slot shows the track by its title, not its file name.
+    root.setProps({
+      ...props,
+      A: {
+        ...props.A,
+        track: "night signal.mp3",
+        load: { _tag: "Ready", name: "night signal.mp3" },
+      },
+    });
+    yield* painted;
+    expect(slot("Load track for deck A").dataset.state).toBe("Loaded");
+    expect(readout("Load track for deck A")).toBe("night signal");
+    const picker = page.querySelector<HTMLInputElement>(
+      'input[aria-label="Load track for deck A"]',
+    )!;
+    const file = new File(["ID3"], "next.mp3", { type: "audio/mpeg" });
+    const transfer = new DataTransfer();
+    transfer.items.add(file);
+    picker.files = transfer.files;
+    picker.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(actions).toEqual([{ _tag: "Audio", side: "A", files: [file] }]);
+  }).pipe(Effect.provide(keptIn(storage()))),
+);
+
 it.effect("dresses both jog wheels from the platter choice without telling the session", () =>
   Effect.gen(function* () {
     const page = document.createElement("div");

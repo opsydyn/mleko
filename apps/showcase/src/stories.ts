@@ -17,7 +17,8 @@ export interface Story {
     | "Button"
     | "Waveform"
     | "Meter"
-    | "Jack";
+    | "Jack"
+    | "Slot";
   readonly label: string;
   readonly min: number;
   readonly max: number;
@@ -384,6 +385,51 @@ PushButton(h, {
   },
   onEmit: (event) =>
     event._tag === "Pressed" ? Message.ToggledSync() : undefined,
+})`,
+  },
+  {
+    slug: "slot",
+    title: "Slot",
+    summary:
+      "Where files go in, the way a deck takes a disc or a console a cartridge. Press the slot to open the picker, or bring a file over it and its mouth lights to take it. What it holds is yours to say, and it draws it: a disc's edge spinning in the mouth while it reads, a cartridge standing in its port, a status lamp and a readout. Here the disc slot takes audio files and the port takes .milk presets; anything else is refused.",
+    control: "Slot",
+    label: "Load track",
+    min: 0,
+    max: 1,
+    rest: 0,
+    taper: "Linear",
+    orientation: "Vertical",
+    length: 0,
+    unit: "ratio",
+    usage: `Slot(h, {
+  props: {
+    label: "Load track for deck A",
+    legend: "LOAD TRACK",
+    media: "Disc",
+    accept: [".mp3", "audio/mpeg"],
+    // What it holds is yours to say: Empty, Reading, Loaded or Failed.
+    status: model.reading
+      ? SlotStatus.Reading({ step: "decoding" })
+      : model.track
+        ? SlotStatus.Loaded({ name: model.track })
+        : SlotStatus.Empty(),
+    accent: "#3aa0ff",
+  },
+  // Chosen in the picker or dropped on the slot: checking them is yours too.
+  onEmit: ({ files }) => Message.ChoseTrack({ files }),
+})
+
+Slot(h, {
+  props: {
+    label: "Load preset",
+    legend: "LOAD",
+    media: "Cartridge",
+    accept: [".milk"],
+    status: model.preset
+      ? SlotStatus.Loaded({ name: model.preset })
+      : SlotStatus.Empty(),
+  },
+  onEmit: ({ files }) => Message.ChosePreset({ files }),
 })`,
   },
   {

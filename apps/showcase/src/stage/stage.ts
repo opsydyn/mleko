@@ -18,6 +18,8 @@ import {
   PushButton,
   scaleMarks,
   Selector,
+  Slot,
+  SlotStatus,
   StepRow,
   Toggle,
   Waveform,
@@ -40,6 +42,13 @@ const killModes = ["Momentary", "Latching"] as const;
 const jackStates = ["Empty", "Waiting", "Connected"] as const;
 // How long the made-up permission prompt takes to be answered.
 const grantMs = 900;
+// The slot story's made-up loads: what each slot takes, and how long it reads for.
+const slotMedia = ["Disc", "Cartridge"] as const;
+type SlotMedium = (typeof slotMedia)[number];
+const slotStates = ["Empty", "Reading", "Loaded", "Failed"] as const;
+const readMs = { Disc: 1600, Cartridge: 500 } as const;
+const takes = { Disc: /\.(mp3|wav|flac|ogg|m4a|aiff?)$/i, Cartridge: /\.milk$/i } as const;
+const refusals = { Disc: "Not an audio file", Cartridge: "Not a .milk preset" } as const;
 const voices = ["BD", "SD", "LT", "MT", "HT", "RS", "CP", "CB", "CY", "OH", "CH"];
 const variations = ["A", "AB", "B"];
 const ranges = ["LO", "HI"];
@@ -282,6 +291,9 @@ const sizes = {
   // Room above for the cover to swing up into.
   Kill: Style.make({ width: "120px", marginTop: "70px" }),
   Jack: Style.make({ width: "96px" }),
+  Slots: Style.make({ display: "grid", gap: "26px", justifyItems: "center" }),
+  Disc: Style.make({ width: "250px", height: "48px" }),
+  Cartridge: Style.make({ width: "210px", height: "30px" }),
   Lcd: Style.make({ display: "grid", justifyItems: "center", gap: "26px" }),
   Steps: Style.make({ width: "min(560px, 100%)" }),
   Selector: Style.make({ width: "200px" }),
@@ -330,6 +342,7 @@ const Message = UiSchema.TaggedEnum({
   Sought: { position: Schema.Number },
   Killed: { killed: Schema.Boolean },
   Plugged: { plugged: Schema.Boolean },
+  Inserted: { media: Schema.Literals(slotMedia), name: Schema.String },
   PickedMaterial: { material: Schema.Literals(materials) },
   PickedTaper: { taper: Schema.Literals(tapers) },
   Resized: { length: Schema.String },
@@ -341,6 +354,14 @@ const storyOf = (slug: string) =>
     () => new Error(`Unknown story ${slug}`),
   );
 
+const SlotState = Schema.Struct({
+  state: Schema.Literals(slotStates),
+  name: Schema.String,
+  clock: Schema.Number,
+});
+type SlotState = (typeof SlotState)["Type"];
+const emptySlot: SlotState = { state: "Empty", name: "", clock: 0 };
+
 const Model = Schema.Struct({
   value: Schema.Number,
   material: Schema.Literals(materials),
@@ -351,6 +372,9 @@ const Model = Schema.Struct({
   killMode: Schema.Literals(killModes),
   // The jack story's made-up connection: asked for, then granted a moment later.
   jack: Schema.Literals(jackStates),
+  // The slot story's disc slot and cartridge port.
+  disc: SlotState,
+  cartridge: SlotState,
   ink: Schema.Literals(inkNames),
   // The step sequencer: its pattern, where playback is, and time toward the next step.
   pattern: Schema.Array(Schema.Boolean),
@@ -413,8 +437,24 @@ const granted = (model: Model, frame: number) =>
     Match.when({ state: "Waiting" }, () => ({ jack: model.jack, clock: model.clock + frame })),
     Match.orElse(() => ({ jack: model.jack, clock: 0 })),
   );
+// A file the slot takes is read for a moment; one it does not is refused at once.
+const inserted = (media: SlotMedium, name: string): SlotState =>
+  Bool.match(takes[media].test(name), {
+    onTrue: () => ({ state: "Reading", name, clock: 0 }),
+    onFalse: () => ({ state: "Failed", name, clock: 0 }),
+  });
+const read = (slot: SlotState, media: SlotMedium, frame: number): SlotState =>
+  Match.value({ state: slot.state, due: slot.clock + frame >= readMs[media] }).pipe(
+    Match.when({ state: "Reading", due: true }, () => ({ ...slot, state: "Loaded" as const })),
+    Match.when({ state: "Reading" }, () => ({ ...slot, clock: slot.clock + frame })),
+    Match.orElse(() => slot),
+  );
 const ticked = (model: Model, story: Story, frame: number): Partial<Model> =>
   Match.value(story.control).pipe(
+    Match.when("Slot", () => ({
+      disc: read(model.disc, "Disc", frame),
+      cartridge: read(model.cartridge, "Cartridge", frame),
+    })),
     Match.when("Steps", () => stepped(model, frame)),
     Match.when("Jack", () => ({ ...played(model, frame), ...granted(model, frame) })),
     Match.orElse(() => played(model, frame)),
@@ -455,6 +495,16 @@ const jackText = (model: Model) =>
     Match.when("Connected", () => "Listening to Demo interface"),
     Match.exhaustive,
   );
+const slotWord = (slot: SlotState) =>
+  Match.value(slot.state).pipe(
+    Match.when("Empty", () => "empty"),
+    Match.when("Reading", () => `reading ${slot.name}`),
+    Match.when("Loaded", () => `holds ${slot.name}`),
+    Match.when("Failed", () => `refused ${slot.name}`),
+    Match.exhaustive,
+  );
+const slotText = (model: Model) =>
+  `Disc slot ${slotWord(model.disc)} · port ${slotWord(model.cartridge)}`;
 const heldText = (model: Model) =>
   Bool.match(model.held, { onTrue: () => " · held", onFalse: () => "" });
 // What the stage says under its control, in the story's own terms.
@@ -468,6 +518,7 @@ const valueTextOf = (story: Story, model: Model) =>
     Match.when("Steps", () => `Step ${model.playhead + 1} of ${model.pattern.length}`),
     Match.when("Kill", () => killText(model)),
     Match.when("Jack", () => jackText(model)),
+    Match.when("Slot", () => slotText(model)),
     Match.when("Jog", () => format(story.unit, model.value) + heldText(model)),
     Match.orElse(() => format(story.unit, model.value)),
   );
@@ -755,6 +806,57 @@ const jackStage = (h: H, { story, model }: Scene) =>
     }),
   );
 
+// The disc reads in two steps; the cartridge in one.
+const stepAt = (media: SlotMedium, clock: number) =>
+  Match.value({ media, late: clock >= 900 }).pipe(
+    Match.when({ media: "Cartridge" }, () => "reading"),
+    Match.when({ late: true }, () => "analysing"),
+    Match.orElse(() => "decoding"),
+  );
+const statusOf = (slot: SlotState, media: SlotMedium) =>
+  Match.value(slot.state).pipe(
+    Match.when("Empty", () => SlotStatus.Empty()),
+    Match.when("Reading", () => SlotStatus.Reading({ step: stepAt(media, slot.clock) })),
+    Match.when("Loaded", () => SlotStatus.Loaded({ name: slot.name })),
+    Match.when("Failed", () => SlotStatus.Failed({ reason: refusals[media] })),
+    Match.exhaustive,
+  );
+const slotProps = (media: SlotMedium, model: Model) =>
+  Match.value(media).pipe(
+    Match.when("Disc", () => ({
+      label: "Load track",
+      legend: "LOAD TRACK",
+      media,
+      accept: ["audio/*"],
+      status: statusOf(model.disc, media),
+      accent: rings.Blue,
+    })),
+    Match.when("Cartridge", () => ({
+      label: "Load preset",
+      legend: "LOAD PRESET",
+      media,
+      accept: [".milk"],
+      status: statusOf(model.cartridge, media),
+      accent: rings.Orange,
+    })),
+    Match.exhaustive,
+  );
+const slotStage = (h: H, { model }: Scene) =>
+  h.div.pipe(css(sizes.Slots)).children(
+    ...slotMedia.map((media) =>
+      h.div
+        .key(media)
+        .pipe(css(sizes[media]))
+        .children(
+          Slot(h, {
+            key: media,
+            props: slotProps(media, model),
+            onEmit: ({ files }) => Message.Inserted({ media, name: files[0]?.name ?? "" }),
+          }),
+        ),
+    ),
+  );
+
 const cueText = (set: boolean) => Bool.match(set, { onTrue: () => "set", onFalse: () => "empty" });
 const padsStage = (h: H, { model }: Scene) =>
   h.div.pipe(css(sizes.Pads)).children(
@@ -850,6 +952,7 @@ const controlOf = (h: H, scene: Scene) =>
     Match.when("Lcd", () => lcdStage(h, scene)),
     Match.when("Kill", () => killStage(h, scene)),
     Match.when("Jack", () => jackStage(h, scene)),
+    Match.when("Slot", () => slotStage(h, scene)),
     Match.when("Pads", () => padsStage(h, scene)),
     Match.when("Jog", () => jogStage(h, scene)),
     Match.when("Knob", () => knobStage(h, scene)),
@@ -896,6 +999,8 @@ const Stage = Html.component({
       armed: false,
       killMode: "Momentary" as const,
       jack: "Empty" as const,
+      disc: emptySlot,
+      cartridge: emptySlot,
       ink: "Material" as const,
       pattern: Array.from({ length: 16 }, (_, index) => index % 4 === 0 || index === 10),
       playhead: 0,
@@ -956,6 +1061,20 @@ const Stage = Html.component({
         clock: 0,
         ...logged(`Plugged { plugged: ${plugged} }`),
       }),
+    Inserted: ($, { media, name }) =>
+      $.evolve({
+        disc: (slot) =>
+          Bool.match(media === "Disc", {
+            onTrue: () => inserted(media, name),
+            onFalse: () => slot,
+          }),
+        cartridge: (slot) =>
+          Bool.match(media === "Cartridge", {
+            onTrue: () => inserted(media, name),
+            onFalse: () => slot,
+          }),
+        ...logged(`${media}: Chosen { files: [${name}] }`),
+      }),
     Killed: ($, { killed }) =>
       $.evolve({
         held: killed,
@@ -995,7 +1114,9 @@ const Stage = Html.component({
   },
   subscriptions: ({ model, props }) => [
     model.running &&
-      ["Steps", "Waveform", "Button", "Meter", "Jack"].includes(storyOf(props.slug).control) &&
+      ["Steps", "Waveform", "Button", "Meter", "Jack", "Slot"].includes(
+        storyOf(props.slug).control,
+      ) &&
       HtmlSubscription.onAnimationFrame((delta) => Message.Ticked({ delta })),
   ],
   view: (h, model) => {
