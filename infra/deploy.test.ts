@@ -43,6 +43,17 @@ describe("the stage a deploy targets", () => {
     expect(Result.isFailure(stageOf(["--stage="]))).toBe(true);
   });
 
+  it("is refused when a flag stands where --stage's name should be, and keeps that flag", () => {
+    // A bare --stage must not skip the flag and take the next word as its name.
+    expect(Result.isFailure(stageOf(["--stage", "--stage=prod", "tech-radar"]))).toBe(true);
+    expect(Result.isFailure(stageOf(["--stage", "--yes", "review"]))).toBe(true);
+    expect(Result.isFailure(stageOf(["--stage", "--profile", "tech-radar"]))).toBe(true);
+    expect(splitStage(["--stage", "--profile", "tech-radar"]).rest).toEqual([
+      "--profile",
+      "tech-radar",
+    ]);
+  });
+
   it.prop(
     "is the name after --stage, in either spelling, and the other arguments pass through",
     { stage: stageName, before: Schema.Array(Schema.Literals(["--yes", "--no-input"])) },
@@ -79,6 +90,18 @@ describe("the stage a deploy targets", () => {
       expect(
         !namesProduction || Result.isFailure(chosen) || Result.getOrThrow(chosen) === production,
       ).toBe(true);
+    },
+  );
+
+  it.prop(
+    "is refused whenever a flag follows --stage",
+    {
+      before: Schema.Array(word),
+      flag: Schema.Literals(["--stage", "--stage=", "--stage=prod", "--yes", "--profile"]),
+      after: Schema.Array(word),
+    },
+    ({ before, flag, after }) => {
+      expect(Result.isFailure(stageOf([...before, "--stage", flag, ...after]))).toBe(true);
     },
   );
 });

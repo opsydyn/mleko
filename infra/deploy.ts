@@ -13,7 +13,10 @@ export const production = "prod";
 
 /** The command line with its `--stage` flags taken out. */
 export interface StageFlags {
-  /** Every stage named by `--stage <name>` or `--stage=<name>`, in order. */
+  /**
+   * Every stage named by `--stage <name>` or `--stage=<name>`, in order. A `--stage` followed by
+   * another flag names the empty stage, which is refused.
+   */
   readonly stages: ReadonlyArray<string>;
   /** Everything else, passed on to Alchemy unchanged. */
   readonly rest: ReadonlyArray<string>;
@@ -24,27 +27,28 @@ export interface StageFlags {
 const isFlag = (arg: string) => arg.startsWith("-");
 const none: StageFlags = { stages: [], rest: [], dangling: false };
 
-export const splitStage = (args: ReadonlyArray<string>): StageFlags =>
-  args.reduce<StageFlags>(
-    (flags, arg) =>
-      Match.value(arg).pipe(
-        Match.when(
-          () => flags.dangling && !isFlag(arg),
-          () => ({ ...flags, stages: [...flags.stages, arg], dangling: false }),
-        ),
-        Match.when(
-          () => flags.dangling,
-          () => flags,
-        ),
-        Match.when("--stage", () => ({ ...flags, dangling: true })),
-        Match.when(
-          (flag) => flag.startsWith("--stage="),
-          (flag) => ({ ...flags, stages: [...flags.stages, flag.slice("--stage=".length)] }),
-        ),
-        Match.orElse(() => ({ ...flags, rest: [...flags.rest, arg] })),
-      ),
-    none,
+const step = (flags: StageFlags, arg: string): StageFlags =>
+  Match.value(arg).pipe(
+    Match.when(
+      () => flags.dangling && !isFlag(arg),
+      () => ({ ...flags, stages: [...flags.stages, arg], dangling: false }),
+    ),
+    // A flag where the name should be: that `--stage` has none, and the flag is read as itself
+    // rather than skipped, so a later word cannot become the stage.
+    Match.when(
+      () => flags.dangling,
+      () => step({ ...flags, stages: [...flags.stages, ""], dangling: false }, arg),
+    ),
+    Match.when("--stage", () => ({ ...flags, dangling: true })),
+    Match.when(
+      (flag) => flag.startsWith("--stage="),
+      (flag) => ({ ...flags, stages: [...flags.stages, flag.slice("--stage=".length)] }),
+    ),
+    Match.orElse(() => ({ ...flags, rest: [...flags.rest, arg] })),
   );
+
+export const splitStage = (args: ReadonlyArray<string>): StageFlags =>
+  args.reduce<StageFlags>(step, none);
 
 export interface Environment {
   readonly ALCHEMY_STAGE?: string | undefined;
