@@ -1,6 +1,8 @@
 # Original MilkDrop preset compatibility
 
-**Current corpus.** The nine startup pixels in the *Pastel Primer* diagnostic match when the comparison uses projectM’s bound draw target. All 32 controlled RGBA images match. Replaying all 101 affected originals reproduced every checkpoint measurement. The ledger records 505 matches, 36 visual divergences and eleven original-byte rejections. [Draw trace and playback evidence](pastel-draw-target/RESULTS.md) · [Current ledger](pastel-draw-target/corpus.json)
+**Current corpus.** In *Pastel Primer*, rounding the scaled UV offset before accumulation cleared the six frame-3 warp texels and restored byte-identical retained history through frame 3. All 70 affected checkpoints kept their classifications. Across 552 originals, 505 match, 36 diverge visually and eleven require repaired copies. [Draw trace and replay](pastel-warp-offset/RESULTS.md) · [Current ledger](pastel-warp-offset/corpus.json)
+
+**Startup draw target.** The nine startup pixels in the *Pastel Primer* diagnostic match when the comparison uses projectM’s bound draw target. All 32 controlled RGBA images match. Replaying all 101 affected originals reproduced every checkpoint measurement. The ledger records 505 matches, 36 visual divergences and eleven original-byte rejections. [Draw trace and playback evidence](pastel-draw-target/RESULTS.md) · [Startup ledger](pastel-draw-target/corpus.json)
 
 **Framebuffer orientation.** Drawing thick custom lines in the native framebuffer orientation cleared all 42 measured edge differences and matched all 4,088 fresh held-out masks. Of 101 replayed originals, four gained a full match. The corpus now has 505 matches, 36 visual divergences and eleven original-byte rejections. [Edge grouping and replay](custom-wave-orientation/RESULTS.md) · [Orientation ledger](custom-wave-orientation/corpus.json)
 

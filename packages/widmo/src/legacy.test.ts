@@ -1131,3 +1131,13 @@ it("preserves thick wave draw order across consecutive and separated slots", () 
     [target, "history", false],
   ]);
 });
+
+it("rounds a vector product before accumulating it into texture coordinates", () => {
+  const body = translateShader(
+    "shader_body {float3 n=float3(uv,1); uv+=n*.01; ret=tex2D(sampler_main,uv);}",
+  ).body;
+  expect(body).toContain("m_uv += roundedUvOffset(");
+  expect(translateShader("shader_body {uv+=float2(.1,.2);ret=uv.x;}").body).not.toContain(
+    "roundedUvOffset",
+  );
+});

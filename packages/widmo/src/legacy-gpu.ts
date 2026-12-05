@@ -201,6 +201,10 @@ export function imageStage(
           return `fn ${name}(v:${type})->${type}{let parts=modf(v);return parts.whole+parts.fract;}`;
         })
         .join("") +
+      // Observing the float bits keeps Metal from contracting the product into the UV addition.
+      (body.includes("roundedUvOffset(")
+        ? "fn roundedUvOffset(v:vec2f)->vec2f{return select(v,vec2f(0.),bitcast<vec2u>(v)==vec2u(0x80000000u));}"
+        : "") +
       (body.includes("roundedRgb(")
         ? `fn roundedRgb(v:vec3f)->vec3f{return select(v,vec3f(0.),bitcast<vec3u>(v)==vec3u(0x80000000u));}
            fn roundedScalar(v:f32)->f32{return select(v,0.,bitcast<u32>(v)==0x80000000u);}`

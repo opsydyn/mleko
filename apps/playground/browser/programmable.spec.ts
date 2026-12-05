@@ -32,6 +32,25 @@ test("renders authored shader values and keeps the active scene after a GPU type
   await expect(page.locator("header")).toContainText("gradient.milk");
   expect(await page.evaluate(() => window.widmoGraph.stats().tick)).toBe(2);
 });
+test("rounds scaled texture offsets at the six measured float32 boundaries", async ({ page }) => {
+  await page.goto("/?probe&clock=manual");
+  const status = page.getByRole("status");
+  await expect(status).toHaveText("Ready");
+  await page
+    .getByLabel("MilkDrop preset")
+    .setInputFiles(
+      new URL("../../../verification/fixtures/scaled-uv-offset.milk", import.meta.url).pathname,
+    );
+  await expect(status).toHaveText("Loaded scaled-uv-offset.milk");
+  for (let frame = 1; frame <= 6; frame++) {
+    if (frame > 1) await page.evaluate(() => window.widmoGraph.step());
+    const image = PNG.sync.read(await page.locator("canvas").screenshot());
+    const offset = (Math.floor(image.height / 2) * image.width + Math.floor(image.width / 2)) * 4;
+    expect
+      .soft(Array.from(image.data.subarray(offset, offset + 3)), "frame " + frame)
+      .toEqual([255, 255, 255]);
+  }
+});
 for (const blur of [false, true])
   test("retains thick wave color on the native history target, blur " + blur, async ({ page }) => {
     await page.goto("/?probe&clock=manual");

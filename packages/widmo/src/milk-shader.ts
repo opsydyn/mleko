@@ -439,6 +439,16 @@ function compileShader(source: string, stage: "warp" | "comp") {
     if (Boolean(value.matrix) !== matrix || (matrix && op[1] !== "="))
       throw new Error("Incompatible matrix assignment");
     let rhs = truncate(value, width);
+    // projectM rounds a scaled vector offset before it enters the UV accumulator.
+    if (
+      prefix === "m_uv" &&
+      width === 2 &&
+      !mask &&
+      op[1] === "+=" &&
+      value.operation === "*" &&
+      value.width >= 2
+    )
+      rhs = "roundedUvOffset(" + rhs + ")";
     if (width > 1 && !matrix && mask.length === 0 && op[1] === "=")
       rhs = "vec" + width + "f(" + rhs + ")";
     if (mask.length > 1) {
