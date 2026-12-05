@@ -524,9 +524,9 @@ test("drops a programmable scene, resizes its blur targets and releases its buff
   await page.addStyleTag({ content: "canvas{width:640px;height:400px}" });
   await step.click();
   const resized = await page.evaluate(() => window.widmoProbe.stats);
-  // Two feedback textures, six blur targets and the full-resolution warp target.
-  expect(resized.textures - held.textures).toBe(9);
-  expect(resized.destroyedTextures - held.destroyedTextures).toBe(9);
+  // Two feedback textures, six blur targets and the full-resolution warp and composite targets.
+  expect(resized.textures - held.textures).toBe(10);
+  expect(resized.destroyedTextures - held.destroyedTextures).toBe(10);
   await page
     .getByLabel("MilkDrop preset")
     .setInputFiles(
@@ -588,10 +588,11 @@ test("recovers from a missing image, samples its texels and releases it on scene
   rgb.forEach((v, i) => expect(Math.abs(v - png.data[at + i]!)).toBeLessThan(2));
   const stats = () => page.evaluate(() => ({ ...window.widmoProbe.stats }));
   const held = await stats();
-  expect(held.textures - held.destroyedTextures).toBe(4);
+  // Two feedback textures, the warp and composite targets and the image.
+  expect(held.textures - held.destroyedTextures).toBe(5);
   await page.addStyleTag({ content: "canvas{width:610px;height:380px}" });
   await page.getByRole("button", { name: "Step", exact: true }).click();
-  expect((await stats()).textures - held.textures).toBe(3);
+  expect((await stats()).textures - held.textures).toBe(4);
   await input.setInputFiles(
     new URL("../../../verification/fixtures/first-light.milk", import.meta.url).pathname,
   );
@@ -611,9 +612,9 @@ const noise2D = "tex2D(sampler_noise_lq,uv)";
 const noise3D = "tex3D(sampler_noisevol_lq,float3(uv,time))";
 const pointNoise = "tex2D(sampler_pw_noise_lq,uv)";
 for (const [name, warpSample, sample, liveTextures] of [
-  ["2D", pointNoise, noise2D, 4],
-  ["3D", noise3D, noise3D, 4],
-  ["2D and 3D in reversed slots", pointNoise + ".rgb+" + noise3D, noise3D + ".rgb+" + noise2D, 5],
+  ["2D", pointNoise, noise2D, 5],
+  ["3D", noise3D, noise3D, 5],
+  ["2D and 3D in reversed slots", pointNoise + ".rgb+" + noise3D, noise3D + ".rgb+" + noise2D, 6],
 ] as const)
   test("shares " + name + " noise across warp and composite and releases it", async ({ page }) => {
     await page.addInitScript(observeGpu);
@@ -638,7 +639,7 @@ for (const [name, warpSample, sample, liveTextures] of [
         () => window.widmoProbe.stats.textures - window.widmoProbe.stats.destroyedTextures,
       );
     await expect.poll(live).toBe(liveTextures);
-    if (liveTextures === 5) {
+    if (liveTextures === 6) {
       const volumeOnly = source
         .replace(warpSample + ".rgb", noise3D + ".rgb")
         .replace(sample + ".rgb", noise3D + ".rgb");
@@ -648,7 +649,7 @@ for (const [name, warpSample, sample, liveTextures] of [
         buffer: Buffer.from(volumeOnly),
       });
       await expect(status).toHaveText("Loaded volume-only.milk");
-      await expect.poll(live).toBe(4);
+      await expect.poll(live).toBe(5);
     }
     await input.setInputFiles(
       new URL("../../../verification/fixtures/first-light.milk", import.meta.url).pathname,
@@ -727,6 +728,7 @@ const manifest = process.env.WIDMO_MILK_CORPUS;
     ["int-floor", "int-floor/fixture"],
     ["comment-blur", "ouboros-blur/fixture"],
     ["custom-dot-cells", "ouboros-dots/fixture"],
+    ["composite-mesh-uv", "ouboros-composite/fixture"],
     ["main-samplers", "component-writes"],
     ["noise-lq", "noise-lq"],
     ["noise-hq", "noise-hq"],
@@ -818,8 +820,8 @@ const manifest = process.env.WIDMO_MILK_CORPUS;
             expect(Array.from(image.data.subarray(offset, offset + 3))).toEqual([0, 255, 0]);
           }
           const reference = PNG.sync.read(readFileSync(join(item.reference, frame + ".png")));
-          if (item.name === "custom-dot-cells") {
-            // Before frame 105 each dot lies on, or within 1/512 pixel of, a cell boundary.
+          if (item.name === "custom-dot-cells" || item.name === "composite-mesh-uv") {
+            // Dots on cell boundaries and filter weights at texel boundaries pass the tolerances.
             const moved = [];
             for (let i = 0; i < image.data.length; i += 4)
               if ([0, 1, 2].some((c) => image.data[i + c] !== reference.data[i + c]))

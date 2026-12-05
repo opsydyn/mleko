@@ -43,6 +43,10 @@ describe("programmable preset equations", () => {
   });
 });
 import { programmableMilk } from "./legacy";
+import type { Stage } from "@widmo/webgpu";
+// The composite renders to an intermediate target, which the final stage presents.
+const compositeStage = (stages: readonly Stage[]) =>
+  stages.find((stage) => stage.target === "target:composite")!;
 import { borderNames, borderStart, warpVertexStart, warpVertexStride } from "./legacy-gpu";
 it("renders an unshaded classic circle with animated colour and an oriented video echo", () => {
   const scene = programmableMilk(
@@ -241,7 +245,7 @@ it.each([0, 1])("repeats plain composite reads independently of bTexWrap=%i", (w
     const warp = stages[0]!;
     expect(warp.addressMode).toBe(wrap ? "repeat" : "clamp-to-edge");
     expect(warp.code).toContain("textureSample(mainImage,linearSampler,uv)");
-    const comp = stages.at(-1)!;
+    const comp = compositeStage(stages);
     expect(comp.code).toContain("textureSample(mainImage,samplerFW,uv)");
     expect(comp.code).toContain("textureSampleLevel(blurImage1,blurSampler,uv,0.)");
     expect(comp.addressMode).toBe("clamp-to-edge");
@@ -251,9 +255,11 @@ it.each([0, 1])("repeats plain composite reads independently of bTexWrap=%i", (w
 it("leaves composite stages with no plain main read on their own samplers", () => {
   const preset = "[preset00]\nfWaveAlpha=0\ncomp_1=`sampler sampler_main; shader_body {ret=";
   for (const mode of ["FC", "FW", "PC", "PW"]) {
-    const comp = programmableMilk(
-      preset + "tex2D(sampler_" + mode.toLowerCase() + "_main,uv).rgb; /* GetMain(uv) */}",
-    ).stages.at(-1)!;
+    const comp = compositeStage(
+      programmableMilk(
+        preset + "tex2D(sampler_" + mode.toLowerCase() + "_main,uv).rgb; /* GetMain(uv) */}",
+      ).stages,
+    );
     expect(comp.code).toContain("textureSample(mainImage,sampler" + mode + ",uv)");
     expect(comp.code).toContain(
       "fn sampleMain(uv:vec2f)->vec3f{return textureSample(mainImage,linearSampler,uv).rgb;",
@@ -310,11 +316,11 @@ it("keeps alpha when a qualified texture sample is passed into length", () => {
 it("binds built-in noise without a sampler declaration and resolves its dimensions independently", () => {
   const preset = (expr: string) =>
     programmableMilk("[preset00]\ncomp_1=`shader_body {ret=" + expr + ";}");
-  const dims = preset("texsize_noise_lq.xyz").stages.at(-1)!;
+  const dims = compositeStage(preset("texsize_noise_lq.xyz").stages);
   expect(dims.imagePixels).toBeUndefined();
-  const pixels = preset(
-    "tex2D(sampler_noise_lq,uv).rgb+tex2D(sampler_pw_noise_lq,uv).aaa",
-  ).stages.at(-1)!.imagePixels;
+  const pixels = compositeStage(
+    preset("tex2D(sampler_noise_lq,uv).rgb+tex2D(sampler_pw_noise_lq,uv).aaa").stages,
+  ).imagePixels;
   expect(pixels?.width).toBe(256);
   expect(pixels?.height).toBe(256);
   expect(pixels?.data.length).toBe(256 * 256 * 4);
@@ -322,7 +328,7 @@ it("binds built-in noise without a sampler declaration and resolves its dimensio
   expect(createHash("sha256").update(pixels!.data).digest("hex")).toBe(
     "95cfd8dd4087e87812f37306d0782809c53abfa76d67b477099eb6c5af67882f",
   );
-  expect(preset("tex2D(sampler_noise_lq,uv)").stages.at(-1)!.imagePixels).toBe(pixels);
+  expect(compositeStage(preset("tex2D(sampler_noise_lq,uv)").stages).imagePixels).toBe(pixels);
 });
 
 it("writes separate native warp and composite frame vectors and rewinds them on reset", () => {
@@ -466,7 +472,7 @@ it("exposes aspect as a four-component viewport uniform in warp and composite sh
     "[preset00]\nwarp_1=`shader_body {ret=aspect;}\ncomp_1=`shader_body {ret=aspect.wzy;}",
   ).stages;
   const warp = stages.find((stage) => stage.target === "target:warp" && stage.read === "previous");
-  const composite = stages.find((stage) => stage.target === "screen");
+  const composite = compositeStage(stages);
   expect(warp?.code).toContain("(m_aspect).xyz");
   expect(composite?.code).toContain("m_aspect . wzy");
   for (const stage of [warp, composite]) expect(stage?.code).toContain("let m_aspect=");
@@ -487,8 +493,10 @@ it("interpolates hue_shader on the composite grid with reproducible corner color
   const hue = scene("comp", "hue_shader");
   const plain = scene("comp", "0");
   expect(() => scene("warp", "hue_shader")).toThrow("Unsupported shader symbol hue_shader");
-  expect(hue.stages.at(-1)?.vertices).toBe(30 * 22 * 6);
-  expect(plain.stages.at(-1)?.vertices).toBe(3);
+  // Every composite draws projectM's grid, and presentation copies it with one triangle.
+  expect(compositeStage(hue.stages).vertices).toBe(30 * 22 * 6);
+  expect(compositeStage(plain.stages).vertices).toBe(30 * 22 * 6);
+  expect(plain.stages.at(-1)).toMatchObject({ target: "screen", vertices: 3 });
   expect(hue.input.storageFloats).toBe(plain.input.storageFloats + 12);
   const storage = new Float32Array(hue.input.storageFloats);
   const colors = (tick: number) => {
@@ -512,7 +520,7 @@ it("interpolates rad and ang over each stage's mesh and shares the composite gri
     const warp = preset.stages.find(
       (stage) => stage.target === "target:warp" && stage.read === "previous",
     );
-    const comp = preset.stages.at(-1)!;
+    const comp = compositeStage(preset.stages);
     expect(warp?.vertices).toBe(32 * 24 * 6);
     expect(comp.vertices).toBe(30 * 22 * 6);
     for (const stage of [warp!, comp]) {
@@ -628,9 +636,11 @@ it("rejects orphan branches, incomplete matrices and mixed matrix arithmetic", (
 });
 
 it("retains three coordinates when sampling a built-in noise volume", () => {
-  const stage = programmableMilk(
-    "[preset00]\ncomp_1=`shader_body {ret=tex3D(sampler_noisevol_lq,float3(uv,time)).xyz;}",
-  ).stages.at(-1)!;
+  const stage = compositeStage(
+    programmableMilk(
+      "[preset00]\ncomp_1=`shader_body {ret=tex3D(sampler_noisevol_lq,float3(uv,time)).xyz;}",
+    ).stages,
+  );
   expect(stage.code).toContain("texture_3d<f32>");
   expect(stage.code).toContain("sampleVolume ( vec3f");
 });
@@ -666,16 +676,18 @@ it("resets shape t registers for each instance and clamps animated sides to 3..1
 it("nests custom blur limits per level and propagates a collapsed range to deeper levels", () => {
   const preset =
     "[preset00]\nfWaveAlpha=0\nb1n=.125\nb1x=.875\nb2n=.25\nb2x=1\nb3n=.5\nb3x=.75\ncomp_1=`shader_body {ret=GetBlur1(uv)+GetBlur2(uv)+GetBlur3(uv);}";
-  const comp = programmableMilk(preset).stages.at(-1)!.code;
+  const comp = compositeStage(programmableMilk(preset).stages).code;
   for (const suffix of ["*0.75+0.125", "*0.625+0.25", "*0.25+0.5"]) expect(comp).toContain(suffix);
-  const collapsed = programmableMilk(preset.replace("b2x=1", "b2x=.25")).stages.at(-1)!.code;
+  const collapsed = compositeStage(
+    programmableMilk(preset.replace("b2x=1", "b2x=.25")).stages,
+  ).code;
   expect(collapsed).toContain("*0+" + Math.fround(0.2));
   expect(collapsed).toContain("*0+" + Math.fround(Math.fround(0.35) - Math.fround(0.05)));
 });
 
 it("resolves the medium-quality 2D noise texture and its independent dimensions", () => {
   const preset = (expr: string) =>
-    programmableMilk("[preset00]\ncomp_1=`shader_body {ret=" + expr + ";}").stages.at(-1)!;
+    compositeStage(programmableMilk("[preset00]\ncomp_1=`shader_body {ret=" + expr + ";}").stages);
   expect(preset("texsize_noise_mq.xyz").imagePixels).toBeUndefined();
   const pixels = preset("tex2D(sampler_noise_mq,uv).rgb").imagePixels;
   expect(pixels?.data.length).toBe(256 * 256 * 4);
@@ -687,7 +699,7 @@ it("resolves the medium-quality 2D noise texture and its independent dimensions"
 
 it("resolves the high-quality 2D noise texture and its independent dimensions", () => {
   const preset = (expr: string) =>
-    programmableMilk("[preset00]\ncomp_1=`shader_body {ret=" + expr + ";}").stages.at(-1)!;
+    compositeStage(programmableMilk("[preset00]\ncomp_1=`shader_body {ret=" + expr + ";}").stages);
   expect(preset("texsize_noise_hq.xyz").imagePixels).toBeUndefined();
   const pixels = preset("tex2D(sampler_noise_hq,uv).rgb").imagePixels;
   expect(pixels?.data.length).toBe(256 * 256 * 4);
@@ -1076,8 +1088,8 @@ it("keeps the first numbered equation and accepts native space-delimited entries
 
 it("permits local writes to interpolated polar coordinates in a fragment", () => {
   const scene = programmableMilk("[preset00]\ncomp_1=`shader_body { rad=pow(rad,0.5);ret=rad; }");
-  expect(scene.stages.at(-1)?.code).toContain("var m_rad=v.polar.x;");
-  expect(scene.stages.at(-1)?.code).not.toContain(").;");
+  expect(compositeStage(scene.stages).code).toContain("var m_rad=v.polar.x;");
+  expect(compositeStage(scene.stages).code).not.toContain(").;");
 });
 
 it("proves bounded counted loops from local constants in either direction", () => {

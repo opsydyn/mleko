@@ -1,0 +1,89 @@
+{
+ "preset": "Stahlregen + Geiss + Martin - Ouboros (Metal Finish 2)",
+ "runs": {
+  "before-1": {
+   "browser": "158.0.8127.108",
+   "width": 1920,
+   "height": 1080,
+   "samples": 656,
+   "p50": 16.699999999999818,
+   "p95": 16.799999999999272,
+   "p99": 16.800000000000182,
+   "estimatedMissedRefreshes": 0,
+   "resources": {
+    "textures": 6,
+    "destroyedTextures": 3,
+    "buffers": 4,
+    "destroyedBuffers": 2,
+    "pipelines": 14,
+    "destroyedDevices": 0,
+    "unconfigured": 0,
+    "adapter": "apple / metal-3",
+    "fallback": false
+   }
+  },
+  "before-2": {
+   "browser": "158.0.8127.108",
+   "width": 1920,
+   "height": 1080,
+   "samples": 654,
+   "p50": 16.699999999999818,
+   "p95": 16.799999999999272,
+   "p99": 16.800000000000182,
+   "estimatedMissedRefreshes": 0,
+   "resources": {
+    "textures": 6,
+    "destroyedTextures": 3,
+    "buffers": 4,
+    "destroyedBuffers": 2,
+    "pipelines": 14,
+    "destroyedDevices": 0,
+    "unconfigured": 0,
+    "adapter": "apple / metal-3",
+    "fallback": false
+   }
+  },
+  "after-1": {
+   "browser": "158.0.8127.108",
+   "width": 1920,
+   "height": 1080,
+   "samples": 654,
+   "p50": 16.699999999999818,
+   "p95": 16.799999999999272,
+   "p99": 16.800000000000182,
+   "estimatedMissedRefreshes": 0,
+   "resources": {
+    "textures": 8,
+    "destroyedTextures": 4,
+    "buffers": 4,
+    "destroyedBuffers": 2,
+    "pipelines": 15,
+    "destroyedDevices": 0,
+    "unconfigured": 0,
+    "adapter": "apple / metal-3",
+    "fallback": false
+   }
+  },
+  "after-2": {
+   "browser": "158.0.8127.108",
+   "width": 1920,
+   "height": 1080,
+   "samples": 654,
+   "p50": 16.699999999999818,
+   "p95": 16.700000000000728,
+   "p99": 16.80000000000109,
+   "estimatedMissedRefreshes": 0,
+   "resources": {
+    "textures": 8,
+    "destroyedTextures": 4,
+    "buffers": 4,
+    "destroyedBuffers": 2,
+    "pipelines": 15,
+    "destroyedDevices": 0,
+    "unconfigured": 0,
+    "adapter": "apple / metal-3",
+    "fallback": false
+   }
+  }
+ }
+}

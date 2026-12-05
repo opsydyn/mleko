@@ -118,6 +118,12 @@ Programmable scenes now declare a full-resolution RGBA8 warp target. The warp dr
 
 Mesh equations still evaluate in their EEL context. The CPU narrows the resulting transform parameters and intermediate coordinates to float32 at the measured native boundaries. Native transform feedback, fragment readbacks and ordinary playback qualify this decision. Interpolating UVs relative to a triangle corner corrected the first observed byte but introduced a reproducible failure in *mindblob 2.0*. [Warp traceback, alternatives and GPU controls](../../verification/classic/tiling-frame-39/RESULTS.md)
 
+## Composite grid and raster orientation
+
+On 5 December 2026 we traced one- and two-level composite differences in *Ouboros (Metal Finish 2)* to the same mechanism. projectM draws every composite shader over a 32 by 24 grid. The CPU computes each vertex in float32 with `SquishToCenter` and `powf`, and adds the half-texel offset to the texture coordinate at the vertex. The rasterizer interpolates that coordinate in GL's bottom-up row order. Bilinear filtering quantizes its weights, so a last-bit difference in an interpolated coordinate changes some sampled values. Widmo drew most composites with one full-screen triangle and added the half texel in the fragment shader.
+
+Every composite shader now draws the grid from projectM's float32 vertices. The CPU supplies the float32 half texel, which the vertex shader adds to each texture coordinate. The composite draws to a full-resolution RGBA8 target in native raster orientation, and the final pass copies it to the screen with its rows reversed. This costs four bytes per framebuffer pixel and one full-screen pass per frame. Hue colours and polar coordinates are still computed from Widmo's own grid formula. [Composite trace and controls](../../verification/classic/ouboros-composite/RESULTS.md)
+
 ## Evaluate inverse warp zoom in the vertex shader
 
 The frame-120 traceback found two warp draws in which the CPU inverse zoom differed from the effective native value by one float32 step. At the first draw the error moved a linear texture sample across its red-channel rounding boundary. Recursive feedback carried that one red level into 41 screen pixels. The second draw accounted for 51 more. An independent Metal calculation recovered the effective native inverse in every one of 120 frames on the reference M4 Pro. [Native measurements](../../verification/classic/tiling-frame-120/NATIVE.md)

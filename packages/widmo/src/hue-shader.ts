@@ -39,7 +39,35 @@ fn compositePolar(position:vec2f,grid:vec2u,left:bool,top:bool)->vec2f {
 }
 `;
 
-export const compositeMesh = (offset: number | undefined, polar: boolean) => `
+// projectM's FinalComposite::SquishToCenter with exponent 3, rounded as float32 like powf.
+function squishToCenter(x: number) {
+  const f = Math.fround;
+  return x > 0.5 ? f(f(f(x * 2 - 1) ** 3) * 0.5 + 0.5) : f(f(1 - f(f(1 - x * 2) ** 3)) * 0.5);
+}
+
+// projectM builds the composite grid on the CPU in float32 and interpolates texture coordinates
+// from it. Bilinear filtering quantizes its weights, so a last-bit difference in an interpolated
+// coordinate can change a sampled texel. Each entry is a clip-space position and texture
+// coordinate before the half-texel offset, for the 31 by 23 distinct grid points.
+const compositeGrid = (() => {
+  const f = Math.fround;
+  const points: string[] = [];
+  for (let y = 0; y <= 22; y++) {
+    const v = squishToCenter(f(y * f(1 / 22)));
+    for (let x = 0; x <= 30; x++) {
+      const u = squishToCenter(f(x * f(1 / 30)));
+      points.push(`vec4f(${f(u * 2 - 1)},${-f(v * 2 - 1)},${u},${v})`);
+    }
+  }
+  return `const compositeGrid=array<vec4f,${points.length}>(${points.join(",")});`;
+})();
+
+export const compositeMesh = (
+  offset: number | undefined,
+  polar: boolean,
+  halfTexelOffset: number,
+) => `
+${compositeGrid}
 struct HueVertex {
   @builtin(position) pos:vec4f, @location(0) uv:vec2f, @location(1) orig:vec2f${offset === undefined ? "" : ", @location(2) hue:vec3f"}${polar ? ", @location(3) polar:vec2f" : ""}
 }
@@ -64,5 +92,8 @@ ${polar ? compositePolar : ""}${
   let position=center*center*center;
   let uv=position*.5+.5;
   ${offset === undefined ? "" : "let hue=mix(mix(hueCorner(1u),hueCorner(0u),uv.x),mix(hueCorner(3u),hueCorner(2u),uv.x),uv.y);"}
-  return HueVertex(vec4f(position.x,-position.y,0,1),uv,uv+.5/params.xy${offset === undefined ? "" : ",hue"}${polar ? ",compositePolar(position,grid,left,top)" : ""});
+  let native=compositeGrid[grid.y*31u+grid.x];
+  let halfTexel=vec2f(data[${halfTexelOffset}],data[${halfTexelOffset + 1}]);
+  // Rasterize in projectM's bottom-up row order; presentation flips the rows back.
+  return HueVertex(vec4f(native.x,-native.y,0,1),uv,native.zw+halfTexel${offset === undefined ? "" : ",hue"}${polar ? ",compositePolar(position,grid,left,top)" : ""});
 }`;

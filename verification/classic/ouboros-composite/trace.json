@@ -1,0 +1,164 @@
+{
+ "reference": "projectM 4.1.3, Apple M4 Pro, 640x400",
+ "composite": [
+  "float2 hor = float2 (texsize.z,0);",
+  "float dx = GetPixel (uv-hor) - GetPixel (uv+hor);",
+  "uv1 = .3*cos(uv1*2+1.7) -2*dz;",
+  "float3 dots = saturate(.03/length(uv1));",
+  "ret1 = (-ret1/4) + 6*dots*(-0.08+ret1);"
+ ],
+ "frame2OutputBefore": "23 pixels, each one or two levels of green, in columns 285 to 379; 17 of them in columns 287 and 352",
+ "variants": {
+  "oub-original": "the original preset bytes with an unchanged composite; native output equals the original reference at frame 2",
+  "oub-nodz": "uv1 = .3*cos(uv1*2+1.7); without the gradient term",
+  "oub-lru": "ret = frac(float3(L.x,R.x,U.x)*255*4) for samples one texel left, right and up",
+  "oub-dc": "ret = frac(float3(D.x,C.x,0)*255*4) for the sample one texel down and the centre sample"
+ },
+ "differingPixelsByVariant": {
+  "oub-original": {
+   "before": {
+    "2": 23,
+    "3": 16
+   },
+   "vertexHalfTexelOnly": {
+    "2": 12,
+    "3": 14
+   },
+   "nativeVertices640x400": {
+    "2": 0,
+    "3": 1
+   },
+   "production": {
+    "2": 0,
+    "3": 1
+   }
+  },
+  "oub-nodz": {
+   "before": {
+    "2": 25,
+    "3": 32
+   },
+   "vertexHalfTexelOnly": {
+    "2": 12,
+    "3": 17
+   },
+   "nativeVertices640x400": {
+    "2": 0,
+    "3": 2
+   },
+   "production": {
+    "2": 0,
+    "3": 2
+   }
+  },
+  "oub-lru": {
+   "before": {
+    "2": 79,
+    "3": 75
+   },
+   "vertexHalfTexelOnly": {
+    "2": 60,
+    "3": 52
+   },
+   "nativeVertices640x400": {
+    "2": 0,
+    "3": 0
+   },
+   "production": {
+    "2": 0,
+    "3": 0
+   }
+  },
+  "oub-dc": {
+   "before": {
+    "2": 44,
+    "3": 46
+   },
+   "vertexHalfTexelOnly": {
+    "2": 24,
+    "3": 27
+   },
+   "nativeVertices640x400": {
+    "2": 0,
+    "3": 0
+   },
+   "production": {
+    "2": 0,
+    "3": 0
+   }
+  }
+ },
+ "controls": {
+  "vertexHalfTexelOnly": "every composite on the existing grid, half texel added per vertex",
+  "nativeVertices640x400": "projectM float32 vertices and half texel hard-coded for 640x400",
+  "production": "projectM float32 vertices, float32 half texel from the CPU, native raster orientation and flipped presentation"
+ },
+ "fixtureDifferingPixelsPerCheckpoint": {
+  "before": 42219,
+  "nativeVerticesOnly": 650,
+  "nativeVerticesOnlyRows": {
+   "240": 566,
+   "182": 84
+  },
+  "invertedDrawComparedFlipped": 0,
+  "production": 0
+ },
+ "original120Frames": {
+  "anyDifference": {
+   "2": {
+    "before": 23,
+    "after": 0
+   },
+   "3": {
+    "before": 16,
+    "after": 1
+   },
+   "4": {
+    "before": 47,
+    "after": 34
+   }
+  },
+  "passingFrames": {
+   "before": 55,
+   "after": 55
+  },
+  "firstFailingFrame": {
+   "before": 30,
+   "after": 30
+  },
+  "meanAbsoluteError": {
+   "2": {
+    "before": 0.0,
+    "after": 0
+   },
+   "3": {
+    "before": 0.0,
+    "after": 0.0
+   },
+   "5": {
+    "before": 0.0039,
+    "after": 0.0038
+   },
+   "10": {
+    "before": 0.1552,
+    "after": 0.155
+   },
+   "30": {
+    "before": 2.2615,
+    "after": 2.2615
+   },
+   "60": {
+    "before": 3.0166,
+    "after": 3.0165
+   },
+   "90": {
+    "before": 0.2323,
+    "after": 0.2317
+   },
+   "120": {
+    "before": 2.789,
+    "after": 2.7889
+   }
+  }
+ }
+}

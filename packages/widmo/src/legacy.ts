@@ -16,6 +16,7 @@ import {
   borderStage,
   borderStart,
   borderNames,
+  presentComposite,
 } from "./legacy-gpu";
 import { legacyPreset } from "./legacy-preset";
 import { allocatedBlurLevel, translatePresetStage } from "./milk-shader";
@@ -77,7 +78,9 @@ export function programmableMilk(
       compShader ? allocatedBlurLevel(comp) : 0,
     );
   const ranges = blurRanges(v, blur);
-  const randomOffset = geometry.floats + (hasMotion ? motionNames.length : 0);
+  // The composite half texel precedes the per-frame values, which keep their relative order.
+  const halfTexelOffset = geometry.floats + (hasMotion ? motionNames.length : 0);
+  const randomOffset = halfTexelOffset + (compShader ? 2 : 0);
   const warpRandom = warpShader?.usesFrameRandom;
   const compRandom = compShader?.usesFrameRandom;
   const usesRandom = warpRandom || compRandom;
@@ -166,8 +169,11 @@ export function programmableMilk(
           bandsOffset,
           compVector,
           frameOffset,
+          undefined,
+          halfTexelOffset,
         )
       : classicDisplay(v),
+    ...(compShader ? [presentComposite] : []),
   ];
   const frame = preset.equations("per_frame"),
     pixel = preset.equations("per_pixel", 33 * 25),
@@ -257,6 +263,11 @@ export function programmableMilk(
     reset,
     fill(tick, w, h, u, out) {
       if (frameOffset !== undefined) out[frameOffset] = tick;
+      if (compShader) {
+        // projectM divides in float32; these slots round the quotient to float32.
+        out[halfTexelOffset] = 0.5 / w;
+        out[halfTexelOffset + 1] = 0.5 / h;
+      }
       if (usesRandom) {
         if (warpShader) fillRandom(out, randomOffset);
         if (compositeDraw) fillRandom(out, randomOffset + 4);

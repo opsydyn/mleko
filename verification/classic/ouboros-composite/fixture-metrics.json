@@ -1,0 +1,146 @@
+{
+ "fixture": "verification/fixtures/composite-mesh-uv.milk",
+ "reference": "projectM 4.1.3, Apple M4 Pro, 640x400",
+ "frames": {
+  "1": {
+   "before": {
+    "differingPixels": 42219,
+    "metrics": {
+     "mae": 10.624404947916666,
+     "changed": 0.164703125,
+     "active": [
+      195074,
+      195122
+     ],
+     "precision": 1,
+     "recall": 1
+    }
+   },
+   "after": {
+    "differingPixels": 0,
+    "metrics": {
+     "mae": 0,
+     "changed": 0,
+     "active": [
+      195122,
+      195122
+     ],
+     "precision": 1,
+     "recall": 1
+    }
+   }
+  },
+  "30": {
+   "before": {
+    "differingPixels": 42219,
+    "metrics": {
+     "mae": 10.624404947916666,
+     "changed": 0.164703125,
+     "active": [
+      195074,
+      195122
+     ],
+     "precision": 1,
+     "recall": 1
+    }
+   },
+   "after": {
+    "differingPixels": 0,
+    "metrics": {
+     "mae": 0,
+     "changed": 0,
+     "active": [
+      195122,
+      195122
+     ],
+     "precision": 1,
+     "recall": 1
+    }
+   }
+  },
+  "60": {
+   "before": {
+    "differingPixels": 42219,
+    "metrics": {
+     "mae": 10.624404947916666,
+     "changed": 0.164703125,
+     "active": [
+      195074,
+      195122
+     ],
+     "precision": 1,
+     "recall": 1
+    }
+   },
+   "after": {
+    "differingPixels": 0,
+    "metrics": {
+     "mae": 0,
+     "changed": 0,
+     "active": [
+      195122,
+      195122
+     ],
+     "precision": 1,
+     "recall": 1
+    }
+   }
+  },
+  "90": {
+   "before": {
+    "differingPixels": 42219,
+    "metrics": {
+     "mae": 10.624404947916666,
+     "changed": 0.164703125,
+     "active": [
+      195074,
+      195122
+     ],
+     "precision": 1,
+     "recall": 1
+    }
+   },
+   "after": {
+    "differingPixels": 0,
+    "metrics": {
+     "mae": 0,
+     "changed": 0,
+     "active": [
+      195122,
+      195122
+     ],
+     "precision": 1,
+     "recall": 1
+    }
+   }
+  },
+  "120": {
+   "before": {
+    "differingPixels": 42219,
+    "metrics": {
+     "mae": 10.624404947916666,
+     "changed": 0.164703125,
+     "active": [
+      195074,
+      195122
+     ],
+     "precision": 1,
+     "recall": 1
+    }
+   },
+   "after": {
+    "differingPixels": 0,
+    "metrics": {
+     "mae": 0,
+     "changed": 0,
+     "active": [
+      195122,
+      195122
+     ],
+     "precision": 1,
+     "recall": 1
+    }
+   }
+  }
+ }
+}

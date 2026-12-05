@@ -85,6 +85,7 @@ export function imageStage(
   presetRandom?: readonly number[],
   frameOffset?: number,
   radiusOffset?: number,
+  halfTexelOffset?: number,
 ): Stage {
   const body = shaderBody ?? "";
   const polar = /\bm_(?:rad|ang)\b/.test(body);
@@ -96,7 +97,10 @@ export function imageStage(
         })
         .join("")
     : "";
-  const grid = kind === "comp" && (polar || hueOffset !== undefined);
+  // Every composite shader draws projectM's grid, whose interpolated coordinates the sampler sees.
+  const grid = kind === "comp";
+  if (grid && halfTexelOffset === undefined)
+    throw new Error("Composite stages need the half texel");
   const vertexType = grid ? "HueVertex" : polar ? "WarpVertex" : "V";
   const dynamicWrap = wrapOffset !== undefined;
   // projectM binds plain main with linear repeat. Only warp overrides texture unit zero.
@@ -186,7 +190,7 @@ export function imageStage(
     ...sources[0],
     ...(sources.length > 1 ? { additionalImages: sources.slice(1) } : {}),
     addressMode: wrap ? "repeat" : "clamp-to-edge",
-    target: kind === "warp" ? "target:warp" : "screen",
+    target: kind === "warp" ? "target:warp" : "target:composite",
     read: kind === "warp" ? "previous" : "current",
     ...(useBlur ? { auxiliary: levels.map((level) => blurTarget(level)) } : {}),
     ...(useBlur && kind === "warp" ? { auxiliaryFrame: "previous" as const } : {}),
@@ -246,7 +250,7 @@ export function imageStage(
       (kind === "warp"
         ? warpMesh(polar, true, radiusOffset)
         : grid
-          ? compositeMesh(hueOffset, polar)
+          ? compositeMesh(hueOffset, polar, halfTexelOffset!)
           : fullscreen) +
       (shaderBody === undefined
         ? `@fragment fn fragment(v:V)->@location(0) vec4f {
@@ -256,13 +260,29 @@ export function imageStage(
         : `
  fn sampleMain(uv:vec2f)->vec3f{return ${mainSample("MAIN")}.rgb${maskWarpMain ? "*data[32]" : ""};}
  @fragment fn fragment(v:${vertexType})->@location(0) vec4f {${hueOffset === undefined ? "" : "var m_hue_shader=v.hue;"}${polarInputs}
- ${body.includes("m_texsize_noise_mq") ? "let m_texsize_noise_mq=vec4f(256.,256.,1./256.,1./256.);" : ""}${body.includes("m_texsize_noise_hq") ? "let m_texsize_noise_hq=vec4f(256.,256.,1./256.,1./256.);" : ""}let m_texsize_noise_lq=vec4f(256.,256.,1./256.,1./256.);var m_uv=v.uv${kind === "comp" ? "+.5/params.xy" : ""};let m_uv_orig=v.orig;let m_texsize=vec4f(params.xy,1./params.xy);let m_time=params.z;${aspect}
+ ${body.includes("m_texsize_noise_mq") ? "let m_texsize_noise_mq=vec4f(256.,256.,1./256.,1./256.);" : ""}${body.includes("m_texsize_noise_hq") ? "let m_texsize_noise_hq=vec4f(256.,256.,1./256.,1./256.);" : ""}let m_texsize_noise_lq=vec4f(256.,256.,1./256.,1./256.);var m_uv=${grid ? "v.orig" : "v.uv"};let m_uv_orig=v.orig;let m_texsize=vec4f(params.xy,1./params.xy);let m_time=params.z;${aspect}
  ${randomOffset === undefined ? "" : `let m_rand_frame=vec4f(data[${randomOffset}],data[${randomOffset + 1}],data[${randomOffset + 2}],data[${randomOffset + 3}]);`}
  ${frameOffset !== undefined && body.includes("m_frame") ? "let m_frame=data[" + frameOffset + "];" : ""}${q}${bands}${vectors}${presetRandom ? "var m_rand_preset=vec4f(" + presetRandom.join(",") + ");" : ""}
  var m_ret=vec3f(0.);${body}
  return vec4f(m_ret,1.);}`),
   };
 }
+// The final stage must read history, so the native-orientation composite arrives as auxiliary.
+export const presentComposite: Stage = {
+  target: "screen",
+  read: "current",
+  auxiliary: "target:composite",
+  vertices: 3,
+  code:
+    bindings +
+    fullscreen +
+    `
+  @group(0) @binding(4) var composite:texture_2d<f32>;
+  @fragment fn fragment(v:V)->@location(0) vec4f {
+    let p=vec2i(v.pos.xy);
+    return textureLoad(composite,vec2i(p.x,i32(textureDimensions(composite).y)-1-p.y),0);
+  }`,
+};
 // Copy RGBA texels between the native raster orientation and history orientation.
 export const flipRows = (read: Stage["read"], target: Stage["target"]): Stage => ({
   target,
