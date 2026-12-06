@@ -5,6 +5,7 @@ import { css } from "@pleat/ui";
 import { Array as Arr, Boolean as Bool, Match, Option, Schema } from "effect";
 import {
   Fader,
+  gridBeats,
   Jack,
   JogWheel,
   KillSwitch,
@@ -103,6 +104,9 @@ const demoWave = (() => {
   });
   return { high, low: high.map((value) => -value * 0.92) };
 })();
+// Its beat grid: 96 beats a minute from a little after the start, counted in phrases of
+// eight bars so that two of them open within the track.
+const demoGrid = { beats: gridBeats([{ from: 0, bpm: 96, beat: 0.3 }], trackSeconds), phrase: 8 };
 // How loud the made-up track is at `progress`, with a little movement between its columns.
 const demoLevel = (progress: number) => {
   const at = progress * demoWave.high.length;
@@ -755,6 +759,7 @@ const waveformStage = (h: H, { story, model }: Scene) =>
         low: demoWave.low,
         high: demoWave.high,
         progress: model.progress,
+        grid: demoGrid,
       },
       onEmit: ({ position }) => Message.Sought({ position }),
     }),

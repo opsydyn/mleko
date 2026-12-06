@@ -1,8 +1,20 @@
 import { HtmlLocator, HtmlScene } from "effect/ui/html/testing";
+import { Locator } from "effect/ui/testing";
 import { expect, it } from "@effect/vitest";
 import { Effect } from "effect";
+import fc from "fast-check";
 
-import { envelope, Seek, Waveform, WaveformEvent, waveformPath } from "./waveform.ts";
+import {
+  envelope,
+  gridBeats,
+  gridPath,
+  gridRoom,
+  gridTiers,
+  Seek,
+  Waveform,
+  WaveformEvent,
+  waveformPath,
+} from "./waveform.ts";
 
 it("keeps each column's lowest and highest sample, so no peak is lost in the reduction", () => {
   // Quiet throughout, with one loud sample up and one down.
@@ -79,3 +91,151 @@ it.effect("seeks to wherever it is pressed or dragged, and never past either end
       .mounted(Seek, { _tag: "Up" });
   }),
 );
+
+// A beat grid: where the beats fall, and which of them open a bar and a phrase.
+it("lays a steady tempo's beats along the track, from the one a beat is known to fall on", () => {
+  // 120 a minute is a beat every half second: an 8 second track, first beat at 0.25s.
+  const beats = gridBeats([{ from: 0, bpm: 120, beat: 0.25 }], 8);
+  expect(beats).toHaveLength(16);
+  expect(beats[0]).toBeCloseTo(0.25 / 8, 6);
+  expect(beats[15]).toBeCloseTo(7.75 / 8, 6);
+  // The known beat may be anywhere in the track: the beats before it are counted back.
+  expect(gridBeats([{ from: 0, bpm: 120, beat: 4.25 }], 8)).toEqual(beats);
+  // Counted in double time there is a beat between each two, and in half time every other.
+  expect(gridBeats([{ from: 0, bpm: 120, beat: 0.25 }], 8, 2)).toHaveLength(32);
+  expect(gridBeats([{ from: 0, bpm: 120, beat: 0.25 }], 8, 0.5)).toHaveLength(8);
+});
+
+it("follows the beat through a change of tempo, with no doubled beat at the join", () => {
+  const beats = gridBeats(
+    [
+      { from: 0, bpm: 120, beat: 0 },
+      // From 4s the track is at 60, and its beat is a little late of the old one.
+      { from: 4, bpm: 60, beat: 4.1 },
+    ],
+    8,
+  ).map((at) => Math.round(at * 8 * 1000) / 1000);
+  // 4.1 comes 0.6s after 3.5, so both are beats.
+  expect(beats).toEqual([0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4.1, 5.1, 6.1, 7.1]);
+  // A beat that would land right on top of the last one is the same beat, heard twice.
+  const joined = gridBeats(
+    [
+      { from: 0, bpm: 120, beat: 0 },
+      { from: 3.55, bpm: 120, beat: 3.6 },
+    ],
+    6,
+  ).map((at) => Math.round(at * 6 * 1000) / 1000);
+  expect(joined).toEqual([0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4.1, 4.6, 5.1, 5.6]);
+});
+
+it("draws no grid from a tempo or a length that means nothing", () => {
+  expect(gridBeats([], 8)).toEqual([]);
+  expect(gridBeats([{ from: 0, bpm: 0, beat: 0 }], 8)).toEqual([]);
+  expect(gridBeats([{ from: 0, bpm: Number.NaN, beat: 0 }], 8)).toEqual([]);
+  expect(gridBeats([{ from: 0, bpm: 120, beat: Number.NaN }], 8)).toEqual([]);
+  expect(gridBeats([{ from: 0, bpm: 120, beat: 0 }], 0)).toEqual([]);
+  expect(gridBeats([{ from: 0, bpm: 120, beat: 0 }], Number.POSITIVE_INFINITY)).toEqual([]);
+  expect(gridBeats([{ from: 0, bpm: 120, beat: 0 }], 8, 0)).toEqual([]);
+  // A tempo no track has would be more lines than could ever be drawn.
+  expect(gridBeats([{ from: 0, bpm: 9e9, beat: 0 }], 600)).toEqual([]);
+});
+
+const span = fc.record({
+  from: fc.double({ min: 0, max: 600, noNaN: true }),
+  bpm: fc.double({ min: 40, max: 240, noNaN: true }),
+  beat: fc.double({ min: 0, max: 600, noNaN: true }),
+});
+it("keeps every beat inside the track, in order, and never two in one place", () => {
+  fc.assert(
+    fc.property(
+      fc.array(span, { maxLength: 6 }),
+      fc.double({ min: 1, max: 600, noNaN: true }),
+      fc.constantFrom(0.5, 1, 2),
+      (spans, duration, count) => {
+        const ordered = spans.toSorted((a, b) => a.from - b.from);
+        const beats = gridBeats(ordered, duration, count);
+        expect(beats.every((at) => at >= 0 && at <= 1)).toBe(true);
+        expect(beats.every((at, index) => index === 0 || at > beats[index - 1]!)).toBe(true);
+      },
+    ),
+  );
+});
+
+it("ranks each beat by what it opens: a phrase, four bars, a bar, or only itself", () => {
+  // 40 beats, a tenth of the track apart in name only: bars of 4, phrases of 2 bars.
+  const beats = Array.from({ length: 40 }, (_, index) => index / 40);
+  const tiers = gridTiers({ beats, bar: 4, phrase: 8 });
+  const at = (tier: string) =>
+    tiers.find((found) => found.tier === tier)!.lines.map((line) => Math.round(line * 40));
+  expect(tiers.map((tier) => tier.tier)).toEqual(["Beat", "Bar", "Section", "Phrase"]);
+  expect(at("Phrase")).toEqual([0, 32]);
+  expect(at("Section")).toEqual([16]);
+  expect(at("Bar")).toEqual([4, 8, 12, 20, 24, 28, 36]);
+  expect(at("Beat")).toHaveLength(30);
+  // Each line is in one tier only.
+  expect(tiers.reduce((sum, tier) => sum + tier.lines.length, 0)).toBe(40);
+  // How many lines there would be at each tier's spacing: what it needs room for.
+  expect(tiers.map((tier) => tier.spaced)).toEqual([40, 10, 3, 2]);
+});
+
+it("counts bars from the downbeat, back as well as forward", () => {
+  const beats = Array.from({ length: 12 }, (_, index) => index / 12);
+  // The bar opens on the third beat, so the ones before it close the bar before.
+  const tiers = gridTiers({ beats, downbeat: 2 });
+  const opened = tiers
+    .filter((tier) => tier.tier !== "Beat")
+    .flatMap((tier) => tier.lines.map((line) => Math.round(line * 12)))
+    .toSorted((a, b) => a - b);
+  expect(opened).toEqual([2, 6, 10]);
+  // Bars of 4 and phrases of 16 bars unless told otherwise.
+  expect(
+    gridTiers({ beats: Array.from({ length: 65 }, (_, index) => index / 65) })[3]!.lines,
+  ).toHaveLength(2);
+});
+
+const layers = Locator.attr("data-tier");
+it.effect("draws no grid until it is given one, and then a layer for each tier", () =>
+  Effect.gen(function* () {
+    const plain = yield* HtmlScene.make(Waveform, props);
+    expect(plain.all(layers)).toHaveLength(0);
+    plain.expectMount(Seek()).expect(bar).toHaveAttributes({ "data-grid": false });
+    const beats = Array.from({ length: 64 }, (_, index) => index / 64);
+    const s = yield* HtmlScene.make(Waveform, { ...props, grid: { beats } });
+    s.expectMount(Seek()).expect(bar).toHaveAttributes({ "data-grid": "" });
+    const drawn = s.all(layers);
+    expect(drawn.map((layer) => layer.attrs?.["data-tier"])).toEqual([
+      "Beat",
+      "Bar",
+      "Section",
+      "Phrase",
+    ]);
+    // The grid is for the eye: the slider says where the track is, as before.
+    expect(drawn.every((layer) => layer.attrs?.["aria-hidden"] === "true")).toBe(true);
+    // One phrase opens in 64 beats, at the start; three more runs of four bars after it.
+    expect(drawn[3]?.children?.[0]).toMatchObject({ attrs: { d: "M0 0V100" } });
+    expect(drawn[2]?.children?.[0]).toMatchObject({
+      attrs: { d: "M250 0V100M500 0V100M750 0V100" },
+    });
+    // A tier with no line of its own is not drawn, and a grid with no beats is no grid.
+    const short = yield* HtmlScene.make(Waveform, { ...props, grid: { beats: [0, 0.5] } });
+    short.expectMount(Seek());
+    expect(short.all(layers).map((layer) => layer.attrs?.["data-tier"])).toEqual([
+      "Beat",
+      "Phrase",
+    ]);
+    const none = yield* HtmlScene.make(Waveform, { ...props, grid: { beats: [] } });
+    expect(none.all(layers)).toHaveLength(0);
+    none.expectMount(Seek()).expect(bar).toHaveAttributes({ "data-grid": false });
+  }),
+);
+
+it("draws each line upright at its place, and gives each tier the room its lines need", () => {
+  // Half way along a drawing 1000 wide: a bar's line runs top to bottom.
+  expect(gridPath("Bar", [0.5])).toBe("M500 0V100");
+  // A beat is a tick at each edge, so the waveform between them stays clear.
+  expect(gridPath("Beat", [0.25, 0.5])).toBe("M250 0V12M250 88V100M500 0V12M500 88V100");
+  expect(gridPath("Bar", [])).toBe("");
+  // 6px a line: 40 beats want 240px before they are drawn, 10 bars 60px.
+  expect(gridRoom(40)).toBe("240px");
+  expect(gridRoom(0)).toBe("0px");
+});
