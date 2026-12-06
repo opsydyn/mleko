@@ -238,6 +238,9 @@ const badge = (h: View, deck: DjSide) =>
 
 // The inks the desk's keys print their legends in, which a theme may change.
 const deskInk = "var(--dj-ink)";
+// Playing is green wherever the desk says so: the play key's ring and each deck's lamp.
+// Orange is deck B's colour, so it is never also the colour of a state.
+const playing = "#39e06a";
 const discoInk = "var(--disco-ink, #ecefea)";
 // What a library button asks of the desk: a message as it goes down, like hardware.
 const onPress = (message: UiMessage) => ({
@@ -313,7 +316,7 @@ function summary(h: View, side: DjSide, deck: DjDeckProps) {
           .class("dj-state")
           .attr("data-playing", String(deck.playing))
           .children(
-            Led(h, { on: deck.playing, color: "var(--dj-live, #39e06a)" }),
+            Led(h, { on: deck.playing, color: playing }),
             Legend(h, status, { tone: deck.playing ? "Ink" : "Dim" }),
           ),
       ),
@@ -502,7 +505,6 @@ function program(h: View, desk: DjDeskProps) {
     .children(
       h.div.class("dj-heading").children(
         h.h2.children(Legend(h, "Program", { size: "Large", tone: "Ink" })),
-        h.span.class("dj-audience").children(Legend(h, "Audience output")),
         h.span
           .id("disco-enter")
           .class("dj-screen-key")
@@ -571,7 +573,6 @@ function transport(
         .children(
           badge(h, side),
           h.h2.children(Legend(h, "Transport", { size: "Large", tone: "Ink" })),
-          h.span.class("dj-channel-name").children(Legend(h, "Deck " + side)),
         ),
       h.div.class("dj-deck-tools").children(
         h.div
@@ -703,7 +704,8 @@ function transport(
                 key: "pfl-" + side,
                 props: {
                   label: "Headphone cue deck " + side,
-                  legend: "CUE",
+                  // Pre-fader listen: the transport's CUE is the other thing a DJ calls a cue.
+                  legend: "PFL",
                   icon: "headphones",
                   shape: "Key",
                   ink: deskInk,
@@ -785,7 +787,7 @@ function transport(
               label: (deck.playing ? "Pause" : "Play") + " deck " + side,
               legend: deck.playing ? "PAUSE" : "PLAY",
               icon: deck.playing ? "pause" : "play",
-              ring: "#39e06a",
+              ring: playing,
               lit: deck.playing,
               pulse: loaded && !deck.playing,
               disabled: !loaded,
@@ -873,6 +875,7 @@ function mixer(h: View, desk: DjDeskProps) {
             : desk.colour + " · " + sweep;
     return h.div
       .class("dj-knob")
+      .attr("data-side", side)
       .attr(materialAttribute, spec.control === "filter" ? "Signal" : "Matte")
       .children(
         Knob(h, {

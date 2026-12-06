@@ -73,7 +73,6 @@
   min-width: 0;
 }
 .dj-heading h2,
-.dj-channel-name,
 .dj-pad-heading,
 .dj-level > span,
 .dj-tempo > span,
@@ -95,9 +94,7 @@
   background: color-mix(in srgb, var(--dj-side) 6%, transparent);
   font-weight: 700;
 }
-.dj-state,
-.dj-channel-name,
-.dj-audience {
+.dj-state {
   margin-left: auto;
   color: var(--dj-muted);
   white-space: nowrap;
@@ -439,6 +436,15 @@
 .dj-cross b {
   color: var(--dj-side);
 }
+/*
+ * Each channel's fader and equaliser light in its deck's colour, so the mixer says whose
+ * a control is without a word. What both decks share (the crossfader, the filter's
+ * effect) keeps the desk's own accent.
+ */
+main .dj-desk .dj-mixer .dj-level[data-side],
+main .dj-desk .dj-mixer .dj-knob[data-side][data-knob-material="Matte"] {
+  --knob-accent: var(--dj-side);
+}
 .dj-dials {
   display: grid;
   gap: calc(0.5 * var(--u));
@@ -555,8 +561,7 @@
 }
 /* The decks' cards say which is which, so the console's own headings give way. */
 :is([data-layout="Tall"], [data-layout="Square"], [data-layout="Low"]) .dj-console .dj-heading,
-:is([data-layout="Tall"], [data-layout="Square"], [data-layout="Low"]) .dj-filename,
-:is([data-layout="Tall"], [data-layout="Square"], [data-layout="Low"]) .dj-audience {
+:is([data-layout="Tall"], [data-layout="Square"], [data-layout="Low"]) .dj-filename {
   display: none;
 }
 :is([data-layout="Tall"], [data-layout="Square"], [data-layout="Low"]) .dj-summary {
@@ -990,7 +995,8 @@ main[data-disco="hidden"] .disco-bar {
 
 /*
  * The Mleko theme: the brand's near-black for the desk, cream for deck A and its ink,
- * orange for deck B and for everything that is lit. Hot cue pads keep their colours,
+ * orange for deck B and for what the two decks share that is lit. A channel's own
+ * controls light in its deck's colour, and playing is green. Hot cue pads keep their colours,
  * so cues stay told apart, and the meters keep theirs, so a level still reads as safe.
  */
 main[data-skin="Mleko"] .dj-desk {
