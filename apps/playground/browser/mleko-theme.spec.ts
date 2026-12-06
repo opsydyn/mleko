@@ -1,6 +1,17 @@
-import { test, expect } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { PNG } from "pngjs";
+
+// A choice on the Player's setup panel: open it, press the switch's printed position, close it.
+const dress = async (page: Page, label: string, option: string) => {
+  const setup = page.getByRole("button", { name: "Player setup" });
+  await setup.click();
+  await page
+    .getByRole("slider", { name: label, exact: true })
+    .getByText(option, { exact: true })
+    .click();
+  await setup.click();
+};
 
 test("the wordmark switches the Mleko theme, which dresses the Player and lasts a reload", async ({
   page,
@@ -12,7 +23,7 @@ test("the wordmark switches the Mleko theme, which dresses the Player and lasts 
   const finish = page.getByLabel("Panel finish");
   await expect(main).toHaveAttribute("data-skin", "Standard");
   await expect(theme).toHaveAttribute("aria-pressed", "false");
-  await expect(colourway).toHaveValue("Graphite");
+  await expect(colourway).toHaveAttribute("aria-valuetext", "Graphite");
 
   const nowPlaying = page.locator("#now-playing");
   await expect(nowPlaying).toContainText("First Light");
@@ -20,8 +31,8 @@ test("the wordmark switches the Mleko theme, which dresses the Player and lasts 
   await theme.click();
   await expect(main).toHaveAttribute("data-skin", "Mleko");
   await expect(theme).toHaveAttribute("aria-pressed", "true");
-  await expect(colourway).toHaveValue("Cream");
-  await expect(finish).toHaveValue("Matte");
+  await expect(colourway).toHaveAttribute("aria-valuetext", "Cream");
+  await expect(finish).toHaveAttribute("aria-valuetext", "Matte");
   await expect(main).toHaveCSS("background-color", "rgb(9, 8, 7)");
   // The picture takes the theme's own preset.
   await expect(page.getByRole("status")).toHaveText("Loaded Mleko.milk");
@@ -46,14 +57,14 @@ test("the wordmark switches the Mleko theme, which dresses the Player and lasts 
 
   await page.reload();
   await expect(main).toHaveAttribute("data-skin", "Mleko");
-  await expect(colourway).toHaveValue("Cream");
+  await expect(colourway).toHaveAttribute("aria-valuetext", "Cream");
   await expect(nowPlaying).toContainText("Mleko.milk");
 
   // Off again, the panel and the picture go back to how they were before the theme.
   await page.getByRole("button", { name: "Mleko theme" }).click();
   await expect(main).toHaveAttribute("data-skin", "Standard");
-  await expect(colourway).toHaveValue("Graphite");
-  await expect(finish).toHaveValue("Brushed");
+  await expect(colourway).toHaveAttribute("aria-valuetext", "Graphite");
+  await expect(finish).toHaveAttribute("aria-valuetext", "Brushed");
   await expect(nowPlaying).toContainText("First Light");
   await page.reload();
   await expect(main).toHaveAttribute("data-skin", "Standard");
@@ -92,17 +103,16 @@ test("with the theme on, a case keeps the cream panel and wears the brand's colo
   page,
 }) => {
   await page.goto("/");
-  const kit = page.getByLabel("Case", { exact: true });
   const colourway = page.getByLabel("Panel colourway");
   const finish = page.getByLabel("Panel finish");
   const badge = page.locator("[data-mod-badge]");
   // Without the theme the tape echo brings its teal panel and its yellowed enamel.
-  await kit.selectOption("TapeEcho");
-  await expect(colourway).toHaveValue("Teal");
+  await dress(page, "Case", "Tape echo");
+  await expect(colourway).toHaveAttribute("aria-valuetext", "Teal");
   await expect(badge).toHaveCSS("color", "rgb(242, 220, 164)");
 
   await page.getByRole("button", { name: "Mleko theme" }).click();
-  await expect(colourway).toHaveValue("Cream");
+  await expect(colourway).toHaveAttribute("aria-valuetext", "Cream");
   await expect(badge).toHaveCSS("color", "rgb(250, 237, 218)");
   // The beat lamp is lit orange: its colour as the browser resolves it.
   const lamp = await page.locator("[data-mod-pilot]").evaluate((el) => {
@@ -115,13 +125,13 @@ test("with the theme on, a case keeps the cream panel and wears the brand's colo
   expect(lamp).toBe("rgb(255, 85, 0)");
 
   // Another case while the theme is on still sits round the cream panel...
-  await kit.selectOption("HiFi");
-  await expect(colourway).toHaveValue("Cream");
-  await expect(finish).toHaveValue("Matte");
+  await dress(page, "Case", "Hi-fi");
+  await expect(colourway).toHaveAttribute("aria-valuetext", "Cream");
+  await expect(finish).toHaveAttribute("aria-valuetext", "Matte");
   // ...and with the theme off, the panel is the one the hi-fi brought.
   await page.getByRole("button", { name: "Mleko theme" }).click();
-  await expect(colourway).toHaveValue("Silver");
-  await expect(finish).toHaveValue("Brushed");
+  await expect(colourway).toHaveAttribute("aria-valuetext", "Silver");
+  await expect(finish).toHaveAttribute("aria-valuetext", "Brushed");
 });
 
 test("Disco takes the theme: the brand's black behind the picture, cream on its controls", async ({

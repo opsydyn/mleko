@@ -1,4 +1,15 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+// A choice on the Player's setup panel: open it, press the switch's printed position, close it.
+const dress = async (page: Page, label: string, option: string) => {
+  const setup = page.getByRole("button", { name: "Player setup" });
+  await setup.click();
+  await page
+    .getByRole("slider", { name: label, exact: true })
+    .getByText(option, { exact: true })
+    .click();
+  await setup.click();
+};
 
 test("the pilot follows the local beat at the output playhead", async ({ page }) => {
   const delay = 0.14;
@@ -35,7 +46,7 @@ test("the pilot follows the local beat at the output playhead", async ({ page })
   await page.setViewportSize({ width: 960, height: 1100 });
   await page.goto("/");
   await expect(page.getByRole("status")).toHaveText("Ready");
-  await page.getByLabel("Case", { exact: true }).selectOption("Stack");
+  await dress(page, "Case", "Stack");
   const file = new URL("./fixtures/left-tone.mp3", import.meta.url).pathname;
   await page.getByLabel("MP3 audio").setInputFiles(file);
   await expect(page.getByRole("status")).toContainText("ready");

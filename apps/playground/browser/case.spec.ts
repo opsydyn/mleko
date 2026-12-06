@@ -1,4 +1,15 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
+
+// A choice on the Player's setup panel: open it, press the switch's printed position, close it.
+const dress = async (page: Page, label: string, option: string) => {
+  const setup = page.getByRole("button", { name: "Player setup" });
+  await setup.click();
+  await page
+    .getByRole("slider", { name: label, exact: true })
+    .getByText(option, { exact: true })
+    .click();
+  await setup.click();
+};
 
 // A case is decoration: it goes round the transport, brings the panel that suits it, and
 // leaves every control where it was and working.
@@ -11,7 +22,7 @@ test("a case goes round the transport, and comes off again", async ({ page }) =>
   await expect(player).toHaveCount(0);
   await expect(transport).toHaveAttribute("data-surface-colourway", "Graphite");
 
-  await page.getByLabel("Case", { exact: true }).selectOption("Stack");
+  await dress(page, "Case", "Stack");
   await expect(player).toHaveAttribute("data-mod-covering", "Vinyl");
   await expect(player.locator("[data-mod-grille]")).toHaveAttribute("aria-hidden", "true");
   // The grille is told how loud the music is, so it has somewhere to move from.
@@ -25,11 +36,11 @@ test("a case goes round the transport, and comes off again", async ({ page }) =>
   await player.getByRole("button", { name: "Pause" }).click({ trial: true });
   await player.getByRole("slider", { name: "Level" }).click({ trial: true });
 
-  await page.getByLabel("Case", { exact: true }).selectOption("FlightCase");
+  await dress(page, "Case", "Flight case");
   await expect(player).toHaveAttribute("data-mod-trim", "Extrusion");
   await expect(transport).toHaveAttribute("data-surface-colourway", "Signal");
 
-  await page.getByLabel("Case", { exact: true }).selectOption("None");
+  await dress(page, "Case", "No case");
   await expect(player).toHaveCount(0);
   await expect(transport).toBeVisible();
 });

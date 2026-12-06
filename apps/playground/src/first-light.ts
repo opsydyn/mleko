@@ -77,6 +77,7 @@ import {
   Slot,
   surface,
   Ticker,
+  Toggle,
   Valve,
   Waveform,
   type Colourway,
@@ -130,6 +131,7 @@ const Action = UiSchema.TaggedEnum({
   Finished: { finish: Schema.String },
   // The cabinet the transport sits in, or "None" for the bare panel.
   Kitted: { kit: Schema.String },
+  Setup: {},
   // The page's theme changed.
   Skinned: { skin: Schema.Literals(skins) },
 });
@@ -173,6 +175,27 @@ const caseTitles: Readonly<Record<(typeof cases)[number], string>> = {
   TapeEcho: "Tape echo",
   HiFi: "Hi-fi",
 };
+const setupPanel = "player-setup-panel";
+// One line of the setup panel: what is chosen, and a switch with a position for each choice.
+const dress = <M>(
+  h: Html.H<M>,
+  caption: string,
+  label: string,
+  options: ReadonlyArray<string>,
+  value: string,
+  chosen: (value: string) => M,
+) =>
+  h.div
+    .class("player-dress")
+    .key(label)
+    .children(
+      Legend(h, caption),
+      Toggle(h, {
+        key: label,
+        props: { label, options, value, orientation: "Horizontal" },
+        onEmit: ({ value: picked }) => chosen(picked),
+      }),
+    );
 // A narrow grille along the top of the case, so the picture above keeps its height.
 const strip = Style.make({ minHeight: "44px", flex: "1", minWidth: "0" });
 // The top of the case: a lamp keeping time, the grille, and the valves where a kit has them.
@@ -225,6 +248,8 @@ const Controls = Html.component({
     colourway: Schema.Literals(colourways),
     finish: Schema.Literals(finishes),
     kit: Schema.Literals(cases),
+    // Whether the setup panel is open.
+    setup: Schema.Boolean,
     // How the panel was dressed before the Mleko theme dressed it, to put back after.
     undressed: Schema.NullOr(
       Schema.Struct({ colourway: Schema.Literals(colourways), finish: Schema.Literals(finishes) }),
@@ -278,6 +303,7 @@ const Controls = Html.component({
     colourway: "Graphite" as const,
     finish: "Brushed" as const,
     kit: "None" as const,
+    setup: false,
     undressed: null,
   }),
   update: ($, a) => {
@@ -299,6 +325,8 @@ const Controls = Html.component({
         const finish = finishes.find((name) => name === a.finish);
         return finish === undefined ? $.model : $.evolve({ finish });
       }
+      case "Setup":
+        return $.evolve({ setup: !$.model.setup });
       case "Skinned":
         return $.set(dressedFor(a.skin, $.model));
       case "Kitted": {
@@ -340,6 +368,11 @@ const Controls = Html.component({
           .on("drop", ({ files }) => Action.Dropped({ files }))
           .children(
             h.div.class("player-wave").children(
+              // An empty display says what would fill it.
+              !h.props.track &&
+                h.div
+                  .class("player-wave-hint")
+                  .children(Legend(h, "Open an MP3, or press Demo to hear a mix")),
               Waveform(h, {
                 props: {
                   label: h.props.track ? "Track position" : "Track position, no track loaded",
@@ -379,9 +412,7 @@ const Controls = Html.component({
                     h.props.tags.artist !== undefined &&
                       h.span.class("player-preset").children(h.props.tags.artist),
                     h.span.class("player-preset").children(h.props.preset),
-                    h.span(
-                      h.props.track ? h.props.span : "Open an MP3, or press Demo to hear a mix",
-                    ),
+                    h.props.track && h.span(h.props.span),
                   ),
                 h.div.class("player-sources").children(
                   h.span.class("player-disc").children(
@@ -575,51 +606,62 @@ const Controls = Html.component({
                 ),
               ),
             ),
-            // How the unit is dressed, kept apart from what plays.
+            // How the unit is dressed, kept apart from what plays: behind a key, on switches.
             h.div.class("player-setup").children(
-              h.label.children(
-                "Case",
-                h.select
-                  .attr("aria-label", "Case")
-                  .on("change", ({ value }) => Action.Kitted({ kit: value }))
-                  .children(
-                    cases.map((name) =>
-                      h.option
-                        .key(name)
-                        .attrs({ value: name })
-                        .attr("selected", name === model.kit ? "" : undefined)
-                        .children(caseTitles[name]),
-                    ),
-                  ),
+              h.span.class("player-setup-key").children(
+                PushButton(h, {
+                  key: "setup",
+                  props: {
+                    label: "Player setup",
+                    legend: "SETUP",
+                    shape: "Key",
+                    ring: "#f4cc56",
+                    lit: model.setup,
+                    discloses: { panel: setupPanel, open: model.setup },
+                  },
+                  onEmit: { Pressed: () => Action.Setup(), Released: () => undefined },
+                }),
               ),
-              h.label.children(
-                "Panel",
-                h.select
-                  .attr("aria-label", "Panel colourway")
-                  .on("change", ({ value }) => Action.Dressed({ colourway: value }))
-                  .children(
-                    colourways.map((name) =>
-                      h.option
-                        .key(name)
-                        .attrs({ value: name })
-                        .attr("selected", name === model.colourway ? "" : undefined)
-                        .children(name),
-                    ),
+              h.div
+                .id(setupPanel)
+                .class("player-setup-panel")
+                .attrs({
+                  role: "group",
+                  "aria-label": "Player setup",
+                  hidden: model.setup ? undefined : "",
+                })
+                .children(
+                  dress(
+                    h,
+                    "Case",
+                    "Case",
+                    cases.map((name) => caseTitles[name]),
+                    caseTitles[model.kit],
+                    (title) =>
+                      Action.Kitted({
+                        kit: cases.find((name) => caseTitles[name] === title) ?? "None",
+                      }),
                   ),
-                h.select
-                  .attr("aria-label", "Panel finish")
-                  .on("change", ({ value }) => Action.Finished({ finish: value }))
-                  .children(
-                    finishes.map((name) =>
-                      h.option
-                        .key(name)
-                        .attrs({ value: name })
-                        .attr("selected", name === model.finish ? "" : undefined)
-                        .children(name),
-                    ),
+                  dress(h, "Panel", "Panel colourway", colourways, model.colourway, (colourway) =>
+                    Action.Dressed({ colourway }),
                   ),
+                  dress(h, "Finish", "Panel finish", finishes, model.finish, (finish) =>
+                    Action.Finished({ finish }),
+                  ),
+                ),
+              h.span.class("player-close").children(
+                PushButton(h, {
+                  key: "close",
+                  props: {
+                    label: "Close session",
+                    legend: "CLOSE SESSION",
+                    shape: "Key",
+                    ring: "#ff6265",
+                    lit: false,
+                  },
+                  onEmit: { Pressed: () => Action.Close(), Released: () => undefined },
+                }),
               ),
-              h.button.class("player-close").on("click", Action.Close()).children("Close session"),
             ),
           ),
       )

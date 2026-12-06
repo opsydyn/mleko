@@ -61,6 +61,10 @@
   content: "·";
   margin: 0 0.5em;
 }
+/* Nothing follows the last of them where no track is loaded. */
+.player-preset:last-child::after {
+  content: none;
+}
 .player-sources {
   display: flex;
   flex-wrap: wrap;
@@ -173,50 +177,80 @@
   width: 8px;
 }
 
-/* How the unit is dressed: small print along the bottom edge. */
+/* How the unit is dressed: a key at the bottom edge, and the panel of switches it opens. */
 .player-setup {
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 6px 18px;
+  gap: 12px;
   padding-top: 8px;
   border-top: 1px solid var(--player-line);
-  color: var(--player-dim);
+}
+.player-setup-key,
+.player-close {
+  display: block;
+  flex: none;
+  height: 24px;
+}
+.player-setup-key {
+  width: 72px;
+}
+.player-close {
+  width: 124px;
+  margin-left: auto;
+}
+.player-setup-panel {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  bottom: calc(100% + 8px);
+  display: grid;
+  gap: 14px;
+  width: min(620px, 100%);
+  padding: 14px 16px;
+  border: 1px solid #ffffff14;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #23211e, #171614);
+  box-shadow:
+    inset 0 1px 1px #ffffff12,
+    0 10px 28px #000a;
+  /* The panel is its own dark plate, so its legends are printed for one. */
+  --surface-ink: #faedda;
+  --surface-ink-dim: #b3a795;
+}
+.player-setup-panel[hidden] {
+  display: none;
+}
+.player-dress {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+/* The empty display's own words, where the waveform will be. */
+.player-wave {
+  position: relative;
+  /* Its words stay its own: nothing in here is raised over the picture above the panel. */
+  isolation: isolate;
+  z-index: 0;
+}
+.player-wave-hint {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  --surface-ink-dim: #8d8f8a;
+}
+/* A link is still a link: printed on the panel like any legend, and underlined. */
+.player-link {
   font:
     500 10px/1 ui-sans-serif,
     system-ui,
     sans-serif;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-}
-.player-setup label {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-.player-setup select,
-.player-close {
-  padding: 3px 8px;
-  border: 1px solid var(--player-line);
-  border-radius: 5px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  letter-spacing: 0;
-  text-transform: none;
-  cursor: pointer;
-}
-.player-setup select:hover,
-.player-close:hover {
-  border-color: currentColor;
-  color: currentColor;
-}
-.player-setup :focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 2px;
-}
-.player-close {
-  margin-left: auto;
 }
 
 /* The panel runs the full width under the picture, with the status line beneath it. */
