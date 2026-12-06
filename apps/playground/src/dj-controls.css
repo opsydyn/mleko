@@ -297,7 +297,15 @@
   position: relative;
   flex: none;
 }
+/* Behind the panel and over everything else: a press on it is a press outside the panel. */
+.dj-setup-away {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+}
 .dj-setup-key {
+  position: relative;
+  z-index: 3;
   display: block;
   width: max(64px, calc(9 * var(--u)));
   height: max(22px, calc(3.8 * var(--u)));

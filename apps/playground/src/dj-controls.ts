@@ -18,7 +18,7 @@ import {
 } from "@opsydyn/effect-knobs";
 import { Schema } from "effect";
 import { Command, UiSchema } from "effect/ui";
-import { Html } from "effect/ui/html";
+import { Html, HtmlSubscription } from "effect/ui/html";
 import { colours } from "@widmo/audio";
 import "./dj-controls.css";
 import { brandName, wordmark } from "./brand/brand";
@@ -104,6 +104,7 @@ const Message = UiSchema.TaggedEnum({
   PlatterRecalled: { platter: Platter },
   PlatterKept: { kept: Schema.Boolean },
   Setup: {},
+  SetupClosed: {},
 });
 type UiMessage = typeof Message.Type;
 type View = Html.H<UiMessage>;
@@ -1039,10 +1040,18 @@ export const DjControls = Html.component({
       );
     if (action._tag === "PlatterKept") return $.set({ ...$.model, kept: action.kept });
     if (action._tag === "Setup") return $.set({ ...$.model, setup: !$.model.setup });
+    if (action._tag === "SetupClosed") return $.set({ ...$.model, setup: false });
     if (action._tag === "PlatterRecalled") return $.set({ ...$.model, platter: action.platter });
     if (action._tag === "ClearCue") return $.set({ ...$.model, clear: null }).emit(action);
     return $.emit(action);
   },
+  // Escape puts the setup panel away, from wherever the keyboard is.
+  subscriptions: ({ model }) => [
+    model.setup &&
+      HtmlSubscription.onDocument("keydown", ({ key }) =>
+        key === "Escape" ? Message.SetupClosed() : undefined,
+      ),
+  ],
   view: (h, { clear: clearSide, platter, kept, setup }) =>
     h.div
       .class("dj-desk")
@@ -1062,6 +1071,8 @@ export const DjControls = Html.component({
         h.div.class("dj-routing").children(
           headphoneControls(h, h.props),
           h.div.class("dj-setup").children(
+            // While the panel is open, a press anywhere else on the page puts it away.
+            setup && h.div.class("dj-setup-away").on("click", Message.SetupClosed()),
             h.span.class("dj-setup-key").children(
               PushButton(h, {
                 key: "setup",

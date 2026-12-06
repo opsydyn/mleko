@@ -132,6 +132,7 @@ const Action = UiSchema.TaggedEnum({
   // The cabinet the transport sits in, or "None" for the bare panel.
   Kitted: { kit: Schema.String },
   Setup: {},
+  SetupClosed: {},
   // The page's theme changed.
   Skinned: { skin: Schema.Literals(skins) },
 });
@@ -327,6 +328,8 @@ const Controls = Html.component({
       }
       case "Setup":
         return $.evolve({ setup: !$.model.setup });
+      case "SetupClosed":
+        return $.evolve({ setup: false });
       case "Skinned":
         return $.set(dressedFor(a.skin, $.model));
       case "Kitted": {
@@ -340,7 +343,12 @@ const Controls = Html.component({
         return $.emit(a);
     }
   },
-  subscriptions: ({ props }) => [
+  subscriptions: ({ props, model }) => [
+    // Escape puts the setup panel away, from wherever the keyboard is.
+    model.setup &&
+      HtmlSubscription.onDocument("keydown", ({ key }) =>
+        key === "Escape" ? Action.SetupClosed() : undefined,
+      ),
     !props.djVisible &&
       (props.generation > 0 || props.mixed || props.line === "Live") &&
       HtmlSubscription.onAnimationFrame((delta) => Action.Frame({ delta })),
@@ -608,6 +616,8 @@ const Controls = Html.component({
             ),
             // How the unit is dressed, kept apart from what plays: behind a key, on switches.
             h.div.class("player-setup").children(
+              // While the panel is open, a press anywhere else on the page puts it away.
+              model.setup && h.div.class("player-setup-away").on("click", Action.SetupClosed()),
               h.span.class("player-setup-key").children(
                 PushButton(h, {
                   key: "setup",

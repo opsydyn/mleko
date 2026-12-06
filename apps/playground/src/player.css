@@ -193,7 +193,15 @@
   height: 24px;
 }
 .player-setup-key {
+  position: relative;
+  z-index: 3;
   width: 72px;
+}
+/* Behind the panel and over everything else: a press on it is a press outside the panel. */
+.player-setup-away {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
 }
 .player-close {
   width: 124px;

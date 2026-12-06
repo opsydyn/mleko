@@ -215,3 +215,36 @@ test("the Needle platter's tonearm lays its stylus in the groove each deck has r
   await page.mouse.up();
   await expect.poll(async () => (await jog.getAttribute("aria-valuetext"))! > "00:00.9").toBe(true);
 });
+
+test("each setup panel is put away by Escape or a press outside it, and its switches still work", async ({
+  page,
+}) => {
+  await page.goto("/");
+  // The Player's, then the desk's.
+  for (const [name, choice, option, elsewhere] of [
+    ["Player setup", "Panel finish", "Satin", "header"],
+    ["Desk setup", "Platter style", "Halo", ".dj-program"],
+  ] as const) {
+    if (name === "Desk setup") await page.getByRole("button", { name: "DJ", exact: true }).click();
+    const key = page.getByRole("button", { name });
+    const panel = page.getByRole("group", { name });
+    await expect(panel).toBeHidden();
+    await key.click();
+    await expect(panel).toBeVisible();
+    await expect(key).toHaveAttribute("aria-expanded", "true");
+    // A press on the panel is not a press outside it.
+    const picked = page.getByRole("slider", { name: choice, exact: true });
+    await picked.getByText(option, { exact: true }).click();
+    await expect(picked).toHaveAttribute("aria-valuetext", option);
+    await expect(panel).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(panel).toBeHidden();
+    await expect(key).toHaveAttribute("aria-expanded", "false");
+    await key.click();
+    await expect(panel).toBeVisible();
+    // A press at a place on the page, whatever is there: the pointer's own click.
+    const box = (await page.locator(elsewhere).first().boundingBox())!;
+    await page.mouse.click(box.x + 5, Math.max(5, box.y + 5));
+    await expect(panel).toBeHidden();
+  }
+});
