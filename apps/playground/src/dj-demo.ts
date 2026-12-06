@@ -90,6 +90,15 @@ export function demoFile(side: DjSide) {
   return new File([wav(left, right)], demoTrackName(side), { type: "audio/wav" });
 }
 
+/**
+ * What the demo's tracks are tagged as. They are made here and carry no tags of their
+ * own, and no picture, so each deck shows its genre.
+ */
+export const demoTags = (track: string) =>
+  track === demoTrackName("A") || track === demoTrackName("B")
+    ? { artist: brandName, genre: "Techno" }
+    : undefined;
+
 /** How long the demo waits on a track that stays on one step of its load. */
 export const demoStallMs = 30_000;
 

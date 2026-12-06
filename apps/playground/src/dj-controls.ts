@@ -6,6 +6,7 @@ import {
   Meter,
   PushButton,
   Pad,
+  Sleeve,
   Slot,
   Toggle,
   Waveform,
@@ -18,7 +19,13 @@ import "./dj-controls.css";
 import { brandName, wordmark } from "./brand/brand";
 import { KeepChoice, oneOf, RecallChoice } from "./choices";
 import { PresetLoadSchema, presetStatus } from "./preset-load";
-import { titleOf, TrackLoadSchema, trackStatus } from "./track-load";
+import {
+  ShownTagsSchema,
+  sleeveStatus,
+  TrackLoadSchema,
+  trackStatus,
+  trackTitle,
+} from "./track-load";
 
 const Side = Schema.Literals(["A", "B"]);
 export type DjSide = typeof Side.Type;
@@ -92,6 +99,8 @@ type View = Html.H<UiMessage>;
 
 const Deck = Schema.Struct({
   track: Schema.String,
+  // What the track's tags say of it, its picture as an address.
+  tags: ShownTagsSchema,
   // How far the deck's latest track load has got, as the session reports it.
   load: TrackLoadSchema,
   preset: Schema.String,
@@ -134,6 +143,7 @@ const Desk = Schema.Struct({
 export type DjDeskProps = typeof Desk.Type;
 const emptyDeck: DjDeckProps = {
   track: "",
+  tags: {},
   load: { _tag: "Idle" },
   preset: "",
   presetLoad: { _tag: "Idle" },
@@ -270,7 +280,7 @@ function cartridgePort(h: View, side: DjSide, deck: DjDeckProps) {
 }
 
 function summary(h: View, side: DjSide, deck: DjDeckProps) {
-  const title = titleOf(deck.track);
+  const title = trackTitle(deck.track, deck.tags);
   const status = !deck.track ? "Empty" : deck.playing ? "Playing" : "Paused";
   const fact = (label: string, value: string) => h.div.children(h.dt(label), h.dd(value));
   return h.section
@@ -285,11 +295,27 @@ function summary(h: View, side: DjSide, deck: DjDeckProps) {
           h.h2("Deck " + side),
           h.span.class("dj-state").attr("data-playing", String(deck.playing)).children(status),
         ),
-      h.div
-        .class("dj-track-name")
-        .attr("title", deck.track)
-        .children(title || "No track loaded"),
-      h.div.class("dj-filename").children(deck.track),
+      // The track's sleeve, and beside it what the track is called and the file it is.
+      h.div.class("dj-track").children(
+        h.div.class("dj-sleeve").children(
+          Sleeve(h, {
+            key: "sleeve-" + side,
+            props: {
+              label: "Deck " + side + " artwork",
+              layout: "Cover",
+              status: sleeveStatus(deck.load, deck.track, deck.tags),
+            },
+            onEmit: () => undefined,
+          }),
+        ),
+        h.div.class("dj-track-words").children(
+          h.div
+            .class("dj-track-name")
+            .attr("title", deck.track)
+            .children(title || "No track loaded"),
+          h.div.class("dj-filename").children(deck.tags.artist ?? deck.track),
+        ),
+      ),
       h.div
         .class("dj-wave")
         .attr("inert", deck.duration > 0 ? undefined : "")

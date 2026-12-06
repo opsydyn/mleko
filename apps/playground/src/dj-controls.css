@@ -119,8 +119,26 @@
   flex-direction: column;
   padding: 1.1em 1.25em;
 }
+/* The track's sleeve, and beside it what the track is called. */
+.dj-track {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  min-width: 0;
+  /* As the title alone did before it: where a card has no room left, this row gives way. */
+  min-height: 0;
+  overflow: hidden;
+  margin: 0.45em 0 0.05em;
+}
+.dj-sleeve {
+  flex: none;
+  width: 4.2em;
+}
+.dj-track-words {
+  flex: 1;
+  min-width: 0;
+}
 .dj-track-name {
-  margin: 0.35em 0 0.05em;
   font:
     700 2.5em/1.08 system-ui,
     sans-serif;
@@ -506,8 +524,15 @@
 :is([data-layout="Tall"], [data-layout="Square"], [data-layout="Low"]) .dj-summary {
   padding: 0.6em 0.7em;
 }
-:is([data-layout="Tall"], [data-layout="Square"], [data-layout="Low"]) .dj-track-name {
+:is([data-layout="Tall"], [data-layout="Square"], [data-layout="Low"]) .dj-track {
+  gap: 0.5em;
   margin-top: 0.25em;
+}
+/* No taller than the title's own line, so the card is as tall as it was without one. */
+:is([data-layout="Tall"], [data-layout="Square"], [data-layout="Low"]) .dj-sleeve {
+  width: 1.5em;
+}
+:is([data-layout="Tall"], [data-layout="Square"], [data-layout="Low"]) .dj-track-name {
   font-size: 1.45em;
 }
 :is([data-layout="Tall"], [data-layout="Square"], [data-layout="Low"]) .dj-wave {
@@ -628,7 +653,7 @@
 [data-layout="Low"] .dj-summary > .dj-heading {
   grid-area: heading;
 }
-[data-layout="Low"] .dj-track-name {
+[data-layout="Low"] .dj-track {
   grid-area: name;
 }
 [data-layout="Low"] .dj-wave {

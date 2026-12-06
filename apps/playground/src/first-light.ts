@@ -73,6 +73,7 @@ import {
   Panel,
   Pilot,
   PushButton,
+  Sleeve,
   Slot,
   surface,
   Valve,
@@ -82,11 +83,23 @@ import {
   type Peak,
 } from "@opsydyn/effect-knobs";
 import "./player.css";
+import { demoTags } from "./dj-demo";
 import { brandName, skins, type Skin } from "./brand/brand";
 import { casedFor, dressedFor } from "./brand/dress";
 import { houseFile, takesHousePreset, type PresetOrigin } from "./brand/house-preset";
 import { PresetLoadSchema, presetLoads, presetStatus } from "./preset-load";
-import { TrackLoad, TrackLoadSchema, trackStatus, type LoadStage } from "./track-load";
+import {
+  ShownTagsSchema,
+  showTags,
+  tagsOf,
+  sleeveStatus,
+  TrackLoad,
+  TrackLoadSchema,
+  trackStatus,
+  trackTitle,
+  type LoadStage,
+  type ShownTags,
+} from "./track-load";
 const Action = UiSchema.TaggedEnum({
   Frame: { delta: Schema.Number },
   TrackEnded: { generation: Schema.Number },
@@ -220,6 +233,8 @@ const Controls = Html.component({
     level: Schema.Number,
     filter: Schema.Number,
     track: Schema.String,
+    // What the track's tags say of it, its picture as an address.
+    tags: ShownTagsSchema,
     // How far deck A's latest track load has got.
     load: TrackLoadSchema,
     // What deck A's port shows of its latest preset load.
@@ -331,13 +346,26 @@ const Controls = Html.component({
             ),
             h.div.class("player-deck").children(
               h.div.class("player-now").children(
+                h.div.class("player-sleeve").children(
+                  Sleeve(h, {
+                    key: "sleeve",
+                    props: {
+                      label: "Track artwork",
+                      layout: "Cover",
+                      status: sleeveStatus(h.props.load, h.props.track, h.props.tags),
+                    },
+                    onEmit: () => undefined,
+                  }),
+                ),
                 h.div
                   .class("player-title")
                   .attr("title", h.props.track)
-                  .children(h.props.track.replace(/\.[^.]+$/, "") || "No track loaded"),
+                  .children(trackTitle(h.props.track, h.props.tags) || "No track loaded"),
                 h.div
                   .class("player-sub")
                   .children(
+                    h.props.tags.artist !== undefined &&
+                      h.span.class("player-preset").children(h.props.tags.artist),
                     h.span.class("player-preset").children(h.props.preset),
                     h.span(
                       h.props.track ? h.props.span : "Open an MP3, or press Demo to hear a mix",
@@ -656,6 +684,7 @@ export const showFirstLight = (
     let beatsB: ReadonlyArray<BeatSpan> = [];
     let mediaB = {
       track: "",
+      tags: {} as ShownTags,
       duration: 0,
       bpm: 0,
       lowWave: [] as readonly number[],
@@ -758,6 +787,7 @@ export const showFirstLight = (
       presetRevision = 0,
       repairRevision = 0;
     let usesRecordedSignals = !!trace;
+    let tagsA: ShownTags = {};
     let trackName = "",
       presetName = "First Light";
     // What the display reads: the playhead to a tenth of a second and the track's tempo.
@@ -776,6 +806,7 @@ export const showFirstLight = (
         level,
         filter,
         track: trackName,
+        tags: tagsA,
         load: loads.A,
         preset: presetTitle(presetName),
         presetLoad: ports.of("A"),
@@ -898,6 +929,9 @@ export const showFirstLight = (
         });
         const bus = yield* mixerEffect;
         yield* reach("decoding");
+        // The demo's own tracks are tagged here. Any other file is read for its tags.
+        const tags = demoTags(file.name) ?? (yield* tagsOf(file));
+        let shown: ShownTags = {};
         const bytes = yield* Effect.tryPromise({
           try: () => file.arrayBuffer(),
           catch: audioFailure,
@@ -914,12 +948,19 @@ export const showFirstLight = (
           spans.length > 0 || tempo === undefined ? spans : [{ from: 0, bpm: tempo, beat: offset }];
         // A superseding command can interrupt the decode. Once the new scope replaces the old
         // one, publish its transport and label together, even if another file has just arrived.
-        const install = ScopedRef.set(
-          side === "A" ? tracks : tracksB,
-          openTrack(audio, decoded, bus.inputs[side], bus.beats[side]).pipe(
-            Effect.tap((track) => Effect.sync(() => track.setGrid(grid))),
-          ),
-        ).pipe(
+        // The picture's address is made in the track's own scope, so it lasts as long as
+        // the track does, and the last track's goes when this one has taken its place.
+        const dressed = (track: Track) =>
+          showTags(tags).pipe(
+            Effect.map((made) => {
+              shown = made;
+              track.setGrid(grid);
+            }),
+          );
+        const opened = openTrack(audio, decoded, bus.inputs[side], bus.beats[side]).pipe(
+          Effect.tap(dressed),
+        );
+        const install = ScopedRef.set(side === "A" ? tracks : tracksB, opened).pipe(
           Effect.andThen(() =>
             Effect.sync(() => {
               ready();
@@ -927,6 +968,7 @@ export const showFirstLight = (
                 beatsB = spans;
                 mediaB = {
                   track: file.name,
+                  tags: shown,
                   duration: decoded.duration,
                   bpm: tempo ?? 0,
                   lowWave: waveform.low,
@@ -941,6 +983,7 @@ export const showFirstLight = (
               followingHand = false;
               generation++;
               trackName = file.name;
+              tagsA = shown;
               bpm = tempo;
               beatOffset = offset;
               beats = spans;
@@ -1266,6 +1309,7 @@ export const showFirstLight = (
             ? mediaB
             : {
                 track: trackName,
+                tags: tagsA,
                 duration: activeTrack()?.duration ?? 0,
                 bpm: bpm ?? 0,
                 lowWave: shape.low,

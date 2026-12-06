@@ -7,6 +7,7 @@ import {
   demoCycleBars,
   demoFile,
   demoSetup,
+  demoTags,
   demoTempo,
   demoTrackName,
   demoTracks,
@@ -266,4 +267,11 @@ it("tells how far each missing track has got, so a load that moves on is not a s
     expect(progress({ A: loading("A", stages[i]!), B: loading("B", "analysing") })).not.toBe(
       progress({ A: loading("A", stages[i - 1]!), B: loading("B", "analysing") }),
     );
+});
+
+it("tags its own tracks with a genre to draw, and no one else's", () => {
+  for (const side of sides) {
+    expect(demoTags(demoTrackName(side))?.genre).toBe("Techno");
+  }
+  expect(demoTags("night signal.mp3")).toBeUndefined();
 });

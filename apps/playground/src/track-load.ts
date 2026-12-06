@@ -1,5 +1,6 @@
-import { SlotStatus } from "@opsydyn/effect-knobs";
-import { Data, Schema } from "effect";
+import { SleeveStatus, SlotStatus } from "@opsydyn/effect-knobs";
+import { pictureUrl, readTags, type TagFailure, type TrackTags } from "@widmo/audio";
+import { Data, Effect, Schema } from "effect";
 
 /** The steps a track goes through before a deck holds it. */
 export type LoadStage = "starting audio" | "decoding" | "analysing";
@@ -22,7 +23,7 @@ export const TrackLoadSchema = Schema.Union([
 ]);
 
 /** A track's title: its file name without the extension. */
-export const titleOf = (track: string) => track.replace(/\.[^.]+$/, "") || track;
+const titleOf = (track: string) => track.replace(/\.[^.]+$/, "") || track;
 
 /**
  * What a deck's disc slot shows: the load under way or the one that failed, and
@@ -37,4 +38,53 @@ export function trackStatus(load: typeof TrackLoadSchema.Type, track: string) {
       ...(track ? { held: titleOf(track) } : {}),
     });
   return track ? SlotStatus.Loaded({ name: titleOf(track) }) : SlotStatus.Empty();
+}
+
+/**
+ * What a track's tags say of it, as a component's props carry them: the words as they
+ * were read, and the picture as an address an image can load.
+ */
+export const ShownTagsSchema = Schema.Struct({
+  title: Schema.optionalKey(Schema.String),
+  artist: Schema.optionalKey(Schema.String),
+  album: Schema.optionalKey(Schema.String),
+  genre: Schema.optionalKey(Schema.String),
+  year: Schema.optionalKey(Schema.String),
+  picture: Schema.optionalKey(Schema.String),
+});
+export type ShownTags = typeof ShownTagsSchema.Type;
+
+/**
+ * A track's tags made ready to show. A picture is given an address, which lasts as
+ * long as the scope does: the scope is the track's, so the address goes when it does.
+ */
+export const showTags = ({ picture, ...words }: TrackTags) =>
+  Effect.gen(function* () {
+    const shown: ShownTags = picture ? { ...words, picture: yield* pictureUrl(picture) } : words;
+    return shown;
+  });
+
+// A file whose tags cannot be read is still a track: it loads without them, and the
+// reason is logged.
+const untagged = (failure: TagFailure) =>
+  Effect.logWarning("Could not read the track's tags: " + failure.message).pipe(
+    Effect.map((): TrackTags => ({})),
+  );
+/** A file's tags, or none where they cannot be read. Reading them never fails a load. */
+export const tagsOf = (file: Blob) => readTags(file).pipe(Effect.catch(untagged));
+
+/** A track's title: what its tags call it, or its file's name. */
+export const trackTitle = (track: string, tags: ShownTags) => tags.title ?? titleOf(track);
+
+/**
+ * What a deck's sleeve shows: the load under way, and otherwise the track the deck
+ * holds, with whatever tags it had. A failed load leaves the deck's track in place, so
+ * the sleeve keeps it; only a deck with nothing to keep shows the failure.
+ */
+export function sleeveStatus(load: typeof TrackLoadSchema.Type, track: string, tags: ShownTags) {
+  if (load._tag === "Loading") return SleeveStatus.Reading({ name: titleOf(load.name) });
+  if (track) return SleeveStatus.Tagged({ tags: { name: titleOf(track), ...tags } });
+  if (load._tag === "Failed")
+    return SleeveStatus.Failed({ reason: load.name + ": " + load.reason });
+  return SleeveStatus.Empty();
 }

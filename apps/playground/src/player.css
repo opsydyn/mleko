@@ -20,8 +20,18 @@
 /* What is playing. The title is the largest thing on the panel. */
 .player-now {
   display: grid;
-  gap: 4px;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 14px;
   min-width: 0;
+}
+/* The track's sleeve stands beside everything said about it. */
+.player-sleeve {
+  grid-row: 1 / span 3;
+  align-self: start;
+  width: 84px;
+}
+.player-now > :not(.player-sleeve) {
+  grid-column: 2;
 }
 .player-title {
   font:

@@ -39,7 +39,7 @@ const watching = new Set<DjAction["_tag"]>([
   "Pfl",
 ]);
 
-type DeckMedia = Pick<DjDeckProps, "track" | "duration" | "bpm" | "lowWave" | "highWave">;
+type DeckMedia = Pick<DjDeckProps, "track" | "tags" | "duration" | "bpm" | "lowWave" | "highWave">;
 export const mountDj = (api: {
   track(side: DjSide): Track | undefined;
   media(side: DjSide): DeckMedia;
