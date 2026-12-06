@@ -89,6 +89,7 @@ import { casedFor, dressedFor } from "./brand/dress";
 import { houseFile, takesHousePreset, type PresetOrigin } from "./brand/house-preset";
 import { PresetLoadSchema, presetLoads, presetStatus } from "./preset-load";
 import {
+  beatLines,
   ShownTagsSchema,
   showTags,
   tagsOf,
@@ -250,6 +251,8 @@ const Controls = Html.component({
     // The loaded track's loudness, column by column, and how far through it playback is.
     low: Schema.Array(Schema.Number),
     high: Schema.Array(Schema.Number),
+    // Where the track's beats fall along it, from 0 to 1.
+    beats: Schema.Array(Schema.Number),
     progress: Schema.Number,
     span: Schema.String,
     // What is being heard on each side, and the peak each has held, as amplitudes.
@@ -340,6 +343,7 @@ const Controls = Html.component({
                   low: h.props.low,
                   high: h.props.high,
                   progress: h.props.progress,
+                  grid: { beats: h.props.beats },
                 },
                 onEmit: ({ position }) => Action.Seek({ position }),
               }),
@@ -682,9 +686,12 @@ export const showFirstLight = (
     const loadB = yield* FiberHandle.makeRuntime<never>();
     let generation = 0;
     let beatsB: ReadonlyArray<BeatSpan> = [];
+    // The beat deck A's waveform is gridded by: as followed, or one tempo throughout.
+    let gridA: ReadonlyArray<BeatSpan> = [];
     let mediaB = {
       track: "",
       tags: {} as ShownTags,
+      beatSpans: [] as ReadonlyArray<BeatSpan>,
       duration: 0,
       bpm: 0,
       lowWave: [] as readonly number[],
@@ -815,6 +822,7 @@ export const showFirstLight = (
         bpm: bpm === undefined ? "---.-" : bpm.toFixed(1),
         low: shape.low,
         high: shape.high,
+        beats: beatLines(gridA, track?.duration ?? 0, dj?.beatCount("A") ?? 1),
         progress: track ? track.position() / track.duration : 0,
         span: track ? `${clock(track.position())} of ${clock(track.duration)}` : "No track loaded",
         left: heard.left,
@@ -969,6 +977,7 @@ export const showFirstLight = (
                 mediaB = {
                   track: file.name,
                   tags: shown,
+                  beatSpans: grid,
                   duration: decoded.duration,
                   bpm: tempo ?? 0,
                   lowWave: waveform.low,
@@ -987,6 +996,7 @@ export const showFirstLight = (
               bpm = tempo;
               beatOffset = offset;
               beats = spans;
+              gridA = grid;
               shape = waveform;
               dj?.loaded("A");
               if (!lineIn) {
@@ -1310,6 +1320,7 @@ export const showFirstLight = (
             : {
                 track: trackName,
                 tags: tagsA,
+                beatSpans: gridA,
                 duration: activeTrack()?.duration ?? 0,
                 bpm: bpm ?? 0,
                 lowWave: shape.low,

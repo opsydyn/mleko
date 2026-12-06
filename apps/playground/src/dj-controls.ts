@@ -20,6 +20,8 @@ import { brandName, wordmark } from "./brand/brand";
 import { KeepChoice, oneOf, RecallChoice } from "./choices";
 import { PresetLoadSchema, presetStatus } from "./preset-load";
 import {
+  beatLines,
+  BeatSpansSchema,
   ShownTagsSchema,
   sleeveStatus,
   TrackLoadSchema,
@@ -112,6 +114,8 @@ const Deck = Schema.Struct({
   bpm: Schema.Number,
   beatCount: Schema.Literals([0.5, 1, 2]),
   pitch: Schema.Number,
+  // The beat as it was followed through the track: the waveform's grid is laid from it.
+  beatSpans: BeatSpansSchema,
   lowWave: Schema.Array(Schema.Number),
   highWave: Schema.Array(Schema.Number),
   gain: Schema.Number,
@@ -153,6 +157,7 @@ const emptyDeck: DjDeckProps = {
   bpm: 0,
   beatCount: 1,
   pitch: 0,
+  beatSpans: [],
   lowWave: [],
   highWave: [],
   gain: 0,
@@ -328,6 +333,8 @@ function summary(h: View, side: DjSide, deck: DjDeckProps) {
               low: deck.lowWave,
               high: deck.highWave,
               progress: deck.duration > 0 ? deck.position / deck.duration : 0,
+              // Counted as the deck's beat count has it, so the bars are the DJ's bars.
+              grid: { beats: beatLines(deck.beatSpans, deck.duration, deck.beatCount) },
             },
             onEmit: ({ position }) => Message.Seek({ side, position }),
           }),

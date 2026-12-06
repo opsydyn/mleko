@@ -2,7 +2,7 @@ import { SleeveStatus } from "@opsydyn/effect-knobs";
 import { expect, it, vi } from "@effect/vitest";
 import { Effect, Exit, Scope } from "effect";
 
-import { showTags, sleeveStatus, TrackLoad, trackTitle } from "./track-load";
+import { beatLines, showTags, sleeveStatus, TrackLoad, trackTitle } from "./track-load";
 
 const tags = { title: "Night Signal", artist: "Kestrel", genre: "Techno" };
 
@@ -59,3 +59,17 @@ it.effect("passes a track's words on as they are, and its picture as an address"
     expect(yield* plain).toEqual(tags);
   }),
 );
+
+it("lays a deck's beat grid once for each way of counting it, and not again each frame", () => {
+  const spans = [{ from: 0, bpm: 120, beat: 0 }];
+  const once = beatLines(spans, 8, 1);
+  expect(once).toHaveLength(16);
+  // The same followed beat, length and count give the very same lines.
+  expect(beatLines(spans, 8, 1)).toBe(once);
+  expect(beatLines(spans, 8, 2)).toHaveLength(32);
+  expect(beatLines(spans, 8, 2)).toBe(beatLines(spans, 8, 2));
+  expect(beatLines(spans, 4, 1)).toHaveLength(8);
+  // A deck with no beat found, or nothing loaded, has no grid.
+  expect(beatLines([], 8, 1)).toEqual([]);
+  expect(beatLines(spans, 0, 1)).toEqual([]);
+});

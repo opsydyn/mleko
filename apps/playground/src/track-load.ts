@@ -1,4 +1,4 @@
-import { SleeveStatus, SlotStatus } from "@opsydyn/effect-knobs";
+import { gridBeats, SleeveStatus, SlotStatus, type GridSpan } from "@opsydyn/effect-knobs";
 import { pictureUrl, readTags, type TagFailure, type TrackTags } from "@widmo/audio";
 import { Data, Effect, Schema } from "effect";
 
@@ -87,4 +87,25 @@ export function sleeveStatus(load: typeof TrackLoadSchema.Type, track: string, t
   if (load._tag === "Failed")
     return SleeveStatus.Failed({ reason: load.name + ": " + load.reason });
   return SleeveStatus.Empty();
+}
+
+/** A track's beat as it was followed through it, as a deck's props carry it. */
+export const BeatSpansSchema = Schema.Array(
+  Schema.Struct({ from: Schema.Number, bpm: Schema.Number, beat: Schema.Number }),
+);
+
+// A deck is drawn many times a second and its beat changes only with its track, so the
+// lines are laid once for each length and count and kept for as long as the beat is.
+const laid = new WeakMap<ReadonlyArray<GridSpan>, Map<string, ReadonlyArray<number>>>();
+/**
+ * Where a track's beats fall along its waveform, for `Waveform`'s grid. `count` is how
+ * the DJ counts the beat that was found: 2 for double time, 0.5 for half.
+ */
+export function beatLines(spans: ReadonlyArray<GridSpan>, duration: number, count: number) {
+  const kept = laid.get(spans) ?? new Map<string, ReadonlyArray<number>>();
+  laid.set(spans, kept);
+  const key = duration + ":" + count;
+  const lines = kept.get(key) ?? gridBeats(spans, duration, count);
+  kept.set(key, lines);
+  return lines;
 }

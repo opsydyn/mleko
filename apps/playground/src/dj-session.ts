@@ -39,7 +39,10 @@ const watching = new Set<DjAction["_tag"]>([
   "Pfl",
 ]);
 
-type DeckMedia = Pick<DjDeckProps, "track" | "tags" | "duration" | "bpm" | "lowWave" | "highWave">;
+type DeckMedia = Pick<
+  DjDeckProps,
+  "track" | "tags" | "beatSpans" | "duration" | "bpm" | "lowWave" | "highWave"
+>;
 export const mountDj = (api: {
   track(side: DjSide): Track | undefined;
   media(side: DjSide): DeckMedia;
@@ -647,6 +650,8 @@ export const mountDj = (api: {
         endDemo("Demo stopped · the player is yours", "A");
         action({ _tag: "Crossfade", value: 0 });
       },
+      /** How the DJ counts a deck's beat: 2 for double time, 0.5 for half. */
+      beatCount: (side: DjSide) => state[side].beatCount,
       loaded(side: DjSide) {
         const t = api.track(side);
         t?.setTempo(1 + state[side].pitch / 100);
