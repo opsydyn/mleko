@@ -346,6 +346,11 @@ export const mountDj = (api: {
         case "MatchBpm":
           matchBpm(side);
           return;
+        case "Downbeat":
+          if (!t) return;
+          update(side, { downbeat: t.position() });
+          api.status("Deck " + side + " · bars counted from the beat at the playhead");
+          break;
         case "BeatCount":
           t?.setBeatCount(a.count);
           update(side, { beatCount: a.count });
@@ -652,10 +657,12 @@ export const mountDj = (api: {
       },
       /** How the DJ counts a deck's beat: 2 for double time, 0.5 for half. */
       beatCount: (side: DjSide) => state[side].beatCount,
+      /** Where in a deck's track the DJ set bar 1, in seconds, or null. */
+      downbeat: (side: DjSide) => state[side].downbeat,
       loaded(side: DjSide) {
         const t = api.track(side);
         t?.setTempo(1 + state[side].pitch / 100);
-        update(side, { beatCount: 1, cues: Array.from({ length: 8 }, () => null) });
+        update(side, { beatCount: 1, downbeat: null, cues: Array.from({ length: 8 }, () => null) });
       },
       setPresetName(side: DjSide, preset: string) {
         update(side, { preset });

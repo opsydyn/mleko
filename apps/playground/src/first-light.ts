@@ -89,7 +89,7 @@ import { casedFor, dressedFor } from "./brand/dress";
 import { houseFile, takesHousePreset, type PresetOrigin } from "./brand/house-preset";
 import { PresetLoadSchema, presetLoads, presetStatus } from "./preset-load";
 import {
-  beatLines,
+  deckGrid,
   ShownTagsSchema,
   showTags,
   tagsOf,
@@ -251,8 +251,11 @@ const Controls = Html.component({
     // The loaded track's loudness, column by column, and how far through it playback is.
     low: Schema.Array(Schema.Number),
     high: Schema.Array(Schema.Number),
-    // Where the track's beats fall along it, from 0 to 1.
-    beats: Schema.Array(Schema.Number),
+    // The track's beats along it, and which of them opens a bar.
+    grid: Schema.Struct({
+      beats: Schema.Array(Schema.Number),
+      downbeat: Schema.optionalKey(Schema.Number),
+    }),
     progress: Schema.Number,
     span: Schema.String,
     // What is being heard on each side, and the peak each has held, as amplitudes.
@@ -343,7 +346,7 @@ const Controls = Html.component({
                   low: h.props.low,
                   high: h.props.high,
                   progress: h.props.progress,
-                  grid: { beats: h.props.beats },
+                  grid: h.props.grid,
                 },
                 onEmit: ({ position }) => Action.Seek({ position }),
               }),
@@ -822,7 +825,12 @@ export const showFirstLight = (
         bpm: bpm === undefined ? "---.-" : bpm.toFixed(1),
         low: shape.low,
         high: shape.high,
-        beats: beatLines(gridA, track?.duration ?? 0, dj?.beatCount("A") ?? 1),
+        grid: deckGrid(
+          gridA,
+          track?.duration ?? 0,
+          dj?.beatCount("A") ?? 1,
+          dj?.downbeat("A") ?? null,
+        ),
         progress: track ? track.position() / track.duration : 0,
         span: track ? `${clock(track.position())} of ${clock(track.duration)}` : "No track loaded",
         left: heard.left,

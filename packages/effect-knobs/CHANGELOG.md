@@ -3,7 +3,7 @@
 ## Unreleased
 
 - `Sleeve`: a track's artwork, or, for a track with none, a face drawn for its genre with the genre named on it. Three layouts (`Cover`, `Strip`, `Card`), four statuses (`Empty`, `Reading`, `Tagged`, `Failed`), and a `Refused` event for a picture that cannot be drawn. It displays tags the caller has already read.
-- `Waveform` takes an optional `grid`: the track's beats, drawn as beat ticks, bar lines, four-bar lines and flagged phrase lines. Each tier is drawn only where the bar is wide enough to keep its lines 6px apart. `gridBeats` turns a followed beat (stretches of tempo, each with a time a beat falls on) into the positions it takes, through tempo changes and in half or double time.
+- `Waveform` takes an optional `grid`: the track's beats, drawn as beat ticks, bar lines, four-bar lines and flagged phrase lines. Each tier is drawn only where the bar is wide enough to keep its lines 6px apart. `gridBeats` turns a followed beat (stretches of tempo, each with a time a beat falls on) into the positions it takes, through tempo changes and in half or double time. `gridBeatAt` finds the beat nearest a place in the track, for a grid whose bars are counted from where the DJ sets bar 1.
 - `genreFamily` and `genreFamilies`: the 14 families a genre's name is drawn as, and `Unknown` for the rest.
 
 ## 0.1.0

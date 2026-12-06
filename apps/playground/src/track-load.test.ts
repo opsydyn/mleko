@@ -2,7 +2,7 @@ import { SleeveStatus } from "@opsydyn/effect-knobs";
 import { expect, it, vi } from "@effect/vitest";
 import { Effect, Exit, Scope } from "effect";
 
-import { beatLines, showTags, sleeveStatus, TrackLoad, trackTitle } from "./track-load";
+import { beatLines, deckGrid, showTags, sleeveStatus, TrackLoad, trackTitle } from "./track-load";
 
 const tags = { title: "Night Signal", artist: "Kestrel", genre: "Techno" };
 
@@ -72,4 +72,15 @@ it("lays a deck's beat grid once for each way of counting it, and not again each
   // A deck with no beat found, or nothing loaded, has no grid.
   expect(beatLines([], 8, 1)).toEqual([]);
   expect(beatLines(spans, 0, 1)).toEqual([]);
+});
+
+it("counts a deck's bars from the beat nearest where the DJ set bar 1", () => {
+  const spans = [{ from: 0, bpm: 120, beat: 0 }];
+  // No bar 1 set: the grid counts from its first beat.
+  expect(deckGrid(spans, 8, 1, null)).toEqual({ beats: beatLines(spans, 8, 1) });
+  // Set at 1.1s, the nearest beat is the third, at 1.0s.
+  expect(deckGrid(spans, 8, 1, 1.1).downbeat).toBe(2);
+  // Counted in double time the same place is the fifth beat: bar 1 stays where it was set.
+  expect(deckGrid(spans, 8, 2, 1.1).downbeat).toBe(4);
+  expect(deckGrid([], 0, 1, 1.1)).toEqual({ beats: [], downbeat: 0 });
 });

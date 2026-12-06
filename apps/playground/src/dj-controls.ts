@@ -20,8 +20,8 @@ import { brandName, wordmark } from "./brand/brand";
 import { KeepChoice, oneOf, RecallChoice } from "./choices";
 import { PresetLoadSchema, presetStatus } from "./preset-load";
 import {
-  beatLines,
   BeatSpansSchema,
+  deckGrid,
   ShownTagsSchema,
   sleeveStatus,
   TrackLoadSchema,
@@ -51,6 +51,8 @@ const actions = {
   HotCue: cue,
   ClearCue: cue,
   MatchBpm: side,
+  // Bar 1 is here: the deck's bars and phrases are counted from the beat at the playhead.
+  Downbeat: side,
   BeatCount: { ...side, count: Schema.Literals([0.5, 1, 2]) },
   Adjust: { ...side, control: Control, value: Schema.Number },
   Colour: { colour: Colour },
@@ -113,6 +115,8 @@ const Deck = Schema.Struct({
   position: Schema.Number,
   bpm: Schema.Number,
   beatCount: Schema.Literals([0.5, 1, 2]),
+  // Where in the track, in seconds, the DJ set bar 1. Null until they do.
+  downbeat: Schema.NullOr(Schema.Number),
   pitch: Schema.Number,
   // The beat as it was followed through the track: the waveform's grid is laid from it.
   beatSpans: BeatSpansSchema,
@@ -156,6 +160,7 @@ const emptyDeck: DjDeckProps = {
   position: 0,
   bpm: 0,
   beatCount: 1,
+  downbeat: null,
   pitch: 0,
   beatSpans: [],
   lowWave: [],
@@ -334,7 +339,7 @@ function summary(h: View, side: DjSide, deck: DjDeckProps) {
               high: deck.highWave,
               progress: deck.duration > 0 ? deck.position / deck.duration : 0,
               // Counted as the deck's beat count has it, so the bars are the DJ's bars.
-              grid: { beats: beatLines(deck.beatSpans, deck.duration, deck.beatCount) },
+              grid: deckGrid(deck.beatSpans, deck.duration, deck.beatCount, deck.downbeat),
             },
             onEmit: ({ position }) => Message.Seek({ side, position }),
           }),
@@ -687,25 +692,48 @@ function transport(
                   );
               }),
             ),
-          h.span.class("dj-pfl").children(
-            PushButton(h, {
-              key: "pfl-" + side,
-              props: {
-                label: "Headphone cue deck " + side,
-                legend: "CUE",
-                icon: "headphones",
-                shape: "Key",
-                ink: deskInk,
-                ring: "#f4cc56",
-                lit,
-                on: lit,
-                disabled: !cueOutput,
-                hint: cueOutput
-                  ? "Pre-fader headphone cue"
-                  : "Requires a separate headphone output",
-              },
-              onEmit: onPress(Message.Pfl({ side })),
-            }),
+          // Under the pads: the headphone cue, and the key that says where bar 1 is.
+          h.div.class("dj-pad-row").children(
+            h.span.class("dj-pfl").children(
+              PushButton(h, {
+                key: "pfl-" + side,
+                props: {
+                  label: "Headphone cue deck " + side,
+                  legend: "CUE",
+                  icon: "headphones",
+                  shape: "Key",
+                  ink: deskInk,
+                  ring: "#f4cc56",
+                  lit,
+                  on: lit,
+                  disabled: !cueOutput,
+                  hint: cueOutput
+                    ? "Pre-fader headphone cue"
+                    : "Requires a separate headphone output",
+                },
+                onEmit: onPress(Message.Pfl({ side })),
+              }),
+            ),
+            // Bar 1 is at the playhead: the grid's bars and phrases are counted from the
+            // beat there. Lit once it has been set by hand.
+            h.span
+              .class("dj-downbeat")
+              .attr("title", "Count bars and phrases from the beat at the playhead")
+              .children(
+                PushButton(h, {
+                  key: "downbeat-" + side,
+                  props: {
+                    label: "Set bar 1 at the playhead on deck " + side,
+                    legend: "BAR 1",
+                    shape: "Key",
+                    ink: deskInk,
+                    ring: "var(--dj-side)",
+                    lit: deck.downbeat !== null,
+                    disabled: deck.bpm <= 0,
+                  },
+                  onEmit: onPress(Message.Downbeat({ side })),
+                }),
+              ),
           ),
         ),
       ),

@@ -6,6 +6,7 @@ import fc from "fast-check";
 
 import {
   envelope,
+  gridBeatAt,
   gridBeats,
   gridPath,
   gridRoom,
@@ -238,4 +239,18 @@ it("draws each line upright at its place, and gives each tier the room its lines
   // 6px a line: 40 beats want 240px before they are drawn, 10 bars 60px.
   expect(gridRoom(40)).toBe("240px");
   expect(gridRoom(0)).toBe("0px");
+});
+
+it("finds the beat nearest a place in the track, to count bars from where the DJ says", () => {
+  const beats = [0.1, 0.3, 0.5, 0.7];
+  expect(gridBeatAt(beats, 0.32)).toBe(1);
+  expect(gridBeatAt(beats, 0.41)).toBe(2);
+  // Before the first beat and past the last, the nearest is the one at that end.
+  expect(gridBeatAt(beats, 0)).toBe(0);
+  expect(gridBeatAt(beats, 1)).toBe(3);
+  // Half way between two, the earlier: the beat already heard.
+  expect(gridBeatAt([0.2, 0.4], 0.3)).toBe(0);
+  // With no beats, or no place, bars are counted from the start.
+  expect(gridBeatAt([], 0.5)).toBe(0);
+  expect(gridBeatAt(beats, Number.NaN)).toBe(0);
 });

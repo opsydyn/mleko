@@ -84,6 +84,23 @@ test("grids a track's waveform on its beats, and draws only the lines there is r
     .getByText("2×", { exact: true })
     .click();
   await expect.poll(async () => lines(await tiers(deck)).length).toBe(found.length * 2);
+  await page
+    .getByRole("slider", { name: "Beat count for deck A" })
+    .getByText("1×", { exact: true })
+    .click();
+  await expect.poll(async () => lines(await tiers(deck)).length).toBe(found.length);
+
+  // Bars are counted from the first beat until the DJ says where bar 1 is. A tenth of
+  // the way in is 2.2s, and the beat nearest it is the fifth, at 2.075s.
+  const phrase = async () => (await tiers(deck)).find((tier) => tier.tier === "Phrase")!.lines;
+  expect(Math.abs((await phrase())[0]! - (first / 22) * 1000)).toBeLessThan(0.5);
+  const bar1 = page.getByRole("button", { name: "Set bar 1 at the playhead on deck A" });
+  await deck.press("PageUp");
+  await bar1.click();
+  await expect(page.getByRole("status")).toContainText("Deck A · bars counted from");
+  await expect
+    .poll(async () => Math.abs((await phrase())[0]! - ((first + (4 * 60) / 128) / 22) * 1000))
+    .toBeLessThan(0.5);
   // An empty deck has no beat, and so no grid.
   await expect(page.getByRole("slider", { name: "Deck B position" })).not.toHaveAttribute(
     "data-grid",

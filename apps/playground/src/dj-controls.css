@@ -362,7 +362,13 @@
   text-shadow: 0 1px 3px #000;
   pointer-events: none;
 }
-.dj-pfl {
+/* Under the pads: the headphone cue, and the key that says where bar 1 is. */
+.dj-pad-row {
+  display: flex;
+  gap: calc(0.8 * var(--u));
+}
+.dj-pfl,
+.dj-downbeat {
   display: block;
   width: calc(9 * var(--u));
   height: max(15px, calc(3.6 * var(--u)));
@@ -596,7 +602,7 @@
   grid-template-columns: repeat(8, minmax(0, 1fr));
   margin: 0;
 }
-:is([data-layout="Tall"], [data-layout="Square"]) .dj-pfl {
+:is([data-layout="Tall"], [data-layout="Square"]) .dj-pad-row {
   grid-area: pfl;
 }
 :is([data-layout="Tall"], [data-layout="Square"], [data-layout="Low"]) .dj-transport-actions {

@@ -1,4 +1,10 @@
-import { gridBeats, SleeveStatus, SlotStatus, type GridSpan } from "@opsydyn/effect-knobs";
+import {
+  gridBeatAt,
+  gridBeats,
+  SleeveStatus,
+  SlotStatus,
+  type GridSpan,
+} from "@opsydyn/effect-knobs";
 import { pictureUrl, readTags, type TagFailure, type TrackTags } from "@widmo/audio";
 import { Data, Effect, Schema } from "effect";
 
@@ -108,4 +114,19 @@ export function beatLines(spans: ReadonlyArray<GridSpan>, duration: number, coun
   const lines = kept.get(key) ?? gridBeats(spans, duration, count);
   kept.set(key, lines);
   return lines;
+}
+
+/**
+ * A deck's grid for its waveform. `downbeat` is where in the track, in seconds, the DJ
+ * set bar 1, or null where they have not: bars are then counted from the first beat.
+ */
+export function deckGrid(
+  spans: ReadonlyArray<GridSpan>,
+  duration: number,
+  count: number,
+  downbeat: number | null,
+) {
+  const beats = beatLines(spans, duration, count);
+  if (downbeat === null) return { beats };
+  return { beats, downbeat: gridBeatAt(beats, downbeat / duration) };
 }

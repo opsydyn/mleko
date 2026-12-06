@@ -139,6 +139,20 @@ export const gridBeats = (
     onFalse: () => [],
   });
 
+/**
+ * Which of `beats` is nearest `position`, both from 0 to 1, counted from 0. It is the
+ * `downbeat` for a grid whose bars are counted from where the DJ says bar 1 is.
+ */
+export const gridBeatAt = (beats: ReadonlyArray<number>, position: number) =>
+  beats.reduce(
+    (near, at, index) =>
+      Bool.match(Math.abs(at - position) < Math.abs(beats[near]! - position), {
+        onTrue: () => index,
+        onFalse: () => near,
+      }),
+    0,
+  );
+
 const GridSchema = Schema.Struct({
   /** Where each beat falls, from 0 to 1 and in order, as `gridBeats` gives them. */
   beats: Schema.Array(Schema.Number),

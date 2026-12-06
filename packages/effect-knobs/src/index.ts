@@ -90,6 +90,7 @@ export { genreFamilies, genreFamily, type GenreFamily } from "./genre.ts";
 export { Icon, iconNames, iconPaths, type IconName } from "./icons.ts";
 export {
   envelope,
+  gridBeatAt,
   gridBeats,
   Waveform,
   WaveformEvent,
