@@ -5,6 +5,7 @@
     "packages/*",
     "apps/playground",
     "apps/showcase",
+    "apps/promo",
     "infra/*"
   ],
   "catalogs": {
@@ -18,9 +19,9 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "lint": "oxlint --config oxlint.config.ts packages apps/playground apps/showcase/src infra oxlint.config.ts",
-    "format": "oxfmt --check packages apps/playground apps/showcase/src infra oxlint.config.ts",
-    "format:fix": "oxfmt packages apps/playground apps/showcase/src infra oxlint.config.ts",
+    "lint": "oxlint --config oxlint.config.ts packages apps/playground apps/showcase/src apps/promo infra oxlint.config.ts",
+    "format": "oxfmt --check packages apps/playground apps/showcase/src apps/promo infra oxlint.config.ts",
+    "format:fix": "oxfmt packages apps/playground apps/showcase/src apps/promo infra oxlint.config.ts",
     "test": "vitest run --config apps/playground/vitest.config.ts",
     "build": "vite build apps/playground",
     "dev": "vite apps/playground",
@@ -29,10 +30,12 @@
     "knobs:mutants": "moon run effect-knobs:mutants",
     "knobs:pack-check": "bun packages/effect-knobs/pack-check.ts",
     "dead-code": "fallow dead-code",
-    "check": "moon run root:typecheck root:lint root:format root:dead-code root:deploy-gate :test playground:gpu showcase:build effect-knobs:pack-check app-infra:typecheck showcase-infra:typecheck",
+    "check": "moon run root:typecheck root:lint root:format root:dead-code root:deploy-gate :test playground:gpu showcase:build promo:browser effect-knobs:pack-check app-infra:typecheck showcase-infra:typecheck promo-infra:typecheck",
     "preview": "vite preview apps/playground",
     "showcase": "bun run --cwd apps/showcase dev",
-    "showcase:build": "bun run --cwd apps/showcase build"
+    "showcase:build": "bun run --cwd apps/showcase build",
+    "promo": "bun run --cwd apps/promo dev",
+    "promo:build": "bun run --cwd apps/promo build"
   },
   "dependencies": {
     "@pleat/core": "file:./vendor/pleat/pleat-core-0.2.0-a732e0b1a264ea45f9e538d51ee2aa1c29842e09.tgz",

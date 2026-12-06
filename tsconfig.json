@@ -27,7 +27,9 @@
   "include": [
     "packages",
     "apps/playground",
-    "apps/showcase/src"
+    "apps/showcase/src",
+    "apps/promo/src",
+    "apps/promo/astro.config.ts"
   ],
   "exclude": [
     "packages/effect-knobs/fixture",

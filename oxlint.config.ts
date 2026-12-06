@@ -45,7 +45,7 @@ export default defineConfig({
     {
       // The library and its showcase decide by pattern matching all the way down: Match, Option and
       // Boolean.match in place of `if`, `switch` and the conditional operator.
-      files: ["packages/effect-knobs/**", "apps/showcase/src/**"],
+      files: ["packages/effect-knobs/**", "apps/showcase/src/**", "apps/promo/src/**"],
       rules: {
         "linteffect/no-ternary": "error",
         "linteffect/no-if-statement": "error",
@@ -62,6 +62,7 @@ export default defineConfig({
         "**/declarations.ts",
         "apps/playground/pleat.ts",
         "apps/playground/browser/**",
+        "apps/promo/browser/**",
         "infra/**",
       ],
       rules: {

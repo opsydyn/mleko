@@ -1,0 +1,144 @@
+---
+import drop from "../brand/drop.svg";
+import eye from "../brand/eye.svg";
+import hat from "../brand/hat.svg";
+import triangle from "../brand/triangle.svg";
+import Deck from "../islands/deck/app";
+import Mixer from "../islands/mixer/app";
+import Pads from "../islands/pads/app";
+import Readout from "../islands/readout/app";
+import Page from "../layouts/Page.astro";
+import { site } from "../site";
+import { classes, cream } from "../styles/page";
+
+const features = [
+  {
+    mark: eye,
+    title: "MilkDrop, on WebGPU",
+    text: "Classic MilkDrop presets drawn by your graphics card. Drop a .milk file on the picture and it changes while the music plays.",
+  },
+  {
+    mark: hat,
+    title: "Two decks and a mixer",
+    text: "Pitch, nudge, hot cues and tempo matching on each deck. One crossfader mixes the sound and the picture together.",
+  },
+  {
+    mark: drop,
+    title: "Your files stay yours",
+    text: "Tracks and presets are read in the browser and never uploaded. There is no account and nothing to install.",
+  },
+  {
+    mark: triangle,
+    title: "Play it out",
+    text: "A clean fullscreen picture for the audience, a line in for outside sound, and a headphone cue on four-channel outputs.",
+  },
+];
+---
+
+<Page title={`${site.name} · ${site.tagline}`}>
+  <Readout slot="header" client:load />
+
+  <section class={classes.hero}>
+    <div>
+      <p class={classes.eyebrow}>Visualiser · DJ desk · in your browser</p>
+      <h1 class={classes.headline}>
+        a little of the old ultra-effect<span class={classes.dot}>.</span>
+      </h1>
+      <p class={classes.lede}>{site.description}</p>
+      <div class={classes.actions}>
+        <a class={classes.primary} href={site.app}>Open Mleko</a>
+        <a class={classes.button} href="#desk">Try the controls</a>
+      </div>
+      <p class={classes.note}>Needs WebGPU: Chrome or Edge on a desktop.</p>
+    </div>
+    <video
+      class={classes.shot}
+      poster="/media/mleko-desk.jpg"
+      width="1280"
+      height="800"
+      autoplay
+      loop
+      muted
+      playsinline
+      preload="metadata"
+      aria-label="Mleko playing its demo: two decks, a mixer, and the visualiser between them."
+      data-loop
+    >
+      <source src="/media/mleko-desk.webm" type="video/webm" />
+      <source src="/media/mleko-desk.mp4" type="video/mp4" />
+    </video>
+  </section>
+
+  <div class={`${classes.band} ${cream.class}`} style={cream.style}>
+    <section class={classes.section} id="desk" aria-labelledby="desk-title">
+      <h2 class={classes.title} id="desk-title">Put your hands on it.</h2>
+      <p class={classes.intro}>
+        These are the controls Mleko's desk is built from, and they are live. Press Play, turn the
+        tempo, strike a pad, move the crossfader. Each module is its own island, and they keep time
+        together. Nothing here makes a sound: the app does that.
+      </p>
+      <div class={classes.desk}>
+        <Deck client:load />
+        <Mixer client:visible />
+        <Pads client:visible />
+      </div>
+    </section>
+  </div>
+
+  <div class={classes.band}>
+    <section class={classes.section} aria-labelledby="does-title">
+      <h2 class={classes.title} id="does-title">What it does.</h2>
+      <ul class={classes.features}>
+        {
+          features.map((feature) => (
+            <li>
+              <img class={classes.mark} src={feature.mark.src} width="56" height="56" alt="" />
+              <h3 class={classes.featureTitle}>{feature.title}</h3>
+              <p class={classes.featureText}>{feature.text}</p>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+  </div>
+
+  <div class={classes.band}>
+    <section class={`${classes.section} ${classes.split}`}>
+      <div>
+        <h2 class={classes.title}>What you need.</h2>
+        <ul class={classes.list}>
+          <li>A browser with WebGPU: Chrome or Edge, on a desktop or laptop.</li>
+          <li>An MP3 or two. Or press Demo and it brings its own.</li>
+          <li>Optional: .milk presets, a line in, a four-channel sound card.</li>
+        </ul>
+        <div class={classes.actions}>
+          <a class={classes.primary} href={site.app}>Open Mleko</a>
+        </div>
+      </div>
+      <div>
+        <h2 class={classes.title}>What it is made of.</h2>
+        <p class={classes.intro}>
+          Mleko is written with Effect, and draws with WebGPU. Its knobs, faders, platters and
+          displays are effect-knobs, a library of audio controls for Effect UI that anyone can use.
+        </p>
+        <div class={classes.actions}>
+          <a class={classes.button} href={site.showcase}>See effect-knobs</a>
+        </div>
+      </div>
+    </section>
+  </div>
+</Page>
+
+<script>
+  // The loop is decoration. A reader who asked for less motion gets the still, with
+  // controls to play it if they want to.
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+  for (const video of document.querySelectorAll<HTMLVideoElement>("video[data-loop]")) {
+    const settle = () => {
+      video.controls = still.matches;
+      void (still.matches ? video.pause() : video.play().catch(() => undefined));
+    };
+    still.addEventListener("change", settle);
+    settle();
+  }
+</script>

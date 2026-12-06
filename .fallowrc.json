@@ -22,7 +22,9 @@
     "verification/classic/tiling-frame-120/*.mjs",
     "verification/classic/tiling-frame-39/export-mesh.ts",
     "packages/effect-knobs/pack-check.ts",
-    "packages/effect-knobs/declarations.ts"
+    "packages/effect-knobs/declarations.ts",
+    "apps/promo/src/effect-ui.client.ts",
+    "apps/promo/src/effect-ui.server.ts"
   ],
   "ignorePatterns": [
     "packages/effect-knobs/fixture/**",
@@ -41,6 +43,7 @@
       "packages/*",
       "apps/playground",
       "apps/showcase",
+      "apps/promo",
       "infra/*"
     ]
   },

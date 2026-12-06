@@ -1,0 +1,17 @@
+---
+import Page from "../layouts/Page.astro";
+import { site } from "../site";
+import { classes } from "../styles/page";
+---
+
+<Page title={`Not found · ${site.name}`} description="No page is at this address.">
+  <section class={classes.lost}>
+    <p class={classes.eyebrow}>404</p>
+    <h1 class={classes.headline}>Nothing is at this address<span class={classes.dot}>.</span></h1>
+    <p class={classes.lede}>The page may have moved, or the link may be wrong.</p>
+    <div class={classes.actions}>
+      <a class={classes.primary} href="/">Go home</a>
+      <a class={classes.button} href={site.app}>Open Mleko</a>
+    </div>
+  </section>
+</Page>

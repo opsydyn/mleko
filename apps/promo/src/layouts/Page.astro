@@ -1,0 +1,70 @@
+---
+import { Sheet } from "@pleat/core";
+
+import wordmark from "../brand/wordmark.svg";
+import Readout from "../islands/readout/app";
+import { site } from "../site";
+import { classes } from "../styles/page";
+
+interface Props {
+  title: string;
+  description?: string;
+}
+const { title, description = site.description } = Astro.props;
+// The header, the page and the footer are rendered first, so the head can carry exactly
+// the Pleat rules their markup uses. Without that the islands, which the server has
+// already drawn, would wait for their script before they had any style.
+const header = await Astro.slots.render("header");
+const body = await Astro.slots.render("default");
+// The layout's own classes are not in either string, so they are named beside them.
+const own = `<i class="${Object.values(classes).join(" ")}"></i>`;
+const styles = Sheet.styleTag(`${header}${body}${own}`);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#090807" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content={new URL("/media/mleko-desk.jpg", Astro.site ?? Astro.url)} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <Fragment set:html={styles} />
+  </head>
+  <body>
+    <a class={classes.skip} href="#content">Skip to content</a>
+    <header class={classes.header}>
+      <a href="/" aria-label={`${site.name}, home`}>
+        <img class={classes.wordmark} src={wordmark.src} width="337" height="98" alt={site.name} />
+      </a>
+      <div class={classes.headerEnd}>
+        <div class={classes.readout}><Fragment set:html={header} /></div>
+        <a class={classes.primary} href={site.app}>Open Mleko</a>
+      </div>
+    </header>
+    <main id="content">
+      <Fragment set:html={body} />
+    </main>
+    <footer class={classes.band}>
+      <div class={classes.footer}>
+        <img
+          class={classes.footerMark}
+          src={wordmark.src}
+          width="337"
+          height="98"
+          alt=""
+          loading="lazy"
+        />
+        <nav class={classes.links} aria-label="Elsewhere">
+          <a class={classes.link} href={site.app}>The app</a>
+          <a class={classes.link} href={site.showcase}>The controls</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>

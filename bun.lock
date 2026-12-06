@@ -41,6 +41,17 @@
         "@widmo/webgpu": "workspace:*",
       },
     },
+    "apps/promo": {
+      "name": "@mleko/promo",
+      "dependencies": {
+        "@opsydyn/astro-effect-ui": "1.0.0-next.6",
+        "@opsydyn/effect-knobs": "workspace:*",
+        "astro": "7.4.13",
+      },
+      "devDependencies": {
+        "@alchemy.run/frontend-frameworks": "catalog:infra",
+      },
+    },
     "apps/showcase": {
       "name": "@widmo/showcase",
       "dependencies": {
@@ -55,6 +66,20 @@
       "name": "@mleko/app-infra",
       "devDependencies": {
         "@alchemy.run/cloudflare": "catalog:infra",
+        "@cloudflare/workers-types": "catalog:infra",
+        "@effect/platform-bun": "4.2.0",
+        "@effect/platform-node": "4.2.0",
+        "alchemy": "catalog:infra",
+        "bun-types": "1.4.4",
+        "effect": "4.2.0",
+        "typescript": "7.0.2",
+      },
+    },
+    "infra/promo": {
+      "name": "@mleko/promo-infra",
+      "devDependencies": {
+        "@alchemy.run/cloudflare": "catalog:infra",
+        "@alchemy.run/frontend-frameworks": "catalog:infra",
         "@cloudflare/workers-types": "catalog:infra",
         "@effect/platform-bun": "4.2.0",
         "@effect/platform-node": "4.2.0",
@@ -453,6 +478,10 @@
 
     "@mleko/app-infra": ["@mleko/app-infra@workspace:infra/mleko"],
 
+    "@mleko/promo": ["@mleko/promo@workspace:apps/promo"],
+
+    "@mleko/promo-infra": ["@mleko/promo-infra@workspace:infra/promo"],
+
     "@mleko/showcase-infra": ["@mleko/showcase-infra@workspace:infra/showcase"],
 
     "@moonrepo/cli": ["@moonrepo/cli@2.6.8", "", { "dependencies": { "detect-libc": "^2.1.2" }, "optionalDependencies": { "@moonrepo/core-linux-arm64-gnu": "2.6.8", "@moonrepo/core-linux-arm64-musl": "2.6.8", "@moonrepo/core-linux-x64-gnu": "2.6.8", "@moonrepo/core-linux-x64-musl": "2.6.8", "@moonrepo/core-macos-arm64": "2.6.8", "@moonrepo/core-macos-x64": "2.6.8", "@moonrepo/core-windows-x64-msvc": "2.6.8" }, "bin": { "moon": "moon.js", "moonx": "moonx.js" } }, "sha512-WHlyAfneBCRf5RRieZS50+DArfn6ULTPSDN7vpD0++R0gcf8shwHZS51mVhoPSleDhxdx3CPfE/xkTbEfMABdA=="],
@@ -472,6 +501,8 @@
     "@moonrepo/core-windows-x64-msvc": ["@moonrepo/core-windows-x64-msvc@2.6.8", "", { "os": "win32", "cpu": "x64" }, "sha512-VhzDsjzQAaTZXq/LKJWMmwuxuFOCibuYR3OLREhsqS3Qhcl/rjnup6KlxDY6EcsjNuS6UOHUhyzOreM4INBl3Q=="],
 
     "@napi-rs/wasm-runtime": ["@napi-rs/wasm-runtime@1.2.6", "", { "dependencies": { "@tybys/wasm-util": "^0.10.3" }, "peerDependencies": { "@emnapi/core": "^1.7.1 || 2.0.0-beta.2", "@emnapi/runtime": "^1.7.1 || 2.0.0-beta.2" } }, "sha512-mRyDmEw9/fCDXCGfL1sbgIw/GUK0PVxRW4YwgPN61F3LQ+fSyoBFarJVzgGyhF6kRzEQZ0FejDqm4WLXSeqQmw=="],
+
+    "@opsydyn/astro-effect-ui": ["@opsydyn/astro-effect-ui@1.0.0-next.6", "", { "peerDependencies": { "astro": ">=5.0.0 <8", "effect": "~4.2.0" } }, "sha512-65Qn5NB6iq+Pu3CunY3EWhNn+ZfVh7KgPac3Y6xl3HaSz8k5saq+xv7d6BeN8PY/RrWjge9fHYbm4GMNyQXudQ=="],
 
     "@opsydyn/effect-knobs": ["@opsydyn/effect-knobs@workspace:packages/effect-knobs"],
 

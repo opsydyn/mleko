@@ -1,0 +1,11 @@
+# Cloudflare applies this file to the deployed site (infra/promo). The page asks for no
+# device or sensor, so there is no Permissions-Policy to narrow. Astro names everything
+# under /_astro/ by its content hash; the hero's loop keeps its name, so it is checked again
+# after a day.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+/media/*
+  Cache-Control: public, max-age=86400

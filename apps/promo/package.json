@@ -1,0 +1,19 @@
+{
+  "name": "@mleko/promo",
+  "private": true,
+  "description": "The Mleko promo site: an Astro site whose controls are effect-knobs islands.",
+  "type": "module",
+  "scripts": {
+    "dev": "ASTRO_TELEMETRY_DISABLED=1 astro dev",
+    "build": "ASTRO_TELEMETRY_DISABLED=1 astro build",
+    "preview": "ASTRO_TELEMETRY_DISABLED=1 astro preview"
+  },
+  "dependencies": {
+    "@opsydyn/astro-effect-ui": "1.0.0-next.6",
+    "@opsydyn/effect-knobs": "workspace:*",
+    "astro": "7.4.13"
+  },
+  "devDependencies": {
+    "@alchemy.run/frontend-frameworks": "catalog:infra"
+  }
+}
