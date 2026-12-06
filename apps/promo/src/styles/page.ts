@@ -100,7 +100,9 @@ const styles = {
     background: "#050505",
   }),
 
-  band: make({ borderTop: `1px solid`, borderColor: rule }),
+  // One edge, written as longhands: a shorthand for the edge and one for the colour overlap,
+  // and Pleat would then order them by property, not as written.
+  band: make({ borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: rule }),
   section: make({ ...column, paddingBlock: "clamp(40px, 7vw, 88px)" }),
   title: make({
     margin: "0",
@@ -156,8 +158,13 @@ const styles = {
   footerMark: make({ display: "block", height: "22px", width: "auto" }),
   links: make({ display: "flex", flexWrap: "wrap", gap: "20px" }),
   link: make(
-    { textDecoration: "none", borderBottom: "1px solid", borderColor: rule },
-    Style.when(When.hover, { color: ink, borderColor: accent }),
+    {
+      textDecoration: "none",
+      borderBottomWidth: "1px",
+      borderBottomStyle: "solid",
+      borderBottomColor: rule,
+    },
+    Style.when(When.hover, { color: ink, borderBottomColor: accent }),
   ),
 
   lost: make({ ...column, paddingBlock: "clamp(60px, 14vw, 160px)" }),
