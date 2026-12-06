@@ -33,6 +33,7 @@ export {
   colourwayAttribute,
   finishAttribute,
   Inset,
+  faces,
   Legend,
   Panel,
   recess,

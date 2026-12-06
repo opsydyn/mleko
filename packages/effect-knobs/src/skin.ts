@@ -13,6 +13,16 @@ export const tokens = Token.make(
   { prefix: "knob-" },
 );
 
+/**
+ * The two faces an instrument is lettered in. What is printed on a panel is `engraved`:
+ * legends, captions, key caps. What a display shows is `display`: times, tempos, names
+ * that change. Everything a surface says is in one or the other.
+ */
+export const faces = {
+  engraved: "ui-sans-serif, system-ui, sans-serif",
+  display: 'ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace',
+} as const;
+
 // The base every other material and every colourway's accent is a change to.
 export const matte = Theme.make(tokens, {
   bodyLit: "#3a3c41",

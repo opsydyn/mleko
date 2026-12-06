@@ -46,6 +46,13 @@ const gauges = Style.make({
   marginTop: "20px",
 });
 const meterBox = Style.make({ width: "14px", height: "58px" });
+const legends = Style.make({
+  display: "flex",
+  flexWrap: "wrap",
+  alignItems: "baseline",
+  gap: "18px",
+  marginTop: "20px",
+});
 
 const Message = UiSchema.TaggedEnum({
   Finished: { finish: Schema.Literals(finishes) },
@@ -146,6 +153,14 @@ const Surfaces = Html.component({
               ),
           ),
         ),
+        h.div
+          .pipe(css(legends))
+          .children(
+            Legend(h, "Channel 1", { size: "Large", tone: "Ink" }),
+            Legend(h, "Tempo"),
+            Legend(h, "Engaged", { tone: "Accent" }),
+            Legend(h, "This visit only", { size: "Small" }),
+          ),
       ),
     );
   },

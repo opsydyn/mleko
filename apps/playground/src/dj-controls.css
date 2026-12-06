@@ -9,6 +9,13 @@
   --dj-rule: #363c3e;
   --dj-a: #68d8da;
   --dj-b: #ffb65f;
+  /*
+   * What is printed on the desk is the library's Legend, in the desk's own inks, and
+   * sized in the desk's unit so that it scales with the desk.
+   */
+  --surface-ink: var(--dj-ink);
+  --surface-ink-dim: var(--dj-muted);
+  --surface-legend-unit: calc(0.136 * var(--u));
   --gap: calc(1.4 * var(--u));
   display: grid;
   grid-template-rows: minmax(0, 36fr) minmax(0, 46fr) auto;
@@ -74,10 +81,9 @@
 .dj-facts dt,
 .dj-preset > strong {
   margin: 0;
-  text-transform: uppercase;
-  font-size: 0.85em;
-  font-weight: 720;
-  letter-spacing: 0.09em;
+  /* The words are Legends; these only hold them, at the line height of what they hold. */
+  font: inherit;
+  line-height: 1;
 }
 .dj-badge {
   display: inline-grid;
@@ -209,7 +215,7 @@
   padding-top: 0.6em;
 }
 .dj-preset > strong {
-  color: var(--dj-side);
+  --surface-ink-dim: var(--dj-side);
 }
 /* The preset's cartridge port, as tall as the row's caption allows. */
 .dj-cart {
@@ -301,7 +307,7 @@
   color: var(--dj-muted);
 }
 .dj-platter-switch {
-  width: max(176px, calc(22 * var(--u)));
+  width: max(204px, calc(28 * var(--u)));
 }
 .dj-tempo,
 .dj-level {
@@ -428,7 +434,6 @@
   text-align: center;
 }
 .dj-dial-row > span {
-  font-size: 0.78em;
   color: var(--dj-muted);
 }
 /* The filter row's caption is the library's slide switch, standing, its colours beside it. */
@@ -472,6 +477,7 @@
 .dj-desk:is([data-layout="Tall"], [data-layout="Square"]) {
   --gap: calc(1.5 * var(--u));
   font-size: calc(2.55 * var(--u));
+  --surface-legend-unit: calc(0.217 * var(--u));
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-template-rows: minmax(0, 1fr) auto auto auto auto;
   grid-template-areas:
@@ -484,6 +490,9 @@
 .dj-desk[data-layout="Square"] {
   --gap: calc(1.5 * var(--u));
   font-size: calc(2.2 * var(--u));
+  --surface-legend-unit: calc(0.187 * var(--u));
+  /* In a window this small the desk is a scale model of itself, and its legends go with it. */
+  --surface-legend-floor: 7px;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-template-rows: minmax(0, 1fr) auto auto auto;
   grid-template-areas:
@@ -550,6 +559,10 @@
 :is([data-layout="Tall"], [data-layout="Square"], [data-layout="Low"]) .dj-wave [role="slider"] {
   flex: none;
   height: 2.2em;
+}
+/* The square desk's card is the shortest: its waveform gives the title the room it lacks. */
+[data-layout="Square"] .dj-wave [role="slider"] {
+  height: 1.9em;
 }
 :is([data-layout="Tall"], [data-layout="Square"], [data-layout="Low"]) .dj-facts {
   gap: 0.8em;
@@ -665,6 +678,8 @@
  */
 .dj-desk[data-layout="Low"] {
   font-size: calc(2.4 * var(--u));
+  --surface-legend-unit: calc(0.204 * var(--u));
+  --surface-legend-floor: 7px;
   grid-template-rows: minmax(0, 24fr) minmax(0, 43fr) auto;
 }
 [data-layout="Low"] .dj-summary {

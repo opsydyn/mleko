@@ -3,7 +3,8 @@
 }
 :root {
   color-scheme: dark;
-  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  /* The library's display face: the page says what the instrument is doing. */
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   background: #151719;
   color: #e8e5dd;
 }

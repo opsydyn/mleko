@@ -1,6 +1,7 @@
 import {
   Fader,
   JogWheel,
+  Legend,
   Knob,
   materialAttribute,
   Meter,
@@ -293,7 +294,8 @@ function cartridgePort(h: View, side: DjSide, deck: DjDeckProps) {
 function summary(h: View, side: DjSide, deck: DjDeckProps) {
   const title = trackTitle(deck.track, deck.tags);
   const status = !deck.track ? "Empty" : deck.playing ? "Playing" : "Paused";
-  const fact = (label: string, value: string) => h.div.children(h.dt(label), h.dd(value));
+  const fact = (label: string, value: string) =>
+    h.div.children(h.dt.children(Legend(h, label)), h.dd(value));
   return h.section
     .class("dj-summary dj-card")
     .attr("data-side", side)
@@ -303,8 +305,11 @@ function summary(h: View, side: DjSide, deck: DjDeckProps) {
         .class("dj-heading")
         .children(
           badge(h, side),
-          h.h2("Deck " + side),
-          h.span.class("dj-state").attr("data-playing", String(deck.playing)).children(status),
+          h.h2.children(Legend(h, "Deck " + side, { size: "Large", tone: "Ink" })),
+          h.span
+            .class("dj-state")
+            .attr("data-playing", String(deck.playing))
+            .children(Legend(h, status)),
         ),
       // The track's sleeve, and beside it what the track is called and the file it is.
       h.div.class("dj-track").children(
@@ -358,7 +363,9 @@ function summary(h: View, side: DjSide, deck: DjDeckProps) {
           fact("BPM", deck.bpm > 0 ? deck.bpm.toFixed(1) : "—"),
           fact("Pitch", signed(deck.pitch, 2) + "%"),
         ),
-      h.div.class("dj-preset").children(h.strong("Preset"), cartridgePort(h, side, deck)),
+      h.div
+        .class("dj-preset")
+        .children(h.strong.children(Legend(h, "Preset")), cartridgePort(h, side, deck)),
     );
 }
 
@@ -480,8 +487,8 @@ function program(h: View, desk: DjDeskProps) {
     .attr("aria-label", "Program output")
     .children(
       h.div.class("dj-heading").children(
-        h.h2("Program"),
-        h.span.class("dj-audience").children("Audience output"),
+        h.h2.children(Legend(h, "Program", { size: "Large", tone: "Ink" })),
+        h.span.class("dj-audience").children(Legend(h, "Audience output")),
         h.span
           .id("disco-enter")
           .class("dj-screen-key")
@@ -546,8 +553,8 @@ function transport(
         .class("dj-heading")
         .children(
           badge(h, side),
-          h.h2("Transport"),
-          h.span.class("dj-channel-name").children("Deck " + side),
+          h.h2.children(Legend(h, "Transport", { size: "Large", tone: "Ink" })),
+          h.span.class("dj-channel-name").children(Legend(h, "Deck " + side)),
         ),
       h.div.class("dj-deck-tools").children(
         h.div
@@ -597,7 +604,7 @@ function transport(
             },
             onEmit: ({ value }) => Message.Adjust({ side, control: "pitch", value }),
           }),
-          h.span("Tempo"),
+          Legend(h, "Tempo"),
           h.div
             .class("dj-nudges")
             .attr("inert", disabled)
@@ -621,7 +628,7 @@ function transport(
         ),
         h.div.class("dj-cues").children(
           h.div.class("dj-pad-heading").children(
-            h.span("Hot cues"),
+            Legend(h, "Hot cues", { tone: "Ink" }),
             // Lit while armed: the next pad struck is cleared, and a second press stands down.
             h.span.class("dj-clear").children(
               PushButton(h, {
@@ -830,7 +837,7 @@ function mixer(h: View, desk: DjDeskProps) {
           },
           onEmit: ({ value }) => Message.Adjust({ side, control: "level", value }),
         }),
-        h.span("Level"),
+        Legend(h, "Level"),
       );
   const dial = (side: DjSide, spec: (typeof dials)[number]) => {
     const value = desk[side][spec.control];
@@ -868,7 +875,10 @@ function mixer(h: View, desk: DjDeskProps) {
     .children(
       h.div
         .class("dj-heading")
-        .children(h.h2("Mixer"), h.span.class("dj-channel-name").children("2 channels")),
+        .children(
+          h.h2.children(Legend(h, "Mixer", { size: "Large", tone: "Ink" })),
+          h.span.class("dj-channel-name").children(Legend(h, "2 channels")),
+        ),
       h.div.class("dj-mix-strips").children(
         level("A"),
         h.div.class("dj-dials").children(
@@ -878,7 +888,7 @@ function mixer(h: View, desk: DjDeskProps) {
               .key(spec.control)
               .children(
                 dial("A", spec),
-                spec.control === "filter" ? colourChoice(h, desk.colour) : h.span(spec.caption),
+                spec.control === "filter" ? colourChoice(h, desk.colour) : Legend(h, spec.caption),
                 dial("B", spec),
               ),
           ),
@@ -895,7 +905,7 @@ function mixer(h: View, desk: DjDeskProps) {
               crossfader(h, desk.crossfader, faderLength(desk, "crossfader")),
               h.b.attr("data-side", "B").children("B"),
             ),
-          h.span("Audio + visuals linked"),
+          Legend(h, "Audio + visuals linked"),
         ),
     );
 }
@@ -920,7 +930,9 @@ const phones = (h: View, on: boolean) =>
 
 function headphoneControls(h: View, desk: DjDeskProps) {
   if (!desk.cueOutput)
-    return desk.canCueOutput ? phones(h, false) : h.span("Headphones unavailable · stereo output");
+    return desk.canCueOutput
+      ? phones(h, false)
+      : Legend(h, "Headphones unavailable · stereo output");
   const dial = (label: string, value: number, role: "mix" | "level") =>
     h.div.class("dj-cue-setting").children(
       h.div.class("dj-knob").children(
@@ -942,7 +954,7 @@ function headphoneControls(h: View, desk: DjDeskProps) {
             role === "mix" ? Message.CueMix({ value }) : Message.CueLevel({ value }),
         }),
       ),
-      h.span(label),
+      Legend(h, label),
     );
   return h.div
     .class("dj-headphone-settings")
@@ -1001,7 +1013,7 @@ export const DjControls = Html.component({
           ),
         h.div.class("dj-routing").children(
           h.div.class("dj-master").children(
-            h.span("Master out 1–2"),
+            Legend(h, "Master out 1–2"),
             h.div.class("dj-master-meters").children(
               Meter(h, {
                 label: "Master left",
@@ -1018,8 +1030,12 @@ export const DjControls = Html.component({
             ),
           ),
           h.div.class("dj-platter-choice").children(
-            h.span("Platters"),
-            kept ? null : h.span.class("dj-platter-unkept").children("This visit only"),
+            Legend(h, "Platters"),
+            kept
+              ? null
+              : h.span
+                  .class("dj-platter-unkept")
+                  .children(Legend(h, "This visit only", { size: "Small" })),
             h.div.class("dj-platter-switch").children(
               Toggle(h, {
                 key: "platter",

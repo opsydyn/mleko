@@ -1,11 +1,13 @@
 import type { Html } from "effect/ui/html";
-import { Global, Style, Theme, Token, When } from "@pleat/core";
+import { Global, Style, Theme, Token, Var, When } from "@pleat/core";
 import { css } from "@pleat/ui";
 import { Option } from "effect";
 
 import { present } from "./decide.ts";
 
-import { matte, tokens as controlTokens } from "./skin.ts";
+import { faces, matte, tokens as controlTokens } from "./skin.ts";
+
+export { faces };
 
 // Surfaces are what instruments are laid out on: a faceplate, the sections marked out
 // on it, and the wells set into it. They nest, and each is a container that takes
@@ -186,14 +188,31 @@ const depths: Readonly<Record<Depth, Style.Style>> = {
   ),
 };
 
+// A legend's size is a number of units. A unit is a pixel unless the surface the legend
+// is printed on sets `--surface-legend-unit`, as one that scales with its window does.
+// No legend is printed under 9px: smaller than that it is a texture, not a word. A surface
+// drawn as a scale model of itself, to fit a small window, may lower the floor.
+const legendUnit = Var.string("surface-legend-unit", { fallback: "1px" });
+const legendFloor = Var.string("surface-legend-floor", { fallback: "9px" });
+const legendSize = (units: number) => `max(${legendFloor}, calc(${units} * ${legendUnit}))`;
 const legend = Style.make({
-  fontFamily: "ui-sans-serif, system-ui, sans-serif",
-  fontSize: "10px",
+  fontFamily: faces.engraved,
+  fontSize: legendSize(10),
   lineHeight: "1",
   letterSpacing: "0.14em",
   textTransform: "uppercase",
   color: surface.inkDim,
 });
+const legendSizes = {
+  Small: Style.make({ fontSize: legendSize(9) }),
+  Medium: Style.make({}),
+  Large: Style.make({ fontSize: legendSize(12), fontWeight: "600" }),
+} as const;
+const legendTones = {
+  Dim: Style.make({}),
+  Ink: Style.make({ color: surface.ink }),
+  Accent: Style.make({ color: controlTokens.accent }),
+} as const;
 const title = legend.pipe(
   Style.merge(Style.make({ display: "block", marginBottom: "12px", color: surface.ink })),
 );
@@ -272,5 +291,20 @@ export const Inset = <M>(h: Html.H<M>, options: { readonly glazed?: boolean | un
     .attr("data-surface-glazed", present(options.glazed === true))
     .pipe(css(inset, options.glazed && glazed));
 
-/** A label printed on the panel, in the colourway's ink. */
-export const Legend = <M>(h: Html.H<M>, text: string) => h.span.pipe(css(legend)).children(text);
+/**
+ * A label printed on the panel. `size` is `Small` for the positions of a switch,
+ * `Medium` for a control's caption and `Large` for a section's name. `tone` is the
+ * quiet ink unless given: `Ink` is the panel's full ink, and `Accent` the colour its
+ * controls light in, for a legend that says something is on.
+ */
+export const Legend = <M>(
+  h: Html.H<M>,
+  text: string,
+  options: {
+    readonly size?: keyof typeof legendSizes | undefined;
+    readonly tone?: keyof typeof legendTones | undefined;
+  } = {},
+) =>
+  h.span
+    .pipe(css(legend, legendSizes[options.size ?? "Medium"], legendTones[options.tone ?? "Dim"]))
+    .children(text);

@@ -7,7 +7,7 @@ import { Effect, Option, Schema } from "effect";
 
 import { Lcd } from "./lcd.ts";
 import { Meter } from "./meter.ts";
-import { Inset, Legend, Panel, recess, Section } from "./surface.ts";
+import { faces, Inset, Legend, Panel, recess, Section } from "./surface.ts";
 
 const styleOf = (
   node: { readonly attrs?: Readonly<Record<string, string | undefined>> | undefined } | undefined,
@@ -80,3 +80,52 @@ it.effect("sets a display in the same recess an inset is, so they are one materi
     expect(s.all(Locator.attr("data-surface-glazed"))).toHaveLength(1);
   }),
 );
+
+// Printed legends: one face, three sizes, and a floor no size goes under.
+const Printed = Html.component({ name: "Printed", message: Schema.Never, model: Schema.Null }).make(
+  {
+    init: () => null,
+    update: {},
+    view: (h) =>
+      h.div.children(
+        Legend(h, "Plain"),
+        Legend(h, "Small", { size: "Small" }),
+        Legend(h, "Large", { size: "Large", tone: "Ink" }),
+        Legend(h, "Lit", { tone: "Accent" }),
+      ),
+  },
+);
+
+it.effect("prints a legend in the engraving face at one of three sizes, none under 9px", () =>
+  Effect.gen(function* () {
+    const s = yield* HtmlScene.make(Printed, {});
+    const style = (text: string) => styleOf(s.all(Locator.text(text))[0]);
+    const size = (text: string) => declared(style(text), "fontSize");
+    // A size is so many units, and a unit is a pixel unless the surface sets its own:
+    // that is how a desk that scales with its window scales its legends with it.
+    expect(size("Plain")).toBe(
+      "max(var(--surface-legend-floor, 9px), calc(10 * var(--surface-legend-unit, 1px)))",
+    );
+    expect(size("Small")).toBe(
+      "max(var(--surface-legend-floor, 9px), calc(9 * var(--surface-legend-unit, 1px)))",
+    );
+    expect(size("Large")).toBe(
+      "max(var(--surface-legend-floor, 9px), calc(12 * var(--surface-legend-unit, 1px)))",
+    );
+    for (const text of ["Plain", "Small", "Large", "Lit"]) {
+      expect(declared(style(text), "fontFamily")).toBe(faces.engraved);
+      expect(declared(style(text), "textTransform")).toBe("uppercase");
+    }
+    // The quiet ink unless told otherwise; the panel's ink, or its accent, when asked.
+    const colour = (text: string) => declared(style(text), "color");
+    expect(colour("Plain")).toBe(colour("Small"));
+    expect(colour("Large")).not.toBe(colour("Plain"));
+    expect(colour("Lit")).not.toBe(colour("Plain"));
+    expect(colour("Lit")).not.toBe(colour("Large"));
+  }),
+);
+
+it("names two faces: one for what is printed on a panel, one for what a display shows", () => {
+  expect(faces.engraved).toContain("sans-serif");
+  expect(faces.display).toContain("monospace");
+});
