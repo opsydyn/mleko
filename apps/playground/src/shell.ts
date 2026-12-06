@@ -1,6 +1,7 @@
 import { Command, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { Schema } from "effect";
+import { StatusLine } from "@opsydyn/effect-knobs";
 
 import { presetDropHint } from "./controls.css";
 import { brandName, skins, wordmark, type Skin } from "./brand/brand";
@@ -116,7 +117,8 @@ export const Shell = Html.component({
             .attr("type", "button")
             .on("click", Messages.Repair())
             .children(h.props.repairLabel),
-        h.output.id("status").attr("role", "status").children("Starting"),
+        // What the page has just done, on the desk's own display. The session writes it there.
+        StatusLine(h, { text: "Starting", id: "status" }),
       ),
       h.props.acceptsPresets &&
         dragging &&

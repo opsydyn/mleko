@@ -82,10 +82,12 @@ for (const screen of screens)
       const desk = page.locator(".dj-desk");
       await expect(desk).toHaveAttribute("data-layout", screen.layout);
       // Pressing a printed position on the library's switch goes straight to it.
+      await page.getByRole("button", { name: "Desk setup" }).click();
       await page
         .getByRole("slider", { name: "Platter style" })
         .getByText(platter, { exact: true })
         .click();
+      await page.getByRole("button", { name: "Desk setup" }).click();
       await expect(desk).toHaveAttribute("data-platter", platter);
 
       const measured = await measure(page);

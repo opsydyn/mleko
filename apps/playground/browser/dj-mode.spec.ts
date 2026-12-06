@@ -165,10 +165,12 @@ test("the Needle platter's tonearm lays its stylus in the groove each deck has r
   await page.goto("/");
   await page.getByRole("button", { name: "DJ", exact: true }).click();
   const desk = page.locator("#dj-desk");
+  await page.getByRole("button", { name: "Desk setup" }).click();
   await page
     .getByRole("slider", { name: "Platter style" })
     .getByText("Needle", { exact: true })
     .click();
+  await page.getByRole("button", { name: "Desk setup" }).click();
   await expect(desk.locator(".dj-desk")).toHaveAttribute("data-platter", "Needle");
   await desk.getByLabel("Load track for deck A").setInputFiles(tone);
   await expect(page.getByRole("status")).toContainText("left-tone.mp3");

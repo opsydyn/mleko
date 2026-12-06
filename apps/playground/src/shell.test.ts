@@ -4,13 +4,16 @@ import { HtmlScene } from "effect/ui/html/testing";
 import { Locator } from "effect/ui/testing";
 import { expect, it } from "@effect/vitest";
 import { vi } from "vitest";
-import { Effect } from "effect";
+import { Effect, identity } from "effect";
 import { RecallChoice } from "./choices";
 import { Shell } from "./shell";
 import { keptIn, refusing, storage } from "./test-storage";
 
 // The drop hint's style comes from vanilla-extract, which these tests do not build.
 vi.mock("./controls.css", () => ({ presetDropHint: "preset-drop-hint" }));
+// happy-dom lacks CSS cascade layers, which the message line's styles are written in.
+// Playwright exercises them in Chromium.
+vi.mock("@pleat/ui", () => ({ css: () => identity }));
 
 const painted = Effect.promise(
   () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),

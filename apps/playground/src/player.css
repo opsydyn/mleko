@@ -225,10 +225,9 @@ main:not([data-view="DJ"]) > footer {
   grid-template-columns: minmax(0, 1fr);
   gap: 6px;
 }
-main:not([data-view="DJ"]) #status {
+main:not([data-view="DJ"]) [data-status-line] {
   justify-self: end;
-  max-block-size: 2lh;
-  font-size: 0.72rem;
+  width: min(100%, 420px);
 }
 
 /* The Player page fills the screen with the picture taking what the panel leaves. Where

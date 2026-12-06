@@ -11,6 +11,7 @@ import {
   Meter,
   Panel,
   Section,
+  StatusLine,
   type Colourway,
   type Depth,
   type Finish,
@@ -46,6 +47,7 @@ const gauges = Style.make({
   marginTop: "20px",
 });
 const meterBox = Style.make({ width: "14px", height: "58px" });
+const message = Style.make({ display: "grid", marginTop: "20px", maxWidth: "340px" });
 const legends = Style.make({
   display: "flex",
   flexWrap: "wrap",
@@ -152,6 +154,11 @@ const Surfaces = Html.component({
                 Meter(h, { label: "Mean level", level, segments: 10, orientation: "Vertical" }),
               ),
           ),
+        ),
+        h.div.pipe(css(message)).children(
+          StatusLine(h, {
+            text: `Mean level ${(level * 100).toFixed(1)} · ${model.finish} ${model.colourway}`,
+          }),
         ),
         h.div
           .pipe(css(legends))

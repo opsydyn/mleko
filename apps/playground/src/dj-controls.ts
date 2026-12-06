@@ -90,6 +90,7 @@ const platters: Record<
 };
 // The platter look is kept between visits under this key.
 const platterKey = "widmo/dj/platter";
+const setupPanel = "dj-setup-panel";
 // One turn of the wheel scrubs this many seconds, which is also a record's turn at 33⅓ rpm.
 const secondsPerTurn = 1.8;
 const Message = UiSchema.TaggedEnum({
@@ -98,6 +99,7 @@ const Message = UiSchema.TaggedEnum({
   ChoosePlatter: { platter: Platter },
   PlatterRecalled: { platter: Platter },
   PlatterKept: { kept: Schema.Boolean },
+  Setup: {},
 });
 type UiMessage = typeof Message.Type;
 type View = Html.H<UiMessage>;
@@ -875,10 +877,7 @@ function mixer(h: View, desk: DjDeskProps) {
     .children(
       h.div
         .class("dj-heading")
-        .children(
-          h.h2.children(Legend(h, "Mixer", { size: "Large", tone: "Ink" })),
-          h.span.class("dj-channel-name").children(Legend(h, "2 channels")),
-        ),
+        .children(h.h2.children(Legend(h, "Mixer", { size: "Large", tone: "Ink" }))),
       h.div.class("dj-mix-strips").children(
         level("A"),
         h.div.class("dj-dials").children(
@@ -895,44 +894,64 @@ function mixer(h: View, desk: DjDeskProps) {
         ),
         level("B"),
       ),
-      h.div
-        .class("dj-cross")
-        .children(
-          h.div
-            .class("dj-cross-row")
-            .children(
-              h.b.attr("data-side", "A").children("A"),
-              crossfader(h, desk.crossfader, faderLength(desk, "crossfader")),
-              h.b.attr("data-side", "B").children("B"),
-            ),
-          Legend(h, "Audio + visuals linked"),
+      h.div.class("dj-cross").children(
+        h.div
+          .class("dj-cross-row")
+          .children(
+            h.b.attr("data-side", "A").children("A"),
+            crossfader(h, desk.crossfader, faderLength(desk, "crossfader")),
+            h.b.attr("data-side", "B").children("B"),
+          ),
+        h.div.class("dj-master").children(
+          Legend(h, "Master"),
+          h.div.class("dj-master-meters").children(
+            Meter(h, {
+              label: "Master left",
+              level: desk.masterLeft ?? 0,
+              segments: 14,
+              orientation: "Horizontal",
+            }),
+            Meter(h, {
+              label: "Master right",
+              level: desk.masterRight ?? 0,
+              segments: 14,
+              orientation: "Horizontal",
+            }),
+          ),
         ),
+      ),
     );
 }
 
-// The key that routes the cue to outputs 3–4, lit while it does.
-const phones = (h: View, on: boolean) =>
+// The key that routes the cue to outputs 3–4, lit while it does. Where the device has
+// only a stereo output the key is still there, dark, and says why it cannot be pressed.
+const phones = (h: View, on: boolean, available = true) =>
   h.span.class("dj-phones").children(
     PushButton(h, {
       key: "phones",
       props: {
-        label: on ? "Disable headphone output" : "Enable headphone output",
+        label: !available
+          ? "Headphone output unavailable"
+          : on
+            ? "Disable headphone output"
+            : "Enable headphone output",
         legend: "PHONES 3–4",
         icon: "headphones",
         shape: "Key",
         ink: deskInk,
         ring: "#f4cc56",
         lit: on,
+        disabled: !available,
+        hint: available
+          ? "Send the cue to outputs 3–4"
+          : "This device has a stereo output only, so there is nowhere to send a cue",
       },
       onEmit: onPress(Message.Headphones()),
     }),
   );
 
 function headphoneControls(h: View, desk: DjDeskProps) {
-  if (!desk.cueOutput)
-    return desk.canCueOutput
-      ? phones(h, false)
-      : Legend(h, "Headphones unavailable · stereo output");
+  if (!desk.cueOutput) return phones(h, false, desk.canCueOutput);
   const dial = (label: string, value: number, role: "mix" | "level") =>
     h.div.class("dj-cue-setting").children(
       h.div.class("dj-knob").children(
@@ -969,12 +988,18 @@ export const DjControls = Html.component({
   name: "DjControls",
   props: Desk,
   // `kept` is false once storage has refused a choice: it then lasts this visit only.
-  model: Schema.Struct({ clear: Schema.NullOr(Side), platter: Platter, kept: Schema.Boolean }),
+  // `setup` is whether the setup panel is open.
+  model: Schema.Struct({
+    clear: Schema.NullOr(Side),
+    platter: Platter,
+    kept: Schema.Boolean,
+    setup: Schema.Boolean,
+  }),
   message: Message,
   events: Events,
 }).make({
   init: ($) =>
-    $.set({ clear: null, platter: "Classic", kept: true }).run(
+    $.set({ clear: null, platter: "Classic", kept: true, setup: false }).run(
       RecallChoice.make({ key: platterKey }).pipe(
         Command.map((value) =>
           Message.PlatterRecalled({ platter: oneOf(Platter.literals, value, "Classic") }),
@@ -991,11 +1016,12 @@ export const DjControls = Html.component({
         ),
       );
     if (action._tag === "PlatterKept") return $.set({ ...$.model, kept: action.kept });
+    if (action._tag === "Setup") return $.set({ ...$.model, setup: !$.model.setup });
     if (action._tag === "PlatterRecalled") return $.set({ ...$.model, platter: action.platter });
     if (action._tag === "ClearCue") return $.set({ ...$.model, clear: null }).emit(action);
     return $.emit(action);
   },
-  view: (h, { clear: clearSide, platter, kept }) =>
+  view: (h, { clear: clearSide, platter, kept, setup }) =>
     h.div
       .class("dj-desk")
       .attr("data-platter", platter)
@@ -1012,47 +1038,52 @@ export const DjControls = Html.component({
             transport(h, "B", h.props.B, clearSide === "B", h.props.cueOutput, platter, h.props),
           ),
         h.div.class("dj-routing").children(
-          h.div.class("dj-master").children(
-            Legend(h, "Master out 1–2"),
-            h.div.class("dj-master-meters").children(
-              Meter(h, {
-                label: "Master left",
-                level: h.props.masterLeft ?? 0,
-                segments: 14,
-                orientation: "Horizontal",
-              }),
-              Meter(h, {
-                label: "Master right",
-                level: h.props.masterRight ?? 0,
-                segments: 14,
-                orientation: "Horizontal",
-              }),
-            ),
-          ),
-          h.div.class("dj-platter-choice").children(
-            Legend(h, "Platters"),
-            kept
-              ? null
-              : h.span
-                  .class("dj-platter-unkept")
-                  .children(Legend(h, "This visit only", { size: "Small" })),
-            h.div.class("dj-platter-switch").children(
-              Toggle(h, {
-                key: "platter",
-                props: {
-                  label: "Platter style",
-                  options: Platter.literals,
-                  value: platter,
-                  orientation: "Horizontal",
-                },
-                onEmit: ({ value }) =>
-                  Message.ChoosePlatter({
-                    platter: Platter.literals.find((name) => name === value) ?? "Classic",
-                  }),
-              }),
-            ),
-          ),
           headphoneControls(h, h.props),
+          h.div.class("dj-setup").children(
+            h.span.class("dj-setup-key").children(
+              PushButton(h, {
+                key: "setup",
+                props: {
+                  label: "Desk setup",
+                  legend: "SETUP",
+                  shape: "Key",
+                  ink: deskInk,
+                  ring: "#f4cc56",
+                  lit: setup,
+                  discloses: { panel: setupPanel, open: setup },
+                },
+                onEmit: onPress(Message.Setup()),
+              }),
+            ),
+            // What is set once and left: it stays out of the way of the mix until asked for.
+            h.div
+              .id(setupPanel)
+              .class("dj-setup-panel")
+              .attrs({ role: "group", "aria-label": "Desk setup", hidden: setup ? undefined : "" })
+              .children(
+                Legend(h, "Platters"),
+                h.div.class("dj-platter-switch").children(
+                  Toggle(h, {
+                    key: "platter",
+                    props: {
+                      label: "Platter style",
+                      options: Platter.literals,
+                      value: platter,
+                      orientation: "Horizontal",
+                    },
+                    onEmit: ({ value }) =>
+                      Message.ChoosePlatter({
+                        platter: Platter.literals.find((name) => name === value) ?? "Classic",
+                      }),
+                  }),
+                ),
+                kept
+                  ? null
+                  : h.span
+                      .class("dj-platter-unkept")
+                      .children(Legend(h, "This visit only", { size: "Small" })),
+              ),
+          ),
         ),
       ),
 });

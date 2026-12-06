@@ -361,7 +361,7 @@ const mountDesk = (store: Storage) =>
     );
     yield* painted;
     const desk = () => page.querySelector<HTMLElement>(".dj-desk")!.dataset.platter;
-    const note = () => page.querySelector(".dj-platter-choice")!.textContent;
+    const note = () => page.querySelector(".dj-setup-panel")!.textContent;
     const choose = (platter: string) =>
       Effect.gen(function* () {
         pick(page, "Platter style", platter);
@@ -395,5 +395,50 @@ it.effect("starts Classic when storage holds something else, or refuses", () =>
     yield* desk.choose("Needle");
     expect(desk.desk()).toBe("Needle");
     expect(desk.note()).toContain("This visit only");
+  }),
+);
+
+it.effect("keeps setup behind a key that says whether its panel is open", () =>
+  Effect.gen(function* () {
+    const page = document.createElement("div");
+    yield* BrowserHost.mountEffect(DjControls, initialDjDesk, page).pipe(
+      Effect.provide(keptIn(storage())),
+    );
+    yield* painted;
+    const key = page.querySelector<HTMLButtonElement>('button[aria-label="Desk setup"]')!;
+    const panel = page.querySelector<HTMLElement>("#" + key.getAttribute("aria-controls")!)!;
+    // The platter switch is set once and left, so it is out of the way until asked for.
+    expect(panel.querySelector('[aria-label="Platter style"]')).not.toBeNull();
+    expect(key.getAttribute("aria-expanded")).toBe("false");
+    expect(panel.hidden).toBe(true);
+    tap(key);
+    yield* painted;
+    expect(key.getAttribute("aria-expanded")).toBe("true");
+    expect(panel.hidden).toBe(false);
+    tap(key);
+    yield* painted;
+    expect(panel.hidden).toBe(true);
+  }),
+);
+
+it.effect("shows the headphone key dark, and says why, where there is only a stereo output", () =>
+  Effect.gen(function* () {
+    const page = document.createElement("div");
+    const actions: DjAction[] = [];
+    yield* BrowserHost.mountEffect(DjControls, initialDjDesk, page, {
+      onEmit: (event) => {
+        actions.push(event);
+      },
+    }).pipe(Effect.provide(keptIn(storage())));
+    yield* painted;
+    const key = page.querySelector<HTMLButtonElement>(
+      'button[aria-label="Headphone output unavailable"]',
+    )!;
+    expect(key.disabled).toBe(true);
+    expect(key.title).toContain("stereo output only");
+    tap(key);
+    expect(actions).toEqual([]);
+    // The master's meters are the mixer's, beside its name.
+    expect(page.querySelector('.dj-mixer [aria-label="Master left"]')).not.toBeNull();
   }),
 );

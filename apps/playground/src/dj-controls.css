@@ -300,11 +300,33 @@
 .dj-desk[data-platter="Turntable"] .dj-jog {
   width: min(100%, calc(31 * var(--u)));
 }
-.dj-platter-choice {
-  display: flex;
-  align-items: center;
-  gap: 0.6em;
-  color: var(--dj-muted);
+/* The setup key, and the panel it opens over the desk's corner. */
+.dj-setup {
+  position: relative;
+  flex: none;
+}
+.dj-setup-key {
+  display: block;
+  width: max(64px, calc(9 * var(--u)));
+  height: max(22px, calc(3.8 * var(--u)));
+}
+.dj-setup-panel {
+  position: absolute;
+  z-index: 3;
+  right: 0;
+  bottom: calc(100% + 0.7em);
+  display: grid;
+  gap: 0.7em;
+  padding: 1em 1.1em;
+  border: 1px solid #ffffff14;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #23211e, #171614);
+  box-shadow:
+    inset 0 1px 1px #ffffff12,
+    0 10px 28px #000a;
+}
+.dj-setup-panel[hidden] {
+  display: none;
 }
 .dj-platter-switch {
   width: max(204px, calc(28 * var(--u)));
@@ -462,8 +484,10 @@
 }
 .dj-routing {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   align-items: center;
+  /* As tall as the message line that shares the rail, whatever the keys come to. */
+  min-height: 24px;
   gap: 1em;
   color: var(--dj-muted);
   white-space: nowrap;
@@ -530,6 +554,8 @@
 :is([data-layout="Tall"], [data-layout="Square"]) .dj-routing {
   grid-area: routing;
   flex-wrap: wrap;
+  /* The message line has the rail's left end; the keys wrap in what is left. */
+  padding-left: calc(46% + 1em);
   gap: 0.3em 1em;
 }
 /* The decks' cards say which is which, so the console's own headings give way. */
@@ -746,6 +772,8 @@
   display: flex;
   align-items: center;
   gap: 0.8em;
+  justify-content: center;
+  margin-top: 0.35em;
 }
 .dj-master-meters {
   display: grid;

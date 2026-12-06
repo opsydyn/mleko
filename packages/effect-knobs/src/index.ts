@@ -17,6 +17,7 @@ export {
 export { Tick, tick } from "./feedback.ts";
 export { cells, glyph, Lcd, type Readout } from "./lcd.ts";
 export { Led } from "./led.ts";
+export { StatusLine } from "./status.ts";
 export {
   beatLength,
   Light,

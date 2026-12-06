@@ -37,8 +37,7 @@ h1 img {
   height: 0.82em;
   width: auto;
 }
-header span,
-output {
+header span {
   color: #b9b9b0;
   font-size: 0.8rem;
 }
@@ -52,14 +51,12 @@ canvas {
   z-index: 1;
 }
 
-header span,
-#status {
+header span {
   overflow-wrap: anywhere;
 }
-
-#status {
-  max-block-size: 4lh;
-  overflow: auto;
+/* The message line is the library's display; the page only says what it is lit in. */
+[data-status-line] {
+  --status-ink: #e6dcc8;
 }
 
 #view-controls {
@@ -134,16 +131,25 @@ header h1,
 main[data-view="DJ"] {
   height: 100dvh;
   overflow: hidden;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  position: relative;
+  grid-template-rows: auto minmax(0, 1fr);
   padding: clamp(8px, 1.2vw, 20px);
   gap: clamp(6px, 1vh, 12px);
 }
-main[data-view="DJ"] #status {
-  max-block-size: 1lh;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font-size: 0.75rem;
+/*
+ * The message line shares the desk's bottom rail with the keys at its other end, so the
+ * desk gets the row a line of its own would take. It does so on every layout: the desk
+ * picks its layout from the room it has, so that room must not depend on the layout.
+ */
+main[data-view="DJ"] > footer {
+  position: absolute;
+  z-index: 2;
+  left: clamp(8px, 1.2vw, 20px);
+  bottom: clamp(8px, 1.2vw, 20px);
+  width: min(46%, 560px);
+}
+main[data-view="DJ"] [data-status-line] {
+  flex: 1;
 }
 main[data-view="DJ"] > canvas,
 main[data-program="mixed"] > canvas,
@@ -231,8 +237,7 @@ main[data-skin="Mleko"] {
   background: #090807;
   color: #faedda;
 }
-main[data-skin="Mleko"] header span,
-main[data-skin="Mleko"] output {
+main[data-skin="Mleko"] header span {
   color: #b3a795;
 }
 /* Knobs dressed in the plain Matte material light orange, not their default blue. */
