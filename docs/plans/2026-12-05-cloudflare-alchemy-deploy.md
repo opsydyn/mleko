@@ -1,9 +1,9 @@
 # Plan: deploy the showcase and Mleko to Cloudflare with Alchemy
 
-Status: decisions taken 2026-12-05 (see Decisions). Steps 1 to 4 are done: the scaffold is
-written, installed and committed, and `bun run check` passes. Nothing has been deployed,
-created on Cloudflare or pushed. Every remaining step under "Order of work" needs the user's
-go-ahead, and the deploy steps each need their own.
+Status: steps 1 to 8 are done. Both sites are live at <https://mleko.opsydyn.xyz/> and
+<https://effect-knobs.opsydyn.xyz/>, deployed from `main` at `e19df75` on 2026-12-06, and
+ADR 0010 is accepted. Nothing has been pushed: step 9, the remote and CI, still needs the
+user's go-ahead.
 
 Sources:
 
@@ -55,7 +55,7 @@ Left at fold-kit's default: the store does not pin `accountId`. Pin it later if 
 | Stack           | `mleko-showcase`                                               | `mleko`                                                                                 |
 | Resource        | `Cloudflare.Website.Astro("Showcase")`                         | `Cloudflare.Website.Vite("Mleko")`                                                      |
 | Build           | Astro's programmatic build, with Alchemy's adapter injected    | `vite build` of `apps/playground/vite.config.ts`, plus Alchemy's Cloudflare Vite plugin |
-| Worker          | assets only: no script (fully static output)                   | assets only: no script (no server bundle)                                               |
+| Worker          | static assets, plus Alchemy's small script (no server code)    | static assets, plus Alchemy's small script (no server code)                             |
 | `prod` host     | `effect-knobs.opsydyn.xyz`                                     | `mleko.opsydyn.xyz`                                                                     |
 | Other stages    | workers.dev                                                    | workers.dev                                                                             |
 | Runtime secrets | none                                                           | none                                                                                    |
@@ -69,8 +69,10 @@ Pages resource, and fold-kit deploys nothing to Pages through Alchemy. Its only 
 target is GitHub Pages for the promo site. So both sites are Workers with static assets.
 
 Neither site has server code. Mleko's build emits no server bundle, and the showcase is
-`output: "static"`. Both Workers are therefore assets-only. Cloudflare's asset layer answers
-every request: asset requests are free and never invoke a Worker.
+`output: "static"`. Alchemy still uploads a small Worker script with each site (the
+showcase's comes from the Astro Cloudflare adapter), but assets are matched first. On the
+deployed stages, pages, assets and missing paths all carried the `_headers` headers, which
+only Cloudflare's asset layer applies.
 
 ### What the framework resources change
 
@@ -411,7 +413,7 @@ Preview options for later, once there is a remote:
 - zloz-team's stacks: `@alchemy.run/domain`, `DomainCloudflare.providers()`,
   `Secrets.ProcessEnv()`, `Alchemy.localState()` and the `.env.example`. They serve its
   Domain model, auth and qualification runs. Widmo has no Domain model and no app secrets.
-- `observability` tuning (zloz sets traces). An assets-only Worker runs no script, so keep
+- `observability` tuning (zloz sets traces). Requests are answered by the asset layer, so keep
   the default.
 - The GitHub Actions workflows themselves (there is no remote and CI is paused), and the
   `TECH_RADAR_`-prefixed secret names.
@@ -463,9 +465,12 @@ current. The points that matter here:
    one Effect, 4.2.0, for Alchemy, both apps and both stacks; the two infra typechecks and
    `bun run check` pass.
 4. **Commit.** Done 2026-12-05, staging only these files.
-5. **Plan** (needs your OK). Run `bun run plan` in each infra folder on your `live_$USER`
+5. **Plan.** Done 2026-12-05: it bootstrapped `mleko-state-store`, then planned one Worker per
+   stack with no domain. Run `bun run plan` in each infra folder on your `live_$USER`
    stage. Read the diff: the `mleko-state-store` bootstrap, two Workers, and no domains.
-6. **Personal deploy** (needs your OK). Run `bun run deploy` in each folder. Then:
+6. **Personal deploy.** Done 2026-12-05 on `live_alancurrie`: every check below passed, the GPU
+   suite 153 of 153; the line-in and MIDI need permission prompts and were not checked. Run
+   `bun run deploy` in each folder. Then:
    - `curl -sI` the headers and MIME types;
    - open both sites on workers.dev in Chrome: WebGPU, audio, line-in, MIDI on the deck
      page, and the showcase 404;
@@ -473,11 +478,14 @@ current. The points that matter here:
      the GPU suite against the build Alchemy deployed.
    - If Alchemy's Vite plugin breaks the worklet, the Worker or the styles, stop and
      reconsider `StaticSite` for Mleko.
-7. **Production plan** (needs your OK). Run
+7. **Production plan.** Done 2026-12-05: one Worker per stack, each with its host. The zone
+   has a wildcard record and neither host its own, so nothing was replaced. Run
    `bun run plan --stage prod --no-input` in each folder. Check the hosts, the zone and that
    no existing record is replaced.
-8. **Production deploy** (needs your OK). Run `bun run deploy --stage prod` in each folder, then
-   the GPU suite against `https://mleko.opsydyn.xyz/`.
+8. **Production deploy.** Done 2026-12-06 from `main` at `e19df75`: the gate's `bun run check`
+   passed (165 GPU tests), both domains attached, and the GPU suite passed 165 of 165 against
+   production. Run `bun run deploy --stage prod` in each folder, then the GPU suite against
+   `https://mleko.opsydyn.xyz/`.
 9. **Later.** Create `github.com/opsydyn/mleko`, add the two repo secrets, and add
    workflows modelled on `deploy-zloz.yml` (prod) and `deploy-tech-radar.yml` (labelled
    previews).

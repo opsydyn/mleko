@@ -1,8 +1,8 @@
 # Cloudflare hosting
 
-Two Alchemy stacks deploy the two sites as assets-only Cloudflare Workers. The decision is
-in [ADR 0010](../docs/adr/0010-cloudflare-hosting.md), and the full plan, with the headers
-and the reasons for each setting, is in
+Two Alchemy stacks deploy the two sites as Cloudflare Workers with static assets. The
+decision is in [ADR 0010](../docs/adr/0010-cloudflare-hosting.md), and the full plan, with
+the headers and the reasons for each setting, is in
 [docs/plans/2026-12-05-cloudflare-alchemy-deploy.md](../docs/plans/2026-12-05-cloudflare-alchemy-deploy.md).
 
 | Folder     | Package                 | Stack            | Site                                       | Production                          |

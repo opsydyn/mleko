@@ -1,6 +1,6 @@
 # Host Mleko and the effect-knobs showcase on Cloudflare Workers, deployed with Alchemy
 
-Proposed, 2026-12-05. The choices in it were settled with the user that day. It has not been deployed yet. The full plan, with the evidence behind each setting, is [docs/plans/2026-12-05-cloudflare-alchemy-deploy.md](../plans/2026-12-05-cloudflare-alchemy-deploy.md).
+Accepted, 2026-12-06. The choices in it were settled with the user on 2026-12-05, and both sites were deployed to production on 2026-12-06. The full plan, with the evidence behind each setting, is [docs/plans/2026-12-05-cloudflare-alchemy-deploy.md](../plans/2026-12-05-cloudflare-alchemy-deploy.md).
 
 ## Context
 
@@ -15,7 +15,7 @@ The user's other repository, `opsydyn/fold-kit-experiments`, already deploys sit
 
 ## Decision
 
-- **Workers with static assets, not Pages.** Alchemy 2 deploys every frontend as a Worker with static assets, and has no Pages resource. Neither build emits a server bundle, so both Workers are assets-only: no script runs on a request.
+- **Workers with static assets, not Pages.** Alchemy 2 deploys every frontend as a Worker with static assets, and has no Pages resource. Neither site has server code. Alchemy still uploads a small Worker script with each site (the showcase's comes from the Astro Cloudflare adapter), but static assets are matched first. On the deployed stages, pages, assets and missing paths all carried the `_headers` headers, which only Cloudflare's asset layer applies.
 - **One stack per site.**
   - `infra/mleko` (`@mleko/app-infra`, stack `mleko`) deploys `Cloudflare.Website.Vite("Mleko")` from `apps/playground`.
   - `infra/showcase` (`@mleko/showcase-infra`, stack `mleko-showcase`) deploys `Cloudflare.Website.Astro("Showcase")` from `apps/showcase`.
@@ -61,6 +61,7 @@ The user's other repository, `opsydyn/fold-kit-experiments`, already deploys sit
 - **Before any deploy.**
   - `infra/deploy.test.ts` checks the stage the gate chooses, including the property that no `--stage` flag reaches Alchemy unchecked, and the gate's refusals.
   - `app-infra:typecheck` and `showcase-infra:typecheck` check the stacks once their packages are installed.
+- **The first deploys, 2026-12-05 and 06.** A personal stage, then `prod` from a clean `main` at `e19df75`, whose gate ran `bun run check` (165 GPU tests). On both, the headers, MIME types, pages and 404 matched, WebGPU and the demo worked in a browser with an empty console, and the GPU suite passed against the deployed Mleko (153 of 153 on the personal stage, 165 of 165 on `https://mleko.opsydyn.xyz`). The line-in and Web MIDI, which need permission prompts, were not checked.
 - **After each deploy.**
   - `curl -sI` the headers.
   - Check WebGPU, audio, the line-in, Web MIDI and the 404 page in Chrome.
