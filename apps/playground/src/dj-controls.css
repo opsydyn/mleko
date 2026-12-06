@@ -78,7 +78,6 @@
 .dj-level > span,
 .dj-tempo > span,
 .dj-dial-row > span,
-.dj-facts dt,
 .dj-preset > strong {
   margin: 0;
   /* The words are Legends; these only hold them, at the line height of what they hold. */
@@ -109,16 +108,15 @@
   align-items: center;
   gap: 0.45em;
 }
-.dj-state::before,
+.dj-state > :first-child {
+  font-size: 0.55em;
+}
 .dj-program .dj-heading h2::before {
   content: "";
   border-radius: 50%;
   width: 0.5em;
   height: 0.5em;
   background: var(--dj-lamp-off, #7a8383);
-}
-.dj-state[data-playing="true"]::before {
-  background: var(--dj-live, #a9e5a3);
 }
 .dj-summary {
   display: flex;
@@ -191,21 +189,18 @@
 .dj-clock strong {
   color: var(--dj-side);
 }
+/* The deck's readings are the library's display, scaled with the desk. */
 .dj-facts {
   display: flex;
-  gap: 1.25em;
   margin: 0.7em 0 0.75em;
+  --lcd-unit: calc(0.17 * var(--u));
 }
-.dj-facts dt {
-  color: var(--dj-muted);
-  white-space: nowrap;
+.dj-facts > [role="group"] {
+  justify-content: flex-start;
+  padding: 0.45em 0.7em;
 }
-.dj-facts dd {
-  margin: 0.1em 0 0;
-  font-size: 1.65em;
-  line-height: 1.15;
-  letter-spacing: -0.055em;
-  white-space: nowrap;
+.dj-facts [role="img"] {
+  gap: 0.3em;
 }
 .dj-preset {
   display: flex;
@@ -591,11 +586,11 @@
   height: 1.9em;
 }
 :is([data-layout="Tall"], [data-layout="Square"], [data-layout="Low"]) .dj-facts {
-  gap: 0.8em;
   margin: 0.4em 0;
+  --lcd-unit: calc(0.2 * var(--u));
 }
-:is([data-layout="Tall"], [data-layout="Square"], [data-layout="Low"]) .dj-facts dd {
-  font-size: 1.2em;
+:is([data-layout="Tall"], [data-layout="Square"], [data-layout="Low"]) .dj-facts > [role="group"] {
+  padding: 0.25em 0.5em;
 }
 :is([data-layout="Tall"], [data-layout="Square"], [data-layout="Low"]) .dj-preset {
   padding-top: 0.4em;

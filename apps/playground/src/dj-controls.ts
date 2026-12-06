@@ -12,6 +12,8 @@ import {
   Slot,
   Toggle,
   Waveform,
+  Lcd,
+  Led,
 } from "@opsydyn/effect-knobs";
 import { Schema } from "effect";
 import { Command, UiSchema } from "effect/ui";
@@ -297,23 +299,23 @@ function cartridgePort(h: View, side: DjSide, deck: DjDeckProps) {
 function summary(h: View, side: DjSide, deck: DjDeckProps) {
   const title = trackTitle(deck.track, deck.tags);
   const status = !deck.track ? "Empty" : deck.playing ? "Playing" : "Paused";
-  const fact = (label: string, value: string) =>
-    h.div.children(h.dt.children(Legend(h, label)), h.dd(value));
   return h.section
     .class("dj-summary dj-card")
     .attr("data-side", side)
     .attr("aria-label", "Deck " + side + " track")
     .children(
-      h.div
-        .class("dj-heading")
-        .children(
-          badge(h, side),
-          h.h2.children(Legend(h, "Deck " + side, { size: "Large", tone: "Ink" })),
-          h.span
-            .class("dj-state")
-            .attr("data-playing", String(deck.playing))
-            .children(Legend(h, status)),
-        ),
+      h.div.class("dj-heading").children(
+        badge(h, side),
+        h.h2.children(Legend(h, "Deck " + side, { size: "Large", tone: "Ink" })),
+        // A lamp that is lit while the deck plays, and beside it the state in a word.
+        h.span
+          .class("dj-state")
+          .attr("data-playing", String(deck.playing))
+          .children(
+            Led(h, { on: deck.playing, color: "var(--dj-live, #39e06a)" }),
+            Legend(h, status, { tone: deck.playing ? "Ink" : "Dim" }),
+          ),
+      ),
       // The track's sleeve, and beside it what the track is called and the file it is.
       h.div.class("dj-track").children(
         h.div.class("dj-sleeve").children(
@@ -360,12 +362,19 @@ function summary(h: View, side: DjSide, deck: DjDeckProps) {
               h.span(clock(deck.duration)),
             ),
         ),
-      h.dl
-        .class("dj-facts")
-        .children(
-          fact("BPM", deck.bpm > 0 ? deck.bpm.toFixed(1) : "—"),
-          fact("Pitch", signed(deck.pitch, 2) + "%"),
-        ),
+      // What the deck reads of its track, on its own display in the deck's colour. Each
+      // readout keeps its width, so a changing tempo does not shift the one beside it.
+      h.div.class("dj-facts").children(
+        Lcd(h, {
+          label: "Deck " + side + " tempo readings",
+          ink: "var(--dj-side)",
+          readouts: [
+            // Unlit until a tempo is found.
+            { caption: "BPM", value: deck.bpm > 0 ? deck.bpm.toFixed(1) : "", digits: 4 },
+            { caption: "Pitch", value: signed(deck.pitch, 2), unit: "%", digits: 4 },
+          ],
+        }),
+      ),
       h.div
         .class("dj-preset")
         .children(h.strong.children(Legend(h, "Preset")), cartridgePort(h, side, deck)),

@@ -57,8 +57,14 @@ test("matches the rendered tempo of both decks and keeps manual control", async 
     page.getByRole("button", { name: "Match deck " + side + " BPM to deck " + other });
   const pitch = (side: string) =>
     page.getByRole("slider", { name: "Deck " + side + " tempo", exact: true });
-  const bpm = (side: string) =>
-    page.locator('.dj-summary[data-side="' + side + '"] .dj-facts dd').first();
+  // The deck's display names each reading in words: "BPM 128.0".
+  const bpm = async (side: string) =>
+    Number(
+      (await page
+        .locator('.dj-summary[data-side="' + side + '"] .dj-facts [role="img"]')
+        .first()
+        .getAttribute("aria-label"))!.replace("BPM", ""),
+    );
   const beatCount = (side: string) =>
     page.getByRole("slider", { name: "Beat count for deck " + side });
   // A press on a printed count goes straight to it.
@@ -75,10 +81,8 @@ test("matches the rendered tempo of both decks and keeps manual control", async 
       .getByLabel("Load track for deck " + side)
       .setInputFiles(longFiles ? longFiles + "/" + side + ".mp3" : fixture);
     await expect(beatCount(side)).toBeVisible();
-    if (Number(await bpm(side).textContent()) < sourceBpm * 0.7) await setCount(side, "2×");
-    await expect
-      .poll(async () => Math.abs(Number(await bpm(side).textContent()) - sourceBpm))
-      .toBeLessThan(0.3);
+    if ((await bpm(side)) < sourceBpm * 0.7) await setCount(side, "2×");
+    await expect.poll(async () => Math.abs((await bpm(side)) - sourceBpm)).toBeLessThan(0.3);
   }
   const originalCount = (await beatCount("B").getAttribute("aria-valuetext"))!;
   await setCount("B", originalCount === "2×" ? "1×" : "½×");
