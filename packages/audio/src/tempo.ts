@@ -16,6 +16,12 @@ const gate = 0.1;
 const steadyGate = 0.03;
 // How well the rises must line up with themselves, one beat apart, to be called a beat.
 const confidence = 0.3;
+// Below this a tempo is slower than dance music is played, and may be a faster one
+// counted on every other beat.
+const slowDance = 80;
+// How well the rises must line up half a beat apart, against how well they line up a
+// whole one, for the faster tempo to be the beat.
+const halfway = 0.2;
 
 // Loudness measured a few milliseconds at a time rises and falls with the wave of a bass
 // note itself, many times between one beat and the next, and each rise looks like a hit.
@@ -114,6 +120,17 @@ export function estimateBpm(samples: Float32Array, sampleRate: number): number |
   let beat = shortest;
   while (scores[beat]! < 0.9 * best) beat++;
   while (beat < longest && scores[beat + 1]! > scores[beat]!) beat++;
+
+  // Every other beat of a dance record is often the stronger: a kick under a clap, or a
+  // bar ducked by its own bass. The two-beat spacing then lines up far better than the
+  // one-beat, and is read as a beat at half the tempo. So a beat slower than dance music
+  // goes is taken at double where hits do fall halfway between its beats.
+  const half = Math.round(beat / 2);
+  if ((rate * 60) / beat < slowDance && half > shortest) {
+    let between = half;
+    for (const near of [half - 1, half + 1]) if (scores[near]! > scores[between]!) between = near;
+    if (scores[between]! >= halfway * best) beat = between;
+  }
 
   // One beat is too coarse a ruler at this frame rate. Several beats apart, the same
   // spacing is measured against a longer distance.

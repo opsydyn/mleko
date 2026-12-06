@@ -442,3 +442,27 @@ it.effect("shows the headphone key dark, and says why, where there is only a ste
     expect(page.querySelector('.dj-mixer [aria-label="Master left"]')).not.toBeNull();
   }),
 );
+
+it.effect("offers a match across half and double time, and none the tempo fader cannot make", () =>
+  Effect.gen(function* () {
+    const page = document.createElement("div");
+    const loaded = (bpm: number) => ({ track: "set.mp3", duration: 200, bpm });
+    const props = (a: number, b: number) => ({
+      ...initialDjDesk,
+      A: { ...initialDjDesk.A, ...loaded(a) },
+      B: { ...initialDjDesk.B, ...loaded(b) },
+    });
+    const root = yield* BrowserHost.mountEffect(DjControls, props(138, 71.7), page).pipe(
+      Effect.provide(keptIn(storage())),
+    );
+    yield* painted;
+    const key = () =>
+      page.querySelector<HTMLButtonElement>('button[aria-label="Match deck A BPM to deck B"]')!;
+    // 71.7 is 143.4 counted every other beat, which is in reach.
+    expect(key().disabled).toBe(false);
+    root.setProps(props(120, 150));
+    yield* painted;
+    expect(key().disabled).toBe(true);
+    expect(key().title).toContain("more than 8% away");
+  }),
+);

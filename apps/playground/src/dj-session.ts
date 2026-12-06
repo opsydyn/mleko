@@ -1,3 +1,4 @@
+import { matchPitch } from "./tempo-match";
 import { Cause, Duration, Effect, Exit, FiberHandle, Option, Scope, Semaphore } from "effect";
 import { BrowserHost } from "effect/ui/html";
 import type { DjMixer, Track } from "@widmo/audio";
@@ -244,14 +245,27 @@ export const mountDj = (api: {
         api.status("Match needs a detected BPM on both decks");
         return;
       }
-      const pitch = 100 * (target / base - 1);
-      // Allow roundoff at the two inclusive fader endpoints.
-      if (Math.abs(pitch) > 8 + 1e-12) {
+      const match = matchPitch(base, target);
+      if (match === undefined) {
         api.status("Match exceeds the ±8% tempo range on deck " + side + " · check beat counts");
         return;
       }
-      setPitch(side, Math.max(-8, Math.min(8, pitch)));
-      api.status("Deck " + side + " matched deck " + other + " at " + target.toFixed(1) + " BPM");
+      setPitch(side, match.pitch);
+      // A deck counted at half or double the other's time is matched to the same beat.
+      const counted =
+        match.counted === 1
+          ? ""
+          : " · " + (match.counted === 2 ? "double" : "half") + " deck " + other + "’s count";
+      api.status(
+        "Deck " +
+          side +
+          " matched deck " +
+          other +
+          " at " +
+          (target * match.counted).toFixed(1) +
+          " BPM" +
+          counted,
+      );
     }
     // The Player's own knob on deck A is labelled Filter, and is only that.
     const colourOf = (side: DjSide) => (side === "A" && mode !== "DJ" ? "Filter" : state.colour);

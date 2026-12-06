@@ -1,3 +1,4 @@
+import { matchPitch } from "./tempo-match";
 import {
   Fader,
   JogWheel,
@@ -539,13 +540,16 @@ function transport(
   clear: boolean,
   cueOutput: boolean,
   platter: Platter,
-  desk: Pick<DjDeskProps, "layout" | "unit">,
+  desk: Pick<DjDeskProps, "layout" | "unit" | "A" | "B">,
 ) {
   const look = platters[platter];
   const loaded = Boolean(deck.track);
   const disabled = loaded ? undefined : "";
   const lit = cueOutput && deck.pfl;
   const other = side === "A" ? "B" : "A";
+  // The tempo this deck plays at with its fader at rest, against the other as it plays now.
+  const rest = deck.bpm / (1 + deck.pitch / 100);
+  const beyond = rest > 0 && desk[other].bpm > 0 && matchPitch(rest, desk[other].bpm) === undefined;
   return h.section
     .class("dj-transport dj-card")
     .attr("data-side", side)
@@ -788,7 +792,11 @@ function transport(
               ink: deskInk,
               ring: "#79c4e3",
               lit: false,
-              hint: "Set this deck’s tempo to deck " + other + " once",
+              // A match the tempo fader cannot make is not offered, and the key says why.
+              disabled: beyond,
+              hint: beyond
+                ? "Deck " + other + " is more than 8% away, at half and double time too"
+                : "Set this deck’s tempo to deck " + other + " once",
             },
             onEmit: onPress(Message.MatchBpm({ side })),
           }),

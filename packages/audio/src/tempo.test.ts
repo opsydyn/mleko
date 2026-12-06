@@ -32,6 +32,33 @@ it("reads the beat, not the quieter hits between the beats", () => {
   expect(Math.abs(found! - 124)).toBeLessThan(1);
 });
 
+// Every other beat struck at `weak` of the strength of the ones between.
+function accented(bpm: number, seconds: number, weak: number) {
+  const samples = pattern(bpm / 2, seconds);
+  const beat = (60 / bpm) * rate;
+  pattern(bpm / 2, seconds).forEach((value, index) => {
+    const at = index + Math.floor(beat);
+    if (at < samples.length) samples[at]! += value * weak;
+  });
+  return samples;
+}
+
+it("reads a dance beat whose every other hit is the stronger at its own tempo, not half", () => {
+  // A kick under a clap, or a sidechained bar: half the beats rise much less than the rest.
+  for (const bpm of [126, 138, 143.4])
+    for (const weak of [0.5, 0.3, 0.2]) {
+      const found = estimateBpm(accented(bpm, 30, weak), rate);
+      expect(Math.abs(found! - bpm), `${bpm} BPM at ${weak} read as ${found}`).toBeLessThan(1);
+    }
+});
+
+it("still reads a slow beat as slow where nothing falls between its beats", () => {
+  for (const bpm of [64, 72, 78]) {
+    const found = estimateBpm(pattern(bpm, 30), rate);
+    expect(Math.abs(found! - bpm), `${bpm} BPM read as ${found}`).toBeLessThan(1);
+  }
+});
+
 it("is not thrown by a track that starts after a silence", () => {
   const lead = new Float32Array(rate * 3);
   const body = pattern(132, 20);

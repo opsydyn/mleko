@@ -82,10 +82,16 @@ test("matches the rendered tempo of both decks and keeps manual control", async 
   }
   const originalCount = (await beatCount("B").getAttribute("aria-valuetext"))!;
   await setCount("B", originalCount === "2×" ? "1×" : "½×");
+  // A deck counted at half the other's time is on the same beat, and is matched to it.
   await match("B", "A").click();
-  await expect(page.getByRole("status")).toContainText("±8%");
-  await expect(pitch("B")).toHaveAttribute("aria-valuenow", "0");
+  await expect(page.getByRole("status")).toContainText("half deck A’s count");
+  expect(Number(await pitch("B").getAttribute("aria-valuenow"))).toBeCloseTo(
+    100 * (128 / 124 - 1),
+    0,
+  );
   await setCount("B", originalCount);
+  await pitch("B").dblclick();
+  await expect(pitch("B")).toHaveAttribute("aria-valuenow", "0");
 
   await pitch("A").press("ArrowUp");
   const referencePitch = Number(await pitch("A").getAttribute("aria-valuenow"));
