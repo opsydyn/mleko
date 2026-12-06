@@ -190,7 +190,8 @@ export const initialDjDesk: DjDeskProps = {
 // Fader travel in units, by arrangement. A fader's length is a number of pixels.
 const travel = {
   Wide: { tempo: 17, level: 19, crossfader: 17 },
-  Square: { tempo: 21, level: 19, crossfader: 44 },
+  // The square desk is the shortest for its width: its faders give height to the cards.
+  Square: { tempo: 17, level: 17, crossfader: 44 },
   Tall: { tempo: 21, level: 19, crossfader: 44 },
   Low: { tempo: 17, level: 19, crossfader: 22 },
 } as const;

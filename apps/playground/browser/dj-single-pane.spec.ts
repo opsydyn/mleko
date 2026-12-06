@@ -59,6 +59,14 @@ const measure = (page: Page) =>
           })
           .map((fact) => fact.textContent ?? "");
       }),
+      // Each deck's card names its track at the title's full height, with its sleeve.
+      squeezed: [...document.querySelectorAll(".dj-summary")].flatMap((card) => {
+        const row = card.querySelector(".dj-track")!.getBoundingClientRect();
+        const title = card.querySelector(".dj-track-name")!;
+        const sleeve = card.querySelector(".dj-sleeve")!.getBoundingClientRect();
+        const short = row.height < Math.max(title.scrollHeight, sleeve.width) - 1;
+        return short ? [`${card.getAttribute("aria-label")}: ${Math.round(row.height)}px`] : [];
+      }),
       picture: document.querySelector("#dj-program-slot")!.getBoundingClientRect().height,
     };
   });
@@ -87,6 +95,7 @@ for (const screen of screens)
         cardsOutside: [],
         controlsOutside: [],
         covered: [],
+        squeezed: [],
       });
       // The picture keeps a share of even the smallest screen.
       expect(measured.picture).toBeGreaterThan(screen.height * 0.08);
@@ -126,5 +135,6 @@ for (const screen of screens)
       cardsOutside: [],
       controlsOutside: [],
       covered: [],
+      squeezed: [],
     });
   });

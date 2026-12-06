@@ -591,8 +591,12 @@
   top: 0;
   left: 0;
 }
+/* The platters give a little height up too, so each deck's card can name its track. */
+[data-layout="Square"] .dj-jog {
+  width: min(100%, calc(21 * var(--u)));
+}
 .dj-desk[data-layout="Square"][data-platter="Turntable"] .dj-jog {
-  width: min(100%, calc(26 * var(--u)));
+  width: min(100%, calc(23 * var(--u)));
 }
 :is([data-layout="Tall"], [data-layout="Square"]) .dj-tempo {
   grid-area: tempo;
