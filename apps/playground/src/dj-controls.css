@@ -201,12 +201,6 @@
   letter-spacing: -0.055em;
   white-space: nowrap;
 }
-/* The beat count's switch, small enough to sit under the BPM it corrects. */
-.dj-count {
-  width: max(68px, calc(8.5 * var(--u)));
-  margin-top: 0.35em;
-  letter-spacing: 0;
-}
 .dj-preset {
   display: flex;
   align-items: center;
@@ -362,10 +356,18 @@
   text-shadow: 0 1px 3px #000;
   pointer-events: none;
 }
-/* Under the pads: the headphone cue, and the key that says where bar 1 is. */
+/* Under the pads: the headphone cue, then the beat grid's two controls. */
 .dj-pad-row {
   display: flex;
+  flex-wrap: wrap;
+  align-items: start;
   gap: calc(0.8 * var(--u));
+}
+/* The beat count's switch, with its three counts printed under it. */
+.dj-count {
+  display: block;
+  width: max(68px, calc(8.5 * var(--u)));
+  letter-spacing: 0;
 }
 .dj-pfl,
 .dj-downbeat {
@@ -575,6 +577,22 @@
 }
 .dj-desk:is([data-layout="Tall"], [data-layout="Square"])[data-platter="Turntable"] .dj-jog {
   width: min(100%, calc(29 * var(--u)));
+}
+/*
+ * A square desk is the shortest for its width, and has no height to spare under the pads
+ * for the beat count's switch. It stands in the room beside the platter instead, and the
+ * wider platter gives a little of that room up.
+ */
+[data-layout="Square"] .dj-deck-tools {
+  position: relative;
+}
+[data-layout="Square"] .dj-count {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.dj-desk[data-layout="Square"][data-platter="Turntable"] .dj-jog {
+  width: min(100%, calc(26 * var(--u)));
 }
 :is([data-layout="Tall"], [data-layout="Square"]) .dj-tempo {
   grid-area: tempo;

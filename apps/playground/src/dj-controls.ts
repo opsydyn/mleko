@@ -351,33 +351,12 @@ function summary(h: View, side: DjSide, deck: DjDeckProps) {
               h.span(clock(deck.duration)),
             ),
         ),
-      h.dl.class("dj-facts").children(
-        fact("BPM", deck.bpm > 0 ? deck.bpm.toFixed(1) : "—"),
-        fact("Pitch", signed(deck.pitch, 2) + "%"),
-        deck.bpm > 0 &&
-          h.div.children(
-            h.dt("Beat count"),
-            h.dd
-              .class("dj-count")
-              .attr("title", "Correct the displayed BPM without changing playback speed")
-              .children(
-                Toggle(h, {
-                  key: "count-" + side,
-                  props: {
-                    label: "Beat count for deck " + side,
-                    options: beatCounts.map((entry) => entry.legend),
-                    value: countLegend(deck.beatCount),
-                    orientation: "Horizontal",
-                  },
-                  onEmit: ({ value }) =>
-                    Message.BeatCount({
-                      side,
-                      count: beatCounts.find((entry) => entry.legend === value)?.count ?? 1,
-                    }),
-                }),
-              ),
-          ),
-      ),
+      h.dl
+        .class("dj-facts")
+        .children(
+          fact("BPM", deck.bpm > 0 ? deck.bpm.toFixed(1) : "—"),
+          fact("Pitch", signed(deck.pitch, 2) + "%"),
+        ),
       h.div.class("dj-preset").children(h.strong("Preset"), cartridgePort(h, side, deck)),
     );
 }
@@ -692,7 +671,7 @@ function transport(
                   );
               }),
             ),
-          // Under the pads: the headphone cue, and the key that says where bar 1 is.
+          // Under the pads: the headphone cue, then the beat grid's two controls.
           h.div.class("dj-pad-row").children(
             h.span.class("dj-pfl").children(
               PushButton(h, {
@@ -734,6 +713,28 @@ function transport(
                   onEmit: onPress(Message.Downbeat({ side })),
                 }),
               ),
+            // How the beat that was found is counted: the displayed tempo and the grid's
+            // bars follow it, and playback speed does not.
+            deck.bpm > 0 &&
+              h.span
+                .class("dj-count")
+                .attr("title", "Correct the displayed BPM without changing playback speed")
+                .children(
+                  Toggle(h, {
+                    key: "count-" + side,
+                    props: {
+                      label: "Beat count for deck " + side,
+                      options: beatCounts.map((entry) => entry.legend),
+                      value: countLegend(deck.beatCount),
+                      orientation: "Horizontal",
+                    },
+                    onEmit: ({ value }) =>
+                      Message.BeatCount({
+                        side,
+                        count: beatCounts.find((entry) => entry.legend === value)?.count ?? 1,
+                      }),
+                  }),
+                ),
           ),
         ),
       ),

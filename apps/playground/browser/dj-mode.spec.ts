@@ -143,7 +143,8 @@ test("corrects a half-time BPM without changing pitch or the other deck", async 
   const desk = page.locator("#dj-desk"),
     deck = desk.locator('.dj-summary[data-side="B"]');
   await desk.getByLabel("Load track for deck B").setInputFiles(tone);
-  const count = deck.getByRole("slider", { name: "Beat count for deck B" });
+  // The switch is with the deck's transport, beside the key that sets bar 1.
+  const count = desk.getByRole("slider", { name: "Beat count for deck B" });
   await expect(count).toHaveAttribute("aria-valuetext", "1×");
   const bpm = deck.locator(".dj-facts dd").first();
   const detected = Number(await bpm.textContent());
