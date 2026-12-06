@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <!-- Drawn for the effect-knobs showcase. "Slipstream" by "Vela Park" is a made-up record. -->
+  <rect width="400" height="400" fill="#f1e6c8"/>
+  <g fill="none" stroke-linecap="round" stroke-width="22">
+    <path d="M-20 120C90 60 170 190 280 130S420 90 440 110" stroke="#d9641e"/>
+    <path d="M-20 190C90 130 170 260 280 200S420 160 440 180" stroke="#1f8a8a"/>
+    <path d="M-20 260C90 200 170 330 280 270S420 230 440 250" stroke="#0f1b3d"/>
+  </g>
+  <circle cx="88" cy="72" r="26" fill="#0f1b3d"/>
+</svg>

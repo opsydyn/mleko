@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <!-- Drawn for the effect-knobs showcase. "Paper Lantern" by "The Ninth Hour" is a made-up record. -->
+  <rect width="400" height="400" fill="#2a1436"/>
+  <rect x="60" y="60" width="280" height="280" fill="none" stroke="#f2c230" stroke-width="4"/>
+  <g fill="#f2c230">
+    <path d="M200 96l70 104-70 104-70-104z" opacity=".95"/>
+  </g>
+  <path d="M200 96v208M130 200h140" stroke="#2a1436" stroke-width="5"/>
+  <circle cx="200" cy="200" r="18" fill="#ff5fa2"/>
+</svg>

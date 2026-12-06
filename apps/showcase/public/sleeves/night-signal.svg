@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <!-- Drawn for the effect-knobs showcase. "Night Signal" by "Kestrel" is a made-up record. -->
+  <rect width="400" height="400" fill="#0c1230"/>
+  <circle cx="290" cy="110" r="46" fill="#f4e9c9"/>
+  <circle cx="306" cy="98" r="46" fill="#0c1230"/>
+  <g fill="none" stroke="#39e6ff" stroke-width="6" stroke-linecap="round">
+    <path d="M40 330a90 90 0 0 1 90-90" opacity=".95"/>
+    <path d="M40 330a150 150 0 0 1 150-150" opacity=".7"/>
+    <path d="M40 330a210 210 0 0 1 210-210" opacity=".45"/>
+    <path d="M40 330a270 270 0 0 1 270-270" opacity=".22"/>
+  </g>
+  <circle cx="40" cy="330" r="12" fill="#ff3ea5"/>
+  <rect x="0" y="360" width="400" height="40" fill="#070b1f"/>
+</svg>

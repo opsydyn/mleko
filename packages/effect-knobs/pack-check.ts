@@ -99,6 +99,27 @@ try {
     if (held !== "down" || released !== "up") {
       throw new Error(`The headless button read "${held}" then "${released}"`);
     }
+
+    // A sleeve loads its picture with the page's own loader, and shows it once it has.
+    const pictured = page.getByRole("img", {
+      name: /^Pictured: Night Signal by Kestrel\. Artwork\.$/,
+    });
+    await pictured.waitFor({ timeout: 5000 });
+    const cover = await pictured.boundingBox();
+    if (cover === null || cover.width < 90 || Math.abs(cover.width - cover.height) > 1) {
+      throw new Error(`The cover is not a square at its size: ${JSON.stringify(cover)}`);
+    }
+    // One without a picture draws its genre: a painted ground, and the name on a plate.
+    const plain = page.getByRole("group", { name: "Plain" });
+    const face = plain.getByRole("img", { name: "No artwork. Genre: Techno." });
+    const ground = await face
+      .locator("[data-part=ground]")
+      .evaluate((node) => getComputedStyle(node).backgroundImage);
+    const plate = await face.locator("[data-part=plate]").textContent();
+    const title = await plain.locator("[data-part=headline]").textContent();
+    if (!ground.includes("gradient") || plate !== "Techno" || title !== "Night Signal") {
+      throw new Error(`The strip drew "${ground}", "${plate}" and "${title}"`);
+    }
     if (errors.length > 0) throw new Error(`The page reported errors: ${errors.join("; ")}`);
     if (process.env.FIXTURE_SCREENSHOT)
       await page.screenshot({ path: process.env.FIXTURE_SCREENSHOT });

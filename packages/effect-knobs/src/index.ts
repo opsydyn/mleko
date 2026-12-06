@@ -85,6 +85,8 @@ export { Selector } from "./selector.ts";
 export { Toggle } from "./toggle.ts";
 export { ButtonEvent, PushButton } from "./button.ts";
 export { Slot, SlotEvent, SlotStatus } from "./slot.ts";
+export { Sleeve, SleeveEvent, SleeveStatus } from "./sleeve.ts";
+export { genreFamilies, genreFamily, type GenreFamily } from "./genre.ts";
 export { Icon, iconNames, iconPaths, type IconName } from "./icons.ts";
 export { envelope, Waveform, WaveformEvent, waveformPath } from "./waveform.ts";
 export { nextStep, StepEvent, StepRow } from "./steps.ts";

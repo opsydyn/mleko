@@ -62,6 +62,39 @@ Knob(h, {
 
 The controls are controlled: each reports what the user asked for, and shows the value you pass back. Importing the package registers its themes, so it has side effects.
 
+## Sleeve
+
+A track's artwork, or, for a track that has none, a face drawn for its genre with the genre's name on a plate.
+
+```ts
+import { Sleeve, SleeveStatus } from "@opsydyn/effect-knobs";
+
+Sleeve(h, {
+  props: {
+    label: "Deck A track",
+    layout: "Strip",
+    legend: "NO DISC",
+    status: SleeveStatus.Tagged({
+      tags: {
+        name: "night signal",
+        title: "Night Signal",
+        artist: "Kestrel",
+        genre: "Techno",
+        picture: model.pictureUrl,
+      },
+    }),
+  },
+  onEmit: ({ picture }) => Message.PictureRefused({ picture }),
+});
+```
+
+- It only displays. Reading a file's tags is yours, and the sleeve draws what you found. A file with no tags is still `Tagged`, with its `name` alone.
+- `picture` is an address: anything an `<img>` can load, an object URL included. Its life is yours: revoke an object URL only after you have passed the sleeve another, or none.
+- The picture is loaded out of sight first. Until it has loaded the sleeve shows the genre, and if it cannot be drawn the sleeve stays on the genre and emits `Refused`, once for each address.
+- `Cover` is the square alone, `Strip` a row with the title and artist beside the square, `Card` the square over the title, artist and album. A cover and a card take their width from the box you put them in, and a strip its height.
+- A genre's name is drawn as one of 14 families: Electronic, Bass, Ambient, HipHop, Soul, Rock, Metal, Pop, Jazz, Classical, Folk, Reggae, Latin and Spoken. `genreFamily("Deep House")` says which. A name that fits none is drawn plainly under its own name, and `family` overrides the choice. A numeric ID3 genre code is not a name: turn it into one first.
+- Each family's name is printed on a flat plate in a colour that contrasts with it at 7:1 or better.
+
 ## MIDI
 
 `MidiPort` is a mount that asks the browser for MIDI and reports what arrives. `route` turns

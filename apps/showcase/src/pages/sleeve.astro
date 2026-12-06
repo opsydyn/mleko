@@ -1,0 +1,19 @@
+---
+import Shell from "../layouts/Shell.astro";
+---
+
+<Shell title="Sleeve" wide>
+  <h1>Sleeve</h1>
+  <p>
+    What a track comes in: its artwork, or, for a track that has none, a face drawn for its genre
+    with the genre named on it. It only displays: reading a file's tags is yours, and the
+    sleeve draws what you found. The artwork here was drawn for this page, for records that do
+    not exist.
+  </p>
+  <div data-sleeves></div>
+</Shell>
+
+<script>
+  import { mountSleeves } from "../stage/sleeve";
+  mountSleeves();
+</script>
