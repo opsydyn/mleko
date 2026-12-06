@@ -12,6 +12,7 @@ import {
   Panel,
   Section,
   StatusLine,
+  Ticker,
   type Colourway,
   type Depth,
   type Finish,
@@ -156,6 +157,7 @@ const Surfaces = Html.component({
           ),
         ),
         h.div.pipe(css(message)).children(
+          Ticker(h, { text: "A title too long for the room it has travels to its end and back" }),
           StatusLine(h, {
             text: `Mean level ${(level * 100).toFixed(1)} · ${model.finish} ${model.colourway}`,
           }),

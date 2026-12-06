@@ -14,6 +14,7 @@ import {
   Waveform,
   Lcd,
   Led,
+  Ticker,
 } from "@opsydyn/effect-knobs";
 import { Schema } from "effect";
 import { Command, UiSchema } from "effect/ui";
@@ -333,8 +334,9 @@ function summary(h: View, side: DjSide, deck: DjDeckProps) {
           h.div
             .class("dj-track-name")
             .attr("title", deck.track)
-            .children(title || "No track loaded"),
-          h.div.class("dj-filename").children(deck.tags.artist ?? deck.track),
+            // A long title travels across its line and back; none is cut short.
+            .children(Ticker(h, { text: title || "No track loaded" })),
+          h.div.class("dj-filename").children(Ticker(h, { text: deck.tags.artist ?? deck.track })),
         ),
       ),
       h.div

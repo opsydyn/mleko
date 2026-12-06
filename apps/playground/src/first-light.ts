@@ -76,6 +76,7 @@ import {
   Sleeve,
   Slot,
   surface,
+  Ticker,
   Valve,
   Waveform,
   type Colourway,
@@ -367,7 +368,11 @@ const Controls = Html.component({
                 h.div
                   .class("player-title")
                   .attr("title", h.props.track)
-                  .children(trackTitle(h.props.track, h.props.tags) || "No track loaded"),
+                  .children(
+                    Ticker(h, {
+                      text: trackTitle(h.props.track, h.props.tags) || "No track loaded",
+                    }),
+                  ),
                 h.div
                   .class("player-sub")
                   .children(

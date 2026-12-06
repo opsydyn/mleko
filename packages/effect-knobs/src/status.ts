@@ -1,5 +1,5 @@
 import type { Html } from "effect/ui/html";
-import { Style, Var } from "@pleat/core";
+import { Global, Style, Var, When } from "@pleat/core";
 import { css } from "@pleat/ui";
 
 import { given } from "./decide.ts";
@@ -67,3 +67,39 @@ export const StatusLine = <M>(
     .children(
       h.output.attrs({ role: "status", id: options.id }).pipe(css(line)).children(options.text),
     );
+
+// A line too long for its pane travels to its far end and back, resting at each. The
+// distance is the line's own width less the pane's, and nothing where the line fits, so
+// a short line stays where it is.
+const travel = Global.keyframes("effect-knobs-ticker-travel", {
+  "0%, 18%": { transform: "translateX(0)" },
+  "82%, 100%": { transform: "translateX(min(0px, calc(100cqi - 100%)))" },
+});
+const window = Style.make({
+  display: "block",
+  minWidth: "0",
+  overflow: "hidden",
+  whiteSpace: "nowrap",
+  // Where motion is unwelcome the line stays still, cut short, with the whole of it in
+  // the pane's tooltip.
+  textOverflow: "ellipsis",
+  containerType: "inline-size",
+});
+const moving = Style.make({}).pipe(
+  Style.when(When.motionSafe, {
+    display: "inline-block",
+    animation: `${travel} 11s ease-in-out infinite alternate`,
+  }),
+);
+
+/**
+ * A line of text that is never cut short: a track's title, say. Where it is wider than
+ * the room it has, it travels slowly to its end and back, as the display of a CD player
+ * does. It takes its face, size and colour from where it is put. With motion reduced it
+ * stays still and is cut short, and its tooltip holds the whole line.
+ */
+export const Ticker = <M>(h: Html.H<M>, options: { readonly text: string }) =>
+  h.div
+    .attrs({ "data-ticker": "", title: options.text })
+    .pipe(css(window))
+    .children(h.span.pipe(css(moving)).children(options.text));
