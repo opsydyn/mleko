@@ -1,0 +1,39 @@
+{
+  "outcomes": {
+    "matched": 522,
+    "diverged": 19,
+    "import-error": 11
+  },
+  "cohortOutcomes": {
+    "matched": 212,
+    "diverged": 17,
+    "import-error": 9
+  },
+  "passingCheckpointsGained": 11,
+  "passingCheckpointsLost": 0,
+  "firstFailingCheckpoint": {
+    "30": 4,
+    "120": 2,
+    "60": 7,
+    "90": 6
+  },
+  "singleFailingCheckpoint": {
+    "1": [],
+    "30": [],
+    "60": [
+      "Milkdrop-Original/martin - girlie affairs.milk"
+    ],
+    "90": [
+      "Milkdrop-Original/Unchained - Free to Feel (Valium Remix).milk"
+    ],
+    "120": [
+      "Milkdrop-Original/Flexi - mindblob 2.0 [stahlregens glass texture garden mix].milk",
+      "Milkdrop-Original/fed - slowfast 1.1.milk"
+    ]
+  },
+  "remainingImportDiagnostics": {
+    "per_frame: Error: Unexpected equation token yspeed": 1,
+    "per_pixel: Error: Expected ) in rot=rot*atan2(-rad,sin(ang*20-ang*20*ang*10*atan2(above(bass,bass_Att),above(Tre": 1,
+    "per_frame: Error: Unexpected equation token beat": 9
+  }
+}

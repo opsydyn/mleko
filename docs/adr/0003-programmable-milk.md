@@ -132,6 +132,38 @@ The warp and motion-map passes share a vertex shader that evaluates inverse zoom
 
 The scene now uploads 14 floats per mesh vertex in place of two and six additional floats per frame. The increase is 39,624 bytes per scene buffer and per full upload at the fixed 33 × 25 grid. Both passes consume the existing storage binding. The five authored sampling regressions and the original's complete native replay qualify changes to this arithmetic. [Warp evidence and replay](../../verification/classic/tiling-frame-120/RESULTS.md)
 
+## Warp exponent and sines in the vertex shader
+
+On 5 December 2026 we traced the first frame-3 difference in *Ouboros (Metal Finish 2)* to last-bit differences in the warp mesh coordinates. projectM's warp vertex shader raises the zoom exponent to the power 2r − 1 and evaluates the four warp sines and cosines in float32. Widmo computed both on the CPU in float64. Its radius also skipped the step in which projectM rounds the aspect-scaled coordinates to float32 before `hypotf`. Native controls located each difference. A Metal kernel on the same GPU reproduced projectM's exponent with `fast::pow` but not with `precise::pow`.
+
+The mesh now supplies the zoom exponent and the float32 radius per vertex. The frame supplies warp time, inverse warp scale and the four warp factors. The vertex shader evaluates the power and the sines. It adds each sine and cosine pair in float32 and then applies the warp amount with one fused multiply-add, which reproduces projectM's compiled shader. Adding the four terms one at a time, as projectM's source reads, did not. Each vertex now needs 12 floats instead of 13, and each frame six more. [Controls, fixture and replay](../../verification/classic/ouboros-warp-mesh/RESULTS.md)
+
+## Float32 per-pixel radius and angle
+
+Per-pixel equations receive projectM's float32 mesh radius and angle, widened to double. projectM computes `hypotf` and `atan2f` of the float32 aspect-scaled vertex coordinates when the viewport changes and sets the centre vertex's angle to zero. Until 5 December 2026, Widmo computed both from the exact products in float64. Native controls sensitive to the last bit of either value then differed from projectM at nearly every pixel. Widmo now supplies the nearest float32 radius and angle of the rounded coordinates.
+
+macOS `atan2f` is not correctly rounded. At 640 × 400 it returns the adjacent float32 at 52 of the 825 vertices. Sixteen of them lie on the negative x axis, where it returns the float32 just below the one nearest π. Widmo does not reproduce one platform's maths library. Equations that depend on the last bit of `ang` still differ around those vertices on the macOS reference. [Controls, fixture and replay](../../verification/classic/per-pixel-polar/RESULTS.md)
+
+## Sums that end with a literal
+
+On 5 December 2026 the remaining frame-3 difference in *Ouboros (Metal Finish 2)* led to one sample coordinate. The preset computes `(uv - 0.5) * float2(-1, -1) + 0.5` and then adds a sub-texel offset. projectM rounds the sum with 0.5 before it adds the offset, whether the sum is written inline or stored in a local. Chrome's Metal compiler folded 0.5 into the offset and computed `(1 + offset) - uv` instead. The coordinate's low bits then differed wherever the result is below 0.5.
+
+The translator now observes the float bits of a non-integer sum whose last operation adds or subtracts a numeric literal, when a term with no trailing literal and no literal of its own is added to or subtracted from it. A top-level local assigned such a sum is observed where a later expression or compound assignment adds such a term to it. A first rule that also observed sums before a literal-ending term lost four checkpoints of *ORB - Pastel Primer*, because projectM folds two literals together, as in `(a - 0.5) + (b - 0.5)`.
+
+Both compilers regroup sums depending on the rest of the shader, so no rule local to one expression reproduces projectM everywhere. The rule is kept because the replay gained two checkpoints and lost none, and it costs one byte-identical checkpoint in an original that still matches. [Trace, fixtures and replay](../../verification/classic/ouboros-mirrored-offset/RESULTS.md)
+
+## Cosines scaled by a literal
+
+On 5 December 2026 the one-pixel frame-4 difference in *Ouboros (Metal Finish 2)* led to its composite term `.3*cos(uv1*2+1.7)`. projectM rounds the cosine and then multiplies it by 0.3. Chrome's Metal compiler folded the literal into its evaluation of the cosine, so the product's last bit differed at about a quarter of the pixels.
+
+The translator now observes the float bits of a `cos` result when a numeric literal multiplies it, on either side. Sines, square roots, varying factors, sums and quotients matched projectM without it, and observing the cosine before a sum or a quotient made those differ, so the rule covers only the measured product. [Trace, fixture and replay](../../verification/classic/ouboros-scaled-cosine/RESULTS.md)
+
+## Products added to varying terms
+
+On 6 December 2026 the frame-8 difference in *Ouboros (Metal Finish 2)* led to the sample coordinate `uv_echo + grad2*texsize.zw`. projectM rounds the product and then adds it. Chrome's Metal compiler fused the two into one multiply-add, so the coordinate's last bit differed and some bilinear samples moved. Controls showed the same for a product on either side of a sum or a difference, for two products, for scalar and colour products and for compound `+=` and `-=`. projectM fused a product with a constant term, as in `uv*g + 0.25` and the mirrored `(uv - 0.5)*float2(-1,-1) + 0.5`, as Metal does.
+
+The translator now rounds a non-integer product before adding it to, or subtracting it from, another term when both vary, meaning they read a texture or name a shader variable or uniform. It rounds the product on the right of a compound `+=` or `-=` the same way. The product is observed through `modf`, because Metal folded arithmetic through the select barrier in this shader. The older rules for the main texture address and the UV accumulator are special cases of this one and keep their barriers. The replay gained 11 checkpoints and lost none, and four originals now match at all five. [Trace, controls, fixture and replay](../../verification/classic/ouboros-product-sums/RESULTS.md)
+
 ## Scoped shaders and two-dimensional matrices
 
 The translator emits WGSL lexical blocks for standalone scopes and braced if, else-if and else branches with scalar comparisons. Leaving a scope removes its declarations from symbol resolution. Shadow declarations and loop control remain outside this subset. Row-major HLSL float2x2 initializers accept four scalar expressions. Transposing the WGSL column constructor preserves element order. The expression resolver tracks a matrix separately from vector width and preserves operand order in vector–matrix and matrix–vector products. An asymmetric two-sided multiplication fixture qualifies this behavior on hardware. [Batch results](../../verification/classic/shader-scopes/RESULTS.md)
@@ -175,6 +207,12 @@ Mode 4 emits derivative-wave vertices for line strips or dots. At 640 × 400 on 
 ## Waveform dot cells
 
 projectM draws classic and custom-wave dots as one-pixel `GL_POINTS`. On the reference M4 Pro each dot snaps to 1/256 pixel. A dot that then lies on a column boundary covers the column to its left, and one on a row boundary covers the row below it in the image. WebGPU on the same machine covered the row above. Widmo moves classic and custom-wave dots to the native cell in the vertex shader. Custom-wave dots once skipped that step, so some drew one row higher than projectM. [Custom-wave dot cells](../../verification/classic/ouboros-dots/RESULTS.md)
+
+### Ties · 5 December 2026
+
+Frame 7 of *Ouboros (Metal Finish 2)* led to a custom-wave dot exactly half a 1/256-pixel step past a column boundary. projectM rounded the tie up; Widmo rounded it to even. Dumps of projectM's dot positions and a sweep of 54,324 dots placed on and around ties fixed the rule. The column comes from x scaled by half the width and then biased, each step rounded to float32, with a tie rounded up; a barrier keeps Metal from fusing the steps. The row comes from one rounding of y scaled and biased from the top, with a tie rounded down. The row rule predicts every sweep dot. Within one float32 ulp of a tie, projectM's column depends on screen position in a way no viewport formula tried reproduces, and the column rule misses 336 sweep dots there. Widmo accepts that limit rather than model one GPU's rasterizer further.
+
+Custom waves drawn as dots or thin lines now smooth their points in projectM's `SmoothWave` order, as thick lines already did; it reproduced every dumped midpoint. Replaying the 196 affected importable originals gained no checkpoints and lost none. [Dot-tie trace, sweep and replay](../../verification/classic/ouboros-dot-ties/RESULTS.md)
 
 The frame-series Playwright probe and the two earlier single-checkpoint probe templates import helpers relative to their execution location in the playground. Fallow excludes those saved templates using the existing verification convention. The playground regression tests run through the normal project checks.
 

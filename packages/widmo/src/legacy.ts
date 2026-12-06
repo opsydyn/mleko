@@ -372,12 +372,14 @@ export function programmableMilk(
       out[36] = 1 / ay;
       out[37] = 0.5 + 0.5 / w;
       out[38] = 0.5 + 0.5 / h;
-      const t = f32(f32(time) * f32(v.fwarpanimspeed ?? 1)),
-        scale = f32(1 / f32(v.fwarpscale || 1));
-      const a = warpFactor(t, 11.68, 4, 1.413, 10),
-        b = warpFactor(t, 8.77, 3, 1.113, 7),
-        c = warpFactor(t, 10.54, 3, 1.233, 3),
-        d = warpFactor(t, 11.49, 4, 0.933, 5);
+      // projectM's warp vertex shader evaluates the sines from these float32 uniforms.
+      const t = f32(f32(time) * f32(v.fwarpanimspeed ?? 1));
+      out[39] = t;
+      out[40] = 1 / f32(v.fwarpscale || 1);
+      out[41] = warpFactor(t, 11.68, 4, 1.413, 10);
+      out[42] = warpFactor(t, 8.77, 3, 1.113, 7);
+      out[43] = warpFactor(t, 10.54, 3, 1.233, 3);
+      out[44] = warpFactor(t, 11.49, 4, 0.933, 5);
       const trim = zoomTrim();
       const meshAspectX = f32(ax),
         meshAspectY = f32(ay);
@@ -388,8 +390,12 @@ export function programmableMilk(
           // projectM widens the completed float coordinate into the EEL register.
           p.x = f32(x * 0.5 * meshAspectX + 0.5);
           p.y = f32(-y * 0.5 * meshAspectY + 0.5);
-          p.rad = Math.hypot(x * ax, y * ay);
-          p.ang = Math.atan2(y * ay, x * ax);
+          // projectM widens its float32 mesh radius and angle into the EEL registers.
+          const meshX = f32(x * meshAspectX),
+            meshY = f32(y * meshAspectY),
+            radius = f32(Math.hypot(meshX, meshY));
+          p.rad = radius;
+          p.ang = f32(Math.atan2(meshY, meshX));
           p.zoom = f.zoom!;
           p.zoomexp = f.zoomexp!;
           p.warp = f.warp!;
@@ -402,24 +408,20 @@ export function programmableMilk(
           p.sy = f.sy!;
           pixel(p);
           const at = warpVertexStart + (33 * j + i) * warpVertexStride;
-          // Keep the inverse power in the warp vertex shader, where it determines the filter phase.
+          // Both powers stay in the warp vertex shader, where they determine the filter phase.
           out[at] = p.zoom * trim;
-          out[at + 1] = Math.pow(f32(p.zoomexp), f32(p.rad) * 2 - 1);
+          out[at + 1] = p.zoomexp;
           out[at + 2] = p.cx;
           out[at + 3] = p.cy;
           out[at + 4] = 1 / f32(p.sx);
           out[at + 5] = 1 / f32(p.sy);
-          out[at + 6] =
-            Math.sin(t * 0.333 + scale * (x * a - y * d)) +
-            Math.cos(t * 0.753 - scale * (x * b - y * c));
-          out[at + 7] =
-            Math.cos(t * 0.375 - scale * (x * c + y * b)) +
-            Math.sin(t * 0.825 + scale * (x * a + y * d));
-          out[at + 8] = f32(p.warp) * f32(0.0035);
-          out[at + 9] = p.rot;
-          out[at + 10] = y;
-          out[at + 11] = p.dx;
-          out[at + 12] = p.dy;
+          // projectM's mesh radius is hypotf of the float32 aspect-scaled coordinates.
+          out[at + 6] = radius;
+          out[at + 7] = f32(p.warp) * f32(0.0035);
+          out[at + 8] = p.rot;
+          out[at + 9] = y;
+          out[at + 10] = p.dx;
+          out[at + 11] = p.dy;
         }
       geometry.draw(f, signal, w, h, out, allocatedBlur > 0);
     },

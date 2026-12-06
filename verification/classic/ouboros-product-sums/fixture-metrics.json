@@ -1,0 +1,197 @@
+{
+ "fixture": "verification/fixtures/product-sums.milk",
+ "reference": "projectM 4.1.3, Apple M4 Pro, 640x400",
+ "channels": "Red: low bits of v.x after v += g*texsize.zw. Green: low bits of uv.x*g.x + uv.y. Blue: low bits of the red lane of two noise samples scaled by 0.6 and 0.4 and added.",
+ "frames": {
+  "1": {
+   "before": {
+    "differingPixels": 72221,
+    "differingByChannel": [
+     165,
+     35891,
+     42172
+    ],
+    "metrics": {
+     "mae": 0.39951953125,
+     "changed": 0.0025390625,
+     "active": [
+      180783,
+      180783
+     ],
+     "precision": 1,
+     "recall": 1
+    }
+   },
+   "after": {
+    "differingPixels": 0,
+    "differingByChannel": [
+     0,
+     0,
+     0
+    ],
+    "metrics": {
+     "mae": 0,
+     "changed": 0,
+     "active": [
+      222058,
+      222058
+     ],
+     "precision": 1,
+     "recall": 1
+    }
+   }
+  },
+  "30": {
+   "before": {
+    "differingPixels": 73031,
+    "differingByChannel": [
+     168,
+     36206,
+     42694
+    ],
+    "metrics": {
+     "mae": 0.37987369791666664,
+     "changed": 0.00229296875,
+     "active": [
+      180575,
+      180574
+     ],
+     "precision": 1,
+     "recall": 1
+    }
+   },
+   "after": {
+    "differingPixels": 0,
+    "differingByChannel": [
+     0,
+     0,
+     0
+    ],
+    "metrics": {
+     "mae": 0,
+     "changed": 0,
+     "active": [
+      222115,
+      222115
+     ],
+     "precision": 1,
+     "recall": 1
+    }
+   }
+  },
+  "60": {
+   "before": {
+    "differingPixels": 72604,
+    "differingByChannel": [
+     147,
+     36146,
+     42438
+    ],
+    "metrics": {
+     "mae": 0.37649088541666664,
+     "changed": 0.002265625,
+     "active": [
+      180359,
+      180357
+     ],
+     "precision": 1,
+     "recall": 1
+    }
+   },
+   "after": {
+    "differingPixels": 0,
+    "differingByChannel": [
+     0,
+     0,
+     0
+    ],
+    "metrics": {
+     "mae": 0,
+     "changed": 0,
+     "active": [
+      222039,
+      222039
+     ],
+     "precision": 1,
+     "recall": 1
+    }
+   }
+  },
+  "90": {
+   "before": {
+    "differingPixels": 72615,
+    "differingByChannel": [
+     198,
+     35951,
+     42530
+    ],
+    "metrics": {
+     "mae": 0.3906236979166667,
+     "changed": 0.00242578125,
+     "active": [
+      180608,
+      180606
+     ],
+     "precision": 1,
+     "recall": 1
+    }
+   },
+   "after": {
+    "differingPixels": 0,
+    "differingByChannel": [
+     0,
+     0,
+     0
+    ],
+    "metrics": {
+     "mae": 0,
+     "changed": 0,
+     "active": [
+      222058,
+      222058
+     ],
+     "precision": 1,
+     "recall": 1
+    }
+   }
+  },
+  "120": {
+   "before": {
+    "differingPixels": 72648,
+    "differingByChannel": [
+     173,
+     36191,
+     42241
+    ],
+    "metrics": {
+     "mae": 0.38883072916666667,
+     "changed": 0.00240234375,
+     "active": [
+      180407,
+      180407
+     ],
+     "precision": 1,
+     "recall": 1
+    }
+   },
+   "after": {
+    "differingPixels": 0,
+    "differingByChannel": [
+     0,
+     0,
+     0
+    ],
+    "metrics": {
+     "mae": 0,
+     "changed": 0,
+     "active": [
+      222140,
+      222140
+     ],
+     "precision": 1,
+     "recall": 1
+    }
+   }
+  }
+ }
+}

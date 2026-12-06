@@ -1,0 +1,115 @@
+{
+  "reference": "projectM 4.1.3 (projectm-sys 1.2.2) on an Apple M4 Pro under macOS, 640x400",
+  "frame7": {
+    "description": "After the scaled-cosine correction, frame 7 of Ouboros differed from projectM at 2 pixels. A copy whose composite shows the main image texel for texel differed at the same frame, and a copy that drew only the waves as dots located it in one custom-wave dot.",
+    "dot": "Custom wave 1, smoothed vertex 511, at frame 7. Its float32 window x, x*320 then +320, is 292.001953125: exactly half a 1/256-pixel step past column boundary 292. projectM covered column 292; Widmo rounded the tie to even and covered column 291."
+  },
+  "dumps": "A copy of the pinned projectM build printed every custom wave's smoothed vertices and every classic dot copy as hexadecimal floats. A copy of the original that drew its waves as dots supplied natural positions; a sweep preset placed dots within a few float32 ulps of 1/256-pixel ties at column and row boundaries.",
+  "naturalDots": {
+    "description": "Isolated dots of the dot copy over 120 frames. A rule is counted correct at a dot when projectM lit the cell it predicts.",
+    "customWaveDots": {
+      "isolated": 66736,
+      "previousRule": 66733,
+      "previousRuleMisses": [
+        "frame 7 (291,111)",
+        "frame 21 (162,127)",
+        "frame 64 (279,109)"
+      ],
+      "newRule": 66736
+    },
+    "classicThickDots": {
+      "isolated": 33858,
+      "description": "Each classic dot is drawn four times, one pixel apart, from projectM's accumulated float32 offsets; all four copies must match.",
+      "tiesToEven": 33854,
+      "newRule": 33858
+    }
+  },
+  "sweep": {
+    "description": "54,324 isolated dots over 120 frames, from two custom waves of 448 samples. One placed dots at x = m + 1/512 + k*0.00002 pixels for k = -3..3, the other did the same in y. Values are dots whose column (x) or row (y) a model predicts correctly.",
+    "models": {
+      "x*w/2 then +w/2, each rounded to float32; ties up": {
+        "x": 53988,
+        "y": 54264
+      },
+      "same, ties to even": {
+        "x": 47196,
+        "y": 54192
+      },
+      "x*w/2+w/2 rounded once; ties up": {
+        "x": 53532,
+        "y": 54276
+      },
+      "exact value; ties up": {
+        "x": 51240,
+        "y": 54276
+      },
+      "(x+1)*w/2; ties up": {
+        "x": 53172,
+        "y": 54240
+      },
+      "y*h/2+h/2 rounded once, counted from the top; ties down": {
+        "y": 54324
+      }
+    },
+    "unexplained": "Every column the best x model misses lies on a float32 tie or one ulp below it. Dots with the same exact offset from the tie split by position: at 0.75 ulp below a tie between 256 and 512 pixels, columns up to 476 rounded down and columns from 481 rounded up. No single viewport scale error fits: the bounds it must satisfy contradict each other.",
+    "widmoPixels": {
+      "description": "Pixels differing from projectM over the sweep's 120 frames, rendered by Widmo.",
+      "previousRule": 45552,
+      "windowCoordinatesTiesUp": 5664,
+      "newRule": 3360
+    },
+    "xBarrier": "Without a barrier between the scale and the bias, Metal fused them and odd frames differed at 44 to 56 pixels instead of 20 to 24."
+  },
+  "smoothWave": {
+    "description": "Midpoint coordinates of projectM's smoothed custom waves in the three dumps, recomputed from its dumped even vertices.",
+    "coordinates": 326160,
+    "smoothWaveOrder": 326160,
+    "previousThinWaveOrder": 197457
+  },
+  "remainingClassicDots": "Frames 48, 52 and 111 of the dot copy still differ at 4 pixels each. Each is a classic dot projectM placed within 0.024 of a 1/256-pixel step of a tie, for example 274.9981 pixels from the top at frame 111. Widmo's classic vertex differs from projectM's by a few float32 ulps there, so the dot snaps to the other row. The tie rule reproduces projectM's own positions at all 33,858 isolated classic dots.",
+  "originalOverOneHundredTwentyFrames": {
+    "before": {
+      "passing": 91,
+      "firstFailing": 37,
+      "byteIdenticalFrames": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        87
+      ],
+      "differingPixelsAtFrames7to12": [
+        2,
+        7,
+        17,
+        45,
+        105,
+        219
+      ]
+    },
+    "after": {
+      "passing": 91,
+      "firstFailing": 37,
+      "byteIdenticalFrames": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        87
+      ],
+      "differingPixelsAtFrames7to12": [
+        0,
+        7,
+        17,
+        41,
+        104,
+        214
+      ]
+    }
+  }
+}

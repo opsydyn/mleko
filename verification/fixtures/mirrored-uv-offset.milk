@@ -1,0 +1,19 @@
+MILKDROP_PRESET_VERSION=201
+PSVERSION_WARP=2
+PSVERSION_COMP=2
+[preset00]
+fWaveAlpha=0
+ob_a=0
+ib_a=0
+mv_a=0
+per_frame_1=zoom=1+0.02*sin(time*1.3);
+per_frame_2=rot=0.05*sin(time*0.7);
+warp_1=`shader_body {
+warp_2=`float2 mirrored = (uv - 0.5)*float2(-1,-1) + 0.5;
+warp_3=`float2 right = mirrored + texsize.zw*float2(texsize.z*8, 0);
+warp_4=`float2 down = mirrored - texsize.zw*float2(0, texsize.w*8);
+warp_5=`ret = float3(frac(right.x*65536), frac(right.x*1048576), frac(down.y*1048576));
+warp_6=`}
+comp_1=`shader_body {
+comp_2=`ret=tex2D(sampler_pw_main,uv-0.5*texsize.zw).xyz;
+comp_3=`}

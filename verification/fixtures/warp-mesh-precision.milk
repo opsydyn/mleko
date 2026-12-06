@@ -1,0 +1,17 @@
+MILKDROP_PRESET_VERSION=201
+PSVERSION_WARP=2
+PSVERSION_COMP=2
+[preset00]
+fWaveAlpha=0
+ob_a=0
+ib_a=0
+mv_a=0
+per_frame_1=zoom=1+0.02*sin(time*1.3);
+per_frame_2=zoomexp=0.42+0.3*sin(time*0.7);
+per_frame_3=warp=0.5+0.4*cos(time*0.9);
+warp_1=`shader_body {
+warp_2=`ret=float3(frac(uv*32768),frac(uv.x*256));
+warp_3=`}
+comp_1=`shader_body {
+comp_2=`ret=tex2D(sampler_pw_main,uv-0.5*texsize.zw).xyz;
+comp_3=`}

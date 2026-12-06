@@ -12,8 +12,30 @@ interface Value {
   /** True when the value reads a texture, directly or through its operands. */
   readonly sampled?: boolean | undefined;
   readonly literal?: boolean | undefined;
+  /** The last operation added or subtracted a numeric literal, e.g. `uv - 0.5`. */
+  readonly literalSum?: boolean | undefined;
+  /** The value is the result of a cos call. */
+  readonly cosine?: boolean | undefined;
   /** A numeric literal less one or two terms, e.g. `0.03 - a - b * 0.05`. */
   readonly difference?: { readonly constant: string; readonly terms: readonly Value[] } | undefined;
+}
+
+// Observing the float bits keeps Metal from reassociating the value with later terms.
+const observers = ["roundedScalar", "roundedUvOffset", "roundedRgb", "roundedVec4"];
+export function observed(code: string, width: number): string {
+  return observers[width - 1] + "(" + code + ")";
+}
+
+// Observes a product through modf, as the tangent barrier does, so Metal cannot fuse it into a sum.
+// Metal folded arithmetic through the select barrier above in a measured warp shader.
+export function roundedProduct(code: string, width: number): string {
+  return "roundedProduct" + width + "(" + code + ")";
+}
+
+// Every shader variable and uniform reaches the parser with the m_ prefix, so a value without one
+// that reads no texture is a constant.
+export function varies(value: Pick<Value, "code" | "sampled">): boolean {
+  return Boolean(value.sampled) || /\bm_/.test(value.code);
 }
 
 export function truncate(value: Value, width: number): string {
@@ -39,6 +61,7 @@ export function resolveExpression(
   variables: ReadonlyMap<string, number>,
   matrices: ReadonlySet<string>,
   integers: ReadonlySet<string>,
+  literalSums: ReadonlySet<string> = new Set(),
 ): Value {
   let index = 0;
   let enclosingCall = "";
@@ -157,7 +180,12 @@ export function resolveExpression(
         width,
         sampled,
       };
-    return { code: name + " ( " + values.join(" , ") + " )", width, sampled };
+    return {
+      code: name + " ( " + values.join(" , ") + " )",
+      width,
+      sampled,
+      cosine: name === "cos",
+    };
   }
   function close() {
     if (tokens[index++] !== ")") throw new Error("Expected closing shader parenthesis");
@@ -215,6 +243,7 @@ export function resolveExpression(
       value = {
         matrix: matrices.has(name),
         integer,
+        literalSum: literalSums.has(name),
         literal: !integer && /^(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(token),
         code: typedIntegers && /^\d+$/.test(token) ? "i32(" + token + ")" : token,
         width: variables.get(name) ?? uniformWidths.get(name) ?? 1,
@@ -249,7 +278,12 @@ export function resolveExpression(
             sampled: value.sampled,
           };
       } else {
-        value = { code: value.code + " . " + mask, width: mask.length, sampled: value.sampled };
+        value = {
+          code: value.code + " . " + mask,
+          width: mask.length,
+          sampled: value.sampled,
+          literalSum: value.literalSum,
+        };
       }
       index += 2;
     }
@@ -288,6 +322,7 @@ export function resolveExpression(
       const sampled = left.sampled || right.sampled;
       let a = integer ? left.code : truncate(left, width);
       let b = integer ? right.code : truncate(right, width);
+      const unobserved = { a, b };
       // projectM emits scalar integer remainder after parsing sums on either side.
       if (op === "%" && width === 1) {
         const dividend = left.integer ? left.code : "i32(" + a + ")";
@@ -324,6 +359,30 @@ export function resolveExpression(
         a = "roundedUvOffset(" + a + ")";
         b = "roundedUvOffset(" + b + ")";
       }
+      // projectM rounds a sum that ends with a literal before adding a term without one. Metal can
+      // otherwise fold the literal into that term, as in `(uv - 0.5) * -1 + 0.5 + offset`.
+      // projectM does fold two literals together, as in `(a - 0.5) + (b - 0.5)`.
+      if (
+        (op === "+" || op === "-") &&
+        left.literalSum &&
+        !right.literal &&
+        !right.literalSum &&
+        !integer &&
+        !comparison
+      )
+        a = observed(a, Math.min(left.width, width));
+      // projectM rounds a cosine before a literal scales it. Metal can otherwise fold the
+      // literal into the cosine's evaluation, as in `.3 * cos(uv * 2 + 1.7)`.
+      if (op === "*" && left.cosine && right.literal) a = observed(a, Math.min(left.width, width));
+      if (op === "*" && right.cosine && left.literal) b = observed(b, Math.min(right.width, width));
+      // projectM rounds a product before adding it to, or subtracting it from, a term that varies.
+      // Metal would otherwise fuse the two. Both fuse a product with a constant term.
+      if ((op === "+" || op === "-") && !integer && !comparison && varies(left) && varies(right)) {
+        if (left.operation === "*" && !left.integer && a === unobserved.a)
+          a = roundedProduct(a, Math.min(left.width, width));
+        if (right.operation === "*" && !right.integer && b === unobserved.b)
+          b = roundedProduct(b, Math.min(right.width, width));
+      }
       // Round each completed product before multiplying again in a tangent argument.
       if (enclosingCall === "tan" && op === "*" && left.operation === "*" && !left.integer) {
         a = "tangentProduct" + Math.min(left.width, width) + "(" + a + ")";
@@ -345,7 +404,10 @@ export function resolveExpression(
         left = { code: "select(" + zero + "," + one + "," + code + ")", width, sampled };
       } else if (op === "+" && left.width > 1 && right.width === 1 && right.operation === "*") {
         left = { code, width, operation: op, vectorScalarSum: [truncate(left, 1), b], sampled };
-      } else left = { code, width, integer, operation: op, sampled, difference };
+      } else {
+        const literalSum = (op === "+" || op === "-") && !integer && Boolean(right.literal);
+        left = { code, width, integer, operation: op, sampled, difference, literalSum };
+      }
     }
     return regrouped ? { ...left, code: "( " + left.code + " )" } : left;
   }

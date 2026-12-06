@@ -6,6 +6,7 @@ import { describe, it, expect } from "vitest";
 import { compileEquations } from "./eel";
 import { importMilk } from "./import-milk";
 import { translatePresetStage, translateShader } from "./milk-shader";
+import { geometryStage } from "./legacy-gpu";
 describe("programmable preset equations", () => {
   it("retains user registers and executes assignments in order", () => {
     const step = compileEquations(
@@ -387,7 +388,7 @@ it("truncates a compound scalar write after evaluating its vector expression", (
   const { body } = translateShader(
     "shader_body {float2 a=float2(1,2); ret.y+=(a+a)*2; ret.z+=length(a);}",
   );
-  expect(body).toMatch(/m_ret\.y \+= \(.+\)\.x;/);
+  expect(body).toMatch(/m_ret\.y \+= roundedProduct1\(\(.+\)\.x\);/);
   expect(body).not.toMatch(/length[^;]+\)\.x;/);
 });
 it("broadcasts scalar endpoints of nested lerp calls and preserves vector weights", () => {
@@ -575,7 +576,7 @@ it("uses projectM's mesh row positions before running per-pixel equations", () =
   input.fill(0, 640, 400, new Float32Array(4), storage);
   // The threshold lies between the native and double-precision values of y on row 13.
   const translationX = (row: number) =>
-    storage[warpVertexStart + (row * 33 + 16) * warpVertexStride + 11];
+    storage[warpVertexStart + (row * 33 + 16) * warpVertexStride + 10];
   expect([translationX(12), translationX(13), translationX(14)]).toEqual([0.25, 0, 0]);
 });
 
@@ -607,7 +608,7 @@ it.each([
     // Translations read from projectM's mesh after executing the same equation.
     for (const [row, column, dx, dy] of translations) {
       const offset = warpVertexStart + (row * 33 + column) * warpVertexStride;
-      expect([storage[offset + 11], storage[offset + 12]]).toEqual([dx, dy]);
+      expect([storage[offset + 10], storage[offset + 11]]).toEqual([dx, dy]);
     }
   },
 );
@@ -863,7 +864,7 @@ it("keeps pixel-local EEL state across vertices and frames and samples time befo
       [824, 1.65],
     ] as const) {
       const start = warpVertexStart + vertex * warpVertexStride;
-      expect([values[start], values[start + 2], values[start + 11], values[start + 12]]).toEqual([
+      expect([values[start], values[start + 2], values[start + 10], values[start + 11]]).toEqual([
         2,
         0.25,
         Math.fround(dx),
@@ -888,7 +889,7 @@ it("loads inverse viewport aspects in frame EEL and direct aspects in pixel EEL"
   ] as const) {
     input.fill(0, w, h, uniforms, values);
     const at = warpVertexStart;
-    expect([values[at + 2], values[at + 3], values[at + 11], values[at + 12]]).toEqual([
+    expect([values[at + 2], values[at + 3], values[at + 10], values[at + 11]]).toEqual([
       frameX,
       frameY,
       pixelX,
@@ -991,11 +992,44 @@ it("carries native NaN translations through intermediate per-pixel assignments",
   const { input } = programmableMilk(source);
   const storage = new Float32Array(input.storageFloats);
   input.fill(0, 640, 400, new Float32Array(4), storage);
-  const dx = (x: number) => storage[warpVertexStart + (12 * 33 + x) * warpVertexStride + 11];
+  const dx = (x: number) => storage[warpVertexStart + (12 * 33 + x) * warpVertexStride + 10];
   expect(dx(8)).toBeNaN();
   expect(dx(16)).toBe(0);
   expect(dx(24)).toBe(0.125);
 });
+
+it.each([
+  {
+    width: 640,
+    height: 400,
+    vertices: [
+      [0, 0, "1.1792476177215576", "-2.582993268966675"],
+      [29, 20, "0.9131085872650146", "0.4738512933254242"],
+      [30, 3, "0.9926487803459167", "-0.4918091893196106"],
+      [5, 23, "0.8949244022369385", "2.44685435295105"],
+      [16, 12, "0", "0"],
+    ],
+  },
+  // The shorter side's aspect has no exact float32 at these sizes, so these vertices also need the
+  // rounded aspect and both rounded products.
+  { width: 401, height: 641, vertices: [[28, 1, "1.029765009880066", "-1.0977199077606201"]] },
+  { width: 640, height: 401, vertices: [[5, 1, "0.8958420157432556", "-2.4456262588500977"]] },
+] as const)(
+  "gives per-pixel equations projectM's float32 mesh radius and angle at $width × $height",
+  ({ width, height, vertices }) => {
+    // macOS hypotf and atan2f of the float32 aspect-scaled vertex coordinates, and projectM's
+    // zero angle at the centre. Each literal is the exact float32 result.
+    for (const [column, row, radius, angle] of vertices) {
+      const { input } = programmableMilk(
+        `[preset00]\nper_pixel_1=dx=rad-(${radius});dy=ang-(${angle});`,
+      );
+      const storage = new Float32Array(input.storageFloats);
+      input.fill(0, width, height, new Float32Array(4), storage);
+      const at = warpVertexStart + (row * 33 + column) * warpVertexStride;
+      expect([storage[at + 10], storage[at + 11]], `vertex ${column}, ${row}`).toEqual([0, 0]);
+    }
+  },
+);
 
 it("uses native unordered below and above results in per-pixel clamps", () => {
   const state = {};
@@ -1246,7 +1280,7 @@ it("regroups a constant less two sampled terms as projectM does", () => {
     translateShader("shader_body {ret.z=GetPixel(uv).z*0.95;" + statement + "}", "warp").body;
   const sampled = "GetBlur3(uv-floor(uv)).x-tex2D(sampler_main,uv).y*0.05";
   expect(lower("ret.z+=0.03-" + sampled + ";")).toContain(
-    "m_ret.z = roundedScalar(m_ret.z + 0.03) - roundedScalar(sampleBlur3 ( m_uv - floor ( m_uv ) ) . x + sampleMain ( m_uv ) . y * 0.05);",
+    "m_ret.z = roundedScalar(m_ret.z + 0.03) - roundedScalar(sampleBlur3 ( m_uv - floor ( m_uv ) ) . x + roundedProduct1(sampleMain ( m_uv ) . y * 0.05));",
   );
   // projectM keeps the measured order for one subtraction and for interpolated operands.
   for (const kept of [
@@ -1259,6 +1293,151 @@ it("regroups a constant less two sampled terms as projectM does", () => {
     "ret+=0.03-GetBlur3(uv)-tex2D(sampler_main,uv)*0.05;",
   ])
     expect(lower(kept)).not.toContain("roundedScalar");
+});
+
+it("rounds a sum that ends with a literal before a term without one is added to it", () => {
+  const lower = (statements: string) =>
+    translateShader("shader_body {" + statements + "ret=GetPixel(uv);}", "warp").body;
+  // projectM adds 0.5 before the offset; Metal would otherwise fold 0.5 into the offset.
+  expect(lower("float2 a=(uv-0.5)*float2(-1,-1)+0.5+texsize.zw;")).toContain(
+    "var m_a:vec2f = vec2f(roundedUvOffset(( m_uv - 0.5 ) * vec2f ( - 1 , - 1 ) + 0.5) + m_texsize . zw);",
+  );
+  // A local holding such a sum is rounded where a later statement adds to it.
+  const mirrored = lower(
+    "float2 m=(uv-0.5)*float2(-1,-1)+0.5;float2 n=m+texsize.zw;float d=m.x-uv.y;",
+  );
+  expect(mirrored).toContain("var m_m:vec2f = vec2f(( m_uv - 0.5 ) * vec2f ( - 1 , - 1 ) + 0.5);");
+  expect(mirrored).toContain("var m_n:vec2f = vec2f(roundedUvOffset(m_m) + m_texsize . zw);");
+  expect(mirrored).toContain("var m_d:f32 = roundedScalar(m_m . x) - m_uv . y;");
+  expect(lower("float s=uv.x-0.3;s+=uv.y;")).toContain("m_s = roundedScalar(m_s) + (m_uv . y);");
+  expect(lower("float s=0;s=uv.x-0.3;s-=uv.y;")).toContain(
+    "m_s = roundedScalar(m_s) - (m_uv . y);",
+  );
+  expect(lower("float3 c=GetPixel(uv)*2+1-uv.x;")).toContain(
+    "roundedRgb(sampleMain ( m_uv ) * 2 + 1) - m_uv . x",
+  );
+  expect(lower("float4 q=float4(uv,uv)-1;q+=uv.x;")).toContain(
+    "m_q = roundedVec4(m_q) + (m_uv . x);",
+  );
+  // projectM folds two literals in one sum, as in `(a - 0.5) + (b - 0.5)`, so those stay unrounded.
+  for (const kept of [
+    "float b=0.5+uv.x+uv.y;",
+    "float b=uv.x*2+uv.y;",
+    "float b=uv.x;b+=uv.y+0.5;",
+    "float b=(uv.x+0.5)*2;",
+    "int i=int(uv.x)+1+2;",
+    "float b=uv.x-0.3;",
+    "float b=uv.x-0.3+0.5;",
+    "float b=(uv.x-0.3)+(uv.y-0.7);",
+    "float b=uv.x-0.3;b+=uv.y-0.7;",
+    "float3 n=GetPixel(uv)-0.5;n+=GetPixel(uv*2)-0.5;",
+    "float b=uv.x-0.3;b=uv.y;float c=b+uv.x;",
+    "float b=uv.x-0.3;b*=2;float c=b+uv.x;",
+    "float2 b=uv-0.3;b.x=uv.y;float2 c=b+uv;",
+    "float2 b=uv;b.x=uv.y-0.3;float2 c=b+uv;",
+    "float b=uv.x;if(uv.y>0.5){b=uv.x-0.3;}float c=b+uv.y;",
+  ])
+    expect(lower(kept), kept).not.toMatch(/rounded(?:Scalar|UvOffset|Rgb|Vec4)\(/);
+});
+
+it("smooths every custom wave in projectM's SmoothWave order", () => {
+  const ordered = "let triple=fma(vec2f(1.15),next,pair);";
+  // projectM smooths custom-wave points before it draws them as dots, thin lines or thick lines.
+  for (const [topology, instances] of [
+    ["point-list", 1],
+    ["line-strip", 1],
+    ["line-strip", 4],
+  ] as const)
+    expect(geometryStage(0, 8, topology, true, "custom", instances).code).toContain(ordered);
+  // Classic waveform smoothing was not measured against this order.
+  expect(geometryStage(0, 8, "point-list", true, "smoothed", 4).code).not.toContain(ordered);
+});
+
+it("snaps wave dots to projectM's native point cells", () => {
+  // Measured against projectM on 54,324 isolated dots placed within a few float32 ulps of
+  // 1/256-pixel ties: the column rounds x*w/2 and then +w/2 and rounds a tie up; the row
+  // rounds y*h/2+h/2 once, counted from the top, and rounds a tie down.
+  const snap = [
+    "let scaled=p.pos.x*half.x;",
+    "let pixel=vec2f(select(scaled,0.,bitcast<u32>(scaled)==0x80000000u)+half.x,fma(-p.pos.y,half.y,half.y));",
+    "let subpixel=vec2f(floor(pixel.x*256.+.5),ceil(pixel.y*256.-.5))/256.;",
+    "let cell=vec2f(ceil(subpixel.x)-1.,floor(subpixel.y));",
+  ].join("\n ");
+  for (const wave of ["custom", "smoothed"] as const) {
+    const code = geometryStage(0, 8, "point-list", true, wave).code;
+    expect(code, wave).toContain(snap);
+    expect(code, wave).not.toContain("round(pixel*256.)");
+  }
+  // Lines keep their own tie rules.
+  expect(geometryStage(0, 8, "line-strip", true, "custom").code).not.toContain(snap);
+});
+
+it("rounds a cosine before a literal scales it", () => {
+  const lower = (statements: string) =>
+    translateShader("shader_body {" + statements + "ret=GetPixel(uv);}", "comp").body;
+  // projectM multiplies the rounded cosine; Metal would otherwise fold the literal into it.
+  expect(lower("float2 a=.3*cos(uv*2+1.7);")).toContain(
+    "var m_a:vec2f = vec2f(.3 * roundedUvOffset(cos ( m_uv * 2 + 1.7 )));",
+  );
+  expect(lower("float a=cos(uv.x)*.3;")).toContain(
+    "var m_a:f32 = roundedScalar(cos ( m_uv . x )) * .3;",
+  );
+  expect(lower("float3 a=.3*cos(GetPixel(uv));")).toContain(".3 * roundedRgb(cos (");
+  // A sine, a varying factor, a sum and a quotient matched projectM unrounded.
+  for (const kept of [
+    "float2 a=.3*sin(uv*2+1.7);",
+    "float2 a=uv.yx*cos(uv*2+1.7);",
+    "float2 a=cos(uv*2+1.7)+.3;",
+    "float2 a=cos(uv*2+1.7)/3;",
+    "float2 a=.3*sqrt(uv+1.7);",
+  ])
+    expect(lower(kept), kept).not.toMatch(/rounded(?:Scalar|UvOffset|Rgb|Vec4)\(/);
+});
+
+it("rounds a product before adding it to a term that varies", () => {
+  const lower = (statements: string) =>
+    translateShader(
+      "shader_body {float2 g=GetPixel(uv*.37).xy;" + statements + "ret=GetPixel(uv);}",
+      "warp",
+    ).body;
+  // projectM rounds the product first; Metal would otherwise fuse it into the sum.
+  expect(lower("float2 c=uv+g*texsize.zw;")).toContain(
+    "var m_c:vec2f = vec2f(m_uv + roundedProduct2(m_g * m_texsize . zw));",
+  );
+  expect(lower("float2 c=g*texsize.zw-uv;")).toContain(
+    "var m_c:vec2f = vec2f(roundedProduct2(m_g * m_texsize . zw) - m_uv);",
+  );
+  expect(lower("float2 c=uv*0.9+g*texsize.zw;")).toContain(
+    "vec2f(roundedProduct2(m_uv * 0.9) + roundedProduct2(m_g * m_texsize . zw));",
+  );
+  expect(lower("float2 c=uv*g*texsize.zw+uv;")).toContain(
+    "vec2f(roundedProduct2(m_uv * m_g * m_texsize . zw) + m_uv);",
+  );
+  expect(lower("float s=uv.x*g.x+uv.y;")).toContain(
+    "var m_s:f32 = roundedProduct1(m_uv . x * m_g . x) + m_uv . y;",
+  );
+  expect(lower("float3 t=GetPixel(uv)*0.6+GetBlur1(uv)*0.4;")).toMatch(
+    /roundedProduct3\(sampleMain \( m_uv \) \* 0\.6\) \+ roundedProduct3\(sampleBlur1 \( m_uv \) \* 0\.4\)/,
+  );
+  // A compound sum adds the product to the variable.
+  expect(lower("float2 v=uv;v+=g*texsize.zw;")).toContain(
+    "m_v += roundedProduct2(m_g * m_texsize . zw);",
+  );
+  expect(lower("float v=uv.x;v-=g.x*uv.y;")).toContain(
+    "m_v -= roundedProduct1(m_g . x * m_uv . y);",
+  );
+  // projectM fuses a product with a constant term, as Metal does, and keeps a product of constants.
+  for (const kept of [
+    "float2 c=uv*g+0.25;",
+    "float2 c=(uv-0.5)*float2(-1,-1)+0.5;",
+    "float2 c=uv*g;",
+    "float c=2*3+uv.x;",
+    "float2 v=uv;v*=g;",
+    "float2 v=uv;v+=g+uv;",
+    "float2 v=uv;v+=0.5*0.25;",
+    "float c=uv.x*2<uv.y;",
+  ])
+    expect(lower(kept), kept).not.toContain("roundedProduct");
 });
 
 it("rounds both parts of the measured warp coordinate accumulation", () => {

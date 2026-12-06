@@ -729,6 +729,13 @@ const manifest = process.env.WIDMO_MILK_CORPUS;
     ["comment-blur", "ouboros-blur/fixture"],
     ["custom-dot-cells", "ouboros-dots/fixture"],
     ["composite-mesh-uv", "ouboros-composite/fixture"],
+    ["warp-mesh-precision", "ouboros-warp-mesh/fixture"],
+    ["per-pixel-polar-precision", "per-pixel-polar/fixture"],
+    ["mirrored-uv-offset", "ouboros-mirrored-offset/fixture"],
+    ["literal-sum-order", "ouboros-mirrored-offset/literal-sum-order"],
+    ["scaled-cosine", "ouboros-scaled-cosine/fixture"],
+    ["dot-ties", "ouboros-dot-ties/fixture"],
+    ["product-sums", "ouboros-product-sums/fixture"],
     ["main-samplers", "component-writes"],
     ["noise-lq", "noise-lq"],
     ["noise-hq", "noise-hq"],
@@ -820,8 +827,19 @@ const manifest = process.env.WIDMO_MILK_CORPUS;
             expect(Array.from(image.data.subarray(offset, offset + 3))).toEqual([0, 255, 0]);
           }
           const reference = PNG.sync.read(readFileSync(join(item.reference, frame + ".png")));
-          if (item.name === "custom-dot-cells" || item.name === "composite-mesh-uv") {
-            // Dots on cell boundaries and filter weights at texel boundaries pass the tolerances.
+          if (
+            item.name === "custom-dot-cells" ||
+            item.name === "composite-mesh-uv" ||
+            item.name === "warp-mesh-precision" ||
+            item.name === "per-pixel-polar-precision" ||
+            item.name === "mirrored-uv-offset" ||
+            item.name === "literal-sum-order" ||
+            item.name === "scaled-cosine" ||
+            item.name === "dot-ties" ||
+            item.name === "product-sums"
+          ) {
+            // Dots on cell boundaries, filter weights at texel boundaries and last-bit warp
+            // coordinates and per-pixel inputs pass the tolerances.
             const moved = [];
             for (let i = 0; i < image.data.length; i += 4)
               if ([0, 1, 2].some((c) => image.data[i + c] !== reference.data[i + c]))

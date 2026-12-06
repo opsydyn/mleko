@@ -1,0 +1,350 @@
+{
+ "reference": "projectM 4.1.3 (projectm-sys 1.2.2) on an Apple M4 Pro under macOS, 640x400",
+ "warpShader": "Ouboros declares float2 uv_echo = (uv - 0.5)*float2(-1,-1) + 0.5; and samples GetPixel(uv_echo ± texsize.zw*d.xz) and GetPixel(uv_echo ± texsize.zw*d.zy), where d = float3(texsize.zw, 0)*8.",
+ "frame3Diagnostics": {
+  "description": "Copies of Ouboros whose warp result is replaced from frame 2 (frame > 1.5) and whose composite shows the main image texel for texel. Values are pixels whose RGB bytes differ from projectM's.",
+  "variants": {
+   "w3-texels": "the original warp result",
+   "w3-grad": "float3(grad.x/2.8+.5, grad.y/2.8+.5, grad2.x/2.8+.5)",
+   "w3-lums2": "frac(lums2.xyz*255*4)",
+   "w3-lums2w": "float3(frac(lums2.w*1020), frac(lums.w*1020), frac((lums2.x-lums2.y)*255*64))",
+   "w3-echo": "float3(frac(uv_echo*32768), frac(uv_echo.x*256))"
+  },
+  "beforeAtFrames2to4": {
+   "w3-texels": [
+    0,
+    2,
+    54
+   ],
+   "w3-grad": [
+    0,
+    4,
+    60
+   ],
+   "w3-lums2": [
+    0,
+    40,
+    371
+   ],
+   "w3-lums2w": [
+    0,
+    21,
+    353
+   ],
+   "w3-echo": [
+    0,
+    0,
+    0
+   ]
+  },
+  "afterAtFrames2to5": {
+   "w3-texels": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "w3-grad": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "w3-lums2": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "w3-lums2w": [
+    0,
+    0,
+    0,
+    0
+   ]
+  }
+ },
+ "coordinateBits": {
+  "description": "Frame 3 of the same copy writing float3(frac(s*65536), frac(s*262144), frac(s*1048576)) for one coordinate s. Values are differing pixels before the change.",
+  "uv.x": 0,
+  "uv_echo.x": 0,
+  "uv_echo.y": 0,
+  "(uv + texsize.zw*d.xz).x": 0,
+  "(uv_echo + texsize.zw*d.xz).x": 125293,
+  "(uv_echo - texsize.zw*d.xz).x": 125266,
+  "location": "All but about 400 of the differing pixels lie in the right half of the image, where uv.x is at least 0.5 and the mirrored coordinate is at most 0.5."
+ },
+ "rounding": {
+  "description": "Widmo variants of (uv_echo + offset).x and (uv_echo - offset).x at frame 3, compared with projectM's output for the original expression. roundedScalar observes the float bits so Metal cannot reassociate across it.",
+  "unpinnedRewritesRenderedIdentically": "(0.5 + o) - (uv - 0.5), (1 + o) - uv and (1 - uv) + o, written without barriers, rendered the same bytes as the original expression in Widmo",
+  "pinnedAgainstProjectM": {
+   "round(uv_echo.x) + o": 0,
+   "round(1 - uv.x) + o": 0,
+   "round(0.5 + o) - round(uv.x - 0.5)": 128617,
+   "round(1 + o) - uv.x": 125293,
+   "round(uv_echo.x) - o": 0,
+   "round(0.5 - o) - round(uv.x - 0.5)": 116976
+  },
+  "widmoBefore": "Widmo's unrounded result equals round(1 + o) - uv.x: both differ from projectM at the same 125,293 pixels.",
+  "projectMForms": {
+   "description": "Pinned round(uv_echo.x) + o in Widmo against projectM's output for three spellings; differing pixels at frame 3",
+   "inline vector sum": 0,
+   "inline scalar sum": 0,
+   "scalar local then sum": 0
+  }
+ },
+ "inlineControl": {
+  "description": "The fixture with both sums written inline instead of through a local. Differing pixels at frames 1, 30 and 120 before the change. projectM's frames 1 and 30 equal its frames for the local form.",
+  "before": [
+   181571,
+   180961,
+   180292
+  ]
+ },
+ "originalOverOneHundredTwentyFrames": {
+  "before": {
+   "passing": 56,
+   "firstFailing": 30
+  },
+  "after": {
+   "passing": 91,
+   "firstFailing": 37,
+   "byteIdenticalFrames": [
+    1,
+    2,
+    3,
+    5,
+    6
+   ],
+   "frame4": "1 pixel at (47, 231): Widmo 217,217,217, projectM 218,218,218",
+   "frame7DifferingPixels": 2,
+   "frame8DifferingPixels": 7
+  }
+ },
+ "literalFolding": {
+  "description": "Controls written to the warp result at every frame, each channel frac(v*4194304) of one sum. Values are pixels whose channel byte differs from projectM's at frames 1, 30, 60, 90 and 120.",
+  "firstRule": "Observing every sum that ends with a literal, before any further + or - and on = assignment to a local. Replaying the 187 originals whose translation it changed lost 4 checkpoints: ORB - Pastel Primer went from matching at all five to failing at frames 30, 60, 90 and 120.",
+  "pastelPrimer": "Its warp shader computes color = tex2D(sampler_noise_lq, uv2) - 0.5; then color += tex2D(sampler_noise_mq, uv2) - 0.5; and so on. The first rule rounded the first difference before the second was added.",
+  "controlsB": {
+   "red": "float direct = uv.x - 0.3 + uv.y",
+   "green": "float held = uv.x - 0.3; held += uv.y;",
+   "blue": "float3 noise = tex2D(sampler_noise_lq, uv) - 0.5; noise += tex2D(sampler_noise_mq, uv) - 0.5; (x component)",
+   "firstRule": {
+    "red": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "green": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "blue": [
+     62409,
+     62636,
+     62137,
+     62581,
+     62585
+    ]
+   },
+   "narrowedRule": {
+    "red": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "green": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "blue": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "head": {
+    "red": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "green": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "blue": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   }
+  },
+  "controlsA": {
+   "red": "float a = uv.x - 0.3; a += uv.y - 0.7;",
+   "green": "float g = (uv.x - 0.3) + (uv.y - 0.7);",
+   "blue": "float c = uv.x - 0.3; float b = c + uv.y;",
+   "firstRule": {
+    "red": [
+     142996,
+     143123,
+     143522,
+     142923,
+     143466
+    ],
+    "green": [
+     142996,
+     143123,
+     143522,
+     142923,
+     143466
+    ],
+    "blue": [
+     111172,
+     111278,
+     112276,
+     112050,
+     112339
+    ]
+   },
+   "narrowedRule": {
+    "red": [
+     123300,
+     123207,
+     124481,
+     124316,
+     124203
+    ],
+    "green": [
+     123300,
+     123207,
+     124481,
+     124316,
+     124203
+    ],
+    "blue": [
+     111172,
+     111278,
+     112276,
+     112050,
+     112339
+    ]
+   },
+   "reading": "No translation reproduces projectM here. HEAD's translator and the first rule give the same counts, and the narrowed rule changes the red and green counts although it changes only the blue sum's code. Each compiler's grouping depends on the other sums in the shader; these sums repeat the pair uv.x and uv.y. projectM's grouping was not determined.",
+   "head": {
+    "red": [
+     142996,
+     143123,
+     143522,
+     142923,
+     143466
+    ],
+    "green": [
+     142996,
+     143123,
+     143522,
+     142923,
+     143466
+    ],
+    "blue": [
+     111172,
+     111278,
+     112276,
+     112050,
+     112339
+    ]
+   }
+  },
+  "controlsC": {
+   "red": "float r = uv.x - 0.3 + (1 - uv.y)*0.014;",
+   "green": "float g = uv.x - 0.3 + uv.y*0.014;",
+   "blue": "float b = uv.x - 0.3 + uv.y*uv.x;",
+   "headAndNarrowedRule": {
+    "red": [
+     6917,
+     7106,
+     7216,
+     7233,
+     7123
+    ],
+    "green": [
+     6924,
+     7068,
+     7028,
+     6974,
+     6933
+    ],
+    "blue": [
+     47486,
+     47819,
+     47420,
+     47624,
+     47307
+    ]
+   },
+   "reading": "Rounding the first sum changes nothing in Chrome here. Both translations differ from projectM by the same counts, for a reason this trace does not identify."
+  }
+ },
+ "replays": {
+  "baseline": "verification/classic/per-pixel-polar/corpus.json",
+  "firstRule": {
+   "originals": 187,
+   "compared": 178,
+   "passingCheckpointsGained": 2,
+   "passingCheckpointsLost": 4,
+   "ledger": {
+    "matched": 517,
+    "diverged": 24,
+    "importError": 11
+   },
+   "lost": "ORB - Pastel Primer: frames 30, 60, 90 and 120"
+  },
+  "narrowedRule": {
+   "originals": 90,
+   "compared": 86,
+   "passingCheckpointsGained": 2,
+   "passingCheckpointsLost": 0,
+   "ledger": {
+    "matched": 518,
+    "diverged": 23,
+    "importError": 11
+   },
+   "byteIdenticalGained": {
+    "fiShbRaiN + geiss - witchcraft (Stahl's Mirror Crossfire Mix)": [
+     "30"
+    ],
+    "martin - gate to moria": [
+     "90"
+    ],
+    "stahlregen + flexi - what's on a moebius beasts mind": [
+     "1"
+    ]
+   },
+   "byteIdenticalLost": {
+    "Flexi - the distant point between": [
+     "1"
+    ]
+   },
+   "distantPoint": "The rule rounds sampleMain(uv_y).y - (...)*0.024 - 0.009 before adding (1 - sampleMain(uv_orig).x)*0.014. Mean RGB error rose from 0 to 0.0047 at frame 1 and from 0.4395 to 0.5368 at frame 120; it still matches at all five."
+  }
+ }
+}

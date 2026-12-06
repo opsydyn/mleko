@@ -1,0 +1,163 @@
+{
+ "fixture": "verification/fixtures/per-pixel-polar-precision.milk",
+ "reference": "projectM 4.1.3, Apple M4 Pro, 640x400",
+ "frames": {
+  "1": {
+   "before": {
+    "differingPixels": 255263,
+    "metrics": {
+     "mae": 53.495178385416665,
+     "changed": 0.9293671875,
+     "active": [
+      222130,
+      222147
+     ],
+     "precision": 1,
+     "recall": 1
+    }
+   },
+   "after": {
+    "differingPixels": 0,
+    "metrics": {
+     "mae": 0,
+     "changed": 0,
+     "active": [
+      222147,
+      222147
+     ],
+     "precision": 1,
+     "recall": 1
+    }
+   }
+  },
+  "30": {
+   "before": {
+    "differingPixels": 255256,
+    "metrics": {
+     "mae": 53.4134375,
+     "changed": 0.929296875,
+     "active": [
+      222200,
+      222198
+     ],
+     "precision": 1,
+     "recall": 1
+    }
+   },
+   "after": {
+    "differingPixels": 0,
+    "metrics": {
+     "mae": 0,
+     "changed": 0,
+     "active": [
+      222198,
+      222198
+     ],
+     "precision": 1,
+     "recall": 1
+    }
+   }
+  },
+  "60": {
+   "before": {
+    "differingPixels": 255263,
+    "metrics": {
+     "mae": 53.42565104166667,
+     "changed": 0.92934375,
+     "active": [
+      222155,
+      222178
+     ],
+     "precision": 1,
+     "recall": 1
+    }
+   },
+   "after": {
+    "differingPixels": 0,
+    "metrics": {
+     "mae": 0,
+     "changed": 0,
+     "active": [
+      222178,
+      222178
+     ],
+     "precision": 1,
+     "recall": 1
+    }
+   }
+  },
+  "90": {
+   "before": {
+    "differingPixels": 255286,
+    "metrics": {
+     "mae": 53.47774348958333,
+     "changed": 0.92925390625,
+     "active": [
+      222143,
+      222144
+     ],
+     "precision": 1,
+     "recall": 1
+    }
+   },
+   "after": {
+    "differingPixels": 0,
+    "metrics": {
+     "mae": 0,
+     "changed": 0,
+     "active": [
+      222144,
+      222144
+     ],
+     "precision": 1,
+     "recall": 1
+    }
+   }
+  },
+  "120": {
+   "before": {
+    "differingPixels": 255244,
+    "metrics": {
+     "mae": 53.48709765625,
+     "changed": 0.9292578125,
+     "active": [
+      222158,
+      222037
+     ],
+     "precision": 1,
+     "recall": 1
+    }
+   },
+   "after": {
+    "differingPixels": 0,
+    "metrics": {
+     "mae": 0,
+     "changed": 0,
+     "active": [
+      222037,
+      222037
+     ],
+     "precision": 1,
+     "recall": 1
+    }
+   }
+  }
+ },
+ "singlePartReverted": {
+  "description": "Differing pixels at frames 1, 30, 60, 90 and 120 with one part of the change reverted",
+  "float64Radius": [
+   254629,
+   254617,
+   254624,
+   254663,
+   254602
+  ],
+  "float64Angle": [
+   113984,
+   113986,
+   113985,
+   114142,
+   113984
+  ]
+ }
+}

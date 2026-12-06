@@ -1,0 +1,147 @@
+{
+ "fixture": "verification/fixtures/dot-ties.milk",
+ "reference": "projectM 4.1.3, Apple M4 Pro, 640x400",
+ "dots": "Four custom waves of two samples each, drawn as dots. Wave 0 lies half a 1/256-pixel step past column 247; wave 1 the same past window row 127; waves 2 and 3 past both a column and a row.",
+ "frames": {
+  "1": {
+   "before": {
+    "differingPixels": 20,
+    "metrics": {
+     "mae": 0.005,
+     "changed": 7.8125e-05,
+     "active": [
+      16,
+      16
+     ],
+     "precision": 1,
+     "recall": 1
+    }
+   },
+   "after": {
+    "differingPixels": 0,
+    "metrics": {
+     "mae": 0,
+     "changed": 0,
+     "active": [
+      16,
+      16
+     ],
+     "precision": 1,
+     "recall": 1
+    }
+   }
+  },
+  "30": {
+   "before": {
+    "differingPixels": 20,
+    "metrics": {
+     "mae": 0.005,
+     "changed": 7.8125e-05,
+     "active": [
+      16,
+      16
+     ],
+     "precision": 1,
+     "recall": 1
+    }
+   },
+   "after": {
+    "differingPixels": 0,
+    "metrics": {
+     "mae": 0,
+     "changed": 0,
+     "active": [
+      16,
+      16
+     ],
+     "precision": 1,
+     "recall": 1
+    }
+   }
+  },
+  "60": {
+   "before": {
+    "differingPixels": 20,
+    "metrics": {
+     "mae": 0.005,
+     "changed": 7.8125e-05,
+     "active": [
+      16,
+      16
+     ],
+     "precision": 1,
+     "recall": 1
+    }
+   },
+   "after": {
+    "differingPixels": 0,
+    "metrics": {
+     "mae": 0,
+     "changed": 0,
+     "active": [
+      16,
+      16
+     ],
+     "precision": 1,
+     "recall": 1
+    }
+   }
+  },
+  "90": {
+   "before": {
+    "differingPixels": 20,
+    "metrics": {
+     "mae": 0.005,
+     "changed": 7.8125e-05,
+     "active": [
+      16,
+      16
+     ],
+     "precision": 1,
+     "recall": 1
+    }
+   },
+   "after": {
+    "differingPixels": 0,
+    "metrics": {
+     "mae": 0,
+     "changed": 0,
+     "active": [
+      16,
+      16
+     ],
+     "precision": 1,
+     "recall": 1
+    }
+   }
+  },
+  "120": {
+   "before": {
+    "differingPixels": 20,
+    "metrics": {
+     "mae": 0.005,
+     "changed": 7.8125e-05,
+     "active": [
+      16,
+      16
+     ],
+     "precision": 1,
+     "recall": 1
+    }
+   },
+   "after": {
+    "differingPixels": 0,
+    "metrics": {
+     "mae": 0,
+     "changed": 0,
+     "active": [
+      16,
+      16
+     ],
+     "precision": 1,
+     "recall": 1
+    }
+   }
+  }
+ }
+}

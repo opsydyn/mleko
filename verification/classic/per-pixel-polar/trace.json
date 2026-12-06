@@ -1,0 +1,473 @@
+{
+ "reference": "projectM 4.1.3 (projectm-sys 1.2.2) on an Apple M4 Pro under macOS, 640x400, frames 1, 30, 60, 90 and 120",
+ "projectMSource": {
+  "file": "libprojectM/src/libprojectM/MilkdropPreset/PerPixelMesh.cpp",
+  "vertex": "vertex.radius = hypotf(vertex.x * aspectX, vertex.y * aspectY); vertex.angle = atan2f(vertex.y * aspectY, vertex.x * aspectX), or 0 at the centre vertex",
+  "perPixelInputs": "*perPixelContext.rad = static_cast<double>(curVertex.radius); *perPixelContext.ang = static_cast<double>(curVertex.angle)"
+ },
+ "controls": {
+  "description": "The warp-mesh-precision fixture with per-pixel equations added. Values are pixels whose RGB bytes differ from projectM's at frames 1, 30, 60, 90 and 120. Before is the warp-mesh change; after adds the float32 radius and angle.",
+  "variants": {
+   "a-rad": "dy=0.02*(rad*1048576-int(rad*1048576))",
+   "a-ang2": "dx=0.02*above(abs(ang),2)*(abs(ang)*4194304-int(abs(ang)*4194304)); every float32 angle of magnitude 2 to 4 gives dx=0",
+   "a-angall": "dx=0.02*(ang*1048576-int(ang*1048576)); sensitive to the last bit of every angle",
+   "a-zoomang": "zoom=1.01+0.02*ang",
+   "a-both": "a-ang2 and a-rad together"
+  },
+  "before": {
+   "a-rad": [
+    254627,
+    254620,
+    254565,
+    254597,
+    254594
+   ],
+   "a-ang2": [
+    113983,
+    113985,
+    113983,
+    113985,
+    113985
+   ],
+   "a-angall": [
+    255947,
+    255958,
+    255952,
+    255952,
+    255951
+   ],
+   "a-zoomang": [
+    421,
+    529,
+    275,
+    606,
+    243
+   ],
+   "a-both": [
+    255272,
+    255292,
+    255242,
+    255242,
+    255246
+   ]
+  },
+  "after": {
+   "a-rad": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "a-ang2": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "a-angall": [
+    42713,
+    42712,
+    42712,
+    42713,
+    42712
+   ],
+   "a-zoomang": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "a-both": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  }
+ },
+ "angleResidual": {
+  "description": "After the change, a-angall still differs where macOS atan2f returns a float32 one unit in the last place from the nearest float32 to the angle. Each differing pixel was mapped to its mesh cell.",
+  "mismatchedVerticesAt640x400": 52,
+  "onNegativeXAxis": 16,
+  "elsewhere": 36,
+  "differingPixelsOutsideCellsWithAMismatchedCorner": {
+   "frame1": 0,
+   "frame30": 0,
+   "frame120": 0
+  },
+  "mismatchedVerticesBesideADifferingPixel": 52,
+  "controlWithRowsCountedFromTheBottom": {
+   "differingPixelsOutsideCells": [
+    19627,
+    19626,
+    19626
+   ],
+   "mismatchedVerticesBesideADifferingPixel": 35
+  },
+  "vertices": [
+   {
+    "column": 22,
+    "row": 1,
+    "macOS": -0.991232395,
+    "nearestFloat32": -0.991232336
+   },
+   {
+    "column": 24,
+    "row": 1,
+    "macOS": -0.853255033,
+    "nearestFloat32": -0.853254974
+   },
+   {
+    "column": 29,
+    "row": 2,
+    "macOS": -0.570040405,
+    "nearestFloat32": -0.570040464
+   },
+   {
+    "column": 2,
+    "row": 4,
+    "macOS": -2.69717336,
+    "nearestFloat32": -2.6971736
+   },
+   {
+    "column": 19,
+    "row": 4,
+    "macOS": -1.1479423,
+    "nearestFloat32": -1.14794242
+   },
+   {
+    "column": 28,
+    "row": 5,
+    "macOS": -0.452474952,
+    "nearestFloat32": -0.452474922
+   },
+   {
+    "column": 32,
+    "row": 5,
+    "macOS": -0.34960714,
+    "nearestFloat32": -0.34960717
+   },
+   {
+    "column": 24,
+    "row": 7,
+    "macOS": -0.480175078,
+    "nearestFloat32": -0.480175048
+   },
+   {
+    "column": 25,
+    "row": 7,
+    "macOS": -0.433581531,
+    "nearestFloat32": -0.433581501
+   },
+   {
+    "column": 9,
+    "row": 8,
+    "macOS": -2.69717336,
+    "nearestFloat32": -2.6971736
+   },
+   {
+    "column": 25,
+    "row": 8,
+    "macOS": -0.354705602,
+    "nearestFloat32": -0.354705632
+   },
+   {
+    "column": 26,
+    "row": 10,
+    "macOS": -0.165148705,
+    "nearestFloat32": -0.16514869
+   },
+   {
+    "column": 19,
+    "row": 11,
+    "macOS": -0.270946771,
+    "nearestFloat32": -0.270946801
+   },
+   {
+    "column": 23,
+    "row": 11,
+    "macOS": -0.118489936,
+    "nearestFloat32": -0.118489929
+   },
+   {
+    "column": 28,
+    "row": 11,
+    "macOS": -0.0693331212,
+    "nearestFloat32": -0.0693331137
+   },
+   {
+    "column": 0,
+    "row": 12,
+    "macOS": 3.1415925,
+    "nearestFloat32": 3.14159274
+   },
+   {
+    "column": 1,
+    "row": 12,
+    "macOS": 3.1415925,
+    "nearestFloat32": 3.14159274
+   },
+   {
+    "column": 2,
+    "row": 12,
+    "macOS": 3.1415925,
+    "nearestFloat32": 3.14159274
+   },
+   {
+    "column": 3,
+    "row": 12,
+    "macOS": 3.1415925,
+    "nearestFloat32": 3.14159274
+   },
+   {
+    "column": 4,
+    "row": 12,
+    "macOS": 3.1415925,
+    "nearestFloat32": 3.14159274
+   },
+   {
+    "column": 5,
+    "row": 12,
+    "macOS": 3.1415925,
+    "nearestFloat32": 3.14159274
+   },
+   {
+    "column": 6,
+    "row": 12,
+    "macOS": 3.1415925,
+    "nearestFloat32": 3.14159274
+   },
+   {
+    "column": 7,
+    "row": 12,
+    "macOS": 3.1415925,
+    "nearestFloat32": 3.14159274
+   },
+   {
+    "column": 8,
+    "row": 12,
+    "macOS": 3.1415925,
+    "nearestFloat32": 3.14159274
+   },
+   {
+    "column": 9,
+    "row": 12,
+    "macOS": 3.1415925,
+    "nearestFloat32": 3.14159274
+   },
+   {
+    "column": 10,
+    "row": 12,
+    "macOS": 3.1415925,
+    "nearestFloat32": 3.14159274
+   },
+   {
+    "column": 11,
+    "row": 12,
+    "macOS": 3.1415925,
+    "nearestFloat32": 3.14159274
+   },
+   {
+    "column": 12,
+    "row": 12,
+    "macOS": 3.1415925,
+    "nearestFloat32": 3.14159274
+   },
+   {
+    "column": 13,
+    "row": 12,
+    "macOS": 3.1415925,
+    "nearestFloat32": 3.14159274
+   },
+   {
+    "column": 14,
+    "row": 12,
+    "macOS": 3.1415925,
+    "nearestFloat32": 3.14159274
+   },
+   {
+    "column": 15,
+    "row": 12,
+    "macOS": 3.1415925,
+    "nearestFloat32": 3.14159274
+   },
+   {
+    "column": 25,
+    "row": 13,
+    "macOS": 0.0923293829,
+    "nearestFloat32": 0.0923293754
+   },
+   {
+    "column": 21,
+    "row": 14,
+    "macOS": 0.321750462,
+    "nearestFloat32": 0.321750492
+   },
+   {
+    "column": 22,
+    "row": 14,
+    "macOS": 0.270946771,
+    "nearestFloat32": 0.270946801
+   },
+   {
+    "column": 30,
+    "row": 14,
+    "macOS": 0.118489936,
+    "nearestFloat32": 0.118489929
+   },
+   {
+    "column": 21,
+    "row": 16,
+    "macOS": 0.588002622,
+    "nearestFloat32": 0.588002682
+   },
+   {
+    "column": 29,
+    "row": 16,
+    "macOS": 0.251002699,
+    "nearestFloat32": 0.251002729
+   },
+   {
+    "column": 19,
+    "row": 17,
+    "macOS": 0.946773171,
+    "nearestFloat32": 0.946773231
+   },
+   {
+    "column": 25,
+    "row": 17,
+    "macOS": 0.433581442,
+    "nearestFloat32": 0.433581412
+   },
+   {
+    "column": 27,
+    "row": 17,
+    "macOS": 0.362087339,
+    "nearestFloat32": 0.362087369
+   },
+   {
+    "column": 29,
+    "row": 17,
+    "macOS": 0.310167998,
+    "nearestFloat32": 0.310168028
+   },
+   {
+    "column": 28,
+    "row": 19,
+    "macOS": 0.452474952,
+    "nearestFloat32": 0.452474922
+   },
+   {
+    "column": 32,
+    "row": 19,
+    "macOS": 0.34960714,
+    "nearestFloat32": 0.34960717
+   },
+   {
+    "column": 2,
+    "row": 20,
+    "macOS": 2.69717336,
+    "nearestFloat32": 2.6971736
+   },
+   {
+    "column": 19,
+    "row": 20,
+    "macOS": 1.1479423,
+    "nearestFloat32": 1.14794242
+   },
+   {
+    "column": 3,
+    "row": 22,
+    "macOS": 2.57155228,
+    "nearestFloat32": 2.57155204
+   },
+   {
+    "column": 27,
+    "row": 22,
+    "macOS": 0.648332059,
+    "nearestFloat32": 0.648332
+   },
+   {
+    "column": 29,
+    "row": 22,
+    "macOS": 0.570040464,
+    "nearestFloat32": 0.570040524
+   },
+   {
+    "column": 32,
+    "row": 22,
+    "macOS": 0.480175078,
+    "nearestFloat32": 0.480175048
+   },
+   {
+    "column": 27,
+    "row": 23,
+    "macOS": 0.694738209,
+    "nearestFloat32": 0.694738269
+   },
+   {
+    "column": 30,
+    "row": 23,
+    "macOS": 0.579715431,
+    "nearestFloat32": 0.57971549
+   },
+   {
+    "column": 32,
+    "row": 23,
+    "macOS": 0.520267129,
+    "nearestFloat32": 0.520267189
+   }
+  ]
+ },
+ "cpu": {
+  "description": "Float32 mesh coordinates for 13 viewport sizes, 825 vertices each, compared with macOS atan2f and hypotf on the same machine.",
+  "atan2fDiffersFromNearestFloat32BySize": {
+   "640x400": 52,
+   "400x640": 73,
+   "1920x1080": 56,
+   "1080x1920": 58,
+   "1280x720": 56,
+   "800x600": 39,
+   "1024x768": 39,
+   "401x641": 56,
+   "641x401": 50,
+   "2560x1440": 56,
+   "1366x768": 69,
+   "3840x2160": 56,
+   "500x500": 60
+  },
+  "float64AngleDiffersFromAtan2fPerSize": 808,
+  "float64AngleNote": "All 808 vertices whose angle is not zero, at every size",
+  "atan2fRelativeToNearestFloat32": {
+   "below": 484,
+   "equal": 9992,
+   "above": 236,
+   "note": "By value, over 10,712 vertices with the 13 centre vertices excluded. Every differing result is the adjacent float32. At 640x400, 38 are below and 14 above."
+  },
+  "otherFormsDiffering": {
+   "atanOfFloatQuotient": 1480,
+   "atanfOfFloatQuotient": 3334,
+   "of": 10712
+  },
+  "randomInputs": {
+   "tested": 2000000,
+   "atan2fDiffersFromNearestFloat32": 115240
+  },
+  "negativeXAxis": {
+   "atan2f(+0,-1)": "0x1.921fb4p+1",
+   "atan2f(+0,-3)": "0x1.921fb4p+1",
+   "atan2f(1e-30,-1)": "0x1.921fb4p+1",
+   "nearestFloat32ToPi": "0x1.921fb6p+1",
+   "doubleAtan2(+0,-1)": "0x1.921fb54442d18p+1"
+  },
+  "nearestFloat32Margin": {
+   "description": "Closest approach of V8's double atan2 to a float32 rounding midpoint, over the 10,504 vertices whose angle is not exactly representable",
+   "doubleUlps": 247944
+  },
+  "radius": "Math.fround(Math.hypot) of the float32 products equals macOS hypotf at all 10,725 vertices"
+ }
+}

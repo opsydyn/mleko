@@ -1,0 +1,618 @@
+{
+ "reference": "projectM 4.1.3, Apple M4 Pro, 640x400",
+ "warp": [
+  "float3 d = float3(texsize.zw, 0) * grad_rad;",
+  "lums.x = lum( MyGet(uv + texsize.zw*d.xz) );",
+  "float2 grad = float2(lums.x-lums.y, lums.z-lums.w)*str*1000/grad_rad;",
+  "grad = (saturate(grad*0.5+0.5)*2-1)*1.4;",
+  "ret = tex2D( sampler_fc_main, uv + grad*texsize.zw ).xyz;"
+ ],
+ "presetValues": {
+  "fZoomExponent": 0.42,
+  "warp": 0.01,
+  "zoom": "1.0+0.025*max(bass_att,treb_att) per frame"
+ },
+ "frame3MainImageBefore": [
+  {
+   "pixel": [
+    70,
+    149
+   ],
+   "widmo": [
+    117,
+    117,
+    117
+   ],
+   "native": [
+    118,
+    118,
+    118
+   ]
+  },
+  {
+   "pixel": [
+    476,
+    160
+   ],
+   "widmo": [
+    5,
+    9,
+    5
+   ],
+   "native": [
+    6,
+    15,
+    6
+   ]
+  },
+  {
+   "pixel": [
+    374,
+    201
+   ],
+   "widmo": [
+    5,
+    5,
+    5
+   ],
+   "native": [
+    6,
+    16,
+    6
+   ]
+  },
+  {
+   "pixel": [
+    344,
+    331
+   ],
+   "widmo": [
+    6,
+    14,
+    6
+   ],
+   "native": [
+    7,
+    17,
+    7
+   ]
+  },
+  {
+   "pixel": [
+    516,
+    383
+   ],
+   "widmo": [
+    105,
+    105,
+    105
+   ],
+   "native": [
+    104,
+    104,
+    104
+   ]
+  }
+ ],
+ "frame3MainImageAfter": [
+  {
+   "pixel": [
+    374,
+    201
+   ],
+   "widmo": [
+    5,
+    5,
+    5
+   ],
+   "native": [
+    6,
+    16,
+    6
+   ]
+  },
+  {
+   "pixel": [
+    344,
+    331
+   ],
+   "widmo": [
+    6,
+    14,
+    6
+   ],
+   "native": [
+    7,
+    17,
+    7
+   ]
+  }
+ ],
+ "mainImageDifferingPixels": {
+  "description": "w3-texels: the original with its composite replaced by ret = tex2D(sampler_pw_main, uv - 0.5*texsize.zw).xyz, which shows the main image texel for texel",
+  "before": {
+   "1": 0,
+   "2": 0,
+   "3": 5,
+   "4": 63
+  },
+  "after": {
+   "1": 0,
+   "2": 0,
+   "3": 2,
+   "4": 54
+  }
+ },
+ "frame3WarpDiagnostics": {
+  "description": "w3-texels with the warp result replaced at frame 3 only (shader frame > 1.5). Values are differing pixels at frame 3.",
+  "variants": {
+   "w3-nograd": "lerp(tex2D(sampler_fc_main, uv), tex2D(sampler_fc_main, uv_echo), 0.5)*0.93",
+   "w3-grad": "float3(grad.x/2.8+.5, grad.y/2.8+.5, grad2.x/2.8+.5)",
+   "w3-grad2": "float3(grad2.y/2.8+.5, 0, 0)",
+   "w3-lums": "frac(lums.xyz*255*4)",
+   "w3-uv": "float3(frac(uv*640*4), frac(uv_echo.x*640*4))"
+  },
+  "before": {
+   "w3-nograd": 0,
+   "w3-grad": 5,
+   "w3-grad2": 0,
+   "w3-lums": 9,
+   "w3-uv": 723
+  },
+  "after": {
+   "w3-nograd": 0,
+   "w3-grad": 4,
+   "w3-grad2": 0,
+   "w3-lums": 0,
+   "w3-uv": 0
+  },
+  "remainingAfter": "grad2.x only, at (537, 57), (374, 201), (403, 211) and (344, 331)"
+ },
+ "coordinateControls": {
+  "description": "The original's settings with the warp shader replaced by ret = float3(frac(uv*32768), frac(uv.x*256)) at every frame and the exact-texel composite. Values are differing pixels at frames 1, 2, 3, 4 and 30.",
+  "variants": {
+   "u-base": "fZoomExponent 0.42, warp 0.01",
+   "u-nowarp": "fZoomExponent 0.42, warp 0",
+   "u-noexp": "fZoomExponent 1, warp 0.01",
+   "u-neither": "fZoomExponent 1, warp 0"
+  },
+  "widmoVariants": {
+   "before": "CPU float64 exponent from the unrounded radius; CPU float64 sum of the four warp terms",
+   "gpuPowFloat64Radius": "pow(zoomExp, 2r-1) in WGSL, radius from exact products",
+   "cpuPowFloat32Radius": "CPU float64 exponent, radius from float32 products",
+   "gpuPowFloat32Radius": "pow(zoomExp, 2r-1) in WGSL, radius from float32 products",
+   "after": "gpuPowFloat32Radius with each sine and cosine pair evaluated and added in WGSL before one fma with the warp amount"
+  },
+  "differingPixels": {
+   "before": {
+    "u-base": [
+     5818,
+     4962,
+     7427,
+     1740,
+     1243
+    ],
+    "u-nowarp": [
+     6883,
+     4251,
+     5285,
+     1887,
+     545
+    ],
+    "u-noexp": [
+     94,
+     145,
+     145,
+     0,
+     0
+    ],
+    "u-neither": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "gpuPowFloat64Radius": {
+    "u-base": [
+     2550,
+     1790,
+     1532,
+     321,
+     0
+    ],
+    "u-nowarp": [
+     2955,
+     1222,
+     1937,
+     246,
+     0
+    ],
+    "u-noexp": [
+     94,
+     145,
+     145,
+     0,
+     0
+    ],
+    "u-neither": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "cpuPowFloat32Radius": {
+    "u-base": [
+     3730,
+     4745,
+     6682,
+     1740,
+     807
+    ],
+    "u-nowarp": [
+     4890,
+     4810,
+     4864,
+     1887,
+     357
+    ],
+    "u-noexp": [
+     94,
+     145,
+     145,
+     0,
+     0
+    ],
+    "u-neither": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "gpuPowFloat32Radius": {
+    "u-base": [
+     97,
+     124,
+     0,
+     0,
+     0
+    ],
+    "u-nowarp": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "after": {
+    "u-base": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "u-nowarp": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "u-noexp": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "u-neither": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   }
+  },
+  "locationOfRemainingDifferences": "With gpuPowFloat64Radius, the frame-1 differences in u-nowarp lay in 2 x 2 cell groups around single mesh vertices, symmetric about the screen centre"
+ },
+ "meshRadius": {
+  "native": "PerPixelMesh::InitializeMesh: hypotf(vertex.x * aspectX, vertex.y * aspectY) with float operands",
+  "verticesDifferingAt640x400": {
+   "hypotfVersusFloat64HypotOfFloat32Products": 0,
+   "hypotfVersusFloat64HypotOfExactProducts": 86
+  }
+ },
+ "zoomExponent": {
+  "description": "pow(0.42, 2r - 1) for the 825 vertex radii at 640x400, computed in a Metal compute kernel on the same GPU and compared with Widmo's previous float64 value rounded to float32",
+  "verticesDifferingFromFloat64": {
+   "fast::pow": 339,
+   "precise::pow": 267,
+   "fast::exp2(y*fast::log2(x))": 341,
+   "precise::exp2(y*precise::log2(x))": 341,
+   "fast::powr": 341,
+   "precise::powr": 267
+  },
+  "fastPowVersusFastExp2Log2": "equal except at the two vertices where 2r - 1 is exactly 1",
+  "injectedAsWidmoExponent": {
+   "fast::pow": {
+    "u-base": [
+     97,
+     124,
+     0,
+     0,
+     0
+    ],
+    "u-nowarp": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "precise::pow": {
+    "u-base": [
+     1625,
+     1996,
+     2170,
+     801,
+     0
+    ],
+    "u-nowarp": [
+     2781,
+     1155,
+     1921,
+     1032,
+     0
+    ]
+   }
+  },
+  "wgslExp2Log2": "exp2((2r-1)*log2(zoomExp)) in WGSL gave the same counts as WGSL pow"
+ },
+ "warpTerms": {
+  "native": "u += warp*0.0035*sin(...); v += ...cos(...); u += ...cos(...); v += ...sin(...) in PresetWarpVertexShaderGlsl330.vert",
+  "description": "Differing pixels at frames 1, 2, 3, 4 and 30, with the zoom exponent already in WGSL",
+  "variants": {
+   "fourFmasInSourceOrder": {
+    "u-base": [
+     22215,
+     19652,
+     22903,
+     23118,
+     23774
+    ],
+    "u-noexp": [
+     16485,
+     19418,
+     21039,
+     22688,
+     22940
+    ]
+   },
+   "fourFmasWithCpuTrigonometry": {
+    "u-base": [
+     22128,
+     19652,
+     22850,
+     23147,
+     23774
+    ],
+    "u-noexp": [
+     16427,
+     19418,
+     21119,
+     22657,
+     22940
+    ]
+   },
+   "float32PairSumsOfCpuTrigonometryThenOneFma": {
+    "u-base": [
+     97,
+     124,
+     0,
+     0,
+     0
+    ],
+    "u-noexp": [
+     94,
+     145,
+     145,
+     0,
+     0
+    ]
+   },
+   "float32PairSumsOfWgslTrigonometryThenOneFma": {
+    "u-base": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "u-noexp": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   }
+  }
+ },
+ "configurationControls": {
+  "description": "The fixture with one group of settings added. Values are differing pixels at frames 1, 30, 60, 90 and 120.",
+  "variants": {
+   "c-plain": "warp 0 and zoomexp 1 per frame",
+   "c-rotate": "rot=0.3*sin(time*0.5), cx=0.5+0.1*sin(time*0.3), cy=0.45, sx=1.02, sy=0.97 per frame",
+   "c-scale": "fWarpScale=1.7, fWarpAnimSpeed=0.6",
+   "c-translate": "dx=0.01*sin(time), dy=0.013*cos(time*0.8), rot=0.05 per frame",
+   "c-pixel": "per pixel: zoomexp=0.5+0.3*rad, warp=0.3+0.5*x, rot=0.1*y, zoom=1.01+0.02*ang",
+   "p-none": "per pixel: zoom=zoom",
+   "p-xy": "per pixel: warp=0.3+0.5*x, rot=0.1*y",
+   "p-rad": "per pixel: zoomexp=0.5+0.3*rad",
+   "p-ang": "per pixel: zoom=1.01+0.02*ang"
+  },
+  "before": {
+   "c-plain": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "c-rotate": [
+    5924,
+    7566,
+    9755,
+    4066,
+    2366
+   ],
+   "c-scale": [
+    3429,
+    3939,
+    4090,
+    3644,
+    1200
+   ],
+   "c-translate": [
+    4697,
+    7583,
+    7223,
+    4044,
+    3933
+   ],
+   "c-pixel": [
+    2862,
+    3697,
+    3441,
+    6230,
+    5994
+   ],
+   "p-none": [
+    4243,
+    8625,
+    6049,
+    4360,
+    1713
+   ],
+   "p-xy": [
+    3061,
+    4677,
+    6859,
+    5228,
+    5045
+   ],
+   "p-rad": [
+    3889,
+    6316,
+    6177,
+    3917,
+    4445
+   ],
+   "p-ang": [
+    6627,
+    8741,
+    6977,
+    6473,
+    3847
+   ]
+  },
+  "after": {
+   "c-plain": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "c-rotate": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "c-scale": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "c-translate": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "c-pixel": [
+    46,
+    253,
+    205,
+    335,
+    250
+   ],
+   "p-none": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "p-xy": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "p-rad": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "p-ang": [
+    421,
+    529,
+    275,
+    606,
+    243
+   ]
+  },
+  "remaining": "Per-pixel equations that read ang. projectM supplies atan2f of the float32 aspect-scaled coordinates, widened to double; Widmo supplies a float64 atan2 of exact products. That likely cause was not tested further."
+ },
+ "originalOverOneHundredTwentyFrames": {
+  "description": "The unmodified original, RGB comparison with the usual tolerances",
+  "before": {
+   "passingFrames": 55,
+   "firstFailingFrame": 30,
+   "differingPixels": {
+    "2": 0,
+    "3": 1,
+    "4": 34,
+    "5": 302
+   }
+  },
+  "after": {
+   "passingFrames": 56,
+   "firstFailingFrame": 30,
+   "differingPixels": {
+    "2": 0,
+    "3": 0,
+    "4": 34,
+    "5": 302
+   }
+  }
+ }
+}

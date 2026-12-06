@@ -27,9 +27,10 @@ struct V { @builtin(position) pos:vec4f, @location(0) uv:vec2f, @location(1) ori
 `;
 const fullscreen = `@vertex fn vertex(@builtin(vertex_index) id:u32)->V {
 let uv=vec2f(f32((id<<1u)&2u),f32(id&2u));return V(vec4f(uv*vec2f(2,-2)+vec2f(-1,1),0,1),uv,uv);}`;
-// q1–q32, history availability, aspect, inverse aspect and half-texel center precede the mesh.
-export const warpVertexStart = 39;
-export const warpVertexStride = 13;
+// q1–q32, history availability, aspect, inverse aspect, half-texel center and warp animation
+// precede the mesh.
+export const warpVertexStart = 45;
+export const warpVertexStride = 12;
 // Reconstruct the original UV from the float32 clip-space mesh position, as projectM does.
 const warpMesh = (polar: boolean, inverted: boolean, radiusOffset?: number) => `${
   polar
@@ -51,17 +52,22 @@ let offsets=array<vec2u,6>(vec2u(0,0),vec2u(1,0),vec2u(0,1),vec2u(1,0),vec2u(0,1
 let cell=id/6u;let index=vec2u(cell%32u,cell/32u)+offsets[id%6u];
 let offset=${warpVertexStart}u+(index.x+33u*index.y)*${warpVertexStride}u;
 let uv=vec2f(index)/vec2f(32.,24.);
-let position=vec2f(uv.x*2.-1.,data[offset+10u]);
+let position=vec2f(uv.x*2.-1.,data[offset+9u]);
 let aspect=vec2f(data[33],data[34]);
-let zoom=data[offset];let exponent=data[offset+1u];
+// projectM raises both powers in its vertex shader, from each vertex's float32 radius.
+let zoom=data[offset];let exponent=pow(data[offset+1u],data[offset+6u]*2.-1.);
 let invZoom=exp2(-exponent*log2(zoom));
 let center=vec2f(data[offset+2u],data[offset+3u]);
 let stretch=vec2f(data[offset+4u],data[offset+5u]);
 let base=fma(position*(.5*invZoom),aspect,.5-center)*stretch;
-let wave=vec2f(data[offset+6u],data[offset+7u]);
-let warped=fma(vec2f(data[offset+8u]),wave,base);
-let angle=data[offset+9u];
-let delta=vec2f(data[offset+11u],data[offset+12u]);
+// Its compiled shader adds each sine and cosine pair before applying the warp amount once.
+let time=data[39];let scale=data[40];let factors=vec4f(data[41],data[42],data[43],data[44]);
+let wave=vec2f(
+sin(time*.333+scale*(position.x*factors.x-position.y*factors.w))+cos(time*.753-scale*(position.x*factors.y-position.y*factors.z)),
+cos(time*.375-scale*(position.x*factors.z+position.y*factors.y))+sin(time*.825+scale*(position.x*factors.x+position.y*factors.w)));
+let warped=fma(vec2f(data[offset+7u]),wave,base);
+let angle=data[offset+8u];
+let delta=vec2f(data[offset+10u],data[offset+11u]);
 // Keep the rounded translation before subtracting it from the rotation center.
 let shift=modf(delta+.5);
 let pivot=center-(shift.whole+shift.fract);
@@ -197,13 +203,13 @@ export function imageStage(
     vertices: kind === "warp" ? 32 * 24 * 6 : grid ? compositeGridVertices : 3,
     code:
       bindings +
-      [1, 2, 3, 4]
-        .map((width) => {
-          const name = "tangentProduct" + width;
+      ["tangentProduct", "roundedProduct"]
+        .flatMap((prefix) => [1, 2, 3, 4].map((width) => [prefix + width, width] as const))
+        .map(([name, width]) => {
           if (!body.includes(name + "(")) return "";
           const type = width === 1 ? "f32" : "vec" + width + "f";
           // modf observes the rounded intermediate. Its two parts reconstruct the
-          // finite input exactly, so the following scale cannot fold into it.
+          // finite input exactly, so a following scale or sum cannot fold into it.
           return `fn ${name}(v:${type})->${type}{let parts=modf(v);return parts.whole+parts.fract;}`;
         })
         .join("") +
@@ -216,6 +222,9 @@ export function imageStage(
         : "") +
       (body.includes("roundedScalar(")
         ? "fn roundedScalar(v:f32)->f32{return select(v,0.,bitcast<u32>(v)==0x80000000u);}"
+        : "") +
+      (body.includes("roundedVec4(")
+        ? "fn roundedVec4(v:vec4f)->vec4f{return select(v,vec4f(0.),bitcast<vec4u>(v)==vec4u(0x80000000u));}"
         : "") +
       (body.includes("packedMatrix2(")
         ? "fn packedMatrix2(v:vec4f)->mat2x2f{return transpose(mat2x2f(v.xy,v.zw));}"
@@ -407,15 +416,17 @@ export function geometryStage(
   // Native mode 4 assigns the half-subpixel tie to the next framebuffer row for lines and dots.
   const derivative = wave === "derivative-line";
   const thickCustomLine = wave === "custom" && topology === "line-strip" && instances === 4;
-  // Preserve the four float32 terms in projectM CustomWaveform::SmoothWave order.
-  const midpoint = thickCustomLine
-    ? `let prev=point(max(1u,i)-1u).pos.xy;
+  // Preserve the four float32 terms in projectM CustomWaveform::SmoothWave order. projectM
+  // smooths every custom wave this way before drawing its dots, thin lines or thick lines.
+  const midpoint =
+    wave === "custom"
+      ? `let prev=point(max(1u,i)-1u).pos.xy;
  let next=point(i+1u).pos.xy;
  let after=point(min(i+2u,${vertices - 1}u)).pos.xy;
  let pair=fma(vec2f(-.15),prev,1.15*p.pos.xy);
  let triple=fma(vec2f(1.15),next,pair);
  p.pos=vec4f(.5*fma(vec2f(-.15),after,triple),0,1);`
-    : `p.pos=.575*(p.pos+point(i+1u).pos)-.075*(point(max(1u,i)-1u).pos+point(min(i+2u,${vertices - 1}u)).pos);`;
+      : `p.pos=.575*(p.pos+point(i+1u).pos)-.075*(point(max(1u,i)-1u).pos+point(min(i+2u,${vertices - 1}u)).pos);`;
   return {
     target: thickCustomLine ? "target:custom-lines" : "history",
     loadIntermediate: thickCustomLine,
@@ -435,10 +446,15 @@ export function geometryStage(
  ${wave ? `let i=id/2u;var p=point(i);${loop ? `if(id==${2 * vertices - 1}u){p=point(0u);}else ` : ""}if(id%2u==1u){${midpoint}}` : "var p=point(id);"}
  p.pos.x+=${copyPixels}.*f32(copy==1u||copy==2u)/params.x;p.pos.y-=${copyPixels}.*f32(copy>=2u)/${verticalCopyExtent};
  ${
-   // Custom-wave dots use the same native point cells as classic dots.
+   // Custom-wave dots use the same native point cells as classic dots. On the Apple GPU,
+   // projectM's column comes from x scaled and then biased, each rounded to float32, snapped
+   // to 1/256 pixel with ties rounded up. The barrier keeps Metal from fusing the two. Its
+   // row comes from one rounding of y scaled and biased from the top, with ties rounded down.
    topology === "point-list" && wave && !derivative
-     ? `let pixel=(vec2f(p.pos.x,-p.pos.y)*.5+.5)*params.xy;
- let subpixel=round(pixel*256.)/256.;
+     ? `let half=params.xy*.5;
+ let scaled=p.pos.x*half.x;
+ let pixel=vec2f(select(scaled,0.,bitcast<u32>(scaled)==0x80000000u)+half.x,fma(-p.pos.y,half.y,half.y));
+ let subpixel=vec2f(floor(pixel.x*256.+.5),ceil(pixel.y*256.-.5))/256.;
  let cell=vec2f(ceil(subpixel.x)-1.,floor(subpixel.y));
  p.pos=vec4f(((cell+.5)/params.xy*2.-1.)*vec2f(1,-1),0,1);`
      : derivative

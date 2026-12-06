@@ -2,7 +2,7 @@ import { shaderDirectives } from "./shader-directives";
 import type { NoiseQuality } from "./milk-noise";
 import { boundedLoops } from "./shader-loops";
 import { shaderVectors } from "./shader-inputs";
-import { resolveExpression, truncate } from "./shader-width";
+import { observed, resolveExpression, roundedProduct, truncate, varies } from "./shader-width";
 
 // Only declarations, assignments, arithmetic and these HLSL intrinsics cross the GPU boundary.
 const types = { float: "f32", float1: "f32", float2: "vec2f", float3: "vec3f", float4: "vec4f" };
@@ -289,6 +289,8 @@ function compileShader(source: string, stage: "warp" | "comp") {
   const loops = boundedLoops(statements);
   const integers = new Set<string>();
   const constants = new Set<string>();
+  // Top-level locals whose last assignment ended by adding or subtracting a numeric literal.
+  const literalSums = new Set<string>();
   for (const [index, statement] of statements.entries()) {
     let s = statement.trim();
     if (!s) continue;
@@ -309,6 +311,7 @@ function compileShader(source: string, stage: "warp" | "comp") {
         matrices.delete(name);
         integers.delete(name);
         constants.delete(name);
+        literalSums.delete(name);
       }
       for (const restore of scope.restore) restore();
       output.push("}");
@@ -371,8 +374,11 @@ function compileShader(source: string, stage: "warp" | "comp") {
     let mask = "";
     let matrix = false;
     let integer = false;
+    let target = "";
     if (decl) {
       const [, t, name, rest] = decl;
+      target = name!;
+      literalSums.delete(name!);
       unwrittenPairs.delete(name!);
       if (index < globalDeclarations.length && t === "float2" && !rest!.trim())
         unwrittenPairs.add(name!);
@@ -427,6 +433,7 @@ function compileShader(source: string, stage: "warp" | "comp") {
       if (constants.has(assign[1]!)) throw new Error("Cannot assign to shader constant");
       if (unwrittenPairs.delete(assign[1]!) && !assign[2] && scopes.length === 0)
         firstPhase = assign[1];
+      target = assign[1]!;
       integer = integers.has(assign[1]!);
       matrix = matrices.has(assign[1]!);
       if (matrix && assign[2]) throw new Error("Unsupported matrix write mask");
@@ -453,6 +460,9 @@ function compileShader(source: string, stage: "warp" | "comp") {
     const value = expression(op[2]!, width, op[1] === "=" ? firstPhase : undefined);
     if (Boolean(value.matrix) !== matrix || (matrix && op[1] !== "="))
       throw new Error("Incompatible matrix assignment");
+    const heldLiteralSum = literalSums.delete(target);
+    if (op[1] === "=" && !mask && value.literalSum && !integer && !matrix && !scopes.length)
+      literalSums.add(target);
     if (prefix === "m_uv" && mask.length === 1 && op[1] === "+=" && value.vectorScalarSum) {
       // A scalar UV lane consumes the vector's first lane. The reference rounds
       // that contribution and its sum with UV before adding the scalar product.
@@ -499,6 +509,27 @@ function compileShader(source: string, stage: "warp" | "comp") {
       value.width >= 2
     )
       rhs = "roundedUvOffset(" + rhs + ")";
+    // A compound sum adds the product to the variable, so projectM rounds the product first.
+    else if (
+      (op[1] === "+=" || op[1] === "-=") &&
+      !integer &&
+      !matrix &&
+      value.operation === "*" &&
+      !value.integer &&
+      varies(value)
+    )
+      rhs = roundedProduct(rhs, Math.min(value.width, width));
+    // The held sum is rounded before a term without a literal is added, as in an expression.
+    if (
+      heldLiteralSum &&
+      !mask &&
+      (op[1] === "+=" || op[1] === "-=") &&
+      !value.literal &&
+      !value.literalSum
+    ) {
+      output.push(prefix + " = " + observed(prefix, width) + " " + op[1][0] + " (" + rhs + ");");
+      continue;
+    }
     if (width > 1 && !matrix && mask.length === 0 && op[1] === "=")
       rhs = "vec" + width + "f(" + rhs + ")";
     if (mask.length > 1) {
@@ -645,7 +676,7 @@ function compileShader(source: string, stage: "warp" | "comp") {
       if (locals.has(t) && tokens[i + 1] !== "(") return "m_" + t;
       throw new Error("Unsupported shader symbol " + t);
     }
-    return resolveExpression(translated, widths, matrices, integers);
+    return resolveExpression(translated, widths, matrices, integers, literalSums);
   }
   if (scopes.length) throw new Error("Unclosed shader scope");
   if (!writes) throw new Error("Shader must assign ret");
