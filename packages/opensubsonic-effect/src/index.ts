@@ -8,3 +8,4 @@ export {
   RangeNotSatisfiable,
   UnexpectedResponse,
 } from "./stream.ts";
+export { type Client, songFile } from "./song-file.ts";

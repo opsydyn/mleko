@@ -10,6 +10,7 @@ import { ByteRange } from "./byte-range.ts";
 import { connect } from "./client.ts";
 import { Credentials, saltedToken } from "./credentials.ts";
 import { unwrap } from "./envelope.ts";
+import { songFile } from "./song-file.ts";
 
 const url = process.env["OPENSUBSONIC_NAVIDROME_URL"];
 // The account compose.yaml creates in the container. It exists nowhere else.
@@ -157,6 +158,23 @@ describe.skipIf(url === undefined)("against Navidrome 0.65.0", () => {
         _tag: "RangeNotSatisfiable",
         length: Option.some(tone.length),
       });
+    }).pipe(Effect.provide(live)),
+  );
+
+  it.effect("hands over a whole song as a file named and typed like a picked one", () =>
+    Effect.gen(function* () {
+      const tone = yield* toneFile;
+      const file = yield* songFile(yield* client())(yield* toneId);
+      expect(file.name).toBe("Fixture Artist - Tone 440.flac");
+      expect(file.type).toBe("audio/flac");
+      expect(new Uint8Array(yield* Effect.promise(() => file.arrayBuffer()))).toEqual(tone);
+    }).pipe(Effect.provide(live)),
+  );
+
+  it.effect("fails with code 70 when asked for a song file that is not there", () =>
+    Effect.gen(function* () {
+      const error = yield* Effect.flip(songFile(yield* client())("no-such-track"));
+      expect(error).toMatchObject({ _tag: "ProtocolFailure", code: 70 });
     }).pipe(Effect.provide(live)),
   );
 
