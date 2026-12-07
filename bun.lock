@@ -34,6 +34,7 @@
       "name": "@widmo/playground",
       "dependencies": {
         "@opsydyn/effect-knobs": "workspace:*",
+        "@opsydyn/opensubsonic-effect": "workspace:*",
         "@vanilla-extract/css": "1.21.3",
         "@widmo/audio": "workspace:*",
         "@widmo/ui-webgpu": "workspace:*",

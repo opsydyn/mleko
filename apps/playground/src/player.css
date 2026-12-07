@@ -229,6 +229,23 @@
 .player-setup-panel[hidden] {
   display: none;
 }
+/* The library's login: where, who and the password on one line, and the key that connects. */
+.player-library-login {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr) 84px;
+  align-items: end;
+  gap: 10px;
+}
+.player-library-connect {
+  display: block;
+  height: 24px;
+  margin-bottom: 3px;
+}
+.player-library-note {
+  margin: 0;
+  font-size: 11px;
+  color: var(--surface-ink-dim);
+}
 .player-dress {
   display: grid;
   grid-template-columns: 56px minmax(0, 1fr);

@@ -1,6 +1,6 @@
 import { analyseTrack } from "./track-analysis";
 import { mountDj } from "./dj-session";
-import { Renderer, Subscription, UiSchema } from "effect/ui";
+import { Command, Renderer, Subscription, UiSchema } from "effect/ui";
 import { BrowserHost, Html, HtmlSubscription } from "effect/ui/html";
 import { Style } from "@pleat/core";
 import { css } from "@pleat/ui";
@@ -10,6 +10,7 @@ import {
   Fiber,
   FiberHandle,
   Match,
+  Redacted,
   Schema,
   Scope,
   ScopedRef,
@@ -47,6 +48,7 @@ import {
   trackControlsLayer,
   type transportActions,
 } from "./track-controls";
+import { ConnectLibrary, FetchSong, LibraryRow, SearchLibrary, libraryLayer } from "./library";
 import { repairedCopy, type RepairOffer } from "./preset-repair";
 import presetUrl from "../../../verification/fixtures/first-light.milk?url&no-inline";
 import traceUrl from "../../../verification/reference/signals.f32?url";
@@ -55,6 +57,7 @@ import {
   Badge,
   beatLit,
   Cabinet,
+  Entry,
   envelope,
   Fader,
   Feet,
@@ -78,6 +81,7 @@ import {
   surface,
   Ticker,
   Toggle,
+  TrackList,
   Valve,
   Waveform,
   type Colourway,
@@ -103,6 +107,8 @@ import {
   type LoadStage,
   type ShownTags,
 } from "./track-load";
+// What can be typed into the library panel.
+const libraryFields = ["Address", "Username", "Password", "Query"] as const;
 const Action = UiSchema.TaggedEnum({
   Frame: { delta: Schema.Number },
   TrackEnded: { generation: Schema.Number },
@@ -133,6 +139,19 @@ const Action = UiSchema.TaggedEnum({
   Kitted: { kit: Schema.String },
   Setup: {},
   SetupClosed: {},
+  // The library panel: its key, what is typed into it, and what its server answers.
+  Library: {},
+  Typed: {
+    field: Schema.Literals(libraryFields),
+    value: Schema.String,
+  },
+  Connect: {},
+  Connected: { server: Schema.String },
+  Search: {},
+  Found: { rows: Schema.Array(LibraryRow) },
+  Chosen: { id: Schema.String },
+  Fetched: { id: Schema.String },
+  LibraryFailed: { reason: Schema.String },
   // The page's theme changed.
   Skinned: { skin: Schema.Literals(skins) },
 });
@@ -177,6 +196,23 @@ const caseTitles: Readonly<Record<(typeof cases)[number], string>> = {
   HiFi: "Hi-fi",
 };
 const setupPanel = "player-setup-panel";
+const libraryPanel = "player-library-panel";
+// Which of the library panel's fields takes what was typed.
+const typedInto = (field: (typeof libraryFields)[number], value: string) =>
+  Match.value(field).pipe(
+    Match.when("Address", () => ({ address: value })),
+    Match.when("Username", () => ({ username: value })),
+    Match.when("Password", () => ({ password: value })),
+    Match.when("Query", () => ({ query: value })),
+    Match.exhaustive,
+  );
+// What the library panel says under its login: how far it has got.
+const libraryNote = (server: string, searched: boolean, found: number) =>
+  server === ""
+    ? "Not connected"
+    : !searched
+      ? `${server} · type a search and press Enter`
+      : `${server} · ${found} ${found === 1 ? "track" : "tracks"}`;
 // One line of the setup panel: what is chosen, and a switch with a position for each choice.
 const dress = <M>(
   h: Html.H<M>,
@@ -251,6 +287,21 @@ const Controls = Html.component({
     kit: Schema.Literals(cases),
     // Whether the setup panel is open.
     setup: Schema.Boolean,
+    // Whether the library panel is open, and what is typed into it. The password is held
+    // only until it has been turned into a token.
+    library: Schema.Boolean,
+    address: Schema.String,
+    username: Schema.String,
+    password: Schema.String,
+    query: Schema.String,
+    // The server connected to, as it names itself, or "" before one is.
+    server: Schema.String,
+    // What the latest search found, whether there has been one, and the track last asked for.
+    found: Schema.Array(LibraryRow),
+    searched: Schema.Boolean,
+    asked: Schema.String,
+    // Why the library last stopped, or "" while it has not.
+    refused: Schema.String,
     // How the panel was dressed before the Mleko theme dressed it, to put back after.
     undressed: Schema.NullOr(
       Schema.Struct({ colourway: Schema.Literals(colourways), finish: Schema.Literals(finishes) }),
@@ -305,6 +356,16 @@ const Controls = Html.component({
     finish: "Brushed" as const,
     kit: "None" as const,
     setup: false,
+    library: false,
+    address: "",
+    username: "",
+    password: "",
+    query: "",
+    server: "",
+    found: [],
+    searched: false,
+    asked: "",
+    refused: "",
     undressed: null,
   }),
   update: ($, a) => {
@@ -327,9 +388,53 @@ const Controls = Html.component({
         return finish === undefined ? $.model : $.evolve({ finish });
       }
       case "Setup":
-        return $.evolve({ setup: !$.model.setup });
+        return $.evolve({ setup: !$.model.setup, library: false });
       case "SetupClosed":
-        return $.evolve({ setup: false });
+        return $.evolve({ setup: false, library: false });
+      case "Library":
+        return $.evolve({ library: !$.model.library, setup: false });
+      case "Typed":
+        return $.evolve(typedInto(a.field, a.value));
+      case "Connect": {
+        const { address, username, password } = $.model;
+        if (address.trim() === "" || username === "")
+          return $.evolve({ refused: "Fill in the address and username" });
+        return $.evolve({ refused: "", server: "", found: [], searched: false }).run(
+          ConnectLibrary.make({ url: address, username, password: Redacted.make(password) }).pipe(
+            Command.match({
+              onSuccess: (server) => Action.Connected({ server }),
+              onFailure: ({ reason }) => Action.LibraryFailed({ reason }),
+            }),
+          ),
+        );
+      }
+      case "Connected":
+        return $.evolve({ server: a.server, password: "", refused: "" });
+      case "Search":
+        if ($.model.server === "" || $.model.query.trim() === "") return $.model;
+        return $.evolve({ refused: "" }).run(
+          SearchLibrary.make({ query: $.model.query }).pipe(
+            Command.match({
+              onSuccess: (rows) => Action.Found({ rows }),
+              onFailure: ({ reason }) => Action.LibraryFailed({ reason }),
+            }),
+          ),
+        );
+      case "Found":
+        return $.evolve({ found: a.rows, searched: true });
+      case "Chosen":
+        return $.evolve({ asked: a.id, refused: "" }).run(
+          FetchSong.make({ id: a.id }).pipe(
+            Command.match({
+              onSuccess: () => Action.Fetched({ id: a.id }),
+              onFailure: ({ reason }) => Action.LibraryFailed({ reason }),
+            }),
+          ),
+        );
+      case "Fetched":
+        return $.model;
+      case "LibraryFailed":
+        return $.evolve({ refused: a.reason });
       case "Skinned":
         return $.set(dressedFor(a.skin, $.model));
       case "Kitted": {
@@ -344,8 +449,8 @@ const Controls = Html.component({
     }
   },
   subscriptions: ({ props, model }) => [
-    // Escape puts the setup panel away, from wherever the keyboard is.
-    model.setup &&
+    // Escape puts the setup or library panel away, from wherever the keyboard is.
+    (model.setup || model.library) &&
       HtmlSubscription.onDocument("keydown", ({ key }) =>
         key === "Escape" ? Action.SetupClosed() : undefined,
       ),
@@ -430,7 +535,7 @@ const Controls = Html.component({
                         label: "MP3 audio",
                         legend: "LOAD TRACK",
                         media: "Disc",
-                        accept: [".mp3", "audio/mpeg"],
+                        accept: [".mp3", ".wav", ".flac", "audio/mpeg", "audio/wav", "audio/flac"],
                         status: trackStatus(h.props.load, h.props.track),
                         accent: "currentColor",
                       },
@@ -617,7 +722,8 @@ const Controls = Html.component({
             // How the unit is dressed, kept apart from what plays: behind a key, on switches.
             h.div.class("player-setup").children(
               // While the panel is open, a press anywhere else on the page puts it away.
-              model.setup && h.div.class("player-setup-away").on("click", Action.SetupClosed()),
+              (model.setup || model.library) &&
+                h.div.class("player-setup-away").on("click", Action.SetupClosed()),
               h.span.class("player-setup-key").children(
                 PushButton(h, {
                   key: "setup",
@@ -630,6 +736,20 @@ const Controls = Html.component({
                     discloses: { panel: setupPanel, open: model.setup },
                   },
                   onEmit: { Pressed: () => Action.Setup(), Released: () => undefined },
+                }),
+              ),
+              h.span.class("player-setup-key").children(
+                PushButton(h, {
+                  key: "library",
+                  props: {
+                    label: "Music library",
+                    legend: "LIBRARY",
+                    shape: "Key",
+                    ring: "#8fe08a",
+                    lit: model.library,
+                    discloses: { panel: libraryPanel, open: model.library },
+                  },
+                  onEmit: { Pressed: () => Action.Library(), Released: () => undefined },
                 }),
               ),
               h.div
@@ -658,6 +778,100 @@ const Controls = Html.component({
                   dress(h, "Finish", "Panel finish", finishes, model.finish, (finish) =>
                     Action.Finished({ finish }),
                   ),
+                ),
+              h.div
+                .id(libraryPanel)
+                .class("player-setup-panel")
+                .attrs({
+                  role: "group",
+                  "aria-label": "Music library",
+                  hidden: model.library ? undefined : "",
+                })
+                .children(
+                  h.div.class("player-library-login").children(
+                    Entry(h, {
+                      key: "address",
+                      props: {
+                        label: "Library address",
+                        legend: "ADDRESS",
+                        value: model.address,
+                        kind: "Address",
+                        placeholder: "http://127.0.0.1:4533",
+                      },
+                      onEmit: {
+                        Changed: ({ value }) => Action.Typed({ field: "Address", value }),
+                        Submitted: () => Action.Connect(),
+                      },
+                    }),
+                    Entry(h, {
+                      key: "username",
+                      props: { label: "Library username", legend: "USER", value: model.username },
+                      onEmit: {
+                        Changed: ({ value }) => Action.Typed({ field: "Username", value }),
+                        Submitted: () => Action.Connect(),
+                      },
+                    }),
+                    Entry(h, {
+                      key: "password",
+                      props: {
+                        label: "Library password",
+                        legend: "PASSWORD",
+                        value: model.password,
+                        kind: "Secret",
+                      },
+                      onEmit: {
+                        Changed: ({ value }) => Action.Typed({ field: "Password", value }),
+                        Submitted: () => Action.Connect(),
+                      },
+                    }),
+                    h.span.class("player-library-connect").children(
+                      PushButton(h, {
+                        key: "connect",
+                        props: {
+                          label: "Connect to the library",
+                          legend: "CONNECT",
+                          shape: "Key",
+                          ring: "#8fe08a",
+                          lit: model.server !== "",
+                        },
+                        onEmit: { Pressed: () => Action.Connect(), Released: () => undefined },
+                      }),
+                    ),
+                  ),
+                  h.p
+                    .class("player-library-note")
+                    .attrs({ role: "status" })
+                    .children(
+                      model.refused === ""
+                        ? libraryNote(model.server, model.searched, model.found.length)
+                        : model.refused,
+                    ),
+                  Entry(h, {
+                    key: "search",
+                    props: {
+                      label: "Search the library",
+                      legend: "SEARCH",
+                      value: model.query,
+                      kind: "Search",
+                      placeholder: "Title, artist or album",
+                      disabled: model.server === "",
+                    },
+                    onEmit: {
+                      Changed: ({ value }) => Action.Typed({ field: "Query", value }),
+                      Submitted: () => Action.Search(),
+                    },
+                  }),
+                  TrackList(h, {
+                    key: "results",
+                    props: {
+                      label: "Search results",
+                      rows: model.found,
+                      empty: model.searched ? "No matches" : "Search to list tracks",
+                      current: model.asked,
+                      disabled: model.server === "",
+                    },
+                    onEmit: ({ id }) => Action.Chosen({ id }),
+                  }),
                 ),
               h.span.class("player-close").children(
                 PushButton(h, {
@@ -985,8 +1199,10 @@ export const showFirstLight = (
       Effect.gen(function* () {
         yield* reach("starting audio");
         // The pickers offer MP3. The demo's synthesised tracks arrive as WAV.
-        if (!/\.(mp3|wav)$/i.test(file.name))
-          return yield* Effect.fail(new TrackFailure({ message: "Choose an MP3 file" }));
+        if (!/\.(mp3|wav|flac)$/i.test(file.name))
+          return yield* Effect.fail(
+            new TrackFailure({ message: "Choose an MP3, WAV or FLAC file" }),
+          );
         status.textContent = "Decoding " + file.name;
         const audio = yield* Effect.try({
           try: () => (context ??= new AudioContext({ sampleRate: 48000 })),
@@ -1374,7 +1590,11 @@ export const showFirstLight = (
           }
         },
       },
-    ).pipe(Effect.provide(trackControlsLayer(loadOwnTrack, moveTransport, activeTrack)));
+    ).pipe(
+      Effect.provide(trackControlsLayer(loadOwnTrack, moveTransport, activeTrack)),
+      // A song from a library loads as a file the user picked would.
+      Effect.provide(libraryLayer(loadOwnTrack)),
+    );
     const controls = yield* mountControls;
     dj = yield* mountDj({
       track: (side) => (side === "A" ? activeTrack() : ScopedRef.getUnsafe(tracksB)),

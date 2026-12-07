@@ -1,0 +1,155 @@
+import { expect, it } from "@effect/vitest";
+import { Effect, Layer, Redacted } from "effect";
+import { HttpClient, HttpClientResponse } from "effect/http";
+
+import { makeLibrary, serverAddress } from "./library";
+
+// A server that answers as Navidrome does, for one user, with one album of two songs.
+const envelope = (body: object) => ({
+  "subsonic-response": {
+    status: "ok",
+    version: "1.16.1",
+    type: "navidrome",
+    serverVersion: "0.65.0",
+    openSubsonic: true,
+    ...body,
+  },
+});
+const refused = (code: number, message: string) => ({
+  "subsonic-response": {
+    status: "failed",
+    version: "1.16.1",
+    type: "navidrome",
+    serverVersion: "0.65.0",
+    openSubsonic: true,
+    error: { code, message },
+  },
+});
+const songs = [
+  {
+    id: "s1",
+    isDir: false,
+    title: "Tone 440",
+    artist: "Fixture Artist",
+    album: "Fixture Album",
+    suffix: "flac",
+    contentType: "audio/flac",
+  },
+  { id: "s2", isDir: false, title: "Untitled" },
+];
+const flac = new Uint8Array([0x66, 0x4c, 0x61, 0x43, 1, 2, 3]);
+const json = (body: object) =>
+  new Response(JSON.stringify(body), { headers: { "content-type": "application/json" } });
+
+const server = (seen: Array<URL>) =>
+  Layer.succeed(
+    HttpClient.HttpClient,
+    HttpClient.make((request, url) => {
+      seen.push(url);
+      const answer =
+        url.searchParams.get("u") !== "admin"
+          ? json(refused(40, "Wrong username or password"))
+          : url.pathname === "/rest/ping"
+            ? json(envelope({}))
+            : url.pathname === "/rest/search3"
+              ? json(envelope({ searchResult3: { song: songs } }))
+              : url.pathname === "/rest/getSong" && url.searchParams.get("id") === "s1"
+                ? json(envelope({ song: songs[0] }))
+                : url.pathname === "/rest/stream"
+                  ? new Response(flac, { headers: { "content-type": "audio/flac" } })
+                  : json(refused(70, "Song not found"));
+      return Effect.succeed(HttpClientResponse.fromWeb(request, answer));
+    }),
+  );
+
+const library = (seen: Array<URL>, loaded: Array<File>) =>
+  makeLibrary((file) => Effect.sync(() => void loaded.push(file)), server(seen));
+
+const login = (shelf: ReturnType<typeof library>, username: string) =>
+  shelf.connect({ url: "127.0.0.1:4533/", username, password: Redacted.make("fixture-password") });
+
+it("reads an address as typed, with a scheme and without a trailing slash", () => {
+  expect(serverAddress(" 127.0.0.1:4533/ ")).toBe("http://127.0.0.1:4533");
+  expect(serverAddress("https://music.example/navidrome//")).toBe(
+    "https://music.example/navidrome",
+  );
+});
+
+it.effect("connects with a salted token, never the password, and names the server", () =>
+  Effect.gen(function* () {
+    const seen: Array<URL> = [];
+    const server = yield* login(library(seen, []), "admin");
+    expect(server).toBe("navidrome 0.65.0");
+    const [ping] = seen;
+    expect(ping?.origin).toBe("http://127.0.0.1:4533");
+    expect(ping?.searchParams.get("t")).toMatch(/^[0-9a-f]{32}$/);
+    expect(ping?.searchParams.get("s")).toMatch(/^[0-9a-f]{16}$/);
+    expect(ping?.searchParams.has("p")).toBe(false);
+    expect(ping?.toString()).not.toContain("fixture-password");
+  }),
+);
+
+it.effect("says plainly when the login is refused", () =>
+  Effect.gen(function* () {
+    const failure = yield* Effect.flip(login(library([], []), "nobody"));
+    expect(failure).toEqual({ reason: "Wrong username or password" });
+  }),
+);
+
+it.effect("asks to connect before it searches", () =>
+  Effect.gen(function* () {
+    const failure = yield* Effect.flip(library([], []).search({ query: "Tone" }));
+    expect(failure).toEqual({ reason: "Connect to a library first" });
+  }),
+);
+
+it.effect("lists the songs a search finds, with artist and album where they are known", () =>
+  Effect.gen(function* () {
+    const shelf = library([], []);
+    yield* login(shelf, "admin");
+    const rows = yield* shelf.search({ query: " Tone " });
+    expect(rows).toEqual([
+      { id: "s1", title: "Tone 440", detail: "Fixture Artist · Fixture Album" },
+      { id: "s2", title: "Untitled" },
+    ]);
+  }),
+);
+
+it.effect("hands a fetched song over as a named, typed file, untranscoded", () =>
+  Effect.gen(function* () {
+    const seen: Array<URL> = [];
+    const loaded: Array<File> = [];
+    const shelf = library(seen, loaded);
+    yield* login(shelf, "admin");
+    yield* shelf.fetch({ id: "s1" });
+    expect(loaded).toHaveLength(1);
+    const [file] = loaded;
+    expect(file?.name).toBe("Fixture Artist - Tone 440.flac");
+    expect(file?.type).toBe("audio/flac");
+    const bytes = yield* Effect.promise(() => new Response(file).arrayBuffer());
+    expect(new Uint8Array(bytes)).toEqual(flac);
+    const stream = seen.find((url) => url.pathname === "/rest/stream");
+    expect(stream?.searchParams.get("format")).toBe("raw");
+  }),
+);
+
+it.effect("loads nothing for a song the server does not have", () =>
+  Effect.gen(function* () {
+    const loaded: Array<File> = [];
+    const shelf = library([], loaded);
+    yield* login(shelf, "admin");
+    const failure = yield* Effect.flip(shelf.fetch({ id: "gone" }));
+    expect(failure).toEqual({ reason: "The library has no such track" });
+    expect(loaded).toEqual([]);
+  }),
+);
+
+it.effect("forgets the last server when a new login is refused", () =>
+  Effect.gen(function* () {
+    const shelf = library([], []);
+    yield* login(shelf, "admin");
+    yield* Effect.flip(login(shelf, "nobody"));
+    const failure = yield* Effect.flip(shelf.search({ query: "Tone" }));
+    expect(failure).toEqual({ reason: "Connect to a library first" });
+  }),
+);
