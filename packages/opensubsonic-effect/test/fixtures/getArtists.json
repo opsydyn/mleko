@@ -1,0 +1,28 @@
+{
+  "subsonic-response": {
+    "status": "ok",
+    "version": "1.16.1",
+    "type": "navidrome",
+    "serverVersion": "0.65.0 (b2debbb3)",
+    "openSubsonic": true,
+    "artists": {
+      "index": [
+        {
+          "name": "F",
+          "artist": [
+            {
+              "id": "3fqn6fOUD3F7Tlqh8xKJ61",
+              "name": "Fixture Artist",
+              "albumCount": 1,
+              "musicBrainzId": "",
+              "sortName": "fixture artist",
+              "roles": ["albumartist", "artist", "maincredit"]
+            }
+          ]
+        }
+      ],
+      "lastModified": 1796632935000,
+      "ignoredArticles": "The El La Los Las Le Les Os As O A"
+    }
+  }
+}

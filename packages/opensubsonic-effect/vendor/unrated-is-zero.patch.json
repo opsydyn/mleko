@@ -1,0 +1,6 @@
+[
+  { "op": "replace", "path": "/components/schemas/AlbumID3/properties/userRating/minimum", "value": 0 },
+  { "op": "replace", "path": "/components/schemas/Child/properties/userRating/minimum", "value": 0 },
+  { "op": "replace", "path": "/components/schemas/Artist/properties/userRating/minimum", "value": 0 },
+  { "op": "replace", "path": "/components/schemas/Directory/properties/userRating/minimum", "value": 0 }
+]

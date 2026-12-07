@@ -1,0 +1,19 @@
+# A Navidrome to test the client against. It listens on this machine only, serves the
+# generated tones in ./music, and keeps nothing: its database is in the container.
+#
+#   bun run navidrome:up     generate the tones, start the server, wait until it has scanned
+#   bun run navidrome:down   stop it and discard its database
+#
+# The account below exists only in this container. It is not a secret.
+services:
+  navidrome:
+    image: deluan/navidrome:0.65.0@sha256:9e53a54af883627d7c4ca54a7a11c804e4b89844544eb715656fa93badce0ce4
+    ports:
+      - "127.0.0.1:4533:4533"
+    environment:
+      ND_DEVAUTOCREATEADMINPASSWORD: fixture-password
+      ND_SCANNER_SCHEDULE: "0"
+      ND_ENABLEINSIGHTSCOLLECTOR: "false"
+      ND_LOGLEVEL: info
+    volumes:
+      - ./music:/music:ro

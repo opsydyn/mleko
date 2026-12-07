@@ -77,7 +77,7 @@ export const Deck = Html.component({
     position,
     mix,
     transport: {
-      owner: transport,
+      provider: transport,
       onChange: (value) => Message.TransportChanged({ running: value === "Run" }),
     },
   },

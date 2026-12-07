@@ -6,7 +6,12 @@ import { defineConfig } from "oxlint";
 export default defineConfig({
   plugins: ["typescript"],
   jsPlugins: [...recommended.jsPlugins],
-  ignorePatterns: ["**/dist/**", "**/node_modules/**", "**/.astro/**"],
+  ignorePatterns: [
+    "**/dist/**",
+    "**/node_modules/**",
+    "**/.astro/**",
+    "packages/opensubsonic-effect/src/generated/**",
+  ],
   rules: {
     ...recommended.rules,
     ...effectUiStrictRules,

@@ -3,6 +3,8 @@
   "ignorePatterns": [
     "**/dist/**",
     "**/.astro/**",
-    "vendor/**"
+    "vendor/**",
+    "packages/opensubsonic-effect/vendor/**",
+    "packages/opensubsonic-effect/src/generated/**"
   ]
 }

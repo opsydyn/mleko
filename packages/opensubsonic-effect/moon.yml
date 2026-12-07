@@ -1,0 +1,9 @@
+tags: ["vitest"]
+
+tasks:
+  # The generated files are committed, so a change to the specification, a patch or the
+  # generator that was not followed by `bun run generate` is caught here.
+  generated:
+    description: src/generated is what the generator produces from the vendored specification
+    script: ./generate.sh --check
+    inputs: ["vendor/**/*", "src/generated/**/*", "generate.sh"]

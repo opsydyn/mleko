@@ -28,6 +28,7 @@
   ],
   "ignorePatterns": [
     "packages/effect-knobs/fixture/**",
+    "packages/opensubsonic-effect/src/generated/httpapi.ts",
     "verification/classic/*/*.spec.ts",
     "verification/classic/tiling-outlines/*.spec.js",
     "verification/classic/orb-first-draw/orb.spec.js",
@@ -50,6 +51,9 @@
   "rules": {
     "duplicate-exports": "off"
   },
+  "ignoreExports": [
+    { "file": "packages/opensubsonic-effect/src/generated/httpclient.ts", "exports": ["*"] }
+  ],
   "ignoreDependencies": [
     "mutant-cafe",
     "@alchemy.run/frontend-frameworks",

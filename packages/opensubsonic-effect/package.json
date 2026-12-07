@@ -1,0 +1,20 @@
+{
+  "name": "@opsydyn/opensubsonic-effect",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "generate": "./generate.sh",
+    "generate:check": "./generate.sh --check",
+    "navidrome:up": "./navidrome/up.sh",
+    "navidrome:down": "docker compose -f navidrome/compose.yaml down",
+    "test:navidrome": "./navidrome/test.sh"
+  },
+  "devDependencies": {
+    "@effect/openapi-generator": "4.2.1",
+    "@effect/platform-node": "4.2.1"
+  },
+  "peerDependencies": {
+    "effect": "4.2.1"
+  }
+}

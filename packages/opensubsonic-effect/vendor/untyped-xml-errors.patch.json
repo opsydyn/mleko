@@ -1,0 +1,5 @@
+[
+  { "op": "remove", "path": "/components/responses/BinaryResponse/content/text~1xml" },
+  { "op": "remove", "path": "/paths/~1rest~1hls.m3u8/get/responses/200/content/text~1xml" },
+  { "op": "remove", "path": "/paths/~1rest~1hls.m3u8/post/responses/200/content/text~1xml" }
+]

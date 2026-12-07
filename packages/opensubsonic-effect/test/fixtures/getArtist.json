@@ -1,0 +1,44 @@
+{
+  "subsonic-response": {
+    "status": "ok",
+    "version": "1.16.1",
+    "type": "navidrome",
+    "serverVersion": "0.65.0 (b2debbb3)",
+    "openSubsonic": true,
+    "artist": {
+      "id": "3fqn6fOUD3F7Tlqh8xKJ61",
+      "name": "Fixture Artist",
+      "albumCount": 1,
+      "musicBrainzId": "",
+      "sortName": "fixture artist",
+      "roles": ["maincredit", "albumartist", "artist"],
+      "album": [
+        {
+          "id": "4lR3aO3phXMJoXhEdIJeff",
+          "name": "Fixture Album",
+          "artist": "Fixture Artist",
+          "artistId": "3fqn6fOUD3F7Tlqh8xKJ61",
+          "songCount": 2,
+          "duration": 10,
+          "created": "2026-12-07T08:42:15.24856157Z",
+          "year": 2026,
+          "userRating": 0,
+          "genres": [],
+          "musicBrainzId": "",
+          "isCompilation": false,
+          "sortName": "fixture album",
+          "discTitles": [],
+          "originalReleaseDate": {},
+          "releaseDate": {},
+          "releaseTypes": [],
+          "recordLabels": [],
+          "moods": [],
+          "artists": [{ "id": "3fqn6fOUD3F7Tlqh8xKJ61", "name": "Fixture Artist" }],
+          "displayArtist": "Fixture Artist",
+          "explicitStatus": "",
+          "version": ""
+        }
+      ]
+    }
+  }
+}

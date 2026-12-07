@@ -10,13 +10,13 @@
     "@opsydyn/effect-knobs": "file:./vendor/effect-knobs.tgz",
     "@pleat/core": "file:./vendor/pleat-core.tgz",
     "@pleat/ui": "file:./vendor/pleat-ui.tgz",
-    "effect": "4.2.0"
+    "effect": "4.2.1"
   },
   "devDependencies": {
     "typescript": "7.0.2",
     "vite": "8.3.8"
   },
   "overrides": {
-    "@effect/ui": "npm:effect@4.2.0"
+    "@effect/ui": "npm:effect@4.2.1"
   }
 }
