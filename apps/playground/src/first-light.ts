@@ -1467,6 +1467,9 @@ export const showFirstLight = (
         }),
       );
     }
+    // The page opens on the theme's own preset, which is calm with no music playing. The
+    // harness that measures the picture keeps the built-in one it measures against.
+    if (!query.has("probe")) yield* Effect.promise(() => loadPreset(houseFile(skin), "A", skin));
     status.textContent = "Ready";
     if (query.get("clock") !== "manual") session.resume();
     // The Play key lights from the first frame the picture runs.

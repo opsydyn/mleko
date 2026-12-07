@@ -26,7 +26,7 @@ import {
 } from "./dj-demo";
 import type { PresetLoad } from "./preset-load";
 import type { TrackLoad } from "./track-load";
-import afterglow from "./demo/afterglow.milk?raw";
+import firstLight from "../../../verification/fixtures/first-light.milk?raw";
 
 // Looking at the mix does not take the decks from the demo.
 const watching = new Set<DjAction["_tag"]>([
@@ -588,11 +588,11 @@ export const mountDj = (api: {
       yield* Effect.sleep(Duration.millis(50));
       for (const side of ["A", "B"] as const)
         if (!demoLoaded(side)) api.loadTrack(side, demoFile(side));
-      // Deck A plays the theme's own preset, deck B the demo's.
+      // Deck A plays the theme's own preset, deck B the livelier First Light against it.
       yield* Effect.promise(() =>
         Promise.all([
           api.loadHousePreset(),
-          api.loadPreset("B", new File([afterglow], "Afterglow.milk")),
+          api.loadPreset("B", new File([firstLight], "First Light.milk")),
         ]),
       );
       // A deck whose load fails stops the demo with its own reason. One that stays on

@@ -13,7 +13,8 @@ it("imports the Mleko preset with its orange dot and flare drawn as shapes", () 
   if (mleko.kind !== "graph" || plain.kind !== "graph") throw new Error("expected a graph");
   // Each shape draws its fill and its outline.
   expect(mleko.scene.stages.length - plain.scene.stages.length).toBe(4);
-  expect(importMilk(housePresets.Standard.text).kind).toBe("stereo");
+  // The standard theme's is drawn by its own shapes, waves and composite shader too.
+  expect(importMilk(housePresets.Standard.text).kind).toBe("graph");
 });
 
 it("hands each theme's own preset over as a .milk file", async () => {

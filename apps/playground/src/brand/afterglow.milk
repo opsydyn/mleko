@@ -1,0 +1,320 @@
+MILKDROP_PRESET_VERSION=201
+PSVERSION_WARP=0
+PSVERSION_COMP=4
+[preset00]
+fRating=5.000
+fGammaAdj=1.000
+fDecay=0.964
+fVideoEchoZoom=1.000
+fVideoEchoAlpha=0.000
+nVideoEchoOrientation=0
+nWaveMode=6
+bAdditiveWaves=1
+bWaveDots=0
+bWaveThick=0
+bModWaveAlphaByVolume=0
+bMaximizeWaveColor=0
+bTexWrap=0
+bDarkenCenter=0
+bRedBlueStereo=0
+bBrighten=0
+bDarken=0
+bSolarize=0
+bInvert=0
+fWaveAlpha=0.000
+fWaveScale=1.000
+fWaveSmoothing=0.750
+fWaveParam=0.000
+fWaveR=1.000
+fWaveG=0.500
+fWaveB=0.200
+fWaveX=0.500
+fWaveY=0.500
+fWarpScale=1.000
+fWarpAnimSpeed=0.220
+fWarpRotSpeed=0.050
+fZoomExponent=1.000
+fShader=0.000
+zoom=1.006
+rot=0.000
+cx=0.500
+cy=0.500
+dx=0.000
+dy=0.000
+warp=0.085
+sx=1.000
+sy=1.000
+ob_size=0.000
+ob_r=0.0
+ob_g=0.0
+ob_b=0.0
+ob_a=0.0
+ib_size=0.000
+ib_r=0.0
+ib_g=0.0
+ib_b=0.0
+ib_a=0.0
+mv_x=0.000
+mv_y=0.000
+mv_dx=0.000
+mv_dy=0.000
+mv_l=0.000
+mv_r=0.000
+mv_g=0.000
+mv_b=0.000
+mv_a=0.000
+per_frame_init_1=eb=0.0;em=0.0;et=0.0;peak=0.0;
+per_frame_1=eb=0.87*eb+0.13*min(2.0,max(0.0,bass_att));
+per_frame_2=em=0.89*em+0.11*min(2.0,max(0.0,mid_att));
+per_frame_3=et=0.82*et+0.18*min(2.0,max(0.0,treb_att));
+per_frame_4=peak=0.84*peak+0.16*min(2.0,max(0.0,(bass-bass_att)*3.0));
+per_frame_5=q1=min(1.8,max(0.0,eb));
+per_frame_6=q2=min(1.8,max(0.0,em));
+per_frame_7=q3=min(1.8,max(0.0,et));
+per_frame_8=q4=min(1.6,max(0.0,peak));
+per_frame_9=q5=0.5+0.5*sin(time*0.065);
+per_frame_10=zoom=1.006+0.0018*q1+0.0008*sin(time*0.43);
+per_frame_11=rot=0.0015*sin(time*0.12);
+per_frame_12=warp=0.07+0.035*q2;
+per_frame_13=decay=0.963+0.012*min(1.0,q2);
+per_pixel_1=dx=dx+0.0008*sin(25.0*y+time*0.22)*q2;
+per_pixel_2=dy=dy+0.0008*cos(19.0*x-time*0.18)*q1;
+shapecode_0_enabled=1
+shapecode_0_sides=100
+shapecode_0_additive=1
+shapecode_0_thickOutline=0
+shapecode_0_textured=0
+shapecode_0_num_inst=8
+shapecode_0_x=0.5
+shapecode_0_y=0.588
+shapecode_0_rad=0.14
+shapecode_0_ang=0
+shapecode_0_r=1
+shapecode_0_g=0.61
+shapecode_0_b=0.16
+shapecode_0_a=0
+shapecode_0_r2=1
+shapecode_0_g2=0.24
+shapecode_0_b2=0.08
+shapecode_0_a2=0
+shapecode_0_border_r=1
+shapecode_0_border_g=0.56
+shapecode_0_border_b=0.24
+shapecode_0_border_a=0.1
+shapecode_0_tex_ang=0
+shapecode_0_tex_zoom=1
+shape_0_per_frame1=x=0.5;y=0.588;
+shape_0_per_frame2=rad=0.149+0.022*instance+0.006*q1;
+shape_0_per_frame3=a=0;a2=0;
+shape_0_per_frame4=border_a=0.18/(1.0+0.45*instance)+0.03*q4;
+shape_0_per_frame5=border_r=1.0;border_g=0.45+0.04*instance;border_b=0.14+0.03*instance;
+shapecode_1_enabled=1
+shapecode_1_sides=4
+shapecode_1_additive=1
+shapecode_1_thickOutline=0
+shapecode_1_textured=0
+shapecode_1_num_inst=36
+shapecode_1_x=0.5
+shapecode_1_y=0.5
+shapecode_1_rad=0.004
+shapecode_1_ang=0.785
+shapecode_1_r=0.85
+shapecode_1_g=0.76
+shapecode_1_b=1
+shapecode_1_a=0.4
+shapecode_1_r2=0.2
+shapecode_1_g2=0.85
+shapecode_1_b2=1
+shapecode_1_a2=0
+shapecode_1_border_r=0.6
+shapecode_1_border_g=1
+shapecode_1_border_b=1
+shapecode_1_border_a=0
+shapecode_1_tex_ang=0
+shapecode_1_tex_zoom=1
+shape_1_per_frame1=x=0.5+0.48*sin(instance*8.37+0.08*sin(time*0.12));
+shape_1_per_frame2=y=0.55+0.42*cos(instance*13.17+time*0.018);
+shape_1_per_frame3=rad=0.0018+0.0028*max(0.0,sin(instance*2.3+time*0.72));
+shape_1_per_frame4=a=(0.04+0.16*q3)*max(0.0,sin(instance*5.13+time*0.81));a2=0;
+shape_1_per_frame5=r=0.55+0.45*sin(instance*0.91)*sin(instance*0.91);
+shape_1_per_frame6=g=0.65+0.35*cos(instance*1.17)*cos(instance*1.17);
+shape_1_per_frame7=b=1.0;
+shapecode_2_enabled=1
+shapecode_2_sides=4
+shapecode_2_additive=1
+shapecode_2_thickOutline=0
+shapecode_2_textured=0
+shapecode_2_num_inst=18
+shapecode_2_x=0.5
+shapecode_2_y=0.6
+shapecode_2_rad=0.009
+shapecode_2_ang=0.785
+shapecode_2_r=0.25
+shapecode_2_g=0.85
+shapecode_2_b=1
+shapecode_2_a=0.15
+shapecode_2_r2=0.8
+shapecode_2_g2=0.15
+shapecode_2_b2=1
+shapecode_2_a2=0
+shapecode_2_border_r=0.2
+shapecode_2_border_g=0.85
+shapecode_2_border_b=1
+shapecode_2_border_a=0.1
+shapecode_2_tex_ang=0
+shapecode_2_tex_zoom=1
+shape_2_per_frame1=th=instance*6.283185/18.0+time*0.085;
+shape_2_per_frame2=x=0.5+(0.24+0.015*q1)*cos(th);
+shape_2_per_frame3=y=0.588+(0.20+0.012*q1)*sin(th);
+shape_2_per_frame4=rad=0.004+0.006*q4;
+shape_2_per_frame5=ang=th+0.785;
+shape_2_per_frame6=a=0.035+0.07*q3;a2=0;
+shape_2_per_frame7=border_a=0.07+0.07*q3;
+shapecode_3_enabled=1
+shapecode_3_sides=100
+shapecode_3_additive=1
+shapecode_3_thickOutline=0
+shapecode_3_textured=0
+shapecode_3_num_inst=1
+shapecode_3_x=0.5
+shapecode_3_y=0.588
+shapecode_3_rad=0.135
+shapecode_3_ang=0
+shapecode_3_r=1
+shapecode_3_g=0.58
+shapecode_3_b=0.19
+shapecode_3_a=0.18
+shapecode_3_r2=1
+shapecode_3_g2=0.22
+shapecode_3_b2=0.06
+shapecode_3_a2=0.08
+shapecode_3_border_r=1
+shapecode_3_border_g=0.76
+shapecode_3_border_b=0.35
+shapecode_3_border_a=0.12
+shapecode_3_tex_ang=0
+shapecode_3_tex_zoom=1
+shape_3_per_frame1=x=0.5;y=0.588;rad=0.132+0.008*q1;
+shape_3_per_frame2=a=0.13+0.06*q4;a2=0.04;
+shape_3_per_frame3=border_a=0.12+0.04*q3;
+wavecode_0_enabled=1
+wavecode_0_samples=512
+wavecode_0_sep=0
+wavecode_0_bSpectrum=0
+wavecode_0_bUseDots=0
+wavecode_0_bDrawThick=0
+wavecode_0_bAdditive=1
+wavecode_0_scaling=1
+wavecode_0_smoothing=0.78
+wavecode_0_r=1
+wavecode_0_g=0.68
+wavecode_0_b=0.35
+wavecode_0_a=0.65
+wave_0_per_point1=x=sample;
+wave_0_per_point2=y=0.397+0.004*sin(sample*63.0+time*0.43)+0.009*value1*q2;
+wave_0_per_point3=r=1.0;g=0.38+0.30*sample;b=0.25+0.35*sample;
+wave_0_per_point4=a=0.17+0.24*q2;
+wavecode_1_enabled=1
+wavecode_1_samples=512
+wavecode_1_sep=0
+wavecode_1_bSpectrum=0
+wavecode_1_bUseDots=0
+wavecode_1_bDrawThick=0
+wavecode_1_bAdditive=1
+wavecode_1_scaling=1
+wavecode_1_smoothing=0.82
+wavecode_1_r=1
+wavecode_1_g=0.27
+wavecode_1_b=0.71
+wavecode_1_a=0.55
+wave_1_per_point1=th=sample*6.283185;
+wave_1_per_point2=rr=0.151+0.013*q1+0.010*value1;
+wave_1_per_point3=x=0.5+rr*cos(th);y=0.588+rr*sin(th);
+wave_1_per_point4=r=0.92;g=0.32+0.38*sin(th)*sin(th);b=0.39+0.31*cos(th)*cos(th);
+wave_1_per_point5=a=0.16+0.21*q2;
+wavecode_2_enabled=1
+wavecode_2_samples=512
+wavecode_2_sep=0
+wavecode_2_bSpectrum=0
+wavecode_2_bUseDots=0
+wavecode_2_bDrawThick=0
+wavecode_2_bAdditive=1
+wavecode_2_scaling=1
+wavecode_2_smoothing=0.88
+wavecode_2_r=0.3
+wavecode_2_g=0.98
+wavecode_2_b=1
+wavecode_2_a=0.36
+wave_2_per_point1=x=0.04+0.92*sample;
+wave_2_per_point2=y=0.57+0.12*sin(sample*6.283185+time*0.19)+0.045*sin(sample*19.0-time*0.24)+0.020*value1*q2;
+wave_2_per_point3=r=0.21+0.33*sin(sample*6.28)*sin(sample*6.28);g=0.85;b=1.0;
+wave_2_per_point4=a=0.065+0.18*q3;
+wavecode_3_enabled=1
+wavecode_3_samples=512
+wavecode_3_sep=0
+wavecode_3_bSpectrum=0
+wavecode_3_bUseDots=0
+wavecode_3_bDrawThick=0
+wavecode_3_bAdditive=1
+wavecode_3_scaling=1
+wavecode_3_smoothing=0.83
+wavecode_3_r=1
+wavecode_3_g=0.23
+wavecode_3_b=0.64
+wavecode_3_a=0.3
+wave_3_per_point1=x=0.04+0.92*sample;
+wave_3_per_point2=y=0.57-0.13*sin(sample*6.283185-time*0.17)+0.025*cos(sample*15.0+time*0.32)+0.017*value2*q1;
+wave_3_per_point3=r=1.0;g=0.23+0.18*sample;b=0.58+0.25*sample;
+wave_3_per_point4=a=0.035+0.12*q4;
+comp_1=`shader_body
+comp_2=`{
+comp_3=`    // First light: bruised indigo to warm Balearic gold.
+comp_4=`    float2 p = uv;
+comp_5=`    float3 top = float3(0.015, 0.014, 0.073);
+comp_6=`    float3 violet = float3(0.240, 0.052, 0.285);
+comp_7=`    float3 coral = float3(0.830, 0.188, 0.255);
+comp_8=`    float3 honey = float3(1.000, 0.550, 0.255);
+comp_9=`    float3 sky = lerp(top, violet, smoothstep(0.04, 0.39, p.y));
+comp_10=`    sky = lerp(sky, coral, smoothstep(0.34, 0.57, p.y));
+comp_11=`    sky = lerp(sky, honey, 0.72*smoothstep(0.48, 0.607, p.y));
+comp_12=`    float seaMask = smoothstep(0.596, 0.613, p.y);
+comp_13=`    float3 sea = lerp(float3(0.068,0.030,0.132), float3(0.013,0.016,0.067), smoothstep(0.60,1.00,p.y));
+comp_14=`    float3 bg = lerp(sky, sea, seaMask);
+comp_15=`
+comp_16=`    // Solar disc: low, warm, subtly striped like 1990s rave artwork.
+comp_17=`    float aspectRatio = texsize.x/max(texsize.y,1.0);
+comp_18=`    float2 sunP = float2((p.x-0.5)*aspectRatio, p.y-0.412);
+comp_19=`    float sr = length(sunP);
+comp_20=`    float halo = exp(-sr*11.0);
+comp_21=`    float disk = 1.0-smoothstep(0.137,0.145,sr);
+comp_22=`    float bands = step(0.62, frac((p.y-0.427)*80.0));
+comp_23=`    float stripes = smoothstep(0.455,0.548,p.y)*bands;
+comp_24=`    disk *= (1.0-0.42*stripes);
+comp_25=`    float3 sunColor = lerp(float3(1.0,0.80,0.42),float3(1.0,0.38,0.20),smoothstep(0.33,0.58,p.y));
+comp_26=`    bg += halo*float3(0.42,0.120,0.105)*(0.53+0.10*q2);
+comp_27=`    bg = lerp(bg, sunColor*(0.83+0.10*q1), disk*0.94*(1.0-seaMask));
+comp_28=`
+comp_29=`    // Sea glitter: broken golden reflections, shifting in a slow groove.
+comp_30=`    float waterY = max(0.0,p.y-0.60);
+comp_31=`    float reflectionWidth = 0.020+0.33*waterY;
+comp_32=`    float shimmer = exp(-abs(p.x-0.5)/reflectionWidth);
+comp_33=`    float micro = sin(p.y*218.0+sin(p.x*45.0)*7.0+time*1.25);
+comp_34=`    float glint = pow(saturate(0.50+0.50*micro),10.0);
+comp_35=`    bg += seaMask*shimmer*glint*float3(0.63,0.28,0.17)*(0.27+0.11*q1);
+comp_36=`
+comp_37=`    // Crossing laser fan; sound informs brightness, time shapes the drift.
+comp_38=`    float above = max(0.0,0.60-p.y);
+comp_39=`    float gate = smoothstep(0.02,0.24,above)*(1.0-seaMask);
+comp_40=`    float beamA = 1.0-smoothstep(0.0014,0.0080,abs(p.x-(0.50+above*(0.68+0.17*sin(time*0.23)))));
+comp_41=`    float beamB = 1.0-smoothstep(0.0014,0.0090,abs(p.x-(0.50-above*(0.63+0.12*sin(time*0.19+1.7)))));
+comp_42=`    float beamC = 1.0-smoothstep(0.0011,0.0060,abs(p.x-(0.50+above*(0.12+0.32*sin(time*0.13)))));
+comp_43=`    float3 lasers = (float3(0.065,0.80,0.94)*beamA + float3(0.72,0.12,0.87)*beamB + float3(1.00,0.25,0.54)*beamC);
+comp_44=`    lasers *= gate*(0.20+0.10*q3+0.11*q4);
+comp_45=`
+comp_46=`    // Fine soft light from MilkDrop's own reactive shapes and waves.
+comp_47=`    float3 live = GetMain(uv);
+comp_48=`    float3 bloom = GetBlur1(uv);
+comp_49=`    float3 color = bg*0.82 + live*0.75 + bloom*0.21 + lasers;
+comp_50=`    float vignette = 1.0-0.25*smoothstep(0.22,0.70,length((p-0.5)*float2(1.05,0.80)));
+comp_51=`    ret = pow(saturate(color*vignette),float3(0.94,0.94,0.94));
+comp_52=`}

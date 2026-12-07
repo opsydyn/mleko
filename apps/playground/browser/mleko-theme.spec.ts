@@ -26,7 +26,7 @@ test("the wordmark switches the Mleko theme, which dresses the Player and lasts 
   await expect(colourway).toHaveAttribute("aria-valuetext", "Graphite");
 
   const nowPlaying = page.locator("#now-playing");
-  await expect(nowPlaying).toContainText("First Light");
+  await expect(nowPlaying).toContainText("Afterglow.milk");
 
   await theme.click();
   await expect(main).toHaveAttribute("data-skin", "Mleko");
@@ -65,7 +65,7 @@ test("the wordmark switches the Mleko theme, which dresses the Player and lasts 
   await expect(main).toHaveAttribute("data-skin", "Standard");
   await expect(colourway).toHaveAttribute("aria-valuetext", "Graphite");
   await expect(finish).toHaveAttribute("aria-valuetext", "Brushed");
-  await expect(nowPlaying).toContainText("First Light");
+  await expect(nowPlaying).toContainText("Afterglow.milk");
   await page.reload();
   await expect(main).toHaveAttribute("data-skin", "Standard");
 });
@@ -96,7 +96,7 @@ test("with the theme on, the demo plays the Mleko preset on deck A", async ({ pa
   await expect(demo).toHaveAttribute("data-demo", "running", { timeout: 20_000 });
   const desk = page.locator("#dj-desk");
   await expect(desk.getByTitle("Mleko.milk")).toBeVisible();
-  await expect(desk.getByTitle("Afterglow.milk")).toBeVisible();
+  await expect(desk.getByTitle("First Light.milk")).toBeVisible();
 });
 
 test("with the theme on, a case keeps the cream panel and wears the brand's colours", async ({

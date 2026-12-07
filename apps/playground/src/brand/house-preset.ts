@@ -1,10 +1,13 @@
-import firstLight from "../../../../verification/fixtures/first-light.milk?raw";
+import afterglow from "./afterglow.milk?raw";
 import mleko from "./mleko.milk?raw";
 import type { Skin } from "./brand";
 
-/** The preset each theme opens deck A on, and that the demo plays there. */
+/**
+ * The preset each theme opens deck A on, and that the demo plays there. Both are slow and
+ * warm, so a page that opens with no music playing is calm to look at.
+ */
 export const housePresets = {
-  Standard: { name: "First Light.milk", text: firstLight },
+  Standard: { name: "Afterglow.milk", text: afterglow },
   Mleko: { name: "Mleko.milk", text: mleko },
 } as const satisfies Record<Skin, { readonly name: string; readonly text: string }>;
 
