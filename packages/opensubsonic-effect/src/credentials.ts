@@ -1,4 +1,6 @@
-import { Data, Redacted } from "effect";
+import { Data, Effect, Redacted } from "effect";
+
+import { md5 } from "./md5.ts";
 
 /**
  * The three ways the protocol lets a client say who it is. A server that advertises
@@ -8,7 +10,7 @@ import { Data, Redacted } from "effect";
 export type Credentials = Data.TaggedEnum<{
   /** A key the server issued. The protocol forbids sending a username with it. */
   ApiKey: { readonly apiKey: Redacted.Redacted };
-  /** `token` is the hex MD5 of the password followed by `salt`. The caller computes it. */
+  /** `token` is the hex MD5 of the password followed by `salt`. `saltedToken` makes one. */
   Token: {
     readonly username: string;
     readonly token: Redacted.Redacted;
@@ -20,8 +22,38 @@ export type Credentials = Data.TaggedEnum<{
 
 export const Credentials = Data.taggedEnum<Credentials>();
 
-const hex = (text: string) =>
-  Array.from(new TextEncoder().encode(text), (byte) => byte.toString(16).padStart(2, "0")).join("");
+const hexBytes = (bytes: Uint8Array) =>
+  Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+
+const hex = (text: string) => hexBytes(new TextEncoder().encode(text));
+
+/** Token credentials for `password` with the salt given, which the protocol wants random. */
+export const tokenWithSalt = (
+  username: string,
+  password: Redacted.Redacted,
+  salt: Redacted.Redacted,
+): Credentials =>
+  Credentials.Token({
+    username,
+    salt,
+    token: Redacted.make(
+      md5(new TextEncoder().encode(Redacted.value(password) + Redacted.value(salt))),
+    ),
+  });
+
+/**
+ * Token credentials for `password` with a fresh random salt of 16 hexadecimal digits, so
+ * the password itself is never sent. A token and its salt still let whoever sees them log
+ * in as the user, so they are as secret as the password.
+ */
+export const saltedToken = (username: string, password: Redacted.Redacted) =>
+  Effect.sync(() =>
+    tokenWithSalt(
+      username,
+      password,
+      Redacted.make(hexBytes(crypto.getRandomValues(new Uint8Array(8)))),
+    ),
+  );
 
 /**
  * The query parameters that carry the credentials. The secret ones stay `Redacted`: the
