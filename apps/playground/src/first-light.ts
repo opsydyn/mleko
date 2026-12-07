@@ -36,6 +36,7 @@ import {
   type DjMixer,
   TrackFailure,
   type Track,
+  type TrackTags,
   lowBand,
   openLineIn,
   type LineIn,
@@ -1195,6 +1196,8 @@ export const showFirstLight = (
       side: "A" | "B",
       reach: (stage: LoadStage) => Effect.Effect<void>,
       ready: () => void,
+      // What is known of the track already, such as from the library it came from.
+      given?: TrackTags,
     ) =>
       Effect.gen(function* () {
         yield* reach("starting audio");
@@ -1218,8 +1221,9 @@ export const showFirstLight = (
         });
         const bus = yield* mixerEffect;
         yield* reach("decoding");
-        // The demo's own tracks are tagged here. Any other file is read for its tags.
-        const tags = demoTags(file.name) ?? (yield* tagsOf(file));
+        // The demo's own tracks are tagged here, and a library's by what it says of them.
+        // Any other file is read for its tags.
+        const tags = given ?? demoTags(file.name) ?? (yield* tagsOf(file));
         let shown: ShownTags = {};
         const bytes = yield* Effect.tryPromise({
           try: () => file.arrayBuffer(),
@@ -1302,7 +1306,7 @@ export const showFirstLight = (
     const ports = presetLoads((side) => {
       if (side === "A" && !closed) controls.setProps(readings());
     });
-    const loadAudio = (file: File, side: "A" | "B" = "A") =>
+    const loadAudio = (file: File, side: "A" | "B" = "A", given?: TrackTags) =>
       Effect.suspend(() => {
         const turn = ++loadTurns[side];
         const mark = (load: TrackLoad) => {
@@ -1313,7 +1317,13 @@ export const showFirstLight = (
         };
         const reach = (stage: LoadStage) =>
           Effect.sync(() => mark(TrackLoad.Loading({ name: file.name, stage })));
-        return loadSteps(file, side, reach, () => mark(TrackLoad.Ready({ name: file.name }))).pipe(
+        return loadSteps(
+          file,
+          side,
+          reach,
+          () => mark(TrackLoad.Ready({ name: file.name })),
+          given,
+        ).pipe(
           Effect.catch((error) =>
             Effect.sync(() => {
               mark(TrackLoad.Failed({ name: file.name, reason: error.message }));
@@ -1412,10 +1422,10 @@ export const showFirstLight = (
       );
     // A track chosen in the Player takes deck A from a running demo. The demo's own
     // tracks arrive this way too, while it is still loading, and take nothing.
-    const loadOwnTrack = (file: File) =>
+    const loadOwnTrack = (file: File, given?: TrackTags) =>
       Effect.gen(function* () {
         dj?.takeOver();
-        return yield* loadAudio(file);
+        return yield* loadAudio(file, "A", given);
       });
     const moveTransport = (action: typeof transportActions.Type) =>
       Effect.gen(function* () {

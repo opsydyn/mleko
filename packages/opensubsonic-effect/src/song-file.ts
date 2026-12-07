@@ -1,6 +1,7 @@
 import { Effect, Stream } from "effect";
 
 import type { connect } from "./client.ts";
+import type { Child } from "./generated/httpclient.ts";
 import { unwrap } from "./envelope.ts";
 
 /** A client for one server, as `connect` makes it. */
@@ -25,9 +26,17 @@ const fileName = (song: {
  * `stream` instead.
  */
 export const songFile = (client: Client) => (id: string) =>
+  Effect.flatMap(client.api.getSong({ params: { id } }), unwrap).pipe(
+    Effect.flatMap(({ song }) => songFileOf(client)(song)),
+  );
+
+/**
+ * As `songFile`, for a song whose details are already in hand, such as from `getSong` or
+ * a search: its file is fetched without asking for them again.
+ */
+export const songFileOf = (client: Client) => (song: Child) =>
   Effect.gen(function* () {
-    const { song } = yield* Effect.flatMap(client.api.getSong({ params: { id } }), unwrap);
-    const media = yield* client.stream({ id, format: "raw" });
+    const media = yield* client.stream({ id: song.id, format: "raw" });
     const chunks = yield* Stream.runCollect(media.bytes);
     // A chunk may sit over shared memory, which a File will not take, so each is copied.
     return new File(

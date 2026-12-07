@@ -2,6 +2,8 @@ import { expect, it } from "@effect/vitest";
 import { Effect, Layer, Redacted } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
 
+import type { TrackTags } from "@widmo/audio";
+
 import { makeLibrary, serverAddress } from "./library";
 
 // A server that answers as Navidrome does, for one user, with one album of two songs.
@@ -34,12 +36,21 @@ const songs = [
     album: "Fixture Album",
     suffix: "flac",
     contentType: "audio/flac",
+    genre: "Test",
+    year: 2026,
+    coverArt: "al-1",
   },
   { id: "s2", isDir: false, title: "Untitled" },
+  // A song whose cover the server lists but cannot send.
+  { id: "s3", isDir: false, title: "Lost Sleeve", suffix: "flac", coverArt: "al-gone" },
 ];
+const cover = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 9, 9]);
 const flac = new Uint8Array([0x66, 0x4c, 0x61, 0x43, 1, 2, 3]);
 const json = (body: object) =>
   new Response(JSON.stringify(body), { headers: { "content-type": "application/json" } });
+
+const songOf = (url: URL) =>
+  songs.find((song) => song.id !== "s2" && song.id === url.searchParams.get("id"));
 
 const server = (seen: Array<URL>) =>
   Layer.succeed(
@@ -53,17 +64,30 @@ const server = (seen: Array<URL>) =>
             ? json(envelope({}))
             : url.pathname === "/rest/search3"
               ? json(envelope({ searchResult3: { song: songs } }))
-              : url.pathname === "/rest/getSong" && url.searchParams.get("id") === "s1"
-                ? json(envelope({ song: songs[0] }))
+              : url.pathname === "/rest/getSong" && songOf(url) !== undefined
+                ? json(envelope({ song: songOf(url) }))
                 : url.pathname === "/rest/stream"
                   ? new Response(flac, { headers: { "content-type": "audio/flac" } })
-                  : json(refused(70, "Song not found"));
+                  : url.pathname === "/rest/getCoverArt" && url.searchParams.get("id") === "al-1"
+                    ? new Response(cover, { headers: { "content-type": "image/jpeg" } })
+                    : json(refused(70, "Not found"));
       return Effect.succeed(HttpClientResponse.fromWeb(request, answer));
     }),
   );
 
-const library = (seen: Array<URL>, loaded: Array<File>) =>
-  makeLibrary((file) => Effect.sync(() => void loaded.push(file)), server(seen));
+const library = (
+  seen: Array<URL>,
+  loaded: Array<File>,
+  tagged: Array<TrackTags | undefined> = [],
+) =>
+  makeLibrary(
+    (file, tags) =>
+      Effect.sync(() => {
+        loaded.push(file);
+        tagged.push(tags);
+      }),
+    server(seen),
+  );
 
 const login = (shelf: ReturnType<typeof library>, username: string) =>
   shelf.connect({ url: "127.0.0.1:4533/", username, password: Redacted.make("fixture-password") });
@@ -111,6 +135,7 @@ it.effect("lists the songs a search finds, with artist and album where they are 
     expect(rows).toEqual([
       { id: "s1", title: "Tone 440", detail: "Fixture Artist · Fixture Album" },
       { id: "s2", title: "Untitled" },
+      { id: "s3", title: "Lost Sleeve" },
     ]);
   }),
 );
@@ -151,5 +176,41 @@ it.effect("forgets the last server when a new login is refused", () =>
     yield* Effect.flip(login(shelf, "nobody"));
     const failure = yield* Effect.flip(shelf.search({ query: "Tone" }));
     expect(failure).toEqual({ reason: "Connect to a library first" });
+  }),
+);
+
+it.effect("hands the deck what the server says of the song, cover and all", () =>
+  Effect.gen(function* () {
+    const seen: Array<URL> = [];
+    const tagged: Array<TrackTags | undefined> = [];
+    const shelf = library(seen, [], tagged);
+    yield* login(shelf, "admin");
+    yield* shelf.fetch({ id: "s1" });
+    expect(tagged).toEqual([
+      {
+        title: "Tone 440",
+        artist: "Fixture Artist",
+        album: "Fixture Album",
+        genre: "Test",
+        year: "2026",
+        picture: { type: "image/jpeg", bytes: cover },
+      },
+    ]);
+    // A cover no larger than the sleeve is drawn, and the song's details asked for once.
+    const asked = seen.find((url) => url.pathname === "/rest/getCoverArt");
+    expect(asked?.searchParams.get("size")).toBe("600");
+    expect(seen.filter((url) => url.pathname === "/rest/getSong")).toHaveLength(1);
+  }),
+);
+
+it.effect("loads a song without its cover when the cover cannot be fetched", () =>
+  Effect.gen(function* () {
+    const loaded: Array<File> = [];
+    const tagged: Array<TrackTags | undefined> = [];
+    const shelf = library([], loaded, tagged);
+    yield* login(shelf, "admin");
+    yield* shelf.fetch({ id: "s3" });
+    expect(loaded.map((file) => file.name)).toEqual(["Lost Sleeve.flac"]);
+    expect(tagged).toEqual([{ title: "Lost Sleeve" }]);
   }),
 );

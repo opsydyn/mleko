@@ -1,10 +1,11 @@
-import { Effect, Layer, Match, Option, type Redacted, Ref, Schema } from "effect";
+import { Effect, Layer, Match, Option, type Redacted, Ref, Schema, Stream } from "effect";
+import { pictureFrom, type TrackTags } from "@widmo/audio";
 import { FetchHttpClient, type HttpClient } from "effect/http";
 import { Command } from "effect/ui";
 import {
   connect,
   saltedToken,
-  songFile,
+  songFileOf,
   unwrap,
   ProtocolFailure,
   type Client,
@@ -96,13 +97,72 @@ const rowOf = (song: {
     onSome: (detail) => ({ id: song.id, title: song.title, detail }),
   });
 
+/** What the library knows of a song before its file is fetched. */
+type Song = {
+  readonly id: string;
+  readonly title: string;
+  readonly artist?: string | undefined;
+  readonly album?: string | undefined;
+  readonly genre?: string | undefined;
+  readonly year?: number | undefined;
+  readonly coverArt?: string | undefined;
+};
+type Picture = NonNullable<TrackTags["picture"]>;
+
+/** A file's bytes, as one array, from the chunks they arrived in. */
+const joined = (chunks: ReadonlyArray<Uint8Array>) => {
+  const all = new Uint8Array(chunks.reduce((length, chunk) => length + chunk.length, 0));
+  let at = 0;
+  for (const chunk of chunks) {
+    all.set(chunk, at);
+    at += chunk.length;
+  }
+  return all;
+};
+
+/** The largest the sleeve is drawn, so a server need send no bigger a cover than this. */
+const coverSize = 600;
+
+/**
+ * A song's cover, where the server has one. A song plays without its cover, so one that
+ * cannot be fetched, or is not a picture, is logged and left out.
+ */
+const coverOf = (client: Client, song: Song) =>
+  Option.match(Option.fromUndefinedOr(song.coverArt), {
+    onNone: () => Effect.succeed(Option.none<Picture>()),
+    onSome: fetchCover(client),
+  });
+const fetchCover = (client: Client) => (id: string) =>
+  Effect.gen(function* () {
+    const media = yield* client.coverArt({ id, size: coverSize });
+    const chunks = yield* Stream.runCollect(media.bytes);
+    return Option.fromUndefinedOr(pictureFrom(joined(chunks)));
+  }).pipe(
+    Effect.tapError((error) => Effect.logWarning("Could not fetch the song's cover", error)),
+    Effect.orElseSucceed(() => Option.none<Picture>()),
+    Effect.withSpan("Library.cover"),
+  );
+
+/** What the server says of a song, as the tags a deck shows it with. */
+const tagsFrom = (song: Song, picture: Option.Option<Picture>): TrackTags => ({
+  title: song.title,
+  ...(song.artist ? { artist: song.artist } : {}),
+  ...(song.album ? { album: song.album } : {}),
+  ...(song.genre ? { genre: song.genre } : {}),
+  ...(song.year ? { year: String(song.year) } : {}),
+  ...Option.match(picture, { onNone: () => ({}), onSome: (found) => ({ picture: found }) }),
+});
+
+/** How a deck takes a song: its file, and what is known of it in place of the file's tags. */
+type Load = (file: File, tags?: TrackTags) => Effect.Effect<void>;
+
 /**
  * One page's library: connect to a server, then search it and fetch from it. `load` takes
  * a fetched song's file as it would one the user picked, so a song from a server goes
  * through the same checks and loading as any other.
  */
 export const makeLibrary = (
-  load: (file: File) => Effect.Effect<void>,
+  load: Load,
   // How requests are sent: the browser's fetch, unless a test answers them itself.
   http: Layer.Layer<HttpClient.HttpClient> = FetchHttpClient.layer,
 ) => {
@@ -146,14 +206,19 @@ export const makeLibrary = (
       }).pipe(Effect.mapError(failed), Effect.withSpan("Library.search")),
     fetch: ({ id }: { readonly id: string }) =>
       Effect.gen(function* () {
-        const file = yield* Effect.flatMap(client, (held) => songFile(held)(id));
-        yield* load(file);
+        const held = yield* client;
+        const { song } = yield* Effect.flatMap(held.api.getSong({ params: { id } }), unwrap);
+        // The file and its cover are fetched side by side, and the deck gets them together.
+        const [file, picture] = yield* Effect.all([songFileOf(held)(song), coverOf(held, song)], {
+          concurrency: 2,
+        });
+        yield* load(file, tagsFrom(song, picture));
       }).pipe(Effect.mapError(failed), Effect.withSpan("Library.fetch")),
   };
 };
 
 /** The library's Commands, for the Transport to issue. */
-export const libraryLayer = (load: (file: File) => Effect.Effect<void>) => {
+export const libraryLayer = (load: Load) => {
   const library = makeLibrary(load);
   return Layer.mergeAll(
     ConnectLibrary.toLayer(library.connect),

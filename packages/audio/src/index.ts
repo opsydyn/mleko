@@ -181,4 +181,5 @@ export { openDjMixer, type DjMixer } from "./dj-mixer";
 export { colours, type Colour } from "./colour";
 export { id3Genres } from "./genres";
 export { pictureUrl, readTags, TagFailure } from "./track-tags";
+export { pictureFrom } from "./id3";
 export type { TrackTags } from "./id3";

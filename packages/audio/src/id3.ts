@@ -124,6 +124,15 @@ function sniffed(bytes: Uint8Array): PictureType | undefined {
   return undefined;
 }
 
+/**
+ * Bytes from elsewhere, such as a music server's cover, as a track's picture: taken only
+ * where they open as a picture and are no larger than one read from a tag may be.
+ */
+export function pictureFrom(bytes: Uint8Array<ArrayBuffer>): Picture | undefined {
+  const type = sniffed(bytes);
+  return type === undefined || bytes.length > maxPicture ? undefined : { type, bytes };
+}
+
 interface Found {
   /** 0 for a front cover, 1 for a picture of no stated kind, 2 for any other. */
   readonly rank: number;
