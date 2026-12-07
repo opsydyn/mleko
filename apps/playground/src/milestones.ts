@@ -1,0 +1,26 @@
+import { Effect } from "effect";
+
+// How far a track has got, from being asked for to sounding, as marks on the page's own
+// timeline. They cost next to nothing, and a benchmark reads them back with
+// performance.getEntriesByType("mark") to time each step (browser/latency.spec.ts).
+
+/** A step a track passes on its way to the speakers. */
+type Milestone =
+  | "library asked"
+  | "library fetched"
+  | "load started"
+  | "decode started"
+  | "decoded"
+  | "analysed"
+  | "ready"
+  | "play asked"
+  | "sounding";
+
+/** The mark's name on the page's timeline. */
+const markName = (milestone: Milestone) => `mleko:${milestone}`;
+
+/** Marks that a track reached `milestone`, with whatever helps read the timing. */
+export const reached = (milestone: Milestone, detail: Record<string, string | number> = {}) =>
+  Effect.sync(() => {
+    performance.mark(markName(milestone), { detail });
+  });

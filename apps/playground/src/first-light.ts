@@ -109,6 +109,7 @@ import {
   type LoadStage,
   type ShownTags,
 } from "./track-load";
+import { reached } from "./milestones";
 // What can be typed into the library panel.
 const libraryFields = ["Address", "Username", "Password", "Query"] as const;
 // What of it is kept between visits, and under which keys. The password never is.
@@ -1234,6 +1235,7 @@ export const showFirstLight = (
       given?: TrackTags,
     ) =>
       Effect.gen(function* () {
+        yield* reached("load started", { name: file.name, side, bytes: file.size });
         yield* reach("starting audio");
         // The pickers offer MP3, WAV and FLAC, as a library may send. The demo's
         // synthesised tracks arrive as WAV.
@@ -1264,12 +1266,15 @@ export const showFirstLight = (
           try: () => file.arrayBuffer(),
           catch: audioFailure,
         });
+        yield* reached("decode started");
         const decoded = yield* Effect.tryPromise({
           try: () => audio.decodeAudioData(bytes),
           catch: audioFailure,
         });
+        yield* reached("decoded", { seconds: decoded.duration });
         yield* reach("analysing");
         const { tempo, offset, spans, waveform } = yield* analyseTrack(decoded);
+        yield* reached("analysed");
         // The beat for the deck's gate to keep: followed through the track where it could be,
         // else one beat and the track's tempo overall, else none.
         const grid =
@@ -1331,6 +1336,7 @@ export const showFirstLight = (
           Effect.uninterruptible,
         );
         yield* install;
+        yield* reached("ready", { name: file.name, side });
       });
     // Each deck's latest track load, as far as it has got. A load that a later one on the
     // same deck has superseded no longer speaks for the deck.
@@ -1439,10 +1445,17 @@ export const showFirstLight = (
         const track = activeTrack();
         if (track && context) {
           const audio = context;
+          yield* reached("play asked");
           yield* Effect.tryPromise({ try: () => audio.resume(), catch: audioFailure });
           if (track !== activeTrack()) return;
           if (dj?.enabled) track.playImmediate();
           else track.play();
+          // The track starts with the context's next render; what it takes from there to the
+          // speakers is the context's own latency, given here in seconds.
+          yield* reached("sounding", {
+            outputLatency: audio.outputLatency,
+            baseLatency: audio.baseLatency,
+          });
           status.textContent = "Playing " + trackName;
         }
         if (!lineIn) dj?.playerVisual?.resume();

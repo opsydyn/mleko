@@ -1,0 +1,20 @@
+# A Navidrome for the latency benchmark: the same pinned image as the client's tests
+# (packages/opensubsonic-effect/navidrome), on its own port, serving the four-minute
+# tracks in ./music. It keeps nothing: its database is in the container.
+#
+#   ./bench/up.sh                                     generate the tracks, start, scan
+#   docker compose -f bench/compose.yaml down         stop it and discard its database
+#
+# The account below exists only in this container. It is not a secret.
+services:
+  navidrome:
+    image: deluan/navidrome:0.65.0@sha256:9e53a54af883627d7c4ca54a7a11c804e4b89844544eb715656fa93badce0ce4
+    ports:
+      - "127.0.0.1:4534:4533"
+    environment:
+      ND_DEVAUTOCREATEADMINPASSWORD: fixture-password
+      ND_SCANNER_SCHEDULE: "0"
+      ND_ENABLEINSIGHTSCOLLECTOR: "false"
+      ND_LOGLEVEL: info
+    volumes:
+      - ./music:/music:ro

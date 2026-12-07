@@ -10,6 +10,7 @@ import {
   ProtocolFailure,
   type Client,
 } from "@opsydyn/opensubsonic-effect";
+import { reached } from "./milestones";
 
 // A music server the Player can reach, such as Navidrome: log in, look for tracks, and
 // fetch one onto deck A. The password goes into a salted token at once and is kept
@@ -207,11 +208,13 @@ export const makeLibrary = (
     fetch: ({ id }: { readonly id: string }) =>
       Effect.gen(function* () {
         const held = yield* client;
+        yield* reached("library asked", { id });
         const { song } = yield* Effect.flatMap(held.api.getSong({ params: { id } }), unwrap);
         // The file and its cover are fetched side by side, and the deck gets them together.
         const [file, picture] = yield* Effect.all([songFileOf(held)(song), coverOf(held, song)], {
           concurrency: 2,
         });
+        yield* reached("library fetched", { bytes: file.size });
         yield* load(file, tagsFrom(song, picture));
       }).pipe(Effect.mapError(failed), Effect.withSpan("Library.fetch")),
   };
