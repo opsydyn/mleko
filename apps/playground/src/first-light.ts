@@ -50,6 +50,7 @@ import {
   type transportActions,
 } from "./track-controls";
 import { ConnectLibrary, FetchSong, LibraryRow, SearchLibrary, libraryLayer } from "./library";
+import { browserChoices, KeepChoice, RecallChoice } from "./choices";
 import { repairedCopy, type RepairOffer } from "./preset-repair";
 import presetUrl from "../../../verification/fixtures/first-light.milk?url&no-inline";
 import traceUrl from "../../../verification/reference/signals.f32?url";
@@ -110,6 +111,16 @@ import {
 } from "./track-load";
 // What can be typed into the library panel.
 const libraryFields = ["Address", "Username", "Password", "Query"] as const;
+// What of it is kept between visits, and under which keys. The password never is.
+const rememberedFields = ["Address", "Username"] as const;
+const keptUnder = {
+  Address: "widmo/library/address",
+  Username: "widmo/library/username",
+} as const satisfies Record<(typeof rememberedFields)[number], string>;
+const recallInto = (
+  field: (typeof rememberedFields)[number],
+  model: { readonly address: string; readonly username: string },
+) => (field === "Address" ? model.address : model.username);
 const Action = UiSchema.TaggedEnum({
   Frame: { delta: Schema.Number },
   TrackEnded: { generation: Schema.Number },
@@ -153,6 +164,8 @@ const Action = UiSchema.TaggedEnum({
   Chosen: { id: Schema.String },
   Fetched: { id: Schema.String },
   LibraryFailed: { reason: Schema.String },
+  // What was kept of the library's login on an earlier visit, or null if nothing was.
+  Recalled: { field: Schema.Literals(rememberedFields), value: Schema.NullOr(Schema.String) },
   // The page's theme changed.
   Skinned: { skin: Schema.Literals(skins) },
 });
@@ -351,24 +364,32 @@ const Controls = Html.component({
     beat: Schema.Boolean,
   }),
 }).make({
-  init: () => ({
-    zoom: 1,
-    colourway: "Graphite" as const,
-    finish: "Brushed" as const,
-    kit: "None" as const,
-    setup: false,
-    library: false,
-    address: "",
-    username: "",
-    password: "",
-    query: "",
-    server: "",
-    found: [],
-    searched: false,
-    asked: "",
-    refused: "",
-    undressed: null,
-  }),
+  init: ($) =>
+    $.set({
+      zoom: 1,
+      colourway: "Graphite" as const,
+      finish: "Brushed" as const,
+      kit: "None" as const,
+      setup: false,
+      library: false,
+      address: "",
+      username: "",
+      password: "",
+      query: "",
+      server: "",
+      found: [],
+      searched: false,
+      asked: "",
+      refused: "",
+      undressed: null,
+    }).run(
+      // Where the library was and who logged in to it, as last kept. Never the password.
+      ...rememberedFields.map((field) =>
+        RecallChoice.make({ key: keptUnder[field] }).pipe(
+          Command.map((value) => Action.Recalled({ field, value })),
+        ),
+      ),
+    ),
   update: ($, a) => {
     switch (a._tag) {
       case "Audio":
@@ -410,7 +431,18 @@ const Controls = Html.component({
         );
       }
       case "Connected":
-        return $.evolve({ server: a.server, password: "", refused: "" });
+        // What logged in is kept for the next visit: the server said it was right.
+        return $.evolve({ server: a.server, password: "", refused: "" }).run(
+          KeepChoice.make({ key: keptUnder.Address, value: $.model.address }).pipe(Command.asNoop),
+          KeepChoice.make({ key: keptUnder.Username, value: $.model.username }).pipe(
+            Command.asNoop,
+          ),
+        );
+      case "Recalled":
+        // What was kept fills an empty field, never one already typed into.
+        return a.value === null || recallInto(a.field, $.model) !== ""
+          ? $.model
+          : $.evolve(typedInto(a.field, a.value));
       case "Search":
         if ($.model.server === "" || $.model.query.trim() === "") return $.model;
         return $.evolve({ refused: "" }).run(
@@ -1604,6 +1636,8 @@ export const showFirstLight = (
       Effect.provide(trackControlsLayer(loadOwnTrack, moveTransport, activeTrack)),
       // A song from a library loads as a file the user picked would.
       Effect.provide(libraryLayer(loadOwnTrack)),
+      // The library's address and username are kept in the browser's own storage.
+      Effect.provide(browserChoices),
     );
     const controls = yield* mountControls;
     dj = yield* mountDj({
