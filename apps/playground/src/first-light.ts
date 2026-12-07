@@ -518,7 +518,9 @@ const Controls = Html.component({
               !h.props.track &&
                 h.div
                   .class("player-wave-hint")
-                  .children(Legend(h, "Open an MP3, or press Demo to hear a mix")),
+                  .children(
+                    Legend(h, "Open an MP3, WAV or FLAC, pick one from Library, or press Demo"),
+                  ),
               Waveform(h, {
                 props: {
                   label: h.props.track ? "Track position" : "Track position, no track loaded",
@@ -1233,7 +1235,8 @@ export const showFirstLight = (
     ) =>
       Effect.gen(function* () {
         yield* reach("starting audio");
-        // The pickers offer MP3. The demo's synthesised tracks arrive as WAV.
+        // The pickers offer MP3, WAV and FLAC, as a library may send. The demo's
+        // synthesised tracks arrive as WAV.
         if (!/\.(mp3|wav|flac)$/i.test(file.name))
           return yield* Effect.fail(
             new TrackFailure({ message: "Choose an MP3, WAV or FLAC file" }),

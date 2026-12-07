@@ -265,6 +265,9 @@
   z-index: 1;
   display: grid;
   place-items: center;
+  /* On a narrow panel the words wrap: kept off the edges, and centred line by line. */
+  padding: 0 14px;
+  text-align: center;
   pointer-events: none;
   --surface-ink-dim: #8d8f8a;
 }
