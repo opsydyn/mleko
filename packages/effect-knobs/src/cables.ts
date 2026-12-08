@@ -534,9 +534,15 @@ const portOf = (target: EventTarget | null, rack: Element) =>
     ).pipe(Option.flatMap((port) => Option.fromUndefinedOr(port.dataset.port))),
   );
 
+/**
+ * Sent from a rack, bubbling, whenever a module in hand moves without the rack changing
+ * size: the cables measure their ports again when they hear it.
+ */
+export const rackMoved = "rack-moved";
+
 // Swallows the one click the browser sends after a drag, so the port under the release is
 // not pressed a second time.
-const swallowClick = (doc: Document) => {
+export const swallowClick = (doc: Document) => {
   const swallow = (event: Event) => {
     event.stopPropagation();
     event.preventDefault();
@@ -651,6 +657,8 @@ const hanging = (svg: SVGSVGElement, first: HangArgs, emit: (event: CablesEvent)
   ] as const;
   for (const [name, listener] of listeners) rack?.addEventListener(name, listener);
 
+  // A module carried across the rack moves its ports without resizing anything.
+  rack?.addEventListener(rackMoved, wake);
   const observer = given(view?.ResizeObserver, (Observer) => new Observer(wake));
   given(rack ?? undefined, (it) => observer?.observe(it));
   motion?.addEventListener("change", rebuild);
@@ -666,6 +674,7 @@ const hanging = (svg: SVGSVGElement, first: HangArgs, emit: (event: CablesEvent)
       given(handle, cancelAnimationFrame);
       for (const [name, listener] of listeners) rack?.removeEventListener(name, listener);
       observer?.disconnect();
+      rack?.removeEventListener(rackMoved, wake);
       motion?.removeEventListener("change", rebuild);
       attempt(layer.clear);
     },
@@ -693,6 +702,8 @@ export const Hang = Mount.makeStream("CablesHang", { args: Args }, hangOver);
 const overlay = Style.make({
   position: "absolute",
   inset: "0",
+  // Above a module lifted out of its rack: the cables plugged into it come with it.
+  zIndex: "3",
   width: "100%",
   height: "100%",
   overflow: "visible",

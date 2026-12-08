@@ -24,7 +24,8 @@ export const Arrangement = Data.taggedEnum<Arrangement>();
 /** Which way an arrow key asks a lifted module to go. */
 export type Nudge = "Left" | "Right" | "Up" | "Down";
 
-interface Place {
+/** Where a module is: the module, its row and its place in that row, from 0. */
+export interface Place {
   readonly module: Module;
   readonly row: number;
   readonly index: number;
@@ -48,7 +49,8 @@ const inRow = (row: ReadonlyArray<Module>, r: number, id: string): Option.Option
     }),
   );
 
-const find = (rows: Rows, id: string): Option.Option<Place> =>
+/** Where a module is in the rack, if it is there. */
+export const findModule = (rows: Rows, id: string): Option.Option<Place> =>
   Arr.findFirst(rows, (row, r) => inRow(row, r, id));
 
 const refuse = (reason: string) => Arrangement.Refused({ reason });
@@ -88,7 +90,7 @@ const place = (rows: Rows, room: number, at: Place, row: number, index: number) 
 };
 
 const located = (rows: Rows, id: string, then: (at: Place) => Arrangement) =>
-  Option.match(find(rows, id), {
+  Option.match(findModule(rows, id), {
     onNone: () => refuse("There is no such module."),
     onSome: then,
   });
@@ -166,7 +168,7 @@ export const nudgeModule = (rows: Rows, room: number, id: string, nudge: Nudge):
 
 /** Where a module is, in words, e.g. "Filter, row 2, position 3 of 5." */
 export const placeOf = (rows: Rows, id: string) =>
-  Option.match(find(rows, id), {
+  Option.match(findModule(rows, id), {
     onNone: () => "",
     onSome: (at) =>
       `${at.module.label}, row ${at.row + 1}, position ${at.index + 1} of ${rows[at.row]!.length}.`,

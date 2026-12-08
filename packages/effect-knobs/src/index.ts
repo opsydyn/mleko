@@ -15,6 +15,15 @@ export {
 } from "./envelope.ts";
 export { PatchList, PatchListEvent } from "./patch-list.ts";
 export { panelUnits, rackUnit, SynthPanel } from "./synth-panel.ts";
+export { Rack, RackEvent } from "./rack.ts";
+export {
+  Arrangement,
+  moveModule,
+  placeOf,
+  unitsFree,
+  type Module as RackModule,
+  type Rows as RackRows,
+} from "./arrange.ts";
 export {
   filterName,
   idealResponse,

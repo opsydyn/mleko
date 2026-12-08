@@ -529,6 +529,83 @@ Built 2026-12-08, as `packages/effect-knobs/src/arrange.ts` with 16 tests. As bu
   - the module lands where it was asked, or last in that row;
   - moving it back restores the order;
   - a step left is undone by a step right.
+- **Added with `Rack`:** `findModule(rows, id)`, exported for the gesture rules.
+
+### Built
+
+Built 2026-12-08, as `packages/effect-knobs/src/rack.ts`, with 18 tests in `rack.test.ts`
+and 6 in `rack.dom.test.ts`. The library exports `Rack` and `RackEvent`, and from
+`arrange.ts`, `Arrangement`, `moveModule`, `placeOf`, `unitsFree`, `RackModule` and
+`RackRows`.
+
+- **Shape, a change from the plan:** a component's slots are named when it is defined, so
+  a component cannot hold one face per module. Instead `Rack` is a view function, as
+  `SynthPanel` is:
+  - It is called as `Rack(h, { rows, room, label?, onMoved }, face)`.
+  - `face(module, grip)` draws each module; pass `grip` to `SynthPanel`, which puts it in
+    the title strip.
+  - Inside, it places a small component of its own, `RackHand`, which is not exported.
+    `RackHand` holds the live region and the mount, and sends `Moved` through `onMoved`.
+  - The caller makes the move with `moveModule` and sends the rows back. The public name
+    is still only `Rack`.
+- **Moves are real, not a preview:** each arrow key, and each time a dragged module's
+  middle passes a neighbour's, sends `Moved`. The caller's rows change, and the rack opens
+  the gap by drawing the new order. Escape, or a lost pointer, sends `Moved` back to where
+  the module started. So a caller that saves every order will also save the steps along
+  the way.
+- **Rules, as a plain function:** `rackStep(grip, touch, rows, room)` decides every
+  gesture.
+  - The grip is Idle, Pending, Dragging, Lifted or Spent.
+  - It returns the rows after the touch, and any move, words to say, a swallowed click,
+    a pointer capture, or a key taken from the page.
+  - `dropIndex` puts a dragged module before every neighbour whose middle its own middle
+    has not passed. A tie stays before.
+- **Pointer:**
+  - A press on a title strip that travels 6 px is a drag; the rack captures the pointer.
+  - The dragged module follows the pointer by a transform from wherever the rack has put
+    it. The click after the release is swallowed.
+  - A press on a control is the control's: turning a knob, checked in Chrome, never moved
+    its module.
+  - A drag over a row without room gives its reason once, not on every move.
+- **Keyboard and screen readers:**
+  - The move key is a button named "Move Filter". A press (Enter, Space, a click, or a
+    screen reader's activation) lifts the module.
+  - Arrows move it, a second press drops it, and Escape puts it back.
+  - Focus moving out of the rack, or a press outside it, drops it where it is.
+  - Arrows and Escape are kept from the page only while a module is lifted.
+  - A module drawn afresh in another row keeps its key focused.
+  - The live region says e.g. "Lifted Filter, row 1, position 2 of 3. Arrow keys move it,
+    Enter drops it, Escape puts it back." A message said twice is still read twice: a
+    no-break space comes and goes.
+- **Sizing, a change from the plan:** CSS alone cannot give the faces a unit length. A
+  `cqw` value in `--rack-unit` would be worked out again inside every face, and Pleat
+  cannot register a typed custom property. So the mount measures the rack and writes
+  `--rack-unit` in pixels on the rows: its width over `room`. A rack with no width yet
+  keeps the 15px fallback.
+- **The case:** each row is 3U, 133.35 mm, with the rails' aluminium lips showing above
+  and below the panels. Free units get a blank matte panel, screwed in and hidden from
+  screen readers. A lifted module stands above the others, with a deeper shadow and no
+  spring or glow.
+- **`Cables`, changed:**
+  - A module carried by a transform moves its ports without resizing anything. So the
+    rack sends a bubbling `rack-moved` event (`rackMoved`, from `cables.ts`) as it moves
+    one, and `Cables` measures again.
+  - The cables overlay now stacks above a lifted module. Chrome showed the ropes vanishing
+    behind the module being carried, when on hardware they come with it.
+  - Still to do: `Rack` does not yet show a held cable's plug at its port.
+- **Mutations:** 29 tried; after three new tests (the tie, a full row, saying a refusal
+  once), all are caught.
+- **Chrome:** five modules in two rows of 42 units at 900px, with two cables over them,
+  checked by keyboard and pointer.
+  - One unit is 21.43px; rows are 563px and faces 542px.
+  - Keyboard: Enter lifted, arrows moved, ArrowDown moved into row 2 with focus kept, and
+    Escape put the module back.
+  - Pointer: a click on the move key lifted the module, and a click away dropped it. A
+    drag carried the filter into row 2, and its release did not lift it.
+  - The cables' ends stayed on the carried module's ports, to a tenth of a pixel.
+  - No errors.
+  - `Moved` and `Said` arrive a moment after the key or click, through the runtime's
+    queue: a script must wait for them, as a person does not notice.
 
 ## 8. The showcase story
 
