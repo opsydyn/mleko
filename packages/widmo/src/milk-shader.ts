@@ -2,7 +2,14 @@ import { shaderDirectives } from "./shader-directives";
 import type { NoiseQuality } from "./milk-noise";
 import { boundedLoops } from "./shader-loops";
 import { shaderVectors } from "./shader-inputs";
-import { observed, resolveExpression, roundedProduct, truncate, varies } from "./shader-width";
+import {
+  type LiteralProduct,
+  observed,
+  resolveExpression,
+  roundedProduct,
+  truncate,
+  varies,
+} from "./shader-width";
 
 // Only declarations, assignments, arithmetic and these HLSL intrinsics cross the GPU boundary.
 const types = { float: "f32", float1: "f32", float2: "vec2f", float3: "vec3f", float4: "vec4f" };
@@ -300,6 +307,15 @@ function compileShader(source: string, stage: "warp" | "comp") {
   const literalSums = new Set<string>();
   // Top-level locals whose last assignment was a varying product, which projectM rounds.
   const products = new Set<string>();
+  // Top-level locals assigned a literal plus a varying product, which projectM's compiler regroups
+  // with the next term added to them. A local is forgotten when its factors' inputs change.
+  const literalProducts = new Map<string, LiteralProduct>();
+  const forget = (name: string) => {
+    literalProducts.delete(name);
+    const read = new RegExp("\\bm_" + name + "\\b");
+    for (const [held, value] of literalProducts)
+      if (read.test(value.factors.join(" ") + " " + value.literal)) literalProducts.delete(held);
+  };
   for (const [index, statement] of statements.entries()) {
     let s = statement.trim();
     if (!s) continue;
@@ -322,6 +338,7 @@ function compileShader(source: string, stage: "warp" | "comp") {
         constants.delete(name);
         literalSums.delete(name);
         products.delete(name);
+        forget(name);
       }
       for (const restore of scope.restore) restore();
       output.push("}");
@@ -390,6 +407,7 @@ function compileShader(source: string, stage: "warp" | "comp") {
       target = name!;
       literalSums.delete(name!);
       products.delete(name!);
+      forget(name!);
       unwrittenPairs.delete(name!);
       if (index < globalDeclarations.length && t === "float2" && !rest!.trim())
         unwrittenPairs.add(name!);
@@ -473,6 +491,17 @@ function compileShader(source: string, stage: "warp" | "comp") {
       throw new Error("Incompatible matrix assignment");
     const heldLiteralSum = literalSums.delete(target);
     products.delete(target);
+    forget(target);
+    if (
+      op[1] === "=" &&
+      !mask &&
+      value.literalProduct &&
+      !integer &&
+      !matrix &&
+      !scopes.length &&
+      !new RegExp("\\bm_" + target + "\\b").test(value.literalProduct.factors.join(" "))
+    )
+      literalProducts.set(target, value.literalProduct);
     if (
       op[1] === "=" &&
       !mask &&
@@ -728,6 +757,7 @@ function compileShader(source: string, stage: "warp" | "comp") {
       literalSums,
       products,
       uniforms,
+      scopes.length ? new Map() : literalProducts,
     );
   }
   if (scopes.length) throw new Error("Unclosed shader scope");

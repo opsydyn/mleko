@@ -758,6 +758,7 @@ const manifest = process.env.WIDMO_MILK_CORPUS;
     ["uniform-product-order", "mucus-uniform-products/fixture"],
     ["third-lane-fusion", "lightning-third-lane/fixture"],
     ["darkened-centre-fan", "lightning-darkened-centre/fixture"],
+    ["literal-product-regroup", "drain-literal-product/fixture"],
     ["main-samplers", "component-writes"],
     ["noise-lq", "noise-lq"],
     ["noise-hq", "noise-hq"],
@@ -867,6 +868,21 @@ const manifest = process.env.WIDMO_MILK_CORPUS;
             // move 15 to 23 pixels by more than 3 levels at each checkpoint, instead of 0 to 2.
             if (item.name === "shape-outline-lines")
               expect.soft(far, "frame " + frame).toBeLessThanOrEqual(6);
+          }
+          if (item.name === "literal-product-regroup") {
+            let moved = 0;
+            let far = 0;
+            for (let i = 0; i < image.data.length; i += 4) {
+              const levels = Math.max(
+                ...[0, 1, 2].map((c) => Math.abs(image.data[i + c]! - reference.data[i + c]!)),
+              );
+              if (levels > 0) moved++;
+              if (levels > 3) far++;
+            }
+            // The regrouped sum leaves a few coordinates a step away; written as projectM's source
+            // reads, nine pixels move at frame 60.
+            expect.soft(moved, "frame " + frame).toBeLessThanOrEqual(5);
+            expect.soft(far, "frame " + frame).toBe(0);
           }
           if (item.name === "uniform-product-order") {
             let moved = 0;

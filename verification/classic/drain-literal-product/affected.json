@@ -1,0 +1,44 @@
+[
+  {
+    "name": "Milkdrop-Original/cope - the drain to heaven.milk",
+    "cohort": "literal-product",
+    "was": "diverged",
+    "now": "diverged",
+    "identicalMeasurements": false
+  },
+  {
+    "name": "Milkdrop-Original/flexi - fractal seafood.milk",
+    "cohort": "literal-product",
+    "was": "matched",
+    "now": "matched",
+    "identicalMeasurements": true
+  },
+  {
+    "name": "Milkdrop-Original/Flexi - intensive shader fractal.milk",
+    "cohort": "literal-product",
+    "was": "matched",
+    "now": "matched",
+    "identicalMeasurements": false
+  },
+  {
+    "name": "Milkdrop-Original/martin - this beautiful planet.milk",
+    "cohort": "literal-product",
+    "was": "matched",
+    "now": "matched",
+    "identicalMeasurements": true
+  },
+  {
+    "name": "Milkdrop-Original/Flexi - intensive shader fractal [suksma comp shader mix].milk",
+    "cohort": "literal-product",
+    "was": "matched",
+    "now": "matched",
+    "identicalMeasurements": true
+  },
+  {
+    "name": "Milkdrop-Original/Flexi - 100% shader fractal [origami edit].milk",
+    "cohort": "literal-product",
+    "was": "matched",
+    "now": "matched",
+    "identicalMeasurements": false
+  }
+]

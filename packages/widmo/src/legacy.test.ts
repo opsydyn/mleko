@@ -1776,6 +1776,33 @@ it("fuses the third lane of a sum of two vector products, as projectM's compiler
     expect(lower(kept)).not.toContain("fma(");
 });
 
+it("adds a literal to the next term before a varying product, as projectM's compiler does", () => {
+  // projectM's compiler evaluates `c + x*y + t` as fma(x, y, c + t), also when `c + x*y` is held in a
+  // variable first, as in cope - the drain to heaven's `ruv = 0.5 + (uv-0.5)*(1+rc.y*0.03)` and
+  // `ruv.y + pow(rc.x, 0.005)`.
+  const lower = (body: string) =>
+    translateShader("shader_body {float3 c=GetPixel(uv);" + body + "ret=c;}", "warp").body;
+  const sum = "roundedTerm1(0.5 + pow(abs(m_c . x),0.005))";
+  expect(lower("float y = 0.5 + (uv.y-0.5)*(1+(c.y*0.03)) + pow(c.x,0.005);")).toContain(
+    "fma(( m_uv . y - 0.5 ),( 1 + ( m_c . y * 0.03 ) )," + sum + ")",
+  );
+  const held = lower("float2 r = 0.5 + (uv-0.5)*(1+(c.y*0.03)); float y = r.y + pow(c.x,0.005);");
+  expect(held).toContain("fma(");
+  expect(held).toContain(sum);
+  expect(held).not.toContain("m_r . y + pow");
+  // Reassigning a factor's input, or adding a literal, keeps the sum as written.
+  expect(
+    lower("float2 r = 0.5 + (uv-0.5)*(1+(c.y*0.03)); uv = uv*2; float y = r.y + pow(c.x,0.005);"),
+  ).toContain("m_r . y + pow");
+  expect(lower("float y = 0.5 + (uv.y-0.5)*(1+(c.y*0.03)) + 1;")).not.toContain("fma(");
+  // mult0 keeps a product with a literal factor rounded, as in Flexi - Milkcore's
+  // `0.5 + p*aspect.zw*3.3 + float2(q25,q26)`.
+  expect(lower("float y = 0.5 + (uv.y-0.5)*3.3 + pow(c.x,0.005);")).not.toContain("fma(");
+  expect(
+    lower("float2 r = uv; r = 0.5 + (r-0.5)*(1+(c.y*0.03)); float y = r.y + pow(c.x,0.005);"),
+  ).toContain("m_r . y + pow");
+});
+
 it("rounds a varying product before a q or an expression of uniforms scales it again", () => {
   // projectM passes q1..q32 as uniforms, so mult0 keeps `float2(h1,h2)*texsize.zw` rounded before
   // `(8+6*q11)` scales it, as in martin - mucus cervix. Metal could otherwise reorder the product.

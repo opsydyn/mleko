@@ -45,3 +45,7 @@ _lightning_ would pass at frame 90, with 2.6% of its pixels changed, but _volcan
 ## What remains
 
 _lightning_ still fails from frame 90. Its warp's sample of `uv - zz*.02` differs from projectM's at single pixels from frame 14 although the coordinate's operands match, and fusing the coordinate in the source moves which pixels differ without explaining why. A warp-side measurement that separates the coordinate the sampler receives from the shader's own arithmetic would be needed to go further. Nine originals still diverge: four first fail at frame 60 and five at frame 90.
+
+## Next difference
+
+_cope - the drain to heaven_'s first difference, a literal added to the next term before a product, was traced next. [A literal added to the next term before a product](../drain-literal-product/RESULTS.md)

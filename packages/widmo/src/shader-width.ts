@@ -16,6 +16,10 @@ interface Value {
   readonly literalSum?: boolean | undefined;
   /** A varying product followed by a literal, e.g. `a * 0.1 + 0.03`, held apart for a compound sum. */
   readonly productLiteral?: { readonly product: string; readonly rest: string } | undefined;
+  /** A numeric literal plus a varying product without a literal factor, which mult0 would keep
+   * rounded, e.g. `0.5 + (uv - 0.5) * k`, directly or held in a local, with the product's factors
+   * at the sum's width. */
+  readonly literalProduct?: LiteralProduct | undefined;
   /** The value is the result of a cos call. */
   readonly cosine?: boolean | undefined;
   /** The two factors of a product, each at the product's width. */
@@ -31,6 +35,11 @@ interface Value {
   readonly widenedDifference?: boolean | undefined;
   /** A numeric literal less one or two terms, e.g. `0.03 - a - b * 0.05`. */
   readonly difference?: { readonly constant: string; readonly terms: readonly Value[] } | undefined;
+}
+
+export interface LiteralProduct {
+  readonly literal: string;
+  readonly factors: readonly [string, string];
 }
 
 // Observing the float bits keeps Metal from reassociating the value with later terms.
@@ -93,6 +102,7 @@ export function resolveExpression(
   literalSums: ReadonlySet<string> = new Set(),
   products: ReadonlySet<string> = new Set(),
   uniforms: ReadonlySet<string> = new Set(),
+  literalProducts: ReadonlyMap<string, LiteralProduct> = new Map(),
 ): Value {
   let index = 0;
   let enclosingCall = "";
@@ -275,6 +285,7 @@ export function resolveExpression(
         matrix: matrices.has(name),
         integer,
         literalSum: literalSums.has(name),
+        literalProduct: literalProducts.get(name),
         storedProduct: products.has(name),
         uniform: name !== "" && name !== "uv_orig" && (!variables.has(name) || uniforms.has(name)),
         literal: !integer && /^(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(token),
@@ -317,11 +328,16 @@ export function resolveExpression(
             uniform: value.uniform,
           };
       } else {
+        const held = value.literalProduct;
         value = {
           code: value.code + " . " + mask,
           width: mask.length,
           sampled: value.sampled,
           literalSum: value.literalSum,
+          literalProduct: held && {
+            literal: held.literal,
+            factors: ["(" + held.factors[0] + ") . " + mask, "(" + held.factors[1] + ") . " + mask],
+          },
           uniform: value.uniform,
         };
       }
@@ -436,6 +452,29 @@ export function resolveExpression(
           fused = "fma(" + x + "," + y + "," + (op === "-" ? "-(" + b + ")" : b) + ")";
         }
       }
+      // projectM's compiler adds a literal to the next term before the product between them, so
+      // c + x * y + t becomes fma(x, y, c + t), as in cope - the drain to heaven's warp.
+      const literalProduct = left.literalProduct;
+      if (
+        !fused &&
+        literalProduct &&
+        op === "+" &&
+        !integer &&
+        !comparison &&
+        left.width === width &&
+        varies(right) &&
+        !right.literal &&
+        right.operation !== "*" &&
+        !right.storedProduct
+      )
+        fused =
+          "fma(" +
+          literalProduct.factors[0] +
+          "," +
+          literalProduct.factors[1] +
+          "," +
+          roundedTerm(literalProduct.literal + " + " + b, width) +
+          ")";
       // projectM rounds a product before adding it to, or subtracting it from, any other term that
       // varies. Metal would otherwise fuse the two. Both fuse a product with a constant term.
       if (
@@ -533,6 +572,19 @@ export function resolveExpression(
           difference,
           literalSum,
           productLiteral,
+          literalProduct:
+            op === "+" &&
+            !integer &&
+            left.literal &&
+            right.operation === "*" &&
+            !right.integer &&
+            right.factors !== undefined &&
+            !right.literalFactor &&
+            right.width === width &&
+            varies(right) &&
+            b === unobserved.b
+              ? { literal: a, factors: right.factors }
+              : undefined,
           widenedDifference: op === "-" && width > 1 && right.width === 1 && !right.literal,
           uniform:
             !integer &&
