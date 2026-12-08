@@ -4,17 +4,17 @@ Status: proposed, 2026-12-08. Nothing is built or installed.
 
 ## Summary
 
-| Question         | Recommendation                                                                                                                                |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Goal             | Prove the hard part of a modular synth, patching, as library parts and a showcase story that makes no sound                                   |
-| New parts        | `Port`, `Cables`, `PatchList`, `Panel`, `Rack`, `EnvelopeCurve`, `ResponseCurve`, and three pure modules: `rope.ts`, `patch.ts`, `arrange.ts` |
-| Moving modules   | In phase 1 (agreed 2026-12-08). A module moves by its title strip only, or by a keyboard move key, so knob drags inside it never move it      |
-| Who owns a patch | The caller, as with `Jack`: the library reports that the user wants a cable from here to there, and draws whatever patch list it is given     |
-| Rope physics     | Verlet points in typed arrays, an imperative hot loop, tested as pure functions; reduced motion draws a still sag                             |
-| Drawing cables   | One SVG over the rack; a mount writes the paths each frame, so the frame loop does not re-render the view                                     |
-| Keyboard         | Pick an output, pick an input, Escape to cancel; a patch list a screen reader can read and unpatch from                                       |
-| Sound            | None in this phase. The library stays visuals and controls only                                                                               |
-| New dependencies | None. `fast-check` and Playwright are already in the workspace                                                                                |
+| Question         | Recommendation                                                                                                                                     |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Goal             | Prove the hard part of a modular synth, patching, as library parts and a showcase story that makes no sound                                        |
+| New parts        | `Port`, `Cables`, `PatchList`, `SynthPanel`, `Rack`, `EnvelopeCurve`, `ResponseCurve`, and three pure modules: `rope.ts`, `patch.ts`, `arrange.ts` |
+| Moving modules   | In phase 1 (agreed 2026-12-08). A module moves by its title strip only, or by a keyboard move key, so knob drags inside it never move it           |
+| Who owns a patch | The caller, as with `Jack`: the library reports that the user wants a cable from here to there, and draws whatever patch list it is given          |
+| Rope physics     | Verlet points in typed arrays, an imperative hot loop, tested as pure functions; reduced motion draws a still sag                                  |
+| Drawing cables   | One SVG over the rack; a mount writes the paths each frame, so the frame loop does not re-render the view                                          |
+| Keyboard         | Pick an output, pick an input, Escape to cancel; a patch list a screen reader can read and unpatch from                                            |
+| Sound            | None in this phase. The library stays visuals and controls only                                                                                    |
+| New dependencies | None. `fast-check` and Playwright are already in the workspace                                                                                     |
 
 ## Change contract
 
@@ -26,7 +26,7 @@ In scope, in this order:
 3. `Cables`: the overlay that measures where each port sits and draws each cable.
 4. `PatchList`: the patch as a readable list with an unpatch button per cable.
 5. `EnvelopeCurve` and `ResponseCurve`: display-only curves with pure path functions.
-6. `Panel`: a module face, as a stateless view function like `Legend`.
+6. `SynthPanel`: a module face built on the existing `Panel` faceplate, as a view function.
 7. `Rack`: lays panels out in rows and lets the user move them, by pointer or keyboard.
 8. A showcase "Rack" story with silent modules built only from library parts, its usage
    example and its docs row.
@@ -303,7 +303,7 @@ Tests: the path functions keep their ends and corners where the values put them
 `Waveform` is not a scope: it draws a whole track's loudness as a seek bar. A live scope
 is a phase 3 part.
 
-## 6. `Panel`
+## 6. `SynthPanel`
 
 Found 2026-12-08: the library already has a `Panel` in `surface.ts`, a faceplate that
 gives everything on it a finish and colourway, used by the deck and the showcase. The
@@ -426,7 +426,7 @@ Each should make a test fail.
      requests, most likely the missing favicon.
 5. `Cables`, then `PatchList`.
 6. `EnvelopeCurve` and `ResponseCurve`.
-7. `Panel`, then `Rack`.
+7. `SynthPanel`, then `Rack`.
 8. The story, the browser tests, then screenshots at four sizes and in forced colours.
 
 ## 11. Later phases, for context only
@@ -447,7 +447,7 @@ Each should make a test fail.
 
 1. **Mounts and rendering:** settled by the spike (section 10, step 4). A mount can find
    ports it did not render and own SVG paths the view never overwrites. Not yet tried:
-   ports inside other components, such as `Port` nested in `Panel` in `Rack`. They are in
+   ports inside other components, such as `Port` nested in `SynthPanel` in `Rack`. They are in
    the same document, so `querySelectorAll` should still find them; the first `Cables`
    test checks it.
 2. **Hidden ports:** ports that scroll out of view or sit inside a hidden module. Their
