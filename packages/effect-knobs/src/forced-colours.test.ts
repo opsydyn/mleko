@@ -9,6 +9,7 @@ import { Port } from "./port.ts";
 import { Selector } from "./selector.ts";
 import * as skin from "./skin.ts";
 import { SynthPanel } from "./synth-panel.ts";
+import { Seek, Waveform } from "./waveform.ts";
 
 // Under forced colours (Windows High Contrast and its like) the rack's parts give up their
 // materials for the user's colours, as the cables do: CanvasText lines on Canvas, and
@@ -151,3 +152,34 @@ it("draws a module's screen on the page's own glass, its lines in the text colou
   // Where the envelope is now is what is in hand.
   expect(forced(graphSkin.dot, "fill")).toBe("Highlight");
 });
+
+it.effect(
+  "draws a waveform in the text colour, what has played in Highlight, its playhead seen",
+  () =>
+    Effect.gen(function* () {
+      const s = yield* HtmlScene.make(Waveform, {
+        label: "Track position",
+        valueText: "0:30 of 2:00",
+        low: [-0.5, -0.2, -0.8],
+        high: [0.5, 0.2, 0.8],
+        progress: 0.25,
+      });
+      // It asks the page for presses as it mounts; that is not what is looked at here.
+      s.expectMount(Seek());
+      const bar = s.query(HtmlLocator.role("slider", { name: "Track position" }));
+      const root = styleOf(bar);
+      expect(forced(root, "background")).toBe("Canvas");
+      expect(forced(root, "border")).toBe("1px solid CanvasText");
+      expect(under(root, "outline", skin.forcedFocus)).toBe("2px solid Highlight");
+      const parts = kids(bar);
+      const [ahead, played] = parts.map(styleOf);
+      const playhead = styleOf(parts.at(-1));
+      // SVG paint is not forced by the browser, so the shape names its system colours.
+      expect(forced(ahead!, "fill")).toBe("CanvasText");
+      expect(forced(ahead!, "opacity")).toBe("1");
+      expect(forced(played!, "fill")).toBe("Highlight");
+      expect(forced(played!, "filter")).toBe("none");
+      expect(forced(playhead, "background")).toBe("CanvasText");
+      expect(forced(playhead, "outline")).toBe("1px solid Canvas");
+    }),
+);

@@ -10,7 +10,7 @@ import { round } from "./control.ts";
 import { present } from "./decide.ts";
 import { clamp } from "./motion.ts";
 import { presses, type Press } from "./press.ts";
-import { tokens } from "./skin.ts";
+import { forced, forcedFocus, tokens } from "./skin.ts";
 import { recess } from "./surface.ts";
 
 // A track's waveform as a seek bar: the whole track's loudness drawn end to end, the
@@ -264,7 +264,6 @@ const keyed = (key: string) =>
 
 const progress = Var.number("waveform-progress");
 const room = Var.string("waveform-grid-room", { fallback: "0px" });
-const forced = When.media("(forced-colors: active)");
 const phraseInk = `color-mix(in srgb, ${tokens.accent} 40%, #ffffff)`;
 const layer = Style.make({
   position: "absolute",
@@ -292,9 +291,16 @@ const styles = {
       }),
     ),
     Style.when(When.focusVisible, { outline: `2px solid ${tokens.accent}`, outlineOffset: "3px" }),
+    // In forced colours the bar is the page's own ground, ruled off by a line in its text.
+    Style.when(forced, { background: "Canvas", border: "1px solid CanvasText", boxShadow: "none" }),
+    Style.when(forcedFocus, { outline: "2px solid Highlight" }),
   ),
-  // What is still to come, dim.
-  ahead: layer.pipe(Style.merge(Style.make({ fill: tokens.accent, opacity: "0.32" }))),
+  // What is still to come, dim. SVG paint keeps its colours in forced colours, so the
+  // shape names its own: what is to come in the text colour, at full strength to be read.
+  ahead: layer.pipe(
+    Style.merge(Style.make({ fill: tokens.accent, opacity: "0.32" })),
+    Style.when(forced, { fill: "CanvasText", opacity: "1" }),
+  ),
   // What has been played, lit, and cut off at the playhead.
   played: layer.pipe(
     Style.merge(
@@ -304,6 +310,8 @@ const styles = {
         filter: `drop-shadow(0 0 3px color-mix(in srgb, ${tokens.accent} 60%, transparent))`,
       }),
     ),
+    // What has played is what is in hand: the system's highlight, with no glow.
+    Style.when(forced, { fill: "Highlight", filter: "none" }),
   ),
   // One tier of the grid. It is as tall as the bar where the bar is wider than the room
   // the tier needs, and has no height at all where it is narrower.
@@ -330,7 +338,9 @@ const styles = {
     background: "#ffffff",
     boxShadow: "0 0 6px rgb(255 255 255 / 0.9)",
     pointerEvents: "none",
-  }),
+    // The browser drops its glow and grounds it in Canvas: a line in the text colour with a
+    // ground-coloured edge, seen over the played part and the part to come alike.
+  }).pipe(Style.when(forced, { background: "CanvasText", outline: "1px solid Canvas" })),
 };
 const tierStyles: Readonly<Record<Tier, Style.Style>> = {
   Beat: Style.make({ strokeOpacity: "0.42" }),

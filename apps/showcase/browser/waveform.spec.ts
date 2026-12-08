@@ -1,0 +1,49 @@
+import { expect, test } from "@playwright/test";
+
+// The Waveform story, built, in Chrome, under forced colours: what only a browser can say,
+// as it keeps SVG paint as given and drops shadows and gradients by its own rules.
+
+test("in forced colours the waveform draws in the system's colours, its playhead seen", async ({
+  page,
+}) => {
+  const errors: Array<string> = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  const bar = page.getByRole("slider", { name: "Track position" }).first();
+  const looks = () =>
+    bar.evaluate((root) => {
+      const [ahead, played] = [...root.querySelectorAll(":scope > svg")];
+      const playhead = root.querySelector(":scope > div:last-child")!;
+      const system = (colour: string) => {
+        const probe = document.createElement("div");
+        probe.style.color = colour;
+        document.body.append(probe);
+        const value = getComputedStyle(probe).color;
+        probe.remove();
+        return value;
+      };
+      return {
+        ground: getComputedStyle(root).backgroundColor === system("Canvas"),
+        edge: getComputedStyle(root).borderTopColor === system("CanvasText"),
+        ahead: getComputedStyle(ahead!).fill === system("CanvasText"),
+        played: getComputedStyle(played!).fill === system("Highlight"),
+        playhead: getComputedStyle(playhead).backgroundColor === system("CanvasText"),
+        playheadEdge: getComputedStyle(playhead).outlineColor === system("Canvas"),
+      };
+    });
+  const all = {
+    ground: true,
+    edge: true,
+    ahead: true,
+    played: true,
+    playhead: true,
+    playheadEdge: true,
+  };
+  for (const colorScheme of ["dark", "light"] as const) {
+    await page.emulateMedia({ forcedColors: "active", colorScheme });
+    // vite preview serves a folder's page only with its trailing slash.
+    await page.goto("/waveform/");
+    await bar.waitFor();
+    await expect.poll(looks).toEqual(all);
+  }
+  expect(errors).toEqual([]);
+});
