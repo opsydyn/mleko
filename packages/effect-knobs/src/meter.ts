@@ -126,7 +126,17 @@ const zone = (color: string) =>
       opacity: "1",
     }),
   );
-const zones = { safe: zone("#39e06a"), warm: zone("#ffc53d"), hot: zone("#ff4d4d") };
+// The red zone keeps its warning in forced colours by its edge: twice as thick, and when
+// lit a ring of the ground inside it, so a lit red lamp is not just a filled one.
+const hotEdge = Style.make({}).pipe(
+  Style.when(forced, { border: "2px solid CanvasText" }),
+  Style.when(When.all(forced, lit), { padding: "1px", backgroundClip: "content-box" }),
+);
+const zones = {
+  safe: zone("#39e06a"),
+  warm: zone("#ffc53d"),
+  hot: zone("#ff4d4d").pipe(Style.merge(hotEdge)),
+};
 // The top sixth is red and the third below it amber, as on most mixers.
 const zoneOf = (index: number, count: number) =>
   Match.value({

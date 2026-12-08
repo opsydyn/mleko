@@ -207,9 +207,19 @@ it.effect("draws a meter's lamps as outlines, filled when lit, the held peak in 
     expect(lamps.some((lamp) => lamp.attrs?.["data-peak"] === "")).toBe(true);
     for (const lamp of lamps.map(styleOf)) {
       expect(forced(lamp, "background")).toBe("Canvas");
-      expect(forced(lamp, "border")).toBe("1px solid CanvasText");
       expect(under(lamp, "background", When.all(skin.forced, When.data("lit")))).toBe("CanvasText");
       expect(under(lamp, "background", When.all(skin.forced, When.data("peak")))).toBe("Highlight");
     }
+    // The top sixth, the red zone, keeps a thicker edge, and a ring inside it when lit.
+    const edges = lamps.map((lamp) => forced(styleOf(lamp), "border"));
+    expect(edges).toEqual([
+      ...Array.from({ length: 10 }, () => "1px solid CanvasText"),
+      "2px solid CanvasText",
+      "2px solid CanvasText",
+    ]);
+    const top = styleOf(lamps.at(-1));
+    expect(under(top, "backgroundClip", When.all(skin.forced, When.data("lit")))).toBe(
+      "content-box",
+    );
   }),
 );
