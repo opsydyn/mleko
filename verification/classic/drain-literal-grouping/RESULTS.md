@@ -86,6 +86,10 @@ Mean RGB error fell at 10 checkpoints and rose at 2: at frame 30 of _Flexi - 100
 
 Eight originals still diverge: three first fail at frame 60 and five at frame 90. The rule still leaves a product with a literal factor as written, as _Flexi - Milkcore_ required when the rule fused; whether the literal moves there too is unmeasured.
 
+## Next difference
+
+_martin - lightning [Goody tunnel artifact tweak]_'s frame-14 sample was traced next, with the same exact readouts. [A product held rounded in a texture coordinate](../lightning-coordinate-barrier/RESULTS.md)
+
 ## Reproduce the comparison
 
 ```sh

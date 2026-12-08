@@ -49,3 +49,7 @@ _lightning_ still fails from frame 90. Its warp's sample of `uv - zz*.02` differ
 ## Next difference
 
 _cope - the drain to heaven_'s first difference, a literal added to the next term before a product, was traced next. [A literal added to the next term before a product](../drain-literal-product/RESULTS.md)
+
+## Resolved
+
+A later trace read the coordinate's bits exactly and found that projectM rounds the product, as Widmo emitted, while Metal folded through Widmo's barrier. [A product held rounded in a texture coordinate](../lightning-coordinate-barrier/RESULTS.md)

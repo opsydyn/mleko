@@ -61,6 +61,25 @@ function roundedTerm(code: string, width: number): string {
   return "roundedTerm" + width + "(" + code + ")";
 }
 
+// A product rounded as fma(x, y, 0): Metal can see through a function that only observes the
+// rounded value, and contract it into the sum it feeds, as in martin - lightning's `uv-zz*.02`.
+function keptProduct(_value: Value, code: string, width: number): string {
+  return roundedTerm(code, width);
+}
+function heldProduct(value: Value, code: string, width: number): string {
+  const factors = value.operation === "*" && !value.storedProduct ? value.factors : undefined;
+  if (!factors || value.width !== width) return roundedTerm(code, width);
+  return (
+    "fma(" +
+    factors[0] +
+    "," +
+    factors[1] +
+    "," +
+    (width === 1 ? "0." : "vec" + width + "f(0.)") +
+    ")"
+  );
+}
+
 // Every shader variable and uniform reaches the parser with the m_ prefix, so a value without one
 // that reads no texture is a constant.
 export function varies(value: Pick<Value, "code" | "sampled">): boolean {
@@ -508,14 +527,15 @@ export function resolveExpression(
         varies(left) &&
         varies(right)
       ) {
+        const coordinate = enclosingCall.startsWith("sample");
         if ((left.operation === "*" || left.storedProduct) && !left.integer && a === unobserved.a)
-          a = roundedTerm(a, Math.min(left.width, width));
+          a = (coordinate ? heldProduct : keptProduct)(left, a, Math.min(left.width, width));
         if (
           (right.operation === "*" || right.storedProduct) &&
           !right.integer &&
           b === unobserved.b
         )
-          b = roundedTerm(b, Math.min(right.width, width));
+          b = (coordinate ? heldProduct : keptProduct)(right, b, Math.min(right.width, width));
       }
       // projectM's mult0 keeps a varying product rounded before a literal or uniform scales it
       // again. Metal could otherwise multiply the two constant factors first.

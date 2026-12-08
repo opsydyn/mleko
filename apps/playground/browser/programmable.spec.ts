@@ -760,6 +760,7 @@ const manifest = process.env.WIDMO_MILK_CORPUS;
     ["darkened-centre-fan", "lightning-darkened-centre/fixture"],
     ["literal-product-regroup", "drain-literal-product/fixture"],
     ["literal-product-lanes", "drain-literal-grouping/fixture"],
+    ["displaced-sample-coordinate", "lightning-coordinate-barrier/fixture"],
     ["main-samplers", "component-writes"],
     ["noise-lq", "noise-lq"],
     ["noise-hq", "noise-hq"],
@@ -923,7 +924,8 @@ const manifest = process.env.WIDMO_MILK_CORPUS;
             item.name === "third-lane-fusion" ||
             item.name === "darkened-centre-fan" ||
             item.name === "literal-product-regroup" ||
-            item.name === "literal-product-lanes"
+            item.name === "literal-product-lanes" ||
+            item.name === "displaced-sample-coordinate"
           ) {
             // Dots on cell boundaries, filter weights at texel boundaries and last-bit warp
             // coordinates and per-pixel inputs pass the tolerances.

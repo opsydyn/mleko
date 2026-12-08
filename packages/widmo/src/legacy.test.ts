@@ -1868,6 +1868,24 @@ it("fuses a product without a literal factor into a texture sample, as projectM'
   expect(lower("ret.x=uv.x*q1+(GetPixel(uv).x+GetBlur1(uv).x);")).not.toContain("fma(");
 });
 
+it("holds a product rounded in a texture coordinate where Metal would fuse it", () => {
+  // projectM computes martin - lightning's `tex2D(sampler_main, uv-zz*.02)` coordinate as
+  // `uv - round(zz*.02)`. Metal contracted the sum through roundedTerm at a few hundred pixels,
+  // and fma(x, y, 0) rounds the product where Metal cannot fold it back.
+  const lower = (body: string) =>
+    translateShader("shader_body {float2 zz=GetPixel(uv).xy;" + body + "}", "warp").body;
+  expect(lower("ret=tex2D(sampler_main,uv-zz*.02);")).toContain(
+    "sampleMain ( m_uv - fma(m_zz,vec2f(.02),vec2f(0.)) )",
+  );
+  expect(lower("ret=tex2D(sampler_main,uv+zz*zz.y);")).toContain(
+    "m_uv + fma(m_zz,vec2f(m_zz . y),vec2f(0.))",
+  );
+  // Outside a coordinate the product keeps roundedTerm, as the corpus measured.
+  expect(lower("float2 c=uv-zz*.02;ret=tex2D(sampler_main,c);")).toContain(
+    "m_uv - roundedTerm2(m_zz * .02)",
+  );
+});
+
 it("regroups a constant less two sampled terms as projectM does", () => {
   const lower = (statement: string) =>
     translateShader("shader_body {ret.z=GetPixel(uv).z*0.95;" + statement + "}", "warp").body;
