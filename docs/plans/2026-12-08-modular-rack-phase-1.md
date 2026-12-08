@@ -1,0 +1,440 @@
+# Plan: a modular rack for effect-knobs, phase 1 (silent)
+
+Status: proposed, 2026-12-08. Nothing is built or installed.
+
+## Summary
+
+| Question         | Recommendation                                                                                                                                |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Goal             | Prove the hard part of a modular synth, patching, as library parts and a showcase story that makes no sound                                   |
+| New parts        | `Port`, `Cables`, `PatchList`, `Panel`, `Rack`, `EnvelopeCurve`, `ResponseCurve`, and three pure modules: `rope.ts`, `patch.ts`, `arrange.ts` |
+| Moving modules   | In phase 1 (agreed 2026-12-08). A module moves by its title strip only, or by a keyboard move key, so knob drags inside it never move it      |
+| Who owns a patch | The caller, as with `Jack`: the library reports that the user wants a cable from here to there, and draws whatever patch list it is given     |
+| Rope physics     | Verlet points in typed arrays, an imperative hot loop, tested as pure functions; reduced motion draws a still sag                             |
+| Drawing cables   | One SVG over the rack; a mount writes the paths each frame, so the frame loop does not re-render the view                                     |
+| Keyboard         | Pick an output, pick an input, Escape to cancel; a patch list a screen reader can read and unpatch from                                       |
+| Sound            | None in this phase. The library stays visuals and controls only                                                                               |
+| New dependencies | None. `fast-check` and Playwright are already in the workspace                                                                                |
+
+## Change contract
+
+In scope, in this order:
+
+1. `rope.ts`, `patch.ts` and `arrange.ts`: pure functions, with unit and property tests.
+2. `Port`: a patch point that is an output or an input. It shares `Jack`'s drawn parts;
+   `Jack`'s behaviour and tests do not change.
+3. `Cables`: the overlay that measures where each port sits and draws each cable.
+4. `PatchList`: the patch as a readable list with an unpatch button per cable.
+5. `EnvelopeCurve` and `ResponseCurve`: display-only curves with pure path functions.
+6. `Panel`: a module face, as a stateless view function like `Legend`.
+7. `Rack`: lays panels out in rows and lets the user move them, by pointer or keyboard.
+8. A showcase "Rack" story with silent modules built only from library parts, its usage
+   example and its docs row.
+
+Out of scope: any sound; adding or removing modules from the rack; saving or loading a patch; MIDI; a live scope; sequencer timing; more than one cable into
+one input; user-picked cable colours beyond what the caller passes.
+
+Rules this keeps: the library stays brand-free, so no product or trademark names on
+modules (no drum-machine model numbers), and nothing is copied from the post that
+prompted this, neither its look nor its module names. No ternaries in the library; hot
+loops stay imperative; every new control gets tests and a showcase story.
+
+Done means: `bun run check` passes; the story patches and unpatches by mouse, touch and
+keyboard; modules move by pointer and keyboard, and a knob drag inside a module never
+moves it; cable ends land on their ports after the window is resized or a module moves; the
+hardware touches below are present, and the measurable ones are tested; a browser test
+proves the keyboard path end to end; reduced motion stops all animation once the cables
+are drawn; and screenshots of the story at four sizes, plus one in forced colours, are
+shown to the user.
+
+Stop and ask if: effect/ui cannot hand a mount the nodes it needs to measure (risk 1);
+writing paths from a mount fights the view's own rendering; or 24 cables cannot hold a
+frame under 4 ms in Chrome.
+
+## Hardware, not a toy
+
+Agreed 2026-12-08: the rack must feel like studio hardware, and the small touches are the
+point. Each part below takes its share of these. Where a touch can be measured, it gets a
+test.
+
+The rack follows the common 3U modular format, named only by its numbers: panels 128.5 mm
+tall, widths in units of 5.08 mm.
+
+Things that would make it a toy, and are ruled out:
+
+- springy, rubber-band motion;
+- glow for its own sake;
+- neon or saturated colour;
+- anything that floats without weight;
+- random variation that changes on every redraw.
+
+### Panels
+
+- **Proportions:** every panel keeps the format's height-to-unit ratio at any size.
+- **Rails:** rails run above and below the panels, with their slotted mounting holes.
+- **Blanks:** a gap left in a row is filled with a blank panel, not shown as an empty
+  hole.
+- **Screws:**
+  - screws sit in the corners;
+  - each slot has its own angle, as real screws are never driven to the same angle;
+  - the angle is seeded from the module's id, so it never changes between redraws.
+- **Edge:** the panel's edge shows a thin bevelled lip of aluminium.
+- **Legends:**
+  - printed like silkscreen, small and condensed, on one baseline per row;
+  - a hairline links each jack to its legend where the layout needs it.
+- **Outputs:** an output's legend is printed reversed, light in a filled box, as studio
+  users expect. Inputs sit above outputs.
+- **Placing a module:**
+  - a module drops onto the unit grid;
+  - lifted, it slides forward a little, its shadow growing, rather than floating free.
+
+### Ports
+
+- **Jack:** each port is shaped like a 3.5 mm jack, with a hex nut and a washer.
+- **Plug:**
+  - each plug has a ribbed boot in its cable's colour;
+  - it seats with the click and haptic nudge `Jack` already has.
+- **Stacking:** several cables from one output stack their plugs one into the next, as
+  stackable cables do. They do not overlap at one point.
+- **Lamp:** each port's lamp shows level, not just on and off.
+  - Control signals light green when positive and red when negative.
+  - Audio lights by level alone.
+
+### Cables
+
+- **Weight:**
+  - cables are heavy and soft: a dropped cable settles in about a second with one small
+    sway, and does not bounce;
+  - done 2026-12-08: `rope.ts` is tuned to that, and tests drop cables of 150, 400 and
+    700 px and check that each settles in 0.3 to 1 s, sways past rest by 1% to 15% of its
+    fall, and crosses rest no more than twice. As tuned, they settle in 0.45 to 0.6 s with
+    a 2–3% sway.
+- **Standard lengths:** patch cables come in standard lengths. `Cables` knows the rack's
+  scale, so it can cut each cable to the shortest standard length that reaches, rather
+  than to the span plus slack.
+- **Strain relief:** a cable leaves its plug straight out for a short length before it
+  bends, as a moulded boot holds it.
+- **Size:** a cable is drawn about as thick as a real patch cable beside its jack, and
+  scales with the rack.
+- **Look:**
+  - matte, with one soft highlight along its length;
+  - a soft shadow falls on the panels behind it.
+- **Colour:** colours come from a muted palette of real cable colours: black, grey, white,
+  red, orange, yellow, green, blue and purple.
+- **Order:** the newest cable hangs on top, and a lifted cable comes to the top.
+
+### Displays and controls
+
+- **Screens:** the envelope and filter curves sit on a screen with a fixed graticule. The
+  filter's frequency axis is logarithmic, labelled at 100 Hz, 1 kHz and 10 kHz, and values
+  carry their units.
+- **Bipolar knobs:** an attenuverter has a centre detent, and its arc lights from the
+  centre.
+- **Stepped controls:** these stop on their steps, as on hardware.
+
+## 1. The pure parts
+
+### `rope.ts`: cable physics
+
+Built and tuned 2026-12-08, as `packages/effect-knobs/src/rope.ts` with 14 tests. As
+built:
+
+- A cable is 16 points between two pinned ends, in `Float64Array`s of positions and
+  previous positions.
+- It steps in fixed 8 ms slices, carrying any leftover time to the next frame, so a rope at
+  rest stays at rest whatever the frame rate. Frames are capped at 64 ms.
+- Each slice moves the points by Verlet integration under gravity of 20,000 px/s², real
+  gravity at about 2 px to the millimetre. The first tuning used 1,800, which made cables
+  drift down as if under water.
+- Damping comes from two places:
+  - air takes 9% of each point's speed every slice;
+  - the cable's own stiffness draws each point's speed 90% of the way towards its
+    neighbours' average. This stills the small wiggles while the whole cable still swings.
+  - Air damping alone either rang for up to eight crossings or crawled; it could not give
+    one sway.
+- Then 32 passes pull neighbouring sticks back to their length, alternating direction.
+  With fewer, cables stretch under real gravity.
+- The cut length is the straight distance plus 12%, plus 60 px, so even ports side by side
+  are joined by a cable that droops. A shorter minimum also stretched under real gravity,
+  up to 4.5%. Every case measured now stretches under 2%.
+- `ropeStep(rope, from, to, delta)` works in place and returns how far its furthest point
+  moved, so the overlay can stop asking for frames.
+- `ropeSag(from, to)` is the still shape for reduced motion. It bows a near-vertical cable
+  to one side, leaning towards the far end, so it hangs as a loop rather than folding onto
+  itself.
+- `makeRope(from, to)` starts from the sag and settles invisibly before it is drawn, so a
+  loaded patch does not swing.
+- `ropePath(points)` gives a smooth SVG path, rounded to a tenth of a pixel.
+- An earlier limit, a twitch on cables over about 3,000 px, went away with the retune: a
+  2,000 px vertical cable now holds still.
+
+Tests, written first:
+
+- Properties: both ends stay pinned exactly; after enough steps with fixed ends, the rope
+  comes to rest and its total length stays within a tolerance of its rest length; no
+  point ever becomes `NaN` or infinite, whatever the ends and `delta`; the sag's lowest
+  point is never above both ends.
+- Units: moving one end moves the rope towards it; a capped `delta` moves the rope no
+  further than the cap allows.
+
+### `patch.ts`: what the user is doing
+
+Built 2026-12-08, as `packages/effect-knobs/src/patch.ts` with 15 tests. A small state
+machine that `Port` and `Cables` will share. Where the pointer is belongs to `Cables`, so
+there is no separate dragging state. As built:
+
+- **Holds:** `Idle`, or `Holding { end }`, which may be either end of a cable.
+- **Moves:** `Press { port }`, which a pointer let go over a port also sends;
+  `Cancel`; and `Unpatch { port }`.
+- **Events:** `Patched { from, to }` and `Unpatched { from, to }`, for the caller to apply.
+  `applyPatch` applies them for a caller that keeps a list of cables.
+- **Pressing with nothing held:** a patched input lifts its cable, still held by its output.
+  Any other port starts a cable, and a cable may start from either end.
+- **Pressing with a cable held:** its own port puts it down; a port of the same kind swaps
+  the held end; a port of the other kind joins the cable.
+- **Rules:** a cable always runs from an output to an input. An output may feed several
+  inputs. An input takes one cable: joining to one that is already patched unpatches the
+  old cable first and says what it replaced.
+- **Unpatching:** `Unpatch` on an output removes every cable from it.
+
+Tests, written first, as properties over random sequences of moves:
+
+- No event ever joins two outputs or two inputs.
+- A cancel always returns to `Idle` and emits nothing.
+- Replacing an input's cable emits the unpatch before the new patch.
+- The words announced for each move name both ends.
+
+## 2. `Port`
+
+A patch point. It is a button, so it takes focus and works from the keyboard.
+
+Props:
+
+- `id`;
+- `label`, e.g. "Filter in";
+- `direction`: `Out` or `In`;
+- `patched`: the labels of what it is joined to;
+- `picking`: whether a cable is held, and from where, so an input can show it would accept;
+- `signal`: an optional level that lights the lamp, as on `Jack`.
+
+It draws with `Jack`'s parts, so the two look like one family. The shared skin moves out of
+`jack.ts` into a module both use; `Jack`'s own tests must pass unchanged, and they are the
+check on that move.
+
+Accessibility:
+
+- **Name and state:** the port's name says its direction and what it is joined to, e.g.
+  "Filter in, joined to Oscillator out".
+- **Picking a cable:** Enter or Space on an output picks up a cable. A live region says
+  "Holding a cable from Oscillator out. Choose an input, or press Escape."
+- **Joining or cancelling:** Enter on an input joins the cable. Escape cancels from any
+  port.
+- **Unpatching:** Delete or Backspace on a patched input unpatches it.
+- **Size:** each port is at least 24 by 24 CSS pixels, to meet the minimum target size.
+
+## 3. `Cables`
+
+The overlay over the whole rack. It draws every cable and the one being dragged.
+
+- **Props:** `patch` (a list of `{ from, to, colour? }`), `held` (the cable being dragged,
+  if any), and `label`.
+- **Measuring:** a mount finds each port inside the rack by its `id`. It measures them only
+  when something changes, not every frame: a resize, a scroll, or the patch changing. The
+  ports' centres are kept in a cache, because reading layout every frame would force the
+  browser to lay the page out each frame.
+- **Drawing:** the same mount runs the rope loop and writes each path's `d` attribute
+  directly, so the frame loop never re-renders the view. No library part does this yet:
+  `jog.ts` and `waveform.ts` use mounts only to stream pointer input in as messages, which
+  is why step 4 is a spike. It stops
+  requesting frames when every rope is at rest and starts again on the next change.
+- **Pointer:** pressing an output and dragging pulls a loose cable whose free end follows
+  the pointer, with pointer capture. Releasing over an input joins it; releasing anywhere
+  else cancels. Dragging a plugged end off an input unpatches it, or moves it to another
+  input.
+- **Not in the way:** cables ignore the pointer, so the knobs under them keep working.
+- **Colour:** each cable is drawn in the colour the caller gives, falling back to the
+  library accent. In forced colours, cables are drawn in the system's text colour.
+- **Reduced motion:** cables are drawn in their still sag shape and never animate.
+
+## 4. `PatchList`
+
+The whole patch as a list, for anyone who would rather read it than trace cables.
+
+- Each row reads "Oscillator out to Filter in" and carries an Unpatch button.
+- It is the path a screen reader uses to review and change the patch. The showcase shows
+  it beside the rack, and it can also be tucked behind a button.
+
+## 5. `EnvelopeCurve` and `ResponseCurve`
+
+Display only, each a `role="img"` SVG whose name says the values in words.
+
+- **`EnvelopeCurve`:**
+  - takes attack, decay, sustain and release, and an optional playhead;
+  - a pure `envelopePath` draws the shape;
+  - its name reads e.g. "Envelope: attack 10 ms, decay 200 ms, sustain 60%, release 400 ms".
+- **`ResponseCurve`:**
+  - takes decibel values at log-spaced frequencies from 20 Hz to 20 kHz.
+  - A sound engine fills them from `BiquadFilterNode.getFrequencyResponse`, which is exact.
+  - For callers with no audio, such as the silent story, the library also exports a pure
+    `idealResponse(mode, cutoff, resonance, poles)`.
+
+Tests: the path functions keep their ends and corners where the values put them
+(properties), and the names round their numbers the way the rest of the library does.
+
+`Waveform` is not a scope: it draws a whole track's loudness as a seek bar. A live scope
+is a phase 3 part.
+
+## 6. `Panel`
+
+A module's face, made as a view function like `Legend`, because it keeps no state.
+
+- **Props:** a title, an optional subtitle, a width in rack units, the existing surface
+  finish and colourway, and optional screws.
+- **Contents:** the caller's controls and ports go inside.
+- **Scaling:** container units, like the rest of the library.
+- **Title strip:** the panel's title strip is the only place a pointer can pick the module
+  up, and it carries the module's move key (see `Rack`).
+
+## 7. `Rack`
+
+Lays the caller's panels out in rows and lets the user move them. As with the patch, the
+caller owns the order: `Rack` reports that the user wants a module somewhere else, and
+draws whatever order it is given.
+
+- **Props:** `rows`, each a list of module ids with their widths in rack units, and the
+  width of a row in units.
+- **Event:** `Moved { id, row, index }`.
+- **Pointer:** a press on a panel's title strip, then a drag, lifts the module. Other
+  modules open a gap where it would land, and release drops it there. A press anywhere
+  else in the panel belongs to the control under it, so turning a knob never moves the
+  module.
+- **Keyboard:** the title strip holds a move key, a button named e.g. "Move Filter".
+  - Enter lifts the module.
+  - The arrow keys move it: left and right within its row, up and down between rows.
+  - Enter drops it, and Escape puts it back where it was.
+  - A live region says where it is, e.g. "Filter, row 2, position 3 of 5".
+- **Fitting:** a row never holds more units than it has room for. A move that would
+  overflow a row is refused, and the reason is announced.
+- **Cables:** after a move, `Cables` measures again and the ropes swing to the new ports.
+  Under reduced motion they are redrawn in their still shape.
+
+### `arrange.ts`: the moving rules
+
+Built 2026-12-08, as `packages/effect-knobs/src/arrange.ts` with 16 tests. As built:
+
+- **`moveModule(rows, room, id, row, index)`:** returns `Moved { rows }`, or
+  `Refused { reason }` with words to announce, e.g. "Row 1 has 18 units free. Sequencer
+  needs 20." An index past the end of a row puts the module last.
+- **`nudgeModule(rows, room, id, nudge)`:** the arrow keys.
+  - Left and Right swap the module with its neighbour.
+  - Up and Down move it to the gap in the next row nearest where it stood, measured in
+    units.
+  - At an edge it refuses with words, e.g. "Oscillator is first in row 1."
+- **`unitsFree(row, room)`:** how many units a row has left, which also tells the rack how
+  wide a blank panel to draw.
+- **`placeOf(rows, id)`:** the live region's words, e.g. "Mixer, row 2, position 2 of 3."
+- **Properties tested:**
+  - a move never loses or adds a module, or overfills a row;
+  - the module lands where it was asked, or last in that row;
+  - moving it back restores the order;
+  - a step left is undone by a step right.
+
+## 8. The showcase story
+
+- **The rack:** a "Rack" story with two rows of silent modules, made only of library parts.
+  - The modules are Oscillator, Filter, Envelope, LFO, Sequencer and Mixer, each with plain
+    names.
+  - The knobs drive the curves, so turning the filter's cutoff moves its response curve.
+- **Beside it:** the patch list.
+- **Controls:** a few presets for the patch, and a switch for reduced motion so it can be
+  seen without changing the system setting.
+- **Docs:** a usage example and a docs row for each new part.
+
+## 9. Browser tests
+
+These run in the playground's Playwright suite, which already uses installed Chrome.
+
+- **Keyboard:** pick Oscillator out, choose Filter in, and check the patch list shows the
+  cable. Escape cancels a held cable, and Delete unpatches.
+- **Mouse:** drag from an output to an input to join them; drag the plugged end away to
+  unpatch.
+- **Moving modules:** drag Filter by its title strip to the other row and check the order
+  and that its cables follow; turn one of its knobs and check the module stays put; move it
+  back with the keyboard; Escape during a keyboard move restores it.
+- **Geometry:** after a resize or a move, every cable's ends are within 2 px of their
+  ports' centres.
+- **Rest:** once cables settle, no more animation frames are requested; under reduced
+  motion, none are requested at all.
+- **Performance:** with 24 cables, the rope step takes under 4 ms a frame. This is measured
+  and reported, not used as a pass or fail gate.
+
+Targeted mutation checks, temporary and restored afterwards:
+
+- remove the rule that joins only output to input;
+- stop the ends being pinned;
+- drop the resize measuring;
+- let a row overflow;
+- let a press inside a panel lift the module.
+
+Each should make a test fail.
+
+## 10. Order of work
+
+1. `rope.ts`, then `patch.ts`, then `arrange.ts`, test-first.
+2. Move `Jack`'s skin out to share it, with `Jack`'s tests unchanged.
+3. `Port`, with DOM tests for its names and keys.
+4. **Spike:** can a mount measure ports and write paths alongside effect/ui's rendering?
+   This settles risk 1 before `Cables` is built on it.
+5. `Cables`, then `PatchList`.
+6. `EnvelopeCurve` and `ResponseCurve`.
+7. `Panel`, then `Rack`.
+8. The story, the browser tests, then screenshots at four sizes and in forced colours.
+
+## 11. Later phases, for context only
+
+- **Phase 2, one voice:**
+  - an oscillator, filter and amp with an envelope and an LFO;
+  - built on native Web Audio nodes, plus one worklet for the steep 24 dB filter;
+  - it lives in a package of its own, named for mleko, with the library still free of sound;
+  - the patch list from phase 1 becomes the audio graph.
+- **Phase 3, the rest:**
+  - a sequencer built on `StepRow` and the MIDI clock;
+  - synthesised drum voices;
+  - delay;
+  - reverb from a generated impulse;
+  - a mixer and a live scope.
+
+## Risks and things not yet verified
+
+1. **Mounts and rendering:** whether an effect/ui mount can find ports by `id` across
+   components and write SVG paths without the view overwriting them. The spike in step 4
+   settles this.
+2. **Hidden ports:** ports that scroll out of view or sit inside a hidden module. Their
+   cables need a rule; the proposal is to draw them to the rack's edge.
+3. **Touch:** dragging a cable must not also scroll the page.
+4. **Covering the rack:** cables over the panels can hide legends. Racks often let you dim
+   cables (open question 4).
+5. **Unknown costs:** the cost of 24 cables and the speed of the live region are guesses
+   until measured.
+6. **Moving while patched:** a module lifted mid-drag carries its ports with it, so its
+   cables must follow the pointer, not only re-measure on drop. This needs the cached port
+   positions to be offset by the drag each frame.
+
+## Decided
+
+- **Names (2026-12-08):** `Port` is a new part, not an extended `Jack`, because `Jack`'s
+  press means "plug in or out", not "pick up a cable". The overlay is `Cables` and the
+  module face is `Panel`.
+- **Moving modules (2026-12-08):** in phase 1, through `Rack` and `arrange.ts`.
+
+## Open questions
+
+1. **Cable colour:** set by signal type (audio, control, gate), by the caller, or cycled
+   from a palette? By signal type is recommended.
+2. **Response curve inputs:** keep both the caller's measured values and the library's
+   `idealResponse`, or only one of them?
+3. **Swing or sag:** should rope physics be on by default, or should cables hang still
+   unless the user turns motion on?
+4. **Cable visibility:** should cables have a dim or hide switch, as hardware users often
+   want?
+5. **Home:** after phase 1, does the rack stay a showcase story, or become a page in Mleko?
