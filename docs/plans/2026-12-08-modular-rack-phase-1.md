@@ -352,6 +352,29 @@ The whole patch as a list, for anyone who would rather read it than trace cables
 - It is the path a screen reader uses to review and change the patch. The showcase shows
   it beside the rack, and it can also be tucked behind a button.
 
+**Built, in `patch-list.ts`.**
+
+- **Props:** `cables` (the same `{ from, to, colour? }` as `Cables`), `ports` (`{ id, label }`,
+  to name each end), and an optional `label` (default "Patch").
+- **Event:** `PatchListEvent.Unpatched { from, to }`, the shape `applyPatch` takes. The list
+  takes nothing out itself: the owner does, and passes the patch back.
+- **Reading:**
+  - It is a region named "Patch", holding a list in patch order.
+  - Each row reads "Oscillator out to Filter in". On screen the "to" is a drawn arrow, and
+    the spoken "to" is visually hidden.
+  - Each button is named "Unpatch Oscillator out from Filter in", in the patch rules' words.
+  - A port with no label is called by its id.
+  - With nothing patched it says "No cables.", with no empty list to wander into.
+- **Focus:** when a row's cable comes out, focus moves to the row that takes its place, then
+  the row before it, then the list itself. It never falls back to the page, and the list
+  shows a focus ring when focus lands on it.
+- **Look:** each row has a swatch in its cable's colour, lit like a plug's back, with a faint
+  rim so a matte black cable still shows on a dark panel.
+- **Checked:**
+  - focus was tested inside a real owner, and in Chrome from the keyboard;
+  - Chrome's accessibility tree reads as above, with no errors;
+  - ten targeted mutations were made, and all are caught.
+
 ## 5. `EnvelopeCurve` and `ResponseCurve`
 
 Display only, each a `role="img"` SVG whose name says the values in words.

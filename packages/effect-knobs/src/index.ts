@@ -6,6 +6,7 @@ export { holdMs, Pad, PadEvent } from "./pad.ts";
 export { autoCloseMs, KillEvent, KillSwitch } from "./kill.ts";
 export { Jack, JackEvent } from "./jack.ts";
 export { Cables, CablesEvent, type CableLine, type HeldCable } from "./cables.ts";
+export { PatchList, PatchListEvent } from "./patch-list.ts";
 export { Port, PortEvent, type Direction as PortDirection, type Kind as PortKind } from "./port.ts";
 export {
   HeadlessButton,
