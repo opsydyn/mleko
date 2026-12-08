@@ -4,6 +4,7 @@ import { expect, it } from "@effect/vitest";
 import { Style, When } from "@pleat/core";
 import { Effect, Option, Schema } from "effect";
 
+import { graphSkin } from "./graph.ts";
 import { Port } from "./port.ts";
 import { Selector } from "./selector.ts";
 import * as skin from "./skin.ts";
@@ -134,3 +135,19 @@ it.effect(
       expect(forced(styleOf(indicator), "background")).toBe("CanvasText");
     }),
 );
+
+it("draws a module's screen on the page's own glass, its lines in the text colour", () => {
+  expect(forced(graphSkin.screen, "background")).toBe("Canvas");
+  expect(forced(graphSkin.screen, "border")).toBe("1px solid CanvasText");
+  // SVG paint is not forced by the browser, so each part names its system colour.
+  for (const part of [graphSkin.grid, graphSkin.mark, graphSkin.trace, graphSkin.echo]) {
+    expect(forced(part, "stroke")).toBe("CanvasText");
+  }
+  expect(forced(graphSkin.legend, "fill")).toBe("CanvasText");
+  expect(forced(graphSkin.area, "fill")).toBe("CanvasText");
+  // The glow goes; what the sound did is told from what the knobs set by its dashes.
+  expect(forced(graphSkin.trace, "filter")).toBe("none");
+  expect(forced(graphSkin.echo, "strokeDasharray")).toBe("3 2");
+  // Where the envelope is now is what is in hand.
+  expect(forced(graphSkin.dot, "fill")).toBe("Highlight");
+});

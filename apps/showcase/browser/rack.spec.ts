@@ -409,3 +409,39 @@ test("in forced colours the modules draw in the system's colours: plain faces, o
     .toBe(highlight);
   expect(errors).toEqual([]);
 });
+
+test("in forced colours the Filter and Envelope screens draw in the system's colours", async ({
+  page,
+}) => {
+  const errors = watched(page);
+  const looks = () =>
+    page.evaluate(() =>
+      ["Filter", "Envelope"].map((name) => {
+        const screen = document.querySelector(
+          `[data-rack-module] [role="group"][aria-label="${name}"] svg[role="img"]`,
+        )!;
+        const trace = screen.querySelector("path:last-of-type")!;
+        const legend = screen.querySelector("text");
+        return {
+          glass: getComputedStyle(screen).backgroundColor,
+          edge: getComputedStyle(screen).borderTopColor,
+          trace: getComputedStyle(trace).stroke,
+          legend: legend === null ? null : getComputedStyle(legend).fill,
+        };
+      }),
+    );
+  await page.emulateMedia({ forcedColors: "active", colorScheme: "dark" });
+  await open(page);
+  const white = "rgb(255, 255, 255)";
+  const black = "rgb(0, 0, 0)";
+  await expect.poll(looks).toEqual([
+    { glass: black, edge: white, trace: white, legend: white },
+    { glass: black, edge: white, trace: white, legend: null },
+  ]);
+  await page.emulateMedia({ forcedColors: "active", colorScheme: "light" });
+  await expect.poll(looks).toEqual([
+    { glass: white, edge: black, trace: black, legend: black },
+    { glass: white, edge: black, trace: black, legend: null },
+  ]);
+  expect(errors).toEqual([]);
+});

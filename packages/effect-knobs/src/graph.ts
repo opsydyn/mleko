@@ -4,7 +4,7 @@ import { Style, Var } from "@pleat/core";
 import { css } from "@pleat/ui";
 
 import { given } from "./decide.ts";
-import { faces, tokens } from "./skin.ts";
+import { faces, forced, tokens } from "./skin.ts";
 import { recess } from "./surface.ts";
 
 // The small screen a module draws a curve on: the same recess as the library's other
@@ -47,17 +47,30 @@ const skin = {
         aspectRatio: `${plot.width + margin * 2} / ${plot.height + margin * 2}`,
       }),
     ),
+    // In forced colours the glass is the page's own, ruled off by a line in its text.
+    Style.when(forced, {
+      background: "Canvas",
+      border: "1px solid CanvasText",
+      boxShadow: "none",
+    }),
   ),
-  grid: Style.make({ stroke: "rgb(255 255 255 / 0.07)", strokeWidth: "1", fill: "none" }),
+  // SVG paint keeps the colours it is given in forced colours, so each part names its own.
+  grid: Style.make({ stroke: "rgb(255 255 255 / 0.07)", strokeWidth: "1", fill: "none" }).pipe(
+    Style.when(forced, { stroke: "CanvasText", strokeOpacity: "0.25" }),
+  ),
   // A grid line that marks something, such as 0 dB: a little brighter than the rest.
-  mark: Style.make({ stroke: "rgb(255 255 255 / 0.16)", strokeWidth: "1", fill: "none" }),
+  mark: Style.make({ stroke: "rgb(255 255 255 / 0.16)", strokeWidth: "1", fill: "none" }).pipe(
+    Style.when(forced, { stroke: "CanvasText", strokeOpacity: "0.5" }),
+  ),
   legend: Style.make({
     fill: "rgb(255 255 255 / 0.32)",
     fontFamily: faces.engraved,
     fontSize: "7px",
     letterSpacing: "0.06em",
-  }),
-  area: Style.make({ fill: ink, opacity: "0.1", stroke: "none" }),
+  }).pipe(Style.when(forced, { fill: "CanvasText" })),
+  area: Style.make({ fill: ink, opacity: "0.1", stroke: "none" }).pipe(
+    Style.when(forced, { fill: "CanvasText", opacity: "0.12" }),
+  ),
   trace: Style.make({
     fill: "none",
     stroke: ink,
@@ -65,7 +78,7 @@ const skin = {
     strokeLinejoin: "round",
     strokeLinecap: "round",
     filter: `drop-shadow(0 0 2px color-mix(in srgb, ${ink} 70%, transparent))`,
-  }),
+  }).pipe(Style.when(forced, { stroke: "CanvasText", filter: "none" })),
   // What the sound really did, behind what the knobs set: thinner and dimmer.
   echo: Style.make({
     fill: "none",
@@ -73,11 +86,17 @@ const skin = {
     strokeWidth: "1",
     opacity: "0.38",
     strokeLinejoin: "round",
-  }),
+  }).pipe(
+    // Dashed as well as dim, so it is told from the line in front by more than its strength.
+    Style.when(forced, { stroke: "CanvasText", opacity: "0.6", strokeDasharray: "3 2" }),
+  ),
   dot: Style.make({
     fill: ink,
     filter: `drop-shadow(0 0 3px ${ink})`,
-  }),
+  }).pipe(
+    // Where the envelope is now is what is in hand: the system's highlight.
+    Style.when(forced, { fill: "Highlight", filter: "none" }),
+  ),
 };
 export { skin as graphSkin };
 
