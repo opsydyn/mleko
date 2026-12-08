@@ -5,6 +5,7 @@ import { Boolean as Bool, Match } from "effect";
 
 import type { Orientation } from "./control.ts";
 import { given, present } from "./decide.ts";
+import { forced } from "./skin.ts";
 import { recess } from "./surface.ts";
 
 // A level meter: a ladder of lamps that climbs with the signal, green through amber to
@@ -88,6 +89,7 @@ const peaked = When.data("peak");
 // The ladder sits in the same recess as every other gauge, with tighter corners.
 const ladder = recess.pipe(
   Style.merge(Style.make({ display: "flex", gap: "2px", padding: "3px", borderRadius: "4px" })),
+  Style.when(forced, { background: "Canvas", border: "1px solid CanvasText", boxShadow: "none" }),
 );
 const directions = {
   // The first segment is the quietest: at the bottom, or on the left.
@@ -107,6 +109,22 @@ const zone = (color: string) =>
     Style.when(lit, { background: color, boxShadow: `0 0 5px ${color}` }),
     // The held peak is a single bright segment above the level.
     Style.when(peaked, { background: color, boxShadow: `0 0 4px ${color}`, opacity: "0.85" }),
+    // In forced colours the browser grounds every lamp in Canvas and drops its glow, so
+    // the ladder is drawn in the system's colours: each lamp an outline, filled in the
+    // text colour when lit, and the held peak in the highlight. The zones' colours go.
+    Style.when(forced, {
+      boxSizing: "border-box",
+      background: "Canvas",
+      border: "1px solid CanvasText",
+      boxShadow: "none",
+    }),
+    Style.when(When.all(forced, lit), { background: "CanvasText", boxShadow: "none" }),
+    Style.when(When.all(forced, peaked), {
+      background: "Highlight",
+      borderColor: "Highlight",
+      boxShadow: "none",
+      opacity: "1",
+    }),
   );
 const zones = { safe: zone("#39e06a"), warm: zone("#ffc53d"), hot: zone("#ff4d4d") };
 // The top sixth is red and the third below it amber, as on most mixers.

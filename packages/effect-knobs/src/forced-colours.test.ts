@@ -5,6 +5,7 @@ import { Style, When } from "@pleat/core";
 import { Effect, Option, Schema } from "effect";
 
 import { graphSkin } from "./graph.ts";
+import { Meter } from "./meter.ts";
 import { Port } from "./port.ts";
 import { Selector } from "./selector.ts";
 import * as skin from "./skin.ts";
@@ -182,4 +183,33 @@ it.effect(
       expect(forced(playhead, "background")).toBe("CanvasText");
       expect(forced(playhead, "outline")).toBe("1px solid Canvas");
     }),
+);
+
+const Levels = Html.component({ name: "Levels", message: Schema.Never, model: Schema.Null }).make({
+  init: () => null,
+  update: ($) => $.set(null),
+  view: (h) =>
+    h.div.children(
+      Meter(h, { label: "Left", level: 0.5, peak: 0.9, segments: 12, orientation: "Vertical" }),
+    ),
+});
+
+it.effect("draws a meter's lamps as outlines, filled when lit, the held peak in Highlight", () =>
+  Effect.gen(function* () {
+    const s = yield* HtmlScene.make(Levels, {});
+    const meter = s.query(HtmlLocator.role("meter", { name: "Left" }));
+    const ladder = styleOf(meter);
+    expect(forced(ladder, "background")).toBe("Canvas");
+    expect(forced(ladder, "border")).toBe("1px solid CanvasText");
+    // Every zone draws alike: the browser would ground its colours in Canvas.
+    const lamps = kids(meter);
+    expect(lamps.some((lamp) => lamp.attrs?.["data-lit"] === "")).toBe(true);
+    expect(lamps.some((lamp) => lamp.attrs?.["data-peak"] === "")).toBe(true);
+    for (const lamp of lamps.map(styleOf)) {
+      expect(forced(lamp, "background")).toBe("Canvas");
+      expect(forced(lamp, "border")).toBe("1px solid CanvasText");
+      expect(under(lamp, "background", When.all(skin.forced, When.data("lit")))).toBe("CanvasText");
+      expect(under(lamp, "background", When.all(skin.forced, When.data("peak")))).toBe("Highlight");
+    }
+  }),
 );
