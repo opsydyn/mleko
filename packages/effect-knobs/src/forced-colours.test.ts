@@ -210,16 +210,25 @@ it.effect("draws a meter's lamps as outlines, filled when lit, the held peak in 
       expect(under(lamp, "background", When.all(skin.forced, When.data("lit")))).toBe("CanvasText");
       expect(under(lamp, "background", When.all(skin.forced, When.data("peak")))).toBe("Highlight");
     }
-    // The top sixth, the red zone, keeps a thicker edge, and a ring inside it when lit.
+    // Of twelve lamps the top two are red and the three below them amber: both take a
+    // thicker edge, and, lit, a ring of the ground inside it. Red is framed as well.
     const edges = lamps.map((lamp) => forced(styleOf(lamp), "border"));
     expect(edges).toEqual([
-      ...Array.from({ length: 10 }, () => "1px solid CanvasText"),
-      "2px solid CanvasText",
-      "2px solid CanvasText",
+      ...Array.from({ length: 7 }, () => "1px solid CanvasText"),
+      ...Array.from({ length: 5 }, () => "2px solid CanvasText"),
     ]);
-    const top = styleOf(lamps.at(-1));
-    expect(under(top, "backgroundClip", When.all(skin.forced, When.data("lit")))).toBe(
-      "content-box",
-    );
+    const litRing = When.all(skin.forced, When.data("lit"));
+    const rings = lamps.map((lamp) => under(styleOf(lamp), "outline", litRing));
+    expect(rings).toEqual([
+      ...Array.from({ length: 7 }, () => undefined),
+      ...Array.from({ length: 5 }, () => "1px solid Canvas"),
+    ]);
+    const frame = When.all(skin.forced, When.after);
+    const frames = lamps.map((lamp) => under(styleOf(lamp), "border", frame));
+    expect(frames).toEqual([
+      ...Array.from({ length: 10 }, () => undefined),
+      "1px solid CanvasText",
+      "1px solid CanvasText",
+    ]);
   }),
 );

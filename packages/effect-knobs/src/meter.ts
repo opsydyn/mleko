@@ -126,15 +126,27 @@ const zone = (color: string) =>
       opacity: "1",
     }),
   );
-// The red zone keeps its warning in forced colours by its edge: twice as thick, and when
-// lit a ring of the ground inside it, so a lit red lamp is not just a filled one.
-const hotEdge = Style.make({}).pipe(
+// In forced colours the zones keep their warning by their edges, as their colours go. A
+// lamp is about 6px wide, so each mark is a pixel or two: amber's edge is twice green's,
+// and lit, a ring of the ground inside it sets it apart from a filled green lamp; red is
+// amber's lamp with a line round it in the gap, which joins up round the whole red zone.
+const warmEdge = Style.make({}).pipe(
   Style.when(forced, { border: "2px solid CanvasText" }),
-  Style.when(When.all(forced, lit), { padding: "1px", backgroundClip: "content-box" }),
+  Style.when(When.all(forced, lit), { outline: "1px solid Canvas", outlineOffset: "-2px" }),
+);
+const hotEdge = warmEdge.pipe(
+  Style.when(forced, { position: "relative" }),
+  Style.when(When.all(forced, When.after), {
+    content: '""',
+    position: "absolute",
+    inset: "-4px",
+    border: "1px solid CanvasText",
+    pointerEvents: "none",
+  }),
 );
 const zones = {
   safe: zone("#39e06a"),
-  warm: zone("#ffc53d"),
+  warm: zone("#ffc53d").pipe(Style.merge(warmEdge)),
   hot: zone("#ff4d4d").pipe(Style.merge(hotEdge)),
 };
 // The top sixth is red and the third below it amber, as on most mixers.
