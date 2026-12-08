@@ -9,6 +9,7 @@ import { present, pressing, spelled } from "./decide.ts";
 import { ticked } from "./feedback.ts";
 import { atRest, spring } from "./motion.ts";
 import { tokens } from "./skin.ts";
+import { signalFloor, turnedMetal } from "./sockets.ts";
 
 // A jack socket with its plug. Whether anything is connected is the caller's to say:
 // the jack reports that the user wants the plug in or out, and draws the plug wherever
@@ -132,8 +133,6 @@ const nameOf = (props: JackProps) =>
     ),
     Match.orElse(({ label }) => label),
   );
-// Quieter than this is noise on the line, not signal.
-const signalFloor = 0.02;
 // Whether the signal lamp is lit: something is connected, and it is making sound.
 const signalling = (props: JackProps) => props.connected && (props.signal ?? 0) > signalFloor;
 
@@ -165,8 +164,7 @@ const part = Style.make({ position: "absolute", pointerEvents: "none" });
 const add = (declarations: Parameters<typeof Style.make>[0]) =>
   Style.merge(Style.make(declarations));
 // Turned metal, lit from above, the same on the collar and the plug's barrel.
-const metal =
-  "linear-gradient(90deg, #6f7278, #e9ebee 22%, #a9acb2 42%, #f4f5f7 55%, #8b8e95 78%, #5d6066)";
+const metal = turnedMetal;
 
 const skin = {
   // Seen from the side: the socket's collar at the top of the panel, and the plug

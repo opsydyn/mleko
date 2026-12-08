@@ -47,9 +47,7 @@ proves the keyboard path end to end; reduced motion stops all animation once the
 are drawn; and screenshots of the story at four sizes, plus one in forced colours, are
 shown to the user.
 
-Stop and ask if: effect/ui cannot hand a mount the nodes it needs to measure (risk 1);
-writing paths from a mount fights the view's own rendering; or 24 cables cannot hold a
-frame under 4 ms in Chrome.
+Stop and ask if: 24 cables cannot hold a frame under 4 ms in Chrome.
 
 ## Hardware, not a toy
 
@@ -206,31 +204,45 @@ Tests, written first, as properties over random sequences of moves:
 
 ## 2. `Port`
 
-A patch point. It is a button, so it takes focus and works from the keyboard.
+Built 2026-12-08, as `packages/effect-knobs/src/port.ts` with 9 tests, exported from the
+library. It is a button, so it takes focus and works from the keyboard. It reports what
+the user wants; `patch.ts` decides what that means.
 
-Props:
-
-- `id`;
-- `label`, e.g. "Filter in";
-- `direction`: `Out` or `In`;
-- `patched`: the labels of what it is joined to;
-- `picking`: whether a cable is held, and from where, so an input can show it would accept;
-- `signal`: an optional level that lights the lamp, as on `Jack`.
-
-It draws with `Jack`'s parts, so the two look like one family. The shared skin moves out of
-`jack.ts` into a module both use; `Jack`'s own tests must pass unchanged, and they are the
-check on that move.
-
-Accessibility:
-
-- **Name and state:** the port's name says its direction and what it is joined to, e.g.
-  "Filter in, joined to Oscillator out".
-- **Picking a cable:** Enter or Space on an output picks up a cable. A live region says
-  "Holding a cable from Oscillator out. Choose an input, or press Escape."
-- **Joining or cancelling:** Enter on an input joins the cable. Escape cancels from any
-  port.
-- **Unpatching:** Delete or Backspace on a patched input unpatches it.
-- **Size:** each port is at least 24 by 24 CSS pixels, to meet the minimum target size.
+- **Props:**
+  - `id`, which the overlay finds as `data-port`;
+  - `label`, e.g. "Filter in";
+  - `direction`: `Out` or `In`;
+  - `joined`: the labels at the other ends of its cables;
+  - `plugs`: each cable's colour;
+  - `held`: the cable end the user holds, if any, as `{ id, direction }`;
+  - `level` from -1 to 1, and `kind`: `Audio` or `Control`;
+  - `feedback`.
+- **Events:** `Pressed` (a click, Enter or Space), `Cancelled` (Escape) and `Unpatched`
+  (Delete or Backspace). Other keys, Tab included, are left alone.
+- **Name:** its label, then what it is joined to, as a person would list it, e.g.
+  "Oscillator out, joined to Filter in and Amp in".
+- **Holding:** while a cable is held, `aria-pressed` is true on the held end and false on
+  every other port. A port of the other direction is marked as able to take it.
+- **Seen face-on, not from the side:** `Jack` is drawn from the side, so its skin could not
+  be shared as the plan first said.
+  - **What is shared:** only what is truly common moved into `sockets.ts`: the turned-metal
+    finish and the signal floor. `Jack`'s 10 tests pass unchanged.
+  - **The socket:** a lathe-ringed washer; a hex nut, each flat lit on its own from above
+    left; the threaded bushing; the bore.
+  - **The plug:** seen end-on, a ribbed matte boot in its cable's colour with one soft
+    highlight and the cable leaving its centre. It comes in from in front, larger and
+    fainter, and seats flush with `Jack`'s spring and click.
+  - **Stacked plugs:** each sits on the back of the last, nudged down and right so its
+    edge shows.
+  - **The LED beside it:** dark tinted glass until driven. It lights green by level, or red
+    for a control signal below zero.
+- **Markings:** the held end's bore and an accepting port's washer get a fine accent ring,
+  and nothing glows.
+- **Size:** at least 24 by 24 CSS pixels.
+- **Checked in Chrome:** the first look caught two faults, both fixed.
+  - **Red lamp lit green:** the lamp, bore and washer did not carry their own state, which
+    pleat's conditions need. A test now covers it and fails without the fix.
+  - **Nut lighting:** the nut's lighting cut across its flats.
 
 ## 3. `Cables`
 
@@ -243,10 +255,17 @@ The overlay over the whole rack. It draws every cable and the one being dragged.
   ports' centres are kept in a cache, because reading layout every frame would force the
   browser to lay the page out each frame.
 - **Drawing:** the same mount runs the rope loop and writes each path's `d` attribute
-  directly, so the frame loop never re-renders the view. No library part does this yet:
-  `jog.ts` and `waveform.ts` use mounts only to stream pointer input in as messages, which
-  is why step 4 is a spike. It stops
-  requesting frames when every rope is at rest and starts again on the next change.
+  directly, so the frame loop never re-renders the view. It stops requesting frames when
+  every rope is at rest and starts again on the next change. The spike proved this
+  (section 10, step 4); the shape to build on:
+  - the view renders an empty `h.svg` with `.onMount(CablesMount({ cables, layout }))`;
+  - the mount is `Mount.make`, and owns the `<path>` children itself;
+  - it finds ports by `data-port` within the svg's parent, measured against that parent;
+  - setup and teardown sit in `Effect.acquireRelease` inside `Effect.scoped`: a
+    `ResizeObserver` on the rack, and the animation frame;
+  - `Stream.runForEach(changes, …)` takes new cables and re-measures on the next frame;
+  - `Rack` passes a `layout` number that changes whenever a module moves, because a moved
+    port changes nothing the overlay's own size would report.
 - **Pointer:** pressing an output and dragging pulls a loose cable whose free end follows
   the pointer, with pointer capture. Releasing over an input joins it; releasing anywhere
   else cancels. Dragging a plugged end off an input unpatches it, or moves it to another
@@ -285,6 +304,11 @@ Tests: the path functions keep their ends and corners where the values put them
 is a phase 3 part.
 
 ## 6. `Panel`
+
+Found 2026-12-08: the library already has a `Panel` in `surface.ts`, a faceplate that
+gives everything on it a finish and colourway, used by the deck and the showcase. The
+rack's module face is `SynthPanel` (agreed 2026-12-08), built on that `Panel` rather than
+replacing it.
 
 A module's face, made as a view function like `Legend`, because it keeps no state.
 
@@ -381,10 +405,25 @@ Each should make a test fail.
 ## 10. Order of work
 
 1. `rope.ts`, then `patch.ts`, then `arrange.ts`, test-first.
-2. Move `Jack`'s skin out to share it, with `Jack`'s tests unchanged.
-3. `Port`, with DOM tests for its names and keys.
-4. **Spike:** can a mount measure ports and write paths alongside effect/ui's rendering?
-   This settles risk 1 before `Cables` is built on it.
+2. Done: what `Jack` and `Port` share moved into `sockets.ts`, `Jack`'s tests unchanged.
+3. Done: `Port`, with scene tests for its names, keys and state.
+4. **Spike, done 2026-12-08: yes.** A throwaway page ran a `Mount.make` cable overlay over
+   four ports in installed Chrome, with the real `rope.ts`. It is deleted; its findings are
+   kept here.
+   - **Drawing:** it measured the ports on mount and drew two cables whose ends landed
+     exactly on the port centres, 0.00 px off.
+   - **Rest:** new cables cost two frames, then no more were requested.
+   - **Re-rendering:** three re-renders of the view, which changed the ports' own text, left
+     the mount's paths in place. The mount was not remounted, and the unchanged arguments
+     did not re-trigger it.
+   - **Moving a port:** a new `layout` number re-measured once. The cable swung over about
+     45 frames, about 0.75 s, then stopped, its ends still exact.
+   - **Repatching:** a new cable list through `changes` removed the dropped cable's path.
+   - **Unmounting:** the overlay's removal ran the cleanup. The observer disconnected and
+     no frames followed.
+   - **Remounting:** it drew again, ends exact.
+   - **Errors:** none. The page's only error was a 404 that never reached the page's own
+     requests, most likely the missing favicon.
 5. `Cables`, then `PatchList`.
 6. `EnvelopeCurve` and `ResponseCurve`.
 7. `Panel`, then `Rack`.
@@ -406,9 +445,11 @@ Each should make a test fail.
 
 ## Risks and things not yet verified
 
-1. **Mounts and rendering:** whether an effect/ui mount can find ports by `id` across
-   components and write SVG paths without the view overwriting them. The spike in step 4
-   settles this.
+1. **Mounts and rendering:** settled by the spike (section 10, step 4). A mount can find
+   ports it did not render and own SVG paths the view never overwrites. Not yet tried:
+   ports inside other components, such as `Port` nested in `Panel` in `Rack`. They are in
+   the same document, so `querySelectorAll` should still find them; the first `Cables`
+   test checks it.
 2. **Hidden ports:** ports that scroll out of view or sit inside a hidden module. Their
    cables need a rule; the proposal is to draw them to the rack's edge.
 3. **Touch:** dragging a cable must not also scroll the page.
@@ -424,7 +465,8 @@ Each should make a test fail.
 
 - **Names (2026-12-08):** `Port` is a new part, not an extended `Jack`, because `Jack`'s
   press means "plug in or out", not "pick up a cable". The overlay is `Cables` and the
-  module face is `Panel`.
+  module face is `SynthPanel` (agreed 2026-12-08), built on the library's existing
+  `Panel` faceplate, which the deck and showcase use and which stays as it is.
 - **Moving modules (2026-12-08):** in phase 1, through `Rack` and `arrange.ts`.
 
 ## Open questions
