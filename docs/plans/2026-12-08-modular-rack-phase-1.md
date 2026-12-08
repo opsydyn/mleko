@@ -804,13 +804,18 @@ Each should make a test fail.
   line, from `idealResponse` or the caller's own maths, so it follows the knobs at once and
   with no audio. `measured` (optional) is a faint trace behind it, for what the sound is
   really doing. Neither replaces the other, so the line never jumps when audio starts.
+- **Cable colour (2026-12-08):** a cycled palette, as built. Each new cable takes the next
+  of nine muted colours, and a lifted cable keeps its own. Signal type is already shown by
+  each port's lamp, so colour stays free for telling cables apart.
+- **Swing or sag (2026-12-08):** swing by default, as built. Rope physics runs when ports
+  move, settles, then stops asking for frames. Under reduced motion, the system's or the
+  page's, cables hang still.
+- **Cable visibility (2026-12-08):** a three-way switch, not yet built: shown, dimmed (about
+  30%) and hidden. It is a `visibility` prop on `Cables`, with a control in the story. The
+  patch list still reads the patch whichever is chosen.
+- **Home (2026-12-08):** the rack stays a showcase story through phase 2, while the sound
+  package takes shape. It gets a page in Mleko once it plays.
 
 ## Open questions
 
-1. **Cable colour:** set by signal type (audio, control, gate), by the caller, or cycled
-   from a palette? By signal type is recommended.
-2. **Swing or sag:** should rope physics be on by default, or should cables hang still
-   unless the user turns motion on?
-3. **Cable visibility:** should cables have a dim or hide switch, as hardware users often
-   want?
-4. **Home:** after phase 1, does the rack stay a showcase story, or become a page in Mleko?
+None left from phase 1: all four were decided on 2026-12-08 (see Decided).
