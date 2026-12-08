@@ -310,6 +310,8 @@ function compileShader(source: string, stage: "warp" | "comp") {
   // Top-level locals assigned a literal plus a varying product, which projectM's compiler regroups
   // with the next term added to them. A local is forgotten when its factors' inputs change.
   const literalProducts = new Map<string, LiteralProduct>();
+  // Lanes of top-level locals whose value reads a texture, as `ret.xyz = tex2D(…)` makes them.
+  const sampledLanes = new Map<string, Set<string>>();
   const forget = (name: string) => {
     literalProducts.delete(name);
     const read = new RegExp("\\bm_" + name + "\\b");
@@ -338,6 +340,7 @@ function compileShader(source: string, stage: "warp" | "comp") {
         constants.delete(name);
         literalSums.delete(name);
         products.delete(name);
+        sampledLanes.delete(name);
         forget(name);
       }
       for (const restore of scope.restore) restore();
@@ -407,6 +410,7 @@ function compileShader(source: string, stage: "warp" | "comp") {
       target = name!;
       literalSums.delete(name!);
       products.delete(name!);
+      sampledLanes.delete(name!);
       forget(name!);
       unwrittenPairs.delete(name!);
       if (index < globalDeclarations.length && t === "float2" && !rest!.trim())
@@ -490,6 +494,12 @@ function compileShader(source: string, stage: "warp" | "comp") {
     if (Boolean(value.matrix) !== matrix || (matrix && op[1] !== "="))
       throw new Error("Incompatible matrix assignment");
     const heldLiteralSum = literalSums.delete(target);
+    const lanes = mask ? [...mask] : [..."xyzw".slice(0, matrix ? 0 : width)];
+    const held = sampledLanes.get(target) ?? new Set<string>();
+    const heldSample = lanes.length > 0 && lanes.every((lane) => held.has(lane));
+    if (value.sampled && !scopes.length) for (const lane of lanes) held.add(lane);
+    else if (op[1] === "=") for (const lane of lanes) held.delete(lane);
+    sampledLanes.set(target, held);
     products.delete(target);
     forget(target);
     if (
@@ -546,6 +556,31 @@ function compileShader(source: string, stage: "warp" | "comp") {
           ") - roundedScalar(" +
           subtracted +
           ");",
+      );
+      continue;
+    }
+    // projectM fuses a product into a variable that holds a sampled value, as Metal does,
+    // e.g. `ret.z += GetBlur1(uv_orig).z*.45` after `ret.xyz = tex2D(sampler_main, uv_orig).xyz…`.
+    // Only scalar lanes were measured. A vector sum, e.g. `ret += GetBlur1(uv)*0.4`, and a factor
+    // that is itself a sum, e.g. `(noise - 0.5)*0.04`, stay rounded.
+    if (
+      (op[1] === "+=" || op[1] === "-=") &&
+      heldSample &&
+      width === 1 &&
+      !integer &&
+      !matrix &&
+      value.operation === "*" &&
+      !value.integer &&
+      !value.storedProduct &&
+      value.factors &&
+      !value.factors.some((factor) => / [+-] /.test(factor)) &&
+      value.width === width &&
+      varies(value)
+    ) {
+      const lane = prefix + (mask ? "." + mask : "");
+      const [x, y] = value.factors;
+      output.push(
+        lane + " = fma(" + (op[1] === "-=" ? "-(" + x + ")" : x) + ", " + y + ", " + lane + ");",
       );
       continue;
     }

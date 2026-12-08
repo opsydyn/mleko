@@ -2182,6 +2182,30 @@ it("rounds a product before adding it to a term that varies", () => {
   expect(lower("float v=uv.x;v-=g.x*uv.y;")).toContain(
     "m_v -= roundedProduct1(m_g . x * m_uv . y);",
   );
+  // projectM fuses the product into a variable that holds a sampled value, as in the blue channel
+  // of shifter - liquid circuitry: `ret.z += GetBlur1(uv_orig).z*.45`.
+  expect(lower("float z=GetPixel(uv).z*.97-.03;z+=GetBlur1(uv).z*.45;")).toContain(
+    "m_z = fma(sampleBlur1 ( m_uv ) . z, .45, m_z);",
+  );
+  expect(lower("float3 r=GetPixel(uv);r.z+=uv.x*.45;")).toContain(
+    "m_r.z = fma(m_uv . x, .45, m_r.z);",
+  );
+  expect(lower("float z=GetPixel(uv).z;z-=uv.x*.45;")).toContain(
+    "m_z = fma(-(m_uv . x), .45, m_z);",
+  );
+  // A variable that holds no sampled value keeps the product rounded, even a sampled product.
+  for (const kept of [
+    "float z=uv.y*.97-.03;z+=GetBlur1(uv).z*.45;",
+    "float z=GetPixel(uv).z;z=uv.y;z+=uv.x*.45;",
+    "float3 r=GetPixel(uv);r.z=uv.y;r.z+=uv.x*.45;",
+    "float3 r=GetPixel(uv);r.y=uv.y;r.y+=uv.x*.45;",
+    // A vector sum and a factor that is a sum are unmeasured, as in Geiss - Reaction Diffusion 2
+    // and Flexi - predator-prey-spirals.
+    "float3 r=GetPixel(uv);r+=GetBlur1(uv)*0.4;",
+    "float3 r=GetPixel(uv);r+=(GetBlur1(uv)-0.5)*0.04;",
+    "float3 r=GetPixel(uv);r.z+=(r.z-GetBlur1(uv).z)*0.1;",
+  ])
+    expect(lower(kept)).not.toMatch(/= fma\(/);
   // The product stays rounded when the compound sum also adds a literal, as in the green channel
   // of Flexi - mindblob 2.0: `ret.y += (ret.y - GetBlur3(my_uv).y)*0.1 + 0.03`.
   expect(lower("float v=uv.x;v+=g.x*uv.y+0.03;")).toContain(

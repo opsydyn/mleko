@@ -78,6 +78,10 @@ The 553 to 595 pixels that still differ at each checkpoint come from the composi
 
 Seven originals still diverge: three first fail at frame 60 and four at frame 90. `roundedTerm` can still be folded through outside texture coordinates, and the 222-original replay shows that there it sometimes gives projectM's result. Which of those sums projectM fuses would have to be measured one at a time.
 
+## Next difference
+
+_shifter - liquid circuitry_'s frame-4 warp was traced next, with the same exact readouts. [A product fused into a sampled variable](../liquid-sampled-compound/RESULTS.md)
+
 ## Reproduce the comparison
 
 ```sh
