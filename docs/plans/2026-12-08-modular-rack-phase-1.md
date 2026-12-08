@@ -444,6 +444,48 @@ A module's face, made as a view function like `Legend`, because it keeps no stat
 - **Title strip:** the panel's title strip is the only place a pointer can pick the module
   up, and it carries the module's move key (see `Rack`).
 
+### Built
+
+Built 2026-12-08, as `packages/effect-knobs/src/synth-panel.ts` with 10 tests, exported
+with `panelUnits` and `rackUnit`. As built:
+
+- **On `Panel`:** `SynthPanel` is `Panel` with a module's face styled over it, so its name,
+  finish and colourway work as they do on a desk. `surface.ts` is unchanged.
+- **Size:** `width` is in units, rounded to a whole number from 1 to 168. The face is
+  `width × --rack-unit` wide (15px if nothing sets it), with an aspect ratio of
+  `units × 5.08 / 128.5`. `Rack` sets `--rack-unit` to fit its rows.
+- **Units, a change from the plan:** the face's own parts are sized in millimetres drawn
+  from `--rack-unit`, not in container units. A face's container units are its parent's,
+  and inside it they measure the content box, which is smaller by the padding. Chrome
+  showed both: the screws came out 15px, not 17px. The face is still a container, so the
+  caller's controls can use container units for the room between the strip and the
+  bottom screws.
+- **Screws:** M3 cross heads, 5.4 mm across, 3 mm from the top and bottom edges and
+  7.5 mm in, or on the middle line of a narrower panel.
+  - Two screws on the left below 10 units; four from 10 units up.
+  - Each cross is turned to its own angle, from a hash of the title. The angles are
+    the same on every redraw, and no two on one panel match.
+  - `screws: false` leaves them off. They are hidden from screen readers.
+- **Title strip:** marked `data-rack-grip`, so `Rack` knows where a press may pick the
+  module up. It holds the printed title, the subtitle, and `grip`: any child the caller
+  passes, which `Rack` will fill with its move key. The cursor is a grab hand only when
+  there is a grip.
+  - The title is hidden from screen readers, as the face is already named for it.
+- **Title size, found in Chrome:** "Mult" on 2 units was cut to "MU". `titleSize` prints a
+  title at 4.2 mm, or smaller where the panel is too narrow, as narrow modules do.
+  - Measured on the engraved face, a capital is up to 0.85 em across, for a wide M.
+    `titleSize` allows 0.92 em.
+  - It keeps 2 mm clear at each side: the 1.6 mm margin, and 0.4 mm for the edge.
+- **Mutations:** 20 tried, all caught. They covered the screw count, the angle spread and
+  hash, rounding and clamping, the title cap, edge and advance, the grip attribute and
+  placement, screw and title hiding, the aspect ratio, width, units, colourway, subtitle,
+  and the screws' default.
+- **Chrome:** four modules on a 16px unit were checked: 8, 12, 8 and 2 units, in Graphite,
+  Cream, Teal and Silver. They held knobs, ports and both curve screens.
+  - Every face is 404.7px tall, which is 3U exactly.
+  - Screws are 17px, at 7.5 mm and 3 mm.
+  - No title overflows. Nothing logged an error except a missing favicon.
+
 ## 7. `Rack`
 
 Lays the caller's panels out in rows and lets the user move them. As with the patch, the

@@ -14,6 +14,7 @@ export {
   type Stage,
 } from "./envelope.ts";
 export { PatchList, PatchListEvent } from "./patch-list.ts";
+export { panelUnits, rackUnit, SynthPanel } from "./synth-panel.ts";
 export {
   filterName,
   idealResponse,
