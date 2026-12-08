@@ -80,6 +80,27 @@ it("keeps the focus on a lifted module's key when the rack draws it afresh", () 
   hand.stop();
 });
 
+it("keeps the focus on the key when the module is dropped before it is drawn afresh", () => {
+  const { row, keyOf, hand, outside } = build();
+  keyOf("osc").focus();
+  keyOf("osc").click();
+  // Keys come faster than the caller draws: the module is down before its new place shows.
+  press(keyOf("osc"), "ArrowRight");
+  // Enter on a button is its click, which drops the module.
+  keyOf("osc").click();
+  row.replaceChildren(cellOf("filter"), cellOf("osc"));
+  hand.update({ rows: [[rows[0]![1]!, rows[0]![0]!]], room: 20 });
+  expect(document.activeElement).toBe(keyOf("osc"));
+  expect(row.lastElementChild!.hasAttribute("data-rack-lifted")).toBe(false);
+  // Once the person has gone elsewhere, a later redraw leaves the focus where they put it.
+  outside.focus();
+  outside.blur();
+  row.replaceChildren(cellOf("osc"), cellOf("filter"));
+  hand.update({ rows, room: 20 });
+  expect(document.activeElement).toBe(document.body);
+  hand.stop();
+});
+
 it("drops the module when focus leaves the rack, and takes no keys once it is down", () => {
   const { out, keyOf, outside, rack, hand } = build();
   keyOf("osc").focus();

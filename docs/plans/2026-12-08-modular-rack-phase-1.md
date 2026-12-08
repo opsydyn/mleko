@@ -677,6 +677,44 @@ Targeted mutation checks, temporary and restored afterwards:
 
 Each should make a test fail.
 
+### Built
+
+- **Where, a change from the plan:** the story lives in the showcase, not the playground, so
+  the tests drive the built showcase. They follow the promo site's suite:
+  - `apps/showcase/playwright.config.ts` serves `dist` with vite preview on port 48763;
+  - `apps/showcase/browser/rack.spec.ts` holds the tests;
+  - the moon task is `showcase:browser`, which builds first, and it is in `check` in place
+    of `showcase:build`.
+- **Eight tests:**
+  - keyboard patching, including the second output taking the cable "instead";
+  - pointer patching, and a plug pulled out and let go over a blank panel;
+  - carrying the LFO by its title strip into the top row, a knob turned by pointer without
+    moving it, Escape putting a lifted module back, and the move key keeping focus;
+  - a full row refusing the Sequencer, by key and by drag;
+  - cables kept on their ports through two resizes;
+  - cables swinging after a module move and then coming to rest;
+  - cables hanging still under reduced motion, and under the story's own switch.
+- **Geometry:** every cable's path ends within 2 px of its ports' centres, and the rope's own
+  ends hang straight below them.
+- **Rest, a change from the plan:** counting `requestAnimationFrame` calls measured the UI
+  runtime's renders too: 12 of the 13 frames after a preset were not the cables'. So rest is
+  judged by the drawing instead: two looks 400 ms apart see the same paths. A new cable is
+  put in already hanging at rest, so swing is tested by moving a module.
+- **A bug found, fixed in `Rack`:** focus fell to the page when Enter followed an arrow
+  within a few milliseconds, as key repeat and some assistive tools send keys. The module
+  was dropped before the caller drew it in its new row, and the redraw took its focused key
+  away. The mount now remembers which module's key last took a key, and gives it the focus
+  back if a redraw drops it to the page. It forgets on any pointer press, or when focus
+  goes elsewhere. A happy-dom test reproduced it first.
+- **Mutations:** the plan's five plus one for the focus fix, each failing at least one test.
+  - Removing the resize measuring at first got through: the poll judged the cables before
+    the new size was laid out. The test now waits for a port to move.
+- **Steadiness:** 32 runs (the suite four times over) all passed, after two waits were added:
+  - `open` waits for the page's fonts;
+  - the still-cable tests wait for the new patch's cables to be drawn, not only listed.
+- **Not done:** performance with 24 cables. The story has seven inputs, so it cannot hold 24
+  cables, and the rope step is not timed in this suite.
+
 ## 10. Order of work
 
 1. `rope.ts`, then `patch.ts`, then `arrange.ts`, test-first.

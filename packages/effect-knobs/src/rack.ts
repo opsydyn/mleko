@@ -339,6 +339,10 @@ const steering = (status: HTMLElement, first: SteerArgs, emit: (message: Message
   let grab = { x: 0, y: 0 };
   let pointer = { x: 0, y: 0 };
   let lastSaid = "";
+  // The module whose move key last took a key. Keys can outrun the caller's drawing: a
+  // module moved and dropped before its new place shows loses its key when it is drawn
+  // afresh, and the focus falls to the page. This is the key that gets it back.
+  let keyed: string | undefined;
 
   const all = (selector: string) => Array.from(rack.querySelectorAll<HTMLElement>(selector));
   const cellOf = (id: string) =>
@@ -401,6 +405,15 @@ const steering = (status: HTMLElement, first: SteerArgs, emit: (message: Message
         ),
       onFalse: () => undefined,
     });
+    // A focus that fell to the page when the module's key went goes back to it.
+    given(keyed, (id) =>
+      given(cellOf(id)?.querySelector<HTMLElement>("[data-rack-move]") ?? undefined, (key) =>
+        Bool.match(doc.activeElement === null || doc.activeElement === doc.body, {
+          onTrue: () => key.focus(),
+          onFalse: () => undefined,
+        }),
+      ),
+    );
   };
   let frame: number | undefined;
   const later = () => {
@@ -486,13 +499,38 @@ const steering = (status: HTMLElement, first: SteerArgs, emit: (message: Message
   const click = (event: MouseEvent) =>
     Option.match(elementIn(event.target, "[data-rack-move]", rack), {
       onNone: () => undefined,
-      onSome: (key) => feed(Touch.Activate({ id: key.dataset.rackMove ?? "" }), event),
+      onSome: (key) => {
+        keyed = key.dataset.rackMove;
+        feed(Touch.Activate({ id: key.dataset.rackMove ?? "" }), event);
+      },
     });
   // Keys on a move key, and Escape anywhere while a module is being dragged.
   const key = (event: KeyboardEvent) =>
     Bool.match(
       grip._tag === "Dragging" || Option.isSome(elementIn(event.target, "[data-rack-move]", rack)),
-      { onTrue: () => feed(Touch.Key({ key: event.key }), event), onFalse: () => undefined },
+      {
+        onTrue: () => {
+          keyed =
+            Option.getOrUndefined(
+              Option.map(
+                elementIn(event.target, "[data-rack-move]", rack),
+                (key) => key.dataset.rackMove,
+              ),
+            ) ?? keyed;
+          feed(Touch.Key({ key: event.key }), event);
+        },
+        onFalse: () => undefined,
+      },
+    );
+  // A press anywhere, or the focus put somewhere else, means the person has moved on.
+  const forget = () => {
+    keyed = undefined;
+  };
+  const focusIn = (event: FocusEvent) =>
+    Bool.match(
+      Option.isSome(elementIn(event.target, "[data-rack-move]", rack)) &&
+        (event.target as HTMLElement).dataset.rackMove === keyed,
+      { onTrue: () => undefined, onFalse: forget },
     );
   const outside = (target: EventTarget | null) => target instanceof Node && !rack.contains(target);
   const focusOut = (event: FocusEvent) =>
@@ -517,6 +555,8 @@ const steering = (status: HTMLElement, first: SteerArgs, emit: (message: Message
   const onDoc = [
     ["keydown", key],
     ["pointerdown", pressElsewhere],
+    ["pointerdown", forget],
+    ["focusin", focusIn],
   ] as const;
   for (const [name, listener] of onRack) rack.addEventListener(name, listener as EventListener);
   for (const [name, listener] of onDoc) doc.addEventListener(name, listener as EventListener);
