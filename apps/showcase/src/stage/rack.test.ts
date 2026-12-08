@@ -1,0 +1,121 @@
+import { HtmlLocator, HtmlScene } from "effect/ui/html/testing";
+import { Locator } from "effect/ui/testing";
+import { expect, it } from "@effect/vitest";
+import {
+  Cables,
+  CablesEvent,
+  ChoiceEvent,
+  Knob,
+  KnobEvent,
+  PatchList,
+  PatchListEvent,
+  Port,
+  PortEvent,
+  Selector,
+} from "@opsydyn/effect-knobs";
+import { Effect } from "effect";
+
+import { firstModel, inHand, Message, step, Voice } from "./rack";
+
+const status = (s: { get: (locator: Locator.Locator) => Locator.Node }) =>
+  Locator.textOf(
+    s.get(Locator.inside(Locator.attr("data-voice-status"), HtmlLocator.role("status"))),
+  );
+const screen = (name: string) => HtmlLocator.role("img", { name });
+
+it.effect("racks six modules in two rows, patched as a basic voice", () =>
+  Effect.gen(function* () {
+    const s = yield* HtmlScene.make(Voice, {});
+    const order = s
+      .all(Locator.attr("data-rack-module"))
+      .map((node) => node.attrs?.["data-rack-module"]);
+    expect(order).toEqual(["osc", "vcf", "env", "lfo", "seq", "mix"]);
+    s.expect(HtmlLocator.role("group", { name: "Voice" })).toExist();
+    s.expect(screen("Low-pass filter, 24 dB per octave, cutoff 1.2 kHz, resonance 45%")).toExist();
+    s.expect(HtmlLocator.role("button", { name: "Basic voice" })).toHaveAttributes({
+      "aria-pressed": "true",
+    });
+  }),
+);
+
+it.effect("moves the filter's screen as its knobs and mode switch are turned", () =>
+  Effect.gen(function* () {
+    const s = yield* HtmlScene.make(Voice, {});
+    s.childEmit(Knob, "cutoff", KnobEvent.Changed({ value: 500 }))
+      .childEmit(Knob, "resonance", KnobEvent.Changed({ value: 0.9 }))
+      .childEmit(Selector, "mode", ChoiceEvent.Selected({ value: "High", index: 1 }));
+    s.expect(screen("High-pass filter, 24 dB per octave, cutoff 500 Hz, resonance 90%")).toExist();
+    s.childEmit(Knob, "attack", KnobEvent.Changed({ value: 1200 }));
+    s.expect(screen("Envelope: attack 1.2 s, decay 300 ms, sustain 60%, release 800 ms")).toExist();
+  }),
+);
+
+it.effect("patches from the ports and the cables, and says what it did", () =>
+  Effect.gen(function* () {
+    const s = yield* HtmlScene.make(Voice, {});
+    s.childEmit(Port, "lfo-out", PortEvent.Pressed());
+    expect(status(s)).toBe("Holding a cable from LFO out. Choose an input, or press Escape.");
+    // Let go over a port, by the cables' drag, it lands as a press would.
+    s.childEmit(Cables, "cables", CablesEvent.Pressed({ port: "mix-2" }));
+    expect(status(s)).toBe("LFO out to Mixer in 2.");
+    s.childEmit(Port, "osc-square", PortEvent.Pressed()).childEmit(
+      Cables,
+      "cables",
+      CablesEvent.Cancelled(),
+    );
+    expect(status(s)).toBe("Put the cable down.");
+    s.childEmit(Port, "vcf-in", PortEvent.Unpatched());
+    expect(status(s)).toBe("Unpatched Oscillator saw out from Filter in.");
+  }),
+);
+
+it.effect("takes a cable out from the patch list, by name", () =>
+  Effect.gen(function* () {
+    const s = yield* HtmlScene.make(Voice, {});
+    s.childEmit(PatchList, "patch", PatchListEvent.Unpatched({ from: "vcf-out", to: "mix-1" }));
+    expect(status(s)).toBe("Unpatched Filter out from Mixer in 1.");
+  }),
+);
+
+it("lays the cables out again when a module moves, and not when the row is full", () => {
+  const moved = step(firstModel, Message.Moved({ id: "lfo", row: 0, index: 0 }));
+  expect(moved.rows[0]!.map((module) => module.id)).toEqual(["lfo", "osc", "vcf", "env"]);
+  expect(moved.layout).toBe(firstModel.layout + 1);
+  // The sequencer is 20 units and the top row has 12 to spare: it stays where it is.
+  const refused = step(firstModel, Message.Moved({ id: "seq", row: 0, index: 0 }));
+  expect(refused.rows).toEqual(firstModel.rows);
+  expect(refused.layout).toBe(firstModel.layout);
+});
+
+it("draws the held cable from its port, in its colour, and none when nothing is held", () => {
+  expect(inHand(firstModel)).toEqual({});
+  const held = step(firstModel, Message.Plugged({ port: "lfo-out", move: "Pressed" }));
+  expect(inHand(held)).toEqual({ held: { port: "lfo-out", colour: held.patch.colour } });
+  expect(held.patch.colour).toBeDefined();
+});
+
+it("takes out only the cable named, leaving the output's other cables in", () => {
+  const twice = [
+    Message.Plugged({ port: "osc-saw", move: "Pressed" }),
+    Message.Plugged({ port: "mix-2", move: "Pressed" }),
+    Message.Unpatched({ from: "osc-saw", to: "vcf-in" }),
+  ].reduce(step, firstModel);
+  const fromSaw = twice.patch.cables.filter((cable) => cable.from === "osc-saw");
+  expect(fromSaw.map((cable) => cable.to)).toEqual(["mix-2"]);
+  expect(twice.patch.cables).toHaveLength(firstModel.patch.cables.length);
+});
+
+it.effect("loads a preset patch, and holds the cables still when asked", () =>
+  Effect.gen(function* () {
+    const s = yield* HtmlScene.make(Voice, {});
+    s.click(HtmlLocator.role("button", { name: "Wobble" }));
+    expect(status(s)).toBe("Loaded the Wobble patch: 4 cables.");
+    s.expect(HtmlLocator.role("button", { name: "Wobble" })).toHaveAttributes({
+      "aria-pressed": "true",
+    });
+    s.click(HtmlLocator.role("button", { name: "Reduced motion" }));
+    s.expect(HtmlLocator.role("button", { name: "Reduced motion" })).toHaveAttributes({
+      "aria-pressed": "true",
+    });
+  }),
+);

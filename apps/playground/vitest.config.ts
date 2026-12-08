@@ -7,6 +7,7 @@ export default defineConfig({
       "packages/**/*.test.ts",
       "apps/playground/**/*.test.ts",
       "apps/promo/src/**/*.test.ts",
+      "apps/showcase/src/**/*.test.ts",
       "infra/*.test.ts",
     ],
   },

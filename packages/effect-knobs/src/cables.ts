@@ -515,12 +515,15 @@ const Args = {
   // along its row: a new value measures the ports again.
   layout: Schema.Number,
   held: Schema.optional(HeldSchema),
+  // Still whatever the system says, as a page with its own motion setting may ask.
+  reduced: Schema.Boolean,
 };
 
 interface HangArgs {
   readonly cables: ReadonlyArray<CableLine>;
   readonly layout: number;
   readonly held?: HeldCable | undefined;
+  readonly reduced: boolean;
 }
 
 const portOf = (target: EventTarget | null, rack: Element) =>
@@ -564,7 +567,7 @@ const hanging = (svg: SVGSVGElement, first: HangArgs, emit: (event: CablesEvent)
   let drag: Drag = Drag.Idle();
   let handle: number | undefined;
   const build = (): Layer => {
-    const made = cableLayer(svg, { reduced: motion?.matches === true });
+    const made = cableLayer(svg, { reduced: args.reduced || motion?.matches === true });
     made.set(args.cables);
     made.hold(args.held);
     made.point(pointer);
@@ -665,10 +668,17 @@ const hanging = (svg: SVGSVGElement, first: HangArgs, emit: (event: CablesEvent)
   wake();
   return {
     update: (next: HangArgs) => {
+      const turned = next.reduced !== args.reduced;
       args = next;
-      layer.set(next.cables);
-      layer.hold(next.held);
-      wake();
+      // Asked to hold still, or let go again, the cables are drawn afresh in that motion.
+      Bool.match(turned, {
+        onTrue: rebuild,
+        onFalse: () => {
+          layer.set(next.cables);
+          layer.hold(next.held);
+          wake();
+        },
+      });
     },
     stop: () => {
       given(handle, cancelAnimationFrame);
@@ -722,6 +732,8 @@ export const Cables = Html.component({
     cables: Schema.Array(CableSchema),
     layout: Schema.optional(Schema.Number),
     held: Schema.optional(HeldSchema),
+    /** Draws the cables still, as under reduced motion, whatever the system says. */
+    reducedMotion: Schema.optional(Schema.Boolean),
   }),
   model: Schema.Struct({}),
   message: CablesEvent,
@@ -734,5 +746,12 @@ export const Cables = Html.component({
       .attr("aria-hidden", "true")
       .attr("data-part", "cables")
       .pipe(css(overlay))
-      .onMount(Hang({ cables: h.props.cables, layout: h.props.layout ?? 0, held: h.props.held })),
+      .onMount(
+        Hang({
+          cables: h.props.cables,
+          layout: h.props.layout ?? 0,
+          held: h.props.held,
+          reduced: h.props.reducedMotion === true,
+        }),
+      ),
 });

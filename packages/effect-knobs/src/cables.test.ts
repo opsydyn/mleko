@@ -6,7 +6,7 @@ import { Effect } from "effect";
 import { Cables, CablesEvent, Drag, dragStep, Hand, Hang } from "./cables.ts";
 
 const osc = { from: "osc", to: "filter", colour: "#c8442e" };
-const idle = { cables: [], layout: 0, held: undefined };
+const idle = { cables: [], layout: 0, held: undefined, reduced: false };
 
 it.effect("is a picture only: the patch list is what a screen reader reads", () =>
   Effect.gen(function* () {
@@ -25,7 +25,16 @@ it.effect("hands the patch, the cable in hand and a moved layout to the drawing"
     const s = yield* HtmlScene.make(Cables, { cables: [osc] });
     s.expectMount(Hang({ ...idle, cables: [osc] }))
       .props({ cables: [osc], layout: 3, held })
-      .expectMount(Hang({ cables: [osc], layout: 3, held }));
+      .expectMount(Hang({ cables: [osc], layout: 3, held, reduced: false }));
+  }),
+);
+
+it.effect("holds the cables still when the page asks, whatever the system says", () =>
+  Effect.gen(function* () {
+    const s = yield* HtmlScene.make(Cables, { cables: [osc], reducedMotion: true });
+    s.expectMount(Hang({ ...idle, cables: [osc], reduced: true }))
+      .props({ cables: [osc] })
+      .expectMount(Hang({ ...idle, cables: [osc], reduced: false }));
   }),
 );
 

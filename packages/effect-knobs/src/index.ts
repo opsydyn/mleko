@@ -8,6 +8,7 @@ export { Jack, JackEvent } from "./jack.ts";
 export { Cables, CablesEvent, type CableLine, type HeldCable } from "./cables.ts";
 export {
   EnvelopeCurve,
+  formatTime,
   envelopeName,
   type Envelope,
   type Playhead,
@@ -16,6 +17,15 @@ export {
 export { PatchList, PatchListEvent } from "./patch-list.ts";
 export { panelUnits, rackUnit, SynthPanel } from "./synth-panel.ts";
 export { Rack, RackEvent } from "./rack.ts";
+export {
+  applyPatch,
+  Hold as PatchHold,
+  Move as PatchMove,
+  patchStep,
+  type Cable as PatchCable,
+  type PatchEvent,
+  type PortInfo,
+} from "./patch.ts";
 export {
   Arrangement,
   moveModule,
@@ -26,6 +36,7 @@ export {
 } from "./arrange.ts";
 export {
   filterName,
+  formatFrequency,
   idealResponse,
   ResponseCurve,
   responseFrequencies,

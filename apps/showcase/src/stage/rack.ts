@@ -1,0 +1,434 @@
+import { UiSchema } from "effect/ui";
+import { BrowserHost, Html } from "effect/ui/html";
+import { Style, When } from "@pleat/core";
+import { css } from "@pleat/ui";
+import { Boolean as Bool, Match, Option, Schema } from "effect";
+import {
+  Arrangement,
+  Cables,
+  type CablesEvent,
+  EnvelopeCurve,
+  filterName,
+  idealResponse,
+  Knob,
+  Legend,
+  moveModule,
+  PatchList,
+  PatchMove,
+  Port,
+  Rack,
+  rackUnit,
+  ResponseCurve,
+  Selector,
+  StatusLine,
+  SynthPanel,
+  type FilterMode,
+  type RackModule,
+} from "@opsydyn/effect-knobs";
+
+import { within } from "./decide";
+import { KeyBank, keyRow, ToggleKey } from "./keys";
+import {
+  envelopeOf,
+  filterOf,
+  firstSettings,
+  heldPort,
+  joinedTo,
+  modules,
+  patchWith,
+  plugsAt,
+  ports,
+  presetNames,
+  presets,
+  room,
+  startRows,
+  type Control,
+  type Jack,
+  type ModuleSpec,
+  type Patch,
+  type Preset,
+} from "./voice";
+
+// The rack story: a silent voice of six modules the user can patch and rearrange, with
+// the patch read out beside it. Every part of the rack is the library's.
+
+const ModuleSchema = Schema.Struct({
+  id: Schema.String,
+  label: Schema.String,
+  width: Schema.Number,
+});
+const CableSchema = Schema.Struct({
+  from: Schema.String,
+  to: Schema.String,
+  colour: Schema.String,
+});
+const modes = ["Low", "High", "Band"] as const;
+const modeOf: Readonly<Record<(typeof modes)[number], FilterMode>> = {
+  Low: "Lowpass",
+  High: "Highpass",
+  Band: "Bandpass",
+};
+
+const Model = Schema.Struct({
+  rows: Schema.Array(Schema.Array(ModuleSchema)),
+  patch: Schema.Struct({
+    cables: Schema.Array(CableSchema),
+    holding: Schema.UndefinedOr(Schema.String),
+    colour: Schema.UndefinedOr(Schema.String),
+    lifted: Schema.Boolean,
+    next: Schema.Number,
+    said: Schema.String,
+  }),
+  settings: Schema.Record(Schema.String, Schema.Number),
+  mode: Schema.Literals(modes),
+  preset: Schema.String,
+  reduced: Schema.Boolean,
+  // Bumped when the modules move, so the cables measure their ports again.
+  layout: Schema.Number,
+});
+type Model = typeof Model.Type;
+
+export const Message = UiSchema.TaggedEnum({
+  Turned: { control: Schema.String, value: Schema.Number },
+  Moded: { value: Schema.String },
+  Plugged: { port: Schema.String, move: Schema.Literals(["Pressed", "Cancelled", "Unpatched"]) },
+  Dropped: {},
+  Moved: { id: Schema.String, row: Schema.Number, index: Schema.Number },
+  Unpatched: { from: Schema.String, to: Schema.String },
+  Loaded: { preset: Schema.String },
+  Stilled: {},
+});
+type Message = typeof Message.Type;
+type View = Html.H<Message>;
+
+const labelOf = (id: string) => ports.find((port) => port.id === id)?.label ?? id;
+
+const patched = (model: Model, patch: Patch): Model => ({
+  ...model,
+  patch: { ...patch, lifted: patch.lifted === true },
+});
+
+const pressed = (port: string, move: "Pressed" | "Cancelled" | "Unpatched") =>
+  Match.value(move).pipe(
+    Match.when("Pressed", () => PatchMove.Press({ port })),
+    Match.when("Cancelled", () => PatchMove.Cancel()),
+    Match.when("Unpatched", () => PatchMove.Unpatch({ port })),
+    Match.exhaustive,
+  );
+
+const loaded = (model: Model, preset: Preset): Model => ({
+  ...model,
+  preset,
+  patch: {
+    ...model.patch,
+    cables: presets[preset],
+    holding: undefined,
+    colour: undefined,
+    lifted: false,
+    said: `Loaded the ${preset} patch: ${presets[preset].length} cables.`,
+  },
+});
+
+const isPreset = (name: string): name is Preset =>
+  (presetNames as ReadonlyArray<string>).includes(name);
+
+// A module moved, if the row it goes to has room; the cables are laid out again.
+const movedIn = (model: Model, id: string, row: number, index: number): Model =>
+  Arrangement.$match(moveModule(model.rows, room, id, row, index), {
+    Moved: ({ rows }) => ({ ...model, rows, layout: model.layout + 1 }),
+    Refused: () => model,
+  });
+
+// A preset the patch keys offer; any other name leaves the patch as it is.
+const chosen = (model: Model, preset: string): Model =>
+  Option.match(Option.liftPredicate(preset, isPreset), {
+    onNone: () => model,
+    onSome: (named) => loaded(model, named),
+  });
+
+// A cable dragged and let go over a port lands as a press on it would.
+const fromCables = (event: CablesEvent): Message =>
+  Match.value(event).pipe(
+    Match.tag("Pressed", ({ port }) => Message.Plugged({ port, move: "Pressed" })),
+    Match.tag("Cancelled", () => Message.Dropped()),
+    Match.exhaustive,
+  );
+
+// LAYOUT
+
+const page = Style.make({ display: "grid", gap: "18px" });
+const stage = Style.make({
+  display: "grid",
+  gridTemplateColumns: "minmax(0, 1fr) minmax(220px, 280px)",
+  alignItems: "start",
+  gap: "24px",
+}).pipe(Style.when(When.media("(max-width: 900px)"), { gridTemplateColumns: "minmax(0, 1fr)" }));
+const side = Style.make({ display: "grid", gap: "12px", position: "sticky", top: "16px" });
+const heading = Style.make({ margin: "0", fontSize: "14px", fontWeight: "600" });
+
+const unit = (count: number) => `calc(${count} * ${rackUnit})`;
+// What a module holds between its title strip and its bottom screws: its screen, its
+// knobs in a grid, and its jacks along the bottom, as on hardware.
+const face = Style.make({ display: "grid", alignContent: "start", gap: unit(1), flex: "1" });
+const screenBox = Style.make({ display: "block" });
+const knobs = Style.make({
+  display: "grid",
+  justifyItems: "center",
+  gap: `${unit(0.8)} ${unit(0.4)}`,
+});
+const control = Style.make({ display: "grid", justifyItems: "center", gap: unit(0.25) });
+const knobBox = Style.make({ width: unit(3.4) });
+const switchBox = Style.make({ width: unit(3.6) });
+const jacks = Style.make({
+  display: "flex",
+  flexWrap: "wrap",
+  justifyContent: "center",
+  gap: `${unit(0.6)} ${unit(0.5)}`,
+  marginTop: "auto",
+});
+const jackBox = Style.make({ width: unit(2.2) });
+const columns: Readonly<Record<string, number>> = {
+  osc: 1,
+  vcf: 3,
+  env: 2,
+  lfo: 1,
+  seq: 4,
+  mix: 1,
+};
+
+const knobOf = (h: View, model: Model, spec: Control) =>
+  h.div
+    .key(spec.id)
+    .pipe(css(control))
+    .children(
+      h.div.pipe(css(knobBox)).children(
+        Knob(h, {
+          key: spec.id,
+          props: {
+            label: spec.label,
+            valueText: spec.text(model.settings[spec.id] ?? spec.rest),
+            value: model.settings[spec.id] ?? spec.rest,
+            min: spec.min,
+            max: spec.max,
+            rest: spec.rest,
+            taper: spec.taper,
+          },
+          onEmit: ({ value }) => Message.Turned({ control: spec.id, value }),
+        }),
+      ),
+      Legend(h, spec.legend, { size: "Small" }),
+    );
+
+const jackOf = (h: View, model: Model, spec: Jack) =>
+  h.div
+    .key(spec.id)
+    .pipe(css(control))
+    .children(
+      h.div.pipe(css(jackBox)).children(
+        Port(h, {
+          key: spec.id,
+          props: {
+            id: spec.id,
+            label: spec.label,
+            direction: spec.direction,
+            kind: spec.kind,
+            joined: joinedTo(spec.id, model.patch.cables),
+            plugs: plugsAt(spec.id, model.patch.cables, model.patch),
+            ...heldProps(model),
+          },
+          onEmit: (event) => Message.Plugged({ port: spec.id, move: event._tag }),
+        }),
+      ),
+      Legend(h, spec.legend, { size: "Small" }),
+    );
+
+// The held end, for each port: every port knows whether a cable is held, and where.
+const heldProps = (model: Model) =>
+  Option.match(Option.fromUndefinedOr(heldPort(model.patch)), {
+    onNone: () => ({}),
+    onSome: (held) => ({ held }),
+  });
+
+const modeSwitch = (h: View, model: Model) =>
+  h.div
+    .key("mode")
+    .pipe(css(control))
+    .children(
+      h.div.pipe(css(switchBox)).children(
+        Selector(h, {
+          key: "mode",
+          props: { label: "Filter mode", options: modes, value: model.mode },
+          onEmit: ({ value }) => Message.Moded({ value }),
+        }),
+      ),
+    );
+
+// The filter's mode switch sits between its two knobs, as it would on a panel this
+// narrow: below them there would be no room left for the jacks.
+const controlsOf = (h: View, model: Model, spec: ModuleSpec) => {
+  const turned = spec.controls.map((each) => knobOf(h, model, each));
+  return Bool.match(spec.id === "vcf", {
+    onTrue: () => [...turned.slice(0, 1), modeSwitch(h, model), ...turned.slice(1)],
+    onFalse: () => turned,
+  });
+};
+
+// Each screen a module may carry, drawn from the knobs that shape it.
+const screens = {
+  Response: (h: View, model: Model) => {
+    const filter = filterOf(model.settings, modeOf[model.mode]);
+    return h.div
+      .key("screen")
+      .pipe(css(screenBox))
+      .children(ResponseCurve(h, { response: idealResponse(filter), label: filterName(filter) }));
+  },
+  Envelope: (h: View, model: Model) =>
+    h.div
+      .key("screen")
+      .pipe(css(screenBox))
+      .children(EnvelopeCurve(h, { envelope: envelopeOf(model.settings) })),
+};
+
+const screenOf = (h: View, model: Model, spec: ModuleSpec) =>
+  Option.match(Option.fromUndefinedOr(spec.screen), {
+    onNone: () => undefined,
+    onSome: (kind) => screens[kind](h, model),
+  });
+
+const faceOf =
+  (h: View, model: Model) =>
+  (module: RackModule, grip: Parameters<typeof SynthPanel<Message>>[1]["grip"]) => {
+    const spec = modules.find((each) => each.id === module.id)!;
+    return SynthPanel(h, {
+      title: spec.label,
+      subtitle: spec.subtitle,
+      width: module.width,
+      colourway: spec.colourway,
+      grip,
+    }).children(
+      h.div
+        .key("face")
+        .pipe(css(face))
+        .children(
+          screenOf(h, model, spec),
+          h.div
+            .key("knobs")
+            .pipe(css(knobs))
+            .style({ gridTemplateColumns: `repeat(${columns[spec.id] ?? 1}, minmax(0, 1fr))` })
+            .children(controlsOf(h, model, spec)),
+          h.div
+            .key("jacks")
+            .pipe(css(jacks))
+            .children(spec.jacks.map((each) => jackOf(h, model, each))),
+        ),
+    );
+  };
+
+// What each message does to the story's model.
+export const step = (model: Model, message: Message): Model =>
+  Message.match(message, {
+    Turned: ({ control, value }) => ({
+      ...model,
+      settings: { ...model.settings, [control]: value },
+    }),
+    Moded: ({ value }) => ({
+      ...model,
+      mode: modes.find((each) => each === value) ?? model.mode,
+    }),
+    Plugged: ({ port, move }) => patched(model, patchWith(model.patch, pressed(port, move))),
+    Dropped: () => patched(model, patchWith(model.patch, PatchMove.Cancel())),
+    Moved: ({ id, row, index }) => movedIn(model, id, row, index),
+    Unpatched: ({ from, to }) => ({
+      ...model,
+      patch: {
+        ...model.patch,
+        cables: model.patch.cables.filter((each) => each.from !== from || each.to !== to),
+        said: `Unpatched ${labelOf(from)} from ${labelOf(to)}.`,
+      },
+    }),
+    Loaded: ({ preset }) => chosen(model, preset),
+    Stilled: () => ({ ...model, reduced: !model.reduced }),
+  });
+
+// The cable in hand, for the cables to draw from its port to the pointer.
+export const inHand = (model: Model) =>
+  Option.match(Option.fromUndefinedOr(heldPort(model.patch)), {
+    onNone: () => ({}),
+    onSome: (end) => ({ held: { port: end.id, colour: model.patch.colour } }),
+  });
+
+// The preset the patch keys show as pressed.
+const shownPreset = (model: Model): Preset =>
+  Option.getOrElse(Option.liftPredicate(model.preset, isPreset), () => "Basic voice" as const);
+
+/** The story as it opens: the basic voice patched, nothing held, nothing moved. */
+export const firstModel: Model = loaded(
+  {
+    rows: startRows,
+    patch: {
+      cables: [],
+      holding: undefined,
+      colour: undefined,
+      lifted: false,
+      next: 0,
+      said: "",
+    },
+    settings: firstSettings,
+    mode: "Low",
+    preset: "Basic voice",
+    reduced: false,
+    layout: 0,
+  },
+  "Basic voice",
+);
+
+export const Voice = Html.component({ name: "Voice", message: Message, model: Model }).make({
+  init: () => firstModel,
+  update: ($, message) => $.set(step($.model, message)),
+  view: (h, model) => {
+    return h.div.pipe(css(page)).children(
+      h.div.pipe(css(keyRow)).children(
+        KeyBank(h, {
+          label: "Patch",
+          options: presetNames,
+          value: shownPreset(model),
+          pick: (preset) => Message.Loaded({ preset }),
+        }),
+        ToggleKey(h, { text: "Reduced motion", on: model.reduced, message: Message.Stilled() }),
+      ),
+      h.div.pipe(css(stage)).children(
+        Rack(
+          h,
+          { rows: model.rows, room, label: "Voice", onMoved: (moved) => Message.Moved(moved) },
+          faceOf(h, model),
+        ).children(
+          Cables(h, {
+            key: "cables",
+            props: {
+              cables: model.patch.cables,
+              layout: model.layout,
+              reducedMotion: model.reduced,
+              ...inHand(model),
+            },
+            onEmit: fromCables,
+          }),
+        ),
+        h.aside.pipe(css(side)).children(
+          h.h2.pipe(css(heading)).children("Patch"),
+          h.div.attr("data-voice-status", "").children(StatusLine(h, { text: model.patch.said })),
+          PatchList(h, {
+            key: "patch",
+            props: {
+              cables: model.patch.cables,
+              ports: ports.map((port) => ({ id: port.id, label: port.label })),
+            },
+            onEmit: ({ from, to }) => Message.Unpatched({ from, to }),
+          }),
+        ),
+      ),
+    );
+  },
+});
+
+export const mountRack = () =>
+  within("[data-rack-story]", (element) => BrowserHost.mountEffect(Voice, {}, element));

@@ -1,0 +1,52 @@
+---
+import { Code } from "astro:components";
+import Shell from "../layouts/Shell.astro";
+
+const usage = `Rack(
+  h,
+  { rows: model.rows, room: 42, label: "Voice", onMoved: (moved) => Message.Moved(moved) },
+  (module, grip) =>
+    SynthPanel(h, { title: module.label, width: module.width, grip }).children(
+      Knob(h, { key: "cutoff", props: cutoff, onEmit }),
+      Port(h, { key: "vcf-in", props: { id: "vcf-in", label: "Filter in", direction: "In", joined } }),
+    ),
+).children(Cables(h, { key: "cables", props: { cables, layout: model.layout } }))
+
+// The caller owns the order and the patch.
+Moved: ({ id, row, index }) => moveModule(model.rows, 42, id, row, index)
+Pressed: ({ port }) => patchStep(hold, PatchMove.Press({ port }), ports, cables)`;
+---
+
+<Shell title="Rack" wide>
+  <h1>Rack</h1>
+  <p>
+    A silent modular voice in the common 3U format: six modules in two rows, patched with
+    cables. Pick a cable up from a port and put it in another, by pointer or by keyboard, and
+    the patch list beside the rack reads it back. Pull a module by its title strip, or use its
+    move key and the arrows, to put it somewhere else; its cables come with it. The filter and
+    envelope screens follow their knobs. Nothing makes a sound.
+  </p>
+  <div data-rack-story></div>
+
+  <h2>Usage</h2>
+  <Code code={usage} lang="ts" theme="github-dark-default" />
+
+  <h2>Parts</h2>
+  <table>
+    <tbody>
+      <tr><th scope="row"><code>Rack</code></th><td>Modules in rows, each row a number of 5.08 mm units wide. A module moves by its title strip or its move key; the rack reports each step as <code>Moved</code>, which the caller makes with <code>moveModule</code>, and says where the module is to a screen reader. A row never takes more than it holds, and its free units get a blank panel.</td></tr>
+      <tr><th scope="row"><code>SynthPanel</code></th><td>A module's face: 128.5 mm tall in proportion, screwed to the rails, with a title strip that holds the rack's move key. Titles shrink to fit a narrow panel. The face is a container, so the controls on it can size themselves to it.</td></tr>
+      <tr><th scope="row"><code>Port</code></th><td>A 3.5 mm patch point, an input or an output, with a lamp for its signal. Enter picks a cable up or puts it in, Escape puts it down, Delete takes its cables out. It says what it is joined to.</td></tr>
+      <tr><th scope="row"><code>Cables</code></th><td>The cables hung over the rack, with weight and a little swing, still under reduced motion or when the page asks. Dragged from a port and let go over another, a cable is reported as presses, for the same patch rules. A picture only: the patch list is what a screen reader reads.</td></tr>
+      <tr><th scope="row"><code>patchStep</code></th><td>The patching rules as a plain function: what a press, Escape or Delete does to the cable in hand, which cables to join or take out, and what to say. An output goes to an input, and an input takes one cable.</td></tr>
+      <tr><th scope="row"><code>PatchList</code></th><td>The patch as a list, each cable named as a person would say it, with a button to take it out. Focus moves to the next cable, never back to the page.</td></tr>
+      <tr><th scope="row"><code>ResponseCurve</code></th><td>A filter's frequency response on a small screen, from <code>idealResponse</code> or the caller's own maths, with a measured trace behind it if given.</td></tr>
+      <tr><th scope="row"><code>EnvelopeCurve</code></th><td>An attack, decay, sustain and release envelope drawn as an analogue one moves, with a dot where a playing note is if given one.</td></tr>
+    </tbody>
+  </table>
+</Shell>
+
+<script>
+  import { mountRack } from "../stage/rack";
+  mountRack();
+</script>

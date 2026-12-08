@@ -592,7 +592,7 @@ and 6 in `rack.dom.test.ts`. The library exports `Rack` and `RackEvent`, and fro
     one, and `Cables` measures again.
   - The cables overlay now stacks above a lifted module. Chrome showed the ropes vanishing
     behind the module being carried, when on hardware they come with it.
-  - Still to do: `Rack` does not yet show a held cable's plug at its port.
+  - Done in the story (§8): a held cable's plug shows at its port.
 - **Mutations:** 29 tried; after three new tests (the tie, a full row, saying a refusal
   once), all are caught.
 - **Chrome:** five modules in two rows of 42 units at 900px, with two cables over them,
@@ -617,6 +617,37 @@ and 6 in `rack.dom.test.ts`. The library exports `Rack` and `RackEvent`, and fro
 - **Controls:** a few presets for the patch, and a switch for reduced motion so it can be
   seen without changing the system setting.
 - **Docs:** a usage example and a docs row for each new part.
+
+### Built
+
+- **Where:** `/rack` in the showcase. The pure rules are in `apps/showcase/src/stage/voice.ts`
+  and the component is `Voice`, in `stage/rack.ts`. The showcase's tests now run under the
+  playground's Vitest config.
+- **The modules:** Oscillator 8 units, Filter 12, Envelope 10, LFO 6, Sequencer 20 and Mixer
+  10, in rows of 42.
+  - The Filter has a response screen and the Envelope an envelope screen, both following
+    their knobs.
+  - The Filter's mode switch sits between Cutoff and Res. Below them, Chrome showed its jack
+    legends running off the panel onto the rail.
+- **Patching:** presets "Basic voice" (5 cables), "Wobble" (4) and "Empty".
+  - Cables come from a muted palette of nine, in turn.
+  - A cable lifted out of an input keeps its colour, and does not count as a new cable.
+  - The held end shows its plug in its port.
+- **`Cables`, changed:** a `reducedMotion` prop holds the cables still when the page asks,
+  whatever the system says. The story's switch uses it.
+- **`effect-knobs` exports added:** `applyPatch`, `patchStep`, `PatchHold`, `PatchMove`,
+  `PatchCable`, `PatchEvent`, `PortInfo`, `formatTime` and `formatFrequency`.
+- **Tests:** ten for the rules and eight for the story.
+  - Mutations: 7 tried. Three got through at first: cables not laid out again after a move,
+    a held cable not drawn, and an unpatch taking every cable from an output. Three tests
+    now catch them, and all seven are caught.
+- **Chrome,** on the built site at 1400px:
+  - every module clears its bottom screws, the Envelope by the least (13px);
+  - keyboard patching LFO out to Mixer in 2 said both steps;
+  - the Cutoff knob moved by arrows redrew the screen;
+  - Wobble loaded, the Filter carried by its title strip took its cables with it, and the
+    motion switch pressed.
+  - The only console error is a 404 for a favicon, which the showcase has never had.
 
 ## 9. Browser tests
 
