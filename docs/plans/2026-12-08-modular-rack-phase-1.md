@@ -392,6 +392,39 @@ Display only, each a `role="img"` SVG whose name says the values in words.
 Tests: the path functions keep their ends and corners where the values put them
 (properties), and the names round their numbers the way the rest of the library does.
 
+**Built, in `envelope.ts`, `response.ts` and `graph.ts`.**
+
+- **Shape:** both are view functions, as `Lcd` and `Meter` are, not components: they only
+  display and keep no state. `graph.ts` is the small screen they share: the library's
+  recess, a faint graticule, and a trace in the display's ink that bleeds a little light.
+  `ink` sets its colour.
+- **`EnvelopeCurve(h, { envelope, playhead?, label?, ink? })`:**
+  - stages bend as an analogue envelope's do, as a capacitor charges and drains: the attack
+    is concave, and the decay and release fall away exponentially;
+  - each timed stage is as wide as the log of its time, so a 2 ms click and a 4 s swell both
+    read; the sustain is held for a fixed 22% of the width;
+  - faint lines mark where each stage hands over; the playhead is a lit dot on the curve;
+  - its name reads e.g. "Envelope: attack 10 ms, decay 200 ms, sustain 60%, release 400 ms".
+- **`ResponseCurve(h, { response, measured?, label, ink? })`**, as decided:
+  - `response` is the main line; `measured` is a faint trace behind it;
+  - `idealResponse(filter)` works the line out from the classic analogue designs: two poles
+    as a state-variable filter, four as a transistor ladder, which loses bass as resonance
+    rises, as the real circuit does;
+  - the scale runs from +18 to -48 dB, with grid lines at 100 Hz, 1 kHz, 10 kHz and 0 dB;
+  - a deep cut falls off the bottom of the screen, as on an analyser, instead of running
+    along the edge;
+  - `filterName` names it, e.g. "Low-pass filter, 24 dB per octave, cutoff 1.2 kHz,
+    resonance 40%".
+- **Checked:**
+  - properties: an envelope always starts and ends at silence, with its corners exactly
+    where its values put them; a response is finite for any input;
+  - the slopes, the -3 dB point, the resonant peak and the ladder's bass loss are checked
+    against the filter maths;
+  - looked at in Chrome, with no errors;
+  - mutations: 27 were made, and all are caught. Three survived at first: a guard that
+    proved to be dead code was removed, and cases for a 0 Hz input and an unusable cutoff
+    were added.
+
 `Waveform` is not a scope: it draws a whole track's loudness as a seek bar. A live scope
 is a phase 3 part.
 
@@ -560,15 +593,17 @@ Each should make a test fail.
   module face is `SynthPanel` (agreed 2026-12-08), built on the library's existing
   `Panel` faceplate, which the deck and showcase use and which stays as it is.
 - **Moving modules (2026-12-08):** in phase 1, through `Rack` and `arrange.ts`.
+- **Response curve inputs (2026-12-08):** both, layered. `response` (required) is the main
+  line, from `idealResponse` or the caller's own maths, so it follows the knobs at once and
+  with no audio. `measured` (optional) is a faint trace behind it, for what the sound is
+  really doing. Neither replaces the other, so the line never jumps when audio starts.
 
 ## Open questions
 
 1. **Cable colour:** set by signal type (audio, control, gate), by the caller, or cycled
    from a palette? By signal type is recommended.
-2. **Response curve inputs:** keep both the caller's measured values and the library's
-   `idealResponse`, or only one of them?
-3. **Swing or sag:** should rope physics be on by default, or should cables hang still
+2. **Swing or sag:** should rope physics be on by default, or should cables hang still
    unless the user turns motion on?
-4. **Cable visibility:** should cables have a dim or hide switch, as hardware users often
+3. **Cable visibility:** should cables have a dim or hide switch, as hardware users often
    want?
-5. **Home:** after phase 1, does the rack stay a showcase story, or become a page in Mleko?
+4. **Home:** after phase 1, does the rack stay a showcase story, or become a page in Mleko?
