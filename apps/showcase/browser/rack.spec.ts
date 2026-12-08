@@ -339,3 +339,73 @@ test("in forced colours the cables take the system's colours, and still sit on t
   await expect.poll(strokes).toEqual(["rgb(0, 0, 0)"]);
   expect(errors).toEqual([]);
 });
+
+test("in forced colours the modules draw in the system's colours: plain faces, outlined knobs, socket rings", async ({
+  page,
+}) => {
+  const errors = watched(page);
+  const looks = () =>
+    page.evaluate(() => {
+      const style = (element: Element | null | undefined) => getComputedStyle(element!);
+      const panel = document.querySelector('[data-rack-module] [role="group"]');
+      const knob = document.querySelector('[data-rack-module] [role="slider"]');
+      const [, ring, skirt] = [...knob!.querySelectorAll(":scope > div")];
+      const indicator = knob!.querySelector(":scope > div:last-child > div");
+      const port = document.querySelector("[data-port]");
+      const [washer, , , bore] = [...port!.children];
+      return {
+        face: style(panel).backgroundImage,
+        faceColour: style(panel).backgroundColor,
+        edge: style(panel).borderTopColor,
+        skirt: style(skirt).borderTopColor,
+        ring: style(ring).backgroundImage.includes("conic-gradient"),
+        pointer: style(indicator).backgroundColor,
+        washer: style(washer).borderTopColor,
+        washerWidth: Number.parseFloat(style(washer).borderTopWidth),
+        mouth: style(bore).backgroundColor,
+      };
+    });
+  await page.emulateMedia({ forcedColors: "active", colorScheme: "dark" });
+  await open(page);
+  const white = "rgb(255, 255, 255)";
+  const black = "rgb(0, 0, 0)";
+  await expect.poll(looks).toEqual({
+    face: "none",
+    faceColour: black,
+    edge: white,
+    skirt: white,
+    ring: true,
+    pointer: white,
+    washer: white,
+    washerWidth: expect.any(Number),
+    mouth: white,
+  });
+  expect((await looks()).washerWidth).toBeGreaterThanOrEqual(1);
+  // A light colour scheme turns every line dark, on light panels too.
+  await page.emulateMedia({ forcedColors: "active", colorScheme: "light" });
+  await expect.poll(looks).toMatchObject({
+    face: "none",
+    faceColour: white,
+    edge: black,
+    skirt: black,
+    pointer: black,
+    washer: black,
+    mouth: black,
+  });
+  // Focus is drawn in the system's highlight.
+  await port(page, "Filter in").focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  const highlight = await page.evaluate(() => {
+    const probe = document.createElement("div");
+    probe.style.color = "Highlight";
+    document.body.append(probe);
+    const colour = getComputedStyle(probe).color;
+    probe.remove();
+    return colour;
+  });
+  await expect
+    .poll(() => page.evaluate(() => getComputedStyle(document.activeElement!).outlineColor))
+    .toBe(highlight);
+  expect(errors).toEqual([]);
+});

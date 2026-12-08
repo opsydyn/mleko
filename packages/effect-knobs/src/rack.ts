@@ -18,7 +18,7 @@ import {
 } from "./arrange.ts";
 import { rackMoved, swallowClick } from "./cables.ts";
 import { attempt, given, primary } from "./decide.ts";
-import { tokens } from "./skin.ts";
+import { forcedFocus, tokens } from "./skin.ts";
 import { rackUnit, SynthPanel } from "./synth-panel.ts";
 
 // A case of modules in rows, in the common 3U format, that the user can rearrange: by
@@ -694,6 +694,8 @@ const skin = {
       outline: `2px solid ${tokens.accent}`,
       outlineOffset: "3px",
     }),
+
+    Style.when(forcedFocus, { outline: "2px solid Highlight" }),
   ),
 };
 

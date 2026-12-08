@@ -5,6 +5,7 @@ import { css } from "@pleat/ui";
 import { Boolean as Bool, Number as Num } from "effect";
 
 import { given } from "./decide.ts";
+import { forced } from "./skin.ts";
 import { faces, Panel, surface, type Colourway, type Finish } from "./surface.ts";
 
 // A module's face in the common 3U modular format: 128.5 mm tall, a whole number of 5.08 mm
@@ -113,7 +114,7 @@ const face = Style.make({
   borderRadius: mm(0.6),
   boxShadow:
     "inset 0 1px 0 rgb(255 255 255 / 0.14), inset 1px 0 0 rgb(255 255 255 / 0.05), inset -1px 0 0 rgb(0 0 0 / 0.35), inset 0 -1px 0 rgb(0 0 0 / 0.5), 0 2px 3px -1px rgb(0 0 0 / 0.7)",
-});
+}).pipe(Style.when(forced, { boxShadow: "none" }));
 
 // The strip along the top that a module is picked up by.
 const strip = Style.make({
@@ -144,7 +145,7 @@ const subtitle = Style.make({
   lineHeight: "1.1",
   letterSpacing: "0.08em",
   color: surface.inkDim,
-});
+}).pipe(Style.when(forced, { color: "CanvasText" }));
 
 // An M3 pan head in the rail's hole: lit from above, its cross recess turned as it was left.
 const screw = Style.make({
@@ -171,6 +172,21 @@ const screw = Style.make({
       "linear-gradient(90deg, transparent 40%, #2a2c2f 40%, #1a1b1d 55%, #8d9195 60%, transparent 60%)",
     ].join(", "),
     borderRadius: "12%",
+  }),
+  // In forced colours a ring and its cross, drawn in the text colour.
+  // Drawn in system colours alone, so the browser may keep the cross's gradients.
+  Style.when(forced, {
+    forcedColorAdjust: "none",
+    boxSizing: "border-box",
+    background: "Canvas",
+    border: "1px solid CanvasText",
+    boxShadow: "none",
+  }),
+  Style.when(When.all(forced, When.after), {
+    background: [
+      "linear-gradient(0deg, transparent 44%, CanvasText 44% 56%, transparent 56%)",
+      "linear-gradient(90deg, transparent 44%, CanvasText 44% 56%, transparent 56%)",
+    ].join(", "),
   }),
 );
 const edges: Readonly<Record<Edge, Style.Style>> = {

@@ -4,7 +4,7 @@ import { Style, When } from "@pleat/core";
 import { css } from "@pleat/ui";
 import { Array as Arr, Option, Schema } from "effect";
 
-import { faces, tokens } from "./skin.ts";
+import { faces, forcedFocus, tokens } from "./skin.ts";
 
 // The whole patch as a list, for anyone who would rather read it than trace cables: a
 // patch sheet. It is how a screen reader reviews the patch and takes a cable out. The patch
@@ -78,6 +78,7 @@ const skin = {
   }).pipe(
     // Focus lands here when the last cable comes out: show where it went.
     Style.when(When.focusVisible, { outline: `2px solid ${tokens.accent}`, outlineOffset: "4px" }),
+    Style.when(forcedFocus, { outline: "2px solid Highlight" }),
   ),
   rows: Style.make({ listStyle: "none", margin: "0", padding: "0", display: "grid", gap: "2px" }),
   row: Style.make({
@@ -127,6 +128,7 @@ const skin = {
   }).pipe(
     Style.when(When.hover, { background: "rgb(255 255 255 / 0.08)" }),
     Style.when(When.focusVisible, { outline: `2px solid ${tokens.accent}`, outlineOffset: "2px" }),
+    Style.when(forcedFocus, { outline: "2px solid Highlight" }),
   ),
   empty: Style.make({ margin: "0", padding: "8px", color: "rgb(255 255 255 / 0.55)" }),
 };

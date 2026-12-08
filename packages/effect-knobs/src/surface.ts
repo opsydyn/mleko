@@ -5,7 +5,7 @@ import { Option } from "effect";
 
 import { present } from "./decide.ts";
 
-import { faces, matte, tokens as controlTokens } from "./skin.ts";
+import { faces, forced, matte, tokens as controlTokens } from "./skin.ts";
 
 export { faces };
 
@@ -145,6 +145,9 @@ for (const finish of Object.keys(grains) as Finish[]) {
   });
 }
 
+// In forced colours the user's colours stand alone, with no grain or sheen under them.
+const plain = { backgroundImage: "none", boxShadow: "none" } as const;
+
 const panel = Style.make({
   position: "relative",
   padding: "28px",
@@ -156,9 +159,18 @@ const panel = Style.make({
   border: `1px solid color-mix(in srgb, ${surface.lit} 70%, #000000)`,
   boxShadow:
     "inset 0 1px 0 rgb(255 255 255 / 0.1), inset 0 -1px 0 rgb(0 0 0 / 0.45), 0 40px 60px -40px rgb(0 0 0 / 0.9)",
-});
+}).pipe(
+  Style.when(forced, {
+    ...plain,
+    backgroundColor: "Canvas",
+    color: "CanvasText",
+    border: "1px solid CanvasText",
+  }),
+);
 
-const section = Style.make({ position: "relative", borderRadius: "12px", padding: "16px" });
+const section = Style.make({ position: "relative", borderRadius: "12px", padding: "16px" }).pipe(
+  Style.when(forced, plain),
+);
 const depths: Readonly<Record<Depth, Style.Style>> = {
   // Stands proud of the panel: a lit top edge, and a shadow thrown below.
   Raised: section.pipe(
@@ -202,7 +214,7 @@ const legend = Style.make({
   letterSpacing: "0.14em",
   textTransform: "uppercase",
   color: surface.inkDim,
-});
+}).pipe(Style.when(forced, { color: "CanvasText" }));
 const legendSizes = {
   Small: Style.make({ fontSize: legendSize(9) }),
   Medium: Style.make({}),
@@ -235,7 +247,7 @@ const inset = Style.make({
   borderRadius: "11px",
   backgroundImage: `linear-gradient(160deg, ${surface.shade}, ${surface.lit})`,
   boxShadow: "inset 0 1px 2px rgb(0 0 0 / 0.6), 0 1px 0 rgb(255 255 255 / 0.08)",
-});
+}).pipe(Style.when(forced, { ...plain, border: "1px solid CanvasText" }));
 // A pane of glass over the well, catching the light in one corner.
 const glazed = Style.make({}).pipe(
   Style.when(When.after, {

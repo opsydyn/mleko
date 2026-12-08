@@ -1,0 +1,102 @@
+import { Html } from "effect/ui/html";
+import { HtmlLocator, HtmlScene } from "effect/ui/html/testing";
+import { expect, it } from "@effect/vitest";
+import { Style, When } from "@pleat/core";
+import { Effect, Option, Schema } from "effect";
+
+import { Port } from "./port.ts";
+import * as skin from "./skin.ts";
+import { SynthPanel } from "./synth-panel.ts";
+
+// Under forced colours (Windows High Contrast and its like) the rack's parts give up their
+// materials for the user's colours, as the cables do: CanvasText lines on Canvas, and
+// Highlight for focus and for what is in hand. What the browser draws is checked in
+// Chrome by the showcase's rack spec; these say the rules are there.
+
+type Node = {
+  readonly attrs?: Readonly<Record<string, string | undefined>> | undefined;
+  readonly children?: ReadonlyArray<unknown> | undefined;
+};
+const styleOf = (node: Node | undefined) => Style.fromClassName(node?.attrs?.["class"] ?? "").style;
+const under = (
+  style: Style.Style,
+  property: Parameters<typeof Style.get>[1],
+  when: When.Condition,
+) => Option.getOrUndefined(Style.get(style, property, when));
+const forced = (style: Style.Style, property: Parameters<typeof Style.get>[1]) =>
+  under(style, property, skin.forced);
+
+const Rack = Html.component({ name: "Rack", message: Schema.Never, model: Schema.Null }).make({
+  init: () => null,
+  update: ($) => $.set(null),
+  view: (h) => h.div.children(SynthPanel(h, { title: "Filter", width: 8, colourway: "Cream" })),
+});
+
+it.effect("draws a panel as a plain face with an edge, its grain and sheen gone", () =>
+  Effect.gen(function* () {
+    const s = yield* HtmlScene.make(Rack, {});
+    const panel = s.query(HtmlLocator.role("group", { name: "Filter" }));
+    const face = styleOf(panel);
+    expect(forced(face, "backgroundImage")).toBe("none");
+    expect(forced(face, "backgroundColor")).toBe("Canvas");
+    expect(forced(face, "color")).toBe("CanvasText");
+    expect(forced(face, "border")).toBe("1px solid CanvasText");
+    expect(forced(face, "boxShadow")).toBe("none");
+    // The screws keep a ring: a border, as the browser drops shadows in forced colours.
+    const first = panel?.children?.[0];
+    expect(first?.attrs?.["data-screw"]).toBe("");
+    const screw = styleOf(first);
+    expect(forced(screw, "border")).toBe("1px solid CanvasText");
+  }),
+);
+
+it("draws a knob as an outlined disc with its pointer and lit arc in the text colour", () => {
+  expect(forced(skin.skirt, "background")).toBe("Canvas");
+  expect(forced(skin.skirt, "border")).toContain("solid CanvasText");
+  expect(forced(skin.face, "background")).toBe("Canvas");
+  expect(forced(skin.indicator, "background")).toBe("CanvasText");
+  // The ring keeps its gradient, so it must not be adjusted, and is drawn in system colours.
+  expect(forced(skin.ring, "forcedColorAdjust")).toBe("none");
+  expect(forced(skin.ring, "background")).toContain("CanvasText");
+  expect(forced(skin.ring, "background")).not.toMatch(/#|var\(--knob-(accent|track)/);
+  // The parts that are only material go.
+  for (const part of [skin.glow, skin.knurl, skin.lighting]) {
+    expect(forced(part, "display")).toBe("none");
+  }
+  expect(under(skin.root, "outline", skin.forcedFocus)).toBe("2px solid Highlight");
+});
+
+it.effect("draws a port as a socket: a ring round a filled mouth, Highlight when held", () =>
+  Effect.gen(function* () {
+    const s = yield* HtmlScene.make(Port, {
+      id: "filter",
+      label: "Filter in",
+      direction: "In",
+      joined: ["Oscillator out"],
+      held: { id: "filter", direction: "In" },
+    });
+    const button = s.query(HtmlLocator.role("button", { name: /^Filter in/ }));
+    const root = styleOf(button);
+    expect(under(root, "outline", skin.forcedFocus)).toBe("2px solid Highlight");
+    const [washer, nut, bushing, bore, plug, lamp] = (button?.children ?? []).map((child) =>
+      styleOf(child),
+    );
+    expect(forced(washer!, "border")).toContain("solid CanvasText");
+    expect(forced(washer!, "background")).toBe("Canvas");
+    expect(forced(nut!, "display")).toBe("none");
+    expect(forced(bushing!, "border")).toContain("solid CanvasText");
+    expect(forced(bore!, "background")).toBe("CanvasText");
+    expect(under(bore!, "background", When.all(skin.forced, When.data("held")))).toBe("Highlight");
+    expect(under(washer!, "borderColor", When.all(skin.forced, When.data("accepts")))).toBe(
+      "Highlight",
+    );
+    expect(forced(plug!, "forcedColorAdjust")).toBe("none");
+    expect(forced(plug!, "backgroundImage")).toMatch(
+      /^radial-gradient\(circle, CanvasText .* Canvas/,
+    );
+    expect(forced(lamp!, "border")).toBe("1px solid CanvasText");
+    expect(
+      under(lamp!, "background", When.all(skin.forced, When.data("polarity", "Positive"))),
+    ).toBe("CanvasText");
+  }),
+);
