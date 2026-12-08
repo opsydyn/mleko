@@ -275,6 +275,34 @@ The overlay over the whole rack. It draws every cable and the one being dragged.
   library accent. In forced colours, cables are drawn in the system's text colour.
 - **Reduced motion:** cables are drawn in their still sag shape and never animate.
 
+**Built (drawing only), in `cables.ts`.** Pointer dragging, `held` and forced colours are
+still to do. Where it differs from the plan above:
+
+- **Shape:** `cableLayer(svg, { reduced })` is a plain drawing object with `set`,
+  `measure`, `frame` and `clear`. It is tested in happy-dom without a frame loop
+  (`cables.dom.test.ts`). The `Hang` mount runs it on animation frames, and `Cables` is the
+  component around that mount.
+- **Props:** `cables` and `layout`. There is no `label`: the overlay is `aria-hidden`, and
+  the patch is read from the ports' names and `PatchList`.
+- **Measuring:** ports are measured every frame while the loop runs, not only on change.
+  A port can move during a swing or a module drag, and the loop stops at rest, so a still
+  rack reads no layout at all. Revisit this if 24 cables miss the 4 ms budget.
+- **Colour:** the fallback is matte black (`#1d1e21`), the colour of most patch cables,
+  not the library accent.
+- **Hardware touches done:**
+  - each cable drops straight out of its plug (45% of the port's size) before it bends;
+  - thickness is 14% of the port's size, never under 2 px;
+  - one soft highlight along the top;
+  - one blurred shadow layer under every cable;
+  - the newest cable hangs on top.
+- **Checked in Chrome** with real `Port`s nested in panels:
+  - cable ends land on the port centres to 0 px, before and after a module moves;
+  - nothing is written to the page at rest, and the loop restarts when a module moves;
+  - under reduced motion the cables hang still.
+- **Mutations:** nine targeted mutations were all caught. They removed the boot drop,
+  ordering, removal, reduced motion, shadow order, rack-relative measuring, the hairline
+  floor, scaled width, and rope reuse.
+
 ## 4. `PatchList`
 
 The whole patch as a list, for anyone who would rather read it than trace cables.
