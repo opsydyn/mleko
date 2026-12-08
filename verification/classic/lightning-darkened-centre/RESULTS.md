@@ -83,6 +83,10 @@ At frame 90 the share of pixels that change fell from 13.3% to 5.6%, still above
 
 _lightning_ still fails from frame 90. Its history copy now first differs at frame 14, outside the darkened centre. Nine originals still diverge: four first fail at frame 60 and five at frame 90.
 
+## Next difference
+
+The history copy's frame-14 difference, in the warp's displaced sample, was traced next and led to no change. [The displaced sample at frame 14](../lightning-sample-coordinate/RESULTS.md)
+
 ## Reproduce the comparison
 
 ```sh
