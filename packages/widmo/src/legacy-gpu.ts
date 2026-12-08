@@ -453,7 +453,11 @@ export function geometryStage(
   const thickCustomLine = wave === "custom" && topology === "line-strip" && instances === 4;
   // projectM rasterizes into a framebuffer whose rows run the other way. A line sample exactly
   // on a row boundary then lights the other row, so these lines are drawn between two row flips.
-  const flipped = thickCustomLine || (wave === "smoothed" && topology === "line-strip");
+  // An untextured shape's fan lands on a half level at single pixels, and the row decides which
+  // way it rounds, as for textured shapes.
+  const shapeFill = !wave && topology === "triangle-list";
+  const flipped =
+    thickCustomLine || (wave === "smoothed" && topology === "line-strip") || shapeFill;
   const dots = topology === "point-list" && wave !== undefined && !derivative;
   // Preserve the four float32 terms in projectM's SmoothWave order. projectM smooths every
   // custom and classic wave this way before drawing its dots, thin lines or thick lines.

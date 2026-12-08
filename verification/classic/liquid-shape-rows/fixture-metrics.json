@@ -1,0 +1,83 @@
+{
+  "fixture": "verification/fixtures/additive-shape-fan.milk",
+  "reference": "projectM 4.1.3, Apple M4 Pro, 640x400",
+  "frames": 120,
+  "description": "shifter - liquid circuitry's per-frame equations and additive shape, drawn as 48 instances at different phases of its path, with the wave disabled, a warp that clears the image and a composite that shows the history, so every frame compares the shapes drawn alone on black. Counts are pixels whose RGB bytes differ from projectM's.",
+  "historyCopy": {
+    "description": "shifter - liquid circuitry with a composite that shows the history.",
+    "firstDifferingFrameBefore": 5,
+    "firstDifferingFrameAfter": 22,
+    "after": {
+      "framesDiffering": 99,
+      "pixelsDiffering": 1629183,
+      "checkpoints": {
+        "1": 0,
+        "30": 8,
+        "60": 3644,
+        "90": 37319,
+        "120": 27224
+      }
+    },
+    "firstDifferenceAfter": "frame 22, green 160 in projectM and 0 in Widmo at (190,397) and (221,397)"
+  },
+  "projectMRows": {
+    "framesDiffering": 0,
+    "pixelsDiffering": 0,
+    "overThreeLevels": 0,
+    "firstDifferingFrame": null,
+    "checkpoints": {
+      "1": 0,
+      "30": 0,
+      "60": 0,
+      "90": 0,
+      "120": 0
+    }
+  },
+  "widmoRowsAsBefore": {
+    "framesDiffering": 80,
+    "pixelsDiffering": 348,
+    "overThreeLevels": 0,
+    "firstDifferingFrame": 11,
+    "checkpoints": {
+      "1": 0,
+      "30": 7,
+      "60": 18,
+      "90": 0,
+      "120": 3
+    }
+  },
+  "singleShape": {
+    "description": "The preset's one shape, drawn alone the same way.",
+    "projectMRows": {
+      "pixelsDiffering": 0
+    },
+    "widmoRowsAsBefore": {
+      "framesDiffering": 13,
+      "pixelsDiffering": 17,
+      "overThreeLevels": 0,
+      "firstDifferingFrame": 4,
+      "checkpoints": {
+        "1": 0,
+        "30": 0,
+        "60": 0,
+        "90": 0,
+        "120": 0
+      },
+      "pixels": {
+        "4": 1,
+        "5": 1,
+        "12": 1,
+        "31": 1,
+        "37": 1,
+        "39": 2,
+        "43": 1,
+        "45": 1,
+        "57": 3,
+        "61": 1,
+        "65": 2,
+        "78": 1,
+        "94": 1
+      }
+    }
+  }
+}

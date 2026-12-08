@@ -524,9 +524,10 @@ test("drops a programmable scene, resizes its blur targets and releases its buff
   await page.addStyleTag({ content: "canvas{width:640px;height:400px}" });
   await step.click();
   const resized = await page.evaluate(() => window.widmoProbe.stats);
-  // Two feedback textures, six blur targets and the full-resolution warp and composite targets.
-  expect(resized.textures - held.textures).toBe(10);
-  expect(resized.destroyedTextures - held.destroyedTextures).toBe(10);
+  // Two feedback textures, six blur targets, the full-resolution warp and composite targets and
+  // the flipped rows the shape is filled on.
+  expect(resized.textures - held.textures).toBe(11);
+  expect(resized.destroyedTextures - held.destroyedTextures).toBe(11);
   await page
     .getByLabel("MilkDrop preset")
     .setInputFiles(
@@ -762,6 +763,7 @@ const manifest = process.env.WIDMO_MILK_CORPUS;
     ["literal-product-lanes", "drain-literal-grouping/fixture"],
     ["displaced-sample-coordinate", "lightning-coordinate-barrier/fixture"],
     ["sampled-compound-product", "liquid-sampled-compound/fixture"],
+    ["additive-shape-fan", "liquid-shape-rows/fixture"],
     ["main-samplers", "component-writes"],
     ["noise-lq", "noise-lq"],
     ["noise-hq", "noise-hq"],
@@ -927,7 +929,8 @@ const manifest = process.env.WIDMO_MILK_CORPUS;
             item.name === "literal-product-regroup" ||
             item.name === "literal-product-lanes" ||
             item.name === "displaced-sample-coordinate" ||
-            item.name === "sampled-compound-product"
+            item.name === "sampled-compound-product" ||
+            item.name === "additive-shape-fan"
           ) {
             // Dots on cell boundaries, filter weights at texel boundaries and last-bit warp
             // coordinates and per-pixel inputs pass the tolerances.

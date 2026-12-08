@@ -168,6 +168,29 @@ it("draws smoothed classic lines in projectM's flipped frame", () => {
   }
 });
 
+it("fills an untextured shape on the rows projectM rasterizes", () => {
+  // A fan's interpolated colour lands on a half level at single pixels, and the row decides
+  // which way it rounds. On 120 frames of shifter - liquid circuitry's additive shape, drawn
+  // alone, Widmo's rows differed at 17 pixels by one level and projectM's at none.
+  for (const additive of [false, true]) {
+    const fill = geometryStage(0, 9, "triangle-list", additive);
+    expect(fill).toMatchObject({ target: "target:flipped-rows", loadIntermediate: true });
+    expect(fill.code).toContain("p.pos.y=-p.pos.y;return p;}");
+  }
+  const scene = programmableMilk(
+    "[preset00]\nfWaveAlpha=0\nshapecode_0_enabled=1\nshapecode_0_additive=1",
+  );
+  expect(scene.stages.map((s) => [s.read, s.target])).toEqual([
+    ["previous", "target:warp"],
+    ["target:warp", "history"],
+    ["current", "target:flipped-rows"],
+    ["none", "target:flipped-rows"],
+    ["target:flipped-rows", "history"],
+    ["none", "history"],
+    ["current", "screen"],
+  ]);
+});
+
 it("samples prior feedback for a textured polygon and repeats its thick outline", () => {
   const scene = programmableMilk(
     "[preset00]\nfWaveAlpha=0\nshapecode_0_enabled=1\nshapecode_0_textured=1\nshapecode_0_thickoutline=1\nshapecode_0_tex_zoom=2",
@@ -876,7 +899,10 @@ it("holds preset values as float32 before equations widen them", () => {
   );
   const vertices = new Float32Array(shape.input.storageFloats);
   shape.input.fill(0, 640, 400, new Float32Array(shape.input.uniformFloats ?? 16), vertices);
-  expect(shape.stages.find((stage) => stage.vertexRange)!.vertexRange!.count(vertices, 0)).toBe(24);
+  const fill = shape.stages.find(
+    (stage) => stage.vertexRange && !stage.code.includes(reversedRows),
+  )!;
+  expect(fill.vertexRange!.count(vertices, 0)).toBe(24);
 });
 
 it("uses projectM's mesh row positions before running per-pixel equations", () => {
@@ -978,7 +1004,9 @@ it("resets shape t registers for each instance and clamps animated sides to 3..1
   );
   const buffers = new Float32Array(scene.input.storageFloats);
   const uniforms = new Float32Array(scene.input.uniformFloats ?? 16);
-  const fill = scene.stages.find((stage) => stage.vertexRange)!.vertexRange!;
+  const fill = scene.stages.find(
+    (stage) => stage.vertexRange && !stage.code.includes(reversedRows),
+  )!.vertexRange!;
   for (const tick of [0, 1, 2]) {
     scene.input.fill(tick, 640, 400, uniforms, buffers);
     expect([0, 1, 2].map((i) => fill.count(buffers, i))).toEqual([300, 9, 15]);
@@ -1680,20 +1708,30 @@ it("rasterizes a textured shape in projectM's bottom-up rows", () => {
   for (const copy of [into!, back!]) expect(copy.code).toContain(reversedRows);
 });
 
-it("copies rows for an interleaved textured fill only when that fill draws", () => {
-  const { stages, input } = programmableMilk(
-    "[preset00]\nfWaveAlpha=0\nshapecode_0_enabled=1\nshapecode_0_num_inst=2\nshapecode_0_sides=4\n" +
-      "shapecode_0_textured=1\nshapecode_0_border_a=1\nshape_0_per_frame1=textured=instance;",
-  );
-  const storage = new Float32Array(input.storageFloats);
-  input.fill(0, 640, 400, new Float32Array(4), storage);
-  // Only the second instance is textured: its copies in and out run, the first's do not.
-  const copies = stages.filter(
-    (stage) =>
-      stage.code.includes(reversedRows) &&
-      [stage.read, stage.target].includes("target:flipped-rows"),
-  );
-  expect(copies.map((copy) => copy.vertexRange?.count(storage, 0))).toEqual([0, 0, 3, 3]);
+it("copies rows around an interleaved shape's fills only when one of them draws", () => {
+  const copies = (perFrame: string) => {
+    const { stages, input } = programmableMilk(
+      "[preset00]\nfWaveAlpha=0\nshapecode_0_enabled=1\nshapecode_0_num_inst=2\nshapecode_0_sides=4\n" +
+        "shapecode_0_textured=1\nshapecode_0_border_a=1\nshape_0_per_frame1=" +
+        perFrame,
+    );
+    const storage = new Float32Array(input.storageFloats);
+    input.fill(0, 640, 400, new Float32Array(4), storage);
+    return stages
+      .filter(
+        (stage) =>
+          stage.code.includes(reversedRows) &&
+          [stage.read, stage.target].includes("target:flipped-rows"),
+      )
+      .map((copy) => copy.vertexRange?.count(storage, 0));
+  };
+  // Each instance draws one of its two fills, which share one run of flipped rows, so the rows
+  // are copied in and back for both. Gating the copy back on the textured fill alone lost the
+  // first instance's untextured fill.
+  expect(copies("textured=instance;")).toEqual([3, 3, 3, 3]);
+  // An additive and an opaque fill are separated by the outline, so each run copies only for
+  // the instance that draws it.
+  expect(copies("textured=0;additive=instance;")).toEqual([3, 3, 0, 0, 0, 0, 3, 3]);
 });
 
 it("draws each overlapping shape's outline before the next fill with fixed side counts", () => {
@@ -1703,7 +1741,7 @@ it("draws each overlapping shape's outline before the next fill with fixed side 
   );
   const storage = new Float32Array(input.storageFloats);
   input.fill(0, 640, 400, new Float32Array(4), storage);
-  const ranges = stages.filter((stage) => stage.vertexRange);
+  const ranges = stages.filter((stage) => stage.vertexRange && !stage.code.includes(reversedRows));
   expect(ranges.map((stage, i) => stage.vertexRange!.count(storage, Math.floor(i / 2)))).toEqual([
     12, 24, 12, 24,
   ]);

@@ -11,8 +11,8 @@ it("imports the Mleko preset with its orange dot and flare drawn as shapes", () 
   const mleko = importMilk(housePresets.Mleko.text);
   const plain = importMilk(housePresets.Mleko.text.replaceAll(/_enabled=1/g, "_enabled=0"));
   if (mleko.kind !== "graph" || plain.kind !== "graph") throw new Error("expected a graph");
-  // Each shape draws its fill and its outline.
-  expect(mleko.scene.stages.length - plain.scene.stages.length).toBe(4);
+  // Each shape draws its fill, on projectM's rows between two row copies, and its outline.
+  expect(mleko.scene.stages.length - plain.scene.stages.length).toBe(8);
   // The standard theme's is drawn by its own shapes, waves and composite shader too.
   expect(importMilk(housePresets.Standard.text).kind).toBe("graph");
 });

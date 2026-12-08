@@ -99,6 +99,10 @@ Mean RGB error fell at 5 checkpoints and rose at none. Besides _liquid circuitry
 
 Seven originals still diverge: three first fail at frame 60 and four at frame 90. _liquid circuitry_'s history copy first differs at frame 5, at (242,76), where its additive shape draws over the warp; with the shape disabled, the history matches at every frame. Vector sums into a sampled variable, and products whose factor is itself a sum, keep the rounded product: replaying the broader rule showed that some of them match projectM fused and others do not, and none has been measured.
 
+## Next difference
+
+The additive shape's frame-5 difference was traced next: Widmo filled untextured shapes on its own rows, not projectM's. [Untextured shapes on projectM's rows](../liquid-shape-rows/RESULTS.md)
+
 ## Reproduce the comparison
 
 ```sh
