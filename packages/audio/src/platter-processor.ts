@@ -32,6 +32,7 @@ class PlatterProcessor extends AudioWorkletProcessor {
         return;
       }
       if (data._tag === "Load") {
+        // A later Load is the same track with more of it: the needle stays where it is.
         this.#audio = data;
         return;
       }
@@ -58,6 +59,7 @@ class PlatterProcessor extends AudioWorkletProcessor {
       outLeft,
       output[1] ?? outLeft,
       sampleRate,
+      this.#audio.complete,
     );
     for (let side = 0; side < output.length; side++) {
       const samples = output[side]!;

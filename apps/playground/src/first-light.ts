@@ -32,6 +32,7 @@ import {
   beatSpanAt,
   type BeatSpan,
   openTrack,
+  openingBytes,
   openDjMixer,
   type DjMixer,
   TrackFailure,
@@ -172,6 +173,22 @@ const Action = UiSchema.TaggedEnum({
 });
 // A preset's name as the Player prints it: its file name without the extension.
 const presetTitle = (name: string) => name.replace(/\.milk$/i, "");
+/**
+ * A decoded opening without its last tenth of a second. Its final samples, a fraction of a
+ * millisecond of them, differ from the whole track's, which carries on past where the
+ * opening was cut; everything before them is the very same.
+ */
+const openingEdge = 4800;
+const withoutEdge = (opening: AudioBuffer) => {
+  const length = Math.max(1, opening.length - openingEdge);
+  return {
+    sampleRate: opening.sampleRate,
+    length,
+    duration: length / opening.sampleRate,
+    numberOfChannels: opening.numberOfChannels,
+    getChannelData: (channel: number) => opening.getChannelData(channel).subarray(0, length),
+  };
+};
 const lineStates = ["Empty", "Asking", "Live"] as const;
 type LineState = (typeof lineStates)[number];
 // The jack's reading, as short as a panel would print it.
@@ -1226,11 +1243,48 @@ export const showFirstLight = (
         ? String(error.message)
         : String(error);
     const audioFailure = (error: unknown) => new TrackFailure({ message: detail(error) });
+    const decodeIn = (audio: AudioContext, part: ArrayBuffer) =>
+      Effect.tryPromise({ try: () => audio.decodeAudioData(part), catch: audioFailure });
+    /**
+     * A long MP3 or FLAC's first `cut` bytes, decoded alone so they can play while the rest
+     * decodes. Decoding takes the bytes it is given, so the opening is decoded from a copy
+     * of its own. One that will not decode alone is left out, and the whole decoded at once.
+     */
+    const openingIn = (audio: AudioContext, bytes: ArrayBuffer, cut: number) =>
+      decodeIn(audio, bytes.slice(0, cut)).pipe(
+        Effect.map(withoutEdge),
+        Effect.tapError((error) => Effect.logWarning("Decoding the whole track at once", error)),
+        Effect.orElseSucceed(() => undefined),
+      );
+    /**
+     * The rest of a load, behind a deck whose track already plays: the whole track, unless
+     * it was decoded at once, then what analysis finds in it.
+     */
+    const finishLoad = (
+      side: "A" | "B",
+      track: Track,
+      audio: AudioContext,
+      bytes: ArrayBuffer,
+      whole: AudioBuffer | undefined,
+    ) =>
+      Effect.gen(function* () {
+        // Until it is analysed, the track's load is not over, and can still fail.
+        const decoded = whole ?? (yield* decodeIn(audio, bytes));
+        if (whole === undefined) {
+          yield* track.extend(decoded);
+          if (side === "B") mediaB = { ...mediaB, duration: decoded.duration };
+          yield* reached("extended", { seconds: decoded.duration });
+        }
+        const found = yield* analyseTrack(decoded);
+        yield* reached("analysed");
+        settle(side, track, found);
+      });
     const loadSteps = (
       file: File,
       side: "A" | "B",
       reach: (stage: LoadStage) => Effect.Effect<void>,
       ready: () => void,
+      failed: (error: TrackFailure) => Effect.Effect<void>,
       // What is known of the track already, such as from the library it came from.
       given?: TrackTags,
     ) =>
@@ -1267,46 +1321,43 @@ export const showFirstLight = (
           catch: audioFailure,
         });
         yield* reached("decode started");
-        const decoded = yield* Effect.tryPromise({
-          try: () => audio.decodeAudioData(bytes),
-          catch: audioFailure,
-        });
-        yield* reached("decoded", { seconds: decoded.duration });
-        yield* reach("analysing");
-        const { tempo, offset, spans, waveform } = yield* analyseTrack(decoded);
-        yield* reached("analysed");
-        // The beat for the deck's gate to keep: followed through the track where it could be,
-        // else one beat and the track's tempo overall, else none.
-        const grid =
-          spans.length > 0 || tempo === undefined ? spans : [{ from: 0, bpm: tempo, beat: offset }];
+        const cut = openingBytes(new Uint8Array(bytes));
+        const opening = cut === undefined ? undefined : yield* openingIn(audio, bytes, cut);
+        // Decoded at once where there is no opening, and otherwise once the deck is ready.
+        const whole = opening === undefined ? yield* decodeIn(audio, bytes) : undefined;
+        const first = opening ?? whole!;
+        yield* reached("decoded", { seconds: first.duration, opening: opening ? 1 : 0 });
         // A superseding command can interrupt the decode. Once the new scope replaces the old
         // one, publish its transport and label together, even if another file has just arrived.
         // The picture's address is made in the track's own scope, so it lasts as long as
         // the track does, and the last track's goes when this one has taken its place.
-        const dressed = (track: Track) =>
-          showTags(tags).pipe(
-            Effect.map((made) => {
-              shown = made;
-              track.setGrid(grid);
-            }),
-          );
-        const opened = openTrack(audio, decoded, bus.inputs[side], bus.beats[side]).pipe(
-          Effect.tap(dressed),
+        const dressed = showTags(tags).pipe(
+          Effect.map((made) => {
+            shown = made;
+          }),
         );
+        const opened = openTrack(
+          audio,
+          first,
+          bus.inputs[side],
+          bus.beats[side],
+          opening === undefined,
+        ).pipe(Effect.tap(() => dressed));
         const install = ScopedRef.set(side === "A" ? tracks : tracksB, opened).pipe(
           Effect.andThen(() =>
             Effect.sync(() => {
               ready();
+              // Its tempo, beat and waveform come once the whole track is analysed.
               if (side === "B") {
-                beatsB = spans;
+                beatsB = [];
                 mediaB = {
                   track: file.name,
                   tags: shown,
-                  beatSpans: grid,
-                  duration: decoded.duration,
-                  bpm: tempo ?? 0,
-                  lowWave: waveform.low,
-                  highWave: waveform.high,
+                  beatSpans: [],
+                  duration: first.duration,
+                  bpm: 0,
+                  lowWave: [],
+                  highWave: [],
                 };
                 dj?.loaded("B");
                 status.textContent = "Deck B · " + file.name + " ready";
@@ -1318,11 +1369,11 @@ export const showFirstLight = (
               generation++;
               trackName = file.name;
               tagsA = shown;
-              bpm = tempo;
-              beatOffset = offset;
-              beats = spans;
-              gridA = grid;
-              shape = waveform;
+              bpm = undefined;
+              beatOffset = 0;
+              beats = [];
+              gridA = [];
+              shape = { low: [], high: [] };
               dj?.loaded("A");
               if (!lineIn) {
                 session.pause();
@@ -1337,7 +1388,44 @@ export const showFirstLight = (
         );
         yield* install;
         yield* reached("ready", { name: file.name, side });
+        const track = (side === "A" ? activeTrack : () => ScopedRef.getUnsafe(tracksB))();
+        if (!track) return;
+        // The rest goes on behind the deck. A later load on this deck interrupts it.
+        const rest = finishLoad(side, track, audio, bytes, whole).pipe(Effect.catch(failed));
+        yield* FiberHandle.run(settling[side], rest);
       });
+    // Deck by deck, the work still going on behind a track that is already playable.
+    const settling = { A: yield* FiberHandle.make(), B: yield* FiberHandle.make() };
+    /** Gives a deck's track the tempo, beat and waveform its analysis found. */
+    const settle = (
+      side: "A" | "B",
+      track: Track,
+      { tempo, offset, spans, waveform }: Effect.Success<ReturnType<typeof analyseTrack>>,
+    ) => {
+      // The beat for the deck's gate to keep: followed through the track where it could be,
+      // else one beat and the track's tempo overall, else none.
+      const grid =
+        spans.length > 0 || tempo === undefined ? spans : [{ from: 0, bpm: tempo, beat: offset }];
+      track.setGrid(grid);
+      if (side === "B") {
+        beatsB = spans;
+        mediaB = {
+          ...mediaB,
+          beatSpans: grid,
+          bpm: tempo ?? 0,
+          lowWave: waveform.low,
+          highWave: waveform.high,
+        };
+        return;
+      }
+      bpm = tempo;
+      beatOffset = offset;
+      beats = spans;
+      gridA = grid;
+      shape = waveform;
+      describe();
+      if (!closed) controls.setProps(readings());
+    };
     // Each deck's latest track load, as far as it has got. A load that a later one on the
     // same deck has superseded no longer speaks for the deck.
     const loads: Record<"A" | "B", TrackLoad> = { A: TrackLoad.Idle(), B: TrackLoad.Idle() };
@@ -1358,22 +1446,27 @@ export const showFirstLight = (
         };
         const reach = (stage: LoadStage) =>
           Effect.sync(() => mark(TrackLoad.Loading({ name: file.name, stage })));
+        const failed = (error: TrackFailure) =>
+          Effect.sync(() => {
+            mark(TrackLoad.Failed({ name: file.name, reason: error.message }));
+            status.textContent = file.name + " · " + error.message;
+          });
         return loadSteps(
           file,
           side,
           reach,
           () => mark(TrackLoad.Ready({ name: file.name })),
+          failed,
           given,
-        ).pipe(
-          Effect.catch((error) =>
-            Effect.sync(() => {
-              mark(TrackLoad.Failed({ name: file.name, reason: error.message }));
-              status.textContent = file.name + " · " + error.message;
-            }),
-          ),
-        );
+        ).pipe(Effect.catch(failed));
       });
-    async function loadPreset(file: File, side: "A" | "B" = "A", origin: PresetOrigin = "Chosen") {
+    async function loadPreset(
+      file: File,
+      side: "A" | "B" = "A",
+      origin: PresetOrigin = "Chosen",
+      // The page's own preset, put in as it starts, loads without a word unless it fails.
+      announce = true,
+    ) {
       const selection = ++repairRevision;
       offerRepair(undefined);
       const revision = side === "A" ? ++presetRevision : ++bPresetRevision;
@@ -1411,7 +1504,7 @@ export const showFirstLight = (
         dj?.setPresetName("A", file.name);
         presetName = file.name;
         describe();
-        status.textContent = "Loaded " + file.name;
+        if (announce) status.textContent = "Loaded " + file.name;
       } catch (error) {
         if (!current()) return;
         status.textContent = file.name + " · " + detail(error);
@@ -1749,8 +1842,10 @@ export const showFirstLight = (
     }
     // The page opens on the theme's own preset, which is calm with no music playing. The
     // harness that measures the picture keeps the built-in one it measures against.
-    if (!query.has("probe")) yield* Effect.promise(() => loadPreset(houseFile(skin), "A", skin));
-    status.textContent = "Ready";
+    if (!query.has("probe"))
+      yield* Effect.promise(() => loadPreset(houseFile(skin), "A", skin, false));
+    // A track picked while the page was starting can be ready already, and says so itself.
+    if (loads.A._tag === "Idle" && loads.B._tag === "Idle") status.textContent = "Ready";
     if (query.get("clock") !== "manual") session.resume();
     // The Play key lights from the first frame the picture runs.
     controls.setProps(readings());

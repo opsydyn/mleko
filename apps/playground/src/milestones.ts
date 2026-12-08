@@ -11,8 +11,9 @@ type Milestone =
   | "load started"
   | "decode started"
   | "decoded"
-  | "analysed"
   | "ready"
+  | "extended"
+  | "analysed"
   | "play asked"
   | "sounding";
 

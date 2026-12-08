@@ -76,6 +76,9 @@ export function render(
   outLeft: Float32Array,
   outRight: Float32Array,
   sampleRate: number,
+  // False while the rest of the track is still decoding: running off the end of what
+  // has arrived waits there, silent, rather than ending the track.
+  complete = true,
 ) {
   const last = left.length - 1;
   const motorPull = 1 - Math.exp(-1 / (spinSeconds * sampleRate));
@@ -103,6 +106,12 @@ export function render(
       if (rate < 0) rate = 0;
       // Give the hand a reachable target so releasing it returns control to the motor.
       if (platter.target < 0) platter.target = 0;
+    } else if (position > last && !complete) {
+      // The needle waits at the edge of what has arrived, keeping its speed for the rest.
+      position = last;
+      outLeft[index] = 0;
+      outRight[index] = 0;
+      continue;
     } else if (position > last) {
       position = last;
       if (rate > 0) {

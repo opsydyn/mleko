@@ -2,7 +2,7 @@ import { Effect } from "effect";
 import { TrackFailure } from "@widmo/audio";
 import type { TrackAnalysis } from "./track-analysis-worker";
 
-export const analyseTrack = (audio: AudioBuffer) =>
+export const analyseTrack = (audio: Pick<AudioBuffer, "getChannelData" | "sampleRate">) =>
   Effect.scoped(
     Effect.gen(function* () {
       const worker = yield* Effect.acquireRelease(

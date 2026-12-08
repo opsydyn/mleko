@@ -11,9 +11,10 @@ The Player marks milestones on the page's own timeline (`src/milestones.ts`):
 | ----------------------------------- | ------------------------------------------------------------- |
 | `library asked` → `library fetched` | getSong, then the whole file and its cover (`src/library.ts`) |
 | `load started` → `decode started`   | the file check, AudioContext and worklet, tags, reading bytes |
-| `decode started` → `decoded`        | `decodeAudioData` on the whole file                           |
-| `decoded` → `analysed`              | tempo, beat grid and waveform                                 |
-| `analysed` → `ready`                | installing the track on the deck                              |
+| `decode started` → `decoded`        | `decodeAudioData` on the opening, or on the whole file        |
+| `decoded` → `ready`                 | installing the track on the deck                              |
+| `ready` → `extended`                | behind the playing deck: the whole file decoded and joined    |
+| `extended` → `analysed`             | behind the playing deck: tempo, beat grid and waveform        |
 | `play asked` → `sounding`           | Play to the track starting, plus the context's output latency |
 
 `browser/latency.spec.ts` reads them back. Each case runs seven times on one page. "first"
@@ -51,14 +52,42 @@ starting the AudioContext and loading the platter worklet.
 Play to sounding, with a track already loaded: about 1 ms to start, plus the context's
 output latency of 16 ms and base latency of 5.8 ms, so about **23 ms**.
 
+## Progressive playback, 2026-12-08
+
+The same machine, tracks and build steps. A long MP3 or FLAC is readied on its opening:
+its first mebibyte of audio, decoded alone (`packages/audio/src/opening.ts`). The browser
+decodes those bytes to the very samples the whole file gives there, all but the last
+fraction of a millisecond, which the Player cuts off with a tenth of a second to spare.
+The whole file decodes behind the playing deck and replaces the opening without a seam.
+Analysis follows it.
+
+| Case           | fetch | read | decode | install | **total p50** | **total p95** | rest | analysed |
+| -------------- | ----- | ---- | ------ | ------- | ------------- | ------------- | ---- | -------- |
+| Local FLAC     | —     | 24   | 10     | 3       | **37**        | **267**       | 309  | 418      |
+| Local MP3      | —     | 13   | 35     | 4       | **51**        | **76**        | 333  | 443      |
+| Navidrome FLAC | 230   | 10   | 10     | 4       | **256**       | **274**       | 286  | 394      |
+| Navidrome MP3  | 92    | 4    | 36     | 4       | **136**       | **163**       | 342  | 452      |
+
+"rest" and "analysed" are from `ready`, while the track can already play. The local
+FLAC's p95 is again its first run, which starts the audio graph.
+
 ## Against the handoff's targets
+
+As of 2026-12-08, with progressive playback:
+
+| Target                         | Now                                                                    | Verdict                            |
+| ------------------------------ | ---------------------------------------------------------------------- | ---------------------------------- |
+| Warm play p95 < 50 ms          | ~23 ms Play; a picked file ready in 37–51 ms p50, 76–267 ms p95        | Met for Play; p50 met, p95 not yet |
+| Cold remote start p95 < 250 ms | 163 ms MP3, 274 ms FLAC over localhost, the FLAC's download most of it | Met for MP3; FLAC just over        |
+
+At the stage 0 baseline:
 
 | Target                         | Now                                                            | Verdict                                   |
 | ------------------------------ | -------------------------------------------------------------- | ----------------------------------------- |
 | Warm play p95 < 50 ms          | ~23 ms once a track is on the deck; 486–734 ms from picking it | Met for Play; missed by 10–15× for a pick |
 | Cold remote start p95 < 250 ms | 575–741 ms over localhost, before any real network             | Missed by about 3×                        |
 
-## What it shows
+## What the baseline showed
 
 - **Decoding the whole file is the biggest cost**: about 300 ms for four minutes, whatever
   the codec. Progressive decode of the first seconds would take this off the start.

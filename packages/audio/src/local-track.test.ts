@@ -16,7 +16,7 @@ const buffer = {
 
 // Record connections separately from audio samples. Each side of the output tap can
 // be fed a known signal, independently of what was decoded or where the needle moved.
-const fixture = (decoded = buffer, { beats = false } = {}) => {
+const fixture = (decoded = buffer, { beats = false, complete = true } = {}) => {
   const wiring: string[] = [];
   const commands: PlatterCommand[] = [];
   const named = (name: string) => ({
@@ -66,7 +66,7 @@ const fixture = (decoded = buffer, { beats = false } = {}) => {
     ...(beats ? { beats: named("beats") as unknown as AudioNode } : {}),
   });
   return {
-    open: makeTrack(decoded).pipe(Effect.provide(layer)),
+    open: makeTrack(decoded, complete).pipe(Effect.provide(layer)),
     context,
     gain,
     filter,
@@ -76,6 +76,7 @@ const fixture = (decoded = buffer, { beats = false } = {}) => {
     windows,
     sent: () => commands.filter((command) => command._tag !== "Load"),
     loaded: () => commands.find((command) => command._tag === "Load"),
+    loads: () => commands.filter((command) => command._tag === "Load"),
     report: (seconds: number, jump = 0, ended = false, contextTime = context.currentTime) =>
       port.onmessage?.({
         data: { seconds, jump, _tag: ended ? "Ended" : "Position", contextTime },
@@ -174,6 +175,45 @@ it.effect("hands the audio thread its own copy of the samples", () =>
     expect(load?.left).not.toBe(samples);
     expect(load?.left.length).toBe(samples.length);
     expect(load?.left[1234]).toBe(1234);
+  }),
+);
+
+it.effect("plays an opening while the rest decodes, then goes on through the whole", () =>
+  Effect.gen(function* () {
+    const opening = {
+      ...buffer,
+      length: 48000,
+      duration: 1,
+      getChannelData: () => samples.subarray(0, 48000),
+    };
+    const { open, loads, sent, report } = fixture(opening, { complete: false });
+    const track = yield* open;
+    expect(loads().map((load) => [load.left.length, load.complete])).toEqual([[48000, false]]);
+    expect(track.duration).toBe(1);
+    track.play();
+    report(0.5);
+    yield* track.extend(buffer);
+    // The whole goes to the audio thread, and the transport is left as it was.
+    expect(loads().map((load) => [load.left.length, load.complete])).toEqual([
+      [48000, false],
+      [samples.length, true],
+    ]);
+    expect(sent().map((command) => command._tag)).toEqual(["Motor"]);
+    expect(track.duration).toBe(seconds);
+    expect(track.position()).toBe(0.5);
+    track.seek(8);
+    expect(track.position()).toBe(8);
+  }),
+);
+
+it.effect("refuses a whole track shorter than the opening it has", () =>
+  Effect.gen(function* () {
+    const { open, loads } = fixture(buffer, { complete: false });
+    const track = yield* open;
+    const shorter = { ...buffer, length: 10, duration: 10 / 48000 };
+    const failure = yield* Effect.flip(track.extend(shorter));
+    expect(failure._tag).toBe("TrackFailure");
+    expect(loads()).toHaveLength(1);
   }),
 );
 

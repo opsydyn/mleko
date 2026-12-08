@@ -34,8 +34,9 @@ const milestones = (page: Page) =>
     ),
   );
 const clear = (page: Page) => page.evaluate(() => performance.clearMarks());
+// A load is over once the track is analysed, which now comes after it is ready to play.
 const markedReady = (page: Page) =>
-  expect.poll(async () => (await milestones(page))["ready"], { timeout: 60_000 }).toBeDefined();
+  expect.poll(async () => (await milestones(page))["analysed"], { timeout: 60_000 }).toBeDefined();
 
 /** The time between two milestones, in whole milliseconds. */
 const between = (marks: Record<string, number>, from: string, to: string) =>
@@ -48,10 +49,13 @@ const loadRun = (marks: Record<string, number>, from: string): Run => ({
     ? { fetch: between(marks, "library asked", "library fetched") }
     : {}),
   read: between(marks, "load started", "decode started"),
+  // The opening, where the track has one, else the whole.
   decode: between(marks, "decode started", "decoded"),
-  analyse: between(marks, "decoded", "analysed"),
-  install: between(marks, "analysed", "ready"),
+  install: between(marks, "decoded", "ready"),
   total: between(marks, from, "ready"),
+  // Behind the playable deck: the whole track joining the opening, then analysis.
+  rest: between(marks, "ready", "extended"),
+  analysed: between(marks, "ready", "analysed"),
 });
 
 const quantile = (values: ReadonlyArray<number>, q: number) => {

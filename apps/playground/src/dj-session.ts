@@ -577,8 +577,12 @@ export const mountDj = (api: {
         },
       },
     );
+    // A deck holds its demo track once the track plays and its tempo is known: a track is
+    // playable before it is analysed, and the demo's setup counts on the tempo.
     const demoLoaded = (side: DjSide) =>
-      api.track(side) !== undefined && api.media(side).track === demoTrackName(side);
+      api.track(side) !== undefined &&
+      api.media(side).track === demoTrackName(side) &&
+      api.media(side).bpm > 0;
     const runDemo = Effect.fn("DJ.runDemo")(function* () {
       api.status("Preparing the demo");
       yield* initialize;
