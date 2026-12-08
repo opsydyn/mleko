@@ -1,0 +1,35 @@
+---
+import { Code } from "astro:components";
+import Shell from "../layouts/Shell.astro";
+
+const usage = `import { Screw, screwSize, screwTurns } from "@opsydyn/effect-knobs";
+
+// Four screws, each turned its own way, the same way every time for this seed.
+const turns = screwTurns("Filter", 4);
+turns.map((turn) => Screw(h, { kind: "Cross", turn }).pipe(css(corner, Var.bind(screwSize, "8px"))));`;
+---
+
+<Shell title="Bits" wide>
+  <h1>Bits</h1>
+  <p>
+    The small parts: drawn once, and used wherever they appear. A bit does nothing when touched
+    and is hidden from assistive technology. Any variation, such as how far a screw is turned,
+    is seeded by the caller, so it is drawn the same every time.
+  </p>
+  <div data-bits-story></div>
+
+  <h2>Usage</h2>
+  <Code code={usage} lang="ts" theme="github-dark-default" />
+
+  <h2>Bits</h2>
+  <table>
+    <tbody>
+      <tr><th scope="row"><code>Screw</code></th><td>Cross (a pan head, as on a rack panel), Slot or Hex (a socket for a key). Only the recess turns, so the light on the head stays where it is. Its host places it and sizes it with <code>screwSize</code>. <code>SynthPanel</code> and the cabinet's Screws and Hex hardware use it.</td></tr>
+    </tbody>
+  </table>
+</Shell>
+
+<script>
+  import { mountBits } from "../stage/bits";
+  mountBits();
+</script>

@@ -50,7 +50,7 @@ it.effect("draws a panel as a plain face with an edge, its grain and sheen gone"
     expect(forced(face, "boxShadow")).toBe("none");
     // The screws keep a ring: a border, as the browser drops shadows in forced colours.
     const first = panel?.children?.[0];
-    expect(first?.attrs?.["data-screw"]).toBe("");
+    expect(first?.attrs?.["data-screw"]).toBe("Cross");
     const screw = styleOf(first);
     expect(forced(screw, "border")).toBe("1px solid CanvasText");
   }),

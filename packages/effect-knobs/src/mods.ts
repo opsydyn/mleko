@@ -4,6 +4,7 @@ import { css } from "@pleat/ui";
 import { Boolean as Bool, Option } from "effect";
 
 import { present } from "./decide.ts";
+import { Screw, screwSize, screwTurns, type ScrewKind } from "./screw.ts";
 import type { Colourway, Finish } from "./surface.ts";
 
 // Mods are the pieces an instrument is dressed in and that do nothing when touched: the
@@ -319,20 +320,8 @@ const hardwareStyles: Readonly<Record<Hardware, Style.Style>> = {
       ),
     ),
   ),
-  // A slotted screw at each corner of the moulding.
-  Screws: Style.make({}).pipe(
-    Style.when(
-      When.after,
-      atCorners(
-        turned(
-          12,
-          `${metal}<circle cx='6' cy='6' r='5.4' fill='#08080a'/><circle cx='6' cy='6' r='4.4' fill='url(#m)'/>` +
-            `<path d='M3 8.4 9 3.6' stroke='#1a1b1d' stroke-width='1.3' stroke-linecap='round'/>`,
-        ),
-        6,
-      ),
-    ),
-  ),
+  // Screws are bits, drawn by the cabinet as elements of their own: see `cornerScrews`.
+  Screws: Style.make({}),
   // A steel ball corner on a riveted bracket.
   Balls: Style.make({}).pipe(
     Style.when(
@@ -349,20 +338,7 @@ const hardwareStyles: Readonly<Record<Hardware, Style.Style>> = {
       ),
     ),
   ),
-  // A socket-head bolt at each corner.
-  Hex: Style.make({}).pipe(
-    Style.when(
-      When.after,
-      atCorners(
-        turned(
-          12,
-          `${metal}<circle cx='6' cy='6' r='5.4' fill='#08080a'/><circle cx='6' cy='6' r='4.4' fill='url(#m)'/>` +
-            `<path d='M6 3.4 8.25 4.7V7.3L6 8.6 3.75 7.3V4.7Z' fill='#141517'/>`,
-        ),
-        5,
-      ),
-    ),
-  ),
+  Hex: Style.make({}),
 };
 
 // How far the cloth is pushed out, from rest at 0 to full at 1, bound per render.
@@ -521,6 +497,48 @@ const letteringStyles: Readonly<Record<Lettering, Style.Style>> = {
   }),
 };
 
+// The hardware that is screws: which head, and how far in from each corner its centre is.
+const screwHardware: Readonly<Record<Hardware, Option.Option<readonly [ScrewKind, number]>>> = {
+  Corners: Option.none(),
+  Screws: Option.some(["Slot", 12]),
+  Balls: Option.none(),
+  Hex: Option.some(["Hex", 11]),
+};
+// Each sits in a hole in the moulding: a dark rim round the head.
+const cornerScrew = Style.make({
+  position: "absolute",
+  zIndex: "1",
+  marginLeft: "-4.5px",
+  marginTop: "-4.5px",
+  boxShadow: "0 0 0 1px #08080a, 0 1px 1.5px 1px rgb(0 0 0 / 0.5)",
+});
+const screwCorners = (inset: number): ReadonlyArray<Style.Style> => [
+  Style.make({ left: `${inset}px`, top: `${inset}px` }),
+  Style.make({ right: `${inset}px`, top: `${inset}px`, marginLeft: "0", marginRight: "-4.5px" }),
+  Style.make({ left: `${inset}px`, bottom: `${inset}px`, marginTop: "0", marginBottom: "-4.5px" }),
+  Style.make({
+    right: `${inset}px`,
+    bottom: `${inset}px`,
+    marginLeft: "0",
+    marginRight: "-4.5px",
+    marginTop: "0",
+    marginBottom: "-4.5px",
+  }),
+];
+// A screw at each corner, each turned its own way, seeded from what the cabinet is called.
+const cornerScrews = <M>(h: Html.H<M>, hardware: Hardware, seed: string) =>
+  Option.match(screwHardware[hardware], {
+    onNone: () => [],
+    onSome: ([kind, inset]) => {
+      const turns = screwTurns(seed, 4);
+      return screwCorners(inset).map((corner, i) =>
+        Screw(h, { kind, turn: turns[i]! })
+          .key(`screw-${i}`)
+          .pipe(css(cornerScrew, corner, Var.bind(screwSize, "9px"))),
+      );
+    },
+  });
+
 const firstKit: Kit = kitNames[0];
 
 /**
@@ -547,7 +565,8 @@ export const Cabinet = <M>(
     .attr("data-mod-covering", covering)
     .attr("data-mod-trim", trim)
     .attr("data-mod-hardware", hardware)
-    .pipe(css(cabinet, coveringStyles[covering], trimStyles[trim], hardwareStyles[hardware]));
+    .pipe(css(cabinet, coveringStyles[covering], trimStyles[trim], hardwareStyles[hardware]))
+    .children(...cornerScrews(h, hardware, options.label));
 };
 
 /**

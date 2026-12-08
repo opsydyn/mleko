@@ -32,7 +32,7 @@ const Rack = Html.component({ name: "Rack", message: Schema.Never, model: Schema
 });
 
 const group = (name: string) => HtmlLocator.role("group", { name });
-const screws = (name: string) => Locator.inside(group(name), Locator.attr("data-screw", ""));
+const screws = (name: string) => Locator.inside(group(name), Locator.attr("data-screw", "Cross"));
 
 it.effect("is a named faceplate, in the finish and colourway it is given", () =>
   Effect.gen(function* () {
