@@ -170,7 +170,13 @@ const unit = (count: number) => `calc(${count} * ${rackUnit})`;
 // What a module holds between its title strip and its bottom screws: its screen, its
 // knobs in a grid, and its jacks along the bottom, as on hardware.
 const face = Style.make({ display: "grid", alignContent: "start", gap: unit(1), flex: "1" });
-const screenBox = Style.make({ display: "block" });
+// A screen is never wider than a 12-unit panel's, so a wider panel keeps its height for
+// its controls.
+const screenBox = Style.make({
+  display: "block",
+  width: `min(100%, ${unit(11.3)})`,
+  justifySelf: "center",
+});
 const knobs = Style.make({
   display: "grid",
   justifyItems: "center",
@@ -178,7 +184,8 @@ const knobs = Style.make({
 });
 const control = Style.make({ display: "grid", justifyItems: "center", gap: unit(0.25) });
 const knobBox = Style.make({ width: unit(3.4) });
-const switchBox = Style.make({ width: unit(3.6) });
+// Wide enough that the switch's printed positions are as big as a panel's small print.
+const switchBox = Style.make({ width: unit(6.4) });
 const jacks = Style.make({
   display: "flex",
   flexWrap: "wrap",
@@ -187,13 +194,14 @@ const jacks = Style.make({
   marginTop: "auto",
 });
 const jackBox = Style.make({ width: unit(2.2) });
-const columns: Readonly<Record<string, number>> = {
-  osc: 1,
-  vcf: 3,
-  env: 2,
-  lfo: 1,
-  seq: 4,
-  mix: 1,
+// The knob grid's columns: the filter's middle one holds its mode switch, so is wider.
+const columns: Readonly<Record<string, string>> = {
+  osc: "minmax(0, 1fr)",
+  vcf: "minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr)",
+  env: "repeat(2, minmax(0, 1fr))",
+  lfo: "minmax(0, 1fr)",
+  seq: "repeat(4, minmax(0, 1fr))",
+  mix: "minmax(0, 1fr)",
 };
 
 const knobOf = (h: View, model: Model, spec: Control) =>
@@ -314,7 +322,7 @@ const faceOf =
           h.div
             .key("knobs")
             .pipe(css(knobs))
-            .style({ gridTemplateColumns: `repeat(${columns[spec.id] ?? 1}, minmax(0, 1fr))` })
+            .style({ gridTemplateColumns: columns[spec.id] ?? "minmax(0, 1fr)" })
             .children(controlsOf(h, model, spec)),
           h.div
             .key("jacks")

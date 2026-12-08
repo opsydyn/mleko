@@ -638,12 +638,16 @@ and 6 in `rack.dom.test.ts`. The library exports `Rack` and `RackEvent`, and fro
 - **Where:** `/rack` in the showcase. The pure rules are in `apps/showcase/src/stage/voice.ts`
   and the component is `Voice`, in `stage/rack.ts`. The showcase's tests now run under the
   playground's Vitest config.
-- **The modules:** Oscillator 8 units, Filter 12, Envelope 10, LFO 6, Sequencer 20 and Mixer
+- **The modules:** Oscillator 8 units, Filter 16, Envelope 10, LFO 6, Sequencer 20 and Mixer
   10, in rows of 42.
   - The Filter has a response screen and the Envelope an envelope screen, both following
     their knobs.
   - The Filter's mode switch sits between Cutoff and Res. Below them, Chrome showed its jack
     legends running off the panel onto the rail.
+  - The Filter is 16 units, not 12. The switch's printed positions are 7.5% of its width,
+    so at 67 px across they were 5 px. At 16 units the switch is 119 px across and they
+    are 8.9 px, as big as a subtitle. A screen is capped at a 12-unit panel's width, so the
+    Filter still clears its screws by 39 px.
 - **Patching:** presets "Basic voice" (5 cables), "Wobble" (4) and "Empty".
   - Cables come from a muted palette of nine, in turn.
   - A cable lifted out of an input keeps its colour, and does not count as a new cable.

@@ -105,7 +105,7 @@ export const modules: ReadonlyArray<ModuleSpec> = [
     id: "vcf",
     label: "Filter",
     subtitle: "24 dB ladder",
-    width: 12,
+    width: 16,
     colourway: "Cream",
     screen: "Response",
     controls: [

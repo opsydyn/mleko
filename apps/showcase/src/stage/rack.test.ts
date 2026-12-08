@@ -81,7 +81,7 @@ it("lays the cables out again when a module moves, and not when the row is full"
   const moved = step(firstModel, Message.Moved({ id: "lfo", row: 0, index: 0 }));
   expect(moved.rows[0]!.map((module) => module.id)).toEqual(["lfo", "osc", "vcf", "env"]);
   expect(moved.layout).toBe(firstModel.layout + 1);
-  // The sequencer is 20 units and the top row has 12 to spare: it stays where it is.
+  // The sequencer is 20 units and the top row has 8 to spare: it stays where it is.
   const refused = step(firstModel, Message.Moved({ id: "seq", row: 0, index: 0 }));
   expect(refused.rows).toEqual(firstModel.rows);
   expect(refused.layout).toBe(firstModel.layout);

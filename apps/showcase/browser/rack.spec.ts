@@ -220,12 +220,12 @@ test("never lets a row take more modules than it has units for", async ({ page }
   const errors = watched(page);
   await open(page);
   const top = ["osc", "vcf", "env"];
-  // The sequencer is 20 units; the top row has 12 to spare.
+  // The sequencer is 20 units; the top row has 8 to spare.
   await page.getByRole("button", { name: "Move Sequencer" }).focus();
   await page.keyboard.press("Enter");
   await page.keyboard.press("ArrowUp");
   await expect(page.locator("[data-rack] [role=status]")).toHaveText(
-    "Row 1 has 12 units free. Sequencer needs 20.",
+    "Row 1 has 8 units free. Sequencer needs 20.",
   );
   await page.keyboard.press("Enter");
   await expect.poll(async () => (await order(page))[0]).toEqual(top);
