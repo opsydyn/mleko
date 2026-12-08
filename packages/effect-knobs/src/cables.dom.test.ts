@@ -220,6 +220,60 @@ it("carries a loose cable from the held port to the pointer, with its plug in ha
   expect(svg.querySelectorAll('[data-part="shadows"] > *')).toHaveLength(0);
 });
 
+it("in forced colours, draws cables in the system's text colour, cased in its page colour", () => {
+  const { root, svg } = rack();
+  port(root, "a", 120, 90);
+  port(root, "b", 420, 90);
+  port(root, "osc", 160, 300);
+  const layer = cableLayer(svg, { reduced: false, forced: true });
+  // A near-black cable, as a caller may well choose, would vanish on a black page.
+  layer.set([{ from: "a", to: "b", colour: "#1d1e21" }]);
+  layer.hold({ port: "osc", colour: "#c8442e" });
+  layer.point({ x: 300, y: 200 });
+  layer.measure();
+  layer.frame(16);
+  const cable = body(svg, "a>b");
+  expect(cable.getAttribute("stroke")).toBe("CanvasText");
+  // The cable in hand is marked as the system marks a selection.
+  expect(held(svg)!.querySelector('[data-part="body"]')!.getAttribute("stroke")).toBe("Highlight");
+  // No sheen, no blur: under each cable a plain casing in the page colour, a little wider,
+  // so a cable reads over any panel it crosses.
+  const sheen = svg.querySelector('[data-cable="a>b"] [data-part="sheen"]')!;
+  expect(sheen.getAttribute("stroke")).toBe("none");
+  const shadows = svg.querySelector('[data-part="shadows"]')!;
+  expect(shadows.hasAttribute("filter")).toBe(false);
+  const casing = shadows.querySelector("path")!;
+  expect(casing.getAttribute("stroke")).toBe("Canvas");
+  expect(casing.getAttribute("d")).toBe(cable.getAttribute("d"));
+  expect(casing.getAttribute("transform")).toBe("translate(0 0)");
+  expect(Number(casing.getAttribute("stroke-width"))).toBeGreaterThan(
+    Number(cable.getAttribute("stroke-width")),
+  );
+  // The plug in hand: an outlined disc, its bore in the text colour, no moulded light.
+  const plug = held(svg)!.querySelector('[data-part="plug"]')!;
+  expect([plug.getAttribute("fill"), plug.getAttribute("stroke")]).toEqual([
+    "Canvas",
+    "CanvasText",
+  ]);
+  const [, light, bore] = [...held(svg)!.querySelectorAll("circle")];
+  expect(light!.getAttribute("fill")).toBe("none");
+  expect(bore!.getAttribute("fill")).toBe("CanvasText");
+});
+
+it("draws in the caller's colours, with a soft shadow, when colours are not forced", () => {
+  const { root, svg } = rack();
+  port(root, "a", 120, 90);
+  port(root, "b", 420, 90);
+  const layer = cableLayer(svg, { reduced: false });
+  layer.set([{ from: "a", to: "b", colour: "#1d1e21" }]);
+  layer.measure();
+  layer.frame(16);
+  expect(body(svg, "a>b").getAttribute("stroke")).toBe("#1d1e21");
+  const shadows = svg.querySelector('[data-part="shadows"]')!;
+  expect(shadows.getAttribute("filter")).toMatch(/^url\(#cable-shadow-\d+\)$/);
+  expect(shadows.querySelector("path")!.getAttribute("stroke")).toBe("rgb(0 0 0 / 0.38)");
+});
+
 it("lets the plug hang below its port when no pointer is over the rack, as from the keyboard", () => {
   const { root, svg } = rack();
   port(root, "osc", 160, 90);

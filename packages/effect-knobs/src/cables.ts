@@ -116,7 +116,57 @@ const turnRope = (rope: Rope) => {
 let layers = 0;
 
 /** The drawing over one rack: its SVG must sit directly inside the rack's root element. */
-export function cableLayer(svg: SVGSVGElement, { reduced }: { readonly reduced: boolean }) {
+// How the cables are painted. In forced colours the system's own colours replace the
+// caller's, which may vanish against the page, and nothing is drawn only for its look.
+interface Paint {
+  readonly cable: (colour: string, inHand: boolean) => string;
+  readonly sheen: string;
+  /** Beneath each cable: a soft shadow, or a casing in the page colour. */
+  readonly under: string;
+  /** How much wider than its cable that is, as a share of the cable's width. */
+  readonly underWidth: number;
+  /** Whether it falls below the cable, as a shadow does, or lies along it. */
+  readonly falls: boolean;
+  readonly blur: boolean;
+  readonly plugFace: (colour: string) => string;
+  readonly plugEdge: string;
+  readonly plugUnder: string;
+  readonly plugLight: (lit: string) => string;
+  readonly bore: string;
+}
+const ownPaint: Paint = {
+  cable: (colour) => colour,
+  sheen: "rgb(255 255 255 / 0.16)",
+  under: "rgb(0 0 0 / 0.38)",
+  underWidth: 1,
+  falls: true,
+  blur: true,
+  plugFace: (colour) => colour,
+  plugEdge: "rgb(0 0 0 / 0.45)",
+  plugUnder: "rgb(0 0 0 / 0.45)",
+  plugLight: (lit) => `url(#${lit})`,
+  bore: "#0d0d0f",
+};
+const forcedPaint: Paint = {
+  cable: (_, inHand) =>
+    Bool.match(inHand, { onTrue: () => "Highlight", onFalse: () => "CanvasText" }),
+  sheen: "none",
+  under: "Canvas",
+  underWidth: 2,
+  falls: false,
+  blur: false,
+  plugFace: () => "Canvas",
+  plugEdge: "CanvasText",
+  plugUnder: "Canvas",
+  plugLight: () => "none",
+  bore: "CanvasText",
+};
+
+export function cableLayer(
+  svg: SVGSVGElement,
+  { reduced, forced = false }: { readonly reduced: boolean; readonly forced?: boolean },
+) {
+  const paint = Bool.match(forced, { onTrue: () => forcedPaint, onFalse: () => ownPaint });
   const doc = svg.ownerDocument;
   const make = <K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string>) => {
     const element = doc.createElementNS(SVG, tag);
@@ -140,7 +190,11 @@ export function cableLayer(svg: SVGSVGElement, { reduced }: { readonly reduced: 
   defs.append(filter, light);
   // Every shadow sits in one group under every cable, so no cable's shadow falls on top of
   // a cable hung before it.
-  const shadows = make("g", { "data-part": "shadows", filter: `url(#${blur})` });
+  const shadows = make("g", { "data-part": "shadows" });
+  Bool.match(paint.blur, {
+    onTrue: () => shadows.setAttribute("filter", `url(#${blur})`),
+    onFalse: () => undefined,
+  });
   svg.append(defs, shadows);
 
   let cables: ReadonlyArray<CableLine> = [];
@@ -171,13 +225,9 @@ export function cableLayer(svg: SVGSVGElement, { reduced }: { readonly reduced: 
       "data-part": "sheen",
       fill: "none",
       "stroke-linecap": "round",
-      stroke: "rgb(255 255 255 / 0.16)",
+      stroke: paint.sheen,
     });
-    const shadow = make("path", {
-      fill: "none",
-      "stroke-linecap": "round",
-      stroke: "rgb(0 0 0 / 0.38)",
-    });
+    const shadow = make("path", { fill: "none", "stroke-linecap": "round", stroke: paint.under });
     group.append(body, sheen);
     const made: Drawn = {
       group,
@@ -195,10 +245,10 @@ export function cableLayer(svg: SVGSVGElement, { reduced }: { readonly reduced: 
 
   // The plug in the user's fingers, seen from behind: its moulded back and the cable's exit.
   const plugFor = (made: Drawn): Plug => {
-    const face = make("circle", { "data-part": "plug", stroke: "rgb(0 0 0 / 0.45)" });
-    const light = make("circle", { fill: `url(#${lit})` });
-    const bore = make("circle", { fill: "#0d0d0f" });
-    const shadow = make("circle", { fill: "rgb(0 0 0 / 0.45)" });
+    const face = make("circle", { "data-part": "plug", stroke: paint.plugEdge });
+    const light = make("circle", { fill: paint.plugLight(lit) });
+    const bore = make("circle", { fill: paint.bore });
+    const shadow = make("circle", { fill: paint.plugUnder });
     made.group.append(face, light, bore);
     shadows.append(shadow);
     return { face, light, bore, shadow };
@@ -221,11 +271,14 @@ export function cableLayer(svg: SVGSVGElement, { reduced }: { readonly reduced: 
     }
     plug.face.setAttribute("r", String(tenth(radius)));
     plug.light.setAttribute("r", String(tenth(radius)));
-    plug.face.setAttribute("fill", line.colour);
+    plug.face.setAttribute("fill", paint.plugFace(line.colour));
     plug.face.setAttribute("stroke-width", String(tenth(width * 0.3)));
     plug.bore.setAttribute("r", String(tenth(radius * 0.3)));
     plug.shadow.setAttribute("r", String(tenth(radius)));
-    plug.shadow.setAttribute("transform", `translate(0 ${tenth(width * lifted)})`);
+    plug.shadow.setAttribute(
+      "transform",
+      `translate(0 ${tenth(width * lifted * Number(paint.falls))})`,
+    );
   };
 
   const hang = (line: Line, deltaMs: number) => {
@@ -244,14 +297,17 @@ export function cableLayer(svg: SVGSVGElement, { reduced }: { readonly reduced: 
     const width = cableWidth(line.size);
     const fall = Bool.match(line.inHand, { onTrue: () => lifted, onFalse: () => resting });
     made.body.setAttribute("d", d);
-    made.body.setAttribute("stroke", line.colour);
+    made.body.setAttribute("stroke", paint.cable(line.colour, line.inHand));
     made.body.setAttribute("stroke-width", String(width));
     made.sheen.setAttribute("d", d);
     made.sheen.setAttribute("stroke-width", String(tenth(width * 0.3)));
     made.sheen.setAttribute("transform", `translate(0 ${tenth(-width * 0.18)})`);
     made.shadow.setAttribute("d", d);
-    made.shadow.setAttribute("stroke-width", String(width));
-    made.shadow.setAttribute("transform", `translate(0 ${tenth(width * fall)})`);
+    made.shadow.setAttribute("stroke-width", String(tenth(width * paint.underWidth)));
+    made.shadow.setAttribute(
+      "transform",
+      `translate(0 ${tenth(width * fall * Number(paint.falls))})`,
+    );
     Bool.match(line.inHand, {
       onTrue: () => showPlug(made, line, width),
       onFalse: () => unplug(made),
@@ -562,12 +618,16 @@ const hanging = (svg: SVGSVGElement, first: HangArgs, emit: (event: CablesEvent)
   const view = doc.defaultView;
   const rack = svg.parentElement;
   const motion = view?.matchMedia?.("(prefers-reduced-motion: reduce)");
+  const contrast = view?.matchMedia?.("(forced-colors: active)");
   let args = first;
   let pointer: End | undefined;
   let drag: Drag = Drag.Idle();
   let handle: number | undefined;
   const build = (): Layer => {
-    const made = cableLayer(svg, { reduced: args.reduced || motion?.matches === true });
+    const made = cableLayer(svg, {
+      reduced: args.reduced || motion?.matches === true,
+      forced: contrast?.matches === true,
+    });
     made.set(args.cables);
     made.hold(args.held);
     made.point(pointer);
@@ -665,6 +725,7 @@ const hanging = (svg: SVGSVGElement, first: HangArgs, emit: (event: CablesEvent)
   const observer = given(view?.ResizeObserver, (Observer) => new Observer(wake));
   given(rack ?? undefined, (it) => observer?.observe(it));
   motion?.addEventListener("change", rebuild);
+  contrast?.addEventListener("change", rebuild);
   wake();
   return {
     update: (next: HangArgs) => {
@@ -686,6 +747,7 @@ const hanging = (svg: SVGSVGElement, first: HangArgs, emit: (event: CablesEvent)
       observer?.disconnect();
       rack?.removeEventListener(rackMoved, wake);
       motion?.removeEventListener("change", rebuild);
+      contrast?.removeEventListener("change", rebuild);
       attempt(layer.clear);
     },
   };

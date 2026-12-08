@@ -318,3 +318,24 @@ test("the page's own switch holds the cables still, whatever the system says", a
   expect(await drawn(page)).toEqual(first);
   expect(errors).toEqual([]);
 });
+
+test("in forced colours the cables take the system's colours, and still sit on their ports", async ({
+  page,
+}) => {
+  const errors = watched(page);
+  await page.emulateMedia({ forcedColors: "active", colorScheme: "dark" });
+  await open(page);
+  const strokes = () =>
+    page
+      .locator('[data-part="cables"] [data-cable] [data-part="body"]')
+      .evaluateAll((paths) => [...new Set(paths.map((path) => getComputedStyle(path).stroke))]);
+  // Every cable in the text colour, whatever colour the patch gave it.
+  await expect.poll(strokes).toEqual(["rgb(255, 255, 255)"]);
+  await expect.poll(() => drift(page)).toBeLessThan(2);
+  // Colours forced on while the page is open: the cables are drawn again in the page's.
+  await page.emulateMedia({ forcedColors: "none" });
+  await expect.poll(async () => (await strokes()).length).toBeGreaterThan(1);
+  await page.emulateMedia({ forcedColors: "active", colorScheme: "light" });
+  await expect.poll(strokes).toEqual(["rgb(0, 0, 0)"]);
+  expect(errors).toEqual([]);
+});

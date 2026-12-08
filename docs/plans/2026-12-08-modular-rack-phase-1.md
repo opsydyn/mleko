@@ -275,8 +275,23 @@ The overlay over the whole rack. It draws every cable and the one being dragged.
   library accent. In forced colours, cables are drawn in the system's text colour.
 - **Reduced motion:** cables are drawn in their still sag shape and never animate.
 
-**Built, in `cables.ts`: drawing, then dragging.** Forced colours are still to do. Where
-it differs from the plan above:
+**Built, in `cables.ts`: drawing, dragging, then forced colours.** Where it differs from
+the plan above:
+
+- **Forced colours, more than the text colour alone:** Chrome does not force SVG strokes,
+  so a near-black cable vanished on a black page. Chrome does keep the panels' textured
+  backgrounds, so a cable in `CanvasText` alone would fade over the light panels.
+  - Under `(forced-colors: active)`, `cableLayer(svg, { reduced, forced })` draws each
+    cable in `CanvasText` over a `Canvas` casing twice its width, lying along it.
+  - The cable in hand is drawn in `Highlight`. Its plug is a `Canvas` disc with a
+    `CanvasText` rim and bore.
+  - There is no sheen, blur or shading.
+  - The mount reads the media query, and draws afresh when it changes, as for motion.
+  - Two happy-dom tests and one Chrome test cover it. Six mutations were tried, and all
+    are caught.
+- **Seen in Chrome, not yet fixed:** in forced colours the modules fall apart. Knob bodies
+  vanish, ports shrink to dots, and light ticks sit on light panels. That is for
+  `SynthPanel`, `Knob` and `Port`, not `Cables`.
 
 - **Shape:** `cableLayer(svg, { reduced })` is a plain drawing object with `set`,
   `measure`, `frame` and `clear`. It is tested in happy-dom without a frame loop
