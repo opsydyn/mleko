@@ -5,6 +5,7 @@ import { Style, When } from "@pleat/core";
 import { Effect, Option, Schema } from "effect";
 
 import { Port } from "./port.ts";
+import { Selector } from "./selector.ts";
 import * as skin from "./skin.ts";
 import { SynthPanel } from "./synth-panel.ts";
 
@@ -17,6 +18,8 @@ type Node = {
   readonly attrs?: Readonly<Record<string, string | undefined>> | undefined;
   readonly children?: ReadonlyArray<unknown> | undefined;
 };
+const isNode = (child: unknown): child is Node => typeof child === "object" && child !== null;
+const kids = (node: Node | undefined) => (node?.children ?? []).filter(isNode);
 const styleOf = (node: Node | undefined) => Style.fromClassName(node?.attrs?.["class"] ?? "").style;
 const under = (
   style: Style.Style,
@@ -99,4 +102,35 @@ it.effect("draws a port as a socket: a ring round a filled mouth, Highlight when
       under(lamp!, "background", When.all(skin.forced, When.data("polarity", "Positive"))),
     ).toBe("CanvasText");
   }),
+);
+
+it.effect(
+  "draws a selector as the knob is drawn, its chosen position marked not by colour alone",
+  () =>
+    Effect.gen(function* () {
+      const s = yield* HtmlScene.make(Selector, {
+        label: "Filter mode",
+        options: ["Low", "High", "Band"],
+        value: "High",
+      });
+      const knob = s.query(HtmlLocator.role("slider", { name: "Filter mode" }));
+      expect(under(styleOf(knob), "outline", skin.forcedFocus)).toBe("2px solid Highlight");
+      const children = kids(knob);
+      // A spoke for each position, each a tick and its printed word.
+      const [tick, low] = kids(children[0]);
+      const [, high] = kids(children[1]);
+      expect(forced(styleOf(tick), "background")).toBe("CanvasText");
+      expect(forced(styleOf(low), "color")).toBe("CanvasText");
+      expect(forced(styleOf(high), "color")).toBe("Highlight");
+      expect(forced(styleOf(high), "textDecoration")).toBe("underline");
+      expect(forced(styleOf(low), "textDecoration")).toBeUndefined();
+      const [skirt, knurl, lighting, face, pointer] = children.slice(3);
+      expect(forced(styleOf(skirt), "border")).toContain("solid CanvasText");
+      expect(forced(styleOf(skirt), "background")).toBe("Canvas");
+      expect(forced(styleOf(knurl), "display")).toBe("none");
+      expect(forced(styleOf(lighting), "display")).toBe("none");
+      expect(forced(styleOf(face), "background")).toBe("Canvas");
+      const [indicator] = kids(pointer);
+      expect(forced(styleOf(indicator), "background")).toBe("CanvasText");
+    }),
 );

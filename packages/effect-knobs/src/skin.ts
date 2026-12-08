@@ -81,7 +81,7 @@ export const forced = When.media("(forced-colors: active)");
 /** The focus ring in forced colours, over the accent one: it outranks a plain `:focus-visible`. */
 export const forcedFocus = When.all(forced, When.focusVisible);
 // A line drawn round a part, inside its edge, thick enough to see on a small knob.
-const outlined = {
+export const outlined = {
   boxSizing: "border-box",
   border: "max(1px, 2.5cqi) solid CanvasText",
   boxShadow: "none",

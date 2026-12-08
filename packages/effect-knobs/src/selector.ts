@@ -40,6 +40,7 @@ const styles = {
       outlineOffset: "3px",
     }),
     Style.when(When.data("pressed"), { cursor: "grabbing" }),
+    Style.when(skin.forcedFocus, { outline: "2px solid Highlight" }),
   ),
   skirt: part.pipe(
     add({
@@ -48,6 +49,8 @@ const styles = {
       boxShadow:
         "0 5cqi 7cqi -2cqi rgb(0 0 0 / 0.7), 0 1cqi 2cqi rgb(0 0 0 / 0.5), inset 0 0.5px 0 rgb(255 255 255 / 0.2)",
     }),
+    // In forced colours, as the knob: an outlined disc, and nothing that is only material.
+    Style.when(skin.forced, { ...skin.outlined, background: "Canvas" }),
   ),
   knurl: part.pipe(
     add({
@@ -55,6 +58,7 @@ const styles = {
       transform: turned,
       background: `repeating-conic-gradient(${skin.tokens.bodyLit} 0 5deg, ${skin.tokens.bodyShade} 5deg 10deg)`,
     }),
+    Style.when(skin.forced, { display: "none" }),
   ),
   // Lighting stays put while the grip turns under it.
   lighting: part.pipe(
@@ -63,6 +67,7 @@ const styles = {
       background:
         "linear-gradient(180deg, rgb(255 255 255 / 0.22), transparent 42%, rgb(0 0 0 / 0.6))",
     }),
+    Style.when(skin.forced, { display: "none" }),
   ),
   face: part.pipe(
     add({
@@ -71,6 +76,7 @@ const styles = {
       boxShadow:
         "inset 0 0.5px 0 rgb(255 255 255 / 0.4), inset 0 -1cqi 2cqi rgb(0 0 0 / 0.45), 0 1cqi 2cqi rgb(0 0 0 / 0.55)",
     }),
+    Style.when(skin.forced, { background: "Canvas", boxShadow: "none" }),
   ),
   pointer: part.pipe(add({ inset: "30%", transform: turned })),
   indicator: Style.make({
@@ -82,7 +88,7 @@ const styles = {
     borderRadius: "999px",
     background: skin.tokens.indicator,
     boxShadow: "0 0.5cqi 1cqi rgb(0 0 0 / 0.5)",
-  }),
+  }).pipe(Style.when(skin.forced, { background: "CanvasText", boxShadow: "none" })),
   // Each printed position sits on a spoke turned to its angle, with its text set upright.
   spoke: Style.make({
     position: "absolute",
@@ -105,8 +111,11 @@ const styles = {
     color: "#8d8f8a",
     cursor: "pointer",
     pointerEvents: "auto",
-  }),
-  chosen: Style.make({ color: skin.tokens.accent }),
+  }).pipe(Style.when(skin.forced, { color: "CanvasText" })),
+  // The chosen position, marked by more than its colour where colours are the user's.
+  chosen: Style.make({ color: skin.tokens.accent }).pipe(
+    Style.when(skin.forced, { color: "Highlight", textDecoration: "underline" }),
+  ),
   tick: Style.make({
     position: "absolute",
     left: "49.4%",
@@ -115,7 +124,7 @@ const styles = {
     height: "7%",
     borderRadius: "999px",
     background: "#6e7681",
-  }),
+  }).pipe(Style.when(skin.forced, { background: "CanvasText" })),
 };
 
 export const Selector = Html.component({
