@@ -1,0 +1,58 @@
+[
+  {
+    "name": "Milkdrop-Original/Flexi + bdrv - what to do [Phat edit].milk",
+    "cohort": "sampled-fusion",
+    "was": "matched",
+    "now": "matched",
+    "identicalMeasurements": false
+  },
+  {
+    "name": "Milkdrop-Original/Flexi - infused with the spiral.milk",
+    "cohort": "sampled-fusion",
+    "was": "diverged",
+    "now": "matched",
+    "identicalMeasurements": false
+  },
+  {
+    "name": "Milkdrop-Original/Flexi - intensive shader fractal [suksma comp shader mix].milk",
+    "cohort": "sampled-fusion",
+    "was": "matched",
+    "now": "matched",
+    "identicalMeasurements": true
+  },
+  {
+    "name": "Milkdrop-Original/martin - axon3.milk",
+    "cohort": "sampled-fusion",
+    "was": "matched",
+    "now": "matched",
+    "identicalMeasurements": true
+  },
+  {
+    "name": "Milkdrop-Original/martin - butterflies.milk",
+    "cohort": "sampled-fusion",
+    "was": "matched",
+    "now": "matched",
+    "identicalMeasurements": true
+  },
+  {
+    "name": "Milkdrop-Original/martin - neon space ps2.milk",
+    "cohort": "sampled-fusion",
+    "was": "matched",
+    "now": "matched",
+    "identicalMeasurements": true
+  },
+  {
+    "name": "Milkdrop-Original/martin - neon space ps3.milk",
+    "cohort": "sampled-fusion",
+    "was": "matched",
+    "now": "matched",
+    "identicalMeasurements": true
+  },
+  {
+    "name": "Milkdrop-Original/martin - the beast.milk",
+    "cohort": "sampled-fusion",
+    "was": "matched",
+    "now": "matched",
+    "identicalMeasurements": false
+  }
+]

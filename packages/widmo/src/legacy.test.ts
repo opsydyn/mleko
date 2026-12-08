@@ -1,4 +1,6 @@
+import { displayPasses } from "./classic-display";
 import { classicWave } from "./classic-wave";
+import fc from "fast-check";
 import { createAnalysis } from "@widmo/audio";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -6,7 +8,8 @@ import { describe, it, expect } from "vitest";
 import { compileEquations } from "./eel";
 import { importMilk } from "./import-milk";
 import { translatePresetStage, translateShader } from "./milk-shader";
-import { geometryStage } from "./legacy-gpu";
+import { geometryStage, motionStage, outlineStage } from "./legacy-gpu";
+import shapeCorners from "./shape-corners.golden.json";
 describe("programmable preset equations", () => {
   it("retains user registers and executes assignments in order", () => {
     const step = compileEquations(
@@ -44,6 +47,7 @@ describe("programmable preset equations", () => {
   });
 });
 import { programmableMilk } from "./legacy";
+import { legacyPreset } from "./legacy-preset";
 import type { Stage } from "@widmo/webgpu";
 // The composite renders to an intermediate target, which the final stage presents.
 const compositeStage = (stages: readonly Stage[]) =>
@@ -55,13 +59,113 @@ it("renders an unshaded classic circle with animated colour and an oriented vide
   );
   const data = new Float32Array(scene.input.storageFloats);
   scene.input.fill(0, 640, 400, new Float32Array(scene.input.uniformFloats ?? 16), data);
-  expect(scene.stages.map((s) => s.target)).toEqual([
-    "target:warp",
-    "history",
-    "history",
-    "screen",
+  // The line is drawn between two row flips, in the frame projectM rasterizes it in.
+  expect(scene.stages.map((s) => [s.read, s.target])).toEqual([
+    ["previous", "target:warp"],
+    ["target:warp", "history"],
+    ["current", "target:flipped-rows"],
+    ["none", "target:flipped-rows"],
+    ["target:flipped-rows", "history"],
+    ["current", "screen"],
   ]);
   expect(data).toContain(0.75);
+});
+
+it("darkens the center with projectM's triangle fan, on the rows projectM rasterizes", () => {
+  // The fan's interpolated alpha decides which pixels land on a half level, so it is drawn
+  // between two row flips, before the borders.
+  const passes = (text: string) =>
+    programmableMilk("[preset00]\nfWaveAlpha=0\n" + text).stages.map((s) => [
+      s.read,
+      s.target,
+      s.vertices,
+    ]);
+  const centered = [
+    ["previous", "target:warp", 32 * 24 * 6],
+    ["target:warp", "history", 3],
+    ["current", "target:flipped-rows", 3],
+    ["none", "target:flipped-rows", 12],
+    ["target:flipped-rows", "history", 3],
+    ["none", "history", 48],
+    ["current", "screen", 4],
+  ];
+  expect(passes("bDarkenCenter=1")).toEqual(centered);
+  expect(passes("per_frame_1=darken_center=1;")).toEqual(centered);
+  expect(passes("ob_size=0.1\nob_a=1")).toEqual([
+    ["previous", "target:warp", 32 * 24 * 6],
+    ["target:warp", "history", 3],
+    ["none", "history", 48],
+    ["current", "screen", 4],
+  ]);
+});
+
+it("draws the classic composite in projectM's passes and gamma redraws", () => {
+  // VideoEcho draws the image once, then redraws it while the gamma lasts, the last time with
+  // what is left; with a video echo it does so for each of the two images, weighted by the
+  // echo alpha, and ignores a gamma below one.
+  const f = Math.fround;
+  expect(displayPasses(1, 0.5)).toEqual([
+    { mix: 0.5, gamma: 1 },
+    { mix: 0.5, gamma: 1 },
+  ]);
+  expect(displayPasses(2.5, 0.25)).toEqual([
+    { mix: 0.75, gamma: 1 },
+    { mix: 0.75, gamma: 1 },
+    { mix: 0.75, gamma: 0.5 },
+    { mix: 0.25, gamma: 1 },
+    { mix: 0.25, gamma: 1 },
+    { mix: 0.25, gamma: 0.5 },
+  ]);
+  expect(displayPasses(0.5, 0.5)).toEqual([
+    { mix: 0.5, gamma: 1 },
+    { mix: 0.5, gamma: 1 },
+  ]);
+  expect(displayPasses(2, 0)).toEqual([
+    { mix: 1, gamma: 1 },
+    { mix: 1, gamma: 1 },
+  ]);
+  expect(displayPasses(1.8, 0)).toEqual([
+    { mix: 1, gamma: 1 },
+    { mix: 1, gamma: f(f(1.8) - 1) },
+  ]);
+  expect(displayPasses(0.5, 0)).toEqual([{ mix: 1, gamma: 0.5 }]);
+  // A gamma a hair past a whole number is that many full draws, the last one slightly brighter.
+  expect(displayPasses(3.00005, 0)).toEqual([
+    { mix: 1, gamma: 1 },
+    { mix: 1, gamma: 1 },
+    { mix: 1, gamma: f(f(3.00005) - 2) },
+  ]);
+});
+
+it("draws smoothed classic lines in projectM's flipped frame", () => {
+  // projectM rasterizes into a framebuffer whose rows run the other way, so a line sample
+  // exactly on a row boundary lights the other row. Measured on 120 frames of a circle line.
+  for (const instances of [1, 4]) {
+    const line = geometryStage(0, 8, "line-strip", false, "smoothed", instances);
+    expect(line).toMatchObject({ target: "target:flipped-rows", loadIntermediate: true });
+    expect(line.code).toContain("p.pos.y=-p.pos.y;return p;}");
+  }
+  // Mode 7's two lines follow the same rule, thin or thick. At frame 4 of Goody - Vertigo a
+  // thick double line stepped down a row one column early under a separate row bias.
+  for (const bwavethick of [0, 1]) {
+    let next = 0;
+    const { stages } = classicWave({ nwavemode: 7, bwavethick }, (n) => (next += n) - n);
+    expect(stages).toHaveLength(2);
+    for (const stage of stages) {
+      expect(stage).toMatchObject({ target: "target:flipped-rows", loadIntermediate: true });
+      expect(stage.code).not.toContain("waveformRasterY");
+    }
+  }
+  // Dots snap to measured cells, and the other classic lines keep their own row rules.
+  for (const [topology, wave] of [
+    ["point-list", "smoothed"],
+    ["line-strip", "centered-spiro"],
+    ["line-strip", "derivative-line"],
+  ] as const) {
+    const stage = geometryStage(0, 8, topology, false, wave);
+    expect(stage, wave).toMatchObject({ target: "history", loadIntermediate: false });
+    expect(stage.code, wave).not.toContain("p.pos.y=-p.pos.y;");
+  }
 });
 
 it("samples prior feedback for a textured polygon and repeats its thick outline", () => {
@@ -69,14 +173,14 @@ it("samples prior feedback for a textured polygon and repeats its thick outline"
     "[preset00]\nfWaveAlpha=0\nshapecode_0_enabled=1\nshapecode_0_textured=1\nshapecode_0_thickoutline=1\nshapecode_0_tex_zoom=2",
   );
   expect(scene.stages[1]).toMatchObject({ target: "history", read: "target:warp" });
-  expect(scene.stages[2]).toMatchObject({
-    target: "history",
+  expect(scene.stages[3]).toMatchObject({
+    target: "target:flipped-rows",
     read: "previous",
     addressMode: "repeat",
   });
-  expect(scene.stages[2]?.code).toContain("@binding(11) var shapeSampler:sampler");
-  expect(scene.stages[2]?.code).toContain("textureSampleLevel(mainImage,shapeSampler,v.uv,0.)");
-  expect(scene.stages[3]?.instances).toBe(4);
+  expect(scene.stages[3]?.code).toContain("@binding(11) var shapeSampler:sampler");
+  expect(scene.stages[3]?.code).toContain("textureSampleLevel(mainImage,shapeSampler,v.uv,0.)");
+  expect(scene.stages[5]?.instances).toBe(4);
 });
 
 it("evaluates boolean functions at MilkDrop's tolerance and integer remainder", () => {
@@ -153,6 +257,71 @@ it("draws motion vectors onto previous history before warp, using the prior UV m
   expect(scene.stages.find((s) => s.target === "target:motion")).toMatchObject({
     format: "rg16float",
   });
+});
+
+it("keeps the fractional motion-vector divert until the whole count passes its cap", () => {
+  // projectM truncates mv_x and mv_y first and caps the count only above 64 and 48, so a value
+  // such as 48.48 keeps 48 rows spread over 48.48 cells. Its MotionVectors.cpp clears the
+  // divert only with the cap. Unchained - Free to Feel passes 48.48 at frame 62.
+  const body = /fn motionCount\(v:f32,cap:f32\)->f32\{\n([^]*?)\n ?\}/.exec(
+    motionStage(0).code!,
+  )?.[1];
+  expect(body).toBeDefined();
+  const select = (no: number, yes: number, when: boolean) => (when ? yes : no);
+  // oxlint-disable-next-line no-new-func, no-implied-eval
+  const count = new Function(
+    "select",
+    "v",
+    "cap",
+    body!.replaceAll("let ", "const ").replaceAll(/\b(floor|max)\(/g, "Math.$1("),
+  ) as (...args: unknown[]) => number;
+  const cases: [number, number, number][] = [
+    [48.48, 48, 48.48],
+    [48, 48, 48],
+    [48.999, 48, 48.999],
+    [49, 48, 48],
+    [62.8, 48, 48],
+    [64.9, 64, 64.9],
+    [65.2, 64, 64],
+    [11.53, 64, 11.53],
+    [-3, 48, 0],
+  ];
+  for (const [value, cap, expected] of cases)
+    expect(count(select, value, cap), `${value} capped at ${cap}`).toBeCloseTo(expected, 12);
+});
+
+it.each([
+  ["motion-vector", motionStage(0)],
+  ["shape-outline", outlineStage(0, 6, false)],
+  ["thick shape-outline", outlineStage(0, 6, false, true)],
+])("covers %s pixels as projectM's smooth lines do on the reference GPU", (_, stage) => {
+  // Coverage of 1-pixel smooth lines measured from the pinned OpenGL implementation. The line's
+  // major-axis endpoints snap to a 1/256-pixel grid: the minor offset is measured from the
+  // snapped line, the snap's shift at the pixel is lost from coverage, and the span is
+  // half-open on the major axis.
+  type Line = {
+    start: [number, number];
+    end: [number, number];
+    pixels: [number, number, number][];
+  };
+  const measured = JSON.parse(
+    readFileSync(
+      new URL(
+        "../../../verification/classic/girlie-motion-snap/line-coverage.json",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  ) as { sets: Record<string, Line[]> };
+  const coverage = emittedLineCoverage(stage.code!);
+  for (const [set, lines] of Object.entries(measured.sets))
+    for (const [index, line] of lines.entries())
+      for (const [x, y, native] of line.pixels) {
+        const drawn = coverage(...line.start, ...line.end, x + 0.5, y + 0.5);
+        // A pixel centred on a snapped endpoint is lit at the lower end only.
+        if (native === 0) expect(drawn, `${set} ${index} (${x}, ${y})`).toBe(0);
+        else expect(Math.abs(drawn - native), `${set} ${index} (${x}, ${y})`).toBeLessThan(1e-4);
+      }
 });
 
 it("uses MilkDrop's default waveform for a classic preset without nWaveMode", () => {
@@ -377,8 +546,10 @@ it.each([
       digest = createHash("sha256");
     for (let i = 0; i < 120; i++) {
       input.fill(i, 640, 400, u, storage);
-      if (warp) digest.update(storage.subarray(-8, -4));
-      if (version !== 0) digest.update(storage.subarray(-4));
+      // Without a composite shader, the classic display's twelve corner shades follow the lanes.
+      const lanes = comp ? storage : storage.subarray(0, -12);
+      if (warp) digest.update(lanes.subarray(-8, -4));
+      if (version !== 0) digest.update(lanes.subarray(-4));
     }
     expect(digest.digest("hex")).toBe(hash);
   },
@@ -532,12 +703,56 @@ it("interpolates rad and ang over each stage's mesh and shares the composite gri
   expect(combined.input.storageFloats).toBe(polar.input.storageFloats + 12);
 });
 
+it.each([
+  {
+    width: 640,
+    height: 400,
+    // The sum under sqrtf is fused, so these radii are one step from the unfused sum's.
+    radii: [
+      [28, 0, "0.7652583122253418"],
+      [29, 0, "0.8696240186691284"],
+    ],
+    // macOS atan2f misses the nearest float32 angle at these grid points.
+    angles: [
+      [4, 5, "3.3933253288269043"],
+      [18, 8, "5.27528715133667"],
+    ],
+  },
+  {
+    width: 401,
+    height: 641,
+    radii: [[4, 3, "0.38742536306381226"]],
+    angles: [[7, 6, "3.9217519760131836"]],
+  },
+] as const)(
+  "gives composite shaders projectM's float32 grid radius and angle at $width × $height",
+  ({ width, height, radii, angles }) => {
+    // projectM computes each composite vertex's rad and ang on the CPU in float32, with macOS
+    // atan2f; the GPU's length and atan2 of its own grid positions differ in the last bits.
+    const scene = (expression: string) =>
+      programmableMilk(
+        "[preset00]\nwarp_1=`shader_body {ret=0.;}\ncomp_1=`shader_body {ret=" + expression + ";}",
+      );
+    const offset = scene("0.").input.storageFloats;
+    const { input, stages } = scene("float3(rad,ang,0)");
+    expect(input.storageFloats).toBe(offset + 2 * 31 * 23);
+    const comp = stages.find((stage) => stage.target === "target:composite")!;
+    expect(comp.code).toContain(`data[${offset}u+point]`);
+    const storage = new Float32Array(input.storageFloats);
+    input.fill(0, width, height, new Float32Array(4), storage);
+    for (const [x, y, radius] of radii) expect(String(storage[offset + y * 31 + x])).toBe(radius);
+    for (const [x, y, angle] of angles)
+      expect(String(storage[offset + 31 * 23 + y * 31 + x])).toBe(angle);
+  },
+);
+
 it("reloads native warp radii on resize and fills a fresh destination on a repeated frame size", () => {
   const scene = (expression: string) =>
     programmableMilk("[preset00]\nwarp_1=`shader_body {ret=" + expression + ";}");
   const offset = scene("0.").input.storageFloats;
   const { input } = scene("rad");
-  expect(input.storageFloats).toBe(offset + 33 * 25);
+  // Each vertex's radius, then each vertex's angle.
+  expect(input.storageFloats).toBe(offset + 2 * 33 * 25);
   const radius = (tick: number, width: number, height: number) => {
     const storage = new Float32Array(input.storageFloats);
     input.fill(tick, width, height, new Float32Array(4), storage);
@@ -550,6 +765,52 @@ it("reloads native warp radii on resize and fills a fresh destination on a repea
   input.reset?.();
   expect(radius(0, 640, 401)).toBe(0.8534123301506042);
 });
+
+it.each([
+  {
+    width: 640,
+    height: 400,
+    vertices: [
+      [0, 0, "-2.582993268966675"],
+      [29, 20, "0.4738512933254242"],
+      [30, 3, "-0.4918091893196106"],
+      [5, 23, "2.44685435295105"],
+      [16, 12, "0"],
+      // The negative x axis takes macOS libm's float32 pi, one step below the nearest.
+      [3, 12, "3.141592502593994"],
+      [31, 12, "0"],
+      // libm's rational approximation misses the nearest float32 at 52 of these vertices.
+      [22, 1, "-0.9912323951721191"],
+      [2, 4, "-2.6971733570098877"],
+    ],
+  },
+  {
+    width: 401,
+    height: 641,
+    vertices: [
+      [28, 1, "-1.0977199077606201"],
+      [0, 2, "-2.2147467136383057"],
+    ],
+  },
+  { width: 640, height: 401, vertices: [[5, 1, "-2.4456262588500977"]] },
+] as const)(
+  "gives warp shaders projectM's float32 mesh angle at $width × $height",
+  ({ width, height, vertices }) => {
+    // projectM passes each vertex's atan2f to the warp shader, and the GPU's atan2 differs from it
+    // in the last bits.
+    const scene = (expression: string) =>
+      programmableMilk("[preset00]\nwarp_1=`shader_body {ret=" + expression + ";}");
+    const offset = scene("0.").input.storageFloats + 33 * 25;
+    const { input, stages } = scene("float3(ang,0,0)");
+    const warp = stages.find((stage) => stage.target === "target:warp")!;
+    expect(warp.code).not.toContain("atan2");
+    expect(warp.code).toContain(`data[${offset}u+index.x+33u*index.y]`);
+    const storage = new Float32Array(input.storageFloats);
+    input.fill(0, width, height, new Float32Array(4), storage);
+    for (const [column, row, angle] of vertices)
+      expect(storage[offset + row * 33 + column], `vertex ${column}, ${row}`).toBe(Number(angle));
+  },
+);
 
 it("widens the native float clock before evaluating EEL time thresholds", () => {
   const source = "[preset00]\nper_frame_1=q1=above(time,last+.2);last=if(q1,time,last);";
@@ -566,6 +827,56 @@ it("widens the native float clock before evaluating EEL time thresholds", () => 
     }
     expect(crossings).toEqual([11, 23, 35, 48]);
   }
+});
+
+it("holds preset values as float32 before equations widen them", () => {
+  const f32 = Math.fround;
+  // projectM reads each value into a float and widens it into the EEL register. The sum then
+  // rounds to another float32 than the sum from the decimal value does.
+  const zoomed = programmableMilk(
+    "[preset00]\nfWaveAlpha=0\nwarp=0\nzoom=1.3345\nper_frame_1=zoom=zoom+0.15;",
+  );
+  const mesh = new Float32Array(zoomed.input.storageFloats);
+  zoomed.input.fill(0, 640, 400, new Float32Array(4), mesh);
+  expect(mesh[warpVertexStart]).toBe(f32(f32(1.3345) + 0.15));
+  expect(mesh[warpVertexStart]).not.toBe(f32(1.3345 + 0.15));
+  // Every float field reaches the equations as its float32, including shape and wave fields.
+  const { input } = programmableMilk(
+    [
+      "[preset00]",
+      "fDecay=0.97",
+      "rot=0.013",
+      "wave_r=0.61",
+      "mv_l=0.87",
+      "ob_size=0.015",
+      "per_frame_1=q1=(decay-0.97)*1000000000;q2=(rot-0.013)*1000000000;q3=(wave_r-0.61)*1000000000;",
+      "per_frame_2=q4=(mv_l-0.87)*1000000000;q5=(ob_size-0.015)*1000000000;",
+    ].join("\n"),
+  );
+  const storage = new Float32Array(input.storageFloats);
+  input.fill(0, 640, 400, new Float32Array(4), storage);
+  expect(Array.from(storage.subarray(0, 5))).toEqual(
+    [0.97, 0.013, 0.61, 0.87, 0.015].map((value) => f32((f32(value) - value) * 1e9)),
+  );
+  const parsed = legacyPreset("[preset00]\nshapecode_0_rad=0.64926\nwavecode_1_scaling=1.37");
+  expect(parsed.properties("shapecode_0_").rad).toBe(f32(0.64926));
+  expect(parsed.properties("wavecode_1_").scaling).toBe(f32(1.37));
+  // projectM's defaults are float literals too.
+  const defaults = programmableMilk(
+    "[preset00]\nper_frame_1=q1=(decay-0.98)*1000000000;q2=(wave_a-0.8)*1000000000;q3=(mv_l-0.9)*1000000000;q4=(ob_size-0.01)*1000000000;q5=(ib_size-0.01)*1000000000;",
+  );
+  const defaulted = new Float32Array(defaults.input.storageFloats);
+  defaults.input.fill(0, 640, 400, new Float32Array(4), defaulted);
+  expect(Array.from(defaulted.subarray(0, 5))).toEqual(
+    [0.98, 0.8, 0.9, 0.01, 0.01].map((value) => f32((f32(value) - value) * 1e9)),
+  );
+  // A shape's default radius is 0.1f, which lies 1.49e-9 above 0.1 and so gives eight sides.
+  const shape = programmableMilk(
+    "[preset00]\nfWaveAlpha=0\nshapecode_0_enabled=1\nshape_0_per_frame1=sides=3+(rad-0.1)*4000000000;",
+  );
+  const vertices = new Float32Array(shape.input.storageFloats);
+  shape.input.fill(0, 640, 400, new Float32Array(shape.input.uniformFloats ?? 16), vertices);
+  expect(shape.stages.find((stage) => stage.vertexRange)!.vertexRange!.count(vertices, 0)).toBe(24);
 });
 
 it("uses projectM's mesh row positions before running per-pixel equations", () => {
@@ -967,6 +1278,52 @@ it("passes native float sample positions to custom wave point equations", () => 
   expect([2, 3, 4].map((index) => wave[6 * index])).toEqual([-1, 1, 1]);
 });
 
+it("computes the classic wave's alpha and colour in float32 steps, as projectM does", () => {
+  const f = Math.fround;
+  const silence = createAnalysis().update(new Float32Array(1600), 0);
+  let volume = silence.volume;
+  const drawn = (values: Record<string, number>, frame: Record<string, number>) => {
+    const out = new Float32Array(481 * 6);
+    classicWave(values, () => 0).draw(
+      { wave_x: 0.5, wave_y: 0.5, wave_r: 1, wave_g: 1, wave_b: 1, wave_brighten: 0, ...frame },
+      { ...silence, volume },
+      640,
+      400,
+      out,
+    );
+    return [...out.subarray(2, 6)];
+  };
+  // Each expected value is the float32 chain; one rounding of the float64 result gives its
+  // neighbour. The volume fades the alpha in three float32 operations.
+  const fade = { bmodwavealphabyvolume: 1, fmodwavealphastart: f(0.97), fmodwavealphaend: f(1.67) };
+  volume = 1.0051993131637573;
+  expect(drawn(fade, { wave_a: f(1.2) })[3]).toBe(0.060341641306877136);
+  // projectM's volume fade replaces the mode's own scale instead of adding to it.
+  expect(drawn({ ...fade, nwavemode: 5 }, { wave_a: f(1.2) })[3]).toBe(0.060341641306877136);
+  volume = 0.5;
+  expect(drawn(fade, { wave_a: f(1.2) })[3]).toBe(0);
+  volume = 2;
+  expect(drawn(fade, { wave_a: f(0.6) })[3]).toBe(f(0.6));
+  // Modes 2 and 5 scale by a float32 constant for the image size.
+  expect(drawn({ nwavemode: 5 }, { wave_a: 0.4716981053352356 })[3]).toBe(0.05188678950071335);
+  // Mode 3 multiplies by its constant, by 1.3 and by the squared treble, one at a time.
+  expect(
+    drawn({ nwavemode: 3 }, { wave_a: 0.01886792480945587, treb: 1.1103092432022095 })[3],
+  ).toBe(0.006652395240962505);
+  // The colour is rounded to float32 before it is divided by its largest channel.
+  const colour = { wave_r: 0.8031002743642928, wave_g: 0.7409297426825682, wave_b: 0.25 };
+  expect(drawn({}, { ...colour, wave_a: 1, wave_brighten: 1 }).slice(0, 3)).toEqual([
+    1,
+    0.9225867986679077,
+    f(f(0.25) / f(0.8031002743642928)),
+  ]);
+  expect(drawn({}, { ...colour, wave_a: 1 }).slice(0, 3)).toEqual([
+    f(0.8031002743642928),
+    f(0.7409297426825682),
+    0.25,
+  ]);
+});
+
 it("retains the filtered PCM tail for shifted spiro samples until reset", () => {
   const wave = classicWave({ nwavemode: 2, fwavescale: 128, fwavesmoothing: 0.5 }, () => 0);
   const signal = createAnalysis().update(new Float32Array(1600), 0);
@@ -982,6 +1339,47 @@ it("retains the filtered PCM tail for shifted spiro samples until reset", () => 
   expect(draw()).toBe(0.125);
   wave.reset();
   expect(draw()).toBe(0);
+});
+
+it("places classic circle vertices where projectM's float32 arithmetic does", () => {
+  // projectM's own inputs and vertices, dumped from Circle::GenerateVertices as float32 values.
+  const { cases } = JSON.parse(
+    readFileSync(
+      new URL(
+        "../../../verification/classic/ouboros-classic-circle/circle-vertices.json",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  ) as {
+    cases: {
+      preset: string;
+      frame: number;
+      values: Record<string, number>;
+      registers: Record<string, number>;
+      raw: number[];
+      vertices: [number, number][];
+    }[];
+  };
+  expect(cases.map((c) => c.frame)).toEqual([1, 94, 100, 48, 38]);
+  for (const c of cases) {
+    const wave = classicWave({ nwavemode: 0, bwavedots: 1, ...c.values }, () => 0);
+    const signal = createAnalysis().update(new Float32Array(1600), 0);
+    signal.right.set(c.raw);
+    const out = new Float32Array(241 * 6);
+    // The frame's time is a float64 that projectM rounds to the dumped float32.
+    const time = (c.frame + 1) / 60;
+    expect(Math.fround(time)).toBe(c.registers.time);
+    wave.draw(
+      { ...c.registers, time, wave_a: 1, wave_r: 1, wave_g: 1, wave_b: 1, wave_brighten: 0 },
+      signal,
+      640,
+      400,
+      out,
+    );
+    const drawn = c.vertices.map((_, i) => [out[6 * i], -out[6 * i + 1]!]);
+    expect(drawn, `${c.preset} frame ${c.frame}`).toEqual(c.vertices);
+  }
 });
 
 it("carries native NaN translations through intermediate per-pixel assignments", () => {
@@ -1225,6 +1623,79 @@ it("uses the reference composite when a filtered random descriptor is empty or i
     expect(translatePresetStage(source, "comp")?.body).toBe(fallback);
 });
 
+it("places textured shape corners and texture coordinates where projectM does", () => {
+  // projectM 4.1.3 computes each corner on the CPU in float32, with the __sincosf that clang
+  // folds its sinf and cosf into. The golden file holds the bits of its vertices for this
+  // shape at 640 x 400: the centre, then each corner's x, y, u and v.
+  const { stages, input } = programmableMilk(
+    "[preset00]\nfWaveAlpha=0\nshapecode_0_enabled=1\nshapecode_0_sides=100\nshapecode_0_textured=1\n" +
+      "shapecode_0_x=0.43\nshapecode_0_y=0.56\nshapecode_0_rad=0.789\nshapecode_0_ang=0.367\n" +
+      "shapecode_0_tex_ang=0.11\nshapecode_0_tex_zoom=1.17257\nshapecode_0_a=1\nshapecode_0_a2=1",
+  );
+  const storage = new Float32Array(input.storageFloats);
+  input.fill(0, 640, 400, new Float32Array(4), storage);
+  const bits = new Uint32Array(storage.buffer);
+  const code = stages.find((stage) => stage.code.includes("shapeSampler:sampler"))!.code;
+  const fill = Number(/let k=(\d+)u\+id\*6u/.exec(code)![1]);
+  const [centre, ...corners] = shapeCorners.vertices;
+  const negated = (value: number) => (value ^ 0x80000000) >>> 0;
+  const positions = (k: number) => [bits[k], bits[k + 1]];
+  for (let t = 0; t < shapeCorners.sides; t++) {
+    const k = fill + t * 18;
+    const next = corners[(t + 1) % shapeCorners.sides]!;
+    expect(positions(k), `centre of triangle ${t}`).toEqual([centre![0], negated(centre![1]!)]);
+    expect(positions(k + 6), `corner ${t}`).toEqual([corners[t]![0], negated(corners[t]![1]!)]);
+    expect(positions(k + 12), `corner ${t + 1}`).toEqual([next[0], negated(next[1]!)]);
+  }
+  const uv = /let c=(\d+)u\+/.exec(code);
+  expect(uv, "texture coordinates stored for each corner").not.toBeNull();
+  const start = Number(uv![1]);
+  for (let j = 0; j < shapeCorners.sides; j++)
+    expect(
+      [bits[start + 2 * j], bits[start + 2 * j + 1]],
+      `corner ${j} texture coordinate`,
+    ).toEqual(corners[j]!.slice(2));
+});
+
+const reversedRows =
+  "textureLoad(mainImage,vec2i(p.x,i32(textureDimensions(mainImage).y)-1-p.y),0)";
+
+it("rasterizes a textured shape in projectM's bottom-up rows", () => {
+  // projectM draws shapes into an OpenGL framebuffer whose first row is the bottom of the image.
+  // The GPU interpolates a textured shape's texture coordinate from those window positions, and a
+  // coordinate a few units in the last place away moves a filter weight to the next 1/256 step.
+  // Widmo copies its top-down history into a target with the rows reversed, draws the shape there
+  // with y negated, and copies the rows back.
+  const { stages } = programmableMilk(
+    "[preset00]\nshapecode_0_enabled=1\nshapecode_0_sides=4\nshapecode_0_textured=1\nshapecode_0_a=1",
+  );
+  const at = stages.findIndex((stage) => stage.code.includes("shapeSampler:sampler"));
+  const [into, shape, back] = stages.slice(at - 1, at + 2);
+  expect(shape!.target).toMatch(/^target:/);
+  expect(shape!.loadIntermediate).toBe(true);
+  expect(shape!.read).toBe("previous");
+  expect(shape!.code).toContain("vec4f(data[k],-data[k+1u],0,1)");
+  expect([into!.read, into!.target]).toEqual(["current", shape!.target]);
+  expect([back!.read, back!.target]).toEqual([shape!.target, "history"]);
+  for (const copy of [into!, back!]) expect(copy.code).toContain(reversedRows);
+});
+
+it("copies rows for an interleaved textured fill only when that fill draws", () => {
+  const { stages, input } = programmableMilk(
+    "[preset00]\nfWaveAlpha=0\nshapecode_0_enabled=1\nshapecode_0_num_inst=2\nshapecode_0_sides=4\n" +
+      "shapecode_0_textured=1\nshapecode_0_border_a=1\nshape_0_per_frame1=textured=instance;",
+  );
+  const storage = new Float32Array(input.storageFloats);
+  input.fill(0, 640, 400, new Float32Array(4), storage);
+  // Only the second instance is textured: its copies in and out run, the first's do not.
+  const copies = stages.filter(
+    (stage) =>
+      stage.code.includes(reversedRows) &&
+      [stage.read, stage.target].includes("target:flipped-rows"),
+  );
+  expect(copies.map((copy) => copy.vertexRange?.count(storage, 0))).toEqual([0, 0, 3, 3]);
+});
+
 it("draws each overlapping shape's outline before the next fill with fixed side counts", () => {
   const { stages, input } = programmableMilk(
     "[preset00]\nshapecode_0_enabled=1\nshapecode_0_num_inst=2\nshapecode_0_sides=4\n" +
@@ -1252,7 +1723,7 @@ it("preserves thick wave draw order across consecutive and separated slots", () 
     [`wavecode_${i}_enabled=1`, `wavecode_${i}_bDrawThick=${thick}`].join("\n"),
   );
   const scene = programmableMilk(["[preset00]", "fWaveAlpha=0", ...waves].join("\n"));
-  const target = "target:custom-lines";
+  const target = "target:flipped-rows";
   expect(scene.stages.slice(2, -1).map((s) => [s.read, s.target, !!s.loadIntermediate])).toEqual([
     ["current", target, false],
     ["none", target, true],
@@ -1275,12 +1746,97 @@ it("rounds a vector product before accumulating it into texture coordinates", ()
   );
 });
 
+it("rounds a stored product before a varying sum reads it, as projectM's mult0 does", () => {
+  // projectM's translation wraps each product in mult0, whose zero test keeps the product
+  // rounded when a later sum reads it through a local. Metal would otherwise fuse the two.
+  const lower = (body: string) => translateShader("shader_body {" + body + "}", "warp").body;
+  const stored = "float2 bl=.034*GetPixel(uv).xy;";
+  expect(lower(stored + "ret=tex2D(sampler_main,uv-bl);")).toContain(
+    "sampleMain ( m_uv - roundedTerm2(m_bl) )",
+  );
+  // A constant term fuses in both, and a later assignment replaces the product.
+  expect(lower(stored + "ret=tex2D(sampler_main,bl+.5);")).not.toContain("roundedTerm");
+  expect(lower(stored + "bl=uv;ret=tex2D(sampler_main,uv-bl);")).not.toContain("roundedTerm");
+});
+
+it("fuses the third lane of a sum of two vector products, as projectM's compiler does", () => {
+  // projectM's compiler evaluates a three-lane sum in two lanes and one. The first two keep both
+  // products rounded; the third fuses the second product into the first, as measured in
+  // martin - lightning [Goody tunnel artifact tweak]'s `ret1 = -blur*.1+ crisp*1.1`.
+  const lower = (body: string) =>
+    translateShader(
+      "shader_body {float3 b=GetBlur1(uv);float3 c=GetPixel(uv);" + body + "}",
+      "warp",
+    ).body;
+  expect(lower("ret=-b*.1+c*1.1;")).toContain(
+    "vec3f((roundedTerm3(- m_b * .1) + roundedTerm3(m_c * 1.1)).xy, fma(m_c,vec3f(1.1),roundedTerm3(- m_b * .1)).z)",
+  );
+  // A longer sum, as in Geiss - Blur Mix 3, a difference and a two-lane sum keep every lane rounded.
+  for (const kept of ["ret=c*1+b*3+GetBlur2(uv)*0;", "ret=c*1.1-b*.1;", "ret.xy=c.xy*1.1+b.xy*.1;"])
+    expect(lower(kept)).not.toContain("fma(");
+});
+
+it("rounds a varying product before a q or an expression of uniforms scales it again", () => {
+  // projectM passes q1..q32 as uniforms, so mult0 keeps `float2(h1,h2)*texsize.zw` rounded before
+  // `(8+6*q11)` scales it, as in martin - mucus cervix. Metal could otherwise reorder the product.
+  const lower = (body: string) =>
+    translateShader("shader_body {float2 v=sin(uv*7);" + body + "ret=GetPixel(uv);}", "warp").body;
+  expect(lower("uv-=v*texsize.zw*(8+6*q11);")).toContain(
+    "roundedTerm2(m_v * m_texsize . zw) * ( 8 + 6 * m_q11 )",
+  );
+  expect(lower("uv-=v*texsize.zw*(q1*q2);")).toContain(
+    "roundedTerm2(m_v * m_texsize . zw) * ( m_q1 * m_q2 )",
+  );
+  expect(lower("uv-=v*texsize.zw*q11;")).toContain("roundedTerm2(m_v * m_texsize . zw) * m_q11");
+  expect(lower("uv-=v*roam_cos.xy*q11;")).toContain("roundedTerm2(m_v * m_roam_cos . xy) * m_q11");
+  // A q the shader assigns, directly or through a compound assignment, is a variable.
+  for (const assigned of ["q11=uv.x;", "q11+=uv.x;"])
+    expect(lower(assigned + "uv-=v*texsize.zw*(8+6*q11);")).toContain(
+      "roundedProduct2(m_v * m_texsize . zw * ( 8 + 6 * m__qc.z ))",
+    );
+});
+
+it("rounds a varying product before a constant scales it again, as projectM's mult0 does", () => {
+  // mult0 keeps each product rounded in order. Metal would otherwise multiply the uniform and the
+  // literal first, as in Flexi - infused with the spiral's `float2(dy.z,-dx.z)*texsize.zw*60`.
+  const lower = (body: string) => translateShader("shader_body {" + body + "}", "warp").body;
+  expect(lower("float2 o=uv.yx*texsize.zw*60;ret=tex2D(sampler_main,uv+o);")).toContain(
+    "roundedTerm2(m_uv . yx * m_texsize . zw) * 60",
+  );
+  expect(lower("ret.x=60*(uv.x*q1);")).toContain("60 * roundedTerm1(( m_uv . x * m_q1 ))");
+  // A product of varying factors, or of constants alone, is left to the compiler.
+  expect(lower("ret.x=uv.x*uv.y*GetPixel(uv).x;")).not.toContain("roundedTerm");
+  expect(lower("ret.x=uv.x*(q1*2);")).not.toContain("roundedTerm");
+});
+
+it("fuses a product without a literal factor into a texture sample, as projectM's compiler does", () => {
+  // mult0 keeps such a product behind a zero test, and the compiler fuses a sampled term into it.
+  // Measured in Flexi - infused with the spiral's `GetPixel(uv_dz).z + (…)*200*length(uv_dz-uv)`.
+  const lower = (body: string) => translateShader("shader_body {" + body + "}", "warp").body;
+  expect(lower("ret.x=GetPixel(uv).x+uv.x*q1;")).toContain(
+    "m_ret.x = fma(m_uv . x,m_q1,sampleMain ( m_uv ) . x);",
+  );
+  expect(lower("ret.x=GetPixel(uv).x-uv.x*uv.y;")).toContain(
+    "m_ret.x = fma(-(m_uv . x),m_uv . y,sampleMain ( m_uv ) . x);",
+  );
+  expect(lower("ret=uv.x*GetBlur1(uv)+GetPixel(uv);")).toContain(
+    "fma(vec3f(m_uv . x),sampleBlur1 ( m_uv ),sampleMain ( m_uv ))",
+  );
+  // A literal factor, or a term that is not a sample, keeps the product rounded.
+  expect(lower("ret.x=GetPixel(uv).x+uv.x*2;")).toContain("roundedTerm1(m_uv . x * 2)");
+  expect(lower("ret.x=uv.y+uv.x*GetPixel(uv).x;")).toContain(
+    "roundedTerm1(m_uv . x * sampleMain ( m_uv ) . x)",
+  ); // A literal vector is a literal factor, and a sum containing samples is not a sample.
+  expect(lower("ret=GetPixel(uv)+GetPixel(uv).z*float3(-0.6,1,2);")).not.toContain("fma(");
+  expect(lower("ret.x=uv.x*q1+(GetPixel(uv).x+GetBlur1(uv).x);")).not.toContain("fma(");
+});
+
 it("regroups a constant less two sampled terms as projectM does", () => {
   const lower = (statement: string) =>
     translateShader("shader_body {ret.z=GetPixel(uv).z*0.95;" + statement + "}", "warp").body;
   const sampled = "GetBlur3(uv-floor(uv)).x-tex2D(sampler_main,uv).y*0.05";
   expect(lower("ret.z+=0.03-" + sampled + ";")).toContain(
-    "m_ret.z = roundedScalar(m_ret.z + 0.03) - roundedScalar(sampleBlur3 ( m_uv - floor ( m_uv ) ) . x + roundedProduct1(sampleMain ( m_uv ) . y * 0.05));",
+    "m_ret.z = roundedScalar(m_ret.z + 0.03) - roundedScalar(sampleBlur3 ( m_uv - floor ( m_uv ) ) . x + roundedTerm1(sampleMain ( m_uv ) . y * 0.05));",
   );
   // projectM keeps the measured order for one subtraction and for interpolated operands.
   for (const kept of [
@@ -1340,28 +1896,99 @@ it("rounds a sum that ends with a literal before a term without one is added to 
     expect(lower(kept), kept).not.toMatch(/rounded(?:Scalar|UvOffset|Rgb|Vec4)\(/);
 });
 
-it("smooths every custom wave in projectM's SmoothWave order", () => {
-  const ordered = "let triple=fma(vec2f(1.15),next,pair);";
+it("smooths every wave in projectM's SmoothWave order", () => {
+  const ordered = [
+    "let pair=fma(vec2f(-.15),prev,1.15*p.pos.xy);",
+    "let triple=fma(vec2f(1.15),next,pair);",
+    "p.pos=vec4f(.5*fma(vec2f(-.15),after,triple),0,1);",
+  ];
   // projectM smooths custom-wave points before it draws them as dots, thin lines or thick lines.
-  for (const [topology, instances] of [
-    ["point-list", 1],
-    ["line-strip", 1],
-    ["line-strip", 4],
-  ] as const)
-    expect(geometryStage(0, 8, topology, true, "custom", instances).code).toContain(ordered);
-  // Classic waveform smoothing was not measured against this order.
-  expect(geometryStage(0, 8, "point-list", true, "smoothed", 4).code).not.toContain(ordered);
+  // Its classic waveforms pass through the same function: the order reproduced all 57,360
+  // midpoint coordinates of 120 classic circle frames, and the symmetric form 29,150.
+  for (const [topology, wave, instances] of [
+    ["point-list", "custom", 1],
+    ["line-strip", "custom", 1],
+    ["line-strip", "custom", 4],
+    ["point-list", "smoothed", 4],
+    ["line-strip", "smoothed", 1],
+    ["line-strip", "centered-spiro", 1],
+    ["line-strip", "derivative-line", 1],
+  ] as const) {
+    const code = geometryStage(0, 8, topology, true, wave, instances).code;
+    for (const line of ordered) expect(code, `${topology} ${wave}`).toContain(line);
+    expect(code, `${topology} ${wave}`).not.toContain(".575*");
+  }
 });
 
+// Runs the emitted WGSL motion-vector coverage as JavaScript. The function uses scalar
+// arithmetic only, so the translation is a renaming of its built-ins.
+function emittedLineCoverage(
+  code: string,
+): (ax: number, ay: number, bx: number, by: number, px: number, py: number) => number {
+  const body =
+    /fn smoothLineCoverage\(ax:f32,ay:f32,bx:f32,by:f32,px:f32,py:f32\)->f32\{\n([^]*?)\n\}/.exec(
+      code,
+    )?.[1];
+  if (body === undefined) throw new Error("The stage has no smooth-line coverage");
+  const script = body
+    .replaceAll("let ", "const ")
+    .replaceAll(/\b(abs|floor|min|max)\(/g, "Math.$1(");
+  const select = (no: number, yes: number, when: boolean) => (when ? yes : no);
+  // oxlint-disable-next-line no-new-func, no-implied-eval
+  const run = new Function("select", "ax", "ay", "bx", "by", "px", "py", script) as (
+    ...args: unknown[]
+  ) => number;
+  return (ax, ay, bx, by, px, py) => run(select, ax, ay, bx, by, px, py);
+}
+
+// Runs the emitted WGSL viewport product as JavaScript. Its steps are integer operations that
+// mean the same in both languages once the unsigned shifts and bit casts are spelled out.
+function emittedViewportProduct(code: string): (a: number, b: number) => number {
+  const body = /fn viewportProduct\(a:f32,b:f32\)->f32\{\n([^]*?)\n\}/.exec(code)?.[1];
+  if (body === undefined) throw new Error("The stage has no viewport product");
+  const script = body
+    .replaceAll("let ", "const ")
+    .replaceAll(/\b(0x[0-9a-f]+|\d+)u\b/g, "$1")
+    .replaceAll(">>", ">>>")
+    .replaceAll("bitcast<u32>(", "bits(")
+    .replaceAll("bitcast<f32>(", "float(")
+    .replaceAll("return a*b;", "return Math.fround(a*b);");
+  const words = new Uint32Array(1);
+  const floats = new Float32Array(words.buffer);
+  const bits = (value: number) => ((floats[0] = value), words[0]!);
+  const float = (value: number) => ((words[0] = value), floats[0]!);
+  const select = (no: number, yes: number, when: boolean) => (when ? yes : no);
+  // oxlint-disable-next-line no-new-func, no-implied-eval
+  const run = new Function("bits", "float", "select", "a", "b", script) as (
+    ...args: unknown[]
+  ) => number;
+  return (a, b) => run(bits, float, select, a, b);
+}
+
+// The product of two float32 values as a multiplier that adds half an ulp of the smaller
+// binade to the exact product and then truncates to the result's own binade.
+function unnormalisedRounding(a: number, b: number): number {
+  const exponent = (value: number) => Math.floor(Math.log2(Math.abs(value)));
+  const mantissa = (value: number) => BigInt(Math.abs(value) / 2 ** (exponent(value) - 23));
+  const sum = mantissa(a) * mantissa(b) + (1n << 22n);
+  const shift = sum >= 1n << 47n ? 24n : 23n;
+  const scale = 2 ** (exponent(a) + exponent(b) - 46 + Number(shift));
+  return Math.sign(a) * Math.sign(b) * Number(sum >> shift) * scale;
+}
+
+const pointCell = (product: number, half: number) =>
+  Math.ceil(Math.floor(Math.fround(product + half) * 256 + 0.5) / 256) - 1;
+
 it("snaps wave dots to projectM's native point cells", () => {
-  // Measured against projectM on 54,324 isolated dots placed within a few float32 ulps of
-  // 1/256-pixel ties: the column rounds x*w/2 and then +w/2 and rounds a tie up; the row
-  // rounds y*h/2+h/2 once, counted from the top, and rounds a tie down.
+  // Measured against projectM on 434,400 dots placed within a few float32 ulps of 1/256-pixel
+  // ties in rows and columns: each window coordinate is the clip coordinate times half the
+  // viewport as the GPU's viewport transform rounds it, plus half the viewport, counted from
+  // the left and from the bottom. A tie on the 1/256-pixel grid rounds up.
   const snap = [
-    "let scaled=p.pos.x*half.x;",
-    "let pixel=vec2f(select(scaled,0.,bitcast<u32>(scaled)==0x80000000u)+half.x,fma(-p.pos.y,half.y,half.y));",
-    "let subpixel=vec2f(floor(pixel.x*256.+.5),ceil(pixel.y*256.-.5))/256.;",
-    "let cell=vec2f(ceil(subpixel.x)-1.,floor(subpixel.y));",
+    "let half=params.xy*.5;",
+    "let window=vec2f(viewportProduct(p.pos.x,half.x),viewportProduct(p.pos.y,half.y))+half;",
+    "let cell=ceil(floor(window*256.+.5)/256.)-1.;",
+    "p.pos=vec4f((cell+.5)/params.xy*2.-1.,0,1);",
   ].join("\n ");
   for (const wave of ["custom", "smoothed"] as const) {
     const code = geometryStage(0, 8, "point-list", true, wave).code;
@@ -1369,7 +1996,51 @@ it("snaps wave dots to projectM's native point cells", () => {
     expect(code, wave).not.toContain("round(pixel*256.)");
   }
   // Lines keep their own tie rules.
-  expect(geometryStage(0, 8, "line-strip", true, "custom").code).not.toContain(snap);
+  const line = geometryStage(0, 8, "line-strip", true, "custom").code;
+  expect(line).not.toContain("viewportProduct");
+});
+
+it("scales a dot's clip coordinate as the GPU's viewport transform does", () => {
+  const product = emittedViewportProduct(geometryStage(0, 8, "point-list", true, "custom").code);
+  // projectM's lit cell for dots whose scaled coordinate rounds differently to nearest:
+  // clip coordinate, half the viewport, and the cell from the left or from the bottom.
+  for (const [clip, half, cell] of [
+    [0.22188104689121246, 320, 390],
+    [0.5031310319900513, 320, 481],
+    [-0.7343689203262329, 320, 84],
+    [0.8468809723854065, 320, 590],
+    [0.8100096583366394, 200, 361],
+    [-0.11499027907848358, 200, 177],
+    [-0.4999902546405792, 200, 100],
+    [0.36000967025756836, 200, 271],
+  ] as const) {
+    expect(pointCell(product(clip, half), half), String(clip)).toBe(cell);
+    expect(pointCell(Math.fround(clip * half), half), String(clip)).not.toBe(cell);
+  }
+  // A product that stays in its binade rounds a tie away from zero; one that carries into
+  // the next binade rounds up only from three quarters of an ulp.
+  expect(product(1 + 3 * 2 ** -23, 1.5)).toBe(1.5 + 5 * 2 ** -23);
+  expect(product(-(1 + 3 * 2 ** -23), 1.5)).toBe(-(1.5 + 5 * 2 ** -23));
+  expect(product(1.5 + 2 ** -22, 1.5)).toBe(2.25 + 2 ** -22);
+  expect(product(1.5 + 2 ** -23, 1.5)).toBe(2.25 + 2 ** -22);
+  expect(product(0, 320)).toBe(0);
+  expect(product(0.5, 320)).toBe(160);
+  expect(product(2 ** -140, 320)).toBe(Math.fround(2 ** -140 * 320));
+  const float32 = fc
+    .tuple(fc.integer({ min: 2 ** 23, max: 2 ** 24 - 1 }), fc.integer({ min: -60, max: -18 }))
+    .chain(([mantissa, exponent]) =>
+      fc.constantFrom(1, -1).map((sign) => sign * mantissa * 2 ** exponent),
+    );
+  const half = fc.oneof(
+    fc.integer({ min: 1, max: 16384 }).map((size) => size / 2),
+    fc.integer({ min: 2 ** 23, max: 2 ** 24 - 1 }).map((mantissa) => mantissa * 2 ** -14),
+  );
+  fc.assert(
+    fc.property(float32, half, (clip, size) => {
+      expect(product(clip, size)).toBe(unnormalisedRounding(clip, size));
+    }),
+    { numRuns: 20000 },
+  );
 });
 
 it("rounds a cosine before a literal scales it", () => {
@@ -1394,30 +2065,60 @@ it("rounds a cosine before a literal scales it", () => {
     expect(lower(kept), kept).not.toMatch(/rounded(?:Scalar|UvOffset|Rgb|Vec4)\(/);
 });
 
+it("adds a vector less a widened scalar to a compound sum as one term, as projectM does", () => {
+  // projectM writes the scalar as vec3(…), and its compiler keeps `crisp + (a - vec3(b))`, as
+  // measured in martin - mucus cervix's `crisp +=.05*color - length(zz)*.3`. Metal added `a` first.
+  const lower = (body: string) =>
+    translateShader(
+      "shader_body {float3 c=GetPixel(uv);float3 k=GetBlur1(uv);" + body + "ret=c;}",
+      "warp",
+    ).body;
+  expect(lower("c+=.05*k-length(uv)*.3;")).toContain(
+    "m_c = m_c + roundedRgb(roundedTerm3(.05 * m_k) - roundedTerm1(length ( m_uv ) * .3));",
+  );
+  expect(lower("c-=k*q1-uv.x;")).toContain("m_c = m_c - roundedRgb(");
+  // Terms of one width, a literal first term, a sum and a lane keep the compound sum, as measured in
+  // martin - deep blue, martin - axon3 and Flexi - mindblob 2.0.
+  for (const kept of [
+    "c+=.08*k-k*uv.x;",
+    "c+=.015-length(uv)*q1;",
+    "c+=k*q1+uv.x;",
+    "c.x+=k.x*q1-uv.x;",
+  ])
+    expect(lower(kept)).not.toContain("roundedRgb(");
+});
+
 it("rounds a product before adding it to a term that varies", () => {
   const lower = (statements: string) =>
     translateShader(
       "shader_body {float2 g=GetPixel(uv*.37).xy;" + statements + "ret=GetPixel(uv);}",
       "warp",
     ).body;
-  // projectM rounds the product first; Metal would otherwise fuse it into the sum.
+  // projectM rounds the product first; Metal would otherwise fuse it into the sum. A term's helper
+  // also keeps Metal from adding modf's whole part after the other term, which rounds the sum
+  // twice, as in the noise dither of Geiss - Explosion 3.
   expect(lower("float2 c=uv+g*texsize.zw;")).toContain(
-    "var m_c:vec2f = vec2f(m_uv + roundedProduct2(m_g * m_texsize . zw));",
+    "var m_c:vec2f = vec2f(m_uv + roundedTerm2(m_g * m_texsize . zw));",
   );
   expect(lower("float2 c=g*texsize.zw-uv;")).toContain(
-    "var m_c:vec2f = vec2f(roundedProduct2(m_g * m_texsize . zw) - m_uv);",
+    "var m_c:vec2f = vec2f(roundedTerm2(m_g * m_texsize . zw) - m_uv);",
   );
   expect(lower("float2 c=uv*0.9+g*texsize.zw;")).toContain(
-    "vec2f(roundedProduct2(m_uv * 0.9) + roundedProduct2(m_g * m_texsize . zw));",
+    "vec2f(roundedTerm2(m_uv * 0.9) + roundedTerm2(m_g * m_texsize . zw));",
   );
   expect(lower("float2 c=uv*g*texsize.zw+uv;")).toContain(
-    "vec2f(roundedProduct2(m_uv * m_g * m_texsize . zw) + m_uv);",
+    "vec2f(roundedTerm2(roundedTerm2(m_uv * m_g) * m_texsize . zw) + m_uv);",
   );
   expect(lower("float s=uv.x*g.x+uv.y;")).toContain(
-    "var m_s:f32 = roundedProduct1(m_uv . x * m_g . x) + m_uv . y;",
+    "var m_s:f32 = roundedTerm1(m_uv . x * m_g . x) + m_uv . y;",
   );
   expect(lower("float3 t=GetPixel(uv)*0.6+GetBlur1(uv)*0.4;")).toMatch(
-    /roundedProduct3\(sampleMain \( m_uv \) \* 0\.6\) \+ roundedProduct3\(sampleBlur1 \( m_uv \) \* 0\.4\)/,
+    /roundedTerm3\(sampleMain \( m_uv \) \* 0\.6\) \+ roundedTerm3\(sampleBlur1 \( m_uv \) \* 0\.4\)/,
+  );
+  expect(
+    lower("float2 d=uv_orig*texsize.xy*texsize_noise_lq.zw+rand_frame.xy;ret=GetPixel(d);"),
+  ).toContain(
+    "vec2f(roundedTerm2(roundedTerm2(m_uv_orig * m_texsize . xy) * m_texsize_noise_lq . zw) + m_rand_frame . xy)",
   );
   // A compound sum adds the product to the variable.
   expect(lower("float2 v=uv;v+=g*texsize.zw;")).toContain(
@@ -1425,6 +2126,14 @@ it("rounds a product before adding it to a term that varies", () => {
   );
   expect(lower("float v=uv.x;v-=g.x*uv.y;")).toContain(
     "m_v -= roundedProduct1(m_g . x * m_uv . y);",
+  );
+  // The product stays rounded when the compound sum also adds a literal, as in the green channel
+  // of Flexi - mindblob 2.0: `ret.y += (ret.y - GetBlur3(my_uv).y)*0.1 + 0.03`.
+  expect(lower("float v=uv.x;v+=g.x*uv.y+0.03;")).toContain(
+    "m_v += roundedProduct1(m_g . x * m_uv . y) + 0.03;",
+  );
+  expect(lower("float2 v=uv;v-=g*texsize.zw-0.5;")).toContain(
+    "m_v -= roundedProduct2(m_g * m_texsize . zw) - 0.5;",
   );
   // projectM fuses a product with a constant term, as Metal does, and keeps a product of constants.
   for (const kept of [
@@ -1437,7 +2146,7 @@ it("rounds a product before adding it to a term that varies", () => {
     "float2 v=uv;v+=0.5*0.25;",
     "float c=uv.x*2<uv.y;",
   ])
-    expect(lower(kept), kept).not.toContain("roundedProduct");
+    expect(lower(kept), kept).not.toMatch(/rounded(?:Product|Term)/);
 });
 
 it("rounds both parts of the measured warp coordinate accumulation", () => {

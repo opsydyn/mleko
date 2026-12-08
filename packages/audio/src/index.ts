@@ -162,9 +162,10 @@ export function createAnalysis() {
         long[i] = slow * long[i]! + f((1 - slow) * v);
         result.immediate[i] = long[i]! < 0.001 ? 1 : f(v / long[i]!);
         result.attenuated[i] = long[i]! < 0.001 ? 1 : f(short[i]! / long[i]!);
-        volume += result.immediate[i]!;
+        volume = f(volume + result.immediate[i]!);
       }
-      result.volume = volume * 0.333;
+      // projectM sums and scales the bands as floats.
+      result.volume = f(volume * f(0.333));
       result.bassAtt = long[0]! < 0.001 ? 1 : short[0]! / long[0]!;
       lAlign(left, result.left);
       rAlign(right, result.right);

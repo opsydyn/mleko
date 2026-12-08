@@ -1,0 +1,83 @@
+{
+ "reference": "projectM 4.1.3 (projectm-sys 1.2.2) on an Apple M4 Pro under macOS, 640x400",
+ "original": "Milkdrop-Original/martin - girlie affairs.milk",
+ "copies": "Every copy below replaces the composite shader with one that shows the feedback image's texels and sets mv_a to 0 each frame.",
+ "frame24": {
+  "noMotionVectors": {
+   "identicalFrames": "1-23",
+   "pixelsAtFrame24": 28,
+   "pixelsAtFrame53": 4337,
+   "differingPixels": 268564,
+   "passingFrames": 115,
+   "firstFailing": 47
+  },
+  "fillOnly": {
+   "note": "border_a = 0",
+   "firstDiffering": 40,
+   "differingPixels": 361,
+   "passingFrames": 120
+  },
+  "outlineOnly": {
+   "note": "a = 0; a2 = 0",
+   "firstDiffering": 24,
+   "pixelsAtFrame24": 34,
+   "differingPixels": 359133
+  },
+  "noCustomWave": {
+   "firstDiffering": 24,
+   "pixelsAtFrame24": 28
+  },
+  "shape": "At frame 24 the preset's first shape appears: an untextured hexagon of radius 0.0347 at angle 0, centred near column 342 and row 185, with an opaque 1-pixel outline. Its fill matched projectM; 34 of its outline pixels did not.",
+  "pixels": "Thirty outline pixels were one level brighter in one or two channels. Four lay at the ends of the hexagon's two sides that run at exactly 45 degrees: Widmo lit (344, 178) and (335, 187) where projectM left them dark, left (349, 183) dark where projectM drew 74, 60, 57, and drew 126 where projectM drew 90 at (340, 191)."
+ },
+ "outline": "projectM draws the outline with GL_LINE_LOOP and GL_LINE_SMOOTH at width 1, four times with half-pixel offsets when thickOutline is set. Widmo measured its coverage as 1 - |offset| from the unsnapped segment, like the motion vectors before the previous correction.",
+ "probes": {
+  "loops": {
+   "polygons": 400,
+   "sides": "3 to 8",
+   "radius": "3 to 40 pixels",
+   "result": "A GL_LINE_LOOP and the same sides drawn as separate GL_LINES wrote the same coverage at all 89,713 lit pixels, read from an RGBA32F target with additive blending. The snapped-line rule, summed over the sides, gives each pixel within 0.0001 at 99.3% of pixels, with mean error 0.000026 and largest 0.0029."
+  },
+  "diagonals": {
+   "lines": 3000,
+   "lengths": "2 to 8 pixels",
+   "result": "Lines within a few 1/256 steps of 45 degrees. Where the exact ends and the ends snapped to 1/256 of a pixel disagree about which span is longer, projectM follows the snapped ends in all 128 such lines; on a snapped tie it takes x as the major axis in 1,720 of 1,724. Sixteen lines fit neither axis's coverage within 0.001."
+  }
+ },
+ "steps": [
+  {
+   "change": "Outline coverage by the snapped-line rule, axis from the exact ends",
+   "outlinePixelsAtFrame24": 11,
+   "noMotionVectorsDifferingPixels": 257094
+  },
+  {
+   "change": "Coverage axis from the snapped ends",
+   "outlinePixelsAtFrame24": 1,
+   "noMotionVectorsDifferingPixels": 9807,
+   "noMotionVectorsPassingFrames": 120
+  },
+  {
+   "change": "Quad axis from the snapped ends, as the coverage takes it",
+   "outlinePixelsAtFrame24": 0,
+   "noMotionVectorsDifferingPixels": 812,
+   "noMotionVectorsIdenticalFrames": "1-26"
+  }
+ ],
+ "orientation": "With rows counted from the top instead of the bottom, the outline copy measured exactly the same at every frame, but the fixture moved 15 to 23 pixels by more than 3 levels at each checkpoint instead of 0 to 2.",
+ "after": {
+  "original": {
+   "passingFrames": 120,
+   "passingBefore": 100,
+   "differingPixels": 116520,
+   "differingBefore": 3729014,
+   "frame2": 300,
+   "frame2Before": 873
+  },
+  "noMotionVectors": {
+   "identicalFrames": "1-26",
+   "firstDiffering": 27,
+   "pixelsThere": 1,
+   "differingPixels": 812
+  }
+ }
+}

@@ -1,0 +1,78 @@
+{
+  "reference": "projectM 4.1.3, Apple M4 Pro, 640x400",
+  "original": {
+    "name": "Milkdrop-Original/ORB - Quicksand.milk",
+    "sha256": "2e0d9326487675a9c7970bf716bfed147105c95a01153a7b6fc45de6fc5ea205",
+    "failing": {
+      "90": { "mae": 1.6613, "changed": 0.0482 },
+      "120": { "mae": 6.4111, "changed": 0.1982, "recall": 0.8937 }
+    }
+  },
+  "texelCopy": {
+    "byteIdenticalThrough": 78,
+    "spikeFrame": 78,
+    "mv_a": 894,
+    "frames": {
+      "79": {
+        "differing": 269,
+        "over3": 132,
+        "projectMBrighter": 109,
+        "widmoBrighter": 23,
+        "mae": 0.008
+      },
+      "120": { "differing": 147204, "over3": 79772, "mae": 3.258 }
+    }
+  },
+  "probes": {
+    "mvq": {
+      "grid": [64, 48],
+      "mv_l": 4.95,
+      "mv_a": 894,
+      "frame": 4,
+      "differing": 87,
+      "over3": 67,
+      "projectMBrighter": 46,
+      "widmoBrighter": 21
+    },
+    "mvs-exact-copy": {
+      "grid": [32, 24],
+      "mv_l": 2,
+      "mv_a": 1,
+      "frame": 4,
+      "differing": 118,
+      "over3": 0
+    },
+    "mvl-amplified": {
+      "grid": [16, 12],
+      "mv_l": 100,
+      "zoom": 0.999,
+      "mv_a": 1,
+      "frame": 4,
+      "differing": 2662,
+      "over3": 0
+    }
+  },
+  "controls": {
+    "description": "Widmo builds replayed against the mvs probes; differing pixels at frame 4",
+    "baseline": 118,
+    "mapBottomUpSampledAtOneMinusY": {
+      "differing": 114,
+      "pixelsChangedFromBaseline": 0,
+      "probe": "mvs with an exact composite"
+    },
+    "correctlyRoundedGridDivision": { "differing": 115 },
+    "fullPrecisionBilinearFilter": { "differing": 9311, "over3": 5820 },
+    "sampleRowPlusOneUlp": { "differing": 118 },
+    "sampleRowMinusOneUlp": { "differing": 118 }
+  },
+  "lineProbe": {
+    "lines": 3000,
+    "pixels": 118611,
+    "within1e-4": 117888,
+    "maxError": 0.002845,
+    "meanError": 0.0000246,
+    "nativeCoverageStep": "2^-15",
+    "atAlpha894": { "over3": 58, "modelBrighter": 44, "nativeBrighter": 14 },
+    "constantMinorBias": { "best": 0.00002, "over3": 46 }
+  }
+}

@@ -1,7 +1,20 @@
 import type { Stage } from "@widmo/webgpu";
 import type { Signals } from "@widmo/audio";
 import type { Registers } from "./eel";
+import { fma32 } from "./float32";
 import { geometryStage } from "./legacy-gpu";
+
+const f = Math.fround;
+// projectM's circle constants, as its float32 arithmetic holds them.
+const circleGain = f(0.4),
+  circleStep = f(1 / 240),
+  circleTurn = f(6.28),
+  circleSpin = f(0.2);
+// The circle's first tenth blends into its far end so the loop closes. The weights depend only
+// on the vertex index.
+const circleBlend = Float32Array.from({ length: 24 }, (_, i) =>
+  fma32(f(Math.cos(f(f(i / f(240 * f(0.1))) * f(3.1416)))), -0.5, 0.5),
+);
 
 function lineEndpoints(angle: number, offset: number) {
   const ux = Math.cos(angle),
@@ -44,13 +57,7 @@ export function classicWave(v: Registers, reserve: (n: number) => number) {
       count,
       v.bwavedots ? "point-list" : "line-strip",
       !!v.badditivewaves,
-      mode === 4
-        ? "derivative-line"
-        : mode === 2 || mode === 3
-          ? "centered-spiro"
-          : mode === 7
-            ? "row-aligned-line"
-            : "smoothed",
+      mode === 4 ? "derivative-line" : mode === 2 || mode === 3 ? "centered-spiro" : "smoothed",
       v.bwavethick || v.bwavedots ? 4 : 1,
       loop,
       2,
@@ -60,44 +67,64 @@ export function classicWave(v: Registers, reserve: (n: number) => number) {
   const left = new Float32Array(512),
     right = new Float32Array(512);
   const scaled = (source: Float32Array, target: Float32Array) => {
-    const gain = (v.fwavescale ?? 1) / 128,
-      smooth = v.fwavesmoothing ?? 0.75;
+    // projectM scales and filters in float32 and fuses the new sample's product into the sum.
+    const gain = f((v.fwavescale ?? 1) / 128),
+      smooth = f(v.fwavesmoothing ?? 0.75),
+      fresh = f(gain * f(1 - smooth));
     target[0] = source[0]! * gain;
     // projectM overwrites only the 480 PCM entries before filtering its persistent buffer.
     for (let i = 1; i < 512; i++)
-      target[i] =
-        (i < source.length ? source[i]! : target[i]!) * gain * (1 - smooth) +
-        target[i - 1]! * smooth;
+      target[i] = fma32(
+        i < source.length ? source[i]! : target[i]!,
+        fresh,
+        f(target[i - 1]! * smooth),
+      );
   };
-  const draw = (f: Registers, signal: Signals, w: number, h: number, out: Float32Array) => {
+  const draw = (frame: Registers, signal: Signals, w: number, h: number, out: Float32Array) => {
     scaled(mode === 8 ? signal.spectrumLeft : signal.left, left);
     scaled(mode === 8 ? signal.spectrumRight : signal.right, right);
     const n = samples(w),
-      cx = 2 * f.wave_x! - 1,
-      cy = 2 * f.wave_y! - 1,
-      aspectX = Math.min(1, w / h),
-      aspectY = Math.min(1, h / w),
-      t = f.time!;
-    let m = f.wave_mystery!;
-    if ([0, 1, 4].includes(mode) && m !== 1) m -= 2 * Math.floor((m + 1) / 2);
+      // projectM holds the centre, aspect, time and mystery parameter as float32 values.
+      cx = f(2 * f(frame.wave_x!) - 1),
+      cy = f(2 * f(frame.wave_y!) - 1),
+      aspectX = f(Math.min(1, w / h)),
+      aspectY = f(Math.min(1, h / w)),
+      t = f(frame.time!);
+    let m = f(frame.wave_mystery!);
+    if ([0, 1, 4].includes(mode) && m !== 1) {
+      const half = f(m * 0.5 + 0.5);
+      m = f(Math.abs(f(half - Math.floor(half))) * 2 - 1);
+    }
     const size = Math.max(w, h),
       tier = size <= 256 ? 0 : size <= 512 ? 1 : size <= 1024 ? 2 : size <= 2048 ? 3 : 4;
-    let alpha = f.wave_a!;
-    if (mode === 2 || mode === 5) alpha *= [0.07, 0.09, 0.11, 0.13, 0.15][tier]!;
-    if (mode === 3) alpha *= [0.075, 0.15, 0.22, 0.33, 0.44][tier]! * 1.3 * f.treb! ** 2;
+    // projectM holds the alpha and the colour as floats and rounds after each operation. One
+    // rounding of the float64 result can land on the neighbouring float32, which moves a
+    // blended pixel by a level where the blend falls on a tie.
+    const opacity = f(frame.wave_a!);
+    let alpha = opacity;
+    if (mode === 2 || mode === 5) alpha = f(alpha * f([0.07, 0.09, 0.11, 0.13, 0.15][tier]!));
+    if (mode === 3) {
+      const treb = f(frame.treb!);
+      alpha = f(alpha * f([0.075, 0.15, 0.22, 0.33, 0.44][tier]!));
+      alpha = f(f(alpha * f(1.3)) * f(treb * treb));
+    }
     if (v.bmodwavealphabyvolume) {
-      const lo = v.fmodwavealphastart ?? 0.75,
-        hi = v.fmodwavealphaend ?? 0.95;
+      const lo = f(v.fmodwavealphastart ?? 0.75),
+        hi = f(v.fmodwavealphaend ?? 0.95),
+        volume = f(signal.volume);
+      // The volume fade starts again from the preset's opacity, dropping the mode's scale.
       alpha =
-        f.wave_a! *
-        (signal.volume <= lo ? 0 : signal.volume >= hi ? 1 : (signal.volume - lo) / (hi - lo));
+        volume <= lo ? 0 : volume >= hi ? opacity : f(opacity * f(f(volume - lo) / f(hi - lo)));
     }
     alpha = Math.max(0, Math.min(1, alpha));
-    const peak = Math.max(f.wave_r!, f.wave_g!, f.wave_b!),
-      gain = f.wave_brighten! > 0 && peak > 0.01 ? 1 / peak : 1;
-    const r = f.wave_r! * gain,
-      g = f.wave_g! * gain,
-      b = f.wave_b! * gain;
+    const red = f(frame.wave_r!),
+      green = f(frame.wave_g!),
+      blue = f(frame.wave_b!),
+      peak = Math.max(red, green, blue),
+      brighten = frame.wave_brighten! > 0 && peak > f(0.01);
+    const r = brighten ? f(red / peak) : red,
+      g = brighten ? f(green / peak) : green,
+      b = brighten ? f(blue / peak) : blue;
     const rot = t * 0.3,
       cs = Math.cos(rot),
       sn = Math.sin(rot),
@@ -109,14 +136,24 @@ export function classicWave(v: Registers, reserve: (n: number) => number) {
         let x = 0,
           y = 0;
         switch (mode) {
-          case 0:
-          case 1: {
-            let radius = mode === 0 ? 0.5 + 0.4 * right[i + 120]! + m : 0.53 + 0.43 * right[i]! + m;
-            if (mode === 0 && i < 24) {
-              const mix = 0.5 - 0.5 * Math.cos((i / 24) * 3.1416);
-              radius = radius * mix + (0.5 + 0.4 * right[i + 360]! + m) * (1 - mix);
+          case 0: {
+            // Each step is rounded to float32 where projectM's compiled Circle rounds it, and
+            // fused where it fuses. Over 120 frames of one preset this reproduced all but 17
+            // of projectM's 28,800 vertices; those 17 come from its platform sine and cosine.
+            let radius = f(fma32(right[i + 120]!, circleGain, 0.5) + m);
+            if (i < 24) {
+              const mix = circleBlend[i]!,
+                far = f(m + fma32(right[i + 360]!, circleGain, 0.5));
+              radius = fma32(far, f(1 - mix), f(mix * radius));
             }
-            const angle = mode === 0 ? (i / 240) * 6.28 + t * 0.2 : left[i + 32]! * 1.57 + t * 2.3;
+            const angle = fma32(f(circleStep * i), circleTurn, f(t * circleSpin));
+            x = fma32(aspectY, f(f(Math.cos(angle)) * radius), cx);
+            y = fma32(aspectX, f(f(Math.sin(angle)) * radius), cy);
+            break;
+          }
+          case 1: {
+            const radius = 0.53 + 0.43 * right[i]! + m,
+              angle = left[i + 32]! * 1.57 + t * 2.3;
             x = cx + radius * Math.cos(angle) * aspectY;
             y = cy + radius * Math.sin(angle) * aspectX;
             break;
@@ -149,7 +186,7 @@ export function classicWave(v: Registers, reserve: (n: number) => number) {
               mode === 8
                 ? 0.1 * Math.log(left[2 * i]! + left[2 * i + 1]!)
                 : (ch === 0 ? left : right)[i + sampleOffset]! * 0.25 +
-                  (mode === 7 ? (ch === 0 ? 1 : -1) * f.wave_y! ** 2 : 0);
+                  (mode === 7 ? (ch === 0 ? 1 : -1) * frame.wave_y! ** 2 : 0);
             x = edge!.x + (edge!.dx * i) / n + edge!.nx * amp;
             y = edge!.y + (edge!.dy * i) / n + edge!.ny * amp;
           }

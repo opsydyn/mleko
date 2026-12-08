@@ -84,7 +84,7 @@ Of the 1,145 replayed checkpoints, mean RGB error fell at 523 and was unchanged 
 
 ## Next difference
 
-Over 120 consecutive frames, *Ouboros* now passes all 120 and matches byte for byte at frames 1 to 47 and 74 to 110. It first differs at frame 48, at 22 pixels around a classic waveform dot that projectM draws two rows lower. The dot copy in the [dot-tie results](../ouboros-dot-ties/RESULTS.md#remaining-differences) differs at the same frame: Widmo's classic waveform vertex differs from projectM's by a few float32 ulps there, so the dot snaps to the other row. [Ouboros over 120 frames](trace.json)
+Over 120 consecutive frames, *Ouboros* now passes all 120 and matches byte for byte at frames 1 to 47 and 74 to 110. It first differs at frame 48, at 22 pixels around a classic waveform dot that projectM draws two rows lower. The dot copy in the [dot-tie results](../ouboros-dot-ties/RESULTS.md#remaining-differences) differs at the same frame: Widmo's classic waveform vertex differs from projectM's by a few float32 ulps there, so the dot snaps to the other row. The [classic-circle correction](../ouboros-classic-circle/RESULTS.md) traces it. [Ouboros over 120 frames](trace.json)
 
 ## Reproduce the comparison
 

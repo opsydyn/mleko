@@ -14,8 +14,21 @@ interface Value {
   readonly literal?: boolean | undefined;
   /** The last operation added or subtracted a numeric literal, e.g. `uv - 0.5`. */
   readonly literalSum?: boolean | undefined;
+  /** A varying product followed by a literal, e.g. `a * 0.1 + 0.03`, held apart for a compound sum. */
+  readonly productLiteral?: { readonly product: string; readonly rest: string } | undefined;
   /** The value is the result of a cos call. */
   readonly cosine?: boolean | undefined;
+  /** The two factors of a product, each at the product's width. */
+  readonly factors?: readonly [string, string] | undefined;
+  /** A product with a numeric literal factor. */
+  readonly literalFactor?: boolean | undefined;
+  /** A local whose last assignment was a varying product. */
+  readonly storedProduct?: boolean | undefined;
+  /** A uniform the shader does not assign, e.g. `texsize` or `q1`, a swizzle of one, or an
+   * expression of uniforms and literals. */
+  readonly uniform?: boolean | undefined;
+  /** A vector less a scalar that projectM widens with a constructor, e.g. `a * 0.05 - length(b)`. */
+  readonly widenedDifference?: boolean | undefined;
   /** A numeric literal less one or two terms, e.g. `0.03 - a - b * 0.05`. */
   readonly difference?: { readonly constant: string; readonly terms: readonly Value[] } | undefined;
 }
@@ -32,10 +45,26 @@ export function roundedProduct(code: string, width: number): string {
   return "roundedProduct" + width + "(" + code + ")";
 }
 
+// Rounds a product that a sum then adds to a varying term. modf keeps the product from fusing into
+// the sum. Metal could still add modf's whole part after the other term, rounding the sum twice,
+// so the recombined product is also observed through its bits.
+function roundedTerm(code: string, width: number): string {
+  return "roundedTerm" + width + "(" + code + ")";
+}
+
 // Every shader variable and uniform reaches the parser with the m_ prefix, so a value without one
 // that reads no texture is a constant.
 export function varies(value: Pick<Value, "code" | "sampled">): boolean {
   return Boolean(value.sampled) || /\bm_/.test(value.code);
+}
+
+// A numeric literal, or a vector constructed from numeric literals, e.g. `float3(-0.6, 1, 2)`.
+function literalOperand(value: Value): boolean {
+  return Boolean(value.literal) || /^vec[234]f \( [-+\d.eE ,]+ \)$/.test(value.code);
+}
+
+function splat(code: string, value: Value, width: number): string {
+  return value.width === 1 && width > 1 ? "vec" + width + "f(" + code + ")" : code;
 }
 
 export function truncate(value: Value, width: number): string {
@@ -62,6 +91,8 @@ export function resolveExpression(
   matrices: ReadonlySet<string>,
   integers: ReadonlySet<string>,
   literalSums: ReadonlySet<string> = new Set(),
+  products: ReadonlySet<string> = new Set(),
+  uniforms: ReadonlySet<string> = new Set(),
 ): Value {
   let index = 0;
   let enclosingCall = "";
@@ -244,6 +275,8 @@ export function resolveExpression(
         matrix: matrices.has(name),
         integer,
         literalSum: literalSums.has(name),
+        storedProduct: products.has(name),
+        uniform: name !== "" && name !== "uv_orig" && (!variables.has(name) || uniforms.has(name)),
         literal: !integer && /^(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(token),
         code: typedIntegers && /^\d+$/.test(token) ? "i32(" + token + ")" : token,
         width: variables.get(name) ?? uniformWidths.get(name) ?? 1,
@@ -261,7 +294,12 @@ export function resolveExpression(
           tokens[index + 2] !== "]"
         )
           throw new Error("Invalid constant vector index");
-        value = { code: value.code + "." + "xyzw"[Number(lane)], width: 1, sampled: value.sampled };
+        value = {
+          code: value.code + "." + "xyzw"[Number(lane)],
+          width: 1,
+          sampled: value.sampled,
+          uniform: value.uniform,
+        };
         index += 3;
         continue;
       }
@@ -276,6 +314,7 @@ export function resolveExpression(
             code: "vec" + mask.length + "f(" + truncate(value, 1) + ")",
             width: mask.length,
             sampled: value.sampled,
+            uniform: value.uniform,
           };
       } else {
         value = {
@@ -283,6 +322,7 @@ export function resolveExpression(
           width: mask.length,
           sampled: value.sampled,
           literalSum: value.literalSum,
+          uniform: value.uniform,
         };
       }
       index += 2;
@@ -375,19 +415,88 @@ export function resolveExpression(
       // literal into the cosine's evaluation, as in `.3 * cos(uv * 2 + 1.7)`.
       if (op === "*" && left.cosine && right.literal) a = observed(a, Math.min(left.width, width));
       if (op === "*" && right.cosine && left.literal) b = observed(b, Math.min(right.width, width));
-      // projectM rounds a product before adding it to, or subtracting it from, a term that varies.
-      // Metal would otherwise fuse the two. Both fuse a product with a constant term.
-      if ((op === "+" || op === "-") && !integer && !comparison && varies(left) && varies(right)) {
-        if (left.operation === "*" && !left.integer && a === unobserved.a)
-          a = roundedProduct(a, Math.min(left.width, width));
-        if (right.operation === "*" && !right.integer && b === unobserved.b)
-          b = roundedProduct(b, Math.min(right.width, width));
+      // projectM's mult0 leaves a product without a literal factor behind a zero test. Added to a
+      // texture sample, the compiler fuses the sum into it, so a + x * y becomes fma(x, y, a).
+      let fused: string | undefined;
+      if ((op === "+" || op === "-") && !integer && !comparison) {
+        const fusible = (product: Value, term: Value) =>
+          product.operation === "*" &&
+          !product.literalFactor &&
+          !product.integer &&
+          product.factors !== undefined &&
+          product.width === width &&
+          term.sampled &&
+          term.operation === undefined &&
+          term.width === width;
+        if (fusible(right, left) && b === unobserved.b) {
+          const [x, y] = right.factors!;
+          fused = "fma(" + (op === "-" ? "-(" + x + ")" : x) + "," + y + "," + a + ")";
+        } else if (fusible(left, right) && a === unobserved.a) {
+          const [x, y] = left.factors!;
+          fused = "fma(" + x + "," + y + "," + (op === "-" ? "-(" + b + ")" : b) + ")";
+        }
+      }
+      // projectM rounds a product before adding it to, or subtracting it from, any other term that
+      // varies. Metal would otherwise fuse the two. Both fuse a product with a constant term.
+      if (
+        !fused &&
+        (op === "+" || op === "-") &&
+        !integer &&
+        !comparison &&
+        varies(left) &&
+        varies(right)
+      ) {
+        if ((left.operation === "*" || left.storedProduct) && !left.integer && a === unobserved.a)
+          a = roundedTerm(a, Math.min(left.width, width));
+        if (
+          (right.operation === "*" || right.storedProduct) &&
+          !right.integer &&
+          b === unobserved.b
+        )
+          b = roundedTerm(b, Math.min(right.width, width));
+      }
+      // projectM's mult0 keeps a varying product rounded before a literal or uniform scales it
+      // again. Metal could otherwise multiply the two constant factors first.
+      if (op === "*" && !integer) {
+        const constant = (v: Value) => Boolean(v.literal || v.uniform);
+        if (left.operation === "*" && !left.integer && varies(left) && constant(right))
+          a = roundedTerm(a, Math.min(left.width, width));
+        if (right.operation === "*" && !right.integer && varies(right) && constant(left))
+          b = roundedTerm(b, Math.min(right.width, width));
       }
       // Round each completed product before multiplying again in a tangent argument.
       if (enclosingCall === "tan" && op === "*" && left.operation === "*" && !left.integer) {
         a = "tangentProduct" + Math.min(left.width, width) + "(" + a + ")";
       }
-      const code = a + " " + op + " " + b;
+      // projectM's compiler splits a three-lane sum of two products into two lanes and one. The
+      // first two keep both products rounded; the third fuses the second product into the first.
+      const split =
+        !fused &&
+        op === "+" &&
+        width === 3 &&
+        !integer &&
+        left.operation === "*" &&
+        right.operation === "*" &&
+        right.factors !== undefined &&
+        right.width === 3 &&
+        left.width === 3 &&
+        a !== unobserved.a &&
+        b !== unobserved.b &&
+        tokens[index] !== "+" &&
+        tokens[index] !== "-"
+          ? "vec3f((" +
+            a +
+            " + " +
+            b +
+            ").xy, fma(" +
+            right.factors[0] +
+            "," +
+            right.factors[1] +
+            "," +
+            a +
+            ").z)"
+          : undefined;
+      const code = fused ?? split ?? a + " " + op + " " + b;
       // Keep a scalar literal less at most two terms for compound sums (see milk-shader).
       const term = { ...right, code: b };
       const difference =
@@ -406,7 +515,35 @@ export function resolveExpression(
         left = { code, width, operation: op, vectorScalarSum: [truncate(left, 1), b], sampled };
       } else {
         const literalSum = (op === "+" || op === "-") && !integer && Boolean(right.literal);
-        left = { code, width, integer, operation: op, sampled, difference, literalSum };
+        const productLiteral =
+          literalSum &&
+          left.operation === "*" &&
+          !left.integer &&
+          left.width === width &&
+          varies(left) &&
+          a === unobserved.a
+            ? { product: a, rest: " " + op + " " + b }
+            : undefined;
+        left = {
+          code,
+          width,
+          integer,
+          operation: op,
+          sampled,
+          difference,
+          literalSum,
+          productLiteral,
+          widenedDifference: op === "-" && width > 1 && right.width === 1 && !right.literal,
+          uniform:
+            !integer &&
+            !sampled &&
+            Boolean(left.literal || left.uniform) &&
+            Boolean(right.literal || right.uniform),
+          ...(op === "*" && {
+            factors: [splat(a, left, width), splat(b, right, width)] as const,
+            literalFactor: literalOperand(left) || literalOperand(right),
+          }),
+        };
       }
     }
     return regrouped ? { ...left, code: "( " + left.code + " )" } : left;

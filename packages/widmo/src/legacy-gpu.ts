@@ -37,13 +37,20 @@ const warpMesh = (polar: boolean, inverted: boolean, radiusOffset?: number) => `
     ? `struct WarpVertex {
   @builtin(position) pos:vec4f, @location(0) uv:vec2f, @location(1) orig:vec2f, @location(2) polar:vec2f
 }
-fn warpPolar(uv:vec2f,index:vec2u)->vec2f {
+${
+  radiusOffset === undefined
+    ? `fn warpPolar(uv:vec2f,index:vec2u)->vec2f {
   if (all(index==vec2u(16,12))) {return vec2f(0.);}
   let p=(2.*uv-1.)*(params.xy/max(params.x,params.y));
   // The signed branch cut runs along the negative x axis, including +pi on the axis.
   var angle=select(0.,3.141592653589793,p.x<0.);
   if(index.y!=12u) {angle=atan2(p.y,p.x);}
-  return vec2f(${radiusOffset === undefined ? "length(p)" : "data[" + radiusOffset + "u+index.x+33u*index.y]"},angle);
+  return vec2f(length(p),angle);
+}`
+    : // projectM's float32 hypotf and atan2f of each vertex, computed on the CPU.
+      `fn warpPolar(uv:vec2f,index:vec2u)->vec2f {
+  return vec2f(data[${radiusOffset}u+index.x+33u*index.y],data[${radiusOffset + 33 * 25}u+index.x+33u*index.y]);
+}`
 }
 `
     : ""
@@ -203,14 +210,20 @@ export function imageStage(
     vertices: kind === "warp" ? 32 * 24 * 6 : grid ? compositeGridVertices : 3,
     code:
       bindings +
-      ["tangentProduct", "roundedProduct"]
-        .flatMap((prefix) => [1, 2, 3, 4].map((width) => [prefix + width, width] as const))
-        .map(([name, width]) => {
+      ["tangentProduct", "roundedProduct", "roundedTerm"]
+        .flatMap((prefix) => [1, 2, 3, 4].map((width) => [prefix, prefix + width, width] as const))
+        .map(([prefix, name, width]) => {
           if (!body.includes(name + "(")) return "";
           const type = width === 1 ? "f32" : "vec" + width + "f";
+          const bits = width === 1 ? "u32" : "vec" + width + "u";
           // modf observes the rounded intermediate. Its two parts reconstruct the
           // finite input exactly, so a following scale or sum cannot fold into it.
-          return `fn ${name}(v:${type})->${type}{let parts=modf(v);return parts.whole+parts.fract;}`;
+          const parts = "let parts=modf(v);";
+          // A term's recombined parts are also observed through their bits, so Metal cannot add
+          // the whole part after the term's partner in the sum.
+          return prefix === "roundedTerm"
+            ? `fn ${name}(v:${type})->${type}{${parts}let r=parts.whole+parts.fract;return select(r,${type}(0.),bitcast<${bits}>(r)==${bits}(0x80000000u));}`
+            : `fn ${name}(v:${type})->${type}{${parts}return parts.whole+parts.fract;}`;
         })
         .join("") +
       // Observing the float bits keeps Metal from contracting the product into the UV addition.
@@ -259,7 +272,7 @@ export function imageStage(
       (kind === "warp"
         ? warpMesh(polar, true, radiusOffset)
         : grid
-          ? compositeMesh(hueOffset, polar, halfTexelOffset!)
+          ? compositeMesh(hueOffset, polar ? radiusOffset : undefined, halfTexelOffset!)
           : fullscreen) +
       (shaderBody === undefined
         ? `@fragment fn fragment(v:V)->@location(0) vec4f {
@@ -398,12 +411,35 @@ export function blurStages(edge: number, ranges: readonly BlurRange[]): Stage[] 
     pass(i + 1, true),
   ]).flat();
 }
+
+// The float32 product a*b as the Apple GPU's viewport transform rounds it. The multiplier adds
+// half an ulp of the binade the product has before it is normalised and then truncates, so a
+// product that stays in that binade rounds a tie away from zero, and one that carries into the
+// next binade rounds up only from three quarters of an ulp. The 48-bit mantissa product is
+// held in two 24-bit limbs. Zero and values outside the normal range keep the plain product.
+const viewportProduct = `
+ fn viewportProduct(a:f32,b:f32)->f32{
+ let ua=bitcast<u32>(a);let ub=bitcast<u32>(b);
+ let ea=(ua>>23u)&255u;let eb=(ub>>23u)&255u;
+ if(ea==0u||eb==0u||ea==255u||eb==255u){return a*b;}
+ let ma=(ua&0x7fffffu)|0x800000u;let mb=(ub&0x7fffffu)|0x800000u;
+ let ah=ma>>12u;let al=ma&0xfffu;let bh=mb>>12u;let bl=mb&0xfffu;
+ let mid=ah*bl+al*bh;
+ let low=((mid&0xfffu)<<12u)+al*bl+0x400000u;
+ let high=ah*bh+(mid>>12u)+(low>>24u);
+ let carry=high>>23u;
+ let mantissa=select((high<<1u)|((low>>23u)&1u),high,carry==1u);
+ let exponent=ea+eb+carry;
+ if(exponent<128u||exponent>381u){return a*b;}
+ return bitcast<f32>(((ua^ub)&0x80000000u)|((exponent-127u)<<23u)|(mantissa&0x7fffffu));
+}`;
+
 export function geometryStage(
   start: number,
   vertices: number,
   topology: GPUPrimitiveTopology,
   additive: boolean,
-  wave?: "custom" | "smoothed" | "centered-spiro" | "row-aligned-line" | "derivative-line",
+  wave?: "custom" | "smoothed" | "centered-spiro" | "derivative-line",
   instances = 1,
   loop = false,
   copyPixels = 1,
@@ -412,24 +448,24 @@ export function geometryStage(
   // Native custom waves use viewport width for both offsets of the thick line.
   const verticalCopyExtent = wave === "custom" ? "params.x" : "params.y";
   const spiroLine = wave === "centered-spiro" && topology === "line-strip";
-  const alignRows = spiroLine || (wave === "row-aligned-line" && topology === "line-strip");
   // Native mode 4 assigns the half-subpixel tie to the next framebuffer row for lines and dots.
   const derivative = wave === "derivative-line";
   const thickCustomLine = wave === "custom" && topology === "line-strip" && instances === 4;
-  // Preserve the four float32 terms in projectM CustomWaveform::SmoothWave order. projectM
-  // smooths every custom wave this way before drawing its dots, thin lines or thick lines.
-  const midpoint =
-    wave === "custom"
-      ? `let prev=point(max(1u,i)-1u).pos.xy;
+  // projectM rasterizes into a framebuffer whose rows run the other way. A line sample exactly
+  // on a row boundary then lights the other row, so these lines are drawn between two row flips.
+  const flipped = thickCustomLine || (wave === "smoothed" && topology === "line-strip");
+  const dots = topology === "point-list" && wave !== undefined && !derivative;
+  // Preserve the four float32 terms in projectM's SmoothWave order. projectM smooths every
+  // custom and classic wave this way before drawing its dots, thin lines or thick lines.
+  const midpoint = `let prev=point(max(1u,i)-1u).pos.xy;
  let next=point(i+1u).pos.xy;
  let after=point(min(i+2u,${vertices - 1}u)).pos.xy;
  let pair=fma(vec2f(-.15),prev,1.15*p.pos.xy);
  let triple=fma(vec2f(1.15),next,pair);
- p.pos=vec4f(.5*fma(vec2f(-.15),after,triple),0,1);`
-      : `p.pos=.575*(p.pos+point(i+1u).pos)-.075*(point(max(1u,i)-1u).pos+point(min(i+2u,${vertices - 1}u)).pos);`;
+ p.pos=vec4f(.5*fma(vec2f(-.15),after,triple),0,1);`;
   return {
-    target: thickCustomLine ? "target:custom-lines" : "history",
-    loadIntermediate: thickCustomLine,
+    target: flipped ? flippedRows : "history",
+    loadIntermediate: flipped,
     read: "none",
     vertices: wave ? 2 * vertices - 1 : vertices,
     instances,
@@ -438,7 +474,8 @@ export function geometryStage(
     blend: additive ? "add" : "over",
     code:
       bindings +
-      (alignRows ? waveformRasterY : "") +
+      (spiroLine ? waveformRasterY : "") +
+      (dots ? viewportProduct : "") +
       `
  struct Point{@builtin(position) pos:vec4f,@location(0) color:vec4f}
  ${get}
@@ -447,20 +484,18 @@ export function geometryStage(
  p.pos.x+=${copyPixels}.*f32(copy==1u||copy==2u)/params.x;p.pos.y-=${copyPixels}.*f32(copy>=2u)/${verticalCopyExtent};
  ${
    // Custom-wave dots use the same native point cells as classic dots. On the Apple GPU,
-   // projectM's column comes from x scaled and then biased, each rounded to float32, snapped
-   // to 1/256 pixel with ties rounded up. The barrier keeps Metal from fusing the two. Its
-   // row comes from one rounding of y scaled and biased from the top, with ties rounded down.
-   topology === "point-list" && wave && !derivative
+   // projectM's window coordinate is the clip coordinate times half the viewport, rounded as
+   // the viewport transform rounds it, plus half the viewport. Columns count from the left
+   // and rows from the bottom. The coordinate snaps to 1/256 pixel with ties rounded up.
+   dots
      ? `let half=params.xy*.5;
- let scaled=p.pos.x*half.x;
- let pixel=vec2f(select(scaled,0.,bitcast<u32>(scaled)==0x80000000u)+half.x,fma(-p.pos.y,half.y,half.y));
- let subpixel=vec2f(floor(pixel.x*256.+.5),ceil(pixel.y*256.-.5))/256.;
- let cell=vec2f(ceil(subpixel.x)-1.,floor(subpixel.y));
- p.pos=vec4f(((cell+.5)/params.xy*2.-1.)*vec2f(1,-1),0,1);`
+ let window=vec2f(viewportProduct(p.pos.x,half.x),viewportProduct(p.pos.y,half.y))+half;
+ let cell=ceil(floor(window*256.+.5)/256.)-1.;
+ p.pos=vec4f((cell+.5)/params.xy*2.-1.,0,1);`
      : derivative
        ? `let row=(1.-p.pos.y)*params.y*.5;
  if(abs(row-round(row))<=1./512.){p.pos.y=(1.-2.*round(row)/params.y)-1./(128.*params.y);}`
-       : alignRows
+       : spiroLine
          ? "p.pos.y=waveformRasterY(p.pos.y,params.y);"
          : ""
  }${
@@ -470,12 +505,35 @@ export function geometryStage(
  let relative=fract(round(pixel*256.)/256.)-.5;
  if(abs(relative.x)+abs(relative.y)==.5){p.pos.y-=1./(128.*params.y);}`
      : ""
- }${thickCustomLine ? "p.pos.y=-p.pos.y;" : ""}return p;}
+ }${flipped ? "p.pos.y=-p.pos.y;" : ""}return p;}
  @fragment fn fragment(v:Point)->@location(0) vec4f{return vec4f(v.color.rgb,v.color.a*data[32]);}`,
   };
 }
 
-/** Measure smooth outline coverage at pixel centers along the minor framebuffer axis. */
+// projectM draws motion vectors and shape outlines as 1-pixel smooth lines. On the reference GPU
+// each line's endpoints snap to a 1/256-pixel grid on its major axis. The minor offset is
+// measured from the snapped line, the snap's shift at the pixel is lost from coverage, and the
+// span is half-open on the major axis. The major axis is the longer of the snapped ends'
+// spans, x on a tie. Arguments are window coordinates with y up, as OpenGL counts them.
+const smoothLineCoverage = `
+ fn smoothLineCoverage(ax:f32,ay:f32,bx:f32,by:f32,px:f32,py:f32)->f32{
+ let sax=floor(ax*256.+.5)/256.;let say=floor(ay*256.+.5)/256.;
+ let sbx=floor(bx*256.+.5)/256.;let sby=floor(by*256.+.5)/256.;
+ let xMajor=abs(sbx-sax)>=abs(sby-say);
+ let a=select(ay,ax,xMajor);let b=select(by,bx,xMajor);
+ let am=select(ax,ay,xMajor);let bm=select(bx,by,xMajor);
+ let p=select(py,px,xMajor);let pm=select(px,py,xMajor);
+ let sa=select(say,sax,xMajor);let sb=select(sby,sbx,xMajor);
+ if(p<min(sa,sb)||p>=max(sa,sb)){return 0.;}
+ let t=(p-sa)/(sb-sa);
+ let offset=pm-(am+t*(bm-am));
+ let shift=(sa-a)*(1.-t)+(sb-b)*t;
+ return max(0.,1.-abs(offset)-abs(shift));
+}
+ // The major axis of the coverage, for the quad that carries it.
+ fn snappedXMajor(a:vec2f,b:vec2f)->bool{let d=abs(floor(b*256.+.5)-floor(a*256.+.5));return d.x>=d.y;}`;
+
+/** Cover shape outlines as projectM's 1-pixel smooth line loops, one segment at a time. */
 export function outlineStage(
   start: number,
   segments: number,
@@ -491,24 +549,32 @@ export function outlineStage(
     blend: additive ? "add" : "over",
     code:
       bindings +
+      viewportProduct +
+      smoothLineCoverage +
       `
- struct Edge{
- @builtin(position) pos:vec4f,@location(0) color:vec4f,
- @location(1) @interpolate(flat) origin:vec2f,@location(2) @interpolate(flat) gradient:vec2f
+ struct Edge{@builtin(position) pos:vec4f,@location(0) color:vec4f,@location(1) @interpolate(flat) endpoints:vec4f}
+ // projectM's window coordinate of a clip position. Columns count from the left and rows from
+ // the bottom, as the rows of this target's clip coordinates do.
+ fn window(clip:vec2f)->vec2f{
+ let half=params.xy*.5;
+ return vec2f(viewportProduct(clip.x,half.x),viewportProduct(clip.y,half.y))+half;
  }
  @vertex fn vertex(@builtin(vertex_index) id:u32,@builtin(instance_index) copy:u32)->Edge{
  let k=${start}u+(id/6u)*12u;
- let a=vec2f(data[k],data[k+1u]);let b=vec2f(data[k+6u],data[k+7u]);
- let delta=(b-a)*params.xy;
- let minor=select(vec2f(1,0),vec2f(0,1),abs(delta.x)>=abs(delta.y));
- let gradient=vec2f(-delta.y,delta.x)/max(max(abs(delta.x),abs(delta.y)),.00001);
+ // A thick outline is drawn four times, its points moved by half a pixel in turn.
+ let offset=vec2f(f32(copy==1u||copy==2u),-f32(copy>=2u))/params.xy;
+ let a=vec2f(data[k],data[k+1u])+offset;let b=vec2f(data[k+6u],data[k+7u])+offset;
+ let line=(b-a)*params.xy;let ends=vec4f(window(a),window(b));
+ let xMajor=snappedXMajor(ends.xy,ends.zw);
+ let minor=select(vec2f(1,0),vec2f(0,1),xMajor);
+ let major=select(vec2f(0,sign(line.y)),vec2f(sign(line.x),0),xMajor);
  let corners=array<vec2f,6>(vec2f(0,-1),vec2f(1,-1),vec2f(0,1),vec2f(1,-1),vec2f(1,1),vec2f(0,1));let corner=corners[id%6u];
- let shift=vec2f(f32(copy==1u||copy==2u),-f32(copy>=2u));
- let origin=vec2f(.5+.5*a.x,.5-.5*a.y)*params.xy+.5*vec2f(shift.x,-shift.y);
- return Edge(vec4f(mix(a,b,corner.x)+(shift+2.*minor*corner.y)/params.xy,0,1),
- vec4f(data[k+2u],data[k+3u],data[k+4u],data[k+5u]),origin,vec2f(gradient.x,-gradient.y));}
+ // The quad reaches a pixel either side and 1/128 of a pixel past each end.
+ return Edge(vec4f(mix(a,b,corner.x)+(2.*minor*corner.y+major*(corner.x-.5)/32.)/params.xy,0,1),
+ vec4f(data[k+2u],data[k+3u],data[k+4u],data[k+5u]),ends);}
  @fragment fn fragment(v:Edge)->@location(0) vec4f{
- let coverage=saturate(1.-abs(dot(v.pos.xy-v.origin,v.gradient)));
+ let e=v.endpoints;
+ let coverage=smoothLineCoverage(e.x,e.y,e.z,e.w,v.pos.x,params.y-v.pos.y);
  return vec4f(v.color.rgb,v.color.a*data[32]*coverage);}
  `,
   };
@@ -533,38 +599,62 @@ export const borderStage: Stage = {
   read: "none",
   alphaBlend: "match-color",
   blend: "over",
-  // One center triangle, followed by four quads for each of the two borders.
-  vertices: 51,
+  // Four quads for each of the two borders.
+  vertices: 48,
   code:
     bindings +
     `
 struct BorderVertex {
- @builtin(position) pos:vec4f, @location(0) uv:vec2f, @location(1) @interpolate(flat) layer:u32,
+ @builtin(position) pos:vec4f, @location(0) @interpolate(flat) layer:u32,
 }
 @vertex fn vertex(@builtin(vertex_index) id:u32)->BorderVertex {
  let k=${borderStart}u;let outer=data[k];let inner=data[k+1u];
- if(id<3u){
-   let uv=vec2f(f32((id<<1u)&2u),f32(id&2u));
-   return BorderVertex(vec4f(uv*vec2f(2,-2)+vec2f(-1,1),0,1),uv,0u);
- }
  // projectM rotates one four-vertex triangle fan around each side of each border.
- let n=id-3u;let layer=n/24u;
+ let layer=id/24u;
  let r=select(1.,1.-outer,layer==1u);let s=select(1.-outer,1.-outer-inner,layer==1u);
  let corners=array<vec2f,4>(vec2f(s,s),vec2f(r,r),vec2f(r,-r),vec2f(s,-s));
- let tri=array<u32,6>(0,1,2,0,2,3);var p=corners[tri[n%6u]];
- switch (n/6u)%4u {case 1u:{p=vec2f(-p.y,p.x);}case 2u:{p=-p;}case 3u:{p=vec2f(p.y,-p.x);}default:{}}
- return BorderVertex(vec4f(p.x,-p.y,0,1),vec2f(0),layer+1u);
+ let tri=array<u32,6>(0,1,2,0,2,3);var p=corners[tri[id%6u]];
+ switch (id/6u)%4u {case 1u:{p=vec2f(-p.y,p.x);}case 2u:{p=-p;}case 3u:{p=vec2f(p.y,-p.x);}default:{}}
+ return BorderVertex(vec4f(p.x,-p.y,0,1),layer+1u);
 }
 @fragment fn fragment(v:BorderVertex)->@location(0) vec4f{
  if(data[32]==0.){discard;}
- let k=${borderStart}u;let xy=abs(2.*v.uv-1.);
- if(v.layer>0u) {
-   let at=k+select(2u,6u,v.layer==2u);
-   if(data[at+3u]<=.001){discard;}
-   return vec4f(data[at],data[at+1u],data[at+2u],data[at+3u]);
- }
- let center=max(0.,1.-xy.x/(.05*min(1.,params.y/params.x))-xy.y/.05);
- return vec4f(0,0,0,data[k+10u]*.09375*center);}`,
+ let at=${borderStart}u+select(2u,6u,v.layer==2u);
+ if(data[at+3u]<=.001){discard;}
+ return vec4f(data[at],data[at+1u],data[at+2u],data[at+3u]);}`,
+};
+
+// projectM rasterizes into an OpenGL framebuffer whose first row is the bottom of the image.
+// Stages that must land on its rows draw into this target, which holds the history with its rows
+// reversed, with y negated. A textured shape is one: the GPU interpolates its texture coordinate
+// from the window position, and a few units in the last place move a filter weight to the next
+// 1/256 step.
+export const flippedRows = "target:flipped-rows";
+
+// projectM darkens the center with a four-triangle fan whose alpha is 3/32 at the center and
+// 0 at its corners. The GPU interpolates that alpha, and the rows it rasterizes on decide where a
+// blend lands on a half level, so the fan is drawn on projectM's rows.
+export const darkenCenterStage: Stage = {
+  target: flippedRows,
+  loadIntermediate: true,
+  read: "none",
+  alphaBlend: "match-color",
+  blend: "over",
+  vertices: 12,
+  code:
+    bindings +
+    `
+struct CenterVertex { @builtin(position) pos:vec4f, @location(0) alpha:f32 }
+@vertex fn vertex(@builtin(vertex_index) id:u32)->CenterVertex {
+ let h=.05;let w=h*min(1.,params.y/params.x);
+ let rim=array<vec2f,5>(vec2f(-w,0.),vec2f(0.,-h),vec2f(w,0.),vec2f(0.,h),vec2f(-w,0.));
+ if(id%3u==0u){return CenterVertex(vec4f(0,0,0,1),data[${borderStart}u+10u]*.09375);}
+ let p=rim[id/3u+id%3u-1u];
+ return CenterVertex(vec4f(p.x,-p.y,0,1),0.);
+}
+@fragment fn fragment(v:CenterVertex)->@location(0) vec4f{
+ if(data[32]==0.){discard;}
+ return vec4f(0,0,0,v.alpha);}`,
 };
 
 export function texturedShapeStage(
@@ -574,10 +664,12 @@ export function texturedShapeStage(
   instances: number,
   additive: boolean,
   variableSides = false,
+  corners = 0,
 ): Stage {
   const sideCount = variableSides ? "u32(data[settings+2u])" : sides + "u";
   return {
-    target: "history",
+    target: flippedRows,
+    loadIntermediate: true,
     read: "previous",
     addressMode: "repeat",
     alphaBlend: "match-color",
@@ -594,8 +686,8 @@ export function texturedShapeStage(
    let side=((id/3u)%${sides}u+u32(corner==2u))%${sideCount};
    let angle=f32(side)*6.2831853/f32(${sideCount})+data[settings]+.78539816;
    var uv=vec2f(.5);
-   if(corner!=0u){uv+=.5*vec2f(cos(angle)*min(1.,params.y/params.x),sin(angle))/data[settings+1u];}
-   return ShapeVertex(vec4f(data[k],data[k+1u],0,1),vec4f(data[k+2u],data[k+3u],data[k+4u],data[k+5u]),uv,u32(data[settings+5u]));
+   if(corner!=0u){let c=${corners}u+((id/${3 * sides}u)*${sides}u+side)*2u;uv=vec2f(data[c],data[c+1u]);}
+   return ShapeVertex(vec4f(data[k],-data[k+1u],0,1),vec4f(data[k+2u],data[k+3u],data[k+4u],data[k+5u]),uv,u32(data[settings+5u]));
   }
   @fragment fn fragment(v:ShapeVertex)->@location(0) vec4f{var sample:vec4f;
    if(v.blur!=0u){sample=textureSampleLevel(mainImage,blurSampler,v.uv,0.);}
@@ -625,8 +717,6 @@ export const motionNames = [
   "mv_b",
   "mv_a",
 ] as const;
-// Evaluate coverage at pixel centers using the unmodified endpoints. Interpolating
-// corner offsets can hide subpixel motion that becomes visible at high source alpha.
 export function motionStage(start: number): Stage {
   return {
     target: "previous",
@@ -638,11 +728,26 @@ export function motionStage(start: number): Stage {
     instances: 64 * 48,
     code:
       bindings +
+      viewportProduct +
+      smoothLineCoverage +
       `
  struct Edge{@builtin(position) pos:vec4f,@location(0) @interpolate(flat) endpoints:vec4f,@location(1) color:vec4f}
+ // projectM's window coordinate of a texture position, with rows counted from the bottom of its
+ // framebuffer, which are the rows of this target counted from the top.
+ fn window(uv:vec2f)->vec2f{
+ let half=params.xy*.5;
+ let clip=vec2f(uv.x*2.-1.,-(uv.y*2.-1.));
+ return vec2f(viewportProduct(clip.x,half.x),viewportProduct(clip.y,half.y))+half;
+ }
+ // projectM caps the truncated count, so a value below the cap's next whole number keeps its
+ // fractional divert and spreads the capped rows over that many cells.
+ fn motionCount(v:f32,cap:f32)->f32{
+ let n=max(v,0.);
+ return select(n,cap,floor(n)>cap);
+ }
  @vertex fn vertex(@builtin(vertex_index) id:u32,@builtin(instance_index) grid:u32)->Edge{
  let k=${start}u;
- let counts=clamp(vec2f(data[k],data[k+1u]),vec2f(0.),vec2f(64,48));
+ let counts=vec2f(motionCount(data[k],64.),motionCount(data[k+1u],48.));
  let index=vec2f(f32(grid%64u),f32(grid/64u));
  let pos=(index+.25)/(counts-.75)+vec2f(data[k+2u],-data[k+3u]);
  let color=vec4f(data[k+5u],data[k+6u],data[k+7u],data[k+8u]);
@@ -652,20 +757,17 @@ export function motionStage(start: number): Stage {
  var delta=dist;
  if(len<=minimum){if(len>1e-8){delta*=minimum/len;}else{delta=vec2f(minimum);}}
  let corners=array<vec2f,6>(vec2f(0,-1),vec2f(1,-1),vec2f(0,1),vec2f(1,-1),vec2f(1,1),vec2f(0,1));
- // A smooth native line covers two neighboring samples on the minor screen axis.
- // Its end planes stay perpendicular to the major axis, including for short trails.
- let line=delta*params.xy;
- let minor=select(vec2f(1,0),vec2f(0,1),abs(line.x)>=abs(line.y));
+ // The quad reaches a pixel either side and 1/128 of a pixel past each end, beyond the
+ // 1/512 an end can move when it snaps.
+ let line=delta*params.xy;let ends=vec4f(window(pos),window(pos+delta));
+ let xMajor=snappedXMajor(ends.xy,ends.zw);
+ let minor=select(vec2f(1,0),vec2f(0,1),xMajor);
+ let major=select(vec2f(0,sign(line.y)),vec2f(sign(line.x),0),xMajor);
  let corner=corners[id];
- let uv=pos+corner.x*delta+minor*corner.y/params.xy;
- return Edge(vec4f(uv*2.-1.,0,1),vec4f(pos*params.xy,(pos+delta)*params.xy),color);}
+ let uv=pos+corner.x*delta+(major*(corner.x-.5)/64.+minor*corner.y)/params.xy;
+ return Edge(vec4f(uv*2.-1.,0,1),ends,color);}
  @fragment fn fragment(v:Edge)->@location(0) vec4f{
- let start=v.endpoints.xy;
- let line=v.endpoints.zw-start;
- let pixel=vec2f(v.pos.x,params.y-v.pos.y)-start;
- var offset:f32;
- if(abs(line.x)>=abs(line.y)){offset=pixel.y-pixel.x*line.y/line.x;}
- else{offset=pixel.x-pixel.y*line.x/line.y;}
- return vec4f(v.color.rgb,v.color.a*max(0.,1.-abs(offset)));}`,
+ let e=v.endpoints;
+ return vec4f(v.color.rgb,v.color.a*smoothLineCoverage(e.x,e.y,e.z,e.w,v.pos.x,v.pos.y));}`,
   };
 }

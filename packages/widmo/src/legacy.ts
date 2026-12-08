@@ -1,10 +1,11 @@
-import { fillHueCorners } from "./hue-shader";
+import { fillCompositePolar, fillHueCorners } from "./hue-shader";
 import { createAnalysis, fillFixture } from "@widmo/audio";
 import type { FrameInput, Stage } from "@widmo/webgpu";
 import { legacyGeometry } from "./legacy-geometry";
 import {
   imageStage,
   flipRows,
+  flippedRows,
   warpVertexStride,
   warpVertexStart,
   motionStage,
@@ -14,14 +15,16 @@ import {
   blurRanges,
   blurStages,
   borderStage,
+  darkenCenterStage,
   borderStart,
   borderNames,
   presentComposite,
 } from "./legacy-gpu";
 import { legacyPreset } from "./legacy-preset";
 import { allocatedBlurLevel, translatePresetStage } from "./milk-shader";
-import { classicDisplay } from "./classic-display";
+import { classicDisplay, fillDisplayShades } from "./classic-display";
 import { registers } from "./eel";
+import { atan2f } from "./float32";
 
 // projectM divides the warp row index in float before mapping it to [-1, 1].
 const warpRowPositions = Float32Array.from(
@@ -65,6 +68,7 @@ export function programmableMilk(
     v.bdarkencenter ||
     /\b(?:[oi]b_\w+|darken_center)\s*=/i.test(preset.text("per_frame"))
   );
+  const hasCenter = !!(v.bdarkencenter || /\bdarken_center\s*=/i.test(preset.text("per_frame")));
   const geometry = legacyGeometry(preset),
     warpShader = translatePresetStage(warp, "warp"),
     compShader = translatePresetStage(comp, "comp"),
@@ -117,7 +121,9 @@ export function programmableMilk(
   const frameFloats = randomOffset + (usesRandom ? 8 : 0) + Number(wrapOffset !== undefined);
   const hueOffset =
     compShader && /\bm_hue_shader\b/.test(compShader.body) ? frameFloats : undefined;
-  const frameSize = frameFloats + (hueOffset === undefined ? 0 : 12);
+  // The classic display reads VideoEcho's four corner shades where a composite shader reads its hue.
+  const shadeOffset = compShader ? undefined : frameFloats;
+  const frameSize = frameFloats + (hueOffset === undefined && shadeOffset === undefined ? 0 : 12);
   const bandsOffset = /\bm_(?:bass|mid|treb)(?:_att)?\b/.test(
     (warpShader?.body ?? "") + (compShader?.body ?? ""),
   )
@@ -128,8 +134,14 @@ export function programmableMilk(
     ? storageSize
     : undefined;
   const radiusOffset = storageSize + Number(frameOffset !== undefined);
-  const warpRadii = /\bm_rad\b/.test(warpShader?.body ?? "")
-    ? new Float32Array(33 * 25)
+  // Each warp vertex's radius, then its angle, as projectM passes them to the warp shader.
+  const warpRadii = /\bm_(?:rad|ang)\b/.test(warpShader?.body ?? "")
+    ? new Float32Array(2 * 33 * 25)
+    : undefined;
+  // Each composite grid point's radius, then its angle, as projectM passes them to the composite.
+  const compositeOffset = radiusOffset + (warpRadii?.length ?? 0);
+  const compositeRadii = /\bm_(?:rad|ang)\b/.test(compShader?.body ?? "")
+    ? new Float32Array(2 * 31 * 23)
     : undefined;
   const stages: Stage[] = [
     ...(hasMotion ? [motionStage(geometry.floats)] : []),
@@ -153,6 +165,9 @@ export function programmableMilk(
     ...(hasMotion ? [motionMapStage] : []),
     ...(blur ? blurStages(v.b1ed ?? 0.25, ranges) : []),
     ...geometry.stages,
+    ...(hasCenter
+      ? [flipRows("current", flippedRows), darkenCenterStage, flipRows(flippedRows, "history")]
+      : []),
     ...(hasBorders ? [borderStage] : []),
     compShader
       ? imageStage(
@@ -169,28 +184,29 @@ export function programmableMilk(
           bandsOffset,
           compVector,
           frameOffset,
-          undefined,
+          compositeRadii ? compositeOffset : undefined,
           halfTexelOffset,
         )
-      : classicDisplay(v),
+      : classicDisplay(v, frameFloats),
     ...(compShader ? [presentComposite] : []),
   ];
   const frame = preset.equations("per_frame"),
     pixel = preset.equations("per_pixel", 33 * 25),
     init = preset.equations("per_frame_init");
+  // projectM's preset state is float32, defaults included; loading widens it into EEL doubles.
   const initial = {
     wrap: Number((v.btexwrap ?? 1) !== 0),
     mv_x: v.nmotionvectorsx ?? 12,
     mv_y: v.nmotionvectorsy ?? 9,
     mv_dx: v.mv_dx ?? 0,
     mv_dy: v.mv_dy ?? 0,
-    mv_l: v.mv_l ?? 0.9,
+    mv_l: Math.fround(v.mv_l ?? 0.9),
     mv_r: v.mv_r ?? 1,
     mv_g: v.mv_g ?? 1,
     mv_b: v.mv_b ?? 1,
     mv_a: motionAlpha,
-    ob_size: v.ob_size ?? 0.01,
-    ib_size: v.ib_size ?? 0.01,
+    ob_size: Math.fround(v.ob_size ?? 0.01),
+    ib_size: Math.fround(v.ib_size ?? 0.01),
     ob_r: v.ob_r ?? 0,
     ob_g: v.ob_g ?? 0,
     ob_b: v.ob_b ?? 0,
@@ -210,7 +226,7 @@ export function programmableMilk(
     echo_zoom: Math.fround(v.fvideoechozoom ?? 2),
     // projectM reloads the EEL register from nWaveMode; the waveform draw uses preset state.
     wave_mode: Math.trunc(v.nwavemode ?? 0),
-    wave_a: v.fwavealpha ?? 0.8,
+    wave_a: Math.fround(v.fwavealpha ?? 0.8),
     wave_r: v.wave_r ?? 1,
     wave_g: v.wave_g ?? 1,
     wave_b: v.wave_b ?? 1,
@@ -228,7 +244,7 @@ export function programmableMilk(
     cy: v.cy ?? 0.5,
     sx: v.sx ?? 1,
     sy: v.sy ?? 1,
-    decay: v.fdecay ?? 0.98,
+    decay: Math.fround(v.fdecay ?? 0.98),
   };
   const f = registers(),
     p = registers(),
@@ -258,7 +274,7 @@ export function programmableMilk(
   };
   reset();
   const input: FrameInput = {
-    storageFloats: radiusOffset + (warpRadii?.length ?? 0),
+    storageFloats: compositeOffset + (compositeRadii?.length ?? 0),
     uniformFloats: 4,
     reset,
     fill(tick, w, h, u, out) {
@@ -343,7 +359,8 @@ export function programmableMilk(
       out[32] = Number(!blurResized);
       if (warpRadii) {
         if (w !== lastWidth || h !== lastHeight) {
-          // projectM stores hypotf of the float32 aspect-scaled clip coordinates per vertex.
+          // projectM stores hypotf and macOS atan2f of the float32 aspect-scaled clip coordinates per
+          // vertex, with a zero angle at the centre.
           const aspectX = Math.fround(ax);
           const aspectY = Math.fround(ay);
           for (let j = 0; j < warpRowPositions.length; j++) {
@@ -351,10 +368,15 @@ export function programmableMilk(
             for (let i = 0; i <= 32; i++) {
               const x = Math.fround((i / 16 - 1) * aspectX);
               warpRadii[j * 33 + i] = Math.hypot(x, y);
+              warpRadii[33 * 25 + j * 33 + i] = i === 16 && j === 12 ? 0 : atan2f(y, x);
             }
           }
         }
         out.set(warpRadii, radiusOffset);
+      }
+      if (compositeRadii) {
+        if (w !== lastWidth || h !== lastHeight) fillCompositePolar(ax, ay, compositeRadii);
+        out.set(compositeRadii, compositeOffset);
       }
       lastWidth = w;
       lastHeight = h;
@@ -362,6 +384,7 @@ export function programmableMilk(
       u[1] = h;
       u[2] = time;
       if (hueOffset !== undefined) fillHueCorners(time, out, hueOffset);
+      if (shadeOffset !== undefined) fillDisplayShades(time, out, shadeOffset);
       u[3] = f.decay! < 0.9999 ? Math.min(f.decay!, 0.9375) : f.decay!;
       const f32 = Math.fround;
 
@@ -395,7 +418,7 @@ export function programmableMilk(
             meshY = f32(y * meshAspectY),
             radius = f32(Math.hypot(meshX, meshY));
           p.rad = radius;
-          p.ang = f32(Math.atan2(meshY, meshX));
+          p.ang = atan2f(meshY, meshX);
           p.zoom = f.zoom!;
           p.zoomexp = f.zoomexp!;
           p.warp = f.warp!;

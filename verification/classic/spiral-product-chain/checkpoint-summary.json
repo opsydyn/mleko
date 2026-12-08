@@ -1,0 +1,30 @@
+{
+  "outcomes": {
+    "matched": 531,
+    "diverged": 10,
+    "import-error": 11
+  },
+  "cohortOutcomes": {
+    "matched": 138,
+    "diverged": 6
+  },
+  "passingCheckpointsGained": 2,
+  "passingCheckpointsLost": 0,
+  "firstFailingCheckpoint": {
+    "120": 1,
+    "90": 4,
+    "60": 5
+  },
+  "singleFailingCheckpoint": {
+    "1": [],
+    "30": [],
+    "60": [],
+    "90": [],
+    "120": ["Milkdrop-Original/Flexi - infused with the spiral.milk"]
+  },
+  "remainingImportDiagnostics": {
+    "per_frame: Error: Unexpected equation token yspeed": 1,
+    "per_pixel: Error: Expected ) in rot=rot*atan2(-rad,sin(ang*20-ang*20*ang*10*atan2(above(bass,bass_Att),above(Tre": 1,
+    "per_frame: Error: Unexpected equation token beat": 9
+  }
+}

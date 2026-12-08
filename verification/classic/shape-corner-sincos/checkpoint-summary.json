@@ -1,0 +1,30 @@
+{
+  "outcomes": {
+    "matched": 529,
+    "diverged": 12,
+    "import-error": 11
+  },
+  "cohortOutcomes": {
+    "matched": 249,
+    "diverged": 7
+  },
+  "passingCheckpointsGained": 0,
+  "passingCheckpointsLost": 0,
+  "firstFailingCheckpoint": {
+    "30": 3,
+    "90": 4,
+    "60": 5
+  },
+  "singleFailingCheckpoint": {
+    "1": [],
+    "30": [],
+    "60": [],
+    "90": [],
+    "120": []
+  },
+  "remainingImportDiagnostics": {
+    "per_frame: Error: Unexpected equation token yspeed": 1,
+    "per_pixel: Error: Expected ) in rot=rot*atan2(-rad,sin(ang*20-ang*20*ang*10*atan2(above(bass,bass_Att),above(Tre": 1,
+    "per_frame: Error: Unexpected equation token beat": 9
+  }
+}

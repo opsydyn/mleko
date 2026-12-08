@@ -1,0 +1,34 @@
+MILKDROP_PRESET_VERSION=201
+PSVERSION=2
+PSVERSION_WARP=2
+PSVERSION_COMP=2
+[preset00]
+fDecay=1
+fWarpScale=1
+nWaveMode=0
+bWaveThick=1
+fWaveAlpha=1
+fWaveScale=1
+wave_r=0.6
+wave_g=0.8
+wave_b=0.3
+ob_a=0
+ib_a=0
+mv_a=0
+warp=0
+zoom=1
+per_frame_1=wave_a=below(frame,8);
+warp_1=`shader_body {
+warp_2=`float2 scale = float2(1280,1024)*texsize.zw;
+warp_3=`float d = 0.01;
+warp_4=`float dx = (GetBlur2(uv+float2(d,0)) - GetBlur2(uv-float2(d,0))).y*scale.x;
+warp_5=`float dy = (GetBlur2(uv+float2(0,d)) - GetBlur2(uv-float2(0,d))).y*scale.y;
+warp_6=`float2 my_uv = uv - float2(dx,dy)*0.03;
+warp_7=`ret = tex2D(sampler_fw_main, my_uv).xyz;
+warp_8=`ret.y += (ret.y - GetBlur3(my_uv).y)*0.1 + 0.03;
+warp_9=`ret.x += (ret.x - GetBlur1(uv).x)*0.1 - 0.002;
+warp_10=`ret.z *= 0.98;
+warp_11=`}
+comp_1=`shader_body {
+comp_2=`ret=tex2D(sampler_pw_main,uv-0.5*texsize.zw).xyz;
+comp_3=`}

@@ -1,0 +1,87 @@
+{
+  "reference": "projectM 4.1.3, Apple M4 Pro, 640 x 400",
+  "fixture": "warp-angle",
+  "variants": {
+    "macOS atan2f": {
+      "1": {
+        "moved": 0,
+        "overThreeLevels": 0,
+        "meanRgbError": 0
+      },
+      "30": {
+        "moved": 0,
+        "overThreeLevels": 0,
+        "meanRgbError": 0
+      },
+      "60": {
+        "moved": 0,
+        "overThreeLevels": 0,
+        "meanRgbError": 0
+      },
+      "90": {
+        "moved": 0,
+        "overThreeLevels": 0,
+        "meanRgbError": 0
+      },
+      "120": {
+        "moved": 0,
+        "overThreeLevels": 0,
+        "meanRgbError": 0
+      }
+    },
+    "nearest float32 angle": {
+      "1": {
+        "moved": 719,
+        "overThreeLevels": 8,
+        "meanRgbError": 0.0016
+      },
+      "30": {
+        "moved": 810,
+        "overThreeLevels": 24,
+        "meanRgbError": 0.00305
+      },
+      "60": {
+        "moved": 895,
+        "overThreeLevels": 8,
+        "meanRgbError": 0.00183
+      },
+      "90": {
+        "moved": 858,
+        "overThreeLevels": 12,
+        "meanRgbError": 0.00213
+      },
+      "120": {
+        "moved": 910,
+        "overThreeLevels": 4,
+        "meanRgbError": 0.00155
+      }
+    },
+    "GPU atan2 in the warp shader": {
+      "1": {
+        "moved": 5486,
+        "overThreeLevels": 124,
+        "meanRgbError": 0.01738
+      },
+      "30": {
+        "moved": 5681,
+        "overThreeLevels": 104,
+        "meanRgbError": 0.01601
+      },
+      "60": {
+        "moved": 5345,
+        "overThreeLevels": 76,
+        "meanRgbError": 0.01326
+      },
+      "90": {
+        "moved": 5534,
+        "overThreeLevels": 120,
+        "meanRgbError": 0.01715
+      },
+      "120": {
+        "moved": 5628,
+        "overThreeLevels": 132,
+        "meanRgbError": 0.01822
+      }
+    }
+  }
+}

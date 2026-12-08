@@ -1,0 +1,28 @@
+{
+ "fixture": "verification/fixtures/classic-line-row-ties.milk",
+ "reference": "projectM 4.1.3, Apple M4 Pro, 640x400",
+ "description": "A classic circle waveform drawn as a thin line over a feedback image that fades by 0.02 a frame. Counts are pixels whose RGB bytes differ from projectM's, over 120 consecutive frames and at the five checkpoints.",
+ "before": {
+  "differingFrames": 71,
+  "firstDifferingFrame": 50,
+  "differingPixels": 334,
+  "checkpoints": {
+   "1": 0,
+   "30": 0,
+   "60": 3,
+   "90": 7,
+   "120": 6
+  }
+ },
+ "after": {
+  "differingFrames": 0,
+  "differingPixels": 0,
+  "checkpoints": {
+   "1": 0,
+   "30": 0,
+   "60": 0,
+   "90": 0,
+   "120": 0
+  }
+ }
+}

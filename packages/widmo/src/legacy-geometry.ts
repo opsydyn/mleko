@@ -4,12 +4,14 @@ import {
   texturedShapeStage,
   geometryStage,
   flipRows,
+  flippedRows,
   borderStart,
   borderNames,
   outlineStage,
 } from "./legacy-gpu";
 import type { LegacyPreset } from "./legacy-preset";
 import { registers, type Registers } from "./eel";
+import { fma32, sincosf } from "./float32";
 type Draw = (frame: Registers, signal: Signals, w: number, h: number, out: Float32Array) => void;
 const colorPeriod = Math.fround(256 / 255);
 const color = (n: number) =>
@@ -58,7 +60,7 @@ export function legacyGeometry(preset: LegacyPreset) {
       {
         x: 0.5,
         y: 0.5,
-        rad: 0.1,
+        rad: Math.fround(0.1),
         ang: 0,
         tex_ang: 0,
         tex_zoom: 1,
@@ -109,6 +111,8 @@ export function legacyGeometry(preset: LegacyPreset) {
       (instances > 1 &&
         (!!v.border_a || frame.writes.has("border_a") || init.writes.has("border_a")));
     const texture = v.textured || interleave ? reserve(instances) : undefined;
+    // projectM computes each textured corner's coordinate on the CPU in float32.
+    const corners = texture !== undefined ? reserve(Math.ceil((capacity * instances) / 3)) : 0;
     if (interleave && texture !== undefined) {
       // Each instance's fill precedes its outline and the next instance's fill.
       // The same stages and pipelines serve every occurrence in the scene.
@@ -135,7 +139,7 @@ export function legacyGeometry(preset: LegacyPreset) {
       for (const additive of dynamicBlend ? [false, true] : [!!v.additive]) {
         for (const textured of dynamicTexture ? [false, true] : [!!v.textured]) {
           const stage = textured
-            ? texturedShapeStage(fill, texture, capacity, 1, additive, dynamicSides)
+            ? texturedShapeStage(fill, texture, capacity, 1, additive, dynamicSides, corners)
             : geometryStage(fill, capacity * 3, "triangle-list", additive);
           addRange(stage, 3, additive, textured);
         }
@@ -145,7 +149,7 @@ export function legacyGeometry(preset: LegacyPreset) {
     } else {
       stages.push(
         texture !== undefined
-          ? texturedShapeStage(fill, texture, sides, instances, !!v.additive)
+          ? texturedShapeStage(fill, texture, sides, instances, !!v.additive, false, corners)
           : geometryStage(fill, sides * instances * 3, "triangle-list", !!v.additive),
         outlineStage(line, sides * instances, !!v.additive, !!v.thickoutline),
       );
@@ -167,16 +171,25 @@ export function legacyGeometry(preset: LegacyPreset) {
           if (textured) blurSamplerBound = false;
           out[texture + i * 6] = s.tex_ang!;
           out[texture + i * 6 + 1] = s.tex_zoom!;
+          const f32 = Math.fround,
+            pi = f32(Math.PI),
+            zoom = f32(s.tex_zoom!),
+            turn = f32(s.tex_ang!),
+            aspectY = f32(w > h ? h / w : 1);
+          for (let j = 0; j < count; j++) {
+            const angle = f32(f32(f32(f32(f32(j / count) * pi) * 2) + turn) + f32(pi * 0.25));
+            const [sine, cosine] = sincosf(angle);
+            const k = corners + (i * capacity + j) * 2;
+            out[k] = fma32(f32(f32(0.5 * cosine) / zoom), aspectY, 0.5);
+            out[k + 1] = f32(1 - f32(0.5 - f32(f32(0.5 * sine) / zoom)));
+          }
           if (interleave) {
             out[texture + i * 6 + 2] = count;
             out[texture + i * 6 + 3] = Math.trunc(s.additive ?? 0);
             out[texture + i * 6 + 4] = Math.trunc(s.textured ?? 0);
           }
         }
-        const cx = 2 * s.x! - 1,
-          cy = 2 * s.y! - 1,
-          r = s.rad!,
-          aspect = Math.min(1, h / w);
+        const r = s.rad!;
         const write = (index: number, x: number, y: number, edge: boolean, outline: boolean) => {
           out[index] = x;
           out[index + 1] = y;
@@ -187,13 +200,23 @@ export function legacyGeometry(preset: LegacyPreset) {
           }
           return index + 6;
         };
-        let x = cx + r * Math.cos(s.ang! + Math.PI / 4) * aspect,
-          y = cy - r * Math.sin(s.ang! + Math.PI / 4);
+        // projectM computes each corner in float32 and repeats the first to close the fan.
+        const f32 = Math.fround,
+          pi = f32(Math.PI),
+          x0 = f32(2 * s.x! - 1),
+          y0 = f32(s.y! * -2 + 1),
+          radius = f32(r),
+          turn = f32(s.ang!),
+          aspectY = f32(w > h ? h / w : 1);
+        const corner = (j: number) => {
+          const angle = f32(f32(f32(f32(f32(j / count) * pi) * 2) + turn) + f32(pi * 0.25));
+          const [sine, cosine] = sincosf(angle);
+          return [fma32(f32(radius * cosine), aspectY, x0), -fma32(radius, sine, y0)] as const;
+        };
+        let [x, y] = corner(0);
         for (let j = 1; j <= count; j++) {
-          const theta = s.ang! + Math.PI / 4 + (2 * Math.PI * j) / count,
-            xx = cx + r * Math.cos(theta) * aspect,
-            yy = cy - r * Math.sin(theta);
-          a = write(a, cx, cy, false, false);
+          const [xx, yy] = j === count ? corner(0) : corner(j);
+          a = write(a, -0 + x0, -y0, false, false);
           a = write(a, x, y, true, false);
           a = write(a, xx, yy, true, false);
           b = write(b, x, y, false, true);
@@ -299,11 +322,21 @@ export function legacyGeometry(preset: LegacyPreset) {
   }
   return {
     stages: stages.flatMap((stage, i) => {
-      if (stage.target !== "target:custom-lines") return [stage];
+      if (stage.target !== flippedRows) return [stage];
+      // An interleaved shape's fill copies the rows only for the occurrences that draw.
+      const range = stage.vertexRange,
+        occurrence = stages.slice(0, i).filter((s) => s === stage).length;
+      const copy = (read: Stage["read"], target: Stage["target"]): Stage =>
+        range
+          ? {
+              ...flipRows(read, target),
+              vertexRange: { stride: 0, count: (data) => (range.count(data, occurrence) ? 3 : 0) },
+            }
+          : flipRows(read, target);
       const passes: Stage[] = [];
-      if (stages[i - 1]?.target !== stage.target) passes.push(flipRows("current", stage.target));
+      if (stages[i - 1]?.target !== stage.target) passes.push(copy("current", stage.target));
       passes.push(stage);
-      if (stages[i + 1]?.target !== stage.target) passes.push(flipRows(stage.target, "history"));
+      if (stages[i + 1]?.target !== stage.target) passes.push(copy(stage.target, "history"));
       return passes;
     }),
     floats,

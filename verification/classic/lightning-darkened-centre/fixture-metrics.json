@@ -1,0 +1,45 @@
+{
+  "fixture": "verification/fixtures/darkened-centre-fan.milk",
+  "reference": "projectM 4.1.3, Apple M4 Pro, 640x400",
+  "frames": 120,
+  "description": "A flat colour that changes every frame, written by the warp from q1..q3, with bDarkenCenter=1 and a composite that shows the history. Counts are pixels whose RGB bytes differ from projectM's.",
+  "before": {
+    "framesDiffering": 21,
+    "pixelsDiffering": 279,
+    "overThreeLevels": 0,
+    "firstDifferingFrame": 5,
+    "checkpoints": {
+      "1": 0,
+      "30": 10,
+      "60": 0,
+      "90": 0,
+      "120": 0
+    }
+  },
+  "after": {
+    "framesDiffering": 0,
+    "pixelsDiffering": 0,
+    "overThreeLevels": 0,
+    "firstDifferingFrame": null,
+    "checkpoints": {
+      "1": 0,
+      "30": 0,
+      "60": 0,
+      "90": 0,
+      "120": 0
+    }
+  },
+  "fanOnWidmoRows": {
+    "framesDiffering": 4,
+    "pixelsDiffering": 56,
+    "overThreeLevels": 0,
+    "firstDifferingFrame": 21,
+    "checkpoints": {
+      "1": 0,
+      "30": 0,
+      "60": 0,
+      "90": 0,
+      "120": 0
+    }
+  }
+}

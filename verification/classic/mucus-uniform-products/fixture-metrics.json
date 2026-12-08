@@ -1,0 +1,32 @@
+{
+  "fixture": "verification/fixtures/uniform-product-order.milk",
+  "reference": "projectM 4.1.3, Apple M4 Pro, 640x400",
+  "frames": 120,
+  "description": "martin - mucus cervix's per-frame equations and waves with a warp that displaces the coordinate by float2(h1,h2)*texsize.zw*(8+6*q11) and writes the low bits of the displaced coordinate. Counts are pixels whose RGB bytes differ from projectM's.",
+  "before": {
+    "framesDiffering": 110,
+    "pixelsDiffering": 1305276,
+    "overThreeLevels": 1294272,
+    "firstDifferingFrame": 11,
+    "checkpoints": {
+      "1": 0,
+      "30": 12028,
+      "60": 13181,
+      "90": 10014,
+      "120": 7354
+    }
+  },
+  "after": {
+    "framesDiffering": 7,
+    "pixelsDiffering": 7,
+    "overThreeLevels": 0,
+    "firstDifferingFrame": 74,
+    "checkpoints": {
+      "1": 0,
+      "30": 0,
+      "60": 0,
+      "90": 1,
+      "120": 1
+    }
+  }
+}

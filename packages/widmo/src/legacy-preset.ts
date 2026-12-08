@@ -67,13 +67,14 @@ export function legacyPreset(source: string) {
     if (Object.hasOwn(values, key)) continue;
     try {
       const token = value.split("//")[0]!.trim();
-      // GetFloat returns the field default when std::stof cannot read a sign alone.
+      // projectM reads each field with std::stof and holds it as a float. GetFloat returns the
+      // field default when std::stof cannot read a sign alone.
       const number = key === "rot" && /^[+-]$/.test(token) ? 0 : literal(token);
       if (key === "binvert" || key === "bdarken" || key === "bbrighten" || key === "bsolarize") {
         // projectM reads this boolean with std::stoi and defaults to false on overflow.
         const integer = Number.parseInt(token, 10);
         values[key] = Number(integer > 0 && integer <= 2147483647);
-      } else values[key] = number;
+      } else values[key] = Math.fround(number);
     } catch {
       throw new Error("Unsupported " + key + " at line " + (i + 1));
     }

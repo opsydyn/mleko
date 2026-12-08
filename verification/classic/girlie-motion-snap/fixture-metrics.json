@@ -1,0 +1,28 @@
+{
+ "fixture": "verification/fixtures/motion-vector-snap.milk",
+ "reference": "projectM 4.1.3, Apple M4 Pro, 640x400",
+ "description": "White motion vectors at full alpha over black, on a 31.999994 by 24 grid, drawn over a fixed per-pixel motion. The image is kept from frame 2 on, so each frame adds the vectors it draws. Counts are pixels whose RGB bytes differ from projectM's.",
+ "before": {
+  "differingFrames": 118,
+  "differingPixels": 272772,
+  "checkpoints": {
+   "1": 0,
+   "30": 2338,
+   "60": 2510,
+   "90": 2620,
+   "120": 2559
+  }
+ },
+ "after": {
+  "differingFrames": 118,
+  "differingPixels": 25060,
+  "checkpoints": {
+   "1": 0,
+   "30": 159,
+   "60": 262,
+   "90": 306,
+   "120": 214
+  }
+ },
+ "regression": "The comparison allows at most 400 differing pixels at each checkpoint."
+}

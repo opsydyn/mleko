@@ -1,0 +1,289 @@
+{
+ "reference": "projectM 4.1.3 (projectm-sys 1.2.2) on an Apple M4 Pro under macOS, 640x400",
+ "original": "Milkdrop-Original/fed - slowfast 1.1.milk",
+ "frame50": {
+  "difference": "Frame 50 differed from projectM at 6 pixels in columns 303 and 304 of rows 143 to 145, where the classic waveform line crosses. Frames 1 to 49 matched byte for byte.",
+  "lineOnly": "A copy that draws only the classic waveform line on a black image differed at 2 pixels of frame 50: Widmo lit (304, 145) and projectM lit (304, 144). The segment runs from (304.35813, 145.02929) to (305.09059, 144.87303) in window coordinates counted from the top, and passes the centre of column 304 at y 145.000, on the boundary between rows 144 and 145."
+ },
+ "lineCopy": {
+  "description": "The line-only copy over 120 consecutive frames. Each differing pixel is one of a pair in one column, on either side of a row boundary: Widmo lit one row and projectM the other. Widmo lit the lower row at frames 50, 60, 77 and 117 and the upper row at the others. 'boundary' is the window y, from the top, at which the nearest segment passes that column's centre, rounded to the 1/256-pixel grid.",
+  "largestDistanceFromBoundaryIn256ths": 0.464,
+  "before": {
+   "differingFrames": 15,
+   "differingPixels": 48
+  },
+  "after": {
+   "differingFrames": 0,
+   "differingPixels": 0
+  },
+  "frames": [
+   {
+    "frame": 50,
+    "pixels": 2,
+    "columns": [
+     304
+    ],
+    "boundary": [
+     145
+    ],
+    "widmoRow": [
+     145
+    ],
+    "projectMRow": [
+     144
+    ]
+   },
+   {
+    "frame": 60,
+    "pixels": 2,
+    "columns": [
+     280
+    ],
+    "boundary": [
+     269
+    ],
+    "widmoRow": [
+     269
+    ],
+    "projectMRow": [
+     268
+    ]
+   },
+   {
+    "frame": 77,
+    "pixels": 2,
+    "columns": [
+     381
+    ],
+    "boundary": [
+     328
+    ],
+    "widmoRow": [
+     328
+    ],
+    "projectMRow": [
+     327
+    ]
+   },
+   {
+    "frame": 80,
+    "pixels": 4,
+    "columns": [
+     319,
+     320
+    ],
+    "boundary": [
+     100
+    ],
+    "widmoRow": [
+     99
+    ],
+    "projectMRow": [
+     100
+    ]
+   },
+   {
+    "frame": 84,
+    "pixels": 4,
+    "columns": [
+     319,
+     320
+    ],
+    "boundary": [
+     300
+    ],
+    "widmoRow": [
+     299
+    ],
+    "projectMRow": [
+     300
+    ]
+   },
+   {
+    "frame": 87,
+    "pixels": 2,
+    "columns": [
+     320
+    ],
+    "boundary": [
+     300
+    ],
+    "widmoRow": [
+     299
+    ],
+    "projectMRow": [
+     300
+    ]
+   },
+   {
+    "frame": 92,
+    "pixels": 2,
+    "columns": [
+     319
+    ],
+    "boundary": [
+     300
+    ],
+    "widmoRow": [
+     299
+    ],
+    "projectMRow": [
+     300
+    ]
+   },
+   {
+    "frame": 95,
+    "pixels": 4,
+    "columns": [
+     319,
+     320
+    ],
+    "boundary": [
+     300
+    ],
+    "widmoRow": [
+     299
+    ],
+    "projectMRow": [
+     300
+    ]
+   },
+   {
+    "frame": 100,
+    "pixels": 4,
+    "columns": [
+     319,
+     320
+    ],
+    "boundary": [
+     100
+    ],
+    "widmoRow": [
+     99
+    ],
+    "projectMRow": [
+     100
+    ]
+   },
+   {
+    "frame": 103,
+    "pixels": 4,
+    "columns": [
+     319,
+     320
+    ],
+    "boundary": [
+     300
+    ],
+    "widmoRow": [
+     299
+    ],
+    "projectMRow": [
+     300
+    ]
+   },
+   {
+    "frame": 108,
+    "pixels": 4,
+    "columns": [
+     319,
+     320
+    ],
+    "boundary": [
+     100
+    ],
+    "widmoRow": [
+     99
+    ],
+    "projectMRow": [
+     100
+    ]
+   },
+   {
+    "frame": 111,
+    "pixels": 6,
+    "columns": [
+     319,
+     320
+    ],
+    "boundary": [
+     100,
+     300
+    ],
+    "widmoRow": [
+     99,
+     299
+    ],
+    "projectMRow": [
+     100,
+     300
+    ]
+   },
+   {
+    "frame": 116,
+    "pixels": 2,
+    "columns": [
+     320
+    ],
+    "boundary": [
+     100
+    ],
+    "widmoRow": [
+     99
+    ],
+    "projectMRow": [
+     100
+    ]
+   },
+   {
+    "frame": 117,
+    "pixels": 2,
+    "columns": [
+     367
+    ],
+    "boundary": [
+     112
+    ],
+    "widmoRow": [
+     112
+    ],
+    "projectMRow": [
+     111
+    ]
+   },
+   {
+    "frame": 119,
+    "pixels": 4,
+    "columns": [
+     319,
+     320
+    ],
+    "boundary": [
+     100
+    ],
+    "widmoRow": [
+     99
+    ],
+    "projectMRow": [
+     100
+    ]
+   }
+  ]
+ },
+ "cause": "projectM draws the waveform into a framebuffer whose rows run from the bottom. A line that passes a column's centre exactly on a row boundary lights the row the rasterizer's tie rule picks in that frame, which is the other row in Widmo's top-down frame.",
+ "consecutiveFrames": {
+  "description": "fed - slowfast 1.1 over 120 consecutive frames against projectM.",
+  "before": {
+   "passing": 120,
+   "byteIdentical": 49,
+   "identicalFrames": "1 to 49",
+   "differingPixels": 1041858
+  },
+  "after": {
+   "passing": 120,
+   "byteIdentical": 120,
+   "identicalFrames": "1 to 120",
+   "differingPixels": 0
+  }
+ }
+}

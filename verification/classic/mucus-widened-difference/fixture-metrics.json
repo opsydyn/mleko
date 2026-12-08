@@ -1,0 +1,20 @@
+{
+  "fixture": "verification/fixtures/widened-difference-sum.milk",
+  "reference": "projectM 4.1.3, Apple M4 Pro, 640x400",
+  "frames": 120,
+  "description": "martin - mucus cervix with its warp displacement and noise terms removed, and a composite that shows the history. Counts are pixels whose RGB bytes differ from projectM's over 120 consecutive frames.",
+  "before": {
+    "framesDiffering": 101,
+    "pixelsDiffering": 5271,
+    "overThreeLevels": 0,
+    "firstDifferingFrame": 15,
+    "checkpointsDiffering": [30, 60, 90]
+  },
+  "after": {
+    "framesDiffering": 6,
+    "pixelsDiffering": 7,
+    "overThreeLevels": 0,
+    "firstDifferingFrame": 15,
+    "checkpointsDiffering": []
+  }
+}
