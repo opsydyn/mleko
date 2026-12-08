@@ -275,8 +275,8 @@ The overlay over the whole rack. It draws every cable and the one being dragged.
   library accent. In forced colours, cables are drawn in the system's text colour.
 - **Reduced motion:** cables are drawn in their still sag shape and never animate.
 
-**Built (drawing only), in `cables.ts`.** Pointer dragging, `held` and forced colours are
-still to do. Where it differs from the plan above:
+**Built, in `cables.ts`: drawing, then dragging.** Forced colours are still to do. Where
+it differs from the plan above:
 
 - **Shape:** `cableLayer(svg, { reduced })` is a plain drawing object with `set`,
   `measure`, `frame` and `clear`. It is tested in happy-dom without a frame loop
@@ -302,6 +302,47 @@ still to do. Where it differs from the plan above:
 - **Mutations:** nine targeted mutations were all caught. They removed the boot drop,
   ordering, removal, reduced motion, shadow order, rack-relative measuring, the hairline
   floor, scaled width, and rope reuse.
+
+**Dragging, built second.** A drag is not new patch logic: it is a press where the cable is
+picked up and a press, or a cancel, where it is let go. `Cables` emits `CablesEvent`
+`Pressed { port }` and `Cancelled`, in the same words `Port` uses, and the caller runs both
+through `patchStep`.
+
+- **Gesture:** `dragStep` is pure and tested on its own.
+  - A press that travels under 6 px is a click, and is left to the port. This is what keeps
+    a port from being pressed twice.
+  - At 6 px, the cable is picked up. The rack then captures the pointer.
+  - Letting go over a port presses it. Letting go anywhere else, or losing the pointer,
+    cancels.
+  - The click the browser sends after a drag is swallowed.
+  - With a cable already held from a click, no drag starts: the next click is the port's.
+  - A second finger is ignored.
+- **The cable in hand:** the `held` prop gives its port and colour.
+  - It hangs from its port to the pointer, above every other cable.
+  - Its shadow falls further, because it is lifted.
+  - Its plug has the same lit back as a seated plug, and it hangs from the plug's boot.
+  - With no pointer over the rack, as from the keyboard, the plug hangs beside and below
+    its port.
+- **One cable, not two:**
+  - A cable lifted out of an input becomes the cable in hand.
+  - The cable in hand, put into a port, becomes that cable.
+  - Either way the rope is handed over, turned end for end when needed, so nothing jumps.
+  - Hanging the cable in hand from its boot is what keeps a lift still. Easing the rope's
+    length was tried as well, and was not needed.
+- **For `Rack`:** while a cable is held, the port it is held by must show its plug. `Port`
+  gets that from its `plugs` prop, and `Rack` must add the held cable's colour to it.
+- **Checked in Chrome**, wired to `patchStep` and `applyPatch`:
+  - a drag makes a cable, with exactly two presses;
+  - click-to-click works, also with exactly two presses;
+  - a cable lifted from an input and dropped on another input moves there;
+  - a cable dropped on bare panel is taken out;
+  - a cable dragged out and back to its own port is put down;
+  - a 3 px wobble stays a click;
+  - Enter and Escape from the keyboard hold and put down;
+  - no plug is left behind, and there were no errors.
+- **Mutations:** thirteen were made against dragging; all are caught. Two survived at first
+  and showed weak tests: the 6 px edge was not pinned, and the drop test ran no physics
+  step, so a rope that was not turned went unnoticed. Both tests now catch them.
 
 ## 4. `PatchList`
 

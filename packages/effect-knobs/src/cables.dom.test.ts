@@ -176,3 +176,128 @@ it("under reduced motion, hangs each cable still in its sag and never asks to mo
   const middle = sag.length / 2 - 1;
   expect(d).toContain(Math.round(sag[middle]! * 10) / 10);
 });
+
+// The cable in hand: one end in its port, the other in the user's fingers.
+const held = (svg: SVGSVGElement) => svg.querySelector<SVGGElement>('[data-cable="held"]');
+// Where the cable hangs lowest: the same point read from either end.
+const lowest = (group: SVGGElement) => {
+  const d = numbers(group.querySelector('[data-part="body"]')!.getAttribute("d")!);
+  const points = Array.from({ length: d.length / 2 }, (_, i) => [d[i * 2]!, d[i * 2 + 1]!]);
+  return points.reduce((low, point) => (point[1]! > low[1]! ? point : low));
+};
+const apart = (a: Array<number>, b: Array<number>) => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!);
+// How far the cable moved, point by point, over its first three quarters: the end that was
+// lifted moves, the rest of the cable should not jump.
+const jump = (before: string, after: string) => {
+  const [a, b] = [numbers(before), numbers(after)];
+  const pairs = Math.floor((a.length / 2) * 0.75);
+  return Math.max(
+    ...Array.from({ length: pairs }, (_, i) =>
+      apart([a[i * 2]!, a[i * 2 + 1]!], [b[i * 2]!, b[i * 2 + 1]!]),
+    ),
+  );
+};
+
+it("carries a loose cable from the held port to the pointer, with its plug in hand", () => {
+  const { root, svg } = rack();
+  port(root, "osc", 160, 90);
+  const layer = cableLayer(svg, { reduced: false });
+  layer.hold({ port: "osc", colour: "#c8442e" });
+  layer.point({ x: 300, y: 200 });
+  layer.measure();
+  layer.frame(16);
+  const d = numbers(held(svg)!.querySelector('[data-part="body"]')!.getAttribute("d")!);
+  expect(d.slice(0, 2)).toEqual([75, 55]);
+  expect(d.slice(-2)).toEqual([300, 200]);
+  const plug = held(svg)!.querySelector('[data-part="plug"]')!;
+  expect([plug.getAttribute("cx"), plug.getAttribute("cy")]).toEqual(["300", "200"]);
+  expect(plug.getAttribute("fill")).toBe("#c8442e");
+  // Its shadow falls with the others, beneath every cable.
+  expect(svg.querySelectorAll('[data-part="shadows"] > *')).toHaveLength(2);
+  layer.hold(undefined);
+  layer.frame(16);
+  expect(held(svg)).toBeNull();
+  expect(svg.querySelectorAll('[data-part="shadows"] > *')).toHaveLength(0);
+});
+
+it("lets the plug hang below its port when no pointer is over the rack, as from the keyboard", () => {
+  const { root, svg } = rack();
+  port(root, "osc", 160, 90);
+  const layer = cableLayer(svg, { reduced: false });
+  layer.hold({ port: "osc" });
+  layer.point(undefined);
+  layer.measure();
+  let moving = 1;
+  for (let frames = 0; frames < 120 && moving > 0.02; frames++) moving = layer.frame(1000 / 60);
+  expect(moving).toBeLessThanOrEqual(0.02);
+  const d = numbers(held(svg)!.querySelector('[data-part="body"]')!.getAttribute("d")!);
+  // Below the port, and a little to the side so the plug does not hide the panel under it.
+  expect(d.at(-1)!).toBeGreaterThan(55 + 30);
+  expect(d.at(-2)!).not.toBe(75);
+});
+
+it("lifts the very cable out of an input: it stays one cable, its shape unbroken", () => {
+  const { root, svg } = rack();
+  port(root, "osc", 160, 90);
+  port(root, "filter", 560, 300);
+  const layer = cableLayer(svg, { reduced: false });
+  layer.set([{ from: "osc", to: "filter", colour: "#c8442e" }]);
+  layer.measure();
+  layer.frame(16);
+  const cable = svg.querySelector<SVGGElement>('[data-cable="osc>filter"]')!;
+  const before = cable.querySelector('[data-part="body"]')!.getAttribute("d")!;
+  // The patch rules unpatch it and hold it by its output; the pointer is on the input.
+  layer.set([]);
+  layer.hold({ port: "osc", colour: "#c8442e" });
+  layer.point({ x: 475, y: 265 });
+  layer.frame(16);
+  expect(held(svg)).toBe(cable);
+  // Its plug is lifted a little way out of the jack; the loop does not shorten at once.
+  expect(jump(before, cable.querySelector('[data-part="body"]')!.getAttribute("d")!)).toBeLessThan(
+    3,
+  );
+});
+
+it("puts the cable in hand into its port as it hangs, whichever end was held", () => {
+  const { root, svg } = rack();
+  port(root, "osc", 160, 90);
+  port(root, "filter", 560, 300);
+  const layer = cableLayer(svg, { reduced: false });
+  // Held by the input this time, and swung hard just before it is let go over the output.
+  layer.hold({ port: "filter" });
+  layer.point({ x: 700, y: 60 });
+  layer.measure();
+  layer.frame(16);
+  layer.point({ x: 75, y: 55 });
+  layer.frame(16);
+  const hand = held(svg)!;
+  const before = lowest(hand);
+  layer.hold(undefined);
+  layer.set([{ from: "osc", to: "filter" }]);
+  layer.frame(1);
+  const cable = svg.querySelector<SVGGElement>('[data-cable="osc>filter"]')!;
+  expect(cable).toBe(hand);
+  // Drawn from the output now, so the rope was turned end for end, not cut afresh: a fresh
+  // one would hang still, not mid-swing as this one was let go.
+  const d = numbers(cable.querySelector('[data-part="body"]')!.getAttribute("d")!);
+  expect(d.slice(0, 2)).toEqual([75, 55]);
+  expect(d.slice(-2)).toEqual([475, 265]);
+  expect(apart(lowest(cable), before)).toBeLessThan(3);
+  // The rope's first point after the output's lead is beside it, not across the rack by the
+  // filter, where it would be had the rope not been turned.
+  expect(apart([d[2]!, d[3]!], [d[4]!, d[5]!])).toBeLessThan(60);
+  expect(cable.querySelector('[data-part="plug"]')).toBeNull();
+});
+
+it("under reduced motion, hangs the cable in hand still in its sag", () => {
+  const { root, svg } = rack();
+  port(root, "osc", 160, 90);
+  const layer = cableLayer(svg, { reduced: true });
+  layer.hold({ port: "osc" });
+  layer.point({ x: 300, y: 200 });
+  layer.measure();
+  expect(layer.frame(16)).toBe(0);
+  const sag = ropeSag(leadOf({ x: 75, y: 55 }, 30), leadOf({ x: 300, y: 200 }, 30));
+  const d = numbers(held(svg)!.querySelector('[data-part="body"]')!.getAttribute("d")!);
+  expect(d).toContain(Math.round(sag[sag.length / 2 - 1]! * 10) / 10);
+});
