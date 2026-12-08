@@ -312,6 +312,8 @@ function compileShader(source: string, stage: "warp" | "comp") {
   const literalProducts = new Map<string, LiteralProduct>();
   // Lanes of top-level locals whose value reads a texture, as `ret.xyz = tex2D(…)` makes them.
   const sampledLanes = new Map<string, Set<string>>();
+  // Top-level scalar locals whose last assignment was a compound sum or difference.
+  const accumulated = new Set<string>();
   const forget = (name: string) => {
     literalProducts.delete(name);
     const read = new RegExp("\\bm_" + name + "\\b");
@@ -341,6 +343,7 @@ function compileShader(source: string, stage: "warp" | "comp") {
         literalSums.delete(name);
         products.delete(name);
         sampledLanes.delete(name);
+        accumulated.delete(name);
         forget(name);
       }
       for (const restore of scope.restore) restore();
@@ -411,6 +414,7 @@ function compileShader(source: string, stage: "warp" | "comp") {
       literalSums.delete(name!);
       products.delete(name!);
       sampledLanes.delete(name!);
+      accumulated.delete(name!);
       forget(name!);
       unwrittenPairs.delete(name!);
       if (index < globalDeclarations.length && t === "float2" && !rest!.trim())
@@ -494,6 +498,10 @@ function compileShader(source: string, stage: "warp" | "comp") {
     if (Boolean(value.matrix) !== matrix || (matrix && op[1] !== "="))
       throw new Error("Incompatible matrix assignment");
     const heldLiteralSum = literalSums.delete(target);
+    const compoundSum = op[1] === "+=" || op[1] === "-=";
+    const heldAccumulation = accumulated.delete(target);
+    if (compoundSum && !mask && width === 1 && !integer && !matrix && !scopes.length)
+      accumulated.add(target);
     const lanes = mask ? [...mask] : [..."xyzw".slice(0, matrix ? 0 : width)];
     const held = sampledLanes.get(target) ?? new Set<string>();
     const heldSample = lanes.length > 0 && lanes.every((lane) => held.has(lane));
@@ -636,6 +644,23 @@ function compileShader(source: string, stage: "warp" | "comp") {
       !value.literalSum
     ) {
       output.push(prefix + " = " + observed(prefix, width) + " " + op[1][0] + " (" + rhs + ");");
+      continue;
+    }
+    // Metal reassociates a chain of compound sums, e.g. moving `conway -= centre` before the
+    // neighbours added to it. projectM keeps the source order, so the running sum is observed.
+    // A chain of products, as in ORB - Acid Lamp's noise octaves, is unmeasured and kept as written.
+    if (
+      heldAccumulation &&
+      compoundSum &&
+      value.operation !== "*" &&
+      !mask &&
+      width === 1 &&
+      !integer &&
+      !matrix &&
+      !scopes.length
+    ) {
+      const sign = op[1] === "-=" ? "-" : "+";
+      output.push(prefix + " = roundedScalar(" + prefix + ") " + sign + " (" + rhs + ");");
       continue;
     }
     if (width > 1 && !matrix && mask.length === 0 && op[1] === "=")

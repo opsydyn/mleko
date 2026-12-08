@@ -578,6 +578,27 @@ it.each([
   },
 );
 
+it("keeps the source order of a scalar accumulated by compound sums", () => {
+  // shifter - liquid circuitry sums eight neighbours with `conway += …` and subtracts the centre
+  // with `conway -= …`. Metal moved the subtraction to the front of the chain, and an empty cell
+  // at frame 22 stayed dark where projectM's sum, in source order, left 2^-25 above zero.
+  const lower = (body: string) => translateShader("shader_body {" + body + "}", "warp").body;
+  const body = lower(
+    "float c=GetPixel(uv).y;c+=GetBlur1(uv).y;c+=GetBlur2(uv).y;c-=GetPixel(uv).x;ret=c;",
+  );
+  expect(body).toContain("m_c += sampleBlur1 ( m_uv ) . y;");
+  expect(body).toContain("m_c = roundedScalar(m_c) + (sampleBlur2 ( m_uv ) . y);");
+  expect(body).toContain("m_c = roundedScalar(m_c) - (sampleMain ( m_uv ) . x);");
+  // The chain restarts when the local is assigned, and a branch or a vector is left as written.
+  for (const kept of [
+    "float c=GetPixel(uv).y;c+=uv.x;c=uv.y;c-=uv.x;ret=c;",
+    "float c=GetPixel(uv).y;c+=uv.x;if(uv.x>0.5){c-=uv.y;}ret=c;",
+    "float2 c=uv;c+=uv;c-=GetPixel(uv).xy;ret=c.xxy;",
+    // A chain of products, as in ORB - Acid Lamp's noise octaves.
+    "float c=uv.x;c+=0.5*(GetPixel(uv).x*2-1);c+=0.25*(GetPixel(uv*2).x*2-1);ret=c;",
+  ])
+    expect(lower(kept), kept).not.toContain("roundedScalar(m_c)");
+});
 it("truncates a compound scalar write after evaluating its vector expression", () => {
   const { body } = translateShader(
     "shader_body {float2 a=float2(1,2); ret.y+=(a+a)*2; ret.z+=length(a);}",

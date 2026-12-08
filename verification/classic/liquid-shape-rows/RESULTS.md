@@ -65,6 +65,10 @@ _liquid circuitry_'s checkpoints did not change: its shape's differences fade be
 
 Seven originals still diverge: three first fail at frame 60 and four at frame 90. _liquid circuitry_'s history copy now matches projectM through frame 21. At frame 22, at (190,397) and (221,397), green is 160 in projectM and 0 in Widmo. Green is the preset's cellular layer: the warp sets `ret.y = floor(test*1.8)*q1` where a cell's neighbours, read through `sampler_pw_main`, add up above zero and the cell itself is empty. Widmo did not light those two cells.
 
+## Next difference
+
+The frame-22 cells were traced next: Metal had reassociated the neighbour sum, and projectM keeps its source order. [A running sum kept in source order](../liquid-accumulated-sum/RESULTS.md)
+
 ## Reproduce the comparison
 
 ```sh
