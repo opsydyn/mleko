@@ -204,6 +204,11 @@ export function resolveExpression(
     });
     if (name === "cross" && (args.length !== 2 || args.some((a) => a.width !== 3)))
       throw new Error("cross expects two three-component vectors");
+    // The reference compiler folds pow(x, 0) to 1, so later sums see a literal.
+    if (name === "pow" && args.length === 2 && args[1]!.literal && Number(args[1]!.code) === 0)
+      return width === 1
+        ? { code: "1.0", width, literal: true }
+        : { code: "vec" + width + "f(1.0)", width };
     if (name === "sqrt" || name === "rsqrt" || name === "log" || name === "pow") {
       if (args.length !== (name === "pow" ? 2 : 1))
         throw new Error("Unexpected shader argument count for " + name);
@@ -453,8 +458,30 @@ export function resolveExpression(
         }
       }
       // projectM's compiler adds a literal to the next term before the product between them, so
-      // c + x * y + t becomes fma(x, y, c + t), as in cope - the drain to heaven's warp.
+      // c + x * y + t becomes round(x * y) + round(c + t), as in cope - the drain to heaven's warp.
+      // A literal t makes c + t a constant, which the product fuses with.
       const literalProduct = left.literalProduct;
+      if (
+        !fused &&
+        literalProduct &&
+        op === "+" &&
+        !integer &&
+        !comparison &&
+        left.width === width &&
+        right.width === 1 &&
+        right.literal
+      )
+        fused =
+          "fma(" +
+          literalProduct.factors[0] +
+          "," +
+          literalProduct.factors[1] +
+          "," +
+          (width === 1 ? "(" : "vec" + width + "f(") +
+          literalProduct.literal +
+          " + " +
+          b +
+          "))";
       if (
         !fused &&
         literalProduct &&
@@ -468,13 +495,9 @@ export function resolveExpression(
         !right.storedProduct
       )
         fused =
-          "fma(" +
-          literalProduct.factors[0] +
-          "," +
-          literalProduct.factors[1] +
-          "," +
-          roundedTerm(literalProduct.literal + " + " + b, width) +
-          ")";
+          roundedTerm(literalProduct.factors[0] + " * " + literalProduct.factors[1], width) +
+          " + " +
+          roundedTerm(literalProduct.literal + " + " + b, width);
       // projectM rounds a product before adding it to, or subtracting it from, any other term that
       // varies. Metal would otherwise fuse the two. Both fuse a product with a constant term.
       if (

@@ -1,0 +1,40 @@
+{
+  "fixture": "verification/fixtures/literal-product-lanes.milk",
+  "reference": "projectM 4.1.3, Apple M4 Pro, 640x400",
+  "frames": 120,
+  "description": "cope - the drain to heaven's per-frame equations and waves, a warp that keeps the image, and a composite that computes r = 0.5 + (uv - (0,1) - 0.5)*(1 + rc.y*0.03), then p = frac(float2(r.x + pow(rc.x, 0), r.y + pow(rc.x, 0.005))), and samples the image at p. Counts are pixels whose RGB bytes differ from projectM's.",
+  "measuredGrouping": {
+    "framesDiffering": 0,
+    "pixelsDiffering": 0,
+    "overThreeLevels": 0,
+    "checkpoints": {
+      "1": 0,
+      "30": 0,
+      "60": 0,
+      "90": 0,
+      "120": 0
+    }
+  },
+  "fusedAsBefore": {
+    "framesDiffering": 112,
+    "pixelsDiffering": 286,
+    "overThreeLevels": 0,
+    "checkpoints": {
+      "1": 0,
+      "30": 1,
+      "60": 7,
+      "90": 1,
+      "120": 2
+    }
+  },
+  "lowBitsOfY": {
+    "description": "The y lane of literal-product-regroup.milk, with the composite writing the 24 high fractional bits of -y, scaled by q28, q29 and q30. Pixels differing over 120 frames.",
+    "measuredGrouping": 0,
+    "fusedAsBefore": 7803092
+  },
+  "regroupFixture": {
+    "description": "literal-product-regroup.milk, the y lane alone, sampled. Pixels differing over 120 frames.",
+    "measuredGrouping": 0,
+    "fusedAsBefore": 261
+  }
+}

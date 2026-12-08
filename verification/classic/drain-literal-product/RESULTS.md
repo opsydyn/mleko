@@ -85,6 +85,10 @@ Mean RGB error fell at 11 checkpoints and rose at one, at frame 60 of _Flexi - 1
 
 _drain to heaven_ still fails from frame 60. Its history copy first differs at frame 7, and the sum's exact grouping in projectM is still open: the fixtures differ at about half as many pixels as before. Nine originals still diverge: four first fail at frame 60 and five at frame 90.
 
+## Next difference
+
+The history copy's frame-7 difference was traced next, and measuring the inputs exactly found the grouping: `round(x*y) + round(c + t)`, with a literal `t` fused as a constant. [The literal's grouping, measured exactly](../drain-literal-grouping/RESULTS.md)
+
 ## Reproduce the comparison
 
 ```sh
