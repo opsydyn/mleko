@@ -1,4 +1,4 @@
-import { shaderVectors } from "./shader-inputs";
+import { roamVectors, shaderVectors } from "./shader-inputs";
 import { compositeMesh, compositeGridVertices } from "./hue-shader";
 import { milkNoisePixels } from "./milk-noise";
 import { waveformRasterY } from "./shaders";
@@ -99,6 +99,7 @@ export function imageStage(
   frameOffset?: number,
   radiusOffset?: number,
   halfTexelOffset?: number,
+  roamOffset?: number,
 ): Stage {
   const body = shaderBody ?? "";
   const polar = /\bm_(?:rad|ang)\b/.test(body);
@@ -165,6 +166,14 @@ export function imageStage(
   const vectors = Array.from(shaderVectors, ([name, expression]) =>
     body.includes("m_" + name) ? "var m_" + name + "=" + expression + ";" : "",
   ).join("");
+  const roam = roamVectors
+    .map((name, vector) => {
+      if (!new RegExp("\\bm_" + name + "\\b").test(body)) return "";
+      if (roamOffset === undefined) throw new Error("Missing roam vector slots for " + name);
+      const lanes = [0, 1, 2, 3].map((lane) => "data[" + (roamOffset + 4 * vector + lane) + "]");
+      return "var m_" + name + "=vec4f(" + lanes.join(",") + ");";
+    })
+    .join("");
   const q = Array.from({ length: 32 }, (_, i) => "let m_q" + (i + 1) + "=data[" + i + "];").join(
     "\n",
   );
@@ -284,7 +293,7 @@ export function imageStage(
  @fragment fn fragment(v:${vertexType})->@location(0) vec4f {${hueOffset === undefined ? "" : "var m_hue_shader=v.hue;"}${polarInputs}
  ${body.includes("m_texsize_noise_mq") ? "let m_texsize_noise_mq=vec4f(256.,256.,1./256.,1./256.);" : ""}${body.includes("m_texsize_noise_hq") ? "let m_texsize_noise_hq=vec4f(256.,256.,1./256.,1./256.);" : ""}let m_texsize_noise_lq=vec4f(256.,256.,1./256.,1./256.);var m_uv=${grid ? "v.orig" : "v.uv"};let m_uv_orig=v.orig;let m_texsize=vec4f(params.xy,1./params.xy);let m_time=params.z;${aspect}
  ${randomOffset === undefined ? "" : `let m_rand_frame=vec4f(data[${randomOffset}],data[${randomOffset + 1}],data[${randomOffset + 2}],data[${randomOffset + 3}]);`}
- ${frameOffset !== undefined && body.includes("m_frame") ? "let m_frame=data[" + frameOffset + "];" : ""}${q}${bands}${vectors}${presetRandom ? "var m_rand_preset=vec4f(" + presetRandom.join(",") + ");" : ""}
+ ${frameOffset !== undefined && body.includes("m_frame") ? "let m_frame=data[" + frameOffset + "];" : ""}${q}${bands}${vectors}${roam}${presetRandom ? "var m_rand_preset=vec4f(" + presetRandom.join(",") + ");" : ""}
  var m_ret=vec3f(0.);${body}
  return vec4f(m_ret,1.);}`),
   };

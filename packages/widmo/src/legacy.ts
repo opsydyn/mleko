@@ -25,6 +25,7 @@ import { allocatedBlurLevel, translatePresetStage } from "./milk-shader";
 import { classicDisplay, fillDisplayShades } from "./classic-display";
 import { registers } from "./eel";
 import { atan2f } from "./float32";
+import { fillRoamVectors } from "./shader-inputs";
 
 // projectM divides the warp row index in float before mapping it to [-1, 1].
 const warpRowPositions = Float32Array.from(
@@ -143,6 +144,12 @@ export function programmableMilk(
   const compositeRadii = /\bm_(?:rad|ang)\b/.test(compShader?.body ?? "")
     ? new Float32Array(2 * 31 * 23)
     : undefined;
+  // roam_cos, roam_sin, slow_roam_cos and slow_roam_sin, as projectM computes them each frame.
+  const roamOffset = /\bm_(?:slow_)?roam_(?:cos|sin)\b/.test(
+    (warpShader?.body ?? "") + (compShader?.body ?? ""),
+  )
+    ? compositeOffset + (compositeRadii?.length ?? 0)
+    : undefined;
   const stages: Stage[] = [
     ...(hasMotion ? [motionStage(geometry.floats)] : []),
     imageStage(
@@ -160,6 +167,8 @@ export function programmableMilk(
       wantsWarpVector ? warpVector : undefined,
       frameOffset,
       warpRadii ? radiusOffset : undefined,
+      undefined,
+      roamOffset,
     ),
     flipRows("target:warp", "history"),
     ...(hasMotion ? [motionMapStage] : []),
@@ -186,6 +195,7 @@ export function programmableMilk(
           frameOffset,
           compositeRadii ? compositeOffset : undefined,
           halfTexelOffset,
+          roamOffset,
         )
       : classicDisplay(v, frameFloats),
     ...(compShader ? [presentComposite] : []),
@@ -274,7 +284,8 @@ export function programmableMilk(
   };
   reset();
   const input: FrameInput = {
-    storageFloats: compositeOffset + (compositeRadii?.length ?? 0),
+    storageFloats:
+      compositeOffset + (compositeRadii?.length ?? 0) + (roamOffset === undefined ? 0 : 16),
     uniformFloats: 4,
     reset,
     fill(tick, w, h, u, out) {
@@ -293,6 +304,7 @@ export function programmableMilk(
       let time = (tick + 2) / 60;
       if (read) time = read(pcm);
       else fillFixture(frameId, pcm);
+      if (roamOffset !== undefined) fillRoamVectors(time, out, roamOffset);
       const signal = analysis.update(pcm, tick);
       if (bandsOffset !== undefined)
         for (let i = 0; i < 3; i++) {

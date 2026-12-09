@@ -28,6 +28,10 @@ interface Value {
   readonly literalFactor?: boolean | undefined;
   /** A local whose last assignment was a varying product. */
   readonly storedProduct?: boolean | undefined;
+  /** A local holding a sum of uniforms and literals with a literal term, e.g. `.9+.1*roam_cos`. */
+  readonly storedConstantSum?: boolean | undefined;
+  /** The last operation added or subtracted with a numeric literal on either side. */
+  readonly literalTerm?: boolean | undefined;
   /** A uniform the shader does not assign, e.g. `texsize` or `q1`, a swizzle of one, or an
    * expression of uniforms and literals. */
   readonly uniform?: boolean | undefined;
@@ -122,6 +126,7 @@ export function resolveExpression(
   products: ReadonlySet<string> = new Set(),
   uniforms: ReadonlySet<string> = new Set(),
   literalProducts: ReadonlyMap<string, LiteralProduct> = new Map(),
+  constantSums: ReadonlySet<string> = new Set(),
 ): Value {
   let index = 0;
   let enclosingCall = "";
@@ -316,6 +321,7 @@ export function resolveExpression(
         literalSum: literalSums.has(name),
         literalProduct: literalProducts.get(name),
         storedProduct: products.has(name),
+        storedConstantSum: constantSums.has(name),
         uniform: name !== "" && name !== "uv_orig" && (!variables.has(name) || uniforms.has(name)),
         literal: !integer && /^(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(token),
         code: typedIntegers && /^\d+$/.test(token) ? "i32(" + token + ")" : token,
@@ -542,6 +548,13 @@ export function resolveExpression(
         )
           b = (coordinate ? heldProduct : keptProduct)(right, b, Math.min(right.width, width));
       }
+      // projectM keeps a stored sum of uniforms and literals rounded before a literal scales it.
+      // Metal folded the literal into the sum's literal term, as in martin - mucus cervix's
+      // `.05*color` after `color = .9+.1*roam_cos`, computed as .045 + .005*roam_cos.
+      if (op === "*" && !integer) {
+        if (left.storedConstantSum && right.literal) a = observed(a, Math.min(left.width, width));
+        if (right.storedConstantSum && left.literal) b = observed(b, Math.min(right.width, width));
+      }
       // projectM's mult0 keeps a varying product rounded before a literal or uniform scales it
       // again. Metal could otherwise multiply the two constant factors first.
       if (op === "*" && !integer) {
@@ -680,6 +693,8 @@ export function resolveExpression(
           sampled,
           difference,
           literalSum,
+          literalTerm:
+            (op === "+" || op === "-") && !integer && Boolean(left.literal || right.literal),
           productLiteral,
           literalProduct:
             op === "+" &&

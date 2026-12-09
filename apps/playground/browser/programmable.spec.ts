@@ -770,6 +770,8 @@ const manifest = process.env.WIDMO_MILK_CORPUS;
     ["nan-wave-alpha", "daydreamer-nan-registers/fixture"],
     ["stored-product-factor", "mucus-stored-factor/fixture"],
     ["sampled-noise-color", "mucus-sampled-noise/fixture"],
+    ["roam-vectors", "mucus-roam-vectors/fixture"],
+    ["stored-constant-sum", "mucus-roam-vectors/fixture-sum"],
     ["main-samplers", "component-writes"],
     ["noise-lq", "noise-lq"],
     ["noise-hq", "noise-hq"],
@@ -942,7 +944,9 @@ const manifest = process.env.WIDMO_MILK_CORPUS;
             item.name === "thin-custom-line-rows" ||
             item.name === "nan-wave-alpha" ||
             item.name === "stored-product-factor" ||
-            item.name === "sampled-noise-color"
+            item.name === "sampled-noise-color" ||
+            item.name === "roam-vectors" ||
+            item.name === "stored-constant-sum"
           ) {
             // Dots on cell boundaries, filter weights at texel boundaries and last-bit warp
             // coordinates and per-pixel inputs pass the tolerances.

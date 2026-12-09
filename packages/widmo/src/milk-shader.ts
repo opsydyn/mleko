@@ -1,7 +1,7 @@
 import { shaderDirectives } from "./shader-directives";
 import type { NoiseQuality } from "./milk-noise";
 import { boundedLoops } from "./shader-loops";
-import { shaderVectors } from "./shader-inputs";
+import { roamVectors, shaderVectors } from "./shader-inputs";
 import {
   type LiteralProduct,
   observed,
@@ -220,11 +220,12 @@ function compileShader(source: string, stage: "warp" | "comp") {
     "rand_frame",
     "rand_preset",
     ...shaderVectors.keys(),
+    ...roamVectors,
     ...Array.from({ length: 32 }, (_, i) => "q" + (i + 1)),
   ]);
   if (stage === "comp") locals.add("hue_shader");
   const widths = new Map([
-    ...Array.from(shaderVectors.keys(), (name): [string, number] => [name, 4]),
+    ...Array.from([...shaderVectors.keys(), ...roamVectors], (name): [string, number] => [name, 4]),
     ...Array.from({ length: 32 }, (_, i): [string, number] => ["q" + (i + 1), 1]),
     ["hue_shader", 3],
     ["rand_preset", 4],
@@ -235,7 +236,11 @@ function compileShader(source: string, stage: "warp" | "comp") {
   ]);
   // projectM passes q1..q32 and the shader vectors as uniforms, unless the shader assigns one.
   const uniforms = new Set(
-    [...shaderVectors.keys(), ...Array.from({ length: 32 }, (_, i) => "q" + (i + 1))].filter(
+    [
+      ...shaderVectors.keys(),
+      ...roamVectors,
+      ...Array.from({ length: 32 }, (_, i) => "q" + (i + 1)),
+    ].filter(
       (name) =>
         !new RegExp("\\b" + name + "\\s*(?:[-+*/]?=(?!=)|\\.\\w+\\s*[-+*/]?=(?!=))").test(body),
     ),
@@ -305,6 +310,7 @@ function compileShader(source: string, stage: "warp" | "comp") {
   const constants = new Set<string>();
   // Top-level locals whose last assignment ended by adding or subtracting a numeric literal.
   const literalSums = new Set<string>();
+  const constantSums = new Set<string>();
   // Top-level locals whose last assignment was a varying product, which projectM rounds.
   const products = new Set<string>();
   // Top-level locals assigned a literal plus a varying product, which projectM's compiler regroups
@@ -341,6 +347,7 @@ function compileShader(source: string, stage: "warp" | "comp") {
         integers.delete(name);
         constants.delete(name);
         literalSums.delete(name);
+        constantSums.delete(name);
         products.delete(name);
         sampledLanes.delete(name);
         accumulated.delete(name);
@@ -412,6 +419,7 @@ function compileShader(source: string, stage: "warp" | "comp") {
       const [, t, name, rest] = decl;
       target = name!;
       literalSums.delete(name!);
+      constantSums.delete(name!);
       products.delete(name!);
       sampledLanes.delete(name!);
       accumulated.delete(name!);
@@ -498,6 +506,7 @@ function compileShader(source: string, stage: "warp" | "comp") {
     if (Boolean(value.matrix) !== matrix || (matrix && op[1] !== "="))
       throw new Error("Incompatible matrix assignment");
     const heldLiteralSum = literalSums.delete(target);
+    constantSums.delete(target);
     const compoundSum = op[1] === "+=" || op[1] === "-=";
     const heldAccumulation = accumulated.delete(target);
     if (compoundSum && !mask && width === 1 && !integer && !matrix && !scopes.length)
@@ -532,6 +541,16 @@ function compileShader(source: string, stage: "warp" | "comp") {
       products.add(target);
     if (op[1] === "=" && !mask && value.literalSum && !integer && !matrix && !scopes.length)
       literalSums.add(target);
+    if (
+      op[1] === "=" &&
+      !mask &&
+      value.literalTerm &&
+      value.uniform &&
+      !integer &&
+      !matrix &&
+      !scopes.length
+    )
+      constantSums.add(target);
     if (prefix === "m_uv" && mask.length === 1 && op[1] === "+=" && value.vectorScalarSum) {
       // A scalar UV lane consumes the vector's first lane. The reference rounds
       // that contribution and its sum with UV before adding the scalar product.
@@ -820,6 +839,7 @@ function compileShader(source: string, stage: "warp" | "comp") {
       products,
       uniforms,
       scopes.length ? new Map() : literalProducts,
+      scopes.length ? new Set() : constantSums,
     );
   }
   if (scopes.length) throw new Error("Unclosed shader scope");

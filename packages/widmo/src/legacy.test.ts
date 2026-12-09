@@ -743,6 +743,55 @@ it("interpolates hue_shader on the composite grid with reproducible corner color
   expect(colors(0)).toEqual(first);
 });
 
+it("gives shaders projectM's float32 roaming cosines and sines, computed on the CPU each frame", () => {
+  // projectM computes roam_cos, roam_sin, slow_roam_cos and slow_roam_sin on the CPU as
+  // 0.5f + 0.5f*cosf(time*k + p) and uploads them. Measured in martin - mucus cervix: bits
+  // 2^-10 to 2^-25 of roam_cos.y at capture frames 3, 15, 48 and 57, where the GPU's own cosine
+  // of the same angle differed in its last bits.
+  const scene = (expression: string) =>
+    programmableMilk(
+      "[preset00]\nwarp_1=`shader_body {ret=" + expression + ";}\ncomp_1=`shader_body {ret=0.;}",
+    );
+  const offset = scene("0.").input.storageFloats;
+  const { input, stages } = scene("roam_cos.xyz+roam_sin.xyz+slow_roam_cos.xyz+slow_roam_sin.xyz");
+  expect(input.storageFloats).toBe(offset + 16);
+  const warp = stages.find((stage) => stage.target === "target:warp" && stage.read === "previous")!;
+  expect(warp.code).toContain(
+    `var m_roam_cos=vec4f(data[${offset}],data[${offset + 1}],data[${offset + 2}],data[${offset + 3}]);`,
+  );
+  expect(warp.code).toContain(`var m_slow_roam_sin=vec4f(data[${offset + 12}],`);
+  expect(warp.code).not.toMatch(/\bcos\(m_time/);
+  const storage = new Float32Array(input.storageFloats);
+  const bitsOf = (value: number) => [
+    Math.floor(((value * 512) % 1) * 256),
+    Math.floor(((value * 131072) % 1) * 256),
+  ];
+  for (const [frame, bits] of [
+    [3, [2, 120]],
+    [15, [156, 156]],
+    [48, [188, 174]],
+    [57, [118, 180]],
+  ] as const) {
+    input.fill(frame - 1, 640, 400, new Float32Array(4), storage);
+    expect(bitsOf(storage[offset + 1]!), "frame " + frame).toEqual(bits);
+  }
+  // Every lane follows MilkDrop's frequencies and phases.
+  input.fill(29, 640, 400, new Float32Array(4), storage);
+  const time = Math.fround(31 / 60);
+  const rates = [
+    [0.329, 1.293, 5.07, 20.051, 1.2, 3.9, 2.5, 5.4],
+    [0.005, 0.0085, 0.0133, 0.0217, 2.7, 5.3, 4.5, 3.8],
+  ];
+  for (const [group, rate] of rates.entries())
+    for (let lane = 0; lane < 4; lane++) {
+      const angle = time * rate[lane]! + rate[lane + 4]!;
+      expect(storage[offset + 8 * group + lane]).toBeCloseTo(0.5 + 0.5 * Math.cos(angle), 6);
+      expect(storage[offset + 8 * group + 4 + lane]).toBeCloseTo(0.5 + 0.5 * Math.sin(angle), 6);
+    }
+  // A shader that reads none of them gets no slots.
+  expect(scene("_qa.xyz").input.storageFloats).toBe(offset);
+});
+
 it("interpolates rad and ang over each stage's mesh and shares the composite grid with hue", () => {
   const source =
     "[preset00]\nwarp_1=`shader_body {ret=float3(rad,ang,0);}\ncomp_1=`shader_body {ret=";
@@ -1985,6 +2034,24 @@ it("fuses a product without a literal factor into a sampled scalar, even when a 
     /= fma\(/,
   );
   expect(lower("float dx=uv.x;dx+=q1*(GetBlur1(uv).x-.5);ret.x=dx;")).not.toMatch(/= fma\(/);
+});
+
+it("holds a stored constant sum before a literal scales it", () => {
+  // martin - mucus cervix stores `color = .9+.1*roam_cos` and adds `.05*color`. projectM keeps
+  // color rounded; Metal folded the literal into the sum, as .045 + .005*roam_cos, and the term
+  // differed from projectM's at every pixel at frame 1.
+  const lower = (body: string) => translateShader("shader_body {" + body + "}", "warp").body;
+  expect(lower("float3 color=.9+.1*roam_cos;ret=GetPixel(uv)+.05*color;")).toContain(
+    ".05 * roundedRgb(m_color)",
+  );
+  expect(lower("float c=q1*.5-.25;ret.x=c*3;")).toContain("roundedScalar(m_c) * 3");
+  // A sum without a literal term, a varying sum and a varying scale are left as written.
+  for (const kept of [
+    "float c=q1+q2;ret.x=c*3;",
+    "float c=uv.x+.5;ret.x=c*3;",
+    "float c=q1+.5;ret.x=c*uv.y;",
+  ])
+    expect(lower(kept), kept).not.toContain("roundedScalar(m_c)");
 });
 
 it("rounds a varying product before a constant scales it again, as projectM's mult0 does", () => {

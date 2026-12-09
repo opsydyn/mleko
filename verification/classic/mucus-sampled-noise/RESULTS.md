@@ -81,6 +81,10 @@ Three originals still diverge, all first failing at frame 90: _ORB - Inferno_, _
 
 _mucus cervix_'s history copy still differs at two pixels at frame 16, through `color = .9+.1*roam_cos`. projectM computes `roam_cos` on the CPU and passes it as a uniform; Widmo computes it in the shader. Written to the image, its bits 2^-18 to 2^-25 differed from projectM's at 11 of the first 60 frames, by one or two units, while bits 2^-10 to 2^-17 matched. Holding `.1*roam_cos` before adding `.9` happened to cancel that and moved the copy's first difference to frame 101. With `q13` to `q16` in place of `roam_cos`, projectM fused `.9+.1*_qd` at every frame from 2 to 20, so the hold was dropped.
 
+## Next difference
+
+The roaming vectors were computed on the CPU next, as projectM does, with `color`'s stored sum held before `.05` scales it; _mucus cervix_'s history copy then first differed at frame 101. [Roaming vectors computed on the CPU, and a stored sum held](../mucus-roam-vectors/RESULTS.md)
+
 ## Reproduce the comparison
 
 ```sh
