@@ -9,6 +9,8 @@ import {
   lampSize,
   Legend,
   Panel,
+  Plug,
+  plugSize,
   Screw,
   screwKinds,
   screwSize,
@@ -100,12 +102,32 @@ const lamps = (h: Html.H<never>) =>
       ),
     );
 
+// A plug on each colour of cable the rack's story uses, at the size it is seated and larger.
+const cableColours = ["#26272b", "#c8442e", "#2f7fd6", "#e0b23a", "#3aa86b"] as const;
+const plugs = (h: Html.H<never>) =>
+  h.div
+    .key("plugs")
+    .attr("data-bits", "plugs")
+    .pipe(css(section))
+    .children(
+      Legend(h, "Plugs", { size: "Large", tone: "Ink" }),
+      h.div.pipe(css(heads)).children(
+        cableColours.flatMap((colour) =>
+          ["20px", "40px"].map((size) =>
+            Plug(h, { colour })
+              .key(`${colour}-${size}`)
+              .pipe(css(Var.bind(plugSize, size))),
+          ),
+        ),
+      ),
+    );
+
 const Bits = Html.component({ name: "Bits", message: Schema.Never, model: Schema.Null }).make({
   init: () => null,
   update: ($) => $.set(null),
   view: (h) =>
     Panel(h, { label: "Bits", colourway: "Graphite", finish: "Brushed" }).children(
-      h.div.pipe(css(sheet)).children(screws(h), lamps(h)),
+      h.div.pipe(css(sheet)).children(screws(h), lamps(h), plugs(h)),
     ),
 });
 

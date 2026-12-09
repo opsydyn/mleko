@@ -255,9 +255,12 @@ it("in forced colours, draws cables in the system's text colour, cased in its pa
     "Canvas",
     "CanvasText",
   ]);
-  const [, light, bore] = [...held(svg)!.querySelectorAll("circle")];
+  const [, light, ribs, collar, ...rest] = [...held(svg)!.querySelectorAll("circle")];
   expect(light!.getAttribute("fill")).toBe("none");
-  expect(bore!.getAttribute("fill")).toBe("CanvasText");
+  // No ribs or collar: the disc is plain but for its bore.
+  expect(ribs!.getAttribute("stroke")).toBe("none");
+  expect(collar!.getAttribute("fill")).toBe("none");
+  expect(rest.at(-1)!.getAttribute("fill")).toBe("CanvasText");
 });
 
 it("draws in the caller's colours, with a soft shadow, when colours are not forced", () => {

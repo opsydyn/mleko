@@ -61,3 +61,18 @@ test("draws every lamp kind in every colour, dark to lit, and fills the lit ones
     expect(new Set(glows)).toEqual(new Set(["none"]));
   }
 });
+
+test("draws a plug for every cable colour, and a ring round its cable when colours are forced", async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await page.goto("/bits/");
+  const plugs = page.locator('[data-bits="plugs"] [data-plug]');
+  await expect(plugs).toHaveCount(10);
+  const looks = await plugs.evaluateAll((all) =>
+    all.map((el) => [getComputedStyle(el).backgroundImage, getComputedStyle(el).borderTopStyle]),
+  );
+  // Every colour of cable looks the same with colours forced: one ring, one centre.
+  expect(new Set(looks.map(([image]) => image)).size).toBe(1);
+  expect(new Set(looks.map(([, border]) => border))).toEqual(new Set(["solid"]));
+});

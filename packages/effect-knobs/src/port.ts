@@ -9,6 +9,7 @@ import { given, present, spelled } from "./decide.ts";
 import { ticked } from "./feedback.ts";
 import { init as seatAt, Message as Seat, step as seatStep, target, type Model } from "./jack.ts";
 import { atRest } from "./motion.ts";
+import { Plug } from "./plug.ts";
 import { Lamp, lampSize, type LampColour } from "./lamp.ts";
 import { forced, forcedFocus, tokens } from "./skin.ts";
 import { signalFloor, turnedMetal } from "./sockets.ts";
@@ -141,7 +142,7 @@ const portOn = (element: Builder<Message, "button">, props: PortProps) => {
 };
 
 const seat = Var.number("port-seat");
-const plugColour = Var.string("port-plug", { fallback: "#26272b" });
+const stacked = Var.string("port-stack", { fallback: "0%" });
 const held = When.data("held");
 const accepts = When.data("accepts");
 // In forced colours: a drawn ring for the washer and one for the bushing, and the mouth
@@ -237,26 +238,17 @@ const skin = {
     Style.when(forced, { background: "CanvasText", boxShadow: "none" }),
     Style.when(When.all(forced, held), { background: "Highlight", boxShadow: "none" }),
   ),
-  // A plug seen end-on: its ribbed moulded boot in the cable's colour, matte, with one soft
-  // highlight, and the cable leaving from its centre. It comes in from in front of the
+  // A seated plug: the `Plug` bit, sized to the port. It comes in from in front of the
   // panel, larger and fainter, and seats flush.
   plug: part.pipe(
     centred(68),
     add({
-      backgroundImage: `radial-gradient(circle, #0d0d0f 0 15%, color-mix(in srgb, ${plugColour} 70%, #000) 16% 20%, transparent 21%), repeating-conic-gradient(rgb(0 0 0 / 0.16) 0 5deg, transparent 5deg 15deg), radial-gradient(circle at 38% 30%, color-mix(in srgb, ${plugColour} 78%, #fff), ${plugColour} 50%, color-mix(in srgb, ${plugColour} 62%, #000))`,
       boxShadow: "0 1.6cqi 3cqi rgb(0 0 0 / 0.6), inset 0 -1cqi 1.6cqi rgb(0 0 0 / 0.35)",
       transform: `scale(calc(1 + (1 - ${seat}) * 0.35))`,
       opacity: `${seat}`,
+      translate: `${stacked} ${stacked}`,
     }),
-    // A plug as a ring round the cable, both in the text colour: system colours alone, so
-    // the browser may keep the gradient.
-    Style.when(forced, {
-      forcedColorAdjust: "none",
-      boxSizing: "border-box",
-      backgroundImage: "radial-gradient(circle, CanvasText 0 22%, Canvas 23%)",
-      border: "max(1px, 2.5cqi) solid CanvasText",
-      boxShadow: "none",
-    }),
+    Style.when(forced, { border: "max(1px, 2.5cqi) solid CanvasText", boxShadow: "none" }),
   ),
   // The LED above the nut: a round lamp, placed there and sized to the port.
   lamp: part.pipe(add({ width: "13%", height: "13%", right: "0", top: "0" })),
@@ -306,10 +298,9 @@ export const Port = Html.component({
         h.span.pipe(css(skin.bushing)),
         h.span.attr("data-held", present(holding(h.props))).pipe(css(skin.bore)),
         ...colours.map((colour, i) =>
-          h.span
+          Plug(h, { colour })
             .attr("data-part", "plug")
-            .attr("style", `translate: ${i * stackStep}% ${i * stackStep}%`)
-            .pipe(css(skin.plug, Var.bind(plugColour, colour))),
+            .pipe(css(skin.plug, Var.bind(stacked, `${i * stackStep}%`))),
         ),
         // Green, or red for a control signal below zero.
         Lamp(h, { kind: "Round", colour: polarityColours[lamp.polarity], level: lamp.strength })

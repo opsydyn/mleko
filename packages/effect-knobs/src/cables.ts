@@ -5,6 +5,7 @@ import { css } from "@pleat/ui";
 import { Boolean as Bool, Data, Effect, Match, Option, Queue, Schema, Stream } from "effect";
 
 import { attempt, given, primary } from "./decide.ts";
+import { plugPaint, plugRadius as ofPlug } from "./plug.ts";
 import { makeRope, ropePath, ropeSag, ropeStep, type End, type Rope } from "./rope.ts";
 
 // The patch cables over a rack, drawn in one SVG laid over it. It finds every `Port` by its
@@ -79,6 +80,8 @@ interface Line {
 interface Plug {
   readonly face: SVGCircleElement;
   readonly light: SVGCircleElement;
+  readonly ribs: SVGCircleElement;
+  readonly collar: SVGCircleElement;
   readonly bore: SVGCircleElement;
   readonly shadow: SVGCircleElement;
 }
@@ -132,7 +135,11 @@ interface Paint {
   readonly plugEdge: string;
   readonly plugUnder: string;
   readonly plugLight: (lit: string) => string;
+  readonly plugRibs: string;
+  readonly plugCollar: (colour: string) => string;
   readonly bore: string;
+  /** How far out the cable at the plug's centre is drawn, in `plugPaint`'s terms. */
+  readonly boreStop: number;
 }
 const ownPaint: Paint = {
   cable: (colour) => colour,
@@ -145,7 +152,10 @@ const ownPaint: Paint = {
   plugEdge: "rgb(0 0 0 / 0.45)",
   plugUnder: "rgb(0 0 0 / 0.45)",
   plugLight: (lit) => `url(#${lit})`,
-  bore: "#0d0d0f",
+  plugRibs: `rgb(0 0 0 / ${plugPaint.ribShade})`,
+  plugCollar: (colour) => `color-mix(in srgb, ${colour} ${plugPaint.collarShade}%, #000)`,
+  bore: plugPaint.boreColour,
+  boreStop: plugPaint.bore,
 };
 const forcedPaint: Paint = {
   cable: (_, inHand) =>
@@ -159,7 +169,10 @@ const forcedPaint: Paint = {
   plugEdge: "CanvasText",
   plugUnder: "Canvas",
   plugLight: () => "none",
+  plugRibs: "none",
+  plugCollar: () => "none",
   bore: "CanvasText",
+  boreStop: plugPaint.forcedBore,
 };
 
 export function cableLayer(
@@ -177,14 +190,20 @@ export function cableLayer(
   const defs = make("defs", { "data-part": "defs" });
   const filter = make("filter", { id: blur, x: "-10%", y: "-10%", width: "120%", height: "120%" });
   filter.append(make("feGaussianBlur", { stdDeviation: "2.5" }));
-  // The plug's moulded back is lit from above and to the left, as the seated plugs in
-  // `Port` are, and darkens towards its rim.
+  // The plug's moulded back is lit as the seated plugs in `Port` are, from the same
+  // paint: brightest where the light falls, darkening out to the farthest corner of its box.
   const lit = `cable-plug-light-${layers}`;
-  const light = make("radialGradient", { id: lit, cx: "38%", cy: "30%", r: "70%" });
+  const toCorner = Math.hypot(1 - plugPaint.lightX / 100, 1 - plugPaint.lightY / 100);
+  const light = make("radialGradient", {
+    id: lit,
+    cx: `${plugPaint.lightX}%`,
+    cy: `${plugPaint.lightY}%`,
+    r: `${tenth(toCorner * 100)}%`,
+  });
   for (const [offset, colour] of [
-    ["0%", "rgb(255 255 255 / 0.42)"],
+    ["0%", `rgb(255 255 255 / ${plugPaint.lift / 100})`],
     ["50%", "rgb(255 255 255 / 0)"],
-    ["100%", "rgb(0 0 0 / 0.38)"],
+    ["100%", `rgb(0 0 0 / ${plugPaint.fall / 100})`],
   ] as const)
     light.append(make("stop", { offset, "stop-color": colour }));
   defs.append(filter, light);
@@ -247,15 +266,19 @@ export function cableLayer(
   const plugFor = (made: Drawn): Plug => {
     const face = make("circle", { "data-part": "plug", stroke: paint.plugEdge });
     const light = make("circle", { fill: paint.plugLight(lit) });
+    const ribs = make("circle", { fill: "none", stroke: paint.plugRibs });
+    const collar = make("circle", {});
     const bore = make("circle", { fill: paint.bore });
     const shadow = make("circle", { fill: paint.plugUnder });
-    made.group.append(face, light, bore);
+    made.group.append(face, light, ribs, collar, bore);
     shadows.append(shadow);
-    return { face, light, bore, shadow };
+    return { face, light, ribs, collar, bore, shadow };
   };
   const unplug = (made: Drawn) => {
     given(made.plug, (plug) =>
-      [plug.face, plug.light, plug.bore, plug.shadow].forEach((it) => it.remove()),
+      [plug.face, plug.light, plug.ribs, plug.collar, plug.bore, plug.shadow].forEach((it) =>
+        it.remove(),
+      ),
     );
     made.plug = undefined;
   };
@@ -266,6 +289,8 @@ export function cableLayer(
     for (const [name, value] of Object.entries(at)) {
       plug.face.setAttribute(name, value);
       plug.light.setAttribute(name, value);
+      plug.ribs.setAttribute(name, value);
+      plug.collar.setAttribute(name, value);
       plug.bore.setAttribute(name, value);
       plug.shadow.setAttribute(name, value);
     }
@@ -273,7 +298,19 @@ export function cableLayer(
     plug.light.setAttribute("r", String(tenth(radius)));
     plug.face.setAttribute("fill", paint.plugFace(line.colour));
     plug.face.setAttribute("stroke-width", String(tenth(width * 0.3)));
-    plug.bore.setAttribute("r", String(tenth(radius * 0.3)));
+    // The ribs: one dashed stroke round the boot, from the collar out to the rim.
+    const collar = radius * ofPlug(plugPaint.collar);
+    const middle = (radius + collar) / 2;
+    const round = 2 * Math.PI * middle;
+    plug.ribs.setAttribute("r", String(tenth(middle)));
+    plug.ribs.setAttribute("stroke-width", String(tenth(radius - collar)));
+    plug.ribs.setAttribute(
+      "stroke-dasharray",
+      `${(round * plugPaint.rib) / 360} ${(round * plugPaint.ribGap) / 360}`,
+    );
+    plug.collar.setAttribute("r", String(tenth(collar)));
+    plug.collar.setAttribute("fill", paint.plugCollar(line.colour));
+    plug.bore.setAttribute("r", String(tenth(radius * ofPlug(paint.boreStop))));
     plug.shadow.setAttribute("r", String(tenth(radius)));
     plug.shadow.setAttribute(
       "transform",
