@@ -930,8 +930,9 @@ const milkFace = (h: View, props: RackProps, milk: Milk, awake: boolean) => {
       .key("cart")
       .pipe(css(slotBox))
       .children(
+        // Keys are unique across the whole view, not per module: one cart for each Milk.
         Slot(h, {
-          key: "cart",
+          key: `cart-${milk}`,
           props: {
             label: `Load a preset into Milk ${milk}`,
             legend: "LOAD PRESET",

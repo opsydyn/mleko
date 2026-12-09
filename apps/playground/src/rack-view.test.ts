@@ -1,5 +1,16 @@
-import { expect, it } from "vitest";
-import { discoAfter, firstRack, RackMessage, rackUpdate, type RackModel } from "./rack-view";
+import { expect, it } from "@effect/vitest";
+import { Effect } from "effect";
+import { HtmlScene } from "effect/ui/html/testing";
+import { Locator } from "effect/ui/testing";
+import {
+  discoAfter,
+  emptyRackProps,
+  firstRack,
+  RackMessage,
+  RackView,
+  rackUpdate,
+  type RackModel,
+} from "./rack-view";
 import { socketsIn } from "./rack-shelf";
 
 // The Rack view's own step: patching, refusals, moving modules, the Mix and files.
@@ -286,3 +297,17 @@ it("asks the session for Disco, and steps Disco on, off, and its controls shown 
   expect(discoAfter("Off", "Toggle")).toBe("Off");
   expect(discoAfter("Hidden", "Enter")).toBe("Hidden");
 });
+
+it.effect(
+  "renders whole, with every module and Disco, its components' keys unique across the view",
+  () =>
+    Effect.gen(function* () {
+      // The renderer refuses a view whose components share a key, but only outside a
+      // production build, so the browser tests, on the build, never see it.
+      for (const disco of ["Off", "Shown"] as const) {
+        const s = yield* HtmlScene.make(RackView, { ...emptyRackProps, disco });
+        expect(s.all(Locator.attr("data-screen-slot"))).toHaveLength(3);
+        expect(s.all(Locator.attr("data-rack-module")).length).toBeGreaterThan(5);
+      }
+    }),
+);
