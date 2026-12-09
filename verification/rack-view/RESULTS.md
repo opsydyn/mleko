@@ -212,6 +212,12 @@ two bays stand over the rack.
 - **Seen while building, and fixed.** The rack still spanned a second grid row from the
   layout before, so the bays had no height; and a long status line held the narrow
   bottom bay open past its plate.
+- **Then, as asked, nearer still.** Held to 16:9, Main sat small in the middle of its bay
+  with bare plate either side, and still looked apart from the rack. On a desktop each
+  screen now fills its bay to the plate's margins, Main across the top bay and the
+  monitors side by side across the bottom, and the pictures draw at that shape; narrow
+  windows keep 16:9. Tested: Main and the second monitor reach within 48px of their
+  bays' sides at all four sizes; a mutant holding the glass to 16:9 fails all four.
 
 ### After phase 3: one pane of glass on a desktop
 

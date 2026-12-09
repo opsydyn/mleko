@@ -592,22 +592,42 @@ const holder = Style.make({
   width: "100%",
   padding: "8px 0",
 }).pipe(Style.when(wide, { height: "100%", padding: "0", containerType: "size", minHeight: "0" }));
+// On a desktop each screen fills its bay, edge to edge within the plate, as a monitor built
+// into the rack: the pictures draw at whatever shape their glass is. Main over its plate;
+// the monitors side by side over the status line.
+const holdsMain = Style.make({}).pipe(
+  Style.when(wide, {
+    gridTemplateRows: "minmax(0, 1fr)",
+    alignContent: "stretch",
+    justifyItems: "stretch",
+  }),
+);
+const holdsMonitors = Style.make({}).pipe(
+  Style.when(wide, {
+    gridTemplateRows: "minmax(0, 1fr) auto",
+    alignContent: "stretch",
+    justifyItems: "stretch",
+  }),
+);
+const filling = Style.make({}).pipe(
+  Style.when(wide, {
+    width: "100%",
+    height: "100%",
+    minHeight: "0",
+    gridTemplateRows: "minmax(0, 1fr) auto",
+  }),
+);
+const fillingGlass = Style.make({}).pipe(Style.when(wide, { aspectRatio: "auto", height: "100%" }));
 // In Disco a holder holds no size of its own, so Main's glass can fill the window.
 const unmeasured = Style.make({}).pipe(Style.when(wide, { containerType: "normal" }));
-const mainCell = Style.make({ width: "100%" }).pipe(
-  Style.when(wide, { width: "min(100cqw, calc((100cqh - 30px) * 16 / 9))" }),
-);
-const monitorCell = Style.make({}).pipe(
-  Style.when(wide, { width: "min(calc(50cqw - 7px), calc((100cqh - 94px) * 16 / 9))" }),
-);
+const mainCell = Style.make({ width: "100%" });
+const monitorCell = Style.make({});
 const monitorColumn = Style.make({
   display: "grid",
   gap: "12px",
   width: "100%",
   gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-}).pipe(
-  Style.when(wide, { gridTemplateColumns: "auto auto", gap: "14px", justifyContent: "center" }),
-);
+}).pipe(Style.when(wide, { height: "100%", minHeight: "0", gap: "14px" }));
 // Under the monitors: what the rack just did, and the key to its lists.
 const bar = Style.make({ display: "flex", alignItems: "center", gap: "14px", width: "100%" });
 const barStatus = Style.make({ flex: "1", minWidth: "0" });
@@ -784,8 +804,8 @@ const keyLit = (action: TransportAction, playing: boolean) =>
 const discoOn = (disco: DiscoState) => disco !== "Off";
 const glassIn = (screen: Screen, disco: DiscoState) =>
   Bool.match(screen === "Main" && discoOn(disco), {
-    onTrue: () => [glass, discoGlass],
-    onFalse: () => [glass],
+    onTrue: () => [glass, fillingGlass, discoGlass],
+    onFalse: () => [glass, fillingGlass],
   });
 const putAway = (disco: DiscoState) =>
   Bool.match(discoOn(disco), { onTrue: () => [away], onFalse: () => [] });
@@ -810,7 +830,7 @@ const measuredIn = (disco: DiscoState) =>
 const screenOf = (h: View, screen: Screen, shown: boolean, model: RackModel, disco: DiscoState) =>
   h.div
     .key(screen)
-    .pipe(css(screenCell, ...cellOf(screen)))
+    .pipe(css(screenCell, ...cellOf(screen), filling))
     .children(
       Bezel(h, { kind: kindOf(model.tv, screen) }).children(
         h.div
@@ -1466,7 +1486,7 @@ export const RackView = Html.component({
             contents: [
               h.div
                 .key("holder")
-                .pipe(css(holder, ...measuredIn(disco)))
+                .pipe(css(holder, holdsMain, ...measuredIn(disco)))
                 .children(screenOf(h, "Main", shown("Main"), model, disco)),
             ],
           }).key("main-bay"),
@@ -1476,7 +1496,7 @@ export const RackView = Html.component({
             contents: [
               h.div
                 .key("holder")
-                .pipe(css(holder, ...measuredIn(disco)))
+                .pipe(css(holder, holdsMonitors, ...measuredIn(disco)))
                 .children(
                   h.div
                     .key("monitors")

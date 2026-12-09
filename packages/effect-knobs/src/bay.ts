@@ -43,7 +43,7 @@ const plate = Style.make({
   placeItems: "center",
   minWidth: "0",
   minHeight: "0",
-  padding: `${mm(3)} ${mm(11)}`,
+  padding: `${mm(3)} ${mm(9)}`,
   borderRadius: mm(0.6),
   boxShadow:
     "inset 0 1px 0 rgb(255 255 255 / 0.14), inset 1px 0 0 rgb(255 255 255 / 0.05), inset -1px 0 0 rgb(0 0 0 / 0.35), inset 0 -1px 0 rgb(0 0 0 / 0.5), 0 2px 3px -1px rgb(0 0 0 / 0.7)",

@@ -861,6 +861,11 @@ for (const [width, height] of [
     expect(main.y).toBeGreaterThan(bays[0]!.y);
     expect(main.y + main.height).toBeLessThan(bays[0]!.bottom);
     expect(main.height).toBeGreaterThan((bays[0]!.bottom - bays[0]!.y) * 0.6);
+    // Main fills its bay from side to side, within the plate's margins, and the second
+    // monitor reaches the bay's far side: no bare plate either side of the screens.
+    expect(main.x - bays[0]!.x).toBeLessThan(48);
+    expect(bays[0]!.right - (main.x + main.width)).toBeLessThan(48);
+    expect(bays[1]!.right - (monitor.x + monitor.width)).toBeLessThan(48);
     expect(monitor.y).toBeGreaterThan(bays[1]!.y);
     expect(key.y + key.height).toBeLessThan(bays[1]!.bottom);
     // The lists are in a drawer, shut: out of the window and out of reach.
