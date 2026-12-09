@@ -1,0 +1,150 @@
+# Plan: Rack view, phase 3, keeping a patch
+
+Status: proposed, 2026-12-09. Nothing is built. Phase 3 of
+[the Rack view](2026-12-08-rack-player-view.md), after
+[phase 1](2026-12-09-rack-view-phase-1.md) and [phase 2](2026-12-09-rack-view-phase-2.md).
+The three decisions at the end need an answer before step 1.
+
+## Summary
+
+| Question        | Recommendation                                                                                         |
+| --------------- | ------------------------------------------------------------------------------------------------------ |
+| What ships      | The rack kept between visits, modules added and removed, a Line in module, and Disco on Main           |
+| What is kept    | The module order, which modules are in, the cables, every knob and selector, and each Milk's preset    |
+| When            | As it changes, one rack, as the theme is kept today. A Reset rack button returns to a fresh rack       |
+| Dropped presets | Kept with the rack, up to a size, so a visit comes back as it was left                                 |
+| Adding modules  | A Modules list beside the Patch list: Add and Remove for Milk A, B and C, the Beat and the new Line in |
+| Line in         | The Player's line input as a module with an audio output, so a Milk can follow the room                |
+| Disco on Main   | As DJ mode's: Main fills the screen at full resolution, H hides its controls, Escape leaves            |
+| Not in phase 3  | Named patches, sharing a patch, a fourth Milk, new module kinds beyond Line in                         |
+
+## How it fits the code today
+
+- **Kept choices.** `choices.ts` keeps short strings between visits through `RecallChoice`
+  and `KeepChoice`, on whatever `KeyValueStore` is provided. Storage that is missing,
+  refuses or holds something else is never an error: a recall answers null. The theme
+  (`widmo/skin`) and the platter look (`widmo/dj/platter`) use it. The rack is one more
+  key, `widmo/rack`, holding JSON, decoded through a Schema.
+- **The rack's state.** The view's model holds the rows, cables, fader, blend, depth,
+  rate and shape. The session already keeps the cables, blend, depth and beat across
+  view switches, and hands them back to the program when it opens. Keeping them across
+  visits is the same handing back, from storage instead of memory.
+- **Arranging.** The library's `moveModule(rows, room, id, row, index)` places a module or
+  refuses in words. A row's free units are filled with a `Blank` panel. Nothing adds or
+  removes a module yet.
+- **Absent pictures.** The graph already has a `Nothing` picture, for an input with no
+  source. A removed module's sockets give `Nothing`, so a Mix input normalled to a
+  removed Milk shows black, as an unpatched input would on hardware.
+- **Line in.** `@widmo/audio`'s `openLineIn` opens an input the user plugs in, reads it as
+  the analyser reads a track, and says why when it cannot (`Refused`, `NoInput`,
+  `Unreadable`). The Player's line-in jack uses it from `first-light.ts`.
+- **Disco.** DJ mode's Disco (`dj-session.ts`) puts the program surface in fullscreen,
+  keeps a viewport presentation when fullscreen is refused, toggles its controls with H
+  and leaves on Escape or when fullscreen ends. The Rack's follows the same shape.
+
+## Steps
+
+Each step ends with its checks passing and a commit, as in phase 2.
+
+### 1. Library: adding and removing modules
+
+- `addModule(rows, room, module, row?, index?)` and `removeModule(rows, id)` in
+  `arrange.ts`, beside `moveModule`, returning an `Arrangement` that is `Moved` or
+  `Refused` in words ("Row 2 has 4 units free; Line in needs 8.").
+- A `ModuleList` component, as `PatchList` is: each module with its name, whether it is in
+  the rack, and an Add or Remove button. Fixed modules show no button.
+- Tests: property tests that adding then removing gives the rack back, that no row ever
+  holds more than its room, and that a refused add changes nothing. A showcase story.
+
+### 2. The rack's kept form
+
+- `rack-keep.ts`: a Schema for the kept rack, with a version, and `keptRack` and
+  `rackFromKept` between it and the view's model.
+- Reading is forgiving, as recalling a choice is: an unknown module is left out, a cable
+  the graph would refuse is dropped, a row that no longer fits is re-flowed, a value out
+  of range is clamped. Anything unreadable gives a fresh rack, and the status line says
+  the kept rack could not be read.
+- Tests: a round trip of any rack gives the same rack; any JSON at all decodes to a rack
+  the graph accepts (property tests, with fast-check's `json()`).
+
+### 3. Kept between visits
+
+- The session keeps the rack after each change, and recalls it the first time the Rack
+  opens. Its presets reload as each Milk wakes; a kept preset that no longer parses
+  leaves its Milk on the default, and says so on the module.
+- A Reset rack button, below the Patch list, returns to a fresh rack and keeps that.
+- Storage that refuses: the rack works as before, and the status line says it is not
+  kept.
+- Browser tests: patch, turn the knobs, drop a preset, reload, and all of it is back;
+  Reset; refusing storage; a corrupt kept value.
+
+### 4. Adding and removing modules
+
+- The Modules list beside the Patch list, in the view, from step 1's component.
+- Removing a module takes its cables with it, and the status line names them. Its
+  normalled sockets give nothing: a Mix input shows black, a screen shows black, and the
+  Patch list says what is missing.
+- Removing a Milk sleeps it at once, as a Milk that reaches no screen already does.
+- With room free, modules can now move between rows, by pointer, touch and keyboard.
+- Tests: unit tests of the view's messages; browser tests of remove, add back, move into
+  the freed room, and the keyboard path through the Modules list.
+
+### 5. Line in
+
+- A Line in module, 8 units wide, not in a fresh rack. Its audio output can go to any
+  Milk's audio input. Both rows of a fresh rack are full, so it goes where a module was
+  removed; adding it to a full rack says which module to remove. A third row is not in
+  this phase.
+- The input opens when a cable from it first reaches a Milk, on that gesture, so the
+  browser asks then. Refused, or no input, the module's lamp stays dark and it says why,
+  in the Player's words. The cable stays, and the Milk hears silence.
+- One input is shared with the Player's line-in jack: plugging either opens it once.
+- Tests: a fake input (`getUserMedia` replaced in the page, as the Player's line-in tests
+  do) driving a Milk; refusal; unplugging closes it once nothing listens.
+
+### 6. Disco on Main
+
+- A Disco button on the Outputs module, under Main.
+- Main fills the screen at full resolution; the monitors stop drawing, and a Milk that
+  reaches only a monitor sleeps, so Main has the whole budget.
+- An overlay with the Mix fader, the Blend selector and Leave, hidden with H; Escape or
+  leaving fullscreen returns to the rack, with focus back on the Disco button.
+- Tests: browser tests of entering, H, Escape, a refused fullscreen keeping the viewport
+  presentation, and Main's size in Disco; a GPU timing check that sleeping monitors save
+  their time.
+
+### 7. Phase 3 checks and pictures
+
+The list below, with screenshots of a rack with Line in added and a Milk removed, and of
+Disco, in every look and at both widths, added to `verification/rack-view/RESULTS.md`.
+
+## Done means
+
+- A reload brings back the rack as it was left: modules, order, cables, knobs, selectors
+  and presets. Reset gives a fresh rack.
+- Storage that refuses, is full or holds nonsense never stops the Rack, and says so.
+- Any module but the Track, Mix and Outputs can be removed and added back, by pointer and
+  keyboard, and its cables go with it.
+- A Milk can follow the line input, and a refusal says why without breaking the rack.
+- Disco shows Main alone at full resolution, and the monitors cost nothing meanwhile,
+  measured.
+- A fresh rack, never changed, is exactly phase 2's.
+- Forced colours and reduced motion for every new part.
+- `bun run check` passes in full.
+
+## Decisions to make
+
+1. **How the patch is kept.** Recommended: automatically, one rack, as the theme is, with
+   Reset rack to start again. There is nothing to remember to press, and it matches how
+   the playground keeps every other choice. The alternative is named patches with Save
+   and Load: more useful for a performer with several set-ups, but it needs naming,
+   listing and deleting, and is better as its own phase.
+2. **Dropped presets.** Recommended: keep each dropped preset's text with the rack, up to
+   256 KB each, so a visit comes back exactly as it was left. Browser storage holds about
+   5 MB, so three presets fit easily; one over the limit is kept by name only, and its
+   Milk returns to the default with a note. The alternative keeps names only, so every
+   dropped preset must be dropped again after a reload.
+3. **Line in in this phase.** Recommended: yes. Adding modules is hollow if the only
+   modules to add are the ones just removed, and the design lists Line in as a module.
+   The input already exists in the Player. The alternative is to ship adding and removing
+   with the existing modules only, and bring Line in later.
