@@ -209,16 +209,34 @@
 .dj-preset > strong {
   --surface-ink-dim: var(--dj-side);
 }
-/* The deck's program keys, beside its preset's port: they give up width before it does. */
-.dj-programs {
+/* The deck's program memory, beside its tempo readings: it takes the room they leave. */
+.dj-programs[data-place="beside"] {
+  flex: 1 1 0;
+  min-width: 0;
+  align-self: center;
+  margin-left: 0.7em;
+}
+/* On the preset's line, its keys alone, giving up width before the port does. */
+.dj-programs[data-place="row"] {
+  display: none;
   flex: 0 1 220px;
   min-width: 120px;
+}
+.dj-programs[data-place="row"] [data-program-display] {
+  display: none;
+}
+/* Where the decks are narrow, the keys move to the preset's line. */
+.dj-desk:is([data-layout="Tall"], [data-layout="Square"]) .dj-programs[data-place="beside"] {
+  display: none;
+}
+.dj-desk:is([data-layout="Tall"], [data-layout="Square"]) .dj-programs[data-place="row"] {
+  display: block;
 }
 /* Held upright, the desk is tall and narrow: the keys go on a line of their own. */
 .dj-desk[data-layout="Tall"] .dj-preset {
   flex-wrap: wrap;
 }
-.dj-desk[data-layout="Tall"] .dj-programs {
+.dj-desk[data-layout="Tall"] .dj-programs[data-place="row"] {
   flex: 1 1 100%;
 }
 /* The preset's cartridge port, as tall as the row's caption allows. */

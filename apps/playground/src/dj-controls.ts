@@ -303,23 +303,28 @@ function cartridgePort(h: View, side: DjSide, deck: DjDeckProps) {
   );
 }
 
-// The deck's program memory: ten presets to hand, loaded as a chosen one is. The keys
-// alone, beside the port whose label already names the preset.
-function programKeys(h: View, side: DjSide, deck: DjDeckProps) {
-  return h.div.class("dj-programs").children(
-    ProgramMemory(h, {
-      key: "programs-" + side,
-      props: {
-        label: "Deck " + side + " programs",
-        names: programNames,
-        selected: programIndex(deck.preset),
-        elsewhere: deck.preset,
-        columns: 10,
-        compact: true,
-      },
-      onEmit: ({ index }) => Message.Preset({ side, files: programFile(index) }),
-    }),
-  );
+// The deck's program memory: ten presets to hand, loaded as a chosen one is. On a wide
+// desk its display and keys stand beside the tempo readings; where the decks are narrow
+// the keys stand alone on the preset's line. Both are drawn and the layout shows one, so
+// a hidden one is out of the way of a screen reader as well as the eye.
+function programKeys(h: View, side: DjSide, deck: DjDeckProps, place: "beside" | "row") {
+  return h.div
+    .class("dj-programs")
+    .attr("data-place", place)
+    .children(
+      ProgramMemory(h, {
+        key: "programs-" + side + "-" + place,
+        props: {
+          label: "Deck " + side + " programs",
+          names: programNames,
+          selected: programIndex(deck.preset),
+          elsewhere: deck.preset,
+          columns: 10,
+          compact: true,
+        },
+        onEmit: ({ index }) => Message.Preset({ side, files: programFile(index) }),
+      }),
+    );
 }
 
 function summary(h: View, side: DjSide, deck: DjDeckProps) {
@@ -401,13 +406,14 @@ function summary(h: View, side: DjSide, deck: DjDeckProps) {
             { caption: "Pitch", value: signed(deck.pitch, 2), unit: "%", digits: 4 },
           ],
         }),
+        programKeys(h, side, deck, "beside"),
       ),
       h.div
         .class("dj-preset")
         .children(
           h.strong.children(Legend(h, "Preset")),
           cartridgePort(h, side, deck),
-          programKeys(h, side, deck),
+          programKeys(h, side, deck, "row"),
         ),
     );
 }

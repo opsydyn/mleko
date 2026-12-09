@@ -39,11 +39,11 @@ test("each DJ deck has its own program keys", async ({ page }) => {
   await page.getByRole("button", { name: "DJ", exact: true }).click();
   await key(page, "Deck B programs", 5).click();
   await expect(key(page, "Deck B programs", 5)).toHaveAttribute("aria-pressed", "true");
-  // The deck's port names the preset, so its keys come alone, with no display.
+  // The display sits on the preset's line, beside the port that also names it.
   await expect(page.getByLabel("Load preset for deck B")).toHaveAccessibleDescription(
     /Magenta Coil/,
   );
-  await expect(display(page, "Deck B programs")).toHaveCount(0);
+  await expect(display(page, "Deck B programs")).toContainText(/^05Magenta Coil/);
   // The other deck keeps its own.
   await expect(key(page, "Deck A programs", 5)).toHaveAttribute("aria-pressed", "false");
 });
@@ -59,9 +59,8 @@ test("each Milk in the Rack has its own program keys, and Tab enters them once",
   await expect(status).toContainText("Rack ready");
   await key(page, "Milk B programs", 7).click();
   await expect(key(page, "Milk B programs", 7)).toHaveAttribute("aria-pressed", "true");
-  // The Milk's cartridge names the preset, so its keys come alone, with no display.
   await expect(page.locator("#status")).toContainText("Smoke.milk");
-  await expect(display(page, "Milk B programs")).toHaveCount(0);
+  await expect(display(page, "Milk B programs")).toContainText(/^07Smoke/);
   await expect(key(page, "Milk A programs", 7)).toHaveAttribute("aria-pressed", "false");
   // The arrow keys move along the keys, and Enter loads the one reached.
   await key(page, "Milk B programs", 7).focus();

@@ -42,6 +42,8 @@ export const programReadout = (
 
 const columns = Var.string("program-columns", { fallback: "5" });
 const memory = Style.make({ display: "grid", gap: "7px", width: "100%", minWidth: "0" });
+// Smaller, beside smaller keys.
+const smallDisplay = Style.make({ padding: "3px 6px", fontSize: "10px" });
 // A vacuum fluorescent display: cyan-green figures glowing behind smoked glass.
 const glow = "#7ff3d4";
 const display = Style.make({
@@ -150,7 +152,7 @@ export const ProgramMemory = Html.component({
     elsewhere: Schema.optionalKey(Schema.UndefinedOr(Schema.String)),
     /** Keys to a row: five makes two rows of ten, as on a narrow panel. */
     columns: Schema.optionalKey(Schema.Number),
-    /** Keys alone, with no display, where the panel already shows the program's name. */
+    /** Smaller keys, the chosen one lit from within in place of a lamp, and no caption. */
     compact: Schema.optionalKey(Schema.Boolean),
   }),
   message: Message,
@@ -178,26 +180,30 @@ export const ProgramMemory = Html.component({
       .attr("data-program-memory", "")
       .pipe(css(memory, Var.bind(columns, String(h.props.columns ?? 5))))
       .children(
-        !compact &&
-          h.div
-            .key("display")
-            .attr("data-program-display", "")
-            .pipe(css(display))
-            .children(
-              h.span.key("number").pipe(css(figure)).children(shown.number),
-              h.span
-                .key("name")
-                .pipe(
-                  css(
-                    name,
-                    ...Bool.match(fromElsewhere, {
-                      onTrue: () => [elsewhereName],
-                      onFalse: () => [],
-                    }),
-                  ),
-                )
-                .children(shown.name),
+        h.div
+          .key("display")
+          .attr("data-program-display", "")
+          .pipe(
+            css(
+              display,
+              ...Bool.match(compact, { onTrue: () => [smallDisplay], onFalse: () => [] }),
             ),
+          )
+          .children(
+            h.span.key("number").pipe(css(figure)).children(shown.number),
+            h.span
+              .key("name")
+              .pipe(
+                css(
+                  name,
+                  ...Bool.match(fromElsewhere, {
+                    onTrue: () => [elsewhereName],
+                    onFalse: () => [],
+                  }),
+                ),
+              )
+              .children(shown.name),
+          ),
         h.div
           .key("keys")
           .attrs({ role: "group", "aria-label": `${h.props.label} keys` })

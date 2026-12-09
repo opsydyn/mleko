@@ -75,11 +75,11 @@ it.effect("names a program from elsewhere when none from memory is in play", () 
   }),
 );
 
-it.effect("shows keys alone when compact, the chosen one lit in place of a lamp", () =>
+it.effect("lights the chosen key in place of a lamp when compact, and keeps the display", () =>
   Effect.gen(function* () {
     const s = yield* HtmlScene.make(ProgramMemory, { ...props, compact: true });
     s.expectMount(StepFocus());
-    expect(s.all(Locator.attr("data-program-display"))).toHaveLength(0);
+    s.expect(Locator.attr("data-program-display")).toHaveText("02Echo Zoom");
     expect(s.all(Locator.attr("data-lit"))).toHaveLength(0);
     s.expect(key(2)).toHaveAttribute("aria-pressed", "true");
     s.expect(key(2)).toHaveAttribute("data-chosen", "");

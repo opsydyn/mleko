@@ -1122,7 +1122,7 @@ const milkFace = (h: View, props: RackProps, milk: Milk, awake: boolean) => {
             selected: programIndex(heldName(props.presets[milk])),
             elsewhere: heldName(props.presets[milk]),
             columns: 5,
-            // The cartridge above already names the preset: the keys come alone.
+            // Small keys, lit when chosen, to leave the Milk's sockets their room.
             compact: true,
           },
           onEmit: ({ index }) => RackMessage.ProgramChosen({ milk, index }),
