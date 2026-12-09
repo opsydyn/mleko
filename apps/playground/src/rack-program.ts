@@ -13,6 +13,7 @@ import { milks, rackGraph, screens, type Milk, type Picture, type Screen } from 
 import {
   beatSignal,
   followLevel,
+  onTheBeat,
   levelSignal,
   type BeatRate,
   type BeatShape,
@@ -26,9 +27,17 @@ import {
 const dissolveMs = 450;
 const framePeriod = 1000 / 60;
 
+/** What the Beat module shows: its lamp, and its output in quarters, for its socket's lamp. */
+export interface BeatReading {
+  readonly lit: boolean;
+  readonly level: number;
+}
+
 interface RackOptions {
   /** Main cuts instead of dissolving, as the monitors always do. */
   readonly reducedMotion: () => boolean;
+  /** Told, from the frame loop, each time what the Beat module shows changes. */
+  readonly onBeat?: ((reading: BeatReading) => void) | undefined;
 }
 
 export const openRackProgram = (
@@ -99,7 +108,9 @@ export const openRackProgram = (
     let level = 0,
       levelAt = 0,
       signal = 0,
-      faded = 0;
+      faded = 0,
+      beatOut = 0;
+    let shownBeat: BeatReading = { lit: false, level: 0 };
     // Main dissolving from what it showed to what it shows now.
     let fade: { from: Captured; into: Captured; started: number } | undefined;
     let closed = false,
@@ -145,18 +156,34 @@ export const openRackProgram = (
     }
     // Under reduced motion the Beat only swings: a Pulse or a Ramp would cut Main on the beat.
     const calmed = (shape: BeatShape): BeatShape => (options.reducedMotion() ? "Swing" : shape);
-    // The input read from the same heard time and sound as the Milks, so a beat lands on Main
-    // in the frame the Milks see it. With no cable in it, nothing is read.
+    // The Beat and the fade input read the same heard time and sound as the Milks, so a beat
+    // lands on Main in the frame the Milks see it. With no beat found and no Track in the
+    // fade, nothing is read.
+    function beatFor() {
+      const found = beats.spans.length > 0;
+      if (!found && graph.fade !== "Track") {
+        beatOut = 0;
+        return told({ lit: false, level: 0 });
+      }
+      const heard = read(heardPcm);
+      beatOut = beatSignal(beats, heard, beat.rate, calmed(beat.shape));
+      told({ lit: onTheBeat(beats, heard), level: Math.round(beatOut * 4) / 4 });
+    }
+    function told(reading: BeatReading) {
+      if (reading.lit === shownBeat.lit && reading.level === shownBeat.level) return;
+      shownBeat = reading;
+      options.onBeat?.(reading);
+    }
     function inputAt(now: number) {
       if (graph.fade === "Nothing") return 0;
-      const heard = read(heardPcm);
-      if (graph.fade === "Beat") return beatSignal(beats, heard, beat.rate, calmed(beat.shape));
+      if (graph.fade === "Beat") return beatOut;
       level = followLevel(level, heardPcm, levelAt === 0 ? 0 : now - levelAt);
       levelAt = now;
       return levelSignal(level);
     }
     // The fade drawn this frame: the fader, moved by half the depth times the input.
     function fadeFor(now: number) {
+      beatFor();
       signal = inputAt(now);
       faded = Math.max(0, Math.min(1, mix + (depth * signal) / 2));
     }
@@ -351,6 +378,7 @@ export const openRackProgram = (
         fading: fade !== undefined,
         // What moves the Mix's fade, what it reads now, and the fade it gave Main.
         fade: { source: graph.fade, signal, amount: faded },
+        beat: { ...shownBeat, signal: beatOut },
         longest,
         repeated,
         samples,

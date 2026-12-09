@@ -1393,6 +1393,12 @@ export const showFirstLight = (
       seek: (position) => controls.send(Action.Seek({ position })),
       loadTrack: (file) => controls.send(Action.Audio({ files: [file] })),
       presetA: () => (textA ? { name: presetName, text: textA } : undefined),
+      // Deck A's beat as its waveform is gridded, counted and barred as DJ mode has it.
+      beats: () => ({
+        spans: activeTrack() ? gridA : [],
+        count: dj?.beatCount("A") ?? 1,
+        downbeat: dj?.downbeat("A") ?? null,
+      }),
       status: (text) => {
         status.textContent = text;
       },

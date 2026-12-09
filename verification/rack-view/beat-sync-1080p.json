@@ -1,0 +1,40 @@
+{
+  "started": "2026-12-09T16:15:14.693Z",
+  "chrome": "159.0.8154.58",
+  "pulsesSha256": "e559fe7915bd24dc523f20613bc073652cac1eb8ff2c28418062c89b37b79c92",
+  "main": [
+    1920,
+    1080
+  ],
+  "awake": [
+    "A",
+    "B",
+    "C"
+  ],
+  "sink": "none",
+  "audio": 39,
+  "visual": 40,
+  "matched": 39,
+  "offsetMs": {
+    "min": 0,
+    "p50": 12.9,
+    "p95": 24.17,
+    "p99": 25.5,
+    "max": 25.5
+  },
+  "frameIntervals": 1446,
+  "intervalMs": {
+    "min": 16.5,
+    "p50": 16.7,
+    "p95": 16.8,
+    "p99": 16.8,
+    "max": 16.8
+  },
+  "estimatedMissed": 0,
+  "bundles": {
+    "index-C4ceMyER.js": "1be813f05a0c103e96112ff629b812351331b1ea648385c297fbf47b421a89b6",
+    "platter-processor-DCv1vW3q.js": "e84a3c86a2a73bf897401b85a536a2ff46eabdd2622a66c9a286c41fcbb8a82f",
+    "track-analysis-worker-DZtBKXad.js": "9c814b7a8f6afdb840f0685b9f686b57f6c904139b731a21afd7b664f95477de"
+  },
+  "pageErrors": []
+}

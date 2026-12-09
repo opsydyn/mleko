@@ -163,6 +163,14 @@ The Beat module and the Mix's new controls in `rack-view.ts`, from library parts
   Main swings while playing and holds while paused. Switching views keeps the patch.
 - Measured, by the audio-sync method of phase 1, on the pulses: beat onset to the fade
   Main is drawn with. It should match the audio-sync numbers.
+- Done, 2026-12-09. The session gives the Rack deck A's beat each time it refreshes, and
+  the program lights the Beat's lamp and socket from its own frame loop, telling the view
+  only when they change. A browser test decodes every track to clicks at 120 bpm,
+  patches a Pulse into the fade by keyboard, sees Main go all the way to B and back and
+  the lamp blink, holds while paused, and keeps the patch across views. Beat onset to
+  Main's fade: median 12.9 ms and worst 25.5 ms, against 8.5 ms and 21.7 ms for audio
+  onset to picture on the same build, a quarter of a frame later.
+  [Results](../../verification/rack-view/RESULTS.md#phase-2-beat-onset-to-mains-fade)
 
 ### 7. Phase 2 checks and pictures
 

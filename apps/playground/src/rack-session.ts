@@ -1,7 +1,8 @@
 import { Effect, Exit, Scope, Semaphore } from "effect";
 import { BrowserHost } from "effect/ui/html";
 import { maxMilkBytes } from "@widmo/visuals";
-import { openRackProgram } from "./rack-program";
+import { openRackProgram, type BeatReading } from "./rack-program";
+import type { BeatSource } from "./rack-beat";
 import { milks, screens, type Milk, type Screen } from "./rack-graph";
 import { emptyRackProps, firstRack, RackEvent, RackView, type RackProps } from "./rack-view";
 import { presetLoads, presetStatus } from "./preset-load";
@@ -55,6 +56,8 @@ export const mountRack = (api: {
   loadTrack(file: File): void;
   /** The preset deck A plays, which Milk A opens on. */
   presetA(): { readonly name: string; readonly text: string } | undefined;
+  /** Deck A's beat, as DJ mode keeps it: followed, counted and with its downbeat. */
+  beats(): BeatSource;
   status(text: string): void;
 }) =>
   Effect.gen(function* () {
@@ -87,16 +90,21 @@ export const mountRack = (api: {
     const turns: Record<Milk, number> = { A: 0, B: 0, C: 0 };
     const slotOf = (milk: Milk) => presetStatus(playing[milk]?.name ?? "", ports.of(milk));
     let view: { setProps(props: RackProps): void } | undefined;
-    const refresh = () =>
+    // What the Beat shows, as the program last told it.
+    let beatShown: BeatReading = { lit: false, level: 0 };
+    const refresh = () => {
+      // A new track, or a beat counted or bars set in DJ mode, reaches the Beat here.
+      const beats = api.beats();
+      program?.setBeats(beats);
       view?.setProps({
         ...trackProps(api.readings()),
         presets: { A: slotOf("A"), B: slotOf("B"), C: slotOf("C") },
         running: shown && program !== undefined,
-        // The Beat follows deck A's beat from step 6; until then it has none.
-        beatFound: false,
-        onBeat: false,
-        beatLevel: 0,
+        beatFound: beats.spans.length > 0,
+        onBeat: beatShown.lit,
+        beatLevel: beatShown.level,
       });
+    };
     // A refused preset leaves the Milk playing its last; its slot and the status say why.
     const refuse = (milk: Milk, name: string, reason: string) => {
       ports.fail(milk, name + ": " + reason);
@@ -191,7 +199,14 @@ export const mountRack = (api: {
       view = yield* mountView;
       const own = yield* Scope.fork(scope);
       const p = yield* Scope.provide(
-        openRackProgram(canvases, (pcm) => api.read(pcm), { reducedMotion: () => motion.matches }),
+        openRackProgram(canvases, (pcm) => api.read(pcm), {
+          reducedMotion: () => motion.matches,
+          // The Beat's lamp changes with the beat, faster than the view's poll.
+          onBeat: (reading) => {
+            beatShown = reading;
+            if (shown) refresh();
+          },
+        }),
         own,
       ).pipe(Effect.onError(() => Scope.close(own, Exit.void)));
       p.setPatch(cables);

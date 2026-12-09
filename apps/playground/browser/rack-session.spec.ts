@@ -268,3 +268,83 @@ test("repatching during playback leaves no gap at the tap", async ({ page }) => 
   expect(reading.heard).toBeGreaterThan(48000);
   expect(reading.longestMs).toBeLessThan(20);
 });
+
+// Every track decodes to a click of 1 kHz each half second, so the analyser finds 120 bpm.
+function clicksAt120() {
+  const Native = window.AudioContext;
+  window.AudioContext = class extends Native {
+    constructor(options?: AudioContextOptions) {
+      super({ ...options, sinkId: { type: "none" } } as AudioContextOptions);
+    }
+  };
+  AudioContext.prototype.decodeAudioData = async function () {
+    const rate = this.sampleRate,
+      buffer = this.createBuffer(2, rate * 60, rate);
+    for (const channel of [0, 1]) {
+      const data = buffer.getChannelData(channel);
+      for (let i = 0; i < data.length; i++)
+        data[i] =
+          (i % (rate / 2)) / rate < 0.05 ? 0.6 * Math.sin((2 * Math.PI * 1000 * i) / rate) : 0;
+    }
+    return buffer;
+  };
+}
+
+interface RackStats {
+  readonly fade: { readonly source: string; readonly amount: number };
+  readonly beat: { readonly lit: boolean };
+}
+const rackStats = (page: Page) =>
+  page.evaluate(() => Reflect.get(window, "widmoRackSession").stats() as RackStats);
+
+test("the Beat follows deck A's beat: patched into the fade, Main swings while it plays", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.addInitScript(clicksAt120);
+  await page.goto("/?probe");
+  await page.getByLabel("MP3 audio").setInputFiles(tone);
+  await expect(said(page)).toContainText("ready");
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  await expect(said(page)).toContainText("Playing");
+  await view(page, "Rack");
+  await expect(said(page)).toHaveText("Rack ready");
+  const beat = page.locator('[data-rack-module="beat"]');
+  await expect(beat.getByRole("img", { name: "On the beat" })).toHaveCount(1);
+  // Pulse, from the Beat into the Mix's fade, by keyboard.
+  await beat.getByRole("slider", { name: "Shape" }).focus();
+  await page.keyboard.press("ArrowUp");
+  await page.getByRole("button", { name: "Beat out" }).focus();
+  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: "Mix fade in" }).focus();
+  await page.keyboard.press("Enter");
+  // Playing, the fade goes all the way to B and back to A, and the lamp blinks.
+  const seen = { amounts: new Set<number>(), lit: new Set<boolean>() };
+  await expect
+    .poll(async () => {
+      const stats = await rackStats(page);
+      seen.amounts.add(stats.fade.amount);
+      seen.lit.add(stats.beat.lit);
+      return seen.amounts.has(0) && seen.amounts.has(1) && seen.lit.size === 2;
+    })
+    .toBe(true);
+  // Paused, the heard time stops, and so does the fade.
+  await page.locator('[data-rack-module="track"]').getByRole("button", { name: "Pause" }).click();
+  await expect(said(page)).toContainText("Paused");
+  await page.waitForTimeout(300);
+  const held = (await rackStats(page)).fade.amount;
+  await page.waitForTimeout(600);
+  expect((await rackStats(page)).fade.amount).toBe(held);
+  // Away to the Player and back, the patch and the Beat's settings are as they were.
+  await view(page, "Player");
+  await view(page, "Rack");
+  await expect(said(page)).toHaveText("Rack ready");
+  await expect(page.locator('[data-cable="beat-out>mix-fade-in"]')).toHaveCount(1);
+  await expect(beat.getByRole("slider", { name: "Shape" })).toHaveAttribute(
+    "aria-valuetext",
+    "Pulse",
+  );
+  expect((await rackStats(page)).fade.source).toBe("Beat");
+  expect(errors).toEqual([]);
+});

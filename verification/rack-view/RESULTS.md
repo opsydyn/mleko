@@ -79,6 +79,25 @@ carries it.
 The Rack keeps the Player's timing. One run each, so millisecond differences are not
 attributed to the Rack. [Capture](audio-sync-1080p.json) · [Probe](audio-sync.mjs)
 
+## Phase 2: beat onset to Main's fade
+
+The same 39 pulses, shown the same way, with the Beat patched into the Mix's fade by
+keyboard as a Pulse, the fader at its centre and the depth full: Main is all B for the
+first half of each beat the analyser found, and all A for the second. A tap on the master
+hears each pulse; each time Main is first drawn with the fade risen to B, the audio clock
+is noted. Measured on 9 December, with phase 1's audio-onset probe run again beside it on
+the same build.
+
+| Route                                    | Pulse matches | Median offset | p95 offset | Worst offset | p99 frame interval | Estimated missed refreshes |
+| ---------------------------------------- | ------------: | ------------: | ---------: | -----------: | -----------------: | -------------------------: |
+| Beat into the fade, pulse to Main's rise |         39/39 |      12.90 ms |   24.17 ms |     25.50 ms |            16.8 ms |                          0 |
+| Audio onset to picture, run again        |         39/39 |       8.52 ms |   20.81 ms |     21.65 ms |            16.8 ms |                          0 |
+
+The Beat lands about 4 ms after the picture hears the same pulse, a quarter of a frame:
+the Beat follows where the analyser placed the beat, not the sound itself, so its placement
+adds to the picture's own lag. Both stay within two frames of the sound.
+[Capture](beat-sync-1080p.json) · [Probe](beat-sync.mjs)
+
 ## Screenshots
 
 The Rack in the running session, with a track on deck A and a cable held from Milk B's
