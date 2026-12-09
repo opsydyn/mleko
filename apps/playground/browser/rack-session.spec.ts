@@ -928,3 +928,20 @@ for (const width of [1000, 600])
     }
     expect(await page.evaluate(() => document.scrollingElement!.scrollWidth)).toBe(width);
   });
+
+test("says why nothing is heard when Play is pressed with no track, in the Player and the Rack", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(said(page)).toHaveText("Ready");
+  await page.getByRole("button", { name: "Resume", exact: true }).click();
+  await expect(said(page)).toHaveText("No track loaded · Load an MP3 to hear it, or press Demo");
+  await openRack(page);
+  await page
+    .locator('[data-rack-module="track"]')
+    .getByRole("button", { name: "Resume", exact: true })
+    .click();
+  await expect(rackSaid(page)).toHaveText(
+    "No track to play: load an MP3 with the Track module's Load track, or drop one on it.",
+  );
+});

@@ -1197,6 +1197,10 @@ export const showFirstLight = (
           else track.play();
           status.textContent = "Playing " + trackName;
         }
+        // With no track the pictures still move, on a signal of their own that is not heard,
+        // so say why nothing is.
+        if (!track && !lineIn && !dj?.enabled)
+          status.textContent = "No track loaded · Load an MP3 to hear it, or press Demo";
         if (!lineIn) dj?.playerVisual?.resume();
         // In the Rack, the Rack's own pictures are the ones that play.
         if ((!dj?.enabled || lineIn) && dj?.mode !== "Rack") session.resume();

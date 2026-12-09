@@ -6,6 +6,7 @@ import {
   discoAfter,
   emptyRackProps,
   firstRack,
+  nothingToPlay,
   RackMessage,
   RackView,
   rackUpdate,
@@ -138,6 +139,12 @@ it("passes the transport and a seek straight to the session", () => {
     { _tag: "Transport", action: "Resume" },
     { _tag: "Seek", position: 0.5 },
   ]);
+});
+
+it("says why nothing is heard when Play is pressed with no track, and still resumes the pictures", () => {
+  const quiet = send(firstRack, RackMessage.NothingToPlay());
+  expect(quiet.model.said).toBe(nothingToPlay);
+  expect(quiet.events).toEqual([{ _tag: "Transport", action: "Resume" }]);
 });
 
 it("takes a file chosen at a module's slot, or refuses it, as it would a dropped one", () => {

@@ -153,6 +153,8 @@ export const RackMessage = UiSchema.TaggedEnum({
   FileLeft: { target: Schema.String },
   FileDropped: { module: Schema.String, files: Files },
   Transport: { action: Schema.Literals(transportActions) },
+  /** Play pressed with no track loaded: the pictures resume, and the rack says why it is quiet. */
+  NothingToPlay: {},
   Seek: { position: Schema.Number },
   ResetRack: {},
   Disco: { move: Schema.Literals(discoMoves) },
@@ -397,6 +399,10 @@ export const rackUpdate = (model: RackModel, message: Message): Update => {
       ),
     FileDropped: ({ module, files }) => dropped({ ...model, fileOver: null }, module, files),
     Transport: ({ action }) => ({ model, events: [RackEvent.Transport({ action })] }),
+    NothingToPlay: () => ({
+      model: { ...model, said: nothingToPlay },
+      events: [RackEvent.Transport({ action: "Resume" })],
+    }),
     Seek: ({ position }) => ({ model, events: [RackEvent.Seek({ position })] }),
     // A file chosen at a module's slot is taken or refused as one dropped there is.
     TrackChosen: ({ files }) => dropped(model, "track", files),
@@ -748,7 +754,16 @@ const transportFaces: Readonly<
   Resume: { icon: "play", ring: "#8fe08a" },
   Step: { icon: "step", ring: "#8fa3ad" },
 };
-// With a track loaded the key plays it. With none it resumes the pictures alone.
+/** What the rack says when Play is pressed with no track to play. */
+export const nothingToPlay =
+  "No track to play: load an MP3 with the Track module's Load track, or drop one on it.";
+// With a track loaded the key plays it. With none it resumes the pictures alone, and the
+// rack says why nothing is heard.
+const pressed = (action: TransportAction, title: string) =>
+  Bool.match(action === "Resume" && title === "", {
+    onTrue: () => RackMessage.NothingToPlay(),
+    onFalse: () => RackMessage.Transport({ action }),
+  });
 const keyLabel = (action: TransportAction, title: string) =>
   Bool.match(action === "Resume" && title !== "", {
     onTrue: () => "Play",
@@ -1015,7 +1030,7 @@ const trackFace = (h: View, props: RackProps) => [
                 lit: keyLit(action, props.playing),
               },
               onEmit: {
-                Pressed: () => RackMessage.Transport({ action }),
+                Pressed: () => pressed(action, props.title),
                 Released: () => undefined,
               },
             }),
