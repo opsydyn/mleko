@@ -264,6 +264,25 @@ export function programmableMilk(
   let lastWidth = 0,
     lastHeight = 0;
   let analysis = createAnalysis();
+  // The reference harness starts projectM's clock with one 1/60 tick and adds one per frame.
+  const fixtureTime = (tick: number) => (tick + 2) / 60;
+  // projectM runs init equations as it loads the preset, between frames, with the clock and
+  // frame inputs it holds then: the reference clock reads one frame before the first rendered
+  // frame, no frame has been counted and nothing has played. A track's clock starts at zero.
+  const loadInputs = () => ({
+    time: readTrack?.() ? 0 : Math.fround(fixtureTime(-1)),
+    frame: 0,
+    fps: 60,
+    progress: 0,
+    meshx: 32,
+    meshy: 24,
+    bass: 0,
+    mid: 0,
+    treb: 0,
+    bass_att: 0,
+    mid_att: 0,
+    treb_att: 0,
+  });
   const reset = () => {
     lastWidth = lastHeight = 0;
     preset.resetRandom();
@@ -275,12 +294,13 @@ export function programmableMilk(
     }
     analysis = createAnalysis();
     for (const r of [f, p]) for (const k of Object.keys(r)) delete r[k];
-    Object.assign(f, initial);
+    const load = loadInputs();
+    Object.assign(f, initial, load);
     init(f);
     q.forEach((key, i) => {
       qStart[i] = f[key] ?? 0;
     });
-    geometry.reset();
+    geometry.reset(load);
   };
   reset();
   const input: FrameInput = {
@@ -301,7 +321,7 @@ export function programmableMilk(
       }
       const frameId = tick % 120,
         read = readTrack?.();
-      let time = (tick + 2) / 60;
+      let time = fixtureTime(tick);
       if (read) time = read(pcm);
       else fillFixture(frameId, pcm);
       if (roamOffset !== undefined) fillRoamVectors(time, out, roamOffset);

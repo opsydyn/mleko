@@ -36,8 +36,8 @@ import { classicWave } from "./classic-wave";
 export function legacyGeometry(preset: LegacyPreset) {
   const stages: Stage[] = [],
     draws: Draw[] = [],
-    shapeResets: (() => void)[] = [],
-    waveResets: (() => void)[] = [];
+    shapeResets: ((load: Registers) => void)[] = [],
+    waveResets: ((load: Registers) => void)[] = [];
   let blurSamplerBound = false;
   let floats = borderStart + borderNames.length;
   const reserve = (n: number) => {
@@ -48,7 +48,7 @@ export function legacyGeometry(preset: LegacyPreset) {
   };
   // projectM executes init equations even for disabled slots. Their random draws
   // advance the shared stream without producing any geometry.
-  function disabledInit(key: string, resets: (() => void)[], initial: Registers) {
+  function disabledInit(key: string, resets: ((load: Registers) => void)[], initial: Registers) {
     if (/\brand\s*\(/i.test(preset.text(key))) {
       const init = preset.equations(key);
       resets.push(() => init(Object.assign(registers(), initial)));
@@ -94,9 +94,9 @@ export function legacyGeometry(preset: LegacyPreset) {
         v[name] ??= 0;
     }
     const s = registers();
-    const reset = () => {
+    const reset = (load: Registers) => {
       for (const k of Object.keys(s)) delete s[k];
-      Object.assign(s, v);
+      Object.assign(s, v, load);
       init(s);
       if (animated) {
         for (let t = 1; t <= 8; t++) initialTemps["t" + t] = s["t" + t] ?? 0;
@@ -253,9 +253,9 @@ export function legacyGeometry(preset: LegacyPreset) {
       p = registers(),
       left = new Float32Array(count),
       right = new Float32Array(count);
-    const reset = () => {
+    const reset = (load: Registers) => {
       for (const r of [s, p]) for (const k of Object.keys(r)) delete r[k];
-      Object.assign(s, v);
+      Object.assign(s, v, load);
       init(s);
     };
     waveResets.push(reset);
@@ -357,9 +357,10 @@ export function legacyGeometry(preset: LegacyPreset) {
       blurSamplerBound = blur;
       for (const draw of draws) draw(f, signal, w, h, out);
     },
-    reset: () => {
-      for (const reset of waveResets) reset();
-      for (const reset of shapeResets) reset();
+    // Wave and shape init equations see the frame inputs projectM holds when it loads the preset.
+    reset: (load: Registers) => {
+      for (const reset of waveResets) reset(load);
+      for (const reset of shapeResets) reset(load);
     },
   };
 }

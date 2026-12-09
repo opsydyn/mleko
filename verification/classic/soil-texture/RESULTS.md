@@ -62,6 +62,10 @@ A fresh scan confirmed the SHA-256 values of all 552 originals. The nine importa
 
 Images a user supplies would still be decoded by the browser and sampled unmultiplied. Widmo binds only its own catalog today, so none reach a shader.
 
+## Next difference
+
+The passing original with the most remaining error, _Redi Jedi - i dont think those were portabello mushrooms_, was traced next. Its init equations read `time`, which projectM holds at the clock of the preset's load, a frame before the first, and Widmo left at 0. [Init equations on projectM's clock at load](../init-clock/RESULTS.md)
+
 ## Reproduce the comparison
 
 ```sh

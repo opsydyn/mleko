@@ -1183,6 +1183,22 @@ it("resolves the high-quality 2D noise texture and its independent dimensions", 
   ]);
 });
 
+it("evaluates init equations with projectM's clock and frame inputs at load", () => {
+  // projectM runs the init equations when it loads the preset, between frames: the reference
+  // clock then reads one frame before the first rendered frame's 2/60, and nothing has played.
+  const source =
+    "[preset00]\nper_frame_init_1=q1=time;q2=frame;q3=fps;q4=meshx;q5=meshy;q6=bass_att+mid+treb_att;";
+  const read = (scene: ReturnType<typeof programmableMilk>) => {
+    const storage = new Float32Array(scene.input.storageFloats);
+    scene.input.fill(0, 640, 400, new Float32Array(scene.input.uniformFloats ?? 16), storage);
+    return [...storage.slice(0, 6)];
+  };
+  expect(read(programmableMilk(source))).toEqual([Math.fround(1 / 60), 0, 60, 32, 24, 0]);
+  // A track's clock starts with the track, so its init sees time zero.
+  const track = programmableMilk(source, () => () => 0);
+  expect(read(track)[0]).toBe(0);
+});
+
 it("reloads the preset waveform mode before each frame and exposes subsequent writes to EEL", () => {
   const { input } = programmableMilk(
     "[preset00]\nnWaveMode=7\nper_frame_init_1=q3=wave_mode;wave_mode=2;\nper_frame_1=q1=wave_mode;wave_mode=frame+0.25;q2=wave_mode;\nper_pixel_1=zoom=1+wave_mode;",
