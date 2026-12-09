@@ -297,7 +297,12 @@ export const openRackProgram = (
         longest,
         repeated,
         samples,
-        intervals: Array.from(intervals.subarray(0, Math.min(samples, intervals.length))),
+        // Oldest first: the last minute's worth, counted back from the latest.
+        intervals: Array.from(
+          { length: Math.min(samples, intervals.length) },
+          (_, i) =>
+            intervals[(samples - Math.min(samples, intervals.length) + i) % intervals.length]!,
+        ),
       }),
     };
   });

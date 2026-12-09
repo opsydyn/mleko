@@ -6,14 +6,14 @@ Its bits and library changes are built: every part named below exists in
 
 ## Summary
 
-| Question        | Recommendation                                                                                                   |
-| --------------- | ---------------------------------------------------------------------------------------------------------------- |
-| What ships      | A third view, Rack, beside Player and DJ: three screens over a rack of Track, Milk A, B and C, Mix and Outputs |
-| Track           | Deck A of the running session, as DJ mode carries it. Switching views keeps the track and its place              |
-| GPU             | One device for the Rack program, presenting to three canvases. Opened when Rack is first chosen, as DJ's is      |
-| Rendering       | Pulled from the screens: only Milks that reach a screen are stepped, each once a frame                          |
-| Order           | GPU first, then the measurement gate, then the view. The gate decides whether three Milks can run at once       |
-| Not in phase 1  | Line in module, Mix's fade input, blend modes, saving a patch, Disco on Main                                     |
+| Question       | Recommendation                                                                                                 |
+| -------------- | -------------------------------------------------------------------------------------------------------------- |
+| What ships     | A third view, Rack, beside Player and DJ: three screens over a rack of Track, Milk A, B and C, Mix and Outputs |
+| Track          | Deck A of the running session, as DJ mode carries it. Switching views keeps the track and its place            |
+| GPU            | One device for the Rack program, presenting to three canvases. Opened when Rack is first chosen, as DJ's is    |
+| Rendering      | Pulled from the screens: only Milks that reach a screen are stepped, each once a frame                         |
+| Order          | GPU first, then the measurement gate, then the view. The gate decides whether three Milks can run at once      |
+| Not in phase 1 | Line in module, Mix's fade input, blend modes, saving a patch, Disco on Main                                   |
 
 ## How it fits the session today
 
@@ -86,6 +86,8 @@ numbers go in `verification/rack-view/RESULTS.md`.
 - Pass: p99 frame interval no worse than DJ mode's 16.8 ms, and no audio drift.
 - **Stop and ask** if three cannot hold that. The fallback in the design keeps three
   modules but lets only two run at once.
+- Passed, 2026-12-09: ten minutes of three Milks at 1080p held a p99 and longest interval
+  of 16.8 ms. [Results](../../verification/rack-view/RESULTS.md)
 
 ### 5. The Rack view
 
@@ -155,7 +157,7 @@ desktop and narrow widths, and add them to the results.
    cable stays in hand, and the view says "Mix cannot take its own picture". Allowing it
    and showing nothing would leave a screen black with no reason given.
 2. **Where the view lives.** Approved: the playground, beside DJ, with only general
-   parts in the library. The Rack *story* in the showcase stays as it is.
+   parts in the library. The Rack _story_ in the showcase stays as it is.
 3. **The Track module's controls.** Approved: the Player's sleeve, transport, scrub and
    meter, without the Player's zoom, level and filter, which stay in Player. Rack is about
    the pictures.
