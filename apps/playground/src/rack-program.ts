@@ -1,6 +1,7 @@
 import { Effect, Exit, Option, Scope, Semaphore } from "effect";
 import {
   attachCanvas,
+  openCathodeRay,
   openCompositor,
   type Blend,
   openDevice,
@@ -62,6 +63,7 @@ export const openRackProgram = (
       "Monitor 2": yield* attachCanvas(gpu, canvases["Monitor 2"]),
     };
     const compositor = yield* openCompositor(gpu);
+    const cathode = yield* openCathodeRay(gpu);
     const owner = yield* Effect.scope;
     // Every Milk draws at Main's size; the monitors show the same pictures, smaller.
     const target = {
@@ -246,6 +248,32 @@ export const openRackProgram = (
       const shown = { previous: fade.from.view, live: fade.into.view, fraction };
       compositor.draw(view, shown, shown, 0);
     }
+    // TUBES. A screen switched to a television draws its picture off screen, then shows it
+    // through the tube, which warms up over most of a second, unless motion is reduced.
+    const tubes: Record<Screen, number | undefined> = {
+      Main: undefined,
+      "Monitor 1": undefined,
+      "Monitor 2": undefined,
+    };
+    const warmUp = 900;
+    function onScreen(screen: Screen, paint: (view: GPUTextureView) => void, now: number) {
+      const view = contexts[screen].getCurrentTexture().createView();
+      const since = tubes[screen];
+      if (since === undefined) return paint(view);
+      const still = options.reducedMotion();
+      const canvas = canvases[screen];
+      cathode.paint(screen, view, canvas.width, canvas.height, paint, {
+        time: now / 1000,
+        warm: still ? 1 : (now - since) / warmUp,
+        still,
+      });
+    }
+    /** Shows a screen as an old television does, or plainly again. */
+    function setTube(screen: Screen, on: boolean) {
+      if (on === (tubes[screen] !== undefined)) return;
+      tubes[screen] = on ? performance.now() : undefined;
+      if (!on) cathode.forget(screen);
+    }
     // A monitor draws at its own size.
     function fit(canvas: HTMLCanvasElement) {
       const width = Math.round(canvas.clientWidth * devicePixelRatio),
@@ -267,11 +295,11 @@ export const openRackProgram = (
           slot.steps++;
         }
         fadeFor(now);
-        paintMain(contexts.Main.getCurrentTexture().createView(), now);
+        onScreen("Main", (into) => paintMain(into, now), now);
         drawn.Main++;
         for (const screen of screens)
           if (screen !== "Main" && !disco && fit(canvases[screen])) {
-            compose(contexts[screen].getCurrentTexture().createView(), graph.screens[screen], now);
+            onScreen(screen, (into) => compose(into, graph.screens[screen], now), now);
             drawn[screen]++;
           }
         frames++;
@@ -414,6 +442,7 @@ export const openRackProgram = (
       setPatch,
       setLine,
       setDisco,
+      setTube,
       setMix: (value: number) => {
         if (Number.isFinite(value)) mix = Math.max(0, Math.min(1, value));
       },
@@ -443,6 +472,7 @@ export const openRackProgram = (
         awake: [...awakeNow()],
         disco,
         drawn: { ...drawn },
+        tubes: screens.filter((screen) => tubes[screen] !== undefined),
         // What each Milk hears, and the loudest of what it last read.
         hears: { ...hears },
         heard: {

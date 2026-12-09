@@ -167,6 +167,22 @@ listening to a tone in place of an audio interface; then Disco on Main, at the s
   library's, which already honour it. Cables under reduced motion take the still shape,
   which keeps the same floor.
 
+### After phase 3: the screens as old televisions
+
+TV set to All: every screen in a television's cabinet, its picture through a tube; then
+Disco through the tube.
+
+|                | Desktop, 1440 wide                                  | Narrow, 600 wide                                  | Disco, desktop                                                  | Disco, narrow                                                 |
+| -------------- | --------------------------------------------------- | ------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------- |
+| Standard       | [standard-desktop](screens/tv/standard-desktop.jpg) | [standard-narrow](screens/tv/standard-narrow.jpg) | [disco-standard-desktop](screens/tv/disco-standard-desktop.jpg) | [disco-standard-narrow](screens/tv/disco-standard-narrow.jpg) |
+| Mleko          | [mleko-desktop](screens/tv/mleko-desktop.jpg)       | [mleko-narrow](screens/tv/mleko-narrow.jpg)       | [disco-mleko-desktop](screens/tv/disco-mleko-desktop.jpg)       | [disco-mleko-narrow](screens/tv/disco-mleko-narrow.jpg)       |
+| Forced colours | [forced-desktop](screens/tv/forced-desktop.jpg)     | [forced-narrow](screens/tv/forced-narrow.jpg)     | [disco-forced-desktop](screens/tv/disco-forced-desktop.jpg)     | [disco-forced-narrow](screens/tv/disco-forced-narrow.jpg)     |
+
+- **Seen in the first set, and fixed.** The TV selector's two middle names, Main and
+  Monitors, both sit on the outer arc and ran together. It now spreads its positions
+  wider than the Blend does.
+- **Forced colours.** Plain pictures and plain bezels, though TV is set to All.
+
 ## Phase 3, checked against the design
 
 | Done means                                                                              | Evidence                                                                                                                                                                                                                                    |

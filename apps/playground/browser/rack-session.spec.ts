@@ -301,6 +301,7 @@ interface RackStats {
   readonly height: number;
   readonly steps: Readonly<Record<"A" | "B" | "C", number>>;
   readonly drawn: Readonly<Record<"Main" | "Monitor 1" | "Monitor 2", number>>;
+  readonly tubes: ReadonlyArray<string>;
 }
 const rackStats = (page: Page) =>
   page.evaluate(() => Reflect.get(window, "widmoRackSession").stats() as RackStats);
@@ -721,4 +722,65 @@ test("Disco stays in the window where fullscreen is refused, and leaving fullscr
   await expect(mainGlass(page)).toHaveAttribute("data-disco", "Shown");
   await page.evaluate(() => document.dispatchEvent(new Event("fullscreenchange")));
   await expect(mainGlass(page)).toHaveAttribute("data-disco", "Off");
+});
+
+// A pixel near a screen's corner, as drawn: the glass's sheen is taken off first.
+async function corner(page: Page, screen: string) {
+  await page.addStyleTag({ content: "[data-bezel]::after { display: none !important }" });
+  const image = PNG.sync.read(
+    await page.locator(`canvas[aria-label="${screen} picture"]`).screenshot(),
+  );
+  // Inside the glass's own rounded corner, so only the picture is there.
+  const i = (12 * image.width + 12) * 4;
+  return [image.data[i]!, image.data[i + 1]!, image.data[i + 2]!];
+}
+
+test("TV puts Main in a television's cabinet and tube, keeps it, and forced colours show it plain", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.addInitScript(steadyToneAndTap);
+  await page.goto("/?probe");
+  await openRack(page);
+  const tv = page.locator('[data-rack-module="outputs"]').getByRole("slider", { name: "TV" });
+  const mainBezel = page.locator('[data-bezel]:has([data-screen="Main"])');
+  await expect(tv).toHaveAttribute("aria-valuetext", "Off");
+  await expect(mainBezel).toHaveAttribute("data-bezel", "Glazed");
+  expect((await rackStats(page)).tubes).toEqual([]);
+  await expect.poll(() => corner(page, "Main")).not.toEqual([0, 0, 0]);
+
+  await tv.focus();
+  await page.keyboard.press("ArrowUp");
+  await expect(tv).toHaveAttribute("aria-valuetext", "Main");
+  await expect(mainBezel).toHaveAttribute("data-bezel", "Cathode");
+  await expect(page.locator('[data-bezel]:has([data-screen="Monitor 1"])')).toHaveAttribute(
+    "data-bezel",
+    "Glazed",
+  );
+  expect((await rackStats(page)).tubes).toEqual(["Main"]);
+  // The tube's corners fall off its glass.
+  await expect.poll(() => corner(page, "Main")).toEqual([0, 0, 0]);
+
+  // Kept between visits.
+  await page.waitForTimeout(500);
+  await page.reload();
+  await openRack(page);
+  await expect(tv).toHaveAttribute("aria-valuetext", "Main");
+  await expect.poll(async () => (await rackStats(page)).tubes).toEqual(["Main"]);
+
+  // Forced colours: the plain picture, whatever TV says, and back when they are not.
+  await page.emulateMedia({ forcedColors: "active" });
+  await expect.poll(async () => (await rackStats(page)).tubes).toEqual([]);
+  await expect(tv).toHaveAttribute("aria-valuetext", "Main");
+  await page.emulateMedia({ forcedColors: "none" });
+  await expect.poll(async () => (await rackStats(page)).tubes).toEqual(["Main"]);
+
+  // Monitors: both monitors, and Main plain again.
+  await tv.focus();
+  await page.keyboard.press("ArrowUp");
+  await expect.poll(async () => (await rackStats(page)).tubes).toEqual(["Monitor 1", "Monitor 2"]);
+  await expect(mainBezel).toHaveAttribute("data-bezel", "Glazed");
+  await expect.poll(() => corner(page, "Main")).not.toEqual([0, 0, 0]);
+  expect(errors).toEqual([]);
 });

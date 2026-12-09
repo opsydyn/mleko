@@ -99,7 +99,11 @@ test("draws the panel's parts, the socket still a socket when colours are forced
   const parts = page.locator('[data-bits="panel"]');
   await expect(parts.locator("[data-socket]")).toHaveCount(3);
   await expect(parts.locator("[data-scribe]")).toHaveCount(4);
-  await expect(parts.locator("[data-bezel]")).toHaveCount(2);
+  await expect(parts.locator("[data-bezel]")).toHaveCount(3);
+  // A television's cabinet is a plain bezel in forced colours: a rule, no cabinet.
+  const set = parts.locator('[data-bezel="Cathode"]');
+  await expect(set).toHaveCSS("border-top-style", "solid");
+  await expect(set).toHaveCSS("background-image", "none");
   const washer = parts.locator("[data-socket] > span").first();
   await expect(washer).toHaveCSS("border-top-style", "solid");
 });

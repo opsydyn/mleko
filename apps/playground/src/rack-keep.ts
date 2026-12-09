@@ -10,7 +10,7 @@ import {
 import { blends } from "@widmo/webgpu";
 import { beatRates, beatShapes } from "./rack-beat";
 import { milks, rackStep, type Milk } from "./rack-graph";
-import { freshRack, portsIn, rackRoom, rackShelf, type RackShape } from "./rack-shelf";
+import { freshRack, portsIn, rackRoom, rackShelf, tvChoices, type RackShape } from "./rack-shelf";
 
 // The Rack as it is kept between visits: which modules are in it and where, its cables, its
 // knobs and selectors, and each Milk's dropped preset. It is written as JSON under one key.
@@ -72,6 +72,7 @@ export const keptRack = (rack: RackShape, presets: KeptPresets) =>
     depth: rack.depth,
     rate: rack.rate,
     shape: rack.shape,
+    tv: rack.tv,
     presets: Object.fromEntries(milks.map((milk) => [milk, keptPreset(presets[milk])])),
   });
 
@@ -249,6 +250,8 @@ const restored = (fields: Readonly<Record<string, unknown>>) => {
   const depth = unitOf(fields.depth, freshRack.depth, "the Mix's fade depth");
   const rate = among(beatRates, fields.rate, freshRack.rate, "the Beat's rate");
   const shape = among(beatShapes, fields.shape, freshRack.shape, "the Beat's shape");
+  // A rack kept before there were televisions has none.
+  const tv = among(tvChoices, fields.tv ?? freshRack.tv, freshRack.tv, "the TV screens");
   const kept: Readonly<Record<string, unknown>> = Option.getOrElse(
     read(Fields, fields.presets),
     () => ({}),
@@ -263,9 +266,10 @@ const restored = (fields: Readonly<Record<string, unknown>>) => {
       depth: depth.value,
       rate: rate.value,
       shape: shape.value,
+      tv: tv.value,
     },
     presets: { A: presets[0]!.value, B: presets[1]!.value, C: presets[2]!.value },
-    mended: [rows, cables, mix, blend, depth, rate, shape, ...presets].flatMap(
+    mended: [rows, cables, mix, blend, depth, rate, shape, tv, ...presets].flatMap(
       (each) => each.notes,
     ),
   });

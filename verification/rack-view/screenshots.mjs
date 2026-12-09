@@ -1,4 +1,4 @@
-// node verification/rack-view/screenshots.mjs BUILD OUTPUT-DIRECTORY [beat | phase-3]
+// node verification/rack-view/screenshots.mjs BUILD OUTPUT-DIRECTORY [beat | phase-3 | tv]
 //
 // The Rack view in the running session, with a track loaded on deck A, in each theme and
 // in forced colours, at a desktop width and a narrow one. It also asks for a light colour
@@ -7,6 +7,7 @@
 // finds a tempo, and the Beat is patched into the Mix's fade as a Pulse, with Screen.
 // With "phase-3": Milk C taken out, a Line in put in its place and patched into Milk A,
 // hearing a tone in place of an audio interface; then Disco, in the same look and size.
+// With "tv": every screen an old television, then Disco on one.
 import { chromium } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { createReadStream, existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
@@ -19,6 +20,7 @@ import { PNG } from "pngjs";
 const [build, output, mode] = process.argv.slice(2);
 const beat = mode === "beat";
 const phase3 = mode === "phase-3";
+const tv = mode === "tv";
 if (!build || !output)
   throw Error("Expected the playground build directory and an output directory");
 const root = resolve(build);
@@ -104,6 +106,13 @@ try {
       await press("Milk A audio in, taking Track out by default");
       await page.locator("#status").filter({ hasText: "Line in · listening" }).waitFor();
     }
+    if (tv) {
+      await page
+        .locator('[data-rack-module="outputs"]')
+        .getByRole("slider", { name: "TV" })
+        .focus();
+      for (const _ of [1, 2, 3]) await page.keyboard.press("ArrowUp");
+    }
     // A cable held over the rack, so the held cable and its lit sockets show too.
     await page.locator('[data-port="milk-b-out"]').focus();
     await page.keyboard.press("Enter");
@@ -116,7 +125,7 @@ try {
       const file = resolve(output, `${look.name}-${width}.jpg`);
       await page.screenshot({ path: file, fullPage: true, type: "jpeg", quality: 82 });
       console.log(file);
-      if (phase3) {
+      if (phase3 || tv) {
         await page.keyboard.press("Escape");
         await page.locator("[data-disco-enter] button").click();
         await page.locator('[data-screen="Main"][data-disco="Shown"]').waitFor();
@@ -129,7 +138,7 @@ try {
     }
   // Light against dark, the rack only: its pictures move, so the screens are left out. With
   // the Beat's lamp blinking, two runs differ whatever the scheme, so phase 2 skips this.
-  if (beat) throw new Skip();
+  if (beat || tv) throw new Skip();
   const rack = async (scheme) => {
     const page = await open(widths.desktop, looks[0], scheme);
     await page.keyboard.press("Escape");
@@ -144,7 +153,7 @@ try {
   console.log("light against dark, rack bytes that differ:", differ, "of", dark.data.length);
 } catch (cause) {
   if (!(cause instanceof Skip)) throw cause;
-  console.log("light against dark: not compared, as the Beat's lamp blinks");
+  console.log("light against dark: not compared, as the pictures or the Beat's lamp move");
 } finally {
   await browser?.close();
   if (server.listening) server.close();

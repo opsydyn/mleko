@@ -21,7 +21,7 @@ import {
   Recalled,
   type KeptPresets,
 } from "./rack-keep";
-import { freshRack, rackRoom, rackShelf, type RackShape } from "./rack-shelf";
+import { freshRack, isTv, rackRoom, rackShelf, tvChoices, type RackShape } from "./rack-shelf";
 
 const restored = (recalled: Recalled) =>
   Recalled.$match(recalled, {
@@ -93,6 +93,27 @@ describe("keeping a rack", () => {
       "the Mix's blend",
       "the Mix's fade depth",
     ]);
+  });
+
+  it("opens a rack kept before televisions with none, and mends a TV choice it does not know", () => {
+    const { tv: _, ...older } = JSON.parse(keptRack({ ...freshRack, mix: 0.25 }, noKeptPresets));
+    const back = restored(rackFromKept(JSON.stringify(older)));
+    expect(back.rack).toEqual({ ...freshRack, mix: 0.25 });
+    expect(back.mended).toEqual([]);
+    const wrong = restored(rackFromKept(kept({ tv: "Colour" })));
+    expect(wrong.rack.tv).toBe("Off");
+    expect(wrong.mended).toEqual(["the TV screens"]);
+    const all = restored(rackFromKept(keptRack({ ...freshRack, tv: "Monitors" }, noKeptPresets)));
+    expect(all.rack.tv).toBe("Monitors");
+  });
+
+  it("makes a television of the screens each TV choice names, and no other", () => {
+    const screens = ["Main", "Monitor 1", "Monitor 2"] as const;
+    const tvs = (choice: (typeof tvChoices)[number]) => screens.filter((s) => isTv(choice, s));
+    expect(tvs("Off")).toEqual([]);
+    expect(tvs("Main")).toEqual(["Main"]);
+    expect(tvs("Monitors")).toEqual(["Monitor 1", "Monitor 2"]);
+    expect(tvs("All")).toEqual(screens);
   });
 
   it("puts back a fixed module that is missing, and moves one that no longer fits", () => {
@@ -216,6 +237,7 @@ const racks = fc
     blend: fc.constantFrom(...blends),
     rate: fc.constantFrom(...beatRates),
     shape: fc.constantFrom(...beatShapes),
+    tv: fc.constantFrom(...tvChoices),
   })
   .map(({ actions, ...knobs }) => ({ ...actions.reduce(acted, freshRack), ...knobs }));
 const preset = fc.option(
@@ -248,6 +270,7 @@ const sound = (rack: RackShape) => {
   expect(blends).toContain(rack.blend);
   expect(beatRates).toContain(rack.rate);
   expect(beatShapes).toContain(rack.shape);
+  expect(tvChoices).toContain(rack.tv);
 };
 
 describe("whatever rack a person makes, and whatever storage holds", () => {

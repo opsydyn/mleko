@@ -9,7 +9,7 @@ import {
   Recalled,
   type KeptPreset,
 } from "./rack-keep";
-import { freshRack, normalsIn, type RackShape } from "./rack-shelf";
+import { freshRack, isTv, normalsIn, type RackShape } from "./rack-shelf";
 import { BrowserHost } from "effect/ui/html";
 import { maxMilkBytes } from "@widmo/visuals";
 import { openRackProgram, type BeatReading } from "./rack-program";
@@ -189,6 +189,16 @@ export const mountRack = (api: {
         Match.when("Toggle", () => setDisco(discoAfter(disco, "Toggle"))),
         Match.exhaustive,
       );
+    // TV. The screens chosen look like an old television, unless colours are forced, when
+    // every screen shows its plain picture.
+    const forcedColours = matchMedia("(forced-colors: active)");
+    const tuneOn = (p: { readonly setTube: (screen: Screen, on: boolean) => void }) => {
+      for (const screen of screens)
+        p.setTube(screen, !forcedColours.matches && isTv(rack.tv, screen));
+    };
+    const tune = () => {
+      if (program) tuneOn(program);
+    };
     const fullscreenChanged = () => {
       if (disco !== "Off" && !document.fullscreenElement) setDisco("Off");
     };
@@ -212,9 +222,11 @@ export const mountRack = (api: {
       Effect.sync(() => {
         document.addEventListener("fullscreenchange", fullscreenChanged);
         document.addEventListener("keydown", discoKey);
+        forcedColours.addEventListener("change", tune);
       }),
       () =>
         Effect.sync(() => {
+          forcedColours.removeEventListener("change", tune);
           document.removeEventListener("keydown", discoKey);
           document.removeEventListener("fullscreenchange", fullscreenChanged);
           leaveDisco();
@@ -356,6 +368,7 @@ export const mountRack = (api: {
       p.setBlend(rack.blend);
       p.setDepth(rack.depth);
       p.setBeat({ rate: rack.rate, shape: rack.shape });
+      tuneOn(p);
       for (const milk of milks) {
         const opening = defaultFor(milk);
         yield* install(p, milk, opening.name, opening.text, ++turns[milk]);
@@ -405,6 +418,10 @@ export const mountRack = (api: {
               Blend: ({ mode }) => {
                 changed({ blend: mode });
                 program?.setBlend(mode);
+              },
+              Tv: ({ choice }) => {
+                changed({ tv: choice });
+                tune();
               },
               Depth: ({ value }) => {
                 changed({ depth: value });
@@ -475,6 +492,7 @@ export const mountRack = (api: {
       p.setBlend(rack.blend);
       p.setDepth(rack.depth);
       p.setBeat({ rate: rack.rate, shape: rack.shape });
+      tuneOn(p);
       // A kept cable from the Line in asks for the input as the Rack first opens.
       p.setLine(lineRead);
       followLine(rack.cables);

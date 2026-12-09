@@ -66,7 +66,10 @@ import {
   rackRoom,
   rackShelf,
   specs,
+  isTv,
+  tvChoices,
   type Jack,
+  type TvChoice,
 } from "./rack-shelf";
 import { blends } from "@widmo/webgpu";
 
@@ -102,6 +105,7 @@ const Model = Schema.Struct({
   depth: Schema.Number,
   rate: Schema.Literals(beatRates),
   shape: Schema.Literals(beatShapes),
+  tv: Schema.Literals(tvChoices),
   // Where a dragged file is: over the rack, over one module by its id, or nowhere.
   fileOver: Schema.NullOr(Schema.String),
   // Bumped when the modules move, so the cables measure their ports again.
@@ -134,6 +138,7 @@ export const RackMessage = UiSchema.TaggedEnum({
   Unpatched: { from: Schema.String, to: Schema.String },
   Mixed: { value: Schema.Number },
   Blended: { value: Schema.String },
+  Tuned: { value: Schema.String },
   Deepened: { value: Schema.Number },
   Rated: { value: Schema.String },
   Shaped: { value: Schema.String },
@@ -154,6 +159,8 @@ export const RackEvent = UiSchema.TaggedEnum({
   Patch: { cables: Schema.Array(CableSchema) },
   Mix: { value: Schema.Number },
   Blend: { mode: Schema.Literals(blends) },
+  /** Which screens look like an old television. */
+  Tv: { choice: Schema.Literals(tvChoices) },
   Depth: { value: Schema.Number },
   Beat: { rate: Schema.Literals(beatRates), shape: Schema.Literals(beatShapes) },
   /** The modules have moved: their places now. */
@@ -180,6 +187,7 @@ const Opening = Schema.Struct({
   depth: Model.fields.depth,
   rate: Model.fields.rate,
   shape: Model.fields.shape,
+  tv: Model.fields.tv,
 });
 
 const lineStates = ["Off", "Asking", "Live", "Refused"] as const;
@@ -358,6 +366,7 @@ export const rackUpdate = (model: RackModel, message: Message): Update => {
       events: [RackEvent.Mix({ value })],
     }),
     Blended: ({ value }) => blendChosen(model, value),
+    Tuned: ({ value }) => tvChosen(model, value),
     Deepened: ({ value }) => ({
       model: { ...model, depth: value },
       events: [RackEvent.Depth({ value })],
@@ -453,6 +462,11 @@ const beaten = (model: RackModel): Update => ({
 // A selector only offers its own options; anything else changes nothing.
 const among = <A extends string>(options: ReadonlyArray<A>, value: string) =>
   Option.fromUndefinedOr(options.find((option) => option === value));
+const tvChosen = (model: RackModel, value: string): Update =>
+  Option.match(among(tvChoices, value), {
+    onNone: () => ({ model, events: [] }),
+    onSome: (choice) => ({ model: { ...model, tv: choice }, events: [RackEvent.Tv({ choice })] }),
+  });
 const blendChosen = (model: RackModel, value: string): Update =>
   Option.match(among(blends, value), {
     onNone: () => ({ model, events: [] }),
@@ -685,12 +699,18 @@ const putAway = (disco: DiscoState) =>
   Bool.match(discoOn(disco), { onTrue: () => [away], onFalse: () => [] });
 const overMain = (h: View, screen: Screen, model: RackModel, disco: DiscoState) =>
   screen === "Main" && discoOn(disco) && discoOverlay(h, model, disco);
+// A screen switched to a television sits in its cabinet; the others behind glass.
+const kindOf = (tv: TvChoice, screen: Screen) =>
+  Bool.match(isTv(tv, screen), {
+    onTrue: () => "Cathode" as const,
+    onFalse: () => "Glazed" as const,
+  });
 const screenOf = (h: View, screen: Screen, shown: boolean, model: RackModel, disco: DiscoState) =>
   h.div
     .key(screen)
     .pipe(css(screenCell))
     .children(
-      Bezel(h, { kind: "Glazed" }).children(
+      Bezel(h, { kind: kindOf(model.tv, screen) }).children(
         h.div
           .pipe(css(...glassIn(screen, disco)))
           .attr("data-screen", screen)
@@ -1065,7 +1085,21 @@ const lineFace = (h: View, props: RackProps) => [
 ];
 
 // The Outputs: the key into Disco, which puts Main on the whole screen.
-const outputsFace = (h: View) => [
+const outputsFace = (h: View, model: RackModel) => [
+  h.div
+    .key("tv")
+    .pipe(css(control))
+    .children(
+      h.div.pipe(css(selectorBox)).children(
+        Selector(h, {
+          key: "tv",
+          // Wider than the Blend: the two middle names both sit on the outer arc.
+          props: { label: "TV", options: tvChoices, value: model.tv, stagger: true, spread: 60 },
+          onEmit: ({ value }) => RackMessage.Tuned({ value }),
+        }),
+      ),
+      Legend(h, "TV", { size: "Small" }),
+    ),
   h.div
     .key("disco")
     .pipe(css(control))
@@ -1204,7 +1238,7 @@ const faceOf =
     const content = Match.value(spec.id).pipe(
       Match.when("track", () => trackFace(h, props)),
       Match.when("mix", () => mixFace(h, model)),
-      Match.when("outputs", () => outputsFace(h)),
+      Match.when("outputs", () => outputsFace(h, model)),
       Match.when("beat", () => beatFace(h, model, props)),
       Match.when("line", () => lineFace(h, props)),
       Match.orElse((id) =>

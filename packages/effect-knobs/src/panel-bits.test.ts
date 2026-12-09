@@ -105,3 +105,23 @@ it.effect("frames a gauge in a bezel, plain or glazed, and an inset is a bezel",
     expect(get(styleOf(glazed[0]), "border", forced)).toBe("1px solid CanvasText");
   }),
 );
+
+it.effect(
+  "frames a screen in a television's cabinet, which is a plain bezel in forced colours",
+  () =>
+    Effect.gen(function* () {
+      const s = yield* HtmlScene.make(Parts, {});
+      const set = s.query(Locator.attr("data-bezel", "Cathode"));
+      const style = styleOf(set);
+      // Deeper below the screen than round it, for the speaker, and a sheen over the glass.
+      expect(get(style, "padding")).toBe("14px 14px 30px");
+      expect(get(style, "backgroundImage")).toContain("repeating-linear-gradient");
+      expect(get(style, "content", When.after)).toBe('""');
+      expect(get(style, "pointerEvents", When.after)).toBe("none");
+      // In forced colours: a thin rule, no cabinet and no sheen.
+      expect(get(style, "border", forced)).toBe("1px solid CanvasText");
+      expect(get(style, "backgroundImage", forced)).toBe("none");
+      expect(get(style, "display", When.all(forced, When.after))).toBe("none");
+      expect(set?.attrs?.["data-surface-glazed"]).toBe(undefined);
+    }),
+);

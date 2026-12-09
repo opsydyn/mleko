@@ -3,7 +3,7 @@ import { BrowserHost } from "effect/ui/html";
 import { SlotStatus } from "@opsydyn/effect-knobs";
 import { openRackProgram } from "./rack-program";
 import { screens, type Milk, type Screen } from "./rack-graph";
-import { normalsIn } from "./rack-shelf";
+import { isTv, normalsIn } from "./rack-shelf";
 import {
   discoAfter,
   emptyRackProps,
@@ -97,6 +97,9 @@ export const showRackView = (status: HTMLOutputElement) =>
           },
           Mix: ({ value }) => program.setMix(value),
           Blend: ({ mode }) => program.setBlend(mode),
+          Tv: ({ choice }) => {
+            for (const screen of screens) program.setTube(screen, isTv(choice, screen));
+          },
           Depth: ({ value }) => program.setDepth(value),
           Beat: (beat) => program.setBeat(beat),
           Preset: ({ milk, files }) => {

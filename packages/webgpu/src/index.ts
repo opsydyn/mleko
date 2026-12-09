@@ -23,5 +23,8 @@ export {
   type Picture,
 } from "./graph-mixer";
 
+// A picture as an old television shows it, as a Rack screen may.
+export { openCathodeRay, type Tube } from "./cathode-ray";
+
 // One device presenting to several canvases, as the Rack view's screens are.
 export { attachCanvas, openDevice, type GpuDevice } from "./surface";

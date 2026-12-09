@@ -50,6 +50,7 @@ export const showRack = (status: HTMLOutputElement) =>
         patch: (cables: ReadonlyArray<PatchCable>) => program.setPatch(cables),
         mix: (value: number) => program.setMix(value),
         blend: (mode: Blend) => program.setBlend(mode),
+        tube: (screen: Screen, on: boolean) => program.setTube(screen, on),
         depth: (value: number) => program.setDepth(value),
         beat: (rate: BeatRate, shape: BeatShape) => program.setBeat({ rate, shape }),
         beats: (source: BeatSource) => program.setBeats(source),

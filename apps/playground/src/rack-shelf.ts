@@ -1,7 +1,7 @@
 import type { Colourway, PatchNormal, PortInfo, RackModule } from "@opsydyn/effect-knobs";
 import type { Blend } from "@widmo/webgpu";
 import type { BeatRate, BeatShape } from "./rack-beat";
-import { milks, rackNormals, rackPorts, type Milk } from "./rack-graph";
+import { milks, rackNormals, rackPorts, type Milk, type Screen } from "./rack-graph";
 
 // What the Rack is made of, apart from how it is drawn: every module it can hold, how wide
 // each is and which sockets it has, the room in its rows, and a fresh rack.
@@ -116,6 +116,13 @@ const startRows: ReadonlyArray<ReadonlyArray<RackModule>> = [
 );
 
 /** What a rack is, as it is kept: its modules' places, its cables, its knobs and selectors. */
+/** Which screens look like an old television: none, Main, the monitors, or all three. */
+export const tvChoices = ["Off", "Main", "Monitors", "All"] as const;
+export type TvChoice = (typeof tvChoices)[number];
+/** Whether a screen is a television under this choice. */
+export const isTv = (choice: TvChoice, screen: Screen) =>
+  choice === "All" || ((choice === "Main") === (screen === "Main") && choice !== "Off");
+
 export interface RackShape {
   readonly rows: ReadonlyArray<ReadonlyArray<RackModule>>;
   readonly cables: ReadonlyArray<{ readonly from: string; readonly to: string }>;
@@ -124,6 +131,7 @@ export interface RackShape {
   readonly depth: number;
   readonly rate: BeatRate;
   readonly shape: BeatShape;
+  readonly tv: TvChoice;
 }
 
 /** A rack never changed: every module in its first place, nothing patched. */
@@ -136,6 +144,7 @@ export const freshRack: RackShape = {
   depth: 1,
   rate: "Beat",
   shape: "Swing",
+  tv: "Off",
 };
 
 /** Whether a port's module is in the rack: the ports of the modules in these rows. */

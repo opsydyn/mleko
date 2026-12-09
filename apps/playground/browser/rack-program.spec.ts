@@ -14,6 +14,7 @@ declare global {
       patch(cables: ReadonlyArray<Cable>): void;
       mix(value: number): void;
       blend(mode: "Fade" | "Add" | "Screen" | "Multiply" | "Difference"): void;
+      tube(screen: "Main" | "Monitor 1" | "Monitor 2", on: boolean): void;
       depth(value: number): void;
       beat(rate: "Beat" | "2 beats" | "Bar" | "2 bars", shape: "Swing" | "Pulse" | "Ramp"): void;
       beats(source: {
@@ -336,5 +337,69 @@ test("the Track's audio into the fade brings B in as the track gets louder", asy
   // Silent, the level sinks as the meter's does, and A comes back.
   await page.evaluate(() => window.widmoRack.level(0));
   await expect.poll(() => centre(screen(page, "Main"))).toEqual(red);
+  expect(errors).toEqual([]);
+});
+
+// A column of pixels down the middle of a screen, as brightness, and a corner pixel.
+async function tubeLook(canvas: Locator) {
+  const image = PNG.sync.read(await canvas.screenshot());
+  const at = (x: number, y: number) => {
+    const i = (y * image.width + x) * 4;
+    return [image.data[i]!, image.data[i + 1]!, image.data[i + 2]!] as const;
+  };
+  const middle = Math.floor(image.width / 2);
+  const rows = Array.from({ length: 12 }, (_, k) => {
+    const [r, g, b] = at(middle, Math.floor(image.height / 2) + k);
+    return r + g + b;
+  });
+  return {
+    corner: at(1, 1),
+    centre: at(middle, Math.floor(image.height / 2)),
+    top: at(middle, Math.floor(image.height * 0.15)),
+    lines: Math.max(...rows) / Math.max(1, Math.min(...rows)),
+    bytes: image.data,
+  };
+}
+
+test("a screen switched to a television bends, lines and masks its picture, and only it", async ({
+  page,
+}) => {
+  const errors = await open(page);
+  await expect.poll(() => centre(screen(page, "Main"))).toEqual(red);
+  await page.evaluate(() => window.widmoRack.tube("Main", true));
+  // Warming up, the picture opens from a line across the middle: the top is still dark.
+  const warming = await tubeLook(screen(page, "Main"));
+  expect(warming.top).toEqual([0, 0, 0]);
+  await page.waitForTimeout(1200);
+  const warm = await tubeLook(screen(page, "Main"));
+  // The corners fall off the tube; the lines are well apart in brightness; red stays red.
+  expect(warm.corner).toEqual([0, 0, 0]);
+  expect(warm.lines).toBeGreaterThan(1.3);
+  expect(warm.centre[0]).toBeGreaterThan(120);
+  expect(warm.centre[0]).toBeGreaterThan(warm.centre[1] + 60);
+  expect(warm.top[0]).toBeGreaterThan(60);
+  // The monitors are as they were.
+  await expect.poll(() => centre(screen(page, "Monitor 1"))).toEqual(red);
+  expect((await tubeLook(screen(page, "Monitor 1"))).lines).toBe(1);
+  // Switched off, Main is plain again.
+  await page.evaluate(() => window.widmoRack.tube("Main", false));
+  await expect.poll(() => centre(screen(page, "Main"))).toEqual(red);
+  expect((await tubeLook(screen(page, "Main"))).corner).toEqual(red);
+  expect(errors).toEqual([]);
+});
+
+test("under reduced motion a television comes on at once and holds still", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const errors = await open(page);
+  await page.evaluate(() => window.widmoRack.tube("Monitor 2", true));
+  await expect
+    .poll(async () => (await tubeLook(screen(page, "Monitor 2"))).corner)
+    .toEqual([0, 0, 0]);
+  const first = await tubeLook(screen(page, "Monitor 2"));
+  // No warm-up: the top of the picture is lit from the first frame.
+  expect(first.top[1]).toBeGreaterThan(60);
+  await page.waitForTimeout(500);
+  const later = await tubeLook(screen(page, "Monitor 2"));
+  expect(Buffer.compare(Buffer.from(first.bytes), Buffer.from(later.bytes))).toBe(0);
   expect(errors).toEqual([]);
 });
