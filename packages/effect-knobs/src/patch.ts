@@ -1,4 +1,4 @@
-import { Array as Arr, Boolean as Bool, Data, Match, Option, pipe } from "effect";
+import { Array as Arr, Boolean as Bool, Data, Match, Option, pipe, Schema } from "effect";
 
 // Making a patch, as the user does it: pick up one end of a cable, then choose where the
 // other end goes. The caller owns the patch itself. This says which cables the user wants
@@ -6,13 +6,38 @@ import { Array as Arr, Boolean as Bool, Data, Match, Option, pipe } from "effect
 
 export type Direction = "Out" | "In";
 
+/**
+ * What a port carries. Audio and control signals are both voltages, and patch into each
+ * other freely, as on hardware; a picture goes only where a picture is taken.
+ */
+export const SignalKind = Schema.Literals(["Audio", "Control", "Picture"]);
+export type SignalKind = typeof SignalKind.Type;
+
+const families: Readonly<Record<SignalKind, "Voltage" | "Picture">> = {
+  Audio: "Voltage",
+  Control: "Voltage",
+  Picture: "Picture",
+};
+// What a cable of each family is called, to say where it cannot go.
+const carried: Readonly<Record<"Voltage" | "Picture", string>> = {
+  Voltage: "audio or control",
+  Picture: "a picture",
+};
+
+/** Whether a cable from a port of one kind may go into a port of the other. */
+export const joinable = (one: SignalKind, other: SignalKind) => families[one] === families[other];
+
 /** A port as patching sees it. */
 export interface PortInfo {
   readonly id: string;
   /** What a screen reader calls it, e.g. "Filter in". */
   readonly label: string;
   readonly direction: Direction;
+  /** What it carries. Audio if not given. */
+  readonly kind?: SignalKind | undefined;
 }
+
+const kindOf = (port: PortInfo): SignalKind => port.kind ?? "Audio";
 
 /** A cable, always from an output to an input. */
 export interface Cable {
@@ -119,16 +144,29 @@ const join = (patch: Patch, held: PortInfo, chosen: PortInfo): Outcome => {
 };
 
 // With a cable held, the next port either puts it down (its own end), swaps the held end
-// (a port of the same kind) or takes the other end (a port of the other kind).
+// (a port of the same direction), refuses it (a port for another kind of signal), or takes
+// the other end.
 const choose = (patch: Patch, held: PortInfo, port: PortInfo): Outcome =>
   Match.value({
     same: held.id === port.id,
     alike: held.direction === port.direction,
+    fits: joinable(kindOf(held), kindOf(port)),
   }).pipe(
     Match.when({ same: true }, () => idle("Put the cable down.")),
     Match.when({ alike: true }, () => swap(port)),
+    Match.when({ fits: false }, () => refuse(held, port)),
     Match.orElse(() => join(patch, held, port)),
   );
+
+// The cable stays in hand, and the user is told what it needs.
+const refuse = (held: PortInfo, port: PortInfo): Outcome => {
+  const wanted = carried[families[kindOf(held)]];
+  return {
+    hold: Hold.Holding({ end: held.id }),
+    events: [],
+    say: `${port.label} is not for ${wanted}. Choose ${other[held.direction]} for ${wanted}, or press Escape.`,
+  };
+};
 
 const swap = (port: PortInfo): Outcome => {
   const outcome = holding(port);

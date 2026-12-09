@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   applyPatch,
   Hold,
+  joinable,
   Move,
   patchStep,
   type Cable,
@@ -13,11 +14,14 @@ import {
 const ports: ReadonlyArray<PortInfo> = [
   { id: "osc", label: "Oscillator out", direction: "Out" },
   { id: "lfo", label: "LFO out", direction: "Out" },
-  { id: "env", label: "Envelope out", direction: "Out" },
+  { id: "env", label: "Envelope out", direction: "Out", kind: "Control" },
   { id: "filter", label: "Filter in", direction: "In" },
-  { id: "cutoff", label: "Cutoff in", direction: "In" },
-  { id: "amp", label: "Amp in", direction: "In" },
+  { id: "cutoff", label: "Cutoff in", direction: "In", kind: "Control" },
+  { id: "amp", label: "Amp in", direction: "In", kind: "Audio" },
+  { id: "milk", label: "Milk out", direction: "Out", kind: "Picture" },
+  { id: "screen", label: "Screen in", direction: "In", kind: "Picture" },
 ];
+const kind = (id: string) => ports.find((port) => port.id === id)!.kind ?? "Audio";
 const label = (id: string) => ports.find((port) => port.id === id)!.label;
 const direction = (id: string) => ports.find((port) => port.id === id)!.direction;
 
@@ -138,6 +142,49 @@ describe("patching from the keyboard", () => {
     expect(play([Move.Unpatch({ port: "env" })], start).said[0]).toBe("Envelope out has no cable.");
   });
 
+  it("keeps a picture cable in hand at an audio input, and says what it needs", () => {
+    const { hold, cables, said } = play([
+      Move.Press({ port: "milk" }),
+      Move.Press({ port: "filter" }),
+    ]);
+    expect(cables).toEqual([]);
+    expect(hold).toEqual(Hold.Holding({ end: "milk" }));
+    expect(said.at(-1)).toBe(
+      "Filter in is not for a picture. Choose an input for a picture, or press Escape.",
+    );
+    // Then on to where it can go.
+    const done = play([
+      Move.Press({ port: "milk" }),
+      Move.Press({ port: "filter" }),
+      Move.Press({ port: "screen" }),
+    ]);
+    expect(done.cables).toEqual([{ from: "milk", to: "screen" }]);
+  });
+
+  it("refuses an audio cable at a picture input, from either end", () => {
+    const { hold, cables, said } = play([
+      Move.Press({ port: "screen" }),
+      Move.Press({ port: "osc" }),
+    ]);
+    expect(cables).toEqual([]);
+    expect(hold).toEqual(Hold.Holding({ end: "screen" }));
+    expect(said.at(-1)).toBe(
+      "Oscillator out is not for a picture. Choose an output for a picture, or press Escape.",
+    );
+  });
+
+  it("patches audio and control into each other, as voltages do", () => {
+    expect(play([Move.Press({ port: "env" }), Move.Press({ port: "amp" })]).cables).toEqual([
+      { from: "env", to: "amp" },
+    ]);
+    expect(play([Move.Press({ port: "osc" }), Move.Press({ port: "cutoff" })]).cables).toEqual([
+      { from: "osc", to: "cutoff" },
+    ]);
+    expect(joinable("Audio", "Control")).toBe(true);
+    expect(joinable("Picture", "Audio")).toBe(false);
+    expect(joinable("Picture", "Picture")).toBe(true);
+  });
+
   it("ignores a port it does not know", () => {
     const { hold, events, said } = play([Move.Press({ port: "nowhere" })]);
     expect([hold, events, said]).toEqual([Hold.Idle(), [], [""]]);
@@ -159,6 +206,16 @@ describe("whatever the user does", () => {
         for (const event of play(sequence).events) {
           expect(direction(event.from)).toBe("Out");
           expect(direction(event.to)).toBe("In");
+        }
+      }),
+    );
+  });
+
+  it("only ever joins ports for the same kind of signal", () => {
+    fc.assert(
+      fc.property(moves, (sequence) => {
+        for (const event of play(sequence).events) {
+          expect(joinable(kind(event.from), kind(event.to))).toBe(true);
         }
       }),
     );

@@ -370,6 +370,7 @@ export const heldPort = (patch: Patch) =>
       Option.map(Option.fromUndefinedOr(portNamed(id)), (port) => ({
         id,
         direction: port.direction,
+        kind: port.kind,
       })),
     ),
   );

@@ -13,6 +13,7 @@ import { Plug } from "./plug.ts";
 import { Socket } from "./socket.ts";
 import { Lamp, lampSize, type LampColour } from "./lamp.ts";
 import { forced, forcedFocus, tokens } from "./skin.ts";
+import { joinable, SignalKind } from "./patch.ts";
 import { signalFloor } from "./sockets.ts";
 
 // A patch point in a rack's panel, seen face-on: a 3.5 mm jack behind its washer and hex
@@ -21,9 +22,12 @@ import { signalFloor } from "./sockets.ts";
 
 const Direction = Schema.Literals(["Out", "In"]);
 export type Direction = typeof Direction.Type;
-/** What the lamp shows: control voltages by sign, audio by loudness alone. */
-const Kind = Schema.Literals(["Audio", "Control"]);
-export type Kind = typeof Kind.Type;
+/**
+ * What it carries. The lamp shows control voltages by sign, and audio and pictures by
+ * strength alone. A held cable is only offered ports it may go into.
+ */
+const Kind = SignalKind;
+export type Kind = SignalKind;
 
 export const PortEvent = UiSchema.TaggedEnum({
   // A press or Enter: pick up a cable here, or bring the held one here.
@@ -74,7 +78,12 @@ export const lampOf = (level: number | undefined, kind: Kind) => {
   );
 };
 
-const Held = Schema.Struct({ id: Schema.String, direction: Direction });
+const Held = Schema.Struct({
+  id: Schema.String,
+  direction: Direction,
+  /** What the held cable carries. Audio if not given. */
+  kind: Schema.optionalKey(Kind),
+});
 
 const Props = Schema.Struct({
   /** Found by the cable overlay as `data-port`. */
@@ -120,7 +129,11 @@ const keyed = (key: string) =>
 const holding = (props: PortProps) =>
   Option.exists(Option.fromUndefinedOr(props.held), (end) => end.id === props.id);
 const accepting = (props: PortProps) =>
-  Option.exists(Option.fromUndefinedOr(props.held), (end) => end.direction !== props.direction);
+  Option.exists(
+    Option.fromUndefinedOr(props.held),
+    (end) =>
+      end.direction !== props.direction && joinable(end.kind ?? "Audio", props.kind ?? "Audio"),
+  );
 
 const portOn = (element: Builder<Message, "button">, props: PortProps) => {
   const here = holding(props);
@@ -134,6 +147,7 @@ const portOn = (element: Builder<Message, "button">, props: PortProps) => {
     )
     .attr("data-port", props.id)
     .attr("data-direction", props.direction)
+    .attr("data-kind", props.kind ?? "Audio")
     .attr("data-plugs", String(props.joined.length))
     .attr("data-held", present(here))
     .attr("data-accepts", present(accepts))

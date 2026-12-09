@@ -35,8 +35,10 @@ export { Rack, RackEvent } from "./rack.ts";
 export {
   applyPatch,
   Hold as PatchHold,
+  joinable,
   Move as PatchMove,
   patchStep,
+  SignalKind,
   type Cable as PatchCable,
   type PatchEvent,
   type PortInfo,

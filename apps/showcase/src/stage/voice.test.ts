@@ -75,7 +75,7 @@ it("turns the filter and envelope knobs into the shapes the screens draw", () =>
 it("joins an output to an input, in the colour the held cable showed", () => {
   const held = patchWith(idle, PatchMove.Press({ port: "osc-saw" }));
   expect(held.holding).toBe("osc-saw");
-  expect(heldPort(held)).toEqual({ id: "osc-saw", direction: "Out" });
+  expect(heldPort(held)).toEqual({ id: "osc-saw", direction: "Out", kind: "Audio" });
   const joined = patchWith(held, PatchMove.Press({ port: "vcf-in" }));
   expect(joined.cables).toEqual([{ from: "osc-saw", to: "vcf-in", colour: cablePalette[0] }]);
   expect(joined.holding).toBeUndefined();

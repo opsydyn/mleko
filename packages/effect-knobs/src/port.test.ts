@@ -95,6 +95,27 @@ it.effect("shows the end that is held, and which ports would take it", () =>
   }),
 );
 
+it.effect("offers a held cable only the ports that carry its kind of signal", () =>
+  Effect.gen(function* () {
+    const picture = { id: "milk", direction: "Out" as const, kind: "Picture" as const };
+    const screen = { id: "screen", label: "Screen in", direction: "In" as const, joined: [] };
+    const s = yield* HtmlScene.make(Port, { ...filter, held: picture });
+    s.expect(button("Filter in"))
+      .toHaveAttributes({ "data-kind": "Audio", "data-accepts": false })
+      .props({ ...screen, kind: "Picture", held: picture })
+      .expect(button("Screen in"))
+      .toHaveAttributes({ "data-kind": "Picture", "data-accepts": "" })
+      // Audio and control are both voltages: an audio cable is offered a control input.
+      .props({ ...filter, kind: "Control", held: { id: "osc", direction: "Out" } })
+      .expect(button("Filter in"))
+      .toHaveAttributes({ "data-kind": "Control", "data-accepts": "" })
+      // An audio cable is not offered a picture input.
+      .props({ ...screen, kind: "Picture", held: { id: "osc", direction: "Out" } })
+      .expect(button("Screen in"))
+      .toHaveAttributes({ "data-accepts": false });
+  }),
+);
+
 it.effect("marks its lamp's polarity for the skin to light", () =>
   Effect.gen(function* () {
     const s = yield* HtmlScene.make(Port, { ...osc, level: -0.5, kind: "Control" as const });
