@@ -5,6 +5,15 @@ import { PNG } from "pngjs";
 
 const tone = new URL("./fixtures/left-tone.mp3", import.meta.url).pathname;
 
+// The patch and module lists are in a drawer, opened from its key beside the status line.
+const openLists = async (page: Page) => {
+  await page.locator("[data-lists-key] button").click();
+  await expect(page.locator("[data-drawer][data-drawer-open]")).toHaveCount(1);
+};
+const shutLists = async (page: Page) => {
+  await page.keyboard.press("Escape");
+  await expect(page.locator("[data-drawer][data-drawer-open]")).toHaveCount(0);
+};
 // Every track decodes to a steady tone, and a tap on the master measures the longest
 // stretch of silence once started: a dropout in the audio shows there as a gap.
 function steadyToneAndTap() {
@@ -260,6 +269,7 @@ test("repatching during playback leaves no gap at the tap", async ({ page }) => 
     await page.keyboard.press("Enter");
     await page.waitForTimeout(250);
   }
+  await openLists(page);
   const unpatch = page.getByRole("button", { name: /^Unpatch / });
   await expect(unpatch).toHaveCount(3);
   while ((await unpatch.count()) > 0) await unpatch.first().click();
@@ -422,6 +432,7 @@ test("keeps the rack between visits: its cables, knobs and dropped presets, unti
   await expect.poll(() => centre(page, "Monitor 2")).toEqual([0, 255, 0]);
 
   // Reset: a fresh rack, with the default presets, and that is what is kept.
+  await openLists(page);
   await page.getByRole("button", { name: "Reset rack" }).click();
   await expect(rackSaid(page)).toHaveText(
     "Reset the rack: every module in its first place, nothing patched.",
@@ -510,6 +521,7 @@ test("takes a Milk out of the rack and puts it back, by keyboard, and keeps it o
   await expect.poll(async () => (await rackStats(page)).awake).toEqual(["A", "B", "C"]);
 
   // Milk B out: its default into the Mix goes with it, so it sleeps, and Main shows only A.
+  await openLists(page);
   await page.getByRole("button", { name: "Remove Milk B" }).focus();
   await page.keyboard.press("Enter");
   await expect(rackSaid(page)).toHaveText("Removed Milk B.");
@@ -526,6 +538,7 @@ test("takes a Milk out of the rack and puts it back, by keyboard, and keeps it o
   await expect.poll(async () => (await rackStats(page)).awake).toEqual(["A", "C"]);
 
   // Put back, it comes in where there is room, unpatched, and its default is in force again.
+  await openLists(page);
   await page.getByRole("button", { name: "Add Milk B" }).focus();
   await page.keyboard.press("Enter");
   await expect(rackSaid(page)).toHaveText("Added Milk B.");
@@ -566,9 +579,11 @@ const press = async (page: Page, name: string) => {
 };
 // Milk C out, the Line in in its place, and patched into Milk A.
 const lineIntoMilkA = async (page: Page) => {
+  await openLists(page);
   await press(page, "Remove Milk C");
   await press(page, "Add Line in");
   await expect(page.locator('[data-rack-module="line"]')).toHaveCount(1);
+  await shutLists(page);
   await press(page, "Line in out");
   await press(page, "Milk A audio in, taking Track out by default");
 };
@@ -604,6 +619,7 @@ test("a Line in patched into a Milk opens the input once, shared with the Player
 
   // Unpatched, nothing holds it, and it is let go of.
   await view(page, "Rack");
+  await openLists(page);
   await page.getByRole("button", { name: "Unpatch Line in out from Milk A audio in" }).click();
   await expect.poll(async () => (await lineCounts(page)).stops).toBe(1);
   await expect(lineLamp(page)).toHaveAttribute("aria-label", "Line in is not patched, off");
@@ -783,4 +799,94 @@ test("TV puts Main in a television's cabinet and tube, keeps it, and forced colo
   await expect(mainBezel).toHaveAttribute("data-bezel", "Glazed");
   await expect.poll(() => corner(page, "Main")).not.toEqual([0, 0, 0]);
   expect(errors).toEqual([]);
+});
+
+for (const [width, height] of [
+  [1920, 1080],
+  [1440, 900],
+  [1280, 720],
+  [1100, 640],
+] as const)
+  test(`is one pane of glass at ${width} by ${height}: the rack, the screens and the lists, and no scroll`, async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    await openRack(page);
+    const box = async (selector: string) => (await page.locator(selector).first().boundingBox())!;
+    await expect
+      .poll(() => page.evaluate(() => document.scrollingElement!.scrollHeight))
+      .toBe(height);
+    const rack = await box("[data-rack]");
+    const main = await box('[data-screen="Main"]');
+    const monitor = await box('[data-screen="Monitor 2"]');
+    const key = await box("[data-lists-key]");
+    const footer = await box("main > footer");
+    for (const part of [rack, main, monitor, key]) {
+      expect(part.x).toBeGreaterThanOrEqual(0);
+      expect(part.y).toBeGreaterThanOrEqual(0);
+      expect(part.x + part.width).toBeLessThanOrEqual(width);
+      expect(part.y + part.height).toBeLessThanOrEqual(footer.y);
+    }
+    // The rack down the left, the screens beside it, the monitors under Main.
+    expect(main.x).toBeGreaterThan(rack.x + rack.width);
+    expect(monitor.y).toBeGreaterThan(main.y + main.height);
+    // The rack takes most of the height, scaled to it, and Main most of the rest's width.
+    expect(rack.height).toBeGreaterThan(height * 0.75);
+    expect(main.width).toBeGreaterThan((width - rack.width) * 0.6);
+    // The lists are in a drawer, shut: out of the window and out of reach.
+    const drawer = page.locator("[data-drawer]");
+    await expect(drawer).toHaveJSProperty("inert", true);
+    await expect(page.getByRole("button", { name: "Reset rack" })).toHaveCount(0);
+    // Its key opens it at the window's right edge, with the focus in it; Escape shuts it,
+    // with the focus back on its key, and the page never scrolls.
+    await page.locator("[data-lists-key] button").focus();
+    await page.keyboard.press("Enter");
+    await expect(drawer).toHaveJSProperty("inert", false);
+    await expect(page.getByRole("button", { name: "Reset rack" })).toHaveCount(1);
+    await expect
+      .poll(async () =>
+        Math.round((await box("[data-drawer]")).x + (await box("[data-drawer]")).width),
+      )
+      .toBe(width);
+    await expect(page.getByRole("button", { name: "Close" })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(drawer).toHaveJSProperty("inert", true);
+    await expect(page.locator("[data-lists-key] button")).toBeFocused();
+    expect(await page.evaluate(() => document.scrollingElement!.scrollHeight)).toBe(height);
+    // A cable patched across the scaled rack lands on both its sockets.
+    await page.getByRole("button", { name: "Beat out" }).focus();
+    await page.keyboard.press("Enter");
+    await page.getByRole("button", { name: "Mix fade in" }).focus();
+    await page.keyboard.press("Enter");
+    const cable = page.locator('[data-cable="beat-out>mix-fade-in"]');
+    await expect(cable).toHaveCount(1);
+    const from = await box('[data-port="beat-out"]');
+    const to = await box('[data-port="mix-fade-in"]');
+    await expect
+      .poll(async () => {
+        const drawn = await box('[data-cable="beat-out>mix-fade-in"]');
+        // The drawing reaches past each end by the cable's half-width and its plug's rim.
+        return [
+          Math.abs(drawn.x - (to.x + to.width / 2)) < 14,
+          Math.abs(drawn.x + drawn.width - (from.x + from.width / 2)) < 14,
+          Math.abs(drawn.y - (to.y + to.height / 2)) < 14,
+        ];
+      })
+      .toEqual([true, true, true]);
+    expect(errors).toEqual([]);
+  });
+
+test("below a desktop's size the Rack view scrolls, its screens over its rack", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1000, height: 800 });
+  await page.goto("/");
+  await openRack(page);
+  const rack = (await page.locator("[data-rack]").boundingBox())!;
+  const main = (await page.locator('[data-screen="Main"]').boundingBox())!;
+  expect(rack.y).toBeGreaterThan(main.y + main.height);
+  expect(await page.evaluate(() => document.scrollingElement!.scrollHeight)).toBeGreaterThan(800);
 });

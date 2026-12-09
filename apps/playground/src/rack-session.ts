@@ -433,6 +433,8 @@ export const mountRack = (api: {
               },
               // A module taken out or put back changes which defaults are in force.
               Disco: ({ move }) => discoMove(move),
+              // Into the drawer as it opens, and back to its key as it shuts.
+              Lists: ({ open }) => focusOn(open ? "[data-drawer]" : "[data-lists-key]"),
               Arranged: ({ rows }) => {
                 changed({ rows });
                 program?.setPatch(rack.cables, normalsIn(rows));

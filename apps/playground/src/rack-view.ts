@@ -7,6 +7,7 @@ import {
   addModule,
   Arrangement,
   Bezel,
+  Drawer,
   Cables,
   type CablesEvent,
   Fader,
@@ -110,6 +111,8 @@ const Model = Schema.Struct({
   fileOver: Schema.NullOr(Schema.String),
   // Bumped when the modules move, so the cables measure their ports again.
   layout: Schema.Number,
+  /** Whether the drawer with the patch and module lists is open. Never kept. */
+  lists: Schema.Boolean,
 });
 export type RackModel = typeof Model.Type;
 
@@ -139,6 +142,9 @@ export const RackMessage = UiSchema.TaggedEnum({
   Mixed: { value: Schema.Number },
   Blended: { value: Schema.String },
   Tuned: { value: Schema.String },
+  /** The lists' drawer opened or shut by its key, or shut by Escape. */
+  ListsToggled: {},
+  ListsShut: {},
   Deepened: { value: Schema.Number },
   Rated: { value: Schema.String },
   Shaped: { value: Schema.String },
@@ -167,6 +173,8 @@ export const RackEvent = UiSchema.TaggedEnum({
   Arranged: { rows: Schema.Array(Schema.Array(ModuleSchema)) },
   /** Back to a fresh rack: every module in its first place, nothing patched. */
   Reset: {},
+  /** The lists' drawer has opened or shut: the session moves the focus to match. */
+  Lists: { open: Schema.Boolean },
   /** Into Disco, out of it, or its controls shown or hidden: the session decides. */
   Disco: { move: Schema.Literals(discoMoves) },
   Transport: { action: Schema.Literals(transportActions) },
@@ -256,6 +264,7 @@ export const firstRack: RackModel = {
   said: "",
   fileOver: null,
   layout: 0,
+  lists: false,
 };
 
 // STEP
@@ -350,6 +359,7 @@ export const rackUpdate = (model: RackModel, message: Message): Update => {
       model: {
         ...firstRack,
         fileOver: model.fileOver,
+        lists: model.lists,
         layout: model.layout + 1,
         said: "Reset the rack: every module in its first place, nothing patched.",
       },
@@ -367,6 +377,8 @@ export const rackUpdate = (model: RackModel, message: Message): Update => {
     }),
     Blended: ({ value }) => blendChosen(model, value),
     Tuned: ({ value }) => tvChosen(model, value),
+    ListsToggled: () => listsTo(model, !model.lists),
+    ListsShut: () => listsTo(model, false),
     Deepened: ({ value }) => ({
       model: { ...model, depth: value },
       events: [RackEvent.Depth({ value })],
@@ -462,6 +474,11 @@ const beaten = (model: RackModel): Update => ({
 // A selector only offers its own options; anything else changes nothing.
 const among = <A extends string>(options: ReadonlyArray<A>, value: string) =>
   Option.fromUndefinedOr(options.find((option) => option === value));
+const listsTo = (model: RackModel, open: boolean): Update =>
+  Bool.match(open === model.lists, {
+    onTrue: () => ({ model, events: [] }),
+    onFalse: () => ({ model: { ...model, lists: open }, events: [RackEvent.Lists({ open })] }),
+  });
 const tvChosen = (model: RackModel, value: string): Update =>
   Option.match(among(tvChoices, value), {
     onNone: () => ({ model, events: [] }),
@@ -519,7 +536,28 @@ const dropped = (model: RackModel, module: string, files: ReadonlyArray<File>): 
 // LAYOUT
 
 const unit = (count: number) => `calc(${count} * ${rackUnit})`;
-const page = Style.make({ display: "grid", gap: "18px", padding: "12px" });
+// On a desktop the view is one pane of glass: the rack down the left, as tall as the room
+// allows, and the screens beside it, over a bar with the rack's status line and the key to
+// its lists' drawer. The rack's unit is its width over its room, so its width is set from
+// the height it may have: two rows of 3U, 26.25 units each. Both columns take their sizes
+// from containers: the view's host, sized by the page, and the screens' own column.
+const wide = When.media("(min-width: 1100px) and (min-height: 640px)");
+const rackTall = (2 * 133.35) / 5.08;
+// One column the window's width, which a long status line never holds open.
+const page = Style.make({
+  display: "grid",
+  gridTemplateColumns: "minmax(0, 1fr)",
+  gap: "18px",
+  padding: "12px",
+}).pipe(
+  Style.when(wide, {
+    height: "100cqh",
+    padding: "0",
+    gap: "12px 16px",
+    gridTemplateColumns: `min(calc(100cqh * ${rackRoom} / ${rackTall}), 56cqw) minmax(0, 1fr)`,
+    gridTemplateRows: "minmax(0, 1fr) auto",
+  }),
+);
 // Main takes most of the width, with the monitors stacked beside it; on a narrow window
 // they go below it, side by side.
 const wall = Style.make({
@@ -527,12 +565,44 @@ const wall = Style.make({
   gridTemplateColumns: "minmax(0, 3fr) minmax(0, 1fr)",
   gap: "12px",
   alignItems: "start",
-}).pipe(Style.when(When.media("(max-width: 720px)"), { gridTemplateColumns: "minmax(0, 1fr)" }));
+}).pipe(
+  Style.when(When.media("(max-width: 720px)"), { gridTemplateColumns: "minmax(0, 1fr)" }),
+  // On a desktop: Main over the two monitors, each as large as its share of the column's
+  // height allows, measured against the column itself.
+  Style.when(wide, {
+    gridColumn: "2",
+    gridRow: "1",
+    alignSelf: "stretch",
+    containerType: "size",
+    gridTemplateColumns: "minmax(0, 1fr)",
+    gridTemplateRows: "auto auto",
+    alignContent: "center",
+    justifyItems: "center",
+    gap: "14px",
+  }),
+);
+// In Disco the column holds no size of its own, so Main's glass can fill the window.
+const unmeasured = Style.make({}).pipe(Style.when(wide, { containerType: "normal" }));
+const mainCell = Style.make({}).pipe(
+  Style.when(wide, { width: "min(100cqw, calc((62cqh - 34px) * 16 / 9))" }),
+);
+const monitorCell = Style.make({}).pipe(
+  Style.when(wide, { width: "min(calc(50cqw - 7px), calc((30cqh - 34px) * 16 / 9))" }),
+);
 const monitorColumn = Style.make({ display: "grid", gap: "12px" }).pipe(
   Style.when(When.media("(max-width: 720px)"), {
     gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
   }),
+  Style.when(wide, { gridTemplateColumns: "auto auto", gap: "14px", justifyContent: "center" }),
 );
+// Under the screens: what the rack just did, and the key to its lists.
+const bar = Style.make({ display: "flex", alignItems: "center", gap: "14px" }).pipe(
+  Style.when(wide, { gridColumn: "2", gridRow: "2" }),
+);
+const barStatus = Style.make({ flex: "1", minWidth: "0" });
+const listsKey = Style.make({ display: "block", width: "52px", height: "38px" });
+const drawerHead = Style.make({ display: "flex", alignItems: "center", gap: "12px" });
+const drawerTitle = Style.make({ margin: "0", flex: "1", fontSize: "15px", fontWeight: "600" });
 const screenCell = Style.make({ display: "grid", gap: "6px" });
 const plateBox = Style.make({ justifySelf: "center" });
 const glass = Style.make({
@@ -595,13 +665,15 @@ const dock = Style.make({
   boxShadow: "0 8px 32px #0009",
   pointerEvents: "auto",
 });
+// The stage is the rack, which takes a dragged file to know one is over it. On a desktop
+// the rack takes its place in the page's grid.
+// Its one column is the stage's width, never the rack's: the rack's width sets its unit,
+// so the rack must not hold its column open at the width the unit last gave it.
 const stage = Style.make({
   display: "grid",
-  gridTemplateColumns: "minmax(0, 1fr) minmax(220px, 280px)",
-  alignItems: "start",
-  gap: "24px",
-}).pipe(Style.when(When.media("(max-width: 900px)"), { gridTemplateColumns: "minmax(0, 1fr)" }));
-const side = Style.make({ display: "grid", gap: "12px", alignContent: "start" });
+  gridTemplateColumns: "minmax(0, 1fr)",
+  minWidth: "0",
+}).pipe(Style.when(wide, { gridColumn: "1", gridRow: "1 / span 2", alignSelf: "start" }));
 const heading = Style.make({ margin: "0", fontSize: "14px", fontWeight: "600" });
 // A module's face: its controls from the top, its sockets at the foot.
 const face = Style.make({
@@ -705,10 +777,20 @@ const kindOf = (tv: TvChoice, screen: Screen) =>
     onTrue: () => "Cathode" as const,
     onFalse: () => "Glazed" as const,
   });
+// Escape shuts the drawer from anywhere in it.
+const shutOn = (key: string) =>
+  Match.value(key).pipe(
+    Match.when("Escape", () => RackMessage.ListsShut()),
+    Match.orElse(() => undefined),
+  );
+const cellOf = (screen: Screen) =>
+  Bool.match(screen === "Main", { onTrue: () => [mainCell], onFalse: () => [monitorCell] });
+const measuredIn = (disco: DiscoState) =>
+  Bool.match(discoOn(disco), { onTrue: () => [unmeasured], onFalse: () => [] });
 const screenOf = (h: View, screen: Screen, shown: boolean, model: RackModel, disco: DiscoState) =>
   h.div
     .key(screen)
-    .pipe(css(screenCell))
+    .pipe(css(screenCell, ...cellOf(screen)))
     .children(
       Bezel(h, { kind: kindOf(model.tv, screen) }).children(
         h.div
@@ -1318,7 +1400,7 @@ export const RackView = Html.component({
     return h.div.pipe(css(page)).children(
       h.div
         .key("screens")
-        .pipe(css(wall))
+        .pipe(css(wall, ...measuredIn(h.props.disco)))
         .attr("role", "group")
         .attr("aria-label", "Screens")
         .children(
@@ -1330,6 +1412,38 @@ export const RackView = Html.component({
               screens
                 .filter((screen) => screen !== "Main")
                 .map((screen) => screenOf(h, screen, shown(screen), model, h.props.disco)),
+            ),
+        ),
+      h.div
+        .key("bar")
+        .pipe(css(bar, ...putAway(h.props.disco)))
+        .children(
+          h.div
+            .key("status")
+            .pipe(css(barStatus))
+            .attr("data-rack-status", "")
+            .children(StatusLine(h, { text: model.said })),
+          h.span
+            .key("lists-key")
+            .pipe(css(listsKey))
+            .attr("data-lists-key", "")
+            .children(
+              PushButton(h, {
+                key: "lists-key",
+                props: {
+                  label: "Patch and modules",
+                  legend: "",
+                  icon: "lists",
+                  shape: "Key",
+                  ring: "#a4d89e",
+                  lit: model.lists,
+                  hint: "Patch and modules",
+                },
+                onEmit: {
+                  Pressed: () => undefined,
+                  Released: () => RackMessage.ListsToggled(),
+                },
+              }),
             ),
         ),
       // The stage takes a dragged file only to know one is over the rack, so every module
@@ -1362,49 +1476,63 @@ export const RackView = Html.component({
               onEmit: fromCables,
             }),
           ),
-          h.aside.pipe(css(side)).children(
-            h.h2.pipe(css(heading)).children("Patch"),
-            h.div.attr("data-rack-status", "").children(StatusLine(h, { text: model.said })),
-            PatchList(h, {
-              key: "patch",
-              props: {
-                cables: model.cables,
-                ports: rackPorts.map((port) => ({
-                  id: port.id,
-                  label: port.label,
-                  kind: port.kind ?? "Audio",
-                })),
-                normals: normalsIn(model.rows),
-              },
-              onEmit: ({ from, to }) => RackMessage.Unpatched({ from, to }),
-            }),
-            h.h2.pipe(css(heading)).children("Modules"),
-            ModuleList(h, {
-              key: "modules",
-              props: {
-                modules: rackShelf.map(({ id, label, width, fixed }) => ({
-                  id,
-                  label,
-                  width,
-                  fixed,
-                })),
-                inRack: model.rows.flat().map((module) => module.id),
-              },
-              onEmit: (event) =>
-                ModuleListEvent.match(event, {
-                  Added: ({ id }) => RackMessage.ModuleAdded({ id }),
-                  Removed: ({ id }) => RackMessage.ModuleRemoved({ id }),
-                }),
-            }),
-            ListAction(h, {
-              key: "reset",
-              props: {
-                label: "Reset rack",
-                hint: "Every module back in its first place, nothing patched, default presets",
-              },
-              onEmit: () => RackMessage.ResetRack(),
-            }),
-          ),
+        ),
+      // The lists, kept to hand in a drawer so the rack and the screens have the room.
+      Drawer(h, { open: model.lists, label: "Patch and modules" })
+        .key("lists")
+        .on("keydown", ({ key }) => shutOn(key))
+        .children(
+          h.div
+            .key("head")
+            .pipe(css(drawerHead))
+            .children(
+              h.h2.pipe(css(drawerTitle)).children("Patch and modules"),
+              ListAction(h, {
+                key: "shut",
+                props: { label: "Close", hint: "Close the patch and module lists" },
+                onEmit: () => RackMessage.ListsShut(),
+              }),
+            ),
+          h.h3.pipe(css(heading)).children("Patch"),
+          PatchList(h, {
+            key: "patch",
+            props: {
+              cables: model.cables,
+              ports: rackPorts.map((port) => ({
+                id: port.id,
+                label: port.label,
+                kind: port.kind ?? "Audio",
+              })),
+              normals: normalsIn(model.rows),
+            },
+            onEmit: ({ from, to }) => RackMessage.Unpatched({ from, to }),
+          }),
+          h.h3.pipe(css(heading)).children("Modules"),
+          ModuleList(h, {
+            key: "modules",
+            props: {
+              modules: rackShelf.map(({ id, label, width, fixed }) => ({
+                id,
+                label,
+                width,
+                fixed,
+              })),
+              inRack: model.rows.flat().map((module) => module.id),
+            },
+            onEmit: (event) =>
+              ModuleListEvent.match(event, {
+                Added: ({ id }) => RackMessage.ModuleAdded({ id }),
+                Removed: ({ id }) => RackMessage.ModuleRemoved({ id }),
+              }),
+          }),
+          ListAction(h, {
+            key: "reset",
+            props: {
+              label: "Reset rack",
+              hint: "Every module back in its first place, nothing patched, default presets",
+            },
+            onEmit: () => RackMessage.ResetRack(),
+          }),
         ),
     );
   },

@@ -100,8 +100,14 @@ try {
         await page.getByRole("button", { name, exact: true }).focus();
         await page.keyboard.press("Enter");
       };
+      // The modules list is in the drawer, opened from its key and shut again with Escape.
+      await page.locator("[data-lists-key] button").click();
+      await page.locator("[data-drawer][data-drawer-open]").waitFor();
       await press("Remove Milk C");
       await press("Add Line in");
+      await page.locator('[data-rack-module="line"]').waitFor();
+      await page.keyboard.press("Escape");
+      await page.locator("[data-drawer]:not([data-drawer-open])").waitFor({ state: "attached" });
       await press("Line in out");
       await press("Milk A audio in, taking Track out by default");
       await page.locator("#status").filter({ hasText: "Line in · listening" }).waitFor();

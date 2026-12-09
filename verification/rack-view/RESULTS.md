@@ -183,6 +183,31 @@ Disco through the tube.
   wider than the Blend does.
 - **Forced colours.** Plain pictures and plain bezels, though TV is set to All.
 
+### After phase 3: one pane of glass on a desktop
+
+From 1100 by 640 up, the Rack view is the window's height and never scrolls, as the DJ
+desk is: the rack down the left, scaled to the height (its unit is its width over 38, and
+its width is set from the height), and the screens beside it, Main over the two
+monitors. Under them, the rack's status line and a key that opens the patch and module
+lists in a drawer from the window's right edge: the library's new `Drawer`, inert while
+shut. Below that size the view scrolls as before, its screens over its rack.
+
+|                | Desktop, 1440 wide                                        | Narrow, 600 wide                                        | Disco, desktop                                                        |
+| -------------- | --------------------------------------------------------- | ------------------------------------------------------- | --------------------------------------------------------------------- |
+| Standard       | [standard-desktop](screens/one-pane/standard-desktop.jpg) | [standard-narrow](screens/one-pane/standard-narrow.jpg) | [disco-standard-desktop](screens/one-pane/disco-standard-desktop.jpg) |
+| Mleko          | [mleko-desktop](screens/one-pane/mleko-desktop.jpg)       | [mleko-narrow](screens/one-pane/mleko-narrow.jpg)       | [disco-mleko-desktop](screens/one-pane/disco-mleko-desktop.jpg)       |
+| Forced colours | [forced-desktop](screens/one-pane/forced-desktop.jpg)     | [forced-narrow](screens/one-pane/forced-narrow.jpg)     | [disco-forced-desktop](screens/one-pane/disco-forced-desktop.jpg)     |
+
+- **Tested.** At 1920 by 1080, 1440 by 900, 1280 by 720 and 1100 by 640: no scroll; the
+  rack, screens and key inside the window; the rack at least three quarters of its
+  height; a cable patched across the scaled rack on both its sockets; the drawer shut
+  and out of reach, opened by its key with the focus in it, and shut by Escape with the
+  focus back on the key. At 1000 by 800 the view scrolls, its screens over its rack.
+- **Seen while building, and fixed.** The rack held its own column open at the width the
+  fallback unit gave it, so it never shrank to the height and ran under the status line;
+  its column is now the stage's width. A long status line held the narrow page open past
+  the window; the page's column is now the window's width.
+
 ## Phase 3, checked against the design
 
 | Done means                                                                              | Evidence                                                                                                                                                                                                                                    |

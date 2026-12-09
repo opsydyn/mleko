@@ -97,6 +97,7 @@ export const showRackView = (status: HTMLOutputElement) =>
           },
           Mix: ({ value }) => program.setMix(value),
           Blend: ({ mode }) => program.setBlend(mode),
+          Lists: () => undefined,
           Tv: ({ choice }) => {
             for (const screen of screens) program.setTube(screen, isTv(choice, screen));
           },

@@ -128,7 +128,8 @@ header h1,
 #rack-view {
   display: none;
 }
-/* The Rack view is taller than a screen: its screens over its rack, and the page scrolls. */
+/* On a small screen the Rack view is taller than the window: its screens over its rack,
+ * and the page scrolls. */
 main[data-view="Rack"] {
   height: auto;
   min-height: 100dvh;
@@ -137,6 +138,24 @@ main[data-view="Rack"] {
 main[data-view="Rack"] > #rack-view {
   display: block;
   min-width: 0;
+}
+/* On a desktop it is one pane of glass, as the desk is: the page is the window's height
+ * and never scrolls, and the view lays itself out in the room it is given, measured as a
+ * container so the rack can take its width from the height. */
+@media (min-width: 1100px) and (min-height: 640px) {
+  main[data-view="Rack"] {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+    position: relative;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    padding: clamp(8px, 1.2vw, 20px);
+    gap: clamp(6px, 1vh, 12px);
+  }
+  main[data-view="Rack"] > #rack-view {
+    min-height: 0;
+    container-type: size;
+  }
 }
 main[data-view="Rack"] > canvas,
 main[data-view="Rack"] #controls,

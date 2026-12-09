@@ -6,6 +6,7 @@ import { Style, When } from "@pleat/core";
 import { Effect, Option, Schema } from "effect";
 
 import { Bezel, bezelKinds, Inset } from "./bezel.ts";
+import { Drawer } from "./drawer.ts";
 import { Scribe, scribeKinds } from "./scribe.ts";
 import { forced } from "./skin.ts";
 import { Socket } from "./socket.ts";
@@ -29,6 +30,8 @@ const Parts = Html.component({ name: "Parts", message: Schema.Never, model: Sche
       ...scribeKinds.map((kind) => Scribe(h, { kind }).key(kind)),
       ...bezelKinds.map((kind) => Bezel(h, { kind }).key(kind)),
       Inset(h, { glazed: true }).key("inset"),
+      Drawer(h, { open: true, label: "Open drawer" }).key("open-drawer"),
+      Drawer(h, { open: false, label: "Shut drawer" }).key("shut-drawer"),
       Section(h, { title: "Flush" }).key("flush"),
       Section(h, { title: "Raised", depth: "Raised" }).key("raised"),
     ),
@@ -123,5 +126,26 @@ it.effect(
       expect(get(style, "backgroundImage", forced)).toBe("none");
       expect(get(style, "display", When.all(forced, When.after))).toBe("none");
       expect(set?.attrs?.["data-surface-glazed"]).toBe(undefined);
+    }),
+);
+
+it.effect(
+  "slides a drawer in when open; shut, it is inert, out of the window and still under reduced motion",
+  () =>
+    Effect.gen(function* () {
+      const s = yield* HtmlScene.make(Parts, {});
+      const open = s.query(Locator.attr("aria-label", "Open drawer"));
+      const shut = s.query(Locator.attr("aria-label", "Shut drawer"));
+      expect(open?.attrs?.["data-drawer-open"]).toBe("");
+      expect(open?.attrs?.["inert"]).toBe(undefined);
+      expect(shut?.attrs?.["data-drawer-open"]).toBe(undefined);
+      expect(shut?.attrs?.["inert"]).toBe("");
+      const style = styleOf(shut);
+      expect(get(style, "position")).toBe("fixed");
+      expect(get(style, "visibility")).toBe("hidden");
+      expect(get(style, "visibility", When.data("drawer-open"))).toBe("visible");
+      expect(get(style, "transform", When.data("drawer-open"))).toBe("none");
+      expect(get(style, "transition", When.media("(prefers-reduced-motion: reduce)"))).toBe("none");
+      expect(get(style, "borderLeft", forced)).toBe("1px solid CanvasText");
     }),
 );

@@ -33,6 +33,16 @@ const drag = async (page: Page, from: { x: number; y: number }, to: { x: number;
   await page.mouse.up();
 };
 
+// The patch and module lists are in a drawer, opened from its key beside the status line.
+const openLists = async (page: Page) => {
+  await page.locator("[data-lists-key] button").click();
+  await expect(page.locator("[data-drawer][data-drawer-open]")).toHaveCount(1);
+};
+const shutLists = async (page: Page) => {
+  await page.keyboard.press("Escape");
+  await expect(page.locator("[data-drawer][data-drawer-open]")).toHaveCount(0);
+};
+
 async function open(page: Page) {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -53,6 +63,7 @@ test("opens with three screens, every socket on its default, and the defaults li
   for (const screen of ["Main", "Monitor 1", "Monitor 2"])
     await expect(page.locator(`[data-screen="${screen}"] canvas`)).toHaveCount(1);
   await expect(page.locator("[data-normal-from]")).toHaveCount(8);
+  await openLists(page);
   await expect(page.getByRole("list", { name: "Defaults" }).getByRole("listitem")).toHaveCount(8);
   await expect(port(page, "Main in")).toHaveAccessibleName("Main in, taking Mix out by default");
   // Every Milk reaches a screen, so all three run.
@@ -251,7 +262,13 @@ for (const [width, forced] of [
     // A long cable patched between two sockets at the foot lies along the rail, inside the
     // rack, rather than hang out over the patch list below it.
     await page.keyboard.press("Escape");
-    for (const name of ["Remove Milk C", "Add Line in", "Line in out", "Milk A audio in"]) {
+    await openLists(page);
+    for (const name of ["Remove Milk C", "Add Line in"]) {
+      await page.getByRole("button", { name }).first().focus();
+      await page.keyboard.press("Enter");
+    }
+    await shutLists(page);
+    for (const name of ["Line in out", "Milk A audio in"]) {
       await page.getByRole("button", { name }).first().focus();
       await page.keyboard.press("Enter");
     }
