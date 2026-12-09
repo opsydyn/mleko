@@ -546,6 +546,21 @@ export function resolveExpression(
         if (right.operation === "*" && !right.integer && varies(right) && constant(left))
           b = roundedTerm(b, Math.min(right.width, width));
       }
+      // In a texture coordinate, Metal folds a product divided by a literal into a following sum,
+      // as in martin - Geiss - Psychotic Roulette's `tex2D(sampler_noise_lq, corr*uv/2+q23)`.
+      // projectM rounds the product first.
+      if (
+        op === "/" &&
+        !integer &&
+        enclosingCall.startsWith("sample") &&
+        left.operation === "*" &&
+        !left.integer &&
+        varies(left) &&
+        right.literal &&
+        a === unobserved.a &&
+        (tokens[index] === "+" || tokens[index] === "-")
+      )
+        a = heldProduct(left, a, Math.min(left.width, width));
       // Round each completed product before multiplying again in a tangent argument.
       if (enclosingCall === "tan" && op === "*" && left.operation === "*" && !left.integer) {
         a = "tangentProduct" + Math.min(left.width, width) + "(" + a + ")";
@@ -578,7 +593,50 @@ export function resolveExpression(
             a +
             ").z)"
           : undefined;
-      const code = fused ?? split ?? a + " " + op + " " + b;
+      // The same split applies to a product with a scalar literal factor added to a plain term, as in martin - Geiss -
+      // Psychotic Roulette's `tex2D(sampler_main, uv) + noise*0.1` and `-.4*blur + crisp`. With no
+      // zero test to keep it apart, the third lane fuses the product into the term.
+      const literalSplit = (product: Value, term: Value, rounded: string, kept: string) =>
+        product.operation === "*" &&
+        product.factors?.some((factor) =>
+          /^(?:vec3f\()?[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?\)?$/.test(
+            factor.replace(/\s/g, ""),
+          ),
+        ) === true &&
+        !product.integer &&
+        product.factors !== undefined &&
+        product.width === 3 &&
+        rounded !== kept &&
+        term.operation === undefined &&
+        term.width === 3 &&
+        varies(term) &&
+        !term.literal &&
+        !term.uniform
+          ? product.factors
+          : undefined;
+      const literalFactors =
+        fused || split || op !== "+" || width !== 3 || integer || comparison
+          ? undefined
+          : tokens[index] === "+" || tokens[index] === "-"
+            ? undefined
+            : (literalSplit(right, left, b, unobserved.b) ??
+              literalSplit(left, right, a, unobserved.a));
+      const termCode = literalFactors && (right.operation === "*" ? a : b);
+      const lanes =
+        literalFactors && termCode !== undefined
+          ? "vec3f((" +
+            a +
+            " + " +
+            b +
+            ").xy, fma(" +
+            literalFactors[0] +
+            "," +
+            literalFactors[1] +
+            "," +
+            termCode +
+            ").z)"
+          : undefined;
+      const code = fused ?? split ?? lanes ?? a + " " + op + " " + b;
       // Keep a scalar literal less at most two terms for compound sums (see milk-shader).
       const term = { ...right, code: b };
       const difference =

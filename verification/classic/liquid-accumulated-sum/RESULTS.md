@@ -80,6 +80,10 @@ The 7 to 80 pixels that still differ at each checkpoint come from the composite,
 
 Six originals still diverge: three first fail at frame 60 and three at frame 90. They are _ORB - Inferno_, _ORB - Quicksand_, _martin - Geiss - Psychotic Roulette_, _martin - gentle happiness_, _martin - mucus cervix_ and _yin - 300 - Daydreamer_.
 
+## Next difference
+
+_martin - Geiss - Psychotic Roulette_, which no round had traced, was traced next: a literal product's sum fuses only in its third lane, and a product divided by a literal in its noise coordinate is rounded first. [A literal product's third lane, and a held noise coordinate](../roulette-literal-lanes/RESULTS.md)
+
 ## Reproduce the comparison
 
 ```sh

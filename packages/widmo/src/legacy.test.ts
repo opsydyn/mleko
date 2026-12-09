@@ -1835,6 +1835,30 @@ it("fuses the third lane of a sum of two vector products, as projectM's compiler
     expect(lower(kept)).not.toContain("fma(");
 });
 
+it("fuses the third lane of a literal product added to a plain term, as projectM's compiler does", () => {
+  // With no zero test between them, the third lane fuses the product into the term and the first
+  // two keep it rounded, as measured in martin - Geiss - Psychotic Roulette's warp.
+  const lower = (body: string) =>
+    translateShader(
+      "shader_body {float3 n=GetBlur2(uv)+1;float3 b=GetBlur1(uv);" + body + "}",
+      "warp",
+    ).body;
+  expect(lower("float3 c=tex2D(sampler_main,uv)+n*0.1;ret=c;")).toContain(
+    "vec3f((sampleMain ( m_uv ) + roundedTerm3(m_n * 0.1)).xy, fma(m_n,vec3f(0.1),sampleMain ( m_uv )).z)",
+  );
+  expect(lower("float3 c=GetPixel(uv);ret=-.4*b+c;")).toContain(
+    "vec3f((roundedTerm3(- .4 * m_b) + m_c).xy, fma(vec3f(- .4),m_b,m_c).z)",
+  );
+  // A difference, a scalar, a longer sum and a literal term keep every lane rounded.
+  for (const kept of [
+    "ret=GetPixel(uv)-n*0.1;",
+    "ret.x=GetPixel(uv).x+n.x*0.1;",
+    "ret=GetPixel(uv)+n*0.1+b;",
+    "ret=n*0.1+0.2;",
+  ])
+    expect(lower(kept)).not.toContain(".z)");
+});
+
 it("adds a literal to the next term before a varying product, as projectM's compiler does", () => {
   // projectM's compiler evaluates `c + x*y + t` as round(x*y) + round(c + t): mult0 keeps the
   // product rounded and the literal joins the next term first, also when `c + x*y` is held in a
@@ -1939,6 +1963,13 @@ it("holds a product rounded in a texture coordinate where Metal would fuse it", 
   expect(lower("ret=tex2D(sampler_main,uv+zz*zz.y);")).toContain(
     "m_uv + fma(m_zz,vec2f(m_zz . y),vec2f(0.))",
   );
+  // A product divided by a literal is held too, as in martin - Geiss - Psychotic Roulette's
+  // `corr*uv/2+q23`, where projectM rounds corr*uv before the sum. A quotient that ends the
+  // coordinate is left as written.
+  expect(lower("float k=q1;ret=tex2D(sampler_main,k*uv/2+q23);")).toContain(
+    "sampleMain ( fma(vec2f(m_k),m_uv,vec2f(0.)) / 2 + m_q23 )",
+  );
+  expect(lower("float k=q1;ret=tex2D(sampler_main,k*uv/2);")).toContain("m_k * m_uv / 2");
   // Outside a coordinate the product keeps roundedTerm, as the corpus measured.
   expect(lower("float2 c=uv-zz*.02;ret=tex2D(sampler_main,c);")).toContain(
     "m_uv - roundedTerm2(m_zz * .02)",
