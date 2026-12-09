@@ -20,6 +20,9 @@ export { panelUnits, rackUnit, SynthPanel } from "./synth-panel.ts";
 export { Screw, screwKinds, screwSize, screwTurns, type ScrewKind } from "./screw.ts";
 export { Lamp, lampColours, lampKinds, lampSize, type LampColour, type LampKind } from "./lamp.ts";
 export { Plug, plugSize } from "./plug.ts";
+export { Blank } from "./blank.ts";
+export { Grip } from "./grip.ts";
+export { Rail, railEdges, railHeight, type RailEdge } from "./rail.ts";
 export { Rack, RackEvent } from "./rack.ts";
 export {
   applyPatch,

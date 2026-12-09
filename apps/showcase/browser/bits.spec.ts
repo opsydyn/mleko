@@ -76,3 +76,17 @@ test("draws a plug for every cable colour, and a ring round its cable when colou
   expect(new Set(looks.map(([image]) => image)).size).toBe(1);
   expect(new Set(looks.map(([, border]) => border))).toEqual(new Set(["solid"]));
 });
+
+test("draws the rack's parts, and keeps the grip's dots when colours are forced", async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await page.goto("/bits/");
+  const parts = page.locator('[data-bits="rack"]');
+  await expect(parts.locator("[data-rail]")).toHaveCount(2);
+  await expect(parts.locator("[data-blank]")).toHaveCount(3);
+  const dots = await parts
+    .locator("[data-grip]")
+    .evaluate((el) => getComputedStyle(el).backgroundImage);
+  expect(dots).toContain("radial-gradient");
+});

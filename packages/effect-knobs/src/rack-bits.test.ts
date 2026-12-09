@@ -1,0 +1,91 @@
+import { Html } from "effect/ui/html";
+import { HtmlLocator, HtmlScene } from "effect/ui/html/testing";
+import { Locator } from "effect/ui/testing";
+import { expect, it } from "@effect/vitest";
+import { Style, When } from "@pleat/core";
+import { Effect, Option, Schema } from "effect";
+
+import { Blank } from "./blank.ts";
+import { Grip } from "./grip.ts";
+import { Rack } from "./rack.ts";
+import { Rail, railEdges } from "./rail.ts";
+import { forced } from "./skin.ts";
+
+// The rack's small parts: its rails, the blanks in its gaps, and the grip on each module's
+// move key. Each is decoration, and the rack is built from them.
+
+type Node = { readonly attrs?: Readonly<Record<string, string | undefined>> | undefined };
+const styleOf = (node: Node | undefined) => Style.fromClassName(node?.attrs?.["class"] ?? "").style;
+const get = (style: Style.Style, property: Parameters<typeof Style.get>[1], when = When.always) =>
+  Option.getOrUndefined(Style.get(style, property, when));
+
+const Parts = Html.component({ name: "Parts", message: Schema.Never, model: Schema.Null }).make({
+  init: () => null,
+  update: ($) => $.set(null),
+  view: (h) =>
+    h.div.children(
+      ...railEdges.map((edge) => Rail(h, { edge }).key(edge)),
+      Blank(h, { width: 4 }).key("blank"),
+      Grip(h).key("grip"),
+    ),
+});
+
+const Case = Html.component({ name: "Case", message: Schema.Never, model: Schema.Null }).make({
+  init: () => null,
+  update: ($) => $.set(null),
+  view: (h) =>
+    Rack(
+      h,
+      {
+        rows: [[{ id: "osc", label: "Oscillator", width: 8 }]],
+        room: 12,
+        onMoved: () => {
+          throw new Error("unused");
+        },
+      },
+      (module, grip) => h.div.key(module.id).children(grip),
+    ),
+});
+
+it.effect("draws rails, a blank and a grip as decoration: hidden and untouchable", () =>
+  Effect.gen(function* () {
+    const s = yield* HtmlScene.make(Parts, {});
+    const parts = [
+      ...railEdges.map((edge) => s.query(Locator.attr("data-rail", edge))),
+      s.query(Locator.attr("data-grip")),
+    ];
+    for (const part of parts) {
+      expect(part?.attrs?.["aria-hidden"]).toBe("true");
+      expect(get(styleOf(part), "pointerEvents")).toBe("none");
+    }
+    expect(s.query(Locator.attr("data-blank"))?.attrs?.["aria-hidden"]).toBe("true");
+    // A blank is a panel, screwed in, with nothing on it to read.
+    expect(
+      s.all(Locator.inside(Locator.attr("data-blank"), Locator.attr("data-screw"))),
+    ).toHaveLength(2);
+  }),
+);
+
+it.effect("keeps the grip's dots in the text colour when colours are forced", () =>
+  Effect.gen(function* () {
+    const s = yield* HtmlScene.make(Parts, {});
+    const grip = styleOf(s.query(Locator.attr("data-grip")));
+    expect(get(grip, "forcedColorAdjust", forced)).toBe("none");
+    expect(get(grip, "background", forced)).toContain("CanvasText");
+  }),
+);
+
+it.effect("builds each row from a rail above, its panels, a blank, and a rail below", () =>
+  Effect.gen(function* () {
+    const s = yield* HtmlScene.make(Case, {});
+    const row = Locator.attr("data-rack-row", "0");
+    s.expect(Locator.inside(row, Locator.attr("data-rail", "Top"))).toHaveCount(1);
+    s.expect(Locator.inside(row, Locator.attr("data-rail", "Bottom"))).toHaveCount(1);
+    const blank = s.query(Locator.inside(row, Locator.attr("data-rack-blank")));
+    expect(blank?.attrs?.["data-blank"]).toBe("");
+    // The move key carries the grip, and is named by what it moves; the grip says nothing.
+    const key = s.query(HtmlLocator.role("button", { name: "Move Oscillator" }));
+    expect(key?.children?.[0]?.attrs?.["data-grip"]).toBe("");
+    expect(key?.children?.[0]?.attrs?.["aria-hidden"]).toBe("true");
+  }),
+);

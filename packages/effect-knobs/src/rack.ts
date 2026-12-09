@@ -1,6 +1,6 @@
 import { Mount, UiSchema, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
-import { Style, When } from "@pleat/core";
+import { Style, Var, When } from "@pleat/core";
 import { css } from "@pleat/ui";
 import { Boolean as Bool, Data, Effect, Match, Option, Queue, Schema, Stream } from "effect";
 
@@ -17,9 +17,12 @@ import {
   type Rows,
 } from "./arrange.ts";
 import { rackMoved, swallowClick } from "./cables.ts";
+import { Blank } from "./blank.ts";
 import { attempt, given, primary } from "./decide.ts";
+import { Grip as FingerGrip } from "./grip.ts";
 import { forcedFocus, tokens } from "./skin.ts";
-import { rackUnit, SynthPanel } from "./synth-panel.ts";
+import { Rail, railHeight } from "./rail.ts";
+import { rackUnit } from "./synth-panel.ts";
 
 // A case of modules in rows, in the common 3U format, that the user can rearrange: by
 // pulling a module's title strip, or with its move key. The caller owns the order: the rack
@@ -651,18 +654,16 @@ const skin = {
   }),
   // Rows and cells stay unpositioned, so a cell's offset is measured from the rack.
   rows: Style.make({ display: "grid", width: "100%" }),
+  // A row: a rail's lip above and below, and the panels between, over the dark slot the
+  // panels' screws run in.
   row: Style.make({
-    display: "flex",
-    alignItems: "center",
+    display: "grid",
+    gridTemplateRows: `${units(lipUnits)} 1fr ${units(lipUnits)}`,
     height: units(rowUnits),
-    // The rails' lips above and below the panels: anodised aluminium, with the dark slot
-    // the panels' screws run in.
-    background: [
-      `linear-gradient(180deg, #8d9196 0, #c9ccd0 ${units(lipUnits * 0.4)}, #6c7075 ${units(lipUnits)}, transparent ${units(lipUnits)})`,
-      `linear-gradient(0deg, #55595e 0, #b9bcc0 ${units(lipUnits * 0.6)}, #7a7e83 ${units(lipUnits)}, transparent ${units(lipUnits)})`,
-      "linear-gradient(180deg, #050505, #111214 50%, #050505)",
-    ].join(", "),
+    background: "linear-gradient(180deg, #050505, #111214 50%, #050505)",
   }),
+  // The panels, side by side, unpositioned so a cell's offset is still the rack's.
+  strip: Style.make({ display: "flex", alignItems: "center", minHeight: "0" }),
   cell: Style.make({
     position: "relative",
     flex: "none",
@@ -674,7 +675,7 @@ const skin = {
       filter: "drop-shadow(0 10px 14px rgb(0 0 0 / 0.75)) drop-shadow(0 2px 3px rgb(0 0 0 / 0.6))",
     }),
   ),
-  // The key a keyboard moves the module by, printed on the title strip as a finger grip.
+  // The key a keyboard moves the module by, on the title strip, with a finger grip on it.
   move: Style.make({
     appearance: "none",
     border: "0",
@@ -685,8 +686,7 @@ const skin = {
     borderRadius: units(0.08),
     color: "inherit",
     cursor: "grab",
-    background:
-      "radial-gradient(circle, currentColor 32%, transparent 38%) 0 0 / 33.33% 50% repeat",
+    background: "none",
     opacity: "0.45",
   }).pipe(
     Style.when(When.focusVisible, {
@@ -703,7 +703,8 @@ const moveKey = <M>(h: Html.H<M>, module: Module) =>
   h.button
     .key("move")
     .attrs({ type: "button", "data-rack-move": module.id, "aria-label": `Move ${module.label}` })
-    .pipe(css(skin.move));
+    .pipe(css(skin.move))
+    .children(FingerGrip(h));
 
 /**
  * A case of modules in rows. `face` draws each module, given the key the rack moves it by:
@@ -739,24 +740,31 @@ export const Rack = <M>(
             h.div
               .key(`row-${r}`)
               .attr("data-rack-row", String(r))
-              .pipe(css(skin.row))
+              .pipe(css(skin.row, Var.bind(railHeight, units(lipUnits))))
               .children(
-                ...row.map((module) =>
-                  h.div
-                    .key(module.id)
-                    .attrs({ "data-rack-module": module.id, "data-units": String(module.width) })
-                    .pipe(css(skin.cell))
-                    .children(face(module, moveKey(h, module))),
-                ),
-                given(
-                  Option.getOrUndefined(
-                    Option.liftPredicate(unitsFree(row, options.room), (free) => free > 0),
+                Rail(h, { edge: "Top" }).key("rail-top"),
+                h.div
+                  .key("strip")
+                  .pipe(css(skin.strip))
+                  .children(
+                    ...row.map((module) =>
+                      h.div
+                        .key(module.id)
+                        .attrs({
+                          "data-rack-module": module.id,
+                          "data-units": String(module.width),
+                        })
+                        .pipe(css(skin.cell))
+                        .children(face(module, moveKey(h, module))),
+                    ),
+                    given(
+                      Option.getOrUndefined(
+                        Option.liftPredicate(unitsFree(row, options.room), (free) => free > 0),
+                      ),
+                      (free) => Blank(h, { width: free }).key("blank").attr("data-rack-blank", ""),
+                    ),
                   ),
-                  (free) =>
-                    SynthPanel(h, { title: "", width: free, finish: "Matte", screws: true })
-                      .key("blank")
-                      .attrs({ "aria-hidden": "true", "data-rack-blank": "" }),
-                ),
+                Rail(h, { edge: "Bottom" }).key("rail-bottom"),
               ),
           ),
         ),

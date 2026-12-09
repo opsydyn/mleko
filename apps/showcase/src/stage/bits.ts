@@ -3,6 +3,11 @@ import { Style, Var } from "@pleat/core";
 import { css } from "@pleat/ui";
 import { Schema } from "effect";
 import {
+  Blank,
+  Grip,
+  Rail,
+  railHeight,
+  rackUnit,
   Lamp,
   lampColours,
   lampKinds,
@@ -122,12 +127,39 @@ const plugs = (h: Html.H<never>) =>
       ),
     );
 
+// The rack's parts: a short run of rail above and below, blanks of a few widths, a grip.
+const run = Style.make({ display: "grid", gap: "4px", width: "260px" });
+const blanks = Style.make({ display: "flex", gap: "16px", alignItems: "flex-end" });
+const gripBox = Style.make({ width: "33px", height: "15px", opacity: "0.45", color: "#e8e6df" });
+const rack = (h: Html.H<never>) =>
+  h.div
+    .key("rack")
+    .attr("data-bits", "rack")
+    .pipe(css(section))
+    .children(
+      Legend(h, "Rack parts", { size: "Large", tone: "Ink" }),
+      h.div.pipe(css(heads)).children(
+        h.div
+          .key("rails")
+          .pipe(css(run, Var.bind(railHeight, "8px")))
+          .children(Rail(h, { edge: "Top" }), Rail(h, { edge: "Bottom" }), Legend(h, "Rail")),
+        h.div
+          .key("blanks")
+          .pipe(css(blanks, Var.bind(rackUnit, "9px")))
+          .children([2, 4, 8].map((width) => Blank(h, { width }).key(`${width}`))),
+        h.div
+          .key("grip")
+          .pipe(css(cell))
+          .children(h.div.pipe(css(gripBox)).children(Grip(h)), Legend(h, "Grip")),
+      ),
+    );
+
 const Bits = Html.component({ name: "Bits", message: Schema.Never, model: Schema.Null }).make({
   init: () => null,
   update: ($) => $.set(null),
   view: (h) =>
     Panel(h, { label: "Bits", colourway: "Graphite", finish: "Brushed" }).children(
-      h.div.pipe(css(sheet)).children(screws(h), lamps(h), plugs(h)),
+      h.div.pipe(css(sheet)).children(screws(h), lamps(h), plugs(h), rack(h)),
     ),
 });
 
