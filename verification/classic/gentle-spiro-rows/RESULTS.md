@@ -71,6 +71,10 @@ Two originals still diverge, both first failing at frame 90: _ORB - Inferno_ and
 
 _gentle happiness_'s composite still differs at 116 of 120 frames, at 8,913 pixels in all and none by more than three levels, from one pixel at frame 3. Its history copy matches at every frame, so these differences arise in the composite shader.
 
+## Next difference
+
+_ORB - Inferno_ was traced next. Its first difference is the antialiased coverage of motion-vector lines drawn at an alpha of 894, where one red level is a coverage step of 4.4×10⁻⁶; no fix was found. [Motion-vector coverage at an alpha of 894](../inferno-motion-coverage/RESULTS.md)
+
 ## Reproduce the comparison
 
 ```sh

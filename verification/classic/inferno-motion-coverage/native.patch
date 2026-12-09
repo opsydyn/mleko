@@ -1,0 +1,84 @@
+--- a/src/libprojectM/MilkdropPreset/MotionVectors.cpp
++++ b/src/libprojectM/MilkdropPreset/MotionVectors.cpp
+@@ -1,3 +1,7 @@
++#include <cstdio>
++#include <cstdlib>
++#include <string>
++#include <vector>
+ #include "MotionVectors.hpp"
+ 
+ #include "MilkdropStaticShaders.hpp"
+@@ -98,6 +102,23 @@
+ 
+     motionTexture->Bind(0, m_sampler);
+ 
++    const char* out = std::getenv("WIDMO_MV_DIR");
++    const char* wantFrame = std::getenv("WIDMO_MV_FRAME");
++    const bool capture = out && wantFrame && m_presetState.renderContext.frame == std::atoi(wantFrame);
++    FILE* points=nullptr;
++    if(capture) {
++        int w=m_presetState.renderContext.viewportSizeX,h=m_presetState.renderContext.viewportSizeY;
++        auto path=std::string(out)+"/map.bin";
++        FILE* file=std::fopen(path.c_str(),"wb");
++        std::vector<uint16_t> map(w*h*2);
++        glGetTexImage(GL_TEXTURE_2D,0,GL_RG,GL_HALF_FLOAT,map.data());
++        if(!file || std::fwrite(map.data(),2,map.size(),file)!=map.size() || std::fclose(file))std::abort();
++        points=std::fopen((std::string(out)+"/lines.txt").c_str(),"w");
++        if(!points)std::abort();
++        std::fprintf(points,"%.9g %.9g %.9g %.9g %.9g %.9g %.9g %.9g %.9g\n",
++            *presetPerFrameContext.mv_x,*presetPerFrameContext.mv_y,*presetPerFrameContext.mv_dx,*presetPerFrameContext.mv_dy,*presetPerFrameContext.mv_l,
++            *presetPerFrameContext.mv_r,*presetPerFrameContext.mv_g,*presetPerFrameContext.mv_b,*presetPerFrameContext.mv_a);
++    }
+     glVertexAttrib4f(1,
+                      static_cast<float>(*presetPerFrameContext.mv_r),
+                      static_cast<float>(*presetPerFrameContext.mv_g),
+@@ -146,7 +167,23 @@
+                 glBufferData(GL_ARRAY_BUFFER, sizeof(MotionVectorVertex) * vertex, lineVertices.data(), GL_STREAM_DRAW);
+                 m_lastVertexCount = vertex;
+             }
++            GLuint feedback=0;
++            if(capture && vertex) {
++                glGenBuffers(1,&feedback);glBindBuffer(GL_TRANSFORM_FEEDBACK_BUFFER,feedback);
++                glBufferData(GL_TRANSFORM_FEEDBACK_BUFFER,vertex*8*sizeof(float),nullptr,GL_STREAM_READ);
++                glBindBufferBase(GL_TRANSFORM_FEEDBACK_BUFFER,0,feedback);glBeginTransformFeedback(GL_LINES);
++            }
+             glDrawArrays(GL_LINES, 0, static_cast<GLsizei>(vertex));
++            if(feedback) {
++                glEndTransformFeedback();
++                std::vector<float> data(vertex*8);glGetBufferSubData(GL_TRANSFORM_FEEDBACK_BUFFER,0,data.size()*sizeof(float),data.data());
++                for(int j=0;j<vertex;j+=2) {
++                    std::fprintf(points,"%.9g %.9g",lineVertices[j].x,lineVertices[j].y);
++                    for(int c=0;c<16;c++)std::fprintf(points," %.9g",data[8*j+c]);
++                    std::fputs("\n",points);
++                }
++                glBindBufferBase(GL_TRANSFORM_FEEDBACK_BUFFER,0,0);glDeleteBuffers(1,&feedback);
++            }
+         }
+     }
+ 
+@@ -159,6 +196,7 @@
+ 
+     Renderer::Shader::Unbind();
+ 
++    if(points && std::fclose(points)) std::abort();
+     glDisable(GL_BLEND);
+ }
+ 
+--- a/src/libprojectM/Renderer/Shader.cpp
++++ b/src/libprojectM/Renderer/Shader.cpp
+@@ -1,3 +1,4 @@
++#include <cstdlib>
+ #include "Shader.hpp"
+ 
+ #include <glm/gtc/type_ptr.hpp>
+@@ -29,6 +30,10 @@
+     glAttachShader(m_shaderProgram, vertexShader);
+     glAttachShader(m_shaderProgram, fragmentShader);
+ 
++    if (std::getenv("WIDMO_MV_FRAME") && vertexShaderSource.find("length_multiplier")!=std::string::npos) {
++        const char* varyings[]={"gl_Position","fragment_color"};
++        glTransformFeedbackVaryings(m_shaderProgram,2,varyings,GL_INTERLEAVED_ATTRIBS);
++    }
+     glLinkProgram(m_shaderProgram);
+ 
+     // Shader objects are no longer needed after linking, free the memory.
