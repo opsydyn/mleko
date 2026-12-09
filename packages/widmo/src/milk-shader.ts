@@ -569,8 +569,10 @@ function compileShader(source: string, stage: "warp" | "comp") {
     }
     // projectM fuses a product into a variable that holds a sampled value, as Metal does,
     // e.g. `ret.z += GetBlur1(uv_orig).z*.45` after `ret.xyz = tex2D(sampler_main, uv_orig).xyz…`.
-    // Only scalar lanes were measured. A vector sum, e.g. `ret += GetBlur1(uv)*0.4`, and a factor
-    // that is itself a sum, e.g. `(noise - 0.5)*0.04`, stay rounded.
+    // Only scalar lanes were measured. A vector sum, e.g. `ret += GetBlur1(uv)*0.4`, stays rounded.
+    // A factor that is itself a sum is fused only when neither factor is a literal, which mult0
+    // keeps behind its zero test, as in martin - mucus cervix's `dx += f1*(noise.x - .5)`; with a
+    // literal factor, e.g. `(noise - 0.5)*0.04`, the product stays rounded.
     if (
       (op[1] === "+=" || op[1] === "-=") &&
       heldSample &&
@@ -581,7 +583,7 @@ function compileShader(source: string, stage: "warp" | "comp") {
       !value.integer &&
       !value.storedProduct &&
       value.factors &&
-      !value.factors.some((factor) => / [+-] /.test(factor)) &&
+      (!value.literalFactor || !value.factors.some((factor) => / [+-] /.test(factor))) &&
       value.width === width &&
       varies(value)
     ) {

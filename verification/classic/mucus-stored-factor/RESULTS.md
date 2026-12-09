@@ -78,6 +78,10 @@ The largest rise was _Flexi - intensive shader fractal_ at frame 60, from 0.0033
 
 Four originals still diverge: three first fail at frame 90 and one, _mucus cervix_, at frame 120. Its history copy next differs at frame 16, at two pixels.
 
+## Next difference
+
+_martin - mucus cervix_'s frame-16 difference was traced next: projectM fuses its noise terms into the sampled gradients, and it now matches at all five checkpoints. [A noise term fused into the sampled gradient](../mucus-sampled-noise/RESULTS.md)
+
 ## Reproduce the comparison
 
 ```sh

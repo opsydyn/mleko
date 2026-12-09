@@ -1964,6 +1964,29 @@ it("rounds a stored product before a constant scales it, alone or in a vector co
   expect(lower(stored + "ret.x=h1*uv.x;")).not.toContain("roundedTerm1(m_h1)");
 });
 
+it("fuses a product without a literal factor into a sampled scalar, even when a factor is a sum", () => {
+  // martin - mucus cervix, measured at frame 15: projectM fuses `dx += f1*(noise.x - .5)` into
+  // one multiply-add. Widmo rounded the product, leaving zz one unit in the last place away.
+  const lower = (body: string) => translateShader("shader_body {" + body + "}", "warp").body;
+  const noise =
+    "float dx=lum(GetPixel(uv+.01)-GetPixel(uv-.01));float f1=.15+.1*q28;float2 uv4=uv+time/100;";
+  expect(lower(noise + "dx+=f1*(tex2D(sampler_noise_hq,uv4).x-.5);ret.x=dx;")).toContain(
+    "m_dx = fma(m_f1, ( sampleNoise ( m_uv4 ) . x - .5 ), m_dx);",
+  );
+  expect(lower(noise + "dx-=(tex2D(sampler_noise_hq,uv4).x-.5)*f1;ret.x=dx;")).toContain(
+    "m_dx = fma(-(( sampleNoise ( m_uv4 ) . x - .5 )), m_f1, m_dx);",
+  );
+  // With a literal factor the product stays rounded, as before, and a variable holding no sampled
+  // value keeps it rounded too.
+  expect(lower("float3 r=GetPixel(uv);r.z+=(r.z-GetBlur1(uv).z)*0.1;ret=r;")).not.toMatch(
+    /= fma\(/,
+  );
+  expect(lower("float dx=GetPixel(uv).x;dx+=(GetBlur1(uv).x-.5)*q1*.04;ret.x=dx;")).not.toMatch(
+    /= fma\(/,
+  );
+  expect(lower("float dx=uv.x;dx+=q1*(GetBlur1(uv).x-.5);ret.x=dx;")).not.toMatch(/= fma\(/);
+});
+
 it("rounds a varying product before a constant scales it again, as projectM's mult0 does", () => {
   // mult0 keeps each product rounded in order. Metal would otherwise multiply the uniform and the
   // literal first, as in Flexi - infused with the spiral's `float2(dy.z,-dx.z)*texsize.zw*60`.
