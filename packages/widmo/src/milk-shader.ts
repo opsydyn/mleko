@@ -31,8 +31,12 @@ const functions: Readonly<Record<string, string>> = {
       .map((x) => [x, x]),
   ),
 };
+// projectM decodes cells.jpg with stb_image, and SOIL then multiplies each channel by the
+// opaque alpha as (c*255+128)>>8, taking a level from every value of 128 and above. The
+// bundled PNG holds that texture, written by verification/classic/soil-texture/soil.c, so no
+// browser JPEG decoder is involved. It lives outside assets, which projectM scans for images.
 const textureCatalog = new Map([
-  ["sampler_cells", new URL("../assets/cells.jpg", import.meta.url).href],
+  ["sampler_cells", new URL("../textures/cells.png", import.meta.url).href],
 ]);
 const builtInImages = new Set([
   "main",

@@ -44,6 +44,10 @@ The grouping removed 2% of the differing pixels and left frame 3's pixel. At (41
 
 The next step would be projectM's and Widmo's sampled values emulated from the image's texels. An attempt to map texels to coordinates reproduced only 13% of the measured samples at `n = 0`, so the mapping is not yet right. With no pixel off by more than three levels and all checkpoints passing, this composite was left as it is.
 
+## Next difference
+
+The passing originals with the most remaining error were traced next. Nine sample the cells image, which projectM loads through `stb_image` and SOIL's alpha multiply, taking a level from every channel value of 128 and above. Widmo now bundles the image as projectM holds it, and four of the nine became byte-identical at all five checkpoints. [The cells image as projectM loads it](../soil-texture/RESULTS.md)
+
 ## Reproduce the measurements
 
 ```sh

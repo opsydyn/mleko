@@ -561,7 +561,7 @@ test("recovers from a missing image, samples its texels and releases it on scene
       mimeType: "text/plain",
       buffer: Buffer.from(source),
     });
-  const asset = /\/cells[^/]*\.jpg$/;
+  const asset = /\/cells[^/]*\.png$/;
   await page.route(asset, (route) => route.fulfill({ status: 404 }));
   await load();
   await expect(status).toContainText("Texture load failed: 404");
@@ -575,7 +575,7 @@ test("recovers from a missing image, samples its texels and releases it on scene
     createHash("sha256")
       .update(await response.body())
       .digest("hex"),
-  ).toBe("73c63dafb7f61ea742ba0612cd9b070a62d66e5e4c28abfac738acfa9aaeeaf8");
+  ).toBe("1900f6ab17c4ecc27e0cebcd1e2b7f36c5c4e085999672d60d566c87985fde72");
   const rgb = await page.evaluate(async (url) => {
     const bitmap = await createImageBitmap(await (await fetch(url)).blob());
     const ctx = new OffscreenCanvas(256, 256).getContext("2d")!;
@@ -1582,6 +1582,38 @@ test("lights every native motion-vector pixel at an alpha of 894", async ({ page
     if (image.data[i] === 0 && reference.data[i]! > 0)
       dark.push([(i / 4) % image.width, Math.floor(i / 4 / image.width)]);
   expect(dark).toEqual([]);
+});
+
+test("samples the cells image exactly as projectM loads it", async ({ page }) => {
+  // Flexi - cell tissue's warp draws the cells image alone, so frame 1 is that image filtered.
+  // projectM decodes it with stb_image and SOIL then multiplies by an opaque alpha, as
+  // (c*255+128)>>8, which takes a level from every channel value of 128 and above.
+  await page.addInitScript(observeGpu);
+  await page.goto("/?probe&clock=manual");
+  await expect(page.getByRole("status")).toHaveText("Ready");
+  await page.addStyleTag({
+    content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}",
+  });
+  await page
+    .getByLabel("MilkDrop preset")
+    .setInputFiles(
+      new URL("../../../verification/fixtures/soil-texture.milk", import.meta.url).pathname,
+    );
+  await expect(page.getByRole("status")).toHaveText("Loaded soil-texture.milk");
+  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  await page.evaluate(() => {
+    while (window.widmoGraph.stats().tick < 1) window.widmoGraph.step();
+  });
+  const image = PNG.sync.read(await page.locator("canvas").screenshot());
+  const reference = PNG.sync.read(
+    readFileSync(
+      new URL("../../../verification/classic/soil-texture/fixture/1.png", import.meta.url),
+    ),
+  );
+  let differing = 0;
+  for (let i = 0; i < image.data.length; i += 4)
+    for (let c = 0; c < 3; c++) if (image.data[i + c] !== reference.data[i + c]) differing++;
+  expect(differing).toBe(0);
 });
 
 test("matches native feedback where the warp equation leaves the real domain", async ({ page }) => {

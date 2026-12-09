@@ -418,7 +418,7 @@ it("binds a declared texture for its shader stage and specializes absent image s
   const preset =
     "[preset00]\nwarp_1=`sampler sampler_cells;\nwarp_2=`shader_body { ret=tex2D(sampler_cells,uv); }";
   const { stages } = programmableMilk(preset);
-  expect(stages[0]?.imageUrl).toMatch(/cells.*\.jpg/);
+  expect(stages[0]?.imageUrl).toMatch(/\/textures\/cells\.png$/);
   expect(stages.at(-1)?.imageUrl).toBeUndefined();
   const missing = programmableMilk(preset.replaceAll("sampler_cells", "sampler_fc_missing"));
   expect(missing.stages[0]?.imageUrl).toBeUndefined();
