@@ -15,7 +15,7 @@ import {
 } from "@opsydyn/effect-knobs";
 import { Effect } from "effect";
 
-import { firstModel, inHand, Message, step, Voice } from "./rack";
+import { dropStateOf, firstModel, inHand, Message, step, Voice } from "./rack";
 
 const status = (s: { get: (locator: Locator.Locator) => Locator.Node }) =>
   Locator.textOf(
@@ -137,3 +137,32 @@ it.effect("shows, dims or hides the patched cables from a key bank", () =>
     );
   }),
 );
+
+it("marks every module ready while a file is over the rack, and lights the one it is over", () => {
+  const over = (model: typeof firstModel) => ["osc", "vcf"].map((id) => dropStateOf(model, id));
+  expect(over(firstModel)).toEqual(["Hidden", "Hidden"]);
+  const onRack = step(firstModel, Message.FileEntered({ target: "rack" }));
+  expect(over(onRack)).toEqual(["Ready", "Ready"]);
+  // Into a module: the rack's leave and the module's enter may come in either order.
+  const intoOsc = [
+    Message.FileLeft({ target: "rack" }),
+    Message.FileEntered({ target: "osc" }),
+  ].reduce(step, onRack);
+  const intoOscLate = [
+    Message.FileEntered({ target: "osc" }),
+    Message.FileLeft({ target: "rack" }),
+  ].reduce(step, onRack);
+  expect(over(intoOsc)).toEqual(["Over", "Ready"]);
+  expect(over(intoOscLate)).toEqual(["Over", "Ready"]);
+  // Out of the window altogether.
+  expect(over(step(intoOsc, Message.FileLeft({ target: "osc" })))).toEqual(["Hidden", "Hidden"]);
+});
+
+it("says what was dropped on a module, and puts every well away", () => {
+  const dropped = step(
+    step(firstModel, Message.FileEntered({ target: "osc" })),
+    Message.FileDropped({ module: "osc", names: ["nebula.milk"] }),
+  );
+  expect(dropped.patch.said).toBe("Oscillator took nebula.milk. This story keeps no files.");
+  expect(dropStateOf(dropped, "osc")).toBe("Hidden");
+});

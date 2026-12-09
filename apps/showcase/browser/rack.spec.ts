@@ -474,3 +474,32 @@ test("dims or hides the patched cables, keeps the one in hand seen, and still pa
   await expect.poll(() => drift(page)).toBeLessThan(2);
   expect(errors).toEqual([]);
 });
+
+test("shows where a dragged file can go, lights the module under it, and says what was dropped", async ({
+  page,
+}) => {
+  const errors = watched(page);
+  await open(page);
+  // A file dragged from the desktop, as the browser delivers it.
+  const transfer = await page.evaluateHandle(() => {
+    const data = new DataTransfer();
+    data.items.add(new File(["[preset]"], "nebula.milk"));
+    return data;
+  });
+  const drag = (selector: string, type: string) =>
+    page.locator(selector).first().dispatchEvent(type, { dataTransfer: transfer });
+  const oscillator = '[data-rack-module="osc"] [data-units]';
+  const wells = page.locator("[data-drop-well]");
+  await expect(wells).toHaveCount(6);
+  await expect(page.locator('[data-drop-well="Hidden"]')).toHaveCount(6);
+  await drag(oscillator, "dragenter");
+  await drag(oscillator, "dragover");
+  await expect(page.locator('[data-rack-module="osc"] [data-drop-well="Over"]')).toBeVisible();
+  await expect(page.locator('[data-rack-module="osc"] [data-drop-well]')).toHaveText("Drop a file");
+  await drag(oscillator, "drop");
+  await expect(page.locator("[data-voice-status]")).toContainText(
+    "Oscillator took nebula.milk. This story keeps no files.",
+  );
+  await expect(page.locator('[data-drop-well="Hidden"]')).toHaveCount(6);
+  expect(errors).toEqual([]);
+});

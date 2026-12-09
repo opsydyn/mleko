@@ -96,14 +96,25 @@ it.effect("shows the drop well only while a file is dragged, lit and labelled ov
     const style = (state: string) => styleOf(s.query(Locator.attr("data-drop-well", state)));
     expect(get(style("Hidden"), "display")).toBe("none");
     expect(get(style("Ready"), "display")).toBe("grid");
-    // Its words show only over it; the dashes march only where motion is welcome.
-    expect(get(style("Ready"), "color")).toBe("transparent");
-    expect(get(style("Over"), "color")).not.toBe("transparent");
+    // Its words show only over it, on a plate of their own; the dashes march only where
+    // motion is welcome.
+    const caption = (state: string) =>
+      styleOf(
+        s.query(
+          Locator.inside(
+            Locator.attr("data-drop-well", state),
+            Locator.attr("data-part", "caption"),
+          ),
+        ),
+      );
+    expect(get(caption("Ready"), "visibility")).toBe("hidden");
+    expect(get(caption("Over"), "visibility")).toBeUndefined();
+    expect(get(caption("Over"), "background")).toContain("rgb(4 8 12");
     expect(get(style("Over"), "animation")).toBeUndefined();
     expect(get(style("Over"), "animation", When.motionSafe)).toContain("0.8s");
     expect(get(style("Over"), "background", forced)).toContain("Highlight");
     // Its words are on the ground, so in the text colour, not the highlight's.
-    expect(get(style("Over"), "color", forced)).toBe("CanvasText");
+    expect(get(caption("Over"), "color", forced)).toBe("CanvasText");
   }),
 );
 

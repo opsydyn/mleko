@@ -3,6 +3,7 @@ import { Global, Style, When } from "@pleat/core";
 import { css } from "@pleat/ui";
 
 import { faces, forced, tokens } from "./skin.ts";
+import { surface } from "./surface.ts";
 
 // A bit: the marking a module shows while a file is dragged. While a file is anywhere over
 // the page, every module that would take it is marked faintly, so the user sees where it
@@ -35,40 +36,63 @@ const well = Style.make({
   placeItems: "center",
   borderRadius: "6px",
   pointerEvents: "none",
-  fontFamily: faces.engraved,
-  fontSize: "11px",
-  fontWeight: "600",
-  letterSpacing: "0.12em",
-  textTransform: "uppercase",
-  textAlign: "center",
   padding: "8px",
-  color: "transparent",
 });
 const states: Readonly<Record<DropState, Style.Style>> = {
   Hidden: well.pipe(Style.merge(Style.make({ display: "none" }))),
-  // Faint: a file is on its way somewhere, and this would take it.
+  // Faint: a file is on its way somewhere, and this would take it. Drawn in the panel's
+  // ink, so it shows on a light panel as on a dark one.
   Ready: well.pipe(
-    Style.merge(Style.make({ background: dashes("rgb(255 255 255 / 0.28)") })),
+    Style.merge(
+      Style.make({ background: dashes(`color-mix(in srgb, ${surface.ink} 45%, transparent)`) }),
+    ),
     Style.when(forced, { forcedColorAdjust: "none", background: dashes("CanvasText") }),
   ),
-  // Lit: let go here. The well darkens what is under it, so its words read.
+  // Lit: let go here. The well dims what is under it, and its words sit on a plate of
+  // their own, so they never run into the panel's legends.
   Over: well.pipe(
     Style.merge(
       Style.make({
-        color: "#f2f4f5",
-        background: `${dashes(`${tokens.accent}`)}, rgb(4 8 12 / 0.72)`,
+        background: `${dashes(`${tokens.accent}`)}, rgb(4 8 12 / 0.6)`,
         boxShadow: `inset 0 0 18px color-mix(in srgb, ${tokens.accent} 35%, transparent)`,
       }),
     ),
     Style.when(When.motionSafe, { animation: `${march} 0.8s linear infinite` }),
     Style.when(forced, {
       forcedColorAdjust: "none",
-      color: "CanvasText",
       background: `${dashes("Highlight")}, Canvas`,
       boxShadow: "none",
     }),
     Style.when(When.all(forced, When.motionSafe), { animation: "none" }),
   ),
+};
+
+// The words: what a drop will do, shown only while the file is over the well.
+const caption = Style.make({
+  padding: "5px 9px",
+  borderRadius: "4px",
+  fontFamily: faces.engraved,
+  fontSize: "11px",
+  fontWeight: "600",
+  lineHeight: "1.2",
+  letterSpacing: "0.12em",
+  textTransform: "uppercase",
+  textAlign: "center",
+  color: "#f2f4f5",
+  background: "rgb(4 8 12 / 0.92)",
+  boxShadow: `0 0 0 1px color-mix(in srgb, ${tokens.accent} 60%, transparent)`,
+}).pipe(
+  Style.when(forced, {
+    color: "CanvasText",
+    background: "Canvas",
+    border: "1px solid CanvasText",
+    boxShadow: "none",
+  }),
+);
+const captions: Readonly<Record<DropState, Style.Style>> = {
+  Hidden: caption.pipe(Style.merge(Style.make({ visibility: "hidden" }))),
+  Ready: caption.pipe(Style.merge(Style.make({ visibility: "hidden" }))),
+  Over: caption,
 };
 
 /**
@@ -82,4 +106,9 @@ export const DropWell = <M>(
   h.span
     .attrs({ "aria-hidden": "true", "data-drop-well": options.state })
     .pipe(css(states[options.state]))
-    .children(options.label);
+    .children(
+      h.span
+        .attr("data-part", "caption")
+        .pipe(css(captions[options.state]))
+        .children(options.label),
+    );

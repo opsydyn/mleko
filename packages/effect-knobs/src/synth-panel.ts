@@ -2,9 +2,10 @@ import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 import { Style, Var } from "@pleat/core";
 import { css } from "@pleat/ui";
-import { Boolean as Bool, Number as Num } from "effect";
+import { Boolean as Bool, Number as Num, Option } from "effect";
 
 import { given } from "./decide.ts";
+import { DropWell, type DropState } from "./drop-well.ts";
 import { Screw, screwSize, screwTurns } from "./screw.ts";
 import { forced } from "./skin.ts";
 import { faces, Panel, surface, type Colourway, type Finish } from "./surface.ts";
@@ -158,10 +159,32 @@ const screwOf = <M>(h: Html.H<M>, at: ScrewPlace, i: number) =>
     .pipe(css(screw, edges[at.edge], sides[at.side], Var.bind(screwSize, mm(5.4))));
 
 /**
+ * What a module does with a file dropped on it. The panel takes files dragged onto it and
+ * shows the drop well, but keeps no state: `state` is the caller's, and the panel says when
+ * a file comes over it and goes, and what was dropped. Ready, while a file is anywhere it
+ * could go, is the caller's to know, e.g. from a drop target round the whole rack.
+ */
+export interface PanelDrop<M> {
+  /** What a drop will do, shown while a file is over the panel: "Load preset". */
+  readonly label: string;
+  readonly state: DropState;
+  /** A file came over the panel. */
+  readonly entered: M;
+  /** It went, by leaving or being let go. */
+  readonly left: M;
+  /**
+   * What was dropped. A `File` is not plain data: keep plain facts about it in the Model,
+   * and send the file on to a Command to read it. Dropping needs a pointer, so give the
+   * same choice a button or menu too.
+   */
+  readonly dropped: (files: ReadonlyArray<File>) => M;
+}
+
+/**
  * A module's face: its title strip, its screws, and whatever controls and ports the caller
  * puts on it. It keeps no state. `grip`, if given, sits in the title strip: the rack's move
  * key, as the strip is the only place a module is picked up. Name it for the module, as
- * the title is what a screen reader calls the whole face.
+ * the title is what a screen reader calls the whole face. With `drop`, it takes files.
  */
 export const SynthPanel = <M>(
   h: Html.H<M>,
@@ -176,6 +199,7 @@ export const SynthPanel = <M>(
     /** Screwed to the rails, as it is unless told otherwise. */
     readonly screws?: boolean | undefined;
     readonly grip?: View.Children<M>[number] | undefined;
+    readonly drop?: PanelDrop<M> | undefined;
   },
 ) => {
   const units = panelUnits(options.width);
@@ -183,10 +207,21 @@ export const SynthPanel = <M>(
     onTrue: () => screwsFor(options.title, units),
     onFalse: () => [],
   });
-  return Panel(h, {
+  const panel = Panel(h, {
     label: options.title,
     finish: options.finish,
     colourway: options.colourway,
+  });
+  // Files only: the browser hides a dragged file's type until it is dropped, so which files
+  // it can use is for `dropped` to say.
+  return Option.match(Option.fromUndefinedOr(options.drop), {
+    onNone: () => panel,
+    onSome: (drop) =>
+      panel
+        .dropTarget({ accepts: ["Files"], dropEffect: "copy" })
+        .on("drop", ({ files }) => drop.dropped(files))
+        .on("dragenter", () => drop.entered)
+        .on("dragleave", () => drop.left),
   })
     .attr("data-units", String(units))
     .pipe(
@@ -217,5 +252,8 @@ export const SynthPanel = <M>(
           given(options.subtitle, (text) => h.span.pipe(css(subtitle)).children(text)),
           options.grip,
         ),
+      given(options.drop, (drop) =>
+        DropWell(h, { state: drop.state, label: drop.label }).key("drop"),
+      ),
     );
 };

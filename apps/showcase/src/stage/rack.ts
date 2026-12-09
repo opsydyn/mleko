@@ -24,6 +24,7 @@ import {
   StatusLine,
   SynthPanel,
   type FilterMode,
+  type DropState,
   type RackModule,
 } from "@opsydyn/effect-knobs";
 
@@ -85,6 +86,8 @@ const Model = Schema.Struct({
   preset: Schema.String,
   reduced: Schema.Boolean,
   seen: CableVisibility,
+  // Where a dragged file is: over the rack, over one module by its id, or nowhere.
+  fileOver: Schema.NullOr(Schema.String),
   // Bumped when the modules move, so the cables measure their ports again.
   layout: Schema.Number,
 });
@@ -100,6 +103,9 @@ export const Message = UiSchema.TaggedEnum({
   Loaded: { preset: Schema.String },
   Stilled: {},
   Seen: { visibility: CableVisibility },
+  FileEntered: { target: Schema.String },
+  FileLeft: { target: Schema.String },
+  FileDropped: { module: Schema.String, names: Schema.Array(Schema.String) },
 });
 type Message = typeof Message.Type;
 type View = Html.H<Message>;
@@ -316,6 +322,14 @@ const faceOf =
       width: module.width,
       colourway: spec.colourway,
       grip,
+      drop: {
+        label: "Drop a file",
+        state: dropStateOf(model, spec.id),
+        entered: Message.FileEntered({ target: spec.id }),
+        left: Message.FileLeft({ target: spec.id }),
+        dropped: (files) =>
+          Message.FileDropped({ module: spec.id, names: files.map((file) => file.name) }),
+      },
     }).children(
       h.div
         .key("face")
@@ -360,7 +374,34 @@ export const step = (model: Model, message: Message): Model =>
     Loaded: ({ preset }) => chosen(model, preset),
     Stilled: () => ({ ...model, reduced: !model.reduced }),
     Seen: ({ visibility }) => ({ ...model, seen: visibility }),
+    FileEntered: ({ target }) => ({ ...model, fileOver: target }),
+    // A leave from somewhere the file has already left changes nothing.
+    FileLeft: ({ target }) =>
+      Bool.match(model.fileOver === target, {
+        onTrue: () => ({ ...model, fileOver: null }),
+        onFalse: () => model,
+      }),
+    FileDropped: ({ module, names }) => ({
+      ...model,
+      fileOver: null,
+      patch: { ...model.patch, said: tookFiles(module, names) },
+    }),
   });
+
+// The rack's own name for the place a file is over when it is over no module.
+const overRack = "rack";
+
+// The story keeps no files: it only says what was dropped, and where.
+const tookFiles = (module: string, names: ReadonlyArray<string>) =>
+  `${modules.find((each) => each.id === module)?.label ?? module} took ${names.join(", ")}. This story keeps no files.`;
+
+/** The drop well a module shows: lit with a file over it, faint with one over the rack. */
+export const dropStateOf = (model: Model, module: string): DropState =>
+  Match.value(model.fileOver).pipe(
+    Match.when(module, () => "Over" as const),
+    Match.when(null, () => "Hidden" as const),
+    Match.orElse(() => "Ready" as const),
+  );
 
 // The cable in hand, for the cables to draw from its port to the pointer.
 export const inHand = (model: Model) =>
@@ -390,6 +431,7 @@ export const firstModel: Model = loaded(
     preset: "Basic voice",
     reduced: false,
     seen: "Shown",
+    fileOver: null,
     layout: 0,
   },
   "Basic voice",
@@ -415,37 +457,45 @@ export const Voice = Html.component({ name: "Voice", message: Message, model: Mo
           pick: (visibility) => Message.Seen({ visibility }),
         }),
       ),
-      h.div.pipe(css(stage)).children(
-        Rack(
-          h,
-          { rows: model.rows, room, label: "Voice", onMoved: (moved) => Message.Moved(moved) },
-          faceOf(h, model),
-        ).children(
-          Cables(h, {
-            key: "cables",
-            props: {
-              cables: model.patch.cables,
-              layout: model.layout,
-              reducedMotion: model.reduced,
-              visibility: model.seen,
-              ...inHand(model),
-            },
-            onEmit: fromCables,
-          }),
+      // The stage takes a dragged file only to know one is over the rack, so every module
+      // shows where it could go; one let go here, between modules, goes nowhere.
+      h.div
+        .pipe(css(stage))
+        .dropTarget({ accepts: ["Files"], dropEffect: "copy" })
+        .on("drop", () => Message.FileLeft({ target: overRack }))
+        .on("dragenter", () => Message.FileEntered({ target: overRack }))
+        .on("dragleave", () => Message.FileLeft({ target: overRack }))
+        .children(
+          Rack(
+            h,
+            { rows: model.rows, room, label: "Voice", onMoved: (moved) => Message.Moved(moved) },
+            faceOf(h, model),
+          ).children(
+            Cables(h, {
+              key: "cables",
+              props: {
+                cables: model.patch.cables,
+                layout: model.layout,
+                reducedMotion: model.reduced,
+                visibility: model.seen,
+                ...inHand(model),
+              },
+              onEmit: fromCables,
+            }),
+          ),
+          h.aside.pipe(css(side)).children(
+            h.h2.pipe(css(heading)).children("Patch"),
+            h.div.attr("data-voice-status", "").children(StatusLine(h, { text: model.patch.said })),
+            PatchList(h, {
+              key: "patch",
+              props: {
+                cables: model.patch.cables,
+                ports: ports.map((port) => ({ id: port.id, label: port.label })),
+              },
+              onEmit: ({ from, to }) => Message.Unpatched({ from, to }),
+            }),
+          ),
         ),
-        h.aside.pipe(css(side)).children(
-          h.h2.pipe(css(heading)).children("Patch"),
-          h.div.attr("data-voice-status", "").children(StatusLine(h, { text: model.patch.said })),
-          PatchList(h, {
-            key: "patch",
-            props: {
-              cables: model.patch.cables,
-              ports: ports.map((port) => ({ id: port.id, label: port.label })),
-            },
-            onEmit: ({ from, to }) => Message.Unpatched({ from, to }),
-          }),
-        ),
-      ),
     );
   },
 });
