@@ -10,6 +10,13 @@ export interface Picture {
   readonly fraction: number;
 }
 
+/**
+ * How B goes onto A, at the mix's amount. Fade is a crossfade; the others lay B over A by
+ * a blend of the two, so at the far end of the mix the picture is that blend, not B.
+ */
+export const blends = ["Fade", "Add", "Screen", "Multiply", "Difference"] as const;
+export type Blend = (typeof blends)[number];
+
 const shader = `
 @group(0) @binding(0) var sampling: sampler;
 @group(0) @binding(1) var oldA: texture_2d<f32>;
@@ -35,14 +42,25 @@ fn sampleDeck(before: texture_2d<f32>, after: texture_2d<f32>, phase: f32, uv: v
   if (phase <= 0.) { return previous; }
   return mix(previous, linear(textureSampleLevel(after, sampling, uv, 0.).rgb), phase);
 }
+// What B makes of A in each blend, in linear light, in the order of the blends above.
+fn blended(a: vec3f, b: vec3f) -> vec3f {
+  let mode = u32(amounts.w);
+  if (mode == 1u) { return min(a + b, vec3f(1.)); }
+  if (mode == 2u) { return 1. - (1. - a) * (1. - b); }
+  if (mode == 3u) { return a * b; }
+  if (mode == 4u) { return abs(a - b); }
+  return b;
+}
 @fragment fn fragment(v: Vertex) -> @location(0) vec4f {
+  // Only a crossfade shows B alone at the far end; every blend still shows A at the near.
+  let fade = amounts.w == 0.;
   if (amounts.z == 0. && amounts.x >= 1.) { return textureSampleLevel(liveA, sampling, v.uv, 0.); }
-  if (amounts.z == 1. && amounts.y >= 1.) { return textureSampleLevel(liveB, sampling, v.uv, 0.); }
+  if (fade && amounts.z == 1. && amounts.y >= 1.) { return textureSampleLevel(liveB, sampling, v.uv, 0.); }
   if (amounts.z == 0.) { return vec4f(encoded(sampleDeck(oldA, liveA, amounts.x, v.uv)), 1.); }
-  if (amounts.z == 1.) { return vec4f(encoded(sampleDeck(oldB, liveB, amounts.y, v.uv)), 1.); }
+  if (fade && amounts.z == 1.) { return vec4f(encoded(sampleDeck(oldB, liveB, amounts.y, v.uv)), 1.); }
   let a = sampleDeck(oldA, liveA, amounts.x, v.uv);
   let b = sampleDeck(oldB, liveB, amounts.y, v.uv);
-  return vec4f(encoded(mix(a, b, amounts.z)), 1.);
+  return vec4f(encoded(mix(a, blended(a, b), amounts.z)), 1.);
 }`;
 
 /**
@@ -102,11 +120,18 @@ export const openCompositor = (gpu: GpuDevice) =>
       return group;
     }
     // Each draw writes its amounts and submits before the next, so one uniform serves all.
-    function draw(view: GPUTextureView, a: Picture, b: Picture, mix: number) {
+    function draw(
+      view: GPUTextureView,
+      a: Picture,
+      b: Picture,
+      mix: number,
+      blend: Blend = "Fade",
+    ) {
       const group = groupFor(a, b);
       amounts[0] = a.fraction;
       amounts[1] = b.fraction;
       amounts[2] = mix;
+      amounts[3] = blends.indexOf(blend);
       device.queue.writeBuffer(uniform, 0, amounts);
       const encoder = device.createCommandEncoder();
       const pass = encoder.beginRenderPass({

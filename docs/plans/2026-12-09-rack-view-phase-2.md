@@ -81,6 +81,10 @@ In `@widmo/webgpu`, `openCompositor.draw` takes a blend mode. In linear light:
 
 - Tests: a browser test draws two flat colours in each mode and reads back each pixel
   against a reference worked out on the CPU. DJ mode's pixel tests pass unchanged.
+- Done, 2026-12-09. `openCompositor.draw` takes a `Blend`, from `blends`, and the Rack
+  program has `setBlend`. Only a crossfade shows B alone at the fader's far end. A browser
+  test checks every mode at half and full against the CPU, within 2 of 255. Made to draw
+  Screen as Add, the test fails.
 
 ### 2. The graph's new ports
 

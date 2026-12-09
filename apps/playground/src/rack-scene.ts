@@ -1,5 +1,6 @@
 import { Effect } from "effect";
 import type { PatchCable } from "@opsydyn/effect-knobs";
+import type { Blend } from "@widmo/webgpu";
 import { openRackProgram } from "./rack-program";
 import type { Milk, Screen } from "./rack-graph";
 
@@ -43,6 +44,7 @@ export const showRack = (status: HTMLOutputElement) =>
       widmoRack: {
         patch: (cables: ReadonlyArray<PatchCable>) => program.setPatch(cables),
         mix: (value: number) => program.setMix(value),
+        blend: (mode: Blend) => program.setBlend(mode),
         load: (milk: Milk, text: string) => Effect.runPromise(program.loadPreset(milk, text)),
         stats: program.stats,
       },

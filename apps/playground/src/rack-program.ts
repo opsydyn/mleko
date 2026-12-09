@@ -2,6 +2,7 @@ import { Effect, Exit, Option, Scope, Semaphore } from "effect";
 import {
   attachCanvas,
   openCompositor,
+  type Blend,
   openDevice,
   openLayer,
   type Picture as Layered,
@@ -79,6 +80,7 @@ export const openRackProgram = (
     };
     let graph = rackGraph([]);
     let mix = 0;
+    let blend: Blend = "Fade";
     // Main dissolving from what it showed to what it shows now.
     let fade: { from: Captured; into: Captured; started: number } | undefined;
     let closed = false,
@@ -117,7 +119,7 @@ export const openRackProgram = (
           return compositor.draw(view, shown, shown, 0);
         }
         case "Mix":
-          return compositor.draw(view, side(picture.a, now), side(picture.b, now), mix);
+          return compositor.draw(view, side(picture.a, now), side(picture.b, now), mix, blend);
         case "Nothing":
           return compositor.draw(view, compositor.blank, compositor.blank, 0);
       }
@@ -283,6 +285,10 @@ export const openRackProgram = (
       setPatch,
       setMix: (value: number) => {
         if (Number.isFinite(value)) mix = Math.max(0, Math.min(1, value));
+      },
+      /** How the Mix lays B onto A. A change shows on the next frame, as the fader's does. */
+      setBlend: (next: Blend) => {
+        blend = next;
       },
       loadPreset,
       failure: gpu.failure,

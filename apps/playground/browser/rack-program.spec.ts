@@ -13,6 +13,7 @@ declare global {
     readonly widmoRack: {
       patch(cables: ReadonlyArray<Cable>): void;
       mix(value: number): void;
+      blend(mode: "Fade" | "Add" | "Screen" | "Multiply" | "Difference"): void;
       load(milk: Milk, text: string): Promise<boolean>;
       stats(): {
         frames: number;
@@ -145,5 +146,58 @@ test("a preset that fails leaves its Milk's picture running", async ({ page }) =
   );
   expect(failed).toMatch(/missing_function|unsupported/i);
   await expect.poll(() => centre(screen(page, "Monitor 2"))).toEqual(green);
+  expect(errors).toEqual([]);
+});
+
+// The compositor's own transfer: stored values are sRGB-encoded, blended in linear light.
+const linear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+const encoded = (c: number) => (c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055);
+const blendsOnCpu = {
+  Fade: (_a: number, b: number) => b,
+  Add: (a: number, b: number) => Math.min(a + b, 1),
+  Screen: (a: number, b: number) => 1 - (1 - a) * (1 - b),
+  Multiply: (a: number, b: number) => a * b,
+  Difference: (a: number, b: number) => Math.abs(a - b),
+} as const;
+
+test("lays B onto A in each blend mode, as the same sum on the CPU does", async ({ page }) => {
+  const errors = await open(page);
+  // Two mid colours, so no blend is trivially black or white.
+  await page.evaluate(
+    ([a, b]) => Promise.all([window.widmoRack.load("A", a!), window.widmoRack.load("B", b!)]),
+    [colourPreset(0.6, 0.3, 0.1), colourPreset(0.2, 0.5, 0.8)],
+  );
+  await page.evaluate(() => window.widmoRack.mix(0));
+  await expect.poll(() => centre(screen(page, "Main"))).toEqual([153, 77, 26]);
+  await page.evaluate(() => window.widmoRack.mix(1));
+  await expect.poll(() => centre(screen(page, "Main"))).toEqual([51, 128, 204]);
+  // What each picture holds, as stored: the reference starts from the same bytes.
+  const a = [153, 77, 26].map((c) => linear(c / 255));
+  const b = [51, 128, 204].map((c) => linear(c / 255));
+  for (const [mode, blended] of Object.entries(blendsOnCpu))
+    for (const amount of [0.5, 1]) {
+      await page.evaluate(
+        ([m, t]) => {
+          window.widmoRack.blend(m as "Fade");
+          window.widmoRack.mix(t as number);
+        },
+        [mode, amount] as const,
+      );
+      const expected = a.map((ac, i) => {
+        const shown = ac + (blended(ac, b[i]!) - ac) * amount;
+        return Math.round(encoded(shown) * 255);
+      });
+      await expect
+        .poll(
+          async () => {
+            const got = await centre(screen(page, "Main"));
+            return got.every((c, i) => Math.abs(c - expected[i]!) <= 2) ? expected : got;
+          },
+          { message: `${mode} at ${amount}` },
+        )
+        .toEqual(expected);
+    }
+  // The monitors show one Milk each, whatever the Mix's blend.
+  expect(await centre(screen(page, "Monitor 1"))).toEqual([153, 77, 26]);
   expect(errors).toEqual([]);
 });
