@@ -725,7 +725,7 @@ export const Rack = <M>(
     readonly label?: string | undefined;
     readonly onMoved: (moved: RackEvent) => M;
   },
-  face: (module: Module, grip: View.Children<M>[number]) => View.Children<M>[number],
+  face: (module: Module, grip: View.Children<M, never>[number]) => View.Children<M, never>[number],
 ) =>
   h.div
     .attrs({ role: "group", "aria-label": options.label ?? "Rack", "data-rack": "" })

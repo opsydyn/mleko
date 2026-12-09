@@ -1,0 +1,149 @@
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { PNG } from "pngjs";
+
+// The Rack view on its test scene, over the Rack program, with no track.
+
+const colourPreset = (red: number, green: number, blue: number) =>
+  [
+    "MILKDROP_PRESET_VERSION=201",
+    "PSVERSION_COMP=2",
+    "[preset00]",
+    "fWaveAlpha=0",
+    `comp_1=\`shader_body { ret=float3(${red},${green},${blue}); }`,
+  ].join("\n");
+async function centre(canvas: Locator) {
+  const image = PNG.sync.read(await canvas.screenshot());
+  const i = (Math.floor(image.height / 2) * image.width + Math.floor(image.width / 2)) * 4;
+  return [image.data[i]!, image.data[i + 1]!, image.data[i + 2]!];
+}
+const picture = (page: Page, screen: string) =>
+  page.locator(`canvas[aria-label="${screen} picture"]`);
+const status = (page: Page) => page.locator("[data-rack-status] [role=status]");
+const port = (page: Page, label: string) =>
+  page.getByRole("button", { name: new RegExp(`^${label}(,|$)`) });
+const centreOf = async (page: Page, selector: string) => {
+  const box = (await page.locator(selector).first().boundingBox())!;
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+};
+const drag = async (page: Page, from: { x: number; y: number }, to: { x: number; y: number }) => {
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 12, from.y + 12, { steps: 4 });
+  await page.mouse.move(to.x, to.y, { steps: 16 });
+  await page.mouse.up();
+};
+
+async function open(page: Page) {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/?scene=rack-view");
+  await expect(page.getByRole("status").first()).toHaveText("Ready");
+  return errors;
+}
+const load = (page: Page, milk: string, name: string, text: string) =>
+  page
+    .locator(`input[aria-label="Load a preset into Milk ${milk}"]`)
+    .setInputFiles({ name, mimeType: "text/plain", buffer: Buffer.from(text) });
+
+test("opens with three screens, every socket on its default, and the defaults listed", async ({
+  page,
+}) => {
+  const errors = await open(page);
+  for (const screen of ["Main", "Monitor 1", "Monitor 2"])
+    await expect(page.locator(`[data-screen="${screen}"] canvas`)).toHaveCount(1);
+  await expect(page.locator("[data-normal-from]")).toHaveCount(8);
+  await expect(page.getByRole("list", { name: "Defaults" }).getByRole("listitem")).toHaveCount(8);
+  await expect(port(page, "Main in")).toHaveAccessibleName("Main in, taking Mix out by default");
+  // Every Milk reaches a screen, so all three run.
+  for (const milk of ["A", "B", "C"])
+    await expect(page.getByRole("img", { name: `Milk ${milk} running` })).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
+
+test("reaches every socket by keyboard, and patches by keyboard", async ({ page }) => {
+  const errors = await open(page);
+  await load(page, "A", "red.milk", colourPreset(1, 0, 0));
+  await load(page, "C", "green.milk", colourPreset(0, 1, 0));
+  await expect(page.getByTitle("green.milk").first()).toBeVisible();
+  await expect.poll(() => centre(picture(page, "Main"))).toEqual([255, 0, 0]);
+  // Each of the thirteen sockets takes the focus.
+  const sockets = page.locator("[data-port]");
+  await expect(sockets).toHaveCount(13);
+  const ids = await sockets.evaluateAll((all) => all.map((each) => each.getAttribute("data-port")));
+  for (const id of ids) {
+    await page.locator(`[data-port="${id}"]`).focus();
+    await expect(page.locator(`[data-port="${id}"]`)).toBeFocused();
+  }
+  await port(page, "Milk C picture out").focus();
+  await page.keyboard.press("Enter");
+  await expect(status(page)).toHaveText(/^Holding a cable from Milk C picture out/);
+  await port(page, "Main in").focus();
+  await page.keyboard.press("Enter");
+  await expect(status(page)).toHaveText(
+    "Milk C picture out to Main in, in place of its default, Mix out.",
+  );
+  await expect.poll(() => centre(picture(page, "Main"))).toEqual([0, 255, 0]);
+  // Nothing shows Milk B now, so it sleeps.
+  await expect(page.getByRole("img", { name: "Milk B asleep" })).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
+
+test("refuses the Mix its own picture", async ({ page }) => {
+  const errors = await open(page);
+  await port(page, "Mix out").focus();
+  await page.keyboard.press("Enter");
+  await port(page, "Mix A in").focus();
+  await page.keyboard.press("Enter");
+  await expect(status(page)).toHaveText(
+    "Mix cannot take its own picture. Choose another input, or press Escape.",
+  );
+  await page.keyboard.press("Escape");
+  await expect(status(page)).toHaveText("Put the cable down.");
+  expect(errors).toEqual([]);
+});
+
+test("patches by pointer, a drag from an output to an input", async ({ page }) => {
+  const errors = await open(page);
+  await load(page, "B", "blue.milk", colourPreset(0, 0, 1));
+  await expect(page.getByTitle("blue.milk").first()).toBeVisible();
+  // Both rows of the rack in view at once, as a hand would need them.
+  await page.setViewportSize({ width: 1280, height: 1300 });
+  await page.locator("[data-rack]").evaluate((rack) => rack.scrollIntoView({ block: "start" }));
+  await drag(
+    page,
+    await centreOf(page, '[data-port="milk-b-out"]'),
+    await centreOf(page, '[data-port="monitor-1-in"]'),
+  );
+  await expect(page.locator('[data-cable="milk-b-out>monitor-1-in"]')).toHaveCount(1);
+  await expect.poll(() => centre(picture(page, "Monitor 1"))).toEqual([0, 0, 255]);
+  expect(errors).toEqual([]);
+});
+
+test("takes a dropped preset on a Milk, and refuses it on the Track", async ({ page }) => {
+  const errors = await open(page);
+  const transfer = await page.evaluateHandle(
+    (text) => {
+      const data = new DataTransfer();
+      data.items.add(new File([text], "green.milk"));
+      return data;
+    },
+    colourPreset(0, 1, 0),
+  );
+  const dragOver = async (module: string) => {
+    const target = page.locator(`[data-rack-module="${module}"] [data-units]`).first();
+    await target.dispatchEvent("dragenter", { dataTransfer: transfer });
+    await target.dispatchEvent("dragover", { dataTransfer: transfer });
+    return target;
+  };
+  const track = await dragOver("track");
+  await expect(page.locator('[data-rack-module="track"] [data-drop-well="Over"]')).toBeVisible();
+  await track.dispatchEvent("drop", { dataTransfer: transfer });
+  await expect(status(page)).toHaveText("Track takes an MP3. green.milk is not one.");
+  const milk = await dragOver("milk-a");
+  await milk.dispatchEvent("drop", { dataTransfer: transfer });
+  await expect.poll(() => centre(picture(page, "Monitor 1"))).toEqual([0, 255, 0]);
+  await expect(page.getByTitle("green.milk").first()).toBeVisible();
+  await expect(page.locator('[data-drop-well="Over"]')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

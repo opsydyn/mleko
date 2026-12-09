@@ -116,6 +116,10 @@ numbers go in `verification/rack-view/RESULTS.md`.
 - Tests:
   - Unit tests cover the view's step: patching, refusals, drops and moving modules.
   - Playwright covers the keyboard path to every socket, and a drag to patch.
+- Done, 2026-12-09, on the test scene `?scene=rack-view`. Seven unit tests and five
+  browser tests pass: the keyboard and the pointer patch a socket and change a screen, the
+  Mix refuses its own picture, and a dropped preset loads into a Milk but is refused on the
+  Track. Checked in a wide window, a narrow one, and forced colours.
 
 ### 6. Into the session
 

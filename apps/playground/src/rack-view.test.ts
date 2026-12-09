@@ -1,0 +1,108 @@
+import { expect, it } from "vitest";
+import { firstRack, RackMessage, rackUpdate, type RackModel } from "./rack-view";
+
+// The Rack view's own step: patching, refusals, moving modules, the Mix and files.
+
+const send = (model: RackModel, ...messages: ReadonlyArray<typeof RackMessage.Type>) =>
+  messages.reduce(
+    (state, message) => {
+      const next = rackUpdate(state.model, message);
+      return { model: next.model, events: [...state.events, ...next.events] };
+    },
+    { model, events: [] as ReadonlyArray<{ readonly _tag: string }> },
+  );
+const press = (port: string) => RackMessage.Plugged({ port, move: "Pressed" });
+const file = (name: string) => new File(["x"], name);
+
+it("patches by two presses and tells the session the cables, once they change", () => {
+  const held = send(firstRack, press("milk-c-out"));
+  expect(held.model.holding).toBe("milk-c-out");
+  expect(held.events).toEqual([]);
+  const joined = send(held.model, press("main-in"));
+  expect(joined.model.cables).toEqual([{ from: "milk-c-out", to: "main-in" }]);
+  expect(joined.model.holding).toBeNull();
+  expect(joined.model.said).toBe(
+    "Milk C picture out to Main in, in place of its default, Mix out.",
+  );
+  expect(joined.events).toEqual([
+    { _tag: "Patch", cables: [{ from: "milk-c-out", to: "main-in" }] },
+  ]);
+  const out = send(joined.model, RackMessage.Unpatched({ from: "milk-c-out", to: "main-in" }));
+  expect(out.model.cables).toEqual([]);
+  expect(out.events).toEqual([{ _tag: "Patch", cables: [] }]);
+});
+
+it("refuses the Mix its own picture, and a picture into an audio input, keeping the cable", () => {
+  const loop = send(firstRack, press("mix-out"), press("mix-a-in"));
+  expect(loop.model.said).toBe(
+    "Mix cannot take its own picture. Choose another input, or press Escape.",
+  );
+  expect(loop.model.holding).toBe("mix-out");
+  expect(loop.events).toEqual([]);
+  const kind = send(firstRack, press("milk-a-out"), press("milk-b-in"));
+  expect(kind.model.said).toMatch(/^Milk B audio in is not for a picture/);
+  expect(kind.model.holding).toBe("milk-a-out");
+  // Escape puts it down.
+  expect(send(kind.model, RackMessage.Dropped()).model.holding).toBeNull();
+});
+
+it("moves a module along its row, and refuses one where the row has no room", () => {
+  const moved = send(firstRack, RackMessage.Moved({ id: "milk-c", row: 1, index: 0 }));
+  expect(moved.model.rows[1]!.map((module) => module.id)).toEqual(["milk-c", "milk-a", "milk-b"]);
+  expect(moved.model.layout).toBe(1);
+  // The top row's 38 units are full.
+  const full = send(firstRack, RackMessage.Moved({ id: "milk-a", row: 0, index: 0 }));
+  expect(full.model.rows).toEqual(firstRack.rows);
+  expect(full.model.layout).toBe(0);
+});
+
+it("hands the Mix to the session as it moves", () => {
+  const mixed = send(firstRack, RackMessage.Mixed({ value: 0.25 }));
+  expect(mixed.model.mix).toBe(0.25);
+  expect(mixed.events).toEqual([{ _tag: "Mix", value: 0.25 }]);
+});
+
+it("takes an MP3 on the Track and a preset on a Milk, and refuses any other file there", () => {
+  const mp3 = file("song.mp3");
+  const track = send(firstRack, RackMessage.FileDropped({ module: "track", files: [mp3] }));
+  expect(track.events).toEqual([{ _tag: "Track", files: [mp3] }]);
+  const milk = file("glow.MILK");
+  const preset = send(firstRack, RackMessage.FileDropped({ module: "milk-b", files: [milk] }));
+  expect(preset.events).toEqual([{ _tag: "Preset", milk: "B", files: [milk] }]);
+  const wrong = send(
+    firstRack,
+    RackMessage.FileEntered({ target: "track" }),
+    RackMessage.FileDropped({ module: "track", files: [milk] }),
+  );
+  expect(wrong.events).toEqual([]);
+  expect(wrong.model.said).toBe("Track takes an MP3. glow.MILK is not one.");
+  expect(wrong.model.fileOver).toBeNull();
+  expect(
+    send(firstRack, RackMessage.FileDropped({ module: "milk-a", files: [mp3] })).model.said,
+  ).toBe("Milk A takes a .milk preset. song.mp3 is not one.");
+});
+
+it("knows where a dragged file is, and forgets a leave from somewhere it has left", () => {
+  const over = send(firstRack, RackMessage.FileEntered({ target: "milk-a" }));
+  expect(over.model.fileOver).toBe("milk-a");
+  expect(send(over.model, RackMessage.FileLeft({ target: "rack" })).model.fileOver).toBe("milk-a");
+  expect(send(over.model, RackMessage.FileLeft({ target: "milk-a" })).model.fileOver).toBeNull();
+});
+
+it("passes the transport, a seek and a chosen file straight to the session", () => {
+  const mp3 = file("song.mp3");
+  expect(
+    send(
+      firstRack,
+      RackMessage.Transport({ action: "Resume" }),
+      RackMessage.Seek({ position: 0.5 }),
+      RackMessage.TrackChosen({ files: [mp3] }),
+      RackMessage.PresetChosen({ milk: "C", files: [mp3] }),
+    ).events,
+  ).toEqual([
+    { _tag: "Transport", action: "Resume" },
+    { _tag: "Seek", position: 0.5 },
+    { _tag: "Track", files: [mp3] },
+    { _tag: "Preset", milk: "C", files: [mp3] },
+  ]);
+});

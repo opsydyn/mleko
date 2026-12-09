@@ -129,7 +129,7 @@ const title = Style.make({
   overflow: "hidden",
   textOverflow: "clip",
   whiteSpace: "nowrap",
-});
+}).pipe(Style.when(forced, { color: "CanvasText" }));
 const subtitle = Style.make({
   fontFamily: faces.engraved,
   fontSize: mm(2.6),
@@ -198,7 +198,7 @@ export const SynthPanel = <M>(
     readonly colourway?: Colourway | undefined;
     /** Screwed to the rails, as it is unless told otherwise. */
     readonly screws?: boolean | undefined;
-    readonly grip?: View.Children<M>[number] | undefined;
+    readonly grip?: View.Children<M, never>[number] | undefined;
     readonly drop?: PanelDrop<M> | undefined;
   },
 ) => {

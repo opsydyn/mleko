@@ -129,7 +129,7 @@ export const legend = <M>(h: Html.H<M>, key: string, at: Point, text: string) =>
 export const graphScreen = <M>(
   h: Html.H<M>,
   options: { readonly name: string; readonly ink?: string | undefined },
-  children: View.Children<M>,
+  children: View.Children<M, never>,
 ) =>
   h.svg
     .attrs({

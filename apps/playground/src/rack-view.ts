@@ -1,0 +1,871 @@
+import { Schema, Match, Option, Boolean as Bool } from "effect";
+import { UiSchema } from "effect/ui";
+import { Html } from "effect/ui/html";
+import { Style, When } from "@pleat/core";
+import { css } from "@pleat/ui";
+import {
+  Arrangement,
+  Bezel,
+  Cables,
+  type CablesEvent,
+  Fader,
+  Lamp,
+  Legend,
+  Meter,
+  moveModule,
+  Normal,
+  normalsInForce,
+  normalTowards,
+  NoSignal,
+  PatchHold,
+  PatchList,
+  PatchMove,
+  Plate,
+  Port,
+  PushButton,
+  Rack,
+  rackUnit,
+  signalColours,
+  Sleeve,
+  SleeveStatus,
+  Slot,
+  SlotStatus,
+  StatusLine,
+  SynthPanel,
+  Ticker,
+  Waveform,
+  type Colourway,
+  type DropState,
+  type IconName,
+  type PortInfo,
+  type RackModule,
+  type RackPlace,
+} from "@opsydyn/effect-knobs";
+import {
+  milks,
+  rackGraph,
+  rackNormals,
+  rackPorts,
+  rackStep,
+  screens,
+  type Milk,
+  type Screen,
+} from "./rack-graph";
+
+// The Rack view: three screens over a rack of modules, a Track, three Milks, a Mix and the
+// Outputs, patched with cables. It keeps the patch and the layout; the session owns the
+// track, the presets and the pictures, and hears what the user asks of them as events.
+
+// MODULES
+
+interface Jack {
+  readonly port: string;
+  /** Printed under it on the panel. */
+  readonly legend: string;
+}
+interface ModuleSpec {
+  readonly id: string;
+  readonly label: string;
+  readonly subtitle?: string | undefined;
+  readonly width: number;
+  readonly colourway: Colourway;
+  /** Printed by a socket that takes this module's output by default, e.g. "TRK". */
+  readonly code: string;
+  readonly jacks: ReadonlyArray<Jack>;
+}
+const milkId = (milk: Milk) => `milk-${milk.toLowerCase()}`;
+const milkSpec = (milk: Milk): ModuleSpec => ({
+  id: milkId(milk),
+  label: `Milk ${milk}`,
+  subtitle: "Preset",
+  width: 8,
+  colourway: "Cream",
+  code: `MLK ${milk}`,
+  jacks: [
+    { port: `milk-${milk.toLowerCase()}-in`, legend: "Audio" },
+    { port: `milk-${milk.toLowerCase()}-out`, legend: "Picture" },
+  ],
+});
+const specs: ReadonlyArray<ModuleSpec> = [
+  {
+    id: "track",
+    label: "Track",
+    subtitle: "One track",
+    width: 16,
+    colourway: "Graphite",
+    code: "TRK",
+    jacks: [{ port: "track-out", legend: "Out" }],
+  },
+  {
+    id: "mix",
+    label: "Mix",
+    subtitle: "A to B",
+    width: 10,
+    colourway: "Silver",
+    code: "MIX",
+    jacks: [
+      { port: "mix-a-in", legend: "A" },
+      { port: "mix-b-in", legend: "B" },
+      { port: "mix-out", legend: "Out" },
+    ],
+  },
+  {
+    id: "outputs",
+    label: "Outputs",
+    subtitle: "To the screens",
+    width: 12,
+    colourway: "Teal",
+    code: "OUT",
+    jacks: [
+      { port: "main-in", legend: "Main" },
+      { port: "monitor-1-in", legend: "Mon 1" },
+      { port: "monitor-2-in", legend: "Mon 2" },
+    ],
+  },
+  ...milks.map(milkSpec),
+];
+/** The rack holds up to 38 units in each row. */
+const rackRoom = 38;
+const startRows: ReadonlyArray<ReadonlyArray<RackModule>> = [
+  ["track", "mix", "outputs"],
+  ["milk-a", "milk-b", "milk-c"],
+].map((row) =>
+  row.map((id) => {
+    const spec = specs.find((each) => each.id === id)!;
+    return { id, label: spec.label, width: spec.width };
+  }),
+);
+
+const portNamed = (id: string) => rackPorts.find((port) => port.id === id);
+const labelOf = (id: string) => portNamed(id)?.label ?? id;
+const moduleOf = (port: string) =>
+  specs.find((spec) => spec.jacks.some((jack) => jack.port === port));
+const milkOfModule = (id: string) => Option.fromUndefinedOr(milks.find((m) => milkId(m) === id));
+
+// MODEL
+
+const ModuleSchema = Schema.Struct({
+  id: Schema.String,
+  label: Schema.String,
+  width: Schema.Number,
+});
+const CableSchema = Schema.Struct({ from: Schema.String, to: Schema.String });
+const isFile = (value: unknown): value is File => value instanceof File;
+const Files = Schema.Array(Schema.declare(isFile, { expected: "File" }));
+const Model = Schema.Struct({
+  rows: Schema.Array(Schema.Array(ModuleSchema)),
+  cables: Schema.Array(CableSchema),
+  /** The port the held cable's fixed end is in. */
+  holding: Schema.NullOr(Schema.String),
+  said: Schema.String,
+  mix: Schema.Number,
+  // Where a dragged file is: over the rack, over one module by its id, or nowhere.
+  fileOver: Schema.NullOr(Schema.String),
+  // Bumped when the modules move, so the cables measure their ports again.
+  layout: Schema.Number,
+});
+export type RackModel = typeof Model.Type;
+
+const transportActions = ["Reset", "Pause", "Resume", "Step"] as const;
+type TransportAction = (typeof transportActions)[number];
+
+export const RackMessage = UiSchema.TaggedEnum({
+  Plugged: { port: Schema.String, move: Schema.Literals(["Pressed", "Cancelled", "Unpatched"]) },
+  Dropped: {},
+  Moved: { id: Schema.String, row: Schema.Number, index: Schema.Number },
+  Unpatched: { from: Schema.String, to: Schema.String },
+  Mixed: { value: Schema.Number },
+  FileEntered: { target: Schema.String },
+  FileLeft: { target: Schema.String },
+  FileDropped: { module: Schema.String, files: Files },
+  Transport: { action: Schema.Literals(transportActions) },
+  Seek: { position: Schema.Number },
+  TrackChosen: { files: Files },
+  PresetChosen: { milk: Schema.Literals(milks), files: Files },
+});
+type Message = typeof RackMessage.Type;
+
+/** What the Rack view asks of the session. */
+export const RackEvent = UiSchema.TaggedEnum({
+  Patch: { cables: Schema.Array(CableSchema) },
+  Mix: { value: Schema.Number },
+  Transport: { action: Schema.Literals(transportActions) },
+  Seek: { position: Schema.Number },
+  Track: { files: Files },
+  Preset: { milk: Schema.Literals(milks), files: Files },
+});
+type RackEvent = typeof RackEvent.Type;
+
+const Props = Schema.Struct({
+  /** The track, as the Player shows it. */
+  title: Schema.String,
+  sleeve: SleeveStatus,
+  disc: SlotStatus,
+  playing: Schema.Boolean,
+  /** Where the track is, in words, e.g. "0:30 of 2:00". */
+  position: Schema.String,
+  progress: Schema.Number,
+  low: Schema.Array(Schema.Number),
+  high: Schema.Array(Schema.Number),
+  left: Schema.Number,
+  right: Schema.Number,
+  /** Each Milk's preset, as its cartridge slot shows it. */
+  presets: Schema.Struct({ A: SlotStatus, B: SlotStatus, C: SlotStatus }),
+  /** Whether the pictures are running, so a Milk's lamp can say it is. */
+  running: Schema.Boolean,
+});
+export type RackProps = typeof Props.Type;
+
+/** A Rack view with nothing loaded, as it opens before the session has told it anything. */
+export const emptyRackProps: RackProps = {
+  title: "",
+  sleeve: SleeveStatus.Empty(),
+  disc: SlotStatus.Empty(),
+  playing: false,
+  position: "No track loaded",
+  progress: 0,
+  low: [],
+  high: [],
+  left: 0,
+  right: 0,
+  presets: { A: SlotStatus.Empty(), B: SlotStatus.Empty(), C: SlotStatus.Empty() },
+  running: false,
+};
+
+export const firstRack: RackModel = {
+  rows: startRows,
+  cables: [],
+  holding: null,
+  said: "",
+  mix: 0,
+  fileOver: null,
+  layout: 0,
+};
+
+// STEP
+
+const moveOf = (port: string, move: "Pressed" | "Cancelled" | "Unpatched") =>
+  Match.value(move).pipe(
+    Match.when("Pressed", () => PatchMove.Press({ port })),
+    Match.when("Cancelled", () => PatchMove.Cancel()),
+    Match.when("Unpatched", () => PatchMove.Unpatch({ port })),
+    Match.exhaustive,
+  );
+
+const holdOf = (model: RackModel) =>
+  Option.match(Option.fromNullOr(model.holding), {
+    onNone: () => PatchHold.Idle(),
+    onSome: (end) => PatchHold.Holding({ end }),
+  });
+
+const patchedBy = (model: RackModel, move: PatchMove): RackModel => {
+  const outcome = rackStep(holdOf(model), move, model.cables);
+  const gone = outcome.events.filter((event) => event._tag === "Unpatched");
+  const made = outcome.events.filter((event) => event._tag === "Patched");
+  return {
+    ...model,
+    cables: [
+      ...model.cables.filter(
+        (cable) => !gone.some((event) => event.from === cable.from && event.to === cable.to),
+      ),
+      ...made.map(({ from, to }) => ({ from, to })),
+    ],
+    holding: PatchHold.$match(outcome.hold, { Idle: () => null, Holding: ({ end }) => end }),
+    said: outcome.say,
+  };
+};
+
+// The file a module takes, by its name's ending: an MP3 for the Track, a preset for a Milk.
+const takes = (module: string): { readonly ending: string; readonly what: string } =>
+  Bool.match(module === "track", {
+    onTrue: () => ({ ending: ".mp3", what: "an MP3" }),
+    onFalse: () => ({ ending: ".milk", what: "a .milk preset" }),
+  });
+const fits = (module: string, file: File) => file.name.toLowerCase().endsWith(takes(module).ending);
+
+const sameCables = (a: RackModel["cables"], b: RackModel["cables"]) =>
+  a.length === b.length &&
+  a.every((cable, i) => cable.from === b[i]!.from && cable.to === b[i]!.to);
+
+interface Update {
+  readonly model: RackModel;
+  readonly events: ReadonlyArray<RackEvent>;
+}
+
+/** What a message does to the view's own model, and what it asks of the session. */
+export const rackUpdate = (model: RackModel, message: Message): Update => {
+  const only = (next: RackModel): Update => ({ model: next, events: [] });
+  // The session hears the patch only when its cables change.
+  const patched = (next: RackModel): Update => ({
+    model: next,
+    events: Bool.match(sameCables(next.cables, model.cables), {
+      onTrue: (): ReadonlyArray<RackEvent> => [],
+      onFalse: () => [RackEvent.Patch({ cables: next.cables })],
+    }),
+  });
+  return RackMessage.match(message, {
+    Plugged: ({ port, move }) => patched(patchedBy(model, moveOf(port, move))),
+    Dropped: () => patched(patchedBy(model, PatchMove.Cancel())),
+    Moved: ({ id, row, index }) =>
+      only(
+        Arrangement.$match(moveModule(model.rows, rackRoom, id, row, index), {
+          Moved: ({ rows }) => ({ ...model, rows, layout: model.layout + 1 }),
+          Refused: () => model,
+        }),
+      ),
+    Unpatched: ({ from, to }) =>
+      patched({
+        ...model,
+        cables: model.cables.filter((cable) => cable.from !== from || cable.to !== to),
+        said: `Unpatched ${labelOf(from)} from ${labelOf(to)}.`,
+      }),
+    Mixed: ({ value }) => ({
+      model: { ...model, mix: value },
+      events: [RackEvent.Mix({ value })],
+    }),
+    FileEntered: ({ target }) => only({ ...model, fileOver: target }),
+    // A leave from somewhere the file has already left changes nothing.
+    FileLeft: ({ target }) =>
+      only(
+        Bool.match(model.fileOver === target, {
+          onTrue: () => ({ ...model, fileOver: null }),
+          onFalse: () => model,
+        }),
+      ),
+    FileDropped: ({ module, files }) => dropped({ ...model, fileOver: null }, module, files),
+    Transport: ({ action }) => ({ model, events: [RackEvent.Transport({ action })] }),
+    Seek: ({ position }) => ({ model, events: [RackEvent.Seek({ position })] }),
+    TrackChosen: ({ files }) => ({ model, events: [RackEvent.Track({ files })] }),
+    PresetChosen: ({ milk, files }) => ({ model, events: [RackEvent.Preset({ milk, files })] }),
+  });
+};
+
+// A file let go over a module goes to it if it is the kind it takes; any other is refused
+// there, in words, and nothing is loaded.
+const dropped = (model: RackModel, module: string, files: ReadonlyArray<File>): Update => {
+  const spec = specs.find((each) => each.id === module);
+  const file = files.find((each) => fits(module, each));
+  const taken = Option.fromUndefinedOr(file).pipe(
+    Option.flatMap((it) =>
+      Bool.match(module === "track", {
+        onTrue: () => Option.some<RackEvent>(RackEvent.Track({ files: [it] })),
+        onFalse: () =>
+          Option.map(milkOfModule(module), (milk): RackEvent =>
+            RackEvent.Preset({ milk, files: [it] }),
+          ),
+      }),
+    ),
+  );
+  return Option.match(
+    Option.filter(taken, () => spec !== undefined),
+    {
+      onNone: () => ({
+        model: {
+          ...model,
+          said: `${spec?.label ?? "That module"} takes ${takes(module).what}. ${
+            files.map((each) => each.name).join(", ") || "That"
+          } is not one.`,
+        },
+        events: [],
+      }),
+      onSome: (event) => ({ model, events: [event] }),
+    },
+  );
+};
+
+// LAYOUT
+
+const unit = (count: number) => `calc(${count} * ${rackUnit})`;
+const page = Style.make({ display: "grid", gap: "18px", padding: "12px" });
+// Main takes most of the width, with the monitors stacked beside it; on a narrow window
+// they go below it, side by side.
+const wall = Style.make({
+  display: "grid",
+  gridTemplateColumns: "minmax(0, 3fr) minmax(0, 1fr)",
+  gap: "12px",
+  alignItems: "start",
+}).pipe(Style.when(When.media("(max-width: 720px)"), { gridTemplateColumns: "minmax(0, 1fr)" }));
+const monitorColumn = Style.make({ display: "grid", gap: "12px" }).pipe(
+  Style.when(When.media("(max-width: 720px)"), {
+    gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+  }),
+);
+const screenCell = Style.make({ display: "grid", gap: "6px" });
+const plateBox = Style.make({ justifySelf: "center" });
+const glass = Style.make({
+  position: "relative",
+  aspectRatio: "16 / 9",
+  width: "100%",
+  overflow: "hidden",
+  borderRadius: "8px",
+  background: "#000",
+});
+const fill = Style.make({ position: "absolute", inset: "0" });
+const stage = Style.make({
+  display: "grid",
+  gridTemplateColumns: "minmax(0, 1fr) minmax(220px, 280px)",
+  alignItems: "start",
+  gap: "24px",
+}).pipe(Style.when(When.media("(max-width: 900px)"), { gridTemplateColumns: "minmax(0, 1fr)" }));
+const side = Style.make({ display: "grid", gap: "12px", alignContent: "start" });
+const heading = Style.make({ margin: "0", fontSize: "14px", fontWeight: "600" });
+// A module's face: its controls from the top, its sockets at the foot.
+const face = Style.make({ display: "flex", flexDirection: "column", gap: unit(0.8), flex: "1" });
+const row = Style.make({
+  display: "flex",
+  flexWrap: "wrap",
+  justifyContent: "center",
+  alignItems: "center",
+  gap: unit(0.5),
+});
+const jacks = row.pipe(
+  Style.merge(Style.make({ gap: `${unit(0.6)} ${unit(0.5)}`, marginTop: "auto" })),
+);
+const control = Style.make({ display: "grid", justifyItems: "center", gap: unit(0.25) });
+const jackBox = Style.make({ width: unit(2.2), position: "relative" });
+const sleeveBox = Style.make({ width: unit(3.6) });
+const keyBox = Style.make({ width: unit(3) });
+const slotBox = Style.make({ width: "100%" });
+const lampBox = Style.make({ width: unit(0.8) });
+const meters = Style.make({ display: "grid", gap: unit(0.2), width: "100%" });
+// Printed just above the socket, so it moves nothing on the panel.
+const normalRow = Style.make({
+  position: "absolute",
+  bottom: "100%",
+  left: "50%",
+  translate: "-50% 0",
+  display: "flex",
+  alignItems: "center",
+  gap: unit(0.15),
+  whiteSpace: "nowrap",
+  pointerEvents: "none",
+});
+const normalCode = Style.make({ fontSize: unit(0.55), letterSpacing: "0.1em" });
+const normalAcross = Style.make({ width: unit(0.8), height: unit(0.45) });
+const normalDown = Style.make({ width: unit(0.45), height: unit(0.8) });
+const normalBoxes = { Right: normalAcross, Left: normalAcross, Down: normalDown, Up: normalDown };
+
+// VIEW
+
+type View = Html.H<Message>;
+
+const transportFaces: Readonly<
+  Record<TransportAction, { readonly icon: IconName; readonly ring: string }>
+> = {
+  Reset: { icon: "return", ring: "#8fa3ad" },
+  Pause: { icon: "pause", ring: "#f4cc56" },
+  Resume: { icon: "play", ring: "#8fe08a" },
+  Step: { icon: "step", ring: "#8fa3ad" },
+};
+// With a track loaded the key plays it. With none it resumes the pictures alone.
+const keyLabel = (action: TransportAction, title: string) =>
+  Bool.match(action === "Resume" && title !== "", {
+    onTrue: () => "Play",
+    onFalse: () => action,
+  });
+const keyLit = (action: TransportAction, playing: boolean) =>
+  Match.value(action).pipe(
+    Match.when("Resume", () => playing),
+    Match.when("Pause", () => !playing),
+    Match.orElse(() => false),
+  );
+
+// The screens: Main large, the monitors beside it. Each holds a slot the session puts its
+// canvas in, and shows NoSignal over it while nothing reaches it.
+const screenOf = (h: View, screen: Screen, shown: boolean) =>
+  h.div
+    .key(screen)
+    .pipe(css(screenCell))
+    .children(
+      Bezel(h, { kind: "Glazed" }).children(
+        h.div
+          .pipe(css(glass))
+          .attr("data-screen", screen)
+          .children(
+            h.div.key("slot").pipe(css(fill)).attr("data-screen-slot", screen).children(),
+            !shown &&
+              h.div
+                .key("none")
+                .pipe(css(fill))
+                .children(NoSignal(h, { name: screen })),
+          ),
+      ),
+      h.div
+        .key("plate")
+        .pipe(css(plateBox))
+        .children(Plate(h, { text: screen })),
+    );
+
+const dropStateOf = (model: RackModel, module: string): DropState =>
+  Match.value(model.fileOver).pipe(
+    Match.when(module, () => "Over" as const),
+    Match.when(null, () => "Hidden" as const),
+    Match.orElse(() => "Ready" as const),
+  );
+
+const placeIn = (rows: RackModel["rows"], id: string): RackPlace => {
+  const at = rows.findIndex((each) => each.some((module) => module.id === id));
+  return { row: at, index: rows[at]?.findIndex((module) => module.id === id) ?? 0 };
+};
+
+const normalInto = (port: string, cables: RackModel["cables"]) =>
+  normalsInForce(rackNormals, cables).find((normal) => normal.to === port);
+
+// Printed above a socket taking its default: a short line pointing in from the module the
+// default comes from, and that module's code. It turns as the modules are moved.
+const normalMark = (h: View, model: RackModel, from: string, to: string) => {
+  const source = moduleOf(from)!;
+  const socket = moduleOf(to)!;
+  const direction = normalTowards(placeIn(model.rows, source.id), placeIn(model.rows, socket.id));
+  return h.div
+    .key("normal")
+    .attr("data-normal-from", source.id)
+    .pipe(css(normalRow))
+    .children(
+      Normal(h, { direction }).pipe(css(normalBoxes[direction])),
+      Legend(h, source.code, { size: "Small" }).pipe(css(normalCode)),
+    );
+};
+
+const joinedTo = (id: string, cables: RackModel["cables"]) =>
+  cables.flatMap((cable) =>
+    [
+      [cable.from, cable.to],
+      [cable.to, cable.from],
+    ]
+      .filter(([here]) => here === id)
+      .map(([, there]) => labelOf(there!)),
+  );
+
+const heldProps = (model: RackModel) =>
+  Option.match(
+    Option.flatMap(Option.fromNullOr(model.holding), (id) => Option.fromUndefinedOr(portNamed(id))),
+    {
+      onNone: () => ({}),
+      onSome: (port: PortInfo) => ({
+        held: { id: port.id, direction: port.direction, kind: port.kind ?? "Audio" },
+      }),
+    },
+  );
+
+const jackOf = (h: View, model: RackModel, jack: Jack) => {
+  const port = portNamed(jack.port)!;
+  const kind = port.kind ?? "Audio";
+  const normal = normalInto(jack.port, model.cables);
+  const plugs = model.cables
+    .filter((cable) => cable.from === jack.port || cable.to === jack.port)
+    .map(() => signalColours[kind]);
+  return h.div
+    .key(jack.port)
+    .pipe(css(control))
+    .children(
+      h.div.pipe(css(jackBox)).children(
+        Port(h, {
+          key: jack.port,
+          props: {
+            id: jack.port,
+            label: port.label,
+            direction: port.direction,
+            kind,
+            joined: joinedTo(jack.port, model.cables),
+            plugs: [...plugs, ...[signalColours[kind]].filter(() => model.holding === jack.port)],
+            ...(normal ? { normal: labelOf(normal.from) } : {}),
+            ...heldProps(model),
+          },
+          onEmit: (event) => RackMessage.Plugged({ port: jack.port, move: event._tag }),
+        }),
+        normal && normalMark(h, model, normal.from, normal.to),
+      ),
+      Legend(h, jack.legend, { size: "Small" }),
+    );
+};
+
+const trackFace = (h: View, props: RackProps) => [
+  h.div
+    .key("now")
+    .pipe(css(row))
+    .children(
+      h.div.pipe(css(sleeveBox)).children(
+        Sleeve(h, {
+          key: "sleeve",
+          props: { label: "Track artwork", layout: "Cover", status: props.sleeve },
+          onEmit: () => undefined,
+        }),
+      ),
+      Ticker(h, { text: props.title || "No track loaded" }),
+    ),
+  h.div
+    .key("disc")
+    .pipe(css(slotBox))
+    .children(
+      Slot(h, {
+        key: "disc",
+        props: {
+          label: "Load an MP3 into the Track",
+          legend: "LOAD TRACK",
+          media: "Disc",
+          accept: [".mp3", "audio/mpeg"],
+          status: props.disc,
+          accent: "currentColor",
+        },
+        onEmit: ({ files }) => RackMessage.TrackChosen({ files }),
+      }),
+    ),
+  Waveform(h, {
+    key: "wave",
+    props: {
+      label: props.title ? "Track position" : "Track position, no track loaded",
+      valueText: props.position,
+      low: props.low,
+      high: props.high,
+      progress: props.progress,
+    },
+    onEmit: ({ position }) => RackMessage.Seek({ position }),
+  }),
+  h.div
+    .key("keys")
+    .pipe(css(row))
+    .attr("role", "group")
+    .attr("aria-label", "Playback")
+    .children(
+      transportActions.map((action) =>
+        h.div
+          .key(action)
+          .pipe(css(keyBox))
+          .children(
+            PushButton(h, {
+              key: action,
+              props: {
+                label: keyLabel(action, props.title),
+                legend: action,
+                icon: transportFaces[action].icon,
+                ring: transportFaces[action].ring,
+                lit: keyLit(action, props.playing),
+              },
+              onEmit: {
+                Pressed: () => RackMessage.Transport({ action }),
+                Released: () => undefined,
+              },
+            }),
+          ),
+      ),
+    ),
+  h.div
+    .key("meters")
+    .pipe(css(meters))
+    .children(
+      Meter(h, { label: "Left", level: props.left, segments: 14, orientation: "Horizontal" }),
+      Meter(h, { label: "Right", level: props.right, segments: 14, orientation: "Horizontal" }),
+    ),
+];
+
+const milkFace = (h: View, props: RackProps, milk: Milk, awake: boolean) => {
+  const running = awake && props.running;
+  return [
+    h.div
+      .key("state")
+      .pipe(css(row))
+      .children(
+        h.span.pipe(css(lampBox)).children(
+          Lamp(h, {
+            kind: "Round",
+            colour: "Green",
+            level: Number(running),
+            label: `Milk ${milk} ${running ? "running" : "asleep"}`,
+          }),
+        ),
+        Legend(h, running ? "Running" : "Asleep", { size: "Small" }),
+      ),
+    h.div
+      .key("cart")
+      .pipe(css(slotBox))
+      .children(
+        Slot(h, {
+          key: "cart",
+          props: {
+            label: `Load a preset into Milk ${milk}`,
+            legend: "LOAD PRESET",
+            media: "Cartridge",
+            accept: [".milk"],
+            status: props.presets[milk],
+            accent: "currentColor",
+          },
+          onEmit: ({ files }) => RackMessage.PresetChosen({ milk, files }),
+        }),
+      ),
+  ];
+};
+
+const mixFace = (h: View, model: RackModel) => [
+  h.div
+    .key("fader")
+    .pipe(css(control))
+    .children(
+      Fader(h, {
+        key: "mix",
+        props: {
+          label: "Mix",
+          valueText: `${Math.round((1 - model.mix) * 100)}% A, ${Math.round(model.mix * 100)}% B`,
+          value: model.mix,
+          min: 0,
+          max: 1,
+          rest: 0,
+          taper: "Linear",
+          orientation: "Horizontal",
+          length: 130,
+        },
+        onEmit: ({ value }) => RackMessage.Mixed({ value }),
+      }),
+      Legend(h, "A · B", { size: "Small" }),
+    ),
+];
+
+const faceOf =
+  (h: View, model: RackModel, props: RackProps, awake: ReadonlyArray<Milk>) =>
+  (module: RackModule, grip: Parameters<typeof SynthPanel<Message>>[1]["grip"]) => {
+    const spec = specs.find((each) => each.id === module.id)!;
+    const content = Match.value(spec.id).pipe(
+      Match.when("track", () => trackFace(h, props)),
+      Match.when("mix", () => mixFace(h, model)),
+      Match.when("outputs", () => []),
+      Match.orElse((id) =>
+        Option.match(milkOfModule(id), {
+          onNone: () => [],
+          onSome: (milk) => milkFace(h, props, milk, awake.includes(milk)),
+        }),
+      ),
+    );
+    const drop = Bool.match(spec.id === "track" || Option.isSome(milkOfModule(spec.id)), {
+      onTrue: () => ({
+        drop: {
+          label: `Drop ${takes(spec.id).what}`,
+          state: dropStateOf(model, spec.id),
+          entered: RackMessage.FileEntered({ target: spec.id }),
+          left: RackMessage.FileLeft({ target: spec.id }),
+          dropped: (files: ReadonlyArray<File>) =>
+            RackMessage.FileDropped({ module: spec.id, files }),
+        },
+      }),
+      onFalse: () => ({}),
+    });
+    return SynthPanel(h, {
+      title: spec.label,
+      subtitle: spec.subtitle,
+      width: module.width,
+      colourway: spec.colourway,
+      grip,
+      ...drop,
+    }).children(
+      h.div
+        .key("face")
+        .pipe(css(face))
+        .children(
+          ...content,
+          h.div
+            .key("jacks")
+            .pipe(css(jacks))
+            .children(spec.jacks.map((jack) => jackOf(h, model, jack))),
+        ),
+    );
+  };
+
+// A cable dragged and let go over a port lands as a press on it would.
+const fromCables = (event: CablesEvent): Message =>
+  Match.value(event).pipe(
+    Match.tag("Pressed", ({ port }) => RackMessage.Plugged({ port, move: "Pressed" })),
+    Match.tag("Cancelled", () => RackMessage.Dropped()),
+    Match.exhaustive,
+  );
+
+const overRack = "rack";
+
+// The cable in hand, for the cables to draw from its port to the pointer.
+const inHand = (model: RackModel) =>
+  Option.match(Option.fromNullOr(model.holding), {
+    onNone: () => ({}),
+    onSome: (port) => ({ held: { port } }),
+  });
+
+export const RackView = Html.component({
+  name: "Rack view",
+  props: Props,
+  model: Model,
+  message: RackMessage,
+  events: RackEvent,
+}).make({
+  init: () => firstRack,
+  update: ($, message) => {
+    const next = rackUpdate($.model, message);
+    return $.set(next.model).emit(...next.events);
+  },
+  view: (h, model) => {
+    const graph = rackGraph(model.cables);
+    const shown = (screen: Screen) => graph.screens[screen]._tag !== "Nothing";
+    return h.div.pipe(css(page)).children(
+      h.div
+        .key("screens")
+        .pipe(css(wall))
+        .attr("role", "group")
+        .attr("aria-label", "Screens")
+        .children(
+          screenOf(h, "Main", shown("Main")),
+          h.div
+            .key("monitors")
+            .pipe(css(monitorColumn))
+            .children(
+              screens
+                .filter((screen) => screen !== "Main")
+                .map((screen) => screenOf(h, screen, shown(screen))),
+            ),
+        ),
+      // The stage takes a dragged file only to know one is over the rack, so every module
+      // that takes files shows where it could go.
+      h.div
+        .key("stage")
+        .pipe(css(stage))
+        .dropTarget({ accepts: ["Files"], dropEffect: "copy" })
+        .on("drop", () => RackMessage.FileLeft({ target: overRack }))
+        .on("dragenter", () => RackMessage.FileEntered({ target: overRack }))
+        .on("dragleave", () => RackMessage.FileLeft({ target: overRack }))
+        .children(
+          Rack(
+            h,
+            {
+              rows: model.rows,
+              room: rackRoom,
+              label: "Rack",
+              onMoved: (moved) => RackMessage.Moved(moved),
+            },
+            faceOf(h, model, h.props, graph.awake),
+          ).children(
+            Cables(h, {
+              key: "cables",
+              props: {
+                cables: model.cables,
+                layout: model.layout,
+                ...inHand(model),
+              },
+              onEmit: fromCables,
+            }),
+          ),
+          h.aside.pipe(css(side)).children(
+            h.h2.pipe(css(heading)).children("Patch"),
+            h.div.attr("data-rack-status", "").children(StatusLine(h, { text: model.said })),
+            PatchList(h, {
+              key: "patch",
+              props: {
+                cables: model.cables,
+                ports: rackPorts.map((port) => ({
+                  id: port.id,
+                  label: port.label,
+                  kind: port.kind ?? "Audio",
+                })),
+                normals: rackNormals,
+              },
+              onEmit: ({ from, to }) => RackMessage.Unpatched({ from, to }),
+            }),
+          ),
+        ),
+    );
+  },
+});

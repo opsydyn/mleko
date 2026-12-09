@@ -51,7 +51,7 @@ export const rackPorts: ReadonlyArray<PortInfo> = [
  * A and B into the Mix, the Mix on Main, and Milks A and C on the monitors. The track is the
  * only audio output, so every Milk always hears it.
  */
-const rackNormals: ReadonlyArray<PatchNormal> = [
+export const rackNormals: ReadonlyArray<PatchNormal> = [
   ...milks.map((milk) => ({ from: trackOut, to: milkIn(milk) })),
   { from: milkOut("A"), to: mixIn.A },
   { from: milkOut("B"), to: mixIn.B },
