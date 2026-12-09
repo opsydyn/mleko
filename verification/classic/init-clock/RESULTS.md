@@ -64,6 +64,10 @@ A fresh scan confirmed the SHA-256 values of all 552 originals. Four originals' 
 
 From frame 2, a few pixels of _portabello mushrooms_ differ by one level, 977 at frame 60, scattered through the warped feedback. Wave init equations would also see the `q` values projectM's frame init leaves, which Widmo does not pass; the one original that reads them, _shifter - liquid circuitry_, reads `q5` before anything sets it, so both renderers see 0.
 
+## Next difference
+
+_Goody - Vertigo_, the passing original with the most remaining error, was traced next. Its whole difference comes from one texel of the first blur texture at frame 70, one level apart near the bottom edge, which its warp and feedback spread over the image. The arithmetic that decides that texel was not found. [One blur texel](../vertigo-blur/RESULTS.md)
+
 ## Reproduce the comparison
 
 ```sh
