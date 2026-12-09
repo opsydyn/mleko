@@ -3,9 +3,11 @@ import type { PatchCable } from "@opsydyn/effect-knobs";
 import type { Blend } from "@widmo/webgpu";
 import { openRackProgram } from "./rack-program";
 import type { Milk, Screen } from "./rack-graph";
+import type { BeatRate, BeatShape, BeatSource } from "./rack-beat";
 
 // A test scene, as the triangle is: the Rack program on three bare screens, driven from the
-// page by the browser tests and the three-preset measurement. Its Milks hear silence.
+// page by the browser tests and the three-preset measurement. Its Milks hear silence, or a
+// steady level the page sets, and the heard time is whatever the page says, held or running.
 
 const sizes: Readonly<Record<Screen, readonly [number, number]>> = {
   Main: [480, 270],
@@ -32,9 +34,12 @@ export const showRack = (status: HTMLOutputElement) =>
       "Monitor 1": canvas("Monitor 1"),
       "Monitor 2": canvas("Monitor 2"),
     };
+    let heard = 0,
+      runningFrom: number | undefined,
+      loud = 0;
     const silence = (pcm: Float32Array) => {
-      pcm.fill(0);
-      return 0;
+      pcm.fill(loud);
+      return runningFrom === undefined ? heard : heard + (performance.now() - runningFrom) / 1000;
     };
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     const program = yield* openRackProgram(canvases, silence, {
@@ -45,6 +50,17 @@ export const showRack = (status: HTMLOutputElement) =>
         patch: (cables: ReadonlyArray<PatchCable>) => program.setPatch(cables),
         mix: (value: number) => program.setMix(value),
         blend: (mode: Blend) => program.setBlend(mode),
+        depth: (value: number) => program.setDepth(value),
+        beat: (rate: BeatRate, shape: BeatShape) => program.setBeat({ rate, shape }),
+        beats: (source: BeatSource) => program.setBeats(source),
+        // The heard time, held at `seconds`, or running on from it.
+        hear: (seconds: number, running = false) => {
+          heard = seconds;
+          runningFrom = running ? performance.now() : undefined;
+        },
+        level: (value: number) => {
+          loud = value;
+        },
         load: (milk: Milk, text: string) => Effect.runPromise(program.loadPreset(milk, text)),
         stats: program.stats,
       },

@@ -130,8 +130,13 @@ it already reads, before drawing.
     beat;
   - with no fade cable, `setMix` alone decides Main, as in phase 1;
   - each blend mode shows on Main.
-- Measured, by the audio-sync method of phase 1: beat onset to Main's change. It should
-  match the audio-sync numbers.
+- The measurement of beat onset to Main's change needs the track's own beat and sound,
+  so it moved to step 6.
+- Done, 2026-12-09. The program reads the heard time and sound once a frame, only while a
+  cable is in the fade, and moves the fade by half the depth times the input. `stats`
+  says what drives the fade, the input and the fade drawn. Five browser tests hold the
+  heard time on and off the beat and read Main. Made to keep the Pulse under reduced
+  motion, the reduced-motion test fails.
 
 ### 5. The view
 
@@ -149,6 +154,8 @@ The Beat module and the Mix's new controls in `rack-view.ts`, from library parts
   or a changed beat count reaches the Beat at once.
 - A browser test plays the steady tone fixture, patches the Beat into the fade, and checks
   Main swings while playing and holds while paused. Switching views keeps the patch.
+- Measured, by the audio-sync method of phase 1, on the pulses: beat onset to the fade
+  Main is drawn with. It should match the audio-sync numbers.
 
 ### 7. Phase 2 checks and pictures
 

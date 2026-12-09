@@ -10,6 +10,14 @@ import {
 import type { PatchCable } from "@opsydyn/effect-knobs";
 import { openPresetLayer, presetFailure, type OutputPcm } from "./preset-layer";
 import { milks, rackGraph, screens, type Milk, type Picture, type Screen } from "./rack-graph";
+import {
+  beatSignal,
+  followLevel,
+  levelSignal,
+  type BeatRate,
+  type BeatShape,
+  type BeatSource,
+} from "./rack-beat";
 
 // The Rack view's pictures: three Milks on one device, a Mix, and three screens. It is
 // pulled from the screens: each frame steps only the Milks a screen reaches, each once.
@@ -81,6 +89,17 @@ export const openRackProgram = (
     let graph = rackGraph([]);
     let mix = 0;
     let blend: Blend = "Fade";
+    // The Mix's fade input: what the Beat is set to, the beat it follows, and how far the
+    // cable may move the fade from the fader.
+    let beat: { rate: BeatRate; shape: BeatShape } = { rate: "Beat", shape: "Swing" };
+    let beats: BeatSource = { spans: [], count: 1, downbeat: null };
+    let depth = 1;
+    // What the fade input reads each frame: the heard sound, and the Track's level from it.
+    const heardPcm = new Float32Array(1600);
+    let level = 0,
+      levelAt = 0,
+      signal = 0,
+      faded = 0;
     // Main dissolving from what it showed to what it shows now.
     let fade: { from: Captured; into: Captured; started: number } | undefined;
     let closed = false,
@@ -119,10 +138,27 @@ export const openRackProgram = (
           return compositor.draw(view, shown, shown, 0);
         }
         case "Mix":
-          return compositor.draw(view, side(picture.a, now), side(picture.b, now), mix, blend);
+          return compositor.draw(view, side(picture.a, now), side(picture.b, now), faded, blend);
         case "Nothing":
           return compositor.draw(view, compositor.blank, compositor.blank, 0);
       }
+    }
+    // Under reduced motion the Beat only swings: a Pulse or a Ramp would cut Main on the beat.
+    const calmed = (shape: BeatShape): BeatShape => (options.reducedMotion() ? "Swing" : shape);
+    // The input read from the same heard time and sound as the Milks, so a beat lands on Main
+    // in the frame the Milks see it. With no cable in it, nothing is read.
+    function inputAt(now: number) {
+      if (graph.fade === "Nothing") return 0;
+      const heard = read(heardPcm);
+      if (graph.fade === "Beat") return beatSignal(beats, heard, beat.rate, calmed(beat.shape));
+      level = followLevel(level, heardPcm, levelAt === 0 ? 0 : now - levelAt);
+      levelAt = now;
+      return levelSignal(level);
+    }
+    // The fade drawn this frame: the fader, moved by half the depth times the input.
+    function fadeFor(now: number) {
+      signal = inputAt(now);
+      faded = Math.max(0, Math.min(1, mix + (depth * signal) / 2));
     }
     // Main as it stands: its picture, or partway through dissolving into it.
     function paintMain(view: GPUTextureView, now: number) {
@@ -160,6 +196,7 @@ export const openRackProgram = (
           slot.scene.step();
           slot.steps++;
         }
+        fadeFor(now);
         paintMain(contexts.Main.getCurrentTexture().createView(), now);
         for (const screen of screens)
           if (screen !== "Main" && fit(canvases[screen]))
@@ -290,6 +327,18 @@ export const openRackProgram = (
       setBlend: (next: Blend) => {
         blend = next;
       },
+      /** How far the fade input may move the fade from the fader, from 0 to 1. */
+      setDepth: (value: number) => {
+        if (Number.isFinite(value)) depth = Math.max(0, Math.min(1, value));
+      },
+      /** The Beat module's rate and shape. */
+      setBeat: (next: { readonly rate: BeatRate; readonly shape: BeatShape }) => {
+        beat = { rate: next.rate, shape: next.shape };
+      },
+      /** The beat the Beat follows: deck A's, as DJ mode keeps it. */
+      setBeats: (next: BeatSource) => {
+        beats = next;
+      },
       loadPreset,
       failure: gpu.failure,
       stats: () => ({
@@ -300,6 +349,8 @@ export const openRackProgram = (
         awake: [...graph.awake],
         steps: { A: slots.A.steps, B: slots.B.steps, C: slots.C.steps },
         fading: fade !== undefined,
+        // What moves the Mix's fade, what it reads now, and the fade it gave Main.
+        fade: { source: graph.fade, signal, amount: faded },
         longest,
         repeated,
         samples,

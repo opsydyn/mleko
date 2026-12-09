@@ -14,12 +14,22 @@ declare global {
       patch(cables: ReadonlyArray<Cable>): void;
       mix(value: number): void;
       blend(mode: "Fade" | "Add" | "Screen" | "Multiply" | "Difference"): void;
+      depth(value: number): void;
+      beat(rate: "Beat" | "2 beats" | "Bar" | "2 bars", shape: "Swing" | "Pulse" | "Ramp"): void;
+      beats(source: {
+        spans: ReadonlyArray<{ from: number; bpm: number; beat: number }>;
+        count: number;
+        downbeat: number | null;
+      }): void;
+      hear(seconds: number, running?: boolean): void;
+      level(value: number): void;
       load(milk: Milk, text: string): Promise<boolean>;
       stats(): {
         frames: number;
         awake: ReadonlyArray<Milk>;
         steps: Record<Milk, number>;
         fading: boolean;
+        fade: { source: "Nothing" | "Beat" | "Track"; signal: number; amount: number };
       };
     };
   }
@@ -199,5 +209,132 @@ test("lays B onto A in each blend mode, as the same sum on the CPU does", async 
     }
   // The monitors show one Milk each, whatever the Mix's blend.
   expect(await centre(screen(page, "Monitor 1"))).toEqual([153, 77, 26]);
+  expect(errors).toEqual([]);
+});
+
+// Two beats a second, one on the hour: a beat at 0, 0.5, 1 … seconds of the track.
+const twoBeats = { spans: [{ from: 0, bpm: 120, beat: 0 }], count: 1, downbeat: null };
+const fadeIn = { from: "beat-out", to: "mix-fade-in" };
+const purple = [188, 0, 188];
+
+test("the Beat into the Mix's fade swings Main between A and B on the beat", async ({ page }) => {
+  const errors = await open(page);
+  await page.evaluate((source) => {
+    window.widmoRack.mix(0.5);
+    window.widmoRack.beats(source);
+    window.widmoRack.beat("Beat", "Pulse");
+  }, twoBeats);
+  await patch(page, [fadeIn]);
+  // On the beat, Pulse is up: the fader's centre plus half of it, all B.
+  await page.evaluate(() => window.widmoRack.hear(10));
+  await expect.poll(() => centre(screen(page, "Main"))).toEqual(blue);
+  // In the second half of the beat it is down: all A.
+  await page.evaluate(() => window.widmoRack.hear(10.3));
+  await expect.poll(() => centre(screen(page, "Main"))).toEqual(red);
+  // Swing a quarter of the way through a beat is at its middle: the fader alone.
+  await page.evaluate(() => {
+    window.widmoRack.beat("Beat", "Swing");
+    window.widmoRack.hear(10.125);
+  });
+  await expect.poll(() => centre(screen(page, "Main"))).toEqual(purple);
+  // Half the depth moves the fade half as far: from the centre to three quarters.
+  await page.evaluate(() => {
+    window.widmoRack.beat("Beat", "Pulse");
+    window.widmoRack.depth(0.5);
+    window.widmoRack.hear(10);
+  });
+  await expect
+    .poll(async () => (await stats(page)).fade)
+    .toEqual({
+      source: "Beat",
+      signal: 1,
+      amount: 0.75,
+    });
+  // Running, it swings both ways within a second, as the beat goes by.
+  await page.evaluate(() => {
+    window.widmoRack.depth(1);
+    window.widmoRack.hear(20, true);
+  });
+  const seen = new Set<number>();
+  await expect
+    .poll(async () => {
+      seen.add((await stats(page)).fade.amount);
+      return seen.has(0) && seen.has(1);
+    })
+    .toBe(true);
+  // Monitors show their Milks, whatever the fade.
+  expect(await centre(screen(page, "Monitor 1"))).toEqual(red);
+  expect(errors).toEqual([]);
+});
+
+test("with no cable in the fade, the fader alone decides Main, whatever the beat", async ({
+  page,
+}) => {
+  const errors = await open(page);
+  await page.evaluate((source) => {
+    window.widmoRack.beats(source);
+    window.widmoRack.beat("Beat", "Pulse");
+    window.widmoRack.mix(0);
+    window.widmoRack.hear(10);
+  }, twoBeats);
+  await expect.poll(() => centre(screen(page, "Main"))).toEqual(red);
+  expect((await stats(page)).fade).toEqual({ source: "Nothing", signal: 0, amount: 0 });
+  // Taken out again, the fade goes back to the fader.
+  await patch(page, [fadeIn]);
+  await expect.poll(() => centre(screen(page, "Main"))).toEqual(purple);
+  await patch(page, []);
+  await expect.poll(() => centre(screen(page, "Main"))).toEqual(red);
+  expect(errors).toEqual([]);
+});
+
+test("a beat-less track leaves the fade at the fader", async ({ page }) => {
+  const errors = await open(page);
+  await page.evaluate(() => {
+    window.widmoRack.beats({ spans: [], count: 1, downbeat: null });
+    window.widmoRack.beat("Beat", "Pulse");
+    window.widmoRack.mix(0.5);
+    window.widmoRack.hear(10);
+  });
+  await patch(page, [fadeIn]);
+  await expect
+    .poll(async () => (await stats(page)).fade)
+    .toEqual({
+      source: "Beat",
+      signal: 0,
+      amount: 0.5,
+    });
+  await expect.poll(() => centre(screen(page, "Main"))).toEqual(purple);
+  expect(errors).toEqual([]);
+});
+
+test("under reduced motion the Beat only swings, so Main never cuts on the beat", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const errors = await open(page);
+  await page.evaluate((source) => {
+    window.widmoRack.mix(0.5);
+    window.widmoRack.beats(source);
+    window.widmoRack.beat("Beat", "Pulse");
+    // A quarter into the beat: Pulse would be all B; a Swing is at the fader.
+    window.widmoRack.hear(10.125);
+  }, twoBeats);
+  await patch(page, [fadeIn]);
+  await expect.poll(() => centre(screen(page, "Main"))).toEqual(purple);
+  expect(errors).toEqual([]);
+});
+
+test("the Track's audio into the fade brings B in as the track gets louder", async ({ page }) => {
+  const errors = await open(page);
+  await page.evaluate(() => {
+    window.widmoRack.mix(0.5);
+    window.widmoRack.level(1);
+  });
+  await patch(page, [{ from: "track-out", to: "mix-fade-in" }]);
+  await expect.poll(() => centre(screen(page, "Main"))).toEqual(blue);
+  expect((await stats(page)).fade.source).toBe("Track");
+  // Silent, the level sinks as the meter's does, and A comes back.
+  await page.evaluate(() => window.widmoRack.level(0));
+  await expect.poll(() => centre(screen(page, "Main"))).toEqual(red);
   expect(errors).toEqual([]);
 });

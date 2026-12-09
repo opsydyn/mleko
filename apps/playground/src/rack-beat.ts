@@ -11,7 +11,7 @@ export const beatRates = ["Beat", "2 beats", "Bar", "2 bars"] as const;
 export type BeatRate = (typeof beatRates)[number];
 /** Swing is a sine, Pulse is on for the first half, Ramp rises and drops back on the next. */
 export const beatShapes = ["Swing", "Pulse", "Ramp"] as const;
-type BeatShape = (typeof beatShapes)[number];
+export type BeatShape = (typeof beatShapes)[number];
 
 const beatsIn: Readonly<Record<BeatRate, number>> = {
   Beat: 1,
