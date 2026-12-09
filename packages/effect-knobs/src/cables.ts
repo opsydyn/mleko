@@ -70,6 +70,17 @@ const restingPlug = (lead: End, size: number, room: { readonly height: number })
   };
 };
 
+/**
+ * How low a cable may hang: far enough above the rack's foot that the cable, its sheen and
+ * the shadow it casts all lie on the rail.
+ * A rack not yet measured has no floor.
+ */
+const floorOf = (room: { readonly height: number }, size: number) =>
+  Bool.match(room.height === 0, {
+    onTrue: () => Infinity,
+    onFalse: () => room.height - 3 * cableWidth(size),
+  });
+
 /** Where a cable leaves its plug and starts to hang: straight below the port's centre. */
 export const leadOf = (end: End, size: number): End => ({ x: end.x, y: end.y + size * boot });
 
@@ -366,11 +377,13 @@ export function cableLayer(
     const made = drawn.get(line.key) ?? drawing(line);
     const a = line.startLead;
     const b = line.finishLead;
+    // A long cable lies along the rack's foot rather than hang out over the page below.
+    const floor = floorOf(room, line.size);
     const { shape, moved } = Bool.match(reduced, {
-      onTrue: () => ({ shape: ropeSag(a, b), moved: 0 }),
+      onTrue: () => ({ shape: ropeSag(a, b, undefined, floor), moved: 0 }),
       onFalse: () => {
-        const rope = (made.rope ??= makeRope(a, b));
-        return { moved: ropeStep(rope, a, b, deltaMs), shape: rope.now };
+        const rope = (made.rope ??= makeRope(a, b, undefined, floor));
+        return { moved: ropeStep(rope, a, b, deltaMs, floor), shape: rope.now };
       },
     });
     // From the port's centre, down the boot, along the rope and up into the far plug.

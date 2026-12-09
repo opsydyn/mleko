@@ -142,6 +142,44 @@ is shot at whichever point of the beat it had reached.
   against every other at 600, 760, 900 and 1440 wide, with and without forced colours:
   nothing touches.
 
+### Phase 3: Line in, a Milk out, and Disco
+
+Milk C taken out, a Line in put in its place and patched into Milk A by keyboard,
+listening to a tone in place of an audio interface; then Disco on Main, at the same size.
+
+|                | Desktop, 1440 wide                                       | Narrow, 600 wide                                       | Disco, desktop                                                       | Disco, narrow                                                      |
+| -------------- | -------------------------------------------------------- | ------------------------------------------------------ | -------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Standard       | [standard-desktop](screens/phase-3/standard-desktop.jpg) | [standard-narrow](screens/phase-3/standard-narrow.jpg) | [disco-standard-desktop](screens/phase-3/disco-standard-desktop.jpg) | [disco-standard-narrow](screens/phase-3/disco-standard-narrow.jpg) |
+| Mleko          | [mleko-desktop](screens/phase-3/mleko-desktop.jpg)       | [mleko-narrow](screens/phase-3/mleko-narrow.jpg)       | [disco-mleko-desktop](screens/phase-3/disco-mleko-desktop.jpg)       | [disco-mleko-narrow](screens/phase-3/disco-mleko-narrow.jpg)       |
+| Forced colours | [forced-desktop](screens/phase-3/forced-desktop.jpg)     | [forced-narrow](screens/phase-3/forced-narrow.jpg)     | [disco-forced-desktop](screens/phase-3/disco-forced-desktop.jpg)     | [disco-forced-narrow](screens/phase-3/disco-forced-narrow.jpg)     |
+
+- **Light.** Asked for light, the rack drew 28 bytes of about six million differently
+  from dark: the meters and the Line in's lamp follow a live tone, so two shots differ a
+  little whatever the scheme. There is still no light scheme.
+- **Seen in the first set, and fixed.** The cable from the Line in to Milk A, between two
+  sockets at the rack's foot and far apart, hung about 200 px below the rack, over the
+  status line at 1440 wide and over the Patch line at 600. The library's rope now has a
+  floor at the rack's foot: a long cable lies along the bottom rail, as one lies on a
+  shelf. Rope tests hold the floor, still and swinging, for any ends; a
+  [browser test](../../apps/playground/browser/rack-view.spec.ts) holds the cable inside
+  the rack at 600 and 1440 wide, with and without forced colours.
+- **Reduced motion.** Disco has no motion of its own; its fader and selector are the
+  library's, which already honour it. Cables under reduced motion take the still shape,
+  which keeps the same floor.
+
+## Phase 3, checked against the design
+
+| Done means                                                                              | Evidence                                                                                                                                                                                                                                    |
+| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A reload brings the rack back as it was left; Reset gives a fresh rack                  | [rack-session.spec](../../apps/playground/browser/rack-session.spec.ts): cables, Blend and a dropped preset come back after a reload, and Reset clears them for good; a module taken out stays out; the kept form's unit and property tests |
+| Storage that refuses, is full or holds nonsense never stops the Rack, and says so       | Session tests of a refusing `setItem`, of a value that is no JSON, and of one partly wrong, each with what the status line says                                                                                                             |
+| Any module but the Track, Mix and Outputs can be removed and added back, cables and all | Unit tests of taking out and putting back, and of refusing a fixed module; a session test by keyboard across a reload; the Modules list's library tests                                                                                     |
+| A Milk can follow the line input, and a refusal says why without breaking the rack      | Session tests of a fake input driving Milk A, shared with the Player's jack and let go of when unpatched, and of a refusal; five unit tests of the shared input                                                                             |
+| Disco shows Main alone at full resolution, and the monitors cost nothing, measured      | Session tests: Main's glass and canvas fill the window; in Disco the monitors draw no frame and Milk C, on a monitor alone, takes no step. Measured as frames drawn, not GPU time                                                           |
+| A fresh rack, never changed, is exactly phase 2's                                       | Phase 1 and 2's tests unchanged and passing                                                                                                                                                                                                 |
+| Forced colours and reduced motion for every new part                                    | The screenshots above; the cable test in forced colours; see Reduced motion above                                                                                                                                                           |
+| `bun run check` passes in full                                                          | Format, lint, types, dead code, every unit test, the GPU suite and the showcase suite passed on 9 December                                                                                                                                  |
+
 ## Phase 2, checked against the design
 
 | Done means                                                              | Evidence                                                                                                                                                                                                      |

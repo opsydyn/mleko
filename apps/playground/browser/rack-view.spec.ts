@@ -216,7 +216,7 @@ for (const [width, forced] of [
   [600, "none"],
   [1440, "active"],
 ] as const)
-  test(`keeps legends off the rails and a held cable in the rack, ${width} wide, forced colours ${forced}`, async ({
+  test(`keeps legends off the rails and held and long cables in the rack, ${width} wide, forced colours ${forced}`, async ({
     page,
   }) => {
     await page.emulateMedia({ forcedColors: forced });
@@ -248,6 +248,22 @@ for (const [width, forced] of [
         return cable.y + cable.height <= rack.y + rack.height + 1;
       })
       .toBe(true);
+    // A long cable patched between two sockets at the foot lies along the rail, inside the
+    // rack, rather than hang out over the patch list below it.
+    await page.keyboard.press("Escape");
+    for (const name of ["Remove Milk C", "Add Line in", "Line in out", "Milk A audio in"]) {
+      await page.getByRole("button", { name }).first().focus();
+      await page.keyboard.press("Enter");
+    }
+    const long = page.locator('[data-cable="line-out>milk-a-in"]');
+    await expect(long).toHaveCount(1);
+    await expect
+      .poll(async () => {
+        const rack = (await page.locator("[data-rack]").boundingBox())!;
+        const cable = (await long.boundingBox())!;
+        return cable.y + cable.height - (rack.y + rack.height);
+      })
+      .toBeLessThanOrEqual(1);
     expect(errors).toEqual([]);
   });
 

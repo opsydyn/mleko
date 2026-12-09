@@ -1,10 +1,12 @@
-// node verification/rack-view/screenshots.mjs BUILD OUTPUT-DIRECTORY [beat]
+// node verification/rack-view/screenshots.mjs BUILD OUTPUT-DIRECTORY [beat | phase-3]
 //
 // The Rack view in the running session, with a track loaded on deck A, in each theme and
 // in forced colours, at a desktop width and a narrow one. It also asks for a light colour
 // scheme and reports whether the page changed: the playground has no light scheme.
 // With "beat", as phase 2 is shown: the track is a click each half second, so the Beat
 // finds a tempo, and the Beat is patched into the Mix's fade as a Pulse, with Screen.
+// With "phase-3": Milk C taken out, a Line in put in its place and patched into Milk A,
+// hearing a tone in place of an audio interface; then Disco, in the same look and size.
 import { chromium } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { createReadStream, existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
@@ -16,6 +18,7 @@ import { PNG } from "pngjs";
 
 const [build, output, mode] = process.argv.slice(2);
 const beat = mode === "beat";
+const phase3 = mode === "phase-3";
 if (!build || !output)
   throw Error("Expected the playground build directory and an output directory");
 const root = resolve(build);
@@ -59,6 +62,17 @@ try {
   const open = async (size, look, scheme = "dark") => {
     const page = await browser.newPage({ viewport: size, deviceScaleFactor: 1 });
     await page.emulateMedia({ forcedColors: look.forced, colorScheme: scheme });
+    if (phase3)
+      await page.addInitScript(() => {
+        navigator.mediaDevices.getUserMedia = async () => {
+          const context = new AudioContext();
+          const tone = context.createOscillator();
+          const out = context.createMediaStreamDestination();
+          tone.connect(out);
+          tone.start();
+          return out.stream;
+        };
+      });
     await page.goto(`http://127.0.0.1:${server.address().port}/`);
     await page.locator("#status").filter({ hasText: "Ready" }).waitFor();
     if (look.skin === "Mleko") await page.locator("#skin-toggle").click();
@@ -79,6 +93,17 @@ try {
       await page.getByRole("button", { name: "Mix fade in" }).focus();
       await page.keyboard.press("Enter");
     }
+    if (phase3) {
+      const press = async (name) => {
+        await page.getByRole("button", { name, exact: true }).focus();
+        await page.keyboard.press("Enter");
+      };
+      await press("Remove Milk C");
+      await press("Add Line in");
+      await press("Line in out");
+      await press("Milk A audio in, taking Track out by default");
+      await page.locator("#status").filter({ hasText: "Line in · listening" }).waitFor();
+    }
     // A cable held over the rack, so the held cable and its lit sockets show too.
     await page.locator('[data-port="milk-b-out"]').focus();
     await page.keyboard.press("Enter");
@@ -91,6 +116,15 @@ try {
       const file = resolve(output, `${look.name}-${width}.jpg`);
       await page.screenshot({ path: file, fullPage: true, type: "jpeg", quality: 82 });
       console.log(file);
+      if (phase3) {
+        await page.keyboard.press("Escape");
+        await page.locator("[data-disco-enter] button").click();
+        await page.locator('[data-screen="Main"][data-disco="Shown"]').waitFor();
+        await page.waitForTimeout(800);
+        const disco = resolve(output, `disco-${look.name}-${width}.jpg`);
+        await page.screenshot({ path: disco, type: "jpeg", quality: 82 });
+        console.log(disco);
+      }
       await page.close();
     }
   // Light against dark, the rack only: its pictures move, so the screens are left out. With

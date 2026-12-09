@@ -50,13 +50,20 @@ const bend = 0.9;
 // this share of its depth, so it hangs as a loop.
 const bow = 0.5;
 
+// Nothing below the floor: a cable longer than the drop beneath it lies along the floor,
+// as one lies on a shelf. The floor is never above either end.
+const floorFor = (from: End, to: End, floor: number) => Math.max(floor, from.y, to.y);
+const onFloor = (shape: Float64Array, floor: number) => {
+  for (let y = 3; y < shape.length - 2; y += 2) if (shape[y]! > floor) shape[y] = floor;
+};
+
 const cut = (from: End, to: End) => Math.hypot(to.x - from.x, to.y - from.y) * (1 + slack) + droop;
 
 /**
  * The shape a cable hangs in when it is still: a parabola under the straight line between
- * its ends, as deep as its cut length needs.
+ * its ends, as deep as its cut length needs, and no lower than the floor.
  */
-export function ropeSag(from: End, to: End, count = points): Float64Array {
+export function ropeSag(from: End, to: End, count = points, floor = Infinity): Float64Array {
   const span = Math.hypot(to.x - from.x, to.y - from.y);
   const length = cut(from, to);
   // A parabola of span d and depth s is about d + 8s²/3d long. A cable with its ends
@@ -74,6 +81,7 @@ export function ropeSag(from: End, to: End, count = points): Float64Array {
       from.x + (to.x - from.x) * t + depth * bow * upright * 4 * t * (1 - t) * (0.5 + t);
     shape[i * 2 + 1] = from.y + (to.y - from.y) * t + depth * 4 * t * (1 - t);
   }
+  onFloor(shape, floorFor(from, to, floor));
   pin(shape, from, to);
   return shape;
 }
@@ -82,9 +90,9 @@ export function ropeSag(from: End, to: End, count = points): Float64Array {
  * A cable between two ports, already hanging still. It starts from the sag and is let
  * settle before it is ever drawn, so loading a patch does not set its cables swinging.
  */
-export function makeRope(from: End, to: End, count = points): Rope {
+export function makeRope(from: End, to: End, count = points, floor = Infinity): Rope {
   const size = Math.max(3, Math.floor(count));
-  const now = ropeSag(from, to, size);
+  const now = ropeSag(from, to, size, floor);
   const rope = {
     count: size,
     now,
@@ -96,7 +104,7 @@ export function makeRope(from: End, to: End, count = points): Rope {
   };
   // Settling with no speed carried from step to step: each point only slides downhill,
   // so it comes to rest in tens of steps rather than swinging for hundreds.
-  for (let step = 0; step < 400 && ropeStep(rope, from, to, longestFrameMs) > 0.005; step++)
+  for (let step = 0; step < 400 && ropeStep(rope, from, to, longestFrameMs, floor) > 0.005; step++)
     rope.before.set(rope.now);
   rope.before.set(rope.now);
   return rope;
@@ -111,11 +119,18 @@ const pin = (shape: Float64Array, from: End, to: End) => {
 };
 
 /**
- * Moves the rope on by one frame with its ends on their ports, and says how far its
- * furthest point moved, in pixels. The overlay stops asking for frames once that is tiny.
+ * Moves the rope on by one frame with its ends on their ports, none of it below the floor,
+ * and says how far its furthest point moved, in pixels. The overlay stops asking for frames once that is tiny.
  */
-export function ropeStep(rope: Rope, from: End, to: End, deltaMs: number): number {
+export function ropeStep(
+  rope: Rope,
+  from: End,
+  to: End,
+  deltaMs: number,
+  floor = Infinity,
+): number {
   const { count, now, before, start, velocity } = rope;
+  const ground = floorFor(from, to, floor);
   const sticks = count - 1;
   rope.rest = cut(from, to) / sticks;
   start.set(now);
@@ -157,6 +172,7 @@ export function ropeStep(rope: Rope, from: End, to: End, deltaMs: number): numbe
         now[b] = now[b]! - dx * share * freeB;
         now[b + 1] = now[b + 1]! - dy * share * freeB;
       }
+      onFloor(now, ground);
     }
   }
   rope.carry = remaining;

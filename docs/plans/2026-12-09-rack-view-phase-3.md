@@ -183,6 +183,11 @@ Each step ends with its checks passing and a commit, as in phase 2.
 The list below, with screenshots of a rack with Line in added and a Milk removed, and of
 Disco, in every look and at both widths, added to `verification/rack-view/RESULTS.md`.
 
+- Done, 2026-12-09. Twelve screenshots, in `verification/rack-view/screens/phase-3/`,
+  and the list, in RESULTS.md. The first set showed a long cable between two sockets at
+  the rack's foot hanging out over the page; the library's rope gained a floor, and a
+  browser test holds it.
+
 ## Done means
 
 - A reload brings back the rack as it was left: modules, order, cables, knobs, selectors

@@ -181,6 +181,51 @@ describe("a still cable, for reduced motion and a page's first frame", () => {
   });
 });
 
+describe("a cable over a floor, as at the rack's foot", () => {
+  const lowest = (points: Float64Array) =>
+    Math.max(...Array.from({ length: points.length / 2 }, (_, i) => point(points, i).y));
+
+  it("lies along the floor where it would hang below it, still or swinging", () => {
+    // Two sockets near the foot, far apart: free, the cable would hang about 200 px down.
+    const from = { x: 80, y: 560 };
+    const to = { x: 880, y: 560 };
+    expect(lowest(ropeSag(from, to))).toBeGreaterThan(700);
+    expect(lowest(ropeSag(from, to, undefined, 600))).toBe(600);
+    const rope = makeRope(from, to, undefined, 600);
+    expect(lowest(rope.now)).toBeLessThanOrEqual(600);
+    // Moved from end to end, it swings, and still never goes through the floor.
+    for (let step = 0; step < 120; step++) {
+      ropeStep(rope, from, { x: 880 - step * 4, y: 560 }, frame, 600);
+      expect(lowest(rope.now)).toBeLessThanOrEqual(600);
+    }
+  });
+
+  it("keeps any cable at or above a floor below its ends, and pins its ends", () => {
+    fc.assert(
+      fc.property(port, port, fc.double({ min: 0, max: 400, noNaN: true }), (from, to, gap) => {
+        const floor = Math.max(from.y, to.y) + gap;
+        const rope = makeRope(from, to, undefined, floor);
+        for (let step = 0; step < 20; step++) ropeStep(rope, from, to, frame, floor);
+        expect(lowest(rope.now)).toBeLessThanOrEqual(floor + 1e-9);
+        expect(point(rope.now, 0)).toEqual(from);
+        expect(last(rope.now)).toEqual(to);
+      }),
+      { numRuns: 60 },
+    );
+  });
+
+  it("never lifts an end: a floor above an end is taken as at that end", () => {
+    const points = ropeSag({ x: 0, y: 300 }, { x: 400, y: 100 }, undefined, 50);
+    expect(point(points, 0)).toEqual({ x: 0, y: 300 });
+    expect(lowest(points)).toBe(300);
+    // Every point hangs under the straight line between the ends, none pulled up to the floor.
+    for (let i = 1; i < points.length / 2 - 1; i++) {
+      const t = i / (points.length / 2 - 1);
+      expect(point(points, i).y).toBeGreaterThanOrEqual(300 - 200 * t - 1e-9);
+    }
+  });
+});
+
 describe("a cable's drawn path", () => {
   it("starts on the first port and ends on the second", () => {
     fc.assert(
