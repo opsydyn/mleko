@@ -75,6 +75,19 @@ it.effect("keeps the grip's dots in the text colour when colours are forced", ()
   }),
 );
 
+it.effect("lines each rail's outer edge in the text colour when colours are forced", () =>
+  Effect.gen(function* () {
+    const s = yield* HtmlScene.make(Parts, {});
+    const style = (edge: string) => styleOf(s.all(Locator.attr("data-rail", edge))[0]);
+    // The browser drops the metal's gradient, so a line is what is left of the rail.
+    expect(get(style("Top"), "borderTop", forced)).toBe("1px solid CanvasText");
+    expect(get(style("Bottom"), "borderBottom", forced)).toBe("1px solid CanvasText");
+    // Inside the rail's own height, so the rack is the same size either way.
+    expect(get(style("Top"), "boxSizing")).toBe("border-box");
+    expect(get(style("Top"), "borderTop")).toBeUndefined();
+  }),
+);
+
 it.effect("builds each row from a rail above, its panels, a blank, and a rail below", () =>
   Effect.gen(function* () {
     const s = yield* HtmlScene.make(Case, {});
