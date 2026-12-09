@@ -10,10 +10,14 @@ import * as skin from "./skin.ts";
 // A knob that clicks between named positions, with those names printed round it.
 // Pixels of vertical drag from one position to the next.
 const gearing = 28;
-// The positions fan out from the top: 30 degrees apart, and never more than 270 in all.
-const stepAngle = (count: number) => Math.min(30, 270 / Math.max(1, count - 1));
-const angleOf = (position: number, count: number) =>
-  (position - (count - 1) / 2) * stepAngle(count);
+// The positions fan out from the top: 30 degrees apart unless the caller spreads them
+// further for longer names, and never more than 270 in all.
+const stepAngle = (count: number, spread: number) => Math.min(spread, 270 / Math.max(1, count - 1));
+const angleOf = (position: number, count: number, spread: number) =>
+  (position - (count - 1) / 2) * stepAngle(count, spread);
+/** Where each of `count` positions is printed, in degrees from the top. */
+export const selectorAngles = (count: number, spread = 30) =>
+  Array.from({ length: count }, (_, at) => angleOf(at, count, spread));
 
 const angle = Var.number("selector-angle");
 const mark = Var.number("selector-mark");
@@ -129,7 +133,11 @@ const styles = {
 
 export const Selector = Html.component({
   name: "Selector",
-  props: Schema.Struct(choice.choiceFields),
+  props: Schema.Struct({
+    ...choice.choiceFields,
+    /** Degrees between positions, 30 if not given: more leaves room for longer names. */
+    spread: Schema.optionalKey(Schema.Number),
+  }),
   message: choice.Message,
   events: choice.ChoiceEvent,
   model: choice.Model,
@@ -145,15 +153,18 @@ export const Selector = Html.component({
   view: (h, model) => {
     const { options } = h.props;
     const index = choice.indexOf(h.props);
+    const spread = h.props.spread ?? 30;
     return choice
       .chooser(h, h.props, model, "Vertical", false)
-      .pipe(css(styles.root, Var.bind(angle, round(angleOf(model.position, options.length)))))
+      .pipe(
+        css(styles.root, Var.bind(angle, round(angleOf(model.position, options.length, spread)))),
+      )
       .children(
         options.map((option, at) =>
           h.div
             .key(option)
             .attr("aria-hidden", "true")
-            .pipe(css(styles.spoke, Var.bind(mark, round(angleOf(at, options.length)))))
+            .pipe(css(styles.spoke, Var.bind(mark, round(angleOf(at, options.length, spread)))))
             .children(
               h.span.pipe(css(styles.tick)),
               h.span

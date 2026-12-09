@@ -4,7 +4,7 @@ import { expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 
 import { ChoiceEvent, init, Message, step, type ChoiceProps } from "./choice.ts";
-import { Selector } from "./selector.ts";
+import { Selector, selectorAngles } from "./selector.ts";
 import { Toggle } from "./toggle.ts";
 
 const voices = ["BD", "SD", "LT", "MT"];
@@ -144,3 +144,11 @@ it.effect("throws a toggle to its next position on a tap, and follows a drag", (
       .fire(lever, "pointerup", pointer(60, 0));
   }),
 );
+
+it("prints a selector's positions 30 degrees apart, or as far as asked, never past 270", () => {
+  expect(selectorAngles(4)).toEqual([-45, -15, 15, 45]);
+  // Longer names, such as "2 beats" beside "Bar", ask for more room.
+  expect(selectorAngles(4, 45)).toEqual([-67.5, -22.5, 22.5, 67.5]);
+  expect(selectorAngles(12, 45).at(-1)! - selectorAngles(12, 45)[0]!).toBe(270);
+  expect(selectorAngles(1, 45)).toEqual([0]);
+});

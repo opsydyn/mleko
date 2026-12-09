@@ -147,6 +147,13 @@ The Beat module and the Mix's new controls in `rack-view.ts`, from library parts
   - the keyboard path reaches the new sockets and controls;
   - the legend and held-cable layout test also covers the Beat module, at both widths
     and in forced colours.
+- Done, 2026-12-09. The Beat fills the second row beside the Milks: a lamp, Rate and
+  Shape selectors, and its socket, whose lamp shows its output. The Mix is two units
+  wider, and the Outputs two narrower, for the fade socket; its blend selector sits above
+  its depth knob. The library's `Selector` gained an optional `spread`, the angle between
+  positions, so "2 beats" and "Bar" do not touch. Unit tests cover the new messages and
+  the refusal; a browser test turns every new control and patches the Beat from the
+  keyboard. Until step 6 the session's Beat shows "No beat".
 
 ### 6. Into the session
 

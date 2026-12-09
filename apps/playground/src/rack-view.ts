@@ -9,6 +9,7 @@ import {
   Cables,
   type CablesEvent,
   Fader,
+  Knob,
   Lamp,
   Legend,
   Meter,
@@ -25,6 +26,7 @@ import {
   PushButton,
   Rack,
   rackUnit,
+  Selector,
   signalColours,
   Sleeve,
   SleeveStatus,
@@ -51,6 +53,8 @@ import {
   type Milk,
   type Screen,
 } from "./rack-graph";
+import { beatRates, beatShapes } from "./rack-beat";
+import { blends } from "@widmo/webgpu";
 
 // The Rack view: three screens over a rack of modules, a Track, three Milks, a Mix and the
 // Outputs, patched with cables. It keeps the patch and the layout; the session owns the
@@ -100,20 +104,30 @@ const specs: ReadonlyArray<ModuleSpec> = [
     id: "mix",
     label: "Mix",
     subtitle: "A to B",
-    width: 10,
+    width: 12,
     colourway: "Silver",
     code: "MIX",
     jacks: [
       { port: "mix-a-in", legend: "A" },
       { port: "mix-b-in", legend: "B" },
+      { port: "mix-fade-in", legend: "Fade" },
       { port: "mix-out", legend: "Out" },
     ],
+  },
+  {
+    id: "beat",
+    label: "Beat",
+    subtitle: "The track's tempo",
+    width: 14,
+    colourway: "Graphite",
+    code: "BT",
+    jacks: [{ port: "beat-out", legend: "Out" }],
   },
   {
     id: "outputs",
     label: "Outputs",
     subtitle: "To the screens",
-    width: 12,
+    width: 10,
     colourway: "Teal",
     code: "OUT",
     jacks: [
@@ -128,7 +142,7 @@ const specs: ReadonlyArray<ModuleSpec> = [
 const rackRoom = 38;
 const startRows: ReadonlyArray<ReadonlyArray<RackModule>> = [
   ["track", "mix", "outputs"],
-  ["milk-a", "milk-b", "milk-c"],
+  ["milk-a", "milk-b", "milk-c", "beat"],
 ].map((row) =>
   row.map((id) => {
     const spec = specs.find((each) => each.id === id)!;
@@ -159,6 +173,11 @@ const Model = Schema.Struct({
   holding: Schema.NullOr(Schema.String),
   said: Schema.String,
   mix: Schema.Number,
+  blend: Schema.Literals(blends),
+  /** How far the Mix's fade input may move the fade from the fader, from 0 to 1. */
+  depth: Schema.Number,
+  rate: Schema.Literals(beatRates),
+  shape: Schema.Literals(beatShapes),
   // Where a dragged file is: over the rack, over one module by its id, or nowhere.
   fileOver: Schema.NullOr(Schema.String),
   // Bumped when the modules move, so the cables measure their ports again.
@@ -175,6 +194,10 @@ export const RackMessage = UiSchema.TaggedEnum({
   Moved: { id: Schema.String, row: Schema.Number, index: Schema.Number },
   Unpatched: { from: Schema.String, to: Schema.String },
   Mixed: { value: Schema.Number },
+  Blended: { value: Schema.String },
+  Deepened: { value: Schema.Number },
+  Rated: { value: Schema.String },
+  Shaped: { value: Schema.String },
   FileEntered: { target: Schema.String },
   FileLeft: { target: Schema.String },
   FileDropped: { module: Schema.String, files: Files },
@@ -189,6 +212,9 @@ type Message = typeof RackMessage.Type;
 export const RackEvent = UiSchema.TaggedEnum({
   Patch: { cables: Schema.Array(CableSchema) },
   Mix: { value: Schema.Number },
+  Blend: { mode: Schema.Literals(blends) },
+  Depth: { value: Schema.Number },
+  Beat: { rate: Schema.Literals(beatRates), shape: Schema.Literals(beatShapes) },
   Transport: { action: Schema.Literals(transportActions) },
   Seek: { position: Schema.Number },
   Track: { files: Files },
@@ -213,6 +239,12 @@ const Props = Schema.Struct({
   presets: Schema.Struct({ A: SlotStatus, B: SlotStatus, C: SlotStatus }),
   /** Whether the pictures are running, so a Milk's lamp can say it is. */
   running: Schema.Boolean,
+  /** Whether a beat was found in the track, for the Beat to follow. */
+  beatFound: Schema.Boolean,
+  /** Whether the heard time is in the first quarter of a beat: the Beat's lamp. */
+  onBeat: Schema.Boolean,
+  /** The Beat's output, from -1 to 1, for its socket's lamp. */
+  beatLevel: Schema.Number,
 });
 export type RackProps = typeof Props.Type;
 
@@ -230,6 +262,9 @@ export const emptyRackProps: RackProps = {
   right: 0,
   presets: { A: SlotStatus.Empty(), B: SlotStatus.Empty(), C: SlotStatus.Empty() },
   running: false,
+  beatFound: false,
+  onBeat: false,
+  beatLevel: 0,
 };
 
 export const firstRack: RackModel = {
@@ -239,6 +274,10 @@ export const firstRack: RackModel = {
   said: "",
   // The Mix opens at its centre, so a fresh Main shows two pictures mixed.
   mix: 0.5,
+  blend: "Fade",
+  depth: 1,
+  rate: "Beat",
+  shape: "Swing",
   fileOver: null,
   layout: 0,
 };
@@ -324,6 +363,13 @@ export const rackUpdate = (model: RackModel, message: Message): Update => {
       model: { ...model, mix: value },
       events: [RackEvent.Mix({ value })],
     }),
+    Blended: ({ value }) => blendChosen(model, value),
+    Deepened: ({ value }) => ({
+      model: { ...model, depth: value },
+      events: [RackEvent.Depth({ value })],
+    }),
+    Rated: ({ value }) => rateChosen(model, value),
+    Shaped: ({ value }) => shapeChosen(model, value),
     FileEntered: ({ target }) => only({ ...model, fileOver: target }),
     // A leave from somewhere the file has already left changes nothing.
     FileLeft: ({ target }) =>
@@ -341,6 +387,30 @@ export const rackUpdate = (model: RackModel, message: Message): Update => {
     PresetChosen: ({ milk, files }) => dropped(model, milkId(milk), files),
   });
 };
+
+// The Beat's rate and shape go to the session together, as the program takes them.
+const beaten = (model: RackModel): Update => ({
+  model,
+  events: [RackEvent.Beat({ rate: model.rate, shape: model.shape })],
+});
+// A selector only offers its own options; anything else changes nothing.
+const among = <A extends string>(options: ReadonlyArray<A>, value: string) =>
+  Option.fromUndefinedOr(options.find((option) => option === value));
+const blendChosen = (model: RackModel, value: string): Update =>
+  Option.match(among(blends, value), {
+    onNone: () => ({ model, events: [] }),
+    onSome: (mode) => ({ model: { ...model, blend: mode }, events: [RackEvent.Blend({ mode })] }),
+  });
+const rateChosen = (model: RackModel, value: string): Update =>
+  Option.match(among(beatRates, value), {
+    onNone: () => ({ model, events: [] }),
+    onSome: (rate) => beaten({ ...model, rate }),
+  });
+const shapeChosen = (model: RackModel, value: string): Update =>
+  Option.match(among(beatShapes, value), {
+    onNone: () => ({ model, events: [] }),
+    onSome: (shape) => beaten({ ...model, shape }),
+  });
 
 // A file let go over a module goes to it if it is the kind it takes; any other is refused
 // there, in words, and nothing is loaded.
@@ -438,6 +508,9 @@ const sleeveBox = Style.make({ width: unit(3.6) });
 const keyBox = Style.make({ width: unit(3) });
 const slotBox = Style.make({ width: "100%" });
 const lampBox = Style.make({ width: unit(0.8) });
+const selectorBox = Style.make({ width: unit(4.6) });
+const knobBox = Style.make({ width: unit(2.4) });
+const stacked = Style.make({ display: "grid", justifyItems: "center", gap: unit(0.5) });
 // Each meter is given its height, so its lamps fill it; in forced colours, where each lamp
 // gains an edge, the meter stays the same size and moves nothing below it.
 const meters = Style.make({
@@ -545,6 +618,13 @@ const normalMark = (h: View, model: RackModel, from: string, to: string) => {
     );
 };
 
+// The Beat's socket shows what it puts out, as a control socket's lamp does.
+const levelOf = (port: string, props: RackProps) =>
+  Bool.match(port === "beat-out", {
+    onTrue: () => ({ level: props.beatLevel }),
+    onFalse: () => ({}),
+  });
+
 const joinedTo = (id: string, cables: RackModel["cables"]) =>
   cables.flatMap((cable) =>
     [
@@ -566,7 +646,7 @@ const heldProps = (model: RackModel) =>
     },
   );
 
-const jackOf = (h: View, model: RackModel, jack: Jack) => {
+const jackOf = (h: View, model: RackModel, props: RackProps, jack: Jack) => {
   const port = portNamed(jack.port)!;
   const kind = port.kind ?? "Audio";
   const normal = normalInto(jack.port, model.cables);
@@ -588,6 +668,7 @@ const jackOf = (h: View, model: RackModel, jack: Jack) => {
             joined: joinedTo(jack.port, model.cables),
             plugs: [...plugs, ...[signalColours[kind]].filter(() => model.holding === jack.port)],
             ...(normal ? { normal: labelOf(normal.from) } : {}),
+            ...levelOf(jack.port, props),
             ...heldProps(model),
           },
           onEmit: (event) => RackMessage.Plugged({ port: jack.port, move: event._tag }),
@@ -742,6 +823,95 @@ const mixFace = (h: View, model: RackModel) => [
       }),
       Legend(h, "A · B", { size: "Small" }),
     ),
+  // The blend above the depth, so the blend's longest name has the width of the panel.
+  h.div
+    .key("ways")
+    .pipe(css(stacked))
+    .children(
+      h.div
+        .key("blend")
+        .pipe(css(control))
+        .children(
+          h.div.pipe(css(selectorBox)).children(
+            Selector(h, {
+              key: "blend",
+              props: { label: "Blend", options: blends, value: model.blend },
+              onEmit: ({ value }) => RackMessage.Blended({ value }),
+            }),
+          ),
+          Legend(h, "Blend", { size: "Small" }),
+        ),
+      h.div
+        .key("depth")
+        .pipe(css(control))
+        .children(
+          h.div.pipe(css(knobBox)).children(
+            Knob(h, {
+              key: "depth",
+              props: {
+                label: "Fade depth",
+                valueText: `${Math.round(model.depth * 100)}%`,
+                value: model.depth,
+                min: 0,
+                max: 1,
+                rest: 0,
+                taper: "Linear",
+              },
+              onEmit: ({ value }) => RackMessage.Deepened({ value }),
+            }),
+          ),
+          Legend(h, "Depth", { size: "Small" }),
+        ),
+    ),
+];
+
+// The Beat: a lamp on each beat, or why there is none, and how its output swings.
+const beatFace = (h: View, model: RackModel, props: RackProps) => [
+  h.div
+    .key("state")
+    .pipe(css(row))
+    .children(
+      h.span.pipe(css(lampBox)).children(
+        Lamp(h, {
+          kind: "Round",
+          colour: "Amber",
+          level: Number(props.beatFound && props.onBeat),
+          label: props.beatFound ? "On the beat" : "No beat",
+        }),
+      ),
+      Legend(h, props.beatFound ? "Tempo" : "No beat", { size: "Small" }),
+    ),
+  h.div
+    .key("ways")
+    .pipe(css(row))
+    .children(
+      h.div
+        .key("rate")
+        .pipe(css(control))
+        .children(
+          h.div.pipe(css(selectorBox)).children(
+            Selector(h, {
+              key: "rate",
+              props: { label: "Rate", options: beatRates, value: model.rate, spread: 48 },
+              onEmit: ({ value }) => RackMessage.Rated({ value }),
+            }),
+          ),
+          Legend(h, "Rate", { size: "Small" }),
+        ),
+      h.div
+        .key("shape")
+        .pipe(css(control))
+        .children(
+          h.div.pipe(css(selectorBox)).children(
+            Selector(h, {
+              key: "shape",
+              props: { label: "Shape", options: beatShapes, value: model.shape, spread: 45 },
+              onEmit: ({ value }) => RackMessage.Shaped({ value }),
+            }),
+          ),
+          Legend(h, "Shape", { size: "Small" }),
+        ),
+    ),
 ];
 
 const faceOf =
@@ -752,6 +922,7 @@ const faceOf =
       Match.when("track", () => trackFace(h, props)),
       Match.when("mix", () => mixFace(h, model)),
       Match.when("outputs", () => []),
+      Match.when("beat", () => beatFace(h, model, props)),
       Match.orElse((id) =>
         Option.match(milkOfModule(id), {
           onNone: () => [],
@@ -788,7 +959,7 @@ const faceOf =
           h.div
             .key("jacks")
             .pipe(css(jacks))
-            .children(spec.jacks.map((jack) => jackOf(h, model, jack))),
+            .children(spec.jacks.map((jack) => jackOf(h, model, props, jack))),
         ),
     );
   };

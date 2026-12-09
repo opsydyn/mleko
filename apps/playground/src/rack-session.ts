@@ -74,6 +74,10 @@ export const mountRack = (api: {
       shown = false,
       cables: ReadonlyArray<{ readonly from: string; readonly to: string }> = [],
       mix = firstRack.mix;
+    // The Mix's blend and fade depth, and the Beat's rate and shape, as the view last set them.
+    let blend = firstRack.blend,
+      depth = firstRack.depth,
+      beat = { rate: firstRack.rate, shape: firstRack.shape };
     // Each Milk's preset: the name it plays and its text, kept to open it again with.
     const playing: Partial<Record<Milk, { readonly name: string; readonly text: string }>> = {};
     // What each Milk's slot shows of its latest load, timed as the DJ's ports are.
@@ -88,6 +92,10 @@ export const mountRack = (api: {
         ...trackProps(api.readings()),
         presets: { A: slotOf("A"), B: slotOf("B"), C: slotOf("C") },
         running: shown && program !== undefined,
+        // The Beat follows deck A's beat from step 6; until then it has none.
+        beatFound: false,
+        onBeat: false,
+        beatLevel: 0,
       });
     // A refused preset leaves the Milk playing its last; its slot and the status say why.
     const refuse = (milk: Milk, name: string, reason: string) => {
@@ -133,6 +141,18 @@ export const mountRack = (api: {
               mix = value;
               program?.setMix(value);
             },
+            Blend: ({ mode }) => {
+              blend = mode;
+              program?.setBlend(mode);
+            },
+            Depth: ({ value }) => {
+              depth = value;
+              program?.setDepth(value);
+            },
+            Beat: ({ rate, shape }) => {
+              beat = { rate, shape };
+              program?.setBeat(beat);
+            },
             Transport: ({ action }) => api.transport(action),
             Seek: ({ position }) => api.seek(position),
             Track: ({ files }) => {
@@ -176,6 +196,9 @@ export const mountRack = (api: {
       ).pipe(Effect.onError(() => Scope.close(own, Exit.void)));
       p.setPatch(cables);
       p.setMix(mix);
+      p.setBlend(blend);
+      p.setDepth(depth);
+      p.setBeat(beat);
       // Milk A opens on deck A's preset; a Milk that has had one keeps it.
       const deckA = api.presetA();
       for (const milk of milks) {

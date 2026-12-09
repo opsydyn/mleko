@@ -82,6 +82,9 @@ export const showRackView = (status: HTMLOutputElement) =>
         RackEvent.match(event, {
           Patch: ({ cables }) => program.setPatch(cables),
           Mix: ({ value }) => program.setMix(value),
+          Blend: ({ mode }) => program.setBlend(mode),
+          Depth: ({ value }) => program.setDepth(value),
+          Beat: (beat) => program.setBeat(beat),
           Preset: ({ milk, files }) => {
             const file = files[0];
             if (file) Effect.runFork(loadInto(milk, file));

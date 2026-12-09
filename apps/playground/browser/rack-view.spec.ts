@@ -69,9 +69,9 @@ test("reaches every socket by keyboard, and patches by keyboard", async ({ page 
   await load(page, "C", "green.milk", colourPreset(0, 1, 0));
   await expect(page.getByTitle("green.milk").first()).toBeVisible();
   await expect.poll(() => centre(picture(page, "Main"))).toEqual([255, 0, 0]);
-  // Each of the thirteen sockets takes the focus.
+  // Each of the fifteen sockets takes the focus.
   const sockets = page.locator("[data-port]");
-  await expect(sockets).toHaveCount(13);
+  await expect(sockets).toHaveCount(15);
   const ids = await sockets.evaluateAll((all) => all.map((each) => each.getAttribute("data-port")));
   for (const id of ids) {
     await page.locator(`[data-port="${id}"]`).focus();
@@ -196,7 +196,7 @@ test("opens with two pictures mixed on Main and the third waiting on a monitor",
   await load(page, "A", "red.milk", colourPreset(1, 0, 0));
   await load(page, "B", "blue.milk", colourPreset(0, 0, 1));
   await load(page, "C", "green.milk", colourPreset(0, 1, 0));
-  await expect(page.locator('[data-rack-module="mix"] [role="slider"]')).toHaveAttribute(
+  await expect(page.getByRole("slider", { name: "Mix", exact: true })).toHaveAttribute(
     "aria-valuenow",
     "0.5",
   );
@@ -250,3 +250,45 @@ for (const [width, forced] of [
       .toBe(true);
     expect(errors).toEqual([]);
   });
+
+test("turns the Mix's blend and depth and the Beat's rate and shape from the keyboard", async ({
+  page,
+}) => {
+  const errors = await open(page);
+  await load(page, "A", "red.milk", colourPreset(1, 0, 0));
+  await load(page, "B", "blue.milk", colourPreset(0, 0, 1));
+  await expect.poll(() => centre(picture(page, "Main"))).toEqual([188, 0, 188]);
+  const asked = () =>
+    page.evaluate((): ReadonlyArray<string> => Reflect.get(window, "widmoRackView").asked.slice());
+  // Fade to Add: half of red plus blue laid onto red keeps red whole, and brings in blue.
+  const blend = page.getByRole("slider", { name: "Blend" });
+  await blend.focus();
+  await page.keyboard.press("ArrowUp");
+  await expect(blend).toHaveAttribute("aria-valuetext", "Add");
+  await expect.poll(() => centre(picture(page, "Main"))).toEqual([255, 0, 188]);
+  const depth = page.getByRole("slider", { name: "Fade depth" });
+  await depth.focus();
+  await page.keyboard.press("ArrowDown");
+  const rate = page.getByRole("slider", { name: "Rate" });
+  await rate.focus();
+  await page.keyboard.press("End");
+  await expect(rate).toHaveAttribute("aria-valuetext", "2 bars");
+  const shape = page.getByRole("slider", { name: "Shape" });
+  await shape.focus();
+  await page.keyboard.press("ArrowUp");
+  await expect(shape).toHaveAttribute("aria-valuetext", "Pulse");
+  expect(await asked()).toEqual(expect.arrayContaining(["Blend", "Depth", "Beat"]));
+  // The Beat's socket patches into the Mix's fade by keyboard, and is refused by a Milk.
+  await port(page, "Beat out").focus();
+  await page.keyboard.press("Enter");
+  await port(page, "Milk A audio in").focus();
+  await page.keyboard.press("Enter");
+  await expect(status(page)).toHaveText(
+    "Milk A listens to sound, not to a beat. Choose another input, or press Escape.",
+  );
+  await port(page, "Mix fade in").focus();
+  await page.keyboard.press("Enter");
+  await expect(status(page)).toHaveText("Beat out to Mix fade in.");
+  await expect(page.locator('[data-cable="beat-out>mix-fade-in"]')).toHaveCount(1);
+  expect(errors).toEqual([]);
+});

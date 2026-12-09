@@ -49,7 +49,12 @@ it("refuses the Mix its own picture, and a picture into an audio input, keeping 
 
 it("moves a module along its row, and refuses one where the row has no room", () => {
   const moved = send(firstRack, RackMessage.Moved({ id: "milk-c", row: 1, index: 0 }));
-  expect(moved.model.rows[1]!.map((module) => module.id)).toEqual(["milk-c", "milk-a", "milk-b"]);
+  expect(moved.model.rows[1]!.map((module) => module.id)).toEqual([
+    "milk-c",
+    "milk-a",
+    "milk-b",
+    "beat",
+  ]);
   expect(moved.model.layout).toBe(1);
   // The top row's 38 units are full.
   const full = send(firstRack, RackMessage.Moved({ id: "milk-a", row: 0, index: 0 }));
@@ -139,4 +144,50 @@ it("patches every input from every output of its kind by two presses, but the Mi
   expect(patched).toBe(3 + 1 + 4 * 5 - 2);
   // Every input, and every output, took part.
   expect(ins.length + outs.length).toBe(15);
+});
+
+it("hands the Mix's blend and fade depth to the session as they change", () => {
+  const blended = send(firstRack, RackMessage.Blended({ value: "Screen" }));
+  expect(blended.model.blend).toBe("Screen");
+  expect(blended.events).toEqual([{ _tag: "Blend", mode: "Screen" }]);
+  const deeper = send(blended.model, RackMessage.Deepened({ value: 0.4 }));
+  expect(deeper.model.depth).toBe(0.4);
+  expect(deeper.events).toEqual([{ _tag: "Depth", value: 0.4 }]);
+  // A position the selector does not have changes nothing.
+  const odd = send(firstRack, RackMessage.Blended({ value: "Overlay" }));
+  expect(odd).toEqual({ model: firstRack, events: [] });
+});
+
+it("hands the Beat's rate and shape to the session together, as either changes", () => {
+  expect(firstRack.rate).toBe("Beat");
+  expect(firstRack.shape).toBe("Swing");
+  const bars = send(firstRack, RackMessage.Rated({ value: "Bar" }));
+  expect(bars.events).toEqual([{ _tag: "Beat", rate: "Bar", shape: "Swing" }]);
+  const pulsing = send(bars.model, RackMessage.Shaped({ value: "Pulse" }));
+  expect(pulsing.model).toMatchObject({ rate: "Bar", shape: "Pulse" });
+  expect(pulsing.events).toEqual([{ _tag: "Beat", rate: "Bar", shape: "Pulse" }]);
+  expect(send(firstRack, RackMessage.Rated({ value: "3 bars" })).events).toEqual([]);
+  expect(send(firstRack, RackMessage.Shaped({ value: "Saw" })).events).toEqual([]);
+});
+
+it("patches the Beat into the Mix's fade, and refuses it into a Milk", () => {
+  const fade = send(firstRack, press("beat-out"), press("mix-fade-in"));
+  expect(fade.events).toEqual([
+    { _tag: "Patch", cables: [{ from: "beat-out", to: "mix-fade-in" }] },
+  ]);
+  const refused = send(firstRack, press("beat-out"), press("milk-a-in"));
+  expect(refused.model.said).toBe(
+    "Milk A listens to sound, not to a beat. Choose another input, or press Escape.",
+  );
+  expect(refused.model.holding).toBe("beat-out");
+  expect(refused.events).toEqual([]);
+});
+
+it("opens with the Beat beside the Milks, filling the second row", () => {
+  expect(firstRack.rows.map((row) => row.map((module) => module.id))).toEqual([
+    ["track", "mix", "outputs"],
+    ["milk-a", "milk-b", "milk-c", "beat"],
+  ]);
+  for (const row of firstRack.rows)
+    expect(row.reduce((sum, module) => sum + module.width, 0)).toBe(38);
 });
