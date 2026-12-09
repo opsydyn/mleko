@@ -1441,6 +1441,30 @@ it("passes native filtered stereo spectrum values to custom wave equations", () 
   }
 });
 
+it("takes max, min and sign of a NaN as projectM's evaluator does", () => {
+  // Measured through a composite readout of projectM 4.1.3: max and min return the other operand
+  // in either order, and sign returns -1 whichever sign the NaN carries. Eo.S.+Phat Speak with the
+  // orb takes `zm = max(abs(zm),.99)*sign(zm)` of `log(sqrt(2)-rd)` where rd passes sqrt(2).
+  const state = {};
+  compileEquations(
+    "n=sqrt(-1);a=max(n,.75);b=max(.75,n);c=min(n,.25);d=min(.25,n);e=sign(n);f=sign(-n);g=sign(log(-1));zm=max(abs(log(-1)),.99)*sign(log(-1));h=max(n,n);",
+  )(state);
+  expect(state).toMatchObject({
+    a: 0.75,
+    b: 0.75,
+    c: 0.25,
+    d: 0.25,
+    e: -1,
+    f: -1,
+    g: -1,
+    zm: -0.99,
+    h: NaN,
+  });
+  // Ordered operands are unchanged.
+  compileEquations("i=max(-2,3);j=min(-2,3);k=sign(0);l=sign(-0.5);m=sign(4);")(state);
+  expect(state).toMatchObject({ i: 3, j: -2, k: 0, l: -1, m: 1 });
+});
+
 it("carries a NaN through every equation block, as projectM's evaluator does", () => {
   // projectm-eval stores a domain error in its register and reads it in later statements.
   const state = { zero: 0 };
@@ -1619,6 +1643,21 @@ it.each([
     }
   },
 );
+
+it("divides by the stretch in the warp vertex shader, as projectM does", () => {
+  // projectM's warp vertex shader computes (u - cx)/sx. A reciprocal rounded on the CPU and then
+  // multiplied left Eo.S.+Phat Speak with the orb's warp coordinates a unit in the last place away
+  // at whole mesh cells.
+  const { input, stages } = programmableMilk("[preset00]\nper_pixel_1=sx=3;sy=0.7;");
+  const storage = new Float32Array(input.storageFloats);
+  input.fill(0, 640, 400, new Float32Array(4), storage);
+  const at = warpVertexStart + (5 * 33 + 7) * warpVertexStride;
+  expect([storage[at + 4], storage[at + 5]]).toEqual([3, Math.fround(0.7)]);
+  const warp = stages
+    .map((stage) => (stage as { code?: string }).code ?? "")
+    .find((code) => code.includes("let stretch="));
+  expect(warp).toContain("aspect,.5-center)/stretch;");
+});
 
 it("uses native unordered below and above results in equation clamps", () => {
   const state = {};

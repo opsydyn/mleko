@@ -1,0 +1,20 @@
+{
+  "reference": "projectM 4.1.3, Apple M4 Pro, 640x400",
+  "orbNanStretch": {
+    "fixture": "verification/fixtures/orb-nan-stretch.milk",
+    "description": "Eo.S.+Phat Speak with the orb_rotation_mix_time_mod with its motion vectors off, its warp written as ret = tex2D(sampler_main, uv).xyz and its composite as ret = tex2D(sampler_main, uv - 0.5*texsize.zw).xyz, which shows the stored image at its texel centres. Counts are pixels at frame 30 whose RGB differs from projectM over the whole canvas.",
+    "frame": 30,
+    "asNow": {
+      "pixelsDiffering": 0
+    },
+    "withoutTheDivision": {
+      "pixelsDiffering": 5
+    },
+    "withoutTheNanRule": {
+      "pixelsDiffering": 1894
+    },
+    "asBefore": {
+      "pixelsDiffering": 1899
+    }
+  }
+}

@@ -468,8 +468,9 @@ export function programmableMilk(
           out[at + 1] = p.zoomexp;
           out[at + 2] = p.cx;
           out[at + 3] = p.cy;
-          out[at + 4] = 1 / f32(p.sx);
-          out[at + 5] = 1 / f32(p.sy);
+          // projectM divides by the float32 stretch in its vertex shader.
+          out[at + 4] = f32(p.sx);
+          out[at + 5] = f32(p.sy);
           // projectM's mesh radius is hypotf of the float32 aspect-scaled coordinates.
           out[at + 6] = radius;
           out[at + 7] = f32(p.warp) * f32(0.0035);

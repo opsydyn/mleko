@@ -16,7 +16,8 @@ const unary = {
   atan: Math.atan,
   asin: Math.asin,
   acos: Math.acos,
-  sign: Math.sign,
+  // projectM's evaluator gives -1 for a NaN of either sign, measured through a readout.
+  sign: (x: number) => (Number.isNaN(x) ? -1 : Math.sign(x)),
   log10: Math.log10,
   cos: Math.cos,
   abs: Math.abs,
@@ -36,8 +37,9 @@ const binary = {
   },
   band: (a: number, b: number) => Number(Math.abs(a) > 0.00001 && Math.abs(b) > 0.00001),
   bor: (a: number, b: number) => Number(Math.abs(a) > 0.00001 || Math.abs(b) > 0.00001),
-  min: Math.min,
-  max: Math.max,
+  // projectM's min and max return the other operand when one is NaN, as fmin and fmax do.
+  min: (a: number, b: number) => (Number.isNaN(a) ? b : Number.isNaN(b) ? a : Math.min(a, b)),
+  max: (a: number, b: number) => (Number.isNaN(a) ? b : Number.isNaN(b) ? a : Math.max(a, b)),
   pow: Math.pow,
   atan2: Math.atan2,
   above: (a: number, b: number) => Number(a > b),

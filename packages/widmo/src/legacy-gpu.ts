@@ -65,7 +65,8 @@ let zoom=data[offset];let exponent=pow(data[offset+1u],data[offset+6u]*2.-1.);
 let invZoom=exp2(-exponent*log2(zoom));
 let center=vec2f(data[offset+2u],data[offset+3u]);
 let stretch=vec2f(data[offset+4u],data[offset+5u]);
-let base=fma(position*(.5*invZoom),aspect,.5-center)*stretch;
+// projectM computes (u - cx)/sx; a rounded reciprocal multiplied differs by a unit in the last place.
+let base=fma(position*(.5*invZoom),aspect,.5-center)/stretch;
 // Its compiled shader adds each sine and cosine pair before applying the warp amount once.
 let time=data[39];let scale=data[40];let factors=vec4f(data[41],data[42],data[43],data[44]);
 let wave=vec2f(

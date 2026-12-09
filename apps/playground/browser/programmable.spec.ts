@@ -1681,6 +1681,41 @@ test("fuses the noise product into the warp's blue lane as projectM does", async
   expect(differing).toBe(0);
 });
 
+test("takes a NaN through max and sign and divides by the stretch as projectM does", async ({
+  page,
+}) => {
+  // Eo.S.+Phat Speak with the orb_rotation_mix_time_mod sets sx = sy = max(abs(zm),.99)*sign(zm)
+  // from log(sqrt(2)-rd), which is NaN where rd passes sqrt(2). projectM gives max(NaN,.99) = .99
+  // and sign(NaN) = -1, and divides by the stretch in its vertex shader. The fixture draws no
+  // motion vectors, and its composite shows the stored image at its texel centres.
+  await page.addInitScript(observeGpu);
+  await page.goto("/?probe&clock=manual");
+  await expect(page.getByRole("status")).toHaveText("Ready");
+  await page.addStyleTag({
+    content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}",
+  });
+  await page
+    .getByLabel("MilkDrop preset")
+    .setInputFiles(
+      new URL("../../../verification/fixtures/orb-nan-stretch.milk", import.meta.url).pathname,
+    );
+  await expect(page.getByRole("status")).toHaveText("Loaded orb-nan-stretch.milk");
+  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  await page.evaluate(() => {
+    while (window.widmoGraph.stats().tick < 30) window.widmoGraph.step();
+  });
+  const image = PNG.sync.read(await page.locator("canvas").screenshot());
+  const reference = PNG.sync.read(
+    readFileSync(
+      new URL("../../../verification/classic/orb-nan-stretch/fixture/30.png", import.meta.url),
+    ),
+  );
+  let differing = 0;
+  for (let i = 0; i < image.data.length; i += 4)
+    if ([0, 1, 2].some((c) => image.data[i + c] !== reference.data[i + c])) differing++;
+  expect(differing).toBe(0);
+});
+
 test("matches native feedback where the warp equation leaves the real domain", async ({ page }) => {
   await page.addInitScript(observeGpu);
   await page.goto("/?probe&clock=manual");

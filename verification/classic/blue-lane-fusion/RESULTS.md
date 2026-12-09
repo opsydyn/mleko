@@ -77,6 +77,10 @@ _Snapshot Of Space_'s error at frame 30 fell from 0.00925 to 0.00919.
 
 The composite of _[stahlregens gelatine finish]_ still differs at 1 to 16 pixels a frame, none by more than three levels, over a stored image that matches. Why projectM's compiler fuses only blue, and only when the colour is read again, was not found; the rule follows the measurements and leaves other shapes as they were.
 
+## Next difference
+
+_Eo.S.+Phat Speak with the orb_rotation_mix_time_mod_, the passing original with the next most remaining error, was traced next. projectM divides by the warp's stretch in its vertex shader, where Widmo multiplied by a rounded reciprocal, and its `max`, `min` and `sign` turn a NaN into a finite value, where Widmo's kept it. Widmo now does both, and 75 originals that set a stretch came closer to projectM. [NaN in max and sign, and the stretch divided](../orb-nan-stretch/RESULTS.md)
+
 ## Reproduce the comparison
 
 ```sh
