@@ -134,9 +134,9 @@ it("patches every input from every output of its kind by two presses, but the Mi
       expect(events.length).toBe(loop ? 0 : 1);
       if (!loop) patched++;
     }
-  // Track out reaches three audio inputs; four picture outputs reach five inputs, less
-  // the Mix's two into itself.
-  expect(patched).toBe(3 + 4 * 5 - 2);
+  // Track out reaches three audio inputs; the Beat, the Mix's fade; four picture outputs
+  // reach five inputs, less the Mix's two into itself.
+  expect(patched).toBe(3 + 1 + 4 * 5 - 2);
   // Every input, and every output, took part.
-  expect(ins.length + outs.length).toBe(13);
+  expect(ins.length + outs.length).toBe(15);
 });

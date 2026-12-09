@@ -1,4 +1,4 @@
-import { Array as Arr, Boolean as Bool, Match, Option } from "effect";
+import { Array as Arr, Match, Option } from "effect";
 import {
   normalsInForce,
   patchStep,
@@ -27,7 +27,9 @@ const screenIn: Readonly<Record<Screen, string>> = {
 };
 const mixIn = { A: "mix-a-in", B: "mix-b-in" } as const;
 const mixOut = "mix-out";
+const mixFade = "mix-fade-in";
 const trackOut = "track-out";
+const beatOut = "beat-out";
 
 export const rackPorts: ReadonlyArray<PortInfo> = [
   { id: trackOut, label: "Track out", direction: "Out", kind: "Audio" },
@@ -38,6 +40,8 @@ export const rackPorts: ReadonlyArray<PortInfo> = [
   { id: mixIn.A, label: "Mix A in", direction: "In", kind: "Picture" },
   { id: mixIn.B, label: "Mix B in", direction: "In", kind: "Picture" },
   { id: mixOut, label: "Mix out", direction: "Out", kind: "Picture" },
+  { id: beatOut, label: "Beat out", direction: "Out", kind: "Control" },
+  { id: mixFade, label: "Mix fade in", direction: "In", kind: "Control" },
   ...screens.map((screen): PortInfo => ({
     id: screenIn[screen],
     label: `${screen} in`,
@@ -47,7 +51,8 @@ export const rackPorts: ReadonlyArray<PortInfo> = [
 ];
 
 /**
- * The defaults, so a new rack plays with no cable touched: the track into every Milk, Milks
+ * The defaults, so a new rack plays with no cable touched. The Mix's fade input has none:
+ * with nothing in it, the fader alone decides the Mix: the track into every Milk, Milks
  * A and B into the Mix, the Mix on Main, and Milks A and C on the monitors. The track is the
  * only audio output, so every Milk always hears it.
  */
@@ -66,8 +71,22 @@ export type Picture =
   | { readonly _tag: "Mix"; readonly a: Option.Option<Milk>; readonly b: Option.Option<Milk> }
   | { readonly _tag: "Nothing" };
 
+/**
+ * What moves the Mix's fade, beside its fader: the Beat, the Track's level, or nothing.
+ * The library lets audio into a control input, as hardware does, so the Track may.
+ */
+type FadeSource = "Nothing" | "Beat" | "Track";
+
+const fadeFrom = (port: string): FadeSource =>
+  Match.value(port).pipe(
+    Match.when(beatOut, (): FadeSource => "Beat"),
+    Match.when(trackOut, (): FadeSource => "Track"),
+    Match.orElse((): FadeSource => "Nothing"),
+  );
+
 interface RackGraph {
   readonly screens: Readonly<Record<Screen, Picture>>;
+  readonly fade: FadeSource;
   /** The Milks a screen reaches, each once, in A, B, C order. The rest sleep. */
   readonly awake: ReadonlyArray<Milk>;
 }
@@ -113,38 +132,52 @@ export const rackGraph = (cables: ReadonlyArray<PatchCable>): RackGraph => {
       Match.exhaustive,
     );
   const seen = new Set(screens.flatMap((screen) => reached(shown[screen])));
+  const fade = source(mixFade).pipe(
+    Option.map(fadeFrom),
+    Option.getOrElse((): FadeSource => "Nothing"),
+  );
   return {
     screens: shown,
+    fade,
     awake: milks.filter((milk) => seen.has(milk)),
   };
 };
 
 const loops = (cable: PatchCable) =>
   cable.from === mixOut && (cable.to === mixIn.A || cable.to === mixIn.B);
+// The Milk a cable from the Beat would go into: a Milk listens to sound, not to a beat.
+const beatIntoMilk = (cable: PatchCable) =>
+  cable.from === beatOut
+    ? Arr.findFirst(milks, (milk) => milkIn(milk) === cable.to)
+    : Option.none();
 const another = { Out: "another input", In: "another output" } as const;
 
 /**
- * The patch rules for the rack: the library's, but the Mix cannot take its own picture.
- * Such a cable is refused, and stays in hand, as a cable of the wrong kind is.
+ * The patch rules for the rack: the library's, but the Mix cannot take its own picture, and
+ * a Milk cannot take the Beat. Such a cable is refused, and stays in hand, as a cable of the
+ * wrong kind is.
  */
 export const rackStep = (hold: PatchHold, move: PatchMove, cables: ReadonlyArray<PatchCable>) => {
   const outcome = patchStep(hold, move, rackPorts, cables, rackNormals);
-  // Only a held end can be joined into a loop, so the hold always names a port here.
+  // Only a held end can be joined to anything, so the hold always names a port here.
   const wanted = PatchHold.$match(hold, {
     Idle: () => Option.none<PortInfo>(),
     Holding: ({ end }) => Arr.findFirst(rackPorts, (port) => port.id === end),
   }).pipe(
     Option.match({ onNone: () => "another port", onSome: (port) => another[port.direction] }),
   );
-  return Bool.match(
-    outcome.events.some((event) => event._tag === "Patched" && loops(event)),
-    {
-      onTrue: () => ({
-        hold,
-        events: [],
-        say: `Mix cannot take its own picture. Choose ${wanted}, or press Escape.`,
-      }),
-      onFalse: () => outcome,
-    },
+  const patched = outcome.events.filter((event) => event._tag === "Patched");
+  const refused = (say: string) => ({
+    hold,
+    events: [],
+    say: `${say} Choose ${wanted}, or press Escape.`,
+  });
+  const looped = Option.liftPredicate("Mix cannot take its own picture.", () =>
+    patched.some(loops),
   );
+  const intoMilk = Arr.head(patched.flatMap((cable) => Option.toArray(beatIntoMilk(cable))));
+  const reason = Option.orElse(looped, () =>
+    Option.map(intoMilk, (milk) => `Milk ${milk} listens to sound, not to a beat.`),
+  );
+  return Option.match(reason, { onNone: () => outcome, onSome: refused });
 };

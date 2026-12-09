@@ -20,6 +20,7 @@ it("plays with no cables: the Mix of A and B on Main, A and C on the monitors", 
       "Monitor 1": milk("A"),
       "Monitor 2": milk("C"),
     },
+    fade: "Nothing",
     awake: ["A", "B", "C"],
   });
 });
@@ -64,6 +65,30 @@ it("refuses the Mix its own picture, from either end, and keeps the cable in han
   // Into an input that already has a cable, nothing is taken out either.
   const replaced = patch([{ from: "milk-c-out", to: "mix-a-in" }], "mix-out", "mix-a-in");
   expect(replaced.cables).toEqual([{ from: "milk-c-out", to: "mix-a-in" }]);
+});
+
+it("takes the Beat, or the Track's audio, into the Mix's fade, and nothing by default", () => {
+  expect(rackGraph(patch([], "beat-out", "mix-fade-in").cables).fade).toBe("Beat");
+  // Audio into a control input, as on hardware: the fade follows the track's level.
+  expect(rackGraph(patch([], "track-out", "mix-fade-in").cables).fade).toBe("Track");
+  expect(rackGraph(patch([], "mix-fade-in", "beat-out").cables).fade).toBe("Beat");
+});
+
+it("refuses the Beat into a Milk, from either end, and keeps the cable in hand", () => {
+  const fromOut = patch([], "beat-out", "milk-b-in");
+  expect(fromOut.say).toBe(
+    "Milk B listens to sound, not to a beat. Choose another input, or press Escape.",
+  );
+  expect(fromOut.hold).toEqual(PatchHold.Holding({ end: "beat-out" }));
+  expect(fromOut.cables).toEqual([]);
+  const fromIn = patch([], "milk-a-in", "beat-out");
+  expect(fromIn.say).toBe(
+    "Milk A listens to sound, not to a beat. Choose another output, or press Escape.",
+  );
+  expect(fromIn.hold).toEqual(PatchHold.Holding({ end: "milk-a-in" }));
+  // A Milk with the Track patched in keeps it.
+  const kept = patch([{ from: "track-out", to: "milk-c-in" }], "beat-out", "milk-c-in");
+  expect(kept.cables).toEqual([{ from: "track-out", to: "milk-c-in" }]);
 });
 
 it("refuses a picture into an audio input, as the library does", () => {
@@ -120,6 +145,33 @@ it("never patches the Mix into itself, and every cable joins an output to an inp
       }
       // One cable at most into each input.
       expect(new Set(cables.map((cable) => cable.to)).size).toBe(cables.length);
+    }),
+  );
+});
+
+it("never lets the fade wake or sleep a Milk: a patch shows what it shows without it", () => {
+  fc.assert(
+    fc.property(patches, (cables) => {
+      const without = cables.filter((cable) => cable.to !== "mix-fade-in");
+      const { fade, ...graph } = rackGraph(cables);
+      const { fade: none, ...unfaded } = rackGraph(without);
+      expect(graph).toEqual(unfaded);
+      expect(none).toBe("Nothing");
+      // What drives the fade is whatever its one cable comes from.
+      const into = cables.filter((cable) => cable.to === "mix-fade-in");
+      expect(into.length).toBeLessThanOrEqual(1);
+      expect(fade).toBe(
+        into.length === 0 ? "Nothing" : into[0]!.from === "beat-out" ? "Beat" : "Track",
+      );
+    }),
+  );
+});
+
+it("never patches the Beat into a Milk", () => {
+  fc.assert(
+    fc.property(patches, (cables) => {
+      for (const cable of cables)
+        expect(cable.from === "beat-out" && cable.to.startsWith("milk-")).toBe(false);
     }),
   );
 });

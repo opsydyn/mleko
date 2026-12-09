@@ -96,6 +96,10 @@ In `rack-graph.ts`: `beat-out` (control) and `mix-fade-in` (control), with no de
 - Property tests:
   - the fade never wakes a Milk, nor puts one to sleep;
   - a patch with no fade cable gives exactly phase 1's graph.
+- Done, 2026-12-09. `rackGraph` gives `fade`: Nothing, Beat or Track. `rackStep` refuses
+  the Beat into a Milk from either end, in words, with the cable kept in hand. Property
+  tests show the fade never changes what the screens show or which Milks run, and that no
+  patch puts the Beat into a Milk. The sockets reach the panel in step 5.
 
 ### 3. The Beat's signal, as a plain function
 
