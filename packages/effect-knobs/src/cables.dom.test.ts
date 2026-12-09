@@ -277,6 +277,42 @@ it("draws in the caller's colours, with a soft shadow, when colours are not forc
   expect(shadows.querySelector("path")!.getAttribute("stroke")).toBe("rgb(0 0 0 / 0.38)");
 });
 
+it("dims or hides the patched cables and their shadows, never the cable in hand", () => {
+  const { root, svg } = rack();
+  port(root, "a", 120, 90);
+  port(root, "b", 420, 90);
+  port(root, "osc", 160, 300);
+  const layer = cableLayer(svg, { reduced: false });
+  layer.set([{ from: "a", to: "b" }]);
+  layer.hold({ port: "osc" });
+  layer.point({ x: 300, y: 200 });
+  layer.measure();
+  const patched = () => svg.querySelector<SVGGElement>('[data-cable="a>b"]')!;
+  // Shadows follow the cables' order: the patched cable's first, then the held one's.
+  const shadowOf = (at: number) =>
+    svg.querySelectorAll<SVGElement>('[data-part="shadows"] > *')[at]!;
+  const looks = (element: Element) => [
+    element.getAttribute("opacity"),
+    element.getAttribute("visibility"),
+  ];
+  layer.show("Dimmed");
+  layer.frame(16);
+  expect(looks(patched())).toEqual(["0.3", null]);
+  expect(looks(shadowOf(0))).toEqual(["0.3", null]);
+  expect(looks(held(svg)!)).toEqual([null, null]);
+  layer.show("Hidden");
+  layer.frame(16);
+  expect(looks(patched())).toEqual([null, "hidden"]);
+  expect(looks(shadowOf(0))).toEqual([null, "hidden"]);
+  expect(looks(held(svg)!)).toEqual([null, null]);
+  for (const shadow of svg.querySelectorAll('[data-part="shadows"] > *'))
+    expect(shadow === shadowOf(0) || shadow.getAttribute("visibility") === null).toBe(true);
+  layer.show("Shown");
+  layer.frame(16);
+  expect(looks(patched())).toEqual([null, null]);
+  expect(looks(shadowOf(0))).toEqual([null, null]);
+});
+
 it("lets the plug hang below its port when no pointer is over the rack, as from the keyboard", () => {
   const { root, svg } = rack();
   port(root, "osc", 160, 90);

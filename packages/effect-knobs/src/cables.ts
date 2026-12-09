@@ -98,6 +98,24 @@ interface Drawn {
 }
 
 const SVG = "http://www.w3.org/2000/svg";
+
+/** How the patched cables are seen: as they are, dimmed to let the panel through, or not. */
+export const CableVisibility = Schema.Literals(["Shown", "Dimmed", "Hidden"]);
+export type CableVisibility = typeof CableVisibility.Type;
+// What each way of seeing them sets on a patched cable and its shadow. The cable in hand is
+// always seen: it is what the user is placing.
+const seen: Record<CableVisibility, { readonly opacity?: string; readonly visibility?: string }> = {
+  Shown: {},
+  Dimmed: { opacity: "0.3" },
+  Hidden: { visibility: "hidden" },
+};
+const look = (element: Element, as: CableVisibility) => {
+  for (const name of ["opacity", "visibility"] as const)
+    Option.match(Option.fromUndefinedOr(seen[as][name]), {
+      onNone: () => element.removeAttribute(name),
+      onSome: (value) => element.setAttribute(name, value),
+    });
+};
 const keyOf = (cable: CableLine) => `${cable.from}>${cable.to}`;
 const tenth = (value: number) => Math.round(value * 10) / 10 || 0;
 const point = (end: End) => `${tenth(end.x)} ${tenth(end.y)}`;
@@ -222,6 +240,7 @@ export function cableLayer(
   let sockets = new Map<string, Socket>();
   const drawn = new Map<string, Drawn>();
   let order = "";
+  let visibility: CableVisibility = "Shown";
 
   const socketOf =
     (rack: DOMRect) =>
@@ -349,6 +368,12 @@ export function cableLayer(
       onTrue: () => showPlug(made, line, width),
       onFalse: () => unplug(made),
     });
+    const as = Bool.match(line.inHand, {
+      onTrue: () => "Shown" as const,
+      onFalse: () => visibility,
+    });
+    look(made.group, as);
+    look(made.shadow, as);
     return moved;
   };
 
@@ -496,7 +521,12 @@ export function cableLayer(
     shadows.remove();
   };
 
-  return { set, hold, point: pointAt, measure, frame, clear };
+  /** Shows, dims or hides the patched cables from the next frame on. */
+  const show = (next: CableVisibility) => {
+    visibility = next;
+  };
+
+  return { set, hold, point: pointAt, measure, frame, clear, show };
 }
 
 type Layer = ReturnType<typeof cableLayer>;
@@ -610,6 +640,7 @@ const Args = {
   held: Schema.optional(HeldSchema),
   // Still whatever the system says, as a page with its own motion setting may ask.
   reduced: Schema.Boolean,
+  visibility: CableVisibility,
 };
 
 interface HangArgs {
@@ -617,6 +648,7 @@ interface HangArgs {
   readonly layout: number;
   readonly held?: HeldCable | undefined;
   readonly reduced: boolean;
+  readonly visibility: CableVisibility;
 }
 
 const portOf = (target: EventTarget | null, rack: Element) =>
@@ -666,6 +698,7 @@ const hanging = (svg: SVGSVGElement, first: HangArgs, emit: (event: CablesEvent)
       forced: contrast?.matches === true,
     });
     made.set(args.cables);
+    made.show(args.visibility);
     made.hold(args.held);
     made.point(pointer);
     return made;
@@ -774,6 +807,7 @@ const hanging = (svg: SVGSVGElement, first: HangArgs, emit: (event: CablesEvent)
         onFalse: () => {
           layer.set(next.cables);
           layer.hold(next.held);
+          layer.show(next.visibility);
           wake();
         },
       });
@@ -833,6 +867,8 @@ export const Cables = Html.component({
     held: Schema.optional(HeldSchema),
     /** Draws the cables still, as under reduced motion, whatever the system says. */
     reducedMotion: Schema.optional(Schema.Boolean),
+    /** Shows the patched cables, dims them to let the panels through, or hides them. */
+    visibility: Schema.optional(CableVisibility),
   }),
   model: Schema.Struct({}),
   message: CablesEvent,
@@ -851,6 +887,7 @@ export const Cables = Html.component({
           layout: h.props.layout ?? 0,
           held: h.props.held,
           reduced: h.props.reducedMotion === true,
+          visibility: h.props.visibility ?? "Shown",
         }),
       ),
 });

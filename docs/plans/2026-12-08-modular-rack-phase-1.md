@@ -810,9 +810,14 @@ Each should make a test fail.
 - **Swing or sag (2026-12-08):** swing by default, as built. Rope physics runs when ports
   move, settles, then stops asking for frames. Under reduced motion, the system's or the
   page's, cables hang still.
-- **Cable visibility (2026-12-08):** a three-way switch, not yet built: shown, dimmed (about
-  30%) and hidden. It is a `visibility` prop on `Cables`, with a control in the story. The
-  patch list still reads the patch whichever is chosen.
+- **Cable visibility (2026-12-08):** a three-way switch, built. `Cables` takes
+  `visibility: "Shown" | "Dimmed" | "Hidden"` (`CableVisibility`, default Shown).
+  - Dimmed sets a patched cable and its shadow to 30% opacity; Hidden hides them.
+  - The cable in hand is always seen.
+  - Patching works the same whichever is chosen, and the patch list still reads it.
+  - The story's "Cables" key bank drives it.
+  - Tests: a happy-dom test, two scene tests and a Chrome test. Three mutations were
+    tried, and all are caught.
 - **Home (2026-12-08):** the rack stays a showcase story through phase 2, while the sound
   package takes shape. It gets a page in Mleko once it plays.
 

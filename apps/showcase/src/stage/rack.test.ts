@@ -119,3 +119,21 @@ it.effect("loads a preset patch, and holds the cables still when asked", () =>
     });
   }),
 );
+
+it.effect("shows, dims or hides the patched cables from a key bank", () =>
+  Effect.gen(function* () {
+    const s = yield* HtmlScene.make(Voice, {});
+    const key = (name: string) => HtmlLocator.role("button", { name });
+    s.expect(HtmlLocator.role("group", { name: "Cables" })).toExist();
+    s.expect(key("Shown")).toHaveAttributes({ "aria-pressed": "true" });
+    s.click(key("Dimmed"));
+    s.expect(key("Dimmed")).toHaveAttributes({ "aria-pressed": "true" });
+    s.expect(key("Shown")).toHaveAttributes({ "aria-pressed": "false" });
+    s.click(key("Hidden"));
+    s.expect(key("Hidden")).toHaveAttributes({ "aria-pressed": "true" });
+    // The patch list reads the patch whatever is seen.
+    expect(step(firstModel, Message.Seen({ visibility: "Hidden" })).patch).toEqual(
+      firstModel.patch,
+    );
+  }),
+);

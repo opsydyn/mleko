@@ -7,6 +7,7 @@ import {
   Arrangement,
   Cables,
   type CablesEvent,
+  CableVisibility,
   EnvelopeCurve,
   filterName,
   idealResponse,
@@ -83,6 +84,7 @@ const Model = Schema.Struct({
   mode: Schema.Literals(modes),
   preset: Schema.String,
   reduced: Schema.Boolean,
+  seen: CableVisibility,
   // Bumped when the modules move, so the cables measure their ports again.
   layout: Schema.Number,
 });
@@ -97,6 +99,7 @@ export const Message = UiSchema.TaggedEnum({
   Unpatched: { from: Schema.String, to: Schema.String },
   Loaded: { preset: Schema.String },
   Stilled: {},
+  Seen: { visibility: CableVisibility },
 });
 type Message = typeof Message.Type;
 type View = Html.H<Message>;
@@ -356,6 +359,7 @@ export const step = (model: Model, message: Message): Model =>
     }),
     Loaded: ({ preset }) => chosen(model, preset),
     Stilled: () => ({ ...model, reduced: !model.reduced }),
+    Seen: ({ visibility }) => ({ ...model, seen: visibility }),
   });
 
 // The cable in hand, for the cables to draw from its port to the pointer.
@@ -385,6 +389,7 @@ export const firstModel: Model = loaded(
     mode: "Low",
     preset: "Basic voice",
     reduced: false,
+    seen: "Shown",
     layout: 0,
   },
   "Basic voice",
@@ -403,6 +408,12 @@ export const Voice = Html.component({ name: "Voice", message: Message, model: Mo
           pick: (preset) => Message.Loaded({ preset }),
         }),
         ToggleKey(h, { text: "Reduced motion", on: model.reduced, message: Message.Stilled() }),
+        KeyBank(h, {
+          label: "Cables",
+          options: CableVisibility.literals,
+          value: model.seen,
+          pick: (visibility) => Message.Seen({ visibility }),
+        }),
       ),
       h.div.pipe(css(stage)).children(
         Rack(
@@ -416,6 +427,7 @@ export const Voice = Html.component({ name: "Voice", message: Message, model: Mo
               cables: model.patch.cables,
               layout: model.layout,
               reducedMotion: model.reduced,
+              visibility: model.seen,
               ...inHand(model),
             },
             onEmit: fromCables,

@@ -5,7 +5,7 @@ export { JogEvent, JogWheel } from "./jog.ts";
 export { holdMs, Pad, PadEvent } from "./pad.ts";
 export { autoCloseMs, KillEvent, KillSwitch } from "./kill.ts";
 export { Jack, JackEvent } from "./jack.ts";
-export { Cables, CablesEvent, type CableLine, type HeldCable } from "./cables.ts";
+export { Cables, CablesEvent, CableVisibility, type CableLine, type HeldCable } from "./cables.ts";
 export {
   EnvelopeCurve,
   formatTime,

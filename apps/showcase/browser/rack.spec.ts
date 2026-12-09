@@ -445,3 +445,32 @@ test("in forced colours the Filter and Envelope screens draw in the system's col
   ]);
   expect(errors).toEqual([]);
 });
+
+test("dims or hides the patched cables, keeps the one in hand seen, and still patches", async ({
+  page,
+}) => {
+  const errors = watched(page);
+  await open(page);
+  const looks = (key: string) =>
+    page.locator(`[data-cable="${key}"]`).evaluate((group) => {
+      const style = getComputedStyle(group);
+      return [style.opacity, style.visibility];
+    });
+  const bank = page.getByRole("group", { name: "Cables" });
+  await bank.getByRole("button", { name: "Dimmed" }).click();
+  await expect.poll(() => looks("vcf-out>mix-1")).toEqual(["0.3", "visible"]);
+  await bank.getByRole("button", { name: "Hidden" }).click();
+  await expect.poll(() => looks("vcf-out>mix-1")).toEqual(["1", "hidden"]);
+  // A cable taken up while the others are hidden is seen, and goes in as ever.
+  await port(page, "LFO out").focus();
+  await page.keyboard.press("Enter");
+  await expect.poll(() => looks("held")).toEqual(["1", "visible"]);
+  await port(page, "Mixer in 2").focus();
+  await page.keyboard.press("Enter");
+  await expect(cable(page, "LFO out to Mixer in 2")).toHaveCount(1);
+  await expect.poll(() => looks("lfo-out>mix-2")).toEqual(["1", "hidden"]);
+  await bank.getByRole("button", { name: "Shown" }).click();
+  await expect.poll(() => looks("lfo-out>mix-2")).toEqual(["1", "visible"]);
+  await expect.poll(() => drift(page)).toBeLessThan(2);
+  expect(errors).toEqual([]);
+});
