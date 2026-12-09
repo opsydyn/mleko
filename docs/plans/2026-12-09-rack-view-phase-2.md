@@ -113,6 +113,11 @@ shape, the output from −1 to 1.
   - with no grid, it is 0.
 - A level follower for the Track into the fade input, if decision 2 holds: the
   meter's own fall, so it moves as the meter does.
+- Done, 2026-12-09. `rack-beat.ts` counts beats through every change of tempo, with no
+  beat lost or doubled at a join, and gives the Beat's signal and its lamp from that. The
+  Track's level follows the meter's own fall. Nine tests, five of them over random beat
+  grids; each of two deliberate breaks, a beat count not snapped at a join and bars not
+  snapped to the downbeat, fails one.
 
 ### 4. The fade in the program
 
