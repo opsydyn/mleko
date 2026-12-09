@@ -39,6 +39,10 @@ _ORB - Inferno_ and _ORB - Quicksand_ are the two originals that still diverge. 
 
 Matching these would need projectM's smooth-line coverage itself. At an alpha near 894, each covered pixel reads coverage to about 4×10⁻⁶, so isolated segments drawn by projectM at such an alpha, swept across subpixel positions and orientations, would measure it far more finely than earlier probes could.
 
+## Next difference
+
+The next round measured projectM's smooth-line coverage with a native probe that draws Inferno's frame-79 segments alone. projectM's rasterizer lights nothing outside a quad one pixel either side of the line, with its corners snapped to 1/256 of a pixel. Widmo now uses that quad, and no longer leaves dark any pixel projectM lights at frame 79. The major-axis coverage term remains open. [A smooth line's snapped quad](../inferno-line-quad/RESULTS.md)
+
 ## Reproduce the comparison
 
 ```sh

@@ -518,7 +518,9 @@ export function geometryStage(
 // each line's endpoints snap to a 1/256-pixel grid on its major axis. The minor offset is
 // measured from the snapped line, the snap's shift at the pixel is lost from coverage, and the
 // span is half-open on the major axis. The major axis is the longer of the snapped ends'
-// spans, x on a tie. Arguments are window coordinates with y up, as OpenGL counts them.
+// spans, x on a tie. Fragments exist only inside the quad a pixel either side of the line on
+// the minor axis, with its corners on the 1/256-pixel grid. Arguments are window coordinates
+// with y up, as OpenGL counts them.
 const smoothLineCoverage = `
  fn smoothLineCoverage(ax:f32,ay:f32,bx:f32,by:f32,px:f32,py:f32)->f32{
  let sax=floor(ax*256.+.5)/256.;let say=floor(ay*256.+.5)/256.;
@@ -530,6 +532,9 @@ const smoothLineCoverage = `
  let sa=select(say,sax,xMajor);let sb=select(sby,sbx,xMajor);
  if(p<min(sa,sb)||p>=max(sa,sb)){return 0.;}
  let t=(p-sa)/(sb-sa);
+ let lo0=floor((am-1.)*256.+.5)/256.;let lo1=floor((bm-1.)*256.+.5)/256.;
+ let hi0=floor((am+1.)*256.+.5)/256.;let hi1=floor((bm+1.)*256.+.5)/256.;
+ if(pm<=lo0+t*(lo1-lo0)||pm>=hi0+t*(hi1-hi0)){return 0.;}
  let offset=pm-(am+t*(bm-am));
  let shift=(sa-a)*(1.-t)+(sb-b)*t;
  return max(0.,1.-abs(offset)-abs(shift));
@@ -574,7 +579,7 @@ export function outlineStage(
  let major=select(vec2f(0,sign(line.y)),vec2f(sign(line.x),0),xMajor);
  let corners=array<vec2f,6>(vec2f(0,-1),vec2f(1,-1),vec2f(0,1),vec2f(1,-1),vec2f(1,1),vec2f(0,1));let corner=corners[id%6u];
  // The quad reaches a pixel either side and 1/128 of a pixel past each end.
- return Edge(vec4f(mix(a,b,corner.x)+(2.*minor*corner.y+major*(corner.x-.5)/32.)/params.xy,0,1),
+ return Edge(vec4f(mix(a,b,corner.x)+(2.*minor*corner.y*(1.+1./128.)+major*(corner.x-.5)/32.)/params.xy,0,1),
  vec4f(data[k+2u],data[k+3u],data[k+4u],data[k+5u]),ends);}
  @fragment fn fragment(v:Edge)->@location(0) vec4f{
  let e=v.endpoints;
@@ -761,14 +766,14 @@ export function motionStage(start: number): Stage {
  var delta=dist;
  if(len<=minimum){if(len>1e-8){delta*=minimum/len;}else{delta=vec2f(minimum);}}
  let corners=array<vec2f,6>(vec2f(0,-1),vec2f(1,-1),vec2f(0,1),vec2f(1,-1),vec2f(1,1),vec2f(0,1));
- // The quad reaches a pixel either side and 1/128 of a pixel past each end, beyond the
- // 1/512 an end can move when it snaps.
+ // The quad reaches 1/128 of a pixel past each end and past a pixel either side, beyond the
+ // 1/512 an end or a corner can move when it snaps.
  let line=delta*params.xy;let ends=vec4f(window(pos),window(pos+delta));
  let xMajor=snappedXMajor(ends.xy,ends.zw);
  let minor=select(vec2f(1,0),vec2f(0,1),xMajor);
  let major=select(vec2f(0,sign(line.y)),vec2f(sign(line.x),0),xMajor);
  let corner=corners[id];
- let uv=pos+corner.x*delta+(major*(corner.x-.5)/64.+minor*corner.y)/params.xy;
+ let uv=pos+corner.x*delta+(major*(corner.x-.5)/64.+minor*corner.y*(1.+1./128.))/params.xy;
  return Edge(vec4f(uv*2.-1.,0,1),ends,color);}
  @fragment fn fragment(v:Edge)->@location(0) vec4f{
  let e=v.endpoints;

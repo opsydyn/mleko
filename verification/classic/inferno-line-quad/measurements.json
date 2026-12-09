@@ -1,0 +1,77 @@
+{
+  "reference": "projectM 4.1.3, Apple M4 Pro, macOS OpenGL 4.1 Metal, 640x400",
+  "probe": {
+    "program": "lines2.mm",
+    "description": "Draws each line alone with GL_LINE_SMOOTH at width 1 into an RGBA32F target with blending off, and reads every pixel's coverage. At frame 79 of ORB - Inferno it reproduced the 2,961 motion-vector segments drawn by projectM."
+  },
+  "frame79Segments": {
+    "segments": 2961,
+    "pixelsLitByProjectM": 93874,
+    "snappedLineRule": {
+      "pixelsLitWhereProjectMLeavesDark": 16,
+      "pixelsDarkWhereProjectMLights": 0,
+      "meanAbsoluteResidual": 2.18e-5,
+      "maxAbsoluteResidual": 0.00098
+    },
+    "withSnappedQuad": {
+      "pixelsLitWhereProjectMLeavesDark": 1,
+      "pixelsDarkWhereProjectMLights": 0,
+      "remainingPixelCoverage": 6.41e-6
+    },
+    "quadWithUnsnappedCorners": {
+      "pixelsLitWhereProjectMLeavesDark": 16,
+      "pixelsDarkWhereProjectMLights": 0
+    }
+  },
+  "minorAxisSweep": {
+    "lines": 300,
+    "pixels": 4584,
+    "description": "Horizontal lines with both ends exactly on pixel boundaries, x 100 to 110, swept in y.",
+    "coverageEqualsFloat32OneMinusMinorOffset": 4560,
+    "differByOneFloat16Step": 24
+  },
+  "majorAxisSweep": {
+    "lines": 600,
+    "pixels": 11388,
+    "description": "Horizontal lines with ends moved inside a 1/256-pixel cell at each end.",
+    "lossIsWholeMultipleOf2pow-17": true,
+    "lossMatchingModel": {
+      "exact interpolated snap shift": 18,
+      "rounded to nearest 2^-17": 6744,
+      "rounded up, signed": 7632
+    },
+    "bestFloat32InterpolationModelWithin2pow-16": 11385
+  },
+  "frame79CopyWarp": {
+    "description": "ORB - Inferno with a warp that copies the image exactly and borders off; interior pixels, 12 from each edge, that differ at frame 79.",
+    "before": {
+      "differing": 78,
+      "widmoDark": 31,
+      "projectMDark": 6,
+      "bothLit": 41
+    },
+    "after": {
+      "differing": 59,
+      "widmoDark": 0,
+      "projectMDark": 2,
+      "bothLit": 57
+    }
+  },
+  "inferno": {
+    "description": "ORB - Inferno as published, 120 frames.",
+    "before": {
+      "framesDiffering": 42,
+      "pixelsDiffering": 5305245,
+      "over3Levels": 3277782,
+      "frame90MeanRgbError": 3.023,
+      "frame120MeanRgbError": 5.341
+    },
+    "after": {
+      "framesDiffering": 42,
+      "pixelsDiffering": 4606490,
+      "over3Levels": 2621606,
+      "frame90MeanRgbError": 1.628,
+      "frame120MeanRgbError": 4.995
+    }
+  }
+}

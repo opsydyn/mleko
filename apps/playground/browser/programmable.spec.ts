@@ -1550,6 +1550,40 @@ test("lights the native pixels where a spiro line crosses a pixel corner", async
   }
 });
 
+test("lights every native motion-vector pixel at an alpha of 894", async ({ page }) => {
+  // ORB - Inferno draws its motion vectors at an alpha of 894 from frame 79, so a coverage of
+  // 1/894 saturates red. projectM's line lights nothing outside a quad a pixel either side of
+  // the line with corners on the 1/256-pixel grid; this copy of Inferno copies the image in
+  // its warp, so frame 79 shows the vectors on black.
+  await page.addInitScript(observeGpu);
+  await page.goto("/?probe&clock=manual");
+  await expect(page.getByRole("status")).toHaveText("Ready");
+  await page.addStyleTag({
+    content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}",
+  });
+  await page
+    .getByLabel("MilkDrop preset")
+    .setInputFiles(
+      new URL("../../../verification/fixtures/motion-vector-quad.milk", import.meta.url).pathname,
+    );
+  await expect(page.getByRole("status")).toHaveText("Loaded motion-vector-quad.milk");
+  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  await page.evaluate(() => {
+    while (window.widmoGraph.stats().tick < 79) window.widmoGraph.step();
+  });
+  const image = PNG.sync.read(await page.locator("canvas").screenshot());
+  const reference = PNG.sync.read(
+    readFileSync(
+      new URL("../../../verification/classic/inferno-line-quad/fixture/79.png", import.meta.url),
+    ),
+  );
+  const dark = [];
+  for (let i = 0; i < image.data.length; i += 4)
+    if (image.data[i] === 0 && reference.data[i]! > 0)
+      dark.push([(i / 4) % image.width, Math.floor(i / 4 / image.width)]);
+  expect(dark).toEqual([]);
+});
+
 test("matches native feedback where the warp equation leaves the real domain", async ({ page }) => {
   await page.addInitScript(observeGpu);
   await page.goto("/?probe&clock=manual");

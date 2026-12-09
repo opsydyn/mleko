@@ -1,0 +1,18 @@
+{
+  "reference": "projectM 4.1.3, Apple M4 Pro, 640x400",
+  "motionVectorQuad": {
+    "fixture": "verification/fixtures/motion-vector-quad.milk",
+    "description": "ORB - Inferno with a warp that copies the image exactly and a composite that shows the history; its motion vectors first draw at frame 79, at an alpha of 894. Counts are pixels at frame 79 whose red is 0 in Widmo where projectM's is above 0, over the whole canvas, and interior pixels, 12 from each edge, whose RGB differs.",
+    "frame": 79,
+    "asNow": {
+      "widmoDarkWhereProjectMLit": 0,
+      "interiorDiffering": 59,
+      "interiorProjectMDarkWhereWidmoLit": 2
+    },
+    "asBefore": {
+      "widmoDarkWhereProjectMLit": 34,
+      "interiorDiffering": 78,
+      "interiorProjectMDarkWhereWidmoLit": 6
+    }
+  }
+}

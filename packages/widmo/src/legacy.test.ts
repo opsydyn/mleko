@@ -372,6 +372,40 @@ it.each([
       }
 });
 
+it.each([
+  ["motion-vector", motionStage(0)],
+  ["shape-outline", outlineStage(0, 6, false)],
+])("leaves %s pixels outside projectM's snapped line quad dark", (_, stage) => {
+  // projectM's smooth line produces fragments only inside a quad a pixel either side of the line
+  // on the minor axis, with the quad's corners on the 1/256-pixel grid. ORB - Inferno's motion
+  // vectors at frame 79 left 16 pixels dark where the line's coverage is not zero. Fifteen lie
+  // outside the quad; the sixteenth lies inside, where the rule's coverage is 6.4e-6.
+  type Line = {
+    start: [number, number];
+    end: [number, number];
+    pixels: [number, number, number][];
+  };
+  const { lines } = JSON.parse(
+    readFileSync(
+      new URL("../../../verification/classic/inferno-line-quad/quad-edges.json", import.meta.url),
+      "utf8",
+    ),
+  ) as { lines: Line[] };
+  const coverage = emittedLineCoverage(stage.code!);
+  let dark = 0;
+  let outside = 0;
+  for (const [index, line] of lines.entries())
+    for (const [x, y, native] of line.pixels) {
+      const drawn = coverage(...line.start, ...line.end, x + 0.5, y + 0.5);
+      if (native === 0) {
+        dark++;
+        if (drawn === 0) outside++;
+        expect(drawn, `${index} (${x}, ${y})`).toBeLessThan(1e-5);
+      } else expect(Math.abs(drawn - native), `${index} (${x}, ${y})`).toBeLessThan(2e-4);
+    }
+  expect([dark, outside]).toEqual([16, 15]);
+});
+
 it("uses MilkDrop's default waveform for a classic preset without nWaveMode", () => {
   expect(importMilk("[preset00]\nfWaveAlpha=1\nfGammaAdj=1.5").kind).toBe("graph");
 });
