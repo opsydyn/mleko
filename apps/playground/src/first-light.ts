@@ -1,5 +1,6 @@
 import { analyseTrack } from "./track-analysis";
 import { mountDj } from "./dj-session";
+import { sharedInput } from "./line-share";
 import { mountRack } from "./rack-session";
 import { Renderer, Subscription, UiSchema } from "effect/ui";
 import { BrowserHost, Html, HtmlSubscription } from "effect/ui/html";
@@ -735,6 +736,17 @@ export const showFirstLight = (
       try: () => (context ??= new AudioContext({ sampleRate: 48000 })),
       catch: (cause) => new TrackFailure({ message: String(cause) }),
     });
+    // One line input, held by the Player's jack and the Rack's Line in: opened once by
+    // whichever asks first, and let go of when neither holds it.
+    const holdLine = yield* sharedInput(
+      Effect.suspend(() => {
+        const audio = (context ??= new AudioContext({ sampleRate: 48000 }));
+        return Effect.andThen(
+          Effect.promise(() => audio.resume()),
+          openLineIn(audio),
+        );
+      }),
+    );
     const createMixer = Effect.fn("DJ.openMixer")(function* () {
       const audio = yield* audioContext;
       mixer = yield* Scope.provide(openDjMixer(audio), lifetime);
@@ -1277,14 +1289,11 @@ export const showFirstLight = (
       lineState = "Asking";
       status.textContent = "Asking to listen";
       controls.setProps(readings());
-      context ??= new AudioContext({ sampleRate: 48000 });
-      const audio = context;
-      // The input lives in this fiber's scope: open while the fiber runs, let go of
+      // The jack holds the input in this fiber.s scope: held while the fiber runs, let go of
       // when it ends, whether the cable is pulled, the plug is, or the page closes.
       listening = Effect.runFork(
         Effect.gen(function* () {
-          yield* Effect.promise(() => audio.resume());
-          const input = yield* openLineIn(audio);
+          const input = yield* holdLine;
           yield* current(() => {
             lineIn = input;
             if (dj?.enabled && dj.mode === "Player")
@@ -1393,6 +1402,7 @@ export const showFirstLight = (
       seek: (position) => controls.send(Action.Seek({ position })),
       loadTrack: (file) => controls.send(Action.Audio({ files: [file] })),
       presetA: () => (textA ? { name: presetName, text: textA } : undefined),
+      line: holdLine.pipe(Effect.mapError(lineInRefusal)),
       // Deck A's beat as its waveform is gridded, counted and barred as DJ mode has it.
       beats: () => ({
         spans: activeTrack() ? gridA : [],

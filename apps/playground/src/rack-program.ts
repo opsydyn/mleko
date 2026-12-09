@@ -14,6 +14,7 @@ import {
   rackGraph,
   rackNormals,
   screens,
+  type Hearing,
   type Milk,
   type Picture,
   type Screen,
@@ -68,7 +69,37 @@ export const openRackProgram = (
         openLayer({ ...gpu, context: contexts.Main }, canvases.Main, input),
       validateCandidate: compositor.validateCandidate,
     };
-    const makeScene = (text?: string) => openPresetLayer(target, read, undefined, text);
+    // What each Milk hears, as the patch has it, and the line input when it is open.
+    let hears: Record<Milk, Hearing> = { A: "Track", B: "Track", C: "Track" };
+    let line: OutputPcm | undefined;
+    const silence: OutputPcm = (pcm) => {
+      pcm.fill(0);
+      return 0;
+    };
+    const readers: Record<Hearing, () => OutputPcm> = {
+      Track: () => read,
+      Line: () => line ?? silence,
+      Nothing: () => silence,
+    };
+    // The samples each Milk last read, for stats to measure: nothing is added per frame.
+    const lastHeard: Record<Milk, Float32Array | undefined> = {
+      A: undefined,
+      B: undefined,
+      C: undefined,
+    };
+    const hearing =
+      (milk: Milk): OutputPcm =>
+      (pcm) => {
+        lastHeard[milk] = pcm;
+        return readers[hears[milk]]()(pcm);
+      };
+    const loudestOf = (pcm: Float32Array | undefined) => {
+      let most = 0;
+      for (const sample of pcm ?? []) most = Math.max(most, Math.abs(sample));
+      return most;
+    };
+    const makeScene = (milk: Milk, text?: string) =>
+      openPresetLayer(target, hearing(milk), undefined, text);
     type Layer = Effect.Success<ReturnType<typeof makeScene>>;
     type Captured = ReturnType<typeof compositor.capture>;
     interface Slot {
@@ -82,10 +113,10 @@ export const openRackProgram = (
       awake: boolean;
       steps: number;
     }
-    const initialSlot = () =>
+    const initialSlot = (milk: Milk) =>
       Effect.gen(function* () {
         const scope = yield* Scope.fork(owner);
-        const scene = yield* Scope.provide(makeScene(), scope);
+        const scene = yield* Scope.provide(makeScene(milk), scope);
         const gate = yield* Semaphore.make(1);
         return {
           scene,
@@ -99,9 +130,9 @@ export const openRackProgram = (
         } satisfies Slot;
       });
     const slots: Record<Milk, Slot> = {
-      A: yield* initialSlot(),
-      B: yield* initialSlot(),
-      C: yield* initialSlot(),
+      A: yield* initialSlot("A"),
+      B: yield* initialSlot("B"),
+      C: yield* initialSlot("C"),
     };
     let graph = rackGraph([]);
     let mix = 0;
@@ -305,13 +336,19 @@ export const openRackProgram = (
         };
       }
       graph = next;
+      hears = { ...next.hears };
+    }
+
+    /** The line input, open, for the Milks patched to hear it; until then they hear silence. */
+    function setLine(input: OutputPcm | undefined) {
+      line = input;
     }
 
     const install = (milk: Milk, text: string, revision: number, scope: Scope.Closeable) =>
       Effect.gen(function* () {
         const slot = slots[milk];
         if (closed || slot.revision !== revision) return false;
-        const scene = yield* Scope.provide(makeScene(text), scope);
+        const scene = yield* Scope.provide(makeScene(milk, text), scope);
         if (closed || slot.revision !== revision) return false;
         const now = performance.now();
         const main = canvases.Main;
@@ -361,6 +398,7 @@ export const openRackProgram = (
       pause,
       resume,
       setPatch,
+      setLine,
       setMix: (value: number) => {
         if (Number.isFinite(value)) mix = Math.max(0, Math.min(1, value));
       },
@@ -388,6 +426,13 @@ export const openRackProgram = (
         width: canvases.Main.width,
         height: canvases.Main.height,
         awake: [...graph.awake],
+        // What each Milk hears, and the loudest of what it last read.
+        hears: { ...hears },
+        heard: {
+          A: loudestOf(lastHeard.A),
+          B: loudestOf(lastHeard.B),
+          C: loudestOf(lastHeard.C),
+        },
         steps: { A: slots.A.steps, B: slots.B.steps, C: slots.C.steps },
         fading: fade !== undefined,
         // What moves the Mix's fade, what it reads now, and the fade it gave Main.

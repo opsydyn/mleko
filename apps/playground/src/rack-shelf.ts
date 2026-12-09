@@ -83,6 +83,15 @@ export const specs: ReadonlyArray<ModuleSpec> = [
     ],
   },
   ...milks.map(milkSpec),
+  {
+    id: "line",
+    label: "Line in",
+    subtitle: "A live input",
+    width: 8,
+    colourway: "Graphite",
+    code: "LN",
+    jacks: [{ port: "line-out", legend: "Out" }],
+  },
 ];
 /** Units in each of the rack's rows. */
 export const rackRoom = 38;

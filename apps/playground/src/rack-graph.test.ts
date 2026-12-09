@@ -21,9 +21,24 @@ it("plays with no cables: the Mix of A and B on Main, A and C on the monitors", 
       "Monitor 1": milk("A"),
       "Monitor 2": milk("C"),
     },
+    hears: { A: "Track", B: "Track", C: "Track" },
     fade: "Nothing",
     awake: ["A", "B", "C"],
   });
+});
+
+it("lets a Milk hear the Line in in place of the track, and refuses the line into the fade", () => {
+  const cables = [{ from: "line-out", to: "milk-b-in" }];
+  expect(rackGraph(cables).hears).toEqual({ A: "Track", B: "Line", C: "Track" });
+  // The line is sound: it wakes no Milk, and the pictures are as they were.
+  expect(rackGraph(cables).screens).toEqual(rackGraph([]).screens);
+  const held = rackStep(PatchHold.Idle(), PatchMove.Press({ port: "line-out" }), []);
+  const intoFade = rackStep(held.hold, PatchMove.Press({ port: "mix-fade-in" }), []);
+  expect(intoFade.events).toEqual([]);
+  expect(intoFade.hold).toEqual(held.hold);
+  expect(intoFade.say).toBe(
+    "The Mix's fade follows the Beat or the Track. Choose another input, or press Escape.",
+  );
 });
 
 it("puts B to sleep when nothing shows it, and wakes it when something does", () => {

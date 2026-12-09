@@ -1,4 +1,5 @@
-import { Effect, Exit, Scope, Semaphore } from "effect";
+import { Effect, Exit, Fiber, Scope, Semaphore } from "effect";
+import type { LineIn } from "@widmo/audio";
 import { browserStore, keptText, recalledText } from "./choices";
 import {
   keptRack,
@@ -12,9 +13,10 @@ import { freshRack, normalsIn, type RackShape } from "./rack-shelf";
 import { BrowserHost } from "effect/ui/html";
 import { maxMilkBytes } from "@widmo/visuals";
 import { openRackProgram, type BeatReading } from "./rack-program";
+import type { OutputPcm } from "./preset-layer";
 import type { BeatSource } from "./rack-beat";
 import { milks, screens, type Milk, type Screen } from "./rack-graph";
-import { emptyRackProps, RackEvent, RackView, type RackProps } from "./rack-view";
+import { emptyRackProps, RackEvent, RackView, type LineShown, type RackProps } from "./rack-view";
 import { presetLoads, presetStatus } from "./preset-load";
 import { sleeveStatus, trackStatus, trackTitle, type ShownTags } from "./track-load";
 import type { TrackLoad } from "./track-load";
@@ -60,6 +62,9 @@ const trackProps = (now: TrackReadings) => ({
 const heldBefore = recalledText(keptRackKey).pipe(Effect.provide(browserStore));
 const stored = (text: string) => keptText(keptRackKey, text).pipe(Effect.provide(browserStore));
 
+// The Milks' audio inputs: a cable from the Line in into one of these holds the input.
+const milkIns = new Set(milks.map((milk) => `milk-${milk.toLowerCase()}-in`));
+
 export const mountRack = (api: {
   readonly host: HTMLElement;
   /** Deck A's audio, as the Player's picture hears it; returns its place in the track. */
@@ -72,6 +77,11 @@ export const mountRack = (api: {
   presetA(): { readonly name: string; readonly text: string } | undefined;
   /** Deck A's beat, as DJ mode keeps it: followed, counted and with its downbeat. */
   beats(): BeatSource;
+  /**
+   * Holds the line input the Player's jack shares, for as long as the scope lasts; fails
+   * with why not, in the Player's words.
+   */
+  readonly line: Effect.Effect<LineIn, string, Scope.Scope>;
   status(text: string): void;
 }) =>
   Effect.gen(function* () {
@@ -115,7 +125,55 @@ export const mountRack = (api: {
         beatFound: beats.spans.length > 0,
         onBeat: beatShown.lit,
         beatLevel: beatShown.level,
+        line: lineShown,
       });
+    };
+    // LINE IN. Held while a cable from it reaches a Milk, opened on the patch that first
+    // does; let go of when the last such cable goes. Refused, the cable stays, its Milk
+    // hears silence, and the module says why until it is patched again.
+    let lineShown: LineShown = { state: "Off", said: "Line in is not patched" },
+      lineRead: OutputPcm | undefined,
+      lineHolder: Fiber.Fiber<void> | undefined;
+    const showLine = (shown: LineShown, said?: string) =>
+      Effect.sync(() => {
+        lineShown = shown;
+        if (said !== undefined) api.status(said);
+        refresh();
+      });
+    const heard = (read: OutputPcm | undefined) =>
+      Effect.sync(() => {
+        lineRead = read;
+        program?.setLine(read);
+      });
+    const listen = Effect.fn("Rack.lineIn")(function* () {
+      yield* showLine({ state: "Asking", said: "Asking to listen" }, "Line in · asking to listen");
+      const input = yield* api.line;
+      yield* heard(input.read);
+      yield* showLine(
+        { state: "Live", said: `Listening to ${input.device}` },
+        `Line in · listening to ${input.device}`,
+      );
+      yield* input.unplugged;
+      yield* heard(undefined);
+      yield* showLine({ state: "Refused", said: "Line in was unplugged" }, "Line in was unplugged");
+    });
+    const held = listen().pipe(
+      Effect.scoped,
+      Effect.catch((why) => showLine({ state: "Refused", said: why }, why)),
+      Effect.ensuring(heard(undefined)),
+    );
+    const followLine = (cables: ReadonlyArray<{ readonly from: string; readonly to: string }>) => {
+      const wanted = cables.some((cable) => cable.from === "line-out" && milkIns.has(cable.to));
+      if (wanted && !lineHolder) lineHolder = Effect.runSync(Effect.forkIn(held, scope));
+      if (wanted || !lineHolder) return;
+      const letGo = lineHolder;
+      lineHolder = undefined;
+      Effect.runFork(
+        Effect.andThen(
+          Fiber.interrupt(letGo),
+          showLine({ state: "Off", said: "Line in is not patched" }),
+        ),
+      );
     };
     // A refused preset leaves the Milk playing its last; its slot and the status say why.
     const refuse = (milk: Milk, name: string, reason: string) => {
@@ -192,6 +250,7 @@ export const mountRack = (api: {
     // Back to a fresh rack: its pictures, knobs and default presets.
     const reset = Effect.fn("Rack.reset")(function* () {
       rack = freshRack;
+      followLine(rack.cables);
       for (const milk of milks) {
         dropped[milk] = null;
         delete playing[milk];
@@ -244,6 +303,7 @@ export const mountRack = (api: {
               Patch: ({ cables }) => {
                 changed({ cables });
                 program?.setPatch(cables, normalsIn(rack.rows));
+                followLine(cables);
               },
               Mix: ({ value }) => {
                 changed({ mix: value });
@@ -321,6 +381,9 @@ export const mountRack = (api: {
       p.setBlend(rack.blend);
       p.setDepth(rack.depth);
       p.setBeat({ rate: rack.rate, shape: rack.shape });
+      // A kept cable from the Line in asks for the input as the Rack first opens.
+      p.setLine(lineRead);
+      followLine(rack.cables);
       // A Milk that has had a preset keeps it; one dropped on an earlier visit comes back;
       // else Milk A opens on deck A's preset, and the others on the first light.
       for (const milk of milks) {

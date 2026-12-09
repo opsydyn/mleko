@@ -166,6 +166,13 @@ const Opening = Schema.Struct({
   shape: Model.fields.shape,
 });
 
+const lineStates = ["Off", "Asking", "Live", "Refused"] as const;
+const LineShownSchema = Schema.Struct({
+  state: Schema.Literals(lineStates),
+  said: Schema.String,
+});
+export type LineShown = typeof LineShownSchema.Type;
+
 const Props = Schema.Struct({
   /** The rack to open on, read once as the view mounts; a fresh rack if not given. */
   opening: Schema.optionalKey(Opening),
@@ -191,6 +198,8 @@ const Props = Schema.Struct({
   onBeat: Schema.Boolean,
   /** The Beat's output, from -1 to 1, for its socket's lamp. */
   beatLevel: Schema.Number,
+  /** The Line in: off, asking for the input, listening, or refused, and in words. */
+  line: LineShownSchema,
 });
 export type RackProps = typeof Props.Type;
 
@@ -211,6 +220,7 @@ export const emptyRackProps: RackProps = {
   beatFound: false,
   onBeat: false,
   beatLevel: 0,
+  line: { state: "Off", said: "Line in is not patched" },
 };
 
 export const firstRack: RackModel = {
@@ -943,6 +953,31 @@ const beatFace = (h: View, model: RackModel, props: RackProps) => [
     ),
 ];
 
+// The Line in: a lamp lit while it listens, and a word for where it stands. The lamp's
+// name, and the Rack's status line, say it in full.
+const lineWord: Record<LineShown["state"], string> = {
+  Off: "Off",
+  Asking: "Asking",
+  Live: "Live",
+  Refused: "No input",
+};
+const lineFace = (h: View, props: RackProps) => [
+  h.div
+    .key("state")
+    .pipe(css(row))
+    .children(
+      h.span.pipe(css(lampBox)).children(
+        Lamp(h, {
+          kind: "Round",
+          colour: "Green",
+          level: Number(props.line.state === "Live"),
+          label: props.line.said,
+        }),
+      ),
+      Legend(h, lineWord[props.line.state], { size: "Small" }),
+    ),
+];
+
 const faceOf =
   (h: View, model: RackModel, props: RackProps, awake: ReadonlyArray<Milk>) =>
   (module: RackModule, grip: Parameters<typeof SynthPanel<Message>>[1]["grip"]) => {
@@ -952,6 +987,7 @@ const faceOf =
       Match.when("mix", () => mixFace(h, model)),
       Match.when("outputs", () => []),
       Match.when("beat", () => beatFace(h, model, props)),
+      Match.when("line", () => lineFace(h, props)),
       Match.orElse((id) =>
         Option.match(milkOfModule(id), {
           onNone: () => [],

@@ -30,9 +30,11 @@ const mixOut = "mix-out";
 const mixFade = "mix-fade-in";
 const trackOut = "track-out";
 const beatOut = "beat-out";
+const lineOut = "line-out";
 
 export const rackPorts: ReadonlyArray<PortInfo> = [
   { id: trackOut, label: "Track out", direction: "Out", kind: "Audio" },
+  { id: lineOut, label: "Line in out", direction: "Out", kind: "Audio" },
   ...milks.flatMap((milk): ReadonlyArray<PortInfo> => [
     { id: milkIn(milk), label: `Milk ${milk} audio in`, direction: "In", kind: "Audio" },
     { id: milkOut(milk), label: `Milk ${milk} picture out`, direction: "Out", kind: "Picture" },
@@ -53,8 +55,8 @@ export const rackPorts: ReadonlyArray<PortInfo> = [
 /**
  * The defaults, so a new rack plays with no cable touched. The Mix's fade input has none:
  * with nothing in it, the fader alone decides the Mix: the track into every Milk, Milks
- * A and B into the Mix, the Mix on Main, and Milks A and C on the monitors. The track is the
- * only audio output, so every Milk always hears it.
+ * A and B into the Mix, the Mix on Main, and Milks A and C on the monitors. A Milk hears
+ * the track unless the Line in is patched into it.
  */
 export const rackNormals: ReadonlyArray<PatchNormal> = [
   ...milks.map((milk) => ({ from: trackOut, to: milkIn(milk) })),
@@ -84,8 +86,18 @@ const fadeFrom = (port: string): FadeSource =>
     Match.orElse((): FadeSource => "Nothing"),
   );
 
+/** What a Milk hears: the track, the line input, or silence. */
+export type Hearing = "Track" | "Line" | "Nothing";
+const hearingFrom = (port: string): Hearing =>
+  Match.value(port).pipe(
+    Match.when(trackOut, (): Hearing => "Track"),
+    Match.when(lineOut, (): Hearing => "Line"),
+    Match.orElse((): Hearing => "Nothing"),
+  );
+
 interface RackGraph {
   readonly screens: Readonly<Record<Screen, Picture>>;
+  readonly hears: Readonly<Record<Milk, Hearing>>;
   readonly fade: FadeSource;
   /** The Milks a screen reaches, each once, in A, B, C order. The rest sleep. */
   readonly awake: ReadonlyArray<Milk>;
@@ -142,8 +154,14 @@ export const rackGraph = (
     Option.map(fadeFrom),
     Option.getOrElse((): FadeSource => "Nothing"),
   );
+  const hear = (milk: Milk) =>
+    source(milkIn(milk)).pipe(
+      Option.map(hearingFrom),
+      Option.getOrElse((): Hearing => "Nothing"),
+    );
   return {
     screens: shown,
+    hears: { A: hear("A"), B: hear("B"), C: hear("C") },
     fade,
     awake: milks.filter((milk) => seen.has(milk)),
   };
@@ -156,11 +174,13 @@ const beatIntoMilk = (cable: PatchCable) =>
   cable.from === beatOut
     ? Arr.findFirst(milks, (milk) => milkIn(milk) === cable.to)
     : Option.none();
+// The line input is for a Milk to hear; the Mix's fade follows the Beat or the track.
+const lineIntoFade = (cable: PatchCable) => cable.from === lineOut && cable.to === mixFade;
 const another = { Out: "another input", In: "another output" } as const;
 
 /**
- * The patch rules for the rack: the library's, but the Mix cannot take its own picture, and
- * a Milk cannot take the Beat. Such a cable is refused, and stays in hand, as a cable of the
+ * The patch rules for the rack: the library's, but the Mix cannot take its own picture, a
+ * Milk cannot take the Beat, and the Mix's fade cannot take the line input. Such a cable is refused, and stays in hand, as a cable of the
  * wrong kind is.
  */
 export const rackStep = (
@@ -188,8 +208,14 @@ export const rackStep = (
     patched.some(loops),
   );
   const intoMilk = Arr.head(patched.flatMap((cable) => Option.toArray(beatIntoMilk(cable))));
+  const fadeLine = Option.liftPredicate("The Mix's fade follows the Beat or the Track.", () =>
+    patched.some(lineIntoFade),
+  );
   const reason = Option.orElse(looped, () =>
-    Option.map(intoMilk, (milk) => `Milk ${milk} listens to sound, not to a beat.`),
+    Option.orElse(
+      Option.map(intoMilk, (milk) => `Milk ${milk} listens to sound, not to a beat.`),
+      () => fadeLine,
+    ),
   );
   return Option.match(reason, { onNone: () => outcome, onSome: refused });
 };

@@ -294,6 +294,8 @@ interface RackStats {
   readonly fade: { readonly source: string; readonly amount: number };
   readonly beat: { readonly lit: boolean };
   readonly awake: ReadonlyArray<string>;
+  readonly hears: Readonly<Record<"A" | "B" | "C", string>>;
+  readonly heard: Readonly<Record<"A" | "B" | "C", number>>;
 }
 const rackStats = (page: Page) =>
   page.evaluate(() => Reflect.get(window, "widmoRackSession").stats() as RackStats);
@@ -524,4 +526,96 @@ test("takes a Milk out of the rack and puts it back, by keyboard, and keeps it o
   await expect(milkB).toHaveCount(1);
   await expect.poll(async () => (await rackStats(page)).awake).toEqual(["A", "B", "C"]);
   expect(errors).toEqual([]);
+});
+
+// A tone in place of an audio interface, as the Player's line-in tests have it, counting
+// how often the input is opened and let go of.
+function fakeLineIn() {
+  const counts = { opens: 0, stops: 0 };
+  Object.assign(window, { lineCounts: counts });
+  navigator.mediaDevices.getUserMedia = async () => {
+    counts.opens++;
+    const context = new AudioContext();
+    const tone = context.createOscillator();
+    const out = context.createMediaStreamDestination();
+    tone.frequency.value = 440;
+    tone.connect(out);
+    tone.start();
+    for (const track of out.stream.getAudioTracks()) {
+      const stop = track.stop.bind(track);
+      track.stop = () => {
+        counts.stops++;
+        stop();
+      };
+    }
+    return out.stream;
+  };
+}
+const lineCounts = (page: Page) =>
+  page.evaluate(() => Reflect.get(window, "lineCounts") as { opens: number; stops: number });
+const lineLamp = (page: Page) => page.locator('[data-rack-module="line"]').getByRole("img").first();
+const press = async (page: Page, name: string) => {
+  await page.getByRole("button", { name, exact: true }).focus();
+  await page.keyboard.press("Enter");
+};
+// Milk C out, the Line in in its place, and patched into Milk A.
+const lineIntoMilkA = async (page: Page) => {
+  await press(page, "Remove Milk C");
+  await press(page, "Add Line in");
+  await expect(page.locator('[data-rack-module="line"]')).toHaveCount(1);
+  await press(page, "Line in out");
+  await press(page, "Milk A audio in, taking Track out by default");
+};
+
+test("a Line in patched into a Milk opens the input once, shared with the Player's jack", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.addInitScript(fakeLineIn);
+  await page.goto("/?probe");
+  await openRack(page);
+  // Not in a fresh rack, whose rows are full.
+  await expect(page.locator('[data-rack-module="line"]')).toHaveCount(0);
+  await lineIntoMilkA(page);
+  await expect(lineLamp(page)).toHaveAttribute("aria-label", /^Listening to .*, on$/);
+  await expect(said(page)).toHaveText(/^Line in · listening to /);
+  // Milk A hears the line, and Milk C, out of the rack, nothing; with no track loaded,
+  // Milk B hears silence.
+  await expect.poll(async () => (await rackStats(page)).heard.A).toBeGreaterThan(0.1);
+  expect((await rackStats(page)).hears).toEqual({ A: "Line", B: "Track", C: "Nothing" });
+  expect((await rackStats(page)).heard.B).toBe(0);
+  expect((await lineCounts(page)).opens).toBe(1);
+
+  // The Player's jack joins the open input, and pulling it leaves the Rack's held.
+  await view(page, "Player");
+  const jack = page.getByRole("switch", { name: /^Line in/ });
+  await jack.click();
+  await expect(said(page)).toHaveText(/^Listening to /);
+  await jack.click();
+  await expect(said(page)).toHaveText("Line in unplugged");
+  expect(await lineCounts(page)).toMatchObject({ opens: 1, stops: 0 });
+
+  // Unpatched, nothing holds it, and it is let go of.
+  await view(page, "Rack");
+  await page.getByRole("button", { name: "Unpatch Line in out from Milk A audio in" }).click();
+  await expect.poll(async () => (await lineCounts(page)).stops).toBe(1);
+  await expect(lineLamp(page)).toHaveAttribute("aria-label", "Line in is not patched, off");
+  expect(errors).toEqual([]);
+});
+
+test("a refused Line in keeps its cable, and says why in the Player's words", async ({ page }) => {
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = async () => {
+      throw new DOMException("Permission denied", "NotAllowedError");
+    };
+  });
+  await page.goto("/");
+  await openRack(page);
+  await lineIntoMilkA(page);
+  const refusal = "Line in refused · allow this page to use the microphone";
+  await expect(said(page)).toHaveText(refusal);
+  await expect(lineLamp(page)).toHaveAttribute("aria-label", `${refusal}, off`);
+  await expect(page.locator('[data-rack-module="line"]')).toContainText("No input");
+  await expect(page.locator('[data-cable="line-out>milk-a-in"]')).toHaveCount(1);
 });

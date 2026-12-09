@@ -141,6 +141,19 @@ Each step ends with its checks passing and a commit, as in phase 2.
 - One input is shared with the Player's line-in jack: plugging either opens it once.
 - Tests: a fake input (`getUserMedia` replaced in the page, as the Player's line-in tests
   do) driving a Milk; refusal; unplugging closes it once nothing listens.
+- Done, 2026-12-09. `line-share.ts` shares one input among its holders: opened by the
+  first to ask, joined by the next, let go of when the last lets go, and opened afresh
+  after the device ends. The Player's jack and the Rack each hold it through the same
+  `holdLine`, so plugging either opens it once. The session holds it while a cable from
+  the Line in reaches a Milk, and lets go when the last such cable goes; a refusal keeps
+  the cable, the Milk hears silence, and the lamp's name and the status line say why in
+  the Player's words. The graph says what each Milk hears (the track, the line, or
+  nothing), and the program reads each Milk's own source. The Line in cannot go into the
+  Mix's fade. A kept cable from the Line in asks for the input as the Rack first opens.
+  Tests: five unit tests of the sharing; unit tests of the graph and of adding the module;
+  browser tests of a fake input driving Milk A, shared with the Player's jack and let go
+  of when unpatched, and of a refusal. Five mutants of the session, program and sharing
+  were each caught.
 
 ### 6. Disco on Main
 

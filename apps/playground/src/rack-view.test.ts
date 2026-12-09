@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
-import { rackPorts } from "./rack-graph";
 import { firstRack, RackMessage, rackUpdate, type RackModel } from "./rack-view";
+import { socketsIn } from "./rack-shelf";
 
 // The Rack view's own step: patching, refusals, moving modules, the Mix and files.
 
@@ -147,8 +147,10 @@ it("takes a file chosen at a module's slot, or refuses it, as it would a dropped
 });
 
 it("patches every input from every output of its kind by two presses, but the Mix into itself", () => {
-  const outs = rackPorts.filter((port) => port.direction === "Out");
-  const ins = rackPorts.filter((port) => port.direction === "In");
+  // The sockets of a fresh rack: the Line in is not in it.
+  const sockets = socketsIn(firstRack.rows);
+  const outs = sockets.filter((port) => port.direction === "Out");
+  const ins = sockets.filter((port) => port.direction === "In");
   let patched = 0;
   for (const out of outs)
     for (const input of ins.filter((each) => each.kind === out.kind)) {
@@ -258,4 +260,16 @@ it("patches nothing from a module taken out: its sockets are gone, and so are it
   // Milk B's default into the Mix's B input no longer counts, so the Mix's B is free.
   const tried = send(out.model, press("milk-b-out"));
   expect(tried.model.holding).toBeNull();
+});
+
+it("takes the Line in only where a module was taken out, and patches it into a Milk", () => {
+  const full = send(firstRack, RackMessage.ModuleAdded({ id: "line" }));
+  expect(full.model.said).toBe("No row has 8 units free for Line in. Remove a module first.");
+  const added = send(firstRack, remove("milk-c"), RackMessage.ModuleAdded({ id: "line" }));
+  expect(ids(added.model)[1]).toEqual(["milk-a", "milk-b", "beat", "line"]);
+  const patched = send(added.model, press("line-out"), press("milk-a-in"));
+  expect(patched.model.cables).toEqual([{ from: "line-out", to: "milk-a-in" }]);
+  expect(patched.model.said).toBe(
+    "Line in out to Milk A audio in, in place of its default, Track out.",
+  );
 });
