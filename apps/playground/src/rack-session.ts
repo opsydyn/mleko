@@ -1,9 +1,10 @@
 import { Effect, Exit, Scope, Semaphore } from "effect";
 import { BrowserHost } from "effect/ui/html";
-import { SlotStatus } from "@opsydyn/effect-knobs";
+import { maxMilkBytes } from "@widmo/visuals";
 import { openRackProgram } from "./rack-program";
 import { milks, screens, type Milk, type Screen } from "./rack-graph";
 import { emptyRackProps, RackEvent, RackView, type RackProps } from "./rack-view";
+import { presetLoads, presetStatus } from "./preset-load";
 import { sleeveStatus, trackStatus, trackTitle, type ShownTags } from "./track-load";
 import type { TrackLoad } from "./track-load";
 import firstLight from "../../../verification/fixtures/first-light.milk?raw";
@@ -72,46 +73,53 @@ export const mountRack = (api: {
     let program: RackProgram | undefined,
       shown = false,
       cables: ReadonlyArray<{ readonly from: string; readonly to: string }> = [],
-      mix = 0,
-      presets: RackProps["presets"] = emptyRackProps.presets;
-    const texts: Partial<Record<Milk, string>> = {};
+      mix = 0;
+    // Each Milk's preset: the name it plays and its text, kept to open it again with.
+    const playing: Partial<Record<Milk, { readonly name: string; readonly text: string }>> = {};
+    // What each Milk's slot shows of its latest load, timed as the DJ's ports are.
+    const ports = presetLoads<Milk>(() => refresh());
+    yield* Effect.addFinalizer(() => Effect.sync(() => ports.dispose()));
+    // A newer load into a Milk makes an older one's outcome moot.
+    const turns: Record<Milk, number> = { A: 0, B: 0, C: 0 };
+    const slotOf = (milk: Milk) => presetStatus(playing[milk]?.name ?? "", ports.of(milk));
     let view: { setProps(props: RackProps): void } | undefined;
     const refresh = () =>
       view?.setProps({
         ...trackProps(api.readings()),
-        presets,
+        presets: { A: slotOf("A"), B: slotOf("B"), C: slotOf("C") },
         running: shown && program !== undefined,
       });
-    const setPreset = (milk: Milk, status: SlotStatus) => {
-      presets = { ...presets, [milk]: status };
-      refresh();
+    // A refused preset leaves the Milk playing its last; its slot and the status say why.
+    const refuse = (milk: Milk, name: string, reason: string) => {
+      ports.fail(milk, name + ": " + reason);
+      api.status(`Milk ${milk} · ${name} · ${reason}`);
     };
-    // A preset that fails leaves the Milk's last one running; its slot says why.
-    const install = (p: RackProgram, milk: Milk, name: string, text: string) => {
-      const held = presets[milk];
-      return p.loadPreset(milk, text).pipe(
+    const install = (p: RackProgram, milk: Milk, name: string, text: string, turn: number) =>
+      p.loadPreset(milk, text).pipe(
         Effect.match({
           onSuccess: () => {
-            texts[milk] = text;
-            setPreset(milk, SlotStatus.Loaded({ name }));
+            if (turn !== turns[milk]) return;
+            playing[milk] = { name, text };
+            ports.done(milk);
           },
-          onFailure: (error) =>
-            setPreset(
-              milk,
-              SlotStatus.Failed({
-                reason: error.message,
-                ...(held._tag === "Loaded" ? { held: held.name } : {}),
-              }),
-            ),
+          onFailure: (error) => {
+            if (turn === turns[milk]) refuse(milk, name, error.message);
+          },
         }),
       );
-    };
-    const loadInto = (milk: Milk, file: File) =>
-      Effect.gen(function* () {
-        setPreset(milk, SlotStatus.Reading({ step: "reading", name: file.name }));
-        const text = yield* Effect.promise(() => file.text());
-        if (program) yield* install(program, milk, file.name, text);
-      });
+    const loadInto = Effect.fn("Rack.loadPreset")(function* (milk: Milk, file: File) {
+      const turn = ++turns[milk];
+      ports.reach(milk, file.name, "reading");
+      if (!/\.milk$/i.test(file.name)) return refuse(milk, file.name, "Choose a .milk preset");
+      if (file.size > maxMilkBytes) return refuse(milk, file.name, "Preset exceeds 256 KiB");
+      const text = yield* Effect.promise(() => file.text());
+      if (turn !== turns[milk]) return;
+      ports.reach(milk, file.name, "compiling");
+      if (!program) return refuse(milk, file.name, "Select Rack to reconnect the pictures");
+      yield* install(program, milk, file.name, text, turn);
+      if (turn === turns[milk] && playing[milk]?.text === text)
+        api.status(`Milk ${milk} loaded ${file.name}`);
+    });
     const launch = (job: Effect.Effect<void>) => Effect.runFork(Effect.forkIn(job, scope));
     const mount = Effect.fn("Rack.mount")(function* () {
       const mounted = yield* BrowserHost.mountEffect(RackView, emptyRackProps, api.host, {
@@ -169,13 +177,11 @@ export const mountRack = (api: {
       p.setPatch(cables);
       p.setMix(mix);
       // Milk A opens on deck A's preset; a Milk that has had one keeps it.
-      const a = api.presetA();
+      const deckA = api.presetA();
       for (const milk of milks) {
-        const held = presets[milk];
-        const deckA = milk === "A" ? a : undefined;
-        const text = texts[milk] ?? deckA?.text ?? firstLight;
-        const name = held._tag === "Loaded" ? held.name : (deckA?.name ?? "First Light.milk");
-        yield* install(p, milk, name, text);
+        const opening = playing[milk] ??
+          (milk === "A" ? deckA : undefined) ?? { name: "First Light.milk", text: firstLight };
+        yield* install(p, milk, opening.name, opening.text, turns[milk]);
       }
       program = p;
       launch(Effect.catch(p.failure, (error) => lost(p, own, error.message)));

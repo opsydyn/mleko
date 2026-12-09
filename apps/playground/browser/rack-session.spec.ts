@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { PNG } from "pngjs";
 
 // The Rack view in the running session: deck A is its Track, and plays on across views.
 
@@ -150,4 +151,94 @@ test("drives deck A from the Rack's own transport and loads a track there", asyn
   await view(page, "Player");
   await expect(page.getByLabel("MP3 audio")).toBeAttached();
   await expect(page.locator("#controls")).toContainText("second");
+});
+
+const green = (text = "ret=float3(0,1,0);") =>
+  [
+    "MILKDROP_PRESET_VERSION=201",
+    "PSVERSION_COMP=2",
+    "[preset00]",
+    "fWaveAlpha=0",
+    "comp_1=`shader_body { " + text + " }",
+  ].join("\n");
+async function centre(page: Page, screen: string) {
+  const image = PNG.sync.read(
+    await page.locator(`canvas[aria-label="${screen} picture"]`).screenshot(),
+  );
+  const i = (Math.floor(image.height / 2) * image.width + Math.floor(image.width / 2)) * 4;
+  return [image.data[i]!, image.data[i + 1]!, image.data[i + 2]!];
+}
+// A file let go over a module, as the browser delivers one dragged from the desktop.
+async function drop(page: Page, module: string, name: string, text: string) {
+  const transfer = await page.evaluateHandle(
+    ([name, text]) => {
+      const data = new DataTransfer();
+      data.items.add(new File([text], name));
+      return data;
+    },
+    [name, text] as const,
+  );
+  const target = page.locator(`[data-rack-module="${module}"] [data-units]`).first();
+  for (const type of ["dragenter", "dragover", "drop"])
+    await target.dispatchEvent(type, { dataTransfer: transfer });
+}
+
+test("takes a dropped preset on a Milk and a dropped track on the Track, and refuses the wrong kind", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.addInitScript(steadyToneAndTap);
+  await page.goto("/");
+  await view(page, "Rack");
+  await expect(said(page)).toHaveText("Rack ready");
+  const rackSaid = page.locator("[data-rack-status] [role=status]");
+
+  // Milk C shows on Monitor 2.
+  await drop(page, "milk-c", "green.milk", green());
+  await expect(said(page)).toHaveText("Milk C loaded green.milk");
+  await expect(page.getByTitle("green.milk").first()).toBeVisible();
+  await expect.poll(() => centre(page, "Monitor 2")).toEqual([0, 255, 0]);
+
+  // A preset on the Track, or a track on a Milk, is refused there and loads nothing.
+  await drop(page, "track", "green.milk", green());
+  await expect(rackSaid).toHaveText("Track takes an MP3. green.milk is not one.");
+  await drop(page, "milk-c", "song.mp3", "x");
+  await expect(rackSaid).toHaveText("Milk C takes a .milk preset. song.mp3 is not one.");
+
+  // An MP3 on the Track is deck A's, and the Player has it too.
+  await drop(page, "track", "dropped.mp3", "x");
+  await expect(said(page)).toContainText("dropped.mp3 ready");
+  await expect(page.locator('[data-rack-module="track"]')).toContainText("dropped");
+  expect(errors).toEqual([]);
+});
+
+test("a preset that fails leaves its Milk playing the last, and says why", async ({ page }) => {
+  await page.goto("/");
+  await view(page, "Rack");
+  await expect(said(page)).toHaveText("Rack ready");
+  const chooser = page.getByLabel("Load a preset into Milk C");
+  await chooser.setInputFiles({
+    name: "green.milk",
+    mimeType: "text/plain",
+    buffer: Buffer.from(green()),
+  });
+  await expect.poll(() => centre(page, "Monitor 2")).toEqual([0, 255, 0]);
+  await chooser.setInputFiles({
+    name: "broken.milk",
+    mimeType: "text/plain",
+    buffer: Buffer.from(green("ret=missing_function(uv);")),
+  });
+  await expect(said(page)).toContainText("Milk C · broken.milk ·");
+  // Once the refusal has shown, the slot names the preset still playing, as the picture does.
+  await expect(page.getByTitle("green.milk").first()).toBeVisible();
+  await expect.poll(() => centre(page, "Monitor 2")).toEqual([0, 255, 0]);
+  // A file too large for a preset is refused before it is read.
+  await chooser.setInputFiles({
+    name: "huge.milk",
+    mimeType: "text/plain",
+    buffer: Buffer.alloc(257 * 1024, 32),
+  });
+  await expect(said(page)).toHaveText("Milk C · huge.milk · Preset exceeds 256 KiB");
+  await expect.poll(() => centre(page, "Monitor 2")).toEqual([0, 255, 0]);
 });

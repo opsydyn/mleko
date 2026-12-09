@@ -147,6 +147,11 @@ Add Rack to `PlayerMode`, and a Rack case to `switchView`.
 - **Failed loads:** a preset that fails to load leaves the module's previous preset
   running, and says so, as DJ mode does. `preset-load.ts` is reused.
 - Tests: unit tests for the refusals; a browser test drops each kind of file.
+- Done, 2026-12-09. A file chosen at a module's slot is refused as a dropped one is. The
+  Milks' loads go through `preset-load.ts`, which now keeps any number of sides. A
+  preset that is the wrong kind, over 256 KiB, or fails to compile leaves its Milk
+  playing the last, and the slot and the status line say why. Browser tests drop each
+  kind of file in the session, and choose a broken preset and an oversized one.
 
 ### 8. Phase 1 checks and pictures
 

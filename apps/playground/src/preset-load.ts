@@ -30,61 +30,59 @@ export const faultMs = 4000;
  * What each deck's port shows of its latest preset load. A load shows once it has taken
  * long enough to notice; a refusal shows for a few seconds, and then the port goes back
  * to the preset the deck still plays. A new preset going in ends a refusal at once.
- * `changed` hears of each change to what a port shows.
+ * `changed` hears of each change to what a port shows. The sides are the DJ's two decks,
+ * or any others, such as the Rack's three Milks.
  */
-export function presetLoads(changed: (side: Side) => void) {
-  const shown: Record<Side, PresetLoad> = { A: PresetLoad.Idle(), B: PresetLoad.Idle() };
-  // What each deck's latest load is, and how far it has got, before it shows.
-  const going: Record<Side, { name: string; step: PresetStage }> = {
-    A: { name: "", step: "reading" },
-    B: { name: "", step: "reading" },
+export function presetLoads<S extends string = Side>(changed: (side: S) => void) {
+  const shown = new Map<S, PresetLoad>();
+  // What each side's latest load is, and how far it has got, before it shows.
+  const going = new Map<S, { name: string; step: PresetStage }>();
+  // Each side's one pending change: a load about to show, or a refusal about to end.
+  const timers = new Map<S, ReturnType<typeof setTimeout>>();
+  const of = (side: S) => shown.get(side) ?? PresetLoad.Idle();
+  const stop = (side: S) => {
+    clearTimeout(timers.get(side));
+    timers.delete(side);
   };
-  // Each deck's one pending change: a load about to show, or a refusal about to end.
-  const timers: Record<Side, ReturnType<typeof setTimeout> | undefined> = {
-    A: undefined,
-    B: undefined,
-  };
-  const stop = (side: Side) => {
-    clearTimeout(timers[side]);
-    timers[side] = undefined;
-  };
-  const show = (side: Side, load: PresetLoad) => {
-    shown[side] = load;
+  const show = (side: S, load: PresetLoad) => {
+    shown.set(side, load);
     changed(side);
   };
-  const after = (side: Side, ms: number, load: () => PresetLoad) => {
-    timers[side] = setTimeout(() => {
-      timers[side] = undefined;
-      show(side, load());
-    }, ms);
+  const after = (side: S, ms: number, load: () => PresetLoad) => {
+    timers.set(
+      side,
+      setTimeout(() => {
+        timers.delete(side);
+        show(side, load());
+      }, ms),
+    );
   };
   return {
-    of: (side: Side) => shown[side],
+    of,
     /** The preset `name` is going into `side`'s deck and has reached `step`. */
-    reach(side: Side, name: string, step: PresetStage) {
-      going[side] = { name, step };
-      if (shown[side]._tag === "Loading") return show(side, PresetLoad.Loading({ name, step }));
-      if (shown[side]._tag === "Failed") {
+    reach(side: S, name: string, step: PresetStage) {
+      going.set(side, { name, step });
+      if (of(side)._tag === "Loading") return show(side, PresetLoad.Loading({ name, step }));
+      if (of(side)._tag === "Failed") {
         stop(side);
         show(side, PresetLoad.Idle());
       }
-      if (timers[side] === undefined)
-        after(side, showAfterMs, () => PresetLoad.Loading(going[side]));
+      if (!timers.has(side))
+        after(side, showAfterMs, () => PresetLoad.Loading(going.get(side) ?? { name, step }));
     },
     /** The deck's latest load is over: the port shows its preset again. */
-    done(side: Side) {
+    done(side: S) {
       stop(side);
-      if (shown[side]._tag !== "Idle") show(side, PresetLoad.Idle());
+      if (of(side)._tag !== "Idle") show(side, PresetLoad.Idle());
     },
     /** The deck's latest load was refused, for `reason`. */
-    fail(side: Side, reason: string) {
+    fail(side: S, reason: string) {
       stop(side);
       show(side, PresetLoad.Failed({ reason }));
       after(side, faultMs, () => PresetLoad.Idle());
     },
     dispose() {
-      stop("A");
-      stop("B");
+      for (const side of [...timers.keys()]) stop(side);
     },
   };
 }

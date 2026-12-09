@@ -89,20 +89,32 @@ it("knows where a dragged file is, and forgets a leave from somewhere it has lef
   expect(send(over.model, RackMessage.FileLeft({ target: "milk-a" })).model.fileOver).toBeNull();
 });
 
-it("passes the transport, a seek and a chosen file straight to the session", () => {
-  const mp3 = file("song.mp3");
+it("passes the transport and a seek straight to the session", () => {
   expect(
     send(
       firstRack,
       RackMessage.Transport({ action: "Resume" }),
       RackMessage.Seek({ position: 0.5 }),
-      RackMessage.TrackChosen({ files: [mp3] }),
-      RackMessage.PresetChosen({ milk: "C", files: [mp3] }),
     ).events,
   ).toEqual([
     { _tag: "Transport", action: "Resume" },
     { _tag: "Seek", position: 0.5 },
-    { _tag: "Track", files: [mp3] },
-    { _tag: "Preset", milk: "C", files: [mp3] },
   ]);
+});
+
+it("takes a file chosen at a module's slot, or refuses it, as it would a dropped one", () => {
+  const mp3 = file("song.mp3");
+  const milk = file("glow.milk");
+  expect(send(firstRack, RackMessage.TrackChosen({ files: [mp3] })).events).toEqual([
+    { _tag: "Track", files: [mp3] },
+  ]);
+  expect(send(firstRack, RackMessage.PresetChosen({ milk: "C", files: [milk] })).events).toEqual([
+    { _tag: "Preset", milk: "C", files: [milk] },
+  ]);
+  const wrongPreset = send(firstRack, RackMessage.PresetChosen({ milk: "C", files: [mp3] }));
+  expect(wrongPreset.events).toEqual([]);
+  expect(wrongPreset.model.said).toBe("Milk C takes a .milk preset. song.mp3 is not one.");
+  const wrongTrack = send(firstRack, RackMessage.TrackChosen({ files: [milk] }));
+  expect(wrongTrack.events).toEqual([]);
+  expect(wrongTrack.model.said).toBe("Track takes an MP3. glow.milk is not one.");
 });

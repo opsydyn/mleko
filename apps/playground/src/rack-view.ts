@@ -335,8 +335,9 @@ export const rackUpdate = (model: RackModel, message: Message): Update => {
     FileDropped: ({ module, files }) => dropped({ ...model, fileOver: null }, module, files),
     Transport: ({ action }) => ({ model, events: [RackEvent.Transport({ action })] }),
     Seek: ({ position }) => ({ model, events: [RackEvent.Seek({ position })] }),
-    TrackChosen: ({ files }) => ({ model, events: [RackEvent.Track({ files })] }),
-    PresetChosen: ({ milk, files }) => ({ model, events: [RackEvent.Preset({ milk, files })] }),
+    // A file chosen at a module's slot is taken or refused as one dropped there is.
+    TrackChosen: ({ files }) => dropped(model, "track", files),
+    PresetChosen: ({ milk, files }) => dropped(model, milkId(milk), files),
   });
 };
 
