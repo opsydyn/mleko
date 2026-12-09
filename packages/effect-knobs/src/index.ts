@@ -14,6 +14,7 @@ export {
   type Playhead,
   type Stage,
 } from "./envelope.ts";
+export { ListAction, ListActionEvent } from "./list-action.ts";
 export { ModuleList, ModuleListEvent } from "./module-list.ts";
 export { PatchList, PatchListEvent } from "./patch-list.ts";
 export { joinable, SignalKind, signalColours } from "./signal.ts";

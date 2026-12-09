@@ -96,6 +96,17 @@ Each step ends with its checks passing and a commit, as in phase 2.
   kept.
 - Browser tests: patch, turn the knobs, drop a preset, reload, and all of it is back;
   Reset; refusing storage; a corrupt kept value.
+- Done, 2026-12-09. The session reads the kept rack as the view first mounts and opens the
+  view on it (a new `opening` prop); the Rack's status line says what came back and what
+  did not. It keeps the rack 250 ms after the last change, so a fader's sweep is written
+  once, and at once as the page goes. The rack is kept as written, not wrapped as a choice
+  is, so a value that is not JSON reads as unreadable, not as nothing. A kept preset that
+  no longer opens leaves its Milk on the default. The modules, their widths and a fresh
+  rack moved to `rack-shelf.ts`, so the kept form does not depend on the view. Reset rack
+  is a new library `ListAction`, in the lists' look. Browser tests: patch, Blend and a
+  dropped preset come back after a reload, and Reset clears them for good; refusing
+  storage says so once and the rack works; a value that is no rack, and one partly wrong,
+  each say what happened. Three mutants of the session were each caught.
 
 ### 4. Adding and removing modules
 
@@ -167,3 +178,21 @@ Disco, in every look and at both widths, added to `verification/rack-view/RESULT
    modules to add are the ones just removed, and the design lists Line in as a module.
    The input already exists in the Player. The alternative is to ship adding and removing
    with the existing modules only, and bring Line in later.
+
+## After phase 3: a cathode-ray screen
+
+Asked for on 2026-12-09, to follow phase 3. Add to the library a cathode-ray screen that
+looks like an old television: curved glass in a deep housing, with the knobs and grille of a
+set. The pictures behind it look as one shows them: scanlines, a phosphor mask, bloom,
+a little barrel distortion, a vignette, and a warm-up glow when it comes on. The goal is
+to give the Milks' pictures a strong retro feel.
+
+Likely split, to be planned before any of it is built:
+
+- **The housing**, in `@opsydyn/effect-knobs`, as a bit beside `Bezel`: the cabinet, the
+  curved glass and its reflections, drawn once and used wherever a screen is shown.
+- **The picture**, as a last pass in `@widmo/webgpu`, so the effect is drawn on the GPU
+  over whatever reaches the screen, at its own size.
+- **Where it shows**: a look a screen can be switched to, on Main, the monitors, or both.
+  Under reduced motion there is no flicker or roll, and in forced colours the plain
+  picture shows.

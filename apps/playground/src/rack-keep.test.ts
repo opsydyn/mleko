@@ -21,7 +21,7 @@ import {
   Recalled,
   type KeptPresets,
 } from "./rack-keep";
-import { firstRack, rackRoom, rackShelf, type RackModel } from "./rack-view";
+import { freshRack, rackRoom, rackShelf, type RackShape } from "./rack-shelf";
 
 const restored = (recalled: Recalled) =>
   Recalled.$match(recalled, {
@@ -33,9 +33,9 @@ const restored = (recalled: Recalled) =>
     },
     Restored: (each) => each,
   });
-const ids = (rack: RackModel) => rack.rows.map((row) => row.map((module) => module.id));
+const ids = (rack: RackShape) => rack.rows.map((row) => row.map((module) => module.id));
 const kept = (fields: Record<string, unknown>) =>
-  JSON.stringify({ ...JSON.parse(keptRack(firstRack, noKeptPresets)), ...fields });
+  JSON.stringify({ ...JSON.parse(keptRack(freshRack, noKeptPresets)), ...fields });
 
 describe("keeping a rack", () => {
   it("is nothing to restore when nothing is kept, and unreadable when it is no rack", () => {
@@ -45,8 +45,8 @@ describe("keeping a rack", () => {
   });
 
   it("brings a fresh rack back exactly, with nothing mended", () => {
-    const back = restored(rackFromKept(keptRack(firstRack, noKeptPresets)));
-    expect(back.rack).toEqual(firstRack);
+    const back = restored(rackFromKept(keptRack(freshRack, noKeptPresets)));
+    expect(back.rack).toEqual(freshRack);
     expect(back.presets).toEqual(noKeptPresets);
     expect(back.mended).toEqual([]);
   });
@@ -81,9 +81,9 @@ describe("keeping a rack", () => {
       ["milk-a", "milk-b", "beat"],
     ]);
     expect(back.rack.cables).toEqual([{ from: "beat-out", to: "mix-fade-in" }]);
-    expect(back.rack.mix).toBe(firstRack.mix);
+    expect(back.rack.mix).toBe(freshRack.mix);
     expect(back.rack.blend).toBe("Fade");
-    expect(back.rack.depth).toBe(firstRack.depth);
+    expect(back.rack.depth).toBe(freshRack.depth);
     expect(back.rack.shape).toBe("Pulse");
     expect(back.mended).toEqual([
       "a second Milk A",
@@ -139,7 +139,7 @@ describe("keeping a rack", () => {
         }),
       ),
     );
-    expect(ids(back.rack)).toEqual(ids(firstRack));
+    expect(ids(back.rack)).toEqual(ids(freshRack));
     expect(back.mended).toEqual(["Outputs, for want of room", "the modules' places"]);
   });
 
@@ -147,9 +147,9 @@ describe("keeping a rack", () => {
     const small = { name: "Small.milk", text: "per_frame_1=zoom=1;" };
     const large = { name: "Large.milk", text: "x".repeat(keptPresetLimit + 1) };
     const presets: KeptPresets = { A: small, B: large, C: null };
-    const back = restored(rackFromKept(keptRack(firstRack, presets)));
+    const back = restored(rackFromKept(keptRack(freshRack, presets)));
     expect(back.presets).toEqual({ A: small, B: { name: "Large.milk", text: null }, C: null });
-    expect(keptRack(firstRack, presets).length).toBeLessThan(keptPresetLimit);
+    expect(keptRack(freshRack, presets).length).toBeLessThan(keptPresetLimit);
   });
 });
 
@@ -170,14 +170,14 @@ const action = fc.oneof(
   }),
   fc.record({ act: fc.constant("patch" as const), out: fc.nat(), into: fc.nat() }),
 );
-const settled = (rack: RackModel, made: Arrangement): RackModel =>
+const settled = (rack: RackShape, made: Arrangement): RackShape =>
   Arrangement.$match(made, { Moved: ({ rows }) => ({ ...rack, rows }), Refused: () => rack });
-const there = (rack: RackModel, port: string) =>
+const there = (rack: RackShape, port: string) =>
   rack.rows.some((row) =>
     row.some((module) => rackShelf.find((spec) => spec.id === module.id)!.ports.includes(port)),
   );
 type Action = typeof action extends fc.Arbitrary<infer A> ? A : never;
-const acted = (rack: RackModel, each: Action): RackModel => {
+const acted = (rack: RackShape, each: Action): RackShape => {
   switch (each.act) {
     case "remove": {
       const spec = optional[each.pick % optional.length]!;
@@ -217,7 +217,7 @@ const racks = fc
     rate: fc.constantFrom(...beatRates),
     shape: fc.constantFrom(...beatShapes),
   })
-  .map(({ actions, ...knobs }) => ({ ...actions.reduce(acted, firstRack), ...knobs }));
+  .map(({ actions, ...knobs }) => ({ ...actions.reduce(acted, freshRack), ...knobs }));
 const preset = fc.option(
   fc.record({ name: fc.string(), text: fc.option(fc.string(), { nil: null }) }),
   { nil: null },
@@ -225,16 +225,16 @@ const preset = fc.option(
 const presetSets = fc.record({ A: preset, B: preset, C: preset });
 
 // What makes a rack one the Rack can show.
-const sound = (rack: RackModel) => {
+const sound = (rack: RackShape) => {
   const all = rack.rows.flat().map((module) => module.id);
   expect(new Set(all).size).toBe(all.length);
   for (const id of all) expect(rackShelf.map((spec) => spec.id)).toContain(id);
   for (const spec of rackShelf.filter((each) => each.fixed)) expect(all).toContain(spec.id);
   for (const row of rack.rows) expect(unitsFree(row, rackRoom)).toBeGreaterThanOrEqual(0);
-  expect(rack.rows).toHaveLength(firstRack.rows.length);
+  expect(rack.rows).toHaveLength(freshRack.rows.length);
   // Every cable is between two modules in the rack, and patching them again, one by one,
   // the rack's own rules take each.
-  rack.cables.reduce<RackModel["cables"]>((now, cable) => {
+  rack.cables.reduce<RackShape["cables"]>((now, cable) => {
     expect(there(rack, cable.from) && there(rack, cable.to)).toBe(true);
     const held = rackStep(PatchHold.Idle(), PatchMove.Press({ port: cable.from }), now);
     const done = rackStep(held.hold, PatchMove.Press({ port: cable.to }), now);
@@ -256,7 +256,7 @@ describe("whatever rack a person makes, and whatever storage holds", () => {
       fc.property(racks, presetSets, (rack, presets) => {
         const back = restored(rackFromKept(keptRack(rack, presets)));
         expect(ids(back.rack)).toEqual(ids(rack));
-        expect(back.rack).toEqual({ ...rack, layout: firstRack.layout });
+        expect(back.rack).toEqual(rack);
         expect(back.presets).toEqual(presets);
         expect(back.mended).toEqual([]);
       }),

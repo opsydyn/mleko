@@ -1,0 +1,130 @@
+import type { Colourway, RackModule } from "@opsydyn/effect-knobs";
+import type { Blend } from "@widmo/webgpu";
+import type { BeatRate, BeatShape } from "./rack-beat";
+import { milks, type Milk } from "./rack-graph";
+
+// What the Rack is made of, apart from how it is drawn: every module it can hold, how wide
+// each is and which sockets it has, the room in its rows, and a fresh rack.
+
+// MODULES
+
+export interface Jack {
+  readonly port: string;
+  /** Printed under it on the panel. */
+  readonly legend: string;
+}
+interface ModuleSpec {
+  readonly id: string;
+  readonly label: string;
+  readonly subtitle?: string | undefined;
+  readonly width: number;
+  readonly colourway: Colourway;
+  /** Printed by a socket that takes this module's output by default, e.g. "TRK". */
+  readonly code: string;
+  readonly jacks: ReadonlyArray<Jack>;
+}
+export const milkId = (milk: Milk) => `milk-${milk.toLowerCase()}`;
+const milkSpec = (milk: Milk): ModuleSpec => ({
+  id: milkId(milk),
+  label: `Milk ${milk}`,
+  subtitle: "Preset",
+  width: 8,
+  colourway: "Cream",
+  code: `MLK ${milk}`,
+  jacks: [
+    { port: `milk-${milk.toLowerCase()}-in`, legend: "Audio" },
+    { port: `milk-${milk.toLowerCase()}-out`, legend: "Picture" },
+  ],
+});
+export const specs: ReadonlyArray<ModuleSpec> = [
+  {
+    id: "track",
+    label: "Track",
+    subtitle: "One track",
+    width: 16,
+    colourway: "Graphite",
+    code: "TRK",
+    jacks: [{ port: "track-out", legend: "Out" }],
+  },
+  {
+    id: "mix",
+    label: "Mix",
+    subtitle: "A to B",
+    width: 12,
+    colourway: "Silver",
+    code: "MIX",
+    jacks: [
+      { port: "mix-a-in", legend: "A" },
+      { port: "mix-b-in", legend: "B" },
+      { port: "mix-fade-in", legend: "Fade" },
+      { port: "mix-out", legend: "Out" },
+    ],
+  },
+  {
+    id: "beat",
+    label: "Beat",
+    subtitle: "The track's tempo",
+    width: 14,
+    colourway: "Graphite",
+    code: "BT",
+    jacks: [{ port: "beat-out", legend: "Out" }],
+  },
+  {
+    id: "outputs",
+    label: "Outputs",
+    subtitle: "To the screens",
+    width: 10,
+    colourway: "Teal",
+    code: "OUT",
+    jacks: [
+      { port: "main-in", legend: "Main" },
+      { port: "monitor-1-in", legend: "Mon 1" },
+      { port: "monitor-2-in", legend: "Mon 2" },
+    ],
+  },
+  ...milks.map(milkSpec),
+];
+/** Units in each of the rack's rows. */
+export const rackRoom = 38;
+/** The modules always in the rack: the player, the Mix and the screens' inputs. */
+const fixedModules = ["track", "mix", "outputs"];
+/** Every module the rack can hold: its name, width and sockets, and whether it is fixed. */
+export const rackShelf = specs.map((spec) => ({
+  id: spec.id,
+  label: spec.label,
+  width: spec.width,
+  ports: spec.jacks.map((jack) => jack.port),
+  fixed: fixedModules.includes(spec.id),
+}));
+const startRows: ReadonlyArray<ReadonlyArray<RackModule>> = [
+  ["track", "mix", "outputs"],
+  ["milk-a", "milk-b", "milk-c", "beat"],
+].map((row) =>
+  row.map((id) => {
+    const spec = specs.find((each) => each.id === id)!;
+    return { id, label: spec.label, width: spec.width };
+  }),
+);
+
+/** What a rack is, as it is kept: its modules' places, its cables, its knobs and selectors. */
+export interface RackShape {
+  readonly rows: ReadonlyArray<ReadonlyArray<RackModule>>;
+  readonly cables: ReadonlyArray<{ readonly from: string; readonly to: string }>;
+  readonly mix: number;
+  readonly blend: Blend;
+  readonly depth: number;
+  readonly rate: BeatRate;
+  readonly shape: BeatShape;
+}
+
+/** A rack never changed: every module in its first place, nothing patched. */
+export const freshRack: RackShape = {
+  rows: startRows,
+  cables: [],
+  // The Mix opens at its centre, so a fresh Main shows two pictures mixed.
+  mix: 0.5,
+  blend: "Fade",
+  depth: 1,
+  rate: "Beat",
+  shape: "Swing",
+};

@@ -89,6 +89,14 @@ export const showRackView = (status: HTMLOutputElement) =>
             const file = files[0];
             if (file) Effect.runFork(loadInto(milk, file));
           },
+          Arranged: () => undefined,
+          Reset: () => {
+            program.setPatch(firstRack.cables);
+            program.setMix(firstRack.mix);
+            program.setBlend(firstRack.blend);
+            program.setDepth(firstRack.depth);
+            program.setBeat({ rate: firstRack.rate, shape: firstRack.shape });
+          },
           Track: () => undefined,
           Transport: () => undefined,
           Seek: () => undefined,

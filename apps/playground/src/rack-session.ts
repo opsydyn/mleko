@@ -1,10 +1,20 @@
 import { Effect, Exit, Scope, Semaphore } from "effect";
+import { browserStore, keptText, recalledText } from "./choices";
+import {
+  keptRack,
+  keptRackKey,
+  noKeptPresets,
+  rackFromKept,
+  Recalled,
+  type KeptPreset,
+} from "./rack-keep";
+import { freshRack, type RackShape } from "./rack-shelf";
 import { BrowserHost } from "effect/ui/html";
 import { maxMilkBytes } from "@widmo/visuals";
 import { openRackProgram, type BeatReading } from "./rack-program";
 import type { BeatSource } from "./rack-beat";
 import { milks, screens, type Milk, type Screen } from "./rack-graph";
-import { emptyRackProps, firstRack, RackEvent, RackView, type RackProps } from "./rack-view";
+import { emptyRackProps, RackEvent, RackView, type RackProps } from "./rack-view";
 import { presetLoads, presetStatus } from "./preset-load";
 import { sleeveStatus, trackStatus, trackTitle, type ShownTags } from "./track-load";
 import type { TrackLoad } from "./track-load";
@@ -46,6 +56,10 @@ const trackProps = (now: TrackReadings) => ({
  * screens on one device, each Milk hearing deck A. Its Track module is deck A, driven by
  * the Player's own actions, so a track keeps playing across Player, DJ and Rack.
  */
+// The rack as storage holds it, and keeping it there, in the browser's own storage.
+const heldBefore = recalledText(keptRackKey).pipe(Effect.provide(browserStore));
+const stored = (text: string) => keptText(keptRackKey, text).pipe(Effect.provide(browserStore));
+
 export const mountRack = (api: {
   readonly host: HTMLElement;
   /** Deck A's audio, as the Player's picture hears it; returns its place in the track. */
@@ -74,15 +88,13 @@ export const mountRack = (api: {
       "Monitor 2": canvas("Monitor 2"),
     };
     let program: RackProgram | undefined,
-      shown = false,
-      cables: ReadonlyArray<{ readonly from: string; readonly to: string }> = [],
-      mix = firstRack.mix;
-    // The Mix's blend and fade depth, and the Beat's rate and shape, as the view last set them.
-    let blend = firstRack.blend,
-      depth = firstRack.depth,
-      beat = { rate: firstRack.rate, shape: firstRack.shape };
+      shown = false;
+    // The rack as the view last set it: its modules' places, cables, knobs and selectors.
+    let rack: RackShape = freshRack;
     // Each Milk's preset: the name it plays and its text, kept to open it again with.
     const playing: Partial<Record<Milk, { readonly name: string; readonly text: string }>> = {};
+    // The presets dropped on each Milk, kept with the rack; a Milk without plays its default.
+    const dropped: Record<Milk, KeptPreset | null> = { ...noKeptPresets };
     // What each Milk's slot shows of its latest load, timed as the DJ's ports are.
     const ports = presetLoads<Milk>(() => refresh());
     yield* Effect.addFinalizer(() => Effect.sync(() => ports.dispose()));
@@ -133,46 +145,137 @@ export const mountRack = (api: {
       ports.reach(milk, file.name, "compiling");
       if (!program) return refuse(milk, file.name, "Select Rack to reconnect the pictures");
       yield* install(program, milk, file.name, text, turn);
-      if (turn === turns[milk] && playing[milk]?.text === text)
+      if (turn === turns[milk] && playing[milk]?.text === text) {
         api.status(`Milk ${milk} loaded ${file.name}`);
+        dropped[milk] = { name: file.name, text };
+        keepSoon();
+      }
     });
     const launch = (job: Effect.Effect<void>) => Effect.runFork(Effect.forkIn(job, scope));
-    const mount = Effect.fn("Rack.mount")(function* () {
-      const mounted = yield* BrowserHost.mountEffect(RackView, emptyRackProps, api.host, {
-        onEmit: (event) =>
-          RackEvent.match(event, {
-            Patch: (patch) => {
-              cables = patch.cables;
-              program?.setPatch(cables);
-            },
-            Mix: ({ value }) => {
-              mix = value;
-              program?.setMix(value);
-            },
-            Blend: ({ mode }) => {
-              blend = mode;
-              program?.setBlend(mode);
-            },
-            Depth: ({ value }) => {
-              depth = value;
-              program?.setDepth(value);
-            },
-            Beat: ({ rate, shape }) => {
-              beat = { rate, shape };
-              program?.setBeat(beat);
-            },
-            Transport: ({ action }) => api.transport(action),
-            Seek: ({ position }) => api.seek(position),
-            Track: ({ files }) => {
-              const file = files[0];
-              if (file) api.loadTrack(file);
-            },
-            Preset: ({ milk, files }) => {
-              const file = files[0];
-              if (file) launch(loadInto(milk, file));
-            },
-          }),
+    // KEEPING. The rack is kept a moment after it changes, so a fader's sweep is kept once,
+    // and at once as the page goes. Storage that refuses is said once, and never stops it.
+    let keepTimer = 0,
+      refusedOnce = false;
+    const keepNow = () => {
+      clearTimeout(keepTimer);
+      keepTimer = 0;
+      Effect.runFork(keep());
+    };
+    const keep = Effect.fn("Rack.keep")(function* () {
+      const kept = yield* stored(keptRack(rack, dropped));
+      if (kept || refusedOnce) return;
+      refusedOnce = true;
+      api.status("The rack is not kept between visits · storage refused it");
+    });
+    const keepSoon = () => {
+      clearTimeout(keepTimer);
+      keepTimer = window.setTimeout(keepNow, 250);
+    };
+    const flush = () => {
+      if (keepTimer !== 0) keepNow();
+    };
+    yield* Effect.acquireRelease(
+      Effect.sync(() => addEventListener("pagehide", flush)),
+      () =>
+        Effect.sync(() => {
+          removeEventListener("pagehide", flush);
+          flush();
+        }),
+    );
+    const changed = (next: Partial<RackShape>) => {
+      rack = { ...rack, ...next };
+      keepSoon();
+    };
+    // The Milk's default: deck A's preset for Milk A, else the first-light preset.
+    const defaultFor = (milk: Milk) =>
+      (milk === "A" ? api.presetA() : undefined) ?? { name: "First Light.milk", text: firstLight };
+    // Back to a fresh rack: its pictures, knobs and default presets.
+    const reset = Effect.fn("Rack.reset")(function* () {
+      rack = freshRack;
+      for (const milk of milks) {
+        dropped[milk] = null;
+        delete playing[milk];
+      }
+      keepSoon();
+      const p = program;
+      if (!p) return;
+      p.setPatch(rack.cables);
+      p.setMix(rack.mix);
+      p.setBlend(rack.blend);
+      p.setDepth(rack.depth);
+      p.setBeat({ rate: rack.rate, shape: rack.shape });
+      for (const milk of milks) {
+        const opening = defaultFor(milk);
+        yield* install(p, milk, opening.name, opening.text, ++turns[milk]);
+      }
+    });
+    // What was kept, read once as the view first mounts, and what the Rack says of it.
+    const recall = Effect.fn("Rack.recall")(function* () {
+      const held = yield* heldBefore;
+      return Recalled.$match(rackFromKept(held), {
+        Fresh: () => undefined,
+        Unreadable: () => "The kept rack could not be read, so this is a fresh one.",
+        Restored: (found) => {
+          rack = found.rack;
+          const lost: Array<string> = [];
+          for (const milk of milks) {
+            const preset = found.presets[milk];
+            if (preset === null) continue;
+            if (preset.text === null) lost.push(`Milk ${milk}'s ${preset.name}, too large to keep`);
+            else dropped[milk] = preset;
+          }
+          const left = [...found.mended, ...lost];
+          return left.length === 0
+            ? "Restored the rack as it was left."
+            : `Restored the rack, but not ${left.join(", ")}.`;
+        },
       });
+    });
+    const mount = Effect.fn("Rack.mount")(function* () {
+      const said = yield* recall();
+      const opening = { ...rack, ...(said === undefined ? {} : { said }) };
+      const mounted = yield* BrowserHost.mountEffect(
+        RackView,
+        { ...emptyRackProps, opening },
+        api.host,
+        {
+          onEmit: (event) =>
+            RackEvent.match(event, {
+              Patch: ({ cables }) => {
+                changed({ cables });
+                program?.setPatch(cables);
+              },
+              Mix: ({ value }) => {
+                changed({ mix: value });
+                program?.setMix(value);
+              },
+              Blend: ({ mode }) => {
+                changed({ blend: mode });
+                program?.setBlend(mode);
+              },
+              Depth: ({ value }) => {
+                changed({ depth: value });
+                program?.setDepth(value);
+              },
+              Beat: ({ rate, shape }) => {
+                changed({ rate, shape });
+                program?.setBeat({ rate, shape });
+              },
+              Arranged: ({ rows }) => changed({ rows }),
+              Reset: () => launch(reset()),
+              Transport: ({ action }) => api.transport(action),
+              Seek: ({ position }) => api.seek(position),
+              Track: ({ files }) => {
+                const file = files[0];
+                if (file) api.loadTrack(file);
+              },
+              Preset: ({ milk, files }) => {
+                const file = files[0];
+                if (file) launch(loadInto(milk, file));
+              },
+            }),
+        },
+      );
       // The canvases go in their screens before the program sizes them.
       for (const screen of screens)
         api.host.querySelector(`[data-screen-slot="${screen}"]`)!.append(canvases[screen]);
@@ -209,17 +312,25 @@ export const mountRack = (api: {
         }),
         own,
       ).pipe(Effect.onError(() => Scope.close(own, Exit.void)));
-      p.setPatch(cables);
-      p.setMix(mix);
-      p.setBlend(blend);
-      p.setDepth(depth);
-      p.setBeat(beat);
-      // Milk A opens on deck A's preset; a Milk that has had one keeps it.
-      const deckA = api.presetA();
+      p.setPatch(rack.cables);
+      p.setMix(rack.mix);
+      p.setBlend(rack.blend);
+      p.setDepth(rack.depth);
+      p.setBeat({ rate: rack.rate, shape: rack.shape });
+      // A Milk that has had a preset keeps it; one dropped on an earlier visit comes back;
+      // else Milk A opens on deck A's preset, and the others on the first light.
       for (const milk of milks) {
-        const opening = playing[milk] ??
-          (milk === "A" ? deckA : undefined) ?? { name: "First Light.milk", text: firstLight };
-        yield* install(p, milk, opening.name, opening.text, turns[milk]);
+        const kept = dropped[milk];
+        const opening = playing[milk] ?? (kept?.text ? { ...kept, text: kept.text } : undefined);
+        if (opening) yield* install(p, milk, opening.name, opening.text, turns[milk]);
+        if (playing[milk]) continue;
+        // A kept preset that no longer opens: the default, and the slot still says why.
+        if (kept) {
+          dropped[milk] = null;
+          keepSoon();
+        }
+        const fallback = defaultFor(milk);
+        yield* install(p, milk, fallback.name, fallback.text, turns[milk]);
       }
       program = p;
       launch(Effect.catch(p.failure, (error) => lost(p, own, error.message)));

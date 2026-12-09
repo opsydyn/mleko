@@ -10,7 +10,7 @@ import {
 import { blends } from "@widmo/webgpu";
 import { beatRates, beatShapes } from "./rack-beat";
 import { milks, rackStep, type Milk } from "./rack-graph";
-import { firstRack, rackRoom, rackShelf, type RackModel } from "./rack-view";
+import { freshRack, rackRoom, rackShelf, type RackShape } from "./rack-shelf";
 
 // The Rack as it is kept between visits: which modules are in it and where, its cables, its
 // knobs and selectors, and each Milk's dropped preset. It is written as JSON under one key.
@@ -18,12 +18,14 @@ import { firstRack, rackRoom, rackShelf, type RackModel } from "./rack-view";
 // or set as a fresh rack has it, and said so, but the rest comes back. Only something that is
 // not a kept rack at all gives a fresh one.
 
+/** Where the rack is kept. */
+export const keptRackKey = "widmo/rack";
 /** The most of a dropped preset kept with the rack, in bytes; a larger one keeps its name. */
 export const keptPresetLimit = 256 * 1024;
 const version = 1;
 
 /** A Milk's dropped preset: its file's name, and its text, or null when too large to keep. */
-interface KeptPreset {
+export interface KeptPreset {
   readonly name: string;
   readonly text: string | null;
 }
@@ -36,7 +38,7 @@ export type Recalled = Data.TaggedEnum<{
   Fresh: {};
   Unreadable: {};
   Restored: {
-    readonly rack: RackModel;
+    readonly rack: RackShape;
     readonly presets: KeptPresets;
     /** What was left out or set afresh, each in a few words: "2 cables". */
     readonly mended: ReadonlyArray<string>;
@@ -60,7 +62,7 @@ const keptPreset = (preset: KeptPreset | null) =>
   );
 
 /** The rack and its Milks' dropped presets, as kept. */
-export const keptRack = (rack: RackModel, presets: KeptPresets) =>
+export const keptRack = (rack: RackShape, presets: KeptPresets) =>
   JSON.stringify({
     version,
     rows: rack.rows.map((row) => row.map((module) => module.id)),
@@ -128,16 +130,16 @@ const asModule = (spec: (typeof rackShelf)[number]): RackModule => ({
   width: spec.width,
 });
 const shelved = (id: string) => Arr.findFirst(rackShelf, (spec) => spec.id === id);
-const freshRows: Mending<RackModel["rows"]> = {
-  value: firstRack.rows,
+const freshRows: Mending<RackShape["rows"]> = {
+  value: freshRack.rows,
   notes: ["the modules' places"],
 };
 
-const placed = (kept: ReadonlyArray<ReadonlyArray<string>>): Mending<RackModel["rows"]> => {
+const placed = (kept: ReadonlyArray<ReadonlyArray<string>>): Mending<RackShape["rows"]> => {
   const notes: Array<string> = [];
   const seen = new Set<string>();
   const spilled: Array<RackModule> = [];
-  const rows = firstRack.rows.map((_, r) => {
+  const rows = freshRack.rows.map((_, r) => {
     const row: Array<RackModule> = [];
     let used = 0;
     for (const id of kept[r] ?? []) {
@@ -164,7 +166,7 @@ const placed = (kept: ReadonlyArray<ReadonlyArray<string>>): Mending<RackModel["
   }
   const missing = rackShelf.filter((spec) => spec.fixed && !seen.has(spec.id)).map(asModule);
   // The fixed modules first, so the room goes to them.
-  const settled = [...missing, ...spilled].reduce<RackModel["rows"]>(
+  const settled = [...missing, ...spilled].reduce<RackShape["rows"]>(
     (now, module) =>
       Arrangement.$match(addModule(now, rackRoom, module), {
         Moved: ({ rows: next }) => next,
@@ -189,12 +191,12 @@ const rowsOf = (value: unknown) =>
   });
 
 // Each cable whose two modules are in the rack, if the rack's rules would patch it now.
-const onRack = (rows: RackModel["rows"]) => {
+const onRack = (rows: RackShape["rows"]) => {
   const ids = new Set(rows.flat().map((module) => module.id));
   const ports = new Set(rackShelf.filter((spec) => ids.has(spec.id)).flatMap((spec) => spec.ports));
   return (port: string) => ports.has(port);
 };
-type Cable = RackModel["cables"][number];
+type Cable = RackShape["cables"][number];
 const joined = (cables: ReadonlyArray<Cable>, cable: Cable) => {
   const held = rackStep(PatchHold.Idle(), PatchMove.Press({ port: cable.from }), cables);
   const done = rackStep(held.hold, PatchMove.Press({ port: cable.to }), cables);
@@ -211,7 +213,7 @@ const patchable = (cables: ReadonlyArray<Cable>, cable: Cable, there: (port: str
   );
 
 const CableSchema = Schema.Struct({ from: Schema.String, to: Schema.String });
-const cablesOf = (value: unknown, rows: RackModel["rows"]): Mending<RackModel["cables"]> => {
+const cablesOf = (value: unknown, rows: RackShape["rows"]): Mending<RackShape["cables"]> => {
   const there = onRack(rows);
   return Option.match(read(Schema.Array(Schema.Unknown), value), {
     onNone: () => ({ value: [], notes: ["the cables"] }),
@@ -248,11 +250,11 @@ const presetOf = (value: unknown): Mending<KeptPreset | null> =>
 const restored = (fields: Readonly<Record<string, unknown>>) => {
   const rows = rowsOf(fields.rows);
   const cables = cablesOf(fields.cables ?? [], rows.value);
-  const mix = unitOf(fields.mix, firstRack.mix, "the Mix's fader");
-  const blend = among(blends, fields.blend, firstRack.blend, "the Mix's blend");
-  const depth = unitOf(fields.depth, firstRack.depth, "the Mix's fade depth");
-  const rate = among(beatRates, fields.rate, firstRack.rate, "the Beat's rate");
-  const shape = among(beatShapes, fields.shape, firstRack.shape, "the Beat's shape");
+  const mix = unitOf(fields.mix, freshRack.mix, "the Mix's fader");
+  const blend = among(blends, fields.blend, freshRack.blend, "the Mix's blend");
+  const depth = unitOf(fields.depth, freshRack.depth, "the Mix's fade depth");
+  const rate = among(beatRates, fields.rate, freshRack.rate, "the Beat's rate");
+  const shape = among(beatShapes, fields.shape, freshRack.shape, "the Beat's shape");
   const kept: Readonly<Record<string, unknown>> = Option.getOrElse(
     read(Fields, fields.presets),
     () => ({}),
@@ -260,7 +262,6 @@ const restored = (fields: Readonly<Record<string, unknown>>) => {
   const presets = milks.map((milk) => presetOf(kept[milk] ?? null));
   return Recalled.Restored({
     rack: {
-      ...firstRack,
       rows: rows.value,
       cables: cables.value,
       mix: mix.value,

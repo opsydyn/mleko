@@ -12,6 +12,7 @@ import {
   Knob,
   Lamp,
   Legend,
+  ListAction,
   Meter,
   moveModule,
   Normal,
@@ -36,7 +37,6 @@ import {
   SynthPanel,
   Ticker,
   Waveform,
-  type Colourway,
   type DropState,
   type IconName,
   type PortInfo,
@@ -54,112 +54,12 @@ import {
   type Screen,
 } from "./rack-graph";
 import { beatRates, beatShapes } from "./rack-beat";
+import { freshRack, milkId, rackRoom, specs, type Jack } from "./rack-shelf";
 import { blends } from "@widmo/webgpu";
 
 // The Rack view: three screens over a rack of modules, a Track, three Milks, a Mix and the
 // Outputs, patched with cables. It keeps the patch and the layout; the session owns the
 // track, the presets and the pictures, and hears what the user asks of them as events.
-
-// MODULES
-
-interface Jack {
-  readonly port: string;
-  /** Printed under it on the panel. */
-  readonly legend: string;
-}
-interface ModuleSpec {
-  readonly id: string;
-  readonly label: string;
-  readonly subtitle?: string | undefined;
-  readonly width: number;
-  readonly colourway: Colourway;
-  /** Printed by a socket that takes this module's output by default, e.g. "TRK". */
-  readonly code: string;
-  readonly jacks: ReadonlyArray<Jack>;
-}
-const milkId = (milk: Milk) => `milk-${milk.toLowerCase()}`;
-const milkSpec = (milk: Milk): ModuleSpec => ({
-  id: milkId(milk),
-  label: `Milk ${milk}`,
-  subtitle: "Preset",
-  width: 8,
-  colourway: "Cream",
-  code: `MLK ${milk}`,
-  jacks: [
-    { port: `milk-${milk.toLowerCase()}-in`, legend: "Audio" },
-    { port: `milk-${milk.toLowerCase()}-out`, legend: "Picture" },
-  ],
-});
-const specs: ReadonlyArray<ModuleSpec> = [
-  {
-    id: "track",
-    label: "Track",
-    subtitle: "One track",
-    width: 16,
-    colourway: "Graphite",
-    code: "TRK",
-    jacks: [{ port: "track-out", legend: "Out" }],
-  },
-  {
-    id: "mix",
-    label: "Mix",
-    subtitle: "A to B",
-    width: 12,
-    colourway: "Silver",
-    code: "MIX",
-    jacks: [
-      { port: "mix-a-in", legend: "A" },
-      { port: "mix-b-in", legend: "B" },
-      { port: "mix-fade-in", legend: "Fade" },
-      { port: "mix-out", legend: "Out" },
-    ],
-  },
-  {
-    id: "beat",
-    label: "Beat",
-    subtitle: "The track's tempo",
-    width: 14,
-    colourway: "Graphite",
-    code: "BT",
-    jacks: [{ port: "beat-out", legend: "Out" }],
-  },
-  {
-    id: "outputs",
-    label: "Outputs",
-    subtitle: "To the screens",
-    width: 10,
-    colourway: "Teal",
-    code: "OUT",
-    jacks: [
-      { port: "main-in", legend: "Main" },
-      { port: "monitor-1-in", legend: "Mon 1" },
-      { port: "monitor-2-in", legend: "Mon 2" },
-    ],
-  },
-  ...milks.map(milkSpec),
-];
-/** The rack holds up to 38 units in each row. */
-/** Units in each of the rack's rows. */
-export const rackRoom = 38;
-/** The modules always in the rack: the player, the Mix and the screens' inputs. */
-const fixedModules = ["track", "mix", "outputs"];
-/** Every module the rack can hold: its name, width and sockets, and whether it is fixed. */
-export const rackShelf = specs.map((spec) => ({
-  id: spec.id,
-  label: spec.label,
-  width: spec.width,
-  ports: spec.jacks.map((jack) => jack.port),
-  fixed: fixedModules.includes(spec.id),
-}));
-const startRows: ReadonlyArray<ReadonlyArray<RackModule>> = [
-  ["track", "mix", "outputs"],
-  ["milk-a", "milk-b", "milk-c", "beat"],
-].map((row) =>
-  row.map((id) => {
-    const spec = specs.find((each) => each.id === id)!;
-    return { id, label: spec.label, width: spec.width };
-  }),
-);
 
 const portNamed = (id: string) => rackPorts.find((port) => port.id === id);
 const labelOf = (id: string) => portNamed(id)?.label ?? id;
@@ -214,6 +114,7 @@ export const RackMessage = UiSchema.TaggedEnum({
   FileDropped: { module: Schema.String, files: Files },
   Transport: { action: Schema.Literals(transportActions) },
   Seek: { position: Schema.Number },
+  ResetRack: {},
   TrackChosen: { files: Files },
   PresetChosen: { milk: Schema.Literals(milks), files: Files },
 });
@@ -226,6 +127,10 @@ export const RackEvent = UiSchema.TaggedEnum({
   Blend: { mode: Schema.Literals(blends) },
   Depth: { value: Schema.Number },
   Beat: { rate: Schema.Literals(beatRates), shape: Schema.Literals(beatShapes) },
+  /** The modules have moved: their places now. */
+  Arranged: { rows: Schema.Array(Schema.Array(ModuleSchema)) },
+  /** Back to a fresh rack: every module in its first place, nothing patched. */
+  Reset: {},
   Transport: { action: Schema.Literals(transportActions) },
   Seek: { position: Schema.Number },
   Track: { files: Files },
@@ -233,7 +138,22 @@ export const RackEvent = UiSchema.TaggedEnum({
 });
 type RackEvent = typeof RackEvent.Type;
 
+/** A rack to open on, as it was kept. */
+const Opening = Schema.Struct({
+  /** What the Rack's status line says as it opens: what was restored, and what was not. */
+  said: Schema.optionalKey(Schema.String),
+  rows: Model.fields.rows,
+  cables: Model.fields.cables,
+  mix: Model.fields.mix,
+  blend: Model.fields.blend,
+  depth: Model.fields.depth,
+  rate: Model.fields.rate,
+  shape: Model.fields.shape,
+});
+
 const Props = Schema.Struct({
+  /** The rack to open on, read once as the view mounts; a fresh rack if not given. */
+  opening: Schema.optionalKey(Opening),
   /** The track, as the Player shows it. */
   title: Schema.String,
   sleeve: SleeveStatus,
@@ -279,21 +199,20 @@ export const emptyRackProps: RackProps = {
 };
 
 export const firstRack: RackModel = {
-  rows: startRows,
-  cables: [],
+  ...freshRack,
   holding: null,
   said: "",
-  // The Mix opens at its centre, so a fresh Main shows two pictures mixed.
-  mix: 0.5,
-  blend: "Fade",
-  depth: 1,
-  rate: "Beat",
-  shape: "Swing",
   fileOver: null,
   layout: 0,
 };
 
 // STEP
+
+const openingOn = (opening: typeof Opening.Type | undefined): RackModel =>
+  Option.match(Option.fromUndefinedOr(opening), {
+    onNone: () => firstRack,
+    onSome: (rack) => ({ ...firstRack, ...rack }),
+  });
 
 const moveOf = (port: string, move: "Pressed" | "Cancelled" | "Unpatched") =>
   Match.value(move).pipe(
@@ -358,12 +277,23 @@ export const rackUpdate = (model: RackModel, message: Message): Update => {
     Plugged: ({ port, move }) => patched(patchedBy(model, moveOf(port, move))),
     Dropped: () => patched(patchedBy(model, PatchMove.Cancel())),
     Moved: ({ id, row, index }) =>
-      only(
-        Arrangement.$match(moveModule(model.rows, rackRoom, id, row, index), {
-          Moved: ({ rows }) => ({ ...model, rows, layout: model.layout + 1 }),
-          Refused: () => model,
+      Arrangement.$match(moveModule(model.rows, rackRoom, id, row, index), {
+        Moved: ({ rows }) => ({
+          model: { ...model, rows, layout: model.layout + 1 },
+          events: [RackEvent.Arranged({ rows })],
         }),
-      ),
+        Refused: () => only(model),
+      }),
+    // The session puts back its own half: the pictures, the knobs and the presets.
+    ResetRack: () => ({
+      model: {
+        ...firstRack,
+        fileOver: model.fileOver,
+        layout: model.layout + 1,
+        said: "Reset the rack: every module in its first place, nothing patched.",
+      },
+      events: [RackEvent.Reset()],
+    }),
     Unpatched: ({ from, to }) =>
       patched({
         ...model,
@@ -1000,7 +930,7 @@ export const RackView = Html.component({
   message: RackMessage,
   events: RackEvent,
 }).make({
-  init: () => firstRack,
+  init: ({ props }) => openingOn(props.opening),
   update: ($, message) => {
     const next = rackUpdate($.model, message);
     return $.set(next.model).emit(...next.events);
@@ -1070,6 +1000,14 @@ export const RackView = Html.component({
                 normals: rackNormals,
               },
               onEmit: ({ from, to }) => RackMessage.Unpatched({ from, to }),
+            }),
+            ListAction(h, {
+              key: "reset",
+              props: {
+                label: "Reset rack",
+                hint: "Every module back in its first place, nothing patched, default presets",
+              },
+              onEmit: () => RackMessage.ResetRack(),
             }),
           ),
         ),

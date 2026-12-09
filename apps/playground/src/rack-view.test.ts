@@ -56,10 +56,31 @@ it("moves a module along its row, and refuses one where the row has no room", ()
     "beat",
   ]);
   expect(moved.model.layout).toBe(1);
+  // The session hears the new places, to keep them.
+  expect(moved.events).toEqual([{ _tag: "Arranged", rows: moved.model.rows }]);
   // The top row's 38 units are full.
   const full = send(firstRack, RackMessage.Moved({ id: "milk-a", row: 0, index: 0 }));
   expect(full.model.rows).toEqual(firstRack.rows);
   expect(full.model.layout).toBe(0);
+  expect(full.events).toEqual([]);
+});
+
+it("resets to a fresh rack, and asks the session to put back its half", () => {
+  const changed = send(
+    firstRack,
+    RackMessage.Moved({ id: "milk-c", row: 1, index: 0 }),
+    press("beat-out"),
+    press("mix-fade-in"),
+    RackMessage.Mixed({ value: 0.9 }),
+    RackMessage.Blended({ value: "Add" }),
+  );
+  const reset = send(changed.model, RackMessage.ResetRack());
+  expect(reset.model).toEqual({
+    ...firstRack,
+    layout: changed.model.layout + 1,
+    said: "Reset the rack: every module in its first place, nothing patched.",
+  });
+  expect(reset.events).toEqual([{ _tag: "Reset" }]);
 });
 
 it("hands the Mix to the session as it moves", () => {

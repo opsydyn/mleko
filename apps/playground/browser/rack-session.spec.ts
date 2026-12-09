@@ -372,3 +372,118 @@ test("a steady tone has no beat: the Beat says so, and patched in, it leaves the
   }
   expect(errors).toEqual([]);
 });
+
+const rackSaid = (page: Page) => page.locator("[data-rack-status] [role=status]");
+const blendKnob = (page: Page) =>
+  page.locator('[data-rack-module="mix"]').getByRole("slider", { name: "Blend" });
+const fadeCable = (page: Page) => page.locator('[data-cable="beat-out>mix-fade-in"]');
+const patchBeatIntoFade = async (page: Page) => {
+  await page.getByRole("button", { name: "Beat out" }).focus();
+  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: "Mix fade in" }).focus();
+  await page.keyboard.press("Enter");
+};
+const openRack = async (page: Page) => {
+  await view(page, "Rack");
+  await expect(said(page)).toHaveText("Rack ready");
+};
+
+test("keeps the rack between visits: its cables, knobs and dropped presets, until Reset", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.addInitScript(steadyToneAndTap);
+  await page.goto("/");
+  await openRack(page);
+  await patchBeatIntoFade(page);
+  await blendKnob(page).focus();
+  await page.keyboard.press("ArrowUp");
+  await drop(page, "milk-c", "green.milk", green());
+  await expect(said(page)).toHaveText("Milk C loaded green.milk");
+  // Kept a moment after the last change.
+  await page.waitForTimeout(500);
+
+  await page.reload();
+  await openRack(page);
+  await expect(rackSaid(page)).toHaveText("Restored the rack as it was left.");
+  await expect(fadeCable(page)).toHaveCount(1);
+  await expect(blendKnob(page)).toHaveAttribute("aria-valuetext", "Add");
+  await expect(page.getByTitle("green.milk").first()).toBeVisible();
+  await expect.poll(() => centre(page, "Monitor 2")).toEqual([0, 255, 0]);
+
+  // Reset: a fresh rack, with the default presets, and that is what is kept.
+  await page.getByRole("button", { name: "Reset rack" }).click();
+  await expect(rackSaid(page)).toHaveText(
+    "Reset the rack: every module in its first place, nothing patched.",
+  );
+  await expect(fadeCable(page)).toHaveCount(0);
+  await expect(blendKnob(page)).toHaveAttribute("aria-valuetext", "Fade");
+  await expect.poll(() => centre(page, "Monitor 2")).not.toEqual([0, 255, 0]);
+  await page.waitForTimeout(500);
+  await page.reload();
+  await openRack(page);
+  await expect(fadeCable(page)).toHaveCount(0);
+  await expect(page.getByTitle("green.milk")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("storage that refuses never stops the rack, and the status says it is not kept", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.addInitScript(steadyToneAndTap);
+  await page.addInitScript(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException("Storage is full", "QuotaExceededError");
+    };
+  });
+  await page.goto("/");
+  await openRack(page);
+  await patchBeatIntoFade(page);
+  await expect(fadeCable(page)).toHaveCount(1);
+  await expect(said(page)).toHaveText("The rack is not kept between visits · storage refused it");
+  expect(errors).toEqual([]);
+});
+
+test("a kept rack that is no rack gives a fresh one, and one partly wrong is mended", async ({
+  page,
+}) => {
+  await page.addInitScript(steadyToneAndTap);
+  await page.goto("/");
+  await page.evaluate(() => localStorage.setItem("widmo/rack", "{not a rack"));
+  await page.reload();
+  await openRack(page);
+  await expect(rackSaid(page)).toHaveText(
+    "The kept rack could not be read, so this is a fresh one.",
+  );
+  await expect(page.locator("[data-cable]")).toHaveCount(0);
+
+  await page.evaluate(() =>
+    localStorage.setItem(
+      "widmo/rack",
+      JSON.stringify({
+        version: 1,
+        rows: [
+          ["track", "mix", "outputs"],
+          ["milk-a", "milk-b", "milk-c", "beat"],
+        ],
+        cables: [
+          { from: "beat-out", to: "mix-fade-in" },
+          { from: "beat-out", to: "milk-a-in" },
+        ],
+        mix: 2,
+        blend: "Screen",
+        presets: { B: { name: "huge.milk", text: null } },
+      }),
+    ),
+  );
+  await page.reload();
+  await openRack(page);
+  await expect(rackSaid(page)).toHaveText(
+    "Restored the rack, but not 1 cable, the Mix's fader, the Mix's fade depth, the Beat's rate, the Beat's shape, Milk B's huge.milk, too large to keep.",
+  );
+  await expect(fadeCable(page)).toHaveCount(1);
+  await expect(blendKnob(page)).toHaveAttribute("aria-valuetext", "Screen");
+});
