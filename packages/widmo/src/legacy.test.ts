@@ -168,6 +168,22 @@ it("draws smoothed classic lines in projectM's flipped frame", () => {
   }
 });
 
+it("draws custom-wave lines in projectM's flipped frame, thin or thick", () => {
+  // A thin custom line whose samples sit on a row boundary lights the other row in projectM.
+  // On 120 frames of Psychotic Roulette's beat wave drawn alone, Widmo's rows differed at 31
+  // frames and projectM's flipped rows at none.
+  for (const additive of [false, true])
+    for (const instances of [1, 4]) {
+      const line = geometryStage(0, 8, "line-strip", additive, "custom", instances);
+      expect(line).toMatchObject({ target: "target:flipped-rows", loadIntermediate: true });
+      expect(line.code).toContain("p.pos.y=-p.pos.y;return p;}");
+    }
+  // Custom-wave dots snap to the measured native cells instead.
+  const dots = geometryStage(0, 8, "point-list", false, "custom");
+  expect(dots).toMatchObject({ target: "history", loadIntermediate: false });
+  expect(dots.code).not.toContain("p.pos.y=-p.pos.y;");
+});
+
 it("fills an untextured shape on the rows projectM rasterizes", () => {
   // A fan's interpolated colour lands on a half level at single pixels, and the row decides
   // which way it rounds. On 120 frames of shifter - liquid circuitry's additive shape, drawn
@@ -1777,7 +1793,7 @@ it("carries signed infinity through frame registers into the following color equ
   expect(state.ib_b).toBe(-Infinity);
 });
 
-it("preserves thick wave draw order across consecutive and separated slots", () => {
+it("draws consecutive custom lines, thin or thick, in one run on projectM's rows", () => {
   const waves = [1, 1, 0, 1].map((thick, i) =>
     [`wavecode_${i}_enabled=1`, `wavecode_${i}_bDrawThick=${thick}`].join("\n"),
   );
@@ -1787,9 +1803,7 @@ it("preserves thick wave draw order across consecutive and separated slots", () 
     ["current", target, false],
     ["none", target, true],
     ["none", target, true],
-    [target, "history", false],
-    ["none", "history", false],
-    ["current", target, false],
+    ["none", target, true],
     ["none", target, true],
     [target, "history", false],
   ]);

@@ -450,14 +450,14 @@ export function geometryStage(
   const spiroLine = wave === "centered-spiro" && topology === "line-strip";
   // Native mode 4 assigns the half-subpixel tie to the next framebuffer row for lines and dots.
   const derivative = wave === "derivative-line";
-  const thickCustomLine = wave === "custom" && topology === "line-strip" && instances === 4;
+  const customLine = wave === "custom" && topology === "line-strip";
   // projectM rasterizes into a framebuffer whose rows run the other way. A line sample exactly
-  // on a row boundary then lights the other row, so these lines are drawn between two row flips.
+  // on a row boundary then lights the other row, so these lines, custom ones thin or thick, are
+  // drawn between two row flips.
   // An untextured shape's fan lands on a half level at single pixels, and the row decides which
   // way it rounds, as for textured shapes.
   const shapeFill = !wave && topology === "triangle-list";
-  const flipped =
-    thickCustomLine || (wave === "smoothed" && topology === "line-strip") || shapeFill;
+  const flipped = customLine || (wave === "smoothed" && topology === "line-strip") || shapeFill;
   const dots = topology === "point-list" && wave !== undefined && !derivative;
   // Preserve the four float32 terms in projectM's SmoothWave order. projectM smooths every
   // custom and classic wave this way before drawing its dots, thin lines or thick lines.

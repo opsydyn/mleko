@@ -86,6 +86,10 @@ Roulette's error at frame 120 rose because, once its beat wave diverges at frame
 
 Six originals still diverge: three first fail at frame 60 and three at frame 90. Roulette's history copy differs at frame 11 where its custom wave, drawn when the beat raises `q22`, lands on row 149 in Widmo and row 150 in projectM. That wave is a 512-sample additive line with smoothing 0.82. Without it, the copy still differs by one level of blue at a few pixels a frame. At (119,191) in frame 4, every value of the warp read exactly matches projectM, including the final blue, the float32 just above 102.5/255. projectM stores 102 and Widmo 103. Exact rounding matches projectM's conversion at every other pixel of that frame, so the unprobed shader probably differs by one unit in the last place there.
 
+## Next difference
+
+The beat wave was traced next: thin custom-wave lines were drawn on Widmo's own rows, and on projectM's rows _Psychotic Roulette_ matches at all five checkpoints. [Thin custom lines on projectM's rows](../roulette-beat-wave-rows/RESULTS.md)
+
 ## Reproduce the comparison
 
 ```sh
