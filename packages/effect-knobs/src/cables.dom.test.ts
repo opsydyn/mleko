@@ -329,6 +329,25 @@ it("lets the plug hang below its port when no pointer is over the rack, as from 
   expect(d.at(-2)!).not.toBe(75);
 });
 
+it("rests a plug held from the keyboard above a port at the rack's foot, not below the rack", () => {
+  const { root, svg } = rack();
+  // The rack is 400 tall: a port near its foot, as a Milk's picture out sits, has no room
+  // below for the plug.
+  port(root, "out", 700, 375);
+  const layer = cableLayer(svg, { reduced: false });
+  layer.hold({ port: "out" });
+  layer.point(undefined);
+  layer.measure();
+  let moving = 1;
+  for (let frames = 0; frames < 120 && moving > 0.02; frames++) moving = layer.frame(1000 / 60);
+  const d = numbers(held(svg)!.querySelector('[data-part="body"]')!.getAttribute("d")!);
+  // Port centre (615, 340) in the rack. The cable ends above the port, and nothing of it
+  // reaches the rack's foot at 400.
+  expect(d.at(-1)!).toBeLessThan(340);
+  const ys = d.filter((_, i) => i % 2 === 1);
+  expect(Math.max(...ys)).toBeLessThan(400);
+});
+
 it("lifts the very cable out of an input: it stays one cable, its shape unbroken", () => {
   const { root, svg } = rack();
   port(root, "osc", 160, 90);

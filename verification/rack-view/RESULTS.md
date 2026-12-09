@@ -93,8 +93,12 @@ picture out. The playground offers two themes, Standard and Mleko, both dark.
 - **Light.** Neither the playground nor the control library has a light colour scheme;
   the page sets `color-scheme: dark`. Asked for light, the rack drew every byte the same
   as dark. A light screenshot would show nothing new, so there is none.
-- **Seen in them.** In forced colours at 600 wide, the Track module's OUT legend sits on
-  its bottom rail. A cable held by keyboard hangs below the rack, over the Patch line.
-  Neither is fixed here.
+- **Seen in the first set, and fixed.** In forced colours at 600 wide, the Track module's
+  OUT legend sat on its bottom rail: each meter lamp gained an edge, and the Track's face
+  had no room to spare. The meters now have a set height, and the waveform gives way
+  where a panel is short. A cable held by keyboard from a socket near the rack's foot hung
+  below the rack, over the Patch line; it now rests above such a socket. A
+  [browser test](../../apps/playground/browser/rack-view.spec.ts) holds both, at 600 and
+  1440 wide, with and without forced colours.
 
 [Script](screenshots.mjs)

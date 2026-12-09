@@ -263,6 +263,7 @@ const keyed = (key: string) =>
   );
 
 const progress = Var.number("waveform-progress");
+const filling = When.data("fill");
 const room = Var.string("waveform-grid-room", { fallback: "0px" });
 const phraseInk = `color-mix(in srgb, ${tokens.accent} 40%, #ffffff)`;
 const layer = Style.make({
@@ -291,6 +292,8 @@ const styles = {
       }),
     ),
     Style.when(When.focusVisible, { outline: `2px solid ${tokens.accent}`, outlineOffset: "3px" }),
+    // Filling, the bar is as tall as its container lets it be, and never shorter than a key.
+    Style.when(filling, { height: "100%", minHeight: "24px" }),
     // In forced colours the bar is the page's own ground, ruled off by a line in its text.
     Style.when(forced, { background: "Canvas", border: "1px solid CanvasText", boxShadow: "none" }),
     Style.when(forcedFocus, { outline: "2px solid Highlight" }),
@@ -372,6 +375,11 @@ export const Waveform = Html.component({
      * Lines that would crowd are left undrawn, so it suits any width and any length.
      */
     grid: Schema.optionalKey(GridSchema),
+    /**
+     * Whether the bar takes the height its container gives it, down to 24px, rather than
+     * its own 64px. A panel with little room lets its waveform give way first.
+     */
+    fill: Schema.optionalKey(Schema.Boolean),
   }),
   message: Message,
   events: WaveformEvent,
@@ -423,6 +431,7 @@ export const Waveform = Html.component({
       .attrs({
         role: "slider",
         "data-grid": present(tiers.length > 0),
+        "data-fill": present(h.props.fill === true),
         tabindex: "0",
         "aria-label": h.props.label,
         "aria-orientation": "horizontal",

@@ -210,3 +210,43 @@ test("opens with two pictures mixed on Main and the third waiting on a monitor",
   await expect.poll(() => centre(picture(page, "Monitor 2"))).toEqual([0, 255, 0]);
   expect(errors).toEqual([]);
 });
+
+for (const [width, forced] of [
+  [600, "active"],
+  [600, "none"],
+  [1440, "active"],
+] as const)
+  test(`keeps legends off the rails and a held cable in the rack, ${width} wide, forced colours ${forced}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ forcedColors: forced });
+    const errors = await open(page);
+    await page.setViewportSize({ width, height: 900 });
+    // Every legend on a module ends above the screws in its bottom rail.
+    const overlaps = await page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>("[data-rack-module]")].flatMap((module) => {
+        const screws = [...module.querySelectorAll("[data-screw], [data-part='screw']")].map(
+          (screw) => screw.getBoundingClientRect().top,
+        );
+        const rail = Math.max(...screws);
+        return [...module.querySelectorAll<HTMLElement>("*")]
+          .filter((each) => each.children.length === 0 && each.textContent!.trim() !== "")
+          .filter((each) => each.getBoundingClientRect().bottom > rail)
+          .map((each) => `${module.dataset.rackModule}: ${each.textContent!.trim()}`);
+      }),
+    );
+    expect(overlaps).toEqual([]);
+    // A cable held by keyboard from a socket at the rack's foot rests inside the rack.
+    await page.locator('[data-port="milk-b-out"]').focus();
+    await page.keyboard.press("Enter");
+    const held = page.locator('[data-cable="held"]');
+    await expect(held).toHaveCount(1);
+    await expect
+      .poll(async () => {
+        const rack = (await page.locator("[data-rack]").boundingBox())!;
+        const cable = (await held.boundingBox())!;
+        return cable.y + cable.height <= rack.y + rack.height + 1;
+      })
+      .toBe(true);
+    expect(errors).toEqual([]);
+  });

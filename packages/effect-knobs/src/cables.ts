@@ -53,6 +53,23 @@ const dangle = { x: 0.8, y: 2.6 };
 const hand = "hand";
 const heldKey = "held";
 
+/**
+ * Where a plug held from the keyboard rests: below its port and a little beside it. Where
+ * the rack has no room below, it rests as far above the port instead, so neither the plug
+ * nor the slack under it hangs out over whatever is under the rack. A rack not yet
+ * measured has room.
+ */
+const restingPlug = (lead: End, size: number, room: { readonly height: number }): End => {
+  const below = lead.y + size * dangle.y;
+  return {
+    x: lead.x + size * dangle.x,
+    y: Bool.match(below <= room.height - size || room.height === 0, {
+      onTrue: () => below,
+      onFalse: () => lead.y - size * dangle.y,
+    }),
+  };
+};
+
 /** Where a cable leaves its plug and starts to hang: straight below the port's centre. */
 export const leadOf = (end: End, size: number): End => ({ x: end.x, y: end.y + size * boot });
 
@@ -243,6 +260,8 @@ export function cableLayer(
   let held: HeldCable | undefined;
   let pointer: End | undefined;
   let sockets = new Map<string, Socket>();
+  // The rack's height, as last measured: the held plug rests inside it.
+  let room = { height: 0 };
   const drawn = new Map<string, Drawn>();
   let order = "";
   let visibility: CableVisibility = "Shown";
@@ -396,12 +415,11 @@ export function cableLayer(
     pointer = next;
   };
 
-  const portsIn = (rack: Element) =>
-    new Map(
-      [...rack.querySelectorAll<HTMLElement>("[data-port]")].map(
-        socketOf(rack.getBoundingClientRect()),
-      ),
-    );
+  const portsIn = (rack: Element) => {
+    const box = rack.getBoundingClientRect();
+    room = { height: box.height };
+    return new Map([...rack.querySelectorAll<HTMLElement>("[data-port]")].map(socketOf(box)));
+  };
   /** Finds every port inside the rack again, and where each one is. */
   const measure = () => {
     sockets = Option.match(Option.fromNullishOr(svg.parentElement), {
@@ -435,8 +453,7 @@ export function cableLayer(
 
   const handLine = (cable: HeldCable, from: Socket): Line => {
     const lead = leadOf(from.centre, from.size);
-    const loose = { x: lead.x + from.size * dangle.x, y: lead.y + from.size * dangle.y };
-    const fingers = pointer ?? loose;
+    const fingers = pointer ?? restingPlug(lead, from.size, room);
     return {
       key: heldKey,
       from: cable.port,

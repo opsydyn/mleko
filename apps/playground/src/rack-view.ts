@@ -412,7 +412,16 @@ const stage = Style.make({
 const side = Style.make({ display: "grid", gap: "12px", alignContent: "start" });
 const heading = Style.make({ margin: "0", fontSize: "14px", fontWeight: "600" });
 // A module's face: its controls from the top, its sockets at the foot.
-const face = Style.make({ display: "flex", flexDirection: "column", gap: unit(0.8), flex: "1" });
+const face = Style.make({
+  display: "flex",
+  flexDirection: "column",
+  gap: unit(0.8),
+  flex: "1",
+  // Held to the panel, so a short panel squeezes what can give rather than spilling over.
+  minHeight: "0",
+});
+// The waveform gives way first where a panel is short, and grows a little where it is tall.
+const waveBox = Style.make({ flex: "1 1 64px", minHeight: "24px", maxHeight: "96px" });
 const row = Style.make({
   display: "flex",
   flexWrap: "wrap",
@@ -429,7 +438,14 @@ const sleeveBox = Style.make({ width: unit(3.6) });
 const keyBox = Style.make({ width: unit(3) });
 const slotBox = Style.make({ width: "100%" });
 const lampBox = Style.make({ width: unit(0.8) });
-const meters = Style.make({ display: "grid", gap: unit(0.2), width: "100%" });
+// Each meter is given its height, so its lamps fill it; in forced colours, where each lamp
+// gains an edge, the meter stays the same size and moves nothing below it.
+const meters = Style.make({
+  display: "grid",
+  gridTemplateRows: "repeat(2, 12px)",
+  gap: unit(0.2),
+  width: "100%",
+});
 // Printed just above the socket, so it moves nothing on the panel.
 const normalRow = Style.make({
   position: "absolute",
@@ -613,17 +629,23 @@ const trackFace = (h: View, props: RackProps) => [
         onEmit: ({ files }) => RackMessage.TrackChosen({ files }),
       }),
     ),
-  Waveform(h, {
-    key: "wave",
-    props: {
-      label: props.title ? "Track position" : "Track position, no track loaded",
-      valueText: props.position,
-      low: props.low,
-      high: props.high,
-      progress: props.progress,
-    },
-    onEmit: ({ position }) => RackMessage.Seek({ position }),
-  }),
+  h.div
+    .key("wave")
+    .pipe(css(waveBox))
+    .children(
+      Waveform(h, {
+        key: "wave",
+        props: {
+          label: props.title ? "Track position" : "Track position, no track loaded",
+          valueText: props.position,
+          low: props.low,
+          high: props.high,
+          progress: props.progress,
+          fill: true,
+        },
+        onEmit: ({ position }) => RackMessage.Seek({ position }),
+      }),
+    ),
   h.div
     .key("keys")
     .pipe(css(row))
