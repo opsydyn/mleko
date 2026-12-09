@@ -14,9 +14,9 @@ import {
 // The renderer pulls from the screens, so a Milk no screen reaches is left asleep.
 
 export const milks = ["A", "B", "C"] as const;
-type Milk = (typeof milks)[number];
+export type Milk = (typeof milks)[number];
 export const screens = ["Main", "Monitor 1", "Monitor 2"] as const;
-type Screen = (typeof screens)[number];
+export type Screen = (typeof screens)[number];
 
 const milkIn = (milk: Milk) => `milk-${milk.toLowerCase()}-in`;
 const milkOut = (milk: Milk) => `milk-${milk.toLowerCase()}-out`;

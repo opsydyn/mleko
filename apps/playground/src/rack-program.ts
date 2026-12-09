@@ -1,0 +1,305 @@
+import { Effect, Exit, Option, Scope, Semaphore } from "effect";
+import {
+  attachCanvas,
+  openCompositor,
+  openDevice,
+  openLayer,
+  type Picture as Layered,
+} from "@widmo/webgpu";
+import type { PatchCable } from "@opsydyn/effect-knobs";
+import { openPresetLayer, presetFailure, type OutputPcm } from "./preset-layer";
+import { milks, rackGraph, screens, type Milk, type Picture, type Screen } from "./rack-graph";
+
+// The Rack view's pictures: three Milks on one device, a Mix, and three screens. It is
+// pulled from the screens: each frame steps only the Milks a screen reaches, each once.
+// A Milk no screen reaches sleeps; when it wakes, its feedback history starts again.
+
+const dissolveMs = 450;
+const framePeriod = 1000 / 60;
+
+interface RackOptions {
+  /** Main cuts instead of dissolving, as the monitors always do. */
+  readonly reducedMotion: () => boolean;
+}
+
+export const openRackProgram = (
+  canvases: Readonly<Record<Screen, HTMLCanvasElement>>,
+  read: OutputPcm,
+  options: RackOptions,
+) =>
+  Effect.gen(function* () {
+    const gpu = yield* openDevice();
+    const contexts: Record<Screen, GPUCanvasContext> = {
+      Main: yield* attachCanvas(gpu, canvases.Main),
+      "Monitor 1": yield* attachCanvas(gpu, canvases["Monitor 1"]),
+      "Monitor 2": yield* attachCanvas(gpu, canvases["Monitor 2"]),
+    };
+    const compositor = yield* openCompositor(gpu);
+    const owner = yield* Effect.scope;
+    // Every Milk draws at Main's size; the monitors show the same pictures, smaller.
+    const target = {
+      openLayer: (input: Parameters<typeof openLayer>[2]) =>
+        openLayer({ ...gpu, context: contexts.Main }, canvases.Main, input),
+      validateCandidate: compositor.validateCandidate,
+    };
+    const makeScene = (text?: string) => openPresetLayer(target, read, undefined, text);
+    type Layer = Effect.Success<ReturnType<typeof makeScene>>;
+    type Captured = ReturnType<typeof compositor.capture>;
+    interface Slot {
+      scene: Layer;
+      scope: Scope.Closeable;
+      readonly gate: Semaphore.Semaphore;
+      revision: number;
+      // A replaced preset dissolves out of its Milk, as a replaced deck's does.
+      outgoing: Captured | undefined;
+      started: number;
+      awake: boolean;
+      steps: number;
+    }
+    const initialSlot = () =>
+      Effect.gen(function* () {
+        const scope = yield* Scope.fork(owner);
+        const scene = yield* Scope.provide(makeScene(), scope);
+        const gate = yield* Semaphore.make(1);
+        return {
+          scene,
+          scope,
+          gate,
+          revision: 0,
+          outgoing: undefined,
+          started: 0,
+          awake: true,
+          steps: 0,
+        } satisfies Slot;
+      });
+    const slots: Record<Milk, Slot> = {
+      A: yield* initialSlot(),
+      B: yield* initialSlot(),
+      C: yield* initialSlot(),
+    };
+    let graph = rackGraph([]);
+    let mix = 0;
+    // Main dissolving from what it showed to what it shows now.
+    let fade: { from: Captured; into: Captured; started: number } | undefined;
+    let closed = false,
+      running = false,
+      frames = 0;
+    let lastRefresh = 0,
+      lastFrame = 0,
+      deadline = 0,
+      request = 0;
+    const intervals = new Float64Array(3600);
+    let samples = 0,
+      longest = 0,
+      repeated = 0;
+
+    function layered(slot: Slot, now: number): Layered {
+      const live = slot.scene.output() ?? compositor.blank.live;
+      let fraction = 1;
+      if (slot.outgoing) {
+        fraction = Math.min(1, Math.max(0, (now - slot.started) / dissolveMs));
+        if (fraction === 1) {
+          slot.outgoing.dispose();
+          slot.outgoing = undefined;
+        }
+      }
+      return { previous: slot.outgoing?.view ?? live, live, fraction };
+    }
+    const side = (milk: Option.Option<Milk>, now: number) =>
+      Option.match(milk, {
+        onNone: () => compositor.blank,
+        onSome: (it) => layered(slots[it], now),
+      });
+    function compose(view: GPUTextureView, picture: Picture, now: number) {
+      switch (picture._tag) {
+        case "Milk": {
+          const shown = layered(slots[picture.milk], now);
+          return compositor.draw(view, shown, shown, 0);
+        }
+        case "Mix":
+          return compositor.draw(view, side(picture.a, now), side(picture.b, now), mix);
+        case "Nothing":
+          return compositor.draw(view, compositor.blank, compositor.blank, 0);
+      }
+    }
+    // Main as it stands: its picture, or partway through dissolving into it.
+    function paintMain(view: GPUTextureView, now: number) {
+      if (!fade) return compose(view, graph.screens.Main, now);
+      const fraction = options.reducedMotion()
+        ? 1
+        : Math.min(1, Math.max(0, (now - fade.started) / dissolveMs));
+      if (fraction === 1) {
+        fade.from.dispose();
+        fade.into.dispose();
+        fade = undefined;
+        return compose(view, graph.screens.Main, now);
+      }
+      compose(fade.into.view, graph.screens.Main, now);
+      const shown = { previous: fade.from.view, live: fade.into.view, fraction };
+      compositor.draw(view, shown, shown, 0);
+    }
+    // A monitor draws at its own size.
+    function fit(canvas: HTMLCanvasElement) {
+      const width = Math.round(canvas.clientWidth * devicePixelRatio),
+        height = Math.round(canvas.clientHeight * devicePixelRatio);
+      if (!width || !height) return false;
+      if (canvas.width !== width) canvas.width = width;
+      if (canvas.height !== height) canvas.height = height;
+      return true;
+    }
+    function draw(now: number) {
+      try {
+        for (const milk of milks) {
+          const slot = slots[milk];
+          const awake = graph.awake.includes(milk);
+          if (awake && !slot.awake) slot.scene.reset();
+          slot.awake = awake;
+          if (!awake) continue;
+          slot.scene.step();
+          slot.steps++;
+        }
+        paintMain(contexts.Main.getCurrentTexture().createView(), now);
+        for (const screen of screens)
+          if (screen !== "Main" && fit(canvases[screen]))
+            compose(contexts[screen].getCurrentTexture().createView(), graph.screens[screen], now);
+        frames++;
+        return true;
+      } catch (cause) {
+        pause();
+        gpu.fail({ _tag: "Surface", message: String(cause) });
+        return false;
+      }
+    }
+    function frame(now: number) {
+      if (!running || closed) return;
+      const main = canvases.Main;
+      if (main.clientWidth && main.clientHeight) {
+        // Follow a nominal 60 Hz display even when its hardware clock runs slightly fast.
+        const nativeCadence = lastRefresh !== 0 && Math.abs(now - lastRefresh - framePeriod) < 1;
+        lastRefresh = now;
+        if (nativeCadence || now >= deadline - 1) {
+          if (!draw(now)) return;
+          if (lastFrame) {
+            const elapsed = now - lastFrame;
+            intervals[samples++ % intervals.length] = elapsed;
+            longest = Math.max(longest, elapsed);
+            if (elapsed >= 25) repeated++;
+          }
+          lastFrame = now;
+          deadline =
+            nativeCadence || !deadline || now >= deadline + framePeriod - 1
+              ? now + framePeriod
+              : deadline + framePeriod;
+        }
+      } else {
+        lastRefresh = lastFrame = deadline = 0;
+      }
+      request = requestAnimationFrame(frame);
+    }
+    function resume() {
+      if (closed || running) return;
+      running = true;
+      request = requestAnimationFrame(frame);
+    }
+    function pause() {
+      running = false;
+      cancelAnimationFrame(request);
+      lastRefresh = lastFrame = deadline = 0;
+    }
+
+    /** Shows what the patch now sends to each screen. A change on Main dissolves into it. */
+    function setPatch(cables: ReadonlyArray<PatchCable>) {
+      if (closed) return;
+      const next = rackGraph(cables);
+      const main = canvases.Main;
+      const changed = !samePicture(next.screens.Main, graph.screens.Main);
+      if (changed && running && frames > 0 && !options.reducedMotion()) {
+        const now = performance.now();
+        const from = compositor.capture(main.width, main.height, (view) => paintMain(view, now));
+        fade?.from.dispose();
+        fade?.into.dispose();
+        fade = {
+          from,
+          into: compositor.capture(main.width, main.height, () => {}),
+          started: now,
+        };
+      }
+      graph = next;
+    }
+
+    const install = (milk: Milk, text: string, revision: number, scope: Scope.Closeable) =>
+      Effect.gen(function* () {
+        const slot = slots[milk];
+        if (closed || slot.revision !== revision) return false;
+        const scene = yield* Scope.provide(makeScene(text), scope);
+        if (closed || slot.revision !== revision) return false;
+        const now = performance.now();
+        const main = canvases.Main;
+        const outgoing = yield* Effect.try({
+          try: () =>
+            running && slot.awake && slot.scene.output()
+              ? compositor.capture(main.width, main.height, (view) => {
+                  const shown = layered(slot, now);
+                  compositor.draw(view, shown, shown, 0);
+                })
+              : undefined,
+          catch: presetFailure,
+        });
+        const previousScope = slot.scope;
+        slot.outgoing?.dispose();
+        slot.outgoing = outgoing;
+        slot.started = now;
+        slot.scope = scope;
+        slot.scene = scene;
+        yield* Scope.close(previousScope, Exit.void);
+        return true;
+      });
+    /** Loads a preset into a Milk. One that fails leaves the Milk's preset running. */
+    const loadPreset = (milk: Milk, text: string) =>
+      Effect.suspend(() => {
+        const slot = slots[milk];
+        const revision = ++slot.revision;
+        return slot.gate.withPermit(
+          Effect.acquireUseRelease(
+            Scope.fork(owner),
+            (scope) => install(milk, text, revision, scope),
+            (scope) => (slot.scope === scope ? Effect.void : Scope.close(scope, Exit.void)),
+          ),
+        );
+      });
+    yield* Effect.addFinalizer(() =>
+      Effect.sync(() => {
+        closed = true;
+        pause();
+        for (const milk of milks) slots[milk].outgoing?.dispose();
+        fade?.from.dispose();
+        fade?.into.dispose();
+      }),
+    );
+    resume();
+    return {
+      pause,
+      resume,
+      setPatch,
+      setMix: (value: number) => {
+        if (Number.isFinite(value)) mix = Math.max(0, Math.min(1, value));
+      },
+      loadPreset,
+      failure: gpu.failure,
+      stats: () => ({
+        frames,
+        running,
+        width: canvases.Main.width,
+        height: canvases.Main.height,
+        awake: [...graph.awake],
+        steps: { A: slots.A.steps, B: slots.B.steps, C: slots.C.steps },
+        fading: fade !== undefined,
+        longest,
+        repeated,
+        samples,
+        intervals: Array.from(intervals.subarray(0, Math.min(samples, intervals.length))),
+      }),
+    };
+  });
+
+const samePicture = (a: Picture, b: Picture) => JSON.stringify(a) === JSON.stringify(b);

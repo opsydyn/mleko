@@ -61,7 +61,8 @@ shows: a Milk, the Mix of two sources, or nothing. It also says which Milks are 
 on step 1's device and generalises `openGraphMixer`:
 
 - **Milks:** three Milk layers, each reading its audio source's PCM.
-- **Mix:** composes into its own texture, with the same pass DJ uses.
+- **Mix:** composed by each screen that shows it, with the same pass DJ uses. As built,
+  this needs no texture of its own.
 - **Screens:** each screen presents its source to its canvas. Monitors present at their
   own size from the same textures.
 - **Main's dissolve:** a change to what feeds Main dissolves over 450 ms from a snapshot of

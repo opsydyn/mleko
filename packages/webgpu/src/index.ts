@@ -14,7 +14,7 @@ export type { Stage, FrameInput, SampledImageSource } from "./graph";
 
 export { isFrameInput } from "./graph";
 
-export { openGraphMixer } from "./graph-mixer";
+export { openCompositor, openGraphMixer, openLayer, type Picture } from "./graph-mixer";
 
 // One device presenting to several canvases, as the Rack view's screens are.
 export { attachCanvas, openDevice, type GpuDevice } from "./surface";

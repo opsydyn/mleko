@@ -1,0 +1,149 @@
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { PNG } from "pngjs";
+
+// The Rack program on its test scene: three Milks on one device, a Mix and three screens.
+
+type Milk = "A" | "B" | "C";
+interface Cable {
+  readonly from: string;
+  readonly to: string;
+}
+declare global {
+  interface Window {
+    readonly widmoRack: {
+      patch(cables: ReadonlyArray<Cable>): void;
+      mix(value: number): void;
+      load(milk: Milk, text: string): Promise<boolean>;
+      stats(): {
+        frames: number;
+        awake: ReadonlyArray<Milk>;
+        steps: Record<Milk, number>;
+        fading: boolean;
+      };
+    };
+  }
+}
+
+const colourPreset = (red: number, green: number, blue: number) =>
+  [
+    "MILKDROP_PRESET_VERSION=201",
+    "PSVERSION_COMP=2",
+    "[preset00]",
+    "fWaveAlpha=0",
+    `comp_1=\`shader_body { ret=float3(${red},${green},${blue}); }`,
+  ].join("\n");
+
+async function centre(canvas: Locator) {
+  const image = PNG.sync.read(await canvas.screenshot());
+  const i = (Math.floor(image.height / 2) * image.width + Math.floor(image.width / 2)) * 4;
+  return [image.data[i]!, image.data[i + 1]!, image.data[i + 2]!];
+}
+const screen = (page: Page, name: string) => page.locator(`canvas[aria-label="${name}"]`);
+const red = [255, 0, 0],
+  green = [0, 255, 0],
+  blue = [0, 0, 255];
+
+// Milk A red, B blue and C green, each dissolved in.
+async function open(page: Page) {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/?scene=rack");
+  await expect(page.getByRole("status")).toHaveText("Ready");
+  await page.evaluate(
+    ([a, b, c]) =>
+      Promise.all([
+        window.widmoRack.load("A", a!),
+        window.widmoRack.load("B", b!),
+        window.widmoRack.load("C", c!),
+      ]),
+    [colourPreset(1, 0, 0), colourPreset(0, 0, 1), colourPreset(0, 1, 0)],
+  );
+  await expect.poll(() => centre(screen(page, "Monitor 2"))).toEqual(green);
+  return errors;
+}
+const stats = (page: Page) => page.evaluate(() => window.widmoRack.stats());
+const patch = (page: Page, cables: ReadonlyArray<Cable>) =>
+  page.evaluate((it) => window.widmoRack.patch(it), cables);
+
+test("with no cables, Main shows the Mix of A and B and the monitors show A and C", async ({
+  page,
+}) => {
+  const errors = await open(page);
+  await expect.poll(() => centre(screen(page, "Main"))).toEqual(red);
+  await expect.poll(() => centre(screen(page, "Monitor 1"))).toEqual(red);
+  await page.evaluate(() => window.widmoRack.mix(1));
+  await expect.poll(() => centre(screen(page, "Main"))).toEqual(blue);
+  await page.evaluate(() => window.widmoRack.mix(0.5));
+  await expect.poll(() => centre(screen(page, "Main"))).toEqual([188, 0, 188]);
+  expect((await stats(page)).awake).toEqual(["A", "B", "C"]);
+  expect(errors).toEqual([]);
+});
+
+test("Main dissolves to a new source; the monitors cut", async ({ page }) => {
+  const errors = await open(page);
+  await expect.poll(() => centre(screen(page, "Main"))).toEqual(red);
+  await patch(page, [{ from: "milk-c-out", to: "main-in" }]);
+  // Partway, Main shows some of each.
+  await expect
+    .poll(
+      async () => {
+        const [r, g, b] = await centre(screen(page, "Main"));
+        return r! > 30 && g! > 30 && b === 0;
+      },
+      { intervals: [10] },
+    )
+    .toBe(true);
+  await expect.poll(() => centre(screen(page, "Main"))).toEqual(green);
+  await expect.poll(async () => (await stats(page)).fading).toBe(false);
+  // A monitor's change starts no dissolve.
+  await patch(page, [
+    { from: "milk-c-out", to: "main-in" },
+    { from: "milk-c-out", to: "monitor-1-in" },
+  ]);
+  expect((await stats(page)).fading).toBe(false);
+  await expect.poll(() => centre(screen(page, "Monitor 1"))).toEqual(green);
+  expect(errors).toEqual([]);
+});
+
+test("under reduced motion, Main cuts too", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const errors = await open(page);
+  await expect.poll(() => centre(screen(page, "Main"))).toEqual(red);
+  await patch(page, [{ from: "milk-c-out", to: "main-in" }]);
+  expect((await stats(page)).fading).toBe(false);
+  await expect.poll(() => centre(screen(page, "Main"))).toEqual(green);
+  expect(errors).toEqual([]);
+});
+
+test("a Milk no screen reaches is not stepped, and wakes when one does", async ({ page }) => {
+  const errors = await open(page);
+  // C on Main leaves nothing showing B.
+  await patch(page, [{ from: "milk-c-out", to: "main-in" }]);
+  expect((await stats(page)).awake).toEqual(["A", "C"]);
+  const asleep = (await stats(page)).steps;
+  await expect.poll(async () => (await stats(page)).steps.C).toBeGreaterThan(asleep.C + 10);
+  expect((await stats(page)).steps.B).toBe(asleep.B);
+  // B on Monitor 2 wakes it.
+  await patch(page, [
+    { from: "milk-c-out", to: "main-in" },
+    { from: "milk-b-out", to: "monitor-2-in" },
+  ]);
+  await expect.poll(async () => (await stats(page)).steps.B).toBeGreaterThan(asleep.B + 10);
+  await expect.poll(() => centre(screen(page, "Monitor 2"))).toEqual(blue);
+  expect(errors).toEqual([]);
+});
+
+test("a preset that fails leaves its Milk's picture running", async ({ page }) => {
+  const errors = await open(page);
+  const failed = await page.evaluate(() =>
+    window.widmoRack
+      .load("C", "PSVERSION_COMP=2\n[preset00]\ncomp_1=`shader_body { ret=missing_function(uv); }")
+      .then(
+        () => "",
+        (error: { message: string }) => error.message,
+      ),
+  );
+  expect(failed).toMatch(/missing_function|unsupported/i);
+  await expect.poll(() => centre(screen(page, "Monitor 2"))).toEqual(green);
+  expect(errors).toEqual([]);
+});
