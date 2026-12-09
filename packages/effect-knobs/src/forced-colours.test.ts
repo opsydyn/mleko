@@ -101,9 +101,7 @@ it.effect("draws a port as a socket: a ring round a filled mouth, Highlight when
       /^radial-gradient\(circle, CanvasText .* Canvas/,
     );
     expect(forced(lamp!, "border")).toBe("1px solid CanvasText");
-    expect(
-      under(lamp!, "background", When.all(skin.forced, When.data("polarity", "Positive"))),
-    ).toBe("CanvasText");
+    expect(under(lamp!, "background", When.all(skin.forced, When.data("lit")))).toBe("CanvasText");
   }),
 );
 

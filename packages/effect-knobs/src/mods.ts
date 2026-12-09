@@ -4,6 +4,7 @@ import { css } from "@pleat/ui";
 import { Boolean as Bool, Option } from "effect";
 
 import { present } from "./decide.ts";
+import { Lamp, lampInk, lampPaint, lampSize } from "./lamp.ts";
 import { Screw, screwSize, screwTurns, type ScrewKind } from "./screw.ts";
 import type { Colourway, Finish } from "./surface.ts";
 
@@ -783,39 +784,24 @@ export const beatLit = (seconds: number, bpm: number, share = 0.25): boolean =>
     onFalse: () => false,
   });
 
-// The lamp's colour when lit: the red of a mains indicator unless the caller says.
-const jewel = Var.string("mod-pilot", { fallback: "#ff4a3a" });
-const pilot = Style.make({
-  display: "inline-block",
-  flex: "none",
-  width: "16px",
-  height: "16px",
-  borderRadius: "50%",
-  pointerEvents: "none",
-  // A faceted lens in a chrome bezel. Unlit, the jewel still shows its colour.
-  backgroundImage: `repeating-conic-gradient(from 0deg, rgb(255 255 255 / 0.1) 0 30deg, rgb(0 0 0 / 0.16) 30deg 60deg), radial-gradient(circle at 42% 36%, color-mix(in srgb, ${jewel} 42%, #1a1a1c), color-mix(in srgb, ${jewel} 16%, #060607))`,
-  boxShadow:
-    "0 0 0 2px #1a1b1d, 0 0 0 3.5px #c9ccd1, 0 0 0 4.5px #55585e, 0 2px 3px 4px rgb(0 0 0 / 0.6)",
-}).pipe(
-  Style.when(When.motionSafe, { transition: "box-shadow 60ms linear" }),
-  Style.when(When.data("lit"), {
-    backgroundImage: `repeating-conic-gradient(from 0deg, rgb(255 255 255 / 0.22) 0 30deg, rgb(0 0 0 / 0.08) 30deg 60deg), radial-gradient(circle at 42% 36%, #ffffff, ${jewel} 45%, color-mix(in srgb, ${jewel} 60%, #000000))`,
-    boxShadow: `0 0 0 2px #1a1b1d, 0 0 0 3.5px #c9ccd1, 0 0 0 4.5px #55585e, 0 0 14px 4px ${jewel}`,
-  }),
-);
+// The jewel's colour: the shared red unless the caller, or a style sheet, says otherwise.
+const jewel = Var.string("mod-pilot", { fallback: lampPaint("Red") });
 
-/** A jewelled pilot lamp, as decoration. Light it on the beat with `beatLit`. */
+/** A jewelled pilot lamp, as decoration: a `Jewel` lamp. Light it on the beat with `beatLit`. */
 export const Pilot = <M>(
   h: Html.H<M>,
   options: { readonly on: boolean; readonly color?: string | undefined },
 ) =>
-  h.span
-    .attr("aria-hidden", "true")
+  Lamp(h, {
+    kind: "Jewel",
+    colour: "Red",
+    level: Bool.match(options.on, { onTrue: () => 1, onFalse: () => 0 }),
+  })
     .attr("data-mod-pilot", "")
-    .attr("data-lit", present(options.on))
     .pipe(
       css(
-        pilot,
+        Var.bind(lampSize, "16px"),
+        Var.bind(lampInk, `${jewel}`),
         Option.getOrUndefined(
           Option.map(Option.fromUndefinedOr(options.color), (colour) => Var.bind(jewel, colour)),
         ),

@@ -2,7 +2,18 @@ import { BrowserHost, Html } from "effect/ui/html";
 import { Style, Var } from "@pleat/core";
 import { css } from "@pleat/ui";
 import { Schema } from "effect";
-import { Legend, Panel, Screw, screwKinds, screwSize, screwTurns } from "@opsydyn/effect-knobs";
+import {
+  Lamp,
+  lampColours,
+  lampKinds,
+  lampSize,
+  Legend,
+  Panel,
+  Screw,
+  screwKinds,
+  screwSize,
+  screwTurns,
+} from "@opsydyn/effect-knobs";
 
 import { within } from "./decide";
 
@@ -51,12 +62,50 @@ const screws = (h: Html.H<never>) =>
       ),
     );
 
+// Each lamp kind, in every colour, at each step of its level from dark to fully lit.
+const levels = [0, 0.25, 0.5, 1] as const;
+const lampSizes = { Round: "14px", Segment: "14px", Jewel: "16px" } as const;
+const grid = Style.make({
+  display: "grid",
+  gridTemplateColumns: `auto repeat(${lampColours.length}, auto)`,
+  gap: "14px 28px",
+  alignItems: "center",
+});
+
+const lamps = (h: Html.H<never>) =>
+  h.div
+    .key("lamps")
+    .attr("data-bits", "lamps")
+    .pipe(css(section))
+    .children(
+      Legend(h, "Lamps", { size: "Large", tone: "Ink" }),
+      h.div.pipe(css(grid)).children(
+        h.span.key("corner"),
+        ...lampColours.map((colour) => h.span.key(colour).children(Legend(h, colour))),
+        ...lampKinds.flatMap((kind) => [
+          h.span.key(`${kind}-name`).children(Legend(h, kind)),
+          ...lampColours.map((colour) =>
+            h.div
+              .key(`${kind}-${colour}`)
+              .pipe(css(heads))
+              .children(
+                levels.map((level) =>
+                  Lamp(h, { kind, colour, level })
+                    .key(`${level}`)
+                    .pipe(css(Var.bind(lampSize, lampSizes[kind]))),
+                ),
+              ),
+          ),
+        ]),
+      ),
+    );
+
 const Bits = Html.component({ name: "Bits", message: Schema.Never, model: Schema.Null }).make({
   init: () => null,
   update: ($) => $.set(null),
   view: (h) =>
     Panel(h, { label: "Bits", colourway: "Graphite", finish: "Brushed" }).children(
-      h.div.pipe(css(sheet)).children(screws(h)),
+      h.div.pipe(css(sheet)).children(screws(h), lamps(h)),
     ),
 });
 

@@ -2,11 +2,14 @@
 import { Code } from "astro:components";
 import Shell from "../layouts/Shell.astro";
 
-const usage = `import { Screw, screwSize, screwTurns } from "@opsydyn/effect-knobs";
+const usage = `import { Lamp, Screw, screwSize, screwTurns } from "@opsydyn/effect-knobs";
 
 // Four screws, each turned its own way, the same way every time for this seed.
 const turns = screwTurns("Filter", 4);
-turns.map((turn) => Screw(h, { kind: "Cross", turn }).pipe(css(corner, Var.bind(screwSize, "8px"))));`;
+turns.map((turn) => Screw(h, { kind: "Cross", turn }).pipe(css(corner, Var.bind(screwSize, "8px"))));
+
+// A lamp lit by a level, 0 to 1. With a label it says what it shows, and whether it is on.
+Lamp(h, { kind: "Round", colour: "Green", level: signal, label: "Signal" });`;
 ---
 
 <Shell title="Bits" wide>
@@ -25,6 +28,7 @@ turns.map((turn) => Screw(h, { kind: "Cross", turn }).pipe(css(corner, Var.bind(
   <table>
     <tbody>
       <tr><th scope="row"><code>Screw</code></th><td>Cross (a pan head, as on a rack panel), Slot or Hex (a socket for a key). Only the recess turns, so the light on the head stays where it is. Its host places it and sizes it with <code>screwSize</code>. <code>SynthPanel</code> and the cabinet's Screws and Hex hardware use it.</td></tr>
+      <tr><th scope="row"><code>Lamp</code></th><td>Round (a domed lens), Segment (a square, as a meter is made of) or Jewel (a faceted lens in a chrome bezel), in Green, Amber, Red or White. Lit by <code>level</code>, 0 to 1; a jewel is lit or not. <code>Led</code>, <code>Pilot</code>, <code>Port</code>, <code>Meter</code> and <code>Slot</code> use it. Sized with <code>lampSize</code>.</td></tr>
     </tbody>
   </table>
 </Shell>

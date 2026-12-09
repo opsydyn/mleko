@@ -18,6 +18,7 @@ export { PatchList, PatchListEvent } from "./patch-list.ts";
 export { panelUnits, rackUnit, SynthPanel } from "./synth-panel.ts";
 // Bits: the small parts, drawn once and used wherever they appear.
 export { Screw, screwKinds, screwSize, screwTurns, type ScrewKind } from "./screw.ts";
+export { Lamp, lampColours, lampKinds, lampSize, type LampColour, type LampKind } from "./lamp.ts";
 export { Rack, RackEvent } from "./rack.ts";
 export {
   applyPatch,

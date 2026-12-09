@@ -6,7 +6,7 @@ import { Boolean as Bool, Match, Schema } from "effect";
 
 import { given, present } from "./decide.ts";
 import { Icon } from "./icons.ts";
-import { Led } from "./led.ts";
+import { Lamp, type LampColour } from "./lamp.ts";
 
 // A slot that takes files the way a deck takes a disc or a console a cartridge. The
 // whole face is the way in: pressing it opens the browser's picker, and files dropped
@@ -102,7 +102,12 @@ const hint = (status: SlotStatus) =>
 
 // The status lamp: dark while empty, amber blinking as it reads, green once it holds
 // something and red when it could not.
-const lamps = { Empty: "#39e06a", Reading: "#ffb340", Loaded: "#39e06a", Failed: "#ff3b30" };
+const lamps: Readonly<Record<SlotStatus["_tag"], LampColour>> = {
+  Empty: "Green",
+  Reading: "Amber",
+  Loaded: "Green",
+  Failed: "Red",
+};
 
 const accent = Var.string("slot-accent", { fallback: "#7fd4ff" });
 const blink = Global.keyframes("effect-knobs-slot-blink", {
@@ -335,7 +340,13 @@ const lamp = <M>(h: Html.H<M>, status: SlotStatus, lift = false) =>
   h.span
     .attr("data-state", status._tag)
     .pipe(css(skin.lamp, lift && skin.lifted))
-    .children(Led(h, { on: status._tag !== "Empty", color: lamps[status._tag] }));
+    .children(
+      Lamp(h, {
+        kind: "Round",
+        colour: lamps[status._tag],
+        level: Bool.match(status._tag !== "Empty", { onTrue: () => 1, onFalse: () => 0 }),
+      }),
+    );
 
 const shown = <M>(h: Html.H<M>, props: Props) =>
   h.span

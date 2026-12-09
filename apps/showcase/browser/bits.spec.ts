@@ -38,3 +38,26 @@ test("rings each head and draws its recess in the text colour when colours are f
     expect(drawn.recess).toContain(text);
   }
 });
+
+test("draws every lamp kind in every colour, dark to lit, and fills the lit ones when colours are forced", async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await page.goto("/bits/");
+  for (const kind of ["Round", "Segment", "Jewel"]) {
+    const lamps = page.locator(`[data-bits="lamps"] [data-lamp="${kind}"]`);
+    await expect(lamps).toHaveCount(16);
+    const fills = await lamps.evaluateAll((all) =>
+      all.map((el) => [el.hasAttribute("data-lit"), getComputedStyle(el).backgroundColor]),
+    );
+    const dark = fills.filter(([lit]) => !lit).map(([, fill]) => fill);
+    const lit = fills.filter(([lit]) => lit).map(([, fill]) => fill);
+    // A dark lamp is the ground and a lit one the text colour, never the same.
+    expect(new Set(dark).size).toBe(1);
+    expect(new Set(lit).size).toBe(1);
+    expect(dark[0]).not.toBe(lit[0]);
+    // No glow is left on a lit lamp: the browser would drop it, and a kept one is coloured.
+    const glows = await lamps.evaluateAll((all) => all.map((el) => getComputedStyle(el).boxShadow));
+    expect(new Set(glows)).toEqual(new Set(["none"]));
+  }
+});

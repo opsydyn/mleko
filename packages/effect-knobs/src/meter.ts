@@ -5,6 +5,7 @@ import { Boolean as Bool, Match } from "effect";
 
 import type { Orientation } from "./control.ts";
 import { given, present } from "./decide.ts";
+import { Lamp, lampPaint, type LampColour } from "./lamp.ts";
 import { forced } from "./skin.ts";
 import { recess } from "./surface.ts";
 
@@ -96,29 +97,23 @@ const directions = {
   Vertical: Style.make({ flexDirection: "column-reverse", width: "100%", height: "100%" }),
   Horizontal: Style.make({ flexDirection: "row", width: "100%", height: "100%" }),
 };
+// Each segment is a square lamp, stretched to share the ladder with the rest.
 const segment = Style.make({
   flex: "1 1 0",
+  width: "auto",
+  height: "auto",
   minWidth: "2px",
   minHeight: "2px",
-  borderRadius: "1px",
 });
-// Each zone shows a trace of its colour unlit, and glows when lit.
-const zone = (color: string) =>
+// The held peak is a single bright segment above the level, a little dimmer than lit; in
+// forced colours it is drawn in the highlight.
+const peakOf = (colour: LampColour) =>
   segment.pipe(
-    Style.merge(Style.make({ background: `color-mix(in srgb, ${color} 16%, #0c0c0d)` })),
-    Style.when(lit, { background: color, boxShadow: `0 0 5px ${color}` }),
-    // The held peak is a single bright segment above the level.
-    Style.when(peaked, { background: color, boxShadow: `0 0 4px ${color}`, opacity: "0.85" }),
-    // In forced colours the browser grounds every lamp in Canvas and drops its glow, so
-    // the ladder is drawn in the system's colours: each lamp an outline, filled in the
-    // text colour when lit, and the held peak in the highlight. The zones' colours go.
-    Style.when(forced, {
-      boxSizing: "border-box",
-      background: "Canvas",
-      border: "1px solid CanvasText",
-      boxShadow: "none",
+    Style.when(peaked, {
+      background: lampPaint(colour),
+      boxShadow: `0 0 4px ${lampPaint(colour)}`,
+      opacity: "0.85",
     }),
-    Style.when(When.all(forced, lit), { background: "CanvasText", boxShadow: "none" }),
     Style.when(When.all(forced, peaked), {
       background: "Highlight",
       borderColor: "Highlight",
@@ -145,10 +140,10 @@ const hotEdge = warmEdge.pipe(
   }),
 );
 const zones = {
-  safe: zone("#39e06a"),
-  warm: zone("#ffc53d").pipe(Style.merge(warmEdge)),
-  hot: zone("#ff4d4d").pipe(Style.merge(hotEdge)),
-};
+  safe: { colour: "Green", style: peakOf("Green") },
+  warm: { colour: "Amber", style: peakOf("Amber").pipe(Style.merge(warmEdge)) },
+  hot: { colour: "Red", style: peakOf("Red").pipe(Style.merge(hotEdge)) },
+} as const;
 // The top sixth is red and the third below it amber, as on most mixers.
 const zoneOf = (index: number, count: number) =>
   Match.value({
@@ -191,12 +186,15 @@ export const Meter = <M>(
     .pipe(css(ladder, directions[options.orientation]))
     .children(
       Array.from({ length: count }, (_, index) =>
-        h.span
+        Lamp(h, {
+          kind: "Segment",
+          colour: zoneOf(index, count).colour,
+          level: Bool.match(index < lights, { onTrue: () => 1, onFalse: () => 0 }),
+        })
           .key(`${index}`)
-          .attr("data-lit", present(index < lights))
           // Only shown where the level has not already lit the segment.
           .attr("data-peak", present(index === marked - 1 && index >= lights))
-          .pipe(css(zoneOf(index, count))),
+          .pipe(css(zoneOf(index, count).style)),
       ),
     );
 };

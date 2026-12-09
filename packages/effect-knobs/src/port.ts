@@ -9,6 +9,7 @@ import { given, present, spelled } from "./decide.ts";
 import { ticked } from "./feedback.ts";
 import { init as seatAt, Message as Seat, step as seatStep, target, type Model } from "./jack.ts";
 import { atRest } from "./motion.ts";
+import { Lamp, lampSize, type LampColour } from "./lamp.ts";
 import { forced, forcedFocus, tokens } from "./skin.ts";
 import { signalFloor, turnedMetal } from "./sockets.ts";
 
@@ -140,12 +141,9 @@ const portOn = (element: Builder<Message, "button">, props: PortProps) => {
 };
 
 const seat = Var.number("port-seat");
-const glow = Var.number("port-glow");
 const plugColour = Var.string("port-plug", { fallback: "#26272b" });
 const held = When.data("held");
 const accepts = When.data("accepts");
-const positive = When.data("polarity", "Positive");
-const negative = When.data("polarity", "Negative");
 // In forced colours: a drawn ring for the washer and one for the bushing, and the mouth
 // filled in the text colour, so a port reads as a socket and not a dot.
 const forcedRing = (width: string) =>
@@ -165,11 +163,11 @@ const centred = (size: number) =>
     left: `${(100 - size) / 2}%`,
     top: `${(100 - size) / 2}%`,
   });
-// A lit LED behind its lens: dark tinted glass until driven.
-const led = (colour: string) => ({
-  background: `color-mix(in srgb, ${colour} calc(25% + ${glow} * 75%), #0b0d0c)`,
-  boxShadow: `inset 0 1px 1px rgb(0 0 0 / 0.6), 0 0 calc(${glow} * 7cqi) color-mix(in srgb, ${colour} calc(${glow} * 70%), transparent)`,
-});
+const polarityColours: Readonly<Record<Polarity, LampColour>> = {
+  Positive: "Green",
+  Negative: "Red",
+  Off: "Green",
+};
 
 const skin = {
   root: Style.make({
@@ -260,22 +258,8 @@ const skin = {
       boxShadow: "none",
     }),
   ),
-  // The LED above the nut, lit by level: green, or red for a control signal below zero.
-  lamp: part.pipe(
-    add({ width: "13%", height: "13%", right: "0", top: "0", ...led("#39e06a") }),
-    Style.when(When.motionSafe, { transition: "background 60ms linear, box-shadow 60ms linear" }),
-    Style.when(negative, led("#ff3b30")),
-    Style.when(positive, led("#39e06a")),
-    // Dark, a ring; lit, filled, whichever way the signal goes.
-    Style.when(forced, {
-      boxSizing: "border-box",
-      background: "Canvas",
-      border: "1px solid CanvasText",
-      boxShadow: "none",
-    }),
-    Style.when(When.all(forced, positive), { background: "CanvasText" }),
-    Style.when(When.all(forced, negative), { background: "CanvasText" }),
-  ),
+  // The LED above the nut: a round lamp, placed there and sized to the port.
+  lamp: part.pipe(add({ width: "13%", height: "13%", right: "0", top: "0" })),
 };
 
 // Stacked plugs sit one on the back of the next, each nudged down and right so the edge of
@@ -315,7 +299,7 @@ export const Port = Html.component({
     const colours = h.props.plugs ?? h.props.joined.map(() => "#26272b");
     const lamp = lampOf(h.props.level, h.props.kind ?? "Audio");
     return portOn(h.button, h.props)
-      .pipe(css(skin.root, Var.bind(seat, round(model.seat)), Var.bind(glow, round(lamp.strength))))
+      .pipe(css(skin.root, Var.bind(seat, round(model.seat))))
       .children(
         h.span.attr("data-accepts", present(accepting(h.props))).pipe(css(skin.washer)),
         h.span.pipe(css(skin.nut)),
@@ -327,7 +311,10 @@ export const Port = Html.component({
             .attr("style", `translate: ${i * stackStep}% ${i * stackStep}%`)
             .pipe(css(skin.plug, Var.bind(plugColour, colour))),
         ),
-        h.span.attr("data-polarity", lamp.polarity).pipe(css(skin.lamp)),
+        // Green, or red for a control signal below zero.
+        Lamp(h, { kind: "Round", colour: polarityColours[lamp.polarity], level: lamp.strength })
+          .attr("data-polarity", lamp.polarity)
+          .pipe(css(skin.lamp, Var.bind(lampSize, "13cqi"))),
       );
   },
 });
