@@ -1648,6 +1648,39 @@ test("runs init equations on projectM's clock at load", async ({ page }) => {
   expect(differing).toBe(0);
 });
 
+test("fuses the noise product into the warp's blue lane as projectM does", async ({ page }) => {
+  // Flexi - predator-prey-spirals [stahlregens gelatine finish] adds
+  // `(tex2D(sampler_noise_lq, dither_uv).xyz-0.5)*0.04` to its warp colour, which the next
+  // statement reads. projectM rounds the product in red and green and fuses it into blue. The
+  // fixture's composite shows the stored image at its texel centres.
+  await page.addInitScript(observeGpu);
+  await page.goto("/?probe&clock=manual");
+  await expect(page.getByRole("status")).toHaveText("Ready");
+  await page.addStyleTag({
+    content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}",
+  });
+  await page
+    .getByLabel("MilkDrop preset")
+    .setInputFiles(
+      new URL("../../../verification/fixtures/blue-lane-fusion.milk", import.meta.url).pathname,
+    );
+  await expect(page.getByRole("status")).toHaveText("Loaded blue-lane-fusion.milk");
+  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  await page.evaluate(() => {
+    while (window.widmoGraph.stats().tick < 30) window.widmoGraph.step();
+  });
+  const image = PNG.sync.read(await page.locator("canvas").screenshot());
+  const reference = PNG.sync.read(
+    readFileSync(
+      new URL("../../../verification/classic/blue-lane-fusion/fixture/30.png", import.meta.url),
+    ),
+  );
+  let differing = 0;
+  for (let i = 0; i < image.data.length; i += 4)
+    if ([0, 1, 2].some((c) => image.data[i + c] !== reference.data[i + c])) differing++;
+  expect(differing).toBe(0);
+});
+
 test("matches native feedback where the warp equation leaves the real domain", async ({ page }) => {
   await page.addInitScript(observeGpu);
   await page.goto("/?probe&clock=manual");

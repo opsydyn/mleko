@@ -34,6 +34,10 @@ A CPU emulation of both blur passes from projectM's frame-70 image reproduced pr
 
 Locating the tie needs projectM's intermediate texels from the horizontal pass, or an emulation of both passes that reproduces projectM's blur exactly. The single texel is the whole of _Vertigo_'s remaining difference.
 
+## Next difference
+
+_Flexi - predator-prey-spirals [stahlregens gelatine finish]_, the passing original with the next most remaining error, was traced next. Its warp adds a noise product to its colour, which projectM rounds in red and green and fuses into blue when a later statement reads the colour. Widmo now does the same, and the original's stored image matches projectM at all 120 frames. [The noise product fused into blue](../blue-lane-fusion/RESULTS.md)
+
 ## Reproduce the measurements
 
 ```sh

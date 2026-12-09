@@ -617,6 +617,51 @@ function compileShader(source: string, stage: "warp" | "comp") {
       );
       continue;
     }
+    // A colour that holds sampled lanes takes a product of a sum and a literal, as in
+    // Flexi - predator-prey-spirals' `ret += (tex2D(sampler_noise_lq, dither_uv).xyz-0.5)*0.04`.
+    // Measured at frame 2, projectM rounds the product in red and green and fuses it into blue
+    // when a later statement reads the colour, there `ret -= ret.yzx*0.1 - 0.04`. As the last
+    // write, in Flexi + fiShbRaiN - witchcraft, it rounds all three. A factor that reads the colour
+    // itself, as in Geiss - Skin Dots Multi-layer 3's `ret += (ret - GetBlur2(uv))*0.3`, and two-
+    // and four-lane sums are unmeasured and keep the rounded product.
+    if (
+      (op[1] === "+=" || op[1] === "-=") &&
+      heldSample &&
+      width === 3 &&
+      statements.slice(index + 1).some((later) => new RegExp("\\b" + target + "\\b").test(later)) &&
+      !mask &&
+      !integer &&
+      !matrix &&
+      value.operation === "*" &&
+      !value.integer &&
+      !value.storedProduct &&
+      value.factors &&
+      value.literalFactor &&
+      value.factors.some((factor) => / [+-] /.test(factor)) &&
+      !value.factors.some((factor) => new RegExp("\\b" + prefix + "\\b").test(factor)) &&
+      value.width === width &&
+      varies(value)
+    ) {
+      const [x, y] = value.factors.map((factor) => "vec3f(" + factor + ")");
+      const a = "lhs" + output.length,
+        b = "rhs" + output.length;
+      output.push("let " + a + "=" + (op[1] === "-=" ? "-" + x : x) + ";let " + b + "=" + y + ";");
+      output.push(
+        prefix +
+          " = vec3f(" +
+          prefix +
+          ".xy + " +
+          roundedProduct(a + ".xy*" + b + ".xy", 2) +
+          ", fma(" +
+          a +
+          ".z, " +
+          b +
+          ".z, " +
+          prefix +
+          ".z));",
+      );
+      continue;
+    }
     let rhs = truncate(value, width);
     // projectM rounds a scaled vector offset before it enters the UV accumulator.
     if (
