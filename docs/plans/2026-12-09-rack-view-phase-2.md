@@ -177,6 +177,13 @@ The Beat module and the Mix's new controls in `rack-view.ts`, from library parts
 The list below, with screenshots of the Beat patched into the fade, in every look and at
 both widths, added to `verification/rack-view/RESULTS.md`.
 
+- Done, 2026-12-09. Screenshots in each look at both widths, with the Beat patched into
+  the fade. They showed the Blend's top names touching, and the Outputs' wrapped socket
+  mark on MON 1 at 600 wide: the library's Selector gained a `stagger` option, and the
+  sockets' lines sit further apart. A session test of a track with no beat was added for
+  "the Beat says why". Each item below is checked, with its evidence, in
+  [RESULTS.md](../../verification/rack-view/RESULTS.md#phase-2-checked-against-the-design).
+
 ## Done means
 
 - The Beat into the Mix's fade swings Main on the beat. Beat onset to Main's change

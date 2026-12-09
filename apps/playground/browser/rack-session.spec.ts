@@ -74,9 +74,9 @@ const rackPosition = (page: Page) =>
     .getByRole("slider", { name: "Track position" })
     .getAttribute("aria-valuetext");
 
-async function playTone(page: Page) {
+async function playTone(page: Page, address = "/") {
   await page.addInitScript(steadyToneAndTap);
-  await page.goto("/");
+  await page.goto(address);
   await page.getByLabel("MP3 audio").setInputFiles(tone);
   await expect(said(page)).toContainText("ready");
   await page.getByRole("button", { name: "Play", exact: true }).click();
@@ -346,5 +346,29 @@ test("the Beat follows deck A's beat: patched into the fade, Main swings while i
     "Pulse",
   );
   expect((await rackStats(page)).fade.source).toBe("Beat");
+  expect(errors).toEqual([]);
+});
+
+test("a steady tone has no beat: the Beat says so, and patched in, it leaves the fade at the fader", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await playTone(page, "/?probe");
+  await view(page, "Rack");
+  await expect(said(page)).toHaveText("Rack ready");
+  const beat = page.locator('[data-rack-module="beat"]');
+  await expect(beat.getByRole("img", { name: "No beat" })).toHaveCount(1);
+  await expect(beat).toContainText("No beat");
+  await page.getByRole("button", { name: "Beat out" }).focus();
+  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: "Mix fade in" }).focus();
+  await page.keyboard.press("Enter");
+  await expect.poll(async () => (await rackStats(page)).fade.source).toBe("Beat");
+  // Playing on, the fade holds at the fader's centre, frame after frame.
+  for (let look = 0; look < 5; look++) {
+    expect((await rackStats(page)).fade.amount).toBe(0.5);
+    await page.waitForTimeout(150);
+  }
   expect(errors).toEqual([]);
 });

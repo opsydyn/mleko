@@ -15,6 +15,12 @@ const gearing = 28;
 const stepAngle = (count: number, spread: number) => Math.min(spread, 270 / Math.max(1, count - 1));
 const angleOf = (position: number, count: number, spread: number) =>
   (position - (count - 1) / 2) * stepAngle(count, spread);
+/**
+ * Whether a staggered selector prints position `at` one line further out: every other name,
+ * counted from the middle, so names that would touch sit on two arcs as on a panel.
+ */
+export const liftedAt = (at: number, count: number) =>
+  Math.round(Math.abs(at - (count - 1) / 2) * 2) % 4 < 2;
 /** Where each of `count` positions is printed, in degrees from the top. */
 export const selectorAngles = (count: number, spread = 30) =>
   Array.from({ length: count }, (_, at) => angleOf(at, count, spread));
@@ -116,6 +122,8 @@ const styles = {
     cursor: "pointer",
     pointerEvents: "auto",
   }).pipe(Style.when(skin.forced, { color: "CanvasText" })),
+  // Out along its spoke by a line of text and its padding.
+  lifted: Style.make({ top: "-9cqi" }),
   // The chosen position, marked by more than its colour where colours are the user's.
   chosen: Style.make({ color: skin.tokens.accent }).pipe(
     Style.when(skin.forced, { color: "Highlight", textDecoration: "underline" }),
@@ -137,6 +145,8 @@ export const Selector = Html.component({
     ...choice.choiceFields,
     /** Degrees between positions, 30 if not given: more leaves room for longer names. */
     spread: Schema.optionalKey(Schema.Number),
+    /** Every other name one line further out, for names too long to sit side by side. */
+    stagger: Schema.optionalKey(Schema.Boolean),
   }),
   message: choice.Message,
   events: choice.ChoiceEvent,
@@ -154,6 +164,7 @@ export const Selector = Html.component({
     const { options } = h.props;
     const index = choice.indexOf(h.props);
     const spread = h.props.spread ?? 30;
+    const lifted = (at: number) => h.props.stagger === true && liftedAt(at, options.length);
     return choice
       .chooser(h, h.props, model, "Vertical", false)
       .pipe(
@@ -168,7 +179,9 @@ export const Selector = Html.component({
             .children(
               h.span.pipe(css(styles.tick)),
               h.span
-                .pipe(css(styles.legend, at === index && styles.chosen))
+                .pipe(
+                  css(styles.legend, lifted(at) && styles.lifted, at === index && styles.chosen),
+                )
                 // Taken on the press itself: the knob beneath would otherwise claim it as a drag.
                 .on("pointerdown", choice.Message.Jumped({ index: at }))
                 .children(option),

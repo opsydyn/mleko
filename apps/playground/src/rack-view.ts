@@ -499,8 +499,9 @@ const row = Style.make({
   alignItems: "center",
   gap: unit(0.5),
 });
+// A socket that wraps to a line of its own keeps room above it for the mark of its default.
 const jacks = row.pipe(
-  Style.merge(Style.make({ gap: `${unit(0.6)} ${unit(0.5)}`, marginTop: "auto" })),
+  Style.merge(Style.make({ gap: `${unit(1.2)} ${unit(0.5)}`, marginTop: "auto" })),
 );
 const control = Style.make({ display: "grid", justifyItems: "center", gap: unit(0.25) });
 const jackBox = Style.make({ width: unit(2.2), position: "relative" });
@@ -835,7 +836,7 @@ const mixFace = (h: View, model: RackModel) => [
           h.div.pipe(css(selectorBox)).children(
             Selector(h, {
               key: "blend",
-              props: { label: "Blend", options: blends, value: model.blend },
+              props: { label: "Blend", options: blends, value: model.blend, stagger: true },
               onEmit: ({ value }) => RackMessage.Blended({ value }),
             }),
           ),

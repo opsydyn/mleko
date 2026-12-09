@@ -4,7 +4,7 @@ import { expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 
 import { ChoiceEvent, init, Message, step, type ChoiceProps } from "./choice.ts";
-import { Selector, selectorAngles } from "./selector.ts";
+import { liftedAt, Selector, selectorAngles } from "./selector.ts";
 import { Toggle } from "./toggle.ts";
 
 const voices = ["BD", "SD", "LT", "MT"];
@@ -151,4 +151,17 @@ it("prints a selector's positions 30 degrees apart, or as far as asked, never pa
   expect(selectorAngles(4, 45)).toEqual([-67.5, -22.5, 22.5, 67.5]);
   expect(selectorAngles(12, 45).at(-1)! - selectorAngles(12, 45)[0]!).toBe(270);
   expect(selectorAngles(1, 45)).toEqual([0]);
+});
+
+it("staggers every other name from the middle out, so neighbours never share an arc", () => {
+  const lifts = (count: number) => Array.from({ length: count }, (_, at) => liftedAt(at, count));
+  expect(lifts(5)).toEqual([true, false, true, false, true]);
+  expect(lifts(4)).toEqual([false, true, true, false]);
+  for (let count = 2; count <= 12; count++) {
+    const each = lifts(count);
+    // Mirrored about the middle, and alternating away from it on each side.
+    expect(each).toEqual([...each].reverse());
+    const half = Math.ceil(count / 2);
+    for (let at = half; at < count - 1; at++) expect(each[at + 1]).toBe(!each[at]);
+  }
 });

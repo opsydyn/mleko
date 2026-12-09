@@ -120,4 +120,38 @@ picture out. The playground offers two themes, Standard and Mleko, both dark.
   [browser test](../../apps/playground/browser/rack-view.spec.ts) holds both, at 600 and
   1440 wide, with and without forced colours.
 
+### Phase 2: the Beat in the fade
+
+The same, with the track a click each half second, so the Beat finds 120 bpm, and the
+Beat patched into the Mix's fade by keyboard, as a Pulse, with the Blend on Screen. Main
+is shot at whichever point of the beat it had reached.
+
+|                | Desktop, 1440 wide                                       | Narrow, 600 wide                                       |
+| -------------- | -------------------------------------------------------- | ------------------------------------------------------ |
+| Standard       | [standard-desktop](screens/phase-2/standard-desktop.jpg) | [standard-narrow](screens/phase-2/standard-narrow.jpg) |
+| Mleko          | [mleko-desktop](screens/phase-2/mleko-desktop.jpg)       | [mleko-narrow](screens/phase-2/mleko-narrow.jpg)       |
+| Forced colours | [forced-desktop](screens/phase-2/forced-desktop.jpg)     | [forced-narrow](screens/phase-2/forced-narrow.jpg)     |
+
+- **Light.** Not compared this time: the Beat's lamp blinks, so two shots differ whatever
+  the scheme. Phase 1 showed the rack has no light scheme, and phase 2 adds none.
+- **Seen in the first set, and fixed.** The Blend selector's top three names, Add,
+  Screen and Multiply, touched at every width. The library's Selector gained a `stagger`
+  option, which prints every other name one line further out, and Blend uses it. At 600
+  wide, the Outputs' third socket wraps to a line of its own, and its MLK C mark sat on
+  MON 1; the sockets' lines now sit further apart. A script checked every module's text
+  against every other at 600, 760, 900 and 1440 wide, with and without forced colours:
+  nothing touches.
+
+## Phase 2, checked against the design
+
+| Done means                                                              | Evidence                                                                                                                                                                                                      |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The Beat into the fade swings Main on the beat, in time with the sound  | A [program test](../../apps/playground/browser/rack-program.spec.ts) and a [session test](../../apps/playground/browser/rack-session.spec.ts); [beat onset to Main's fade](#phase-2-beat-onset-to-mains-fade) |
+| Each blend mode matches its CPU reference; DJ mode's pictures unchanged | The blend test of [rack-program.spec](../../apps/playground/browser/rack-program.spec.ts); DJ mode's own GPU tests, unchanged and passing                                                                     |
+| No beat found leaves the fade at the fader, and the Beat says why       | A program test of a beat-less track; a session test of a steady tone, whose Beat reads "No beat" and holds the fade at 0.5                                                                                    |
+| A fresh rack, with no fade cable, is exactly phase 1's                  | Phase 1's tests unchanged and passing; a program test that, with no cable, the fader alone decides Main whatever the beat                                                                                     |
+| The keyboard reaches, patches and works every new socket and control    | [rack-view.spec](../../apps/playground/browser/rack-view.spec.ts): 15 sockets by keyboard; Blend, Depth, Rate and Shape turned by keys                                                                        |
+| Forced colours and reduced motion for every new part                    | The screenshots above; a program test that under reduced motion Pulse and Ramp swing                                                                                                                          |
+| `bun run check` passes in full                                          | Passed on 9 December                                                                                                                                                                                          |
+
 [Script](screenshots.mjs)
