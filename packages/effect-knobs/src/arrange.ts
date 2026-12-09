@@ -63,19 +63,17 @@ const without = (rows: Rows, place: Place): Rows =>
     }),
   );
 
-// The module, taken out of its row and put into `row` at `index` if that row has room.
-const place = (rows: Rows, room: number, at: Place, row: number, index: number) => {
-  const rest = without(rows, at);
-  const target = rest[row]!;
-  const free = unitsFree(target, room);
-  return Bool.match(at.module.width <= free, {
+// `module` put into `row` at `index` if that row has room.
+const insert = (rows: Rows, room: number, module: Module, row: number, index: number) => {
+  const free = unitsFree(rows[row]!, room);
+  return Bool.match(module.width <= free, {
     onTrue: () =>
       Arrangement.Moved({
-        rows: rest.map((line, r) =>
+        rows: rows.map((line, r) =>
           Bool.match(r === row, {
             onTrue: () =>
-              Arr.insertAt(line, Math.min(index, line.length), at.module).pipe(
-                Option.getOrElse(() => [...line, at.module]),
+              Arr.insertAt(line, Math.min(index, line.length), module).pipe(
+                Option.getOrElse(() => [...line, module]),
               ),
             onFalse: () => line,
           }),
@@ -84,10 +82,16 @@ const place = (rows: Rows, room: number, at: Place, row: number, index: number) 
     onFalse: () =>
       refuse(
         `Row ${row + 1} has ${plural(free, "unit", "units")} free. ` +
-          `${at.module.label} needs ${at.module.width}.`,
+          `${module.label} needs ${module.width}.`,
       ),
   });
 };
+
+// The module, taken out of its row and put into `row` at `index` if that row has room.
+const place = (rows: Rows, room: number, at: Place, row: number, index: number) =>
+  insert(without(rows, at), room, at.module, row, index);
+
+const rowsRefusal = (rows: Rows) => refuse(`The rack has ${plural(rows.length, "row", "rows")}.`);
 
 const located = (rows: Rows, id: string, then: (at: Place) => Arrangement) =>
   Option.match(findModule(rows, id), {
@@ -109,9 +113,61 @@ export const moveModule = (
   located(rows, id, (at) =>
     Bool.match(row >= 0 && row < rows.length, {
       onTrue: () => place(rows, room, at, row, index),
-      onFalse: () => refuse(`The rack has ${plural(rows.length, "row", "rows")}.`),
+      onFalse: () => rowsRefusal(rows),
     }),
   );
+
+// Last in the first row from the top that has room for it.
+const anywhere = (rows: Rows, room: number, module: Module) =>
+  Option.match(
+    Arr.findFirstIndex(rows, (line) => module.width <= unitsFree(line, room)),
+    {
+      onSome: (row) => insert(rows, room, module, row, rows[row]!.length),
+      onNone: () =>
+        refuse(
+          `No row has ${plural(module.width, "unit", "units")} free for ${module.label}. ` +
+            "Remove a module first.",
+        ),
+    },
+  );
+
+// A module not yet in the rack, where it is asked, or wherever it fits.
+const placeNew = (
+  rows: Rows,
+  room: number,
+  module: Module,
+  row: number | undefined,
+  index: number,
+) =>
+  Option.match(Option.fromNullishOr(row), {
+    onNone: () => anywhere(rows, room, module),
+    onSome: (at) =>
+      Bool.match(at >= 0 && at < rows.length, {
+        onTrue: () => insert(rows, room, module, at, index),
+        onFalse: () => rowsRefusal(rows),
+      }),
+  });
+
+/**
+ * The rack with `module` added: at `index` in `row` when a row is given, else last in the
+ * first row from the top with room for it. Refused, in words, if it is in the rack already
+ * or there is no room. The result is `Moved`, as the rack's order is what changed.
+ */
+export const addModule = (
+  rows: Rows,
+  room: number,
+  module: Module,
+  row?: number,
+  index = Number.POSITIVE_INFINITY,
+): Arrangement =>
+  Option.match(findModule(rows, module.id), {
+    onSome: () => refuse(`${module.label} is in the rack already.`),
+    onNone: () => placeNew(rows, room, module, row, index),
+  });
+
+/** The rack with a module taken out, leaving its units free. Refused if it is not there. */
+export const removeModule = (rows: Rows, id: string): Arrangement =>
+  located(rows, id, (at) => Arrangement.Moved({ rows: without(rows, at) }));
 
 // Where a module that starts `offset` units in would sit in another row: at the gap
 // between modules nearest that offset.

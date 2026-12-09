@@ -14,6 +14,7 @@ export {
   type Playhead,
   type Stage,
 } from "./envelope.ts";
+export { ModuleList, ModuleListEvent } from "./module-list.ts";
 export { PatchList, PatchListEvent } from "./patch-list.ts";
 export { joinable, SignalKind, signalColours } from "./signal.ts";
 export { panelUnits, rackUnit, SynthPanel, type PanelDrop } from "./synth-panel.ts";
@@ -52,8 +53,10 @@ export {
 } from "./patch.ts";
 export {
   Arrangement,
+  addModule,
   moveModule,
   placeOf,
+  removeModule,
   unitsFree,
   type Module as RackModule,
   type Rows as RackRows,

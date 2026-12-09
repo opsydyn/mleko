@@ -13,7 +13,10 @@ import {
   idealResponse,
   Knob,
   Legend,
+  addModule,
+  ModuleList,
   moveModule,
+  removeModule,
   Normal,
   normalTowards,
   PatchList,
@@ -105,6 +108,8 @@ export const Message = UiSchema.TaggedEnum({
   Plugged: { port: Schema.String, move: Schema.Literals(["Pressed", "Cancelled", "Unpatched"]) },
   Dropped: {},
   Moved: { id: Schema.String, row: Schema.Number, index: Schema.Number },
+  Added: { id: Schema.String },
+  Removed: { id: Schema.String },
   Unpatched: { from: Schema.String, to: Schema.String },
   Loaded: { preset: Schema.String },
   Stilled: {},
@@ -131,18 +136,78 @@ const pressed = (port: string, move: "Pressed" | "Cancelled" | "Unpatched") =>
     Match.exhaustive,
   );
 
-const loaded = (model: Model, preset: Preset): Model => ({
-  ...model,
-  preset,
-  patch: {
-    ...model.patch,
-    cables: presets[preset],
-    holding: undefined,
-    colour: undefined,
-    lifted: false,
-    said: `Loaded the ${preset} patch: ${presets[preset].length} cables.`,
-  },
-});
+// Whether the module a port is on is in the rack: a cable or default needs both ends there.
+const inRack = (rows: Model["rows"], port: string) =>
+  rows.some((row) => row.some((module) => module.id === moduleOf(port)?.id));
+const bothIn = (rows: Model["rows"]) => (link: { readonly from: string; readonly to: string }) =>
+  inRack(rows, link.from) && inRack(rows, link.to);
+
+// A preset patches only the modules in the rack.
+const loaded = (model: Model, preset: Preset): Model => {
+  const cables = presets[preset].filter(bothIn(model.rows));
+  return {
+    ...model,
+    preset,
+    patch: {
+      ...model.patch,
+      cables,
+      holding: undefined,
+      colour: undefined,
+      lifted: false,
+      said: `Loaded the ${preset} patch: ${cables.length} cables.`,
+    },
+  };
+};
+
+// The default an input takes, if its source is in the rack.
+const normalIn = (model: Model, id: string) =>
+  Option.filter(Option.fromUndefinedOr(normalInto(id, model.patch.cables)), bothIn(model.rows));
+
+const settled = (model: Model, made: Arrangement, said: (rows: Model["rows"]) => string) =>
+  Arrangement.$match(made, {
+    Moved: ({ rows }) => ({
+      ...model,
+      rows,
+      layout: model.layout + 1,
+      patch: {
+        ...model.patch,
+        cables: model.patch.cables.filter(bothIn(rows)),
+        holding: undefined,
+        colour: undefined,
+        lifted: false,
+        said: said(rows),
+      },
+    }),
+    Refused: ({ reason }) => ({ ...model, patch: { ...model.patch, said: reason } }),
+  });
+
+const nameOf = (id: string) => modules.find((module) => module.id === id)?.label ?? id;
+const cablesOn = (model: Model, id: string) =>
+  model.patch.cables.filter(
+    (cable) => moduleOf(cable.from)?.id === id || moduleOf(cable.to)?.id === id,
+  ).length;
+
+// A module taken out takes its cables with it; one put back comes in unpatched.
+const removed = (model: Model, id: string): Model =>
+  settled(
+    model,
+    removeModule(model.rows, id),
+    () =>
+      `Removed ${nameOf(id)}${Bool.match(cablesOn(model, id) === 0, {
+        onTrue: () => "",
+        onFalse: () => `, and its ${cablesOn(model, id)} cables`,
+      })}.`,
+  );
+const added = (model: Model, id: string): Model =>
+  Option.match(Option.fromUndefinedOr(modules.find((module) => module.id === id)), {
+    onNone: () => model,
+    onSome: (spec) =>
+      settled(
+        model,
+        addModule(model.rows, room, { id: spec.id, label: spec.label, width: spec.width }),
+        () => `Added ${spec.label}.`,
+      ),
+  });
 
 const isPreset = (name: string): name is Preset =>
   (presetNames as ReadonlyArray<string>).includes(name);
@@ -278,7 +343,7 @@ const jackOf = (h: View, model: Model, spec: Jack) =>
           },
           onEmit: (event) => Message.Plugged({ port: spec.id, move: event._tag }),
         }),
-        Option.match(Option.fromUndefinedOr(normalInto(spec.id, model.patch.cables)), {
+        Option.match(normalIn(model, spec.id), {
           onNone: () => undefined,
           onSome: (normal) => normalMark(h, model, normal.from, normal.to),
         }),
@@ -288,7 +353,7 @@ const jackOf = (h: View, model: Model, spec: Jack) =>
 
 // An input taking its default says which, as a screen reader names it.
 const normalProps = (id: string, model: Model) =>
-  Option.match(Option.fromUndefinedOr(normalInto(id, model.patch.cables)), {
+  Option.match(normalIn(model, id), {
     onNone: () => ({}),
     onSome: (normal) => ({ normal: labelOf(normal.from) }),
   });
@@ -420,6 +485,8 @@ export const step = (model: Model, message: Message): Model =>
     Plugged: ({ port, move }) => patched(model, patchWith(model.patch, pressed(port, move))),
     Dropped: () => patched(model, patchWith(model.patch, PatchMove.Cancel())),
     Moved: ({ id, row, index }) => movedIn(model, id, row, index),
+    Added: ({ id }) => added(model, id),
+    Removed: ({ id }) => removed(model, id),
     Unpatched: ({ from, to }) => ({
       ...model,
       patch: {
@@ -548,9 +615,18 @@ export const Voice = Html.component({ name: "Voice", message: Message, model: Mo
               props: {
                 cables: model.patch.cables,
                 ports: ports.map((port) => ({ id: port.id, label: port.label })),
-                normals,
+                normals: normals.filter(bothIn(model.rows)),
               },
               onEmit: ({ from, to }) => Message.Unpatched({ from, to }),
+            }),
+            h.h2.pipe(css(heading)).children("Modules"),
+            ModuleList(h, {
+              key: "modules",
+              props: {
+                modules: modules.map(({ id, label, width }) => ({ id, label, width })),
+                inRack: model.rows.flat().map((module) => module.id),
+              },
+              onEmit: (event) => event,
             }),
           ),
         ),

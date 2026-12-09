@@ -7,6 +7,8 @@ import {
   ChoiceEvent,
   Knob,
   KnobEvent,
+  ModuleList,
+  ModuleListEvent,
   PatchList,
   PatchListEvent,
   Port,
@@ -166,3 +168,37 @@ it("says what was dropped on a module, and puts every well away", () => {
   expect(dropped.patch.said).toBe("Oscillator took nebula.milk. This story keeps no files.");
   expect(dropStateOf(dropped, "osc")).toBe("Hidden");
 });
+
+it("takes a module out with its cables, puts it back unpatched, and says why it cannot", () => {
+  const out = step(firstModel, Message.Removed({ id: "env" }));
+  expect(out.rows.flat().map((module) => module.id)).not.toContain("env");
+  // The sequencer's gate and the filter's envelope both ran to the envelope.
+  expect(out.patch.cables.map((cable) => `${cable.from}>${cable.to}`)).toEqual([
+    "seq-pitch>osc-pitch",
+    "osc-saw>vcf-in",
+    "vcf-out>mix-1",
+  ]);
+  expect(out.patch.said).toBe("Removed Envelope, and its 2 cables.");
+  expect(out.layout).toBe(firstModel.layout + 1);
+  // A preset loaded meanwhile patches only what is in the rack.
+  expect(step(out, Message.Loaded({ preset: "Basic voice" })).patch.cables).toHaveLength(3);
+  const back = step(out, Message.Added({ id: "env" }));
+  expect(back.rows.flat().map((module) => module.id)).toContain("env");
+  expect(back.patch.cables).toHaveLength(3);
+  expect(back.patch.said).toBe("Added Envelope.");
+  // Already in: the rack is unchanged, and says why.
+  const again = step(back, Message.Added({ id: "env" }));
+  expect(again.rows).toBe(back.rows);
+  expect(again.patch.said).toBe("Envelope is in the rack already.");
+});
+
+it.effect("takes a module out from the module list, by name", () =>
+  Effect.gen(function* () {
+    const s = yield* HtmlScene.make(Voice, {});
+    s.childEmit(ModuleList, "modules", ModuleListEvent.Removed({ id: "lfo" }));
+    expect(status(s)).toBe("Removed LFO.");
+    expect(
+      s.all(Locator.attr("data-rack-module")).map((node) => node.attrs?.["data-rack-module"]),
+    ).not.toContain("lfo");
+  }),
+);

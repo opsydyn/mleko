@@ -1,9 +1,8 @@
 # Plan: Rack view, phase 3, keeping a patch
 
-Status: proposed, 2026-12-09. Nothing is built. Phase 3 of
+Status: approved, 2026-12-09, with all three recommendations below. Nothing is built. Phase 3 of
 [the Rack view](2026-12-08-rack-player-view.md), after
 [phase 1](2026-12-09-rack-view-phase-1.md) and [phase 2](2026-12-09-rack-view-phase-2.md).
-The three decisions at the end need an answer before step 1.
 
 ## Summary
 
@@ -55,6 +54,15 @@ Each step ends with its checks passing and a commit, as in phase 2.
   the rack, and an Add or Remove button. Fixed modules show no button.
 - Tests: property tests that adding then removing gives the rack back, that no row ever
   holds more than its room, and that a refused add changes nothing. A showcase story.
+- Done, 2026-12-09. `addModule` and `removeModule` are in `arrange.ts`, with examples and
+  property tests (remove then add gives the rack back, add then remove too, and an add is
+  refused exactly when no row asked for has room); five mutants of them were each caught.
+  `ModuleList` lists every module with its state and width, and an Add or Remove button
+  but on fixed modules; focus stays on the row's button. It shares the patch sheet's look,
+  now in `list-skin.ts`. The showcase's Rack story has it: a module taken out takes its
+  cables and defaults with it, and a preset patches only what is in the rack. Two of the
+  story's browser tests matched "Remove LFO" as "Move LFO", and counted module rows as
+  cables; they now match names exactly and read the Patch region alone.
 
 ### 2. The rack's kept form
 
@@ -132,7 +140,7 @@ Disco, in every look and at both widths, added to `verification/rack-view/RESULT
 - Forced colours and reduced motion for every new part.
 - `bun run check` passes in full.
 
-## Decisions to make
+## Decisions, approved 2026-12-09
 
 1. **How the patch is kept.** Recommended: automatically, one rack, as the theme is, with
    Reset rack to start again. There is nothing to remember to press, and it matches how

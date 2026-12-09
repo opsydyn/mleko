@@ -1,6 +1,15 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { Arrangement, moveModule, nudgeModule, placeOf, unitsFree, type Rows } from "./arrange.ts";
+import {
+  addModule,
+  Arrangement,
+  moveModule,
+  nudgeModule,
+  placeOf,
+  removeModule,
+  unitsFree,
+  type Rows,
+} from "./arrange.ts";
 
 // A small rack: rows 42 units wide, as a common case holds.
 const room = 42;
@@ -223,6 +232,94 @@ describe("whatever the user moves", () => {
           },
           Refused: () => undefined,
         });
+      }),
+    );
+  });
+});
+
+describe("adding and removing a module", () => {
+  const delay = { id: "delay", label: "Delay", width: 6 };
+  it("adds it last in the first row with room, or where it is asked", () => {
+    expect(ids(moved(addModule(rack, room, delay)))).toEqual([
+      ["osc", "filter", "env", "delay"],
+      ["lfo", "mixer", "seq"],
+    ]);
+    expect(ids(moved(addModule(rack, room, delay, 1, 0)))).toEqual([
+      ["osc", "filter", "env"],
+      ["delay", "lfo", "mixer", "seq"],
+    ]);
+    // Row 1 has 18 units free and row 2 has 6: an 18-unit module just fits row 1.
+    expect(ids(moved(addModule(rack, room, { ...delay, width: 18 })))[0]).toContain("delay");
+  });
+
+  it("says why it cannot add one", () => {
+    expect(refused(addModule(rack, room, { ...delay, width: 20 }))).toBe(
+      "No row has 20 units free for Delay. Remove a module first.",
+    );
+    expect(refused(addModule(rack, room, { ...delay, width: 8 }, 1))).toBe(
+      "Row 2 has 6 units free. Delay needs 8.",
+    );
+    expect(refused(addModule(rack, room, delay, 2))).toBe("The rack has 2 rows.");
+    expect(refused(addModule(rack, room, { id: "lfo", label: "LFO", width: 4 }))).toBe(
+      "LFO is in the rack already.",
+    );
+  });
+
+  it("takes one out, leaving its room free, and says when it is not there", () => {
+    const after = moved(removeModule(rack, "mixer"));
+    expect(ids(after)).toEqual([
+      ["osc", "filter", "env"],
+      ["lfo", "seq"],
+    ]);
+    expect(unitsFree(after[1]!, room)).toBe(18);
+    expect(refused(removeModule(rack, "delay"))).toBe("There is no such module.");
+  });
+});
+
+describe("whatever the user adds and removes", () => {
+  const extra = fc.record({
+    width,
+    row: fc.option(fc.integer({ min: 0, max: 2 }), { nil: undefined }),
+    index: fc.nat({ max: 6 }),
+  });
+  const added = (w: number) => ({ id: "new", label: "New", width: w });
+
+  it("gives the rack back when a module is removed and added where it was", () => {
+    fc.assert(
+      fc.property(racks, fc.nat(), (rows, pick) => {
+        const id = pickFrom(rows, pick);
+        const home = rows.findIndex((line) => line.some((module) => module.id === id));
+        const index = rows[home]!.findIndex((module) => module.id === id);
+        const module = rows[home]![index]!;
+        const out = moved(removeModule(rows, id));
+        expect(sorted(out)).not.toContain(id);
+        expect(ids(moved(addModule(out, room, module, home, index)))).toEqual(ids(rows));
+      }),
+    );
+  });
+
+  it("gives the rack back when a module is added and removed", () => {
+    fc.assert(
+      fc.property(racks, extra, (rows, { width: w, row, index }) => {
+        Arrangement.$match(addModule(rows, room, added(w), row, index), {
+          Moved: ({ rows: after }) => {
+            expect(sorted(after)).toEqual([...sorted(rows), "new"].sort());
+            for (const line of after) expect(unitsFree(line, room)).toBeGreaterThanOrEqual(0);
+            expect(ids(moved(removeModule(after, "new")))).toEqual(ids(rows));
+          },
+          Refused: () => undefined,
+        });
+      }),
+    );
+  });
+
+  it("refuses an add only when the row asked for, or every row, lacks the room", () => {
+    fc.assert(
+      fc.property(racks, extra, (rows, { width: w, row, index }) => {
+        const outcome = addModule(rows, room, added(w), row, index);
+        const fits = (line: Rows[number]) => w <= unitsFree(line, room);
+        const possible = row === undefined ? rows.some(fits) : fits(rows[row]!);
+        expect(outcome._tag).toBe(possible ? "Moved" : "Refused");
       }),
     );
   });

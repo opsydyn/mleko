@@ -25,8 +25,10 @@ const open = async (page: Page) => {
 
 const status = (page: Page) => page.locator("[data-voice-status] [role=status]");
 // The patch list's cables, not the defaults listed after them.
-const cables = (page: Page) => page.locator("aside li:not([data-default])");
-const cable = (page: Page, said: string) => page.locator("aside li", { hasText: said });
+// The patch sheet's rows, not the module list's.
+const sheet = (page: Page) => page.getByRole("region", { name: "Patch", exact: true });
+const cables = (page: Page) => sheet(page).locator("li:not([data-default])");
+const cable = (page: Page, said: string) => sheet(page).locator("li", { hasText: said });
 const port = (page: Page, label: string) =>
   page.getByRole("button", { name: new RegExp(`^${label}(,|$)`) });
 const preset = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
@@ -194,7 +196,7 @@ test("carries a module by its title strip, its cables with it, and back by keybo
   ]);
 
   // Escape puts a lifted module back where it was.
-  const move = page.getByRole("button", { name: "Move LFO" });
+  const move = page.getByRole("button", { name: "Move LFO", exact: true });
   await move.focus();
   await page.keyboard.press("Enter");
   await page.keyboard.press("ArrowLeft");
@@ -222,7 +224,7 @@ test("never lets a row take more modules than it has units for", async ({ page }
   await open(page);
   const top = ["osc", "vcf", "env"];
   // The sequencer is 20 units; the top row has 8 to spare.
-  await page.getByRole("button", { name: "Move Sequencer" }).focus();
+  await page.getByRole("button", { name: "Move Sequencer", exact: true }).focus();
   await page.keyboard.press("Enter");
   await page.keyboard.press("ArrowUp");
   await expect(page.locator("[data-rack] [role=status]")).toHaveText(
@@ -265,7 +267,7 @@ test("the cables swing when a module moves under them, then come to rest", async
   await preset(page, "Wobble").click();
   await expect(cable(page, "LFO out to Filter cutoff in")).toHaveCount(1);
   // A cable is put in hanging at rest; it is moving its ports that sets it swinging.
-  await page.getByRole("button", { name: "Move LFO" }).focus();
+  await page.getByRole("button", { name: "Move LFO", exact: true }).focus();
   await page.keyboard.press("Enter");
   await page.keyboard.press("ArrowUp");
   await page.keyboard.press("Enter");
