@@ -10,7 +10,7 @@ import {
   type DjDeckProps,
   type DjDeskProps,
 } from "./dj-controls";
-import { PlayerMode, type DemoState } from "./player-mode";
+import { PlayerMode, type DemoState, type PlayerView } from "./player-mode";
 import { browserChoices } from "./choices";
 import { openDjProgram } from "./dj-program";
 import { fitDesk } from "./dj-layout";
@@ -61,7 +61,9 @@ export const mountDj = (api: {
   currentPreset(): string | undefined;
   onMixDescription(text: string): void;
   status(text: string): void;
-  active(view: "Player" | "DJ"): void;
+  active(view: PlayerView): void;
+  /** The Rack view: opened and run when shown, paused when another view is. */
+  rack: { readonly enter: Effect.Effect<void, unknown>; leave(): void };
   channelA(level: number, filter: number): void;
   zoom(): number;
   level(): number;
@@ -98,8 +100,10 @@ export const mountDj = (api: {
     let engaged = false,
       presetB: string | undefined;
     let program: Program | undefined,
-      mode: "DJ" | "Player" = "Player",
-      requested: "DJ" | "Player" = "Player";
+      mode: PlayerView = "Player",
+      requested: PlayerView = "Player",
+      // Whether the Program was running when the Rack paused it.
+      programHeld = false;
     let state: DjDeskProps = {
       ...initialDjDesk,
       A: { ...initialDjDesk.A, preset: "First Light" },
@@ -448,17 +452,24 @@ export const mountDj = (api: {
       Effect.sync(() => window.addEventListener("blur", releaseHands)),
       () => Effect.sync(() => window.removeEventListener("blur", releaseHands)),
     );
-    function switchView(next: "Player" | "DJ") {
-      if (next === "Player" && mode === "DJ") {
+    function switchView(next: PlayerView) {
+      if (next !== "DJ" && mode === "DJ") {
         leaveDisco();
         releaseHands();
+      }
+      const fromRack = mode === "Rack";
+      if (fromRack && next !== "Rack") api.rack.leave();
+      // The Rack's three pictures run in place of the Program, which waits as it was.
+      if (program && next === "Rack" && !fromRack) {
+        programHeld = program.stats().running;
+        program.pause();
       }
       mode = next;
       main.dataset.view = mode;
       api.currentMixer()?.setColour("A", colourOf("A"));
       nav.setProps({ mode, demo });
       if (program) {
-        if (next === "DJ") program.resume();
+        if (next === "DJ" || (fromRack && next === "Player" && programHeld)) program.resume();
         const slot = document.querySelector(
           mode === "DJ" ? "#dj-program-slot" : "#dj-player-output",
         )!;
@@ -511,8 +522,8 @@ export const mountDj = (api: {
       launch(watchFailure);
       const samples = new Float32Array(1600);
       refresh = () => {
-        if (mode === "Player") {
-          api.onMixDescription(describeMix());
+        if (mode !== "DJ") {
+          if (mode === "Player") api.onMixDescription(describeMix());
           return;
         }
         mixer.readMaster(samples);
@@ -559,6 +570,21 @@ export const mountDj = (api: {
           }
           const next = event.mode;
           requested = next;
+          if (next === "Rack") {
+            api.status("Preparing the Rack");
+            launch(
+              api.rack.enter.pipe(
+                Effect.andThen(() =>
+                  Effect.sync(() => {
+                    if (requested !== "Rack") return api.rack.leave();
+                    switchView("Rack");
+                    api.status("Rack ready");
+                  }),
+                ),
+              ),
+            );
+            return;
+          }
           if (next === "Player" || program) {
             switchView(next);
             return;

@@ -29,6 +29,7 @@ export const iconNames = [
   "record",
   "screen",
   "turntable",
+  "rack",
   "disco",
 ] as const;
 export type IconName = (typeof iconNames)[number];
@@ -70,6 +71,8 @@ export const iconPaths: Readonly<Record<IconName, string>> = {
   // A record under its tonearm, which comes down from its pivot and in at the edge.
   turntable:
     "M2.04 12.25A8 8 0 0 1 17.99 12.59L20 10.58V5H18.5V2H22V11.42L17.41 16.01A8 8 0 0 1 2.04 13.75H9.25a.75.75 0 0 0 0-1.5H2.04Z",
+  // Three modules hanging from a rail, a cut between each.
+  rack: "M2 3H22V5.5H20V21H15.67V8.75a.75.75 0 0 0-1.5 0V21H9.83V8.75a.75.75 0 0 0-1.5 0V21H4V5.5H2Z",
   // A mirror ball on its stem, with one glint. The one icon made of separate pieces:
   // a mirror ball is its tiles, and no single cut makes a grid.
   disco:

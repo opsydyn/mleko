@@ -124,7 +124,23 @@ header h1,
   background: #ff6265;
 }
 #dj-desk,
-#dj-player-output {
+#dj-player-output,
+#rack-view {
+  display: none;
+}
+/* The Rack view is taller than a screen: its screens over its rack, and the page scrolls. */
+main[data-view="Rack"] {
+  height: auto;
+  min-height: 100dvh;
+  grid-template-rows: auto auto auto;
+}
+main[data-view="Rack"] > #rack-view {
+  display: block;
+  min-width: 0;
+}
+main[data-view="Rack"] > canvas,
+main[data-view="Rack"] #controls,
+main[data-view="Rack"] #deck-a-controls-label {
   display: none;
 }
 /* The DJ desk is one pane of glass: the page is the height of the screen and never scrolls. */

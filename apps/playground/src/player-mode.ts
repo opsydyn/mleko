@@ -3,8 +3,11 @@ import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { Icon, type IconName } from "@opsydyn/effect-knobs";
 
+/** The session's views, in the order their buttons stand. */
+const playerModes = ["Player", "DJ", "Rack"] as const;
+export type PlayerView = (typeof playerModes)[number];
 const Select = UiSchema.TaggedEnum({
-  View: { mode: Schema.Literals(["Player", "DJ"]) },
+  View: { mode: Schema.Literals(playerModes) },
   Demo: {},
 });
 const DemoState = Schema.Literals(["idle", "loading", "running"]);
@@ -19,7 +22,8 @@ interface Face {
 const views = {
   Player: { icon: "screen", name: "Player", hint: "Player · one track and its picture" },
   DJ: { icon: "turntable", name: "DJ", hint: "DJ · two decks and a mixer" },
-} as const satisfies Record<"Player" | "DJ", Face>;
+  Rack: { icon: "rack", name: "Rack", hint: "Rack · three pictures, patched to three screens" },
+} as const satisfies Record<PlayerView, Face>;
 const demoFaces = {
   idle: {
     icon: "play",
@@ -32,7 +36,7 @@ const demoFaces = {
 
 export const PlayerMode = Html.component({
   name: "Player mode",
-  props: Schema.Struct({ mode: Schema.Literals(["Player", "DJ"]), demo: DemoState }),
+  props: Schema.Struct({ mode: Schema.Literals(playerModes), demo: DemoState }),
   model: Schema.Null,
   message: Select,
   events: Select,
@@ -42,7 +46,7 @@ export const PlayerMode = Html.component({
   view: (h) => {
     const demo: Face = demoFaces[h.props.demo];
     return h.div.children(
-      (["Player", "DJ"] as const).map((mode) =>
+      playerModes.map((mode) =>
         h.button
           .key(mode)
           .attr("aria-pressed", h.props.mode === mode ? "true" : "false")

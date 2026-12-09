@@ -262,12 +262,12 @@
 }
 
 /* The panel runs the full width under the picture, with the status line beneath it. */
-main:not([data-view="DJ"]) > footer {
+main:not([data-view="DJ"], [data-view="Rack"]) > footer {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 6px;
 }
-main:not([data-view="DJ"]) [data-status-line] {
+main:not([data-view="DJ"], [data-view="Rack"]) [data-status-line] {
   justify-self: end;
   width: min(100%, 420px);
 }
@@ -275,7 +275,7 @@ main:not([data-view="DJ"]) [data-status-line] {
 /* The Player page fills the screen with the picture taking what the panel leaves. Where
    that would squeeze the picture, the page scrolls and the picture keeps half the screen. */
 @media (max-width: 1180px), (max-height: 760px) {
-  main:not([data-view="DJ"]) {
+  main:not([data-view="DJ"], [data-view="Rack"]) {
     height: auto;
     min-height: 100dvh;
     grid-template-rows: auto 52dvh auto;
@@ -283,7 +283,7 @@ main:not([data-view="DJ"]) [data-status-line] {
 }
 
 /* A case adds a third to the unit's height, so with one on the page scrolls as well. */
-main:not([data-view="DJ"]):has(#controls [role="group"][aria-label="Player"]) {
+main:not([data-view="DJ"], [data-view="Rack"]):has(#controls [role="group"][aria-label="Player"]) {
   height: auto;
   min-height: 100dvh;
   grid-template-rows: auto 52dvh auto;

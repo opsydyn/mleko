@@ -1,5 +1,6 @@
 import { analyseTrack } from "./track-analysis";
 import { mountDj } from "./dj-session";
+import { mountRack } from "./rack-session";
 import { Renderer, Subscription, UiSchema } from "effect/ui";
 import { BrowserHost, Html, HtmlSubscription } from "effect/ui/html";
 import { Style } from "@pleat/core";
@@ -1185,7 +1186,8 @@ export const showFirstLight = (
           status.textContent = "Playing " + trackName;
         }
         if (!lineIn) dj?.playerVisual?.resume();
-        if (!dj?.enabled || lineIn) session.resume();
+        // In the Rack, the Rack's own pictures are the ones that play.
+        if ((!dj?.enabled || lineIn) && dj?.mode !== "Rack") session.resume();
         controls.setProps(readings());
       }).pipe(
         Effect.catch((error) =>
@@ -1376,7 +1378,27 @@ export const showFirstLight = (
       },
     ).pipe(Effect.provide(trackControlsLayer(loadOwnTrack, moveTransport, activeTrack)));
     const controls = yield* mountControls;
+    // The Player's picture rests while the Rack shows its own; it wakes as it was left.
+    let restingPicture = false;
+    const rack = yield* mountRack({
+      host: document.querySelector<HTMLElement>("#rack-view")!,
+      read: (pcm) => {
+        const read = source();
+        if (read) return read(pcm);
+        pcm.fill(0);
+        return 0;
+      },
+      readings,
+      transport: (action) => controls.send(Action[action]()),
+      seek: (position) => controls.send(Action.Seek({ position })),
+      loadTrack: (file) => controls.send(Action.Audio({ files: [file] })),
+      presetA: () => (textA ? { name: presetName, text: textA } : undefined),
+      status: (text) => {
+        status.textContent = text;
+      },
+    });
     dj = yield* mountDj({
+      rack,
       track: (side) => (side === "A" ? activeTrack() : ScopedRef.getUnsafe(tracksB)),
       media(side) {
         const data =
@@ -1424,11 +1446,18 @@ export const showFirstLight = (
         status.textContent = text;
       },
       active(view) {
-        if (dj?.enabled) {
+        if (view === "Rack") {
+          restingPicture ||= session.stats().running;
+          session.pause();
+        } else if (dj?.enabled) {
+          restingPicture = false;
           if (lineIn && view === "Player") {
             canvas.closest("main")!.dataset.program = "line";
             session.resume();
           } else session.pause();
+        } else if (restingPicture) {
+          restingPicture = false;
+          session.resume();
         }
         describe();
       },

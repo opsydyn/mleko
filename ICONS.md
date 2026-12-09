@@ -37,6 +37,7 @@ One drawing serves all three. Nothing is shown large enough yet to need its own.
 - **Low-pass and high-pass are the area under the curve**, not the curve as a line, because the style has no lines.
 - **Disco is a mirror ball, and breaks the one-piece rule.** A dancer was drawn first: at 16 px it read as a person with an arm up, not as disco. A ball with cuts read as a striped bauble, because cuts cannot cross and so cannot make a grid. So this one icon is separate tiles, with gaps of 1.4, a stem and a single glint. It is the only exception; a new icon does not take it as licence.
 - **The Player is a screen and the DJ desk a turntable.** The screen stands for the picture the Player shows; the turntable is a record under its tonearm. Without its cut, the turntable read as a bomb and its fuse.
+- **The Rack view is three modules hanging from a rail.** It is several of something, so it carries a cut between each module, as meter does. The rail is wider than the modules by 2 each side, so the ears keep the weight rule.
 - **The demo button wears play and stop, not a picture of its own.** Tape reels were drawn first, for a demo tape. In the header, two discs side by side were too slight to read. A cassette needs its reels, which cuts cannot draw; with cuts down from the top for reels it read as a crown.
 - **There is no settings or sync icon yet.** A gear and a pair of opposed arrows both need more than one cut to read, and were left until something needs them.
 

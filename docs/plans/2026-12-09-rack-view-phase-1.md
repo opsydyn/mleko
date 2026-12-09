@@ -132,6 +132,12 @@ Add Rack to `PlayerMode`, and a Rack case to `switchView`.
 - Leaving Rack pauses its program.
 - Tests: a browser test plays a track, switches Player → Rack → DJ → Rack, and checks the
   playhead keeps moving, with no audio gap at the tap.
+- Done, 2026-12-09. `rack-session.ts` opens the Rack the first time it is shown. Milk A
+  opens on deck A's preset, and B and C on First Light. While the Rack shows, the Player's
+  picture and the DJ Program pause, and each wakes as it was left. The Rack's transport,
+  seek and track slot send the Player's own actions. The library gained a `rack` icon.
+  A browser test plays a steady tone through Player, Rack, DJ and Rack, and its tap heard
+  no silence longer than 20 ms. Made to drop 100 ms of audio, the test fails.
 
 ### 7. Files
 
