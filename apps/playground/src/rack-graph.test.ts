@@ -1,0 +1,125 @@
+import * as fc from "fast-check";
+import { Option } from "effect";
+import { applyPatch, PatchHold, PatchMove, type PatchCable } from "@opsydyn/effect-knobs";
+import { expect, it } from "vitest";
+import { milks, rackGraph, rackPorts, rackStep, screens, type Picture } from "./rack-graph";
+
+const milk = (milk: "A" | "B" | "C"): Picture => ({ _tag: "Milk", milk });
+const press = (port: string) => PatchMove.Press({ port });
+// Joins two ports as a user would: pick up one end, then choose the other.
+const patch = (cables: ReadonlyArray<PatchCable>, from: string, to: string) => {
+  const held = rackStep(PatchHold.Idle(), press(from), cables);
+  const joined = rackStep(held.hold, press(to), applyPatch(cables, held.events));
+  return { ...joined, cables: applyPatch(applyPatch(cables, held.events), joined.events) };
+};
+
+it("plays with no cables: the Mix of A and B on Main, A and C on the monitors", () => {
+  expect(rackGraph([])).toEqual({
+    screens: {
+      Main: { _tag: "Mix", a: Option.some("A"), b: Option.some("B") },
+      "Monitor 1": milk("A"),
+      "Monitor 2": milk("C"),
+    },
+    awake: ["A", "B", "C"],
+  });
+});
+
+it("puts B to sleep when nothing shows it, and wakes it when something does", () => {
+  const cToMain = patch([], "milk-c-out", "main-in").cables;
+  expect(rackGraph(cToMain).screens.Main).toEqual(milk("C"));
+  expect(rackGraph(cToMain).awake).toEqual(["A", "C"]);
+  const bOnMonitor = patch(cToMain, "milk-b-out", "monitor-2-in").cables;
+  expect(rackGraph(bOnMonitor).awake).toEqual(["A", "B", "C"]);
+});
+
+it("mixes what reaches the Mix's inputs, a Milk on both or on neither", () => {
+  const cIntoA = patch([], "milk-c-out", "mix-a-in").cables;
+  expect(rackGraph(cIntoA).screens.Main).toEqual({
+    _tag: "Mix",
+    a: Option.some("C"),
+    b: Option.some("B"),
+  });
+  const twice = patch(cIntoA, "milk-c-out", "mix-b-in").cables;
+  expect(rackGraph(twice).screens.Main).toEqual({
+    _tag: "Mix",
+    a: Option.some("C"),
+    b: Option.some("C"),
+  });
+  // Each Milk runs once however many places show it.
+  expect(rackGraph(twice).awake).toEqual(["A", "C"]);
+});
+
+it("refuses the Mix its own picture, from either end, and keeps the cable in hand", () => {
+  const fromOut = patch([], "mix-out", "mix-a-in");
+  expect(fromOut.say).toBe(
+    "Mix cannot take its own picture. Choose another input, or press Escape.",
+  );
+  expect(fromOut.hold).toEqual(PatchHold.Holding({ end: "mix-out" }));
+  expect(fromOut.cables).toEqual([]);
+  const fromIn = patch([], "mix-b-in", "mix-out");
+  expect(fromIn.say).toBe(
+    "Mix cannot take its own picture. Choose another output, or press Escape.",
+  );
+  expect(fromIn.hold).toEqual(PatchHold.Holding({ end: "mix-b-in" }));
+  // Into an input that already has a cable, nothing is taken out either.
+  const replaced = patch([{ from: "milk-c-out", to: "mix-a-in" }], "mix-out", "mix-a-in");
+  expect(replaced.cables).toEqual([{ from: "milk-c-out", to: "mix-a-in" }]);
+});
+
+it("refuses a picture into an audio input, as the library does", () => {
+  expect(patch([], "milk-a-out", "milk-b-in").say).toBe(
+    "Milk B audio in is not for a picture. Choose an input for a picture, or press Escape.",
+  );
+});
+
+// Any sequence of presses, Escapes and Deletes, on any port.
+const moves = fc.array(
+  fc.oneof(
+    fc.constantFrom(...rackPorts.map((port) => press(port.id))),
+    fc.constantFrom(...rackPorts.map((port) => PatchMove.Unpatch({ port: port.id }))),
+    fc.constant(PatchMove.Cancel()),
+  ),
+  { maxLength: 40 },
+);
+const patches = moves.map(
+  (sequence) =>
+    sequence.reduce(
+      (state, move) => {
+        const outcome = rackStep(state.hold, move, state.cables);
+        return { hold: outcome.hold, cables: applyPatch(state.cables, outcome.events) };
+      },
+      { hold: PatchHold.Idle() as PatchHold, cables: [] as ReadonlyArray<PatchCable> },
+    ).cables,
+);
+
+const shown = (picture: Picture): ReadonlyArray<string> =>
+  picture._tag === "Milk"
+    ? [picture.milk]
+    : picture._tag === "Mix"
+      ? [...Option.toArray(picture.a), ...Option.toArray(picture.b)]
+      : [];
+
+it("wakes exactly the Milks a screen reaches, each once, whatever the patch", () => {
+  fc.assert(
+    fc.property(patches, (cables) => {
+      const graph = rackGraph(cables);
+      const reached = new Set(screens.flatMap((screen) => shown(graph.screens[screen])));
+      expect(graph.awake).toEqual(milks.filter((it) => reached.has(it)));
+      expect(new Set(graph.awake).size).toBe(graph.awake.length);
+    }),
+  );
+});
+
+it("never patches the Mix into itself, and every cable joins an output to an input", () => {
+  const direction = new Map(rackPorts.map((port) => [port.id, port.direction]));
+  fc.assert(
+    fc.property(patches, (cables) => {
+      for (const cable of cables) {
+        expect(cable.from === "mix-out" && cable.to.startsWith("mix-")).toBe(false);
+        expect([direction.get(cable.from), direction.get(cable.to)]).toEqual(["Out", "In"]);
+      }
+      // One cable at most into each input.
+      expect(new Set(cables.map((cable) => cable.to)).size).toBe(cables.length);
+    }),
+  );
+});
