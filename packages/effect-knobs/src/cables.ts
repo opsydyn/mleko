@@ -6,6 +6,7 @@ import { Boolean as Bool, Data, Effect, Match, Option, Queue, Schema, Stream } f
 
 import { attempt, given, primary } from "./decide.ts";
 import { plugPaint, plugRadius as ofPlug } from "./plug.ts";
+import { kindNamed, signalColours, type SignalKind } from "./signal.ts";
 import { makeRope, ropePath, ropeSag, ropeStep, type End, type Rope } from "./rope.ts";
 
 // The patch cables over a rack, drawn in one SVG laid over it. It finds every `Port` by its
@@ -16,7 +17,10 @@ import { makeRope, ropePath, ropeSag, ropeStep, type End, type Rope } from "./ro
 // The drawing layer is a plain object so it can be tested without a frame loop; `Cables`
 // runs it on animation frames, and only while a cable is still moving.
 
-/** One cable to draw: from an output's id to an input's, in a colour of its own. */
+/**
+ * One cable to draw: from an output's id to an input's, in a colour of its own, or else in
+ * the colour of its output's kind.
+ */
 export interface CableLine {
   readonly from: string;
   readonly to: string;
@@ -37,8 +41,6 @@ const gauge = 0.14;
 const hairline = 2;
 // The plug is the same size as a seated one in `Port`: 68% of the port across.
 const plugRadius = 0.34;
-// Matte black PVC, the colour of most patch cables.
-const plainCable = "#1d1e21";
 // Below this many pixels a frame moved, the cables are still and the loop stops.
 const still = 0.02;
 // A cable held up is nearer the eye than one hanging on the panel: its shadow falls further.
@@ -60,6 +62,9 @@ export const cableWidth = (size: number) => Math.max(hairline, size * gauge);
 interface Socket {
   readonly centre: End;
   readonly size: number;
+  // What the port carries, from its `data-kind`: a cable with no colour of its own is the
+  // colour of its output's kind.
+  readonly kind: SignalKind;
 }
 
 // One rope to hang: a cable between two ports, or the cable in hand.
@@ -251,6 +256,7 @@ export function cableLayer(
         {
           centre: { x: at.left + at.width / 2 - rack.left, y: at.top + at.height / 2 - rack.top },
           size: Math.min(at.width, at.height),
+          kind: kindNamed(element.dataset.kind),
         },
       ];
     };
@@ -408,7 +414,7 @@ export function cableLayer(
     key: keyOf(cable),
     from: cable.from,
     to: cable.to,
-    colour: cable.colour ?? plainCable,
+    colour: cable.colour ?? signalColours[from.kind],
     start: from.centre,
     startLead: leadOf(from.centre, from.size),
     finish: to.centre,
@@ -435,7 +441,7 @@ export function cableLayer(
       key: heldKey,
       from: cable.port,
       to: hand,
-      colour: cable.colour ?? plainCable,
+      colour: cable.colour ?? signalColours[from.kind],
       start: from.centre,
       startLead: lead,
       // A plug in the fingers still has its boot: the cable hangs from it, as it does from

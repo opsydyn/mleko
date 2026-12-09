@@ -4,6 +4,7 @@ import { Style, When } from "@pleat/core";
 import { css } from "@pleat/ui";
 import { Array as Arr, Option, Schema } from "effect";
 
+import { SignalKind, signalColours } from "./signal.ts";
 import { faces, forcedFocus, tokens } from "./skin.ts";
 
 // The whole patch as a list, for anyone who would rather read it than trace cables: a
@@ -30,13 +31,30 @@ type Cable = typeof CableSchema.Type;
 const Props = Schema.Struct({
   cables: Schema.Array(CableSchema),
   // Every port a cable may name, and what to call it: "Filter in".
-  ports: Schema.Array(Schema.Struct({ id: Schema.String, label: Schema.String })),
+  // What each carries, if not audio, colours a cable given no colour of its own.
+  ports: Schema.Array(
+    Schema.Struct({
+      id: Schema.String,
+      label: Schema.String,
+      kind: Schema.optionalKey(SignalKind),
+    }),
+  ),
   label: Schema.optional(Schema.String),
 });
 type Props = typeof Props.Type;
 
-// Matte black PVC, as `Cables` draws a cable with no colour of its own.
-const plainCable = "#1d1e21";
+// As `Cables` draws a cable with no colour of its own: in the colour of its output's kind.
+const colourOf = (props: Props, cable: Cable) =>
+  cable.colour ??
+  signalColours[
+    Option.getOrElse(
+      Option.flatMap(
+        Arr.findFirst(props.ports, (port) => port.id === cable.from),
+        (port) => Option.fromUndefinedOr(port.kind),
+      ),
+      () => "Audio" as const,
+    )
+  ];
 
 const List = Html.ref("PatchList", "section");
 const Unpatch = Html.ref("PatchListUnpatch", "button");
@@ -155,7 +173,7 @@ export const PatchList = Html.component({
     const props = h.props;
     const rows = props.cables.map((cable, index) => {
       const [from, to] = [nameOf(props, cable.from), nameOf(props, cable.to)];
-      const colour = cable.colour ?? plainCable;
+      const colour = colourOf(props, cable);
       return h.li
         .key(keyOf(cable))
         .pipe(css(skin.row))

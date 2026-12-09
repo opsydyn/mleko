@@ -3,13 +3,13 @@ import { describe, expect, it } from "vitest";
 import {
   applyPatch,
   Hold,
-  joinable,
   Move,
   patchStep,
   type Cable,
   type PatchEvent,
   type PortInfo,
 } from "./patch.ts";
+import { joinable } from "./signal.ts";
 
 const ports: ReadonlyArray<PortInfo> = [
   { id: "osc", label: "Oscillator out", direction: "Out" },

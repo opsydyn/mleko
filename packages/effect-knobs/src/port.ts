@@ -13,7 +13,7 @@ import { Plug } from "./plug.ts";
 import { Socket } from "./socket.ts";
 import { Lamp, lampSize, type LampColour } from "./lamp.ts";
 import { forced, forcedFocus, tokens } from "./skin.ts";
-import { joinable, SignalKind } from "./patch.ts";
+import { joinable, SignalKind, signalColours } from "./signal.ts";
 import { signalFloor } from "./sockets.ts";
 
 // A patch point in a rack's panel, seen face-on: a 3.5 mm jack behind its washer and hex
@@ -93,7 +93,10 @@ const Props = Schema.Struct({
   direction: Direction,
   /** The labels of the ports at the other ends of its cables. */
   joined: Schema.Array(Schema.String),
-  /** Each cable's colour, the first plugged in first; a second plug stacks on the first. */
+  /**
+   * Each cable's colour, the first plugged in first; a second plug stacks on the first. If
+   * not given, each is the colour of this port's kind.
+   */
   plugs: Schema.optionalKey(Schema.Array(Schema.String)),
   /** The end of a cable the user is holding, if any, wherever it is. */
   held: Schema.optionalKey(Held),
@@ -249,7 +252,9 @@ export const Port = Html.component({
     }),
   subscriptions: ({ model, props }) => subscriptions(model, props),
   view: (h, model) => {
-    const colours = h.props.plugs ?? h.props.joined.map(() => "#26272b");
+    // With no colours given, each plug is the colour of this port's kind of cable.
+    const colours =
+      h.props.plugs ?? h.props.joined.map(() => signalColours[h.props.kind ?? "Audio"]);
     const lamp = lampOf(h.props.level, h.props.kind ?? "Audio");
     return portOn(h.button, h.props)
       .pipe(css(skin.root, Var.bind(seat, round(model.seat))))

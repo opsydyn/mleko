@@ -1,4 +1,6 @@
-import { Array as Arr, Boolean as Bool, Data, Match, Option, pipe, Schema } from "effect";
+import { Array as Arr, Boolean as Bool, Data, Match, Option, pipe } from "effect";
+
+import { familyOf, joinable, type SignalFamily, type SignalKind } from "./signal.ts";
 
 // Making a patch, as the user does it: pick up one end of a cable, then choose where the
 // other end goes. The caller owns the patch itself. This says which cables the user wants
@@ -6,26 +8,11 @@ import { Array as Arr, Boolean as Bool, Data, Match, Option, pipe, Schema } from
 
 export type Direction = "Out" | "In";
 
-/**
- * What a port carries. Audio and control signals are both voltages, and patch into each
- * other freely, as on hardware; a picture goes only where a picture is taken.
- */
-export const SignalKind = Schema.Literals(["Audio", "Control", "Picture"]);
-export type SignalKind = typeof SignalKind.Type;
-
-const families: Readonly<Record<SignalKind, "Voltage" | "Picture">> = {
-  Audio: "Voltage",
-  Control: "Voltage",
-  Picture: "Picture",
-};
 // What a cable of each family is called, to say where it cannot go.
-const carried: Readonly<Record<"Voltage" | "Picture", string>> = {
+const carried: Readonly<Record<SignalFamily, string>> = {
   Voltage: "audio or control",
   Picture: "a picture",
 };
-
-/** Whether a cable from a port of one kind may go into a port of the other. */
-export const joinable = (one: SignalKind, other: SignalKind) => families[one] === families[other];
 
 /** A port as patching sees it. */
 export interface PortInfo {
@@ -160,7 +147,7 @@ const choose = (patch: Patch, held: PortInfo, port: PortInfo): Outcome =>
 
 // The cable stays in hand, and the user is told what it needs.
 const refuse = (held: PortInfo, port: PortInfo): Outcome => {
-  const wanted = carried[families[kindOf(held)]];
+  const wanted = carried[familyOf(kindOf(held))];
   return {
     hold: Hold.Holding({ end: held.id }),
     events: [],
