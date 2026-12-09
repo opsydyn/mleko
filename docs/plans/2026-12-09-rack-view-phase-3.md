@@ -74,6 +74,17 @@ Each step ends with its checks passing and a commit, as in phase 2.
   the kept rack could not be read.
 - Tests: a round trip of any rack gives the same rack; any JSON at all decodes to a rack
   the graph accepts (property tests, with fast-check's `json()`).
+- Done, 2026-12-09. `rack-keep.ts` writes the rack as JSON, version 1, and reads it back
+  as `Fresh` (nothing kept), `Unreadable` (not a kept rack) or `Restored`, with a list of
+  what was mended in a few words each ("a second Milk A", "5 cables", "the Mix's fader").
+  Modules that no longer fit go wherever there is room; a fixed module left out is put
+  back; if the fixed ones cannot all fit, the modules take a fresh rack's places. A cable
+  comes back only if pressing its output and then its input would patch exactly it now.
+  The view now exports `rackShelf` and `rackRoom` for it. Property tests: any rack made by
+  up to 30 removes, adds, moves and patches, with any knobs and presets, comes back exactly
+  and unmended; any JSON at all, and any kept rack with any field replaced by anything,
+  reads as a rack the Rack can show. Of eleven mutants, two survived at first: one check
+  was redundant and is gone, and the other gained a case (two cables into one input).
 
 ### 3. Kept between visits
 

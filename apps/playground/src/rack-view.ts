@@ -139,7 +139,18 @@ const specs: ReadonlyArray<ModuleSpec> = [
   ...milks.map(milkSpec),
 ];
 /** The rack holds up to 38 units in each row. */
-const rackRoom = 38;
+/** Units in each of the rack's rows. */
+export const rackRoom = 38;
+/** The modules always in the rack: the player, the Mix and the screens' inputs. */
+const fixedModules = ["track", "mix", "outputs"];
+/** Every module the rack can hold: its name, width and sockets, and whether it is fixed. */
+export const rackShelf = specs.map((spec) => ({
+  id: spec.id,
+  label: spec.label,
+  width: spec.width,
+  ports: spec.jacks.map((jack) => jack.port),
+  fixed: fixedModules.includes(spec.id),
+}));
 const startRows: ReadonlyArray<ReadonlyArray<RackModule>> = [
   ["track", "mix", "outputs"],
   ["milk-a", "milk-b", "milk-c", "beat"],
