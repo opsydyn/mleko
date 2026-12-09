@@ -833,9 +833,36 @@ for (const [width, height] of [
     // The rack down the left, the screens beside it, the monitors under Main.
     expect(main.x).toBeGreaterThan(rack.x + rack.width);
     expect(monitor.y).toBeGreaterThan(main.y + main.height);
-    // The rack takes most of the height, scaled to it, and Main most of the rest's width.
+    // The rack takes most of the height, scaled to it.
     expect(rack.height).toBeGreaterThan(height * 0.75);
-    expect(main.width).toBeGreaterThan((width - rack.width) * 0.6);
+    // One case: the screens are in bays against the rack, each as tall as the rack's row
+    // beside it, so the rails run on from the modules across the screens. Main takes most
+    // of its bay's height.
+    const rows = await page
+      .locator("[data-rack-row]")
+      .evaluateAll((all) =>
+        all
+          .map((row) => row.getBoundingClientRect())
+          .map(({ x, y, right, bottom }) => ({ x, y, right, bottom })),
+      );
+    const bays = await page
+      .locator("[data-bay]")
+      .evaluateAll((all) =>
+        all
+          .map((bay) => bay.getBoundingClientRect())
+          .map(({ x, y, right, bottom }) => ({ x, y, right, bottom })),
+      );
+    expect(bays).toHaveLength(2);
+    bays.forEach((bay, i) => {
+      expect(Math.abs(bay.x - rows[i]!.right)).toBeLessThan(1);
+      expect(Math.abs(bay.y - rows[i]!.y)).toBeLessThan(1);
+      expect(Math.abs(bay.bottom - rows[i]!.bottom)).toBeLessThan(1);
+    });
+    expect(main.y).toBeGreaterThan(bays[0]!.y);
+    expect(main.y + main.height).toBeLessThan(bays[0]!.bottom);
+    expect(main.height).toBeGreaterThan((bays[0]!.bottom - bays[0]!.y) * 0.6);
+    expect(monitor.y).toBeGreaterThan(bays[1]!.y);
+    expect(key.y + key.height).toBeLessThan(bays[1]!.bottom);
     // The lists are in a drawer, shut: out of the window and out of reach.
     const drawer = page.locator("[data-drawer]");
     await expect(drawer).toHaveJSProperty("inert", true);
@@ -879,14 +906,25 @@ for (const [width, height] of [
     expect(errors).toEqual([]);
   });
 
-test("below a desktop's size the Rack view scrolls, its screens over its rack", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1000, height: 800 });
-  await page.goto("/");
-  await openRack(page);
-  const rack = (await page.locator("[data-rack]").boundingBox())!;
-  const main = (await page.locator('[data-screen="Main"]').boundingBox())!;
-  expect(rack.y).toBeGreaterThan(main.y + main.height);
-  expect(await page.evaluate(() => document.scrollingElement!.scrollHeight)).toBeGreaterThan(800);
-});
+for (const width of [1000, 600])
+  test(`below a desktop's size, at ${width} wide, the Rack view scrolls, its screens' bays over its rack`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/");
+    await openRack(page);
+    const rack = (await page.locator("[data-rack]").boundingBox())!;
+    const main = (await page.locator('[data-screen="Main"]').boundingBox())!;
+    expect(rack.y).toBeGreaterThan(main.y + main.height);
+    expect(await page.evaluate(() => document.scrollingElement!.scrollHeight)).toBeGreaterThan(800);
+    // Whatever the status line says, the bays hold their screens and the lists' key, and
+    // the page is no wider than the window.
+    await page.locator('[data-port="milk-b-out"]').focus();
+    await page.keyboard.press("Enter");
+    const bay = (await page.locator("[data-bay]").last().boundingBox())!;
+    for (const part of ['[data-screen="Monitor 2"]', "[data-lists-key]"]) {
+      const box = (await page.locator(part).boundingBox())!;
+      expect(box.x + box.width).toBeLessThanOrEqual(bay.x + bay.width);
+    }
+    expect(await page.evaluate(() => document.scrollingElement!.scrollWidth)).toBe(width);
+  });

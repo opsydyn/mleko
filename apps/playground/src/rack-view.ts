@@ -6,6 +6,7 @@ import { css } from "@pleat/ui";
 import {
   addModule,
   Arrangement,
+  Bay,
   Bezel,
   Drawer,
   Cables,
@@ -550,55 +551,59 @@ const page = Style.make({
   gap: "18px",
   padding: "12px",
 }).pipe(
+  // On a desktop, one case: the rack, scaled to the height, and the screens' bays beside
+  // it, touching, so each row's rails run on from the modules across the screens.
   Style.when(wide, {
     height: "100cqh",
     padding: "0",
-    gap: "12px 16px",
+    gap: "0",
     gridTemplateColumns: `min(calc(100cqh * ${rackRoom} / ${rackTall}), 56cqw) minmax(0, 1fr)`,
-    gridTemplateRows: "minmax(0, 1fr) auto",
+    gridTemplateRows: "auto",
+    alignContent: "start",
   }),
 );
-// Main takes most of the width, with the monitors stacked beside it; on a narrow window
-// they go below it, side by side.
-const wall = Style.make({
-  display: "grid",
-  gridTemplateColumns: "minmax(0, 3fr) minmax(0, 1fr)",
-  gap: "12px",
-  alignItems: "start",
-}).pipe(
-  Style.when(When.media("(max-width: 720px)"), { gridTemplateColumns: "minmax(0, 1fr)" }),
-  // On a desktop: Main over the two monitors, each as large as its share of the column's
-  // height allows, measured against the column itself.
+// Two bays in the rack's case, Main's over the monitors'. On a desktop they are the rack's
+// height together, half each, beside its two rows; the wall gives the row no height of its
+// own, so the rack sets it.
+const wall = Style.make({ display: "grid", gridTemplateColumns: "minmax(0, 1fr)" }).pipe(
   Style.when(wide, {
     gridColumn: "2",
     gridRow: "1",
     alignSelf: "stretch",
-    containerType: "size",
-    gridTemplateColumns: "minmax(0, 1fr)",
-    gridTemplateRows: "auto auto",
-    alignContent: "center",
-    justifyItems: "center",
-    gap: "14px",
+    // Sized by its row and not its contents; unlike a container it holds nothing fixed.
+    contain: "size",
+    gridTemplateRows: "minmax(0, 1fr) minmax(0, 1fr)",
   }),
 );
-// In Disco the column holds no size of its own, so Main's glass can fill the window.
+// What a bay holds fills its plate, and on a desktop is what its screens are measured by.
+const holder = Style.make({
+  display: "grid",
+  // One column the plate's width, which a long status line never holds open.
+  gridTemplateColumns: "minmax(0, 1fr)",
+  justifyItems: "center",
+  alignContent: "center",
+  gap: "10px",
+  width: "100%",
+  padding: "8px 0",
+}).pipe(Style.when(wide, { height: "100%", padding: "0", containerType: "size", minHeight: "0" }));
+// In Disco a holder holds no size of its own, so Main's glass can fill the window.
 const unmeasured = Style.make({}).pipe(Style.when(wide, { containerType: "normal" }));
-const mainCell = Style.make({}).pipe(
-  Style.when(wide, { width: "min(100cqw, calc((62cqh - 34px) * 16 / 9))" }),
+const mainCell = Style.make({ width: "100%" }).pipe(
+  Style.when(wide, { width: "min(100cqw, calc((100cqh - 30px) * 16 / 9))" }),
 );
 const monitorCell = Style.make({}).pipe(
-  Style.when(wide, { width: "min(calc(50cqw - 7px), calc((30cqh - 34px) * 16 / 9))" }),
+  Style.when(wide, { width: "min(calc(50cqw - 7px), calc((100cqh - 94px) * 16 / 9))" }),
 );
-const monitorColumn = Style.make({ display: "grid", gap: "12px" }).pipe(
-  Style.when(When.media("(max-width: 720px)"), {
-    gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-  }),
+const monitorColumn = Style.make({
+  display: "grid",
+  gap: "12px",
+  width: "100%",
+  gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+}).pipe(
   Style.when(wide, { gridTemplateColumns: "auto auto", gap: "14px", justifyContent: "center" }),
 );
-// Under the screens: what the rack just did, and the key to its lists.
-const bar = Style.make({ display: "flex", alignItems: "center", gap: "14px" }).pipe(
-  Style.when(wide, { gridColumn: "2", gridRow: "2" }),
-);
+// Under the monitors: what the rack just did, and the key to its lists.
+const bar = Style.make({ display: "flex", alignItems: "center", gap: "14px", width: "100%" });
 const barStatus = Style.make({ flex: "1", minWidth: "0" });
 const listsKey = Style.make({ display: "block", width: "52px", height: "38px" });
 const drawerHead = Style.make({ display: "flex", alignItems: "center", gap: "12px" });
@@ -673,7 +678,7 @@ const stage = Style.make({
   display: "grid",
   gridTemplateColumns: "minmax(0, 1fr)",
   minWidth: "0",
-}).pipe(Style.when(wide, { gridColumn: "1", gridRow: "1 / span 2", alignSelf: "start" }));
+}).pipe(Style.when(wide, { gridColumn: "1", gridRow: "1", alignSelf: "start" }));
 const heading = Style.make({ margin: "0", fontSize: "14px", fontWeight: "600" });
 // A module's face: its controls from the top, its sockets at the foot.
 const face = Style.make({
@@ -811,6 +816,41 @@ const screenOf = (h: View, screen: Screen, shown: boolean, model: RackModel, dis
         .key("plate")
         .pipe(css(plateBox, ...putAway(disco)))
         .children(Plate(h, { text: screen })),
+    );
+
+// What the rack just did, and the key to its lists' drawer.
+const barOf = (h: View, model: RackModel, disco: DiscoState) =>
+  h.div
+    .key("bar")
+    .pipe(css(bar, ...putAway(disco)))
+    .children(
+      h.div
+        .key("status")
+        .pipe(css(barStatus))
+        .attr("data-rack-status", "")
+        .children(StatusLine(h, { text: model.said })),
+      h.span
+        .key("lists-key")
+        .pipe(css(listsKey))
+        .attr("data-lists-key", "")
+        .children(
+          PushButton(h, {
+            key: "lists-key",
+            props: {
+              label: "Patch and modules",
+              legend: "",
+              icon: "lists",
+              shape: "Key",
+              ring: "#a4d89e",
+              lit: model.lists,
+              hint: "Patch and modules",
+            },
+            onEmit: {
+              Pressed: () => undefined,
+              Released: () => RackMessage.ListsToggled(),
+            },
+          }),
+        ),
     );
 
 const dropStateOf = (model: RackModel, module: string): DropState =>
@@ -1397,54 +1437,44 @@ export const RackView = Html.component({
   view: (h, model) => {
     const graph = rackGraph(model.cables, normalsIn(model.rows));
     const shown = (screen: Screen) => graph.screens[screen]._tag !== "Nothing";
+    const disco = h.props.disco;
     return h.div.pipe(css(page)).children(
       h.div
         .key("screens")
-        .pipe(css(wall, ...measuredIn(h.props.disco)))
+        .pipe(css(wall))
         .attr("role", "group")
         .attr("aria-label", "Screens")
         .children(
-          screenOf(h, "Main", shown("Main"), model, h.props.disco),
-          h.div
-            .key("monitors")
-            .pipe(css(monitorColumn, ...putAway(h.props.disco)))
-            .children(
-              screens
-                .filter((screen) => screen !== "Main")
-                .map((screen) => screenOf(h, screen, shown(screen), model, h.props.disco)),
-            ),
-        ),
-      h.div
-        .key("bar")
-        .pipe(css(bar, ...putAway(h.props.disco)))
-        .children(
-          h.div
-            .key("status")
-            .pipe(css(barStatus))
-            .attr("data-rack-status", "")
-            .children(StatusLine(h, { text: model.said })),
-          h.span
-            .key("lists-key")
-            .pipe(css(listsKey))
-            .attr("data-lists-key", "")
-            .children(
-              PushButton(h, {
-                key: "lists-key",
-                props: {
-                  label: "Patch and modules",
-                  legend: "",
-                  icon: "lists",
-                  shape: "Key",
-                  ring: "#a4d89e",
-                  lit: model.lists,
-                  hint: "Patch and modules",
-                },
-                onEmit: {
-                  Pressed: () => undefined,
-                  Released: () => RackMessage.ListsToggled(),
-                },
-              }),
-            ),
+          Bay(h, {
+            label: "Main screen",
+            finish: "Matte",
+            contents: [
+              h.div
+                .key("holder")
+                .pipe(css(holder, ...measuredIn(disco)))
+                .children(screenOf(h, "Main", shown("Main"), model, disco)),
+            ],
+          }).key("main-bay"),
+          Bay(h, {
+            label: "Monitors",
+            finish: "Matte",
+            contents: [
+              h.div
+                .key("holder")
+                .pipe(css(holder, ...measuredIn(disco)))
+                .children(
+                  h.div
+                    .key("monitors")
+                    .pipe(css(monitorColumn, ...putAway(disco)))
+                    .children(
+                      screens
+                        .filter((screen) => screen !== "Main")
+                        .map((screen) => screenOf(h, screen, shown(screen), model, disco)),
+                    ),
+                  barOf(h, model, disco),
+                ),
+            ],
+          }).key("monitor-bay"),
         ),
       // The stage takes a dragged file only to know one is over the rack, so every module
       // that takes files shows where it could go.

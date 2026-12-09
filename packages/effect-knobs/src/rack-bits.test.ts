@@ -5,6 +5,7 @@ import { expect, it } from "@effect/vitest";
 import { Style, When } from "@pleat/core";
 import { Effect, Option, Schema } from "effect";
 
+import { Bay } from "./bay.ts";
 import { Blank } from "./blank.ts";
 import { Grip } from "./grip.ts";
 import { Rack } from "./rack.ts";
@@ -28,6 +29,13 @@ const Parts = Html.component({ name: "Parts", message: Schema.Never, model: Sche
       Blank(h, { width: 4 }).key("blank"),
       Grip(h).key("grip"),
     ),
+});
+
+const Bays = Html.component({ name: "Bays", message: Schema.Never, model: Schema.Null }).make({
+  init: () => null,
+  update: ($) => $.set(null),
+  view: (h) =>
+    h.div.children(Bay(h, { label: "Main screen", contents: [h.canvas.key("glass")] }).key("main")),
 });
 
 const Case = Html.component({ name: "Case", message: Schema.Never, model: Schema.Null }).make({
@@ -101,4 +109,29 @@ it.effect("builds each row from a rail above, its panels, a blank, and a rail be
     expect(key?.children?.[0]?.attrs?.["data-grip"]).toBe("");
     expect(key?.children?.[0]?.attrs?.["aria-hidden"]).toBe("true");
   }),
+);
+
+it.effect(
+  "holds its contents on a plate screwed in between two rails, as a row holds a module",
+  () =>
+    Effect.gen(function* () {
+      const s = yield* HtmlScene.make(Bays, {});
+      const bay = s.query(Locator.attr("data-bay"));
+      // A rail above, the plate, a rail below, in that order, each the share of the bay's
+      // height that a row gives it: 2.425 mm, 128.5 mm and 2.425 mm of 133.35 mm.
+      expect(
+        bay?.children?.map(
+          (child) => child.attrs?.["data-rail"] ?? child.attrs?.["data-bay-plate"],
+        ),
+      ).toEqual(["Top", "", "Bottom"]);
+      expect(get(styleOf(bay), "gridTemplateRows")).toBe("2.425fr 128.5fr 2.425fr");
+      s.expect(HtmlLocator.role("group", { name: "Main screen" })).toHaveCount(1);
+      const plate = Locator.attr("data-bay-plate");
+      s.expect(Locator.inside(plate, Locator.tag("canvas"))).toHaveCount(1);
+      s.expect(Locator.inside(plate, Locator.attr("data-screw"))).toHaveCount(4);
+      // The plate holds no size of its own, so a screen fixed to the window inside it can
+      // still fill the window.
+      expect(get(styleOf(s.query(plate)), "containerType")).toBeUndefined();
+      expect(get(styleOf(s.query(plate)), "boxShadow", forced)).toBe("none");
+    }),
 );

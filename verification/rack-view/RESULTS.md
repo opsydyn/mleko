@@ -183,6 +183,36 @@ Disco through the tube.
   wider than the Blend does.
 - **Forced colours.** Plain pictures and plain bezels, though TV is set to All.
 
+### After phase 3: the screens in the rack's case
+
+The screens sat apart from the rack, as if floating beside it. Now they are held in the
+case: each rack row runs on into a bay, the library's new `Bay`, with the same rails
+above and below over the same dark slot and a plain plate screwed in at its corners. Main
+is in the top row's bay; the monitors, the status line and the lists' key are in the
+bottom row's. On a desktop the bays touch the rack and are exactly as tall as its rows,
+so the rails run unbroken from the modules across the screens; on a narrow window the
+two bays stand over the rack.
+
+|                | Desktop, 1440 wide                                        | Narrow, 600 wide                                        | Disco, desktop                                                        |
+| -------------- | --------------------------------------------------------- | ------------------------------------------------------- | --------------------------------------------------------------------- |
+| Standard       | [standard-desktop](screens/one-case/standard-desktop.jpg) | [standard-narrow](screens/one-case/standard-narrow.jpg) | [disco-standard-desktop](screens/one-case/disco-standard-desktop.jpg) |
+| Mleko          | [mleko-desktop](screens/one-case/mleko-desktop.jpg)       | [mleko-narrow](screens/one-case/mleko-narrow.jpg)       | [disco-mleko-desktop](screens/one-case/disco-mleko-desktop.jpg)       |
+| Forced colours | [forced-desktop](screens/one-case/forced-desktop.jpg)     | [forced-narrow](screens/one-case/forced-narrow.jpg)     | [disco-forced-desktop](screens/one-case/disco-forced-desktop.jpg)     |
+
+- **Tested.** The bay's unit test: a rail, the plate and a rail, in a row's proportions,
+  the plate named, four screws, and no container on the plate, so Disco's glass can
+  still fill the window. At 1920 by 1080, 1440 by 900, 1280 by 720 and 1100 by 640, each
+  bay starts where the rack ends and is level with its row to the pixel, Main in the top
+  bay, the monitors and key in the bottom; a mutant with a gap between rack and bays
+  fails all four. At 1000 and 600 wide, with a long status line, the bays hold their
+  screens and key and the page is the window's width; a mutant without the bay's
+  one-column rule fails at 600.
+- **Measured, not tested.** Also level at 1600 by 850 and 2560 by 1300, and Disco fills
+  the window at 1600 by 850.
+- **Seen while building, and fixed.** The rack still spanned a second grid row from the
+  layout before, so the bays had no height; and a long status line held the narrow
+  bottom bay open past its plate.
+
 ### After phase 3: one pane of glass on a desktop
 
 From 1100 by 640 up, the Rack view is the window's height and never scrolls, as the DJ
