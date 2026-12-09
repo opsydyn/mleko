@@ -4,7 +4,7 @@ import { css } from "@pleat/ui";
 
 import { given } from "./decide.ts";
 import { faces, tokens } from "./skin.ts";
-import { recess } from "./surface.ts";
+import { recess } from "./bezel.ts";
 
 // The colour the message is lit in: the caller's if given, otherwise the material's accent.
 const ink = Var.string("status-ink", { fallback: `${tokens.accent}` });

@@ -5,7 +5,7 @@ import { css } from "@pleat/ui";
 
 import { given } from "./decide.ts";
 import { faces, forced, tokens } from "./skin.ts";
-import { recess } from "./surface.ts";
+import { recess } from "./bezel.ts";
 
 // The small screen a module draws a curve on: the same recess as the library's other
 // gauges, a faint graticule, and a trace in the display's ink that bleeds a little light.

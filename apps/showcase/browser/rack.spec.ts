@@ -352,7 +352,7 @@ test("in forced colours the modules draw in the system's colours: plain faces, o
       const [, ring, skirt] = [...knob!.querySelectorAll(":scope > div")];
       const indicator = knob!.querySelector(":scope > div:last-child > div");
       const port = document.querySelector("[data-port]");
-      const [washer, , , bore] = [...port!.children];
+      const [washer, , , bore] = [...port!.querySelector("[data-socket]")!.children];
       return {
         face: style(panel).backgroundImage,
         faceColour: style(panel).backgroundColor,

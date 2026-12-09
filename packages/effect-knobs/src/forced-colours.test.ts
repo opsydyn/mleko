@@ -84,8 +84,10 @@ it.effect("draws a port as a socket: a ring round a filled mouth, Highlight when
     const button = s.query(HtmlLocator.role("button", { name: /^Filter in/ }));
     const root = styleOf(button);
     expect(under(root, "outline", skin.forcedFocus)).toBe("2px solid Highlight");
-    const [washer, nut, bushing, bore, plug, lamp] = (button?.children ?? []).map((child) =>
-      styleOf(child),
+    // The socket's parts, then the plug seated in it and the lamp above it.
+    const [socket, ...over] = button?.children ?? [];
+    const [washer, nut, bushing, bore, plug, lamp] = [...(socket?.children ?? []), ...over].map(
+      (child) => styleOf(child),
     );
     expect(forced(washer!, "border")).toContain("solid CanvasText");
     expect(forced(washer!, "background")).toBe("Canvas");

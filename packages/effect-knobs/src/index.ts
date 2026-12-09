@@ -23,6 +23,9 @@ export { Plug, plugSize } from "./plug.ts";
 export { Blank } from "./blank.ts";
 export { Grip } from "./grip.ts";
 export { Rail, railEdges, railHeight, type RailEdge } from "./rail.ts";
+export { Bezel, bezelKinds, Inset, recess, type BezelKind } from "./bezel.ts";
+export { Scribe, scribeKinds, type ScribeKind } from "./scribe.ts";
+export { Socket } from "./socket.ts";
 export { Rack, RackEvent } from "./rack.ts";
 export {
   applyPatch,
@@ -79,11 +82,9 @@ export {
 export {
   colourwayAttribute,
   finishAttribute,
-  Inset,
   faces,
   Legend,
   Panel,
-  recess,
   Section,
   surface,
   type Colourway,

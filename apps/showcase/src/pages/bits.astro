@@ -33,6 +33,9 @@ Lamp(h, { kind: "Round", colour: "Green", level: signal, label: "Signal" });`;
       <tr><th scope="row"><code>Rail</code></th><td>A rack rail's lip, Top or Bottom, in anodised aluminium. Sized with <code>railHeight</code>. <code>Rack</code> draws one above and one below each row.</td></tr>
       <tr><th scope="row"><code>Blank</code></th><td>A plain panel, screwed in, any number of units wide. <code>Rack</code> fills each row's free units with one.</td></tr>
       <tr><th scope="row"><code>Grip</code></th><td>Six raised dots that show where a part is picked up. It fills its host; <code>Rack</code> puts one on each module's move key, which is what is named and pressed.</td></tr>
+      <tr><th scope="row"><code>Socket</code></th><td>A jack socket seen face-on: washer, hex nut, threaded bushing and bore. <code>held</code> marks the bore whose cable is in hand, and <code>accepts</code> rings a free socket that cable may go into. <code>Port</code> is built on it.</td></tr>
+      <tr><th scope="row"><code>Scribe</code></th><td>A line scribed into the panel: an Outline round its host, as a flush <code>Section</code> has, or a rule Across or Down.</td></tr>
+      <tr><th scope="row"><code>Bezel</code></th><td>The bevelled well a gauge is set into, Plain or Glazed. <code>Inset</code> is a bezel, and the displays draw their own well with <code>recess</code>.</td></tr>
     </tbody>
   </table>
 </Shell>

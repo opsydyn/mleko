@@ -90,3 +90,16 @@ test("draws the rack's parts, and keeps the grip's dots when colours are forced"
     .evaluate((el) => getComputedStyle(el).backgroundImage);
   expect(dots).toContain("radial-gradient");
 });
+
+test("draws the panel's parts, the socket still a socket when colours are forced", async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await page.goto("/bits/");
+  const parts = page.locator('[data-bits="panel"]');
+  await expect(parts.locator("[data-socket]")).toHaveCount(3);
+  await expect(parts.locator("[data-scribe]")).toHaveCount(4);
+  await expect(parts.locator("[data-bezel]")).toHaveCount(2);
+  const washer = parts.locator("[data-socket] > span").first();
+  await expect(washer).toHaveCSS("border-top-style", "solid");
+});

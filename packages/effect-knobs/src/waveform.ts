@@ -11,7 +11,7 @@ import { present } from "./decide.ts";
 import { clamp } from "./motion.ts";
 import { presses, type Press } from "./press.ts";
 import { forced, forcedFocus, tokens } from "./skin.ts";
-import { recess } from "./surface.ts";
+import { recess } from "./bezel.ts";
 
 // A track's waveform as a seek bar: the whole track's loudness drawn end to end, the
 // part already played lit, and a playhead that can be dragged.

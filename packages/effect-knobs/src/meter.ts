@@ -7,7 +7,7 @@ import type { Orientation } from "./control.ts";
 import { given, present } from "./decide.ts";
 import { Lamp, lampPaint, type LampColour } from "./lamp.ts";
 import { forced } from "./skin.ts";
-import { recess } from "./surface.ts";
+import { recess } from "./bezel.ts";
 
 // A level meter: a ladder of lamps that climbs with the signal, green through amber to
 // red. It only displays. The level is an amplitude, where 1 is full scale.

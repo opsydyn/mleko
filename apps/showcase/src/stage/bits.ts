@@ -3,6 +3,10 @@ import { Style, Var } from "@pleat/core";
 import { css } from "@pleat/ui";
 import { Schema } from "effect";
 import {
+  Bezel,
+  bezelKinds,
+  Scribe,
+  Socket,
   Blank,
   Grip,
   Rail,
@@ -154,12 +158,77 @@ const rack = (h: Html.H<never>) =>
       ),
     );
 
+// The panel's parts: a socket at rest and holding a cable, the scribed lines, and the
+// bezel round a gauge, plain and glazed.
+const socketBox = Style.make({ width: "44px" });
+const ruled = Style.make({
+  display: "grid",
+  gap: "10px",
+  width: "140px",
+  height: "60px",
+  position: "relative",
+  borderRadius: "8px",
+  gridTemplateColumns: "1fr 1px 1fr",
+  alignItems: "center",
+});
+const well = Style.make({ width: "120px", height: "56px" });
+const panelParts = (h: Html.H<never>) =>
+  h.div
+    .key("panel")
+    .attr("data-bits", "panel")
+    .pipe(css(section))
+    .children(
+      Legend(h, "Panel parts", { size: "Large", tone: "Ink" }),
+      h.div.pipe(css(heads)).children(
+        h.div
+          .key("sockets")
+          .pipe(css(cell))
+          .children(
+            h.div.pipe(css(heads)).children(
+              h.div.key("idle").pipe(css(socketBox)).children(Socket(h)),
+              h.div
+                .key("accepts")
+                .pipe(css(socketBox))
+                .children(Socket(h, { accepts: true })),
+              h.div
+                .key("held")
+                .pipe(css(socketBox))
+                .children(Socket(h, { held: true })),
+            ),
+            Legend(h, "Socket"),
+          ),
+        h.div
+          .key("scribes")
+          .pipe(css(cell))
+          .children(
+            h.div
+              .pipe(css(ruled))
+              .children(
+                Scribe(h, { kind: "Outline" }).key("outline"),
+                Scribe(h, { kind: "Across" }).key("across"),
+                Scribe(h, { kind: "Down" }).key("down"),
+                Scribe(h, { kind: "Across" }).key("across-2"),
+              ),
+            Legend(h, "Scribe"),
+          ),
+        ...bezelKinds.map((kind) =>
+          h.div
+            .key(kind)
+            .pipe(css(cell))
+            .children(
+              Bezel(h, { kind }).children(h.div.pipe(css(well))),
+              Legend(h, `${kind} bezel`),
+            ),
+        ),
+      ),
+    );
+
 const Bits = Html.component({ name: "Bits", message: Schema.Never, model: Schema.Null }).make({
   init: () => null,
   update: ($) => $.set(null),
   view: (h) =>
     Panel(h, { label: "Bits", colourway: "Graphite", finish: "Brushed" }).children(
-      h.div.pipe(css(sheet)).children(screws(h), lamps(h), plugs(h), rack(h)),
+      h.div.pipe(css(sheet)).children(screws(h), lamps(h), plugs(h), rack(h), panelParts(h)),
     ),
 });
 

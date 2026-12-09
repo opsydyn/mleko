@@ -1,10 +1,9 @@
 import type { Html } from "effect/ui/html";
-import { Global, Style, Theme, Token, Var, When } from "@pleat/core";
+import { Global, Style, Theme, Token, Var } from "@pleat/core";
 import { css } from "@pleat/ui";
-import { Option } from "effect";
+import { Boolean as Bool, Option } from "effect";
 
-import { present } from "./decide.ts";
-
+import { Scribe } from "./scribe.ts";
 import { faces, forced, matte, tokens as controlTokens } from "./skin.ts";
 
 export { faces };
@@ -182,12 +181,8 @@ const depths: Readonly<Record<Depth, Style.Style>> = {
       }),
     ),
   ),
-  // Level with the panel: only a scribed line marks it out.
-  Flush: section.pipe(
-    Style.merge(
-      Style.make({ boxShadow: `0 0 0 1px color-mix(in srgb, ${surface.ink} 14%, transparent)` }),
-    ),
-  ),
+  // Level with the panel: only a scribed line marks it out, drawn by `Section`.
+  Flush: section,
   // Cut into the panel: shadowed under its top edge, lit along its bottom lip.
   Sunk: section.pipe(
     Style.merge(
@@ -229,38 +224,6 @@ const title = legend.pipe(
   Style.merge(Style.make({ display: "block", marginBottom: "12px", color: surface.ink })),
 );
 
-/**
- * The recess a gauge sits in: dark glass behind the panel, shadowed under its top edge.
- * The displays use it themselves, and `Inset` gives it to anything else.
- */
-export const recess = Style.make({
-  borderRadius: "8px",
-  background: "linear-gradient(180deg, #0b1211, #050908)",
-  boxShadow:
-    "inset 0 1px 4px rgb(0 0 0 / 0.9), inset 0 0 0 1px rgb(255 255 255 / 0.04), 0 0.5px 0 rgb(255 255 255 / 0.12)",
-});
-// The bevel that frames an inset, cut at an angle into the panel round it.
-const inset = Style.make({
-  position: "relative",
-  display: "grid",
-  padding: "5px",
-  borderRadius: "11px",
-  backgroundImage: `linear-gradient(160deg, ${surface.shade}, ${surface.lit})`,
-  boxShadow: "inset 0 1px 2px rgb(0 0 0 / 0.6), 0 1px 0 rgb(255 255 255 / 0.08)",
-}).pipe(Style.when(forced, { ...plain, border: "1px solid CanvasText" }));
-// A pane of glass over the well, catching the light in one corner.
-const glazed = Style.make({}).pipe(
-  Style.when(When.after, {
-    content: '""',
-    position: "absolute",
-    inset: "5px",
-    borderRadius: "8px",
-    background:
-      "linear-gradient(155deg, rgb(255 255 255 / 0.13), rgb(255 255 255 / 0.02) 28%, transparent 46%)",
-    pointerEvents: "none",
-  }),
-);
-
 /** A faceplate. Its finish and colourway hold for everything laid out on it. */
 export const Panel = <M>(
   h: Html.H<M>,
@@ -286,7 +249,13 @@ export const Section = <M>(
     readonly depth?: Depth | undefined;
   },
 ) => {
-  const box = h.div.pipe(css(depths[options.depth ?? "Flush"]));
+  const depth = options.depth ?? "Flush";
+  const box = h.div.pipe(css(depths[depth])).children(
+    ...Bool.match(depth === "Flush", {
+      onTrue: () => [Scribe(h, { kind: "Outline" }).key("scribe")],
+      onFalse: () => [],
+    }),
+  );
   return Option.match(Option.fromUndefinedOr(options.title), {
     onNone: () => box,
     onSome: (text) =>
@@ -295,13 +264,6 @@ export const Section = <M>(
         .children(h.span.attr("aria-hidden", "true").pipe(css(title)).children(text)),
   });
 };
-
-/** A bevelled well for a gauge, so it reads as set behind the panel. */
-export const Inset = <M>(h: Html.H<M>, options: { readonly glazed?: boolean | undefined }) =>
-  h.div
-    .attr("data-surface-inset", "")
-    .attr("data-surface-glazed", present(options.glazed === true))
-    .pipe(css(inset, options.glazed && glazed));
 
 /**
  * A label printed on the panel. `size` is `Small` for the positions of a switch,

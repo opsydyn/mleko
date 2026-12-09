@@ -7,7 +7,8 @@ import { Effect, Option, Schema } from "effect";
 
 import { Lcd } from "./lcd.ts";
 import { Meter } from "./meter.ts";
-import { faces, Inset, Legend, Panel, recess, Section } from "./surface.ts";
+import { Inset, recess } from "./bezel.ts";
+import { faces, Legend, Panel, Section } from "./surface.ts";
 
 const styleOf = (
   node: { readonly attrs?: Readonly<Record<string, string | undefined>> | undefined } | undefined,

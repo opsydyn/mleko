@@ -10,9 +10,10 @@ import { ticked } from "./feedback.ts";
 import { init as seatAt, Message as Seat, step as seatStep, target, type Model } from "./jack.ts";
 import { atRest } from "./motion.ts";
 import { Plug } from "./plug.ts";
+import { Socket } from "./socket.ts";
 import { Lamp, lampSize, type LampColour } from "./lamp.ts";
 import { forced, forcedFocus, tokens } from "./skin.ts";
-import { signalFloor, turnedMetal } from "./sockets.ts";
+import { signalFloor } from "./sockets.ts";
 
 // A patch point in a rack's panel, seen face-on: a 3.5 mm jack behind its washer and hex
 // nut, an output or an input. It says what the user wants: to pick up or put down a cable
@@ -143,17 +144,6 @@ const portOn = (element: Builder<Message, "button">, props: PortProps) => {
 
 const seat = Var.number("port-seat");
 const stacked = Var.string("port-stack", { fallback: "0%" });
-const held = When.data("held");
-const accepts = When.data("accepts");
-// In forced colours: a drawn ring for the washer and one for the bushing, and the mouth
-// filled in the text colour, so a port reads as a socket and not a dot.
-const forcedRing = (width: string) =>
-  Style.when(forced, {
-    boxSizing: "border-box",
-    background: "Canvas",
-    border: `max(1px, ${width}) solid CanvasText`,
-    boxShadow: "none",
-  });
 const part = Style.make({ position: "absolute", pointerEvents: "none", borderRadius: "50%" });
 const add = (declarations: Parameters<typeof Style.make>[0]) =>
   Style.merge(Style.make(declarations));
@@ -193,51 +183,8 @@ const skin = {
     Style.when(When.focusVisible, { outline: `2px solid ${tokens.accent}`, outlineOffset: "3px" }),
     Style.when(forcedFocus, { outline: "2px solid Highlight" }),
   ),
-  // The washer, spun on a lathe: fine rings round its face.
-  washer: part.pipe(
-    centred(82),
-    add({
-      backgroundImage: `repeating-radial-gradient(circle, rgb(0 0 0 / 0.1) 0 0.6cqi, transparent 0.6cqi 1.6cqi), radial-gradient(circle at 42% 30%, #f2f3f5, #a3a6ac 55%, #6a6d73)`,
-      boxShadow: "0 1.5cqi 2.5cqi rgb(0 0 0 / 0.55), inset 0 0.5px 0 rgb(255 255 255 / 0.6)",
-    }),
-    // A free input, while a cable is held from an output: a fine ring, as a lit panel
-    // marking would be, and nothing brighter.
-    Style.when(accepts, {
-      boxShadow: `0 0 0 0.8cqi color-mix(in srgb, ${tokens.accent} 70%, transparent), 0 1.5cqi 2.5cqi rgb(0 0 0 / 0.55)`,
-    }),
-    forcedRing("3cqi"),
-    Style.when(When.all(forced, accepts), { borderColor: "Highlight" }),
-  ),
-  // The hex nut: its six flats catch the light from above at different strengths.
-  nut: part.pipe(
-    centred(64),
-    add({
-      borderRadius: "0",
-      clipPath: "polygon(25% 6%, 75% 6%, 100% 50%, 75% 94%, 25% 94%, 0 50%)",
-      background:
-        // From 30deg each band is one flat: upper right, lower right, bottom, lower left,
-        // upper left, top, lit from above and a little to the left.
-        "conic-gradient(from 30deg, #c9ccd1 0 60deg, #7b7e84 60deg 120deg, #63666c 120deg 180deg, #a3a6ac 180deg 240deg, #f6f7f8 240deg 300deg, #eef0f2 300deg 360deg)",
-    }),
-    Style.when(forced, { display: "none" }),
-  ),
-  // The threaded bushing the nut runs on, its threads seen end-on as rings.
-  bushing: part.pipe(
-    centred(42),
-    add({
-      backgroundImage: `repeating-radial-gradient(circle, rgb(0 0 0 / 0.28) 0 0.5cqi, transparent 0.5cqi 1.4cqi), ${turnedMetal}`,
-      boxShadow: "inset 0 0.8cqi 1.4cqi rgb(0 0 0 / 0.5)",
-    }),
-    forcedRing("2.5cqi"),
-  ),
-  // The bore the plug goes into.
-  bore: part.pipe(
-    centred(24),
-    add({ background: "#040405", boxShadow: "inset 0 1.2cqi 1.6cqi rgb(0 0 0 / 1)" }),
-    Style.when(held, { boxShadow: `inset 0 1.2cqi 1.6cqi #000, 0 0 0 0.8cqi ${tokens.accent}` }),
-    Style.when(forced, { background: "CanvasText", boxShadow: "none" }),
-    Style.when(When.all(forced, held), { background: "Highlight", boxShadow: "none" }),
-  ),
+  // The socket fills the port, under its plugs and lamp.
+  socket: Style.make({ position: "absolute", inset: "0" }),
   // A seated plug: the `Plug` bit, sized to the port. It comes in from in front of the
   // panel, larger and fainter, and seats flush.
   plug: part.pipe(
@@ -293,10 +240,7 @@ export const Port = Html.component({
     return portOn(h.button, h.props)
       .pipe(css(skin.root, Var.bind(seat, round(model.seat))))
       .children(
-        h.span.attr("data-accepts", present(accepting(h.props))).pipe(css(skin.washer)),
-        h.span.pipe(css(skin.nut)),
-        h.span.pipe(css(skin.bushing)),
-        h.span.attr("data-held", present(holding(h.props))).pipe(css(skin.bore)),
+        Socket(h, { held: holding(h.props), accepts: accepting(h.props) }).pipe(css(skin.socket)),
         ...colours.map((colour, i) =>
           Plug(h, { colour })
             .attr("data-part", "plug")
