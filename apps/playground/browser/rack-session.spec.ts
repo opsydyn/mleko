@@ -242,3 +242,29 @@ test("a preset that fails leaves its Milk playing the last, and says why", async
   await expect(said(page)).toHaveText("Milk C · huge.milk · Preset exceeds 256 KiB");
   await expect.poll(() => centre(page, "Monitor 2")).toEqual([0, 255, 0]);
 });
+
+test("repatching during playback leaves no gap at the tap", async ({ page }) => {
+  await playTone(page);
+  await page.evaluate(() => Reflect.get(window, "startTap")());
+  await view(page, "Rack");
+  await expect(said(page)).toHaveText("Rack ready");
+  // Main, then a monitor, each taken from one Milk and given back to its default.
+  for (const [from, to] of [
+    ["milk-c-out", "main-in"],
+    ["milk-b-out", "monitor-1-in"],
+    ["milk-a-out", "monitor-2-in"],
+  ]) {
+    await page.locator(`[data-port="${from}"]`).focus();
+    await page.keyboard.press("Enter");
+    await page.locator(`[data-port="${to}"]`).focus();
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(250);
+  }
+  const unpatch = page.getByRole("button", { name: /^Unpatch / });
+  await expect(unpatch).toHaveCount(3);
+  while ((await unpatch.count()) > 0) await unpatch.first().click();
+  await page.waitForTimeout(250);
+  const reading = await tap(page);
+  expect(reading.heard).toBeGreaterThan(48000);
+  expect(reading.longestMs).toBeLessThan(20);
+});

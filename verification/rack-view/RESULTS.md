@@ -34,10 +34,67 @@ an earlier build, while the machine also ran development checks.
 
 ### What this does not measure
 
-- **Audio.** The test scene's Milks hear silence. Audio onset to picture, and drift, are
-  measured once the Rack view plays a track in the running session (phase 1, step 8).
+- **Audio.** The test scene's Milks hear silence. Audio onset to picture is measured
+  below, in the running session. Drift over a long run is not.
 - **Timing source.** Intervals here are the program's own frame timestamps, taken at each
   draw. DJ mode's probe stamped each GPU submission. Both follow the display's frames.
 - **One machine.** These are headless Chrome runs on one Mac, which did not record its GPU adapter. Slower
   GPUs may not hold three. The design's fallback, which lets only two Milks run at once,
   is not built.
+
+## Phase 1, checked against the design
+
+Each item of [the design's verification list](../../docs/plans/2026-12-08-rack-player-view.md#verification),
+with what shows it. Chrome 159, headless, from the production playground build, on one
+Mac, on 9 December 2026.
+
+| The design asks                                                                      | Shown by                                                                                                                                                                     | Result                                                          |
+| ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| A fresh Rack plays a track with two presets mixed on Main and the third on a monitor | [Rack view test](../../apps/playground/browser/rack-view.spec.ts): "opens with two pictures mixed on Main"; the Mix opens at its centre                                      | Main shows A and B, half each; Monitor 2 shows C                |
+| Every patch change shows on its screen within a frame                                | Same file, "shows a patch on its monitor at the very next frame": the screen is read inside each animation frame, before and after the patch                                 | The next frame shows it, each of three times                    |
+| …with no audio glitch                                                                | [Rack session test](../../apps/playground/browser/rack-session.spec.ts), "repatching during playback": a steady tone, a tap on the master, three patches and three unpatches | No silence longer than 20 ms                                    |
+| Switching Player, DJ and Rack during playback keeps the track and its position       | Same file, "keeps deck A playing": Player → Rack → DJ → Rack, the tap listening throughout                                                                                   | The playhead moves in each view; no silence longer than 20 ms   |
+| A sleeping Milk costs no GPU time, measured                                          | [The three-preset gate](#the-three-preset-gate)                                                                                                                              | A sleeping Milk stepped 0 times; 10 fewer render passes a frame |
+| The three-preset long-run numbers match DJ mode's                                    | [The three-preset gate](#the-three-preset-gate)                                                                                                                              | p99 16.8 ms, as DJ; longest 16.8 ms against DJ's 33.4 ms        |
+| The keyboard path reaches and patches every socket                                   | Rack view test, "reaches every socket by keyboard"; [unit test](../../apps/playground/src/rack-view.test.ts), "patches every input from every output of its kind"            | All 13 sockets take the focus; all 21 pairs of a kind patch     |
+| Screenshots in dark, light and forced colours, at desktop and narrow widths          | [Below](#screenshots)                                                                                                                                                        | Taken; there is no light scheme, see below                      |
+
+The audio and frame tests were each made to fail once, to show they can. The audio tests fail when entering the Rack
+drops 100 ms of audio (97 ms of silence heard). The frame test fails when the program
+applies a patch 50 ms late.
+
+## Audio onset to picture
+
+The Player's [audio-sync probe](../audio-sync/RESULTS.md) method, in the Rack: the same 39
+pulses (the same MP3, SHA-256 `e559fe79…`) played on deck A, shown in the Rack with Main at
+1920 × 1080 and both monitors at 640 × 360, all three Milks awake. A tap on the master
+hears each pulse, and each GPU submission records when the waveform the Milks upload first
+carries it.
+
+| Route                           | Pulse matches | Median offset | p95 offset | Worst offset | p99 frame interval | Estimated missed refreshes |
+| ------------------------------- | ------------: | ------------: | ---------: | -----------: | -----------------: | -------------------------: |
+| Rack, three Milks               |         39/39 |      10.77 ms |   21.17 ms |     22.48 ms |            16.8 ms |                          0 |
+| Player, local file (2 December) |         39/39 |       9.67 ms |   20.60 ms |     22.48 ms |            16.8 ms |                          0 |
+
+The Rack keeps the Player's timing. One run each, so millisecond differences are not
+attributed to the Rack. [Capture](audio-sync-1080p.json) · [Probe](audio-sync.mjs)
+
+## Screenshots
+
+The Rack in the running session, with a track on deck A and a cable held from Milk B's
+picture out. The playground offers two themes, Standard and Mleko, both dark.
+
+|                | Desktop, 1440 wide                               | Narrow, 600 wide                               |
+| -------------- | ------------------------------------------------ | ---------------------------------------------- |
+| Standard       | [standard-desktop](screens/standard-desktop.jpg) | [standard-narrow](screens/standard-narrow.jpg) |
+| Mleko          | [mleko-desktop](screens/mleko-desktop.jpg)       | [mleko-narrow](screens/mleko-narrow.jpg)       |
+| Forced colours | [forced-desktop](screens/forced-desktop.jpg)     | [forced-narrow](screens/forced-narrow.jpg)     |
+
+- **Light.** Neither the playground nor the control library has a light colour scheme;
+  the page sets `color-scheme: dark`. Asked for light, the rack drew every byte the same
+  as dark. A light screenshot would show nothing new, so there is none.
+- **Seen in them.** In forced colours at 600 wide, the Track module's OUT legend sits on
+  its bottom rail. A cable held by keyboard hangs below the rack, over the Patch line.
+  Neither is fixed here.
+
+[Script](screenshots.mjs)

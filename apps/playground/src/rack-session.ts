@@ -3,7 +3,7 @@ import { BrowserHost } from "effect/ui/html";
 import { maxMilkBytes } from "@widmo/visuals";
 import { openRackProgram } from "./rack-program";
 import { milks, screens, type Milk, type Screen } from "./rack-graph";
-import { emptyRackProps, RackEvent, RackView, type RackProps } from "./rack-view";
+import { emptyRackProps, firstRack, RackEvent, RackView, type RackProps } from "./rack-view";
 import { presetLoads, presetStatus } from "./preset-load";
 import { sleeveStatus, trackStatus, trackTitle, type ShownTags } from "./track-load";
 import type { TrackLoad } from "./track-load";
@@ -73,7 +73,7 @@ export const mountRack = (api: {
     let program: RackProgram | undefined,
       shown = false,
       cables: ReadonlyArray<{ readonly from: string; readonly to: string }> = [],
-      mix = 0;
+      mix = firstRack.mix;
     // Each Milk's preset: the name it plays and its text, kept to open it again with.
     const playing: Partial<Record<Milk, { readonly name: string; readonly text: string }>> = {};
     // What each Milk's slot shows of its latest load, timed as the DJ's ports are.

@@ -1,6 +1,6 @@
 # Plan: Rack view, phase 1
 
-Status: approved, 2026-12-09, with all three recommendations below. Phase 1 of [the Rack view](2026-12-08-rack-player-view.md).
+Status: done, 2026-12-09; approved the same day, with all three recommendations below. Phase 1 of [the Rack view](2026-12-08-rack-player-view.md).
 Its bits and library changes are built: every part named below exists in
 `@opsydyn/effect-knobs`.
 
@@ -157,6 +157,12 @@ Add Rack to `PlayerMode`, and a Rack case to `switchView`.
 
 Run the design's verification list. Take screenshots in dark, light and forced colours, at
 desktop and narrow widths, and add them to the results.
+
+- Done, 2026-12-09. Every item of the list is met, with what shows it, in
+  [the results](../../verification/rack-view/RESULTS.md#phase-1-checked-against-the-design).
+  The Mix now opens at its centre, so a fresh Main shows two pictures mixed, as the design
+  says. Audio onset to picture in the Rack matches the Player's: median 10.8 ms, worst
+  22.5 ms. There is no light colour scheme to show; asked for one, the rack is unchanged.
 
 ## Risks
 

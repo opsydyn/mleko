@@ -1489,10 +1489,14 @@ export const showFirstLight = (
     }
     onDropReady(dropPresets);
     if (query.has("probe")) {
-      Object.assign(window, { widmoGraph: { step: session.step, stats: session.stats } });
+      Object.assign(window, {
+        widmoGraph: { step: session.step, stats: session.stats },
+        widmoRackSession: { stats: rack.stats },
+      });
       yield* Effect.addFinalizer(() =>
         Effect.sync(() => {
           Reflect.deleteProperty(window, "widmoGraph");
+          Reflect.deleteProperty(window, "widmoRackSession");
         }),
       );
     }

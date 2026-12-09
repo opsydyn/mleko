@@ -63,7 +63,9 @@ test("opens with three screens, every socket on its default, and the defaults li
 
 test("reaches every socket by keyboard, and patches by keyboard", async ({ page }) => {
   const errors = await open(page);
+  // Main shows the Mix of A and B, opened at its centre: both red, so Main is red.
   await load(page, "A", "red.milk", colourPreset(1, 0, 0));
+  await load(page, "B", "red-too.milk", colourPreset(1, 0, 0));
   await load(page, "C", "green.milk", colourPreset(0, 1, 0));
   await expect(page.getByTitle("green.milk").first()).toBeVisible();
   await expect.poll(() => centre(picture(page, "Main"))).toEqual([255, 0, 0]);
@@ -145,5 +147,66 @@ test("takes a dropped preset on a Milk, and refuses it on the Track", async ({ p
   await expect.poll(() => centre(picture(page, "Monitor 1"))).toEqual([0, 255, 0]);
   await expect(page.getByTitle("green.milk").first()).toBeVisible();
   await expect(page.locator('[data-drop-well="Over"]')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("shows a patch on its monitor at the very next frame", async ({ page }) => {
+  const errors = await open(page);
+  await load(page, "A", "red.milk", colourPreset(1, 0, 0));
+  await load(page, "C", "green.milk", colourPreset(0, 1, 0));
+  await expect.poll(() => centre(picture(page, "Monitor 2"))).toEqual([0, 255, 0]);
+  for (const [from, colour] of [
+    ["milk-a-out", "255,0,0"],
+    ["milk-c-out", "0,255,0"],
+    ["milk-a-out", "255,0,0"],
+  ] as const) {
+    await page.locator(`[data-port="${from}"]`).focus();
+    await page.keyboard.press("Enter");
+    await page.locator('[data-port="monitor-2-in"]').focus();
+    // Read inside each animation frame, after the program has drawn it: the frame before
+    // the patch, then the frames after it, the patch landing between them.
+    const frames = await page.evaluate(async () => {
+      const screen = document.querySelector<HTMLCanvasElement>(
+        'canvas[aria-label="Monitor 2 picture"]',
+      )!;
+      const probe = document.createElement("canvas");
+      probe.width = probe.height = 1;
+      const pen = probe.getContext("2d", { willReadFrequently: true })!;
+      const read = () => {
+        pen.drawImage(screen, screen.width / 2, screen.height / 2, 1, 1, 0, 0, 1, 1);
+        return [...pen.getImageData(0, 0, 1, 1).data.slice(0, 3)].join(",");
+      };
+      const frame = () => new Promise<string>((done) => requestAnimationFrame(() => done(read())));
+      const before = await frame();
+      document.activeElement!.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+      );
+      return [before, await frame(), await frame()];
+    });
+    expect(frames[0]).not.toBe(colour);
+    expect(frames.slice(1)).toEqual([colour, colour]);
+  }
+  expect(errors).toEqual([]);
+});
+
+test("opens with two pictures mixed on Main and the third waiting on a monitor", async ({
+  page,
+}) => {
+  const errors = await open(page);
+  await load(page, "A", "red.milk", colourPreset(1, 0, 0));
+  await load(page, "B", "blue.milk", colourPreset(0, 0, 1));
+  await load(page, "C", "green.milk", colourPreset(0, 1, 0));
+  await expect(page.locator('[data-rack-module="mix"] [role="slider"]')).toHaveAttribute(
+    "aria-valuenow",
+    "0.5",
+  );
+  // Half of each: red and blue both show on Main, and neither is whole.
+  await expect
+    .poll(async () => {
+      const [red, green, blue] = await centre(picture(page, "Main"));
+      return red! > 60 && red! < 200 && blue! > 60 && blue! < 200 && green! < 20;
+    })
+    .toBe(true);
+  await expect.poll(() => centre(picture(page, "Monitor 2"))).toEqual([0, 255, 0]);
   expect(errors).toEqual([]);
 });

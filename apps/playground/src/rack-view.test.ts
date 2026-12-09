@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { rackPorts } from "./rack-graph";
 import { firstRack, RackMessage, rackUpdate, type RackModel } from "./rack-view";
 
 // The Rack view's own step: patching, refusals, moving modules, the Mix and files.
@@ -117,4 +118,25 @@ it("takes a file chosen at a module's slot, or refuses it, as it would a dropped
   const wrongTrack = send(firstRack, RackMessage.TrackChosen({ files: [milk] }));
   expect(wrongTrack.events).toEqual([]);
   expect(wrongTrack.model.said).toBe("Track takes an MP3. glow.milk is not one.");
+});
+
+it("patches every input from every output of its kind by two presses, but the Mix into itself", () => {
+  const outs = rackPorts.filter((port) => port.direction === "Out");
+  const ins = rackPorts.filter((port) => port.direction === "In");
+  let patched = 0;
+  for (const out of outs)
+    for (const input of ins.filter((each) => each.kind === out.kind)) {
+      const loop = out.id === "mix-out" && input.id.startsWith("mix-");
+      const { model, events } = send(firstRack, press(out.id), press(input.id));
+      expect(model.cables, `${out.id} to ${input.id}`).toEqual(
+        loop ? [] : [{ from: out.id, to: input.id }],
+      );
+      expect(events.length).toBe(loop ? 0 : 1);
+      if (!loop) patched++;
+    }
+  // Track out reaches three audio inputs; four picture outputs reach five inputs, less
+  // the Mix's two into itself.
+  expect(patched).toBe(3 + 4 * 5 - 2);
+  // Every input, and every output, took part.
+  expect(ins.length + outs.length).toBe(13);
 });

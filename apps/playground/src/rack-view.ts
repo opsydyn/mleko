@@ -237,7 +237,8 @@ export const firstRack: RackModel = {
   cables: [],
   holding: null,
   said: "",
-  mix: 0,
+  // The Mix opens at its centre, so a fresh Main shows two pictures mixed.
+  mix: 0.5,
   fileOver: null,
   layout: 0,
 };

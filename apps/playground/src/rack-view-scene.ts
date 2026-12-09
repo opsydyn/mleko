@@ -3,7 +3,7 @@ import { BrowserHost } from "effect/ui/html";
 import { SlotStatus } from "@opsydyn/effect-knobs";
 import { openRackProgram } from "./rack-program";
 import { screens, type Milk, type Screen } from "./rack-graph";
-import { emptyRackProps, RackEvent, RackView, type RackProps } from "./rack-view";
+import { emptyRackProps, firstRack, RackEvent, RackView, type RackProps } from "./rack-view";
 
 // A test scene: the Rack view over the Rack program, with no track. Its patch and Mix
 // drive the screens and its Milks take presets; what it asks of the track is only logged.
@@ -51,6 +51,7 @@ export const showRackView = (status: HTMLOutputElement) =>
     const program = yield* openRackProgram(canvases, silence, {
       reducedMotion: () => motion.matches,
     });
+    program.setMix(firstRack.mix);
     const loadInto = (milk: Milk, file: File) =>
       Effect.gen(function* () {
         const held = props.presets[milk];
