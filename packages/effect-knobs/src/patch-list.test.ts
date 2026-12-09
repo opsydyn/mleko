@@ -58,6 +58,28 @@ it.effect("says so when nothing is patched, with no empty list to wander into", 
   }),
 );
 
+it.effect("lists the defaults in force apart, as defaults, with nothing to unpatch", () =>
+  Effect.gen(function* () {
+    const normals = [
+      { from: "osc", to: "filter" },
+      { from: "lfo", to: "cutoff" },
+    ];
+    const s = yield* HtmlScene.make(PatchList, { cables: [], ports, normals });
+    const defaults = HtmlLocator.role("list", { name: "Defaults" });
+    s.expect(Locator.text("No cables.")).toExist();
+    s.expect(Locator.inside(defaults, Locator.attr("data-default"))).toHaveCount(2);
+    s.expect(Locator.inside(defaults, HtmlLocator.role("button"))).toHaveCount(0);
+    s.expect(Locator.inside(defaults, route)).toHaveCount(2);
+    // A cable into Cutoff in replaces its default, which leaves the list.
+    s.props({ cables: [lfo], ports, normals });
+    s.expect(Locator.inside(defaults, Locator.attr("data-default"))).toHaveCount(1);
+    s.expect(unpatch("LFO out from Cutoff in")).toExist();
+    // With every default replaced, there is no list of them.
+    s.props({ cables: [lfo, { from: "lfo", to: "filter" }], ports, normals });
+    s.expect(defaults).toHaveCount(0);
+  }),
+);
+
 it.effect("marks each row with its cable's colour, matte black when it has none", () =>
   Effect.gen(function* () {
     const s = yield* HtmlScene.make(PatchList, { cables: [osc, amp], ports });

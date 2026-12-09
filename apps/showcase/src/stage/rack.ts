@@ -14,6 +14,8 @@ import {
   Knob,
   Legend,
   moveModule,
+  Normal,
+  normalTowards,
   PatchList,
   PatchMove,
   Port,
@@ -26,6 +28,7 @@ import {
   type FilterMode,
   type DropState,
   type RackModule,
+  type RackPlace,
 } from "@opsydyn/effect-knobs";
 
 import { within } from "./decide";
@@ -36,7 +39,10 @@ import {
   firstSettings,
   heldPort,
   joinedTo,
+  moduleOf,
   modules,
+  normalInto,
+  normals,
   patchWith,
   plugsAt,
   ports,
@@ -202,7 +208,23 @@ const jacks = Style.make({
   gap: `${unit(0.6)} ${unit(0.5)}`,
   marginTop: "auto",
 });
-const jackBox = Style.make({ width: unit(2.2) });
+const jackBox = Style.make({ width: unit(2.2), position: "relative" });
+// Printed just above the socket, so it moves nothing on the panel.
+const normalRow = Style.make({
+  position: "absolute",
+  bottom: "100%",
+  left: "50%",
+  translate: "-50% 0",
+  display: "flex",
+  alignItems: "center",
+  gap: unit(0.15),
+  whiteSpace: "nowrap",
+  pointerEvents: "none",
+});
+const normalCode = Style.make({ fontSize: unit(0.55), letterSpacing: "0.1em" });
+const normalAcross = Style.make({ width: unit(0.8), height: unit(0.45) });
+const normalDown = Style.make({ width: unit(0.45), height: unit(0.8) });
+const normalBoxes = { Right: normalAcross, Left: normalAcross, Down: normalDown, Up: normalDown };
 // The knob grid's columns: the filter's middle one holds its mode switch, so is wider.
 const columns: Readonly<Record<string, string>> = {
   osc: "minmax(0, 1fr)",
@@ -249,15 +271,50 @@ const jackOf = (h: View, model: Model, spec: Jack) =>
             label: spec.label,
             direction: spec.direction,
             kind: spec.kind,
+            ...normalProps(spec.id, model),
             joined: joinedTo(spec.id, model.patch.cables),
             plugs: plugsAt(spec.id, model.patch.cables, model.patch),
             ...heldProps(model),
           },
           onEmit: (event) => Message.Plugged({ port: spec.id, move: event._tag }),
         }),
+        Option.match(Option.fromUndefinedOr(normalInto(spec.id, model.patch.cables)), {
+          onNone: () => undefined,
+          onSome: (normal) => normalMark(h, model, normal.from, normal.to),
+        }),
       ),
       Legend(h, spec.legend, { size: "Small" }),
     );
+
+// An input taking its default says which, as a screen reader names it.
+const normalProps = (id: string, model: Model) =>
+  Option.match(Option.fromUndefinedOr(normalInto(id, model.patch.cables)), {
+    onNone: () => ({}),
+    onSome: (normal) => ({ normal: labelOf(normal.from) }),
+  });
+
+// Where a module is in the rack, for a normalling line to point in from it.
+const placeIn = (rows: Model["rows"], id: string): RackPlace => {
+  const row = rows.findIndex((each) => each.some((module) => module.id === id));
+  return { row, index: rows[row]?.findIndex((module) => module.id === id) ?? 0 };
+};
+
+// Printed under a normalled socket: a short line pointing in from the module its default
+// comes from, and that module's name. It turns as the modules are moved.
+const normalMark = (h: View, model: Model, from: string, to: string) => {
+  const source = moduleOf(from)!;
+  const socket = moduleOf(to)!;
+  const direction = normalTowards(placeIn(model.rows, source.id), placeIn(model.rows, socket.id));
+  return h.div
+    .key("normal")
+    .attr("data-normal-from", source.id)
+    .pipe(css(normalRow))
+    .children(
+      Normal(h, { direction }).pipe(css(normalBoxes[direction])),
+      // The module's short name, as a panel prints it: "SEQ".
+      Legend(h, source.id, { size: "Small" }).pipe(css(normalCode)),
+    );
+};
 
 // The held end, for each port: every port knows whether a cable is held, and where.
 const heldProps = (model: Model) =>
@@ -491,6 +548,7 @@ export const Voice = Html.component({ name: "Voice", message: Message, model: Mo
               props: {
                 cables: model.patch.cables,
                 ports: ports.map((port) => ({ id: port.id, label: port.label })),
+                normals,
               },
               onEmit: ({ from, to }) => Message.Unpatched({ from, to }),
             }),

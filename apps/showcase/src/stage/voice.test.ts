@@ -10,6 +10,8 @@ import {
   heldPort,
   joinedTo,
   modules,
+  normalInto,
+  normals,
   patchWith,
   plugsAt,
   ports,
@@ -136,3 +138,20 @@ it.prop(
     expect(cablePalette).toContain(joined.cables[0]!.colour);
   },
 );
+
+it("normals the voice so it plays with no cables, and says when a cable replaces a default", () => {
+  expect(normals.map((normal) => normal.to)).toEqual(["osc-pitch", "env-gate", "mix-1"]);
+  expect(normalInto("mix-1", [])).toEqual({ from: "vcf-out", to: "mix-1" });
+  const joined = patchWith(
+    patchWith(idle, PatchMove.Press({ port: "osc-saw" })),
+    PatchMove.Press({ port: "mix-1" }),
+  );
+  expect(joined.said).toBe(
+    "Oscillator saw out to Mixer in 1, in place of its default, Filter out.",
+  );
+  expect(normalInto("mix-1", joined.cables)).toBeUndefined();
+  const out = patchWith(joined, PatchMove.Unpatch({ port: "mix-1" }));
+  expect(out.said).toBe(
+    "Unpatched Oscillator saw out from Mixer in 1. Mixer in 1 takes Filter out again.",
+  );
+});

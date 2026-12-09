@@ -1,5 +1,6 @@
 import type { Html } from "effect/ui/html";
 import { Style, When } from "@pleat/core";
+import { Match } from "effect";
 import { css } from "@pleat/ui";
 
 import { forced } from "./skin.ts";
@@ -85,6 +86,28 @@ const directions: Readonly<Record<NormalDirection, Style.Style>> = {
     Style.when(When.after, { clipPath: "polygon(0 100%, 100% 100%, 50% 0)" }),
   ),
 };
+
+/** Where a module sits in a rack: its row, and its place along it. */
+export interface RackPlace {
+  readonly row: number;
+  readonly index: number;
+}
+
+/**
+ * Which way a normalling line beside a socket points: in from where the socket it takes
+ * its default from sits, so it points along the signal. A row above is up, a row below
+ * down; along a row, the side the source is on.
+ */
+export const normalTowards = (source: RackPlace, socket: RackPlace): NormalDirection =>
+  Match.value({
+    rows: Math.sign(socket.row - source.row),
+    along: socket.index > source.index,
+  }).pipe(
+    Match.when({ rows: 1 }, () => "Down" as const),
+    Match.when({ rows: -1 }, () => "Up" as const),
+    Match.when({ along: true }, () => "Right" as const),
+    Match.orElse(() => "Left" as const),
+  );
 
 /** A normalling line pointing `direction`, towards the socket it feeds, as decoration. */
 export const Normal = <M>(h: Html.H<M>, options: { readonly direction: NormalDirection }) =>

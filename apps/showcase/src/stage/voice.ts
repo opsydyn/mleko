@@ -1,6 +1,7 @@
 import {
   formatFrequency,
   formatTime,
+  normalsInForce,
   PatchHold,
   patchStep,
   type Colourway,
@@ -8,6 +9,7 @@ import {
   type Filter,
   type FilterMode,
   type PatchMove,
+  type PatchNormal,
   type PortInfo,
   type PortKind,
   type RackRows,
@@ -242,6 +244,24 @@ export const startRows: RackRows = [modules.slice(0, 3).map(shelf), modules.slic
 export const ports: ReadonlyArray<Jack> = modules.flatMap((module) => module.jacks);
 const portNamed = (id: string) => ports.find((port) => port.id === id);
 
+/**
+ * The panel's normals, as on hardware: the inputs that take a default while no cable is in
+ * them. So the voice plays a tune through the mixer with no cables at all.
+ */
+export const normals: ReadonlyArray<PatchNormal> = [
+  { from: "seq-pitch", to: "osc-pitch" },
+  { from: "seq-gate", to: "env-gate" },
+  { from: "vcf-out", to: "mix-1" },
+];
+
+/** The default an input is taking, if it has one and no cable is in it. */
+export const normalInto = (id: string, cables: ReadonlyArray<ColouredCable>) =>
+  normalsInForce(normals, cables).find((normal) => normal.to === id);
+
+/** The module a port is on. */
+export const moduleOf = (port: string) =>
+  modules.find((module) => module.jacks.some((jack) => jack.id === port));
+
 type Settings = Readonly<Record<string, number>>;
 export const firstSettings: Settings = Object.fromEntries(
   modules
@@ -329,7 +349,7 @@ export const patchWith = (patch: Patch, move: PatchMove): Patch => {
     onNone: () => PatchHold.Idle(),
     onSome: (end) => PatchHold.Holding({ end }),
   });
-  const outcome = patchStep(hold, move, ports, patch.cables);
+  const outcome = patchStep(hold, move, ports, patch.cables, normals);
   const holding = PatchHold.$match(outcome.hold, {
     Idle: () => undefined,
     Holding: ({ end }) => end,

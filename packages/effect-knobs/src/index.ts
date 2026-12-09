@@ -30,15 +30,23 @@ export { Socket } from "./socket.ts";
 export { Cheek, cheekSides, cheekWidth, type CheekSide } from "./cheek.ts";
 export { DropWell, dropStates, type DropState } from "./drop-well.ts";
 export { NoSignal } from "./no-signal.ts";
-export { Normal, normalDirections, type NormalDirection } from "./normal.ts";
+export {
+  Normal,
+  normalDirections,
+  normalTowards,
+  type NormalDirection,
+  type RackPlace,
+} from "./normal.ts";
 export { Plate } from "./plate.ts";
 export { Rack, RackEvent } from "./rack.ts";
 export {
   applyPatch,
   Hold as PatchHold,
   Move as PatchMove,
+  normalsInForce,
   patchStep,
   type Cable as PatchCable,
+  type Normal as PatchNormal,
   type PatchEvent,
   type PortInfo,
 } from "./patch.ts";

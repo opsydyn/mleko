@@ -54,12 +54,20 @@ const listed = (names: ReadonlyArray<string>) =>
     Match.orElse(() => `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`),
   );
 
-/** The port's spoken name: its label, then what it is joined to, if anything. */
-export const portName = (label: string, joined: ReadonlyArray<string>) =>
-  Bool.match(joined.length === 0, {
-    onTrue: () => label,
+/**
+ * The port's spoken name: its label, then what it is joined to, or else the default it
+ * takes with nothing plugged in, if it has one.
+ */
+export const portName = (label: string, joined: ReadonlyArray<string>, normal?: string) => {
+  const alone = Option.match(Option.fromUndefinedOr(normal), {
+    onNone: () => label,
+    onSome: (from) => `${label}, taking ${from} by default`,
+  });
+  return Bool.match(joined.length === 0, {
+    onTrue: () => alone,
     onFalse: () => `${label}, joined to ${listed(joined)}`,
   });
+};
 
 type Polarity = "Positive" | "Negative" | "Off";
 
@@ -100,6 +108,11 @@ const Props = Schema.Struct({
   plugs: Schema.optionalKey(Schema.Array(Schema.String)),
   /** The end of a cable the user is holding, if any, wherever it is. */
   held: Schema.optionalKey(Held),
+  /**
+   * For an input that is normalled: the label of the output it takes while nothing is
+   * plugged in, e.g. "Sequencer gate out".
+   */
+  normal: Schema.optionalKey(Schema.String),
   /** The signal's level, from -1 to 1. Lights the lamp. */
   level: Schema.optionalKey(Schema.Number),
   kind: Schema.optionalKey(Kind),
@@ -143,7 +156,7 @@ const portOn = (element: Builder<Message, "button">, props: PortProps) => {
   const accepts = accepting(props);
   const lamp = lampOf(props.level, props.kind ?? "Audio");
   return element
-    .attrs({ type: "button", "aria-label": portName(props.label, props.joined) })
+    .attrs({ type: "button", "aria-label": portName(props.label, props.joined, props.normal) })
     .attr(
       "aria-pressed",
       given(props.held, () => spelled(here)),
@@ -151,6 +164,7 @@ const portOn = (element: Builder<Message, "button">, props: PortProps) => {
     .attr("data-port", props.id)
     .attr("data-direction", props.direction)
     .attr("data-kind", props.kind ?? "Audio")
+    .attr("data-normalled", present(props.normal !== undefined && props.joined.length === 0))
     .attr("data-plugs", String(props.joined.length))
     .attr("data-held", present(here))
     .attr("data-accepts", present(accepts))

@@ -10,6 +10,26 @@ const filter = { id: "filter", label: "Filter in", direction: "In" as const, joi
 const osc = { id: "osc", label: "Oscillator out", direction: "Out" as const, joined: [] };
 const button = (name: string) => HtmlLocator.role("button", { name });
 
+it("names a normalled input for its default while nothing is plugged in", () => {
+  expect(portName("Envelope gate in", [], "Sequencer gate out")).toBe(
+    "Envelope gate in, taking Sequencer gate out by default",
+  );
+  expect(portName("Envelope gate in", ["LFO out"], "Sequencer gate out")).toBe(
+    "Envelope gate in, joined to LFO out",
+  );
+});
+
+it.effect("marks a normalled input only while its default is in force", () =>
+  Effect.gen(function* () {
+    const s = yield* HtmlScene.make(Port, { ...filter, normal: "Oscillator out" });
+    s.expect(button("Filter in, taking Oscillator out by default"))
+      .toHaveAttributes({ "data-normalled": "" })
+      .props({ ...filter, normal: "Oscillator out", joined: ["LFO out"] })
+      .expect(button("Filter in, joined to LFO out"))
+      .toHaveAttributes({ "data-normalled": false });
+  }),
+);
+
 it("names a port for what it is joined to, in a list a person would say", () => {
   expect(portName("Filter in", [])).toBe("Filter in");
   expect(portName("Filter in", ["Oscillator out"])).toBe("Filter in, joined to Oscillator out");

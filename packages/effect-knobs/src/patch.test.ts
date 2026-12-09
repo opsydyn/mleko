@@ -4,6 +4,7 @@ import {
   applyPatch,
   Hold,
   Move,
+  normalsInForce,
   patchStep,
   type Cable,
   type PatchEvent,
@@ -188,6 +189,70 @@ describe("patching from the keyboard", () => {
   it("ignores a port it does not know", () => {
     const { hold, events, said } = play([Move.Press({ port: "nowhere" })]);
     expect([hold, events, said]).toEqual([Hold.Idle(), [], [""]]);
+  });
+});
+
+describe("normalled inputs", () => {
+  // Cutoff in takes the envelope, and Amp in the filter... from the oscillator, by default.
+  const normals = [
+    { from: "env", to: "cutoff" },
+    { from: "osc", to: "amp" },
+  ];
+  const step = (hold: Hold, move: Move, cables: ReadonlyArray<Cable>) =>
+    patchStep(hold, move, ports, cables, normals);
+
+  it("are in force only while their input has no cable", () => {
+    expect(normalsInForce(normals, [])).toEqual(normals);
+    expect(normalsInForce(normals, [{ from: "lfo", to: "cutoff" }])).toEqual([
+      { from: "osc", to: "amp" },
+    ]);
+  });
+
+  it("says a cable into a normalled input takes the place of its default", () => {
+    const held = step(Hold.Idle(), Move.Press({ port: "lfo" }), []);
+    const joined = step(held.hold, Move.Press({ port: "cutoff" }), []);
+    expect(joined.events).toEqual([{ _tag: "Patched", from: "lfo", to: "cutoff" }]);
+    expect(joined.say).toBe("LFO out to Cutoff in, in place of its default, Envelope out.");
+    // A cable from the default's own output is simply joined.
+    const same = step(
+      step(Hold.Idle(), Move.Press({ port: "env" }), []).hold,
+      Move.Press({ port: "cutoff" }),
+      [],
+    );
+    expect(same.say).toBe("Envelope out to Cutoff in.");
+  });
+
+  it("says the default comes back when the cable comes out", () => {
+    expect(
+      step(Hold.Idle(), Move.Unpatch({ port: "cutoff" }), [{ from: "lfo", to: "cutoff" }]).say,
+    ).toBe("Unpatched LFO out from Cutoff in. Cutoff in takes Envelope out again.");
+    expect(
+      step(Hold.Idle(), Move.Unpatch({ port: "lfo" }), [
+        { from: "lfo", to: "cutoff" },
+        { from: "lfo", to: "filter" },
+      ]).say,
+    ).toBe("Unpatched 2 cables from LFO out. Cutoff in takes Envelope out again.");
+  });
+
+  it("never change which cables are joined or taken out, only what is said", () => {
+    const id = fc.constantFrom(...ports.map((port) => port.id));
+    const move = fc.oneof(
+      id.map((port) => Move.Press({ port })),
+      fc.constant(Move.Cancel()),
+      id.map((port) => Move.Unpatch({ port })),
+    );
+    fc.assert(
+      fc.property(fc.array(move, { maxLength: 30 }), (sequence) => {
+        let [hold, cables]: [Hold, ReadonlyArray<Cable>] = [Hold.Idle(), []];
+        for (const each of sequence) {
+          const plain = patchStep(hold, each, ports, cables);
+          const normalled = step(hold, each, cables);
+          expect(normalled.events).toEqual(plain.events);
+          expect(normalled.hold).toEqual(plain.hold);
+          [hold, cables] = [plain.hold, applyPatch(cables, plain.events)];
+        }
+      }),
+    );
   });
 });
 

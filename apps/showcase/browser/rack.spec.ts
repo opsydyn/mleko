@@ -24,7 +24,8 @@ const open = async (page: Page) => {
 };
 
 const status = (page: Page) => page.locator("[data-voice-status] [role=status]");
-const cables = (page: Page) => page.locator("aside li");
+// The patch list's cables, not the defaults listed after them.
+const cables = (page: Page) => page.locator("aside li:not([data-default])");
 const cable = (page: Page, said: string) => page.locator("aside li", { hasText: said });
 const port = (page: Page, label: string) =>
   page.getByRole("button", { name: new RegExp(`^${label}(,|$)`) });
@@ -501,5 +502,35 @@ test("shows where a dragged file can go, lights the module under it, and says wh
     "Oscillator took nebula.milk. This story keeps no files.",
   );
   await expect(page.locator('[data-drop-well="Hidden"]')).toHaveCount(6);
+  expect(errors).toEqual([]);
+});
+
+test("prints each normalled socket's default, lists the defaults, and drops one when a cable goes in", async ({
+  page,
+}) => {
+  const errors = watched(page);
+  await open(page);
+  await preset(page, "Empty").click();
+  const marks = page.locator("[data-normal-from]");
+  const defaults = page.getByRole("list", { name: "Defaults" }).getByRole("listitem");
+  await expect(marks).toHaveCount(3);
+  await expect(defaults).toHaveCount(3);
+  // The mixer is in the row below the filter, so its line points down, and says "VCF".
+  const mixer = page.locator('[data-normal-from="vcf"]');
+  await expect(mixer.locator("[data-normal]")).toHaveAttribute("data-normal", "Down");
+  await expect(mixer).toContainText("vcf", { ignoreCase: true });
+  await expect(
+    page.getByRole("button", { name: "Mixer in 1, taking Filter out by default" }),
+  ).toBeVisible();
+
+  await page.getByRole("button", { name: "Oscillator saw out" }).focus();
+  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: "Mixer in 1, taking Filter out by default" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(status(page)).toHaveText(
+    "Oscillator saw out to Mixer in 1, in place of its default, Filter out.",
+  );
+  await expect(marks).toHaveCount(2);
+  await expect(defaults).toHaveCount(2);
   expect(errors).toEqual([]);
 });

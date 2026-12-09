@@ -5,7 +5,8 @@ import { css } from "@pleat/ui";
 import { Array as Arr, Option, Schema } from "effect";
 
 import { SignalKind, signalColours } from "./signal.ts";
-import { faces, forcedFocus, tokens } from "./skin.ts";
+import { normalsInForce } from "./patch.ts";
+import { faces, forced, forcedFocus, tokens } from "./skin.ts";
 
 // The whole patch as a list, for anyone who would rather read it than trace cables: a
 // patch sheet. It is how a screen reader reviews the patch and takes a cable out. The patch
@@ -40,6 +41,8 @@ const Props = Schema.Struct({
     }),
   ),
   label: Schema.optional(Schema.String),
+  // The inputs' defaults: those in force are listed apart, as defaults and not cables.
+  normals: Schema.optionalKey(Schema.Array(CableSchema)),
 });
 type Props = typeof Props.Type;
 
@@ -130,7 +133,10 @@ const skin = {
     verticalAlign: "middle",
     background: "rgb(255 255 255 / 0.45)",
     clipPath: "polygon(0 40%, 62% 40%, 62% 0, 100% 50%, 62% 100%, 62% 60%, 0 60%)",
-  }),
+  }).pipe(
+    // The browser would drop the arrow's fill with colours forced: draw it in the text colour.
+    Style.when(forced, { forcedColorAdjust: "none", background: "CanvasText" }),
+  ),
   unpatch: Style.make({
     appearance: "none",
     minHeight: "28px",
@@ -149,6 +155,25 @@ const skin = {
     Style.when(forcedFocus, { outline: "2px solid Highlight" }),
   ),
   empty: Style.make({ margin: "0", padding: "8px", color: "rgb(255 255 255 / 0.55)" }),
+  caption: Style.make({
+    margin: "12px 0 4px",
+    padding: "0 8px",
+    fontSize: "11px",
+    letterSpacing: "0.12em",
+    textTransform: "uppercase",
+    color: "rgb(255 255 255 / 0.55)",
+  }).pipe(Style.when(forced, { color: "CanvasText" })),
+  // A default is no cable: a ring where a cable's plug would be.
+  ring: Style.make({
+    width: "12px",
+    height: "12px",
+    boxSizing: "border-box",
+    borderRadius: "50%",
+    border: "1.5px dashed rgb(255 255 255 / 0.5)",
+  }).pipe(Style.when(forced, { borderColor: "CanvasText" })),
+  quiet: Style.make({ color: "rgb(255 255 255 / 0.7)" }).pipe(
+    Style.when(forced, { color: "CanvasText" }),
+  ),
 };
 
 /**
@@ -202,14 +227,55 @@ export const PatchList = Html.component({
         );
     });
     const body = Arr.match(rows, {
-      onEmpty: () => h.p.pipe(css(skin.empty)).children("No cables."),
-      onNonEmpty: (items) => h.ul.pipe(css(skin.rows)).children(...items),
+      onEmpty: () => h.p.key("empty").pipe(css(skin.empty)).children("No cables."),
+      onNonEmpty: (items) =>
+        h.ul
+          .key("cables")
+          .pipe(css(skin.rows))
+          .children(...items),
     });
+    // The defaults in force, each read as its route; plugging a cable into the input is
+    // what replaces one, so they have no button.
+    const defaults = normalsInForce(props.normals ?? [], props.cables).map((normal) =>
+      h.li
+        .key(keyOf(normal))
+        .attr("data-default", "")
+        .pipe(css(skin.row, skin.quiet))
+        .children(
+          h.span.attr("aria-hidden", "true").pipe(css(skin.ring)),
+          h.span
+            .attr("data-part", "route")
+            .pipe(css(skin.route))
+            .children(
+              nameOf(props, normal.from),
+              h.span.attr("aria-hidden", "true").pipe(css(skin.arrow)),
+              h.span.pipe(css(visuallyHidden)).children(" to "),
+              nameOf(props, normal.to),
+            ),
+        ),
+    );
     return h.section
       .ref(List)
       .attr("aria-label", props.label ?? "Patch")
       .attr("tabindex", "-1")
       .pipe(css(skin.root))
-      .children(body);
+      .children(
+        body,
+        ...Arr.match(defaults, {
+          onEmpty: () => [],
+          onNonEmpty: (items) => [
+            h.p
+              .key("defaults-caption")
+              .attr("aria-hidden", "true")
+              .pipe(css(skin.caption))
+              .children("Defaults"),
+            h.ul
+              .key("defaults")
+              .attr("aria-label", "Defaults")
+              .pipe(css(skin.rows))
+              .children(...items),
+          ],
+        }),
+      );
   },
 });

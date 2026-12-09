@@ -32,6 +32,20 @@ export interface Cable {
   readonly to: string;
 }
 
+/**
+ * A default an input takes while no cable is in it, as a normalled socket does on
+ * hardware: the output it takes. Plugging a cable in replaces it; taking the cable out
+ * brings it back.
+ */
+export type Normal = Cable;
+
+/** The defaults in force: those whose input has no cable in it. */
+export const normalsInForce = (
+  normals: ReadonlyArray<Normal>,
+  cables: ReadonlyArray<Cable>,
+): ReadonlyArray<Normal> =>
+  normals.filter((normal) => !cables.some((cable) => cable.to === normal.to));
+
 /** Whether the user is holding a cable, and by which end. */
 export type Hold = Data.TaggedEnum<{
   Idle: {};
@@ -73,6 +87,7 @@ const other: Record<Direction, string> = { Out: "an input", In: "an output" };
 interface Patch {
   readonly ports: ReadonlyArray<PortInfo>;
   readonly cables: ReadonlyArray<Cable>;
+  readonly normals: ReadonlyArray<Normal>;
 }
 
 const find = (patch: Patch, id: string) => Arr.findFirst(patch.ports, (port) => port.id === id);
@@ -113,10 +128,18 @@ const join = (patch: Patch, held: PortInfo, chosen: PortInfo): Outcome => {
   });
   const cable = { from: from.id, to: to.id };
   const joined = `${from.label} to ${to.label}`;
+  const instead = Option.match(
+    Arr.findFirst(patch.normals, (it) => it.to === to.id && it.from !== from.id),
+    {
+      onNone: () => "",
+      onSome: (normal) => `, in place of its default, ${name(patch, normal.from)}`,
+    },
+  );
   return pipe(
     into(patch, to.id),
     Option.match({
-      onNone: () => idle(`${joined}.`, [patched(cable)]),
+      // Into an empty input: in place of its default, if it has one of another output.
+      onNone: () => idle(`${joined}${instead}.`, [patched(cable)]),
       onSome: (old) =>
         Bool.match(old.from === from.id, {
           onTrue: () => idle(`${from.label} is already joined to ${to.label}.`),
@@ -197,20 +220,28 @@ const unpatch = (patch: Patch, hold: Hold, port: PortInfo): Outcome => {
     Match.when({ count: 1 }, () => `Unpatched ${port.label} from ${name(patch, gone[0]!.to)}.`),
     Match.orElse(({ count }) => `Unpatched ${count} cables from ${port.label}.`),
   );
-  return { hold, events: gone.map(unpatched), say };
+  // Each input left empty goes back to its default, if it has one.
+  const back = gone.flatMap((cable) =>
+    patch.normals
+      .filter((normal) => normal.to === cable.to)
+      .map((normal) => ` ${name(patch, normal.to)} takes ${name(patch, normal.from)} again.`),
+  );
+  return { hold, events: gone.map(unpatched), say: say + back.join("") };
 };
 
 /**
  * What one move does to the cable the user is holding, which cables to join or take out,
- * and what to say. A port it does not know changes nothing.
+ * and what to say. A port it does not know changes nothing. `normals`, the inputs'
+ * defaults, change no cable: they only change what is said.
  */
 export function patchStep(
   hold: Hold,
   move: Move,
   ports: ReadonlyArray<PortInfo>,
   cables: ReadonlyArray<Cable>,
+  normals: ReadonlyArray<Normal> = [],
 ): Outcome {
-  const patch = { ports, cables };
+  const patch = { ports, cables, normals };
   const known = (id: string, then: (port: PortInfo) => Outcome) =>
     pipe(
       find(patch, id),
