@@ -1751,6 +1751,41 @@ test("subtracts a literal from a sampled term before a product as projectM does"
   expect(differing).toBe(0);
 });
 
+test("rounds a Julia step's product lane before a constant offset as projectM does", async ({
+  page,
+}) => {
+  // Flexi - working with infinity's warp samples the blur at a Julia step, float2(u*u - v*v,
+  // 2*u*v) + float2(0.4,0.74), plus float2(0,1)*d. projectM rounds the fused product lane before
+  // adding d.y, and folds d.x into the plain lane's literal. The fixture's composite shows the
+  // stored image at its texel centres.
+  await page.addInitScript(observeGpu);
+  await page.goto("/?probe&clock=manual");
+  await expect(page.getByRole("status")).toHaveText("Ready");
+  await page.addStyleTag({
+    content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}",
+  });
+  await page
+    .getByLabel("MilkDrop preset")
+    .setInputFiles(
+      new URL("../../../verification/fixtures/julia-lanes.milk", import.meta.url).pathname,
+    );
+  await expect(page.getByRole("status")).toHaveText("Loaded julia-lanes.milk");
+  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  await page.evaluate(() => {
+    while (window.widmoGraph.stats().tick < 30) window.widmoGraph.step();
+  });
+  const image = PNG.sync.read(await page.locator("canvas").screenshot());
+  const reference = PNG.sync.read(
+    readFileSync(
+      new URL("../../../verification/classic/julia-lanes/fixture/30.png", import.meta.url),
+    ),
+  );
+  let differing = 0;
+  for (let i = 0; i < image.data.length; i += 4)
+    if ([0, 1, 2].some((c) => image.data[i + c] !== reference.data[i + c])) differing++;
+  expect(differing).toBe(0);
+});
+
 test("matches native feedback where the warp equation leaves the real domain", async ({ page }) => {
   await page.addInitScript(observeGpu);
   await page.goto("/?probe&clock=manual");

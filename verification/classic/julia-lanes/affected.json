@@ -1,0 +1,263 @@
+[
+  {
+    "name": "Milkdrop-Original/Flexi + Rovastar - postcard from Fractopia.milk",
+    "cohort": "all-importable",
+    "translationChanged": true,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0,
+        "after": 0
+      },
+      "60": {
+        "before": 0,
+        "after": 0
+      },
+      "90": {
+        "before": 0,
+        "after": 0
+      },
+      "120": {
+        "before": 0,
+        "after": 0
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Flexi - dawn has broken.milk",
+    "cohort": "all-importable",
+    "translationChanged": true,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0,
+        "after": 0
+      },
+      "60": {
+        "before": 3.5e-05,
+        "after": 0
+      },
+      "90": {
+        "before": 0.000313,
+        "after": 0
+      },
+      "120": {
+        "before": 0.000648,
+        "after": 0
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Flexi - julian affairs [remix].milk",
+    "cohort": "all-importable",
+    "translationChanged": true,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0.001592,
+        "after": 0.001592
+      },
+      "60": {
+        "before": 0.002617,
+        "after": 0.002617
+      },
+      "90": {
+        "before": 0.004991,
+        "after": 0.004991
+      },
+      "120": {
+        "before": 0.005496,
+        "after": 0.005496
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Flexi - working with infinity.milk",
+    "cohort": "all-importable",
+    "translationChanged": true,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0.003527,
+        "after": 6e-05
+      },
+      "60": {
+        "before": 0.305883,
+        "after": 7.6e-05
+      },
+      "90": {
+        "before": 0.361421,
+        "after": 8.5e-05
+      },
+      "120": {
+        "before": 0.331793,
+        "after": 9e-05
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Hexcollie, Flexi + Adam - Julian Sploosh.milk",
+    "cohort": "all-importable",
+    "translationChanged": true,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 3e-06,
+        "after": 0
+      },
+      "60": {
+        "before": 0,
+        "after": 0
+      },
+      "90": {
+        "before": 0.058007,
+        "after": 0
+      },
+      "120": {
+        "before": 0.162445,
+        "after": 0
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Stahlregen & Aderrasi + Flexi + Rovastar - Fractal Twist (A feat. hexcollie).milk",
+    "cohort": "all-importable",
+    "translationChanged": true,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 1.7e-05,
+        "after": 1.7e-05
+      },
+      "60": {
+        "before": 0.001397,
+        "after": 0.001397
+      },
+      "90": {
+        "before": 0.000598,
+        "after": 0.000598
+      },
+      "120": {
+        "before": 4.7e-05,
+        "after": 4.7e-05
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Stahlregen & flexi + Geiss + Rovastar + Shifter - Even More Fractals for Hexcollie (Reflecto Fcukup).milk",
+    "cohort": "all-importable",
+    "translationChanged": true,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0,
+        "after": 0
+      },
+      "60": {
+        "before": 0,
+        "after": 0
+      },
+      "90": {
+        "before": 0.00019,
+        "after": 0.00019
+      },
+      "120": {
+        "before": 0,
+        "after": 0
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Stahlregen & flexi + Geiss + Rovastar + Shifter - Fractal Feedback (for Hexcollie).milk",
+    "cohort": "all-importable",
+    "translationChanged": true,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0.000887,
+        "after": 0.000887
+      },
+      "60": {
+        "before": 0.00041,
+        "after": 0.00041
+      },
+      "90": {
+        "before": 5.9e-05,
+        "after": 5.9e-05
+      },
+      "120": {
+        "before": 5.7e-05,
+        "after": 5.7e-05
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Stahlregen + Flexi - gimme color (Bubble Spinner Mix).milk",
+    "cohort": "all-importable",
+    "translationChanged": true,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0.002125,
+        "after": 0.002055
+      },
+      "60": {
+        "before": 0.010844,
+        "after": 0.010637
+      },
+      "90": {
+        "before": 0.053453,
+        "after": 0.053257
+      },
+      "120": {
+        "before": 0.02223,
+        "after": 0.022172
+      }
+    }
+  }
+]

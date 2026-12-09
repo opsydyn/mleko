@@ -65,6 +65,10 @@ _Faceless Frog_, _gold plated maelstrom of chaos_ and _fiShbRaiN + Flexi - stitc
 
 _Pineal Massage_'s stored image still differs from frame 3 at 10 pixels, each by one level in green. Green samples the image at the Julia coordinate, which matches projectM at every pixel. Its readout differed at 46 pixels before this change, 21 of them sampling outside the texture, where the clamp applies. Rounding or fusing either part of the Julia step only raised that count. The difference lies in the filtered sample itself.
 
+## Next difference
+
+_Flexi - working with infinity_, the passing original with the next most remaining error, was traced next. It samples the blur around a Julia step offset by a constant, and projectM rounds the step's product lane before the offset while folding the offset into its plain lane's literal. Widmo now does the same, and the original's stored image matches projectM at all 120 frames. [The Julia step's lanes before an offset](../julia-lanes/RESULTS.md)
+
 ## Reproduce the comparison
 
 ```sh

@@ -2253,6 +2253,34 @@ it("regroups a constant less two sampled terms as projectM does", () => {
     expect(lower(kept)).not.toContain("roundedScalar");
 });
 
+it("treats a vector of literals as a literal in a sum, as projectM's compiler does", () => {
+  // Flexi - working with infinity's warp takes a Julia step, `float2(u*u - v*v, 2*u*v) + c` with
+  // `float2 c = float2(0.4,0.74)`, copies it to `uv_d`, and samples the blur at `uv_d +
+  // float2(0,1)*d`. Readouts at frame 10 fit projectM's round(fma(2u, v, c)) + d at all 27,824
+  // pixels compared; Metal had folded c + d into the fused step.
+  const lower = (statements: string) =>
+    translateShader("shader_body {" + statements + "ret=GetPixel(uv);}", "warp").body;
+  const julia = "float2 j=(uv_orig-0.5)*1.75;j=float2(j.x*j.x-j.y*j.y,2*j.x*j.y)+";
+  const sample = "float2 d=texsize.zw*8;float2 k=j;float3 b=GetBlur1(k+float2(0,1)*d);";
+  for (const c of ["c;", "float2(0.4,0.74);"]) {
+    const body = lower("float2 c=float2(0.4,0.74);" + julia + c + sample);
+    // Only the product lane is rounded; projectM folds d.x into the plain lane's c.x.
+    expect(body).toContain("sampleBlur1 ( vec2f((m_k).x,roundedScalar((m_k).y)) + ");
+    // A term that varies is added to the whole rounded sum, as before.
+    expect(lower("float2 c=float2(0.4,0.74);" + julia + c + "float2 k=j+uv;")).toContain(
+      "roundedUvOffset(m_j) + m_uv",
+    );
+  }
+  // A vector with a term that is not a literal keeps the sum as written.
+  expect(lower("float2 c=float2(0.4,uv.x);" + julia + "c;" + sample)).toContain(
+    "sampleBlur1 ( m_k + ",
+  );
+  // Without a product lane, a constant term is folded into the literal.
+  expect(lower("float2 j=float2(uv.x-uv.y,uv.y)+float2(0.4,0.74);" + sample)).toContain(
+    "sampleBlur1 ( m_k + ",
+  );
+});
+
 it("rounds a sum that ends with a literal before a term without one is added to it", () => {
   const lower = (statements: string) =>
     translateShader("shader_body {" + statements + "ret=GetPixel(uv);}", "warp").body;

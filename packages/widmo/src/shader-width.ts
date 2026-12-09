@@ -14,6 +14,14 @@ interface Value {
   readonly literal?: boolean | undefined;
   /** The last operation added or subtracted a numeric literal, e.g. `uv - 0.5`. */
   readonly literalSum?: boolean | undefined;
+  /** A vector constructor of numeric literals, e.g. `float2(0.4,0.74)`, or a local holding one. */
+  readonly literalVector?: boolean | undefined;
+  /** For a vector constructor of scalars, which lanes are varying products, e.g. `2*u*v`. */
+  readonly productLanes?: readonly boolean[] | undefined;
+  /** For such a constructor plus a literal, or a local holding one, the product lanes. */
+  readonly literalSumLanes?: readonly boolean[] | undefined;
+  /** Constant over a frame: literals, uniforms and locals holding only those. */
+  readonly frameConstant?: boolean | undefined;
   /** A varying product followed by a literal, e.g. `a * 0.1 + 0.03`, held apart for a compound sum. */
   readonly productLiteral?: { readonly product: string; readonly rest: string } | undefined;
   /** A numeric literal plus a varying product without a literal factor, which mult0 would keep
@@ -90,6 +98,10 @@ function heldProduct(value: Value, code: string, width: number): string {
 
 // Every shader variable and uniform reaches the parser with the m_ prefix, so a value without one
 // that reads no texture is a constant.
+function constant(value: Value): boolean {
+  return Boolean(value.literal || value.literalVector || value.uniform || value.frameConstant);
+}
+
 export function varies(value: Pick<Value, "code" | "sampled">): boolean {
   return Boolean(value.sampled) || /\bm_/.test(value.code);
 }
@@ -131,6 +143,9 @@ export function resolveExpression(
   uniforms: ReadonlySet<string> = new Set(),
   literalProducts: ReadonlyMap<string, LiteralProduct> = new Map(),
   constantSums: ReadonlySet<string> = new Set(),
+  literalVectors: ReadonlySet<string> = new Set(),
+  literalSumLanes: ReadonlyMap<string, readonly boolean[]> = new Map(),
+  frameConstants: ReadonlySet<string> = new Set(),
 ): Value {
   let index = 0;
   let enclosingCall = "";
@@ -257,6 +272,14 @@ export function resolveExpression(
     return {
       code: name + " ( " + values.join(" , ") + " )",
       width,
+      literalVector:
+        /^vec[234]f$/.test(name) && args.every((a) => a.literal || a.literalVector)
+          ? true
+          : undefined,
+      productLanes:
+        /^vec[234]f$/.test(name) && args.length > 1 && args.every((a) => a.width === 1)
+          ? args.map((a) => a.operation === "*" && !a.integer && varies(a))
+          : undefined,
       // A vector built from a stored product holds that product's lanes, which mult0 keeps rounded.
       storedProduct:
         /^vec[234]f$/.test(name) && args.some((a) => a.storedProduct && a.width === 1)
@@ -323,6 +346,9 @@ export function resolveExpression(
         matrix: matrices.has(name),
         integer,
         literalSum: literalSums.has(name),
+        literalVector: literalVectors.has(name) || undefined,
+        literalSumLanes: literalSumLanes.get(name),
+        frameConstant: frameConstants.has(name) || undefined,
         literalProduct: literalProducts.get(name),
         storedProduct: products.has(name),
         storedConstantSum: constantSums.has(name),
@@ -461,11 +487,34 @@ export function resolveExpression(
         (op === "+" || op === "-") &&
         left.literalSum &&
         !right.literal &&
+        !right.literalVector &&
         !right.literalSum &&
         !integer &&
         !comparison
-      )
-        a = observed(a, Math.min(left.width, width));
+      ) {
+        // projectM fuses a product lane with its literal and rounds it before a term constant over
+        // the frame is added, but folds that term into a plain lane's literal. In Flexi - working
+        // with infinity, `float2(u*u - v*v, 2*u*v) + c` plus `float2(0,1)*d` is round(fma(2u, v,
+        // c.y)) + d.y, and plus `float2(1,0)*d` is (u*u - v*v) + (c.x + d.x).
+        const lanes = left.literalSumLanes;
+        const w = Math.min(left.width, width);
+        if (lanes && constant(right)) {
+          if (lanes.slice(0, w).some(Boolean))
+            a =
+              "vec" +
+              w +
+              "f(" +
+              lanes
+                .slice(0, w)
+                .map((product, i) =>
+                  product
+                    ? "roundedScalar((" + a + ")." + "xyzw"[i] + ")"
+                    : "(" + a + ")." + "xyzw"[i],
+                )
+                .join(",") +
+              ")";
+        } else a = observed(a, w);
+      }
       // projectM rounds a cosine before a literal scales it. Metal can otherwise fold the
       // literal into the cosine's evaluation, as in `.3 * cos(uv * 2 + 1.7)`.
       if (op === "*" && left.cosine && right.literal) a = observed(a, Math.min(left.width, width));
@@ -696,7 +745,11 @@ export function resolveExpression(
       } else if (op === "+" && left.width > 1 && right.width === 1 && right.operation === "*") {
         left = { code, width, operation: op, vectorScalarSum: [truncate(left, 1), b], sampled };
       } else {
-        const literalSum = (op === "+" || op === "-") && !integer && Boolean(right.literal);
+        // projectM's compiler treats a vector of literals as a literal, as in Flexi - working with
+        // infinity's `float2(u*u - v*v, 2*u*v) + c` with `float2 c = float2(0.4,0.74)`.
+        const literalSum =
+          (op === "+" || op === "-") && !integer && Boolean(right.literal || right.literalVector);
+        const frameConstant = !sampled && !integer && constant(left) && constant(right);
         const productLiteral =
           literalSum &&
           left.operation === "*" &&
@@ -714,6 +767,9 @@ export function resolveExpression(
           sampled,
           difference,
           literalSum,
+          literalSumLanes:
+            literalSum && left.productLanes && left.width === width ? left.productLanes : undefined,
+          frameConstant: frameConstant || undefined,
           literalTerm:
             (op === "+" || op === "-") && !integer && Boolean(left.literal || right.literal),
           productLiteral,

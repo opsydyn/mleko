@@ -314,6 +314,9 @@ function compileShader(source: string, stage: "warp" | "comp") {
   const constants = new Set<string>();
   // Top-level locals whose last assignment ended by adding or subtracting a numeric literal.
   const literalSums = new Set<string>();
+  const literalVectors = new Set<string>();
+  const literalSumLanes = new Map<string, readonly boolean[]>();
+  const frameConstants = new Set<string>();
   const constantSums = new Set<string>();
   // Top-level locals whose last assignment was a varying product, which projectM rounds.
   const products = new Set<string>();
@@ -351,6 +354,9 @@ function compileShader(source: string, stage: "warp" | "comp") {
         integers.delete(name);
         constants.delete(name);
         literalSums.delete(name);
+        literalVectors.delete(name);
+        literalSumLanes.delete(name);
+        frameConstants.delete(name);
         constantSums.delete(name);
         products.delete(name);
         sampledLanes.delete(name);
@@ -423,6 +429,9 @@ function compileShader(source: string, stage: "warp" | "comp") {
       const [, t, name, rest] = decl;
       target = name!;
       literalSums.delete(name!);
+      literalVectors.delete(name!);
+      literalSumLanes.delete(name!);
+      frameConstants.delete(name!);
       constantSums.delete(name!);
       products.delete(name!);
       sampledLanes.delete(name!);
@@ -510,6 +519,9 @@ function compileShader(source: string, stage: "warp" | "comp") {
     if (Boolean(value.matrix) !== matrix || (matrix && op[1] !== "="))
       throw new Error("Incompatible matrix assignment");
     const heldLiteralSum = literalSums.delete(target);
+    literalVectors.delete(target);
+    literalSumLanes.delete(target);
+    frameConstants.delete(target);
     constantSums.delete(target);
     const compoundSum = op[1] === "+=" || op[1] === "-=";
     const heldAccumulation = accumulated.delete(target);
@@ -545,6 +557,20 @@ function compileShader(source: string, stage: "warp" | "comp") {
       products.add(target);
     if (op[1] === "=" && !mask && value.literalSum && !integer && !matrix && !scopes.length)
       literalSums.add(target);
+    if (op[1] === "=" && !mask && value.literalVector && !integer && !matrix && !scopes.length)
+      literalVectors.add(target);
+    if (op[1] === "=" && !mask && value.literalSum && value.literalSumLanes && !scopes.length)
+      literalSumLanes.set(target, value.literalSumLanes);
+    if (
+      op[1] === "=" &&
+      !mask &&
+      !value.sampled &&
+      (value.literal || value.literalVector || value.uniform || value.frameConstant) &&
+      !integer &&
+      !matrix &&
+      !scopes.length
+    )
+      frameConstants.add(target);
     if (
       op[1] === "=" &&
       !mask &&
@@ -889,6 +915,9 @@ function compileShader(source: string, stage: "warp" | "comp") {
       uniforms,
       scopes.length ? new Map() : literalProducts,
       scopes.length ? new Set() : constantSums,
+      scopes.length ? new Set() : literalVectors,
+      scopes.length ? new Map() : literalSumLanes,
+      scopes.length ? new Set() : frameConstants,
     );
   }
   if (scopes.length) throw new Error("Unclosed shader scope");

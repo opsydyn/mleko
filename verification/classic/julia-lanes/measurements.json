@@ -1,0 +1,168 @@
+{
+  "reference": "projectM 4.1.3, Apple M4 Pro, 640x400",
+  "original": {
+    "name": "Flexi - working with infinity",
+    "asBefore": {
+      "firstDifferingFrame": 7,
+      "frame90": {
+        "pixelsDiffering": 122518,
+        "over3": 4121,
+        "meanRgbError": 0.361
+      }
+    },
+    "composite": "Frame 7 differs at one pixel, (348,187), red 26 in projectM and 25 in Widmo, while the stored image matches; the composite does not feed back."
+  },
+  "storedImage": {
+    "method": "A copy whose composite is ret = tex2D(sampler_main, uv - 0.5*texsize.zw).xyz, showing the stored image at its texel centres.",
+    "asBefore": {
+      "firstDifferingFrame": 10,
+      "frame10": {
+        "pixelsDiffering": 1,
+        "pixel": "4,241 green 147 in projectM, 148 in Widmo"
+      },
+      "frame30PixelsDiffering": 3392
+    },
+    "asNow": {
+      "framesTo120PixelsDiffering": 0
+    }
+  },
+  "warpReadouts": {
+    "method": "Copies of that copy end the warp with ret = lerp(ret, floor(frac((v)*float3(q12,q13,q14))*256)/255, q20), q20 = above(frame,8.5), at scales 1 and 256 for 32 fractional bits. Counts are pixels at frame 10, away from the outermost row and column, whose value differs between projectM and Widmo.",
+    "frame10AsBefore": {
+      "ret.y": 2,
+      "uv_y.x": 0,
+      "uv_y.y": 16,
+      "my_uv2.x": 0,
+      "my_uv2.y": 0,
+      "dx.y": 0,
+      "dy.y": 16,
+      "uv_orig.x": 0,
+      "uv_orig.y": 0,
+      "d.y*16": 0,
+      "GetBlur1(uv_d+float2(0,1)*d).y": 9,
+      "GetBlur1(uv_d-float2(0,1)*d).y": 10,
+      "(uv_d+float2(0,1)*d).y": 65543,
+      "(uv_d-float2(0,1)*d).y": 70321
+    },
+    "frame10AsNow": {
+      "ret.y": 0,
+      "dx.y": 0,
+      "dy.y": 0
+    }
+  },
+  "coordinateFit": {
+    "description": "With u and v from the readouts of uv_orig, x = round(round(u - 0.5)*1.75) and y likewise, each float32 form was compared with the readouts at 27,984 sampled pixels, 27,824 of them away from the border.",
+    "my_uv2.y": {
+      "fma(2x, y, 0.74)": {
+        "projectM": 27824,
+        "widmoBefore": 27824
+      },
+      "round(round(2x)*y) + 0.74": {
+        "projectM": 22150,
+        "widmoBefore": 22150
+      }
+    },
+    "my_uv2.x": {
+      "round(x*x) - round(y*y) + 0.4": {
+        "projectM": 27814,
+        "widmoBefore": 27814
+      }
+    },
+    "(uv_d + float2(0,1)*d).y": {
+      "round(fma(2x, y, 0.74)) + d.y": {
+        "projectM": 27824,
+        "widmoBefore": 20602
+      },
+      "fma(2x, y, 0.74 + d.y)": {
+        "projectM": 20602,
+        "widmoBefore": 27824
+      }
+    },
+    "(uv_d - float2(0,1)*d).y": {
+      "round(fma(2x, y, 0.74)) - d.y": {
+        "projectM": 27824,
+        "widmoBefore": 20084
+      },
+      "fma(2x, y, 0.74 - d.y)": {
+        "projectM": 20084,
+        "widmoBefore": 27824
+      }
+    },
+    "(uv_d + float2(1,0)*d).x": {
+      "t + round(0.4 + d.x)": {
+        "projectM": 27814,
+        "widmoWithBothLanesRounded": 15080
+      },
+      "round(t + 0.4) + d.x": {
+        "projectM": 15080,
+        "widmoWithBothLanesRounded": 27814
+      }
+    },
+    "(uv_d - float2(1,0)*d).x": {
+      "t + round(0.4 - d.x)": {
+        "projectM": 27814,
+        "widmoWithBothLanesRounded": 14586
+      },
+      "round(t + 0.4) - d.x": {
+        "projectM": 14586,
+        "widmoWithBothLanesRounded": 27814
+      }
+    }
+  },
+  "bothLanesRounded": {
+    "description": "An intermediate change that rounded the whole Julia step before the offset.",
+    "frame10": {
+      "dy.y": 0,
+      "dx.y": 50
+    },
+    "storedImage": {
+      "firstDifferingFrame": 9,
+      "frame30PixelsDiffering": 28398
+    },
+    "original": {
+      "frame90MeanRgbError": 0.38
+    }
+  },
+  "beforeAfter": {
+    "Flexi - working with infinity": {
+      "frame": [
+        30,
+        60,
+        90,
+        120
+      ],
+      "pixelsDiffering": {
+        "before": [
+          2226,
+          118287,
+          122518,
+          113465
+        ],
+        "after": [
+          29,
+          50,
+          59,
+          56
+        ]
+      },
+      "meanRgbError": {
+        "before": [
+          0.004,
+          0.306,
+          0.361,
+          0.332
+        ],
+        "after": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "framesTo120PixelsDiffering": [
+        9766105,
+        4898
+      ]
+    }
+  }
+}
