@@ -767,6 +767,7 @@ const manifest = process.env.WIDMO_MILK_CORPUS;
     ["accumulated-neighbour-sum", "liquid-accumulated-sum/fixture"],
     ["literal-product-third-lane", "roulette-literal-lanes/fixture"],
     ["thin-custom-line-rows", "roulette-beat-wave-rows/fixture"],
+    ["nan-wave-alpha", "daydreamer-nan-registers/fixture"],
     ["main-samplers", "component-writes"],
     ["noise-lq", "noise-lq"],
     ["noise-hq", "noise-hq"],
@@ -936,7 +937,8 @@ const manifest = process.env.WIDMO_MILK_CORPUS;
             item.name === "additive-shape-fan" ||
             item.name === "accumulated-neighbour-sum" ||
             item.name === "literal-product-third-lane" ||
-            item.name === "thin-custom-line-rows"
+            item.name === "thin-custom-line-rows" ||
+            item.name === "nan-wave-alpha"
           ) {
             // Dots on cell boundaries, filter weights at texel boundaries and last-bit warp
             // coordinates and per-pixel inputs pass the tolerances.

@@ -44,7 +44,7 @@ const binary = {
   below: (a: number, b: number) => Number(a < b),
   equal: (a: number, b: number) => Number(Math.abs(a - b) < 1e-300),
 };
-export function compileEquations(source: string, random = eelRandom().next, preserveNaN = false) {
+export function compileEquations(source: string, random = eelRandom().next) {
   const statements = source
     .replace(/\/\/[^\n]*/g, "")
     .split(";")
@@ -106,7 +106,7 @@ export function compileEquations(source: string, random = eelRandom().next, pres
       take(")");
       if (!Object.hasOwn(binary, token)) throw new Error("Unsupported equation function " + token);
       // The pinned native evaluator reports unordered operands as below in either order.
-      if (preserveNaN && token === "below") return (s) => Number(!(a(s) >= b(s)));
+      if (token === "below") return (s) => Number(!(a(s) >= b(s)));
       const f = binary[token as keyof typeof binary];
       return (s) => f(a(s), b(s));
     }
@@ -160,8 +160,8 @@ export function compileEquations(source: string, random = eelRandom().next, pres
     const name = match[1]!;
     return (s: Registers) => {
       const n = read(s);
-      // Native per-pixel registers can carry a domain error into a later warp assignment.
-      s[name] = preserveNaN || !Number.isNaN(n) ? n : 0;
+      // projectM's evaluator stores a domain error and later statements read it.
+      s[name] = n;
     };
   });
   return Object.assign(

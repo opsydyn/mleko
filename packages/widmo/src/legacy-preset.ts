@@ -95,7 +95,7 @@ export function legacyPreset(source: string) {
       try {
         const code = text(key);
         const clean = code.replace(/\/\/[^\n]*/g, "");
-        const compiled = compileEquations(code, random.next, key === "per_pixel");
+        const compiled = compileEquations(code, random.next);
         remainingOperations -= compiled.operations * repetitions;
         if (remainingOperations < 0)
           throw new Error("Preset exceeds the per-frame equation budget");

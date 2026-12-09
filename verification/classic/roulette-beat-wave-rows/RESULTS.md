@@ -79,6 +79,10 @@ The one rise was _yin - 300 - Daydreamer_ at frame 120, from 1.73329 to 1.73335,
 
 Five originals still diverge: two first fail at frame 60 and three at frame 90. They are _ORB - Inferno_, _ORB - Quicksand_, _martin - gentle happiness_, _martin - mucus cervix_ and _yin - 300 - Daydreamer_. Roulette still differs by one to three levels at a few thousand pixels per checkpoint, which includes the single blue ties the previous round left.
 
+## Next difference
+
+_yin - 300 - Daydreamer_, which no round had traced, was traced next: Widmo replaced a NaN with zero outside per-pixel equations, and projectM keeps it. [A NaN kept in every equation block](../daydreamer-nan-registers/RESULTS.md)
+
 ## Reproduce the comparison
 
 ```sh

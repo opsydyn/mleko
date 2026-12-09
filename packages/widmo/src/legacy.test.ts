@@ -1333,6 +1333,24 @@ it("passes native filtered stereo spectrum values to custom wave equations", () 
   }
 });
 
+it("carries a NaN through every equation block, as projectM's evaluator does", () => {
+  // projectm-eval stores a domain error in its register and reads it in later statements.
+  const state = { zero: 0 };
+  compileEquations("x=sqrt(-1);lt=below(x,0);gt=below(0,x);y=x*zero;")(state);
+  expect(state).toMatchObject({ x: NaN, lt: 1, gt: 1, y: NaN });
+  // yin - 300 - Daydreamer's wave 3 takes its alpha from the square root of a negative number
+  // where a sample is below q3. projectM's colour modulo keeps the NaN and the GPU lights those
+  // points, which a zeroed alpha hid; drawn alone, the wave matched projectM only with the NaN.
+  const scene = programmableMilk(
+    "[preset00]\nfWaveAlpha=0\nwavecode_0_enabled=1\nwavecode_0_samples=8\nwave_0_per_point1=a=sqrt(sample-.5);",
+  );
+  const storage = new Float32Array(scene.input.storageFloats);
+  scene.input.fill(0, 640, 400, new Float32Array(4), storage);
+  const wave = storage.subarray(borderStart + borderNames.length);
+  expect(wave[6 * 0 + 5]).toBeNaN();
+  expect(wave[6 * 7 + 5]).toBeCloseTo(Math.SQRT1_2, 6);
+});
+
 it("passes native float sample positions to custom wave point equations", () => {
   const scene = programmableMilk(
     "[preset00]\nfWaveAlpha=0\nwavecode_0_enabled=1\nwavecode_0_samples=8\nwave_0_per_point1=x=above(sample,0.42857144);",
@@ -1494,12 +1512,10 @@ it.each([
   },
 );
 
-it("uses native unordered below and above results in per-pixel clamps", () => {
+it("uses native unordered below and above results in equation clamps", () => {
   const state = {};
   compileEquations(
     "t=pow(-1,0.5);left=below(t,1);right=below(1,t);both=below(t,t);same=below(1,1);high=above(t,1);rev=above(1,t);clamp=if(below(t,0.01),0.01,t);",
-    undefined,
-    true,
   )(state);
   expect(state).toMatchObject({
     left: 1,
