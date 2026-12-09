@@ -1,0 +1,61 @@
+{
+  "fixture": "verification/fixtures/stored-product-factor.milk",
+  "reference": "projectM 4.1.3, Apple M4 Pro, 640x400",
+  "frames": 120,
+  "description": "martin - mucus cervix's warp with its final ret replaced every frame by bits 2^-17 to 2^-24 of the displaced uv.x and uv.y and bits 2^-9 to 2^-16 of uv.x, with a composite that shows the history. The displacement is uv -= float2(h1,h2)*texsize.zw*(8+6*q11), where h1 and h2 are stored products. Counts are pixels whose RGB bytes differ from projectM's.",
+  "asNow": {
+    "framesDiffering": 0,
+    "pixelsDiffering": 0,
+    "overThreeLevels": 0,
+    "firstDifferingFrame": null,
+    "checkpoints": {
+      "1": 0,
+      "30": 0,
+      "60": 0,
+      "90": 0,
+      "120": 0
+    }
+  },
+  "asBefore": {
+    "framesDiffering": 120,
+    "pixelsDiffering": 352985,
+    "overThreeLevels": 288769,
+    "firstDifferingFrame": 1,
+    "checkpoints": {
+      "1": 1445,
+      "30": 3182,
+      "60": 3405,
+      "90": 2575,
+      "120": 1846
+    }
+  },
+  "historyCopy": {
+    "description": "martin - mucus cervix with a composite that shows the history.",
+    "before": {
+      "framesDiffering": 113,
+      "pixelsDiffering": 14012246,
+      "overThreeLevels": 70,
+      "firstDifferingFrame": 8,
+      "checkpoints": {
+        "1": 0,
+        "30": 17981,
+        "60": 159569,
+        "90": 172780,
+        "120": 175922
+      }
+    },
+    "after": {
+      "framesDiffering": 105,
+      "pixelsDiffering": 3114212,
+      "overThreeLevels": 0,
+      "firstDifferingFrame": 16,
+      "checkpoints": {
+        "1": 0,
+        "30": 62,
+        "60": 403,
+        "90": 3563,
+        "120": 162290
+      }
+    }
+  }
+}

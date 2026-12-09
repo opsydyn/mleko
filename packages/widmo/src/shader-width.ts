@@ -248,6 +248,11 @@ export function resolveExpression(
     return {
       code: name + " ( " + values.join(" , ") + " )",
       width,
+      // A vector built from a stored product holds that product's lanes, which mult0 keeps rounded.
+      storedProduct:
+        /^vec[234]f$/.test(name) && args.some((a) => a.storedProduct && a.width === 1)
+          ? true
+          : undefined,
       sampled,
       cosine: name === "cos",
     };
@@ -541,9 +546,12 @@ export function resolveExpression(
       // again. Metal could otherwise multiply the two constant factors first.
       if (op === "*" && !integer) {
         const constant = (v: Value) => Boolean(v.literal || v.uniform);
-        if (left.operation === "*" && !left.integer && varies(left) && constant(right))
+        // A stored product, alone or in a vector constructor, is held the same way, as in
+        // martin - mucus cervix's `float2(h1,h2)*texsize.zw`.
+        const product = (v: Value) => v.operation === "*" || v.storedProduct === true;
+        if (product(left) && !left.integer && varies(left) && constant(right))
           a = roundedTerm(a, Math.min(left.width, width));
-        if (right.operation === "*" && !right.integer && varies(right) && constant(left))
+        if (product(right) && !right.integer && varies(right) && constant(left))
           b = roundedTerm(b, Math.min(right.width, width));
       }
       // In a texture coordinate, Metal folds a product divided by a literal into a following sum,

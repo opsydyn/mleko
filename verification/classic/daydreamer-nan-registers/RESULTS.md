@@ -67,6 +67,10 @@ A fresh scan confirmed the SHA-256 values of all 552 originals. All 541 importab
 
 Four originals still diverge: one first fails at frame 60 and three at frame 90. They are _ORB - Inferno_, _ORB - Quicksand_, _martin - gentle happiness_ and _martin - mucus cervix_, and earlier rounds have traced each of them.
 
+## Next difference
+
+_martin - mucus cervix_ was retraced next: a product stored in a local is now held before a constant scales it, and it passes at frames 30 to 90. [A stored product held before a constant scales it](../mucus-stored-factor/RESULTS.md)
+
 ## Reproduce the comparison
 
 ```sh

@@ -1946,6 +1946,24 @@ it("rounds a varying product before a q or an expression of uniforms scales it a
     );
 });
 
+it("rounds a stored product before a constant scales it, alone or in a vector constructor", () => {
+  // mult0 keeps `h1 = cos(…)*sin(…)` rounded before `float2(h1,h2)*texsize.zw` scales it, as
+  // measured in martin - mucus cervix at frame 7. Metal regrouped the stored product with the
+  // uniform and left uv.x one unit in the last place away at 1,290 pixels.
+  const lower = (body: string) => translateShader("shader_body {" + body + "}", "warp").body;
+  const stored = "float h1=cos(uv.y*q1)*sin(-uv.y);float h2=sin(uv.x)*cos(uv.y*q2);";
+  expect(lower(stored + "uv-=float2(h1,h2)*texsize.zw*(8+6*q11);ret=GetPixel(uv);")).toContain(
+    "roundedTerm2(roundedTerm2(vec2f ( m_h1 , m_h2 )) * m_texsize . zw) * ( 8 + 6 * m_q11 )",
+  );
+  expect(lower(stored + "ret.x=h1*q1;")).toContain("roundedTerm1(m_h1) * m_q1");
+  // Locals that hold no product, and stored products scaled by a varying value, are left alone.
+  expect(lower("float h=sin(uv.y);ret.x=h*q1;")).not.toContain("roundedTerm");
+  expect(lower("float a=sin(uv.y);float b=cos(uv.x);ret.xy=float2(a,b)*texsize.zw;")).not.toContain(
+    "roundedTerm",
+  );
+  expect(lower(stored + "ret.x=h1*uv.x;")).not.toContain("roundedTerm1(m_h1)");
+});
+
 it("rounds a varying product before a constant scales it again, as projectM's mult0 does", () => {
   // mult0 keeps each product rounded in order. Metal would otherwise multiply the uniform and the
   // literal first, as in Flexi - infused with the spiral's `float2(dy.z,-dx.z)*texsize.zw*60`.
