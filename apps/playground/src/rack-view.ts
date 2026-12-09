@@ -1,9 +1,10 @@
-import { Schema, Match, Option, Boolean as Bool } from "effect";
+import { Array as Arr, Schema, Match, Option, Boolean as Bool } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { Style, When } from "@pleat/core";
 import { css } from "@pleat/ui";
 import {
+  addModule,
   Arrangement,
   Bezel,
   Cables,
@@ -13,6 +14,8 @@ import {
   Lamp,
   Legend,
   ListAction,
+  ModuleList,
+  ModuleListEvent,
   Meter,
   moveModule,
   Normal,
@@ -26,6 +29,7 @@ import {
   Port,
   PushButton,
   Rack,
+  removeModule,
   rackUnit,
   Selector,
   signalColours,
@@ -46,7 +50,6 @@ import {
 import {
   milks,
   rackGraph,
-  rackNormals,
   rackPorts,
   rackStep,
   screens,
@@ -54,7 +57,17 @@ import {
   type Screen,
 } from "./rack-graph";
 import { beatRates, beatShapes } from "./rack-beat";
-import { freshRack, milkId, rackRoom, specs, type Jack } from "./rack-shelf";
+import {
+  freshRack,
+  milkId,
+  normalsIn,
+  portsIn,
+  socketsIn,
+  rackRoom,
+  rackShelf,
+  specs,
+  type Jack,
+} from "./rack-shelf";
 import { blends } from "@widmo/webgpu";
 
 // The Rack view: three screens over a rack of modules, a Track, three Milks, a Mix and the
@@ -103,6 +116,8 @@ export const RackMessage = UiSchema.TaggedEnum({
   Plugged: { port: Schema.String, move: Schema.Literals(["Pressed", "Cancelled", "Unpatched"]) },
   Dropped: {},
   Moved: { id: Schema.String, row: Schema.Number, index: Schema.Number },
+  ModuleAdded: { id: Schema.String },
+  ModuleRemoved: { id: Schema.String },
   Unpatched: { from: Schema.String, to: Schema.String },
   Mixed: { value: Schema.Number },
   Blended: { value: Schema.String },
@@ -229,7 +244,13 @@ const holdOf = (model: RackModel) =>
   });
 
 const patchedBy = (model: RackModel, move: PatchMove): RackModel => {
-  const outcome = rackStep(holdOf(model), move, model.cables);
+  const outcome = rackStep(
+    holdOf(model),
+    move,
+    model.cables,
+    normalsIn(model.rows),
+    socketsIn(model.rows),
+  );
   const gone = outcome.events.filter((event) => event._tag === "Unpatched");
   const made = outcome.events.filter((event) => event._tag === "Patched");
   return {
@@ -284,6 +305,8 @@ export const rackUpdate = (model: RackModel, message: Message): Update => {
         }),
         Refused: () => only(model),
       }),
+    ModuleAdded: ({ id }) => added(model, id),
+    ModuleRemoved: ({ id }) => removed(model, id),
     // The session puts back its own half: the pictures, the knobs and the presets.
     ResetRack: () => ({
       model: {
@@ -328,6 +351,69 @@ export const rackUpdate = (model: RackModel, message: Message): Update => {
     PresetChosen: ({ milk, files }) => dropped(model, milkId(milk), files),
   });
 };
+
+// A module taken out takes its cables with it, and any held from it; its defaults give
+// nothing. One put back comes in unpatched, wherever there is room, or says why not.
+const arranged = (
+  model: RackModel,
+  made: Arrangement,
+  said: (rows: RackModel["rows"]) => string,
+): Update =>
+  Arrangement.$match(made, {
+    Refused: ({ reason }): Update => ({ model: { ...model, said: reason }, events: [] }),
+    Moved: ({ rows }): Update => {
+      const there = portsIn(rows);
+      const cables = model.cables.filter((cable) => there(cable.from) && there(cable.to));
+      const holding = Option.getOrNull(Option.filter(Option.fromNullOr(model.holding), there));
+      const next = { ...model, rows, cables, holding, layout: model.layout + 1, said: said(rows) };
+      const patch = Arr.filter(
+        [RackEvent.Patch({ cables })],
+        () => !sameCables(cables, model.cables),
+      );
+      return { model: next, events: [RackEvent.Arranged({ rows }), ...patch] };
+    },
+  });
+const nameOf = (id: string) => rackShelf.find((spec) => spec.id === id)?.label ?? id;
+const cableCount = (count: number) =>
+  Bool.match(count === 0, {
+    onTrue: () => "",
+    onFalse: () =>
+      `, and its ${count} ${Bool.match(count === 1, { onTrue: () => "cable", onFalse: () => "cables" })}`,
+  });
+// The modules the rack cannot do without: the Track, the Mix and the Outputs stay in.
+const stays = (id: string) => rackShelf.some((spec) => spec.id === id && spec.fixed === true);
+const removed = (model: RackModel, id: string): Update =>
+  Bool.match(stays(id), {
+    onTrue: (): Update => ({
+      model: { ...model, said: `${nameOf(id)} stays in the rack.` },
+      events: [],
+    }),
+    onFalse: () => removedFree(model, id),
+  });
+const removedFree = (model: RackModel, id: string): Update => {
+  const ports = rackShelf.find((spec) => spec.id === id)?.ports ?? [];
+  const lost = model.cables.filter(
+    (cable) => ports.includes(cable.from) || ports.includes(cable.to),
+  );
+  return arranged(
+    model,
+    removeModule(model.rows, id),
+    () => `Removed ${nameOf(id)}${cableCount(lost.length)}.`,
+  );
+};
+const added = (model: RackModel, id: string): Update =>
+  Option.match(
+    Arr.findFirst(rackShelf, (spec) => spec.id === id),
+    {
+      onNone: () => ({ model, events: [] }),
+      onSome: (spec) =>
+        arranged(
+          model,
+          addModule(model.rows, rackRoom, { id: spec.id, label: spec.label, width: spec.width }),
+          () => `Added ${spec.label}.`,
+        ),
+    },
+  );
 
 // The Beat's rate and shape go to the session together, as the program takes them.
 const beaten = (model: RackModel): Update => ({
@@ -541,8 +627,9 @@ const placeIn = (rows: RackModel["rows"], id: string): RackPlace => {
   return { row: at, index: rows[at]?.findIndex((module) => module.id === id) ?? 0 };
 };
 
-const normalInto = (port: string, cables: RackModel["cables"]) =>
-  normalsInForce(rackNormals, cables).find((normal) => normal.to === port);
+// The default a socket takes, if its source is in the rack and no cable is in it.
+const normalInto = (port: string, model: RackModel) =>
+  normalsInForce(normalsIn(model.rows), model.cables).find((normal) => normal.to === port);
 
 // Printed above a socket taking its default: a short line pointing in from the module the
 // default comes from, and that module's code. It turns as the modules are moved.
@@ -591,7 +678,7 @@ const heldProps = (model: RackModel) =>
 const jackOf = (h: View, model: RackModel, props: RackProps, jack: Jack) => {
   const port = portNamed(jack.port)!;
   const kind = port.kind ?? "Audio";
-  const normal = normalInto(jack.port, model.cables);
+  const normal = normalInto(jack.port, model);
   const plugs = model.cables
     .filter((cable) => cable.from === jack.port || cable.to === jack.port)
     .map(() => signalColours[kind]);
@@ -936,7 +1023,7 @@ export const RackView = Html.component({
     return $.set(next.model).emit(...next.events);
   },
   view: (h, model) => {
-    const graph = rackGraph(model.cables);
+    const graph = rackGraph(model.cables, normalsIn(model.rows));
     const shown = (screen: Screen) => graph.screens[screen]._tag !== "Nothing";
     return h.div.pipe(css(page)).children(
       h.div
@@ -997,9 +1084,27 @@ export const RackView = Html.component({
                   label: port.label,
                   kind: port.kind ?? "Audio",
                 })),
-                normals: rackNormals,
+                normals: normalsIn(model.rows),
               },
               onEmit: ({ from, to }) => RackMessage.Unpatched({ from, to }),
+            }),
+            h.h2.pipe(css(heading)).children("Modules"),
+            ModuleList(h, {
+              key: "modules",
+              props: {
+                modules: rackShelf.map(({ id, label, width, fixed }) => ({
+                  id,
+                  label,
+                  width,
+                  fixed,
+                })),
+                inRack: model.rows.flat().map((module) => module.id),
+              },
+              onEmit: (event) =>
+                ModuleListEvent.match(event, {
+                  Added: ({ id }) => RackMessage.ModuleAdded({ id }),
+                  Removed: ({ id }) => RackMessage.ModuleRemoved({ id }),
+                }),
             }),
             ListAction(h, {
               key: "reset",

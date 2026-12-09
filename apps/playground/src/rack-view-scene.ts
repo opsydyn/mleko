@@ -3,6 +3,7 @@ import { BrowserHost } from "effect/ui/html";
 import { SlotStatus } from "@opsydyn/effect-knobs";
 import { openRackProgram } from "./rack-program";
 import { screens, type Milk, type Screen } from "./rack-graph";
+import { normalsIn } from "./rack-shelf";
 import { emptyRackProps, firstRack, RackEvent, RackView, type RackProps } from "./rack-view";
 
 // A test scene: the Rack view over the Rack program, with no track. Its patch and Mix
@@ -76,11 +77,17 @@ export const showRackView = (status: HTMLOutputElement) =>
         );
         show({ ...props, presets: { ...props.presets, [milk]: outcome } });
       });
+    // What the view last set: its cables, and the modules in it, whose defaults are in force.
+    let cables_ = firstRack.cables,
+      rows_ = firstRack.rows;
     const mounted = yield* BrowserHost.mountEffect(RackView, props, host, {
       onEmit: (event) => {
         asked.push(event._tag);
         RackEvent.match(event, {
-          Patch: ({ cables }) => program.setPatch(cables),
+          Patch: ({ cables }) => {
+            cables_ = cables;
+            program.setPatch(cables, normalsIn(rows_));
+          },
           Mix: ({ value }) => program.setMix(value),
           Blend: ({ mode }) => program.setBlend(mode),
           Depth: ({ value }) => program.setDepth(value),
@@ -89,8 +96,13 @@ export const showRackView = (status: HTMLOutputElement) =>
             const file = files[0];
             if (file) Effect.runFork(loadInto(milk, file));
           },
-          Arranged: () => undefined,
+          Arranged: ({ rows }) => {
+            rows_ = rows;
+            program.setPatch(cables_, normalsIn(rows));
+          },
           Reset: () => {
+            cables_ = firstRack.cables;
+            rows_ = firstRack.rows;
             program.setPatch(firstRack.cables);
             program.setMix(firstRack.mix);
             program.setBlend(firstRack.blend);

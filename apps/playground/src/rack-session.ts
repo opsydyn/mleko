@@ -8,7 +8,7 @@ import {
   Recalled,
   type KeptPreset,
 } from "./rack-keep";
-import { freshRack, type RackShape } from "./rack-shelf";
+import { freshRack, normalsIn, type RackShape } from "./rack-shelf";
 import { BrowserHost } from "effect/ui/html";
 import { maxMilkBytes } from "@widmo/visuals";
 import { openRackProgram, type BeatReading } from "./rack-program";
@@ -199,7 +199,7 @@ export const mountRack = (api: {
       keepSoon();
       const p = program;
       if (!p) return;
-      p.setPatch(rack.cables);
+      p.setPatch(rack.cables, normalsIn(rack.rows));
       p.setMix(rack.mix);
       p.setBlend(rack.blend);
       p.setDepth(rack.depth);
@@ -243,7 +243,7 @@ export const mountRack = (api: {
             RackEvent.match(event, {
               Patch: ({ cables }) => {
                 changed({ cables });
-                program?.setPatch(cables);
+                program?.setPatch(cables, normalsIn(rack.rows));
               },
               Mix: ({ value }) => {
                 changed({ mix: value });
@@ -261,7 +261,11 @@ export const mountRack = (api: {
                 changed({ rate, shape });
                 program?.setBeat({ rate, shape });
               },
-              Arranged: ({ rows }) => changed({ rows }),
+              // A module taken out or put back changes which defaults are in force.
+              Arranged: ({ rows }) => {
+                changed({ rows });
+                program?.setPatch(rack.cables, normalsIn(rows));
+              },
               Reset: () => launch(reset()),
               Transport: ({ action }) => api.transport(action),
               Seek: ({ position }) => api.seek(position),
@@ -312,7 +316,7 @@ export const mountRack = (api: {
         }),
         own,
       ).pipe(Effect.onError(() => Scope.close(own, Exit.void)));
-      p.setPatch(rack.cables);
+      p.setPatch(rack.cables, normalsIn(rack.rows));
       p.setMix(rack.mix);
       p.setBlend(rack.blend);
       p.setDepth(rack.depth);

@@ -93,9 +93,15 @@ interface RackGraph {
 
 const milkAt = (port: string) => Arr.findFirst(milks, (milk) => milkOut(milk) === port);
 
-/** What reaches a graph that has these cables: each input's cable, or its default. */
-export const rackGraph = (cables: ReadonlyArray<PatchCable>): RackGraph => {
-  const wired = [...cables, ...normalsInForce(rackNormals, cables)];
+/**
+ * What reaches a graph that has these cables: each input's cable, or its default. With a
+ * module out of the rack, give only the defaults between modules that are in it.
+ */
+export const rackGraph = (
+  cables: ReadonlyArray<PatchCable>,
+  normals: ReadonlyArray<PatchNormal> = rackNormals,
+): RackGraph => {
+  const wired = [...cables, ...normalsInForce(normals, cables)];
   const source = (input: string) =>
     Arr.findFirst(wired, (cable) => cable.to === input).pipe(Option.map((cable) => cable.from));
   // A Mix input takes only a Milk: the Mix's own picture is refused by rackStep.
@@ -157,8 +163,14 @@ const another = { Out: "another input", In: "another output" } as const;
  * a Milk cannot take the Beat. Such a cable is refused, and stays in hand, as a cable of the
  * wrong kind is.
  */
-export const rackStep = (hold: PatchHold, move: PatchMove, cables: ReadonlyArray<PatchCable>) => {
-  const outcome = patchStep(hold, move, rackPorts, cables, rackNormals);
+export const rackStep = (
+  hold: PatchHold,
+  move: PatchMove,
+  cables: ReadonlyArray<PatchCable>,
+  normals: ReadonlyArray<PatchNormal> = rackNormals,
+  ports: ReadonlyArray<PortInfo> = rackPorts,
+) => {
+  const outcome = patchStep(hold, move, ports, cables, normals);
   // Only a held end can be joined to anything, so the hold always names a port here.
   const wanted = PatchHold.$match(hold, {
     Idle: () => Option.none<PortInfo>(),

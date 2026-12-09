@@ -212,3 +212,50 @@ it("opens with the Beat beside the Milks, filling the second row", () => {
   for (const row of firstRack.rows)
     expect(row.reduce((sum, module) => sum + module.width, 0)).toBe(38);
 });
+
+const remove = (id: string) => RackMessage.ModuleRemoved({ id });
+const ids = (model: RackModel) => model.rows.map((row) => row.map((module) => module.id));
+
+it("takes a module out with its cables and any cable held from it, and puts it back unpatched", () => {
+  const patched = send(firstRack, press("milk-c-out"), press("main-in"), press("milk-c-out"));
+  expect(patched.model.holding).toBe("milk-c-out");
+  const out = send(patched.model, remove("milk-c"));
+  expect(ids(out.model)).toEqual([
+    ["track", "mix", "outputs"],
+    ["milk-a", "milk-b", "beat"],
+  ]);
+  expect(out.model.cables).toEqual([]);
+  expect(out.model.holding).toBeNull();
+  expect(out.model.said).toBe("Removed Milk C, and its 1 cable.");
+  expect(out.model.layout).toBe(patched.model.layout + 1);
+  expect(out.events).toEqual([
+    { _tag: "Arranged", rows: out.model.rows },
+    { _tag: "Patch", cables: [] },
+  ]);
+  const back = send(out.model, RackMessage.ModuleAdded({ id: "milk-c" }));
+  expect(ids(back.model)).toEqual([
+    ["track", "mix", "outputs"],
+    ["milk-a", "milk-b", "beat", "milk-c"],
+  ]);
+  expect(back.model.cables).toEqual([]);
+  expect(back.model.said).toBe("Added Milk C.");
+  // No cable changed, so only the places are told.
+  expect(back.events).toEqual([{ _tag: "Arranged", rows: back.model.rows }]);
+});
+
+it("refuses to take out a fixed module, or add one already in, and changes nothing", () => {
+  for (const message of [remove("mix"), RackMessage.ModuleAdded({ id: "beat" })]) {
+    const refused = send(firstRack, message);
+    expect(refused.model.rows).toEqual(firstRack.rows);
+    expect(refused.model.layout).toBe(firstRack.layout);
+    expect(refused.model.said).not.toBe("");
+    expect(refused.events).toEqual([]);
+  }
+});
+
+it("patches nothing from a module taken out: its sockets are gone, and so are its defaults", () => {
+  const out = send(firstRack, remove("milk-b"));
+  // Milk B's default into the Mix's B input no longer counts, so the Mix's B is free.
+  const tried = send(out.model, press("milk-b-out"));
+  expect(tried.model.holding).toBeNull();
+});

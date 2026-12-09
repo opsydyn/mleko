@@ -1,7 +1,7 @@
-import type { Colourway, RackModule } from "@opsydyn/effect-knobs";
+import type { Colourway, PatchNormal, PortInfo, RackModule } from "@opsydyn/effect-knobs";
 import type { Blend } from "@widmo/webgpu";
 import type { BeatRate, BeatShape } from "./rack-beat";
-import { milks, type Milk } from "./rack-graph";
+import { milks, rackNormals, rackPorts, type Milk } from "./rack-graph";
 
 // What the Rack is made of, apart from how it is drawn: every module it can hold, how wide
 // each is and which sockets it has, the room in its rows, and a fresh rack.
@@ -128,3 +128,20 @@ export const freshRack: RackShape = {
   rate: "Beat",
   shape: "Swing",
 };
+
+/** Whether a port's module is in the rack: the ports of the modules in these rows. */
+export const portsIn = (rows: RackShape["rows"]) => {
+  const ids = new Set(rows.flat().map((module) => module.id));
+  const ports = new Set(rackShelf.filter((spec) => ids.has(spec.id)).flatMap((spec) => spec.ports));
+  return (port: string) => ports.has(port);
+};
+
+/** The defaults between modules in these rows: one from a module taken out gives nothing. */
+export const normalsIn = (rows: RackShape["rows"]): ReadonlyArray<PatchNormal> => {
+  const there = portsIn(rows);
+  return rackNormals.filter((normal) => there(normal.from) && there(normal.to));
+};
+
+/** The sockets of the modules in these rows: a module taken out can be patched no more. */
+export const socketsIn = (rows: RackShape["rows"]): ReadonlyArray<PortInfo> =>
+  rackPorts.filter((port) => portsIn(rows)(port.id));

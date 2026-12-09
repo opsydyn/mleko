@@ -10,7 +10,7 @@ import {
 import { blends } from "@widmo/webgpu";
 import { beatRates, beatShapes } from "./rack-beat";
 import { milks, rackStep, type Milk } from "./rack-graph";
-import { freshRack, rackRoom, rackShelf, type RackShape } from "./rack-shelf";
+import { freshRack, portsIn, rackRoom, rackShelf, type RackShape } from "./rack-shelf";
 
 // The Rack as it is kept between visits: which modules are in it and where, its cables, its
 // knobs and selectors, and each Milk's dropped preset. It is written as JSON under one key.
@@ -190,12 +190,6 @@ const rowsOf = (value: unknown) =>
     onSome: placed,
   });
 
-// Each cable whose two modules are in the rack, if the rack's rules would patch it now.
-const onRack = (rows: RackShape["rows"]) => {
-  const ids = new Set(rows.flat().map((module) => module.id));
-  const ports = new Set(rackShelf.filter((spec) => ids.has(spec.id)).flatMap((spec) => spec.ports));
-  return (port: string) => ports.has(port);
-};
 type Cable = RackShape["cables"][number];
 const joined = (cables: ReadonlyArray<Cable>, cable: Cable) => {
   const held = rackStep(PatchHold.Idle(), PatchMove.Press({ port: cable.from }), cables);
@@ -214,7 +208,7 @@ const patchable = (cables: ReadonlyArray<Cable>, cable: Cable, there: (port: str
 
 const CableSchema = Schema.Struct({ from: Schema.String, to: Schema.String });
 const cablesOf = (value: unknown, rows: RackShape["rows"]): Mending<RackShape["cables"]> => {
-  const there = onRack(rows);
+  const there = portsIn(rows);
   return Option.match(read(Schema.Array(Schema.Unknown), value), {
     onNone: () => ({ value: [], notes: ["the cables"] }),
     onSome: (items) => {

@@ -3,6 +3,7 @@ import { Option } from "effect";
 import { applyPatch, PatchHold, PatchMove, type PatchCable } from "@opsydyn/effect-knobs";
 import { expect, it } from "vitest";
 import { milks, rackGraph, rackPorts, rackStep, screens, type Picture } from "./rack-graph";
+import { normalsIn, freshRack } from "./rack-shelf";
 
 const milk = (milk: "A" | "B" | "C"): Picture => ({ _tag: "Milk", milk });
 const press = (port: string) => PatchMove.Press({ port });
@@ -174,4 +175,13 @@ it("never patches the Beat into a Milk", () => {
         expect(cable.from === "beat-out" && cable.to.startsWith("milk-")).toBe(false);
     }),
   );
+});
+
+it("gives nothing from a module taken out: its defaults go with it, and it sleeps", () => {
+  const rows = freshRack.rows.map((row) => row.filter((module) => module.id !== "milk-b"));
+  const graph = rackGraph([], normalsIn(rows));
+  expect(graph.screens.Main).toEqual({ _tag: "Mix", a: Option.some("A"), b: Option.none() });
+  expect(graph.awake).toEqual(["A", "C"]);
+  // With every module in, the defaults are the rack's own.
+  expect(rackGraph([], normalsIn(freshRack.rows))).toEqual(rackGraph([]));
 });

@@ -293,6 +293,7 @@ function clicksAt120() {
 interface RackStats {
   readonly fade: { readonly source: string; readonly amount: number };
   readonly beat: { readonly lit: boolean };
+  readonly awake: ReadonlyArray<string>;
 }
 const rackStats = (page: Page) =>
   page.evaluate(() => Reflect.get(window, "widmoRackSession").stats() as RackStats);
@@ -486,4 +487,41 @@ test("a kept rack that is no rack gives a fresh one, and one partly wrong is men
   );
   await expect(fadeCable(page)).toHaveCount(1);
   await expect(blendKnob(page)).toHaveAttribute("aria-valuetext", "Screen");
+});
+
+test("takes a Milk out of the rack and puts it back, by keyboard, and keeps it out between visits", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.addInitScript(steadyToneAndTap);
+  await page.goto("/?probe");
+  await openRack(page);
+  const milkB = page.locator('[data-rack-module="milk-b"]');
+  await expect(milkB).toHaveCount(1);
+  await expect.poll(async () => (await rackStats(page)).awake).toEqual(["A", "B", "C"]);
+
+  // Milk B out: its default into the Mix goes with it, so it sleeps, and Main shows only A.
+  await page.getByRole("button", { name: "Remove Milk B" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(rackSaid(page)).toHaveText("Removed Milk B.");
+  await expect(milkB).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Milk B picture out" })).toHaveCount(0);
+  await expect.poll(async () => (await rackStats(page)).awake).toEqual(["A", "C"]);
+  // The fixed modules have no button to take them out.
+  await expect(page.getByRole("button", { name: "Remove Mix" })).toHaveCount(0);
+
+  await page.waitForTimeout(500);
+  await page.reload();
+  await openRack(page);
+  await expect(milkB).toHaveCount(0);
+  await expect.poll(async () => (await rackStats(page)).awake).toEqual(["A", "C"]);
+
+  // Put back, it comes in where there is room, unpatched, and its default is in force again.
+  await page.getByRole("button", { name: "Add Milk B" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(rackSaid(page)).toHaveText("Added Milk B.");
+  await expect(milkB).toHaveCount(1);
+  await expect.poll(async () => (await rackStats(page)).awake).toEqual(["A", "B", "C"]);
+  expect(errors).toEqual([]);
 });

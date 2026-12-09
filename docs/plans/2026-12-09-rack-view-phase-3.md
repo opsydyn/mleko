@@ -118,6 +118,16 @@ Each step ends with its checks passing and a commit, as in phase 2.
 - With room free, modules can now move between rows, by pointer, touch and keyboard.
 - Tests: unit tests of the view's messages; browser tests of remove, add back, move into
   the freed room, and the keyboard path through the Modules list.
+- Done, 2026-12-09. The side panel lists the modules under the patch, each with Add or
+  Remove, but the Track, the Mix and the Outputs, which stay in. A module taken out takes
+  its cables with it, and a cable held from it; its sockets can no longer be pressed, and
+  its defaults give nothing, so a Milk out of the rack sleeps. One put back comes in where
+  there is room, unpatched, with its defaults in force again. The graph, the patch step
+  and the program each take the defaults in force (`normalsIn`) and the step the sockets
+  in the rack (`socketsIn`), both from `rack-shelf.ts`. The rack is kept as it is, so a
+  module taken out stays out after a reload. Unit tests cover taking out, putting back,
+  refusing a fixed module, and the graph without Milk B; a browser test does it by
+  keyboard across a reload. Six mutants were each caught.
 
 ### 5. Line in
 

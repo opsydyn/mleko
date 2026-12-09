@@ -7,9 +7,17 @@ import {
   openLayer,
   type Picture as Layered,
 } from "@widmo/webgpu";
-import type { PatchCable } from "@opsydyn/effect-knobs";
+import type { PatchCable, PatchNormal } from "@opsydyn/effect-knobs";
 import { openPresetLayer, presetFailure, type OutputPcm } from "./preset-layer";
-import { milks, rackGraph, screens, type Milk, type Picture, type Screen } from "./rack-graph";
+import {
+  milks,
+  rackGraph,
+  rackNormals,
+  screens,
+  type Milk,
+  type Picture,
+  type Screen,
+} from "./rack-graph";
 import {
   beatSignal,
   followLevel,
@@ -273,10 +281,16 @@ export const openRackProgram = (
       lastRefresh = lastFrame = deadline = 0;
     }
 
-    /** Shows what the patch now sends to each screen. A change on Main dissolves into it. */
-    function setPatch(cables: ReadonlyArray<PatchCable>) {
+    /**
+     * Shows what the patch now sends to each screen, with the defaults between the modules
+     * in the rack. A change on Main dissolves into it.
+     */
+    function setPatch(
+      cables: ReadonlyArray<PatchCable>,
+      normals: ReadonlyArray<PatchNormal> = rackNormals,
+    ) {
       if (closed) return;
-      const next = rackGraph(cables);
+      const next = rackGraph(cables, normals);
       const main = canvases.Main;
       const changed = !samePicture(next.screens.Main, graph.screens.Main);
       if (changed && running && frames > 0 && !options.reducedMotion()) {
