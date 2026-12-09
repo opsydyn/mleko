@@ -989,6 +989,41 @@ export const showFirstLight = (
         ? String(error.message)
         : String(error);
     const audioFailure = (error: unknown) => new TrackFailure({ message: detail(error) });
+    // A browser can hold sound back, by its autoplay rules or for want of an output it can
+    // open, and then never settles the resume. Its promise cannot be called off, so this
+    // settles on whichever comes first, the resume or two seconds, and says which.
+    const resumeWithin = (audio: AudioContext) =>
+      Effect.callback<void, TrackFailure>((callback) => {
+        // Whichever comes second is ignored.
+        let settled = false;
+        const resume = (outcome: Effect.Effect<void, TrackFailure>) => {
+          if (settled) return;
+          settled = true;
+          callback(outcome);
+        };
+        const held = setTimeout(
+          () =>
+            resume(
+              Effect.fail(
+                new TrackFailure({
+                  message: `the browser is holding the sound back (audio ${audio.state}); check it may play sound here`,
+                }),
+              ),
+            ),
+          2000,
+        );
+        audio.resume().then(
+          () => {
+            clearTimeout(held);
+            resume(Effect.void);
+          },
+          (error: unknown) => {
+            clearTimeout(held);
+            resume(Effect.fail(audioFailure(error)));
+          },
+        );
+        return Effect.sync(() => clearTimeout(held));
+      });
     const loadSteps = (
       file: File,
       side: "A" | "B",
@@ -1191,7 +1226,7 @@ export const showFirstLight = (
         const track = activeTrack();
         if (track && context) {
           const audio = context;
-          yield* Effect.tryPromise({ try: () => audio.resume(), catch: audioFailure });
+          yield* resumeWithin(audio);
           if (track !== activeTrack()) return;
           if (dj?.enabled) track.playImmediate();
           else track.play();

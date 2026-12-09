@@ -945,3 +945,20 @@ test("says why nothing is heard when Play is pressed with no track, in the Playe
     "No track to play: load an MP3 with the Track module's Load track, or drop one on it.",
   );
 });
+
+test("says the browser is holding the sound back when it never lets the audio start", async ({
+  page,
+}) => {
+  // As a browser that blocks the sound does: the resume never settles.
+  await page.addInitScript(() => {
+    AudioContext.prototype.resume = () => new Promise<void>(() => undefined);
+  });
+  await page.goto("/");
+  await expect(said(page)).toHaveText("Ready");
+  await page.getByLabel("MP3 audio").setInputFiles(tone);
+  await expect(said(page)).toHaveText("left-tone.mp3 ready · Press Play");
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  await expect(said(page)).toHaveText(
+    /^Playback failed · the browser is holding the sound back \(audio \w+\); check it may play sound here$/,
+  );
+});
