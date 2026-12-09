@@ -28,6 +28,10 @@ _The weight the GPU interpolates along each of four long horizontal lines, minus
 
 Reproducing projectM's coverage at an alpha of 894 needs the arithmetic Apple's OpenGL driver and GPU use to interpolate along a smooth line. On the GPU itself, plane, barycentric, tile-relative and projection forms all fail. The next step would be the driver's own line shader, which this round did not obtain. Without it, _ORB - Inferno_ and _ORB - Quicksand_ remain the two originals that diverge.
 
+## Next difference
+
+_martin - gentle happiness_'s composite was traced next. Its rotated samples differ, and projectM's compiler moves the aspect factor onto the rotation's sine and cosine, but that grouping removed only 2% of its differing pixels. [The composite's rotated samples](../gentle-composite/RESULTS.md)
+
 ## Reproduce the measurements
 
 ```sh
