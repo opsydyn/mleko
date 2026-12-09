@@ -33,13 +33,16 @@ fn encoded(c: vec3f) -> vec3f {
   let k = clamp(c, vec3f(0.), vec3f(1.));
   return select(1.055 * pow(k, vec3f(1. / 2.4)) - 0.055, k * 12.92, k <= vec3f(0.0031308));
 }
+fn grain(at: vec2f, t: f32) -> f32 {
+  return fract(sin(dot(at + vec2f(t * 61.7, t * 13.1), vec2f(12.9898, 78.233))) * 43758.5453);
+}
 fn seen(uv: vec2f) -> vec3f { return linear(textureSampleLevel(picture, sampling, uv, 0.).rgb); }
 
 @fragment fn fragment(v: Vertex) -> @location(0) vec4f {
   let px = 1. / tube.size;
   // The glass bulges: the picture bends away towards the corners, which fall off the tube.
   let c = v.uv * 2. - 1.;
-  let bent = c * (1. + c.yx * c.yx * vec2f(0.07, 0.1));
+  let bent = c * (1. + c.yx * c.yx * vec2f(0.13, 0.18));
   var uv = bent * 0.5 + 0.5;
   // Warming up, the picture opens from a bright line across the middle.
   let open = max(smoothstep(0., 1., tube.warm), 0.006);
@@ -47,29 +50,31 @@ fn seen(uv: vec2f) -> vec3f { return linear(textureSampleLevel(picture, sampling
   let edge = min(min(uv.x, 1. - uv.x) * tube.size.x, min(uv.y, 1. - uv.y) * tube.size.y);
   if (edge <= 0.) { return vec4f(0., 0., 0., 1.); }
   // Red and blue land a little either side of green, as on a set not quite converged.
-  let shift = vec2f(0.7 * px.x, 0.);
+  let shift = vec2f(1.6 * px.x, 0.3 * px.y);
   var colour = vec3f(seen(uv + shift).r, seen(uv).g, seen(uv - shift).b);
   // Bright parts glow past their edges.
-  let reach = 2.5 * px;
+  let reach = 3.5 * px;
   let glow = (seen(uv + vec2f(reach.x, 0.)) + seen(uv - vec2f(reach.x, 0.)) +
     seen(uv + vec2f(0., reach.y)) + seen(uv - vec2f(0., reach.y))) * 0.25;
-  colour = min(colour + 0.35 * max(glow - vec3f(0.25), vec3f(0.)), vec3f(1.));
+  colour = min(colour + 0.6 * max(glow - vec3f(0.2), vec3f(0.)), vec3f(1.2));
   // Scanlines, three pixels apart; bright colours bleed part way into the dark between them.
   let lum = dot(colour, vec3f(0.2126, 0.7152, 0.0722));
   let line = 0.5 + 0.5 * cos(6.2831853 * v.position.y / 3.);
-  colour *= mix(0.4 + 0.25 * lum, 1., line);
+  colour *= mix(0.15 + 0.35 * min(lum, 1.), 1., line);
   // The aperture grille: red, green and blue stripes, one pixel each.
   let stripe = u32(v.position.x) % 3u;
-  let mask = select(select(vec3f(0.72, 0.72, 1.), vec3f(0.72, 1., 0.72), stripe == 1u), vec3f(1., 0.72, 0.72), stripe == 0u);
-  colour *= mask * 1.2;
+  let mask = select(select(vec3f(0.55, 0.55, 1.), vec3f(0.55, 1., 0.55), stripe == 1u), vec3f(1., 0.55, 0.55), stripe == 0u);
+  colour *= mask * 1.45;
   // The tube is darker towards its edges, and its corners are soft.
-  colour *= 1. - 0.3 * pow(dot(c, c) * 0.5, 1.5);
-  colour *= smoothstep(0., 3., edge);
-  // A faint flicker, and a soft bar rolling slowly up the screen, unless held still.
+  colour *= 1. - 0.5 * pow(dot(c, c) * 0.5, 1.3);
+  colour *= smoothstep(0., 6., edge);
+  // A flicker, a soft bar rolling slowly up the screen, and snow, unless held still.
   if (tube.still < 0.5) {
-    colour *= 1. - 0.012 * sin(tube.time * 6.2831853 * 7.);
+    colour *= 1. - 0.03 * sin(tube.time * 6.2831853 * 7.);
     let bar = fract(v.uv.y + tube.time * 0.08);
-    colour *= 1. + 0.05 * smoothstep(0.85, 1., bar) * smoothstep(1., 0.95, bar);
+    colour *= 1. + 0.12 * smoothstep(0.8, 1., bar) * smoothstep(1., 0.94, bar);
+    // A little snow over it all, new each frame.
+    colour += vec3f(0.035 * (grain(floor(v.position.xy), tube.time) - 0.5));
   }
   // Warming up, the line burns bright before the picture fills.
   colour *= 1. + 2. * (1. - tube.warm);
