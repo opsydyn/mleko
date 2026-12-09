@@ -34,7 +34,7 @@ struct WarpVertex { @builtin(position) position:vec4f, @location(0) uv:vec2f }
  return vec4f(previous.rgb*p.decay*p.historyGain,previous.a);
 }`;
 // The native projectM reference draws a horizontal boundary tie on the following raster row.
-export const waveformRasterY = `
+const waveformRasterY = `
 fn waveformRasterY(clipY:f32,height:f32)->f32 {
  let row=(1.-clipY)*height*.5;
  let bias=select(0.,1./(64.*height),abs(row-round(row))<1./256.);

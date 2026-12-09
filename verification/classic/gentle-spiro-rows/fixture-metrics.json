@@ -1,0 +1,97 @@
+{
+  "reference": "projectM 4.1.3, Apple M4 Pro, 640x400",
+  "frames": 120,
+  "spiroCornerTie": {
+    "fixture": "verification/fixtures/spiro-corner-tie.milk",
+    "description": "martin - gentle happiness's classic wave, centered-spiro mode 2, drawn alone each frame on a cleared warp, with a composite that shows the history. Counts are pixels whose RGB bytes differ from projectM's.",
+    "asNow": {
+      "framesDiffering": 0,
+      "pixelsDiffering": 0,
+      "overThreeLevels": 0,
+      "firstDifferingFrame": null,
+      "differingFrames": [],
+      "checkpoints": {
+        "1": 0,
+        "30": 0,
+        "60": 0,
+        "90": 0,
+        "120": 0
+      }
+    },
+    "asBefore": {
+      "framesDiffering": 8,
+      "pixelsDiffering": 48,
+      "overThreeLevels": 48,
+      "firstDifferingFrame": 35,
+      "differingFrames": [35, 41, 47, 53, 59, 65, 71, 77],
+      "checkpoints": {
+        "1": 0,
+        "30": 0,
+        "60": 0,
+        "90": 0,
+        "120": 0
+      }
+    }
+  },
+  "historyCopy": {
+    "original": "martin - gentle happiness",
+    "description": "The original with a composite that shows the history.",
+    "asNow": {
+      "framesDiffering": 0,
+      "pixelsDiffering": 0,
+      "overThreeLevels": 0,
+      "firstDifferingFrame": null,
+      "differingFrames": [],
+      "checkpoints": {
+        "1": 0,
+        "30": 0,
+        "60": 0,
+        "90": 0,
+        "120": 0
+      }
+    },
+    "asBefore": {
+      "framesDiffering": 86,
+      "pixelsDiffering": 3929996,
+      "overThreeLevels": 2254862,
+      "firstDifferingFrame": 35,
+      "checkpoints": {
+        "1": 0,
+        "30": 0,
+        "60": 7235,
+        "90": 56514,
+        "120": 143172
+      }
+    }
+  },
+  "original": {
+    "original": "martin - gentle happiness",
+    "description": "The original, every frame.",
+    "asNow": {
+      "framesDiffering": 116,
+      "pixelsDiffering": 8913,
+      "overThreeLevels": 0,
+      "firstDifferingFrame": 3,
+      "checkpoints": {
+        "1": 0,
+        "30": 74,
+        "60": 119,
+        "90": 68,
+        "120": 86
+      }
+    },
+    "asBefore": {
+      "framesDiffering": 116,
+      "pixelsDiffering": 8669823,
+      "overThreeLevels": 5176964,
+      "firstDifferingFrame": 3,
+      "checkpoints": {
+        "1": 0,
+        "30": 74,
+        "60": 17244,
+        "90": 163220,
+        "120": 227105
+      }
+    }
+  }
+}

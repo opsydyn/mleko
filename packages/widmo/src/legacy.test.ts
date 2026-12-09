@@ -156,10 +156,19 @@ it("draws smoothed classic lines in projectM's flipped frame", () => {
       expect(stage.code).not.toContain("waveformRasterY");
     }
   }
-  // Dots snap to measured cells, and the other classic lines keep their own row rules.
+  // Centered-spiro lines follow the same rule. At frames 35, 41, 47, 53 and 59 of martin - gentle
+  // happiness, a segment crossed a pixel row through the corner of two pixels' diamonds and lit
+  // the other column under Widmo's own row and corner biases.
+  for (const instances of [1, 4]) {
+    const spiro = geometryStage(0, 8, "line-strip", true, "centered-spiro", instances);
+    expect(spiro).toMatchObject({ target: "target:flipped-rows", loadIntermediate: true });
+    expect(spiro.code).toContain("p.pos.y=-p.pos.y;return p;}");
+    expect(spiro.code).not.toMatch(/waveformRasterY|relative\.x/);
+  }
+  // Dots snap to measured cells, and derivative lines keep their own row rule.
   for (const [topology, wave] of [
     ["point-list", "smoothed"],
-    ["line-strip", "centered-spiro"],
+    ["point-list", "centered-spiro"],
     ["line-strip", "derivative-line"],
   ] as const) {
     const stage = geometryStage(0, 8, topology, false, wave);

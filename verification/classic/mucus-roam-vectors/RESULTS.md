@@ -80,6 +80,10 @@ Three originals still diverge, all first failing at frame 90: _ORB - Inferno_, _
 
 _Goody - The Shakes_ differs at one pixel at frames 1 and 30, by two levels and one. It reads `roam_cos` in a noise coordinate, `uv_orig*aspect.xy*.25+.1*roam_cos+.1*time`, and in `0.5-roam_cos.xy*0.15`. _mucus cervix_'s history copy next differs at frame 101, and its composite at one pixel at frame 1, which this round did not change.
 
+## Next difference
+
+_martin - gentle happiness_ was retraced next: its classic wave crossed a row midway between two pixel centres, where projectM's flipped rows light the other column, and centered-spiro lines now draw flipped. It matches at all five checkpoints. [Centered-spiro lines drawn in projectM's flipped frame](../gentle-spiro-rows/RESULTS.md)
+
 ## Reproduce the comparison
 
 ```sh

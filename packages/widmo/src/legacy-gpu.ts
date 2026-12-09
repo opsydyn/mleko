@@ -1,7 +1,6 @@
 import { roamVectors, shaderVectors } from "./shader-inputs";
 import { compositeMesh, compositeGridVertices } from "./hue-shader";
 import { milkNoisePixels } from "./milk-noise";
-import { waveformRasterY } from "./shaders";
 import type { MilkImage } from "./milk-shader";
 import type { SampledImageSource, Stage } from "@widmo/webgpu";
 const noiseVolumes = {
@@ -461,12 +460,14 @@ export function geometryStage(
   const derivative = wave === "derivative-line";
   const customLine = wave === "custom" && topology === "line-strip";
   // projectM rasterizes into a framebuffer whose rows run the other way. A line sample exactly
-  // on a row boundary then lights the other row, so these lines, custom ones thin or thick, are
-  // drawn between two row flips.
+  // on a row boundary then lights the other row, and a line through a pixel corner the other
+  // column, so these lines, custom ones thin or thick and centered-spiro ones, are drawn between
+  // two row flips.
   // An untextured shape's fan lands on a half level at single pixels, and the row decides which
   // way it rounds, as for textured shapes.
   const shapeFill = !wave && topology === "triangle-list";
-  const flipped = customLine || (wave === "smoothed" && topology === "line-strip") || shapeFill;
+  const flipped =
+    customLine || spiroLine || (wave === "smoothed" && topology === "line-strip") || shapeFill;
   const dots = topology === "point-list" && wave !== undefined && !derivative;
   // Preserve the four float32 terms in projectM's SmoothWave order. projectM smooths every
   // custom and classic wave this way before drawing its dots, thin lines or thick lines.
@@ -487,7 +488,6 @@ export function geometryStage(
     blend: additive ? "add" : "over",
     code:
       bindings +
-      (spiroLine ? waveformRasterY : "") +
       (dots ? viewportProduct : "") +
       `
  struct Point{@builtin(position) pos:vec4f,@location(0) color:vec4f}
@@ -508,16 +508,7 @@ export function geometryStage(
      : derivative
        ? `let row=(1.-p.pos.y)*params.y*.5;
  if(abs(row-round(row))<=1./512.){p.pos.y=(1.-2.*round(row)/params.y)-1./(128.*params.y);}`
-       : spiroLine
-         ? "p.pos.y=waveformRasterY(p.pos.y,params.y);"
-         : ""
- }${
-   spiroLine
-     ? `// Resolve ties on the 1/256-pixel diamond boundary in framebuffer coordinates.
- let pixel=p.pos.xy*(params.xy*vec2f(.5,-.5))+params.xy*.5;
- let relative=fract(round(pixel*256.)/256.)-.5;
- if(abs(relative.x)+abs(relative.y)==.5){p.pos.y-=1./(128.*params.y);}`
-     : ""
+       : ""
  }${flipped ? "p.pos.y=-p.pos.y;" : ""}return p;}
  @fragment fn fragment(v:Point)->@location(0) vec4f{return vec4f(v.color.rgb,v.color.a*data[32]);}`,
   };

@@ -772,6 +772,7 @@ const manifest = process.env.WIDMO_MILK_CORPUS;
     ["sampled-noise-color", "mucus-sampled-noise/fixture"],
     ["roam-vectors", "mucus-roam-vectors/fixture"],
     ["stored-constant-sum", "mucus-roam-vectors/fixture-sum"],
+    ["spiro-corner-tie", "gentle-spiro-rows/fixture"],
     ["main-samplers", "component-writes"],
     ["noise-lq", "noise-lq"],
     ["noise-hq", "noise-hq"],
@@ -946,7 +947,8 @@ const manifest = process.env.WIDMO_MILK_CORPUS;
             item.name === "stored-product-factor" ||
             item.name === "sampled-noise-color" ||
             item.name === "roam-vectors" ||
-            item.name === "stored-constant-sum"
+            item.name === "stored-constant-sum" ||
+            item.name === "spiro-corner-tie"
           ) {
             // Dots on cell boundaries, filter weights at texel boundaries and last-bit warp
             // coordinates and per-pixel inputs pass the tolerances.
@@ -1507,6 +1509,44 @@ test("places spiro dots in the native cells on both sides of a pixel boundary", 
       [left, top + 1],
       [left + 1, top + 1],
     ]);
+  }
+});
+
+test("lights the native pixels where a spiro line crosses a pixel corner", async ({ page }) => {
+  // projectM's flipped rows decide which column a centered-spiro line lights where it crosses
+  // a row through the corner of two pixels' diamonds. In martin - gentle happiness's wave
+  // these crossings fall at frames 35 and 41, and recur every six frames to frame 77.
+  await page.addInitScript(observeGpu);
+  await page.goto("/?probe&clock=manual");
+  await expect(page.getByRole("status")).toHaveText("Ready");
+  await page.addStyleTag({
+    content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}",
+  });
+  await page
+    .getByLabel("MilkDrop preset")
+    .setInputFiles(
+      new URL("../../../verification/fixtures/spiro-corner-tie.milk", import.meta.url).pathname,
+    );
+  await expect(page.getByRole("status")).toHaveText("Loaded spiro-corner-tie.milk");
+  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  for (const frame of [35, 41]) {
+    await page.evaluate((n) => {
+      while (window.widmoGraph.stats().tick < n) window.widmoGraph.step();
+    }, frame);
+    const image = PNG.sync.read(await page.locator("canvas").screenshot());
+    const reference = PNG.sync.read(
+      readFileSync(
+        new URL(
+          `../../../verification/classic/gentle-spiro-rows/fixture/${frame}.png`,
+          import.meta.url,
+        ),
+      ),
+    );
+    const moved = [];
+    for (let i = 0; i < image.data.length; i += 4)
+      if ([0, 1, 2].some((c) => image.data[i + c] !== reference.data[i + c]))
+        moved.push([(i / 4) % image.width, Math.floor(i / 4 / image.width)]);
+    expect.soft(moved, "frame " + frame).toEqual([]);
   }
 });
 
