@@ -1,6 +1,6 @@
 # Plan: Rack view, phase 1
 
-Status: proposed, 2026-12-09. Phase 1 of [the Rack view](2026-12-08-rack-player-view.md).
+Status: approved, 2026-12-09, with all three recommendations below. Phase 1 of [the Rack view](2026-12-08-rack-player-view.md).
 Its bits and library changes are built: every part named below exists in
 `@opsydyn/effect-knobs`.
 
@@ -48,7 +48,7 @@ shows: a Milk, the Mix of two sources, or nothing. It also says which Milks are 
   - Mix A from Milk A, and Mix B from Milk B.
   - Main from Mix, Monitor 1 from Milk A, and Monitor 2 from Milk C.
 - Mix out into Mix's own input would loop. `patchStep` cannot know that, so the view
-  refuses it and says why, and the cable stays in hand. **Decision needed** (below).
+  refuses it and says why, and the cable stays in hand (decision 1, below).
 - Property tests:
   - every awake Milk reaches a screen;
   - every Milk that reaches a screen is awake;
@@ -148,14 +148,14 @@ desktop and narrow widths, and add them to the results.
 - **Moving a module mid-dissolve.** Cables carry their ports, but the screens don't move.
   Only the patch reaches the program, so a move changes nothing on a screen.
 
-## Decisions needed
+## Decisions, approved 2026-12-09
 
-1. **Mix into itself.** I recommend the view refuses it, as a wrong kind is refused: the
+1. **Mix into itself.** Approved: the view refuses it, as a wrong kind is refused: the
    cable stays in hand, and the view says "Mix cannot take its own picture". Allowing it
    and showing nothing would leave a screen black with no reason given.
-2. **Where the view lives.** I recommend the playground, beside DJ, with only general
+2. **Where the view lives.** Approved: the playground, beside DJ, with only general
    parts in the library. The Rack *story* in the showcase stays as it is.
-3. **The Track module's controls.** I recommend the Player's sleeve, transport, scrub and
+3. **The Track module's controls.** Approved: the Player's sleeve, transport, scrub and
    meter, without the Player's zoom, level and filter, which stay in Player. Rack is about
    the pictures.
 
