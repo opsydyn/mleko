@@ -1,0 +1,338 @@
+[
+  {
+    "name": "Milkdrop-Original/Flexi + fiShbRaiN - operation fatcap II.milk",
+    "cohort": "all-importable",
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0.000318,
+        "after": 0
+      },
+      "60": {
+        "before": 0.000827,
+        "after": 1e-06
+      },
+      "90": {
+        "before": 0.002477,
+        "after": 0
+      },
+      "120": {
+        "before": 0.014811,
+        "after": 0
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Flexi - gold plated maelstrom of chaos [mirrorized].milk",
+    "cohort": "all-importable",
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 5e-06,
+        "after": 5e-06
+      },
+      "30": {
+        "before": 0.000125,
+        "after": 8.1e-05
+      },
+      "60": {
+        "before": 0.027677,
+        "after": 0.000102
+      },
+      "90": {
+        "before": 0.122539,
+        "after": 0.000117
+      },
+      "120": {
+        "before": 0.131072,
+        "after": 0.000448
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Flexi - gold plated maelstrom of chaos.milk",
+    "cohort": "all-importable",
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0.001203,
+        "after": 0
+      },
+      "60": {
+        "before": 0.015174,
+        "after": 0
+      },
+      "90": {
+        "before": 0.07874,
+        "after": 0
+      },
+      "120": {
+        "before": 0.108876,
+        "after": 0
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Flexi - hue burst.milk",
+    "cohort": "all-importable",
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0.000754,
+        "after": 1e-06
+      },
+      "60": {
+        "before": 0.007227,
+        "after": 1e-06
+      },
+      "90": {
+        "before": 0.02656,
+        "after": 0
+      },
+      "120": {
+        "before": 0.040527,
+        "after": 0
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Flexi - the distant point between.milk",
+    "cohort": "all-importable",
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0.004715,
+        "after": 0.004715
+      },
+      "30": {
+        "before": 0.039211,
+        "after": 0.029626
+      },
+      "60": {
+        "before": 0.103674,
+        "after": 0.08291
+      },
+      "90": {
+        "before": 0.133204,
+        "after": 0.110421
+      },
+      "120": {
+        "before": 0.147566,
+        "after": 0.139367
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Flexi, Phat, Zylot + Eo.S - work with lines of code.milk",
+    "cohort": "all-importable",
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0.024348,
+        "after": 5e-06
+      },
+      "60": {
+        "before": 0.084897,
+        "after": 0.000509
+      },
+      "90": {
+        "before": 0.119789,
+        "after": 0.000936
+      },
+      "120": {
+        "before": 0.261329,
+        "after": 0.001208
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Flexi, Stahlregen, Nitorami + Shifter - shader authoring motivation set.milk",
+    "cohort": "all-importable",
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 1e-06,
+        "after": 1e-06
+      },
+      "30": {
+        "before": 0.010184,
+        "after": 0
+      },
+      "60": {
+        "before": 0.082819,
+        "after": 0
+      },
+      "90": {
+        "before": 0.237161,
+        "after": 1e-06
+      },
+      "120": {
+        "before": 0.285716,
+        "after": 5e-06
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Hexcollie + Flexi - Faceless Frog [rmx].milk",
+    "cohort": "all-importable",
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0.009875,
+        "after": 0
+      },
+      "60": {
+        "before": 0.067754,
+        "after": 0
+      },
+      "90": {
+        "before": 0.157358,
+        "after": 0
+      },
+      "120": {
+        "before": 0.229247,
+        "after": 0
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Hexcollie, Flexi, ORB, Eo.S. n DaNOnE - Pineal Massage [5 minute composite quickshot].milk",
+    "cohort": "all-importable",
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0.022564,
+        "after": 0.000233
+      },
+      "60": {
+        "before": 0.285198,
+        "after": 0.019281
+      },
+      "90": {
+        "before": 0.710557,
+        "after": 0.01473
+      },
+      "120": {
+        "before": 0.304268,
+        "after": 0.007193
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Stahlregen + Flexi - psychotic flower gelatine burst.milk",
+    "cohort": "all-importable",
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 5e-06,
+        "after": 5e-06
+      },
+      "30": {
+        "before": 0.012076,
+        "after": 1.6e-05
+      },
+      "60": {
+        "before": 0.123896,
+        "after": 8e-06
+      },
+      "90": {
+        "before": 0.198388,
+        "after": 1.7e-05
+      },
+      "120": {
+        "before": 0.226328,
+        "after": 5.2e-05
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/fiShbRaiN + Flexi - stitchcraft.milk",
+    "cohort": "all-importable",
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0.000427,
+        "after": 0
+      },
+      "60": {
+        "before": 0.001542,
+        "after": 0
+      },
+      "90": {
+        "before": 0.010079,
+        "after": 0
+      },
+      "120": {
+        "before": 0.019151,
+        "after": 0
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/fiShbRaiN + Flexi - witchcraft [graffitti attack].milk",
+    "cohort": "all-importable",
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0.001128,
+        "after": 3e-06
+      },
+      "60": {
+        "before": 0.00632,
+        "after": 3e-06
+      },
+      "90": {
+        "before": 0.026405,
+        "after": 1e-06
+      },
+      "120": {
+        "before": 0.042736,
+        "after": 5e-06
+      }
+    }
+  }
+]

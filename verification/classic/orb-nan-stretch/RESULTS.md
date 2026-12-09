@@ -74,6 +74,10 @@ Fourteen originals became byte-identical at all five checkpoints.
 
 _Speak with the orb_ still differs where its motion vectors are drawn. A copy that leaves the image in place lets each frame's lines accumulate unwarped. At frame 2 it differs at 2,491 of 111,537 lit pixels, each by one level, in either direction, at partial coverage and where lines overlap. That is the smooth-line coverage along the line that [_Inferno_'s rounds](../inferno-interpolation/RESULTS.md) could not reproduce.
 
+## Next difference
+
+_Hexcollie, Flexi, ORB, Eo.S. n DaNOnE - Pineal Massage_, the passing original with the next most remaining error, was traced next. Its warp's blue subtracts a literal after a product, and projectM's compiler subtracts it from the sampled term first. Widmo now groups it the same way, and 12 originals came closer to projectM. [A literal subtracted from the sampled term first](../literal-first/RESULTS.md)
+
 ## Reproduce the comparison
 
 ```sh

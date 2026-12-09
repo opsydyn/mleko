@@ -2036,6 +2036,27 @@ it("fuses the third lane of a literal product added to a plain term, as projectM
     expect(lower(kept)).not.toContain(".z)");
 });
 
+it("subtracts a literal from a sampled term before a product, as projectM's compiler does", () => {
+  // Hexcollie, Flexi, ORB, Eo.S. n DaNOnE - Pineal Massage's warp computes
+  // `tex2D(sampler_fc_main,uv_bg).z - (tex2D(sampler_fc_main,uv_bg).z - GetBlur3(uv_bg).z)*0.02 - 0.008`.
+  // Readouts of its inputs and result fit projectM's (t - 0.008) - round((t - b)*0.02) at all
+  // 190,899 pixels whose inputs match.
+  const lower = (body: string) => translateShader("shader_body {" + body + "}", "warp").body;
+  const t = "sampleFC ( m_uv ) . z";
+  const product = "roundedTerm1(( sampleFC ( m_uv ) . z - sampleBlur3 ( m_uv ) . z ) * 0.02)";
+  const body = lower(
+    "ret.z = tex2D(sampler_fc_main,uv).z - (tex2D(sampler_fc_main,uv).z - GetBlur3(uv).z)*0.02 - 0.008;",
+  );
+  expect(body).toContain("roundedScalar(" + t + " - 0.008) - " + product);
+  expect(body).not.toContain(product + " - 0.008");
+  // A literal ahead of the sampled term, or a term that is itself a sum, keeps the sum as written.
+  expect(
+    lower(
+      "ret.z = 0.1 + tex2D(sampler_fc_main,uv).z - (tex2D(sampler_fc_main,uv).z - GetBlur3(uv).z)*0.02 - 0.008;",
+    ),
+  ).not.toContain("roundedScalar(" + t + " - 0.008)");
+});
+
 it("adds a literal to the next term before a varying product, as projectM's compiler does", () => {
   // projectM's compiler evaluates `c + x*y + t` as round(x*y) + round(c + t): mult0 keeps the
   // product rounded and the literal joins the next term first, also when `c + x*y` is held in a

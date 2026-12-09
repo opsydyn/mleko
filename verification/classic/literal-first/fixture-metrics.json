@@ -1,0 +1,14 @@
+{
+  "reference": "projectM 4.1.3, Apple M4 Pro, 640x400",
+  "literalFirst": {
+    "fixture": "verification/fixtures/literal-first.milk",
+    "description": "Pineal Massage with the stored image shown at its texel centres and, from frame 3, the warp's blue written as frac(256*ret.z) in three bytes. Counts are pixels at frame 3 whose RGB differs from projectM over the whole canvas.",
+    "frame": 3,
+    "asNow": {
+      "pixelsDiffering": 0
+    },
+    "withoutTheRule": {
+      "pixelsDiffering": 30035
+    }
+  }
+}

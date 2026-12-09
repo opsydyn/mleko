@@ -39,6 +39,10 @@ interface Value {
   readonly widenedDifference?: boolean | undefined;
   /** A numeric literal less one or two terms, e.g. `0.03 - a - b * 0.05`. */
   readonly difference?: { readonly constant: string; readonly terms: readonly Value[] } | undefined;
+  /** A sampled scalar plus or less a rounded varying product, e.g. `t - (t - b)*0.02`. */
+  readonly termAndProduct?:
+    | { readonly term: string; readonly operation: string; readonly product: string }
+    | undefined;
 }
 
 export interface LiteralProduct {
@@ -657,7 +661,24 @@ export function resolveExpression(
             termCode +
             ").z)"
           : undefined;
-      const code = fused ?? split ?? lanes ?? a + " " + op + " " + b;
+      // projectM's compiler adds a literal to a sampled term before the product that follows it,
+      // so t - x*y - c becomes round(t - c) - round(x*y), as in Hexcollie, Flexi, ORB, Eo.S. n
+      // DaNOnE - Pineal Massage's `t - (t - GetBlur3(uv_bg).z)*0.02 - 0.008`.
+      const termAndProduct = left.termAndProduct;
+      const literalFirst =
+        !fused && !split && !lanes && termAndProduct && (op === "+" || op === "-") && right.literal
+          ? "roundedScalar(" +
+            termAndProduct.term +
+            " " +
+            op +
+            " " +
+            b +
+            ") " +
+            termAndProduct.operation +
+            " " +
+            termAndProduct.product
+          : undefined;
+      const code = literalFirst ?? fused ?? split ?? lanes ?? a + " " + op + " " + b;
       // Keep a scalar literal less at most two terms for compound sums (see milk-shader).
       const term = { ...right, code: b };
       const difference =
@@ -710,6 +731,20 @@ export function resolveExpression(
               ? { literal: a, factors: right.factors }
               : undefined,
           widenedDifference: op === "-" && width > 1 && right.width === 1 && !right.literal,
+          termAndProduct:
+            (op === "+" || op === "-") &&
+            !fused &&
+            width === 1 &&
+            !integer &&
+            left.width === 1 &&
+            left.operation === undefined &&
+            left.sampled &&
+            !left.literal &&
+            right.operation === "*" &&
+            !right.integer &&
+            b !== unobserved.b
+              ? { term: a, operation: op, product: b }
+              : undefined,
           uniform:
             !integer &&
             !sampled &&
