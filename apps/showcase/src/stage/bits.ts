@@ -3,6 +3,13 @@ import { Style, Var } from "@pleat/core";
 import { css } from "@pleat/ui";
 import { Schema } from "effect";
 import {
+  Cheek,
+  DropWell,
+  dropStates,
+  NoSignal,
+  Normal,
+  normalDirections,
+  Plate,
   Bezel,
   bezelKinds,
   Scribe,
@@ -223,12 +230,107 @@ const panelParts = (h: Html.H<never>) =>
       ),
     );
 
+// The parts the Rack view adds: a screen with nothing reaching it, under its nameplate;
+// normalling lines each way; the drop well at rest, ready and with a file over it; and a
+// short case closed by its cheeks.
+const screen = Style.make({ width: "220px", height: "124px" });
+const stack = Style.make({ display: "grid", gap: "8px", justifyItems: "center" });
+const across = Style.make({ width: "56px", height: "14px" });
+const down = Style.make({ width: "14px", height: "40px" });
+const normalBoxes = { Right: across, Left: across, Down: down, Up: down } as const;
+const dropHost = Style.make({
+  position: "relative",
+  width: "110px",
+  height: "80px",
+  borderRadius: "8px",
+  background: "rgb(255 255 255 / 0.04)",
+});
+const caseRow = Style.make({ display: "flex", height: "70px", width: "240px" });
+const caseInside = Style.make({ flex: "1", display: "grid", gridTemplateRows: "8px 1fr 8px" });
+const wrapping = Style.make({
+  display: "flex",
+  flexWrap: "wrap",
+  gap: "28px",
+  alignItems: "flex-start",
+});
+const viewParts = (h: Html.H<never>) =>
+  h.div
+    .key("view")
+    .attr("data-bits", "view")
+    .pipe(css(section))
+    .children(
+      Legend(h, "Rack view parts", { size: "Large", tone: "Ink" }),
+      h.div.pipe(css(wrapping)).children(
+        h.div
+          .key("screen")
+          .pipe(css(stack))
+          .children(
+            Bezel(h, { kind: "Glazed" }).children(
+              h.div.pipe(css(screen)).children(NoSignal(h, { name: "Monitor 2" })),
+            ),
+            Plate(h, { text: "Monitor 2" }),
+            Legend(h, "NoSignal, Plate"),
+          ),
+        h.div
+          .key("normals")
+          .pipe(css(stack))
+          .children(
+            h.div
+              .pipe(css(heads))
+              .children(
+                normalDirections.map((direction) =>
+                  Normal(h, { direction }).key(direction).pipe(css(normalBoxes[direction])),
+                ),
+              ),
+            Legend(h, "Normal"),
+          ),
+        h.div
+          .key("drops")
+          .pipe(css(stack))
+          .children(
+            h.div.pipe(css(heads)).children(
+              dropStates.map((state) =>
+                h.div
+                  .key(state)
+                  .pipe(css(dropHost))
+                  .children(DropWell(h, { state, label: "Load preset" })),
+              ),
+            ),
+            Legend(h, "DropWell: hidden, ready, over"),
+          ),
+        h.div
+          .key("case")
+          .pipe(css(stack))
+          .children(
+            h.div.pipe(css(caseRow)).children(
+              Cheek(h, { side: "Left" }).key("left"),
+              h.div
+                .key("inside")
+                .pipe(css(caseInside))
+                .children(
+                  Rail(h, { edge: "Top" })
+                    .key("top")
+                    .pipe(css(Var.bind(railHeight, "8px"))),
+                  h.span.key("gap"),
+                  Rail(h, { edge: "Bottom" })
+                    .key("bottom")
+                    .pipe(css(Var.bind(railHeight, "8px"))),
+                ),
+              Cheek(h, { side: "Right" }).key("right"),
+            ),
+            Legend(h, "Cheek"),
+          ),
+      ),
+    );
+
 const Bits = Html.component({ name: "Bits", message: Schema.Never, model: Schema.Null }).make({
   init: () => null,
   update: ($) => $.set(null),
   view: (h) =>
     Panel(h, { label: "Bits", colourway: "Graphite", finish: "Brushed" }).children(
-      h.div.pipe(css(sheet)).children(screws(h), lamps(h), plugs(h), rack(h), panelParts(h)),
+      h.div
+        .pipe(css(sheet))
+        .children(screws(h), lamps(h), plugs(h), rack(h), panelParts(h), viewParts(h)),
     ),
 });
 

@@ -26,6 +26,11 @@ export { Rail, railEdges, railHeight, type RailEdge } from "./rail.ts";
 export { Bezel, bezelKinds, Inset, recess, type BezelKind } from "./bezel.ts";
 export { Scribe, scribeKinds, type ScribeKind } from "./scribe.ts";
 export { Socket } from "./socket.ts";
+export { Cheek, cheekSides, cheekWidth, type CheekSide } from "./cheek.ts";
+export { DropWell, dropStates, type DropState } from "./drop-well.ts";
+export { NoSignal } from "./no-signal.ts";
+export { Normal, normalDirections, type NormalDirection } from "./normal.ts";
+export { Plate } from "./plate.ts";
 export { Rack, RackEvent } from "./rack.ts";
 export {
   applyPatch,

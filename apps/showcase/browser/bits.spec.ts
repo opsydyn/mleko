@@ -103,3 +103,22 @@ test("draws the panel's parts, the socket still a socket when colours are forced
   const washer = parts.locator("[data-socket] > span").first();
   await expect(washer).toHaveCSS("border-top-style", "solid");
 });
+
+test("draws the Rack view's parts, and says a screen has no picture", async ({ page }) => {
+  await page.goto("/bits/");
+  const parts = page.locator('[data-bits="view"]');
+  await expect(parts.getByRole("img", { name: "Monitor 2: no picture" })).toBeVisible();
+  await expect(parts.locator("[data-normal]")).toHaveCount(4);
+  await expect(parts.locator('[data-drop-well="Hidden"]')).toBeHidden();
+  await expect(parts.locator('[data-drop-well="Over"]')).toHaveText("Load preset");
+  await expect(parts.locator("[data-cheek]")).toHaveCount(2);
+});
+
+test("keeps the drop well's dashes still when motion is reduced", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/bits/");
+  await expect(page.locator('[data-bits="view"] [data-drop-well="Over"]')).toHaveCSS(
+    "animation-name",
+    "none",
+  );
+});
