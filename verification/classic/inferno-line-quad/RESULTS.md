@@ -71,6 +71,10 @@ _Stahlregen + Flexi - dots (layered)_ became byte-identical at frame 120. Mean R
 
 _ORB - Inferno_ and _ORB - Quicksand_ still diverge. At frame 79, with the copy warp, 57 interior pixels are lit by both renderers to different levels and 2 are lit by Widmo alone. What remains is the major-axis term of projectM's coverage. It loses whole multiples of 2⁻¹⁷ that no tried model reproduces pixel for pixel, and at an alpha of 894 every such step is about a level of red.
 
+## Next difference
+
+The next round swept single lines for the major-axis term. projectM's position along the line is a float32 value, but neither exact interpolation nor the weight the GPU itself interpolates over the quad reproduces it, so no rule was found. [The smooth line's interpolation along its length](../inferno-interpolation/RESULTS.md)
+
 ## Reproduce the comparison
 
 ```sh

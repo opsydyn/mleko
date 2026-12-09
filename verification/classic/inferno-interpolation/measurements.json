@@ -1,0 +1,68 @@
+{
+  "reference": "Apple M4 Pro, macOS OpenGL 4.1 Metal, the GPU projectM 4.1.3 is measured on; 640x400",
+  "probes": {
+    "varyings.mm": "Draws each line alone with GL_LINE_SMOOTH at width 1 into an RGBA32F target with blending off. Its fragment shader writes a varying that is 0 at the first vertex and 1 at the second, the same varying without perspective, and the clip x; alpha carries the coverage.",
+    "weights.mm": "Evaluates candidate formulas for that weight in a Metal compute kernel on the same GPU, with fast math on or off."
+  },
+  "majorAxisSweep": {
+    "lines": 600,
+    "pixels": 11388,
+    "description": "Horizontal lines about 9.5 pixels long with ends moved inside a 1/256-pixel cell. Coverage written as 1 - |p - X| - |minor offset|, with X the end positions interpolated exactly at the snapped weight.",
+    "exactPositionRoundedTowardZero": 7632,
+    "exactPositionRoundedToNearest": 6744,
+    "bestFloat32InterpolationForm": 7722
+  },
+  "frame79Segments": {
+    "pixels": 93874,
+    "exactPositionRoundedTowardZero": 34766,
+    "exactPositionRoundedToNearest": 19202
+  },
+  "longLines": {
+    "lines": 400,
+    "pixels": 46773,
+    "description": "Horizontal lines from x 65-67 to 125-127, rows 150-250, ends random within a pixel, y on a 1/64 grid.",
+    "rowsOfOneColumnWithDifferentWeights": 0,
+    "columns": 23988,
+    "perspectiveWeightEqualsNoperspective": 46773,
+    "weightEqualsCorrectlyRoundedExactFloat32": 21200,
+    "weightErrorIn2pow-24": {
+      "max": 1.976,
+      "histogram": {
+        "-2": 28,
+        "-1.5": 1016,
+        "-1": 6269,
+        "-0.5": 15119,
+        "0": 21524,
+        "0.5": 2625,
+        "1": 178,
+        "1.5": 14
+      }
+    },
+    "linesFittingOneFloat32PlaneWithFma": {
+      "of": 80,
+      "fit": 6
+    },
+    "linesFittingOneFloat32PlaneWithRoundedProduct": {
+      "of": 80,
+      "bestOrigin": "first lit pixel",
+      "fit": 5
+    },
+    "linesFittingTwoPlanesSplitAnywhere": {
+      "of": 60,
+      "fit": 11
+    },
+    "linesFittingScaledDistance": {
+      "of": 400,
+      "fromStart": 7,
+      "fromEnd": 3
+    },
+    "coverageWithHardwareWeight": {
+      "bestForm": "fma(t, b - a, a)",
+      "matches": 28257
+    },
+    "metalKernelBest": {
+      "form": "(px - sa)/(sb - sa), fast math off",
+      "matches": 21200
+    }
+  }
+}
