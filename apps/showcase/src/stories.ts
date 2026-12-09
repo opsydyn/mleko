@@ -12,6 +12,7 @@ export interface Story {
     | "Kill"
     | "Lcd"
     | "Steps"
+    | "Program"
     | "Selector"
     | "Toggle"
     | "Button"
@@ -303,6 +304,30 @@ export const stories: ReadonlyArray<Story> = [
     playing: model.playhead,
   },
   onEmit: ({ index, on }) => Message.SetStep({ index, on }),
+})`,
+  },
+  {
+    slug: "program",
+    title: "Program memory",
+    summary:
+      "A synth's program memory: ten numbered keys, each with a lamp, under a glowing display that names the program in play. A key asks for its program; which programs there are, and which is in play, are yours. With none from memory in play, the display can name one loaded from elsewhere.",
+    control: "Program",
+    label: "Milk A programs",
+    min: 0,
+    max: 1,
+    rest: 0,
+    taper: "Linear",
+    orientation: "Horizontal",
+    length: 0,
+    unit: "ratio",
+    usage: `ProgramMemory(h, {
+  props: {
+    label: "Milk A programs",
+    names: presets.map((preset) => preset.name),
+    selected: model.program,
+    columns: 5,
+  },
+  onEmit: ({ index }) => Message.LoadProgram({ index }),
 })`,
   },
   {

@@ -83,6 +83,12 @@
   width: 200px;
   height: 28px;
 }
+/* Ten presets to hand, as a synth's program memory. */
+.player-programs {
+  flex: 1 1 340px;
+  min-width: 0;
+  max-width: 420px;
+}
 /* A key that offers something once, such as a repaired copy of a preset. */
 .player-open {
   position: relative;

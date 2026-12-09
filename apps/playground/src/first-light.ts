@@ -77,6 +77,7 @@ import {
   PushButton,
   Sleeve,
   Slot,
+  ProgramMemory,
   surface,
   Ticker,
   Toggle,
@@ -92,6 +93,7 @@ import { brandName, skins, type Skin } from "./brand/brand";
 import { casedFor, dressedFor } from "./brand/dress";
 import { houseFile, takesHousePreset, type PresetOrigin } from "./brand/house-preset";
 import { PresetLoadSchema, presetLoads, presetStatus } from "./preset-load";
+import { programFile, programIndex, programNames } from "./programs";
 import {
   deckGrid,
   ShownTagsSchema,
@@ -451,6 +453,19 @@ const Controls = Html.component({
                         accent: "currentColor",
                       },
                       onEmit: ({ files }) => Action.Preset({ files }),
+                    }),
+                  ),
+                  h.div.class("player-programs").children(
+                    ProgramMemory(h, {
+                      key: "programs",
+                      props: {
+                        label: "Programs",
+                        names: programNames,
+                        selected: programIndex(h.props.preset),
+                        elsewhere: h.props.preset,
+                        columns: 10,
+                      },
+                      onEmit: ({ index }) => Action.Preset({ files: programFile(index) }),
                     }),
                   ),
                   h.a

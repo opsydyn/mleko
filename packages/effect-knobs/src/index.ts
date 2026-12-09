@@ -167,6 +167,7 @@ export {
   type GridSpan,
 } from "./waveform.ts";
 export { nextStep, StepEvent, StepRow } from "./steps.ts";
+export { ProgramEvent, ProgramMemory, programNumber, programReadout } from "./program.ts";
 export { ControlEvent, type ControlProps, type Orientation } from "./control.ts";
 export { materialAttribute, tokens, type Material } from "./skin.ts";
 export { atRest, clamp, snap, spring, toPosition, toValue } from "./motion.ts";

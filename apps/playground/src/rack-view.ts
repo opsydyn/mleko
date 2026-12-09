@@ -38,6 +38,7 @@ import {
   Sleeve,
   SleeveStatus,
   Slot,
+  ProgramMemory,
   SlotStatus,
   StatusLine,
   SynthPanel,
@@ -73,6 +74,7 @@ import {
   type Jack,
   type TvChoice,
 } from "./rack-shelf";
+import { programFile, programIndex, programNames } from "./programs";
 import { blends } from "@widmo/webgpu";
 
 // The Rack view: three screens over a rack of modules, a Track, three Milks, a Mix and the
@@ -160,6 +162,8 @@ export const RackMessage = UiSchema.TaggedEnum({
   Disco: { move: Schema.Literals(discoMoves) },
   TrackChosen: { files: Files },
   PresetChosen: { milk: Schema.Literals(milks), files: Files },
+  /** A program from memory, chosen on a Milk's keys. */
+  ProgramChosen: { milk: Schema.Literals(milks), index: Schema.Number },
 });
 type Message = typeof RackMessage.Type;
 
@@ -407,6 +411,7 @@ export const rackUpdate = (model: RackModel, message: Message): Update => {
     // A file chosen at a module's slot is taken or refused as one dropped there is.
     TrackChosen: ({ files }) => dropped(model, "track", files),
     PresetChosen: ({ milk, files }) => dropped(model, milkId(milk), files),
+    ProgramChosen: ({ milk, index }) => dropped(model, milkId(milk), programFile(index)),
   });
 };
 
@@ -733,6 +738,10 @@ const jackBox = Style.make({ width: unit(2.2), position: "relative" });
 const sleeveBox = Style.make({ width: unit(3.6) });
 const keyBox = Style.make({ width: unit(3) });
 const slotBox = Style.make({ width: "100%" });
+const programBox = Style.make({ width: "100%", marginTop: unit(0.6) });
+// The name a slot holds, as loaded or going in, if it says.
+const heldName = (status: SlotStatus) =>
+  status._tag === "Loaded" ? status.name : status._tag === "Reading" ? status.name : undefined;
 const lampBox = Style.make({ width: unit(0.8) });
 const selectorBox = Style.make({ width: unit(4.6) });
 const knobBox = Style.make({ width: unit(2.4) });
@@ -1099,6 +1108,24 @@ const milkFace = (h: View, props: RackProps, milk: Milk, awake: boolean) => {
             accent: "currentColor",
           },
           onEmit: ({ files }) => RackMessage.PresetChosen({ milk, files }),
+        }),
+      ),
+    h.div
+      .key("programs")
+      .pipe(css(programBox))
+      .children(
+        ProgramMemory(h, {
+          key: `programs-${milk}`,
+          props: {
+            label: `Milk ${milk} programs`,
+            names: programNames,
+            selected: programIndex(heldName(props.presets[milk])),
+            elsewhere: heldName(props.presets[milk]),
+            columns: 5,
+            // The cartridge above already names the preset: the keys come alone.
+            compact: true,
+          },
+          onEmit: ({ index }) => RackMessage.ProgramChosen({ milk, index }),
         }),
       ),
   ];

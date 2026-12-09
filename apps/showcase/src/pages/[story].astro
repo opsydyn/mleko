@@ -62,6 +62,14 @@ const { story } = Astro.props;
             <tr><th scope="row"><kbd>Page Up</kbd> / <kbd>Page Down</kbd></th><td>A tenth of the track.</td></tr>
             <tr><th scope="row"><kbd>Home</kbd> / <kbd>End</kbd></th><td>The start or the end.</td></tr>
           </>
+        ) : story.control === "Program" ? (
+          <>
+            <tr><th scope="row">Press a key</th><td>Asks for that program.</td></tr>
+            <tr><th scope="row"><kbd>←</kbd> <kbd>→</kbd></th><td>Move between keys. <kbd>Home</kbd> and <kbd>End</kbd> jump to the first and last.</td></tr>
+            <tr><th scope="row"><kbd>Space</kbd> / <kbd>Enter</kbd></th><td>Asks for the focused key's program.</td></tr>
+            <tr><th scope="row"><kbd>Tab</kbd></th><td>Enters the keys once, on the program in play, and leaves them again.</td></tr>
+            <tr><th scope="row">Screen readers</th><td>A group of toggle buttons, each named by its number and program; the one in play is pressed.</td></tr>
+          </>
         ) : story.control === "Steps" ? (
           <>
             <tr><th scope="row">Press a key</th><td>Asks to switch that step on or off.</td></tr>

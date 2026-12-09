@@ -22,6 +22,7 @@ import {
   Slot,
   SlotStatus,
   StepRow,
+  ProgramMemory,
   Toggle,
   Waveform,
 } from "@opsydyn/effect-knobs";
@@ -314,6 +315,7 @@ const sizes = {
   Cartridge: Style.make({ width: "210px", height: "30px" }),
   Lcd: Style.make({ display: "grid", justifyItems: "center", gap: "26px" }),
   Steps: Style.make({ width: "min(560px, 100%)" }),
+  Program: Style.make({ width: "min(420px, 100%)" }),
   Selector: Style.make({ width: "200px" }),
   Toggles: Style.make({ display: "flex", alignItems: "center", gap: "40px" }),
   ToggleWide: Style.make({ width: "96px" }),
@@ -348,6 +350,7 @@ const Message = UiSchema.TaggedEnum({
   PickedKillMode: { mode: Schema.Literals(killModes) },
   PickedInk: { ink: Schema.Literals(inkNames) },
   StepToggled: { index: Schema.Number, on: Schema.Boolean },
+  ProgramChosen: { index: Schema.Number },
   PickedTransport: { transport: Schema.Literals(transports) },
   Ticked: { delta: Schema.Number },
   Chose: {
@@ -406,6 +409,7 @@ const Model = Schema.Struct({
   clock: Schema.Number,
   // The selector's and the two toggles' chosen options.
   choice: Schema.String,
+  program: Schema.Number,
   variation: Schema.String,
   range: Schema.String,
   ring: Schema.Literals(ringNames),
@@ -546,6 +550,7 @@ const valueTextOf = (story: Story, model: Model) =>
     Match.when("Button", () => buttonText(model)),
     Match.when("Waveform", () => trackText(model)),
     Match.when("Steps", () => `Step ${model.playhead + 1} of ${model.pattern.length}`),
+    Match.when("Program", () => `Program ${model.program}, ${programNames[model.program]}`),
     Match.when("Kill", () => killText(model)),
     Match.when("Jack", () => jackText(model)),
     Match.when("Slot", () => slotText(model)),
@@ -765,6 +770,26 @@ const waveformStage = (h: H, { story, model }: Scene) =>
     }),
   );
 
+// Ten programs, named as the playground's built-in presets are.
+const programNames = [
+  "Afterglow",
+  "Mleko",
+  "First Light",
+  "Green Orb",
+  "Deep Blue",
+  "Magenta Coil",
+  "Silk Lines",
+  "Smoke",
+  "Spokes",
+  "Bubbles",
+];
+const programStage = (h: H, { story, model }: Scene) =>
+  h.div.pipe(css(sizes.Program)).children(
+    ProgramMemory(h, {
+      props: { label: story.label, names: programNames, selected: model.program, columns: 10 },
+      onEmit: ({ index }) => Message.ProgramChosen({ index }),
+    }),
+  );
 const stepsStage = (h: H, { story, model }: Scene) =>
   h.div.pipe(css(sizes.Steps)).children(
     StepRow(h, {
@@ -1006,6 +1031,7 @@ const controlOf = (h: H, scene: Scene) =>
     Match.when("Button", () => buttonStage(h, scene)),
     Match.when("Waveform", () => waveformStage(h, scene)),
     Match.when("Steps", () => stepsStage(h, scene)),
+    Match.when("Program", () => programStage(h, scene)),
     Match.when("Lcd", () => lcdStage(h, scene)),
     Match.when("Kill", () => killStage(h, scene)),
     Match.when("Jack", () => jackStage(h, scene)),
@@ -1065,6 +1091,7 @@ const Stage = Html.component({
       synced: false,
       clock: 0,
       choice: "SD",
+      program: 0,
       variation: "A",
       range: "LO",
       ring: "Orange" as const,
@@ -1141,6 +1168,8 @@ const Stage = Html.component({
     PickedInk: ($, { ink }) => $.evolve({ ink }),
     // Changing mode starts again with nothing thrown.
     PickedKillMode: ($, { mode }) => $.evolve({ killMode: mode, held: false }),
+    ProgramChosen: ($, { index }) =>
+      $.evolve({ program: () => index, ...logged(`Chosen { index: ${index} }`) }),
     StepToggled: ($, { index, on }) =>
       $.evolve({
         pattern: (pattern) => replaced(pattern, index, on),

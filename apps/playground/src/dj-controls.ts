@@ -10,6 +10,7 @@ import {
   Pad,
   Sleeve,
   Slot,
+  ProgramMemory,
   Toggle,
   Waveform,
   Lcd,
@@ -24,6 +25,7 @@ import "./dj-controls.css";
 import { brandName, wordmark } from "./brand/brand";
 import { KeepChoice, oneOf, RecallChoice } from "./choices";
 import { PresetLoadSchema, presetStatus } from "./preset-load";
+import { programFile, programIndex, programNames } from "./programs";
 import {
   BeatSpansSchema,
   deckGrid,
@@ -301,6 +303,25 @@ function cartridgePort(h: View, side: DjSide, deck: DjDeckProps) {
   );
 }
 
+// The deck's program memory: ten presets to hand, loaded as a chosen one is. The keys
+// alone, beside the port whose label already names the preset.
+function programKeys(h: View, side: DjSide, deck: DjDeckProps) {
+  return h.div.class("dj-programs").children(
+    ProgramMemory(h, {
+      key: "programs-" + side,
+      props: {
+        label: "Deck " + side + " programs",
+        names: programNames,
+        selected: programIndex(deck.preset),
+        elsewhere: deck.preset,
+        columns: 10,
+        compact: true,
+      },
+      onEmit: ({ index }) => Message.Preset({ side, files: programFile(index) }),
+    }),
+  );
+}
+
 function summary(h: View, side: DjSide, deck: DjDeckProps) {
   const title = trackTitle(deck.track, deck.tags);
   const status = !deck.track ? "Empty" : deck.playing ? "Playing" : "Paused";
@@ -383,7 +404,11 @@ function summary(h: View, side: DjSide, deck: DjDeckProps) {
       ),
       h.div
         .class("dj-preset")
-        .children(h.strong.children(Legend(h, "Preset")), cartridgePort(h, side, deck)),
+        .children(
+          h.strong.children(Legend(h, "Preset")),
+          cartridgePort(h, side, deck),
+          programKeys(h, side, deck),
+        ),
     );
 }
 
