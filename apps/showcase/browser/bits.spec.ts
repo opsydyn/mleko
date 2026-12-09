@@ -116,6 +116,13 @@ test("draws the Rack view's parts, and says a screen has no picture", async ({ p
   await expect(parts.locator('[data-drop-well="Hidden"]')).toBeHidden();
   await expect(parts.locator('[data-drop-well="Over"]')).toHaveText("Load preset");
   await expect(parts.locator("[data-cheek]")).toHaveCount(2);
+  // A bay: a rail above and below a plate screwed in at its corners, holding a screen.
+  const bay = parts.locator("[data-bay]");
+  await expect(bay).toHaveCount(1);
+  await expect(bay.locator("> [data-rail]")).toHaveCount(2);
+  const plate = bay.getByRole("group", { name: "Main screen" });
+  await expect(plate.locator("[data-screw]")).toHaveCount(4);
+  await expect(plate.getByRole("img", { name: "Main: no picture" })).toBeVisible();
 });
 
 test("keeps the drop well's dashes still when motion is reduced", async ({ page }) => {

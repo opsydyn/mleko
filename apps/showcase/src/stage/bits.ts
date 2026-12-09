@@ -3,6 +3,7 @@ import { Style, Var } from "@pleat/core";
 import { css } from "@pleat/ui";
 import { Schema } from "effect";
 import {
+  Bay,
   Cheek,
   DropWell,
   dropStates,
@@ -253,6 +254,10 @@ const wrapping = Style.make({
   gap: "28px",
   alignItems: "flex-start",
 });
+// A bay as tall as a row drawn at a small rack unit, with a screen on its plate.
+const bayBox = Style.make({ display: "grid", width: "280px", height: "118px" });
+const bayScreen = Style.make({ width: "150px" });
+const bayGlass = Style.make({ width: "100%", aspectRatio: "16 / 9" });
 const viewParts = (h: Html.H<never>) =>
   h.div
     .key("view")
@@ -319,6 +324,28 @@ const viewParts = (h: Html.H<never>) =>
               Cheek(h, { side: "Right" }).key("right"),
             ),
             Legend(h, "Cheek"),
+          ),
+        h.div
+          .key("bay")
+          .pipe(css(stack))
+          .children(
+            h.div.pipe(css(bayBox, Var.bind(rackUnit, "4.5px"))).children(
+              Bay(h, {
+                label: "Main screen",
+                finish: "Matte",
+                contents: [
+                  h.div
+                    .key("screen")
+                    .pipe(css(bayScreen))
+                    .children(
+                      Bezel(h, { kind: "Plain" }).children(
+                        h.div.pipe(css(bayGlass)).children(NoSignal(h, { name: "Main" })),
+                      ),
+                    ),
+                ],
+              }),
+            ),
+            Legend(h, "Bay"),
           ),
       ),
     );
