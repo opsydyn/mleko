@@ -135,6 +135,10 @@ export const openRackProgram = (
       C: yield* initialSlot("C"),
     };
     let graph = rackGraph([]);
+    let disco = false;
+    // How many frames each screen has drawn: in Disco, the monitors' stop.
+    const drawn: Record<Screen, number> = { Main: 0, "Monitor 1": 0, "Monitor 2": 0 };
+    const awakeNow = () => (disco ? graph.onMain : graph.awake);
     let mix = 0;
     let blend: Blend = "Fade";
     // The Mix's fade input: what the Beat is set to, the beat it follows, and how far the
@@ -255,7 +259,7 @@ export const openRackProgram = (
       try {
         for (const milk of milks) {
           const slot = slots[milk];
-          const awake = graph.awake.includes(milk);
+          const awake = awakeNow().includes(milk);
           if (awake && !slot.awake) slot.scene.reset();
           slot.awake = awake;
           if (!awake) continue;
@@ -264,9 +268,12 @@ export const openRackProgram = (
         }
         fadeFor(now);
         paintMain(contexts.Main.getCurrentTexture().createView(), now);
+        drawn.Main++;
         for (const screen of screens)
-          if (screen !== "Main" && fit(canvases[screen]))
+          if (screen !== "Main" && !disco && fit(canvases[screen])) {
             compose(contexts[screen].getCurrentTexture().createView(), graph.screens[screen], now);
+            drawn[screen]++;
+          }
         frames++;
         return true;
       } catch (cause) {
@@ -339,6 +346,13 @@ export const openRackProgram = (
       hears = { ...next.hears };
     }
 
+    /**
+     * Disco: only Main draws, so a Milk that reaches only a monitor sleeps and Main has the
+     * whole frame.
+     */
+    function setDisco(on: boolean) {
+      disco = on;
+    }
     /** The line input, open, for the Milks patched to hear it; until then they hear silence. */
     function setLine(input: OutputPcm | undefined) {
       line = input;
@@ -399,6 +413,7 @@ export const openRackProgram = (
       resume,
       setPatch,
       setLine,
+      setDisco,
       setMix: (value: number) => {
         if (Number.isFinite(value)) mix = Math.max(0, Math.min(1, value));
       },
@@ -425,7 +440,9 @@ export const openRackProgram = (
         running,
         width: canvases.Main.width,
         height: canvases.Main.height,
-        awake: [...graph.awake],
+        awake: [...awakeNow()],
+        disco,
+        drawn: { ...drawn },
         // What each Milk hears, and the loudest of what it last read.
         hears: { ...hears },
         heard: {

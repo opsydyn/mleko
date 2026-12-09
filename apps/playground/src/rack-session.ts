@@ -1,4 +1,4 @@
-import { Effect, Exit, Fiber, Scope, Semaphore } from "effect";
+import { Effect, Exit, Fiber, Match, Scope, Semaphore } from "effect";
 import type { LineIn } from "@widmo/audio";
 import { browserStore, keptText, recalledText } from "./choices";
 import {
@@ -16,7 +16,15 @@ import { openRackProgram, type BeatReading } from "./rack-program";
 import type { OutputPcm } from "./preset-layer";
 import type { BeatSource } from "./rack-beat";
 import { milks, screens, type Milk, type Screen } from "./rack-graph";
-import { emptyRackProps, RackEvent, RackView, type LineShown, type RackProps } from "./rack-view";
+import {
+  discoAfter,
+  emptyRackProps,
+  RackEvent,
+  RackView,
+  type DiscoState,
+  type LineShown,
+  type RackProps,
+} from "./rack-view";
 import { presetLoads, presetStatus } from "./preset-load";
 import { sleeveStatus, trackStatus, trackTitle, type ShownTags } from "./track-load";
 import type { TrackLoad } from "./track-load";
@@ -126,8 +134,93 @@ export const mountRack = (api: {
         onBeat: beatShown.lit,
         beatLevel: beatShown.level,
         line: lineShown,
+        disco,
       });
     };
+    // DISCO. Main on the whole screen: fullscreen where the page may, the window where it
+    // may not. The monitors stop drawing. H shows or hides the controls; Escape, or leaving
+    // fullscreen, comes back to the rack, with focus on the Disco key.
+    let disco: DiscoState = "Off",
+      focusRequest = 0;
+    const surface = () => api.host.querySelector<HTMLElement>('[data-screen="Main"]');
+    // The key is focused once it is shown, which may take the view a frame or two.
+    const focusOn = (selector: string, tries = 10) => {
+      cancelAnimationFrame(focusRequest);
+      focusRequest = requestAnimationFrame(() => {
+        const key = api.host.querySelector<HTMLElement>(`${selector} button`);
+        key?.focus({ preventScroll: true });
+        if (document.activeElement !== key && tries > 1) focusOn(selector, tries - 1);
+      });
+    };
+    const setDisco = (next: DiscoState) => {
+      if (next === disco) return;
+      const was = disco;
+      disco = next;
+      program?.setDisco(next !== "Off");
+      refresh();
+      if (next === "Off") focusOn("[data-disco-enter]");
+      else if (was === "Off") focusOn("[data-disco-toggle]");
+    };
+    const enterDisco = () => {
+      const main = surface();
+      if (disco !== "Off" || !program || !main) return;
+      setDisco("Shown");
+      // A page that may not go fullscreen keeps Disco in the window.
+      if (main.requestFullscreen)
+        void main
+          .requestFullscreen()
+          .then(() => {
+            if (disco === "Off" && document.fullscreenElement === main)
+              return document.exitFullscreen();
+          })
+          .catch(() => {});
+    };
+    const leaveDisco = () => {
+      if (disco === "Off") return;
+      setDisco("Off");
+      const full = document.fullscreenElement;
+      if (full && api.host.contains(full))
+        void document.exitFullscreen().catch((error) => api.status(String(error)));
+    };
+    const discoMove = (move: "Enter" | "Leave" | "Toggle") =>
+      Match.value(move).pipe(
+        Match.when("Enter", enterDisco),
+        Match.when("Leave", leaveDisco),
+        Match.when("Toggle", () => setDisco(discoAfter(disco, "Toggle"))),
+        Match.exhaustive,
+      );
+    const fullscreenChanged = () => {
+      if (disco !== "Off" && !document.fullscreenElement) setDisco("Off");
+    };
+    const discoKey = (event: KeyboardEvent) => {
+      if (
+        disco === "Off" ||
+        event.defaultPrevented ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.isComposing ||
+        event.repeat
+      )
+        return;
+      if (event.key.toLowerCase() === "h") discoMove("Toggle");
+      else if (event.key === "Escape") discoMove("Leave");
+      else return;
+      event.preventDefault();
+    };
+    yield* Effect.acquireRelease(
+      Effect.sync(() => {
+        document.addEventListener("fullscreenchange", fullscreenChanged);
+        document.addEventListener("keydown", discoKey);
+      }),
+      () =>
+        Effect.sync(() => {
+          document.removeEventListener("keydown", discoKey);
+          document.removeEventListener("fullscreenchange", fullscreenChanged);
+          leaveDisco();
+          cancelAnimationFrame(focusRequest);
+        }),
+    );
     // LINE IN. Held while a cable from it reaches a Milk, opened on the patch that first
     // does; let go of when the last such cable goes. Refused, the cable stays, its Milk
     // hears silence, and the module says why until it is patched again.
@@ -322,6 +415,7 @@ export const mountRack = (api: {
                 program?.setBeat({ rate, shape });
               },
               // A module taken out or put back changes which defaults are in force.
+              Disco: ({ move }) => discoMove(move),
               Arranged: ({ rows }) => {
                 changed({ rows });
                 program?.setPatch(rack.cables, normalsIn(rows));
@@ -425,6 +519,7 @@ export const mountRack = (api: {
       enter: lock.withPermit(show()),
       /** Pauses the Rack's pictures while another view is shown. */
       leave() {
+        leaveDisco();
         shown = false;
         program?.pause();
         refresh();

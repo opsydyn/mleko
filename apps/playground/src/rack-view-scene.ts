@@ -4,7 +4,14 @@ import { SlotStatus } from "@opsydyn/effect-knobs";
 import { openRackProgram } from "./rack-program";
 import { screens, type Milk, type Screen } from "./rack-graph";
 import { normalsIn } from "./rack-shelf";
-import { emptyRackProps, firstRack, RackEvent, RackView, type RackProps } from "./rack-view";
+import {
+  discoAfter,
+  emptyRackProps,
+  firstRack,
+  RackEvent,
+  RackView,
+  type RackProps,
+} from "./rack-view";
 
 // A test scene: the Rack view over the Rack program, with no track. Its patch and Mix
 // drive the screens and its Milks take presets; what it asks of the track is only logged.
@@ -96,6 +103,8 @@ export const showRackView = (status: HTMLOutputElement) =>
             const file = files[0];
             if (file) Effect.runFork(loadInto(milk, file));
           },
+          // No fullscreen here: the scene shows Disco as the window would, to look at.
+          Disco: ({ move }) => show({ ...props, disco: discoAfter(props.disco, move) }),
           Arranged: ({ rows }) => {
             rows_ = rows;
             program.setPatch(cables_, normalsIn(rows));

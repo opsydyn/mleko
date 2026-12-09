@@ -24,6 +24,7 @@ it("plays with no cables: the Mix of A and B on Main, A and C on the monitors", 
     hears: { A: "Track", B: "Track", C: "Track" },
     fade: "Nothing",
     awake: ["A", "B", "C"],
+    onMain: ["A", "B"],
   });
 });
 
@@ -199,4 +200,15 @@ it("gives nothing from a module taken out: its defaults go with it, and it sleep
   expect(graph.awake).toEqual(["A", "C"]);
   // With every module in, the defaults are the rack's own.
   expect(rackGraph([], normalsIn(freshRack.rows))).toEqual(rackGraph([]));
+});
+
+it("names the Milks Main reaches, which are all that draw in Disco", () => {
+  // Milk C on Main alone: only it; the Mix of B and C on Main: those two.
+  expect(rackGraph([{ from: "milk-c-out", to: "main-in" }]).onMain).toEqual(["C"]);
+  expect(
+    rackGraph([
+      { from: "milk-c-out", to: "mix-a-in" },
+      { from: "milk-c-out", to: "monitor-1-in" },
+    ]).onMain,
+  ).toEqual(["B", "C"]);
 });

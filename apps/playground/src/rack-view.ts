@@ -110,6 +110,19 @@ const Model = Schema.Struct({
 export type RackModel = typeof Model.Type;
 
 const transportActions = ["Reset", "Pause", "Resume", "Step"] as const;
+// Disco: Main on the whole screen, with the Mix's controls over it, or hidden.
+const discoMoves = ["Enter", "Leave", "Toggle"] as const;
+const discoStates = ["Off", "Shown", "Hidden"] as const;
+export type DiscoState = (typeof discoStates)[number];
+type DiscoMove = (typeof discoMoves)[number];
+/** Where Disco goes on a move: in, shown; out, off; toggled, its controls shown or hidden. */
+const discoSteps: Record<DiscoMove, Record<DiscoState, DiscoState>> = {
+  Enter: { Off: "Shown", Shown: "Shown", Hidden: "Hidden" },
+  Leave: { Off: "Off", Shown: "Off", Hidden: "Off" },
+  Toggle: { Off: "Off", Shown: "Hidden", Hidden: "Shown" },
+};
+export const discoAfter = (state: DiscoState, move: DiscoMove): DiscoState =>
+  discoSteps[move][state];
 type TransportAction = (typeof transportActions)[number];
 
 export const RackMessage = UiSchema.TaggedEnum({
@@ -130,6 +143,7 @@ export const RackMessage = UiSchema.TaggedEnum({
   Transport: { action: Schema.Literals(transportActions) },
   Seek: { position: Schema.Number },
   ResetRack: {},
+  Disco: { move: Schema.Literals(discoMoves) },
   TrackChosen: { files: Files },
   PresetChosen: { milk: Schema.Literals(milks), files: Files },
 });
@@ -146,6 +160,8 @@ export const RackEvent = UiSchema.TaggedEnum({
   Arranged: { rows: Schema.Array(Schema.Array(ModuleSchema)) },
   /** Back to a fresh rack: every module in its first place, nothing patched. */
   Reset: {},
+  /** Into Disco, out of it, or its controls shown or hidden: the session decides. */
+  Disco: { move: Schema.Literals(discoMoves) },
   Transport: { action: Schema.Literals(transportActions) },
   Seek: { position: Schema.Number },
   Track: { files: Files },
@@ -200,6 +216,8 @@ const Props = Schema.Struct({
   beatLevel: Schema.Number,
   /** The Line in: off, asking for the input, listening, or refused, and in words. */
   line: LineShownSchema,
+  /** Disco, as the session has it: off, or Main on the whole screen with or without controls. */
+  disco: Schema.Literals(discoStates),
 });
 export type RackProps = typeof Props.Type;
 
@@ -221,6 +239,7 @@ export const emptyRackProps: RackProps = {
   onBeat: false,
   beatLevel: 0,
   line: { state: "Off", said: "Line in is not patched" },
+  disco: "Off",
 };
 
 export const firstRack: RackModel = {
@@ -318,6 +337,7 @@ export const rackUpdate = (model: RackModel, message: Message): Update => {
     ModuleAdded: ({ id }) => added(model, id),
     ModuleRemoved: ({ id }) => removed(model, id),
     // The session puts back its own half: the pictures, the knobs and the presets.
+    Disco: ({ move }) => ({ model, events: [RackEvent.Disco({ move })] }),
     ResetRack: () => ({
       model: {
         ...firstRack,
@@ -510,6 +530,57 @@ const glass = Style.make({
   background: "#000",
 });
 const fill = Style.make({ position: "absolute", inset: "0" });
+const away = Style.make({ display: "none" });
+const discoGlass = Style.make({
+  position: "fixed",
+  inset: "0",
+  zIndex: "20",
+  width: "100%",
+  height: "100%",
+  aspectRatio: "auto",
+  borderRadius: "0",
+});
+// Above the canvas, which is lifted to 1 as it is attached.
+const overlay = Style.make({
+  position: "absolute",
+  inset: "0",
+  zIndex: "2",
+  display: "grid",
+  gridTemplateRows: "auto 1fr auto",
+  pointerEvents: "none",
+});
+const discoBar = Style.make({
+  display: "flex",
+  justifyContent: "flex-end",
+  gap: "8px",
+  padding: "16px",
+  background: "linear-gradient(#050706ab, transparent)",
+});
+const bareBar = Style.make({ background: "transparent" });
+// Hidden, the bar keeps only its key, with no shade behind it.
+const barIn = (disco: DiscoState) =>
+  Bool.match(disco === "Hidden", { onTrue: () => [discoBar, bareBar], onFalse: () => [discoBar] });
+const discoKey = Style.make({ display: "block", width: "56px", height: "40px" });
+const discoKeyWide = Style.make({
+  display: "block",
+  width: "96px",
+  height: "44px",
+  pointerEvents: "auto",
+});
+const dock = Style.make({
+  gridRow: "3",
+  justifySelf: "center",
+  display: "flex",
+  alignItems: "end",
+  gap: "32px",
+  margin: "0 0 24px",
+  padding: "14px 24px",
+  borderRadius: "14px",
+  border: "1px solid #ffffff38",
+  background: "linear-gradient(115deg, #202625f2, #111514f2 55%, #211f1cf5)",
+  boxShadow: "0 8px 32px #0009",
+  pointerEvents: "auto",
+});
 const stage = Style.make({
   display: "grid",
   gridTemplateColumns: "minmax(0, 1fr) minmax(220px, 280px)",
@@ -601,15 +672,29 @@ const keyLit = (action: TransportAction, playing: boolean) =>
 
 // The screens: Main large, the monitors beside it. Each holds a slot the session puts its
 // canvas in, and shows NoSignal over it while nothing reaches it.
-const screenOf = (h: View, screen: Screen, shown: boolean) =>
+// In Disco, Main's glass fills the window (and the screen, if fullscreen is allowed), with
+// its controls over it; the rest of the Rack is put away. The glass keeps its place in the
+// page, so the canvas in its slot is never moved.
+const discoOn = (disco: DiscoState) => disco !== "Off";
+const glassIn = (screen: Screen, disco: DiscoState) =>
+  Bool.match(screen === "Main" && discoOn(disco), {
+    onTrue: () => [glass, discoGlass],
+    onFalse: () => [glass],
+  });
+const putAway = (disco: DiscoState) =>
+  Bool.match(discoOn(disco), { onTrue: () => [away], onFalse: () => [] });
+const overMain = (h: View, screen: Screen, model: RackModel, disco: DiscoState) =>
+  screen === "Main" && discoOn(disco) && discoOverlay(h, model, disco);
+const screenOf = (h: View, screen: Screen, shown: boolean, model: RackModel, disco: DiscoState) =>
   h.div
     .key(screen)
     .pipe(css(screenCell))
     .children(
       Bezel(h, { kind: "Glazed" }).children(
         h.div
-          .pipe(css(glass))
+          .pipe(css(...glassIn(screen, disco)))
           .attr("data-screen", screen)
+          .attr("data-disco", screen === "Main" ? disco : "Off")
           .children(
             h.div.key("slot").pipe(css(fill)).attr("data-screen-slot", screen).children(),
             !shown &&
@@ -617,11 +702,12 @@ const screenOf = (h: View, screen: Screen, shown: boolean) =>
                 .key("none")
                 .pipe(css(fill))
                 .children(NoSignal(h, { name: screen })),
+            overMain(h, screen, model, disco),
           ),
       ),
       h.div
         .key("plate")
-        .pipe(css(plateBox))
+        .pipe(css(plateBox, ...putAway(disco)))
         .children(Plate(h, { text: screen })),
     );
 
@@ -978,6 +1064,139 @@ const lineFace = (h: View, props: RackProps) => [
     ),
 ];
 
+// The Outputs: the key into Disco, which puts Main on the whole screen.
+const outputsFace = (h: View) => [
+  h.div
+    .key("disco")
+    .pipe(css(control))
+    .children(
+      h.span
+        .pipe(css(discoKey))
+        .attr("data-disco-enter", "")
+        .children(
+          PushButton(h, {
+            key: "disco-enter",
+            props: {
+              label: "Disco: Main on the whole screen",
+              legend: "",
+              icon: "disco",
+              shape: "Key",
+              ring: "#a4d89e",
+              lit: false,
+              hint: "Disco",
+            },
+            onEmit: {
+              Pressed: () => undefined,
+              Released: () => RackMessage.Disco({ move: "Enter" }),
+            },
+          }),
+        ),
+      Legend(h, "Disco", { size: "Small" }),
+    ),
+];
+
+// Over Main in Disco: the way back, a key to hide all this (H), and the Mix's fader and
+// blend. Hidden, only the key stays.
+const discoOverlay = (h: View, model: RackModel, disco: DiscoState) =>
+  h.div
+    .key("disco")
+    .pipe(css(overlay))
+    .children(
+      h.div
+        .key("bar")
+        .pipe(css(...barIn(disco)))
+        .children(
+          disco === "Shown" &&
+            h.span
+              .key("leave")
+              .pipe(css(discoKeyWide))
+              .children(
+                PushButton(h, {
+                  key: "disco-leave",
+                  props: {
+                    label: "Leave Disco",
+                    legend: "RACK",
+                    shape: "Key",
+                    ring: "#f2f4f8",
+                    ink: "#ecefea",
+                    lit: false,
+                    hint: "Back to the rack (Escape)",
+                  },
+                  onEmit: {
+                    Pressed: () => RackMessage.Disco({ move: "Leave" }),
+                    Released: () => undefined,
+                  },
+                }),
+              ),
+          h.span
+            .key("toggle")
+            .attr("data-disco-toggle", "")
+            .pipe(css(discoKeyWide))
+            .children(
+              PushButton(h, {
+                key: "disco-toggle",
+                props: {
+                  label: disco === "Shown" ? "Hide controls" : "Show controls",
+                  legend: disco === "Shown" ? "HIDE" : "SHOW",
+                  shape: "Key",
+                  ring: "#f2f4f8",
+                  ink: "#ecefea",
+                  lit: disco === "Shown",
+                  discloses: { panel: "rack-disco-dock", open: disco === "Shown" },
+                  hint: "Show or hide the controls (H)",
+                  shortcut: "H",
+                },
+                onEmit: {
+                  Pressed: () => RackMessage.Disco({ move: "Toggle" }),
+                  Released: () => undefined,
+                },
+              }),
+            ),
+        ),
+      disco === "Shown" &&
+        h.section
+          .key("dock")
+          .attr("id", "rack-disco-dock")
+          .attr("aria-label", "Disco controls")
+          .pipe(css(dock))
+          .children(
+            h.div
+              .key("fader")
+              .pipe(css(control))
+              .children(
+                Fader(h, {
+                  key: "disco-mix",
+                  props: {
+                    label: "Mix",
+                    valueText: `${Math.round((1 - model.mix) * 100)}% A, ${Math.round(model.mix * 100)}% B`,
+                    value: model.mix,
+                    min: 0,
+                    max: 1,
+                    rest: 0,
+                    taper: "Linear",
+                    orientation: "Horizontal",
+                    length: 160,
+                  },
+                  onEmit: ({ value }) => RackMessage.Mixed({ value }),
+                }),
+                Legend(h, "A · B", { size: "Small" }),
+              ),
+            h.div
+              .key("blend")
+              .pipe(css(control))
+              .children(
+                h.div.pipe(css(selectorBox)).children(
+                  Selector(h, {
+                    key: "disco-blend",
+                    props: { label: "Blend", options: blends, value: model.blend, stagger: true },
+                    onEmit: ({ value }) => RackMessage.Blended({ value }),
+                  }),
+                ),
+                Legend(h, "Blend", { size: "Small" }),
+              ),
+          ),
+    );
+
 const faceOf =
   (h: View, model: RackModel, props: RackProps, awake: ReadonlyArray<Milk>) =>
   (module: RackModule, grip: Parameters<typeof SynthPanel<Message>>[1]["grip"]) => {
@@ -985,7 +1204,7 @@ const faceOf =
     const content = Match.value(spec.id).pipe(
       Match.when("track", () => trackFace(h, props)),
       Match.when("mix", () => mixFace(h, model)),
-      Match.when("outputs", () => []),
+      Match.when("outputs", () => outputsFace(h)),
       Match.when("beat", () => beatFace(h, model, props)),
       Match.when("line", () => lineFace(h, props)),
       Match.orElse((id) =>
@@ -1068,21 +1287,21 @@ export const RackView = Html.component({
         .attr("role", "group")
         .attr("aria-label", "Screens")
         .children(
-          screenOf(h, "Main", shown("Main")),
+          screenOf(h, "Main", shown("Main"), model, h.props.disco),
           h.div
             .key("monitors")
-            .pipe(css(monitorColumn))
+            .pipe(css(monitorColumn, ...putAway(h.props.disco)))
             .children(
               screens
                 .filter((screen) => screen !== "Main")
-                .map((screen) => screenOf(h, screen, shown(screen))),
+                .map((screen) => screenOf(h, screen, shown(screen), model, h.props.disco)),
             ),
         ),
       // The stage takes a dragged file only to know one is over the rack, so every module
       // that takes files shows where it could go.
       h.div
         .key("stage")
-        .pipe(css(stage))
+        .pipe(css(stage, ...putAway(h.props.disco)))
         .dropTarget({ accepts: ["Files"], dropEffect: "copy" })
         .on("drop", () => RackMessage.FileLeft({ target: overRack }))
         .on("dragenter", () => RackMessage.FileEntered({ target: overRack }))

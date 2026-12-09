@@ -296,6 +296,11 @@ interface RackStats {
   readonly awake: ReadonlyArray<string>;
   readonly hears: Readonly<Record<"A" | "B" | "C", string>>;
   readonly heard: Readonly<Record<"A" | "B" | "C", number>>;
+  readonly disco: boolean;
+  readonly width: number;
+  readonly height: number;
+  readonly steps: Readonly<Record<"A" | "B" | "C", number>>;
+  readonly drawn: Readonly<Record<"Main" | "Monitor 1" | "Monitor 2", number>>;
 }
 const rackStats = (page: Page) =>
   page.evaluate(() => Reflect.get(window, "widmoRackSession").stats() as RackStats);
@@ -618,4 +623,102 @@ test("a refused Line in keeps its cable, and says why in the Player's words", as
   await expect(lineLamp(page)).toHaveAttribute("aria-label", `${refusal}, off`);
   await expect(page.locator('[data-rack-module="line"]')).toContainText("No input");
   await expect(page.locator('[data-cable="line-out>milk-a-in"]')).toHaveCount(1);
+});
+
+const discoKey = (page: Page) => page.locator("[data-disco-enter] button");
+const mainGlass = (page: Page) => page.locator('[data-screen="Main"]');
+const discoDock = (page: Page) => page.getByRole("region", { name: "Disco controls" });
+// How far each screen and Milk C get in a while: in Disco, the monitors and C stand still.
+const progress = async (page: Page) => {
+  const before = await rackStats(page);
+  await page.waitForTimeout(400);
+  const after = await rackStats(page);
+  return {
+    main: after.drawn.Main - before.drawn.Main,
+    monitors:
+      after.drawn["Monitor 1"] -
+      before.drawn["Monitor 1"] +
+      after.drawn["Monitor 2"] -
+      before.drawn["Monitor 2"],
+    milkC: after.steps.C - before.steps.C,
+  };
+};
+
+test("Disco puts Main on the whole screen, sleeps the monitors, and H and Escape work", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/?probe");
+  await openRack(page);
+  expect((await progress(page)).monitors).toBeGreaterThan(0);
+
+  await discoKey(page).click();
+  await expect(page.getByRole("button", { name: "Hide controls" })).toBeFocused();
+  await expect(discoDock(page)).toBeVisible();
+  await expect(mainGlass(page)).toHaveAttribute("data-disco", "Shown");
+  await expect
+    .poll(async () => mainGlass(page).boundingBox())
+    .toMatchObject({ x: 0, y: 0, width: 1280, height: 800 });
+  // Main draws at the whole screen's size, and only it: Milk C reaches only Monitor 2.
+  await expect.poll(async () => (await rackStats(page)).disco).toBe(true);
+  const scale = await page.evaluate(() => devicePixelRatio);
+  await expect.poll(async () => (await rackStats(page)).width).toBe(Math.round(1280 * scale));
+  expect((await rackStats(page)).awake).toEqual(["A", "B"]);
+  const sleeping = await progress(page);
+  expect(sleeping.main).toBeGreaterThan(0);
+  expect(sleeping.monitors).toBe(0);
+  expect(sleeping.milkC).toBe(0);
+  // The Rack behind it is put away, so its controls are not there twice.
+  await expect(page.getByRole("slider", { name: "Mix" })).toHaveCount(1);
+
+  // The dock's fader is the Mix's own.
+  await page.getByRole("slider", { name: "Mix" }).focus();
+  await page.keyboard.press("End");
+
+  await page.keyboard.press("h");
+  await expect(discoDock(page)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Show controls" })).toBeVisible();
+  await page.keyboard.press("H");
+  await expect(discoDock(page)).toBeVisible();
+
+  await page.keyboard.press("Escape");
+  await expect(mainGlass(page)).toHaveAttribute("data-disco", "Off");
+  await expect(discoKey(page)).toBeFocused();
+  await expect.poll(async () => (await rackStats(page)).awake).toEqual(["A", "B", "C"]);
+  expect((await progress(page)).monitors).toBeGreaterThan(0);
+  // The fader moved in Disco is where the Mix's is now.
+  await expect(
+    page.locator('[data-rack-module="mix"]').getByRole("slider", { name: "Mix" }),
+  ).toHaveAttribute("aria-valuetext", "0% A, 100% B");
+  expect(errors).toEqual([]);
+});
+
+test("Disco stays in the window where fullscreen is refused, and leaving fullscreen ends it", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Element.prototype.requestFullscreen = () =>
+      Promise.reject(new TypeError("Disallowed by permissions policy"));
+  });
+  await page.setViewportSize({ width: 1024, height: 700 });
+  await page.goto("/?probe");
+  await openRack(page);
+  await discoKey(page).focus();
+  await page.keyboard.press("Enter");
+  await expect(mainGlass(page)).toHaveAttribute("data-disco", "Shown");
+  await expect
+    .poll(async () => mainGlass(page).boundingBox())
+    .toMatchObject({ x: 0, y: 0, width: 1024, height: 700 });
+  // The Rack's key takes it back to the rack.
+  await page.getByRole("button", { name: "Leave Disco" }).click();
+  await expect(mainGlass(page)).toHaveAttribute("data-disco", "Off");
+  await expect(discoKey(page)).toBeFocused();
+
+  // Leaving fullscreen, as the browser's own Escape would, ends Disco too.
+  await discoKey(page).click();
+  await expect(mainGlass(page)).toHaveAttribute("data-disco", "Shown");
+  await page.evaluate(() => document.dispatchEvent(new Event("fullscreenchange")));
+  await expect(mainGlass(page)).toHaveAttribute("data-disco", "Off");
 });

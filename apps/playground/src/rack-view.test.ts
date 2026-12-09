@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { firstRack, RackMessage, rackUpdate, type RackModel } from "./rack-view";
+import { discoAfter, firstRack, RackMessage, rackUpdate, type RackModel } from "./rack-view";
 import { socketsIn } from "./rack-shelf";
 
 // The Rack view's own step: patching, refusals, moving modules, the Mix and files.
@@ -272,4 +272,17 @@ it("takes the Line in only where a module was taken out, and patches it into a M
   expect(patched.model.said).toBe(
     "Line in out to Milk A audio in, in place of its default, Track out.",
   );
+});
+
+it("asks the session for Disco, and steps Disco on, off, and its controls shown or hidden", () => {
+  const asked = send(firstRack, RackMessage.Disco({ move: "Enter" }));
+  expect(asked.model).toEqual(firstRack);
+  expect(asked.events).toEqual([{ _tag: "Disco", move: "Enter" }]);
+  expect(discoAfter("Off", "Enter")).toBe("Shown");
+  expect(discoAfter("Shown", "Toggle")).toBe("Hidden");
+  expect(discoAfter("Hidden", "Toggle")).toBe("Shown");
+  expect(discoAfter("Hidden", "Leave")).toBe("Off");
+  // Toggling does not turn Disco on, and entering again keeps the controls as they are.
+  expect(discoAfter("Off", "Toggle")).toBe("Off");
+  expect(discoAfter("Hidden", "Enter")).toBe("Hidden");
 });

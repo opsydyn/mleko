@@ -165,6 +165,18 @@ Each step ends with its checks passing and a commit, as in phase 2.
 - Tests: browser tests of entering, H, Escape, a refused fullscreen keeping the viewport
   presentation, and Main's size in Disco; a GPU timing check that sleeping monitors save
   their time.
+- Done, 2026-12-09. The Outputs carry a Disco key. Main's glass is fixed over the whole
+  window, and asks for fullscreen; a page that refuses it keeps Disco in the window. The
+  glass keeps its place in the page, so its canvas is never moved, and the rest of the
+  Rack is put away, so no control is there twice. Over Main: a Rack key back, a key to
+  hide the controls (H), and the Mix's fader and Blend, the same state as the module's.
+  Escape, the Rack key, leaving fullscreen or leaving the view end it, and focus goes back
+  to the Disco key. The program draws only Main in Disco, and only the Milks Main reaches
+  (`onMain` in the graph) step. Stats count each screen's frames; the timing check of the
+  plan became that count: in Disco Main draws, the monitors and a Milk on a monitor alone
+  do not. The program's own check that the monitors do not draw in Disco is backed by the
+  page, which hides them; a mutant removing it survives for that reason. Browser tests
+  ran six times each without a failure; three other mutants were each caught.
 
 ### 7. Phase 3 checks and pictures
 

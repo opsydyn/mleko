@@ -101,6 +101,8 @@ interface RackGraph {
   readonly fade: FadeSource;
   /** The Milks a screen reaches, each once, in A, B, C order. The rest sleep. */
   readonly awake: ReadonlyArray<Milk>;
+  /** The Milks Main reaches: in Disco, only these draw. */
+  readonly onMain: ReadonlyArray<Milk>;
 }
 
 const milkAt = (port: string) => Arr.findFirst(milks, (milk) => milkOut(milk) === port);
@@ -150,6 +152,7 @@ export const rackGraph = (
       Match.exhaustive,
     );
   const seen = new Set(screens.flatMap((screen) => reached(shown[screen])));
+  const onMain = new Set(reached(shown.Main));
   const fade = source(mixFade).pipe(
     Option.map(fadeFrom),
     Option.getOrElse((): FadeSource => "Nothing"),
@@ -164,6 +167,7 @@ export const rackGraph = (
     hears: { A: hear("A"), B: hear("B"), C: hear("C") },
     fade,
     awake: milks.filter((milk) => seen.has(milk)),
+    onMain: milks.filter((milk) => onMain.has(milk)),
   };
 };
 
