@@ -6,13 +6,18 @@ import { PNG } from "pngjs";
 const tone = new URL("./fixtures/left-tone.mp3", import.meta.url).pathname;
 
 // The patch and module lists are in a drawer, opened from its key beside the status line.
+// The session moves the focus a frame after the drawer opens or shuts: into it, and back
+// to its key. Each waits for that, so a key pressed next goes where the test put the
+// focus, and not to wherever the session moved it in between.
 const openLists = async (page: Page) => {
   await page.locator("[data-lists-key] button").click();
   await expect(page.locator("[data-drawer][data-drawer-open]")).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Close" })).toBeFocused();
 };
 const shutLists = async (page: Page) => {
   await page.keyboard.press("Escape");
   await expect(page.locator("[data-drawer][data-drawer-open]")).toHaveCount(0);
+  await expect(page.locator("[data-lists-key] button")).toBeFocused();
 };
 // Every track decodes to a steady tone, and a tap on the master measures the longest
 // stretch of silence once started: a dropout in the audio shows there as a gap.
