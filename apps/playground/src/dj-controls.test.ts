@@ -327,6 +327,33 @@ it.effect(
     }).pipe(Effect.provide(keptIn(storage()))),
 );
 
+it.effect("stands each filter knob at the foot of its channel's strip on the low desk", () =>
+  Effect.gen(function* () {
+    const knobs = (page: HTMLElement, within: string) =>
+      [...page.querySelectorAll(`${within} [aria-label$=" filter"]`)].map((knob) =>
+        knob.getAttribute("aria-label"),
+      );
+    // Elsewhere the two knobs stand either side of the switch that says what they add.
+    const wide = document.createElement("div");
+    yield* BrowserHost.mountEffect(DjControls, initialDjDesk, wide, { onEmit: () => undefined });
+    expect(knobs(wide, ".dj-dial-row:last-child")).toEqual(["Deck A filter", "Deck B filter"]);
+    expect(knobs(wide, ".dj-level")).toEqual([]);
+    // The low desk's mixer is too narrow for that: the switch has the row to itself.
+    const low = document.createElement("div");
+    yield* BrowserHost.mountEffect(DjControls, { ...initialDjDesk, layout: "Low" }, low, {
+      onEmit: () => undefined,
+    });
+    expect(knobs(low, ".dj-dial-row:last-child")).toEqual([]);
+    expect(knobs(low, '.dj-level[data-side="A"]')).toEqual(["Deck A filter"]);
+    expect(knobs(low, '.dj-level[data-side="B"]')).toEqual(["Deck B filter"]);
+    expect(
+      low.querySelector('.dj-dial-row:last-child [aria-label="Filter knob effect"]'),
+    ).not.toBeNull();
+    // Each knob is drawn once.
+    expect(knobs(low, ".dj-mixer")).toHaveLength(2);
+  }).pipe(Effect.provide(keptIn(storage()))),
+);
+
 it.effect("has no beat lamp lit on an empty deck", () =>
   Effect.gen(function* () {
     const page = document.createElement("div");

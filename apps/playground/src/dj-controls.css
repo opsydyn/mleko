@@ -847,8 +847,47 @@ main .dj-desk .dj-mixer .dj-knob[data-side][data-knob-material="Matte"] {
 [data-layout="Low"] .dj-cues {
   max-width: calc(30 * var(--u));
 }
+/* The low desk's mixer is narrow: each strip is as wide as its fader's legend, and the
+   dials have the rest. The filter's switch, with its colours beside it, is wider than the
+   room between two knobs, so it has its row to itself, and each channel's filter knob
+   stands at the foot of that channel's strip, level with it. */
 [data-layout="Low"] .dj-mix-strips {
+  grid-template-columns: auto minmax(0, 1fr) auto;
   margin: 0 0 0.3em;
+  /* Measured, so the dials can be sized to the height the switch leaves them. */
+  container-type: size;
+}
+/* The switch keeps the height a finger needs, whatever the desk's unit: the four dials
+   over it share what is left of the strips' height, and are no larger than the unit asks. */
+[data-layout="Low"] .dj-dials .dj-knob {
+  width: min(calc(4.6 * var(--u)), calc((100cqh - 44px - 2.5 * var(--u)) / 4));
+}
+[data-layout="Low"] .dj-level {
+  align-self: stretch;
+  align-content: space-between;
+}
+[data-layout="Low"] .dj-dial-row[data-alone] {
+  grid-template-columns: minmax(0, 1fr);
+}
+/* On the smallest phones the pads' heading has no room for its legend beside the Clear
+   key, which says what the pads are for. */
+@media (max-width: 600px) {
+  [data-layout="Low"] .dj-pad-heading > :not(.dj-clear) {
+    display: none;
+  }
+  [data-layout="Low"] .dj-pad-heading {
+    justify-content: flex-end;
+  }
+}
+/* The keys keep the width their legends are printed at, however small the desk's unit. */
+[data-layout="Low"] .dj-clear {
+  width: max(40px, calc(8 * var(--u)));
+}
+[data-layout="Low"] :is(.dj-pfl, .dj-downbeat) {
+  width: max(40px, calc(9 * var(--u)));
+}
+[data-layout="Low"] .dj-match {
+  width: max(56px, calc(10 * var(--u)));
 }
 [data-layout="Low"] .dj-knob {
   width: calc(4.6 * var(--u));

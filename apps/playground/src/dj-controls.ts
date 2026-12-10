@@ -251,6 +251,7 @@ const dials = [
   { control: "low", caption: "Low", min: -24, max: 6 },
   { control: "filter", caption: "Filter", min: -1, max: 1 },
 ] as const;
+const filterDial = dials[4];
 
 function clock(seconds: number, tenths = false) {
   const ticks = Math.max(0, Math.floor(seconds * 10));
@@ -929,6 +930,9 @@ function mixer(h: View, desk: DjDeskProps) {
   // The wide desk has the room for a meter beside each channel's fader, as tall as its
   // travel, and for the master's scale: what a channel sends on, and how near full scale.
   const wide = desk.layout === "Wide";
+  // The low desk's mixer is too narrow for the filter's switch between its two knobs: each
+  // knob stands at the foot of its own channel's strip, and the switch has the row.
+  const low = desk.layout === "Low";
   const channelMeter = (side: DjSide) =>
     h.div
       .class("dj-channel-meter")
@@ -969,7 +973,9 @@ function mixer(h: View, desk: DjDeskProps) {
           },
           onEmit: ({ value }) => Message.Adjust({ side, control: "level", value }),
         }),
-        Legend(h, "Level"),
+        // On the low desk the strip's foot holds the channel's filter knob, and the fader,
+        // under its deck's letter, goes without its legend to leave the knob the room.
+        low ? dial(side, filterDial) : Legend(h, "Level"),
       );
   const dial = (side: DjSide, spec: (typeof dials)[number]) => {
     const value = desk[side][spec.control];
@@ -1032,12 +1038,13 @@ function mixer(h: View, desk: DjDeskProps) {
               h.div
                 .class("dj-dial-row")
                 .key(spec.control)
+                .attr("data-alone", low && spec.control === "filter" ? "" : undefined)
                 .children(
-                  dial("A", spec),
+                  !(low && spec.control === "filter") && dial("A", spec),
                   spec.control === "filter"
                     ? colourChoice(h, desk.colour)
                     : Legend(h, spec.caption),
-                  dial("B", spec),
+                  !(low && spec.control === "filter") && dial("B", spec),
                 ),
             ),
           ),
