@@ -11,6 +11,7 @@
     "verification/classic/fractopia-warp/verify.ts",
     "verification/classic/fractopia-frame4/verify.ts",
     "verification/classic/rotation-q/*.ts",
+    "verification/classic/moebius-libm/*.ts",
     "verification/audio-sync/*.mjs",
     "verification/dj-mode/*.mjs",
     "verification/rack-view/*.mjs",

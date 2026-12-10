@@ -64,6 +64,10 @@ _Julian Sploosh_ and _dawn has broken_ became byte-identical at all five checkpo
 
 _working with infinity_'s composite still differs at a few dozen pixels from frame 7, each by one level, while its stored image matches. The composite computes the Möbius transformation `a/c + μ/(cz + d)` from `q1` to `q8` per pixel and samples the image there.
 
+## Next difference
+
+_stahlregen + flexi - what's on a moebius beasts mind_, the passing original with the next most remaining error after _Goody - Vertigo_, was traced next. Its four bouncing balls part at frame 42 in different directions, because macOS libm, which projectM's evaluator calls, misses the correctly rounded `cos`, `atan2` and `sin` by one unit in the last place at a few arguments, and Chrome does not. [The last bit of macOS libm](../moebius-libm/RESULTS.md)
+
 ## Reproduce the comparison
 
 ```sh
