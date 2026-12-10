@@ -690,7 +690,7 @@ const barIn = (disco: DiscoState) =>
   Bool.match(disco === "Hidden", { onTrue: () => [discoBar, bareBar], onFalse: () => [discoBar] });
 // On a phone's small rack the key is smaller, so the sockets under it stay above the rail.
 const discoKey = Style.make({ display: "block", width: "56px", height: "40px" }).pipe(
-  Style.when(phone, { width: "40px", height: "24px" }),
+  Style.when(phone, { width: "38px", height: "20px" }),
 );
 const discoKeyWide = Style.make({
   display: "block",
@@ -743,7 +743,12 @@ const row = Style.make({
   gap: unit(0.5),
 });
 // A socket that wraps to a line of its own keeps room above it for the mark of its default.
-const jacks = row.pipe(Style.merge(Style.make({ gap: `${unit(1.2)} ${unit(0.5)}` })));
+const jacks = row.pipe(
+  Style.merge(Style.make({ gap: `${unit(1.2)} ${unit(0.5)}` })),
+  // A phone's face packs its controls close: the first line of sockets keeps the room its
+  // marks are printed in, clear of the legend over them.
+  Style.when(phone, { paddingTop: unit(0.4) }),
+);
 const control = Style.make({ display: "grid", justifyItems: "center", gap: unit(0.25) });
 const jackBox = Style.make({ width: unit(2.2), position: "relative" });
 const sleeveBox = Style.make({ width: unit(3.6) });
@@ -791,7 +796,10 @@ const normalRow = Style.make({
   whiteSpace: "nowrap",
   pointerEvents: "none",
 });
-const normalCode = Style.make({ fontSize: unit(0.55), letterSpacing: "0.1em" });
+// Set closer on a phone, where two sockets side by side leave their marks no room to spare.
+const normalCode = Style.make({ fontSize: unit(0.55), letterSpacing: "0.1em" }).pipe(
+  Style.when(phone, { letterSpacing: "0" }),
+);
 const normalAcross = Style.make({ width: unit(0.8), height: unit(0.45) });
 const normalDown = Style.make({ width: unit(0.45), height: unit(0.8) });
 const normalBoxes = { Right: normalAcross, Left: normalAcross, Down: normalDown, Up: normalDown };

@@ -223,6 +223,7 @@ test("opens with two pictures mixed on Main and the third waiting on a monitor",
 });
 
 for (const [width, forced] of [
+  [360, "none"],
   [390, "none"],
   [600, "active"],
   [600, "none"],
@@ -248,6 +249,40 @@ for (const [width, forced] of [
       }),
     );
     expect(overlaps).toEqual([]);
+    // Nothing printed on a module lies over anything else printed on it: a legend over
+    // the mark of a socket's default, say, or one mark over the next. A selector's own
+    // positions are printed round it, and are its to place.
+    const collisions = await page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>("[data-rack-module]")].flatMap((module) => {
+        const printed: Array<{ text: string; box: DOMRect }> = [];
+        const walker = document.createTreeWalker(module, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          const text = node.textContent!.trim();
+          const within = node.parentElement!;
+          if (text === "" || within.closest("[role=slider]")) continue;
+          if (getComputedStyle(within).display === "none") continue;
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          const box = range.getBoundingClientRect();
+          if (box.width >= 1) printed.push({ text, box });
+        }
+        return printed.flatMap((first, at) =>
+          printed
+            .slice(at + 1)
+            .filter(
+              (second) =>
+                Math.min(first.box.right, second.box.right) -
+                  Math.max(first.box.left, second.box.left) >
+                  0.5 &&
+                Math.min(first.box.bottom, second.box.bottom) -
+                  Math.max(first.box.top, second.box.top) >
+                  0.5,
+            )
+            .map((second) => `${module.dataset.rackModule}: ${first.text} over ${second.text}`),
+        );
+      }),
+    );
+    expect(collisions).toEqual([]);
     // A cable held by keyboard from a socket at the rack's foot rests inside the rack.
     await page.locator('[data-port="milk-b-out"]').focus();
     await page.keyboard.press("Enter");
