@@ -305,15 +305,14 @@ function cartridgePort(h: View, side: DjSide, deck: DjDeckProps) {
 
 // The deck's program memory: ten presets to hand, loaded as a chosen one is. On a wide
 // desk its display and keys stand beside the tempo readings; where the decks are narrow
-// the keys stand alone on the preset's line. Both are drawn and the layout shows one, so
-// a hidden one is out of the way of a screen reader as well as the eye.
+// the keys stand alone on the preset's line. Only the one the layout calls for is drawn.
 function programKeys(h: View, side: DjSide, deck: DjDeckProps, place: "beside" | "row") {
   return h.div
     .class("dj-programs")
     .attr("data-place", place)
     .children(
       ProgramMemory(h, {
-        key: "programs-" + side + "-" + place,
+        key: "programs-" + side,
         props: {
           label: "Deck " + side + " programs",
           names: programNames,
@@ -327,7 +326,7 @@ function programKeys(h: View, side: DjSide, deck: DjDeckProps, place: "beside" |
     );
 }
 
-function summary(h: View, side: DjSide, deck: DjDeckProps) {
+function summary(h: View, side: DjSide, deck: DjDeckProps, layout: DjDeskProps["layout"]) {
   const title = trackTitle(deck.track, deck.tags);
   const status = !deck.track ? "Empty" : deck.playing ? "Playing" : "Paused";
   return h.section
@@ -406,14 +405,14 @@ function summary(h: View, side: DjSide, deck: DjDeckProps) {
             { caption: "Pitch", value: signed(deck.pitch, 2), unit: "%", digits: 4 },
           ],
         }),
-        programKeys(h, side, deck, "beside"),
+        layout === "Wide" && programKeys(h, side, deck, "beside"),
       ),
       h.div
         .class("dj-preset")
         .children(
           h.strong.children(Legend(h, "Preset")),
           cartridgePort(h, side, deck),
-          programKeys(h, side, deck, "row"),
+          layout !== "Wide" && programKeys(h, side, deck, "row"),
         ),
     );
 }
@@ -1091,7 +1090,11 @@ export const DjControls = Html.component({
       .children(
         h.div
           .class("dj-monitors")
-          .children(summary(h, "A", h.props.A), program(h, h.props), summary(h, "B", h.props.B)),
+          .children(
+            summary(h, "A", h.props.A, h.props.layout),
+            program(h, h.props),
+            summary(h, "B", h.props.B, h.props.layout),
+          ),
         h.div
           .class("dj-console")
           .children(

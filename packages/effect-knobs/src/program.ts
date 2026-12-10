@@ -42,6 +42,11 @@ export const programReadout = (
 
 const columns = Var.string("program-columns", { fallback: "5" });
 const memory = Style.make({ display: "grid", gap: "7px", width: "100%", minWidth: "0" });
+// Too narrow to name a program, as on a slim module on a phone: the display goes, and the
+// keys close up, leaving the panel's own slot to name what is loaded. Measured against the
+// host's container, where it is one: the memory is none itself, so a host can still size
+// it by its contents.
+const cramped = When.container("(max-width: 76px)");
 // Smaller, beside smaller keys.
 const smallDisplay = Style.make({ padding: "3px 6px", fontSize: "10px" });
 // A vacuum fluorescent display: cyan-green figures glowing behind smoked glass.
@@ -63,6 +68,7 @@ const display = Style.make({
   textTransform: "uppercase",
   textShadow: `0 0 4px color-mix(in srgb, ${glow} 70%, transparent)`,
 }).pipe(
+  Style.when(cramped, { display: "none" }),
   Style.when(forced, {
     background: "Canvas",
     color: "CanvasText",
@@ -83,7 +89,7 @@ const keys = Style.make({
   display: "grid",
   gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
   gap: "5px 6px",
-});
+}).pipe(Style.when(cramped, { gap: "3px" }));
 const cell = Style.make({ display: "grid", justifyItems: "center", gap: "4px", minWidth: "0" });
 const lampSize = Style.make({ fontSize: "6px", lineHeight: "1" });
 // A small square cap of dark plastic with its number moulded in, lit from above and

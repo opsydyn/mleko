@@ -223,6 +223,7 @@ test("opens with two pictures mixed on Main and the third waiting on a monitor",
 });
 
 for (const [width, forced] of [
+  [390, "none"],
   [600, "active"],
   [600, "none"],
   [1440, "active"],

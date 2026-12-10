@@ -218,19 +218,11 @@
 }
 /* On the preset's line, its keys alone, giving up width before the port does. */
 .dj-programs[data-place="row"] {
-  display: none;
   flex: 0 1 220px;
   min-width: 120px;
 }
 .dj-programs[data-place="row"] [data-program-display] {
   display: none;
-}
-/* Where the decks are narrow, the keys move to the preset's line. */
-.dj-desk:is([data-layout="Tall"], [data-layout="Square"]) .dj-programs[data-place="beside"] {
-  display: none;
-}
-.dj-desk:is([data-layout="Tall"], [data-layout="Square"]) .dj-programs[data-place="row"] {
-  display: block;
 }
 /* Held upright, the desk is tall and narrow: the keys go on a line of their own. */
 .dj-desk[data-layout="Tall"] .dj-preset {
@@ -660,10 +652,11 @@ main .dj-desk .dj-mixer .dj-knob[data-side][data-knob-material="Matte"] {
  * for the beat count's switch. It stands in the room beside the platter instead, and the
  * wider platter gives a little of that room up.
  */
-[data-layout="Square"] .dj-deck-tools {
+/* A tall desk's decks are as narrow, with no width on the line under the pads either. */
+:is([data-layout="Tall"], [data-layout="Square"]) .dj-deck-tools {
   position: relative;
 }
-[data-layout="Square"] .dj-count {
+:is([data-layout="Tall"], [data-layout="Square"]) .dj-count {
   position: absolute;
   top: 0;
   left: 0;
@@ -1080,4 +1073,37 @@ main[data-skin="Mleko"] .dj-desk [data-knob-material="Signal"] {
   --knob-body-shade: #7a2500;
   --knob-face: linear-gradient(180deg, #ff7a33, #c43f00);
   --knob-accent: #ff5500;
+}
+/*
+ * A tall desk's decks are too narrow to print "Hot cues" beside three keys: the numbered
+ * pads say what they are, and the platter keeps to the right, clear of the beat count.
+ */
+[data-layout="Tall"] .dj-pad-heading > :not(.dj-clear) {
+  display: none;
+}
+[data-layout="Tall"] .dj-jog,
+.dj-desk[data-layout="Tall"][data-platter="Turntable"] .dj-jog {
+  justify-self: end;
+  width: min(86%, calc(24 * var(--u)));
+}
+[data-layout="Tall"] .dj-count {
+  width: 58px;
+}
+/* With the legend gone, each key under the pads is wide enough to hold its own. */
+[data-layout="Tall"] :is(.dj-clear, .dj-pfl, .dj-downbeat) {
+  width: calc(11.5 * var(--u));
+}
+/* The low desk's cards are short and none too wide: the keys take under half the line. */
+.dj-desk[data-layout="Low"] .dj-programs[data-place="row"] {
+  flex: 0 1 44%;
+  min-width: 0;
+}
+/*
+ * A small phone on its side has no room on that line for ten keys a finger could find:
+ * there the preset's port alone loads a preset, as it always could.
+ */
+@media (max-width: 760px) {
+  .dj-desk[data-layout="Low"] .dj-programs[data-place="row"] {
+    display: none;
+  }
 }

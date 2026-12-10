@@ -555,6 +555,8 @@ const unit = (count: number) => `calc(${count} * ${rackUnit})`;
 // from containers: the view's host, sized by the page, and the screens' own column.
 const wide = When.media("(min-width: 1100px) and (min-height: 640px)");
 const rackTall = (2 * 133.35) / 5.08;
+// A phone held upright: the rack is its narrowest, and its panels their shortest.
+const phone = When.media("(max-width: 520px)");
 // One column the window's width, which a long status line never holds open.
 const page = Style.make({
   display: "grid",
@@ -680,7 +682,10 @@ const bareBar = Style.make({ background: "transparent" });
 // Hidden, the bar keeps only its key, with no shade behind it.
 const barIn = (disco: DiscoState) =>
   Bool.match(disco === "Hidden", { onTrue: () => [discoBar, bareBar], onFalse: () => [discoBar] });
-const discoKey = Style.make({ display: "block", width: "56px", height: "40px" });
+// On a phone's small rack the key is smaller, so the sockets under it stay above the rail.
+const discoKey = Style.make({ display: "block", width: "56px", height: "40px" }).pipe(
+  Style.when(phone, { width: "40px", height: "24px" }),
+);
 const discoKeyWide = Style.make({
   display: "block",
   width: "96px",
@@ -719,9 +724,9 @@ const face = Style.make({
   flex: "1",
   // Held to the panel, so a short panel squeezes what can give rather than spilling over.
   minHeight: "0",
-});
+}).pipe(Style.when(phone, { gap: unit(0.4) }));
 // The waveform gives way first where a panel is short, and grows a little where it is tall.
-const waveBox = Style.make({ flex: "1 1 64px", minHeight: "24px", maxHeight: "96px" });
+const waveBox = Style.make({ flex: "1 1 64px", minHeight: "14px", maxHeight: "96px" });
 const row = Style.make({
   display: "flex",
   flexWrap: "wrap",
@@ -738,11 +743,17 @@ const jackBox = Style.make({ width: unit(2.2), position: "relative" });
 const sleeveBox = Style.make({ width: unit(3.6) });
 const keyBox = Style.make({ width: unit(3) });
 const slotBox = Style.make({ width: "100%" });
-const programBox = Style.make({ width: "100%", marginTop: unit(0.6) });
+// A container, so the memory can tell a panel too narrow for its display.
+const programBox = Style.make({
+  width: "100%",
+  marginTop: unit(0.6),
+  containerType: "inline-size",
+});
 // The name a slot holds, as loaded or going in, if it says.
 const heldName = (status: SlotStatus) =>
   status._tag === "Loaded" ? status.name : status._tag === "Reading" ? status.name : undefined;
-const lampBox = Style.make({ width: unit(0.8) });
+// Never narrower than its lamp, which a small rack would otherwise let sit on its legend.
+const lampBox = Style.make({ width: unit(0.8), minWidth: "max-content", flex: "none" });
 const selectorBox = Style.make({ width: unit(4.6) });
 const knobBox = Style.make({ width: unit(2.4) });
 const stacked = Style.make({ display: "grid", justifyItems: "center", gap: unit(0.5) });
@@ -750,7 +761,7 @@ const stacked = Style.make({ display: "grid", justifyItems: "center", gap: unit(
 // gains an edge, the meter stays the same size and moves nothing below it.
 const meters = Style.make({
   display: "grid",
-  gridTemplateRows: "repeat(2, 12px)",
+  gridTemplateRows: `repeat(2, clamp(5px, ${unit(1.2)}, 12px))`,
   gap: unit(0.2),
   width: "100%",
 });
