@@ -361,6 +361,8 @@ function summary(h: View, side: DjSide, deck: DjDeckProps, layout: DjDeskProps["
       h.div.class("dj-heading").children(
         badge(h, side),
         h.h2.children(Legend(h, "Deck " + side, { size: "Large", tone: "Ink" })),
+        // The low desk's waveform is too narrow for them, and its heading has the room.
+        layout === "Low" && beatLamps(h, side, deck),
         // A lamp that is lit while the deck plays, and beside it the state in a word.
         h.span
           .class("dj-state")
@@ -410,7 +412,11 @@ function summary(h: View, side: DjSide, deck: DjDeckProps, layout: DjDeskProps["
             onEmit: ({ position }) => Message.Seek({ side, position }),
           }),
           h.div.class("dj-clock").children(
-            h.span("00:00"),
+            // The zero a track starts from, where there is room to print it; and on the
+            // upright desks, whose mixer has no heading to carry them, the deck's beat lamps
+            // in its place, at the same spot under each waveform.
+            layout === "Wide" && h.span("00:00"),
+            (layout === "Tall" || layout === "Square") && beatLamps(h, side, deck),
             h.strong(clock(deck.position, true)),
             // What is left to play, as a deck's display counts it down.
             h.span
@@ -1003,15 +1009,17 @@ function mixer(h: View, desk: DjDeskProps) {
       h.div.class("dj-heading").children(
         h.h2.children(Legend(h, "Mixer", { size: "Large", tone: "Ink" })),
         // Each deck's beat of the bar, one row over the other: in step, the same lamp of
-        // each row is lit.
-        h.div
-          .class("dj-phase")
-          .children(
-            Legend(h, "Beat"),
-            h.div
-              .class("dj-phase-rows")
-              .children(beatLamps(h, "A", desk.A), beatLamps(h, "B", desk.B)),
-          ),
+        // each row is lit. The narrower desks hide this heading, and carry each deck's
+        // lamps under its waveform.
+        wide &&
+          h.div
+            .class("dj-phase")
+            .children(
+              Legend(h, "Beat"),
+              h.div
+                .class("dj-phase-rows")
+                .children(beatLamps(h, "A", desk.A), beatLamps(h, "B", desk.B)),
+            ),
       ),
       // Marked where the faders print their figures, which need room beside them.
       h.div

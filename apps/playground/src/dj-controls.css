@@ -205,6 +205,12 @@
 .dj-clock strong {
   color: var(--dj-side);
 }
+/* A deck's beat lamps, where they stand under its waveform. */
+.dj-clock > .dj-beats {
+  align-items: center;
+  gap: 0.42em;
+  font-size: 0.8em;
+}
 /* The deck's readings are the library's display, scaled with the desk. */
 .dj-facts {
   display: flex;
@@ -786,9 +792,10 @@ main .dj-desk .dj-mixer .dj-knob[data-side][data-knob-material="Matte"] {
   margin-top: 0.3em;
   align-self: start;
 }
-/* The narrow waveform has room for the position and the length, not the zero they start from. */
-[data-layout="Low"] .dj-clock > span:first-child {
-  display: none;
+/* The narrow waveform has room for the position and what is left, and no more: the deck's
+   beat lamps stand in its heading. */
+[data-layout="Low"] .dj-summary > .dj-heading > .dj-beats {
+  font-size: 0.5em;
 }
 [data-layout="Low"] .dj-facts {
   grid-area: facts;

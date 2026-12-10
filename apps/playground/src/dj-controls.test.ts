@@ -294,6 +294,39 @@ it.effect("lights each deck's beat of the bar, and counts down what is left of i
   }).pipe(Effect.provide(keptIn(storage()))),
 );
 
+it.effect(
+  "carries the beat lamps on the mixer of a wide desk, and on each deck of a narrower one",
+  () =>
+    Effect.gen(function* () {
+      const beatSpans = [{ from: 0, bpm: 120, beat: 0 }];
+      const deck = { track: "a.mp3", duration: 90, bpm: 120, beatSpans, position: 20.6 };
+      const desk = { ...initialDjDesk, A: { ...initialDjDesk.A, ...deck } };
+      const where = (page: HTMLElement, within: string) =>
+        [...page.querySelectorAll(`${within} .dj-beats`)].map((row) =>
+          row.getAttribute("aria-label"),
+        );
+      const both = ["Deck A beat 2 of 4", "Deck B beat, none"];
+      const wide = document.createElement("div");
+      yield* BrowserHost.mountEffect(DjControls, desk, wide, { onEmit: () => undefined });
+      expect(where(wide, ".dj-mixer")).toEqual(both);
+      expect(where(wide, ".dj-clock")).toEqual([]);
+      // Each is drawn once, wherever it is: a hidden second copy would be named twice.
+      for (const [layout, place] of [
+        ["Tall", ".dj-clock"],
+        ["Square", ".dj-clock"],
+        // The low desk's waveform is too narrow for them: they are in each deck's heading.
+        ["Low", ".dj-summary > .dj-heading"],
+      ] as const) {
+        const narrow = document.createElement("div");
+        yield* BrowserHost.mountEffect(DjControls, { ...desk, layout }, narrow, {
+          onEmit: () => undefined,
+        });
+        expect(where(narrow, place)).toEqual(both);
+        expect(narrow.querySelectorAll(".dj-beats")).toHaveLength(2);
+      }
+    }).pipe(Effect.provide(keptIn(storage()))),
+);
+
 it.effect("has no beat lamp lit on an empty deck", () =>
   Effect.gen(function* () {
     const page = document.createElement("div");
