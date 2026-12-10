@@ -318,3 +318,30 @@ it.effect(
       }
     }),
 );
+
+it.effect("shows the track's tempo on the Beat, dark until a beat is found", () =>
+  Effect.gen(function* () {
+    const found = yield* HtmlScene.make(RackView, {
+      ...emptyRackProps,
+      beatFound: true,
+      bpm: "124.0",
+    });
+    expect(found.all(Locator.attr("aria-label", "BPM 124.0"))).toHaveLength(1);
+    // The Player's dashes, and a tempo with no beat to follow, light nothing.
+    for (const props of [
+      { beatFound: true, bpm: "---.-" },
+      { beatFound: false, bpm: "124.0" },
+    ]) {
+      const none = yield* HtmlScene.make(RackView, { ...emptyRackProps, ...props });
+      expect(none.all(Locator.attr("aria-label", "BPM"))).toHaveLength(1);
+      expect(none.all(Locator.attr("aria-label", "BPM 124.0"))).toHaveLength(0);
+    }
+  }),
+);
+
+it.effect("prints a scale between the Track's two meters", () =>
+  Effect.gen(function* () {
+    const s = yield* HtmlScene.make(RackView, emptyRackProps);
+    s.expect(Locator.attr("data-meter-scale", "Horizontal")).toHaveText("40201060");
+  }),
+);

@@ -14,11 +14,14 @@ import {
   Fader,
   Knob,
   Lamp,
+  lampPaint,
+  Lcd,
   Legend,
   ListAction,
   ModuleList,
   ModuleListEvent,
   Meter,
+  MeterScale,
   moveModule,
   Normal,
   normalsInForce,
@@ -227,6 +230,8 @@ const Props = Schema.Struct({
   high: Schema.Array(Schema.Number),
   left: Schema.Number,
   right: Schema.Number,
+  /** The track's tempo as the Player reads it, e.g. "124.0"; no figures where none was found. */
+  bpm: Schema.String,
   /** Each Milk's preset, as its cartridge slot shows it. */
   presets: Schema.Struct({ A: SlotStatus, B: SlotStatus, C: SlotStatus }),
   /** Whether the pictures are running, so a Milk's lamp can say it is. */
@@ -256,6 +261,7 @@ export const emptyRackProps: RackProps = {
   high: [],
   left: 0,
   right: 0,
+  bpm: "",
   presets: { A: SlotStatus.Empty(), B: SlotStatus.Empty(), C: SlotStatus.Empty() },
   running: false,
   beatFound: false,
@@ -716,10 +722,12 @@ const stage = Style.make({
   minWidth: "0",
 }).pipe(Style.when(wide, { gridColumn: "1", gridRow: "1", alignSelf: "start" }));
 const heading = Style.make({ margin: "0", fontSize: "14px", fontWeight: "600" });
-// A module's face: its controls from the top, its sockets at the foot.
+// A module's face: its controls from the top, its sockets at the foot. What room a tall
+// panel has to spare is shared out between them, not left in one bare stretch.
 const face = Style.make({
   display: "flex",
   flexDirection: "column",
+  justifyContent: "space-between",
   gap: unit(0.8),
   flex: "1",
   // Held to the panel, so a short panel squeezes what can give rather than spilling over.
@@ -735,9 +743,7 @@ const row = Style.make({
   gap: unit(0.5),
 });
 // A socket that wraps to a line of its own keeps room above it for the mark of its default.
-const jacks = row.pipe(
-  Style.merge(Style.make({ gap: `${unit(1.2)} ${unit(0.5)}`, marginTop: "auto" })),
-);
+const jacks = row.pipe(Style.merge(Style.make({ gap: `${unit(1.2)} ${unit(0.5)}` })));
 const control = Style.make({ display: "grid", justifyItems: "center", gap: unit(0.25) });
 const jackBox = Style.make({ width: unit(2.2), position: "relative" });
 const sleeveBox = Style.make({ width: unit(3.6) });
@@ -759,12 +765,20 @@ const knobBox = Style.make({ width: unit(2.4) });
 const stacked = Style.make({ display: "grid", justifyItems: "center", gap: unit(0.5) });
 // Each meter is given its height, so its lamps fill it; in forced colours, where each lamp
 // gains an edge, the meter stays the same size and moves nothing below it.
+const meterRow = `clamp(5px, ${unit(1.2)}, 12px)`;
 const meters = Style.make({
   display: "grid",
-  gridTemplateRows: `repeat(2, clamp(5px, ${unit(1.2)}, 12px))`,
+  gridTemplateColumns: "minmax(0, 1fr)",
+  gridTemplateRows: `${meterRow} auto ${meterRow}`,
   gap: unit(0.2),
   width: "100%",
-});
+}).pipe(Style.when(phone, { gridTemplateRows: `repeat(2, ${meterRow})` }));
+// The meters' scale, printed between them. A phone's panel has no room for it.
+const meterScale = Style.make({ fontSize: unit(1.1), minWidth: "0", paddingRight: "6px" }).pipe(
+  Style.when(phone, { display: "none" }),
+);
+// The Beat's tempo, on a display the width of its two selectors.
+const tempoBox = Style.make({ width: unit(9), maxWidth: "100%", alignSelf: "center" });
 // Printed just above the socket, so it moves nothing on the panel.
 const normalRow = Style.make({
   position: "absolute",
@@ -879,6 +893,8 @@ const barOf = (h: View, model: RackModel, disco: DiscoState) =>
     .key("bar")
     .pipe(css(bar, ...putAway(disco)))
     .children(
+      // Printed beside it, so the display reads as one while it has nothing to say.
+      Legend(h, "Status", { size: "Small" }),
       h.div
         .key("status")
         .pipe(css(barStatus))
@@ -1082,6 +1098,10 @@ const trackFace = (h: View, props: RackProps) => [
     .pipe(css(meters))
     .children(
       Meter(h, { label: "Left", level: props.left, segments: 14, orientation: "Horizontal" }),
+      h.div
+        .key("scale")
+        .pipe(css(meterScale))
+        .children(MeterScale(h, { orientation: "Horizontal", marks: [-40, -20, -10, -6, 0] })),
       Meter(h, { label: "Right", level: props.right, segments: 14, orientation: "Horizontal" }),
     ),
 ];
@@ -1206,6 +1226,14 @@ const mixFace = (h: View, model: RackModel) => [
     ),
 ];
 
+// The width at which the Beat's one readout is full size.
+const tempoFit = 132;
+// Only a tempo's figures light the display: where the Player has dashes, it stays dark.
+const tempoShown = (props: RackProps) =>
+  Bool.match(props.beatFound && /^\d/.test(props.bpm), {
+    onTrue: () => props.bpm,
+    onFalse: () => "",
+  });
 // The Beat: a lamp on each beat, or why there is none, and how its output swings.
 const beatFace = (h: View, model: RackModel, props: RackProps) => [
   h.div
@@ -1252,6 +1280,18 @@ const beatFace = (h: View, model: RackModel, props: RackProps) => [
           ),
           Legend(h, "Shape", { size: "Small" }),
         ),
+    ),
+  // The tempo it follows, in the amber of its lamp; unlit where no beat was found.
+  h.div
+    .key("tempo")
+    .pipe(css(tempoBox))
+    .children(
+      Lcd(h, {
+        label: "Beat tempo",
+        ink: lampPaint("Amber"),
+        fit: tempoFit,
+        readouts: [{ caption: "BPM", value: tempoShown(props), digits: 4 }],
+      }),
     ),
 ];
 

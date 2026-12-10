@@ -21,7 +21,15 @@ export { joinable, SignalKind, signalColours } from "./signal.ts";
 export { panelUnits, rackUnit, SynthPanel, type PanelDrop } from "./synth-panel.ts";
 // Bits: the small parts, drawn once and used wherever they appear.
 export { Screw, screwKinds, screwSize, screwTurns, type ScrewKind } from "./screw.ts";
-export { Lamp, lampColours, lampKinds, lampSize, type LampColour, type LampKind } from "./lamp.ts";
+export {
+  Lamp,
+  lampColours,
+  lampKinds,
+  lampPaint,
+  lampSize,
+  type LampColour,
+  type LampKind,
+} from "./lamp.ts";
 export { Plug, plugSize } from "./plug.ts";
 export { Blank } from "./blank.ts";
 export { Grip } from "./grip.ts";

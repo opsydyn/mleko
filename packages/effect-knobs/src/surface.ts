@@ -76,7 +76,8 @@ const colourways: Readonly<
     lit: "#f3eddd",
     shade: "#cfc6ae",
     ink: "#2a251e",
-    inkDim: "#6d6455",
+    // Dark enough to read as print on the cream: six to one against its base.
+    inkDim: "#564e41",
     accent: "#f2681d",
   },
   Teal: {

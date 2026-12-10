@@ -45,6 +45,8 @@ interface TrackReadings {
   readonly high: ReadonlyArray<number>;
   readonly left: number;
   readonly right: number;
+  /** The track's tempo as the Player shows it: figures, or dashes where none was found. */
+  readonly bpm: string;
 }
 
 /** The Track module's part of the view's props, from deck A as the Player reads it. */
@@ -59,6 +61,7 @@ const trackProps = (now: TrackReadings) => ({
   high: now.high,
   left: now.left,
   right: now.right,
+  bpm: now.bpm,
 });
 
 /**
