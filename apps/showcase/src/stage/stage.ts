@@ -13,6 +13,7 @@ import {
   holdPeak,
   Lcd,
   materialAttribute,
+  levelFigures,
   Meter,
   MeterScale,
   meterText,
@@ -638,7 +639,14 @@ const meterStage = (h: H, scene: Scene) => {
     ),
     h.div.pipe(css(sizes.MeterFader)).children(
       Fader(h, {
-        props: { ...rangeOf(scene), orientation: "Vertical", length: 180 },
+        props: {
+          ...rangeOf(scene),
+          orientation: "Vertical",
+          length: 180,
+          // Its level in decibels below full, printed on the side away from the meters.
+          figures: levelFigures([0, 6, 12, 20]),
+          figureSide: "After",
+        },
         onEmit,
       }),
     ),

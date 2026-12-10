@@ -71,7 +71,9 @@ import {
   Lcd,
   Legend,
   Meter,
+  MeterScale,
   meterFall,
+  levelFigures,
   Panel,
   Pilot,
   PushButton,
@@ -142,6 +144,8 @@ const Action = UiSchema.TaggedEnum({
 });
 // A preset's name as the Player prints it: its file name without the extension.
 const presetTitle = (name: string) => name.replace(/\.milk$/i, "");
+// Printed beside the level fader: decibels below full, with none at all at the bottom.
+const levelDecibels = levelFigures([0, 6, 12]);
 const lineStates = ["Empty", "Asking", "Live"] as const;
 type LineState = (typeof lineStates)[number];
 // The jack's reading, as short as a panel would print it.
@@ -601,6 +605,7 @@ const Controls = Html.component({
                           taper: "Linear",
                           orientation: "Vertical",
                           length: 84,
+                          figures: levelDecibels,
                         },
                         onEmit: ({ value }) => Action.Level({ value }),
                       }),
@@ -615,6 +620,8 @@ const Controls = Html.component({
                           orientation: "Vertical",
                         }),
                       ),
+                      // The meters' scale, printed once between the two sides.
+                      MeterScale(h, { orientation: "Vertical", marks: [-40, -24, -12, -6, 0] }),
                       h.div.children(
                         Meter(h, {
                           label: "Right output",

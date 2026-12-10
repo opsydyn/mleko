@@ -1,6 +1,7 @@
 import { matchPitch } from "./tempo-match";
 import {
   Fader,
+  levelFigures,
   JogWheel,
   Legend,
   Knob,
@@ -218,6 +219,19 @@ const faderLength = (
   desk: Pick<DjDeskProps, "layout" | "unit">,
   fader: "tempo" | "level" | "crossfader",
 ) => Math.round(travel[desk.layout][fader] * desk.unit);
+
+// What a wide desk prints beside its faders, where its unit is large enough to read it:
+// a channel's level in decibels below full, and the tempo's range in percent.
+const levelDecibels = levelFigures([0, 6, 12, 20]);
+const tempoFigures = [
+  { value: 8, label: "+8" },
+  { value: 4, label: "+4" },
+  { value: 0, label: "0" },
+  { value: -4, label: "−4" },
+  { value: -8, label: "−8" },
+];
+const scaleOn = <A>(desk: Pick<DjDeskProps, "layout" | "unit">, scale: A): A | {} =>
+  desk.layout === "Wide" && desk.unit >= 7 ? scale : {};
 
 const padColors = [
   "#ff6265",
@@ -659,6 +673,7 @@ function transport(
               taper: "Linear",
               orientation: "Vertical",
               length: faderLength(desk, "tempo"),
+              ...scaleOn(desk, { figures: tempoFigures, figureSide: "After" as const }),
             },
             onEmit: ({ value }) => Message.Adjust({ side, control: "pitch", value }),
           }),
@@ -914,6 +929,11 @@ function mixer(h: View, desk: DjDeskProps) {
             taper: "Linear",
             orientation: "Vertical",
             length: faderLength(desk, "level"),
+            // Printed on the side away from the meter, which reads on a scale of its own.
+            ...scaleOn(desk, {
+              figures: levelDecibels,
+              figureSide: side === "A" ? ("After" as const) : ("Before" as const),
+            }),
           },
           onEmit: ({ value }) => Message.Adjust({ side, control: "level", value }),
         }),
@@ -957,22 +977,28 @@ function mixer(h: View, desk: DjDeskProps) {
       h.div
         .class("dj-heading")
         .children(h.h2.children(Legend(h, "Mixer", { size: "Large", tone: "Ink" }))),
-      h.div.class("dj-mix-strips").children(
-        level("A"),
-        h.div.class("dj-dials").children(
-          dials.map((spec) =>
-            h.div
-              .class("dj-dial-row")
-              .key(spec.control)
-              .children(
-                dial("A", spec),
-                spec.control === "filter" ? colourChoice(h, desk.colour) : Legend(h, spec.caption),
-                dial("B", spec),
-              ),
+      // Marked where the faders print their figures, which need room beside them.
+      h.div
+        .class("dj-mix-strips")
+        .attr("data-figures", "figures" in scaleOn(desk, { figures: true }) ? "" : undefined)
+        .children(
+          level("A"),
+          h.div.class("dj-dials").children(
+            dials.map((spec) =>
+              h.div
+                .class("dj-dial-row")
+                .key(spec.control)
+                .children(
+                  dial("A", spec),
+                  spec.control === "filter"
+                    ? colourChoice(h, desk.colour)
+                    : Legend(h, spec.caption),
+                  dial("B", spec),
+                ),
+            ),
           ),
+          level("B"),
         ),
-        level("B"),
-      ),
       h.div.class("dj-cross").children(
         h.div
           .class("dj-cross-row")

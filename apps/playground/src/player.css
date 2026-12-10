@@ -171,8 +171,14 @@
   align-items: flex-start;
   gap: 6px;
 }
+/* The fader's figures are printed on its left, so it stands clear of the knob before it. */
 .player-fader {
   width: 32px;
+  margin-left: 12px;
+}
+.player-meters > [data-meter-scale] {
+  width: 14px;
+  font-size: 11px;
 }
 .player-meters {
   display: flex;

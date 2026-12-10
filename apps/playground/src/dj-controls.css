@@ -1165,3 +1165,6 @@ main[data-skin="Mleko"] .dj-desk [data-knob-material="Signal"] {
   min-width: calc(3.4 * var(--u));
   max-width: calc(4.9 * var(--u));
 }
+[data-layout="Wide"] .dj-mix-strips[data-figures] {
+  gap: calc(2 * var(--u));
+}

@@ -96,6 +96,23 @@ it.effect(
         page.querySelector('[aria-label="Deck B level meter"]')?.getAttribute("aria-valuetext"),
       ).toBe("silent");
       expect(page.querySelector(".dj-master [data-meter-scale]")?.textContent).toBe("40302010630");
+      // Its faders print their scales: a level in decibels below full, the tempo's range.
+      const figures = (label: string) =>
+        [...page.querySelectorAll(`[aria-label="${label}"] [data-fader-figure]`)].map(
+          (each) => each.textContent,
+        );
+      expect(figures("Deck A level")).toEqual(["0", "6", "12", "20", "∞"]);
+      expect(figures("Deck B tempo")).toEqual(["+8", "+4", "0", "−4", "−8"]);
+      // A desk whose unit is too small to read them prints none.
+      root.setProps({ ...props, unit: 6 });
+      yield* Effect.promise(
+        () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
+      );
+      expect(figures("Deck A level")).toEqual([]);
+      root.setProps({ ...props, cueOutput: true });
+      yield* Effect.promise(
+        () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
+      );
       const cueMix = page.querySelector<HTMLElement>('[aria-label="Cue / master"]')!;
       cueMix.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true }));
       expect(actions.at(-1)).toEqual({ _tag: "CueMix", value: 1 });

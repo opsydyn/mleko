@@ -90,7 +90,7 @@ export const stories: ReadonlyArray<Story> = [
     slug: "fader",
     title: "Channel fader",
     summary:
-      "A vertical fader with a frosted-glass cap. The cap stays under the pointer, and the lit track shows through it, blurred.",
+      "A vertical fader with a frosted-glass cap. The cap stays under the pointer, and the lit track shows through it, blurred. Give it figures and it prints them beside its track, each level with its value; levelFigures makes a level's, in decibels below full.",
     control: "Fader",
     label: "Channel A",
     min: 0,
@@ -111,6 +111,8 @@ export const stories: ReadonlyArray<Story> = [
     taper: "Linear",
     orientation: "Vertical",
     length: 240,
+    // Optional: printed beside the track.
+    figures: levelFigures([0, 6, 12, 20]),
   },
   onEmit: ({ value }) => Message.MovedFader({ value }),
 })`,

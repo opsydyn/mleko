@@ -1,6 +1,6 @@
 export { Knob, KnobEvent } from "./knob.ts";
 export { markAngle, scaleMarks, type Mark } from "./scale.ts";
-export { capLength, Fader } from "./fader.ts";
+export { capLength, Fader, levelFigures } from "./fader.ts";
 export { JogEvent, JogWheel } from "./jog.ts";
 export { holdMs, Pad, PadEvent } from "./pad.ts";
 export { autoCloseMs, KillEvent, KillSwitch } from "./kill.ts";
