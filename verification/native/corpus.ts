@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { createHash } from "node:crypto";
 import { PNG } from "pngjs";
 import { spawnSync } from "node:child_process";
+import { joinedLines } from "./joined-lines";
 
 const [native, ...args] = process.argv.slice(2);
 // A scan preserves every source filename, including spaces, without shell expansion.
@@ -29,7 +30,10 @@ const entries = files.map((path, index) => {
   const file = resolve(path);
   const reference = join(root, String(index));
   mkdirSync(reference);
-  const run = spawnSync(resolve(native), [file, reference], {
+  const whole = joinedLines(readFileSync(file, "latin1"));
+  const source = whole === undefined ? file : join(reference, "joined.milk");
+  if (whole !== undefined) writeFileSync(source, whole, "latin1");
+  const run = spawnSync(resolve(native), [source, reference], {
     stdio: "inherit",
     env: { ...process.env, WIDMO_TRACE: join(reference, "signals.f32") },
   });
@@ -61,6 +65,7 @@ const entries = files.map((path, index) => {
     file,
     reference,
     sha256: createHash("sha256").update(readFileSync(file)).digest("hex"),
+    ...(whole === undefined ? {} : { nativeSource: "joined-lines" }),
   };
 });
 const manifest = join(root, "manifest.json");

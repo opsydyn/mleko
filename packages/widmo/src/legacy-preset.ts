@@ -81,21 +81,28 @@ export function legacyPreset(source: string) {
   }
   if (!header) throw new Error("Missing [preset00]");
   let remainingOperations = 2_000_000;
-  const text = (key: string) => {
+  const numbered = (key: string) => {
     const entries = blocks.get(key);
     const lines: string[] = [];
     for (let i = 1; entries?.has(i); i++) lines.push(entries.get(i)!);
-    return lines.join("\n");
+    return lines;
   };
+  const text = (key: string) => numbered(key).join("\n");
+  // MilkDrop 2 strips each equation line's comment and joins the lines with nothing between
+  // them, so a name split across two numbered lines is one name. projectM joins them with a
+  // newline and rejects the eleven originals that split a name.
+  const equationText = (key: string) =>
+    numbered(key)
+      .map((line) => line.replace(/\/\/.*$/, ""))
+      .join("");
   return {
     values,
     resetRandom: random.reset,
     text,
     equations: (key: string, repetitions = 1) => {
       try {
-        const code = text(key);
-        const clean = code.replace(/\/\/[^\n]*/g, "");
-        const compiled = compileEquations(code, random.next);
+        const clean = equationText(key);
+        const compiled = compileEquations(clean, random.next);
         remainingOperations -= compiled.operations * repetitions;
         if (remainingOperations < 0)
           throw new Error("Preset exceeds the per-frame equation budget");

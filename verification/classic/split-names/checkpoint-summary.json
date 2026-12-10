@@ -1,0 +1,23 @@
+{
+  "outcomes": {
+    "matched": 550,
+    "diverged": 2
+  },
+  "cohortOutcomes": {
+    "matched": 11
+  },
+  "passingCheckpointsGained": 55,
+  "passingCheckpointsLost": 0,
+  "firstFailingCheckpoint": {
+    "90": 1,
+    "120": 1
+  },
+  "singleFailingCheckpoint": {
+    "1": [],
+    "30": [],
+    "60": [],
+    "90": [],
+    "120": ["Milkdrop-Original/ORB - Quicksand.milk"]
+  },
+  "remainingImportDiagnostics": {}
+}

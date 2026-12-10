@@ -94,6 +94,10 @@ The three _Need_ originals are now byte-identical at all five checkpoints.
 
 Over 120 frames _Machine Code (Relief Block Mix)_ still differs from projectM at 377 pixels in 91 frames, none by more than two levels. Its stored image is identical at every frame, so these come from the composite's own arithmetic. They were not traced.
 
+## Next difference
+
+The eleven originals that failed import were taken up next. Each splits a name across two equation lines, which MilkDrop 2 joins and projectM rejects. Widmo now joins them as MilkDrop 2 does, and all eleven match projectM's render of a copy with the name whole. [The eleven originals projectM rejects](../split-names/RESULTS.md)
+
 ## Reproduce the comparison
 
 ```sh

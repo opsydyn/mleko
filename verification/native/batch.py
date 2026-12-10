@@ -13,7 +13,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("presets", type=Path)
 parser.add_argument("reference", type=Path)
 parser.add_argument("output", type=Path, help="a new directory for this run")
-parser.add_argument("--baseline", type=Path, default=root / "verification/classic/derivative-line-rows/corpus.json")
+parser.add_argument("--baseline", type=Path, default=root / "verification/classic/split-names/corpus.json")
 parser.add_argument("--select", action="append", default=[], help="regex matching a preset name or previous diagnostic")
 parser.add_argument("--full", action="store_true", help="compare all importable originals")
 args = parser.parse_args()
@@ -66,6 +66,12 @@ if selected:
     result = json.loads(run(sys.executable, "verification/native/ledger.py", out / "cohort.json",
                             out / "browser.json", out / "frames", baseline["presetRevision"],
                             stdout=subprocess.PIPE, check=True).stdout)
+    # projectM rejects a name split across two equation lines; its reference for such an original
+    # is a copy with the name whole, as MilkDrop 2 and Widmo read the original.
+    joined = {entry["file"] for entry in json.loads((out / "native-manifest.json").read_text()) if entry.get("nativeSource")}
+    for row in result["rows"]:
+        if str(presets / row["name"]) in joined:
+            row["nativeSource"] = "joined-lines"
 else:
     result = {"presetRevision": baseline["presetRevision"], "rows": [dict(r, status="import-error") for r in cohort]}
 save("ledger.json", result)

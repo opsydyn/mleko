@@ -1,5 +1,7 @@
 # Recovery of the eleven rejected originals
 
+> **Superseded on 10 December 2026.** Widmo's importer now joins equation lines as MilkDrop 2 does, so the eleven originals load as they are and the repaired-copy offer no longer appears. The repair tests named under Reproduce were replaced. [The eleven originals projectM rejects](../split-names/RESULTS.md)
+
 All eleven audited originals now have a verified **Load repaired copy** path in the playground. Selecting or dropping an original offers an in-memory copy identified by SHA-256. The original file stays intact. The unchanged files also fail to load in projectM 4.1.3. [Native diagnostics](originals.jsonl)
 
 MilkDrop 2 removes its internal separator when joining numbered equation lines. This restores `is_beat` in nine martin presets, `treb_Att` in Unknown Power Source and the single identifier `cyyspeed` in Starover. The previous experimental semicolon in Starover produced different equation text and different reference images at frames 30, 60, 90 and 120. [MilkDrop 2 loader implementation](https://github.com/projectM-visualizer/milkdrop2/blob/f05b0d811a87a17c4624170c26c93bac39b05bde/src/vis_milk2/state.cpp#L1526-L1551) · [Historical semicolon replay](replay.json)

@@ -21,21 +21,33 @@ describe("programmable preset equations", () => {
     expect(state.q1).toBeCloseTo(0.1);
     expect(state.a).toBe(0.75);
   });
-  it("preserves a token boundary between numbered frame equations", () => {
+  it("joins numbered equation lines with nothing between them, as MilkDrop 2 does", () => {
+    // MilkDrop 2 strips each line's comment and removes its own separator between the numbered
+    // lines, so a name split across two lines is one name. projectM joins the lines with a
+    // newline and rejects the preset. Eleven originals split a name this way.
     const preset = [
       "PSVERSION_COMP=2",
       "[preset00]",
-      "per_frame_1=is_beat=7;beat=3;q1=is_",
-      "per_frame_2=beat*2;",
+      "per_frame_1=is_beat=7;beat=3; // seven, not three",
+      "per_frame_2=q1=is_",
+      "per_frame_3=beat*2;",
       "comp_1=`shader_body {ret=q1;}",
     ].join("\n");
-    expect(() => importMilk(preset)).toThrow("Unexpected equation token beat");
-    const joined = programmableMilk(
-      preset.replace("is_\nper_frame_2=beat", "is_beat\nper_frame_2="),
+    const q1 = (source: string) => {
+      const { input } = programmableMilk(source);
+      const storage = new Float32Array(input.storageFloats);
+      input.fill(0, 640, 400, new Float32Array(input.uniformFloats ?? 16), storage);
+      return storage[0];
+    };
+    expect(q1(preset)).toBe(14);
+    expect(q1(preset.replace("is_\nper_frame_3=beat", "is_beat\nper_frame_3="))).toBe(14);
+    // A space left before a comment still ends the name.
+    expect(() => importMilk(preset.replace("q1=is_", "q1=is_ // split"))).toThrow(
+      "Unexpected equation token beat",
     );
-    const storage = new Float32Array(joined.input.storageFloats);
-    joined.input.fill(0, 640, 400, new Float32Array(joined.input.uniformFloats ?? 16), storage);
-    expect(storage[0]).toBe(14);
+    // A shader's lines keep their line ends, so its comment stops at the end of its line.
+    const shader = "comp_1=`shader_body { // show q1\ncomp_2=`ret=q1;}";
+    expect(q1(preset.replace("comp_1=`shader_body {ret=q1;}", shader))).toBe(14);
   });
   it("rejects unsupported calls and host language syntax", () => {
     for (const s of ["x=window.open(1)", "x=constructor(3)", "for(;;){}"])

@@ -1824,6 +1824,38 @@ test("draws a derivative line on projectM's rows", async ({ page }) => {
   }
 });
 
+test("reads a name split across two equation lines as MilkDrop 2 does", async ({ page }) => {
+  // martin - the Dome ps3 ends one frame-equation line with `is_` and starts the next with
+  // `beat`. MilkDrop 2 joins the lines into `is_beat`; projectM rejects the preset. The reference
+  // is projectM's frame 30 of a copy with the name whole on its first line.
+  await page.addInitScript(observeGpu);
+  await page.goto("/?probe&clock=manual");
+  await expect(page.getByRole("status")).toHaveText("Ready");
+  await page.addStyleTag({
+    content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}",
+  });
+  await page
+    .getByLabel("MilkDrop preset")
+    .setInputFiles(
+      new URL("../../../verification/fixtures/split-name.milk", import.meta.url).pathname,
+    );
+  await expect(page.getByRole("status")).toHaveText("Loaded split-name.milk");
+  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  await page.evaluate(() => {
+    while (window.widmoGraph.stats().tick < 30) window.widmoGraph.step();
+  });
+  const image = PNG.sync.read(await page.locator("canvas").screenshot());
+  const reference = PNG.sync.read(
+    readFileSync(
+      new URL("../../../verification/classic/split-names/fixture/30.png", import.meta.url),
+    ),
+  );
+  let differing = 0;
+  for (let i = 0; i < image.data.length; i += 4)
+    if ([0, 1, 2].some((c) => image.data[i + c] !== reference.data[i + c])) differing++;
+  expect(differing).toBe(0);
+});
+
 test("matches native feedback where the warp equation leaves the real domain", async ({ page }) => {
   await page.addInitScript(observeGpu);
   await page.goto("/?probe&clock=manual");

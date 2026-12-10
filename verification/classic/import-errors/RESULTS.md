@@ -1,5 +1,7 @@
 # Originals that neither Widmo nor projectM loads
 
+> **Superseded on 10 December 2026.** Widmo now joins equation lines as MilkDrop 2 does and loads all eleven originals. projectM still rejects them. [The eleven originals projectM rejects](../split-names/RESULTS.md)
+
 All eleven originals that fail Widmo's original-byte import also fail to load in projectM 4.1.3. The pinned reference reports `Preset failed` for each and renders no frames, so Widmo's rejection matches the reference and there is nothing to compare. [Native load results](native-load.json)
 
 Nine of _martin_'s presets split one name across two code lines:
