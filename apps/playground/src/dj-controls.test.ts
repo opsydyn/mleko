@@ -252,6 +252,59 @@ it.effect("shows each deck's track load in its disc slot, and its preset on a ca
   }).pipe(Effect.provide(keptIn(storage()))),
 );
 
+it.effect("lights each deck's beat of the bar, and counts down what is left of it", () =>
+  Effect.gen(function* () {
+    const page = document.createElement("div");
+    // A beat every half second from the track's start: 20 seconds in is beat 1 of a bar,
+    // and 21.2 seconds in is the third beat of one.
+    const beatSpans = [{ from: 0, bpm: 120, beat: 0 }];
+    const loaded = { track: "a.mp3", duration: 90, bpm: 120, beatSpans };
+    yield* BrowserHost.mountEffect(
+      DjControls,
+      {
+        ...initialDjDesk,
+        A: {
+          ...initialDjDesk.A,
+          ...loaded,
+          position: 21.2,
+          playing: true,
+          cues: [12, ...initialDjDesk.A.cues.slice(1)],
+        },
+        B: { ...initialDjDesk.B, ...loaded, position: 20, downbeat: 0.5 },
+      },
+      page,
+      { onEmit: () => undefined },
+    );
+    const lit = (side: string) =>
+      [...page.querySelectorAll(`.dj-beats[data-side="${side}"] [data-lamp]`)].map((lamp) =>
+        lamp.hasAttribute("data-lit"),
+      );
+    expect(lit("A")).toEqual([false, false, true, false]);
+    expect(page.querySelector('.dj-beats[data-side="A"]')!.getAttribute("aria-label")).toBe(
+      "Deck A beat 3 of 4",
+    );
+    // Bar 1 set a beat later moves every bar with it: 20 seconds in is then its last beat.
+    expect(lit("B")).toEqual([false, false, false, true]);
+    expect(
+      [...page.querySelectorAll(".dj-remain")].map((remaining) => remaining.textContent),
+    ).toEqual(["−01:08", "−01:10"]);
+    // A hot cue's pad is marked as set, for its number to be printed dark on the light.
+    expect(page.querySelectorAll(".dj-pad[data-set]")).toHaveLength(1);
+    expect(page.querySelector(".dj-pad[data-set]")!.textContent).toBe("1");
+  }).pipe(Effect.provide(keptIn(storage()))),
+);
+
+it.effect("has no beat lamp lit on an empty deck", () =>
+  Effect.gen(function* () {
+    const page = document.createElement("div");
+    yield* BrowserHost.mountEffect(DjControls, initialDjDesk, page, { onEmit: () => undefined });
+    expect(page.querySelectorAll(".dj-beats [data-lamp][data-lit]")).toHaveLength(0);
+    expect(page.querySelector('.dj-beats[data-side="B"]')!.getAttribute("aria-label")).toBe(
+      "Deck B beat, none",
+    );
+  }).pipe(Effect.provide(keptIn(storage()))),
+);
+
 it.effect("dresses both jog wheels from the platter choice without telling the session", () =>
   Effect.gen(function* () {
     const page = document.createElement("div");

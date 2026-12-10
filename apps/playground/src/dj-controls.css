@@ -83,6 +83,25 @@
   font: inherit;
   line-height: 1;
 }
+/* The beat lamps, at the far end of the mixer's heading: deck A's row over deck B's. */
+.dj-phase {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  margin-left: auto;
+}
+.dj-phase-rows {
+  display: grid;
+  gap: 0.34em;
+}
+.dj-beats {
+  display: flex;
+  gap: 0.5em;
+  font-size: 0.62em;
+}
+.dj-beats > span {
+  display: flex;
+}
 .dj-badge {
   display: inline-grid;
   place-items: center;
@@ -395,16 +414,22 @@
   position: relative;
   min-width: 0;
 }
+/* A pad's number is printed on its rubber: faint on a dark pad, and dark on a lit one,
+   where the light comes through round it. */
 .dj-pad > span {
   position: absolute;
   bottom: 10%;
   left: 17%;
-  color: #f1f1e8;
+  color: #8b918c;
   font-size: 0.72em;
   line-height: 1;
   font-weight: 750;
-  text-shadow: 0 1px 3px #000;
+  text-shadow: 0 1px 2px #000;
   pointer-events: none;
+}
+.dj-pad[data-set] > span {
+  color: #14171a;
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.35);
 }
 /* Under the pads: the headphone cue, then the beat grid's two controls. */
 .dj-pad-row {

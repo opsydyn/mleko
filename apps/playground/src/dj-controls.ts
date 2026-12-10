@@ -28,6 +28,7 @@ import { brandName, wordmark } from "./brand/brand";
 import { KeepChoice, oneOf, RecallChoice } from "./choices";
 import { PresetLoadSchema, presetStatus } from "./preset-load";
 import { programFile, programIndex, programNames } from "./programs";
+import { barBeat, barBeats } from "./dj-beat";
 import {
   BeatSpansSchema,
   deckGrid,
@@ -408,13 +409,15 @@ function summary(h: View, side: DjSide, deck: DjDeckProps, layout: DjDeskProps["
             },
             onEmit: ({ position }) => Message.Seek({ side, position }),
           }),
-          h.div
-            .class("dj-clock")
-            .children(
-              h.span("00:00"),
-              h.strong(clock(deck.position, true)),
-              h.span(clock(deck.duration)),
-            ),
+          h.div.class("dj-clock").children(
+            h.span("00:00"),
+            h.strong(clock(deck.position, true)),
+            // What is left to play, as a deck's display counts it down.
+            h.span
+              .class("dj-remain")
+              .attr("title", "Remaining")
+              .children("−" + clock(deck.duration - deck.position)),
+          ),
         ),
       // What the deck reads of its track, on its own display in the deck's colour. Each
       // readout keeps its width, so a changing tempo does not shift the one beside it.
@@ -729,6 +732,7 @@ function transport(
                 const set = position != null;
                 return h.div
                   .class("dj-pad")
+                  .attr("data-set", set ? "" : undefined)
                   .key(String(index))
                   .children(
                     Pad(h, {
@@ -893,6 +897,28 @@ function colourChoice(h: View, colour: DjDeskProps["colour"]) {
   );
 }
 
+// Four lamps, one for each beat of the bar, in the deck's colour: the one the playhead is
+// in is lit, whether the deck plays or is held.
+function beatLamps(h: View, side: DjSide, deck: DjDeckProps) {
+  const grid = deckGrid(deck.beatSpans, deck.duration, deck.beatCount, deck.downbeat);
+  const beat =
+    deck.duration > 0 ? barBeat(grid.beats, deck.position / deck.duration, grid.downbeat) : null;
+  return h.div
+    .class("dj-beats")
+    .key("beats-" + side)
+    .attr("data-side", side)
+    .attr("role", "img")
+    .attr(
+      "aria-label",
+      "Deck " + side + (beat === null ? " beat, none" : " beat " + (beat + 1) + " of " + barBeats),
+    )
+    .children(
+      Array.from({ length: barBeats }, (_, index) =>
+        h.span.key(String(index)).children(Led(h, { on: beat === index, color: "var(--dj-side)" })),
+      ),
+    );
+}
+
 function mixer(h: View, desk: DjDeskProps) {
   // The wide desk has the room for a meter beside each channel's fader, as tall as its
   // travel, and for the master's scale: what a channel sends on, and how near full scale.
@@ -974,9 +1000,19 @@ function mixer(h: View, desk: DjDeskProps) {
     .class("dj-mixer dj-card")
     .attr("aria-label", "Mixer")
     .children(
-      h.div
-        .class("dj-heading")
-        .children(h.h2.children(Legend(h, "Mixer", { size: "Large", tone: "Ink" }))),
+      h.div.class("dj-heading").children(
+        h.h2.children(Legend(h, "Mixer", { size: "Large", tone: "Ink" })),
+        // Each deck's beat of the bar, one row over the other: in step, the same lamp of
+        // each row is lit.
+        h.div
+          .class("dj-phase")
+          .children(
+            Legend(h, "Beat"),
+            h.div
+              .class("dj-phase-rows")
+              .children(beatLamps(h, "A", desk.A), beatLamps(h, "B", desk.B)),
+          ),
+      ),
       // Marked where the faders print their figures, which need room beside them.
       h.div
         .class("dj-mix-strips")
