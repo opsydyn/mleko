@@ -521,6 +521,9 @@ export function geometryStage(
   };
 }
 
+// A smooth line's major axis is the longer of its snapped ends' spans, x on a tie.
+const snappedXMajor = `
+ fn snappedXMajor(a:vec2f,b:vec2f)->bool{let d=abs(floor(b*256.+.5)-floor(a*256.+.5));return d.x>=d.y;}`;
 // projectM draws motion vectors and shape outlines as 1-pixel smooth lines. On the reference GPU
 // each line's endpoints snap to a 1/256-pixel grid on its major axis. The minor offset is
 // measured from the snapped line, the snap's shift at the pixel is lost from coverage, and the
@@ -547,7 +550,7 @@ const smoothLineCoverage = `
  return max(0.,1.-abs(offset)-abs(shift));
 }
  // The major axis of the coverage, for the quad that carries it.
- fn snappedXMajor(a:vec2f,b:vec2f)->bool{let d=abs(floor(b*256.+.5)-floor(a*256.+.5));return d.x>=d.y;}`;
+`;
 
 /** Cover shape outlines as projectM's 1-pixel smooth line loops, one segment at a time. */
 export function outlineStage(
@@ -567,6 +570,7 @@ export function outlineStage(
       bindings +
       viewportProduct +
       smoothLineCoverage +
+      snappedXMajor +
       `
  struct Edge{@builtin(position) pos:vec4f,@location(0) color:vec4f,@location(1) @interpolate(flat) endpoints:vec4f}
  // projectM's window coordinate of a clip position. Columns count from the left and rows from
@@ -733,57 +737,91 @@ export const motionNames = [
   "mv_b",
   "mv_a",
 ] as const;
+// projectM draws each motion vector as a 1-pixel smooth line. The reference GPU rasterizes that as
+// a quad a pixel either side of the line on its minor axis, with corners on the 1/256-pixel grid.
+// It interpolates the line's own window position across the quad and covers each pixel by one
+// less its distance from that position along x and along y. The quad's interpolation is that of
+// the triangle on its first end. This stage draws that triangle and the other half of the quad
+// on projectM's rows, and lets the GPU interpolate the position.
 export function motionStage(start: number): Stage {
   return {
-    target: "previous",
+    target: flippedRows,
+    loadIntermediate: true,
     read: "target:motion",
     readFrame: "previous",
     alphaBlend: "match-color",
     blend: "over",
     vertices: 6,
     instances: 64 * 48,
+    // The rows are copied in and out only while the vectors are visible.
+    vertexRange: { stride: 0, count: (data) => (motionVisible(data, start) ? 6 : 0) },
     code:
       bindings +
       viewportProduct +
-      smoothLineCoverage +
+      snappedXMajor +
       `
- struct Edge{@builtin(position) pos:vec4f,@location(0) @interpolate(flat) endpoints:vec4f,@location(1) color:vec4f}
- // projectM's window coordinate of a texture position, with rows counted from the bottom of its
- // framebuffer, which are the rows of this target counted from the top.
- fn window(uv:vec2f)->vec2f{
- let half=params.xy*.5;
- let clip=vec2f(uv.x*2.-1.,-(uv.y*2.-1.));
- return vec2f(viewportProduct(clip.x,half.x),viewportProduct(clip.y,half.y))+half;
- }
- // projectM caps the truncated count, so a value below the cap's next whole number keeps its
- // fractional divert and spreads the capped rows over that many cells.
- fn motionCount(v:f32,cap:f32)->f32{
- let n=max(v,0.);
- return select(n,cap,floor(n)>cap);
- }
+ struct Edge{@builtin(position) pos:vec4f,@location(0) @interpolate(linear) line:vec2f,@location(1) color:vec4f}
  @vertex fn vertex(@builtin(vertex_index) id:u32,@builtin(instance_index) grid:u32)->Edge{
  let k=${start}u;
- let counts=vec2f(motionCount(data[k],64.),motionCount(data[k+1u],48.));
- let index=vec2f(f32(grid%64u),f32(grid/64u));
- let pos=(index+.25)/(counts-.75)+vec2f(data[k+2u],-data[k+3u]);
+ let pos=vec2f(data[k+${motionNames.length}u+grid%64u],data[k+${motionNames.length + 64}u+grid/64u]);
  let color=vec4f(data[k+5u],data[k+6u],data[k+7u],data[k+8u]);
- if(any(index>=floor(counts))||any(pos<=vec2f(.0001))||any(pos>=vec2f(.9999))||color.a<.0001){return Edge(vec4f(2,2,0,1),vec4f(0),vec4f(0));}
+ if(any(pos<vec2f(0.))||color.a<.0001){return Edge(vec4f(2,2,0,1),vec2f(0),vec4f(0));}
  let oldUV=textureSampleLevel(mainImage,linearSampler,pos,0.).rg;
  let dist=(oldUV-pos)*data[k+4u];let len=length(dist);let minimum=length(1.25/params.xy);
  var delta=dist;
  if(len<=minimum){if(len>1e-8){delta*=minimum/len;}else{delta=vec2f(minimum);}}
+ // projectM's clip coordinates of the line's ends. Its window rows count up from the bottom of
+ // its framebuffer, which are this target's rows from the top.
+ let half=params.xy*.5;
+ let a=pos*2.-1.;let b=(pos+delta)*2.-1.;
+ // Where the rasterizer places each end, through the GPU's viewport product.
+ let ra=vec2f(viewportProduct(a.x,half.x),viewportProduct(a.y,half.y))+half;
+ let rb=vec2f(viewportProduct(b.x,half.x),viewportProduct(b.y,half.y))+half;
+ let minor=select(vec2f(1,0),vec2f(0,1),snappedXMajor(ra,rb));
+ // The triangle on the first end, then the rest of the quad.
  let corners=array<vec2f,6>(vec2f(0,-1),vec2f(1,-1),vec2f(0,1),vec2f(1,-1),vec2f(1,1),vec2f(0,1));
- // The quad reaches 1/128 of a pixel past each end and past a pixel either side, beyond the
- // 1/512 an end or a corner can move when it snaps.
- let line=delta*params.xy;let ends=vec4f(window(pos),window(pos+delta));
- let xMajor=snappedXMajor(ends.xy,ends.zw);
- let minor=select(vec2f(1,0),vec2f(0,1),xMajor);
- let major=select(vec2f(0,sign(line.y)),vec2f(sign(line.x),0),xMajor);
- let corner=corners[id];
- let uv=pos+corner.x*delta+(major*(corner.x-.5)/64.+minor*corner.y*(1.+1./128.))/params.xy;
- return Edge(vec4f(uv*2.-1.,0,1),ends,color);}
+ let corner=corners[id];let first=corner.x<.5;
+ let at=floor(select(rb,ra,first)*256.+.5)/256.+minor*corner.y;
+ // The position the driver interpolates is the clip coordinate scaled and moved in one rounding.
+ return Edge(vec4f(at.x/half.x-1.,1.-at.y/half.y,0,1),fma(select(b,a,first),half,half),color);}
  @fragment fn fragment(v:Edge)->@location(0) vec4f{
- let e=v.endpoints;
- return vec4f(v.color.rgb,v.color.a*smoothLineCoverage(e.x,e.y,e.z,e.w,v.pos.x,v.pos.y));}`,
+ let d=abs(v.pos.xy-v.line);
+ return vec4f(v.color.rgb,v.color.a*max(0.,1.-d.x-d.y));}`,
   };
 }
+/** Whether projectM draws motion vectors this frame: both counts positive and alpha visible. */
+const motionVisible = (data: Float32Array, start: number) =>
+  data[start]! >= 1 && data[start + 1]! >= 1 && data[start + 8]! >= Math.fround(0.0001);
+/** The motion stage's floats: its nine values, then the starts of 64 columns and 48 rows. */
+export const motionFloats = motionNames.length + 64 + 48;
+/**
+ * Where projectM starts each motion vector: 64 columns then 48 rows, and -1 where it draws none.
+ * projectM computes these on the CPU in float32 steps, where a quotient is correctly rounded. The
+ * GPU's quotient is not, and the line's coverage shows a last-place difference.
+ */
+export function motionGrid(
+  values: { readonly x: number; readonly y: number; readonly dx: number; readonly dy: number },
+  out: Float32Array,
+  at: number,
+) {
+  const f = Math.fround;
+  const axis = (value: number, cap: number, shift: number, base: number) => {
+    // projectM caps the truncated count, so a value below the cap's next whole number keeps its
+    // fractional divert and spreads the capped rows over that many cells.
+    const whole = Math.trunc(value);
+    const count = Math.min(whole, cap);
+    const divert = whole > cap ? 0 : Math.min(1, Math.max(0, f(f(value) - whole)));
+    const cells = f(f(f(count + divert) + 0.25) - 1);
+    for (let i = 0; i < cap; i++) {
+      const pos = f(f(f(i + 0.25) / cells) + shift);
+      out[base + i] = i < count && pos > f(0.0001) && pos < f(0.9999) ? pos : -1;
+    }
+  };
+  axis(values.x, 64, f(values.dx), at);
+  axis(values.y, 48, -f(values.dy), at + 64);
+}
+/** Copy the previous frame onto projectM's rows for the motion vectors, or back again. */
+export const motionRows = (start: number, back: boolean): Stage => ({
+  ...(back ? flipRows(flippedRows, "previous") : flipRows("previous", flippedRows)),
+  vertexRange: { stride: 0, count: (data) => (motionVisible(data, start) ? 3 : 0) },
+});

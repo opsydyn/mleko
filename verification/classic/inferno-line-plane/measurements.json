@@ -1,0 +1,152 @@
+{
+  "reference": "projectM 4.1.3, Apple M4 Pro, 640x400",
+  "probe": {
+    "source": "quad.mm",
+    "coverage": "1 - |px - Wx| - |py - Wy|, with W the line's window position as a vertex output the GPU interpolates",
+    "formulaEqualsDriverCoverage": {
+      "powerOfTwoViewport3600Lines": {
+        "pixels": 180381,
+        "equal": 180381
+      },
+      "frame79MotionVectors": {
+        "pixels": 93874,
+        "equal": 93779,
+        "others": "one float32 rounding of the last subtraction, about 3e-8"
+      }
+    },
+    "positionSameAcrossWidth": {
+      "placesCompared": 90514,
+      "equal": 90514
+    },
+    "positionAtAVertex": {
+      "rule": "fma(clip, half, half)",
+      "viewportProductInstead": {
+        "pixels": 93874,
+        "equal": 56694
+      }
+    },
+    "plane": {
+      "firstTriangle": "(A-, B-, A+): equal to the smooth line at every pixel it covers on 3,600 lines",
+      "secondTriangle": "(B-, B+, A+): equal at 97 or 98 in 100 of its pixels, one float32 step away otherwise",
+      "nativeOnePixelLine": "99.3 in 100, different ends",
+      "tallerOrLongerTriangles": "99.3 in 100 down to about half"
+    },
+    "handMadeQuadOnFrame79": {
+      "litPixels": 93874,
+      "quadOnly": 0,
+      "smoothOnly": 0,
+      "positionEqual": 91294,
+      "differingAtEightBits": 1,
+      "pixel": [150, 377],
+      "smoothLevel": 60,
+      "quadLevel": 57
+    },
+    "handMadeQuadRowsReversed": {
+      "unsaturatedPixels": 82,
+      "differingAtEightBits": 19
+    }
+  },
+  "fixtureFrame79": {
+    "fixture": "verification/fixtures/motion-vector-quad.milk",
+    "rows": [
+      {
+        "motionVectors": "as before: the coverage formula",
+        "pixelsDiffering": 69,
+        "overThreeLevels": 48
+      },
+      {
+        "motionVectors": "quad and position on Widmo's rows",
+        "pixelsDiffering": 52,
+        "overThreeLevels": 40
+      },
+      {
+        "motionVectors": "quad on projectM's rows, starts divided on the GPU",
+        "pixelsDiffering": 43,
+        "overThreeLevels": 34
+      },
+      {
+        "motionVectors": "projectM's starts and ends from a table",
+        "pixelsDiffering": 1,
+        "overThreeLevels": 0
+      },
+      {
+        "motionVectors": "Widmo's GPU starts, projectM's ends",
+        "pixelsDiffering": 23,
+        "overThreeLevels": 19
+      },
+      {
+        "motionVectors": "projectM's starts, Widmo's arithmetic to the end",
+        "pixelsDiffering": 1,
+        "overThreeLevels": 0
+      },
+      {
+        "motionVectors": "quad on projectM's rows, starts computed on the CPU (now)",
+        "pixelsDiffering": 1,
+        "overThreeLevels": 0,
+        "pixel": [150, 377],
+        "projectM": 60,
+        "widmo": 57
+      }
+    ]
+  },
+  "starts": {
+    "file": "motion-starts.json",
+    "columns": 63,
+    "rows": 47,
+    "correctlyRoundedQuotient": {
+      "columns": 63,
+      "rows": 47
+    },
+    "reciprocalMultiply": {
+      "columns": 34,
+      "rows": 27
+    }
+  },
+  "originals": {
+    "ORB - Inferno": {
+      "90": {
+        "before": 1.6275377604166668,
+        "after": 0.5094231770833333,
+        "changedAfter": 0.0113046875
+      },
+      "120": {
+        "before": 4.995071614583333,
+        "after": 2.08355078125,
+        "changedAfter": 0.04953125
+      }
+    },
+    "ORB - Quicksand": {
+      "90": {
+        "before": 0.5744856770833333,
+        "after": 0,
+        "changedAfter": 0
+      },
+      "120": {
+        "before": 5.6668841145833335,
+        "after": 0,
+        "changedAfter": 0
+      }
+    }
+  },
+  "cohort": {
+    "replayed": 148,
+    "measurementsChanged": 136,
+    "checkpointsLower": 282,
+    "checkpointsHigher": 19,
+    "largestRise": 0.003082,
+    "passingCheckpointsGained": 2,
+    "passingCheckpointsLost": 0
+  },
+  "corpus": {
+    "before": {
+      "checkpoints": 2760,
+      "byteIdentical": 1151,
+      "meanRgbError": 0.007295
+    },
+    "after": {
+      "checkpoints": 2760,
+      "byteIdentical": 1185,
+      "meanRgbError": 0.003095
+    }
+  }
+}

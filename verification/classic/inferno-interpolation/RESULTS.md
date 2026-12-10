@@ -32,6 +32,8 @@ Reproducing projectM's coverage at an alpha of 894 needs the arithmetic Apple's 
 
 _martin - gentle happiness_'s composite was traced next. Its rotated samples differ, and projectM's compiler moves the aspect factor onto the rotation's sine and cosine, but that grouping removed only 2% of its differing pixels. [The composite's rotated samples](../gentle-composite/RESULTS.md)
 
+A later round found what the GPU interpolates. It is the line's own window position, over the triangle on the line's first end, and drawing that triangle reproduces it. [The position a smooth line interpolates](../inferno-line-plane/RESULTS.md)
+
 ## Reproduce the measurements
 
 ```sh

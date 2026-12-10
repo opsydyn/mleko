@@ -8,8 +8,11 @@ import {
   flippedRows,
   warpVertexStride,
   warpVertexStart,
+  motionRows,
   motionStage,
   motionNames,
+  motionFloats,
+  motionGrid,
   motionMapStage,
   blurExtent,
   blurRanges,
@@ -84,7 +87,7 @@ export function programmableMilk(
     );
   const ranges = blurRanges(v, blur);
   // The composite half texel precedes the per-frame values, which keep their relative order.
-  const halfTexelOffset = geometry.floats + (hasMotion ? motionNames.length : 0);
+  const halfTexelOffset = geometry.floats + (hasMotion ? motionFloats : 0);
   const randomOffset = halfTexelOffset + (compShader ? 2 : 0);
   const warpRandom = warpShader?.usesFrameRandom;
   const compRandom = compShader?.usesFrameRandom;
@@ -151,7 +154,13 @@ export function programmableMilk(
     ? compositeOffset + (compositeRadii?.length ?? 0)
     : undefined;
   const stages: Stage[] = [
-    ...(hasMotion ? [motionStage(geometry.floats)] : []),
+    ...(hasMotion
+      ? [
+          motionRows(geometry.floats, false),
+          motionStage(geometry.floats),
+          motionRows(geometry.floats, true),
+        ]
+      : []),
     imageStage(
       "warp",
       warpShader?.body,
@@ -372,6 +381,11 @@ export function programmableMilk(
           out[geometry.floats + i] =
             key === "mv_a" && (lastWidth !== w || lastHeight !== h) ? 0 : f[key]!;
         });
+        motionGrid(
+          { x: f.mv_x!, y: f.mv_y!, dx: f.mv_dx!, dy: f.mv_dy! },
+          out,
+          geometry.floats + motionNames.length,
+        );
       }
       if (hasBorders)
         borderNames.forEach((name, i) => {

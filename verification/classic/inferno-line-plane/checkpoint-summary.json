@@ -1,0 +1,23 @@
+{
+  "outcomes": {
+    "matched": 551,
+    "diverged": 1
+  },
+  "cohortOutcomes": {
+    "matched": 147,
+    "diverged": 1
+  },
+  "passingCheckpointsGained": 2,
+  "passingCheckpointsLost": 0,
+  "firstFailingCheckpoint": {
+    "120": 1
+  },
+  "singleFailingCheckpoint": {
+    "1": [],
+    "30": [],
+    "60": [],
+    "90": [],
+    "120": ["Milkdrop-Original/ORB - Inferno.milk"]
+  },
+  "remainingImportDiagnostics": {}
+}

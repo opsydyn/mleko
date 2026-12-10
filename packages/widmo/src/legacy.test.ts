@@ -8,7 +8,7 @@ import { describe, it, expect } from "vitest";
 import { compileEquations } from "./eel";
 import { importMilk } from "./import-milk";
 import { translatePresetStage, translateShader } from "./milk-shader";
-import { geometryStage, motionStage, outlineStage } from "./legacy-gpu";
+import { geometryStage, motionGrid, motionStage, outlineStage } from "./legacy-gpu";
 import shapeCorners from "./shape-corners.golden.json";
 describe("programmable preset equations", () => {
   it("retains user registers and executes assignments in order", () => {
@@ -317,53 +317,135 @@ it("rounds int() down as projectM's floor does", () => {
   expect(state.d).toBe(-3);
 });
 
-it("draws motion vectors onto previous history before warp, using the prior UV map", () => {
+it("draws motion vectors on projectM's rows before warp, using the prior UV map", () => {
   const scene = programmableMilk(
     "[preset00]\nnWaveMode=0\nfWaveAlpha=0\nbMotionVectorsOn=1\nper_frame_1=mv_l=2;",
   );
-  expect(scene.stages[0]).toMatchObject({
-    target: "previous",
-    read: "target:motion",
-    readFrame: "previous",
-  });
+  // The previous frame is copied with its rows reversed, drawn on, and copied back.
+  expect(scene.stages.slice(0, 4).map((s) => [s.read, s.target])).toEqual([
+    ["previous", "target:flipped-rows"],
+    ["target:motion", "target:flipped-rows"],
+    ["target:flipped-rows", "previous"],
+    ["previous", "target:warp"],
+  ]);
+  expect(scene.stages[1]).toMatchObject({ readFrame: "previous", loadIntermediate: true });
   expect(scene.stages.find((s) => s.target === "target:motion")).toMatchObject({
     format: "rg16float",
   });
+});
+
+it("copies the rows and draws motion vectors only while projectM draws them", () => {
+  const scene = programmableMilk(
+    "[preset00]\nnWaveMode=0\nfWaveAlpha=0\nbMotionVectorsOn=1\nper_frame_1=mv_l=2;",
+  );
+  const start = scene.stages.findIndex((s) => s.target === "target:flipped-rows");
+  const counts = (x: number, y: number, alpha: number) => {
+    const at = Number(/let k=(\d+)u;/.exec(scene.stages[start + 1]!.code)![1]);
+    const data = new Float32Array(at + 9);
+    data.set([x, y, 0, 0, 1, 1, 1, 1, alpha], at);
+    return scene.stages.slice(start, start + 3).map((s) => s.vertexRange!.count(data, 0));
+  };
+  expect(counts(12, 9, 1)).toEqual([3, 6, 3]);
+  // projectM returns before drawing when either truncated count is zero or alpha is below 0.0001.
+  expect(counts(0.9, 9, 1)).toEqual([0, 0, 0]);
+  expect(counts(12, 0.9, 1)).toEqual([0, 0, 0]);
+  expect(counts(12, 9, 0.00009)).toEqual([0, 0, 0]);
+});
+
+it("starts each motion vector where projectM's float32 arithmetic does", () => {
+  // projectM computes (i + 0.25) / (count + divert + 0.25 - 1) + offset on the CPU, one float32
+  // step at a time. A product with the rounded reciprocal reproduces 34 of these 63 columns and
+  // 27 of the 47 rows.
+  const measured = JSON.parse(
+    readFileSync(
+      new URL(
+        "../../../verification/classic/inferno-line-plane/motion-starts.json",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  ) as { mv_x: number; mv_y: number; mv_dx: number; mv_dy: number; x: number[]; y: number[] };
+  const out = new Float32Array(120);
+  motionGrid(
+    { x: measured.mv_x, y: measured.mv_y, dx: measured.mv_dx, dy: measured.mv_dy },
+    out,
+    4,
+  );
+  // The last column and row fall on 1, where projectM draws nothing.
+  expect([...out.subarray(4, 68)]).toEqual([...measured.x.map(Math.fround), -1]);
+  expect([...out.subarray(68, 116)]).toEqual([...measured.y.map(Math.fround), -1]);
+  expect([...out.subarray(0, 4), ...out.subarray(116)]).toEqual([0, 0, 0, 0, 0, 0, 0, 0]);
 });
 
 it("keeps the fractional motion-vector divert until the whole count passes its cap", () => {
   // projectM truncates mv_x and mv_y first and caps the count only above 64 and 48, so a value
   // such as 48.48 keeps 48 rows spread over 48.48 cells. Its MotionVectors.cpp clears the
   // divert only with the cap. Unchained - Free to Feel passes 48.48 at frame 62.
-  const body = /fn motionCount\(v:f32,cap:f32\)->f32\{\n([^]*?)\n ?\}/.exec(
-    motionStage(0).code!,
-  )?.[1];
-  expect(body).toBeDefined();
-  const select = (no: number, yes: number, when: boolean) => (when ? yes : no);
-  // oxlint-disable-next-line no-new-func, no-implied-eval
-  const count = new Function(
-    "select",
-    "v",
-    "cap",
-    body!.replaceAll("let ", "const ").replaceAll(/\b(floor|max)\(/g, "Math.$1("),
-  ) as (...args: unknown[]) => number;
-  const cases: [number, number, number][] = [
-    [48.48, 48, 48.48],
-    [48, 48, 48],
-    [48.999, 48, 48.999],
-    [49, 48, 48],
-    [62.8, 48, 48],
-    [64.9, 64, 64.9],
-    [65.2, 64, 64],
-    [11.53, 64, 11.53],
-    [-3, 48, 0],
+  const rows = (y: number, dy = 0) => {
+    const out = new Float32Array(112);
+    motionGrid({ x: 12, y, dx: 0, dy }, out, 0);
+    return [...out.subarray(64)].filter((value) => value >= 0);
+  };
+  const columns = (x: number, dx = 0) => {
+    const out = new Float32Array(112);
+    motionGrid({ x, y: 9, dx, dy: 0 }, out, 0);
+    return [...out.subarray(0, 64)].filter((value) => value >= 0);
+  };
+  // [value, lines drawn, the last line's start]
+  const rowCases: [number, number, number][] = [
+    [48.48, 48, 47.25 / 47.73],
+    [48, 47, 46.25 / 47.25],
+    [48.999, 48, 47.25 / 48.249],
+    // Above the cap the divert is cleared, and the last row falls on 1 and is not drawn.
+    [49, 47, 46.25 / 47.25],
+    [62.8, 47, 46.25 / 47.25],
   ];
-  for (const [value, cap, expected] of cases)
-    expect(count(select, value, cap), `${value} capped at ${cap}`).toBeCloseTo(expected, 12);
+  for (const [value, count, last] of rowCases) {
+    expect(rows(value), `${value} rows`).toHaveLength(count);
+    expect(rows(value).at(-1), `${value} rows`).toBeCloseTo(last, 6);
+  }
+  const columnCases: [number, number, number][] = [
+    [64.9, 64, 63.25 / 64.15],
+    [65.2, 63, 62.25 / 63.25],
+    [11.53, 11, 10.25 / 10.78],
+  ];
+  for (const [value, count, last] of columnCases) {
+    expect(columns(value), `${value} columns`).toHaveLength(count);
+    expect(columns(value).at(-1), `${value} columns`).toBeCloseTo(last, 6);
+  }
+  expect(rows(-3)).toEqual([]);
+  expect(columns(0.5)).toEqual([]);
+  // mv_dx moves the columns right and mv_dy moves the rows up; a start outside the image is
+  // not drawn.
+  expect(columns(12, 0.25)[0]).toBeCloseTo(0.25 / 11.25 + 0.25, 6);
+  expect(columns(12, 0.25)).toHaveLength(9);
+  expect(rows(9, 0.25)[0]).toBeCloseTo(2.25 / 8.25 - 0.25, 6);
+  expect(rows(9, 0.25)).toHaveLength(7);
+});
+
+it("interpolates each motion vector's own position across projectM's line quad", () => {
+  // The reference GPU draws a smooth line as a quad one pixel either side on its minor axis and
+  // interpolates the line's window position across it, as the triangle on the line's first end
+  // does. Coverage is one less the pixel's distance from that position along x and along y. The
+  // position at each end is the clip coordinate scaled and moved in one rounding.
+  const stage = motionStage(0);
+  expect(stage).toMatchObject({ target: "target:flipped-rows", vertices: 6, blend: "over" });
+  const code = stage.code;
+  for (const part of [
+    "@location(0) @interpolate(linear) line:vec2f",
+    "let corners=array<vec2f,6>(vec2f(0,-1),vec2f(1,-1),vec2f(0,1),vec2f(1,-1),vec2f(1,1),vec2f(0,1));",
+    "let at=floor(select(rb,ra,first)*256.+.5)/256.+minor*corner.y;",
+    "fma(select(b,a,first),half,half)",
+    "let d=abs(v.pos.xy-v.line);",
+    "v.color.a*max(0.,1.-d.x-d.y)",
+  ])
+    expect(code).toContain(part);
+  // The analytic rule stays with shape outlines.
+  expect(code).not.toContain("smoothLineCoverage");
+  expect(outlineStage(0, 6, false).code).toContain("smoothLineCoverage(");
 });
 
 it.each([
-  ["motion-vector", motionStage(0)],
   ["shape-outline", outlineStage(0, 6, false)],
   ["thick shape-outline", outlineStage(0, 6, false, true)],
 ])("covers %s pixels as projectM's smooth lines do on the reference GPU", (_, stage) => {
@@ -396,39 +478,39 @@ it.each([
       }
 });
 
-it.each([
-  ["motion-vector", motionStage(0)],
-  ["shape-outline", outlineStage(0, 6, false)],
-])("leaves %s pixels outside projectM's snapped line quad dark", (_, stage) => {
-  // projectM's smooth line produces fragments only inside a quad a pixel either side of the line
-  // on the minor axis, with the quad's corners on the 1/256-pixel grid. ORB - Inferno's motion
-  // vectors at frame 79 left 16 pixels dark where the line's coverage is not zero. Fifteen lie
-  // outside the quad; the sixteenth lies inside, where the rule's coverage is 6.4e-6.
-  type Line = {
-    start: [number, number];
-    end: [number, number];
-    pixels: [number, number, number][];
-  };
-  const { lines } = JSON.parse(
-    readFileSync(
-      new URL("../../../verification/classic/inferno-line-quad/quad-edges.json", import.meta.url),
-      "utf8",
-    ),
-  ) as { lines: Line[] };
-  const coverage = emittedLineCoverage(stage.code!);
-  let dark = 0;
-  let outside = 0;
-  for (const [index, line] of lines.entries())
-    for (const [x, y, native] of line.pixels) {
-      const drawn = coverage(...line.start, ...line.end, x + 0.5, y + 0.5);
-      if (native === 0) {
-        dark++;
-        if (drawn === 0) outside++;
-        expect(drawn, `${index} (${x}, ${y})`).toBeLessThan(1e-5);
-      } else expect(Math.abs(drawn - native), `${index} (${x}, ${y})`).toBeLessThan(2e-4);
-    }
-  expect([dark, outside]).toEqual([16, 15]);
-});
+it.each([["shape-outline", outlineStage(0, 6, false)]])(
+  "leaves %s pixels outside projectM's snapped line quad dark",
+  (_, stage) => {
+    // projectM's smooth line produces fragments only inside a quad a pixel either side of the line
+    // on the minor axis, with the quad's corners on the 1/256-pixel grid. ORB - Inferno's motion
+    // vectors at frame 79 left 16 pixels dark where the line's coverage is not zero. Fifteen lie
+    // outside the quad; the sixteenth lies inside, where the rule's coverage is 6.4e-6.
+    type Line = {
+      start: [number, number];
+      end: [number, number];
+      pixels: [number, number, number][];
+    };
+    const { lines } = JSON.parse(
+      readFileSync(
+        new URL("../../../verification/classic/inferno-line-quad/quad-edges.json", import.meta.url),
+        "utf8",
+      ),
+    ) as { lines: Line[] };
+    const coverage = emittedLineCoverage(stage.code!);
+    let dark = 0;
+    let outside = 0;
+    for (const [index, line] of lines.entries())
+      for (const [x, y, native] of line.pixels) {
+        const drawn = coverage(...line.start, ...line.end, x + 0.5, y + 0.5);
+        if (native === 0) {
+          dark++;
+          if (drawn === 0) outside++;
+          expect(drawn, `${index} (${x}, ${y})`).toBeLessThan(1e-5);
+        } else expect(Math.abs(drawn - native), `${index} (${x}, ${y})`).toBeLessThan(2e-4);
+      }
+    expect([dark, outside]).toEqual([16, 15]);
+  },
+);
 
 it("uses MilkDrop's default waveform for a classic preset without nWaveMode", () => {
   expect(importMilk("[preset00]\nfWaveAlpha=1\nfGammaAdj=1.5").kind).toBe("graph");

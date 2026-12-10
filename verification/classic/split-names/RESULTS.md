@@ -87,6 +87,10 @@ A fresh scan confirmed the SHA-256 values of all 552 originals. The eleven were 
 - **A block that fails to compile.** MilkDrop 2 leaves such a block empty and still loads the preset. Widmo and projectM reject the preset. No original needs this.
 - **Line ends.** Widmo trims each numbered line before joining. Whether MilkDrop 2 keeps a trailing space was not checked; no original's reading depends on it.
 
+## Next difference
+
+The motion-vector coverage that kept _ORB - Inferno_ and _ORB - Quicksand_ from matching was taken up next. The reference GPU interpolates a smooth line's own position across a quad and measures each pixel's distance from it. Widmo now draws that quad on projectM's rows and computes each vector's start on the CPU. _Quicksand_ now matches, and _Inferno_ fails only at frame 120. [The position a smooth line interpolates](../inferno-line-plane/RESULTS.md)
+
 ## Reproduce the comparison
 
 ```sh

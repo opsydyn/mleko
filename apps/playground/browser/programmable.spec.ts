@@ -1550,11 +1550,12 @@ test("lights the native pixels where a spiro line crosses a pixel corner", async
   }
 });
 
-test("lights every native motion-vector pixel at an alpha of 894", async ({ page }) => {
-  // ORB - Inferno draws its motion vectors at an alpha of 894 from frame 79, so a coverage of
-  // 1/894 saturates red. projectM's line lights nothing outside a quad a pixel either side of
-  // the line with corners on the 1/256-pixel grid; this copy of Inferno copies the image in
-  // its warp, so frame 79 shows the vectors on black.
+test("covers motion-vector pixels as projectM does at an alpha of 894", async ({ page }) => {
+  // ORB - Inferno draws its motion vectors at an alpha of 894 from frame 79, so one level of red
+  // is a coverage step of 4.4e-6. projectM's line is a quad a pixel either side of the line,
+  // across which the GPU interpolates the line's own position. This copy of Inferno copies the
+  // image in its warp, so frame 79 shows the vectors on black. One pixel of the quad's second
+  // triangle, at (150, 377), is three levels darker than projectM's.
   await page.addInitScript(observeGpu);
   await page.goto("/?probe&clock=manual");
   await expect(page.getByRole("status")).toHaveText("Ready");
@@ -1577,11 +1578,14 @@ test("lights every native motion-vector pixel at an alpha of 894", async ({ page
       new URL("../../../verification/classic/inferno-line-quad/fixture/79.png", import.meta.url),
     ),
   );
-  const dark = [];
-  for (let i = 0; i < image.data.length; i += 4)
-    if (image.data[i] === 0 && reference.data[i]! > 0)
-      dark.push([(i / 4) % image.width, Math.floor(i / 4 / image.width)]);
-  expect(dark).toEqual([]);
+  const differing = [];
+  for (let i = 0; i < image.data.length; i += 4) {
+    const levels = Math.max(
+      ...[0, 1, 2].map((c) => Math.abs(image.data[i + c]! - reference.data[i + c]!)),
+    );
+    if (levels) differing.push([(i / 4) % image.width, Math.floor(i / 4 / image.width), levels]);
+  }
+  expect(differing).toEqual([[150, 377, 3]]);
 });
 
 test("samples the cells image exactly as projectM loads it", async ({ page }) => {

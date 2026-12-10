@@ -48,7 +48,9 @@ export function validateGraph(stages: readonly Attachment[]) {
   if (stages.length < 2) throw new Error("A graph requires history and presentation");
   const written = new Set<string>();
   const targets = new Set(stages.map((s) => s.target));
-  let previousConsumed = false;
+  // Targets that have taken a copy of the previous frame. The previous frame may still be drawn
+  // on while its only reader so far is the intermediate that this stage returns to it.
+  const previousReaders = new Set<string>();
   const validInput = (key: Attachment["read"], prior: boolean, target: string) => {
     if (key === target) return false;
     if (prior)
@@ -62,7 +64,8 @@ export function validateGraph(stages: readonly Attachment[]) {
       (s.target === "screen") !== (i === stages.length - 1) ||
       (s.target === "screen" && s.read !== "current") ||
       !validInput(s.read, !!s.readFrame, target) ||
-      (target === "previous" && previousConsumed) ||
+      (target === "previous" &&
+        [...previousReaders].some((reader) => reader !== s.read || s.readFrame)) ||
       (s.loadIntermediate && (!target.startsWith("target:") || !written.has(target))) ||
       (s.auxiliaryFrame && !auxiliary.length) ||
       (s.auxiliary && !auxiliary.length) ||
@@ -70,7 +73,7 @@ export function validateGraph(stages: readonly Attachment[]) {
       auxiliary.some((key) => s.read === "none" || !validInput(key, !!s.auxiliaryFrame, target))
     )
       throw new Error("Invalid render attachment dependency at stage " + i);
-    previousConsumed ||= s.read === "previous";
+    if (s.read === "previous") previousReaders.add(target);
     written.add(target);
   }
 }
