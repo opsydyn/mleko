@@ -496,7 +496,7 @@ Waveform(h, {
     slug: "meter",
     title: "Level meter",
     summary:
-      "A ladder of lamps that climbs with the signal, green through amber to red, on a decibel scale so each segment is the same step in loudness. A held peak marks the highest it reached. It only displays: the level is yours to supply. Pull the fader down to see it follow.",
+      "A ladder of lamps that climbs with the signal, green through amber to red, on a decibel scale so each segment is the same step in loudness. A held peak marks the highest it reached, and MeterScale prints its figures beside it, each where that level lights the ladder to. It only displays: the level is yours to supply. Pull the fader down to see it follow.",
     control: "Meter",
     label: "Level",
     min: 0,
@@ -513,6 +513,9 @@ Waveform(h, {
   segments: 16,
   orientation: "Vertical",
 })
+
+// The scale, printed beside it:
+MeterScale(h, { orientation: "Vertical" })
 
 // Once a frame, keep the held peak:
 holdPeak(model.leftPeak, model.left, delta)`,

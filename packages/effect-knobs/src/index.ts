@@ -120,6 +120,7 @@ export {
   meterTravel,
   type Peak,
 } from "./meter.ts";
+export { markText, markTravel, meterMarks, MeterScale } from "./meter-scale.ts";
 export {
   Badge,
   beatLit,

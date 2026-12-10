@@ -6,6 +6,7 @@ import {
   Knob,
   materialAttribute,
   Meter,
+  MeterScale,
   PushButton,
   Pad,
   Sleeve,
@@ -157,6 +158,14 @@ const Desk = Schema.Struct({
   unit: Schema.Number,
   masterLeft: Schema.optionalKey(Schema.Number),
   masterRight: Schema.optionalKey(Schema.Number),
+  /** The peak each side of the master has held, as an amplitude. */
+  masterLeftPeak: Schema.optionalKey(Schema.Number),
+  masterRightPeak: Schema.optionalKey(Schema.Number),
+  /** What each channel is sending to the crossfader, after its fader, and the peak held. */
+  channelA: Schema.optionalKey(Schema.Number),
+  channelB: Schema.optionalKey(Schema.Number),
+  channelAPeak: Schema.optionalKey(Schema.Number),
+  channelBPeak: Schema.optionalKey(Schema.Number),
 });
 export type DjDeskProps = typeof Desk.Type;
 const emptyDeck: DjDeckProps = {
@@ -199,7 +208,7 @@ export const initialDjDesk: DjDeskProps = {
 };
 // Fader travel in units, by arrangement. A fader's length is a number of pixels.
 const travel = {
-  Wide: { tempo: 17, level: 19, crossfader: 17 },
+  Wide: { tempo: 17, level: 23, crossfader: 17 },
   // The square desk is the shortest for its width: its faders give height to the cards.
   Square: { tempo: 17, level: 17, crossfader: 44 },
   Tall: { tempo: 21, level: 19, crossfader: 44 },
@@ -870,12 +879,29 @@ function colourChoice(h: View, colour: DjDeskProps["colour"]) {
 }
 
 function mixer(h: View, desk: DjDeskProps) {
+  // The wide desk has the room for a meter beside each channel's fader, as tall as its
+  // travel, and for the master's scale: what a channel sends on, and how near full scale.
+  const wide = desk.layout === "Wide";
+  const channelMeter = (side: DjSide) =>
+    h.div
+      .class("dj-channel-meter")
+      .key("meter")
+      .children(
+        Meter(h, {
+          label: "Deck " + side + " level meter",
+          level: desk[`channel${side}`] ?? 0,
+          peak: desk[`channel${side}Peak`],
+          segments: 16,
+          orientation: "Vertical",
+        }),
+      );
   const level = (side: DjSide) =>
     h.div
       .class("dj-level")
       .attr("data-side", side)
       .children(
         h.strong(side),
+        wide && channelMeter(side),
         Fader(h, {
           key: "level-" + side,
           props: {
@@ -961,13 +987,17 @@ function mixer(h: View, desk: DjDeskProps) {
             Meter(h, {
               label: "Master left",
               level: desk.masterLeft ?? 0,
-              segments: 14,
+              peak: desk.masterLeftPeak,
+              segments: wide ? 20 : 14,
               orientation: "Horizontal",
             }),
+            // Printed between the two sides, as on a mixer's output meters.
+            wide && MeterScale(h, { orientation: "Horizontal" }),
             Meter(h, {
               label: "Master right",
               level: desk.masterRight ?? 0,
-              segments: 14,
+              peak: desk.masterRightPeak,
+              segments: wide ? 20 : 14,
               orientation: "Horizontal",
             }),
           ),

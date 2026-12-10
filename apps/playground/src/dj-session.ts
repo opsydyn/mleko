@@ -14,6 +14,7 @@ import { PlayerMode, type DemoState, type PlayerView } from "./player-mode";
 import { browserChoices } from "./choices";
 import { openDjProgram } from "./dj-program";
 import { fitDesk } from "./dj-layout";
+import { loudest, rest, shown } from "./dj-meters";
 import {
   demoCycle,
   demoCycleBars,
@@ -521,17 +522,29 @@ export const mountDj = (api: {
       });
       launch(watchFailure);
       const samples = new Float32Array(1600);
+      // What each meter shows: it jumps to a louder signal and sinks back from it, and
+      // holds its peak a moment, so a hit between two looks is still seen.
+      const meters = { left: rest(), right: rest(), A: rest(), B: rest() };
+      let metered = performance.now();
       refresh = () => {
         if (mode !== "DJ") {
           if (mode === "Player") api.onMixDescription(describeMix());
           return;
         }
+        const now = performance.now();
+        const delta = Math.min(250, now - metered);
+        metered = now;
         mixer.readMaster(samples);
-        let masterLeft = 0,
-          masterRight = 0;
-        for (let i = 0; i < samples.length; i += 2) {
-          masterLeft = Math.max(masterLeft, Math.abs(samples[i]!));
-          masterRight = Math.max(masterRight, Math.abs(samples[i + 1]!));
+        meters.left = shown(meters.left, loudest(samples, 0), delta);
+        meters.right = shown(meters.right, loudest(samples, 1), delta);
+        // A channel's meter is one ladder: the louder of its two sides.
+        for (const side of ["A", "B"] as const) {
+          mixer.readDeck(side, samples);
+          meters[side] = shown(
+            meters[side],
+            Math.max(loudest(samples, 0), loudest(samples, 1)),
+            delta,
+          );
         }
         const decks = { A: deckState("A"), B: deckState("B") };
         // Each echo keeps time with its deck as it plays now: pitch, beat count and all.
@@ -539,8 +552,14 @@ export const mountDj = (api: {
           if (decks[side].bpm > 0) mixer.setBeat(side, 60 / decks[side].bpm);
         ui.setProps({
           ...state,
-          masterLeft,
-          masterRight,
+          masterLeft: meters.left.level,
+          masterRight: meters.right.level,
+          masterLeftPeak: meters.left.peak.level,
+          masterRightPeak: meters.right.peak.level,
+          channelA: meters.A.level,
+          channelB: meters.B.level,
+          channelAPeak: meters.A.peak.level,
+          channelBPeak: meters.B.peak.level,
           ...decks,
           cueOutput: mixer.headphonesEnabled(),
           canCueOutput: api.maxChannels() >= 4,

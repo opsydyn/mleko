@@ -14,6 +14,7 @@ import {
   Lcd,
   materialAttribute,
   Meter,
+  MeterScale,
   meterText,
   Pad,
   PushButton,
@@ -327,7 +328,7 @@ const sizes = {
   Key: Style.make({ width: "92px", height: "36px" }),
   Wave: Style.make({ width: "min(520px, 100%)" }),
   Meters: Style.make({ display: "flex", alignItems: "stretch", gap: "18px", height: "180px" }),
-  MeterBars: Style.make({ display: "flex", gap: "4px" }),
+  MeterBars: Style.make({ display: "flex", gap: "4px", fontSize: "13px" }),
   MeterBar: Style.make({ width: "14px" }),
   MeterFader: Style.make({ width: "44px" }),
   LcdKnob: Style.make({ width: "72px" }),
@@ -615,22 +616,25 @@ const sideGain = (side: "Left" | "Right") =>
   );
 const meterStage = (h: H, scene: Scene) => {
   const heard = demoLevel(scene.model.progress) * scene.model.value;
+  const meterBar = (side: "Left" | "Right") =>
+    h.div
+      .key(side)
+      .pipe(css(sizes.MeterBar))
+      .children(
+        Meter(h, {
+          label: side,
+          level: heard * sideGain(side),
+          peak: scene.model.peak.level * sideGain(side),
+          segments: 16,
+          orientation: "Vertical",
+        }),
+      );
   return h.div.pipe(css(sizes.Meters)).children(
     h.div.pipe(css(sizes.MeterBars)).children(
-      ...(["Left", "Right"] as const).map((side) =>
-        h.div
-          .key(side)
-          .pipe(css(sizes.MeterBar))
-          .children(
-            Meter(h, {
-              label: side,
-              level: heard * sideGain(side),
-              peak: scene.model.peak.level * sideGain(side),
-              segments: 16,
-              orientation: "Vertical",
-            }),
-          ),
-      ),
+      meterBar("Left"),
+      // Its scale, printed once between the two sides.
+      MeterScale(h, { orientation: "Vertical" }).key("scale"),
+      meterBar("Right"),
     ),
     h.div.pipe(css(sizes.MeterFader)).children(
       Fader(h, {

@@ -71,7 +71,13 @@ it.effect(
       tap(button("Play deck B"));
       tap(button("Enable headphone output"));
       expect(actions).toEqual([{ _tag: "Play", side: "B" }, { _tag: "Headphones" }]);
-      root.setProps({ ...props, cueOutput: true, masterLeft: 0.5, masterRight: 0 });
+      root.setProps({
+        ...props,
+        cueOutput: true,
+        masterLeft: 0.5,
+        masterRight: 0,
+        channelA: 0.5,
+      });
       yield* Effect.promise(
         () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
       );
@@ -82,6 +88,14 @@ it.effect(
       expect(
         page.querySelector('[aria-label="Master right"]')?.getAttribute("aria-valuetext"),
       ).toBe("silent");
+      // The wide desk has a meter beside each channel's fader, and prints the master's scale.
+      expect(
+        page.querySelector('[aria-label="Deck A level meter"]')?.getAttribute("aria-valuetext"),
+      ).toBe("-6.0 dB");
+      expect(
+        page.querySelector('[aria-label="Deck B level meter"]')?.getAttribute("aria-valuetext"),
+      ).toBe("silent");
+      expect(page.querySelector(".dj-master [data-meter-scale]")?.textContent).toBe("40302010630");
       const cueMix = page.querySelector<HTMLElement>('[aria-label="Cue / master"]')!;
       cueMix.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true }));
       expect(actions.at(-1)).toEqual({ _tag: "CueMix", value: 1 });
