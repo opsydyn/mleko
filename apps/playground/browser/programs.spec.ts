@@ -48,6 +48,35 @@ test("each DJ deck has its own program keys", async ({ page }) => {
   await expect(key(page, "Deck A programs", 5)).toHaveAttribute("aria-pressed", "false");
 });
 
+// A square desk's deck cards are narrow: beside the port, ten keys squeezed it to nothing.
+// Upright, the cards have the height for the keys on a line of their own; on its side they
+// have not, and the port and the keys share the line.
+for (const [width, height, keysUnder] of [
+  [820, 1180, true],
+  [1024, 768, false],
+] as const)
+  test(`a square DJ desk ${width} wide keeps the preset's port beside its program keys`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    await expect(page.getByRole("status")).toHaveText("Ready");
+    await page.getByRole("button", { name: "DJ", exact: true }).click();
+    await expect(page.locator(".dj-desk")).toHaveAttribute("data-layout", "Square");
+    for (const side of ["A", "B"]) {
+      const card = page.locator(`.dj-summary[data-side="${side}"]`);
+      const line = (await card.locator(".dj-preset").boundingBox())!;
+      const port = (await card.locator(".dj-cart").boundingBox())!;
+      const keys = (await card.locator(".dj-programs").boundingBox())!;
+      expect(port.width).toBeGreaterThan(90);
+      expect(keys.y >= port.y + port.height).toBe(keysUnder);
+      // Neither runs out of the line.
+      expect(keys.x + keys.width).toBeLessThanOrEqual(line.x + line.width + 1);
+    }
+    await key(page, "Deck A programs", 3).click();
+    await expect(key(page, "Deck A programs", 3)).toHaveAttribute("aria-pressed", "true");
+  });
+
 test("each Milk in the Rack has its own program keys, and Tab enters them once", async ({
   page,
 }) => {

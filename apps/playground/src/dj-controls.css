@@ -256,6 +256,31 @@
 .dj-desk[data-layout="Tall"] .dj-programs[data-place="row"] {
   flex: 1 1 100%;
 }
+/* So they do on a square desk in an upright window, whose deck cards are narrow with
+   height to spare: beside the port, ten keys squeezed it to a sliver. On its side the
+   square desk's cards are short, and wide enough for both on one line. */
+@media (orientation: portrait) {
+  .dj-desk[data-layout="Square"] .dj-preset {
+    flex-wrap: wrap;
+  }
+  .dj-desk[data-layout="Square"] .dj-programs[data-place="row"] {
+    flex: 1 1 100%;
+  }
+}
+/* There the line holds the port and the keys and no more: the port, which names itself,
+   keeps two fifths of it, where the keys had left it none. */
+@media (orientation: landscape) {
+  .dj-desk[data-layout="Square"] .dj-preset > strong {
+    display: none;
+  }
+  .dj-desk[data-layout="Square"] .dj-cart {
+    flex: 0 0 40%;
+  }
+  .dj-desk[data-layout="Square"] .dj-programs[data-place="row"] {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}
 /* The preset's cartridge port, as tall as the row's caption allows. */
 .dj-cart {
   display: block;
