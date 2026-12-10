@@ -422,62 +422,60 @@ const Controls = Html.component({
                       text: trackTitle(h.props.track, h.props.tags) || "No track loaded",
                     }),
                   ),
+                // Under the title, who it is by. The preset and the time are on the displays
+                // made for them, and are not said again here.
                 h.div
                   .class("player-sub")
-                  .children(
-                    h.props.tags.artist !== undefined &&
-                      h.span.class("player-preset").children(h.props.tags.artist),
-                    h.span.class("player-preset").children(h.props.preset),
-                    h.props.track && h.span(h.props.span),
-                  ),
-                h.div.class("player-sources").children(
-                  h.span.class("player-disc").children(
-                    Slot(h, {
-                      key: "disc",
-                      props: {
-                        label: "MP3 audio",
-                        legend: "LOAD TRACK",
-                        media: "Disc",
-                        accept: [".mp3", "audio/mpeg"],
-                        status: trackStatus(h.props.load, h.props.track),
-                        accent: "currentColor",
-                      },
-                      onEmit: ({ files }) => Action.Audio({ files }),
-                    }),
-                  ),
-                  h.span.class("player-cart").children(
-                    Slot(h, {
-                      key: "cartridge",
-                      props: {
-                        label: "MilkDrop preset (choose or drop)",
-                        legend: "LOAD PRESET",
-                        media: "Cartridge",
-                        accept: [".milk"],
-                        status: presetStatus(h.props.preset, h.props.presetLoad, presetTitle),
-                        accent: "currentColor",
-                      },
-                      onEmit: ({ files }) => Action.Preset({ files }),
-                    }),
-                  ),
-                  h.div.class("player-programs").children(
-                    ProgramMemory(h, {
-                      key: "programs",
-                      props: {
-                        label: "Programs",
-                        names: programNames,
-                        selected: programIndex(h.props.preset),
-                        elsewhere: h.props.preset,
-                        columns: 10,
-                      },
-                      onEmit: ({ index }) => Action.Preset({ files: programFile(index) }),
-                    }),
-                  ),
-                  h.a
-                    .class("player-link")
-                    .attr("href", presetUrl)
-                    .attr("download", "first-light.milk")
-                    .children("Example .milk"),
+                  .children(h.props.tags.artist !== undefined && h.span(h.props.tags.artist)),
+                // Ten presets to hand, on the top line with what is playing.
+                h.div.class("player-programs").children(
+                  ProgramMemory(h, {
+                    key: "programs",
+                    props: {
+                      label: "Programs",
+                      names: programNames,
+                      selected: programIndex(h.props.preset),
+                      elsewhere: h.props.preset,
+                      columns: 10,
+                    },
+                    onEmit: ({ index }) => Action.Preset({ files: programFile(index) }),
+                  }),
                 ),
+              ),
+              h.div.class("player-sources").children(
+                h.span.class("player-disc").children(
+                  Slot(h, {
+                    key: "disc",
+                    props: {
+                      label: "MP3 audio",
+                      legend: "LOAD TRACK",
+                      media: "Disc",
+                      accept: [".mp3", "audio/mpeg"],
+                      status: trackStatus(h.props.load, h.props.track),
+                      accent: "currentColor",
+                    },
+                    onEmit: ({ files }) => Action.Audio({ files }),
+                  }),
+                ),
+                h.span.class("player-cart").children(
+                  Slot(h, {
+                    key: "cartridge",
+                    props: {
+                      label: "MilkDrop preset (choose or drop)",
+                      legend: "LOAD PRESET",
+                      media: "Cartridge",
+                      accept: [".milk"],
+                      status: presetStatus(h.props.preset, h.props.presetLoad, presetTitle),
+                      accent: "currentColor",
+                    },
+                    onEmit: ({ files }) => Action.Preset({ files }),
+                  }),
+                ),
+                h.a
+                  .class("player-link")
+                  .attr("href", presetUrl)
+                  .attr("download", "first-light.milk")
+                  .children("Example .milk"),
               ),
               h.div
                 .class("player-keys")

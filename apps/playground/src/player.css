@@ -1,6 +1,7 @@
-/* The Player's transport: one faceplate under the picture. A scrubber across the top,
-   then what is playing, the keys that move it and the rack that shapes it, and last a
-   thin strip for how the unit is dressed. Everything printed takes the panel's ink. */
+/* The Player's transport: one faceplate under the picture. A scrubber across the top;
+   then what is playing, with the program memory beside it; then one line of what a hand
+   reaches for: the slots, the keys, the display and the controls; and last a thin strip
+   for how the unit is dressed. Everything printed takes the panel's ink. */
 .player {
   --player-dim: color-mix(in srgb, currentColor 70%, transparent);
   --player-line: color-mix(in srgb, currentColor 22%, transparent);
@@ -22,21 +23,27 @@
   gap: 12px 28px;
 }
 
-/* What is playing. The title is the largest thing on the panel. */
+/* What is playing, across the panel's top line: the sleeve, the title, and at the far
+   end the program memory. The title is the largest thing on the panel. */
 .player-now {
+  grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto 1fr;
   gap: 4px 14px;
   min-width: 0;
 }
 /* The track's sleeve stands beside everything said about it. */
 .player-sleeve {
-  grid-row: 1 / span 3;
+  grid-row: 1 / span 2;
   align-self: start;
   width: 84px;
 }
 .player-now > :not(.player-sleeve) {
   grid-column: 2;
+}
+.player-title {
+  align-self: end;
 }
 .player-title {
   font:
@@ -54,23 +61,12 @@
   color: var(--player-dim);
   font-variant-numeric: tabular-nums;
 }
-.player-preset {
-  color: currentColor;
-}
-.player-preset::after {
-  content: "·";
-  margin: 0 0.5em;
-}
-/* Nothing follows the last of them where no track is loaded. */
-.player-preset:last-child::after {
-  content: none;
-}
 .player-sources {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 8px;
-  margin-top: 6px;
+  min-width: 0;
 }
 /* Where tracks and presets go in: a disc slot and a cartridge port. */
 .player-disc {
@@ -83,11 +79,13 @@
   width: 200px;
   height: 28px;
 }
-/* Ten presets to hand, as a synth's program memory. */
-.player-programs {
-  flex: 1 1 340px;
+/* Ten presets to hand, as a synth's program memory, at the end of the top line. */
+.player-now > .player-programs {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  align-self: center;
+  width: 380px;
   min-width: 0;
-  max-width: 420px;
 }
 /* A key that offers something once, such as a repaired copy of a preset. */
 .player-open {
@@ -301,7 +299,16 @@ main:not([data-view="DJ"], [data-view="Rack"]):has(#controls [role="group"][aria
   grid-template-rows: auto 52dvh auto;
 }
 
-/* Narrower, the rack drops under the title and keys. */
+/* Where the top line cannot hold both, the memory drops under the title. */
+@media (max-width: 900px) {
+  .player-now > .player-programs {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    width: min(100%, 420px);
+    margin-top: 4px;
+  }
+}
+/* Narrower, the rack drops under the slots and keys. */
 @media (max-width: 1180px) {
   .player-deck {
     grid-template-columns: minmax(0, 1fr) auto;

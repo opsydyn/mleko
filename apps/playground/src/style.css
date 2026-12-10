@@ -235,10 +235,19 @@ main[data-view="DJ"] #now-playing {
 #deck-a-controls-label {
   display: none;
 }
+/* While the DJ desk's program runs, the Player's panel is deck A's: said as a unit's own
+   badge would say it, small capitals over the panel, not as a page's heading. */
 main[data-view="Player"][data-program] #deck-a-controls-label {
   display: block;
   width: 100%;
-  font: 600 12px system-ui;
+  padding-left: 2px;
+  color: #8d8f8a;
+  font:
+    600 10px/1 ui-sans-serif,
+    system-ui,
+    sans-serif;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
 }
 
 /* The wordmark is the theme's switch: no chrome of its own, only a focus ring. */
