@@ -10,6 +10,9 @@ const circleGain = f(0.4),
   circleStep = f(1 / 240),
   circleTurn = f(6.28),
   circleSpin = f(0.2);
+// The derivative line's sample gains.
+const derivativeHeight = f(0.47),
+  derivativeSway = f(0.44);
 // The circle's first tenth blends into its far end so the loop closes. The weights depend only
 // on the vertex index.
 const circleBlend = Float32Array.from({ length: 24 }, (_, i) =>
@@ -125,6 +128,9 @@ export function classicWave(v: Registers, reserve: (n: number) => number) {
     const r = brighten ? f(red / peak) : red,
       g = brighten ? f(green / peak) : green,
       b = brighten ? f(blue / peak) : blue;
+    const inverseSamples = f(1 / n),
+      momentum = f(f(0.45) + 0.5 * f(m * 0.5 + 0.5)),
+      fresh = f(1 - momentum);
     const rot = t * 0.3,
       cs = Math.cos(rot),
       sn = Math.sin(rot),
@@ -164,13 +170,16 @@ export function classicWave(v: Registers, reserve: (n: number) => number) {
             y = cy + left[i + 32]! * aspectX;
             break;
           case 4: {
-            x = -1 + (2 * i) / n + cx + right[i + 25 + sampleOffset]! * 0.44;
-            y = left[i + sampleOffset]! * 0.47 + cy;
+            // projectM computes each step in float32 and fuses the sample's product into the
+            // sum, and the vertex's product into the momentum term. Over 120 frames of one
+            // preset this reproduced all 76,560 of its smoothed coordinates.
+            x = f(f(2 * f(i * inverseSamples) - 1) + cx);
+            y = fma32(left[i + sampleOffset]!, derivativeHeight, cy);
+            x = fma32(right[i + 25 + sampleOffset]!, derivativeSway, x);
             if (i > 1) {
-              const weight = 0.45 + 0.5 * (m * 0.5 + 0.5),
-                k = start + 6 * i;
-              x = (1 - weight) * x + weight * (2 * out[k - 6]! - out[k - 12]!);
-              y = (1 - weight) * y - weight * (2 * out[k - 5]! - out[k - 11]!);
+              const k = start + 6 * i;
+              x = fma32(x, fresh, f(momentum * f(2 * out[k - 6]! - out[k - 12]!)));
+              y = fma32(y, fresh, f(momentum * f(out[k - 11]! - 2 * out[k - 5]!)));
             }
             break;
           }

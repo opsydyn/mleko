@@ -457,18 +457,24 @@ export function geometryStage(
   // Native custom waves use viewport width for both offsets of the thick line.
   const verticalCopyExtent = wave === "custom" ? "params.x" : "params.y";
   const spiroLine = wave === "centered-spiro" && topology === "line-strip";
-  // Native mode 4 assigns the half-subpixel tie to the next framebuffer row for lines and dots.
+  // Native mode 4 assigns a dot's half-subpixel tie to the next framebuffer row. Its lines once
+  // moved the same way, which tilted a sloped segment into the next row a column early.
   const derivative = wave === "derivative-line";
   const customLine = wave === "custom" && topology === "line-strip";
   // projectM rasterizes into a framebuffer whose rows run the other way. A line sample exactly
   // on a row boundary then lights the other row, and a line through a pixel corner the other
-  // column, so these lines, custom ones thin or thick and centered-spiro ones, are drawn between
-  // two row flips.
+  // column, so these lines, custom ones thin or thick, centered-spiro and derivative ones, are
+  // drawn between two row flips.
   // An untextured shape's fan lands on a half level at single pixels, and the row decides which
   // way it rounds, as for textured shapes.
   const shapeFill = !wave && topology === "triangle-list";
+  const derivativeLine = derivative && topology === "line-strip";
   const flipped =
-    customLine || spiroLine || (wave === "smoothed" && topology === "line-strip") || shapeFill;
+    customLine ||
+    spiroLine ||
+    derivativeLine ||
+    (wave === "smoothed" && topology === "line-strip") ||
+    shapeFill;
   const dots = topology === "point-list" && wave !== undefined && !derivative;
   // Preserve the four float32 terms in projectM's SmoothWave order. projectM smooths every
   // custom and classic wave this way before drawing its dots, thin lines or thick lines.
@@ -506,7 +512,7 @@ export function geometryStage(
  let window=vec2f(viewportProduct(p.pos.x,half.x),viewportProduct(p.pos.y,half.y))+half;
  let cell=ceil(floor(window*256.+.5)/256.)-1.;
  p.pos=vec4f((cell+.5)/params.xy*2.-1.,0,1);`
-     : derivative
+     : derivative && !derivativeLine
        ? `let row=(1.-p.pos.y)*params.y*.5;
  if(abs(row-round(row))<=1./512.){p.pos.y=(1.-2.*round(row)/params.y)-1./(128.*params.y);}`
        : ""

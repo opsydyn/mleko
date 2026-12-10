@@ -45,6 +45,10 @@ The init and frame equations of all 552 originals were replayed for 120 frames b
 
 Matching projectM here needs macOS libm's double-precision `sin`, `cos`, `atan2`, `asin` and `exp`, reproduced bit for bit in the evaluator, as Widmo already does for its float32 `atan2f`. Their disassembly runs to 82, 92, 189 and 76 instructions, with table-driven argument reduction for large arguments. This round did not port them. Separately, the stored image first differs at frame 2, at most at 526 pixels, by one level. That difference was not traced.
 
+## Next difference
+
+_Stahlregen & Boz + Eo.S + Geiss + Phat + Rovastar + Zylot - Machine Code (Relief Block Mix)_, the passing original with the next most remaining error, was traced next. Its thick derivative waveform line lit one pixel at frame 1 that projectM left dark. Widmo now draws that line in projectM's flipped frame and computes its vertices in float32, and the original's stored image matches projectM at all 120 frames. [The derivative line on projectM's rows](../derivative-line-rows/RESULTS.md)
+
 ## Reproduce the measurements
 
 ```sh

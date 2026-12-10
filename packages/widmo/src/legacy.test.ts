@@ -1,7 +1,7 @@
 import { displayPasses } from "./classic-display";
 import { classicWave } from "./classic-wave";
 import fc from "fast-check";
-import { createAnalysis } from "@widmo/audio";
+import { createAnalysis, fillFixture } from "@widmo/audio";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { describe, it, expect } from "vitest";
@@ -165,16 +165,28 @@ it("draws smoothed classic lines in projectM's flipped frame", () => {
     expect(spiro.code).toContain("p.pos.y=-p.pos.y;return p;}");
     expect(spiro.code).not.toMatch(/waveformRasterY|relative\.x/);
   }
-  // Dots snap to measured cells, and derivative lines keep their own row rule.
+  // Derivative lines follow the same rule, thin or thick, with no vertex moved off a row
+  // boundary. At frame 1 of Machine Code (Relief Block Mix), a vertex moved 1/256 of a pixel
+  // past a boundary tilted its segment into the next row a column early.
+  for (const instances of [1, 4]) {
+    const line = geometryStage(0, 8, "line-strip", false, "derivative-line", instances);
+    expect(line).toMatchObject({ target: "target:flipped-rows", loadIntermediate: true });
+    expect(line.code).toContain("p.pos.y=-p.pos.y;return p;}");
+    expect(line.code).not.toContain("round(row)");
+  }
+  // Dots snap to measured cells, and derivative dots keep their own row rule.
   for (const [topology, wave] of [
     ["point-list", "smoothed"],
     ["point-list", "centered-spiro"],
-    ["line-strip", "derivative-line"],
+    ["point-list", "derivative-line"],
   ] as const) {
     const stage = geometryStage(0, 8, topology, false, wave);
     expect(stage, wave).toMatchObject({ target: "history", loadIntermediate: false });
     expect(stage.code, wave).not.toContain("p.pos.y=-p.pos.y;");
   }
+  expect(geometryStage(0, 8, "point-list", false, "derivative-line", 4).code).toContain(
+    "round(row)",
+  );
 });
 
 it("draws custom-wave lines in projectM's flipped frame, thin or thick", () => {
@@ -1594,6 +1606,49 @@ it("places classic circle vertices where projectM's float32 arithmetic does", ()
     );
     const drawn = c.vertices.map((_, i) => [out[6 * i], -out[6 * i + 1]!]);
     expect(drawn, `${c.preset} frame ${c.frame}`).toEqual(c.vertices);
+  }
+});
+
+it("places derivative line vertices where projectM's float32 arithmetic does", () => {
+  // projectM's own vertices for three frames of Machine Code (Relief Block Mix), dumped as
+  // float32 values. Float64 arithmetic put half of the coordinates on a neighbouring float32.
+  // At frame 39 that moved one vertex across a 1/256-pixel snap, and a lit pixel with it.
+  const { values, registers, cases } = JSON.parse(
+    readFileSync(
+      new URL(
+        "../../../verification/classic/derivative-line-rows/derivative-vertices.json",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  ) as {
+    values: Record<string, number>;
+    registers: Record<string, number>;
+    cases: { frame: number; vertices: [number, number][] }[];
+  };
+  expect(cases.map((c) => c.frame)).toEqual([1, 39, 70]);
+  const wave = classicWave(values, () => 0);
+  const analysis = createAnalysis();
+  const pcm = new Float32Array(1600);
+  const out = new Float32Array(161 * 6);
+  let tick = 0;
+  for (const c of cases) {
+    // The reference harness's audio up to the frame, which the line's samples come from.
+    for (; tick < c.frame - 1; tick++) {
+      fillFixture(tick, pcm);
+      analysis.update(pcm, tick);
+    }
+    fillFixture(tick, pcm);
+    const signal = analysis.update(pcm, tick++);
+    wave.draw(
+      { ...registers, time: (c.frame + 1) / 60, wave_a: 1, wave_r: 1, wave_g: 1, wave_b: 1 },
+      signal,
+      640,
+      400,
+      out,
+    );
+    const drawn = c.vertices.map((_, i) => [out[6 * i], -out[6 * i + 1]!]);
+    expect(drawn, `frame ${c.frame}`).toEqual(c.vertices);
   }
 });
 

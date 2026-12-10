@@ -1,0 +1,27 @@
+{
+  "reference": "projectM 4.1.3, Apple M4 Pro, 640x400",
+  "derivativeLineRows": {
+    "fixture": "verification/fixtures/derivative-line-rows.milk",
+    "description": "Stahlregen & Boz + Eo.S + Geiss + Phat + Rovastar + Zylot - Machine Code (Relief Block Mix) with a composite that shows the stored image. Counts are pixels whose RGB differs from projectM over the whole canvas.",
+    "frames": [1, 39],
+    "asNow": {
+      "pixelsDiffering": {
+        "1": 0,
+        "39": 0
+      }
+    },
+    "withoutTheChange": {
+      "pixelsDiffering": {
+        "1": 1,
+        "39": 5761
+      }
+    },
+    "flippedWithFloat64Vertices": {
+      "pixelsDiffering": {
+        "1": 0,
+        "39": 1
+      },
+      "note": "From a 120-frame capture of the fixture, not from the browser test."
+    }
+  }
+}

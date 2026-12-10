@@ -1786,6 +1786,44 @@ test("rounds a Julia step's product lane before a constant offset as projectM do
   expect(differing).toBe(0);
 });
 
+test("draws a derivative line on projectM's rows", async ({ page }) => {
+  // Machine Code (Relief Block Mix) with a composite that shows the stored image. Its thick
+  // derivative line runs along the screen's edge. At frame 1 a vertex lies 0.0011 of a pixel
+  // past a row boundary, and at frame 39 another lies 0.006 of a 1/256-pixel step from a snap
+  // tie, where a float32 step in its height moves the line's row at one column.
+  await page.addInitScript(observeGpu);
+  await page.goto("/?probe&clock=manual");
+  await expect(page.getByRole("status")).toHaveText("Ready");
+  await page.addStyleTag({
+    content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}",
+  });
+  await page
+    .getByLabel("MilkDrop preset")
+    .setInputFiles(
+      new URL("../../../verification/fixtures/derivative-line-rows.milk", import.meta.url).pathname,
+    );
+  await expect(page.getByRole("status")).toHaveText("Loaded derivative-line-rows.milk");
+  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  for (const frame of [1, 39]) {
+    await page.evaluate((n) => {
+      while (window.widmoGraph.stats().tick < n) window.widmoGraph.step();
+    }, frame);
+    const image = PNG.sync.read(await page.locator("canvas").screenshot());
+    const reference = PNG.sync.read(
+      readFileSync(
+        new URL(
+          `../../../verification/classic/derivative-line-rows/fixture/${frame}.png`,
+          import.meta.url,
+        ),
+      ),
+    );
+    let differing = 0;
+    for (let i = 0; i < image.data.length; i += 4)
+      if ([0, 1, 2].some((c) => image.data[i + c] !== reference.data[i + c])) differing++;
+    expect.soft(differing, "frame " + frame).toBe(0);
+  }
+});
+
 test("matches native feedback where the warp equation leaves the real domain", async ({ page }) => {
   await page.addInitScript(observeGpu);
   await page.goto("/?probe&clock=manual");

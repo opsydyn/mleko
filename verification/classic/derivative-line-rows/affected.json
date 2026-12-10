@@ -1,0 +1,367 @@
+[
+  {
+    "name": "Milkdrop-Original/EMPR - Random - They're so cute, Dad can I keep one!.milk",
+    "cohort": "waveform-mode-4-line",
+    "was": "matched",
+    "now": "matched",
+    "identicalMeasurements": true
+  },
+  {
+    "name": "Milkdrop-Original/Goody - Aurora Totalis.milk",
+    "cohort": "waveform-mode-4-dots",
+    "was": "matched",
+    "now": "matched",
+    "identicalMeasurements": true
+  },
+  {
+    "name": "Milkdrop-Original/Goody - Blame Hoffman.milk",
+    "cohort": "waveform-mode-4-line",
+    "was": "matched",
+    "now": "matched",
+    "identicalMeasurements": false,
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0.004812,
+        "after": 1e-6
+      },
+      "60": {
+        "before": 0.017397,
+        "after": 2.7e-5
+      },
+      "90": {
+        "before": 0.001659,
+        "after": 1.3e-5
+      },
+      "120": {
+        "before": 0.000172,
+        "after": 0.000107
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Goody - Need - Desire remix.milk",
+    "cohort": "waveform-mode-4-line",
+    "was": "matched",
+    "now": "matched",
+    "identicalMeasurements": false,
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 4e-6,
+        "after": 0
+      },
+      "60": {
+        "before": 0,
+        "after": 0
+      },
+      "90": {
+        "before": 0,
+        "after": 0
+      },
+      "120": {
+        "before": 0.028698,
+        "after": 0
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Goody - Need - Transcendance remix.milk",
+    "cohort": "waveform-mode-4-line",
+    "was": "matched",
+    "now": "matched",
+    "identicalMeasurements": false,
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0.00335,
+        "after": 0
+      },
+      "60": {
+        "before": 0.040021,
+        "after": 0
+      },
+      "90": {
+        "before": 0,
+        "after": 0
+      },
+      "120": {
+        "before": 0,
+        "after": 0
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Goody - Need.milk",
+    "cohort": "waveform-mode-4-line",
+    "was": "matched",
+    "now": "matched",
+    "identicalMeasurements": false,
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0.003801,
+        "after": 0
+      },
+      "60": {
+        "before": 0.00038,
+        "after": 0
+      },
+      "90": {
+        "before": 0.000861,
+        "after": 0
+      },
+      "120": {
+        "before": 0,
+        "after": 0
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Martin - wire dance.milk",
+    "cohort": "waveform-mode-4-line",
+    "was": "matched",
+    "now": "matched",
+    "identicalMeasurements": true
+  },
+  {
+    "name": "Milkdrop-Original/Stahlregen & Boz + Eo.S + Geiss + Phat + Rovastar + Zylot - Machine Code (Relief Block Mix).milk",
+    "cohort": "waveform-mode-4-line",
+    "was": "matched",
+    "now": "matched",
+    "identicalMeasurements": false,
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0.192221,
+        "after": 0
+      },
+      "60": {
+        "before": 0.192322,
+        "after": 3e-6
+      },
+      "90": {
+        "before": 0.080984,
+        "after": 3e-6
+      },
+      "120": {
+        "before": 0.026374,
+        "after": 0
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Stahlregen & Boz + Eo.S + Geiss + Phat + Rovastar + Zylot - Machine Code [Jelly].milk",
+    "cohort": "waveform-mode-4-line",
+    "was": "matched",
+    "now": "matched",
+    "identicalMeasurements": false,
+    "meanRgbError": {
+      "1": {
+        "before": 1e-6,
+        "after": 1e-6
+      },
+      "30": {
+        "before": 0.16294,
+        "after": 9e-6
+      },
+      "60": {
+        "before": 0.161493,
+        "after": 9e-6
+      },
+      "90": {
+        "before": 0.076594,
+        "after": 1.7e-5
+      },
+      "120": {
+        "before": 0.025508,
+        "after": 1.7e-5
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Stahlregen & aderrasi + martin + rocke + rovastar - Charmed Spun Sugar.milk",
+    "cohort": "waveform-mode-4-dots",
+    "was": "matched",
+    "now": "matched",
+    "identicalMeasurements": true
+  },
+  {
+    "name": "Milkdrop-Original/Studio Music and Unchained - Rapid Alteration.milk",
+    "cohort": "waveform-mode-4-line",
+    "was": "matched",
+    "now": "matched",
+    "identicalMeasurements": false,
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 5.9e-5,
+        "after": 5.9e-5
+      },
+      "60": {
+        "before": 0.04312,
+        "after": 3.4e-5
+      },
+      "90": {
+        "before": 0.01696,
+        "after": 0.005995
+      },
+      "120": {
+        "before": 0.000103,
+        "after": 3e-5
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Unchained & Rovastar - Rainbow Obscura.milk",
+    "cohort": "waveform-mode-4-line",
+    "was": "matched",
+    "now": "matched",
+    "identicalMeasurements": false,
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0.001742,
+        "after": 2.6e-5
+      },
+      "60": {
+        "before": 0.001388,
+        "after": 6.3e-5
+      },
+      "90": {
+        "before": 0.002099,
+        "after": 2.6e-5
+      },
+      "120": {
+        "before": 0.003885,
+        "after": 4.2e-5
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/martin - Thinking about you.milk",
+    "cohort": "waveform-mode-4-line",
+    "was": "import-error",
+    "now": "import-error"
+  },
+  {
+    "name": "Milkdrop-Original/martin - axon3.milk",
+    "cohort": "waveform-mode-4-line",
+    "was": "matched",
+    "now": "matched",
+    "identicalMeasurements": true
+  },
+  {
+    "name": "Milkdrop-Original/martin - butterflies.milk",
+    "cohort": "waveform-mode-4-dots",
+    "was": "matched",
+    "now": "matched",
+    "identicalMeasurements": true
+  },
+  {
+    "name": "Milkdrop-Original/martin - disco mix 1.milk",
+    "cohort": "waveform-mode-4-line",
+    "was": "import-error",
+    "now": "import-error"
+  },
+  {
+    "name": "Milkdrop-Original/martin - disco mix 2.milk",
+    "cohort": "waveform-mode-4-line",
+    "was": "matched",
+    "now": "matched",
+    "identicalMeasurements": true
+  },
+  {
+    "name": "Milkdrop-Original/martin - dont drink and drive (police mix).milk",
+    "cohort": "waveform-mode-4-dots",
+    "was": "matched",
+    "now": "matched",
+    "identicalMeasurements": true
+  },
+  {
+    "name": "Milkdrop-Original/martin - first try.milk",
+    "cohort": "waveform-mode-4-dots",
+    "was": "matched",
+    "now": "matched",
+    "identicalMeasurements": true
+  },
+  {
+    "name": "Milkdrop-Original/martin - foggy notion.milk",
+    "cohort": "waveform-mode-4-line",
+    "was": "matched",
+    "now": "matched",
+    "identicalMeasurements": true
+  },
+  {
+    "name": "Milkdrop-Original/martin - organic light.milk",
+    "cohort": "waveform-mode-4-line",
+    "was": "matched",
+    "now": "matched",
+    "identicalMeasurements": true
+  },
+  {
+    "name": "Milkdrop-Original/martin - purple pulsator.milk",
+    "cohort": "waveform-mode-4-dots",
+    "was": "import-error",
+    "now": "import-error"
+  },
+  {
+    "name": "Milkdrop-Original/martin - soma in pink.milk",
+    "cohort": "waveform-mode-4-line",
+    "was": "matched",
+    "now": "matched",
+    "identicalMeasurements": true
+  },
+  {
+    "name": "Milkdrop-Original/martin - sparky caleidoscope.milk",
+    "cohort": "waveform-mode-4-line",
+    "was": "import-error",
+    "now": "import-error"
+  },
+  {
+    "name": "Milkdrop-Original/martin - the Dome ps2.milk",
+    "cohort": "waveform-mode-4-line",
+    "was": "import-error",
+    "now": "import-error"
+  },
+  {
+    "name": "Milkdrop-Original/martin - the Dome ps3.milk",
+    "cohort": "waveform-mode-4-line",
+    "was": "import-error",
+    "now": "import-error"
+  },
+  {
+    "name": "Milkdrop-Original/martin - the forge of Isengard.milk",
+    "cohort": "waveform-mode-4-line",
+    "was": "import-error",
+    "now": "import-error"
+  },
+  {
+    "name": "Milkdrop-Original/martin - this beautiful planet.milk",
+    "cohort": "waveform-mode-4-dots",
+    "was": "matched",
+    "now": "matched",
+    "identicalMeasurements": true
+  }
+]
