@@ -24,15 +24,39 @@ export const Message = UiSchema.TaggedEnum({
   Focused: { index: Schema.Number },
 });
 
-/** The step focus moves to for `key`, or undefined for a key that does not move it. */
-export const nextStep = (key: string, current: number, count: number) =>
-  Match.value(key).pipe(
-    Match.whenOr("ArrowRight", "ArrowDown", () => Math.min(count - 1, current + 1)),
-    Match.whenOr("ArrowLeft", "ArrowUp", () => Math.max(0, current - 1)),
+/**
+ * The step focus moves to for `key`, or undefined for a key that does not move it.
+ * `columns` is the steps to a row. Where they stand in one row the up and down arrows
+ * move along it as left and right do; in more than one they move to the step above or
+ * below, and stay where there is none.
+ */
+export const nextStep = (key: string, current: number, count: number, columns = count) => {
+  // The step so many places on, or this one where the steps do not run that far.
+  const by = (places: number) =>
+    Bool.match(current + places >= 0 && current + places < count, {
+      onTrue: () => current + places,
+      onFalse: () => current,
+    });
+  const row = Bool.match(columns > 0 && columns < count, {
+    onTrue: () => columns,
+    onFalse: () => 1,
+  });
+  return Match.value(key).pipe(
+    Match.when("ArrowRight", () => by(1)),
+    Match.when("ArrowLeft", () => by(-1)),
+    Match.when("ArrowDown", () => by(row)),
+    Match.when("ArrowUp", () => by(-row)),
     Match.when("Home", () => 0),
     Match.when("End", () => count - 1),
     Match.orElse(() => undefined),
   );
+};
+
+// The steps in the first row: those level with the first of them.
+const firstRow = (keys: ReadonlyArray<HTMLElement>) =>
+  keys.filter(
+    (key) => Math.abs(key.getBoundingClientRect().top - keys[0]!.getBoundingClientRect().top) < 1,
+  ).length;
 
 // What `findIndex` found, or nothing when it found nothing.
 const unlessMissing = (index: number) =>
@@ -54,7 +78,7 @@ export const stepFocus = (node: HTMLElement) =>
           unlessMissing(keys.findIndex((key) => key === document.activeElement)),
         );
         const next = Option.flatMap(current, (from) =>
-          Option.fromUndefinedOr(nextStep(event.key, from, keys.length)),
+          Option.fromUndefinedOr(nextStep(event.key, from, keys.length, firstRow(keys))),
         );
         return Option.map(next, (to) => {
           // The arrows belong to the row here, not to the page's scrolling.

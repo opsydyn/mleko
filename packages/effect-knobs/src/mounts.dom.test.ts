@@ -234,6 +234,33 @@ it.effect("moves focus along a row of steps with the arrow keys, and says where 
   }),
 );
 
+it.effect("moves focus to the step above or below where the steps stand in rows", () =>
+  Effect.gen(function* () {
+    const row = element();
+    // Ten keys drawn in two rows of five.
+    const keys = Array.from({ length: 10 }, (_, index) => {
+      const key = row.appendChild(document.createElement("button"));
+      key.getBoundingClientRect = () =>
+        new DOMRect((index % 5) * 30, Math.floor(index / 5) * 30, 24, 24);
+      return key;
+    });
+    const key = (name: string) =>
+      new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true });
+    const under = key("ArrowDown");
+    const heard = yield* reading(stepFocus(row), 4, () => {
+      keys[2]!.focus();
+      keys[2]!.dispatchEvent(key("ArrowDown"));
+      // There is no row under the second: focus stays, and the page still does not scroll.
+      keys[7]!.dispatchEvent(under);
+      keys[7]!.dispatchEvent(key("ArrowRight"));
+      keys[8]!.dispatchEvent(key("ArrowUp"));
+    });
+    expect(heard).toEqual([7, 7, 8, 3]);
+    expect(document.activeElement).toBe(keys[3]);
+    expect(under.defaultPrevented).toBe(true);
+  }),
+);
+
 it("clicks through the page's audio and nudges a device that can vibrate", () => {
   const started = vi.fn();
   const vibrate = vi.fn();

@@ -157,6 +157,20 @@ for (const [width, height, layout, least] of [
     }
     await key(page, "Deck A programs", 7).click();
     await expect(key(page, "Deck A programs", 7)).toHaveAttribute("aria-pressed", "true");
+    // The arrow keys move over the keys as they stand: down and up between the rows,
+    // staying where there is no row to go to, and left and right along them.
+    await page.keyboard.press("ArrowUp");
+    await expect(key(page, "Deck A programs", 2)).toBeFocused();
+    await page.keyboard.press("ArrowUp");
+    await expect(key(page, "Deck A programs", 2)).toBeFocused();
+    await page.keyboard.press("ArrowRight");
+    await expect(key(page, "Deck A programs", 3)).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await expect(key(page, "Deck A programs", 8)).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await expect(key(page, "Deck A programs", 8)).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(key(page, "Deck A programs", 8)).toHaveAttribute("aria-pressed", "true");
   });
 
 for (const [width, height, layout] of [
@@ -176,6 +190,12 @@ for (const [width, height, layout] of [
       expect(key.width).toBeGreaterThanOrEqual(12);
       expect(key.right).toBeLessThanOrEqual(card.right);
     }
+    // In one row, down and up move along it.
+    await key(page, "Deck A programs", 4).focus();
+    await page.keyboard.press("ArrowDown");
+    await expect(key(page, "Deck A programs", 5)).toBeFocused();
+    await page.keyboard.press("ArrowUp");
+    await expect(key(page, "Deck A programs", 4)).toBeFocused();
   });
 
 test("each Milk in the Rack has its own program keys, and Tab enters them once", async ({
