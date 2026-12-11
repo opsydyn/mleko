@@ -191,6 +191,9 @@ const polarityColours: Readonly<Record<Polarity, LampColour>> = {
   Off: "Green",
 };
 
+// The least width and height of what takes a press on a port, however small it is drawn.
+const leastPress = "24px";
+
 const skin = {
   root: Style.make({
     appearance: "none",
@@ -201,7 +204,6 @@ const skin = {
     position: "relative",
     display: "block",
     width: "100%",
-    minWidth: "24px",
     aspectRatio: "1",
     containerType: "inline-size",
     touchAction: "none",
@@ -211,6 +213,15 @@ const skin = {
     font: "inherit",
     borderRadius: "50%",
   }).pipe(
+    // A finger needs 24px of it, however small the panel draws it. So a small port is
+    // drawn at its panel's scale, and what takes the press reaches out round it to 24px;
+    // a port drawn that size or larger takes the press on itself alone.
+    Style.when(When.after, {
+      content: '""',
+      position: "absolute",
+      inset: `min(0px, calc((100% - ${leastPress}) / 2))`,
+      borderRadius: "50%",
+    }),
     Style.when(When.focusVisible, { outline: `2px solid ${tokens.accent}`, outlineOffset: "3px" }),
     Style.when(forcedFocus, { outline: "2px solid Highlight" }),
   ),

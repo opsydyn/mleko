@@ -284,6 +284,70 @@ for (const width of [320, 390, 700, 1280] as const)
     expect(errors).toEqual([]);
   });
 
+// A socket is drawn at its panel's scale, and takes a press at least 24px across however
+// small that is. No two sockets share any of what takes their press, and each socket's is
+// on its own panel.
+for (const width of [320, 360, 390, 700, 1280] as const)
+  test(`every socket takes a press 24px across that no other shares, ${width} wide`, async ({
+    page,
+  }) => {
+    const errors = await open(page);
+    await page.setViewportSize({ width, height: 900 });
+    const measured = () =>
+      page.evaluate(() => {
+        const ports = [...document.querySelectorAll<HTMLElement>("[data-port]")].map((port) => {
+          const box = port.getBoundingClientRect();
+          const panel = port.closest("[data-rack-module]")!.getBoundingClientRect();
+          // What takes the press reaches out from the socket by its ::after's inset.
+          const reach = -Number.parseFloat(getComputedStyle(port, "::after").top);
+          const press = box.width + 2 * reach;
+          const x = box.left + box.width / 2;
+          const y = box.top + box.height / 2;
+          return { id: port.dataset.port!, x, y, press, drawn: box.width, panel };
+        });
+        return {
+          ports: ports.length,
+          small: ports.filter((port) => port.press < 23.9).map((port) => port.id),
+          // A socket drawn 24px or more takes the press on itself, and no further.
+          padded: ports
+            .filter((port) => port.drawn >= 24 && port.press > port.drawn + 0.1)
+            .map((port) => port.id),
+          shared: ports.flatMap((first, at) =>
+            ports
+              .slice(at + 1)
+              .filter(
+                (second) =>
+                  Math.hypot(first.x - second.x, first.y - second.y) <
+                  (first.press + second.press) / 2 - 0.1,
+              )
+              .map((second) => `${first.id} and ${second.id}`),
+          ),
+          off: ports
+            .filter(
+              (port) =>
+                port.x - port.press / 2 < port.panel.left - 0.5 ||
+                port.x + port.press / 2 > port.panel.right + 0.5,
+            )
+            .map((port) => port.id),
+        };
+      });
+    await expect.poll(measured).toMatchObject({ small: [], padded: [], shared: [], off: [] });
+    expect((await measured()).ports).toBeGreaterThan(10);
+    // The reach takes the press: a press 2px outside a small socket's rim lands on it.
+    if (width <= 390) {
+      const port = page.locator('[data-port="mix-b-in"]');
+      await port.scrollIntoViewIfNeeded();
+      const box = (await port.boundingBox())!;
+      const hit = await page.evaluate(
+        ([x, y]) =>
+          document.elementFromPoint(x!, y!)?.closest("[data-port]")?.getAttribute("data-port"),
+        [box.x - 1.5, box.y + box.height / 2],
+      );
+      expect(hit).toBe("mix-b-in");
+    }
+    expect(errors).toEqual([]);
+  });
+
 // A rack is hardware: its keys, sockets and legends have sizes a finger and an eye need,
 // and below the width it has on a phone 360 wide they no longer fit their panels. On a
 // narrower phone the view gives the rack its own margin instead.

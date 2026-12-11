@@ -767,6 +767,20 @@ const jacks = row.pipe(
   // marks are printed in, clear of the legend over them.
   Style.when(phone, { paddingTop: unit(0.4) }),
 );
+// Four sockets abreast, as the Mix has them, are more than a phone's panel can space as
+// the others are: each takes a press 24px across, however small it is drawn, and so they
+// stand there on an even pitch of no less, which no two presses share. The row is centred
+// on the panel and may reach past the face's margin to keep it.
+const jacksAbreast = jacks.pipe(
+  Style.when(phone, {
+    display: "grid",
+    gridAutoFlow: "column",
+    gridAutoColumns: "minmax(24px, 1fr)",
+    columnGap: "0",
+    justifyContent: "center",
+  }),
+);
+const jackRows = (count: number) => (count >= 4 ? jacksAbreast : jacks);
 const control = Style.make({ display: "grid", justifyItems: "center", gap: unit(0.25) });
 const jackBox = Style.make({ width: unit(2.2), position: "relative" });
 // A phone's short panel pays for the waveform's height with a smaller sleeve, and with
@@ -1574,7 +1588,7 @@ const faceOf =
           ...content,
           h.div
             .key("jacks")
-            .pipe(css(jacks))
+            .pipe(css(jackRows(spec.jacks.length)))
             .children(spec.jacks.map((jack) => jackOf(h, model, props, jack))),
         ),
     );
