@@ -23,7 +23,23 @@ interface Value {
   /** Constant over a frame: literals, uniforms and locals holding only those. */
   readonly frameConstant?: boolean | undefined;
   /** A varying product followed by a literal, e.g. `a * 0.1 + 0.03`, held apart for a compound sum. */
-  readonly productLiteral?: { readonly product: string; readonly rest: string } | undefined;
+  readonly productLiteral?:
+    | {
+        readonly product: string;
+        readonly rest: string;
+        readonly operation: string;
+        readonly literal: string;
+      }
+    | undefined;
+  /** Such a sum, rounded, plus or less a term without a literal, e.g. `p * k + 0.5 + t`. */
+  readonly literalThenTerm?:
+    | {
+        readonly product: string;
+        readonly literal: number;
+        readonly rest: string;
+        readonly width: number;
+      }
+    | undefined;
   /** A numeric literal plus a varying product without a literal factor, which mult0 would keep
    * rounded, e.g. `0.5 + (uv - 0.5) * k`, directly or held in a local, with the product's factors
    * at the sum's width. */
@@ -94,6 +110,13 @@ function heldProduct(value: Value, code: string, width: number): string {
     (width === 1 ? "0." : "vec" + width + "f(0.)") +
     ")"
   );
+}
+
+// A float32 as a WGSL literal that converts back to the same value.
+function floatLiteral(value: number): string {
+  const text = String(value);
+  const literal = /[.e]/.test(text) ? text : text + ".0";
+  return value < 0 ? "(" + literal + ")" : literal;
 }
 
 // Every shader variable and uniform reaches the parser with the m_ prefix, so a value without one
@@ -540,6 +563,26 @@ export function resolveExpression(
           fused = "fma(" + x + "," + y + "," + (op === "-" ? "-(" + b + ")" : b) + ")";
         }
       }
+      // projectM's compiler folds a literal that follows such a term into the literal before it, so
+      // x * y + c + t - d becomes round(fma(x, y, c - d)) + t, as in ORB - Inferno's warp:
+      // `(uv-0.5)*(0.97 + rad*0.02) + 0.5 + GetBlur1(...)*0.1 - 0.01`. Metal would add d to t.
+      const literalThenTerm = left.literalThenTerm;
+      const second = Number(b.replace(/\s/g, ""));
+      if (
+        literalThenTerm &&
+        (op === "+" || op === "-") &&
+        !integer &&
+        !comparison &&
+        right.literal &&
+        right.width === 1 &&
+        Number.isFinite(second)
+      ) {
+        const f = Math.fround;
+        const sum = f(literalThenTerm.literal + (op === "-" ? -f(second) : f(second)));
+        fused =
+          observed(literalThenTerm.product + " + " + floatLiteral(sum), literalThenTerm.width) +
+          literalThenTerm.rest;
+      }
       // projectM's compiler adds a literal to the next term before the product between them, so
       // c + x * y + t becomes round(x * y) + round(c + t), as in cope - the drain to heaven's warp.
       // A literal t makes c + t a constant, which the product fuses with.
@@ -757,7 +800,26 @@ export function resolveExpression(
           left.width === width &&
           varies(left) &&
           a === unobserved.a
-            ? { product: a, rest: " " + op + " " + b }
+            ? { product: a, rest: " " + op + " " + b, operation: op, literal: b }
+            : undefined;
+        // The literal sum was rounded above, and nothing else rewrote this sum.
+        const first = Number(left.productLiteral?.literal.replace(/\s/g, ""));
+        const w = Math.min(left.width, width);
+        const literalThenTerm =
+          left.productLiteral &&
+          (op === "+" || op === "-") &&
+          !integer &&
+          !right.literal &&
+          !right.literalVector &&
+          a === observed(unobserved.a, w) &&
+          code === a + " " + op + " " + b &&
+          Number.isFinite(first)
+            ? {
+                product: left.productLiteral.product,
+                literal: Math.fround(left.productLiteral.operation === "-" ? -first : first),
+                rest: " " + op + " " + b,
+                width: w,
+              }
             : undefined;
         left = {
           code,
@@ -773,6 +835,7 @@ export function resolveExpression(
           literalTerm:
             (op === "+" || op === "-") && !integer && Boolean(left.literal || right.literal),
           productLiteral,
+          literalThenTerm,
           literalProduct:
             op === "+" &&
             !integer &&

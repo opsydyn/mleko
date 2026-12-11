@@ -1,0 +1,98 @@
+{
+  "reference": "projectM 4.1.3, Apple M4 Pro, 640x400",
+  "expression": "((uv-0.5)*(0.97 + rad*0.02)) + 0.5 + GetBlur1((uv - 0.5)*0.9 + 0.5)*0.1 - 0.01",
+  "readout": {
+    "method": "a copy of the preset whose warp writes floor(frac(v*float3(1,256,65536))*256)/255 at frame 79, once with v = value and once with v = value*q21, q21 = 16777216; the composite shows the stored image",
+    "frame": 79,
+    "pixels": 256000,
+    "inputsEqualInBothRenderers": [
+      "uv.x after the noise shift",
+      "uv.y after the noise shift",
+      "rad",
+      "GetBlur1 x",
+      "GetBlur1 y"
+    ],
+    "coordinateDiffering": {
+      "before": { "x": 36347, "y": 35501 },
+      "after": { "x": 0, "y": 0 }
+    }
+  },
+  "grouping": {
+    "names": "m = (uv - 0.5) after the noise shift, k = fma(rad, 0.02, 0.97), T = GetBlur1(...)*0.1",
+    "projectM": "round(fma(m, k, 0.49f) + T), with 0.49f = round(0.5f - 0.01f)",
+    "widmoBefore": "round(fma(m, k, 0.5) + round(T - 0.01))",
+    "sampledPixelsWithValidDecodes": 3504,
+    "projectMFormulaEqual": 3498,
+    "note": "the six others have a rad at or above 1, whose whole part the readout drops"
+  },
+  "otherForms": {
+    "planetaryAlignment": {
+      "expression": "(((uv-0.5)*(0.97 + rad*0.02)) + 0.5 + GetBlur1(...)*0.1 - 0.5)*0.98 + 0.5",
+      "projectMFit": "fma(round(round(m*k) + T), 0.98, 0.5)",
+      "interiorPixels": 237604,
+      "fitEqual": 236925,
+      "widmoEqualToProjectM": {
+        "withTheRule": { "x": 256000, "y": 256000 },
+        "withoutTheRule": { "x": 256000 }
+      }
+    },
+    "quicksandLab": {
+      "expression": "((((uv-0.5)*(0.97 + rad*0.02)) + 0.5 + GetBlur1(...)*0.1 - 0.01) - 0.5)*(1 + pow(rad,1)*0.01) + 0.5",
+      "widmoEqualToProjectM": {
+        "withTheRule": { "x": 256000, "y": 256000 },
+        "withoutTheRule": { "x": 256000 }
+      }
+    }
+  },
+  "inferno": {
+    "frames": {
+      "79": {
+        "before": { "differing": 13, "overThreeLevels": 1 },
+        "after": { "differing": 2, "overThreeLevels": 1 }
+      },
+      "90": {
+        "before": { "differing": 56337, "overThreeLevels": 20691, "mae": 0.509 },
+        "after": { "differing": 4024, "overThreeLevels": 830, "mae": 0.023 }
+      },
+      "120": {
+        "before": {
+          "differing": 131192,
+          "overThreeLevels": 73387,
+          "mae": 2.084,
+          "changed": 0.0495
+        },
+        "after": { "differing": 59959, "overThreeLevels": 22307, "mae": 0.466, "changed": 0.0054 }
+      }
+    },
+    "storedImageFrame79": {
+      "before": { "differing": 23 },
+      "after": {
+        "differing": 5,
+        "pixels": [
+          [148, 380],
+          [149, 380],
+          [150, 380],
+          [148, 381],
+          [149, 381]
+        ],
+        "largestLevels": 2
+      }
+    }
+  },
+  "fixture": {
+    "preset": "verification/fixtures/literal-after-term.milk",
+    "frame": 79,
+    "litPixels": 88894,
+    "differingWithoutTheRule": 35373,
+    "differingWithTheRule": 0
+  },
+  "corpus": {
+    "originalsRetranslated": 5,
+    "matchedBefore": 551,
+    "matchedAfter": 552,
+    "passingCheckpointsGained": 1,
+    "passingCheckpointsLost": 0,
+    "byteIdenticalCheckpoints": { "before": 1185, "after": 1185, "of": 2760 },
+    "meanRgbError": { "before": 0.003095, "after": 0.002333 }
+  }
+}

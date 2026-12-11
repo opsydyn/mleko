@@ -2430,6 +2430,37 @@ it("treats a vector of literals as a literal in a sum, as projectM's compiler do
   );
 });
 
+it("folds a literal after a term into the literal a product was rounded with", () => {
+  const lower = (statements: string) =>
+    translateShader("shader_body {" + statements + "}", "warp").body;
+  // ORB - Inferno's warp. projectM computes round(fma(uv - 0.5, k, 0.5 - 0.01)) plus the blur
+  // term, at all 256,000 pixels of frame 79. Metal added the 0.01 to the blur term instead.
+  expect(
+    lower(
+      "ret = tex2D( sampler_main, ((uv-0.5)*(0.97 + rad*0.02)) + 0.5 + GetBlur1((uv - 0.5)*0.9 + 0.5)*0.1 - 0.01).xyz;",
+    ),
+  ).toContain(
+    "sampleMain ( roundedUvOffset(( ( m_uv - 0.5 ) * ( 0.97 + m_rad * 0.02 ) ) + 0.49000000953674316) + roundedTerm2((sampleBlur1 ( ( m_uv - 0.5 ) * 0.9 + 0.5 ) * 0.1).xy) )",
+  );
+  // The fold is in float32: 0.5f - 0.01f, then rounded. A literal added folds the same way, a
+  // first literal subtracted keeps its sign, and a whole sum keeps its decimal point.
+  expect(Math.fround(0.5 - Math.fround(0.01))).toBe(0.49000000953674316);
+  expect(lower("float2 c=uv*rad+0.5+texsize.zw*q1+0.25;ret=GetPixel(c);")).toContain(
+    "roundedUvOffset(m_uv * m_rad + 0.75) + ",
+  );
+  expect(lower("float2 c=uv*rad-0.5+texsize.zw*q1-0.25;ret=GetPixel(c);")).toContain(
+    "roundedUvOffset(m_uv * m_rad + (-0.75)) + ",
+  );
+  expect(lower("float2 c=uv*rad+0.5-texsize.zw*q1+0.5;ret=GetPixel(c);")).toContain(
+    "roundedUvOffset(m_uv * m_rad + 1.0) - ",
+  );
+  // Without a product before the first literal, or with no literal after the term, nothing folds.
+  expect(lower("float2 c=uv+0.5+texsize.zw*q1-0.01;ret=GetPixel(c);")).toContain("- 0.01");
+  expect(lower("float2 c=uv*rad+0.5+texsize.zw*q1;ret=GetPixel(c);")).toContain(
+    "roundedUvOffset(m_uv * m_rad + 0.5) + ",
+  );
+});
+
 it("rounds a sum that ends with a literal before a term without one is added to it", () => {
   const lower = (statements: string) =>
     translateShader("shader_body {" + statements + "ret=GetPixel(uv);}", "warp").body;

@@ -152,6 +152,10 @@ The other rises are smaller than 0.0005. _They're so cute, Dad can I keep one!_ 
 - **The minimum length.** projectM computes the shortest vector's length on the CPU with `sqrtf`; Widmo computes it in the shader with `length`. The fixture's vectors are all longer, so it was not measured.
 - **Other GPUs.** The quad reproduces this GPU's interpolation because the same hardware draws it. Another GPU's smooth lines were not measured.
 
+## Next difference
+
+_Inferno_'s 13 pixels at frame 79 were traced next. Eleven came from its warp: projectM's compiler folds the two literals of `… + 0.5 + GetBlur1(…)*0.1 - 0.01` into one before the fused product, and Widmo's translation had left the second for Metal to add to the blur term. Widmo's translator now folds it. _Inferno_ passes frame 120, and all 552 originals match. [A literal folded into the one before it](../inferno-literal-fold/RESULTS.md)
+
 ## Reproduce the comparison
 
 ```sh

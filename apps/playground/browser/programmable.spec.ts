@@ -1588,6 +1588,46 @@ test("covers motion-vector pixels as projectM does at an alpha of 894", async ({
   expect(differing).toEqual([[150, 377, 3]]);
 });
 
+test("folds a literal after a blur term into the warp coordinate as projectM does", async ({
+  page,
+}) => {
+  // ORB - Inferno samples its image at (uv-0.5)*(0.97 + rad*0.02) + 0.5 + GetBlur1(...)*0.1 - 0.01.
+  // projectM's compiler folds the two literals into 0.49 and fuses the product with that. This
+  // copy of Inferno writes that coordinate's x times 2^24, less its whole part, as frame 79's
+  // colour. That shows any float32 step of difference where x is below 0.5. Without the fold
+  // 35,373 pixels differ.
+  await page.addInitScript(observeGpu);
+  await page.goto("/?probe&clock=manual");
+  await expect(page.getByRole("status")).toHaveText("Ready");
+  await page.addStyleTag({
+    content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}",
+  });
+  await page
+    .getByLabel("MilkDrop preset")
+    .setInputFiles(
+      new URL("../../../verification/fixtures/literal-after-term.milk", import.meta.url).pathname,
+    );
+  await expect(page.getByRole("status")).toHaveText("Loaded literal-after-term.milk");
+  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  await page.evaluate(() => {
+    while (window.widmoGraph.stats().tick < 79) window.widmoGraph.step();
+  });
+  const image = PNG.sync.read(await page.locator("canvas").screenshot());
+  const reference = PNG.sync.read(
+    readFileSync(
+      new URL("../../../verification/classic/inferno-literal-fold/fixture/79.png", import.meta.url),
+    ),
+  );
+  let differing = 0;
+  let lit = 0;
+  for (let i = 0; i < image.data.length; i += 4) {
+    if ([0, 1, 2].some((c) => image.data[i + c] !== reference.data[i + c])) differing += 1;
+    if (reference.data[i]! + reference.data[i + 1]! + reference.data[i + 2]! > 0) lit += 1;
+  }
+  expect(lit).toBe(88894);
+  expect(differing).toBe(0);
+});
+
 test("samples the cells image exactly as projectM loads it", async ({ page }) => {
   // Flexi - cell tissue's warp draws the cells image alone, so frame 1 is that image filtered.
   // projectM decodes it with stb_image and SOIL then multiplies by an opaque alpha, as
