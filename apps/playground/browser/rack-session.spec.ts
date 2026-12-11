@@ -412,6 +412,40 @@ const openRack = async (page: Page) => {
   await expect(said(page)).toHaveText("Rack ready");
 };
 
+// The page keeps a margin round every view, and the Rack's view one of its own. On the
+// narrowest phones both go to the rack, which is hardware and has a least size.
+test("the rack is as wide on a phone 320 wide as on one 360 wide, and nothing scrolls sideways", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await openRack(page);
+  // The rack fits its unit to its new width a frame after the window changes, so each
+  // measure is asked for until it settles.
+  const measured = async (width: number) => {
+    await page.setViewportSize({ width, height: 800 });
+    return page.evaluate(() => {
+      const rack = document.querySelector("[data-rack]")!.getBoundingClientRect();
+      const root = document.documentElement;
+      return {
+        rack: Math.round(rack.width),
+        left: Math.round(rack.left),
+        right: Math.round(root.clientWidth - rack.right),
+        scrolls: root.scrollWidth > root.clientWidth,
+      };
+    });
+  };
+  await expect
+    .poll(() => measured(390))
+    .toEqual({ rack: 342, left: 24, right: 24, scrolls: false });
+  await expect
+    .poll(() => measured(360))
+    .toEqual({ rack: 312, left: 24, right: 24, scrolls: false });
+  await expect
+    .poll(() => measured(340))
+    .toEqual({ rack: 312, left: 14, right: 14, scrolls: false });
+  await expect.poll(() => measured(320)).toEqual({ rack: 312, left: 4, right: 4, scrolls: false });
+});
+
 test("keeps the rack between visits: its cables, knobs and dropped presets, until Reset", async ({
   page,
 }) => {

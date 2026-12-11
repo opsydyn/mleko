@@ -222,7 +222,43 @@ test("opens with two pictures mixed on Main and the third waiting on a monitor",
   expect(errors).toEqual([]);
 });
 
+// A rack is hardware: its keys, sockets and legends have sizes a finger and an eye need,
+// and below the width it has on a phone 360 wide they no longer fit their panels. On a
+// narrower phone the view gives the rack its own margin instead.
+test("the view gives its margin to the rack where the rack would be too narrow", async ({
+  page,
+}) => {
+  const errors = await open(page);
+  // The rack fits its unit to its new width a frame after the window changes, so each
+  // measure is asked for until it settles.
+  const measured = async (width: number) => {
+    await page.setViewportSize({ width, height: 800 });
+    return page.evaluate(() => {
+      const rack = document.querySelector("[data-rack]")!.getBoundingClientRect();
+      const root = document.documentElement;
+      return {
+        rack: Math.round(rack.width),
+        // The rack stands in the middle of the view, a margin on each side of it.
+        left: Math.round(rack.left),
+        right: Math.round(root.clientWidth - rack.right),
+        scrolls: root.scrollWidth > root.clientWidth,
+      };
+    });
+  };
+  // The view's whole margin where there is room for it, then what the rack can spare.
+  await expect
+    .poll(() => measured(360))
+    .toEqual({ rack: 336, left: 12, right: 12, scrolls: false });
+  await expect
+    .poll(() => measured(336))
+    .toEqual({ rack: 312, left: 12, right: 12, scrolls: false });
+  await expect.poll(() => measured(320)).toEqual({ rack: 312, left: 4, right: 4, scrolls: false });
+  await expect.poll(() => measured(312)).toEqual({ rack: 312, left: 0, right: 0, scrolls: false });
+  expect(errors).toEqual([]);
+});
+
 for (const [width, forced] of [
+  [320, "none"],
   [360, "none"],
   [390, "none"],
   [600, "active"],

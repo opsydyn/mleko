@@ -563,6 +563,14 @@ const wide = When.media("(min-width: 1100px) and (min-height: 640px)");
 const rackTall = (2 * 133.35) / 5.08;
 // A phone held upright: the rack is its narrowest, and its panels their shortest.
 const phone = When.media("(max-width: 520px)");
+// The narrowest phones. A rack is hardware, and below the width it has on a phone 360
+// wide its keys, sockets and legends, which have sizes a finger and an eye need, no longer
+// fit their panels. So there the view gives its own margin up to the rack, as far as it
+// has to: the rack is no narrower than that for as long as the view has the room.
+const narrow = When.media("(max-width: 360px)");
+const rackLeast = "312px";
+// A share of the view's own width, which is what a padding's percentage is taken of.
+const spare = `clamp(0px, calc((100% - ${rackLeast}) / 2), 12px)`;
 // One column the window's width, which a long status line never holds open.
 const page = Style.make({
   display: "grid",
@@ -570,6 +578,7 @@ const page = Style.make({
   gap: "18px",
   padding: "12px",
 }).pipe(
+  Style.when(narrow, { paddingLeft: spare, paddingRight: spare }),
   // On a desktop, one case: the rack, scaled to the height, and the screens' bays beside
   // it, touching, so each row's rails run on from the modules across the screens.
   Style.when(wide, {

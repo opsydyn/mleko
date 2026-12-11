@@ -139,6 +139,13 @@ main[data-view="Rack"] > #rack-view {
   display: block;
   min-width: 0;
 }
+/* On the narrowest phones the window's margin goes to the rack too, all but 4px of it:
+ * the rack gives its own up first, and is as wide at 320 as it is at 360. */
+@media (max-width: 336px) {
+  main[data-view="Rack"] > #rack-view {
+    margin-inline: max(-8px, calc((100vw - 336px) / 2));
+  }
+}
 /* On a desktop it is one pane of glass, as the desk is: the page is the window's height
  * and never scrolls, and the view lays itself out in the room it is given, measured as a
  * container so the rack can take its width from the height. */
