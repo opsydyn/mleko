@@ -3,7 +3,7 @@ import { Global, Style, Var, When } from "@pleat/core";
 import { css } from "@pleat/ui";
 
 import { given } from "./decide.ts";
-import { faces, tokens } from "./skin.ts";
+import { faces, forced, tokens } from "./skin.ts";
 import { recess } from "./bezel.ts";
 
 // The colour the message is lit in: the caller's if given, otherwise the material's accent.
@@ -71,9 +71,34 @@ export const StatusLine = <M>(
 // A line too long for its pane travels to its far end and back, resting at each. The
 // distance is the line's own width less the pane's, and nothing where the line fits, so
 // a short line stays where it is.
+//
+// Where the line runs on past an edge of the pane it fades out there, as lettering does
+// behind the edge of a display's window, and is never cut off mid-letter. It fades only
+// at an edge with more of the line beyond it: resting at its start the line is whole on
+// the left and fades on the right, at its end the other way about, and a line that fits
+// fades nowhere.
+//
+// The fade is a mask on the line itself, in three parts laid end to end: a fade in, a
+// solid stretch, and a fade out. The solid stretch is the pane's width less one fade, and
+// the three travel along the line as the line travels across the pane, so they stay over
+// what the pane shows. A part placed by a percentage is moved by that share of the
+// line's width less its own, which for the solid stretch is the line's travel and a fade
+// more: that fade is what slides one fade out of the pane at each end of the journey.
+const fade = "1.5em";
+// A fade's width on a line that travels, and nothing on a line that fits its pane.
+const fadeHere = `clamp(0px, calc((100% - 100cqi) * 9999), ${fade})`;
+// The solid stretch laps a little under each fade's solid end, so no seam shows between
+// them wherever a part falls between two pixels.
+const lap = "1.5px";
 const travel = Global.keyframes("effect-knobs-ticker-travel", {
-  "0%, 18%": { transform: "translateX(0)" },
-  "82%, 100%": { transform: "translateX(min(0px, calc(100cqi - 100%)))" },
+  "0%, 18%": {
+    transform: "translateX(0)",
+    maskPosition: `calc(0% - ${fade}) 0, calc(0% - ${lap}) 0, calc(0% + 100cqi - ${fade}) 0`,
+  },
+  "82%, 100%": {
+    transform: "translateX(min(0px, calc(100cqi - 100%)))",
+    maskPosition: `calc(100% + ${fade} - 100cqi) 0, calc(100% + ${lap}) 0, calc(100% + ${fade}) 0`,
+  },
 });
 const window = Style.make({
   display: "block",
@@ -85,11 +110,20 @@ const window = Style.make({
   textOverflow: "ellipsis",
   containerType: "inline-size",
 });
+// Most of each fade's falling away is in its outer half, so an edge the fade has only
+// half reached is already soft.
+const fading = (towards: "left" | "right") =>
+  `linear-gradient(to ${towards}, #000, rgb(0 0 0 / 0.2) 55%, transparent)`;
 const moving = Style.make({}).pipe(
   Style.when(When.motionSafe, {
     display: "inline-block",
     animation: `${travel} 11s ease-in-out infinite alternate`,
+    maskImage: `${fading("left")}, linear-gradient(#000, #000), ${fading("right")}`,
+    maskRepeat: "no-repeat",
+    maskSize: `${fadeHere} 100%, calc(100cqi - ${fadeHere} + 2 * ${lap}) 100%, ${fadeHere} 100%`,
   }),
+  // In forced colours the line is the page's own text, whole wherever it shows.
+  Style.when(forced, { maskImage: "none" }),
 );
 
 /**
