@@ -1628,6 +1628,51 @@ test("folds a literal after a blur term into the warp coordinate as projectM doe
   expect(differing).toBe(0);
 });
 
+test("darkens the first blur's edges by the coordinate projectM's quad interpolates", async ({
+  page,
+}) => {
+  // Goody - Vertigo looks a pixel up at a position taken from the first blur. That blur's
+  // vertical pass darkens toward the edges by 1 - max(x, y) of the interpolated coordinate.
+  // Drawn as an oversized triangle, the coordinate was a float32 step from projectM's at most
+  // columns, and at frame 70 one blur texel in row 98 of 100 fell the other side of a rounding
+  // tie. The warp moved 62 pixels of frame 71 by it, and 208,460 of frame 90 differed.
+  await page.addInitScript(observeGpu);
+  await page.goto("/?probe&clock=manual");
+  await expect(page.getByRole("status")).toHaveText("Ready");
+  await page.addStyleTag({
+    content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}",
+  });
+  await page
+    .getByLabel("MilkDrop preset")
+    .setInputFiles(
+      new URL("../../../verification/fixtures/blur-edge-quad.milk", import.meta.url).pathname,
+    );
+  await expect(page.getByRole("status")).toHaveText("Loaded blur-edge-quad.milk");
+  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  for (const frame of [71, 90]) {
+    await page.evaluate((frame) => {
+      while (window.widmoGraph.stats().tick < frame) window.widmoGraph.step();
+    }, frame);
+    const image = PNG.sync.read(await page.locator("canvas").screenshot());
+    const reference = PNG.sync.read(
+      readFileSync(
+        new URL(
+          `../../../verification/classic/vertigo-blur-quad/fixture/${frame}.png`,
+          import.meta.url,
+        ),
+      ),
+    );
+    let differing = 0;
+    let lit = 0;
+    for (let i = 0; i < image.data.length; i += 4) {
+      if ([0, 1, 2].some((c) => image.data[i + c] !== reference.data[i + c])) differing += 1;
+      if (reference.data[i]! + reference.data[i + 1]! + reference.data[i + 2]! > 0) lit += 1;
+    }
+    expect(lit, "frame " + frame).toBeGreaterThan(200000);
+    expect(differing, "frame " + frame).toBe(0);
+  }
+});
+
 test("samples the cells image exactly as projectM loads it", async ({ page }) => {
   // Flexi - cell tissue's warp draws the cells image alone, so frame 1 is that image filtered.
   // projectM decodes it with stb_image and SOIL then multiplies by an opaque alpha, as

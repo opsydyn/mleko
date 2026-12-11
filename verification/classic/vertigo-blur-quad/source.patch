@@ -1,0 +1,21 @@
+--- a/src/libprojectM/MilkdropPreset/BlurTexture.cpp	2026-12-11 10:31:59
++++ b/src/libprojectM/MilkdropPreset/BlurTexture.cpp	2026-12-11 10:31:59
+@@ -258,6 +258,18 @@
+             FILE* file = std::fopen(path.c_str(), "wb");
+             if (!file || std::fwrite(pixels.data(), 1, pixels.size(), file) != pixels.size() || std::fclose(file))
+                 std::abort();
++            if (pass == 0)
++            {
++                // The image the first pass read: the warp's result, before shapes and waves.
++                std::vector<unsigned char> source(sourceTexture.Width() * sourceTexture.Height() * 4);
++                sourceTexture.Bind(0);
++                glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, source.data());
++                const auto sourcePath = std::string(directory) + "/native-" + std::to_string(frame) + "-source";
++                FILE* sourceFile = std::fopen(sourcePath.c_str(), "wb");
++                if (!sourceFile || std::fwrite(source.data(), 1, source.size(), sourceFile) != source.size() || std::fclose(sourceFile))
++                    std::abort();
++                m_blurTextures[pass]->Bind(0);
++            }
+         }
+         m_blurTextures[pass]->Unbind(0);
+     }

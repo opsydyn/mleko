@@ -653,6 +653,28 @@ it("retains only the requested warp inputs and builds the levels they depend on"
   ]);
 });
 
+it("draws every blur pass as projectM's quad of two triangles", () => {
+  // projectM draws each blur pass as a strip over (0,0)..(1,1), and the GPU interpolates the
+  // texture coordinate across its two triangles. The first level's vertical pass darkens toward
+  // the edges by 1 - max(x, y) of that coordinate, where one float32 step decides a rounding
+  // tie. An oversized triangle interpolates a different last bit at most columns.
+  const { stages } = programmableMilk(
+    "[preset00]\nfWaveAlpha=0\nwarp_1=`shader_body {ret=GetBlur3(uv)+GetBlur1(uv);}",
+  );
+  const passes = stages.filter((s) => s.dimensions);
+  expect(passes).toHaveLength(6);
+  for (const pass of passes) {
+    expect(pass.vertices).toBe(6);
+    expect(pass.topology ?? "triangle-list").toBe("triangle-list");
+    // The strip's triangles, (0,1,2) and (2,1,3), with (0,0) at the top left.
+    expect(pass.code).toContain("let k=array<u32,6>(0u,1u,2u,2u,1u,3u)[id];");
+    expect(pass.code).toContain("let uv=vec2f(f32(k&1u),f32(k>>1u));");
+    expect(pass.code).toContain("V(vec4f(uv*vec2f(2,-2)+vec2f(-1,1),0,1),uv,uv)");
+  }
+  // The warp and composite keep the oversized triangle.
+  expect(stages[0]?.code).not.toContain("array<u32,6>(0u,1u,2u,2u,1u,3u)");
+});
+
 it("compiles component writes and keeps qualified history samples independent", () => {
   const code = translateShader(
     "shader_body { ret.r=tex2D(sampler_fc_main,uv).r; ret.g+=tex2d(sampler_PW_main,uv).g; ret.yx=ret.xy; }",

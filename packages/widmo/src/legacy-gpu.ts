@@ -26,6 +26,11 @@ struct V { @builtin(position) pos:vec4f, @location(0) uv:vec2f, @location(1) ori
 `;
 const fullscreen = `@vertex fn vertex(@builtin(vertex_index) id:u32)->V {
 let uv=vec2f(f32((id<<1u)&2u),f32(id&2u));return V(vec4f(uv*vec2f(2,-2)+vec2f(-1,1),0,1),uv,uv);}`;
+// projectM draws each blur pass as a strip of two triangles, (0,1,2) and (2,1,3), over
+// (0,0)..(1,1). The reference GPU's interpolation of the coordinate across them is the
+// hardware's own, and the same two triangles drawn here get the same bits.
+const blurQuad = `@vertex fn vertex(@builtin(vertex_index) id:u32)->V {
+let k=array<u32,6>(0u,1u,2u,2u,1u,3u)[id];let uv=vec2f(f32(k&1u),f32(k>>1u));return V(vec4f(uv*vec2f(2,-2)+vec2f(-1,1),0,1),uv,uv);}`;
 // q1–q32, history availability, aspect, inverse aspect, half-texel center and warp animation
 // precede the mesh.
 export const warpVertexStart = 45;
@@ -403,11 +408,11 @@ export function blurStages(edge: number, ranges: readonly BlurRange[]): Stage[] 
     return {
       target: vertical ? blurTarget(level) : horizontal,
       read: vertical ? horizontal : level === 1 ? "current" : blurTarget(level - 1),
-      vertices: 3,
+      vertices: 6,
       dimensions: (w, h) => [blurExtent(w, divisor, 16), blurExtent(h, divisor, 4)],
       code:
         bindings +
-        fullscreen +
+        blurQuad +
         `
  fn tap(uv:vec2f)->vec3f{return textureSample(mainImage,linearSampler,uv).rgb;}
  @fragment fn fragment(v:V)->@location(0) vec4f{let size=vec2f(textureDimensions(mainImage));let uv=v.uv${vertical ? "" : level === 1 ? "+vec2f(1.,-1.)/size" : "+vec2f(1.,1.)/size"};var color=vec3f(0);${taps.join("\n")}

@@ -8,6 +8,7 @@
     "verification/classic/warp-aspect/mesh.ts",
     "verification/classic/pastel-warp-address/verify.ts",
     "verification/classic/deep-blur/verify.ts",
+    "verification/classic/vertigo-blur-quad/passes.ts",
     "verification/classic/fractopia-warp/verify.ts",
     "verification/classic/fractopia-frame4/verify.ts",
     "verification/classic/rotation-q/*.ts",

@@ -100,6 +100,10 @@ The other four were byte-identical to projectM at all five checkpoints before, a
 - **Whether the blur term is rounded.** Not measurable on a constant blur.
 - **The highest error left.** _Goody - Vertigo_ at frame 90, at 1.713, now carries the most error of any original. It passes.
 
+## Next difference
+
+_Goody - Vertigo_ was taken up next. Its one differing blur texel, found in an earlier round, sat on a rounding tie in the first blur's vertical pass. The pass darkens the edges by a coordinate the GPU interpolates across projectM's quad of two triangles; Widmo drew one oversized triangle, whose coordinate differed in its last bit at most columns. Widmo now draws the quad, and _Vertigo_ matches projectM at all 120 frames. [The blur's coordinate across projectM's quad](../vertigo-blur-quad/RESULTS.md)
+
 ## Reproduce the comparison
 
 ```sh

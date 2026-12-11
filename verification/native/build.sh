@@ -19,6 +19,9 @@ if [ "${WIDMO_FRACTOPIA_PROBE:-0}" = 1 ]; then
 fi
 if [ "${WIDMO_BLUR_PROBE:-0}" = 1 ]; then
     patch -d "$src" -p1 < verification/classic/deep-blur/capture.patch
+    if [ "${WIDMO_BLUR_SOURCE_PROBE:-0}" = 1 ]; then
+        patch -d "$src" -p1 < verification/classic/vertigo-blur-quad/source.patch
+    fi
 fi
 if [ "${WIDMO_BINDING_PROBE:-0}" = 1 ]; then
     patch -d "$src" -p1 < verification/classic/texture-bindings/native.patch
