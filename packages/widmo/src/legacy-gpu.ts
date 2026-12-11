@@ -36,7 +36,13 @@ let k=array<u32,6>(0u,1u,2u,2u,1u,3u)[id];let uv=vec2f(f32(k&1u),f32(k>>1u));ret
 export const warpVertexStart = 45;
 export const warpVertexStride = 12;
 // Reconstruct the original UV from the float32 clip-space mesh position, as projectM does.
-const warpMesh = (polar: boolean, inverted: boolean, radiusOffset?: number) => `${
+// Motion reads only the transformed UV, so keep its existing vertex program.
+const warpMesh = (
+  polar: boolean,
+  inverted: boolean,
+  radiusOffset?: number,
+  texelOffset = 0.5,
+) => `${
   polar
     ? `struct WarpVertex {
   @builtin(position) pos:vec4f, @location(0) uv:vec2f, @location(1) orig:vec2f, @location(2) polar:vec2f
@@ -86,10 +92,10 @@ let pivot=center-(shift.whole+shift.fract);
 let diagonal=fma(warped,vec2f(cos(angle)),pivot);
 let rotated=fma(vec2f(-warped.y,warped.x),vec2f(sin(angle)),diagonal);
 let transformed=fma(rotated,vec2f(data[35],data[36]),vec2f(data[37],data[38]));
-return ${polar ? "WarpVertex" : "V"}(vec4f(${inverted ? "uv*vec2f(2,2)-vec2f(1,1)" : "uv*vec2f(2,-2)+vec2f(-1,1)"},0,1),transformed,(position*.5+.5)+.5/params.xy${polar ? ",warpPolar(uv,index)" : ""});}`;
+return ${polar ? "WarpVertex" : "V"}(vec4f(${inverted ? "uv*vec2f(2,2)-vec2f(1,1)" : "uv*vec2f(2,-2)+vec2f(-1,1)"},0,1),transformed,(position*.5+.5)${texelOffset ? "+.5/params.xy" : ""}${polar ? ",warpPolar(uv,index)" : ""});}`;
 const meshStorage = warpVertexStart + 33 * 25 * warpVertexStride;
 export function imageStage(
-  kind: "warp" | "comp",
+  stage: { kind: "warp"; texelOffset: 0 | 0.5 } | { kind: "comp"; halfTexelOffset: number },
   shaderBody: string | undefined,
   wrap: boolean,
   levels: readonly number[],
@@ -103,7 +109,6 @@ export function imageStage(
   presetRandom?: readonly number[],
   frameOffset?: number,
   radiusOffset?: number,
-  halfTexelOffset?: number,
   roamOffset?: number,
 ): Stage {
   const body = shaderBody ?? "";
@@ -117,9 +122,8 @@ export function imageStage(
         .join("")
     : "";
   // Every composite shader draws projectM's grid, whose interpolated coordinates the sampler sees.
+  const { kind } = stage;
   const grid = kind === "comp";
-  if (grid && halfTexelOffset === undefined)
-    throw new Error("Composite stages need the half texel");
   const vertexType = grid ? "HueVertex" : polar ? "WarpVertex" : "V";
   const dynamicWrap = wrapOffset !== undefined;
   // projectM binds plain main with linear repeat. Only warp overrides texture unit zero.
@@ -290,10 +294,8 @@ export function imageStage(
         )
         .join("\n") +
       (kind === "warp"
-        ? warpMesh(polar, true, radiusOffset)
-        : grid
-          ? compositeMesh(hueOffset, polar ? radiusOffset : undefined, halfTexelOffset!)
-          : fullscreen) +
+        ? warpMesh(polar, true, radiusOffset, stage.texelOffset)
+        : compositeMesh(hueOffset, polar ? radiusOffset : undefined, stage.halfTexelOffset)) +
       (shaderBody === undefined
         ? `@fragment fn fragment(v:V)->@location(0) vec4f {
             let uv=v.uv;

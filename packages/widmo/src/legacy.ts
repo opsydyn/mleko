@@ -24,7 +24,7 @@ import {
   presentComposite,
 } from "./legacy-gpu";
 import { legacyPreset } from "./legacy-preset";
-import { feedbackGain, type MilkProfile } from "./fidelity";
+import { feedbackGain, warpTexelOffset, type MilkProfile } from "./fidelity";
 import { allocatedBlurLevel, translatePresetStage } from "./milk-shader";
 import { classicDisplay, fillDisplayShades } from "./classic-display";
 import { registers } from "./eel";
@@ -54,7 +54,9 @@ export function programmableMilk(
   zoomTrim: () => number = () => 1,
   profile: MilkProfile = "authentic",
 ) {
-  const bandDivisor = profile === "projectm-4.1.3" ? 100 : 1;
+  const historical = profile === "projectm-4.1.3";
+  const bandDivisor = historical ? 100 : 1;
+  const texelOffset = warpTexelOffset(profile);
   const preset = legacyPreset(source),
     v = preset.values;
   const comp = preset.text("comp"),
@@ -165,7 +167,7 @@ export function programmableMilk(
         ]
       : []),
     imageStage(
-      "warp",
+      { kind: "warp", texelOffset },
       warpShader?.body,
       (v.btexwrap ?? 1) !== 0,
       warpBlur,
@@ -179,7 +181,6 @@ export function programmableMilk(
       wantsWarpVector ? warpVector : undefined,
       frameOffset,
       warpRadii ? radiusOffset : undefined,
-      undefined,
       roamOffset,
     ),
     flipRows("target:warp", "history"),
@@ -192,7 +193,7 @@ export function programmableMilk(
     ...(hasBorders ? [borderStage] : []),
     compShader
       ? imageStage(
-          "comp",
+          { kind: "comp", halfTexelOffset },
           compShader.body,
           false,
           compBlur,
@@ -206,7 +207,6 @@ export function programmableMilk(
           compVector,
           frameOffset,
           compositeRadii ? compositeOffset : undefined,
-          halfTexelOffset,
           roamOffset,
         )
       : classicDisplay(v, frameFloats),
@@ -442,8 +442,8 @@ export function programmableMilk(
       out[34] = ay;
       out[35] = 1 / ax;
       out[36] = 1 / ay;
-      out[37] = 0.5 + 0.5 / w;
-      out[38] = 0.5 + 0.5 / h;
+      out[37] = 0.5 + texelOffset / w;
+      out[38] = 0.5 + texelOffset / h;
       // projectM's warp vertex shader evaluates the sines from these float32 uniforms.
       const t = f32(f32(time) * f32(v.fwarpanimspeed ?? 1));
       out[39] = t;
@@ -461,13 +461,15 @@ export function programmableMilk(
             y = warpRowPositions[j]!;
           // projectM widens the completed float coordinate into the EEL register.
           p.x = f32(x * 0.5 * meshAspectX + 0.5);
-          p.y = f32(-y * 0.5 * meshAspectY + 0.5);
+          p.y = f32((historical ? -y : y) * 0.5 * meshAspectY + 0.5);
           // projectM widens its float32 mesh radius and angle into the EEL registers.
           const meshX = f32(x * meshAspectX),
             meshY = f32(y * meshAspectY),
             radius = f32(Math.hypot(meshX, meshY));
           p.rad = radius;
-          p.ang = atan2f(meshY, meshX);
+          // Only EEL negates the stored vertex angle in 4.1.8. The shader still sees +π on the left axis.
+          const angle = atan2f(meshY, meshX);
+          p.ang = historical ? angle : -angle;
           p.zoom = f.zoom!;
           p.zoomexp = f.zoomexp!;
           p.warp = f.warp!;

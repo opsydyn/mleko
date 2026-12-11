@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { warpVertexStart, warpVertexStride } from "./legacy-gpu";
 import { builtIn, firstLightInput, importMilk, parseMilk, programmableMilk } from "./index";
 
 it("feeds the same three immediate and three attenuated levels to shader and equation code", () => {
@@ -54,4 +55,42 @@ it("limits the evaluated warp gain each frame while equations retain the authore
     expect(storage[0]).toBe(Math.fround(1.1));
     expect(uniforms[3]).toBe(profile === "projectm-4.1.3" ? Math.fround(1.1) : 1);
   }
+});
+
+it("centres the warp in both renderers and preserves the historical half texel on resize", () => {
+  for (const profile of [undefined, "projectm-4.1.3"] as const) {
+    const { input } = programmableMilk("[preset00]\nwarp=0", undefined, undefined, profile);
+    const stereo = firstLightInput(undefined, "none", undefined, profile);
+    const data = new Float32Array(input.storageFloats);
+    const uniforms = new Float32Array(28);
+    const pcm = new Float32Array(960);
+    const offset = profile === "projectm-4.1.3" ? 0.5 : 0;
+    for (const [tick, width, height] of [
+      [0, 640, 400],
+      [1, 401, 641],
+    ] as const) {
+      input.fill(tick, width, height, uniforms, data);
+      expect([...data.slice(37, 39)]).toEqual([
+        Math.fround(0.5 + offset / width),
+        Math.fround(0.5 + offset / height),
+      ]);
+      stereo.fill(tick, width, height, uniforms, pcm);
+      expect(uniforms[26]).toBe(offset);
+    }
+  }
+});
+
+it("gives equations 4.1.8 y and signed angles, including the negative x axis", () => {
+  const { input } = programmableMilk("[preset00]\nper_pixel_1=dx=y;dy=ang;");
+  const storage = new Float32Array(input.storageFloats);
+  const at = (column: number, row: number) => {
+    const offset = warpVertexStart + (row * 33 + column) * warpVertexStride;
+    return [storage[offset + 10], storage[offset + 11]];
+  };
+  input.fill(0, 640, 400, new Float32Array(4), storage);
+  expect(at(0, 0)).toEqual([0.1875, 2.582993268966675]);
+  expect(at(0, 12)).toEqual([0.5, -3.141592502593994]);
+  expect(at(16, 24)).toEqual([0.8125, -1.5707963705062866]);
+  input.fill(1, 401, 641, new Float32Array(4), storage);
+  expect(at(28, 1)).toEqual([0.041666656732559204, 1.0977199077606201]);
 });

@@ -1184,9 +1184,12 @@ it("holds preset values as float32 before equations widen them", () => {
   expect(fill.vertexRange!.count(vertices, 0)).toBe(24);
 });
 
-it("uses projectM's mesh row positions before running per-pixel equations", () => {
+it("uses projectM 4.1.3 mesh row positions before running per-pixel equations", () => {
   const { input } = programmableMilk(
     "[preset00]\nfWaveAlpha=0\nwarp=0\nzoom=1\nper_pixel_1=dx=0.25*above(y,0.47395833);",
+    undefined,
+    undefined,
+    "projectm-4.1.3",
   );
   const storage = new Float32Array(input.storageFloats);
   input.fill(0, 640, 400, new Float32Array(4), storage);
@@ -1201,30 +1204,40 @@ it.each([
     width: 640,
     height: 400,
     translations: [
-      [1, 1, 36.666664123535156, -60],
-      [5, 17, 23.333335876464844, 4],
-      [19, 25, -23.333335876464844, 36],
+      [1, 1, 36.666664123535156, -36.66666793823242, -60],
+      [5, 17, 23.333335876464844, -23.333335876464844, 4],
+      [19, 25, -23.333335876464844, 23.333335876464844, 36],
     ],
   },
   {
     width: 401,
     height: 641,
     translations: [
-      [1, 1, 58.66667175292969, -37.53510284423828],
-      [5, 17, 37.333335876464844, 2.5023422241210938],
-      [19, 25, -37.333335876464844, 22.52105712890625],
+      [1, 1, 58.66667175292969, -58.66666793823242, -37.53510284423828],
+      [5, 17, 37.333335876464844, -37.333335876464844, 2.5023422241210938],
+      [19, 25, -37.333335876464844, 37.333335876464844, 22.52105712890625],
     ],
   },
 ] as const)(
   "widens float32 viewport coordinates at $width × $height",
   ({ width, height, translations }) => {
-    const { input } = programmableMilk("[preset00]\nper_pixel_1=dx=(y-.5)*128;dy=(x-.5)*128;");
-    const storage = new Float32Array(input.storageFloats);
-    input.fill(0, width, height, new Float32Array(4), storage);
-    // Translations read from projectM's mesh after executing the same equation.
-    for (const [row, column, dx, dy] of translations) {
-      const offset = warpVertexStart + (row * 33 + column) * warpVertexStride;
-      expect([storage[offset + 10], storage[offset + 11]]).toEqual([dx, dy]);
+    for (const profile of [undefined, "projectm-4.1.3"] as const) {
+      const { input } = programmableMilk(
+        "[preset00]\nper_pixel_1=dx=(y-.5)*128;dy=(x-.5)*128;",
+        undefined,
+        undefined,
+        profile,
+      );
+      const storage = new Float32Array(input.storageFloats);
+      input.fill(0, width, height, new Float32Array(4), storage);
+      // The two versions round y before EEL subtracts 0.5. Row 1 has asymmetric rounding.
+      for (const [row, column, dx413, dx418, dy] of translations) {
+        const offset = warpVertexStart + (row * 33 + column) * warpVertexStride;
+        expect([storage[offset + 10], storage[offset + 11]]).toEqual([
+          profile === "projectm-4.1.3" ? dx413 : dx418,
+          dy,
+        ]);
+      }
     }
   },
 );
@@ -1857,14 +1870,24 @@ it.each([
   ({ width, height, vertices }) => {
     // macOS hypotf and atan2f of the float32 aspect-scaled vertex coordinates, and projectM's
     // zero angle at the centre. Each literal is the exact float32 result.
-    for (const [column, row, radius, angle] of vertices) {
-      const { input } = programmableMilk(
-        `[preset00]\nper_pixel_1=dx=rad-(${radius});dy=ang-(${angle});`,
-      );
-      const storage = new Float32Array(input.storageFloats);
-      input.fill(0, width, height, new Float32Array(4), storage);
-      const at = warpVertexStart + (row * 33 + column) * warpVertexStride;
-      expect([storage[at + 10], storage[at + 11]], `vertex ${column}, ${row}`).toEqual([0, 0]);
+    for (const profile of [undefined, "projectm-4.1.3"] as const) {
+      for (const [column, row, radius, angle] of vertices) {
+        const expectedAngle = profile === "projectm-4.1.3" ? angle : -Number(angle);
+        const { input } = programmableMilk(
+          `[preset00]\nper_pixel_1=dx=rad-(${radius});dy=ang-(${expectedAngle});`,
+          undefined,
+          undefined,
+          profile,
+        );
+        const storage = new Float32Array(input.storageFloats);
+        input.fill(0, width, height, new Float32Array(4), storage);
+        const at = warpVertexStart + (row * 33 + column) * warpVertexStride;
+        // Negating the centre angle in 4.1.8 leaves negative zero after subtraction.
+        expect([storage[at + 10], storage[at + 11]], `vertex ${column}, ${row}`).toEqual([
+          0,
+          Object.is(expectedAngle, -0) ? -0 : 0,
+        ]);
+      }
     }
   },
 );

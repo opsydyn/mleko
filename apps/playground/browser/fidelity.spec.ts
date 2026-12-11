@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { PNG } from "pngjs";
 
 // RGB readouts from native projectM 4.1.8. Check the normal Player, without probe mode.
@@ -31,4 +31,79 @@ test("Player uses full-strength bands in both shader stages and preserves the de
   const next = PNG.sync.read(await canvas.screenshot());
   const center = 4 * (Math.floor(next.height / 2) * next.width + Math.floor(next.width / 2));
   expect([...next.data.slice(center, center + 3)]).toEqual([250, 250, 250]);
+});
+
+async function openWarpProbe(page: Page) {
+  await page.goto("/?probe&clock=manual&profile=authentic");
+  const status = page.getByRole("status");
+  await expect(status).toHaveText("Ready");
+  await page.addStyleTag({
+    content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}",
+  });
+  return async (file: string) => {
+    await page
+      .getByLabel("MilkDrop preset")
+      .setInputFiles(
+        new URL("../../../verification/fixtures/" + file + ".milk", import.meta.url).pathname,
+      );
+    await expect(status).toHaveText("Loaded " + file + ".milk");
+  };
+}
+
+async function readFrame(page: Page, frame: number) {
+  await page.evaluate((n) => {
+    const graph = window.widmoGraph;
+    for (let i = graph.stats().tick; i < n; i++) graph.step();
+  }, frame);
+  await expect.poll(() => page.evaluate(() => window.widmoGraph.stats().tick)).toBe(frame);
+  return PNG.sync.read(await page.locator("canvas").screenshot());
+}
+
+test("4.1.8 warp samples both UVs at texel centres and keeps equation angles separate", async ({
+  page,
+}) => {
+  const load = await openWarpProbe(page);
+  for (const [file, left, right] of [
+    ["warp-texel-alignment", [64, 64, 64], [191, 191, 64]],
+    ["warp-equation-coordinates", [143, 75, 23], [111, 139, 150]],
+  ] as const) {
+    await load(file);
+    const { data, width } = await readFrame(page, 1);
+    for (const [x, y, rgb] of [
+      [160, 100, left],
+      [481, 301, right],
+    ] as const) {
+      const offset = 4 * (y * width + x);
+      expect([...data.slice(offset, offset + 3)], file).toEqual(rgb);
+    }
+  }
+});
+
+test("a single flash with identity warp stays centred for 120 frames", async ({ page }) => {
+  const load = await openWarpProbe(page);
+  await load("warp-stationary");
+  for (const frame of [1, 120]) {
+    const { data, width } = await readFrame(page, frame);
+    let x = 0,
+      y = 0,
+      total = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      const red = data[i]!;
+      total += red;
+      x += (((i / 4) % width) + 0.5) * red;
+      y += (Math.floor(i / 4 / width) + 0.5) * red;
+    }
+    expect([x / total, y / total], "centre at frame " + frame).toEqual([320, 200]);
+  }
+});
+
+test("the stereo warp holds the border without bleeding into the interior", async ({ page }) => {
+  const load = await openWarpProbe(page);
+  await load("warp-stereo-border");
+  for (const frame of [1, 120]) {
+    const { data, width } = await readFrame(page, frame);
+    const red = (x: number) => data[4 * (200 * width + x)]!;
+    expect(red(620)).toBeGreaterThan(180);
+    expect(red(600)).toBe(0);
+  }
 });
