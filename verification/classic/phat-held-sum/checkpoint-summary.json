@@ -1,0 +1,19 @@
+{
+  "outcomes": {
+    "matched": 552
+  },
+  "cohortOutcomes": {
+    "matched": 18
+  },
+  "passingCheckpointsGained": 0,
+  "passingCheckpointsLost": 0,
+  "firstFailingCheckpoint": {},
+  "singleFailingCheckpoint": {
+    "1": [],
+    "30": [],
+    "60": [],
+    "90": [],
+    "120": []
+  },
+  "remainingImportDiagnostics": {}
+}

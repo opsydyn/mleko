@@ -460,6 +460,16 @@ When a level's range has a width other than one and a minimum other than zero, b
 
 **_ORB - Inferno_, which carried the most error of any original, now matches projectM byte for byte at all 120 frames.** Its first blur runs from 0.05 to 1, and its warp moves each pixel by a tenth of a sample. The rule changes the shaders of two originals, and all 552 still match. [Evidence](../../verification/classic/inferno-blur-range/RESULTS.md)
 
+### A held literal sum, rounded before its offsets · 11 December 2026
+
+A shader can hold a coordinate such as `0.5 + (… - 0.5)*0.99` in a variable and add offsets to it in later statements. In projectM the literal fuses with the product and the variable holds that float32; each later sum starts from it. Metal is free to move the literal across the statement and fold it into the term added later, and did.
+
+Count a literal added before a product with a literal factor as a sum ending with a literal. The translator already rounds such a sum, or a variable holding one, before a term without a literal is added to or taken from it. A product without a literal factor keeps the earlier rule for _cope - the drain to heaven_, where projectM joins the literal to the next term.
+
+One sum on such a variable is emitted lane by lane. For `held + float2(a,b)*v*literal`, projectM's first lane adds the rounded scaled product and its second fuses the scale into the sum. Added to a plain coordinate, both lanes round, so the split applies only where the left side is a held literal sum, and its result is observed so that Metal cannot take the fused lane apart again. Why the lanes differ is not known; the rule is what three shaders measured.
+
+**The stored image of _Flexi + bdrv - what to do [Phat edit]_ now matches projectM at every pixel of all 120 frames**, where 146,983 pixels of frame 120 differed. The rules change the shaders of 18 originals; error fell at 22 of their checkpoints and rose at one, and all 552 still match. [Evidence](../../verification/classic/phat-held-sum/RESULTS.md)
+
 ### Warp rotation and translation precision
 
 Store the evaluated rotation angle in the vertex buffer. Evaluate sine and cosine in the GPU vertex shader, round the translation plus one half, then subtract it from the rotation center. Accumulate the cosine and signed sine contributions in that order before applying inverse aspect and the half-texel bias. The linked native draw and its texture samples determine the rounding boundaries. [Fractopia controls and corpus replay](../../verification/classic/fractopia-warp/RESULTS.md)

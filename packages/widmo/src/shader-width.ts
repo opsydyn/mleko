@@ -18,6 +18,10 @@ interface Value {
   readonly literalVector?: boolean | undefined;
   /** For a vector constructor of scalars, which lanes are varying products, e.g. `2*u*v`. */
   readonly productLanes?: readonly boolean[] | undefined;
+  /** A two-lane product with a constructor of two scalars as a factor, e.g. `float2(dx,dy)*texsize.zw`. */
+  readonly laneProduct?: boolean | undefined;
+  /** Such a product scaled by a scalar literal: the product as emitted, and the literal. */
+  readonly scaledLanes?: { readonly product: string; readonly literal: string } | undefined;
   /** For such a constructor plus a literal, or a local holding one, the product lanes. */
   readonly literalSumLanes?: readonly boolean[] | undefined;
   /** Constant over a frame: literals, uniforms and locals holding only those. */
@@ -770,7 +774,37 @@ export function resolveExpression(
             " " +
             termAndProduct.product
           : undefined;
-      const code = literalFirst ?? fused ?? split ?? lanes ?? a + " " + op + " " + b;
+      // projectM adds a two-scalar offset scaled by a literal to a held literal sum one lane at a
+      // time: the first keeps the scaled product rounded and the second fuses it into the sum, as
+      // in what to do [Phat edit]'s `uv_y + float2(dx,dy)*texsize.zw*48`. Added to a plain
+      // coordinate, both lanes stay rounded. The result is observed, so Metal cannot take the
+      // fused lane apart again where a later statement subtracts from it.
+      const scaled = right.scaledLanes;
+      const laneSplit =
+        !fused &&
+        scaled &&
+        left.literalSum &&
+        op === "+" &&
+        width === 2 &&
+        left.width === 2 &&
+        !integer &&
+        !comparison &&
+        varies(left) &&
+        tokens[index] !== "+" &&
+        tokens[index] !== "-"
+          ? "roundedUvOffset(vec2f((" +
+            a +
+            ").x + " +
+            roundedTerm("(" + scaled.product + ").x * " + scaled.literal, 1) +
+            ", fma((" +
+            scaled.product +
+            ").y, " +
+            scaled.literal +
+            ", (" +
+            a +
+            ").y)))"
+          : undefined;
+      const code = literalFirst ?? fused ?? split ?? lanes ?? laneSplit ?? a + " " + op + " " + b;
       // Keep a scalar literal less at most two terms for compound sums (see milk-shader).
       const term = { ...right, code: b };
       const difference =
@@ -790,8 +824,21 @@ export function resolveExpression(
       } else {
         // projectM's compiler treats a vector of literals as a literal, as in Flexi - working with
         // infinity's `float2(u*u - v*v, 2*u*v) + c` with `float2 c = float2(0.4,0.74)`.
+        // A literal before a product with a literal factor fuses with it, and projectM rounds that
+        // before the next term, as in what to do [Phat edit]'s `0.5 + (… - 0.5)*0.99`. So it counts
+        // as a sum ending with a literal.
+        const fusedLiteral =
+          op === "+" &&
+          Boolean(left.literal) &&
+          right.operation === "*" &&
+          !right.integer &&
+          Boolean(right.literalFactor) &&
+          right.width === width &&
+          varies(right);
         const literalSum =
-          (op === "+" || op === "-") && !integer && Boolean(right.literal || right.literalVector);
+          (op === "+" || op === "-") &&
+          !integer &&
+          Boolean(right.literal || right.literalVector || fusedLiteral);
         const frameConstant = !sampled && !integer && constant(left) && constant(right);
         const productLiteral =
           literalSum &&
@@ -873,6 +920,19 @@ export function resolveExpression(
             factors: [splat(a, left, width), splat(b, right, width)] as const,
             literalFactor: literalOperand(left) || literalOperand(right),
           }),
+          laneProduct:
+            op === "*" &&
+            !integer &&
+            width === 2 &&
+            (left.productLanes?.length === 2 || right.productLanes?.length === 2),
+          scaledLanes:
+            op !== "*" || integer || width !== 2
+              ? undefined
+              : left.laneProduct && right.literal && right.width === 1
+                ? { product: a, literal: b }
+                : right.laneProduct && left.literal && left.width === 1
+                  ? { product: b, literal: a }
+                  : undefined,
         };
       }
     }

@@ -1720,6 +1720,55 @@ test("rounds a blur sample's product with its range before adding the minimum", 
   }
 });
 
+test("rounds a held coordinate before an offset and fuses the offset's second lane", async ({
+  page,
+}) => {
+  // Flexi + bdrv - what to do [Phat edit], showing its stored image. Its warp holds
+  // `uv_y = 0.5 + (…-0.5)*0.99` and samples at `uv_y + float2(dx,dy)*texsize.zw*48`. projectM
+  // rounds uv_y before anything is added to it; Metal folded the 0.5 into the next term. And
+  // projectM fuses the scaled offset into the sum in the second lane only. Without the second
+  // rule one texel differed at frames 8 and 35; without either, 146,983 pixels of frame 120.
+  await page.addInitScript(observeGpu);
+  await page.goto("/?probe&clock=manual");
+  await expect(page.getByRole("status")).toHaveText("Ready");
+  await page.addStyleTag({
+    content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}",
+  });
+  await page
+    .getByLabel("MilkDrop preset")
+    .setInputFiles(
+      new URL("../../../verification/fixtures/held-sum-lanes.milk", import.meta.url).pathname,
+    );
+  await expect(page.getByRole("status")).toHaveText("Loaded held-sum-lanes.milk");
+  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  for (const [frame, lit] of [
+    [8, 228458],
+    [35, 255970],
+    [120, 256000],
+  ] as const) {
+    await page.evaluate((frame) => {
+      while (window.widmoGraph.stats().tick < frame) window.widmoGraph.step();
+    }, frame);
+    const image = PNG.sync.read(await page.locator("canvas").screenshot());
+    const reference = PNG.sync.read(
+      readFileSync(
+        new URL(
+          `../../../verification/classic/phat-held-sum/fixture/${frame}.png`,
+          import.meta.url,
+        ),
+      ),
+    );
+    let differing = 0;
+    let found = 0;
+    for (let i = 0; i < image.data.length; i += 4) {
+      if ([0, 1, 2].some((c) => image.data[i + c] !== reference.data[i + c])) differing += 1;
+      if (reference.data[i]! + reference.data[i + 1]! + reference.data[i + 2]! > 0) found += 1;
+    }
+    expect(found, "frame " + frame).toBe(lit);
+    expect.soft(differing, "frame " + frame).toBe(0);
+  }
+});
+
 test("samples the cells image exactly as projectM loads it", async ({ page }) => {
   // Flexi - cell tissue's warp draws the cells image alone, so frame 1 is that image filtered.
   // projectM decodes it with stb_image and SOIL then multiplies by an opaque alpha, as

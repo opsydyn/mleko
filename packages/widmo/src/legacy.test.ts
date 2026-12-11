@@ -2582,6 +2582,73 @@ it("rounds a sum that ends with a literal before a term without one is added to 
     expect(lower(kept), kept).not.toMatch(/rounded(?:Scalar|UvOffset|Rgb|Vec4)\(/);
 });
 
+it("rounds a literal fused with a literal-scaled product before a term is added to it", () => {
+  // In Flexi + bdrv - what to do [Phat edit], `uv_y = 0.5 + (lerp(uv_orig,uv,0.02)-0.5)*0.99` is
+  // fma(e, 0.99, 0.5) rounded in projectM, and `uv_y + float2(1,0)*d` adds to that float. Metal
+  // can otherwise fold the 0.5 into the term, as fma(e, 0.99, 0.5 + d.x).
+  const lower = (statements: string) =>
+    translateShader("shader_body {" + statements + "ret=GetPixel(uv);}", "warp").body;
+  const held = lower(
+    "float2 y=0.5+(lerp(uv_orig,uv,0.02)-0.5)*0.99;float2 d=texsize.zw*12;" +
+      "float2 a=y+float2(1,0)*d;float2 b=y-float2(0,1)*d;float2 m=y+a*texsize.zw*48;",
+  );
+  expect(held).toContain(
+    "var m_y:vec2f = vec2f(0.5 + ( mix ( m_uv_orig , m_uv , 0.02 ) - 0.5 ) * 0.99);",
+  );
+  expect(held).toContain("var m_a:vec2f = vec2f(roundedUvOffset(m_y) + ");
+  expect(held).toContain("var m_b:vec2f = vec2f(roundedUvOffset(m_y) - ");
+  expect(held).toContain("var m_m:vec2f = vec2f(roundedUvOffset(m_y) + ");
+  expect(lower("float2 a=0.5+(uv-0.5)*0.99+texsize.zw;")).toContain(
+    "var m_a:vec2f = vec2f(roundedUvOffset(0.5 + ( m_uv - 0.5 ) * 0.99) + m_texsize . zw);",
+  );
+  expect(lower("float a=0.5+uv.x*0.99;a+=uv.y;")).toContain(
+    "m_a = roundedScalar(m_a) + (m_uv . y);",
+  );
+  // A literal term folds into the first, a literal without a product has nothing to fuse with, and
+  // a product without a literal factor follows the rule for cope - the drain to heaven.
+  for (const kept of [
+    "float b=0.5+uv.x*0.99+1;",
+    "float b=0.5+uv.x*0.99;float c=b+1;",
+    "float b=0.5+uv.x+uv.y;",
+    "float b=0.5+uv.x*0.99;b=uv.y;float c=b+uv.x;",
+    "int i=1+int(uv.x)*2+int(uv.y);",
+  ])
+    expect(lower(kept), kept).not.toMatch(/rounded(?:Scalar|UvOffset|Rgb|Vec4)\(/);
+  expect(lower("float b=0.5+(uv.x-0.5)*uv.y+ret.x;")).not.toMatch(/roundedScalar\(0\.5/);
+});
+
+it("fuses the second lane of a two-scalar offset scaled by a literal into a held literal sum", () => {
+  // In what to do [Phat edit], `my_uv = uv_y + float2(dx,dy)*texsize.zw*48` is, in projectM,
+  // uv_y.x + round(p.x*48) in its first lane and fma(p.y, 48, uv_y.y) in its second, where p is
+  // the rounded product of the two scalars with texsize.zw and uv_y holds `0.5 + (…-0.5)*0.99`.
+  const lower = (statements: string) =>
+    translateShader(
+      "shader_body {float dx=GetPixel(uv).x;float dy=GetPixel(uv).y;" +
+        statements +
+        "ret=GetPixel(uv);}",
+      "warp",
+    ).body;
+  const p = "(roundedTerm2(vec2f ( m_dx , m_dy ) * m_texsize . zw))";
+  const y = "(roundedUvOffset(m_y))";
+  expect(lower("float2 y=0.5+(uv-0.5)*0.99;float2 m=y+float2(dx,dy)*texsize.zw*48;")).toContain(
+    `var m_m:vec2f = vec2f(roundedUvOffset(vec2f(${y}.x + roundedTerm1(${p}.x * 48), fma(${p}.y, 48, ${y}.y))));`,
+  );
+  // With a plain coordinate on the left projectM rounds both lanes: fusing the second made a copy
+  // of the original with `uv_orig +` differ from frame 82, and Flexi - infused with the spiral
+  // diverge. A difference, a longer sum, an offset that is not built from two scalars and one
+  // without the product in between were not measured, and keep both lanes rounded too.
+  for (const kept of [
+    "float2 m=uv+float2(dx,dy)*texsize.zw*48;",
+    "float2 m=uv_orig+float2(dx,dy)*texsize.zw*48;",
+    "float2 y=0.5+(uv-0.5)*0.99;float2 m=y-float2(dx,dy)*texsize.zw*48;",
+    "float2 y=0.5+(uv-0.5)*0.99;float2 m=y+float2(dx,dy)*texsize.zw*48+uv_orig;",
+    "float2 y=0.5+(uv-0.5)*0.99;float2 v=GetPixel(uv).xy;float2 m=y+v*texsize.zw*48;",
+    "float2 y=0.5+(uv-0.5)*0.99;float2 m=y+float2(dx,dy)*48;",
+    "float2 y=0.5+(uv-0.5)*0.99;float2 m=y+float2(dx,dy)*texsize.zw*q1;",
+  ])
+    expect(lower(kept), kept).not.toContain("fma(");
+});
+
 it("smooths every wave in projectM's SmoothWave order", () => {
   const ordered = [
     "let pair=fma(vec2f(-.15),prev,1.15*p.pos.xy);",

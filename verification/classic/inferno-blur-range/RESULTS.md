@@ -69,6 +69,10 @@ _cope - digital sea_ keeps its first blur between 0.4 and 1. Its checkpoints did
 - **A range from zero.** `texel*width + 0` is left as one expression. No original was found that shows a difference there.
 - **Other GPUs.** Whether another GPU's compiler fuses projectM's expression was not measured.
 
+## Next difference
+
+_Flexi + bdrv - what to do [Phat edit]_ was traced next, since the original with more error had already been traced to macOS libm. Its warp holds a coordinate `0.5 + (… - 0.5)*0.99` in a variable. projectM rounds it before anything is added to it, where Metal folded the `0.5` into the next term; and projectM fuses the scaled offset added to it in the second lane only. Widmo's translator now does both, and the original's stored image matches projectM at all 120 frames. [A held coordinate, rounded before its offsets](../phat-held-sum/RESULTS.md)
+
 ## Reproduce the comparison
 
 ```sh

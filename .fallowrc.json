@@ -10,6 +10,7 @@
     "verification/classic/deep-blur/verify.ts",
     "verification/classic/vertigo-blur-quad/passes.ts",
     "verification/classic/inferno-blur-range/rounding.ts",
+    "verification/classic/phat-held-sum/lanes.ts",
     "verification/classic/fractopia-warp/verify.ts",
     "verification/classic/fractopia-frame4/verify.ts",
     "verification/classic/rotation-q/*.ts",
@@ -44,13 +45,7 @@
     "verification/classic/tiling-frame-39/*.spec.js"
   ],
   "workspaces": {
-    "patterns": [
-      "packages/*",
-      "apps/playground",
-      "apps/showcase",
-      "apps/promo",
-      "infra/*"
-    ]
+    "patterns": ["packages/*", "apps/playground", "apps/showcase", "apps/promo", "infra/*"]
   },
   "rules": {
     "duplicate-exports": "off"
