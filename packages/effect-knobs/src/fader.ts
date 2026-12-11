@@ -37,6 +37,14 @@ const groove = part.pipe(
       boxShadow: "inset 0 1px 2px rgb(0 0 0 / 0.9), 0 0.5px 0 rgb(255 255 255 / 0.14)",
     }),
   ),
+  // In forced colours the track is a line round its groove, filled in the highlight as
+  // far as the value; the cap a block in the button's colours with its line across it.
+  Style.when(forced, {
+    boxSizing: "border-box",
+    background: "Canvas",
+    border: "1px solid CanvasText",
+    boxShadow: "none",
+  }),
 );
 const light = part.pipe(
   Style.merge(
@@ -46,6 +54,7 @@ const light = part.pipe(
       boxShadow: `0 0 8px ${tokens.accent}`,
     }),
   ),
+  Style.when(forced, { forcedColorAdjust: "none", background: "Highlight", boxShadow: "none" }),
 );
 // Smoked glass: the lit track stays visible, blurred, through the cap. It is tinted
 // dark and edged with a dark hairline, so it stands out on a pale panel as well as a
@@ -68,6 +77,14 @@ const glass = part.pipe(
     boxShadow:
       "inset 0 0.5px 0 rgb(255 255 255 / 0.7), inset 0 -0.5px 0 rgb(0 0 0 / 0.5), 0 0 0 0.5px rgb(0 0 0 / 0.55), 0 3px 5px -2px rgb(0 0 0 / 0.85), 0 0.5px 1px rgb(0 0 0 / 0.7)",
   }),
+  Style.when(forced, {
+    backgroundColor: "ButtonFace",
+    backgroundImage: "none",
+    backdropFilter: "none",
+    border: "1px solid ButtonText",
+    boxShadow: "none",
+  }),
+  Style.when(When.all(forced, held), { border: "2px solid Highlight", boxShadow: "none" }),
 );
 const line = part.pipe(
   Style.merge(
@@ -77,6 +94,7 @@ const line = part.pipe(
       boxShadow: "0 0.5px 1px rgb(0 0 0 / 0.6)",
     }),
   ),
+  Style.when(forced, { forcedColorAdjust: "none", background: "ButtonText", boxShadow: "none" }),
 );
 /**
  * Figures for a fader of linear gain, from silence at 0 to full level at 1: each of

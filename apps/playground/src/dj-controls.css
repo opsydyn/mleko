@@ -380,6 +380,12 @@
   justify-self: center;
   filter: drop-shadow(0 0.6em 0.4em #0008);
 }
+/* With colours forced the wheel is two rings on the ground, and throws no shadow. */
+@media (forced-colors: active) {
+  .dj-jog {
+    filter: none;
+  }
+}
 /* A turntable's platter takes the room a real one does. */
 .dj-desk[data-layout="Wide"][data-platter="Turntable"] .dj-deck-tools {
   grid-template-columns: minmax(0, 1.75fr) minmax(calc(7 * var(--u)), 0.35fr) minmax(0, 0.85fr);
@@ -485,6 +491,19 @@
 .dj-pad[data-set] > span {
   color: #14171a;
   text-shadow: 0 1px 0 rgb(255 255 255 / 0.35);
+}
+/* With colours forced the number is in the pad's own: drawn as given, since the plate a
+   browser lays behind forced text would cut the pad's edge. */
+@media (forced-colors: active) {
+  .dj-pad > span {
+    forced-color-adjust: none;
+    color: ButtonText;
+    text-shadow: none;
+  }
+  .dj-pad[data-set] > span {
+    color: HighlightText;
+    text-shadow: none;
+  }
 }
 /* Under the pads: the headphone cue, then the beat grid's two controls. */
 .dj-pad-row {

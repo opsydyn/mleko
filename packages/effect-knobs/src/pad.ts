@@ -8,7 +8,7 @@ import { round, type Div } from "./control.ts";
 import { present, pressing } from "./decide.ts";
 import { clamp } from "./motion.ts";
 import { presses, type Press } from "./press.ts";
-import { tokens } from "./skin.ts";
+import { forced, tokens } from "./skin.ts";
 
 // A pad reports what the hand did. Whether it is lit, and in what colour, is the
 // caller's to decide from those reports.
@@ -182,6 +182,7 @@ const skin = {
       background: "#060607",
       boxShadow: "inset 0 1px 3px rgb(0 0 0 / 0.9), 0 0.5px 0 rgb(255 255 255 / 0.12)",
     }),
+    Style.when(forced, { display: "none" }),
   ),
   // Light spilling from under a lit pad onto the faceplate.
   spill: layer.pipe(
@@ -189,6 +190,7 @@ const skin = {
     Style.when(When.motionSafe, { transition: "opacity 120ms ease-out" }),
     Style.when(lit, { opacity: "0.5" }),
     Style.when(pressed, { opacity: "0.85" }),
+    Style.when(forced, { display: "none" }),
   ),
   // Translucent rubber: dark with a trace of its colour when off, glowing when lit.
   cap: layer.pipe(
@@ -211,6 +213,23 @@ const skin = {
       boxShadow:
         "inset 0 0.5px 0 rgb(255 255 255 / 0.3), inset 0 -1cqi 3cqi rgb(0 0 0 / 0.45), 0 0.8cqi 1cqi -0.5cqi rgb(0 0 0 / 0.85)",
     }),
+    // In forced colours a pad is a square outlined in the button's colour. One that is lit
+    // is filled with the highlight; one under the finger, edged in it.
+    Style.when(forced, {
+      boxSizing: "border-box",
+      backgroundColor: "ButtonFace",
+      backgroundImage: "none",
+      border: "max(1px, 2.5cqi) solid ButtonText",
+      boxShadow: "none",
+    }),
+    Style.when(When.all(forced, lit), {
+      forcedColorAdjust: "none",
+      backgroundImage: "none",
+      backgroundColor: "Highlight",
+      border: "max(1px, 2.5cqi) solid Highlight",
+    }),
+    Style.when(When.all(forced, lit, pressed), { borderColor: "ButtonText" }),
+    Style.when(When.all(forced, pressed), { boxShadow: "none", borderColor: "Highlight" }),
   ),
   flash: layer.pipe(
     add({
@@ -218,6 +237,7 @@ const skin = {
       background: `color-mix(in srgb, ${color} 35%, white)`,
       opacity: `calc(${flash} * 0.7)`,
     }),
+    Style.when(forced, { display: "none" }),
   ),
 };
 

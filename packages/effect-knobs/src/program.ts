@@ -125,7 +125,10 @@ const key = Style.make({
     color: "ButtonText",
     boxShadow: "none",
   }),
+  // The browser lays a plate of the ground behind forced text, which would blank the
+  // chosen key's number on its highlight: the key is drawn in the user's colours as given.
   Style.when(When.all(forced, When.data("chosen")), {
+    forcedColorAdjust: "none",
     background: "Highlight",
     color: "HighlightText",
   }),
@@ -141,7 +144,15 @@ const litKey = Style.make({
   background: `linear-gradient(180deg, color-mix(in srgb, ${glow} 55%, #2a2b30), color-mix(in srgb, ${glow} 30%, #1d1e22))`,
   color: "#06100e",
   textShadow: `0 0 3px ${glow}`,
-});
+}).pipe(
+  // Lit outranks the key's own forced colours, so they are given again here.
+  Style.when(forced, {
+    forcedColorAdjust: "none",
+    background: "Highlight",
+    color: "HighlightText",
+    textShadow: "none",
+  }),
+);
 const caption = Style.make({
   fontFamily: "ui-monospace, monospace",
   fontSize: "8px",

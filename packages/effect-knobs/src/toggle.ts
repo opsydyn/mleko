@@ -6,7 +6,7 @@ import { Schema } from "effect";
 import * as choice from "./choice.ts";
 import { present } from "./decide.ts";
 import { round } from "./control.ts";
-import { faces, tokens } from "./skin.ts";
+import { faces, forced, tokens } from "./skin.ts";
 import { legendSize } from "./surface.ts";
 
 // A slide switch with two or more positions: a cap in a slot, with each position's
@@ -24,7 +24,15 @@ const slot = Style.make({
   borderRadius: "6px",
   background: "#060607",
   boxShadow: "inset 0 1px 3px rgb(0 0 0 / 0.9), 0 0.5px 0 rgb(255 255 255 / 0.14)",
-});
+}).pipe(
+  // In forced colours: the slot a line round its run, the cap a filled block in it.
+  Style.when(forced, {
+    boxSizing: "border-box",
+    background: "Canvas",
+    border: "1px solid CanvasText",
+    boxShadow: "none",
+  }),
+);
 const cap = Style.make({
   position: "absolute",
   borderRadius: "4px",
@@ -39,6 +47,13 @@ const cap = Style.make({
     boxShadow:
       "inset 0 0.5px 0 rgb(255 255 255 / 0.5), inset 0 -1px 0 rgb(0 0 0 / 0.5), 0 1px 2px -1px rgb(0 0 0 / 0.9)",
   }),
+  Style.when(forced, {
+    forcedColorAdjust: "none",
+    backgroundColor: "CanvasText",
+    backgroundImage: "none",
+    boxShadow: "none",
+  }),
+  Style.when(When.all(forced, pressed), { backgroundColor: "Highlight", boxShadow: "none" }),
 );
 const legend = Style.make({
   display: "flex",
@@ -51,9 +66,12 @@ const legend = Style.make({
   letterSpacing: "0.08em",
   textTransform: "uppercase",
   color: "#8d8f8a",
-});
+}).pipe(Style.when(forced, { color: "CanvasText" }));
 const name = Style.make({ cursor: "pointer", padding: "2px" });
-const chosen = Style.make({ color: tokens.accent });
+// The chosen name is the heavier, where its colour is the user's and says nothing.
+const chosen = Style.make({ color: tokens.accent }).pipe(
+  Style.when(forced, { color: "CanvasText", fontWeight: "800", textDecoration: "underline" }),
+);
 const root = Style.make({
   display: "grid",
   gap: "5px",

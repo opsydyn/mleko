@@ -58,6 +58,17 @@ canvas {
   z-index: 1;
 }
 
+/* The wordmark is cream, drawn for a dark ground. Where the user's colours make the page
+   a light one, it keeps a plate of the ground it was drawn for. */
+@media (forced-colors: active) {
+  h1 img {
+    forced-color-adjust: none;
+    box-sizing: content-box;
+    padding: 0.1em 0.16em;
+    border-radius: 0.1em;
+    background: #151719;
+  }
+}
 header span {
   overflow-wrap: anywhere;
 }

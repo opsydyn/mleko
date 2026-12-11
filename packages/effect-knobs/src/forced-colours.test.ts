@@ -1,10 +1,21 @@
 import { Html } from "effect/ui/html";
 import { HtmlLocator, HtmlScene } from "effect/ui/html/testing";
+import { Locator } from "effect/ui/testing";
 import { expect, it } from "@effect/vitest";
 import { Style, When } from "@pleat/core";
 import { Effect, Option, Schema } from "effect";
 
+import { PushButton } from "./button.ts";
+import { Wheel } from "./control.ts";
+import { Fader } from "./fader.ts";
 import { graphSkin } from "./graph.ts";
+import { Grab, JogWheel } from "./jog.ts";
+import { Pad, Strike } from "./pad.ts";
+import { ProgramMemory } from "./program.ts";
+import { Slot, SlotStatus } from "./slot.ts";
+import { StepFocus } from "./steps.ts";
+import { Toggle } from "./toggle.ts";
+import { Lcd } from "./lcd.ts";
 import { Meter } from "./meter.ts";
 import { Port } from "./port.ts";
 import { Selector } from "./selector.ts";
@@ -230,5 +241,193 @@ it.effect("draws a meter's lamps as outlines, filled when lit, the held peak in 
       "1px solid CanvasText",
       "1px solid CanvasText",
     ]);
+  }),
+);
+
+// A DJ desk's controls are drawn with gradients and shadows, all of which the browser
+// takes in forced colours. Each keeps a line round it in one of the user's colours, and
+// none keeps a shadow where it has that line.
+const systemLine = /solid (CanvasText|ButtonText|Highlight)$/;
+const everyNode = (node: Node | undefined): ReadonlyArray<Node> =>
+  Option.match(Option.fromUndefinedOr(node), {
+    onNone: () => [],
+    onSome: (here) => [here, ...kids(here).flatMap(everyNode)],
+  });
+const lines = (root: Node | undefined) =>
+  everyNode(root).filter((node) => systemLine.test(String(forced(styleOf(node), "border"))));
+const expectOutlined = (root: Node | undefined) => {
+  const drawn = lines(root);
+  expect(drawn.length).toBeGreaterThan(0);
+  for (const node of drawn) expect(forced(styleOf(node), "boxShadow")).toBe("none");
+};
+
+it.effect("outlines a push button, round or a key, and lights it in Highlight", () =>
+  Effect.gen(function* () {
+    const props = { label: "Cue", legend: "CUE", ring: "#ff8a3d", lit: true };
+    for (const shape of ["Round", "Key"] as const) {
+      const s = yield* HtmlScene.make(PushButton, { ...props, shape });
+      const button = s.query(HtmlLocator.role("button", { name: "Cue" }));
+      expectOutlined(button);
+      // What is lit is in the highlight, drawn as given: a ring's band, or a key's lamp.
+      const lit = everyNode(button).filter(
+        (node) =>
+          under(styleOf(node), "background", When.all(skin.forced, When.data("lit"))) ===
+          "Highlight",
+      );
+      expect(lit).toHaveLength(1);
+      expect(
+        under(styleOf(lit[0]), "forcedColorAdjust", When.all(skin.forced, When.data("lit"))),
+      ).toBe("none");
+    }
+  }),
+);
+
+it.effect("outlines a pad, and fills one that is lit with Highlight", () =>
+  Effect.gen(function* () {
+    const s = yield* HtmlScene.make(Pad, {
+      label: "Cue 1",
+      status: "set",
+      color: "#3aa0ff",
+      lit: true,
+    });
+    s.expectMount(Strike());
+    const pad = s.query(HtmlLocator.role("button"));
+    expectOutlined(pad);
+    const [cap] = lines(pad);
+    const lit = When.all(skin.forced, When.data("lit"));
+    expect(under(styleOf(cap), "backgroundColor", lit)).toBe("Highlight");
+    expect(under(styleOf(cap), "backgroundImage", lit)).toBe("none");
+    expect(under(styleOf(cap), "forcedColorAdjust", lit)).toBe("none");
+  }),
+);
+
+it.effect("outlines a fader's track and cap, and fills the track in Highlight", () =>
+  Effect.gen(function* () {
+    const s = yield* HtmlScene.make(Fader, {
+      label: "Channel A",
+      valueText: "0.0 dB",
+      value: 0,
+      min: -60,
+      max: 12,
+      rest: 0,
+      taper: "Linear",
+      orientation: "Vertical",
+      length: 240,
+    });
+    s.expectMount(Wheel());
+    const fader = s.query(HtmlLocator.role("slider"));
+    // The groove and the cap.
+    expect(lines(fader).length).toBeGreaterThanOrEqual(2);
+    expectOutlined(fader);
+    const fills = everyNode(fader).filter(
+      (node) => forced(styleOf(node), "background") === "Highlight",
+    );
+    expect(fills).toHaveLength(1);
+  }),
+);
+
+it.effect("outlines a toggle's slot, fills its cap, and marks the chosen name without colour", () =>
+  Effect.gen(function* () {
+    const s = yield* HtmlScene.make(Toggle, {
+      label: "Beat count",
+      options: ["½×", "1×", "2×"],
+      value: "1×",
+      orientation: "Horizontal",
+    });
+    const toggle = s.query(HtmlLocator.role("slider"));
+    expectOutlined(toggle);
+    const caps = everyNode(toggle).filter(
+      (node) => forced(styleOf(node), "backgroundColor") === "CanvasText",
+    );
+    expect(caps).toHaveLength(1);
+    const chosen = everyNode(toggle).filter(
+      (node) => forced(styleOf(node), "textDecoration") === "underline",
+    );
+    expect(chosen).toHaveLength(1);
+  }),
+);
+
+it.effect("draws a jog wheel as its rim and hub, with the mark that shows it turning", () =>
+  Effect.gen(function* () {
+    for (const surface of ["Machined", "Turntable"] as const) {
+      const s = yield* HtmlScene.make(JogWheel, {
+        label: "Deck A jog",
+        valueText: "1:23.4",
+        surface,
+      });
+      s.expectMount(Grab());
+      const wheel = s.query(HtmlLocator.role("spinbutton"));
+      expect(lines(wheel).length).toBeGreaterThanOrEqual(2);
+      expectOutlined(wheel);
+      const marks = everyNode(wheel).filter(
+        (node) => forced(styleOf(node), "background") === "CanvasText",
+      );
+      expect(marks).toHaveLength(1);
+    }
+  }),
+);
+
+it.effect("frames a slot, disc or cartridge", () =>
+  Effect.gen(function* () {
+    for (const media of ["Disc", "Cartridge"] as const) {
+      const s = yield* HtmlScene.make(Slot, {
+        label: "Load track",
+        legend: "LOAD TRACK",
+        media,
+        status: SlotStatus.Loaded({ name: "Afterglow" }),
+      });
+      const frame = s.query(Locator.tag("label"));
+      expect(forced(styleOf(frame), "border")).toBe("1px solid CanvasText");
+      expect(forced(styleOf(frame), "boxShadow")).toBe("none");
+    }
+  }),
+);
+
+it.effect("draws the chosen program key in Highlight as given, lit from within or not", () =>
+  Effect.gen(function* () {
+    for (const compact of [false, true]) {
+      const s = yield* HtmlScene.make(ProgramMemory, {
+        label: "Deck A programs",
+        names: ["Afterglow", "Mleko", "First Light"],
+        selected: 1,
+        compact,
+      });
+      s.expectMount(StepFocus());
+      const key = styleOf(s.query(HtmlLocator.role("button", { name: /^Program 1, / })));
+      // Text in forced colours gets a plate of the ground behind it, which would blank a
+      // number on the highlight: the key is not adjusted, and says both its colours.
+      const chosen = [When.all(skin.forced, When.data("chosen")), skin.forced].find(
+        (when) => under(key, "background", when) === "Highlight",
+      );
+      expect(chosen).toBeDefined();
+      expect(under(key, "forcedColorAdjust", chosen!)).toBe("none");
+      expect(under(key, "color", chosen!)).toBe("HighlightText");
+    }
+  }),
+);
+
+const Display = Html.component({ name: "Display", message: Schema.Never, model: Schema.Null }).make(
+  {
+    init: () => null,
+    update: ($) => $.set(null),
+    view: (h) =>
+      h.div.children(
+        Lcd(h, { label: "Deck A", readouts: [{ caption: "BPM", value: "128.0", digits: 5 }] }),
+      ),
+  },
+);
+
+it.effect("draws a display's lit segments in the text colour, and none of its dark ones", () =>
+  Effect.gen(function* () {
+    // A drawing keeps its own colours in forced colours, and the display's ink is made for
+    // dark glass: on a light ground its figures would be all but lost.
+    const s = yield* HtmlScene.make(Display, {});
+    const segments = s.all(Locator.tag("path"));
+    const lit = segments.filter((node) => node.attrs?.["data-lit"] !== undefined);
+    const dark = segments.filter((node) => node.attrs?.["data-lit"] === undefined);
+    expect(lit.length).toBeGreaterThan(0);
+    expect(dark.length).toBeGreaterThan(0);
+    for (const node of lit) expect(forced(styleOf(node), "fill")).toBe("CanvasText");
+    for (const node of dark) expect(forced(styleOf(node), "display")).toBe("none");
   }),
 );
