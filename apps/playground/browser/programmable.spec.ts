@@ -709,6 +709,8 @@ const manifest = process.env.WIDMO_MILK_CORPUS;
     name: string;
     file: string;
     reference: string;
+    projectM?: string;
+    sha256?: string;
   }[];
   if (manifest && !external.length) throw new Error("Empty preset comparison manifest");
   const retained = [
@@ -815,14 +817,23 @@ const manifest = process.env.WIDMO_MILK_CORPUS;
     file: new URL("../../../verification/fixtures/" + name + ".milk", import.meta.url).pathname,
     reference: new URL("../../../verification/classic/" + directory, import.meta.url).pathname,
   }));
-  const entries = [...retained, ...external];
+  const entries: typeof external = [...retained, ...external];
   for (const item of entries)
     test(
       (retained.includes(item) ? "retained classic comparison " : "native comparison ") + item.name,
+      { annotation: { type: "projectM", description: item.projectM ?? "4.1.3" } },
       async ({ page }, info) => {
         test.setTimeout(120000);
         await page.addInitScript(observeGpu);
-        await page.goto("/?probe&clock=manual");
+        const projectM = item.projectM ?? "4.1.3";
+        if (projectM !== "4.1.3" && projectM !== "4.1.8")
+          throw new Error("Unknown projectM comparator " + projectM);
+        if (item.sha256)
+          expect(createHash("sha256").update(readFileSync(item.file)).digest("hex")).toBe(
+            item.sha256,
+          );
+        const profile = projectM === "4.1.8" ? "&profile=authentic" : "";
+        await page.goto("/?probe&clock=manual" + profile);
         await expect(page.getByRole("status")).toHaveText("Ready");
         await page.addStyleTag({
           content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}",
@@ -961,7 +972,9 @@ const manifest = process.env.WIDMO_MILK_CORPUS;
           results[frame] = compare(
             image,
             reference,
-            retained.includes(item) || process.env.WIDMO_RGB_MASK ? "rgb" : "red",
+            retained.includes(item) || projectM === "4.1.8" || process.env.WIDMO_RGB_MASK
+              ? "rgb"
+              : "red",
           );
         }
         await writeFile(join(dir, "metrics.json"), JSON.stringify(results, null, 2));

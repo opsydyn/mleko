@@ -24,6 +24,7 @@ import {
   presentComposite,
 } from "./legacy-gpu";
 import { legacyPreset } from "./legacy-preset";
+import { feedbackGain, type MilkProfile } from "./fidelity";
 import { allocatedBlurLevel, translatePresetStage } from "./milk-shader";
 import { classicDisplay, fillDisplayShades } from "./classic-display";
 import { registers } from "./eel";
@@ -51,7 +52,9 @@ export function programmableMilk(
   source: string,
   readTrack?: () => ((pcm: Float32Array) => number) | undefined,
   zoomTrim: () => number = () => 1,
+  profile: MilkProfile = "authentic",
 ) {
+  const bandDivisor = profile === "projectm-4.1.3" ? 100 : 1;
   const preset = legacyPreset(source),
     v = preset.values;
   const comp = preset.text("comp"),
@@ -337,8 +340,8 @@ export function programmableMilk(
       const signal = analysis.update(pcm, tick);
       if (bandsOffset !== undefined)
         for (let i = 0; i < 3; i++) {
-          out[bandsOffset + i] = signal.immediate[i]! / 100;
-          out[bandsOffset + 3 + i] = signal.attenuated[i]! / 100;
+          out[bandsOffset + i] = signal.immediate[i]! / bandDivisor;
+          out[bandsOffset + 3 + i] = signal.attenuated[i]! / bandDivisor;
         }
       const frameInputs = {
         // projectM widens its float render clock to a double when loading EEL variables.
@@ -431,7 +434,7 @@ export function programmableMilk(
       u[2] = time;
       if (hueOffset !== undefined) fillHueCorners(time, out, hueOffset);
       if (shadeOffset !== undefined) fillDisplayShades(time, out, shadeOffset);
-      u[3] = f.decay! < 0.9999 ? Math.min(f.decay!, 0.9375) : f.decay!;
+      u[3] = feedbackGain(f.decay!, profile);
       const f32 = Math.fround;
 
       // projectM uploads these frame constants after rounding once to float.

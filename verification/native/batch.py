@@ -57,7 +57,8 @@ if selected:
                   env=dict(env, TMPDIR=str(native_output), WIDMO_CAPTURE_ONLY="1"), stdout=subprocess.PIPE, check=True)
     manifest = next(line.removeprefix("Native comparison manifest ") for line in capture.stdout.splitlines()
                     if line.startswith("Native comparison manifest "))
-    save("native-manifest.json", json.loads(Path(manifest).read_text()))
+    entries = json.loads(Path(manifest).read_text())
+    save("native-manifest.json", entries)
     env["WIDMO_MILK_CORPUS"] = str(out / "native-manifest.json")
     run("bun", "run", "build", check=True)
     with (out / "browser.json").open("w") as report:
@@ -66,14 +67,17 @@ if selected:
     result = json.loads(run(sys.executable, "verification/native/ledger.py", out / "cohort.json",
                             out / "browser.json", out / "frames", baseline["presetRevision"],
                             stdout=subprocess.PIPE, check=True).stdout)
+    if result["projectM"] != entries[0]["projectM"]:
+        sys.exit("Browser and native comparator versions differ.")
     # projectM rejects a name split across two equation lines; its reference for such an original
     # is a copy with the name whole, as MilkDrop 2 and Widmo read the original.
-    joined = {entry["file"] for entry in json.loads((out / "native-manifest.json").read_text()) if entry.get("nativeSource")}
+    joined = {entry["file"] for entry in entries if entry.get("nativeSource")}
     for row in result["rows"]:
         if str(presets / row["name"]) in joined:
             row["nativeSource"] = "joined-lines"
 else:
-    result = {"presetRevision": baseline["presetRevision"], "rows": [dict(r, status="import-error") for r in cohort]}
+    result = {"presetRevision": baseline["presetRevision"], "projectM": baseline.get("projectM", "4.1.3"),
+              "rows": [dict(r, status="import-error") for r in cohort]}
 save("ledger.json", result)
 changes = [{"name": r["name"], "from": old[r["name"]]["status"], "to": r["status"]}
            for r in result["rows"] if old[r["name"]]["status"] != r["status"]]

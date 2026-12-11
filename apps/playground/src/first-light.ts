@@ -749,6 +749,9 @@ export const showFirstLight = (
             catch: (err) => ({ _tag: "Replay", message: String(err) }),
           })
         : undefined;
+    // Historical Player captures use a bare probe URL. Normal playback uses authored values.
+    const profile =
+      query.has("probe") && query.get("profile") !== "authentic" ? "projectm-4.1.3" : "authentic";
     const perturb = query.get("control") ?? "none";
     const allowed: readonly string[] = ["none", "swap", "freeze", "clear", "tint"];
     let context: AudioContext | undefined;
@@ -862,6 +865,7 @@ export const showFirstLight = (
             return zoomTrim;
           },
         },
+        profile,
       ),
     });
     const initial = properties(builtIn);
@@ -1213,7 +1217,7 @@ export const showFirstLight = (
           }
           return;
         }
-        const imported = importMilk(text, source, () => zoomTrim);
+        const imported = importMilk(text, source, () => zoomTrim, profile);
         const next = imported.kind === "graph" ? imported.scene : properties(imported.preset);
         if ("stages" in next) await session.prepare(next.stages);
         if (!current()) return;

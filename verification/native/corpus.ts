@@ -25,6 +25,12 @@ const fromScan = (scan: string, directory: string) => {
 const files = args[0] === "--scan" && args.length === 3 ? fromScan(args[1]!, args[2]!) : args;
 if (!native || !files.length)
   throw new Error("Supply a native reference executable and at least one .milk file");
+const version = spawnSync(resolve(native), ["--version"], { encoding: "utf8" });
+if (version.error) throw version.error;
+const projectM = version.stdout.trim();
+if (version.status !== 0 || !["4.1.3", "4.1.8"].includes(projectM))
+  throw new Error("Rebuild the comparator with verification/native/build.sh or build-4.1.8.sh");
+console.log("Native projectM", projectM);
 const root = mkdtempSync(join(tmpdir(), "widmo-corpus-"));
 const entries = files.map((path, index) => {
   const file = resolve(path);
@@ -64,6 +70,7 @@ const entries = files.map((path, index) => {
     name: basename(file, ".milk"),
     file,
     reference,
+    projectM,
     sha256: createHash("sha256").update(readFileSync(file)).digest("hex"),
     ...(whole === undefined ? {} : { nativeSource: "joined-lines" }),
   };

@@ -5,6 +5,7 @@ import { createAnalysis, fillFixture } from "@widmo/audio";
 import { isFrameInput } from "@widmo/webgpu";
 import type { FrameInput, Stage } from "@widmo/webgpu";
 import { parseMilk, type MilkPreset } from "./milk";
+import { feedbackGain, type MilkProfile } from "./fidelity";
 import firstLightText from "../../../verification/fixtures/first-light.milk?raw";
 export { parseMilk, maxMilkBytes, type MilkPreset } from "./milk";
 export { programmableMilk } from "./legacy";
@@ -99,6 +100,7 @@ export function firstLightInput(
     // A live multiplier on the preset's zoom, read every frame.
     zoomTrim?: number | undefined;
   },
+  profile: MilkProfile = "authentic",
 ): FrameInput {
   if (trace && trace.length !== 120 * 963) throw new Error("Expected 120 stereo signal frames");
   let analysis = createAnalysis();
@@ -147,7 +149,7 @@ export function firstLightInput(
       u[7] = clampFinite(preset.frame.zoom(t, bass) * (sources?.zoomTrim ?? 1), 0.001, 1000);
       u[8] = clampFinite(preset.frame.rot(t, bass), -1e6, 1e6);
       u[9] = v.warp;
-      u[10] = v.fdecay < 0.9999 ? Math.min(v.fdecay, 0.9375) : v.fdecay;
+      u[10] = feedbackGain(v.fdecay, profile);
       u[11] =
         v.fwavealpha *
         (v.bmodwavealphabyvolume
