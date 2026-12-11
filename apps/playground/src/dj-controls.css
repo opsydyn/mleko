@@ -865,13 +865,29 @@ main .dj-desk .dj-mixer .dj-knob[data-side][data-knob-material="Matte"] {
 :is([data-layout="Tall"], [data-layout="Square"]) .dj-knob {
   width: calc(7 * var(--u));
 }
+/* The two nudge keys are pressed and held while a mix is ridden: however small the desk's
+   unit, each is a key a finger finds, and never less than 24px. */
 .dj-nudges {
+  --dj-nudge-size: calc(3.2 * var(--u));
   display: grid;
-  grid-template-columns: repeat(2, calc(3.2 * var(--u)));
+  grid-template-columns: repeat(2, max(24px, var(--dj-nudge-size)));
   gap: 2px;
 }
 [data-layout="Tall"] .dj-nudges {
-  grid-template-columns: repeat(2, calc(4.6 * var(--u)));
+  --dj-nudge-size: calc(4.6 * var(--u));
+}
+/* A tall desk's tempo column is one fader wide, and the platter beside it has none of its
+   width to give. The two keys stand over the fader instead, where the platter's round
+   leaves its corner free, and run out to the left of their column over that corner. The
+   keyboard reaches them as they are seen: the keys, and then the fader under them. */
+[data-layout="Tall"] .dj-tempo {
+  reading-flow: grid-rows;
+}
+[data-layout="Tall"] .dj-nudges {
+  order: -1;
+  width: 0;
+  justify-self: end;
+  justify-content: end;
 }
 /*
  * The low desk, for a short, wide space such as a phone on its side: the wide desk's
@@ -1005,7 +1021,7 @@ main .dj-desk .dj-mixer .dj-knob[data-side][data-knob-material="Matte"] {
   width: calc(4.6 * var(--u));
 }
 [data-layout="Low"] .dj-nudges {
-  grid-template-columns: repeat(2, calc(4 * var(--u)));
+  --dj-nudge-size: calc(4 * var(--u));
 }
 .dj-master {
   display: flex;

@@ -220,3 +220,97 @@ test("with colours forced the Player's line-in jack is drawn, and the chosen vie
   expect(chosen).toHaveLength(1);
   expect(grounds.filter((key) => key.ground === chosen[0]!.ground)).toHaveLength(1);
 });
+
+for (const [width, height] of [
+  [320, 568],
+  [360, 640],
+  [390, 844],
+  [667, 375],
+  [844, 390],
+  [768, 768],
+] as const) {
+  test(`a DJ desk ${width}×${height} has nudge keys a finger can press, clear of everything else`, async ({
+    page,
+  }) => {
+    await toDesk(page, width, height);
+    const seen = await page.locator(".dj-desk").evaluate((desk) => {
+      const boxOf = (element: Element) => {
+        const { left, top, right, bottom, width, height } = element.getBoundingClientRect();
+        return { left, top, right, bottom, width, height };
+      };
+      const controls = [
+        ...desk.querySelectorAll("button, [role=slider], [role=spinbutton], [role=switch]"),
+      ].filter((control) => control.getBoundingClientRect().width > 0);
+      const nudges = controls.filter((control) =>
+        /^Nudge deck /.test(control.getAttribute("aria-label") ?? ""),
+      );
+      // A platter is round: a key in the corner of its box is not on it.
+      const onPlatter = (key: Element, other: Element) => {
+        const [a, b] = [boxOf(key), boxOf(other)];
+        const [cx, cy, radius] = [b.left + b.width / 2, b.top + b.height / 2, b.width / 2];
+        const nearest = Math.hypot(
+          Math.max(a.left - cx, 0, cx - a.right),
+          Math.max(a.top - cy, 0, cy - a.bottom),
+        );
+        return nearest < radius - 0.5;
+      };
+      const over = nudges.flatMap((key) =>
+        controls
+          .filter((other) => other !== key && !key.contains(other) && !other.contains(key))
+          .filter((other) => {
+            const [a, b] = [boxOf(key), boxOf(other)];
+            const boxes =
+              Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 &&
+              Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5;
+            return other.matches(".dj-jog, .dj-jog *") ? boxes && onPlatter(key, other) : boxes;
+          })
+          .map(
+            (other) => `${key.getAttribute("aria-label")} over ${other.getAttribute("aria-label")}`,
+          ),
+      );
+      return {
+        nudges: nudges.map(boxOf),
+        over,
+        platters: [...desk.querySelectorAll(".dj-jog")].map((jog) => boxOf(jog).width),
+        window: { width: innerWidth, height: innerHeight },
+      };
+    });
+    expect(seen.nudges).toHaveLength(4);
+    for (const key of seen.nudges) {
+      expect(key.width).toBeGreaterThanOrEqual(24);
+      expect(key.height).toBeGreaterThanOrEqual(24);
+      expect(key.left).toBeGreaterThanOrEqual(0);
+      expect(key.right).toBeLessThanOrEqual(seen.window.width);
+      expect(key.bottom).toBeLessThanOrEqual(seen.window.height);
+    }
+    expect(seen.over).toEqual([]);
+    // The keys did not take the platter's room: it is still the biggest thing on its deck.
+    for (const platter of seen.platters) expect(platter).toBeGreaterThanOrEqual(52);
+  });
+}
+
+test("a phone's DJ desk stands its nudge keys over the tempo fader, and the keyboard reaches them as they are seen", async ({
+  page,
+}) => {
+  await toDesk(page, 320, 568);
+  const deck = page.locator('.dj-transport[data-side="A"]');
+  const fader = deck.locator(".dj-tempo").getByRole("slider");
+  const slower = deck.getByRole("button", { name: "Nudge deck A slower" });
+  const [faderBox, keyBox, platter] = await Promise.all([
+    fader.boundingBox(),
+    slower.boundingBox(),
+    deck.locator(".dj-jog").boundingBox(),
+  ]);
+  expect(keyBox!.y + keyBox!.height).toBeLessThanOrEqual(faderBox!.y);
+  // The platter is as wide as the desk's unit allows, not as the keys leave it.
+  const unit = await page
+    .locator(".dj-desk")
+    .evaluate((desk) => parseFloat(getComputedStyle(desk).getPropertyValue("--u")));
+  expect(platter!.width).toBeGreaterThan(21.5 * unit);
+  // Slower, faster, and then the fader under them.
+  await slower.focus();
+  await page.keyboard.press("Tab");
+  await expect(deck.getByRole("button", { name: "Nudge deck A faster" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(fader).toBeFocused();
+});
