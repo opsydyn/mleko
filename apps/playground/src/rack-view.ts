@@ -743,7 +743,9 @@ const face = Style.make({
   minHeight: "0",
 }).pipe(Style.when(phone, { gap: unit(0.4) }));
 // The waveform gives way first where a panel is short, and grows a little where it is tall.
-const waveBox = Style.make({ flex: "1 1 64px", minHeight: "14px", maxHeight: "96px" });
+// It gives way no further than the bar's own least height, which a finger needs: a box
+// shorter than that would leave the bar lying over the keys under it.
+const waveBox = Style.make({ flex: "1 1 64px", minHeight: "24px", maxHeight: "96px" });
 const row = Style.make({
   display: "flex",
   flexWrap: "wrap",
@@ -760,7 +762,23 @@ const jacks = row.pipe(
 );
 const control = Style.make({ display: "grid", justifyItems: "center", gap: unit(0.25) });
 const jackBox = Style.make({ width: unit(2.2), position: "relative" });
-const sleeveBox = Style.make({ width: unit(3.6) });
+// A phone's short panel pays for the waveform's height with a smaller sleeve, and with
+// slimmer meters below.
+const sleeveBox = Style.make({ width: unit(3.6), flex: "none" }).pipe(
+  Style.when(phone, { width: unit(2.9) }),
+);
+// What is playing: the track's sleeve, and its title on the line beside it. The title's
+// line measures itself, so it has no width but what it is given: all the sleeve leaves.
+const nowRow = Style.make({ display: "flex", alignItems: "center", gap: unit(0.6) });
+// It is printed at the panel's scale, and no smaller than can be read.
+const titleBox = Style.make({
+  flex: "1 1 0",
+  minWidth: "0",
+  fontFamily: "system-ui, sans-serif",
+  fontSize: `max(10px, ${unit(0.95)})`,
+  fontWeight: "600",
+  lineHeight: "1.25",
+});
 const keyBox = Style.make({ width: unit(3) });
 const slotBox = Style.make({ width: "100%" });
 // A container, so the memory can tell a panel too narrow for its display.
@@ -780,13 +798,14 @@ const stacked = Style.make({ display: "grid", justifyItems: "center", gap: unit(
 // Each meter is given its height, so its lamps fill it; in forced colours, where each lamp
 // gains an edge, the meter stays the same size and moves nothing below it.
 const meterRow = `clamp(5px, ${unit(1.2)}, 12px)`;
+const meterRowPhone = `clamp(5px, ${unit(0.9)}, 12px)`;
 const meters = Style.make({
   display: "grid",
   gridTemplateColumns: "minmax(0, 1fr)",
   gridTemplateRows: `${meterRow} auto ${meterRow}`,
   gap: unit(0.2),
   width: "100%",
-}).pipe(Style.when(phone, { gridTemplateRows: `repeat(2, ${meterRow})` }));
+}).pipe(Style.when(phone, { gridTemplateRows: `repeat(2, ${meterRowPhone})` }));
 // The meters' scale, printed between them. A phone's panel has no room for it.
 const meterScale = Style.make({ fontSize: unit(1.1), minWidth: "0", paddingRight: "6px" }).pipe(
   Style.when(phone, { display: "none" }),
@@ -1037,7 +1056,7 @@ const jackOf = (h: View, model: RackModel, props: RackProps, jack: Jack) => {
 const trackFace = (h: View, props: RackProps) => [
   h.div
     .key("now")
-    .pipe(css(row))
+    .pipe(css(nowRow))
     .children(
       h.div.pipe(css(sleeveBox)).children(
         Sleeve(h, {
@@ -1046,7 +1065,10 @@ const trackFace = (h: View, props: RackProps) => [
           onEmit: () => undefined,
         }),
       ),
-      Ticker(h, { text: props.title || "No track loaded" }),
+      h.div
+        .attr("data-track-title", "")
+        .pipe(css(titleBox))
+        .children(Ticker(h, { text: props.title || "No track loaded" })),
     ),
   h.div
     .key("disc")

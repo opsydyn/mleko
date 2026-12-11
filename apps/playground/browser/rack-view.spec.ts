@@ -222,6 +222,40 @@ test("opens with two pictures mixed on Main and the third waiting on a monitor",
   expect(errors).toEqual([]);
 });
 
+// The Track says what is playing beside its sleeve, and its waveform, which is its seek
+// bar and keeps a finger's height, lies clear of the keys under it on the shortest panel.
+for (const width of [320, 390, 1280] as const)
+  test(`the Track shows its title and keeps its waveform off its keys, ${width} wide`, async ({
+    page,
+  }) => {
+    const errors = await open(page);
+    await page.setViewportSize({ width, height: 900 });
+    const track = page.locator('[data-rack-module="track"]');
+    const measured = () =>
+      track.evaluate((module) => {
+        const box = (element: Element) => element.getBoundingClientRect();
+        const panel = box(module);
+        const title = box(module.querySelector("[data-track-title] [data-ticker]")!);
+        const sleeve = box(module.querySelector('[aria-label^="Track artwork"]')!);
+        const wave = box(module.querySelector('[role="slider"][aria-label^="Track position"]')!);
+        const slot = box(module.querySelector("label")!);
+        const keys = box(module.querySelector('[aria-label="Playback"]')!);
+        return {
+          // The title has a line of its own width, inside the panel, beside the sleeve.
+          titled: title.width > 60 && title.left >= sleeve.right && title.right <= panel.right,
+          level: title.top >= sleeve.top - 1 && title.bottom <= sleeve.bottom + 1,
+          // The bar is a finger's height, under the slot and over the keys.
+          tall: wave.height >= 24,
+          underSlot: wave.top >= slot.bottom - 0.5,
+          overKeys: wave.bottom <= keys.top + 0.5,
+        };
+      });
+    await expect
+      .poll(measured)
+      .toEqual({ titled: true, level: true, tall: true, underSlot: true, overKeys: true });
+    expect(errors).toEqual([]);
+  });
+
 // A rack is hardware: its keys, sockets and legends have sizes a finger and an eye need,
 // and below the width it has on a phone 360 wide they no longer fit their panels. On a
 // narrower phone the view gives the rack its own margin instead.
