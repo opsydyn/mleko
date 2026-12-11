@@ -18,8 +18,13 @@ test("the skip keys step through the memory its ten keys choose from", async ({ 
     expect(box.height).toBeGreaterThanOrEqual(24);
   }
   const from = await shown();
+  // The pair shows the number of the program in play over its keys, for the eye alone.
+  const figure = pair.locator("[data-program-figure]");
+  await expect(figure).toHaveText(String(from).padStart(2, "0"));
+  await expect(figure).toHaveAttribute("aria-hidden", "true");
   await next.click();
   await expect.poll(shown).toBe((from + 1) % 10);
+  await expect(figure).toHaveText(String((from + 1) % 10).padStart(2, "0"));
   // The key in play among the ten follows, and the pair's keys say where they lead now.
   await expect(
     page.getByRole("button", { name: new RegExp(`^Program ${(from + 1) % 10}, `) }),

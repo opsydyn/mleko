@@ -6,6 +6,7 @@ import {
   discoAfter,
   emptyRackProps,
   firstRack,
+  milkKeys,
   mixLength,
   nothingToPlay,
   RackMessage,
@@ -392,3 +393,25 @@ it("keeps the rack's width as the page measures it, and nothing else changes", (
   expect(sized.model).toEqual({ ...firstRack, width: 312 });
   expect(sized.events).toEqual([]);
 });
+
+it("gives a Milk two skip keys where its panel is too narrow for five a finger can find", () => {
+  // A Milk is eight of the rack's thirty-eight units: 72px of a phone's rack.
+  expect(milkKeys(342)).toBe("Skip");
+  expect(milkKeys(312)).toBe("Skip");
+  // From a panel 100px wide it has its ten, as on a tablet or a desktop.
+  expect(milkKeys(474)).toBe("Skip");
+  expect(milkKeys(475)).toBe("Ten");
+  expect(milkKeys(560)).toBe("Ten");
+  expect(milkKeys(1200)).toBe("Ten");
+  // Until the rack is measured it draws its ten, as it always has.
+  expect(milkKeys(0)).toBe("Ten");
+});
+
+it.effect("draws a Milk's ten program keys before the rack is measured", () =>
+  Effect.gen(function* () {
+    const s = yield* HtmlScene.make(RackView, emptyRackProps);
+    s.expectMount(Measure());
+    expect(s.all(Locator.attr("data-keys", "Ten"))).toHaveLength(3);
+    expect(s.all(Locator.attr("data-program-skip"))).toHaveLength(0);
+  }),
+);

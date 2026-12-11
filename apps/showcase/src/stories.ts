@@ -332,12 +332,14 @@ export const stories: ReadonlyArray<Story> = [
   onEmit: ({ index }) => Message.LoadProgram({ index }),
 })
 
-// Two keys in place of ten, on a panel that names the program itself.
+// Two keys in place of ten, on a panel that names the program itself. On one too
+// narrow even for that, \`figure\` lights the program's number over the keys.
 ProgramSkip(h, {
   props: {
     label: "Milk A programs",
     names: presets.map((preset) => preset.name),
     selected: model.program,
+    figure: true,
   },
   onEmit: ({ index }) => Message.LoadProgram({ index }),
 })`,

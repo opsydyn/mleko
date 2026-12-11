@@ -832,6 +832,8 @@ const programStage = (h: H, { story, model }: Scene) =>
           label: `${story.label}, by skipping`,
           names: programNames,
           selected: model.program,
+          // As on a panel too narrow to name the program: its number, over the keys.
+          figure: true,
         },
         onEmit: ({ index }) => Message.ProgramChosen({ index }),
       }),

@@ -188,6 +188,7 @@ export {
   programReadout,
   ProgramSkip,
   programSkipped,
+  programSkipSize,
 } from "./program.ts";
 export { ControlEvent, type ControlProps, type Orientation } from "./control.ts";
 export { materialAttribute, tokens, type Material } from "./skin.ts";

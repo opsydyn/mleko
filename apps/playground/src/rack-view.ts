@@ -1,7 +1,7 @@
 import { Array as Arr, Schema, Match, Option, Boolean as Bool } from "effect";
 import { Mount, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
-import { Style, When } from "@pleat/core";
+import { Style, Var, When } from "@pleat/core";
 import { css } from "@pleat/ui";
 import {
   addModule,
@@ -44,6 +44,8 @@ import {
   SleeveStatus,
   Slot,
   ProgramMemory,
+  ProgramSkip,
+  programSkipSize,
   SlotStatus,
   StatusLine,
   SynthPanel,
@@ -808,6 +810,12 @@ const programBox = Style.make({
   marginTop: unit(0.6),
   containerType: "inline-size",
 });
+// With two skip keys and their number in place of ten: the keys are as tall as a finger
+// needs and no taller, to leave the Milk's sockets their room below.
+const skipBox = Style.make({ marginTop: "0", marginBottom: unit(0.5) });
+const skipTall = "24px";
+const programDress = (keys: "Ten" | "Skip") =>
+  keys === "Skip" ? [programBox, skipBox, Var.bind(programSkipSize, skipTall)] : [programBox];
 // The name a slot holds, as loaded or going in, if it says.
 const heldName = (status: SlotStatus) =>
   status._tag === "Loaded" ? status.name : status._tag === "Reading" ? status.name : undefined;
@@ -1170,7 +1178,41 @@ const trackFace = (h: View, props: RackProps) => [
     ),
 ];
 
-const milkFace = (h: View, props: RackProps, milk: Milk, awake: boolean) => {
+// A Milk's panel is eight of the rack's units wide. Where that is too narrow for five
+// program keys a finger can find, as on a phone, it has two keys that step through the
+// memory and the number of the program in play over them. Unmeasured, it has its ten.
+const milkUnits = 8;
+const tenKeysFrom = 100;
+export const milkKeys = (rackWidth: number): "Ten" | "Skip" =>
+  rackWidth > 0 && (rackWidth / rackRoom) * milkUnits < tenKeysFrom ? "Skip" : "Ten";
+
+const milkPrograms = (h: View, props: RackProps, milk: Milk, keys: "Ten" | "Skip") =>
+  keys === "Skip"
+    ? ProgramSkip(h, {
+        key: `skip-${milk}`,
+        props: {
+          label: `Milk ${milk} programs`,
+          names: programNames,
+          selected: programIndex(heldName(props.presets[milk])),
+          figure: true,
+        },
+        onEmit: ({ index }) => RackMessage.ProgramChosen({ milk, index }),
+      })
+    : ProgramMemory(h, {
+        key: `programs-${milk}`,
+        props: {
+          label: `Milk ${milk} programs`,
+          names: programNames,
+          selected: programIndex(heldName(props.presets[milk])),
+          elsewhere: heldName(props.presets[milk]),
+          columns: 5,
+          // Small keys, lit when chosen, to leave the Milk's sockets their room.
+          compact: true,
+        },
+        onEmit: ({ index }) => RackMessage.ProgramChosen({ milk, index }),
+      });
+
+const milkFace = (h: View, props: RackProps, milk: Milk, awake: boolean, rackWidth: number) => {
   const running = awake && props.running;
   return [
     h.div
@@ -1207,22 +1249,9 @@ const milkFace = (h: View, props: RackProps, milk: Milk, awake: boolean) => {
       ),
     h.div
       .key("programs")
-      .pipe(css(programBox))
-      .children(
-        ProgramMemory(h, {
-          key: `programs-${milk}`,
-          props: {
-            label: `Milk ${milk} programs`,
-            names: programNames,
-            selected: programIndex(heldName(props.presets[milk])),
-            elsewhere: heldName(props.presets[milk]),
-            columns: 5,
-            // Small keys, lit when chosen, to leave the Milk's sockets their room.
-            compact: true,
-          },
-          onEmit: ({ index }) => RackMessage.ProgramChosen({ milk, index }),
-        }),
-      ),
+      .pipe(css(...programDress(milkKeys(rackWidth))))
+      .attr("data-keys", milkKeys(rackWidth))
+      .children(milkPrograms(h, props, milk, milkKeys(rackWidth))),
   ];
 };
 
@@ -1556,7 +1585,7 @@ const faceOf =
       Match.orElse((id) =>
         Option.match(milkOfModule(id), {
           onNone: () => [],
-          onSome: (milk) => milkFace(h, props, milk, awake.includes(milk)),
+          onSome: (milk) => milkFace(h, props, milk, awake.includes(milk), model.width),
         }),
       ),
     );

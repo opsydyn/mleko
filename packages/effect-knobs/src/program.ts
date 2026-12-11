@@ -311,8 +311,9 @@ const skipLeads = (names: ReadonlyArray<string>, next: Option.Option<number>, na
 const SkipMessage = UiSchema.TaggedEnum({
   Skipped: { by: Schema.Literals([1, -1]) },
 });
-// A host sets the keys' height, and they share its width between them.
-const skipSize = Var.string("program-skip-size", { fallback: "28px" });
+/** How tall the skip keys are. A host sets it; they share its width between them. */
+export const programSkipSize = Var.string("program-skip-size", { fallback: "28px" });
+const skipSize = programSkipSize;
 const skips = Style.make({
   display: "grid",
   gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)",
@@ -329,6 +330,30 @@ const skipKey = Style.make({
   height: skipSize,
 }).pipe(Style.when(When.disabled, { opacity: "0.38", cursor: "default" }));
 const skipGlyph = Style.make({ display: "grid", height: "min(14px, 52%)", aspectRatio: "1" });
+// The number of the program in play, over the keys: the same lit display as the memory's,
+// with room for its two figures and no more.
+const skipFigure = Style.make({
+  gridColumn: "1 / -1",
+  justifySelf: "center",
+  padding: "1px 7px",
+  borderRadius: "3px",
+  background: "linear-gradient(180deg, #06100e, #0b1714)",
+  boxShadow: "inset 0 1px 3px rgb(0 0 0 / 0.9), 0 1px 0 rgb(255 255 255 / 0.1)",
+  color: glow,
+  fontFamily: "ui-monospace, monospace",
+  fontSize: "11px",
+  fontWeight: "700",
+  lineHeight: "1.1",
+  letterSpacing: "0.12em",
+  textShadow: `0 0 4px color-mix(in srgb, ${glow} 70%, transparent)`,
+}).pipe(
+  Style.when(forced, {
+    background: "Canvas",
+    color: "CanvasText",
+    textShadow: "none",
+    border: "1px solid CanvasText",
+  }),
+);
 const skipWays = [
   { by: -1, icon: "return", name: "Previous program" },
   { by: 1, icon: "step", name: "Next program" },
@@ -343,6 +368,11 @@ export const ProgramSkip = Html.component({
     names: Schema.Array(Schema.String),
     /** The program in play, or -1 when none from memory is. */
     selected: Schema.Number,
+    /**
+     * Shows the number of the program in play over the keys, for a panel too narrow to
+     * name it and with no ten keys to light: two figures, or dashes when none from memory is.
+     */
+    figure: Schema.optionalKey(Schema.Boolean),
   }),
   message: SkipMessage,
   events: ProgramEvent,
@@ -357,6 +387,13 @@ export const ProgramSkip = Html.component({
       .attr("data-program-skip", "")
       .pipe(css(skips))
       .children(
+        // Said by the keys, each of which names where it leads; shown for the eye.
+        h.props.figure === true &&
+          h.span
+            .key("figure")
+            .attrs({ "aria-hidden": "true", "data-program-figure": "" })
+            .pipe(css(skipFigure))
+            .children(programReadout(names, selected, undefined).number),
         skipWays.map(({ by, icon, name }) => {
           const next = programSkipped(names.length, selected, by);
           const leads = skipLeads(names, next, name);

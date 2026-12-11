@@ -170,6 +170,22 @@ it.effect("asks for the program a skip key leads to, round the end of the memory
   }),
 );
 
+it.effect("shows the number of the program in play over its keys, where it is asked to", () =>
+  Effect.gen(function* () {
+    // Not unless asked: on a panel that names the program, the keys are all there is.
+    const plain = yield* HtmlScene.make(ProgramSkip, props);
+    expect(plain.all(Locator.attr("data-program-figure"))).toHaveLength(0);
+    const figure = Locator.attr("data-program-figure");
+    const shown = yield* HtmlScene.make(ProgramSkip, { ...props, figure: true });
+    // For the eye: the keys already say where each leads, so it is not read out as well.
+    shown.expect(figure).toHaveText("02").expect(figure).toHaveAttribute("aria-hidden", "true");
+    expect(shown.all(HtmlLocator.role("button"))).toHaveLength(2);
+    // With a program from elsewhere in play there is no number to show.
+    const elsewhere = yield* HtmlScene.make(ProgramSkip, { ...props, selected: -1, figure: true });
+    elsewhere.expect(figure).toHaveText("--");
+  }),
+);
+
 it.effect("has nothing to skip to in an empty memory, and its keys say so", () =>
   Effect.gen(function* () {
     const s = yield* HtmlScene.make(ProgramSkip, { ...props, names: [], selected: -1 });
