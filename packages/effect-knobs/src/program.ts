@@ -5,6 +5,7 @@ import { css } from "@pleat/ui";
 import { Boolean as Bool, Option, Schema } from "effect";
 
 import { present, spelled } from "./decide.ts";
+import { Icon } from "./icons.ts";
 import { Led } from "./led.ts";
 import { forced, tokens } from "./skin.ts";
 import { StepFocus } from "./steps.ts";
@@ -265,6 +266,108 @@ export const ProgramMemory = Html.component({
           ),
         !compact &&
           h.span.key("caption").attr("aria-hidden", "true").pipe(css(caption)).children("PROGRAM"),
+      );
+  },
+});
+
+// Where a panel has no room for a key to each program a finger can find, two keys step
+// through the memory instead, as a disc player's skip keys step through its tracks: back
+// and on, and round from the last program to the first.
+/**
+ * The program a skip key asks for: the one after the program in play, or the one before,
+ * going round at the ends of the memory. With none from memory in play, on asks for the
+ * first and back for the last. An empty memory has none to ask for.
+ */
+export const programSkipped = (
+  count: number,
+  selected: number,
+  by: 1 | -1,
+): Option.Option<number> =>
+  Bool.match(count > 0, {
+    onFalse: () => Option.none(),
+    onTrue: () => {
+      const from = Bool.match(selected >= 0 && selected < count, {
+        onTrue: () => selected,
+        // One before the first going on, and the first going back.
+        onFalse: () => Math.min(0, -by),
+      });
+      return Option.some((from + by + count) % count);
+    },
+  });
+
+// What a press of a skip key asks its caller for: a program, or nothing of an empty memory.
+const skipAsks = (count: number, selected: number, by: 1 | -1) =>
+  Option.toArray(programSkipped(count, selected, by)).map((index) =>
+    ProgramEvent.Chosen({ index }),
+  );
+
+// Each key says where it leads, as a program key names its program.
+const skipLeads = (names: ReadonlyArray<string>, next: Option.Option<number>, name: string) =>
+  Option.match(next, {
+    onNone: () => name,
+    onSome: (index) => `${name}, ${programNumber(index)} ${names[index]}`,
+  });
+
+const SkipMessage = UiSchema.TaggedEnum({
+  Skipped: { by: Schema.Literals([1, -1]) },
+});
+// A host sets the keys' height, and they share its width between them.
+const skipSize = Var.string("program-skip-size", { fallback: "28px" });
+const skips = Style.make({
+  display: "grid",
+  gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)",
+  gap: "4px",
+  width: "100%",
+  minWidth: "0",
+});
+// The same cap as a program key, as wide as its half of the pair.
+const skipKey = Style.make({
+  display: "grid",
+  placeItems: "center",
+  maxWidth: "none",
+  aspectRatio: "auto",
+  height: skipSize,
+}).pipe(Style.when(When.disabled, { opacity: "0.38", cursor: "default" }));
+const skipGlyph = Style.make({ display: "grid", height: "min(14px, 52%)", aspectRatio: "1" });
+const skipWays = [
+  { by: -1, icon: "return", name: "Previous program" },
+  { by: 1, icon: "step", name: "Next program" },
+] as const;
+
+export const ProgramSkip = Html.component({
+  name: "ProgramSkip",
+  props: Schema.Struct({
+    /** What the memory serves, e.g. "Deck A programs". */
+    label: Schema.String,
+    /** The programs in memory, in order. */
+    names: Schema.Array(Schema.String),
+    /** The program in play, or -1 when none from memory is. */
+    selected: Schema.Number,
+  }),
+  message: SkipMessage,
+  events: ProgramEvent,
+  model: Schema.Null,
+}).make({
+  init: () => null,
+  update: ($, { by }) => $.emit(...skipAsks($.props.names.length, $.props.selected, by)),
+  view: (h) => {
+    const { names, selected } = h.props;
+    return h.div
+      .attrs({ role: "group", "aria-label": h.props.label })
+      .attr("data-program-skip", "")
+      .pipe(css(skips))
+      .children(
+        skipWays.map(({ by, icon, name }) => {
+          const next = programSkipped(names.length, selected, by);
+          const leads = skipLeads(names, next, name);
+          return h.button
+            .key(icon)
+            .attrs({ type: "button", "aria-label": leads, title: leads })
+            .attr("disabled", present(Option.isNone(next)))
+            .on("click", SkipMessage.Skipped({ by }))
+            .pipe(css(key, skipKey))
+            .children(h.span.pipe(css(skipGlyph)).children(Icon(h, icon)));
+        }),
       );
   },
 });

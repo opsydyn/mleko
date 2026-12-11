@@ -1,10 +1,18 @@
 import { HtmlLocator, HtmlScene } from "effect/ui/html/testing";
 import { Locator } from "effect/ui/testing";
 import { expect, it } from "@effect/vitest";
-import { Effect } from "effect";
+import { Effect, Option } from "effect";
+import fc from "fast-check";
 
 import { StepFocus } from "./steps.ts";
-import { ProgramEvent, ProgramMemory, programNumber, programReadout } from "./program.ts";
+import {
+  ProgramEvent,
+  ProgramMemory,
+  programNumber,
+  programReadout,
+  ProgramSkip,
+  programSkipped,
+} from "./program.ts";
 
 const names = ["Afterglow", "First Light", "Echo Zoom", "Vector Grid"];
 const props = { label: "Milk A programs", names, selected: 2 };
@@ -93,5 +101,79 @@ it.effect("lights the chosen key in place of a lamp when compact, and keeps the 
     expect(s.all(Locator.attr("data-lit"))).toHaveLength(0);
     s.expect(key(2)).toHaveAttribute("aria-pressed", "true");
     s.expect(key(2)).toHaveAttribute("data-chosen", "");
+  }),
+);
+
+it("skips to the next program or the one before, round the ends of the memory", () => {
+  expect(programSkipped(4, 1, 1)).toEqual(Option.some(2));
+  expect(programSkipped(4, 1, -1)).toEqual(Option.some(0));
+  // Round from the last to the first, and back.
+  expect(programSkipped(4, 3, 1)).toEqual(Option.some(0));
+  expect(programSkipped(4, 0, -1)).toEqual(Option.some(3));
+  // With none from memory in play: on to the first, back to the last.
+  expect(programSkipped(4, -1, 1)).toEqual(Option.some(0));
+  expect(programSkipped(4, -1, -1)).toEqual(Option.some(3));
+  expect(programSkipped(4, 9, 1)).toEqual(Option.some(0));
+  // An empty memory has none to skip to.
+  expect(programSkipped(0, -1, 1)).toEqual(Option.none());
+  fc.assert(
+    fc.property(fc.integer({ min: 1, max: 40 }), fc.integer({ min: -3, max: 45 }), (count, at) => {
+      const on = Option.getOrThrow(programSkipped(count, at, 1));
+      const back = Option.getOrThrow(programSkipped(count, at, -1));
+      // Always a program in the memory.
+      expect(on >= 0 && on < count && back >= 0 && back < count).toBe(true);
+      // From a program in the memory, back undoes on.
+      const inPlay = ((at % count) + count) % count;
+      const next = Option.getOrThrow(programSkipped(count, inPlay, 1));
+      expect(programSkipped(count, next, -1)).toEqual(Option.some(inPlay));
+      // As many presses as there are programs come round to where they began.
+      const round = Array.from({ length: count }).reduce<number>(
+        (from) => Option.getOrThrow(programSkipped(count, from, 1)),
+        inPlay,
+      );
+      expect(round).toBe(inPlay);
+    }),
+  );
+});
+
+const skip = (name: RegExp) => HtmlLocator.role("button", { name });
+it.effect("draws two skip keys, each saying which program it leads to", () =>
+  Effect.gen(function* () {
+    const s = yield* HtmlScene.make(ProgramSkip, props);
+    s.expect(HtmlLocator.role("group", { name: "Milk A programs" })).toExist();
+    expect(s.all(HtmlLocator.role("button"))).toHaveLength(2);
+    s.expect(skip(/^Previous program, 01 First Light$/)).toHaveAttribute("disabled", false);
+    s.expect(skip(/^Next program, 03 Vector Grid$/)).toHaveAttribute("disabled", false);
+    // Each is drawn with an icon, and is named for assistive technology.
+    expect(s.all(Locator.attr("data-icon")).map((icon) => icon.attrs?.["data-icon"])).toEqual([
+      "return",
+      "step",
+    ]);
+  }),
+);
+
+it.effect("asks for the program a skip key leads to, round the end of the memory", () =>
+  Effect.gen(function* () {
+    const last = yield* HtmlScene.make(ProgramSkip, { ...props, selected: 3 });
+    last
+      .click(skip(/^Next program, 00 Afterglow$/))
+      .emitted(ProgramEvent.Chosen({ index: 0 }))
+      .click(skip(/^Previous program, 02 Echo Zoom$/))
+      .emitted(ProgramEvent.Chosen({ index: 2 }));
+    // With a program from elsewhere in play, on leads to the first and back to the last.
+    const elsewhere = yield* HtmlScene.make(ProgramSkip, { ...props, selected: -1 });
+    elsewhere
+      .click(skip(/^Next program, 00 Afterglow$/))
+      .emitted(ProgramEvent.Chosen({ index: 0 }))
+      .click(skip(/^Previous program, 03 Vector Grid$/))
+      .emitted(ProgramEvent.Chosen({ index: 3 }));
+  }),
+);
+
+it.effect("has nothing to skip to in an empty memory, and its keys say so", () =>
+  Effect.gen(function* () {
+    const s = yield* HtmlScene.make(ProgramSkip, { ...props, names: [], selected: -1 });
+    s.expect(skip(/^Previous program$/)).toHaveAttribute("disabled", "");
+    s.expect(skip(/^Next program$/)).toHaveAttribute("disabled", "");
   }),
 );

@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import fc from "fast-check";
-import { comfortableType, deskDesign, fitDesk, programColumns, worthSwitching } from "./dj-layout";
+import { comfortableType, deskDesign, deckKeys, fitDesk, worthSwitching } from "./dj-layout";
 
 it("lays a landscape space out wide, a squarish one square, a portrait one tall and a short one low", () => {
   // The desk's share of a laptop, a short laptop, a 4:3 tablet and a phone on its side.
@@ -103,15 +103,33 @@ it("counts the whole units of height a space has over what the desk was drawn fo
   );
 });
 
-it("stands the program keys in two rows of five wherever the desk has the height", () => {
-  // Beside the wide desk's readings, and under the low desk's waveform, there always is.
-  expect(programColumns("Wide", 0)).toBe(5);
-  expect(programColumns("Low", 0)).toBe(5);
-  // On the upright desks a second row is taken from the picture, which keeps its height
-  // in a space with none to spare.
-  expect(programColumns("Square", 0)).toBe(10);
-  expect(programColumns("Square", 7)).toBe(10);
-  expect(programColumns("Square", 8)).toBe(5);
-  expect(programColumns("Tall", 4)).toBe(10);
-  expect(programColumns("Tall", 5)).toBe(5);
+it("draws a deck's ten program keys wherever the desk has the room for a finger's worth", () => {
+  // Beside the wide desk's readings, and under the low desk's waveform, from the unit at
+  // which each key is 18px across.
+  expect(deckKeys("Wide", 8, 0)).toBe("Ten");
+  expect(deckKeys("Wide", 6.9, 0)).toBe("Ten");
+  expect(deckKeys("Low", 6.5, 0)).toBe("Ten");
+  // On the upright desks their two rows are taken from the picture, which keeps its
+  // height in a space with none to spare. Where they are drawn they are never small.
+  expect(deckKeys("Square", 5, 8)).toBe("Ten");
+  expect(deckKeys("Tall", 3, 5)).toBe("Ten");
+  fc.assert(
+    fc.property(fc.double({ min: 2, max: 20, noNaN: true }), fc.nat(40), (unit, over) => {
+      expect(deckKeys("Square", unit, 8 + over)).toBe("Ten");
+      expect(deckKeys("Tall", unit, 5 + over)).toBe("Ten");
+    }),
+  );
+});
+
+it("gives a deck two skip keys where its ten would be too small for a finger", () => {
+  // A tablet on its side, and a phone with its browser's bars: no height for two rows.
+  expect(deckKeys("Square", 5.12, 0)).toBe("Skip");
+  expect(deckKeys("Square", 9, 7)).toBe("Skip");
+  expect(deckKeys("Tall", 3.31, 0)).toBe("Skip");
+  expect(deckKeys("Tall", 6, 4)).toBe("Skip");
+  // A phone on its side, and a small laptop window: the rows fit, of keys too small.
+  expect(deckKeys("Low", 4.11, 0)).toBe("Skip");
+  expect(deckKeys("Low", 6.49, 3)).toBe("Skip");
+  expect(deckKeys("Wide", 6.4, 0)).toBe("Skip");
+  expect(deckKeys("Wide", 6.89, 12)).toBe("Skip");
 });

@@ -34,6 +34,8 @@ test("the Player's program keys load a preset, and its own preset is named with 
 });
 
 test("each DJ deck has its own program keys", async ({ page }) => {
+  // A desk large enough for a key to each program.
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   await expect(page.getByRole("status")).toHaveText("Ready");
   await page.getByRole("button", { name: "DJ", exact: true }).click();
@@ -50,7 +52,7 @@ test("each DJ deck has its own program keys", async ({ page }) => {
 
 // A square desk's deck cards are narrow: beside the port, ten keys squeezed it to nothing.
 // Upright, the cards have the height for the keys on a line of their own; on its side they
-// have not, and the port and the keys share the line.
+// have not, and the port shares its line with a pair of skip keys.
 for (const [width, height, keysUnder] of [
   [820, 1180, true],
   [1024, 768, false],
@@ -73,15 +75,15 @@ for (const [width, height, keysUnder] of [
       // Neither runs out of the line.
       expect(keys.x + keys.width).toBeLessThanOrEqual(line.x + line.width + 1);
     }
-    await key(page, "Deck A programs", 3).click();
-    await expect(key(page, "Deck A programs", 3)).toHaveAttribute("aria-pressed", "true");
+    await expect(memory(page, "Deck A programs").getByRole("button")).toHaveCount(
+      keysUnder ? 10 : 2,
+    );
   });
 
 // Ten keys in one row across a deck's card were 10 to 14px across on most screens. They
-// stand in two rows of five wherever the desk has the height: beside the wide desk's
-// readings, under the low desk's waveform, and under the port on an upright desk in a
-// space taller than it was drawn for. A second row there is taken from the picture, so a
-// desk drawn to the full height of its space keeps the ten in one.
+// stand in two rows of five wherever the desk has the room to draw each large enough for
+// a finger: beside the wide desk's readings, and under the port on an upright desk in a
+// space taller than it was drawn for, where the rows are taken from the picture.
 const deckKeys = async (page: Page, width: number, height: number, layout: string) => {
   await page.setViewportSize({ width, height });
   await page.goto("/");
@@ -122,8 +124,6 @@ for (const [width, height, layout, least] of [
   [1280, 720, "Wide", 18],
   [820, 1180, "Square", 24],
   [390, 844, "Tall", 18],
-  [960, 640, "Low", 14],
-  [844, 390, "Low", 13],
 ] as const)
   test(`a ${layout} DJ desk ${width} wide stands its program keys in two rows, each ${least}px across or more`, async ({
     page,
@@ -131,7 +131,7 @@ for (const [width, height, layout, least] of [
     await deckKeys(page, width, height, layout);
     for (const side of ["A", "B"]) {
       const programs = page.locator(`.dj-summary[data-side="${side}"] .dj-programs`);
-      await expect(programs).toHaveAttribute("data-rows", "2");
+      await expect(programs).toHaveAttribute("data-keys", "ten");
       const { card, keys, rest } = await boxes(page, side);
       expect(keys).toHaveLength(10);
       // Five to a row, the second under the first.
@@ -173,30 +173,96 @@ for (const [width, height, layout, least] of [
     await expect(key(page, "Deck A programs", 8)).toHaveAttribute("aria-pressed", "true");
   });
 
+// Where a desk has no room to draw ten keys that large, two skip keys stand in their
+// place, as on a disc player: back and on through the same ten. An upright desk drawn to
+// the full height of its space has them at the end of the port's line, a low desk under
+// its waveform, and a small wide one beside its readings. A phone on its side that had no
+// program keys at all has these.
+const skip = (page: Page, label: string, way: "Previous" | "Next") =>
+  memory(page, label).getByRole("button", { name: new RegExp(`^${way} program`) });
+// The program a skip key says it leads to: its number, and its name.
+const leads = async (page: Page, label: string, way: "Previous" | "Next") => {
+  const said = (await skip(page, label, way).getAttribute("aria-label"))!;
+  const [, number, name] = /, (\d\d) (.+)$/.exec(said)!;
+  return { number: Number(number), name: name! };
+};
+
 for (const [width, height, layout] of [
   [1024, 768, "Square"],
   [390, 664, "Tall"],
+  [360, 640, "Tall"],
+  [960, 640, "Low"],
+  [844, 390, "Low"],
+  [667, 375, "Low"],
+  [1200, 450, "Low"],
+  [1024, 600, "Wide"],
 ] as const)
-  test(`a ${layout} DJ desk drawn to the full height of a space ${width} wide keeps its program keys in one row`, async ({
+  test(`a ${layout} DJ desk ${width} by ${height} has two skip keys a finger can find in place of ten it could not`, async ({
     page,
   }) => {
     await deckKeys(page, width, height, layout);
-    const programs = page.locator('.dj-summary[data-side="A"] .dj-programs');
-    await expect(programs).toHaveAttribute("data-rows", "1");
-    const { card, keys } = await boxes(page, "A");
-    expect(keys).toHaveLength(10);
-    for (const key of keys) {
-      expect(Math.abs(key.top - keys[0]!.top)).toBeLessThan(0.5);
-      expect(key.width).toBeGreaterThanOrEqual(12);
-      expect(key.right).toBeLessThanOrEqual(card.right);
+    for (const side of ["A", "B"]) {
+      const programs = page.locator(`.dj-summary[data-side="${side}"] .dj-programs`);
+      await expect(programs).toHaveAttribute("data-keys", "skip");
+      const { card, keys, rest } = await boxes(page, side);
+      expect(keys).toHaveLength(2);
+      for (const key of keys) {
+        expect(key.width).toBeGreaterThanOrEqual(24);
+        expect(key.bottom - key.top).toBeGreaterThanOrEqual(24);
+        // On its card, and clear of everything else there.
+        expect(key.left).toBeGreaterThanOrEqual(card.left);
+        expect(key.right).toBeLessThanOrEqual(card.right);
+        expect(key.bottom).toBeLessThanOrEqual(card.bottom);
+        for (const other of rest)
+          expect(
+            key.right <= other.left ||
+              key.left >= other.right ||
+              key.bottom <= other.top ||
+              key.top >= other.bottom,
+          ).toBe(true);
+      }
+      // Side by side, back before on, sharing no press.
+      expect(Math.abs(keys[0]!.top - keys[1]!.top)).toBeLessThan(0.5);
+      expect(keys[1]!.left).toBeGreaterThanOrEqual(keys[0]!.right);
     }
-    // In one row, down and up move along it.
-    await key(page, "Deck A programs", 4).focus();
-    await page.keyboard.press("ArrowDown");
-    await expect(key(page, "Deck A programs", 5)).toBeFocused();
-    await page.keyboard.press("ArrowUp");
-    await expect(key(page, "Deck A programs", 4)).toBeFocused();
+
+    // On loads the program its key names, and the port names it too.
+    const port = page.getByLabel("Load preset for deck A");
+    const first = await leads(page, "Deck A programs", "Next");
+    await skip(page, "Deck A programs", "Next").click();
+    await expect(port).toHaveAccessibleDescription(new RegExp(first.name));
+    // The key now leads one further on, and the other deck is where it was.
+    await expect
+      .poll(async () => (await leads(page, "Deck A programs", "Next")).number)
+      .toBe((first.number + 1) % 10);
+    await expect(page.getByLabel("Load preset for deck B")).not.toHaveAccessibleDescription(
+      new RegExp(first.name),
+    );
+    // From the keyboard each key is a stop of its own, and back undoes on.
+    await skip(page, "Deck A programs", "Next").focus();
+    await page.keyboard.press("Enter");
+    await expect
+      .poll(async () => (await leads(page, "Deck A programs", "Next")).number)
+      .toBe((first.number + 2) % 10);
+    await page.keyboard.press("Shift+Tab");
+    await expect(skip(page, "Deck A programs", "Previous")).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(port).toHaveAccessibleDescription(new RegExp(first.name));
   });
+
+// The low desk's keys are no taller than what it leaves under its waveform, however wide
+// the space: drawn to the full width of one, they stood 3px into the waveform's frame.
+test("a low DJ desk drawn to the full width of its space keeps its skip keys under its waveform", async ({
+  page,
+}) => {
+  await deckKeys(page, 1200, 450, "Low");
+  const clear = await page.locator('.dj-summary[data-side="A"]').evaluate((card) => {
+    const wave = card.querySelector(".dj-wave")!.getBoundingClientRect();
+    const keys = card.querySelector(".dj-programs")!.getBoundingClientRect();
+    return keys.top - wave.bottom;
+  });
+  expect(clear).toBeGreaterThanOrEqual(0);
+});
 
 test("each Milk in the Rack has its own program keys, and Tab enters them once", async ({
   page,

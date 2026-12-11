@@ -25,6 +25,7 @@ import {
   SlotStatus,
   StepRow,
   ProgramMemory,
+  ProgramSkip,
   Toggle,
   Waveform,
 } from "@opsydyn/effect-knobs";
@@ -326,7 +327,8 @@ const sizes = {
   Cartridge: Style.make({ width: "210px", height: "30px" }),
   Lcd: Style.make({ display: "grid", justifyItems: "center", gap: "26px" }),
   Steps: Style.make({ width: "min(560px, 100%)" }),
-  Program: Style.make({ width: "min(420px, 100%)" }),
+  Program: Style.make({ display: "grid", gap: "18px", width: "min(420px, 100%)" }),
+  ProgramSkip: Style.make({ width: "84px", justifySelf: "center" }),
   Selector: Style.make({ width: "200px" }),
   Toggles: Style.make({ display: "flex", alignItems: "center", gap: "40px" }),
   ToggleWide: Style.make({ width: "96px" }),
@@ -805,12 +807,24 @@ const programNames = [
   "Spokes",
   "Bubbles",
 ];
+// The memory's ten keys, and under them the pair that steps through the same ten where
+// a panel has no room for a key to each.
 const programStage = (h: H, { story, model }: Scene) =>
   h.div.pipe(css(sizes.Program)).children(
     ProgramMemory(h, {
       props: { label: story.label, names: programNames, selected: model.program, columns: 10 },
       onEmit: ({ index }) => Message.ProgramChosen({ index }),
     }),
+    h.div.pipe(css(sizes.ProgramSkip)).children(
+      ProgramSkip(h, {
+        props: {
+          label: `${story.label}, by skipping`,
+          names: programNames,
+          selected: model.program,
+        },
+        onEmit: ({ index }) => Message.ProgramChosen({ index }),
+      }),
+    ),
   );
 const stepsStage = (h: H, { story, model }: Scene) =>
   h.div.pipe(css(sizes.Steps)).children(

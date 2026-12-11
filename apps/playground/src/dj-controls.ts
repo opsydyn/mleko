@@ -13,6 +13,7 @@ import {
   Sleeve,
   Slot,
   ProgramMemory,
+  ProgramSkip,
   Toggle,
   Waveform,
   Lcd,
@@ -29,7 +30,7 @@ import { KeepChoice, oneOf, RecallChoice } from "./choices";
 import { PresetLoadSchema, presetStatus } from "./preset-load";
 import { programFile, programIndex, programNames } from "./programs";
 import { barBeat, barBeats } from "./dj-beat";
-import { programColumns } from "./dj-layout";
+import { deckKeys } from "./dj-layout";
 import {
   BeatSpansSchema,
   deckGrid,
@@ -345,28 +346,42 @@ function cartridgePort(h: View, side: DjSide, deck: DjDeckProps) {
 // stand in two rows of five, so each is a key a finger can find; the preset's port names
 // what is loaded. On a wide desk they stand beside the tempo readings, on a low one under
 // the waveform, and on the upright ones under the preset's port. Only the one the layout
-// calls for is drawn. A square desk drawn to the full height of its space has no room for
-// a second row: there the ten stand in one, on the port's line.
+// calls for is drawn. A desk with no room to draw ten that large has a pair of skip keys
+// in their place, back and on through the same ten: on an upright desk drawn to the full
+// height of its space, at the end of the port's line.
 function programKeys(
   h: View,
   side: DjSide,
   deck: DjDeckProps,
   place: "beside" | "row",
-  columns: 5 | 10,
+  keys: "Ten" | "Skip",
 ) {
+  const label = "Deck " + side + " programs";
+  if (keys === "Skip")
+    return h.div
+      .class("dj-programs")
+      .attr("data-place", place)
+      .attr("data-keys", "skip")
+      .children(
+        ProgramSkip(h, {
+          key: "skip-" + side,
+          props: { label, names: programNames, selected: programIndex(deck.preset) },
+          onEmit: ({ index }) => Message.Preset({ side, files: programFile(index) }),
+        }),
+      );
   return h.div
     .class("dj-programs")
     .attr("data-place", place)
-    .attr("data-rows", columns === 5 ? "2" : "1")
+    .attr("data-keys", "ten")
     .children(
       ProgramMemory(h, {
         key: "programs-" + side,
         props: {
-          label: "Deck " + side + " programs",
+          label,
           names: programNames,
           selected: programIndex(deck.preset),
           elsewhere: deck.preset,
-          columns,
+          columns: 5,
           compact: true,
           alone: true,
         },
@@ -379,7 +394,7 @@ function summary(
   h: View,
   side: DjSide,
   deck: DjDeckProps,
-  { layout, spare }: Pick<DjDeskProps, "layout" | "spare">,
+  { layout, unit, spare }: Pick<DjDeskProps, "layout" | "unit" | "spare">,
 ) {
   const title = trackTitle(deck.track, deck.tags);
   const status = !deck.track ? "Empty" : deck.playing ? "Playing" : "Paused";
@@ -469,14 +484,14 @@ function summary(
             { caption: "Pitch", value: signed(deck.pitch, 2), unit: "%", digits: 4 },
           ],
         }),
-        layout === "Wide" && programKeys(h, side, deck, "beside", 5),
+        layout === "Wide" && programKeys(h, side, deck, "beside", deckKeys(layout, unit, spare)),
       ),
       h.div
         .class("dj-preset")
         .children(
           h.strong.children(Legend(h, "Preset")),
           cartridgePort(h, side, deck),
-          layout !== "Wide" && programKeys(h, side, deck, "row", programColumns(layout, spare)),
+          layout !== "Wide" && programKeys(h, side, deck, "row", deckKeys(layout, unit, spare)),
         ),
     );
 }

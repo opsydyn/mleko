@@ -312,7 +312,7 @@ export const stories: ReadonlyArray<Story> = [
     slug: "program",
     title: "Program memory",
     summary:
-      "A synth's program memory: ten numbered keys, each with a lamp, under a glowing display that names the program in play. A key asks for its program; which programs there are, and which is in play, are yours. With none from memory in play, the display can name one loaded from elsewhere.",
+      "A synth's program memory: ten numbered keys, each with a lamp, under a glowing display that names the program in play. A key asks for its program; which programs there are, and which is in play, are yours. With none from memory in play, the display can name one loaded from elsewhere. Where a panel has no room for ten keys a finger can find, ProgramSkip steps through the same memory with two: back and on, round from the last program to the first.",
     control: "Program",
     label: "Milk A programs",
     min: 0,
@@ -328,6 +328,16 @@ export const stories: ReadonlyArray<Story> = [
     names: presets.map((preset) => preset.name),
     selected: model.program,
     columns: 5,
+  },
+  onEmit: ({ index }) => Message.LoadProgram({ index }),
+})
+
+// Two keys in place of ten, on a panel that names the program itself.
+ProgramSkip(h, {
+  props: {
+    label: "Milk A programs",
+    names: presets.map((preset) => preset.name),
+    selected: model.program,
   },
   onEmit: ({ index }) => Message.LoadProgram({ index }),
 })`,
