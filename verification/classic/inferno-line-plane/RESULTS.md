@@ -147,7 +147,7 @@ The other rises are smaller than 0.0005. _They're so cute, Dad can I keep one!_ 
 
 - **_ORB - Inferno_ at frame 120.** Its error there, 2.084, is under the limit of 3, but 4.95% of its pixels differ by more than the tolerance and the limit is 3%. The original first differs at frame 79, at 13 pixels, one of them by more than three levels. Its feedback multiplies them to 56,337 pixels by frame 90. Those 13 pixels were not traced.
 - **The nine originals whose error rose.** None was traced. The largest rise is 0.0031.
-- **The quad's second triangle.** About 3 in 100 of its pixels carry a position one float32 step from the smooth line's. At an alpha of 894 that reached 8 bits at one pixel of frame 79.
+- **The quad's second triangle.** About 3 in 100 of its pixels carry a position one float32 step from the smooth line's. At an alpha of 894 that reached 8 bits at one pixel of frame 79. A [later round](../inferno-wide-line/RESULTS.md) found the cause, a wide line drawn as one primitive, and covers each vector with copies of the first triangle.
 - **Shape outlines.** They still use the coverage formula. No original is known to fail on it.
 - **The minimum length.** projectM computes the shortest vector's length on the CPU with `sqrtf`; Widmo computes it in the shader with `length`. The fixture's vectors are all longer, so it was not measured.
 - **Other GPUs.** The quad reproduces this GPU's interpolation because the same hardware draws it. Another GPU's smooth lines were not measured.

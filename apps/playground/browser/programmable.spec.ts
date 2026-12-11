@@ -1552,10 +1552,10 @@ test("lights the native pixels where a spiro line crosses a pixel corner", async
 
 test("covers motion-vector pixels as projectM does at an alpha of 894", async ({ page }) => {
   // ORB - Inferno draws its motion vectors at an alpha of 894 from frame 79, so one level of red
-  // is a coverage step of 4.4e-6. projectM's line is a quad a pixel either side of the line,
-  // across which the GPU interpolates the line's own position. This copy of Inferno copies the
-  // image in its warp, so frame 79 shows the vectors on black. One pixel of the quad's second
-  // triangle, at (150, 377), is three levels darker than projectM's.
+  // is a coverage step of 4.4e-6. projectM's line is one line two pixels wide, across which the
+  // GPU interpolates the line's own position. This copy of Inferno copies the image in its warp,
+  // so frame 79 shows the vectors on black. Drawn as the two halves of a quad, one pixel of the
+  // second half, at (150, 377), was three levels darker than projectM's.
   await page.addInitScript(observeGpu);
   await page.goto("/?probe&clock=manual");
   await expect(page.getByRole("status")).toHaveText("Ready");
@@ -1585,7 +1585,7 @@ test("covers motion-vector pixels as projectM does at an alpha of 894", async ({
     );
     if (levels) differing.push([(i / 4) % image.width, Math.floor(i / 4 / image.width), levels]);
   }
-  expect(differing).toEqual([[150, 377, 3]]);
+  expect(differing).toEqual([]);
 });
 
 test("folds a literal after a blur term into the warp coordinate as projectM does", async ({

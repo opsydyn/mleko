@@ -345,7 +345,7 @@ it("copies the rows and draws motion vectors only while projectM draws them", ()
     data.set([x, y, 0, 0, 1, 1, 1, 1, alpha], at);
     return scene.stages.slice(start, start + 3).map((s) => s.vertexRange!.count(data, 0));
   };
-  expect(counts(12, 9, 1)).toEqual([3, 6, 3]);
+  expect(counts(12, 9, 1)).toEqual([3, 54, 3]);
   // projectM returns before drawing when either truncated count is zero or alpha is below 0.0001.
   expect(counts(0.9, 9, 1)).toEqual([0, 0, 0]);
   expect(counts(12, 0.9, 1)).toEqual([0, 0, 0]);
@@ -423,18 +423,16 @@ it("keeps the fractional motion-vector divert until the whole count passes its c
   expect(rows(9, 0.25)).toHaveLength(7);
 });
 
-it("interpolates each motion vector's own position across projectM's line quad", () => {
-  // The reference GPU draws a smooth line as a quad one pixel either side on its minor axis and
-  // interpolates the line's window position across it, as the triangle on the line's first end
-  // does. Coverage is one less the pixel's distance from that position along x and along y. The
-  // position at each end is the clip coordinate scaled and moved in one rounding.
+it("interpolates each motion vector's own position across projectM's line", () => {
+  // The reference GPU's driver draws a smooth line as one line two pixels wide, and the GPU
+  // interpolates the line's window position across it as it does across the triangle on the
+  // line's first end. Coverage is one less the pixel's distance from that position along x and
+  // along y. The position at each end is the clip coordinate scaled and moved in one rounding.
   const stage = motionStage(0);
-  expect(stage).toMatchObject({ target: "target:flipped-rows", vertices: 6, blend: "over" });
+  expect(stage).toMatchObject({ target: "target:flipped-rows", blend: "over" });
   const code = stage.code;
   for (const part of [
     "@location(0) @interpolate(linear) line:vec2f",
-    "let corners=array<vec2f,6>(vec2f(0,-1),vec2f(1,-1),vec2f(0,1),vec2f(1,-1),vec2f(1,1),vec2f(0,1));",
-    "let at=floor(select(rb,ra,first)*256.+.5)/256.+minor*corner.y;",
     "fma(select(b,a,first),half,half)",
     "let d=abs(v.pos.xy-v.line);",
     "v.color.a*max(0.,1.-d.x-d.y)",
@@ -443,6 +441,30 @@ it("interpolates each motion vector's own position across projectM's line quad",
   // The analytic rule stays with shape outlines.
   expect(code).not.toContain("smoothLineCoverage");
   expect(outlineStage(0, 6, false).code).toContain("smoothLineCoverage(");
+});
+
+it("covers each motion vector with copies of the triangle on its first end", () => {
+  // That triangle moved across the line keeps its interpolation, and no other triangle has it.
+  // So each vector is 18 triangles: the triangle two pixels across, which draws nothing and
+  // keeps the copies inside the line; 16 copies an eighth of a pixel apart; and the other half
+  // of the quad for the pixels by the second end that no copy reaches. The depth test gives
+  // each pixel to the first of a vector's triangles to cover it.
+  const stage = motionStage(0);
+  expect(stage).toMatchObject({ vertices: 54, instances: 64 * 48, depthTest: "greater" });
+  expect(stage.vertexRange!.count(Float32Array.of(1, 1, 0, 0, 0, 0, 0, 0, 1), 0)).toBe(54);
+  expect(stage.vertexRange!.count(Float32Array.of(1, 1, 0, 0, 0, 0, 0, 0, 0), 0)).toBe(0);
+  const code = stage.code;
+  for (const part of [
+    "let triangle=id/3u;let guard=triangle==0u;let rest=triangle==17u;",
+    "let firstEnd=array<vec2f,3>(vec2f(0,-1),vec2f(1,-1),vec2f(0,1));",
+    "let secondEnd=array<vec2f,3>(vec2f(1,-1),vec2f(1,1),vec2f(0,1));",
+    "let across=select(f32(triangle-1u)*0.125,2.,guard);",
+    "let at=floor(select(rb,ra,first)*256.+.5)/256.+minor*(corner.y+select(across,0.,rest));",
+    // One depth for every vertex of a vector, a whole step of a 16-bit depth apart.
+    "let depth=f32(grid+1u)*16./65535.;",
+    "vec4f(color.rgb,select(color.a,0.,guard))",
+  ])
+    expect(code).toContain(part);
 });
 
 it.each([

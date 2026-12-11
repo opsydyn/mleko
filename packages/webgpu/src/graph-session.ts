@@ -189,6 +189,21 @@ export const openGraphEngine = (
     let samples = 0;
     const scratch = new Map<string, ReturnType<typeof target>>();
     const auxGroups = new Map<Stage, Map<GPUTextureView, GPUBindGroup>>();
+    // One depth texture for each size of target a depth-tested stage draws to.
+    const depths = new Map<string, GPUTexture>();
+    function depthView(width: number, height: number) {
+      const key = width + "x" + height;
+      let texture = depths.get(key);
+      if (!texture) {
+        texture = device.createTexture({
+          size: [width, height],
+          format: "depth16unorm",
+          usage: GPUTextureUsage.RENDER_ATTACHMENT,
+        });
+        depths.set(key, texture);
+      }
+      return texture.createView();
+    }
     function target(
       width = canvas.width,
       height = canvas.height,
@@ -216,6 +231,8 @@ export const openGraphEngine = (
       for (const h of history) h.texture.destroy();
       for (const t of scratch.values()) t.texture.destroy();
       scratch.clear();
+      for (const depth of depths.values()) depth.destroy();
+      depths.clear();
       auxGroups.clear();
       history = [];
       output?.destroy();
@@ -252,6 +269,15 @@ export const openGraphEngine = (
         vertex: { module, entryPoint: "vertex" },
         fragment: { module, entryPoint: "fragment", targets: [color] },
         primitive: { topology: stage.topology ?? "triangle-list" },
+        ...(stage.depthTest
+          ? {
+              depthStencil: {
+                format: "depth16unorm",
+                depthWriteEnabled: true,
+                depthCompare: stage.depthTest,
+              },
+            }
+          : {}),
       };
     }
     async function prepare(stages: readonly Stage[]) {
@@ -414,6 +440,19 @@ export const openGraphEngine = (
                 clearValue: [0, 0, 0, 1],
               },
             ],
+            ...(stage.depthTest
+              ? {
+                  depthStencilAttachment: {
+                    view: depthView(
+                      scratch.get(stage.target)?.texture.width ?? canvas.width,
+                      scratch.get(stage.target)?.texture.height ?? canvas.height,
+                    ),
+                    depthClearValue: 0,
+                    depthLoadOp: "clear" as const,
+                    depthStoreOp: "discard" as const,
+                  },
+                }
+              : {}),
           });
           historyWritten ||= stage.target === "history";
           pass.setPipeline(compiled.get(stage)!);

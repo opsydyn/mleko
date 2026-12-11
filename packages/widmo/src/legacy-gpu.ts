@@ -742,12 +742,26 @@ export const motionNames = [
   "mv_b",
   "mv_a",
 ] as const;
-// projectM draws each motion vector as a 1-pixel smooth line. The reference GPU rasterizes that as
-// a quad a pixel either side of the line on its minor axis, with corners on the 1/256-pixel grid.
-// It interpolates the line's own window position across the quad and covers each pixel by one
-// less its distance from that position along x and along y. The quad's interpolation is that of
-// the triangle on its first end. This stage draws that triangle and the other half of the quad
-// on projectM's rows, and lets the GPU interpolate the position.
+// Copies of the first-end triangle across each motion vector, the triangle itself included.
+// They are spread over the line's two pixels.
+const motionCopies = 16;
+const motionVertices = 3 * (motionCopies + 2);
+// projectM draws each motion vector as a 1-pixel smooth line. The reference GPU's driver draws
+// that as one line two pixels wide, with corners on the 1/256-pixel grid. The GPU interpolates
+// the line's own window position across it, and the driver covers each pixel by one less its
+// distance from that position along x and along y.
+//
+// WebGPU has no wide lines. The line's interpolation is that of the triangle on its first end:
+// the first end a pixel either side on the minor axis, and the second end a pixel toward the
+// lower coordinate. That triangle keeps its interpolation when it is moved across the line, and
+// no other triangle measured has it. So this stage draws, on projectM's rows and for each
+// vector in turn:
+//   - the triangle moved two pixels across, which lies just outside the line and draws nothing;
+//   - the triangle itself and 15 copies, each an eighth of a pixel further across;
+//   - the other half of the quad, for the pixels by the second end that no copy reaches.
+// Every vertex of a vector has one depth, and a fragment draws only above the depth already
+// there. So each pixel goes to the first of a vector's triangles to cover it, the first triangle
+// keeps the copies inside the line, and a later vector draws over an earlier one.
 export function motionStage(start: number): Stage {
   return {
     target: flippedRows,
@@ -756,10 +770,14 @@ export function motionStage(start: number): Stage {
     readFrame: "previous",
     alphaBlend: "match-color",
     blend: "over",
-    vertices: 6,
+    vertices: motionVertices,
     instances: 64 * 48,
+    depthTest: "greater",
     // The rows are copied in and out only while the vectors are visible.
-    vertexRange: { stride: 0, count: (data) => (motionVisible(data, start) ? 6 : 0) },
+    vertexRange: {
+      stride: 0,
+      count: (data) => (motionVisible(data, start) ? motionVertices : 0),
+    },
     code:
       bindings +
       viewportProduct +
@@ -783,12 +801,18 @@ export function motionStage(start: number): Stage {
  let ra=vec2f(viewportProduct(a.x,half.x),viewportProduct(a.y,half.y))+half;
  let rb=vec2f(viewportProduct(b.x,half.x),viewportProduct(b.y,half.y))+half;
  let minor=select(vec2f(1,0),vec2f(0,1),snappedXMajor(ra,rb));
- // The triangle on the first end, then the rest of the quad.
- let corners=array<vec2f,6>(vec2f(0,-1),vec2f(1,-1),vec2f(0,1),vec2f(1,-1),vec2f(1,1),vec2f(0,1));
- let corner=corners[id];let first=corner.x<.5;
- let at=floor(select(rb,ra,first)*256.+.5)/256.+minor*corner.y;
+ let triangle=id/3u;let guard=triangle==0u;let rest=triangle==${motionCopies + 1}u;
+ let firstEnd=array<vec2f,3>(vec2f(0,-1),vec2f(1,-1),vec2f(0,1));
+ let secondEnd=array<vec2f,3>(vec2f(1,-1),vec2f(1,1),vec2f(0,1));
+ var corner=firstEnd[id%3u];if(rest){corner=secondEnd[id%3u];}
+ let first=corner.x<.5;
+ // How far across the line this copy of the first triangle lies, in pixels.
+ let across=select(f32(triangle-1u)*${2 / motionCopies},2.,guard);
+ let at=floor(select(rb,ra,first)*256.+.5)/256.+minor*(corner.y+select(across,0.,rest));
+ let depth=f32(grid+1u)*16./65535.;
  // The position the driver interpolates is the clip coordinate scaled and moved in one rounding.
- return Edge(vec4f(at.x/half.x-1.,1.-at.y/half.y,0,1),fma(select(b,a,first),half,half),color);}
+ return Edge(vec4f(at.x/half.x-1.,1.-at.y/half.y,depth,1),fma(select(b,a,first),half,half),
+  vec4f(color.rgb,select(color.a,0.,guard)));}
  @fragment fn fragment(v:Edge)->@location(0) vec4f{
  let d=abs(v.pos.xy-v.line);
  return vec4f(v.color.rgb,v.color.a*max(0.,1.-d.x-d.y));}`,

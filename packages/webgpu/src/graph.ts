@@ -35,6 +35,12 @@ export interface Stage extends Attachment, SampledImageSource {
   readonly alphaBlend?: "match-color" | "replace";
   readonly vertices: number | ((width: number) => number);
   readonly instances?: number;
+  /**
+   * Test fragments against a 16-bit depth cleared to zero: one draws only where its depth is
+   * above every earlier fragment's. A stage that gives each instance one depth, rising with the
+   * instance, draws each pixel once per instance, by the first of its triangles to cover it.
+   */
+  readonly depthTest?: "greater";
   /** Repeated uses of this stage address consecutive vertex ranges in scene order. */
   readonly vertexRange?: {
     readonly stride: number;

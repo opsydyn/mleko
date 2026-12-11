@@ -92,6 +92,10 @@ The seventh, _Airhandler_, fell at a checkpoint that was not its worst.
 - **The first pass's flip.** projectM flips the coordinate's y at the vertices of the first horizontal pass, and Widmo subtracts its offset from an unflipped one. The two were not compared bit for bit. The pass's stored texels were equal at all 46,080,000 values compared.
 - **Other GPUs.** The quad reproduces this GPU's interpolation because the same hardware draws it. Another GPU's was not measured.
 
+## Next difference
+
+_Inferno_'s motion-vector pixel was traced next. The reference GPU's driver draws a smooth line as one line two pixels wide, which the GPU interpolates as it does the triangle on the line's first end; the quad's second triangle is interpolated its own way. Widmo now covers each vector with copies of the first triangle, and frame 79 matches projectM at every pixel. _Inferno_'s frame 120 did not move: another difference starts at frame 80. [The wide line behind a smooth line](../inferno-wide-line/RESULTS.md)
+
 ## Reproduce the comparison
 
 ```sh
