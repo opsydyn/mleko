@@ -452,6 +452,14 @@ The first-end triangle keeps its interpolation when moved across the line by any
 
 The copies cannot reach every pixel by the second end, where the triangle is thinner than the step between them, so the second triangle's position stays there. Sixteen copies leave it at 2,762 of 93,874 pixels in the measured frame. More copies halve that with each doubling; the count is a cost chosen, not a boundary found.
 
+### A blur sample's product, rounded before its minimum · 11 December 2026
+
+A preset can keep a blur level within a range, and projectM's `GetBlurN` decodes a stored texel as `texel*width + minimum`. On the reference GPU the product is rounded to float32 before the minimum is added. Metal fuses the same expression in Widmo's shader into one rounding, which leaves the sample a float32 step away at about one pixel in four.
+
+When a level's range has a width other than one and a minimum other than zero, bind the product to a name and observe its bits before adding the minimum, as the other rounding helpers do. A range from zero has only the product, and a collapsed range only the minimum, so those stay as they were.
+
+**_ORB - Inferno_, which carried the most error of any original, now matches projectM byte for byte at all 120 frames.** Its first blur runs from 0.05 to 1, and its warp moves each pixel by a tenth of a sample. The rule changes the shaders of two originals, and all 552 still match. [Evidence](../../verification/classic/inferno-blur-range/RESULTS.md)
+
 ### Warp rotation and translation precision
 
 Store the evaluated rotation angle in the vertex buffer. Evaluate sine and cosine in the GPU vertex shader, round the translation plus one half, then subtract it from the rotation center. Accumulate the cosine and signed sine contributions in that order before applying inverse aspect and the half-texel bias. The linked native draw and its texture samples determine the rounding boundaries. [Fractopia controls and corpus replay](../../verification/classic/fractopia-warp/RESULTS.md)

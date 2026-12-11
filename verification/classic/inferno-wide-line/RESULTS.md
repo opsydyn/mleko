@@ -34,14 +34,14 @@ The probe draws one triangle at a time over [frame 79's 2,961 vectors](../infern
 
 Write A and B for the line's ends, and A−, A+, B−, B+ for each moved one pixel either way across the line.
 
-| Triangle                                                            | Positions equal | Differing |
-| ------------------------------------------------------------------- | --------------: | --------: |
-| The first triangle: A−, B−, A+                                      |          49,340 |         0 |
-| The same, moved 1 pixel across the line                             |          49,367 |         0 |
-| Moved 1/4, 1/2, 3/4, 1 1/2 or 1 3/4 pixels                          |       all, each |         0 |
-| Moved 1/256, 1 255/256 or 2 pixels, or half a pixel the other way   |       all, each |         0 |
-| The quad's second triangle: B−, B+, A+                              |          42,020 |     2,582 |
-| A−, B+, A+: the second end's other corner                           |          46,356 |     2,909 |
+| Triangle                                                          | Positions equal | Differing |
+| ----------------------------------------------------------------- | --------------: | --------: |
+| The first triangle: A−, B−, A+                                    |          49,340 |         0 |
+| The same, moved 1 pixel across the line                           |          49,367 |         0 |
+| Moved 1/4, 1/2, 3/4, 1 1/2 or 1 3/4 pixels                        |       all, each |         0 |
+| Moved 1/256, 1 255/256 or 2 pixels, or half a pixel the other way |       all, each |         0 |
+| The quad's second triangle: B−, B+, A+                            |          42,020 |     2,582 |
+| A−, B+, A+: the second end's other corner                         |          46,356 |     2,909 |
 
 Other shapes differed too. With the second end's corner anywhere else from 3 pixels below the line to 3 above, 1,441 to 3,520 positions differed. With the first end's two corners moved or spread differently, 1,414 to 5,085 did. With the second end twice as far from the first, 494 of the 5,812 coordinates whose far position float32 can hold exactly had a differing position.
 
@@ -129,6 +129,10 @@ Frame 120's mean RGB error is 0.466 before and after, and 22,307 of its pixels d
 - **_Inferno_ after frame 79.** Six pixels differ at frame 80, by one or two levels, and drawing 64 copies in place of 16 left the same six. So they are not pixels the copies failed to reach. Frame 80 is the first frame whose warp reads an image that is not black, and the first whose blur is not constant. Frame 120 has the same 59,959 differing pixels whatever frame 79 held, so its error comes from a difference made anew each frame, not from one carried forward. _Inferno_ still carries the most error of any original, 0.466; next is _stahlregen + flexi - what's on a moebius beasts mind_, at 0.283.
 - **Shape outlines.** They are smooth lines too, and still use the earlier coverage formula.
 - **Other GPUs.** The copies reproduce this GPU's interpolation because the same hardware draws them. Another GPU's wide line was not measured.
+
+## Next difference
+
+_Inferno_'s frame 80 was traced next. Its first blur is kept between 0.05 and 1, and projectM's `GetBlur1` rounds the texel's product with the range's width before adding the minimum. Widmo's same expression was fused into one rounding, which left the sample a float32 step away at one pixel in four. Widmo now keeps the two apart, and _Inferno_ matches projectM at all 120 frames. [A blur sample's product, rounded before its minimum is added](../inferno-blur-range/RESULTS.md)
 
 ## Reproduce the comparison
 
