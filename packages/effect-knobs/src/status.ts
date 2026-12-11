@@ -123,7 +123,9 @@ const moving = Style.make({}).pipe(
     maskSize: `${fadeHere} 100%, calc(100cqi - ${fadeHere} + 2 * ${lap}) 100%, ${fadeHere} 100%`,
   }),
   // In forced colours the line is the page's own text, whole wherever it shows.
-  Style.when(forced, { maskImage: "none" }),
+  // With colours forced every letter keeps its full contrast: the line travels unfaded.
+  // Said of the same moving line the fade is, so that it is the later word on it.
+  Style.when(When.all(When.motionSafe, forced), { maskImage: "none" }),
 );
 
 /**
