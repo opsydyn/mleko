@@ -7,6 +7,7 @@ import * as choice from "./choice.ts";
 import { present } from "./decide.ts";
 import { round } from "./control.ts";
 import { faces, tokens } from "./skin.ts";
+import { legendSize } from "./surface.ts";
 
 // A slide switch with two or more positions: a cap in a slot, with each position's
 // name printed beside it. A tap throws it to the next position.
@@ -42,9 +43,10 @@ const cap = Style.make({
 const legend = Style.make({
   display: "flex",
   justifyContent: "space-between",
-  // Printed on the panel, like any legend: the engraving face, in capitals.
+  // Printed on the panel, like any legend: the engraving face, in capitals, at a small
+  // legend's size, so on a panel that scales its legends the names scale with them.
   fontFamily: faces.engraved,
-  fontSize: "9px",
+  fontSize: legendSize(9),
   lineHeight: "1",
   letterSpacing: "0.08em",
   textTransform: "uppercase",

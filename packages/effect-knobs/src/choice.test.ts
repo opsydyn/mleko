@@ -1,7 +1,8 @@
 import { HtmlLocator, HtmlScene } from "effect/ui/html/testing";
 import { Locator } from "effect/ui/testing";
 import { expect, it } from "@effect/vitest";
-import { Effect } from "effect";
+import { Style } from "@pleat/core";
+import { Effect, Option } from "effect";
 
 import { ChoiceEvent, init, Message, step, type ChoiceProps } from "./choice.ts";
 import { liftedAt, Selector, selectorAngles } from "./selector.ts";
@@ -125,6 +126,20 @@ it.effect(
           .toHaveAttribute("aria-valuetext", "HI");
       }
     }),
+);
+
+it.effect("prints a toggle's names as a small legend, at the size its panel prints them", () =>
+  Effect.gen(function* () {
+    for (const orientation of ["Horizontal", "Vertical"] as const) {
+      const s = yield* HtmlScene.make(Toggle, { ...variation, orientation });
+      const names = s.all(Locator.attr("aria-hidden"))[0];
+      const style = Style.fromClassName(names?.attrs?.["class"] ?? "").style;
+      // 9px on a plain panel, and on one that scales its legends, nine of its units.
+      expect(Option.getOrUndefined(Style.get(style, "fontSize"))).toBe(
+        "max(var(--surface-legend-floor, 9px), calc(9 * var(--surface-legend-unit, 1px)))",
+      );
+    }
+  }),
 );
 
 it.effect("throws a toggle to its next position on a tap, and follows a drag", () =>

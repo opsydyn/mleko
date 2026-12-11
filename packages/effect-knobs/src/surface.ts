@@ -202,7 +202,7 @@ const depths: Readonly<Record<Depth, Style.Style>> = {
 // drawn as a scale model of itself, to fit a small window, may lower the floor.
 const legendUnit = Var.string("surface-legend-unit", { fallback: "1px" });
 const legendFloor = Var.string("surface-legend-floor", { fallback: "9px" });
-const legendSize = (units: number) => `max(${legendFloor}, calc(${units} * ${legendUnit}))`;
+export const legendSize = (units: number) => `max(${legendFloor}, calc(${units} * ${legendUnit}))`;
 const legend = Style.make({
   fontFamily: faces.engraved,
   fontSize: legendSize(10),
