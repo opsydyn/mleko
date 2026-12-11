@@ -585,6 +585,8 @@ interface Scene {
   readonly story: Story;
   readonly model: Model;
   readonly valueText: string;
+  /** On the control's own page, beside its props; not on the overview's grid. */
+  readonly panel: boolean;
 }
 const rangeOf = ({ story, model, valueText }: Scene) => ({
   label: story.label,
@@ -1024,9 +1026,12 @@ const armOf = (settings: ArmSettings, turns: number) =>
 // The classic wheel is its hand's alone. The others are told where the track is.
 const followed = (follows: boolean, turns: number) =>
   Bool.match(follows, { onTrue: () => ({ turns }), onFalse: () => ({}) });
-const jogStage = (h: H, { story, model, valueText }: Scene) =>
+// The overview's grid has room for one wheel; the control's own page shows all four.
+const looksOn = (panel: boolean) =>
+  Bool.match(panel, { onTrue: () => jogLooks, onFalse: () => jogLooks.slice(0, 1) });
+const jogStage = (h: H, { story, model, valueText, panel }: Scene) =>
   h.div.pipe(css(sizes.Jog)).children(
-    jogLooks.map((look) =>
+    looksOn(panel).map((look) =>
       h.figure
         .key(look.name)
         .pipe(css(sizes.JogLook))
@@ -1260,7 +1265,7 @@ const Stage = Html.component({
   view: (h, model) => {
     const story = storyOf(h.props.slug);
     const valueText = valueTextOf(story, model);
-    const control = controlOf(h, { story, model, valueText });
+    const control = controlOf(h, { story, model, valueText, panel: h.props.panel });
     const pick = <A extends string>(
       title: string,
       options: ReadonlyArray<A>,
