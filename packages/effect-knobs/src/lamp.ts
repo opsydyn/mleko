@@ -60,6 +60,16 @@ const mixed = (rest: number, ground: string) =>
   `color-mix(in srgb, ${lampInk} calc(${rest}% + ${level} * ${100 - rest}%), ${ground})`;
 const glowing = `color-mix(in srgb, ${lampInk} calc(${level} * 100%), transparent)`;
 
+// A lamp is not lit or dark in an instant. It comes up quickly and goes out more slowly,
+// its glow last: a lamp flashed on a beat is seen as a pulse, not a flicker. Only an
+// indicator's round lens does it. A meter's segments follow the meter, which falls back at
+// its own rate, and a jewel is lit or not.
+/** How long a round lamp takes to come up, and to go out, in milliseconds. */
+export const lampWarmMs = 40;
+export const lampCoolMs = 180;
+const fading = (ms: number, easing: string) =>
+  `background-color ${ms}ms ${easing}, box-shadow ${ms}ms ${easing}`;
+
 const kinds: Readonly<Record<LampKind, Style.Style>> = {
   // A domed lens: lit, white-hot at the middle and darker at the rim, with a halo.
   Round: lens.pipe(
@@ -80,6 +90,9 @@ const kinds: Readonly<Record<LampKind, Style.Style>> = {
         ].join(", "),
       }),
     ),
+    // The time a change takes is the time of the state it is going to.
+    Style.when(When.motionSafe, { transition: fading(lampCoolMs, "ease-out") }),
+    Style.when(When.all(When.motionSafe, lit), { transition: fading(lampWarmMs, "linear") }),
   ),
   // A flat square lens, as a meter's ladder is made of.
   Segment: lens.pipe(

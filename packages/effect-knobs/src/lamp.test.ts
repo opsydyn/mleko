@@ -6,7 +6,7 @@ import { Style, When } from "@pleat/core";
 import { Effect, Option, Schema } from "effect";
 import fc from "fast-check";
 
-import { Lamp, lampColours, lampKinds } from "./lamp.ts";
+import { Lamp, lampColours, lampCoolMs, lampKinds, lampWarmMs } from "./lamp.ts";
 import { Led } from "./led.ts";
 import { Meter } from "./meter.ts";
 import { Pilot } from "./mods.ts";
@@ -96,6 +96,30 @@ it.effect("is a ring in the text colour when colours are forced, filled in it wh
       // A lit lamp's glow is a rule of its own, so it must be taken off with colours forced.
       expect(get(style, "boxShadow", When.all(forced, When.data("lit"))) ?? "none").toBe("none");
     }
+  }),
+);
+
+it.effect("comes up quickly and goes out slowly, where motion is welcome", () =>
+  Effect.gen(function* () {
+    const s = yield* HtmlScene.make(Board, { level: 1 });
+    const round = styleOf(s.all(Locator.attr("data-lamp", "Round"))[0]);
+    const lit = When.all(When.motionSafe, When.data("lit"));
+    // Going dark, the lens and its glow fade over the longer time; lighting, the shorter.
+    expect(get(round, "transition", When.motionSafe)).toBe(
+      `background-color ${lampCoolMs}ms ease-out, box-shadow ${lampCoolMs}ms ease-out`,
+    );
+    expect(get(round, "transition", lit)).toBe(
+      `background-color ${lampWarmMs}ms linear, box-shadow ${lampWarmMs}ms linear`,
+    );
+    expect(lampWarmMs).toBeLessThan(lampCoolMs);
+    // Short enough that a lamp flashed on each beat of a fast track is dark between them.
+    expect(lampCoolMs).toBeLessThan(60_000 / 180 / 1.5);
+    // With motion reduced it changes at once: nothing is declared outside that condition.
+    expect(get(round, "transition")).toBeUndefined();
+    // A meter's segments follow the meter's own fall, and take no time of their own.
+    const segment = styleOf(s.all(Locator.attr("data-lamp", "Segment"))[0]);
+    expect(get(segment, "transition")).toBeUndefined();
+    expect(get(segment, "transition", When.motionSafe)).toBeUndefined();
   }),
 );
 
