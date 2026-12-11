@@ -77,7 +77,8 @@ function steadyToneAndTap() {
   });
 }
 
-// The page's own message line; the Rack has status lines of its own.
+// The page's own message line. It is put away while the Rack is shown, where the rack's
+// status line says what it says; it is still written, and read here.
 const said = (page: Page) => page.locator("#status");
 const tap = (page: Page) =>
   page.evaluate(() => Reflect.get(window, "tap")() as { longestMs: number; heard: number });
@@ -862,12 +863,14 @@ for (const [width, height] of [
     const main = await box('[data-screen="Main"]');
     const monitor = await box('[data-screen="Monitor 2"]');
     const key = await box("[data-lists-key]");
-    const footer = await box("main > footer");
+    // The page's own message line is put away here: the rack's status line says it all,
+    // and the view has the window to its foot.
+    await expect(page.locator("main > footer")).toBeHidden();
     for (const part of [rack, main, monitor, key]) {
       expect(part.x).toBeGreaterThanOrEqual(0);
       expect(part.y).toBeGreaterThanOrEqual(0);
       expect(part.x + part.width).toBeLessThanOrEqual(width);
-      expect(part.y + part.height).toBeLessThanOrEqual(footer.y);
+      expect(part.y + part.height).toBeLessThanOrEqual(height);
     }
     // The rack down the left, the screens beside it, the monitors under Main.
     expect(main.x).toBeGreaterThan(rack.x + rack.width);

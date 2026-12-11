@@ -163,7 +163,7 @@ header h1,
 main[data-view="Rack"] {
   height: auto;
   min-height: 100dvh;
-  grid-template-rows: auto auto auto;
+  grid-template-rows: auto auto;
 }
 main[data-view="Rack"] > #rack-view {
   display: block;
@@ -185,7 +185,7 @@ main[data-view="Rack"] > #rack-view {
     min-height: 0;
     overflow: hidden;
     position: relative;
-    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr);
     --page-pad: clamp(8px, 1.2vw, 20px);
     gap: clamp(6px, 1vh, 12px);
   }
@@ -197,6 +197,12 @@ main[data-view="Rack"] > #rack-view {
 main[data-view="Rack"] > canvas,
 main[data-view="Rack"] #controls,
 main[data-view="Rack"] #deck-a-controls-label {
+  display: none;
+}
+/* The Rack has a status line of its own, which says what the page's says: the page's is
+   put away there, and its foot with it unless it has a key to show. */
+main[data-view="Rack"] > footer > [data-status-line],
+main[data-view="Rack"] > footer:not(:has(.player-open)) {
   display: none;
 }
 /* The DJ desk is one pane of glass: the page is the height of the screen and never scrolls. */

@@ -110,6 +110,10 @@ const Model = Schema.Struct({
   /** The port the held cable's fixed end is in. */
   holding: Schema.NullOr(Schema.String),
   said: Schema.String,
+  /** How many times the rack has spoken, a word or none: saying the same again is news. */
+  spoke: Schema.Number,
+  /** The page's turn as the rack last spoke: what the page says after that is newer. */
+  heard: Schema.Number,
   mix: Schema.Number,
   blend: Schema.Literals(blends),
   /** How far the Mix's fade input may move the fade from the fader, from 0 to 1. */
@@ -194,7 +198,11 @@ export const RackEvent = UiSchema.TaggedEnum({
   Lists: { open: Schema.Boolean },
   /** Into Disco, out of it, or its controls shown or hidden: the session decides. */
   Disco: { move: Schema.Literals(discoMoves) },
-  Transport: { action: Schema.Literals(transportActions) },
+  Transport: {
+    action: Schema.Literals(transportActions),
+    /** The rack has said what came of the press itself: the Player's answer is not news. */
+    answered: Schema.optionalKey(Schema.Boolean),
+  },
   Seek: { position: Schema.Number },
   Track: { files: Files },
   Preset: { milk: Schema.Literals(milks), files: Files },
@@ -222,9 +230,15 @@ const LineShownSchema = Schema.Struct({
 });
 export type LineShown = typeof LineShownSchema.Type;
 
+/** What the page last said, and its turn: a count that goes up each time the page speaks. */
+const Told = Schema.Struct({ text: Schema.String, turn: Schema.Number });
+type Told = typeof Told.Type;
+
 const Props = Schema.Struct({
   /** The rack to open on, read once as the view mounts; a fresh rack if not given. */
   opening: Schema.optionalKey(Opening),
+  /** What the page has said while the Rack is shown: the rack's status line says it too. */
+  told: Schema.optionalKey(Told),
   /** The track, as the Player shows it. */
   title: Schema.String,
   sleeve: SleeveStatus,
@@ -282,6 +296,8 @@ export const firstRack: RackModel = {
   ...freshRack,
   holding: null,
   said: "",
+  spoke: 0,
+  heard: 0,
   fileOver: null,
   layout: 0,
   lists: false,
@@ -330,6 +346,7 @@ const patchedBy = (model: RackModel, move: PatchMove): RackModel => {
     ],
     holding: PatchHold.$match(outcome.hold, { Idle: () => null, Holding: ({ end }) => end }),
     said: outcome.say,
+    spoke: model.spoke + 1,
   };
 };
 
@@ -350,8 +367,30 @@ interface Update {
   readonly events: ReadonlyArray<RackEvent>;
 }
 
-/** What a message does to the view's own model, and what it asks of the session. */
-export const rackUpdate = (model: RackModel, message: Message): Update => {
+// What the status line says while neither the rack nor the page has anything to say: a
+// display with nothing on it, beside the word that names it, reads as one that is broken.
+const idle = "Ready";
+
+/**
+ * What a message does to the view's own model, and what it asks of the session. `told`
+ * is what the page last said: when the rack speaks, that is as much as it has heard, so
+ * the rack's words stand on its line until the page speaks again.
+ */
+export const rackUpdate = (model: RackModel, message: Message, told?: Told): Update => {
+  const next = stepped(model, message);
+  return next.model.spoke === model.spoke
+    ? next
+    : { ...next, model: { ...next.model, heard: told?.turn ?? 0 } };
+};
+
+/**
+ * What the rack's one status line says: the page's words if the page spoke last, the
+ * rack's own if it did, and that it is ready when neither has anything to say.
+ */
+export const rackLine = (model: RackModel, told: Told | undefined): string =>
+  told !== undefined && told.turn > model.heard ? told.text : model.said || idle;
+
+const stepped = (model: RackModel, message: Message): Update => {
   const only = (next: RackModel): Update => ({ model: next, events: [] });
   // The session hears the patch only when its cables change.
   const patched = (next: RackModel): Update => ({
@@ -383,6 +422,7 @@ export const rackUpdate = (model: RackModel, message: Message): Update => {
         lists: model.lists,
         layout: model.layout + 1,
         said: "Reset the rack: every module in its first place, nothing patched.",
+        spoke: model.spoke + 1,
       },
       events: [RackEvent.Reset()],
     }),
@@ -391,6 +431,7 @@ export const rackUpdate = (model: RackModel, message: Message): Update => {
         ...model,
         cables: model.cables.filter((cable) => cable.from !== from || cable.to !== to),
         said: `Unpatched ${labelOf(from)} from ${labelOf(to)}.`,
+        spoke: model.spoke + 1,
       }),
     Mixed: ({ value }) => ({
       model: { ...model, mix: value },
@@ -419,8 +460,8 @@ export const rackUpdate = (model: RackModel, message: Message): Update => {
     Sized: ({ width }) => only({ ...model, width }),
     Transport: ({ action }) => ({ model, events: [RackEvent.Transport({ action })] }),
     NothingToPlay: () => ({
-      model: { ...model, said: nothingToPlay },
-      events: [RackEvent.Transport({ action: "Resume" })],
+      model: { ...model, said: nothingToPlay, spoke: model.spoke + 1 },
+      events: [RackEvent.Transport({ action: "Resume", answered: true })],
     }),
     Seek: ({ position }) => ({ model, events: [RackEvent.Seek({ position })] }),
     // A file chosen at a module's slot is taken or refused as one dropped there is.
@@ -438,12 +479,23 @@ const arranged = (
   said: (rows: RackModel["rows"]) => string,
 ): Update =>
   Arrangement.$match(made, {
-    Refused: ({ reason }): Update => ({ model: { ...model, said: reason }, events: [] }),
+    Refused: ({ reason }): Update => ({
+      model: { ...model, said: reason, spoke: model.spoke + 1 },
+      events: [],
+    }),
     Moved: ({ rows }): Update => {
       const there = portsIn(rows);
       const cables = model.cables.filter((cable) => there(cable.from) && there(cable.to));
       const holding = Option.getOrNull(Option.filter(Option.fromNullOr(model.holding), there));
-      const next = { ...model, rows, cables, holding, layout: model.layout + 1, said: said(rows) };
+      const next = {
+        ...model,
+        rows,
+        cables,
+        holding,
+        layout: model.layout + 1,
+        said: said(rows),
+        spoke: model.spoke + 1,
+      };
       const patch = Arr.filter(
         [RackEvent.Patch({ cables })],
         () => !sameCables(cables, model.cables),
@@ -463,7 +515,7 @@ const stays = (id: string) => rackShelf.some((spec) => spec.id === id && spec.fi
 const removed = (model: RackModel, id: string): Update =>
   Bool.match(stays(id), {
     onTrue: (): Update => ({
-      model: { ...model, said: `${nameOf(id)} stays in the rack.` },
+      model: { ...model, said: `${nameOf(id)} stays in the rack.`, spoke: model.spoke + 1 },
       events: [],
     }),
     onFalse: () => removedFree(model, id),
@@ -552,6 +604,7 @@ const dropped = (model: RackModel, module: string, files: ReadonlyArray<File>): 
           said: `${spec?.label ?? "That module"} takes ${takes(module).what}. ${
             files.map((each) => each.name).join(", ") || "That"
           } is not one.`,
+          spoke: model.spoke + 1,
         },
         events: [],
       }),
@@ -968,11 +1021,8 @@ const screenOf = (h: View, screen: Screen, shown: boolean, model: RackModel, dis
         .children(Plate(h, { text: screen })),
     );
 
-// What the status line says while the rack has done nothing to speak of: a display with
-// nothing on it, beside the word that names it, reads as one that is broken.
-const idle = "Ready";
-// What the rack just did, and the key to its lists' drawer.
-const barOf = (h: View, model: RackModel, disco: DiscoState) =>
+// What the rack or the page just did, and the key to its lists' drawer.
+const barOf = (h: View, model: RackModel, disco: DiscoState, told: Told | undefined) =>
   h.div
     .key("bar")
     .pipe(css(bar, ...putAway(disco)))
@@ -983,7 +1033,7 @@ const barOf = (h: View, model: RackModel, disco: DiscoState) =>
         .key("status")
         .pipe(css(barStatus))
         .attr("data-rack-status", "")
-        .children(StatusLine(h, { text: model.said || idle })),
+        .children(StatusLine(h, { text: rackLine(model, told) })),
       h.span
         .key("lists-key")
         .pipe(css(listsKey))
@@ -1666,7 +1716,7 @@ export const RackView = Html.component({
 }).make({
   init: ({ props }) => openingOn(props.opening),
   update: ($, message) => {
-    const next = rackUpdate($.model, message);
+    const next = rackUpdate($.model, message, $.props.told);
     return $.set(next.model).emit(...next.events);
   },
   view: (h, model) => {
@@ -1706,7 +1756,7 @@ export const RackView = Html.component({
                         .filter((screen) => screen !== "Main")
                         .map((screen) => screenOf(h, screen, shown(screen), model, disco)),
                     ),
-                  barOf(h, model, disco),
+                  barOf(h, model, disco, h.props.told),
                 ),
             ],
           }).key("monitor-bay"),

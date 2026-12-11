@@ -94,6 +94,11 @@ export const mountRack = (api: {
    */
   readonly line: Effect.Effect<LineIn, string, Scope.Scope>;
   status(text: string): void;
+  /**
+   * The page's own message line, which `status` and the Player both write. It is put
+   * away while the Rack is shown, and the rack's status line says what it says.
+   */
+  readonly statusLine: HTMLElement;
 }) =>
   Effect.gen(function* () {
     const scope = yield* Effect.scope;
@@ -138,8 +143,27 @@ export const mountRack = (api: {
         beatLevel: beatShown.level,
         line: lineShown,
         disco,
+        ...(told === undefined ? {} : { told }),
       });
     };
+    // ONE LINE. What the page says while the Rack is shown goes to the rack's own status
+    // line, whoever wrote it there: this session, the Player or the desk. Each time it
+    // speaks is a turn, so the view can tell the page's words from older ones of its own.
+    let told: RackProps["told"],
+      turn = 0,
+      answeredUntil = 0;
+    const listening = new MutationObserver(() => {
+      // The Player's answer to a press the rack has answered itself is not news.
+      if (performance.now() < answeredUntil) {
+        answeredUntil = 0;
+        return;
+      }
+      if (!shown) return;
+      told = { text: api.statusLine.textContent ?? "", turn: ++turn };
+      refresh();
+    });
+    listening.observe(api.statusLine, { childList: true, characterData: true, subtree: true });
+    yield* Effect.addFinalizer(() => Effect.sync(() => listening.disconnect()));
     // DISCO. Main on the whole screen: fullscreen where the page may, the window where it
     // may not. The monitors stop drawing. H shows or hides the controls; Escape, or leaving
     // fullscreen, comes back to the rack, with focus on the Disco key.
@@ -443,7 +467,10 @@ export const mountRack = (api: {
                 program?.setPatch(rack.cables, normalsIn(rows));
               },
               Reset: () => launch(reset()),
-              Transport: ({ action }) => api.transport(action),
+              Transport: ({ action, answered }) => {
+                if (answered) answeredUntil = performance.now() + 500;
+                api.transport(action);
+              },
               Seek: ({ position }) => api.seek(position),
               Track: ({ files }) => {
                 const file = files[0];
@@ -545,6 +572,15 @@ export const mountRack = (api: {
         leaveDisco();
         shown = false;
         program?.pause();
+        refresh();
+      },
+      /**
+       * The page has said the Rack is up. That, and whatever it said on an earlier visit,
+       * is not for the rack's status line, which starts from its own words.
+       */
+      settled() {
+        listening.takeRecords();
+        told = undefined;
         refresh();
       },
       stats: () => program?.stats(),

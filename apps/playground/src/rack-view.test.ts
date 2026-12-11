@@ -9,6 +9,7 @@ import {
   milkKeys,
   mixLength,
   nothingToPlay,
+  rackLine,
   RackMessage,
   RackView,
   rackUpdate,
@@ -94,6 +95,8 @@ it("resets to a fresh rack, and asks the session to put back its half", () => {
     ...firstRack,
     layout: changed.model.layout + 1,
     said: "Reset the rack: every module in its first place, nothing patched.",
+    // It has spoken once more than it had, whatever else went back to the start.
+    spoke: changed.model.spoke + 1,
   });
   expect(reset.events).toEqual([{ _tag: "Reset" }]);
 });
@@ -147,7 +150,8 @@ it("passes the transport and a seek straight to the session", () => {
 it("says why nothing is heard when Play is pressed with no track, and still resumes the pictures", () => {
   const quiet = send(firstRack, RackMessage.NothingToPlay());
   expect(quiet.model.said).toBe(nothingToPlay);
-  expect(quiet.events).toEqual([{ _tag: "Transport", action: "Resume" }]);
+  // The rack has said why itself: the Player's own answer to the press is not wanted too.
+  expect(quiet.events).toEqual([{ _tag: "Transport", action: "Resume", answered: true }]);
 });
 
 it("takes a file chosen at a module's slot, or refuses it, as it would a dropped one", () => {
@@ -413,6 +417,61 @@ it.effect("draws a Milk's ten program keys before the rack is measured", () =>
     s.expectMount(Measure());
     expect(s.all(Locator.attr("data-keys", "Ten"))).toHaveLength(3);
     expect(s.all(Locator.attr("data-program-skip"))).toHaveLength(0);
+  }),
+);
+
+const page = (text: string, turn: number) => ({ text, turn });
+
+it("says on its one line whichever spoke last, the page or the rack", () => {
+  expect(rackLine(firstRack, undefined)).toBe("Ready");
+  const loaded = page("Milk A loaded green.milk", 1);
+  expect(rackLine(firstRack, loaded)).toBe("Milk A loaded green.milk");
+  // The rack speaks after the page has: its own words.
+  const refused = rackUpdate(firstRack, RackMessage.ModuleRemoved({ id: "track" }), loaded);
+  expect(rackLine(refused.model, loaded)).toBe("Track stays in the rack.");
+  // The page speaks again, and then the rack says the very same thing: news each time.
+  const demo = page("Demo playing", 2);
+  expect(rackLine(refused.model, demo)).toBe("Demo playing");
+  const again = rackUpdate(refused.model, RackMessage.ModuleRemoved({ id: "track" }), demo);
+  expect(rackLine(again.model, demo)).toBe("Track stays in the rack.");
+  // The page saying the same words again is news too.
+  expect(rackLine(again.model, page("Demo playing", 3))).toBe("Demo playing");
+});
+
+it("leaves the page's words on the line through what the rack does without a word", () => {
+  const demo = page("Demo playing", 4);
+  const mixed = rackUpdate(firstRack, RackMessage.Mixed({ value: 0.3 }), demo);
+  expect(rackLine(mixed.model, demo)).toBe("Demo playing");
+  const sized = rackUpdate(mixed.model, RackMessage.Sized({ width: 900 }), demo);
+  expect(rackLine(sized.model, demo)).toBe("Demo playing");
+  // A patch move speaks at each step: the line is the rack's until the page speaks again.
+  const held = rackUpdate(sized.model, press("milk-c-out"), demo);
+  expect(rackLine(held.model, demo)).toMatch(/^Holding a cable from /);
+  const dropped = rackUpdate(held.model, RackMessage.Dropped(), demo);
+  expect(rackLine(dropped.model, demo)).toBe("Put the cable down.");
+});
+
+it("says a fresh rack's reset over whatever the page had said", () => {
+  const demo = page("Demo playing", 7);
+  const reset = rackUpdate(firstRack, RackMessage.ResetRack(), demo);
+  expect(rackLine(reset.model, demo)).toBe(
+    "Reset the rack: every module in its first place, nothing patched.",
+  );
+});
+
+it.effect("shows what the page said on the rack's own status line", () =>
+  Effect.gen(function* () {
+    const line = Locator.inside(Locator.attr("data-rack-status"), HtmlLocator.role("status"));
+    const s = yield* HtmlScene.make(RackView, {
+      ...emptyRackProps,
+      told: page("Milk C loaded green.milk", 1),
+    });
+    s.expectMount(Measure())
+      .expect(line)
+      .toHaveText("Milk C loaded green.milk")
+      .props({ ...emptyRackProps, told: page("Paused night signal", 2) })
+      .expect(line)
+      .toHaveText("Paused night signal");
   }),
 );
 

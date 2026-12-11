@@ -64,7 +64,7 @@ export const mountDj = (api: {
   status(text: string): void;
   active(view: PlayerView): void;
   /** The Rack view: opened and run when shown, paused when another view is. */
-  rack: { readonly enter: Effect.Effect<void, unknown>; leave(): void };
+  rack: { readonly enter: Effect.Effect<void, unknown>; leave(): void; settled(): void };
   channelA(level: number, filter: number): void;
   zoom(): number;
   level(): number;
@@ -602,6 +602,7 @@ export const mountDj = (api: {
                     if (requested !== "Rack") return api.rack.leave();
                     switchView("Rack");
                     api.status("Rack ready");
+                    api.rack.settled();
                   }),
                 ),
               ),

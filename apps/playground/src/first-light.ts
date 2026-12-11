@@ -1487,6 +1487,7 @@ export const showFirstLight = (
       status: (text) => {
         status.textContent = text;
       },
+      statusLine: status,
     });
     dj = yield* mountDj({
       rack,
