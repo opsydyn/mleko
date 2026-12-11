@@ -283,8 +283,12 @@
   }
 }
 /* A phone's line has no room for the port's legend either, and its keys are no wider
-   than they are tall, so that the port can name what it holds. */
-.dj-desk[data-layout="Tall"] .dj-preset:has(> .dj-programs[data-keys="skip"]) > strong {
+   than they are tall, so that the port can name what it holds. Nor has a square desk's,
+   however it is turned, once the pair of keys is on that line: with the legend there the
+   port was left room for two letters of its preset's name. */
+.dj-desk:is([data-layout="Tall"], [data-layout="Square"])
+  .dj-preset:has(> .dj-programs[data-keys="skip"])
+  > strong {
   display: none;
 }
 .dj-desk[data-layout="Tall"] .dj-programs[data-place="row"][data-keys="skip"] {
@@ -834,8 +838,12 @@ main .dj-desk .dj-mixer .dj-knob[data-side][data-knob-material="Matte"] {
   gap: calc(2 * var(--u));
   margin: 0 0 0.4em;
 }
+/* The fifth is the filter's, whose switch has its three names beside it: that column is
+   never narrower than the switch, so on the narrowest phone it gives up none of itself to
+   the fader standing next to it. The four knobs' columns share what is left. */
 :is([data-layout="Tall"], [data-layout="Square"]) .dj-dials {
   grid-auto-flow: column;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(max-content, 1fr);
   grid-auto-columns: minmax(0, 1fr);
 }
 :is([data-layout="Tall"], [data-layout="Square"]) .dj-dial-row {

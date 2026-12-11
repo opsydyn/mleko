@@ -12,6 +12,12 @@ export interface Jack {
   readonly port: string;
   /** Printed under it on the panel. */
   readonly legend: string;
+  /**
+   * How the mark of its default is set over it. Two sockets side by side that each take a
+   * default have their marks stacked, the source's code over its arrow: in a line, one
+   * mark runs into the next.
+   */
+  readonly mark?: "Stacked" | undefined;
 }
 interface ModuleSpec {
   readonly id: string;
@@ -54,8 +60,8 @@ export const specs: ReadonlyArray<ModuleSpec> = [
     colourway: "Silver",
     code: "MIX",
     jacks: [
-      { port: "mix-a-in", legend: "A" },
-      { port: "mix-b-in", legend: "B" },
+      { port: "mix-a-in", legend: "A", mark: "Stacked" },
+      { port: "mix-b-in", legend: "B", mark: "Stacked" },
       { port: "mix-fade-in", legend: "Fade" },
       { port: "mix-out", legend: "Out" },
     ],

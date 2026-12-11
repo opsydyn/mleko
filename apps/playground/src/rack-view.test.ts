@@ -1,6 +1,6 @@
 import { expect, it } from "@effect/vitest";
 import { Effect } from "effect";
-import { HtmlScene } from "effect/ui/html/testing";
+import { HtmlLocator, HtmlScene } from "effect/ui/html/testing";
 import { Locator } from "effect/ui/testing";
 import {
   discoAfter,
@@ -413,5 +413,42 @@ it.effect("draws a Milk's ten program keys before the rack is measured", () =>
     s.expectMount(Measure());
     expect(s.all(Locator.attr("data-keys", "Ten"))).toHaveLength(3);
     expect(s.all(Locator.attr("data-program-skip"))).toHaveLength(0);
+  }),
+);
+
+it.effect("says it is ready on its status line until it has something else to say", () =>
+  Effect.gen(function* () {
+    // A display with nothing on it beside the word STATUS reads as one that is broken.
+    const line = Locator.inside(Locator.attr("data-rack-status"), HtmlLocator.role("status"));
+    const s = yield* HtmlScene.make(RackView, emptyRackProps);
+    s.expectMount(Measure()).expect(line).toHaveText("Ready");
+    // A rack that opens with something to say says that.
+    const restored = yield* HtmlScene.make(RackView, {
+      ...emptyRackProps,
+      opening: {
+        said: "Restored the rack as it was left.",
+        rows: firstRack.rows,
+        cables: firstRack.cables,
+        mix: firstRack.mix,
+        blend: firstRack.blend,
+        depth: firstRack.depth,
+        rate: firstRack.rate,
+        shape: firstRack.shape,
+        tv: firstRack.tv,
+      },
+    });
+    restored.expectMount(Measure()).expect(line).toHaveText("Restored the rack as it was left.");
+  }),
+);
+
+it.effect("stacks the marks of the Mix's two defaults, which stand side by side", () =>
+  Effect.gen(function* () {
+    const s = yield* HtmlScene.make(RackView, emptyRackProps);
+    s.expectMount(Measure());
+    const marks = s.all(Locator.attr("data-normal-from"));
+    const stacked = marks.filter((mark) => mark.attrs?.["data-normal-mark"] === "Stacked");
+    // Milk A into the Mix's A, and Milk B into its B: every other default has room in a line.
+    expect(stacked.map((mark) => mark.attrs?.["data-normal-from"])).toEqual(["milk-a", "milk-b"]);
+    expect(marks.length).toBeGreaterThan(stacked.length);
   }),
 );

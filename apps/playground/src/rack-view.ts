@@ -782,7 +782,15 @@ const jacksAbreast = jacks.pipe(
     justifyContent: "center",
   }),
 );
-const jackRows = (count: number) => (count >= 4 ? jacksAbreast : jacks);
+// A line of sockets with stacked marks over it keeps the room the second line of a mark
+// takes, so the mark stands clear of the legend above it.
+const stackedRoom = Style.make({ paddingTop: unit(0.8) }).pipe(
+  Style.when(phone, { paddingTop: unit(1.5) }),
+);
+const jackRows = (sockets: ReadonlyArray<Jack>) => [
+  sockets.length >= 4 ? jacksAbreast : jacks,
+  ...(sockets.some((socket) => socket.mark === "Stacked") ? [stackedRoom] : []),
+];
 const control = Style.make({ display: "grid", justifyItems: "center", gap: unit(0.25) });
 const jackBox = Style.make({ width: unit(2.2), position: "relative" });
 // A phone's short panel pays for the waveform's height with a smaller sleeve, and with
@@ -861,6 +869,10 @@ const normalRow = Style.make({
 const normalCode = Style.make({ fontSize: unit(0.55), letterSpacing: "0.1em" }).pipe(
   Style.when(phone, { letterSpacing: "0" }),
 );
+// The code over its arrow, the arrow next to the socket: no wider than the code alone.
+const normalStacked = Style.make({ flexDirection: "column-reverse", gap: unit(0.1) });
+const normalDress = (mark: Jack["mark"]) =>
+  mark === "Stacked" ? [normalRow, normalStacked] : [normalRow];
 const normalAcross = Style.make({ width: unit(0.8), height: unit(0.45) });
 const normalDown = Style.make({ width: unit(0.45), height: unit(0.8) });
 const normalBoxes = { Right: normalAcross, Left: normalAcross, Down: normalDown, Up: normalDown };
@@ -956,6 +968,9 @@ const screenOf = (h: View, screen: Screen, shown: boolean, model: RackModel, dis
         .children(Plate(h, { text: screen })),
     );
 
+// What the status line says while the rack has done nothing to speak of: a display with
+// nothing on it, beside the word that names it, reads as one that is broken.
+const idle = "Ready";
 // What the rack just did, and the key to its lists' drawer.
 const barOf = (h: View, model: RackModel, disco: DiscoState) =>
   h.div
@@ -968,7 +983,7 @@ const barOf = (h: View, model: RackModel, disco: DiscoState) =>
         .key("status")
         .pipe(css(barStatus))
         .attr("data-rack-status", "")
-        .children(StatusLine(h, { text: model.said })),
+        .children(StatusLine(h, { text: model.said || idle })),
       h.span
         .key("lists-key")
         .pipe(css(listsKey))
@@ -1011,14 +1026,15 @@ const normalInto = (port: string, model: RackModel) =>
 
 // Printed above a socket taking its default: a short line pointing in from the module the
 // default comes from, and that module's code. It turns as the modules are moved.
-const normalMark = (h: View, model: RackModel, from: string, to: string) => {
+const normalMark = (h: View, model: RackModel, from: string, to: string, mark: Jack["mark"]) => {
   const source = moduleOf(from)!;
   const socket = moduleOf(to)!;
   const direction = normalTowards(placeIn(model.rows, source.id), placeIn(model.rows, socket.id));
   return h.div
     .key("normal")
     .attr("data-normal-from", source.id)
-    .pipe(css(normalRow))
+    .attr("data-normal-mark", mark)
+    .pipe(css(...normalDress(mark)))
     .children(
       Normal(h, { direction }).pipe(css(normalBoxes[direction])),
       Legend(h, source.code, { size: "Small" }).pipe(css(normalCode)),
@@ -1080,7 +1096,7 @@ const jackOf = (h: View, model: RackModel, props: RackProps, jack: Jack) => {
           },
           onEmit: (event) => RackMessage.Plugged({ port: jack.port, move: event._tag }),
         }),
-        normal && normalMark(h, model, normal.from, normal.to),
+        normal && normalMark(h, model, normal.from, normal.to, jack.mark),
       ),
       Legend(h, jack.legend, { size: "Small" }),
     );
@@ -1617,7 +1633,7 @@ const faceOf =
           ...content,
           h.div
             .key("jacks")
-            .pipe(css(jackRows(spec.jacks.length)))
+            .pipe(css(...jackRows(spec.jacks)))
             .children(spec.jacks.map((jack) => jackOf(h, model, props, jack))),
         ),
     );
