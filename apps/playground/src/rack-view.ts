@@ -1,5 +1,5 @@
 import { Array as Arr, Schema, Match, Option, Boolean as Bool } from "effect";
-import { UiSchema } from "effect/ui";
+import { Mount, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { Style, When } from "@pleat/core";
 import { css } from "@pleat/ui";
@@ -11,6 +11,7 @@ import {
   Drawer,
   Cables,
   type CablesEvent,
+  capLength,
   Fader,
   Knob,
   Lamp,
@@ -20,6 +21,7 @@ import {
   ListAction,
   ModuleList,
   ModuleListEvent,
+  Measure,
   Meter,
   MeterScale,
   moveModule,
@@ -119,6 +121,8 @@ const Model = Schema.Struct({
   layout: Schema.Number,
   /** Whether the drawer with the patch and module lists is open. Never kept. */
   lists: Schema.Boolean,
+  /** How wide the rack stands, in pixels, as the page last measured it. 0 until it has. */
+  width: Schema.Number,
 });
 export type RackModel = typeof Model.Type;
 
@@ -156,6 +160,7 @@ export const RackMessage = UiSchema.TaggedEnum({
   Shaped: { value: Schema.String },
   FileEntered: { target: Schema.String },
   FileLeft: { target: Schema.String },
+  Sized: { width: Schema.Number },
   FileDropped: { module: Schema.String, files: Files },
   Transport: { action: Schema.Literals(transportActions) },
   /** Play pressed with no track loaded: the pictures resume, and the rack says why it is quiet. */
@@ -278,6 +283,7 @@ export const firstRack: RackModel = {
   fileOver: null,
   layout: 0,
   lists: false,
+  width: 0,
 };
 
 // STEP
@@ -408,6 +414,7 @@ export const rackUpdate = (model: RackModel, message: Message): Update => {
         }),
       ),
     FileDropped: ({ module, files }) => dropped({ ...model, fileOver: null }, module, files),
+    Sized: ({ width }) => only({ ...model, width }),
     Transport: ({ action }) => ({ model, events: [RackEvent.Transport({ action })] }),
     NothingToPlay: () => ({
       model: { ...model, said: nothingToPlay },
@@ -793,8 +800,12 @@ const heldName = (status: SlotStatus) =>
 // Never narrower than its lamp, which a small rack would otherwise let sit on its legend.
 const lampBox = Style.make({ width: unit(0.8), minWidth: "max-content", flex: "none" });
 const selectorBox = Style.make({ width: unit(4.6) });
-const knobBox = Style.make({ width: unit(2.4) });
-const stacked = Style.make({ display: "grid", justifyItems: "center", gap: unit(0.5) });
+// A phone's short panel has a slightly smaller knob, set closer under the selector, so
+// the selector's highest position is printed clear of the legend over it.
+const knobBox = Style.make({ width: unit(2.4) }).pipe(Style.when(phone, { width: unit(2.1) }));
+const stacked = Style.make({ display: "grid", justifyItems: "center", gap: unit(0.5) }).pipe(
+  Style.when(phone, { gap: unit(0.35) }),
+);
 // Each meter is given its height, so its lamps fill it; in forced colours, where each lamp
 // gains an edge, the meter stays the same size and moves nothing below it.
 const meterRow = `clamp(5px, ${unit(1.2)}, 12px)`;
@@ -1201,6 +1212,18 @@ const milkFace = (h: View, props: RackProps, milk: Milk, awake: boolean) => {
   ];
 };
 
+// The Mix's fader is 130px long where its panel has the room. A fader's length is in
+// pixels and the panel's width in units, so on a small rack, where the panel is narrower
+// than that, the fader is as long as the panel's twelve units leave it: most of eleven,
+// and never so short that its cap has no travel.
+const mixLongest = 130;
+const mixShortest = capLength + 40;
+const mixUnits = 10.4;
+export const mixLength = (rackWidth: number) =>
+  rackWidth > 0
+    ? Math.max(mixShortest, Math.min(mixLongest, Math.floor((rackWidth / rackRoom) * mixUnits)))
+    : mixLongest;
+
 const mixFace = (h: View, model: RackModel) => [
   h.div
     .key("fader")
@@ -1217,7 +1240,7 @@ const mixFace = (h: View, model: RackModel) => [
           rest: 0,
           taper: "Linear",
           orientation: "Horizontal",
-          length: 130,
+          length: mixLength(model.width),
         },
         onEmit: ({ value }) => RackMessage.Mixed({ value }),
       }),
@@ -1633,6 +1656,9 @@ export const RackView = Html.component({
       h.div
         .key("stage")
         .pipe(css(stage, ...putAway(h.props.disco)))
+        // The stage is as wide as the rack: what is measured in pixels on a panel, a
+        // fader's length, is fitted to it.
+        .onMount(Measure().pipe(Mount.map((width) => RackMessage.Sized({ width }))))
         .dropTarget({ accepts: ["Files"], dropEffect: "copy" })
         .on("drop", () => RackMessage.FileLeft({ target: overRack }))
         .on("dragenter", () => RackMessage.FileEntered({ target: overRack }))

@@ -6,12 +6,14 @@ import {
   discoAfter,
   emptyRackProps,
   firstRack,
+  mixLength,
   nothingToPlay,
   RackMessage,
   RackView,
   rackUpdate,
   type RackModel,
 } from "./rack-view";
+import { Measure } from "@opsydyn/effect-knobs";
 import { socketsIn } from "./rack-shelf";
 
 // The Rack view's own step: patching, refusals, moving modules, the Mix and files.
@@ -313,6 +315,7 @@ it.effect(
       // production build, so the browser tests, on the build, never see it.
       for (const disco of ["Off", "Shown"] as const) {
         const s = yield* HtmlScene.make(RackView, { ...emptyRackProps, disco });
+        s.expectMount(Measure());
         expect(s.all(Locator.attr("data-screen-slot"))).toHaveLength(3);
         expect(s.all(Locator.attr("data-rack-module")).length).toBeGreaterThan(5);
       }
@@ -326,6 +329,7 @@ it.effect("shows the track's tempo on the Beat, dark until a beat is found", () 
       beatFound: true,
       bpm: "124.0",
     });
+    found.expectMount(Measure());
     expect(found.all(Locator.attr("aria-label", "BPM 124.0"))).toHaveLength(1);
     // The Player's dashes, and a tempo with no beat to follow, light nothing.
     for (const props of [
@@ -333,6 +337,7 @@ it.effect("shows the track's tempo on the Beat, dark until a beat is found", () 
       { beatFound: false, bpm: "124.0" },
     ]) {
       const none = yield* HtmlScene.make(RackView, { ...emptyRackProps, ...props });
+      none.expectMount(Measure());
       expect(none.all(Locator.attr("aria-label", "BPM"))).toHaveLength(1);
       expect(none.all(Locator.attr("aria-label", "BPM 124.0"))).toHaveLength(0);
     }
@@ -342,6 +347,29 @@ it.effect("shows the track's tempo on the Beat, dark until a beat is found", () 
 it.effect("prints a scale between the Track's two meters", () =>
   Effect.gen(function* () {
     const s = yield* HtmlScene.make(RackView, emptyRackProps);
-    s.expect(Locator.attr("data-meter-scale", "Horizontal")).toHaveText("40201060");
+    s.expectMount(Measure())
+      .expect(Locator.attr("data-meter-scale", "Horizontal"))
+      .toHaveText("40201060");
   }),
 );
+
+it("makes the Mix's fader as long as its panel has room for, and no longer than 130px", () => {
+  // Not yet measured, and on any rack with the room: the length it was drawn for.
+  expect(mixLength(0)).toBe(130);
+  expect(mixLength(1200)).toBe(130);
+  expect(mixLength(476)).toBe(130);
+  // A phone's rack: its Mix is twelve of 38 units wide, 98px of 312, and the fader within.
+  expect(mixLength(312)).toBe(85);
+  expect(mixLength(342)).toBe(93);
+  // Never so short that the cap has nowhere to go.
+  expect(mixLength(120)).toBe(70);
+  // On every rack a phone or a small window gives, it lies inside the panel's eleven units.
+  for (const width of [312, 342, 400, 475])
+    expect(mixLength(width)).toBeLessThan((width / 38) * 11);
+});
+
+it("keeps the rack's width as the page measures it, and nothing else changes", () => {
+  const sized = rackUpdate(firstRack, RackMessage.Sized({ width: 312 }));
+  expect(sized.model).toEqual({ ...firstRack, width: 312 });
+  expect(sized.events).toEqual([]);
+});

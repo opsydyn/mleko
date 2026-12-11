@@ -256,6 +256,34 @@ for (const width of [320, 390, 1280] as const)
     expect(errors).toEqual([]);
   });
 
+// The Mix's fader is as long as its panel has room for: its cap stays on the panel at
+// both ends of its travel, on a phone's small rack as on a desktop's.
+for (const width of [320, 390, 700, 1280] as const)
+  test(`the Mix's fader stays on its panel from end to end, ${width} wide`, async ({ page }) => {
+    const errors = await open(page);
+    await page.setViewportSize({ width, height: 900 });
+    const fader = page.getByRole("slider", { name: "Mix", exact: true });
+    const inside = () =>
+      fader.evaluate((bar) => {
+        const panel = bar.closest("[data-rack-module]")!.getBoundingClientRect();
+        // The fader and every part of it, the cap at whichever end it stands.
+        return [bar, ...bar.querySelectorAll("*")].every((part) => {
+          const box = part.getBoundingClientRect();
+          return box.left >= panel.left - 0.5 && box.right <= panel.right + 0.5;
+        });
+      });
+    await expect.poll(inside).toBe(true);
+    await fader.focus();
+    await page.keyboard.press("End");
+    await expect(fader).toHaveAttribute("aria-valuetext", "0% A, 100% B");
+    await expect.poll(inside).toBe(true);
+    // A wide rack keeps the fader the length it was drawn at.
+    const long = await fader.evaluate((bar) => bar.getBoundingClientRect().width);
+    expect(long).toBeLessThanOrEqual(130.5);
+    if (width >= 700) expect(long).toBeGreaterThan(129.5);
+    expect(errors).toEqual([]);
+  });
+
 // A rack is hardware: its keys, sockets and legends have sizes a finger and an eye need,
 // and below the width it has on a phone 360 wide they no longer fit their panels. On a
 // narrower phone the view gives the rack its own margin instead.

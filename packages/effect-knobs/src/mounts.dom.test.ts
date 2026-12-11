@@ -6,6 +6,7 @@ import { wheelTurns } from "./control.ts";
 import { unlessZero } from "./decide.ts";
 import { tick } from "./feedback.ts";
 import { grabs } from "./jog.ts";
+import { widths } from "./measure.ts";
 import { strikes } from "./pad.ts";
 import { presses, type Press } from "./press.ts";
 import { stepFocus } from "./steps.ts";
@@ -266,3 +267,58 @@ it("clicks through the page's audio and nudges a device that can vibrate", () =>
   tick();
   expect(started).toHaveBeenCalledTimes(2);
 });
+
+// A stand-in for the page's observer: it keeps what it was asked to watch, and is fired
+// by hand.
+const observed = () => {
+  const watching: Array<{ fire: () => void; node: Element | undefined; stopped: boolean }> = [];
+  class Observer {
+    readonly entry: (typeof watching)[number];
+    constructor(callback: () => void) {
+      this.entry = { fire: callback, node: undefined, stopped: false };
+      watching.push(this.entry);
+    }
+    observe(node: Element) {
+      this.entry.node = node;
+    }
+    disconnect() {
+      this.entry.stopped = true;
+    }
+  }
+  vi.stubGlobal("ResizeObserver", Observer);
+  return watching;
+};
+const wide = (node: HTMLElement, width: number) =>
+  Object.defineProperty(node, "clientWidth", { value: width, configurable: true });
+
+it.effect("tells an element's width as it stands, and again only when it changes", () =>
+  Effect.gen(function* () {
+    const watching = observed();
+    const node = element();
+    wide(node, 312.4);
+    const heard = yield* reading(widths(node), 3, () => {
+      expect(watching.map((each) => each.node)).toEqual([node]);
+      const [watch] = watching;
+      // Resized by less than a pixel, or told of a size it already has: nothing new.
+      wide(node, 312.2);
+      watch!.fire();
+      watch!.fire();
+      wide(node, 342);
+      watch!.fire();
+      wide(node, 312);
+      watch!.fire();
+    });
+    expect(heard).toEqual([312, 342, 312]);
+    // Once nobody is reading, the page is no longer watched.
+    expect(watching[0]!.stopped).toBe(true);
+  }),
+);
+
+it.effect("tells the width once where the page cannot say when it changes", () =>
+  Effect.gen(function* () {
+    vi.stubGlobal("ResizeObserver", undefined);
+    const node = element();
+    wide(node, 200);
+    expect(yield* reading(widths(node), 1, () => undefined)).toEqual([200]);
+  }),
+);
