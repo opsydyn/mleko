@@ -84,6 +84,11 @@ it.effect("fades a travelling line only where it moves, and never with colours f
     // Otherwise it travels behind a fade in, a solid stretch and a fade out.
     expect(under("animation", When.motionSafe)).toContain("11s");
     expect(under("maskImage", When.motionSafe)?.match(/linear-gradient/g)).toHaveLength(3);
+    // Each fade is as wide as what the pane cannot show of the line, up to the longest:
+    // none on a line that fits, and a few pixels on one a few pixels too long.
+    expect(under("maskSize", When.motionSafe)).toContain(
+      "calc(100cqi - clamp(0px, calc(100% - 100cqi), 1.5em) + 2 * 1.5px) 100%",
+    );
     // With colours forced every letter keeps its contrast: it travels, unfaded.
     expect(under("maskImage", When.all(When.motionSafe, forced))).toBe("none");
   }),

@@ -96,6 +96,33 @@ test("a title that travels fades at the edge it runs on past, and is whole where
   expect(end.right).toBeGreaterThan(0.97);
 });
 
+test("a title only a little too long fades over that little, and no more", async ({ page }) => {
+  const deck = await startDemo(page);
+  const pane = deck.locator(".dj-track-name [data-ticker]");
+  // The demo's title, set in a size at which it is a few pixels too long for its line.
+  const wider = await pane.evaluate((element) => {
+    const line = element.querySelector("span")!;
+    const size = parseFloat(getComputedStyle(element).fontSize);
+    const fits = (element.clientWidth + 12) / line.getBoundingClientRect().width;
+    element.style.fontSize = `${size * fits}px`;
+    return line.getBoundingClientRect().width - element.clientWidth;
+  });
+  expect(wider).toBeGreaterThan(3);
+  expect(wider).toBeLessThan(14);
+  // A fade of the longest width would hide most of the line's last eighth, as it does of
+  // a long title's. This one takes the edge off it.
+  const start = await showing(page, pane, 0);
+  expect(start.left).toBeGreaterThan(0.97);
+  expect(start.middle).toBeGreaterThan(0.97);
+  expect(start.right).toBeGreaterThan(0.8);
+  expect(start.right).toBeLessThan(0.995);
+  const end = await showing(page, pane, 1);
+  expect(end.left).toBeGreaterThan(0.8);
+  expect(end.left).toBeLessThan(0.995);
+  expect(end.middle).toBeGreaterThan(0.97);
+  expect(end.right).toBeGreaterThan(0.97);
+});
+
 test("a line that fits its pane fades nowhere", async ({ page }) => {
   const deck = await startDemo(page);
   const pane = deck.locator(".dj-filename [data-ticker]");
