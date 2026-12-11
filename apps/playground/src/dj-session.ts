@@ -130,10 +130,10 @@ export const mountDj = (api: {
     // The desk never scrolls: its unit follows the space the page gives it.
     function fit(width: number, height: number) {
       if (!(width > 0 && height > 0)) return;
-      const { layout, unit } = fitDesk(width, height);
-      if (layout === state.layout && unit === state.unit) return;
+      const { layout, unit, spare } = fitDesk(width, height);
+      if (layout === state.layout && unit === state.unit && spare === state.spare) return;
       desk.style.setProperty("--u", unit + "px");
-      state = { ...state, layout, unit };
+      state = { ...state, layout, unit, spare };
       refresh();
     }
     yield* Effect.acquireRelease(

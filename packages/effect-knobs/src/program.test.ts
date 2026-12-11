@@ -75,6 +75,16 @@ it.effect("names a program from elsewhere when none from memory is in play", () 
   }),
 );
 
+it.effect("draws the keys alone, with no display, on a panel that names the program itself", () =>
+  Effect.gen(function* () {
+    const s = yield* HtmlScene.make(ProgramMemory, { ...props, compact: true, alone: true });
+    s.expectMount(StepFocus());
+    expect(s.all(Locator.attr("data-program-display"))).toHaveLength(0);
+    expect(s.all(HtmlLocator.role("button"))).toHaveLength(names.length);
+    s.expect(key(2)).toHaveAttribute("aria-pressed", "true");
+  }),
+);
+
 it.effect("lights the chosen key in place of a lamp when compact, and keeps the display", () =>
   Effect.gen(function* () {
     const s = yield* HtmlScene.make(ProgramMemory, { ...props, compact: true });

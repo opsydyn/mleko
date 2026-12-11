@@ -234,27 +234,50 @@
 .dj-preset > strong {
   --surface-ink-dim: var(--dj-side);
 }
-/* The deck's program memory, beside its tempo readings: it takes the room they leave. */
+/* Beside the tempo readings, at the far end of their line, the two rows are as tall as
+   the readings: the keys are sized from the desk's unit, and the block is five of them
+   wide with the gaps between. */
 .dj-programs[data-place="beside"] {
-  flex: 1 1 0;
-  min-width: 0;
+  --dj-program-key: clamp(16px, calc(2.9 * var(--u) - 2px), 28px);
+  flex: none;
+  width: calc(5 * var(--dj-program-key) + 12px);
   align-self: center;
-  margin-left: 0.7em;
+  margin-left: auto;
 }
-/* On the preset's line, its keys alone, giving up width before the port does. */
+/* On the preset's line, giving up width before the port does. */
 .dj-programs[data-place="row"] {
   flex: 0 1 220px;
   min-width: 120px;
 }
-.dj-programs[data-place="row"] [data-program-display] {
-  display: none;
+/* In two rows the keys are a block as wide as five of them. On the upright desks it
+   stands under the port, in the middle of a line of its own. */
+.dj-programs[data-place="row"][data-rows="2"] {
+  --dj-program-key: clamp(20px, calc(4.2 * var(--u)), 28px);
+  --dj-program-block: calc(5 * var(--dj-program-key) + 12px);
+  flex: none;
+  width: 100%;
+  min-width: 0;
+  padding-inline: max(0px, calc((100% - var(--dj-program-block)) / 2));
 }
-/* Held upright, the desk is tall and narrow: the keys go on a line of their own. */
+.dj-preset:has(> .dj-programs[data-place="row"][data-rows="2"]) {
+  flex-wrap: wrap;
+}
+/* Held upright, the desk is tall and narrow: the keys go on a line of their own. Every
+   pixel of their height is taken from its picture, so in two rows they are as large as a
+   finger needs and no larger. */
 .dj-desk[data-layout="Tall"] .dj-preset {
   flex-wrap: wrap;
 }
-.dj-desk[data-layout="Tall"] .dj-programs[data-place="row"] {
+.dj-desk[data-layout="Tall"] .dj-programs[data-place="row"][data-rows="1"] {
   flex: 1 1 100%;
+}
+.dj-desk[data-layout="Tall"] .dj-programs[data-place="row"][data-rows="2"] {
+  --dj-program-key: clamp(18px, calc(4.4 * var(--u)), 22px);
+}
+/* The square desk's ten in a row are no taller than its unit allows: its cards have no
+   height to spare, and a taller key is taken from the track's title. */
+.dj-desk[data-layout="Square"] .dj-programs[data-place="row"][data-rows="1"] {
+  max-width: calc(27 * var(--u) + 27px);
 }
 /* So they do on a square desk in an upright window, whose deck cards are narrow with
    height to spare: beside the port, ten keys squeezed it to a sliver. On its side the
@@ -263,7 +286,7 @@
   .dj-desk[data-layout="Square"] .dj-preset {
     flex-wrap: wrap;
   }
-  .dj-desk[data-layout="Square"] .dj-programs[data-place="row"] {
+  .dj-desk[data-layout="Square"] .dj-programs[data-place="row"][data-rows="1"] {
     flex: 1 1 100%;
   }
 }
@@ -276,7 +299,7 @@
   .dj-desk[data-layout="Square"] .dj-cart {
     flex: 0 0 40%;
   }
-  .dj-desk[data-layout="Square"] .dj-programs[data-place="row"] {
+  .dj-desk[data-layout="Square"] .dj-programs[data-place="row"][data-rows="1"] {
     flex: 1 1 0;
     min-width: 0;
   }
@@ -803,7 +826,7 @@ main .dj-desk .dj-mixer .dj-knob[data-side][data-knob-material="Matte"] {
     "heading heading"
     "name wave"
     "facts wave"
-    "preset preset";
+    "preset keys";
   column-gap: 1em;
 }
 [data-layout="Low"] .dj-summary > .dj-heading {
@@ -826,9 +849,22 @@ main .dj-desk .dj-mixer .dj-knob[data-side][data-knob-material="Matte"] {
   grid-area: facts;
   margin: 0.2em 0 0;
 }
+/* The preset's line is folded too: its port under the readings, and its keys under the
+   waveform, in two rows that reach up into what the waveform leaves of its column. */
 [data-layout="Low"] .dj-preset {
+  display: contents;
+}
+[data-layout="Low"] .dj-cart {
   grid-area: preset;
   align-self: end;
+}
+.dj-desk[data-layout="Low"] .dj-programs[data-place="row"] {
+  --dj-program-key: clamp(12px, calc(3.2 * var(--u)), 24px);
+  grid-area: keys;
+  align-self: end;
+  justify-self: end;
+  width: min(100%, var(--dj-program-block));
+  padding: 0;
 }
 [data-layout="Low"] .dj-deck-tools {
   grid-template-columns: auto auto minmax(0, 1fr);
@@ -1189,10 +1225,9 @@ main[data-skin="Mleko"] .dj-desk [data-knob-material="Signal"] {
 [data-layout="Tall"] :is(.dj-clear, .dj-pfl, .dj-downbeat) {
   width: calc(11.5 * var(--u));
 }
-/* The low desk's cards are short and none too wide: the keys take under half the line. */
-.dj-desk[data-layout="Low"] .dj-programs[data-place="row"] {
-  flex: 0 1 44%;
-  min-width: 0;
+/* The low desk's port names itself. */
+.dj-desk[data-layout="Low"] .dj-preset > strong {
+  display: none;
 }
 /*
  * A small phone on its side has no room on that line for ten keys a finger could find:

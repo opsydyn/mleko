@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import fc from "fast-check";
-import { comfortableType, deskDesign, fitDesk, worthSwitching } from "./dj-layout";
+import { comfortableType, deskDesign, fitDesk, programColumns, worthSwitching } from "./dj-layout";
 
 it("lays a landscape space out wide, a squarish one square, a portrait one tall and a short one low", () => {
   // The desk's share of a laptop, a short laptop, a 4:3 tablet and a phone on its side.
@@ -63,21 +63,55 @@ it("never draws the desk larger than its space, and fills one of its two dimensi
 
 it("does not lose a hundredth of a unit to floating point", () => {
   // 918 / 180 is 5.1, which times 100 is 509.99… in floating point.
-  expect(fitDesk(460, 918)).toEqual({ layout: "Tall", unit: 5.1 });
+  expect(fitDesk(460, 918)).toEqual({ layout: "Tall", unit: 5.1, spare: 0 });
 });
 
 it("grows in proportion with its space", () => {
-  expect(fitDesk(1600, 880)).toEqual({ layout: "Wide", unit: 10 });
-  expect(fitDesk(3200, 1760)).toEqual({ layout: "Wide", unit: 20 });
-  expect(fitDesk(1200, 1340)).toEqual({ layout: "Square", unit: 10 });
-  expect(fitDesk(900, 1800)).toEqual({ layout: "Tall", unit: 10 });
+  expect(fitDesk(1600, 880)).toEqual({ layout: "Wide", unit: 10, spare: 0 });
+  expect(fitDesk(3200, 1760)).toEqual({ layout: "Wide", unit: 20, spare: 0 });
+  expect(fitDesk(1200, 1340)).toEqual({ layout: "Square", unit: 10, spare: 0 });
+  expect(fitDesk(900, 1800)).toEqual({ layout: "Tall", unit: 10, spare: 0 });
   // Height binds a wide desk on a very wide screen, and width a tall one on a very tall screen.
-  expect(fitDesk(4000, 880)).toEqual({ layout: "Wide", unit: 10 });
-  expect(fitDesk(1000, 380)).toEqual({ layout: "Low", unit: 5 });
-  expect(fitDesk(450, 4000)).toEqual({ layout: "Tall", unit: 5 });
+  expect(fitDesk(4000, 880)).toEqual({ layout: "Wide", unit: 10, spare: 0 });
+  expect(fitDesk(1000, 380)).toEqual({ layout: "Low", unit: 5, spare: 0 });
+  expect(fitDesk(450, 4000)).toEqual({ layout: "Tall", unit: 5, spare: 620 });
 });
 
 it("keeps a floor under the unit when there is almost no space, or none yet", () => {
   expect(fitDesk(0, 0).unit).toBe(2);
   expect(fitDesk(100, 50).unit).toBe(2);
+});
+
+it("counts the whole units of height a space has over what the desk was drawn for", () => {
+  // A tablet held upright: the square desk fills its width, with height to spare.
+  expect(fitDesk(750, 943)).toEqual({ layout: "Square", unit: 6.25, spare: 16 });
+  // A phone held upright, and the same phone with its browser's bars showing.
+  expect(fitDesk(374, 769).spare).toBe(5);
+  expect(fitDesk(374, 598).spare).toBe(0);
+  fc.assert(
+    fc.property(
+      fc.integer({ min: 400, max: 4000 }),
+      fc.integer({ min: 400, max: 4000 }),
+      (w, h) => {
+        const { layout, unit, spare } = fitDesk(w, h);
+        expect(Number.isInteger(spare)).toBe(true);
+        expect(spare).toBeGreaterThanOrEqual(0);
+        // All of it is height the desk does not use.
+        expect((deskDesign[layout].height + spare) * unit).toBeLessThanOrEqual(h + 1e-6);
+      },
+    ),
+  );
+});
+
+it("stands the program keys in two rows of five wherever the desk has the height", () => {
+  // Beside the wide desk's readings, and under the low desk's waveform, there always is.
+  expect(programColumns("Wide", 0)).toBe(5);
+  expect(programColumns("Low", 0)).toBe(5);
+  // On the upright desks a second row is taken from the picture, which keeps its height
+  // in a space with none to spare.
+  expect(programColumns("Square", 0)).toBe(10);
+  expect(programColumns("Square", 7)).toBe(10);
+  expect(programColumns("Square", 8)).toBe(5);
+  expect(programColumns("Tall", 4)).toBe(10);
+  expect(programColumns("Tall", 5)).toBe(5);
 });

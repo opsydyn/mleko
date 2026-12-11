@@ -21,8 +21,14 @@ const smallestUnit = 2;
 const unitFor = (layout: DeskLayout, width: number, height: number) =>
   Math.min(width / deskDesign[layout].width, height / deskDesign[layout].height);
 
-/** The arrangement that reads best in a space, and the largest unit at which all of it shows. */
-export function fitDesk(width: number, height: number): { layout: DeskLayout; unit: number } {
+/**
+ * The arrangement that reads best in a space, the largest unit at which all of it shows,
+ * and the whole units of height the space has to spare once it is drawn.
+ */
+export function fitDesk(
+  width: number,
+  height: number,
+): { layout: DeskLayout; unit: number; spare: number } {
   const type = (layout: DeskLayout) => deskDesign[layout].type * unitFor(layout, width, height);
   let layout: DeskLayout = full[0];
   for (const candidate of full)
@@ -31,5 +37,20 @@ export function fitDesk(width: number, height: number): { layout: DeskLayout; un
   if (type(layout) < comfortableType && type("Low") > type(layout)) layout = "Low";
   // Rounded down to a hundredth, with a hair's allowance so 5.1 is not read as 5.0999….
   const unit = Math.floor(unitFor(layout, width, height) * 100 + 1e-9) / 100;
-  return { layout, unit: Math.max(smallestUnit, unit) };
+  const drawn = Math.max(smallestUnit, unit);
+  const spare = Math.max(0, Math.floor(height / drawn - deskDesign[layout].height + 1e-9));
+  return { layout, unit: drawn, spare };
+}
+
+// On the upright desks a second row of program keys is taken from the picture: it is
+// drawn only in a space with this many units of height to spare. The wide desk has room
+// for it beside its readings, and the low one under its waveform.
+const secondRow = { Wide: 0, Low: 0, Square: 8, Tall: 5 } as const;
+
+/**
+ * Keys to a row of a deck's ten program keys. Two rows of five are keys a finger can
+ * find, and stand wherever the arrangement has the height for them.
+ */
+export function programColumns(layout: DeskLayout, spare: number): 5 | 10 {
+  return spare >= secondRow[layout] ? 5 : 10;
 }

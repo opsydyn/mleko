@@ -29,6 +29,7 @@ import { KeepChoice, oneOf, RecallChoice } from "./choices";
 import { PresetLoadSchema, presetStatus } from "./preset-load";
 import { programFile, programIndex, programNames } from "./programs";
 import { barBeat, barBeats } from "./dj-beat";
+import { programColumns } from "./dj-layout";
 import {
   BeatSpansSchema,
   deckGrid,
@@ -158,6 +159,8 @@ const Desk = Schema.Struct({
   /** The desk's arrangement and the size of its unit in pixels, from the space it is given. */
   layout: Schema.Literals(["Wide", "Square", "Tall", "Low"]),
   unit: Schema.Number,
+  /** Whole units of height the space has over what the arrangement was drawn for. */
+  spare: Schema.Number,
   masterLeft: Schema.optionalKey(Schema.Number),
   masterRight: Schema.optionalKey(Schema.Number),
   /** The peak each side of the master has held, as an amplitude. */
@@ -207,6 +210,7 @@ export const initialDjDesk: DjDeskProps = {
   cueLevel: 1,
   layout: "Wide",
   unit: 8,
+  spare: 0,
 };
 // Fader travel in units, by arrangement. A fader's length is a number of pixels.
 const travel = {
@@ -337,13 +341,23 @@ function cartridgePort(h: View, side: DjSide, deck: DjDeckProps) {
   );
 }
 
-// The deck's program memory: ten presets to hand, loaded as a chosen one is. On a wide
-// desk its display and keys stand beside the tempo readings; where the decks are narrow
-// the keys stand alone on the preset's line. Only the one the layout calls for is drawn.
-function programKeys(h: View, side: DjSide, deck: DjDeckProps, place: "beside" | "row") {
+// The deck's program memory: ten presets to hand, loaded as a chosen one is. Its keys
+// stand in two rows of five, so each is a key a finger can find; the preset's port names
+// what is loaded. On a wide desk they stand beside the tempo readings, on a low one under
+// the waveform, and on the upright ones under the preset's port. Only the one the layout
+// calls for is drawn. A square desk drawn to the full height of its space has no room for
+// a second row: there the ten stand in one, on the port's line.
+function programKeys(
+  h: View,
+  side: DjSide,
+  deck: DjDeckProps,
+  place: "beside" | "row",
+  columns: 5 | 10,
+) {
   return h.div
     .class("dj-programs")
     .attr("data-place", place)
+    .attr("data-rows", columns === 5 ? "2" : "1")
     .children(
       ProgramMemory(h, {
         key: "programs-" + side,
@@ -352,15 +366,21 @@ function programKeys(h: View, side: DjSide, deck: DjDeckProps, place: "beside" |
           names: programNames,
           selected: programIndex(deck.preset),
           elsewhere: deck.preset,
-          columns: 10,
+          columns,
           compact: true,
+          alone: true,
         },
         onEmit: ({ index }) => Message.Preset({ side, files: programFile(index) }),
       }),
     );
 }
 
-function summary(h: View, side: DjSide, deck: DjDeckProps, layout: DjDeskProps["layout"]) {
+function summary(
+  h: View,
+  side: DjSide,
+  deck: DjDeckProps,
+  { layout, spare }: Pick<DjDeskProps, "layout" | "spare">,
+) {
   const title = trackTitle(deck.track, deck.tags);
   const status = !deck.track ? "Empty" : deck.playing ? "Playing" : "Paused";
   return h.section
@@ -449,14 +469,14 @@ function summary(h: View, side: DjSide, deck: DjDeckProps, layout: DjDeskProps["
             { caption: "Pitch", value: signed(deck.pitch, 2), unit: "%", digits: 4 },
           ],
         }),
-        layout === "Wide" && programKeys(h, side, deck, "beside"),
+        layout === "Wide" && programKeys(h, side, deck, "beside", 5),
       ),
       h.div
         .class("dj-preset")
         .children(
           h.strong.children(Legend(h, "Preset")),
           cartridgePort(h, side, deck),
-          layout !== "Wide" && programKeys(h, side, deck, "row"),
+          layout !== "Wide" && programKeys(h, side, deck, "row", programColumns(layout, spare)),
         ),
     );
 }
@@ -1209,9 +1229,9 @@ export const DjControls = Html.component({
         h.div
           .class("dj-monitors")
           .children(
-            summary(h, "A", h.props.A, h.props.layout),
+            summary(h, "A", h.props.A, h.props),
             program(h, h.props),
-            summary(h, "B", h.props.B, h.props.layout),
+            summary(h, "B", h.props.B, h.props),
           ),
         h.div
           .class("dj-console")

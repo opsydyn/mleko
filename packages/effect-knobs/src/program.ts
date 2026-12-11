@@ -132,6 +132,10 @@ const key = Style.make({
 // Keys alone, where the panel already names the program: smaller, the chosen one lit
 // from within in place of a lamp above it.
 const smallKey = Style.make({ maxWidth: "22px", fontSize: "9px", borderRadius: "2px" });
+// Keys with no display over them, on a panel that names the program itself: set closer,
+// and drawn as large as their room allows, so that each is a key a finger can find.
+const closeKeys = Style.make({ gap: "4px 3px" });
+const fullKey = Style.make({ maxWidth: "28px" });
 const litKey = Style.make({
   background: `linear-gradient(180deg, color-mix(in srgb, ${glow} 55%, #2a2b30), color-mix(in srgb, ${glow} 30%, #1d1e22))`,
   color: "#06100e",
@@ -160,6 +164,11 @@ export const ProgramMemory = Html.component({
     columns: Schema.optionalKey(Schema.Number),
     /** Smaller keys, the chosen one lit from within in place of a lamp, and no caption. */
     compact: Schema.optionalKey(Schema.Boolean),
+    /**
+     * The keys alone, for a panel that names the program itself: no display, and the keys
+     * set closer and drawn up to 28px across.
+     */
+    alone: Schema.optionalKey(Schema.Boolean),
   }),
   message: Message,
   events: ProgramEvent,
@@ -174,6 +183,7 @@ export const ProgramMemory = Html.component({
   view: (h, model) => {
     const { names, selected, elsewhere } = h.props;
     const compact = h.props.compact === true;
+    const alone = h.props.alone === true;
     const shown = programReadout(names, selected, elsewhere);
     const fromElsewhere = names[selected] === undefined && elsewhere !== undefined;
     // Tab lands on the program in play, else where the keys were last left.
@@ -186,35 +196,36 @@ export const ProgramMemory = Html.component({
       .attr("data-program-memory", "")
       .pipe(css(memory, Var.bind(columns, String(h.props.columns ?? 5))))
       .children(
-        h.div
-          .key("display")
-          .attr("data-program-display", "")
-          .pipe(
-            css(
-              display,
-              ...Bool.match(compact, { onTrue: () => [smallDisplay], onFalse: () => [] }),
+        !alone &&
+          h.div
+            .key("display")
+            .attr("data-program-display", "")
+            .pipe(
+              css(
+                display,
+                ...Bool.match(compact, { onTrue: () => [smallDisplay], onFalse: () => [] }),
+              ),
+            )
+            .children(
+              h.span.key("number").pipe(css(figure)).children(shown.number),
+              h.span
+                .key("name")
+                .pipe(
+                  css(
+                    name,
+                    ...Bool.match(fromElsewhere, {
+                      onTrue: () => [elsewhereName],
+                      onFalse: () => [],
+                    }),
+                  ),
+                )
+                .children(shown.name),
             ),
-          )
-          .children(
-            h.span.key("number").pipe(css(figure)).children(shown.number),
-            h.span
-              .key("name")
-              .pipe(
-                css(
-                  name,
-                  ...Bool.match(fromElsewhere, {
-                    onTrue: () => [elsewhereName],
-                    onFalse: () => [],
-                  }),
-                ),
-              )
-              .children(shown.name),
-          ),
         h.div
           .key("keys")
           .attrs({ role: "group", "aria-label": `${h.props.label} keys` })
           .onMount(StepFocus().pipe(Mount.map((index) => Message.Focused({ index }))))
-          .pipe(css(keys))
+          .pipe(css(keys, ...Bool.match(alone, { onTrue: () => [closeKeys], onFalse: () => [] })))
           .children(
             names.map((program, index) => {
               const chosen = index === selected;
@@ -241,6 +252,7 @@ export const ProgramMemory = Html.component({
                       css(
                         key,
                         ...Bool.match(compact, { onTrue: () => [smallKey], onFalse: () => [] }),
+                        ...Bool.match(alone, { onTrue: () => [fullKey], onFalse: () => [] }),
                         ...Bool.match(compact && chosen, {
                           onTrue: () => [litKey],
                           onFalse: () => [],
