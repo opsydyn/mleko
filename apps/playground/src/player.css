@@ -299,13 +299,16 @@ main:not([data-view="DJ"], [data-view="Rack"]):has(#controls [role="group"][aria
   grid-template-rows: auto var(--player-picture, 52dvh) auto;
 }
 
-/* Where the top line cannot hold both, the memory drops under the title. */
+/* Where the top line cannot hold both, the memory drops under the title. There it is
+   measured, so that on the narrowest phone its ten keys stand in two rows of five and not
+   in one row of keys too small to press. */
 @media (max-width: 900px) {
   .player-now > .player-programs {
     grid-column: 1 / -1;
     grid-row: auto;
     width: min(100%, 420px);
     margin-top: 4px;
+    container-type: inline-size;
   }
 }
 /* Narrower, the rack drops under the slots and keys. */
@@ -352,6 +355,40 @@ main:not([data-view="DJ"], [data-view="Rack"]):has(#controls [role="group"][aria
   }
   .player-close {
     margin-left: 0;
+  }
+}
+
+/* A phone on its side is wide and very short. The keys stand at the end of the
+   scrubber's line, the picture gives up what that line needs, and so the picture, the
+   track's position and Play are on the first screen there too. The rest of the panel
+   follows under them as it did. */
+@media (max-height: 500px) and (min-width: 641px) {
+  main:not([data-view="DJ"], [data-view="Rack"]) {
+    --player-picture: min(52dvh, calc(100dvh - 204px));
+  }
+  .player {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 16px;
+    align-items: center;
+    reading-flow: grid-rows;
+  }
+  .player > *,
+  .player-deck > * {
+    grid-column: 1 / -1;
+  }
+  .player-deck {
+    display: contents;
+  }
+  .player > .player-wave {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .player-deck > .player-keys {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .player-rack {
+    justify-content: space-between;
   }
 }
 

@@ -1,6 +1,7 @@
 import { HtmlLocator, HtmlScene } from "effect/ui/html/testing";
 import { Locator } from "effect/ui/testing";
 import { expect, it } from "@effect/vitest";
+import { Style, When } from "@pleat/core";
 import { Effect, Option } from "effect";
 import fc from "fast-check";
 
@@ -104,6 +105,26 @@ it.effect("lights the chosen key in place of a lamp when compact, and keeps the 
   }),
 );
 
+it.effect("falls to rows of five where a longer row's keys would be too small to press", () =>
+  Effect.gen(function* () {
+    const memory = HtmlLocator.role("group", { name: "Milk A programs" });
+    const keys = HtmlLocator.role("group", { name: "Milk A programs keys" });
+    const row = yield* HtmlScene.make(ProgramMemory, { ...props, columns: 10 });
+    row.expectMount(StepFocus());
+    // Ten to a row with room; five where the host is too narrow for ten of 24px.
+    row.expect(memory).toHaveStyle({ "--program-columns": "10", "--program-columns-narrow": "5" });
+    const style = Style.fromClassName(row.query(keys)?.attrs?.["class"] ?? "").style;
+    const narrow = Option.getOrUndefined(
+      Style.get(style, "gridTemplateColumns", When.container("(max-width: 293px)")),
+    );
+    expect(narrow).toContain("--program-columns-narrow");
+    // A memory already in shorter rows keeps them.
+    const four = yield* HtmlScene.make(ProgramMemory, { ...props, columns: 4 });
+    four.expectMount(StepFocus());
+    four.expect(memory).toHaveStyle({ "--program-columns": "4", "--program-columns-narrow": "4" });
+  }),
+);
+
 it("skips to the next program or the one before, round the ends of the memory", () => {
   expect(programSkipped(4, 1, 1)).toEqual(Option.some(2));
   expect(programSkipped(4, 1, -1)).toEqual(Option.some(0));
@@ -170,7 +191,7 @@ it.effect("asks for the program a skip key leads to, round the end of the memory
   }),
 );
 
-it.effect("shows the number of the program in play over its keys, where it is asked to", () =>
+it.effect("shows the program in play over its keys, where it is asked to", () =>
   Effect.gen(function* () {
     // Not unless asked: on a panel that names the program, the keys are all there is.
     const plain = yield* HtmlScene.make(ProgramSkip, props);
@@ -178,11 +199,24 @@ it.effect("shows the number of the program in play over its keys, where it is as
     const figure = Locator.attr("data-program-figure");
     const shown = yield* HtmlScene.make(ProgramSkip, { ...props, figure: true });
     // For the eye: the keys already say where each leads, so it is not read out as well.
-    shown.expect(figure).toHaveText("02").expect(figure).toHaveAttribute("aria-hidden", "true");
+    shown.expect(figure).toHaveAttribute("aria-hidden", "true");
+    // Its number stands still, and its name is on a line that travels where it is too
+    // long for the display, so a panel a few letters wide still says it whole.
+    const number = Locator.inside(figure, Locator.attr("data-program-number"));
+    const name = Locator.inside(figure, Locator.attr("data-ticker"));
+    shown.expect(number).toHaveText("02").expect(name).toHaveText("Echo Zoom");
     expect(shown.all(HtmlLocator.role("button"))).toHaveLength(2);
-    // With a program from elsewhere in play there is no number to show.
-    const elsewhere = yield* HtmlScene.make(ProgramSkip, { ...props, selected: -1, figure: true });
-    elsewhere.expect(figure).toHaveText("--");
+    // With a program from elsewhere in play there is no number, and its name is shown.
+    const elsewhere = yield* HtmlScene.make(ProgramSkip, {
+      ...props,
+      selected: -1,
+      figure: true,
+      elsewhere: "Mine.milk",
+    });
+    elsewhere.expect(number).toHaveText("--").expect(name).toHaveText("Mine.milk");
+    // And with nothing loaded it says so.
+    const none = yield* HtmlScene.make(ProgramSkip, { ...props, selected: -1, figure: true });
+    none.expect(number).toHaveText("--").expect(name).toHaveText("No program");
   }),
 );
 

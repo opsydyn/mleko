@@ -19,9 +19,9 @@ test("the skip keys step through the memory its ten keys choose from", async ({ 
   }
   const from = await shown();
   // The pair shows the number of the program in play over its keys, for the eye alone.
-  const figure = pair.locator("[data-program-figure]");
+  const figure = pair.locator("[data-program-figure] [data-program-number]");
   await expect(figure).toHaveText(String(from).padStart(2, "0"));
-  await expect(figure).toHaveAttribute("aria-hidden", "true");
+  await expect(pair.locator("[data-program-figure]")).toHaveAttribute("aria-hidden", "true");
   await next.click();
   await expect.poll(shown).toBe((from + 1) % 10);
   await expect(figure).toHaveText(String((from + 1) % 10).padStart(2, "0"));

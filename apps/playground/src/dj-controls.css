@@ -291,8 +291,14 @@
   > strong {
   display: none;
 }
-.dj-desk[data-layout="Tall"] .dj-programs[data-place="row"][data-keys="skip"] {
+.dj-desk:is([data-layout="Tall"], [data-layout="Square"])
+  .dj-programs[data-place="row"][data-keys="skip"] {
   width: calc(2 * var(--program-skip-size) + 4px);
+}
+/* A small square desk's card is narrow too: its pair is a little smaller, still a finger's
+   width each, and the port has the room to name its preset whole. */
+.dj-desk[data-layout="Square"] .dj-programs[data-place="row"][data-keys="skip"] {
+  --program-skip-size: clamp(24px, calc(6 * var(--u)), 32px);
 }
 /* The preset's cartridge port, as tall as the row's caption allows. */
 .dj-cart {
@@ -825,12 +831,18 @@ main .dj-desk .dj-mixer .dj-knob[data-side][data-knob-material="Matte"] {
 [data-layout="Tall"] .dj-rounds {
   flex-direction: column;
 }
+[data-layout="Tall"] .dj-deck-tools {
+  --dj-round: clamp(28px, calc(7.4 * var(--u)), 34px);
+  /* The beat count's switch stands in the corner over them: on the smallest phone the
+     platter's row is no shorter than the switch, its names and the two keys take. */
+  grid-template-rows: minmax(calc(40px + 2 * var(--dj-round) + 0.8 * var(--u)), auto) auto;
+}
 [data-layout="Tall"] .dj-round {
-  width: clamp(28px, calc(7.4 * var(--u)), 34px);
+  width: var(--dj-round);
 }
 /* With the two gone from the foot, the Match key is as wide as its legend. */
 [data-layout="Tall"] .dj-match {
-  width: max(48px, calc(11.5 * var(--u)));
+  width: max(50px, calc(11.5 * var(--u)));
 }
 /* Across the tall desk a channel's five dials run in a row, A above B. */
 :is([data-layout="Tall"], [data-layout="Square"]) .dj-mix-strips {
@@ -1280,6 +1292,8 @@ main[data-skin="Mleko"] .dj-desk [data-knob-material="Signal"] {
 [data-layout="Tall"] .dj-jog,
 .dj-desk[data-layout="Tall"][data-platter="Turntable"] .dj-jog {
   justify-self: end;
+  /* And to the foot of its row, under the switch's names. */
+  align-self: end;
   width: min(86%, calc(22 * var(--u)));
 }
 [data-layout="Tall"] .dj-count {
@@ -1287,7 +1301,7 @@ main[data-skin="Mleko"] .dj-desk [data-knob-material="Signal"] {
 }
 /* With the legend gone, each key under the pads is wide enough to hold its own. */
 [data-layout="Tall"] :is(.dj-clear, .dj-pfl, .dj-downbeat) {
-  width: calc(11.5 * var(--u));
+  width: max(36px, calc(11.5 * var(--u)));
 }
 /* The low desk's port names itself. */
 .dj-desk[data-layout="Low"] .dj-preset > strong {

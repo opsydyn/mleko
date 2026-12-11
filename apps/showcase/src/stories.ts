@@ -333,7 +333,8 @@ export const stories: ReadonlyArray<Story> = [
 })
 
 // Two keys in place of ten, on a panel that names the program itself. On one too
-// narrow even for that, \`figure\` lights the program's number over the keys.
+// narrow even for that, \`figure\` lights the program over the keys: its number, and its
+// name, which travels where the display is too short for it.
 ProgramSkip(h, {
   props: {
     label: "Milk A programs",

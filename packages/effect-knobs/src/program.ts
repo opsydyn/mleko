@@ -8,6 +8,7 @@ import { present, spelled } from "./decide.ts";
 import { Icon } from "./icons.ts";
 import { Led } from "./led.ts";
 import { forced, tokens } from "./skin.ts";
+import { Ticker } from "./status.ts";
 import { StepFocus } from "./steps.ts";
 import { surface } from "./surface.ts";
 
@@ -42,6 +43,11 @@ export const programReadout = (
   });
 
 const columns = Var.string("program-columns", { fallback: "5" });
+// A row of more than five keys, in a host too narrow to give ten of them 24px each, falls
+// to rows of five: a key is never smaller than a finger can find. Measured against the
+// host's container, as below.
+const narrowColumns = Var.string("program-columns-narrow", { fallback: "5" });
+const tight = When.container("(max-width: 293px)");
 const memory = Style.make({ display: "grid", gap: "7px", width: "100%", minWidth: "0" });
 // Too narrow to name a program, as on a slim module on a phone: the display goes, and the
 // keys close up, leaving the panel's own slot to name what is loaded. Measured against the
@@ -90,7 +96,10 @@ const keys = Style.make({
   display: "grid",
   gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
   gap: "5px 6px",
-}).pipe(Style.when(cramped, { gap: "3px" }));
+}).pipe(
+  Style.when(tight, { gridTemplateColumns: `repeat(${narrowColumns}, minmax(0, 1fr))` }),
+  Style.when(cramped, { gap: "3px" }),
+);
 const cell = Style.make({ display: "grid", justifyItems: "center", gap: "4px", minWidth: "0" });
 const lampSize = Style.make({ fontSize: "6px", lineHeight: "1" });
 // A small square cap of dark plastic with its number moulded in, lit from above and
@@ -206,7 +215,13 @@ export const ProgramMemory = Html.component({
     return h.div
       .attrs({ role: "group", "aria-label": h.props.label })
       .attr("data-program-memory", "")
-      .pipe(css(memory, Var.bind(columns, String(h.props.columns ?? 5))))
+      .pipe(
+        css(
+          memory,
+          Var.bind(columns, String(h.props.columns ?? 5)),
+          Var.bind(narrowColumns, String(Math.min(h.props.columns ?? 5, 5))),
+        ),
+      )
       .children(
         !alone &&
           h.div
@@ -341,12 +356,16 @@ const skipKey = Style.make({
   height: skipSize,
 }).pipe(Style.when(When.disabled, { opacity: "0.38", cursor: "default" }));
 const skipGlyph = Style.make({ display: "grid", height: "min(14px, 52%)", aspectRatio: "1" });
-// The number of the program in play, over the keys: the same lit display as the memory's,
-// with room for its two figures and no more.
+// The program in play, over the keys: the same lit display as the memory's, as wide as
+// the pair. Its number stands still; its name travels where the display is too short for
+// it, as a player's does.
 const skipFigure = Style.make({
   gridColumn: "1 / -1",
-  justifySelf: "center",
-  padding: "1px 7px",
+  display: "flex",
+  alignItems: "baseline",
+  gap: "0.5em",
+  minWidth: "0",
+  padding: "1px 5px",
   borderRadius: "3px",
   background: "linear-gradient(180deg, #06100e, #0b1714)",
   boxShadow: "inset 0 1px 3px rgb(0 0 0 / 0.9), 0 1px 0 rgb(255 255 255 / 0.1)",
@@ -365,6 +384,14 @@ const skipFigure = Style.make({
     border: "1px solid CanvasText",
   }),
 );
+const skipNumber = Style.make({ flex: "none" });
+const skipName = Style.make({
+  flex: "1",
+  minWidth: "0",
+  fontWeight: "500",
+  letterSpacing: "0.06em",
+  textTransform: "uppercase",
+});
 const skipWays = [
   { by: -1, icon: "return", name: "Previous program" },
   { by: 1, icon: "step", name: "Next program" },
@@ -380,10 +407,13 @@ export const ProgramSkip = Html.component({
     /** The program in play, or -1 when none from memory is. */
     selected: Schema.Number,
     /**
-     * Shows the number of the program in play over the keys, for a panel too narrow to
-     * name it and with no ten keys to light: two figures, or dashes when none from memory is.
+     * Shows the program in play over the keys, for a panel with no ten keys to light: its
+     * number, or dashes when none from memory is, and its name, travelling where the
+     * display is too short for it.
      */
     figure: Schema.optionalKey(Schema.Boolean),
+    /** The name of a program loaded from elsewhere, shown when none from memory is. */
+    elsewhere: Schema.optionalKey(Schema.UndefinedOr(Schema.String)),
   }),
   message: SkipMessage,
   events: ProgramEvent,
@@ -393,6 +423,7 @@ export const ProgramSkip = Html.component({
   update: ($, { by }) => $.emit(...skipAsks($.props.names.length, $.props.selected, by)),
   view: (h) => {
     const { names, selected } = h.props;
+    const shown = programReadout(names, selected, h.props.elsewhere);
     return h.div
       .attrs({ role: "group", "aria-label": h.props.label })
       .attr("data-program-skip", "")
@@ -404,7 +435,14 @@ export const ProgramSkip = Html.component({
             .key("figure")
             .attrs({ "aria-hidden": "true", "data-program-figure": "" })
             .pipe(css(skipFigure))
-            .children(programReadout(names, selected, undefined).number),
+            .children(
+              h.span
+                .key("number")
+                .attr("data-program-number", "")
+                .pipe(css(skipNumber))
+                .children(shown.number),
+              Ticker(h, { text: shown.name }).pipe(css(skipName)),
+            ),
         skipWays.map(({ by, icon, name }) => {
           const next = programSkipped(names.length, selected, by);
           const leads = skipLeads(names, next, name);

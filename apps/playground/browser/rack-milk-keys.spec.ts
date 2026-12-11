@@ -60,7 +60,7 @@ for (const [width, height] of [
     }
 
     // Next loads the program after the one in play, and the number follows it.
-    const figure = milk.locator("[data-program-figure]");
+    const figure = milk.locator("[data-program-figure] [data-program-number]");
     const next = milk.getByRole("button", { name: /^Next program/ });
     const before = (await figure.textContent())!;
     const leads = (await next.getAttribute("aria-label"))!.match(/, (\d\d) /)![1]!;

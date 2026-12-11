@@ -9,6 +9,7 @@ import { PushButton } from "./button.ts";
 import { Wheel } from "./control.ts";
 import { Fader } from "./fader.ts";
 import { graphSkin } from "./graph.ts";
+import { Jack } from "./jack.ts";
 import { Grab, JogWheel } from "./jog.ts";
 import { Pad, Strike } from "./pad.ts";
 import { ProgramMemory } from "./program.ts";
@@ -403,6 +404,28 @@ it.effect("draws the chosen program key in Highlight as given, lit from within o
       expect(under(key, "forcedColorAdjust", chosen!)).toBe("none");
       expect(under(key, "color", chosen!)).toBe("HighlightText");
     }
+  }),
+);
+
+it.effect("draws a jack as its collar, its plug and its lamp, the lamp filled when connected", () =>
+  Effect.gen(function* () {
+    // All of it was gradients: with colours forced there was nothing where the socket is.
+    const s = yield* HtmlScene.make(Jack, { label: "Line in", connected: true });
+    const jack = s.query(HtmlLocator.role("switch"));
+    // The collar, the plug's barrel and boot, and the lamp.
+    expect(lines(jack).length).toBeGreaterThanOrEqual(4);
+    expectOutlined(jack);
+    const filled = everyNode(jack).filter(
+      (node) => forced(styleOf(node), "background") === "CanvasText",
+    );
+    // The mouth and the cable.
+    expect(filled).toHaveLength(2);
+    const lit = everyNode(jack).filter(
+      (node) =>
+        under(styleOf(node), "background", When.all(skin.forced, When.data("connected"))) ===
+        "Highlight",
+    );
+    expect(lit).toHaveLength(1);
   }),
 );
 

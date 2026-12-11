@@ -8,7 +8,7 @@ import { round, type Builder } from "./control.ts";
 import { present, pressing, spelled } from "./decide.ts";
 import { ticked } from "./feedback.ts";
 import { atRest, spring } from "./motion.ts";
-import { tokens } from "./skin.ts";
+import { forced, tokens } from "./skin.ts";
 import { signalFloor, turnedMetal } from "./sockets.ts";
 
 // A jack socket with its plug. Whether anything is connected is the caller's to say:
@@ -163,6 +163,13 @@ const signal = When.data("signal");
 const part = Style.make({ position: "absolute", pointerEvents: "none" });
 const add = (declarations: Parameters<typeof Style.make>[0]) =>
   Style.merge(Style.make(declarations));
+// With colours forced the browser takes every gradient, and the jack is nothing else: its
+// parts are lines in the text colour, its mouth and cable filled.
+const drawn = {
+  boxSizing: "border-box",
+  border: "1px solid CanvasText",
+  boxShadow: "none",
+} as const;
 // Turned metal, lit from above, the same on the collar and the plug's barrel.
 const metal = turnedMetal;
 
@@ -201,6 +208,7 @@ const skin = {
       height: "200cqi",
       background: "linear-gradient(90deg, #0c0c0d, #2b2c30 45%, #131315)",
     }),
+    Style.when(forced, { forcedColorAdjust: "none", background: "CanvasText" }),
   ),
   // The moulded grip, tapering to the cable.
   boot: part.pipe(
@@ -213,6 +221,7 @@ const skin = {
       background: "linear-gradient(90deg, #101012, #34363b 40%, #1a1b1e 70%, #0b0b0c)",
       boxShadow: "inset 0 1cqi 0 rgb(255 255 255 / 0.14), 0 2cqi 4cqi rgb(0 0 0 / 0.6)",
     }),
+    Style.when(forced, { ...drawn, background: "Canvas" }),
   ),
   // Tip, ring and sleeve, parted by their insulating bands.
   barrel: part.pipe(
@@ -225,6 +234,7 @@ const skin = {
       backgroundImage: `linear-gradient(180deg, transparent 0 22%, #111113 22% 26%, transparent 26% 40%, #111113 40% 44%, transparent 44%), ${metal}`,
       boxShadow: "inset 0 0.5px 0 rgb(255 255 255 / 0.8)",
     }),
+    Style.when(forced, { ...drawn, backgroundImage: "none", backgroundColor: "Canvas" }),
   ),
   // The socket's threaded collar and its nut, fixed to the panel.
   collar: part.pipe(
@@ -238,6 +248,7 @@ const skin = {
       boxShadow:
         "inset 0 0.5px 0 rgb(255 255 255 / 0.7), inset 0 -3cqi 5cqi rgb(0 0 0 / 0.45), 0 4cqi 6cqi -2cqi rgb(0 0 0 / 0.75)",
     }),
+    Style.when(forced, { ...drawn, backgroundImage: "none", backgroundColor: "Canvas" }),
   ),
   // The mouth the plug goes into, dark until something is in it.
   mouth: part.pipe(
@@ -250,6 +261,7 @@ const skin = {
       background: "#050506",
       boxShadow: "inset 0 2cqi 3cqi rgb(0 0 0 / 0.9)",
     }),
+    Style.when(forced, { forcedColorAdjust: "none", background: "CanvasText", boxShadow: "none" }),
   ),
   // The lamp beside the socket: lit while connected, brighter while signal arrives,
   // and breathing while the socket waits to be let in.
@@ -269,6 +281,13 @@ const skin = {
     Style.when(signal, {
       background: `radial-gradient(circle at 40% 34%, #ffffff, ${tokens.accent} 55%)`,
       boxShadow: `0 0 6cqi ${tokens.accent}`,
+    }),
+    // A ring dark, and filled with the highlight while the socket is connected.
+    Style.when(forced, { ...drawn, background: "Canvas" }),
+    Style.when(When.all(forced, connected), {
+      ...drawn,
+      forcedColorAdjust: "none",
+      background: "Highlight",
     }),
   ),
 };

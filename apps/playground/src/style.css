@@ -135,6 +135,18 @@ header h1,
   background: #f4cc56;
   color: #16181a;
 }
+/* With colours forced a key's own ground goes, and with it the only sign of which view is
+   chosen: that key takes the highlight, and the demo's key keeps an edge of its own. */
+@media (forced-colors: active) {
+  #view-controls button[aria-pressed="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+  #view-controls #demo {
+    border: 1px solid ButtonText;
+  }
+}
 #view-controls #demo[data-demo="loading"] {
   opacity: 0.7;
 }

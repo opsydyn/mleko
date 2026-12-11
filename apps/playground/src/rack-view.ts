@@ -1210,6 +1210,7 @@ const milkPrograms = (h: View, props: RackProps, milk: Milk, keys: "Ten" | "Skip
           label: `Milk ${milk} programs`,
           names: programNames,
           selected: programIndex(heldName(props.presets[milk])),
+          elsewhere: heldName(props.presets[milk]),
           figure: true,
         },
         onEmit: ({ index }) => RackMessage.ProgramChosen({ milk, index }),

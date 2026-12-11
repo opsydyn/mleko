@@ -169,6 +169,8 @@ const skin = {
 // round button's ring becomes. It fills the box it is given, which the caller sizes
 // with the rest of its panel, and its lamp and legend scale with its height.
 const keyPart = Style.make({ position: "absolute", borderRadius: "5px", pointerEvents: "none" });
+// Narrower than this, a legend of seven letters at its smallest size fills the cap.
+const narrowKey = When.container("(max-width: 52px)");
 const lampPart = Style.make({
   position: "absolute",
   top: "13cqh",
@@ -274,6 +276,8 @@ const key = {
     textShadow: "0 -0.5px 0 rgb(0 0 0 / 0.6)",
     pointerEvents: "none",
   }).pipe(
+    // A narrow key sets its legend's letters close, so the word stays inside its cap.
+    Style.when(narrowKey, { letterSpacing: "0.02em" }),
     // Drawn as given: the plate the browser lays behind forced text would cut the key's
     // edge where a legend reaches it.
     Style.when(forced, { forcedColorAdjust: "none", color: "ButtonText", textShadow: "none" }),

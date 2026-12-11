@@ -71,7 +71,7 @@ const { story } = Astro.props;
             <tr><th scope="row"><kbd>Space</kbd> / <kbd>Enter</kbd></th><td>Asks for the focused key's program.</td></tr>
             <tr><th scope="row"><kbd>Tab</kbd></th><td>Enters the keys once, on the program in play, and leaves them again.</td></tr>
             <tr><th scope="row">Screen readers</th><td>A group of toggle buttons, each named by its number and program; the one in play is pressed.</td></tr>
-            <tr><th scope="row">Skip keys</th><td>Two buttons, each a tab stop, asking for the program before or after the one in play, round the ends of the memory. Each is named with the program it leads to. With <code>figure</code>, the number of the program in play is lit over them, for a panel too narrow to name it; <code>programSkipSize</code> sets how tall the keys are.</td></tr>
+            <tr><th scope="row">Skip keys</th><td>Two buttons, each a tab stop, asking for the program before or after the one in play, round the ends of the memory. Each is named with the program it leads to. With <code>figure</code>, the program in play is lit over them: its number, and its name, which travels where the display is too short for it; <code>programSkipSize</code> sets how tall the keys are.</td></tr>
           </>
         ) : story.control === "Steps" ? (
           <>
