@@ -1296,12 +1296,44 @@ it("nests custom blur limits per level and propagates a collapsed range to deepe
   const preset =
     "[preset00]\nfWaveAlpha=0\nb1n=.125\nb1x=.875\nb2n=.25\nb2x=1\nb3n=.5\nb3x=.75\ncomp_1=`shader_body {ret=GetBlur1(uv)+GetBlur2(uv)+GetBlur3(uv);}";
   const comp = compositeStage(programmableMilk(preset).stages).code;
-  for (const suffix of ["*0.75+0.125", "*0.625+0.25", "*0.25+0.5"]) expect(comp).toContain(suffix);
+  for (const [scale, minimum] of [
+    [0.75, 0.125],
+    [0.625, 0.25],
+    [0.25, 0.5],
+  ]) {
+    expect(comp).toContain(".rgb*" + scale + ";");
+    expect(comp).toContain("+" + minimum + ",vec3f(" + minimum + "),");
+  }
   const collapsed = compositeStage(
     programmableMilk(preset.replace("b2x=1", "b2x=.25")).stages,
   ).code;
   expect(collapsed).toContain("*0+" + Math.fround(0.2));
   expect(collapsed).toContain("*0+" + Math.fround(Math.fround(0.35) - Math.fround(0.05)));
+});
+
+it("rounds a blur sample's product with its range before adding the minimum", () => {
+  // projectM's GetBlur1 is `tex2D(sampler_blur1,uv).xyz*_c5.x + _c5.y`, and on the reference GPU
+  // its product is rounded before the minimum is added. Left as one expression, Metal fuses the
+  // two here. Observing the product's bits keeps them apart.
+  const code = (limits: string) =>
+    compositeStage(
+      programmableMilk(
+        "[preset00]\nfWaveAlpha=0\n" + limits + "\ncomp_1=`shader_body {ret=GetBlur1(uv);}",
+      ).stages,
+    ).code;
+  const sample = "textureSampleLevel(blurImage1,blurSampler,uv,0.)";
+  const minimum = Math.fround(0.05),
+    scale = Math.fround(1 - minimum);
+  expect(code("b1n=.05\nb1x=1")).toContain(
+    `fn sampleBlur1(uv:vec2f)->vec3f{let product=${sample}.rgb*${scale};` +
+      "return clamp(select(product,vec3f(0.),bitcast<vec3u>(product)==vec3u(0x80000000u))" +
+      `+${minimum},vec3f(${minimum}),vec3f(1));}`,
+  );
+  // A range from zero has only the product, and the whole range has neither.
+  expect(code("b1n=0\nb1x=.5")).toContain(
+    `fn sampleBlur1(uv:vec2f)->vec3f{return clamp(${sample}.rgb*0.5+0,vec3f(0),vec3f(0.5));}`,
+  );
+  expect(code("b1n=0\nb1x=1")).toContain(`fn sampleBlur1(uv:vec2f)->vec3f{return ${sample}.rgb;}`);
 });
 
 it("resolves the medium-quality 2D noise texture and its independent dimensions", () => {

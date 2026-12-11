@@ -1673,6 +1673,53 @@ test("darkens the first blur's edges by the coordinate projectM's quad interpola
   }
 });
 
+test("rounds a blur sample's product with its range before adding the minimum", async ({
+  page,
+}) => {
+  // ORB - Inferno keeps its first blur between 0.05 and 1, and its warp moves each pixel by a
+  // tenth of a sample. projectM's GetBlur1 rounds the sample's product with 0.95 before adding
+  // 0.05; fused, the sample was a float32 step away at one pixel in four. Frame 80 is the first
+  // whose warp reads a blur that is not black: 6 of its pixels differed, and 59,959 of frame 120.
+  await page.addInitScript(observeGpu);
+  await page.goto("/?probe&clock=manual");
+  await expect(page.getByRole("status")).toHaveText("Ready");
+  await page.addStyleTag({
+    content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}",
+  });
+  await page
+    .getByLabel("MilkDrop preset")
+    .setInputFiles(
+      new URL("../../../verification/fixtures/blur-range-sample.milk", import.meta.url).pathname,
+    );
+  await expect(page.getByRole("status")).toHaveText("Loaded blur-range-sample.milk");
+  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  for (const [frame, lit] of [
+    [80, 196258],
+    [120, 245430],
+  ] as const) {
+    await page.evaluate((frame) => {
+      while (window.widmoGraph.stats().tick < frame) window.widmoGraph.step();
+    }, frame);
+    const image = PNG.sync.read(await page.locator("canvas").screenshot());
+    const reference = PNG.sync.read(
+      readFileSync(
+        new URL(
+          `../../../verification/classic/inferno-blur-range/fixture/${frame}.png`,
+          import.meta.url,
+        ),
+      ),
+    );
+    let differing = 0;
+    let found = 0;
+    for (let i = 0; i < image.data.length; i += 4) {
+      if ([0, 1, 2].some((c) => image.data[i + c] !== reference.data[i + c])) differing += 1;
+      if (reference.data[i]! + reference.data[i + 1]! + reference.data[i + 2]! > 0) found += 1;
+    }
+    expect(found, "frame " + frame).toBe(lit);
+    expect(differing, "frame " + frame).toBe(0);
+  }
+});
+
 test("samples the cells image exactly as projectM loads it", async ({ page }) => {
   // Flexi - cell tissue's warp draws the cells image alone, so frame 1 is that image filtered.
   // projectM decodes it with stb_image and SOIL then multiplies by an opaque alpha, as

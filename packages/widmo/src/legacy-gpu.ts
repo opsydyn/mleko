@@ -144,7 +144,13 @@ export function imageStage(
         .map((level, index) => {
           const sample = `textureSampleLevel(blurImage${level},blurSampler,uv,0.)`;
           const { scale, minimum } = ranges[level - 1]!;
-          const decoded = `${sample}.rgb*${scale}+${minimum}`;
+          // projectM's GetBlurN is `tex2D(…).xyz*range + minimum`, and on the reference GPU the
+          // product is rounded before the minimum is added. Metal fuses the two when they are one
+          // expression, so the product's bits are observed in between.
+          const apart = scale !== 0 && scale !== 1 && minimum !== 0;
+          const decoded = apart
+            ? `select(product,vec3f(0.),bitcast<vec3u>(product)==vec3u(0x80000000u))+${minimum}`
+            : `${sample}.rgb*${scale}+${minimum}`;
           // The blur target is UNORM. Its decoded endpoints bound the float that
           // projectM rounds before applying any subsequent preset arithmetic.
           const rgb =
@@ -154,7 +160,7 @@ export function imageStage(
                 ? decoded
                 : `clamp(${decoded},vec3f(${minimum}),vec3f(${Math.fround(scale + minimum)}))`;
           return (
-            `@group(0) @binding(${4 + index}) var blurImage${level}:texture_2d<f32>; fn sampleBlur${level}(uv:vec2f)->vec3f{return ${rgb};}` +
+            `@group(0) @binding(${4 + index}) var blurImage${level}:texture_2d<f32>; fn sampleBlur${level}(uv:vec2f)->vec3f{${apart ? `let product=${sample}.rgb*${scale};` : ""}return ${rgb};}` +
             (body.includes("sampleRawBlur" + level + " (")
               ? `fn sampleRawBlur${level}(uv:vec2f)->vec4f{return ${sample};}`
               : "")
