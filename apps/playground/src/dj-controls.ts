@@ -244,6 +244,15 @@ const padColors = [
   "#ac90d5",
   "#dd94be",
 ];
+/** A deck's set hot cues as marks for its waveform, each in the colour of its pad. */
+export const cueMarks = (cues: ReadonlyArray<number | null>, duration: number) =>
+  duration > 0
+    ? cues.flatMap((position, index) =>
+        position == null || index >= padColors.length
+          ? []
+          : [{ at: position / duration, color: padColors[index]! }],
+      )
+    : [];
 const dials = [
   { control: "gain", caption: "Gain", min: -12, max: 12 },
   { control: "high", caption: "High", min: -24, max: 6 },
@@ -409,6 +418,8 @@ function summary(h: View, side: DjSide, deck: DjDeckProps, layout: DjDeskProps["
               progress: deck.duration > 0 ? deck.position / deck.duration : 0,
               // Counted as the deck's beat count has it, so the bars are the DJ's bars.
               grid: deckGrid(deck.beatSpans, deck.duration, deck.beatCount, deck.downbeat),
+              // Each hot cue that is set, where it lies in the track and in its pad's colour.
+              marks: cueMarks(deck.cues, deck.duration),
             },
             onEmit: ({ position }) => Message.Seek({ side, position }),
           }),

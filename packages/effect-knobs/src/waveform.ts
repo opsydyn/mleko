@@ -211,6 +211,25 @@ const apart = 6;
 /** The width a tier needs before it is drawn: room for each of its lines to stand apart. */
 export const gridRoom = (spaced: number) => `${spaced * apart}px`;
 
+// Marks. A place the DJ has kept in the track, a hot cue say, stands on the bar as it does
+// on a deck's display: a hairline through the waveform in the colour of the pad that
+// holds it, under a tab at the bar's top edge that finds it at a glance.
+const MarkSchema = Schema.Struct({
+  /** Where in the track, from 0 at its start to 1 at its end. */
+  at: Schema.Number,
+  /** Any CSS colour: the colour of the key or pad the place is kept on. */
+  color: Schema.String,
+});
+type Mark = typeof MarkSchema.Type;
+/**
+ * The marks there is a place for, each held within the track. A mark at no place, which
+ * a track of no length gives, is not drawn.
+ */
+export const placedMarks = (marks: ReadonlyArray<Mark>): ReadonlyArray<Mark> =>
+  marks
+    .filter(({ at }) => Number.isFinite(at))
+    .map(({ at, color }) => ({ at: round(clamp(at)), color }));
+
 // Where along the bar a pointer is. It may run past either end during a drag.
 const fraction = (event: PointerEvent, node: HTMLElement) => {
   const box = node.getBoundingClientRect();
@@ -266,6 +285,11 @@ const progress = Var.number("waveform-progress");
 const filling = When.data("fill");
 const room = Var.string("waveform-grid-room", { fallback: "0px" });
 const phraseInk = `color-mix(in srgb, ${tokens.accent} 40%, #ffffff)`;
+const markAt = Var.number("waveform-mark-at");
+const markInk = Var.string("waveform-mark-ink", { fallback: "#ffffff" });
+// The tab is this wide, and the mark stays this far inside the bar, so a place kept at
+// the very start or end of a track still shows its whole tab.
+const markTab = 7;
 const layer = Style.make({
   position: "absolute",
   inset: "0",
@@ -331,6 +355,30 @@ const styles = {
     stroke: "#ffffff",
   }).pipe(Style.when(forced, { stroke: "CanvasText", strokeOpacity: "1" })),
   flag: Style.make({ strokeWidth: "3px", strokeOpacity: "1" }),
+  // A kept place: a hairline the height of the bar, dimmer than its tab so the waveform
+  // reads through it. It lies under the playhead, which passes over it.
+  mark: Style.make({
+    position: "absolute",
+    top: "0",
+    bottom: "0",
+    left: `clamp(${markTab / 2}px, calc(${markAt} * 100%), calc(100% - ${markTab / 2}px))`,
+    width: "1px",
+    marginLeft: "-0.5px",
+    background: `color-mix(in srgb, ${markInk} 62%, transparent)`,
+    pointerEvents: "none",
+    // System colours alone, so the browser keeps them: the text colour, as the grid is.
+  }).pipe(Style.when(forced, { background: "CanvasText" })),
+  // Its tab, hung from the bar's top edge and cut to a point at the line.
+  tab: Style.make({
+    position: "absolute",
+    top: "0",
+    left: `${0.5 - markTab / 2}px`,
+    width: `${markTab}px`,
+    height: "6px",
+    background: markInk,
+    clipPath: "polygon(0 0, 100% 0, 100% 45%, 50% 100%, 0 45%)",
+    filter: "drop-shadow(0 1px 1px rgb(0 0 0 / 0.7))",
+  }).pipe(Style.when(forced, { background: "CanvasText", filter: "none" })),
   playhead: Style.make({
     position: "absolute",
     top: "0",
@@ -380,6 +428,11 @@ export const Waveform = Html.component({
      * its own 64px. A panel with little room lets its waveform give way first.
      */
     fill: Schema.optionalKey(Schema.Boolean),
+    /**
+     * Places kept in the track, hot cues say, each drawn as a line under a tab in its
+     * own colour. They are for the eye: pressing one seeks there, as pressing the bar does.
+     */
+    marks: Schema.optionalKey(Schema.Array(MarkSchema)),
   }),
   message: Message,
   events: WaveformEvent,
@@ -427,6 +480,12 @@ export const Waveform = Html.component({
           ...flagged[tier](lines).map((d) => stroke(d).pipe(css(styles.flag))),
         ),
     );
+    const marks = placedMarks(h.props.marks ?? []).map(({ at: place, color }) =>
+      h.div
+        .attrs({ "data-part": "mark", "aria-hidden": "true" })
+        .pipe(css(styles.mark, Var.bind(markAt, place), Var.bind(markInk, color)))
+        .children(h.div.pipe(css(styles.tab))),
+    );
     return h.div
       .attrs({
         role: "slider",
@@ -447,6 +506,7 @@ export const Waveform = Html.component({
         drawing(styles.ahead),
         drawing(styles.played),
         ...grid,
+        ...marks,
         h.div.pipe(css(styles.playhead)),
       );
   },

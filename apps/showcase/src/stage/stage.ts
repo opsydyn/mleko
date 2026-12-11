@@ -110,6 +110,12 @@ const demoWave = (() => {
 // Its beat grid: 96 beats a minute from a little after the start, counted in phrases of
 // eight bars so that two of them open within the track.
 const demoGrid = { beats: gridBeats([{ from: 0, bpm: 96, beat: 0.3 }], trackSeconds), phrase: 8 };
+// Three places kept in the track, as three hot-cue pads would hold them.
+const demoMarks = [
+  { at: 0.12, color: "#ff6265" },
+  { at: 0.46, color: "#f4cc56" },
+  { at: 0.81, color: "#7fa9e4" },
+];
 // How loud the made-up track is at `progress`, with a little movement between its columns.
 const demoLevel = (progress: number) => {
   const at = progress * demoWave.high.length;
@@ -777,6 +783,7 @@ const waveformStage = (h: H, { story, model }: Scene) =>
         high: demoWave.high,
         progress: model.progress,
         grid: demoGrid,
+        marks: demoMarks,
       },
       onEmit: ({ position }) => Message.Sought({ position }),
     }),

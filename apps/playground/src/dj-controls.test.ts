@@ -3,7 +3,7 @@ import { BrowserHost } from "effect/ui/html";
 import { expect, it } from "@effect/vitest";
 import { vi } from "vitest";
 import { Effect, identity } from "effect";
-import { DjControls, initialDjDesk, type DjAction } from "./dj-controls";
+import { cueMarks, DjControls, initialDjDesk, type DjAction } from "./dj-controls";
 import { keptIn, refusing, storage } from "./test-storage";
 
 // happy-dom lacks CSS cascade layers. Keep the actual controls and input subscriptions;
@@ -353,6 +353,42 @@ it.effect("stands each filter knob at the foot of its channel's strip on the low
     expect(knobs(low, ".dj-mixer")).toHaveLength(2);
   }).pipe(Effect.provide(keptIn(storage()))),
 );
+
+it.effect("marks each set hot cue on its deck's waveform, and no pad that is empty", () =>
+  Effect.gen(function* () {
+    const marks = (page: HTMLElement, side: string) =>
+      page.querySelectorAll(`[aria-label="Deck ${side} position"] [data-part="mark"]`).length;
+    const page = document.createElement("div");
+    yield* BrowserHost.mountEffect(
+      DjControls,
+      {
+        ...initialDjDesk,
+        A: {
+          ...initialDjDesk.A,
+          duration: 200,
+          cues: [50, null, 100, null, null, null, null, 200],
+        },
+      },
+      page,
+      { onEmit: () => undefined },
+    );
+    expect(marks(page, "A")).toBe(3);
+    // A deck with no cue set has no mark.
+    expect(marks(page, "B")).toBe(0);
+  }).pipe(Effect.provide(keptIn(storage()))),
+);
+
+it("places each cue where it lies in the track, in its pad's colour, and none with no track", () => {
+  // The first pad's cue a quarter of the way in, the third's half way, the eighth's at the end.
+  expect(cueMarks([50, null, 100, null, null, null, null, 200], 200)).toEqual([
+    { at: 0.25, color: "#ff6265" },
+    { at: 0.5, color: "#f4cc56" },
+    { at: 1, color: "#dd94be" },
+  ]);
+  expect(cueMarks([], 180)).toEqual([]);
+  // A deck with no track has no length for a cue to lie in.
+  expect(cueMarks([10, null, 20], 0)).toEqual([]);
+});
 
 it.effect("has no beat lamp lit on an empty deck", () =>
   Effect.gen(function* () {

@@ -13,6 +13,7 @@ test("in forced colours the waveform draws in the system's colours, its playhead
     bar.evaluate((root) => {
       const [ahead, played] = [...root.querySelectorAll(":scope > svg")];
       const playhead = root.querySelector(":scope > div:last-child")!;
+      const marks = [...root.querySelectorAll<HTMLElement>(":scope > [data-part='mark']")];
       const system = (colour: string) => {
         const probe = document.createElement("div");
         probe.style.color = colour;
@@ -28,6 +29,14 @@ test("in forced colours the waveform draws in the system's colours, its playhead
         played: getComputedStyle(played!).fill === system("Highlight"),
         playhead: getComputedStyle(playhead).backgroundColor === system("CanvasText"),
         playheadEdge: getComputedStyle(playhead).outlineColor === system("Canvas"),
+        // Each kept place and its tab, whatever colour it was given, in the text colour.
+        marks:
+          marks.length === 3 &&
+          marks.every((mark) =>
+            [mark, mark.firstElementChild!].every(
+              (part) => getComputedStyle(part).backgroundColor === system("CanvasText"),
+            ),
+          ),
       };
     });
   const all = {
@@ -37,6 +46,7 @@ test("in forced colours the waveform draws in the system's colours, its playhead
     played: true,
     playhead: true,
     playheadEdge: true,
+    marks: true,
   };
   for (const colorScheme of ["dark", "light"] as const) {
     await page.emulateMedia({ forcedColors: "active", colorScheme });
