@@ -288,7 +288,7 @@ main:not([data-view="DJ"], [data-view="Rack"]) [data-status-line] {
   main:not([data-view="DJ"], [data-view="Rack"]) {
     height: auto;
     min-height: 100dvh;
-    grid-template-rows: auto 52dvh auto;
+    grid-template-rows: auto var(--player-picture, 52dvh) auto;
   }
 }
 
@@ -296,7 +296,7 @@ main:not([data-view="DJ"], [data-view="Rack"]) [data-status-line] {
 main:not([data-view="DJ"], [data-view="Rack"]):has(#controls [role="group"][aria-label="Player"]) {
   height: auto;
   min-height: 100dvh;
-  grid-template-rows: auto 52dvh auto;
+  grid-template-rows: auto var(--player-picture, 52dvh) auto;
 }
 
 /* Where the top line cannot hold both, the memory drops under the title. */
@@ -318,12 +318,21 @@ main:not([data-view="DJ"], [data-view="Rack"]):has(#controls [role="group"][aria
     justify-content: space-between;
   }
 }
-/* On a phone the keys take their own row, and the controls a thumb cannot use well go. */
+/* On a phone the keys take their own row, and the controls a thumb cannot use well go.
+   That row is the first under the scrubber, as on a portable player: the panel is taller
+   than the screen here, and Play is not something to scroll for. The keyboard goes
+   through the panel in the order it is drawn, where the browser knows how. */
 @media (max-width: 640px) {
+  /* On the shortest phones the picture gives up a little, so the keys clear the foot. */
+  main:not([data-view="DJ"], [data-view="Rack"]) {
+    --player-picture: min(52dvh, calc(100dvh - 290px));
+  }
   .player-deck {
     grid-template-columns: minmax(0, 1fr);
+    reading-flow: grid-rows;
   }
   .player-keys {
+    order: -1;
     justify-content: center;
   }
   .player-rack {
