@@ -92,7 +92,7 @@ export {
   HeadlessSlider,
   HeadlessStepRow,
 } from "./headless.ts";
-export { Tick, tick } from "./feedback.ts";
+export { Feedback, Nudge, nudge, Tick, tick } from "./feedback.ts";
 export { cells, glyph, Lcd, type Readout } from "./lcd.ts";
 export { Led } from "./led.ts";
 export { StatusLine, Ticker } from "./status.ts";

@@ -3,7 +3,7 @@ import { type Html, HtmlSubscription } from "effect/ui/html";
 import { Boolean as Bool, Match, Option, Queue, Schema, Stream } from "effect";
 
 import { present, primary } from "./decide.ts";
-import { ticked } from "./feedback.ts";
+import { Feedback, felt } from "./feedback.ts";
 import { listening } from "./press.ts";
 import { atRest, clamp, snap, spring, toPosition, toValue, type Range } from "./motion.ts";
 
@@ -18,15 +18,16 @@ export const rangeFields = {
   // Where the control rests: the detent, the double-click reset and the lit origin.
   rest: Schema.Number,
   taper: Schema.Literals(["Linear", "Log"]),
-  // A click, and a nudge where the device vibrates, when a drag lands on the detent.
-  feedback: Schema.optionalKey(Schema.Boolean),
+  // A click, and a nudge where the device vibrates, when a drag lands on the detent; or
+  // the nudge alone.
+  feedback: Schema.optionalKey(Feedback),
 };
 export interface ControlProps extends Range {
   readonly label: string;
   readonly valueText: string;
   readonly value: number;
   readonly rest: number;
-  readonly feedback?: boolean;
+  readonly feedback?: Feedback;
 }
 export type Orientation = "Vertical" | "Horizontal";
 
@@ -169,8 +170,8 @@ export const changes = (next: Step) =>
 
 /** The click a step makes: one, on landing on the detent with feedback on. */
 export const ticks = (next: Step, props: ControlProps) =>
-  Bool.match(next.landed === true && props.feedback === true, {
-    onTrue: () => [ticked()],
+  Bool.match(next.landed === true, {
+    onTrue: () => felt(props.feedback),
     onFalse: () => [],
   });
 

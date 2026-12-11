@@ -102,6 +102,9 @@ const platters: Record<
 };
 // The platter look is kept between visits under this key.
 const platterKey = "widmo/dj/platter";
+// What the desk's knobs, faders and switches do at a detent: a nudge in the hand, where the
+// device can give one, and no click, which would be heard over the mix.
+const detent = "Nudge" as const;
 const setupPanel = "dj-setup-panel";
 // One turn of the wheel scrubs this many seconds, which is also a record's turn at 33⅓ rpm.
 const secondsPerTurn = 1.8;
@@ -512,6 +515,7 @@ function crossfader(h: View, value: number, length: number, key = "crossfader") 
       min: 0,
       max: 1,
       rest: 0.5,
+      feedback: detent,
       taper: "Linear",
       orientation: "Horizontal",
       length,
@@ -771,6 +775,7 @@ function transport(
               max: 8,
               value: deck.pitch,
               rest: 0,
+              feedback: detent,
               taper: "Linear",
               orientation: "Vertical",
               length: faderLength(desk, "tempo"),
@@ -910,6 +915,7 @@ function transport(
                       label: "Beat count for deck " + side,
                       options: beatCounts.map((entry) => entry.legend),
                       value: countLegend(deck.beatCount),
+                      feedback: detent,
                       orientation: "Horizontal",
                     },
                     onEmit: ({ value }) =>
@@ -959,6 +965,7 @@ function colourChoice(h: View, colour: DjDeskProps["colour"]) {
         label: "Filter knob effect",
         options: colours,
         value: colour,
+        feedback: detent,
         orientation: "Vertical",
       },
       onEmit: ({ value }) =>
@@ -1025,6 +1032,7 @@ function mixer(h: View, desk: DjDeskProps) {
             min: 0,
             max: 1,
             rest: 1,
+            feedback: detent,
             value: desk[side].level,
             taper: "Linear",
             orientation: "Vertical",
@@ -1065,6 +1073,7 @@ function mixer(h: View, desk: DjDeskProps) {
             min: spec.min,
             max: spec.max,
             rest: 0,
+            feedback: detent,
             taper: "Linear",
             value,
           },
@@ -1193,6 +1202,7 @@ function headphoneControls(h: View, desk: DjDeskProps) {
             min: 0,
             max: 1,
             rest: role === "mix" ? 0 : 1,
+            feedback: detent,
             taper: "Linear",
           },
           onEmit: ({ value }) =>
@@ -1309,6 +1319,7 @@ export const DjControls = Html.component({
                       label: "Platter style",
                       options: Platter.literals,
                       value: platter,
+                      feedback: detent,
                       orientation: "Horizontal",
                     },
                     onEmit: ({ value }) =>

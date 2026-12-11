@@ -1,5 +1,5 @@
 import { Command } from "effect/ui";
-import { Boolean as Bool, Effect } from "effect";
+import { Boolean as Bool, Effect, Match, Schema } from "effect";
 
 import { attempt } from "./decide.ts";
 
@@ -42,7 +42,35 @@ export const tick = (): void =>
     },
   });
 
+/**
+ * A detent's nudge alone, with no sound: for a control on a desk whose click would be
+ * heard over the music it is mixing. It does nothing where the device cannot vibrate.
+ */
+export const nudge = (): void =>
+  Bool.match(typeof navigator === "undefined", {
+    onTrue: () => undefined,
+    onFalse: () => attempt(() => navigator.vibrate?.(8)),
+  });
+
+/**
+ * What a control does at its detent: `true` clicks, and nudges where the device vibrates;
+ * "Nudge" only nudges; `false`, or nothing, does neither.
+ */
+export const Feedback = Schema.Union([Schema.Boolean, Schema.Literal("Nudge")]);
+export type Feedback = typeof Feedback.Type;
+
 /** The Command a control runs when it lands on its detent with feedback on. */
 export const Tick = Command.make("effect-knobs/Tick", { args: {} }, () => Effect.sync(tick));
 /** `Tick`, issued and silenced: it has nothing to report back. */
 export const ticked = () => Tick.make({}).pipe(Command.asNoop);
+/** The Command a control runs at its detent when its feedback is the nudge alone. */
+export const Nudge = Command.make("effect-knobs/Nudge", { args: {} }, () => Effect.sync(nudge));
+const nudged = () => Nudge.make({}).pipe(Command.asNoop);
+
+/** The Commands a detent runs for a control's `feedback`: its click, its nudge, or none. */
+export const felt = (feedback: Feedback | undefined) =>
+  Match.value(feedback).pipe(
+    Match.when(true, () => [ticked()]),
+    Match.when("Nudge", () => [nudged()]),
+    Match.orElse(() => []),
+  );

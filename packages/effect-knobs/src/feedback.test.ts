@@ -1,9 +1,9 @@
 import { HtmlLocator, HtmlScene } from "effect/ui/html/testing";
-import { expect, it } from "@effect/vitest";
+import { expect, it, vi } from "@effect/vitest";
 import { Effect, Match } from "effect";
 
 import { init, Message, step, Wheel, type ControlProps } from "./control.ts";
-import { Tick, tick } from "./feedback.ts";
+import { Nudge, nudge, Tick, tick } from "./feedback.ts";
 import { Knob, KnobEvent } from "./knob.ts";
 import { toValue } from "./motion.ts";
 
@@ -86,6 +86,43 @@ it.effect("ticks on the detent when feedback is asked for", () =>
       .fire(slider, "pointerup", pointer(150));
   }),
 );
+
+it.effect("only nudges on the detent when its feedback is the nudge alone", () =>
+  Effect.gen(function* () {
+    const s = yield* HtmlScene.make(Knob, { ...props, feedback: "Nudge" });
+    s.expectMount(Wheel())
+      .fire(slider, "pointerdown", pointer(100))
+      .fire(slider, "pointermove", pointer(150))
+      .emitted(onDetent)
+      // The nudge, and no click with it.
+      .resolve(Nudge, undefined)
+      .expectNone()
+      .fire(slider, "pointerup", pointer(150));
+  }),
+);
+
+it("a nudge vibrates briefly and makes no sound", () => {
+  const buzzes: Array<unknown> = [];
+  let sounds = 0;
+  vi.stubGlobal("navigator", { vibrate: (pattern: unknown) => buzzes.push(pattern) });
+  vi.stubGlobal(
+    "AudioContext",
+    class {
+      constructor() {
+        sounds += 1;
+      }
+    },
+  );
+  nudge();
+  expect(buzzes).toEqual([8]);
+  expect(sounds).toBe(0);
+  // Where the device cannot vibrate, or there is no device at all, it does nothing.
+  vi.stubGlobal("navigator", {});
+  expect(() => nudge()).not.toThrow();
+  vi.stubGlobal("navigator", undefined);
+  expect(() => nudge()).not.toThrow();
+  vi.unstubAllGlobals();
+});
 
 it.effect("stays silent unless feedback is asked for", () =>
   Effect.gen(function* () {
