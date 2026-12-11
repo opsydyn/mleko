@@ -673,6 +673,41 @@ function transport(
   // The tempo this deck plays at with its fader at rest, against the other as it plays now.
   const rest = deck.bpm / (1 + deck.pitch / 100);
   const beyond = rest > 0 && desk[other].bpm > 0 && matchPitch(rest, desk[other].bpm) === undefined;
+  // The deck's two big round buttons: Cue, and Play that breathes while it waits. On a
+  // wide or a low desk they lead the row at the card's foot. An upright desk's row is too
+  // short for a key a finger can find, so there they stand by the platter's lower left,
+  // where a disc player has them.
+  const upright = desk.layout === "Tall" || desk.layout === "Square";
+  const rounds = h.div.class("dj-rounds").children(
+    h.span.class("dj-round").children(
+      PushButton(h, {
+        key: "cue-" + side,
+        props: {
+          label: "Cue deck " + side,
+          legend: "CUE",
+          ring: "#ff8a3d",
+          lit: false,
+          disabled: !loaded,
+        },
+        onEmit: onPress(Message.Cue({ side })),
+      }),
+    ),
+    h.span.class("dj-round").children(
+      PushButton(h, {
+        key: "play-" + side,
+        props: {
+          label: (deck.playing ? "Pause" : "Play") + " deck " + side,
+          legend: deck.playing ? "PAUSE" : "PLAY",
+          icon: deck.playing ? "pause" : "play",
+          ring: playing,
+          lit: deck.playing,
+          pulse: loaded && !deck.playing,
+          disabled: !loaded,
+        },
+        onEmit: onPress(Message.Play({ side })),
+      }),
+    ),
+  );
   return h.section
     .class("dj-transport dj-card")
     .attr("data-side", side)
@@ -716,6 +751,7 @@ function transport(
               },
             }),
           ),
+        upright && rounds,
         h.div.class("dj-tempo").children(
           Fader(h, {
             key: "pitch-" + side,
@@ -878,35 +914,7 @@ function transport(
         ),
       ),
       h.div.class("dj-transport-actions").children(
-        // The deck's two big round buttons: Cue, and Play that breathes while it waits.
-        h.span.class("dj-round").children(
-          PushButton(h, {
-            key: "cue-" + side,
-            props: {
-              label: "Cue deck " + side,
-              legend: "CUE",
-              ring: "#ff8a3d",
-              lit: false,
-              disabled: !loaded,
-            },
-            onEmit: onPress(Message.Cue({ side })),
-          }),
-        ),
-        h.span.class("dj-round").children(
-          PushButton(h, {
-            key: "play-" + side,
-            props: {
-              label: (deck.playing ? "Pause" : "Play") + " deck " + side,
-              legend: deck.playing ? "PAUSE" : "PLAY",
-              icon: deck.playing ? "pause" : "play",
-              ring: playing,
-              lit: deck.playing,
-              pulse: loaded && !deck.playing,
-              disabled: !loaded,
-            },
-            onEmit: onPress(Message.Play({ side })),
-          }),
-        ),
+        !upright && rounds,
         h.span.class("dj-match").children(
           PushButton(h, {
             key: "match-" + side,

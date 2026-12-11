@@ -506,7 +506,11 @@
   height: max(15px, calc(4 * var(--u)));
   margin-left: auto;
 }
-/* A deck's Cue and Play: the two big round buttons under the player's thumb. */
+/* A deck's Cue and Play: the two big round buttons under the player's thumb. In the row
+   at the card's foot they stand as two of its keys. */
+.dj-rounds {
+  display: contents;
+}
 .dj-round {
   display: block;
   flex: none;
@@ -766,8 +770,29 @@ main .dj-desk .dj-mixer .dj-knob[data-side][data-knob-material="Matte"] {
   gap: 0.35em;
   padding-top: 0.5em;
 }
-:is([data-layout="Tall"], [data-layout="Square"]) .dj-round {
-  width: calc(4.4 * var(--u));
+/* An upright desk's foot is too short for a key a finger can find. Its Cue and Play stand
+   by the platter's lower left, as a disc player's do, in the corner its round leaves. */
+:is([data-layout="Tall"], [data-layout="Square"]) .dj-rounds {
+  grid-area: jog;
+  justify-self: start;
+  align-self: end;
+  display: flex;
+  gap: calc(0.8 * var(--u));
+  z-index: 1;
+}
+[data-layout="Square"] .dj-round {
+  width: clamp(32px, calc(7.5 * var(--u)), 46px);
+}
+/* A tall desk's platter leaves room for one: Cue over Play. */
+[data-layout="Tall"] .dj-rounds {
+  flex-direction: column;
+}
+[data-layout="Tall"] .dj-round {
+  width: clamp(28px, calc(7.4 * var(--u)), 34px);
+}
+/* With the two gone from the foot, the Match key is as wide as its legend. */
+[data-layout="Tall"] .dj-match {
+  width: max(48px, calc(11.5 * var(--u)));
 }
 /* Across the tall desk a channel's five dials run in a row, A above B. */
 :is([data-layout="Tall"], [data-layout="Square"]) .dj-mix-strips {
@@ -917,6 +942,10 @@ main .dj-desk .dj-mixer .dj-knob[data-side][data-knob-material="Matte"] {
 }
 [data-layout="Low"] .dj-match {
   width: max(56px, calc(10 * var(--u)));
+}
+/* The low desk's Cue and Play are keys a finger can find, however small its unit. */
+[data-layout="Low"] .dj-round {
+  width: max(28px, calc(4.8 * var(--u)));
 }
 [data-layout="Low"] .dj-knob {
   width: calc(4.6 * var(--u));
@@ -1209,7 +1238,7 @@ main[data-skin="Mleko"] .dj-desk [data-knob-material="Signal"] {
 [data-layout="Tall"] .dj-jog,
 .dj-desk[data-layout="Tall"][data-platter="Turntable"] .dj-jog {
   justify-self: end;
-  width: min(86%, calc(24 * var(--u)));
+  width: min(86%, calc(22 * var(--u)));
 }
 [data-layout="Tall"] .dj-count {
   width: 58px;
