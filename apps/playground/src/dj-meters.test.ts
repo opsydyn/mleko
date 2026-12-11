@@ -24,6 +24,18 @@ it("jumps to a hit, sinks back from it, and holds the peak above the level", () 
   expect(reading.peak.level).toBe(0);
 });
 
+it("lights its over lamp on a sample at full scale, and holds it after the level has sunk", () => {
+  expect(shown(rest(), 0.99, 100).over.lit).toBe(false);
+  let reading = shown(rest(), 1.2, 100);
+  expect(reading.over.lit).toBe(true);
+  // A second on, the level has sunk well under full scale and the lamp is still lit.
+  for (let look = 0; look < 10; look++) reading = shown(reading, 0.3, 100);
+  expect(reading.level).toBeLessThan(0.5);
+  expect(reading.over.lit).toBe(true);
+  for (let look = 0; look < 10; look++) reading = shown(reading, 0.3, 100);
+  expect(reading.over.lit).toBe(false);
+});
+
 it("takes a louder hit at once, level and peak both", () => {
   const quiet = shown(rest(), 0.2, 100);
   const loud = shown(quiet, 0.9, 100);

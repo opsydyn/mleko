@@ -168,6 +168,11 @@ const Desk = Schema.Struct({
   /** The peak each side of the master has held, as an amplitude. */
   masterLeftPeak: Schema.optionalKey(Schema.Number),
   masterRightPeak: Schema.optionalKey(Schema.Number),
+  /** Whether each meter's over lamp is lit: its signal has just been at full scale. */
+  masterLeftOver: Schema.optionalKey(Schema.Boolean),
+  masterRightOver: Schema.optionalKey(Schema.Boolean),
+  channelAOver: Schema.optionalKey(Schema.Boolean),
+  channelBOver: Schema.optionalKey(Schema.Boolean),
   /** What each channel is sending to the crossfader, after its fader, and the peak held. */
   channelA: Schema.optionalKey(Schema.Number),
   channelB: Schema.optionalKey(Schema.Number),
@@ -1000,6 +1005,7 @@ function mixer(h: View, desk: DjDeskProps) {
           label: "Deck " + side + " level meter",
           level: desk[`channel${side}`] ?? 0,
           peak: desk[`channel${side}Peak`],
+          over: desk[`channel${side}Over`],
           segments: 16,
           orientation: "Vertical",
         }),
@@ -1123,6 +1129,7 @@ function mixer(h: View, desk: DjDeskProps) {
               label: "Master left",
               level: desk.masterLeft ?? 0,
               peak: desk.masterLeftPeak,
+              over: desk.masterLeftOver,
               segments: wide ? 20 : 14,
               orientation: "Horizontal",
             }),
@@ -1132,6 +1139,7 @@ function mixer(h: View, desk: DjDeskProps) {
               label: "Master right",
               level: desk.masterRight ?? 0,
               peak: desk.masterRightPeak,
+              over: desk.masterRightOver,
               segments: wide ? 20 : 14,
               orientation: "Horizontal",
             }),

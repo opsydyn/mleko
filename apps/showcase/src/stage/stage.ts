@@ -10,6 +10,7 @@ import {
   JogWheel,
   KillSwitch,
   Knob,
+  holdOver,
   holdPeak,
   Lcd,
   materialAttribute,
@@ -17,6 +18,7 @@ import {
   Meter,
   MeterScale,
   meterText,
+  notOver,
   Pad,
   PushButton,
   scaleMarks,
@@ -431,6 +433,8 @@ const Model = Schema.Struct({
   progress: Schema.Number,
   // The meter's held peak, as an amplitude and its age.
   peak: Schema.Struct({ level: Schema.Number, age: Schema.Number }),
+  // The meter's over lamp: whether it is lit, and how long since the level was last over.
+  over: Schema.Struct({ lit: Schema.Boolean, age: Schema.Number }),
   // Which pads hold a cue.
   pads: Schema.Array(Schema.Boolean),
   // The most recent events, newest first, and how many there have been in all.
@@ -467,7 +471,12 @@ const stepped = (model: Model, frame: number) => {
 // The made-up track plays on, and the meter story holds a peak over it, after its fader.
 const played = (model: Model, frame: number) => {
   const progress = (model.progress + frame / 1000 / trackSeconds) % 1;
-  return { progress, peak: holdPeak(model.peak, demoLevel(progress) * model.value, frame) };
+  const level = demoLevel(progress) * model.value;
+  return {
+    progress,
+    peak: holdPeak(model.peak, level, frame),
+    over: holdOver(model.over, level, frame),
+  };
 };
 // A jack that is waiting is let in once the wait is over.
 const granted = (model: Model, frame: number) =>
@@ -637,6 +646,8 @@ const meterStage = (h: H, scene: Scene) => {
           label: side,
           level: heard * sideGain(side),
           peak: scene.model.peak.level * sideGain(side),
+          // The left side is the louder: only it is ever over.
+          over: scene.model.over.lit && sideGain(side) === 1,
           segments: 16,
           orientation: "Vertical",
         }),
@@ -1134,6 +1145,7 @@ const Stage = Html.component({
       arm: { shape: "S", finish: "Silver", place: "On record", lamp: "On" } as const,
       progress: 0.3,
       peak: { level: 0, age: 0 },
+      over: notOver,
       pads: padColors.map((_, index) => index === 0 || index === 5),
       events: [],
       count: 0,

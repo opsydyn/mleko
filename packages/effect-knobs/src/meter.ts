@@ -85,6 +85,31 @@ export function holdPeak(peak: Peak, level: number, deltaMs: number): Peak {
   });
 }
 
+/** A meter's over lamp: whether it is lit, and the milliseconds since the signal was last over. */
+export interface Over {
+  readonly lit: boolean;
+  readonly age: number;
+}
+/** An over lamp that is out. */
+export const notOver: Over = { lit: false, age: 0 };
+/** How long an over lamp stays lit after the last sample at full scale, in milliseconds. */
+export const overHoldMs = 1500;
+
+/**
+ * The over lamp after `deltaMs`, with `measured` the loudest sample since as an amplitude.
+ * A sample at full scale or beyond lights it, however short, and it stays lit for the hold
+ * time after the last one: a clip too brief to see on the ladder is still seen.
+ */
+export function holdOver(over: Over, measured: number, deltaMs: number): Over {
+  const age = over.age + Math.max(0, deltaMs);
+  const kept = (): Over =>
+    Bool.match(over.lit && age < overHoldMs, {
+      onTrue: (): Over => ({ lit: true, age }),
+      onFalse: () => notOver,
+    });
+  return Bool.match(measured >= 1, { onTrue: (): Over => ({ lit: true, age: 0 }), onFalse: kept });
+}
+
 const lit = When.data("lit");
 const peaked = When.data("peak");
 // The ladder sits in the same recess as every other gauge, with tighter corners.
@@ -166,6 +191,8 @@ export const Meter = <M>(
     readonly level: number;
     /** A held peak to mark above the level, as `holdPeak` keeps one. */
     readonly peak?: number | undefined;
+    /** Whether the signal has just been over full scale, as `holdOver` keeps it: the top lamp stays lit. */
+    readonly over?: boolean | undefined;
     readonly segments: number;
     readonly orientation: Orientation;
   },
@@ -174,6 +201,9 @@ export const Meter = <M>(
   const count = Math.max(1, Math.round(options.segments));
   const lights = litSegments(travel, count);
   const marked = given(options.peak, (peak) => litSegments(meterTravel(peak), count)) ?? 0;
+  const over = options.over === true;
+  // The top lamp is the over lamp: lit by the level reaching it, or held lit after.
+  const latched = (index: number) => over && index === count - 1;
   return h.div
     .attrs({
       role: "meter",
@@ -181,19 +211,24 @@ export const Meter = <M>(
       "aria-valuemin": "0",
       "aria-valuemax": "100",
       "aria-valuenow": String(Math.round(travel * 100)),
-      "aria-valuetext": meterText(options.level),
+      "aria-valuetext": `${meterText(options.level)}${Bool.match(over, { onTrue: () => ", over", onFalse: () => "" })}`,
     })
+    .attr("data-over", present(over))
     .pipe(css(ladder, directions[options.orientation]))
     .children(
       Array.from({ length: count }, (_, index) =>
         Lamp(h, {
           kind: "Segment",
           colour: zoneOf(index, count).colour,
-          level: Bool.match(index < lights, { onTrue: () => 1, onFalse: () => 0 }),
+          level: Bool.match(index < lights || latched(index), {
+            onTrue: () => 1,
+            onFalse: () => 0,
+          }),
         })
           .key(`${index}`)
-          // Only shown where the level has not already lit the segment.
-          .attr("data-peak", present(index === marked - 1 && index >= lights))
+          .attr("data-over-lamp", present(latched(index)))
+          // Only shown where nothing has already lit the segment.
+          .attr("data-peak", present(index === marked - 1 && index >= lights && !latched(index)))
           .pipe(css(zoneOf(index, count).style)),
       ),
     );

@@ -62,6 +62,7 @@ import {
   Feet,
   Grille,
   Handle,
+  holdOver,
   holdPeak,
   JogWheel,
   Jack,
@@ -73,6 +74,7 @@ import {
   Meter,
   MeterScale,
   meterFall,
+  notOver,
   levelFigures,
   Panel,
   Pilot,
@@ -87,6 +89,7 @@ import {
   Waveform,
   type Colourway,
   type Finish,
+  type Over,
   type Peak,
 } from "@opsydyn/effect-knobs";
 import "./player.css";
@@ -298,6 +301,9 @@ const Controls = Html.component({
     right: Schema.Number,
     leftPeak: Schema.Number,
     rightPeak: Schema.Number,
+    // Whether each side's over lamp is lit: it has just played a sample at full scale.
+    leftOver: Schema.Boolean,
+    rightOver: Schema.Boolean,
     // The line-in jack: whether an input is connected, which, and how loud it is.
     line: Schema.Literals(lineStates),
     lineDevice: Schema.String,
@@ -614,6 +620,7 @@ const Controls = Html.component({
                           label: "Left output",
                           level: h.props.left,
                           peak: h.props.leftPeak,
+                          over: h.props.leftOver,
                           segments: 14,
                           orientation: "Vertical",
                         }),
@@ -625,6 +632,7 @@ const Controls = Html.component({
                           label: "Right output",
                           level: h.props.right,
                           peak: h.props.rightPeak,
+                          over: h.props.rightOver,
                           segments: 14,
                           orientation: "Vertical",
                         }),
@@ -825,6 +833,7 @@ export const showFirstLight = (
       left: { level: 0, age: 0 },
       right: { level: 0, age: 0 },
     };
+    const overs: { left: Over; right: Over } = { left: notOver, right: notOver };
     const meterPcm = new Float32Array(1600);
     let lastOutputPosition: number | undefined;
     let shape: ReturnType<typeof envelope> = { low: [], high: [] };
@@ -927,6 +936,8 @@ export const showFirstLight = (
         right: heard.right,
         leftPeak: peaks.left.level,
         rightPeak: peaks.right.level,
+        leftOver: overs.left.lit,
+        rightOver: overs.right.lit,
         line: lineState,
         lineDevice: lineIn?.device ?? "",
         lineLevel: lineIn?.level() ?? 0,
@@ -946,7 +957,7 @@ export const showFirstLight = (
       const track = activeTrack();
       const delta = Math.min(100, frameDelta);
       const shown = () =>
-        `${heard.left.toFixed(3)} ${heard.right.toFixed(3)} ${peaks.left.level.toFixed(3)} ${peaks.right.level.toFixed(3)} ${heard.bass.toFixed(2)} ${heard.beat}`;
+        `${heard.left.toFixed(3)} ${heard.right.toFixed(3)} ${peaks.left.level.toFixed(3)} ${peaks.right.level.toFixed(3)} ${overs.left.lit} ${overs.right.lit} ${heard.bass.toFixed(2)} ${heard.beat}`;
       const before = shown();
       const position = track?.position() ?? -1;
       const read = lineIn?.read ?? (track ? deckPcm : undefined);
@@ -962,6 +973,8 @@ export const showFirstLight = (
         }
         heard.left = meterFall(heard.left, left, delta);
         heard.right = meterFall(heard.right, right, delta);
+        overs.left = holdOver(overs.left, left, delta);
+        overs.right = holdOver(overs.right, right, delta);
         // The low end is doubled: a bass note at full level is about half of full scale
         // once the two sides are averaged and the top rolled off.
         heard.bass = meterFall(heard.bass, Math.min(1, lowBand(meterPcm, 48000) * 2), delta);
@@ -973,6 +986,8 @@ export const showFirstLight = (
         heard.beat = false;
         heard.left = meterFall(heard.left, 0, delta);
         heard.right = meterFall(heard.right, 0, delta);
+        overs.left = holdOver(overs.left, 0, delta);
+        overs.right = holdOver(overs.right, 0, delta);
       }
       peaks.left = holdPeak(peaks.left, heard.left, delta);
       peaks.right = holdPeak(peaks.right, heard.right, delta);
@@ -1323,6 +1338,7 @@ export const showFirstLight = (
         heard.beat = false;
         peaks.left = { level: 0, age: 0 };
         peaks.right = { level: 0, age: 0 };
+        overs.left = overs.right = notOver;
       }
       lineIn = undefined;
       if (dj?.enabled) canvas.closest("main")!.dataset.program = "mixed";

@@ -29,6 +29,7 @@ const { story } = Astro.props;
             <tr><th scope="row">Scale</th><td>48 dB, from silence at the bottom to full scale at the top.</td></tr>
             <tr><th scope="row">Colours</th><td>Green, then amber for the upper part, then red for the top sixth.</td></tr>
             <tr><th scope="row">Peak</th><td>Held for a little over half a second, then it falls to the level.</td></tr>
+            <tr><th scope="row">Over</th><td>The top lamp lights on a sample at full scale and stays lit for a second and a half after the last one, above a ladder that has fallen: a clip too short to see is still seen. The meter is then announced as over.</td></tr>
             <tr><th scope="row">Screen readers</th><td>Announced as a meter, with the level in decibels.</td></tr>
           </>
         ) : story.control === "Selector" || story.control === "Toggle" ? (

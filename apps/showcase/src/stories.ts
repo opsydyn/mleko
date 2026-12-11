@@ -510,7 +510,7 @@ Waveform(h, {
     slug: "meter",
     title: "Level meter",
     summary:
-      "A ladder of lamps that climbs with the signal, green through amber to red, on a decibel scale so each segment is the same step in loudness. A held peak marks the highest it reached, and MeterScale prints its figures beside it, each where that level lights the ladder to. It only displays: the level is yours to supply. Pull the fader down to see it follow.",
+      "A ladder of lamps that climbs with the signal, green through amber to red, on a decibel scale so each segment is the same step in loudness. A held peak marks the highest it reached, the top lamp is an over lamp that latches when the signal reaches full scale, and MeterScale prints its figures beside it, each where that level lights the ladder to. It only displays: the level is yours to supply. Pull the fader down to see it follow.",
     control: "Meter",
     label: "Level",
     min: 0,
@@ -524,6 +524,7 @@ Waveform(h, {
   label: "Left",
   level: model.left,
   peak: model.leftPeak.level,
+  over: model.leftOver.lit,
   segments: 16,
   orientation: "Vertical",
 })
@@ -531,8 +532,10 @@ Waveform(h, {
 // The scale, printed beside it:
 MeterScale(h, { orientation: "Vertical" })
 
-// Once a frame, keep the held peak:
-holdPeak(model.leftPeak, model.left, delta)`,
+// Once a frame, keep the held peak and the over lamp. The lamp is kept by the
+// loudest sample since the last frame, not the level drawn:
+holdPeak(model.leftPeak, model.left, delta)
+holdOver(model.leftOver, loudest, delta)`,
   },
 ];
 

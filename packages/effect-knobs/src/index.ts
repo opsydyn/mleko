@@ -121,12 +121,16 @@ export {
   type Finish,
 } from "./surface.ts";
 export {
+  holdOver,
   holdPeak,
   litSegments,
   Meter,
   meterFall,
   meterText,
   meterTravel,
+  notOver,
+  overHoldMs,
+  type Over,
   type Peak,
 } from "./meter.ts";
 export { markText, markTravel, meterMarks, MeterScale } from "./meter-scale.ts";
