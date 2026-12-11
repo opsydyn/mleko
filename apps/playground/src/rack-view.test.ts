@@ -322,6 +322,25 @@ it.effect(
     }),
 );
 
+it.effect("lights the glass of each screen that has a picture, and of no other", () =>
+  Effect.gen(function* () {
+    const s = yield* HtmlScene.make(RackView, emptyRackProps);
+    s.expectMount(Measure());
+    type Drawn = {
+      readonly attrs?: Readonly<Record<string, string | undefined>> | undefined;
+      readonly children?: ReadonlyArray<Drawn> | undefined;
+    };
+    const holds = (node: Drawn, name: string): boolean =>
+      node.attrs?.[name] !== undefined || (node.children ?? []).some((child) => holds(child, name));
+    const bezels: ReadonlyArray<Drawn> = s.all(Locator.attr("data-bezel"));
+    expect(bezels).toHaveLength(3);
+    // A screen nothing reaches says so, and its glass stays dark: it strikes when patched.
+    for (const bezel of bezels)
+      expect(bezel.attrs?.["data-lit"] === "").toBe(!holds(bezel, "data-no-signal"));
+    expect(bezels.some((bezel) => bezel.attrs?.["data-lit"] === "")).toBe(true);
+  }),
+);
+
 it.effect("shows the track's tempo on the Beat, dark until a beat is found", () =>
   Effect.gen(function* () {
     const found = yield* HtmlScene.make(RackView, {

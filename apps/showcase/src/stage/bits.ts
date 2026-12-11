@@ -12,6 +12,7 @@ import {
   normalDirections,
   Plate,
   Bezel,
+  Pane,
   bezelKinds,
   Scribe,
   Socket,
@@ -180,6 +181,14 @@ const ruled = Style.make({
   alignItems: "center",
 });
 const well = Style.make({ width: "120px", height: "56px" });
+// A screen with a frame of its own, for a pane of glass to lie over.
+const framed = Style.make({
+  position: "relative",
+  width: "120px",
+  height: "66px",
+  borderRadius: "6px",
+  background: "linear-gradient(180deg, #2a1340, #c2512f 62%, #0b0914 63%)",
+});
 const panelParts = (h: Html.H<never>) =>
   h.div
     .key("panel")
@@ -228,6 +237,10 @@ const panelParts = (h: Html.H<never>) =>
               Legend(h, `${kind} bezel`),
             ),
         ),
+        h.div
+          .key("pane")
+          .pipe(css(cell))
+          .children(h.div.pipe(css(framed)).children(Pane(h, { lit: true })), Legend(h, "Pane")),
       ),
     );
 

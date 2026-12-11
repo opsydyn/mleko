@@ -82,6 +82,10 @@ it.effect(
         () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
       );
       expect(page.querySelector("#dj-program-slot > canvas")).toBe(canvas);
+      // The screen's glass is laid beside the picture, not in its slot, and is lit.
+      const glass = page.querySelector(".dj-program > .dj-glass > [data-pane]");
+      expect(glass?.getAttribute("data-lit")).toBe("");
+      expect(glass?.getAttribute("aria-hidden")).toBe("true");
       expect(page.querySelector('[aria-label="Master left"]')?.getAttribute("aria-valuetext")).toBe(
         "-6.0 dB",
       );

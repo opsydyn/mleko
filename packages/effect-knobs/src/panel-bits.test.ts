@@ -5,7 +5,7 @@ import { expect, it } from "@effect/vitest";
 import { Style, When } from "@pleat/core";
 import { Effect, Option, Schema } from "effect";
 
-import { Bezel, bezelKinds, Inset } from "./bezel.ts";
+import { Bezel, bezelKinds, Inset, Pane, strikeMs } from "./bezel.ts";
 import { Drawer } from "./drawer.ts";
 import { Scribe, scribeKinds } from "./scribe.ts";
 import { forced } from "./skin.ts";
@@ -30,6 +30,9 @@ const Parts = Html.component({ name: "Parts", message: Schema.Never, model: Sche
       ...scribeKinds.map((kind) => Scribe(h, { kind }).key(kind)),
       ...bezelKinds.map((kind) => Bezel(h, { kind }).key(kind)),
       Inset(h, { glazed: true }).key("inset"),
+      Bezel(h, { kind: "Glazed", lit: true }).key("lit"),
+      Pane(h, {}).key("pane"),
+      Pane(h, { lit: true }).key("lit-pane"),
       Drawer(h, { open: true, label: "Open drawer" }).key("open-drawer"),
       Drawer(h, { open: false, label: "Shut drawer" }).key("shut-drawer"),
       Section(h, { title: "Flush" }).key("flush"),
@@ -100,12 +103,68 @@ it.effect("frames a gauge in a bezel, plain or glazed, and an inset is a bezel",
   Effect.gen(function* () {
     const s = yield* HtmlScene.make(Parts, {});
     const glazed = s.all(Locator.attr("data-bezel", "Glazed"));
-    expect(glazed).toHaveLength(2);
+    expect(glazed).toHaveLength(3);
     for (const bezel of glazed) expect(bezel.attrs?.["data-surface-glazed"]).toBe("");
     expect(s.query(Locator.attr("data-bezel", "Plain"))?.attrs?.["data-surface-glazed"]).toBe(
       undefined,
     );
     expect(get(styleOf(glazed[0]), "border", forced)).toBe("1px solid CanvasText");
+  }),
+);
+
+it.effect("lays a bezel's glass over what it holds, a picture in its own layer included", () =>
+  Effect.gen(function* () {
+    const s = yield* HtmlScene.make(Parts, {});
+    for (const kind of ["Glazed", "Cathode"] as const) {
+      const style = styleOf(s.all(Locator.attr("data-bezel", kind))[0]);
+      // A canvas is lifted into a layer as it is attached: the glass is drawn in that layer
+      // and after it, so it lies over the picture, and under a control set above that.
+      expect(get(style, "zIndex", When.after)).toBe("1");
+      expect(get(style, "backgroundImage", When.after)).toContain("gradient");
+      expect(get(style, "pointerEvents", When.after)).toBe("none");
+      // With colours forced nothing lies over the picture.
+      expect(get(style, "display", When.all(forced, When.after))).toBe("none");
+    }
+  }),
+);
+
+it.effect("strikes a screen's glass as it gets its picture, where motion is welcome", () =>
+  Effect.gen(function* () {
+    const s = yield* HtmlScene.make(Parts, {});
+    const [dark, , lit] = s.all(Locator.attr("data-bezel", "Glazed"));
+    expect(dark?.attrs?.["data-lit"]).toBe(undefined);
+    expect(lit?.attrs?.["data-lit"]).toBe("");
+    const striking = When.all(When.motionSafe, When.data("lit"), When.after);
+    for (const kind of ["Glazed", "Cathode"] as const) {
+      const style = styleOf(s.all(Locator.attr("data-bezel", kind))[0]);
+      expect(get(style, "animation", striking)).toMatch(
+        new RegExp(`^effect-knobs-screen-strike\\S* ${strikeMs}ms ease-out$`),
+      );
+      // Only there: a screen with no picture, or a reader who wants no motion, sees none.
+      expect(get(style, "animation", When.after)).toBeUndefined();
+    }
+    // Once, and briefly: a wash of light, not a flash.
+    expect(strikeMs).toBeLessThan(600);
+  }),
+);
+
+it.effect("lays a pane of glass alone over a screen with a frame of its own", () =>
+  Effect.gen(function* () {
+    const s = yield* HtmlScene.make(Parts, {});
+    const [plain, lit] = s.all(Locator.attr("data-pane", ""));
+    expect(plain?.attrs?.["aria-hidden"]).toBe("true");
+    expect(plain?.attrs?.["data-lit"]).toBe(undefined);
+    expect(lit?.attrs?.["data-lit"]).toBe("");
+    const style = styleOf(plain);
+    expect(get(style, "position")).toBe("absolute");
+    expect(get(style, "inset")).toBe("0");
+    expect(get(style, "zIndex")).toBe("1");
+    expect(get(style, "pointerEvents")).toBe("none");
+    expect(get(style, "backgroundImage")).toContain("gradient");
+    expect(get(style, "animation", When.all(When.motionSafe, When.data("lit")))).toContain(
+      "effect-knobs-screen-strike",
+    );
+    expect(get(style, "display", forced)).toBe("none");
   }),
 );
 

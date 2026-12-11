@@ -4,6 +4,7 @@ import {
   levelFigures,
   JogWheel,
   Legend,
+  Pane,
   Knob,
   materialAttribute,
   Meter,
@@ -652,6 +653,9 @@ function program(h: View, desk: DjDeskProps) {
         ),
       ),
       h.div.id("dj-program-slot").children(),
+      // The screen's glass: over the picture where it sits in the desk, not when it fills
+      // the room. It strikes as the desk comes up.
+      desk.disco === "off" && h.span.class("dj-glass").children(Pane(h, { lit: true })),
       desk.disco !== "off" && discoOverlay(h, desk),
     );
 }

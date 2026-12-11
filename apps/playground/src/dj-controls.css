@@ -335,6 +335,21 @@
 #dj-program-slot:fullscreen {
   height: 100%;
 }
+/* The screen's glass lies over the picture's cell of the card, and under nothing: the
+   picture is lifted to a layer of its own, and the glass is laid in that layer after it. */
+.dj-program {
+  position: relative;
+}
+#dj-program-slot,
+.dj-glass {
+  grid-area: 2 / 1;
+}
+.dj-glass {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
 .dj-console .dj-card {
   padding: 1.05em 1.15em;
   display: flex;

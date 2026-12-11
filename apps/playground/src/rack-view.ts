@@ -927,7 +927,7 @@ const screenOf = (h: View, screen: Screen, shown: boolean, model: RackModel, dis
     .key(screen)
     .pipe(css(screenCell, ...cellOf(screen), filling))
     .children(
-      Bezel(h, { kind: kindOf(model.tv, screen) }).children(
+      Bezel(h, { kind: kindOf(model.tv, screen), lit: shown }).children(
         h.div
           .pipe(css(...glassIn(screen, disco)))
           .attr("data-screen", screen)

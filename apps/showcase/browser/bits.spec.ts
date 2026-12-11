@@ -108,6 +108,39 @@ test("draws the panel's parts, the socket still a socket when colours are forced
   await expect(washer).toHaveCSS("border-top-style", "solid");
 });
 
+test("lays glass over a screen, which strikes once as it is lit and not with motion reduced", async ({
+  page,
+}) => {
+  await page.goto("/bits/");
+  const pane = page.locator('[data-bits="panel"] [data-pane]');
+  await expect(pane).toHaveAttribute("aria-hidden", "true");
+  await expect(pane).toHaveCSS("pointer-events", "none");
+  // It covers the screen it is put in, corner to corner.
+  const fit = await pane.evaluate((element) => {
+    const glass = element.getBoundingClientRect();
+    const screen = element.parentElement!.getBoundingClientRect();
+    return [glass.width - screen.width, glass.height - screen.height];
+  });
+  expect(fit).toEqual([0, 0]);
+  const strikes = () =>
+    pane.evaluate((element) => ({
+      name: getComputedStyle(element).animationName,
+      times: getComputedStyle(element).animationIterationCount,
+    }));
+  expect((await strikes()).name).toContain("screen-strike");
+  expect((await strikes()).times).toBe("1");
+  // A glazed bezel's glass is its own last layer, over whatever it holds.
+  const glass = await page
+    .locator('[data-bits="panel"] [data-bezel="Glazed"]')
+    .evaluate((element) => getComputedStyle(element, "::after").zIndex);
+  expect(glass).toBe("1");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect((await strikes()).name).toBe("none");
+  // With colours forced nothing lies over the picture.
+  await page.emulateMedia({ forcedColors: "active" });
+  await expect(pane).toBeHidden();
+});
+
 test("draws the Rack view's parts, and says a screen has no picture", async ({ page }) => {
   await page.goto("/bits/");
   const parts = page.locator('[data-bits="view"]');

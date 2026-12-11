@@ -35,7 +35,7 @@ export { Plug, plugSize } from "./plug.ts";
 export { Blank } from "./blank.ts";
 export { Grip } from "./grip.ts";
 export { Rail, railEdges, railHeight, type RailEdge } from "./rail.ts";
-export { Bezel, bezelKinds, Inset, recess, type BezelKind } from "./bezel.ts";
+export { Bezel, bezelKinds, Inset, Pane, recess, strikeMs, type BezelKind } from "./bezel.ts";
 export { Bay } from "./bay.ts";
 export { Drawer } from "./drawer.ts";
 export { Scribe, scribeKinds, type ScribeKind } from "./scribe.ts";
