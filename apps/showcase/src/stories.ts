@@ -469,7 +469,7 @@ Slot(h, {
     slug: "waveform",
     title: "Waveform",
     summary:
-      "A track's loudness drawn end to end, the part already played lit, with a playhead you can drag. It is a seek bar: press or drag anywhere to ask for that place. Given a beat grid it draws the track's beats over it as a DJ counts them: a tick for each beat, a line for each bar, a brighter one every four bars and a flagged one at each phrase. Lines that would stand closer than 6px are left out, so a whole track shows its phrases and a short loop every beat. Given marks, the places kept in a track such as its hot cues, it stands each on the bar as a hairline under a tab in the mark's own colour. The shape is drawn with foldkit-viz.",
+      "A track's loudness drawn end to end, the part already played lit, with a playhead you can drag. It is a seek bar: press or drag anywhere to ask for that place. Given a beat grid it draws the track's beats over it as a DJ counts them: a tick for each beat, a line for each bar, a brighter one every four bars and a flagged one at each phrase. Lines that would stand closer than 6px are left out, so a whole track shows its phrases and a short loop every beat. Given marks, the places kept in a track such as its hot cues, it stands each on the bar as a hairline under a tab in the mark's own colour. Marks closer together than a tab is wide hang their tabs in steps, each a little under the one before, so every colour shows however narrow the bar. The shape is drawn with foldkit-viz.",
     control: "Waveform",
     label: "Track position",
     min: 0,

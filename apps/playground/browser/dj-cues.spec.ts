@@ -64,3 +64,70 @@ for (const screen of [
     await desk.getByRole("button", { name: /^Deck A hot cue 3/ }).click();
     await expect(marks).toHaveCount(0);
   });
+
+// Cues set a moment apart stand closer on a waveform than their tabs are wide, most of
+// all on a phone, whose waveform is narrow: the tab of one hid the next. Each now hangs
+// its tab a step under the neighbour that crowds it, so every cue's colour shows.
+for (const screen of [
+  { name: "a laptop", width: 1440, height: 900 },
+  { name: "a phone on its side", width: 844, height: 390 },
+] as const)
+  test(`hot cues set close together on ${screen.name} hang their tabs in steps`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: screen.width, height: screen.height });
+    await page.goto("/");
+    const demo = page.locator("#demo");
+    await demo.click();
+    await expect(demo).toHaveAttribute("data-demo", "running", { timeout: 20_000 });
+    const desk = page.locator("#dj-desk");
+    await page.waitForTimeout(1000);
+    await desk.getByRole("button", { name: "Pause deck A" }).click();
+    await expect(desk.getByRole("button", { name: "Play deck A" })).toBeVisible();
+
+    const wave = desk.getByRole("slider", { name: "Deck A position" });
+    const marks = wave.locator('[data-part="mark"]');
+    // Each cue is on the waveform before the next is set.
+    const cue = async (pad: number, count: number) => {
+      await desk.getByRole("button", { name: new RegExp(`^Deck A hot cue ${pad}`) }).click();
+      await expect(marks).toHaveCount(count);
+    };
+    // Three cues where the track is held, and a fourth well on from them.
+    await cue(1, 1);
+    await cue(2, 2);
+    await cue(3, 3);
+    const held = Number(await wave.getAttribute("aria-valuenow"));
+    await wave.focus();
+    for (let step = 0; step < 40; step++) await page.keyboard.press("ArrowRight");
+    await expect
+      .poll(async () => Number(await wave.getAttribute("aria-valuenow")))
+      .toBeGreaterThan(held + 30);
+    await cue(4, 4);
+
+    const tabs = () =>
+      wave.evaluate((bar) => {
+        const box = bar.getBoundingClientRect();
+        return [...bar.querySelectorAll('[data-part="mark"]')].map((mark) => {
+          const tab = mark.firstElementChild!;
+          const drawn = tab.getBoundingClientRect();
+          return {
+            colour: getComputedStyle(tab).backgroundColor,
+            left: drawn.left - box.left,
+            top: Math.round(drawn.top - box.top),
+            inside: drawn.bottom <= box.bottom + 0.5,
+          };
+        });
+      });
+    await expect.poll(async () => (await tabs()).map(({ top }) => top)).toEqual([0, 4, 8, 0]);
+    const drawn = await tabs();
+    // The three at one place are in their pads' order and colours, each seen under the last.
+    expect(drawn.slice(0, 3).map(({ colour }) => colour)).toEqual([
+      "rgb(255, 98, 101)",
+      "rgb(255, 166, 80)",
+      "rgb(244, 204, 86)",
+    ]);
+    expect(Math.abs(drawn[2]!.left - drawn[0]!.left)).toBeLessThan(0.6);
+    // The fourth has room about it, and every tab is on the bar.
+    expect(drawn[3]!.left - drawn[2]!.left).toBeGreaterThan(7);
+    expect(drawn.every(({ inside }) => inside)).toBe(true);
+  });

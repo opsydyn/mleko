@@ -230,6 +230,44 @@ export const placedMarks = (marks: ReadonlyArray<Mark>): ReadonlyArray<Mark> =>
     .filter(({ at }) => Number.isFinite(at))
     .map(({ at, color }) => ({ at: round(clamp(at)), color }));
 
+// Places kept seconds apart stand closer on a narrow bar than their tabs are wide, and
+// the tab of one would hide the next. So a mark whose neighbour before it is closer than
+// a tab hangs its tab a step lower than that neighbour's, and a run of such marks comes
+// down as a flight of steps, three steps deep and then from the top again.
+//
+// How close two marks stand depends on the bar's width, which only the page knows. Each
+// mark is told how far back its neighbours are, and the page counts those that crowd it.
+/** A mark looks this many neighbours back, so a flight this long and one more is told apart. */
+export const markReach = 6;
+// As far as no bar is wide: a neighbour that is not there never crowds.
+const nowhere = 2;
+/**
+ * For each mark, in the order they stand along the track, how far back each neighbour
+ * before it is that could crowd it: for the nearest, the gap to it; for each one further,
+ * the widest gap on the way there, as a share of the track. A mark is in a flight with its
+ * k-th neighbour back only when every gap between them is closer than a tab, which is
+ * when that widest gap is.
+ */
+export const markNeighbours = (
+  places: ReadonlyArray<number>,
+): ReadonlyArray<ReadonlyArray<number>> =>
+  places.map((_, index) => {
+    // The gap behind each neighbour back, nearest first.
+    const gaps = Array.from({ length: markReach }, (_, step) =>
+      Bool.match(index - step - 1 >= 0, {
+        onTrue: () => round(places[index - step]! - places[index - step - 1]!),
+        onFalse: () => nowhere,
+      }),
+    );
+    return gaps.map((_, step) => Math.max(...gaps.slice(0, step + 1)));
+  });
+/** The marks in the order they stand along the track, those at one place as they were given. */
+export const marksInOrder = (marks: ReadonlyArray<Mark>): ReadonlyArray<Mark> =>
+  placedMarks(marks)
+    .map((mark, index) => ({ mark, index }))
+    .toSorted((a, b) => a.mark.at - b.mark.at || a.index - b.index)
+    .map(({ mark }) => mark);
+
 // Where along the bar a pointer is. It may run past either end during a drag.
 const fraction = (event: PointerEvent, node: HTMLElement) => {
   const box = node.getBoundingClientRect();
@@ -290,6 +328,17 @@ const markInk = Var.string("waveform-mark-ink", { fallback: "#ffffff" });
 // The tab is this wide, and the mark stays this far inside the bar, so a place kept at
 // the very start or end of a track still shows its whole tab.
 const markTab = 7;
+// How far back each neighbour is, and the step a tab comes down for each that crowds it.
+const markBack = Array.from({ length: markReach }, (_, index) =>
+  Var.number(`waveform-mark-back-${index + 1}`),
+);
+const markStep = 4;
+const markFlight = 3;
+// A step for each neighbour back that is in this mark's flight: one whose widest gap on
+// the way is narrower than a tab. Past the flight's depth the tabs start from the top.
+const markDrop = `mod(calc(${markBack
+  .map((back) => `clamp(0px, calc((${markTab}px - ${back} * 100cqi) * 9999), ${markStep}px)`)
+  .join(" + ")}), ${markStep * markFlight}px)`;
 const layer = Style.make({
   position: "absolute",
   inset: "0",
@@ -371,7 +420,7 @@ const styles = {
   // Its tab, hung from the bar's top edge and cut to a point at the line.
   tab: Style.make({
     position: "absolute",
-    top: "0",
+    top: markDrop,
     left: `${0.5 - markTab / 2}px`,
     width: `${markTab}px`,
     height: "6px",
@@ -480,10 +529,19 @@ export const Waveform = Html.component({
           ...flagged[tier](lines).map((d) => stroke(d).pipe(css(styles.flag))),
         ),
     );
-    const marks = placedMarks(h.props.marks ?? []).map(({ at: place, color }) =>
+    const kept = marksInOrder(h.props.marks ?? []);
+    const neighbours = markNeighbours(kept.map(({ at: place }) => place));
+    const marks = kept.map(({ at: place, color }, index) =>
       h.div
         .attrs({ "data-part": "mark", "aria-hidden": "true" })
-        .pipe(css(styles.mark, Var.bind(markAt, place), Var.bind(markInk, color)))
+        .pipe(
+          css(
+            styles.mark,
+            Var.bind(markAt, place),
+            Var.bind(markInk, color),
+            ...markBack.map((back, step) => Var.bind(back, neighbours[index]![step]!)),
+          ),
+        )
         .children(h.div.pipe(css(styles.tab))),
     );
     return h.div

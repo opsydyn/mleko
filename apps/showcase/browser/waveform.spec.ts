@@ -31,7 +31,7 @@ test("in forced colours the waveform draws in the system's colours, its playhead
         playheadEdge: getComputedStyle(playhead).outlineColor === system("Canvas"),
         // Each kept place and its tab, whatever colour it was given, in the text colour.
         marks:
-          marks.length === 3 &&
+          marks.length === 5 &&
           marks.every((mark) =>
             [mark, mark.firstElementChild!].every(
               (part) => getComputedStyle(part).backgroundColor === system("CanvasText"),
@@ -56,4 +56,32 @@ test("in forced colours the waveform draws in the system's colours, its playhead
     await expect.poll(looks).toEqual(all);
   }
   expect(errors).toEqual([]);
+});
+
+// Three of the story's marks are closer together than a tab is wide. Each hangs its tab a
+// step under the one before, and a mark with room about it hangs its own from the top.
+test("marks closer together than a tab hang their tabs in steps", async ({ page }) => {
+  await page.goto("/waveform/");
+  const bar = page.getByRole("slider", { name: "Track position" }).first();
+  await bar.waitFor();
+  const tabs = () =>
+    bar.evaluate((root) => {
+      const box = root.getBoundingClientRect();
+      return [...root.querySelectorAll(":scope > [data-part='mark']")].map((mark) => {
+        const tab = mark.firstElementChild!.getBoundingClientRect();
+        return {
+          left: Math.round(tab.left - box.left),
+          top: Math.round(tab.top - box.top),
+          bottom: Math.round(tab.bottom - box.top),
+        };
+      });
+    });
+  await expect.poll(async () => (await tabs()).map(({ top }) => top)).toEqual([0, 0, 4, 8, 0]);
+  const drawn = await tabs();
+  // The three stand within a tab's width of each other, in the order of their places.
+  expect(drawn[3]!.left - drawn[1]!.left).toBeLessThan(14);
+  expect(drawn[2]!.left).toBeGreaterThan(drawn[1]!.left);
+  expect(drawn[3]!.left).toBeGreaterThan(drawn[2]!.left);
+  // The lowest is still at the top of the bar.
+  expect(drawn[3]!.bottom).toBeLessThanOrEqual(16);
 });

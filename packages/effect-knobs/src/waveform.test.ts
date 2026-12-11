@@ -1,7 +1,8 @@
 import { HtmlLocator, HtmlScene } from "effect/ui/html/testing";
 import { Locator } from "effect/ui/testing";
 import { expect, it } from "@effect/vitest";
-import { Effect } from "effect";
+import { Style } from "@pleat/core";
+import { Effect, Option } from "effect";
 import fc from "fast-check";
 
 import {
@@ -11,6 +12,9 @@ import {
   gridPath,
   gridRoom,
   gridTiers,
+  markNeighbours,
+  markReach,
+  marksInOrder,
   placedMarks,
   Seek,
   Waveform,
@@ -284,6 +288,84 @@ it("keeps each mark within the track, and draws none that has no place", () => {
     }),
   );
 });
+
+it("stands the marks in the order of their places, those at one place as they were given", () => {
+  expect(
+    marksInOrder([
+      { at: 0.6, color: "red" },
+      { at: 0.2, color: "green" },
+      { at: Number.NaN, color: "blue" },
+      { at: 0.2, color: "white" },
+      { at: 0.1, color: "grey" },
+    ]).map(({ color }) => color),
+  ).toEqual(["grey", "green", "white", "red"]);
+});
+
+it("tells each mark how far back its neighbours are, by the widest gap on the way to each", () => {
+  const far = Array.from({ length: markReach }, () => 2);
+  expect(markNeighbours([])).toEqual([]);
+  // The first has none before it: as far as no bar is wide.
+  expect(markNeighbours([0.3])).toEqual([far]);
+  const [first, second, third, fourth] = markNeighbours([0.1, 0.1, 0.12, 0.5]);
+  expect(first).toEqual(far);
+  // At the same place as the one before it.
+  expect(second).toEqual([0, ...far.slice(1)]);
+  // Its nearest is 0.02 back, and the one beyond is reached across no wider a gap.
+  expect(third).toEqual([0.02, 0.02, ...far.slice(2)]);
+  // Across a wide gap from all of them: on any bar where that gap is a tab's width, it
+  // stands clear of every one, however close together they are.
+  expect(fourth).toEqual([0.38, 0.38, 0.38, ...far.slice(3)]);
+  fc.assert(
+    fc.property(fc.array(fc.double({ min: 0, max: 1, noNaN: true }), { maxLength: 12 }), (at) => {
+      const places = at.toSorted((a, b) => a - b);
+      const told = markNeighbours(places);
+      expect(told).toHaveLength(places.length);
+      for (const [index, back] of told.entries()) {
+        expect(back).toHaveLength(markReach);
+        // Further back is never nearer, and one that is not there is nowhere.
+        expect(back).toEqual(back.toSorted((a, b) => a - b));
+        expect(back.filter((gap) => gap === 2)).toHaveLength(Math.max(0, markReach - index));
+      }
+    }),
+  );
+});
+
+it.effect("hangs each mark's tab a step under a neighbour's that crowds it", () =>
+  Effect.gen(function* () {
+    const s = yield* HtmlScene.make(Waveform, {
+      ...props,
+      marks: [
+        { at: 0.5, color: "#50c9bb" },
+        { at: 0.25, color: "#ff6265" },
+        { at: 0.26, color: "#f4cc56" },
+      ],
+    });
+    s.expectMount(Seek());
+    // In the order they stand, each told how far back the ones before it are.
+    expect(s.all(marks).map((mark) => mark.attrs?.["style"])).toEqual([
+      expect.stringMatching(/mark-at:0\.25;.*mark-ink:#ff6265;.*mark-back-1:2;.*mark-back-6:2/),
+      expect.stringMatching(/mark-at:0\.26;.*mark-ink:#f4cc56;.*mark-back-1:0\.01;.*mark-back-2:2/),
+      expect.stringMatching(
+        /mark-at:0\.5;.*mark-ink:#50c9bb;.*mark-back-1:0\.24;.*mark-back-2:0\.24/,
+      ),
+    ]);
+    // The page counts the neighbours closer than a tab on the bar as it is drawn, a step
+    // down for each, three steps to a flight.
+    const isPart = (
+      child: unknown,
+    ): child is { readonly attrs?: Readonly<Record<string, string | undefined>> } =>
+      typeof child === "object" && child !== null;
+    const [tab] = (s.all(marks)[0]?.children ?? []).filter(isPart);
+    const top = Option.getOrUndefined(
+      Style.get(Style.fromClassName(tab?.attrs?.["class"] ?? "").style, "top"),
+    );
+    expect(top).toMatch(
+      /^mod\(calc\(clamp\(0px, calc\(\(7px - var\(--waveform-mark-back-1\) \* 100cqi\) \* 9999\), 4px\) \+ /,
+    );
+    expect(top).toMatch(/, 12px\)$/);
+    expect(top?.match(/clamp\(/g)).toHaveLength(markReach);
+  }),
+);
 
 it("draws each line upright at its place, and gives each tier the room its lines need", () => {
   // Half way along a drawing 1000 wide: a bar's line runs top to bottom.

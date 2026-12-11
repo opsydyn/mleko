@@ -110,10 +110,13 @@ const demoWave = (() => {
 // Its beat grid: 96 beats a minute from a little after the start, counted in phrases of
 // eight bars so that two of them open within the track.
 const demoGrid = { beats: gridBeats([{ from: 0, bpm: 96, beat: 0.3 }], trackSeconds), phrase: 8 };
-// Three places kept in the track, as three hot-cue pads would hold them.
+// Five places kept in the track, as five hot-cue pads would hold them: three of them
+// within a second of each other, closer on the bar than their tabs are wide.
 const demoMarks = [
   { at: 0.12, color: "#ff6265" },
   { at: 0.46, color: "#f4cc56" },
+  { at: 0.468, color: "#8ac887" },
+  { at: 0.476, color: "#50c9bb" },
   { at: 0.81, color: "#7fa9e4" },
 ];
 // How loud the made-up track is at `progress`, with a little movement between its columns.
