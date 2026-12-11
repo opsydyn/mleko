@@ -136,29 +136,32 @@ test("a Player's ten program keys stand in two rows of five where one row's woul
   for (const key of await keys()) expect(key.width).toBeGreaterThanOrEqual(24);
 });
 
-test("a square DJ desk 768 wide names its preset whole beside its skip keys", async ({ page }) => {
-  await toDesk(page, 768, 768);
-  const card = page.locator('.dj-summary[data-side="A"]');
-  await expect(card.locator(".dj-programs")).toHaveAttribute("data-keys", "skip");
-  const seen = await card.evaluate((summary) => {
-    const line = [...summary.querySelector(".dj-cart")!.querySelectorAll("*")].find(
-      (part) => part.children.length === 0 && part.textContent!.trim().length > 2,
-    )!;
-    return {
-      text: line.textContent!.trim(),
-      room: line.clientWidth,
-      needs: line.scrollWidth,
-      keys: [...summary.querySelectorAll("[data-program-skip] button")].map(
-        (key) => key.getBoundingClientRect().width,
-      ),
-    };
+for (const side of [700, 768])
+  test(`a square DJ desk ${side} wide names its preset whole beside its skip keys`, async ({
+    page,
+  }) => {
+    await toDesk(page, side, side);
+    const card = page.locator('.dj-summary[data-side="A"]');
+    await expect(card.locator(".dj-programs")).toHaveAttribute("data-keys", "skip");
+    const seen = await card.evaluate((summary) => {
+      const line = [...summary.querySelector(".dj-cart")!.querySelectorAll("*")].find(
+        (part) => part.children.length === 0 && part.textContent!.trim().length > 2,
+      )!;
+      return {
+        text: line.textContent!.trim(),
+        room: line.clientWidth,
+        needs: line.scrollWidth,
+        keys: [...summary.querySelectorAll("[data-program-skip] button")].map(
+          (key) => key.getBoundingClientRect().width,
+        ),
+      };
+    });
+    expect(seen.text).toBe("Afterglow.milk");
+    expect(seen.needs).toBeLessThanOrEqual(seen.room + 1);
+    // The keys gave up a little for it, and are still a finger's width.
+    expect(seen.keys).toHaveLength(2);
+    for (const key of seen.keys) expect(key).toBeGreaterThanOrEqual(24);
   });
-  expect(seen.text).toBe("Afterglow.milk");
-  expect(seen.needs).toBeLessThanOrEqual(seen.room + 1);
-  // The keys gave up a little for it, and are still a finger's width.
-  expect(seen.keys).toHaveLength(2);
-  for (const key of seen.keys) expect(key).toBeGreaterThanOrEqual(24);
-});
 
 test("on a phone a Milk's display says its program's number and its name, which travels", async ({
   page,

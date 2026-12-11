@@ -298,7 +298,7 @@
 /* A small square desk's card is narrow too: its pair is a little smaller, still a finger's
    width each, and the port has the room to name its preset whole. */
 .dj-desk[data-layout="Square"] .dj-programs[data-place="row"][data-keys="skip"] {
-  --program-skip-size: clamp(24px, calc(6 * var(--u)), 32px);
+  --program-skip-size: clamp(24px, calc(5.4 * var(--u)), 32px);
 }
 /* The preset's cartridge port, as tall as the row's caption allows. */
 .dj-cart {
