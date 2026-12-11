@@ -21,9 +21,31 @@ const picture = (page: Page, screen: string) =>
 const status = (page: Page) => page.locator("[data-rack-status] [role=status]");
 const port = (page: Page, label: string) =>
   page.getByRole("button", { name: new RegExp(`^${label}(,|$)`) });
-const centreOf = async (page: Page, selector: string) => {
-  const box = (await page.locator(selector).first().boundingBox())!;
-  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+// A window that has just changed size lays the rack out again over the next frames, and
+// a socket read in that time is not where the pointer will find it. Each is at rest once
+// it has stood in one place for a few frames running.
+const atRest = async (page: Page, ...selectors: ReadonlyArray<string>) => {
+  const places = () =>
+    page.evaluate(async (all) => {
+      await new Promise((frame) => requestAnimationFrame(frame));
+      return all.map((selector) => {
+        const { x, y, width, height } = document.querySelector(selector)!.getBoundingClientRect();
+        return { x: x + width / 2, y: y + height / 2 };
+      });
+    }, selectors);
+  let [last, still] = [await places(), 0];
+  await expect
+    .poll(
+      async () => {
+        const now = await places();
+        still = JSON.stringify(now) === JSON.stringify(last) ? still + 1 : 0;
+        last = now;
+        return still;
+      },
+      { intervals: [0] },
+    )
+    .toBeGreaterThanOrEqual(4);
+  return last;
 };
 const drag = async (page: Page, from: { x: number; y: number }, to: { x: number; y: number }) => {
   await page.mouse.move(from.x, from.y);
@@ -123,11 +145,8 @@ test("patches by pointer, a drag from an output to an input", async ({ page }) =
   // Both rows of the rack in view at once, as a hand would need them.
   await page.setViewportSize({ width: 1280, height: 1300 });
   await page.locator("[data-rack]").evaluate((rack) => rack.scrollIntoView({ block: "start" }));
-  await drag(
-    page,
-    await centreOf(page, '[data-port="milk-b-out"]'),
-    await centreOf(page, '[data-port="monitor-1-in"]'),
-  );
+  const [from, to] = await atRest(page, '[data-port="milk-b-out"]', '[data-port="monitor-1-in"]');
+  await drag(page, from!, to!);
   await expect(page.locator('[data-cable="milk-b-out>monitor-1-in"]')).toHaveCount(1);
   await expect.poll(() => centre(picture(page, "Monitor 1"))).toEqual([0, 0, 255]);
   expect(errors).toEqual([]);
