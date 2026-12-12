@@ -144,7 +144,11 @@ export function legacyGeometry(preset: LegacyPreset, profile: MilkProfile) {
             : geometryStage(fill, capacity * 3, "triangle-list", additive);
           addRange(stage, 3, additive, textured);
         }
-        addRange(outlineStage(line, capacity, additive, !!v.thickoutline), 6, additive);
+        addRange(
+          outlineStage(line, capacity, additive, !!v.thickoutline, profile === "authentic"),
+          6,
+          additive,
+        );
       }
       for (let i = 0; i < instances; i++) stages.push(...variants);
     } else {
@@ -351,38 +355,41 @@ export function legacyGeometry(preset: LegacyPreset, profile: MilkProfile) {
     waveResets.push(wave.reset);
     draws.push(wave.draw);
   }
-  return {
-    stages: stages.flatMap((stage, i) => {
-      if (stage.target !== flippedRows) return [stage];
-      // A run of passes on flipped rows copies the rows in before its first pass and back after
-      // its last. An interleaved shape's fills copy them only for the occurrences where one of
-      // the run's passes draws.
-      let first = i,
-        last = i;
-      while (stages[first - 1]?.target === flippedRows) first--;
-      while (stages[last + 1]?.target === flippedRows) last++;
-      const run = stages.slice(first, last + 1).map((s, k) => ({
-        range: s.vertexRange,
-        occurrence: stages.slice(0, first + k).filter((other) => other === s).length,
-      }));
-      const gated = run.every(({ range }) => range);
-      const copy = (read: Stage["read"], target: Stage["target"]): Stage =>
-        gated
-          ? {
-              ...flipRows(read, target),
-              vertexRange: {
-                stride: 0,
-                count: (data) =>
-                  run.some(({ range, occurrence }) => range!.count(data, occurrence)) ? 3 : 0,
-              },
-            }
-          : flipRows(read, target);
-      const passes: Stage[] = [];
-      if (i === first) passes.push(copy("current", flippedRows));
+  // Walk each run once. A shape can repeat the same fill and outline hundreds
+  // of times. Preserve occurrence indices even for variants that skip a draw.
+  const passes: Stage[] = [];
+  const occurrences = new Map<Stage, number>();
+  for (let i = 0; i < stages.length;) {
+    const stage = stages[i]!;
+    if (stage.target !== flippedRows) {
       passes.push(stage);
-      if (i === last) passes.push(copy(flippedRows, "history"));
-      return passes;
-    }),
+      i++;
+      continue;
+    }
+    const first = i;
+    while (stages[i]?.target === flippedRows) i++;
+    const group = stages.slice(first, i);
+    const run = group.map((s) => {
+      const occurrence = occurrences.get(s) ?? 0;
+      occurrences.set(s, occurrence + 1);
+      return { range: s.vertexRange, occurrence };
+    });
+    const gated = run.every(({ range }) => range);
+    const copy = (read: Stage["read"], target: Stage["target"]): Stage =>
+      gated
+        ? {
+            ...flipRows(read, target),
+            vertexRange: {
+              stride: 0,
+              count: (data) =>
+                run.some(({ range, occurrence }) => range!.count(data, occurrence)) ? 3 : 0,
+            },
+          }
+        : flipRows(read, target);
+    passes.push(copy("current", flippedRows), ...group, copy(flippedRows, "history"));
+  }
+  return {
+    stages: passes,
     floats,
     draw(f: Registers, signal: Signals, w: number, h: number, out: Float32Array, blur: boolean) {
       blurSamplerBound = blur;

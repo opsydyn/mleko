@@ -590,9 +590,11 @@ export function outlineStage(
   segments: number,
   additive: boolean,
   thick = false,
+  flipped = false,
 ): Stage {
   return {
-    target: "history",
+    target: flipped ? flippedRows : "history",
+    loadIntermediate: flipped,
     read: "none",
     vertices: segments * 6,
     instances: thick ? 4 : 1,
@@ -605,8 +607,8 @@ export function outlineStage(
       snappedXMajor +
       `
  struct Edge{@builtin(position) pos:vec4f,@location(0) color:vec4f,@location(1) @interpolate(flat) endpoints:vec4f}
- // projectM's window coordinate of a clip position. Columns count from the left and rows from
- // the bottom, as the rows of this target's clip coordinates do.
+ // Keep endpoints and half-pixel offsets in native window coordinates. Only the
+ // raster quad and the fragment row depend on the attachment orientation.
  fn window(clip:vec2f)->vec2f{
  let half=params.xy*.5;
  return vec2f(viewportProduct(clip.x,half.x),viewportProduct(clip.y,half.y))+half;
@@ -622,11 +624,12 @@ export function outlineStage(
  let major=select(vec2f(0,sign(line.y)),vec2f(sign(line.x),0),xMajor);
  let corners=array<vec2f,6>(vec2f(0,-1),vec2f(1,-1),vec2f(0,1),vec2f(1,-1),vec2f(1,1),vec2f(0,1));let corner=corners[id%6u];
  // The quad reaches a pixel either side and 1/128 of a pixel past each end.
- return Edge(vec4f(mix(a,b,corner.x)+(2.*minor*corner.y*(1.+1./128.)+major*(corner.x-.5)/32.)/params.xy,0,1),
+ let pos=mix(a,b,corner.x)+(2.*minor*corner.y*(1.+1./128.)+major*(corner.x-.5)/32.)/params.xy;
+ return Edge(vec4f(${flipped ? "pos.x,-pos.y" : "pos"},0,1),
  vec4f(data[k+2u],data[k+3u],data[k+4u],data[k+5u]),ends);}
  @fragment fn fragment(v:Edge)->@location(0) vec4f{
  let e=v.endpoints;
- let coverage=smoothLineCoverage(e.x,e.y,e.z,e.w,v.pos.x,params.y-v.pos.y);
+ let coverage=smoothLineCoverage(e.x,e.y,e.z,e.w,v.pos.x,${flipped ? "v.pos.y" : "params.y-v.pos.y"});
  return vec4f(v.color.rgb,v.color.a*data[32]*coverage);}
  `,
   };

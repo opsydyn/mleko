@@ -2401,12 +2401,45 @@ it("rasterizes a textured shape in projectM's bottom-up rows", () => {
   for (const copy of [into!, back!]) expect(copy.code).toContain(reversedRows);
 });
 
-it("copies rows around an interleaved shape's fills only when one of them draws", () => {
+it.each(["textured=instance;", "textured=0;additive=instance;"])(
+  "shares one row round trip across interleaved fills and outlines for %s",
+  (perFrame) => {
+    const source =
+      "[preset00]\nfWaveAlpha=0\nshapecode_0_enabled=1\nshapecode_0_num_inst=2\nshapecode_0_sides=4\n" +
+      "shapecode_0_textured=1\nshapecode_0_border_a=1\nshape_0_per_frame1=" +
+      perFrame;
+    const { stages, input } = programmableMilk(source);
+    const storage = new Float32Array(input.storageFloats);
+    input.fill(0, 640, 400, new Float32Array(4), storage);
+    const occurrences = new Map<(typeof stages)[number], number>();
+    const active = stages.slice(2, -1).flatMap((stage) => {
+      const n = occurrences.get(stage) ?? 0;
+      occurrences.set(stage, n + 1);
+      const count = stage.vertexRange?.count(storage, n) ?? stage.vertices;
+      return count ? [[stage.read, stage.target, count, stage.blend]] : [];
+    });
+    const rows = "target:flipped-rows";
+    const blend = perFrame.includes("additive") ? "add" : "over";
+    expect(active).toEqual([
+      ["current", rows, 3, undefined],
+      ["none", rows, 12, "over"],
+      ["none", rows, 24, "over"],
+      [blend === "add" ? "none" : "previous", rows, 12, blend],
+      ["none", rows, 24, blend],
+      [rows, "history", 3, undefined],
+    ]);
+  },
+);
+
+it("4.1.3 replay copies rows around an interleaved shape's fills only when one of them draws", () => {
   const copies = (perFrame: string) => {
     const { stages, input } = programmableMilk(
       "[preset00]\nfWaveAlpha=0\nshapecode_0_enabled=1\nshapecode_0_num_inst=2\nshapecode_0_sides=4\n" +
         "shapecode_0_textured=1\nshapecode_0_border_a=1\nshape_0_per_frame1=" +
         perFrame,
+      undefined,
+      undefined,
+      "projectm-4.1.3",
     );
     const storage = new Float32Array(input.storageFloats);
     input.fill(0, 640, 400, new Float32Array(4), storage);
