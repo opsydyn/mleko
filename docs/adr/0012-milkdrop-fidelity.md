@@ -10,7 +10,7 @@ A single new baseline would lose our ability to distinguish those deliberate cha
 
 ## Decision
 
-Widmo owns a per-scene MilkDrop profile. The ordinary Player, both DJ decks and every Rack layer default to `authentic`. The offline reference profile `projectm-4.1.3` preserves the historical shader divisor and the exact existing decay rule, including its threshold at 0.9999. Both paths share one importer, equation interpreter, shader translator and WebGPU graph. The profile determines how Widmo supplies audio levels, decay, warp coordinates and waveform projection.
+Widmo owns a per-scene MilkDrop profile. The ordinary Player, both DJ decks and every Rack layer default to `authentic`. The offline reference profile `projectm-4.1.3` preserves the historical shader divisor and the exact existing decay rule, including its threshold at 0.9999. Both paths share one importer, equation interpreter, shader translator and WebGPU graph. The profile determines how Widmo supplies audio levels, decay, warp coordinates, waveform projection and shape outline thickness.
 
 - Both programmable stages receive the immediate and attenuated bass, mid and treble values in the same units as the equations. The audio package owns the analyser and the output tap. Shader scaling belongs at the point where Widmo writes those six values.
 - First Light uses the preset's stereo decay. The general renderer evaluates decay every frame before limiting the fixed warp gain to 1.0. EEL can still read and assign values above one. An authored warp controls its own colour and feedback.
@@ -29,6 +29,10 @@ Authentic follows [4.1.8's built-in wave projection](https://github.com/projectM
 
 The Player's historical `?probe&clock=manual` URL requests the reference profile. Add `&profile=authentic` to measure the shipping rules with the same timing controls. The normal player uses Authentic even with manual stepping. Reference selection serves the measurement harness. A musician can load a preset without a version choice.
 
+### Shape outlines
+
+Authentic follows the [4.1.8 shape reader](https://github.com/projectM-visualizer/projectm/blob/v4.1.8/src/libprojectM/MilkdropPreset/CustomShape.cpp#L83). Only the first exact `shapecode_N_thickOutline` key supplies the integer flag. A positive value selects four offset strokes. A missing flag selects one. Each stroke uses the shape's existing additive or source-over blend. Historical replay retains Widmo's case folding for this field. This decision leaves other preset keys and EEL identifiers unchanged.
+
 ## Evidence rules
 
 Keep [4.1.3](../../verification/native/build.sh) and [4.1.8](../../verification/native/build-4.1.8.sh) as independently checksum-pinned offline comparators. Both use the same instrumented clock, controlled inputs and OpenGL capture client. The executable reports the version of the library it actually loads. The capture manifest, browser report and resulting ledger carry that version. Historical manifests and reports without a version describe 4.1.3. Rebuild older executables before fresh capture.
@@ -39,4 +43,4 @@ Store new evidence separately. Compare matched inputs at the same dimensions and
 
 Keeping 4.1.3 as the playback target would preserve known weak shader response and short trails. Replacing it outright would mix unrelated version differences into the historic comparisons. Forking the renderer would duplicate the pipeline and increase the number of paths every GPU fix must cover. Maintaining both profiles requires testing each one and carrying provenance through the comparator.
 
-Stronger shader signals and longer-lived feedback can change the appearance of existing sets. [Paired measurements](../../verification/projectm-4.1.8/RESULTS.md) include Mleko, Afterglow, First Light and a split-name original. The [coordinate comparison](../../verification/warp-4.1.8/RESULTS.md) measures feedback drift and separates the per-pixel and shader conventions. The [waveform comparison](../../verification/waveform-4.1.8/RESULTS.md) covers the nine supported built-in modes. Custom sample selection, shape outlines and blur need separate qualification. Any future enhanced rendering will need its own opt-in behaviour and evidence.
+Stronger shader signals and longer-lived feedback can change the appearance of existing sets. [Paired measurements](../../verification/projectm-4.1.8/RESULTS.md) include Mleko, Afterglow, First Light and a split-name original. The [coordinate comparison](../../verification/warp-4.1.8/RESULTS.md) measures feedback drift and separates the per-pixel and shader conventions. The [waveform comparison](../../verification/waveform-4.1.8/RESULTS.md) covers the nine supported built-in modes. The [outline comparison](../../verification/outline-4.1.8/RESULTS.md) covers overlapping shapes and both blend modes. Custom sample selection and blur need separate qualification. Any future enhanced rendering will need its own opt-in behaviour and evidence.

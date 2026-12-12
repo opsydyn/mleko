@@ -240,9 +240,26 @@ it("fills an untextured shape on the rows projectM rasterizes", () => {
   ]);
 });
 
+it.each([
+  ["thickoutline=1", 1, 4],
+  ["thickOutline=1", 4, 4],
+  ["thickoutline=1\nshapecode_0_thickOutline=0", 1, 4],
+  ["thickoutline=0\nshapecode_0_thickOutline=1", 4, 1],
+  ["thickOutline=-1", 1, 4],
+  ["thickOutline=0.9", 1, 4],
+])("selects shape outline copies for %s", (setting, authentic, replay) => {
+  const source =
+    "[preset00]\nfWaveAlpha=0\nshapecode_0_enabled=1\nshapecode_0_textured=1\nshapecode_0_" +
+    setting;
+  expect(programmableMilk(source).stages[5]?.instances).toBe(authentic);
+  expect(
+    programmableMilk(source, undefined, undefined, "projectm-4.1.3").stages[5]?.instances,
+  ).toBe(replay);
+});
+
 it("samples prior feedback for a textured polygon and repeats its thick outline", () => {
   const scene = programmableMilk(
-    "[preset00]\nfWaveAlpha=0\nshapecode_0_enabled=1\nshapecode_0_textured=1\nshapecode_0_thickoutline=1\nshapecode_0_tex_zoom=2",
+    "[preset00]\nfWaveAlpha=0\nshapecode_0_enabled=1\nshapecode_0_textured=1\nshapecode_0_thickOutline=1\nshapecode_0_tex_zoom=2",
   );
   expect(scene.stages[1]).toMatchObject({ target: "history", read: "target:warp" });
   expect(scene.stages[3]).toMatchObject({

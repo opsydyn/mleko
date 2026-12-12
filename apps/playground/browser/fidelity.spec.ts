@@ -59,6 +59,23 @@ async function readFrame(page: Page, frame: number) {
   return PNG.sync.read(await page.locator("canvas").screenshot());
 }
 
+test("4.1.8 blends a single outline over each overlapping fill for lowercase thickoutline", async ({
+  page,
+}) => {
+  const load = await openFidelityProbe(page);
+  await load("overlapping-shape-outlines");
+  const { data, width } = await readFrame(page, 1);
+  // Native 4.1.8, left edge, second outline over green, then the covered first outline.
+  for (const [x, rgb] of [
+    [190, [108, 147, 0]],
+    [279, [128, 128, 0]],
+    [360, [0, 255, 0]],
+  ] as const) {
+    const offset = 4 * (200 * width + x);
+    expect([...data.slice(offset, offset + 3)]).toEqual(rgb);
+  }
+});
+
 test("4.1.8 warp samples both UVs at texel centres and keeps equation angles separate", async ({
   page,
 }) => {

@@ -1,3 +1,4 @@
+import type { MilkProfile } from "./fidelity";
 import { eelRandom } from "./eel-random";
 import { literal } from "./expression";
 import { compileEquations, registers } from "./eel";
@@ -23,7 +24,7 @@ for (let index = 0; index < 4; index++) {
   ))
     knownKeys.add("wavecode_" + index + "_" + k);
 }
-export function legacyPreset(source: string) {
+export function legacyPreset(source: string, profile: MilkProfile = "authentic") {
   if (source.length > maxMilkBytes) throw new Error("Preset exceeds 256 KiB");
   const random = eelRandom();
   const values = registers(),
@@ -64,13 +65,23 @@ export function legacyPreset(source: string) {
     }
     if (!knownKeys.has(key))
       throw new Error("Unsupported preset entry " + key + " at line " + (i + 1));
+    // projectM looks up thickOutline verbatim. A different spelling must not
+    // shadow a later exact match. Keep case folding for historical replays.
+    const thickness = profile === "authentic" && key.endsWith("_thickoutline");
+    if (thickness && !/^shapecode_[0-3]_thickOutline$/.test(entry[1]!)) continue;
     if (Object.hasOwn(values, key)) continue;
     try {
       const token = value.split("//")[0]!.trim();
       // projectM reads each field with std::stof and holds it as a float. GetFloat returns the
       // field default when std::stof cannot read a sign alone.
       const number = key === "rot" && /^[+-]$/.test(token) ? 0 : literal(token);
-      if (key === "binvert" || key === "bdarken" || key === "bbrighten" || key === "bsolarize") {
+      if (
+        thickness ||
+        key === "binvert" ||
+        key === "bdarken" ||
+        key === "bbrighten" ||
+        key === "bsolarize"
+      ) {
         // projectM reads this boolean with std::stoi and defaults to false on overflow.
         const integer = Number.parseInt(token, 10);
         values[key] = Number(integer > 0 && integer <= 2147483647);

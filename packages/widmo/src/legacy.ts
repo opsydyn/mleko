@@ -57,7 +57,7 @@ export function programmableMilk(
   const historical = profile === "projectm-4.1.3";
   const bandDivisor = historical ? 100 : 1;
   const texelOffset = warpTexelOffset(profile);
-  const preset = legacyPreset(source),
+  const preset = legacyPreset(source, profile),
     v = preset.values;
   const comp = preset.text("comp"),
     warp = preset.text("warp");
