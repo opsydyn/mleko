@@ -9,8 +9,8 @@ import {
 } from "./music-source";
 
 // Mleko's own server as a source of music, as far as the server goes today
-// (infra/server): a track is known by its id, and its audio comes whole or by range, with
-// the part it sent readable from any origin. It has no search and no login yet.
+// (infra/server): its tracks are listed and searched by title, and a track's audio comes
+// whole or by range, with the part it sent readable from any origin. It has no login yet.
 
 /** What the server says it is, at its root. */
 const Server = Schema.Struct({
@@ -23,6 +23,11 @@ const Summary = Schema.Struct({
   media: Schema.String,
   contentType: Schema.String,
   bytes: Schema.Number,
+});
+
+/** A page of the server's list of tracks. Only its first page is asked for here. */
+const Listed = Schema.Struct({
+  entries: Schema.Array(Schema.Struct({ id: Schema.String, ...Summary.fields })),
 });
 
 /** The extension a deck knows a file by, for the kinds the server may hold. */
@@ -101,11 +106,14 @@ const sourceOver = (
     id,
     name: server.name,
     ranges: true,
-    // There is no search yet: what is typed is taken as a track's id, and found or not.
+    // Tracks whose title holds what was typed, by title; every track where nothing was.
     search: (query) =>
-      track(query.trim()).pipe(
-        Effect.map((found) => [found]),
-        Effect.orElseSucceed((): ReadonlyArray<SourceTrack> => []),
+      http.get(`${address}/tracks`, { urlParams: { search: query.trim() } }).pipe(
+        Effect.mapError(unreachable),
+        Effect.flatMap((response) =>
+          Effect.mapError(HttpClientResponse.schemaBodyJson(Listed)(response), unreadable),
+        ),
+        Effect.map((listed) => listed.entries.map((entry) => trackOf(id, entry.id, entry))),
       ),
     track,
     cover: () => Effect.succeed(Option.none()),

@@ -4,9 +4,9 @@ tasks:
   typecheck:
     description: tsc over the Worker, the model and the stack
     script: tsc --noEmit
-    inputs: ["alchemy.run.ts", "tsconfig.json", "src/**/*"]
+    inputs: ["alchemy.run.ts", "tsconfig.json", "src/**/*", "migrations/**/*"]
   test:
-    description: the library's stories and the Range header's reading
+    description: the library's stories, the search pattern and the Range header's reading
     script: vitest run --config apps/playground/vitest.config.ts infra/server
     inputs: ["src/**/*", "/apps/playground/vitest.config.ts", "/apps/playground/pleat.ts"]
     options:

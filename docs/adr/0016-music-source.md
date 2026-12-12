@@ -45,7 +45,7 @@ So a star made against Navidrome does not silently become a star on our server. 
 - **A rest that stalls.** A rest that is refused is retried and then given up. One that starts and then hangs has no time limit, and the needle would wait at the opening's edge.
 - **Playing to the end of a lone opening.** That the needle ends there is shown at the track's own level, and by the platter's tests. No browser test plays an opening through to its end.
 - **Navidrome with ranges.** The OpenSubsonic adapter never asks for one. A server that exposes `Content-Range` could, and nothing discovers that yet.
-- **Our server is still a spike.** It has no search, so the adapter treats what is typed as a track's id. It has no login, so the library panel's username is asked for and ignored. It names itself "spike" to every player.
+- **Our server is still a spike.** Its search, added since in [ADR 0017](0017-track-list.md), is by title only. It has no login, so the library panel's username is asked for and ignored. It names itself "spike" to every player.
 - **Stars across sources.** The names that hold anywhere are carried on a track and used by nothing.
 
 ## Consequences

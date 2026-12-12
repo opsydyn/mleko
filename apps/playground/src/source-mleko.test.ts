@@ -30,6 +30,12 @@ const partOf = (range: string | undefined) => {
     },
   });
 };
+const summary = {
+  title: "Long Tone",
+  media: "sha256-abc",
+  contentType: "audio/flac",
+  bytes: audio.length,
+};
 const server = (
   seen: Array<{ path: string; range: string | undefined }>,
   // How many times the rest of the track is refused before it is sent.
@@ -43,20 +49,23 @@ const server = (
       const answer =
         url.pathname === "/"
           ? json({ mleko: { id: "spike", name: "mleko spike" } })
-          : url.pathname === "/tracks/t-1"
+          : url.pathname === "/tracks"
             ? json({
-                title: "Long Tone",
-                media: "sha256-abc",
-                contentType: "audio/flac",
-                bytes: audio.length,
+                // The server matches a title whatever its case.
+                entries: summary.title.toLowerCase().includes(url.searchParams.get("search") ?? "")
+                  ? [{ id: "t-1", ...summary }]
+                  : [],
+                cursor: null,
               })
-            : url.pathname === "/tracks/t-1/audio"
-              ? range !== "bytes=0-1572863" &&
-                seen.filter((ask) => ask.range === range).length <= refusals
-                ? new Response("Busy", { status: 503 })
-                : partOf(range)
-              : // An OpenSubsonic client that tries this address gets nothing it can read.
-                new Response("Not found", { status: 404 });
+            : url.pathname === "/tracks/t-1"
+              ? json(summary)
+              : url.pathname === "/tracks/t-1/audio"
+                ? range !== "bytes=0-1572863" &&
+                  seen.filter((ask) => ask.range === range).length <= refusals
+                  ? new Response("Busy", { status: 503 })
+                  : partOf(range)
+                : // An OpenSubsonic client that tries this address gets nothing it can read.
+                  new Response("Not found", { status: 404 });
       return Effect.succeed(HttpClientResponse.fromWeb(request, answer));
     }),
   );
@@ -73,7 +82,9 @@ it.effect("knows a track by its server and its id, and the recording by its file
       suffix: "flac",
       same: { sha256: "abc" },
     });
-    expect(yield* source.search(" t-1 ")).toEqual([track]);
+    // What is typed is sent trimmed, and an empty search lists every track.
+    expect(yield* source.search(" tone ")).toEqual([track]);
+    expect(yield* source.search("")).toEqual([track]);
     expect(yield* source.search("nothing")).toEqual([]);
     expect((yield* Effect.flip(source.track("gone"))).reason).toBe("The library has no such track");
   }).pipe(Effect.provide(server([]))),
@@ -133,7 +144,7 @@ it.effect("is found at an address where no OpenSubsonic server answers", () =>
       password: Redacted.make(""),
     });
     expect(name).toBe("mleko spike");
-    expect(yield* library.search({ query: "t-1" })).toEqual([{ id: "t-1", title: "Long Tone" }]);
+    expect(yield* library.search({ query: "long" })).toEqual([{ id: "t-1", title: "Long Tone" }]);
     yield* library.fetch({ id: "t-1" });
     expect(loaded.map((take) => [take.name, take.bytes.length, take.total])).toEqual([
       ["Long Tone.flac", 1536 * 1024, audio.length],

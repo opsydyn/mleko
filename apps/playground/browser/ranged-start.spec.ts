@@ -38,15 +38,15 @@ async function serve(page: Page, ranges: Array<string | undefined>, headOnly = f
     const { pathname } = new URL(request.url());
     if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
     if (pathname === "/") return route.fulfill(json({ mleko: { id: "test", name: "mleko test" } }));
-    if (pathname === "/tracks/long")
-      return route.fulfill(
-        json({
-          title: "Long Tone",
-          media: "sha256-test",
-          contentType: "audio/mpeg",
-          bytes: track.length,
-        }),
-      );
+    const summary = {
+      title: "Long Tone",
+      media: "sha256-test",
+      contentType: "audio/mpeg",
+      bytes: track.length,
+    };
+    if (pathname === "/tracks")
+      return route.fulfill(json({ entries: [{ id: "long", ...summary }], cursor: null }));
+    if (pathname === "/tracks/long") return route.fulfill(json(summary));
     if (pathname !== "/tracks/long/audio")
       return route.fulfill({ status: 404, headers: cors, body: "Not found" });
     const range = request.headers()["range"];

@@ -1,16 +1,26 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import { layerDurableObjects } from "@alchemy.run/domain/Cloudflare";
-import { Effect, Layer, Option } from "effect";
+import { Context, Effect, Layer, Option, type Scope } from "effect";
 import { HttpServerRequest, HttpServerResponse } from "effect/http";
 
-import { ImportTrack, Library, Track, TrackId, TrackSummary } from "./library.ts";
+import {
+  ImportTrack,
+  Library,
+  LibraryApi,
+  LibraryHandlers,
+  Track,
+  TrackId,
+  TrackSummary,
+} from "./library.ts";
 import { asked, contentRange } from "./range.ts";
+import { D1TrackStore } from "./track-store-d1.ts";
 
-// The spike's server: a track goes in with PUT, the model records it, and GET sends its
-// audio back, whole or by byte range, straight from the bucket. Nothing here checks who
-// is asking; a real server authorises before any of it.
+// The server: a track goes in with PUT, the model records it and lists it, and GET sends
+// its audio back, whole or by byte range, straight from the bucket. Nothing here checks
+// who is asking; a real server authorises before any of it.
 //
 //   GET  /                            what this server is
+//   GET  /tracks?search=<text>        its tracks by title, a page at a time (after, take)
 //   PUT  /tracks/<id>?title=<title>   the file as the body
 //   GET  /tracks/<id>                 what the library knows of the track
 //   GET  /tracks/<id>/audio           its audio; HEAD and Range are answered
@@ -38,11 +48,17 @@ const failed = HttpServerResponse.text("The server could not answer", {
   headers: cors,
 });
 
-const LibraryLive = Library.layer(Layer.empty).pipe(Layer.provide(layerDurableObjects()));
+const LibraryLive = Library.layer(LibraryHandlers).pipe(
+  Layer.provide(D1TrackStore),
+  Layer.provide(Layer.mergeAll(layerDurableObjects(), Cloudflare.D1.QueryDatabaseBinding)),
+);
 
 type Request = HttpServerRequest.HttpServerRequest;
+type Hosted = Exclude<Effect.Services<typeof LibraryApi.clientInProcess>, Scope.Scope>;
 /** What a request is answered from: the bucket, and the model's tracks and their summaries. */
 type Shelf = {
+  /** The model as this Worker hosts it, which a query across tracks is asked of. */
+  readonly hosted: Context.Context<Hosted>;
   readonly media: Cloudflare.R2.ReadWriteBucketClient;
   readonly tracks: Effect.Success<typeof Track>;
   readonly summaries: Effect.Success<typeof TrackSummary>;
@@ -104,6 +120,24 @@ const audio = ({ media }: Shelf, key: string, contentType: string, request: Requ
       : HttpServerResponse.raw(object.readable, { status, headers: sent });
   });
 
+/** A whole number a caller gave, or none where it gave nothing that reads as one. */
+const count = (given: string | null) =>
+  given !== null && /^\d+$/.test(given) ? Number(given) : undefined;
+
+/** A page of the library's tracks, through the model's own query. */
+const list = ({ hosted }: Shelf, url: URL) => {
+  const take = count(url.searchParams.get("take"));
+  const after = url.searchParams.get("after");
+  return Effect.gen(function* () {
+    const library = yield* LibraryApi.clientInProcess;
+    const page = yield* library.FindTracks(
+      { text: url.searchParams.get("search") ?? "" },
+      { ...(take === undefined ? {} : { take }), ...(after === null ? {} : { after }) },
+    );
+    return yield* HttpServerResponse.json(page, { headers: cors });
+  }).pipe(Effect.scoped, Effect.provide(hosted));
+};
+
 /** Answers one request. */
 const answer = (shelf: Shelf) =>
   Effect.gen(function* () {
@@ -118,7 +152,9 @@ const answer = (shelf: Shelf) =>
         { mleko: { id: "spike", name: "mleko spike" } },
         { headers: cors },
       );
-    if (root !== "tracks" || id === undefined || id === "") return notFound;
+    if (root !== "tracks") return notFound;
+    if (id === undefined || id === "")
+      return request.method === "GET" ? yield* list(shelf, url) : notFound;
     const trackId = TrackId.make(decodeURIComponent(id));
     if (request.method === "PUT" && leaf === undefined)
       return yield* store(shelf, trackId, url.searchParams.get("title") ?? id, request);
@@ -136,6 +172,7 @@ export default class Server extends Cloudflare.Worker<Server>()(
   "Server",
   { main: import.meta.url },
   Effect.all({
+    hosted: Effect.context<Hosted>(),
     media: Cloudflare.R2.ReadWriteBucket(Media),
     tracks: Track,
     summaries: TrackSummary,
