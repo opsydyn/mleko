@@ -59,6 +59,7 @@ describe("programmable preset equations", () => {
   });
 });
 import { programmableMilk } from "./legacy";
+import { legacyGeometry } from "./legacy-geometry";
 import { legacyPreset } from "./legacy-preset";
 import type { Stage } from "@widmo/webgpu";
 // The composite renders to an intermediate target, which the final stage presents.
@@ -1625,6 +1626,58 @@ it("invalidates an outer loop limit when shadowed by a dynamic declaration", () 
       "float lim; shader_body {lim=3; float lim=q1; float i=0; while(i<=lim){ret+=i;i++;}}",
     ),
   ).toThrow("loop bounds");
+});
+
+it.each([
+  [false, 129, 0, [0, 1, 64, 128]],
+  [false, 512, 120, [0, 0, 240, 479]],
+  [false, 700, -5, [0, 0, 240, 479]],
+  [true, 173, 61, [0, 2, 224, 448]],
+  [true, 4, 999, [0, 127, 254, 381]],
+] as const)(
+  "selects native custom wave inputs for spectrum=%s samples=%i sep=%i",
+  (spectrum, samples, sep, expected) => {
+    const preset = legacyPreset(`[preset00]
+fWaveAlpha=0
+fWaveScale=1
+wavecode_0_enabled=1
+wavecode_0_samples=${samples}
+wavecode_0_sep=${sep}
+wavecode_0_bSpectrum=${Number(spectrum)}
+wave_0_per_point1=x=.5+.5*value1;y=.5+.5*value2;`);
+    const geometry = legacyGeometry(preset, "authentic");
+    const signal = createAnalysis().update(new Float32Array(1600), 0);
+    const left = spectrum ? signal.spectrumLeft : signal.left;
+    const right = spectrum ? signal.spectrumRight : signal.right;
+    for (let i = 0; i < left.length; i++) {
+      left[i] = i;
+      right[i] = -i;
+    }
+    const data = new Float32Array(geometry.floats);
+    geometry.reset({});
+    geometry.draw({}, signal, 640, 640, data, false);
+    const count = Math.min(samples, 512);
+    expect(geometry.stages[1]?.vertices).toBe(2 * count - 1);
+    const wave = data.subarray(borderStart + borderNames.length);
+    const scale = Math.fround(spectrum ? 0.15 : 0.004);
+    for (const [j, i] of [0, 1, Math.floor(count / 2), count - 1].entries()) {
+      expect(wave[6 * i]).toBeCloseTo(expected[j]! * scale, 5);
+      expect(wave[6 * i + 1]).toBeCloseTo(-expected[j]! * scale, 5);
+    }
+  },
+);
+
+it("bounds custom wave samples per frame and skips undersized draws", () => {
+  const scene = programmableMilk(
+    "[preset00]\nfWaveAlpha=0\nwavecode_0_enabled=1\nwave_0_per_frame1=samples=if(above(frame,2),999,frame);",
+  );
+  const data = new Float32Array(scene.input.storageFloats);
+  const stage = scene.stages.find((s) => s.topology === "line-strip")!;
+  const counts = [1, 2, 3].map((tick) => {
+    scene.input.fill(tick, 640, 400, new Float32Array(4), data);
+    return stage.vertexRange?.count(data, 0);
+  });
+  expect(counts).toEqual([0, 3, 1023]);
 });
 
 it("passes native filtered stereo spectrum values to custom wave equations", () => {

@@ -235,9 +235,19 @@ export function legacyGeometry(preset: LegacyPreset, profile: MilkProfile) {
       continue;
     }
     const limit = v.bspectrum ? 512 : 480;
-    const sep = Math.trunc(v.sep ?? 0),
-      count = Math.min(limit, Math.trunc(v.samples ?? limit)) - sep;
-    if (sep < 0 || count < 2) throw new Error("Invalid custom waveform sample count");
+    const historical = profile === "projectm-4.1.3";
+    const sep = Math.trunc(v.sep ?? 0);
+    const frame = preset.equations("wave_" + id + "_per_frame");
+    const dynamic = frame.writes.has("samples");
+    const bounded = (n: number) => Math.max(0, Math.min(512, Math.trunc(n) || 0));
+    if (!historical) v.samples = Math.trunc(v.samples ?? 512);
+    const capacity = historical
+      ? Math.min(limit, Math.trunc(v.samples ?? limit)) - sep
+      : dynamic
+        ? 512
+        : bounded(v.samples!);
+    if (historical && (sep < 0 || capacity < 2))
+      throw new Error("Invalid custom waveform sample count");
     const f32 = Math.fround;
     const mix = f32(Math.sqrt(f32(f32(0.98) * f32(v.smoothing ?? 0))));
     const inputWeight = f32(1 - mix);
@@ -245,47 +255,63 @@ export function legacyGeometry(preset: LegacyPreset, profile: MilkProfile) {
       f32(f32(v.scaling ?? 1) * f32(preset.values.fwavescale ?? 1)) *
         f32(v.bspectrum ? 0.15 : 0.004),
     );
-    const sampleStep = Math.fround(1 / (count - 1));
-    const start = reserve(count),
-      frame = preset.equations("wave_" + id + "_per_frame"),
-      point = preset.equations("wave_" + id + "_per_point", count),
+    // Animated draws store their active vertex count separately from point data.
+    const start = reserve(capacity),
+      length = dynamic ? reserve(1) : 0,
+      point = preset.equations("wave_" + id + "_per_point", capacity),
       init = preset.equations("wave_" + id + "_init");
     const s = registers(),
       p = registers(),
-      left = new Float32Array(count),
-      right = new Float32Array(count);
+      left = new Float32Array(capacity),
+      right = new Float32Array(capacity);
     const reset = (load: Registers) => {
       for (const r of [s, p]) for (const k of Object.keys(r)) delete r[k];
       Object.assign(s, v, load);
       init(s);
     };
     waveResets.push(reset);
-    stages.push(
-      geometryStage(
+    if (capacity >= 2) {
+      const stage = geometryStage(
         start,
-        count,
+        capacity,
         v.busedots ? "point-list" : "line-strip",
         !!v.badditive,
         "custom",
         v.bdrawthick && !v.busedots ? 4 : 1,
-      ),
-    );
+      );
+      stages.push(
+        dynamic ? { ...stage, vertexRange: { stride: 0, count: (data) => data[length]! } } : stage,
+      );
+    }
     draws.push((f, signal, w, h, out) => {
       inherit(s, f);
       Object.assign(s, v);
       frame(s);
+      const count = dynamic ? bounded(s.samples!) : capacity;
+      if (dynamic) out[length] = count < 2 ? 0 : 2 * count - 1;
+      if (count < 2) return;
+      const sampleStep = f32(1 / (count - 1));
       inherit(p, s);
       for (let i = 1; i <= 8; i++) p["t" + i] = s["t" + i] ?? 0;
-      const stride = v.bspectrum ? Math.floor((limit - sep) / count) : 1;
+      // 4.1.8 samples from zero. Separation trims only the top spectrum bins.
+      const separation = Math.min(count - 1, Math.max(0, sep));
+      const stride = historical
+        ? v.bspectrum
+          ? Math.floor((limit - sep) / count)
+          : 1
+        : v.bspectrum
+          ? f32((limit - separation) / count)
+          : Math.min(1, f32(limit / count));
       function smooth(src: Float32Array, dst: Float32Array, offset: number) {
         dst[0] = src[offset]!;
         for (let i = 1; i < count; i++)
-          dst[i] = inputWeight * src[offset + i * stride]! + f32(mix * dst[i - 1]!);
+          dst[i] =
+            inputWeight * src[offset + Math.trunc(f32(i * stride))]! + f32(mix * dst[i - 1]!);
         for (let i = count - 2; i >= 0; i--)
           dst[i] = inputWeight * dst[i]! + f32(mix * dst[i + 1]!);
       }
-      const base = Math.trunc((480 - count) / 2),
-        shift = Math.trunc(sep / 2);
+      const base = historical ? Math.trunc((480 - count) / 2) : 0,
+        shift = historical ? Math.trunc(sep / 2) : 0;
       smooth(v.bspectrum ? signal.spectrumLeft : signal.left, left, v.bspectrum ? 0 : base - shift);
       smooth(
         v.bspectrum ? signal.spectrumRight : signal.right,
@@ -312,6 +338,10 @@ export function legacyGeometry(preset: LegacyPreset, profile: MilkProfile) {
         out[at + 3] = color(p.g);
         out[at + 4] = color(p.b);
         out[at + 5] = color(p.a);
+      }
+      if (dynamic && count < capacity) {
+        const end = start + count * 6;
+        out.copyWithin(end, end - 6, end);
       }
     });
   }

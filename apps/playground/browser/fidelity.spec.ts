@@ -125,6 +125,20 @@ test("the stereo warp holds the border without bleeding into the interior", asyn
   }
 });
 
+test("4.1.8 draws the full 512-point PCM wave despite separation", async ({ page }) => {
+  const load = await openFidelityProbe(page);
+  await load("thin-custom-line-rows");
+  for (const [frame, x, y, level] of [
+    [1, 312, 198, 48],
+    [30, 315, 222, 64],
+    [60, 398, 264, 56],
+  ] as const) {
+    const { data, width } = await readFrame(page, frame);
+    const offset = 4 * (y * width + x);
+    expect([...data.slice(offset, offset + 3)]).toEqual([level, level, level]);
+  }
+});
+
 // Lit rows from native 4.1.8 before feedback. A custom wave retains its own projection.
 for (const [file, x, expected] of [
   ["warp-wave-only", 320, [88, 89, 286, 287]],

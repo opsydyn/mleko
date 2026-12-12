@@ -123,14 +123,16 @@ export function legacyPreset(source: string, profile: MilkProfile = "authentic")
           : key.startsWith("shape_")
             ? /^(?:sides|textured|thickoutline|additive|num_inst)$/
             : key.startsWith("wave_")
-              ? /^samples$/
+              ? profile === "authentic" && /^wave_\d_per_frame$/.test(key)
+                ? undefined
+                : /^samples$/
               : /^(?:wave_(?:usedots|thick|additive)$|echo_(?!(?:zoom|alpha|orient|orientation)$)\w+|blur[123]_\w+)$/;
         for (const assignment of clean.split(";")) {
           const name = /^\s*(\w+)\s*=/.exec(assignment)?.[1];
           if (name) writes.add(name.toLowerCase());
           if (
             name &&
-            (unsupported.test(name.toLowerCase()) ||
+            (unsupported?.test(name.toLowerCase()) ||
               (key === "per_pixel" &&
                 [
                   "wrap",
