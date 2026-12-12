@@ -22,6 +22,7 @@ import {
   borderStart,
   borderNames,
   presentComposite,
+  presentReference,
 } from "./legacy-gpu";
 import { legacyPreset } from "./legacy-preset";
 import { feedbackGain, warpTexelOffset, type MilkProfile } from "./fidelity";
@@ -54,7 +55,7 @@ export function programmableMilk(
   zoomTrim: () => number = () => 1,
   profile: MilkProfile = "authentic",
   warpRange: "native" | "bounded" = "native",
-  scaleWaves = false,
+  referenceGrid = false,
 ) {
   const historical = profile === "projectm-4.1.3";
   const bandDivisor = historical ? 100 : 1;
@@ -80,12 +81,7 @@ export function programmableMilk(
     /\b(?:[oi]b_\w+|darken_center)\s*=/i.test(preset.text("per_frame"))
   );
   const hasCenter = !!(v.bdarkencenter || /\bdarken_center\s*=/i.test(preset.text("per_frame")));
-  const geometry = legacyGeometry(
-      preset,
-      profile,
-      !historical && warpRange === "bounded",
-      scaleWaves,
-    ),
+  const geometry = legacyGeometry(preset, profile, !historical && warpRange === "bounded"),
     warpShader = translatePresetStage(warp, "warp", profile),
     compShader = translatePresetStage(comp, "comp", profile),
     warpBlur = warpShader?.blurLevels ?? [],
@@ -225,7 +221,13 @@ export function programmableMilk(
           roamOffset,
         )
       : classicDisplay(v, frameFloats),
-    ...(compShader ? [presentComposite] : []),
+    ...(compShader
+      ? [
+          referenceGrid && !historical && warpRange === "bounded"
+            ? presentReference
+            : presentComposite,
+        ]
+      : []),
   ];
   const frame = preset.equations("per_frame"),
     pixel = preset.equations("per_pixel", 33 * 25),

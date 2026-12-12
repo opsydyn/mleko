@@ -340,6 +340,44 @@ export const presentComposite: Stage = {
     return textureLoad(composite,vec2i(p.x,i32(textureDimensions(composite).y)-1-p.y),0);
   }`,
 };
+
+export const presentReference: Stage = {
+  ...presentComposite,
+  code:
+    bindings +
+    fullscreen +
+    `
+  @group(0) @binding(4) var composite:texture_2d<f32>;
+  @fragment fn fragment(v:V)->@location(0) vec4f {
+    let p=vec2i(v.pos.xy);
+    let size=vec2f(textureDimensions(composite));
+    let footprint=abs(vec2f(dpdx(v.uv.x),dpdy(v.uv.y)))*size;
+    if(all(round(size/footprint)==size)){
+      return textureLoad(composite,vec2i(p.x,i32(size.y)-1-p.y),0);
+    }
+    // Integrate texel overlap when presenting the reference grid on a smaller
+    // canvas. Bound work on tiny previews with a stratified four-tap fallback.
+    let center=vec2f(v.uv.x,1.-v.uv.y)*size;
+    if(max(footprint.x,footprint.y)>2.){
+      let d=footprint*.25;
+      return .25*(textureSampleLevel(composite,linearSampler,(center+d)/size,0.)+
+        textureSampleLevel(composite,linearSampler,(center-d)/size,0.)+
+        textureSampleLevel(composite,linearSampler,(center+d*vec2f(-1,1))/size,0.)+
+        textureSampleLevel(composite,linearSampler,(center+d*vec2f(1,-1))/size,0.));
+    }
+    let lo=max(center-footprint*.5,vec2f(0));
+    let hi=min(center+footprint*.5,size);
+    var sum=vec4f(0);
+    for(var y=i32(lo.y);y<i32(ceil(hi.y));y++){
+      for(var x=i32(lo.x);x<i32(ceil(hi.x));x++){
+        let origin=vec2f(f32(x),f32(y));
+        let overlap=min(hi,origin+1.)-max(lo,origin);
+        sum+=textureLoad(composite,vec2i(x,y),0)*overlap.x*overlap.y;
+      }
+    }
+    return sum/(footprint.x*footprint.y);
+  }`,
+};
 // Copy RGBA texels between the native raster orientation and history orientation.
 export const flipRows = (read: Stage["read"], target: Stage["target"]): Stage => ({
   target,
@@ -491,10 +529,7 @@ export function geometryStage(
   loop = false,
   copyPixels = 1,
   invertWaveY = false,
-  scaleWaves = false,
 ): Stage {
-  const scaled = scaleWaves && wave !== undefined;
-  const pointList = topology === "point-list";
   const get = `fn point(i:u32)->Point{let k=${start}u+i*6u;return Point(vec4f(data[k],data[k+1u],0,1),vec4f(data[k+2u],data[k+3u],data[k+4u],data[k+5u]));}`;
   // Native custom waves use viewport width for both offsets of the thick line.
   const verticalCopyExtent = wave === "custom" ? "params.x" : "params.y";
@@ -535,7 +570,7 @@ export function geometryStage(
     loadIntermediate: flipped,
     read: "none",
     vertices: wave ? 2 * vertices - 1 : vertices,
-    instances: scaled ? instances * (pointList ? 4 : 2) : instances,
+    instances,
     topology,
     alphaBlend: "match-color",
     blend: additive ? "add" : "over",
@@ -545,15 +580,7 @@ export function geometryStage(
       `
  struct Point{@builtin(position) pos:vec4f,@location(0) color:vec4f}
  ${get}
- @vertex fn vertex(@builtin(vertex_index) id:u32,@builtin(instance_index) ${scaled ? "instance" : "copy"}:u32)->Point{
- ${
-   scaled
-     ? `let copy=instance%${instances}u;
- let layer=instance/${instances}u;
- let extra=clamp(min(params.x,params.y)/1080.-1.,0.,1.);
- if(layer>0u && extra==0.){return Point(vec4f(2,2,0,1),vec4f(0));}`
-     : ""
- }
+ @vertex fn vertex(@builtin(vertex_index) id:u32,@builtin(instance_index) copy:u32)->Point{
  ${wave ? `let i=id/2u;var p=point(i);${loop ? `if(id==${2 * vertices - 1}u){p=point(0u);}else ` : ""}if(id%2u==1u){${midpoint}}` : "var p=point(id);"}
  p.pos.x+=${copyPixels}.*f32(copy==1u||copy==2u)/params.x;p.pos.y-=${copyPixels}.*f32(copy>=2u)/${verticalCopyExtent};${projectDots ? "p.pos.y=-p.pos.y;" : ""}
  ${
@@ -570,25 +597,7 @@ export function geometryStage(
        ? `let row=(1.-p.pos.y)*params.y*.5;
  if(abs(row-round(row))<=1./512.){p.pos.y=(1.-2.*round(row)/params.y)-1./(128.*params.y);}`
        : ""
- }
- ${
-   scaled
-     ? `if(layer>0u){
- ${
-   pointList
-     ? `let tile=vec2f(f32(layer%2u),f32(layer/2u));
- p.pos=vec4f(p.pos.xy+tile*${instances === 4 ? 4 : 2}./params.xy,0,1);
- p.color.a*=select(extra,extra*extra,layer==3u);`
-     : `// Shift the strip across its local major axis, preserving native thick copies.
- let tangent=(point(min(i+1u,${vertices - 1}u)).pos.xy-point(max(i,1u)-1u).pos.xy)*params.xy;
- let offset=select(vec2f(1,0),vec2f(0,1),abs(tangent.x)>=abs(tangent.y));
- p.pos=vec4f(p.pos.xy+offset*${instances === 4 ? 4 : 2}./params.xy,0,1);
- p.color.a*=extra;`
- }
- }`
-     : ""
- }
- ${invertRows ? "p.pos.y=-p.pos.y;" : ""}return p;}
+ }${invertRows ? "p.pos.y=-p.pos.y;" : ""}return p;}
  @fragment fn fragment(v:Point)->@location(0) vec4f{return vec4f(v.color.rgb,v.color.a*data[32]);}`,
   };
 }

@@ -871,6 +871,7 @@ export const showFirstLight = (
         profile,
       ),
     });
+    const referenceGrid = enhanced && query.get("scale") === "reference";
     const initial = properties(builtIn);
     const session = yield* openGraphSession(
       canvas,
@@ -879,6 +880,14 @@ export const showFirstLight = (
         ? {
             format: "rgba16float",
             intermediates: ["target:warp", "target:flipped-rows"],
+            reference: referenceGrid
+              ? {
+                  required: "target:warp",
+                  composite: "target:composite",
+                  shortSide: 1080,
+                  maxLongSide: 3840,
+                }
+              : undefined,
             smoothDisplay: query.get("aa") === "display",
           }
         : undefined,
@@ -1236,7 +1245,7 @@ export const showFirstLight = (
           () => zoomTrim,
           profile,
           enhanced ? "bounded" : "native",
-          enhanced && query.get("scale") === "waves",
+          referenceGrid,
         );
         const next = imported.kind === "graph" ? imported.scene : properties(imported.preset);
         if ("stages" in next) await session.prepare(next.stages);

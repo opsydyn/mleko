@@ -6,7 +6,7 @@ Mleko is a standalone Effect UI rendering project for WebGPU. First Light draws 
 
 ## Experimental feedback precision
 
-The Player starts in Authentic. Open [Enhanced](http://127.0.0.1:5202/?profile=enhanced) on a local Player running on port 5202 to try floating-point feedback. Enable optional display smoothing with `?profile=enhanced&aa=display`. It smooths high-contrast edges after compositing and adds a 31.64 MiB colour target at 4K. Remove the query to return to Authentic. [ADR-0013](docs/adr/0013-enhanced-milkdrop-rendering.md) describes the limits and measurements.
+The Player starts in Authentic. Open [Enhanced](http://127.0.0.1:5202/?profile=enhanced) on a local Player running on port 5202 to try floating-point feedback. Enable optional display smoothing with `?profile=enhanced&aa=display`. It smooths high-contrast edges after compositing and adds a 31.64 MiB colour target at 4K. For programmable scenes, try [reference feedback](docs/adr/0014-resolution-independent-rendering.md) with `?profile=enhanced&scale=reference`. This keeps the simulation at a 1080-pixel short side even on a 4K display. Remove the query to return to Authentic. [ADR-0013](docs/adr/0013-enhanced-milkdrop-rendering.md) describes the limits and measurements.
 
 ## DJ mode
 

@@ -7,7 +7,7 @@ export function importMilk(
   zoomTrim?: Parameters<typeof programmableMilk>[2],
   profile?: MilkProfile,
   warpRange?: Parameters<typeof programmableMilk>[4],
-  scaleWaves = false,
+  referenceGrid = false,
 ) {
   // Retain the recorded-signal path for the fixed stereo subset.
   if (!/^\s*PSVERSION(?:_COMP|_WARP)?\s*=\s*[1-9]/im.test(text)) {
@@ -19,6 +19,6 @@ export function importMilk(
   }
   return {
     kind: "graph" as const,
-    scene: programmableMilk(text, track, zoomTrim, profile, warpRange, scaleWaves),
+    scene: programmableMilk(text, track, zoomTrim, profile, warpRange, referenceGrid),
   };
 }

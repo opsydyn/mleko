@@ -243,7 +243,7 @@ for (const profile of ["authentic&aa=display", "enhanced", "enhanced&aa=display"
 }
 
 test("Scaled Enhanced keeps one wave's relative coverage through resize", async ({ page }) => {
-  await page.goto("/?probe&clock=manual&profile=enhanced&scale=waves");
+  await page.goto("/?probe&clock=manual&profile=enhanced&scale=reference");
   const status = page.getByRole("status");
   await expect(status).toHaveText("Ready");
   await page
@@ -270,5 +270,103 @@ test("Scaled Enhanced keeps one wave's relative coverage through resize", async 
     for (let i = 0; i < data.length; i += 4) red += data[i]!;
     rows.push(Number((red / 255 / (width / 2)).toFixed(2)));
   }
-  expect(rows).toEqual([1, 1.33, 2, 1, 1]);
+  for (const [i, expected] of [1, 4 / 3, 2, 2 / 3, 1].entries()) {
+    expect(Math.abs(rows[i]! - expected)).toBeLessThan(0.1);
+  }
+});
+
+for (const [profile, stable] of [
+  ["enhanced&scale=reference&aa=display", true],
+  ["authentic&scale=reference", false],
+  ["enhanced", false],
+] as const) {
+  test(`Feedback across a same-aspect display resize with ${profile}`, async ({ page }) => {
+    await page.goto("/?probe&clock=manual&profile=" + profile);
+    const status = page.getByRole("status");
+    await expect(status).toHaveText("Ready");
+    const source = [
+      "MILKDROP_PRESET_VERSION=201",
+      "PSVERSION_WARP=2",
+      "PSVERSION_COMP=2",
+      "[preset00]",
+      "fWaveAlpha=0",
+      "mv_a=0",
+      "warp_1=`shader_body {ret=GetPixel(uv_orig)+float3(0.1,0,0);}",
+      "comp_1=`shader_body {ret=GetPixel(uv);ret.g=texsize.x/3840;}",
+    ].join("\n");
+    await page.getByLabel("MilkDrop preset").setInputFiles({
+      name: "resize.milk",
+      mimeType: "text/plain",
+      buffer: Buffer.from(source),
+    });
+    await expect(status).toHaveText("Loaded resize.milk");
+    for (const [i, width] of [640, 1280, 640].entries()) {
+      const height = (width * 9) / 16;
+      await page.setViewportSize({ width, height });
+      await page.locator("canvas").evaluate((canvas, w) => {
+        canvas.style.cssText =
+          "position:fixed!important;inset:0!important;z-index:2147483647;width:" +
+          w +
+          "px!important;height:" +
+          (w * 9) / 16 +
+          "px!important";
+        window.widmoGraph.step();
+      }, width);
+      const image = PNG.sync.read(await page.locator("canvas").screenshot());
+      expect([image.width, image.height]).toEqual([width, height]);
+      const offset = 4 * ((width * height) / 2 + width / 2);
+      expect(Math.abs(image.data[offset]! - 25.5 * (stable ? i + 1 : 1))).toBeLessThan(2);
+      expect(
+        Math.abs(image.data[offset + 1]! - (stable ? 127.5 : (width * 255) / 3840)),
+      ).toBeLessThan(2);
+    }
+  });
+}
+
+test("Reference feedback keeps a native 4K composite and bounds wide and portrait textures", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const sizes: string[] = [];
+    Object.assign(window, { sizes });
+    const create = GPUDevice.prototype.createTexture;
+    GPUDevice.prototype.createTexture = function (descriptor) {
+      const texture = create.call(this, descriptor);
+      sizes.push([texture.format, texture.width, texture.height].join(":"));
+      return texture;
+    };
+  });
+  await page.goto("/?probe&clock=manual&profile=enhanced&scale=reference");
+  await expect(page.getByRole("status")).toHaveText("Ready");
+  await page
+    .getByLabel("MilkDrop preset")
+    .setInputFiles(
+      new URL("../../../verification/mleko-scale/line.milk", import.meta.url).pathname,
+    );
+  await expect(page.getByRole("status")).toHaveText("Loaded line.milk");
+  for (const [w, h, rw, rh] of [
+    [3840, 2160, 1920, 1080],
+    [720, 1280, 1080, 1920],
+    [1920, 270, 3840, 540],
+  ] as const) {
+    const sizes = await page.locator("canvas").evaluate(
+      (canvas, [width, height]) => {
+        const log = (window as Window & { sizes?: string[] }).sizes!;
+        log.length = 0;
+        canvas.style.cssText =
+          "position:fixed!important;width:" +
+          width +
+          "px!important;height:" +
+          height +
+          "px!important;max-width:none!important;max-height:none!important";
+        window.widmoGraph.step();
+        return log.slice();
+      },
+      [w, h],
+    );
+    expect(sizes.filter((s) => s === "rgba16float:" + rw + ":" + rh).length).toBeGreaterThanOrEqual(
+      3,
+    );
+    expect(sizes).toContain("rgba8unorm:" + Math.max(w, rw) + ":" + Math.max(h, rh));
+  }
 });

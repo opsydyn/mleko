@@ -81,7 +81,6 @@ export function classicWave(
   v: Registers,
   reserve: (n: number) => number,
   profile: MilkProfile = "authentic",
-  scaleWaves = false,
 ) {
   const historical = profile === "projectm-4.1.3";
   const mode = v.nwavemode ?? 0;
@@ -103,7 +102,6 @@ export function classicWave(
       loop,
       2,
       classicWaveY(profile) === 1,
-      scaleWaves,
     );
     return { ...s, vertices: (w: number) => 2 * samples(w) - 1 + Number(loop) };
   });

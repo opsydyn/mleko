@@ -13,3 +13,21 @@ Use 1080p as the reference for waveform coverage in programmable Enhanced Player
 ## Alternatives
 
 A lower internal resolution loses detail and changes the meaning of shader coordinates. A global gain changes unrelated fills and highlights. Rewriting authored texture offsets changes the interpretation of the preset. Test the waveform contribution in isolation first. Preserve authored draw order and native framebuffer orientation.
+
+## Experiment outcome and revised decision
+
+Supersede the waveform-only decision above. The [wave trial](../../verification/mleko-scale/waves.json) at `8ab0300` fixed an isolated horizontal stroke but overshot Liquid Beats at 4K and left The Drain to Heaven very dark. The latter combines a thick line with nonlinear warp, noise and blur. A geometry adjustment cannot control the spatial scale of the whole recursion.
+
+Use `?profile=enhanced&scale=reference` for a separate opt-in Player experiment on graphs with the warp intermediate. Retire `scale=waves`. The Player selects the policy once in the existing Effect program. The WebGPU graph session owns allocation and lifetime. Mleko supplies the stage identities and the presentation shader. No preset names or gain corrections enter the runtime.
+
+- Derive the reference size from the device-pixel canvas aspect. Use a short side of 1080, limiting the long side to 3840 and the device limit. Round each dimension to the nearest positive integer. Pass this size to frame equations, shader constants, geometry, warp, history, motion, blur and stage vertex counts. This keeps the authored relationships between a texel, a stroke and a feedback step.
+- Keep the canvas at the requested physical size. Render the programmable composite at the larger of reference and output sizes. Its texture coordinates and texsize still refer to the simulation. At 4K the composite shader runs at 4K and the feedback contains 1080p detail at 16:9. This is a deliberate detail trade-off. The screen-only classic display samples history directly.
+- For smaller outputs, integrate overlapping composite texels when reducing by up to 2× per axis. Use four bilinear taps for smaller previews to bound work. Equal or larger outputs retain the integer row flip. Apply optional display smoothing last.
+- On a resize that preserves reference dimensions, retain simulation resources and replace the presentation targets and dependent bindings. Otherwise recreate the scene targets. The session scope retains responsibility for cleanup.
+- Keep Authentic, historical replay, the fixed stereo path, unflagged Enhanced, DJ, Rack and audio unchanged. Removing the scale query restores normal Enhanced.
+
+## Consequences and review
+
+A small window can use substantially more GPU resources than it did previously. At 16:9 a pair of half-float history textures now occupies 31.64 MiB at every tested size, compared with 14.06 MiB at 720p and 126.56 MiB at 4K. These are payload sizes for history alone. Textures used by the final composite or display filter scale separately. The selected grid does not guarantee identical display pixels, especially with fine procedural patterns and point sampling.
+
+Use the [comparison and reproduction notes](../../verification/mleko-scale/RESULTS.md) for the evidence. Assess motion, highlights, dark scenes, detail and pacing independently. Preserve the 552-preset Authentic gate, the pinned 4.1.8 controls and all original evidence. Wider use requires a separate review.

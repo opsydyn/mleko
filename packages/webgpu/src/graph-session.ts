@@ -19,6 +19,15 @@ import {
 interface FeedbackOptions {
   readonly format: "rgba16float";
   readonly smoothDisplay?: boolean;
+  /** A scene with this intermediate can size feedback independently of presentation. */
+  readonly reference?:
+    | {
+        readonly required: `target:${string}`;
+        readonly composite: `target:${string}`;
+        readonly shortSide: number;
+        readonly maxLongSide: number;
+      }
+    | undefined;
   readonly intermediates: readonly `target:${string}`[];
 }
 
@@ -235,8 +244,8 @@ export const openGraphEngine = (
       return texture.createView();
     }
     function target(
-      width = canvas.width,
-      height = canvas.height,
+      width: number,
+      height: number,
       textureFormat: GPUTextureFormat = historyFormat,
     ) {
       const texture = device.createTexture({
@@ -257,18 +266,21 @@ export const openGraphEngine = (
         });
       return { texture, view, group: bind(sampler), repeated: bind(repeatSampler) };
     }
+    function freePresentation() {
+      present = undefined;
+      output?.destroy();
+      output = undefined;
+      outputView = undefined;
+      auxGroups.clear();
+    }
     function freeTargets() {
       for (const h of history) h.texture.destroy();
       for (const t of scratch.values()) t.texture.destroy();
       scratch.clear();
       for (const depth of depths.values()) depth.destroy();
       depths.clear();
-      auxGroups.clear();
+      freePresentation();
       history = [];
-      present = undefined;
-      output?.destroy();
-      output = undefined;
-      outputView = undefined;
       previous = 0;
     }
     const prepared = new WeakMap<Stage, GPURenderPipeline>();
@@ -331,6 +343,7 @@ export const openGraphEngine = (
         }),
       );
     }
+    let reference: FeedbackOptions["reference"];
     function reconcile(stages: readonly Stage[], nextInput?: FrameInput) {
       if (closed) return;
       if (!stages.length) {
@@ -399,6 +412,9 @@ export const openGraphEngine = (
           seen.set(stage, occurrence + 1);
           return occurrence;
         });
+        const policy = feedback?.reference;
+        reference =
+          policy && stages.some((stage) => stage.target === policy.required) ? policy : undefined;
         ordered = stages;
       } catch (error) {
         if (offscreen) throw error;
@@ -416,25 +432,47 @@ export const openGraphEngine = (
           device.limits.maxTextureDimension2D / width,
           device.limits.maxTextureDimension2D / height,
         );
-        const w = Math.max(1, Math.round(width * scale)),
-          h = Math.max(1, Math.round(height * scale));
-        if (history[0]?.texture.width !== w || history[0].texture.height !== h) {
-          freeTargets();
-          if (canvas.width !== w) canvas.width = w;
-          if (canvas.height !== h) canvas.height = h;
+        const cw = Math.max(1, Math.round(width * scale)),
+          ch = Math.max(1, Math.round(height * scale));
+        const ratio = reference
+          ? Math.min(
+              reference.shortSide / Math.min(cw, ch),
+              Math.min(reference.maxLongSide, device.limits.maxTextureDimension2D) /
+                Math.max(cw, ch),
+            )
+          : 1;
+        const w = Math.max(1, Math.round(cw * ratio)),
+          h = Math.max(1, Math.round(ch * ratio));
+        const resizeScene = history[0]?.texture.width !== w || history[0].texture.height !== h;
+        const resizeDisplay = canvas.width !== cw || canvas.height !== ch;
+        if (resizeScene || resizeDisplay) {
+          if (resizeScene) freeTargets();
+          else {
+            // A same-aspect display resize can keep the entire recursion alive.
+            freePresentation();
+            if (reference) {
+              scratch.get(reference.composite)?.texture.destroy();
+              scratch.delete(reference.composite);
+            }
+          }
+          if (canvas.width !== cw) canvas.width = cw;
+          if (canvas.height !== ch) canvas.height = ch;
           if (offscreen || smooth) {
             output = device.createTexture({
-              size: [w, h],
+              size: [cw, ch],
               format,
               usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT,
             });
             outputView = output.createView();
             present = smooth?.(outputView);
           }
-          history = [target(), target()];
+          if (resizeScene) history = [target(w, h), target(w, h)];
           for (const stage of ordered)
             if (stage.target.startsWith("target:") && !scratch.has(stage.target)) {
-              const [sw, sh] = stage.dimensions?.(w, h) ?? [w, h];
+              const [sw, sh] =
+                stage.target === reference?.composite && ratio <= 1
+                  ? [cw, ch]
+                  : (stage.dimensions?.(w, h) ?? [w, h]);
               scratch.set(stage.target, target(sw, sh, attachment(stage)));
             }
         }
@@ -486,8 +524,8 @@ export const openGraphEngine = (
                 ? {
                     depthStencilAttachment: {
                       view: depthView(
-                        scratch.get(stage.target)?.texture.width ?? canvas.width,
-                        scratch.get(stage.target)?.texture.height ?? canvas.height,
+                        scratch.get(stage.target)?.texture.width ?? (screen ? cw : w),
+                        scratch.get(stage.target)?.texture.height ?? (screen ? ch : h),
                       ),
                       depthClearValue: 0,
                       depthLoadOp: "clear" as const,
