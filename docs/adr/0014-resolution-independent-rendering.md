@@ -1,12 +1,12 @@
 # Resolution-independent rendering in Mleko
 
-Proposed 12 December 2026 for an opt-in Player experiment. Extends [ADR-0012](0012-milkdrop-fidelity.md) and [ADR-0013](0013-enhanced-milkdrop-rendering.md).
+Accepted 12 December 2026 for the opt-in Enhanced Player reference grid. Extends [ADR-0012](0012-milkdrop-fidelity.md) and [ADR-0013](0013-enhanced-milkdrop-rendering.md).
 
 ## Context
 
 In a 16:9 scene a one-pixel line covers half the fraction of the display at 4K that it covers at 1080p. A point covers a quarter. This changes the signal entering recursive shaders. Some presets also use texel offsets to drive feedback. Restoring stroke coverage alone cannot guarantee the same result after many frames.
 
-## Decision
+## Initial waveform experiment (superseded)
 
 Use 1080p as the reference for waveform coverage in programmable Enhanced Player scenes. Select the experiment explicitly with `?profile=enhanced&scale=waves`. Keep Authentic, historical replay and ordinary Enhanced unchanged. Keep the optional display filter independent. Use the physical framebuffer short side so resizing, orientation and pixel density follow the actual render surface.
 
@@ -31,3 +31,7 @@ Use `?profile=enhanced&scale=reference` for a separate opt-in Player experiment 
 A small window can use substantially more GPU resources than it did previously. At 16:9 a pair of half-float history textures now occupies 31.64 MiB at every tested size, compared with 14.06 MiB at 720p and 126.56 MiB at 4K. These are payload sizes for history alone. Textures used by the final composite or display filter scale separately. The selected grid does not guarantee identical display pixels, especially with fine procedural patterns and point sampling.
 
 Use the [comparison and reproduction notes](../../verification/mleko-scale/RESULTS.md) for the evidence. Assess motion, highlights, dark scenes, detail and pacing independently. Preserve the 552-preset Authentic gate, the pinned 4.1.8 controls and all original evidence. Wider use requires a separate review.
+
+## Visual review · 12 December 2026
+
+Approved the reference feedback grid as an explicit Enhanced option. Keep Authentic as the default and leave ordinary Enhanced unchanged. Accept the documented detail and small-screen trade-offs for this option. Evaluate any 4K detail changes separately against the approved simulation.
