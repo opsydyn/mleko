@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Mleko | Geometry coverage</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --mint: #9ff9d5;
+        --line: #30353b;
+        --dim: #b0b7c0;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: auto;
+        background: #0c0e10;
+        color: #f7f8fa;
+        font: 16px/1.5 system-ui;
+        max-width: 1500px;
+        padding: 4vw;
+      }
+      header,
+      nav,
+      .transport,
+      .split {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      header,
+      .split {
+        justify-content: space-between;
+      }
+      header {
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 20px;
+      }
+      strong {
+        color: var(--mint);
+      }
+      .brand {
+        font-weight: 850;
+        font-size: 26px;
+        letter-spacing: -1px;
+      }
+      small,
+      .tag,
+      dt {
+        color: var(--dim);
+        font-size: 12px;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+      }
+      h1 {
+        font-size: clamp(21px, 2.5vw, 36px);
+        letter-spacing: -0.035em;
+        margin: 26px 0 14px;
+        line-height: 1.2;
+      }
+      button,
+      select {
+        cursor: pointer;
+        color: inherit;
+        font: inherit;
+        border-radius: 8px;
+        background: #171b20;
+        border: 1px solid #393f47;
+        padding: 9px 13px;
+        max-width: 100%;
+      }
+      button:hover,
+      select:hover {
+        border-color: var(--mint);
+      }
+      :focus-visible {
+        outline: 3px solid var(--mint);
+        outline-offset: 3px;
+      }
+      #track {
+        flex: 1;
+        min-width: 180px;
+      }
+      #play {
+        background: var(--mint);
+        color: #0c1715;
+        min-width: 100px;
+        font-weight: 650;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        text-align: center;
+      }
+      .grid > div {
+        padding: 9px;
+        border-right: 1px solid var(--line);
+      }
+      .grid > div:last-child {
+        border: 0;
+      }
+      video {
+        display: block;
+        width: 100%;
+        background: black;
+        aspect-ratio: 32/9;
+      }
+      section {
+        margin-top: 22px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        overflow: hidden;
+      }
+      .metrics {
+        background: #14171a;
+        font-variant-numeric: tabular-nums;
+      }
+      .metrics b {
+        font-size: clamp(16px, 2vw, 25px);
+        display: block;
+      }
+      .transport {
+        margin: 18px 0;
+      }
+      input {
+        accent-color: var(--mint);
+      }
+      #seek {
+        flex: 1;
+        min-width: 100px;
+      }
+      p,
+      details {
+        color: var(--dim);
+        max-width: 86ch;
+      }
+      summary {
+        cursor: pointer;
+      }
+      #time {
+        font-variant-numeric: tabular-nums;
+      }
+      @media (max-width: 650px) {
+        .grid {
+          font-size: 12px;
+        }
+        .grid > div {
+          padding: 5px;
+        }
+        small {
+          font-size: 10px;
+        }
+        button,
+        select {
+          font-size: 14px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <span class="brand">mleko<span style="color: var(--mint)">.</span></span
+      ><span class="tag">Geometry coverage &nbsp; / &nbsp; 04</span>
+      <select id="resolution" aria-label="Render resolution">
+        <option value="1920">1080p source</option>
+        <option value="3840">4K source</option>
+      </select>
+    </header>
+    <h1 id="name"></h1>
+    <nav>
+      <button id="prev">Previous</button
+      ><select id="track" aria-label="Preset"></select
+      ><button id="next">Next</button>
+    </nav>
+    <p class="notice">
+      Contains flashing images. Playback starts paused. Each chapter uses the same 120 BPM score.
+    </p>
+    <section>
+      <div class="grid">
+        <div>Enhanced · Original</div>
+        <div><strong>Enhanced · 4× MSAA</strong></div>
+      </div>
+      <video
+        playsinline
+        preload="auto"
+        id="film"
+        src="1920.mp4"
+        aria-label="Side-by-side playback with an instrumental score"
+      ></video>
+      <div class="grid metrics" id="metrics"></div>
+    </section>
+    <div class="transport">
+      <button id="play">Play</button><span id="time">0.0 / 8 s</span
+      ><input
+        id="seek"
+        type="range"
+        min="0"
+        max="7.99"
+        step=".01"
+        value="0"
+        aria-label="Time in current preset"
+      />
+      <button id="sound">Mute</button
+      ><label><input type="checkbox" id="loop" checked /> Loop preset</label>
+    </div>
+    <p id="insight"></p>
+    <p>Compare the fading trails in 02 with the brighter glow in 03 at 1080p.
+      Switch to 4K to see how the same presets respond at higher resolution.</p>
+    <details open>
+      <summary>Inspect native pixels · original left, 4× right</summary>
+      <p>
+        The upper strip shows the polygon edge and the lower strip the thin waveform. Both are
+        enlarged with nearest-neighbour sampling.
+      </p>
+      <canvas
+        id="edges"
+        width="256"
+        height="96"
+        style="display: block; width: 100%; image-rendering: pixelated"
+        aria-label="Polygon and wave edge comparisons"
+      ></canvas>
+      <a href="edges.png" style="color: var(--mint)">Open full-size diagnostic</a>
+    </details>
+    <details>
+      <summary>How to read the measurements</summary>
+      <p>
+        Each number is the 95th percentile render time in milliseconds across 120 steps after
+        warmup, including a wait for GPU completion. Lower means more headroom. The two builds ran
+        in alternating order on an Apple M4 Pro. The left image uses retained, hash-checked captures
+        from the same manual rendering path. Timings are fresh for both builds.
+      </p>
+      <p>
+        Footage is sampled at 320 × 180 per view and 15 fps from a 60-step/s sequence. Switching
+        source changes the internal render size. Inspect live playback for smoothness. The preview
+        cannot demonstrate individual edge samples at full resolution.
+      </p>
+    </details>
+    <script>
+      const sample = new Image();
+      sample.onload = () => {
+        const ctx = document.getElementById("edges").getContext("2d");
+        for (const side of [0, 1]) {
+          ctx.drawImage(sample, side * 640 + 110, 126, 128, 48, side * 128, 0, 128, 48);
+          ctx.drawImage(sample, side * 640 + 360, 174, 128, 48, side * 128, 48, 128, 48);
+        }
+      };
+      sample.src = "edges.png";
+      const rows = DATA,
+        el = (id) => document.getElementById(id),
+        v = el("film"),
+        track = el("track"),
+        seek = el("seek");
+      let idx = 1;
+      rows
+        .filter((r) => r.width === 1920)
+        .forEach((r) =>
+          track.add(new Option(String(r.index + 1).padStart(2, "0") + "  ·  " + r.name, r.index)),
+        );
+      function render() {
+        const row = rows.find((r) => r.index === idx && r.width === +el("resolution").value);
+        track.value = idx;
+        el("name").textContent = row.name;
+        el("metrics").innerHTML = row.ms
+          .map((n) => "<div><small>Render p95</small><b>" + n.toFixed(2) + " ms</b></div>")
+          .join("");
+        el("insight").textContent =
+          "Near-black samples out of 120, left to right — " +
+          row.dark.join(" / ") +
+          ". Mean RGB on a 0–255 scale — " +
+          row.light.map((x) => x.toFixed(1)).join(" / ") +
+          ".";
+      }
+      function go(i) {
+        idx = (i + 20) % 20;
+        render();
+        v.currentTime = idx * 8;
+      }
+      el("prev").onclick = () => go(idx - 1);
+      el("next").onclick = () => go(idx + 1);
+      track.onchange = () => go(+track.value);
+      el("play").onclick = () => (v.paused ? v.play() : v.pause());
+      v.onplay = () => (el("play").textContent = "Pause");
+      v.onpause = () => (el("play").textContent = "Play");
+      el("sound").onclick = () => {
+        v.muted = !v.muted;
+        el("sound").textContent = v.muted ? "Unmute" : "Mute";
+      };
+      seek.oninput = () => (v.currentTime = idx * 8 + Number(seek.value));
+      el("resolution").onchange = () => {
+        const t = v.currentTime,
+          resume = !v.paused;
+        v.src = el("resolution").value + ".mp4";
+        v.onloadedmetadata = () => {
+          v.currentTime = t;
+          if (resume) v.play();
+        };
+        render();
+      };
+      function update() {
+        const t = v.currentTime - idx * 8;
+        if (!v.seeking && t >= 8 && !v.paused) {
+          if (el("loop").checked) go(idx);
+          else if (idx < 19) {
+            idx++;
+            render();
+          }
+        }
+        if (!v.seeking && v.readyState) {
+          seek.value = Math.min(7.99, Math.max(0, t));
+          el("time").textContent = Number(seek.value).toFixed(1) + " / 8 s";
+        }
+        requestAnimationFrame(update);
+      }
+      v.onended = () => {
+        if (el("loop").checked) {
+          go(idx);
+          v.play();
+        } else go(0);
+      };
+      if (v.readyState) go(idx);
+      else v.addEventListener("loadedmetadata", () => go(idx), { once: true });
+      render();
+      update();
+    </script>
+  </body>
+</html>

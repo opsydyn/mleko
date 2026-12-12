@@ -17,6 +17,8 @@ import {
 
 interface FeedbackOptions {
   readonly format: "rgba16float";
+  /** One uninterrupted full-size colour pass, resolved before its first reader. */
+  readonly multisample?: `target:${string}`;
   readonly intermediates: readonly `target:${string}`[];
 }
 
@@ -48,6 +50,28 @@ export const openGraphEngine = (
         (feedback?.intermediates.includes(stage.target) ? historyFormat : "rgba8unorm")
       );
     }
+    function checkPasses(stages: readonly Stage[]) {
+      validateGraph(stages);
+      const target = feedback?.multisample;
+      if (!target) return;
+      let first = true;
+      for (const [i, stage] of stages.entries()) {
+        if (stage.target !== target) continue;
+        if (
+          !feedback.intermediates.includes(target) ||
+          stage.depthTest ||
+          stage.dimensions ||
+          stage.format ||
+          (first
+            ? stage.loadIntermediate
+            : !stage.loadIntermediate || stages[i - 1]?.target !== target)
+        )
+          throw new Error("Multisampling requires one contiguous colour pass");
+        first = false;
+      }
+    }
+    let multisample: GPUTexture | undefined;
+    let multisampleView: GPUTextureView | undefined;
     let output: GPUTexture | undefined;
     let outputView: GPUTextureView | undefined;
     let uniformData = new Float32Array(input.uniformFloats ?? 16),
@@ -258,6 +282,9 @@ export const openGraphEngine = (
       depths.clear();
       auxGroups.clear();
       history = [];
+      multisample?.destroy();
+      multisample = undefined;
+      multisampleView = undefined;
       output?.destroy();
       output = undefined;
       outputView = undefined;
@@ -289,6 +316,7 @@ export const openGraphEngine = (
           : mainLayouts;
       return {
         layout: layouts(stage),
+        ...(stage.target === feedback?.multisample ? { multisample: { count: 4 } } : {}),
         vertex: { module, entryPoint: "vertex" },
         fragment: { module, entryPoint: "fragment", targets: [color] },
         primitive: { topology: stage.topology ?? "triangle-list" },
@@ -304,7 +332,7 @@ export const openGraphEngine = (
       };
     }
     async function prepare(stages: readonly Stage[]) {
-      validateGraph(stages);
+      checkPasses(stages);
       await Promise.all(
         [...new Set(stages)].map(async (stage) => {
           await Promise.all(slots(stage).map(prepareImage));
@@ -332,7 +360,7 @@ export const openGraphEngine = (
         return;
       }
       try {
-        validateGraph(stages);
+        checkPasses(stages);
         if (
           nextInput &&
           (nextInput.storageFloats !== storageData.length ||
@@ -427,6 +455,15 @@ export const openGraphEngine = (
             if (stage.target.startsWith("target:") && !scratch.has(stage.target)) {
               const [sw, sh] = stage.dimensions?.(w, h) ?? [w, h];
               scratch.set(stage.target, target(sw, sh, attachment(stage)));
+              if (stage.target === feedback?.multisample) {
+                multisample = device.createTexture({
+                  size: [sw, sh],
+                  format: attachment(stage),
+                  sampleCount: 4,
+                  usage: GPUTextureUsage.RENDER_ATTACHMENT,
+                });
+                multisampleView = multisample.createView();
+              }
             }
         }
         input.fill(tick, w, h, uniformData, storageData);
@@ -459,17 +496,19 @@ export const openGraphEngine = (
               !stage.depthTest && feedback?.intermediates.some((target) => target === stage.target)
                 ? stage.target
                 : undefined;
+            const resolve = stage.target === feedback?.multisample;
             pass = encoder.beginRenderPass({
               colorAttachments: [
                 {
-                  view,
+                  view: resolve ? multisampleView! : view,
+                  ...(resolve ? { resolveTarget: view } : {}),
                   loadOp:
                     screen ||
                     (scratch.has(stage.target) && !stage.loadIntermediate) ||
                     (stage.target === "history" && !historyWritten)
                       ? "clear"
                       : "load",
-                  storeOp: "store",
+                  storeOp: resolve ? "discard" : "store",
                   clearValue: [0, 0, 0, 1],
                 },
               ],

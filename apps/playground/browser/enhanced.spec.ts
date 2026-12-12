@@ -194,3 +194,35 @@ test("Enhanced clamps encoded blur samples to the authored range", async ({ page
   expect([...data.slice(center, center + 2)]).toEqual([64, 191]);
   expect([127, 128]).toContain(data[center + 2]);
 });
+
+for (const profile of ["authentic&aa=4", "enhanced", "enhanced&aa=4"]) {
+  test(`Polygon and thin wave coverage with ${profile}`, async ({ page }) => {
+    await page.goto("/?probe&clock=manual&profile=" + profile);
+    const status = page.getByRole("status");
+    await expect(status).toHaveText("Ready");
+    await page.addStyleTag({
+      content:
+        "canvas{position:fixed!important;left:0;top:0;width:640px!important;height:400px!important}",
+    });
+    await page
+      .getByLabel("MilkDrop preset")
+      .setInputFiles(
+        new URL("../../../verification/mleko-aa/edges.milk", import.meta.url).pathname,
+      );
+    await expect(status).toHaveText("Loaded edges.milk");
+    await page.evaluate(() => window.widmoGraph.step());
+    const { width, data } = PNG.sync.read(await page.locator("canvas").screenshot());
+    const partial = [0, 1].map((c) => {
+      let n = 0;
+      for (let i = c; i < data.length; i += 4) if (data[i]! > 8 && data[i]! < 247) n++;
+      return n;
+    });
+    expect(data[4 * (200 * width + 166)]).toBeGreaterThan(250);
+    if (profile === "enhanced&aa=4") {
+      expect(partial[0]).toBeGreaterThan(100);
+      expect(partial[1]).toBeGreaterThan(100);
+    } else {
+      expect(partial).toEqual([0, 0]);
+    }
+  });
+}
