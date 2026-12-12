@@ -872,6 +872,7 @@ export const showFirstLight = (
       ),
     });
     const referenceGrid = enhanced && query.get("scale") === "reference";
+    const feedbackMode = query.get("feedback");
     const initial = properties(builtIn);
     const session = yield* openGraphSession(
       canvas,
@@ -1250,8 +1251,8 @@ export const showFirstLight = (
           () => zoomTrim,
           profile,
           enhanced ? "bounded" : "native",
-          referenceGrid && query.get("feedback") === "fine"
-            ? "fine"
+          referenceGrid && (feedbackMode === "fine" || feedbackMode === "balanced")
+            ? feedbackMode
             : referenceGrid && query.get("geometry") === "native"
               ? "geometry"
               : referenceGrid,

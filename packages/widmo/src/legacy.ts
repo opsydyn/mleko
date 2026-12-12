@@ -6,6 +6,7 @@ import {
   imageStage,
   displayGeometry,
   fineHistory,
+  balancedDisplay,
   flipRows,
   flippedRows,
   warpVertexStride,
@@ -57,7 +58,7 @@ export function programmableMilk(
   zoomTrim: () => number = () => 1,
   profile: MilkProfile = "authentic",
   warpRange: "native" | "bounded" = "native",
-  referenceGrid: boolean | "geometry" | "fine" = false,
+  referenceGrid: boolean | "geometry" | "fine" | "balanced" = false,
 ) {
   const historical = profile === "projectm-4.1.3";
   const bandDivisor = historical ? 100 : 1;
@@ -196,7 +197,9 @@ export function programmableMilk(
         roamOffset,
       )
     : classicDisplay(v, frameFloats);
-  const fine = referenceGrid === "fine" && !historical && warpRange === "bounded" && compShader;
+  const balanced = referenceGrid === "balanced";
+  const fine =
+    (balanced || referenceGrid === "fine") && !historical && warpRange === "bounded" && compShader;
   const warpPass = imageStage(
     { kind: "warp", texelOffset, warpRange },
     warpShader?.body,
@@ -237,8 +240,9 @@ export function programmableMilk(
       : []),
     ...overlays,
     ...(fine ? [fineHistory] : []),
+    ...(fine && balanced ? [balancedDisplay] : []),
     fine
-      ? { ...composite, displayRead: "target:fine" }
+      ? { ...composite, displayRead: balanced ? "target:picture" : "target:fine" }
       : nativeGeometry
         ? { ...composite, displayRead: "target:picture" }
         : composite,

@@ -61,3 +61,13 @@ Run the preset warp a second time using the previous fine image. Share the refer
 On a display resize discard the fine image. The first fine warp samples the current simulation history, which survives a same-aspect resize. Motion vectors, blur and textured-shape reads remain reference-scale. The original 1080p feedback is authoritative for the block means, subject to half-float rounding. An authored nonlinear composite can still change the displayed brightness. A fixed sampling phase can exaggerate or conceal this change. Check full-resolution pixels separately.
 
 The retained fine image brings the total extra colour storage to three 4K RGBA16Float textures, about 189.84 MiB over the reference. Keep this path experimental. Review [measurements, image crops and timing](../../verification/mleko-band/RESULTS.md) separately from the earlier foreground-only study.
+
+## Independent display strength · 12 December 2026
+
+The [fine feedback study](../../verification/mleko-band/RESULTS.md) found that repeating one reference texel over a 2×2 block changed gradients even with no additional detail. Attenuating the recursive signal also changes how quickly a preset's patterns decay. Test these two decisions independently.
+
+In Player use `?profile=enhanced&scale=reference&feedback=balanced`. Keep `feedback=fine` available for direct comparison. Both modes use the same exact 2× eligibility, native foreground and full-strength retained image. On other grids both use the approved reference path. Remove the feedback parameter to return to the approved grid at all sizes.
+
+For each display pixel, subtract the corresponding reference texel from the retained fine colour. Add one quarter of that difference to a bilinearly interpolated reference colour. Limit only the correction to the available channel headroom, preserving existing overbright values. Keep alpha from the smooth base. The quarter gain comes from the earlier Flower sweep and is fixed for this study. Apply it once before the authored composite. The composite can still change the final brightness and contrast.
+
+Reuse the foreground texture after its last read for the extra display pass. The next warp continues reading the untouched fine image. No new colour surfaces are needed beyond the three in the fine experiment. Keep this path experimental pending [review of image quality, timings and both history checks](../../verification/mleko-balanced/RESULTS.md).

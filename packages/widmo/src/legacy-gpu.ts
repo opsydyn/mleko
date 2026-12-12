@@ -462,6 +462,29 @@ export const fineHistory: Stage = {
     return vec4f(base.rgb+(value-mean)*gain,base.a);
   }`,
 };
+// Reuse the foreground surface after fineHistory consumes it. Only the composite
+// sees this attenuated signal. The next warp reads the full-strength fine texture.
+export const balancedDisplay: Stage = {
+  displayOnly: true,
+  target: "target:picture",
+  format: "rgba16float",
+  read: "current",
+  auxiliary: "target:fine",
+  vertices: 3,
+  code:
+    bindings +
+    fullscreen +
+    `
+  @group(0) @binding(4) var fine:texture_2d<f32>;
+  @fragment fn fragment(v:V)->@location(0) vec4f {
+    let p=vec2i(v.pos.xy);
+    let base=textureSampleLevel(mainImage,linearSampler,v.uv,0.);
+    let detail=textureLoad(fine,p,0).rgb-textureLoad(mainImage,p/2,0).rgb;
+    // Preserve overbright foreground colours. Only bound the added detail.
+    let correction=clamp(detail*.25,-max(base.rgb,vec3f(0.)),max(1.-base.rgb,vec3f(0.)));
+    return vec4f(base.rgb+correction,base.a);
+  }`,
+};
 // Copy RGBA texels between the native raster orientation and history orientation.
 export const flipRows = (read: Stage["read"], target: Stage["target"]): Stage => ({
   target,
