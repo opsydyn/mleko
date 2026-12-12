@@ -26,7 +26,7 @@ export interface Stage extends Attachment, SampledImageSource {
   readonly code: string;
   /** Consecutive sample groups after the stage's first image at group 1. */
   readonly additionalImages?: readonly SampledImageSource[];
-  readonly format?: "rg16float";
+  readonly format?: "rg16float" | "rgba16float";
   readonly addressMode?: "clamp-to-edge" | "repeat";
   readonly dimensions?: (width: number, height: number) => readonly [number, number];
   readonly topology?: GPUPrimitiveTopology;

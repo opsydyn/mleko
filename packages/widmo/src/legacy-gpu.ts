@@ -160,7 +160,7 @@ export function imageStage(
           const decoded = apart
             ? `select(product,vec3f(0.),bitcast<vec3u>(product)==vec3u(0x80000000u))+${minimum}`
             : `${sample}.rgb*${scale}+${minimum}`;
-          // The blur target is UNORM. Its decoded endpoints bound the float that
+          // Both blur formats store normalised colour. Its decoded endpoints bound the float that
           // projectM rounds before applying any subsequent preset arithmetic.
           const rgb =
             scale === 1 && minimum === 0
@@ -364,7 +364,7 @@ interface BlurRange {
   readonly minimum: number;
 }
 
-// projectM stretches each horizontal pass relative to its parent before RGBA8 quantization.
+// projectM stretches each horizontal pass relative to its parent before storage.
 // GetBlurN converts that stored value back to the absolute range when sampled.
 export function blurRanges(values: Readonly<Record<string, number>>, depth: number): BlurRange[] {
   const f = Math.fround;
@@ -405,6 +405,7 @@ export function blurStages(
   edge: number,
   ranges: readonly BlurRange[],
   source: "previous" | "current",
+  highPrecision = false,
 ): Stage[] {
   const weights = [4, 3.8, 3.5, 2.9, 1.9, 1.2, 0.7, 0.3].map(Math.fround);
   const addFloat = (a: number, b: number) => Math.fround(a + b);
@@ -432,7 +433,12 @@ export function blurStages(
     const gain = Math.fround(0.5 / weightSum);
     const divisor = level === 1 && !vertical ? 2 : 2 ** (level + 1);
     const horizontal = `target:horizontal${level}` as const;
+    // Preserve the normalised write boundary after range encoding, including
+    // before the vertical filter reads horizontal samples outside the authored range.
+    const rgb = `color*${gain}*fade${vertical ? "" : ranges[level - 1]!.encode}`;
+
     return {
+      ...(highPrecision ? { format: "rgba16float" as const } : {}),
       target: vertical ? blurTarget(level) : horizontal,
       read: vertical ? horizontal : level === 1 ? source : blurTarget(level - 1),
       vertices: 6,
@@ -444,7 +450,7 @@ export function blurStages(
  fn tap(uv:vec2f)->vec3f{return textureSample(mainImage,linearSampler,uv).rgb;}
  @fragment fn fragment(v:V)->@location(0) vec4f{let size=vec2f(textureDimensions(mainImage));let uv=v.uv${vertical ? "" : level === 1 ? "+vec2f(1.,-1.)/size" : "+vec2f(1.,1.)/size"};var color=vec3f(0);${taps.join("\n")}
  let fade=${vertical && level === 1 ? "1.-" + edge + "*(1.-saturate(5.*sqrt(min(min(uv.x,uv.y),1.-max(uv.x,uv.y)))))" : "1."};
- return vec4f(color*${gain}*fade${vertical ? "" : ranges[level - 1]!.encode},1.);}`,
+ return vec4f(${highPrecision ? "saturate(" + rgb + ")" : rgb},1.);}`,
     };
   };
   return Array.from({ length: ranges.length }, (_, i) => [

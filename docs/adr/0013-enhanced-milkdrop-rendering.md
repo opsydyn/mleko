@@ -11,7 +11,7 @@ Recursive colour stored in an eight-bit normalised channel rounds at every write
 Keep Authentic as the Player default. Select Enhanced explicitly with `?profile=enhanced` when opening the Player. With the manual probe, select `?probe&clock=manual&profile=enhanced`. Keep bare probe replay on 4.1.3. Enhanced uses the Authentic interpreter, equations, analyser and clock. Enhanced changes feedback precision and bounds warp output. Removing the query and reloading restores the default.
 
 - The Effect program in `apps/playground/src/first-light.ts` chooses a session option once. The Player identifies warp and reversed-row intermediates, since quantisation in either can erase the precision of both history textures.
-- `packages/webgpu/src/graph-session.ts` uses one format decision for pipeline creation and texture allocation, including reallocation after a resize. Use RGBA16Float for the two history buffers and the indicated intermediates. Preserve explicit stage formats, including RG16Float motion vectors. Leave blur, display composite and presentation unchanged. Scope owns disposal as before.
+- `packages/webgpu/src/graph-session.ts` uses one format decision for pipeline creation and texture allocation, including reallocation after a resize. Use RGBA16Float for the two history buffers and the indicated intermediates. Preserve explicit stage formats, including RG16Float motion vectors. Keep display composite and presentation unchanged. The original feedback experiment left blur unchanged. The blur follow-up below supersedes that part for Enhanced. Scope owns disposal as before.
 - Keep asset decoding, audio, DJ and Rack layer engines, the public settings UI, tone mapping and HDR outside the experiment. Do not silently promote the profile or substitute a different format in a measurement. Surface errors follow the existing graph error path.
 - Use Mleko in decision records and product prose. Preserve existing package identifiers, file paths, probe APIs and archived evidence so the previous experiments remain reproducible.
 
@@ -40,3 +40,11 @@ The WebGPU engine retains an open colour pass across consecutive loads of the sa
 ## Player pacing · 12 December 2026
 
 The [4K callback traces](../../verification/mleko-temporal/RESULTS.md) located a repeatable submission gap in the shared Player scheduler. A nominal 60 Hz refresh can run slightly faster than the logical clock in ADR-0001. Follow successive callbacks within 1 ms of the nominal period and re-anchor the deadline on each such refresh, consistent with DJ and Rack. Faster refresh rates retain the 60 Hz phase. Rebase on the first callback after a stall, reset or resume. Never issue catch-up draws. This decision affects automatic Player scheduling in both profiles. Manual steps, preset equations, logical ticks, audio and the DJ and Rack schedulers are unchanged.
+
+## Bounded high-precision blur · 12 December 2026
+
+Use RGBA16Float for the horizontal and vertical intermediates of each requested blur level in Enhanced. Apply saturation after the horizontal range transform and after the vertical edge fade. This keeps the former normalised storage range even for raw blur sampler reads. The selected format belongs to each blur stage. The WebGPU engine uses it for both pipeline creation and texture allocation. The shader still computes in float32. The weights, tap ordering, dimensions, previous-frame source, sampler offsets and decoded preset ranges remain unchanged. No extra passes are introduced.
+
+Authentic and historical replay retain eight-bit normalised blur. A scene without blur requests allocates no blur targets. With all three levels active, the calculated extra colour payload across six textures is 2.78 MiB at 1920×1080 and 11.13 MiB at 3840×2160, excluding driver overhead.
+
+Use the [blur study](../../verification/mleko-blur/RESULTS.md) to check gradient recovery, range boundaries, real preset motion, 4K headroom and live scheduling. Keep the existing opt-in and visual review requirements. The amplified diagnostic is evidence of precision. Viewer preference requires separate evaluation.

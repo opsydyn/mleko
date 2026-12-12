@@ -123,3 +123,74 @@ test("Enhanced keeps overlapping shape draws in one warp pass and in preset orde
   // Full-opacity red under half-opacity blue, captured on the 0779f9f baseline.
   expect([...data.slice(center, center + 3)]).toEqual([127, 0, 127]);
 });
+
+for (const profile of ["authentic", "enhanced"]) {
+  test(`Mleko ${profile} preserves the selected precision through three blur levels`, async ({
+    page,
+  }) => {
+    await page.goto("/?probe&clock=manual&profile=" + profile);
+    const status = page.getByRole("status");
+    await expect(status).toHaveText("Ready");
+    await page
+      .getByLabel("MilkDrop preset")
+      .setInputFiles(
+        new URL("../../../verification/mleko-blur/blur-ramp.milk", import.meta.url).pathname,
+      );
+    await expect(status).toHaveText("Loaded blur-ramp.milk");
+    await page.addStyleTag({
+      content:
+        "canvas{position:fixed!important;left:0;top:0;width:640px!important;height:400px!important}",
+    });
+    await page.evaluate(() => {
+      window.widmoGraph.step();
+      window.widmoGraph.step();
+    });
+    const { width, height, data } = PNG.sync.read(await page.locator("canvas").screenshot());
+    for (const channel of [0, 1, 2]) {
+      const row = Array.from(
+        { length: width },
+        (_, x) => data[4 * (Math.floor(height / 2) * width + x) + channel]!,
+      );
+      const levels = new Set(row).size;
+      if (profile === "authentic") expect(Math.max(...row)).toBe(0);
+      else {
+        expect(levels).toBeGreaterThan(120);
+        expect(row[Math.floor(width / 2)]).toBeGreaterThan(85);
+        expect(row[Math.floor(width / 2)]).toBeLessThan(120);
+      }
+    }
+  });
+}
+
+test("Enhanced clamps encoded blur samples to the authored range", async ({ page }) => {
+  await page.goto("/?probe&clock=manual&profile=enhanced");
+  const status = page.getByRole("status");
+  await expect(status).toHaveText("Ready");
+  const preset = [
+    "MILKDROP_PRESET_VERSION=201",
+    "PSVERSION_WARP=2",
+    "PSVERSION_COMP=2",
+    "[preset00]",
+    "fWaveAlpha=0",
+    "mv_a=0",
+    "b1ed=0",
+    "b1n=0.25",
+    "b1x=0.75",
+    "warp_1=\x60shader_body { ret=float3(0.,1.,0.5); }",
+    "comp_1=\x60shader_body { ret=tex2D(sampler_blur1,uv).xyz*0.5+0.25; }",
+  ].join("\n");
+  await page.getByLabel("MilkDrop preset").setInputFiles({
+    name: "blur-range.milk",
+    mimeType: "text/plain",
+    buffer: Buffer.from(preset),
+  });
+  await expect(status).toHaveText("Loaded blur-range.milk");
+  await page.evaluate(() => {
+    window.widmoGraph.step();
+    window.widmoGraph.step();
+  });
+  const { width, height, data } = PNG.sync.read(await page.locator("canvas").screenshot());
+  const center = 4 * (Math.floor(height / 2) * width + Math.floor(width / 2));
+  expect([...data.slice(center, center + 2)]).toEqual([64, 191]);
+  expect([127, 128]).toContain(data[center + 2]);
+});
