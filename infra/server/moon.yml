@@ -1,0 +1,13 @@
+# The server spike's own checks. `bun run dev` stays a package script: it starts workerd and
+# listens on a port, so moon neither runs nor caches it.
+tasks:
+  typecheck:
+    description: tsc over the Worker, the model and the stack
+    script: tsc --noEmit
+    inputs: ["alchemy.run.ts", "tsconfig.json", "src/**/*"]
+  test:
+    description: the library's stories and the Range header's reading
+    script: vitest run --config apps/playground/vitest.config.ts infra/server
+    inputs: ["src/**/*", "/apps/playground/vitest.config.ts", "/apps/playground/pleat.ts"]
+    options:
+      runFromWorkspaceRoot: true

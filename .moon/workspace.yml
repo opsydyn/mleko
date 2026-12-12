@@ -15,6 +15,8 @@ projects:
     app-infra: 'infra/mleko'
     showcase-infra: 'infra/showcase'
     promo-infra: 'infra/promo'
+    # A feasibility spike for Mleko's own music server; never deployed (ADR 0014).
+    server: 'infra/server'
 defaultProject: playground
 
 # Outputs are stored by content, and every git worktree of this repository shares
