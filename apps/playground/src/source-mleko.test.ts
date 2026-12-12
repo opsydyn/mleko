@@ -30,7 +30,11 @@ const partOf = (range: string | undefined) => {
     },
   });
 };
-const server = (seen: Array<{ path: string; range: string | undefined }>) =>
+const server = (
+  seen: Array<{ path: string; range: string | undefined }>,
+  // How many times the rest of the track is refused before it is sent.
+  refusals = 0,
+) =>
   Layer.succeed(
     HttpClient.HttpClient,
     HttpClient.make((request, url) => {
@@ -47,7 +51,10 @@ const server = (seen: Array<{ path: string; range: string | undefined }>) =>
                 bytes: audio.length,
               })
             : url.pathname === "/tracks/t-1/audio"
-              ? partOf(range)
+              ? range !== "bytes=0-1572863" &&
+                seen.filter((ask) => ask.range === range).length <= refusals
+                ? new Response("Busy", { status: 503 })
+                : partOf(range)
               : // An OpenSubsonic client that tries this address gets nothing it can read.
                 new Response("Not found", { status: 404 });
       return Effect.succeed(HttpClientResponse.fromWeb(request, answer));
@@ -90,6 +97,29 @@ it.effect("gives a deck the head of a track first, and the rest only when asked"
     const whole = yield* Option.getOrThrow(take.whole);
     expect(asks()).toEqual(["bytes=0-1572863", "bytes=1572864-"]);
     expect(whole).toEqual(audio);
+  }),
+);
+
+const restAsks = (seen: Array<{ path: string; range: string | undefined }>) =>
+  seen.filter((ask) => ask.range === "bytes=1572864-").length;
+
+// These wait out real pauses between tries, so they run on the real clock.
+it.live("asks again for a rest that did not come, and gets it", () =>
+  Effect.gen(function* () {
+    const seen: Array<{ path: string; range: string | undefined }> = [];
+    const take = yield* headOfTheTrack.pipe(Effect.provide(server(seen, 1)));
+    expect(yield* Option.getOrThrow(take.whole)).toEqual(audio);
+    expect(restAsks(seen)).toBe(2);
+  }),
+);
+
+it.live("gives up on a rest refused three times, and says so", () =>
+  Effect.gen(function* () {
+    const seen: Array<{ path: string; range: string | undefined }> = [];
+    const take = yield* headOfTheTrack.pipe(Effect.provide(server(seen, 9)));
+    const failure = yield* Effect.flip(Option.getOrThrow(take.whole));
+    expect(failure.reason).toBe("The library could not send the track");
+    expect(restAsks(seen)).toBe(3);
   }),
 );
 

@@ -206,6 +206,22 @@ it.effect("plays an opening while the rest decodes, then goes on through the who
   }),
 );
 
+it.effect("ends at its opening where the rest will never come, and stops waiting for it", () =>
+  Effect.gen(function* () {
+    const { open, loads, sent } = fixture(buffer, { complete: false });
+    const track = yield* open;
+    track.play();
+    yield* track.endAtOpening;
+    // The same samples, now said to be all of it; the transport is left as it was.
+    expect(loads().map((load) => [load.left.length, load.complete])).toEqual([
+      [buffer.length, false],
+      [buffer.length, true],
+    ]);
+    expect(sent().map((command) => command._tag)).toEqual(["Motor"]);
+    expect(track.duration).toBe(buffer.duration);
+  }),
+);
+
 it.effect("refuses a whole track shorter than the opening it has", () =>
   Effect.gen(function* () {
     const { open, loads } = fixture(buffer, { complete: false });

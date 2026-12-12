@@ -1329,6 +1329,26 @@ export const showFirstLight = (
         Effect.orElseSucceed(() => undefined),
       );
     /**
+     * The whole of a track that opened on its opening, decoded. Where the rest cannot be
+     * had, or will not decode, the opening is all there is: the track is told to end
+     * there, not wait, and the load fails saying how much of it came.
+     */
+    const restIn = (
+      track: Track,
+      audio: AudioContext,
+      bytes: ArrayBuffer,
+      rest: Effect.Effect<ArrayBuffer, TrackFailure> | undefined,
+    ) =>
+      Effect.flatMap(rest ?? Effect.sync(() => bytes), (all) => decodeIn(audio, all)).pipe(
+        Effect.tapError(() => track.endAtOpening),
+        Effect.mapError(
+          (failure) =>
+            new TrackFailure({
+              message: `only its first ${Math.round(track.duration)} s arrived (${failure.message})`,
+            }),
+        ),
+      );
+    /**
      * The rest of a load, behind a deck whose track already plays: the whole track, unless
      * it was decoded at once, then what analysis finds in it.
      */
@@ -1343,7 +1363,7 @@ export const showFirstLight = (
     ) =>
       Effect.gen(function* () {
         // Until it is analysed, the track's load is not over, and can still fail.
-        const decoded = whole ?? (yield* decodeIn(audio, rest === undefined ? bytes : yield* rest));
+        const decoded = whole ?? (yield* restIn(track, audio, bytes, rest));
         if (whole === undefined) {
           yield* track.extend(decoded);
           if (side === "B") mediaB = { ...mediaB, duration: decoded.duration };

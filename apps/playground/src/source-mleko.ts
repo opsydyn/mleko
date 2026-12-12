@@ -39,6 +39,7 @@ const unreadable = () => new SourceFailure({ reason: "The library's answer could
 const unreachable = () =>
   new SourceFailure({ reason: "The library did not answer at that address" });
 const missing = () => new SourceFailure({ reason: "The library has no such track" });
+const refused = () => new SourceFailure({ reason: "The library could not send the track" });
 
 const trackOf = (source: string, id: string, summary: typeof Summary.Type): SourceTrack => {
   const suffix = suffixes[summary.contentType];
@@ -78,9 +79,10 @@ const sourceOver = (
       )
       .pipe(
         Effect.mapError(unreachable),
+        Effect.filterOrFail((response) => response.status !== 404, missing),
         Effect.filterOrFail(
           (response) => response.status === 200 || response.status === 206,
-          missing,
+          refused,
         ),
         Effect.map((response): SourceAudio => {
           const header = (name: string) => Option.fromNullishOr(response.headers[name]);

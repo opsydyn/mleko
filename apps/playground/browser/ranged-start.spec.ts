@@ -28,8 +28,11 @@ const json = (body: object) => ({
   body: JSON.stringify(body),
 });
 
-/** Serves the track, and notes each range its audio was asked for by. */
-async function serve(page: Page, ranges: Array<string | undefined>) {
+/**
+ * Serves the track, and notes each range its audio was asked for by. With `headOnly`, the
+ * rest of the track is never sent, as from a server that went away.
+ */
+async function serve(page: Page, ranges: Array<string | undefined>, headOnly = false) {
   await page.route(`${server}/**`, (route) => {
     const request = route.request();
     const { pathname } = new URL(request.url());
@@ -48,6 +51,8 @@ async function serve(page: Page, ranges: Array<string | undefined>) {
       return route.fulfill({ status: 404, headers: cors, body: "Not found" });
     const range = request.headers()["range"];
     ranges.push(range);
+    if (headOnly && range !== "bytes=0-1572863")
+      return route.fulfill({ status: 503, headers: cors, body: "Gone" });
     const [, first = "0", last = ""] = /^bytes=(\d+)-(\d*)$/.exec(range ?? "") ?? [];
     const from = Number(first);
     const to = last === "" ? track.length - 1 : Math.min(Number(last), track.length - 1);
@@ -73,11 +78,8 @@ const marks = (page: Page) =>
     ),
   );
 
-test("starts a track from Mleko's own server on its first bytes, and fetches the rest behind it", async ({
-  page,
-}) => {
-  const ranges: Array<string | undefined> = [];
-  await serve(page, ranges);
+/** Connects to the server and puts its one track on the deck. */
+async function loadLongTone(page: Page) {
   await page.goto("/");
   await page.getByRole("button", { name: "Music library" }).click();
   await page.getByLabel("Library address").fill("mleko.test");
@@ -85,13 +87,20 @@ test("starts a track from Mleko's own server on its first bytes, and fetches the
   await page.getByLabel("Library username").press("Enter");
   const library = page.getByRole("group", { name: "Music library" });
   await expect(library.getByRole("status")).toContainText("mleko test");
-
   await page.getByLabel("Search the library").fill("long");
   await page.getByLabel("Search the library").press("Enter");
   await library.getByRole("button", { name: "Long Tone" }).click();
+  await expect.poll(async () => (await marks(page))["ready"]).toBeDefined();
+}
+
+test("starts a track from Mleko's own server on its first bytes, and fetches the rest behind it", async ({
+  page,
+}) => {
+  const ranges: Array<string | undefined> = [];
+  await serve(page, ranges);
+  await loadLongTone(page);
 
   // The deck is ready on the head alone: a mebibyte and a half of a file three times that.
-  await expect.poll(async () => (await marks(page))["ready"]).toBeDefined();
   const early = await marks(page);
   expect(early["decode started"]).toEqual({ bytes: 1536 * 1024, of: track.length });
   expect(early["decoded"]).toMatchObject({ opening: 1 });
@@ -102,4 +111,30 @@ test("starts a track from Mleko's own server on its first bytes, and fetches the
   expect(ranges).toEqual(["bytes=0-1572863", "bytes=1572864-"]);
   const whole = ((await marks(page))["extended"] as { seconds: number }).seconds;
   expect(whole).toBeGreaterThan(opening * 2);
+});
+
+test("sounds from its opening, before the rest of it has come", async ({ page }) => {
+  await serve(page, [], true);
+  await loadLongTone(page);
+  await page.getByRole("button", { name: "Music library" }).click();
+  const left = page.getByRole("meter", { name: "Left output" });
+  await expect(left).toHaveAttribute("aria-valuetext", "silent");
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  // The tone is on the left channel, and only the head of the file ever arrived.
+  await expect(left).not.toHaveAttribute("aria-valuetext", "silent");
+});
+
+test("keeps the opening on the deck when the rest never comes, and says how much arrived", async ({
+  page,
+}) => {
+  const ranges: Array<string | undefined> = [];
+  await serve(page, ranges, true);
+  await loadLongTone(page);
+  // The rest is asked for three times, and then the load is said to have failed.
+  await expect(page.locator("#status")).toContainText("only its first", { timeout: 15_000 });
+  await expect(page.locator("#status")).toContainText("The library could not send the track");
+  expect(ranges).toEqual(["bytes=0-1572863", "bytes=1572864-", "bytes=1572864-", "bytes=1572864-"]);
+  // The deck still holds the track, as long as its opening and no longer.
+  await expect(page.getByRole("slider", { name: "Track position", exact: true })).toBeVisible();
+  expect((await marks(page))["extended"]).toBeUndefined();
 });

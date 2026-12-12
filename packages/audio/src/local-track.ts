@@ -189,6 +189,11 @@ export const makeTrack = (buffer: Decoded, complete = true) =>
           sourceRight = whole.numberOfChannels > 1 ? whole.getChannelData(1) : sourceLeft;
           yield* Effect.try({ try: () => load(true), catch: trackFailure });
         }),
+      /**
+       * Says the opening is all of the track there will be, where the rest could not be
+       * had. The needle then ends where the opening does, and no longer waits for more.
+       */
+      endAtOpening: Effect.try({ try: () => load(true), catch: trackFailure }),
       position: () => at,
       /** The track position currently reaching the output device, including pending seeks. */
       audiblePosition: () => timeline.at(outputTime(context)),

@@ -1,6 +1,6 @@
 import { ByteRange } from "@opsydyn/opensubsonic-effect";
 import type { TrackTags } from "@widmo/audio";
-import { Data, Effect, Option, Stream } from "effect";
+import { Data, Effect, Option, Schedule, Stream } from "effect";
 
 // A place the Player gets music from: Mleko's own server, or any OpenSubsonic server such
 // as Navidrome. The Player knows only this; which kind of server is behind it is the
@@ -107,10 +107,15 @@ const headBytes = 1536 * 1024;
 
 const collected = (audio: SourceAudio) => Effect.map(Stream.runCollect(audio.bytes), joined);
 
-/** The rest of a file after its `head`, joined to it. */
+/**
+ * The rest of a file after its `head`, joined to it. A deck is already playing the head by
+ * now, so a rest that does not come is asked for twice more, a little later each time,
+ * before it is given up.
+ */
 const wholeAfter = (source: MusicSource, track: SourceTrack, head: Uint8Array<ArrayBuffer>) =>
   source.audio(track, ByteRange.From({ first: head.length })).pipe(
     Effect.flatMap(collected),
+    Effect.retry({ times: 2, schedule: Schedule.exponential("300 millis") }),
     Effect.map((tail) => joined([head, tail])),
   );
 
