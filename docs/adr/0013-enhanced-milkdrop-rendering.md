@@ -67,6 +67,10 @@ The resolve feeds the next frame. Small edge changes can therefore alter an enti
 
 Retire the experimental `aa=4` path. The [four-sample study](../../verification/mleko-aa/RESULTS.md) showed a repeatable loss of trail brightness in Liquid Beats. Retain its evidence and use commit `e381842` for replay.
 
-For the next experiment select `?profile=enhanced&aa=display`. The Player renders the ordinary final composite into a single texture in the canvas format. One extra full-screen triangle reads it and writes to the canvas. The graph never binds that output as feedback. Reuse the texture and binding until resize or graph replacement and release them with the other render targets. Additional logical storage is 7.91 MiB at 1080p or 31.64 MiB at 4K. Authentic, unflagged Enhanced and offscreen engines bypass the pass.
+To enable presentation-only smoothing select `?profile=enhanced&aa=display`. The Player renders the ordinary final composite into a single texture in the canvas format. One extra full-screen triangle reads it and writes to the canvas. The graph never binds that output as feedback. Reuse the texture and binding until resize or graph replacement and release them with the other render targets. Additional logical storage is 7.91 MiB at 1080p or 31.64 MiB at 4K. Authentic, unflagged Enhanced and offscreen engines bypass the pass.
 
 Each adjacent pair of pixels exchanges up to one eighth of its encoded colour difference when it crosses a high-contrast edge with variation along that edge. Symmetric weights preserve channel sums before rounding. Straight axis-aligned steps and low contrast regions remain sharp. This operates on the completed image, including shader detail. It can soften small highlights and does not reconstruct missing subpixel geometry. Assess [history hashes, edge coverage, brightness and pacing](../../verification/mleko-display/RESULTS.md) before wider use.
+
+### Visual review · 12 December 2026
+
+Approved presentation-only smoothing as an opt-in Enhanced Player feature after the [display comparison](../../verification/mleko-display/RESULTS.md). Accept the slight softening of small highlights with this option enabled. Keep Authentic as the default and preserve the brighter blur in Enhanced with or without smoothing. The earlier four-sample feedback experiment remains retired.
