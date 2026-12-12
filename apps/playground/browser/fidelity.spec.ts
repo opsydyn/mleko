@@ -125,6 +125,22 @@ test("the stereo warp holds the border without bleeding into the interior", asyn
   }
 });
 
+test("4.1.8 blurs the previous framebuffer in its original orientation", async ({ page }) => {
+  const load = await openFidelityProbe(page);
+  await load("blur-source");
+  // The asymmetric warp switches on at frame 30. Only the next composite sees it in blur.
+  for (const frame of [30, 31]) {
+    const { data, width } = await readFrame(page, frame);
+    for (const x of [160, 480]) {
+      for (const y of [100, 300]) {
+        const offset = 4 * (y * width + x);
+        const color = [x > 320 ? 255 : 0, y > 200 ? 255 : 0, 255];
+        expect([...data.slice(offset, offset + 3)]).toEqual(frame === 30 ? [0, 0, 0] : color);
+      }
+    }
+  }
+});
+
 test("4.1.8 draws the full 512-point PCM wave despite separation", async ({ page }) => {
   const load = await openFidelityProbe(page);
   await load("thin-custom-line-rows");

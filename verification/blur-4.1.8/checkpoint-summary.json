@@ -1,0 +1,36 @@
+{
+  "outcomes": {
+    "matched": 519,
+    "diverged": 33
+  },
+  "cohortOutcomes": {
+    "matched": 519,
+    "diverged": 33
+  },
+  "passingCheckpointsGained": 451,
+  "passingCheckpointsLost": 0,
+  "firstFailingCheckpoint": {
+    "120": 3,
+    "30": 12,
+    "1": 4,
+    "90": 6,
+    "60": 8
+  },
+  "singleFailingCheckpoint": {
+    "1": [],
+    "30": [],
+    "60": [
+      "Milkdrop-Original/Geiss - Cauldron - painterly 5.milk",
+      "Milkdrop-Original/Krash & Rovastar - Cerebral Demons - Phat + Eo.S. Stars Remix.milk"
+    ],
+    "90": [
+      "Milkdrop-Original/Flexi - braggadocio.milk"
+    ],
+    "120": [
+      "Milkdrop-Original/Aderrasi - The Lurker (Twin Mix) - Bitcore Tweak.milk",
+      "Milkdrop-Original/Eo.S. + Phat - chasers 18 hallway.milk",
+      "Milkdrop-Original/Eo.S. + Phat - chasers 19 Portal.milk"
+    ]
+  },
+  "remainingImportDiagnostics": {}
+}

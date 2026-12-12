@@ -386,7 +386,13 @@ export function blurRanges(values: Readonly<Record<string, number>>, depth: numb
   });
 }
 
-export function blurStages(edge: number, ranges: readonly BlurRange[]): Stage[] {
+// 4.1.8 blurs the previous framebuffer after motion vectors, before it is
+// reused for composite. Historical replay starts from the fresh warp instead.
+export function blurStages(
+  edge: number,
+  ranges: readonly BlurRange[],
+  source: "previous" | "current",
+): Stage[] {
   const weights = [4, 3.8, 3.5, 2.9, 1.9, 1.2, 0.7, 0.3].map(Math.fround);
   const addFloat = (a: number, b: number) => Math.fround(a + b);
   const pass = (level: number, vertical: boolean): Stage => {
@@ -415,7 +421,7 @@ export function blurStages(edge: number, ranges: readonly BlurRange[]): Stage[] 
     const horizontal = `target:horizontal${level}` as const;
     return {
       target: vertical ? blurTarget(level) : horizontal,
-      read: vertical ? horizontal : level === 1 ? "current" : blurTarget(level - 1),
+      read: vertical ? horizontal : level === 1 ? source : blurTarget(level - 1),
       vertices: 6,
       dimensions: (w, h) => [blurExtent(w, divisor, 16), blurExtent(h, divisor, 4)],
       code:

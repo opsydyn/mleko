@@ -676,7 +676,7 @@ it("retains only the requested warp inputs and builds the levels they depend on"
   expect(stages[0]?.auxiliaryFrame).toBe("previous");
   const levels = stages.filter((s) => s.dimensions);
   expect(levels.map((s) => s.read)).toEqual([
-    "current",
+    "previous",
     "target:horizontal1",
     "target:blur1",
     "target:horizontal2",
@@ -691,6 +691,16 @@ it("retains only the requested warp inputs and builds the levels they depend on"
     [32, 28],
     [32, 28],
   ]);
+});
+
+it("keeps the current warp as the blur source for historical replay", () => {
+  const scene = programmableMilk(
+    "[preset00]\nfWaveAlpha=0\ncomp_1=\x60shader_body {ret=GetBlur1(uv);}",
+    undefined,
+    undefined,
+    "projectm-4.1.3",
+  );
+  expect(scene.stages.find((s) => s.target === "target:horizontal1")?.read).toBe("current");
 });
 
 it("draws every blur pass as projectM's quad of two triangles", () => {

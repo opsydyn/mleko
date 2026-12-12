@@ -185,7 +185,7 @@ export function programmableMilk(
     ),
     flipRows("target:warp", "history"),
     ...(hasMotion ? [motionMapStage] : []),
-    ...(blur ? blurStages(v.b1ed ?? 0.25, ranges) : []),
+    ...(blur ? blurStages(v.b1ed ?? 0.25, ranges, historical ? "current" : "previous") : []),
     ...geometry.stages,
     ...(hasCenter
       ? [flipRows("current", flippedRows), darkenCenterStage, flipRows(flippedRows, "history")]
