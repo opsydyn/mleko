@@ -1,0 +1,1757 @@
+{
+  "chrome": "159.0.8154.58",
+  "profile": "authentic",
+  "width": 1920,
+  "height": 1080,
+  "presets": [
+    {
+      "name": "Milkdrop-Original/Geiss - Cauldron - painterly 5.milk",
+      "sha256": "886788e6c2a1fabd47648eaaa7c81696876c37bafc03fa27822b8033b2502f68",
+      "frames": [
+        {
+          "n": 1,
+          "pass": true,
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            2104,
+            2104
+          ],
+          "precision": 1,
+          "recall": 1,
+          "stats": {
+            "tick": 1,
+            "width": 1920,
+            "height": 1080,
+            "pipelines": 11,
+            "history": 2,
+            "running": false,
+            "textures": 5,
+            "destroyedTextures": 0,
+            "buffers": 4,
+            "destroyedBuffers": 2,
+            "destroyedDevices": 0,
+            "unconfigured": 0,
+            "adapter": "apple / metal-3",
+            "fallback": false
+          },
+          "nativePpm": "7530f46386effb95d7704ec8bf0c405a51a39f8f9d894e79fd98aa66397f7a02",
+          "browserPng": "17e9a6ccc1c4c7ca1ecbdb69dca1a0f9cd9756db6457c095fbf03e3375c84004"
+        },
+        {
+          "n": 30,
+          "pass": true,
+          "mae": 0.01902761702674897,
+          "changed": 0.00017602237654320988,
+          "active": [
+            175539,
+            175546
+          ],
+          "precision": 1,
+          "recall": 0.9999658209244301,
+          "stats": {
+            "tick": 30,
+            "width": 1920,
+            "height": 1080,
+            "pipelines": 11,
+            "history": 2,
+            "running": false,
+            "textures": 5,
+            "destroyedTextures": 0,
+            "buffers": 4,
+            "destroyedBuffers": 2,
+            "destroyedDevices": 0,
+            "unconfigured": 0,
+            "adapter": "apple / metal-3",
+            "fallback": false
+          },
+          "nativePpm": "efae757e0703c0289544517310d1b4ac0f1bde0fcfaa780f429c200e23186686",
+          "browserPng": "0d7d2fd09336855c2e700568bf142d2137b27f5ebc2d3640936a72906caf9713"
+        },
+        {
+          "n": 60,
+          "pass": false,
+          "mae": 3.038095261059671,
+          "changed": 0.07105806327160494,
+          "active": [
+            798500,
+            797915
+          ],
+          "precision": 0.9958459611772073,
+          "recall": 0.9965221859471247,
+          "stats": {
+            "tick": 60,
+            "width": 1920,
+            "height": 1080,
+            "pipelines": 11,
+            "history": 2,
+            "running": false,
+            "textures": 5,
+            "destroyedTextures": 0,
+            "buffers": 4,
+            "destroyedBuffers": 2,
+            "destroyedDevices": 0,
+            "unconfigured": 0,
+            "adapter": "apple / metal-3",
+            "fallback": false
+          },
+          "nativePpm": "40d6bb9b5609bf508f358e231777c081576c7721a12a3a559436e4278c3dc552",
+          "browserPng": "a3d3fbc0beb89627745f9d4b20c31ac442a9e21f02af4110214c16cf2fdb4981"
+        },
+        {
+          "n": 90,
+          "pass": false,
+          "mae": 3.515804558899177,
+          "changed": 0.06646749614197531,
+          "active": [
+            816993,
+            818013
+          ],
+          "precision": 0.9879827611742084,
+          "recall": 0.9869195232838598,
+          "stats": {
+            "tick": 90,
+            "width": 1920,
+            "height": 1080,
+            "pipelines": 11,
+            "history": 2,
+            "running": false,
+            "textures": 5,
+            "destroyedTextures": 0,
+            "buffers": 4,
+            "destroyedBuffers": 2,
+            "destroyedDevices": 0,
+            "unconfigured": 0,
+            "adapter": "apple / metal-3",
+            "fallback": false
+          },
+          "nativePpm": "f04c66921e4ce93f6785e55438430e5543cea80e869ebfbaf73a078085e422dd",
+          "browserPng": "8ea9cae725c20b18cf8ee971ba1c47ef5aecbe015908f20733a2d46f121ce256"
+        },
+        {
+          "n": 120,
+          "pass": false,
+          "mae": 3.9867732445987656,
+          "changed": 0.08018470293209877,
+          "active": [
+            774300,
+            778523
+          ],
+          "precision": 0.9885741960480434,
+          "recall": 0.9835264982537446,
+          "stats": {
+            "tick": 120,
+            "width": 1920,
+            "height": 1080,
+            "pipelines": 11,
+            "history": 2,
+            "running": false,
+            "textures": 5,
+            "destroyedTextures": 0,
+            "buffers": 4,
+            "destroyedBuffers": 2,
+            "destroyedDevices": 0,
+            "unconfigured": 0,
+            "adapter": "apple / metal-3",
+            "fallback": false
+          },
+          "nativePpm": "519e941d840995a8e7f29ad7a25fdb3c6a16468ef2bc69de2f2a6b0ed2a5c280",
+          "browserPng": "85468652569abfa4b20390702837c27f0648f5041d49f6c0439e214557c0a948"
+        },
+        {
+          "n": 180,
+          "pass": false,
+          "mae": 6.364783950617284,
+          "changed": 0.17619743441358024,
+          "active": [
+            901149,
+            902728
+          ],
+          "precision": 0.988102966324104,
+          "recall": 0.9871024273092227,
+          "stats": {
+            "tick": 180,
+            "width": 1920,
+            "height": 1080,
+            "pipelines": 11,
+            "history": 2,
+            "running": false,
+            "textures": 5,
+            "destroyedTextures": 0,
+            "buffers": 4,
+            "destroyedBuffers": 2,
+            "destroyedDevices": 0,
+            "unconfigured": 0,
+            "adapter": "apple / metal-3",
+            "fallback": false
+          },
+          "nativePpm": "b892c8e686ef9fd5264688449051ebfa30ed9d5e877fff00376e06e89f5ef5c3",
+          "browserPng": "339ebc01c775a3673c3f338485ebf7d92fa57378561f6f39ad235caaf0cff1cc"
+        },
+        {
+          "n": 300,
+          "pass": false,
+          "mae": 4.499327417695473,
+          "changed": 0.13955391589506172,
+          "active": [
+            716756,
+            711596
+          ],
+          "precision": 0.9675719491709871,
+          "recall": 0.9735566248264464,
+          "stats": {
+            "tick": 300,
+            "width": 1920,
+            "height": 1080,
+            "pipelines": 11,
+            "history": 2,
+            "running": false,
+            "textures": 5,
+            "destroyedTextures": 0,
+            "buffers": 4,
+            "destroyedBuffers": 2,
+            "destroyedDevices": 0,
+            "unconfigured": 0,
+            "adapter": "apple / metal-3",
+            "fallback": false
+          },
+          "nativePpm": "cd3f4f420fd9d69dc8775b811050805a3a1cb37d6aa7227a4eaac2be92628a8e",
+          "browserPng": "8e6a275b8c010f02e1e583fb7882af1bd224abffeb0787be9e6cd17e66b269a9"
+        },
+        {
+          "n": 600,
+          "pass": false,
+          "mae": 3.4737618955761316,
+          "changed": 0.10839988425925925,
+          "active": [
+            327466,
+            336089
+          ],
+          "precision": 0.9351963257254188,
+          "recall": 0.9181288289708975,
+          "stats": {
+            "tick": 600,
+            "width": 1920,
+            "height": 1080,
+            "pipelines": 11,
+            "history": 2,
+            "running": false,
+            "textures": 5,
+            "destroyedTextures": 0,
+            "buffers": 4,
+            "destroyedBuffers": 2,
+            "destroyedDevices": 0,
+            "unconfigured": 0,
+            "adapter": "apple / metal-3",
+            "fallback": false
+          },
+          "nativePpm": "d4e5e3b37e859b9d482088d5068c81af000c3a3687b55c766df83a237d3068ce",
+          "browserPng": "59ae29dd1d3b81c3fb5f9b981bfa689e571e4dde658e4a187e6fa3e093aaed6a"
+        },
+        {
+          "n": 900,
+          "pass": false,
+          "mae": 5.138750964506173,
+          "changed": 0.1401369598765432,
+          "active": [
+            597297,
+            600028
+          ],
+          "precision": 0.9726601673874137,
+          "recall": 0.9666182244828575,
+          "stats": {
+            "tick": 900,
+            "width": 1920,
+            "height": 1080,
+            "pipelines": 11,
+            "history": 2,
+            "running": false,
+            "textures": 5,
+            "destroyedTextures": 0,
+            "buffers": 4,
+            "destroyedBuffers": 2,
+            "destroyedDevices": 0,
+            "unconfigured": 0,
+            "adapter": "apple / metal-3",
+            "fallback": false
+          },
+          "nativePpm": "4c05d9ec45c500a0632d6ceaae01047ad653f410f5e691c0ba75cec6d6881f8e",
+          "browserPng": "0843d457347b5de8727dd3e32487dee12ef53b14203d50247e54148c3365b051"
+        },
+        {
+          "n": 1200,
+          "pass": false,
+          "mae": 4.674939557613169,
+          "changed": 0.09902777777777778,
+          "active": [
+            937268,
+            924024
+          ],
+          "precision": 0.9715758993158841,
+          "recall": 0.9857254789918877,
+          "stats": {
+            "tick": 1200,
+            "width": 1920,
+            "height": 1080,
+            "pipelines": 11,
+            "history": 2,
+            "running": false,
+            "textures": 5,
+            "destroyedTextures": 0,
+            "buffers": 4,
+            "destroyedBuffers": 2,
+            "destroyedDevices": 0,
+            "unconfigured": 0,
+            "adapter": "apple / metal-3",
+            "fallback": false
+          },
+          "nativePpm": "5901190f4c43ed8e8cfe08d0e6b75d49e7d60a26ecbe18f21d11e45376283291",
+          "browserPng": "15bd4fb57d4c24e332142802521e4279472934e6a5c0aa54c579a232a735fb26"
+        },
+        {
+          "n": 1800,
+          "pass": false,
+          "mae": 3.1209537358539094,
+          "changed": 0.12465711805555556,
+          "active": [
+            386204,
+            395808
+          ],
+          "precision": 0.9284549098403952,
+          "recall": 0.911277690193225,
+          "stats": {
+            "tick": 1800,
+            "width": 1920,
+            "height": 1080,
+            "pipelines": 11,
+            "history": 2,
+            "running": false,
+            "textures": 5,
+            "destroyedTextures": 0,
+            "buffers": 4,
+            "destroyedBuffers": 2,
+            "destroyedDevices": 0,
+            "unconfigured": 0,
+            "adapter": "apple / metal-3",
+            "fallback": false
+          },
+          "nativePpm": "021899e9b965de05c9b38aeeb7baa8d1c89da7aff1a0368e9b678b6ac3746f9f",
+          "browserPng": "5601a1a3b4a52fb95bf33cd83e9dca29e8e0dd4bb459bbe116ffb53dfe104f6d"
+        },
+        {
+          "n": 2400,
+          "pass": false,
+          "mae": 3.738312917952675,
+          "changed": 0.0720997299382716,
+          "active": [
+            1222203,
+            1216041
+          ],
+          "precision": 0.9920667843230625,
+          "recall": 0.9961284200121542,
+          "stats": {
+            "tick": 2400,
+            "width": 1920,
+            "height": 1080,
+            "pipelines": 11,
+            "history": 2,
+            "running": false,
+            "textures": 5,
+            "destroyedTextures": 0,
+            "buffers": 4,
+            "destroyedBuffers": 2,
+            "destroyedDevices": 0,
+            "unconfigured": 0,
+            "adapter": "apple / metal-3",
+            "fallback": false
+          },
+          "nativePpm": "ce1a59b97fa19f108c83e176d110dbabc6c613466ecd90bac0ecd5fcbb6ba622",
+          "browserPng": "9d82a131985e6676ad04456bd17393a272919eec71cff2ded9652efeed6a2952"
+        },
+        {
+          "n": 3000,
+          "pass": false,
+          "mae": 4.708945955504115,
+          "changed": 0.13111400462962963,
+          "active": [
+            833808,
+            842612
+          ],
+          "precision": 0.9514528524552415,
+          "recall": 0.9427482637322991,
+          "stats": {
+            "tick": 3000,
+            "width": 1920,
+            "height": 1080,
+            "pipelines": 11,
+            "history": 2,
+            "running": false,
+            "textures": 5,
+            "destroyedTextures": 0,
+            "buffers": 4,
+            "destroyedBuffers": 2,
+            "destroyedDevices": 0,
+            "unconfigured": 0,
+            "adapter": "apple / metal-3",
+            "fallback": false
+          },
+          "nativePpm": "1781edadcb8ff5eb435992ff857d5780f87a81d1ed21566f90022e951c63a045",
+          "browserPng": "91936725f32457cef3d8a1e0bf1e0844dc436a985c3b67505c42681f2b984121"
+        },
+        {
+          "n": 3600,
+          "pass": false,
+          "mae": 2.6936066100823046,
+          "changed": 0.0557421875,
+          "active": [
+            800665,
+            788266
+          ],
+          "precision": 0.9708867004302674,
+          "recall": 0.9847208937084689,
+          "stats": {
+            "tick": 3600,
+            "width": 1920,
+            "height": 1080,
+            "pipelines": 11,
+            "history": 2,
+            "running": false,
+            "textures": 5,
+            "destroyedTextures": 0,
+            "buffers": 4,
+            "destroyedBuffers": 2,
+            "destroyedDevices": 0,
+            "unconfigured": 0,
+            "adapter": "apple / metal-3",
+            "fallback": false
+          },
+          "nativePpm": "c4508f30b7ff1ccd8b25b4f972e09dde2d156db52b00fcd34a08608671a0b5c4",
+          "browserPng": "d65271f1e552c27b8512c3d7ac631ee1aa9ff6d08b1bdf29900af54c7ef2ae49"
+        }
+      ],
+      "closed": {
+        "textures": 5,
+        "destroyedTextures": 5,
+        "buffers": 4,
+        "destroyedBuffers": 4,
+        "pipelines": 11,
+        "destroyedDevices": 1,
+        "unconfigured": 1,
+        "adapter": "apple / metal-3",
+        "fallback": false
+      }
+    },
+    {
+      "name": "Milkdrop-Original/Geiss - Liquid Beats (janky ripple warp reflecto).milk",
+      "sha256": "99a47b241593b3779a03080bb957a3e441ac3e68b2777f0ce2bdd68cdd0bd616",
+      "frames": [
+        {
+          "n": 1,
+          "pass": true,
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            0,
+            0
+          ],
+          "precision": null,
+          "recall": null,
+          "stats": {
+            "tick": 1,
+            "width": 1920,
+            "height": 1080,
+            "pipelines": 17,
+            "history": 2,
+            "running": false,
+            "textures": 11,
+            "destroyedTextures": 0,
+            "buffers": 4,
+            "destroyedBuffers": 2,
+            "destroyedDevices": 0,
+            "unconfigured": 0,
+            "adapter": "apple / metal-3",
+            "fallback": false
+          },
+          "nativePpm": "a8aaf2a0a91b2ff218775a0d2b6a229c9c4488dce4f835689a24559f9f414490",
+          "browserPng": "82a2e41ba517809f5b58a7da95b52f22e165cd40afabe2fa4b082bc45388d894"
+        },
+        {
+          "n": 30,
+          "pass": true,
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            1026963,
+            1026963
+          ],
+          "precision": 1,
+          "recall": 1,
+          "stats": {
+            "tick": 30,
+            "width": 1920,
+            "height": 1080,
+            "pipelines": 17,
+            "history": 2,
+            "running": false,
+            "textures": 11,
+            "destroyedTextures": 0,
+            "buffers": 4,
+            "destroyedBuffers": 2,
+            "destroyedDevices": 0,
+            "unconfigured": 0,
+            "adapter": "apple / metal-3",
+            "fallback": false
+          },
+          "nativePpm": "e107c91326e657b88df58eeb356fc01cb3b71203c6a9509794ecc1436da96a47",
+          "browserPng": "714f56b4c94d536f9b52df305fb5a55775b01c945e5c8c85e68e4eaa265c6eba"
+        },
+        {
+          "n": 60,
+          "pass": true,
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            1226776,
+            1226776
+          ],
+          "precision": 1,
+          "recall": 1,
+          "stats": {
+            "tick": 60,
+            "width": 1920,
+            "height": 1080,
+            "pipelines": 17,
+            "history": 2,
+            "running": false,
+            "textures": 11,
+            "destroyedTextures": 0,
+            "buffers": 4,
+            "destroyedBuffers": 2,
+            "destroyedDevices": 0,
+            "unconfigured": 0,
+            "adapter": "apple / metal-3",
+            "fallback": false
+          },
+          "nativePpm": "db1c6352afea1fe764db20c7abaac2890dff4dddd078caad0e7328e2b1854e4a",
+          "browserPng": "cc8ed9a1748824b2e9a76360273f80c2c5d32cbfe1e62dff60854d9b951b49a1"
+        },
+        {
+          "n": 90,
+          "pass": true,
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            1453861,
+            1453861
+          ],
+          "precision": 1,
+          "recall": 1,
+          "stats": {
+            "tick": 90,
+            "width": 1920,
+            "height": 1080,
+            "pipelines": 17,
+            "history": 2,
+            "running": false,
+            "textures": 11,
+            "destroyedTextures": 0,
+            "buffers": 4,
+            "destroyedBuffers": 2,
+            "destroyedDevices": 0,
+            "unconfigured": 0,
+            "adapter": "apple / metal-3",
+            "fallback": false
+          },
+          "nativePpm": "6fc9ca28319f260d35a19edb6db56e8dac83684c90836a07716692f15348bc11",
+          "browserPng": "2049ecda8a6ec9f480603bf0f47776fe35f1a05d233a372d508646c32838d99e"
+        },
+        {
+          "n": 120,
+          "pass": true,
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            0,
+            0
+          ],
+          "precision": null,
+          "recall": null,
+          "stats": {
+            "tick": 120,
+            "width": 1920,
+            "height": 1080,
+            "pipelines": 17,
+            "history": 2,
+            "running": false,
+            "textures": 11,
+            "destroyedTextures": 0,
+            "buffers": 4,
+            "destroyedBuffers": 2,
+            "destroyedDevices": 0,
+            "unconfigured": 0,
+            "adapter": "apple / metal-3",
+            "fallback": false
+          },
+          "nativePpm": "a8aaf2a0a91b2ff218775a0d2b6a229c9c4488dce4f835689a24559f9f414490",
+          "browserPng": "82a2e41ba517809f5b58a7da95b52f22e165cd40afabe2fa4b082bc45388d894"
+        },
+        {
+          "n": 180,
+          "pass": true,
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            0,
+            0
+          ],
+          "precision": null,
+          "recall": null,
+          "stats": {
+            "tick": 180,
+            "width": 1920,
+            "height": 1080,
+            "pipelines": 17,
+            "history": 2,
+            "running": false,
+            "textures": 11,
+            "destroyedTextures": 0,
+            "buffers": 4,
+            "destroyedBuffers": 2,
+            "destroyedDevices": 0,
+            "unconfigured": 0,
+            "adapter": "apple / metal-3",
+            "fallback": false
+          },
+          "nativePpm": "a8aaf2a0a91b2ff218775a0d2b6a229c9c4488dce4f835689a24559f9f414490",
+          "browserPng": "82a2e41ba517809f5b58a7da95b52f22e165cd40afabe2fa4b082bc45388d894"
+        },
+        {
+          "n": 300,
+          "pass": true,
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            0,
+            0
+          ],
+          "precision": null,
+          "recall": null,
+          "stats": {
+            "tick": 300,
+            "width": 1920,
+            "height": 1080,
+            "pipelines": 17,
+            "history": 2,
+            "running": false,
+            "textures": 11,
+            "destroyedTextures": 0,
+            "buffers": 4,
+            "destroyedBuffers": 2,
+            "destroyedDevices": 0,
+            "unconfigured": 0,
+            "adapter": "apple / metal-3",
+            "fallback": false
+          },
+          "nativePpm": "27d98810ceb31d80f15c0fbf7f94c791dd8701cc4194fe0ab2ef82eff4719016",
+          "browserPng": "9c4a98312b115202e936705907bb546a723c1e2ea2c61afc23be44726c69e3a2"
+        },
+        {
+          "n": 600,
+          "pass": true,
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            0,
+            0
+          ],
+          "precision": null,
+          "recall": null,
+          "stats": {
+            "tick": 600,
+            "width": 1920,
+            "height": 1080,
+            "pipelines": 17,
+            "history": 2,
+            "running": false,
+            "textures": 11,
+            "destroyedTextures": 0,
+            "buffers": 4,
+            "destroyedBuffers": 2,
+            "destroyedDevices": 0,
+            "unconfigured": 0,
+            "adapter": "apple / metal-3",
+            "fallback": false
+          },
+          "nativePpm": "a8aaf2a0a91b2ff218775a0d2b6a229c9c4488dce4f835689a24559f9f414490",
+          "browserPng": "82a2e41ba517809f5b58a7da95b52f22e165cd40afabe2fa4b082bc45388d894"
+        },
+        {
+          "n": 900,
+          "pass": true,
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            1155682,
+            1155682
+          ],
+          "precision": 1,
+          "recall": 1,
+          "stats": {
+            "tick": 900,
+            "width": 1920,
+            "height": 1080,
+            "pipelines": 17,
+            "history": 2,
+            "running": false,
+            "textures": 11,
+            "destroyedTextures": 0,
+            "buffers": 4,
+            "destroyedBuffers": 2,
+            "destroyedDevices": 0,
+            "unconfigured": 0,
+            "adapter": "apple / metal-3",
+            "fallback": false
+          },
+          "nativePpm": "eabc720db0f5588f993546948a2ec75a9848cd8b62d5300cc7737c01e8e8d51b",
+          "browserPng": "2ea75497a06ab32c1a39d66c59eb37d5658c49316b4ad96f871d1f60280bfe67"
+        },
+        {
+          "n": 1200,
+          "pass": true,
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            0,
+            0
+          ],
+          "precision": null,
+          "recall": null,
+          "stats": {
+            "tick": 1200,
+            "width": 1920,
+            "height": 1080,
+            "pipelines": 17,
+            "history": 2,
+            "running": false,
+            "textures": 11,
+            "destroyedTextures": 0,
+            "buffers": 4,
+            "destroyedBuffers": 2,
+            "destroyedDevices": 0,
+            "unconfigured": 0,
+            "adapter": "apple / metal-3",
+            "fallback": false
+          },
+          "nativePpm": "a8aaf2a0a91b2ff218775a0d2b6a229c9c4488dce4f835689a24559f9f414490",
+          "browserPng": "82a2e41ba517809f5b58a7da95b52f22e165cd40afabe2fa4b082bc45388d894"
+        },
+        {
+          "n": 1800,
+          "pass": true,
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            0,
+            0
+          ],
+          "precision": null,
+          "recall": null,
+          "stats": {
+            "tick": 1800,
+            "width": 1920,
+            "height": 1080,
+            "pipelines": 17,
+            "history": 2,
+            "running": false,
+            "textures": 11,
+            "destroyedTextures": 0,
+            "buffers": 4,
+            "destroyedBuffers": 2,
+            "destroyedDevices": 0,
+            "unconfigured": 0,
+            "adapter": "apple / metal-3",
+            "fallback": false
+          },
+          "nativePpm": "a8aaf2a0a91b2ff218775a0d2b6a229c9c4488dce4f835689a24559f9f414490",
+          "browserPng": "82a2e41ba517809f5b58a7da95b52f22e165cd40afabe2fa4b082bc45388d894"
+        },
+        {
+          "n": 2400,
+          "pass": true,
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            0,
+            0
+          ],
+          "precision": null,
+          "recall": null,
+          "stats": {
+            "tick": 2400,
+            "width": 1920,
+            "height": 1080,
+            "pipelines": 17,
+            "history": 2,
+            "running": false,
+            "textures": 11,
+            "destroyedTextures": 0,
+            "buffers": 4,
+            "destroyedBuffers": 2,
+            "destroyedDevices": 0,
+            "unconfigured": 0,
+            "adapter": "apple / metal-3",
+            "fallback": false
+          },
+          "nativePpm": "a8aaf2a0a91b2ff218775a0d2b6a229c9c4488dce4f835689a24559f9f414490",
+          "browserPng": "82a2e41ba517809f5b58a7da95b52f22e165cd40afabe2fa4b082bc45388d894"
+        },
+        {
+          "n": 3000,
+          "pass": true,
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            0,
+            0
+          ],
+          "precision": null,
+          "recall": null,
+          "stats": {
+            "tick": 3000,
+            "width": 1920,
+            "height": 1080,
+            "pipelines": 17,
+            "history": 2,
+            "running": false,
+            "textures": 11,
+            "destroyedTextures": 0,
+            "buffers": 4,
+            "destroyedBuffers": 2,
+            "destroyedDevices": 0,
+            "unconfigured": 0,
+            "adapter": "apple / metal-3",
+            "fallback": false
+          },
+          "nativePpm": "a8aaf2a0a91b2ff218775a0d2b6a229c9c4488dce4f835689a24559f9f414490",
+          "browserPng": "82a2e41ba517809f5b58a7da95b52f22e165cd40afabe2fa4b082bc45388d894"
+        },
+        {
+          "n": 3600,
+          "pass": true,
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            0,
+            0
+          ],
+          "precision": null,
+          "recall": null,
+          "stats": {
+            "tick": 3600,
+            "width": 1920,
+            "height": 1080,
+            "pipelines": 17,
+            "history": 2,
+            "running": false,
+            "textures": 11,
+            "destroyedTextures": 0,
+            "buffers": 4,
+            "destroyedBuffers": 2,
+            "destroyedDevices": 0,
+            "unconfigured": 0,
+            "adapter": "apple / metal-3",
+            "fallback": false
+          },
+          "nativePpm": "a8aaf2a0a91b2ff218775a0d2b6a229c9c4488dce4f835689a24559f9f414490",
+          "browserPng": "82a2e41ba517809f5b58a7da95b52f22e165cd40afabe2fa4b082bc45388d894"
+        }
+      ],
+      "closed": {
+        "textures": 11,
+        "destroyedTextures": 11,
+        "buffers": 4,
+        "destroyedBuffers": 4,
+        "pipelines": 17,
+        "destroyedDevices": 1,
+        "unconfigured": 1,
+        "adapter": "apple / metal-3",
+        "fallback": false
+      }
+    },
+    {
+      "name": "Milkdrop-Original/cope - the drain to heaven.milk",
+      "sha256": "123fa02716c5f30bd5dc7b2addb41a986466baffc9565ae36f41358b41095e7b",
+      "frames": [
+        {
+          "n": 1,
+          "pass": true,
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            0,
+            0
+          ],
+          "precision": null,
+          "recall": null,
+          "stats": {
+            "tick": 1,
+            "width": 1920,
+            "height": 1080,
+            "pipelines": 16,
+            "history": 2,
+            "running": false,
+            "textures": 10,
+            "destroyedTextures": 0,
+            "buffers": 4,
+            "destroyedBuffers": 2,
+            "destroyedDevices": 0,
+            "unconfigured": 0,
+            "adapter": "apple / metal-3",
+            "fallback": false
+          },
+          "nativePpm": "a8aaf2a0a91b2ff218775a0d2b6a229c9c4488dce4f835689a24559f9f414490",
+          "browserPng": "82a2e41ba517809f5b58a7da95b52f22e165cd40afabe2fa4b082bc45388d894"
+        },
+        {
+          "n": 30,
+          "pass": true,
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            50170,
+            50170
+          ],
+          "precision": 1,
+          "recall": 1,
+          "stats": {
+            "tick": 30,
+            "width": 1920,
+            "height": 1080,
+            "pipelines": 16,
+            "history": 2,
+            "running": false,
+            "textures": 10,
+            "destroyedTextures": 0,
+            "buffers": 4,
+            "destroyedBuffers": 2,
+            "destroyedDevices": 0,
+            "unconfigured": 0,
+            "adapter": "apple / metal-3",
+            "fallback": false
+          },
+          "nativePpm": "ad8381d9741fb613abed49e177c0e3b4075ee6fe33437322b14b2a15c65d43de",
+          "browserPng": "6665c02bfb38795da5e490e2ad61c4742b194a16a6fba7843389e370bd0a3fd6"
+        },
+        {
+          "n": 60,
+          "pass": true,
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            74464,
+            74464
+          ],
+          "precision": 1,
+          "recall": 1,
+          "stats": {
+            "tick": 60,
+            "width": 1920,
+            "height": 1080,
+            "pipelines": 16,
+            "history": 2,
+            "running": false,
+            "textures": 10,
+            "destroyedTextures": 0,
+            "buffers": 4,
+            "destroyedBuffers": 2,
+            "destroyedDevices": 0,
+            "unconfigured": 0,
+            "adapter": "apple / metal-3",
+            "fallback": false
+          },
+          "nativePpm": "cdfb13abbe8cdca477107e720496f0c233c163ec864c45d0d6f2fb026bacff3a",
+          "browserPng": "d631f0f955fb2fe001068d54756764ec234982f220fe9201c05726bc361fdf88"
+        },
+        {
+          "n": 90,
+          "pass": true,
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            106786,
+            106786
+          ],
+          "precision": 1,
+          "recall": 1,
+          "stats": {
+            "tick": 90,
+            "width": 1920,
+            "height": 1080,
+            "pipelines": 16,
+            "history": 2,
+            "running": false,
+            "textures": 10,
+            "destroyedTextures": 0,
+            "buffers": 4,
+            "destroyedBuffers": 2,
+            "destroyedDevices": 0,
+            "unconfigured": 0,
+            "adapter": "apple / metal-3",
+            "fallback": false
+          },
+          "nativePpm": "168ddb15f188c9b0d4631d5ae82e7022553ea89e211f8678e3f982f97c5048f1",
+          "browserPng": "71d2781621a3b69423d77780fcabe733933539ee1d560ec369ee489b2cf63d04"
+        },
+        {
+          "n": 120,
+          "pass": true,
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            88178,
+            88178
+          ],
+          "precision": 1,
+          "recall": 1,
+          "stats": {
+            "tick": 120,
+            "width": 1920,
+            "height": 1080,
+            "pipelines": 16,
+            "history": 2,
+            "running": false,
+            "textures": 10,
+            "destroyedTextures": 0,
+            "buffers": 4,
+            "destroyedBuffers": 2,
+            "destroyedDevices": 0,
+            "unconfigured": 0,
+            "adapter": "apple / metal-3",
+            "fallback": false
+          },
+          "nativePpm": "2426964efec3c99f91838f376a640830037527648c4cf43fd56b0a47d5d9ebc9",
+          "browserPng": "30c16f69facb523ba778bf49eb581fe02785448e8f9b587dccef6790af8776d1"
+        },
+        {
+          "n": 180,
+          "pass": true,
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            78867,
+            78867
+          ],
+          "precision": 1,
+          "recall": 1,
+          "stats": {
+            "tick": 180,
+            "width": 1920,
+            "height": 1080,
+            "pipelines": 16,
+            "history": 2,
+            "running": false,
+            "textures": 10,
+            "destroyedTextures": 0,
+            "buffers": 4,
+            "destroyedBuffers": 2,
+            "destroyedDevices": 0,
+            "unconfigured": 0,
+            "adapter": "apple / metal-3",
+            "fallback": false
+          },
+          "nativePpm": "051f7be91ea2227f9c74514a7b2e53830e36354c2b7f012490836bfd70901518",
+          "browserPng": "95ad7652c91490c54d5e78a8bd96ebe7ef6d86fc81a06ae7b0cbcd39940edc27"
+        },
+        {
+          "n": 300,
+          "pass": true,
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            85251,
+            85251
+          ],
+          "precision": 1,
+          "recall": 1,
+          "stats": {
+            "tick": 300,
+            "width": 1920,
+            "height": 1080,
+            "pipelines": 16,
+            "history": 2,
+            "running": false,
+            "textures": 10,
+            "destroyedTextures": 0,
+            "buffers": 4,
+            "destroyedBuffers": 2,
+            "destroyedDevices": 0,
+            "unconfigured": 0,
+            "adapter": "apple / metal-3",
+            "fallback": false
+          },
+          "nativePpm": "31b792b43e5684aad15fa3deda3812e9351aca26eb83e9b21bab8a57e16b9cea",
+          "browserPng": "54674bfef57a558b5232acc2f8907b58b57ade605769c05d172930ae31bea380"
+        },
+        {
+          "n": 600,
+          "pass": true,
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            204320,
+            204320
+          ],
+          "precision": 1,
+          "recall": 1,
+          "stats": {
+            "tick": 600,
+            "width": 1920,
+            "height": 1080,
+            "pipelines": 16,
+            "history": 2,
+            "running": false,
+            "textures": 10,
+            "destroyedTextures": 0,
+            "buffers": 4,
+            "destroyedBuffers": 2,
+            "destroyedDevices": 0,
+            "unconfigured": 0,
+            "adapter": "apple / metal-3",
+            "fallback": false
+          },
+          "nativePpm": "405fb275e59a7790556e72aa5523832385036b42cf39604e6c9bb73ab0b15289",
+          "browserPng": "21d8554910025fbde1e94473309acac4868dc1c2acecef05587173eefc43abe3"
+        },
+        {
+          "n": 900,
+          "pass": false,
+          "mae": 7.658980999228395,
+          "changed": 0.19258246527777778,
+          "active": [
+            359270,
+            313823
+          ],
+          "precision": 0.8431402566315027,
+          "recall": 0.9498730175927195,
+          "stats": {
+            "tick": 900,
+            "width": 1920,
+            "height": 1080,
+            "pipelines": 16,
+            "history": 2,
+            "running": false,
+            "textures": 10,
+            "destroyedTextures": 0,
+            "buffers": 4,
+            "destroyedBuffers": 2,
+            "destroyedDevices": 0,
+            "unconfigured": 0,
+            "adapter": "apple / metal-3",
+            "fallback": false
+          },
+          "nativePpm": "3436c272b57183c2b7f03269c8e747874bb66ec3acaf0b8fcfd51b75f871d942",
+          "browserPng": "e79a9823f70c96f6f566c639d8a1f8eda9f479ef0c8aaefe5497b670dafcecb0"
+        },
+        {
+          "n": 1200,
+          "pass": false,
+          "mae": 24.02182902520576,
+          "changed": 0.4316729359567901,
+          "active": [
+            814864,
+            658188
+          ],
+          "precision": 0.7722343851243888,
+          "recall": 0.9049663621943882,
+          "stats": {
+            "tick": 1200,
+            "width": 1920,
+            "height": 1080,
+            "pipelines": 16,
+            "history": 2,
+            "running": false,
+            "textures": 10,
+            "destroyedTextures": 0,
+            "buffers": 4,
+            "destroyedBuffers": 2,
+            "destroyedDevices": 0,
+            "unconfigured": 0,
+            "adapter": "apple / metal-3",
+            "fallback": false
+          },
+          "nativePpm": "5ed4d25a8f708818c2176bd2e52d4b648667b87c92d634b9e6d4dfc3bc6910a5",
+          "browserPng": "ddb99cf210c15cf2b9e8d405c90db334fdd7b274b8202e1ec9aac3b88b1ca136"
+        },
+        {
+          "n": 1800,
+          "pass": false,
+          "mae": 4.500001607510288,
+          "changed": 0.09969328703703703,
+          "active": [
+            100494,
+            96542
+          ],
+          "precision": 0.6160069257866141,
+          "recall": 0.6442377410867809,
+          "stats": {
+            "tick": 1800,
+            "width": 1920,
+            "height": 1080,
+            "pipelines": 16,
+            "history": 2,
+            "running": false,
+            "textures": 10,
+            "destroyedTextures": 0,
+            "buffers": 4,
+            "destroyedBuffers": 2,
+            "destroyedDevices": 0,
+            "unconfigured": 0,
+            "adapter": "apple / metal-3",
+            "fallback": false
+          },
+          "nativePpm": "ac420e74f018c0fb4ba00fd261eaf4188b0e60316df1af8abfccea757f5e14df",
+          "browserPng": "363b505620272df0990e6598b8347071a61fa1db747cefdb52930c91841e82c7"
+        },
+        {
+          "n": 2400,
+          "pass": false,
+          "mae": 15.549714988425926,
+          "changed": 0.3559693287037037,
+          "active": [
+            424429,
+            528939
+          ],
+          "precision": 0.6933267990641544,
+          "recall": 0.5752024335509388,
+          "stats": {
+            "tick": 2400,
+            "width": 1920,
+            "height": 1080,
+            "pipelines": 16,
+            "history": 2,
+            "running": false,
+            "textures": 10,
+            "destroyedTextures": 0,
+            "buffers": 4,
+            "destroyedBuffers": 2,
+            "destroyedDevices": 0,
+            "unconfigured": 0,
+            "adapter": "apple / metal-3",
+            "fallback": false
+          },
+          "nativePpm": "a2418be6fcb307102980e554349f4d59a66d3f8af845aa4c27b30af633ae39f7",
+          "browserPng": "7e45bd939eaa67cba49d9f432b3e2ea5c8e9bde8b851f92c8ad8f61ecfad5247"
+        },
+        {
+          "n": 3000,
+          "pass": false,
+          "mae": 10.4138861561214,
+          "changed": 0.23332368827160493,
+          "active": [
+            340148,
+            303369
+          ],
+          "precision": 0.695847101849783,
+          "recall": 0.7513259429935162,
+          "stats": {
+            "tick": 3000,
+            "width": 1920,
+            "height": 1080,
+            "pipelines": 16,
+            "history": 2,
+            "running": false,
+            "textures": 10,
+            "destroyedTextures": 0,
+            "buffers": 4,
+            "destroyedBuffers": 2,
+            "destroyedDevices": 0,
+            "unconfigured": 0,
+            "adapter": "apple / metal-3",
+            "fallback": false
+          },
+          "nativePpm": "c588f9ebba74f18111728d36e7adea778fd87b01e14d07a326570cbaf15da9e5",
+          "browserPng": "68083726104d6ffcb91ce122c4eacd693a72dbc046913dede5436de00ca3dfda"
+        },
+        {
+          "n": 3600,
+          "pass": false,
+          "mae": 7.379323238168724,
+          "changed": 0.220390625,
+          "active": [
+            199372,
+            193089
+          ],
+          "precision": 0.6762333727905624,
+          "recall": 0.6655946221690516,
+          "stats": {
+            "tick": 3600,
+            "width": 1920,
+            "height": 1080,
+            "pipelines": 16,
+            "history": 2,
+            "running": false,
+            "textures": 10,
+            "destroyedTextures": 0,
+            "buffers": 4,
+            "destroyedBuffers": 2,
+            "destroyedDevices": 0,
+            "unconfigured": 0,
+            "adapter": "apple / metal-3",
+            "fallback": false
+          },
+          "nativePpm": "8fef5432863bf8a94b86bed9fd0beba823935ed82863d17dd9531387117acfd2",
+          "browserPng": "a5d219c08f9a88d1660da9ed50bbcbb77c3b8b2fb7018956864dcf108a8c86ef"
+        }
+      ],
+      "closed": {
+        "textures": 10,
+        "destroyedTextures": 10,
+        "buffers": 4,
+        "destroyedBuffers": 4,
+        "pipelines": 16,
+        "destroyedDevices": 1,
+        "unconfigured": 1,
+        "adapter": "apple / metal-3",
+        "fallback": false
+      }
+    },
+    {
+      "name": "Milkdrop-Original/martin - volcano.milk",
+      "sha256": "135dd65710f2ff5f6672676674e03ccf617c26656163e89d4189da1898de64e2",
+      "frames": [
+        {
+          "n": 1,
+          "pass": true,
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            633517,
+            633517
+          ],
+          "precision": 1,
+          "recall": 1,
+          "stats": {
+            "tick": 1,
+            "width": 1920,
+            "height": 1080,
+            "pipelines": 12,
+            "history": 2,
+            "running": false,
+            "textures": 8,
+            "destroyedTextures": 0,
+            "buffers": 4,
+            "destroyedBuffers": 2,
+            "destroyedDevices": 0,
+            "unconfigured": 0,
+            "adapter": "apple / metal-3",
+            "fallback": false
+          },
+          "nativePpm": "6900470d572bba50f858d30b0c6e24eb32b59437ef1e172903ca187069c59927",
+          "browserPng": "fda4e7dbb29e41ac88f5a8ccbf3c463b5ed1449e3704dffb1af3fb6f8be827fa"
+        },
+        {
+          "n": 30,
+          "pass": true,
+          "mae": 8.037551440329218e-7,
+          "changed": 0,
+          "active": [
+            647393,
+            647393
+          ],
+          "precision": 1,
+          "recall": 1,
+          "stats": {
+            "tick": 30,
+            "width": 1920,
+            "height": 1080,
+            "pipelines": 12,
+            "history": 2,
+            "running": false,
+            "textures": 8,
+            "destroyedTextures": 0,
+            "buffers": 4,
+            "destroyedBuffers": 2,
+            "destroyedDevices": 0,
+            "unconfigured": 0,
+            "adapter": "apple / metal-3",
+            "fallback": false
+          },
+          "nativePpm": "b581897eecc0abcf349de59084cf5a6244808cf359e23565b1f2798b35f05770",
+          "browserPng": "d58cd58a995d545cdf9cd387db5b3ab191b9e3a9e211c6e4789a5ee8f8aacdae"
+        },
+        {
+          "n": 60,
+          "pass": true,
+          "mae": 0.0008207947530864197,
+          "changed": 0.000009645061728395062,
+          "active": [
+            631157,
+            631164
+          ],
+          "precision": 1,
+          "recall": 0.9999984156257328,
+          "stats": {
+            "tick": 60,
+            "width": 1920,
+            "height": 1080,
+            "pipelines": 12,
+            "history": 2,
+            "running": false,
+            "textures": 8,
+            "destroyedTextures": 0,
+            "buffers": 4,
+            "destroyedBuffers": 2,
+            "destroyedDevices": 0,
+            "unconfigured": 0,
+            "adapter": "apple / metal-3",
+            "fallback": false
+          },
+          "nativePpm": "6fdde86d2bb2ef8b0ead8580e0effabbab2c7b8f120e25a420983a8d75ce4d52",
+          "browserPng": "a3c2f76bb771d598f60eae6963be182b216a6b67d2abeef15634bdb84e0d8466"
+        },
+        {
+          "n": 90,
+          "pass": true,
+          "mae": 0.018903195730452675,
+          "changed": 0.00019290123456790122,
+          "active": [
+            616341,
+            616353
+          ],
+          "precision": 0.9999594380383586,
+          "recall": 0.9999886428718607,
+          "stats": {
+            "tick": 90,
+            "width": 1920,
+            "height": 1080,
+            "pipelines": 12,
+            "history": 2,
+            "running": false,
+            "textures": 8,
+            "destroyedTextures": 0,
+            "buffers": 4,
+            "destroyedBuffers": 2,
+            "destroyedDevices": 0,
+            "unconfigured": 0,
+            "adapter": "apple / metal-3",
+            "fallback": false
+          },
+          "nativePpm": "0a9fc4d67b9898ce264a4103b448efa58936fe2e974c2bfb47b9b0837bcf4967",
+          "browserPng": "829d28c61cc2f199d2847d0547b90ab0920a709ebfbd1db9651d0a19e83e2d8d"
+        },
+        {
+          "n": 120,
+          "pass": true,
+          "mae": 0.0022797710905349796,
+          "changed": 0,
+          "active": [
+            590532,
+            590532
+          ],
+          "precision": 1,
+          "recall": 1,
+          "stats": {
+            "tick": 120,
+            "width": 1920,
+            "height": 1080,
+            "pipelines": 12,
+            "history": 2,
+            "running": false,
+            "textures": 8,
+            "destroyedTextures": 0,
+            "buffers": 4,
+            "destroyedBuffers": 2,
+            "destroyedDevices": 0,
+            "unconfigured": 0,
+            "adapter": "apple / metal-3",
+            "fallback": false
+          },
+          "nativePpm": "df334189bc3141064e7843315bf0c900cd8ff1700b446bc8af7a959b75b37113",
+          "browserPng": "bfb9029ebed8bc7a89b76a456d130eebfd5c0020de339a26c7bf639b2fd0329b"
+        },
+        {
+          "n": 180,
+          "pass": true,
+          "mae": 0.0002969071502057613,
+          "changed": 0,
+          "active": [
+            583690,
+            583690
+          ],
+          "precision": 0.9999982867618085,
+          "recall": 1,
+          "stats": {
+            "tick": 180,
+            "width": 1920,
+            "height": 1080,
+            "pipelines": 12,
+            "history": 2,
+            "running": false,
+            "textures": 8,
+            "destroyedTextures": 0,
+            "buffers": 4,
+            "destroyedBuffers": 2,
+            "destroyedDevices": 0,
+            "unconfigured": 0,
+            "adapter": "apple / metal-3",
+            "fallback": false
+          },
+          "nativePpm": "fdc53df04eebbb1035fd7d3a3032beb575551848062a4f9ff1e5b324272b6acb",
+          "browserPng": "cf3c74bce261f660e5e86f31ca49feeeabda74c6afda8eabb45ad519f97b3ee5"
+        },
+        {
+          "n": 300,
+          "pass": true,
+          "mae": 0.0009436085390946502,
+          "changed": 0.00000771604938271605,
+          "active": [
+            546216,
+            546208
+          ],
+          "precision": 0.9999926768897286,
+          "recall": 1,
+          "stats": {
+            "tick": 300,
+            "width": 1920,
+            "height": 1080,
+            "pipelines": 12,
+            "history": 2,
+            "running": false,
+            "textures": 8,
+            "destroyedTextures": 0,
+            "buffers": 4,
+            "destroyedBuffers": 2,
+            "destroyedDevices": 0,
+            "unconfigured": 0,
+            "adapter": "apple / metal-3",
+            "fallback": false
+          },
+          "nativePpm": "cfe0bed1d9fbeb23ed314089659355f4ef31f2b4bc56837a5e2444979b1ff6fc",
+          "browserPng": "f1914a1fb8ee98aaa9b36d8c3642ed6f36dbbe7806e277a49d01083557b2f6fc"
+        },
+        {
+          "n": 600,
+          "pass": true,
+          "mae": 0.09667824074074075,
+          "changed": 0.004428047839506173,
+          "active": [
+            412043,
+            411632
+          ],
+          "precision": 0.9996213987375104,
+          "recall": 0.9998056516500174,
+          "stats": {
+            "tick": 600,
+            "width": 1920,
+            "height": 1080,
+            "pipelines": 12,
+            "history": 2,
+            "running": false,
+            "textures": 8,
+            "destroyedTextures": 0,
+            "buffers": 4,
+            "destroyedBuffers": 2,
+            "destroyedDevices": 0,
+            "unconfigured": 0,
+            "adapter": "apple / metal-3",
+            "fallback": false
+          },
+          "nativePpm": "adb7cb64d92dde6cdb86af0a36a6b02c4ff40b8177a1cb8480ee45c374ffd47e",
+          "browserPng": "9d8593a8f071bfcbfd007c245acd52778c696fb0ed66f4f832f046442b7a2bf4"
+        },
+        {
+          "n": 900,
+          "pass": false,
+          "mae": 4.165268936471193,
+          "changed": 0.11837287808641975,
+          "active": [
+            452398,
+            456204
+          ],
+          "precision": 0.973996348348136,
+          "recall": 0.9734855459399743,
+          "stats": {
+            "tick": 900,
+            "width": 1920,
+            "height": 1080,
+            "pipelines": 12,
+            "history": 2,
+            "running": false,
+            "textures": 8,
+            "destroyedTextures": 0,
+            "buffers": 4,
+            "destroyedBuffers": 2,
+            "destroyedDevices": 0,
+            "unconfigured": 0,
+            "adapter": "apple / metal-3",
+            "fallback": false
+          },
+          "nativePpm": "493ad316a1fe640eefaa4c44ebc1efbc5881bcc1afe7a69dd5caa85559e429ff",
+          "browserPng": "2e01323a1b18867c4da06a63c80a31cd30b5a115100443bb986c932506c60584"
+        },
+        {
+          "n": 1200,
+          "pass": false,
+          "mae": 4.387983699845679,
+          "changed": 0.16726176697530865,
+          "active": [
+            367566,
+            370737
+          ],
+          "precision": 0.9814917593030912,
+          "recall": 0.9783242568181757,
+          "stats": {
+            "tick": 1200,
+            "width": 1920,
+            "height": 1080,
+            "pipelines": 12,
+            "history": 2,
+            "running": false,
+            "textures": 8,
+            "destroyedTextures": 0,
+            "buffers": 4,
+            "destroyedBuffers": 2,
+            "destroyedDevices": 0,
+            "unconfigured": 0,
+            "adapter": "apple / metal-3",
+            "fallback": false
+          },
+          "nativePpm": "b8aceacd99c267c1b0df68d190b7a1bdd8870c7f29d706324617e2dfae1e0fe2",
+          "browserPng": "2e7b3dfcbf29352220170c096e885f3b8b0c3eeb5a6dc6a8c28addcce0720a2e"
+        },
+        {
+          "n": 1800,
+          "pass": false,
+          "mae": 7.280620820473251,
+          "changed": 0.24062210648148147,
+          "active": [
+            507633,
+            501969
+          ],
+          "precision": 0.9651165310371863,
+          "recall": 0.9688287523731545,
+          "stats": {
+            "tick": 1800,
+            "width": 1920,
+            "height": 1080,
+            "pipelines": 12,
+            "history": 2,
+            "running": false,
+            "textures": 8,
+            "destroyedTextures": 0,
+            "buffers": 4,
+            "destroyedBuffers": 2,
+            "destroyedDevices": 0,
+            "unconfigured": 0,
+            "adapter": "apple / metal-3",
+            "fallback": false
+          },
+          "nativePpm": "9c0c32ba638efce76e47140a6f91e47aff3c7e84c8c8babe5da986b5be8ea2b1",
+          "browserPng": "2bf9575a846ba9c97136b8bfe10408fb7ef3d0d568e29773d850457e2148003d"
+        },
+        {
+          "n": 2400,
+          "pass": false,
+          "mae": 9.823237525720165,
+          "changed": 0.3404812885802469,
+          "active": [
+            699288,
+            699341
+          ],
+          "precision": 0.9568418162473831,
+          "recall": 0.9552149809606473,
+          "stats": {
+            "tick": 2400,
+            "width": 1920,
+            "height": 1080,
+            "pipelines": 12,
+            "history": 2,
+            "running": false,
+            "textures": 8,
+            "destroyedTextures": 0,
+            "buffers": 4,
+            "destroyedBuffers": 2,
+            "destroyedDevices": 0,
+            "unconfigured": 0,
+            "adapter": "apple / metal-3",
+            "fallback": false
+          },
+          "nativePpm": "7fc1b4e367760ca4e6935a5767eddba4362f8843b0207c352b00eb6b06c7c239",
+          "browserPng": "3fd52a3baf04df30bd77d9da4d3a71c56a986d50224c37cc6998bff413f8a623"
+        },
+        {
+          "n": 3000,
+          "pass": false,
+          "mae": 8.370075070730453,
+          "changed": 0.4049271797839506,
+          "active": [
+            1152511,
+            1151338
+          ],
+          "precision": 0.9828331356490306,
+          "recall": 0.9835113580894577,
+          "stats": {
+            "tick": 3000,
+            "width": 1920,
+            "height": 1080,
+            "pipelines": 12,
+            "history": 2,
+            "running": false,
+            "textures": 8,
+            "destroyedTextures": 0,
+            "buffers": 4,
+            "destroyedBuffers": 2,
+            "destroyedDevices": 0,
+            "unconfigured": 0,
+            "adapter": "apple / metal-3",
+            "fallback": false
+          },
+          "nativePpm": "45a424e2dfa0f0208a6e6bdcf361f927282f9a2f3b490097f63520886c684ab9",
+          "browserPng": "f4d3e213d0cbfa2c4a79ca5efda11abaebec2d2d55a3f0cf5a5275b5757254d9"
+        },
+        {
+          "n": 3600,
+          "pass": false,
+          "mae": 7.8972492283950615,
+          "changed": 0.37778501157407407,
+          "active": [
+            1661868,
+            1666003
+          ],
+          "precision": 0.9948720355647982,
+          "recall": 0.994087645700518,
+          "stats": {
+            "tick": 3600,
+            "width": 1920,
+            "height": 1080,
+            "pipelines": 12,
+            "history": 2,
+            "running": false,
+            "textures": 8,
+            "destroyedTextures": 0,
+            "buffers": 4,
+            "destroyedBuffers": 2,
+            "destroyedDevices": 0,
+            "unconfigured": 0,
+            "adapter": "apple / metal-3",
+            "fallback": false
+          },
+          "nativePpm": "7446937c0eda3d13d31354843da6f801683ccbfea345e8cb8ff54c10879c4974",
+          "browserPng": "be006634ab1947acc506aed30f1bcadbe03b05256f58163d4a8be03bc7bd3cae"
+        }
+      ],
+      "closed": {
+        "textures": 8,
+        "destroyedTextures": 8,
+        "buffers": 4,
+        "destroyedBuffers": 4,
+        "pipelines": 12,
+        "destroyedDevices": 1,
+        "unconfigured": 1,
+        "adapter": "apple / metal-3",
+        "fallback": false
+      }
+    }
+  ],
+  "bundle": "a45ab10956009291d8dc49be90d901152286d86cf1d8c064c522be96ffb74d5c"
+}
