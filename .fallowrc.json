@@ -63,9 +63,5 @@
   "ignoreExports": [
     { "file": "packages/opensubsonic-effect/src/generated/httpclient.ts", "exports": ["*"] }
   ],
-  "ignoreDependencies": [
-    "mutant-cafe",
-    "@alchemy.run/frontend-frameworks",
-    "@cloudflare/workers-types"
-  ]
+  "ignoreDependencies": ["mutant-cafe", "@alchemy.run/frontend-frameworks"]
 }

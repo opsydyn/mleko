@@ -45,7 +45,7 @@
   "devDependencies": {
     "@effect/vitest": "4.2.1",
     "@moonrepo/cli": "2.6.8",
-    "@opsydyn/oxlint-effect": "2.6.0",
+    "@opsydyn/oxlint-effect": "2.7.0",
     "@playwright/test": "1.65.0",
     "@types/node": "26.6.10",
     "@types/pngjs": "6.0.5",
