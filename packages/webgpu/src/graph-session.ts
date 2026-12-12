@@ -434,6 +434,10 @@ export const openGraphEngine = (
         const encoder = device.createCommandEncoder(),
           next = 1 - previous;
         let historyWritten = false;
+        // Consecutive loads of one floating-point intermediate can retain the
+        // attachment in a single pass. A depth clear always starts its own pass.
+        let pass: GPURenderPassEncoder | undefined;
+        let retained: Stage["target"] | undefined;
         for (let i = 0; i < ordered.length; i++) {
           const stage = ordered[i]!,
             screen = stage.target === "screen";
@@ -448,34 +452,41 @@ export const openGraphEngine = (
             ? (outputView ?? context.getCurrentTexture().createView())
             : (scratch.get(stage.target) ?? history[stage.target === "previous" ? previous : next]!)
                 .view;
-          const pass = encoder.beginRenderPass({
-            colorAttachments: [
-              {
-                view,
-                loadOp:
-                  screen ||
-                  (scratch.has(stage.target) && !stage.loadIntermediate) ||
-                  (stage.target === "history" && !historyWritten)
-                    ? "clear"
-                    : "load",
-                storeOp: "store",
-                clearValue: [0, 0, 0, 1],
-              },
-            ],
-            ...(stage.depthTest
-              ? {
-                  depthStencilAttachment: {
-                    view: depthView(
-                      scratch.get(stage.target)?.texture.width ?? canvas.width,
-                      scratch.get(stage.target)?.texture.height ?? canvas.height,
-                    ),
-                    depthClearValue: 0,
-                    depthLoadOp: "clear" as const,
-                    depthStoreOp: "discard" as const,
-                  },
-                }
-              : {}),
-          });
+          if (!pass || retained !== stage.target || !stage.loadIntermediate || stage.depthTest) {
+            pass?.end();
+            retained =
+              !stage.depthTest && feedback?.intermediates.some((target) => target === stage.target)
+                ? stage.target
+                : undefined;
+            pass = encoder.beginRenderPass({
+              colorAttachments: [
+                {
+                  view,
+                  loadOp:
+                    screen ||
+                    (scratch.has(stage.target) && !stage.loadIntermediate) ||
+                    (stage.target === "history" && !historyWritten)
+                      ? "clear"
+                      : "load",
+                  storeOp: "store",
+                  clearValue: [0, 0, 0, 1],
+                },
+              ],
+              ...(stage.depthTest
+                ? {
+                    depthStencilAttachment: {
+                      view: depthView(
+                        scratch.get(stage.target)?.texture.width ?? canvas.width,
+                        scratch.get(stage.target)?.texture.height ?? canvas.height,
+                      ),
+                      depthClearValue: 0,
+                      depthLoadOp: "clear" as const,
+                      depthStoreOp: "discard" as const,
+                    },
+                  }
+                : {}),
+            });
+          }
           historyWritten ||= stage.target === "history";
           pass.setPipeline(compiled.get(stage)!);
           const source =
@@ -510,8 +521,8 @@ export const openGraphEngine = (
           const sampled = stageGroups.get(stage)!;
           for (let i = 0; i < sampled.length; i++) pass.setBindGroup(i + 1, sampled[i]!);
           pass.draw(count, stage.instances ?? 1, occurrence * (stage.vertexRange?.stride ?? 0));
-          pass.end();
         }
+        pass?.end();
         device.queue.submit([encoder.finish()]);
         previous = next;
         tick++;

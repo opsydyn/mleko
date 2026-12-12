@@ -30,3 +30,9 @@ Upgrading only history would still quantise the warp before storage. Upgrading e
 [Unbounded Enhanced](../../verification/mleko-enhanced/RESULTS.md) retained small increments but lost trails in Pogo-cubes. A two-frame browser probe demonstrated how finite values below zero and above one survive a float write and change the next frame. The Player now requests a bounded warp when importing a programmable scene under Enhanced. Both authored and fallback warp shaders apply WGSL `saturate` to their final colour before writing RGBA16Float. Intermediate calculations retain their signed range. The composite shader and overlay blends remain unchanged. Values outside the normalised range can still originate after the warp during additive blending.
 
 [The four-way study](../../verification/mleko-bounded/RESULTS.md) retains projectM 4.1.8, Authentic and the original Enhanced captures for comparison. Keep the query opt-in and require visual review before promotion. To reproduce the original float behaviour use commit `7d37f26`.
+
+## Enhanced render passes · 12 December 2026
+
+Bounded Enhanced draws the leading run of native-oriented geometry directly on the half-float warp attachment. The first history-oriented draw ends that run. This is safe because the geometry samples only previous history or local data, and the Authentic blur pyramid reads the previous frame. Repeated instances retain the same stage identity and offsets. The standalone outlines use the same native raster orientation as the interleaved ones.
+
+The WebGPU engine retains an open colour pass across consecutive loads of the same selected feedback intermediate. A different target, a clear or a depth-tested draw starts a new pass. The earlier depth clear and discard semantics still apply. This preserves authored draw order, feedback precision and canvas size. The [4K comparison](../../verification/mleko-4k/RESULTS.md) covers the two original timing misses. Keep the existing opt-in decision.

@@ -74,3 +74,52 @@ test("Enhanced bounds recursive warp colour before the next frame samples it", a
   const center = 4 * (Math.floor(height / 2) * width + Math.floor(width / 2));
   expect([...data.slice(center, center + 3)]).toEqual([128, 128, 128]);
 });
+
+test("Enhanced keeps overlapping shape draws in one warp pass and in preset order", async ({
+  page,
+}) => {
+  await page.goto("/?probe&clock=manual&profile=enhanced");
+  const status = page.getByRole("status");
+  await expect(status).toHaveText("Ready");
+  const preset = [
+    "MILKDROP_PRESET_VERSION=201",
+    "PSVERSION_COMP=2",
+    "[preset00]",
+    "fWaveAlpha=0",
+    "mv_a=0",
+    "shapecode_0_enabled=1",
+    "shapecode_0_num_inst=2",
+    "shapecode_0_rad=2",
+    "shapecode_0_border_a=1",
+    // Opaque red, then half-opacity blue. Reversing the draws would leave only red.
+    "shape_0_per_frame1=r=1-instance;g=0;b=instance;a=1-instance*0.5;r2=r;g2=g;b2=b;a2=a;",
+    "comp_1=\x60shader_body { ret=GetPixel(uv); }",
+  ].join("\n");
+  await page.getByLabel("MilkDrop preset").setInputFiles({
+    name: "overlap.milk",
+    mimeType: "text/plain",
+    buffer: Buffer.from(preset),
+  });
+  await expect(status).toHaveText("Loaded overlap.milk");
+  const passes = await page.evaluate(() => {
+    const proto = GPUCommandEncoder.prototype;
+    const begin = proto.beginRenderPass;
+    let count = 0;
+    proto.beginRenderPass = function (descriptor) {
+      count++;
+      return begin.call(this, descriptor);
+    };
+    try {
+      window.widmoGraph.step();
+      return count;
+    } finally {
+      proto.beginRenderPass = begin;
+    }
+  });
+  // Warp with geometry, history copy, composite, presentation.
+  expect(passes).toBe(4);
+  const { width, height, data } = PNG.sync.read(await page.locator("canvas").screenshot());
+  const center = 4 * (Math.floor(height / 2) * width + Math.floor(width / 2));
+  // Full-opacity red under half-opacity blue, captured on the 0779f9f baseline.
+  expect([...data.slice(center, center + 3)]).toEqual([127, 0, 127]);
+});

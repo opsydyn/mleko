@@ -79,7 +79,7 @@ export function programmableMilk(
     /\b(?:[oi]b_\w+|darken_center)\s*=/i.test(preset.text("per_frame"))
   );
   const hasCenter = !!(v.bdarkencenter || /\bdarken_center\s*=/i.test(preset.text("per_frame")));
-  const geometry = legacyGeometry(preset, profile),
+  const geometry = legacyGeometry(preset, profile, !historical && warpRange === "bounded"),
     warpShader = translatePresetStage(warp, "warp", profile),
     compShader = translatePresetStage(comp, "comp", profile),
     warpBlur = warpShader?.blurLevels ?? [],
@@ -184,6 +184,7 @@ export function programmableMilk(
       warpRadii ? radiusOffset : undefined,
       roamOffset,
     ),
+    ...geometry.warpDraws,
     flipRows("target:warp", "history"),
     ...(hasMotion ? [motionMapStage] : []),
     ...(blur ? blurStages(v.b1ed ?? 0.25, ranges, historical ? "current" : "previous") : []),

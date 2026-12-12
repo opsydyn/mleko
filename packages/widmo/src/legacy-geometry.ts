@@ -34,7 +34,7 @@ const inherit = (target: Registers, source: Registers) => {
 };
 import { classicWave } from "./classic-wave";
 import type { MilkProfile } from "./fidelity";
-export function legacyGeometry(preset: LegacyPreset, profile: MilkProfile) {
+export function legacyGeometry(preset: LegacyPreset, profile: MilkProfile, drawOnWarp = false) {
   const stages: Stage[] = [],
     draws: Draw[] = [],
     shapeResets: ((load: Registers) => void)[] = [],
@@ -156,7 +156,7 @@ export function legacyGeometry(preset: LegacyPreset, profile: MilkProfile) {
         texture !== undefined
           ? texturedShapeStage(fill, texture, sides, instances, !!v.additive, false, corners)
           : geometryStage(fill, sides * instances * 3, "triangle-list", !!v.additive),
-        outlineStage(line, sides * instances, !!v.additive, !!v.thickoutline),
+        outlineStage(line, sides * instances, !!v.additive, !!v.thickoutline, drawOnWarp),
       );
     }
     draws.push((f, _signal, w, h, out) => {
@@ -357,9 +357,22 @@ export function legacyGeometry(preset: LegacyPreset, profile: MilkProfile) {
   }
   // Walk each run once. A shape can repeat the same fill and outline hundreds
   // of times. Preserve occurrence indices even for variants that skip a draw.
+  // Warp already has native raster orientation. Keep the leading run there until
+  // the first history-oriented draw. Preserve stage identity for instance offsets.
+  const warpDraws: Stage[] = [];
+  let firstHistory = 0;
+  if (drawOnWarp) {
+    const mapped = new Map<Stage, Stage>();
+    while (stages[firstHistory]?.target === flippedRows) {
+      const stage = stages[firstHistory++]!;
+      const draw = mapped.get(stage) ?? { ...stage, target: "target:warp" as const };
+      mapped.set(stage, draw);
+      warpDraws.push(draw);
+    }
+  }
   const passes: Stage[] = [];
   const occurrences = new Map<Stage, number>();
-  for (let i = 0; i < stages.length;) {
+  for (let i = firstHistory; i < stages.length;) {
     const stage = stages[i]!;
     if (stage.target !== flippedRows) {
       passes.push(stage);
@@ -390,6 +403,7 @@ export function legacyGeometry(preset: LegacyPreset, profile: MilkProfile) {
   }
   return {
     stages: passes,
+    warpDraws,
     floats,
     draw(f: Registers, signal: Signals, w: number, h: number, out: Float32Array, blur: boolean) {
       blurSamplerBound = blur;

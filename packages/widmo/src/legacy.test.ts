@@ -3266,3 +3266,34 @@ it("rounds both parts of the measured warp coordinate accumulation", () => {
   ).body;
   expect(negated).not.toContain("roundedScalar");
 });
+
+it("draws bounded shape groups on the warp before a single history copy", () => {
+  const scene = programmableMilk(
+    [
+      "[preset00]",
+      "fWaveAlpha=0",
+      "shapecode_0_enabled=1",
+      "shapecode_1_enabled=1",
+      "shapecode_1_textured=1",
+      "shapecode_1_num_inst=2",
+      "shapecode_1_border_a=1",
+    ].join("\n"),
+    undefined,
+    undefined,
+    "authentic",
+    "bounded",
+  );
+  expect(scene.stages.map((s) => [s.read, s.target])).toEqual([
+    ["previous", "target:warp"],
+    ["none", "target:warp"],
+    ["none", "target:warp"],
+    ["previous", "target:warp"],
+    ["none", "target:warp"],
+    ["previous", "target:warp"],
+    ["none", "target:warp"],
+    ["target:warp", "history"],
+    ["current", "screen"],
+  ]);
+  expect(scene.stages.slice(1, 7).every((s) => s.loadIntermediate)).toBe(true);
+  expect(scene.stages[3]).toBe(scene.stages[5]);
+});
