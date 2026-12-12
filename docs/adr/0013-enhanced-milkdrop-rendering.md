@@ -48,3 +48,7 @@ Use RGBA16Float for the horizontal and vertical intermediates of each requested 
 Authentic and historical replay retain eight-bit normalised blur. A scene without blur requests allocates no blur targets. With all three levels active, the calculated extra colour payload across six textures is 2.78 MiB at 1920×1080 and 11.13 MiB at 3840×2160, excluding driver overhead.
 
 Use the [blur study](../../verification/mleko-blur/RESULTS.md) to check gradient recovery, range boundaries, real preset motion, 4K headroom and live scheduling. Keep the existing opt-in and visual review requirements. The amplified diagnostic is evidence of precision. Viewer preference requires separate evaluation.
+
+### Visual review · 12 December 2026
+
+Approved the brighter trails and increased motion in chapter 03, *The Drain to Heaven*, at 1080p. The richer glow fits the intended MilkDrop character of Mleko Enhanced. Keep the bounded half-float blur without applying a global brightness boost. Check future changes for clipped highlights, lost shadow detail and excessive saturation. Authentic remains the default and the fidelity reference. This approval covers the blur comparison only.
