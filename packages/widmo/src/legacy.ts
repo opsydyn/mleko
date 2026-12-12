@@ -54,6 +54,7 @@ export function programmableMilk(
   zoomTrim: () => number = () => 1,
   profile: MilkProfile = "authentic",
   warpRange: "native" | "bounded" = "native",
+  scaleWaves = false,
 ) {
   const historical = profile === "projectm-4.1.3";
   const bandDivisor = historical ? 100 : 1;
@@ -79,7 +80,12 @@ export function programmableMilk(
     /\b(?:[oi]b_\w+|darken_center)\s*=/i.test(preset.text("per_frame"))
   );
   const hasCenter = !!(v.bdarkencenter || /\bdarken_center\s*=/i.test(preset.text("per_frame")));
-  const geometry = legacyGeometry(preset, profile, !historical && warpRange === "bounded"),
+  const geometry = legacyGeometry(
+      preset,
+      profile,
+      !historical && warpRange === "bounded",
+      scaleWaves,
+    ),
     warpShader = translatePresetStage(warp, "warp", profile),
     compShader = translatePresetStage(comp, "comp", profile),
     warpBlur = warpShader?.blurLevels ?? [],

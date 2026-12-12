@@ -34,7 +34,13 @@ const inherit = (target: Registers, source: Registers) => {
 };
 import { classicWave } from "./classic-wave";
 import type { MilkProfile } from "./fidelity";
-export function legacyGeometry(preset: LegacyPreset, profile: MilkProfile, drawOnWarp = false) {
+export function legacyGeometry(
+  preset: LegacyPreset,
+  profile: MilkProfile,
+  drawOnWarp = false,
+  scaleWaves = false,
+) {
+  const scaled = drawOnWarp && scaleWaves;
   const stages: Stage[] = [],
     draws: Draw[] = [],
     shapeResets: ((load: Registers) => void)[] = [],
@@ -282,6 +288,10 @@ export function legacyGeometry(preset: LegacyPreset, profile: MilkProfile, drawO
         !!v.badditive,
         "custom",
         v.bdrawthick && !v.busedots ? 4 : 1,
+        false,
+        1,
+        false,
+        scaled,
       );
       stages.push(
         dynamic ? { ...stage, vertexRange: { stride: 0, count: (data) => data[length]! } } : stage,
@@ -350,7 +360,7 @@ export function legacyGeometry(preset: LegacyPreset, profile: MilkProfile, drawO
     });
   }
   if ((preset.values.fwavealpha ?? 0.8) !== 0 || /\bwave_a\s*=/i.test(preset.text("per_frame"))) {
-    const wave = classicWave(preset.values, reserve, profile);
+    const wave = classicWave(preset.values, reserve, profile, scaled);
     stages.push(...wave.stages);
     waveResets.push(wave.reset);
     draws.push(wave.draw);

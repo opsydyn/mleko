@@ -241,3 +241,34 @@ for (const profile of ["authentic&aa=display", "enhanced", "enhanced&aa=display"
     }
   });
 }
+
+test("Scaled Enhanced keeps one wave's relative coverage through resize", async ({ page }) => {
+  await page.goto("/?probe&clock=manual&profile=enhanced&scale=waves");
+  const status = page.getByRole("status");
+  await expect(status).toHaveText("Ready");
+  await page
+    .getByLabel("MilkDrop preset")
+    .setInputFiles(
+      new URL("../../../verification/mleko-scale/line.milk", import.meta.url).pathname,
+    );
+  await expect(status).toHaveText("Loaded line.milk");
+  const rows = [];
+  for (const height of [1080, 1440, 2160, 720, 1080]) {
+    await page.setViewportSize({ width: (height * 16) / 9, height });
+    await page.locator("canvas").evaluate((canvas, h) => {
+      canvas.style.cssText =
+        "position:fixed!important;z-index:2147483647;left:0;top:0;width:" +
+        (h * 16) / 9 +
+        "px!important;height:" +
+        h +
+        "px!important;max-width:none!important;max-height:none!important";
+      window.widmoGraph.step();
+    }, height);
+    const { width, data } = PNG.sync.read(await page.locator("canvas").screenshot());
+    expect(width).toBe((height * 16) / 9);
+    let red = 0;
+    for (let i = 0; i < data.length; i += 4) red += data[i]!;
+    rows.push(Number((red / 255 / (width / 2)).toFixed(2)));
+  }
+  expect(rows).toEqual([1, 1.33, 2, 1, 1]);
+});
