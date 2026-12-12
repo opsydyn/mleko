@@ -14,8 +14,19 @@ import {
   type FrameInput,
 } from "./graph";
 
-export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =>
-  Effect.flatMap(openSurface(canvas), (surface) => openGraphEngine(canvas, input, surface));
+interface FeedbackOptions {
+  readonly format: "rgba16float";
+  readonly intermediates: readonly `target:${string}`[];
+}
+
+export const openGraphSession = (
+  canvas: HTMLCanvasElement,
+  input: FrameInput,
+  feedback?: FeedbackOptions,
+) =>
+  Effect.flatMap(openSurface(canvas), (surface) =>
+    openGraphEngine(canvas, input, surface, false, feedback),
+  );
 
 /** Each instance owns its complete feedback history, regardless of its destination. */
 export const openGraphEngine = (
@@ -23,8 +34,19 @@ export const openGraphEngine = (
   input: FrameInput,
   { device, context, format, fail, ...surface }: Effect.Success<ReturnType<typeof openSurface>>,
   offscreen = false,
+  feedback?: FeedbackOptions,
 ) =>
   Effect.gen(function* () {
+    // Pipeline and attachment formats must agree across allocation, replay and resize.
+    const historyFormat = feedback?.format ?? "rgba8unorm";
+    function attachment(stage: Stage): GPUTextureFormat {
+      if (stage.target === "screen") return format;
+      if (stage.target === "history" || stage.target === "previous") return historyFormat;
+      return (
+        stage.format ??
+        (feedback?.intermediates.includes(stage.target) ? historyFormat : "rgba8unorm")
+      );
+    }
     let output: GPUTexture | undefined;
     let outputView: GPUTextureView | undefined;
     let uniformData = new Float32Array(input.uniformFloats ?? 16),
@@ -207,7 +229,7 @@ export const openGraphEngine = (
     function target(
       width = canvas.width,
       height = canvas.height,
-      textureFormat: GPUTextureFormat = "rgba8unorm",
+      textureFormat: GPUTextureFormat = historyFormat,
     ) {
       const texture = device.createTexture({
         size: [width, height],
@@ -256,7 +278,7 @@ export const openGraphEngine = (
           }
         : undefined;
       const color: GPUColorTargetState = {
-        format: stage.target === "screen" ? format : (stage.format ?? "rgba8unorm"),
+        format: attachment(stage),
         ...(blend ? { blend } : {}),
       };
       const layouts = stage.auxiliary
@@ -403,7 +425,7 @@ export const openGraphEngine = (
           for (const stage of ordered)
             if (stage.target.startsWith("target:") && !scratch.has(stage.target)) {
               const [sw, sh] = stage.dimensions?.(w, h) ?? [w, h];
-              scratch.set(stage.target, target(sw, sh, stage.format));
+              scratch.set(stage.target, target(sw, sh, attachment(stage)));
             }
         }
         input.fill(tick, w, h, uniformData, storageData);

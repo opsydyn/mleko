@@ -1,6 +1,6 @@
 # MilkDrop fidelity, compatibility profiles and renderer evolution
 
-Accepted 11 December 2026 for Widmo and Mleko. Extends [programmable MilkDrop scenes](0003-programmable-milk.md) and [GPU package ownership](0007-gpu-packages-rework.md).
+Accepted 11 December 2026 for Mleko. Extends [programmable MilkDrop scenes](0003-programmable-milk.md) and [GPU package ownership](0007-gpu-packages-rework.md).
 
 ## Context
 
@@ -10,9 +10,9 @@ A single new baseline would lose our ability to distinguish those deliberate cha
 
 ## Decision
 
-Widmo owns a per-scene MilkDrop profile. The ordinary Player, both DJ decks and every Rack layer default to `authentic`. The offline reference profile `projectm-4.1.3` preserves the historical shader divisor and the exact existing decay rule, including its threshold at 0.9999. Both paths share one importer, equation interpreter, shader translator and WebGPU graph. The profile determines how Widmo supplies audio levels, decay, warp coordinates, waveform projection, custom sample selection, shape outline thickness and the source of the blur pyramid.
+Mleko owns a per-scene MilkDrop profile. The ordinary Player, both DJ decks and every Rack layer default to `authentic`. The offline reference profile `projectm-4.1.3` preserves the historical shader divisor and the exact existing decay rule, including its threshold at 0.9999. Both paths share one importer, equation interpreter, shader translator and WebGPU graph. The profile determines how Mleko supplies audio levels, decay, warp coordinates, waveform projection, custom sample selection, shape outline thickness and the source of the blur pyramid.
 
-- Both programmable stages receive the immediate and attenuated bass, mid and treble values in the same units as the equations. The audio package owns the analyser and the output tap. Shader scaling belongs at the point where Widmo writes those six values.
+- Both programmable stages receive the immediate and attenuated bass, mid and treble values in the same units as the equations. The audio package owns the analyser and the output tap. Shader scaling belongs at the point where Mleko writes those six values.
 - First Light uses the preset's stereo decay. The general renderer evaluates decay every frame before limiting the fixed warp gain to 1.0. EEL can still read and assign values above one. An authored warp controls its own colour and feedback.
 
 ### Warp coordinates
@@ -35,7 +35,7 @@ Authentic follows [4.1.8 custom waves](https://github.com/projectM-visualizer/pr
 
 ### Shape outlines
 
-Authentic follows the [4.1.8 shape reader](https://github.com/projectM-visualizer/projectm/blob/v4.1.8/src/libprojectM/MilkdropPreset/CustomShape.cpp#L83). Only the first exact `shapecode_N_thickOutline` key supplies the integer flag. A positive value selects four offset strokes. A missing flag selects one. Each stroke uses the shape's existing additive or source-over blend. Historical replay retains Widmo's case folding for this field. This decision leaves other preset keys and EEL identifiers unchanged.
+Authentic follows the [4.1.8 shape reader](https://github.com/projectM-visualizer/projectm/blob/v4.1.8/src/libprojectM/MilkdropPreset/CustomShape.cpp#L83). Only the first exact `shapecode_N_thickOutline` key supplies the integer flag. A positive value selects four offset strokes. A missing flag selects one. Each stroke uses the shape's existing additive or source-over blend. Historical replay retains Mleko's case folding for this field. This decision leaves other preset keys and EEL identifiers unchanged.
 
 ### Blur source
 

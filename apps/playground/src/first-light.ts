@@ -750,8 +750,11 @@ export const showFirstLight = (
           })
         : undefined;
     // Historical Player captures use a bare probe URL. Normal playback uses authored values.
+    const enhanced = query.get("profile") === "enhanced";
     const profile =
-      query.has("probe") && query.get("profile") !== "authentic" ? "projectm-4.1.3" : "authentic";
+      !enhanced && query.has("probe") && query.get("profile") !== "authentic"
+        ? "projectm-4.1.3"
+        : "authentic";
     const perturb = query.get("control") ?? "none";
     const allowed: readonly string[] = ["none", "swap", "freeze", "clear", "tint"];
     let context: AudioContext | undefined;
@@ -869,7 +872,16 @@ export const showFirstLight = (
       ),
     });
     const initial = properties(builtIn);
-    const session = yield* openGraphSession(canvas, initial.input);
+    const session = yield* openGraphSession(
+      canvas,
+      initial.input,
+      enhanced
+        ? {
+            format: "rgba16float",
+            intermediates: ["target:warp", "target:flipped-rows"],
+          }
+        : undefined,
+    );
     // Only an explicit stopped cue reads the file. A moving platter always uses the output tap.
     function drawCue() {
       previewingCue = !activeTrack()?.playing();

@@ -11,7 +11,7 @@ Two sites are ready to be public:
 
 Neither has server code, runtime secrets or bindings.
 
-The user's other repository, `opsydyn/fold-kit-experiments`, already deploys sites to Cloudflare with Alchemy `2.0.0-beta.88`: one stack per site under `infra/`, Alchemy pinned in an `infra` catalog, a Cloudflare-hosted state store, a `tech-radar` profile, and production hosts on the `opsydyn.xyz` zone. Widmo follows that repository's tooling. Widmo has no git remote yet (it will be `github.com/opsydyn/mleko`), and CI is paused.
+The user's other repository, `opsydyn/fold-kit-experiments`, already deploys sites to Cloudflare with Alchemy `2.0.0-beta.88`: one stack per site under `infra/`, Alchemy pinned in an `infra` catalog, a Cloudflare-hosted state store, a `tech-radar` profile, and production hosts on the `opsydyn.xyz` zone. Mleko follows that repository's tooling. Mleko has no git remote yet (it will be `github.com/opsydyn/mleko`), and CI is paused.
 
 ## Decision
 
