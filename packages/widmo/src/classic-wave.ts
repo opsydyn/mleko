@@ -20,6 +20,37 @@ const circleBlend = Float32Array.from({ length: 24 }, (_, i) =>
   fma32(f(Math.cos(f(f(i / f(240 * f(0.1))) * f(3.1416)))), -0.5, 0.5),
 );
 
+// Clip each endpoint against the other, in projectM LineBase order. Rounding
+// just the final position moves samples across the rasterizer's pixel grid.
+function clippedLine(angle: number, offset: number, count: number) {
+  const turn = f(1.57),
+    normal = f(angle + turn),
+    bound = f(1.1);
+  const dx = f(Math.cos(angle)),
+    dy = f(Math.sin(angle));
+  const endpoint = (length: number) => ({
+    x: fma32(offset, f(Math.cos(normal)), f(dx * length)),
+    y: fma32(offset, f(Math.sin(normal)), f(dy * length)),
+  });
+  const start = endpoint(-3),
+    end = endpoint(3);
+  function clip(p: typeof start, other: typeof start) {
+    for (const axis of ["x", "y"] as const) {
+      const coordinate = p[axis];
+      if (Math.abs(coordinate) <= bound) continue;
+      const limit = coordinate > 0 ? bound : -bound;
+      const t = f(f(limit - other[axis]) / f(coordinate - other[axis]));
+      p.x = fma32(f(p.x - other.x), t, other.x);
+      p.y = fma32(f(p.y - other.y), t, other.y);
+    }
+  }
+  clip(start, end);
+  clip(end, start);
+  const stepX = f(f(end.x - start.x) / count),
+    stepY = f(f(end.y - start.y) / count);
+  const direction = f(f(Math.atan2(stepY, stepX)) + turn);
+  return { ...start, dx: stepX, dy: stepY, nx: f(Math.cos(direction)), ny: f(Math.sin(direction)) };
+}
 function lineEndpoints(angle: number, offset: number) {
   const ux = Math.cos(angle),
     uy = Math.sin(angle),
@@ -144,7 +175,11 @@ export function classicWave(
       sn = Math.sin(rot),
       sampleOffset = (480 - n) / 2;
     const edge =
-      mode >= 6 ? lineEndpoints(historical && mode === 6 ? 1.57 + m : 1.57 * m, cx) : undefined;
+      !historical && mode === 6
+        ? clippedLine(f(f(1.57) * m), cx, n)
+        : mode >= 6
+          ? lineEndpoints(historical && mode === 6 ? 1.57 + m : 1.57 * m, cx)
+          : undefined;
     for (let ch = 0; ch < offsets.length; ch++) {
       const start = offsets[ch]!;
       for (let i = 0; i < n; i++) {
@@ -167,6 +202,13 @@ export function classicWave(
             break;
           }
           case 1: {
+            if (!historical) {
+              const radius = f(fma32(f(0.43), right[i]!, f(0.53)) + m);
+              const angle = fma32(left[i + 32]!, f(1.57), f(t * f(2.3)));
+              x = fma32(f(radius * f(Math.cos(angle))), aspectY, cx);
+              y = fma32(f(radius * f(Math.sin(angle))), aspectX, cy);
+              break;
+            }
             const radius = 0.53 + 0.43 * right[i]! + m,
               angle = left[i + 32]! * 1.57 + t * 2.3;
             x = cx + radius * Math.cos(angle) * aspectY;
@@ -200,6 +242,12 @@ export function classicWave(
             break;
           }
           default: {
+            if (!historical && mode === 6) {
+              const amp = left[i + sampleOffset]! * 0.25;
+              x = fma32(edge!.nx, amp, fma32(edge!.dx, i, edge!.x));
+              y = fma32(edge!.ny, amp, fma32(edge!.dy, i, edge!.y));
+              break;
+            }
             const amp =
               mode === 8
                 ? 0.1 * Math.log(left[2 * i]! + left[2 * i + 1]!)

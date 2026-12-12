@@ -57,6 +57,12 @@ For equations, Authentic takes the square root of the absolute input. Nonpositiv
 
 The [frame-30 comparison](../../verification/frame-30-4.1.8/RESULTS.md) separates equation and shader changes, checks every tick through 120 for the 12 original failures and retains the five-checkpoint corpus gate.
 
+### Feedback precision
+
+Authentic computes spiral radius, angle and projection in float32 steps. The single line clips each endpoint against the other in native order and rounds the sample step before projecting each vertex. A one-pixel shift can become visible many frames later when a shader repeatedly samples the previous image.
+
+For a component increment by two varying scalar products, Authentic rounds the first contribution with the destination before applying the second. RGB sums with a literal gain retain the third-lane fused operation before subtraction. A stored RGB difference with a broadcast scalar can receive a fused product across all three lanes. These are translation rules for the [measured shader expressions](../../verification/frame-60-4.1.8/RESULTS.md), independent of the preset filename. Replay preserves the earlier grouping.
+
 ## Evidence rules
 
 Keep [4.1.3](../../verification/native/build.sh) and [4.1.8](../../verification/native/build-4.1.8.sh) as independently checksum-pinned offline comparators. Both use the same instrumented clock, controlled inputs and OpenGL capture client. The executable reports the version of the library it actually loads. The capture manifest, browser report and resulting ledger carry that version. Historical manifests and reports without a version describe 4.1.3. Rebuild older executables before fresh capture.

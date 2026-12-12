@@ -1891,6 +1891,27 @@ it("computes the classic wave's alpha and colour in float32 steps, as projectM d
   ]);
 });
 
+it("places the 4.1.8 spiral and clipped line at native float32 vertices", () => {
+  const signal = createAnalysis().update(new Float32Array(1600), 0);
+  signal.right[0] = 0.412;
+  signal.left[32] = -0.318;
+  signal.left[257] = -0.318;
+  const point = (mode: number, index: number, wave_x: number, wave_mystery: number) => {
+    const wave = classicWave({ nwavemode: mode, fwavescale: 128, fwavesmoothing: 0 }, () => 0);
+    const out = new Float32Array(241 * 6);
+    wave.draw(
+      { wave_x, wave_y: 0.5, time: 0.75, wave_mystery, wave_a: 1, wave_r: 1, wave_g: 1, wave_b: 1 },
+      signal,
+      640,
+      400,
+      out,
+    );
+    return Array.from(out.subarray(index * 6, index * 6 + 2));
+  };
+  expect(point(1, 0, 0.5, -0.28)).toEqual([0.090304210782051086, -0.40198162198066711]);
+  expect(point(6, 57, 0.9, 0)).toEqual([0.46743667125701904, -0.72049975395202637]);
+});
+
 it("retains the filtered PCM tail for shifted spiro samples until reset", () => {
   const wave = classicWave({ nwavemode: 2, fwavescale: 128, fwavesmoothing: 0.5 }, () => 0);
   const signal = createAnalysis().update(new Float32Array(1600), 0);
@@ -2162,6 +2183,24 @@ it("treats unregistered wave-prefixed equation names as preset-local variables",
   const data = new Float32Array(scene.input.storageFloats);
   scene.input.fill(0, 640, 400, new Float32Array(scene.input.uniformFloats ?? 16), data);
   expect(data[0]).toBe(0.375);
+});
+
+it("rounds the first scalar rotation contribution before adding the second", () => {
+  const source =
+    "shader_body {float2 p=uv;float2 v=GetPixel(uv).xy;p.x+=v.x*q1+v.y*q2;p.y+=v.x*q2-v.y*q1;ret=GetPixel(p);}";
+  const body = translateShader(source, "warp").body;
+  expect(body).toContain("m_p.x = roundedScalar(m_p.x + roundedTerm1(m_v . x * m_q1)) +");
+  expect(body).toContain("m_p.y = roundedScalar(m_p.y + roundedTerm1(m_v . x * m_q2)) -");
+  expect(translateShader(source, "warp", "projectm-4.1.3").body).toContain("m_p.x +=");
+});
+
+it("preserves the RGB lane split before a scalar subtraction and fuses the subsequent blur gain", () => {
+  const source =
+    "shader_body {float3 c=GetPixel(uv);float3 n=GetPixel(uv_orig);c=pow(c,1)+.06*n-length(uv)*.03;float3 b=GetBlur1(uv);ret=-b*.1+c;}";
+  const body = translateShader(source, "warp").body;
+  expect(body).toContain("fma(vec3f(.06),m_n,(m_c)).z");
+  expect(body).toContain("m_ret = vec3f(fma(- m_b,vec3f(.1),m_c))");
+  expect(translateShader(source, "warp", "projectm-4.1.3").body).not.toContain("fma(vec3f(.06)");
 });
 
 it("keeps the base sign only for literal shader powers of one in Authentic", () => {

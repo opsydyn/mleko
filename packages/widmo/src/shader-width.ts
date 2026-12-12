@@ -8,6 +8,8 @@ interface Value {
   readonly integer?: boolean;
   readonly groupedConstructor?: boolean;
   readonly operation?: string;
+  readonly scalarProducts?: readonly [string, "+" | "-", string] | undefined;
+  readonly storedRgbDifference?: boolean | undefined;
   readonly vectorScalarSum?: readonly [string, string] | undefined;
   /** True when the value reads a texture, directly or through its operands. */
   readonly sampled?: boolean | undefined;
@@ -174,6 +176,7 @@ export function resolveExpression(
   literalSumLanes: ReadonlyMap<string, readonly boolean[]> = new Map(),
   frameConstants: ReadonlySet<string> = new Set(),
   profile: import("./fidelity").MilkProfile = "authentic",
+  rgbDifferences: ReadonlySet<string> = new Set(),
 ): Value {
   let index = 0;
   let enclosingCall = "";
@@ -388,6 +391,7 @@ export function resolveExpression(
         frameConstant: frameConstants.has(name) || undefined,
         literalProduct: literalProducts.get(name),
         storedProduct: products.has(name),
+        storedRgbDifference: rgbDifferences.has(name),
         storedConstantSum: constantSums.has(name),
         uniform: name !== "" && name !== "uv_orig" && (!variables.has(name) || uniforms.has(name)),
         literal: !integer && /^(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(token),
@@ -571,11 +575,11 @@ export function resolveExpression(
       if ((op === "+" || op === "-") && !integer && !comparison) {
         const fusible = (product: Value, term: Value) =>
           product.operation === "*" &&
-          !product.literalFactor &&
+          (!product.literalFactor || term.storedRgbDifference) &&
           !product.integer &&
           product.factors !== undefined &&
           product.width === width &&
-          term.sampled &&
+          (term.sampled || term.storedRgbDifference) &&
           term.operation === undefined &&
           term.width === width;
         if (fusible(right, left) && b === unobserved.b) {
@@ -757,7 +761,7 @@ export function resolveExpression(
       const literalFactors =
         fused || split || op !== "+" || width !== 3 || integer || comparison
           ? undefined
-          : tokens[index] === "+" || tokens[index] === "-"
+          : tokens[index] === "+" || (tokens[index] === "-" && profile !== "authentic")
             ? undefined
             : (literalSplit(right, left, b, unobserved.b) ??
               literalSplit(left, right, a, unobserved.a));
@@ -914,6 +918,20 @@ export function resolveExpression(
             varies(right) &&
             b === unobserved.b
               ? { literal: a, factors: right.factors }
+              : undefined,
+          scalarProducts:
+            profile === "authentic" &&
+            (op === "+" || op === "-") &&
+            width === 1 &&
+            !integer &&
+            !fused &&
+            left.factors &&
+            right.factors &&
+            !left.literalFactor &&
+            !right.literalFactor &&
+            a !== unobserved.a &&
+            b !== unobserved.b
+              ? [a, op, b]
               : undefined,
           widenedDifference: op === "-" && width > 1 && right.width === 1 && !right.literal,
           termAndProduct:

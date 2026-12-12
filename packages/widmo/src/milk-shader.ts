@@ -331,6 +331,7 @@ function compileShader(source: string, stage: "warp" | "comp", profile: MilkProf
   const constantSums = new Set<string>();
   // Top-level locals whose last assignment was a varying product, which projectM rounds.
   const products = new Set<string>();
+  const rgbDifferences = new Set<string>();
   // Top-level locals assigned a literal plus a varying product, which projectM's compiler regroups
   // with the next term added to them. A local is forgotten when its factors' inputs change.
   const literalProducts = new Map<string, LiteralProduct>();
@@ -370,6 +371,7 @@ function compileShader(source: string, stage: "warp" | "comp", profile: MilkProf
         frameConstants.delete(name);
         constantSums.delete(name);
         products.delete(name);
+        rgbDifferences.delete(name);
         sampledLanes.delete(name);
         accumulated.delete(name);
         forget(name);
@@ -445,6 +447,7 @@ function compileShader(source: string, stage: "warp" | "comp", profile: MilkProf
       frameConstants.delete(name!);
       constantSums.delete(name!);
       products.delete(name!);
+      rgbDifferences.delete(name!);
       sampledLanes.delete(name!);
       accumulated.delete(name!);
       forget(name!);
@@ -545,6 +548,19 @@ function compileShader(source: string, stage: "warp" | "comp", profile: MilkProf
     else if (op[1] === "=") for (const lane of lanes) held.delete(lane);
     sampledLanes.set(target, held);
     products.delete(target);
+    // A stored RGB minus a broadcast scalar can receive a fused product
+    // in all three lanes, unlike a plain RGB sample.
+    rgbDifferences.delete(target);
+    if (
+      profile === "authentic" &&
+      op[1] === "=" &&
+      !mask &&
+      !scopes.length &&
+      width === 3 &&
+      value.widenedDifference &&
+      !integer
+    )
+      rgbDifferences.add(target);
     forget(target);
     if (
       op[1] === "=" &&
@@ -592,6 +608,16 @@ function compileShader(source: string, stage: "warp" | "comp", profile: MilkProf
       !scopes.length
     )
       constantSums.add(target);
+    // For a component rotation, add the first rounded product to the
+    // destination before adding or subtracting the second.
+    if (mask.length === 1 && op[1] === "+=" && value.scalarProducts && !integer) {
+      const [first, sign, last] = value.scalarProducts;
+      const lane = prefix + "." + mask;
+      output.push(
+        lane + " = roundedScalar(" + lane + " + " + first + ") " + sign + " " + last + ";",
+      );
+      continue;
+    }
     if (prefix === "m_uv" && mask.length === 1 && op[1] === "+=" && value.vectorScalarSum) {
       // A scalar UV lane consumes the vector's first lane. The reference rounds
       // that contribution and its sum with UV before adding the scalar product.
@@ -930,6 +956,7 @@ function compileShader(source: string, stage: "warp" | "comp", profile: MilkProf
       scopes.length ? new Map() : literalSumLanes,
       scopes.length ? new Set() : frameConstants,
       profile,
+      scopes.length ? new Set() : rgbDifferences,
     );
   }
   if (scopes.length) throw new Error("Unclosed shader scope");
