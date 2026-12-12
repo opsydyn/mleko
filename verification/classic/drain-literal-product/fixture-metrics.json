@@ -1,0 +1,38 @@
+{
+  "fixture": "verification/fixtures/literal-product-regroup.milk",
+  "reference": "projectM 4.1.3, Apple M4 Pro, 640x400",
+  "frames": 120,
+  "description": "cope - the drain to heaven's per-frame equations and waves, a warp that keeps the image, and a composite that computes r = 0.5 + (uv - (0,1) - 0.5)*(1 + rc.y*0.03) and y = r.y + pow(rc.x, 0.005), then samples the image at (uv.x, frac(y)). Counts are pixels whose RGB bytes differ from projectM's.",
+  "regrouped": {
+    "framesDiffering": 108,
+    "pixelsDiffering": 261,
+    "overThreeLevels": 0,
+    "firstDifferingFrame": 3,
+    "checkpoints": {
+      "1": 0,
+      "30": 0,
+      "60": 5,
+      "90": 3,
+      "120": 1
+    }
+  },
+  "asWritten": {
+    "framesDiffering": 119,
+    "pixelsDiffering": 678,
+    "overThreeLevels": 0,
+    "firstDifferingFrame": 1,
+    "checkpoints": {
+      "1": 1,
+      "30": 1,
+      "60": 9,
+      "90": 3,
+      "120": 2
+    }
+  },
+  "lowBitsOfY": {
+    "description": "The same sum, with the composite writing the 24 high fractional bits of -y instead of sampling. Pixels differing over 120 frames.",
+    "regrouped": 7768197,
+    "asWritten": 16173047,
+    "sumAloneAsWritten": 0
+  }
+}

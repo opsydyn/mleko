@@ -1,5 +1,7 @@
 import { analyseTrack } from "./track-analysis";
 import { mountDj } from "./dj-session";
+import { sharedInput } from "./line-share";
+import { mountRack } from "./rack-session";
 import { Command, Renderer, Subscription, UiSchema } from "effect/ui";
 import { BrowserHost, Html, HtmlSubscription } from "effect/ui/html";
 import { Style } from "@pleat/core";
@@ -66,6 +68,7 @@ import {
   Feet,
   Grille,
   Handle,
+  holdOver,
   holdPeak,
   JogWheel,
   Jack,
@@ -75,12 +78,16 @@ import {
   Lcd,
   Legend,
   Meter,
+  MeterScale,
   meterFall,
+  notOver,
+  levelFigures,
   Panel,
   Pilot,
   PushButton,
   Sleeve,
   Slot,
+  ProgramMemory,
   surface,
   Ticker,
   Toggle,
@@ -89,6 +96,7 @@ import {
   Waveform,
   type Colourway,
   type Finish,
+  type Over,
   type Peak,
 } from "@opsydyn/effect-knobs";
 import "./player.css";
@@ -97,6 +105,7 @@ import { brandName, skins, type Skin } from "./brand/brand";
 import { casedFor, dressedFor } from "./brand/dress";
 import { houseFile, takesHousePreset, type PresetOrigin } from "./brand/house-preset";
 import { PresetLoadSchema, presetLoads, presetStatus } from "./preset-load";
+import { programFile, programIndex, programNames } from "./programs";
 import {
   deckGrid,
   ShownTagsSchema,
@@ -189,6 +198,8 @@ const withoutEdge = (opening: AudioBuffer) => {
     getChannelData: (channel: number) => opening.getChannelData(channel).subarray(0, length),
   };
 };
+// Printed beside the level fader: decibels below full, with none at all at the bottom.
+const levelDecibels = levelFigures([0, 6, 12]);
 const lineStates = ["Empty", "Asking", "Live"] as const;
 type LineState = (typeof lineStates)[number];
 // The jack's reading, as short as a panel would print it.
@@ -373,6 +384,9 @@ const Controls = Html.component({
     right: Schema.Number,
     leftPeak: Schema.Number,
     rightPeak: Schema.Number,
+    // Whether each side's over lamp is lit: it has just played a sample at full scale.
+    leftOver: Schema.Boolean,
+    rightOver: Schema.Boolean,
     // The line-in jack: whether an input is connected, which, and how loud it is.
     line: Schema.Literals(lineStates),
     lineDevice: Schema.String,
@@ -572,49 +586,60 @@ const Controls = Html.component({
                       text: trackTitle(h.props.track, h.props.tags) || "No track loaded",
                     }),
                   ),
+                // Under the title, who it is by. The preset and the time are on the displays
+                // made for them, and are not said again here.
                 h.div
                   .class("player-sub")
-                  .children(
-                    h.props.tags.artist !== undefined &&
-                      h.span.class("player-preset").children(h.props.tags.artist),
-                    h.span.class("player-preset").children(h.props.preset),
-                    h.props.track && h.span(h.props.span),
-                  ),
-                h.div.class("player-sources").children(
-                  h.span.class("player-disc").children(
-                    Slot(h, {
-                      key: "disc",
-                      props: {
-                        label: "MP3 audio",
-                        legend: "LOAD TRACK",
-                        media: "Disc",
-                        accept: [".mp3", ".wav", ".flac", "audio/mpeg", "audio/wav", "audio/flac"],
-                        status: trackStatus(h.props.load, h.props.track),
-                        accent: "currentColor",
-                      },
-                      onEmit: ({ files }) => Action.Audio({ files }),
-                    }),
-                  ),
-                  h.span.class("player-cart").children(
-                    Slot(h, {
-                      key: "cartridge",
-                      props: {
-                        label: "MilkDrop preset (choose or drop)",
-                        legend: "LOAD PRESET",
-                        media: "Cartridge",
-                        accept: [".milk"],
-                        status: presetStatus(h.props.preset, h.props.presetLoad, presetTitle),
-                        accent: "currentColor",
-                      },
-                      onEmit: ({ files }) => Action.Preset({ files }),
-                    }),
-                  ),
-                  h.a
-                    .class("player-link")
-                    .attr("href", presetUrl)
-                    .attr("download", "first-light.milk")
-                    .children("Example .milk"),
+                  .children(h.props.tags.artist !== undefined && h.span(h.props.tags.artist)),
+                // Ten presets to hand, on the top line with what is playing.
+                h.div.class("player-programs").children(
+                  ProgramMemory(h, {
+                    key: "programs",
+                    props: {
+                      label: "Programs",
+                      names: programNames,
+                      selected: programIndex(h.props.preset),
+                      elsewhere: h.props.preset,
+                      columns: 10,
+                    },
+                    onEmit: ({ index }) => Action.Preset({ files: programFile(index) }),
+                  }),
                 ),
+              ),
+              h.div.class("player-sources").children(
+                h.span.class("player-disc").children(
+                  Slot(h, {
+                    key: "disc",
+                    props: {
+                      label: "MP3 audio",
+                      legend: "LOAD TRACK",
+                      media: "Disc",
+                      accept: [".mp3", ".wav", ".flac", "audio/mpeg", "audio/wav", "audio/flac"],
+                      status: trackStatus(h.props.load, h.props.track),
+                      accent: "currentColor",
+                    },
+                    onEmit: ({ files }) => Action.Audio({ files }),
+                  }),
+                ),
+                h.span.class("player-cart").children(
+                  Slot(h, {
+                    key: "cartridge",
+                    props: {
+                      label: "MilkDrop preset (choose or drop)",
+                      legend: "LOAD PRESET",
+                      media: "Cartridge",
+                      accept: [".milk"],
+                      status: presetStatus(h.props.preset, h.props.presetLoad, presetTitle),
+                      accent: "currentColor",
+                    },
+                    onEmit: ({ files }) => Action.Preset({ files }),
+                  }),
+                ),
+                h.a
+                  .class("player-link")
+                  .attr("href", presetUrl)
+                  .attr("download", "first-light.milk")
+                  .children("Example .milk"),
               ),
               h.div
                 .class("player-keys")
@@ -742,6 +767,7 @@ const Controls = Html.component({
                           taper: "Linear",
                           orientation: "Vertical",
                           length: 84,
+                          figures: levelDecibels,
                         },
                         onEmit: ({ value }) => Action.Level({ value }),
                       }),
@@ -752,15 +778,19 @@ const Controls = Html.component({
                           label: "Left output",
                           level: h.props.left,
                           peak: h.props.leftPeak,
+                          over: h.props.leftOver,
                           segments: 14,
                           orientation: "Vertical",
                         }),
                       ),
+                      // The meters' scale, printed once between the two sides.
+                      MeterScale(h, { orientation: "Vertical", marks: [-40, -24, -12, -6, 0] }),
                       h.div.children(
                         Meter(h, {
                           label: "Right output",
                           level: h.props.right,
                           peak: h.props.rightPeak,
+                          over: h.props.rightOver,
                           segments: 14,
                           orientation: "Vertical",
                         }),
@@ -986,6 +1016,12 @@ export const showFirstLight = (
             catch: (err) => ({ _tag: "Replay", message: String(err) }),
           })
         : undefined;
+    // Historical Player captures use a bare probe URL. Normal playback uses authored values.
+    const enhanced = query.get("profile") === "enhanced";
+    const profile =
+      !enhanced && query.has("probe") && query.get("profile") !== "authentic"
+        ? "projectm-4.1.3"
+        : "authentic";
     const perturb = query.get("control") ?? "none";
     const allowed: readonly string[] = ["none", "swap", "freeze", "clear", "tint"];
     let context: AudioContext | undefined;
@@ -1001,6 +1037,17 @@ export const showFirstLight = (
       try: () => (context ??= new AudioContext({ sampleRate: 48000 })),
       catch: (cause) => new TrackFailure({ message: String(cause) }),
     });
+    // One line input, held by the Player's jack and the Rack's Line in: opened once by
+    // whichever asks first, and let go of when neither holds it.
+    const holdLine = yield* sharedInput(
+      Effect.suspend(() => {
+        const audio = (context ??= new AudioContext({ sampleRate: 48000 }));
+        return Effect.andThen(
+          Effect.promise(() => audio.resume()),
+          openLineIn(audio),
+        );
+      }),
+    );
     const createMixer = Effect.fn("DJ.openMixer")(function* () {
       const audio = yield* audioContext;
       mixer = yield* Scope.provide(openDjMixer(audio), lifetime);
@@ -1059,6 +1106,7 @@ export const showFirstLight = (
       left: { level: 0, age: 0 },
       right: { level: 0, age: 0 },
     };
+    const overs: { left: Over; right: Over } = { left: notOver, right: notOver };
     const meterPcm = new Float32Array(1600);
     let lastOutputPosition: number | undefined;
     let shape: ReturnType<typeof envelope> = { low: [], high: [] };
@@ -1087,10 +1135,20 @@ export const showFirstLight = (
             return zoomTrim;
           },
         },
+        profile,
       ),
     });
     const initial = properties(builtIn);
-    const session = yield* openGraphSession(canvas, initial.input);
+    const session = yield* openGraphSession(
+      canvas,
+      initial.input,
+      enhanced
+        ? {
+            format: "rgba16float",
+            intermediates: ["target:warp", "target:flipped-rows"],
+          }
+        : undefined,
+    );
     // Only an explicit stopped cue reads the file. A moving platter always uses the output tap.
     function drawCue() {
       previewingCue = !activeTrack()?.playing();
@@ -1161,6 +1219,8 @@ export const showFirstLight = (
         right: heard.right,
         leftPeak: peaks.left.level,
         rightPeak: peaks.right.level,
+        leftOver: overs.left.lit,
+        rightOver: overs.right.lit,
         line: lineState,
         lineDevice: lineIn?.device ?? "",
         lineLevel: lineIn?.level() ?? 0,
@@ -1180,7 +1240,7 @@ export const showFirstLight = (
       const track = activeTrack();
       const delta = Math.min(100, frameDelta);
       const shown = () =>
-        `${heard.left.toFixed(3)} ${heard.right.toFixed(3)} ${peaks.left.level.toFixed(3)} ${peaks.right.level.toFixed(3)} ${heard.bass.toFixed(2)} ${heard.beat}`;
+        `${heard.left.toFixed(3)} ${heard.right.toFixed(3)} ${peaks.left.level.toFixed(3)} ${peaks.right.level.toFixed(3)} ${overs.left.lit} ${overs.right.lit} ${heard.bass.toFixed(2)} ${heard.beat}`;
       const before = shown();
       const position = track?.position() ?? -1;
       const read = lineIn?.read ?? (track ? deckPcm : undefined);
@@ -1196,6 +1256,8 @@ export const showFirstLight = (
         }
         heard.left = meterFall(heard.left, left, delta);
         heard.right = meterFall(heard.right, right, delta);
+        overs.left = holdOver(overs.left, left, delta);
+        overs.right = holdOver(overs.right, right, delta);
         // The low end is doubled: a bass note at full level is about half of full scale
         // once the two sides are averaged and the top rolled off.
         heard.bass = meterFall(heard.bass, Math.min(1, lowBand(meterPcm, 48000) * 2), delta);
@@ -1207,6 +1269,8 @@ export const showFirstLight = (
         heard.beat = false;
         heard.left = meterFall(heard.left, 0, delta);
         heard.right = meterFall(heard.right, 0, delta);
+        overs.left = holdOver(overs.left, 0, delta);
+        overs.right = holdOver(overs.right, 0, delta);
       }
       peaks.left = holdPeak(peaks.left, heard.left, delta);
       peaks.right = holdPeak(peaks.right, heard.right, delta);
@@ -1278,6 +1342,41 @@ export const showFirstLight = (
         const found = yield* analyseTrack(decoded);
         yield* reached("analysed");
         settle(side, track, found);
+      });
+    // A browser can hold sound back, by its autoplay rules or for want of an output it can
+    // open, and then never settles the resume. Its promise cannot be called off, so this
+    // settles on whichever comes first, the resume or two seconds, and says which.
+    const resumeWithin = (audio: AudioContext) =>
+      Effect.callback<void, TrackFailure>((callback) => {
+        // Whichever comes second is ignored.
+        let settled = false;
+        const resume = (outcome: Effect.Effect<void, TrackFailure>) => {
+          if (settled) return;
+          settled = true;
+          callback(outcome);
+        };
+        const held = setTimeout(
+          () =>
+            resume(
+              Effect.fail(
+                new TrackFailure({
+                  message: `the browser is holding the sound back (audio ${audio.state}); check it may play sound here`,
+                }),
+              ),
+            ),
+          2000,
+        );
+        audio.resume().then(
+          () => {
+            clearTimeout(held);
+            resume(Effect.void);
+          },
+          (error: unknown) => {
+            clearTimeout(held);
+            resume(Effect.fail(audioFailure(error)));
+          },
+        );
+        return Effect.sync(() => clearTimeout(held));
       });
     const loadSteps = (
       file: File,
@@ -1490,7 +1589,13 @@ export const showFirstLight = (
           }
           return;
         }
-        const imported = importMilk(text, source, () => zoomTrim);
+        const imported = importMilk(
+          text,
+          source,
+          () => zoomTrim,
+          profile,
+          enhanced ? "bounded" : "native",
+        );
         const next = imported.kind === "graph" ? imported.scene : properties(imported.preset);
         if ("stages" in next) await session.prepare(next.stages);
         if (!current()) return;
@@ -1539,7 +1644,7 @@ export const showFirstLight = (
         if (track && context) {
           const audio = context;
           yield* reached("play asked");
-          yield* Effect.tryPromise({ try: () => audio.resume(), catch: audioFailure });
+          yield* resumeWithin(audio);
           if (track !== activeTrack()) return;
           if (dj?.enabled) track.playImmediate();
           else track.play();
@@ -1551,8 +1656,13 @@ export const showFirstLight = (
           });
           status.textContent = "Playing " + trackName;
         }
+        // With no track the pictures still move, on a signal of their own that is not heard,
+        // so say why nothing is.
+        if (!track && !lineIn && !dj?.enabled)
+          status.textContent = "No track loaded · Load an MP3 to hear it, or press Demo";
         if (!lineIn) dj?.playerVisual?.resume();
-        if (!dj?.enabled || lineIn) session.resume();
+        // In the Rack, the Rack's own pictures are the ones that play.
+        if ((!dj?.enabled || lineIn) && dj?.mode !== "Rack") session.resume();
         controls.setProps(readings());
       }).pipe(
         Effect.catch((error) =>
@@ -1617,6 +1727,7 @@ export const showFirstLight = (
         heard.beat = false;
         peaks.left = { level: 0, age: 0 };
         peaks.right = { level: 0, age: 0 };
+        overs.left = overs.right = notOver;
       }
       lineIn = undefined;
       if (dj?.enabled) canvas.closest("main")!.dataset.program = "mixed";
@@ -1642,14 +1753,11 @@ export const showFirstLight = (
       lineState = "Asking";
       status.textContent = "Asking to listen";
       controls.setProps(readings());
-      context ??= new AudioContext({ sampleRate: 48000 });
-      const audio = context;
-      // The input lives in this fiber's scope: open while the fiber runs, let go of
+      // The jack holds the input in this fiber.s scope: held while the fiber runs, let go of
       // when it ends, whether the cable is pulled, the plug is, or the page closes.
       listening = Effect.runFork(
         Effect.gen(function* () {
-          yield* Effect.promise(() => audio.resume());
-          const input = yield* openLineIn(audio);
+          const input = yield* holdLine;
           yield* current(() => {
             lineIn = input;
             if (dj?.enabled && dj.mode === "Player")
@@ -1749,7 +1857,35 @@ export const showFirstLight = (
       Effect.provide(browserChoices),
     );
     const controls = yield* mountControls;
+    // The Player's picture rests while the Rack shows its own; it wakes as it was left.
+    let restingPicture = false;
+    const rack = yield* mountRack({
+      host: document.querySelector<HTMLElement>("#rack-view")!,
+      read: (pcm) => {
+        const read = source();
+        if (read) return read(pcm);
+        pcm.fill(0);
+        return 0;
+      },
+      readings,
+      transport: (action) => controls.send(Action[action]()),
+      seek: (position) => controls.send(Action.Seek({ position })),
+      loadTrack: (file) => controls.send(Action.Audio({ files: [file] })),
+      presetA: () => (textA ? { name: presetName, text: textA } : undefined),
+      line: holdLine.pipe(Effect.mapError(lineInRefusal)),
+      // Deck A's beat as its waveform is gridded, counted and barred as DJ mode has it.
+      beats: () => ({
+        spans: activeTrack() ? gridA : [],
+        count: dj?.beatCount("A") ?? 1,
+        downbeat: dj?.downbeat("A") ?? null,
+      }),
+      status: (text) => {
+        status.textContent = text;
+      },
+      statusLine: status,
+    });
     dj = yield* mountDj({
+      rack,
       track: (side) => (side === "A" ? activeTrack() : ScopedRef.getUnsafe(tracksB)),
       media(side) {
         const data =
@@ -1797,11 +1933,18 @@ export const showFirstLight = (
         status.textContent = text;
       },
       active(view) {
-        if (dj?.enabled) {
+        if (view === "Rack") {
+          restingPicture ||= session.stats().running;
+          session.pause();
+        } else if (dj?.enabled) {
+          restingPicture = false;
           if (lineIn && view === "Player") {
             canvas.closest("main")!.dataset.program = "line";
             session.resume();
           } else session.pause();
+        } else if (restingPicture) {
+          restingPicture = false;
+          session.resume();
         }
         describe();
       },
@@ -1833,10 +1976,14 @@ export const showFirstLight = (
     }
     onDropReady(dropPresets);
     if (query.has("probe")) {
-      Object.assign(window, { widmoGraph: { step: session.step, stats: session.stats } });
+      Object.assign(window, {
+        widmoGraph: { step: session.step, stats: session.stats },
+        widmoRackSession: { stats: rack.stats },
+      });
       yield* Effect.addFinalizer(() =>
         Effect.sync(() => {
           Reflect.deleteProperty(window, "widmoGraph");
+          Reflect.deleteProperty(window, "widmoRackSession");
         }),
       );
     }

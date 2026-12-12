@@ -1,0 +1,32 @@
+{
+  "fixture": "verification/fixtures/nan-wave-alpha.milk",
+  "reference": "projectM 4.1.3, Apple M4 Pro, 640x400",
+  "frames": 120,
+  "description": "yin - 300 - Daydreamer's wave 3 alone, a thick additive spectrum line whose per-point alpha takes the square root of a negative number where a sample is below q3, with its audio-scaled displacement fixed at one, no decay, no border and no per-pixel zoom. Counts are pixels whose RGB bytes differ from projectM's.",
+  "asNow": {
+    "framesDiffering": 0,
+    "pixelsDiffering": 0,
+    "overThreeLevels": 0,
+    "firstDifferingFrame": null,
+    "checkpoints": {
+      "1": 0,
+      "30": 0,
+      "60": 0,
+      "90": 0,
+      "120": 0
+    }
+  },
+  "asBefore": {
+    "framesDiffering": 119,
+    "pixelsDiffering": 59508,
+    "overThreeLevels": 54733,
+    "firstDifferingFrame": 1,
+    "checkpoints": {
+      "1": 60,
+      "30": 273,
+      "60": 650,
+      "90": 759,
+      "120": 42
+    }
+  }
+}

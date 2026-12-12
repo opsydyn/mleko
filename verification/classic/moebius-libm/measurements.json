@@ -1,0 +1,47 @@
+{
+  "reference": "projectM 4.1.3, Apple M4 Pro, 640x400",
+  "preset": "stahlregen + flexi - what's on a moebius beasts mind; matches projectM at all five checkpoints, worst 0.283 at frame 120",
+  "composite": {
+    "pixelsDiffering": { "41": 1708, "42": 2647, "50": 13707, "96": 164439, "120": 79571 },
+    "pixelsOver3Levels": { "41": 1, "42": 0, "50": 906, "96": 76548, "120": 6879 },
+    "meanRgbError": { "41": 0.004, "42": 0.005, "50": 0.044, "96": 2.392, "120": 0.283 }
+  },
+  "storedImage": {
+    "method": "A copy whose composite shows the stored image, ret = tex2D(sampler_main, uv - 0.5*texsize.zw).xyz.",
+    "firstDifferingFrame": 2,
+    "mostPixelsDiffering": 526,
+    "pixelsOver3LevelsInFrames1To120": 1
+  },
+  "ballPositions": {
+    "method": "A copy whose composite writes q1 to q8 in eight columns, 24 fractional bits at scales 1 and 256 through floor(frac(v*float3(q21,q22,q23))*256)/255, with q21, q22, q23 = 1, 256, 65536.",
+    "identicalThrough": 41,
+    "firstDiffering": 42,
+    "valuesDifferingInFrames1To120": 632,
+    "valuesCompared": 960,
+    "q1AtFrame42": { "projectM": "0.57420737", "widmo": "0.57422239" }
+  },
+  "replay": {
+    "method": "replay.ts runs the preset's init and frame equations through Widmo's evaluator with the reference harness's clock and audio, and prints q1 to q8 as float32 bits after each frame.",
+    "withMacosLibm": { "matchesProjectMReadout": "960 of 960" },
+    "inChrome": { "matchesWidmoReadout": "960 of 960" }
+  },
+  "mathCallsThroughFrame42": {
+    "distinctCalls": { "cos": 802, "atan2": 459, "sin": 202, "asin": 1 },
+    "chromeDiffersFromMacosLibm": { "cos": 41, "atan2": 46, "sin": 2 },
+    "macosLibmNotCorrectlyRounded": { "cos": 41, "atan2": 46, "sin": 2 },
+    "chromeNotCorrectlyRounded": 0,
+    "correctRounding": "80-digit Decimal evaluation, rounded to the nearest double"
+  },
+  "corpusFrameEquations": {
+    "method": "Init and frame equations of every original replayed for 120 frames with macOS libm and in Chrome, every register compared at float32 precision after each frame. Wave, shape and per-pixel equations not included.",
+    "originals": 552,
+    "notReplayed": 10,
+    "differing": {
+      "stahlregen + flexi - what's on a moebius beasts mind": 8,
+      "flexi - bouncing icecubes [good morning edit]": 88,
+      "flexi - smouldering": 88
+    },
+    "functionsDifferingInThose": { "cos": 170, "atan2": 75, "sin": 37, "asin": 4, "exp": 1 }
+  },
+  "macosLibmInstructions": { "sin": 82, "cos": 92, "atan2": 189, "asin": 76 }
+}

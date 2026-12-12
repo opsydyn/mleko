@@ -1,0 +1,16 @@
+{
+  "fixture": "verification/fixtures/textured-shape-rows.milk",
+  "reference": "projectM 4.1.3, Apple M4 Pro, 640x400",
+  "frames": 120,
+  "before": {
+    "framesDiffering": 111,
+    "pixelsDiffering": 19480594,
+    "overThreeLevels": 15750198,
+    "firstDifferingFrame": 9
+  },
+  "after": {
+    "framesDiffering": 0,
+    "pixelsDiffering": 0,
+    "overThreeLevels": 0
+  }
+}

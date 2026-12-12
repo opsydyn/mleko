@@ -16,7 +16,7 @@ def indexed(path):
     rows = {row["name"]: row for row in report["rows"]}
     if len(rows) != len(report["rows"]):
         raise ValueError(f"Duplicate preset names in {path}")
-    return report.get("presetRevision"), rows
+    return report.get("presetRevision"), report.get("projectM", "4.1.3"), rows
 
 
 def passing(row):
@@ -35,10 +35,12 @@ def passing(row):
 
 
 baseline, directory = map(Path, sys.argv[1:])
-revision, old = indexed(baseline)
-_, scan = indexed(directory / "scan.json")
-_, cohort = indexed(directory / "cohort.json")
-batch_revision, replay = indexed(directory / "ledger.json")
+revision, previous_version, old = indexed(baseline)
+_, _, scan = indexed(directory / "scan.json")
+_, _, cohort = indexed(directory / "cohort.json")
+batch_revision, projectm, replay = indexed(directory / "ledger.json")
+if previous_version != projectm and replay.keys() != old.keys():
+    raise ValueError("Cannot carry forward checkpoints from a different projectM version")
 if revision != batch_revision or set(cohort) != set(replay) or old.keys() != scan.keys():
     raise ValueError("Revision or membership mismatch")
 for name, row in scan.items():
@@ -77,7 +79,7 @@ summary = {"outcomes": Counter(r["status"] for r in current.values()),
            "passingCheckpointsGained": gained, "passingCheckpointsLost": lost,
            "firstFailingCheckpoint": first_failure, "singleFailingCheckpoint": one_failure,
            "remainingImportDiagnostics": Counter(r["error"] for r in current.values() if "error" in r)}
-for filename, data in [("candidate-corpus.json", {"presetRevision": revision, "rows": list(current.values())}),
+for filename, data in [("candidate-corpus.json", {"projectM": projectm, "presetRevision": revision, "rows": list(current.values())}),
                        ("checkpoint-summary.json", summary), ("cohort-outcomes.json", cohort_rows)]:
     (directory / filename).write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
 print(json.dumps({k: summary[k] for k in ("outcomes", "cohortOutcomes", "passingCheckpointsGained",

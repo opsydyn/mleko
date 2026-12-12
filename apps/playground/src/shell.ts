@@ -102,6 +102,13 @@ export const Shell = Html.component({
           .on("drop", () => undefined)
           .children(),
       !h.props.triangle && h.div.id("dj-player-output").children(),
+      // The Rack view takes files at its own modules; a drop beside them goes nowhere.
+      !h.props.triangle &&
+        h.div
+          .id("rack-view")
+          .dropTarget({ accepts: ["Files"] })
+          .on("drop", () => undefined)
+          .children(),
       h.footer(
         !h.props.triangle && h.strong.id("deck-a-controls-label").children("Deck A transport"),
         // The Player takes files itself: a track or preset at its slots, and a preset

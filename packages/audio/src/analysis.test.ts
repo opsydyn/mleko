@@ -37,3 +37,19 @@ it("retains native band precision when the treble band is weak", () => {
     if (frame === 78) expect(bands[2]).toBe(238.8363037109375);
   }
 });
+
+it("sums the three bands into the volume in float32, as projectM does", () => {
+  const f = Math.fround,
+    pcm = new Float32Array(1600),
+    a = createAnalysis();
+  let unlike = 0;
+  for (let frame = 0; frame < 60; frame++) {
+    fillFixture(frame, pcm);
+    const { immediate, volume } = a.update(pcm, frame);
+    const [bass, mid, treb] = immediate;
+    expect(volume, `frame ${frame}`).toBe(f(f(f(bass! + mid!) + treb!) * f(0.333)));
+    if (volume !== f((bass! + mid! + treb!) * 0.333)) unlike++;
+  }
+  // The fixture must reach frames where one rounding of the float64 sum gives another float32.
+  expect(unlike).toBeGreaterThan(0);
+});

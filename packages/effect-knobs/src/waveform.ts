@@ -10,8 +10,8 @@ import { round } from "./control.ts";
 import { present } from "./decide.ts";
 import { clamp } from "./motion.ts";
 import { presses, type Press } from "./press.ts";
-import { tokens } from "./skin.ts";
-import { recess } from "./surface.ts";
+import { forced, forcedFocus, tokens } from "./skin.ts";
+import { recess } from "./bezel.ts";
 
 // A track's waveform as a seek bar: the whole track's loudness drawn end to end, the
 // part already played lit, and a playhead that can be dragged.
@@ -211,6 +211,63 @@ const apart = 6;
 /** The width a tier needs before it is drawn: room for each of its lines to stand apart. */
 export const gridRoom = (spaced: number) => `${spaced * apart}px`;
 
+// Marks. A place the DJ has kept in the track, a hot cue say, stands on the bar as it does
+// on a deck's display: a hairline through the waveform in the colour of the pad that
+// holds it, under a tab at the bar's top edge that finds it at a glance.
+const MarkSchema = Schema.Struct({
+  /** Where in the track, from 0 at its start to 1 at its end. */
+  at: Schema.Number,
+  /** Any CSS colour: the colour of the key or pad the place is kept on. */
+  color: Schema.String,
+});
+type Mark = typeof MarkSchema.Type;
+/**
+ * The marks there is a place for, each held within the track. A mark at no place, which
+ * a track of no length gives, is not drawn.
+ */
+export const placedMarks = (marks: ReadonlyArray<Mark>): ReadonlyArray<Mark> =>
+  marks
+    .filter(({ at }) => Number.isFinite(at))
+    .map(({ at, color }) => ({ at: round(clamp(at)), color }));
+
+// Places kept seconds apart stand closer on a narrow bar than their tabs are wide, and
+// the tab of one would hide the next. So a mark whose neighbour before it is closer than
+// a tab hangs its tab a step lower than that neighbour's, and a run of such marks comes
+// down as a flight of steps, three steps deep and then from the top again.
+//
+// How close two marks stand depends on the bar's width, which only the page knows. Each
+// mark is told how far back its neighbours are, and the page counts those that crowd it.
+/** A mark looks this many neighbours back, so a flight this long and one more is told apart. */
+export const markReach = 6;
+// As far as no bar is wide: a neighbour that is not there never crowds.
+const nowhere = 2;
+/**
+ * For each mark, in the order they stand along the track, how far back each neighbour
+ * before it is that could crowd it: for the nearest, the gap to it; for each one further,
+ * the widest gap on the way there, as a share of the track. A mark is in a flight with its
+ * k-th neighbour back only when every gap between them is closer than a tab, which is
+ * when that widest gap is.
+ */
+export const markNeighbours = (
+  places: ReadonlyArray<number>,
+): ReadonlyArray<ReadonlyArray<number>> =>
+  places.map((_, index) => {
+    // The gap behind each neighbour back, nearest first.
+    const gaps = Array.from({ length: markReach }, (_, step) =>
+      Bool.match(index - step - 1 >= 0, {
+        onTrue: () => round(places[index - step]! - places[index - step - 1]!),
+        onFalse: () => nowhere,
+      }),
+    );
+    return gaps.map((_, step) => Math.max(...gaps.slice(0, step + 1)));
+  });
+/** The marks in the order they stand along the track, those at one place as they were given. */
+export const marksInOrder = (marks: ReadonlyArray<Mark>): ReadonlyArray<Mark> =>
+  placedMarks(marks)
+    .map((mark, index) => ({ mark, index }))
+    .toSorted((a, b) => a.mark.at - b.mark.at || a.index - b.index)
+    .map(({ mark }) => mark);
+
 // Where along the bar a pointer is. It may run past either end during a drag.
 const fraction = (event: PointerEvent, node: HTMLElement) => {
   const box = node.getBoundingClientRect();
@@ -263,9 +320,25 @@ const keyed = (key: string) =>
   );
 
 const progress = Var.number("waveform-progress");
+const filling = When.data("fill");
 const room = Var.string("waveform-grid-room", { fallback: "0px" });
-const forced = When.media("(forced-colors: active)");
 const phraseInk = `color-mix(in srgb, ${tokens.accent} 40%, #ffffff)`;
+const markAt = Var.number("waveform-mark-at");
+const markInk = Var.string("waveform-mark-ink", { fallback: "#ffffff" });
+// The tab is this wide, and the mark stays this far inside the bar, so a place kept at
+// the very start or end of a track still shows its whole tab.
+const markTab = 7;
+// How far back each neighbour is, and the step a tab comes down for each that crowds it.
+const markBack = Array.from({ length: markReach }, (_, index) =>
+  Var.number(`waveform-mark-back-${index + 1}`),
+);
+const markStep = 4;
+const markFlight = 3;
+// A step for each neighbour back that is in this mark's flight: one whose widest gap on
+// the way is narrower than a tab. Past the flight's depth the tabs start from the top.
+const markDrop = `mod(calc(${markBack
+  .map((back) => `clamp(0px, calc((${markTab}px - ${back} * 100cqi) * 9999), ${markStep}px)`)
+  .join(" + ")}), ${markStep * markFlight}px)`;
 const layer = Style.make({
   position: "absolute",
   inset: "0",
@@ -292,9 +365,18 @@ const styles = {
       }),
     ),
     Style.when(When.focusVisible, { outline: `2px solid ${tokens.accent}`, outlineOffset: "3px" }),
+    // Filling, the bar is as tall as its container lets it be, and never shorter than a key.
+    Style.when(filling, { height: "100%", minHeight: "24px" }),
+    // In forced colours the bar is the page's own ground, ruled off by a line in its text.
+    Style.when(forced, { background: "Canvas", border: "1px solid CanvasText", boxShadow: "none" }),
+    Style.when(forcedFocus, { outline: "2px solid Highlight" }),
   ),
-  // What is still to come, dim.
-  ahead: layer.pipe(Style.merge(Style.make({ fill: tokens.accent, opacity: "0.32" }))),
+  // What is still to come, dim. SVG paint keeps its colours in forced colours, so the
+  // shape names its own: what is to come in the text colour, at full strength to be read.
+  ahead: layer.pipe(
+    Style.merge(Style.make({ fill: tokens.accent, opacity: "0.32" })),
+    Style.when(forced, { fill: "CanvasText", opacity: "1" }),
+  ),
   // What has been played, lit, and cut off at the playhead.
   played: layer.pipe(
     Style.merge(
@@ -304,6 +386,8 @@ const styles = {
         filter: `drop-shadow(0 0 3px color-mix(in srgb, ${tokens.accent} 60%, transparent))`,
       }),
     ),
+    // What has played is what is in hand: the system's highlight, with no glow.
+    Style.when(forced, { fill: "Highlight", filter: "none" }),
   ),
   // One tier of the grid. It is as tall as the bar where the bar is wider than the room
   // the tier needs, and has no height at all where it is narrower.
@@ -320,6 +404,30 @@ const styles = {
     stroke: "#ffffff",
   }).pipe(Style.when(forced, { stroke: "CanvasText", strokeOpacity: "1" })),
   flag: Style.make({ strokeWidth: "3px", strokeOpacity: "1" }),
+  // A kept place: a hairline the height of the bar, dimmer than its tab so the waveform
+  // reads through it. It lies under the playhead, which passes over it.
+  mark: Style.make({
+    position: "absolute",
+    top: "0",
+    bottom: "0",
+    left: `clamp(${markTab / 2}px, calc(${markAt} * 100%), calc(100% - ${markTab / 2}px))`,
+    width: "1px",
+    marginLeft: "-0.5px",
+    background: `color-mix(in srgb, ${markInk} 62%, transparent)`,
+    pointerEvents: "none",
+    // System colours alone, so the browser keeps them: the text colour, as the grid is.
+  }).pipe(Style.when(forced, { background: "CanvasText" })),
+  // Its tab, hung from the bar's top edge and cut to a point at the line.
+  tab: Style.make({
+    position: "absolute",
+    top: markDrop,
+    left: `${0.5 - markTab / 2}px`,
+    width: `${markTab}px`,
+    height: "6px",
+    background: markInk,
+    clipPath: "polygon(0 0, 100% 0, 100% 45%, 50% 100%, 0 45%)",
+    filter: "drop-shadow(0 1px 1px rgb(0 0 0 / 0.7))",
+  }).pipe(Style.when(forced, { background: "CanvasText", filter: "none" })),
   playhead: Style.make({
     position: "absolute",
     top: "0",
@@ -330,7 +438,9 @@ const styles = {
     background: "#ffffff",
     boxShadow: "0 0 6px rgb(255 255 255 / 0.9)",
     pointerEvents: "none",
-  }),
+    // The browser drops its glow and grounds it in Canvas: a line in the text colour with a
+    // ground-coloured edge, seen over the played part and the part to come alike.
+  }).pipe(Style.when(forced, { background: "CanvasText", outline: "1px solid Canvas" })),
 };
 const tierStyles: Readonly<Record<Tier, Style.Style>> = {
   Beat: Style.make({ strokeOpacity: "0.42" }),
@@ -362,6 +472,16 @@ export const Waveform = Html.component({
      * Lines that would crowd are left undrawn, so it suits any width and any length.
      */
     grid: Schema.optionalKey(GridSchema),
+    /**
+     * Whether the bar takes the height its container gives it, down to 24px, rather than
+     * its own 64px. A panel with little room lets its waveform give way first.
+     */
+    fill: Schema.optionalKey(Schema.Boolean),
+    /**
+     * Places kept in the track, hot cues say, each drawn as a line under a tab in its
+     * own colour. They are for the eye: pressing one seeks there, as pressing the bar does.
+     */
+    marks: Schema.optionalKey(Schema.Array(MarkSchema)),
   }),
   message: Message,
   events: WaveformEvent,
@@ -409,10 +529,26 @@ export const Waveform = Html.component({
           ...flagged[tier](lines).map((d) => stroke(d).pipe(css(styles.flag))),
         ),
     );
+    const kept = marksInOrder(h.props.marks ?? []);
+    const neighbours = markNeighbours(kept.map(({ at: place }) => place));
+    const marks = kept.map(({ at: place, color }, index) =>
+      h.div
+        .attrs({ "data-part": "mark", "aria-hidden": "true" })
+        .pipe(
+          css(
+            styles.mark,
+            Var.bind(markAt, place),
+            Var.bind(markInk, color),
+            ...markBack.map((back, step) => Var.bind(back, neighbours[index]![step]!)),
+          ),
+        )
+        .children(h.div.pipe(css(styles.tab))),
+    );
     return h.div
       .attrs({
         role: "slider",
         "data-grid": present(tiers.length > 0),
+        "data-fill": present(h.props.fill === true),
         tabindex: "0",
         "aria-label": h.props.label,
         "aria-orientation": "horizontal",
@@ -428,6 +564,7 @@ export const Waveform = Html.component({
         drawing(styles.ahead),
         drawing(styles.played),
         ...grid,
+        ...marks,
         h.div.pipe(css(styles.playhead)),
       );
   },

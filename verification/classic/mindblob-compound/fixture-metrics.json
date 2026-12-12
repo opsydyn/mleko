@@ -1,0 +1,60 @@
+{
+  "reference": "projectM 4.1.3, Apple M4 Pro, 640 x 400",
+  "fixture": "compound-product-literal",
+  "variants": {
+    "product rounded": {
+      "1": {
+        "moved": 0,
+        "overThreeLevels": 0,
+        "meanRgbError": 0.0
+      },
+      "30": {
+        "moved": 0,
+        "overThreeLevels": 0,
+        "meanRgbError": 0.0
+      },
+      "60": {
+        "moved": 0,
+        "overThreeLevels": 0,
+        "meanRgbError": 0.0
+      },
+      "90": {
+        "moved": 0,
+        "overThreeLevels": 0,
+        "meanRgbError": 0.0
+      },
+      "120": {
+        "moved": 0,
+        "overThreeLevels": 0,
+        "meanRgbError": 0.0
+      }
+    },
+    "product fused": {
+      "1": {
+        "moved": 0,
+        "overThreeLevels": 0,
+        "meanRgbError": 0.0
+      },
+      "30": {
+        "moved": 1198,
+        "overThreeLevels": 122,
+        "meanRgbError": 0.003
+      },
+      "60": {
+        "moved": 14045,
+        "overThreeLevels": 3579,
+        "meanRgbError": 0.075
+      },
+      "90": {
+        "moved": 29196,
+        "overThreeLevels": 15376,
+        "meanRgbError": 0.549
+      },
+      "120": {
+        "moved": 76731,
+        "overThreeLevels": 58528,
+        "meanRgbError": 2.196
+      }
+    }
+  }
+}

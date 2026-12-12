@@ -1,0 +1,110 @@
+{
+  "reference": "projectM 4.1.3, Apple M4 Pro, 640x400",
+  "uvReadouts": {
+    "method": "Copies of the preset with MILKDROP_PRESET_VERSION=201 and PSVERSION 2, shapes, inner border and motion vectors off, a warp shader ret = floor(frac((v)*float3(q12,q13,q14))*256)/255 with v = uv.x or uv.y at scales 1 and 256, and a composite ret = tex2D(sampler_main, uv - 0.5*texsize.zw).xyz.",
+    "asBefore": {
+      "frame1": {
+        "uDiffering": 5531,
+        "vDiffering": 9801,
+        "meshCellsWithADifference": 78,
+        "sizeOfDifference": "about 2^-24, one float32 unit in the last place"
+      },
+      "frame2": {
+        "uDiffering": 618,
+        "vDiffering": 7545
+      }
+    },
+    "rotationOff": {
+      "frame1": {
+        "uDiffering": 6015,
+        "vDiffering": 6308
+      }
+    },
+    "stretchOne": {
+      "frames1To2": {
+        "uDiffering": 0,
+        "vDiffering": 0
+      }
+    },
+    "dividingByTheStretch": {
+      "frames1To7": {
+        "uDiffering": 0,
+        "vDiffering": 0
+      },
+      "frame8": {
+        "pixelsDiffering": 166,
+        "widmo": "0 in every channel: one triangle of the top-left mesh cell not drawn",
+        "projectM": "finite coordinates"
+      }
+    }
+  },
+  "bisection": {
+    "description": "Copies of the original, 30 frames, with the division in place and before the NaN rule",
+    "withoutMotionVectors": {
+      "firstDifferingFrame": 8,
+      "frame30PixelsDiffering": 2519
+    },
+    "motionVectorsAloneOverBlack": "no lines drawn: projectM draws them on the previous frame before warping it",
+    "storedImageWithoutMotionVectors": {
+      "firstDifferingFrame": 8,
+      "pixels": "10,6 11,6 10,7: projectM lit, Widmo black"
+    },
+    "withoutShapes": {
+      "pixelsDiffering": 0
+    },
+    "shape0Only": {
+      "firstDifferingFrame": 8
+    },
+    "shape1Only": {
+      "pixelsDiffering": 0
+    }
+  },
+  "evaluatorReadout": {
+    "method": "Frame equations compute each value into a q variable, and a composite shows each in its own band.",
+    "projectM": {
+      "max(NaN,.75)": 0.75,
+      "max(.75,NaN)": 0.75,
+      "min(NaN,.25)": 0.25,
+      "min(.25,NaN)": 0.25,
+      "sign(sqrt(-1))": -1,
+      "sign(-sqrt(-1))": -1,
+      "sign(log(-1))": -1,
+      "sign(-log(-1))": -1,
+      "sign(0)": 0,
+      "sign(-0.5)": -1,
+      "above(NaN,0)": 0,
+      "above(0,NaN)": 0
+    },
+    "widmoBefore": {
+      "max(NaN,x)": "NaN",
+      "min(NaN,x)": "NaN",
+      "sign(NaN)": "NaN"
+    },
+    "note": "projectm-eval's C source reads max as a > b ? a : b and sign(NaN) as 1; the compiled evaluator measured here returns the other operand and -1."
+  },
+  "motionVectorLines": {
+    "description": "A copy that leaves the image in place, uv_orig, without shapes or border, so each frame's lines accumulate unwarped.",
+    "frame2": {
+      "litPixels": 111537,
+      "pixelsDiffering": 2491,
+      "eachByLevels": 1,
+      "fullCoverageValuesDiffering": "rarely; differences are at partial coverage and overlaps, in either direction"
+    }
+  },
+  "beforeAfter": {
+    "Eo.S.+Phat Speak with the orb_rotation_mix_time_mod": {
+      "frame30PixelsDiffering": [
+        19440,
+        481
+      ],
+      "frame30MaxLevels": [
+        193,
+        1
+      ],
+      "framesTo120PixelsDiffering": [
+        942661,
+        129863
+      ]
+    }
+  }
+}

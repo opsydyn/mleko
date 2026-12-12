@@ -5,6 +5,7 @@ import {
   uploadSampledImage,
 } from "./sampled-image";
 import { Effect } from "effect";
+import { createFramePacing } from "./frame-pacing";
 import { failure, openSurface } from "./surface";
 import {
   auxiliaryTargets,
@@ -14,8 +15,19 @@ import {
   type FrameInput,
 } from "./graph";
 
-export const openGraphSession = (canvas: HTMLCanvasElement, input: FrameInput) =>
-  Effect.flatMap(openSurface(canvas), (surface) => openGraphEngine(canvas, input, surface));
+interface FeedbackOptions {
+  readonly format: "rgba16float";
+  readonly intermediates: readonly `target:${string}`[];
+}
+
+export const openGraphSession = (
+  canvas: HTMLCanvasElement,
+  input: FrameInput,
+  feedback?: FeedbackOptions,
+) =>
+  Effect.flatMap(openSurface(canvas), (surface) =>
+    openGraphEngine(canvas, input, surface, false, feedback),
+  );
 
 /** Each instance owns its complete feedback history, regardless of its destination. */
 export const openGraphEngine = (
@@ -23,8 +35,19 @@ export const openGraphEngine = (
   input: FrameInput,
   { device, context, format, fail, ...surface }: Effect.Success<ReturnType<typeof openSurface>>,
   offscreen = false,
+  feedback?: FeedbackOptions,
 ) =>
   Effect.gen(function* () {
+    // Pipeline and attachment formats must agree across allocation, replay and resize.
+    const historyFormat = feedback?.format ?? "rgba8unorm";
+    function attachment(stage: Stage): GPUTextureFormat {
+      if (stage.target === "screen") return format;
+      if (stage.target === "history" || stage.target === "previous") return historyFormat;
+      return (
+        stage.format ??
+        (feedback?.intermediates.includes(stage.target) ? historyFormat : "rgba8unorm")
+      );
+    }
     let output: GPUTexture | undefined;
     let outputView: GPUTextureView | undefined;
     let uniformData = new Float32Array(input.uniformFloats ?? 16),
@@ -183,16 +206,31 @@ export const openGraphEngine = (
       closed = false;
     let running = false,
       request = 0,
-      last = 0,
-      deadline = 0;
+      last = 0;
+    const pacing = createFramePacing();
     const intervals = new Float64Array(1800);
     let samples = 0;
     const scratch = new Map<string, ReturnType<typeof target>>();
     const auxGroups = new Map<Stage, Map<GPUTextureView, GPUBindGroup>>();
+    // One depth texture for each size of target a depth-tested stage draws to.
+    const depths = new Map<string, GPUTexture>();
+    function depthView(width: number, height: number) {
+      const key = width + "x" + height;
+      let texture = depths.get(key);
+      if (!texture) {
+        texture = device.createTexture({
+          size: [width, height],
+          format: "depth16unorm",
+          usage: GPUTextureUsage.RENDER_ATTACHMENT,
+        });
+        depths.set(key, texture);
+      }
+      return texture.createView();
+    }
     function target(
       width = canvas.width,
       height = canvas.height,
-      textureFormat: GPUTextureFormat = "rgba8unorm",
+      textureFormat: GPUTextureFormat = historyFormat,
     ) {
       const texture = device.createTexture({
         size: [width, height],
@@ -216,6 +254,8 @@ export const openGraphEngine = (
       for (const h of history) h.texture.destroy();
       for (const t of scratch.values()) t.texture.destroy();
       scratch.clear();
+      for (const depth of depths.values()) depth.destroy();
+      depths.clear();
       auxGroups.clear();
       history = [];
       output?.destroy();
@@ -239,7 +279,7 @@ export const openGraphEngine = (
           }
         : undefined;
       const color: GPUColorTargetState = {
-        format: stage.target === "screen" ? format : (stage.format ?? "rgba8unorm"),
+        format: attachment(stage),
         ...(blend ? { blend } : {}),
       };
       const layouts = stage.auxiliary
@@ -252,6 +292,15 @@ export const openGraphEngine = (
         vertex: { module, entryPoint: "vertex" },
         fragment: { module, entryPoint: "fragment", targets: [color] },
         primitive: { topology: stage.topology ?? "triangle-list" },
+        ...(stage.depthTest
+          ? {
+              depthStencil: {
+                format: "depth16unorm",
+                depthWriteEnabled: true,
+                depthCompare: stage.depthTest,
+              },
+            }
+          : {}),
       };
     }
     async function prepare(stages: readonly Stage[]) {
@@ -377,7 +426,7 @@ export const openGraphEngine = (
           for (const stage of ordered)
             if (stage.target.startsWith("target:") && !scratch.has(stage.target)) {
               const [sw, sh] = stage.dimensions?.(w, h) ?? [w, h];
-              scratch.set(stage.target, target(sw, sh, stage.format));
+              scratch.set(stage.target, target(sw, sh, attachment(stage)));
             }
         }
         input.fill(tick, w, h, uniformData, storageData);
@@ -386,6 +435,10 @@ export const openGraphEngine = (
         const encoder = device.createCommandEncoder(),
           next = 1 - previous;
         let historyWritten = false;
+        // Consecutive loads of one floating-point intermediate can retain the
+        // attachment in a single pass. A depth clear always starts its own pass.
+        let pass: GPURenderPassEncoder | undefined;
+        let retained: Stage["target"] | undefined;
         for (let i = 0; i < ordered.length; i++) {
           const stage = ordered[i]!,
             screen = stage.target === "screen";
@@ -400,21 +453,41 @@ export const openGraphEngine = (
             ? (outputView ?? context.getCurrentTexture().createView())
             : (scratch.get(stage.target) ?? history[stage.target === "previous" ? previous : next]!)
                 .view;
-          const pass = encoder.beginRenderPass({
-            colorAttachments: [
-              {
-                view,
-                loadOp:
-                  screen ||
-                  (scratch.has(stage.target) && !stage.loadIntermediate) ||
-                  (stage.target === "history" && !historyWritten)
-                    ? "clear"
-                    : "load",
-                storeOp: "store",
-                clearValue: [0, 0, 0, 1],
-              },
-            ],
-          });
+          if (!pass || retained !== stage.target || !stage.loadIntermediate || stage.depthTest) {
+            pass?.end();
+            retained =
+              !stage.depthTest && feedback?.intermediates.some((target) => target === stage.target)
+                ? stage.target
+                : undefined;
+            pass = encoder.beginRenderPass({
+              colorAttachments: [
+                {
+                  view,
+                  loadOp:
+                    screen ||
+                    (scratch.has(stage.target) && !stage.loadIntermediate) ||
+                    (stage.target === "history" && !historyWritten)
+                      ? "clear"
+                      : "load",
+                  storeOp: "store",
+                  clearValue: [0, 0, 0, 1],
+                },
+              ],
+              ...(stage.depthTest
+                ? {
+                    depthStencilAttachment: {
+                      view: depthView(
+                        scratch.get(stage.target)?.texture.width ?? canvas.width,
+                        scratch.get(stage.target)?.texture.height ?? canvas.height,
+                      ),
+                      depthClearValue: 0,
+                      depthLoadOp: "clear" as const,
+                      depthStoreOp: "discard" as const,
+                    },
+                  }
+                : {}),
+            });
+          }
           historyWritten ||= stage.target === "history";
           pass.setPipeline(compiled.get(stage)!);
           const source =
@@ -449,8 +522,8 @@ export const openGraphEngine = (
           const sampled = stageGroups.get(stage)!;
           for (let i = 0; i < sampled.length; i++) pass.setBindGroup(i + 1, sampled[i]!);
           pass.draw(count, stage.instances ?? 1, occurrence * (stage.vertexRange?.stride ?? 0));
-          pass.end();
         }
+        pass?.end();
         device.queue.submit([encoder.finish()]);
         previous = next;
         tick++;
@@ -461,13 +534,12 @@ export const openGraphEngine = (
     }
     function frame(now: number) {
       if (!running || closed) return;
-      if (now >= deadline - 1) {
+      if (pacing.due(now)) {
         if (last) {
           intervals[samples % intervals.length] = now - last;
           samples++;
         }
         last = now;
-        deadline = Math.max(deadline + 1000 / 60, now);
         step();
       }
       request = requestAnimationFrame(frame);
@@ -480,7 +552,7 @@ export const openGraphEngine = (
     function resume() {
       if (closed || running) return;
       running = true;
-      deadline = performance.now();
+      pacing.reset();
       request = requestAnimationFrame(frame);
     }
     function reset() {
@@ -488,6 +560,7 @@ export const openGraphEngine = (
       tick = 0;
       samples = 0;
       last = 0;
+      pacing.reset();
       input.reset();
     }
     yield* Effect.addFinalizer(() =>

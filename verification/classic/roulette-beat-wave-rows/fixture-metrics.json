@@ -1,0 +1,32 @@
+{
+  "fixture": "verification/fixtures/thin-custom-line-rows.milk",
+  "reference": "projectM 4.1.3, Apple M4 Pro, 640x400",
+  "frames": 120,
+  "description": "martin - Geiss - Psychotic Roulette's custom wave 0, a thin additive 512-sample line with smoothing 0.82, drawn alone with q22 held at 1, on a warp that clears every frame and a composite that shows the history. Counts are pixels whose RGB bytes differ from projectM's.",
+  "asNow": {
+    "framesDiffering": 0,
+    "pixelsDiffering": 0,
+    "overThreeLevels": 0,
+    "firstDifferingFrame": null,
+    "checkpoints": {
+      "1": 0,
+      "30": 0,
+      "60": 0,
+      "90": 0,
+      "120": 0
+    }
+  },
+  "asBefore": {
+    "framesDiffering": 31,
+    "pixelsDiffering": 364,
+    "overThreeLevels": 364,
+    "firstDifferingFrame": 2,
+    "checkpoints": {
+      "1": 0,
+      "30": 0,
+      "60": 8,
+      "90": 0,
+      "120": 0
+    }
+  }
+}

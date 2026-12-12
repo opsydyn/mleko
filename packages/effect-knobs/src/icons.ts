@@ -29,7 +29,9 @@ export const iconNames = [
   "record",
   "screen",
   "turntable",
+  "rack",
   "disco",
+  "lists",
 ] as const;
 export type IconName = (typeof iconNames)[number];
 
@@ -70,10 +72,14 @@ export const iconPaths: Readonly<Record<IconName, string>> = {
   // A record under its tonearm, which comes down from its pivot and in at the edge.
   turntable:
     "M2.04 12.25A8 8 0 0 1 17.99 12.59L20 10.58V5H18.5V2H22V11.42L17.41 16.01A8 8 0 0 1 2.04 13.75H9.25a.75.75 0 0 0 0-1.5H2.04Z",
+  // Three modules hanging from a rail, a cut between each.
+  rack: "M2 3H22V5.5H20V21H15.67V8.75a.75.75 0 0 0-1.5 0V21H9.83V8.75a.75.75 0 0 0-1.5 0V21H4V5.5H2Z",
   // A mirror ball on its stem, with one glint. The one icon made of separate pieces:
   // a mirror ball is its tiles, and no single cut makes a grid.
   disco:
     "M10 1.5H12V6.2H10ZM4.53 9.3L4.9 9.3L4.9 11.4L3.43 11.4A8 8 0 0 1 4.53 9.3ZM3.09 12.8L4.9 12.8L4.9 15.2L3.09 15.2A8 8 0 0 1 3.09 12.8ZM3.43 16.6L4.9 16.6L4.9 18.7L4.53 18.7A8 8 0 0 1 3.43 16.6ZM8.4 6.43L8.4 7.9L6.3 7.9L6.3 7.53A8 8 0 0 1 8.4 6.43ZM6.3 9.3L8.4 9.3L8.4 11.4L6.3 11.4ZM6.3 12.8L8.4 12.8L8.4 15.2L6.3 15.2ZM6.3 16.6L8.4 16.6L8.4 18.7L6.3 18.7ZM6.3 20.1L8.4 20.1L8.4 21.57A8 8 0 0 1 6.3 20.47ZM9.8 6.09A8 8 0 0 1 12.2 6.09L12.2 7.9L9.8 7.9ZM9.8 9.3L12.2 9.3L12.2 11.4L9.8 11.4ZM9.8 12.8L12.2 12.8L12.2 15.2L9.8 15.2ZM9.8 16.6L12.2 16.6L12.2 18.7L9.8 18.7ZM9.8 20.1L12.2 20.1L12.2 21.91A8 8 0 0 1 9.8 21.91ZM15.7 7.53L15.7 7.9L13.6 7.9L13.6 6.43A8 8 0 0 1 15.7 7.53ZM13.6 9.3L15.7 9.3L15.7 11.4L13.6 11.4ZM13.6 12.8L15.7 12.8L15.7 15.2L13.6 15.2ZM13.6 16.6L15.7 16.6L15.7 18.7L13.6 18.7ZM13.6 20.1L15.7 20.1L15.7 20.47A8 8 0 0 1 13.6 21.57ZM17.1 9.3L17.47 9.3A8 8 0 0 1 18.57 11.4L17.1 11.4ZM17.1 12.8L18.91 12.8A8 8 0 0 1 18.91 15.2L17.1 15.2ZM17.1 16.6L18.57 16.6A8 8 0 0 1 17.47 18.7L17.1 18.7ZM19.5 1.8 20.35 4.15 22.7 5 20.35 5.85 19.5 8.2 18.65 5.85 16.3 5 18.65 4.15Z",
+  // A sheet of rows: the lists a drawer holds, two cuts from its right edge between them.
+  lists: "M3 4H21V8.25H9a.75.75 0 0 0 0 1.5H21V14.25H9a.75.75 0 0 0 0 1.5H21V20H3Z",
 };
 
 /**

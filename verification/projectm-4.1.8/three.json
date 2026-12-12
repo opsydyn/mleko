@@ -1,0 +1,492 @@
+{
+  "presetRevision": "e03b83e3338d8f1ed6cbcf908c719f249ef24288",
+  "projectM": "4.1.8",
+  "rows": [
+    {
+      "name": "Milkdrop-Original/3dRaGoNs & Unchained - Dragon Science.milk",
+      "sha256": "8dc4b1e809388233d82cd3d6afb62fe0aeb2d029b05be6d8addae0d50a094162",
+      "import": "graph",
+      "status": "diverged",
+      "before": {
+        "1": {
+          "mae": 1.7197174479166666,
+          "changed": 0.01382421875,
+          "active": [
+            1198,
+            2272
+          ],
+          "precision": 0.01669449081803005,
+          "recall": 0.01056338028169014
+        },
+        "30": {
+          "mae": 24.335037760416668,
+          "changed": 0.63382421875,
+          "active": [
+            126185,
+            121608
+          ],
+          "precision": 0.9134524705789119,
+          "recall": 0.9148164594434577
+        },
+        "60": {
+          "mae": 43.79184895833333,
+          "changed": 0.78049609375,
+          "active": [
+            147976,
+            192339
+          ],
+          "precision": 0.9989795642536627,
+          "recall": 0.8213050915310988
+        },
+        "90": {
+          "mae": 71.04527473958333,
+          "changed": 0.9516328125,
+          "active": [
+            137845,
+            223103
+          ],
+          "precision": 1,
+          "recall": 0.7514331945334666
+        },
+        "120": {
+          "mae": 63.73012109375,
+          "changed": 0.973859375,
+          "active": [
+            176340,
+            223744
+          ],
+          "precision": 1,
+          "recall": 0.8996397668764302
+        }
+      },
+      "after": {
+        "1": {
+          "mae": 1.7197174479166666,
+          "changed": 0.01382421875,
+          "active": [
+            1198,
+            2272
+          ],
+          "precision": 0.01669449081803005,
+          "recall": 0.01056338028169014
+        },
+        "30": {
+          "mae": 24.335037760416668,
+          "changed": 0.63382421875,
+          "active": [
+            126185,
+            121608
+          ],
+          "precision": 0.9134524705789119,
+          "recall": 0.9148164594434577
+        },
+        "60": {
+          "mae": 38.3667890625,
+          "changed": 0.6787109375,
+          "active": [
+            190595,
+            192339
+          ],
+          "precision": 0.997109053228049,
+          "recall": 0.968571116622214
+        },
+        "90": {
+          "mae": 33.44173958333333,
+          "changed": 0.88144140625,
+          "active": [
+            223344,
+            223103
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "120": {
+          "mae": 36.66963802083333,
+          "changed": 0.92996875,
+          "active": [
+            222565,
+            223744
+          ],
+          "precision": 1,
+          "recall": 0.9971842820366132
+        }
+      },
+      "historical": {
+        "1": {
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            1198,
+            1198
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "30": {
+          "mae": 0.00018098958333333332,
+          "changed": 0,
+          "active": [
+            126185,
+            126184
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "60": {
+          "mae": 0.00015755208333333333,
+          "changed": 0,
+          "active": [
+            147976,
+            147975
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "90": {
+          "mae": 4.817708333333333e-05,
+          "changed": 0,
+          "active": [
+            137845,
+            137844
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "120": {
+          "mae": 8.463541666666667e-05,
+          "changed": 0,
+          "active": [
+            176340,
+            176342
+          ],
+          "precision": 1,
+          "recall": 1
+        }
+      }
+    },
+    {
+      "name": "Milkdrop-Original/Flexi + Rovastar - postcard from Fractopia.milk",
+      "sha256": "67a4d68556cdd6377b04c3cb90c699b8506e5819de8e7616c29fd872d0156890",
+      "import": "graph",
+      "status": "diverged",
+      "before": {
+        "1": {
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            0,
+            0
+          ],
+          "precision": null,
+          "recall": null
+        },
+        "30": {
+          "mae": 8.421729166666667,
+          "changed": 0.2991328125,
+          "active": [
+            12584,
+            9562
+          ],
+          "precision": 0.3852511125238398,
+          "recall": 0.431185944363104
+        },
+        "60": {
+          "mae": 2.4334544270833334,
+          "changed": 0.02088671875,
+          "active": [
+            0,
+            18
+          ],
+          "precision": null,
+          "recall": 0
+        },
+        "90": {
+          "mae": 0.18281901041666668,
+          "changed": 0,
+          "active": [
+            0,
+            0
+          ],
+          "precision": null,
+          "recall": null
+        },
+        "120": {
+          "mae": 0.40206901041666665,
+          "changed": 0,
+          "active": [
+            0,
+            0
+          ],
+          "precision": null,
+          "recall": null
+        }
+      },
+      "after": {
+        "1": {
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            0,
+            0
+          ],
+          "precision": null,
+          "recall": null
+        },
+        "30": {
+          "mae": 8.421729166666667,
+          "changed": 0.2991328125,
+          "active": [
+            12584,
+            9562
+          ],
+          "precision": 0.3852511125238398,
+          "recall": 0.431185944363104
+        },
+        "60": {
+          "mae": 2.4334544270833334,
+          "changed": 0.02088671875,
+          "active": [
+            0,
+            18
+          ],
+          "precision": null,
+          "recall": 0
+        },
+        "90": {
+          "mae": 0.18281901041666668,
+          "changed": 0,
+          "active": [
+            0,
+            0
+          ],
+          "precision": null,
+          "recall": null
+        },
+        "120": {
+          "mae": 0.40206901041666665,
+          "changed": 0,
+          "active": [
+            0,
+            0
+          ],
+          "precision": null,
+          "recall": null
+        }
+      },
+      "historical": {
+        "1": {
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            0,
+            0
+          ],
+          "precision": null,
+          "recall": null
+        },
+        "30": {
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            12584,
+            12584
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "60": {
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            0,
+            0
+          ],
+          "precision": null,
+          "recall": null
+        },
+        "90": {
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            0,
+            0
+          ],
+          "precision": null,
+          "recall": null
+        },
+        "120": {
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            0,
+            0
+          ],
+          "precision": null,
+          "recall": null
+        }
+      }
+    },
+    {
+      "name": "Milkdrop-Original/Flexi + bdrv - what to do [Phat edit].milk",
+      "sha256": "db81f9ebcd2360f2cc248678d47ae71babde9e9e7e9a919209e124af5cf48a2e",
+      "import": "graph",
+      "status": "diverged",
+      "before": {
+        "1": {
+          "mae": 0.9949895833333333,
+          "changed": 0,
+          "active": [
+            223744,
+            223744
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "30": {
+          "mae": 4.1595390625,
+          "changed": 0.08390625,
+          "active": [
+            223744,
+            223744
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "60": {
+          "mae": 2.2314309895833335,
+          "changed": 0.00242578125,
+          "active": [
+            223744,
+            223744
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "90": {
+          "mae": 2.76490234375,
+          "changed": 0.0093984375,
+          "active": [
+            223744,
+            223744
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "120": {
+          "mae": 2.0136575520833335,
+          "changed": 0.01377734375,
+          "active": [
+            223744,
+            223744
+          ],
+          "precision": 1,
+          "recall": 1
+        }
+      },
+      "after": {
+        "1": {
+          "mae": 0.6075143229166666,
+          "changed": 0,
+          "active": [
+            223744,
+            223744
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "30": {
+          "mae": 3.8969466145833334,
+          "changed": 0.069515625,
+          "active": [
+            223744,
+            223744
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "60": {
+          "mae": 2.1059114583333334,
+          "changed": 0.0030234375,
+          "active": [
+            223744,
+            223744
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "90": {
+          "mae": 2.76490234375,
+          "changed": 0.0093984375,
+          "active": [
+            223744,
+            223744
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "120": {
+          "mae": 2.0136575520833335,
+          "changed": 0.01377734375,
+          "active": [
+            223744,
+            223744
+          ],
+          "precision": 1,
+          "recall": 1
+        }
+      },
+      "historical": {
+        "1": {
+          "mae": 0,
+          "changed": 0,
+          "active": [
+            223744,
+            223744
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "30": {
+          "mae": 5.208333333333333e-06,
+          "changed": 0,
+          "active": [
+            223744,
+            223744
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "60": {
+          "mae": 1.3020833333333333e-06,
+          "changed": 0,
+          "active": [
+            223744,
+            223744
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "90": {
+          "mae": 5.208333333333333e-06,
+          "changed": 0,
+          "active": [
+            223744,
+            223744
+          ],
+          "precision": 1,
+          "recall": 1
+        },
+        "120": {
+          "mae": 1.6927083333333333e-05,
+          "changed": 0,
+          "active": [
+            223744,
+            223744
+          ],
+          "precision": 1,
+          "recall": 1
+        }
+      }
+    }
+  ]
+}

@@ -11,11 +11,18 @@
 body {
   margin: 0;
 }
+/* The page runs to the screen's edges (viewport-fit=cover), so its margin on each side is
+   its own or the screen's safe area, whichever is more: nothing sits under a notch, a
+   rounded corner or the home bar, on a phone held either way or installed full screen. */
 main {
+  --page-pad: clamp(12px, 3vw, 36px);
   display: grid;
   height: 100dvh;
   grid-template-rows: auto minmax(0, 1fr) auto;
-  padding: clamp(12px, 3vw, 36px);
+  padding: max(var(--page-pad), env(safe-area-inset-top, 0px))
+    max(var(--page-pad), env(safe-area-inset-right, 0px))
+    max(var(--page-pad), env(safe-area-inset-bottom, 0px))
+    max(var(--page-pad), env(safe-area-inset-left, 0px));
   gap: 16px;
 }
 header,
@@ -51,6 +58,17 @@ canvas {
   z-index: 1;
 }
 
+/* The wordmark is cream, drawn for a dark ground. Where the user's colours make the page
+   a light one, it keeps a plate of the ground it was drawn for. */
+@media (forced-colors: active) {
+  h1 img {
+    forced-color-adjust: none;
+    box-sizing: content-box;
+    padding: 0.1em 0.16em;
+    border-radius: 0.1em;
+    background: #151719;
+  }
+}
 header span {
   overflow-wrap: anywhere;
 }
@@ -117,6 +135,18 @@ header h1,
   background: #f4cc56;
   color: #16181a;
 }
+/* With colours forced a key's own ground goes, and with it the only sign of which view is
+   chosen: that key takes the highlight, and the demo's key keeps an edge of its own. */
+@media (forced-colors: active) {
+  #view-controls button[aria-pressed="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+  #view-controls #demo {
+    border: 1px solid ButtonText;
+  }
+}
 #view-controls #demo[data-demo="loading"] {
   opacity: 0.7;
 }
@@ -124,7 +154,55 @@ header h1,
   background: #ff6265;
 }
 #dj-desk,
-#dj-player-output {
+#dj-player-output,
+#rack-view {
+  display: none;
+}
+/* On a small screen the Rack view is taller than the window: its screens over its rack,
+ * and the page scrolls. */
+main[data-view="Rack"] {
+  height: auto;
+  min-height: 100dvh;
+  grid-template-rows: auto auto;
+}
+main[data-view="Rack"] > #rack-view {
+  display: block;
+  min-width: 0;
+}
+/* On the narrowest phones the window's margin goes to the rack too, all but 4px of it:
+ * the rack gives its own up first, and is as wide at 320 as it is at 360. */
+@media (max-width: 336px) {
+  main[data-view="Rack"] > #rack-view {
+    margin-inline: max(-8px, calc((100vw - 336px) / 2));
+  }
+}
+/* On a desktop it is one pane of glass, as the desk is: the page is the window's height
+ * and never scrolls, and the view lays itself out in the room it is given, measured as a
+ * container so the rack can take its width from the height. */
+@media (min-width: 1100px) and (min-height: 640px) {
+  main[data-view="Rack"] {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+    position: relative;
+    grid-template-rows: auto minmax(0, 1fr);
+    --page-pad: clamp(8px, 1.2vw, 20px);
+    gap: clamp(6px, 1vh, 12px);
+  }
+  main[data-view="Rack"] > #rack-view {
+    min-height: 0;
+    container-type: size;
+  }
+}
+main[data-view="Rack"] > canvas,
+main[data-view="Rack"] #controls,
+main[data-view="Rack"] #deck-a-controls-label {
+  display: none;
+}
+/* The Rack has a status line of its own, which says what the page's says: the page's is
+   put away there, and its foot with it unless it has a key to show. */
+main[data-view="Rack"] > footer > [data-status-line],
+main[data-view="Rack"] > footer:not(:has(.player-open)) {
   display: none;
 }
 /* The DJ desk is one pane of glass: the page is the height of the screen and never scrolls. */
@@ -133,7 +211,7 @@ main[data-view="DJ"] {
   overflow: hidden;
   position: relative;
   grid-template-rows: auto minmax(0, 1fr);
-  padding: clamp(8px, 1.2vw, 20px);
+  --page-pad: clamp(8px, 1.2vw, 20px);
   gap: clamp(6px, 1vh, 12px);
 }
 /*
@@ -144,8 +222,9 @@ main[data-view="DJ"] {
 main[data-view="DJ"] > footer {
   position: absolute;
   z-index: 2;
-  left: clamp(8px, 1.2vw, 20px);
-  bottom: clamp(8px, 1.2vw, 20px);
+  /* At the page's own margin, which is the screen's safe area where that is more. */
+  left: max(var(--page-pad), env(safe-area-inset-left, 0px));
+  bottom: max(var(--page-pad), env(safe-area-inset-bottom, 0px));
   width: min(46%, 560px);
 }
 main[data-view="DJ"] [data-status-line] {
@@ -200,10 +279,19 @@ main[data-view="DJ"] #now-playing {
 #deck-a-controls-label {
   display: none;
 }
+/* While the DJ desk's program runs, the Player's panel is deck A's: said as a unit's own
+   badge would say it, small capitals over the panel, not as a page's heading. */
 main[data-view="Player"][data-program] #deck-a-controls-label {
   display: block;
   width: 100%;
-  font: 600 12px system-ui;
+  padding-left: 2px;
+  color: #8d8f8a;
+  font:
+    600 10px/1 ui-sans-serif,
+    system-ui,
+    sans-serif;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
 }
 
 /* The wordmark is the theme's switch: no chrome of its own, only a focus ring. */

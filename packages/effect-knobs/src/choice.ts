@@ -4,7 +4,7 @@ import { Boolean as Bool, Match, Option, Schema } from "effect";
 
 import { along, ariaOrientation, type Div, type Orientation } from "./control.ts";
 import { present, primary } from "./decide.ts";
-import { ticked } from "./feedback.ts";
+import { Feedback, felt } from "./feedback.ts";
 import { atRest, spring } from "./motion.ts";
 
 // What a selector and a toggle share: one of a few named positions, with a detent
@@ -14,14 +14,15 @@ export const choiceFields = {
   options: Schema.Array(Schema.String),
   // The chosen option. One that is not among the options counts as the first.
   value: Schema.String,
-  // A click, and a nudge where the device vibrates, at each position passed.
-  feedback: Schema.optionalKey(Schema.Boolean),
+  // A click, and a nudge where the device vibrates, at each position passed; or the nudge
+  // alone.
+  feedback: Schema.optionalKey(Feedback),
 };
 export interface ChoiceProps {
   readonly label: string;
   readonly options: ReadonlyArray<string>;
   readonly value: string;
-  readonly feedback?: boolean;
+  readonly feedback?: Feedback;
 }
 
 export const ChoiceEvent = UiSchema.TaggedEnum({
@@ -150,8 +151,8 @@ export const selections = (next: Step, props: ChoiceProps) =>
 
 /** The click a step makes: one for each position passed, with feedback on. */
 export const ticks = (next: Step, props: ChoiceProps) =>
-  Bool.match(next.select !== undefined && props.feedback === true, {
-    onTrue: () => [ticked()],
+  Bool.match(next.select !== undefined, {
+    onTrue: () => felt(props.feedback),
     onFalse: () => [],
   });
 

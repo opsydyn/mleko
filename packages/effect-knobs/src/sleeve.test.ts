@@ -3,8 +3,10 @@ import { Html } from "effect/ui/html";
 import { HtmlLocator, HtmlPlay, HtmlScene, TestImages } from "effect/ui/html/testing";
 import { Locator, TestHost } from "effect/ui/testing";
 import { expect, it } from "@effect/vitest";
-import { Effect, Layer, Schema } from "effect";
+import { Style, When } from "@pleat/core";
+import { Effect, Layer, Option, Schema } from "effect";
 
+import { genreFamilies } from "./genre.ts";
 import { artOf, Sleeve, SleeveStatus } from "./sleeve.ts";
 
 const tags = {
@@ -35,6 +37,8 @@ const sleeve = Locator.attr("data-layout", "Cover");
 const readout = Locator.inside(sleeve, Locator.attr("data-part", "readout"));
 const plate = Locator.inside(sleeve, Locator.attr("data-part", "plate"));
 const picture = Locator.inside(sleeve, Locator.tag("img"));
+const ground = Locator.inside(sleeve, Locator.attr("data-part", "ground"));
+const forced = When.media("(forced-colors: active)");
 
 it.effect("says what it is waiting for, reading, or could not read", () =>
   Effect.gen(function* () {
@@ -78,7 +82,7 @@ it.effect("draws a track without artwork as its genre, named on a plate", () =>
       .toHaveAttributes({
         "data-state": "Tagged",
         "data-face": "Genre",
-        "data-family": "Electronic",
+        "data-family": "Techno",
         "data-art": false,
         title: "Night Signal",
         "aria-label":
@@ -122,6 +126,27 @@ it.effect("draws the family its caller names over the one the genre suggests", (
   }),
 );
 
+it.effect(
+  "draws every family a ground of its own, in gradients, and none with the user's colours forced",
+  () =>
+    Effect.gen(function* () {
+      const grounds = yield* Effect.forEach(genreFamilies, (family) =>
+        Effect.gen(function* () {
+          const s = yield* HtmlScene.make(Sleeve, { ...tagged(tags), family });
+          s.expect(sleeve).toHaveAttribute("data-family", family);
+          const drawn = Style.fromClassName(s.query(ground)?.attrs?.["class"] ?? "").style;
+          const picture = Option.getOrUndefined(Style.get(drawn, "background"));
+          // Nothing is fetched: a ground is gradients and flat colour, and no address.
+          expect(String(picture)).toMatch(/gradient\(/);
+          expect(String(picture)).not.toMatch(/url\(/);
+          expect(Option.getOrUndefined(Style.get(drawn, "background", forced))).toBe("Canvas");
+          return String(picture);
+        }),
+      );
+      expect(new Set(grounds).size).toBe(genreFamilies.length);
+    }),
+);
+
 it("goes by what was last heard of the picture it has now, and no other", () => {
   expect(artOf(null, undefined)).toBeUndefined();
   expect(artOf({ picture: "blob:night", drawn: true }, undefined)).toBeUndefined();
@@ -148,7 +173,7 @@ it.effect("a strip says its track in words of its own, beside a square that says
         "aria-label": "Deck A track",
         "data-state": "Tagged",
         "data-face": "Genre",
-        "data-family": "Electronic",
+        "data-family": "Techno",
         title: "Night Signal",
       })
       .expect(part(strip, "headline"))

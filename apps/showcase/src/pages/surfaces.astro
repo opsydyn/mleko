@@ -10,6 +10,9 @@ const usage = `Panel(h, { label: "Deck A", finish: "Brushed", colourway: "Teal" 
   Inset(h, { glazed: true }).children(
     Lcd(h, { label: "Tempo", readouts: [{ caption: "BPM", value: "128.0" }] }),
   ),
+  // A line of any length, in the type of whatever it is put in.
+  Ticker(h, { text: model.title }),
+  StatusLine(h, { text: model.message }),
 )`;
 ---
 
@@ -33,7 +36,7 @@ const usage = `Panel(h, { label: "Deck A", finish: "Brushed", colourway: "Teal" 
       <tr><th scope="row"><code>Inset</code></th><td>A bevelled well for a gauge, optionally glazed. Displays already sit in the same recess.</td></tr>
       <tr><th scope="row"><code>Legend</code></th><td>A label printed on the panel in the engraving face and in capitals. Three sizes (Small, Medium, Large), none drawn under 9px unless the surface lowers <code>--surface-legend-floor</code>, and three tones: the colourway's dim ink, its full ink, and its accent. A surface scales every legend on it by setting <code>--surface-legend-unit</code>.</td></tr>
       <tr><th scope="row"><code>StatusLine</code></th><td>A message line: one line on a display saying what the instrument has just done. A screen reader announces each new message without moving focus, and a message too long for the pane is cut short rather than wrapped.</td></tr>
-      <tr><th scope="row"><code>Ticker</code></th><td>A line that is never cut short, such as a track's title. Where it is wider than its room it travels to its end and back; where it fits it stays still. With motion reduced it is cut short and its tooltip holds the whole line.</td></tr>
+      <tr><th scope="row"><code>Ticker</code></th><td>A line that is never cut short, such as a track's title, in the type of whatever it is put in. Where it is wider than its room it travels to its end and back, resting at each, and fades at an edge it runs on past, as lettering does behind the edge of a display's window: at rest at its start it is whole on the left and fades on the right. Where it fits it stays still and fades nowhere. With motion reduced it is cut short, with no fade, and its tooltip holds the whole line; with colours forced it travels without the fade.</td></tr>
     </tbody>
   </table>
 </Shell>

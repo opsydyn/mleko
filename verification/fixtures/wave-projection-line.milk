@@ -1,0 +1,17 @@
+MILKDROP_PRESET_VERSION=201
+PSVERSION_COMP=2
+[preset00]
+nWaveMode=6
+fWaveAlpha=1
+fWaveScale=0.7
+fWaveParam=0
+bWaveThick=1
+bWaveDots=0
+wave_r=1
+wave_g=0.5
+wave_b=0
+wave_x=0.68
+fDecay=0
+mv_a=0
+warp=0
+comp_1=`shader_body {ret=tex2D(sampler_pc_main,uv-0.5*texsize.zw).rgb;}

@@ -51,6 +51,24 @@ it("preserves an earlier-frame motion attachment until its consumer has finished
   expect(() => validateGraph([{ target: "previous", read: "previous" }, warp, screen])).toThrow();
 });
 
+it("lets an intermediate return its copy of the previous frame before another stage reads it", () => {
+  const out = { target: "target:rows", read: "previous" } as const;
+  const draw = {
+    target: "target:rows",
+    read: "target:uv",
+    readFrame: "previous",
+    loadIntermediate: true,
+  } as const;
+  const back = { target: "previous", read: "target:rows" } as const;
+  const map = { target: "target:uv", read: "none" } as const;
+  expect(() => validateGraph([out, draw, back, warp, map, screen])).not.toThrow();
+  // Not once the warp has read it, and not from another target.
+  expect(() => validateGraph([out, draw, warp, back, map, screen])).toThrow();
+  expect(() =>
+    validateGraph([out, map, { target: "previous", read: "target:uv" }, warp, screen]),
+  ).toThrow();
+});
+
 it("checks every auxiliary texture in a multi-texture pass", () => {
   const one = { target: "target:one", read: "current" } as const;
   const two = { target: "target:two", read: "target:one" } as const;

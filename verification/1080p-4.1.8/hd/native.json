@@ -1,0 +1,52 @@
+{
+  "version": "4.1.8",
+  "clientSource": "c711ea1b5a777f07b71cf81bf1cc199b80c41f0fe9154aa51d0ca1a732c89ed9",
+  "binary": "7f786050efd9727301e527bec812c84acea14a82235f39a976e606e4ea92da65",
+  "library": "d84ad4d1679ab1fcb00c907d03dc2cd4dd74eddc25bf3b439fef51d69a4c6d51",
+  "checkpoints": [
+    1,
+    30,
+    60,
+    90,
+    120,
+    180,
+    300,
+    600,
+    900,
+    1200,
+    1800,
+    2400,
+    3000,
+    3600
+  ],
+  "presets": [
+    {
+      "name": "Milkdrop-Original/Geiss - Cauldron - painterly 5.milk",
+      "sha256": "886788e6c2a1fabd47648eaaa7c81696876c37bafc03fa27822b8033b2502f68",
+      "trace": "3a13668d83e220baf93cb1bbf6549e83db2bd84cb6535f0b3bc7da497ee88b91",
+      "native": "3600 frames on Apple M4 Pro",
+      "warnings": ""
+    },
+    {
+      "name": "Milkdrop-Original/Geiss - Liquid Beats (janky ripple warp reflecto).milk",
+      "sha256": "99a47b241593b3779a03080bb957a3e441ac3e68b2777f0ce2bdd68cdd0bd616",
+      "trace": "3a13668d83e220baf93cb1bbf6549e83db2bd84cb6535f0b3bc7da497ee88b91",
+      "native": "3600 frames on Apple M4 Pro",
+      "warnings": "UNSUPPORTED (log once): POSSIBLE ISSUE: unit 0 GLD_TEXTURE_INDEX_2D is unloadable and bound to sampler type (Float) - using zero texture because texture unloadable"
+    },
+    {
+      "name": "Milkdrop-Original/cope - the drain to heaven.milk",
+      "sha256": "123fa02716c5f30bd5dc7b2addb41a986466baffc9565ae36f41358b41095e7b",
+      "trace": "3a13668d83e220baf93cb1bbf6549e83db2bd84cb6535f0b3bc7da497ee88b91",
+      "native": "3600 frames on Apple M4 Pro",
+      "warnings": "UNSUPPORTED (log once): POSSIBLE ISSUE: unit 1 GLD_TEXTURE_INDEX_2D is unloadable and bound to sampler type (Float) - using zero texture because texture unloadable"
+    },
+    {
+      "name": "Milkdrop-Original/martin - volcano.milk",
+      "sha256": "135dd65710f2ff5f6672676674e03ccf617c26656163e89d4189da1898de64e2",
+      "trace": "3a13668d83e220baf93cb1bbf6549e83db2bd84cb6535f0b3bc7da497ee88b91",
+      "native": "3600 frames on Apple M4 Pro",
+      "warnings": "UNSUPPORTED (log once): POSSIBLE ISSUE: unit 2 GLD_TEXTURE_INDEX_2D is unloadable and bound to sampler type (Float) - using zero texture because texture unloadable"
+    }
+  ]
+}

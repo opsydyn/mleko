@@ -1,0 +1,106 @@
+{
+  "reference": "projectM 4.1.3, Apple M4 Pro, 640x400",
+  "frames": 120,
+  "roamVectors": {
+    "fixture": "verification/fixtures/roam-vectors.milk",
+    "description": "A warp that writes bits 2^-18 to 2^-25 of roam_cos.y, roam_sin.z and slow_roam_cos.w, and a composite that shows the history on the left and the same bits of roam_sin.w, slow_roam_sin.x and roam_cos.x on the right. Counts are pixels whose RGB bytes differ from projectM's.",
+    "asNow": {
+      "framesDiffering": 0,
+      "pixelsDiffering": 0,
+      "overThreeLevels": 0,
+      "firstDifferingFrame": null,
+      "checkpoints": {
+        "1": 0,
+        "30": 0,
+        "60": 0,
+        "90": 0,
+        "120": 0
+      }
+    },
+    "asBefore": {
+      "framesDiffering": 111,
+      "pixelsDiffering": 20352000,
+      "overThreeLevels": 512000,
+      "firstDifferingFrame": 1,
+      "checkpoints": {
+        "1": 128000,
+        "30": 128000,
+        "60": 128000,
+        "90": 0,
+        "120": 256000
+      }
+    }
+  },
+  "storedConstantSum": {
+    "fixture": "verification/fixtures/stored-constant-sum.milk",
+    "description": "A warp that stores color = .9+.1*roam_cos and writes bits 2^-22 to 2^-29 of .05*color.x and .05*color.z and bits 2^-14 to 2^-21 of .05*color.y, and a composite that shows the history. Before is with the roam vectors computed on the CPU and the stored sum not held.",
+    "asNow": {
+      "framesDiffering": 0,
+      "pixelsDiffering": 0,
+      "overThreeLevels": 0,
+      "firstDifferingFrame": null,
+      "checkpoints": {
+        "1": 0,
+        "30": 0,
+        "60": 0,
+        "90": 0,
+        "120": 0
+      }
+    },
+    "asBefore": {
+      "framesDiffering": 42,
+      "pixelsDiffering": 10752000,
+      "overThreeLevels": 0,
+      "firstDifferingFrame": 9,
+      "checkpoints": {
+        "1": 0,
+        "30": 0,
+        "60": 0,
+        "90": 256000,
+        "120": 256000
+      }
+    }
+  },
+  "historyCopy": {
+    "description": "martin - mucus cervix with a composite that shows the history.",
+    "before": {
+      "framesDiffering": 90,
+      "pixelsDiffering": 3179,
+      "overThreeLevels": 0,
+      "firstDifferingFrame": 16,
+      "checkpoints": {
+        "1": 0,
+        "30": 62,
+        "60": 4,
+        "90": 0,
+        "120": 246
+      }
+    },
+    "roamVectorsOnly": {
+      "framesDiffering": 120,
+      "pixelsDiffering": 13980921,
+      "overThreeLevels": 25,
+      "firstDifferingFrame": 1,
+      "checkpoints": {
+        "1": 1,
+        "30": 42839,
+        "60": 158249,
+        "90": 171700,
+        "120": 176687
+      }
+    },
+    "after": {
+      "framesDiffering": 7,
+      "pixelsDiffering": 11,
+      "overThreeLevels": 0,
+      "firstDifferingFrame": 101,
+      "checkpoints": {
+        "1": 0,
+        "30": 0,
+        "60": 0,
+        "90": 0,
+        "120": 0
+      }
+    }
+  }
+}

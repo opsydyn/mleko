@@ -2,17 +2,29 @@
   "$schema": "./node_modules/fallow/schema.json",
   "supportEntry": [
     "verification/native/*.ts",
+    "verification/1080p-4.1.8/alignment.ts",
+    "verification/1080p-4.1.8/browser.mjs",
+    "verification/flower-4.1.8/profile.mjs",
+    "verification/music-4.1.8/browser.mjs",
+    "verification/music-4.1.8/metrics.mjs",
+    "verification/mleko-temporal/replay.ts",
+    "verification/mleko-blur/ramp.mjs",
     "verification/classic/remaining-originals/affected.ts",
     "verification/classic/beat-equations/compare.ts",
     "verification/classic/warp-inputs/capture.mjs",
     "verification/classic/warp-aspect/mesh.ts",
     "verification/classic/pastel-warp-address/verify.ts",
     "verification/classic/deep-blur/verify.ts",
+    "verification/classic/vertigo-blur-quad/passes.ts",
+    "verification/classic/inferno-blur-range/rounding.ts",
+    "verification/classic/phat-held-sum/lanes.ts",
     "verification/classic/fractopia-warp/verify.ts",
     "verification/classic/fractopia-frame4/verify.ts",
     "verification/classic/rotation-q/*.ts",
+    "verification/classic/moebius-libm/*.ts",
     "verification/audio-sync/*.mjs",
     "verification/dj-mode/*.mjs",
+    "verification/rack-view/*.mjs",
     "verification/audio-sync/audio-tap.js",
     "verification/classic/acid-angel-stages/measure.ts",
     "verification/classic/orb-first-draw/measure.mjs",
@@ -40,13 +52,7 @@
     "verification/classic/tiling-frame-39/*.spec.js"
   ],
   "workspaces": {
-    "patterns": [
-      "packages/*",
-      "apps/playground",
-      "apps/showcase",
-      "apps/promo",
-      "infra/*"
-    ]
+    "patterns": ["packages/*", "apps/playground", "apps/showcase", "apps/promo", "infra/*"]
   },
   "rules": {
     "duplicate-exports": "off"

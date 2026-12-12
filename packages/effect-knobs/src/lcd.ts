@@ -5,8 +5,8 @@ import { Boolean as Bool, Match } from "effect";
 
 import { given } from "./decide.ts";
 
-import { tokens } from "./skin.ts";
-import { recess } from "./surface.ts";
+import { forced, tokens } from "./skin.ts";
+import { recess } from "./bezel.ts";
 
 // A segment display, drawn rather than typeset: seven bars per digit, each either lit
 // or left as the faint ghost an unlit LCD segment shows. Segments are lettered a to g:
@@ -132,15 +132,19 @@ const digits = Style.make({
   // Lit segments bleed a little light, and real displays lean.
   filter: `drop-shadow(0 0 3px color-mix(in srgb, ${ink} 65%, transparent))`,
   transform: "skewX(-5deg)",
-});
+}).pipe(Style.when(forced, { filter: "none" }));
 const cell = Style.make({ display: "block", width: "auto", overflow: "visible" });
 const sizes = {
   Large: Style.make({ fontSize: of(30) }),
   Small: Style.make({ fontSize: of(16) }),
 };
 const tall = Style.make({ height: "1em" });
-const lit = Style.make({ fill: ink });
-const ghost = Style.make({ fill: ink, opacity: "0.08" });
+// A drawing keeps its own colours when the user's are forced, and a display's ink is made
+// for dark glass: its lit segments take the text colour, and the dark ones are not drawn.
+const lit = Style.make({ fill: ink }).pipe(Style.when(forced, { fill: "CanvasText" }));
+const ghost = Style.make({ fill: ink, opacity: "0.08" }).pipe(
+  Style.when(forced, { display: "none" }),
+);
 const unit = Style.make({ fontSize: of(10), lineHeight: "1", letterSpacing: "0.08em" });
 
 export interface Readout {

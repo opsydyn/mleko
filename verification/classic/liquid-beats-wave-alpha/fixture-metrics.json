@@ -1,0 +1,38 @@
+{
+ "fixture": "verification/fixtures/wave-alpha-float32.milk",
+ "reference": "projectM 4.1.3, Apple M4 Pro, 640x400",
+ "description": "A thick classic circle waveform whose alpha fades with the volume, drawn over a colour ramp that is redrawn each frame until frame 49. From frame 50 the image is frozen and the wave is off. Counts are pixels whose RGB bytes differ from projectM's.",
+ "before": {
+  "differingFrames": 72,
+  "firstDifferingFrame": 49,
+  "differingPixelsPerFrame": 2,
+  "pixels": [
+   [
+    281,
+    152
+   ],
+   [
+    281,
+    154
+   ]
+  ],
+  "checkpoints": {
+   "1": 0,
+   "30": 0,
+   "60": 2,
+   "90": 2,
+   "120": 2
+  }
+ },
+ "after": {
+  "differingFrames": 0,
+  "differingPixels": 0,
+  "checkpoints": {
+   "1": 0,
+   "30": 0,
+   "60": 0,
+   "90": 0,
+   "120": 0
+  }
+ }
+}

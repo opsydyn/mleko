@@ -1,15 +1,20 @@
 import { matchPitch } from "./tempo-match";
 import {
   Fader,
+  levelFigures,
   JogWheel,
   Legend,
+  Pane,
   Knob,
   materialAttribute,
   Meter,
+  MeterScale,
   PushButton,
   Pad,
   Sleeve,
   Slot,
+  ProgramMemory,
+  ProgramSkip,
   Toggle,
   Waveform,
   Lcd,
@@ -24,6 +29,9 @@ import "./dj-controls.css";
 import { brandName, wordmark } from "./brand/brand";
 import { KeepChoice, oneOf, RecallChoice } from "./choices";
 import { PresetLoadSchema, presetStatus } from "./preset-load";
+import { programFile, programIndex, programNames } from "./programs";
+import { barBeat, barBeats } from "./dj-beat";
+import { deckKeys } from "./dj-layout";
 import {
   BeatSpansSchema,
   deckGrid,
@@ -94,6 +102,9 @@ const platters: Record<
 };
 // The platter look is kept between visits under this key.
 const platterKey = "widmo/dj/platter";
+// What the desk's knobs, faders and switches do at a detent: a nudge in the hand, where the
+// device can give one, and no click, which would be heard over the mix.
+const detent = "Nudge" as const;
 const setupPanel = "dj-setup-panel";
 // One turn of the wheel scrubs this many seconds, which is also a record's turn at 33⅓ rpm.
 const secondsPerTurn = 1.8;
@@ -153,8 +164,23 @@ const Desk = Schema.Struct({
   /** The desk's arrangement and the size of its unit in pixels, from the space it is given. */
   layout: Schema.Literals(["Wide", "Square", "Tall", "Low"]),
   unit: Schema.Number,
+  /** Whole units of height the space has over what the arrangement was drawn for. */
+  spare: Schema.Number,
   masterLeft: Schema.optionalKey(Schema.Number),
   masterRight: Schema.optionalKey(Schema.Number),
+  /** The peak each side of the master has held, as an amplitude. */
+  masterLeftPeak: Schema.optionalKey(Schema.Number),
+  masterRightPeak: Schema.optionalKey(Schema.Number),
+  /** Whether each meter's over lamp is lit: its signal has just been at full scale. */
+  masterLeftOver: Schema.optionalKey(Schema.Boolean),
+  masterRightOver: Schema.optionalKey(Schema.Boolean),
+  channelAOver: Schema.optionalKey(Schema.Boolean),
+  channelBOver: Schema.optionalKey(Schema.Boolean),
+  /** What each channel is sending to the crossfader, after its fader, and the peak held. */
+  channelA: Schema.optionalKey(Schema.Number),
+  channelB: Schema.optionalKey(Schema.Number),
+  channelAPeak: Schema.optionalKey(Schema.Number),
+  channelBPeak: Schema.optionalKey(Schema.Number),
 });
 export type DjDeskProps = typeof Desk.Type;
 const emptyDeck: DjDeckProps = {
@@ -194,10 +220,11 @@ export const initialDjDesk: DjDeskProps = {
   cueLevel: 1,
   layout: "Wide",
   unit: 8,
+  spare: 0,
 };
 // Fader travel in units, by arrangement. A fader's length is a number of pixels.
 const travel = {
-  Wide: { tempo: 17, level: 19, crossfader: 17 },
+  Wide: { tempo: 17, level: 23, crossfader: 17 },
   // The square desk is the shortest for its width: its faders give height to the cards.
   Square: { tempo: 17, level: 17, crossfader: 44 },
   Tall: { tempo: 21, level: 19, crossfader: 44 },
@@ -207,6 +234,19 @@ const faderLength = (
   desk: Pick<DjDeskProps, "layout" | "unit">,
   fader: "tempo" | "level" | "crossfader",
 ) => Math.round(travel[desk.layout][fader] * desk.unit);
+
+// What a wide desk prints beside its faders, where its unit is large enough to read it:
+// a channel's level in decibels below full, and the tempo's range in percent.
+const levelDecibels = levelFigures([0, 6, 12, 20]);
+const tempoFigures = [
+  { value: 8, label: "+8" },
+  { value: 4, label: "+4" },
+  { value: 0, label: "0" },
+  { value: -4, label: "−4" },
+  { value: -8, label: "−8" },
+];
+const scaleOn = <A>(desk: Pick<DjDeskProps, "layout" | "unit">, scale: A): A | {} =>
+  desk.layout === "Wide" && desk.unit >= 7 ? scale : {};
 
 const padColors = [
   "#ff6265",
@@ -218,6 +258,15 @@ const padColors = [
   "#ac90d5",
   "#dd94be",
 ];
+/** A deck's set hot cues as marks for its waveform, each in the colour of its pad. */
+export const cueMarks = (cues: ReadonlyArray<number | null>, duration: number) =>
+  duration > 0
+    ? cues.flatMap((position, index) =>
+        position == null || index >= padColors.length
+          ? []
+          : [{ at: position / duration, color: padColors[index]! }],
+      )
+    : [];
 const dials = [
   { control: "gain", caption: "Gain", min: -12, max: 12 },
   { control: "high", caption: "High", min: -24, max: 6 },
@@ -225,6 +274,7 @@ const dials = [
   { control: "low", caption: "Low", min: -24, max: 6 },
   { control: "filter", caption: "Filter", min: -1, max: 1 },
 ] as const;
+const filterDial = dials[4];
 
 function clock(seconds: number, tenths = false) {
   const ticks = Math.max(0, Math.floor(seconds * 10));
@@ -301,7 +351,60 @@ function cartridgePort(h: View, side: DjSide, deck: DjDeckProps) {
   );
 }
 
-function summary(h: View, side: DjSide, deck: DjDeckProps) {
+// The deck's program memory: ten presets to hand, loaded as a chosen one is. Its keys
+// stand in two rows of five, so each is a key a finger can find; the preset's port names
+// what is loaded. On a wide desk they stand beside the tempo readings, on a low one under
+// the waveform, and on the upright ones under the preset's port. Only the one the layout
+// calls for is drawn. A desk with no room to draw ten that large has a pair of skip keys
+// in their place, back and on through the same ten: on an upright desk drawn to the full
+// height of its space, at the end of the port's line.
+function programKeys(
+  h: View,
+  side: DjSide,
+  deck: DjDeckProps,
+  place: "beside" | "row",
+  keys: "Ten" | "Skip",
+) {
+  const label = "Deck " + side + " programs";
+  if (keys === "Skip")
+    return h.div
+      .class("dj-programs")
+      .attr("data-place", place)
+      .attr("data-keys", "skip")
+      .children(
+        ProgramSkip(h, {
+          key: "skip-" + side,
+          props: { label, names: programNames, selected: programIndex(deck.preset) },
+          onEmit: ({ index }) => Message.Preset({ side, files: programFile(index) }),
+        }),
+      );
+  return h.div
+    .class("dj-programs")
+    .attr("data-place", place)
+    .attr("data-keys", "ten")
+    .children(
+      ProgramMemory(h, {
+        key: "programs-" + side,
+        props: {
+          label,
+          names: programNames,
+          selected: programIndex(deck.preset),
+          elsewhere: deck.preset,
+          columns: 5,
+          compact: true,
+          alone: true,
+        },
+        onEmit: ({ index }) => Message.Preset({ side, files: programFile(index) }),
+      }),
+    );
+}
+
+function summary(
+  h: View,
+  side: DjSide,
+  deck: DjDeckProps,
+  { layout, unit, spare }: Pick<DjDeskProps, "layout" | "unit" | "spare">,
+) {
   const title = trackTitle(deck.track, deck.tags);
   const status = !deck.track ? "Empty" : deck.playing ? "Playing" : "Paused";
   return h.section
@@ -312,6 +415,8 @@ function summary(h: View, side: DjSide, deck: DjDeckProps) {
       h.div.class("dj-heading").children(
         badge(h, side),
         h.h2.children(Legend(h, "Deck " + side, { size: "Large", tone: "Ink" })),
+        // The low desk's waveform is too narrow for them, and its heading has the room.
+        layout === "Low" && beatLamps(h, side, deck),
         // A lamp that is lit while the deck plays, and beside it the state in a word.
         h.span
           .class("dj-state")
@@ -357,16 +462,24 @@ function summary(h: View, side: DjSide, deck: DjDeckProps) {
               progress: deck.duration > 0 ? deck.position / deck.duration : 0,
               // Counted as the deck's beat count has it, so the bars are the DJ's bars.
               grid: deckGrid(deck.beatSpans, deck.duration, deck.beatCount, deck.downbeat),
+              // Each hot cue that is set, where it lies in the track and in its pad's colour.
+              marks: cueMarks(deck.cues, deck.duration),
             },
             onEmit: ({ position }) => Message.Seek({ side, position }),
           }),
-          h.div
-            .class("dj-clock")
-            .children(
-              h.span("00:00"),
-              h.strong(clock(deck.position, true)),
-              h.span(clock(deck.duration)),
-            ),
+          h.div.class("dj-clock").children(
+            // The zero a track starts from, where there is room to print it; and on the
+            // upright desks, whose mixer has no heading to carry them, the deck's beat lamps
+            // in its place, at the same spot under each waveform.
+            layout === "Wide" && h.span("00:00"),
+            (layout === "Tall" || layout === "Square") && beatLamps(h, side, deck),
+            h.strong(clock(deck.position, true)),
+            // What is left to play, as a deck's display counts it down.
+            h.span
+              .class("dj-remain")
+              .attr("title", "Remaining")
+              .children("−" + clock(deck.duration - deck.position)),
+          ),
         ),
       // What the deck reads of its track, on its own display in the deck's colour. Each
       // readout keeps its width, so a changing tempo does not shift the one beside it.
@@ -380,10 +493,15 @@ function summary(h: View, side: DjSide, deck: DjDeckProps) {
             { caption: "Pitch", value: signed(deck.pitch, 2), unit: "%", digits: 4 },
           ],
         }),
+        layout === "Wide" && programKeys(h, side, deck, "beside", deckKeys(layout, unit, spare)),
       ),
       h.div
         .class("dj-preset")
-        .children(h.strong.children(Legend(h, "Preset")), cartridgePort(h, side, deck)),
+        .children(
+          h.strong.children(Legend(h, "Preset")),
+          cartridgePort(h, side, deck),
+          layout !== "Wide" && programKeys(h, side, deck, "row", deckKeys(layout, unit, spare)),
+        ),
     );
 }
 
@@ -397,6 +515,7 @@ function crossfader(h: View, value: number, length: number, key = "crossfader") 
       min: 0,
       max: 1,
       rest: 0.5,
+      feedback: detent,
       taper: "Linear",
       orientation: "Horizontal",
       length,
@@ -543,6 +662,9 @@ function program(h: View, desk: DjDeskProps) {
         ),
       ),
       h.div.id("dj-program-slot").children(),
+      // The screen's glass: over the picture where it sits in the desk, not when it fills
+      // the room. It strikes as the desk comes up.
+      desk.disco === "off" && h.span.class("dj-glass").children(Pane(h, { lit: true })),
       desk.disco !== "off" && discoOverlay(h, desk),
     );
 }
@@ -564,6 +686,41 @@ function transport(
   // The tempo this deck plays at with its fader at rest, against the other as it plays now.
   const rest = deck.bpm / (1 + deck.pitch / 100);
   const beyond = rest > 0 && desk[other].bpm > 0 && matchPitch(rest, desk[other].bpm) === undefined;
+  // The deck's two big round buttons: Cue, and Play that breathes while it waits. On a
+  // wide or a low desk they lead the row at the card's foot. An upright desk's row is too
+  // short for a key a finger can find, so there they stand by the platter's lower left,
+  // where a disc player has them.
+  const upright = desk.layout === "Tall" || desk.layout === "Square";
+  const rounds = h.div.class("dj-rounds").children(
+    h.span.class("dj-round").children(
+      PushButton(h, {
+        key: "cue-" + side,
+        props: {
+          label: "Cue deck " + side,
+          legend: "CUE",
+          ring: "#ff8a3d",
+          lit: false,
+          disabled: !loaded,
+        },
+        onEmit: onPress(Message.Cue({ side })),
+      }),
+    ),
+    h.span.class("dj-round").children(
+      PushButton(h, {
+        key: "play-" + side,
+        props: {
+          label: (deck.playing ? "Pause" : "Play") + " deck " + side,
+          legend: deck.playing ? "PAUSE" : "PLAY",
+          icon: deck.playing ? "pause" : "play",
+          ring: playing,
+          lit: deck.playing,
+          pulse: loaded && !deck.playing,
+          disabled: !loaded,
+        },
+        onEmit: onPress(Message.Play({ side })),
+      }),
+    ),
+  );
   return h.section
     .class("dj-transport dj-card")
     .attr("data-side", side)
@@ -607,6 +764,7 @@ function transport(
               },
             }),
           ),
+        upright && rounds,
         h.div.class("dj-tempo").children(
           Fader(h, {
             key: "pitch-" + side,
@@ -617,9 +775,11 @@ function transport(
               max: 8,
               value: deck.pitch,
               rest: 0,
+              feedback: detent,
               taper: "Linear",
               orientation: "Vertical",
               length: faderLength(desk, "tempo"),
+              ...scaleOn(desk, { figures: tempoFigures, figureSide: "After" as const }),
             },
             onEmit: ({ value }) => Message.Adjust({ side, control: "pitch", value }),
           }),
@@ -675,6 +835,7 @@ function transport(
                 const set = position != null;
                 return h.div
                   .class("dj-pad")
+                  .attr("data-set", set ? "" : undefined)
                   .key(String(index))
                   .children(
                     Pad(h, {
@@ -754,6 +915,7 @@ function transport(
                       label: "Beat count for deck " + side,
                       options: beatCounts.map((entry) => entry.legend),
                       value: countLegend(deck.beatCount),
+                      feedback: detent,
                       orientation: "Horizontal",
                     },
                     onEmit: ({ value }) =>
@@ -767,35 +929,7 @@ function transport(
         ),
       ),
       h.div.class("dj-transport-actions").children(
-        // The deck's two big round buttons: Cue, and Play that breathes while it waits.
-        h.span.class("dj-round").children(
-          PushButton(h, {
-            key: "cue-" + side,
-            props: {
-              label: "Cue deck " + side,
-              legend: "CUE",
-              ring: "#ff8a3d",
-              lit: false,
-              disabled: !loaded,
-            },
-            onEmit: onPress(Message.Cue({ side })),
-          }),
-        ),
-        h.span.class("dj-round").children(
-          PushButton(h, {
-            key: "play-" + side,
-            props: {
-              label: (deck.playing ? "Pause" : "Play") + " deck " + side,
-              legend: deck.playing ? "PAUSE" : "PLAY",
-              icon: deck.playing ? "pause" : "play",
-              ring: playing,
-              lit: deck.playing,
-              pulse: loaded && !deck.playing,
-              disabled: !loaded,
-            },
-            onEmit: onPress(Message.Play({ side })),
-          }),
-        ),
+        !upright && rounds,
         h.span.class("dj-match").children(
           PushButton(h, {
             key: "match-" + side,
@@ -831,6 +965,7 @@ function colourChoice(h: View, colour: DjDeskProps["colour"]) {
         label: "Filter knob effect",
         options: colours,
         value: colour,
+        feedback: detent,
         orientation: "Vertical",
       },
       onEmit: ({ value }) =>
@@ -839,13 +974,56 @@ function colourChoice(h: View, colour: DjDeskProps["colour"]) {
   );
 }
 
+// Four lamps, one for each beat of the bar, in the deck's colour: the one the playhead is
+// in is lit, whether the deck plays or is held.
+function beatLamps(h: View, side: DjSide, deck: DjDeckProps) {
+  const grid = deckGrid(deck.beatSpans, deck.duration, deck.beatCount, deck.downbeat);
+  const beat =
+    deck.duration > 0 ? barBeat(grid.beats, deck.position / deck.duration, grid.downbeat) : null;
+  return h.div
+    .class("dj-beats")
+    .key("beats-" + side)
+    .attr("data-side", side)
+    .attr("role", "img")
+    .attr(
+      "aria-label",
+      "Deck " + side + (beat === null ? " beat, none" : " beat " + (beat + 1) + " of " + barBeats),
+    )
+    .children(
+      Array.from({ length: barBeats }, (_, index) =>
+        h.span.key(String(index)).children(Led(h, { on: beat === index, color: "var(--dj-side)" })),
+      ),
+    );
+}
+
 function mixer(h: View, desk: DjDeskProps) {
+  // The wide desk has the room for a meter beside each channel's fader, as tall as its
+  // travel, and for the master's scale: what a channel sends on, and how near full scale.
+  const wide = desk.layout === "Wide";
+  // The low desk's mixer is too narrow for the filter's switch between its two knobs: each
+  // knob stands at the foot of its own channel's strip, and the switch has the row.
+  const low = desk.layout === "Low";
+  const channelMeter = (side: DjSide) =>
+    h.div
+      .class("dj-channel-meter")
+      .key("meter")
+      .children(
+        Meter(h, {
+          label: "Deck " + side + " level meter",
+          level: desk[`channel${side}`] ?? 0,
+          peak: desk[`channel${side}Peak`],
+          over: desk[`channel${side}Over`],
+          segments: 16,
+          orientation: "Vertical",
+        }),
+      );
   const level = (side: DjSide) =>
     h.div
       .class("dj-level")
       .attr("data-side", side)
       .children(
         h.strong(side),
+        wide && channelMeter(side),
         Fader(h, {
           key: "level-" + side,
           props: {
@@ -854,14 +1032,22 @@ function mixer(h: View, desk: DjDeskProps) {
             min: 0,
             max: 1,
             rest: 1,
+            feedback: detent,
             value: desk[side].level,
             taper: "Linear",
             orientation: "Vertical",
             length: faderLength(desk, "level"),
+            // Printed on the side away from the meter, which reads on a scale of its own.
+            ...scaleOn(desk, {
+              figures: levelDecibels,
+              figureSide: side === "A" ? ("After" as const) : ("Before" as const),
+            }),
           },
           onEmit: ({ value }) => Message.Adjust({ side, control: "level", value }),
         }),
-        Legend(h, "Level"),
+        // On the low desk the strip's foot holds the channel's filter knob, and the fader,
+        // under its deck's letter, goes without its legend to leave the knob the room.
+        low ? dial(side, filterDial) : Legend(h, "Level"),
       );
   const dial = (side: DjSide, spec: (typeof dials)[number]) => {
     const value = desk[side][spec.control];
@@ -887,6 +1073,7 @@ function mixer(h: View, desk: DjDeskProps) {
             min: spec.min,
             max: spec.max,
             rest: 0,
+            feedback: detent,
             taper: "Linear",
             value,
           },
@@ -898,25 +1085,44 @@ function mixer(h: View, desk: DjDeskProps) {
     .class("dj-mixer dj-card")
     .attr("aria-label", "Mixer")
     .children(
-      h.div
-        .class("dj-heading")
-        .children(h.h2.children(Legend(h, "Mixer", { size: "Large", tone: "Ink" }))),
-      h.div.class("dj-mix-strips").children(
-        level("A"),
-        h.div.class("dj-dials").children(
-          dials.map((spec) =>
-            h.div
-              .class("dj-dial-row")
-              .key(spec.control)
-              .children(
-                dial("A", spec),
-                spec.control === "filter" ? colourChoice(h, desk.colour) : Legend(h, spec.caption),
-                dial("B", spec),
-              ),
-          ),
-        ),
-        level("B"),
+      h.div.class("dj-heading").children(
+        h.h2.children(Legend(h, "Mixer", { size: "Large", tone: "Ink" })),
+        // Each deck's beat of the bar, one row over the other: in step, the same lamp of
+        // each row is lit. The narrower desks hide this heading, and carry each deck's
+        // lamps under its waveform.
+        wide &&
+          h.div
+            .class("dj-phase")
+            .children(
+              Legend(h, "Beat"),
+              h.div
+                .class("dj-phase-rows")
+                .children(beatLamps(h, "A", desk.A), beatLamps(h, "B", desk.B)),
+            ),
       ),
+      // Marked where the faders print their figures, which need room beside them.
+      h.div
+        .class("dj-mix-strips")
+        .attr("data-figures", "figures" in scaleOn(desk, { figures: true }) ? "" : undefined)
+        .children(
+          level("A"),
+          h.div.class("dj-dials").children(
+            dials.map((spec) =>
+              h.div
+                .class("dj-dial-row")
+                .key(spec.control)
+                .attr("data-alone", low && spec.control === "filter" ? "" : undefined)
+                .children(
+                  !(low && spec.control === "filter") && dial("A", spec),
+                  spec.control === "filter"
+                    ? colourChoice(h, desk.colour)
+                    : Legend(h, spec.caption),
+                  !(low && spec.control === "filter") && dial("B", spec),
+                ),
+            ),
+          ),
+          level("B"),
+        ),
       h.div.class("dj-cross").children(
         h.div
           .class("dj-cross-row")
@@ -931,13 +1137,19 @@ function mixer(h: View, desk: DjDeskProps) {
             Meter(h, {
               label: "Master left",
               level: desk.masterLeft ?? 0,
-              segments: 14,
+              peak: desk.masterLeftPeak,
+              over: desk.masterLeftOver,
+              segments: wide ? 20 : 14,
               orientation: "Horizontal",
             }),
+            // Printed between the two sides, as on a mixer's output meters.
+            wide && MeterScale(h, { orientation: "Horizontal" }),
             Meter(h, {
               label: "Master right",
               level: desk.masterRight ?? 0,
-              segments: 14,
+              peak: desk.masterRightPeak,
+              over: desk.masterRightOver,
+              segments: wide ? 20 : 14,
               orientation: "Horizontal",
             }),
           ),
@@ -990,6 +1202,7 @@ function headphoneControls(h: View, desk: DjDeskProps) {
             min: 0,
             max: 1,
             rest: role === "mix" ? 0 : 1,
+            feedback: detent,
             taper: "Linear",
           },
           onEmit: ({ value }) =>
@@ -1060,7 +1273,11 @@ export const DjControls = Html.component({
       .children(
         h.div
           .class("dj-monitors")
-          .children(summary(h, "A", h.props.A), program(h, h.props), summary(h, "B", h.props.B)),
+          .children(
+            summary(h, "A", h.props.A, h.props),
+            program(h, h.props),
+            summary(h, "B", h.props.B, h.props),
+          ),
         h.div
           .class("dj-console")
           .children(
@@ -1102,6 +1319,7 @@ export const DjControls = Html.component({
                       label: "Platter style",
                       options: Platter.literals,
                       value: platter,
+                      feedback: detent,
                       orientation: "Horizontal",
                     },
                     onEmit: ({ value }) =>

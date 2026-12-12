@@ -1,6 +1,7 @@
-/* The Player's transport: one faceplate under the picture. A scrubber across the top,
-   then what is playing, the keys that move it and the rack that shapes it, and last a
-   thin strip for how the unit is dressed. Everything printed takes the panel's ink. */
+/* The Player's transport: one faceplate under the picture. A scrubber across the top;
+   then what is playing, with the program memory beside it; then one line of what a hand
+   reaches for: the slots, the keys, the display and the controls; and last a thin strip
+   for how the unit is dressed. Everything printed takes the panel's ink. */
 .player {
   --player-dim: color-mix(in srgb, currentColor 70%, transparent);
   --player-line: color-mix(in srgb, currentColor 22%, transparent);
@@ -22,21 +23,27 @@
   gap: 12px 28px;
 }
 
-/* What is playing. The title is the largest thing on the panel. */
+/* What is playing, across the panel's top line: the sleeve, the title, and at the far
+   end the program memory. The title is the largest thing on the panel. */
 .player-now {
+  grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto 1fr;
   gap: 4px 14px;
   min-width: 0;
 }
 /* The track's sleeve stands beside everything said about it. */
 .player-sleeve {
-  grid-row: 1 / span 3;
+  grid-row: 1 / span 2;
   align-self: start;
   width: 84px;
 }
 .player-now > :not(.player-sleeve) {
   grid-column: 2;
+}
+.player-title {
+  align-self: end;
 }
 .player-title {
   font:
@@ -54,23 +61,12 @@
   color: var(--player-dim);
   font-variant-numeric: tabular-nums;
 }
-.player-preset {
-  color: currentColor;
-}
-.player-preset::after {
-  content: "·";
-  margin: 0 0.5em;
-}
-/* Nothing follows the last of them where no track is loaded. */
-.player-preset:last-child::after {
-  content: none;
-}
 .player-sources {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 8px;
-  margin-top: 6px;
+  min-width: 0;
 }
 /* Where tracks and presets go in: a disc slot and a cartridge port. */
 .player-disc {
@@ -82,6 +78,14 @@
   display: block;
   width: 200px;
   height: 28px;
+}
+/* Ten presets to hand, as a synth's program memory, at the end of the top line. */
+.player-now > .player-programs {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  align-self: center;
+  width: 380px;
+  min-width: 0;
 }
 /* A key that offers something once, such as a repaired copy of a preset. */
 .player-open {
@@ -165,8 +169,14 @@
   align-items: flex-start;
   gap: 6px;
 }
+/* The fader's figures are printed on its left, so it stands clear of the knob before it. */
 .player-fader {
   width: 32px;
+  margin-left: 12px;
+}
+.player-meters > [data-meter-scale] {
+  width: 14px;
+  font-size: 11px;
 }
 .player-meters {
   display: flex;
@@ -282,12 +292,12 @@
 }
 
 /* The panel runs the full width under the picture, with the status line beneath it. */
-main:not([data-view="DJ"]) > footer {
+main:not([data-view="DJ"], [data-view="Rack"]) > footer {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 6px;
 }
-main:not([data-view="DJ"]) [data-status-line] {
+main:not([data-view="DJ"], [data-view="Rack"]) [data-status-line] {
   justify-self: end;
   width: min(100%, 420px);
 }
@@ -295,21 +305,33 @@ main:not([data-view="DJ"]) [data-status-line] {
 /* The Player page fills the screen with the picture taking what the panel leaves. Where
    that would squeeze the picture, the page scrolls and the picture keeps half the screen. */
 @media (max-width: 1180px), (max-height: 760px) {
-  main:not([data-view="DJ"]) {
+  main:not([data-view="DJ"], [data-view="Rack"]) {
     height: auto;
     min-height: 100dvh;
-    grid-template-rows: auto 52dvh auto;
+    grid-template-rows: auto var(--player-picture, 52dvh) auto;
   }
 }
 
 /* A case adds a third to the unit's height, so with one on the page scrolls as well. */
-main:not([data-view="DJ"]):has(#controls [role="group"][aria-label="Player"]) {
+main:not([data-view="DJ"], [data-view="Rack"]):has(#controls [role="group"][aria-label="Player"]) {
   height: auto;
   min-height: 100dvh;
-  grid-template-rows: auto 52dvh auto;
+  grid-template-rows: auto var(--player-picture, 52dvh) auto;
 }
 
-/* Narrower, the rack drops under the title and keys. */
+/* Where the top line cannot hold both, the memory drops under the title. There it is
+   measured, so that on the narrowest phone its ten keys stand in two rows of five and not
+   in one row of keys too small to press. */
+@media (max-width: 900px) {
+  .player-now > .player-programs {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    width: min(100%, 420px);
+    margin-top: 4px;
+    container-type: inline-size;
+  }
+}
+/* Narrower, the rack drops under the slots and keys. */
 @media (max-width: 1180px) {
   .player-deck {
     grid-template-columns: minmax(0, 1fr) auto;
@@ -319,12 +341,21 @@ main:not([data-view="DJ"]):has(#controls [role="group"][aria-label="Player"]) {
     justify-content: space-between;
   }
 }
-/* On a phone the keys take their own row, and the controls a thumb cannot use well go. */
+/* On a phone the keys take their own row, and the controls a thumb cannot use well go.
+   That row is the first under the scrubber, as on a portable player: the panel is taller
+   than the screen here, and Play is not something to scroll for. The keyboard goes
+   through the panel in the order it is drawn, where the browser knows how. */
 @media (max-width: 640px) {
+  /* On the shortest phones the picture gives up a little, so the keys clear the foot. */
+  main:not([data-view="DJ"], [data-view="Rack"]) {
+    --player-picture: min(52dvh, calc(100dvh - 290px));
+  }
   .player-deck {
     grid-template-columns: minmax(0, 1fr);
+    reading-flow: grid-rows;
   }
   .player-keys {
+    order: -1;
     justify-content: center;
   }
   .player-rack {
@@ -344,6 +375,40 @@ main:not([data-view="DJ"]):has(#controls [role="group"][aria-label="Player"]) {
   }
   .player-close {
     margin-left: 0;
+  }
+}
+
+/* A phone on its side is wide and very short. The keys stand at the end of the
+   scrubber's line, the picture gives up what that line needs, and so the picture, the
+   track's position and Play are on the first screen there too. The rest of the panel
+   follows under them as it did. */
+@media (max-height: 500px) and (min-width: 641px) {
+  main:not([data-view="DJ"], [data-view="Rack"]) {
+    --player-picture: min(52dvh, calc(100dvh - 204px));
+  }
+  .player {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 16px;
+    align-items: center;
+    reading-flow: grid-rows;
+  }
+  .player > *,
+  .player-deck > * {
+    grid-column: 1 / -1;
+  }
+  .player-deck {
+    display: contents;
+  }
+  .player > .player-wave {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .player-deck > .player-keys {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .player-rack {
+    justify-content: space-between;
   }
 }
 

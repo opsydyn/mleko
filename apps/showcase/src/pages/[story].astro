@@ -29,6 +29,7 @@ const { story } = Astro.props;
             <tr><th scope="row">Scale</th><td>48 dB, from silence at the bottom to full scale at the top.</td></tr>
             <tr><th scope="row">Colours</th><td>Green, then amber for the upper part, then red for the top sixth.</td></tr>
             <tr><th scope="row">Peak</th><td>Held for a little over half a second, then it falls to the level.</td></tr>
+            <tr><th scope="row">Over</th><td>The top lamp lights on a sample at full scale and stays lit for a second and a half after the last one, above a ladder that has fallen: a clip too short to see is still seen. The meter is then announced as over.</td></tr>
             <tr><th scope="row">Screen readers</th><td>Announced as a meter, with the level in decibels.</td></tr>
           </>
         ) : story.control === "Selector" || story.control === "Toggle" ? (
@@ -61,6 +62,16 @@ const { story } = Astro.props;
             <tr><th scope="row"><kbd>←</kbd> <kbd>→</kbd></th><td>One hundredth of the track back or forward.</td></tr>
             <tr><th scope="row"><kbd>Page Up</kbd> / <kbd>Page Down</kbd></th><td>A tenth of the track.</td></tr>
             <tr><th scope="row"><kbd>Home</kbd> / <kbd>End</kbd></th><td>The start or the end.</td></tr>
+          </>
+        ) : story.control === "Program" ? (
+          <>
+            <tr><th scope="row">Press a key</th><td>Asks for that program.</td></tr>
+            <tr><th scope="row"><kbd>←</kbd> <kbd>→</kbd></th><td>Move between keys. <kbd>Home</kbd> and <kbd>End</kbd> jump to the first and last.</td></tr>
+            <tr><th scope="row"><kbd>↑</kbd> <kbd>↓</kbd></th><td>The key above or below, where the keys stand in rows; in one row, the one before or after.</td></tr>
+            <tr><th scope="row"><kbd>Space</kbd> / <kbd>Enter</kbd></th><td>Asks for the focused key's program.</td></tr>
+            <tr><th scope="row"><kbd>Tab</kbd></th><td>Enters the keys once, on the program in play, and leaves them again.</td></tr>
+            <tr><th scope="row">Screen readers</th><td>A group of toggle buttons, each named by its number and program; the one in play is pressed.</td></tr>
+            <tr><th scope="row">Skip keys</th><td>Two buttons, each a tab stop, asking for the program before or after the one in play, round the ends of the memory. Each is named with the program it leads to. With <code>figure</code>, the program in play is lit over them: its number, and its name, which travels where the display is too short for it; <code>programSkipSize</code> sets how tall the keys are.</td></tr>
           </>
         ) : story.control === "Steps" ? (
           <>

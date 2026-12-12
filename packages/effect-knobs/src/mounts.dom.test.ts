@@ -6,6 +6,7 @@ import { wheelTurns } from "./control.ts";
 import { unlessZero } from "./decide.ts";
 import { tick } from "./feedback.ts";
 import { grabs } from "./jog.ts";
+import { widths } from "./measure.ts";
 import { strikes } from "./pad.ts";
 import { presses, type Press } from "./press.ts";
 import { stepFocus } from "./steps.ts";
@@ -233,6 +234,33 @@ it.effect("moves focus along a row of steps with the arrow keys, and says where 
   }),
 );
 
+it.effect("moves focus to the step above or below where the steps stand in rows", () =>
+  Effect.gen(function* () {
+    const row = element();
+    // Ten keys drawn in two rows of five.
+    const keys = Array.from({ length: 10 }, (_, index) => {
+      const key = row.appendChild(document.createElement("button"));
+      key.getBoundingClientRect = () =>
+        new DOMRect((index % 5) * 30, Math.floor(index / 5) * 30, 24, 24);
+      return key;
+    });
+    const key = (name: string) =>
+      new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true });
+    const under = key("ArrowDown");
+    const heard = yield* reading(stepFocus(row), 4, () => {
+      keys[2]!.focus();
+      keys[2]!.dispatchEvent(key("ArrowDown"));
+      // There is no row under the second: focus stays, and the page still does not scroll.
+      keys[7]!.dispatchEvent(under);
+      keys[7]!.dispatchEvent(key("ArrowRight"));
+      keys[8]!.dispatchEvent(key("ArrowUp"));
+    });
+    expect(heard).toEqual([7, 7, 8, 3]);
+    expect(document.activeElement).toBe(keys[3]);
+    expect(under.defaultPrevented).toBe(true);
+  }),
+);
+
 it("clicks through the page's audio and nudges a device that can vibrate", () => {
   const started = vi.fn();
   const vibrate = vi.fn();
@@ -266,3 +294,58 @@ it("clicks through the page's audio and nudges a device that can vibrate", () =>
   tick();
   expect(started).toHaveBeenCalledTimes(2);
 });
+
+// A stand-in for the page's observer: it keeps what it was asked to watch, and is fired
+// by hand.
+const observed = () => {
+  const watching: Array<{ fire: () => void; node: Element | undefined; stopped: boolean }> = [];
+  class Observer {
+    readonly entry: (typeof watching)[number];
+    constructor(callback: () => void) {
+      this.entry = { fire: callback, node: undefined, stopped: false };
+      watching.push(this.entry);
+    }
+    observe(node: Element) {
+      this.entry.node = node;
+    }
+    disconnect() {
+      this.entry.stopped = true;
+    }
+  }
+  vi.stubGlobal("ResizeObserver", Observer);
+  return watching;
+};
+const wide = (node: HTMLElement, width: number) =>
+  Object.defineProperty(node, "clientWidth", { value: width, configurable: true });
+
+it.effect("tells an element's width as it stands, and again only when it changes", () =>
+  Effect.gen(function* () {
+    const watching = observed();
+    const node = element();
+    wide(node, 312.4);
+    const heard = yield* reading(widths(node), 3, () => {
+      expect(watching.map((each) => each.node)).toEqual([node]);
+      const [watch] = watching;
+      // Resized by less than a pixel, or told of a size it already has: nothing new.
+      wide(node, 312.2);
+      watch!.fire();
+      watch!.fire();
+      wide(node, 342);
+      watch!.fire();
+      wide(node, 312);
+      watch!.fire();
+    });
+    expect(heard).toEqual([312, 342, 312]);
+    // Once nobody is reading, the page is no longer watched.
+    expect(watching[0]!.stopped).toBe(true);
+  }),
+);
+
+it.effect("tells the width once where the page cannot say when it changes", () =>
+  Effect.gen(function* () {
+    vi.stubGlobal("ResizeObserver", undefined);
+    const node = element();
+    wide(node, 200);
+    expect(yield* reading(widths(node), 1, () => undefined)).toEqual([200]);
+  }),
+);

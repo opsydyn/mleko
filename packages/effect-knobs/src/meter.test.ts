@@ -4,7 +4,17 @@ import { Locator } from "effect/ui/testing";
 import { expect, it } from "@effect/vitest";
 import { Effect, Schema } from "effect";
 
-import { holdPeak, litSegments, Meter, meterFall, meterText, meterTravel } from "./meter.ts";
+import {
+  holdOver,
+  holdPeak,
+  litSegments,
+  Meter,
+  meterFall,
+  meterText,
+  meterTravel,
+  notOver,
+  overHoldMs,
+} from "./meter.ts";
 
 it("places a level on a decibel scale, with silence at the bottom and full scale at the top", () => {
   expect(meterTravel(0)).toBe(0);
@@ -53,6 +63,69 @@ it("rises with the signal at once and falls back gradually, as a meter's needle 
   // It never falls below what is actually there.
   expect(meterFall(0.9, 0.5, 5000)).toBe(0.5);
 });
+
+it("latches its over lamp at full scale and holds it after the last such sample", () => {
+  // Under full scale, however close, nothing is over.
+  expect(holdOver(notOver, 0.999, 16)).toEqual(notOver);
+  expect(holdOver(notOver, Number.NaN, 16)).toEqual(notOver);
+  // One sample at full scale lights it, though it is gone by the next look.
+  let over = holdOver(notOver, 1, 16);
+  expect(over).toEqual({ lit: true, age: 0 });
+  const frames = Math.floor(overHoldMs / 16) - 1;
+  for (let frame = 0; frame < frames; frame++) over = holdOver(over, 0.2, 16);
+  expect(over.lit).toBe(true);
+  // It goes out the hold time after the last over, not the first.
+  over = holdOver(over, 1.4, 16);
+  expect(over).toEqual({ lit: true, age: 0 });
+  for (let frame = 0; frame < frames; frame++) over = holdOver(over, 0, 16);
+  expect(over.lit).toBe(true);
+  for (let frame = 0; frame < 3; frame++) over = holdOver(over, 0, 16);
+  expect(over).toEqual(notOver);
+  // Long enough to be seen across a room, short enough to say when it happened.
+  expect(overHoldMs).toBeGreaterThanOrEqual(1000);
+  expect(overHoldMs).toBeLessThanOrEqual(3000);
+  // Time does not run backwards.
+  expect(holdOver({ lit: true, age: 100 }, 0, -50)).toEqual({ lit: true, age: 100 });
+});
+
+const Hot = Html.component({ name: "Hot", message: Schema.Never, model: Schema.Null }).make({
+  init: () => null,
+  update: {},
+  view: (h) =>
+    h.div(
+      Meter(h, {
+        label: "Over",
+        level: 0.25,
+        peak: 1,
+        over: true,
+        segments: 12,
+        orientation: "Vertical",
+      }),
+      Meter(h, { label: "Under", level: 0.25, over: false, segments: 12, orientation: "Vertical" }),
+    ),
+});
+
+it.effect("keeps its top lamp lit while over, above a level that has fallen, and says so", () =>
+  Effect.gen(function* () {
+    const s = yield* HtmlScene.make(Hot, {});
+    s.expect(HtmlLocator.role("meter", { name: "Over" })).toHaveAttributes({
+      "aria-valuetext": "-12.0 dB, over",
+      "data-over": "",
+    });
+    s.expect(HtmlLocator.role("meter", { name: "Under" })).toHaveAttribute(
+      "aria-valuetext",
+      "-12.0 dB",
+    );
+    // A quarter amplitude lights nine of twelve on each; the over lamp is one more, and
+    // it is the top one, which the held peak then leaves alone.
+    expect(s.all(Locator.attr("data-lit"))).toHaveLength(19);
+    const latched = s.all(Locator.attr("data-over-lamp"));
+    expect(latched).toHaveLength(1);
+    expect(latched[0]?.attrs?.["data-lit"]).toBe("");
+    expect(latched[0]?.attrs?.["data-lamp"]).toBe("Segment");
+    expect(s.all(Locator.attr("data-peak"))).toHaveLength(0);
+  }),
+);
 
 const Pair = Html.component({ name: "Pair", message: Schema.Never, model: Schema.Null }).make({
   init: () => null,

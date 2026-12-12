@@ -1,0 +1,122 @@
+{
+  "reference": "projectM 4.1.3, Apple M4 Pro, 640x400",
+  "original": {
+    "name": "Hexcollie, Flexi, ORB, Eo.S. n DaNOnE - Pineal Massage [5 minute composite quickshot]",
+    "asBefore": {
+      "firstDifferingFrame": 3,
+      "frame3PixelsDiffering": 19,
+      "frame90": {
+        "pixelsDiffering": 113568,
+        "over3": 15015,
+        "meanRgbError": 0.711
+      }
+    }
+  },
+  "storedImage": {
+    "method": "A copy whose composite is ret = tex2D(sampler_main, uv - 0.5*texsize.zw).xyz, showing the stored image at its texel centres.",
+    "asBefore": {
+      "firstDifferingFrame": 3,
+      "frame3PixelsDiffering": 17,
+      "channels": {
+        "red": 0,
+        "green": 10,
+        "blue": 7
+      }
+    },
+    "asNow": {
+      "frame3PixelsDiffering": 10,
+      "channels": {
+        "red": 0,
+        "green": 10,
+        "blue": 0
+      },
+      "framesTo120PixelsDiffering": 16898
+    }
+  },
+  "warpReadouts": {
+    "method": "Copies of that copy end the warp with ret = lerp(ret, floor(frac((v)*float3(q12,q13,q14))*256)/255, q20), q20 = above(frame,1.5), at scales 1 and 256 for 32 fractional bits. Counts are pixels at frame 3, away from the outermost row and column, whose value differs between projectM and Widmo.",
+    "frame3": {
+      "my_uv2.x": 0,
+      "my_uv2.y": 0,
+      "ret.y": 46,
+      "uv_bg.x": 0,
+      "uv_bg.y": 0,
+      "tex2D(sampler_fc_main,uv_bg).z": 0,
+      "GetBlur3(uv_bg).z": 0,
+      "tex2D(sampler_noise_lq,dither_uv).z": 0,
+      "ret.z": 29783
+    },
+    "ret.zAfter": {
+      "frame3": 0
+    },
+    "ret.y": {
+      "note": "Sampled at a my_uv2 that matches projectM at every pixel. Of the 46, 25 sample inside the texture and 21 outside it, where the clamp applies.",
+      "groupingsOfTheJuliaStepTried": {
+        "asWritten": 46,
+        "imaginaryPartRounded": 96,
+        "imaginaryPartFused": 52,
+        "realPartFusedEitherWay": [
+          134,
+          131
+        ]
+      }
+    }
+  },
+  "blueFit": {
+    "description": "With t = tex2D(sampler_fc_main,uv_bg).z, b = GetBlur3(uv_bg).z and n the noise sample, each float32 form below was evaluated from the readouts of t, b and n and compared with the readout of ret.z, at pixels whose inputs match in both renderers and where Widmo's emitted form reproduces Widmo's own readout.",
+    "cleanPixels": 190899,
+    "projectMForm": "round(round(t - 0.008) - round(round(t - b)*0.02)) + round(round(n - 0.5)*0.1)",
+    "projectMFormMatchesProjectM": 190899,
+    "atTheDifferingPixels": {
+      "pixels": 26637,
+      "matchesProjectM": {
+        "round(t - 0.008) - round((t - b)*0.02), as projectM": 26637,
+        "fma(b - t, 0.02, t - 0.008)": 25999,
+        "t - round((t - b)*0.02) - 0.008, as Widmo wrote it": 2740,
+        "fma(-(t - b), 0.02, t) - 0.008": 3026
+      }
+    }
+  },
+  "beforeAfter": {
+    "Hexcollie, Flexi, ORB, Eo.S. n DaNOnE - Pineal Massage [5 minute composite quickshot]": {
+      "frame": [
+        30,
+        60,
+        90,
+        120
+      ],
+      "pixelsDiffering": {
+        "before": [
+          6047,
+          74205,
+          113568,
+          90220
+        ],
+        "after": [
+          125,
+          1208,
+          1218,
+          969
+        ]
+      },
+      "meanRgbError": {
+        "before": [
+          0.023,
+          0.285,
+          0.711,
+          0.304
+        ],
+        "after": [
+          0.0,
+          0.019,
+          0.015,
+          0.007
+        ]
+      },
+      "framesTo120PixelsDiffering": [
+        6782833,
+        101529
+      ]
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "reference": "projectM 4.1.3, Apple M4 Pro, 640x400",
+  "blueLaneFusion": {
+    "fixture": "verification/fixtures/blue-lane-fusion.milk",
+    "description": "Flexi - predator-prey-spirals [stahlregens gelatine finish] with its composite replaced by ret = tex2D(sampler_main, uv - 0.5*texsize.zw).xyz, which shows the stored image at its texel centres. Counts are pixels at frame 30 whose RGB differs from projectM over the whole canvas.",
+    "frame": 30,
+    "asNow": {
+      "pixelsDiffering": 0
+    },
+    "asBefore": {
+      "pixelsDiffering": 1724
+    }
+  }
+}

@@ -1,10 +1,11 @@
 import { HtmlLocator, HtmlScene } from "effect/ui/html/testing";
 import { Locator } from "effect/ui/testing";
 import { expect, it } from "@effect/vitest";
-import { Effect } from "effect";
+import { Style } from "@pleat/core";
+import { Effect, Option } from "effect";
 
 import { ChoiceEvent, init, Message, step, type ChoiceProps } from "./choice.ts";
-import { Selector } from "./selector.ts";
+import { liftedAt, Selector, selectorAngles } from "./selector.ts";
 import { Toggle } from "./toggle.ts";
 
 const voices = ["BD", "SD", "LT", "MT"];
@@ -127,6 +128,20 @@ it.effect(
     }),
 );
 
+it.effect("prints a toggle's names as a small legend, at the size its panel prints them", () =>
+  Effect.gen(function* () {
+    for (const orientation of ["Horizontal", "Vertical"] as const) {
+      const s = yield* HtmlScene.make(Toggle, { ...variation, orientation });
+      const names = s.all(Locator.attr("aria-hidden"))[0];
+      const style = Style.fromClassName(names?.attrs?.["class"] ?? "").style;
+      // 9px on a plain panel, and on one that scales its legends, nine of its units.
+      expect(Option.getOrUndefined(Style.get(style, "fontSize"))).toBe(
+        "max(var(--surface-legend-floor, 9px), calc(9 * var(--surface-legend-unit, 1px)))",
+      );
+    }
+  }),
+);
+
 it.effect("throws a toggle to its next position on a tap, and follows a drag", () =>
   Effect.gen(function* () {
     const s = yield* HtmlScene.make(Toggle, { ...variation, orientation: "Horizontal" });
@@ -144,3 +159,24 @@ it.effect("throws a toggle to its next position on a tap, and follows a drag", (
       .fire(lever, "pointerup", pointer(60, 0));
   }),
 );
+
+it("prints a selector's positions 30 degrees apart, or as far as asked, never past 270", () => {
+  expect(selectorAngles(4)).toEqual([-45, -15, 15, 45]);
+  // Longer names, such as "2 beats" beside "Bar", ask for more room.
+  expect(selectorAngles(4, 45)).toEqual([-67.5, -22.5, 22.5, 67.5]);
+  expect(selectorAngles(12, 45).at(-1)! - selectorAngles(12, 45)[0]!).toBe(270);
+  expect(selectorAngles(1, 45)).toEqual([0]);
+});
+
+it("staggers every other name from the middle out, so neighbours never share an arc", () => {
+  const lifts = (count: number) => Array.from({ length: count }, (_, at) => liftedAt(at, count));
+  expect(lifts(5)).toEqual([true, false, true, false, true]);
+  expect(lifts(4)).toEqual([false, true, true, false]);
+  for (let count = 2; count <= 12; count++) {
+    const each = lifts(count);
+    // Mirrored about the middle, and alternating away from it on each side.
+    expect(each).toEqual([...each].reverse());
+    const half = Math.ceil(count / 2);
+    for (let at = half; at < count - 1; at++) expect(each[at + 1]).toBe(!each[at]);
+  }
+});

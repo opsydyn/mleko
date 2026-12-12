@@ -5,8 +5,9 @@ import { css } from "@pleat/ui";
 import { Boolean as Bool, Match, Schema } from "effect";
 
 import { given, present } from "./decide.ts";
+import { forced } from "./skin.ts";
 import { Icon } from "./icons.ts";
-import { Led } from "./led.ts";
+import { Lamp, type LampColour } from "./lamp.ts";
 
 // A slot that takes files the way a deck takes a disc or a console a cartridge. The
 // whole face is the way in: pressing it opens the browser's picker, and files dropped
@@ -102,7 +103,12 @@ const hint = (status: SlotStatus) =>
 
 // The status lamp: dark while empty, amber blinking as it reads, green once it holds
 // something and red when it could not.
-const lamps = { Empty: "#39e06a", Reading: "#ffb340", Loaded: "#39e06a", Failed: "#ff3b30" };
+const lamps: Readonly<Record<SlotStatus["_tag"], LampColour>> = {
+  Empty: "Green",
+  Reading: "Amber",
+  Loaded: "Green",
+  Failed: "Red",
+};
 
 const accent = Var.string("slot-accent", { fallback: "#7fd4ff" });
 const blink = Global.keyframes("effect-knobs-slot-blink", {
@@ -166,6 +172,13 @@ const mouth = Style.make({
   }),
 );
 
+// In forced colours a slot's front is a line round it: its materials go with the user's
+// colours, and what it holds is still read in it.
+const framed = Style.when(forced, {
+  background: "Canvas",
+  border: "1px solid CanvasText",
+  boxShadow: "none",
+});
 const skin = {
   // A disc deck's front: the mouth along the top, and a display beneath it.
   disc: frame.pipe(
@@ -175,6 +188,7 @@ const skin = {
       boxShadow:
         "inset 0 0.5px 0 rgb(255 255 255 / 0.22), inset 0 -1px 0 rgb(0 0 0 / 0.5), 0 1px 2px rgb(0 0 0 / 0.6)",
     }),
+    framed,
   ),
   // Laid out inside the frame, so its sizes are the frame's: container units on the
   // frame itself would be measured against whatever container is outside it.
@@ -197,6 +211,7 @@ const skin = {
       background: "linear-gradient(180deg, #121315, #1d1e21)",
       boxShadow: "inset 0 1px 3px rgb(0 0 0 / 0.9), 0 0.5px 0 rgb(255 255 255 / 0.14)",
     }),
+    framed,
   ),
   mouth,
   port: mouth.pipe(
@@ -335,7 +350,13 @@ const lamp = <M>(h: Html.H<M>, status: SlotStatus, lift = false) =>
   h.span
     .attr("data-state", status._tag)
     .pipe(css(skin.lamp, lift && skin.lifted))
-    .children(Led(h, { on: status._tag !== "Empty", color: lamps[status._tag] }));
+    .children(
+      Lamp(h, {
+        kind: "Round",
+        colour: lamps[status._tag],
+        level: Bool.match(status._tag !== "Empty", { onTrue: () => 1, onFalse: () => 0 }),
+      }),
+    );
 
 const shown = <M>(h: Html.H<M>, props: Props) =>
   h.span

@@ -4,8 +4,17 @@ tasks:
     script: bun run build
     # The site reads the library and the Pleat aliases from source.
     inputs:
-      - '**/*'
-      - '/packages/effect-knobs/src/**/*'
-      - '!/packages/effect-knobs/src/**/*.test.ts'
-      - '/apps/playground/pleat.ts'
-    outputs: ['dist/**/*']
+      - "**/*"
+      - "/packages/effect-knobs/src/**/*"
+      - "!/packages/effect-knobs/src/**/*.test.ts"
+      - "/apps/playground/pleat.ts"
+    outputs: ["dist/**/*"]
+  browser:
+    description: the built site driven in Chrome
+    script: playwright test --config playwright.config.ts
+    deps: ["build"]
+    inputs:
+      - "**/*"
+      - "/packages/effect-knobs/src/**/*"
+      - "!/packages/effect-knobs/src/**/*.test.ts"
+      - "/apps/playground/pleat.ts"

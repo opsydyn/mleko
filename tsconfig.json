@@ -28,6 +28,8 @@
     "packages",
     "apps/playground",
     "apps/showcase/src",
+    "apps/showcase/browser",
+    "apps/showcase/playwright.config.ts",
     "apps/promo/src",
     "apps/promo/astro.config.ts"
   ],

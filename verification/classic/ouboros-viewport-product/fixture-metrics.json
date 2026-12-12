@@ -1,0 +1,154 @@
+{
+ "fixture": "verification/fixtures/dot-viewport-rounding.milk",
+ "reference": "projectM 4.1.3, Apple M4 Pro, 640x400",
+ "description": "Four custom waves of 453 dots each on a black image. Two place every dot within a few float32 steps of a 1/256-pixel row tie, two of a column tie. Counts are pixels whose RGB bytes differ from projectM's, over 120 consecutive frames and at the five checkpoints.",
+ "dotsPerFrame": 3620,
+ "before": {
+  "differingFrames": 120,
+  "firstDifferingFrame": 1,
+  "differingPixels": 76621,
+  "fewestInAFrame": 140,
+  "mostInAFrame": 1201,
+  "checkpoints": {
+   "1": {
+    "differingPixels": 647,
+    "metrics": {
+     "mae": 0.64447265625,
+     "changed": 0.00252734375,
+     "active": [
+      3288,
+      3289
+     ],
+     "precision": 1,
+     "recall": 1
+    }
+   },
+   "30": {
+    "differingPixels": 406,
+    "metrics": {
+     "mae": 0.4044140625,
+     "changed": 0.0015859375,
+     "active": [
+      3581,
+      3581
+     ],
+     "precision": 1,
+     "recall": 1
+    }
+   },
+   "60": {
+    "differingPixels": 732,
+    "metrics": {
+     "mae": 0.729140625,
+     "changed": 0.002859375,
+     "active": [
+      3294,
+      3294
+     ],
+     "precision": 1,
+     "recall": 1
+    }
+   },
+   "90": {
+    "differingPixels": 846,
+    "metrics": {
+     "mae": 0.8426953125,
+     "changed": 0.0033046875,
+     "active": [
+      3477,
+      3347
+     ],
+     "precision": 1,
+     "recall": 1
+    }
+   },
+   "120": {
+    "differingPixels": 316,
+    "metrics": {
+     "mae": 0.314765625,
+     "changed": 0.001234375,
+     "active": [
+      3582,
+      3582
+     ],
+     "precision": 1,
+     "recall": 1
+    }
+   }
+  }
+ },
+ "after": {
+  "differingFrames": 0,
+  "firstDifferingFrame": null,
+  "differingPixels": 0,
+  "fewestInAFrame": 0,
+  "mostInAFrame": 0,
+  "checkpoints": {
+   "1": {
+    "differingPixels": 0,
+    "metrics": {
+     "mae": 0,
+     "changed": 0,
+     "active": [
+      3289,
+      3289
+     ],
+     "precision": 1,
+     "recall": 1
+    }
+   },
+   "30": {
+    "differingPixels": 0,
+    "metrics": {
+     "mae": 0,
+     "changed": 0,
+     "active": [
+      3581,
+      3581
+     ],
+     "precision": 1,
+     "recall": 1
+    }
+   },
+   "60": {
+    "differingPixels": 0,
+    "metrics": {
+     "mae": 0,
+     "changed": 0,
+     "active": [
+      3294,
+      3294
+     ],
+     "precision": 1,
+     "recall": 1
+    }
+   },
+   "90": {
+    "differingPixels": 0,
+    "metrics": {
+     "mae": 0,
+     "changed": 0,
+     "active": [
+      3347,
+      3347
+     ],
+     "precision": 1,
+     "recall": 1
+    }
+   },
+   "120": {
+    "differingPixels": 0,
+    "metrics": {
+     "mae": 0,
+     "changed": 0,
+     "active": [
+      3582,
+      3582
+     ],
+     "precision": 1,
+     "recall": 1
+    }
+   }
+  }
+ }
+}

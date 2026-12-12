@@ -10,11 +10,15 @@ import {
   JogWheel,
   KillSwitch,
   Knob,
+  holdOver,
   holdPeak,
   Lcd,
   materialAttribute,
+  levelFigures,
   Meter,
+  MeterScale,
   meterText,
+  notOver,
   Pad,
   PushButton,
   scaleMarks,
@@ -23,6 +27,8 @@ import {
   Slot,
   SlotStatus,
   StepRow,
+  ProgramMemory,
+  ProgramSkip,
   Toggle,
   TrackList,
   Waveform,
@@ -109,6 +115,15 @@ const demoWave = (() => {
 // Its beat grid: 96 beats a minute from a little after the start, counted in phrases of
 // eight bars so that two of them open within the track.
 const demoGrid = { beats: gridBeats([{ from: 0, bpm: 96, beat: 0.3 }], trackSeconds), phrase: 8 };
+// Five places kept in the track, as five hot-cue pads would hold them: three of them
+// within a second of each other, closer on the bar than their tabs are wide.
+const demoMarks = [
+  { at: 0.12, color: "#ff6265" },
+  { at: 0.46, color: "#f4cc56" },
+  { at: 0.468, color: "#8ac887" },
+  { at: 0.476, color: "#50c9bb" },
+  { at: 0.81, color: "#7fa9e4" },
+];
 // How loud the made-up track is at `progress`, with a little movement between its columns.
 const demoLevel = (progress: number) => {
   const at = progress * demoWave.high.length;
@@ -317,6 +332,8 @@ const sizes = {
   Library: Style.make({ display: "grid", gap: "14px", width: "min(320px, 100%)" }),
   Lcd: Style.make({ display: "grid", justifyItems: "center", gap: "26px" }),
   Steps: Style.make({ width: "min(560px, 100%)" }),
+  Program: Style.make({ display: "grid", gap: "18px", width: "min(420px, 100%)" }),
+  ProgramSkip: Style.make({ width: "84px", justifySelf: "center" }),
   Selector: Style.make({ width: "200px" }),
   Toggles: Style.make({ display: "flex", alignItems: "center", gap: "40px" }),
   ToggleWide: Style.make({ width: "96px" }),
@@ -328,7 +345,7 @@ const sizes = {
   Key: Style.make({ width: "92px", height: "36px" }),
   Wave: Style.make({ width: "min(520px, 100%)" }),
   Meters: Style.make({ display: "flex", alignItems: "stretch", gap: "18px", height: "180px" }),
-  MeterBars: Style.make({ display: "flex", gap: "4px" }),
+  MeterBars: Style.make({ display: "flex", gap: "4px", fontSize: "13px" }),
   MeterBar: Style.make({ width: "14px" }),
   MeterFader: Style.make({ width: "44px" }),
   LcdKnob: Style.make({ width: "72px" }),
@@ -351,6 +368,7 @@ const Message = UiSchema.TaggedEnum({
   PickedKillMode: { mode: Schema.Literals(killModes) },
   PickedInk: { ink: Schema.Literals(inkNames) },
   StepToggled: { index: Schema.Number, on: Schema.Boolean },
+  ProgramChosen: { index: Schema.Number },
   PickedTransport: { transport: Schema.Literals(transports) },
   Ticked: { delta: Schema.Number },
   Chose: {
@@ -414,6 +432,7 @@ const Model = Schema.Struct({
   clock: Schema.Number,
   // The selector's and the two toggles' chosen options.
   choice: Schema.String,
+  program: Schema.Number,
   variation: Schema.String,
   range: Schema.String,
   ring: Schema.Literals(ringNames),
@@ -422,6 +441,8 @@ const Model = Schema.Struct({
   progress: Schema.Number,
   // The meter's held peak, as an amplitude and its age.
   peak: Schema.Struct({ level: Schema.Number, age: Schema.Number }),
+  // The meter's over lamp: whether it is lit, and how long since the level was last over.
+  over: Schema.Struct({ lit: Schema.Boolean, age: Schema.Number }),
   // Which pads hold a cue.
   pads: Schema.Array(Schema.Boolean),
   // The most recent events, newest first, and how many there have been in all.
@@ -458,7 +479,12 @@ const stepped = (model: Model, frame: number) => {
 // The made-up track plays on, and the meter story holds a peak over it, after its fader.
 const played = (model: Model, frame: number) => {
   const progress = (model.progress + frame / 1000 / trackSeconds) % 1;
-  return { progress, peak: holdPeak(model.peak, demoLevel(progress) * model.value, frame) };
+  const level = demoLevel(progress) * model.value;
+  return {
+    progress,
+    peak: holdPeak(model.peak, level, frame),
+    over: holdOver(model.over, level, frame),
+  };
 };
 // A jack that is waiting is let in once the wait is over.
 const granted = (model: Model, frame: number) =>
@@ -554,6 +580,7 @@ const valueTextOf = (story: Story, model: Model) =>
     Match.when("Button", () => buttonText(model)),
     Match.when("Waveform", () => trackText(model)),
     Match.when("Steps", () => `Step ${model.playhead + 1} of ${model.pattern.length}`),
+    Match.when("Program", () => `Program ${model.program}, ${programNames[model.program]}`),
     Match.when("Kill", () => killText(model)),
     Match.when("Jack", () => jackText(model)),
     Match.when("Slot", () => slotText(model)),
@@ -567,6 +594,8 @@ interface Scene {
   readonly story: Story;
   readonly model: Model;
   readonly valueText: string;
+  /** On the control's own page, beside its props; not on the overview's grid. */
+  readonly panel: boolean;
 }
 const rangeOf = ({ story, model, valueText }: Scene) => ({
   label: story.label,
@@ -619,26 +648,38 @@ const sideGain = (side: "Left" | "Right") =>
   );
 const meterStage = (h: H, scene: Scene) => {
   const heard = demoLevel(scene.model.progress) * scene.model.value;
+  const meterBar = (side: "Left" | "Right") =>
+    h.div
+      .key(side)
+      .pipe(css(sizes.MeterBar))
+      .children(
+        Meter(h, {
+          label: side,
+          level: heard * sideGain(side),
+          peak: scene.model.peak.level * sideGain(side),
+          // The left side is the louder: only it is ever over.
+          over: scene.model.over.lit && sideGain(side) === 1,
+          segments: 16,
+          orientation: "Vertical",
+        }),
+      );
   return h.div.pipe(css(sizes.Meters)).children(
     h.div.pipe(css(sizes.MeterBars)).children(
-      ...(["Left", "Right"] as const).map((side) =>
-        h.div
-          .key(side)
-          .pipe(css(sizes.MeterBar))
-          .children(
-            Meter(h, {
-              label: side,
-              level: heard * sideGain(side),
-              peak: scene.model.peak.level * sideGain(side),
-              segments: 16,
-              orientation: "Vertical",
-            }),
-          ),
-      ),
+      meterBar("Left"),
+      // Its scale, printed once between the two sides.
+      MeterScale(h, { orientation: "Vertical" }).key("scale"),
+      meterBar("Right"),
     ),
     h.div.pipe(css(sizes.MeterFader)).children(
       Fader(h, {
-        props: { ...rangeOf(scene), orientation: "Vertical", length: 180 },
+        props: {
+          ...rangeOf(scene),
+          orientation: "Vertical",
+          length: 180,
+          // Its level in decibels below full, printed on the side away from the meters.
+          figures: levelFigures([0, 6, 12, 20]),
+          figureSide: "After",
+        },
         onEmit,
       }),
     ),
@@ -769,11 +810,46 @@ const waveformStage = (h: H, { story, model }: Scene) =>
         high: demoWave.high,
         progress: model.progress,
         grid: demoGrid,
+        marks: demoMarks,
       },
       onEmit: ({ position }) => Message.Sought({ position }),
     }),
   );
 
+// Ten programs, named as the playground's built-in presets are.
+const programNames = [
+  "Afterglow",
+  "Mleko",
+  "First Light",
+  "Green Orb",
+  "Deep Blue",
+  "Magenta Coil",
+  "Silk Lines",
+  "Smoke",
+  "Spokes",
+  "Bubbles",
+];
+// The memory's ten keys, and under them the pair that steps through the same ten where
+// a panel has no room for a key to each.
+const programStage = (h: H, { story, model }: Scene) =>
+  h.div.pipe(css(sizes.Program)).children(
+    ProgramMemory(h, {
+      props: { label: story.label, names: programNames, selected: model.program, columns: 10 },
+      onEmit: ({ index }) => Message.ProgramChosen({ index }),
+    }),
+    h.div.pipe(css(sizes.ProgramSkip)).children(
+      ProgramSkip(h, {
+        props: {
+          label: `${story.label}, by skipping`,
+          names: programNames,
+          selected: model.program,
+          // As on a panel too narrow to name the program: its number, over the keys.
+          figure: true,
+        },
+        onEmit: ({ index }) => Message.ProgramChosen({ index }),
+      }),
+    ),
+  );
 const stepsStage = (h: H, { story, model }: Scene) =>
   h.div.pipe(css(sizes.Steps)).children(
     StepRow(h, {
@@ -1001,9 +1077,12 @@ const armOf = (settings: ArmSettings, turns: number) =>
 // The classic wheel is its hand's alone. The others are told where the track is.
 const followed = (follows: boolean, turns: number) =>
   Bool.match(follows, { onTrue: () => ({ turns }), onFalse: () => ({}) });
-const jogStage = (h: H, { story, model, valueText }: Scene) =>
+// The overview's grid has room for one wheel; the control's own page shows all four.
+const looksOn = (panel: boolean) =>
+  Bool.match(panel, { onTrue: () => jogLooks, onFalse: () => jogLooks.slice(0, 1) });
+const jogStage = (h: H, { story, model, valueText, panel }: Scene) =>
   h.div.pipe(css(sizes.Jog)).children(
-    jogLooks.map((look) =>
+    looksOn(panel).map((look) =>
       h.figure
         .key(look.name)
         .pipe(css(sizes.JogLook))
@@ -1057,6 +1136,7 @@ const controlOf = (h: H, scene: Scene) =>
     Match.when("Button", () => buttonStage(h, scene)),
     Match.when("Waveform", () => waveformStage(h, scene)),
     Match.when("Steps", () => stepsStage(h, scene)),
+    Match.when("Program", () => programStage(h, scene)),
     Match.when("Lcd", () => lcdStage(h, scene)),
     Match.when("Kill", () => killStage(h, scene)),
     Match.when("Jack", () => jackStage(h, scene)),
@@ -1119,12 +1199,14 @@ const Stage = Html.component({
       synced: false,
       clock: 0,
       choice: "SD",
+      program: 0,
       variation: "A",
       range: "LO",
       ring: "Orange" as const,
       arm: { shape: "S", finish: "Silver", place: "On record", lamp: "On" } as const,
       progress: 0.3,
       peak: { level: 0, age: 0 },
+      over: notOver,
       pads: padColors.map((_, index) => index === 0 || index === 5),
       events: [],
       count: 0,
@@ -1199,6 +1281,8 @@ const Stage = Html.component({
     PickedInk: ($, { ink }) => $.evolve({ ink }),
     // Changing mode starts again with nothing thrown.
     PickedKillMode: ($, { mode }) => $.evolve({ killMode: mode, held: false }),
+    ProgramChosen: ($, { index }) =>
+      $.evolve({ program: () => index, ...logged(`Chosen { index: ${index} }`) }),
     StepToggled: ($, { index, on }) =>
       $.evolve({
         pattern: (pattern) => replaced(pattern, index, on),
@@ -1239,7 +1323,7 @@ const Stage = Html.component({
   view: (h, model) => {
     const story = storyOf(h.props.slug);
     const valueText = valueTextOf(story, model);
-    const control = controlOf(h, { story, model, valueText });
+    const control = controlOf(h, { story, model, valueText, panel: h.props.panel });
     const pick = <A extends string>(
       title: string,
       options: ReadonlyArray<A>,

@@ -524,9 +524,10 @@ test("drops a programmable scene, resizes its blur targets and releases its buff
   await page.addStyleTag({ content: "canvas{width:640px;height:400px}" });
   await step.click();
   const resized = await page.evaluate(() => window.widmoProbe.stats);
-  // Two feedback textures, six blur targets and the full-resolution warp and composite targets.
-  expect(resized.textures - held.textures).toBe(10);
-  expect(resized.destroyedTextures - held.destroyedTextures).toBe(10);
+  // Two feedback textures, six blur targets, the full-resolution warp and composite targets and
+  // the flipped rows the shape is filled on.
+  expect(resized.textures - held.textures).toBe(11);
+  expect(resized.destroyedTextures - held.destroyedTextures).toBe(11);
   await page
     .getByLabel("MilkDrop preset")
     .setInputFiles(
@@ -560,7 +561,7 @@ test("recovers from a missing image, samples its texels and releases it on scene
       mimeType: "text/plain",
       buffer: Buffer.from(source),
     });
-  const asset = /\/cells[^/]*\.jpg$/;
+  const asset = /\/cells[^/]*\.png$/;
   await page.route(asset, (route) => route.fulfill({ status: 404 }));
   await load();
   await expect(status).toContainText("Texture load failed: 404");
@@ -574,7 +575,7 @@ test("recovers from a missing image, samples its texels and releases it on scene
     createHash("sha256")
       .update(await response.body())
       .digest("hex"),
-  ).toBe("73c63dafb7f61ea742ba0612cd9b070a62d66e5e4c28abfac738acfa9aaeeaf8");
+  ).toBe("1900f6ab17c4ecc27e0cebcd1e2b7f36c5c4e085999672d60d566c87985fde72");
   const rgb = await page.evaluate(async (url) => {
     const bitmap = await createImageBitmap(await (await fetch(url)).blob());
     const ctx = new OffscreenCanvas(256, 256).getContext("2d")!;
@@ -708,6 +709,8 @@ const manifest = process.env.WIDMO_MILK_CORPUS;
     name: string;
     file: string;
     reference: string;
+    projectM?: string;
+    sha256?: string;
   }[];
   if (manifest && !external.length) throw new Error("Empty preset comparison manifest");
   const retained = [
@@ -736,6 +739,42 @@ const manifest = process.env.WIDMO_MILK_CORPUS;
     ["scaled-cosine", "ouboros-scaled-cosine/fixture"],
     ["dot-ties", "ouboros-dot-ties/fixture"],
     ["product-sums", "ouboros-product-sums/fixture"],
+    ["classic-circle-precision", "ouboros-classic-circle/fixture"],
+    ["dot-viewport-rounding", "ouboros-viewport-product/fixture"],
+    ["preset-float-values", "slowfast-float-values/fixture"],
+    ["classic-line-row-ties", "slowfast-line-ties/fixture"],
+    ["wave-alpha-float32", "liquid-beats-wave-alpha/fixture"],
+    ["motion-vector-snap", "girlie-motion-snap/fixture"],
+    ["shape-outline-lines", "girlie-shape-outlines/fixture"],
+    ["motion-vector-divert", "free-to-feel/motion-fixture"],
+    ["video-echo-ties", "free-to-feel/echo-fixture"],
+    ["compound-product-literal", "mindblob-compound/fixture"],
+    ["warp-angle", "vertigo-warp-angle/fixture"],
+    ["double-line-slopes", "vertigo-double-line/fixture"],
+    ["noise-coordinate-sum", "explosion-noise-dither/fixture"],
+    ["composite-polar-precision", "lightning-composite-polar/fixture"],
+    ["stored-product-offset", "vertigo-stored-product/fixture"],
+    ["textured-shape-rows", "vertigo-textured-rows/fixture"],
+    ["product-chain-order", "spiral-product-chain/fixture"],
+    ["sampled-product-fusion", "spiral-sampled-fusion/fixture"],
+    ["widened-difference-sum", "mucus-widened-difference/fixture"],
+    ["uniform-product-order", "mucus-uniform-products/fixture"],
+    ["third-lane-fusion", "lightning-third-lane/fixture"],
+    ["darkened-centre-fan", "lightning-darkened-centre/fixture"],
+    ["literal-product-regroup", "drain-literal-product/fixture"],
+    ["literal-product-lanes", "drain-literal-grouping/fixture"],
+    ["displaced-sample-coordinate", "lightning-coordinate-barrier/fixture"],
+    ["sampled-compound-product", "liquid-sampled-compound/fixture"],
+    ["additive-shape-fan", "liquid-shape-rows/fixture"],
+    ["accumulated-neighbour-sum", "liquid-accumulated-sum/fixture"],
+    ["literal-product-third-lane", "roulette-literal-lanes/fixture"],
+    ["thin-custom-line-rows", "roulette-beat-wave-rows/fixture"],
+    ["nan-wave-alpha", "daydreamer-nan-registers/fixture"],
+    ["stored-product-factor", "mucus-stored-factor/fixture"],
+    ["sampled-noise-color", "mucus-sampled-noise/fixture"],
+    ["roam-vectors", "mucus-roam-vectors/fixture"],
+    ["stored-constant-sum", "mucus-roam-vectors/fixture-sum"],
+    ["spiro-corner-tie", "gentle-spiro-rows/fixture"],
     ["main-samplers", "component-writes"],
     ["noise-lq", "noise-lq"],
     ["noise-hq", "noise-hq"],
@@ -778,14 +817,23 @@ const manifest = process.env.WIDMO_MILK_CORPUS;
     file: new URL("../../../verification/fixtures/" + name + ".milk", import.meta.url).pathname,
     reference: new URL("../../../verification/classic/" + directory, import.meta.url).pathname,
   }));
-  const entries = [...retained, ...external];
+  const entries: typeof external = [...retained, ...external];
   for (const item of entries)
     test(
       (retained.includes(item) ? "retained classic comparison " : "native comparison ") + item.name,
+      { annotation: { type: "projectM", description: item.projectM ?? "4.1.3" } },
       async ({ page }, info) => {
         test.setTimeout(120000);
         await page.addInitScript(observeGpu);
-        await page.goto("/?probe&clock=manual");
+        const projectM = item.projectM ?? "4.1.3";
+        if (projectM !== "4.1.3" && projectM !== "4.1.8")
+          throw new Error("Unknown projectM comparator " + projectM);
+        if (item.sha256)
+          expect(createHash("sha256").update(readFileSync(item.file)).digest("hex")).toBe(
+            item.sha256,
+          );
+        const profile = projectM === "4.1.8" ? "&profile=authentic" : "";
+        await page.goto("/?probe&clock=manual" + profile);
         await expect(page.getByRole("status")).toHaveText("Ready");
         await page.addStyleTag({
           content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}",
@@ -827,6 +875,50 @@ const manifest = process.env.WIDMO_MILK_CORPUS;
             expect(Array.from(image.data.subarray(offset, offset + 3))).toEqual([0, 255, 0]);
           }
           const reference = PNG.sync.read(readFileSync(join(item.reference, frame + ".png")));
+          if (item.name === "motion-vector-snap" || item.name === "shape-outline-lines") {
+            // Snapped smooth-line coverage. Endpoints a hair from projectM's still move a few
+            // hundred pixels by a level where they cross a snapping boundary; unsnapped coverage
+            // moved over 2,300 motion-vector pixels and 5,500 outline pixels at each checkpoint.
+            let moved = 0;
+            let far = 0;
+            for (let i = 0; i < image.data.length; i += 4) {
+              const levels = Math.max(
+                ...[0, 1, 2].map((c) => Math.abs(image.data[i + c]! - reference.data[i + c]!)),
+              );
+              if (levels > 0) moved++;
+              if (levels > 3) far++;
+            }
+            expect.soft(moved, "frame " + frame).toBeLessThanOrEqual(400);
+            // Outlines drawn with rows counted from the top tie the other way at their ends and
+            // move 15 to 23 pixels by more than 3 levels at each checkpoint, instead of 0 to 2.
+            if (item.name === "shape-outline-lines")
+              expect.soft(far, "frame " + frame).toBeLessThanOrEqual(6);
+          }
+          if (item.name === "uniform-product-order") {
+            let moved = 0;
+            for (let i = 0; i < image.data.length; i += 4)
+              if ([0, 1, 2].some((c) => image.data[i + c] !== reference.data[i + c])) moved++;
+            // From frame 74 the warp mesh moves one pixel of the coordinate before it is displaced.
+            expect.soft(moved, "frame " + frame).toBeLessThanOrEqual(1);
+          }
+          if (item.name === "motion-vector-divert" || item.name === "video-echo-ties") {
+            let moved = 0;
+            let far = 0;
+            for (let i = 0; i < image.data.length; i += 4) {
+              const levels = Math.max(
+                ...[0, 1, 2].map((c) => Math.abs(image.data[i + c]! - reference.data[i + c]!)),
+              );
+              if (levels > 0) moved++;
+              if (levels > 3) far++;
+            }
+            // Capping the vector counts' values instead of their whole parts moves 39,000 to
+            // 79,000 pixels by more than 3 levels from frame 60, where the counts pass 64 and 48.
+            if (item.name === "motion-vector-divert")
+              expect.soft(far, "frame " + frame).toBeLessThanOrEqual(500);
+            // Echo passes rounded half to even, or rounded apart and then summed, move 128,000
+            // pixels by a level at frame 1, where the image's levels are ties.
+            else expect.soft(moved, "frame " + frame).toBeLessThanOrEqual(10);
+          }
           if (
             item.name === "custom-dot-cells" ||
             item.name === "composite-mesh-uv" ||
@@ -836,7 +928,38 @@ const manifest = process.env.WIDMO_MILK_CORPUS;
             item.name === "literal-sum-order" ||
             item.name === "scaled-cosine" ||
             item.name === "dot-ties" ||
-            item.name === "product-sums"
+            item.name === "product-sums" ||
+            item.name === "classic-circle-precision" ||
+            item.name === "dot-viewport-rounding" ||
+            item.name === "preset-float-values" ||
+            item.name === "classic-line-row-ties" ||
+            item.name === "wave-alpha-float32" ||
+            item.name === "compound-product-literal" ||
+            item.name === "warp-angle" ||
+            item.name === "double-line-slopes" ||
+            item.name === "noise-coordinate-sum" ||
+            item.name === "composite-polar-precision" ||
+            item.name === "stored-product-offset" ||
+            item.name === "textured-shape-rows" ||
+            item.name === "product-chain-order" ||
+            item.name === "sampled-product-fusion" ||
+            item.name === "widened-difference-sum" ||
+            item.name === "third-lane-fusion" ||
+            item.name === "darkened-centre-fan" ||
+            item.name === "literal-product-regroup" ||
+            item.name === "literal-product-lanes" ||
+            item.name === "displaced-sample-coordinate" ||
+            item.name === "sampled-compound-product" ||
+            item.name === "additive-shape-fan" ||
+            item.name === "accumulated-neighbour-sum" ||
+            item.name === "literal-product-third-lane" ||
+            item.name === "thin-custom-line-rows" ||
+            item.name === "nan-wave-alpha" ||
+            item.name === "stored-product-factor" ||
+            item.name === "sampled-noise-color" ||
+            item.name === "roam-vectors" ||
+            item.name === "stored-constant-sum" ||
+            item.name === "spiro-corner-tie"
           ) {
             // Dots on cell boundaries, filter weights at texel boundaries and last-bit warp
             // coordinates and per-pixel inputs pass the tolerances.
@@ -849,7 +972,9 @@ const manifest = process.env.WIDMO_MILK_CORPUS;
           results[frame] = compare(
             image,
             reference,
-            retained.includes(item) || process.env.WIDMO_RGB_MASK ? "rgb" : "red",
+            retained.includes(item) || projectM === "4.1.8" || process.env.WIDMO_RGB_MASK
+              ? "rgb"
+              : "red",
           );
         }
         await writeFile(join(dir, "metrics.json"), JSON.stringify(results, null, 2));
@@ -1398,6 +1523,535 @@ test("places spiro dots in the native cells on both sides of a pixel boundary", 
       [left + 1, top + 1],
     ]);
   }
+});
+
+test("lights the native pixels where a spiro line crosses a pixel corner", async ({ page }) => {
+  // projectM's flipped rows decide which column a centered-spiro line lights where it crosses
+  // a row through the corner of two pixels' diamonds. In martin - gentle happiness's wave
+  // these crossings fall at frames 35 and 41, and recur every six frames to frame 77.
+  await page.addInitScript(observeGpu);
+  await page.goto("/?probe&clock=manual");
+  await expect(page.getByRole("status")).toHaveText("Ready");
+  await page.addStyleTag({
+    content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}",
+  });
+  await page
+    .getByLabel("MilkDrop preset")
+    .setInputFiles(
+      new URL("../../../verification/fixtures/spiro-corner-tie.milk", import.meta.url).pathname,
+    );
+  await expect(page.getByRole("status")).toHaveText("Loaded spiro-corner-tie.milk");
+  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  for (const frame of [35, 41]) {
+    await page.evaluate((n) => {
+      while (window.widmoGraph.stats().tick < n) window.widmoGraph.step();
+    }, frame);
+    const image = PNG.sync.read(await page.locator("canvas").screenshot());
+    const reference = PNG.sync.read(
+      readFileSync(
+        new URL(
+          `../../../verification/classic/gentle-spiro-rows/fixture/${frame}.png`,
+          import.meta.url,
+        ),
+      ),
+    );
+    const moved = [];
+    for (let i = 0; i < image.data.length; i += 4)
+      if ([0, 1, 2].some((c) => image.data[i + c] !== reference.data[i + c]))
+        moved.push([(i / 4) % image.width, Math.floor(i / 4 / image.width)]);
+    expect.soft(moved, "frame " + frame).toEqual([]);
+  }
+});
+
+test("covers motion-vector pixels as projectM does at an alpha of 894", async ({ page }) => {
+  // ORB - Inferno draws its motion vectors at an alpha of 894 from frame 79, so one level of red
+  // is a coverage step of 4.4e-6. projectM's line is one line two pixels wide, across which the
+  // GPU interpolates the line's own position. This copy of Inferno copies the image in its warp,
+  // so frame 79 shows the vectors on black. Drawn as the two halves of a quad, one pixel of the
+  // second half, at (150, 377), was three levels darker than projectM's.
+  await page.addInitScript(observeGpu);
+  await page.goto("/?probe&clock=manual");
+  await expect(page.getByRole("status")).toHaveText("Ready");
+  await page.addStyleTag({
+    content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}",
+  });
+  await page
+    .getByLabel("MilkDrop preset")
+    .setInputFiles(
+      new URL("../../../verification/fixtures/motion-vector-quad.milk", import.meta.url).pathname,
+    );
+  await expect(page.getByRole("status")).toHaveText("Loaded motion-vector-quad.milk");
+  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  await page.evaluate(() => {
+    while (window.widmoGraph.stats().tick < 79) window.widmoGraph.step();
+  });
+  const image = PNG.sync.read(await page.locator("canvas").screenshot());
+  const reference = PNG.sync.read(
+    readFileSync(
+      new URL("../../../verification/classic/inferno-line-quad/fixture/79.png", import.meta.url),
+    ),
+  );
+  const differing = [];
+  for (let i = 0; i < image.data.length; i += 4) {
+    const levels = Math.max(
+      ...[0, 1, 2].map((c) => Math.abs(image.data[i + c]! - reference.data[i + c]!)),
+    );
+    if (levels) differing.push([(i / 4) % image.width, Math.floor(i / 4 / image.width), levels]);
+  }
+  expect(differing).toEqual([]);
+});
+
+test("folds a literal after a blur term into the warp coordinate as projectM does", async ({
+  page,
+}) => {
+  // ORB - Inferno samples its image at (uv-0.5)*(0.97 + rad*0.02) + 0.5 + GetBlur1(...)*0.1 - 0.01.
+  // projectM's compiler folds the two literals into 0.49 and fuses the product with that. This
+  // copy of Inferno writes that coordinate's x times 2^24, less its whole part, as frame 79's
+  // colour. That shows any float32 step of difference where x is below 0.5. Without the fold
+  // 35,373 pixels differ.
+  await page.addInitScript(observeGpu);
+  await page.goto("/?probe&clock=manual");
+  await expect(page.getByRole("status")).toHaveText("Ready");
+  await page.addStyleTag({
+    content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}",
+  });
+  await page
+    .getByLabel("MilkDrop preset")
+    .setInputFiles(
+      new URL("../../../verification/fixtures/literal-after-term.milk", import.meta.url).pathname,
+    );
+  await expect(page.getByRole("status")).toHaveText("Loaded literal-after-term.milk");
+  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  await page.evaluate(() => {
+    while (window.widmoGraph.stats().tick < 79) window.widmoGraph.step();
+  });
+  const image = PNG.sync.read(await page.locator("canvas").screenshot());
+  const reference = PNG.sync.read(
+    readFileSync(
+      new URL("../../../verification/classic/inferno-literal-fold/fixture/79.png", import.meta.url),
+    ),
+  );
+  let differing = 0;
+  let lit = 0;
+  for (let i = 0; i < image.data.length; i += 4) {
+    if ([0, 1, 2].some((c) => image.data[i + c] !== reference.data[i + c])) differing += 1;
+    if (reference.data[i]! + reference.data[i + 1]! + reference.data[i + 2]! > 0) lit += 1;
+  }
+  expect(lit).toBe(88894);
+  expect(differing).toBe(0);
+});
+
+test("darkens the first blur's edges by the coordinate projectM's quad interpolates", async ({
+  page,
+}) => {
+  // Goody - Vertigo looks a pixel up at a position taken from the first blur. That blur's
+  // vertical pass darkens toward the edges by 1 - max(x, y) of the interpolated coordinate.
+  // Drawn as an oversized triangle, the coordinate was a float32 step from projectM's at most
+  // columns, and at frame 70 one blur texel in row 98 of 100 fell the other side of a rounding
+  // tie. The warp moved 62 pixels of frame 71 by it, and 208,460 of frame 90 differed.
+  await page.addInitScript(observeGpu);
+  await page.goto("/?probe&clock=manual");
+  await expect(page.getByRole("status")).toHaveText("Ready");
+  await page.addStyleTag({
+    content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}",
+  });
+  await page
+    .getByLabel("MilkDrop preset")
+    .setInputFiles(
+      new URL("../../../verification/fixtures/blur-edge-quad.milk", import.meta.url).pathname,
+    );
+  await expect(page.getByRole("status")).toHaveText("Loaded blur-edge-quad.milk");
+  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  for (const frame of [71, 90]) {
+    await page.evaluate((frame) => {
+      while (window.widmoGraph.stats().tick < frame) window.widmoGraph.step();
+    }, frame);
+    const image = PNG.sync.read(await page.locator("canvas").screenshot());
+    const reference = PNG.sync.read(
+      readFileSync(
+        new URL(
+          `../../../verification/classic/vertigo-blur-quad/fixture/${frame}.png`,
+          import.meta.url,
+        ),
+      ),
+    );
+    let differing = 0;
+    let lit = 0;
+    for (let i = 0; i < image.data.length; i += 4) {
+      if ([0, 1, 2].some((c) => image.data[i + c] !== reference.data[i + c])) differing += 1;
+      if (reference.data[i]! + reference.data[i + 1]! + reference.data[i + 2]! > 0) lit += 1;
+    }
+    expect(lit, "frame " + frame).toBeGreaterThan(200000);
+    expect(differing, "frame " + frame).toBe(0);
+  }
+});
+
+test("rounds a blur sample's product with its range before adding the minimum", async ({
+  page,
+}) => {
+  // ORB - Inferno keeps its first blur between 0.05 and 1, and its warp moves each pixel by a
+  // tenth of a sample. projectM's GetBlur1 rounds the sample's product with 0.95 before adding
+  // 0.05; fused, the sample was a float32 step away at one pixel in four. Frame 80 is the first
+  // whose warp reads a blur that is not black: 6 of its pixels differed, and 59,959 of frame 120.
+  await page.addInitScript(observeGpu);
+  await page.goto("/?probe&clock=manual");
+  await expect(page.getByRole("status")).toHaveText("Ready");
+  await page.addStyleTag({
+    content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}",
+  });
+  await page
+    .getByLabel("MilkDrop preset")
+    .setInputFiles(
+      new URL("../../../verification/fixtures/blur-range-sample.milk", import.meta.url).pathname,
+    );
+  await expect(page.getByRole("status")).toHaveText("Loaded blur-range-sample.milk");
+  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  for (const [frame, lit] of [
+    [80, 196258],
+    [120, 245430],
+  ] as const) {
+    await page.evaluate((frame) => {
+      while (window.widmoGraph.stats().tick < frame) window.widmoGraph.step();
+    }, frame);
+    const image = PNG.sync.read(await page.locator("canvas").screenshot());
+    const reference = PNG.sync.read(
+      readFileSync(
+        new URL(
+          `../../../verification/classic/inferno-blur-range/fixture/${frame}.png`,
+          import.meta.url,
+        ),
+      ),
+    );
+    let differing = 0;
+    let found = 0;
+    for (let i = 0; i < image.data.length; i += 4) {
+      if ([0, 1, 2].some((c) => image.data[i + c] !== reference.data[i + c])) differing += 1;
+      if (reference.data[i]! + reference.data[i + 1]! + reference.data[i + 2]! > 0) found += 1;
+    }
+    expect(found, "frame " + frame).toBe(lit);
+    expect(differing, "frame " + frame).toBe(0);
+  }
+});
+
+test("rounds a held coordinate before an offset and fuses the offset's second lane", async ({
+  page,
+}) => {
+  // Flexi + bdrv - what to do [Phat edit], showing its stored image. Its warp holds
+  // `uv_y = 0.5 + (…-0.5)*0.99` and samples at `uv_y + float2(dx,dy)*texsize.zw*48`. projectM
+  // rounds uv_y before anything is added to it; Metal folded the 0.5 into the next term. And
+  // projectM fuses the scaled offset into the sum in the second lane only. Without the second
+  // rule one texel differed at frames 8 and 35; without either, 146,983 pixels of frame 120.
+  await page.addInitScript(observeGpu);
+  await page.goto("/?probe&clock=manual");
+  await expect(page.getByRole("status")).toHaveText("Ready");
+  await page.addStyleTag({
+    content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}",
+  });
+  await page
+    .getByLabel("MilkDrop preset")
+    .setInputFiles(
+      new URL("../../../verification/fixtures/held-sum-lanes.milk", import.meta.url).pathname,
+    );
+  await expect(page.getByRole("status")).toHaveText("Loaded held-sum-lanes.milk");
+  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  for (const [frame, lit] of [
+    [8, 228458],
+    [35, 255970],
+    [120, 256000],
+  ] as const) {
+    await page.evaluate((frame) => {
+      while (window.widmoGraph.stats().tick < frame) window.widmoGraph.step();
+    }, frame);
+    const image = PNG.sync.read(await page.locator("canvas").screenshot());
+    const reference = PNG.sync.read(
+      readFileSync(
+        new URL(
+          `../../../verification/classic/phat-held-sum/fixture/${frame}.png`,
+          import.meta.url,
+        ),
+      ),
+    );
+    let differing = 0;
+    let found = 0;
+    for (let i = 0; i < image.data.length; i += 4) {
+      if ([0, 1, 2].some((c) => image.data[i + c] !== reference.data[i + c])) differing += 1;
+      if (reference.data[i]! + reference.data[i + 1]! + reference.data[i + 2]! > 0) found += 1;
+    }
+    expect(found, "frame " + frame).toBe(lit);
+    expect.soft(differing, "frame " + frame).toBe(0);
+  }
+});
+
+test("samples the cells image exactly as projectM loads it", async ({ page }) => {
+  // Flexi - cell tissue's warp draws the cells image alone, so frame 1 is that image filtered.
+  // projectM decodes it with stb_image and SOIL then multiplies by an opaque alpha, as
+  // (c*255+128)>>8, which takes a level from every channel value of 128 and above.
+  await page.addInitScript(observeGpu);
+  await page.goto("/?probe&clock=manual");
+  await expect(page.getByRole("status")).toHaveText("Ready");
+  await page.addStyleTag({
+    content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}",
+  });
+  await page
+    .getByLabel("MilkDrop preset")
+    .setInputFiles(
+      new URL("../../../verification/fixtures/soil-texture.milk", import.meta.url).pathname,
+    );
+  await expect(page.getByRole("status")).toHaveText("Loaded soil-texture.milk");
+  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  await page.evaluate(() => {
+    while (window.widmoGraph.stats().tick < 1) window.widmoGraph.step();
+  });
+  const image = PNG.sync.read(await page.locator("canvas").screenshot());
+  const reference = PNG.sync.read(
+    readFileSync(
+      new URL("../../../verification/classic/soil-texture/fixture/1.png", import.meta.url),
+    ),
+  );
+  let differing = 0;
+  for (let i = 0; i < image.data.length; i += 4)
+    for (let c = 0; c < 3; c++) if (image.data[i + c] !== reference.data[i + c]) differing++;
+  expect(differing).toBe(0);
+});
+
+test("runs init equations on projectM's clock at load", async ({ page }) => {
+  // Redi Jedi - i dont think those were portabello mushrooms sets lbbtime=time in its init
+  // equations, and its outer border's hue grows with time-lbbtime. projectM loads the preset
+  // between frames, when the reference clock reads 1/60, a frame before the first frame's 2/60.
+  await page.addInitScript(observeGpu);
+  await page.goto("/?probe&clock=manual");
+  await expect(page.getByRole("status")).toHaveText("Ready");
+  await page.addStyleTag({
+    content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}",
+  });
+  await page
+    .getByLabel("MilkDrop preset")
+    .setInputFiles(
+      new URL("../../../verification/fixtures/init-clock.milk", import.meta.url).pathname,
+    );
+  await expect(page.getByRole("status")).toHaveText("Loaded init-clock.milk");
+  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  await page.evaluate(() => {
+    while (window.widmoGraph.stats().tick < 1) window.widmoGraph.step();
+  });
+  const image = PNG.sync.read(await page.locator("canvas").screenshot());
+  const reference = PNG.sync.read(
+    readFileSync(
+      new URL("../../../verification/classic/init-clock/fixture/1.png", import.meta.url),
+    ),
+  );
+  let differing = 0;
+  for (let i = 0; i < image.data.length; i += 4)
+    if ([0, 1, 2].some((c) => image.data[i + c] !== reference.data[i + c])) differing++;
+  expect(differing).toBe(0);
+});
+
+test("fuses the noise product into the warp's blue lane as projectM does", async ({ page }) => {
+  // Flexi - predator-prey-spirals [stahlregens gelatine finish] adds
+  // `(tex2D(sampler_noise_lq, dither_uv).xyz-0.5)*0.04` to its warp colour, which the next
+  // statement reads. projectM rounds the product in red and green and fuses it into blue. The
+  // fixture's composite shows the stored image at its texel centres.
+  await page.addInitScript(observeGpu);
+  await page.goto("/?probe&clock=manual");
+  await expect(page.getByRole("status")).toHaveText("Ready");
+  await page.addStyleTag({
+    content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}",
+  });
+  await page
+    .getByLabel("MilkDrop preset")
+    .setInputFiles(
+      new URL("../../../verification/fixtures/blue-lane-fusion.milk", import.meta.url).pathname,
+    );
+  await expect(page.getByRole("status")).toHaveText("Loaded blue-lane-fusion.milk");
+  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  await page.evaluate(() => {
+    while (window.widmoGraph.stats().tick < 30) window.widmoGraph.step();
+  });
+  const image = PNG.sync.read(await page.locator("canvas").screenshot());
+  const reference = PNG.sync.read(
+    readFileSync(
+      new URL("../../../verification/classic/blue-lane-fusion/fixture/30.png", import.meta.url),
+    ),
+  );
+  let differing = 0;
+  for (let i = 0; i < image.data.length; i += 4)
+    if ([0, 1, 2].some((c) => image.data[i + c] !== reference.data[i + c])) differing++;
+  expect(differing).toBe(0);
+});
+
+test("takes a NaN through max and sign and divides by the stretch as projectM does", async ({
+  page,
+}) => {
+  // Eo.S.+Phat Speak with the orb_rotation_mix_time_mod sets sx = sy = max(abs(zm),.99)*sign(zm)
+  // from log(sqrt(2)-rd), which is NaN where rd passes sqrt(2). projectM gives max(NaN,.99) = .99
+  // and sign(NaN) = -1, and divides by the stretch in its vertex shader. The fixture draws no
+  // motion vectors, and its composite shows the stored image at its texel centres.
+  await page.addInitScript(observeGpu);
+  await page.goto("/?probe&clock=manual");
+  await expect(page.getByRole("status")).toHaveText("Ready");
+  await page.addStyleTag({
+    content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}",
+  });
+  await page
+    .getByLabel("MilkDrop preset")
+    .setInputFiles(
+      new URL("../../../verification/fixtures/orb-nan-stretch.milk", import.meta.url).pathname,
+    );
+  await expect(page.getByRole("status")).toHaveText("Loaded orb-nan-stretch.milk");
+  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  await page.evaluate(() => {
+    while (window.widmoGraph.stats().tick < 30) window.widmoGraph.step();
+  });
+  const image = PNG.sync.read(await page.locator("canvas").screenshot());
+  const reference = PNG.sync.read(
+    readFileSync(
+      new URL("../../../verification/classic/orb-nan-stretch/fixture/30.png", import.meta.url),
+    ),
+  );
+  let differing = 0;
+  for (let i = 0; i < image.data.length; i += 4)
+    if ([0, 1, 2].some((c) => image.data[i + c] !== reference.data[i + c])) differing++;
+  expect(differing).toBe(0);
+});
+
+test("subtracts a literal from a sampled term before a product as projectM does", async ({
+  page,
+}) => {
+  // Hexcollie, Flexi, ORB, Eo.S. n DaNOnE - Pineal Massage's warp computes its blue as
+  // t - (t - GetBlur3(uv_bg).z)*0.02 - 0.008 + noise, which projectM's compiler evaluates as
+  // round(t - 0.008) - round((t - b)*0.02). The fixture writes that blue's second byte onwards
+  // bit-exactly from frame 3, the first frame it differed.
+  await page.addInitScript(observeGpu);
+  await page.goto("/?probe&clock=manual");
+  await expect(page.getByRole("status")).toHaveText("Ready");
+  await page.addStyleTag({
+    content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}",
+  });
+  await page
+    .getByLabel("MilkDrop preset")
+    .setInputFiles(
+      new URL("../../../verification/fixtures/literal-first.milk", import.meta.url).pathname,
+    );
+  await expect(page.getByRole("status")).toHaveText("Loaded literal-first.milk");
+  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  await page.evaluate(() => {
+    while (window.widmoGraph.stats().tick < 3) window.widmoGraph.step();
+  });
+  const image = PNG.sync.read(await page.locator("canvas").screenshot());
+  const reference = PNG.sync.read(
+    readFileSync(
+      new URL("../../../verification/classic/literal-first/fixture/3.png", import.meta.url),
+    ),
+  );
+  let differing = 0;
+  for (let i = 0; i < image.data.length; i += 4)
+    if ([0, 1, 2].some((c) => image.data[i + c] !== reference.data[i + c])) differing++;
+  expect(differing).toBe(0);
+});
+
+test("rounds a Julia step's product lane before a constant offset as projectM does", async ({
+  page,
+}) => {
+  // Flexi - working with infinity's warp samples the blur at a Julia step, float2(u*u - v*v,
+  // 2*u*v) + float2(0.4,0.74), plus float2(0,1)*d. projectM rounds the fused product lane before
+  // adding d.y, and folds d.x into the plain lane's literal. The fixture's composite shows the
+  // stored image at its texel centres.
+  await page.addInitScript(observeGpu);
+  await page.goto("/?probe&clock=manual");
+  await expect(page.getByRole("status")).toHaveText("Ready");
+  await page.addStyleTag({
+    content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}",
+  });
+  await page
+    .getByLabel("MilkDrop preset")
+    .setInputFiles(
+      new URL("../../../verification/fixtures/julia-lanes.milk", import.meta.url).pathname,
+    );
+  await expect(page.getByRole("status")).toHaveText("Loaded julia-lanes.milk");
+  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  await page.evaluate(() => {
+    while (window.widmoGraph.stats().tick < 30) window.widmoGraph.step();
+  });
+  const image = PNG.sync.read(await page.locator("canvas").screenshot());
+  const reference = PNG.sync.read(
+    readFileSync(
+      new URL("../../../verification/classic/julia-lanes/fixture/30.png", import.meta.url),
+    ),
+  );
+  let differing = 0;
+  for (let i = 0; i < image.data.length; i += 4)
+    if ([0, 1, 2].some((c) => image.data[i + c] !== reference.data[i + c])) differing++;
+  expect(differing).toBe(0);
+});
+
+test("draws a derivative line on projectM's rows", async ({ page }) => {
+  // Machine Code (Relief Block Mix) with a composite that shows the stored image. Its thick
+  // derivative line runs along the screen's edge. At frame 1 a vertex lies 0.0011 of a pixel
+  // past a row boundary, and at frame 39 another lies 0.006 of a 1/256-pixel step from a snap
+  // tie, where a float32 step in its height moves the line's row at one column.
+  await page.addInitScript(observeGpu);
+  await page.goto("/?probe&clock=manual");
+  await expect(page.getByRole("status")).toHaveText("Ready");
+  await page.addStyleTag({
+    content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}",
+  });
+  await page
+    .getByLabel("MilkDrop preset")
+    .setInputFiles(
+      new URL("../../../verification/fixtures/derivative-line-rows.milk", import.meta.url).pathname,
+    );
+  await expect(page.getByRole("status")).toHaveText("Loaded derivative-line-rows.milk");
+  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  for (const frame of [1, 39]) {
+    await page.evaluate((n) => {
+      while (window.widmoGraph.stats().tick < n) window.widmoGraph.step();
+    }, frame);
+    const image = PNG.sync.read(await page.locator("canvas").screenshot());
+    const reference = PNG.sync.read(
+      readFileSync(
+        new URL(
+          `../../../verification/classic/derivative-line-rows/fixture/${frame}.png`,
+          import.meta.url,
+        ),
+      ),
+    );
+    let differing = 0;
+    for (let i = 0; i < image.data.length; i += 4)
+      if ([0, 1, 2].some((c) => image.data[i + c] !== reference.data[i + c])) differing++;
+    expect.soft(differing, "frame " + frame).toBe(0);
+  }
+});
+
+test("reads a name split across two equation lines as MilkDrop 2 does", async ({ page }) => {
+  // martin - the Dome ps3 ends one frame-equation line with `is_` and starts the next with
+  // `beat`. MilkDrop 2 joins the lines into `is_beat`; projectM rejects the preset. The reference
+  // is projectM's frame 30 of a copy with the name whole on its first line.
+  await page.addInitScript(observeGpu);
+  await page.goto("/?probe&clock=manual");
+  await expect(page.getByRole("status")).toHaveText("Ready");
+  await page.addStyleTag({
+    content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}",
+  });
+  await page
+    .getByLabel("MilkDrop preset")
+    .setInputFiles(
+      new URL("../../../verification/fixtures/split-name.milk", import.meta.url).pathname,
+    );
+  await expect(page.getByRole("status")).toHaveText("Loaded split-name.milk");
+  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  await page.evaluate(() => {
+    while (window.widmoGraph.stats().tick < 30) window.widmoGraph.step();
+  });
+  const image = PNG.sync.read(await page.locator("canvas").screenshot());
+  const reference = PNG.sync.read(
+    readFileSync(
+      new URL("../../../verification/classic/split-names/fixture/30.png", import.meta.url),
+    ),
+  );
+  let differing = 0;
+  for (let i = 0; i < image.data.length; i += 4)
+    if ([0, 1, 2].some((c) => image.data[i + c] !== reference.data[i + c])) differing++;
+  expect(differing).toBe(0);
 });
 
 test("matches native feedback where the warp equation leaves the real domain", async ({ page }) => {

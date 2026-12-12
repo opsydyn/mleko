@@ -1,0 +1,55 @@
+{
+  "reference": "projectM 4.1.3, Apple M4 Pro, 640x400",
+  "milkDrop2": {
+    "source": "https://github.com/projectM-visualizer/milkdrop2/blob/f05b0d811a87a17c4624170c26c93bac39b05bde/src/vis_milk2/state.cpp#L1526-L1551",
+    "rule": "ReadCode appends LINEFEED_CONTROL_CHAR after each numbered line. Before compiling an equation block, StripLinefeedCharsAndComments drops each line's // comment and the control character itself, so consecutive lines join with nothing between them. A block that fails to compile is left empty and the preset still loads.",
+    "earlierVerification": "verification/classic/import-recovery/RESULTS.md compiled the upstream loader routines and found each original's equation block byte-identical to its joined copy's."
+  },
+  "corpusSweep": {
+    "originals": 552,
+    "equationBlocks": 3655,
+    "blocksWhoseTokensChange": 11,
+    "originalsWhoseTokensChange": 11,
+    "note": "Each block was tokenized joined with newlines, as before, and with nothing between its lines, as now. Only the eleven originals that failed import differ, at one line boundary each."
+  },
+  "joinedCopies": {
+    "tool": "verification/native/joined-lines.ts",
+    "originalsLeftUnchanged": 541,
+    "copiesEqualToTheAuditedRepairedCopies": 11,
+    "note": "The audited copies are those verification/classic/import-recovery/recover.py writes."
+  },
+  "replay": {
+    "originals": 11,
+    "checkpoints": 55,
+    "passing": 55,
+    "byteIdentical": 10,
+    "largestMeanRgbError": 0.004057,
+    "largestChangedShare": 7.8125e-6
+  },
+  "corpus": {
+    "importable": {
+      "before": 541,
+      "after": 552
+    },
+    "matching": {
+      "before": 539,
+      "after": 550
+    },
+    "diverging": {
+      "before": 2,
+      "after": 2
+    },
+    "importFailures": {
+      "before": 11,
+      "after": 0
+    },
+    "byteIdenticalCheckpoints": {
+      "before": "1141 of 2705",
+      "after": "1151 of 2760"
+    },
+    "meanRgbError": {
+      "before": 0.007435,
+      "after": 0.007295
+    }
+  }
+}

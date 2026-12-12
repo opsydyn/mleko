@@ -7,6 +7,9 @@ import { Controls } from "./controls";
 import type { RepairOffer } from "./preset-repair";
 import { Shell } from "./shell";
 import { Triangle } from "./triangle";
+import { showScreens } from "./screens";
+import { showRack } from "./rack-scene";
+import { showRackView } from "./rack-view-scene";
 import "./style.css";
 import { showFirstLight } from "./first-light";
 import { browserChoices } from "./choices";
@@ -14,6 +17,9 @@ import type { Skin } from "./brand/brand";
 
 const query = new URLSearchParams(location.search);
 const triangle = query.get("scene") === "triangle";
+const screens = query.get("scene") === "screens";
+const rack = query.get("scene") === "rack";
+const rackView = query.get("scene") === "rack-view";
 const showTriangle = (canvas: HTMLCanvasElement, status: HTMLOutputElement) =>
   Effect.gen(function* () {
     const session = yield* openSession(canvas);
@@ -57,28 +63,34 @@ const main = Effect.scoped(
     const status = document.querySelector<HTMLOutputElement>("#status")!;
     const session = triangle
       ? showTriangle(canvas, status)
-      : showFirstLight(
-          canvas,
-          status,
-          query,
-          (handler) => {
-            drop = handler;
-            shell.setProps({ triangle, acceptsPresets: true });
-          },
-          (offer) => {
-            if (repair === offer) return;
-            repair = offer;
-            shell.setProps({
-              triangle,
-              acceptsPresets: true,
-              repairLabel: offer ? "Load repaired copy" : undefined,
-            });
-          },
-          (handler) => {
-            skinned = handler;
-            handler(skin);
-          },
-        );
+      : screens
+        ? showScreens(status)
+        : rack
+          ? showRack(status)
+          : rackView
+            ? showRackView(status)
+            : showFirstLight(
+                canvas,
+                status,
+                query,
+                (handler) => {
+                  drop = handler;
+                  shell.setProps({ triangle, acceptsPresets: true });
+                },
+                (offer) => {
+                  if (repair === offer) return;
+                  repair = offer;
+                  shell.setProps({
+                    triangle,
+                    acceptsPresets: true,
+                    repairLabel: offer ? "Load repaired copy" : undefined,
+                  });
+                },
+                (handler) => {
+                  skinned = handler;
+                  handler(skin);
+                },
+              );
     yield* Effect.scoped(session).pipe(
       Effect.tap(() =>
         Effect.sync(() => {

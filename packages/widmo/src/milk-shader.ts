@@ -1,8 +1,16 @@
+import type { MilkProfile } from "./fidelity";
 import { shaderDirectives } from "./shader-directives";
 import type { NoiseQuality } from "./milk-noise";
 import { boundedLoops } from "./shader-loops";
-import { shaderVectors } from "./shader-inputs";
-import { observed, resolveExpression, roundedProduct, truncate, varies } from "./shader-width";
+import { roamVectors, shaderVectors } from "./shader-inputs";
+import {
+  type LiteralProduct,
+  observed,
+  resolveExpression,
+  roundedProduct,
+  truncate,
+  varies,
+} from "./shader-width";
 
 // Only declarations, assignments, arithmetic and these HLSL intrinsics cross the GPU boundary.
 const types = { float: "f32", float1: "f32", float2: "vec2f", float3: "vec3f", float4: "vec4f" };
@@ -24,8 +32,12 @@ const functions: Readonly<Record<string, string>> = {
       .map((x) => [x, x]),
   ),
 };
+// projectM decodes cells.jpg with stb_image, and SOIL then multiplies each channel by the
+// opaque alpha as (c*255+128)>>8, taking a level from every value of 128 and above. The
+// bundled PNG holds that texture, written by verification/classic/soil-texture/soil.c, so no
+// browser JPEG decoder is involved. It lives outside assets, which projectM scans for images.
 const textureCatalog = new Map([
-  ["sampler_cells", new URL("../assets/cells.jpg", import.meta.url).href],
+  ["sampler_cells", new URL("../textures/cells.png", import.meta.url).href],
 ]);
 const builtInImages = new Set([
   "main",
@@ -57,11 +69,13 @@ export type MilkImage =
 // projectM's GLSLGenerator writes a vec4[] constructor with one argument per
 // initializer. A flat list of scalar expressions cannot initialize its vector elements.
 /**
- * The blur level projectM allocates for a shader. It searches the raw text, comments included,
+ * The blur level projectM allocates for a shader. Only 4.1.3 includes comments when searching
  * for a case-sensitive `GetBlurN`, and for `sampler_blurN` or `texsize_blurN` ending at one of its
  * name delimiters. Allocating blur on the first frame sends that frame's overlays off the history.
  */
-export function allocatedBlurLevel(source: string) {
+export function allocatedBlurLevel(text: string, profile: MilkProfile) {
+  const source =
+    profile === "authentic" ? text.replace(/\/\/[^\r\n]*|\/\*[\s\S]*?(?:\*\/|$)/g, " ") : text;
   const levels = [
     ...Array.from(source.matchAll(/GetBlur([123])/g), (m) => m[1]!),
     // The prefix search is case-sensitive; projectM lowercases only the name after it.
@@ -71,7 +85,11 @@ export function allocatedBlurLevel(source: string) {
   return Math.max(0, ...levels.map(Number));
 }
 
-export function translatePresetStage(source: string, stage: "warp" | "comp") {
+export function translatePresetStage(
+  source: string,
+  stage: "warp" | "comp",
+  profile: MilkProfile = "authentic",
+) {
   if (!source) return undefined;
   const code = source.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, " ");
   // The pinned GLSL generator emits mult0(int(bool),int(bool)). Its only scalar
@@ -116,9 +134,13 @@ export function translatePresetStage(source: string, stage: "warp" | "comp") {
         ? undefined
         : translateShader("shader_body {ret=tex2D(sampler_main,uv).xyz;}", stage);
   }
-  return translateShader(source, stage);
+  return translateShader(source, stage, profile);
 }
-export function translateShader(source: string, stage: "warp" | "comp" = "comp") {
+export function translateShader(
+  source: string,
+  stage: "warp" | "comp" = "comp",
+  profile: MilkProfile = "authentic",
+) {
   // The native sampler-declaration regex can consume a newline before comments are stripped.
   const erased = new Set<string>();
   const prepared = source.replace(
@@ -132,7 +154,7 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
     },
   );
   try {
-    return compileShader(prepared, stage);
+    return compileShader(prepared, stage, profile);
   } catch (error) {
     if (
       stage === "comp" &&
@@ -148,7 +170,7 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
   }
 }
 
-function compileShader(source: string, stage: "warp" | "comp") {
+function compileShader(source: string, stage: "warp" | "comp", profile: MilkProfile = "authentic") {
   const uncommented = source.replace(/\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)/g, (comment) => {
     if (comment.startsWith("/*") && (comment.length < 4 || !comment.endsWith("*/")))
       throw new Error("Unterminated shader comment");
@@ -213,11 +235,12 @@ function compileShader(source: string, stage: "warp" | "comp") {
     "rand_frame",
     "rand_preset",
     ...shaderVectors.keys(),
+    ...roamVectors,
     ...Array.from({ length: 32 }, (_, i) => "q" + (i + 1)),
   ]);
   if (stage === "comp") locals.add("hue_shader");
   const widths = new Map([
-    ...Array.from(shaderVectors.keys(), (name): [string, number] => [name, 4]),
+    ...Array.from([...shaderVectors.keys(), ...roamVectors], (name): [string, number] => [name, 4]),
     ...Array.from({ length: 32 }, (_, i): [string, number] => ["q" + (i + 1), 1]),
     ["hue_shader", 3],
     ["rand_preset", 4],
@@ -226,6 +249,17 @@ function compileShader(source: string, stage: "warp" | "comp") {
     ["rad", 1],
     ["ang", 1],
   ]);
+  // projectM passes q1..q32 and the shader vectors as uniforms, unless the shader assigns one.
+  const uniforms = new Set(
+    [
+      ...shaderVectors.keys(),
+      ...roamVectors,
+      ...Array.from({ length: 32 }, (_, i) => "q" + (i + 1)),
+    ].filter(
+      (name) =>
+        !new RegExp("\\b" + name + "\\s*(?:[-+*/]?=(?!=)|\\.\\w+\\s*[-+*/]?=(?!=))").test(body),
+    ),
+  );
   const output: string[] = [];
   let writes = false;
   // Matrix braces delimit four row-major elements. Other braces delimit lexical scopes.
@@ -291,6 +325,26 @@ function compileShader(source: string, stage: "warp" | "comp") {
   const constants = new Set<string>();
   // Top-level locals whose last assignment ended by adding or subtracting a numeric literal.
   const literalSums = new Set<string>();
+  const literalVectors = new Set<string>();
+  const literalSumLanes = new Map<string, readonly boolean[]>();
+  const frameConstants = new Set<string>();
+  const constantSums = new Set<string>();
+  // Top-level locals whose last assignment was a varying product, which projectM rounds.
+  const products = new Set<string>();
+  const rgbDifferences = new Set<string>();
+  // Top-level locals assigned a literal plus a varying product, which projectM's compiler regroups
+  // with the next term added to them. A local is forgotten when its factors' inputs change.
+  const literalProducts = new Map<string, LiteralProduct>();
+  // Lanes of top-level locals whose value reads a texture, as `ret.xyz = tex2D(…)` makes them.
+  const sampledLanes = new Map<string, Set<string>>();
+  // Top-level scalar locals whose last assignment was a compound sum or difference.
+  const accumulated = new Set<string>();
+  const forget = (name: string) => {
+    literalProducts.delete(name);
+    const read = new RegExp("\\bm_" + name + "\\b");
+    for (const [held, value] of literalProducts)
+      if (read.test(value.factors.join(" ") + " " + value.literal)) literalProducts.delete(held);
+  };
   for (const [index, statement] of statements.entries()) {
     let s = statement.trim();
     if (!s) continue;
@@ -312,6 +366,15 @@ function compileShader(source: string, stage: "warp" | "comp") {
         integers.delete(name);
         constants.delete(name);
         literalSums.delete(name);
+        literalVectors.delete(name);
+        literalSumLanes.delete(name);
+        frameConstants.delete(name);
+        constantSums.delete(name);
+        products.delete(name);
+        rgbDifferences.delete(name);
+        sampledLanes.delete(name);
+        accumulated.delete(name);
+        forget(name);
       }
       for (const restore of scope.restore) restore();
       output.push("}");
@@ -379,6 +442,15 @@ function compileShader(source: string, stage: "warp" | "comp") {
       const [, t, name, rest] = decl;
       target = name!;
       literalSums.delete(name!);
+      literalVectors.delete(name!);
+      literalSumLanes.delete(name!);
+      frameConstants.delete(name!);
+      constantSums.delete(name!);
+      products.delete(name!);
+      rgbDifferences.delete(name!);
+      sampledLanes.delete(name!);
+      accumulated.delete(name!);
+      forget(name!);
       unwrittenPairs.delete(name!);
       if (index < globalDeclarations.length && t === "float2" && !rest!.trim())
         unwrittenPairs.add(name!);
@@ -461,8 +533,91 @@ function compileShader(source: string, stage: "warp" | "comp") {
     if (Boolean(value.matrix) !== matrix || (matrix && op[1] !== "="))
       throw new Error("Incompatible matrix assignment");
     const heldLiteralSum = literalSums.delete(target);
+    literalVectors.delete(target);
+    literalSumLanes.delete(target);
+    frameConstants.delete(target);
+    constantSums.delete(target);
+    const compoundSum = op[1] === "+=" || op[1] === "-=";
+    const heldAccumulation = accumulated.delete(target);
+    if (compoundSum && !mask && width === 1 && !integer && !matrix && !scopes.length)
+      accumulated.add(target);
+    const lanes = mask ? [...mask] : [..."xyzw".slice(0, matrix ? 0 : width)];
+    const held = sampledLanes.get(target) ?? new Set<string>();
+    const heldSample = lanes.length > 0 && lanes.every((lane) => held.has(lane));
+    if (value.sampled && !scopes.length) for (const lane of lanes) held.add(lane);
+    else if (op[1] === "=") for (const lane of lanes) held.delete(lane);
+    sampledLanes.set(target, held);
+    products.delete(target);
+    // A stored RGB minus a broadcast scalar can receive a fused product
+    // in all three lanes, unlike a plain RGB sample.
+    rgbDifferences.delete(target);
+    if (
+      profile === "authentic" &&
+      op[1] === "=" &&
+      !mask &&
+      !scopes.length &&
+      width === 3 &&
+      value.widenedDifference &&
+      !integer
+    )
+      rgbDifferences.add(target);
+    forget(target);
+    if (
+      op[1] === "=" &&
+      !mask &&
+      value.literalProduct &&
+      !integer &&
+      !matrix &&
+      !scopes.length &&
+      !new RegExp("\\bm_" + target + "\\b").test(value.literalProduct.factors.join(" "))
+    )
+      literalProducts.set(target, value.literalProduct);
+    if (
+      op[1] === "=" &&
+      !mask &&
+      value.operation === "*" &&
+      !value.integer &&
+      !matrix &&
+      !scopes.length &&
+      varies(value)
+    )
+      products.add(target);
     if (op[1] === "=" && !mask && value.literalSum && !integer && !matrix && !scopes.length)
       literalSums.add(target);
+    if (op[1] === "=" && !mask && value.literalVector && !integer && !matrix && !scopes.length)
+      literalVectors.add(target);
+    if (op[1] === "=" && !mask && value.literalSum && value.literalSumLanes && !scopes.length)
+      literalSumLanes.set(target, value.literalSumLanes);
+    if (
+      op[1] === "=" &&
+      !mask &&
+      !value.sampled &&
+      (value.literal || value.literalVector || value.uniform || value.frameConstant) &&
+      !integer &&
+      !matrix &&
+      !scopes.length
+    )
+      frameConstants.add(target);
+    if (
+      op[1] === "=" &&
+      !mask &&
+      value.literalTerm &&
+      value.uniform &&
+      !integer &&
+      !matrix &&
+      !scopes.length
+    )
+      constantSums.add(target);
+    // For a component rotation, add the first rounded product to the
+    // destination before adding or subtracting the second.
+    if (mask.length === 1 && op[1] === "+=" && value.scalarProducts && !integer) {
+      const [first, sign, last] = value.scalarProducts;
+      const lane = prefix + "." + mask;
+      output.push(
+        lane + " = roundedScalar(" + lane + " + " + first + ") " + sign + " " + last + ";",
+      );
+      continue;
+    }
     if (prefix === "m_uv" && mask.length === 1 && op[1] === "+=" && value.vectorScalarSum) {
       // A scalar UV lane consumes the vector's first lane. The reference rounds
       // that contribution and its sum with UV before adding the scalar product.
@@ -498,6 +653,78 @@ function compileShader(source: string, stage: "warp" | "comp") {
       );
       continue;
     }
+    // projectM fuses a product into a variable that holds a sampled value, as Metal does,
+    // e.g. `ret.z += GetBlur1(uv_orig).z*.45` after `ret.xyz = tex2D(sampler_main, uv_orig).xyz…`.
+    // Only scalar lanes were measured. A vector sum, e.g. `ret += GetBlur1(uv)*0.4`, stays rounded.
+    // A factor that is itself a sum is fused only when neither factor is a literal, which mult0
+    // keeps behind its zero test, as in martin - mucus cervix's `dx += f1*(noise.x - .5)`; with a
+    // literal factor, e.g. `(noise - 0.5)*0.04`, the product stays rounded.
+    if (
+      (op[1] === "+=" || op[1] === "-=") &&
+      heldSample &&
+      width === 1 &&
+      !integer &&
+      !matrix &&
+      value.operation === "*" &&
+      !value.integer &&
+      !value.storedProduct &&
+      value.factors &&
+      (!value.literalFactor || !value.factors.some((factor) => / [+-] /.test(factor))) &&
+      value.width === width &&
+      varies(value)
+    ) {
+      const lane = prefix + (mask ? "." + mask : "");
+      const [x, y] = value.factors;
+      output.push(
+        lane + " = fma(" + (op[1] === "-=" ? "-(" + x + ")" : x) + ", " + y + ", " + lane + ");",
+      );
+      continue;
+    }
+    // A colour that holds sampled lanes takes a product of a sum and a literal, as in
+    // Flexi - predator-prey-spirals' `ret += (tex2D(sampler_noise_lq, dither_uv).xyz-0.5)*0.04`.
+    // Measured at frame 2, projectM rounds the product in red and green and fuses it into blue
+    // when a later statement reads the colour, there `ret -= ret.yzx*0.1 - 0.04`. As the last
+    // write, in Flexi + fiShbRaiN - witchcraft, it rounds all three. A factor that reads the colour
+    // itself, as in Geiss - Skin Dots Multi-layer 3's `ret += (ret - GetBlur2(uv))*0.3`, and two-
+    // and four-lane sums are unmeasured and keep the rounded product.
+    if (
+      (op[1] === "+=" || op[1] === "-=") &&
+      heldSample &&
+      width === 3 &&
+      statements.slice(index + 1).some((later) => new RegExp("\\b" + target + "\\b").test(later)) &&
+      !mask &&
+      !integer &&
+      !matrix &&
+      value.operation === "*" &&
+      !value.integer &&
+      !value.storedProduct &&
+      value.factors &&
+      value.literalFactor &&
+      value.factors.some((factor) => / [+-] /.test(factor)) &&
+      !value.factors.some((factor) => new RegExp("\\b" + prefix + "\\b").test(factor)) &&
+      value.width === width &&
+      varies(value)
+    ) {
+      const [x, y] = value.factors.map((factor) => "vec3f(" + factor + ")");
+      const a = "lhs" + output.length,
+        b = "rhs" + output.length;
+      output.push("let " + a + "=" + (op[1] === "-=" ? "-" + x : x) + ";let " + b + "=" + y + ";");
+      output.push(
+        prefix +
+          " = vec3f(" +
+          prefix +
+          ".xy + " +
+          roundedProduct(a + ".xy*" + b + ".xy", 2) +
+          ", fma(" +
+          a +
+          ".z, " +
+          b +
+          ".z, " +
+          prefix +
+          ".z));",
+      );
+      continue;
+    }
     let rhs = truncate(value, width);
     // projectM rounds a scaled vector offset before it enters the UV accumulator.
     if (
@@ -509,7 +736,16 @@ function compileShader(source: string, stage: "warp" | "comp") {
       value.width >= 2
     )
       rhs = "roundedUvOffset(" + rhs + ")";
-    // A compound sum adds the product to the variable, so projectM rounds the product first.
+    // A compound sum adds the product to the variable, so projectM rounds the product first,
+    // also when the sum adds a literal after it.
+    else if (
+      (op[1] === "+=" || op[1] === "-=") &&
+      !integer &&
+      !matrix &&
+      value.productLiteral &&
+      value.width === width
+    )
+      rhs = roundedProduct(value.productLiteral.product, width) + value.productLiteral.rest;
     else if (
       (op[1] === "+=" || op[1] === "-=") &&
       !integer &&
@@ -519,6 +755,19 @@ function compileShader(source: string, stage: "warp" | "comp") {
       varies(value)
     )
       rhs = roundedProduct(rhs, Math.min(value.width, width));
+    // projectM writes the scalar as vec3(…), and its compiler adds the whole difference to the
+    // variable. Metal added the vector term first.
+    if (
+      (op[1] === "+=" || op[1] === "-=") &&
+      !mask &&
+      !integer &&
+      !matrix &&
+      value.widenedDifference &&
+      value.width === width
+    ) {
+      output.push(prefix + " = " + prefix + " " + op[1][0] + " " + observed(rhs, width) + ";");
+      continue;
+    }
     // The held sum is rounded before a term without a literal is added, as in an expression.
     if (
       heldLiteralSum &&
@@ -528,6 +777,23 @@ function compileShader(source: string, stage: "warp" | "comp") {
       !value.literalSum
     ) {
       output.push(prefix + " = " + observed(prefix, width) + " " + op[1][0] + " (" + rhs + ");");
+      continue;
+    }
+    // Metal reassociates a chain of compound sums, e.g. moving `conway -= centre` before the
+    // neighbours added to it. projectM keeps the source order, so the running sum is observed.
+    // A chain of products, as in ORB - Acid Lamp's noise octaves, is unmeasured and kept as written.
+    if (
+      heldAccumulation &&
+      compoundSum &&
+      value.operation !== "*" &&
+      !mask &&
+      width === 1 &&
+      !integer &&
+      !matrix &&
+      !scopes.length
+    ) {
+      const sign = op[1] === "-=" ? "-" : "+";
+      output.push(prefix + " = roundedScalar(" + prefix + ") " + sign + " (" + rhs + ");");
       continue;
     }
     if (width > 1 && !matrix && mask.length === 0 && op[1] === "=")
@@ -676,7 +942,22 @@ function compileShader(source: string, stage: "warp" | "comp") {
       if (locals.has(t) && tokens[i + 1] !== "(") return "m_" + t;
       throw new Error("Unsupported shader symbol " + t);
     }
-    return resolveExpression(translated, widths, matrices, integers, literalSums);
+    return resolveExpression(
+      translated,
+      widths,
+      matrices,
+      integers,
+      literalSums,
+      products,
+      uniforms,
+      scopes.length ? new Map() : literalProducts,
+      scopes.length ? new Set() : constantSums,
+      scopes.length ? new Set() : literalVectors,
+      scopes.length ? new Map() : literalSumLanes,
+      scopes.length ? new Set() : frameConstants,
+      profile,
+      scopes.length ? new Set() : rgbDifferences,
+    );
   }
   if (scopes.length) throw new Error("Unclosed shader scope");
   if (!writes) throw new Error("Shader must assign ret");

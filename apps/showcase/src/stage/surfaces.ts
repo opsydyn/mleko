@@ -48,7 +48,12 @@ const gauges = Style.make({
   marginTop: "20px",
 });
 const meterBox = Style.make({ width: "14px", height: "58px" });
-const message = Style.make({ display: "grid", marginTop: "20px", maxWidth: "340px" });
+const message = Style.make({ display: "grid", gap: "12px", marginTop: "20px", maxWidth: "340px" });
+// A track as a deck names it: its title, which is too long for the room and travels, and
+// under it a line that fits and stays still.
+const titles = Style.make({ display: "grid", gap: "3px" });
+const title = Style.make({ fontSize: "17px", fontWeight: "600", lineHeight: "1.25" });
+const byline = Style.make({ fontSize: "13px", lineHeight: "1.25", opacity: "0.72" });
 const legends = Style.make({
   display: "flex",
   flexWrap: "wrap",
@@ -157,7 +162,20 @@ const Surfaces = Html.component({
           ),
         ),
         h.div.pipe(css(message)).children(
-          Ticker(h, { text: "A title too long for the room it has travels to its end and back" }),
+          h.div.pipe(css(titles)).children(
+            h.div
+              .attr("data-surfaces-line", "long")
+              .pipe(css(title))
+              .children(
+                Ticker(h, {
+                  text: "A title too long for the room it has travels to its end and back",
+                }),
+              ),
+            h.div
+              .attr("data-surfaces-line", "short")
+              .pipe(css(byline))
+              .children(Ticker(h, { text: "One that fits stays still" })),
+          ),
           StatusLine(h, {
             text: `Mean level ${(level * 100).toFixed(1)} · ${model.finish} ${model.colourway}`,
           }),

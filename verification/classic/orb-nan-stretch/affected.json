@@ -1,0 +1,2252 @@
+[
+  {
+    "name": "Milkdrop-Original/3dRaGoNs & Unchained - Dragon Science.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": false,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0.000488,
+        "after": 0.000181
+      },
+      "60": {
+        "before": 0.000359,
+        "after": 0.000158
+      },
+      "90": {
+        "before": 7.2e-05,
+        "after": 4.8e-05
+      },
+      "120": {
+        "before": 0.000342,
+        "after": 8.5e-05
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Aderrasi + Flexi - Airhandler (Last Breath - Calm) [moebius morbid vision edit].milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": false,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0.000146,
+        "after": 0.000117
+      },
+      "60": {
+        "before": 0.000581,
+        "after": 0.000129
+      },
+      "90": {
+        "before": 0.003703,
+        "after": 0.003618
+      },
+      "120": {
+        "before": 0.00019,
+        "after": 0.000148
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Aderrasi + Geiss - Airhandler (Kali Mix) - Painterly Kaleidoscope 2.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": false,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 3.8e-05,
+        "after": 0
+      },
+      "60": {
+        "before": 0.000383,
+        "after": 0
+      },
+      "90": {
+        "before": 7.7e-05,
+        "after": 0
+      },
+      "120": {
+        "before": 0.022507,
+        "after": 0
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Aderrasi - Airhandler (Principle of Sharing).milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": false,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 5e-06,
+        "after": 5e-06
+      },
+      "30": {
+        "before": 0.000133,
+        "after": 8.2e-05
+      },
+      "60": {
+        "before": 0.000158,
+        "after": 7.8e-05
+      },
+      "90": {
+        "before": 0.000151,
+        "after": 6.5e-05
+      },
+      "120": {
+        "before": 9.5e-05,
+        "after": 7e-05
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Aderrasi - Ghast Entity.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": false,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0,
+        "after": 0
+      },
+      "60": {
+        "before": 3e-05,
+        "after": 4e-06
+      },
+      "90": {
+        "before": 0.000155,
+        "after": 5.3e-05
+      },
+      "120": {
+        "before": 0.000147,
+        "after": 8e-06
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Aderrasi - See.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": false,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 8e-06,
+        "after": 0
+      },
+      "60": {
+        "before": 0.000168,
+        "after": 1.8e-05
+      },
+      "90": {
+        "before": 0.000286,
+        "after": 1.3e-05
+      },
+      "120": {
+        "before": 8.9e-05,
+        "after": 7e-06
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Aderrasi - Songflower (Hybrid Plant).milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": true,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 3e-06,
+        "after": 3e-06
+      },
+      "30": {
+        "before": 0.000275,
+        "after": 0.00021
+      },
+      "60": {
+        "before": 0.00077,
+        "after": 0.000543
+      },
+      "90": {
+        "before": 0.000533,
+        "after": 0.000461
+      },
+      "120": {
+        "before": 0.000523,
+        "after": 0.000435
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Eo.S. + Phat - chasers 14 sentinel 616.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": false,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 2e-05,
+        "after": 2e-05
+      },
+      "30": {
+        "before": 0.00027,
+        "after": 0.00016
+      },
+      "60": {
+        "before": 0.000221,
+        "after": 0.000129
+      },
+      "90": {
+        "before": 7.9e-05,
+        "after": 7.7e-05
+      },
+      "120": {
+        "before": 0.000105,
+        "after": 6e-05
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Eo.S. + Phat - vacuum deity watching you.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": true,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 1e-06,
+        "after": 1e-06
+      },
+      "30": {
+        "before": 0.214806,
+        "after": 0.000154
+      },
+      "60": {
+        "before": 0.018581,
+        "after": 5.9e-05
+      },
+      "90": {
+        "before": 5.5e-05,
+        "after": 4.3e-05
+      },
+      "120": {
+        "before": 5.1e-05,
+        "after": 4.2e-05
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Eo.S. - glowsticks v2 05 and proton lights (+Krash's beat code) _Phat_remix03 madhatter_v2.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": true,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 8.2e-05,
+        "after": 3.1e-05
+      },
+      "60": {
+        "before": 5.9e-05,
+        "after": 7e-06
+      },
+      "90": {
+        "before": 4.9e-05,
+        "after": 4.7e-05
+      },
+      "120": {
+        "before": 3.9e-05,
+        "after": 3.5e-05
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Eo.S.+Phat - detached centerpoint.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": true,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0.000331,
+        "after": 0
+      },
+      "60": {
+        "before": 0.000117,
+        "after": 0
+      },
+      "90": {
+        "before": 0.095732,
+        "after": 0
+      },
+      "120": {
+        "before": 0.070557,
+        "after": 0
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Eo.S.+Phat Speak with the orb_rotation_mix_time_mod.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": true,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0.757107,
+        "after": 0.000637
+      },
+      "60": {
+        "before": 0.00178,
+        "after": 0.001775
+      },
+      "90": {
+        "before": 0.000548,
+        "after": 0.000492
+      },
+      "120": {
+        "before": 0.000402,
+        "after": 0.000349
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Flexi + bdrv - what to do [Phat edit].milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": false,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0.001534,
+        "after": 0.001512
+      },
+      "60": {
+        "before": 0.01194,
+        "after": 0.01194
+      },
+      "90": {
+        "before": 0.073591,
+        "after": 0.073602
+      },
+      "120": {
+        "before": 0.168297,
+        "after": 0.168297
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Flexi - intensive shader fractal.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": true,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0.002181,
+        "after": 0.000632
+      },
+      "60": {
+        "before": 0.00391,
+        "after": 0.00262
+      },
+      "90": {
+        "before": 0.001526,
+        "after": 0.000865
+      },
+      "120": {
+        "before": 0.00272,
+        "after": 0.005198
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Flexi, Phat, Zylot + Eo.S - work with lines of code.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": false,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0.027389,
+        "after": 0.024348
+      },
+      "60": {
+        "before": 0.119059,
+        "after": 0.084897
+      },
+      "90": {
+        "before": 0.166828,
+        "after": 0.119789
+      },
+      "120": {
+        "before": 0.367112,
+        "after": 0.261329
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Forum collaboration thread - second try #4 [Goody(2), Stahlregen (2)].milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": false,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 8.6e-05,
+        "after": 0
+      },
+      "60": {
+        "before": 0.003508,
+        "after": 0
+      },
+      "90": {
+        "before": 0.000125,
+        "after": 0
+      },
+      "120": {
+        "before": 4.4e-05,
+        "after": 0
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Forum collaboration thread - second try #6 [Goody(2), Stahlregen (3), fed (1)].milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": false,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0.000158,
+        "after": 0.000158
+      },
+      "60": {
+        "before": 0.000561,
+        "after": 0.0001
+      },
+      "90": {
+        "before": 0.000487,
+        "after": 0.000156
+      },
+      "120": {
+        "before": 3.6e-05,
+        "after": 3.6e-05
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Forum collaboration thread - second try #6c1.5 [Goody(2), Stahlregen (3.5), fed (1)].milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": false,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0.000583,
+        "after": 0.000572
+      },
+      "60": {
+        "before": 0.000479,
+        "after": 0.000479
+      },
+      "90": {
+        "before": 0,
+        "after": 0
+      },
+      "120": {
+        "before": 0,
+        "after": 0
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Geiss - Drop Shadow 1.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": false,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0.001095,
+        "after": 0
+      },
+      "60": {
+        "before": 0.001751,
+        "after": 0
+      },
+      "90": {
+        "before": 0.00219,
+        "after": 0
+      },
+      "120": {
+        "before": 0.000628,
+        "after": 0
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Goody - Ego Decontructor.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": false,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0.001314,
+        "after": 3e-06
+      },
+      "60": {
+        "before": 0.005445,
+        "after": 0.000272
+      },
+      "90": {
+        "before": 0.15512,
+        "after": 0.000314
+      },
+      "120": {
+        "before": 0.001634,
+        "after": 0.001052
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Goody - Need - Desire remix.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": false,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 4e-06,
+        "after": 4e-06
+      },
+      "60": {
+        "before": 0.001014,
+        "after": 0
+      },
+      "90": {
+        "before": 0,
+        "after": 0
+      },
+      "120": {
+        "before": 0.028698,
+        "after": 0.028698
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Goody - Need - Transcendance remix.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": false,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0.003587,
+        "after": 0.00335
+      },
+      "60": {
+        "before": 0.040855,
+        "after": 0.040021
+      },
+      "90": {
+        "before": 0,
+        "after": 0
+      },
+      "120": {
+        "before": 0,
+        "after": 0
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Goody - Need.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": false,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0.003828,
+        "after": 0.003801
+      },
+      "60": {
+        "before": 0.004319,
+        "after": 0.00038
+      },
+      "90": {
+        "before": 0.001056,
+        "after": 0.000861
+      },
+      "120": {
+        "before": 2.5e-05,
+        "after": 0
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Goody - Unstable Sonic Reactor - Final.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": false,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 5.7e-05,
+        "after": 5.7e-05
+      },
+      "30": {
+        "before": 2.7e-05,
+        "after": 2.7e-05
+      },
+      "60": {
+        "before": 0.000109,
+        "after": 3.6e-05
+      },
+      "90": {
+        "before": 5.5e-05,
+        "after": 3.5e-05
+      },
+      "120": {
+        "before": 0,
+        "after": 0
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Illusion & Boz - Hot Air Balloon.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": false,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0.001648,
+        "after": 0.001052
+      },
+      "60": {
+        "before": 0.002745,
+        "after": 0.001329
+      },
+      "90": {
+        "before": 0.003169,
+        "after": 0.001604
+      },
+      "120": {
+        "before": 0.002793,
+        "after": 0.001674
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Illusion & Unchained - New Strategy.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": false,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0.000102,
+        "after": 0.000102
+      },
+      "60": {
+        "before": 6.1e-05,
+        "after": 5.5e-05
+      },
+      "90": {
+        "before": 0.000104,
+        "after": 8.3e-05
+      },
+      "120": {
+        "before": 8.7e-05,
+        "after": 4.8e-05
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Krash & Rovastar - Cerebral Demons - Phat + Eo.S. Stars Remix.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": true,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0.000204,
+        "after": 0.000204
+      },
+      "30": {
+        "before": 3.3e-05,
+        "after": 3.3e-05
+      },
+      "60": {
+        "before": 8.5e-05,
+        "after": 7.9e-05
+      },
+      "90": {
+        "before": 0.000116,
+        "after": 0.000115
+      },
+      "120": {
+        "before": 7.2e-05,
+        "after": 7.2e-05
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Phat_Eo.S. - Just more trash.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": true,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0.000444,
+        "after": 4e-06
+      },
+      "60": {
+        "before": 0.000436,
+        "after": 0
+      },
+      "90": {
+        "before": 0.000434,
+        "after": 0
+      },
+      "120": {
+        "before": 0.000665,
+        "after": 0
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Phat_Eo.S. - our own personal demon.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": true,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0.000465,
+        "after": 2.6e-05
+      },
+      "60": {
+        "before": 0.001214,
+        "after": 3.6e-05
+      },
+      "90": {
+        "before": 0.000794,
+        "after": 6.5e-05
+      },
+      "120": {
+        "before": 0.000643,
+        "after": 8.6e-05
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Phat_Eo.S. Eyes_spiral_mix.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": false,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 9e-06,
+        "after": 3e-06
+      },
+      "60": {
+        "before": 1.6e-05,
+        "after": 7e-06
+      },
+      "90": {
+        "before": 9e-05,
+        "after": 3.1e-05
+      },
+      "120": {
+        "before": 4e-06,
+        "after": 0
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Phat_Eo.S. rainbow bubble_mid3.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": false,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 5.1e-05,
+        "after": 0
+      },
+      "60": {
+        "before": 3.8e-05,
+        "after": 0
+      },
+      "90": {
+        "before": 4e-05,
+        "after": 0
+      },
+      "120": {
+        "before": 4.4e-05,
+        "after": 0
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Phat_Rovastar_Eo.S. square_faces_v2.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": false,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0.000207,
+        "after": 6.5e-05
+      },
+      "60": {
+        "before": 0.000163,
+        "after": 2.6e-05
+      },
+      "90": {
+        "before": 0.000122,
+        "after": 1.8e-05
+      },
+      "120": {
+        "before": 5.1e-05,
+        "after": 1.2e-05
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Phat_Zylot_Eo.S. Trippy_rotation_v2_sector_mix_alt_colours.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": true,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0.000372,
+        "after": 0.000116
+      },
+      "60": {
+        "before": 0.000669,
+        "after": 0.000112
+      },
+      "90": {
+        "before": 0.000633,
+        "after": 0.000111
+      },
+      "120": {
+        "before": 0.000758,
+        "after": 0.000132
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Phat_Zylot_Eo.S. Trippy_rotation_weird_boxs mix.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": false,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0.000961,
+        "after": 0
+      },
+      "60": {
+        "before": 0.001914,
+        "after": 0
+      },
+      "90": {
+        "before": 0.001615,
+        "after": 0
+      },
+      "120": {
+        "before": 0.001184,
+        "after": 0
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Phat_Zylot_Eo.S. rainbow bubble_mid3-flash.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": true,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 8.7e-05,
+        "after": 1e-06
+      },
+      "60": {
+        "before": 8.9e-05,
+        "after": 0
+      },
+      "90": {
+        "before": 0.000181,
+        "after": 0
+      },
+      "120": {
+        "before": 3.8e-05,
+        "after": 0
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Phat_Zylot_Eo.S. rainbow bubble_mid3-starpoints_spirals_VE - Bitcore Tweak.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": false,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0.000449,
+        "after": 4e-05
+      },
+      "60": {
+        "before": 0.00099,
+        "after": 8.3e-05
+      },
+      "90": {
+        "before": 0.001234,
+        "after": 0.000156
+      },
+      "120": {
+        "before": 0.000708,
+        "after": 0.000137
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Phat_Zylot_Eo.S. spiral_Movements_Beatle.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": false,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0.000383,
+        "after": 5.3e-05
+      },
+      "60": {
+        "before": 0.000822,
+        "after": 0.0001
+      },
+      "90": {
+        "before": 0.000855,
+        "after": 9.5e-05
+      },
+      "120": {
+        "before": 0.000625,
+        "after": 6.4e-05
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Phat_Zylot_Eo.S. spiral_faces_v2.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": false,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0.000389,
+        "after": 0.000112
+      },
+      "60": {
+        "before": 0.000453,
+        "after": 0.000172
+      },
+      "90": {
+        "before": 0.000305,
+        "after": 0.000107
+      },
+      "120": {
+        "before": 0.000339,
+        "after": 0.000174
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Phat_Zylot_Eo.S. square_faces_v2_alt_colours.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": false,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0.000441,
+        "after": 8.1e-05
+      },
+      "60": {
+        "before": 0.000642,
+        "after": 0.000118
+      },
+      "90": {
+        "before": 0.000691,
+        "after": 0.000152
+      },
+      "120": {
+        "before": 0.000625,
+        "after": 0.000151
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Phat_Zylot_Eo.S. work with lines.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": false,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0.000562,
+        "after": 7e-05
+      },
+      "60": {
+        "before": 0.000711,
+        "after": 4.6e-05
+      },
+      "90": {
+        "before": 8e-06,
+        "after": 7e-06
+      },
+      "120": {
+        "before": 1.2e-05,
+        "after": 1e-05
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Phat_Zylot_Eo.S._Krash I_hope_someone_will_see_this_triping_v2b.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": true,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0.000221,
+        "after": 7e-05
+      },
+      "60": {
+        "before": 0.000638,
+        "after": 6.6e-05
+      },
+      "90": {
+        "before": 0.000768,
+        "after": 8.5e-05
+      },
+      "120": {
+        "before": 0.000771,
+        "after": 8.7e-05
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Redi Jedi - i dont think those were portabello mushrooms.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": true,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0.00063,
+        "after": 3e-06
+      },
+      "60": {
+        "before": 0.001272,
+        "after": 0
+      },
+      "90": {
+        "before": 0.001297,
+        "after": 0
+      },
+      "120": {
+        "before": 0.003099,
+        "after": 0
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Reenen - phoenix.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": false,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 2.1e-05,
+        "after": 1e-05
+      },
+      "60": {
+        "before": 0.000117,
+        "after": 2.2e-05
+      },
+      "90": {
+        "before": 6.5e-05,
+        "after": 3e-06
+      },
+      "120": {
+        "before": 1.7e-05,
+        "after": 0
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Rovastar & Unchained - Demonology (Vampire Soul Mix).milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": true,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 2.3e-05,
+        "after": 2.3e-05
+      },
+      "30": {
+        "before": 0.001568,
+        "after": 0.001563
+      },
+      "60": {
+        "before": 0.006755,
+        "after": 0.006453
+      },
+      "90": {
+        "before": 0.003891,
+        "after": 0.003846
+      },
+      "120": {
+        "before": 0.001555,
+        "after": 0.001549
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Rovastar & Unchained - Unified Drag 2 (Ghostly Vision Mix).milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": true,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 5.7e-05,
+        "after": 5.7e-05
+      },
+      "30": {
+        "before": 0.003253,
+        "after": 0.002901
+      },
+      "60": {
+        "before": 0.003017,
+        "after": 0.002777
+      },
+      "90": {
+        "before": 0.002625,
+        "after": 0.002436
+      },
+      "120": {
+        "before": 0.002022,
+        "after": 0.001975
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Rovastar - Alpha Conflict.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": false,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0.008188,
+        "after": 0.008188
+      },
+      "60": {
+        "before": 0.002875,
+        "after": 0.002862
+      },
+      "90": {
+        "before": 0.004896,
+        "after": 0.003556
+      },
+      "120": {
+        "before": 0.00709,
+        "after": 0.005392
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Rovastar - Xtal.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": true,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 1.3e-05,
+        "after": 0
+      },
+      "60": {
+        "before": 2.9e-05,
+        "after": 0
+      },
+      "90": {
+        "before": 0,
+        "after": 0
+      },
+      "120": {
+        "before": 0,
+        "after": 0
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Rozzor & Unchained - Scientifically Shapely.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": true,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 1e-06,
+        "after": 1e-06
+      },
+      "30": {
+        "before": 0.000255,
+        "after": 0.000214
+      },
+      "60": {
+        "before": 0.000143,
+        "after": 0.000125
+      },
+      "90": {
+        "before": 0.000115,
+        "after": 0.000113
+      },
+      "120": {
+        "before": 0.000154,
+        "after": 0.000128
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Shreyas - Carnival.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": false,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0,
+        "after": 0
+      },
+      "60": {
+        "before": 7e-06,
+        "after": 0
+      },
+      "90": {
+        "before": 0,
+        "after": 0
+      },
+      "120": {
+        "before": 0,
+        "after": 0
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Unchained & Rovastar - Wormhole Pillars (Hall of Shadows mix).milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": false,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 1.8e-05,
+        "after": 0
+      },
+      "60": {
+        "before": 3.4e-05,
+        "after": 0
+      },
+      "90": {
+        "before": 4.6e-05,
+        "after": 0
+      },
+      "120": {
+        "before": 3.5e-05,
+        "after": 0
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Unchained & Rovastar - Xen Traffic.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": true,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 7e-06,
+        "after": 7e-06
+      },
+      "30": {
+        "before": 0.005068,
+        "after": 0.005038
+      },
+      "60": {
+        "before": 0.002254,
+        "after": 0.002254
+      },
+      "90": {
+        "before": 0.002901,
+        "after": 0.002832
+      },
+      "120": {
+        "before": 0.002277,
+        "after": 0.002242
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Unchained - Beat Demo (Demonology Mix).milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": true,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 7e-06,
+        "after": 7e-06
+      },
+      "60": {
+        "before": 3e-06,
+        "after": 0
+      },
+      "90": {
+        "before": 3e-06,
+        "after": 3e-06
+      },
+      "120": {
+        "before": 1e-05,
+        "after": 5e-06
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Unchained - Beat Demo 2.4.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": true,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 4e-06,
+        "after": 4e-06
+      },
+      "30": {
+        "before": 8.5e-05,
+        "after": 8.5e-05
+      },
+      "60": {
+        "before": 0,
+        "after": 0
+      },
+      "90": {
+        "before": 8e-06,
+        "after": 1e-06
+      },
+      "120": {
+        "before": 0,
+        "after": 0
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Unchained - Beat Demo 2.5.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": true,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 2.9e-05,
+        "after": 2.9e-05
+      },
+      "60": {
+        "before": 2.1e-05,
+        "after": 1e-06
+      },
+      "90": {
+        "before": 7e-06,
+        "after": 1e-06
+      },
+      "120": {
+        "before": 1.6e-05,
+        "after": 1.3e-05
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Unchained - Beyond The Strife Nexus.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": true,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0.000453,
+        "after": 0.000322
+      },
+      "60": {
+        "before": 0.000329,
+        "after": 0.000151
+      },
+      "90": {
+        "before": 0.000163,
+        "after": 9.5e-05
+      },
+      "120": {
+        "before": 9.2e-05,
+        "after": 2.9e-05
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Unchained - Demonology.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": true,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 1.7e-05,
+        "after": 1.7e-05
+      },
+      "30": {
+        "before": 0.000656,
+        "after": 0.000427
+      },
+      "60": {
+        "before": 0.002656,
+        "after": 0.000654
+      },
+      "90": {
+        "before": 0.002651,
+        "after": 0.000148
+      },
+      "120": {
+        "before": 0.000365,
+        "after": 0.000104
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Unchained - Hard Science.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": true,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0,
+        "after": 0
+      },
+      "60": {
+        "before": 2e-05,
+        "after": 0
+      },
+      "90": {
+        "before": 0.000108,
+        "after": 0
+      },
+      "120": {
+        "before": 0.000501,
+        "after": 0
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Unchained - Housed In A Childish Mind.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": true,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0.024714,
+        "after": 0.02452
+      },
+      "60": {
+        "before": 0.000634,
+        "after": 0.000441
+      },
+      "90": {
+        "before": 0.000125,
+        "after": 6.1e-05
+      },
+      "120": {
+        "before": 1.3e-05,
+        "after": 0
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Unchained - Making a Science of It 2.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": false,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0.000272,
+        "after": 0.00021
+      },
+      "60": {
+        "before": 0.0006,
+        "after": 0.00031
+      },
+      "90": {
+        "before": 0.000185,
+        "after": 6e-05
+      },
+      "120": {
+        "before": 0.000125,
+        "after": 8.5e-05
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Unchained - Making a Science of It 3.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": false,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0.000122,
+        "after": 9e-05
+      },
+      "60": {
+        "before": 0.000375,
+        "after": 0.000188
+      },
+      "90": {
+        "before": 9.8e-05,
+        "after": 6.5e-05
+      },
+      "120": {
+        "before": 5.7e-05,
+        "after": 5.6e-05
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Unchained - Making a Science of It 4.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": false,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 1e-06,
+        "after": 1e-06
+      },
+      "30": {
+        "before": 0.000465,
+        "after": 0.000141
+      },
+      "60": {
+        "before": 0.000268,
+        "after": 0.000141
+      },
+      "90": {
+        "before": 0.000134,
+        "after": 6.3e-05
+      },
+      "120": {
+        "before": 0.000107,
+        "after": 6.3e-05
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Unchained - Making a Science of It.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": true,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0.000109,
+        "after": 9.1e-05
+      },
+      "60": {
+        "before": 0.000247,
+        "after": 0.000188
+      },
+      "90": {
+        "before": 0.000116,
+        "after": 4.9e-05
+      },
+      "120": {
+        "before": 0.00074,
+        "after": 1.8e-05
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Unchained - Picture Of Exile.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": false,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0.000392,
+        "after": 0.000392
+      },
+      "60": {
+        "before": 0.000341,
+        "after": 0.000341
+      },
+      "90": {
+        "before": 0.006523,
+        "after": 0.006496
+      },
+      "120": {
+        "before": 0.000906,
+        "after": 0.000906
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Unchained - Rewop.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": false,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0.000474,
+        "after": 0.000313
+      },
+      "60": {
+        "before": 0.000937,
+        "after": 0.000542
+      },
+      "90": {
+        "before": 0.00066,
+        "after": 0.000238
+      },
+      "120": {
+        "before": 0.000669,
+        "after": 0.000229
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Unchained - Spinal Mixdown 2.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": true,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0.000171,
+        "after": 0.000104
+      },
+      "60": {
+        "before": 0.000424,
+        "after": 0.000219
+      },
+      "90": {
+        "before": 0.000275,
+        "after": 0.000126
+      },
+      "120": {
+        "before": 0.000275,
+        "after": 0.000138
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Unchained - Unclaimed Wreckage 2 (Hemi-Sync).milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": true,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0.000396,
+        "after": 0.000273
+      },
+      "60": {
+        "before": 0.001434,
+        "after": 0.000624
+      },
+      "90": {
+        "before": 0.000251,
+        "after": 0.000145
+      },
+      "120": {
+        "before": 0.000353,
+        "after": 0.000184
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Unchained - Unclaimed Wreckage 2 (Sub-Spinal Daemon).milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": true,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0.000145,
+        "after": 0
+      },
+      "60": {
+        "before": 0.000212,
+        "after": 0
+      },
+      "90": {
+        "before": 7.2e-05,
+        "after": 0
+      },
+      "120": {
+        "before": 5.3e-05,
+        "after": 0
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Unchained - Unified Drag 2.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": true,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 3.5e-05,
+        "after": 3.5e-05
+      },
+      "30": {
+        "before": 0.000355,
+        "after": 0.000184
+      },
+      "60": {
+        "before": 0.000492,
+        "after": 0.000234
+      },
+      "90": {
+        "before": 0.000421,
+        "after": 0.00012
+      },
+      "120": {
+        "before": 9.1e-05,
+        "after": 1.8e-05
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/bdrv - ultramix2 #43.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": false,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0.000352,
+        "after": 1e-06
+      },
+      "60": {
+        "before": 0.000346,
+        "after": 7e-06
+      },
+      "90": {
+        "before": 0.000703,
+        "after": 0
+      },
+      "120": {
+        "before": 0.000245,
+        "after": 0
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/fiShbRaiN + Eo.S. + Phat - starburst totem pole.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": false,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 2.5e-05,
+        "after": 2.5e-05
+      },
+      "30": {
+        "before": 2.6e-05,
+        "after": 1.2e-05
+      },
+      "60": {
+        "before": 2.7e-05,
+        "after": 7e-06
+      },
+      "90": {
+        "before": 1.8e-05,
+        "after": 0
+      },
+      "120": {
+        "before": 0,
+        "after": 0
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/fiShbRaiN - white scream firefly.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": false,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0.000396,
+        "after": 0.000396
+      },
+      "30": {
+        "before": 0.000568,
+        "after": 0.000482
+      },
+      "60": {
+        "before": 0.000173,
+        "after": 0.000173
+      },
+      "90": {
+        "before": 0,
+        "after": 0
+      },
+      "120": {
+        "before": 0,
+        "after": 0
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/martin + suksma + fed + goody and others - blarfff [Zebra puke mash-up by Stahlregen].milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": true,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0,
+        "after": 0
+      },
+      "60": {
+        "before": 0.000116,
+        "after": 0
+      },
+      "90": {
+        "before": 0.00172,
+        "after": 0
+      },
+      "120": {
+        "before": 0,
+        "after": 0
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/shifter - brain coral (left brained).milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": true,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0,
+        "after": 0
+      },
+      "60": {
+        "before": 3e-06,
+        "after": 0
+      },
+      "90": {
+        "before": 0,
+        "after": 0
+      },
+      "120": {
+        "before": 0,
+        "after": 0
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/shifter - tadpole evolution (static mix).milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": true,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 1.3e-05,
+        "after": 1.3e-05
+      },
+      "30": {
+        "before": 0.000546,
+        "after": 0.000262
+      },
+      "60": {
+        "before": 0.000892,
+        "after": 0.000441
+      },
+      "90": {
+        "before": 0.000581,
+        "after": 0.000423
+      },
+      "120": {
+        "before": 0.0004,
+        "after": 0.000363
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/yin - 160 - Controversial.milk",
+    "cohort": "all-importable",
+    "setsStretch": true,
+    "equationsCallMaxMinOrSign": true,
+    "was": "matched",
+    "now": "matched",
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0,
+        "after": 0
+      },
+      "60": {
+        "before": 0,
+        "after": 0
+      },
+      "90": {
+        "before": 3e-06,
+        "after": 0
+      },
+      "120": {
+        "before": 0,
+        "after": 0
+      }
+    }
+  }
+]

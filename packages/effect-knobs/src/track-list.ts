@@ -6,7 +6,7 @@ import { Array as Arr, Boolean as Bool, Schema } from "effect";
 
 import { present } from "./decide.ts";
 import { faces, tokens } from "./skin.ts";
-import { recess } from "./surface.ts";
+import { recess } from "./bezel.ts";
 
 // A list of tracks on a display, one to a line, as a player's browser shows a library.
 // Each line is a key: press it, or reach it with Tab and press Enter or Space, to ask for

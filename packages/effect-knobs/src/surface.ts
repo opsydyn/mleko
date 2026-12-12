@@ -1,11 +1,10 @@
 import type { Html } from "effect/ui/html";
-import { Global, Style, Theme, Token, Var, When } from "@pleat/core";
+import { Global, Style, Theme, Token, Var } from "@pleat/core";
 import { css } from "@pleat/ui";
-import { Option } from "effect";
+import { Boolean as Bool, Option } from "effect";
 
-import { present } from "./decide.ts";
-
-import { faces, matte, tokens as controlTokens } from "./skin.ts";
+import { Scribe } from "./scribe.ts";
+import { faces, forced, matte, tokens as controlTokens } from "./skin.ts";
 
 export { faces };
 
@@ -77,7 +76,8 @@ const colourways: Readonly<
     lit: "#f3eddd",
     shade: "#cfc6ae",
     ink: "#2a251e",
-    inkDim: "#6d6455",
+    // Dark enough to read as print on the cream: six to one against its base.
+    inkDim: "#564e41",
     accent: "#f2681d",
   },
   Teal: {
@@ -145,6 +145,9 @@ for (const finish of Object.keys(grains) as Finish[]) {
   });
 }
 
+// In forced colours the user's colours stand alone, with no grain or sheen under them.
+const plain = { backgroundImage: "none", boxShadow: "none" } as const;
+
 const panel = Style.make({
   position: "relative",
   padding: "28px",
@@ -156,9 +159,18 @@ const panel = Style.make({
   border: `1px solid color-mix(in srgb, ${surface.lit} 70%, #000000)`,
   boxShadow:
     "inset 0 1px 0 rgb(255 255 255 / 0.1), inset 0 -1px 0 rgb(0 0 0 / 0.45), 0 40px 60px -40px rgb(0 0 0 / 0.9)",
-});
+}).pipe(
+  Style.when(forced, {
+    ...plain,
+    backgroundColor: "Canvas",
+    color: "CanvasText",
+    border: "1px solid CanvasText",
+  }),
+);
 
-const section = Style.make({ position: "relative", borderRadius: "12px", padding: "16px" });
+const section = Style.make({ position: "relative", borderRadius: "12px", padding: "16px" }).pipe(
+  Style.when(forced, plain),
+);
 const depths: Readonly<Record<Depth, Style.Style>> = {
   // Stands proud of the panel: a lit top edge, and a shadow thrown below.
   Raised: section.pipe(
@@ -170,12 +182,8 @@ const depths: Readonly<Record<Depth, Style.Style>> = {
       }),
     ),
   ),
-  // Level with the panel: only a scribed line marks it out.
-  Flush: section.pipe(
-    Style.merge(
-      Style.make({ boxShadow: `0 0 0 1px color-mix(in srgb, ${surface.ink} 14%, transparent)` }),
-    ),
-  ),
+  // Level with the panel: only a scribed line marks it out, drawn by `Section`.
+  Flush: section,
   // Cut into the panel: shadowed under its top edge, lit along its bottom lip.
   Sunk: section.pipe(
     Style.merge(
@@ -194,7 +202,7 @@ const depths: Readonly<Record<Depth, Style.Style>> = {
 // drawn as a scale model of itself, to fit a small window, may lower the floor.
 const legendUnit = Var.string("surface-legend-unit", { fallback: "1px" });
 const legendFloor = Var.string("surface-legend-floor", { fallback: "9px" });
-const legendSize = (units: number) => `max(${legendFloor}, calc(${units} * ${legendUnit}))`;
+export const legendSize = (units: number) => `max(${legendFloor}, calc(${units} * ${legendUnit}))`;
 const legend = Style.make({
   fontFamily: faces.engraved,
   fontSize: legendSize(10),
@@ -202,7 +210,7 @@ const legend = Style.make({
   letterSpacing: "0.14em",
   textTransform: "uppercase",
   color: surface.inkDim,
-});
+}).pipe(Style.when(forced, { color: "CanvasText" }));
 const legendSizes = {
   Small: Style.make({ fontSize: legendSize(9) }),
   Medium: Style.make({}),
@@ -215,38 +223,6 @@ const legendTones = {
 } as const;
 const title = legend.pipe(
   Style.merge(Style.make({ display: "block", marginBottom: "12px", color: surface.ink })),
-);
-
-/**
- * The recess a gauge sits in: dark glass behind the panel, shadowed under its top edge.
- * The displays use it themselves, and `Inset` gives it to anything else.
- */
-export const recess = Style.make({
-  borderRadius: "8px",
-  background: "linear-gradient(180deg, #0b1211, #050908)",
-  boxShadow:
-    "inset 0 1px 4px rgb(0 0 0 / 0.9), inset 0 0 0 1px rgb(255 255 255 / 0.04), 0 0.5px 0 rgb(255 255 255 / 0.12)",
-});
-// The bevel that frames an inset, cut at an angle into the panel round it.
-const inset = Style.make({
-  position: "relative",
-  display: "grid",
-  padding: "5px",
-  borderRadius: "11px",
-  backgroundImage: `linear-gradient(160deg, ${surface.shade}, ${surface.lit})`,
-  boxShadow: "inset 0 1px 2px rgb(0 0 0 / 0.6), 0 1px 0 rgb(255 255 255 / 0.08)",
-});
-// A pane of glass over the well, catching the light in one corner.
-const glazed = Style.make({}).pipe(
-  Style.when(When.after, {
-    content: '""',
-    position: "absolute",
-    inset: "5px",
-    borderRadius: "8px",
-    background:
-      "linear-gradient(155deg, rgb(255 255 255 / 0.13), rgb(255 255 255 / 0.02) 28%, transparent 46%)",
-    pointerEvents: "none",
-  }),
 );
 
 /** A faceplate. Its finish and colourway hold for everything laid out on it. */
@@ -274,7 +250,13 @@ export const Section = <M>(
     readonly depth?: Depth | undefined;
   },
 ) => {
-  const box = h.div.pipe(css(depths[options.depth ?? "Flush"]));
+  const depth = options.depth ?? "Flush";
+  const box = h.div.pipe(css(depths[depth])).children(
+    ...Bool.match(depth === "Flush", {
+      onTrue: () => [Scribe(h, { kind: "Outline" }).key("scribe")],
+      onFalse: () => [],
+    }),
+  );
   return Option.match(Option.fromUndefinedOr(options.title), {
     onNone: () => box,
     onSome: (text) =>
@@ -283,13 +265,6 @@ export const Section = <M>(
         .children(h.span.attr("aria-hidden", "true").pipe(css(title)).children(text)),
   });
 };
-
-/** A bevelled well for a gauge, so it reads as set behind the panel. */
-export const Inset = <M>(h: Html.H<M>, options: { readonly glazed?: boolean | undefined }) =>
-  h.div
-    .attr("data-surface-inset", "")
-    .attr("data-surface-glazed", present(options.glazed === true))
-    .pipe(css(inset, options.glazed && glazed));
 
 /**
  * A label printed on the panel. `size` is `Small` for the positions of a switch,

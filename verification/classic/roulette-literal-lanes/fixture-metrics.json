@@ -1,0 +1,94 @@
+{
+  "fixture": "verification/fixtures/literal-product-third-lane.milk",
+  "reference": "projectM 4.1.3, Apple M4 Pro, 640x400",
+  "frames": 120,
+  "description": "martin - Geiss - Psychotic Roulette's warp up to `ret = -.4*blur + crisp`, then writing bits 2^-9 to 2^-16 of each lane's magnitude, with a composite that shows the history. Every frame feeds the readout back, so any lane that rounds differently changes the image. Counts are pixels whose RGB bytes differ from projectM's.",
+  "asNow": {
+    "framesDiffering": 0,
+    "pixelsDiffering": 0,
+    "overThreeLevels": 0,
+    "firstDifferingFrame": null,
+    "checkpoints": {
+      "1": 0,
+      "30": 0,
+      "60": 0,
+      "90": 0,
+      "120": 0
+    }
+  },
+  "asBefore": {
+    "framesDiffering": 120,
+    "pixelsDiffering": 29583208,
+    "overThreeLevels": 29540810,
+    "firstDifferingFrame": 1,
+    "checkpoints": {
+      "1": 117,
+      "30": 256000,
+      "60": 256000,
+      "90": 256000,
+      "120": 256000
+    }
+  },
+  "withoutThirdLaneSplit": {
+    "framesDiffering": 120,
+    "pixelsDiffering": 29475134,
+    "overThreeLevels": 28789792,
+    "firstDifferingFrame": 1,
+    "checkpoints": {
+      "1": 117,
+      "30": 254923,
+      "60": 255046,
+      "90": 254993,
+      "120": 254971
+    }
+  },
+  "withoutHeldCoordinateQuotient": {
+    "framesDiffering": 110,
+    "pixelsDiffering": 27685667,
+    "overThreeLevels": 27685001,
+    "firstDifferingFrame": 11,
+    "checkpoints": {
+      "1": 0,
+      "30": 256000,
+      "60": 256000,
+      "90": 256000,
+      "120": 255999
+    }
+  },
+  "readouts": {
+    "description": "Pixels of 256,000 at which a float32 evaluation from projectM's exact inputs matched projectM's value, read through copies of the history copy.",
+    "crispZ_frame2": {
+      "fused": 256000,
+      "rounded": 196572
+    },
+    "crispX_frame4": {
+      "rounded": 256000,
+      "fused": 198005
+    },
+    "sumZ_frame4": {
+      "expression": "(-.4*blur + crisp).z",
+      "fused": 256000,
+      "rounded": 236916
+    },
+    "noiseCoordinateX_frame12": {
+      "expression": "(corr*uv/2+q23).x with q23 = 1",
+      "productRoundedFirst": 254443,
+      "productFused": 221680,
+      "widmoBeforeDiffering": 32908
+    }
+  },
+  "historyCopy": {
+    "description": "The original with a composite that shows the history, over 120 frames.",
+    "before": {
+      "pixelsDiffering": 24499092,
+      "firstDifferingFrame": 2
+    },
+    "after": {
+      "pixelsDiffering": 22968584,
+      "firstDifferingFrame": 4,
+      "atMostThreePixelsPerFrameThrough": 10,
+      "from": 11,
+      "cause": "The custom wave drawn on the beat lands on row 149 in Widmo and row 150 in projectM."
+    }
+  }
+}

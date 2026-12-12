@@ -4,7 +4,9 @@ import { css } from "@pleat/ui";
 import { Schema, Boolean as Bool } from "effect";
 
 import * as control from "./control.ts";
-import { from, to, tokens, turn } from "./skin.ts";
+import { toPosition } from "./motion.ts";
+import { forced, from, to, tokens, turn } from "./skin.ts";
+import { surface } from "./surface.ts";
 
 // The cap's size along the track, in pixels. The cap's run is the length less this,
 // which is also the drag gearing, so the cap stays under the pointer.
@@ -35,6 +37,14 @@ const groove = part.pipe(
       boxShadow: "inset 0 1px 2px rgb(0 0 0 / 0.9), 0 0.5px 0 rgb(255 255 255 / 0.14)",
     }),
   ),
+  // In forced colours the track is a line round its groove, filled in the highlight as
+  // far as the value; the cap a block in the button's colours with its line across it.
+  Style.when(forced, {
+    boxSizing: "border-box",
+    background: "Canvas",
+    border: "1px solid CanvasText",
+    boxShadow: "none",
+  }),
 );
 const light = part.pipe(
   Style.merge(
@@ -44,6 +54,7 @@ const light = part.pipe(
       boxShadow: `0 0 8px ${tokens.accent}`,
     }),
   ),
+  Style.when(forced, { forcedColorAdjust: "none", background: "Highlight", boxShadow: "none" }),
 );
 // Smoked glass: the lit track stays visible, blurred, through the cap. It is tinted
 // dark and edged with a dark hairline, so it stands out on a pale panel as well as a
@@ -66,6 +77,14 @@ const glass = part.pipe(
     boxShadow:
       "inset 0 0.5px 0 rgb(255 255 255 / 0.7), inset 0 -0.5px 0 rgb(0 0 0 / 0.5), 0 0 0 0.5px rgb(0 0 0 / 0.55), 0 3px 5px -2px rgb(0 0 0 / 0.85), 0 0.5px 1px rgb(0 0 0 / 0.7)",
   }),
+  Style.when(forced, {
+    backgroundColor: "ButtonFace",
+    backgroundImage: "none",
+    backdropFilter: "none",
+    border: "1px solid ButtonText",
+    boxShadow: "none",
+  }),
+  Style.when(When.all(forced, held), { border: "2px solid Highlight", boxShadow: "none" }),
 );
 const line = part.pipe(
   Style.merge(
@@ -75,8 +94,39 @@ const line = part.pipe(
       boxShadow: "0 0.5px 1px rgb(0 0 0 / 0.6)",
     }),
   ),
+  Style.when(forced, { forcedColorAdjust: "none", background: "ButtonText", boxShadow: "none" }),
 );
+/**
+ * Figures for a fader of linear gain, from silence at 0 to full level at 1: each of
+ * `decibels` below full level where that gain is, printed without its sign as a mixer
+ * prints them, and the sign for none at all at the bottom.
+ */
+export const levelFigures = (decibels: ReadonlyArray<number>) => [
+  ...decibels.map((each) => ({
+    value: Math.pow(10, -Math.abs(each) / 20),
+    label: String(Math.abs(each)),
+  })),
+  { value: 0, label: "∞" },
+];
+
 const tick = "rgb(255 255 255 / 0.3)";
+// A figure printed beside the track, level with where the cap's line reads its value. It
+// is printing on the panel: in the panel's ink, outside the fader's own box, so a host
+// that asks for figures leaves them room on that side.
+const figureAt = Var.number("fader-figure-at");
+const figure = part.pipe(
+  Style.merge(
+    Style.make({
+      fontFamily: "ui-monospace, monospace",
+      fontSize: "0.62em",
+      lineHeight: "1",
+      letterSpacing: "0",
+      color: surface.inkDim,
+      whiteSpace: "nowrap",
+    }),
+  ),
+  Style.when(forced, { color: "CanvasText" }),
+);
 const add = (declarations: Parameters<typeof Style.make>[0]) =>
   Style.merge(Style.make(declarations));
 
@@ -113,6 +163,24 @@ const skins = {
     grip: line.pipe(
       add({ left: "12%", right: "12%", top: "50%", height: "2px", marginTop: "-1px" }),
     ),
+    figures: {
+      Before: figure.pipe(
+        add({
+          right: "100%",
+          marginRight: "2px",
+          bottom: `calc(${half} + ${figureAt} * ${run})`,
+          transform: "translateY(50%)",
+        }),
+      ),
+      After: figure.pipe(
+        add({
+          left: "100%",
+          marginLeft: "2px",
+          bottom: `calc(${half} + ${figureAt} * ${run})`,
+          transform: "translateY(50%)",
+        }),
+      ),
+    },
   },
   Horizontal: {
     root: base.pipe(add({ height: "100%", minHeight: "28px", width: `calc(${length} * 1px)` })),
@@ -146,6 +214,24 @@ const skins = {
     grip: line.pipe(
       add({ top: "12%", bottom: "12%", left: "50%", width: "2px", marginLeft: "-1px" }),
     ),
+    figures: {
+      Before: figure.pipe(
+        add({
+          bottom: "100%",
+          marginBottom: "2px",
+          left: `calc(${half} + ${figureAt} * ${run})`,
+          transform: "translateX(-50%)",
+        }),
+      ),
+      After: figure.pipe(
+        add({
+          top: "100%",
+          marginTop: "2px",
+          left: `calc(${half} + ${figureAt} * ${run})`,
+          transform: "translateX(-50%)",
+        }),
+      ),
+    },
   },
 };
 
@@ -157,6 +243,14 @@ export const Fader = Html.component({
     orientation: Schema.Literals(["Vertical", "Horizontal"]),
     // The fader's size along its track, in pixels.
     length: Schema.Number,
+    // Figures printed beside the track, each level with its value: a level's decibels, a
+    // tempo's range. They are printing only; the slider says its own value.
+    figures: Schema.optionalKey(
+      Schema.Array(Schema.Struct({ value: Schema.Number, label: Schema.String })),
+    ),
+    // The side they are printed on: Before is the left of an upright fader, or above one
+    // lying down. Before if not given.
+    figureSide: Schema.optionalKey(Schema.Literals(["Before", "After"])),
   }),
   message: control.Message,
   events: control.ControlEvent,
@@ -193,6 +287,18 @@ export const Fader = Html.component({
         ),
       )
       .children(
+        (props.figures ?? []).map((each) =>
+          h.span
+            .key(`figure-${each.value}`)
+            .attrs({ "aria-hidden": "true", "data-fader-figure": each.label })
+            .pipe(
+              css(
+                skin.figures[props.figureSide ?? "Before"],
+                Var.bind(figureAt, Math.round(toPosition(props, each.value) * 1000) / 1000),
+              ),
+            )
+            .children(each.label),
+        ),
         h.div.pipe(css(skin.ticks)),
         h.div.pipe(css(skin.slot)),
         h.div.pipe(css(skin.fill)),

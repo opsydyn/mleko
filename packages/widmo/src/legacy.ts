@@ -1,27 +1,35 @@
-import { fillHueCorners } from "./hue-shader";
+import { fillCompositePolar, fillHueCorners } from "./hue-shader";
 import { createAnalysis, fillFixture } from "@widmo/audio";
 import type { FrameInput, Stage } from "@widmo/webgpu";
 import { legacyGeometry } from "./legacy-geometry";
 import {
   imageStage,
   flipRows,
+  flippedRows,
   warpVertexStride,
   warpVertexStart,
+  motionRows,
   motionStage,
   motionNames,
+  motionFloats,
+  motionGrid,
   motionMapStage,
   blurExtent,
   blurRanges,
   blurStages,
   borderStage,
+  darkenCenterStage,
   borderStart,
   borderNames,
   presentComposite,
 } from "./legacy-gpu";
 import { legacyPreset } from "./legacy-preset";
+import { feedbackGain, warpTexelOffset, type MilkProfile } from "./fidelity";
 import { allocatedBlurLevel, translatePresetStage } from "./milk-shader";
-import { classicDisplay } from "./classic-display";
+import { classicDisplay, fillDisplayShades } from "./classic-display";
 import { registers } from "./eel";
+import { atan2f } from "./float32";
+import { fillRoamVectors } from "./shader-inputs";
 
 // projectM divides the warp row index in float before mapping it to [-1, 1].
 const warpRowPositions = Float32Array.from(
@@ -44,8 +52,13 @@ export function programmableMilk(
   source: string,
   readTrack?: () => ((pcm: Float32Array) => number) | undefined,
   zoomTrim: () => number = () => 1,
+  profile: MilkProfile = "authentic",
+  warpRange: "native" | "bounded" = "native",
 ) {
-  const preset = legacyPreset(source),
+  const historical = profile === "projectm-4.1.3";
+  const bandDivisor = historical ? 100 : 1;
+  const texelOffset = warpTexelOffset(profile);
+  const preset = legacyPreset(source, profile),
     v = preset.values;
   const comp = preset.text("comp"),
     warp = preset.text("warp");
@@ -65,21 +78,22 @@ export function programmableMilk(
     v.bdarkencenter ||
     /\b(?:[oi]b_\w+|darken_center)\s*=/i.test(preset.text("per_frame"))
   );
-  const geometry = legacyGeometry(preset),
-    warpShader = translatePresetStage(warp, "warp"),
-    compShader = translatePresetStage(comp, "comp"),
+  const hasCenter = !!(v.bdarkencenter || /\bdarken_center\s*=/i.test(preset.text("per_frame")));
+  const geometry = legacyGeometry(preset, profile, !historical && warpRange === "bounded"),
+    warpShader = translatePresetStage(warp, "warp", profile),
+    compShader = translatePresetStage(comp, "comp", profile),
     warpBlur = warpShader?.blurLevels ?? [],
     compBlur = compShader?.blurLevels ?? [],
     blur = Math.max(0, ...warpBlur, ...compBlur),
-    // projectM allocates blur from a text search that counts comments, even when nothing samples it.
+    // Allocation also sees unused declarations. Only historical replay counts comments.
     allocatedBlur = Math.max(
       blur,
-      warpShader ? allocatedBlurLevel(warp) : 0,
-      compShader ? allocatedBlurLevel(comp) : 0,
+      warpShader ? allocatedBlurLevel(warp, profile) : 0,
+      compShader ? allocatedBlurLevel(comp, profile) : 0,
     );
   const ranges = blurRanges(v, blur);
   // The composite half texel precedes the per-frame values, which keep their relative order.
-  const halfTexelOffset = geometry.floats + (hasMotion ? motionNames.length : 0);
+  const halfTexelOffset = geometry.floats + (hasMotion ? motionFloats : 0);
   const randomOffset = halfTexelOffset + (compShader ? 2 : 0);
   const warpRandom = warpShader?.usesFrameRandom;
   const compRandom = compShader?.usesFrameRandom;
@@ -117,7 +131,9 @@ export function programmableMilk(
   const frameFloats = randomOffset + (usesRandom ? 8 : 0) + Number(wrapOffset !== undefined);
   const hueOffset =
     compShader && /\bm_hue_shader\b/.test(compShader.body) ? frameFloats : undefined;
-  const frameSize = frameFloats + (hueOffset === undefined ? 0 : 12);
+  // The classic display reads VideoEcho's four corner shades where a composite shader reads its hue.
+  const shadeOffset = compShader ? undefined : frameFloats;
+  const frameSize = frameFloats + (hueOffset === undefined && shadeOffset === undefined ? 0 : 12);
   const bandsOffset = /\bm_(?:bass|mid|treb)(?:_att)?\b/.test(
     (warpShader?.body ?? "") + (compShader?.body ?? ""),
   )
@@ -128,13 +144,31 @@ export function programmableMilk(
     ? storageSize
     : undefined;
   const radiusOffset = storageSize + Number(frameOffset !== undefined);
-  const warpRadii = /\bm_rad\b/.test(warpShader?.body ?? "")
-    ? new Float32Array(33 * 25)
+  // Each warp vertex's radius, then its angle, as projectM passes them to the warp shader.
+  const warpRadii = /\bm_(?:rad|ang)\b/.test(warpShader?.body ?? "")
+    ? new Float32Array(2 * 33 * 25)
+    : undefined;
+  // Each composite grid point's radius, then its angle, as projectM passes them to the composite.
+  const compositeOffset = radiusOffset + (warpRadii?.length ?? 0);
+  const compositeRadii = /\bm_(?:rad|ang)\b/.test(compShader?.body ?? "")
+    ? new Float32Array(2 * 31 * 23)
+    : undefined;
+  // roam_cos, roam_sin, slow_roam_cos and slow_roam_sin, as projectM computes them each frame.
+  const roamOffset = /\bm_(?:slow_)?roam_(?:cos|sin)\b/.test(
+    (warpShader?.body ?? "") + (compShader?.body ?? ""),
+  )
+    ? compositeOffset + (compositeRadii?.length ?? 0)
     : undefined;
   const stages: Stage[] = [
-    ...(hasMotion ? [motionStage(geometry.floats)] : []),
+    ...(hasMotion
+      ? [
+          motionRows(geometry.floats, false),
+          motionStage(geometry.floats),
+          motionRows(geometry.floats, true),
+        ]
+      : []),
     imageStage(
-      "warp",
+      { kind: "warp", texelOffset, warpRange },
       warpShader?.body,
       (v.btexwrap ?? 1) !== 0,
       warpBlur,
@@ -148,15 +182,27 @@ export function programmableMilk(
       wantsWarpVector ? warpVector : undefined,
       frameOffset,
       warpRadii ? radiusOffset : undefined,
+      roamOffset,
     ),
+    ...geometry.warpDraws,
     flipRows("target:warp", "history"),
     ...(hasMotion ? [motionMapStage] : []),
-    ...(blur ? blurStages(v.b1ed ?? 0.25, ranges) : []),
+    ...(blur
+      ? blurStages(
+          v.b1ed ?? 0.25,
+          ranges,
+          historical ? "current" : "previous",
+          !historical && warpRange === "bounded",
+        )
+      : []),
     ...geometry.stages,
+    ...(hasCenter
+      ? [flipRows("current", flippedRows), darkenCenterStage, flipRows(flippedRows, "history")]
+      : []),
     ...(hasBorders ? [borderStage] : []),
     compShader
       ? imageStage(
-          "comp",
+          { kind: "comp", halfTexelOffset },
           compShader.body,
           false,
           compBlur,
@@ -169,28 +215,29 @@ export function programmableMilk(
           bandsOffset,
           compVector,
           frameOffset,
-          undefined,
-          halfTexelOffset,
+          compositeRadii ? compositeOffset : undefined,
+          roamOffset,
         )
-      : classicDisplay(v),
+      : classicDisplay(v, frameFloats),
     ...(compShader ? [presentComposite] : []),
   ];
   const frame = preset.equations("per_frame"),
     pixel = preset.equations("per_pixel", 33 * 25),
     init = preset.equations("per_frame_init");
+  // projectM's preset state is float32, defaults included; loading widens it into EEL doubles.
   const initial = {
     wrap: Number((v.btexwrap ?? 1) !== 0),
     mv_x: v.nmotionvectorsx ?? 12,
     mv_y: v.nmotionvectorsy ?? 9,
     mv_dx: v.mv_dx ?? 0,
     mv_dy: v.mv_dy ?? 0,
-    mv_l: v.mv_l ?? 0.9,
+    mv_l: Math.fround(v.mv_l ?? 0.9),
     mv_r: v.mv_r ?? 1,
     mv_g: v.mv_g ?? 1,
     mv_b: v.mv_b ?? 1,
     mv_a: motionAlpha,
-    ob_size: v.ob_size ?? 0.01,
-    ib_size: v.ib_size ?? 0.01,
+    ob_size: Math.fround(v.ob_size ?? 0.01),
+    ib_size: Math.fround(v.ib_size ?? 0.01),
     ob_r: v.ob_r ?? 0,
     ob_g: v.ob_g ?? 0,
     ob_b: v.ob_b ?? 0,
@@ -210,7 +257,7 @@ export function programmableMilk(
     echo_zoom: Math.fround(v.fvideoechozoom ?? 2),
     // projectM reloads the EEL register from nWaveMode; the waveform draw uses preset state.
     wave_mode: Math.trunc(v.nwavemode ?? 0),
-    wave_a: v.fwavealpha ?? 0.8,
+    wave_a: Math.fround(v.fwavealpha ?? 0.8),
     wave_r: v.wave_r ?? 1,
     wave_g: v.wave_g ?? 1,
     wave_b: v.wave_b ?? 1,
@@ -228,7 +275,7 @@ export function programmableMilk(
     cy: v.cy ?? 0.5,
     sx: v.sx ?? 1,
     sy: v.sy ?? 1,
-    decay: v.fdecay ?? 0.98,
+    decay: Math.fround(v.fdecay ?? 0.98),
   };
   const f = registers(),
     p = registers(),
@@ -238,6 +285,25 @@ export function programmableMilk(
   let lastWidth = 0,
     lastHeight = 0;
   let analysis = createAnalysis();
+  // The reference harness starts projectM's clock with one 1/60 tick and adds one per frame.
+  const fixtureTime = (tick: number) => (tick + 2) / 60;
+  // projectM runs init equations as it loads the preset, between frames, with the clock and
+  // frame inputs it holds then: the reference clock reads one frame before the first rendered
+  // frame, no frame has been counted and nothing has played. A track's clock starts at zero.
+  const loadInputs = () => ({
+    time: readTrack?.() ? 0 : Math.fround(fixtureTime(-1)),
+    frame: 0,
+    fps: 60,
+    progress: 0,
+    meshx: 32,
+    meshy: 24,
+    bass: 0,
+    mid: 0,
+    treb: 0,
+    bass_att: 0,
+    mid_att: 0,
+    treb_att: 0,
+  });
   const reset = () => {
     lastWidth = lastHeight = 0;
     preset.resetRandom();
@@ -249,16 +315,18 @@ export function programmableMilk(
     }
     analysis = createAnalysis();
     for (const r of [f, p]) for (const k of Object.keys(r)) delete r[k];
-    Object.assign(f, initial);
+    const load = loadInputs();
+    Object.assign(f, initial, load);
     init(f);
     q.forEach((key, i) => {
       qStart[i] = f[key] ?? 0;
     });
-    geometry.reset();
+    geometry.reset(load);
   };
   reset();
   const input: FrameInput = {
-    storageFloats: radiusOffset + (warpRadii?.length ?? 0),
+    storageFloats:
+      compositeOffset + (compositeRadii?.length ?? 0) + (roamOffset === undefined ? 0 : 16),
     uniformFloats: 4,
     reset,
     fill(tick, w, h, u, out) {
@@ -274,14 +342,15 @@ export function programmableMilk(
       }
       const frameId = tick % 120,
         read = readTrack?.();
-      let time = (tick + 2) / 60;
+      let time = fixtureTime(tick);
       if (read) time = read(pcm);
       else fillFixture(frameId, pcm);
+      if (roamOffset !== undefined) fillRoamVectors(time, out, roamOffset);
       const signal = analysis.update(pcm, tick);
       if (bandsOffset !== undefined)
         for (let i = 0; i < 3; i++) {
-          out[bandsOffset + i] = signal.immediate[i]! / 100;
-          out[bandsOffset + 3 + i] = signal.attenuated[i]! / 100;
+          out[bandsOffset + i] = signal.immediate[i]! / bandDivisor;
+          out[bandsOffset + 3 + i] = signal.attenuated[i]! / bandDivisor;
         }
       const frameInputs = {
         // projectM widens its float render clock to a double when loading EEL variables.
@@ -324,6 +393,11 @@ export function programmableMilk(
           out[geometry.floats + i] =
             key === "mv_a" && (lastWidth !== w || lastHeight !== h) ? 0 : f[key]!;
         });
+        motionGrid(
+          { x: f.mv_x!, y: f.mv_y!, dx: f.mv_dx!, dy: f.mv_dy! },
+          out,
+          geometry.floats + motionNames.length,
+        );
       }
       if (hasBorders)
         borderNames.forEach((name, i) => {
@@ -343,7 +417,8 @@ export function programmableMilk(
       out[32] = Number(!blurResized);
       if (warpRadii) {
         if (w !== lastWidth || h !== lastHeight) {
-          // projectM stores hypotf of the float32 aspect-scaled clip coordinates per vertex.
+          // projectM stores hypotf and macOS atan2f of the float32 aspect-scaled clip coordinates per
+          // vertex, with a zero angle at the centre.
           const aspectX = Math.fround(ax);
           const aspectY = Math.fround(ay);
           for (let j = 0; j < warpRowPositions.length; j++) {
@@ -351,10 +426,15 @@ export function programmableMilk(
             for (let i = 0; i <= 32; i++) {
               const x = Math.fround((i / 16 - 1) * aspectX);
               warpRadii[j * 33 + i] = Math.hypot(x, y);
+              warpRadii[33 * 25 + j * 33 + i] = i === 16 && j === 12 ? 0 : atan2f(y, x);
             }
           }
         }
         out.set(warpRadii, radiusOffset);
+      }
+      if (compositeRadii) {
+        if (w !== lastWidth || h !== lastHeight) fillCompositePolar(ax, ay, compositeRadii);
+        out.set(compositeRadii, compositeOffset);
       }
       lastWidth = w;
       lastHeight = h;
@@ -362,7 +442,8 @@ export function programmableMilk(
       u[1] = h;
       u[2] = time;
       if (hueOffset !== undefined) fillHueCorners(time, out, hueOffset);
-      u[3] = f.decay! < 0.9999 ? Math.min(f.decay!, 0.9375) : f.decay!;
+      if (shadeOffset !== undefined) fillDisplayShades(time, out, shadeOffset);
+      u[3] = feedbackGain(f.decay!, profile);
       const f32 = Math.fround;
 
       // projectM uploads these frame constants after rounding once to float.
@@ -370,8 +451,8 @@ export function programmableMilk(
       out[34] = ay;
       out[35] = 1 / ax;
       out[36] = 1 / ay;
-      out[37] = 0.5 + 0.5 / w;
-      out[38] = 0.5 + 0.5 / h;
+      out[37] = 0.5 + texelOffset / w;
+      out[38] = 0.5 + texelOffset / h;
       // projectM's warp vertex shader evaluates the sines from these float32 uniforms.
       const t = f32(f32(time) * f32(v.fwarpanimspeed ?? 1));
       out[39] = t;
@@ -389,13 +470,15 @@ export function programmableMilk(
             y = warpRowPositions[j]!;
           // projectM widens the completed float coordinate into the EEL register.
           p.x = f32(x * 0.5 * meshAspectX + 0.5);
-          p.y = f32(-y * 0.5 * meshAspectY + 0.5);
+          p.y = f32((historical ? -y : y) * 0.5 * meshAspectY + 0.5);
           // projectM widens its float32 mesh radius and angle into the EEL registers.
           const meshX = f32(x * meshAspectX),
             meshY = f32(y * meshAspectY),
             radius = f32(Math.hypot(meshX, meshY));
           p.rad = radius;
-          p.ang = f32(Math.atan2(meshY, meshX));
+          // Only EEL negates the stored vertex angle in 4.1.8. The shader still sees +π on the left axis.
+          const angle = atan2f(meshY, meshX);
+          p.ang = historical ? angle : -angle;
           p.zoom = f.zoom!;
           p.zoomexp = f.zoomexp!;
           p.warp = f.warp!;
@@ -413,8 +496,9 @@ export function programmableMilk(
           out[at + 1] = p.zoomexp;
           out[at + 2] = p.cx;
           out[at + 3] = p.cy;
-          out[at + 4] = 1 / f32(p.sx);
-          out[at + 5] = 1 / f32(p.sy);
+          // projectM divides by the float32 stretch in its vertex shader.
+          out[at + 4] = f32(p.sx);
+          out[at + 5] = f32(p.sy);
           // projectM's mesh radius is hypotf of the float32 aspect-scaled coordinates.
           out[at + 6] = radius;
           out[at + 7] = f32(p.warp) * f32(0.0035);

@@ -1,3 +1,4 @@
+import fc from "fast-check";
 import { Html } from "effect/ui/html";
 import { HtmlLocator, HtmlScene } from "effect/ui/html/testing";
 import { Locator } from "effect/ui/testing";
@@ -14,8 +15,50 @@ it("moves between steps with the arrow keys and stops at either end", () => {
   expect(nextStep("ArrowLeft", 0, 16)).toBe(0);
   expect(nextStep("Home", 9, 16)).toBe(0);
   expect(nextStep("End", 9, 16)).toBe(15);
+  // In one row, down and up move along it as right and left do.
+  expect(nextStep("ArrowDown", 3, 16)).toBe(4);
+  expect(nextStep("ArrowUp", 3, 16)).toBe(2);
+  expect(nextStep("ArrowDown", 15, 16)).toBe(15);
+  expect(nextStep("ArrowUp", 0, 16)).toBe(0);
   // Any other key leaves focus where it is.
   expect(nextStep("a", 9, 16)).toBeUndefined();
+});
+
+it("moves to the step above or below where the steps stand in rows", () => {
+  // Ten in two rows of five.
+  expect(nextStep("ArrowDown", 2, 10, 5)).toBe(7);
+  expect(nextStep("ArrowUp", 7, 10, 5)).toBe(2);
+  // There is none under the last row, nor over the first: focus stays, and the key is
+  // still the row's.
+  expect(nextStep("ArrowDown", 7, 10, 5)).toBe(7);
+  expect(nextStep("ArrowUp", 2, 10, 5)).toBe(2);
+  // Nor under a step the last row is too short to reach.
+  expect(nextStep("ArrowDown", 4, 9, 5)).toBe(4);
+  expect(nextStep("ArrowDown", 3, 9, 5)).toBe(8);
+  // Left and right run on from one row into the next.
+  expect(nextStep("ArrowRight", 4, 10, 5)).toBe(5);
+  expect(nextStep("ArrowLeft", 5, 10, 5)).toBe(4);
+  fc.assert(
+    fc.property(
+      fc.integer({ min: 2, max: 64 }),
+      fc.nat(),
+      fc.nat(),
+      fc.constantFrom("ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp", "Home", "End"),
+      (count, wide, seed, key) => {
+        // Fewer to a row than there are steps, so they stand in more than one.
+        const columns = 1 + (wide % (count - 1));
+        const current = seed % count;
+        const next = nextStep(key, current, count, columns)!;
+        // Always a step of the row.
+        expect(next).toBeGreaterThanOrEqual(0);
+        expect(next).toBeLessThan(count);
+        // Up and down keep to their column, and move one row or none.
+        const vertical = nextStep("ArrowDown", current, count, columns)!;
+        expect(vertical % columns).toBe(current % columns);
+        expect([0, columns]).toContain(vertical - current);
+      },
+    ),
+  );
 });
 
 const Lamps = Html.component({ name: "Lamps", message: Schema.Never, model: Schema.Null }).make({

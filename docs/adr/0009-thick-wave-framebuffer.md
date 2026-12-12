@@ -1,6 +1,6 @@
 # Preserve the native framebuffer orientation for thick custom waveforms
 
-Accepted 5 December 2026 for standalone Widmo. This extends [programmable MilkDrop scenes](0003-programmable-milk.md).
+Accepted 5 December 2026 for standalone Mleko. This extends [programmable MilkDrop scenes](0003-programmable-milk.md).
 
 ## Decision
 

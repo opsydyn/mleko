@@ -10,8 +10,11 @@ export const failure = (_tag: FailureKind, detail: unknown): GpuFailure => ({
   message: String(detail),
 });
 
-/** One device, one canvas, one caller-owned Effect scope. */
-export const openSurface = (canvas: HTMLCanvasElement) =>
+/**
+ * One device and how it fails, in a caller-owned scope. Canvases attach to it with
+ * `attachCanvas`; a device that fails fails every one of them, once.
+ */
+export const openDevice = () =>
   Effect.gen(function* () {
     const gpu = navigator.gpu;
     if (!gpu) return yield* Effect.fail(failure("Unsupported", "WebGPU is unavailable"));
@@ -42,10 +45,22 @@ export const openSurface = (canvas: HTMLCanvasElement) =>
         device.removeEventListener("uncapturederror", onError);
       }),
     );
+    return {
+      device,
+      format: gpu.getPreferredCanvasFormat(),
+      fail,
+      failure: Deferred.await(failed),
+      adapter: adapter.info,
+    };
+  });
+export type GpuDevice = Effect.Success<ReturnType<typeof openDevice>>;
+
+/** A canvas presenting from a device, until the caller's scope closes. */
+export const attachCanvas = ({ device, format }: GpuDevice, canvas: HTMLCanvasElement) =>
+  Effect.gen(function* () {
     const context = canvas.getContext("webgpu");
     if (!context)
       return yield* Effect.fail(failure("Unsupported", "No WebGPU canvas context available"));
-    const format = gpu.getPreferredCanvasFormat();
     yield* Effect.acquireRelease(
       Effect.try({
         try: () => context.configure({ device, format, alphaMode: "opaque" }),
@@ -53,12 +68,13 @@ export const openSurface = (canvas: HTMLCanvasElement) =>
       }),
       () => Effect.sync(() => context.unconfigure()),
     );
-    return {
-      device,
-      context,
-      format,
-      fail,
-      failure: Deferred.await(failed),
-      adapter: adapter.info,
-    };
+    return context;
+  });
+
+/** One device, one canvas, one caller-owned Effect scope. */
+export const openSurface = (canvas: HTMLCanvasElement) =>
+  Effect.gen(function* () {
+    const gpu = yield* openDevice();
+    const context = yield* attachCanvas(gpu, canvas);
+    return { ...gpu, context };
   });

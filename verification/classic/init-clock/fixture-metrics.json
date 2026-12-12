@@ -1,0 +1,15 @@
+{
+  "reference": "projectM 4.1.3, Apple M4 Pro, 640x400",
+  "initClock": {
+    "fixture": "verification/fixtures/init-clock.milk",
+    "description": "Redi Jedi - i dont think those were portabello mushrooms, unchanged. Counts are pixels at frame 1 whose RGB differs from projectM over the whole canvas.",
+    "frame": 1,
+    "asNow": {
+      "pixelsDiffering": 0
+    },
+    "asBefore": {
+      "pixelsDiffering": 2819,
+      "where": "the outer border: columns 0-1 and 638-639, rows 0 and 399"
+    }
+  }
+}

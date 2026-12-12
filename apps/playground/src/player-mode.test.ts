@@ -36,7 +36,7 @@ it.effect("offers the demo beside the view switch and names what a click will do
     expect(demo().dataset.demo).toBe("running");
     demo().click();
     expect(events.splice(0)).toEqual([{ _tag: "Demo" }]);
-    // The demo button is not one of the two views.
+    // The demo button is not one of the three views.
     const views = [...page.querySelectorAll("button[aria-pressed]")].map((view) => [
       view.getAttribute("aria-label"),
       view.querySelector("svg")?.getAttribute("data-icon"),
@@ -45,7 +45,17 @@ it.effect("offers the demo beside the view switch and names what a click will do
     expect(views).toEqual([
       ["Player", "screen", "false"],
       ["DJ", "turntable", "true"],
+      ["Rack", "rack", "false"],
     ]);
+    // Each view's button asks for that view.
+    for (const [name, mode] of [
+      ["Player", "Player"],
+      ["DJ", "DJ"],
+      ["Rack", "Rack"],
+    ] as const) {
+      page.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`)!.click();
+      expect(events.splice(0)).toEqual([{ _tag: "View", mode }]);
+    }
     // Every button says more on hover.
     for (const button of page.querySelectorAll("button"))
       expect(button.getAttribute("title")).toMatch(/\S/);

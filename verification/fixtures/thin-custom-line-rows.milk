@@ -1,0 +1,58 @@
+MILKDROP_PRESET_VERSION=201
+PSVERSION_WARP=2
+PSVERSION_COMP=2
+[preset00]
+fDecay=1
+nWaveMode=0
+fWaveAlpha=0
+bModWaveAlphaByVolume=0
+warp=0
+zoom=1
+rot=0
+ob_a=0
+ib_a=0
+mv_a=0
+wavecode_0_enabled=1
+wavecode_0_samples=512
+wavecode_0_sep=120
+wavecode_0_bSpectrum=0
+wavecode_0_bUseDots=0
+wavecode_0_bDrawThick=0
+wavecode_0_bAdditive=1
+wavecode_0_scaling=0.891519
+wavecode_0_smoothing=0.820000
+wavecode_0_r=1.000000
+wavecode_0_g=1.000000
+wavecode_0_b=1.000000
+wavecode_0_a=0.600000
+wave_0_init1=t1 = 1 + (rand(101)*.01 - rand(101)*.01)*.3;
+wave_0_init2=t2 = 1 + (rand(101)*.01 - rand(101)*.01)*.3;
+wave_0_init3=t3 = 1 + (rand(101)*.01 - rand(101)*.01)*.3;
+wave_0_init4=t4 = 1 + (rand(101)*.01 - rand(101)*.01)*.3;
+wave_0_init5=t5 = 1 + (rand(101)*.01 - rand(101)*.01)*.3;
+wave_0_init6=t6 = 1 + (rand(101)*.01 - rand(101)*.01)*.3;
+wave_0_init7=t7 = 1 + (rand(101)*.01 - rand(101)*.01)*.3;
+wave_0_init8=t8 = 1 + (rand(101)*.01 - rand(101)*.01)*.3;
+wave_0_init9=
+wave_0_per_frame1=t2 = t2 + bass_att;
+wave_0_per_point1=k1 = (sample*100)%8;
+wave_0_per_point2=k2 = bnot (k1);
+wave_0_per_point3=xi = value1*k2 + xi*(1-k2);
+wave_0_per_point4=yi = value2*(1-k2) + yi*k2;
+wave_0_per_point5=
+wave_0_per_point6=dx = dx*.99 + xi;
+wave_0_per_point7=dy = dy*.99 + yi;
+wave_0_per_point8=
+wave_0_per_point9=x = .5 + xi/2;
+wave_0_per_point10=y = .5 + yi/2;
+wave_0_per_point11=
+wave_0_per_point12=a = q22/8; 
+wave_0_per_point13=a = min(a,.4);
+per_frame_1=q22 = 1;
+per_frame_2=wave_a = 0;
+warp_1=`shader_body {
+warp_2=`ret = 0;
+warp_3=`}
+comp_1=`shader_body {
+comp_2=`ret = tex2D(sampler_main, uv).xyz;
+comp_3=`}

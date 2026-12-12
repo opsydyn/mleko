@@ -12,6 +12,7 @@ export interface Story {
     | "Kill"
     | "Lcd"
     | "Steps"
+    | "Program"
     | "Selector"
     | "Toggle"
     | "Button"
@@ -90,7 +91,7 @@ export const stories: ReadonlyArray<Story> = [
     slug: "fader",
     title: "Channel fader",
     summary:
-      "A vertical fader with a frosted-glass cap. The cap stays under the pointer, and the lit track shows through it, blurred.",
+      "A vertical fader with a frosted-glass cap. The cap stays under the pointer, and the lit track shows through it, blurred. Give it figures and it prints them beside its track, each level with its value; levelFigures makes a level's, in decibels below full.",
     control: "Fader",
     label: "Channel A",
     min: 0,
@@ -111,6 +112,8 @@ export const stories: ReadonlyArray<Story> = [
     taper: "Linear",
     orientation: "Vertical",
     length: 240,
+    // Optional: printed beside the track.
+    figures: levelFigures([0, 6, 12, 20]),
   },
   onEmit: ({ value }) => Message.MovedFader({ value }),
 })`,
@@ -307,6 +310,43 @@ export const stories: ReadonlyArray<Story> = [
 })`,
   },
   {
+    slug: "program",
+    title: "Program memory",
+    summary:
+      "A synth's program memory: ten numbered keys, each with a lamp, under a glowing display that names the program in play. A key asks for its program; which programs there are, and which is in play, are yours. With none from memory in play, the display can name one loaded from elsewhere. Where a panel has no room for ten keys a finger can find, ProgramSkip steps through the same memory with two: back and on, round from the last program to the first.",
+    control: "Program",
+    label: "Milk A programs",
+    min: 0,
+    max: 1,
+    rest: 0,
+    taper: "Linear",
+    orientation: "Horizontal",
+    length: 0,
+    unit: "ratio",
+    usage: `ProgramMemory(h, {
+  props: {
+    label: "Milk A programs",
+    names: presets.map((preset) => preset.name),
+    selected: model.program,
+    columns: 5,
+  },
+  onEmit: ({ index }) => Message.LoadProgram({ index }),
+})
+
+// Two keys in place of ten, on a panel that names the program itself. On one too
+// narrow even for that, \`figure\` lights the program over the keys: its number, and its
+// name, which travels where the display is too short for it.
+ProgramSkip(h, {
+  props: {
+    label: "Milk A programs",
+    names: presets.map((preset) => preset.name),
+    selected: model.program,
+    figure: true,
+  },
+  onEmit: ({ index }) => Message.LoadProgram({ index }),
+})`,
+  },
+  {
     slug: "selector",
     title: "Rotary selector",
     summary:
@@ -488,7 +528,7 @@ TrackList(h, {
     slug: "waveform",
     title: "Waveform",
     summary:
-      "A track's loudness drawn end to end, the part already played lit, with a playhead you can drag. It is a seek bar: press or drag anywhere to ask for that place. Given a beat grid it draws the track's beats over it as a DJ counts them: a tick for each beat, a line for each bar, a brighter one every four bars and a flagged one at each phrase. Lines that would stand closer than 6px are left out, so a whole track shows its phrases and a short loop every beat. The shape is drawn with foldkit-viz.",
+      "A track's loudness drawn end to end, the part already played lit, with a playhead you can drag. It is a seek bar: press or drag anywhere to ask for that place. Given a beat grid it draws the track's beats over it as a DJ counts them: a tick for each beat, a line for each bar, a brighter one every four bars and a flagged one at each phrase. Lines that would stand closer than 6px are left out, so a whole track shows its phrases and a short loop every beat. Given marks, the places kept in a track such as its hot cues, it stands each on the bar as a hairline under a tab in the mark's own colour. Marks closer together than a tab is wide hang their tabs in steps, each a little under the one before, so every colour shows however narrow the bar. The shape is drawn with foldkit-viz.",
     control: "Waveform",
     label: "Track position",
     min: 0,
@@ -509,6 +549,8 @@ Waveform(h, {
     progress: model.position / model.duration,
     // Optional. The beat as it was followed through the track, in seconds.
     grid: { beats: gridBeats([{ from: 0, bpm: 126, beat: 0.21 }], model.duration) },
+    // Optional. Places kept in the track, each from 0 to 1, in the colour of its pad.
+    marks: [{ at: model.cue / model.duration, color: "#ff6265" }],
   },
   onEmit: ({ position }) => Message.Sought({ position }),
 })`,
@@ -517,7 +559,7 @@ Waveform(h, {
     slug: "meter",
     title: "Level meter",
     summary:
-      "A ladder of lamps that climbs with the signal, green through amber to red, on a decibel scale so each segment is the same step in loudness. A held peak marks the highest it reached. It only displays: the level is yours to supply. Pull the fader down to see it follow.",
+      "A ladder of lamps that climbs with the signal, green through amber to red, on a decibel scale so each segment is the same step in loudness. A held peak marks the highest it reached, the top lamp is an over lamp that latches when the signal reaches full scale, and MeterScale prints its figures beside it, each where that level lights the ladder to. It only displays: the level is yours to supply. Pull the fader down to see it follow.",
     control: "Meter",
     label: "Level",
     min: 0,
@@ -531,12 +573,18 @@ Waveform(h, {
   label: "Left",
   level: model.left,
   peak: model.leftPeak.level,
+  over: model.leftOver.lit,
   segments: 16,
   orientation: "Vertical",
 })
 
-// Once a frame, keep the held peak:
-holdPeak(model.leftPeak, model.left, delta)`,
+// The scale, printed beside it:
+MeterScale(h, { orientation: "Vertical" })
+
+// Once a frame, keep the held peak and the over lamp. The lamp is kept by the
+// loudest sample since the last frame, not the level drawn:
+holdPeak(model.leftPeak, model.left, delta)
+holdOver(model.leftOver, loudest, delta)`,
   },
 ];
 

@@ -1,0 +1,40 @@
+{
+  "started": "2026-12-09T13:43:44.352Z",
+  "chrome": "159.0.8154.58",
+  "pulsesSha256": "e559fe7915bd24dc523f20613bc073652cac1eb8ff2c28418062c89b37b79c92",
+  "main": [
+    1920,
+    1080
+  ],
+  "awake": [
+    "A",
+    "B",
+    "C"
+  ],
+  "sink": "none",
+  "audio": 39,
+  "visual": 39,
+  "matched": 39,
+  "offsetMs": {
+    "min": 1.67,
+    "p50": 10.77,
+    "p95": 21.17,
+    "p99": 22.48,
+    "max": 22.48
+  },
+  "frameIntervals": 1448,
+  "intervalMs": {
+    "min": 16.5,
+    "p50": 16.7,
+    "p95": 16.8,
+    "p99": 16.8,
+    "max": 16.8
+  },
+  "estimatedMissed": 0,
+  "bundles": {
+    "index-CmyDVDwh.js": "ccc11b889faaed63bf741eb7bec6348b016d25685664b5aca7f9a4c490f4ebf3",
+    "platter-processor-DCv1vW3q.js": "e84a3c86a2a73bf897401b85a536a2ff46eabdd2622a66c9a286c41fcbb8a82f",
+    "track-analysis-worker-BBg_GrXx.js": "68ca7496671e5fbed57b766e1943bb8244e04040ca5cea5cf2d6c2978ae1e339"
+  },
+  "pageErrors": []
+}

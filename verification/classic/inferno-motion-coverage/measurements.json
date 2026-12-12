@@ -1,0 +1,107 @@
+{
+  "reference": "projectM 4.1.3, Apple M4 Pro, 640x400",
+  "frames": 120,
+  "description": "Counts are pixels whose RGB bytes differ from projectM's. Frames 1 to 78 are black in both renderers.",
+  "variants": {
+    "original": {
+      "preset": "ORB - Inferno",
+      "framesDiffering": 42,
+      "pixelsDiffering": 5305245,
+      "overThreeLevels": 3277782,
+      "firstDifferingFrame": 79,
+      "checkpoints": {
+        "1": 0,
+        "30": 0,
+        "60": 0,
+        "79": 467,
+        "90": 132183,
+        "120": 147612
+      }
+    },
+    "historyCopy": {
+      "preset": "ORB - Inferno, composite shows the history",
+      "framesDiffering": 42,
+      "pixelsDiffering": 5372255,
+      "overThreeLevels": 2130571,
+      "firstDifferingFrame": 79,
+      "checkpoints": {
+        "1": 0,
+        "30": 0,
+        "60": 0,
+        "79": 329,
+        "90": 136896,
+        "120": 146136
+      }
+    },
+    "motionVectorsOff": {
+      "preset": "history copy with mv_a = 0 each frame",
+      "framesDiffering": 33,
+      "pixelsDiffering": 723,
+      "overThreeLevels": 0,
+      "firstDifferingFrame": 81,
+      "checkpoints": {
+        "1": 0,
+        "30": 0,
+        "60": 0,
+        "79": 0,
+        "90": 4,
+        "120": 103
+      }
+    },
+    "copyWarp": {
+      "preset": "history copy with ret = tex2D(sampler_main, uv)",
+      "frames": 80,
+      "framesDiffering": 2,
+      "pixelsDiffering": 764,
+      "overThreeLevels": 411,
+      "firstDifferingFrame": 79,
+      "checkpoints": {
+        "1": 0,
+        "30": 0,
+        "60": 0,
+        "79": 287
+      }
+    },
+    "clearedWarp": {
+      "preset": "history copy with ret = 0",
+      "note": "motion vectors are drawn onto the previous frame before the warp, so this warp erases them",
+      "framesDiffering": 0,
+      "pixelsDiffering": 0,
+      "overThreeLevels": 0,
+      "firstDifferingFrame": null,
+      "checkpoints": {
+        "1": 0,
+        "30": 0,
+        "60": 0,
+        "79": 0,
+        "90": 0,
+        "120": 0
+      }
+    }
+  },
+  "frame79": {
+    "mv_a": 894.023621,
+    "mv_l": 4.95,
+    "mv_rgb": [1, 0.1, 0.1],
+    "segments": 2961,
+    "motionMap": {
+      "values": 512000,
+      "equal": 511965,
+      "differByOneFloat16Step": 35,
+      "method": "Widmo's map written as float16 bits through a point-sampled copy warp, with the borders off, against projectM's RG16F attachment read with glGetTexImage before the draw"
+    },
+    "segmentEnds": {
+      "emulation": "bilinear sample at texel centres with weights rounded to 1/256 and the result rounded to float16, then projectM's length rule",
+      "withinOneSubpixelFromProjectMMap": 2920,
+      "withinOneSubpixelFromWidmoMap": 2920,
+      "note": "Both maps give the same ends at every segment. The other 41 lie in one grid row, where the emulation rounds a value 0.004 of a float16 step above a tie the other way from the GPU."
+    },
+    "copyWarpDifferences": {
+      "pixels": 287,
+      "maxImpliedCoverageDifference": 0.00086,
+      "coveragePerRedLevel": 4.386426192033443e-6,
+      "widmoZeroWhereProjectMLit": 30,
+      "projectMZeroWhereWidmoLit": 4
+    }
+  }
+}

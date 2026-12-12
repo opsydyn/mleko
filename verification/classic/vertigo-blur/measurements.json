@@ -1,0 +1,69 @@
+{
+  "reference": "projectM 4.1.3, Apple M4 Pro, 640x400",
+  "preset": "Goody - Vertigo; matches projectM at all five checkpoints, byte-identical at frames 1, 30 and 60",
+  "frames": {
+    "identicalThrough": 70,
+    "firstDiffering": 71,
+    "pixelsAt71": 62,
+    "clusterAt71": {
+      "x": [254, 262],
+      "y": [389, 399]
+    },
+    "pixelsAt": {
+      "72": 254,
+      "74": 1708,
+      "76": 19350,
+      "78": 123835,
+      "90": 208460
+    },
+    "meanRgbErrorAt90": 1.713
+  },
+  "warpReadoutsAtFrame71": {
+    "method": "Copies of the preset whose warp shader, from frame 71 only, writes 24 fractional bits of a value through lerp(ret, floor(frac(v*float3(q12,q13,q14))*256)/255, q20), with q20 = above(frame,69.5) and q12, q13, q14 = 1, 256, 65536. Frames 1 to 70 of every copy stayed identical in both renderers.",
+    "pixelsDiffering": {
+      "uv.x": 0,
+      "uv.y": 0,
+      "ang": 0,
+      "sin(ang*20+.1*time)": 0,
+      "GetBlur1(uv).x": 0,
+      "GetBlur1(uv).y": 75,
+      "bl.x": 65,
+      "bl.y": 75
+    },
+    "blur1GreenAtTexelCentres": {
+      "pixelsDiffering": 20,
+      "differenceInLevels": 1,
+      "widmoLower": true
+    }
+  },
+  "compositeReadoutOfBlur1": {
+    "method": "Copies whose composite shader shows GetBlur1 at the centres of blur1's 160x100 texels, one channel per copy, every frame; the composite does not feed back, so the image is undisturbed.",
+    "frames1To70": {
+      "red": 0,
+      "green": 16,
+      "blue": 0,
+      "note": "16 pixels are one texel at frame 70, near the bottom edge around x = 256: 98 in projectM, 97 in Widmo. No other texel of any channel differs in frames 1 to 70, of 3,360,000 texel values."
+    },
+    "pixelsDifferingAt": {
+      "71": {
+        "red": 52,
+        "green": 84,
+        "blue": 32
+      },
+      "75": {
+        "red": 3144,
+        "green": 4242,
+        "blue": 4388
+      }
+    }
+  },
+  "triedForms": {
+    "edgeDarkenAsProjectMWritesIt": {
+      "form": "(1-e) + e*saturate(sqrt(t)*5) with float32 constants, in place of Widmo's 1 - e*(1 - saturate(5*sqrt(t)))",
+      "result": "worse: Vertigo then first differs at frame 6, and at frame 60 its error is 6.327 instead of 0"
+    }
+  },
+  "emulation": {
+    "description": "A CPU emulation of both blur passes from projectM's frame-70 image, with bilinear weights quantized to 1/256, reproduced projectM's blur1 green at only 3,855 of 16,000 texels, so it cannot locate the tie."
+  }
+}

@@ -1,0 +1,1935 @@
+{
+  "reference": "projectM 4.1.3, Apple M4 Pro, 640 x 400",
+  "Goody - Vertigo.milk": {
+    "before": {
+      "1": {
+        "differing": 0,
+        "overThreeLevels": 0
+      },
+      "2": {
+        "differing": 0,
+        "overThreeLevels": 0
+      },
+      "3": {
+        "differing": 0,
+        "overThreeLevels": 0
+      },
+      "4": {
+        "differing": 8,
+        "overThreeLevels": 8
+      },
+      "5": {
+        "differing": 27,
+        "overThreeLevels": 24
+      },
+      "6": {
+        "differing": 107,
+        "overThreeLevels": 65
+      },
+      "7": {
+        "differing": 380,
+        "overThreeLevels": 232
+      },
+      "8": {
+        "differing": 1063,
+        "overThreeLevels": 685
+      },
+      "9": {
+        "differing": 2991,
+        "overThreeLevels": 1895
+      },
+      "10": {
+        "differing": 7753,
+        "overThreeLevels": 4525
+      },
+      "11": {
+        "differing": 21301,
+        "overThreeLevels": 12014
+      },
+      "12": {
+        "differing": 44023,
+        "overThreeLevels": 26518
+      },
+      "13": {
+        "differing": 61893,
+        "overThreeLevels": 38596
+      },
+      "14": {
+        "differing": 73378,
+        "overThreeLevels": 46517
+      },
+      "15": {
+        "differing": 81082,
+        "overThreeLevels": 52119
+      },
+      "16": {
+        "differing": 86494,
+        "overThreeLevels": 56656
+      },
+      "17": {
+        "differing": 90562,
+        "overThreeLevels": 60576
+      },
+      "18": {
+        "differing": 93593,
+        "overThreeLevels": 63229
+      },
+      "19": {
+        "differing": 95730,
+        "overThreeLevels": 65585
+      },
+      "20": {
+        "differing": 98525,
+        "overThreeLevels": 67932
+      },
+      "21": {
+        "differing": 101028,
+        "overThreeLevels": 69860
+      },
+      "22": {
+        "differing": 102920,
+        "overThreeLevels": 71976
+      },
+      "23": {
+        "differing": 104484,
+        "overThreeLevels": 73501
+      },
+      "24": {
+        "differing": 106548,
+        "overThreeLevels": 75267
+      },
+      "25": {
+        "differing": 108986,
+        "overThreeLevels": 76984
+      },
+      "26": {
+        "differing": 110990,
+        "overThreeLevels": 79212
+      },
+      "27": {
+        "differing": 112473,
+        "overThreeLevels": 80252
+      },
+      "28": {
+        "differing": 113952,
+        "overThreeLevels": 81594
+      },
+      "29": {
+        "differing": 115042,
+        "overThreeLevels": 82307
+      },
+      "30": {
+        "differing": 116558,
+        "overThreeLevels": 83542
+      },
+      "31": {
+        "differing": 117303,
+        "overThreeLevels": 84593
+      },
+      "32": {
+        "differing": 119762,
+        "overThreeLevels": 87555
+      },
+      "33": {
+        "differing": 122656,
+        "overThreeLevels": 90213
+      },
+      "34": {
+        "differing": 125989,
+        "overThreeLevels": 93724
+      },
+      "35": {
+        "differing": 131107,
+        "overThreeLevels": 98053
+      },
+      "36": {
+        "differing": 136050,
+        "overThreeLevels": 102991
+      },
+      "37": {
+        "differing": 140606,
+        "overThreeLevels": 107203
+      },
+      "38": {
+        "differing": 148412,
+        "overThreeLevels": 112282
+      },
+      "39": {
+        "differing": 158715,
+        "overThreeLevels": 118429
+      },
+      "40": {
+        "differing": 168238,
+        "overThreeLevels": 124104
+      },
+      "41": {
+        "differing": 173843,
+        "overThreeLevels": 127053
+      },
+      "42": {
+        "differing": 177460,
+        "overThreeLevels": 128606
+      },
+      "43": {
+        "differing": 180919,
+        "overThreeLevels": 130445
+      },
+      "44": {
+        "differing": 185515,
+        "overThreeLevels": 134028
+      },
+      "45": {
+        "differing": 189399,
+        "overThreeLevels": 136441
+      },
+      "46": {
+        "differing": 191737,
+        "overThreeLevels": 137160
+      },
+      "47": {
+        "differing": 193432,
+        "overThreeLevels": 137197
+      },
+      "48": {
+        "differing": 195339,
+        "overThreeLevels": 138238
+      },
+      "49": {
+        "differing": 195521,
+        "overThreeLevels": 138068
+      },
+      "50": {
+        "differing": 196248,
+        "overThreeLevels": 138576
+      },
+      "51": {
+        "differing": 198050,
+        "overThreeLevels": 138830
+      },
+      "52": {
+        "differing": 200275,
+        "overThreeLevels": 139268
+      },
+      "53": {
+        "differing": 201063,
+        "overThreeLevels": 138148
+      },
+      "54": {
+        "differing": 201079,
+        "overThreeLevels": 137865
+      },
+      "55": {
+        "differing": 201866,
+        "overThreeLevels": 138107
+      },
+      "56": {
+        "differing": 203676,
+        "overThreeLevels": 139797
+      },
+      "57": {
+        "differing": 205325,
+        "overThreeLevels": 140233
+      },
+      "58": {
+        "differing": 205943,
+        "overThreeLevels": 139580
+      },
+      "59": {
+        "differing": 206230,
+        "overThreeLevels": 139124
+      },
+      "60": {
+        "differing": 207408,
+        "overThreeLevels": 140283
+      },
+      "61": {
+        "differing": 208186,
+        "overThreeLevels": 140922
+      },
+      "62": {
+        "differing": 208687,
+        "overThreeLevels": 141471
+      },
+      "63": {
+        "differing": 210192,
+        "overThreeLevels": 142919
+      },
+      "64": {
+        "differing": 212168,
+        "overThreeLevels": 143676
+      },
+      "65": {
+        "differing": 212450,
+        "overThreeLevels": 143036
+      },
+      "66": {
+        "differing": 212388,
+        "overThreeLevels": 143129
+      },
+      "67": {
+        "differing": 213115,
+        "overThreeLevels": 143353
+      },
+      "68": {
+        "differing": 215404,
+        "overThreeLevels": 144984
+      },
+      "69": {
+        "differing": 216874,
+        "overThreeLevels": 146695
+      },
+      "70": {
+        "differing": 217648,
+        "overThreeLevels": 146191
+      },
+      "71": {
+        "differing": 218275,
+        "overThreeLevels": 144694
+      },
+      "72": {
+        "differing": 219109,
+        "overThreeLevels": 145083
+      },
+      "73": {
+        "differing": 219711,
+        "overThreeLevels": 145348
+      },
+      "74": {
+        "differing": 220811,
+        "overThreeLevels": 146283
+      },
+      "75": {
+        "differing": 222612,
+        "overThreeLevels": 147552
+      },
+      "76": {
+        "differing": 225159,
+        "overThreeLevels": 148002
+      },
+      "77": {
+        "differing": 226632,
+        "overThreeLevels": 146908
+      },
+      "78": {
+        "differing": 227198,
+        "overThreeLevels": 147762
+      },
+      "79": {
+        "differing": 227759,
+        "overThreeLevels": 149669
+      },
+      "80": {
+        "differing": 230741,
+        "overThreeLevels": 153686
+      },
+      "81": {
+        "differing": 231451,
+        "overThreeLevels": 152783
+      },
+      "82": {
+        "differing": 232001,
+        "overThreeLevels": 149590
+      },
+      "83": {
+        "differing": 231697,
+        "overThreeLevels": 144440
+      },
+      "84": {
+        "differing": 231713,
+        "overThreeLevels": 139736
+      },
+      "85": {
+        "differing": 231310,
+        "overThreeLevels": 134776
+      },
+      "86": {
+        "differing": 231102,
+        "overThreeLevels": 130361
+      },
+      "87": {
+        "differing": 230704,
+        "overThreeLevels": 126286
+      },
+      "88": {
+        "differing": 230706,
+        "overThreeLevels": 122990
+      },
+      "89": {
+        "differing": 228821,
+        "overThreeLevels": 119717
+      },
+      "90": {
+        "differing": 227870,
+        "overThreeLevels": 117207
+      },
+      "91": {
+        "differing": 227113,
+        "overThreeLevels": 114791
+      },
+      "92": {
+        "differing": 226292,
+        "overThreeLevels": 112233
+      },
+      "93": {
+        "differing": 225590,
+        "overThreeLevels": 109969
+      },
+      "94": {
+        "differing": 225170,
+        "overThreeLevels": 108090
+      },
+      "95": {
+        "differing": 224412,
+        "overThreeLevels": 106268
+      },
+      "96": {
+        "differing": 223770,
+        "overThreeLevels": 105000
+      },
+      "97": {
+        "differing": 222931,
+        "overThreeLevels": 103819
+      },
+      "98": {
+        "differing": 222417,
+        "overThreeLevels": 102465
+      },
+      "99": {
+        "differing": 221615,
+        "overThreeLevels": 101279
+      },
+      "100": {
+        "differing": 220580,
+        "overThreeLevels": 100182
+      },
+      "101": {
+        "differing": 219692,
+        "overThreeLevels": 99184
+      },
+      "102": {
+        "differing": 218550,
+        "overThreeLevels": 98250
+      },
+      "103": {
+        "differing": 217275,
+        "overThreeLevels": 97352
+      },
+      "104": {
+        "differing": 216200,
+        "overThreeLevels": 95939
+      },
+      "105": {
+        "differing": 215258,
+        "overThreeLevels": 94983
+      },
+      "106": {
+        "differing": 214242,
+        "overThreeLevels": 93847
+      },
+      "107": {
+        "differing": 212796,
+        "overThreeLevels": 92559
+      },
+      "108": {
+        "differing": 211827,
+        "overThreeLevels": 91442
+      },
+      "109": {
+        "differing": 210703,
+        "overThreeLevels": 90592
+      },
+      "110": {
+        "differing": 209903,
+        "overThreeLevels": 89889
+      },
+      "111": {
+        "differing": 208951,
+        "overThreeLevels": 89259
+      },
+      "112": {
+        "differing": 208509,
+        "overThreeLevels": 88729
+      },
+      "113": {
+        "differing": 208321,
+        "overThreeLevels": 88236
+      },
+      "114": {
+        "differing": 207775,
+        "overThreeLevels": 87863
+      },
+      "115": {
+        "differing": 206876,
+        "overThreeLevels": 87010
+      },
+      "116": {
+        "differing": 206246,
+        "overThreeLevels": 86461
+      },
+      "117": {
+        "differing": 204991,
+        "overThreeLevels": 85594
+      },
+      "118": {
+        "differing": 204638,
+        "overThreeLevels": 84281
+      },
+      "119": {
+        "differing": 204431,
+        "overThreeLevels": 83089
+      },
+      "120": {
+        "differing": 204044,
+        "overThreeLevels": 81718
+      }
+    },
+    "after": {
+      "1": {
+        "differing": 0,
+        "overThreeLevels": 0
+      },
+      "2": {
+        "differing": 0,
+        "overThreeLevels": 0
+      },
+      "3": {
+        "differing": 0,
+        "overThreeLevels": 0
+      },
+      "4": {
+        "differing": 0,
+        "overThreeLevels": 0
+      },
+      "5": {
+        "differing": 0,
+        "overThreeLevels": 0
+      },
+      "6": {
+        "differing": 1,
+        "overThreeLevels": 0
+      },
+      "7": {
+        "differing": 3,
+        "overThreeLevels": 0
+      },
+      "8": {
+        "differing": 4,
+        "overThreeLevels": 0
+      },
+      "9": {
+        "differing": 8,
+        "overThreeLevels": 0
+      },
+      "10": {
+        "differing": 8,
+        "overThreeLevels": 0
+      },
+      "11": {
+        "differing": 17,
+        "overThreeLevels": 0
+      },
+      "12": {
+        "differing": 55,
+        "overThreeLevels": 21
+      },
+      "13": {
+        "differing": 269,
+        "overThreeLevels": 120
+      },
+      "14": {
+        "differing": 824,
+        "overThreeLevels": 429
+      },
+      "15": {
+        "differing": 2130,
+        "overThreeLevels": 1173
+      },
+      "16": {
+        "differing": 6062,
+        "overThreeLevels": 3334
+      },
+      "17": {
+        "differing": 17180,
+        "overThreeLevels": 9593
+      },
+      "18": {
+        "differing": 40427,
+        "overThreeLevels": 22765
+      },
+      "19": {
+        "differing": 62618,
+        "overThreeLevels": 36686
+      },
+      "20": {
+        "differing": 75741,
+        "overThreeLevels": 45746
+      },
+      "21": {
+        "differing": 84518,
+        "overThreeLevels": 51834
+      },
+      "22": {
+        "differing": 90633,
+        "overThreeLevels": 56727
+      },
+      "23": {
+        "differing": 95253,
+        "overThreeLevels": 60374
+      },
+      "24": {
+        "differing": 98846,
+        "overThreeLevels": 64121
+      },
+      "25": {
+        "differing": 102498,
+        "overThreeLevels": 67362
+      },
+      "26": {
+        "differing": 105586,
+        "overThreeLevels": 70480
+      },
+      "27": {
+        "differing": 107855,
+        "overThreeLevels": 72694
+      },
+      "28": {
+        "differing": 109952,
+        "overThreeLevels": 74776
+      },
+      "29": {
+        "differing": 111629,
+        "overThreeLevels": 76255
+      },
+      "30": {
+        "differing": 113756,
+        "overThreeLevels": 78709
+      },
+      "31": {
+        "differing": 115118,
+        "overThreeLevels": 80367
+      },
+      "32": {
+        "differing": 117887,
+        "overThreeLevels": 84227
+      },
+      "33": {
+        "differing": 121216,
+        "overThreeLevels": 88026
+      },
+      "34": {
+        "differing": 124770,
+        "overThreeLevels": 92050
+      },
+      "35": {
+        "differing": 130236,
+        "overThreeLevels": 96559
+      },
+      "36": {
+        "differing": 135706,
+        "overThreeLevels": 101482
+      },
+      "37": {
+        "differing": 140099,
+        "overThreeLevels": 105933
+      },
+      "38": {
+        "differing": 147795,
+        "overThreeLevels": 111159
+      },
+      "39": {
+        "differing": 158018,
+        "overThreeLevels": 116814
+      },
+      "40": {
+        "differing": 167366,
+        "overThreeLevels": 122583
+      },
+      "41": {
+        "differing": 172721,
+        "overThreeLevels": 125006
+      },
+      "42": {
+        "differing": 176563,
+        "overThreeLevels": 126762
+      },
+      "43": {
+        "differing": 179735,
+        "overThreeLevels": 128976
+      },
+      "44": {
+        "differing": 184071,
+        "overThreeLevels": 132754
+      },
+      "45": {
+        "differing": 188302,
+        "overThreeLevels": 135336
+      },
+      "46": {
+        "differing": 190667,
+        "overThreeLevels": 135965
+      },
+      "47": {
+        "differing": 192358,
+        "overThreeLevels": 135475
+      },
+      "48": {
+        "differing": 194173,
+        "overThreeLevels": 136907
+      },
+      "49": {
+        "differing": 194376,
+        "overThreeLevels": 136063
+      },
+      "50": {
+        "differing": 195428,
+        "overThreeLevels": 136485
+      },
+      "51": {
+        "differing": 197414,
+        "overThreeLevels": 137131
+      },
+      "52": {
+        "differing": 199588,
+        "overThreeLevels": 138197
+      },
+      "53": {
+        "differing": 200058,
+        "overThreeLevels": 137098
+      },
+      "54": {
+        "differing": 199691,
+        "overThreeLevels": 136070
+      },
+      "55": {
+        "differing": 199899,
+        "overThreeLevels": 136664
+      },
+      "56": {
+        "differing": 201730,
+        "overThreeLevels": 138902
+      },
+      "57": {
+        "differing": 203261,
+        "overThreeLevels": 140166
+      },
+      "58": {
+        "differing": 203725,
+        "overThreeLevels": 139446
+      },
+      "59": {
+        "differing": 204714,
+        "overThreeLevels": 138682
+      },
+      "60": {
+        "differing": 205998,
+        "overThreeLevels": 139600
+      },
+      "61": {
+        "differing": 206540,
+        "overThreeLevels": 139375
+      },
+      "62": {
+        "differing": 207210,
+        "overThreeLevels": 139594
+      },
+      "63": {
+        "differing": 208878,
+        "overThreeLevels": 140883
+      },
+      "64": {
+        "differing": 210835,
+        "overThreeLevels": 141857
+      },
+      "65": {
+        "differing": 211699,
+        "overThreeLevels": 141251
+      },
+      "66": {
+        "differing": 211519,
+        "overThreeLevels": 140974
+      },
+      "67": {
+        "differing": 211832,
+        "overThreeLevels": 141496
+      },
+      "68": {
+        "differing": 213745,
+        "overThreeLevels": 143287
+      },
+      "69": {
+        "differing": 215043,
+        "overThreeLevels": 144932
+      },
+      "70": {
+        "differing": 216321,
+        "overThreeLevels": 144589
+      },
+      "71": {
+        "differing": 217008,
+        "overThreeLevels": 143973
+      },
+      "72": {
+        "differing": 218237,
+        "overThreeLevels": 145353
+      },
+      "73": {
+        "differing": 218919,
+        "overThreeLevels": 146189
+      },
+      "74": {
+        "differing": 219842,
+        "overThreeLevels": 147556
+      },
+      "75": {
+        "differing": 222460,
+        "overThreeLevels": 149127
+      },
+      "76": {
+        "differing": 225160,
+        "overThreeLevels": 149761
+      },
+      "77": {
+        "differing": 226419,
+        "overThreeLevels": 149258
+      },
+      "78": {
+        "differing": 227184,
+        "overThreeLevels": 150383
+      },
+      "79": {
+        "differing": 227289,
+        "overThreeLevels": 151430
+      },
+      "80": {
+        "differing": 230967,
+        "overThreeLevels": 154697
+      },
+      "81": {
+        "differing": 231558,
+        "overThreeLevels": 152942
+      },
+      "82": {
+        "differing": 232310,
+        "overThreeLevels": 148368
+      },
+      "83": {
+        "differing": 231860,
+        "overThreeLevels": 142879
+      },
+      "84": {
+        "differing": 231930,
+        "overThreeLevels": 138588
+      },
+      "85": {
+        "differing": 231691,
+        "overThreeLevels": 133985
+      },
+      "86": {
+        "differing": 231283,
+        "overThreeLevels": 130335
+      },
+      "87": {
+        "differing": 230878,
+        "overThreeLevels": 126692
+      },
+      "88": {
+        "differing": 230820,
+        "overThreeLevels": 123450
+      },
+      "89": {
+        "differing": 230216,
+        "overThreeLevels": 120886
+      },
+      "90": {
+        "differing": 228833,
+        "overThreeLevels": 118319
+      },
+      "91": {
+        "differing": 227850,
+        "overThreeLevels": 116331
+      },
+      "92": {
+        "differing": 226838,
+        "overThreeLevels": 114911
+      },
+      "93": {
+        "differing": 225777,
+        "overThreeLevels": 113642
+      },
+      "94": {
+        "differing": 225155,
+        "overThreeLevels": 112518
+      },
+      "95": {
+        "differing": 224231,
+        "overThreeLevels": 111311
+      },
+      "96": {
+        "differing": 223703,
+        "overThreeLevels": 110170
+      },
+      "97": {
+        "differing": 223170,
+        "overThreeLevels": 109608
+      },
+      "98": {
+        "differing": 222481,
+        "overThreeLevels": 108805
+      },
+      "99": {
+        "differing": 221866,
+        "overThreeLevels": 107488
+      },
+      "100": {
+        "differing": 221183,
+        "overThreeLevels": 106385
+      },
+      "101": {
+        "differing": 220322,
+        "overThreeLevels": 105635
+      },
+      "102": {
+        "differing": 219279,
+        "overThreeLevels": 104715
+      },
+      "103": {
+        "differing": 218309,
+        "overThreeLevels": 103415
+      },
+      "104": {
+        "differing": 217445,
+        "overThreeLevels": 101373
+      },
+      "105": {
+        "differing": 216523,
+        "overThreeLevels": 99733
+      },
+      "106": {
+        "differing": 215794,
+        "overThreeLevels": 97914
+      },
+      "107": {
+        "differing": 214992,
+        "overThreeLevels": 96827
+      },
+      "108": {
+        "differing": 213999,
+        "overThreeLevels": 95596
+      },
+      "109": {
+        "differing": 212766,
+        "overThreeLevels": 94854
+      },
+      "110": {
+        "differing": 211963,
+        "overThreeLevels": 93955
+      },
+      "111": {
+        "differing": 211161,
+        "overThreeLevels": 93076
+      },
+      "112": {
+        "differing": 210284,
+        "overThreeLevels": 92275
+      },
+      "113": {
+        "differing": 209947,
+        "overThreeLevels": 91436
+      },
+      "114": {
+        "differing": 209112,
+        "overThreeLevels": 90843
+      },
+      "115": {
+        "differing": 208512,
+        "overThreeLevels": 89951
+      },
+      "116": {
+        "differing": 208018,
+        "overThreeLevels": 89192
+      },
+      "117": {
+        "differing": 207525,
+        "overThreeLevels": 87797
+      },
+      "118": {
+        "differing": 206762,
+        "overThreeLevels": 85734
+      },
+      "119": {
+        "differing": 206675,
+        "overThreeLevels": 84559
+      },
+      "120": {
+        "differing": 206379,
+        "overThreeLevels": 83472
+      }
+    }
+  },
+  "Goody - Vertigo - revisited.milk": {
+    "before": {
+      "1": {
+        "differing": 0,
+        "overThreeLevels": 0
+      },
+      "2": {
+        "differing": 0,
+        "overThreeLevels": 0
+      },
+      "3": {
+        "differing": 0,
+        "overThreeLevels": 0
+      },
+      "4": {
+        "differing": 8,
+        "overThreeLevels": 8
+      },
+      "5": {
+        "differing": 29,
+        "overThreeLevels": 24
+      },
+      "6": {
+        "differing": 98,
+        "overThreeLevels": 62
+      },
+      "7": {
+        "differing": 589,
+        "overThreeLevels": 439
+      },
+      "8": {
+        "differing": 2182,
+        "overThreeLevels": 1502
+      },
+      "9": {
+        "differing": 7522,
+        "overThreeLevels": 4771
+      },
+      "10": {
+        "differing": 21160,
+        "overThreeLevels": 12710
+      },
+      "11": {
+        "differing": 43599,
+        "overThreeLevels": 26980
+      },
+      "12": {
+        "differing": 61296,
+        "overThreeLevels": 39615
+      },
+      "13": {
+        "differing": 71167,
+        "overThreeLevels": 47346
+      },
+      "14": {
+        "differing": 77693,
+        "overThreeLevels": 52337
+      },
+      "15": {
+        "differing": 83539,
+        "overThreeLevels": 56681
+      },
+      "16": {
+        "differing": 88825,
+        "overThreeLevels": 60414
+      },
+      "17": {
+        "differing": 93500,
+        "overThreeLevels": 63850
+      },
+      "18": {
+        "differing": 97584,
+        "overThreeLevels": 66109
+      },
+      "19": {
+        "differing": 100940,
+        "overThreeLevels": 68311
+      },
+      "20": {
+        "differing": 104688,
+        "overThreeLevels": 70701
+      },
+      "21": {
+        "differing": 108414,
+        "overThreeLevels": 73018
+      },
+      "22": {
+        "differing": 111528,
+        "overThreeLevels": 75398
+      },
+      "23": {
+        "differing": 114164,
+        "overThreeLevels": 77163
+      },
+      "24": {
+        "differing": 116469,
+        "overThreeLevels": 79244
+      },
+      "25": {
+        "differing": 119227,
+        "overThreeLevels": 81167
+      },
+      "26": {
+        "differing": 122064,
+        "overThreeLevels": 83751
+      },
+      "27": {
+        "differing": 124418,
+        "overThreeLevels": 85585
+      },
+      "28": {
+        "differing": 126895,
+        "overThreeLevels": 87476
+      },
+      "29": {
+        "differing": 128393,
+        "overThreeLevels": 88455
+      },
+      "30": {
+        "differing": 130197,
+        "overThreeLevels": 90203
+      },
+      "31": {
+        "differing": 131150,
+        "overThreeLevels": 91510
+      },
+      "32": {
+        "differing": 133410,
+        "overThreeLevels": 93998
+      },
+      "33": {
+        "differing": 137655,
+        "overThreeLevels": 97534
+      },
+      "34": {
+        "differing": 142348,
+        "overThreeLevels": 102825
+      },
+      "35": {
+        "differing": 148147,
+        "overThreeLevels": 109071
+      },
+      "36": {
+        "differing": 153879,
+        "overThreeLevels": 114625
+      },
+      "37": {
+        "differing": 157686,
+        "overThreeLevels": 119294
+      },
+      "38": {
+        "differing": 162590,
+        "overThreeLevels": 125043
+      },
+      "39": {
+        "differing": 169604,
+        "overThreeLevels": 131060
+      },
+      "40": {
+        "differing": 175545,
+        "overThreeLevels": 135530
+      },
+      "41": {
+        "differing": 178226,
+        "overThreeLevels": 138724
+      },
+      "42": {
+        "differing": 181268,
+        "overThreeLevels": 143065
+      },
+      "43": {
+        "differing": 185161,
+        "overThreeLevels": 147219
+      },
+      "44": {
+        "differing": 188518,
+        "overThreeLevels": 150238
+      },
+      "45": {
+        "differing": 190967,
+        "overThreeLevels": 152511
+      },
+      "46": {
+        "differing": 192763,
+        "overThreeLevels": 155342
+      },
+      "47": {
+        "differing": 194652,
+        "overThreeLevels": 156810
+      },
+      "48": {
+        "differing": 196809,
+        "overThreeLevels": 157775
+      },
+      "49": {
+        "differing": 197838,
+        "overThreeLevels": 159757
+      },
+      "50": {
+        "differing": 199367,
+        "overThreeLevels": 161545
+      },
+      "51": {
+        "differing": 202633,
+        "overThreeLevels": 163814
+      },
+      "52": {
+        "differing": 204487,
+        "overThreeLevels": 163980
+      },
+      "53": {
+        "differing": 204688,
+        "overThreeLevels": 164407
+      },
+      "54": {
+        "differing": 205828,
+        "overThreeLevels": 165314
+      },
+      "55": {
+        "differing": 208764,
+        "overThreeLevels": 167021
+      },
+      "56": {
+        "differing": 210602,
+        "overThreeLevels": 168872
+      },
+      "57": {
+        "differing": 211666,
+        "overThreeLevels": 169836
+      },
+      "58": {
+        "differing": 213483,
+        "overThreeLevels": 171491
+      },
+      "59": {
+        "differing": 216952,
+        "overThreeLevels": 173561
+      },
+      "60": {
+        "differing": 218427,
+        "overThreeLevels": 174172
+      },
+      "61": {
+        "differing": 218797,
+        "overThreeLevels": 175831
+      },
+      "62": {
+        "differing": 219879,
+        "overThreeLevels": 177877
+      },
+      "63": {
+        "differing": 223178,
+        "overThreeLevels": 181918
+      },
+      "64": {
+        "differing": 224768,
+        "overThreeLevels": 183573
+      },
+      "65": {
+        "differing": 224758,
+        "overThreeLevels": 184678
+      },
+      "66": {
+        "differing": 225269,
+        "overThreeLevels": 187011
+      },
+      "67": {
+        "differing": 226919,
+        "overThreeLevels": 189925
+      },
+      "68": {
+        "differing": 228476,
+        "overThreeLevels": 191903
+      },
+      "69": {
+        "differing": 228906,
+        "overThreeLevels": 192887
+      },
+      "70": {
+        "differing": 228991,
+        "overThreeLevels": 192949
+      },
+      "71": {
+        "differing": 229929,
+        "overThreeLevels": 193925
+      },
+      "72": {
+        "differing": 230870,
+        "overThreeLevels": 194640
+      },
+      "73": {
+        "differing": 230687,
+        "overThreeLevels": 195124
+      },
+      "74": {
+        "differing": 230889,
+        "overThreeLevels": 195699
+      },
+      "75": {
+        "differing": 231684,
+        "overThreeLevels": 197377
+      },
+      "76": {
+        "differing": 232571,
+        "overThreeLevels": 198092
+      },
+      "77": {
+        "differing": 232794,
+        "overThreeLevels": 198319
+      },
+      "78": {
+        "differing": 232794,
+        "overThreeLevels": 199250
+      },
+      "79": {
+        "differing": 232184,
+        "overThreeLevels": 200371
+      },
+      "80": {
+        "differing": 233742,
+        "overThreeLevels": 201579
+      },
+      "81": {
+        "differing": 233459,
+        "overThreeLevels": 201765
+      },
+      "82": {
+        "differing": 233520,
+        "overThreeLevels": 200978
+      },
+      "83": {
+        "differing": 232847,
+        "overThreeLevels": 200315
+      },
+      "84": {
+        "differing": 232108,
+        "overThreeLevels": 199882
+      },
+      "85": {
+        "differing": 231584,
+        "overThreeLevels": 199454
+      },
+      "86": {
+        "differing": 230969,
+        "overThreeLevels": 198926
+      },
+      "87": {
+        "differing": 230315,
+        "overThreeLevels": 198056
+      },
+      "88": {
+        "differing": 229397,
+        "overThreeLevels": 197255
+      },
+      "89": {
+        "differing": 228444,
+        "overThreeLevels": 196442
+      },
+      "90": {
+        "differing": 227244,
+        "overThreeLevels": 195352
+      },
+      "91": {
+        "differing": 226366,
+        "overThreeLevels": 193739
+      },
+      "92": {
+        "differing": 225464,
+        "overThreeLevels": 191744
+      },
+      "93": {
+        "differing": 224523,
+        "overThreeLevels": 190280
+      },
+      "94": {
+        "differing": 223503,
+        "overThreeLevels": 189218
+      },
+      "95": {
+        "differing": 222541,
+        "overThreeLevels": 188355
+      },
+      "96": {
+        "differing": 221570,
+        "overThreeLevels": 187460
+      },
+      "97": {
+        "differing": 220741,
+        "overThreeLevels": 186259
+      },
+      "98": {
+        "differing": 220160,
+        "overThreeLevels": 185422
+      },
+      "99": {
+        "differing": 219628,
+        "overThreeLevels": 184767
+      },
+      "100": {
+        "differing": 219224,
+        "overThreeLevels": 184157
+      },
+      "101": {
+        "differing": 218896,
+        "overThreeLevels": 183570
+      },
+      "102": {
+        "differing": 218646,
+        "overThreeLevels": 183166
+      },
+      "103": {
+        "differing": 218250,
+        "overThreeLevels": 182853
+      },
+      "104": {
+        "differing": 217775,
+        "overThreeLevels": 182234
+      },
+      "105": {
+        "differing": 217268,
+        "overThreeLevels": 181936
+      },
+      "106": {
+        "differing": 216495,
+        "overThreeLevels": 181104
+      },
+      "107": {
+        "differing": 215662,
+        "overThreeLevels": 180013
+      },
+      "108": {
+        "differing": 214663,
+        "overThreeLevels": 178556
+      },
+      "109": {
+        "differing": 213759,
+        "overThreeLevels": 176472
+      },
+      "110": {
+        "differing": 212851,
+        "overThreeLevels": 174460
+      },
+      "111": {
+        "differing": 211623,
+        "overThreeLevels": 171976
+      },
+      "112": {
+        "differing": 210068,
+        "overThreeLevels": 169757
+      },
+      "113": {
+        "differing": 208799,
+        "overThreeLevels": 167565
+      },
+      "114": {
+        "differing": 207221,
+        "overThreeLevels": 165199
+      },
+      "115": {
+        "differing": 205871,
+        "overThreeLevels": 163727
+      },
+      "116": {
+        "differing": 204352,
+        "overThreeLevels": 162522
+      },
+      "117": {
+        "differing": 203307,
+        "overThreeLevels": 161597
+      },
+      "118": {
+        "differing": 202588,
+        "overThreeLevels": 161042
+      },
+      "119": {
+        "differing": 202115,
+        "overThreeLevels": 160822
+      },
+      "120": {
+        "differing": 201762,
+        "overThreeLevels": 160123
+      }
+    },
+    "after": {
+      "1": {
+        "differing": 0,
+        "overThreeLevels": 0
+      },
+      "2": {
+        "differing": 0,
+        "overThreeLevels": 0
+      },
+      "3": {
+        "differing": 0,
+        "overThreeLevels": 0
+      },
+      "4": {
+        "differing": 0,
+        "overThreeLevels": 0
+      },
+      "5": {
+        "differing": 3,
+        "overThreeLevels": 0
+      },
+      "6": {
+        "differing": 13,
+        "overThreeLevels": 0
+      },
+      "7": {
+        "differing": 10,
+        "overThreeLevels": 0
+      },
+      "8": {
+        "differing": 12,
+        "overThreeLevels": 0
+      },
+      "9": {
+        "differing": 19,
+        "overThreeLevels": 0
+      },
+      "10": {
+        "differing": 34,
+        "overThreeLevels": 0
+      },
+      "11": {
+        "differing": 33,
+        "overThreeLevels": 0
+      },
+      "12": {
+        "differing": 110,
+        "overThreeLevels": 44
+      },
+      "13": {
+        "differing": 478,
+        "overThreeLevels": 213
+      },
+      "14": {
+        "differing": 1417,
+        "overThreeLevels": 568
+      },
+      "15": {
+        "differing": 4105,
+        "overThreeLevels": 1800
+      },
+      "16": {
+        "differing": 15045,
+        "overThreeLevels": 6592
+      },
+      "17": {
+        "differing": 40421,
+        "overThreeLevels": 21215
+      },
+      "18": {
+        "differing": 60465,
+        "overThreeLevels": 35549
+      },
+      "19": {
+        "differing": 70009,
+        "overThreeLevels": 42053
+      },
+      "20": {
+        "differing": 76607,
+        "overThreeLevels": 45885
+      },
+      "21": {
+        "differing": 82235,
+        "overThreeLevels": 49474
+      },
+      "22": {
+        "differing": 86999,
+        "overThreeLevels": 52211
+      },
+      "23": {
+        "differing": 90924,
+        "overThreeLevels": 55087
+      },
+      "24": {
+        "differing": 94956,
+        "overThreeLevels": 57447
+      },
+      "25": {
+        "differing": 99075,
+        "overThreeLevels": 59731
+      },
+      "26": {
+        "differing": 103695,
+        "overThreeLevels": 62708
+      },
+      "27": {
+        "differing": 107438,
+        "overThreeLevels": 65084
+      },
+      "28": {
+        "differing": 111544,
+        "overThreeLevels": 67349
+      },
+      "29": {
+        "differing": 114107,
+        "overThreeLevels": 68583
+      },
+      "30": {
+        "differing": 117031,
+        "overThreeLevels": 71060
+      },
+      "31": {
+        "differing": 119313,
+        "overThreeLevels": 72744
+      },
+      "32": {
+        "differing": 122614,
+        "overThreeLevels": 75886
+      },
+      "33": {
+        "differing": 128066,
+        "overThreeLevels": 79769
+      },
+      "34": {
+        "differing": 133982,
+        "overThreeLevels": 86188
+      },
+      "35": {
+        "differing": 141109,
+        "overThreeLevels": 93545
+      },
+      "36": {
+        "differing": 147899,
+        "overThreeLevels": 99740
+      },
+      "37": {
+        "differing": 152826,
+        "overThreeLevels": 105966
+      },
+      "38": {
+        "differing": 158489,
+        "overThreeLevels": 113134
+      },
+      "39": {
+        "differing": 166443,
+        "overThreeLevels": 120182
+      },
+      "40": {
+        "differing": 172903,
+        "overThreeLevels": 125298
+      },
+      "41": {
+        "differing": 175397,
+        "overThreeLevels": 128689
+      },
+      "42": {
+        "differing": 178642,
+        "overThreeLevels": 133351
+      },
+      "43": {
+        "differing": 183489,
+        "overThreeLevels": 138770
+      },
+      "44": {
+        "differing": 186993,
+        "overThreeLevels": 142268
+      },
+      "45": {
+        "differing": 189564,
+        "overThreeLevels": 144983
+      },
+      "46": {
+        "differing": 191698,
+        "overThreeLevels": 147981
+      },
+      "47": {
+        "differing": 193904,
+        "overThreeLevels": 150008
+      },
+      "48": {
+        "differing": 196242,
+        "overThreeLevels": 152411
+      },
+      "49": {
+        "differing": 197445,
+        "overThreeLevels": 155170
+      },
+      "50": {
+        "differing": 199301,
+        "overThreeLevels": 158347
+      },
+      "51": {
+        "differing": 203002,
+        "overThreeLevels": 161311
+      },
+      "52": {
+        "differing": 204793,
+        "overThreeLevels": 161952
+      },
+      "53": {
+        "differing": 205105,
+        "overThreeLevels": 162515
+      },
+      "54": {
+        "differing": 206700,
+        "overThreeLevels": 164715
+      },
+      "55": {
+        "differing": 209995,
+        "overThreeLevels": 167507
+      },
+      "56": {
+        "differing": 212213,
+        "overThreeLevels": 169228
+      },
+      "57": {
+        "differing": 213639,
+        "overThreeLevels": 170356
+      },
+      "58": {
+        "differing": 215407,
+        "overThreeLevels": 171976
+      },
+      "59": {
+        "differing": 219081,
+        "overThreeLevels": 174674
+      },
+      "60": {
+        "differing": 221090,
+        "overThreeLevels": 176088
+      },
+      "61": {
+        "differing": 222052,
+        "overThreeLevels": 177807
+      },
+      "62": {
+        "differing": 223302,
+        "overThreeLevels": 180441
+      },
+      "63": {
+        "differing": 226777,
+        "overThreeLevels": 184792
+      },
+      "64": {
+        "differing": 228357,
+        "overThreeLevels": 186901
+      },
+      "65": {
+        "differing": 228274,
+        "overThreeLevels": 187699
+      },
+      "66": {
+        "differing": 228499,
+        "overThreeLevels": 189773
+      },
+      "67": {
+        "differing": 229984,
+        "overThreeLevels": 192531
+      },
+      "68": {
+        "differing": 231441,
+        "overThreeLevels": 194275
+      },
+      "69": {
+        "differing": 231770,
+        "overThreeLevels": 195407
+      },
+      "70": {
+        "differing": 231874,
+        "overThreeLevels": 195496
+      },
+      "71": {
+        "differing": 232524,
+        "overThreeLevels": 195862
+      },
+      "72": {
+        "differing": 233336,
+        "overThreeLevels": 196289
+      },
+      "73": {
+        "differing": 233665,
+        "overThreeLevels": 197501
+      },
+      "74": {
+        "differing": 233908,
+        "overThreeLevels": 199564
+      },
+      "75": {
+        "differing": 234499,
+        "overThreeLevels": 201966
+      },
+      "76": {
+        "differing": 235532,
+        "overThreeLevels": 202838
+      },
+      "77": {
+        "differing": 236089,
+        "overThreeLevels": 203923
+      },
+      "78": {
+        "differing": 236105,
+        "overThreeLevels": 205372
+      },
+      "79": {
+        "differing": 235129,
+        "overThreeLevels": 206726
+      },
+      "80": {
+        "differing": 237037,
+        "overThreeLevels": 209350
+      },
+      "81": {
+        "differing": 236920,
+        "overThreeLevels": 209865
+      },
+      "82": {
+        "differing": 237077,
+        "overThreeLevels": 209923
+      },
+      "83": {
+        "differing": 236720,
+        "overThreeLevels": 209723
+      },
+      "84": {
+        "differing": 236314,
+        "overThreeLevels": 209542
+      },
+      "85": {
+        "differing": 235829,
+        "overThreeLevels": 209972
+      },
+      "86": {
+        "differing": 235468,
+        "overThreeLevels": 210550
+      },
+      "87": {
+        "differing": 234970,
+        "overThreeLevels": 210461
+      },
+      "88": {
+        "differing": 234490,
+        "overThreeLevels": 209982
+      },
+      "89": {
+        "differing": 234044,
+        "overThreeLevels": 209747
+      },
+      "90": {
+        "differing": 233676,
+        "overThreeLevels": 208961
+      },
+      "91": {
+        "differing": 233308,
+        "overThreeLevels": 208151
+      },
+      "92": {
+        "differing": 232973,
+        "overThreeLevels": 206938
+      },
+      "93": {
+        "differing": 232577,
+        "overThreeLevels": 205678
+      },
+      "94": {
+        "differing": 232170,
+        "overThreeLevels": 204573
+      },
+      "95": {
+        "differing": 231754,
+        "overThreeLevels": 203310
+      },
+      "96": {
+        "differing": 231089,
+        "overThreeLevels": 201975
+      },
+      "97": {
+        "differing": 230489,
+        "overThreeLevels": 201435
+      },
+      "98": {
+        "differing": 230054,
+        "overThreeLevels": 201040
+      },
+      "99": {
+        "differing": 229463,
+        "overThreeLevels": 201170
+      },
+      "100": {
+        "differing": 228723,
+        "overThreeLevels": 200529
+      },
+      "101": {
+        "differing": 227672,
+        "overThreeLevels": 199548
+      },
+      "102": {
+        "differing": 227057,
+        "overThreeLevels": 198526
+      },
+      "103": {
+        "differing": 226595,
+        "overThreeLevels": 197638
+      },
+      "104": {
+        "differing": 226050,
+        "overThreeLevels": 197174
+      },
+      "105": {
+        "differing": 225387,
+        "overThreeLevels": 196955
+      },
+      "106": {
+        "differing": 224930,
+        "overThreeLevels": 196873
+      },
+      "107": {
+        "differing": 224311,
+        "overThreeLevels": 197210
+      },
+      "108": {
+        "differing": 223781,
+        "overThreeLevels": 196932
+      },
+      "109": {
+        "differing": 223261,
+        "overThreeLevels": 196570
+      },
+      "110": {
+        "differing": 222615,
+        "overThreeLevels": 196199
+      },
+      "111": {
+        "differing": 221921,
+        "overThreeLevels": 195657
+      },
+      "112": {
+        "differing": 221216,
+        "overThreeLevels": 194973
+      },
+      "113": {
+        "differing": 220348,
+        "overThreeLevels": 194578
+      },
+      "114": {
+        "differing": 219444,
+        "overThreeLevels": 193847
+      },
+      "115": {
+        "differing": 218565,
+        "overThreeLevels": 192627
+      },
+      "116": {
+        "differing": 217643,
+        "overThreeLevels": 191210
+      },
+      "117": {
+        "differing": 216651,
+        "overThreeLevels": 189354
+      },
+      "118": {
+        "differing": 215805,
+        "overThreeLevels": 187313
+      },
+      "119": {
+        "differing": 215069,
+        "overThreeLevels": 185448
+      },
+      "120": {
+        "differing": 214373,
+        "overThreeLevels": 183909
+      }
+    }
+  }
+}

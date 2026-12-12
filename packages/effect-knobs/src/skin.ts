@@ -72,6 +72,21 @@ export const turn = Var.number("knob-turn");
 export const from = Var.number("knob-from");
 export const to = Var.number("knob-to");
 
+/**
+ * Windows High Contrast and its like. The controls give up their materials for the user's
+ * colours, as the cables do: `CanvasText` lines on `Canvas`, and `Highlight` for what is
+ * in hand or has focus.
+ */
+export const forced = When.media("(forced-colors: active)");
+/** The focus ring in forced colours, over the accent one: it outranks a plain `:focus-visible`. */
+export const forcedFocus = When.all(forced, When.focusVisible);
+// A line drawn round a part, inside its edge, thick enough to see on a small knob.
+export const outlined = {
+  boxSizing: "border-box",
+  border: "max(1px, 2.5cqi) solid CanvasText",
+  boxShadow: "none",
+} as const;
+
 const sweep = 270;
 const rotation = `rotate(calc(${-sweep / 2}deg + ${turn} * ${sweep}deg))`;
 const pressed = When.data("pressed");
@@ -92,6 +107,7 @@ export const root = Style.make({
 }).pipe(
   Style.when(When.focusVisible, { outline: `2px solid ${tokens.accent}`, outlineOffset: "3px" }),
   Style.when(pressed, { cursor: "grabbing" }),
+  Style.when(forcedFocus, { outline: "2px solid Highlight" }),
 );
 
 export const ring = layer.pipe(
@@ -102,6 +118,13 @@ export const ring = layer.pipe(
       background: `conic-gradient(from ${-sweep / 2}deg, ${tokens.track} calc(${from} * ${sweep}deg), ${tokens.accent} 0 calc(${to} * ${sweep}deg), ${tokens.track} 0 ${sweep}deg, transparent 0)`,
     }),
   ),
+  // The lit arc alone, in the text colour: the system's quieter colour means disabled, so
+  // there is no track. The browser drops gradients in forced colours unless told not to
+  // adjust them, and this one is drawn in a system colour alone.
+  Style.when(forced, {
+    forcedColorAdjust: "none",
+    background: `conic-gradient(from ${-sweep / 2}deg, transparent calc(${from} * ${sweep}deg), CanvasText 0 calc(${to} * ${sweep}deg), transparent 0)`,
+  }),
 );
 
 // The same lit arc, blurred, so the ring reads as emitting light.
@@ -115,6 +138,7 @@ export const glow = layer.pipe(
       background: `conic-gradient(from ${-sweep / 2}deg, transparent calc(${from} * ${sweep}deg), ${tokens.accent} 0 calc(${to} * ${sweep}deg), transparent 0)`,
     }),
   ),
+  Style.when(forced, { display: "none" }),
 );
 
 export const skirt = layer.pipe(
@@ -132,6 +156,9 @@ export const skirt = layer.pipe(
     boxShadow:
       "0 3cqi 4cqi -2cqi rgb(0 0 0 / 0.8), 0 0.5cqi 1cqi rgb(0 0 0 / 0.6), inset 0 0.5px 0 rgb(255 255 255 / 0.2)",
   }),
+  // The body as a plain disc with a drawn edge.
+  Style.when(forced, { ...outlined, background: "Canvas" }),
+  Style.when(When.all(forced, pressed), { boxShadow: "none" }),
 );
 
 export const knurl = layer.pipe(
@@ -142,6 +169,7 @@ export const knurl = layer.pipe(
       background: `repeating-conic-gradient(${tokens.bodyLit} 0 3deg, ${tokens.bodyShade} 3deg 6deg)`,
     }),
   ),
+  Style.when(forced, { display: "none" }),
 );
 
 // Lighting never rotates: the grip turns underneath a fixed highlight and shadow.
@@ -153,6 +181,7 @@ export const lighting = layer.pipe(
         "linear-gradient(180deg, rgb(255 255 255 / 0.22), transparent 42%, rgb(0 0 0 / 0.6))",
     }),
   ),
+  Style.when(forced, { display: "none" }),
 );
 
 export const face = layer.pipe(
@@ -168,6 +197,7 @@ export const face = layer.pipe(
   ),
   Style.when(When.motionSafe, { transition: "transform 90ms ease-out" }),
   Style.when(pressed, { transform: "scale(0.985)" }),
+  Style.when(forced, { background: "Canvas", backdropFilter: "none", boxShadow: "none" }),
 );
 
 export const pointer = layer.pipe(Style.merge(Style.make({ inset: "23%", transform: rotation })));
@@ -181,4 +211,4 @@ export const indicator = Style.make({
   borderRadius: "999px",
   background: tokens.indicator,
   boxShadow: "0 0.5cqi 1cqi rgb(0 0 0 / 0.5)",
-});
+}).pipe(Style.when(forced, { background: "CanvasText", boxShadow: "none" }));

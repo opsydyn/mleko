@@ -1,5 +1,5 @@
 const inputs = `
-struct Params { size:vec2f, time:f32, bass:f32, volume:f32, historyGain:f32, tint:f32, zoom:f32, rotation:f32, warp:f32, decay:f32, alpha:f32, waveR:f32, waveG:f32, waveB:f32, center:f32, outer:vec4f, inner:vec4f, outerRadius:f32, innerRadius:f32 }
+struct Params { size:vec2f, time:f32, bass:f32, volume:f32, historyGain:f32, tint:f32, zoom:f32, rotation:f32, warp:f32, decay:f32, alpha:f32, waveR:f32, waveG:f32, waveB:f32, center:f32, outer:vec4f, inner:vec4f, outerRadius:f32, innerRadius:f32, warpTexel:f32, waveYSign:f32 }
 @group(0) @binding(0) var<uniform> p:Params;
 @group(0) @binding(1) var samp:sampler;
 @group(0) @binding(2) var image:texture_2d<f32>;
@@ -26,7 +26,7 @@ struct WarpVertex { @builtin(position) position:vec4f, @location(0) uv:vec2f }
  let f=vec4f(11.68,8.77,10.54,11.49)+vec4f(4,3,3,4)*cos(p.time*vec4f(1.413,1.113,1.233,.933)+vec4f(10,7,3,5));
  uv+=p.warp*.0035*vec2f(sin(p.time*.333+pos.x*f.x-pos.y*f.w)+cos(p.time*.753-pos.x*f.y+pos.y*f.z),cos(p.time*.375-pos.x*f.z-pos.y*f.y)+sin(p.time*.825+pos.x*f.x+pos.y*f.w));
  let angle=p.rotation;
- uv=mat2x2f(cos(angle),sin(angle),-sin(angle),cos(angle))*uv/aspect+.5+.5/p.size;
+ uv=mat2x2f(cos(angle),sin(angle),-sin(angle),cos(angle))*uv/aspect+.5+p.warpTexel/p.size;
  return WarpVertex(vec4f(pos.x,-pos.y,0,1),uv);
 }
 @fragment fn fragment(v:WarpVertex)->@location(0) vec4f {
@@ -34,7 +34,7 @@ struct WarpVertex { @builtin(position) position:vec4f, @location(0) uv:vec2f }
  return vec4f(previous.rgb*p.decay*p.historyGain,previous.a);
 }`;
 // The native projectM reference draws a horizontal boundary tie on the following raster row.
-export const waveformRasterY = `
+const waveformRasterY = `
 fn waveformRasterY(clipY:f32,height:f32)->f32 {
  let row=(1.-clipY)*height*.5;
  let bias=select(0.,1./(64.*height),abs(row-round(row))<1./256.);
@@ -55,7 +55,7 @@ fn samplePoint(i:i32,channel:u32,count:i32)->vec2f {
  var a=samplePoint(k,channel,n);
  if((i%2u)==1u){a=.575*(a+samplePoint(k+1,channel,n))-.075*(samplePoint(k-1,channel,n)+samplePoint(k+2,channel,n));}
  a+=2.*vec2f(f32(iter==1u||iter==2u),f32(iter>=2u))/p.size;
- return vec4f(a.x,waveformRasterY(-a.y,p.size.y),0,1);
+ return vec4f(a.x,waveformRasterY(p.waveYSign*a.y,p.size.y),0,1);
 }
 @fragment fn fragment()->@location(0) vec4f{
  return vec4f(p.waveR,p.waveG,p.waveB,p.alpha);

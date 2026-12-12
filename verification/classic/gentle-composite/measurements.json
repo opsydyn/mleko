@@ -1,0 +1,69 @@
+{
+  "reference": "projectM 4.1.3, Apple M4 Pro, 640x400",
+  "preset": "martin - gentle happiness, composite only; its history copy matches projectM at all 120 frames",
+  "composite": {
+    "framesDiffering": 116,
+    "pixelsDiffering": 8913,
+    "overThreeLevels": 0,
+    "firstDifferingFrame": 3,
+    "firstPixel": [413, 138],
+    "firstPixelRGB": {
+      "projectM": 31,
+      "widmo": 30
+    }
+  },
+  "readouts": {
+    "method": "Copies of the preset whose composite writes 24 fractional bits of a value through floor(frac(v*float3(q12,q13,q14))*256)/255, with q12, q13, q14 = 1, 256, 65536 set in the frame equations; each value read twice, as v and v*q13, for 32 bits.",
+    "frame": 3,
+    "ret1xDiffering": 29,
+    "maxLoopDiffering": 31,
+    "rotatedSampleDiffering": {
+      "n0": 2,
+      "n1": 14,
+      "n2": 5,
+      "n3": 20,
+      "n4": 8,
+      "n5": 6,
+      "n6": 40
+    },
+    "sample4At413_138": {
+      "projectM": 0.0835784,
+      "widmo": 0.0838235
+    },
+    "copyWithLoopFixedAtN4": {
+      "uvEqual": 256000,
+      "cEqual": 256000,
+      "sEqual": 256000,
+      "aspect": [1, 0.625],
+      "q1": 1
+    }
+  },
+  "rotationGrouping": {
+    "pixelsSampled": 64000,
+    "uv2x": {
+      "round(u*c) - round(v*round(0.625*s))": 63997,
+      "round(u*c) - round(round(0.625*v)*s), as Widmo writes it": 37292
+    },
+    "uv2y": {
+      "fma(v, round(0.625*c), round(u*s))": 63812,
+      "round(u*s) + round(round(0.625*v)*c), as Widmo writes it": 47899
+    },
+    "note": "u and v are uv - 0.5 before the aspect scale. Widmo's own readout matched its written form at only 36,155 of 64,000 pixels for x, so its readout copy does not show what its sampling path computes."
+  },
+  "temporaryPatches": {
+    "description": "Widmo's emitted composite edited for this preset only, then restored; 120 frames against projectM.",
+    "asNow": {
+      "framesDiffering": 116,
+      "pixelsDiffering": 8913
+    },
+    "projectMGrouping": {
+      "framesDiffering": 116,
+      "pixelsDiffering": 8698
+    },
+    "projectMGroupingWithBarriersOnTheCoordinate": {
+      "framesDiffering": 116,
+      "pixelsDiffering": 8698,
+      "frame3Pixels": 1
+    }
+  }
+}

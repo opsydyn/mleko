@@ -3,7 +3,7 @@ import { BrowserHost } from "effect/ui/html";
 import { expect, it } from "@effect/vitest";
 import { vi } from "vitest";
 import { Effect, identity } from "effect";
-import { DjControls, initialDjDesk, type DjAction } from "./dj-controls";
+import { cueMarks, DjControls, initialDjDesk, type DjAction } from "./dj-controls";
 import { keptIn, refusing, storage } from "./test-storage";
 
 // happy-dom lacks CSS cascade layers. Keep the actual controls and input subscriptions;
@@ -71,17 +71,52 @@ it.effect(
       tap(button("Play deck B"));
       tap(button("Enable headphone output"));
       expect(actions).toEqual([{ _tag: "Play", side: "B" }, { _tag: "Headphones" }]);
-      root.setProps({ ...props, cueOutput: true, masterLeft: 0.5, masterRight: 0 });
+      root.setProps({
+        ...props,
+        cueOutput: true,
+        masterLeft: 0.5,
+        masterRight: 0,
+        channelA: 0.5,
+      });
       yield* Effect.promise(
         () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
       );
       expect(page.querySelector("#dj-program-slot > canvas")).toBe(canvas);
+      // The screen's glass is laid beside the picture, not in its slot, and is lit.
+      const glass = page.querySelector(".dj-program > .dj-glass > [data-pane]");
+      expect(glass?.getAttribute("data-lit")).toBe("");
+      expect(glass?.getAttribute("aria-hidden")).toBe("true");
       expect(page.querySelector('[aria-label="Master left"]')?.getAttribute("aria-valuetext")).toBe(
         "-6.0 dB",
       );
       expect(
         page.querySelector('[aria-label="Master right"]')?.getAttribute("aria-valuetext"),
       ).toBe("silent");
+      // The wide desk has a meter beside each channel's fader, and prints the master's scale.
+      expect(
+        page.querySelector('[aria-label="Deck A level meter"]')?.getAttribute("aria-valuetext"),
+      ).toBe("-6.0 dB");
+      expect(
+        page.querySelector('[aria-label="Deck B level meter"]')?.getAttribute("aria-valuetext"),
+      ).toBe("silent");
+      expect(page.querySelector(".dj-master [data-meter-scale]")?.textContent).toBe("40302010630");
+      // Its faders print their scales: a level in decibels below full, the tempo's range.
+      const figures = (label: string) =>
+        [...page.querySelectorAll(`[aria-label="${label}"] [data-fader-figure]`)].map(
+          (each) => each.textContent,
+        );
+      expect(figures("Deck A level")).toEqual(["0", "6", "12", "20", "∞"]);
+      expect(figures("Deck B tempo")).toEqual(["+8", "+4", "0", "−4", "−8"]);
+      // A desk whose unit is too small to read them prints none.
+      root.setProps({ ...props, unit: 6 });
+      yield* Effect.promise(
+        () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
+      );
+      expect(figures("Deck A level")).toEqual([]);
+      root.setProps({ ...props, cueOutput: true });
+      yield* Effect.promise(
+        () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
+      );
       const cueMix = page.querySelector<HTMLElement>('[aria-label="Cue / master"]')!;
       cueMix.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true }));
       expect(actions.at(-1)).toEqual({ _tag: "CueMix", value: 1 });
@@ -218,6 +253,155 @@ it.effect("shows each deck's track load in its disc slot, and its preset on a ca
     picker.files = transfer.files;
     picker.dispatchEvent(new Event("change", { bubbles: true }));
     expect(actions).toEqual([{ _tag: "Audio", side: "A", files: [file] }]);
+  }).pipe(Effect.provide(keptIn(storage()))),
+);
+
+it.effect("lights each deck's beat of the bar, and counts down what is left of it", () =>
+  Effect.gen(function* () {
+    const page = document.createElement("div");
+    // A beat every half second from the track's start: 20 seconds in is beat 1 of a bar,
+    // and 21.2 seconds in is the third beat of one.
+    const beatSpans = [{ from: 0, bpm: 120, beat: 0 }];
+    const loaded = { track: "a.mp3", duration: 90, bpm: 120, beatSpans };
+    yield* BrowserHost.mountEffect(
+      DjControls,
+      {
+        ...initialDjDesk,
+        A: {
+          ...initialDjDesk.A,
+          ...loaded,
+          position: 21.2,
+          playing: true,
+          cues: [12, ...initialDjDesk.A.cues.slice(1)],
+        },
+        B: { ...initialDjDesk.B, ...loaded, position: 20, downbeat: 0.5 },
+      },
+      page,
+      { onEmit: () => undefined },
+    );
+    const lit = (side: string) =>
+      [...page.querySelectorAll(`.dj-beats[data-side="${side}"] [data-lamp]`)].map((lamp) =>
+        lamp.hasAttribute("data-lit"),
+      );
+    expect(lit("A")).toEqual([false, false, true, false]);
+    expect(page.querySelector('.dj-beats[data-side="A"]')!.getAttribute("aria-label")).toBe(
+      "Deck A beat 3 of 4",
+    );
+    // Bar 1 set a beat later moves every bar with it: 20 seconds in is then its last beat.
+    expect(lit("B")).toEqual([false, false, false, true]);
+    expect(
+      [...page.querySelectorAll(".dj-remain")].map((remaining) => remaining.textContent),
+    ).toEqual(["−01:08", "−01:10"]);
+    // A hot cue's pad is marked as set, for its number to be printed dark on the light.
+    expect(page.querySelectorAll(".dj-pad[data-set]")).toHaveLength(1);
+    expect(page.querySelector(".dj-pad[data-set]")!.textContent).toBe("1");
+  }).pipe(Effect.provide(keptIn(storage()))),
+);
+
+it.effect(
+  "carries the beat lamps on the mixer of a wide desk, and on each deck of a narrower one",
+  () =>
+    Effect.gen(function* () {
+      const beatSpans = [{ from: 0, bpm: 120, beat: 0 }];
+      const deck = { track: "a.mp3", duration: 90, bpm: 120, beatSpans, position: 20.6 };
+      const desk = { ...initialDjDesk, A: { ...initialDjDesk.A, ...deck } };
+      const where = (page: HTMLElement, within: string) =>
+        [...page.querySelectorAll(`${within} .dj-beats`)].map((row) =>
+          row.getAttribute("aria-label"),
+        );
+      const both = ["Deck A beat 2 of 4", "Deck B beat, none"];
+      const wide = document.createElement("div");
+      yield* BrowserHost.mountEffect(DjControls, desk, wide, { onEmit: () => undefined });
+      expect(where(wide, ".dj-mixer")).toEqual(both);
+      expect(where(wide, ".dj-clock")).toEqual([]);
+      // Each is drawn once, wherever it is: a hidden second copy would be named twice.
+      for (const [layout, place] of [
+        ["Tall", ".dj-clock"],
+        ["Square", ".dj-clock"],
+        // The low desk's waveform is too narrow for them: they are in each deck's heading.
+        ["Low", ".dj-summary > .dj-heading"],
+      ] as const) {
+        const narrow = document.createElement("div");
+        yield* BrowserHost.mountEffect(DjControls, { ...desk, layout }, narrow, {
+          onEmit: () => undefined,
+        });
+        expect(where(narrow, place)).toEqual(both);
+        expect(narrow.querySelectorAll(".dj-beats")).toHaveLength(2);
+      }
+    }).pipe(Effect.provide(keptIn(storage()))),
+);
+
+it.effect("stands each filter knob at the foot of its channel's strip on the low desk", () =>
+  Effect.gen(function* () {
+    const knobs = (page: HTMLElement, within: string) =>
+      [...page.querySelectorAll(`${within} [aria-label$=" filter"]`)].map((knob) =>
+        knob.getAttribute("aria-label"),
+      );
+    // Elsewhere the two knobs stand either side of the switch that says what they add.
+    const wide = document.createElement("div");
+    yield* BrowserHost.mountEffect(DjControls, initialDjDesk, wide, { onEmit: () => undefined });
+    expect(knobs(wide, ".dj-dial-row:last-child")).toEqual(["Deck A filter", "Deck B filter"]);
+    expect(knobs(wide, ".dj-level")).toEqual([]);
+    // The low desk's mixer is too narrow for that: the switch has the row to itself.
+    const low = document.createElement("div");
+    yield* BrowserHost.mountEffect(DjControls, { ...initialDjDesk, layout: "Low" }, low, {
+      onEmit: () => undefined,
+    });
+    expect(knobs(low, ".dj-dial-row:last-child")).toEqual([]);
+    expect(knobs(low, '.dj-level[data-side="A"]')).toEqual(["Deck A filter"]);
+    expect(knobs(low, '.dj-level[data-side="B"]')).toEqual(["Deck B filter"]);
+    expect(
+      low.querySelector('.dj-dial-row:last-child [aria-label="Filter knob effect"]'),
+    ).not.toBeNull();
+    // Each knob is drawn once.
+    expect(knobs(low, ".dj-mixer")).toHaveLength(2);
+  }).pipe(Effect.provide(keptIn(storage()))),
+);
+
+it.effect("marks each set hot cue on its deck's waveform, and no pad that is empty", () =>
+  Effect.gen(function* () {
+    const marks = (page: HTMLElement, side: string) =>
+      page.querySelectorAll(`[aria-label="Deck ${side} position"] [data-part="mark"]`).length;
+    const page = document.createElement("div");
+    yield* BrowserHost.mountEffect(
+      DjControls,
+      {
+        ...initialDjDesk,
+        A: {
+          ...initialDjDesk.A,
+          duration: 200,
+          cues: [50, null, 100, null, null, null, null, 200],
+        },
+      },
+      page,
+      { onEmit: () => undefined },
+    );
+    expect(marks(page, "A")).toBe(3);
+    // A deck with no cue set has no mark.
+    expect(marks(page, "B")).toBe(0);
+  }).pipe(Effect.provide(keptIn(storage()))),
+);
+
+it("places each cue where it lies in the track, in its pad's colour, and none with no track", () => {
+  // The first pad's cue a quarter of the way in, the third's half way, the eighth's at the end.
+  expect(cueMarks([50, null, 100, null, null, null, null, 200], 200)).toEqual([
+    { at: 0.25, color: "#ff6265" },
+    { at: 0.5, color: "#f4cc56" },
+    { at: 1, color: "#dd94be" },
+  ]);
+  expect(cueMarks([], 180)).toEqual([]);
+  // A deck with no track has no length for a cue to lie in.
+  expect(cueMarks([10, null, 20], 0)).toEqual([]);
+});
+
+it.effect("has no beat lamp lit on an empty deck", () =>
+  Effect.gen(function* () {
+    const page = document.createElement("div");
+    yield* BrowserHost.mountEffect(DjControls, initialDjDesk, page, { onEmit: () => undefined });
+    expect(page.querySelectorAll(".dj-beats [data-lamp][data-lit]")).toHaveLength(0);
+    expect(page.querySelector('.dj-beats[data-side="B"]')!.getAttribute("aria-label")).toBe(
+      "Deck B beat, none",
+    );
   }).pipe(Effect.provide(keptIn(storage()))),
 );
 

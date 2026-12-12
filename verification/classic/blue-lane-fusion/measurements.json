@@ -1,0 +1,98 @@
+{
+  "reference": "projectM 4.1.3, Apple M4 Pro, 640x400",
+  "readouts": {
+    "method": "Copies of the preset whose composite shows the stored image at texel centres write a warp value bit-exactly from frame 2: q20=above(frame,0.5), q12=1, q13=256, q14=65536, and the warp ends with ret = lerp(ret, floor(frac((v)*float3(q12,q13,q14))*256)/255, q20). Each value is read at scales 1 and 256 for 32 fractional bits. 'Before the last statement' copies keep ret in a local before ret -= ret.yzx*0.1 - 0.04.",
+    "frame": 2,
+    "pixels": 256000,
+    "pixelsDifferingAsBefore": {
+      "ret.x before the last statement": 0,
+      "ret.z before the last statement": 21024,
+      "ret.z after the last statement": 9093,
+      "GetPixel(uv_z).z": 0,
+      "GetBlur3(uv_z).z": 0,
+      "tex2D(sampler_noise_lq, dither_uv).z": 0
+    },
+    "storedImageAsBefore": "frame 2 differs at 5 pixels, each in blue by one level"
+  },
+  "fit": {
+    "description": "The blue value before the last statement, from the sampled image a, blur b and noise n, at every second interior pixel (62,964), against float32 forms.",
+    "forms": {
+      "round(round(a - round(round(a - b)*0.02)) + round((n - 0.5)*0.04)), as Widmo wrote it": {
+        "projectM": 57578,
+        "widmoBefore": 62800
+      },
+      "fma(n - 0.5, 0.04, round(a - round(round(a - b)*0.02)))": {
+        "projectM": 62799,
+        "widmoBefore": 57579
+      },
+      "fma(n - 0.5, 0.04, fma(-(a - b), 0.02, a))": {
+        "projectM": 62670,
+        "widmoBefore": 57462
+      },
+      "round(round(a - round(round(a - b)*0.02)) + round(round(n*0.04) - 0.02))": {
+        "projectM": 49876,
+        "widmoBefore": 52759
+      }
+    }
+  },
+  "laneTrials": {
+    "allThreeLanesFused": {
+      "pixelsDifferingAtFrame2": {
+        "ret.x before the last statement": 20905,
+        "ret.y before the last statement": 20702,
+        "ret.z before the last statement": 0
+      },
+      "originalFrame2": 47
+    },
+    "blueLaneFusedOnly": {
+      "pixelsDifferingAtFrame2": {
+        "ret.x, ret.y and ret.z, before and after the last statement": 0
+      },
+      "storedImageFrames1To120": 0
+    }
+  },
+  "replays": {
+    "rule as first written, every three-lane sampled sum with a literal and a sum factor": {
+      "originals": 16,
+      "byteIdenticalCheckpoints": [
+        1043,
+        1043
+      ],
+      "worse": [
+        "Flexi + fiShbRaiN - witchcraft [complex terraforming]",
+        "Flexi + fiShbRaiN - witchcraft [complex terraforming - fiddling twists in the fabric of space]",
+        "Geiss - Skin Dots Multi-layer 3"
+      ]
+    },
+    "only when a later statement reads the colour": {
+      "originals": 14,
+      "byteIdenticalCheckpoints": [
+        1043,
+        1044
+      ],
+      "worse": [
+        "Geiss - Skin Dots Multi-layer 3: byte-identical checkpoints 3 to 1"
+      ]
+    },
+    "and no factor reads the colour itself, as committed": {
+      "originals": 9,
+      "byteIdenticalCheckpoints": [
+        1043,
+        1046
+      ],
+      "worse": []
+    }
+  },
+  "beforeAfter": {
+    "Flexi - predator-prey-spirals [stahlregens gelatine finish]": {
+      "frame60PixelsDiffering": [
+        61831,
+        5
+      ],
+      "framesTo60PixelsDiffering": [
+        841657,
+        466
+      ]
+    }
+  }
+}

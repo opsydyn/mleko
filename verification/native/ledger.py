@@ -19,6 +19,7 @@ def specs(suite):
         yield from specs(child)
 
 seen = set()
+versions = set()
 for spec in specs(report):
     prefix = "native comparison "
     if not spec["title"].startswith(prefix):
@@ -28,7 +29,13 @@ for spec in specs(report):
     if name in seen:
         raise ValueError(f"Repeated comparison for {name}")
     seen.add(name)
-    result, = spec["tests"][0]["results"]
+    test, = spec["tests"]
+    # Historical reports predate comparator annotations.
+    version = next((a["description"] for a in test.get("annotations", []) if a["type"] == "projectM"), "4.1.3")
+    versions.add(version)
+    if version not in ("4.1.3", "4.1.8") or len(versions) > 1:
+        raise ValueError("Expected a single pinned projectM version")
+    result, = test["results"]
     if result["status"] not in ("passed", "failed", "timedOut"):
         raise ValueError(f"Incomplete comparison for {name}")
     video = next(a for a in result["attachments"] if a["name"] == "video")
@@ -53,4 +60,5 @@ if seen != set(by_name):
 for row in rows:
     if "error" in row:
         row["status"] = "import-error"
-print(json.dumps({"presetRevision": sys.argv[4], "rows": rows}, ensure_ascii=False, indent=2))
+print(json.dumps({"presetRevision": sys.argv[4], "projectM": next(iter(versions), "4.1.3"),
+                  "rows": rows}, ensure_ascii=False, indent=2))

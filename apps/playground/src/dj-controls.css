@@ -83,6 +83,25 @@
   font: inherit;
   line-height: 1;
 }
+/* The beat lamps, at the far end of the mixer's heading: deck A's row over deck B's. */
+.dj-phase {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  margin-left: auto;
+}
+.dj-phase-rows {
+  display: grid;
+  gap: 0.34em;
+}
+.dj-beats {
+  display: flex;
+  gap: 0.5em;
+  font-size: 0.62em;
+}
+.dj-beats > span {
+  display: flex;
+}
 .dj-badge {
   display: inline-grid;
   place-items: center;
@@ -186,6 +205,12 @@
 .dj-clock strong {
   color: var(--dj-side);
 }
+/* A deck's beat lamps, where they stand under its waveform. */
+.dj-clock > .dj-beats {
+  align-items: center;
+  gap: 0.42em;
+  font-size: 0.8em;
+}
 /* The deck's readings are the library's display, scaled with the desk. */
 .dj-facts {
   display: flex;
@@ -208,6 +233,72 @@
 }
 .dj-preset > strong {
   --surface-ink-dim: var(--dj-side);
+}
+/* Beside the tempo readings, at the far end of their line, the two rows are as tall as
+   the readings: the keys are sized from the desk's unit, and the block is five of them
+   wide with the gaps between. */
+.dj-programs[data-place="beside"] {
+  --dj-program-key: clamp(16px, calc(2.9 * var(--u) - 2px), 28px);
+  flex: none;
+  width: calc(5 * var(--dj-program-key) + 12px);
+  align-self: center;
+  margin-left: auto;
+}
+/* On an upright desk with the height for them, the two rows are a block as wide as five
+   keys, under the port, in the middle of a line of its own. */
+.dj-programs[data-place="row"][data-keys="ten"] {
+  --dj-program-key: clamp(20px, calc(4.2 * var(--u)), 28px);
+  --dj-program-block: calc(5 * var(--dj-program-key) + 12px);
+  flex: none;
+  width: 100%;
+  min-width: 0;
+  padding-inline: max(0px, calc((100% - var(--dj-program-block)) / 2));
+}
+.dj-preset:has(> .dj-programs[data-place="row"][data-keys="ten"]) {
+  flex-wrap: wrap;
+}
+/* Held upright, the desk is tall and narrow. Every pixel of the keys' height is taken
+   from its picture, so they are as large as a finger needs and no larger. */
+.dj-desk[data-layout="Tall"] .dj-programs[data-place="row"][data-keys="ten"] {
+  --dj-program-key: clamp(18px, calc(4.4 * var(--u)), 22px);
+}
+/* Where a desk's ten keys would be too small for a finger, a pair of skip keys stands in
+   their place. Beside the wide desk's readings the pair is the block the two rows were. */
+.dj-programs[data-place="beside"][data-keys="skip"] {
+  --program-skip-size: calc(2 * var(--dj-program-key) + 4px);
+}
+/* On an upright desk with no height for two rows, the pair stands at the end of the
+   port's line, which it makes as tall as a finger needs. */
+.dj-programs[data-place="row"][data-keys="skip"] {
+  --program-skip-size: clamp(24px, calc(7 * var(--u)), 32px);
+  flex: none;
+  min-width: 0;
+  width: calc(2 * var(--program-skip-size) + 14px);
+}
+/* A square desk on its side has a short, wide card: its line holds the port and the pair
+   and no more, and the port names itself. */
+@media (orientation: landscape) {
+  .dj-desk[data-layout="Square"] .dj-preset > strong {
+    display: none;
+  }
+}
+/* A phone's line has no room for the port's legend either, and its keys are no wider
+   than they are tall, so that the port can name what it holds. Nor has a square desk's,
+   however it is turned, once the pair of keys is on that line: with the legend there the
+   port was left room for two letters of its preset's name. */
+.dj-desk:is([data-layout="Tall"], [data-layout="Square"])
+  .dj-preset:has(> .dj-programs[data-keys="skip"])
+  > strong {
+  display: none;
+}
+.dj-desk:is([data-layout="Tall"], [data-layout="Square"])
+  .dj-programs[data-place="row"][data-keys="skip"] {
+  width: calc(2 * var(--program-skip-size) + 4px);
+}
+/* A small square desk's card is narrow too: its pair is a little smaller, still a finger's
+   width each, and the port has the room to name its preset whole. */
+.dj-desk[data-layout="Square"] .dj-programs[data-place="row"][data-keys="skip"] {
+  --program-skip-size: clamp(24px, calc(5.4 * var(--u)), 32px);
 }
 /* The preset's cartridge port, as tall as the row's caption allows. */
 .dj-cart {
@@ -254,6 +345,21 @@
 #dj-program-slot:fullscreen {
   height: 100%;
 }
+/* The screen's glass lies over the picture's cell of the card, and under nothing: the
+   picture is lifted to a layer of its own, and the glass is laid in that layer after it. */
+.dj-program {
+  position: relative;
+}
+#dj-program-slot,
+.dj-glass {
+  grid-area: 2 / 1;
+}
+.dj-glass {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
 .dj-console .dj-card {
   padding: 1.05em 1.15em;
   display: flex;
@@ -283,6 +389,12 @@
   width: min(100%, calc(27 * var(--u)));
   justify-self: center;
   filter: drop-shadow(0 0.6em 0.4em #0008);
+}
+/* With colours forced the wheel is two rings on the ground, and throws no shadow. */
+@media (forced-colors: active) {
+  .dj-jog {
+    filter: none;
+  }
 }
 /* A turntable's platter takes the room a real one does. */
 .dj-desk[data-layout="Wide"][data-platter="Turntable"] .dj-deck-tools {
@@ -373,16 +485,35 @@
   position: relative;
   min-width: 0;
 }
+/* A pad's number is printed on its rubber: faint on a dark pad, and dark on a lit one,
+   where the light comes through round it. */
 .dj-pad > span {
   position: absolute;
   bottom: 10%;
   left: 17%;
-  color: #f1f1e8;
+  color: #8b918c;
   font-size: 0.72em;
   line-height: 1;
   font-weight: 750;
-  text-shadow: 0 1px 3px #000;
+  text-shadow: 0 1px 2px #000;
   pointer-events: none;
+}
+.dj-pad[data-set] > span {
+  color: #14171a;
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.35);
+}
+/* With colours forced the number is in the pad's own: drawn as given, since the plate a
+   browser lays behind forced text would cut the pad's edge. */
+@media (forced-colors: active) {
+  .dj-pad > span {
+    forced-color-adjust: none;
+    color: ButtonText;
+    text-shadow: none;
+  }
+  .dj-pad[data-set] > span {
+    color: HighlightText;
+    text-shadow: none;
+  }
 }
 /* Under the pads: the headphone cue, then the beat grid's two controls. */
 .dj-pad-row {
@@ -419,7 +550,11 @@
   height: max(15px, calc(4 * var(--u)));
   margin-left: auto;
 }
-/* A deck's Cue and Play: the two big round buttons under the player's thumb. */
+/* A deck's Cue and Play: the two big round buttons under the player's thumb. In the row
+   at the card's foot they stand as two of its keys. */
+.dj-rounds {
+  display: contents;
+}
 .dj-round {
   display: block;
   flex: none;
@@ -630,10 +765,11 @@ main .dj-desk .dj-mixer .dj-knob[data-side][data-knob-material="Matte"] {
  * for the beat count's switch. It stands in the room beside the platter instead, and the
  * wider platter gives a little of that room up.
  */
-[data-layout="Square"] .dj-deck-tools {
+/* A tall desk's decks are as narrow, with no width on the line under the pads either. */
+:is([data-layout="Tall"], [data-layout="Square"]) .dj-deck-tools {
   position: relative;
 }
-[data-layout="Square"] .dj-count {
+:is([data-layout="Tall"], [data-layout="Square"]) .dj-count {
   position: absolute;
   top: 0;
   left: 0;
@@ -678,8 +814,35 @@ main .dj-desk .dj-mixer .dj-knob[data-side][data-knob-material="Matte"] {
   gap: 0.35em;
   padding-top: 0.5em;
 }
-:is([data-layout="Tall"], [data-layout="Square"]) .dj-round {
-  width: calc(4.4 * var(--u));
+/* An upright desk's foot is too short for a key a finger can find. Its Cue and Play stand
+   by the platter's lower left, as a disc player's do, in the corner its round leaves. */
+:is([data-layout="Tall"], [data-layout="Square"]) .dj-rounds {
+  grid-area: jog;
+  justify-self: start;
+  align-self: end;
+  display: flex;
+  gap: calc(0.8 * var(--u));
+  z-index: 1;
+}
+[data-layout="Square"] .dj-round {
+  width: clamp(32px, calc(7.5 * var(--u)), 46px);
+}
+/* A tall desk's platter leaves room for one: Cue over Play. */
+[data-layout="Tall"] .dj-rounds {
+  flex-direction: column;
+}
+[data-layout="Tall"] .dj-deck-tools {
+  --dj-round: clamp(28px, calc(7.4 * var(--u)), 34px);
+  /* The beat count's switch stands in the corner over them: on the smallest phone the
+     platter's row is no shorter than the switch, its names and the two keys take. */
+  grid-template-rows: minmax(calc(40px + 2 * var(--dj-round) + 0.8 * var(--u)), auto) auto;
+}
+[data-layout="Tall"] .dj-round {
+  width: var(--dj-round);
+}
+/* With the two gone from the foot, the Match key is as wide as its legend. */
+[data-layout="Tall"] .dj-match {
+  width: max(50px, calc(11.5 * var(--u)));
 }
 /* Across the tall desk a channel's five dials run in a row, A above B. */
 :is([data-layout="Tall"], [data-layout="Square"]) .dj-mix-strips {
@@ -687,8 +850,12 @@ main .dj-desk .dj-mixer .dj-knob[data-side][data-knob-material="Matte"] {
   gap: calc(2 * var(--u));
   margin: 0 0 0.4em;
 }
+/* The fifth is the filter's, whose switch has its three names beside it: that column is
+   never narrower than the switch, so on the narrowest phone it gives up none of itself to
+   the fader standing next to it. The four knobs' columns share what is left. */
 :is([data-layout="Tall"], [data-layout="Square"]) .dj-dials {
   grid-auto-flow: column;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(max-content, 1fr);
   grid-auto-columns: minmax(0, 1fr);
 }
 :is([data-layout="Tall"], [data-layout="Square"]) .dj-dial-row {
@@ -698,13 +865,29 @@ main .dj-desk .dj-mixer .dj-knob[data-side][data-knob-material="Matte"] {
 :is([data-layout="Tall"], [data-layout="Square"]) .dj-knob {
   width: calc(7 * var(--u));
 }
+/* The two nudge keys are pressed and held while a mix is ridden: however small the desk's
+   unit, each is a key a finger finds, and never less than 24px. */
 .dj-nudges {
+  --dj-nudge-size: calc(3.2 * var(--u));
   display: grid;
-  grid-template-columns: repeat(2, calc(3.2 * var(--u)));
+  grid-template-columns: repeat(2, max(24px, var(--dj-nudge-size)));
   gap: 2px;
 }
 [data-layout="Tall"] .dj-nudges {
-  grid-template-columns: repeat(2, calc(4.6 * var(--u)));
+  --dj-nudge-size: calc(4.6 * var(--u));
+}
+/* A tall desk's tempo column is one fader wide, and the platter beside it has none of its
+   width to give. The two keys stand over the fader instead, where the platter's round
+   leaves its corner free, and run out to the left of their column over that corner. The
+   keyboard reaches them as they are seen: the keys, and then the fader under them. */
+[data-layout="Tall"] .dj-tempo {
+  reading-flow: grid-rows;
+}
+[data-layout="Tall"] .dj-nudges {
+  order: -1;
+  width: 0;
+  justify-self: end;
+  justify-content: end;
 }
 /*
  * The low desk, for a short, wide space such as a phone on its side: the wide desk's
@@ -724,7 +907,7 @@ main .dj-desk .dj-mixer .dj-knob[data-side][data-knob-material="Matte"] {
     "heading heading"
     "name wave"
     "facts wave"
-    "preset preset";
+    "preset keys";
   column-gap: 1em;
 }
 [data-layout="Low"] .dj-summary > .dj-heading {
@@ -738,17 +921,38 @@ main .dj-desk .dj-mixer .dj-knob[data-side][data-knob-material="Matte"] {
   margin-top: 0.3em;
   align-self: start;
 }
-/* The narrow waveform has room for the position and the length, not the zero they start from. */
-[data-layout="Low"] .dj-clock > span:first-child {
-  display: none;
+/* The narrow waveform has room for the position and what is left, and no more: the deck's
+   beat lamps stand in its heading. */
+[data-layout="Low"] .dj-summary > .dj-heading > .dj-beats {
+  font-size: 0.5em;
 }
 [data-layout="Low"] .dj-facts {
   grid-area: facts;
   margin: 0.2em 0 0;
 }
+/* The preset's line is folded too: its port under the readings, and its keys under the
+   waveform, in two rows that reach up into what the waveform leaves of its column. */
 [data-layout="Low"] .dj-preset {
+  display: contents;
+}
+[data-layout="Low"] .dj-cart {
   grid-area: preset;
   align-self: end;
+}
+.dj-desk[data-layout="Low"] .dj-programs[data-place="row"] {
+  /* Two rows of them, or the pair that stands in their place, are no taller than what a
+     low desk drawn to the full width of its space leaves under its waveform. */
+  --dj-program-key: clamp(12px, calc(3.1 * var(--u) - 2px), 24px);
+  grid-area: keys;
+  align-self: end;
+  justify-self: end;
+  width: min(100%, var(--dj-program-block));
+  padding: 0;
+}
+/* The low desk's pair is the block its two rows were. */
+.dj-desk[data-layout="Low"] .dj-programs[data-place="row"][data-keys="skip"] {
+  --dj-program-block: calc(5 * var(--dj-program-key) + 12px);
+  --program-skip-size: calc(2 * var(--dj-program-key) + 4px);
 }
 [data-layout="Low"] .dj-deck-tools {
   grid-template-columns: auto auto minmax(0, 1fr);
@@ -767,14 +971,57 @@ main .dj-desk .dj-mixer .dj-knob[data-side][data-knob-material="Matte"] {
 [data-layout="Low"] .dj-cues {
   max-width: calc(30 * var(--u));
 }
+/* The low desk's mixer is narrow: each strip is as wide as its fader's legend, and the
+   dials have the rest. The filter's switch, with its colours beside it, is wider than the
+   room between two knobs, so it has its row to itself, and each channel's filter knob
+   stands at the foot of that channel's strip, level with it. */
 [data-layout="Low"] .dj-mix-strips {
+  grid-template-columns: auto minmax(0, 1fr) auto;
   margin: 0 0 0.3em;
+  /* Measured, so the dials can be sized to the height the switch leaves them. */
+  container-type: size;
+}
+/* The switch keeps the height a finger needs, whatever the desk's unit: the four dials
+   over it share what is left of the strips' height, and are no larger than the unit asks. */
+[data-layout="Low"] .dj-dials .dj-knob {
+  width: min(calc(4.6 * var(--u)), calc((100cqh - 44px - 2.5 * var(--u)) / 4));
+}
+[data-layout="Low"] .dj-level {
+  align-self: stretch;
+  align-content: space-between;
+}
+[data-layout="Low"] .dj-dial-row[data-alone] {
+  grid-template-columns: minmax(0, 1fr);
+}
+/* On the smallest phones the pads' heading has no room for its legend beside the Clear
+   key, which says what the pads are for. */
+@media (max-width: 600px) {
+  [data-layout="Low"] .dj-pad-heading > :not(.dj-clear) {
+    display: none;
+  }
+  [data-layout="Low"] .dj-pad-heading {
+    justify-content: flex-end;
+  }
+}
+/* The keys keep the width their legends are printed at, however small the desk's unit. */
+[data-layout="Low"] .dj-clear {
+  width: max(40px, calc(8 * var(--u)));
+}
+[data-layout="Low"] :is(.dj-pfl, .dj-downbeat) {
+  width: max(40px, calc(9 * var(--u)));
+}
+[data-layout="Low"] .dj-match {
+  width: max(56px, calc(10 * var(--u)));
+}
+/* The low desk's Cue and Play are keys a finger can find, however small its unit. */
+[data-layout="Low"] .dj-round {
+  width: max(28px, calc(4.8 * var(--u)));
 }
 [data-layout="Low"] .dj-knob {
   width: calc(4.6 * var(--u));
 }
 [data-layout="Low"] .dj-nudges {
-  grid-template-columns: repeat(2, calc(4 * var(--u)));
+  --dj-nudge-size: calc(4 * var(--u));
 }
 .dj-master {
   display: flex;
@@ -1050,4 +1297,90 @@ main[data-skin="Mleko"] .dj-desk [data-knob-material="Signal"] {
   --knob-body-shade: #7a2500;
   --knob-face: linear-gradient(180deg, #ff7a33, #c43f00);
   --knob-accent: #ff5500;
+}
+/*
+ * A tall desk's decks are too narrow to print "Hot cues" beside three keys: the numbered
+ * pads say what they are, and the platter keeps to the right, clear of the beat count.
+ */
+[data-layout="Tall"] .dj-pad-heading > :not(.dj-clear) {
+  display: none;
+}
+[data-layout="Tall"] .dj-jog,
+.dj-desk[data-layout="Tall"][data-platter="Turntable"] .dj-jog {
+  justify-self: end;
+  /* And to the foot of its row, under the switch's names. */
+  align-self: end;
+  width: min(86%, calc(22 * var(--u)));
+}
+[data-layout="Tall"] .dj-count {
+  width: 58px;
+}
+/* With the legend gone, each key under the pads is wide enough to hold its own. */
+[data-layout="Tall"] :is(.dj-clear, .dj-pfl, .dj-downbeat) {
+  width: max(36px, calc(11.5 * var(--u)));
+}
+/* The low desk's port names itself. */
+.dj-desk[data-layout="Low"] .dj-preset > strong {
+  display: none;
+}
+/*
+ * The wide desk's mixer has the height for larger dials and longer faders, and the width
+ * for a meter beside each fader: a ladder as tall as the fader's travel, on its outer side.
+ */
+[data-layout="Wide"] .dj-dials .dj-knob {
+  width: calc(4.9 * var(--u));
+}
+[data-layout="Wide"] .dj-dials {
+  gap: calc(0.7 * var(--u));
+}
+[data-layout="Wide"] .dj-level {
+  grid-template-columns: auto auto;
+  column-gap: calc(0.9 * var(--u));
+}
+[data-layout="Wide"] .dj-level > :is(strong, span) {
+  grid-column: 1 / -1;
+}
+.dj-channel-meter {
+  align-self: stretch;
+  width: calc(1.5 * var(--u));
+}
+[data-layout="Wide"] .dj-level[data-side="B"] .dj-channel-meter {
+  order: 1;
+  grid-column: 2;
+  grid-row: 2;
+}
+[data-layout="Wide"] .dj-level[data-side="B"] > [role="slider"] {
+  grid-column: 1;
+  grid-row: 2;
+}
+/* The master's two ladders, left over right, with their scale printed between them. */
+[data-layout="Wide"] .dj-master-meters {
+  width: calc(22 * var(--u));
+  gap: 1px;
+}
+[data-layout="Wide"] .dj-master-meters [role="meter"] {
+  height: 0.75em;
+}
+/* The faders and their meters keep to the edges, and the dials have the room between. */
+[data-layout="Wide"] .dj-mix-strips {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: calc(1.2 * var(--u));
+}
+[data-layout="Wide"] .dj-dial-row {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+/*
+ * The filter's row is the widest, with its switch and its three effects between the two
+ * knobs. On a small desk its knobs give way to the switch, down to the size they had.
+ */
+[data-layout="Wide"] .dj-dial-row:last-child {
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+[data-layout="Wide"] .dj-dial-row:last-child .dj-knob {
+  width: 100%;
+  min-width: calc(3.4 * var(--u));
+  max-width: calc(4.9 * var(--u));
+}
+[data-layout="Wide"] .dj-mix-strips[data-figures] {
+  gap: calc(2 * var(--u));
 }

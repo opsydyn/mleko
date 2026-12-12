@@ -1,0 +1,231 @@
+{
+  "reference": "projectM 4.1.3, Apple M4 Pro, 640x400",
+  "driver": {
+    "method": "hook.h: Metal calls logged from inside wide-line.mm",
+    "smoothLine": {
+      "lineWidth": 2,
+      "primitive": "MTLPrimitiveTypeLine",
+      "vertices": 2,
+      "provokingVertexMode": 1
+    },
+    "plainLine": {
+      "lineWidth": 1,
+      "primitive": "MTLPrimitiveTypeLine",
+      "vertices": 2
+    }
+  },
+  "frame79Lines": 2961,
+  "smoothLinePixels": 93874,
+  "unsaturatedAtAlpha894": 82,
+  "trianglesAgainstSmoothLine": {
+    "method": "columns.py; positions compared column by column",
+    "first": {
+      "equal": 49340,
+      "differing": 0
+    },
+    "firstMovedAcross": {
+      "1": [
+        49367,
+        0
+      ],
+      "0.25": [
+        48746,
+        0
+      ],
+      "0.5": [
+        49497,
+        0
+      ],
+      "0.75": [
+        48814,
+        0
+      ],
+      "1.5": [
+        49491,
+        0
+      ],
+      "1.75": [
+        48794,
+        0
+      ],
+      "1/256": [
+        49341,
+        0
+      ],
+      "1 255/256": [
+        49343,
+        0
+      ],
+      "2": [
+        49326,
+        0
+      ],
+      "-0.5": [
+        49429,
+        0
+      ]
+    },
+    "second": {
+      "equal": 42020,
+      "differing": 2582,
+      "lines": 357
+    },
+    "firstEndWithOtherSecondCorner": {
+      "equal": 46356,
+      "differing": 2909,
+      "lines": 370
+    },
+    "secondEndMovedAcrossBy": {
+      "-3": 3520,
+      "-2": 1695,
+      "-1.5": 1441,
+      "-0.5": 1547,
+      "0": 2854,
+      "0.5": 2554,
+      "2": 3502,
+      "3": 3256
+    },
+    "firstEndCornersMoved": {
+      "0 and 2": 1699,
+      "1 and 3": 3531,
+      "-3 and 1": 3492,
+      "-2 and 2": 5085,
+      "-1 and 0": 1414
+    },
+    "secondEndTwiceAsFar": {
+      "differing": 6827,
+      "lines": 542,
+      "coordinatesStoredExactly": 5812,
+      "ofThoseDiffering": 494
+    }
+  },
+  "copies": {
+    "method": "copies.py",
+    "outsideTheLine": 43906,
+    "underTheGuard": 43838,
+    "insideTheQuadWithZeroCoverage": 68,
+    "byCount": {
+      "1": {
+        "covered": 49298,
+        "leftToSecond": 44576,
+        "differing": 2580,
+        "unsaturatedDiffering": 2
+      },
+      "2": {
+        "covered": 73032,
+        "leftToSecond": 20842,
+        "differing": 1210,
+        "unsaturatedDiffering": 0
+      },
+      "4": {
+        "covered": 84188,
+        "leftToSecond": 9686,
+        "differing": 612,
+        "unsaturatedDiffering": 0
+      },
+      "8": {
+        "covered": 88559,
+        "leftToSecond": 5315,
+        "differing": 290,
+        "unsaturatedDiffering": 0
+      },
+      "16": {
+        "covered": 91112,
+        "leftToSecond": 2762,
+        "differing": 152,
+        "unsaturatedDiffering": 0
+      }
+    }
+  },
+  "form": {
+    "sampledCoordinates": 600,
+    "oneConstantFits": 528,
+    "constantPerTileFits": 595,
+    "withFloat32SlopeAndConstants": {
+      "sampled": 369,
+      "consistent": 369,
+      "bestSlopeFormula": "correctly rounded quotient",
+      "bestSlopeFormulaFits": 324
+    }
+  },
+  "fixtureFrame79": {
+    "differingBefore": [
+      [
+        150,
+        377,
+        3
+      ]
+    ],
+    "differingAfter": []
+  },
+  "inferno": {
+    "columns": [
+      "frame",
+      "pixelsDifferingBefore",
+      "after"
+    ],
+    "rows": [
+      [
+        79,
+        2,
+        0
+      ],
+      [
+        80,
+        10,
+        6
+      ],
+      [
+        81,
+        7,
+        6
+      ],
+      [
+        82,
+        35,
+        21
+      ],
+      [
+        83,
+        19,
+        6
+      ],
+      [
+        84,
+        71,
+        39
+      ],
+      [
+        90,
+        4024,
+        3937
+      ],
+      [
+        120,
+        59959,
+        59959
+      ]
+    ],
+    "copies64": {
+      "frame80": 6,
+      "frame120": 59959
+    }
+  },
+  "replay": {
+    "originals": 148,
+    "measurementsChanged": 63,
+    "checkpointsLower": 140,
+    "checkpointsHigher": 21,
+    "byteIdenticalBefore": 1187,
+    "byteIdenticalAfter": 1191,
+    "meanBefore": 0.0013337211277173913,
+    "meanAfter": 0.0013218575445350241
+  },
+  "checks": {
+    "unitTests": 1172,
+    "gpuTests": {
+      "passed": 319,
+      "failed": 0
+    }
+  }
+}

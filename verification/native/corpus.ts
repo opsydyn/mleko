@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { createHash } from "node:crypto";
 import { PNG } from "pngjs";
 import { spawnSync } from "node:child_process";
+import { joinedLines } from "./joined-lines";
 
 const [native, ...args] = process.argv.slice(2);
 // A scan preserves every source filename, including spaces, without shell expansion.
@@ -24,12 +25,21 @@ const fromScan = (scan: string, directory: string) => {
 const files = args[0] === "--scan" && args.length === 3 ? fromScan(args[1]!, args[2]!) : args;
 if (!native || !files.length)
   throw new Error("Supply a native reference executable and at least one .milk file");
+const version = spawnSync(resolve(native), ["--version"], { encoding: "utf8" });
+if (version.error) throw version.error;
+const projectM = version.stdout.trim();
+if (version.status !== 0 || !["4.1.3", "4.1.8"].includes(projectM))
+  throw new Error("Rebuild the comparator with verification/native/build.sh or build-4.1.8.sh");
+console.log("Native projectM", projectM);
 const root = mkdtempSync(join(tmpdir(), "widmo-corpus-"));
 const entries = files.map((path, index) => {
   const file = resolve(path);
   const reference = join(root, String(index));
   mkdirSync(reference);
-  const run = spawnSync(resolve(native), [file, reference], {
+  const whole = joinedLines(readFileSync(file, "latin1"));
+  const source = whole === undefined ? file : join(reference, "joined.milk");
+  if (whole !== undefined) writeFileSync(source, whole, "latin1");
+  const run = spawnSync(resolve(native), [source, reference], {
     stdio: "inherit",
     env: { ...process.env, WIDMO_TRACE: join(reference, "signals.f32") },
   });
@@ -60,7 +70,9 @@ const entries = files.map((path, index) => {
     name: basename(file, ".milk"),
     file,
     reference,
+    projectM,
     sha256: createHash("sha256").update(readFileSync(file)).digest("hex"),
+    ...(whole === undefined ? {} : { nativeSource: "joined-lines" }),
   };
 });
 const manifest = join(root, "manifest.json");

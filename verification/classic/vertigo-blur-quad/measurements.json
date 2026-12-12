@@ -1,0 +1,150 @@
+{
+  "reference": "projectM 4.1.3, Apple M4 Pro, 640x400",
+  "perPass": {
+    "method": "passes.ts: each Widmo blur stage run alone on projectM's dumped input for that pass, over 120 frames",
+    "vertigo": {
+      "pass0": {
+        "values": 23040000,
+        "differingBefore": 0,
+        "differingAfter": 0
+      },
+      "pass1": {
+        "values": 5760000,
+        "differingBefore": 2,
+        "differingAfter": 0,
+        "before": [
+          {
+            "frame": 70,
+            "texel": [64, 98],
+            "channel": "green",
+            "projectM": 98,
+            "widmo": 97
+          },
+          {
+            "frame": 74,
+            "texel": [90, 98],
+            "channel": "green",
+            "projectM": 105,
+            "widmo": 104
+          }
+        ]
+      }
+    },
+    "airhandler": {
+      "original": "Aderrasi + Flexi - Airhandler (Last Breath - Calm) [moebius morbid vision edit]",
+      "pass0": {
+        "values": 23040000,
+        "differingBefore": 0,
+        "differingAfter": 0
+      },
+      "pass1": {
+        "values": 5760000,
+        "differingBefore": 20,
+        "framesBefore": 18,
+        "differingAfter": 0
+      },
+      "passes2To5": {
+        "values": [1497600, 1497600, 322560, 322560],
+        "differingBefore": 0,
+        "differingAfter": 0
+      }
+    }
+  },
+  "tie": {
+    "frame": 70,
+    "texel": [64, 98],
+    "channel": "green",
+    "widmoTriangleLevels": 97.49998658895493,
+    "nativeProbeLevels": 97.50001698732376,
+    "probeRoundedEqualsProjectMBlur1": {
+      "values": 48000,
+      "equal": 48000
+    }
+  },
+  "coordinate": {
+    "texels": 16000,
+    "equalToProjectM": {
+      "oversizedTriangle": {
+        "x": 5336,
+        "y": 15741,
+        "t": 10819
+      },
+      "projectMQuadStrip": {
+        "x": 16000,
+        "y": 16000,
+        "t": 16000
+      },
+      "projectMQuadAsTwoListTriangles": {
+        "x": 16000,
+        "y": 16000,
+        "t": 16000
+      },
+      "quadWithRowsReversed": {
+        "x": 14262,
+        "y": 0,
+        "t": 8000
+      }
+    },
+    "projectMRow0X": {
+      "columns": 160,
+      "equalToRoundedQuotient": 121,
+      "equalToProductWithRoundedReciprocal": 89,
+      "constantAcrossRows": false
+    }
+  },
+  "shortcutsNotUsed": {
+    "positionOverTargetSize": {
+      "vertigoPass1Differing": 0
+    },
+    "positionTimesReciprocal": {
+      "vertigoPass1Differing": 0
+    },
+    "note": "neither equals projectM's coordinate at every texel"
+  },
+  "otherForms": {
+    "edgeDarkeningAsProjectMWritesItUnfused": {
+      "vertigoPass1Differing": 9465,
+      "frames": 113
+    },
+    "fusedForm": {
+      "vertigoPass1Differing": 2
+    },
+    "coordinateOneFloatStepUp": {
+      "vertigoPass1Differing": 2
+    },
+    "coordinateOneFloatStepDown": {
+      "vertigoPass1Differing": 4
+    }
+  },
+  "vertigo": {
+    "framesDifferingBefore": 50,
+    "framesDifferingAfter": 0,
+    "frames": 120,
+    "frame71": {
+      "before": 62,
+      "after": 0
+    },
+    "frame90": {
+      "before": 208460,
+      "overThreeLevelsBefore": 57343,
+      "after": 0
+    }
+  },
+  "corpus": {
+    "originalsReplayed": 198,
+    "measurementsChanged": 7,
+    "checkpointsLower": 16,
+    "checkpointsHigher": 0,
+    "matchedBefore": 552,
+    "matchedAfter": 552,
+    "byteIdenticalCheckpoints": {
+      "before": 1185,
+      "after": 1187,
+      "of": 2760
+    },
+    "meanRgbError": {
+      "before": 0.002333,
+      "after": 0.001334
+    }
+  }
+}

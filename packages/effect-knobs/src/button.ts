@@ -6,6 +6,7 @@ import { Match, Option, Schema } from "effect";
 
 import type { Builder } from "./control.ts";
 import { given, present, pressing, primary, spelled } from "./decide.ts";
+import { forced } from "./skin.ts";
 import { Icon, iconNames, type IconName } from "./icons.ts";
 
 // A big transport button: a metal face in a ring of light. It reports when it is
@@ -47,6 +48,11 @@ const add = (declarations: Parameters<typeof Style.make>[0]) =>
   Style.merge(Style.make(declarations));
 // Out of use, a button is dimmed and takes no press: the cursor says so too.
 const resting = Style.when(disabled, { opacity: "0.38", cursor: "default" });
+// In forced colours the browser takes every gradient and shadow, which is all a button is
+// drawn with: its parts are lines in the user's button colours, and the highlight is what
+// is lit or under the finger.
+const gone = Style.when(forced, { display: "none" });
+const flat = { boxSizing: "border-box", boxShadow: "none", filter: "none" } as const;
 
 const skin = {
   // An icon on the face, sized against the button and not the text.
@@ -79,6 +85,7 @@ const skin = {
       background: "#060607",
       boxShadow: "inset 0 1px 3px rgb(0 0 0 / 0.9), 0 0.5px 0 rgb(255 255 255 / 0.14)",
     }),
+    gone,
   ),
   // The light the ring throws onto the faceplate round it.
   spill: part.pipe(
@@ -86,6 +93,7 @@ const skin = {
     Style.when(When.motionSafe, { transition: "opacity 100ms ease-out" }),
     Style.when(lit, { opacity: "0.55" }),
     Style.when(pressed, { opacity: "0.85" }),
+    gone,
   ),
   // The ring itself: a trace of its colour when dark, bright when lit.
   ring: part.pipe(
@@ -97,6 +105,14 @@ const skin = {
     Style.when(lit, {
       background: `radial-gradient(circle, #ffffff 50%, ${ring} 72%)`,
       boxShadow: `0 0 4cqi ${ring}, inset 0 0 2cqi rgb(255 255 255 / 0.5)`,
+    }),
+    // A thin ring dark, a band of the highlight lit.
+    Style.when(forced, { ...flat, background: "Canvas", border: "1px solid ButtonText" }),
+    Style.when(When.all(forced, lit), {
+      ...flat,
+      forcedColorAdjust: "none",
+      background: "Highlight",
+      border: "1px solid Highlight",
     }),
   ),
   // A waiting button breathes: the lit ring fading in and out over the dark one.
@@ -111,6 +127,7 @@ const skin = {
     Style.when(When.all(pulse, When.motionSafe), {
       animation: `${breathe} 1.1s ease-in-out infinite`,
     }),
+    gone,
   ),
   // Brushed metal under light that does not move with the press.
   face: part.pipe(
@@ -137,6 +154,14 @@ const skin = {
       boxShadow:
         "inset 0 0.5px 0 rgb(255 255 255 / 0.6), inset 0 -1cqi 3cqi rgb(0 0 0 / 0.45), 0 0.5cqi 1cqi -0.5cqi rgb(0 0 0 / 0.9)",
     }),
+    Style.when(forced, {
+      ...flat,
+      background: "ButtonFace",
+      color: "ButtonText",
+      border: "max(1px, 2.5cqi) solid ButtonText",
+      textShadow: "none",
+    }),
+    Style.when(When.all(forced, pressed), { ...flat, borderColor: "Highlight" }),
   ),
 };
 
@@ -144,6 +169,8 @@ const skin = {
 // round button's ring becomes. It fills the box it is given, which the caller sizes
 // with the rest of its panel, and its lamp and legend scale with its height.
 const keyPart = Style.make({ position: "absolute", borderRadius: "5px", pointerEvents: "none" });
+// Narrower than this, a legend of seven letters at its smallest size fills the cap.
+const narrowKey = When.container("(max-width: 52px)");
 const lampPart = Style.make({
   position: "absolute",
   top: "13cqh",
@@ -185,6 +212,7 @@ const key = {
       background: "#060607",
       boxShadow: "inset 0 1px 3px rgb(0 0 0 / 0.9), 0 0.5px 0 rgb(255 255 255 / 0.14)",
     }),
+    gone,
   ),
   // Dark moulded plastic lit from above, standing a little proud of the slot.
   cap: keyPart.pipe(
@@ -201,6 +229,8 @@ const key = {
       boxShadow:
         "inset 0 0.5px 0 rgb(255 255 255 / 0.3), inset 0 -1px 0 rgb(0 0 0 / 0.5), 0 0.5px 1px rgb(0 0 0 / 0.9)",
     }),
+    Style.when(forced, { ...flat, background: "ButtonFace", border: "1px solid ButtonText" }),
+    Style.when(When.all(forced, pressed), { ...flat, border: "2px solid Highlight" }),
   ),
   lamp: lampPart.pipe(
     add({
@@ -208,6 +238,16 @@ const key = {
       boxShadow: "inset 0 0.5px 1px rgb(0 0 0 / 0.8)",
     }),
     Style.when(lit, { background: ring, boxShadow: `0 0 6px ${ring}, 0 0 1px #ffffff` }),
+    // Dark, the lamp is not drawn: a line there would read as lit. Lit, it is a bar of the
+    // highlight, thick enough to see.
+    Style.when(forced, { visibility: "hidden" }),
+    Style.when(When.all(forced, lit), {
+      visibility: "visible",
+      forcedColorAdjust: "none",
+      height: "max(3px, 10cqh)",
+      background: "Highlight",
+      boxShadow: "none",
+    }),
   ),
   glow: lampPart.pipe(
     add({ background: ring, boxShadow: `0 0 6px ${ring}`, opacity: "0" }),
@@ -215,6 +255,7 @@ const key = {
     Style.when(When.all(pulse, When.motionSafe), {
       animation: `${breathe} 1.1s ease-in-out infinite`,
     }),
+    gone,
   ),
   // Printed below the lamp, as large as the key's height allows.
   legend: Style.make({
@@ -235,6 +276,11 @@ const key = {
     textShadow: "0 -0.5px 0 rgb(0 0 0 / 0.6)",
     pointerEvents: "none",
   }).pipe(
+    // A narrow key sets its legend's letters close, so the word stays inside its cap.
+    Style.when(narrowKey, { letterSpacing: "0.02em" }),
+    // Drawn as given: the plate the browser lays behind forced text would cut the key's
+    // edge where a legend reaches it.
+    Style.when(forced, { forcedColorAdjust: "none", color: "ButtonText", textShadow: "none" }),
     Style.when(When.motionSafe, { transition: "transform 60ms ease-out" }),
     Style.when(pressed, { transform: "translateY(1px)" }),
   ),

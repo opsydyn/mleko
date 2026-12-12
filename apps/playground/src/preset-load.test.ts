@@ -73,3 +73,19 @@ it("says nothing more once the session has closed", () => {
   vi.advanceTimersByTime(faultMs);
   expect(changed).toEqual(["A"]);
 });
+
+it("keeps each of any number of sides apart, as the Rack's three Milks", () => {
+  const changed: string[] = [];
+  const loads = presetLoads<"A" | "B" | "C">((side) => void changed.push(side));
+  loads.reach("C", "glow.milk", "reading");
+  loads.fail("B", "broken.milk: no");
+  vi.advanceTimersByTime(showAfterMs);
+  expect(loads.of("A")).toEqual(PresetLoad.Idle());
+  expect(loads.of("B")).toEqual(PresetLoad.Failed({ reason: "broken.milk: no" }));
+  expect(loads.of("C")).toEqual(PresetLoad.Loading({ name: "glow.milk", step: "reading" }));
+  loads.dispose();
+  vi.advanceTimersByTime(faultMs);
+  // Disposed, no refusal ends and no load shows.
+  expect(loads.of("B")._tag).toBe("Failed");
+  expect(changed).toEqual(["B", "C"]);
+});

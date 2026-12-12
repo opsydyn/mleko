@@ -1,0 +1,116 @@
+{
+  "reference": "projectM 4.1.3, Apple M4 Pro, 640x400",
+  "original": {
+    "name": "Stahlregen & Boz + Eo.S + Geiss + Phat + Rovastar + Zylot - Machine Code (Relief Block Mix)",
+    "over120Frames": {
+      "before": {
+        "framesDiffering": 119,
+        "pixelsDifferingOverAllFrames": 804075,
+        "ofThoseOverThreeLevels": 238127,
+        "largestChannelDifference": 206
+      },
+      "after": {
+        "framesDiffering": 91,
+        "pixelsDifferingOverAllFrames": 377,
+        "ofThoseOverThreeLevels": 0,
+        "largestChannelDifference": 2
+      }
+    },
+    "frame30": {
+      "before": {
+        "pixelsDiffering": 10232,
+        "overThreeLevels": 2876,
+        "largestChannelDifference": 168
+      },
+      "after": {
+        "pixelsDiffering": 0
+      }
+    }
+  },
+  "storedImage": {
+    "method": "A copy of the preset whose composite is ret = tex2D(sampler_main, uv - 0.5*texsize.zw).xyz, compared with projectM at all 120 frames.",
+    "asBefore": {
+      "framesDiffering": 120,
+      "pixelsDifferingOverAllFrames": 493542,
+      "frame1": 1,
+      "frame2": 7,
+      "frame3": 22,
+      "frame30": 4262
+    },
+    "flippedWithNoVertexMoved": {
+      "framesDiffering": 82,
+      "pixelsDifferingOverAllFrames": 21064,
+      "firstFrameDiffering": 39
+    },
+    "flippedWithFloat32Vertices": {
+      "framesDiffering": 0,
+      "pixelsDifferingOverAllFrames": 0
+    }
+  },
+  "frame1": {
+    "pixel": [133, 1],
+    "projectM": [0, 0, 0],
+    "widmoBefore": [66, 255, 92],
+    "segment": {
+      "copy": "the fourth thick copy, one pixel up",
+      "windowCoordinates": {
+        "from": [131.9692, 0.993252],
+        "to": [133.9665, 1.001096]
+      },
+      "heightAtColumnCentre": 0.999264
+    },
+    "widmoBefore_movedVertexHeight": 1.00390625,
+    "widmoBefore_heightAtColumnCentre": 1.001418,
+    "note": "The second vertex lies 0.001096 of a pixel above the boundary between rows 0 and 1, inside the 1/512 within which Widmo moved a mode 4 vertex to 1/256 of a pixel past the boundary."
+  },
+  "frame39": {
+    "pixel": [364, 1],
+    "projectM": [255, 119, 35],
+    "widmoFlippedWithFloat64Vertices": [0, 0, 0],
+    "vertexHeightIn256thsOfAPixel": {
+      "projectM": 249.505615234375,
+      "widmoFloat64": 249.49951171875
+    },
+    "otherEndHeightIn256ths": 259.769,
+    "thirdCopyHeightAtColumnCentreIn256ths": {
+      "withTheVertexSnappedTo250": 256.23,
+      "withTheVertexSnappedTo249": 255.85
+    }
+  },
+  "vertices": {
+    "method": "projectM's smoothed vertices, written as hexadecimal floats before the first thick copy is drawn (vertex-dump.patch), against Widmo's classicWave and its emitted midpoint order, for all 120 frames of the fixture.",
+    "smoothedCoordinates": 76560,
+    "equalBefore": 38397,
+    "largestDifferenceBeforeInClipUnits": 3.5762786865234375e-7,
+    "equalNow": 76560,
+    "momentumOrders": {
+      "fma(x, w2, round(w1*d))": 76560,
+      "fma(w1, d, round(x*w2))": 40798,
+      "round(x*w2) + round(w1*d)": 38620
+    }
+  },
+  "cohort": {
+    "originalsUsingWaveformMode4": 28,
+    "failingImport": 7,
+    "replayed": 21,
+    "lines": 15,
+    "dots": 6,
+    "measurementsChanged": 8,
+    "ofThoseDots": 0,
+    "checkpoints": {
+      "errorFell": 26,
+      "errorRose": 0,
+      "unchanged": 79
+    }
+  },
+  "corpus": {
+    "byteIdenticalCheckpoints": {
+      "before": 1132,
+      "after": 1141
+    },
+    "meanRgbError": {
+      "before": 0.007835,
+      "after": 0.007435
+    }
+  }
+}

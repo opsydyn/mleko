@@ -1,0 +1,59 @@
+{
+ "fixture": "verification/fixtures/preset-float-values.milk",
+ "reference": "projectM 4.1.3, Apple M4 Pro, 640x400",
+ "description": "The preset sets zoom=1.3345 and fDecay=0.98. Its per-frame code adds 0.15 to zoom and sets q1 to (decay-0.98)*10000000. The warp shader writes the low bits of uv.x and uv.y to red and green and q1 to blue. Counts are pixels of 256,000 whose bytes differ from projectM's.",
+ "before": {
+  "checkpoints": {
+   "1": {
+    "red": 59200,
+    "green": 77440,
+    "blue": 256000,
+    "metrics": {
+     "mae": 16.646,
+     "changed": 1
+    }
+   },
+   "30": {
+    "red": 59200,
+    "green": 77440,
+    "blue": 256000,
+    "metrics": {
+     "mae": 16.646,
+     "changed": 1
+    }
+   },
+   "60": {
+    "red": 59200,
+    "green": 77440,
+    "blue": 256000,
+    "metrics": {
+     "mae": 16.646,
+     "changed": 1
+    }
+   },
+   "90": {
+    "red": 59200,
+    "green": 77440,
+    "blue": 256000,
+    "metrics": {
+     "mae": 16.646,
+     "changed": 1
+    }
+   },
+   "120": {
+    "red": 59200,
+    "green": 77440,
+    "blue": 256000,
+    "metrics": {
+     "mae": 16.646,
+     "changed": 1
+    }
+   }
+  }
+ },
+ "after": {
+  "differingFrames": 0,
+  "framesCompared": 120,
+  "differingPixels": 0
+ }
+}

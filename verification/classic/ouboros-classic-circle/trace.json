@@ -1,0 +1,179 @@
+{
+ "reference": "projectM 4.1.3 (projectm-sys 1.2.2) on an Apple M4 Pro under macOS, 640x400",
+ "frame48": {
+  "difference": "After the product-sum correction, frame 48 of Ouboros (Metal Finish 2) differed from projectM at 22 pixels around (561, 156): a classic waveform dot that projectM drew at row 157 and Widmo at row 155.",
+  "cause": "Widmo computed the classic circle vertex in float64 and rounded the result to float32. projectM computes every step in float32, some of them fused. The vertex differed by a few float32 ulps, and the smoothed midpoint between two vertices then fell on the other side of a 1/256-pixel tie.",
+  "dump": "A copy of the pinned projectM build wrote the inputs and outputs of WaveformMath::GetVertices as hexadecimal floats: the raw and filtered PCM samples, the unsmoothed circle vertices and the smoothed vertices, for 120 frames."
+ },
+ "arithmetic": {
+  "source": "Read from the disassembly of the pinned build's WaveformMath and Circle objects, then fitted to the dump. f32 rounds to float32; fma is one fused multiply-add.",
+  "filter": [
+   "scale = f32(waveScale / 128)",
+   "pcm[0] = f32(raw[0] * scale)",
+   "mix1 = f32(scale * f32(1 - waveSmoothing))",
+   "pcm[i] = fma(raw[i], mix1, f32(waveSmoothing * pcm[i-1])) for i = 1..511"
+  ],
+  "shared": [
+   "mystery = f32(wave_mystery); when the mode normalises it and it is not 1: s = f32(mystery * 0.5 + 0.5); s = |s - floor(s)|; mystery = f32(s * 2 - 1)",
+   "waveX = f32(2 * f32(wave_x) - 1); waveY likewise",
+   "aspectY = f32(height / width) in a landscape viewport"
+  ],
+  "circle": [
+   "radius = f32(fma(pcm[i + 120], 0.4f, 0.5) + mystery)",
+   "for i < 24: mix = fma(cosf(f32(f32(i / f32(240 * 0.1f)) * 3.1416f)), -0.5, 0.5); far = f32(mystery + fma(pcm[i + 360], 0.4f, 0.5)); radius = fma(far, f32(1 - mix), f32(mix * radius))",
+   "angle = fma(f32(f32(1 / 240) * i), 6.28f, f32(time * 0.2f))",
+   "(sine, cosine) = __sincosf_stret(angle)",
+   "x = fma(aspectY, f32(cosine * radius), waveX)",
+   "y = fma(aspectX, f32(sine * radius), waveY)"
+  ],
+  "smoothWave": "midpoint = 0.5 * fma(-0.15, after, fma(1.15, next, fma(-0.15, previous, f32(1.15 * point)))), the order custom waves already used"
+ },
+ "fit": {
+  "description": "Values reproduced bit for bit over 120 frames of Ouboros (Metal Finish 2).",
+  "filteredSamples": {
+   "of": 114960,
+   "fusedForm": 114960
+  },
+  "circleVertices": {
+   "of": 28800,
+   "float32WithPlatformSineAndCosine": 28800,
+   "float32WithCorrectlyRoundedSineAndCosine": 28783,
+   "widmoBefore": 552
+  },
+  "sineAndCosine": "macOS __sincosf_stret returned a float32 next to the correctly rounded one for 23 of 57,600 sines and cosines. Widmo rounds Math.sin and Math.cos to float32 and does not reproduce those.",
+  "midpointCoordinates": {
+   "of": 57360,
+   "smoothWaveOrder": 57360,
+   "widmoBefore": 29150
+  }
+ },
+ "dotCells": {
+  "description": "Smoothed positions equal to projectM's, of 57,480 over 120 frames of Ouboros, and dots that the measured cell rule places in a different cell from projectM's own position. A dot is counted when any of its four copies differs.",
+  "rows": [
+   {
+    "vertices": "float64 (before)",
+    "midpoint": "symmetric (before)",
+    "positionsExact": 955,
+    "dotsInAnotherCell": 8
+   },
+   {
+    "vertices": "float64 (before)",
+    "midpoint": "SmoothWave order",
+    "positionsExact": 1116,
+    "dotsInAnotherCell": 8
+   },
+   {
+    "vertices": "float32",
+    "midpoint": "symmetric (before)",
+    "positionsExact": 36234,
+    "dotsInAnotherCell": 2
+   },
+   {
+    "vertices": "float32",
+    "midpoint": "SmoothWave order",
+    "positionsExact": 57436,
+    "dotsInAnotherCell": 0
+   }
+  ],
+  "movedBefore": "Frames 12, 30, 48, 52 (two dots), 57, 105 and 111. Four of them were off screen.",
+  "otherParameters": "With the change, the fixture's 120 frames gave 28,785 of 28,800 vertices and 57,448 of 57,480 positions, and a copy with fWaveScale=1.37, fWaveSmoothing=0.47, fWaveParam=0.43, wave_x=0.3 and wave_y=0.6 gave 28,787 and 57,446. No dot fell in another cell in either."
+ },
+ "fusedMultiplyAdd": {
+  "description": "JavaScript has no fused multiply-add. The product of two float32 values is exact in float64, so the float64 sum is the exact result rounded once to float64. Rounding that to float32 differs from one fused rounding only when the float64 sum lands exactly halfway between two float32 values and the part it dropped lay to one side. fma32 recovers the dropped part exactly and uses it to decide the tie.",
+  "check": "A property test compares fma32 with exact integer arithmetic on 20,000 random float32 triples, and a unit test pins two ties that the plain float64 form rounds the wrong way.",
+  "example": "a = 1 + 2^-18, b = 2^-24 (1 - 2^-18), c = 1 + 2^-23: the plain form gives 1 + 2^-22 and the fused result is 1 + 2^-23."
+ },
+ "rowTies": {
+  "description": "Dots whose exact window y lies just past a 1/256-pixel tie below a row boundary. The cell rule rounds y*h/2 + h/2 once to float32, counted from the top, and sends a tie to the upper row. Offsets are in 1/256-pixel steps past the tie, computed exactly from projectM's own float32 y.",
+  "cases": [
+   {
+    "source": "Ouboros frame 12, classic midpoint after vertex 84",
+    "boundaryRow": 385,
+    "exactOffset": 0.00317,
+    "float32Offset": 0,
+    "rule": "upper",
+    "projectM": "lower"
+   },
+   {
+    "source": "fixture frame 98, classic midpoint after vertex 207",
+    "boundaryRow": 118,
+    "exactOffset": 0.00427,
+    "float32Offset": 0.00391,
+    "rule": "lower",
+    "projectM": "upper"
+   },
+   {
+    "source": "fixture frame 19, classic midpoint after vertex 87",
+    "boundaryRow": 316,
+    "exactOffset": 0.00476,
+    "float32Offset": 0.00781,
+    "rule": "lower",
+    "projectM": "lower"
+   },
+   {
+    "source": "fixture frame 114, classic midpoint after vertex 103",
+    "boundaryRow": 218,
+    "exactOffset": 8e-05,
+    "float32Offset": 0,
+    "rule": "upper",
+    "projectM": "upper"
+   },
+   {
+    "source": "dot-tie sweep, custom dots",
+    "boundaryRow": "377 to 380",
+    "exactOffset": "0.0013 to 0.0021",
+    "float32Offset": 0,
+    "rule": "upper",
+    "projectM": "upper"
+   },
+   {
+    "source": "dot-tie sweep, custom dots",
+    "boundaryRow": "376 to 380",
+    "exactOffset": "0.0044 to 0.0054",
+    "float32Offset": 0.00781,
+    "rule": "lower",
+    "projectM": "lower"
+   },
+   {
+    "source": "dot-tie sweep, custom dots",
+    "boundaryRow": "61 to 65",
+    "exactOffset": "0.0050 to 0.0060",
+    "float32Offset": "0.0049 to 0.0059",
+    "rule": "lower",
+    "projectM": "lower"
+   }
+  ],
+  "finding": "projectM's row flips at an exact offset between 0.0021 and 0.0032 near the bottom of the image and above 0.0043 at row 118. Sixty-four models were tried against the sweep's 54,324 dots and the fixture's 120 frames together: the window y counted from the top or from the bottom; fused, in two rounded steps, as (y + 1)*h/2 or exact; four tie rules; and two cell rules. Eleven fixed thresholds on the exact value were tried too. None reproduced both sets. The rule in use reproduces the whole sweep and misses one fixture dot. Scaling and biasing from the bottom in two steps reproduces the whole fixture and misses 60 sweep dots.",
+  "effect": "With projectM's own positions, Widmo draws the two failing dots where the rule puts them: the fixture differs from projectM at 8 pixels over frames 98 to 101, and Ouboros at 104 pixels over frames 12 to 15."
+ },
+ "originalOverOneHundredTwentyFrames": {
+  "before": {
+   "passing": 120,
+   "byteIdenticalFrames": 84,
+   "byteIdenticalRuns": "1-47, 74-110",
+   "firstDifferingFrame": 48,
+   "differingPixelsOver120Frames": 9017
+  },
+  "after": {
+   "passing": 120,
+   "byteIdenticalFrames": 116,
+   "byteIdenticalRuns": "1-11, 16-120",
+   "firstDifferingFrame": 12,
+   "differingPixelsAtFrames12to15": [
+    4,
+    37,
+    54,
+    9
+   ],
+   "differingPixelsOver120Frames": 104
+  },
+  "dotCopy": {
+   "description": "The copy of the original that draws only its waves, as dots.",
+   "after": {
+    "byteIdenticalFrames": 119,
+    "differingFrame": 12,
+    "differingPixels": 4
+   }
+  }
+ }
+}

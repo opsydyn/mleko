@@ -1,0 +1,32 @@
+{
+  "fixture": "verification/fixtures/third-lane-fusion.milk",
+  "reference": "projectM 4.1.3, Apple M4 Pro, 640x400",
+  "frames": 120,
+  "description": "martin - lightning [Goody tunnel artifact tweak]'s waves and per-frame equations, a warp that mixes its blur and its image as -blur*.1+crisp*1.1, and a composite that writes the low bits of the same mix. Counts are pixels whose RGB bytes differ from projectM's.",
+  "before": {
+    "framesDiffering": 56,
+    "pixelsDiffering": 10470,
+    "overThreeLevels": 1442,
+    "firstDifferingFrame": 12,
+    "checkpoints": {
+      "1": 0,
+      "30": 129,
+      "60": 0,
+      "90": 2,
+      "120": 0
+    }
+  },
+  "after": {
+    "framesDiffering": 3,
+    "pixelsDiffering": 16,
+    "overThreeLevels": 16,
+    "firstDifferingFrame": 83,
+    "checkpoints": {
+      "1": 0,
+      "30": 0,
+      "60": 0,
+      "90": 0,
+      "120": 0
+    }
+  }
+}

@@ -1,3 +1,4 @@
+import type { MilkProfile } from "./fidelity";
 import { eelRandom } from "./eel-random";
 import { literal } from "./expression";
 import { compileEquations, registers } from "./eel";
@@ -23,7 +24,7 @@ for (let index = 0; index < 4; index++) {
   ))
     knownKeys.add("wavecode_" + index + "_" + k);
 }
-export function legacyPreset(source: string) {
+export function legacyPreset(source: string, profile: MilkProfile = "authentic") {
   if (source.length > maxMilkBytes) throw new Error("Preset exceeds 256 KiB");
   const random = eelRandom();
   const values = registers(),
@@ -64,37 +65,55 @@ export function legacyPreset(source: string) {
     }
     if (!knownKeys.has(key))
       throw new Error("Unsupported preset entry " + key + " at line " + (i + 1));
+    // projectM looks up thickOutline verbatim. A different spelling must not
+    // shadow a later exact match. Keep case folding for historical replays.
+    const thickness = profile === "authentic" && key.endsWith("_thickoutline");
+    if (thickness && !/^shapecode_[0-3]_thickOutline$/.test(entry[1]!)) continue;
     if (Object.hasOwn(values, key)) continue;
     try {
       const token = value.split("//")[0]!.trim();
-      // GetFloat returns the field default when std::stof cannot read a sign alone.
+      // projectM reads each field with std::stof and holds it as a float. GetFloat returns the
+      // field default when std::stof cannot read a sign alone.
       const number = key === "rot" && /^[+-]$/.test(token) ? 0 : literal(token);
-      if (key === "binvert" || key === "bdarken" || key === "bbrighten" || key === "bsolarize") {
+      if (
+        thickness ||
+        key === "binvert" ||
+        key === "bdarken" ||
+        key === "bbrighten" ||
+        key === "bsolarize"
+      ) {
         // projectM reads this boolean with std::stoi and defaults to false on overflow.
         const integer = Number.parseInt(token, 10);
         values[key] = Number(integer > 0 && integer <= 2147483647);
-      } else values[key] = number;
+      } else values[key] = Math.fround(number);
     } catch {
       throw new Error("Unsupported " + key + " at line " + (i + 1));
     }
   }
   if (!header) throw new Error("Missing [preset00]");
   let remainingOperations = 2_000_000;
-  const text = (key: string) => {
+  const numbered = (key: string) => {
     const entries = blocks.get(key);
     const lines: string[] = [];
     for (let i = 1; entries?.has(i); i++) lines.push(entries.get(i)!);
-    return lines.join("\n");
+    return lines;
   };
+  const text = (key: string) => numbered(key).join("\n");
+  // MilkDrop 2 strips each equation line's comment and joins the lines with nothing between
+  // them, so a name split across two numbered lines is one name. projectM joins them with a
+  // newline and rejects the eleven originals that split a name.
+  const equationText = (key: string) =>
+    numbered(key)
+      .map((line) => line.replace(/\/\/.*$/, ""))
+      .join("");
   return {
     values,
     resetRandom: random.reset,
     text,
     equations: (key: string, repetitions = 1) => {
       try {
-        const code = text(key);
-        const clean = code.replace(/\/\/[^\n]*/g, "");
-        const compiled = compileEquations(code, random.next, key === "per_pixel");
+        const clean = equationText(key);
+        const compiled = compileEquations(clean, random.next, profile);
         remainingOperations -= compiled.operations * repetitions;
         if (remainingOperations < 0)
           throw new Error("Preset exceeds the per-frame equation budget");
@@ -104,14 +123,16 @@ export function legacyPreset(source: string) {
           : key.startsWith("shape_")
             ? /^(?:sides|textured|thickoutline|additive|num_inst)$/
             : key.startsWith("wave_")
-              ? /^samples$/
+              ? profile === "authentic" && /^wave_\d_per_frame$/.test(key)
+                ? undefined
+                : /^samples$/
               : /^(?:wave_(?:usedots|thick|additive)$|echo_(?!(?:zoom|alpha|orient|orientation)$)\w+|blur[123]_\w+)$/;
         for (const assignment of clean.split(";")) {
           const name = /^\s*(\w+)\s*=/.exec(assignment)?.[1];
           if (name) writes.add(name.toLowerCase());
           if (
             name &&
-            (unsupported.test(name.toLowerCase()) ||
+            (unsupported?.test(name.toLowerCase()) ||
               (key === "per_pixel" &&
                 [
                   "wrap",

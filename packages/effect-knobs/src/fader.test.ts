@@ -1,9 +1,10 @@
 import { HtmlLocator, HtmlScene } from "effect/ui/html/testing";
+import { Locator } from "effect/ui/testing";
 import { expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 
 import { ControlEvent, Wheel } from "./control.ts";
-import { capLength, Fader } from "./fader.ts";
+import { capLength, Fader, levelFigures } from "./fader.ts";
 import { toValue } from "./motion.ts";
 
 // A 200 px run for the cap, so 50 px of pointer travel is a quarter of the range.
@@ -98,6 +99,39 @@ it.effect("steps from the keyboard and returns to rest on double-click", () =>
       .emitted(changed(0.02))
       .fire(slider, "dblclick", pointer(0, 0))
       .emitted(changed(rest));
+  }),
+);
+
+it("places a level's figures where that gain is, with none at all at the bottom", () => {
+  const figures = levelFigures([0, 6, 20]);
+  expect(figures.map((each) => each.label)).toEqual(["0", "6", "20", "∞"]);
+  expect(figures[0]!.value).toBe(1);
+  // 6 dB down is half the gain, near enough, and 20 dB down a tenth.
+  expect(figures[1]!.value).toBeCloseTo(0.501, 3);
+  expect(figures[2]!.value).toBeCloseTo(0.1, 6);
+  expect(figures[3]!.value).toBe(0);
+  // Given with their signs, they print the same.
+  expect(levelFigures([-6])[0]).toEqual(figures[1]);
+});
+
+it.effect("prints its figures beside the track, hidden from assistive technology", () =>
+  Effect.gen(function* () {
+    const figures = [
+      { value: 12, label: "+12" },
+      { value: 0, label: "0" },
+    ];
+    const s = yield* HtmlScene.make(Fader, { ...props, figures });
+    s.expectMount(Wheel());
+    const printed = s.all(Locator.attr("data-fader-figure"));
+    expect(printed).toHaveLength(2);
+    s.expect(Locator.attr("data-fader-figure", "+12")).toHaveText("+12");
+    expect(s.all(Locator.attr("aria-hidden", "true"))).toHaveLength(2);
+    // The slider still says its own value, and nothing of the figures.
+    s.expect(slider).toHaveAttribute("aria-valuetext", "0.0 dB");
+    // With none asked for, none are printed.
+    const plain = yield* HtmlScene.make(Fader, props);
+    plain.expectMount(Wheel());
+    expect(plain.all(Locator.attr("data-fader-figure"))).toHaveLength(0);
   }),
 );
 

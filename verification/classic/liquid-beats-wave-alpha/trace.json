@@ -1,0 +1,54 @@
+{
+ "reference": "projectM 4.1.3 (projectm-sys 1.2.2) on an Apple M4 Pro under macOS, 640x400",
+ "original": "Milkdrop-Original/Geiss - Liquid Beats (janky ripple warp reflecto).milk",
+ "frame49": {
+  "feedbackImage": "A copy whose composite shader shows the feedback image's texels matched projectM byte for byte at frames 1 to 48. At frame 49 it differed at 3 pixels, each by one level of red on the classic waveform line: (140, 111) held 215,143,180 against projectM's 216,143,180, and (298, 289) and (210, 377) held 215,144,182 against 216,144,182.",
+  "growth": "The warp shader bends its sample coordinate by the tangent of a blurred copy of the image, so the difference spread: 7 pixels at frame 50, 91 at frame 55, 2,139 at frame 60, 82,962 at frame 70. The copy failed from frame 68.",
+  "volume": {
+   "float64Before": 1.4544419896602632,
+   "float32": 1.4544421434402466
+  },
+  "alpha": {
+   "widmoBefore": 0.8304720520973206,
+   "projectM": 0.8304722905158997,
+   "float32StepsApart": 4
+  },
+  "fadeFrames": "The volume lies inside the preset's fade range, 0.97 to 1.67, with an alpha below 1 at 41 of the 120 frames. The alpha before the change differed from the float32 chain at 39 of them."
+ },
+ "cause": "projectM sums the three band levels and scales them by 0.333 as floats, and computes the wave's alpha from the volume in three float operations. Widmo summed and scaled in float64 and computed the fade in float64, rounding once. The alpha differed by a few float32 steps, which moves a blended pixel by one level where the blend lands on a rounding boundary.",
+ "consecutiveFrames": {
+  "description": "Over 120 consecutive frames against projectM. A frame passes within the usual tolerances.",
+  "original": {
+   "before": {
+    "passing": 74,
+    "firstFailing": 66,
+    "byteIdentical": 16,
+    "differingPixels": 10947381
+   },
+   "after": {
+    "passing": 120,
+    "byteIdentical": 25,
+    "differingPixels": 1194
+   }
+  },
+  "feedbackCopy": {
+   "before": {
+    "passing": 78,
+    "firstFailing": 68,
+    "byteIdentical": 49,
+    "identicalFrames": "1 to 48 and 120",
+    "differingPixels": 9937853
+   },
+   "after": {
+    "passing": 120,
+    "byteIdentical": 120,
+    "differingPixels": 0
+   }
+  },
+  "frame90": {
+   "differingPixelsBefore": 254240,
+   "differingPixelsAfter": 10
+  },
+  "remaining": "The original's remaining differences are single levels at up to 30 pixels a frame, from frame 6 on. The feedback image matches at every frame, so they arise in the composite shader, which raises its colour to a power and takes a square root."
+ }
+}

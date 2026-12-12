@@ -29,6 +29,12 @@ static bool capture(const char* path, int w, int h) {
 }
 
 int main(int argc, char** argv) { @autoreleasepool {
+    if (argc == 2 && std::string(argv[1]) == "--version") {
+        int major, minor, patch;
+        projectm_get_version_components(&major, &minor, &patch);
+        printf("%d.%d.%d\n", major, minor, patch);
+        return 0;
+    }
     const bool portrait = argc == 4 && std::string(argv[3]) == "--portrait";
     if (argc != 3 && !portrait) return 1;
     const int w = portrait ? 400 : 640;

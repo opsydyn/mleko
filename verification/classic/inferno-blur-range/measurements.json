@@ -1,0 +1,129 @@
+{
+  "reference": "projectM 4.1.3, Apple M4 Pro, 640x400",
+  "original": "ORB - Inferno",
+  "blurRange": {
+    "b1n": 0.05,
+    "b1x": 1,
+    "width": 0.949999988079071,
+    "minimum": 0.05000000074505806
+  },
+  "storedImageWithIdentityComposite": {
+    "frame80PixelsDiffering": 6,
+    "copyWarpFrames79to84Differing": 0
+  },
+  "frame80Readouts": {
+    "method": "copies of the preset write one warp value as a colour, 24 bits at a time",
+    "pixelsDiffering": {
+      "blurTexelRed": {
+        "before": 0,
+        "after": 0
+      },
+      "getBlur1Red": {
+        "before": 62525,
+        "after": 0,
+        "oneStepApartBefore": 62172
+      },
+      "coordinateX": {
+        "before": 6282,
+        "after": 0
+      },
+      "coordinateY": {
+        "before": 123,
+        "after": 0
+      }
+    }
+  },
+  "compositeReadoutOfGetBlur1": {
+    "frame80PixelsDifferingBefore": 57259,
+    "after": 0
+  },
+  "blurPassesOnProjectMInput": {
+    "method": "vertigo-blur-quad/passes.ts over 120 frames",
+    "horizontal1": {
+      "values": 23040000,
+      "differing": 0
+    },
+    "blur1": {
+      "values": 5760000,
+      "differing": 0
+    }
+  },
+  "rounding": {
+    "method": "rounding.ts on readout/",
+    "drawnOverAfterWarp": 4888,
+    "blackTexel": 155,
+    "compared": 250957,
+    "productRoundedThenMinimumAdded": {
+      "equalsProjectM": 250957,
+      "equalsWidmoBefore": 189480
+    },
+    "fused": {
+      "equalsProjectM": 189480,
+      "equalsWidmoBefore": 250957
+    }
+  },
+  "inferno": {
+    "frame80PixelsDiffering": {
+      "before": 6,
+      "after": 0
+    },
+    "frame90": {
+      "pixelsDiffering": {
+        "before": 3937,
+        "after": 0
+      },
+      "meanRgbError": {
+        "before": 0.0229,
+        "after": 0
+      }
+    },
+    "frame120": {
+      "pixelsDiffering": {
+        "before": 59959,
+        "after": 0
+      },
+      "overThreeLevels": {
+        "before": 22307,
+        "after": 0
+      },
+      "meanRgbError": {
+        "before": 0.4663,
+        "after": 0
+      }
+    },
+    "framesDifferingOf120": {
+      "after": 0
+    }
+  },
+  "digitalSea": {
+    "blurRange": {
+      "b1n": 0.4,
+      "b1x": 1
+    },
+    "over120Frames": {
+      "framesDiffering": {
+        "before": 69,
+        "after": 68
+      },
+      "pixelsDiffering": {
+        "before": 199,
+        "after": 197
+      },
+      "mostInOneFrame": 24
+    }
+  },
+  "corpus": {
+    "originals": 552,
+    "matching": 552,
+    "shadersChanged": 2,
+    "byteIdenticalCheckpoints": {
+      "before": 1191,
+      "after": 1193,
+      "of": 2760
+    },
+    "meanRgbError": {
+      "before": 0.001322,
+      "after": 0.001145
+    }
+  }
+}

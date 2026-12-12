@@ -1,0 +1,49 @@
+{
+  "reference": "projectM 4.1.3, Apple M4 Pro, 640x400",
+  "readouts": {
+    "method": "A copy of the preset with a composite shader that writes per-frame values bit-exactly: q20 to q29 hold the values, each read at two scales, 1/1024 and 16384, as floor(frac(v*s*float3(q12,q13,q14))*256)/255 with q12, q13, q14 = 1, 256, 65536.",
+    "firstRenderedFrame": {
+      "time": {
+        "projectM": 0.03333333507180214,
+        "widmo": 0.03333333507180214
+      },
+      "lbbtime": {
+        "projectM": 0.01666666753590107,
+        "widmo": 0
+      },
+      "frame": {
+        "projectM": 0,
+        "widmo": 0
+      },
+      "fps": {
+        "projectM": 60,
+        "widmo": 60
+      },
+      "ph": {
+        "projectM": 0.010000000707805157,
+        "widmo": 0.020000001415610313
+      },
+      "mtime": {
+        "projectM": 150.22266,
+        "widmo": 150.22266
+      },
+      "bassAtt": {
+        "projectM": 10.77203,
+        "widmo": 10.77203
+      }
+    },
+    "note": "Every value read agreed except lbbtime, which the init equations set to time, and the values that depend on it: phase, the hue h, the border colour ob_g and the border alpha ob_a."
+  },
+  "projectMLoad": "MilkdropPreset::CompileCodeAndRunInitExpressions calls PerFrameContext::LoadStateVariables with the render context at load, then the init code. Wave and shape init code first load time, frame, fps, progress and the audio values the same way. The reference harness's TimeKeeper adds 1/60 on construction and on every frame, so the clock reads 1/60 at load and 2/60 at the first rendered frame.",
+  "frame60": {
+    "before": {
+      "pixelsDiffering": 255983,
+      "largestChannelDifference": 9
+    },
+    "after": {
+      "pixelsDiffering": 977,
+      "largestChannelDifference": 1
+    }
+  },
+  "originalsWhoseInitMentionsAFrameInput": 4
+}

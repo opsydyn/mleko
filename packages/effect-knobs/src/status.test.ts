@@ -2,10 +2,10 @@ import { Html } from "effect/ui/html";
 import { HtmlLocator, HtmlScene } from "effect/ui/html/testing";
 import { Locator } from "effect/ui/testing";
 import { expect, it } from "@effect/vitest";
-import { Style } from "@pleat/core";
-import { Effect, Option, Schema } from "effect";
+import { Style, When } from "@pleat/core";
+import { Boolean as Bool, Effect, Option, Schema } from "effect";
 
-import { faces } from "./skin.ts";
+import { faces, forced } from "./skin.ts";
 import { StatusLine, Ticker } from "./status.ts";
 
 const Line = Html.component({ name: "Line", message: Schema.Never, model: Schema.Null }).make({
@@ -61,5 +61,35 @@ it.effect("shows a line whole in a pane that measures itself, so a long one can 
     // The distance it travels is measured against this pane.
     expect(style("containerType")).toBe("inline-size");
     expect(style("textOverflow")).toBe("ellipsis");
+  }),
+);
+
+it.effect("fades a travelling line only where it moves, and never with colours forced", () =>
+  Effect.gen(function* () {
+    const s = yield* HtmlScene.make(Title, {});
+    const pane = s.query(Locator.attr("data-ticker"));
+    const moving = Style.fromClassName(
+      (pane?.children ?? []).flatMap((child) =>
+        Bool.match(typeof child === "object" && child !== null && "attrs" in child, {
+          onTrue: () => [(child as { attrs?: { class?: string } }).attrs?.class ?? ""],
+          onFalse: () => [],
+        }),
+      )[0] ?? "",
+    ).style;
+    const under = (name: Parameters<typeof Style.get>[1], when?: When.Condition) =>
+      Option.getOrUndefined(Style.get(moving, name, when));
+    // A reader who has asked for less motion gets a still line, cut short, with no fade.
+    expect(under("animation")).toBeUndefined();
+    expect(under("maskImage")).toBeUndefined();
+    // Otherwise it travels behind a fade in, a solid stretch and a fade out.
+    expect(under("animation", When.motionSafe)).toContain("11s");
+    expect(under("maskImage", When.motionSafe)?.match(/linear-gradient/g)).toHaveLength(3);
+    // Each fade is as wide as what the pane cannot show of the line, up to the longest:
+    // none on a line that fits, and a few pixels on one a few pixels too long.
+    expect(under("maskSize", When.motionSafe)).toContain(
+      "calc(100cqi - clamp(0px, calc(100% - 100cqi), 1.5em) + 2 * 1.5px) 100%",
+    );
+    // With colours forced every letter keeps its contrast: it travels, unfaded.
+    expect(under("maskImage", When.all(When.motionSafe, forced))).toBe("none");
   }),
 );

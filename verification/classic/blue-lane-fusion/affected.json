@@ -1,0 +1,131 @@
+[
+  {
+    "name": "Milkdrop-Original/Benski - Atom Smasher.milk",
+    "cohort": "three-lane-sampled-sum-read-later",
+    "was": "matched",
+    "now": "matched",
+    "identicalMeasurements": true
+  },
+  {
+    "name": "Milkdrop-Original/Flexi - Julia fractal.milk",
+    "cohort": "three-lane-sampled-sum-read-later",
+    "was": "matched",
+    "now": "matched",
+    "identicalMeasurements": true
+  },
+  {
+    "name": "Milkdrop-Original/Flexi - predator-prey-spirals [stahlregens gelatine finish].milk",
+    "cohort": "three-lane-sampled-sum-read-later",
+    "was": "matched",
+    "now": "matched",
+    "identicalMeasurements": false,
+    "meanRgbError": {
+      "1": {
+        "before": 9e-06,
+        "after": 9e-06
+      },
+      "30": {
+        "before": 0.008962,
+        "after": 1e-05
+      },
+      "60": {
+        "before": 0.240411,
+        "after": 7e-06
+      },
+      "90": {
+        "before": 0.566607,
+        "after": 8e-06
+      },
+      "120": {
+        "before": 0.567259,
+        "after": 3e-06
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Flexi - predator-prey-spirals.milk",
+    "cohort": "three-lane-sampled-sum-read-later",
+    "was": "matched",
+    "now": "matched",
+    "identicalMeasurements": false,
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0.000466,
+        "after": 0
+      },
+      "60": {
+        "before": 0.007839,
+        "after": 0
+      },
+      "90": {
+        "before": 0.027251,
+        "after": 1e-06
+      },
+      "120": {
+        "before": 0.076346,
+        "after": 0
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Hexcollie, Flexi + Adam - Julian Sploosh.milk",
+    "cohort": "three-lane-sampled-sum-read-later",
+    "was": "matched",
+    "now": "matched",
+    "identicalMeasurements": true
+  },
+  {
+    "name": "Milkdrop-Original/Krash + Geiss + martin - War Machine (Stahl's ultimate Mash Mix).milk",
+    "cohort": "three-lane-sampled-sum-read-later",
+    "was": "matched",
+    "now": "matched",
+    "identicalMeasurements": true
+  },
+  {
+    "name": "Milkdrop-Original/Rovastar + Geiss - Snapshot Of Space (LSB mix).milk",
+    "cohort": "three-lane-sampled-sum-read-later",
+    "was": "matched",
+    "now": "matched",
+    "identicalMeasurements": false,
+    "meanRgbError": {
+      "1": {
+        "before": 0,
+        "after": 0
+      },
+      "30": {
+        "before": 0.009247,
+        "after": 0.009189
+      },
+      "60": {
+        "before": 0.02626,
+        "after": 0.02626
+      },
+      "90": {
+        "before": 0,
+        "after": 0
+      },
+      "120": {
+        "before": 0,
+        "after": 0
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/Rovastar - Ritual Halostar.milk",
+    "cohort": "three-lane-sampled-sum-read-later",
+    "was": "matched",
+    "now": "matched",
+    "identicalMeasurements": true
+  },
+  {
+    "name": "Milkdrop-Original/Stahlregen & bdrv + fiSHbRAiN + flexi + Geiss + shifter - Starcraft (Hyperion RMX V3).milk",
+    "cohort": "three-lane-sampled-sum-read-later",
+    "was": "matched",
+    "now": "matched",
+    "identicalMeasurements": true
+  }
+]

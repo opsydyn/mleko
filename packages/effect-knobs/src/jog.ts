@@ -7,7 +7,7 @@ import { Boolean as Bool, Match, Option, Schema } from "effect";
 import { round, type Div } from "./control.ts";
 import { given, present, unlessZero } from "./decide.ts";
 import { presses, type Press } from "./press.ts";
-import { tokens, turn } from "./skin.ts";
+import { forced, tokens, turn } from "./skin.ts";
 
 // An endless wheel. It has no value of its own: it reports how far it turned, in
 // turns, clockwise positive, and whether a hand is on it.
@@ -287,6 +287,12 @@ const ringSkin: Readonly<Record<Ring, { readonly glow: Style.Style; readonly led
     },
   };
 
+// A ring in the text colour, thick enough to see on a small wheel.
+const ringed = {
+  boxSizing: "border-box",
+  border: "max(1px, 1.2cqi) solid CanvasText",
+  boxShadow: "none",
+} as const;
 const skin = {
   root: Style.make({
     position: "relative",
@@ -321,6 +327,9 @@ const skin = {
       boxShadow:
         "0 5cqi 8cqi -3cqi rgb(0 0 0 / 0.75), 0 1cqi 2cqi rgb(0 0 0 / 0.5), inset 0 0.5px 0 rgb(255 255 255 / 0.2)",
     }),
+    // In forced colours the wheel is its rim and its hub as two rings, and the mark that
+    // shows it turning.
+    Style.when(forced, { ...ringed, background: "Canvas" }),
   ),
   // Fine grooves that turn, so slow movement is visible across the whole surface.
   platter: layer.pipe(
@@ -340,7 +349,9 @@ const skin = {
     borderRadius: "50%",
     background: tokens.indicator,
     boxShadow: "0 0.3cqi 0.8cqi rgb(0 0 0 / 0.6)",
-  }),
+  }).pipe(
+    Style.when(forced, { forcedColorAdjust: "none", background: "CanvasText", boxShadow: "none" }),
+  ),
   // The sheen across the platter belongs to the room's light, so it never turns.
   lighting: layer.pipe(
     add({
@@ -358,6 +369,8 @@ const skin = {
     }),
     Style.when(When.motionSafe, { transition: "transform 90ms ease-out" }),
     Style.when(held, { transform: "scale(0.985)" }),
+    Style.when(forced, { ...ringed, background: "Canvas" }),
+    Style.when(When.all(forced, held), { borderColor: "Highlight" }),
   ),
 };
 
@@ -373,6 +386,7 @@ const turntable = {
       boxShadow:
         "inset 0 0 0 0.5px rgb(0 0 0 / 0.7), inset 0 0.6cqi 0.6cqi rgb(255 255 255 / 0.55), inset 0 -1cqi 2cqi rgb(0 0 0 / 0.3)",
     }),
+    Style.when(forced, { ...ringed, background: "Canvas" }),
   ),
   // What shows that it is turning: the strobe band, and one line scored from edge to hub.
   marks: layer.pipe(add({ inset: "4.5%", transform: rotation })),
@@ -392,7 +406,7 @@ const turntable = {
     borderRadius: "1cqi",
     background: "#17181b",
     pointerEvents: "none",
-  }),
+  }).pipe(Style.when(forced, { forcedColorAdjust: "none", background: "CanvasText" })),
   lighting: layer.pipe(
     add({
       inset: "4.5%",
@@ -410,6 +424,8 @@ const turntable = {
     }),
     Style.when(When.motionSafe, { transition: "transform 90ms ease-out" }),
     Style.when(held, { transform: "scale(0.985)" }),
+    Style.when(forced, { ...ringed, background: "Canvas" }),
+    Style.when(When.all(forced, held), { borderColor: "Highlight" }),
   ),
   glass: Style.make({
     position: "absolute",
@@ -427,7 +443,14 @@ const turntable = {
     font: "600 5.4cqi ui-monospace, SFMono-Regular, Consolas, monospace",
     fontVariantNumeric: "tabular-nums",
     textShadow: "0 0 1.4cqi rgb(120 170 255 / 0.7)",
-  }),
+  }).pipe(
+    Style.when(forced, {
+      background: "Canvas",
+      color: "CanvasText",
+      boxShadow: "none",
+      textShadow: "none",
+    }),
+  ),
 };
 
 // A tonearm over the platter, drawn in the wheel's box taken as 100 units square with the

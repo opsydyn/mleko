@@ -1,0 +1,52 @@
+[
+  {
+    "name": "Milkdrop-Original/Mstress - Acoustic Nerve Impulses.milk",
+    "cohort": "init-reads-or-writes-a-frame-input",
+    "was": "matched",
+    "now": "matched",
+    "identicalMeasurements": true
+  },
+  {
+    "name": "Milkdrop-Original/Redi Jedi - i dont think those were portabello mushrooms.milk",
+    "cohort": "init-reads-or-writes-a-frame-input",
+    "was": "matched",
+    "now": "matched",
+    "identicalMeasurements": false,
+    "meanRgbError": {
+      "1": {
+        "before": 0.00715,
+        "after": 0
+      },
+      "30": {
+        "before": 1.421996,
+        "after": 0.00063
+      },
+      "60": {
+        "before": 2.320009,
+        "after": 0.001272
+      },
+      "90": {
+        "before": 2.137643,
+        "after": 0.001297
+      },
+      "120": {
+        "before": 1.759974,
+        "after": 0.003099
+      }
+    }
+  },
+  {
+    "name": "Milkdrop-Original/yin - 051 - Van Gogh's nightmare (in depth) - bitcore tweak.milk",
+    "cohort": "init-reads-or-writes-a-frame-input",
+    "was": "matched",
+    "now": "matched",
+    "identicalMeasurements": true
+  },
+  {
+    "name": "Milkdrop-Original/yin - 160 - Controversial.milk",
+    "cohort": "init-reads-or-writes-a-frame-input",
+    "was": "matched",
+    "now": "matched",
+    "identicalMeasurements": true
+  }
+]

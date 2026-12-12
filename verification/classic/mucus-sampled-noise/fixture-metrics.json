@@ -1,0 +1,61 @@
+{
+  "fixture": "verification/fixtures/sampled-noise-color.milk",
+  "reference": "projectM 4.1.3, Apple M4 Pro, 640x400",
+  "frames": 120,
+  "description": "martin - mucus cervix's warp with its final ret replaced every frame by bits 2^-25 to 2^-32 of zz.x and zz.y and bits 2^-17 to 2^-24 of color.y, with a composite that shows the history. zz is built from dx and dy, each a luminance gradient plus f1*(noise - .5); color is .9+.1*_qd, with q13 to q16 set per frame to the roaming cosines in place of roam_cos. Counts are pixels whose RGB bytes differ from projectM's.",
+  "asNow": {
+    "framesDiffering": 0,
+    "pixelsDiffering": 0,
+    "overThreeLevels": 0,
+    "firstDifferingFrame": null,
+    "checkpoints": {
+      "1": 0,
+      "30": 0,
+      "60": 0,
+      "90": 0,
+      "120": 0
+    }
+  },
+  "asBefore": {
+    "framesDiffering": 119,
+    "pixelsDiffering": 29825278,
+    "overThreeLevels": 29812665,
+    "firstDifferingFrame": 2,
+    "checkpoints": {
+      "1": 0,
+      "30": 252167,
+      "60": 252119,
+      "90": 251975,
+      "120": 252219
+    }
+  },
+  "historyCopy": {
+    "description": "martin - mucus cervix with a composite that shows the history.",
+    "before": {
+      "framesDiffering": 105,
+      "pixelsDiffering": 3114212,
+      "overThreeLevels": 0,
+      "firstDifferingFrame": 16,
+      "checkpoints": {
+        "1": 0,
+        "30": 62,
+        "60": 403,
+        "90": 3563,
+        "120": 162290
+      }
+    },
+    "after": {
+      "framesDiffering": 90,
+      "pixelsDiffering": 3179,
+      "overThreeLevels": 0,
+      "firstDifferingFrame": 16,
+      "checkpoints": {
+        "1": 0,
+        "30": 62,
+        "60": 4,
+        "90": 0,
+        "120": 246
+      }
+    }
+  }
+}

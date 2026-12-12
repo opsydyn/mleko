@@ -1,0 +1,168 @@
+{
+  "reference": "projectM 4.1.3, Apple M4 Pro, 640x400",
+  "original": "Flexi + bdrv - what to do [Phat edit]",
+  "screen": {
+    "framesDifferingOf120": {
+      "before": 119,
+      "after": 109
+    },
+    "pixelsDiffering": {
+      "30": {
+        "before": 1091,
+        "after": 4
+      },
+      "60": {
+        "before": 8634,
+        "after": 1
+      },
+      "90": {
+        "before": 48982,
+        "after": 4
+      },
+      "120": {
+        "before": 94758,
+        "after": 13
+      }
+    },
+    "frame120": {
+      "overThreeLevels": {
+        "before": 621,
+        "after": 0
+      },
+      "meanRgbError": {
+        "before": 0.1681,
+        "after": 2e-5
+      }
+    },
+    "afterAllFrames": {
+      "pixelsDiffering": 382,
+      "mostInOneFrame": 13
+    }
+  },
+  "storedImage": {
+    "method": "composite `tex2D(sampler_pw_main, uv-0.5*texsize.zw)`; texels differing from projectM",
+    "fixture": {
+      "8": {
+        "neither": 2,
+        "firstRuleOnly": 1,
+        "both": 0
+      },
+      "35": {
+        "neither": 14497,
+        "firstRuleOnly": 1,
+        "both": 0
+      },
+      "120": {
+        "neither": 146983,
+        "firstRuleOnly": 0,
+        "both": 0
+      },
+      "framesDifferingOf120": {
+        "firstRuleOnly": 2,
+        "both": 0
+      }
+    },
+    "shapeOff": {
+      "firstFrameDifferingBefore": 8,
+      "framesDifferingOf120": {
+        "firstRuleOnly": 5,
+        "both": 0
+      }
+    }
+  },
+  "frame8ReadoutsBefore": {
+    "pixelsDiffering": {
+      "noiseTerm": 0,
+      "absDx": 5,
+      "absDy": 19,
+      "mainSample": 7,
+      "finalGreen": 7
+    },
+    "widmoPlusD": {
+      "compared": 170596,
+      "foldedIntoTerm": 170596,
+      "roundedFirst": 144099
+    }
+  },
+  "frame15": {
+    "method": "lanes.ts on readout/",
+    "heldX": {
+      "compared": 178158,
+      "fmaWithHalf": 178158
+    },
+    "plusD": {
+      "compared": 178158,
+      "roundedFirst": 178158,
+      "foldedIntoTerm": 152690
+    },
+    "myUvX": {
+      "compared": 190400,
+      "roundedProduct": 190400,
+      "fused": 190230
+    },
+    "myUvY": {
+      "compared": 190400,
+      "roundedProduct": 188939,
+      "fused": 190400
+    },
+    "widmoFirstRuleOnly": {
+      "fractionOfMyUvXDiffering": 0,
+      "fractionOfMyUvYDiffering": 1480,
+      "mainSampleDiffering": 1
+    }
+  },
+  "variantsOver120Frames": {
+    "scalarsFromFloat3Lanes": {
+      "secondLaneFused": {
+        "framesDiffering": 0
+      },
+      "bothRounded": {
+        "framesDiffering": 5,
+        "mostInOneFrame": 1
+      }
+    },
+    "uvOrigOnTheLeft": {
+      "secondLaneFused": {
+        "framesDiffering": 39,
+        "firstFrame": 82,
+        "mostInOneFrame": 16303
+      },
+      "bothRounded": {
+        "framesDiffering": 0
+      }
+    }
+  },
+  "infusedWithTheSpiral": {
+    "splitOnAnyLeftOperand": {
+      "frame120MeanRgbError": 31.62
+    },
+    "finalRules": {
+      "framesDifferingOf120": 118,
+      "pixelsDiffering": 8865,
+      "unchanged": true
+    }
+  },
+  "readoutsThatReadUv": {
+    "widmoPixelsChangedAtFrame1": 702,
+    "projectMPixelsChanged": 0,
+    "traced": false
+  },
+  "corpus": {
+    "originals": 552,
+    "matching": 552,
+    "shadersChanged": 18,
+    "secondRuleApplies": 5,
+    "measurementsChanged": 7,
+    "checkpointsFell": 22,
+    "checkpointsRose": 1,
+    "byteIdenticalCheckpoints": {
+      "before": 1193,
+      "after": 1194,
+      "of": 2760
+    },
+    "meanRgbError": {
+      "before": 0.001145,
+      "after": 0.001053
+    }
+  }
+}

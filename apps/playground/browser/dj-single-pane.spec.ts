@@ -7,7 +7,7 @@ const screens = [
   { name: "a desktop", width: 1920, height: 1080, layout: "Wide" },
   { name: "a laptop", width: 1440, height: 900, layout: "Wide" },
   { name: "a short laptop", width: 1280, height: 720, layout: "Wide" },
-  { name: "a 4:3 tablet", width: 1024, height: 768, layout: "Wide" },
+  { name: "a 4:3 tablet", width: 1024, height: 768, layout: "Square" },
   { name: "a small laptop window", width: 960, height: 640, layout: "Low" },
   { name: "a small window", width: 900, height: 500, layout: "Low" },
   { name: "a phone on its side", width: 844, height: 390, layout: "Low" },
@@ -67,6 +67,29 @@ const measure = (page: Page) =>
         const short = row.height < Math.max(title.scrollHeight, sleeve.width) - 1;
         return short ? [`${card.getAttribute("aria-label")}: ${Math.round(row.height)}px`] : [];
       }),
+      // No control lies over another: each pair that does, with how far.
+      crowded: cards.flatMap((card) => {
+        const shown = [...card.querySelectorAll("button, [role=slider], [role=switch]")]
+          .map((control) => ({ control, box: control.getBoundingClientRect() }))
+          .filter(({ box }) => box.width > 2 && box.height > 2);
+        return shown.flatMap((first, at) =>
+          shown.slice(at + 1).flatMap((second) => {
+            if (first.control.contains(second.control) || second.control.contains(first.control))
+              return [];
+            const across =
+              Math.min(first.box.right, second.box.right) -
+              Math.max(first.box.left, second.box.left);
+            const down =
+              Math.min(first.box.bottom, second.box.bottom) -
+              Math.max(first.box.top, second.box.top);
+            return across > 1.5 && down > 1.5
+              ? [
+                  `${name(first.control)} over ${name(second.control)}: ${Math.round(across)}×${Math.round(down)}px`,
+                ]
+              : [];
+          }),
+        );
+      }),
       picture: document.querySelector("#dj-program-slot")!.getBoundingClientRect().height,
     };
   });
@@ -98,6 +121,7 @@ for (const screen of screens)
         controlsOutside: [],
         covered: [],
         squeezed: [],
+        crowded: [],
       });
       // The picture keeps a share of even the smallest screen.
       expect(measured.picture).toBeGreaterThan(screen.height * 0.08);
@@ -138,5 +162,6 @@ for (const screen of screens)
       controlsOutside: [],
       covered: [],
       squeezed: [],
+      crowded: [],
     });
   });

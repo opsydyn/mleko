@@ -6,7 +6,7 @@ import { Match, Schema } from "effect";
 
 import { given, present } from "./decide.ts";
 import { faces, tokens } from "./skin.ts";
-import { recess } from "./surface.ts";
+import { recess } from "./bezel.ts";
 
 // A window to type into: a caption printed on the panel above a recessed display, with
 // what has been typed lit in it. It is the one control that takes words, such as where a

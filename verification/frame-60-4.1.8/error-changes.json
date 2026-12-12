@@ -1,0 +1,200 @@
+[
+  {
+    "name": "Geiss - Cauldron - painterly 5",
+    "frame": "30",
+    "before": 0.0004895833333333333,
+    "after": 2.4739583333333333e-05
+  },
+  {
+    "name": "Geiss - Cauldron - painterly 5",
+    "frame": "60",
+    "before": 1.4908776041666667,
+    "after": 0.24688020833333332
+  },
+  {
+    "name": "Geiss - Cauldron - painterly 5",
+    "frame": "90",
+    "before": 1.3435520833333334,
+    "after": 0.4471614583333333
+  },
+  {
+    "name": "Geiss - Cauldron - painterly 5",
+    "frame": "120",
+    "before": 1.08878125,
+    "after": 0.33598177083333336
+  },
+  {
+    "name": "martin - volcano",
+    "frame": "30",
+    "before": 0.20080859375,
+    "after": 0.006084635416666667
+  },
+  {
+    "name": "martin - volcano",
+    "frame": "60",
+    "before": 0.9936236979166667,
+    "after": 0.0024140625
+  },
+  {
+    "name": "martin - volcano",
+    "frame": "90",
+    "before": 1.49436328125,
+    "after": 1.3020833333333333e-06
+  },
+  {
+    "name": "martin - volcano",
+    "frame": "120",
+    "before": 1.0062421875,
+    "after": 1.3020833333333333e-06
+  },
+  {
+    "name": "Aderrasi - Bow To Gravity",
+    "frame": "30",
+    "before": 0.00031119791666666665,
+    "after": 0.00030078125
+  },
+  {
+    "name": "Aderrasi - Bow To Gravity",
+    "frame": "60",
+    "before": 0.0007408854166666667,
+    "after": 0.00030729166666666665
+  },
+  {
+    "name": "Geiss - Cosmic Dust 2 - Trails 5b",
+    "frame": "60",
+    "before": 0.01991015625,
+    "after": 5.7291666666666666e-05
+  },
+  {
+    "name": "Geiss - Cosmic Dust 2 - Trails 5b",
+    "frame": "90",
+    "before": 0.05479296875,
+    "after": 0
+  },
+  {
+    "name": "Geiss - Cosmic Dust 2 - Trails 5b",
+    "frame": "120",
+    "before": 0.00266796875,
+    "after": 0
+  },
+  {
+    "name": "martin - dont drink and drive (police mix)",
+    "frame": "60",
+    "before": 4.296875e-05,
+    "after": 4.817708333333333e-05
+  },
+  {
+    "name": "martin - dont drink and drive (police mix)",
+    "frame": "90",
+    "before": 3.515625e-05,
+    "after": 4.1666666666666665e-05
+  },
+  {
+    "name": "martin - dont drink and drive (police mix)",
+    "frame": "120",
+    "before": 1.3020833333333334e-05,
+    "after": 1.5625e-05
+  },
+  {
+    "name": "martin - no religion",
+    "frame": "90",
+    "before": 0.00144140625,
+    "after": 0.00141796875
+  },
+  {
+    "name": "martin - no religion",
+    "frame": "120",
+    "before": 0.00406640625,
+    "after": 0.00376171875
+  },
+  {
+    "name": "Aderrasi - Halls Of Centrifuge",
+    "frame": "30",
+    "before": 0.0005768229166666667,
+    "after": 5.598958333333333e-05
+  },
+  {
+    "name": "Aderrasi - Halls Of Centrifuge",
+    "frame": "60",
+    "before": 0.0001171875,
+    "after": 2.0833333333333333e-05
+  },
+  {
+    "name": "Aderrasi - Halls Of Centrifuge",
+    "frame": "90",
+    "before": 2.0833333333333333e-05,
+    "after": 1.3020833333333334e-05
+  },
+  {
+    "name": "Geiss - Liquid Beats (janky ripple warp reflecto)",
+    "frame": "60",
+    "before": 9.315919270833334,
+    "after": 0
+  },
+  {
+    "name": "Geiss - Liquid Beats (janky ripple warp reflecto)",
+    "frame": "90",
+    "before": 50.021696614583334,
+    "after": 0
+  },
+  {
+    "name": "Geiss - Myriad Spirals",
+    "frame": "60",
+    "before": 0.0015611979166666667,
+    "after": 0.0010690104166666667
+  },
+  {
+    "name": "cope - the drain to heaven",
+    "frame": "30",
+    "before": 0.597921875,
+    "after": 0
+  },
+  {
+    "name": "cope - the drain to heaven",
+    "frame": "60",
+    "before": 4.265671875,
+    "after": 0
+  },
+  {
+    "name": "cope - the drain to heaven",
+    "frame": "90",
+    "before": 9.679829427083334,
+    "after": 0
+  },
+  {
+    "name": "cope - the drain to heaven",
+    "frame": "120",
+    "before": 11.90071484375,
+    "after": 0
+  },
+  {
+    "name": "Geiss - Tokamak Plus 4",
+    "frame": "30",
+    "before": 0.00025130208333333336,
+    "after": 0.00013411458333333333
+  },
+  {
+    "name": "Geiss - Tokamak Plus 4",
+    "frame": "60",
+    "before": 0.005779947916666667,
+    "after": 0.0002109375
+  },
+  {
+    "name": "Unchained - Making a Science of It 2",
+    "frame": "60",
+    "before": 0.00728125,
+    "after": 0.0006328125
+  },
+  {
+    "name": "Unchained - Making a Science of It 2",
+    "frame": "90",
+    "before": 0.0013072916666666667,
+    "after": 0.00024739583333333335
+  },
+  {
+    "name": "Unchained - Making a Science of It 2",
+    "frame": "120",
+    "before": 0.00036067708333333335,
+    "after": 0.00012760416666666665
+  }
+]

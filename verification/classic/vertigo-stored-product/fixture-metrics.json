@@ -1,0 +1,14 @@
+{
+  "frames": 120,
+  "before": {
+    "framesDiffering": 106,
+    "pixelsDiffering": 4747547,
+    "overThreeLevels": 2739255,
+    "firstDifferingFrame": 15
+  },
+  "after": {
+    "framesDiffering": 0,
+    "pixelsDiffering": 0,
+    "overThreeLevels": 0
+  }
+}

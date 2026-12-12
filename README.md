@@ -1,8 +1,12 @@
-# Widmo
+# Mleko
 
-Widmo is a standalone Effect UI rendering project for WebGPU. First Light draws an audio-reactive stereo waveform into a recursive texture. A second scene renders a keyed triangle and exercises scene updates without audio.
+Mleko is a standalone Effect UI rendering project for WebGPU. First Light draws an audio-reactive stereo waveform into a recursive texture. A second scene renders a keyed triangle and exercises scene updates without audio.
 
-![First Light, frame 60, rendered by Widmo from stereo PCM](verification/browser/pcm-60.png)
+![First Light, frame 60, rendered by Mleko from stereo PCM](verification/browser/pcm-60.png)
+
+## Experimental feedback precision
+
+The Player starts in Authentic. Open [Enhanced](http://127.0.0.1:5202/?profile=enhanced) on a local Player running on port 5202 to try floating-point feedback. Remove the query to return to Authentic. [ADR-0013](docs/adr/0013-enhanced-milkdrop-rendering.md) describes the limits and measurements.
 
 ## DJ mode
 
@@ -36,7 +40,7 @@ To match tempos, press **Match A** on Deck B or **Match B** on Deck A. The recei
 
 Use **Example .milk** to download a working preset. The First Light path supports the stereo line renderer (`nWaveMode=7`, `bTexWrap=0`, `fGammaAdj=1`), waveform colour, alpha, smoothing, additive and thick lines, borders, centre darkening, decay, warp, rotation and zoom. Numbered per-frame assignments can set `zoom`, `rot` or individual `wave_r/g/b` channels using numbers, `time`, `bass_att`, arithmetic, parentheses, `sin`, `cos` and `abs`. Each entry takes one assignment. This fixed-function path also supports the captured First Light signal replay. [File-loading decision](docs/adr/0002-local-files.md)
 
-Programmable presets can supply stateful equations, a warp mesh, custom shapes and waves, and authored warp and composite shader bodies. Widmo translates supported shader operations into WGSL and checks each pipeline before switching the scene. Import diagnostics preserve the active visual and audio. This path accepts local MP3 playback and the synthetic stereo fixture. [Programmable preset architecture](docs/adr/0003-programmable-milk.md) · [Measured compatibility](verification/programmable/RESULTS.md)
+Programmable presets can supply stateful equations, a warp mesh, custom shapes and waves, and authored warp and composite shader bodies. Mleko translates supported shader operations into WGSL and checks each pipeline before switching the scene. Import diagnostics preserve the active visual and audio. This path accepts local MP3 playback and the synthetic stereo fixture. [Programmable preset architecture](docs/adr/0003-programmable-milk.md) · [Measured compatibility](verification/programmable/RESULTS.md)
 
 Classic presets can use the default waveform modes, stereo spectrum data, feedback-textured shapes, motion vectors, gamma, colour filters and video echo. Each file is checked when loaded. The original MilkDrop collection is tracked preset by preset against native projectM. [Original-preset results and screenshots](verification/classic/RESULTS.md)
 
@@ -56,7 +60,7 @@ The First Light view declares four keyed passes. The GPU host executes them in s
 
 Install Chrome and Playwright's recorder (`bun x playwright install ffmpeg` if needed), then run `bun run check` for the Moon workspace gate. Use `bun run check --force` for a fresh run of every check, including the production build and hardware browser tests. The qualification requires an actual hardware WebGPU adapter. Default tests use the retained native reference. Fresh screenshots, comparison reports, measurements and video appear in `apps/playground/test-results/`. [Captured evidence](verification/RESULTS.md) · [Acceptance criteria](verification/criteria.md)
 
-To regenerate the independent native reference on macOS, install Xcode Command Line Tools, CMake and Python 3. This command downloads a checksum-pinned projectM source package, instruments its clock and hue offsets, and runs it in a separate executable. The comparison uses the original preset bytes. Widmo runs its authored Effect UI composition in the browser.
+To regenerate the independent native reference on macOS, install Xcode Command Line Tools, CMake and Python 3. This command downloads a checksum-pinned projectM source package, instruments its clock and hue offsets, and runs it in a separate executable. The comparison uses the original preset bytes. Mleko runs its authored Effect UI composition in the browser.
 
 ```sh
 reference_dir=$(mktemp -d)

@@ -283,7 +283,8 @@ it.effect("lights the pilot lamp when told to, in the colour asked for", () =>
       expect(lamp.attrs?.["aria-hidden"]).toBe("true");
       expect(lamp.attrs?.["data-lit"]).toBeUndefined();
     }
-    expect(inline(lamps()[0])).not.toContain("--mod-pilot");
+    // Unasked, the jewel takes the pilot colour a style sheet sets, and sets none itself.
+    expect(inline(lamps()[0])).not.toContain("--mod-pilot:");
     expect(inline(lamps()[1])).toContain("--mod-pilot:#39e06a");
     const lit = yield* HtmlScene.make(Dressed, { glow: 0, beat: true });
     for (const lamp of lit.all(Locator.attr("data-mod-pilot"))) {

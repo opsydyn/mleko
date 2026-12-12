@@ -1,0 +1,25 @@
+{
+  "outcomes": {
+    "matched": 548,
+    "diverged": 4
+  },
+  "cohortOutcomes": {
+    "matched": 548,
+    "diverged": 4
+  },
+  "passingCheckpointsGained": 65,
+  "passingCheckpointsLost": 0,
+  "firstFailingCheckpoint": {
+    "60": 4
+  },
+  "singleFailingCheckpoint": {
+    "1": [],
+    "30": [],
+    "60": [
+      "Milkdrop-Original/Geiss - Cauldron - painterly 5.milk"
+    ],
+    "90": [],
+    "120": []
+  },
+  "remainingImportDiagnostics": {}
+}

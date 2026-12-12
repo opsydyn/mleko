@@ -1,0 +1,76 @@
+{
+ "reference": "projectM 4.1.3 (projectm-sys 1.2.2) on an Apple M4 Pro under macOS, 640x400",
+ "original": "Milkdrop-Original/martin - girlie affairs.milk",
+ "frame2": {
+  "difference": "Over 120 consecutive frames the original matched projectM at frame 1 only. Frame 2 differed at 4,710 pixels, by one level in one or two channels, across the whole image.",
+  "feedbackImage": "A copy whose composite shader shows the feedback image's texels differed at 497 pixels of frame 2, mostly by one level. Their colours follow the preset's motion-vector colour, 0.6, 0.2, 0.7.",
+  "withoutMotionVectors": "A copy of that with mv_a=0 matched projectM byte for byte at frames 1 to 23.",
+  "whiteMotionVectors": "A copy that draws only the motion vectors, in white at full alpha over black, differed at 501 of about 4,800 lit pixels of frame 3, the first frame they reach the image. At 497 Widmo was one level brighter, and it was never darker."
+ },
+ "nativeLines": {
+  "probe": "lines.mm draws one GL_LINE_SMOOTH line of width 1 at a time into an RGBA32F target with blending off and reads the alpha written, which is the coverage.",
+  "randomSegments": {
+   "segments": 3000,
+   "lengthPixels": [
+    1,
+    5
+   ],
+   "litPixels": 16110,
+   "widmoBefore": {
+    "meanError": 0.000774,
+    "largestError": 0.0029,
+    "segmentsWithin1e-4": "38 of the first 40 exceed it",
+    "eightBitAgreement": 0.8027
+   },
+   "snappedRule": {
+    "meanAbsoluteError": 2.93e-05,
+    "segmentsWithin1e-4": 0.9847,
+    "eightBitAgreement": 0.9919
+   }
+  },
+  "horizontalSweeps": "A horizontal line from x 100.3 to 106.7 stepped through a row in 1/128 pixel: each column lost 3, 2, 1, 0, 0.97, 1.97 and 2.97 of 1/4096 from 1 - |offset|, the same in every row. Lines of nine lengths from x 100.3 lost 3.19/4096 in every column. Lines whose ends lie on a 1/256-pixel grid lost nothing. The snapped rule reproduces all of them within 1.1e-5.",
+  "endpointTies": "Of 28 pixels within the line's width whose centre lies exactly on a snapped end of the major axis, projectM lit all 18 at the lower end and none of the 10 at the upper end.",
+  "rule": "The line's endpoints snap to a 1/256-pixel grid on its major axis. The minor offset is measured from the line through the snapped ends, and coverage is 1 - |offset| - |shift|, where shift is the snap's displacement interpolated to the pixel. A pixel is covered on the major axis from the lower snapped end, inclusive, to the upper, exclusive."
+ },
+ "consecutiveFrames": {
+  "description": "Over 120 consecutive frames against projectM. A frame passes within the usual tolerances.",
+  "original": {
+   "before": {
+    "passing": 100,
+    "firstFailing": 54,
+    "byteIdentical": 1,
+    "frame2Pixels": 4710,
+    "differingPixels": 5998505
+   },
+   "after": {
+    "passing": 100,
+    "firstFailing": 54,
+    "byteIdentical": 1,
+    "frame2Pixels": 873,
+    "differingPixels": 3729014
+   }
+  },
+  "feedbackCopy": {
+   "before": {
+    "passing": 120,
+    "frame2Pixels": 497,
+    "differingPixels": 1165250
+   },
+   "after": {
+    "passing": 120,
+    "frame2Pixels": 38,
+    "differingPixels": 632141
+   }
+  },
+  "whiteMotionVectors": {
+   "before": {
+    "frame3": 501,
+    "frame30": 2267
+   },
+   "after": {
+    "frame3": 31,
+    "frame30": 229
+   }
+  }
+ }
+}

@@ -4,12 +4,14 @@ import {
   texturedShapeStage,
   geometryStage,
   flipRows,
+  flippedRows,
   borderStart,
   borderNames,
   outlineStage,
 } from "./legacy-gpu";
 import type { LegacyPreset } from "./legacy-preset";
 import { registers, type Registers } from "./eel";
+import { fma32, sincosf } from "./float32";
 type Draw = (frame: Registers, signal: Signals, w: number, h: number, out: Float32Array) => void;
 const colorPeriod = Math.fround(256 / 255);
 const color = (n: number) =>
@@ -31,11 +33,12 @@ const inherit = (target: Registers, source: Registers) => {
   for (const key of inherited) target[key] = source[key] ?? 0;
 };
 import { classicWave } from "./classic-wave";
-export function legacyGeometry(preset: LegacyPreset) {
+import type { MilkProfile } from "./fidelity";
+export function legacyGeometry(preset: LegacyPreset, profile: MilkProfile, drawOnWarp = false) {
   const stages: Stage[] = [],
     draws: Draw[] = [],
-    shapeResets: (() => void)[] = [],
-    waveResets: (() => void)[] = [];
+    shapeResets: ((load: Registers) => void)[] = [],
+    waveResets: ((load: Registers) => void)[] = [];
   let blurSamplerBound = false;
   let floats = borderStart + borderNames.length;
   const reserve = (n: number) => {
@@ -46,7 +49,7 @@ export function legacyGeometry(preset: LegacyPreset) {
   };
   // projectM executes init equations even for disabled slots. Their random draws
   // advance the shared stream without producing any geometry.
-  function disabledInit(key: string, resets: (() => void)[], initial: Registers) {
+  function disabledInit(key: string, resets: ((load: Registers) => void)[], initial: Registers) {
     if (/\brand\s*\(/i.test(preset.text(key))) {
       const init = preset.equations(key);
       resets.push(() => init(Object.assign(registers(), initial)));
@@ -58,7 +61,7 @@ export function legacyGeometry(preset: LegacyPreset) {
       {
         x: 0.5,
         y: 0.5,
-        rad: 0.1,
+        rad: Math.fround(0.1),
         ang: 0,
         tex_ang: 0,
         tex_zoom: 1,
@@ -92,9 +95,9 @@ export function legacyGeometry(preset: LegacyPreset) {
         v[name] ??= 0;
     }
     const s = registers();
-    const reset = () => {
+    const reset = (load: Registers) => {
       for (const k of Object.keys(s)) delete s[k];
-      Object.assign(s, v);
+      Object.assign(s, v, load);
       init(s);
       if (animated) {
         for (let t = 1; t <= 8; t++) initialTemps["t" + t] = s["t" + t] ?? 0;
@@ -109,6 +112,8 @@ export function legacyGeometry(preset: LegacyPreset) {
       (instances > 1 &&
         (!!v.border_a || frame.writes.has("border_a") || init.writes.has("border_a")));
     const texture = v.textured || interleave ? reserve(instances) : undefined;
+    // projectM computes each textured corner's coordinate on the CPU in float32.
+    const corners = texture !== undefined ? reserve(Math.ceil((capacity * instances) / 3)) : 0;
     if (interleave && texture !== undefined) {
       // Each instance's fill precedes its outline and the next instance's fill.
       // The same stages and pipelines serve every occurrence in the scene.
@@ -135,19 +140,23 @@ export function legacyGeometry(preset: LegacyPreset) {
       for (const additive of dynamicBlend ? [false, true] : [!!v.additive]) {
         for (const textured of dynamicTexture ? [false, true] : [!!v.textured]) {
           const stage = textured
-            ? texturedShapeStage(fill, texture, capacity, 1, additive, dynamicSides)
+            ? texturedShapeStage(fill, texture, capacity, 1, additive, dynamicSides, corners)
             : geometryStage(fill, capacity * 3, "triangle-list", additive);
           addRange(stage, 3, additive, textured);
         }
-        addRange(outlineStage(line, capacity, additive, !!v.thickoutline), 6, additive);
+        addRange(
+          outlineStage(line, capacity, additive, !!v.thickoutline, profile === "authentic"),
+          6,
+          additive,
+        );
       }
       for (let i = 0; i < instances; i++) stages.push(...variants);
     } else {
       stages.push(
         texture !== undefined
-          ? texturedShapeStage(fill, texture, sides, instances, !!v.additive)
+          ? texturedShapeStage(fill, texture, sides, instances, !!v.additive, false, corners)
           : geometryStage(fill, sides * instances * 3, "triangle-list", !!v.additive),
-        outlineStage(line, sides * instances, !!v.additive, !!v.thickoutline),
+        outlineStage(line, sides * instances, !!v.additive, !!v.thickoutline, drawOnWarp),
       );
     }
     draws.push((f, _signal, w, h, out) => {
@@ -167,16 +176,25 @@ export function legacyGeometry(preset: LegacyPreset) {
           if (textured) blurSamplerBound = false;
           out[texture + i * 6] = s.tex_ang!;
           out[texture + i * 6 + 1] = s.tex_zoom!;
+          const f32 = Math.fround,
+            pi = f32(Math.PI),
+            zoom = f32(s.tex_zoom!),
+            turn = f32(s.tex_ang!),
+            aspectY = f32(w > h ? h / w : 1);
+          for (let j = 0; j < count; j++) {
+            const angle = f32(f32(f32(f32(f32(j / count) * pi) * 2) + turn) + f32(pi * 0.25));
+            const [sine, cosine] = sincosf(angle);
+            const k = corners + (i * capacity + j) * 2;
+            out[k] = fma32(f32(f32(0.5 * cosine) / zoom), aspectY, 0.5);
+            out[k + 1] = f32(1 - f32(0.5 - f32(f32(0.5 * sine) / zoom)));
+          }
           if (interleave) {
             out[texture + i * 6 + 2] = count;
             out[texture + i * 6 + 3] = Math.trunc(s.additive ?? 0);
             out[texture + i * 6 + 4] = Math.trunc(s.textured ?? 0);
           }
         }
-        const cx = 2 * s.x! - 1,
-          cy = 2 * s.y! - 1,
-          r = s.rad!,
-          aspect = Math.min(1, h / w);
+        const r = s.rad!;
         const write = (index: number, x: number, y: number, edge: boolean, outline: boolean) => {
           out[index] = x;
           out[index + 1] = y;
@@ -187,13 +205,23 @@ export function legacyGeometry(preset: LegacyPreset) {
           }
           return index + 6;
         };
-        let x = cx + r * Math.cos(s.ang! + Math.PI / 4) * aspect,
-          y = cy - r * Math.sin(s.ang! + Math.PI / 4);
+        // projectM computes each corner in float32 and repeats the first to close the fan.
+        const f32 = Math.fround,
+          pi = f32(Math.PI),
+          x0 = f32(2 * s.x! - 1),
+          y0 = f32(s.y! * -2 + 1),
+          radius = f32(r),
+          turn = f32(s.ang!),
+          aspectY = f32(w > h ? h / w : 1);
+        const corner = (j: number) => {
+          const angle = f32(f32(f32(f32(f32(j / count) * pi) * 2) + turn) + f32(pi * 0.25));
+          const [sine, cosine] = sincosf(angle);
+          return [fma32(f32(radius * cosine), aspectY, x0), -fma32(radius, sine, y0)] as const;
+        };
+        let [x, y] = corner(0);
         for (let j = 1; j <= count; j++) {
-          const theta = s.ang! + Math.PI / 4 + (2 * Math.PI * j) / count,
-            xx = cx + r * Math.cos(theta) * aspect,
-            yy = cy - r * Math.sin(theta);
-          a = write(a, cx, cy, false, false);
+          const [xx, yy] = j === count ? corner(0) : corner(j);
+          a = write(a, -0 + x0, -y0, false, false);
           a = write(a, x, y, true, false);
           a = write(a, xx, yy, true, false);
           b = write(b, x, y, false, true);
@@ -211,9 +239,19 @@ export function legacyGeometry(preset: LegacyPreset) {
       continue;
     }
     const limit = v.bspectrum ? 512 : 480;
-    const sep = Math.trunc(v.sep ?? 0),
-      count = Math.min(limit, Math.trunc(v.samples ?? limit)) - sep;
-    if (sep < 0 || count < 2) throw new Error("Invalid custom waveform sample count");
+    const historical = profile === "projectm-4.1.3";
+    const sep = Math.trunc(v.sep ?? 0);
+    const frame = preset.equations("wave_" + id + "_per_frame");
+    const dynamic = frame.writes.has("samples");
+    const bounded = (n: number) => Math.max(0, Math.min(512, Math.trunc(n) || 0));
+    if (!historical) v.samples = Math.trunc(v.samples ?? 512);
+    const capacity = historical
+      ? Math.min(limit, Math.trunc(v.samples ?? limit)) - sep
+      : dynamic
+        ? 512
+        : bounded(v.samples!);
+    if (historical && (sep < 0 || capacity < 2))
+      throw new Error("Invalid custom waveform sample count");
     const f32 = Math.fround;
     const mix = f32(Math.sqrt(f32(f32(0.98) * f32(v.smoothing ?? 0))));
     const inputWeight = f32(1 - mix);
@@ -221,47 +259,63 @@ export function legacyGeometry(preset: LegacyPreset) {
       f32(f32(v.scaling ?? 1) * f32(preset.values.fwavescale ?? 1)) *
         f32(v.bspectrum ? 0.15 : 0.004),
     );
-    const sampleStep = Math.fround(1 / (count - 1));
-    const start = reserve(count),
-      frame = preset.equations("wave_" + id + "_per_frame"),
-      point = preset.equations("wave_" + id + "_per_point", count),
+    // Animated draws store their active vertex count separately from point data.
+    const start = reserve(capacity),
+      length = dynamic ? reserve(1) : 0,
+      point = preset.equations("wave_" + id + "_per_point", capacity),
       init = preset.equations("wave_" + id + "_init");
     const s = registers(),
       p = registers(),
-      left = new Float32Array(count),
-      right = new Float32Array(count);
-    const reset = () => {
+      left = new Float32Array(capacity),
+      right = new Float32Array(capacity);
+    const reset = (load: Registers) => {
       for (const r of [s, p]) for (const k of Object.keys(r)) delete r[k];
-      Object.assign(s, v);
+      Object.assign(s, v, load);
       init(s);
     };
     waveResets.push(reset);
-    stages.push(
-      geometryStage(
+    if (capacity >= 2) {
+      const stage = geometryStage(
         start,
-        count,
+        capacity,
         v.busedots ? "point-list" : "line-strip",
         !!v.badditive,
         "custom",
         v.bdrawthick && !v.busedots ? 4 : 1,
-      ),
-    );
+      );
+      stages.push(
+        dynamic ? { ...stage, vertexRange: { stride: 0, count: (data) => data[length]! } } : stage,
+      );
+    }
     draws.push((f, signal, w, h, out) => {
       inherit(s, f);
       Object.assign(s, v);
       frame(s);
+      const count = dynamic ? bounded(s.samples!) : capacity;
+      if (dynamic) out[length] = count < 2 ? 0 : 2 * count - 1;
+      if (count < 2) return;
+      const sampleStep = f32(1 / (count - 1));
       inherit(p, s);
       for (let i = 1; i <= 8; i++) p["t" + i] = s["t" + i] ?? 0;
-      const stride = v.bspectrum ? Math.floor((limit - sep) / count) : 1;
+      // 4.1.8 samples from zero. Separation trims only the top spectrum bins.
+      const separation = Math.min(count - 1, Math.max(0, sep));
+      const stride = historical
+        ? v.bspectrum
+          ? Math.floor((limit - sep) / count)
+          : 1
+        : v.bspectrum
+          ? f32((limit - separation) / count)
+          : Math.min(1, f32(limit / count));
       function smooth(src: Float32Array, dst: Float32Array, offset: number) {
         dst[0] = src[offset]!;
         for (let i = 1; i < count; i++)
-          dst[i] = inputWeight * src[offset + i * stride]! + f32(mix * dst[i - 1]!);
+          dst[i] =
+            inputWeight * src[offset + Math.trunc(f32(i * stride))]! + f32(mix * dst[i - 1]!);
         for (let i = count - 2; i >= 0; i--)
           dst[i] = inputWeight * dst[i]! + f32(mix * dst[i + 1]!);
       }
-      const base = Math.trunc((480 - count) / 2),
-        shift = Math.trunc(sep / 2);
+      const base = historical ? Math.trunc((480 - count) / 2) : 0,
+        shift = historical ? Math.trunc(sep / 2) : 0;
       smooth(v.bspectrum ? signal.spectrumLeft : signal.left, left, v.bspectrum ? 0 : base - shift);
       smooth(
         v.bspectrum ? signal.spectrumRight : signal.right,
@@ -289,31 +343,76 @@ export function legacyGeometry(preset: LegacyPreset) {
         out[at + 4] = color(p.b);
         out[at + 5] = color(p.a);
       }
+      if (dynamic && count < capacity) {
+        const end = start + count * 6;
+        out.copyWithin(end, end - 6, end);
+      }
     });
   }
   if ((preset.values.fwavealpha ?? 0.8) !== 0 || /\bwave_a\s*=/i.test(preset.text("per_frame"))) {
-    const wave = classicWave(preset.values, reserve);
+    const wave = classicWave(preset.values, reserve, profile);
     stages.push(...wave.stages);
     waveResets.push(wave.reset);
     draws.push(wave.draw);
   }
-  return {
-    stages: stages.flatMap((stage, i) => {
-      if (stage.target !== "target:custom-lines") return [stage];
-      const passes: Stage[] = [];
-      if (stages[i - 1]?.target !== stage.target) passes.push(flipRows("current", stage.target));
+  // Walk each run once. A shape can repeat the same fill and outline hundreds
+  // of times. Preserve occurrence indices even for variants that skip a draw.
+  // Warp already has native raster orientation. Keep the leading run there until
+  // the first history-oriented draw. Preserve stage identity for instance offsets.
+  const warpDraws: Stage[] = [];
+  let firstHistory = 0;
+  if (drawOnWarp) {
+    const mapped = new Map<Stage, Stage>();
+    while (stages[firstHistory]?.target === flippedRows) {
+      const stage = stages[firstHistory++]!;
+      const draw = mapped.get(stage) ?? { ...stage, target: "target:warp" as const };
+      mapped.set(stage, draw);
+      warpDraws.push(draw);
+    }
+  }
+  const passes: Stage[] = [];
+  const occurrences = new Map<Stage, number>();
+  for (let i = firstHistory; i < stages.length;) {
+    const stage = stages[i]!;
+    if (stage.target !== flippedRows) {
       passes.push(stage);
-      if (stages[i + 1]?.target !== stage.target) passes.push(flipRows(stage.target, "history"));
-      return passes;
-    }),
+      i++;
+      continue;
+    }
+    const first = i;
+    while (stages[i]?.target === flippedRows) i++;
+    const group = stages.slice(first, i);
+    const run = group.map((s) => {
+      const occurrence = occurrences.get(s) ?? 0;
+      occurrences.set(s, occurrence + 1);
+      return { range: s.vertexRange, occurrence };
+    });
+    const gated = run.every(({ range }) => range);
+    const copy = (read: Stage["read"], target: Stage["target"]): Stage =>
+      gated
+        ? {
+            ...flipRows(read, target),
+            vertexRange: {
+              stride: 0,
+              count: (data) =>
+                run.some(({ range, occurrence }) => range!.count(data, occurrence)) ? 3 : 0,
+            },
+          }
+        : flipRows(read, target);
+    passes.push(copy("current", flippedRows), ...group, copy(flippedRows, "history"));
+  }
+  return {
+    stages: passes,
+    warpDraws,
     floats,
     draw(f: Registers, signal: Signals, w: number, h: number, out: Float32Array, blur: boolean) {
       blurSamplerBound = blur;
       for (const draw of draws) draw(f, signal, w, h, out);
     },
-    reset: () => {
-      for (const reset of waveResets) reset();
-      for (const reset of shapeResets) reset();
+    // Wave and shape init equations see the frame inputs projectM holds when it loads the preset.
+    reset: (load: Registers) => {
+      for (const reset of waveResets) reset(load);
+      for (const reset of shapeResets) reset(load);
     },
   };
 }

@@ -1,0 +1,15 @@
+{
+  "reference": "projectM 4.1.3, Apple M4 Pro, 640x400",
+  "soilTexture": {
+    "fixture": "verification/fixtures/soil-texture.milk",
+    "description": "Flexi - cell tissue, unchanged; its warp draws the cells image alone and its composite shows the result. Counts are RGB channel values at frame 1 that differ from projectM over the whole canvas.",
+    "frame": 1,
+    "asNow": {
+      "channelValuesDiffering": 0
+    },
+    "asBefore": {
+      "channelValuesDiffering": 271987,
+      "brighterInWidmo": 257774
+    }
+  }
+}

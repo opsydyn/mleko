@@ -5,7 +5,9 @@ import { Boolean as Bool, Match } from "effect";
 
 import type { Orientation } from "./control.ts";
 import { given, present } from "./decide.ts";
-import { recess } from "./surface.ts";
+import { Lamp, lampPaint, type LampColour } from "./lamp.ts";
+import { forced } from "./skin.ts";
+import { recess } from "./bezel.ts";
 
 // A level meter: a ladder of lamps that climbs with the signal, green through amber to
 // red. It only displays. The level is an amplitude, where 1 is full scale.
@@ -83,32 +85,90 @@ export function holdPeak(peak: Peak, level: number, deltaMs: number): Peak {
   });
 }
 
+/** A meter's over lamp: whether it is lit, and the milliseconds since the signal was last over. */
+export interface Over {
+  readonly lit: boolean;
+  readonly age: number;
+}
+/** An over lamp that is out. */
+export const notOver: Over = { lit: false, age: 0 };
+/** How long an over lamp stays lit after the last sample at full scale, in milliseconds. */
+export const overHoldMs = 1500;
+
+/**
+ * The over lamp after `deltaMs`, with `measured` the loudest sample since as an amplitude.
+ * A sample at full scale or beyond lights it, however short, and it stays lit for the hold
+ * time after the last one: a clip too brief to see on the ladder is still seen.
+ */
+export function holdOver(over: Over, measured: number, deltaMs: number): Over {
+  const age = over.age + Math.max(0, deltaMs);
+  const kept = (): Over =>
+    Bool.match(over.lit && age < overHoldMs, {
+      onTrue: (): Over => ({ lit: true, age }),
+      onFalse: () => notOver,
+    });
+  return Bool.match(measured >= 1, { onTrue: (): Over => ({ lit: true, age: 0 }), onFalse: kept });
+}
+
 const lit = When.data("lit");
 const peaked = When.data("peak");
 // The ladder sits in the same recess as every other gauge, with tighter corners.
 const ladder = recess.pipe(
   Style.merge(Style.make({ display: "flex", gap: "2px", padding: "3px", borderRadius: "4px" })),
+  Style.when(forced, { background: "Canvas", border: "1px solid CanvasText", boxShadow: "none" }),
 );
 const directions = {
   // The first segment is the quietest: at the bottom, or on the left.
   Vertical: Style.make({ flexDirection: "column-reverse", width: "100%", height: "100%" }),
   Horizontal: Style.make({ flexDirection: "row", width: "100%", height: "100%" }),
 };
+// Each segment is a square lamp, stretched to share the ladder with the rest.
 const segment = Style.make({
   flex: "1 1 0",
+  width: "auto",
+  height: "auto",
   minWidth: "2px",
   minHeight: "2px",
-  borderRadius: "1px",
 });
-// Each zone shows a trace of its colour unlit, and glows when lit.
-const zone = (color: string) =>
+// The held peak is a single bright segment above the level, a little dimmer than lit; in
+// forced colours it is drawn in the highlight.
+const peakOf = (colour: LampColour) =>
   segment.pipe(
-    Style.merge(Style.make({ background: `color-mix(in srgb, ${color} 16%, #0c0c0d)` })),
-    Style.when(lit, { background: color, boxShadow: `0 0 5px ${color}` }),
-    // The held peak is a single bright segment above the level.
-    Style.when(peaked, { background: color, boxShadow: `0 0 4px ${color}`, opacity: "0.85" }),
+    Style.when(peaked, {
+      background: lampPaint(colour),
+      boxShadow: `0 0 4px ${lampPaint(colour)}`,
+      opacity: "0.85",
+    }),
+    Style.when(When.all(forced, peaked), {
+      background: "Highlight",
+      borderColor: "Highlight",
+      boxShadow: "none",
+      opacity: "1",
+    }),
   );
-const zones = { safe: zone("#39e06a"), warm: zone("#ffc53d"), hot: zone("#ff4d4d") };
+// In forced colours the zones keep their warning by their edges, as their colours go. A
+// lamp is about 6px wide, so each mark is a pixel or two: amber's edge is twice green's,
+// and lit, a ring of the ground inside it sets it apart from a filled green lamp; red is
+// amber's lamp with a line round it in the gap, which joins up round the whole red zone.
+const warmEdge = Style.make({}).pipe(
+  Style.when(forced, { border: "2px solid CanvasText" }),
+  Style.when(When.all(forced, lit), { outline: "1px solid Canvas", outlineOffset: "-2px" }),
+);
+const hotEdge = warmEdge.pipe(
+  Style.when(forced, { position: "relative" }),
+  Style.when(When.all(forced, When.after), {
+    content: '""',
+    position: "absolute",
+    inset: "-4px",
+    border: "1px solid CanvasText",
+    pointerEvents: "none",
+  }),
+);
+const zones = {
+  safe: { colour: "Green", style: peakOf("Green") },
+  warm: { colour: "Amber", style: peakOf("Amber").pipe(Style.merge(warmEdge)) },
+  hot: { colour: "Red", style: peakOf("Red").pipe(Style.merge(hotEdge)) },
+} as const;
 // The top sixth is red and the third below it amber, as on most mixers.
 const zoneOf = (index: number, count: number) =>
   Match.value({
@@ -131,6 +191,8 @@ export const Meter = <M>(
     readonly level: number;
     /** A held peak to mark above the level, as `holdPeak` keeps one. */
     readonly peak?: number | undefined;
+    /** Whether the signal has just been over full scale, as `holdOver` keeps it: the top lamp stays lit. */
+    readonly over?: boolean | undefined;
     readonly segments: number;
     readonly orientation: Orientation;
   },
@@ -139,6 +201,9 @@ export const Meter = <M>(
   const count = Math.max(1, Math.round(options.segments));
   const lights = litSegments(travel, count);
   const marked = given(options.peak, (peak) => litSegments(meterTravel(peak), count)) ?? 0;
+  const over = options.over === true;
+  // The top lamp is the over lamp: lit by the level reaching it, or held lit after.
+  const latched = (index: number) => over && index === count - 1;
   return h.div
     .attrs({
       role: "meter",
@@ -146,17 +211,25 @@ export const Meter = <M>(
       "aria-valuemin": "0",
       "aria-valuemax": "100",
       "aria-valuenow": String(Math.round(travel * 100)),
-      "aria-valuetext": meterText(options.level),
+      "aria-valuetext": `${meterText(options.level)}${Bool.match(over, { onTrue: () => ", over", onFalse: () => "" })}`,
     })
+    .attr("data-over", present(over))
     .pipe(css(ladder, directions[options.orientation]))
     .children(
       Array.from({ length: count }, (_, index) =>
-        h.span
+        Lamp(h, {
+          kind: "Segment",
+          colour: zoneOf(index, count).colour,
+          level: Bool.match(index < lights || latched(index), {
+            onTrue: () => 1,
+            onFalse: () => 0,
+          }),
+        })
           .key(`${index}`)
-          .attr("data-lit", present(index < lights))
-          // Only shown where the level has not already lit the segment.
-          .attr("data-peak", present(index === marked - 1 && index >= lights))
-          .pipe(css(zoneOf(index, count))),
+          .attr("data-over-lamp", present(latched(index)))
+          // Only shown where nothing has already lit the segment.
+          .attr("data-peak", present(index === marked - 1 && index >= lights && !latched(index)))
+          .pipe(css(zoneOf(index, count).style)),
       ),
     );
 };
