@@ -2,7 +2,7 @@
 # of its inputs, so one that has nothing new to look at is not run again.
 #
 #   bun run check                  every check, cached
-#   bun moon run root:test         one task
+#   bun moon run playground:test   one task
 #   bun moon run showcase:build    one task and whatever it depends on
 projects:
   globs: ['packages/*']

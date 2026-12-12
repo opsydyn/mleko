@@ -14,13 +14,13 @@ Version 0.1.0 is distributed as a tarball. It is not on npm yet, because one of 
 ```json
 {
   "dependencies": {
-    "effect": "4.2.0",
+    "effect": "4.2.1",
     "@pleat/core": "file:./vendor/pleat-core-0.2.0.tgz",
     "@pleat/ui": "file:./vendor/pleat-ui-0.2.0.tgz",
     "@opsydyn/effect-knobs": "file:./vendor/opsydyn-effect-knobs-0.1.0.tgz"
   },
   "overrides": {
-    "@effect/ui": "npm:effect@4.2.0"
+    "@effect/ui": "npm:effect@4.2.1"
   }
 }
 ```
@@ -132,4 +132,4 @@ have MIDI from somewhere other than the port.
 ## Limits
 
 - Pleat is read from source, so a project needs a bundler that can compile TypeScript from `node_modules`.
-- Tested with `effect` 4.2.0 and Pleat 0.2.0 at commit `a732e0b`. Pleat has no releases yet, so another commit of it may not work.
+- Tested with `effect` 4.2.1 and Pleat 0.2.0 at commit `a732e0b`. Pleat has no releases yet, so another commit of it may not work.

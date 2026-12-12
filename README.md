@@ -1,10 +1,26 @@
 # Mleko
 
-Mleko is a standalone Effect UI rendering project for WebGPU. First Light draws an audio-reactive stereo waveform into a recursive texture. A second scene renders a keyed triangle and exercises scene updates without audio.
+Mleko renders MilkDrop presets in a WebGPU browser. Play a local track, mix two decks in DJ mode or patch visuals together in the Rack. The controls use Effect UI. The renderer and audio packages retain the Widmo name.
 
 ![First Light, frame 60, rendered by Mleko from stereo PCM](verification/browser/pcm-60.png)
 
 [Mleko roadmap](ROADMAP.md) · Musical responsiveness, transitions, DJ integration, reliability and accessibility.
+
+## Run
+
+Use Node 24.15.0 and Bun 1.4.4 (pinned in [`.prototools`](.prototools)) and a browser with WebGPU on localhost.
+
+```sh
+shasum -a 256 -c vendor/pleat/SHA256SUMS
+bun install --frozen-lockfile
+bun run dev --host 127.0.0.1 --port 5202 --strictPort
+```
+
+Open [the Player](http://127.0.0.1:5202/) and wait for **Ready**. The opening preset follows the theme. Choose **Demo** to hear two synthesised tracks mixed on the DJ desk. Switch to **Player** and press **Pause** to stop the demo or **Play** to take over Deck A.
+
+Choose **Rack** to route the pictures from three Milk modules to Main and two monitors. Main starts with a mix of A and B. Patch Beat into the mix fade to move between them in time with a track. The sockets work with a pointer or keyboard.
+
+For the First Light test scene use `/?probe&clock=manual`. Step advances one frame and Reset clears history. Add `&source=recorded` to replay the captured native signals. Use `/?scene=triangle` for a scene without audio.
 
 ## Player rendering options
 
@@ -19,18 +35,6 @@ Open the playground and choose **DJ**. A track already loaded in Player is Deck 
 The central crossfader mixes the audio and the Program picture. Double-click it for the centre detent. Use the Program fullscreen control for a clean audience display. Switching back to Player keeps the mix running and identifies the audible decks. Its transport controls Deck A.
 
 On a destination exposing four discrete output channels, enable headphones to route stereo master to 1–2 and private cue to 3–4. Cue/master blend and headphone level are independent of the master. Stereo destinations support mixing through the main output. [Approved layout and routing decision](docs/adr/0008-dj-mode-program-output.md)
-
-## Run
-
-Use Bun 1.4.4 and a WebGPU browser on localhost.
-
-```sh
-shasum -a 256 -c vendor/pleat/SHA256SUMS
-bun install --frozen-lockfile
-bun run dev
-```
-
-Open the address printed by Vite. The default scene loops a two-second stereo test signal with a quiet section, a level change, a final burst and silence. The audio fixture drives the visualisation silently. Pause holds the current image. Step advances one logical frame. Reset clears history and draws the first frame. Use `/?clock=manual` for manual stepping, `/?source=recorded` to replay the captured native signals and `/?scene=triangle` for the non-musical scene.
 
 ## Use your own files
 
@@ -56,11 +60,26 @@ Classic presets can use the default waveform modes, stereo spectrum data, feedba
 | `packages/webgpu` | Scoped canvas/device lifetime, retained pipelines, render targets, scheduling and submission |
 | `packages/audio` | Stereo PCM, spectral analysis and waveform alignment |
 | `packages/widmo` | Preset interpretation, visual composition, WGSL and audio-to-uniform bindings |
-| `apps/playground` | Effect UI transport controls and mount points for the GPU and HTML hosts |
+| [`packages/effect-knobs`](packages/effect-knobs/README.md) | Audio controls, displays, panels and MIDI support |
+| [`packages/opensubsonic-effect`](packages/opensubsonic-effect/vendor/PROVENANCE.md) | OpenSubsonic client, generated API and streaming support |
+| `apps/playground` | Mleko Player, DJ desk and Rack (`bun run dev`) |
+| `apps/showcase` | Interactive Effect Knobs examples (`bun run showcase`) |
+| `apps/promo` | Mleko website (`bun run promo`) |
+| [`infra`](infra/README.md) | Cloudflare stacks for the three apps |
 
-The First Light view declares four keyed passes. The GPU host executes them in scene order. The frame clock moves signal data directly into reusable arrays. Pausing, resuming and stepping act on the same scoped session. The standalone build uses its own lockfile and the bundled Effect UI distribution. [Architecture decision](docs/adr/0001-first-light.md)
+The First Light view declares four keyed passes. The GPU host executes them in scene order. The frame clock moves signal data directly into reusable arrays. Pausing, resuming and stepping act on the same scoped session. The workspace shares one Bun lockfile and imports Effect UI from Effect 4.2.1. [Architecture decision](docs/adr/0001-first-light.md)
+
+## Effect linting
+
+`bun run lint` applies the recommended and strict Effect UI rules from [Oxlint Effect](https://github.com/opsydyn/oxlint-effect) 2.7.0. The additional strict DDD preset is opt-in and remains outside the gate. [The configuration](oxlint.config.ts) lists the workspace exceptions and the stricter rules for Effect Knobs and the showcase and promo sources.
+
+To audit a deferred rule, remove its workspace `"off"` entry in a scratch checkout and run `bun run lint`. This restores the preset’s options and keeps file-specific overrides in place. For a full audit, remove all 23 workspace exceptions while retaining the overrides. On 12 December 2026 the audit found 2,824 diagnostics, led by `prefer-extracted-concept` and `no-return-in-arrow`.
 
 ## Verify
+
+For quick feedback run `bun run typecheck`, `bun run lint`, `bun run format`, `bun run dead-code` and `bun run test`. The full gate also checks generated OpenSubsonic sources, infrastructure types, the deployment guard, the installed Effect Knobs tarball and all three apps in Chrome. It runs locally with `MLEKO_URL` unset and ports 48761–48763 free.
+
+The optional Navidrome integration tests need Docker Compose, FFmpeg and a free local port 4533. Run `bun run --cwd packages/opensubsonic-effect test:navidrome`, then `bun run --cwd packages/opensubsonic-effect navidrome:down` to remove the fixture server. The default suite skips these tests when `OPENSUBSONIC_NAVIDROME_URL` is unset.
 
 Install Chrome and Playwright's recorder (`bun x playwright install ffmpeg` if needed), then run `bun run check` for the Moon workspace gate. Use `bun run check --force` for a fresh run of every check, including the production build and hardware browser tests. The qualification requires an actual hardware WebGPU adapter. Default tests use the retained native reference. Fresh screenshots, comparison reports, measurements and video appear in `apps/playground/test-results/`. [Captured evidence](verification/RESULTS.md) · [Acceptance criteria](verification/criteria.md)
 
@@ -69,7 +88,7 @@ To regenerate the independent native reference on macOS, install Xcode Command L
 ```sh
 reference_dir=$(mktemp -d)
 WIDMO_ALL_FRAMES=1 bash verification/native/build.sh "$reference_dir"
-WIDMO_REFERENCE_DIR="$reference_dir" bun run check
+WIDMO_REFERENCE_DIR="$reference_dir" bun run check --force
 ```
 
 For a five-checkpoint native run, omit `WIDMO_ALL_FRAMES`. The retained five reference PNGs and signal file can be compared byte-for-byte on the recorded environment. Pixel thresholds are used for comparisons across renderers. First Light is qualified with synthetic and recorded input. The programmable corpus has a separate fixed-clock comparison. [Corpus verification](verification/programmable/RESULTS.md)

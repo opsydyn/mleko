@@ -18,7 +18,7 @@ Every other stage answers only at its workers.dev address.
 ## Versions
 
 Every Alchemy package comes from the root's `infra` catalog, pinned at `2.0.0-beta.88`, so
-the stacks upgrade together. Effect is the workspace's own 4.2.0. The stacks keep their
+the stacks upgrade together. Effect is the workspace’s own 4.2.1. The stacks keep their
 state in `mleko-state-store`, a store of their own, separate from the account's default
 store that fold-kit-experiments uses. Read an Alchemy release's notes before moving the
 catalog: a new release can upgrade the store, and an older CLI may then lose its encryption
