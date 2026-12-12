@@ -79,16 +79,16 @@ export function programmableMilk(
   );
   const hasCenter = !!(v.bdarkencenter || /\bdarken_center\s*=/i.test(preset.text("per_frame")));
   const geometry = legacyGeometry(preset, profile),
-    warpShader = translatePresetStage(warp, "warp"),
-    compShader = translatePresetStage(comp, "comp"),
+    warpShader = translatePresetStage(warp, "warp", profile),
+    compShader = translatePresetStage(comp, "comp", profile),
     warpBlur = warpShader?.blurLevels ?? [],
     compBlur = compShader?.blurLevels ?? [],
     blur = Math.max(0, ...warpBlur, ...compBlur),
-    // projectM allocates blur from a text search that counts comments, even when nothing samples it.
+    // Allocation also sees unused declarations. Only historical replay counts comments.
     allocatedBlur = Math.max(
       blur,
-      warpShader ? allocatedBlurLevel(warp) : 0,
-      compShader ? allocatedBlurLevel(comp) : 0,
+      warpShader ? allocatedBlurLevel(warp, profile) : 0,
+      compShader ? allocatedBlurLevel(comp, profile) : 0,
     );
   const ranges = blurRanges(v, blur);
   // The composite half texel precedes the per-frame values, which keep their relative order.

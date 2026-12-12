@@ -1,3 +1,4 @@
+import type { MilkProfile } from "./fidelity";
 import { shaderDirectives } from "./shader-directives";
 import type { NoiseQuality } from "./milk-noise";
 import { boundedLoops } from "./shader-loops";
@@ -68,11 +69,13 @@ export type MilkImage =
 // projectM's GLSLGenerator writes a vec4[] constructor with one argument per
 // initializer. A flat list of scalar expressions cannot initialize its vector elements.
 /**
- * The blur level projectM allocates for a shader. It searches the raw text, comments included,
+ * The blur level projectM allocates for a shader. Only 4.1.3 includes comments when searching
  * for a case-sensitive `GetBlurN`, and for `sampler_blurN` or `texsize_blurN` ending at one of its
  * name delimiters. Allocating blur on the first frame sends that frame's overlays off the history.
  */
-export function allocatedBlurLevel(source: string) {
+export function allocatedBlurLevel(text: string, profile: MilkProfile) {
+  const source =
+    profile === "authentic" ? text.replace(/\/\/[^\r\n]*|\/\*[\s\S]*?(?:\*\/|$)/g, " ") : text;
   const levels = [
     ...Array.from(source.matchAll(/GetBlur([123])/g), (m) => m[1]!),
     // The prefix search is case-sensitive; projectM lowercases only the name after it.
@@ -82,7 +85,11 @@ export function allocatedBlurLevel(source: string) {
   return Math.max(0, ...levels.map(Number));
 }
 
-export function translatePresetStage(source: string, stage: "warp" | "comp") {
+export function translatePresetStage(
+  source: string,
+  stage: "warp" | "comp",
+  profile: MilkProfile = "authentic",
+) {
   if (!source) return undefined;
   const code = source.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, " ");
   // The pinned GLSL generator emits mult0(int(bool),int(bool)). Its only scalar
@@ -127,9 +134,13 @@ export function translatePresetStage(source: string, stage: "warp" | "comp") {
         ? undefined
         : translateShader("shader_body {ret=tex2D(sampler_main,uv).xyz;}", stage);
   }
-  return translateShader(source, stage);
+  return translateShader(source, stage, profile);
 }
-export function translateShader(source: string, stage: "warp" | "comp" = "comp") {
+export function translateShader(
+  source: string,
+  stage: "warp" | "comp" = "comp",
+  profile: MilkProfile = "authentic",
+) {
   // The native sampler-declaration regex can consume a newline before comments are stripped.
   const erased = new Set<string>();
   const prepared = source.replace(
@@ -143,7 +154,7 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
     },
   );
   try {
-    return compileShader(prepared, stage);
+    return compileShader(prepared, stage, profile);
   } catch (error) {
     if (
       stage === "comp" &&
@@ -159,7 +170,7 @@ export function translateShader(source: string, stage: "warp" | "comp" = "comp")
   }
 }
 
-function compileShader(source: string, stage: "warp" | "comp") {
+function compileShader(source: string, stage: "warp" | "comp", profile: MilkProfile = "authentic") {
   const uncommented = source.replace(/\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)/g, (comment) => {
     if (comment.startsWith("/*") && (comment.length < 4 || !comment.endsWith("*/")))
       throw new Error("Unterminated shader comment");
@@ -918,6 +929,7 @@ function compileShader(source: string, stage: "warp" | "comp") {
       scopes.length ? new Set() : literalVectors,
       scopes.length ? new Map() : literalSumLanes,
       scopes.length ? new Set() : frameConstants,
+      profile,
     );
   }
   if (scopes.length) throw new Error("Unclosed shader scope");

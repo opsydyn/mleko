@@ -173,6 +173,7 @@ export function resolveExpression(
   literalVectors: ReadonlySet<string> = new Set(),
   literalSumLanes: ReadonlyMap<string, readonly boolean[]> = new Map(),
   frameConstants: ReadonlySet<string> = new Set(),
+  profile: import("./fidelity").MilkProfile = "authentic",
 ): Value {
   let index = 0;
   let enclosingCall = "";
@@ -447,7 +448,7 @@ export function resolveExpression(
       const op = tokens[index]!;
       const comparison = ["<", ">", "<=", ">=", "==", "!="].includes(op);
       const precedence =
-        op === "*" || op === "/"
+        op === "*" || op === "/" || (op === "%" && profile === "authentic")
           ? 4
           : op === "+" || op === "-"
             ? 3
@@ -471,7 +472,16 @@ export function resolveExpression(
       let a = integer ? left.code : truncate(left, width);
       let b = integer ? right.code : truncate(right, width);
       const unobserved = { a, b };
-      // projectM emits scalar integer remainder after parsing sums on either side.
+      // 4.1.8 uses GLSL mod for floating operands. Replay truncates both operands.
+      if (op === "%" && profile === "authentic" && !integer) {
+        left = {
+          code:
+            "shaderMod" + width + "(" + splat(a, left, width) + "," + splat(b, right, width) + ")",
+          width,
+          sampled,
+        };
+        continue;
+      }
       if (op === "%" && width === 1) {
         const dividend = left.integer ? left.code : "i32(" + a + ")";
         const divisor = right.integer ? right.code : "i32(" + b + ")";

@@ -125,6 +125,22 @@ test("the stereo warp holds the border without bleeding into the interior", asyn
   }
 });
 
+test("4.1.8 preserves first-frame overlays and native equation and shader remainder", async ({
+  page,
+}) => {
+  const load = await openFidelityProbe(page);
+  for (const [file, rgb] of [
+    ["comment-blur", [0, 255, 0]],
+    ["eel-wide", [189, 125, 128]],
+    ["shader-mod", [255, 128, 191]],
+  ] as const) {
+    await load(file);
+    const { data, width } = await readFrame(page, 1);
+    const center = 4 * (200 * width + 320);
+    expect([...data.slice(center, center + 3)], file).toEqual(rgb);
+  }
+});
+
 test("4.1.8 blurs the previous framebuffer in its original orientation", async ({ page }) => {
   const load = await openFidelityProbe(page);
   await load("blur-source");

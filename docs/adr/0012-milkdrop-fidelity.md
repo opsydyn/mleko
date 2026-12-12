@@ -41,6 +41,14 @@ Authentic follows the [4.1.8 shape reader](https://github.com/projectM-visualize
 
 [projectM 4.1.8](https://github.com/projectM-visualizer/projectm/blob/v4.1.8/src/libprojectM/MilkdropPreset/MilkdropPreset.cpp#L123-L128) builds blur from the previous framebuffer after the motion vectors have been drawn. Authentic selects that existing texture for the first horizontal pass. The current composite reads the resulting pyramid and the next warp can sample it. The historical 4.1.3 profile continues to blur the freshly warped image. This changes the source binding without adding a frame copy, another texture or a delay to audio or presentation.
 
+### First-frame overlays and arithmetic
+
+Authentic ignores line and block comments when searching for blur declarations. A commented-out blur call must leave the first frame's overlays visible. Replay searches the original text.
+
+The [4.1.8 evaluator](https://github.com/projectM-visualizer/projectm/tree/v4.1.8/vendor/projectm-eval) distinguishes digit-only integers from decimal and exponent literals. For the pinned macOS comparator, digit-only literals enter as signed 32-bit integers. EEL remainder truncates the evaluated operands to signed 64-bit integers in the double-precision build. Replay retains the old numeric literal handling and signed 32-bit remainder.
+
+In [programmable shaders](https://github.com/projectM-visualizer/projectm/tree/v4.1.8/vendor/hlslparser), Authentic groups `%` with multiplication and division. Integer variables retain integer remainder. Floating operands follow GLSL `mod(x,y)`, equivalent to `x - y * floor(x/y)`. The historical shader parser groups sums first and converts scalar operands to integers. The [first-frame comparison](../../verification/first-frame-4.1.8/RESULTS.md) tests the two languages independently.
+
 ## Evidence rules
 
 Keep [4.1.3](../../verification/native/build.sh) and [4.1.8](../../verification/native/build-4.1.8.sh) as independently checksum-pinned offline comparators. Both use the same instrumented clock, controlled inputs and OpenGL capture client. The executable reports the version of the library it actually loads. The capture manifest, browser report and resulting ledger carry that version. Historical manifests and reports without a version describe 4.1.3. Rebuild older executables before fresh capture.

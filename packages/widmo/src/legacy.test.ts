@@ -281,11 +281,27 @@ it("evaluates boolean functions at MilkDrop's tolerance and integer remainder", 
   expect(state.z).toBe(0);
 });
 
-it("converts remainder operands to 32-bit integers as projectM does on arm64", () => {
+it("distinguishes integer literals from floating operands before waveform remainder", () => {
+  const state = Object.create(null);
+  compileEquations("a=0983624912364;b=58652340875;c=58652340875.0;d=1e10;")(state);
+  expect(state).toMatchObject({ a: 77401580, b: -1477201269, c: 58652340875, d: 10000000000 });
+});
+
+it("preserves wide equation remainder in Authentic without narrowing the result", () => {
+  const state = Object.create(null);
+  compileEquations(
+    "a=983624912364.0%10000000;b=5000000000.0%7000000000.0;c=-1e21%7;d=1e21%7;e=asin(2)%7;f=(0-10)%5;",
+  )(state);
+  expect(state).toMatchObject({ a: 4912364, b: 5000000000, c: -1, d: 0, e: 0, f: 0 });
+});
+
+it("converts remainder operands to 32-bit integers in 4.1.3 replay", () => {
   const state = Object.create(null);
   compileEquations(
     "a=3000000000%10000000;b=(0-3000000000)%10000000;c=2500000000%3000000000;" +
       "d=asin(2)%7;e=(0-10)%5;f=7.9%(0-3);g=(0-7.9)%3;",
+    undefined,
+    "projectm-4.1.3",
   )(state);
   // Out-of-range operands clamp to the nearest 32-bit integer, and NaN becomes zero.
   expect(state.a).toBe(2147483647 % 10000000);
@@ -298,14 +314,21 @@ it("converts remainder operands to 32-bit integers as projectM does on arm64", (
   expect(state.g).toBe(-1);
 });
 
-it("masks first-frame overlays when shader text names a blur, comments included, as projectM does", () => {
-  const masks = (warpLine: string, compLine = "") => {
+it("masks first-frame overlays only for active blur references in Authentic", () => {
+  const masks = (
+    warpLine: string,
+    compLine = "",
+    profile: "authentic" | "projectm-4.1.3" = "authentic",
+  ) => {
     const scene = programmableMilk(
       "[preset00]\nfWaveAlpha=0\nwarp_1=`shader_body {\nwarp_2=`" +
         warpLine +
         "\nwarp_3=`ret=GetPixel(uv);}\ncomp_1=`shader_body {\ncomp_2=`" +
         compLine +
         "\ncomp_3=`ret=GetPixel(uv);}",
+      undefined,
+      undefined,
+      profile,
     );
     const data = new Float32Array(scene.input.storageFloats);
     const uniforms = new Float32Array(scene.input.uniformFloats ?? 16);
@@ -315,12 +338,18 @@ it("masks first-frame overlays when shader text names a blur, comments included,
     return [first, data[32]];
   };
   expect(masks("// nothing here")).toEqual([1, 1]);
-  // projectM searches the raw text: these comments allocate blur and lose frame 1's overlays.
-  expect(masks("// GetBlur1")).toEqual([0, 1]);
-  expect(masks("/* GetBlur3 */")).toEqual([0, 1]);
-  expect(masks("// sampler_blur2;")).toEqual([0, 1]);
-  expect(masks("// texsize_BLUR1.xy")).toEqual([0, 1]);
-  expect(masks("", "// GetBlur2")).toEqual([0, 1]);
+  for (const line of [
+    "// GetBlur1",
+    "/* GetBlur3 */",
+    "// sampler_blur2;",
+    "// texsize_BLUR1.xy",
+  ]) {
+    expect(masks(line)).toEqual([1, 1]);
+    expect(masks(line, "", "projectm-4.1.3")).toEqual([0, 1]);
+  }
+  expect(masks("", "// GetBlur2")).toEqual([1, 1]);
+  expect(masks("", "// GetBlur2", "projectm-4.1.3")).toEqual([0, 1]);
+  expect(masks("float3 a=GetBlur1(uv);")).toEqual([0, 1]);
   // Its GetBlur search is case-sensitive, and a sampler name must end at a delimiter.
   expect(masks("// getblur1")).toEqual([1, 1]);
   expect(masks("// sampler_blur1x;")).toEqual([1, 1]);
@@ -1200,16 +1229,27 @@ it("holds preset values as float32 before equations widen them", () => {
   expect(Array.from(defaulted.subarray(0, 5))).toEqual(
     [0.98, 0.8, 0.9, 0.01, 0.01].map((value) => f32((f32(value) - value) * 1e9)),
   );
-  // A shape's default radius is 0.1f, which lies 1.49e-9 above 0.1 and so gives eight sides.
-  const shape = programmableMilk(
-    "[preset00]\nfWaveAlpha=0\nshapecode_0_enabled=1\nshape_0_per_frame1=sides=3+(rad-0.1)*4000000000;",
-  );
-  const vertices = new Float32Array(shape.input.storageFloats);
-  shape.input.fill(0, 640, 400, new Float32Array(shape.input.uniformFloats ?? 16), vertices);
-  const fill = shape.stages.find(
-    (stage) => stage.vertexRange && !stage.code.includes(reversedRows),
-  )!;
-  expect(fill.vertexRange!.count(vertices, 0)).toBe(24);
+  // The default radius is 0.1f, about 1.49e-9 above 0.1. A floating multiplier
+  // gives eight sides. 4.1.8 reads the integer spelling as -294967296 instead.
+  const vertexCount = (factor: string, profile: "authentic" | "projectm-4.1.3") => {
+    const shape = programmableMilk(
+      "[preset00]\nfWaveAlpha=0\nshapecode_0_enabled=1\nshape_0_per_frame1=sides=3+(rad-0.1)*" +
+        factor +
+        ";",
+      undefined,
+      undefined,
+      profile,
+    );
+    const vertices = new Float32Array(shape.input.storageFloats);
+    shape.input.fill(0, 640, 400, new Float32Array(shape.input.uniformFloats ?? 16), vertices);
+    const fill = shape.stages.find(
+      (stage) => stage.vertexRange && !stage.code.includes(reversedRows),
+    )!;
+    return fill.vertexRange!.count(vertices, 0);
+  };
+  expect(vertexCount("4000000000.0", "authentic")).toBe(24);
+  expect(vertexCount("4000000000", "authentic")).toBe(9);
+  expect(vertexCount("4000000000", "projectm-4.1.3")).toBe(24);
 });
 
 it("uses projectM 4.1.3 mesh row positions before running per-pixel equations", () => {

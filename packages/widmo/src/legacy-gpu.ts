@@ -234,6 +234,14 @@ export function imageStage(
     vertices: kind === "warp" ? 32 * 24 * 6 : grid ? compositeGridVertices : 3,
     code:
       bindings +
+      [1, 2, 3, 4]
+        .map((width) => {
+          const type = width === 1 ? "f32" : "vec" + width + "f";
+          return body.includes("shaderMod" + width + "(")
+            ? `fn shaderMod${width}(x:${type},y:${type})->${type}{return x-y*floor(x/y);}`
+            : "";
+        })
+        .join("\n") +
       ["tangentProduct", "roundedProduct", "roundedTerm"]
         .flatMap((prefix) => [1, 2, 3, 4].map((width) => [prefix, prefix + width, width] as const))
         .map(([prefix, name, width]) => {

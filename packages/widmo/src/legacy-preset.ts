@@ -113,7 +113,7 @@ export function legacyPreset(source: string, profile: MilkProfile = "authentic")
     equations: (key: string, repetitions = 1) => {
       try {
         const clean = equationText(key);
-        const compiled = compileEquations(clean, random.next);
+        const compiled = compileEquations(clean, random.next, profile);
         remainingOperations -= compiled.operations * repetitions;
         if (remainingOperations < 0)
           throw new Error("Preset exceeds the per-frame equation budget");

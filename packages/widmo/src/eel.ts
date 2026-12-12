@@ -1,3 +1,4 @@
+import type { MilkProfile } from "./fidelity";
 import { eelRandom } from "./eel-random";
 // Compile immutable expression closures over a preset-local numeric register bank.
 export type Registers = Record<string, number>;
@@ -9,6 +10,22 @@ type Read = (state: Registers) => number;
  */
 const int32 = (value: number) =>
   value >= 2147483647 ? 2147483647 : value <= -2147483648 ? -2147483648 : Math.trunc(value) || 0;
+// The double-precision 4.1.8 evaluator uses signed 64-bit remainder.
+// Stay in Number for ordinary inputs. INT64_MAX itself rounds up as a double.
+const limit64 = 2 ** 63;
+const int64 = (n: number) =>
+  n >= limit64 ? 9223372036854775807n : n <= -limit64 ? -9223372036854775808n : BigInt(n);
+function wideRemainder(left: number, right: number) {
+  const a = Math.trunc(left) || 0;
+  const b = Math.trunc(right) || 0;
+  if (!b) return 0;
+  if (Math.abs(a) >= limit64 || Math.abs(b) >= limit64) return Number(int64(a) % int64(b));
+  return a % b || 0;
+}
+function int64Literal(token: string) {
+  const n = BigInt(token);
+  return n > 9223372036854775807n ? 9223372036854775807n : n;
+}
 const unary = {
   bnot: (a: number) => Number(Math.abs(a) < 1e-300),
   sin: Math.sin,
@@ -46,7 +63,11 @@ const binary = {
   below: (a: number, b: number) => Number(a < b),
   equal: (a: number, b: number) => Number(Math.abs(a - b) < 1e-300),
 };
-export function compileEquations(source: string, random = eelRandom().next) {
+export function compileEquations(
+  source: string,
+  random = eelRandom().next,
+  profile: MilkProfile = "authentic",
+) {
   const statements = source
     .replace(/\/\/[^\n]*/g, "")
     .split(";")
@@ -81,7 +102,12 @@ export function compileEquations(source: string, random = eelRandom().next) {
         return read;
       }
       if (/^[.\d]/.test(token) && Number.isFinite(Number(token))) {
-        const n = Number(token);
+        // 4.1.8 scans digit-only tokens with macOS atoi (strtol then signed int).
+        // Decimal and exponent forms still enter the evaluator as doubles.
+        const n =
+          profile === "authentic" && /^\d+$/.test(token) && token.length >= 10
+            ? Number(BigInt.asIntN(32, int64Literal(token)))
+            : Number(token);
         return () => n;
       }
       if (!/^[a-z_]\w*$/.test(token)) throw new Error("Unexpected equation token " + token);
@@ -116,9 +142,13 @@ export function compileEquations(source: string, random = eelRandom().next) {
       let read = atom();
       // projectM 4.1.3 Scanner.l returns the remainder token for single ampersand.
       while (tokens[at] === "%" || tokens[at] === "&") {
-        at++;
+        const op = tokens[at++];
         const a = read,
           b = atom();
+        if (profile === "authentic" && op === "%") {
+          read = (s) => wideRemainder(a(s), b(s));
+          continue;
+        }
         read = (s) => {
           // projectM reads the dividend first, which orders any rand draws.
           const dividend = int32(a(s));

@@ -57,8 +57,20 @@ it("keeps the first grouped scalar in projectM vector multiplication", () => {
   );
 });
 
-it("evaluates additions on either side of native scalar shader remainder before truncation", () => {
-  const { body } = translateShader("shader_body {int n=1;ret=float3(1+n%2,n%2-.5,1+(n%2));}");
+it("binds shader remainder before addition and preserves floating operands", () => {
+  const { body } = translateShader(
+    "shader_body {int n=1;float t=-.25;ret=float3(1+n%2,n%2-.5,t%1);}",
+  );
+  expect(body).toContain("(m_n) % (i32(2))");
+  expect(body).toContain("shaderMod1(m_t,");
+});
+
+it("evaluates additions before shader remainder in 4.1.3 replay", () => {
+  const { body } = translateShader(
+    "shader_body {int n=1;ret=float3(1+n%2,n%2-.5,1+(n%2));}",
+    "comp",
+    "projectm-4.1.3",
+  );
   expect(body).toContain("(i32(1) + m_n) % (i32(2))");
   expect(body).toContain("(m_n) % (i32(f32(i32(2)) - .5))");
 });
