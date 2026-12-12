@@ -6,7 +6,11 @@ Mleko renders MilkDrop presets in a WebGPU browser. Play a local track, mix two 
 
 [Mleko roadmap](ROADMAP.md) · Musical responsiveness, transitions, DJ integration, reliability and accessibility.
 
-## Run
+[Tutorial](#tutorial) · [How-to guides](#how-to-guides) · [Folder structure](#folder-structure) · [Package guides](#package-guides) · [Explanation](#explanation)
+
+## Tutorial
+
+### Run
 
 Use Node 24.15.0 and Bun 1.4.4 (pinned in [`.prototools`](.prototools)) and a browser with WebGPU on localhost.
 
@@ -22,21 +26,9 @@ Choose **Rack** to route the pictures from three Milk modules to Main and two mo
 
 For the First Light test scene use `/?probe&clock=manual`. Step advances one frame and Reset clears history. Add `&source=recorded` to replay the captured native signals. Use `/?scene=triangle` for a scene without audio.
 
-## Player rendering options
+## How-to guides
 
-The Player starts in Authentic. Open [Enhanced](http://127.0.0.1:5202/?profile=enhanced) on a local Player running on port 5202 to try floating-point feedback. Enable optional display smoothing with `?profile=enhanced&aa=display`. It smooths high-contrast edges after compositing and adds a 31.64 MiB colour target at 4K. For programmable scenes, try [reference feedback](docs/adr/0014-resolution-independent-rendering.md) with `?profile=enhanced&scale=reference`. This keeps the simulation at a 1080-pixel short side even on a 4K display. Remove the query to return to Authentic. [ADR-0013](docs/adr/0013-enhanced-milkdrop-rendering.md) describes the limits and measurements.
-
-[Balanced](http://127.0.0.1:5202/?profile=enhanced&scale=reference&feedback=balanced) retains fine feedback and adds 25% of its detail to the displayed image before the preset composite. It runs on programmable Player scenes when both canvas dimensions are exactly twice the reference dimensions, such as 3840×2160 over 1920×1080. Other sizes use reference feedback. At 4K it adds about 190 MiB of colour textures. Remove `&feedback=balanced` to use the approved grid alone. [Measurements and trade-offs](verification/mleko-balanced/RESULTS.md)
-
-## DJ mode
-
-Open the playground and choose **DJ**. A track already loaded in Player is Deck A. Load an MP3 and a MilkDrop preset on either deck. Play each independently, adjust its tempo with the pitch fader, and hold a nudge button for a temporary bend. A hot cue stores the current audible position on first press and returns to it on subsequent presses. Cue points belong to the loaded track. The BPM reading follows the local tempo where the analysis finds it. If the detector counts half-time or double-time, change **Beat count** to correct the reading independently of pitch.
-
-The central crossfader mixes the audio and the Program picture. Double-click it for the centre detent. Use the Program fullscreen control for a clean audience display. Switching back to Player keeps the mix running and identifies the audible decks. Its transport controls Deck A.
-
-On a destination exposing four discrete output channels, enable headphones to route stereo master to 1–2 and private cue to 3–4. Cue/master blend and headphone level are independent of the master. Stereo destinations support mixing through the main output. [Approved layout and routing decision](docs/adr/0008-dj-mode-program-output.md)
-
-## Use your own files
+### Use your own files
 
 Choose **MP3 audio**, wait for the track to load and press **Play**. Drag one local `.milk` file anywhere onto the visualiser or its controls to apply it. You can also use the **MilkDrop preset** picker. You can select either file first, change the preset during playback or play an MP3 against the built-in First Light scene. Both files stay in the browser. Decoded MP3s are held in memory for the session. Pause, Step and Reset control the audio playhead and the visual together.
 
@@ -46,39 +38,23 @@ Choose **Disco mode** above the DJ Program picture for fullscreen playback with 
 
 To match tempos, press **Match A** on Deck B or **Match B** on Deck A. The receiving deck moves its tempo fader once, using the other deck’s current local BPM, beat count and pitch setting. Check the ½× / 2× beat count if the detected tempo sounds wrong. Match works within the ±8% fader range and preserves your cue point. Use the nudge buttons to bring the kicks together by ear. Changing platter speed also changes musical pitch.
 
-Use **Example .milk** to download a working preset. The First Light path supports the stereo line renderer (`nWaveMode=7`, `bTexWrap=0`, `fGammaAdj=1`), waveform colour, alpha, smoothing, additive and thick lines, borders, centre darkening, decay, warp, rotation and zoom. Numbered per-frame assignments can set `zoom`, `rot` or individual `wave_r/g/b` channels using numbers, `time`, `bass_att`, arithmetic, parentheses, `sin`, `cos` and `abs`. Each entry takes one assignment. This fixed-function path also supports the captured First Light signal replay. [File-loading decision](docs/adr/0002-local-files.md)
-
-Programmable presets can supply stateful equations, a warp mesh, custom shapes and waves, and authored warp and composite shader bodies. Mleko translates supported shader operations into WGSL and checks each pipeline before switching the scene. Import diagnostics preserve the active visual and audio. This path accepts local MP3 playback and the synthetic stereo fixture. [Programmable preset architecture](docs/adr/0003-programmable-milk.md) · [Measured compatibility](verification/programmable/RESULTS.md)
-
-Classic presets can use the default waveform modes, stereo spectrum data, feedback-textured shapes, motion vectors, gamma, colour filters and video echo. Each file is checked when loaded. The original MilkDrop collection is tracked preset by preset against native projectM. [Original-preset results and screenshots](verification/classic/RESULTS.md)
-
-## Architecture
-
-| Package | Responsibility |
-| --- | --- |
-| `packages/ui-webgpu` | Effect UI vocabulary, keyed host nodes, ordered render commits |
-| `packages/webgpu` | Scoped canvas/device lifetime, retained pipelines, render targets, scheduling and submission |
-| `packages/audio` | Stereo PCM, spectral analysis and waveform alignment |
-| `packages/widmo` | Preset interpretation, visual composition, WGSL and audio-to-uniform bindings |
-| [`packages/effect-knobs`](packages/effect-knobs/README.md) | Audio controls, displays, panels and MIDI support |
-| [`packages/opensubsonic-effect`](packages/opensubsonic-effect/vendor/PROVENANCE.md) | OpenSubsonic client, generated API and streaming support |
-| [`packages/night-current`](packages/night-current/README.md) | Offline synthesiser, score and stem verification for an original track |
-| `apps/playground` | Mleko Player, DJ desk and Rack (`bun run dev`) |
-| `apps/showcase` | Interactive Effect Knobs examples (`bun run showcase`) |
-| `apps/promo` | Mleko website (`bun run promo`) |
-| [`infra`](infra/README.md) | Cloudflare stacks for the three apps |
-
-The First Light view declares four keyed passes. The GPU host executes them in scene order. The frame clock moves signal data directly into reusable arrays. Pausing, resuming and stepping act on the same scoped session. The workspace shares one Bun lockfile and imports Effect UI from Effect 4.2.1. [Architecture decision](docs/adr/0001-first-light.md)
-
 To make a track for the Player, follow the [Night Current render instructions](packages/night-current/README.md). Rendering is separate from the workspace checks. The WAVs, stems, MIDI and MP3 stay in the ignored `packages/night-current/dist/` directory.
 
-## Effect linting
+### DJ mode
 
-`bun run lint` applies the recommended and strict Effect UI rules from [Oxlint Effect](https://github.com/opsydyn/oxlint-effect) 2.7.0. The additional strict DDD preset is opt-in and remains outside the gate. [The configuration](oxlint.config.ts) lists the workspace exceptions and the stricter rules for Effect Knobs and the showcase and promo sources.
+Open the playground and choose **DJ**. A track already loaded in Player is Deck A. Load an MP3 and a MilkDrop preset on either deck. Play each independently, adjust its tempo with the pitch fader, and hold a nudge button for a temporary bend. A hot cue stores the current audible position on first press and returns to it on subsequent presses. Cue points belong to the loaded track. The BPM reading follows the local tempo where the analysis finds it. If the detector counts half-time or double-time, change **Beat count** to correct the reading independently of pitch.
 
-To audit a deferred rule, remove its workspace `"off"` entry in a scratch checkout and run `bun run lint`. This restores the preset’s options and keeps file-specific overrides in place. For a full audit, remove all 23 workspace exceptions while retaining the overrides. On 12 December 2026 the audit found 2,824 diagnostics, led by `prefer-extracted-concept` and `no-return-in-arrow`.
+The central crossfader mixes the audio and the Program picture. Double-click it for the centre detent. Use the Program fullscreen control for a clean audience display. Switching back to Player keeps the mix running and identifies the audible decks. Its transport controls Deck A.
 
-## Verify
+On a destination exposing four discrete output channels, enable headphones to route stereo master to 1–2 and private cue to 3–4. Cue/master blend and headphone level are independent of the master. Stereo destinations support mixing through the main output. [Approved layout and routing decision](docs/adr/0008-dj-mode-program-output.md)
+
+### Player rendering options
+
+The Player starts in Authentic. Open [Enhanced](http://127.0.0.1:5202/?profile=enhanced) on a local Player running on port 5202 to try floating-point feedback. Enable optional display smoothing with `?profile=enhanced&aa=display`. It smooths high-contrast edges after compositing and adds a 31.64 MiB colour target at 4K. For programmable scenes, try [reference feedback](docs/adr/0014-resolution-independent-rendering.md) with `?profile=enhanced&scale=reference`. This keeps the simulation at a 1080-pixel short side even on a 4K display. Remove the query to return to Authentic. [ADR-0013](docs/adr/0013-enhanced-milkdrop-rendering.md) describes the limits and measurements.
+
+[Balanced](http://127.0.0.1:5202/?profile=enhanced&scale=reference&feedback=balanced) retains fine feedback and adds 25% of its detail to the displayed image before the preset composite. It runs on programmable Player scenes when both canvas dimensions are exactly twice the reference dimensions, such as 3840×2160 over 1920×1080. Other sizes use reference feedback. At 4K it adds about 190 MiB of colour textures. Remove `&feedback=balanced` to use the approved grid alone. [Measurements and trade-offs](verification/mleko-balanced/RESULTS.md)
+
+### Verify
 
 For quick feedback run `bun run typecheck`, `bun run lint`, `bun run format`, `bun run dead-code` and `bun run test`. The full gate also checks generated OpenSubsonic sources, infrastructure types, the deployment guard, the installed Effect Knobs tarball and all three apps in Chrome. It runs locally with `MLEKO_URL` unset and ports 48761–48763 free.
 
@@ -95,3 +71,77 @@ WIDMO_REFERENCE_DIR="$reference_dir" bun run check --force
 ```
 
 For a five-checkpoint native run, omit `WIDMO_ALL_FRAMES`. The retained five reference PNGs and signal file can be compared byte-for-byte on the recorded environment. Pixel thresholds are used for comparisons across renderers. First Light is qualified with synthetic and recorded input. The programmable corpus has a separate fixed-clock comparison. [Corpus verification](verification/programmable/RESULTS.md)
+
+### Effect linting
+
+`bun run lint` applies the recommended and strict Effect UI rules from [Oxlint Effect](https://github.com/opsydyn/oxlint-effect) 2.7.0. The additional strict DDD preset is opt-in and remains outside the gate. [The configuration](oxlint.config.ts) lists the workspace exceptions and the stricter rules for Effect Knobs and the showcase and promo sources.
+
+To audit a deferred rule, remove its workspace `"off"` entry in a scratch checkout and run `bun run lint`. This restores the preset’s options and keeps file-specific overrides in place. For a full audit, remove all 23 workspace exceptions while retaining the overrides. On 12 December 2026 the audit found 2,824 diagnostics, led by `prefer-extracted-concept` and `no-return-in-arrow`.
+
+## Reference
+
+### Folder structure
+
+```text
+.
+├── apps/
+│   ├── playground/           Player, DJ desk and Rack
+│   ├── promo/                Mleko website
+│   └── showcase/             Interactive control examples
+├── packages/
+│   ├── audio/                Playback, mixing and signal analysis
+│   ├── effect-knobs/         Effect UI controls and MIDI
+│   │   └── fixture/          Standalone tarball consumer
+│   ├── night-current/        Offline music project
+│   ├── opensubsonic-effect/  Media server client
+│   ├── ui-webgpu/            Effect UI scene vocabulary and host
+│   ├── webgpu/               Device sessions and render graph
+│   └── widmo/                MilkDrop interpreter and visuals
+├── infra/
+│   ├── mleko/                Player hosting
+│   ├── promo/                Website hosting and redirects
+│   └── showcase/             Showcase hosting
+├── docs/
+│   ├── adr/                  Architecture decisions
+│   ├── design/               Design references
+│   └── plans/                Implementation plans
+├── vendor/pleat/             Pinned source tarballs and checksums
+├── verification/             Fixtures, native references and results
+└── .moon/                    Workspace tasks and cache inputs
+```
+
+### Package guides
+
+| Package                                                                  | Responsibility                                                                               |
+| ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| [`packages/ui-webgpu`](packages/ui-webgpu/README.md)                     | Effect UI vocabulary, keyed host nodes, ordered render commits                               |
+| [`packages/webgpu`](packages/webgpu/README.md)                           | Scoped canvas/device lifetime, retained pipelines, render targets, scheduling and submission |
+| [`packages/audio`](packages/audio/README.md)                             | Stereo PCM, spectral analysis and waveform alignment                                         |
+| [`packages/widmo`](packages/widmo/README.md)                             | Preset interpretation, visual composition, WGSL and audio-to-uniform bindings                |
+| [`packages/effect-knobs`](packages/effect-knobs/README.md)               | Audio controls, displays, panels and MIDI support                                            |
+| [`packages/opensubsonic-effect`](packages/opensubsonic-effect/README.md) | OpenSubsonic client, generated API and streaming support                                     |
+| [`packages/night-current`](packages/night-current/README.md)             | Offline synthesiser, score and stem verification for an original track                       |
+| [`apps/playground`](apps/playground/README.md)                           | Mleko Player, DJ desk and Rack (`bun run dev`)                                               |
+| [`apps/showcase`](apps/showcase/README.md)                               | Interactive Effect Knobs examples (`bun run showcase`)                                       |
+| [`apps/promo`](apps/promo/README.md)                                     | Mleko website (`bun run promo`)                                                              |
+| [`infra`](infra/README.md)                                               | Cloudflare stacks for the three apps                                                         |
+
+Each package guide follows [Diátaxis](https://diataxis.fr/). Start with the tutorial, follow a how-to guide for a specific task, look up the interface in the reference or read the explanation for design context.
+
+The [consumer fixture](packages/effect-knobs/fixture/README.md) verifies the installed control library. Each site has a hosting guide for its stack — [Player](infra/mleko/README.md), [showcase](infra/showcase/README.md) and [promo](infra/promo/README.md).
+
+### Preset compatibility
+
+Use **Example .milk** to download a working preset. The First Light path supports the stereo line renderer (`nWaveMode=7`, `bTexWrap=0`, `fGammaAdj=1`), waveform colour, alpha, smoothing, additive and thick lines, borders, centre darkening, decay, warp, rotation and zoom. Numbered per-frame assignments can set `zoom`, `rot` or individual `wave_r/g/b` channels using numbers, `time`, `bass_att`, arithmetic, parentheses, `sin`, `cos` and `abs`. Each entry takes one assignment. This fixed-function path also supports the captured First Light signal replay. [File-loading decision](docs/adr/0002-local-files.md)
+
+Programmable presets can supply stateful equations, a warp mesh, custom shapes and waves, and authored warp and composite shader bodies. Mleko translates supported shader operations into WGSL and checks each pipeline before switching the scene. Import diagnostics preserve the active visual and audio. This path accepts local MP3 playback and the synthetic stereo fixture. [Programmable preset architecture](docs/adr/0003-programmable-milk.md) · [Measured compatibility](verification/programmable/RESULTS.md)
+
+Classic presets can use the default waveform modes, stereo spectrum data, feedback-textured shapes, motion vectors, gamma, colour filters and video echo. Each file is checked when loaded. The original MilkDrop collection is tracked preset by preset against native projectM. [Original-preset results and screenshots](verification/classic/RESULTS.md)
+
+## Explanation
+
+### Architecture
+
+The First Light view declares four keyed passes. The GPU host executes them in scene order. The frame clock moves signal data directly into reusable arrays. Pausing, resuming and stepping act on the same scoped session. The workspace shares one Bun lockfile and imports Effect UI from Effect 4.2.1. [Architecture decision](docs/adr/0001-first-light.md)
+
+The Player uses two hosts. The HTML host handles controls and the WebGPU host presents the picture. [Effect Knobs](packages/effect-knobs/README.md) and the Player’s own buttons and drop hint share Pleat styles. The GPU vocabulary lets a scene describe meshes and render passes independently of the HTML layout. See [the GPU design](docs/adr/0007-gpu-packages-rework.md).

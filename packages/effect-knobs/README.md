@@ -2,7 +2,13 @@
 
 Skeuomorphic audio controls for Effect UI, which ships inside [`effect`](https://effect.website) as `effect/ui`, styled with [Pleat](https://github.com/Manzanita-Research/pleat): knobs, faders, a jog wheel, pads, a guarded kill switch, selectors, toggles, push buttons, a step row, displays, meters and the panels they sit on. Every control handles the pointer, the keyboard, reduced motion and ARIA. Seven of them also come headless, with the behaviour and none of the markup.
 
-## Install
+## Tutorial
+
+From the workspace root, run `bun run showcase` and visit `/knob/` on the local site. Tab to **Gain** and press Arrow Up. Watch the pointer and readout move together. Open `packages/effect-knobs/fixture/src/main.ts` in the repository to see the same control wired to an Effect UI model. Trace `Turned` from the knob to the model and back to the displayed gain.
+
+## How-to guides
+
+### Install
 
 Version 0.1.0 is distributed as a tarball. It is not on npm yet, because one of the libraries it stands on is not:
 
@@ -41,7 +47,7 @@ export default defineConfig({ resolve: { conditions: ["@pleat/source"] } });
 
 `fixture/` in this package is a complete project set up this way, and `bun run knobs:pack-check` at the workspace root installs the packed tarball into a copy of it and drives the result in a browser.
 
-## Use
+### Use
 
 ```ts
 import { Knob } from "@opsydyn/effect-knobs";
@@ -49,7 +55,7 @@ import { Knob } from "@opsydyn/effect-knobs";
 Knob(h, {
   props: {
     label: "Gain",
-    valueText: "0.0 dB",
+    valueText: `${gain.toFixed(1)} dB`,
     value: gain,
     min: -12,
     max: 12,
@@ -62,7 +68,7 @@ Knob(h, {
 
 The controls are controlled: each reports what the user asked for, and shows the value you pass back. Importing the package registers its themes, so it has side effects.
 
-## Sleeve
+### Sleeve
 
 A track's artwork, or, for a track that has none, a face drawn for its genre with the genre's name on a plate.
 
@@ -95,7 +101,7 @@ Sleeve(h, {
 - A genre's name is drawn as one of 14 families: Electronic, Bass, Ambient, HipHop, Soul, Rock, Metal, Pop, Jazz, Classical, Folk, Reggae, Latin and Spoken. `genreFamily("Deep House")` says which. A name that fits none is drawn plainly under its own name, and `family` overrides the choice. A numeric ID3 genre code is not a name: turn it into one first.
 - Each family's name is printed on a flat plate in a colour that contrasts with it at 7:1 or better.
 
-## MIDI
+### MIDI
 
 `MidiPort` is a mount that asks the browser for MIDI and reports what arrives. `route` turns
 each message into what it means for your controls: nothing, a control just taught, a control
@@ -129,7 +135,23 @@ on, and whether the transport is running. A running clock that goes quiet for ha
 without saying stop, as when a cable is pulled, is reported as `Unclocked`. `clockHeard` and `clockTempo` do the counting, if you
 have MIDI from somewhere other than the port.
 
-## Limits
+## Reference
+
+| Need             | Exports                                                            |
+| ---------------- | ------------------------------------------------------------------ |
+| Continuous input | `Knob`, `Fader`, `JogWheel`                                        |
+| Discrete input   | `Pad`, `PushButton`, `Toggle`, `Selector`, `KillSwitch`, `StepRow` |
+| Feedback         | `Lcd`, `Led`, `Meter`, `Waveform`, `Sleeve`                        |
+| Layout           | `Panel`, `Section`, `Inset`, `Legend`                              |
+| Custom markup    | `HeadlessSlider`, `HeadlessButton`, `HeadlessPad`                  |
+
+The installed declarations in `dist/index.d.ts` list all exports. See the [change history](CHANGELOG.md) for additions.
+
+### Limits
 
 - Pleat is read from source, so a project needs a bundler that can compile TypeScript from `node_modules`.
 - Tested with `effect` 4.2.1 and Pleat 0.2.0 at commit `a732e0b`. Pleat has no releases yet, so another commit of it may not work.
+
+## Explanation
+
+A control emits the value the user requested. The owning model decides what to keep and passes the result back as props. That lets a MIDI input and a pointer update the same control through one model. A headless control keeps the interaction behaviour while letting the application supply the markup. The drawn controls use Pleat to share themes and focus states.
