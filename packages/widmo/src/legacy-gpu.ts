@@ -341,19 +341,43 @@ export const presentComposite: Stage = {
   }`,
 };
 
-export const presentReference: Stage = {
-  ...presentComposite,
-  code:
-    bindings +
-    fullscreen +
-    `
+// Exchange equal and opposite contrast across each edge. Reserve a quarter
+// of each channel's headroom per neighbour so even extrema stay in range.
+const recoverDetail = `
+  fn transfer(a:vec3f,b:vec3f)->vec3f {
+    return clamp((a-b)*0.115,-0.25*min(a,1.-b),0.25*min(b,1.-a));
+  }
+  fn detail(p:vec2i,size:vec2i)->vec4f {
+    let c=textureLoad(composite,p,0);
+    let x=vec2i(2,0);
+    let y=vec2i(0,2);
+    let l=textureLoad(composite,select(p,p-x,p.x>=2),0).rgb;
+    let r=textureLoad(composite,select(p,p+x,p.x+2<size.x),0).rgb;
+    let t=textureLoad(composite,select(p,p-y,p.y>=2),0).rgb;
+    let b=textureLoad(composite,select(p,p+y,p.y+2<size.y),0).rgb;
+    let dx=transfer(c.rgb,l)+transfer(c.rgb,r);
+    let dy=transfer(c.rgb,t)+transfer(c.rgb,b);
+    let gain=clamp(min(f32(size.x)/params.x,f32(size.y)/params.y)-1.,0.,1.);
+    return vec4f(c.rgb+gain*(dx+dy),c.a);
+  }`;
+
+function referencePresentation(detail: boolean): Stage {
+  return {
+    ...presentComposite,
+    code:
+      bindings +
+      fullscreen +
+      `
   @group(0) @binding(4) var composite:texture_2d<f32>;
+  ${detail ? recoverDetail : ""}
   @fragment fn fragment(v:V)->@location(0) vec4f {
     let p=vec2i(v.pos.xy);
     let size=vec2f(textureDimensions(composite));
     let footprint=abs(vec2f(dpdx(v.uv.x),dpdy(v.uv.y)))*size;
     if(all(round(size/footprint)==size)){
-      return textureLoad(composite,vec2i(p.x,i32(size.y)-1-p.y),0);
+      let q=vec2i(p.x,i32(size.y)-1-p.y);
+      ${detail ? "if(all(size>params.xy)){return detail(q,vec2i(size));}" : ""}
+      return textureLoad(composite,q,0);
     }
     // Integrate texel overlap when presenting the reference grid on a smaller
     // canvas. Bound work on tiny previews with a stratified four-tap fallback.
@@ -377,7 +401,10 @@ export const presentReference: Stage = {
     }
     return sum/(footprint.x*footprint.y);
   }`,
-};
+  };
+}
+export const presentReference = referencePresentation(false);
+export const presentDetail = referencePresentation(true);
 // Copy RGBA texels between the native raster orientation and history orientation.
 export const flipRows = (read: Stage["read"], target: Stage["target"]): Stage => ({
   target,

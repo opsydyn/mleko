@@ -370,3 +370,37 @@ test("Reference feedback keeps a native 4K composite and bounds wide and portrai
     expect(sizes).toContain("rgba8unorm:" + Math.max(w, rw) + ":" + Math.max(h, rh));
   }
 });
+
+test("Reference detail restores contrast in a sampled wave without tinting flat channels", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 3840, height: 2160 });
+  await page.goto("/?probe&clock=manual&profile=enhanced&scale=reference&detail=on");
+  await expect(page.getByRole("status")).toHaveText("Ready");
+  await page
+    .getByLabel("MilkDrop preset")
+    .setInputFiles(
+      new URL("../../../verification/mleko-detail/stripes.milk", import.meta.url).pathname,
+    );
+  await expect(page.getByRole("status")).toHaveText("Loaded stripes.milk");
+  await page.locator("canvas").evaluate((canvas) => {
+    canvas.style.cssText =
+      "position:fixed!important;inset:0!important;z-index:2147483647;width:3840px!important;height:2160px!important";
+    window.widmoGraph.step();
+  });
+  const image = PNG.sync.read(await page.locator("canvas").screenshot());
+  expect(image.width).toBe(3840);
+  let error = 0,
+    green = 0,
+    blue = 0;
+  for (let x = 64; x < 3776; x++) {
+    const i = 4 * (1080 * 3840 + x);
+    const target = 255 * (0.5 + 0.2 * Math.sin(((x + 1.5) * Math.PI) / 4));
+    error += Math.abs(image.data[i]! - target);
+    green = Math.max(green, Math.abs(image.data[i + 1]! - 127.5));
+    blue = Math.max(blue, Math.abs(image.data[i + 2]! - 63.75));
+  }
+  expect(green).toBeLessThan(1);
+  expect(blue).toBeLessThan(1);
+  expect(error / 3712).toBeLessThan(4);
+});

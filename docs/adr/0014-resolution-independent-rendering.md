@@ -35,3 +35,9 @@ Use the [comparison and reproduction notes](../../verification/mleko-scale/RESUL
 ## Visual review · 12 December 2026
 
 Approved the reference feedback grid as an explicit Enhanced option. Keep Authentic as the default and leave ordinary Enhanced unchanged. Accept the documented detail and small-screen trade-offs for this option. Evaluate any 4K detail changes separately against the approved simulation.
+
+## Separate detail study · 12 December 2026
+
+Test `&detail=on` only with `?profile=enhanced&scale=reference` on the experimental branch. In the existing final row flip, compare four neighbours two display pixels away. At 4K that span corresponds to one feedback texel. Increase local contrast proportionally to the upscale ratio, up to full strength at 2×. Bound each pair by one quarter of the available channel headroom at both endpoints. Ignore missing neighbours. Equal and opposite contributions preserve the encoded channel sums before output rounding. This is a spatial sharpening filter. A screen pass cannot infer information lost in a lower-resolution history.
+
+Use the [detail study](../../verification/mleko-detail/RESULTS.md) to compare synthetic reconstruction, native-grid detail, brightness, highlights and timing. Keep this trial independent of the approved reference option. It changes neither the history inputs nor the optional smoothing pass that follows presentation.

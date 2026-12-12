@@ -1,0 +1,212 @@
+[
+  {
+    "index": 1,
+    "mix": 0,
+    "native": {
+      "contrast": 1.9871348843951584,
+      "peaks": 68,
+      "error": 0.0
+    },
+    "measured": {
+      "contrast": 4.475717094295861,
+      "peaks": 2976,
+      "error": 35.66520860460069
+    }
+  },
+  {
+    "index": 1,
+    "mix": 0.25,
+    "native": {
+      "contrast": 1.9871348843951584,
+      "peaks": 68,
+      "error": 0.0
+    },
+    "measured": {
+      "contrast": 4.597004783648619,
+      "peaks": 2976,
+      "error": 35.697001139322914
+    }
+  },
+  {
+    "index": 1,
+    "mix": 0.5,
+    "native": {
+      "contrast": 1.9871348843951584,
+      "peaks": 68,
+      "error": 0.0
+    },
+    "measured": {
+      "contrast": 4.736203975501921,
+      "peaks": 2976,
+      "error": 35.73674858940972
+    }
+  },
+  {
+    "index": 1,
+    "mix": 0.75,
+    "native": {
+      "contrast": 1.9871348843951584,
+      "peaks": 68,
+      "error": 0.0
+    },
+    "measured": {
+      "contrast": 4.881181144451692,
+      "peaks": 3842,
+      "error": 35.783499258535876
+    }
+  },
+  {
+    "index": 1,
+    "mix": 1,
+    "native": {
+      "contrast": 1.9871348843951584,
+      "peaks": 68,
+      "error": 0.0
+    },
+    "measured": {
+      "contrast": 5.01542454881496,
+      "peaks": 4139,
+      "error": 35.829709653501155
+    }
+  },
+  {
+    "index": 2,
+    "mix": 0,
+    "native": {
+      "contrast": 0.0,
+      "peaks": 0,
+      "error": 0.0
+    },
+    "measured": {
+      "contrast": 0.0,
+      "peaks": 0,
+      "error": 0.0
+    }
+  },
+  {
+    "index": 2,
+    "mix": 0.25,
+    "native": {
+      "contrast": 0.0,
+      "peaks": 0,
+      "error": 0.0
+    },
+    "measured": {
+      "contrast": 0.0,
+      "peaks": 0,
+      "error": 0.0
+    }
+  },
+  {
+    "index": 2,
+    "mix": 0.5,
+    "native": {
+      "contrast": 0.0,
+      "peaks": 0,
+      "error": 0.0
+    },
+    "measured": {
+      "contrast": 0.0,
+      "peaks": 0,
+      "error": 0.0
+    }
+  },
+  {
+    "index": 2,
+    "mix": 0.75,
+    "native": {
+      "contrast": 0.0,
+      "peaks": 0,
+      "error": 0.0
+    },
+    "measured": {
+      "contrast": 0.0,
+      "peaks": 0,
+      "error": 0.0
+    }
+  },
+  {
+    "index": 2,
+    "mix": 1,
+    "native": {
+      "contrast": 0.0,
+      "peaks": 0,
+      "error": 0.0
+    },
+    "measured": {
+      "contrast": 0.0,
+      "peaks": 0,
+      "error": 0.0
+    }
+  },
+  {
+    "index": 8,
+    "mix": 0,
+    "native": {
+      "contrast": 13.123797292889758,
+      "peaks": 17,
+      "error": 0.0
+    },
+    "measured": {
+      "contrast": 10.586495252591144,
+      "peaks": 84,
+      "error": 21.54561812789352
+    }
+  },
+  {
+    "index": 8,
+    "mix": 0.25,
+    "native": {
+      "contrast": 13.123797292889758,
+      "peaks": 17,
+      "error": 0.0
+    },
+    "measured": {
+      "contrast": 11.93600510980648,
+      "peaks": 84,
+      "error": 22.292102955005788
+    }
+  },
+  {
+    "index": 8,
+    "mix": 0.5,
+    "native": {
+      "contrast": 13.123797292889758,
+      "peaks": 17,
+      "error": 0.0
+    },
+    "measured": {
+      "contrast": 13.309179531782272,
+      "peaks": 84,
+      "error": 23.12328423394097
+    }
+  },
+  {
+    "index": 8,
+    "mix": 0.75,
+    "native": {
+      "contrast": 13.123797292889758,
+      "peaks": 17,
+      "error": 0.0
+    },
+    "measured": {
+      "contrast": 14.703624429223744,
+      "peaks": 88,
+      "error": 24.02551495587384
+    }
+  },
+  {
+    "index": 8,
+    "mix": 1,
+    "native": {
+      "contrast": 13.123797292889758,
+      "peaks": 17,
+      "error": 0.0
+    },
+    "measured": {
+      "contrast": 16.11100012683917,
+      "peaks": 247,
+      "error": 24.98711932146991
+    }
+  }
+]

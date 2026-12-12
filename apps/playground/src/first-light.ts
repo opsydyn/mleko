@@ -1245,7 +1245,7 @@ export const showFirstLight = (
           () => zoomTrim,
           profile,
           enhanced ? "bounded" : "native",
-          referenceGrid,
+          referenceGrid && query.get("detail") === "on" ? "detail" : referenceGrid,
         );
         const next = imported.kind === "graph" ? imported.scene : properties(imported.preset);
         if ("stages" in next) await session.prepare(next.stages);

@@ -23,6 +23,7 @@ import {
   borderNames,
   presentComposite,
   presentReference,
+  presentDetail,
 } from "./legacy-gpu";
 import { legacyPreset } from "./legacy-preset";
 import { feedbackGain, warpTexelOffset, type MilkProfile } from "./fidelity";
@@ -55,7 +56,7 @@ export function programmableMilk(
   zoomTrim: () => number = () => 1,
   profile: MilkProfile = "authentic",
   warpRange: "native" | "bounded" = "native",
-  referenceGrid = false,
+  referenceGrid: boolean | "detail" = false,
 ) {
   const historical = profile === "projectm-4.1.3";
   const bandDivisor = historical ? 100 : 1;
@@ -224,7 +225,9 @@ export function programmableMilk(
     ...(compShader
       ? [
           referenceGrid && !historical && warpRange === "bounded"
-            ? presentReference
+            ? referenceGrid === "detail"
+              ? presentDetail
+              : presentReference
             : presentComposite,
         ]
       : []),
