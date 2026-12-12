@@ -38,7 +38,9 @@ it("synthesises the same whole number of bars every time, within full scale", ()
     // The decks' visuals read both channels, so the two must differ.
     expect(apart).toBeGreaterThan(0.05);
   }
-});
+  // Four tracks of some three million samples each: a second alone, and eight when every
+  // other check runs beside it, so it is given longer than a test's usual five.
+}, 60_000);
 
 it("gives each deck a tempo the analyser finds, close enough for Match to align them", () => {
   for (const side of sides)

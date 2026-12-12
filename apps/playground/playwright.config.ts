@@ -1,7 +1,9 @@
 import { defineConfig } from "@playwright/test";
 import { Option } from "effect";
+import { testPort } from "../test-port.ts";
 
-const local = "http://127.0.0.1:48761";
+const port = testPort("MLEKO_PLAYGROUND_TEST_PORT");
+const local = `http://127.0.0.1:${port}`;
 // MLEKO_URL runs the suite against a deployed Mleko, as Alchemy built it (infra/README.md).
 // Without it, the suite serves the local build with vite preview.
 const deployed = Option.filter(
@@ -23,7 +25,7 @@ export default defineConfig({
   ...Option.match(deployed, {
     onNone: () => ({
       webServer: {
-        command: "bun run preview --host 127.0.0.1 --port 48761 --strictPort",
+        command: `bun run preview --host 127.0.0.1 --port ${port} --strictPort`,
         cwd: "../..",
         url: local,
         reuseExistingServer: false,
