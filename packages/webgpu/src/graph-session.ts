@@ -5,6 +5,7 @@ import {
   uploadSampledImage,
 } from "./sampled-image";
 import { Effect } from "effect";
+import { createFramePacing } from "./frame-pacing";
 import { failure, openSurface } from "./surface";
 import {
   auxiliaryTargets,
@@ -205,8 +206,8 @@ export const openGraphEngine = (
       closed = false;
     let running = false,
       request = 0,
-      last = 0,
-      deadline = 0;
+      last = 0;
+    const pacing = createFramePacing();
     const intervals = new Float64Array(1800);
     let samples = 0;
     const scratch = new Map<string, ReturnType<typeof target>>();
@@ -533,13 +534,12 @@ export const openGraphEngine = (
     }
     function frame(now: number) {
       if (!running || closed) return;
-      if (now >= deadline - 1) {
+      if (pacing.due(now)) {
         if (last) {
           intervals[samples % intervals.length] = now - last;
           samples++;
         }
         last = now;
-        deadline = Math.max(deadline + 1000 / 60, now);
         step();
       }
       request = requestAnimationFrame(frame);
@@ -552,7 +552,7 @@ export const openGraphEngine = (
     function resume() {
       if (closed || running) return;
       running = true;
-      deadline = performance.now();
+      pacing.reset();
       request = requestAnimationFrame(frame);
     }
     function reset() {
@@ -560,6 +560,7 @@ export const openGraphEngine = (
       tick = 0;
       samples = 0;
       last = 0;
+      pacing.reset();
       input.reset();
     }
     yield* Effect.addFinalizer(() =>
