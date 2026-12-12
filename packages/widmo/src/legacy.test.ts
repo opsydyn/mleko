@@ -1751,7 +1751,42 @@ it("retains the filtered PCM tail for shifted spiro samples until reset", () => 
   expect(draw()).toBe(0);
 });
 
-it("places classic circle vertices where projectM's float32 arithmetic does", () => {
+it("keeps in-range wave_mystery at float32 precision and wraps values outside the range", () => {
+  // At time zero with silent PCM on a square canvas the circle's first x is 0.5 + mystery.
+  const silence = createAnalysis().update(new Float32Array(1600), 0);
+  const out = new Float32Array(241 * 6);
+  for (const profile of [undefined, "projectm-4.1.3"] as const) {
+    const wave = classicWave({ nwavemode: 0 }, () => 0, profile);
+    for (const [mystery, x] of [
+      [0.2, profile === "projectm-4.1.3" ? 0.7000000476837158 : 0.699999988079071],
+      [-1, -0.5],
+      [1, 1.5],
+      [-1.25, 1.25],
+      [1.25, -0.25],
+    ] as const) {
+      wave.draw(
+        {
+          time: 0,
+          wave_x: 0.5,
+          wave_y: 0.5,
+          wave_mystery: mystery,
+          wave_a: 1,
+          wave_r: 1,
+          wave_g: 1,
+          wave_b: 1,
+          wave_brighten: 0,
+        },
+        silence,
+        400,
+        400,
+        out,
+      );
+      expect(out[0], String(mystery)).toBe(x);
+    }
+  }
+});
+
+it("places classic circle vertices where projectM 4.1.3 float32 arithmetic does", () => {
   // projectM's own inputs and vertices, dumped from Circle::GenerateVertices as float32 values.
   const { cases } = JSON.parse(
     readFileSync(
@@ -1773,7 +1808,11 @@ it("places classic circle vertices where projectM's float32 arithmetic does", ()
   };
   expect(cases.map((c) => c.frame)).toEqual([1, 94, 100, 48, 38]);
   for (const c of cases) {
-    const wave = classicWave({ nwavemode: 0, bwavedots: 1, ...c.values }, () => 0);
+    const wave = classicWave(
+      { nwavemode: 0, bwavedots: 1, ...c.values },
+      () => 0,
+      "projectm-4.1.3",
+    );
     const signal = createAnalysis().update(new Float32Array(1600), 0);
     signal.right.set(c.raw);
     const out = new Float32Array(241 * 6);
@@ -1792,7 +1831,7 @@ it("places classic circle vertices where projectM's float32 arithmetic does", ()
   }
 });
 
-it("places derivative line vertices where projectM's float32 arithmetic does", () => {
+it("places derivative line vertices where projectM 4.1.3 float32 arithmetic does", () => {
   // projectM's own vertices for three frames of Machine Code (Relief Block Mix), dumped as
   // float32 values. Float64 arithmetic put half of the coordinates on a neighbouring float32.
   // At frame 39 that moved one vertex across a 1/256-pixel snap, and a lit pixel with it.
@@ -1810,7 +1849,7 @@ it("places derivative line vertices where projectM's float32 arithmetic does", (
     cases: { frame: number; vertices: [number, number][] }[];
   };
   expect(cases.map((c) => c.frame)).toEqual([1, 39, 70]);
-  const wave = classicWave(values, () => 0);
+  const wave = classicWave(values, () => 0, "projectm-4.1.3");
   const analysis = createAnalysis();
   const pcm = new Float32Array(1600);
   const out = new Float32Array(161 * 6);

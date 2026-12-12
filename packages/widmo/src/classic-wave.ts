@@ -3,6 +3,7 @@ import type { Signals } from "@widmo/audio";
 import type { Registers } from "./eel";
 import { fma32 } from "./float32";
 import { geometryStage } from "./legacy-gpu";
+import { classicWaveY, type MilkProfile } from "./fidelity";
 
 const f = Math.fround;
 // projectM's circle constants, as its float32 arithmetic holds them.
@@ -45,7 +46,12 @@ function lineEndpoints(angle: number, offset: number) {
     ny: Math.sin(angle + 1.57),
   };
 }
-export function classicWave(v: Registers, reserve: (n: number) => number) {
+export function classicWave(
+  v: Registers,
+  reserve: (n: number) => number,
+  profile: MilkProfile = "authentic",
+) {
+  const historical = profile === "projectm-4.1.3";
   const mode = v.nwavemode ?? 0;
   if (!Number.isInteger(mode) || mode < 0 || mode > 8)
     throw new Error("Unsupported visible default waveform mode " + mode);
@@ -64,6 +70,7 @@ export function classicWave(v: Registers, reserve: (n: number) => number) {
       v.bwavethick || v.bwavedots ? 4 : 1,
       loop,
       2,
+      classicWaveY(profile) === 1,
     );
     return { ...s, vertices: (w: number) => 2 * samples(w) - 1 + Number(loop) };
   });
@@ -94,7 +101,8 @@ export function classicWave(v: Registers, reserve: (n: number) => number) {
       aspectY = f(Math.min(1, h / w)),
       t = f(frame.time!);
     let m = f(frame.wave_mystery!);
-    if ([0, 1, 4].includes(mode) && m !== 1) {
+    // 4.1.3 wrapped even in-range values, rounding them again in float32.
+    if ((mode === 0 || mode === 1 || mode === 4) && (historical ? m !== 1 : Math.abs(m) > 1)) {
       const half = f(m * 0.5 + 0.5);
       m = f(Math.abs(f(half - Math.floor(half))) * 2 - 1);
     }
@@ -135,7 +143,8 @@ export function classicWave(v: Registers, reserve: (n: number) => number) {
       cs = Math.cos(rot),
       sn = Math.sin(rot),
       sampleOffset = (480 - n) / 2;
-    const edge = mode >= 6 ? lineEndpoints(mode === 6 ? 1.57 + m : 1.57 * m, cx) : undefined;
+    const edge =
+      mode >= 6 ? lineEndpoints(historical && mode === 6 ? 1.57 + m : 1.57 * m, cx) : undefined;
     for (let ch = 0; ch < offsets.length; ch++) {
       const start = offsets[ch]!;
       for (let i = 0; i < n; i++) {
@@ -202,6 +211,7 @@ export function classicWave(v: Registers, reserve: (n: number) => number) {
         }
         const at = start + 6 * i;
         out[at] = x;
+        // Mode 4 reads previous vertices in this basis. Project the completed wave on the GPU.
         out[at + 1] = -y;
         out[at + 2] = r;
         out[at + 3] = g;

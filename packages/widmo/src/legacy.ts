@@ -78,7 +78,7 @@ export function programmableMilk(
     /\b(?:[oi]b_\w+|darken_center)\s*=/i.test(preset.text("per_frame"))
   );
   const hasCenter = !!(v.bdarkencenter || /\bdarken_center\s*=/i.test(preset.text("per_frame")));
-  const geometry = legacyGeometry(preset),
+  const geometry = legacyGeometry(preset, profile),
     warpShader = translatePresetStage(warp, "warp"),
     compShader = translatePresetStage(comp, "comp"),
     warpBlur = warpShader?.blurLevels ?? [],

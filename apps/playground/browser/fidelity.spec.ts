@@ -33,7 +33,7 @@ test("Player uses full-strength bands in both shader stages and preserves the de
   expect([...next.data.slice(center, center + 3)]).toEqual([250, 250, 250]);
 });
 
-async function openWarpProbe(page: Page) {
+async function openFidelityProbe(page: Page) {
   await page.goto("/?probe&clock=manual&profile=authentic");
   const status = page.getByRole("status");
   await expect(status).toHaveText("Ready");
@@ -62,7 +62,7 @@ async function readFrame(page: Page, frame: number) {
 test("4.1.8 warp samples both UVs at texel centres and keeps equation angles separate", async ({
   page,
 }) => {
-  const load = await openWarpProbe(page);
+  const load = await openFidelityProbe(page);
   for (const [file, left, right] of [
     ["warp-texel-alignment", [64, 64, 64], [191, 191, 64]],
     ["warp-equation-coordinates", [143, 75, 23], [111, 139, 150]],
@@ -80,7 +80,7 @@ test("4.1.8 warp samples both UVs at texel centres and keeps equation angles sep
 });
 
 test("a single flash with identity warp stays centred for 120 frames", async ({ page }) => {
-  const load = await openWarpProbe(page);
+  const load = await openFidelityProbe(page);
   await load("warp-stationary");
   for (const frame of [1, 120]) {
     const { data, width } = await readFrame(page, frame);
@@ -98,7 +98,7 @@ test("a single flash with identity warp stays centred for 120 frames", async ({ 
 });
 
 test("the stereo warp holds the border without bleeding into the interior", async ({ page }) => {
-  const load = await openWarpProbe(page);
+  const load = await openFidelityProbe(page);
   await load("warp-stereo-border");
   for (const frame of [1, 120]) {
     const { data, width } = await readFrame(page, frame);
@@ -107,3 +107,21 @@ test("the stereo warp holds the border without bleeding into the interior", asyn
     expect(red(600)).toBe(0);
   }
 });
+
+// Lit rows from native 4.1.8 before feedback. A custom wave retains its own projection.
+for (const [file, x, expected] of [
+  ["warp-wave-only", 320, [88, 89, 286, 287]],
+  ["wave-projection-line", 320, [123, 124, 125]],
+  ["wave-projection-stereo", 320, [144, 145, 253, 254]],
+  ["classic-circle-precision", 332, [231, 232]],
+  ["thick-wave-background", 319, [279, 280]],
+] as const) {
+  test("projects the native waveform rows for " + file, async ({ page }) => {
+    const load = await openFidelityProbe(page);
+    await load(file);
+    const { width, height, data } = await readFrame(page, 1);
+    const rows = [];
+    for (let y = 0; y < height; y++) if (data[4 * (width * y + x)]! > 48) rows.push(y);
+    expect(rows).toEqual(expected);
+  });
+}

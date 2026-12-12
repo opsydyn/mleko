@@ -33,7 +33,8 @@ const inherit = (target: Registers, source: Registers) => {
   for (const key of inherited) target[key] = source[key] ?? 0;
 };
 import { classicWave } from "./classic-wave";
-export function legacyGeometry(preset: LegacyPreset) {
+import type { MilkProfile } from "./fidelity";
+export function legacyGeometry(preset: LegacyPreset, profile: MilkProfile) {
   const stages: Stage[] = [],
     draws: Draw[] = [],
     shapeResets: ((load: Registers) => void)[] = [],
@@ -315,7 +316,7 @@ export function legacyGeometry(preset: LegacyPreset) {
     });
   }
   if ((preset.values.fwavealpha ?? 0.8) !== 0 || /\bwave_a\s*=/i.test(preset.text("per_frame"))) {
-    const wave = classicWave(preset.values, reserve);
+    const wave = classicWave(preset.values, reserve, profile);
     stages.push(...wave.stages);
     waveResets.push(wave.reset);
     draws.push(wave.draw);

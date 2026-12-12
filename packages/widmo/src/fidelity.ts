@@ -1,5 +1,10 @@
-/** The pinned reference reproduces the old shader and fixed-warp uniforms for replay. */
+/** The pinned reference preserves the original renderer conventions for replay. */
 export type MilkProfile = "authentic" | "projectm-4.1.3";
+
+// Sign of built-in waveform Y in WebGPU clip space, after smoothing and thick copies.
+export function classicWaveY(profile: MilkProfile) {
+  return profile === "projectm-4.1.3" ? -1 : 1;
+}
 
 // projectM 4.1.8 removed the extra sample offset from warp only. Composite keeps its own grid.
 export function warpTexelOffset(profile: MilkProfile) {

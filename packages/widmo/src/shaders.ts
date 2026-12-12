@@ -1,5 +1,5 @@
 const inputs = `
-struct Params { size:vec2f, time:f32, bass:f32, volume:f32, historyGain:f32, tint:f32, zoom:f32, rotation:f32, warp:f32, decay:f32, alpha:f32, waveR:f32, waveG:f32, waveB:f32, center:f32, outer:vec4f, inner:vec4f, outerRadius:f32, innerRadius:f32, warpTexel:f32 }
+struct Params { size:vec2f, time:f32, bass:f32, volume:f32, historyGain:f32, tint:f32, zoom:f32, rotation:f32, warp:f32, decay:f32, alpha:f32, waveR:f32, waveG:f32, waveB:f32, center:f32, outer:vec4f, inner:vec4f, outerRadius:f32, innerRadius:f32, warpTexel:f32, waveYSign:f32 }
 @group(0) @binding(0) var<uniform> p:Params;
 @group(0) @binding(1) var samp:sampler;
 @group(0) @binding(2) var image:texture_2d<f32>;
@@ -55,7 +55,7 @@ fn samplePoint(i:i32,channel:u32,count:i32)->vec2f {
  var a=samplePoint(k,channel,n);
  if((i%2u)==1u){a=.575*(a+samplePoint(k+1,channel,n))-.075*(samplePoint(k-1,channel,n)+samplePoint(k+2,channel,n));}
  a+=2.*vec2f(f32(iter==1u||iter==2u),f32(iter>=2u))/p.size;
- return vec4f(a.x,waveformRasterY(-a.y,p.size.y),0,1);
+ return vec4f(a.x,waveformRasterY(p.waveYSign*a.y,p.size.y),0,1);
 }
 @fragment fn fragment()->@location(0) vec4f{
  return vec4f(p.waveR,p.waveG,p.waveB,p.alpha);

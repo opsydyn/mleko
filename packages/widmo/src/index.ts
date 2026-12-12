@@ -5,7 +5,7 @@ import { createAnalysis, fillFixture } from "@widmo/audio";
 import { isFrameInput } from "@widmo/webgpu";
 import type { FrameInput, Stage } from "@widmo/webgpu";
 import { parseMilk, type MilkPreset } from "./milk";
-import { feedbackGain, warpTexelOffset, type MilkProfile } from "./fidelity";
+import { classicWaveY, feedbackGain, warpTexelOffset, type MilkProfile } from "./fidelity";
 import firstLightText from "../../../verification/fixtures/first-light.milk?raw";
 export { parseMilk, maxMilkBytes, type MilkPreset } from "./milk";
 export { programmableMilk } from "./legacy";
@@ -179,6 +179,7 @@ export function firstLightInput(
       u[24] = 1 - v.ob_size;
       u[25] = 1 - v.ob_size - v.ib_size;
       u[26] = warpTexelOffset(profile);
+      u[27] = classicWaveY(profile);
       for (let ch = 0; ch < 2; ch++) {
         const rightChannel = (ch === 1) !== (control === "swap");
         const samples = rightChannel ? right : left,

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { warpVertexStart, warpVertexStride } from "./legacy-gpu";
+import { borderNames, borderStart, warpVertexStart, warpVertexStride } from "./legacy-gpu";
 import { builtIn, firstLightInput, importMilk, parseMilk, programmableMilk } from "./index";
 
 it("feeds the same three immediate and three attenuated levels to shader and equation code", () => {
@@ -93,4 +93,23 @@ it("gives equations 4.1.8 y and signed angles, including the negative x axis", (
   expect(at(16, 24)).toEqual([0.8125, -1.5707963705062866]);
   input.fill(1, 401, 641, new Float32Array(4), storage);
   expect(at(28, 1)).toEqual([0.041666656732559204, 1.0977199077606201]);
+});
+
+it("draws a horizontal single line at zero angle and retains the near-vertical 4.1.3 line", () => {
+  for (const profile of [undefined, "projectm-4.1.3"] as const) {
+    const { input } = programmableMilk(
+      "[preset00]\nnWaveMode=6\nfWaveParam=0\nfWaveScale=0\nwave_x=0.68",
+      undefined,
+      undefined,
+      profile,
+    );
+    const storage = new Float32Array(input.storageFloats);
+    input.fill(0, 640, 400, new Float32Array(4), storage);
+    const start = borderStart + borderNames.length;
+    const end = start + 79 * 6;
+    const span = (lane: number) => Math.abs(storage[end + lane]! - storage[start + lane]!);
+    const horizontal = profile !== "projectm-4.1.3";
+    expect(span(horizontal ? 0 : 1)).toBeGreaterThan(2);
+    expect(span(horizontal ? 1 : 0)).toBeLessThan(0.002);
+  }
 });
