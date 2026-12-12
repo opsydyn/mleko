@@ -51,3 +51,13 @@ Enable `?profile=enhanced&scale=reference&geometry=native` in Player. When a pro
 Evaluate preset equations and audio once. Keep their storage, motion vectors, previous-image reads, blur, shader texel units and the recursive draws on the approved grid. Use physical dimensions for display-local line and point rasterisation. Give only the composite a display image in place of current history. Resizing the display at a constant reference size preserves both feedback surfaces.
 
 Current strokes can be finer and dimmer than their trails. Composite shaders may resample the expanded image, including background pixels. The [native geometry comparison](../../verification/mleko-geometry/RESULTS.md) separates rasterisation, feedback integrity, brightness and pacing. Keep this option experimental pending review.
+
+## Fine feedback study · 12 December 2026
+
+Select `?profile=enhanced&scale=reference&feedback=fine` in Player. This experiment includes the native foreground and takes precedence over `geometry=native`. Keep the accepted reference route available by removing both parameters. Only the programmable composite path at exactly twice the reference width and height uses the new history. Other sizes fall back to the reference. Arbitrary scales need a different reconstruction rule.
+
+Run the preset warp a second time using the previous fine image. Share the reference mesh, frame constants, blur levels, geometry data, audio and random inputs. The finer warp and foreground produce a candidate colour for every physical pixel. Within each 2×2 block, subtract the four-pixel mean and add the differences to the corresponding simulation texel. Limit the differences with one common gain per channel per block so the correction fits the available headroom without shifting its mean. Preserve the simulation alpha. Feed this result into both the composite and the next fine warp. The approved history never samples these display textures.
+
+On a display resize discard the fine image. The first fine warp samples the current simulation history, which survives a same-aspect resize. Motion vectors, blur and textured-shape reads remain reference-scale. The original 1080p feedback is authoritative for the block means, subject to half-float rounding. An authored nonlinear composite can still change the displayed brightness. A fixed sampling phase can exaggerate or conceal this change. Check full-resolution pixels separately.
+
+The retained fine image brings the total extra colour storage to three 4K RGBA16Float textures, about 189.84 MiB over the reference. Keep this path experimental. Review [measurements, image crops and timing](../../verification/mleko-band/RESULTS.md) separately from the earlier foreground-only study.

@@ -422,3 +422,42 @@ test("Reference native geometry resolves the polygon and single-pixel wave after
     expect(green / width).toBeLessThan(1.35);
   }
 });
+
+test("Fine feedback retains an above-grid pulse with authored decay", async ({ page }) => {
+  await page.goto("/?probe&clock=manual&profile=enhanced&scale=reference&feedback=fine");
+  const status = page.getByRole("status");
+  await expect(status).toHaveText("Ready");
+  await page.setViewportSize({ width: 3840, height: 2160 });
+  await page.locator("canvas").evaluate((canvas) => {
+    canvas.style.cssText =
+      "position:fixed!important;inset:0!important;width:3840px!important;height:2160px!important;max-width:none!important;max-height:none!important";
+  });
+  await page
+    .getByLabel("MilkDrop preset")
+    .setInputFiles(
+      new URL("../../../verification/mleko-band/pulse.milk", import.meta.url).pathname,
+    );
+  await expect(status).toHaveText("Loaded pulse.milk");
+  for (let i = 0; i < 3; i++) {
+    await page.evaluate(() => window.widmoGraph.step());
+    const { data, width } = PNG.sync.read(await page.locator("canvas").screenshot());
+    const at = 4 * (width * 1080 + 1920);
+    const decay = 0.9 ** (i + 1);
+    expect(Math.abs(data[at + 1]! - 64 * decay)).toBeLessThan(2);
+    expect(Math.abs((data[at]! + data[at + 4]!) / 2 - 127.5 * decay)).toBeLessThan(2);
+    expect(Math.abs(data[at]! - data[at + 4]!)).toBeGreaterThan(140 * decay);
+  }
+  // A same-aspect resize keeps reference decay but discards obsolete subpixels.
+  for (const [i, w] of [2560, 3840].entries()) {
+    await page.locator("canvas").evaluate((canvas, width) => {
+      canvas.style.setProperty("width", width + "px", "important");
+      canvas.style.setProperty("height", (width * 9) / 16 + "px", "important");
+      window.widmoGraph.step();
+    }, w);
+    const { data, width, height } = PNG.sync.read(await page.locator("canvas").screenshot());
+    expect(width).toBe(w);
+    const at = 4 * (width * (height / 2) + width / 2);
+    expect(Math.abs(data[at]! - 127.5 * 0.9 ** (i + 4))).toBeLessThan(2);
+    expect(Math.abs(data[at]! - data[at + 4]!)).toBeLessThan(2);
+  }
+});

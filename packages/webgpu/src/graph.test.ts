@@ -103,3 +103,26 @@ it("keeps optional display draws out of required simulation inputs", () => {
   ] as const)
     expect(() => validateGraph(stages)).toThrow();
 });
+
+it("isolates retained display feedback from simulation reads, including prior-frame reads", () => {
+  const fine = { target: "target:fine", read: "current", displayOnly: true } as const;
+  const draw = {
+    target: "target:draw",
+    read: "target:fine",
+    readFrame: "previous",
+    displayOnly: true,
+    doubleGrid: true,
+  } as const;
+  expect(() => validateGraph([draw, warp, fine, screen])).not.toThrow();
+  expect(() =>
+    validateGraph([{ ...warp, read: "target:fine", readFrame: "previous" }, fine, screen]),
+  ).toThrow();
+  expect(() =>
+    validateGraph([
+      { ...warp, auxiliary: "target:fine", auxiliaryFrame: "previous" },
+      fine,
+      screen,
+    ]),
+  ).toThrow();
+  expect(() => validateGraph([{ ...warp, doubleGrid: true }, screen])).toThrow();
+});

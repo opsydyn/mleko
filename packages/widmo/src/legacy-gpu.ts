@@ -380,20 +380,29 @@ export const presentReference: Stage = {
 };
 // Upsample the bare warp once, before the simulation receives any foreground draws.
 // Replay both orientations, keeping previous-frame reads on the simulation grid.
-export function displayGeometry(draws: readonly Stage[]): Stage[] {
-  const base: Stage = {
-    displayOnly: true,
-    target: "target:geometry",
-    read: "target:warp",
-    vertices: 3,
-    code:
-      bindings +
-      fullscreen +
-      `
+export function displayGeometry(draws: readonly Stage[], warp?: Stage): Stage[] {
+  const base: Stage = warp
+    ? {
+        ...warp,
+        displayOnly: true,
+        doubleGrid: true,
+        target: "target:geometry",
+        read: "target:fine",
+        readFrame: "previous",
+      }
+    : {
+        displayOnly: true,
+        target: "target:geometry",
+        read: "target:warp",
+        vertices: 3,
+        code:
+          bindings +
+          fullscreen +
+          `
     @fragment fn fragment(v:V)->@location(0) vec4f {
       return textureSampleLevel(mainImage,linearSampler,v.uv,0.);
     }`,
-  };
+      };
   // Repeated draws share an occurrence counter. Keep it separate from the simulation.
   const copies = new Map<Stage, Stage>();
   return [
@@ -419,6 +428,40 @@ export function displayGeometry(draws: readonly Stage[]): Stage[] {
     }),
   ];
 }
+// The native warp carries the sub-texel signal. Remove its block mean each frame
+// so slow changes still come from the reference recursion. Scale all four deviations
+// together per channel to stay in range without biasing the mean near black or white.
+export const fineHistory: Stage = {
+  displayOnly: true,
+  target: "target:fine",
+  format: "rgba16float",
+  read: "current",
+  auxiliary: "target:picture",
+  vertices: 3,
+  code:
+    bindings +
+    fullscreen +
+    `
+  @group(0) @binding(4) var picture:texture_2d<f32>;
+  @fragment fn fragment(v:V)->@location(0) vec4f {
+    let p=vec2i(v.pos.xy);
+    let block=p/2;
+    let origin=block*2;
+    let a=textureLoad(picture,origin,0).rgb;
+    let b=textureLoad(picture,origin+vec2i(1,0),0).rgb;
+    let c=textureLoad(picture,origin+vec2i(0,1),0).rgb;
+    let d=textureLoad(picture,origin+vec2i(1,1),0).rgb;
+    let mean=(a+b+c+d)*.25;
+    let base=textureLoad(mainImage,block,0);
+    let lower=mean-min(min(a,b),min(c,d));
+    let upper=max(max(a,b),max(c,d))-mean;
+    let floorSpan=vec3f(0.000001);
+    let gain=saturate(min(base.rgb/max(lower,floorSpan),(1.-base.rgb)/max(upper,floorSpan)));
+    let right=p.x!=origin.x;
+    let value=select(select(a,b,right),select(c,d,right),p.y!=origin.y);
+    return vec4f(base.rgb+(value-mean)*gain,base.a);
+  }`,
+};
 // Copy RGBA texels between the native raster orientation and history orientation.
 export const flipRows = (read: Stage["read"], target: Stage["target"]): Stage => ({
   target,

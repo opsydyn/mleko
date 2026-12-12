@@ -77,6 +77,7 @@ export const openGraphEngine = (
       { binding: 0, visibility, buffer: { type: "uniform" } },
       { binding: 3, visibility, buffer: { type: "read-only-storage" } },
     ];
+    let displayReady = false;
     let displayUniform: GPUBuffer | undefined;
     let displayGroup: GPUBindGroup | undefined;
     const dataEntries = (params = uniform): GPUBindGroupEntry[] => [
@@ -269,6 +270,7 @@ export const openGraphEngine = (
       return { texture, view, group: bind(sampler), repeated: bind(repeatSampler) };
     }
     function freePresentation() {
+      displayReady = false;
       displayUniform?.destroy();
       displayUniform = undefined;
       displayGroup = undefined;
@@ -473,7 +475,11 @@ export const openGraphEngine = (
             present = smooth?.(outputView);
           }
           if (resizeScene) history = [target(w, h), target(w, h)];
-          if (ratio < 1 && ordered.some((stage) => stage.displayOnly)) {
+          if (
+            ratio < 1 &&
+            ordered.some((stage) => stage.displayOnly) &&
+            ((cw === w * 2 && ch === h * 2) || !ordered.some((stage) => stage.doubleGrid))
+          ) {
             displayUniform = buffer(16, GPUBufferUsage.UNIFORM);
             device.queue.writeBuffer(displayUniform, 0, new Float32Array([cw, ch, 0, 0]));
             displayGroup = device.createBindGroup({
@@ -554,9 +560,12 @@ export const openGraphEngine = (
           }
           historyWritten ||= stage.target === "history";
           pass.setPipeline(compiled.get(stage)!);
+          // On a new display surface seed retained display reads from the live simulation.
           const source =
-            scratch.get(stage.displayRead && displayGroup ? stage.displayRead : stage.read) ??
-            history[stage.read === "current" ? next : previous]!;
+            stage.displayOnly && stage.readFrame === "previous" && !displayReady
+              ? history[previous]!
+              : (scratch.get(stage.displayRead && displayGroup ? stage.displayRead : stage.read) ??
+                history[stage.read === "current" ? next : previous]!);
           const repeat = stage.addressMode === "repeat";
           let group =
             stage.read === "none"
@@ -598,6 +607,7 @@ export const openGraphEngine = (
         pass?.end();
         present?.(encoder, context.getCurrentTexture().createView());
         device.queue.submit([encoder.finish()]);
+        displayReady = !!displayGroup;
         previous = next;
         tick++;
       } catch (err) {

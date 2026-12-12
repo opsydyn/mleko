@@ -5,6 +5,7 @@ import { legacyGeometry } from "./legacy-geometry";
 import {
   imageStage,
   displayGeometry,
+  fineHistory,
   flipRows,
   flippedRows,
   warpVertexStride,
@@ -56,7 +57,7 @@ export function programmableMilk(
   zoomTrim: () => number = () => 1,
   profile: MilkProfile = "authentic",
   warpRange: "native" | "bounded" = "native",
-  referenceGrid: boolean | "geometry" = false,
+  referenceGrid: boolean | "geometry" | "fine" = false,
 ) {
   const historical = profile === "projectm-4.1.3";
   const bandDivisor = historical ? 100 : 1;
@@ -195,6 +196,24 @@ export function programmableMilk(
         roamOffset,
       )
     : classicDisplay(v, frameFloats);
+  const fine = referenceGrid === "fine" && !historical && warpRange === "bounded" && compShader;
+  const warpPass = imageStage(
+    { kind: "warp", texelOffset, warpRange },
+    warpShader?.body,
+    (v.btexwrap ?? 1) !== 0,
+    warpBlur,
+    ranges,
+    warpShader?.images,
+    warpRandom ? randomOffset : undefined,
+    warpShader?.firstMain,
+    wrapOffset,
+    undefined,
+    bandsOffset,
+    wantsWarpVector ? warpVector : undefined,
+    frameOffset,
+    warpRadii ? radiusOffset : undefined,
+    roamOffset,
+  );
   const stages: Stage[] = [
     ...(hasMotion
       ? [
@@ -203,23 +222,8 @@ export function programmableMilk(
           motionRows(geometry.floats, true),
         ]
       : []),
-    imageStage(
-      { kind: "warp", texelOffset, warpRange },
-      warpShader?.body,
-      (v.btexwrap ?? 1) !== 0,
-      warpBlur,
-      ranges,
-      warpShader?.images,
-      warpRandom ? randomOffset : undefined,
-      warpShader?.firstMain,
-      wrapOffset,
-      undefined,
-      bandsOffset,
-      wantsWarpVector ? warpVector : undefined,
-      frameOffset,
-      warpRadii ? radiusOffset : undefined,
-      roamOffset,
-    ),
+    warpPass,
+    ...(fine ? displayGeometry([...foreground, ...overlays], warpPass) : []),
     ...(nativeGeometry ? displayGeometry([...foreground, ...overlays]) : []),
     ...foreground,
     ...(hasMotion ? [motionMapStage] : []),
@@ -232,7 +236,12 @@ export function programmableMilk(
         )
       : []),
     ...overlays,
-    nativeGeometry ? { ...composite, displayRead: "target:picture" } : composite,
+    ...(fine ? [fineHistory] : []),
+    fine
+      ? { ...composite, displayRead: "target:fine" }
+      : nativeGeometry
+        ? { ...composite, displayRead: "target:picture" }
+        : composite,
     ...(compShader
       ? [
           referenceGrid && !historical && warpRange === "bounded"
