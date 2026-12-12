@@ -33,9 +33,15 @@ function audioStart(bytes: Uint8Array): number | undefined {
 /**
  * How many of a file's bytes to decode first, or undefined where the whole should be
  * decoded at once: a format that cannot be cut short, or a file too short to gain from it.
+ * `bytes` may be only the file's head, with `total` its whole length: the cut is then
+ * given only where the head reaches it.
  */
-export function openingBytes(bytes: Uint8Array, audio = openingAudio): number | undefined {
+export function openingBytes(
+  bytes: Uint8Array,
+  audio = openingAudio,
+  total = bytes.length,
+): number | undefined {
   const start = audioStart(bytes);
-  if (start === undefined || bytes.length < start + 3 * audio) return undefined;
-  return start + audio;
+  if (start === undefined || total < start + 3 * audio) return undefined;
+  return start + audio <= bytes.length ? start + audio : undefined;
 }

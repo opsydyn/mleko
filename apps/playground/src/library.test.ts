@@ -1,10 +1,11 @@
 import { expect, it } from "@effect/vitest";
-import { Effect, Layer, Redacted } from "effect";
+import { Effect, Layer, Option, Redacted } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
 
 import type { TrackTags } from "@widmo/audio";
 
 import { makeLibrary, serverAddress } from "./library";
+import type { Arriving } from "./music-source";
 
 // A server that answers as Navidrome does, for one user, with one album of two songs.
 const envelope = (body: object) => ({
@@ -77,13 +78,13 @@ const server = (seen: Array<URL>) =>
 
 const library = (
   seen: Array<URL>,
-  loaded: Array<File>,
+  loaded: Array<Arriving>,
   tagged: Array<TrackTags | undefined> = [],
 ) =>
   makeLibrary(
-    (file, tags) =>
+    (take, tags) =>
       Effect.sync(() => {
-        loaded.push(file);
+        loaded.push(take);
         tagged.push(tags);
       }),
     server(seen),
@@ -140,19 +141,22 @@ it.effect("lists the songs a search finds, with artist and album where they are 
   }),
 );
 
-it.effect("hands a fetched song over as a named, typed file, untranscoded", () =>
+it.effect("hands a fetched song over named and typed, untranscoded", () =>
   Effect.gen(function* () {
     const seen: Array<URL> = [];
-    const loaded: Array<File> = [];
+    const loaded: Array<Arriving> = [];
     const shelf = library(seen, loaded);
     yield* login(shelf, "admin");
     yield* shelf.fetch({ id: "s1" });
     expect(loaded).toHaveLength(1);
-    const [file] = loaded;
-    expect(file?.name).toBe("Fixture Artist - Tone 440.flac");
-    expect(file?.type).toBe("audio/flac");
-    const bytes = yield* Effect.promise(() => new Response(file).arrayBuffer());
-    expect(new Uint8Array(bytes)).toEqual(flac);
+    const [take] = loaded;
+    expect(take?.name).toBe("Fixture Artist - Tone 440.flac");
+    expect(take?.contentType).toBe("audio/flac");
+    // This server gives no ranges a page can read, so the whole file came at once.
+    expect(take?.bytes).toEqual(flac);
+    expect(take?.total).toBe(flac.length);
+    expect(take?.whole).toEqual(Option.none());
+    expect(seen.find((url) => url.pathname === "/rest/stream")).toBeDefined();
     const stream = seen.find((url) => url.pathname === "/rest/stream");
     expect(stream?.searchParams.get("format")).toBe("raw");
   }),
@@ -160,7 +164,7 @@ it.effect("hands a fetched song over as a named, typed file, untranscoded", () =
 
 it.effect("loads nothing for a song the server does not have", () =>
   Effect.gen(function* () {
-    const loaded: Array<File> = [];
+    const loaded: Array<Arriving> = [];
     const shelf = library([], loaded);
     yield* login(shelf, "admin");
     const failure = yield* Effect.flip(shelf.fetch({ id: "gone" }));
@@ -205,12 +209,12 @@ it.effect("hands the deck what the server says of the song, cover and all", () =
 
 it.effect("loads a song without its cover when the cover cannot be fetched", () =>
   Effect.gen(function* () {
-    const loaded: Array<File> = [];
+    const loaded: Array<Arriving> = [];
     const tagged: Array<TrackTags | undefined> = [];
     const shelf = library([], loaded, tagged);
     yield* login(shelf, "admin");
     yield* shelf.fetch({ id: "s3" });
-    expect(loaded.map((file) => file.name)).toEqual(["Lost Sleeve.flac"]);
+    expect(loaded.map((take) => take.name)).toEqual(["Lost Sleeve.flac"]);
     expect(tagged).toEqual([{ title: "Lost Sleeve" }]);
   }),
 );

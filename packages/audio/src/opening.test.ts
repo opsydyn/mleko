@@ -63,3 +63,25 @@ it("never opens past a file's end, nor before its audio starts", () => {
     }),
   );
 });
+
+it("opens a file from its head alone, where the head reaches the cut", () => {
+  // The first 150 bytes of a 1,000-byte MP3: the opening is all there.
+  expect(openingBytes(file([0xff, 0xfb], 150), audio, 1000)).toBe(audio);
+  // The first 80 bytes are not enough to cut it from.
+  expect(openingBytes(file([0xff, 0xfb], 80), audio, 1000)).toBeUndefined();
+  // A file too short to gain from an opening, however much of it is in hand.
+  expect(openingBytes(file([0xff, 0xfb], 150), audio, 299)).toBeUndefined();
+  // A FLAC whose cover runs past the head.
+  expect(
+    openingBytes(file([...text("fLaC"), ...block(false, 5000)], 150), audio, 9000),
+  ).toBeUndefined();
+});
+
+it("never opens past what is in hand of a longer file", () => {
+  fc.assert(
+    fc.property(fc.uint8Array({ minLength: 0, maxLength: 600 }), fc.nat(5000), (bytes, more) => {
+      const opening = openingBytes(bytes, audio, bytes.length + more);
+      if (opening !== undefined) expect(opening).toBeLessThanOrEqual(bytes.length);
+    }),
+  );
+});

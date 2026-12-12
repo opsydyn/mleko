@@ -10,6 +10,7 @@ import { asked, contentRange } from "./range.ts";
 // audio back, whole or by byte range, straight from the bucket. Nothing here checks who
 // is asking; a real server authorises before any of it.
 //
+//   GET  /                            what this server is
 //   PUT  /tracks/<id>?title=<title>   the file as the body
 //   GET  /tracks/<id>                 what the library knows of the track
 //   GET  /tracks/<id>/audio           its audio; HEAD and Range are answered
@@ -22,7 +23,8 @@ const Media = Cloudflare.R2.Bucket("Media");
 const cors = {
   "access-control-allow-origin": "*",
   "access-control-allow-methods": "GET, HEAD, PUT, OPTIONS",
-  "access-control-allow-headers": "range, content-type",
+  // Effect's HTTP client sends its trace with each request, which a browser asks leave for.
+  "access-control-allow-headers": "range, content-type, traceparent, b3",
   "access-control-expose-headers": "content-range, content-length, accept-ranges, etag",
   "access-control-max-age": "3600",
 };
@@ -110,6 +112,12 @@ const answer = (shelf: Shelf) =>
     const [, root, id, leaf] = url.pathname.split("/");
     if (request.method === "OPTIONS")
       return HttpServerResponse.empty({ status: 204, headers: cors });
+    // What this is, for a player that has only an address.
+    if (root === "" && request.method === "GET")
+      return yield* HttpServerResponse.json(
+        { mleko: { id: "spike", name: "mleko spike" } },
+        { headers: cors },
+      );
     if (root !== "tracks" || id === undefined || id === "") return notFound;
     const trackId = TrackId.make(decodeURIComponent(id));
     if (request.method === "PUT" && leaf === undefined)

@@ -9,6 +9,7 @@ import { css } from "@pleat/ui";
 import {
   Deferred,
   Effect,
+  Option,
   Fiber,
   FiberHandle,
   Match,
@@ -120,6 +121,13 @@ import {
   type ShownTags,
 } from "./track-load";
 import { reached } from "./milestones";
+import type { Arriving } from "./music-source";
+
+/** A track on its way onto a deck: a file that was picked, or audio arriving from a library. */
+type Take = File | Arriving;
+const isPicked = (take: Take): take is File => take instanceof File;
+/** How long the whole file is, in bytes. */
+const sizeOf = (take: Take) => (isPicked(take) ? take.size : take.total);
 // What can be typed into the library panel.
 const libraryFields = ["Address", "Username", "Password", "Query"] as const;
 // What of it is kept between visits, and under which keys. The password never is.
@@ -1329,11 +1337,13 @@ export const showFirstLight = (
       track: Track,
       audio: AudioContext,
       bytes: ArrayBuffer,
+      // All of the track's bytes, where `bytes` is only its head: fetched from its library here.
+      rest: Effect.Effect<ArrayBuffer, TrackFailure> | undefined,
       whole: AudioBuffer | undefined,
     ) =>
       Effect.gen(function* () {
         // Until it is analysed, the track's load is not over, and can still fail.
-        const decoded = whole ?? (yield* decodeIn(audio, bytes));
+        const decoded = whole ?? (yield* decodeIn(audio, rest === undefined ? bytes : yield* rest));
         if (whole === undefined) {
           yield* track.extend(decoded);
           if (side === "B") mediaB = { ...mediaB, duration: decoded.duration };
@@ -1378,8 +1388,18 @@ export const showFirstLight = (
         );
         return Effect.sync(() => clearTimeout(held));
       });
+    const readFile = (file: File) =>
+      Effect.tryPromise({ try: () => file.arrayBuffer(), catch: audioFailure });
+    /** All of a library's track, where only its head has arrived: fetched when this is run. */
+    const restOf = (take: Take) =>
+      isPicked(take)
+        ? undefined
+        : Option.getOrUndefined(take.whole)?.pipe(
+            Effect.map((bytes) => bytes.buffer),
+            Effect.mapError((failure) => new TrackFailure({ message: failure.reason })),
+          );
     const loadSteps = (
-      file: File,
+      file: Take,
       side: "A" | "B",
       reach: (stage: LoadStage) => Effect.Effect<void>,
       ready: () => void,
@@ -1388,7 +1408,7 @@ export const showFirstLight = (
       given?: TrackTags,
     ) =>
       Effect.gen(function* () {
-        yield* reached("load started", { name: file.name, side, bytes: file.size });
+        yield* reached("load started", { name: file.name, side, bytes: sizeOf(file) });
         yield* reach("starting audio");
         // The pickers offer MP3, WAV and FLAC, as a library may send. The demo's
         // synthesised tracks arrive as WAV.
@@ -1413,17 +1433,19 @@ export const showFirstLight = (
         yield* reach("decoding");
         // The demo's own tracks are tagged here, and a library's by what it says of them.
         // Any other file is read for its tags.
-        const tags = given ?? demoTags(file.name) ?? (yield* tagsOf(file));
+        const tags = given ?? demoTags(file.name) ?? (isPicked(file) ? yield* tagsOf(file) : {});
         let shown: ShownTags = {};
-        const bytes = yield* Effect.tryPromise({
-          try: () => file.arrayBuffer(),
-          catch: audioFailure,
-        });
-        yield* reached("decode started");
-        const cut = openingBytes(new Uint8Array(bytes));
+        // What is in hand: all of a picked file, and as much of a library's as has arrived.
+        const bytes = isPicked(file) ? yield* readFile(file) : file.bytes.buffer;
+        const toCome = restOf(file);
+        yield* reached("decode started", { bytes: bytes.byteLength, of: sizeOf(file) });
+        const cut = openingBytes(new Uint8Array(bytes), undefined, sizeOf(file));
         const opening = cut === undefined ? undefined : yield* openingIn(audio, bytes, cut);
         // Decoded at once where there is no opening, and otherwise once the deck is ready.
-        const whole = opening === undefined ? yield* decodeIn(audio, bytes) : undefined;
+        const whole =
+          opening === undefined
+            ? yield* decodeIn(audio, toCome === undefined ? bytes : yield* toCome)
+            : undefined;
         const first = opening ?? whole!;
         yield* reached("decoded", { seconds: first.duration, opening: opening ? 1 : 0 });
         // A superseding command can interrupt the decode. Once the new scope replaces the old
@@ -1490,7 +1512,9 @@ export const showFirstLight = (
         const track = (side === "A" ? activeTrack : () => ScopedRef.getUnsafe(tracksB))();
         if (!track) return;
         // The rest goes on behind the deck. A later load on this deck interrupts it.
-        const rest = finishLoad(side, track, audio, bytes, whole).pipe(Effect.catch(failed));
+        const rest = finishLoad(side, track, audio, bytes, toCome, whole).pipe(
+          Effect.catch(failed),
+        );
         yield* FiberHandle.run(settling[side], rest);
       });
     // Deck by deck, the work still going on behind a track that is already playable.
@@ -1534,7 +1558,7 @@ export const showFirstLight = (
     const ports = presetLoads((side) => {
       if (side === "A" && !closed) controls.setProps(readings());
     });
-    const loadAudio = (file: File, side: "A" | "B" = "A", given?: TrackTags) =>
+    const loadAudio = (file: Take, side: "A" | "B" = "A", given?: TrackTags) =>
       Effect.suspend(() => {
         const turn = ++loadTurns[side];
         const mark = (load: TrackLoad) => {
@@ -1673,7 +1697,7 @@ export const showFirstLight = (
       );
     // A track chosen in the Player takes deck A from a running demo. The demo's own
     // tracks arrive this way too, while it is still loading, and take nothing.
-    const loadOwnTrack = (file: File, given?: TrackTags) =>
+    const loadOwnTrack = (file: Take, given?: TrackTags) =>
       Effect.gen(function* () {
         dj?.takeOver();
         return yield* loadAudio(file, "A", given);
