@@ -2,6 +2,7 @@
 // These run only when OPENSUBSONIC_NAVIDROME_URL names that server, and are skipped, not
 // passed, when it does not: `bun run test:navidrome` in this package starts it and runs them.
 import { createHash } from "node:crypto";
+import { join } from "node:path";
 
 import { NodeFileSystem } from "@effect/platform-node";
 import { describe, expect, it } from "@effect/vitest";
@@ -22,11 +23,12 @@ const password = Credentials.Password({ username, password: Redacted.make(fixtur
 /** The FLAC tone as it is on disk, to compare with what the server sends. */
 const toneFile = Effect.gen(function* () {
   const files = yield* FileSystem.FileSystem;
-  const path = new URL(
+  // fixture.sh generates this file at test time, outside the module graph.
+  const path = join(
+    import.meta.dirname,
     "../navidrome/music/Fixture Artist/Fixture Album/01 - Tone 440.flac",
-    import.meta.url,
-  ).pathname;
-  return Uint8Array.from(yield* files.readFile(decodeURIComponent(path)));
+  );
+  return Uint8Array.from(yield* files.readFile(path));
 });
 
 const live = Layer.merge(FetchHttpClient.layer, NodeFileSystem.layer);
