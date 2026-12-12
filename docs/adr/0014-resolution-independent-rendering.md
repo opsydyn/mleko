@@ -41,3 +41,13 @@ Approved the reference feedback grid as an explicit Enhanced option. Keep Authen
 Test `&detail=on` only with `?profile=enhanced&scale=reference` on the experimental branch. In the existing final row flip, compare four neighbours two display pixels away. At 4K that span corresponds to one feedback texel. Increase local contrast proportionally to the upscale ratio, up to full strength at 2×. Bound each pair by one quarter of the available channel headroom at both endpoints. Ignore missing neighbours. Equal and opposite contributions preserve the encoded channel sums before output rounding. This is a spatial sharpening filter. A screen pass cannot infer information lost in a lower-resolution history.
 
 Use the [detail study](../../verification/mleko-detail/RESULTS.md) to compare synthetic reconstruction, native-grid detail, brightness, highlights and timing. Keep this trial independent of the approved reference option. It changes neither the history inputs nor the optional smoothing pass that follows presentation.
+
+## Native foreground study · 12 December 2026
+
+The sharpening trial is archived at `e5a6094`. Its [measurements](../../verification/mleko-detail/RESULTS.md) remain available. The new experiment starts from the approved image path with sharpening removed.
+
+Enable `?profile=enhanced&scale=reference&geometry=native` in Player. When a programmable composite has foreground draws and the physical canvas exceeds the reference grid, expand the bare warp into a display-sized half-float texture. Replay the current foreground there before compositing, including the original row reversals, blend order and per-instance ranges. The second half-float texture holds the opposite row orientation. Together these add 126.56 MiB of colour attachments at 3840×2160, excluding depth and driver overhead. Smaller and equal sizes skip these allocations and draws.
+
+Evaluate preset equations and audio once. Keep their storage, motion vectors, previous-image reads, blur, shader texel units and the recursive draws on the approved grid. Use physical dimensions for display-local line and point rasterisation. Give only the composite a display image in place of current history. Resizing the display at a constant reference size preserves both feedback surfaces.
+
+Current strokes can be finer and dimmer than their trails. Composite shaders may resample the expanded image, including background pixels. The [native geometry comparison](../../verification/mleko-geometry/RESULTS.md) separates rasterisation, feedback integrity, brightness and pacing. Keep this option experimental pending review.

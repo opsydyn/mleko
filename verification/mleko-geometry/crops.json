@@ -1,0 +1,38 @@
+[
+  {
+    "index": 1,
+    "hashes": [
+      "161fef7146f690eeeef9c57f9e49d1e492b739c9166ee6004ef9c0c5d49d3988",
+      "1d6594674c405b3f185fffe2da8820effaa9c9e9768e92ac97f6075835c713eb",
+      "0c6fb7511b3ce8aec2ae774231f24741790d2dfc5cf7814ec71b655b64db6ff9"
+    ],
+    "mae": [
+      35.66520860460069,
+      35.662502712673614
+    ]
+  },
+  {
+    "index": 2,
+    "hashes": [
+      "ecdd54e7af52d8ca757fa4f6b58884c0d8b5c487abeebdf23a4008a3b1b810bf",
+      "ecdd54e7af52d8ca757fa4f6b58884c0d8b5c487abeebdf23a4008a3b1b810bf",
+      "ecdd54e7af52d8ca757fa4f6b58884c0d8b5c487abeebdf23a4008a3b1b810bf"
+    ],
+    "mae": [
+      0.0,
+      0.0
+    ]
+  },
+  {
+    "index": 8,
+    "hashes": [
+      "ad31043c88a8d68b0161b46900b4edf21a112513b79f6f9077a967f0eaa5fb28",
+      "beff81612a58ee06f680f67a26220f866bb57fe91c231a9dc97869907b6633c8",
+      "24636f47414a281a889717ac08a959f4a5f839d2658b279ff8e5eb363b741dd2"
+    ],
+    "mae": [
+      21.54561812789352,
+      21.54540337456597
+    ]
+  }
+]

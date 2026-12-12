@@ -879,7 +879,12 @@ export const showFirstLight = (
       enhanced
         ? {
             format: "rgba16float",
-            intermediates: ["target:warp", "target:flipped-rows"],
+            intermediates: [
+              "target:warp",
+              "target:flipped-rows",
+              "target:geometry",
+              "target:picture",
+            ],
             reference: referenceGrid
               ? {
                   required: "target:warp",
@@ -1245,7 +1250,7 @@ export const showFirstLight = (
           () => zoomTrim,
           profile,
           enhanced ? "bounded" : "native",
-          referenceGrid && query.get("detail") === "on" ? "detail" : referenceGrid,
+          referenceGrid && query.get("geometry") === "native" ? "geometry" : referenceGrid,
         );
         const next = imported.kind === "graph" ? imported.scene : properties(imported.preset);
         if ("stages" in next) await session.prepare(next.stages);

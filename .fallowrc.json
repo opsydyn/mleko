@@ -27,6 +27,7 @@
     "verification/audio-sync/*.mjs",
     "verification/dj-mode/*.mjs",
     "verification/rack-view/*.mjs",
+    "verification/mleko-geometry/edges.mjs",
     "verification/audio-sync/audio-tap.js",
     "verification/classic/acid-angel-stages/measure.ts",
     "verification/classic/orb-first-draw/measure.mjs",

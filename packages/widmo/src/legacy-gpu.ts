@@ -341,43 +341,19 @@ export const presentComposite: Stage = {
   }`,
 };
 
-// Exchange equal and opposite contrast across each edge. Reserve a quarter
-// of each channel's headroom per neighbour so even extrema stay in range.
-const recoverDetail = `
-  fn transfer(a:vec3f,b:vec3f)->vec3f {
-    return clamp((a-b)*0.115,-0.25*min(a,1.-b),0.25*min(b,1.-a));
-  }
-  fn detail(p:vec2i,size:vec2i)->vec4f {
-    let c=textureLoad(composite,p,0);
-    let x=vec2i(2,0);
-    let y=vec2i(0,2);
-    let l=textureLoad(composite,select(p,p-x,p.x>=2),0).rgb;
-    let r=textureLoad(composite,select(p,p+x,p.x+2<size.x),0).rgb;
-    let t=textureLoad(composite,select(p,p-y,p.y>=2),0).rgb;
-    let b=textureLoad(composite,select(p,p+y,p.y+2<size.y),0).rgb;
-    let dx=transfer(c.rgb,l)+transfer(c.rgb,r);
-    let dy=transfer(c.rgb,t)+transfer(c.rgb,b);
-    let gain=clamp(min(f32(size.x)/params.x,f32(size.y)/params.y)-1.,0.,1.);
-    return vec4f(c.rgb+gain*(dx+dy),c.a);
-  }`;
-
-function referencePresentation(detail: boolean): Stage {
-  return {
-    ...presentComposite,
-    code:
-      bindings +
-      fullscreen +
-      `
+export const presentReference: Stage = {
+  ...presentComposite,
+  code:
+    bindings +
+    fullscreen +
+    `
   @group(0) @binding(4) var composite:texture_2d<f32>;
-  ${detail ? recoverDetail : ""}
   @fragment fn fragment(v:V)->@location(0) vec4f {
     let p=vec2i(v.pos.xy);
     let size=vec2f(textureDimensions(composite));
     let footprint=abs(vec2f(dpdx(v.uv.x),dpdy(v.uv.y)))*size;
     if(all(round(size/footprint)==size)){
-      let q=vec2i(p.x,i32(size.y)-1-p.y);
-      ${detail ? "if(all(size>params.xy)){return detail(q,vec2i(size));}" : ""}
-      return textureLoad(composite,q,0);
+      return textureLoad(composite,vec2i(p.x,i32(size.y)-1-p.y),0);
     }
     // Integrate texel overlap when presenting the reference grid on a smaller
     // canvas. Bound work on tiny previews with a stratified four-tap fallback.
@@ -401,10 +377,48 @@ function referencePresentation(detail: boolean): Stage {
     }
     return sum/(footprint.x*footprint.y);
   }`,
+};
+// Upsample the bare warp once, before the simulation receives any foreground draws.
+// Replay both orientations, keeping previous-frame reads on the simulation grid.
+export function displayGeometry(draws: readonly Stage[]): Stage[] {
+  const base: Stage = {
+    displayOnly: true,
+    target: "target:geometry",
+    read: "target:warp",
+    vertices: 3,
+    code:
+      bindings +
+      fullscreen +
+      `
+    @fragment fn fragment(v:V)->@location(0) vec4f {
+      return textureSampleLevel(mainImage,linearSampler,v.uv,0.);
+    }`,
   };
+  // Repeated draws share an occurrence counter. Keep it separate from the simulation.
+  const copies = new Map<Stage, Stage>();
+  return [
+    base,
+    ...draws.map((stage) => {
+      const existing = copies.get(stage);
+      if (existing) return existing;
+      const copy: Stage = {
+        ...stage,
+        displayOnly: true,
+        target: stage.target === "history" ? "target:picture" : "target:geometry",
+        read:
+          stage.read === "current"
+            ? "target:picture"
+            : stage.read === "target:warp" || stage.read === flippedRows
+              ? "target:geometry"
+              : stage.read,
+        loadIntermediate:
+          stage.read === "none" || stage.read === "previous" || !!stage.loadIntermediate,
+      };
+      copies.set(stage, copy);
+      return copy;
+    }),
+  ];
 }
-export const presentReference = referencePresentation(false);
-export const presentDetail = referencePresentation(true);
 // Copy RGBA texels between the native raster orientation and history orientation.
 export const flipRows = (read: Stage["read"], target: Stage["target"]): Stage => ({
   target,

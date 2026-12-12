@@ -1,5 +1,9 @@
 type Intermediate = `target:${string}`;
 interface Attachment {
+  /** Scratch pass used only above the simulation resolution. Local draws get display dimensions. */
+  readonly displayOnly?: boolean;
+  /** Substitute this display-only input when rendering above the simulation resolution. */
+  readonly displayRead?: Intermediate;
   /** Retain the contents of an intermediate target written earlier in this frame. */
   readonly loadIntermediate?: boolean;
   readonly target: "previous" | "history" | "screen" | Intermediate;
@@ -52,6 +56,7 @@ export function auxiliaryTargets(stage: Attachment): readonly Intermediate[] {
 }
 export function validateGraph(stages: readonly Attachment[]) {
   if (stages.length < 2) throw new Error("A graph requires history and presentation");
+  const display = new Set<string>();
   const written = new Set<string>();
   const targets = new Set(stages.map((s) => s.target));
   // Targets that have taken a copy of the previous frame. The previous frame may still be drawn
@@ -69,6 +74,11 @@ export function validateGraph(stages: readonly Attachment[]) {
     if (
       (s.target === "screen") !== (i === stages.length - 1) ||
       (s.target === "screen" && s.read !== "current") ||
+      (s.displayOnly && !target.startsWith("target:")) ||
+      (written.has(target) && display.has(target) !== !!s.displayOnly) ||
+      (!s.displayOnly && (display.has(s.read) || auxiliary.some((key) => display.has(key)))) ||
+      (s.displayRead && (s.read !== "current" || !display.has(s.displayRead))) ||
+      (s.displayRead && !validInput(s.displayRead, false, target)) ||
       !validInput(s.read, !!s.readFrame, target) ||
       (target === "previous" &&
         [...previousReaders].some((reader) => reader !== s.read || s.readFrame)) ||
@@ -80,6 +90,7 @@ export function validateGraph(stages: readonly Attachment[]) {
     )
       throw new Error("Invalid render attachment dependency at stage " + i);
     if (s.read === "previous") previousReaders.add(target);
+    if (s.displayOnly) display.add(target);
     written.add(target);
   }
 }

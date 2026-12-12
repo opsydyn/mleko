@@ -77,8 +77,10 @@ export const openGraphEngine = (
       { binding: 0, visibility, buffer: { type: "uniform" } },
       { binding: 3, visibility, buffer: { type: "read-only-storage" } },
     ];
-    const dataEntries = (): GPUBindGroupEntry[] => [
-      { binding: 0, resource: { buffer: uniform } },
+    let displayUniform: GPUBuffer | undefined;
+    let displayGroup: GPUBindGroup | undefined;
+    const dataEntries = (params = uniform): GPUBindGroupEntry[] => [
+      { binding: 0, resource: { buffer: params } },
       { binding: 3, resource: { buffer: storage } },
     ];
     const localLayout = device.createBindGroupLayout({ entries: dataLayout });
@@ -267,6 +269,11 @@ export const openGraphEngine = (
       return { texture, view, group: bind(sampler), repeated: bind(repeatSampler) };
     }
     function freePresentation() {
+      displayUniform?.destroy();
+      displayUniform = undefined;
+      displayGroup = undefined;
+      for (const depth of depths.values()) depth.destroy();
+      depths.clear();
       present = undefined;
       output?.destroy();
       output = undefined;
@@ -277,8 +284,6 @@ export const openGraphEngine = (
       for (const h of history) h.texture.destroy();
       for (const t of scratch.values()) t.texture.destroy();
       scratch.clear();
-      for (const depth of depths.values()) depth.destroy();
-      depths.clear();
       freePresentation();
       history = [];
       previous = 0;
@@ -450,9 +455,10 @@ export const openGraphEngine = (
           else {
             // A same-aspect display resize can keep the entire recursion alive.
             freePresentation();
-            if (reference) {
-              scratch.get(reference.composite)?.texture.destroy();
-              scratch.delete(reference.composite);
+            for (const stage of ordered) {
+              if (!stage.displayOnly && stage.target !== reference?.composite) continue;
+              scratch.get(stage.target)?.texture.destroy();
+              scratch.delete(stage.target);
             }
           }
           if (canvas.width !== cw) canvas.width = cw;
@@ -467,14 +473,24 @@ export const openGraphEngine = (
             present = smooth?.(outputView);
           }
           if (resizeScene) history = [target(w, h), target(w, h)];
-          for (const stage of ordered)
+          if (ratio < 1 && ordered.some((stage) => stage.displayOnly)) {
+            displayUniform = buffer(16, GPUBufferUsage.UNIFORM);
+            device.queue.writeBuffer(displayUniform, 0, new Float32Array([cw, ch, 0, 0]));
+            displayGroup = device.createBindGroup({
+              layout: localLayout,
+              entries: dataEntries(displayUniform),
+            });
+          }
+          for (const stage of ordered) {
+            if (stage.displayOnly && !displayGroup) continue;
             if (stage.target.startsWith("target:") && !scratch.has(stage.target)) {
               const [sw, sh] =
-                stage.target === reference?.composite && ratio <= 1
+                stage.displayOnly || (stage.target === reference?.composite && ratio <= 1)
                   ? [cw, ch]
                   : (stage.dimensions?.(w, h) ?? [w, h]);
               scratch.set(stage.target, target(sw, sh, attachment(stage)));
             }
+          }
         }
         input.fill(tick, w, h, uniformData, storageData);
         device.queue.writeBuffer(uniform, 0, uniformData);
@@ -489,6 +505,7 @@ export const openGraphEngine = (
         for (let i = 0; i < ordered.length; i++) {
           const stage = ordered[i]!,
             screen = stage.target === "screen";
+          if (stage.displayOnly && !displayGroup) continue;
           const occurrence = occurrences[i]!;
           const count = stage.vertexRange
             ? stage.vertexRange.count(storageData, occurrence)
@@ -538,9 +555,17 @@ export const openGraphEngine = (
           historyWritten ||= stage.target === "history";
           pass.setPipeline(compiled.get(stage)!);
           const source =
-            scratch.get(stage.read) ?? history[stage.read === "current" ? next : previous]!;
+            scratch.get(stage.displayRead && displayGroup ? stage.displayRead : stage.read) ??
+            history[stage.read === "current" ? next : previous]!;
           const repeat = stage.addressMode === "repeat";
-          let group = stage.read === "none" ? localGroup : repeat ? source.repeated : source.group;
+          let group =
+            stage.read === "none"
+              ? stage.displayOnly
+                ? displayGroup!
+                : localGroup
+              : repeat
+                ? source.repeated
+                : source.group;
           if (stage.auxiliary) {
             let groups = auxGroups.get(stage);
             if (!groups) {

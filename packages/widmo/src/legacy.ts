@@ -4,6 +4,7 @@ import type { FrameInput, Stage } from "@widmo/webgpu";
 import { legacyGeometry } from "./legacy-geometry";
 import {
   imageStage,
+  displayGeometry,
   flipRows,
   flippedRows,
   warpVertexStride,
@@ -23,7 +24,6 @@ import {
   borderNames,
   presentComposite,
   presentReference,
-  presentDetail,
 } from "./legacy-gpu";
 import { legacyPreset } from "./legacy-preset";
 import { feedbackGain, warpTexelOffset, type MilkProfile } from "./fidelity";
@@ -56,7 +56,7 @@ export function programmableMilk(
   zoomTrim: () => number = () => 1,
   profile: MilkProfile = "authentic",
   warpRange: "native" | "bounded" = "native",
-  referenceGrid: boolean | "detail" = false,
+  referenceGrid: boolean | "geometry" = false,
 ) {
   const historical = profile === "projectm-4.1.3";
   const bandDivisor = historical ? 100 : 1;
@@ -162,6 +162,39 @@ export function programmableMilk(
   )
     ? compositeOffset + (compositeRadii?.length ?? 0)
     : undefined;
+  const foreground = [...geometry.warpDraws, flipRows("target:warp", "history")];
+  const overlays = [
+    ...geometry.stages,
+    ...(hasCenter
+      ? [flipRows("current", flippedRows), darkenCenterStage, flipRows(flippedRows, "history")]
+      : []),
+    ...(hasBorders ? [borderStage] : []),
+  ];
+  const nativeGeometry =
+    referenceGrid === "geometry" &&
+    !historical &&
+    warpRange === "bounded" &&
+    compShader &&
+    (foreground.length > 1 || overlays.length > 0);
+  const composite = compShader
+    ? imageStage(
+        { kind: "comp", halfTexelOffset },
+        compShader.body,
+        false,
+        compBlur,
+        ranges,
+        compShader.images,
+        compRandom ? randomOffset + 4 : undefined,
+        undefined,
+        undefined,
+        hueOffset,
+        bandsOffset,
+        compVector,
+        frameOffset,
+        compositeRadii ? compositeOffset : undefined,
+        roamOffset,
+      )
+    : classicDisplay(v, frameFloats);
   const stages: Stage[] = [
     ...(hasMotion
       ? [
@@ -187,8 +220,8 @@ export function programmableMilk(
       warpRadii ? radiusOffset : undefined,
       roamOffset,
     ),
-    ...geometry.warpDraws,
-    flipRows("target:warp", "history"),
+    ...(nativeGeometry ? displayGeometry([...foreground, ...overlays]) : []),
+    ...foreground,
     ...(hasMotion ? [motionMapStage] : []),
     ...(blur
       ? blurStages(
@@ -198,36 +231,12 @@ export function programmableMilk(
           !historical && warpRange === "bounded",
         )
       : []),
-    ...geometry.stages,
-    ...(hasCenter
-      ? [flipRows("current", flippedRows), darkenCenterStage, flipRows(flippedRows, "history")]
-      : []),
-    ...(hasBorders ? [borderStage] : []),
-    compShader
-      ? imageStage(
-          { kind: "comp", halfTexelOffset },
-          compShader.body,
-          false,
-          compBlur,
-          ranges,
-          compShader.images,
-          compRandom ? randomOffset + 4 : undefined,
-          undefined,
-          undefined,
-          hueOffset,
-          bandsOffset,
-          compVector,
-          frameOffset,
-          compositeRadii ? compositeOffset : undefined,
-          roamOffset,
-        )
-      : classicDisplay(v, frameFloats),
+    ...overlays,
+    nativeGeometry ? { ...composite, displayRead: "target:picture" } : composite,
     ...(compShader
       ? [
           referenceGrid && !historical && warpRange === "bounded"
-            ? referenceGrid === "detail"
-              ? presentDetail
-              : presentReference
+            ? presentReference
             : presentComposite,
         ]
       : []),

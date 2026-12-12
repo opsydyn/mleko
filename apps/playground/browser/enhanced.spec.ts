@@ -75,54 +75,66 @@ test("Enhanced bounds recursive warp colour before the next frame samples it", a
   expect([...data.slice(center, center + 3)]).toEqual([128, 128, 128]);
 });
 
-test("Enhanced keeps overlapping shape draws in one warp pass and in preset order", async ({
-  page,
-}) => {
-  await page.goto("/?probe&clock=manual&profile=enhanced");
-  const status = page.getByRole("status");
-  await expect(status).toHaveText("Ready");
-  const preset = [
-    "MILKDROP_PRESET_VERSION=201",
-    "PSVERSION_COMP=2",
-    "[preset00]",
-    "fWaveAlpha=0",
-    "mv_a=0",
-    "shapecode_0_enabled=1",
-    "shapecode_0_num_inst=2",
-    "shapecode_0_rad=2",
-    "shapecode_0_border_a=1",
-    // Opaque red, then half-opacity blue. Reversing the draws would leave only red.
-    "shape_0_per_frame1=r=1-instance;g=0;b=instance;a=1-instance*0.5;r2=r;g2=g;b2=b;a2=a;",
-    "comp_1=\x60shader_body { ret=GetPixel(uv); }",
-  ].join("\n");
-  await page.getByLabel("MilkDrop preset").setInputFiles({
-    name: "overlap.milk",
-    mimeType: "text/plain",
-    buffer: Buffer.from(preset),
-  });
-  await expect(status).toHaveText("Loaded overlap.milk");
-  const passes = await page.evaluate(() => {
-    const proto = GPUCommandEncoder.prototype;
-    const begin = proto.beginRenderPass;
-    let count = 0;
-    proto.beginRenderPass = function (descriptor) {
-      count++;
-      return begin.call(this, descriptor);
-    };
-    try {
-      window.widmoGraph.step();
-      return count;
-    } finally {
-      proto.beginRenderPass = begin;
+for (const native of [false, true]) {
+  test(`Enhanced preserves overlapping shapes in preset order with native geometry ${native}`, async ({
+    page,
+  }) => {
+    await page.goto(
+      "/?probe&clock=manual&profile=enhanced" + (native ? "&scale=reference&geometry=native" : ""),
+    );
+    const status = page.getByRole("status");
+    await expect(status).toHaveText("Ready");
+    const preset = [
+      "MILKDROP_PRESET_VERSION=201",
+      "PSVERSION_COMP=2",
+      "[preset00]",
+      "fWaveAlpha=0",
+      "mv_a=0",
+      "shapecode_0_enabled=1",
+      "shapecode_0_num_inst=2",
+      "shapecode_0_rad=2",
+      "shapecode_0_border_a=1",
+      // Opaque red, then half-opacity blue. Reversing the draws would leave only red.
+      "shape_0_per_frame1=r=1-instance;g=0;b=instance;a=1-instance*0.5;r2=r;g2=g;b2=b;a2=a;",
+      "comp_1=\x60shader_body { ret=GetPixel(uv); }",
+    ].join("\n");
+    await page.getByLabel("MilkDrop preset").setInputFiles({
+      name: "overlap.milk",
+      mimeType: "text/plain",
+      buffer: Buffer.from(preset),
+    });
+    await expect(status).toHaveText("Loaded overlap.milk");
+    if (native) {
+      await page.setViewportSize({ width: 2560, height: 1440 });
+      await page.locator("canvas").evaluate((canvas) => {
+        canvas.style.cssText =
+          "position:fixed!important;inset:0!important;width:2560px!important;height:1440px!important;max-width:none!important;max-height:none!important";
+      });
     }
+    const passes = await page.evaluate(() => {
+      const proto = GPUCommandEncoder.prototype;
+      const begin = proto.beginRenderPass;
+      let count = 0;
+      proto.beginRenderPass = function (descriptor) {
+        count++;
+        return begin.call(this, descriptor);
+      };
+      try {
+        window.widmoGraph.step();
+        return count;
+      } finally {
+        proto.beginRenderPass = begin;
+      }
+    });
+    // Warp with geometry, history copy, composite, presentation.
+    // Native adds the display replay, its row flip and a resumed warp pass.
+    expect(passes).toBe(native ? 7 : 4);
+    const { width, height, data } = PNG.sync.read(await page.locator("canvas").screenshot());
+    const center = 4 * (Math.floor(height / 2) * width + Math.floor(width / 2));
+    // Full-opacity red under half-opacity blue, captured on the 0779f9f baseline.
+    expect([...data.slice(center, center + 3)]).toEqual([127, 0, 127]);
   });
-  // Warp with geometry, history copy, composite, presentation.
-  expect(passes).toBe(4);
-  const { width, height, data } = PNG.sync.read(await page.locator("canvas").screenshot());
-  const center = 4 * (Math.floor(height / 2) * width + Math.floor(width / 2));
-  // Full-opacity red under half-opacity blue, captured on the 0779f9f baseline.
-  expect([...data.slice(center, center + 3)]).toEqual([127, 0, 127]);
-});
+}
 
 for (const profile of ["authentic", "enhanced"]) {
   test(`Mleko ${profile} preserves the selected precision through three blur levels`, async ({
@@ -371,36 +383,42 @@ test("Reference feedback keeps a native 4K composite and bounds wide and portrai
   }
 });
 
-test("Reference detail restores contrast in a sampled wave without tinting flat channels", async ({
+test("Reference native geometry resolves the polygon and single-pixel wave after resize", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 3840, height: 2160 });
-  await page.goto("/?probe&clock=manual&profile=enhanced&scale=reference&detail=on");
-  await expect(page.getByRole("status")).toHaveText("Ready");
+  await page.goto("/?probe&clock=manual&profile=enhanced&scale=reference&geometry=native");
+  const status = page.getByRole("status");
+  await expect(status).toHaveText("Ready");
   await page
     .getByLabel("MilkDrop preset")
     .setInputFiles(
-      new URL("../../../verification/mleko-detail/stripes.milk", import.meta.url).pathname,
+      new URL("../../../verification/mleko-geometry/native.milk", import.meta.url).pathname,
     );
-  await expect(page.getByRole("status")).toHaveText("Loaded stripes.milk");
-  await page.locator("canvas").evaluate((canvas) => {
-    canvas.style.cssText =
-      "position:fixed!important;inset:0!important;z-index:2147483647;width:3840px!important;height:2160px!important";
-    window.widmoGraph.step();
-  });
-  const image = PNG.sync.read(await page.locator("canvas").screenshot());
-  expect(image.width).toBe(3840);
-  let error = 0,
-    green = 0,
-    blue = 0;
-  for (let x = 64; x < 3776; x++) {
-    const i = 4 * (1080 * 3840 + x);
-    const target = 255 * (0.5 + 0.2 * Math.sin(((x + 1.5) * Math.PI) / 4));
-    error += Math.abs(image.data[i]! - target);
-    green = Math.max(green, Math.abs(image.data[i + 1]! - 127.5));
-    blue = Math.max(blue, Math.abs(image.data[i + 2]! - 63.75));
+  await expect(status).toHaveText("Loaded native.milk");
+  for (const height of [1080, 2160, 1080]) {
+    await page.setViewportSize({ width: (height * 16) / 9, height });
+    await page.locator("canvas").evaluate((canvas, h) => {
+      canvas.style.cssText =
+        "position:fixed!important;z-index:2147483647;left:0;top:0;width:" +
+        (h * 16) / 9 +
+        "px!important;height:" +
+        h +
+        "px!important;max-width:none!important;max-height:none!important";
+      window.widmoGraph.step();
+    }, height);
+    const { width, data } = PNG.sync.read(await page.locator("canvas").screenshot());
+    expect(width).toBe((height * 16) / 9);
+    let partial = 0,
+      green = 0,
+      red = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i]! > 5 && data[i]! < 250) partial++;
+      if (data[i]! === 255) red++;
+      green += data[i + 1]! / 255;
+    }
+    expect(red).toBeGreaterThan(height * height * 0.05);
+    expect(green / width).toBeGreaterThan(1.25);
+    expect(partial).toBeLessThan(20);
+    expect(green / width).toBeLessThan(1.35);
   }
-  expect(green).toBeLessThan(1);
-  expect(blue).toBeLessThan(1);
-  expect(error / 3712).toBeLessThan(4);
 });
