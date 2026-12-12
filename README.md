@@ -62,12 +62,15 @@ Classic presets can use the default waveform modes, stereo spectrum data, feedba
 | `packages/widmo` | Preset interpretation, visual composition, WGSL and audio-to-uniform bindings |
 | [`packages/effect-knobs`](packages/effect-knobs/README.md) | Audio controls, displays, panels and MIDI support |
 | [`packages/opensubsonic-effect`](packages/opensubsonic-effect/vendor/PROVENANCE.md) | OpenSubsonic client, generated API and streaming support |
+| [`packages/night-current`](packages/night-current/README.md) | Offline synthesiser, score and stem verification for an original track |
 | `apps/playground` | Mleko Player, DJ desk and Rack (`bun run dev`) |
 | `apps/showcase` | Interactive Effect Knobs examples (`bun run showcase`) |
 | `apps/promo` | Mleko website (`bun run promo`) |
 | [`infra`](infra/README.md) | Cloudflare stacks for the three apps |
 
 The First Light view declares four keyed passes. The GPU host executes them in scene order. The frame clock moves signal data directly into reusable arrays. Pausing, resuming and stepping act on the same scoped session. The workspace shares one Bun lockfile and imports Effect UI from Effect 4.2.1. [Architecture decision](docs/adr/0001-first-light.md)
+
+To make a track for the Player, follow the [Night Current render instructions](packages/night-current/README.md). Rendering is separate from the workspace checks. The WAVs, stems, MIDI and MP3 stay in the ignored `packages/night-current/dist/` directory.
 
 ## Effect linting
 

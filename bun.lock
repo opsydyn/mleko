@@ -125,6 +125,10 @@
         "effect": "^4.2.0",
       },
     },
+    "packages/night-current": {
+      "name": "@opsydyn/night-current",
+      "version": "1.0.0",
+    },
     "packages/opensubsonic-effect": {
       "name": "@opsydyn/opensubsonic-effect",
       "devDependencies": {
@@ -521,6 +525,8 @@
     "@opsydyn/effect-knobs": ["@opsydyn/effect-knobs@workspace:packages/effect-knobs"],
 
     "@opsydyn/foldkit-viz": ["@opsydyn/foldkit-viz@1.0.1", "", { "peerDependencies": { "@effect/ui": "0.0.0", "@opsydyn/effect-three": ">=0.6.4 <0.8.0", "effect": ">=4.0.0 <5.0.0" }, "optionalPeers": ["@effect/ui", "@opsydyn/effect-three", "effect"] }, "sha512-ct9x5+biRYdl3e9ekEVg/znpdJYGbDxPHp7qDkCFhM2Ba/RGcp8gUndFwhEcQsHDgojfvZVRR4Ss8lVz67HRnw=="],
+
+    "@opsydyn/night-current": ["@opsydyn/night-current@workspace:packages/night-current"],
 
     "@opsydyn/opensubsonic-effect": ["@opsydyn/opensubsonic-effect@workspace:packages/opensubsonic-effect"],
 

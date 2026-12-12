@@ -1,0 +1,8 @@
+{
+  "name": "@opsydyn/night-current",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "render": "sh render.sh"
+  }
+}
