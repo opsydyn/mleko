@@ -195,7 +195,7 @@ test("Enhanced clamps encoded blur samples to the authored range", async ({ page
   expect([127, 128]).toContain(data[center + 2]);
 });
 
-for (const profile of ["authentic&aa=4", "enhanced", "enhanced&aa=4"]) {
+for (const profile of ["authentic&aa=display", "enhanced", "enhanced&aa=display"]) {
   test(`Polygon and thin wave coverage with ${profile}`, async ({ page }) => {
     await page.goto("/?probe&clock=manual&profile=" + profile);
     const status = page.getByRole("status");
@@ -218,9 +218,24 @@ for (const profile of ["authentic&aa=4", "enhanced", "enhanced&aa=4"]) {
       return n;
     });
     expect(data[4 * (200 * width + 166)]).toBeGreaterThan(250);
-    if (profile === "enhanced&aa=4") {
+    if (profile === "enhanced&aa=display") {
+      for (const [channel, baseline] of [3106410, 211650].entries()) {
+        let sum = 0;
+        for (let i = channel; i < data.length; i += 4) sum += data[i]!;
+        expect(Math.abs(sum / baseline - 1)).toBeLessThan(0.01);
+      }
       expect(partial[0]).toBeGreaterThan(100);
       expect(partial[1]).toBeGreaterThan(100);
+      // Rebuild the final pass at a new size, then reproduce the first frame.
+      for (const size of [480, 640]) {
+        await page.locator("canvas").evaluate((canvas, width) => {
+          canvas.style.setProperty("width", width + "px", "important");
+          window.widmoGraph.step();
+        }, size);
+        const resized = PNG.sync.read(await page.locator("canvas").screenshot());
+        expect(resized.width).toBe(size);
+        if (size === width) expect(resized.data.equals(data)).toBe(true);
+      }
     } else {
       expect(partial).toEqual([0, 0]);
     }

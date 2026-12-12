@@ -879,7 +879,7 @@ export const showFirstLight = (
         ? {
             format: "rgba16float",
             intermediates: ["target:warp", "target:flipped-rows"],
-            ...(query.get("aa") === "4" ? { multisample: "target:warp" as const } : {}),
+            smoothDisplay: query.get("aa") === "display",
           }
         : undefined,
     );

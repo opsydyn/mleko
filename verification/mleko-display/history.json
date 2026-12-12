@@ -1,0 +1,518 @@
+[
+  {
+    "index": 1,
+    "width": 1920,
+    "before": {
+      "chrome": "159.0.8154.58",
+      "display": {
+        "frame": 349,
+        "mean": 62.236164801954736,
+        "peak": 255,
+        "saturated": 120213
+      },
+      "hashes": [
+        {
+          "frame": 1,
+          "pair": [
+            "0c3b31bf3c9f4adec11e2b736e84b254cf3c5b4a89b9bc96f72987c48d27c7fa",
+            "af31801008df2fbb537f365265271e716b26339b4c5a2fa2069c01c1a949e8b8"
+          ]
+        },
+        {
+          "frame": 30,
+          "pair": [
+            "bc157b680c4df38aaff19034fefd85c736d665a0f12e6569ffb64ebfba4270c2",
+            "58bf15c5689e4f84f12cf5635e8cf960546d01fbe319f3505316194a44cc5480"
+          ]
+        },
+        {
+          "frame": 120,
+          "pair": [
+            "1d786c37682485c9d458a67399f657e6d57977fdde07697a8d68351d0cdaabc9",
+            "191e5e86ded29e53b8a9957f99ee29acd0c9bb60adc87a0b2b426cc53e7b0f1a"
+          ]
+        },
+        {
+          "frame": 240,
+          "pair": [
+            "1310385812bacc13e6582ea3f35fbd6b169cd595a78ae249955156b1dcc36bd0",
+            "6bb0fe9569445c47aeeb70c259d0281904c2422fcec4b92dd7388ceddd43e36e"
+          ]
+        },
+        {
+          "frame": 480,
+          "pair": [
+            "c264984abf5a540b2133d8decc98be46e9684d1f462bd345ab8981e938df3a0f",
+            "64f4d84af46de91bf397c99bbceb478551711a005c73c602df6153c101c1868c"
+          ]
+        }
+      ],
+      "blocks": 480,
+      "tick": 480,
+      "running": false,
+      "width": 1920,
+      "height": 1080,
+      "pipelines": 15,
+      "history": 2,
+      "intervals": [],
+      "textures": 20,
+      "destroyedTextures": 10,
+      "buffers": 5,
+      "destroyedBuffers": 3,
+      "destroyedDevices": 0,
+      "unconfigured": 0,
+      "adapter": "apple / metal-3",
+      "fallback": false
+    },
+    "after": {
+      "chrome": "159.0.8154.58",
+      "display": {
+        "frame": 349,
+        "mean": 62.23617637602881,
+        "peak": 255,
+        "saturated": 119007
+      },
+      "hashes": [
+        {
+          "frame": 1,
+          "pair": [
+            "0c3b31bf3c9f4adec11e2b736e84b254cf3c5b4a89b9bc96f72987c48d27c7fa",
+            "af31801008df2fbb537f365265271e716b26339b4c5a2fa2069c01c1a949e8b8"
+          ]
+        },
+        {
+          "frame": 30,
+          "pair": [
+            "bc157b680c4df38aaff19034fefd85c736d665a0f12e6569ffb64ebfba4270c2",
+            "58bf15c5689e4f84f12cf5635e8cf960546d01fbe319f3505316194a44cc5480"
+          ]
+        },
+        {
+          "frame": 120,
+          "pair": [
+            "1d786c37682485c9d458a67399f657e6d57977fdde07697a8d68351d0cdaabc9",
+            "191e5e86ded29e53b8a9957f99ee29acd0c9bb60adc87a0b2b426cc53e7b0f1a"
+          ]
+        },
+        {
+          "frame": 240,
+          "pair": [
+            "1310385812bacc13e6582ea3f35fbd6b169cd595a78ae249955156b1dcc36bd0",
+            "6bb0fe9569445c47aeeb70c259d0281904c2422fcec4b92dd7388ceddd43e36e"
+          ]
+        },
+        {
+          "frame": 480,
+          "pair": [
+            "c264984abf5a540b2133d8decc98be46e9684d1f462bd345ab8981e938df3a0f",
+            "64f4d84af46de91bf397c99bbceb478551711a005c73c602df6153c101c1868c"
+          ]
+        }
+      ],
+      "blocks": 480,
+      "tick": 480,
+      "running": false,
+      "width": 1920,
+      "height": 1080,
+      "pipelines": 16,
+      "history": 2,
+      "intervals": [],
+      "textures": 22,
+      "destroyedTextures": 11,
+      "buffers": 5,
+      "destroyedBuffers": 3,
+      "destroyedDevices": 0,
+      "unconfigured": 0,
+      "adapter": "apple / metal-3",
+      "fallback": false
+    },
+    "match": true
+  },
+  {
+    "index": 1,
+    "width": 3840,
+    "before": {
+      "chrome": "159.0.8154.58",
+      "display": {
+        "frame": 237,
+        "mean": 59.481849963027265,
+        "peak": 255,
+        "saturated": 280463
+      },
+      "hashes": [
+        {
+          "frame": 1,
+          "pair": [
+            "4935700cc5284b55cff59843db2450992ba3bbfee5fe4f7d87021a6a56658f0f",
+            "952804cff46aa4d70dc816b51fd3820427725e018518cc3540b7b0b5ec552909"
+          ]
+        },
+        {
+          "frame": 30,
+          "pair": [
+            "62f0b182b4122660fe675d34c58a85294859aedbf66f64236530f588d5eab5c3",
+            "921093054d1087b3054f0b792301266f99f7f419b8f2cf7e90093c715ddb57f4"
+          ]
+        },
+        {
+          "frame": 120,
+          "pair": [
+            "84dc8eee336bbd3b49b08559afbf65d96c4311aadd61bedd02fd3429e79c536f",
+            "1fe5b4e928407dfbb108e8aa11144051fb1d9424e6d0e330dd0197dc94052a92"
+          ]
+        },
+        {
+          "frame": 240,
+          "pair": [
+            "83f16622bafe9b2bfb9f3ee0b04131b2d79d0ac01c9a70b859654a1a325b0e56",
+            "3bf6adc5479ea5a1b77c72ccc279b8f664b250f2043a8313508cd6ef57539c44"
+          ]
+        },
+        {
+          "frame": 480,
+          "pair": [
+            "c1605f32a1bf2d557af04f6285253df640795005031804c95c26f10d69e5d54e",
+            "afca5cdcb811c7034331da273fcefbbcea08cea7efba88b5af37fb0461b9d13c"
+          ]
+        }
+      ],
+      "blocks": 480,
+      "tick": 480,
+      "running": false,
+      "width": 3840,
+      "height": 2160,
+      "pipelines": 15,
+      "history": 2,
+      "intervals": [],
+      "textures": 20,
+      "destroyedTextures": 10,
+      "buffers": 5,
+      "destroyedBuffers": 3,
+      "destroyedDevices": 0,
+      "unconfigured": 0,
+      "adapter": "apple / metal-3",
+      "fallback": false
+    },
+    "after": {
+      "chrome": "159.0.8154.58",
+      "display": {
+        "frame": 237,
+        "mean": 59.48188733764146,
+        "peak": 255,
+        "saturated": 275418
+      },
+      "hashes": [
+        {
+          "frame": 1,
+          "pair": [
+            "4935700cc5284b55cff59843db2450992ba3bbfee5fe4f7d87021a6a56658f0f",
+            "952804cff46aa4d70dc816b51fd3820427725e018518cc3540b7b0b5ec552909"
+          ]
+        },
+        {
+          "frame": 30,
+          "pair": [
+            "62f0b182b4122660fe675d34c58a85294859aedbf66f64236530f588d5eab5c3",
+            "921093054d1087b3054f0b792301266f99f7f419b8f2cf7e90093c715ddb57f4"
+          ]
+        },
+        {
+          "frame": 120,
+          "pair": [
+            "84dc8eee336bbd3b49b08559afbf65d96c4311aadd61bedd02fd3429e79c536f",
+            "1fe5b4e928407dfbb108e8aa11144051fb1d9424e6d0e330dd0197dc94052a92"
+          ]
+        },
+        {
+          "frame": 240,
+          "pair": [
+            "83f16622bafe9b2bfb9f3ee0b04131b2d79d0ac01c9a70b859654a1a325b0e56",
+            "3bf6adc5479ea5a1b77c72ccc279b8f664b250f2043a8313508cd6ef57539c44"
+          ]
+        },
+        {
+          "frame": 480,
+          "pair": [
+            "c1605f32a1bf2d557af04f6285253df640795005031804c95c26f10d69e5d54e",
+            "afca5cdcb811c7034331da273fcefbbcea08cea7efba88b5af37fb0461b9d13c"
+          ]
+        }
+      ],
+      "blocks": 480,
+      "tick": 480,
+      "running": false,
+      "width": 3840,
+      "height": 2160,
+      "pipelines": 16,
+      "history": 2,
+      "intervals": [],
+      "textures": 22,
+      "destroyedTextures": 11,
+      "buffers": 5,
+      "destroyedBuffers": 3,
+      "destroyedDevices": 0,
+      "unconfigured": 0,
+      "adapter": "apple / metal-3",
+      "fallback": false
+    },
+    "match": true
+  },
+  {
+    "index": 2,
+    "width": 1920,
+    "before": {
+      "chrome": "159.0.8154.58",
+      "display": {
+        "frame": 437,
+        "mean": 56.06271122685185,
+        "peak": 255,
+        "saturated": 164916
+      },
+      "hashes": [
+        {
+          "frame": 1,
+          "pair": [
+            "0c3b31bf3c9f4adec11e2b736e84b254cf3c5b4a89b9bc96f72987c48d27c7fa",
+            "af31801008df2fbb537f365265271e716b26339b4c5a2fa2069c01c1a949e8b8"
+          ]
+        },
+        {
+          "frame": 30,
+          "pair": [
+            "de73871cdea66946abdce98ac17b086c70e6cd582c3de43189c23816a76621af",
+            "fdae452614b346e1d19661dc82d63de2c795da90786d5fb5e7f32773ef21ca11"
+          ]
+        },
+        {
+          "frame": 120,
+          "pair": [
+            "8c992a4112e7f539a9d6977d0f5d2b742583d91ebf0aff8b7fac2a11d6a57ec7",
+            "361e0dc8ce829204a610d3501be724dc197b2a016b5a9245ea61ca17bdc872d4"
+          ]
+        },
+        {
+          "frame": 240,
+          "pair": [
+            "97e78e05102628f1dbdf5f2ecb8e701cf9851266ab4c2ac0e6aed267d1e0bfb4",
+            "f6e81c33b0907719da0747bd4d19a7aff9bd5f5115049c46039d881767f61a7b"
+          ]
+        },
+        {
+          "frame": 480,
+          "pair": [
+            "c6211d05e79e88dfbc2e7375e49b4385ce94749fd1090596bbd6b359751f9e7f",
+            "b0891da887c4caf16a6a68074794ec4b0d49203c327ed53a701fda90015a98ed"
+          ]
+        }
+      ],
+      "blocks": 480,
+      "tick": 480,
+      "running": false,
+      "width": 1920,
+      "height": 1080,
+      "pipelines": 14,
+      "history": 2,
+      "intervals": [],
+      "textures": 17,
+      "destroyedTextures": 8,
+      "buffers": 5,
+      "destroyedBuffers": 3,
+      "destroyedDevices": 0,
+      "unconfigured": 0,
+      "adapter": "apple / metal-3",
+      "fallback": false
+    },
+    "after": {
+      "chrome": "159.0.8154.58",
+      "display": {
+        "frame": 437,
+        "mean": 56.06226080246913,
+        "peak": 255,
+        "saturated": 159286
+      },
+      "hashes": [
+        {
+          "frame": 1,
+          "pair": [
+            "0c3b31bf3c9f4adec11e2b736e84b254cf3c5b4a89b9bc96f72987c48d27c7fa",
+            "af31801008df2fbb537f365265271e716b26339b4c5a2fa2069c01c1a949e8b8"
+          ]
+        },
+        {
+          "frame": 30,
+          "pair": [
+            "de73871cdea66946abdce98ac17b086c70e6cd582c3de43189c23816a76621af",
+            "fdae452614b346e1d19661dc82d63de2c795da90786d5fb5e7f32773ef21ca11"
+          ]
+        },
+        {
+          "frame": 120,
+          "pair": [
+            "8c992a4112e7f539a9d6977d0f5d2b742583d91ebf0aff8b7fac2a11d6a57ec7",
+            "361e0dc8ce829204a610d3501be724dc197b2a016b5a9245ea61ca17bdc872d4"
+          ]
+        },
+        {
+          "frame": 240,
+          "pair": [
+            "97e78e05102628f1dbdf5f2ecb8e701cf9851266ab4c2ac0e6aed267d1e0bfb4",
+            "f6e81c33b0907719da0747bd4d19a7aff9bd5f5115049c46039d881767f61a7b"
+          ]
+        },
+        {
+          "frame": 480,
+          "pair": [
+            "c6211d05e79e88dfbc2e7375e49b4385ce94749fd1090596bbd6b359751f9e7f",
+            "b0891da887c4caf16a6a68074794ec4b0d49203c327ed53a701fda90015a98ed"
+          ]
+        }
+      ],
+      "blocks": 480,
+      "tick": 480,
+      "running": false,
+      "width": 1920,
+      "height": 1080,
+      "pipelines": 15,
+      "history": 2,
+      "intervals": [],
+      "textures": 19,
+      "destroyedTextures": 9,
+      "buffers": 5,
+      "destroyedBuffers": 3,
+      "destroyedDevices": 0,
+      "unconfigured": 0,
+      "adapter": "apple / metal-3",
+      "fallback": false
+    },
+    "match": true
+  },
+  {
+    "index": 2,
+    "width": 3840,
+    "before": {
+      "chrome": "159.0.8154.58",
+      "display": {
+        "frame": 381,
+        "mean": 2.4806079603909463,
+        "peak": 255,
+        "saturated": 6507
+      },
+      "hashes": [
+        {
+          "frame": 1,
+          "pair": [
+            "4935700cc5284b55cff59843db2450992ba3bbfee5fe4f7d87021a6a56658f0f",
+            "952804cff46aa4d70dc816b51fd3820427725e018518cc3540b7b0b5ec552909"
+          ]
+        },
+        {
+          "frame": 30,
+          "pair": [
+            "d6aea26aa8a77ab499afddf1a3eb1110825f82ba015efa651bf6ea7317a19bf5",
+            "87f57bff6a472c85e10453f563316b17404d58069db90c4845d787985c6b6efa"
+          ]
+        },
+        {
+          "frame": 120,
+          "pair": [
+            "cf596203f5b8d46171e38b70baf439e44dba5e7a462d6f72358b018fd147a434",
+            "2ce1d1f6aec994ee9738ffcd3f6355a5448d6829f7fdd8c674e2744799212ce8"
+          ]
+        },
+        {
+          "frame": 240,
+          "pair": [
+            "72e859d9388e2db33abcc59a5cd8b09f3bbb81ebff2c4f16ccb70d6b567e8f55",
+            "a267030859e7434de7f3db7b1e9fa1d10cd0e343c200572118462166f9c68652"
+          ]
+        },
+        {
+          "frame": 480,
+          "pair": [
+            "5a15238b2efd50639e3a5db2a35d90d4bdd212d0387cbbcfa2948f0eeeada13a",
+            "54efb010282ed88f84b60200659d4d4f8f5de2c7fe45c38b4a0b6f355107fe2f"
+          ]
+        }
+      ],
+      "blocks": 480,
+      "tick": 480,
+      "running": false,
+      "width": 3840,
+      "height": 2160,
+      "pipelines": 14,
+      "history": 2,
+      "intervals": [],
+      "textures": 17,
+      "destroyedTextures": 8,
+      "buffers": 5,
+      "destroyedBuffers": 3,
+      "destroyedDevices": 0,
+      "unconfigured": 0,
+      "adapter": "apple / metal-3",
+      "fallback": false
+    },
+    "after": {
+      "chrome": "159.0.8154.58",
+      "display": {
+        "frame": 381,
+        "mean": 2.480534135480967,
+        "peak": 255,
+        "saturated": 4996
+      },
+      "hashes": [
+        {
+          "frame": 1,
+          "pair": [
+            "4935700cc5284b55cff59843db2450992ba3bbfee5fe4f7d87021a6a56658f0f",
+            "952804cff46aa4d70dc816b51fd3820427725e018518cc3540b7b0b5ec552909"
+          ]
+        },
+        {
+          "frame": 30,
+          "pair": [
+            "d6aea26aa8a77ab499afddf1a3eb1110825f82ba015efa651bf6ea7317a19bf5",
+            "87f57bff6a472c85e10453f563316b17404d58069db90c4845d787985c6b6efa"
+          ]
+        },
+        {
+          "frame": 120,
+          "pair": [
+            "cf596203f5b8d46171e38b70baf439e44dba5e7a462d6f72358b018fd147a434",
+            "2ce1d1f6aec994ee9738ffcd3f6355a5448d6829f7fdd8c674e2744799212ce8"
+          ]
+        },
+        {
+          "frame": 240,
+          "pair": [
+            "72e859d9388e2db33abcc59a5cd8b09f3bbb81ebff2c4f16ccb70d6b567e8f55",
+            "a267030859e7434de7f3db7b1e9fa1d10cd0e343c200572118462166f9c68652"
+          ]
+        },
+        {
+          "frame": 480,
+          "pair": [
+            "5a15238b2efd50639e3a5db2a35d90d4bdd212d0387cbbcfa2948f0eeeada13a",
+            "54efb010282ed88f84b60200659d4d4f8f5de2c7fe45c38b4a0b6f355107fe2f"
+          ]
+        }
+      ],
+      "blocks": 480,
+      "tick": 480,
+      "running": false,
+      "width": 3840,
+      "height": 2160,
+      "pipelines": 15,
+      "history": 2,
+      "intervals": [],
+      "textures": 19,
+      "destroyedTextures": 9,
+      "buffers": 5,
+      "destroyedBuffers": 3,
+      "destroyedDevices": 0,
+      "unconfigured": 0,
+      "adapter": "apple / metal-3",
+      "fallback": false
+    },
+    "match": true
+  }
+]

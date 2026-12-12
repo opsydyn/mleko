@@ -10,6 +10,7 @@
     "verification/mleko-temporal/replay.ts",
     "verification/mleko-blur/ramp.mjs",
     "verification/mleko-aa/edges.mjs",
+    "verification/mleko-display/edges.mjs",
     "verification/classic/remaining-originals/affected.ts",
     "verification/classic/beat-equations/compare.ts",
     "verification/classic/warp-inputs/capture.mjs",
