@@ -5,6 +5,8 @@ Status: steps 1 to 8 are done. Both sites are live at <https://mleko.opsydyn.xyz
 ADR 0010 is accepted. Nothing has been pushed: step 9, the remote and CI, still needs the
 user's go-ahead.
 
+Update, 12 December 2026. The build notes below describe the original deployment. The current Player uses Pleat for its controls. See [the updated hosting decision](../adr/0010-cloudflare-hosting.md) for the browser checks.
+
 Sources:
 
 - [Alchemy 2.0.0-beta.88](https://alchemy.run/blog/2026-12-01-beta-88/), and the Alchemy

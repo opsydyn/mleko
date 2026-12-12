@@ -9,9 +9,7 @@ import { RecallChoice } from "./choices";
 import { Shell } from "./shell";
 import { keptIn, refusing, storage } from "./test-storage";
 
-// The drop hint's style comes from vanilla-extract, which these tests do not build.
-vi.mock("./controls.css", () => ({ presetDropHint: "preset-drop-hint" }));
-// happy-dom lacks CSS cascade layers, which the message line's styles are written in.
+// happy-dom lacks the CSS cascade layers used by the status line and drop hint.
 // Playwright exercises them in Chromium.
 vi.mock("@pleat/ui", () => ({ css: () => identity }));
 

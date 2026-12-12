@@ -9,6 +9,26 @@ async function pixel(canvas: Locator, x: number, y: number) {
   return Array.from(img.data.subarray(i, i + 3));
 }
 const bright = (rgb: number[]) => Math.max(...rgb) > 65;
+
+test("triangle actions keep their contrast and a visible keyboard focus ring", async ({ page }) => {
+  await page.goto("/?scene=triangle");
+  await expect(page.getByRole("status")).toHaveText("Ready");
+  const secondary = { background: "rgb(37, 41, 42)", text: "rgb(232, 229, 221)" };
+  for (const { name, background, text } of [
+    { name: "Toggle mesh", background: "rgb(232, 173, 118)", text: "rgb(22, 23, 19)" },
+    { name: "Change palette", ...secondary },
+    { name: "Close session", ...secondary },
+  ]) {
+    const action = page.getByRole("button", { name });
+    await page.keyboard.press("Tab");
+    await expect(action).toBeFocused();
+    await expect(action).toHaveCSS("outline", "2px solid rgb(255, 255, 255)");
+    await expect(action).toHaveCSS("outline-offset", "3px");
+    await expect(action).toHaveCSS("background-color", background);
+    await expect(action).toHaveCSS("color", text);
+  }
+});
+
 test("presents the GPU scene, applies a model update, resizes, and closes", async ({
   page,
 }, info) => {

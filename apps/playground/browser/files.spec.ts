@@ -189,8 +189,13 @@ test("drops a preset on the visualiser and keeps it active after an unsupported 
     }, files);
     try {
       await target.dispatchEvent("dragenter", { dataTransfer: data });
-      if (hint) await expect(offer).toBeVisible();
-      else await expect(offer).toHaveCount(0);
+      if (hint) {
+        await expect(offer).toBeVisible();
+        await expect(offer).toHaveCSS("pointer-events", "none");
+        await expect(offer).toHaveCSS("position", "fixed");
+        await expect(offer).toHaveCSS("inset", "8px");
+        await expect(offer).toHaveCSS("border", "2px dashed rgb(232, 173, 118)");
+      } else await expect(offer).toHaveCount(0);
       const cancelled = await target.evaluate(
         (el, data) =>
           !el.dispatchEvent(
