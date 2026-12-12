@@ -43,3 +43,34 @@ for (const profile of ["authentic", "enhanced"]) {
     }
   });
 }
+
+test("Enhanced bounds recursive warp colour before the next frame samples it", async ({ page }) => {
+  await page.goto("/?probe&clock=manual&profile=enhanced");
+  const status = page.getByRole("status");
+  await expect(status).toHaveText("Ready");
+  const preset = [
+    "MILKDROP_PRESET_VERSION=201",
+    "PSVERSION_WARP=2",
+    "PSVERSION_COMP=2",
+    "[preset00]",
+    "fWaveAlpha=0",
+    "mv_a=0",
+    "per_frame_1=q1=equal(frame,0);",
+    // Store out-of-range red and green, then move both back towards mid-grey.
+    "warp_1=\x60shader_body { ret=GetPixel(uv_orig)+float3(0.5-q1*0.75,q1*1.75-0.5,0.25); }",
+    "comp_1=\x60shader_body { ret=GetPixel(uv); }",
+  ].join("\n");
+  await page.getByLabel("MilkDrop preset").setInputFiles({
+    name: "bounds.milk",
+    mimeType: "text/plain",
+    buffer: Buffer.from(preset),
+  });
+  await expect(status).toHaveText("Loaded bounds.milk");
+  await page.evaluate(() => {
+    const graph = window.widmoGraph;
+    for (let i = graph.stats().tick; i < 2; i++) graph.step();
+  });
+  const { width, height, data } = PNG.sync.read(await page.locator("canvas").screenshot());
+  const center = 4 * (Math.floor(height / 2) * width + Math.floor(width / 2));
+  expect([...data.slice(center, center + 3)]).toEqual([128, 128, 128]);
+});

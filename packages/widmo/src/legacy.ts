@@ -53,6 +53,7 @@ export function programmableMilk(
   readTrack?: () => ((pcm: Float32Array) => number) | undefined,
   zoomTrim: () => number = () => 1,
   profile: MilkProfile = "authentic",
+  warpRange: "native" | "bounded" = "native",
 ) {
   const historical = profile === "projectm-4.1.3";
   const bandDivisor = historical ? 100 : 1;
@@ -167,7 +168,7 @@ export function programmableMilk(
         ]
       : []),
     imageStage(
-      { kind: "warp", texelOffset },
+      { kind: "warp", texelOffset, warpRange },
       warpShader?.body,
       (v.btexwrap ?? 1) !== 0,
       warpBlur,

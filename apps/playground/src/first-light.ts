@@ -1229,7 +1229,13 @@ export const showFirstLight = (
           }
           return;
         }
-        const imported = importMilk(text, source, () => zoomTrim, profile);
+        const imported = importMilk(
+          text,
+          source,
+          () => zoomTrim,
+          profile,
+          enhanced ? "bounded" : "native",
+        );
         const next = imported.kind === "graph" ? imported.scene : properties(imported.preset);
         if ("stages" in next) await session.prepare(next.stages);
         if (!current()) return;

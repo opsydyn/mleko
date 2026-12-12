@@ -8,7 +8,7 @@ Recursive colour stored in an eight-bit normalised channel rounds at every write
 
 ## Decision
 
-Keep Authentic as the Player default. Select Enhanced explicitly with `?profile=enhanced` when opening the Player. With the manual probe, select `?probe&clock=manual&profile=enhanced`. Keep bare probe replay on 4.1.3. Enhanced uses the Authentic interpreter, equations, analyser and clock. Only the precision of the feedback path changes. Removing the query and reloading restores the default.
+Keep Authentic as the Player default. Select Enhanced explicitly with `?profile=enhanced` when opening the Player. With the manual probe, select `?probe&clock=manual&profile=enhanced`. Keep bare probe replay on 4.1.3. Enhanced uses the Authentic interpreter, equations, analyser and clock. Enhanced changes feedback precision and bounds warp output. Removing the query and reloading restores the default.
 
 - The Effect program in `apps/playground/src/first-light.ts` chooses a session option once. The Player identifies warp and reversed-row intermediates, since quantisation in either can erase the precision of both history textures.
 - `packages/webgpu/src/graph-session.ts` uses one format decision for pipeline creation and texture allocation, including reallocation after a resize. Use RGBA16Float for the two history buffers and the indicated intermediates. Preserve explicit stage formats, including RG16Float motion vectors. Leave blur, display composite and presentation unchanged. Scope owns disposal as before.
@@ -24,3 +24,9 @@ Upgrading only history would still quantise the warp before storage. Upgrading e
 1. Exercise both modes in `apps/playground/browser/enhanced.spec.ts` with 100 additions of a horizontal ramp from 0 to 0.001. Expect black from Authentic and at least 24 distinct red levels peaking near 25/255 from Enhanced. Confirm Authentic still passes the 552 original presets and retains all 2,760 browser hashes.
 2. Run both browser modes with the same 20 original files, score and clocks at 1920×1080 and 3840×2160. Compare with retained native projectM 4.1.8 samples. Measure GPU completion separately from recording and check the browser scheduler on the heavy Flower case.
 3. Review [the results](../../verification/mleko-enhanced/RESULTS.md) and three-way clips for visible improvements, lost detail and instability. A pixel difference alone cannot justify switching. Keep the feature experimental if visual preference is unresolved, any previously active output collapses, or the 16.67 ms p95 budget is exceeded. Any wider rollout requires a separate decision.
+
+## Bounded warp feedback · 12 December 2026
+
+[Unbounded Enhanced](../../verification/mleko-enhanced/RESULTS.md) retained small increments but lost trails in Pogo-cubes. A two-frame browser probe demonstrated how finite values below zero and above one survive a float write and change the next frame. The Player now requests a bounded warp when importing a programmable scene under Enhanced. Both authored and fallback warp shaders apply WGSL `saturate` to their final colour before writing RGBA16Float. Intermediate calculations retain their signed range. The composite shader and overlay blends remain unchanged. Values outside the normalised range can still originate after the warp during additive blending.
+
+[The four-way study](../../verification/mleko-bounded/RESULTS.md) retains projectM 4.1.8, Authentic and the original Enhanced captures for comparison. Keep the query opt-in and require visual review before promotion. To reproduce the original float behaviour use commit `7d37f26`.

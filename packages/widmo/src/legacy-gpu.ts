@@ -95,7 +95,9 @@ let transformed=fma(rotated,vec2f(data[35],data[36]),vec2f(data[37],data[38]));
 return ${polar ? "WarpVertex" : "V"}(vec4f(${inverted ? "uv*vec2f(2,2)-vec2f(1,1)" : "uv*vec2f(2,-2)+vec2f(-1,1)"},0,1),transformed,(position*.5+.5)${texelOffset ? "+.5/params.xy" : ""}${polar ? ",warpPolar(uv,index)" : ""});}`;
 const meshStorage = warpVertexStart + 33 * 25 * warpVertexStride;
 export function imageStage(
-  stage: { kind: "warp"; texelOffset: 0 | 0.5 } | { kind: "comp"; halfTexelOffset: number },
+  stage:
+    | { kind: "warp"; texelOffset: 0 | 0.5; warpRange?: "native" | "bounded" }
+    | { kind: "comp"; halfTexelOffset: number },
   shaderBody: string | undefined,
   wrap: boolean,
   levels: readonly number[],
@@ -123,6 +125,9 @@ export function imageStage(
     : "";
   // Every composite shader draws projectM's grid, whose interpolated coordinates the sampler sees.
   const { kind } = stage;
+  // Restore the normalised write boundary without quantising the floating-point history.
+  const store = (value: string) =>
+    stage.kind === "warp" && stage.warpRange === "bounded" ? `saturate(${value})` : value;
   const grid = kind === "comp";
   const vertexType = grid ? "HueVertex" : polar ? "WarpVertex" : "V";
   const dynamicWrap = wrapOffset !== undefined;
@@ -307,7 +312,7 @@ export function imageStage(
       (shaderBody === undefined
         ? `@fragment fn fragment(v:V)->@location(0) vec4f {
             let uv=v.uv;
-            return ${mainSample("MAIN")}*vec4f(vec3f(params.w),1.);
+            return ${store(mainSample("MAIN") + "*vec4f(vec3f(params.w),1.)")};
           }`
         : `
  fn sampleMain(uv:vec2f)->vec3f{return ${mainSample("MAIN")}.rgb${maskWarpMain ? "*data[32]" : ""};}
@@ -316,7 +321,7 @@ export function imageStage(
  ${randomOffset === undefined ? "" : `let m_rand_frame=vec4f(data[${randomOffset}],data[${randomOffset + 1}],data[${randomOffset + 2}],data[${randomOffset + 3}]);`}
  ${frameOffset !== undefined && body.includes("m_frame") ? "let m_frame=data[" + frameOffset + "];" : ""}${q}${bands}${vectors}${roam}${presetRandom ? "var m_rand_preset=vec4f(" + presetRandom.join(",") + ");" : ""}
  var m_ret=vec3f(0.);${body}
- return vec4f(m_ret,1.);}`),
+ return ${store("vec4f(m_ret,1.)")};}`),
   };
 }
 // The final stage must read history, so the native-orientation composite arrives as auxiliary.
