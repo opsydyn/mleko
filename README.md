@@ -4,9 +4,13 @@ Mleko is a standalone Effect UI rendering project for WebGPU. First Light draws 
 
 ![First Light, frame 60, rendered by Mleko from stereo PCM](verification/browser/pcm-60.png)
 
-## Experimental feedback precision
+[Mleko roadmap](ROADMAP.md) · Musical responsiveness, transitions, DJ integration, reliability and accessibility.
+
+## Player rendering options
 
 The Player starts in Authentic. Open [Enhanced](http://127.0.0.1:5202/?profile=enhanced) on a local Player running on port 5202 to try floating-point feedback. Enable optional display smoothing with `?profile=enhanced&aa=display`. It smooths high-contrast edges after compositing and adds a 31.64 MiB colour target at 4K. For programmable scenes, try [reference feedback](docs/adr/0014-resolution-independent-rendering.md) with `?profile=enhanced&scale=reference`. This keeps the simulation at a 1080-pixel short side even on a 4K display. Remove the query to return to Authentic. [ADR-0013](docs/adr/0013-enhanced-milkdrop-rendering.md) describes the limits and measurements.
+
+[Balanced](http://127.0.0.1:5202/?profile=enhanced&scale=reference&feedback=balanced) retains fine feedback and adds 25% of its detail to the displayed image before the preset composite. It runs on programmable Player scenes when both canvas dimensions are exactly twice the reference dimensions, such as 3840×2160 over 1920×1080. Other sizes use reference feedback. At 4K it adds about 190 MiB of colour textures. Remove `&feedback=balanced` to use the approved grid alone. [Measurements and trade-offs](verification/mleko-balanced/RESULTS.md)
 
 ## DJ mode
 

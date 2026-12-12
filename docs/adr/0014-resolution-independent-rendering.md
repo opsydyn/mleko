@@ -1,6 +1,12 @@
 # Resolution-independent rendering in Mleko
 
-Accepted 12 December 2026 for the opt-in Enhanced Player reference grid. Extends [ADR-0012](0012-milkdrop-fidelity.md) and [ADR-0013](0013-enhanced-milkdrop-rendering.md).
+Accepted 12 December 2026 for the opt-in Enhanced Player reference grid and Balanced display. Extends [ADR-0012](0012-milkdrop-fidelity.md) and [ADR-0013](0013-enhanced-milkdrop-rendering.md).
+
+## Current decision
+
+Keep Authentic as the default. In Player use `?profile=enhanced&scale=reference&feedback=balanced` for the approved 25% display correction. The fine history stays at full strength. Only programmable composites on an exact 2× canvas use the extra passes. Other sizes retain the approved reference path. Ordinary Enhanced and reference feedback remain available independently. [Merge verification](../../verification/mleko-balanced/merge/RESULTS.md) · [Roadmap](../../ROADMAP.md)
+
+The following studies document the decision history. The standalone sharpening, native geometry and full-strength display experiments are archived at `e5a6094`, `648ec59` and `26b25ae`. Use `4a7fd5f` to reproduce the original three-way study. Their old switches no longer select experimental paths on main. The native geometry and fine warp remain internal to Balanced.
 
 ## Context
 

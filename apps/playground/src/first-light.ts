@@ -872,7 +872,7 @@ export const showFirstLight = (
       ),
     });
     const referenceGrid = enhanced && query.get("scale") === "reference";
-    const feedbackMode = query.get("feedback");
+    const balanced = referenceGrid && query.get("feedback") === "balanced";
     const initial = properties(builtIn);
     const session = yield* openGraphSession(
       canvas,
@@ -1251,11 +1251,7 @@ export const showFirstLight = (
           () => zoomTrim,
           profile,
           enhanced ? "bounded" : "native",
-          referenceGrid && (feedbackMode === "fine" || feedbackMode === "balanced")
-            ? feedbackMode
-            : referenceGrid && query.get("geometry") === "native"
-              ? "geometry"
-              : referenceGrid,
+          balanced ? "balanced" : referenceGrid,
         );
         const next = imported.kind === "graph" ? imported.scene : properties(imported.preset);
         if ("stages" in next) await session.prepare(next.stages);

@@ -378,31 +378,16 @@ export const presentReference: Stage = {
     return sum/(footprint.x*footprint.y);
   }`,
 };
-// Upsample the bare warp once, before the simulation receives any foreground draws.
-// Replay both orientations, keeping previous-frame reads on the simulation grid.
-export function displayGeometry(draws: readonly Stage[], warp?: Stage): Stage[] {
-  const base: Stage = warp
-    ? {
-        ...warp,
-        displayOnly: true,
-        doubleGrid: true,
-        target: "target:geometry",
-        read: "target:fine",
-        readFrame: "previous",
-      }
-    : {
-        displayOnly: true,
-        target: "target:geometry",
-        read: "target:warp",
-        vertices: 3,
-        code:
-          bindings +
-          fullscreen +
-          `
-    @fragment fn fragment(v:V)->@location(0) vec4f {
-      return textureSampleLevel(mainImage,linearSampler,v.uv,0.);
-    }`,
-      };
+// Replay the warp at display resolution using the previous fine image.
+export function displayGeometry(draws: readonly Stage[], warp: Stage): Stage[] {
+  const base: Stage = {
+    ...warp,
+    displayOnly: true,
+    doubleGrid: true,
+    target: "target:geometry",
+    read: "target:fine",
+    readFrame: "previous",
+  };
   // Repeated draws share an occurrence counter. Keep it separate from the simulation.
   const copies = new Map<Stage, Stage>();
   return [

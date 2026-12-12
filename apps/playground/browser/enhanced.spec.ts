@@ -75,12 +75,13 @@ test("Enhanced bounds recursive warp colour before the next frame samples it", a
   expect([...data.slice(center, center + 3)]).toEqual([128, 128, 128]);
 });
 
-for (const native of [false, true]) {
-  test(`Enhanced preserves overlapping shapes in preset order with native geometry ${native}`, async ({
+for (const balanced of [false, true]) {
+  test(`Enhanced preserves overlapping shapes in preset order with balanced feedback ${balanced}`, async ({
     page,
   }) => {
     await page.goto(
-      "/?probe&clock=manual&profile=enhanced" + (native ? "&scale=reference&geometry=native" : ""),
+      "/?probe&clock=manual&profile=enhanced" +
+        (balanced ? "&scale=reference&feedback=balanced" : ""),
     );
     const status = page.getByRole("status");
     await expect(status).toHaveText("Ready");
@@ -104,11 +105,11 @@ for (const native of [false, true]) {
       buffer: Buffer.from(preset),
     });
     await expect(status).toHaveText("Loaded overlap.milk");
-    if (native) {
-      await page.setViewportSize({ width: 2560, height: 1440 });
+    if (balanced) {
+      await page.setViewportSize({ width: 3840, height: 2160 });
       await page.locator("canvas").evaluate((canvas) => {
         canvas.style.cssText =
-          "position:fixed!important;inset:0!important;width:2560px!important;height:1440px!important;max-width:none!important;max-height:none!important";
+          "position:fixed!important;inset:0!important;width:3840px!important;height:2160px!important;max-width:none!important;max-height:none!important";
       });
     }
     const passes = await page.evaluate(() => {
@@ -127,8 +128,8 @@ for (const native of [false, true]) {
       }
     });
     // Warp with geometry, history copy, composite, presentation.
-    // Native adds the display replay, its row flip and a resumed warp pass.
-    expect(passes).toBe(native ? 7 : 4);
+    // Balanced adds the fine warp, row flip, resumed warp, retained image and display pass.
+    expect(passes).toBe(balanced ? 9 : 4);
     const { width, height, data } = PNG.sync.read(await page.locator("canvas").screenshot());
     const center = 4 * (Math.floor(height / 2) * width + Math.floor(width / 2));
     // Full-opacity red under half-opacity blue, captured on the 0779f9f baseline.
@@ -383,54 +384,15 @@ test("Reference feedback keeps a native 4K composite and bounds wide and portrai
   }
 });
 
-test("Reference native geometry resolves the polygon and single-pixel wave after resize", async ({
-  page,
-}) => {
-  await page.goto("/?probe&clock=manual&profile=enhanced&scale=reference&geometry=native");
-  const status = page.getByRole("status");
-  await expect(status).toHaveText("Ready");
-  await page
-    .getByLabel("MilkDrop preset")
-    .setInputFiles(
-      new URL("../../../verification/mleko-geometry/native.milk", import.meta.url).pathname,
-    );
-  await expect(status).toHaveText("Loaded native.milk");
-  for (const height of [1080, 2160, 1080]) {
-    await page.setViewportSize({ width: (height * 16) / 9, height });
-    await page.locator("canvas").evaluate((canvas, h) => {
-      canvas.style.cssText =
-        "position:fixed!important;z-index:2147483647;left:0;top:0;width:" +
-        (h * 16) / 9 +
-        "px!important;height:" +
-        h +
-        "px!important;max-width:none!important;max-height:none!important";
-      window.widmoGraph.step();
-    }, height);
-    const { width, data } = PNG.sync.read(await page.locator("canvas").screenshot());
-    expect(width).toBe((height * 16) / 9);
-    let partial = 0,
-      green = 0,
-      red = 0;
-    for (let i = 0; i < data.length; i += 4) {
-      if (data[i]! > 5 && data[i]! < 250) partial++;
-      if (data[i]! === 255) red++;
-      green += data[i + 1]! / 255;
-    }
-    expect(red).toBeGreaterThan(height * height * 0.05);
-    expect(green / width).toBeGreaterThan(1.25);
-    expect(partial).toBeLessThan(20);
-    expect(green / width).toBeLessThan(1.35);
-  }
-});
-
 for (const [mode, gain] of [
-  ["fine", 1],
-  ["balanced", 0.25],
+  ["feedback=fine", 0],
+  ["geometry=native", 0],
+  ["feedback=balanced", 0.25],
 ] as const) {
-  test(`Fine feedback retains an above-grid pulse with authored decay at ${mode} strength`, async ({
+  test(`Reference pulse uses the selected display gain and authored decay with ${mode}`, async ({
     page,
   }) => {
-    await page.goto("/?probe&clock=manual&profile=enhanced&scale=reference&feedback=" + mode);
+    await page.goto("/?probe&clock=manual&profile=enhanced&scale=reference&" + mode);
     const status = page.getByRole("status");
     await expect(status).toHaveText("Ready");
     await page.setViewportSize({ width: 3840, height: 2160 });

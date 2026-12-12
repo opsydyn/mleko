@@ -58,7 +58,7 @@ export function programmableMilk(
   zoomTrim: () => number = () => 1,
   profile: MilkProfile = "authentic",
   warpRange: "native" | "bounded" = "native",
-  referenceGrid: boolean | "geometry" | "fine" | "balanced" = false,
+  referenceGrid: boolean | "balanced" = false,
 ) {
   const historical = profile === "projectm-4.1.3";
   const bandDivisor = historical ? 100 : 1;
@@ -172,12 +172,6 @@ export function programmableMilk(
       : []),
     ...(hasBorders ? [borderStage] : []),
   ];
-  const nativeGeometry =
-    referenceGrid === "geometry" &&
-    !historical &&
-    warpRange === "bounded" &&
-    compShader &&
-    (foreground.length > 1 || overlays.length > 0);
   const composite = compShader
     ? imageStage(
         { kind: "comp", halfTexelOffset },
@@ -197,9 +191,8 @@ export function programmableMilk(
         roamOffset,
       )
     : classicDisplay(v, frameFloats);
-  const balanced = referenceGrid === "balanced";
-  const fine =
-    (balanced || referenceGrid === "fine") && !historical && warpRange === "bounded" && compShader;
+  const balanced =
+    referenceGrid === "balanced" && !historical && warpRange === "bounded" && compShader;
   const warpPass = imageStage(
     { kind: "warp", texelOffset, warpRange },
     warpShader?.body,
@@ -226,8 +219,7 @@ export function programmableMilk(
         ]
       : []),
     warpPass,
-    ...(fine ? displayGeometry([...foreground, ...overlays], warpPass) : []),
-    ...(nativeGeometry ? displayGeometry([...foreground, ...overlays]) : []),
+    ...(balanced ? displayGeometry([...foreground, ...overlays], warpPass) : []),
     ...foreground,
     ...(hasMotion ? [motionMapStage] : []),
     ...(blur
@@ -239,13 +231,8 @@ export function programmableMilk(
         )
       : []),
     ...overlays,
-    ...(fine ? [fineHistory] : []),
-    ...(fine && balanced ? [balancedDisplay] : []),
-    fine
-      ? { ...composite, displayRead: balanced ? "target:picture" : "target:fine" }
-      : nativeGeometry
-        ? { ...composite, displayRead: "target:picture" }
-        : composite,
+    ...(balanced ? [fineHistory, balancedDisplay] : []),
+    balanced ? { ...composite, displayRead: "target:picture" } : composite,
     ...(compShader
       ? [
           referenceGrid && !historical && warpRange === "bounded"
