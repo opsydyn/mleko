@@ -1,0 +1,11 @@
+MILKDROP_PRESET_VERSION=201
+PSVERSION_WARP=2
+PSVERSION_COMP=2
+[preset00]
+warp_1=`shader_body {ret=0.;}
+fWaveAlpha=0
+per_frame_1=q1=(1+7&3)+(-7&3);q2=equal(0,0.000001)+bnot(-0.000001);q3=1/0.000001;
+per_frame_2=q4=sqrt(-4);q5=pow(-1,0.5)+pow(0.000001,-1);q6=log(-1)+log10(0)+asin(2)+acos(-2);
+comp_1=`shader_body {
+comp_2=`  ret = lerp(float3(q1,q2,q3),float3(q4,q5,q6),uv.x)*0.25;
+comp_3=`}

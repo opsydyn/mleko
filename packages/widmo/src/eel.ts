@@ -26,7 +26,11 @@ function int64Literal(token: string) {
   const n = BigInt(token);
   return n > 9223372036854775807n ? 9223372036854775807n : n;
 }
-const unary = {
+function wideAnd(a: number, b: number) {
+  if (Math.abs(a) < 2 ** 31 && Math.abs(b) < 2 ** 31) return a & b;
+  return Number(int64(Math.trunc(a) || 0) & int64(Math.trunc(b) || 0));
+}
+const replayUnary = {
   bnot: (a: number) => Number(Math.abs(a) < 1e-300),
   sin: Math.sin,
   sqr: (x: number) => x * x,
@@ -46,7 +50,7 @@ const unary = {
   log: Math.log,
   tan: Math.tan,
 };
-const binary = {
+const replayBinary = {
   sigmoid: (value: number, slope: number) => {
     const denominator = 1 + Math.exp(-value * slope);
     // A defined denominator is at least one. Native EEL returns zero for NaN.
@@ -63,11 +67,36 @@ const binary = {
   below: (a: number, b: number) => Number(a < b),
   equal: (a: number, b: number) => Number(Math.abs(a - b) < 1e-300),
 };
+// projectM-eval 4.1.8 TreeFunctions.c uses a shared close factor and
+// guards real-domain operations before their results enter feedback.
+const closeFactor = 1e-5;
+const authenticUnary = {
+  ...replayUnary,
+  bnot: (x: number) => Number(Math.abs(x) < closeFactor),
+  sqrt: (x: number) => Math.sqrt(Math.abs(x)),
+  asin: (x: number) => (Math.abs(x) > 1 ? 0 : Math.asin(x)),
+  acos: (x: number) => (Math.abs(x) > 1 ? 0 : Math.acos(x)),
+  log: (x: number) => (x <= 0 ? 0 : Math.log(x)),
+  log10: (x: number) => (x <= 0 ? 0 : Math.log10(x)),
+};
+const authenticBinary = {
+  ...replayBinary,
+  equal: (a: number, b: number) => Number(Math.abs(a - b) < closeFactor),
+  pow: (a: number, b: number) => {
+    if (Math.abs(a) < closeFactor && b < 0) return 0;
+    const result = Math.pow(a, b);
+    return Number.isNaN(result) ? 0 : result;
+  },
+};
 export function compileEquations(
   source: string,
   random = eelRandom().next,
   profile: MilkProfile = "authentic",
 ) {
+  const authentic = profile === "authentic";
+  const unary = authentic ? authenticUnary : replayUnary;
+  const binary = authentic ? authenticBinary : replayBinary;
+  const divisorThreshold = authentic ? closeFactor : 1e-300;
   const statements = source
     .replace(/\/\/[^\n]*/g, "")
     .split(";")
@@ -141,11 +170,11 @@ export function compileEquations(
     function remainder(): Read {
       let read = atom();
       // projectM 4.1.3 Scanner.l returns the remainder token for single ampersand.
-      while (tokens[at] === "%" || tokens[at] === "&") {
-        const op = tokens[at++];
+      while (tokens[at] === "%" || (!authentic && tokens[at] === "&")) {
+        at++;
         const a = read,
           b = atom();
-        if (profile === "authentic" && op === "%") {
+        if (authentic) {
           read = (s) => wideRemainder(a(s), b(s));
           continue;
         }
@@ -171,12 +200,22 @@ export function compileEquations(
             : (s) => {
                 const numerator = a(s);
                 const v = b(s);
-                return v === 0 ? 0 : numerator / v;
+                return Math.abs(v) < divisorThreshold ? 0 : numerator / v;
               };
       }
       return read;
     }
     function sum(): Read {
+      let read = addition();
+      while (tokens[at] === "&") {
+        at++;
+        const a = read,
+          b = addition();
+        read = (s) => wideAnd(a(s), b(s));
+      }
+      return read;
+    }
+    function addition(): Read {
       let read = product();
       while (tokens[at] === "+" || tokens[at] === "-") {
         const op = tokens[at++],

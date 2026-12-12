@@ -273,11 +273,35 @@ it("samples prior feedback for a textured polygon and repeats its thick outline"
   expect(scene.stages[5]?.instances).toBe(4);
 });
 
+it("uses 4.1.8 signed AND after arithmetic, including nested expressions", () => {
+  const state = Object.create(null);
+  compileEquations(
+    "a=7&3;b=-7.9&3.4;c=7&0;d=1+7&3;e=2*7&3;f=8&3&2;g=max(4294967297.0&-2,1);h=(3&2)+1;",
+  )(state);
+  expect(state).toMatchObject({ a: 3, b: 1, c: 0, d: 0, e: 2, f: 0, g: 4294967296, h: 3 });
+});
+
+it("uses strict 4.1.8 comparison and division boundaries", () => {
+  const state = Object.create(null);
+  compileEquations("a=equal(-1e-6,0);b=equal(0,1e-5);c=bnot(-1e-5);d=1/-1e-6;e=1e-5/1e-5;")(state);
+  expect(state).toMatchObject({ a: 1, b: 0, c: 0, d: 0, e: 1 });
+});
+
+it("uses 4.1.8 real domain rules for roots, powers, logs and inverse trig", () => {
+  const state = Object.create(null);
+  compileEquations(
+    "a=sqrt(-4);b=pow(-2,.5);c=pow(-2,3);d=pow(1e-6,-1);e=log(0);f=log10(-1);g=asin(-2);h=acos(2);",
+  )(state);
+  expect(state).toMatchObject({ a: 2, b: 0, c: -8, d: 0, e: 0, f: 0, g: 0, h: 0 });
+});
+
 it("evaluates boolean functions at MilkDrop's tolerance and integer remainder", () => {
   const state = Object.create(null);
   compileEquations("x=band(-1,bor(bnot(0),bnot(0.000001)));y=3*2%5;z=bnot(0.000001);")(state);
   expect(state.x).toBe(1);
   expect(state.y).toBe(6);
+  expect(state.z).toBe(1);
+  compileEquations("z=bnot(0.000001);", undefined, "projectm-4.1.3")(state);
   expect(state.z).toBe(0);
 });
 
@@ -1645,12 +1669,12 @@ it("loads inverse viewport aspects in frame EEL and direct aspects in pixel EEL"
   }
 });
 
-it("matches the pinned EEL scanner for single ampersand", () => {
+it("4.1.3 replay matches the pinned EEL scanner for single ampersand", () => {
   const source = readFileSync(
     new URL("../../../verification/fixtures/eel-ampersand.milk", import.meta.url),
     "utf8",
   );
-  const { input } = programmableMilk(source);
+  const { input } = programmableMilk(source, undefined, undefined, "projectm-4.1.3");
   const values = new Float32Array(input.storageFloats);
   input.fill(0, 640, 400, new Float32Array(4), values);
   expect(Array.from(values.subarray(0, 6))).toEqual([1, -1, 0, 2, 2, 0]);
@@ -1756,13 +1780,15 @@ it("passes native filtered stereo spectrum values to custom wave equations", () 
   }
 });
 
-it("takes max, min and sign of a NaN as projectM's evaluator does", () => {
+it("4.1.3 replay takes max, min and sign of a NaN as projectM's evaluator does", () => {
   // Measured through a composite readout of projectM 4.1.3: max and min return the other operand
   // in either order, and sign returns -1 whichever sign the NaN carries. Eo.S.+Phat Speak with the
   // orb takes `zm = max(abs(zm),.99)*sign(zm)` of `log(sqrt(2)-rd)` where rd passes sqrt(2).
   const state = {};
   compileEquations(
     "n=sqrt(-1);a=max(n,.75);b=max(.75,n);c=min(n,.25);d=min(.25,n);e=sign(n);f=sign(-n);g=sign(log(-1));zm=max(abs(log(-1)),.99)*sign(log(-1));h=max(n,n);",
+    undefined,
+    "projectm-4.1.3",
   )(state);
   expect(state).toMatchObject({
     a: 0.75,
@@ -1776,20 +1802,31 @@ it("takes max, min and sign of a NaN as projectM's evaluator does", () => {
     h: NaN,
   });
   // Ordered operands are unchanged.
-  compileEquations("i=max(-2,3);j=min(-2,3);k=sign(0);l=sign(-0.5);m=sign(4);")(state);
+  compileEquations(
+    "i=max(-2,3);j=min(-2,3);k=sign(0);l=sign(-0.5);m=sign(4);",
+    undefined,
+    "projectm-4.1.3",
+  )(state);
   expect(state).toMatchObject({ i: 3, j: -2, k: 0, l: -1, m: 1 });
 });
 
-it("carries a NaN through every equation block, as projectM's evaluator does", () => {
+it("4.1.3 replay carries a NaN through every equation block, as projectM's evaluator does", () => {
   // projectm-eval stores a domain error in its register and reads it in later statements.
   const state = { zero: 0 };
-  compileEquations("x=sqrt(-1);lt=below(x,0);gt=below(0,x);y=x*zero;")(state);
+  compileEquations(
+    "x=sqrt(-1);lt=below(x,0);gt=below(0,x);y=x*zero;",
+    undefined,
+    "projectm-4.1.3",
+  )(state);
   expect(state).toMatchObject({ x: NaN, lt: 1, gt: 1, y: NaN });
   // yin - 300 - Daydreamer's wave 3 takes its alpha from the square root of a negative number
   // where a sample is below q3. projectM's colour modulo keeps the NaN and the GPU lights those
   // points, which a zeroed alpha hid; drawn alone, the wave matched projectM only with the NaN.
   const scene = programmableMilk(
     "[preset00]\nfWaveAlpha=0\nwavecode_0_enabled=1\nwavecode_0_samples=8\nwave_0_per_point1=a=sqrt(sample-.5);",
+    undefined,
+    undefined,
+    "projectm-4.1.3",
   );
   const storage = new Float32Array(scene.input.storageFloats);
   scene.input.fill(0, 640, 400, new Float32Array(4), storage);
@@ -1994,12 +2031,12 @@ it("places derivative line vertices where projectM 4.1.3 float32 arithmetic does
   }
 });
 
-it("carries native NaN translations through intermediate per-pixel assignments", () => {
+it("4.1.3 replay carries native NaN translations through intermediate per-pixel assignments", () => {
   const source = readFileSync(
     new URL("../../../verification/fixtures/warp-nan.milk", import.meta.url),
     "utf8",
   );
-  const { input } = programmableMilk(source);
+  const { input } = programmableMilk(source, undefined, undefined, "projectm-4.1.3");
   const storage = new Float32Array(input.storageFloats);
   input.fill(0, 640, 400, new Float32Array(4), storage);
   const dx = (x: number) => storage[warpVertexStart + (12 * 33 + x) * warpVertexStride + 10];
@@ -2066,10 +2103,12 @@ it("divides by the stretch in the warp vertex shader, as projectM does", () => {
   expect(warp).toContain("aspect,.5-center)/stretch;");
 });
 
-it("uses native unordered below and above results in equation clamps", () => {
+it("4.1.3 replay uses native unordered below and above results in equation clamps", () => {
   const state = {};
   compileEquations(
     "t=pow(-1,0.5);left=below(t,1);right=below(1,t);both=below(t,t);same=below(1,1);high=above(t,1);rev=above(1,t);clamp=if(below(t,0.01),0.01,t);",
+    undefined,
+    "projectm-4.1.3",
   )(state);
   expect(state).toMatchObject({
     left: 1,
@@ -2123,6 +2162,14 @@ it("treats unregistered wave-prefixed equation names as preset-local variables",
   const data = new Float32Array(scene.input.storageFloats);
   scene.input.fill(0, 640, 400, new Float32Array(scene.input.uniformFloats ?? 16), data);
   expect(data[0]).toBe(0.375);
+});
+
+it("keeps the base sign only for literal shader powers of one in Authentic", () => {
+  const source = "shader_body {float v=-.5;ret=float3(pow(v,1),pow(v,1.0),pow(v,q1));}";
+  expect(translateShader(source).body.match(/pow\(abs\(/g)).toHaveLength(1);
+  expect(translateShader(source, "comp", "projectm-4.1.3").body.match(/pow\(abs\(/g)).toHaveLength(
+    3,
+  );
 });
 
 it("applies projectM shader absolute-domain conversions after width conversion", () => {
@@ -2356,9 +2403,13 @@ it("draws each overlapping shape's outline before the next fill with fixed side 
   expect(ranges[1]).toBe(ranges[3]);
 });
 
-it("carries signed infinity through frame registers into the following color equation", () => {
+it("4.1.3 replay carries signed infinity through frame registers into the following color equation", () => {
   const state = { zero: 0, ob_b: 0, ib_b: 0 };
-  compileEquations("ob_b=-1.81535745*log10(zero)+.6;ib_b=1-ob_b;")(state);
+  compileEquations(
+    "ob_b=-1.81535745*log10(zero)+.6;ib_b=1-ob_b;",
+    undefined,
+    "projectm-4.1.3",
+  )(state);
   expect(state.ob_b).toBe(Infinity);
   expect(state.ib_b).toBe(-Infinity);
 });

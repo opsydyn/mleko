@@ -141,6 +141,22 @@ test("4.1.8 preserves first-frame overlays and native equation and shader remain
   }
 });
 
+test("4.1.8 separates equation domain rules from signed shader powers", async ({ page }) => {
+  const load = await openFidelityProbe(page);
+  for (const [file, left, right] of [
+    ["eel-feedback", [72, 111, 0], [112, 32, 0]],
+    ["shader-signed-base", [32, 32, 223], [192, 192, 192]],
+  ] as const) {
+    await load(file);
+    const { data, width } = await readFrame(page, 1);
+    const rgb = (x: number) => {
+      const offset = 4 * (200 * width + x);
+      return [...data.slice(offset, offset + 3)];
+    };
+    expect([rgb(80), rgb(480)], file).toEqual([left, right]);
+  }
+});
+
 test("4.1.8 blurs the previous framebuffer in its original orientation", async ({ page }) => {
   const load = await openFidelityProbe(page);
   await load("blur-source");

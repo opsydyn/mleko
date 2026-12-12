@@ -49,6 +49,14 @@ The [4.1.8 evaluator](https://github.com/projectM-visualizer/projectm/tree/v4.1.
 
 In [programmable shaders](https://github.com/projectM-visualizer/projectm/tree/v4.1.8/vendor/hlslparser), Authentic groups `%` with multiplication and division. Integer variables retain integer remainder. Floating operands follow GLSL `mod(x,y)`, equivalent to `x - y * floor(x/y)`. The historical shader parser groups sums first and converts scalar operands to integers. The [first-frame comparison](../../verification/first-frame-4.1.8/RESULTS.md) tests the two languages independently.
 
+### Equation and shader feedback
+
+Authentic evaluates single `&` as signed 64-bit bitwise AND after arithmetic. Replay treats it as integer remainder at the same precedence as `%`. Authentic uses a strict magnitude threshold of 0.00001 for `equal`, `bnot` and division by a near-zero denominator. Replay uses the double-precision 4.1.3 threshold of 1e-300.
+
+For equations, Authentic takes the square root of the absolute input. Nonpositive logarithms and inverse sine or cosine outside the real domain return zero. Powers return zero for NaN results and for near-zero bases with negative exponents. Replay retains the historical domain errors. In shader code, 4.1.8 preserves the signed base of `pow(x, 1)` for a literal exponent of one. A variable exponent retains the absolute-base rule even when its current value is one.
+
+The [frame-30 comparison](../../verification/frame-30-4.1.8/RESULTS.md) separates equation and shader changes, checks every tick through 120 for the 12 original failures and retains the five-checkpoint corpus gate.
+
 ## Evidence rules
 
 Keep [4.1.3](../../verification/native/build.sh) and [4.1.8](../../verification/native/build-4.1.8.sh) as independently checksum-pinned offline comparators. Both use the same instrumented clock, controlled inputs and OpenGL capture client. The executable reports the version of the library it actually loads. The capture manifest, browser report and resulting ledger carry that version. Historical manifests and reports without a version describe 4.1.3. Rebuild older executables before fresh capture.

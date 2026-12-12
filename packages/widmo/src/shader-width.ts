@@ -275,6 +275,15 @@ export function resolveExpression(
     });
     if (name === "cross" && (args.length !== 2 || args.some((a) => a.width !== 3)))
       throw new Error("cross expects two three-component vectors");
+    // 4.1.8 GLSLGenerator preserves negative bases for a literal exponent of one.
+    if (
+      profile === "authentic" &&
+      name === "pow" &&
+      args.length === 2 &&
+      args[1]!.literal &&
+      Number(args[1]!.code) === 1
+    )
+      return { code: "(" + values[0] + ")", width, sampled };
     // The reference compiler folds pow(x, 0) to 1, so later sums see a literal.
     if (name === "pow" && args.length === 2 && args[1]!.literal && Number(args[1]!.code) === 0)
       return width === 1
