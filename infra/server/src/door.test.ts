@@ -25,6 +25,7 @@ const everything: ReadonlyArray<Asked> = [
   Asked.ReadTrack({ id: "t" }),
   Asked.RetagTrack({ id: "t" }),
   Asked.TrackAudio({ id: "t" }),
+  Asked.RemoveTrack({ id: "t" }),
   Asked.IssueKey(),
   Asked.ListKeys(),
   Asked.RevokeKey({ id: "k" }),
@@ -44,6 +45,7 @@ describe("what a request asks for", () => {
     expect(routeOf("POST", "/tracks/t-1/tags")).toEqual(Asked.RetagTrack({ id: "t-1" }));
     expect(routeOf("GET", "/tracks/t-1/audio")).toEqual(Asked.TrackAudio({ id: "t-1" }));
     expect(routeOf("HEAD", "/tracks/t-1/audio")).toEqual(Asked.TrackAudio({ id: "t-1" }));
+    expect(routeOf("DELETE", "/tracks/t-1")).toEqual(Asked.RemoveTrack({ id: "t-1" }));
     expect(routeOf("POST", "/keys")).toEqual(Asked.IssueKey());
     expect(routeOf("GET", "/keys")).toEqual(Asked.ListKeys());
     expect(routeOf("DELETE", "/keys/abc")).toEqual(Asked.RevokeKey({ id: "abc" }));
@@ -56,7 +58,10 @@ describe("what a request asks for", () => {
   });
 
   it("names nothing for a method a route does not take, or a path it does not have", () => {
-    expect(routeOf("DELETE", "/tracks/t-1")).toEqual(Asked.Nothing());
+    expect(routeOf("POST", "/tracks/t-1")).toEqual(Asked.Nothing());
+    expect(routeOf("DELETE", "/tracks")).toEqual(Asked.Nothing());
+    expect(routeOf("DELETE", "/tracks/t-1/audio")).toEqual(Asked.Nothing());
+    expect(routeOf("DELETE", "/tracks/t-1/tags")).toEqual(Asked.Nothing());
     expect(routeOf("PUT", "/tracks/t-1/audio")).toEqual(Asked.Nothing());
     expect(routeOf("GET", "/tracks/t-1/tags")).toEqual(Asked.Nothing());
     expect(routeOf("GET", "/tracks/t-1/audio/more")).toEqual(Asked.Nothing());
@@ -98,7 +103,14 @@ describe("who may ask", () => {
 
   it("keeps everything that changes the library or its keys for the owner", () => {
     const owners = everything.filter((asked) => needs(asked) === "Owner").map((a) => a._tag);
-    expect(owners).toEqual(["StoreTrack", "RetagTrack", "IssueKey", "ListKeys", "RevokeKey"]);
+    expect(owners).toEqual([
+      "StoreTrack",
+      "RetagTrack",
+      "RemoveTrack",
+      "IssueKey",
+      "ListKeys",
+      "RevokeKey",
+    ]);
   });
 
   it("never answers a path's request for nobody", () =>
