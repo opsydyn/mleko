@@ -140,15 +140,22 @@ test("patches by pointer: a drag from an output to an input, and the plug pulled
 
   // Font metrics can push the lower row below the viewport. Scroll before
   // measuring either end so both coordinates belong to the same viewport.
-  const output = page.locator('[data-port="lfo-out"]');
-  await output.scrollIntoViewIfNeeded();
-  await expect(output).toBeInViewport({ ratio: 1 });
-  await expect(page.locator('[data-port="vcf-cv"]')).toBeInViewport({ ratio: 1 });
-  await drag(
-    page,
-    await centreOf(page, '[data-port="lfo-out"]'),
-    await centreOf(page, '[data-port="vcf-cv"]'),
-  );
+  await page
+    .locator('[data-rack-row="0"]')
+    .evaluate((row) => row.scrollIntoView({ block: "start", behavior: "instant" }));
+  const jack = async (id: string) => {
+    const selector = `[data-port="${id}"]`;
+    const point = await centreOf(page, selector);
+    // Fractional edges can be clipped. The actual drag point must hit the port.
+    expect(
+      await page
+        .locator(selector)
+        .evaluate((el, { x, y }) => el.contains(document.elementFromPoint(x, y)), point),
+      id,
+    ).toBe(true);
+    return point;
+  };
+  await drag(page, await jack("lfo-out"), await jack("vcf-cv"));
   await expect(cable(page, "LFO out to Filter cutoff in")).toHaveCount(1);
   await expect(page.locator('[data-cable="lfo-out>vcf-cv"]')).toHaveCount(1);
   await expect.poll(() => drift(page)).toBeLessThan(2);
