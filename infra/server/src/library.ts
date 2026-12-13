@@ -10,14 +10,8 @@ import { Context, Effect, Layer, Option, Schema } from "effect";
 export const TrackId = Schema.String.pipe(Schema.brand("TrackId"));
 export type TrackId = typeof TrackId.Type;
 
-/** What is recorded of a track when its file has been stored. */
-const stored = {
-  title: Schema.String,
-  /** The file's key in the bucket: its content's hash, so the same file is stored once. */
-  media: Schema.String,
-  contentType: Schema.String,
-  bytes: Schema.Int,
-  // What the file's own tags said of it, where they said anything.
+// What a file's own tags may say of it, beside its title.
+const tagged = {
   artist: Schema.optional(Schema.String),
   album: Schema.optional(Schema.String),
   genre: Schema.optional(Schema.String),
@@ -25,6 +19,16 @@ const stored = {
   year: Schema.optional(Schema.String),
   /** The recording's id at MusicBrainz, which names it on any server. */
   musicBrainz: Schema.optional(Schema.String),
+};
+
+/** What is recorded of a track when its file has been stored. */
+const stored = {
+  title: Schema.String,
+  /** The file's key in the bucket: its content's hash, so the same file is stored once. */
+  media: Schema.String,
+  contentType: Schema.String,
+  bytes: Schema.Int,
+  ...tagged,
 };
 type Stored = Schema.Struct.Type<typeof stored>;
 
@@ -53,6 +57,27 @@ export class ImportTrack extends Domain.Command("ImportTrack", {
   rejects: [AlreadyImported],
 }) {}
 
+/** A track's file has been read again, and this is all that is now recorded of the track. */
+export class TrackDescribed extends Domain.Event("TrackDescribed", stored) {}
+
+/** There is no such track to describe. */
+export class NotImported extends Domain.Rejection("NotImported") {}
+
+/**
+ * Record what a track's file says of it now, in place of what was read when it was
+ * imported: its tags as a newer reader finds them. A tag the file no longer gives is
+ * dropped. The title is left alone unless it is still the track's id, which is what a
+ * track was called when nothing named it. Sending the same tags again changes nothing.
+ */
+export class DescribeTrack extends Domain.Command("DescribeTrack", {
+  input: { trackId: TrackId, title: Schema.optional(Schema.String), ...tagged },
+  events: [TrackDescribed],
+  rejects: [NotImported],
+}) {}
+
+/** Whether two records of a track say the same. */
+const same = (a: Stored, b: Stored) => JSON.stringify(storedOf(a)) === JSON.stringify(storedOf(b));
+
 const TrackState = Schema.Union([
   Schema.TaggedStruct("Absent", {}),
   Schema.TaggedStruct("Imported", stored),
@@ -62,7 +87,7 @@ export class Track extends Domain.Aggregate("Track", {
   id: TrackId,
   state: TrackState,
   initial: { _tag: "Absent" },
-  commands: [ImportTrack],
+  commands: [ImportTrack, DescribeTrack],
   keyOf: (command) => command.trackId,
   decide: {
     ImportTrack: (track, file) =>
@@ -71,9 +96,21 @@ export class Track extends Domain.Aggregate("Track", {
         : track.media === file.media
           ? []
           : new AlreadyImported(),
+    DescribeTrack: (track, { trackId, title, ...tags }) => {
+      if (track._tag === "Absent") return new NotImported();
+      const described = storedOf({
+        ...tags,
+        title: track.title === trackId ? (title ?? track.title) : track.title,
+        media: track.media,
+        contentType: track.contentType,
+        bytes: track.bytes,
+      });
+      return same(track, described) ? [] : [new TrackDescribed(described)];
+    },
   },
   evolve: {
     TrackImported: (_, event) => ({ _tag: "Imported" as const, ...storedOf(event) }),
+    TrackDescribed: (_, event) => ({ _tag: "Imported" as const, ...storedOf(event) }),
   },
 }) {}
 
@@ -85,6 +122,7 @@ export class TrackSummary extends Domain.View("TrackSummary", {
   initial: { title: "", media: null, contentType: "", bytes: 0 },
   evolve: {
     TrackImported: (_, event) => storedOf(event),
+    TrackDescribed: (_, event) => storedOf(event),
   },
 }) {}
 
@@ -155,11 +193,11 @@ export const MemoryTrackStore = Layer.sync(TrackStore, () => {
   };
 });
 
-/** Keeps the list of tracks: one row for each track imported. */
+/** Keeps the list of tracks: one row for each track, as it was last imported or described. */
 class TrackList extends Domain.Projection("TrackList", {
   from: [Track],
   key: Track,
-  on: [TrackImported],
+  on: [TrackImported, TrackDescribed],
 }) {}
 
 const TrackListLive = TrackList.toLayer(

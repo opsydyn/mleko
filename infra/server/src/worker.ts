@@ -5,6 +5,7 @@ import { Context, Effect, Layer, Option, type Scope } from "effect";
 import { HttpServerRequest, HttpServerResponse } from "effect/http";
 
 import {
+  DescribeTrack,
   ImportTrack,
   Library,
   LibraryApi,
@@ -25,6 +26,7 @@ import { D1TrackStore } from "./track-store-d1.ts";
 //   PUT  /tracks/<id>?title=<title>   the file as the body; its tags are read, and name
 //                                     it where no title is given
 //   GET  /tracks/<id>                 what the library knows of the track
+//   POST /tracks/<id>/tags            read its file's tags again, and record what they say
 //   GET  /tracks/<id>/audio           its audio; HEAD and Range are answered
 
 const Media = Cloudflare.R2.Bucket("Media");
@@ -34,7 +36,7 @@ const Media = Cloudflare.R2.Bucket("Media");
 // bytes it was given.
 const cors = {
   "access-control-allow-origin": "*",
-  "access-control-allow-methods": "GET, HEAD, PUT, OPTIONS",
+  "access-control-allow-methods": "GET, HEAD, PUT, POST, OPTIONS",
   // Effect's HTTP client sends its trace with each request, which a browser asks leave for.
   "access-control-allow-headers": "range, content-type, traceparent, b3",
   "access-control-expose-headers": "content-range, content-length, accept-ranges, etag",
@@ -105,6 +107,19 @@ const store = ({ media, tracks }: Shelf, id: TrackId, title: string | null, requ
       HttpServerResponse.json({ refused: rejection._tag }, { status: 409, headers: cors }),
     ),
   );
+
+/**
+ * Reads a track's file from the bucket again and records what its tags say now: for a
+ * track imported before its tags were read, or before the reader could read them.
+ */
+const retag = ({ media, tracks }: Shelf, id: TrackId, key: string) =>
+  Effect.gen(function* () {
+    const object = yield* media.get(key);
+    if (object === null) return notFound;
+    const tags = described(yield* object.arrayBuffer());
+    const receipt = yield* tracks.send(new DescribeTrack({ ...tags, trackId: id }));
+    return yield* HttpServerResponse.json({ tags, version: receipt.version }, { headers: cors });
+  }).pipe(Effect.catchTag("NotImported", () => Effect.sync(() => notFound)));
 
 /** A track's audio from the bucket: all of it, or the part a Range header asks for. */
 const audio = ({ media }: Shelf, key: string, contentType: string, request: Request) =>
@@ -179,6 +194,8 @@ const answer = (shelf: Shelf) =>
       return yield* store(shelf, trackId, url.searchParams.get("title"), request);
     const summary = Option.getOrUndefined(yield* shelf.summaries.get(Track.ref(trackId)));
     if (summary === undefined || summary.media === null) return notFound;
+    if (leaf === "tags")
+      return request.method === "POST" ? yield* retag(shelf, trackId, summary.media) : notFound;
     if (leaf === "audio") return yield* audio(shelf, summary.media, summary.contentType, request);
     return yield* HttpServerResponse.json(summary, { headers: cors });
   }).pipe(

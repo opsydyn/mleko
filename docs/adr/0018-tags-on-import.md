@@ -24,6 +24,8 @@ The Player already had a reader for an MP3's ID3 tags. It had none for FLAC, and
 
 **A search looks in title, artist and album.** A row holds the three together in lower case, and that is what is matched. A text is looked for within each, never across two. The list is still ordered by title.
 
+**A track's tags can be read again.** `POST /tracks/<id>/tags` reads the track's file from the bucket and records what its tags say now, through a command of its own, `DescribeTrack`. It is for a track imported before tags were read, or before the reader could read them. What it records replaces what was read before, so a tag the file no longer gives is dropped. The title is left alone unless it is still the track's id, since any other title may have been given by hand. Telling it the same again records nothing.
+
 **The cover is not recorded.** The reader finds a picture in an MP3; the server drops it, since an event is no place for a picture's bytes.
 
 ## Evidence
@@ -34,9 +36,14 @@ The Player already had a reader for an MP3's ID3 tags. It had none for FLAC, and
 - The database gained its new columns by a second migration, and the five tracks already in it were still listed and found by title.
 - In the Player against that server, typing "dairy" showed "Morning Milk · The Dairy · Pasteur", and loading it showed the title, artist and genre on the deck.
 
+- Stories cover reading tags again: a track imported without them gaining them in its state, the client's view and the list; a title taken from the tags only where it was still the id; a dropped tag; the same tags changing nothing; and a track never imported being refused.
+- On the local server, the 32.7 MB FLAC imported before any of this gained its artist, album and year when asked, and could then be found by them. Asking again recorded nothing. Three tracks whose file has no tags were left as they were, and a track that does not exist was answered "Not found".
+
 ## What this did not show
 
-- **Tracks already imported stay untagged.** Tags are read at import. A file imported before this, sent again, changes nothing, since it is the same file. Giving old tracks their tags needs its own command.
+- **Every track at once.** Tags are read again one track at a time. A whole library needs a caller to go through the list.
+- **A big file, again.** Reading tags again holds the whole file in the Worker's memory, as importing it did, though the tags are at its start.
+
 - **Real libraries.** Two files were imported, one of them tagged by my own script. Tags in the wild are wrong in more ways than these tests know.
 - **Other kinds of file.** WAV, Ogg, Opus and M4A are stored and get no tags. A FLAC file's picture is not read.
 - **A large file.** The Worker holds a whole upload in memory to hash it and now to read its tags. That limit was there before; this leans on it again.

@@ -4,12 +4,15 @@ import { Layer } from "effect";
 
 import {
   AlreadyImported,
+  DescribeTrack,
   FindTracks,
   ImportTrack,
   Library,
   LibraryHandlers,
   MemoryTrackStore,
+  NotImported,
   Track,
+  TrackDescribed,
   TrackId,
   TrackImported,
   TrackSummary,
@@ -126,3 +129,55 @@ it.effect("finds a track by its artist or its album as well as its title", () =>
     Story.query(FindTracks, { text: "ambient" }, []),
   );
 });
+
+const tags = {
+  artist: "The Tones",
+  album: "First Light",
+  genre: "Ambient",
+  year: "2026",
+  musicBrainz: "6b9a3f0c-1d2e-4f5a-8b7c-0123456789ab",
+};
+
+it.effect("gives a track imported without tags what its file says, wherever a track is read", () =>
+  story(
+    Story.given(track, new TrackImported(file)),
+    Story.when(new DescribeTrack({ trackId: track.id, title: "From The Tag", ...tags })),
+    // The title was given when the track was imported, and is kept.
+    Story.then(track, new TrackDescribed({ ...file, ...tags })),
+    Story.state(track, { _tag: "Imported", ...file, ...tags }),
+    Story.view(TrackSummary, track, { ...file, ...tags }),
+    Story.query(FindTracks, { text: "the tones" }, [{ id: track.id, ...file, ...tags }]),
+  ),
+);
+
+it.effect("names a track from its tags only where it was still called by its id", () =>
+  story(
+    Story.given(track, new TrackImported({ ...file, title: track.id })),
+    Story.when(new DescribeTrack({ trackId: track.id, title: "From The Tag" })),
+    Story.then(track, new TrackDescribed({ ...file, title: "From The Tag" })),
+    Story.when(new DescribeTrack({ trackId: track.id, title: "Another" })),
+    Story.then(track),
+    Story.query(FindTracks, { text: "" }, [{ id: track.id, title: "From The Tag" }]),
+  ),
+);
+
+it.effect(
+  "drops a tag the file no longer gives, and changes nothing when told the same again",
+  () =>
+    story(
+      Story.given(track, new TrackImported({ ...file, ...tags })),
+      Story.when(new DescribeTrack({ trackId: track.id, ...tags })),
+      Story.then(track),
+      Story.when(new DescribeTrack({ trackId: track.id, artist: "The Tones" })),
+      Story.then(track, new TrackDescribed({ ...file, artist: "The Tones" })),
+      Story.query(FindTracks, { text: "first light" }, []),
+      Story.query(FindTracks, { text: "" }, [{ id: track.id }]),
+    ),
+);
+
+it.effect("refuses to describe a track that was never imported", () =>
+  story(
+    Story.when(new DescribeTrack({ trackId: track.id, ...tags })),
+    Story.rejected(new NotImported()),
+  ),
+);
