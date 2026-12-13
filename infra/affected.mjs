@@ -1,4 +1,4 @@
-// Only report Cloudflare candidates. No provider credentials or writes.
+// Planning never needs Cloudflare credentials. Only the production job applies the plan.
 import { execFileSync } from "node:child_process";
 import { appendFileSync, readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
@@ -17,6 +17,32 @@ export function changed(base, head) {
     ? git("ls-tree", "-rz", "--name-only", head)
     : git("diff", "--name-only", "--no-renames", "-z", base, head, "--");
   return files.split("\0").filter(Boolean);
+}
+
+// Keep this narrower than "all markdown". Astro pages, public assets and
+// Effect Knobs package contents are inputs to real tasks.
+export function docsOnly(files) {
+  return files.every(
+    (file) =>
+      !/[\r\n]/.test(file) &&
+      (/^(README|ROADMAP|ICONS)\.md$/.test(file) ||
+        /^docs\/.+\.md$/.test(file) ||
+        (/^(apps|packages|infra)\/[^/]+\/README\.md$/.test(file) &&
+          file !== "packages/effect-knobs/README.md") ||
+        file === "infra/README.md"),
+  );
+}
+
+export function fastPath(files, baselines) {
+  return docsOnly(files) && Object.values(baselines).every(docsOnly);
+}
+
+export function validateBaseline(sha, stack, production) {
+  if (!production && !sha) return undefined;
+  if (production && sha === "pending") return sha;
+  if (!sha || !/^[a-f0-9]{40}$/.test(sha) || /^0{40}$/.test(sha))
+    throw new Error("Missing or invalid deployment baseline for " + stack);
+  return sha;
 }
 
 export function query(files) {
@@ -97,22 +123,51 @@ export function hostedChecks(checks) {
 
 function main() {
   const [from, to = "HEAD", mode] = process.argv.slice(2);
-  if (!from || from.startsWith("-") || to.startsWith("-") || (mode && mode !== "--check"))
-    throw new Error("Usage: bun run ci:affected BASE [HEAD] [--check]");
+  if (
+    !from ||
+    from.startsWith("-") ||
+    to.startsWith("-") ||
+    (mode && !["--check", "--preflight"].includes(mode))
+  )
+    throw new Error("Usage: bun run ci:affected BASE [HEAD] [--check|--preflight]");
   const head = git("rev-parse", "--verify", to + "^{commit}");
   if (head !== git("rev-parse", "HEAD"))
     throw new Error("Check out the target commit before planning");
   const base = /^0{40}$/.test(from) ? from : git("rev-parse", "--verify", from + "^{commit}");
   const files = changed(base, head);
   const baselines = {};
-  const lines = ["## Cloudflare dry run", "", "Comparison: " + base + " → " + head, ""];
-  for (const { stack } of sites) {
-    const sha = process.env["LAST_DEPLOYED_" + stack.toUpperCase()];
+  let pending = false;
+  const production =
+    process.env.GITHUB_EVENT_NAME === "push" &&
+    process.env.GITHUB_REF === "refs/heads/main" &&
+    process.env.GITHUB_ACTIONS === "true";
+  const lines = ["## Cloudflare selection", "", "Comparison: " + base + " → " + head, ""];
+  for (const { stack, app } of sites) {
+    const sha = validateBaseline(
+      process.env["LAST_DEPLOYED_" + stack.toUpperCase()],
+      stack,
+      production,
+    );
     if (!sha) continue;
-    if (!/^[a-f0-9]{40}$/.test(sha)) throw new Error("Expected a full deployed SHA for " + stack);
+    if (sha === "pending") {
+      pending = true;
+      baselines[stack] = ["infra/" + stack + "/alchemy.run.ts", "apps/" + app + "/package.json"];
+      lines.push("- " + stack + " awaiting first successful deployment");
+      continue;
+    }
     git("merge-base", "--is-ancestor", sha, head);
     baselines[stack] = deploymentFiles(changed(sha, head), sha, head);
     lines.push("- " + stack + " baseline: " + sha);
+  }
+  if (mode === "--preflight") {
+    const verified = production && !pending && process.env.BASE_VERIFIED === "true";
+    const skip = fastPath(files, verified ? {} : baselines);
+    if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, "skip=" + skip + "\n");
+    if (!skip) return;
+    const summary = lines.join("\n") + "\nDocumentation only. No install, checks or deployments.\n";
+    console.log(summary);
+    if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
+    return;
   }
   const { checks: local, stacks } = select(files, baselines, deploymentFiles(files, base, head));
   const checks = process.env.GITHUB_ACTIONS === "true" ? hostedChecks(local) : local;
@@ -120,7 +175,7 @@ function main() {
     lines.push("Hardware WebGPU qualification remains a separate local gate.");
   lines.push(
     "",
-    "Sites without a deployed SHA use the event range only.",
+    production ? "Production candidates after verification" : "Preview only",
     "",
     "Would deploy: " + (stacks.join(", ") || "none"),
     "",

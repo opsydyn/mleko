@@ -7,7 +7,7 @@
     "dev": "alchemy dev",
     "key": "test -e .env.deploy || (umask 077 && printf 'MLEKO_OWNER_KEY=%s\\n' \"$(openssl rand -hex 32)\" > .env.deploy)",
     "plan": "alchemy plan --profile tech-radar --env-file .env.deploy",
-    "deploy": "bun ../deploy.ts --profile tech-radar --env-file .env.deploy",
+    "deploy": "alchemy deploy --profile tech-radar --env-file .env.deploy",
     "destroy": "alchemy destroy --profile tech-radar --env-file .env.deploy",
     "typecheck": "tsc --noEmit"
   },

@@ -1,6 +1,12 @@
 # Deploys return through the local wrapper
 
-Accepted, 13 December 2026: option A, as proposed, and built the same day. It was agreed before `infra/deploy.ts` changed, because that file is the only thing between a command and production. Nothing has been deployed through it yet.
+Superseded, 13 December 2026, the day it was accepted and built. While its pull request was open, `main` settled the same question another way (`f2900fd`), and that is what stands. Nothing was ever deployed through what this ADR built, and none of its code remains. It is kept as the record of the option that was not taken.
+
+## What stands instead
+
+A push to `main` deploys the affected sites from CI, through a `production` environment that holds the Cloudflare credentials: option B below, with more care than this ADR gave it credit for. It records each deploy as a GitHub deployment, which is the baseline this ADR wanted, and checks the live homepage against the build. The local wrapper publishes only with `--stage prod --publish` and the pinned profile, and refuses every other flag, which is stricter than the three flags allowed here. Any other stage is a preview. [`infra/README.md`](../../infra/README.md) describes it.
+
+What this ADR feared in option B still deserves a reader's eye: hosted CI cannot run the hardware WebGPU suite. `main` answers it with a reviewer's approval on the environment before the Player is released.
 
 ## Context
 

@@ -12,7 +12,7 @@ A deploy differs from the three sites of [ADR 0010](0010-cloudflare-hosting.md) 
 
 **The server deploys as the sites do, with the same wrapper and the same store, and takes its owner's key from a file of its own.**
 
-- **The same commands.** From `infra/server`: `bun run plan`, `bun run deploy`, `bun run destroy`. Deploy goes through `infra/deploy.ts`, so a `prod` stage has the same gate as the sites: a clean `main` whose checks pass. With no stage named it is the deployer's own `live_$USER` stage, at a workers.dev address.
+- **The same commands.** From `infra/server`: `bun run plan`, `bun run deploy`, `bun run destroy`. As first built, deploy went through `infra/deploy.ts`, so a `prod` stage had the same gate as the sites. It now calls Alchemy directly and has no production stage: see the last section. With no stage named it is the deployer's own `live_$USER` stage, at a workers.dev address.
 - **State by mode.** `bun run dev` keeps its state on the machine, as before, and needs no account. A deployed stage keeps it in `mleko-state-store` with the sites'. A checkout can then be lost without losing the record of what was created.
 - **A key of its own.** `bun run key` writes 256 random bits to `.env.deploy` as `MLEKO_OWNER_KEY`, readable only by its owner, and does nothing if the file is there. Plan, deploy and destroy read that file and not `.env`, so the key that guards a deployed library is never the one a local run uses. Alchemy binds it to the Worker as a secret. Git ignores the file. The key is never in a command line.
 - **No key, no deploy.** Without `.env.deploy` the command stops before it reaches Cloudflare. A key shorter than 32 characters deploys but matches nothing, which locks the owner out and lets nobody in.
@@ -32,7 +32,9 @@ Workers, Durable Objects, D1 and R2 each have a free allowance. Past it, R2 char
 
 ## After the merge with main
 
-`main` had meanwhile made `infra/deploy.ts` a dry run for every stack, while the change matrix of its CI is qualified: it names the stage and stops, and calls nothing. The server's `bun run deploy` goes through that wrapper, so since the merge it is a rehearsal too. The stage above was deployed before the merge, with the wrapper as it was. `bun run plan` still reads Cloudflare. [ADR 0021](0021-deploys-return-through-the-wrapper.md) then made the wrapper deploy again, for the sites and the server alike. The server is not yet one of the matrix's candidates.
+`main` had meanwhile made `infra/deploy.ts` a dry run for every stack, while the change matrix of its CI is qualified: it names the stage and stops, and calls nothing. The server's `bun run deploy` goes through that wrapper, so since the merge it is a rehearsal too. The stage above was deployed before the merge, with the wrapper as it was. `bun run plan` still reads Cloudflare. [ADR 0021](0021-deploys-return-through-the-wrapper.md) proposed making the wrapper deploy again, for the sites and the server alike.
+
+Before that reached `main`, `main` settled it another way (`f2900fd`): a push to `main` deploys the affected sites from CI, and the local wrapper publishes only production, only for the three sites, and checks each site's homepage afterwards. That wrapper has no place for the server, which is not a site and has no homepage to check. So the server's `bun run deploy` calls Alchemy directly, for a personal stage, and Alchemy asks before it changes anything. The server has no production stage and no gate of its own yet. Giving it both is a decision still to make. The server is not one of the matrix's candidates.
 
 ## What this does not settle
 

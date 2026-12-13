@@ -13,6 +13,8 @@ on:
 
 permissions:
   contents: read
+  deployments: read
+  actions: read
 
 # Never cancel a main comparison. Two consecutive pushes can affect different sites.
 concurrency:
@@ -25,13 +27,91 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
+      BASE: ${{ inputs.base || github.event.pull_request.base.sha || github.event.before }}
       MOON_CONCURRENCY: "3"
     outputs:
-      stacks: ${{ steps.verify.outputs.stacks }}
+      stacks: ${{ steps.verify.outputs.stacks || '[]' }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           fetch-depth: 0
+          persist-credentials: false
+      - name: Read successful production baselines
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LAST_DEPLOYED_MLEKO: ${{ vars.LAST_DEPLOYED_MLEKO || '547e7af63ceb3ae76bf3cceea880e0b68326911d' }}
+          LAST_DEPLOYED_SHOWCASE: ${{ vars.LAST_DEPLOYED_SHOWCASE || '547e7af63ceb3ae76bf3cceea880e0b68326911d' }}
+          LAST_DEPLOYED_PROMO: ${{ vars.LAST_DEPLOYED_PROMO || 'pending' }}
+        run: |
+          # A green parent already compared each site with its own baseline.
+          # Older, unrelated changes need not invalidate the docs shortcut.
+          [[ "$BASE" =~ ^[0-9a-f]{40}$ ]]
+          result=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&event=push&head_sha=$BASE&per_page=1" --jq '.workflow_runs[0].conclusion')
+          if [[ "$result" == success ]]; then echo "BASE_VERIFIED=true" >> "$GITHUB_ENV"; fi
+          for stack in mleko showcase promo; do
+            key="LAST_DEPLOYED_$(printf '%s' "$stack" | tr '[:lower:]' '[:upper:]')"
+            api="repos/$GITHUB_REPOSITORY/deployments"
+            record=$(gh api "$api?task=mleko-$stack&environment=production&per_page=1" --jq '.[0] // empty')
+            sha=""
+            if [[ -n "$record" ]]; then
+              id=$(jq -r '.id' <<< "$record")
+              status=$(gh api "$api/$id/statuses" --jq '.[0].state')
+              [[ "$status" == success ]] || { echo "Incomplete release record for $stack"; exit 1; }
+              sha=$(jq -r '.sha' <<< "$record")
+            fi
+            sha=${sha:-${!key}}
+            [[ "$sha" =~ ^[0-9a-f]{40}$ || "$sha" == pending ]]
+            echo "$key=$sha" >> "$GITHUB_ENV"
+          done
+      - name: Check for documentation only before installing dependencies
+        id: preflight
+        run: |
+          [[ "$BASE" =~ ^[0-9a-f]{40}$ ]]
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            git merge-base --is-ancestor "$BASE" "$GITHUB_SHA"
+          fi
+          node infra/affected.mjs "$BASE" "$GITHUB_SHA" --preflight
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        if: steps.preflight.outputs.skip != 'true'
+        with:
+          node-version: 24.15.0
+          package-manager-cache: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        if: steps.preflight.outputs.skip != 'true'
+        with:
+          bun-version: 1.4.4
+      - name: Verify vendored sources and install
+        if: steps.preflight.outputs.skip != 'true'
+        run: |
+          sha256sum --check vendor/pleat/SHA256SUMS
+          bun install --frozen-lockfile
+      - name: Verify affected targets
+        if: steps.preflight.outputs.skip != 'true'
+        id: verify
+        run: bun run ci:affected "$BASE" "$GITHUB_SHA" --check
+
+  cloudflare-production:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.verify.outputs.stacks != '[]'
+    environment: production
+    permissions:
+      contents: read
+      deployments: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        stack: ${{ fromJSON(needs.verify.outputs.stacks) }}
+    concurrency:
+      group: cloudflare-production-${{ matrix.stack }}
+      cancel-in-progress: false
+    env:
+      STACK: ${{ matrix.stack }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
@@ -44,37 +124,27 @@ jobs:
         run: |
           sha256sum --check vendor/pleat/SHA256SUMS
           bun install --frozen-lockfile
-      # The PR checkout is GitHub's merge commit. Compare it to its base.
-      - name: Verify affected targets and report Cloudflare candidates
-        id: verify
+      - name: Reject superseded releases
         env:
-          BASE: ${{ inputs.base || github.event.pull_request.base.sha || github.event.before }}
-          LAST_DEPLOYED_MLEKO: ${{ github.event_name == 'push' && vars.LAST_DEPLOYED_MLEKO || '' }}
-          LAST_DEPLOYED_SHOWCASE: ${{ github.event_name == 'push' && vars.LAST_DEPLOYED_SHOWCASE || '' }}
-          LAST_DEPLOYED_PROMO: ${{ github.event_name == 'push' && vars.LAST_DEPLOYED_PROMO || '' }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          [[ "$BASE" =~ ^[0-9a-f]{40}$ ]]
-          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
-            git merge-base --is-ancestor "$BASE" "$GITHUB_SHA"
-          fi
-          bun run ci:affected "$BASE" "$GITHUB_SHA" --check
-
-  cloudflare-dry-run:
-    needs: verify
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.verify.outputs.stacks != '[]'
-    permissions: {}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 3
-    strategy:
-      fail-fast: false
-      matrix:
-        stack: ${{ fromJSON(needs.verify.outputs.stacks) }}
-    concurrency:
-      group: cloudflare-dry-run-${{ matrix.stack }}
-      cancel-in-progress: false
-    steps:
-      - name: Report only
+          [[ "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" == "$GITHUB_SHA" ]]
+          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" && -z "$(git status --porcelain)" ]]
+      - name: Publish the verified stack
+        working-directory: infra/${{ matrix.stack }}
         env:
-          STACK: ${{ matrix.stack }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
-          printf 'Dry run only. Would deploy %s at %s. No Cloudflare request was made.\n' "$STACK" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+          : "${CLOUDFLARE_ACCOUNT_ID:?Missing production account}" "${CLOUDFLARE_API_TOKEN:?Missing production token}"
+          node_modules/.bin/alchemy deploy --stage prod --yes --no-input
+      - name: Check delivery and record the successful commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node infra/delivery.mjs "$STACK"
+          api="repos/$GITHUB_REPOSITORY/deployments"
+          id=$(jq -n --arg sha "$GITHUB_SHA" --arg task "mleko-$STACK" \
+            '{ref:$sha, task:$task, environment:"production", auto_merge:false, required_contexts:[], production_environment:true}' |
+            gh api "$api" --input - --jq .id)
+          gh api "$api/$id/statuses" -f state=success -F auto_inactive=false --silent

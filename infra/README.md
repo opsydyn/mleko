@@ -14,7 +14,9 @@ From the root, run `bun moon run app-infra:typecheck showcase-infra:typecheck pr
 
 ### Check the deployment matrix
 
-**CI is a dry run only.** The [workflow](../.github/workflows/ci.yml) cannot publish a Worker and holds no Cloudflare credentials. Deploys are made from a trusted machine with the [local wrapper](deploy.ts) ([ADR 0021](../docs/adr/0021-deploys-return-through-the-wrapper.md)). The [selector](affected.mjs) reports which sites need a build. It does not compare provider state, run Alchemy or publish an npm package.
+The [selector](affected.mjs) runs without provider credentials. Only pushes to `main` can reach the [production job](../.github/workflows/ci.yml). Pull requests and manual replays can run checks but cannot publish. Package releases remain separate.
+
+Before setting up Node, Bun or dependencies, the runner uses its bundled Node to compare paths. Root guides, Markdown under `docs/` and workspace READMEs can skip setup. Effect Knobs packages its README, so that file still goes through Moon. Changes to Astro pages, public files, mixed changes and pending releases also take the full selection path. A successful parent push establishes that older changes to other sites have already been considered.
 
 Run these commands from the repository root after installing the frozen workspace.
 
@@ -43,27 +45,15 @@ Pull requests compare the base commit with GitHub’s merge result. A push to ma
 
 To replay a range on GitHub, choose **Mleko CI → Run workflow**, select `main` and supply the full SHA of an ancestor as `base`. Replays ignore deployment markers and report only changes since that commit.
 
-For a pending deployment, set the appropriate non-secret repository variable to the full Git SHA last successfully deployed to that site. Use `LAST_DEPLOYED_MLEKO`, `LAST_DEPLOYED_SHOWCASE` or `LAST_DEPLOYED_PROMO`. A missing variable falls back to the event range. A malformed, unavailable or non-ancestor SHA stops the rehearsal. Leave a failed deployment’s baseline unchanged. Dry runs never advance these markers. A production deploy that succeeds prints the command that sets its site's marker; run it then. No site has a marker yet: each site's first production deploy through the wrapper sets its own. After the first, verify a retry across consecutive pushes: with a marker at an older commit, a documentation-only push must still report that site.
+The production job records a GitHub deployment with task `mleko-<stack>` after Alchemy succeeds and [delivery checks](delivery.mjs) pass. Each stack compares against its own latest successful record. Failed uploads and failed checks leave the previous baseline in place. An incomplete record or an invalid or unrelated SHA stops selection for investigation. Rerun a failed job if its SHA still heads `main`. Otherwise the next push checks outstanding changes.
+
+Before the first record, the workflow uses `547e7af` for Mleko and Showcase, verified on 13 December 2026. Promo starts as `pending` until both the apex and the permanent www redirect pass. A pending stack is selected even on a docs push. To supply a different verified starting point before a first record, set the full deployed SHA in `LAST_DEPLOYED_MLEKO`, `LAST_DEPLOYED_SHOWCASE` or `LAST_DEPLOYED_PROMO` in repository variables.
 
 ### Use
 
-From `infra/mleko`, `infra/showcase` or `infra/promo`:
+Configure the GitHub `production` environment for `main` only. Store `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` as environment secrets. Scope the token to the hosting account and zones. Alchemy needs access to the existing state store, Workers, assets and custom domains. Promo also manages the dynamic redirect for `www.mleko.app` in the `mleko.app` zone. Require reviewer approval for the hardware qualification before releasing the Player. Never copy a local login profile to GitHub.
 
-```sh
-bun run plan                        # what a deploy would change, for your live_$USER stage
-bun run deploy --dry-run            # name the stage and stop
-bun run deploy                      # deploy your live_$USER stage, on workers.dev
-bun run plan --stage prod           # what a production deploy would change
-bun run deploy --stage prod --dry-run   # the production gate, then stop
-bun run deploy --stage prod         # the production gate, then production
-```
-
-Read every plan before deploying. The wrapper passes Alchemy `--profile`, `--env-file` and `--yes` and refuses any other flag, `--adopt` by name. Alchemy asks for a yes in a terminal; `--yes` answers it and also lets Alchemy upgrade the state store unasked, so use it only for a plan already read.
-
-Plan and deploy contact Cloudflare through the local `tech-radar` Alchemy profile. They require credentials and are outside automated CI. Running `alchemy deploy` directly skips the gate: don't, for production.
-
-`infra/server` has the same commands. Its `destroy` also erases everything the library knows
-of its tracks and keys, and stops at a bucket that still holds files.
+For local operation, change to `infra/mleko`, `infra/showcase` or `infra/promo`. Run `bun run plan --stage prod` with the local `tech-radar` profile to review the provider plan. Use `bun run deploy --stage prod` to rehearse the gate. **`bun run deploy --stage prod --publish` publishes to production.** The wrapper requires an explicit stage, checks clean main before and after the full gate, invokes Alchemy interactively and verifies delivery. A local deployment does not write a GitHub release record. Coordinate local recovery with the automated workflow.
 
 ### After a deploy
 
@@ -95,14 +85,18 @@ Every other stage answers only at its workers.dev address.
 
 A fourth stack, `mleko-server` in [`server`](server/alchemy.run.ts) (`@mleko/server`), is
 Mleko's own music server: a Worker with Durable Objects, an R2 bucket and a D1 database. It
-is outside the deployment matrix and has no marker. One personal stage of it is deployed. [ADR 0020](../docs/adr/0020-deploying-the-server.md) has the
+is outside the deployment matrix and the production job, and has no production stage. One
+personal stage of it is deployed. From `infra/server`, `bun run plan` shows what a deploy to
+your own stage would change and `bun run deploy` makes it, by calling Alchemy directly. Its
+`destroy` also erases everything the library knows of its tracks and keys, and stops at a
+bucket that still holds files. [ADR 0020](../docs/adr/0020-deploying-the-server.md) has the
 details.
 
 ### Secrets
 
-No site has runtime secrets. The server has one, its owner's key. `bun run key` in
-`infra/server` writes it to `.env.deploy`, which git ignores and which its plan reads. Never
-paste a token or a key into a chat, a command line or a commit.
+The sites have no runtime secrets. The server has one, its owner's key. `bun run key` in
+`infra/server` writes it to `.env.deploy`, which git ignores and which its plan and deploy
+read. Never paste a token or a key into a chat, a command line or a commit.
 
 ### Versions
 
@@ -117,7 +111,7 @@ key.
 
 ### The production gate
 
-The [local wrapper](deploy.ts) checks the chosen stage and, for production, a clean checkout on main and the full workspace gate. Then it deploys, or with `--dry-run` reports the target and stops. GitHub Actions verifies affected checks and summarises candidates in separate, permissionless jobs on main. Each site has its own concurrency group. No Cloudflare credentials are used.
+The [local wrapper](deploy.ts) runs the full workspace gate. GitHub Actions uses affected checks and a separate environment job for each selected site. Each stack has a concurrency group. Before calling Alchemy the job verifies that the checkout is clean and still matches the remote main tip. Only the publish step receives Cloudflare credentials. The delivery check compares the live homepage with the build, checks security headers and verifies Promo’s path and query redirect.
 
 Hosted CI uses `playground:smoke` for offline audio and the missing-WebGPU error path. The full `playground:gpu` suite rejects software adapters. Keep hardware qualification on a trusted machine before any production approval. A successful CI summary alone cannot qualify a deploy.
 

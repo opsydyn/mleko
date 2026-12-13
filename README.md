@@ -87,7 +87,7 @@ The Player starts in Authentic. Open [Enhanced](http://127.0.0.1:5202/?profile=e
 
 ### Verify
 
-Run `bun run ci:affected HEAD~1 HEAD` to preview checks and Cloudflare candidates for the latest commit. Add `--check` to run the checks. [GitHub Actions](.github/workflows/ci.yml) reports deployment candidates in dry-run mode. The [hosting guide](infra/README.md#check-the-deployment-matrix) covers the change matrix, hardware verification and shared worktree cache.
+Run `bun run ci:affected HEAD~1 HEAD` to preview checks and Cloudflare candidates for the latest commit. Add `--check` to run the checks. On pushes to `main`, [GitHub Actions](.github/workflows/ci.yml) verifies affected sites before deploying them to Cloudflare. Pull requests and manual replays only preview deployment candidates. The [hosting guide](infra/README.md#check-the-deployment-matrix) covers the change matrix, hardware verification and shared worktree cache.
 
 For quick feedback run `bun run typecheck`, `bun run lint`, `bun run format`, `bun run dead-code` and `bun run test`. The full gate also checks generated OpenSubsonic sources, infrastructure types, the deployment guard, the installed Effect Knobs tarball and all three apps in Chrome. It runs locally with `MLEKO_URL` unset and ports 48761–48763 free.
 

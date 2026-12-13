@@ -4,9 +4,8 @@
  * every request. Its islands are drawn at build time and start in the browser.
  *
  *   bun run plan                  what a deploy would change, for your live_$USER stage
- *   bun run deploy                deploy your live_$USER stage, on workers.dev
- *   bun run deploy --stage prod   the production gate (../deploy.ts), then production
- *   bun run deploy --dry-run      name the stage, run the gate for production, and stop
+ *   bun run deploy                rehearse a local deployment without contacting Cloudflare
+ *   bun run deploy --stage prod   rehearse the production gate without deploying
  *   bun run destroy               remove your stage
  *
  * See docs/plans/2026-12-06-mleko-promo-site.md and docs/adr/0011-mleko-promo-site.md.
