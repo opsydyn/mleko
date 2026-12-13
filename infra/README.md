@@ -15,6 +15,10 @@ deployed.
 
 Every other stage answers only at its workers.dev address.
 
+A fourth stack, `mleko-server` in `server` (`@mleko/server`), is Mleko's own music server:
+a Worker with Durable Objects, an R2 bucket and a D1 database. It is not deployed. How it
+would be is in [ADR 0020](../docs/adr/0020-deploying-the-server.md).
+
 ## Versions
 
 Every Alchemy package comes from the root's `infra` catalog, pinned at `2.0.0-beta.88`, so
@@ -27,8 +31,9 @@ key.
 ## Credentials
 
 Local deploys use the `tech-radar` Alchemy profile, which reaches the same Cloudflare account
-as fold-kit-experiments; the package scripts pass `--profile tech-radar`. Neither site has
-runtime secrets. Never paste a token into a chat, a command line or a commit.
+as fold-kit-experiments; the package scripts pass `--profile tech-radar`. No site has
+runtime secrets. The server has one, its owner's key: `bun run key` in `infra/server` writes
+it to `.env.deploy`, which git ignores and which plan and deploy read. Never paste a token into a chat, a command line or a commit.
 
 ## Use
 
@@ -41,6 +46,9 @@ bun run plan --stage prod     # what a production deploy would change
 bun run deploy --stage prod   # the production gate, then production
 bun run destroy               # remove your stage
 ```
+
+`infra/server` has the same commands. Its `destroy` also erases everything the library knows
+of its tracks and keys, and stops at a bucket that still holds files.
 
 Read every plan before deploying. Never pass `--adopt` to take over resources this stack did
 not create.

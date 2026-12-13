@@ -1,5 +1,6 @@
-# The server spike's own checks. `bun run dev` stays a package script: it starts workerd and
-# listens on a port, so moon neither runs nor caches it.
+# The server's own checks. `bun run dev` stays a package script: it starts workerd and
+# listens on a port. plan, deploy and destroy stay package scripts too: they need Cloudflare
+# credentials and the network. Moon neither runs nor caches any of them.
 tasks:
   typecheck:
     description: tsc over the Worker, the model and the stack
