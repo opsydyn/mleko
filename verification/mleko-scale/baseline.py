@@ -10,7 +10,7 @@ assert subprocess.check_output([music/'reference','--version']).strip()==b'4.1.8
 sys.path.insert(0,str(here.parent/'mleko-display'))
 from probes import after
 source=after.replace('48768','48769').replace('&aa=display','')
-env=dict(os.environ,WIDMO_TRACE='/dev/null',WIDMO_TEXTURE_DIR=str(here.parents[1]/'packages/widmo/assets'))
+env=dict(os.environ,MLEKO_TRACE='/dev/null',MLEKO_TEXTURE_DIR=str(here.parents[1]/'packages/mleko/assets'))
 for index in [2,1,0,19,8,17]:
     row=manifest['cases'][index]
     assert sha(pack/row['name'])==row['sha256']

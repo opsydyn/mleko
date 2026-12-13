@@ -1,6 +1,6 @@
 # Daydreamer: a NaN kept in every equation block
 
-_yin - 300 - Daydreamer_ failed from frame 60 against projectM 4.1.3 on the Apple M4 Pro, and no earlier round had traced it. It first differed at frame 1, at 48 pixels along the left edge, where projectM drew a short yellow segment and Widmo drew nothing. Drawing each part alone put the difference in custom wave 3, a thick additive spectrum line, and in nothing else. Its alpha fades in behind `q3`:
+_yin - 300 - Daydreamer_ failed from frame 60 against projectM 4.1.3 on the Apple M4 Pro, and no earlier round had traced it. It first differed at frame 1, at 48 pixels along the left edge, where projectM drew a short yellow segment and Mleko drew nothing. Drawing each part alone put the difference in custom wave 3, a thick additive spectrum line, and in nothing else. Its alpha fades in behind `q3`:
 
 ```
 wave_3_per_point32=d=above(q3-sample,0)*below(q3-sample,t4)*(sample-q3)/t4;
@@ -8,7 +8,7 @@ wave_3_per_point33=d=sqrt(d)*(1-sqrt((sample-q3)/t4));
 wave_3_per_point34=a=a*d;
 ```
 
-Where a sample is below `q3`, `sample-q3` is negative, so `d` is the square root of a negative number: NaN. projectM's evaluator calls C's `sqrt`, stores the NaN in the register and multiplies it into `a`. Its colour modulo keeps the NaN, and the GPU lights those points. Widmo's evaluator replaced a NaN with 0 on every assignment outside per-pixel equations, so it drew them with alpha 0. A [previous round](../warp-domain/RESULTS.md) had already found that per-pixel registers keep a NaN, as projectM's do, and Widmo now keeps it in every equation block.
+Where a sample is below `q3`, `sample-q3` is negative, so `d` is the square root of a negative number: NaN. projectM's evaluator calls C's `sqrt`, stores the NaN in the register and multiplies it into `a`. Its colour modulo keeps the NaN, and the GPU lights those points. Mleko's evaluator replaced a NaN with 0 on every assignment outside per-pixel equations, so it drew them with alpha 0. A [previous round](../warp-domain/RESULTS.md) had already found that per-pixel registers keep a NaN, as projectM's do, and Mleko now keeps it in every equation block.
 
 **_yin - 300 - Daydreamer_ now matches projectM at all five checkpoints**, byte for byte at four of them; at frame 30 one pixel differs by one level. A [fixture](../../fixtures/nan-wave-alpha.milk) that draws wave 3 alone matches projectM byte for byte at all 120 frames. Because any equation that produces a NaN could change, every importable original was replayed:
 
@@ -19,13 +19,13 @@ Where a sample is below `q3`, `sample-q3` is negative, so `d` is the square root
 
 The ledger now records **537 matches, 4 visual divergences and 11 original-byte import failures**. [Complete ledger](corpus.json) · [Checkpoint summary](checkpoint-summary.json)
 
-![Frame 90 of Daydreamer: projectM, Widmo and the pixels that differ, before and after](original-frame-90.png)
+![Frame 90 of Daydreamer: projectM, Mleko and the pixels that differ, before and after](original-frame-90.png)
 
-_Frame 90 of yin - 300 - Daydreamer. Left: projectM. Middle: Widmo. Right: the pixels that differ, grey by 1 to 3 levels, red by more, each drawn three pixels wide. Top: before, with 89,765 pixels differing. Bottom: after, with none._
+_Frame 90 of yin - 300 - Daydreamer. Left: projectM. Middle: Mleko. Right: the pixels that differ, grey by 1 to 3 levels, red by more, each drawn three pixels wide. Top: before, with 89,765 pixels differing. Bottom: after, with none._
 
 ## Finding the wave
 
-With only waves 0 to 2 enabled, or only the four shapes, the preset matched projectM at frames 1 to 3. With only wave 3 it differed at 58 pixels at frame 1, all dark in Widmo. At that frame `q3` is about 0.13, and Widmo's point data showed the first 67 of the wave's 512 points with a NaN alpha once NaN was kept. They lie at x = −1 to −0.93, which is columns 0 to 21: the segment projectM drew. Kept as NaN, the wave matched projectM apart from one pixel, by one level, at 17 frames. Those came from the border and the decayed feedback, not the wave: with the border off one remained, at frame 114, and with no decay none. The last point's position is also NaN, where `pow(1-sample,-.5)` is infinite, but it lights nothing.
+With only waves 0 to 2 enabled, or only the four shapes, the preset matched projectM at frames 1 to 3. With only wave 3 it differed at 58 pixels at frame 1, all dark in Mleko. At that frame `q3` is about 0.13, and Mleko's point data showed the first 67 of the wave's 512 points with a NaN alpha once NaN was kept. They lie at x = −1 to −0.93, which is columns 0 to 21: the segment projectM drew. Kept as NaN, the wave matched projectM apart from one pixel, by one level, at 17 frames. Those came from the border and the decayed feedback, not the wave: with the border off one remained, at frame 114, and with no decay none. The last point's position is also NaN, where `pow(1-sample,-.5)` is infinite, but it lights nothing.
 
 ## Fixture
 
@@ -40,7 +40,7 @@ The comparison requires byte identity at all five checkpoints.
 
 ## Production change
 
-[eel.ts](../../../packages/widmo/src/eel.ts) now stores every assignment's value as computed, NaN included, and reads `below` of unordered operands as projectM does, in every block. Both rules held only for per-pixel equations, behind a flag that is removed. [legacy-preset.ts](../../../packages/widmo/src/legacy-preset.ts) no longer passes it.
+[eel.ts](../../../packages/mleko/src/eel.ts) now stores every assignment's value as computed, NaN included, and reads `below` of unordered operands as projectM does, in every block. Both rules held only for per-pixel equations, behind a flag that is removed. [legacy-preset.ts](../../../packages/mleko/src/legacy-preset.ts) no longer passes it.
 
 A unit test checks that a frame equation keeps a NaN and that later statements read it, and that a custom wave's NaN alpha reaches its vertex data. It fails without the change. The test of unordered `below` and `above` now runs without the flag.
 

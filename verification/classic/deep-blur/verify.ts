@@ -2,7 +2,7 @@ import { chromium } from "@playwright/test";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { importMilk } from "../../../packages/widmo/src/import-milk";
+import { importMilk } from "../../../packages/mleko/src/import-milk";
 import trace from "./trace.json";
 
 const [original, captureDir, preview] = process.argv.slice(2);

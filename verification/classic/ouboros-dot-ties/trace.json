@@ -2,7 +2,7 @@
   "reference": "projectM 4.1.3 (projectm-sys 1.2.2) on an Apple M4 Pro under macOS, 640x400",
   "frame7": {
     "description": "After the scaled-cosine correction, frame 7 of Ouboros differed from projectM at 2 pixels. A copy whose composite shows the main image texel for texel differed at the same frame, and a copy that drew only the waves as dots located it in one custom-wave dot.",
-    "dot": "Custom wave 1, smoothed vertex 511, at frame 7. Its float32 window x, x*320 then +320, is 292.001953125: exactly half a 1/256-pixel step past column boundary 292. projectM covered column 292; Widmo rounded the tie to even and covered column 291."
+    "dot": "Custom wave 1, smoothed vertex 511, at frame 7. Its float32 window x, x*320 then +320, is 292.001953125: exactly half a 1/256-pixel step past column boundary 292. projectM covered column 292; Mleko rounded the tie to even and covered column 291."
   },
   "dumps": "A copy of the pinned projectM build printed every custom wave's smoothed vertices and every classic dot copy as hexadecimal floats. A copy of the original that drew its waves as dots supplied natural positions; a sweep preset placed dots within a few float32 ulps of 1/256-pixel ties at column and row boundaries.",
   "naturalDots": {
@@ -52,8 +52,8 @@
       }
     },
     "unexplained": "Every column the best x model misses lies on a float32 tie or one ulp below it. Dots with the same exact offset from the tie split by position: at 0.75 ulp below a tie between 256 and 512 pixels, columns up to 476 rounded down and columns from 481 rounded up. No single viewport scale error fits: the bounds it must satisfy contradict each other.",
-    "widmoPixels": {
-      "description": "Pixels differing from projectM over the sweep's 120 frames, rendered by Widmo.",
+    "mlekoPixels": {
+      "description": "Pixels differing from projectM over the sweep's 120 frames, rendered by Mleko.",
       "previousRule": 45552,
       "windowCoordinatesTiesUp": 5664,
       "newRule": 3360
@@ -66,7 +66,7 @@
     "smoothWaveOrder": 326160,
     "previousThinWaveOrder": 197457
   },
-  "remainingClassicDots": "Frames 48, 52 and 111 of the dot copy still differ at 4 pixels each. Each is a classic dot projectM placed within 0.024 of a 1/256-pixel step of a tie, for example 274.9981 pixels from the top at frame 111. Widmo's classic vertex differs from projectM's by a few float32 ulps there, so the dot snaps to the other row. The tie rule reproduces projectM's own positions at all 33,858 isolated classic dots.",
+  "remainingClassicDots": "Frames 48, 52 and 111 of the dot copy still differ at 4 pixels each. Each is a classic dot projectM placed within 0.024 of a 1/256-pixel step of a tie, for example 274.9981 pixels from the top at frame 111. Mleko's classic vertex differs from projectM's by a few float32 ulps there, so the dot snaps to the other row. The tie rule reproduces projectM's own positions at all 33,858 isolated classic dots.",
   "originalOverOneHundredTwentyFrames": {
     "before": {
       "passing": 91,

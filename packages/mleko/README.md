@@ -1,13 +1,13 @@
-# @widmo/visuals
+# @mleko/visuals
 
-The `packages/widmo` directory contains the MilkDrop interpreter and Mleko scene definitions. Its workspace import name is `@widmo/visuals`.
+The `packages/mleko` directory contains the MilkDrop interpreter and Mleko scene definitions. Its workspace import name is `@mleko/visuals`.
 
 ## Tutorial
 
 From the [workspace root](../../README.md), read the First Light preset and evaluate its zoom equation.
 
 ```sh
-bun -e 'import { parseMilk } from "./packages/widmo/src/milk.ts";
+bun -e 'import { parseMilk } from "./packages/mleko/src/milk.ts";
 const text = await Bun.file("verification/fixtures/first-light.milk").text();
 const preset = parseMilk(text);
 console.log(preset.values.fdecay, preset.frame.zoom(0, 4))'
@@ -18,7 +18,7 @@ Expect decay `0.97` and zoom close to `1.014`. Change the second argument to `0`
 ## How-to guides
 
 - To diagnose a rejected preset, start with [importMilk](src/import-milk.ts). Look for a shader version declaration and numbered warp or composite lines. Reduce the failure to a fixture and add a case beside the [parser tests](src/milk.test.ts) or [programmable tests](src/legacy.test.ts).
-- Run `bun moon run widmo:test` for the interpreter and `bun moon run playground:gpu` for rendering. Compare the [classic](../../verification/classic/RESULTS.md) and [programmable](../../verification/programmable/RESULTS.md) evidence for the affected path.
+- Run `bun moon run mleko:test` for the interpreter and `bun moon run playground:gpu` for rendering. Compare the [classic](../../verification/classic/RESULTS.md) and [programmable](../../verification/programmable/RESULTS.md) evidence for the affected path.
 
 ## Reference
 

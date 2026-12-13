@@ -2,13 +2,13 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { expect, test } from "@playwright/test";
-import { geometryStage } from "../../../packages/widmo/src/legacy-gpu";
+import { geometryStage } from "../../../packages/mleko/src/legacy-gpu";
 import orientationEdges from "../../../verification/classic/custom-wave-orientation/regression-edges.json" with { type: "json" };
 import regressionEdges from "../../../verification/classic/segment-842/edges.json" with { type: "json" };
 
 test("covers the native cells on isolated thick custom-wave segments", async ({ page }) => {
   const edges: typeof regressionEdges =
-    process.env.WIDMO_FULL_EDGE_SWEEP === "1"
+    process.env.MLEKO_FULL_EDGE_SWEEP === "1"
       ? [
           "../../../verification/classic/segment-842/native-edges.json.gz",
           "../../../verification/classic/custom-wave-orientation/held-out-edges.json.gz",

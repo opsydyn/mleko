@@ -6,49 +6,49 @@
       "x": 308,
       "y": 27,
       "nativeCoverageLevel": 74,
-      "widmoCoverageLevel": 75
+      "mlekoCoverageLevel": 75
     },
     {
       "frame": 52,
       "x": 556,
       "y": 4,
       "nativeCoverageLevel": 24,
-      "widmoCoverageLevel": 25
+      "mlekoCoverageLevel": 25
     },
     {
       "frame": 57,
       "x": 564,
       "y": 12,
       "nativeCoverageLevel": 84,
-      "widmoCoverageLevel": 84
+      "mlekoCoverageLevel": 84
     },
     {
       "frame": 57,
       "x": 565,
       "y": 12,
       "nativeCoverageLevel": 84,
-      "widmoCoverageLevel": 84
+      "mlekoCoverageLevel": 84
     },
     {
       "frame": 57,
       "x": 566,
       "y": 12,
       "nativeCoverageLevel": 84,
-      "widmoCoverageLevel": 84
+      "mlekoCoverageLevel": 84
     },
     {
       "frame": 58,
       "x": 584,
       "y": 13,
       "nativeCoverageLevel": 172,
-      "widmoCoverageLevel": 172
+      "mlekoCoverageLevel": 172
     },
     {
       "frame": 58,
       "x": 585,
       "y": 13,
       "nativeCoverageLevel": 172,
-      "widmoCoverageLevel": 172
+      "mlekoCoverageLevel": 172
     }
   ]
 }

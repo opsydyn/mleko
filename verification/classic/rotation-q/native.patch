@@ -3,7 +3,7 @@
 @@ -250,4 +250,19 @@
      m_perPixelContext.LoadPerFrameQVariables(m_state, m_perFrameContext);
  
-+    if (const char* path = std::getenv("WIDMO_Q_TRACE")) {
++    if (const char* path = std::getenv("MLEKO_Q_TRACE")) {
 +        static FILE* out = std::fopen(path, "wb");
 +        if (!out) std::abort();
 +        const auto& f = m_perFrameContext;
@@ -32,7 +32,7 @@
 @@ -156,4 +158,16 @@
      }
  
-+    if (const char* path = std::getenv("WIDMO_FFT_TRACE")) {
++    if (const char* path = std::getenv("MLEKO_FFT_TRACE")) {
 +        static FILE* output = std::fopen(path, "wb");
 +        static bool first = true;
 +        if (!output) std::abort();

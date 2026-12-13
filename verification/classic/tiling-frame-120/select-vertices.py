@@ -12,5 +12,5 @@ for path, variable in (
     source = path.read_text()
     if source.count(old) != 1:
         raise ValueError(f"Unexpected native probe guard in {path.name}")
-    new = f'!std::getenv("WIDMO_PROBE_FRAME") || {variable} == std::atoi(std::getenv("WIDMO_PROBE_FRAME"))'
+    new = f'!std::getenv("MLEKO_PROBE_FRAME") || {variable} == std::atoi(std::getenv("MLEKO_PROBE_FRAME"))'
     path.write_text(source.replace(old, new))

@@ -10,7 +10,7 @@ src=src.replace('e*1600','(e%480)*1600')
 src=src[:src.index('  await page.exposeFunction')] + """
   await page.evaluate(async()=>{
     await window.dev.queue.onSubmittedWorkDone()
-    window.widmoGraph.reset()
+    window.mlekoGraph.reset()
     window.blocks=0
     window.clock=[]
     const queue=window.dev.queue, submit=queue.submit
@@ -26,9 +26,9 @@ src=src[:src.index('  await page.exposeFunction')] + """
   await page.getByRole('button',{name:'Pause',exact:true}).click()
   const result=await page.evaluate(async()=>{
     await window.dev.queue.onSubmittedWorkDone()
-    const {tick,width,height}=window.widmoGraph.stats()
+    const {tick,width,height}=window.mlekoGraph.stats()
     return {tick,width,height,blocks:window.blocks,visible:document.visibilityState,
-      ...window.widmoProbe.stats,ms:window.clock.slice(1).map((v,i)=>Math.round((v-window.clock[i])*10)/10)}
+      ...window.mlekoProbe.stats,ms:window.clock.slice(1).map((v,i)=>Math.round((v-window.clock[i])*10)/10)}
   })
   assert.equal(result.visible,'visible')
   assert.equal(result.fallback,false)

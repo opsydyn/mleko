@@ -28,9 +28,9 @@
    "pixelsAtFrame24": 28
   },
   "shape": "At frame 24 the preset's first shape appears: an untextured hexagon of radius 0.0347 at angle 0, centred near column 342 and row 185, with an opaque 1-pixel outline. Its fill matched projectM; 34 of its outline pixels did not.",
-  "pixels": "Thirty outline pixels were one level brighter in one or two channels. Four lay at the ends of the hexagon's two sides that run at exactly 45 degrees: Widmo lit (344, 178) and (335, 187) where projectM left them dark, left (349, 183) dark where projectM drew 74, 60, 57, and drew 126 where projectM drew 90 at (340, 191)."
+  "pixels": "Thirty outline pixels were one level brighter in one or two channels. Four lay at the ends of the hexagon's two sides that run at exactly 45 degrees: Mleko lit (344, 178) and (335, 187) where projectM left them dark, left (349, 183) dark where projectM drew 74, 60, 57, and drew 126 where projectM drew 90 at (340, 191)."
  },
- "outline": "projectM draws the outline with GL_LINE_LOOP and GL_LINE_SMOOTH at width 1, four times with half-pixel offsets when thickOutline is set. Widmo measured its coverage as 1 - |offset| from the unsnapped segment, like the motion vectors before the previous correction.",
+ "outline": "projectM draws the outline with GL_LINE_LOOP and GL_LINE_SMOOTH at width 1, four times with half-pixel offsets when thickOutline is set. Mleko measured its coverage as 1 - |offset| from the unsnapped segment, like the motion vectors before the previous correction.",
  "probes": {
   "loops": {
    "polygons": 400,

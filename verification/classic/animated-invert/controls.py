@@ -20,8 +20,8 @@ def capture(name, source):
     directory.mkdir()
     preset = directory / "preset.milk"
     preset.write_bytes(source)
-    env = dict(os.environ, WIDMO_TRACE=str(directory / "signals.f32"),
-               WIDMO_TEXTURE_DIR=str(root / "packages/widmo/assets"))
+    env = dict(os.environ, MLEKO_TRACE=str(directory / "signals.f32"),
+               MLEKO_TEXTURE_DIR=str(root / "packages/mleko/assets"))
     with (directory / "log").open("w") as log:
         subprocess.run([reference, preset, directory], env=env, check=True, stdout=log, stderr=log)
     result = []

@@ -45,7 +45,7 @@ export const showRackView = (status: HTMLOutputElement) =>
     // The canvases go in their screens before the program sizes them.
     let props: RackProps = { ...emptyRackProps, running: true };
     const asked: Array<string> = [];
-    Object.assign(window, { widmoRackView: { asked } });
+    Object.assign(window, { mlekoRackView: { asked } });
     let view: { setProps(props: RackProps): void } | undefined;
     const show = (next: RackProps) => {
       props = next;

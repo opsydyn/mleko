@@ -1,10 +1,10 @@
 {
-  "name": "@widmo/ui-webgpu",
+  "name": "@mleko/ui-webgpu",
   "private": true,
   "type": "module",
   "exports": "./src/index.ts",
   "dependencies": {
-    "@widmo/webgpu": "workspace:*"
+    "@mleko/webgpu": "workspace:*"
   },
   "peerDependencies": {
     "effect": "4.2.1"

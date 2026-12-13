@@ -25,7 +25,7 @@ Separate full-scene runs measured 4K GPU medians of 0.92 ms for passes 0–7 (wa
 
 ## Diagnostic controls
 
-[Shape generation](../../packages/widmo/src/legacy-geometry.ts) interleaves fills and outlines. Fills here use flipped rows while [outlines](../../packages/widmo/src/legacy-gpu.ts) draw into history. The observed layout has 34 round trips, or 68 full-screen copies per frame. The geometry section contains 67 other passes. We changed only the in-memory benchmark to skip these 67 draws or all 135 passes. The 10 remaining passes still run. Each resolution used full, copies, bypass, bypass, copies, full order.
+[Shape generation](../../packages/mleko/src/legacy-geometry.ts) interleaves fills and outlines. Fills here use flipped rows while [outlines](../../packages/mleko/src/legacy-gpu.ts) draw into history. The observed layout has 34 round trips, or 68 full-screen copies per frame. The geometry section contains 67 other passes. We changed only the in-memory benchmark to skip these 67 draws or all 135 passes. The 10 remaining passes still run. Each resolution used full, copies, bypass, bypass, copies, full order.
 
 | GPU median ms, both repetitions | Full | Keep copies only in geometry section | Bypass geometry section |
 | --- | ---: | ---: | ---: |
@@ -36,7 +36,7 @@ These are whole-frame GPU intervals. Removing draws changes feedback and downstr
 
 ## Mindblob review
 
-These panels show uncompressed samples from the earlier reels before encoding. Native is left. Widmo is right. Rows show 3 and 7 seconds at 1080p then 3 and 7 seconds at 4K. Each view is sampled at 320×180. This review covers spatial appearance and the earlier motion statistics.
+These panels show uncompressed samples from the earlier reels before encoding. Native is left. Mleko is right. Rows show 3 and 7 seconds at 1080p then 3 and 7 seconds at 4K. Each view is sampled at 320×180. This review covers spatial appearance and the earlier motion statistics.
 
 [Glass texture garden mix](5.png) shows similar gold background cells with different fine contours across the expanding centre, especially at 1080p. [Mindblob 2.0](7.png) keeps the same palette and large spiral but the native 1080p sample at seven seconds has more scattered yellow highlights. Neither sample identifies a missing effect. Both native runs logged texture warnings. Leave the visuals unchanged pending full-resolution review.
 

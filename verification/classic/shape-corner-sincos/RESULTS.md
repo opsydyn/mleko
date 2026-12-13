@@ -2,7 +2,7 @@
 
 _Flexi - infused with the spiral_ first fails at frame 30 against projectM 4.1.3 on the Apple M4 Pro, and first differs at frame 3. The difference comes from its textured shape, which magnifies the previous frame every frame. This round traced it to the shape pass and corrected one cause: the shape's corners and texture coordinates.
 
-projectM computes each corner and texture coordinate of a custom shape on the CPU in float32. Clang folds its `sinf` and `cosf` of one angle into macOS `__sincosf`, which rounds differently from either function and misses the nearest float32 for some angles. Widmo computed corners in float64 and texture coordinates in the vertex shader with the GPU's `cos` and `sin`. Widmo now computes both as projectM does, with a port of `__sincosf`. Its stored corners and texture coordinates match projectM's vertex data bit for bit.
+projectM computes each corner and texture coordinate of a custom shape on the CPU in float32. Clang folds its `sinf` and `cosf` of one angle into macOS `__sincosf`, which rounds differently from either function and misses the nearest float32 for some angles. Mleko computed corners in float64 and texture coordinates in the vertex shader with the GPU's `cos` and `sin`. Mleko now computes both as projectM does, with a port of `__sincosf`. Its stored corners and texture coordinates match projectM's vertex data bit for bit.
 
 _spiral_ still fails from frame 30. The rest of its difference lies in rounding ties inside the shape pass, described below.
 
@@ -40,7 +40,7 @@ vertexData[i].u = 0.5f + 0.5f * cosf(angle) / tex_zoom * textureAspectY;
 vertexData[i].v = 1.0f - (0.5f - 0.5f * sinf(angle) / tex_zoom);
 ```
 
-The compiled code evaluates each position with a fused multiply-add and calls `__sincosf` once for each angle. A probe in the reference build wrote the vertices of each textured draw. With the port, Widmo's corners and texture coordinates equal them at all 12,000 corners of _spiral_'s 120 frames, centred and off centre. With correctly rounded sines and cosines they did not.
+The compiled code evaluates each position with a fused multiply-add and calls `__sincosf` once for each angle. A probe in the reference build wrote the vertices of each textured draw. With the port, Mleko's corners and texture coordinates equal them at all 12,000 corners of _spiral_'s 120 frames, centred and off centre. With correctly rounded sines and cosines they did not.
 
 | History copy, frame | Pixels differing, before | After |
 | ------------------: | -----------------------: | ----: |
@@ -51,9 +51,9 @@ Mean RGB error at frame 30 fell from 0.345 to 0.208.
 
 ## Production change
 
-[float32.ts](../../../packages/widmo/src/float32.ts) gains `sincosf`, a port of macOS `__sincosf`: its argument reduction, including the table for large arguments, and its two polynomials. It matched the library bit for bit at 9,383,852 inputs: random bit patterns, typical angles and boundaries.
+[float32.ts](../../../packages/mleko/src/float32.ts) gains `sincosf`, a port of macOS `__sincosf`: its argument reduction, including the table for large arguments, and its two polynomials. It matched the library bit for bit at 9,383,852 inputs: random bit patterns, typical angles and boundaries.
 
-[legacy-geometry.ts](../../../packages/widmo/src/legacy-geometry.ts) computes each shape corner from projectM's float32 angle and closes the fan with the first corner again. For a textured shape it also stores each corner's texture coordinate. [legacy-gpu.ts](../../../packages/widmo/src/legacy-gpu.ts) reads those in place of computing them.
+[legacy-geometry.ts](../../../packages/mleko/src/legacy-geometry.ts) computes each shape corner from projectM's float32 angle and closes the fan with the first corner again. For a textured shape it also stores each corner's texture coordinate. [legacy-gpu.ts](../../../packages/mleko/src/legacy-gpu.ts) reads those in place of computing them.
 
 Two unit tests fail without the change:
 

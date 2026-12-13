@@ -9,7 +9,7 @@ import {
   removeModule,
   unitsFree,
 } from "@opsydyn/effect-knobs";
-import { blends } from "@widmo/webgpu";
+import { blends } from "@mleko/webgpu";
 import { describe, expect, it } from "vitest";
 import { beatRates, beatShapes } from "./rack-beat";
 import { rackPorts, rackStep } from "./rack-graph";

@@ -4,13 +4,13 @@
 | --- | --- |
 | Result | complete |
 | Claim | *martin - tiling the tube* passes all five projectM checkpoints and all 120 consecutive frames at 640 × 400 on Apple M4 Pro. |
-| Evidence | At frame 60, correcting the EEL clock reduced pixels over the 16-level RGB threshold from 22,769 to 23 out of 256,000. The regression covers synthetic and audio playback timestamps. [Regression](../../../packages/widmo/src/legacy.test.ts) · [Native image](../shader-polar/tiling-native-60.png) · [Earlier Widmo image](../shader-polar/tiling-widmo-60.png) · [Corrected Widmo image](widmo-60.png) |
+| Evidence | At frame 60, correcting the EEL clock reduced pixels over the 16-level RGB threshold from 22,769 to 23 out of 256,000. The regression covers synthetic and audio playback timestamps. [Regression](../../../packages/mleko/src/legacy.test.ts) · [Native image](../shader-polar/tiling-native-60.png) · [Earlier Mleko image](../shader-polar/tiling-mleko-60.png) · [Corrected Mleko image](mleko-60.png) |
 | Remaining uncertainty | The identical-input control exposes a small composite texture-seam difference. Other adapters and playback conditions were outside this measurement. |
 | Next | Use a seam-crossing texture fixture to qualify the default composite sampler before changing shared addressing behavior. |
 
 ## Giving both composites the same input
 
-On frame 60 we captured the native 640 × 400 pre-overlay warp texture and the 160 × 100 blur level 1. We uploaded the warp bytes directly as the main texture of each engine's composite stage. Widmo also received the native blur bytes. Native readback confirmed the warp upload and the unchanged blur. Browser readback verified every supplied RGBA byte. As a control, reinjecting the ordinary post-overlay texture into native projectM reproduced its original frame byte-for-byte. [Capture procedure and hashes](NATIVE.md)
+On frame 60 we captured the native 640 × 400 pre-overlay warp texture and the 160 × 100 blur level 1. We uploaded the warp bytes directly as the main texture of each engine's composite stage. Mleko also received the native blur bytes. Native readback confirmed the warp upload and the unchanged blur. Browser readback verified every supplied RGBA byte. As a control, reinjecting the ordinary post-overlay texture into native projectM reproduced its original frame byte-for-byte. [Capture procedure and hashes](NATIVE.md)
 
 | Frame-60 condition before the production fix | Mean RGB error in 8-bit levels | Pixels over 16 |
 | --- | ---: | ---: |
@@ -25,9 +25,9 @@ Each raw-warp comparison uses projectM's output from the same intervention. The 
 
 ## Where the clocks first diverge
 
-The preset tests `above(time, t0 + .2)` when deciding whether to register a beat. On logical frame 11 the Widmo clock supplied exactly the JavaScript value for `0.2`. In projectM 4.1.3, `Renderer/RenderContext.hpp` stores time as a float and `MilkdropPreset/PerFrameContext.cpp` widens it to the evaluator's double precision. That supplied `0.20000000298023224` on frame 11. The strict comparison succeeds on that frame in projectM. Previous Widmo beat triggers occurred at frames 12, 25, 38 and 51. After rounding once at the EEL input boundary, the beat index and gate agree with the native trace on every frame. Both register beats at 11, 23, 35, 48, 61 and 73. [120-frame native trace](native-registers.csv)
+The preset tests `above(time, t0 + .2)` when deciding whether to register a beat. On logical frame 11 the Mleko clock supplied exactly the JavaScript value for `0.2`. In projectM 4.1.3, `Renderer/RenderContext.hpp` stores time as a float and `MilkdropPreset/PerFrameContext.cpp` widens it to the evaluator's double precision. That supplied `0.20000000298023224` on frame 11. The strict comparison succeeds on that frame in projectM. Previous Mleko beat triggers occurred at frames 12, 25, 38 and 51. After rounding once at the EEL input boundary, the beat index and gate agree with the native trace on every frame. Both register beats at 11, 23, 35, 48, 61 and 73. [120-frame native trace](native-registers.csv)
 
-The timing affects both warp zoom through `q1` and composite color through `q30`. At frame 60, Widmo previously supplied −0.264639884 for `q30`, against projectM's −0.190126766. The corrected GPU upload is −0.190126762. Replays below use each engine's own inputs throughout, with the standard synthetic stereo fixture and a 60 Hz logical clock.
+The timing affects both warp zoom through `q1` and composite color through `q30`. At frame 60, Mleko previously supplied −0.264639884 for `q30`, against projectM's −0.190126766. The corrected GPU upload is −0.190126762. Replays below use each engine's own inputs throughout, with the standard synthetic stereo fixture and a 60 Hz logical clock.
 
 | Frame | Mean RGB error before | After | Pixels over 16 before | After |
 | ---: | ---: | ---: | ---: | ---: |
@@ -49,16 +49,16 @@ Type checking, lint, formatting, dead-code checks, 355 unit tests on the integra
 
 ## Reproduction
 
-1. For the substitution experiment, generate the [three native runs](NATIVE.md). Use a disposable checkout of the prior renderer at `910b4eb`, apply [browser.patch](browser.patch), and run `bun run build`. Set `WIDMO_STAGE_PRESET` to the original preset file, `WIDMO_NATIVE_DIR` to the ordinary native run, and `WIDMO_WARP_REFERENCE` to the native raw-warp reinjection run. Execute `bunx playwright test -c apps/playground/playwright.config.ts tube.spec.ts` with a fresh output directory.
-2. For ordinary playback, use the [standard native build and pinned originals](../RESULTS.md#reproduce-the-collection-run-on-macos) and the commands below in Widmo. Omit `WIDMO_ALL_FRAMES` from both commands to reproduce just the five corpus checkpoints. Preset bytes, adapter, size, signal and tolerances must agree with the collection protocol.
+1. For the substitution experiment, generate the [three native runs](NATIVE.md). Use a disposable checkout of the prior renderer at `910b4eb`, apply [browser.patch](browser.patch), and run `bun run build`. Set `MLEKO_STAGE_PRESET` to the original preset file, `MLEKO_NATIVE_DIR` to the ordinary native run, and `MLEKO_WARP_REFERENCE` to the native raw-warp reinjection run. Execute `bunx playwright test -c apps/playground/playwright.config.ts tube.spec.ts` with a fresh output directory.
+2. For ordinary playback, use the [standard native build and pinned originals](../RESULTS.md#reproduce-the-collection-run-on-macos) and the commands below in Mleko. Omit `MLEKO_ALL_FRAMES` from both commands to reproduce just the five corpus checkpoints. Preset bytes, adapter, size, signal and tolerances must agree with the collection protocol.
 3. To reproduce collection-wide qualification, run `python3 verification/native/batch.py "$work/presets" "$native" "$work/clock-full" --baseline verification/classic/shader-polar/corpus.json --full` with sufficient space for native and browser captures. Its nonzero exit retains importer and visual failures in the report.
 
 ```sh
 preset="$work/presets/Milkdrop-Original/martin - tiling the tube.milk"
-WIDMO_ALL_FRAMES=1 WIDMO_TEXTURE_DIR="$PWD/packages/widmo/assets" WIDMO_CAPTURE_ONLY=1 \
+MLEKO_ALL_FRAMES=1 MLEKO_TEXTURE_DIR="$PWD/packages/mleko/assets" MLEKO_CAPTURE_ONLY=1 \
   bun verification/native/corpus.ts "$native" "$preset" > "$work/tiling-capture.log"
 manifest=$(sed -n 's/^Native comparison manifest //p' "$work/tiling-capture.log")
 bun run build
-WIDMO_ALL_FRAMES=1 WIDMO_RGB_MASK=1 WIDMO_MILK_CORPUS="$manifest" \
+MLEKO_ALL_FRAMES=1 MLEKO_RGB_MASK=1 MLEKO_MILK_CORPUS="$manifest" \
   bunx playwright test -c apps/playground/playwright.config.ts -g 'native comparison' --output "$work/tiling-browser"
 ```

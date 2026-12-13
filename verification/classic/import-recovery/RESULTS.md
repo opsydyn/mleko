@@ -1,6 +1,6 @@
 # Recovery of the eleven rejected originals
 
-> **Superseded on 10 December 2026.** Widmo's importer now joins equation lines as MilkDrop 2 does, so the eleven originals load as they are and the repaired-copy offer no longer appears. The repair tests named under Reproduce were replaced. [The eleven originals projectM rejects](../split-names/RESULTS.md)
+> **Superseded on 10 December 2026.** Mleko's importer now joins equation lines as MilkDrop 2 does, so the eleven originals load as they are and the repaired-copy offer no longer appears. The repair tests named under Reproduce were replaced. [The eleven originals projectM rejects](../split-names/RESULTS.md)
 
 All eleven audited originals now have a verified **Load repaired copy** path in the playground. Selecting or dropping an original offers an in-memory copy identified by SHA-256. The original file stays intact. The unchanged files also fail to load in projectM 4.1.3. [Native diagnostics](originals.jsonl)
 
@@ -17,8 +17,8 @@ Use the pinned MilkDrop 2 source revision named in the harness, the original pre
 ```sh
 python3 verification/classic/import-recovery/recover.py "$PACK" "$COPIES"
 python3 verification/classic/import-recovery/legacy-equations.py "$MILKDROP2_SOURCE" "$PACK" "$COPIES" "$PROOF"
-WIDMO_TEXTURE_DIR="$PWD/packages/widmo/assets" WIDMO_CAPTURE_ONLY=1 bun verification/native/corpus.ts "$REF" "$PROOF"/oracle/*.milk
-WIDMO_TEXTURE_DIR="$PWD/packages/widmo/assets" WIDMO_CAPTURE_ONLY=1 bun verification/native/corpus.ts "$REF" "$COPIES"/*.milk
+MLEKO_TEXTURE_DIR="$PWD/packages/mleko/assets" MLEKO_CAPTURE_ONLY=1 bun verification/native/corpus.ts "$REF" "$PROOF"/oracle/*.milk
+MLEKO_TEXTURE_DIR="$PWD/packages/mleko/assets" MLEKO_CAPTURE_ONLY=1 bun verification/native/corpus.ts "$REF" "$COPIES"/*.milk
 bun run build
-WIDMO_REPAIR_PACK="$PACK" WIDMO_REPAIR_REFERENCE="$MANIFEST" bunx playwright test -c apps/playground/playwright.config.ts repair.spec.ts
+MLEKO_REPAIR_PACK="$PACK" MLEKO_REPAIR_REFERENCE="$MANIFEST" bunx playwright test -c apps/playground/playwright.config.ts repair.spec.ts
 ```

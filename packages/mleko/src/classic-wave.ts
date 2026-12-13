@@ -1,5 +1,5 @@
-import type { Stage } from "@widmo/webgpu";
-import type { Signals } from "@widmo/audio";
+import type { Stage } from "@mleko/webgpu";
+import type { Signals } from "@mleko/audio";
 import type { Registers } from "./eel";
 import { fma32 } from "./float32";
 import { geometryStage } from "./legacy-gpu";

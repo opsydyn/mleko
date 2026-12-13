@@ -26,7 +26,7 @@ for name, expr in terms.items():
     assert original.count(b"comp_42=`}") == 1
     file.write_bytes(original.replace(b"comp_42=`}", ("comp_42=`ret="+expr+";}").encode()))
     env = dict(os.environ, COMPOSITE_CAP=str(out), COMPOSITE_LEVELS="0",
-               WIDMO_TEXTURE_DIR=str(Path("packages/widmo/assets").resolve()), WIDMO_TRACE=str(out/"signals"))
+               MLEKO_TEXTURE_DIR=str(Path("packages/mleko/assets").resolve()), MLEKO_TRACE=str(out/"signals"))
     with (out/"native.log").open("w") as log:
         subprocess.run([reference,file,out],env=env,stdout=log,stderr=log,check=True)
     assert (out/"1-main.rgba").read_bytes() == held.read_bytes(), name

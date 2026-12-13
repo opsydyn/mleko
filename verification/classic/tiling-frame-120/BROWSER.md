@@ -1,8 +1,8 @@
 # Two warp texels explain the 92 frame-120 outliers
 
-The unmodified original on Widmo's baseline produced 92 pixels with a channel error above 16 at frame 120. The maximum error was 122. Two earlier warp draws account for every failed coordinate. The browser used Chrome WebGPU on an Apple M4 Pro at 640 × 400, the manual clock and the synthetic audio fixture. Each intervention used a fresh import and independent playback. Every replaced texture was read back from the GPU and compared byte for byte before playback continued. [Individual RGB values, family membership, shader floats and replay results](browser-causality.json)
+The unmodified original on Mleko's baseline produced 92 pixels with a channel error above 16 at frame 120. The maximum error was 122. Two earlier warp draws account for every failed coordinate. The browser used Chrome WebGPU on an Apple M4 Pro at 640 × 400, the manual clock and the synthetic audio fixture. Each intervention used a fresh import and independent playback. Every replaced texture was read back from the GPU and compared byte for byte before playback continued. [Individual RGB values, family membership, shader floats and replay results](browser-causality.json)
 
-| First differing draw | Top-left warp texel | Widmo → projectM red | Restored frame-120 coordinates | Remaining maximum error |
+| First differing draw | Top-left warp texel | Mleko → projectM red | Restored frame-120 coordinates | Remaining maximum error |
 | --- | --- | ---: | ---: | ---: |
 | Frame 50 warp | (148, 372) | 152 → 151 | 41 | 80 |
 | Frame 96 warp | (560, 351) | 90 → 91 | 51 | 122 |
@@ -37,16 +37,16 @@ python3 "$evidence/browser-cases.py" "$work/cases" "$work"
 bun install --frozen-lockfile
 bun run build
 
-export WIDMO_STAGE_PRESET="$preset"
-export WIDMO_TRACE_WORK="$work" WIDMO_NATIVE_DIR="$work/native" WIDMO_FRAME=120
+export MLEKO_STAGE_PRESET="$preset"
+export MLEKO_TRACE_WORK="$work" MLEKO_NATIVE_DIR="$work/native" MLEKO_FRAME=120
 config=apps/playground/playwright.config.ts
-export WIDMO_STAGES=warp,overlay,blur1
+export MLEKO_STAGES=warp,overlay,blur1
 bunx playwright test -c "$config" causal120.spec.js -g 'natural sequence' --output "$work/sequence-tests"
-unset WIDMO_STAGES
-WIDMO_FRAMES=50,96,120 bunx playwright test -c "$config" causal120.spec.js -g 'natural sequence' --output "$work/full-stage-tests"
+unset MLEKO_STAGES
+MLEKO_FRAMES=50,96,120 bunx playwright test -c "$config" causal120.spec.js -g 'natural sequence' --output "$work/full-stage-tests"
 
 for group in sweep stages bytes floating corners; do
-  WIDMO_BATCH="$group" WIDMO_CASE_FILE="$work/cases/$group.json" \
+  MLEKO_BATCH="$group" MLEKO_CASE_FILE="$work/cases/$group.json" \
     bunx playwright test -c "$config" causal120.spec.js -g 'isolate' --fully-parallel --workers=3 --output "$work/test-$group" || exit 1
 done
 python3 "$evidence/browser-measure.py" "$work" "$work/cases" > "$work/browser-causality.json"

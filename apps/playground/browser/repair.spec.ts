@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test("a name split across two equation lines loads, with no repair offered", async ({ page }) => {
   // MilkDrop 2 joins a block's numbered equation lines with nothing between them, so `is_` and
-  // `beat` are the one name `is_beat`. Widmo reads them the same way. projectM rejects the preset.
+  // `beat` are the one name `is_beat`. Mleko reads them the same way. projectM rejects the preset.
   await page.goto("/?clock=manual");
   const status = page.getByRole("status");
   await expect(status).toHaveText("Ready");

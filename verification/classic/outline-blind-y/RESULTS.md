@@ -22,7 +22,7 @@ The model got direction (including zero) right for 15 of 18. At 64, even the fiv
 
 On the M4 Pro, projectM 4.1.3 drew each segment at 33 consecutive float32 values of the moving endpoint at each origin. There are three start-Y and three end-Y probes per boundary, with distinct lengths and subpixel placements. Fixture selection used only model predictions. The scan accepted a switch only when the entire sequence had a unique horizontal-to-vertical change. For each of the 1,188 placements, one hardware Chrome axis control matched the translation-aligned 32 × 32 native alpha tile within one level. The other axis missed by at least 94 levels. The acceptance tolerance was 16. [Tile measurements](observations.csv) · [Native capture hashes](hashes.txt)
 
-Use the [instrumented native runner](../outline-viewport-origin/RESULTS.md#measurement-and-reproduction), hardware Chrome and a disposable Widmo checkout. Export REFERENCE, EDGE_PRESET and a fresh absolute OUTLINE_STUDY directory. The hashes concatenate the 33 full RGBA attachments per origin in numeric order.
+Use the [instrumented native runner](../outline-viewport-origin/RESULTS.md#measurement-and-reproduction), hardware Chrome and a disposable Mleko checkout. Export REFERENCE, EDGE_PRESET and a fresh absolute OUTLINE_STUDY directory. The hashes concatenate the 33 full RGBA attachments per origin in numeric order.
 
 ```sh
 study=verification/classic/outline-blind-y

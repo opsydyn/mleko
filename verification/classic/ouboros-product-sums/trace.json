@@ -32,7 +32,7 @@
     "y": 248263
    }
   },
-  "variant": "A Widmo variant that rounded only grad2*texsize.zw in the mirrored sample's coordinate matched projectM at frame 8. Over 120 frames, Ouboros then differed at 267,405 pixels instead of 6,328,976 and first differed at frame 9. Also rounding grad changed no pixel."
+  "variant": "A Mleko variant that rounded only grad2*texsize.zw in the mirrored sample's coordinate matched projectM at frame 8. Over 120 frames, Ouboros then differed at 267,405 pixels instead of 6,328,976 and first differed at frame 9. Also rounding grad changed no pixel."
  },
  "controls": {
   "description": "Warp shaders that write the low bits of three sums each, one per channel, as frac(c*131072). g is a noise-texture sample, e the mirrored local (uv - 0.5)*float2(-1,-1) + 0.5 and n1, n2 noise samples. Values are pixels differing from projectM at frame 1; frames 30, 60, 90 and 120 behave alike.",
@@ -268,7 +268,7 @@
    ],
    "firstDifferingFrame": 48,
    "differingPixelsOver120Frames": 9017,
-   "frame48": "The first difference is a classic waveform dot drawn at row 157 by projectM and row 155 by Widmo, around (561, 156). The dot copy of the original differs at the same dot."
+   "frame48": "The first difference is a classic waveform dot drawn at row 157 by projectM and row 155 by Mleko, around (561, 156). The dot copy of the original differs at the same dot."
   }
  }
 }

@@ -1,6 +1,6 @@
 # HLSL scalar assignment and interpolation
 
-Four original presets previously reached GPU preparation errors. All four now render. Widmo takes the first component of a vector expression assigned to a scalar and broadcasts a scalar interpolation endpoint to the required vector width. Vector interpolation weights retain their individual components. The [native control](../../fixtures/shader-conversions.milk) exercises both conversions together. Its five hardware Chrome checkpoints each had a mean absolute RGB error of 0.000167 levels and zero pixels over the pixel tolerance. [Control measurements](control.json)
+Four original presets previously reached GPU preparation errors. All four now render. Mleko takes the first component of a vector expression assigned to a scalar and broadcasts a scalar interpolation endpoint to the required vector width. Vector interpolation weights retain their individual components. The [native control](../../fixtures/shader-conversions.milk) exercises both conversions together. Its five hardware Chrome checkpoints each had a mean absolute RGB error of 0.000167 levels and zero pixels over the pixel tolerance. [Control measurements](control.json)
 
 ## Every-frame comparison
 
@@ -13,7 +13,7 @@ Native projectM 4.1.3 and hardware Chrome rendered 120 frames with the comparato
 | Reaction Diffusion 3 (Lichen Mix) | 120 / 120 | — | 0.3931 |
 | Pineal Massage | 1 / 120 | 2 | 78.24 |
 
-Pineal Massage gives the earliest reproducible discrepancy to investigate. At frame 2 the active-mask precision and recall both exceed 0.999, but 4.27% of pixels exceed the colour tolerance. Comparing the intermediate warp and composite outputs at frame 2 would test which stage first introduces the discrepancy. [480 frame measurements and preset hashes](sequences.json) · [Widmo Lichen Mix frame 60](lichen-widmo-60.png)
+Pineal Massage gives the earliest reproducible discrepancy to investigate. At frame 2 the active-mask precision and recall both exceed 0.999, but 4.27% of pixels exceed the colour tolerance. Comparing the intermediate warp and composite outputs at frame 2 would test which stage first introduces the discrepancy. [480 frame measurements and preset hashes](sequences.json) · [Mleko Lichen Mix frame 60](lichen-mleko-60.png)
 
 ## Collection regression
 
@@ -37,4 +37,4 @@ python3 verification/native/batch.py "$work/presets" "$native" "$work/conversion
   --baseline verification/classic/rand-frame/corpus.json --full
 ```
 
-For the four full sequences, select the originals by their recorded hashes and set `WIDMO_ALL_FRAMES=1` for native capture and browser comparison and `WIDMO_RGB_MASK=1` for browser comparison. The workspace browser suite includes the conversion control using its retained native checkpoint images.
+For the four full sequences, select the originals by their recorded hashes and set `MLEKO_ALL_FRAMES=1` for native capture and browser comparison and `MLEKO_RGB_MASK=1` for browser comparison. The workspace browser suite includes the conversion control using its retained native checkpoint images.

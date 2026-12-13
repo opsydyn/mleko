@@ -4,7 +4,7 @@ import { expect, it } from "@effect/vitest";
 import { Effect, Schema } from "effect";
 import { component, GpuTarget, vertices } from "./index";
 import { makeHost } from "./host";
-import type { DrawMesh, Geometry } from "@widmo/webgpu";
+import type { DrawMesh, Geometry } from "@mleko/webgpu";
 
 const geometry: Geometry = [
   [0, 0, 1, 0, 0],
@@ -32,7 +32,7 @@ it("keeps keyed mesh identity across moves and removes detached meshes", async (
       Effect.gen(function* () {
         const root = yield* Renderer.mount(List, { ids: ["a", "b"] }, target.container).pipe(
           Effect.provide(Renderer.layer(target.host)),
-          Effect.provideService(GpuTarget, { kind: "WidmoGpuTarget" }),
+          Effect.provideService(GpuTarget, { kind: "MlekoGpuTarget" }),
         );
         yield* Effect.promise(() => expect.poll(() => scene.length).toBe(2));
         const [a, b] = scene;
@@ -61,7 +61,7 @@ it("draws the surviving keys in the declared order for arbitrary subsets and per
           Effect.gen(function* () {
             const root = yield* Renderer.mount(List, { ids }, target.container).pipe(
               Effect.provide(Renderer.layer(target.host)),
-              Effect.provideService(GpuTarget, { kind: "WidmoGpuTarget" }),
+              Effect.provideService(GpuTarget, { kind: "MlekoGpuTarget" }),
             );
             yield* Effect.promise(() => expect.poll(() => scene.length).toBe(ids.length));
             const original = new Map(ids.map((key, index) => [key, scene[index]!.id]));

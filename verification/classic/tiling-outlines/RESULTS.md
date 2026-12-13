@@ -10,9 +10,9 @@
 
 ## Coverage and blending
 
-The original uses a 70% red outline. We replayed its positions from frames 52, 57 and 58 over six known backgrounds with three source colors. Each fixture also rendered unantialiased constant-alpha fills over the same destination colors. Native OpenGL and Widmo’s WebGPU blending returned identical RGB on all 1,080 fill samples. For the original foreground and backgrounds, supplying the geometric line coverage as the fill alpha reproduced the native outline RGB at every implicated texel. The earlier Widmo outline missed each red value by one. [Fixtures and all measured controls](MATRIX.md)
+The original uses a 70% red outline. We replayed its positions from frames 52, 57 and 58 over six known backgrounds with three source colors. Each fixture also rendered unantialiased constant-alpha fills over the same destination colors. Native OpenGL and Mleko’s WebGPU blending returned identical RGB on all 1,080 fill samples. For the original foreground and backgrounds, supplying the geometric line coverage as the fill alpha reproduced the native outline RGB at every implicated texel. The earlier Mleko outline missed each red value by one. [Fixtures and all measured controls](MATRIX.md)
 
-The earlier shader interpolated the two sides of the triangles used to draw the line to estimate coverage. The GPU’s triangle rasterization can move that interpolated value across a color-rounding boundary. The corrected shader carries the original segment origin and normal into the fragment as flat values and evaluates perpendicular distance at the framebuffer pixel center. The existing blend factors consume the resulting alpha. The six source texels now read red **52** on frame 52, **88** on frame 57 and **132** on frame 58, matching projectM on their measured backgrounds. [Production shader](../../../packages/widmo/src/legacy-gpu.ts) · [Regression preset](../../fixtures/shape-outline-coverage.milk)
+The earlier shader interpolated the two sides of the triangles used to draw the line to estimate coverage. The GPU’s triangle rasterization can move that interpolated value across a color-rounding boundary. The corrected shader carries the original segment origin and normal into the fragment as flat values and evaluates perpendicular distance at the framebuffer pixel center. The existing blend factors consume the resulting alpha. The six source texels now read red **52** on frame 52, **88** on frame 57 and **132** on frame 58, matching projectM on their measured backgrounds. [Production shader](../../../packages/mleko/src/legacy-gpu.ts) · [Regression preset](../../fixtures/shape-outline-coverage.milk)
 
 The native floating-point probe repeated the original line draw with blending disabled. Its alpha distinguished sublevel differences that collapse to the same 8-bit value over black. The wider color matrix went from 30 to seven unequal edge RGB triples. Twenty-seven previous misses became exact and four previous matches moved one level away. For rotated thin and four-copy thick shapes, all ten checkpoints stayed inside tolerance. At frame 60 in the thin holdout, pixels over 16 moved from 3,544 to 3,549. [Pre-blend coverage](NATIVE.md) · [Rotated holdout](rotated-holdout.json)
 
@@ -20,14 +20,14 @@ The native floating-point probe repeated the original line draw with blending di
 
 Applying the coverage change only on frame 52 corrected the first pair below to within two levels. Isolated changes on frames 57 and 58 corrected their respective pixels. Applying it on all three onset frames, or running the ordinary corrected renderer throughout, left zero frame-60 pixels over 16. The RGB table uses the ordinary production run. [Frame-local interventions and rejected alternatives](browser-observations.json)
 
-| Output pixel (x, y) | projectM RGB | Widmo before | Widmo after | Largest channel error before → after |
+| Output pixel (x, y) | projectM RGB | Mleko before | Mleko after | Largest channel error before → after |
 | --- | --- | --- | --- | ---: |
 | (342, 176) | 38, 59, 60 | 55, 76, 76 | 39, 59, 60 | 17 → 1 |
 | (343, 177) | 35, 56, 56 | 55, 76, 76 | 35, 56, 56 | 20 → 0 |
 | (344, 180) | 50, 68, 69 | 71, 89, 89 | 52, 70, 70 | 21 → 2 |
 | (346, 183) | 80, 98, 98 | 60, 78, 78 | 80, 98, 98 | 20 → 0 |
 
-Across the entire frame, 255,741 of 256,000 pixels matched projectM in every RGB channel. The largest remaining channel error was 10. Mean absolute RGB error fell from 0.001659 to 0.001118 levels. The two pixels repaired by the preceding warp mesh correction remained exact. [Corrected image](widmo-60.png) · [Native image](../shader-polar/tiling-native-60.png) · [All four points and complete error histogram](frame-60.json)
+Across the entire frame, 255,741 of 256,000 pixels matched projectM in every RGB channel. The largest remaining channel error was 10. Mean absolute RGB error fell from 0.001659 to 0.001118 levels. The two pixels repaired by the preceding warp mesh correction remained exact. [Corrected image](mleko-60.png) · [Native image](../shader-polar/tiling-native-60.png) · [All four points and complete error histogram](frame-60.json)
 
 All 120 ordinary frames continued to pass the four collection criteria. At frames 1, 30, 60, 90 and 120 the counts of pixels over 16 changed from 0, 5, 4, 6 and 44 to 0, 5, 0, 6 and 41. Frame 39 had 141 such pixels and mean absolute RGB error 0.037238 levels. [Per-frame measurements](sequence.json)
 

@@ -31,7 +31,7 @@ try {
     await page.locator("canvas").evaluate((canvas) => {
       canvas.style.cssText =
         "position:fixed!important;z-index:2147483647;left:0;top:0;width:3840px!important;height:2160px!important;max-width:none!important;max-height:none!important";
-      window.widmoGraph.step();
+      window.mlekoGraph.step();
     });
     const image = PNG.sync.read(await page.locator("canvas").screenshot());
     const { width, height, data } = image;

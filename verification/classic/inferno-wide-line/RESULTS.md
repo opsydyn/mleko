@@ -4,7 +4,7 @@ _ORB - Inferno_ matched projectM 4.1.3 on the Apple M4 Pro, but carried the most
 
 The reference GPU's OpenGL driver does not draw a smooth line as a quad. It draws one line, two pixels wide. That is a single primitive, so the GPU interpolates the line's position across all of it one way: the way it does across the triangle on the line's first end. WebGPU has no wide lines, and the quad's second triangle is interpolated its own way.
 
-The first triangle keeps its interpolation when it is moved across the line, and no other triangle measured has it. Widmo now covers each vector with 16 copies of that triangle, an eighth of a pixel apart, and uses the second triangle only for the pixels by the second end that no copy reaches.
+The first triangle keeps its interpolation when it is moved across the line, and no other triangle measured has it. Mleko now covers each vector with 16 copies of that triangle, an eighth of a pixel apart, and uses the second triangle only for the pixels by the second end that no copy reaches.
 
 **Frame 79 now matches projectM at every pixel, in the fixture and in _Inferno_ itself.** Replaying the 148 originals that can draw motion vectors changed the measurements of 63: error fell at 140 of their checkpoints and rose at 21, and all 552 originals still match. _Inferno_'s own error at frame 120 did not move, because a second difference starts at frame 80. [Complete ledger](corpus.json) · [Checkpoint summary](checkpoint-summary.json) · [Measurements](measurements.json)
 
@@ -79,7 +79,7 @@ The copies overlap each other, and they reach outside the line on its far side. 
 
 ## Production change
 
-In [legacy-gpu.ts](../../../packages/widmo/src/legacy-gpu.ts), the motion-vector stage now draws 18 triangles for each vector, in this order:
+In [legacy-gpu.ts](../../../packages/mleko/src/legacy-gpu.ts), the motion-vector stage now draws 18 triangles for each vector, in this order:
 
 1. The first triangle moved two pixels across the line, with an alpha of zero. It draws nothing and takes the pixels just outside the line.
 2. The first triangle and 15 copies, each an eighth of a pixel further across.
@@ -132,7 +132,7 @@ Frame 120's mean RGB error is 0.466 before and after, and 22,307 of its pixels d
 
 ## Next difference
 
-_Inferno_'s frame 80 was traced next. Its first blur is kept between 0.05 and 1, and projectM's `GetBlur1` rounds the texel's product with the range's width before adding the minimum. Widmo's same expression was fused into one rounding, which left the sample a float32 step away at one pixel in four. Widmo now keeps the two apart, and _Inferno_ matches projectM at all 120 frames. [A blur sample's product, rounded before its minimum is added](../inferno-blur-range/RESULTS.md)
+_Inferno_'s frame 80 was traced next. Its first blur is kept between 0.05 and 1, and projectM's `GetBlur1` rounds the texel's product with the range's width before adding the minimum. Mleko's same expression was fused into one rounding, which left the sample a float32 step away at one pixel in four. Mleko now keeps the two apart, and _Inferno_ matches projectM at all 120 frames. [A blur sample's product, rounded before its minimum is added](../inferno-blur-range/RESULTS.md)
 
 ## Reproduce the comparison
 

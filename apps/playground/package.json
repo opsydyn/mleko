@@ -1,12 +1,12 @@
 {
-  "name": "@widmo/playground",
+  "name": "@mleko/playground",
   "private": true,
   "type": "module",
   "dependencies": {
-    "@opsydyn/effect-knobs": "workspace:*",
-    "@widmo/audio": "workspace:*",
-    "@widmo/ui-webgpu": "workspace:*",
-    "@widmo/visuals": "workspace:*",
-    "@widmo/webgpu": "workspace:*"
+    "@mleko/audio": "workspace:*",
+    "@mleko/ui-webgpu": "workspace:*",
+    "@mleko/visuals": "workspace:*",
+    "@mleko/webgpu": "workspace:*",
+    "@opsydyn/effect-knobs": "workspace:*"
   }
 }

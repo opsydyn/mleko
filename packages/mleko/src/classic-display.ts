@@ -1,4 +1,4 @@
-import type { Stage } from "@widmo/webgpu";
+import type { Stage } from "@mleko/webgpu";
 import type { Registers } from "./eel";
 
 interface DisplayPass {

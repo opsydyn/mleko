@@ -11,7 +11,7 @@ if (!presets) throw Error("Supply the previous checkout, corrected checkout and 
 const importers = await Promise.all(
   [oldCheckout, fixedCheckout].map(
     async (dir) =>
-      (await import(pathToFileURL(resolve(dir, "packages/widmo/src/import-milk.ts")).href))
+      (await import(pathToFileURL(resolve(dir, "packages/mleko/src/import-milk.ts")).href))
         .importMilk,
   ),
 );

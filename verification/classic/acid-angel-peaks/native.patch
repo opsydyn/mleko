@@ -17,7 +17,7 @@
 +    static unsigned frame = 0;
 +    ++frame;
 +    auto capture = [&](const char* stage, const auto& texture, bool reverseRows) {
-+        const char* dir = std::getenv("WIDMO_STAGES");
++        const char* dir = std::getenv("MLEKO_STAGES");
 +        if (!dir || (frame != 47 && frame != 48)) return;
 +        if (!texture) std::abort();
 +        const auto width = texture->Width(), height = texture->Height();
@@ -58,7 +58,7 @@
      m_framebuffer.BindRead(m_currentFrameBuffer);
      m_framebuffer.BindDraw(m_previousFrameBuffer);
  
-+    if ((frame == 47 || frame == 48) && std::getenv("WIDMO_STAGES")) {
++    if ((frame == 47 || frame == 48) && std::getenv("MLEKO_STAGES")) {
 +        const auto descriptors = m_state.blurTexture.GetDescriptorsForBlurLevel(BlurTexture::BlurLevel::Blur3);
 +        for (size_t i = 0; i < descriptors.size(); ++i) {
 +            auto name = "blur" + std::to_string(i+1);

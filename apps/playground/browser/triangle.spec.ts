@@ -43,7 +43,7 @@ test("presents the GPU scene, applies a model update, resizes, and closes", asyn
   await page.screenshot({ path: info.outputPath("triangle.png") });
   await page.getByRole("button", { name: "Change palette" }).click();
   await expect.poll(async () => (await pixel(canvas, 0.5, 0.5))[0]).toBeGreaterThan(235);
-  expect(await page.evaluate(() => window.widmoProbe.stats.buffers)).toBe(1);
+  expect(await page.evaluate(() => window.mlekoProbe.stats.buffers)).toBe(1);
   await page.getByRole("button", { name: "Toggle mesh" }).click();
   await expect.poll(async () => bright(await pixel(canvas, 0.5, 0.5))).toBe(false);
   await page.getByRole("button", { name: "Toggle mesh" }).click();
@@ -60,7 +60,7 @@ test("presents the GPU scene, applies a model update, resizes, and closes", asyn
   await expect.poll(async () => bright(await pixel(canvas, 0.5, 0.5))).toBe(true);
   await page.getByRole("button", { name: "Close session" }).click();
   await expect(page.getByRole("status")).toHaveText("Session closed");
-  const stats = await page.evaluate(() => window.widmoProbe.stats);
+  const stats = await page.evaluate(() => window.mlekoProbe.stats);
   expect(stats).toMatchObject({
     buffers: 2,
     destroyedBuffers: 2,
@@ -85,7 +85,7 @@ test("ends the session after native device loss", async ({ page }) => {
   await page.addInitScript(observeGpu);
   await page.goto("/?scene=triangle");
   await expect(page.getByRole("status")).toHaveText("Ready");
-  await page.evaluate(() => window.widmoProbe.loseDevice());
+  await page.evaluate(() => window.mlekoProbe.loseDevice());
   await expect(page.getByRole("status")).toContainText("GPU device lost");
   await expect(page.getByRole("button")).toHaveCount(0);
 });

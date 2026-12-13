@@ -17,7 +17,7 @@
 +    static unsigned frame = 0;
 +    ++frame;
 +    auto capture = [&](const char* stage, const auto& texture, bool reverseRows) {
-+        const char* dir = std::getenv("WIDMO_STAGES");
++        const char* dir = std::getenv("MLEKO_STAGES");
 +        if (!dir || (frame != 4 && frame != 30)) return;
 +        if (!texture || texture->Width() != 640 || texture->Height() != 400) std::abort();
 +        GLint binding;

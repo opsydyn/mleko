@@ -29,22 +29,22 @@
     "firstDifferingFrame": 22
   },
   "conwayAtFrame22": {
-    "description": "Pixels at which Widmo's conway, read exactly through conway/16, differs from projectM's.",
+    "description": "Pixels at which Mleko's conway, read exactly through conway/16, differs from projectM's.",
     "reassociatedAsBefore": 21633,
     "sourceOrder": 0,
     "at190_397": {
       "projectM": "2^-25",
-      "widmoBefore": 0
+      "mlekoBefore": 0
     },
     "evaluatedFromFrame21": {
       "description": "Of 256,000 pixels, how often a float32 evaluation from the frame-21 image's texels matched each renderer's conway.",
       "sourceOrder": {
         "projectM": 213643,
-        "widmoBefore": 206755
+        "mlekoBefore": 206755
       },
       "centreSubtractedFirst": {
         "projectM": 206756,
-        "widmoBefore": 213658
+        "mlekoBefore": 213658
       }
     }
   },

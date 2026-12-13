@@ -6,8 +6,8 @@
  
 +    static int drawFrames[4]{};
 +    const int drawFrame = ++drawFrames[m_index];
-+    const bool muteOutline = std::getenv("WIDMO_MUTE_SLOT") &&
-+        std::atoi(std::getenv("WIDMO_MUTE_SLOT")) == m_index &&
++    const bool muteOutline = std::getenv("MLEKO_MUTE_SLOT") &&
++        std::atoi(std::getenv("MLEKO_MUTE_SLOT")) == m_index &&
 +        std::atoi(std::getenv("ORB_FRAME")) == drawFrame;
      glEnable(GL_BLEND);
  

@@ -21,7 +21,7 @@ for name, source in versions.items():
     preset = dest / "control.milk"
     preset.write_text(source)
     subprocess.run([reference, preset, dest], check=True,
-                   env=dict(os.environ, WIDMO_TRACE=str(dest / "signals.f32")))
+                   env=dict(os.environ, MLEKO_TRACE=str(dest / "signals.f32")))
 
 header = b"P6\n640 400\n255\n"
 def read(name, frame):

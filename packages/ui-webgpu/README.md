@@ -1,4 +1,4 @@
-# @widmo/ui-webgpu
+# @mleko/ui-webgpu
 
 This package connects Effect UI scene descriptions to the [WebGPU renderer](../webgpu/README.md).
 

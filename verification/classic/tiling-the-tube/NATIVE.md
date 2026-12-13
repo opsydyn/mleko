@@ -1,6 +1,6 @@
 # Native frame-60 isolation
 
-Use the pinned macOS reference build and original collection from the [collection instructions](../RESULTS.md#reproduce-the-collection-run-on-macos). In the standard build, after `verification/native/instrument.py` and before compiling, apply the following two probes to the extracted libprojectM source. Run the commands from the Widmo checkout.
+Use the pinned macOS reference build and original collection from the [collection instructions](../RESULTS.md#reproduce-the-collection-run-on-macos). In the standard build, after `verification/native/instrument.py` and before compiling, apply the following two probes to the extracted libprojectM source. Run the commands from the Mleko checkout.
 
 ```sh
 patch -d "$src" -p1 < verification/classic/acid-angel-peaks/native.patch
@@ -12,13 +12,13 @@ With the resulting reference executable, run the original in three fresh process
 ```sh
 preset="$presets/Milkdrop-Original/martin - tiling the tube.milk"
 mkdir -p "$output/native" "$output/native-warp" "$output/native-main"
-export WIDMO_TEXTURE_DIR="$PWD/packages/widmo/assets"
+export MLEKO_TEXTURE_DIR="$PWD/packages/mleko/assets"
 capture() {
-  WIDMO_TRACE="$1/signals.f32" WIDMO_STAGES="$1" "$native" "$preset" "$1"
+  MLEKO_TRACE="$1/signals.f32" MLEKO_STAGES="$1" "$native" "$preset" "$1"
 }
-WIDMO_Q_TRACE="$output/native/values.csv" capture "$output/native"
-WIDMO_COMPOSITE_MAIN_RGBA="$output/native/60-warp.rgba" capture "$output/native-warp"
-WIDMO_COMPOSITE_MAIN_RGBA="$output/native/60-overlay.rgba" capture "$output/native-main"
+MLEKO_Q_TRACE="$output/native/values.csv" capture "$output/native"
+MLEKO_COMPOSITE_MAIN_RGBA="$output/native/60-warp.rgba" capture "$output/native-warp"
+MLEKO_COMPOSITE_MAIN_RGBA="$output/native/60-overlay.rgba" capture "$output/native-main"
 cmp "$output/native/60-warp.rgba" "$output/native-warp/60-injected.rgba"
 cmp "$output/native/60-overlay.rgba" "$output/native-main/60-injected.rgba"
 cmp "$output/native/60.ppm" "$output/native-main/60.ppm"

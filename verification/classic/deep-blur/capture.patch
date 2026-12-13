@@ -13,7 +13,7 @@
          // Save to blur texture
          m_blurTextures[pass]->Bind(0);
          glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 0, 0, m_blurTextures[pass]->Width(), m_blurTextures[pass]->Height());
-+        if (auto directory = std::getenv("WIDMO_BLUR_CAPTURE"))
++        if (auto directory = std::getenv("MLEKO_BLUR_CAPTURE"))
 +        {
 +            const auto frame = static_cast<int>(*perFrameContext.frame);
 +            const auto& texture = m_blurTextures[pass];

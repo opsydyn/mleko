@@ -13,8 +13,8 @@ const [build, output, durationArg = "600", routesArg = "file,line"] = process.ar
 const duration = Number(durationArg);
 const routes = routesArg.split(",");
 // Diagnostic runs keep the release fixture lengths and shorten only the spacing between swaps.
-const quickSwaps = routesArg === "dj-set" && process.env.WIDMO_QUICK_SWAPS === "1";
-const bufferUpload = quickSwaps && process.env.WIDMO_BUFFER_UPLOAD === "1";
+const quickSwaps = routesArg === "dj-set" && process.env.MLEKO_QUICK_SWAPS === "1";
+const bufferUpload = quickSwaps && process.env.MLEKO_BUFFER_UPLOAD === "1";
 const cadence = quickSwaps ? 5 : 60;
 const firstSwap = quickSwaps ? 5 : 600;
 if (
@@ -31,7 +31,7 @@ const root = resolve(build);
 const sha = (data) => createHash("sha256").update(data).digest("hex");
 const tapCode = readFileSync(new URL("./audio-tap.js", import.meta.url), "utf8");
 const preset = readFileSync(new URL("./long-preset.milk", import.meta.url));
-const fixtures = await mkdtemp(resolve(tmpdir(), "widmo-long-signal-"));
+const fixtures = await mkdtemp(resolve(tmpdir(), "mleko-long-signal-"));
 const file = resolve(fixtures, "pulses.mp3");
 const replacement = resolve(fixtures, "replacement.mp3");
 const server = createServer((req, res) => {
@@ -187,7 +187,7 @@ async function routeRun(route) {
     console.error("page error", e.message);
   });
   const profile =
-    quickSwaps && process.env.WIDMO_PROFILE ? await page.context().newCDPSession(page) : null;
+    quickSwaps && process.env.MLEKO_PROFILE ? await page.context().newCDPSession(page) : null;
   await page.addInitScript(instrument);
   await page.goto("http://127.0.0.1:" + server.address().port + "/?probe&clock=manual");
   await page.getByRole("status").filter({ hasText: "Ready" }).waitFor();
@@ -241,7 +241,7 @@ async function routeRun(route) {
       const url = URL.createObjectURL(new Blob([tapCode], { type: "application/javascript" }));
       await context.audioWorklet.addModule(url);
       URL.revokeObjectURL(url);
-      const tap = new AudioWorkletNode(context, "widmo-measure-pulse");
+      const tap = new AudioWorkletNode(context, "mleko-measure-pulse");
       const s = (window.longRun = {
         node,
         passCounts: route.startsWith("dj") ? {} : undefined,
@@ -410,7 +410,7 @@ async function routeRun(route) {
   const raw = await capture(page, route, true);
   if (profile)
     writeFileSync(
-      process.env.WIDMO_PROFILE,
+      process.env.MLEKO_PROFILE,
       JSON.stringify((await profile.send("Profiler.stop")).profile),
     );
   await page.close();
@@ -434,7 +434,7 @@ function capture(page, route, stop) {
             tick: s.frameStamps.length,
             running: true,
           }
-        : window.widmoGraph.stats();
+        : window.mlekoGraph.stats();
       const info = window.gpuProbeDevice.adapterInfo;
       return {
         audio: s.audio,

@@ -52,7 +52,7 @@ Run from the worktree root with dependencies installed, Chrome available to Play
 ```sh
 bun run build
 bun verification/audio-sync/dsp.mjs packages/audio/src/platter.ts
-node verification/audio-sync/browser.mjs apps/playground/dist /tmp/widmo-audio-results.json
+node verification/audio-sync/browser.mjs apps/playground/dist /tmp/mleko-audio-results.json
 ```
 
 ## Measurement boundaries

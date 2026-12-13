@@ -15,9 +15,9 @@ import { PNG } from "pngjs";
 import { compare } from "./pixels";
 import { observeGpu } from "./gpu-probe";
 const {
-  WIDMO_GROWTH_OUTPUT: output,
-  WIDMO_TRACE_JOBS: manifest,
-  WIDMO_CONTROLS: controls,
+  MLEKO_GROWTH_OUTPUT: output,
+  MLEKO_TRACE_JOBS: manifest,
+  MLEKO_CONTROLS: controls,
 } = process.env;
 const jobs = JSON.parse(readFileSync(manifest));
 const selected = JSON.parse(readFileSync(controls))
@@ -43,13 +43,13 @@ for (const row of selected)
       createReadStream(path).pipe(res);
     });
     try {
-      execFileSync(process.env.WIDMO_REFERENCE, [job.file, dir], {
+      execFileSync(process.env.MLEKO_REFERENCE, [job.file, dir], {
         env: {
           ...process.env,
-          WIDMO_ORB_DRAWS: dir,
-          WIDMO_HISTORY_SERIES: "1",
+          MLEKO_ORB_DRAWS: dir,
+          MLEKO_HISTORY_SERIES: "1",
           ORB_FRAME: String(row.frame),
-          WIDMO_TRACE: join(dir, "signals.f32"),
+          MLEKO_TRACE: join(dir, "signals.f32"),
         },
         stdio: ["ignore", "ignore", "pipe"],
       });
@@ -67,7 +67,7 @@ for (const row of selected)
           deviceScaleFactor: 1,
         });
         await page.addInitScript(observeGpu);
-        await page.goto(process.env.WIDMO_PREVIEW + "/?probe&clock=manual");
+        await page.goto(process.env.MLEKO_PREVIEW + "/?probe&clock=manual");
         await expect(page.getByRole("status")).toHaveText("Ready");
         await page.addStyleTag({
           content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}",
@@ -92,7 +92,7 @@ for (const row of selected)
         );
         await page.getByLabel("MilkDrop preset").setInputFiles(job.file);
         await expect(page.getByRole("status")).toHaveText("Loaded " + job.name + ".milk");
-        expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+        expect(await page.evaluate(() => window.mlekoProbe.stats.fallback)).toBe(false);
         const series = await page.evaluate(
           async ({ matched, last }) => {
             const probe = window.singleTrace,
@@ -102,9 +102,9 @@ for (const row of selected)
               if (frame > 1) {
                 probe.draws = {};
                 if (matched) probe.history = previous;
-                window.widmoGraph.step();
+                window.mlekoGraph.step();
               }
-              if (window.widmoGraph.stats().tick !== frame) throw Error("Frame drift at " + frame);
+              if (window.mlekoGraph.stats().tick !== frame) throw Error("Frame drift at " + frame);
               const values = {};
               for (const key of ["previous", "motion", "warp", "precomp"]) {
                 if (!probe.draws[key]) {
@@ -151,8 +151,8 @@ for (const row of selected)
           "rgb",
         );
         if (!matched) {
-          const reference = process.env.WIDMO_EXPECTED_CORPUS
-            ? JSON.parse(readFileSync(process.env.WIDMO_EXPECTED_CORPUS)).rows.find(
+          const reference = process.env.MLEKO_EXPECTED_CORPUS
+            ? JSON.parse(readFileSync(process.env.MLEKO_EXPECTED_CORPUS)).rows.find(
                 (r) => r.sha256 === job.sha256,
               ).frames[String(row.frame)]
             : row.metrics.control;

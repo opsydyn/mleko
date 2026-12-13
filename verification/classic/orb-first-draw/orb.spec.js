@@ -22,13 +22,13 @@ for (const name of ["Dark Omen", "Lava Lamp", "Magma Pool", "Temporal Rift"]) {
     }, captureFrame);
     await page.getByLabel("MilkDrop preset").setInputFiles(join(process.env.ORB_PRESETS, file));
     await expect(page.getByRole("status")).toHaveText("Loaded " + file);
-    expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+    expect(await page.evaluate(() => window.mlekoProbe.stats.fallback)).toBe(false);
     const metrics = [];
     for (let frame = 1; frame <= 30; frame++) {
       await page.evaluate((n) => {
-        while (window.widmoGraph.stats().tick < n) window.widmoGraph.step();
+        while (window.mlekoGraph.stats().tick < n) window.mlekoGraph.step();
       }, frame);
-      expect(await page.evaluate(() => window.widmoGraph.stats().tick)).toBe(frame);
+      expect(await page.evaluate(() => window.mlekoGraph.stats().tick)).toBe(frame);
       if (frame === captureFrame) {
         const count = await page.evaluate(() => window.orbDraws.length);
         expect(count).toBeGreaterThanOrEqual(7);

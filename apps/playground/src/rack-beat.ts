@@ -1,6 +1,6 @@
 import { Match } from "effect";
 import { meterFall } from "@opsydyn/effect-knobs";
-import type { BeatSpan } from "@widmo/audio";
+import type { BeatSpan } from "@mleko/audio";
 
 // The Rack's Beat module, as plain functions: the track's followed beat, at the heard time,
 // as a control signal from -1 to 1 that the Mix's fade input adds to its fader. And the

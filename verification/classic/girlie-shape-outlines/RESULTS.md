@@ -1,6 +1,6 @@
 # Girlie affairs and smooth shape outlines
 
-_martin - girlie affairs_ now matches projectM 4.1.3 on the Apple M4 Pro at all five checkpoints, and passes all 120 consecutive frames instead of 100. After the [motion-vector correction](../girlie-motion-snap/RESULTS.md) it still failed at frame 60, from a difference that began at frame 24 in the outline of a small hexagon. projectM draws shape outlines as 1-pixel smooth line loops, which on the reference GPU follow the same snapped coverage as its motion vectors. Widmo measured them from the unsnapped line. A native probe also showed that the GPU picks a line's major axis from its snapped ends, x on a tie, which decides sides that run at exactly 45 degrees, as those of a hexagon at angle 0 do. Widmo now draws outlines by the snapped rule and picks the axis from the snapped ends, for outlines and motion vectors alike. Over 120 frames, differing pixels in _girlie affairs_ fell from 3.7 million to 116,520. Replaying all 541 importable originals gained one checkpoint and lost none. Mean RGB error fell at 319 checkpoints and rose at 8, by at most 0.0003, byte-identical checkpoints rose from 528 to 537 and mean RGB error over the corpus fell from 0.18639 to 0.18382. The ledger now records **525 matches, 16 visual divergences and 11 original-byte import failures**. [Complete ledger](corpus.json) · [Checkpoint summary](checkpoint-summary.json)
+_martin - girlie affairs_ now matches projectM 4.1.3 on the Apple M4 Pro at all five checkpoints, and passes all 120 consecutive frames instead of 100. After the [motion-vector correction](../girlie-motion-snap/RESULTS.md) it still failed at frame 60, from a difference that began at frame 24 in the outline of a small hexagon. projectM draws shape outlines as 1-pixel smooth line loops, which on the reference GPU follow the same snapped coverage as its motion vectors. Mleko measured them from the unsnapped line. A native probe also showed that the GPU picks a line's major axis from its snapped ends, x on a tie, which decides sides that run at exactly 45 degrees, as those of a hexagon at angle 0 do. Mleko now draws outlines by the snapped rule and picks the axis from the snapped ends, for outlines and motion vectors alike. Over 120 frames, differing pixels in _girlie affairs_ fell from 3.7 million to 116,520. Replaying all 541 importable originals gained one checkpoint and lost none. Mean RGB error fell at 319 checkpoints and rose at 8, by at most 0.0003, byte-identical checkpoints rose from 528 to 537 and mean RGB error over the corpus fell from 0.18639 to 0.18382. The ledger now records **525 matches, 16 visual divergences and 11 original-byte import failures**. [Complete ledger](corpus.json) · [Checkpoint summary](checkpoint-summary.json)
 
 ## Where the frame diverged
 
@@ -13,7 +13,7 @@ A copy of _girlie affairs_ whose composite shader shows the feedback image's tex
 | Shape outline only      |                    24 |           34 |         359,133 |
 | Custom waveform off too |                    24 |           28 |               — |
 
-Thirty of the outline's pixels at frame 24 were one level brighter in one or two channels, as the motion vectors had been. The other four lay at the ends of the hexagon's two sides that run at exactly 45 degrees: Widmo lit two pixels projectM left dark, left one dark that projectM lit, and drew another too bright.
+Thirty of the outline's pixels at frame 24 were one level brighter in one or two channels, as the motion vectors had been. The other four lay at the ends of the hexagon's two sides that run at exactly 45 degrees: Mleko lit two pixels projectM left dark, left one dark that projectM lit, and drew another too bright.
 
 ## projectM's outlines
 
@@ -33,7 +33,7 @@ The GPU takes the major axis from the snapped ends, and x on a tie. The 16 lines
 
 ## Production change
 
-The outline stage now gives each side's ends in projectM's window coordinates, through the GPU's [viewport product](../ouboros-viewport-product/RESULTS.md), and evaluates the snapped-line rule at each pixel centre, as the motion-vector stage does. Rows count from the bottom, as the rows of the target's clip coordinates do. The coverage function takes the major axis from the snapped ends, and so does the quad that carries it in both stages, which reaches a pixel either side of the line and 1/128 of a pixel past each end. Without that, a quad that took the other axis stopped short of the pixel beyond the end of a 45-degree side, which was the last pixel to differ at frame 24. [Outline and motion-vector stages](../../../packages/widmo/src/legacy-gpu.ts)
+The outline stage now gives each side's ends in projectM's window coordinates, through the GPU's [viewport product](../ouboros-viewport-product/RESULTS.md), and evaluates the snapped-line rule at each pixel centre, as the motion-vector stage does. Rows count from the bottom, as the rows of the target's clip coordinates do. The coverage function takes the major axis from the snapped ends, and so does the quad that carries it in both stages, which reaches a pixel either side of the line and 1/128 of a pixel past each end. Without that, a quad that took the other axis stopped short of the pixel beyond the end of a 45-degree side, which was the last pixel to differ at frame 24. [Outline and motion-vector stages](../../../packages/mleko/src/legacy-gpu.ts)
 
 The coverage unit test now runs the function emitted by the motion-vector stage, the outline stage and the thick outline stage against 83 retained native lines, 15 of them diagonal. A mutation that takes the axis from the exact ends, and one that gives a tie to y, each fail it, as does the outline stage before the change. Two mutations only the GPU shows are caught by the regression fixture: the quad taking its axis from the exact ends, and rows counted from the top.
 
@@ -84,7 +84,7 @@ echo "0 3 -0.5 -0.5 -0.45 -0.48 -0.47 -0.42" | "$work/loops"
 To regenerate the native fixture frames, build the pinned reference with `bash verification/native/build.sh` and set `REFERENCE` to the executable it prints.
 
 ```sh
-WIDMO_CAPTURE_ONLY=1 WIDMO_TEXTURE_DIR="$PWD/packages/widmo/assets" \
+MLEKO_CAPTURE_ONLY=1 MLEKO_TEXTURE_DIR="$PWD/packages/mleko/assets" \
   bun verification/native/corpus.ts "$REFERENCE" verification/fixtures/shape-outline-lines.milk
 ```
 

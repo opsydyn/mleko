@@ -1,6 +1,6 @@
 # MilkDrop lum in warp and composite shaders
 
-projectM 4.1.3 defines lum(x) as a dot product with RGB coefficients (0.32, 0.49, 0.29) in PresetShaderHeaderGlsl330.inc. The coefficients sum to 1.10, so half-gray gives 0.55, or 140 on an 8-bit render target. Widmo emits this dot product as a scalar WGSL expression. It splats a scalar input, zero-fills the blue lane of a two-component input, and gives alpha zero weight in a four-component input.
+projectM 4.1.3 defines lum(x) as a dot product with RGB coefficients (0.32, 0.49, 0.29) in PresetShaderHeaderGlsl330.inc. The coefficients sum to 1.10, so half-gray gives 0.55, or 140 on an 8-bit render target. Mleko emits this dot product as a scalar WGSL expression. It splats a scalar input, zero-fills the blue lane of a two-component input, and gives alpha zero weight in a four-component input.
 
 The [authored fixture](../../fixtures/shader-luminance.milk) presents six bands with different channel orders. Native captures preserved these center RGB values at frames 1, 30, 60, 90 and 120 on Apple M4 Pro. The hardware regression samples each band to within one RGB level.
 
@@ -47,7 +47,7 @@ The 29 affected originals contained 77 calls across 37 shader stages. Eleven use
 | martin - volcano | Unsupported shader statement double2 zz = float2(dx,dy) |
 | shifter + geiss - neon pulse (glow mix) | Matched all five |
 
-All 552 preset digests were checked. Previously importable presets produced the same render stages and retain their earlier outcomes. The [updated ledger](corpus.json) records 148 matched, 140 divergent and 264 import errors. The [native](color-strike-native-120.png) and [Widmo](color-strike-widmo-120.png) frame-120 images show flexi’s color strike. The five visual divergences made the corpus comparison exit nonzero. No case was skipped. Native capture completed with the previously observed GL 0x500 and unloadable-texture warnings.
+All 552 preset digests were checked. Previously importable presets produced the same render stages and retain their earlier outcomes. The [updated ledger](corpus.json) records 148 matched, 140 divergent and 264 import errors. The [native](color-strike-native-120.png) and [Mleko](color-strike-mleko-120.png) frame-120 images show flexi’s color strike. The five visual divergences made the corpus comparison exit nonzero. No case was skipped. Native capture completed with the previously observed GL 0x500 and unloadable-texture warnings.
 
 Type checking, lint, formatting, dead-code checks, 320 unit tests and all 34 standard hardware browser cases passed.
 
@@ -56,7 +56,7 @@ Type checking, lint, formatting, dead-code checks, 320 unit tests and all 34 sta
 Use the [pinned native build and original collection](../RESULTS.md#reproduce-the-collection-run-on-macos) and an existing directory for the native fixture capture.
 
 ```sh
-WIDMO_TRACE="$fixture_output/signals.f32" "$native" verification/fixtures/shader-luminance.milk "$fixture_output"
+MLEKO_TRACE="$fixture_output/signals.f32" "$native" verification/fixtures/shader-luminance.milk "$fixture_output"
 bun run build
 bunx playwright test -c apps/playground/playwright.config.ts -g 'matches native luminance weights'
 python3 verification/native/batch.py "$presets" "$native" "$output" \

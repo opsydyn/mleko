@@ -5,7 +5,7 @@
          textureUnit++;
      }
 +
-+    if (const char* path = std::getenv("WIDMO_BINDINGS")) {
++    if (const char* path = std::getenv("MLEKO_BINDINGS")) {
 +        static FILE* output = std::fopen(path, "w");
 +        if (!output) std::abort();
 +        if (presetState.renderContext.frame > 1) return;

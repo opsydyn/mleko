@@ -320,7 +320,7 @@ interface RackStats {
   readonly tubes: ReadonlyArray<string>;
 }
 const rackStats = (page: Page) =>
-  page.evaluate(() => Reflect.get(window, "widmoRackSession").stats() as RackStats);
+  page.evaluate(() => Reflect.get(window, "mlekoRackSession").stats() as RackStats);
 
 test("the Beat follows deck A's beat: patched into the fade, Main swings while it plays", async ({
   page,
@@ -471,6 +471,19 @@ test("keeps the rack between visits: its cables, knobs and dropped presets, unti
   await expect(page.getByTitle("green.milk").first()).toBeVisible();
   await expect.poll(() => centre(page, "Monitor 2")).toEqual([0, 255, 0]);
 
+  // Reopen the same patch as saved by an older version. Reset must then
+  // override the old patch, even while its original entry is still present.
+  await page.evaluate(() => {
+    const rack = localStorage.getItem("mleko/rack");
+    if (!rack) throw new Error("Expected a saved rack");
+    localStorage.setItem("widmo/rack", rack);
+    localStorage.removeItem("mleko/rack");
+  });
+  await page.reload();
+  await openRack(page);
+  await expect(fadeCable(page)).toHaveCount(1);
+  await expect(page.getByTitle("green.milk").first()).toBeVisible();
+
   // Reset: a fresh rack, with the default presets, and that is what is kept.
   await openLists(page);
   await page.getByRole("button", { name: "Reset rack" }).click();
@@ -512,7 +525,7 @@ test("a kept rack that is no rack gives a fresh one, and one partly wrong is men
 }) => {
   await page.addInitScript(steadyToneAndTap);
   await page.goto("/");
-  await page.evaluate(() => localStorage.setItem("widmo/rack", "{not a rack"));
+  await page.evaluate(() => localStorage.setItem("mleko/rack", "{not a rack"));
   await page.reload();
   await openRack(page);
   await expect(rackSaid(page)).toHaveText(
@@ -522,7 +535,7 @@ test("a kept rack that is no rack gives a fresh one, and one partly wrong is men
 
   await page.evaluate(() =>
     localStorage.setItem(
-      "widmo/rack",
+      "mleko/rack",
       JSON.stringify({
         version: 1,
         rows: [

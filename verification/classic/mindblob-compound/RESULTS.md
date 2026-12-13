@@ -2,7 +2,7 @@
 
 _Flexi - mindblob 2.0 [stahlregens glass texture garden mix]_ now matches projectM 4.1.3 on the Apple M4 Pro at all five checkpoints, and passes all 120 consecutive frames. After the [video echo and motion-vector correction](../free-to-feel/RESULTS.md) it failed only at frame 120, with a mean RGB error of 14.5.
 
-Its warp shader updates the image's green channel with `ret.y += (ret.y - GetBlur3(my_uv).y)*0.1 + 0.03`. projectM rounds that product before adding it. Widmo already rounded a product added on its own, as in `ret.x += (…)*.1`, but not one followed by a literal, so Metal fused it into the sum. The fused value moved a pixel by one green level at frame 32, and the shader's feedback grew such differences from frame 73. Widmo now rounds the product in a compound sum that also adds a literal.
+Its warp shader updates the image's green channel with `ret.y += (ret.y - GetBlur3(my_uv).y)*0.1 + 0.03`. projectM rounds that product before adding it. Mleko already rounded a product added on its own, as in `ret.x += (…)*.1`, but not one followed by a literal, so Metal fused it into the sum. The fused value moved a pixel by one green level at frame 32, and the shader's feedback grew such differences from frame 73. Mleko now rounds the product in a compound sum that also adds a literal.
 
 Replaying the 26 importable originals whose shaders change gained one checkpoint and lost none:
 
@@ -11,9 +11,9 @@ Replaying the 26 importable originals whose shaders change gained one checkpoint
 
 The ledger now records **527 matches, 14 visual divergences and 11 original-byte import failures**. [Complete ledger](corpus.json) · [Checkpoint summary](checkpoint-summary.json)
 
-![Frame 120 of mindblob 2.0: projectM, Widmo before and Widmo after, with the pixels that differ](frame-120.png)
+![Frame 120 of mindblob 2.0: projectM, Mleko before and Mleko after, with the pixels that differ](frame-120.png)
 
-_Frame 120. Top: projectM, Widmo before the change, Widmo after it. Bottom: the pixels that differ from projectM, in grey by 1 to 3 levels and in red by more. Before: 245,127 pixels, 173,134 of them by more than 3 levels, mean error 14.5. After: 157,703, none by more than 3 levels, mean error 0.37._
+_Frame 120. Top: projectM, Mleko before the change, Mleko after it. Bottom: the pixels that differ from projectM, in grey by 1 to 3 levels and in red by more. Before: 245,127 pixels, 173,134 of them by more than 3 levels, mean error 14.5. After: 157,703, none by more than 3 levels, mean error 0.37._
 
 ## Where the frames diverged
 
@@ -21,7 +21,7 @@ The preset needs MilkDrop's texture pack: its composite mixes `sampler_rand00` a
 
 A copy whose composite shows the feedback image's texels found where the growth starts. It matched projectM byte for byte at every frame up to 72, except for one pixel at frame 32. From frame 73 it differed at a few pixels, then at more each frame, reaching 157,259 by frame 120. [Frame trace](trace.json)
 
-| Frame | Pixel      | Widmo green | projectM green |
+| Frame | Pixel      | Mleko green | projectM green |
 | ----: | ---------- | ----------: | -------------: |
 |    32 | (554, 354) |         254 |            253 |
 |    73 | (342, 222) |          47 |             46 |
@@ -36,7 +36,7 @@ ret.y = tex2D(sampler_fw_main, my_uv).y;
 ret.y += (ret.y - GetBlur3(my_uv).y)*0.1 + 0.03;
 ```
 
-Widmo emitted the last line without a barrier on the product. Two builds were each replayed against the same projectM capture of the copy:
+Mleko emitted the last line without a barrier on the product. Two builds were each replayed against the same projectM capture of the copy:
 
 - Rounding `float2(-dy,dx)*0.045` changed nothing: the first difference stayed at frame 32.
 - Rounding `(ret.y - GetBlur3(my_uv).y)*0.1` before adding it moved the first difference to frame 106. Over 120 frames, 10 pixels then differed instead of 1,831,535.
@@ -45,7 +45,7 @@ Widmo emitted the last line without a barrier on the product. Two builds were ea
 
 The translator already rounded a product before adding it to a term that varies. A compound assignment `v += p` counts as such a sum, since it adds `p` to the variable. A product followed by a literal, `v += p + c`, did not count, because that rule exempts a product added only to a constant. projectM rounds it in a compound sum too.
 
-The translator now keeps a varying product that a literal follows, at the width of the whole expression, and rounds it when the expression is the right side of `+=` or `-=`. The literal is then added as before. An ordinary assignment `c = p + 0.25` still fuses, as projectM does. [Translator](../../../packages/widmo/src/milk-shader.ts) · [Expression widths](../../../packages/widmo/src/shader-width.ts)
+The translator now keeps a varying product that a literal follows, at the width of the whole expression, and rounds it when the expression is the right side of `+=` or `-=`. The literal is then added as before. An ordinary assignment `c = p + 0.25` still fuses, as projectM does. [Translator](../../../packages/mleko/src/milk-shader.ts) · [Expression widths](../../../packages/mleko/src/shader-width.ts)
 
 The unit test for products in sums now covers:
 

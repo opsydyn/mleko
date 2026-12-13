@@ -9,13 +9,13 @@ The production importer supplied the warp shader, uniforms and per-pixel storage
 | Per-pixel transform, 640 × 400 | 2,660 / 4,950 | 2,798 / 4,950 | 0.0001145 |
 | Per-pixel transform, 400 × 640 | 2,719 / 4,950 | 2,901 / 4,950 | 0.0000954 |
 
-The fixtures combine off-center rotation, translation, unequal stretch, radius-dependent zoom exponent and warp. The second also varies rotation, zoom, translation and stretch with EEL at each vertex. Each case covers frames 19, 23 and 33. A separate control setting per-pixel EEL `rad=0.25` reproduced the existing radius discrepancy. Its largest error was 3.6683 texels in landscape and 3.2248 in portrait. ProjectM uses its original mesh radius for the zoom exponent. Widmo uses the value available after EEL execution. [All measurements](holdout-vertices.json)
+The fixtures combine off-center rotation, translation, unequal stretch, radius-dependent zoom exponent and warp. The second also varies rotation, zoom, translation and stretch with EEL at each vertex. Each case covers frames 19, 23 and 33. A separate control setting per-pixel EEL `rad=0.25` reproduced the existing radius discrepancy. Its largest error was 3.6683 texels in landscape and 3.2248 in portrait. ProjectM uses its original mesh radius for the zoom exponent. Mleko uses the value available after EEL execution. [All measurements](holdout-vertices.json)
 
 For the original `tiling the tube`, measured at 640 × 400, all 1,650 coordinates matched at frames 19 and 33. Exactly one differed at each of frames 23, 50 and 96. The largest error in these five meshes was 0.00002385 texel.
 
 ## Reproduce
 
-Use the native float harness, environment, original preset and output directory from the [native procedure](NATIVE.md). Set `repo` to the shipping Widmo checkout with dependencies installed. Start with fresh holdout output. The command below generates the same six native streams and verifies their hashes against the earlier measurements.
+Use the native float harness, environment, original preset and output directory from the [native procedure](NATIVE.md). Set `repo` to the shipping Mleko checkout with dependencies installed. Start with fresh holdout output. The command below generates the same six native streams and verifies their hashes against the earlier measurements.
 
 ```sh
 dir="$repo/verification/classic/tiling-frame-120"
@@ -29,7 +29,7 @@ for name in affine per-pixel write-rad; do
     set --
     if [ "$layout" = portrait ]; then width=400 height=640; set -- --portrait; fi
     for f in 19 23 33; do
-      WIDMO_VERTEX_OUTPUTS="$dest" WIDMO_PROBE_FRAME="$f" WIDMO_TRACE="$dest/signals.f32" "$float_reference" "$hold/$name.milk" "$dest" "$@"
+      MLEKO_VERTEX_OUTPUTS="$dest" MLEKO_PROBE_FRAME="$f" MLEKO_TRACE="$dest/signals.f32" "$float_reference" "$hold/$name.milk" "$dest" "$@"
     done
     bun "$dir/holdout-inputs.mjs" "$repo" "$hold/$name.milk" "$dest" "$width" "$height"
   done

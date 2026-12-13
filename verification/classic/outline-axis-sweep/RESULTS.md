@@ -22,19 +22,19 @@ Three held-out decisions account for six of the candidate’s 24 outliers. The r
 
 ## Transfer and counterexamples
 
-On the original frame-30 hexagon with Widmo’s own vertices, the candidate reduced four RGB outliers to zero and peak RGB error from 93 to one. That localized improvement did not carry across all held-out segments. At pixel (520, 265) of sheet 14, projectM and the production shader both returned alpha 150. The candidate returned zero; forcing the vertical axis reproduced 150. On sheet 9 the opposite axis was needed. [Original shape comparison](original.json) · [All three failing decisions and pixel values](counterexamples.json)
+On the original frame-30 hexagon with Mleko’s own vertices, the candidate reduced four RGB outliers to zero and peak RGB error from 93 to one. That localized improvement did not carry across all held-out segments. At pixel (520, 265) of sheet 14, projectM and the production shader both returned alpha 150. The candidate returned zero; forcing the vertical axis reproduced 150. On sheet 9 the opposite axis was needed. [Original shape comparison](original.json) · [All three failing decisions and pixel values](counterexamples.json)
 
 The conditional five-checkpoint corpus replay was not triggered. The production ledger still records **431 matches, 54 visual divergences and 67 import failures**. The next discriminating measurement is a small translation sweep around these three saved segments, preserving their exact lengths and slopes and recording both endpoints at each native coverage transition. A revised rule needs fresh held-out rotations.
 
 ## Reproduction
 
-Use the pinned native setup in the [shape-0 study](../girlie-shape/RESULTS.md#reproduction) and apply [the native sweep patch](native.patch) directly on its fill-capture instrumentation. Use a disposable Widmo checkout at bd2a45c, a fresh absolute OUTLINE_STUDY path and the original *girlie affairs* preset at EDGE_PRESET. The native probe replaces shape 0’s outline at frame 30 to measure the sheets.
+Use the pinned native setup in the [shape-0 study](../girlie-shape/RESULTS.md#reproduction) and apply [the native sweep patch](native.patch) directly on its fill-capture instrumentation. Use a disposable Mleko checkout at bd2a45c, a fresh absolute OUTLINE_STUDY path and the original *girlie affairs* preset at EDGE_PRESET. The native probe replaces shape 0’s outline at frame 30 to measure the sheets.
 
 ```sh
 study=verification/classic/outline-axis-sweep
 python3 "$study/fixtures.py" "$OUTLINE_STUDY"
 mkdir -p "$OUTLINE_STUDY/native"
-OUTLINE_SWEEP="$OUTLINE_STUDY/vertices.bin" ORB_FRAME=30 WIDMO_ORB_DRAWS="$OUTLINE_STUDY/native" WIDMO_TRACE="$OUTLINE_STUDY/native/signals" WIDMO_TEXTURE_DIR="$PWD/packages/widmo/assets" "$reference" "$EDGE_PRESET" "$OUTLINE_STUDY/native"
+OUTLINE_SWEEP="$OUTLINE_STUDY/vertices.bin" ORB_FRAME=30 MLEKO_ORB_DRAWS="$OUTLINE_STUDY/native" MLEKO_TRACE="$OUTLINE_STUDY/native/signals" MLEKO_TEXTURE_DIR="$PWD/packages/mleko/assets" "$reference" "$EDGE_PRESET" "$OUTLINE_STUDY/native"
 cp "$study/sweep.spec.js.in" apps/playground/browser/outline-axis.spec.js
 export OUTLINE_STUDY
 bun run build

@@ -1,6 +1,6 @@
 # Ten-minute MilkDrop sync and frame cadence at 1080p
 
-Measured on 2 December 2026 on the Apple M4 Pro with Chrome 158.0.8127.107. Each route ran for ten minutes in real time against Widmo’s production playground at `55e4640`. The preset rendered at 1920 × 1080 throughout. [Raw samples](long-1080p-raw.json) · [Per-minute results and individual long frames](long-1080p-summary.json)
+Measured on 2 December 2026 on the Apple M4 Pro with Chrome 158.0.8127.107. Each route ran for ten minutes in real time against Mleko’s production playground at `55e4640`. The preset rendered at 1920 × 1080 throughout. [Raw samples](long-1080p-raw.json) · [Per-minute results and individual long frames](long-1080p-summary.json)
 
 | Measurement | File playback | Generated line-in |
 | --- | ---: | ---: |
@@ -31,7 +31,7 @@ Each route ran once. Drift is estimated from the change in offset over the run, 
 
 ## Physical speaker-to-display timing
 
-The C920 microphone at the listening position recorded sound from the Mac mini speakers while its camera sampled light from the primary Dell U2422H. Both routes and the subsequent reference segment used one uninterrupted AVFoundation capture. File playback ran in Widmo. For the live-input run, a separate system player played the same MP3 through the same speakers and Widmo received the signal from the Yeti stereo microphone. This measures the additional acoustic and capture path of the Yeti. An electrical line input from a mixer would require its own measurement.
+The C920 microphone at the listening position recorded sound from the Mac mini speakers while its camera sampled light from the primary Dell U2422H. Both routes and the subsequent reference segment used one uninterrupted AVFoundation capture. File playback ran in Mleko. For the live-input run, a separate system player played the same MP3 through the same speakers and Mleko received the signal from the Yeti stereo microphone. This measures the additional acoustic and capture path of the Yeti. An electrical line input from a mixer would require its own measurement.
 
 | Measured at the C920 | File playback | Speaker-fed Yeti |
 | --- | ---: | ---: |
@@ -53,8 +53,8 @@ The original 176-second capture contains 44,001 timestamped microphone RMS readi
 Run these commands from the repository root. The first two reproduce the ten-minute summary from the recorded frames and pulses. The third checks the physical measurement against the original sensor readings.
 
 ```sh
-python3 verification/audio-sync/long-analysis.py verification/audio-sync/long-1080p-raw.json /tmp/widmo-long-summary.json
-cmp /tmp/widmo-long-summary.json verification/audio-sync/long-1080p-summary.json
+python3 verification/audio-sync/long-analysis.py verification/audio-sync/long-1080p-raw.json /tmp/mleko-long-summary.json
+cmp /tmp/mleko-long-summary.json verification/audio-sync/long-1080p-summary.json
 python3 verification/audio-sync/physical/replay.py
 ```
 
@@ -63,8 +63,8 @@ python3 verification/audio-sync/physical/replay.py
 Use a checkout of the measured revision `55e4640` for the original playground build. Build the playground there with `bun run build`. Run the retained probes from the repository containing this report with the workspace dependencies, Chrome and ffmpeg available. Pass the appropriate build directory when testing another revision.
 
 ```sh
-node verification/audio-sync/long-browser.mjs /path/to/playground/dist /tmp/widmo-new-raw.json 600
-python3 verification/audio-sync/long-analysis.py /tmp/widmo-new-raw.json /tmp/widmo-new-summary.json
+node verification/audio-sync/long-browser.mjs /path/to/playground/dist /tmp/mleko-new-raw.json 600
+python3 verification/audio-sync/long-analysis.py /tmp/mleko-new-raw.json /tmp/mleko-new-summary.json
 ```
 
 The raw JSON contains hashes for the MP3, preset and built JavaScript. [Earlier short-run measurements](RESULTS.md)

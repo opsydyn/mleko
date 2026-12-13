@@ -6,8 +6,8 @@ import { observeGpu } from "../../../apps/playground/browser/gpu-probe";
 for (const frame of [4, 5, 6, 7, 8])
   for (const mode of ["ordinary", "width-offset", "native"]) {
     test(frame + " " + mode, async ({ page }, info) => {
-      const dir = process.env.WIDMO_NATIVE_DIR!,
-        preset = process.env.WIDMO_STAGE_PRESET!;
+      const dir = process.env.MLEKO_NATIVE_DIR!,
+        preset = process.env.MLEKO_STAGE_PRESET!;
       const file = (suffix: string) => readFile(join(dir, frame + "-" + suffix));
       const native = Buffer.concat(
         await Promise.all([0, 1, 2, 3].map((i) => file("copy-" + i + ".f32"))),
@@ -25,7 +25,7 @@ for (const frame of [4, 5, 6, 7, 8])
       });
       await page.getByLabel("MilkDrop preset").setInputFiles(preset);
       await expect(page.getByRole("status")).toHaveText("Loaded " + basename(preset));
-      expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+      expect(await page.evaluate(() => window.mlekoProbe.stats.fallback)).toBe(false);
       const read = await page.evaluate(
         async ({ frame, mode, vertices, warp }) => {
           Object.assign(window, {
@@ -34,7 +34,7 @@ for (const frame of [4, 5, 6, 7, 8])
             vertices: new Float32Array(vertices),
             replace: { warp: Uint8Array.from(atob(warp), (c) => c.charCodeAt(0)) },
           });
-          while (window.widmoGraph.stats().tick < frame) window.widmoGraph.step();
+          while (window.mlekoGraph.stats().tick < frame) window.mlekoGraph.step();
           const { captures } = window as unknown as {
             captures: Record<string, () => Promise<string>>;
           };

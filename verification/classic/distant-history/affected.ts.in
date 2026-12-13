@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { importMilk } from "../../../packages/widmo/src/import-milk";
+import { importMilk } from "../../../packages/mleko/src/import-milk";
 const [pack, baseline] = process.argv.slice(2);
 const names = [];
 for (const row of JSON.parse(readFileSync(baseline!, "utf8")).rows) {

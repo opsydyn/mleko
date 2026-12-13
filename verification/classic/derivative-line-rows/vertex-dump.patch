@@ -10,7 +10,7 @@
                      break;
              }
  
-+            if (iteration == 0) if (const char* path = std::getenv("WIDMO_CLASSIC_DUMP")) {
++            if (iteration == 0) if (const char* path = std::getenv("MLEKO_CLASSIC_DUMP")) {
 +                static FILE* dump = std::fopen(path, "w");
 +                for (auto j = 0U; j < smoothedWave.size(); j++)
 +                    std::fprintf(dump, "W %d %u %a %a\n", m_presetState.renderContext.frame, j, smoothedWave[j].x, smoothedWave[j].y);

@@ -29,7 +29,7 @@ The 74 native attachments reproduced byte-for-byte on a second capture. Both pre
 
 ## Reproduce
 
-Use the [instrumented projectM setup](../outline-axis-sweep/RESULTS.md#reproduction), a disposable Widmo checkout based on 5797930, and hardware Chrome. Export REFERENCE (native runner), EDGE_PRESET (original girlie affairs file), and OUTLINE_STUDY (fresh absolute scratch directory).
+Use the [instrumented projectM setup](../outline-axis-sweep/RESULTS.md#reproduction), a disposable Mleko checkout based on 5797930, and hardware Chrome. Export REFERENCE (native runner), EDGE_PRESET (original girlie affairs file), and OUTLINE_STUDY (fresh absolute scratch directory).
 
 ```sh
 study=verification/classic/outline-viewport-bits

@@ -1,6 +1,6 @@
 # ORB feedback alpha traceback
 
-The first differing draw in all four originals is the fill of custom shape 0 on frame 1. The warped attachments match in all four channels. Immediately after the fill, RGB still agrees, while native alpha is 255 and Widmo alpha is 0 across all 256,000 pixels. A textured shape samples that alpha on the following frame.
+The first differing draw in all four originals is the fill of custom shape 0 on frame 1. The warped attachments match in all four channels. Immediately after the fill, RGB still agrees, while native alpha is 255 and Mleko alpha is 0 across all 256,000 pixels. A textured shape samples that alpha on the following frame.
 
 In the shipping build at `9211854`, all four first fail the displayed-image criteria at frame 2. In the diagnostic build, changing only the attachment alpha blend factors makes frame 2 pass for all four and reduces the error at frame 30 in every preset. The numbers below are mean absolute RGB error in 8-bit levels, measured against native projectM on the M4 Pro.
 
@@ -23,15 +23,15 @@ The compatibility ledger retains its existing 178 matched, 160 divergent and 214
 
 ## Reproduction
 
-Use disposable checkouts of Widmo at `9211854` and its checksum-pinned projectM verification source. Apply `native.py` to the seeded libprojectM tree after the normal `verification/native/instrument.py` step, then build and link the reference as in `verification/native/build.sh`. The native runner may stop after frame 30. For each preset, launch a fresh process at each selected frame. The probe assumes the two waveform line strips and single-instance custom shapes present in these four originals.
+Use disposable checkouts of Mleko at `9211854` and its checksum-pinned projectM verification source. Apply `native.py` to the seeded libprojectM tree after the normal `verification/native/instrument.py` step, then build and link the reference as in `verification/native/build.sh`. The native runner may stop after frame 30. For each preset, launch a fresh process at each selected frame. The probe assumes the two waveform line strips and single-instance custom shapes present in these four originals.
 
 ```sh
 for name in 'Dark Omen' 'Lava Lamp' 'Magma Pool' 'Temporal Rift'; do
   dir="$ORB_TRACE/$name"
   mkdir -p "$dir/native1" "$dir/native2"
   for frame in 1 2; do
-    ORB_FRAME="$frame" WIDMO_ORB_DRAWS="$dir/native$frame" WIDMO_TRACE="$dir/native$frame/signals.f32" \
-      WIDMO_TEXTURE_DIR="$PWD/packages/widmo/assets" WIDMO_ALL_FRAMES=1 \
+    ORB_FRAME="$frame" MLEKO_ORB_DRAWS="$dir/native$frame" MLEKO_TRACE="$dir/native$frame/signals.f32" \
+      MLEKO_TEXTURE_DIR="$PWD/packages/mleko/assets" MLEKO_ALL_FRAMES=1 \
       "$reference" "$ORB_PRESETS/ORB - $name.milk" "$dir"
   done
 done

@@ -1,9 +1,9 @@
-import { component, stage } from "@widmo/ui-webgpu";
+import { component, stage } from "@mleko/ui-webgpu";
 import { Schema } from "effect";
 import { UiSchema } from "effect/ui";
-import { createAnalysis, fillFixture } from "@widmo/audio";
-import { isFrameInput } from "@widmo/webgpu";
-import type { FrameInput, Stage } from "@widmo/webgpu";
+import { createAnalysis, fillFixture } from "@mleko/audio";
+import { isFrameInput } from "@mleko/webgpu";
+import type { FrameInput, Stage } from "@mleko/webgpu";
 import { parseMilk, type MilkPreset } from "./milk";
 import { classicWaveY, feedbackGain, warpTexelOffset, type MilkProfile } from "./fidelity";
 import firstLightText from "../../../verification/fixtures/first-light.milk?raw";

@@ -76,10 +76,10 @@ index c8f379f..fe1351e 100644
          previous = next;
          tick++;
        } catch (err) {
-diff --git a/packages/widmo/src/legacy-gpu.ts b/packages/widmo/src/legacy-gpu.ts
+diff --git a/packages/mleko/src/legacy-gpu.ts b/packages/mleko/src/legacy-gpu.ts
 index 69e44e6..380cb85 100644
---- a/packages/widmo/src/legacy-gpu.ts
-+++ b/packages/widmo/src/legacy-gpu.ts
+--- a/packages/mleko/src/legacy-gpu.ts
++++ b/packages/mleko/src/legacy-gpu.ts
 @@ -72,12 +72,13 @@ export function imageStage(
        (kind === "warp" ? mesh : fullscreen) +
        `
@@ -107,17 +107,17 @@ index 0000000..69a7039
 +import { basename } from "node:path";
 +import { observeGpu } from "./gpu-probe";
 +test("compares frame 9 sampler and colour write", async ({page}, info) => {
-+  const preset = process.env.WIDMO_STAGE_PRESET!;
++  const preset = process.env.MLEKO_STAGE_PRESET!;
 +  await page.addInitScript(observeGpu);
 +  await page.goto("/?probe&clock=manual");
 +  await expect(page.getByRole("status")).toHaveText("Ready");
 +  await page.addStyleTag({content:"canvas{position:fixed;left:0;top:0;width:640px;height:400px}"});
 +  await page.getByLabel("MilkDrop preset").setInputFiles(preset);
 +  await expect(page.getByRole("status")).toHaveText("Loaded " + basename(preset));
-+  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
-+  const input = await readFile(process.env.WIDMO_INPUT!);
++  expect(await page.evaluate(() => window.mlekoProbe.stats.fallback)).toBe(false);
++  const input = await readFile(process.env.MLEKO_INPUT!);
 +  await page.evaluate(s => { Object.assign(window, {sampleInput: Uint8Array.from(atob(s), c=>c.charCodeAt(0))}); }, input.toString("base64"));
-+  await page.evaluate(() => { while (window.widmoGraph.stats().tick < 9) window.widmoGraph.step(); });
++  await page.evaluate(() => { while (window.mlekoGraph.stats().tick < 9) window.mlekoGraph.step(); });
 +  for (const [i,name] of ["input.rgba","fragment.f32","stored.rgba"].entries()) {
 +    const bytes = await page.evaluate(i => (window as unknown as {reads:(()=>Promise<string>)[]}).reads[i]!(),i);
 +    await writeFile(info.outputPath(name),Buffer.from(bytes,"base64"));

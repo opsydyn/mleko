@@ -4,15 +4,15 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
-import { compileEquations, registers } from "../../../packages/widmo/src/eel";
-import { importMilk } from "../../../packages/widmo/src/import-milk";
-import { legacyPreset } from "../../../packages/widmo/src/legacy-preset";
+import { compileEquations, registers } from "../../../packages/mleko/src/eel";
+import { importMilk } from "../../../packages/mleko/src/import-milk";
+import { legacyPreset } from "../../../packages/mleko/src/legacy-preset";
 import baseline from "../multi-images/corpus.json";
 
 const [pack, probe, reference] = process.argv.slice(2);
 if (!pack || !probe || !reference)
   throw new Error("Supply the preset directory, evaluator probe and native renderer");
-const work = mkdtempSync(join(tmpdir(), "widmo-beat-"));
+const work = mkdtempSync(join(tmpdir(), "mleko-beat-"));
 console.error("Native captures:", work);
 function render(path: string, directory: string) {
   mkdirSync(directory);
@@ -20,8 +20,8 @@ function render(path: string, directory: string) {
     encoding: "utf8",
     env: {
       ...process.env,
-      WIDMO_TRACE: join(directory, "signals.f32"),
-      WIDMO_TEXTURE_DIR: resolve("packages/widmo/assets"),
+      MLEKO_TRACE: join(directory, "signals.f32"),
+      MLEKO_TEXTURE_DIR: resolve("packages/mleko/assets"),
     },
   });
   if (r.error || r.signal || r.status === null) throw new Error(String(r.error ?? r.signal));
@@ -40,14 +40,14 @@ const observations = targets.map(({ name, sha256 }) => {
   const bytes = readFileSync(path);
   if (createHash("sha256").update(bytes).digest("hex") !== sha256) throw new Error(name);
   const source = bytes.toString("utf8");
-  let widmoError: string | undefined;
+  let mlekoError: string | undefined;
   try {
     importMilk(source);
   } catch (e) {
-    widmoError = String(e);
+    mlekoError = String(e);
   }
-  if (!widmoError?.endsWith("Unexpected equation token beat"))
-    throw new Error(name + ": " + widmoError);
+  if (!mlekoError?.endsWith("Unexpected equation token beat"))
+    throw new Error(name + ": " + mlekoError);
   const native = (mode: string) => {
     const r = spawnSync(probe, [path, mode], { encoding: "utf8" });
     if (r.status !== 0) throw new Error(name + ": native probe " + r.status + " " + r.stderr);
@@ -106,7 +106,7 @@ const observations = targets.map(({ name, sha256 }) => {
   writeFileSync(pathJoined, Buffer.from(repaired, "latin1"));
   const joinedLoad = render(pathJoined, join(work, sha256 + "-joined"));
   if (joinedLoad.exit !== 0) throw new Error(name + ": boundary control failed to render");
-  return { name, sha256, beatLine, nativeError, widmoError, originalLoad, joinedLoad, controls };
+  return { name, sha256, beatLine, nativeError, mlekoError, originalLoad, joinedLoad, controls };
 });
 console.log(
   JSON.stringify(

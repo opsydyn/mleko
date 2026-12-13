@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import { TrackFailure } from "@widmo/audio";
+import { TrackFailure } from "@mleko/audio";
 import type { TrackAnalysis } from "./track-analysis-worker";
 
 export const analyseTrack = (audio: AudioBuffer) =>

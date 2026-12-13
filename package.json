@@ -1,5 +1,5 @@
 {
-  "name": "widmo-workspace",
+  "name": "mleko-workspace",
   "private": true,
   "workspaces": [
     "packages/*",

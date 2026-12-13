@@ -28,7 +28,7 @@ Of those 101 originals, 93 passed every checkpoint and eight still diverged. All
 
 ## Reproduce the isolated draws
 
-Build the playground, then run the regression from the Widmo root.
+Build the playground, then run the regression from the Mleko root.
 
 ```sh
 bun run build

@@ -6,13 +6,13 @@ import { compare } from "./pixels";
 import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 const evidence = new URL("../test-results/first-light-evidence/", import.meta.url);
-const allFrames = process.env.WIDMO_REFERENCE_DIR;
+const allFrames = process.env.MLEKO_REFERENCE_DIR;
 const referenceDir = allFrames
   ? pathToFileURL(resolve(allFrames) + "/")
   : new URL("../../../verification/reference/", import.meta.url);
 declare global {
   interface Window {
-    widmoGraph: {
+    mlekoGraph: {
       step(): void;
       stats(): {
         tick: number;
@@ -35,11 +35,11 @@ async function open(page: Page, query: string) {
 }
 async function advance(page: Page, frame: number) {
   await page.evaluate((n) => {
-    const g = window.widmoGraph;
+    const g = window.mlekoGraph;
     const start = g.stats().tick;
     for (let i = start; i < n; i++) g.step();
   }, frame);
-  await expect.poll(() => page.evaluate(() => window.widmoGraph.stats().tick)).toBe(frame);
+  await expect.poll(() => page.evaluate(() => window.mlekoGraph.stats().tick)).toBe(frame);
   return page.locator("canvas").screenshot();
 }
 test("qualifies both signal paths and four discriminating controls", async ({ page }) => {
@@ -95,24 +95,24 @@ test("measures native 1080p cadence and session lifetime", async ({ page }, info
   });
   await page.getByRole("button", { name: "Resume" }).click();
   await expect
-    .poll(() => page.evaluate(() => window.widmoGraph.stats().tick), { timeout: 30000 })
+    .poll(() => page.evaluate(() => window.mlekoGraph.stats().tick), { timeout: 30000 })
     .toBeGreaterThanOrEqual(600);
   await page.getByRole("button", { name: "Pause" }).click();
-  const s = await page.evaluate(() => window.widmoGraph.stats());
+  const s = await page.evaluate(() => window.mlekoGraph.stats());
   expect([s.width, s.height, s.history, s.pipelines]).toEqual([1920, 1080, 2, 4]);
   await page.waitForTimeout(110);
-  expect(await page.evaluate(() => window.widmoGraph.stats().tick)).toBe(s.tick);
+  expect(await page.evaluate(() => window.mlekoGraph.stats().tick)).toBe(s.tick);
   await page.addStyleTag({ content: "canvas{width:960px;height:540px}" });
   await page.getByRole("button", { name: "Step" }).click();
-  const resized = await page.evaluate(() => window.widmoGraph.stats());
+  const resized = await page.evaluate(() => window.mlekoGraph.stats());
   expect([resized.width, resized.height, resized.tick]).toEqual([960, 540, s.tick + 1]);
   await page.getByRole("button", { name: "Reset", exact: true }).click();
-  expect(await page.evaluate(() => window.widmoGraph.stats().tick)).toBe(1);
+  expect(await page.evaluate(() => window.mlekoGraph.stats().tick)).toBe(1);
   await page.getByRole("button", { name: "Resume" }).click();
-  await expect.poll(() => page.evaluate(() => window.widmoGraph.stats().tick)).toBeGreaterThan(2);
+  await expect.poll(() => page.evaluate(() => window.mlekoGraph.stats().tick)).toBeGreaterThan(2);
   await page.getByRole("button", { name: "Close session" }).click();
   await expect(page.getByRole("status")).toHaveText("Session closed");
-  const resources = await page.evaluate(() => window.widmoProbe.stats);
+  const resources = await page.evaluate(() => window.mlekoProbe.stats);
   const times = s.intervals.sort((a, b) => a - b),
     quant = (v: number) => times[Math.ceil(times.length * v) - 1];
   await writeFile(

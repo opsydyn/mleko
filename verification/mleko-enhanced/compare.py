@@ -17,8 +17,8 @@ assert digest == "aef0abf82117bdf5ae3bc7ec330be29577ac6c2c6adbb81c017dc316490125
 template = (music / "browser.mjs").read_text()
 for a,b in [
     ("a45ab10956009291d8dc49be90d901152286d86cf1d8c064c522be96ffb74d5c",digest),
-    ("widmoGraph:{step:ye.step","widmoGraph:{step:P.step"),
-    ("widmoGraph:{reset:ye.reset,step:ye.step","widmoGraph:{reset:P.reset,step:P.step"),
+    ("mlekoGraph:{step:ye.step","mlekoGraph:{step:P.step"),
+    ("mlekoGraph:{reset:ye.reset,step:ye.step","mlekoGraph:{reset:P.reset,step:P.step"),
 ]:
     assert a in template
     template = template.replace(a,b)

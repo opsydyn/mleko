@@ -1,5 +1,5 @@
 import { genreFamilies, genreFamily, type GenreFamily } from "@opsydyn/effect-knobs";
-import { id3Genres } from "@widmo/audio";
+import { id3Genres } from "@mleko/audio";
 import { expect, it } from "vitest";
 
 // The tag reader knows the 192 genres a tag can name by number, and the sleeve knows

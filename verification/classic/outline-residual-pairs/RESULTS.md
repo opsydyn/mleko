@@ -24,7 +24,7 @@ The M4 Pro native runner reproduced all 12 full RGBA attachments byte-for-byte o
 
 ## Reproduce
 
-Use the [instrumented native runner and original preset](../outline-viewport-origin/RESULTS.md#measurement-and-reproduction) and hardware Chrome. In a disposable Widmo checkout, export REFERENCE, EDGE_PRESET and a fresh absolute scratch directory as OUTLINE_STUDY.
+Use the [instrumented native runner and original preset](../outline-viewport-origin/RESULTS.md#measurement-and-reproduction) and hardware Chrome. In a disposable Mleko checkout, export REFERENCE, EDGE_PRESET and a fresh absolute scratch directory as OUTLINE_STUDY.
 
 ```sh
 study=verification/classic/outline-residual-pairs

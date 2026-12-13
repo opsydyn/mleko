@@ -9,9 +9,9 @@ index 0000000..c6eefa0
 +import { basename, join } from "node:path";
 +import { observeGpu } from "./gpu-probe";
 +const stages = ["feedback","warp","custom","basic","overlay"];
-+const preset = process.env.WIDMO_STAGE_PRESET!;
-+const reference = process.env.WIDMO_NATIVE_DIR!;
-+for (const frame of Array.from({length:48},(_,i)=>i+1)) for (const reset of (process.env.WIDMO_MODES ?? "feedback").split(",")) {
++const preset = process.env.MLEKO_STAGE_PRESET!;
++const reference = process.env.MLEKO_NATIVE_DIR!;
++for (const frame of Array.from({length:48},(_,i)=>i+1)) for (const reset of (process.env.MLEKO_MODES ?? "feedback").split(",")) {
 +  test("frame " + frame + " " + reset, async ({page},info) => {
 +    await page.addInitScript(observeGpu);
 +    await page.goto("/?probe&clock=manual");
@@ -29,10 +29,10 @@ index 0000000..c6eefa0
 +    },{frame,inputs});
 +    await page.getByLabel("MilkDrop preset").setInputFiles(preset);
 +    await expect(page.getByRole("status")).toHaveText("Loaded " + basename(preset));
-+    expect(await page.evaluate(()=>window.widmoProbe.stats.fallback)).toBe(false);
++    expect(await page.evaluate(()=>window.mlekoProbe.stats.fallback)).toBe(false);
 +    await page.evaluate(frame=>{
-+      while(window.widmoGraph.stats().tick<frame)window.widmoGraph.step();
-+      if(window.widmoGraph.stats().tick!==frame) throw new Error("Unexpected capture tick");
++      while(window.mlekoGraph.stats().tick<frame)window.mlekoGraph.step();
++      if(window.mlekoGraph.stats().tick!==frame) throw new Error("Unexpected capture tick");
 +    },frame);
 +    for(const name of stages){
 +      const data=await page.evaluate(n=>(window as unknown as {captures:Record<string,()=>Promise<string>>}).captures[n]!(),name);
@@ -130,10 +130,10 @@ index c8f379f..3862d9a 100644
          }
          device.queue.submit([encoder.finish()]);
          previous = next;
-diff --git a/packages/widmo/src/legacy-geometry.ts b/packages/widmo/src/legacy-geometry.ts
+diff --git a/packages/mleko/src/legacy-geometry.ts b/packages/mleko/src/legacy-geometry.ts
 index b91f887..b44613a 100644
---- a/packages/widmo/src/legacy-geometry.ts
-+++ b/packages/widmo/src/legacy-geometry.ts
+--- a/packages/mleko/src/legacy-geometry.ts
++++ b/packages/mleko/src/legacy-geometry.ts
 @@ -157,6 +157,7 @@ export function legacyGeometry(preset: LegacyPreset) {
          v.bdrawthick && !v.busedots ? 4 : 1,
        ),

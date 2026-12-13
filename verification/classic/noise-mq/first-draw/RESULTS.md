@@ -1,6 +1,6 @@
 # Where the first visible ORB warp gets its error
 
-All three first visible native warps reproduced within one mean channel level of projectM in ordinary WebGPU playback. The pixel differences already existed in the input. Replacing that input with projectM’s post-motion RGBA8 texture eliminated every RGB outlier at the warp, even with Widmo generating its own mesh coordinates.
+All three first visible native warps reproduced within one mean channel level of projectM in ordinary WebGPU playback. The pixel differences already existed in the input. Replacing that input with projectM’s post-motion RGBA8 texture eliminated every RGB outlier at the warp, even with Mleko generating its own mesh coordinates.
 
 | Original | First visible native draw | Outliers immediately after that draw | First visible warp frame | Ordinary warp outliers | Native-history warp outliers |
 | --- | --- | ---: | ---: | ---: | ---: |

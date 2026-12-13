@@ -2,14 +2,14 @@
 +++ b/src/libprojectM/MilkdropPreset/MilkdropPreset.cpp
 @@ -44,6 +44,11 @@
  static void captureOrb(const std::string& name) {
-     const char* dir = std::getenv("WIDMO_ORB_DRAWS");
+     const char* dir = std::getenv("MLEKO_ORB_DRAWS");
      if (!dir) return;
-+    if (std::getenv("WIDMO_MOTION_CONTROL")) {
-+        if(name=="previous") setenv("WIDMO_MOTION_NOW","1",1);
-+        if(name=="motion") unsetenv("WIDMO_MOTION_NOW");
++    if (std::getenv("MLEKO_MOTION_CONTROL")) {
++        if(name=="previous") setenv("MLEKO_MOTION_NOW","1",1);
++        if(name=="motion") unsetenv("MLEKO_MOTION_NOW");
 +        if(name!="previous" && name!="motion")return;
 +    }
-     if (std::getenv("WIDMO_HISTORY_SERIES") &&
+     if (std::getenv("MLEKO_HISTORY_SERIES") &&
          name != "previous" && name != "motion" && name != "warp" && name != "border") return;
      GLint draw, read, buffer;
 --- a/src/libprojectM/Renderer/Shader.cpp
@@ -18,7 +18,7 @@
      glAttachShader(m_shaderProgram, vertexShader);
      glAttachShader(m_shaderProgram, fragmentShader);
  
-+    if (std::getenv("WIDMO_MOTION_CONTROL") && vertexShaderSource.find("length_multiplier")!=std::string::npos) {
++    if (std::getenv("MLEKO_MOTION_CONTROL") && vertexShaderSource.find("length_multiplier")!=std::string::npos) {
 +        const char* varyings[]={"gl_Position","fragment_color"};
 +        glTransformFeedbackVaryings(m_shaderProgram,2,varyings,GL_INTERLEAVED_ATTRIBS);
 +    }
@@ -31,8 +31,8 @@
  
      motionTexture->Bind(0, m_sampler);
  
-+    const char* out = std::getenv("WIDMO_ORB_DRAWS");
-+    const bool capture = std::getenv("WIDMO_MOTION_NOW") && out;
++    const char* out = std::getenv("MLEKO_ORB_DRAWS");
++    const bool capture = std::getenv("MLEKO_MOTION_NOW") && out;
 +    FILE* points=nullptr;
 +    if(capture) {
 +        auto path=std::string(out)+"/map.bin";

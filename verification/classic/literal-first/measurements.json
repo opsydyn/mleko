@@ -34,7 +34,7 @@
     }
   },
   "warpReadouts": {
-    "method": "Copies of that copy end the warp with ret = lerp(ret, floor(frac((v)*float3(q12,q13,q14))*256)/255, q20), q20 = above(frame,1.5), at scales 1 and 256 for 32 fractional bits. Counts are pixels at frame 3, away from the outermost row and column, whose value differs between projectM and Widmo.",
+    "method": "Copies of that copy end the warp with ret = lerp(ret, floor(frac((v)*float3(q12,q13,q14))*256)/255, q20), q20 = above(frame,1.5), at scales 1 and 256 for 32 fractional bits. Counts are pixels at frame 3, away from the outermost row and column, whose value differs between projectM and Mleko.",
     "frame3": {
       "my_uv2.x": 0,
       "my_uv2.y": 0,
@@ -63,7 +63,7 @@
     }
   },
   "blueFit": {
-    "description": "With t = tex2D(sampler_fc_main,uv_bg).z, b = GetBlur3(uv_bg).z and n the noise sample, each float32 form below was evaluated from the readouts of t, b and n and compared with the readout of ret.z, at pixels whose inputs match in both renderers and where Widmo's emitted form reproduces Widmo's own readout.",
+    "description": "With t = tex2D(sampler_fc_main,uv_bg).z, b = GetBlur3(uv_bg).z and n the noise sample, each float32 form below was evaluated from the readouts of t, b and n and compared with the readout of ret.z, at pixels whose inputs match in both renderers and where Mleko's emitted form reproduces Mleko's own readout.",
     "cleanPixels": 190899,
     "projectMForm": "round(round(t - 0.008) - round(round(t - b)*0.02)) + round(round(n - 0.5)*0.1)",
     "projectMFormMatchesProjectM": 190899,
@@ -72,7 +72,7 @@
       "matchesProjectM": {
         "round(t - 0.008) - round((t - b)*0.02), as projectM": 26637,
         "fma(b - t, 0.02, t - 0.008)": 25999,
-        "t - round((t - b)*0.02) - 0.008, as Widmo wrote it": 2740,
+        "t - round((t - b)*0.02) - 0.008, as Mleko wrote it": 2740,
         "fma(-(t - b), 0.02, t) - 0.008": 3026
       }
     }

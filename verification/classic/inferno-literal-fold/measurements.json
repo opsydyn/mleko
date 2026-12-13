@@ -20,7 +20,7 @@
   "grouping": {
     "names": "m = (uv - 0.5) after the noise shift, k = fma(rad, 0.02, 0.97), T = GetBlur1(...)*0.1",
     "projectM": "round(fma(m, k, 0.49f) + T), with 0.49f = round(0.5f - 0.01f)",
-    "widmoBefore": "round(fma(m, k, 0.5) + round(T - 0.01))",
+    "mlekoBefore": "round(fma(m, k, 0.5) + round(T - 0.01))",
     "sampledPixelsWithValidDecodes": 3504,
     "projectMFormulaEqual": 3498,
     "note": "the six others have a rad at or above 1, whose whole part the readout drops"
@@ -31,14 +31,14 @@
       "projectMFit": "fma(round(round(m*k) + T), 0.98, 0.5)",
       "interiorPixels": 237604,
       "fitEqual": 236925,
-      "widmoEqualToProjectM": {
+      "mlekoEqualToProjectM": {
         "withTheRule": { "x": 256000, "y": 256000 },
         "withoutTheRule": { "x": 256000 }
       }
     },
     "quicksandLab": {
       "expression": "((((uv-0.5)*(0.97 + rad*0.02)) + 0.5 + GetBlur1(...)*0.1 - 0.01) - 0.5)*(1 + pow(rad,1)*0.01) + 0.5",
-      "widmoEqualToProjectM": {
+      "mlekoEqualToProjectM": {
         "withTheRule": { "x": 256000, "y": 256000 },
         "withoutTheRule": { "x": 256000 }
       }

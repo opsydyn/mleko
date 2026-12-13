@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { outlineStage } from "../../../packages/widmo/src/legacy-gpu";
+import { outlineStage } from "../../../packages/mleko/src/legacy-gpu";
 const root = process.env.OUTLINE_STUDY;
 test("renders both major-axis controls and production coverage at the same vertices", async ({
   page,

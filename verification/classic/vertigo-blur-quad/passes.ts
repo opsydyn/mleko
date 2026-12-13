@@ -1,16 +1,16 @@
-// Runs each of Widmo's blur stages on projectM's own input for that pass and counts the stored
+// Runs each of Mleko's blur stages on projectM's own input for that pass and counts the stored
 // values that differ from projectM's.
 //
 //   bun passes.ts ORIGINAL.milk CAPTURE_DIRECTORY
 //
-// CAPTURE_DIRECTORY holds what a reference built with WIDMO_BLUR_PROBE=1 and
-// WIDMO_BLUR_SOURCE_PROBE=1 writes when WIDMO_BLUR_CAPTURE names it: native-FRAME-source, the
+// CAPTURE_DIRECTORY holds what a reference built with MLEKO_BLUR_PROBE=1 and
+// MLEKO_BLUR_SOURCE_PROBE=1 writes when MLEKO_BLUR_CAPTURE names it: native-FRAME-source, the
 // 640x400 image the first pass read, and native-FRAME-PASS, each pass's RGBA8 texels.
 import { chromium } from "@playwright/test";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { importMilk } from "../../../packages/widmo/src/import-milk";
+import { importMilk } from "../../../packages/mleko/src/import-milk";
 
 const [original, captureDir] = process.argv.slice(2);
 if (!original || !captureDir)
@@ -118,9 +118,9 @@ try {
             for (let y = 0; y < dst[1]; y++)
               for (let x = 0; x < dst[0]; x++)
                 for (let c = 0; c < 3; c++) {
-                  const widmo = actual[y * stride + x * 4 + c]!;
+                  const mleko = actual[y * stride + x * 4 + c]!;
                   const native = expected[(y * dst[0] + x) * 4 + c]!;
-                  if (widmo !== native) found.push([x, y, c, native, widmo]);
+                  if (mleko !== native) found.push([x, y, c, native, mleko]);
                 }
             readback.unmap();
             return found;
@@ -141,9 +141,9 @@ try {
         [input.toString("base64"), expected.toString("base64")] as const,
       );
       differing += found.length;
-      for (const [x, y, c, native, widmo] of found.slice(0, 4 - examples.length))
+      for (const [x, y, c, native, mleko] of found.slice(0, 4 - examples.length))
         examples.push(
-          `frame ${frame + 1} (${x}, ${y}) ${"rgb"[c]}: projectM ${native}, Widmo ${widmo}`,
+          `frame ${frame + 1} (${x}, ${y}) ${"rgb"[c]}: projectM ${native}, Mleko ${mleko}`,
         );
     }
     console.log(

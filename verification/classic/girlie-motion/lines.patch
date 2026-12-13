@@ -13,7 +13,7 @@
              peak = Math.max(peak, e);
            }
 -          if (peak > 16) outliers++;
-+          if (peak > 16) {outliers++; pixels.push({x:i/4%640,y:Math.floor(i/2560),native:[...native.slice(i,i+4)],widmo:[...actual.slice(i,i+4)]});}
++          if (peak > 16) {outliers++; pixels.push({x:i/4%640,y:Math.floor(i/2560),native:[...native.slice(i,i+4)],mleko:[...actual.slice(i,i+4)]});}
            alpha += Math.abs(actual[i + 3] - native[i + 3]);
          }
          const samples = [396, 397, 398].map((y) =>

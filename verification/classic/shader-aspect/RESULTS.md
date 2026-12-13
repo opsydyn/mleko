@@ -1,6 +1,6 @@
 # The MilkDrop aspect vector
 
-projectM 4.1.3 sets both shader stages’ aspect input from the current render dimensions. Its ProjectM.cpp computes aspectX and aspectY, MilkdropShader.cpp packs those values and their reciprocals into _c0, and PresetShaderHeaderGlsl330.inc aliases aspect to _c0. For a width W and height H, the first two components are W/max(W,H) and H/max(W,H). Widmo derives the four components from the dimensions already supplied to the fragment shader. A resize therefore takes effect in the active preset.
+projectM 4.1.3 sets both shader stages’ aspect input from the current render dimensions. Its ProjectM.cpp computes aspectX and aspectY, MilkdropShader.cpp packs those values and their reciprocals into _c0, and PresetShaderHeaderGlsl330.inc aliases aspect to _c0. For a width W and height H, the first two components are W/max(W,H) and H/max(W,H). Mleko derives the four components from the dimensions already supplied to the fragment shader. A resize therefore takes effect in the active preset.
 
 The [authored control](../../fixtures/shader-aspect.milk) encodes warp.xyz, warp.xyw, composite.xyz and composite.xyw as four color bands. Each stage has a different gain so a mistaken pass-through changes the measurement. On an Apple M4 Pro the native reference produced these center pixels at all five checkpoints.
 
@@ -31,7 +31,7 @@ All 42 originals that previously reported an unsupported aspect symbol advanced.
 | shifter - tumbling cubes (endless) radial blur | Passed all five |
 | stahlregen + flexi - what's on a moebius beasts mind | Passed all five |
 
-The [native](mirrorized-native-120.png) and [Widmo](mirrorized-widmo-120.png) frame-120 captures show the mirrorized variant of Flexi’s gold plated maelstrom of chaos. The 29 remaining originals now stop at a different importer diagnostic, most often tan (nine), lum (five) or rand_preset (four). All 552 preset hashes were checked. Previously importable presets generated the same stage code and retain their earlier outcomes. The [current ledger](corpus.json) has 141 matched, 135 divergent and 276 import errors. The landscape/portrait check covers the authored control. The original collection comparisons ran in landscape.
+The [native](mirrorized-native-120.png) and [Mleko](mirrorized-mleko-120.png) frame-120 captures show the mirrorized variant of Flexi’s gold plated maelstrom of chaos. The 29 remaining originals now stop at a different importer diagnostic, most often tan (nine), lum (five) or rand_preset (four). All 552 preset hashes were checked. Previously importable presets generated the same stage code and retain their earlier outcomes. The [current ledger](corpus.json) has 141 matched, 135 divergent and 276 import errors. The landscape/portrait check covers the authored control. The original collection comparisons ran in landscape.
 
 Type checking, linting, formatting, the dead-code check and 312 unit tests passed. Fallow now recognizes the previous batch’s standalone classification command as a support entry. Of 46 hardware cases, 33 standard cases and eight originals passed. Five original comparisons failed on measured image differences. Zero cases were skipped. Native captures completed with the previously observed OpenGL initialization/readback and unloadable-texture warnings.
 
@@ -40,8 +40,8 @@ Type checking, linting, formatting, the dead-code check and 312 unit tests passe
 Use the [pinned projectM source, original collection and build instructions](../RESULTS.md#reproduce-the-collection-run-on-macos). For native fixture captures, supply existing output directories and pass the portrait flag as the final argument.
 
 ```sh
-WIDMO_TRACE="$landscape/signals.f32" "$native" verification/fixtures/shader-aspect.milk "$landscape"
-WIDMO_TRACE="$portrait/signals.f32" "$native" verification/fixtures/shader-aspect.milk "$portrait" --portrait
+MLEKO_TRACE="$landscape/signals.f32" "$native" verification/fixtures/shader-aspect.milk "$landscape"
+MLEKO_TRACE="$portrait/signals.f32" "$native" verification/fixtures/shader-aspect.milk "$portrait" --portrait
 bun run build
 bunx playwright test -c apps/playground/playwright.config.ts -g 'exposes all four native aspect lanes'
 python3 verification/native/batch.py "$presets" "$native" "$output" \

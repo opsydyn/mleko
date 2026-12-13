@@ -9,8 +9,8 @@
     "verifiedTrackedSourceAndConfigFiles": 193,
     "hardwareBrowserTestDirectory": "apps/playground/browser",
     "rendererSha256": {
-      "packages/widmo/src/legacy-gpu.ts": "2d74f5ff010ca414c7e2a129d5b6293c8693842ec66460976d0f0d6313df6626",
-      "packages/widmo/src/legacy.ts": "c2a426d3a999988f3c9e02ae418019e73d7226f54dcd73c059bedef010f3ef9b"
+      "packages/mleko/src/legacy-gpu.ts": "2d74f5ff010ca414c7e2a129d5b6293c8693842ec66460976d0f0d6313df6626",
+      "packages/mleko/src/legacy.ts": "c2a426d3a999988f3c9e02ae418019e73d7226f54dcd73c059bedef010f3ef9b"
     }
   },
   "verify": [

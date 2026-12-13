@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync, writeFileSync } from "node:fs";
-import { motionStage } from "../../../packages/widmo/src/legacy-gpu";
+import { motionStage } from "../../../packages/mleko/src/legacy-gpu";
 const jobs = JSON.parse(readFileSync(process.env.MOTION_JOBS, "utf8"));
 for (const j of jobs)
   test(j.name, async ({ page }) => {

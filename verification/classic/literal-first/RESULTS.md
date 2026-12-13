@@ -1,14 +1,14 @@
 # Pineal Massage: a literal subtracted from the sampled term first
 
-_Hexcollie, Flexi, ORB, Eo.S. n DaNOnE - Pineal Massage [5 minute composite quickshot]_ passed against projectM 4.1.3, but after _Goody - Vertigo_ it carried the most error of any passing original: 0.711 at frame 90, with 15,015 pixels more than three levels apart. Its warp computes blue as `t − (t − b)·0.02 − 0.008`, plus noise, where `t` is the image and `b` the third blur at the same point. projectM's compiler evaluates that as `(t − 0.008) − (t − b)·0.02`, and Widmo kept the order as written. Widmo now groups it as projectM does.
+_Hexcollie, Flexi, ORB, Eo.S. n DaNOnE - Pineal Massage [5 minute composite quickshot]_ passed against projectM 4.1.3, but after _Goody - Vertigo_ it carried the most error of any passing original: 0.711 at frame 90, with 15,015 pixels more than three levels apart. Its warp computes blue as `t − (t − b)·0.02 − 0.008`, plus noise, where `t` is the image and `b` the third blur at the same point. projectM's compiler evaluates that as `(t − 0.008) − (t − b)·0.02`, and Mleko kept the order as written. Mleko now groups it as projectM does.
 
 **_Pineal Massage_'s error at frame 90 fell from 0.711 to 0.015, and no checkpoint is above 0.02.** Its warp's blue matches projectM byte for byte at frame 3, where it first differed. Replaying every importable original changed the translation of 14. Twelve came closer to projectM at every checkpoint where they changed, and none lost a byte-identical checkpoint. Byte-identical checkpoints rose from 1107 to 1126, and mean RGB error over the corpus fell from 0.009825 to 0.008288.
 
 The ledger still records **539 matches, 2 visual divergences and 11 original-byte import failures**. [Complete ledger](corpus.json) · [Checkpoint summary](checkpoint-summary.json) · [Measurements](measurements.json)
 
-![Frame 90 of Pineal Massage: projectM, Widmo and the pixels that differ, before and after](frame-90-differences.png)
+![Frame 90 of Pineal Massage: projectM, Mleko and the pixels that differ, before and after](frame-90-differences.png)
 
-_Frame 90 of Hexcollie, Flexi, ORB, Eo.S. n DaNOnE - Pineal Massage. Left: projectM. Middle: Widmo. Right: pixels that differ, red where Widmo is brighter and blue where it is darker, at full colour from four levels. Top: before, with 113,568 pixels differing. Bottom: after, with 1,218._
+_Frame 90 of Hexcollie, Flexi, ORB, Eo.S. n DaNOnE - Pineal Massage. Left: projectM. Middle: Mleko. Right: pixels that differ, red where Mleko is brighter and blue where it is darker, at full colour from four levels. Top: before, with 113,568 pixels differing. Bottom: after, with 1,218._
 
 ## The first difference
 
@@ -25,17 +25,17 @@ From the readouts of `t`, `b` and the noise `n`, each float32 grouping of blue's
 | `(t − 0.008) − round((t − b)·0.02)`         |                                          26,637 |
 | `fma(b − t, 0.02, t − 0.008)`               |                                          25,999 |
 | `fma(−(t − b), 0.02, t) − 0.008`            |                                           3,026 |
-| `t − round((t − b)·0.02) − 0.008`, as Widmo |                                           2,740 |
+| `t − round((t − b)·0.02) − 0.008`, as Mleko |                                           2,740 |
 
 The first reproduces projectM at all 190,899 pixels. projectM's compiler moves the literal to the sampled term before the product, as an earlier round found for `c + x·y + t` in _cope - the drain to heaven_.
 
 ## Production change
 
-In [shader-width.ts](../../../packages/widmo/src/shader-width.ts), a scalar sampled term plus or less a rounded varying product, followed by a literal, is emitted as the term and the literal held together, less the product: `t − x·y − c` becomes `round(t − c) − round(x·y)`. A unit test checks the emitted grouping and that a literal ahead of the term keeps the sum as written. It failed without the change.
+In [shader-width.ts](../../../packages/mleko/src/shader-width.ts), a scalar sampled term plus or less a rounded varying product, followed by a literal, is emitted as the term and the literal held together, less the product: `t − x·y − c` becomes `round(t − c) − round(x·y)`. A unit test checks the emitted grouping and that a literal ahead of the term keeps the sum as written. It failed without the change.
 
 ## Fixture
 
-The [fixture](../../fixtures/literal-first.milk) is _Pineal Massage_ with the stored image shown at its texel centres and, from frame 3, blue written bit-exactly from its second byte. A browser test compares Widmo's frame 3 with [projectM's](fixture/3.png) and requires every pixel to be equal. It passes with the change and fails without it, at 30,035 pixels. [Fixture measurements](fixture-metrics.json)
+The [fixture](../../fixtures/literal-first.milk) is _Pineal Massage_ with the stored image shown at its texel centres and, from frame 3, blue written bit-exactly from its second byte. A browser test compares Mleko's frame 3 with [projectM's](fixture/3.png) and requires every pixel to be equal. It passes with the change and fails without it, at 30,035 pixels. [Fixture measurements](fixture-metrics.json)
 
 ## Corpus replay
 
@@ -67,7 +67,7 @@ _Pineal Massage_'s stored image still differs from frame 3 at 10 pixels, each by
 
 ## Next difference
 
-_Flexi - working with infinity_, the passing original with the next most remaining error, was traced next. It samples the blur around a Julia step offset by a constant, and projectM rounds the step's product lane before the offset while folding the offset into its plain lane's literal. Widmo now does the same, and the original's stored image matches projectM at all 120 frames. [The Julia step's lanes before an offset](../julia-lanes/RESULTS.md)
+_Flexi - working with infinity_, the passing original with the next most remaining error, was traced next. It samples the blur around a Julia step offset by a constant, and projectM rounds the step's product lane before the offset while folding the offset into its plain lane's literal. Mleko now does the same, and the original's stored image matches projectM at all 120 frames. [The Julia step's lanes before an offset](../julia-lanes/RESULTS.md)
 
 ## Reproduce the comparison
 

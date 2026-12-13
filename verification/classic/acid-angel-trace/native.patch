@@ -15,7 +15,7 @@
      m_framebuffer.BindDraw(m_previousFrameBuffer);
  
 +    // Capture the texture bound as sampler_main before final compositing.
-+    if (const char* path = std::getenv("WIDMO_FRAME30_MAIN"))
++    if (const char* path = std::getenv("MLEKO_FRAME30_MAIN"))
 +    {
 +        static unsigned draws = 0;
 +        if (++draws == 30)

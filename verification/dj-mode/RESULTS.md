@@ -24,7 +24,7 @@ The production DJ desk loaded 135-second MP3 pulse trains at 128 and 124 BPM. De
 
 Match A set B’s pitch fader to +3.55613%. The two measured beat periods diverged by 0.011 ms per minute in magnitude on these steady tracks. This measures relative tempo. The DJ chooses the starting beat and can nudge or adjust either fader afterward. Accuracy on other recordings depends on their detected local BPM and the selected beat counts. [Timestamped measurements](match-bpm.json) · [Production browser test](../../apps/playground/browser/match-bpm.spec.ts)
 
-The standard test uses a short deterministic decoder fixture. For the long run, set `WIDMO_MATCH_FIXTURES` to a directory containing `A.mp3` and `B.mp3` and run the same browser test. The captured files used 48 kHz stereo, 192 kbps MP3, 880 Hz decaying pulses beginning 200 ms in, and 50 ms pulse windows. A was on the left, and B was on the right with a 1% left copy.
+The standard test uses a short deterministic decoder fixture. For the long run, set `MLEKO_MATCH_FIXTURES` to a directory containing `A.mp3` and `B.mp3` and run the same browser test. The captured files used 48 kHz stereo, 192 kbps MP3, 880 Hz decaying pulses beginning 200 ms in, and 50 ms pulse windows. A was on the left, and B was on the right with a 1% left copy.
 
 ## Combined build with the projectM warp change
 

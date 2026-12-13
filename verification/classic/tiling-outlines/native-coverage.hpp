@@ -10,7 +10,7 @@ namespace {
 template <typename Points>
 void captureOutlineCoverage(const Points& points)
 {
-    const char* mode = std::getenv("WIDMO_FLOAT_PROBE");
+    const char* mode = std::getenv("MLEKO_FLOAT_PROBE");
     if (!mode) return;
 
     static int draw = 0;

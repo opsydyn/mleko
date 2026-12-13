@@ -1,4 +1,4 @@
-"""Build an offline comparison from a Widmo native-reference PPM and a browser PNG."""
+"""Build an offline comparison from a Mleko native-reference PPM and a browser PNG."""
 import argparse
 import base64
 import html

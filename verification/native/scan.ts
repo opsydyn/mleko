@@ -2,7 +2,7 @@
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
-import { importMilk } from "../../packages/widmo/src/import-milk";
+import { importMilk } from "../../packages/mleko/src/import-milk";
 const directory = process.argv[2];
 if (!directory) throw new Error("Supply a preset directory");
 const root = resolve(directory);

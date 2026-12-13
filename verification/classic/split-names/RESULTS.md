@@ -1,12 +1,12 @@
 # Split names: the eleven originals projectM rejects
 
-Eleven originals end one numbered equation line partway through a name and start the next line with the rest of it. MilkDrop 2 joins a block's lines with nothing between them, so it reads one name. projectM 4.1.3 joins them with a newline, reads two names and rejects the preset. Widmo followed projectM, and offered a hash-pinned repaired copy of each in the playground. Widmo's importer now joins equation lines as MilkDrop 2 does, so the original files load as they are.
+Eleven originals end one numbered equation line partway through a name and start the next line with the rest of it. MilkDrop 2 joins a block's lines with nothing between them, so it reads one name. projectM 4.1.3 joins them with a newline, reads two names and rejects the preset. Mleko followed projectM, and offered a hash-pinned repaired copy of each in the playground. Mleko's importer now joins equation lines as MilkDrop 2 does, so the original files load as they are.
 
 **All 552 originals now import, and all eleven match projectM at every checkpoint.** projectM cannot render the original bytes, so its reference for each is a copy with the split name whole on its first line. The ledger now records **550 matches, 2 visual divergences and no import failures**. [Complete ledger](corpus.json) · [Checkpoint summary](checkpoint-summary.json) · [Measurements](measurements.json)
 
-![Frame 60 of the eleven originals in Widmo](frame-60-originals.png)
+![Frame 60 of the eleven originals in Mleko](frame-60-originals.png)
 
-_Frame 60 of the eleven originals as Widmo renders their original bytes, at half size. Left to right, top to bottom: Starover (Semicolon Mix), Unknown Power Source, Thinking about you, disco mix 1, fruit machine, liquid gold, purple pulsator, sparky caleidoscope, the Dome ps2, the Dome ps3 and the forge of Isengard._
+_Frame 60 of the eleven originals as Mleko renders their original bytes, at half size. Left to right, top to bottom: Starover (Semicolon Mix), Unknown Power Source, Thinking about you, disco mix 1, fruit machine, liquid gold, purple pulsator, sparky caleidoscope, the Dome ps2, the Dome ps3 and the forge of Isengard._
 
 ## The split names
 
@@ -22,7 +22,7 @@ _Frame 60 of the eleven originals as Widmo renders their original bytes, at half
 
 MilkDrop 2's `ReadCode` appends an internal control character after each numbered line. Before it compiles an equation block, `StripLinefeedCharsAndComments` drops each line's `//` comment and the control character itself. Consecutive lines therefore join with nothing between them. Shader text keeps its line ends. [MilkDrop 2 loader](https://github.com/projectM-visualizer/milkdrop2/blob/f05b0d811a87a17c4624170c26c93bac39b05bde/src/vis_milk2/state.cpp#L1526-L1551)
 
-An [earlier round](../import-recovery/RESULTS.md) compiled those loader routines and found each original's equation block byte-identical to its repaired copy's. That round kept Widmo's importer on projectM's reading and added the repaired-copy offer instead.
+An [earlier round](../import-recovery/RESULTS.md) compiled those loader routines and found each original's equation block byte-identical to its repaired copy's. That round kept Mleko's importer on projectM's reading and added the repaired-copy offer instead.
 
 ## What changes for the other originals
 
@@ -30,7 +30,7 @@ Nothing. Each of the corpus's 3,655 equation blocks was tokenized both ways: joi
 
 ## Production change
 
-In [legacy-preset.ts](../../../packages/widmo/src/legacy-preset.ts), an equation block's text is now each numbered line with its comment removed, joined with nothing between. Shader blocks still join with newlines.
+In [legacy-preset.ts](../../../packages/mleko/src/legacy-preset.ts), an equation block's text is now each numbered line with its comment removed, joined with nothing between. Shader blocks still join with newlines.
 
 A unit test covers four cases, and fails without the change:
 
@@ -43,7 +43,7 @@ It replaces a test that pinned projectM's reading.
 
 ## projectM as the reference
 
-projectM still cannot load these files, so [corpus.ts](../../native/corpus.ts) now hands it a copy whenever a preset splits a name: [joined-lines.ts](../../native/joined-lines.ts) moves the rest of the name up to the line it started on. Widmo is always given the original file. The ledger marks such a row `nativeSource: joined-lines`.
+projectM still cannot load these files, so [corpus.ts](../../native/corpus.ts) now hands it a copy whenever a preset splits a name: [joined-lines.ts](../../native/joined-lines.ts) moves the rest of the name up to the line it started on. Mleko is always given the original file. The ledger marks such a row `nativeSource: joined-lines`.
 
 For all 552 originals the tool's output was compared with the copies the earlier round audited. It leaves 541 unchanged, and its copy of each of the eleven is byte-identical to the audited one.
 
@@ -84,12 +84,12 @@ A fresh scan confirmed the SHA-256 values of all 552 originals. The eleven were 
 ## What remains
 
 - **The repaired-copy offer.** The playground's **Load repaired copy** offer is keyed to these eleven files' hashes, and they now load directly, so it can no longer appear. Its code is still in the playground.
-- **A block that fails to compile.** MilkDrop 2 leaves such a block empty and still loads the preset. Widmo and projectM reject the preset. No original needs this.
-- **Line ends.** Widmo trims each numbered line before joining. Whether MilkDrop 2 keeps a trailing space was not checked; no original's reading depends on it.
+- **A block that fails to compile.** MilkDrop 2 leaves such a block empty and still loads the preset. Mleko and projectM reject the preset. No original needs this.
+- **Line ends.** Mleko trims each numbered line before joining. Whether MilkDrop 2 keeps a trailing space was not checked; no original's reading depends on it.
 
 ## Next difference
 
-The motion-vector coverage that kept _ORB - Inferno_ and _ORB - Quicksand_ from matching was taken up next. The reference GPU interpolates a smooth line's own position across a quad and measures each pixel's distance from it. Widmo now draws that quad on projectM's rows and computes each vector's start on the CPU. _Quicksand_ now matches, and _Inferno_ fails only at frame 120. [The position a smooth line interpolates](../inferno-line-plane/RESULTS.md)
+The motion-vector coverage that kept _ORB - Inferno_ and _ORB - Quicksand_ from matching was taken up next. The reference GPU interpolates a smooth line's own position across a quad and measures each pixel's distance from it. Mleko now draws that quad on projectM's rows and computes each vector's start on the CPU. _Quicksand_ now matches, and _Inferno_ fails only at frame 120. [The position a smooth line interpolates](../inferno-line-plane/RESULTS.md)
 
 ## Reproduce the comparison
 

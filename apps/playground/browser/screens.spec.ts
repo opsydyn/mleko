@@ -21,7 +21,7 @@ test("presents one device to three canvases, each its own picture", async ({ pag
   await expect.poll(() => centre(screen("Monitor 1"))).toEqual([0, 255, 0]);
   await expect.poll(() => centre(screen("Monitor 2"))).toEqual([0, 0, 255]);
   // One device for all three.
-  expect(await page.evaluate(() => window.widmoProbe.stats.destroyedDevices)).toBe(0);
+  expect(await page.evaluate(() => window.mlekoProbe.stats.destroyedDevices)).toBe(0);
   expect(errors).toEqual([]);
 });
 
@@ -29,11 +29,11 @@ test("a lost device ends every screen once, and lets each canvas go", async ({ p
   await page.addInitScript(observeGpu);
   await page.goto("/?scene=screens");
   await expect(page.getByRole("status")).toHaveText("Ready");
-  await page.evaluate(() => window.widmoProbe.loseDevice());
+  await page.evaluate(() => window.mlekoProbe.loseDevice());
   await expect(page.getByRole("status")).toContainText("GPU device lost");
   for (const name of ["Main", "Monitor 1", "Monitor 2"])
     await expect(page.locator(`canvas[aria-label="${name}"]`)).toHaveCount(0);
-  const stats = await page.evaluate(() => window.widmoProbe.stats);
+  const stats = await page.evaluate(() => window.mlekoProbe.stats);
   // loseDevice destroys the device once; closing the scope destroys it again, as for one
   // canvas. Each of the three canvases is unconfigured exactly once.
   expect(stats.unconfigured).toBe(3);

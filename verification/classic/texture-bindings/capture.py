@@ -15,11 +15,11 @@ def digest(path):
 def capture(reference, library, preset, output, assets, probe):
     output.mkdir(parents=True)
     env = {**os.environ, "DYLD_LIBRARY_PATH": str(library),
-           "WIDMO_TEXTURE_DIR": str(assets), "WIDMO_SHADER_DUMP": str(output),
-           "WIDMO_TRACE": str(output / "signals.f32")}
-    env.pop("WIDMO_BINDINGS", None)
+           "MLEKO_TEXTURE_DIR": str(assets), "MLEKO_SHADER_DUMP": str(output),
+           "MLEKO_TRACE": str(output / "signals.f32")}
+    env.pop("MLEKO_BINDINGS", None)
     if probe:
-        env["WIDMO_BINDINGS"] = str(output / "bindings")
+        env["MLEKO_BINDINGS"] = str(output / "bindings")
     with (output / "log").open("w") as log:
         subprocess.run([reference, preset, output], env=env, stdout=log,
                        stderr=subprocess.STDOUT, check=True)

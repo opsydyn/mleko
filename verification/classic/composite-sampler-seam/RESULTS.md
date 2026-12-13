@@ -3,7 +3,7 @@
 | Field | Finding |
 | --- | --- |
 | Result | complete |
-| Claim | projectM 4.1.3 uses linear repeat for an unqualified composite main-texture lookup. Widmo now uses that sampler for the same reads. |
+| Claim | projectM 4.1.3 uses linear repeat for an unqualified composite main-texture lookup. Mleko now uses that sampler for the same reads. |
 | Evidence | The crossed-edge fixture matches every native RGB byte for both preset wrap settings. On *tiling the tube*, giving both composites the same warp and blur reduced frame-60 pixels over tolerance from 15 to zero. [Fixture](fixture.json) · [Frame-60 experiments](frame-60.json) |
 | Remaining uncertainty | On ordinary playback the engines still differ at six frame-60 pixels by more than 16 levels. All 120 frames pass. The replay covers one device, resolution, clock and audio fixture. |
 | Next | Use the remaining divergent originals and their first failing checkpoints to select another controlled comparison. [Collection ledger](corpus.json) |
@@ -20,9 +20,9 @@ The warp shader writes a step in red along X and a step in green along Y. Six co
 | Explicit point repeat (`pw_main`) | 255 | 0 |
 | Explicit point clamp (`pc_main`) | 0 | 255 |
 
-Switching `bTexWrap` between 0 and 1 produced identical projectM images. Before the fix, Widmo returned clamp values for the two unqualified columns, leaving 56,658 of 256,000 pixels over the 16-level threshold. After the fix, all 72 probes agreed and the complete 640 × 400 images matched projectM byte-for-byte at frames 1, 30, 60, 90 and 120 in both settings. [Before](fixture-before.png) · [After](fixture-after.png) · [Native hashes and measurements](fixture.json)
+Switching `bTexWrap` between 0 and 1 produced identical projectM images. Before the fix, Mleko returned clamp values for the two unqualified columns, leaving 56,658 of 256,000 pixels over the 16-level threshold. After the fix, all 72 probes agreed and the complete 640 × 400 images matched projectM byte-for-byte at frames 1, 30, 60, 90 and 120 in both settings. [Before](fixture-before.png) · [After](fixture-after.png) · [Native hashes and measurements](fixture.json)
 
-In the pinned projectM source, `Renderer/TextureManager.cpp` selects linear repeat for the unqualified descriptor and resolves the four named filter/address combinations. `MilkdropPreset/PerPixelMesh.cpp` overrides texture unit zero when drawing the warp mesh. Widmo's programmable composite now selects its existing filtered-repeat sampler only when the translated fragment reads the unqualified main texture. Explicit main samplers and current blur still use their respective bindings. The compiled-stage audit found changes only in screen-stage WGSL. [Implementation](../../../packages/widmo/src/legacy-gpu.ts) · [Binding regressions](../../../packages/widmo/src/legacy.test.ts)
+In the pinned projectM source, `Renderer/TextureManager.cpp` selects linear repeat for the unqualified descriptor and resolves the four named filter/address combinations. `MilkdropPreset/PerPixelMesh.cpp` overrides texture unit zero when drawing the warp mesh. Mleko's programmable composite now selects its existing filtered-repeat sampler only when the translated fragment reads the unqualified main texture. Explicit main samplers and current blur still use their respective bindings. The compiled-stage audit found changes only in screen-stage WGSL. [Implementation](../../../packages/mleko/src/legacy-gpu.ts) · [Binding regressions](../../../packages/mleko/src/legacy.test.ts)
 
 ## Tiling the tube
 
@@ -36,7 +36,7 @@ The original reran with its own textures on every frame, using the pinned stereo
 | 90 | 8 | 6 | 0.003230 |
 | 120 | 45 | 44 | 0.025600 |
 
-Across 120 corrected frames, the worst mean error was 0.04310 levels and the maximum share of pixels over 16 was 0.065625%, both on frame 39. The collection limits are 3 levels and 3%, with foreground precision and recall each at least 90%. [Every frame before and after](sequence.json) · [Native frame 60](../shader-polar/tiling-native-60.png) · [Corrected frame 60](widmo-60.png)
+Across 120 corrected frames, the worst mean error was 0.04310 levels and the maximum share of pixels over 16 was 0.065625%, both on frame 39. The collection limits are 3 levels and 3%, with foreground precision and recall each at least 90%. [Every frame before and after](sequence.json) · [Native frame 60](../shader-polar/tiling-native-60.png) · [Corrected frame 60](mleko-60.png)
 
 ## Original collection
 
@@ -61,14 +61,14 @@ Follow the [macOS reference build and pinned collection instructions](../RESULTS
 cohort=verification/classic/composite-sampler-seam/cohort.json
 bun run build
 bunx playwright test -c apps/playground/playwright.config.ts -g 'matches native composite main samplers'
-WIDMO_TEXTURE_DIR="$PWD/packages/widmo/assets" WIDMO_CAPTURE_ONLY=1 \
+MLEKO_TEXTURE_DIR="$PWD/packages/mleko/assets" MLEKO_CAPTURE_ONLY=1 \
   bun verification/native/corpus.ts "$native" --scan "$cohort" "$work/presets" > "$work/seam-capture.log"
 manifest=$(sed -n 's/^Native comparison manifest //p' "$work/seam-capture.log")
-WIDMO_RGB_MASK=1 WIDMO_MILK_CORPUS="$manifest" \
+MLEKO_RGB_MASK=1 MLEKO_MILK_CORPUS="$manifest" \
   bunx playwright test -c apps/playground/playwright.config.ts -g 'native comparison' \
   --output "$work/seam-frames" --reporter=json > "$work/seam-browser.json"
 python3 verification/native/ledger.py "$cohort" "$work/seam-browser.json" "$work/seam-frames" \
   e03b83e3338d8f1ed6cbcf908c719f249ef24288 > "$work/seam-cohort-results.json"
 ```
 
-For the original’s complete time series, reproduce the [120-frame replay](../tiling-the-tube/RESULTS.md#reproduction). For direct frame-60 substitution, apply the [diagnostic patch](../tiling-the-tube/browser.patch) in disposable before and after checkouts, then use the [native capture setup](../tiling-the-tube/NATIVE.md) and run the `tube.spec.ts` cases with `WIDMO_MODES=normal,rawComposite,rawRepeat,composite,warp`. The experiments compare the raw-warp interventions with projectM’s corresponding raw-warp intervention and ordinary playback with its ordinary native output.
+For the original’s complete time series, reproduce the [120-frame replay](../tiling-the-tube/RESULTS.md#reproduction). For direct frame-60 substitution, apply the [diagnostic patch](../tiling-the-tube/browser.patch) in disposable before and after checkouts, then use the [native capture setup](../tiling-the-tube/NATIVE.md) and run the `tube.spec.ts` cases with `MLEKO_MODES=normal,rawComposite,rawRepeat,composite,warp`. The experiments compare the raw-warp interventions with projectM’s corresponding raw-warp intervention and ordinary playback with its ordinary native output.

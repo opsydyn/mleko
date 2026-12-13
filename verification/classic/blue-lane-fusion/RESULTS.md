@@ -1,14 +1,14 @@
 # The noise product fused into blue
 
-_Flexi - predator-prey-spirals [stahlregens gelatine finish]_ passed against projectM 4.1.3, but it carried the most error of any passing original after _Goody - Vertigo_: 0.567 at frames 90 and 120. Its warp adds dithering noise to the colour, as `ret += (tex2D(sampler_noise_lq, dither_uv).xyz-0.5)*0.04`, and the next statement, `ret -= ret.yzx*0.1 - 0.04`, reads the colour again. projectM rounds that noise product before adding it in red and green, and fuses it into the sum in blue. Widmo rounded it in all three. Widmo now does as projectM does, in a three-lane sum that a later statement reads.
+_Flexi - predator-prey-spirals [stahlregens gelatine finish]_ passed against projectM 4.1.3, but it carried the most error of any passing original after _Goody - Vertigo_: 0.567 at frames 90 and 120. Its warp adds dithering noise to the colour, as `ret += (tex2D(sampler_noise_lq, dither_uv).xyz-0.5)*0.04`, and the next statement, `ret -= ret.yzx*0.1 - 0.04`, reads the colour again. projectM rounds that noise product before adding it in red and green, and fuses it into the sum in blue. Mleko rounded it in all three. Mleko now does as projectM does, in a three-lane sum that a later statement reads.
 
 **The stored image of _predator-prey-spirals [stahlregens gelatine finish]_ now matches projectM byte for byte at all 120 frames, and its error at frame 90 fell from 0.567 to 0.00001.** _Flexi - predator-prey-spirals_, which has the same warp, is now byte-identical at four of five checkpoints. Byte-identical checkpoints across the corpus rose from 1043 to 1046, and mean RGB error over the corpus fell from 0.010973 to 0.010420.
 
 The ledger still records **539 matches, 2 visual divergences and 11 original-byte import failures**. [Complete ledger](corpus.json) · [Checkpoint summary](checkpoint-summary.json) · [Measurements](measurements.json)
 
-![Frame 60 of predator-prey-spirals: projectM, Widmo and the pixels that differ, before and after](frame-60-differences.png)
+![Frame 60 of predator-prey-spirals: projectM, Mleko and the pixels that differ, before and after](frame-60-differences.png)
 
-_Frame 60 of Flexi - predator-prey-spirals [stahlregens gelatine finish]. Left: projectM. Middle: Widmo. Right: pixels that differ, red where Widmo is brighter and blue where it is darker, at full colour from four levels. Top: before, with 61,831 pixels differing. Bottom: after, with 5 differing, each by one level, all in the composite._
+_Frame 60 of Flexi - predator-prey-spirals [stahlregens gelatine finish]. Left: projectM. Middle: Mleko. Right: pixels that differ, red where Mleko is brighter and blue where it is darker, at full colour from four levels. Top: before, with 61,831 pixels differing. Bottom: after, with 5 differing, each by one level, all in the composite._
 
 ## The first difference
 
@@ -32,9 +32,9 @@ Every input to blue agreed, and so did red. Blue differed after the noise sum.
 
 With `a` the sampled image, `b` the blur and `n` the noise, blue before the last statement fitted these float32 forms at 62,964 interior pixels:
 
-| Form                                                                        | projectM | Widmo before |
+| Form                                                                        | projectM | Mleko before |
 | --------------------------------------------------------------------------- | -------: | -----------: |
-| `round(a − round((a − b)·0.02)) + round((n − 0.5)·0.04)`, as Widmo wrote it |   57,578 |       62,800 |
+| `round(a − round((a − b)·0.02)) + round((n − 0.5)·0.04)`, as Mleko wrote it |   57,578 |       62,800 |
 | `fma(n − 0.5, 0.04, round(a − round((a − b)·0.02)))`                        |   62,799 |       57,579 |
 | `fma(n − 0.5, 0.04, fma(−(a − b), 0.02, a))`                                |   62,670 |       57,462 |
 
@@ -46,13 +46,13 @@ The rule as first written fused blue in every three-lane sum of a sampled colour
 
 ## Production change
 
-In [milk-shader.ts](../../../packages/widmo/src/milk-shader.ts), a compound sum into a three-lane variable that holds sampled lanes, whose product has a literal factor and a factor that is a sum, neither reading the variable, and which a later statement reads, now adds the rounded product in red and green and fuses it in blue. Two- and four-lane sums are unmeasured and keep the rounded product.
+In [milk-shader.ts](../../../packages/mleko/src/milk-shader.ts), a compound sum into a three-lane variable that holds sampled lanes, whose product has a literal factor and a factor that is a sum, neither reading the variable, and which a later statement reads, now adds the rounded product in red and green and fuses it in blue. Two- and four-lane sums are unmeasured and keep the rounded product.
 
 Unit tests check the emitted lanes, and that the last write, a factor reading the colour, and two- and four-lane sums keep the rounded product. Removing either exclusion fails them.
 
 ## Fixture
 
-The [fixture](../../fixtures/blue-lane-fusion.milk) is _predator-prey-spirals [stahlregens gelatine finish]_ with its composite replaced by `ret = tex2D(sampler_main, uv - 0.5*texsize.zw).xyz`. A browser test compares Widmo's frame 30 with [projectM's](fixture/30.png) and requires every pixel to be equal. It passes with the change and fails without it, at 1,724 pixels. [Fixture measurements](fixture-metrics.json)
+The [fixture](../../fixtures/blue-lane-fusion.milk) is _predator-prey-spirals [stahlregens gelatine finish]_ with its composite replaced by `ret = tex2D(sampler_main, uv - 0.5*texsize.zw).xyz`. A browser test compares Mleko's frame 30 with [projectM's](fixture/30.png) and requires every pixel to be equal. It passes with the change and fails without it, at 1,724 pixels. [Fixture measurements](fixture-metrics.json)
 
 ## Corpus replay
 
@@ -79,7 +79,7 @@ The composite of _[stahlregens gelatine finish]_ still differs at 1 to 16 pixels
 
 ## Next difference
 
-_Eo.S.+Phat Speak with the orb_rotation_mix_time_mod_, the passing original with the next most remaining error, was traced next. projectM divides by the warp's stretch in its vertex shader, where Widmo multiplied by a rounded reciprocal, and its `max`, `min` and `sign` turn a NaN into a finite value, where Widmo's kept it. Widmo now does both, and 75 originals that set a stretch came closer to projectM. [NaN in max and sign, and the stretch divided](../orb-nan-stretch/RESULTS.md)
+_Eo.S.+Phat Speak with the orb_rotation_mix_time_mod_, the passing original with the next most remaining error, was traced next. projectM divides by the warp's stretch in its vertex shader, where Mleko multiplied by a rounded reciprocal, and its `max`, `min` and `sign` turn a NaN into a finite value, where Mleko's kept it. Mleko now does both, and 75 originals that set a stretch came closer to projectM. [NaN in max and sign, and the stretch divided](../orb-nan-stretch/RESULTS.md)
 
 ## Reproduce the comparison
 

@@ -12,7 +12,7 @@ projectM's translation writes the scalar term as a vector, and its compiler adds
 (crisp += (mult0(vec3 (float(0.05)),color) - vec3 (mult0(length(zz),float(0.3)))));
 ```
 
-Widmo translated the line as `crisp += a - b`, and Metal added `a` to `crisp` before subtracting `b`. The translator now emits `crisp = crisp + roundedRgb(a - b)` for a compound sum whose value is a vector less a widened scalar, so the difference is computed first.
+Mleko translated the line as `crisp += a - b`, and Metal added `a` to `crisp` before subtracting `b`. The translator now emits `crisp = crisp + roundedRgb(a - b)` for a compound sum whose value is a vector less a widened scalar, so the difference is computed first.
 
 _mucus cervix_ still fails from frame 60, from two further differences in its warp described below. _martin - lightning [Goody tunnel artifact tweak]_, whose `crisp += noiseVal*.12 - 0.01*pow(abs(1-rad),4)` has the same form, now passes at frame 60 and first fails at frame 90. Replaying the 2 importable originals whose translated shaders change gained 1 checkpoint and lost none:
 
@@ -21,9 +21,9 @@ _mucus cervix_ still fails from frame 60, from two further differences in its wa
 
 The ledger still records **532 matches, 9 visual divergences and 11 original-byte import failures**. [Complete ledger](corpus.json) · [Checkpoint summary](checkpoint-summary.json)
 
-![Frame 90 of the widened-difference fixture: projectM, Widmo and the pixels that differ, before and after](fixture-frame-90.png)
+![Frame 90 of the widened-difference fixture: projectM, Mleko and the pixels that differ, before and after](fixture-frame-90.png)
 
-_Frame 90 of the [widened-difference fixture](../../fixtures/widened-difference-sum.milk). Left: projectM. Middle: Widmo. Right: the pixels that differ, grey by 1 to 3 levels, red by more, each drawn three pixels wide. Top: before, with 85 pixels differing. Bottom: after, with none._
+_Frame 90 of the [widened-difference fixture](../../fixtures/widened-difference-sum.milk). Left: projectM. Middle: Mleko. Right: the pixels that differ, grey by 1 to 3 levels, red by more, each drawn three pixels wide. Top: before, with 85 pixels differing. Bottom: after, with none._
 
 ## Where the frames diverged
 
@@ -48,7 +48,7 @@ Computing the difference first in every compound sum of two terms changed 27 ori
 
 ## Production change
 
-[shader-width.ts](../../../packages/widmo/src/shader-width.ts) marks a vector less a scalar that is not a literal. [milk-shader.ts](../../../packages/widmo/src/milk-shader.ts) adds or subtracts such a value as a whole in a compound sum, observed through its bits so Metal cannot regroup it.
+[shader-width.ts](../../../packages/mleko/src/shader-width.ts) marks a vector less a scalar that is not a literal. [milk-shader.ts](../../../packages/mleko/src/milk-shader.ts) adds or subtracts such a value as a whole in a compound sum, observed through its bits so Metal cannot regroup it.
 
 A unit test checks the grouped forms for `+=` and `-=`. It also checks that terms of one width, a literal first term, a sum and a single lane keep the compound sum. It fails without the change.
 

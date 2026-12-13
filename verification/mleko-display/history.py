@@ -47,7 +47,7 @@ capture = """
         hashes.push({frame:n,pair});
       }
       buffer.destroy();
-      return {times:[],display,hashes,blocks:window.blocks,...graph.stats(),...window.widmoProbe.stats};
+      return {times:[],display,hashes,blocks:window.blocks,...graph.stats(),...window.mlekoProbe.stats};
 """
 def probe(src, assignment):
     src = src[:src.index("      const times = [];")] + capture + src[src.index("    },\n    { w, h, count },"):]

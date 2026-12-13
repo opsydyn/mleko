@@ -6,7 +6,7 @@ On the pinned macOS projectM 4.1.3 reference each shader constructor draws four 
 
 The first native probe seeded process-wide `rand` to 1. Extra draws occurred between frames at some readbacks. The qualification build gives the existing native shader draw function its own Darwin `rand_r` state seeded to 1. It records the four values actually passed to OpenGL after the native constructor and matrix draws. The production renderer computes its own sequence. The full workspace tests hash all 120 frames for paired shaders, composite-only, warp with explicitly disabled composite, and warp with implicit default composite.
 
-For each of five newly accepted originals, Widmo's CPU frame input produced the same eight float32 components as the native warp and composite uploads on every frame. Across **1,200 four-component vectors** there were zero differences. The trace compares input values even when a later browser shader type error prevents GPU submission. [Original hashes and trace measurements](original-traces.json)
+For each of five newly accepted originals, Mleko's CPU frame input produced the same eight float32 components as the native warp and composite uploads on every frame. Across **1,200 four-component vectors** there were zero differences. The trace compares input values even when a later browser shader type error prevents GPU submission. [Original hashes and trace measurements](original-traces.json)
 
 The dedicated preset shows warp RGB on the left and reversed composite channels on the right. Hardware Chrome checked both colours against native trace values at every frame for 120 frames, allowing one channel level for framebuffer quantisation. The five 640 × 400 full-image checkpoints had zero mean RGB error. [Control preset](../../fixtures/rand-frame.milk) · [Actual native uploads](warp-composite.txt)
 
@@ -14,7 +14,7 @@ The dedicated preset shows warp RGB on the left and reversed composite channels 
 
 All 37 originals with a previous first error on `rand_frame` advanced. Five now import. Of the other 32, eight next stop on `lum`, six on shader-body grammar, and four on `treb_att`. The importer record contains the remaining diagnoses.
 
-*Flexi - meta4free* also required HLSL prefix plus in composite expressions. It rendered on hardware WebGPU. Its first frame agreed, but by frame 30 its mean RGB error was 7.84 levels and 12.64% of pixels exceeded 16 levels against the 3% limit. [Widmo frame 30](meta4free-widmo-30.png) · [Native frame 30](meta4free-native-30.png)
+*Flexi - meta4free* also required HLSL prefix plus in composite expressions. It rendered on hardware WebGPU. Its first frame agreed, but by frame 30 its mean RGB error was 7.84 levels and 12.64% of pixels exceeded 16 levels against the 3% limit. [Mleko frame 30](meta4free-mleko-30.png) · [Native frame 30](meta4free-native-30.png)
 
 Two Geiss presets reached vector-to-scalar compound assignment errors. *pogo-cubes on tokamak matter* and *Pineal Massage* reached mixed scalar/vector `lerp` overload errors. These are four GPU preparation failures.
 
@@ -24,7 +24,7 @@ All 13 workspace tasks passed, including 266 unit tests and 21 hardware browser 
 
 ## Reproduction
 
-Build the native comparator from this revision. Set `WIDMO_RAND_TRACE` to a different output file for each native invocation to capture frame index, stage, and four components. Run the normal GPU suite for the retained image and every-frame colour controls. For a new collection comparison with independent captures, use the [collection instructions](../RESULTS.md#reproduce-the-collection-run-on-macos) and run:
+Build the native comparator from this revision. Set `MLEKO_RAND_TRACE` to a different output file for each native invocation to capture frame index, stage, and four components. Run the normal GPU suite for the retained image and every-frame colour controls. For a new collection comparison with independent captures, use the [collection instructions](../RESULTS.md#reproduce-the-collection-run-on-macos) and run:
 
 ```sh
 python3 verification/native/batch.py "$work/presets" "$native" "$work/rand-frame" \

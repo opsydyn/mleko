@@ -1,7 +1,7 @@
 // usage: bun replay.ts PRESET [--chrome]
 // Prints q1 to q8 as float32 bits after each of 120 frames. By default the evaluator's sin, cos,
 // tan, asin, acos, atan, atan2, exp, log, log10 and pow are macOS libm's, which projectM calls;
-// with --chrome the same code runs in Chrome, as Widmo does.
+// with --chrome the same code runs in Chrome, as Mleko does.
 import { dlopen, FFIType } from "bun:ffi";
 import { readFileSync } from "node:fs";
 

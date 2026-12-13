@@ -88,10 +88,10 @@ index 60bd97a..86baa34 100644
          }
          device.queue.submit([encoder.finish()]);
          previous = next;
-diff --git a/packages/widmo/src/legacy-geometry.ts b/packages/widmo/src/legacy-geometry.ts
+diff --git a/packages/mleko/src/legacy-geometry.ts b/packages/mleko/src/legacy-geometry.ts
 index 65542ae..fbc8b44 100644
---- a/packages/widmo/src/legacy-geometry.ts
-+++ b/packages/widmo/src/legacy-geometry.ts
+--- a/packages/mleko/src/legacy-geometry.ts
++++ b/packages/mleko/src/legacy-geometry.ts
 @@ -81,6 +81,7 @@ export function legacyGeometry(preset: LegacyPreset) {
      const dynamicSides = frame.writes.has("sides");
      const dynamicBlend = frame.writes.has("additive");

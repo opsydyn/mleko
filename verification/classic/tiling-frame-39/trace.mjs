@@ -98,7 +98,7 @@ writeFileSync(
   output,
   JSON.stringify({
     frame,
-    engines: ["projectM", "Widmo"],
+    engines: ["projectM", "Mleko"],
     stages,
     outliers,
     texels: [...texels.values()],

@@ -23,7 +23,7 @@ const presetDropHint = Style.make({
 const files = { files: Schema.Array(Schema.instanceOf(File)) };
 // The theme is kept between visits under this key.
 const Skin = Schema.Literals(skins);
-const skinKey = "widmo/skin";
+const skinKey = "mleko/skin";
 const Messages = UiSchema.TaggedEnum({
   Enter: {},
   Leave: {},

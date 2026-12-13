@@ -1,8 +1,8 @@
 import { Effect, type Scope } from "effect";
 import { Renderer } from "effect/ui";
-import { builtIn, firstLightInput, importMilk, VisualScene, waveStyle } from "@widmo/visuals";
-import { GpuTarget, makeHost } from "@widmo/ui-webgpu";
-import type { FrameInput, Stage } from "@widmo/webgpu";
+import { builtIn, firstLightInput, importMilk, VisualScene, waveStyle } from "@mleko/visuals";
+import { GpuTarget, makeHost } from "@mleko/ui-webgpu";
+import type { FrameInput, Stage } from "@mleko/webgpu";
 
 // A preset built into a layer drawn off screen, warmed and checked before anyone sees it.
 // DJ mode's decks and the Rack view's Milks are each one.
@@ -66,7 +66,7 @@ export const openPresetLayer = <L extends Layer, E>(
     );
     yield* Renderer.mount(VisualScene, props, container).pipe(
       Effect.provide(Renderer.layer(host)),
-      Effect.provideService(GpuTarget, { kind: "WidmoGpuTarget" }),
+      Effect.provideService(GpuTarget, { kind: "MlekoGpuTarget" }),
     );
     yield* Effect.tryPromise({ try: () => layer.prepare(ordered), catch: presetFailure });
     yield* target.validateCandidate(() => {

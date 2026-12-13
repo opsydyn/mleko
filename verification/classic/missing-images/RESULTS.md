@@ -22,7 +22,7 @@ The [fixture](../../fixtures/missing-image.milk) samples an absent image outside
 
 On Apple M4 Pro, projectM 4.1.3 bound the same 1×1 texture through four different units with the requested sampler parameters. The top-left, center and bottom-right RGB pixels were (144, 32, 64), (175, 96, 64) and (207, 159, 64). This is consistent with four opaque-black samples and a size vector of (1, 1, 1, 1). Native Texture.cpp creates the placeholder with GL_RGB. The earlier binding probe printed four zero bytes from its readback buffer. Using those bytes as the shader result failed this regression on the first frame.
 
-Widmo specializes the read in the shader and resolves the size uniform during translation. A fixed-color 1×1 image requires no GPU allocation, fetch or additional binding. This lets a preset sample both a missing image and a real noise texture in the same stage. The existing image lifecycle test exercises loading, sampling and releasing a known JPEG through the normal browser path. Random slots and native built-ins continue through their own paths.
+Mleko specializes the read in the shader and resolves the size uniform during translation. A fixed-color 1×1 image requires no GPU allocation, fetch or additional binding. This lets a preset sample both a missing image and a real noise texture in the same stage. The existing image lifecycle test exercises loading, sampling and releasing a known JPEG through the normal browser path. Random slots and native built-ins continue through their own paths.
 
 Across five fixture checkpoints, the maximum mean absolute RGB error was below 0.000416 on the 0–255 scale, with zero pixels outside tolerance. [Native bindings](fixture/bindings.txt) · [Five-checkpoint fixture metrics](fixture/metrics.json)
 
@@ -35,7 +35,7 @@ Two Forum collaboration presets imported successfully but failed WebGPU shader v
 The importer scan uses the pinned preset pack. To rebuild native reference PNGs for the fixture, supply the native executable built by verification/native/build.sh and a scratch output directory:
 
 ```sh
-WIDMO_TEXTURE_DIR="$PWD/packages/widmo/assets" WIDMO_CAPTURE_ONLY=1 \
+MLEKO_TEXTURE_DIR="$PWD/packages/mleko/assets" MLEKO_CAPTURE_ONLY=1 \
   bun verification/native/corpus.ts "$reference" verification/fixtures/missing-image.milk
 bun run build
 bunx playwright test -c apps/playground/playwright.config.ts -g 'retained classic comparison missing-image'

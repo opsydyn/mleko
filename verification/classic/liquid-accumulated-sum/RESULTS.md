@@ -1,6 +1,6 @@
 # Liquid circuitry: a running sum kept in source order
 
-After [untextured shapes moved to projectM's rows](../liquid-shape-rows/RESULTS.md), _shifter - liquid circuitry_'s history copy matched projectM through frame 21. At frame 22, two cells of its green layer, at (190,397) and (221,397), lit in projectM and stayed dark in Widmo. The warp lights an empty cell whose neighbours outweigh its red:
+After [untextured shapes moved to projectM's rows](../liquid-shape-rows/RESULTS.md), _shifter - liquid circuitry_'s history copy matched projectM through frame 21. At frame 22, two cells of its green layer, at (190,397) and (221,397), lit in projectM and stayed dark in Mleko. The warp lights an empty cell whose neighbours outweigh its red:
 
 ```hlsl
 float1 conway = tex2D( sampler_pw_main, uv_orig + float2(-1,-1)*pixelsize).y;
@@ -10,7 +10,7 @@ conway -= tex2D( sampler_pw_main, uv_orig).x;
 if (conway > 0) { if (saturate(ret.y) == 0) { ret.y = floor(test*1.8)*q1; } }
 ```
 
-At those two cells the neighbours and the centre cancel exactly, and only rounding decides the sign. projectM adds the terms in source order and leaves `conway` at 2^-25. Metal reassociated Widmo's chain and subtracted the centre first, which left exactly 0. Widmo now reads a scalar local through `roundedScalar` before each further compound sum of a term that is not a product, so Metal keeps the source order.
+At those two cells the neighbours and the centre cancel exactly, and only rounding decides the sign. projectM adds the terms in source order and leaves `conway` at 2^-25. Metal reassociated Mleko's chain and subtracted the centre first, which left exactly 0. Mleko now reads a scalar local through `roundedScalar` before each further compound sum of a term that is not a product, so Metal keeps the source order.
 
 **_liquid circuitry_ now matches projectM at all five checkpoints**, and its history copy matches byte for byte at all 120 frames. Replaying it, the one importable original whose shaders change:
 
@@ -20,22 +20,22 @@ At those two cells the neighbours and the centre cancel exactly, and only roundi
 
 The ledger now records **535 matches, 6 visual divergences and 11 original-byte import failures**. [Complete ledger](corpus.json) · [Checkpoint summary](checkpoint-summary.json)
 
-![Frame 90 of liquid circuitry: projectM, Widmo and the pixels that differ, before and after](original-frame-90.png)
+![Frame 90 of liquid circuitry: projectM, Mleko and the pixels that differ, before and after](original-frame-90.png)
 
-_Frame 90 of shifter - liquid circuitry. Left: projectM. Middle: Widmo. Right: the pixels that differ, grey by 1 to 3 levels, red by more, each drawn three pixels wide. Top: before, with 159,245 pixels differing. Bottom: after, with 80._
+_Frame 90 of shifter - liquid circuitry. Left: projectM. Middle: Mleko. Right: the pixels that differ, grey by 1 to 3 levels, red by more, each drawn three pixels wide. Top: before, with 159,245 pixels differing. Bottom: after, with 80._
 
 ## Measuring the sum
 
-Copies whose warp wrote `conway/16` at frame 22 read it exactly, as earlier rounds read values: bits 2^-1 to 2^-32 of its magnitude in red and green, and its sign. Widmo's `conway` differed from projectM's at 21,633 pixels by one unit in the last place, and at both cells projectM's was 2^-25 where Widmo's was 0. `ret.x` and the history up to frame 21 matched. `test*1.8` matched at both cells; elsewhere it differed by one unit in the last place at 67,308 pixels, which the history copy, matching after the change, shows has no visible effect.
+Copies whose warp wrote `conway/16` at frame 22 read it exactly, as earlier rounds read values: bits 2^-1 to 2^-32 of its magnitude in red and green, and its sign. Mleko's `conway` differed from projectM's at 21,633 pixels by one unit in the last place, and at both cells projectM's was 2^-25 where Mleko's was 0. `ret.x` and the history up to frame 21 matched. `test*1.8` matched at both cells; elsewhere it differed by one unit in the last place at 67,308 pixels, which the history copy, matching after the change, shows has no visible effect.
 
 The history matches through frame 21, so the frame-21 image gives every texel the sum reads. Evaluated in float32 from those texels, at all 256,000 pixels:
 
-| Order of the sum                         | Matches projectM | Matches Widmo, before |
+| Order of the sum                         | Matches projectM | Matches Mleko, before |
 | ---------------------------------------- | ---------------: | --------------------: |
 | Source order, the centre subtracted last |          213,643 |               206,755 |
 | The centre subtracted first              |          206,756 |               213,658 |
 
-The remaining pixels are ones where the evaluation itself misses, for both renderers alike. projectM follows the source order and Metal had moved the subtraction to the front. With `roundedScalar` holding the running sum before the subtraction, Widmo's `conway` matched projectM's at every pixel.
+The remaining pixels are ones where the evaluation itself misses, for both renderers alike. projectM follows the source order and Metal had moved the subtraction to the front. With `roundedScalar` holding the running sum before the subtraction, Mleko's `conway` matched projectM's at every pixel.
 
 ## Fixture
 
@@ -50,7 +50,7 @@ The comparison requires byte identity at all five checkpoints.
 
 ## Production change
 
-[milk-shader.ts](../../../packages/widmo/src/milk-shader.ts) records top-level scalar locals whose last assignment was a compound sum or difference. A further compound sum or difference into one, of a term that is not a product, is written `v = roundedScalar(v) ± (t)`. An assignment restarts the chain, and inside a branch or loop the sum is left as written.
+[milk-shader.ts](../../../packages/mleko/src/milk-shader.ts) records top-level scalar locals whose last assignment was a compound sum or difference. A further compound sum or difference into one, of a term that is not a product, is written `v = roundedScalar(v) ± (t)`. An assignment restarts the chain, and inside a branch or loop the sum is left as written.
 
 The first version also held chains of products. It changed the shaders of six of ORB's presets, whose noise octaves are summed as `final_noise += (1.0/pow(2,n))*(tex3D(…)*2-1)`. It raised their error slightly at 12 checkpoints and cost _ORB - Acid Lamp_ its byte identity at frame 60, so projectM does not keep that order, and such chains stay as written.
 

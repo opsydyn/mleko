@@ -55,10 +55,10 @@ index c8f379f..43f2476 100644
          previous = next;
          tick++;
        } catch (err) {
-diff --git a/packages/widmo/src/legacy-gpu.ts b/packages/widmo/src/legacy-gpu.ts
+diff --git a/packages/mleko/src/legacy-gpu.ts b/packages/mleko/src/legacy-gpu.ts
 index 69e44e6..d11216e 100644
---- a/packages/widmo/src/legacy-gpu.ts
-+++ b/packages/widmo/src/legacy-gpu.ts
+--- a/packages/mleko/src/legacy-gpu.ts
++++ b/packages/mleko/src/legacy-gpu.ts
 @@ -72,12 +72,13 @@ export function imageStage(
        (kind === "warp" ? mesh : fullscreen) +
        `
@@ -86,16 +86,16 @@ index 0000000..a4a1348
 +import { basename } from "node:path";
 +import { observeGpu } from "./gpu-probe";
 +test("reads frame 9 warp coordinates", async ({page}, info) => {
-+  const preset = process.env.WIDMO_STAGE_PRESET!;
++  const preset = process.env.MLEKO_STAGE_PRESET!;
 +  await page.addInitScript(observeGpu);
 +  await page.goto("/?probe&clock=manual");
 +  await expect(page.getByRole("status")).toHaveText("Ready");
 +  await page.addStyleTag({content:"canvas{position:fixed;left:0;top:0;width:640px;height:400px}"});
 +  await page.getByLabel("MilkDrop preset").setInputFiles(preset);
 +  await expect(page.getByRole("status")).toHaveText("Loaded " + basename(preset));
-+  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
++  expect(await page.evaluate(() => window.mlekoProbe.stats.fallback)).toBe(false);
 +  const bytes = await page.evaluate(async () => {
-+    while (window.widmoGraph.stats().tick < 9) window.widmoGraph.step();
++    while (window.mlekoGraph.stats().tick < 9) window.mlekoGraph.step();
 +    return (window as unknown as {readUV(): Promise<string>}).readUV();
 +  });
 +  await writeFile(info.outputPath("uv.f32"), Buffer.from(bytes, "base64"));

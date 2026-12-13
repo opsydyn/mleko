@@ -31,7 +31,7 @@ try {
       .getByLabel("MilkDrop preset")
       .setInputFiles(new URL("../mleko-aa/edges.milk", import.meta.url).pathname);
     await page.getByRole("status").filter({ hasText: "Loaded edges.milk" }).waitFor();
-    await page.evaluate(() => window.widmoGraph.step());
+    await page.evaluate(() => window.mlekoGraph.step());
     const image = PNG.sync.read(await page.locator("canvas").screenshot());
     assert.equal(image.width, 640);
     assert.equal(image.height, 400);

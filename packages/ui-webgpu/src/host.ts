@@ -1,6 +1,6 @@
 import type { Renderer } from "effect/ui";
-import type { DrawMesh, Geometry, Stage, FrameInput } from "@widmo/webgpu";
-import { isFrameInput } from "@widmo/webgpu";
+import type { DrawMesh, Geometry, Stage, FrameInput } from "@mleko/webgpu";
+import { isFrameInput } from "@mleko/webgpu";
 import { vocabulary } from "./vocabulary";
 
 type Tag = "container" | "scene" | "mesh" | "pass" | "empty";

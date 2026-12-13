@@ -28,7 +28,7 @@ Motion-map and blur textures can affect later draws. An exact first difference l
 
 On the original preset bytes, we suppressed only the selected slot’s outline draws on the onset frame in both renderers. The incoming native and browser shape attachments were byte-identical. In 16 cases the resulting fills matched exactly. In the remaining 13 the fill itself differed. The experiment retained native shape equations, instances, blending and the incoming background. [Native draw switch](mute-outline.patch) · [Browser instrumentation](browser.patch)
 
-An authored four-sided tilted outline isolated raster coverage over black with transparent fill. Native distributes coverage between the two neighbors along the minor screen axis. Widmo previously extruded perpendicular to the line and measured Euclidean distance from it. The corrected shader extrudes along the minor axis and evaluates the line equation at the fragment center in those units. Its flat coefficients retain subpixel precision for horizontal and vertical edges.
+An authored four-sided tilted outline isolated raster coverage over black with transparent fill. Native distributes coverage between the two neighbors along the minor screen axis. Mleko previously extruded perpendicular to the line and measured Euclidean distance from it. The corrected shader extrudes along the minor axis and evaluates the line equation at the fragment center in those units. Its flat coefficients retain subpixel precision for horizontal and vertical edges.
 
 | Isolated original-size fixture | Previous | Corrected |
 | --- | ---: | ---: |
@@ -51,9 +51,9 @@ The protected frames 39, 60 and 120 of *tiling the tube* retained their exact pr
 
 ## Reproduction
 
-Use the [collection reference build and pinned pack](../RESULTS.md#reproduce-the-collection-run-on-macos). For the native trace, apply the ordinary seeded instrumentation, the [native attachment and digest patch](../one-checkpoint/native.patch) and this batch’s [outline-suppression patch](mute-outline.patch) from the projectM source root. Set WIDMO_TEXTURE_DIR to the Widmo assets directory. Use a temporary output location with sufficient space for per-frame native PPMs.
+Use the [collection reference build and pinned pack](../RESULTS.md#reproduce-the-collection-run-on-macos). For the native trace, apply the ordinary seeded instrumentation, the [native attachment and digest patch](../one-checkpoint/native.patch) and this batch’s [outline-suppression patch](mute-outline.patch) from the projectM source root. Set MLEKO_TEXTURE_DIR to the Mleko assets directory. Use a temporary output location with sufficient space for per-frame native PPMs.
 
-Use a disposable Widmo checkout at b07ae69 for the baseline. Apply browser.patch at the repo root and copy probe.spec.js to apps/playground/browser/. Set DRAW_OBSERVATIONS to draws.json, DRAW_MANIFEST to the corpus manifest containing source hashes, filenames and native PNG directories, DRAW_REFERENCE to the instrumented native executable, and DRAW_ORIGIN to the Playwright preview origin. The probe recomputes comparisons from fresh pixels and checks them against the recorded observations. For the corrected pass, use the same instrumentation with the corrected production outline shader.
+Use a disposable Mleko checkout at b07ae69 for the baseline. Apply browser.patch at the repo root and copy probe.spec.js to apps/playground/browser/. Set DRAW_OBSERVATIONS to draws.json, DRAW_MANIFEST to the corpus manifest containing source hashes, filenames and native PNG directories, DRAW_REFERENCE to the instrumented native executable, and DRAW_ORIGIN to the Playwright preview origin. The probe recomputes comparisons from fresh pixels and checks them against the recorded observations. For the corrected pass, use the same instrumentation with the corrected production outline shader.
 
 ```sh
 bun run build

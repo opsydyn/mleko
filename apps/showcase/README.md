@@ -1,4 +1,4 @@
-# @widmo/showcase
+# @mleko/showcase
 
 The Astro showcase lets you try [Effect Knobs](../../packages/effect-knobs/README.md) in isolation and together on a deck or rack.
 

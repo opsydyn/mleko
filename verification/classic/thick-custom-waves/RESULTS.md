@@ -1,6 +1,6 @@
 # Thick custom waveforms in the original collection
 
-Widmo matched projectM at all five checkpoints for **18 of the 36 newly compared originals**. Flexi - meta4free and Tokyo corridor (shifter tumbling cubes remix) moved from visually different to matched. All 16 previously matching originals in the batch still passed. The other 18 rendered and differed at one or more checkpoints. Across these 36 originals, 121 of 180 checkpoint images passed all four tolerances.
+Mleko matched projectM at all five checkpoints for **18 of the 36 newly compared originals**. Flexi - meta4free and Tokyo corridor (shifter tumbling cubes remix) moved from visually different to matched. All 16 previously matching originals in the batch still passed. The other 18 rendered and differed at one or more checkpoints. Across these 36 originals, 121 of 180 checkpoint images passed all four tolerances.
 
 | Five-checkpoint outcome | This batch of 100 | Entire collection before | Entire collection now |
 | --- | ---: | ---: | ---: |
@@ -17,7 +17,7 @@ The selector checked the original bytes against the pinned collection and found 
 
 The hardware comparison used projectM 4.1.3 and Chrome WebGPU on Apple M4 Pro, a 640 × 400 viewport, identical deterministic stereo audio and frames 1, 30, 60, 90 and 120. A match requires mean absolute RGB error ≤3, at most 3% of pixels with channel difference above 16, and foreground precision and recall ≥0.90 where defined. The browser suite reported 18 passed, 18 failed on visual thresholds, zero skipped and zero flaky. All 36 yielded complete measurements. The native harness emitted its previously observed GL 0x500 messages on initialization and before the first default-framebuffer readback.
 
-Native projectM completed 120 frames and yielded all five reference captures for each of the 64 originals blocked by Widmo at import. The ledger retains their Widmo import errors. [Native exit outcomes and all 320 checkpoint RGB digests](native-only.json)
+Native projectM completed 120 frames and yielded all five reference captures for each of the 64 originals blocked by Mleko at import. The ledger retains their Mleko import errors. [Native exit outcomes and all 320 checkpoint RGB digests](native-only.json)
 
 Of the 64 first importer errors, 30 reference EEL expressions containing rand and 11 report a missing shader_body. A bounded next batch is to compare the evaluator's accepted rand arities and deterministic output with projectM, then rescan those 30 originals. Advancing the first diagnostic may reveal another unsupported construct.
 
@@ -47,5 +47,5 @@ The batch returns nonzero for recorded visual or import failures. Once run/ledge
 ```sh
 python3 "$dir/merge-ledger.py" "$work/run/ledger.json" > "$work/corpus.json"
 cmp "$work/corpus.json" "$dir/corpus.json"
-python3 "$dir/native-only.py" "$presets" "$native" "$work/run/cohort.json" "$PWD/packages/widmo/assets" > "$work/native-only.json"
+python3 "$dir/native-only.py" "$presets" "$native" "$work/run/cohort.json" "$PWD/packages/mleko/assets" > "$work/native-only.json"
 ```

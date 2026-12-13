@@ -1,6 +1,6 @@
 import { Effect } from "effect";
 import type { PatchCable } from "@opsydyn/effect-knobs";
-import type { Blend } from "@widmo/webgpu";
+import type { Blend } from "@mleko/webgpu";
 import { openRackProgram } from "./rack-program";
 import type { Milk, Screen } from "./rack-graph";
 import type { BeatRate, BeatShape, BeatSource } from "./rack-beat";
@@ -46,7 +46,7 @@ export const showRack = (status: HTMLOutputElement) =>
       reducedMotion: () => motion.matches,
     });
     Object.assign(window, {
-      widmoRack: {
+      mlekoRack: {
         patch: (cables: ReadonlyArray<PatchCable>) => program.setPatch(cables),
         mix: (value: number) => program.setMix(value),
         blend: (mode: Blend) => program.setBlend(mode),

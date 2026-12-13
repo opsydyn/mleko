@@ -7,9 +7,9 @@ m_shader.SetUniformFloat4("_c8", {0.5f + 0.5f * cosf(floatTime * 0.329f + 1.2f),
                                   0.5f + 0.5f * cosf(floatTime * 1.293f + 3.9f), …
 ```
 
-Widmo evaluated the same formula in the shader, and the GPU's cosine missed projectM's in the last bits at about one frame in five. Widmo now computes the sixteen values on the CPU, in float32, with the angle fused as the reference build fuses it, and with the sine and cosine of macOS's `__sincosf_stret`, which Widmo already models bit for bit.
+Mleko evaluated the same formula in the shader, and the GPU's cosine missed projectM's in the last bits at about one frame in five. Mleko now computes the sixteen values on the CPU, in float32, with the angle fused as the reference build fuses it, and with the sine and cosine of macOS's `__sincosf_stret`, which Mleko already models bit for bit.
 
-With exact roaming vectors, _mucus cervix_'s history copy differed from frame 1. Its `.05*color` term differed at every pixel: Metal folded the literal into `color`'s stored sum, as `.045 + .005*roam_cos`, where projectM keeps `color` rounded. Widmo now also holds a stored sum of uniforms and literals that has a literal term before a literal scales it. Last round's trial hold on `.1*roam_cos` had only offset the inexact cosine against this fold.
+With exact roaming vectors, _mucus cervix_'s history copy differed from frame 1. Its `.05*color` term differed at every pixel: Metal folded the literal into `color`'s stored sum, as `.045 + .005*roam_cos`, where projectM keeps `color` rounded. Mleko now also holds a stored sum of uniforms and literals that has a literal term before a literal scales it. Last round's trial hold on `.1*roam_cos` had only offset the inexact cosine against this fold.
 
 **_mucus cervix_ is now byte-identical to projectM at frames 30, 60 and 90, and differs at one pixel, by one level, at frames 1 and 120.** Its history copy first differs at frame 101, at 11 pixels over 120 frames. Two [fixtures](#fixtures) match projectM byte for byte at all 120 frames. Replaying the 23 importable originals whose shaders read the roaming vectors:
 
@@ -20,9 +20,9 @@ With exact roaming vectors, _mucus cervix_'s history copy differed from frame 1.
 
 The ledger still records **538 matches, 3 visual divergences and 11 original-byte import failures**. [Complete ledger](corpus.json) · [Checkpoint summary](checkpoint-summary.json)
 
-![Frame 120 of mucus cervix: projectM, Widmo and the pixels that differ, before and after](original-frame-120.png)
+![Frame 120 of mucus cervix: projectM, Mleko and the pixels that differ, before and after](original-frame-120.png)
 
-_Frame 120 of martin - mucus cervix. Left: projectM. Middle: Widmo. Right: the pixels that differ, grey by 1 to 3 levels, red by more, each drawn three pixels wide. Top: before, with 1,112 pixels differing, 331 of them by more than three levels. Bottom: after, with one._
+_Frame 120 of martin - mucus cervix. Left: projectM. Middle: Mleko. Right: the pixels that differ, grey by 1 to 3 levels, red by more, each drawn three pixels wide. Top: before, with 1,112 pixels differing, 331 of them by more than three levels. Bottom: after, with one._
 
 ## Measuring the roaming vectors
 
@@ -30,7 +30,7 @@ A warp that wrote bits 2^-10 to 2^-25 of `roam_cos.y` matched projectM's bits 2^
 
 ## Measuring the stored sum
 
-With the roaming vectors exact, copies of the history copy read values exactly at frame 1. `roam_cos.y`, `color.y` and `crisp` matched projectM at every pixel, and `.05*color - length(zz)*.3` differed at every pixel. Last round, at frame 15, the `.05*color` implied by Widmo's colour term had been `.045 + .005*roam_cos` at nearly every pixel, and projectM's `round(.05*color)`. Holding `color` before `.05` scales it moved the history copy's first difference from frame 1 to frame 101.
+With the roaming vectors exact, copies of the history copy read values exactly at frame 1. `roam_cos.y`, `color.y` and `crisp` matched projectM at every pixel, and `.05*color - length(zz)*.3` differed at every pixel. Last round, at frame 15, the `.05*color` implied by Mleko's colour term had been `.045 + .005*roam_cos` at nearly every pixel, and projectM's `round(.05*color)`. Holding `color` before `.05` scales it moved the history copy's first difference from frame 1 to frame 101.
 
 ## Fixtures
 
@@ -53,9 +53,9 @@ The comparison requires byte identity at all five checkpoints.
 
 ## Production change
 
-[shader-inputs.ts](../../../packages/widmo/src/shader-inputs.ts) computes the four roaming vectors from the frame's float32 time, with `fma32` and `sincosf` from [float32.ts](../../../packages/widmo/src/float32.ts). [legacy.ts](../../../packages/widmo/src/legacy.ts) reserves sixteen slots of the frame data when a warp or composite shader reads one of them and fills them each frame, and [legacy-gpu.ts](../../../packages/widmo/src/legacy-gpu.ts) reads them there instead of evaluating the formula.
+[shader-inputs.ts](../../../packages/mleko/src/shader-inputs.ts) computes the four roaming vectors from the frame's float32 time, with `fma32` and `sincosf` from [float32.ts](../../../packages/mleko/src/float32.ts). [legacy.ts](../../../packages/mleko/src/legacy.ts) reserves sixteen slots of the frame data when a warp or composite shader reads one of them and fills them each frame, and [legacy-gpu.ts](../../../packages/mleko/src/legacy-gpu.ts) reads them there instead of evaluating the formula.
 
-[milk-shader.ts](../../../packages/widmo/src/milk-shader.ts) marks a top-level local assigned a sum of uniforms and literals with a literal term, and [shader-width.ts](../../../packages/widmo/src/shader-width.ts) observes it before a literal scales it. A sum without a literal term, a varying sum and a varying scale are left as written.
+[milk-shader.ts](../../../packages/mleko/src/milk-shader.ts) marks a top-level local assigned a sum of uniforms and literals with a literal term, and [shader-width.ts](../../../packages/mleko/src/shader-width.ts) observes it before a literal scales it. A sum without a literal term, a varying sum and a varying scale are left as written.
 
 One unit test checks the slots, the shader's reads of them and `roam_cos.y`'s measured bits at four frames where the shader's cosine missed. It fails without the change. Another checks the held sum in _mucus cervix_'s form and a scalar one, and that the three other forms are left alone. It fails without the change.
 

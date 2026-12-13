@@ -17,9 +17,9 @@ rows = json.loads((root / "verification/classic/multi-images/corpus.json").read_
 def capture(path, name):
     dest = output / name
     dest.mkdir()
-    env = dict(os.environ, WIDMO_TRACE=str(dest / "signals.f32"),
-               WIDMO_GAMMA_TRACE=str(dest / "gamma.txt"),
-               WIDMO_TEXTURE_DIR=str(root / "packages/widmo/assets"))
+    env = dict(os.environ, MLEKO_TRACE=str(dest / "signals.f32"),
+               MLEKO_GAMMA_TRACE=str(dest / "gamma.txt"),
+               MLEKO_TEXTURE_DIR=str(root / "packages/mleko/assets"))
     with (dest / "log").open("w") as log:
         subprocess.run([reference, path, dest], env=env, stdout=log, stderr=log, check=True)
     trace = [list(map(float, line.split())) for line in (dest / "gamma.txt").read_text().splitlines()]

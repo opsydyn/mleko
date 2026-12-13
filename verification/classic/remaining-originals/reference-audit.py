@@ -9,7 +9,7 @@ import tempfile
 
 pack, reference, baseline, output = map(Path, sys.argv[1:])
 rows = json.loads(baseline.read_text())["rows"]
-env = dict(os.environ, WIDMO_TEXTURE_DIR=str(Path("packages/widmo/assets").resolve()))
+env = dict(os.environ, MLEKO_TEXTURE_DIR=str(Path("packages/mleko/assets").resolve()))
 with output.open("w") as out:
     for row in rows:
         if row["status"] != "import-error":
@@ -17,7 +17,7 @@ with output.open("w") as out:
         file = pack / row["name"]
         assert hashlib.sha256(file.read_bytes()).hexdigest() == row["sha256"]
         with tempfile.TemporaryDirectory() as d:
-            result = subprocess.run([reference, file, d], env=dict(env, WIDMO_TRACE=str(Path(d)/"signals.f32")), capture_output=True)
+            result = subprocess.run([reference, file, d], env=dict(env, MLEKO_TRACE=str(Path(d)/"signals.f32")), capture_output=True)
             log = result.stderr.decode(errors="replace")
             if result.returncode == 2 and "Preset failed:" in log:
                 outcome = {"native":"rejected","reason":log.split("Preset failed:")[-1].strip().removeprefix(str(file)).strip()}

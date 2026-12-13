@@ -1,4 +1,4 @@
-"""Compare an exported Widmo grid and a source-based reduced CPU model with native GPU outputs."""
+"""Compare an exported Mleko grid and a source-based reduced CPU model with native GPU outputs."""
 
 import json
 import math
@@ -60,7 +60,7 @@ def texel_pair(path, site):
     return struct.unpack_from("<ff", path.read_bytes(), 8 * (640 * site[1] + site[0]))
 
 
-def summarize(native, probes, widmo):
+def summarize(native, probes, mleko):
     result = []
     for frame, (x, y) in SITES.items():
         mesh = probes / "mesh"
@@ -69,17 +69,17 @@ def summarize(native, probes, widmo):
         uniforms = struct.unpack("<6f", (mesh / f"{frame}-uniforms.f32").read_bytes())
         actual = native_grid(outputs)
         triangle = triangle_at(outputs, (x, y))
-        matches = {"widmo": [0, 0], "reduced": [0, 0]}
+        matches = {"mleko": [0, 0], "reduced": [0, 0]}
         corners = []
         for (gx, gy), uv in actual.items():
             i = 33 * gy + gx
-            current = widmo[str(frame)][2 * i : 2 * i + 2]
+            current = mleko[str(frame)][2 * i : 2 * i + 2]
             model = reduced(inputs[i], uniforms)
-            for name, candidate in (("widmo", current), ("reduced", model)):
+            for name, candidate in (("mleko", current), ("reduced", model)):
                 for axis in (0, 1):
                     matches[name][axis] += candidate[axis] == uv[axis]
             if (gx, gy) in triangle:
-                corners.append({"grid": [gx, gy], "native": uv, "widmo": current, "reduced": model})
+                corners.append({"grid": [gx, gy], "native": uv, "mleko": current, "reduced": model})
         coords = {k: texel_pair(probes / k / f"{frame}.rg32f", (x, y)) for k in ("mesh", "sample", "colors")}
         sample_x = coords["sample"][0] * 640 - 0.5
         sample_y = coords["sample"][1] * 400 - 0.5

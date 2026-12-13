@@ -11,9 +11,9 @@ dx = lum(GetPixel(uv3+hor) - GetPixel(uv3-hor));
 dy = lum(GetPixel(uv3+ver) - GetPixel(uv3-ver));
 ```
 
-Read exactly at frame 7, `h1`, `q11` and `uv` before the displacement matched projectM at every pixel, and so did `uv.y` after it. `uv.x` after it differed by one unit in the last place at 1,641 pixels. projectM's translation wraps every product in `mult0`, so `h1` stays rounded before `texsize.z` scales it; Metal regrouped Widmo's `cos*sin` with `texsize.z`. Through `uv3`, the one-unit difference moved the `dy` gradient's samples across a step of the bilinear filter, and from there the coordinate of `crisp`.
+Read exactly at frame 7, `h1`, `q11` and `uv` before the displacement matched projectM at every pixel, and so did `uv.y` after it. `uv.x` after it differed by one unit in the last place at 1,641 pixels. projectM's translation wraps every product in `mult0`, so `h1` stays rounded before `texsize.z` scales it; Metal regrouped Mleko's `cos*sin` with `texsize.z`. Through `uv3`, the one-unit difference moved the `dy` gradient's samples across a step of the bilinear filter, and from there the coordinate of `crisp`.
 
-Widmo already held an inline product before a literal or uniform scaled it, and a stored product before a varying sum read it. It now also holds a stored product, alone or in a vector constructor, before a literal or uniform scales it. **_mucus cervix_ now passes at frames 30, 60 and 90 and fails only at frame 120**, where its error fell from 7.739 to 7.393. Its history copy first differs at frame 16 and by at most three levels through frame 120. A [fixture](../../fixtures/stored-product-factor.milk) matches projectM byte for byte at all 120 frames. Replaying the 62 importable originals whose shaders change:
+Mleko already held an inline product before a literal or uniform scaled it, and a stored product before a varying sum read it. It now also holds a stored product, alone or in a vector constructor, before a literal or uniform scales it. **_mucus cervix_ now passes at frames 30, 60 and 90 and fails only at frame 120**, where its error fell from 7.739 to 7.393. Its history copy first differs at frame 16 and by at most three levels through frame 120. A [fixture](../../fixtures/stored-product-factor.milk) matches projectM byte for byte at all 120 frames. Replaying the 62 importable originals whose shaders change:
 
 - gained 2 passing checkpoints and lost none;
 - byte-identical checkpoints fell from 1007 to 1006: _martin - hardcore mix 2_ lost frame 1 by one pixel;
@@ -22,15 +22,15 @@ Widmo already held an inline product before a literal or uniform scaled it, and 
 
 The ledger still records **537 matches, 4 visual divergences and 11 original-byte import failures**. [Complete ledger](corpus.json) · [Checkpoint summary](checkpoint-summary.json)
 
-![Frame 90 of mucus cervix: projectM, Widmo and the pixels that differ, before and after](original-frame-90.png)
+![Frame 90 of mucus cervix: projectM, Mleko and the pixels that differ, before and after](original-frame-90.png)
 
-_Frame 90 of martin - mucus cervix. Left: projectM. Middle: Widmo. Right: the pixels that differ, grey by 1 to 3 levels, red by more, each drawn three pixels wide. Top: before, with 221,885 pixels differing, 68,454 of them by more than three levels. Bottom: after, with 13,775, 2,725 by more than three._
+_Frame 90 of martin - mucus cervix. Left: projectM. Middle: Mleko. Right: the pixels that differ, grey by 1 to 3 levels, red by more, each drawn three pixels wide. Top: before, with 221,885 pixels differing, 68,454 of them by more than three levels. Bottom: after, with 13,775, 2,725 by more than three._
 
 ## Measuring the displacement
 
 Copies of the history copy read values exactly, as earlier rounds did. Each wrote bits 2^-1 to 2^-32 of a value's magnitude, and its sign, at frame 7. The final `ret` differed beyond its last bits at a few scattered pixels, by up to 1.5×10⁻⁴, which is how a sample a hair across a filter step shows. `dy` differed at (142,352) by 1.2×10⁻⁴, and `uv.x` after the displacement by one unit in the last place there and at 1,640 other pixels.
 
-`q11` was 0 at frame 7, so the scale was exactly 8. From the exact inputs, evaluated in float32 at the 239,616 pixels clear of the border, every order of the remaining products gives the same result: `uv.x - round(h1*texsize.z)*8`. projectM's `uv.x` matched it at all of them, and Widmo's at 238,326. With `h1` read through `roundedScalar` in the translated warp, the history copy's first difference moved from frame 8 to frame 16.
+`q11` was 0 at frame 7, so the scale was exactly 8. From the exact inputs, evaluated in float32 at the 239,616 pixels clear of the border, every order of the remaining products gives the same result: `uv.x - round(h1*texsize.z)*8`. projectM's `uv.x` matched it at all of them, and Mleko's at 238,326. With `h1` read through `roundedScalar` in the translated warp, the history copy's first difference moved from frame 8 to frame 16.
 
 ## Fixture
 
@@ -50,7 +50,7 @@ The comparison requires byte identity at all five checkpoints.
 
 ## Production change
 
-In [shader-width.ts](../../../packages/widmo/src/shader-width.ts), a vector constructor with a scalar stored-product argument now counts as a stored product. A product whose other factor is a literal or a uniform rounds a stored-product factor first, with `roundedTerm`, as it already rounded an inline product. A local that holds no product, and a stored product scaled by a varying value, are left as written.
+In [shader-width.ts](../../../packages/mleko/src/shader-width.ts), a vector constructor with a scalar stored-product argument now counts as a stored product. A product whose other factor is a literal or a uniform rounds a stored-product factor first, with `roundedTerm`, as it already rounded an inline product. A local that holds no product, and a stored product scaled by a varying value, are left as written.
 
 A unit test checks the held constructor in _mucus cervix_'s displacement and a held scalar scaled by a q. It checks that a local holding no product, a constructor of such locals and a stored product scaled by a varying value are left alone. It fails without the change.
 

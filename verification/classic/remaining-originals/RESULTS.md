@@ -1,6 +1,6 @@
 # Shared causes in the remaining originals
 
-On the pinned 552-original corpus, Widmo imports 534 and matches 485 at frames 1, 30, 60, 90 and 120. The reference is seeded projectM 4.1.3 with the synthetic audio fixture, rendering at 640 × 400 on an Apple M4 Pro. [Current ledger](corpus.json) · [Previous ledger](../warp-domain/corpus.json)
+On the pinned 552-original corpus, Mleko imports 534 and matches 485 at frames 1, 30, 60, 90 and 120. The reference is seeded projectM 4.1.3 with the synthetic audio fixture, rendering at 640 × 400 on an Apple M4 Pro. [Current ledger](corpus.json) · [Previous ledger](../warp-domain/corpus.json)
 
 | Starting group | Matched after replay | Visually different | Import failed |
 | --- | ---: | ---: | ---: |
@@ -22,10 +22,10 @@ The three runs measured 161 distinct originals. Earlier measurements carry forwa
 
 ## Renderer and importer decisions
 
-- projectM's HLSL-to-GLSL generator applies absolute value to the input of square root, inverse square root and logarithm, and to the base of power. Widmo now applies those rules during shader translation. This is separate from EEL equation math. The native negative-input fixture produced RGB (128, 32, 128) on its left and (177, 32, 128) on its right. Hardware WebGPU passed all five frames. [Checkpoint metrics](intrinsic-domain-checkpoints.json) · [Fixture](../../fixtures/shader-intrinsic-domains.milk)
+- projectM's HLSL-to-GLSL generator applies absolute value to the input of square root, inverse square root and logarithm, and to the base of power. Mleko now applies those rules during shader translation. This is separate from EEL equation math. The native negative-input fixture produced RGB (128, 32, 128) on its left and (177, 32, 128) on its right. Hardware WebGPU passed all five frames. [Checkpoint metrics](intrinsic-domain-checkpoints.json) · [Fixture](../../fixtures/shader-intrinsic-domains.milk)
 - The importer preserves first-key precedence, evaluates discarded EEL expressions in sequence, and charges equation evaluation against an operation budget. Independent limits bound parser size, statement count, loop iterations and total per-frame work. The shader translator handles the measured literal preprocessor branches, sampler aliases, local declarations, and ascending and descending counters.
 - In *The Shakes*, native sampler-declaration removal consumes the next declaration after a line comment ending in “sampler”. The native composite then falls back to a main-texture sample. The corrected original passes all five checkpoints.
-- For *Planetary Alignment*, *Sandblade* and *Quicksand Lab*, the native generator emits a GLSL vector-array constructor with scalar arguments. Native OpenGL rejects it and projectM selects its stage fallback. Widmo recognizes the verified literal-initializer form and follows the corresponding warp or composite path. All three originals pass all checkpoints. A regression keeps vector-valued constructors outside that specific fallback.
+- For *Planetary Alignment*, *Sandblade* and *Quicksand Lab*, the native generator emits a GLSL vector-array constructor with scalar arguments. Native OpenGL rejects it and projectM selects its stage fallback. Mleko recognizes the verified literal-initializer form and follows the corresponding warp or composite path. All three originals pass all checkpoints. A regression keeps vector-valued constructors outside that specific fallback.
 
 ## Remaining work
 
@@ -35,7 +35,7 @@ Of the 49 visual failures, nine miss a single checkpoint. The archived draw cens
 
 ## Reproduction
 
-Run the following from the Widmo repository root. The ledger check is portable and requires only Python. A fresh full replay needs the pinned preset checkout, the native reference executable, Chrome and hardware WebGPU. The replay command reports measured divergences through its exit status.
+Run the following from the Mleko repository root. The ledger check is portable and requires only Python. A fresh full replay needs the pinned preset checkout, the native reference executable, Chrome and hardware WebGPU. The replay command reports measured divergences through its exit status.
 
 ```sh
 python3 verification/classic/remaining-originals/verify.py

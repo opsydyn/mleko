@@ -52,10 +52,10 @@ async function openFidelityProbe(page: Page) {
 
 async function readFrame(page: Page, frame: number) {
   await page.evaluate((n) => {
-    const graph = window.widmoGraph;
+    const graph = window.mlekoGraph;
     for (let i = graph.stats().tick; i < n; i++) graph.step();
   }, frame);
-  await expect.poll(() => page.evaluate(() => window.widmoGraph.stats().tick)).toBe(frame);
+  await expect.poll(() => page.evaluate(() => window.mlekoGraph.stats().tick)).toBe(frame);
   return PNG.sync.read(await page.locator("canvas").screenshot());
 }
 

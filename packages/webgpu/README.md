@@ -1,4 +1,4 @@
-# @widmo/webgpu
+# @mleko/webgpu
 
 WebGPU sessions, render targets, frame scheduling and compositing for Mleko.
 

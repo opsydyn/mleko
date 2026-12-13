@@ -1,7 +1,7 @@
 {
  "reference": "projectM 4.1.3 (projectm-sys 1.2.2) on an Apple M4 Pro under macOS, 640x400",
  "compositeShader": "Ouboros computes uv1 = uv - .5; then uv1 = .3*cos(uv1*2 + 1.7) - 2*dz; dots = saturate(.03/length(uv1)); ret = -ret1/4 + 6*dots*(-0.08 + ret1).",
- "frame4": "After the mirrored-offset correction, frame 4 of the original differed from projectM at one pixel, (47, 231): Widmo 217,217,217 and projectM 218,218,218.",
+ "frame4": "After the mirrored-offset correction, frame 4 of the original differed from projectM at one pixel, (47, 231): Mleko 217,217,217 and projectM 218,218,218.",
  "warpControl": "A copy whose composite shows the main image texel for texel matched projectM byte for byte at frames 1 to 5, so the warp output was exact and the difference was in the composite.",
  "compositeControls": {
   "description": "Copies of Ouboros with the composite replaced by the low bits of one intermediate. Values are pixels whose channel byte differs from projectM's at frame 1; each count was the same at frames 2 to 5.",
@@ -45,7 +45,7 @@
   "scales": "Each read-out scale is a power of two, so folding it into a literal cannot change the bits read."
  },
  "rounding": {
-  "description": "Widmo variants with a barrier that observes the float bits, each in its own composite shader, against projectM's output for the expression without the barrier. Differing pixels at frame 1 in the x and y channels.",
+  "description": "Mleko variants with a barrier that observes the float bits, each in its own composite shader, against projectM's output for the expression without the barrier. Differing pixels at frame 1 in the x and y channels.",
   ".3*round(cos(a))": [
    0,
    0

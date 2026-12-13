@@ -2,7 +2,7 @@ import { roamVectors, shaderVectors } from "./shader-inputs";
 import { compositeMesh, compositeGridVertices } from "./hue-shader";
 import { milkNoisePixels } from "./milk-noise";
 import type { MilkImage } from "./milk-shader";
-import type { SampledImageSource, Stage } from "@widmo/webgpu";
+import type { SampledImageSource, Stage } from "@mleko/webgpu";
 const noiseVolumes = {
   lq: {
     url: new URL("../assets/noisevol-lq.rgba", import.meta.url).href,

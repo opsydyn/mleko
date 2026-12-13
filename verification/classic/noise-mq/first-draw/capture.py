@@ -15,8 +15,8 @@ jobs = []
 
 def capture(file, dest, frame, **options):
     dest.mkdir(parents=True, exist_ok=True)
-    env = dict(os.environ, WIDMO_TEXTURE_DIR=str(root / "packages/widmo/assets"),
-               WIDMO_TRACE=str(dest / "signals.f32"), WIDMO_ORB_DRAWS=str(dest),
+    env = dict(os.environ, MLEKO_TEXTURE_DIR=str(root / "packages/mleko/assets"),
+               MLEKO_TRACE=str(dest / "signals.f32"), MLEKO_ORB_DRAWS=str(dest),
                ORB_FRAME=str(frame), **options)
     with (dest / "native.log").open("w") as log:
         subprocess.run([reference, file, dest], env=env, check=True, stdout=log, stderr=log)
@@ -29,7 +29,7 @@ for row in rows:
     source = original.read_bytes()
     assert hashlib.sha256(source).hexdigest() == row["sha256"]
     scan = work / "scan" / row["sha256"]
-    capture(original, scan, 120, MQ_ONSET="1", WIDMO_TRACE_DIGESTS="1")
+    capture(original, scan, 120, MQ_ONSET="1", MLEKO_TRACE_DIGESTS="1")
     draws = [line.split()[1:] for line in (scan / "native.log").read_text().splitlines()
              if line.startswith("mq ")]
     first = next(row for row in draws if int(row[2]))
@@ -43,7 +43,7 @@ for row in rows:
                                             b"sampler_noise_mq, float2(0.125,0.875)"))
         sha = hashlib.sha256(file.read_bytes()).hexdigest()
         dest = work / "native" / sha
-        capture(file, dest, frame, WIDMO_WARP_CONTROL="1")
+        capture(file, dest, frame, MLEKO_WARP_CONTROL="1")
         assert (dest / "input.rgba").read_bytes() == (dest / "motion.rgba").read_bytes()
         if not fixed and int(first[0]) != frame:
             capture(file, work / "onsets" / sha, int(first[0]))

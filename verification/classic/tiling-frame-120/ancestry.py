@@ -38,9 +38,9 @@ def trace(root, composite, target, width, height):
 
         uv = raw("uv-history", f"{frame}.rg32f")
         native_warp = raw("native", f"{frame}-warp.rgba")
-        widmo_warp = raw("browser-history", f"{frame}-warp.rgba")
+        mleko_warp = raw("browser-history", f"{frame}-warp.rgba")
         native_in = raw("native", f"{frame}-feedback.rgba")
-        widmo_in = raw("browser-history", f"{frame - 1}-overlay.rgba")
+        mleko_in = raw("browser-history", f"{frame - 1}-overlay.rgba")
         for onset, points in live.items():
             if frame < onset:
                 continue
@@ -48,11 +48,11 @@ def trace(root, composite, target, width, height):
             introduced = []
             for index in sorted(points):
                 x, y = index % width, index // width
-                if native_warp[4 * index] == widmo_warp[4 * index]:
+                if native_warp[4 * index] == mleko_warp[4 * index]:
                     introduced.append([x, y, "overlay"])
                     continue
                 neighbors = source_footprint(struct.unpack_from("<ff", uv, 8 * index), width, height)
-                differing = {i for i in neighbors if native_in[4 * i] != widmo_in[4 * i]}
+                differing = {i for i in neighbors if native_in[4 * i] != mleko_in[4 * i]}
                 if not differing:
                     introduced.append([x, y, "warp"])
                 parents.update(differing)

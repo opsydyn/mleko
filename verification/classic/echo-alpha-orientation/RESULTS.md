@@ -16,7 +16,7 @@ The first differing draws in those five originals remain untraced. A complete re
 
 PerFrameContext registers echo_alpha and echo_orient. It initializes them from fVideoEchoAlpha and nVideoEchoOrientation before init equations and again before each frame. Equations in that frame can read the raw assigned values, including fractions and values outside the normal display ranges. The name echo_orientation has ordinary EEL variable lifetime. It starts at zero, accepts an init assignment and retains its value across frames. The three frame values are local to that equation context.
 
-The classic VideoEcho draw uses the preset’s static alpha to enable the echo and blend its two passes. The weights are one minus alpha for the base and alpha for the reflected pass. The static orientation selects the second pass’s sampling axes using the signed remainder modulo four. Modes 0 through 3 select no reflection, horizontal reflection, vertical reflection and both reflections respectively. Negative remainders satisfy neither native flip test. Widmo previously used a bit mask on the original signed integer, which incorrectly flipped both axes for −1.
+The classic VideoEcho draw uses the preset’s static alpha to enable the echo and blend its two passes. The weights are one minus alpha for the base and alpha for the reflected pass. The static orientation selects the second pass’s sampling axes using the signed remainder modulo four. Modes 0 through 3 select no reflection, horizontal reflection, vertical reflection and both reflections respectively. Negative remainders satisfy neither native flip test. Mleko previously used a bit mask on the original signed integer, which incorrectly flipped both axes for −1.
 
 The [authored fixture](../../fixtures/echo-alpha-orientation.milk) records incoming registers, changes echo_alpha between −0.5 and 1.25, changes echo_orient between 2.75 and −0.25, and increments echo_orientation as a persistent counter. Its shader adds the resulting values to a two-dimensional gradient. A [literal control](literal.milk) supplies the expected values and uses a separate counter. Both native captures were byte-identical at frames 1, 30, 60, 90 and 120.
 
@@ -31,7 +31,7 @@ Use the pinned native comparator, the original pack revision recorded in the led
 ```sh
 bun run test
 bun run gpu
-WIDMO_CAPTURE_ONLY=1 bun verification/native/corpus.ts "$reference" \
+MLEKO_CAPTURE_ONLY=1 bun verification/native/corpus.ts "$reference" \
   verification/fixtures/echo-alpha-orientation.milk verification/classic/echo-alpha-orientation/literal.milk
 python3 verification/native/batch.py "$presets" "$reference" "$newOutput" \
   --baseline verification/classic/echo-zoom/corpus.json \

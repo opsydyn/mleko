@@ -3,7 +3,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { basename } from "node:path";
 import { PNG } from "pngjs";
 import { observeGpu } from "./gpu-probe";
-const original = process.env.WIDMO_STAGE_PRESET;
+const original = process.env.MLEKO_STAGE_PRESET;
 const fixture = new URL(
   "../../../verification/classic/tiling-six-pixels/coverage-fixture.milk",
   import.meta.url,
@@ -54,22 +54,22 @@ async function load(page, preset, v, frames) {
   });
   await page.getByLabel("MilkDrop preset").setInputFiles(preset);
   await expect(page.getByRole("status")).toHaveText("Loaded " + basename(preset));
-  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  expect(await page.evaluate(() => window.mlekoProbe.stats.fallback)).toBe(false);
 }
 async function step(page, n, capture = true) {
   await page.evaluate(
     ({ n, capture }) => {
       Object.assign(window, { peak: capture ? n : -1 });
-      while (window.widmoGraph.stats().tick < n) window.widmoGraph.step();
+      while (window.mlekoGraph.stats().tick < n) window.mlekoGraph.step();
     },
     { n, capture },
   );
 }
 for (const v of (
-  process.env.WIDMO_CANDIDATES ??
+  process.env.MLEKO_CANDIDATES ??
   "original,round8,floor8,floor256,round256,floor256over256,half,snap8,floorSnap8,direct,roundColor,floorColor"
 ).split(",")) {
-  for (const frames of (process.env.WIDMO_ACTIVE ?? "0")
+  for (const frames of (process.env.MLEKO_ACTIVE ?? "0")
     .split(";")
     .map((e) => (e === "0" ? [] : e.split(",").map(Number)))) {
     test(
@@ -114,7 +114,7 @@ for (const v of (
                   x,
                   y,
                   reference: pixel(native.data, x, y).slice(0, 3),
-                  widmo: pixel(raw, x, y).slice(0, 3),
+                  mleko: pixel(raw, x, y).slice(0, 3),
                 });
               }
               max = Math.max(max, m);
@@ -137,7 +137,7 @@ for (const v of (
   }
 }
 for (const v of (
-  process.env.WIDMO_CANDIDATES ??
+  process.env.MLEKO_CANDIDATES ??
   "original,direct,round8,floor8,direct+round8,direct+floor8,direct+floor256,direct+snap8,direct+floorSnap8"
 ).split(",")) {
   test("phase " + v, async ({ page }, info) => {
@@ -150,7 +150,7 @@ for (const v of (
     await step(page, 1, false);
     const png = await page.locator("canvas").screenshot({ path: info.outputPath("1.png") });
     const img = PNG.sync.read(png).data;
-    const expected = PNG.sync.read(await readFile(process.env.WIDMO_PHASE_PNG)).data;
+    const expected = PNG.sync.read(await readFile(process.env.MLEKO_PHASE_PNG)).data;
     const errs = {};
     for (const [k, x, y] of [
       ["h0", 20, 8],

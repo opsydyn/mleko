@@ -30,7 +30,7 @@
     }
   },
   "coordinateAtFrame14": {
-    "description": "Pixels at which Widmo's uv - zz*.02 differs from projectM's in the readout of its fractional bits 2^-9 to 2^-32, x and y lanes.",
+    "description": "Pixels at which Mleko's uv - zz*.02 differs from projectM's in the readout of its fractional bits 2^-9 to 2^-32, x and y lanes.",
     "roundedTermAsBefore": [
       472,
       545

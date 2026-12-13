@@ -9,7 +9,7 @@
     "firstPixel": [413, 138],
     "firstPixelRGB": {
       "projectM": 31,
-      "widmo": 30
+      "mleko": 30
     }
   },
   "readouts": {
@@ -28,7 +28,7 @@
     },
     "sample4At413_138": {
       "projectM": 0.0835784,
-      "widmo": 0.0838235
+      "mleko": 0.0838235
     },
     "copyWithLoopFixedAtN4": {
       "uvEqual": 256000,
@@ -42,16 +42,16 @@
     "pixelsSampled": 64000,
     "uv2x": {
       "round(u*c) - round(v*round(0.625*s))": 63997,
-      "round(u*c) - round(round(0.625*v)*s), as Widmo writes it": 37292
+      "round(u*c) - round(round(0.625*v)*s), as Mleko writes it": 37292
     },
     "uv2y": {
       "fma(v, round(0.625*c), round(u*s))": 63812,
-      "round(u*s) + round(round(0.625*v)*c), as Widmo writes it": 47899
+      "round(u*s) + round(round(0.625*v)*c), as Mleko writes it": 47899
     },
-    "note": "u and v are uv - 0.5 before the aspect scale. Widmo's own readout matched its written form at only 36,155 of 64,000 pixels for x, so its readout copy does not show what its sampling path computes."
+    "note": "u and v are uv - 0.5 before the aspect scale. Mleko's own readout matched its written form at only 36,155 of 64,000 pixels for x, so its readout copy does not show what its sampling path computes."
   },
   "temporaryPatches": {
-    "description": "Widmo's emitted composite edited for this preset only, then restored; 120 frames against projectM.",
+    "description": "Mleko's emitted composite edited for this preset only, then restored; 120 frames against projectM.",
     "asNow": {
       "framesDiffering": 116,
       "pixelsDiffering": 8913

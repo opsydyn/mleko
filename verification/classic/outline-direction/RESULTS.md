@@ -22,14 +22,14 @@ Production qualification remains **431 matches, 54 visual divergences and 67 imp
 
 ## Reproduction
 
-Use the native reference and WebGPU probe from the [translation study](../outline-axis-transitions/RESULTS.md#reproduction), including its predecessor’s native sheet patch. From a disposable Widmo checkout at 4736a2f with this study available, set OUTLINE_STUDY to a fresh absolute scratch directory and EDGE_PRESET to the original girlie affairs preset.
+Use the native reference and WebGPU probe from the [translation study](../outline-axis-transitions/RESULTS.md#reproduction), including its predecessor’s native sheet patch. From a disposable Mleko checkout at 4736a2f with this study available, set OUTLINE_STUDY to a fresh absolute scratch directory and EDGE_PRESET to the original girlie affairs preset.
 
 ```sh
 study=verification/classic/outline-direction
 parent=verification/classic/outline-axis-transitions
 python3 "$study/fixtures.py" "$OUTLINE_STUDY"
 mkdir -p "$OUTLINE_STUDY/native"
-OUTLINE_SWEEP="$OUTLINE_STUDY/vertices.bin" ORB_FRAME=30 WIDMO_ORB_DRAWS="$OUTLINE_STUDY/native" WIDMO_TRACE="$OUTLINE_STUDY/native/signals" WIDMO_TEXTURE_DIR="$PWD/packages/widmo/assets" "$reference" "$EDGE_PRESET" "$OUTLINE_STUDY/native"
+OUTLINE_SWEEP="$OUTLINE_STUDY/vertices.bin" ORB_FRAME=30 MLEKO_ORB_DRAWS="$OUTLINE_STUDY/native" MLEKO_TRACE="$OUTLINE_STUDY/native/signals" MLEKO_TEXTURE_DIR="$PWD/packages/mleko/assets" "$reference" "$EDGE_PRESET" "$OUTLINE_STUDY/native"
 cp "$parent/sweep.spec.js.in" apps/playground/browser/outline-direction.spec.js
 export OUTLINE_STUDY
 bun run build

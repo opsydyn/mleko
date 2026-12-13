@@ -2,7 +2,7 @@
 
 After the [literal-product change](../drain-literal-product/RESULTS.md), _cope - the drain to heaven_ still failed from frame 60, and its history copy first differed at frame 7. That change had found that projectM's compiler adds the literal in `0.5 + (uv-0.5)*s + pow(rc.x, 0.005)` to the `pow` term first, but not what it does with the product. This round measured every input and projectM's result to the last bit, and found the exact form.
 
-projectM computes `c + x*y + t` as `round(x*y) + round(c + t)`. `mult0` keeps the product rounded, as everywhere else, and the literal joins the next term first. The `fma` the previous change emitted was wrong for that lane. In the other lane, `ruv.x + pow(rc.x, 0)`, the compiler folds `pow(x, 0)` to 1, so `c + t` is a constant and the product fuses with it, `fma(x, y, 1.5)`. Widmo now emits both forms.
+projectM computes `c + x*y + t` as `round(x*y) + round(c + t)`. `mult0` keeps the product rounded, as everywhere else, and the literal joins the next term first. The `fma` the previous change emitted was wrong for that lane. In the other lane, `ruv.x + pow(rc.x, 0)`, the compiler folds `pow(x, 0)` to 1, so `c + t` is a constant and the product fuses with it, `fma(x, y, 1.5)`. Mleko now emits both forms.
 
 **_drain to heaven_ now matches projectM byte for byte at all 120 frames**, as do its history copy and both fixtures. Replaying the 26 importable originals whose shaders change:
 
@@ -12,9 +12,9 @@ projectM computes `c + x*y + t` as `round(x*y) + round(c + t)`. `mult0` keeps th
 
 The ledger now records **533 matches, 8 visual divergences and 11 original-byte import failures**. [Complete ledger](corpus.json) · [Checkpoint summary](checkpoint-summary.json)
 
-![Frame 60 of drain to heaven: projectM, Widmo and the pixels that differ, before and after](original-frame-60.png)
+![Frame 60 of drain to heaven: projectM, Mleko and the pixels that differ, before and after](original-frame-60.png)
 
-_Frame 60 of cope - the drain to heaven. Left: projectM. Middle: Widmo. Right: the pixels that differ, grey by 1 to 3 levels, red by more, each drawn three pixels wide. Top: before, with 44,972 pixels differing. Bottom: after, with none._
+_Frame 60 of cope - the drain to heaven. Left: projectM. Middle: Mleko. Right: the pixels that differ, grey by 1 to 3 levels, red by more, each drawn three pixels wide. Top: before, with 44,972 pixels differing. Bottom: after, with none._
 
 ## Where the frames diverged
 
@@ -30,18 +30,18 @@ The difference was the grouping the previous change left open.
 
 The previous round could not tell the candidate forms apart: every fused form left the same pixels. This round removed the two obstacles.
 
-- **The comp shader's `uv` is not on the pixel grid.** It is interpolated from projectM's quad, so `rc` is a bilinear blend of texels, not a multiple of 1/255. Forms computed from assumed inputs matched almost nowhere. Copies that wrote the exact bits of `u.y`, `rc.x`, `rc.y` and `pow(rc.x, 0.005)`, each through `floor(frac(v*float3(q28,q29,q30))*256)/255`, matched between projectM and Widmo at every pixel. They gave the inputs exactly.
+- **The comp shader's `uv` is not on the pixel grid.** It is interpolated from projectM's quad, so `rc` is a bilinear blend of texels, not a multiple of 1/255. Forms computed from assumed inputs matched almost nowhere. Copies that wrote the exact bits of `u.y`, `rc.x`, `rc.y` and `pow(rc.x, 0.005)`, each through `floor(frac(v*float3(q28,q29,q30))*256)/255`, matched between projectM and Mleko at every pixel. They gave the inputs exactly.
 - **The scale is a uniform.** `q28`, `q29` and `q30` hold 1, 256 and 65536, so the compiler cannot fold the measurement into the arithmetic it measures. The counts did not change from those with literal scales.
 
-With those inputs, each candidate was evaluated in float32 at all 256,000 pixels of frame 3 and compared with projectM's 24 bits of `y`. The same evaluation of Widmo's own emitted form, compared with Widmo's bits, measures how often the emulation itself is right:
+With those inputs, each candidate was evaluated in float32 at all 256,000 pixels of frame 3 and compared with projectM's 24 bits of `y`. The same evaluation of Mleko's own emitted form, compared with Mleko's bits, measures how often the emulation itself is right:
 
-| Form of `y = 0.5 + a*s + t`                      | Matches projectM | Matches Widmo, emitting the fused form |
+| Form of `y = 0.5 + a*s + t`                      | Matches projectM | Matches Mleko, emitting the fused form |
 | ------------------------------------------------ | ---------------: | -------------------------------------: |
 | `round(a*s) + round(0.5 + t)`                    |          234,892 |                                182,361 |
 | as written, `round(round(0.5 + round(a*s)) + t)` |          226,371 |                                175,362 |
 | `fma(a, s, round(0.5 + t))`, as before           |          182,361 |                                234,892 |
 
-The rounded product with the literal moved matches projectM exactly as often as the emulation matches Widmo's known form. The two counts are equal because the remaining pixels are ones the emulation gets wrong for both renderers. With `t = rc.x`, a dark texel, `0.5 + t` is exact and the first two forms cannot be told apart. With `t = pow(rc.x, 0.005)` they can, and the written order loses.
+The rounded product with the literal moved matches projectM exactly as often as the emulation matches Mleko's known form. The two counts are equal because the remaining pixels are ones the emulation gets wrong for both renderers. With `t = rc.x`, a dark texel, `0.5 + t` is exact and the first two forms cannot be told apart. With `t = pow(rc.x, 0.005)` they can, and the written order loses.
 
 ## Fixtures
 
@@ -57,7 +57,7 @@ The comparison now requires byte identity at all five checkpoints of both sample
 
 ## Production change
 
-[shader-width.ts](../../../packages/widmo/src/shader-width.ts) emits `round(x*y) + round(c + t)` where the previous change emitted `fma(x, y, round(c + t))`. When `t` is a scalar literal, it emits `fma(x, y, c + t)` with the constant splatted to the sum's width. It also lowers `pow(x, 0)` to the literal 1, as the reference compiler folds it, so later sums see a literal.
+[shader-width.ts](../../../packages/mleko/src/shader-width.ts) emits `round(x*y) + round(c + t)` where the previous change emitted `fma(x, y, round(c + t))`. When `t` is a scalar literal, it emits `fma(x, y, c + t)` with the constant splatted to the sum's width. It also lowers `pow(x, 0)` to the literal 1, as the reference compiler folds it, so later sums see a literal.
 
 A unit test checks the rounded form directly and through a local's lane, the fused constant for a literal term at scalar and vector widths, and the folded `pow`. It also keeps the earlier cases: a reassigned input, a self-referencing local and a product with a literal factor keep the sum as written. It fails without the change.
 

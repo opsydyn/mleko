@@ -3,14 +3,14 @@
 @@ -0,0 +1 @@
 +#include <iostream>
 @@ -56,0 +58 @@
-+                std::cerr << "[WIDMO fallback composite] " << ex.message() << std::endl;
++                std::cerr << "[MLEKO fallback composite] " << ex.message() << std::endl;
 @@ -102,0 +105 @@
-+            std::cerr << "[WIDMO fallback composite] " << ex.message() << std::endl;
++            std::cerr << "[MLEKO fallback composite] " << ex.message() << std::endl;
 --- a/src/libprojectM/MilkdropPreset/PerPixelMesh.cpp
 +++ b/src/libprojectM/MilkdropPreset/PerPixelMesh.cpp
 @@ -0,0 +1 @@
 +#include <iostream>
 @@ -79,0 +81 @@
-+                std::cerr << "[WIDMO fallback warp] " << ex.message() << std::endl;
++                std::cerr << "[MLEKO fallback warp] " << ex.message() << std::endl;
 @@ -103,0 +106 @@
-+            std::cerr << "[WIDMO fallback warp] " << ex.message() << std::endl;
++            std::cerr << "[MLEKO fallback warp] " << ex.message() << std::endl;

@@ -6,7 +6,7 @@ _martin - mucus cervix_ fails from frame 60 against projectM 4.1.3 on the Apple 
 uv.xy -= float2(h1,h2)*texsize.zw * (8+6*q11);
 ```
 
-projectM passes `q1` to `q32` to its shaders as uniforms, and its translation keeps each product behind `mult0`: `mult0(mult0(vec2(h1, h2), _c7.zw), vec2(8 + 6*_qc.z))`. Widmo already rounds a varying product before a literal or a uniform scales it again, as the [product-chain change](../spiral-product-chain/RESULTS.md) measured. But Widmo's translator declares the q variables and the shader vectors such as `roam_cos` as shader variables, so the rule saw `8+6*q11` as varying and left the order to Metal.
+projectM passes `q1` to `q32` to its shaders as uniforms, and its translation keeps each product behind `mult0`: `mult0(mult0(vec2(h1, h2), _c7.zw), vec2(8 + 6*_qc.z))`. Mleko already rounds a varying product before a literal or a uniform scales it again, as the [product-chain change](../spiral-product-chain/RESULTS.md) measured. But Mleko's translator declares the q variables and the shader vectors such as `roam_cos` as shader variables, so the rule saw `8+6*q11` as varying and left the order to Metal.
 
 The translator now treats the q variables and shader vectors that a shader never assigns as uniforms, and treats an expression of uniforms and literals as one too. `float2(h1,h2)*texsize.zw` is then rounded before `8+6*q11` scales it. A [fixture](../../fixtures/uniform-product-order.milk) that writes the displaced coordinate's low bits now matches projectM at every frame except one pixel from frame 74, instead of differing at 7,000 to 13,000 pixels from frame 11.
 
@@ -17,9 +17,9 @@ _mucus cervix_ itself barely moved, and still fails from frame 60. Replaying the
 
 The ledger still records **532 matches, 9 visual divergences and 11 original-byte import failures**. [Complete ledger](corpus.json) · [Checkpoint summary](checkpoint-summary.json)
 
-![Frame 30 of the uniform-product fixture: projectM, Widmo and the pixels that differ, before and after](fixture-frame-30.png)
+![Frame 30 of the uniform-product fixture: projectM, Mleko and the pixels that differ, before and after](fixture-frame-30.png)
 
-_Frame 30 of the [uniform-product fixture](../../fixtures/uniform-product-order.milk). Left: projectM. Middle: Widmo. Right: the pixels that differ, grey by 1 to 3 levels, red by more, each drawn three pixels wide. Top: before, with 12,028 pixels differing. Bottom: after, with none._
+_Frame 30 of the [uniform-product fixture](../../fixtures/uniform-product-order.milk). Left: projectM. Middle: Mleko. Right: the pixels that differ, grey by 1 to 3 levels, red by more, each drawn three pixels wide. Top: before, with 12,028 pixels differing. Bottom: after, with none._
 
 ## The noise sums
 
@@ -45,7 +45,7 @@ The whole warp still differs at frame 13 with the source order. The fixture's re
 
 ## Production change
 
-[milk-shader.ts](../../../packages/widmo/src/milk-shader.ts) passes the q variables and shader vectors that the shader never assigns, directly, by a compound assignment or through a lane, as uniforms. [shader-width.ts](../../../packages/widmo/src/shader-width.ts) treats them as uniforms, and marks an expression of uniforms and literals as a uniform. The existing product-chain rule then rounds a varying product before such a value scales it.
+[milk-shader.ts](../../../packages/mleko/src/milk-shader.ts) passes the q variables and shader vectors that the shader never assigns, directly, by a compound assignment or through a lane, as uniforms. [shader-width.ts](../../../packages/mleko/src/shader-width.ts) treats them as uniforms, and marks an expression of uniforms and literals as a uniform. The existing product-chain rule then rounds a varying product before such a value scales it.
 
 A unit test checks the rounding before `(8+6*q11)`, `(q1*q2)`, `q11` and a product with `roam_cos`, and that a q the shader assigns or adds to is still a variable. It fails without the change, when an assigned q is still treated as a uniform, and when an expression of uniforms is not one.
 

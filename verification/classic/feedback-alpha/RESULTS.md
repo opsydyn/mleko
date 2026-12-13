@@ -10,7 +10,7 @@ Strict type checking, lint, formatting, dead-code analysis, the production build
 
 ## Regression fixtures
 
-The hardware regression imports a black shape drawn with ordinary blending and a smaller additive shape. Their visible RGB cannot identify a bad alpha write on the draw frame. The programmable warp samples the stored alpha on the following frame and copies it to RGB. At frame 3, projectM and Widmo both return 191 levels beneath the ordinary shape and 207 in the overlapping region. The former Widmo build returned 128 and 64. [Programmable warp fixture](../../fixtures/feedback-alpha.milk)
+The hardware regression imports a black shape drawn with ordinary blending and a smaller additive shape. Their visible RGB cannot identify a bad alpha write on the draw frame. The programmable warp samples the stored alpha on the following frame and copies it to RGB. At frame 3, projectM and Mleko both return 191 levels beneath the ordinary shape and 207 in the overlapping region. The former Mleko build returned 128 and 64. [Programmable warp fixture](../../fixtures/feedback-alpha.milk)
 
 During qualification the blend-only build exposed an independent alpha reset in the fixed-function warp. Native projectM multiplies RGB by decay and carries sampled alpha. In a second fixture, zero-initialized history yields alpha levels 64 and 80 after the two shapes. The fixed warp preserves both values on the next frame. Both fixtures use exact interior pixel assertions at 640 × 400 in hardware Chrome. [Fixed warp fixture](../../fixtures/fixed-warp-alpha.milk) · [Architecture decision](../../../docs/adr/0003-programmable-milk.md)
 

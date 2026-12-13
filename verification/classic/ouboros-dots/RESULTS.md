@@ -1,24 +1,24 @@
 # Ouboros and custom-wave dot cells
 
-The main image of *Stahlregen + Geiss + Martin - Ouboros (Metal Finish 2)* now matches projectM 4.1.3 byte for byte at frame 2 on the Apple M4 Pro. projectM moves every waveform dot to a measured cell, and Widmo already did this for classic waves but not for custom waves. Some *Ouboros* spiral dots therefore drew one row higher than projectM. Replaying the 72 renderable originals with an enabled custom-wave dot slot gained 6 checkpoints and lost none. *Hexcollie + Flexi - Faceless Frog [rmx]* and *martin - moonlight splash* now match at all five. The ledger records **516 matches, 25 visual divergences and 11 original-byte import failures**. [Complete ledger](corpus.json) · [Checkpoint summary](checkpoint-summary.json)
+The main image of *Stahlregen + Geiss + Martin - Ouboros (Metal Finish 2)* now matches projectM 4.1.3 byte for byte at frame 2 on the Apple M4 Pro. projectM moves every waveform dot to a measured cell, and Mleko already did this for classic waves but not for custom waves. Some *Ouboros* spiral dots therefore drew one row higher than projectM. Replaying the 72 renderable originals with an enabled custom-wave dot slot gained 6 checkpoints and lost none. *Hexcollie + Flexi - Faceless Frog [rmx]* and *martin - moonlight splash* now match at all five. The ledger records **516 matches, 25 visual divergences and 11 original-byte import failures**. [Complete ledger](corpus.json) · [Checkpoint summary](checkpoint-summary.json)
 
 ## Where the frames diverged
 
-After the [comment-blur correction](../ouboros-blur/RESULTS.md), frame 2 was the first frame where projectM draws the overlays. The pass-through copy of the preset replaces the composite with `ret = tex2D(sampler_main, uv).xyz;`, so the output shows the main image. Its sampling shows each one-pixel dot as a 2×2 block. At frame 2, 26 pixels differed, in six places. Each was a dot of custom wave 1 that Widmo drew one row above projectM’s. That wave draws 923 dots: its 462 samples and a smoothed point between each pair. Frame 1 matched, because both renderers hide that frame’s overlays.
+After the [comment-blur correction](../ouboros-blur/RESULTS.md), frame 2 was the first frame where projectM draws the overlays. The pass-through copy of the preset replaces the composite with `ret = tex2D(sampler_main, uv).xyz;`, so the output shows the main image. Its sampling shows each one-pixel dot as a 2×2 block. At frame 2, 26 pixels differed, in six places. Each was a dot of custom wave 1 that Mleko drew one row above projectM’s. That wave draws 923 dots: its 462 samples and a smoothed point between each pair. Frame 1 matched, because both renderers hide that frame’s overlays.
 
-![Native, Widmo before and Widmo after, around one dot at frame 2](frame2-dot.png)
+![Native, Mleko before and Mleko after, around one dot at frame 2](frame2-dot.png)
 
-*Pixels x 196–213, y 70–81 of the frame-2 main image, magnified 16 times and brightened. Left to right: projectM, Widmo before the change, Widmo after it.*
+*Pixels x 196–213, y 70–81 of the frame-2 main image, magnified 16 times and brightened. Left to right: projectM, Mleko before the change, Mleko after it.*
 
 Applying the classic dot cell rule to custom-wave dots made frame 2 match in every RGB byte. It also lowered the main image’s mean RGB error at every sampled frame through frame 120. [Frame-2 pixels and main-image controls](trace.json)
 
 ## projectM’s rule
 
-projectM draws classic and custom-wave dots as one-pixel `GL_POINTS`. The [spiro dot trace](../spiro-point-cells/RESULTS.md) measured where the reference driver puts them. A dot’s position snaps to 1/256 pixel. A dot then on a column boundary covers the column to its left, and one on a row boundary covers the row below it in the image. Widmo moved classic dots to that cell in the vertex shader but excluded custom waves. WebGPU on the same machine covers the row above, so custom-wave dots on a row boundary drew one row too high.
+projectM draws classic and custom-wave dots as one-pixel `GL_POINTS`. The [spiro dot trace](../spiro-point-cells/RESULTS.md) measured where the reference driver puts them. A dot’s position snaps to 1/256 pixel. A dot then on a column boundary covers the column to its left, and one on a row boundary covers the row below it in the image. Mleko moved classic dots to that cell in the vertex shader but excluded custom waves. WebGPU on the same machine covers the row above, so custom-wave dots on a row boundary drew one row too high.
 
 ## Production change
 
-Custom-wave dots now take the same cell step as classic dots. Line strips and derivative waves are unchanged. [Geometry stage](../../../packages/widmo/src/legacy-gpu.ts)
+Custom-wave dots now take the same cell step as classic dots. Line strips and derivative waves are unchanged. [Geometry stage](../../../packages/mleko/src/legacy-gpu.ts)
 
 ## Regression fixture
 
@@ -59,7 +59,7 @@ bunx playwright test -c apps/playground/playwright.config.ts -g 'retained classi
 To regenerate the native fixture frames on macOS, build the pinned reference with `bash verification/native/build.sh` and set `REFERENCE` to the executable it prints.
 
 ```sh
-WIDMO_CAPTURE_ONLY=1 WIDMO_TEXTURE_DIR="$PWD/packages/widmo/assets" \
+MLEKO_CAPTURE_ONLY=1 MLEKO_TEXTURE_DIR="$PWD/packages/mleko/assets" \
   bun verification/native/corpus.ts "$REFERENCE" verification/fixtures/custom-dot-cells.milk
 ```
 

@@ -1,6 +1,6 @@
 # Local file selection during a DJ set
 
-The original rehearsal supplied each replacement MP3 to Playwright as a byte buffer. Playwright 1.65 constructed a File inside the page with atob, Uint8Array.from and DataTransfer. That work shared the thread that submits Program frames. Passing a local path uses Chromium's DOM.setFileInputFiles. Each replacement has a distinct name pointing to the same fixture bytes. Widmo still reads and decodes the MP3, analyses it, replaces the deck, warms a preset, seeks and resumes the mix.
+The original rehearsal supplied each replacement MP3 to Playwright as a byte buffer. Playwright 1.65 constructed a File inside the page with atob, Uint8Array.from and DataTransfer. That work shared the thread that submits Program frames. Passing a local path uses Chromium's DOM.setFileInputFiles. Each replacement has a distinct name pointing to the same fixture bytes. Mleko still reads and decodes the MP3, analyses it, replaces the deck, warms a preset, seeks and resumes the mix.
 
 ## Controlled reproduction
 
@@ -22,8 +22,8 @@ The action timestamps are elapsed browser milliseconds. The track interval begin
 To reproduce the pair, run these commands from the worktree root with a production build.
 
 ```sh
-WIDMO_QUICK_SWAPS=1 WIDMO_BUFFER_UPLOAD=1 WIDMO_PROFILE=/tmp/injected.cpuprofile node verification/audio-sync/long-browser.mjs apps/playground/dist /tmp/injected.json 65 dj-set
-WIDMO_QUICK_SWAPS=1 WIDMO_PROFILE=/tmp/local.cpuprofile node verification/audio-sync/long-browser.mjs apps/playground/dist /tmp/local.json 65 dj-set
+MLEKO_QUICK_SWAPS=1 MLEKO_BUFFER_UPLOAD=1 MLEKO_PROFILE=/tmp/injected.cpuprofile node verification/audio-sync/long-browser.mjs apps/playground/dist /tmp/injected.json 65 dj-set
+MLEKO_QUICK_SWAPS=1 MLEKO_PROFILE=/tmp/local.cpuprofile node verification/audio-sync/long-browser.mjs apps/playground/dist /tmp/local.json 65 dj-set
 python3 verification/dj-mode/set-analysis.py /tmp/injected.json /tmp/injected-summary.json
 python3 verification/dj-mode/set-analysis.py /tmp/local.json /tmp/local-summary.json
 ```

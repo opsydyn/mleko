@@ -23,7 +23,7 @@ A hardware OpenGL transform-feedback capture reads the production vertex shader�
 
 ## First shared cause
 
-Widmo copied every frame register into the pixel evaluator after running frame code. In projectM the evaluators have independent user variables. The pixel context receives clock, audio and viewport values before frame equations run, then the resulting Q bank. Geometric parameters reload at each vertex. The two Songflowers, both Fvese Rebirth originals, Fvese Zoom Effects (Remix 3), Redi Jedi’s portabello mushrooms and Shreyas’ Carnival all responded to this correction.
+Mleko copied every frame register into the pixel evaluator after running frame code. In projectM the evaluators have independent user variables. The pixel context receives clock, audio and viewport values before frame equations run, then the resulting Q bank. Geometric parameters reload at each vertex. The two Songflowers, both Fvese Rebirth originals, Fvese Zoom Effects (Remix 3), Redi Jedi’s portabello mushrooms and Shreyas’ Carnival all responded to this correction.
 
 The regression deliberately reuses names, changes frame time and zoom, transfers q1 and accumulates a pixel variable across vertices and frames. On frame 2, projectM produced dx of 0.826 and 1.65 at the first and last vertices, with dy of 0.05 at both. The old evaluator produced dx of 100.001 and dy of 50 at the first vertex. The test also repeats playback after reset. [Regression fixture](../../fixtures/warp-register-scopes.milk) · [Evaluator decision](../../../docs/adr/0003-programmable-milk.md#per-pixel-equation-state)
 
@@ -33,13 +33,13 @@ Of the nine draws brought inside tolerance by substituting native coordinates, s
 
 ## Reproduce
 
-Use the [collection reference instructions](../RESULTS.md#reproduce-the-collection-run-on-macos), the pinned original pack and a five-checkpoint native manifest. Apply the collection’s seeded instrumentation, then [the draw attachments](../one-checkpoint/native.patch) and [the warp capture](native.patch) in a disposable projectM source tree. Rebuild the native reference. From Widmo’s root:
+Use the [collection reference instructions](../RESULTS.md#reproduce-the-collection-run-on-macos), the pinned original pack and a five-checkpoint native manifest. Apply the collection’s seeded instrumentation, then [the draw attachments](../one-checkpoint/native.patch) and [the warp capture](native.patch) in a disposable projectM source tree. Rebuild the native reference. From Mleko’s root:
 
 ```sh
 node verification/classic/warp-inputs/capture.mjs "$MANIFEST" "$NATIVE_REFERENCE" "$WARP_STUDY"
 ```
 
-Use separate disposable Widmo checkouts for baseline 252aaa5 and the corrected revision. Copy the two saved spec files into each checkout’s apps/playground/browser directory. Apply [the draw instrumentation](../draw-census/browser.patch) in both. For the post-motion and coordinate substitution runs, also apply [the optional UV instrumentation](native-uv.patch) on the corrected checkout and rebuild. Set WARP_STUDY to the absolute capture directory. Use the matching WARP_RESULT and WARP_MATCHED labels on each revision:
+Use separate disposable Mleko checkouts for baseline 252aaa5 and the corrected revision. Copy the two saved spec files into each checkout’s apps/playground/browser directory. Apply [the draw instrumentation](../draw-census/browser.patch) in both. For the post-motion and coordinate substitution runs, also apply [the optional UV instrumentation](native-uv.patch) on the corrected checkout and rebuild. Set WARP_STUDY to the absolute capture directory. Use the matching WARP_RESULT and WARP_MATCHED labels on each revision:
 
 ```sh
 bun run build

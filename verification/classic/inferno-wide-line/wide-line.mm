@@ -27,7 +27,7 @@
 
 #include <cstdint>
 #include <cstring>
-// Widmo's emulation of the GPU's viewport product.
+// Mleko's emulation of the GPU's viewport product.
 static float vproduct(float a, float b) {
   uint32_t ua, ub; std::memcpy(&ua, &a, 4); std::memcpy(&ub, &b, 4);
   uint32_t ea = (ua >> 23) & 255, eb = (ub >> 23) & 255;

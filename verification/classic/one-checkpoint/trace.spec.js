@@ -6,7 +6,7 @@ import { compare } from "./pixels";
 import { gunzipSync } from "node:zlib";
 import { PNG } from "pngjs";
 
-const jobs = JSON.parse(readFileSync(process.env.WIDMO_TRACE_JOBS, "utf8"));
+const jobs = JSON.parse(readFileSync(process.env.MLEKO_TRACE_JOBS, "utf8"));
 const keys = [
   "previous",
   "motion",
@@ -32,7 +32,7 @@ async function load(page, job, frame, pixels) {
   );
   await page.getByLabel("MilkDrop preset").setInputFiles(job.file);
   await expect(page.getByRole("status")).toHaveText("Loaded " + job.name + ".milk");
-  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  expect(await page.evaluate(() => window.mlekoProbe.stats.fallback)).toBe(false);
 }
 
 for (const job of jobs) {
@@ -44,7 +44,7 @@ for (const job of jobs) {
       if (frame > 1)
         await page.evaluate(() => {
           window.singleTrace.draws = {};
-          window.widmoGraph.step();
+          window.mlekoGraph.step();
         });
       const values = await page.evaluate(async () =>
         Object.fromEntries(
@@ -61,7 +61,7 @@ for (const job of jobs) {
         if (!digests[frame][key]) continue;
         last = values[key] ?? last;
         if (last !== digests[frame][key]) {
-          expect({ frame, key, native: digests[frame][key], widmo: last }).toEqual(first);
+          expect({ frame, key, native: digests[frame][key], mleko: last }).toEqual(first);
           return;
         }
       }
@@ -72,7 +72,7 @@ for (const job of jobs) {
     const frame = job.observed.frame;
     await load(page, job, frame, true);
     await page.evaluate((n) => {
-      while (window.widmoGraph.stats().tick < n) window.widmoGraph.step();
+      while (window.mlekoGraph.stats().tick < n) window.mlekoGraph.step();
     }, frame);
     const labels = await page.evaluate(() => Object.keys(window.singleTrace.draws));
     let previous;

@@ -26,7 +26,7 @@ for (const profile of ["authentic", "enhanced"]) {
       .setInputFiles({ name: "ramp.milk", mimeType: "text/plain", buffer: Buffer.from(preset) });
     await expect(status).toHaveText("Loaded ramp.milk");
     await page.evaluate(() => {
-      const g = window.widmoGraph;
+      const g = window.mlekoGraph;
       for (let i = g.stats().tick; i < 100; i++) g.step();
     });
     const { width, data } = PNG.sync.read(await page.locator("canvas").screenshot());
@@ -67,7 +67,7 @@ test("Enhanced bounds recursive warp colour before the next frame samples it", a
   });
   await expect(status).toHaveText("Loaded bounds.milk");
   await page.evaluate(() => {
-    const graph = window.widmoGraph;
+    const graph = window.mlekoGraph;
     for (let i = graph.stats().tick; i < 2; i++) graph.step();
   });
   const { width, height, data } = PNG.sync.read(await page.locator("canvas").screenshot());
@@ -121,7 +121,7 @@ for (const balanced of [false, true]) {
         return begin.call(this, descriptor);
       };
       try {
-        window.widmoGraph.step();
+        window.mlekoGraph.step();
         return count;
       } finally {
         proto.beginRenderPass = begin;
@@ -155,8 +155,8 @@ for (const profile of ["authentic", "enhanced"]) {
         "canvas{position:fixed!important;left:0;top:0;width:640px!important;height:400px!important}",
     });
     await page.evaluate(() => {
-      window.widmoGraph.step();
-      window.widmoGraph.step();
+      window.mlekoGraph.step();
+      window.mlekoGraph.step();
     });
     const { width, height, data } = PNG.sync.read(await page.locator("canvas").screenshot());
     for (const channel of [0, 1, 2]) {
@@ -199,8 +199,8 @@ test("Enhanced clamps encoded blur samples to the authored range", async ({ page
   });
   await expect(status).toHaveText("Loaded blur-range.milk");
   await page.evaluate(() => {
-    window.widmoGraph.step();
-    window.widmoGraph.step();
+    window.mlekoGraph.step();
+    window.mlekoGraph.step();
   });
   const { width, height, data } = PNG.sync.read(await page.locator("canvas").screenshot());
   const center = 4 * (Math.floor(height / 2) * width + Math.floor(width / 2));
@@ -223,7 +223,7 @@ for (const profile of ["authentic&aa=display", "enhanced", "enhanced&aa=display"
         new URL("../../../verification/mleko-aa/edges.milk", import.meta.url).pathname,
       );
     await expect(status).toHaveText("Loaded edges.milk");
-    await page.evaluate(() => window.widmoGraph.step());
+    await page.evaluate(() => window.mlekoGraph.step());
     const { width, data } = PNG.sync.read(await page.locator("canvas").screenshot());
     const partial = [0, 1].map((c) => {
       let n = 0;
@@ -243,7 +243,7 @@ for (const profile of ["authentic&aa=display", "enhanced", "enhanced&aa=display"
       for (const size of [480, 640]) {
         await page.locator("canvas").evaluate((canvas, width) => {
           canvas.style.setProperty("width", width + "px", "important");
-          window.widmoGraph.step();
+          window.mlekoGraph.step();
         }, size);
         const resized = PNG.sync.read(await page.locator("canvas").screenshot());
         expect(resized.width).toBe(size);
@@ -275,7 +275,7 @@ test("Scaled Enhanced keeps one wave's relative coverage through resize", async 
         "px!important;height:" +
         h +
         "px!important;max-width:none!important;max-height:none!important";
-      window.widmoGraph.step();
+      window.mlekoGraph.step();
     }, height);
     const { width, data } = PNG.sync.read(await page.locator("canvas").screenshot());
     expect(width).toBe((height * 16) / 9);
@@ -323,7 +323,7 @@ for (const [profile, stable] of [
           "px!important;height:" +
           (w * 9) / 16 +
           "px!important";
-        window.widmoGraph.step();
+        window.mlekoGraph.step();
       }, width);
       const image = PNG.sync.read(await page.locator("canvas").screenshot());
       expect([image.width, image.height]).toEqual([width, height]);
@@ -372,7 +372,7 @@ test("Reference feedback keeps a native 4K composite and bounds wide and portrai
           "px!important;height:" +
           height +
           "px!important;max-width:none!important;max-height:none!important";
-        window.widmoGraph.step();
+        window.mlekoGraph.step();
         return log.slice();
       },
       [w, h],
@@ -407,7 +407,7 @@ for (const [mode, gain] of [
       );
     await expect(status).toHaveText("Loaded pulse.milk");
     for (let i = 0; i < 3; i++) {
-      await page.evaluate(() => window.widmoGraph.step());
+      await page.evaluate(() => window.mlekoGraph.step());
       const { data, width } = PNG.sync.read(await page.locator("canvas").screenshot());
       const at = 4 * (width * 1080 + 1920);
       const decay = 0.9 ** (i + 1);
@@ -422,7 +422,7 @@ for (const [mode, gain] of [
       await page.locator("canvas").evaluate((canvas, width) => {
         canvas.style.setProperty("width", width + "px", "important");
         canvas.style.setProperty("height", (width * 9) / 16 + "px", "important");
-        window.widmoGraph.step();
+        window.mlekoGraph.step();
       }, w);
       const { data, width, height } = PNG.sync.read(await page.locator("canvas").screenshot());
       expect(width).toBe(w);

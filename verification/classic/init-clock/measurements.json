@@ -5,31 +5,31 @@
     "firstRenderedFrame": {
       "time": {
         "projectM": 0.03333333507180214,
-        "widmo": 0.03333333507180214
+        "mleko": 0.03333333507180214
       },
       "lbbtime": {
         "projectM": 0.01666666753590107,
-        "widmo": 0
+        "mleko": 0
       },
       "frame": {
         "projectM": 0,
-        "widmo": 0
+        "mleko": 0
       },
       "fps": {
         "projectM": 60,
-        "widmo": 60
+        "mleko": 60
       },
       "ph": {
         "projectM": 0.010000000707805157,
-        "widmo": 0.020000001415610313
+        "mleko": 0.020000001415610313
       },
       "mtime": {
         "projectM": 150.22266,
-        "widmo": 150.22266
+        "mleko": 150.22266
       },
       "bassAtt": {
         "projectM": 10.77203,
-        "widmo": 10.77203
+        "mleko": 10.77203
       }
     },
     "note": "Every value read agreed except lbbtime, which the init equations set to time, and the values that depend on it: phase, the hue h, the border colour ob_g and the border alpha ob_a."

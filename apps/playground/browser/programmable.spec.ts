@@ -30,7 +30,7 @@ test("renders authored shader values and keeps the active scene after a GPU type
   await expect(status).toContainText("bad-type.milk ·");
   await page.getByRole("button", { name: "Step", exact: true }).click();
   await expect(page.locator("header")).toContainText("gradient.milk");
-  expect(await page.evaluate(() => window.widmoGraph.stats().tick)).toBe(2);
+  expect(await page.evaluate(() => window.mlekoGraph.stats().tick)).toBe(2);
 });
 test("rounds scaled texture offsets at the six measured float32 boundaries", async ({ page }) => {
   await page.goto("/?probe&clock=manual");
@@ -43,7 +43,7 @@ test("rounds scaled texture offsets at the six measured float32 boundaries", asy
     );
   await expect(status).toHaveText("Loaded scaled-uv-offset.milk");
   for (let frame = 1; frame <= 6; frame++) {
-    if (frame > 1) await page.evaluate(() => window.widmoGraph.step());
+    if (frame > 1) await page.evaluate(() => window.mlekoGraph.step());
     const image = PNG.sync.read(await page.locator("canvas").screenshot());
     const offset = (Math.floor(image.height / 2) * image.width + Math.floor(image.width / 2)) * 4;
     expect
@@ -77,7 +77,7 @@ for (const blur of [false, true])
     });
     await expect(status).toHaveText("Loaded waves.milk");
     for (const tick of [1, 2]) {
-      if (tick === 2) await page.evaluate(() => window.widmoGraph.step());
+      if (tick === 2) await page.evaluate(() => window.mlekoGraph.step());
       const frame = PNG.sync.read(await page.locator("canvas").screenshot());
       expect([frame.width, frame.height]).toEqual([640, 400]);
       for (const [y, rgb] of [
@@ -140,7 +140,7 @@ test("exposes all four native aspect lanes in both shaders after a live resize",
       new URL("../../../verification/fixtures/shader-aspect.milk", import.meta.url).pathname,
     );
   await expect(status).toHaveText("Loaded shader-aspect.milk");
-  const adapter = await page.evaluate(() => window.widmoProbe.stats);
+  const adapter = await page.evaluate(() => window.mlekoProbe.stats);
   expect(adapter.adapter).toBeTruthy();
   expect(adapter.fallback).toBe(false);
   // Native RGB at the centers of the warp.xyz, warp.xyw, composite.xyz and composite.xyw bands.
@@ -169,7 +169,7 @@ test("exposes all four native aspect lanes in both shaders after a live resize",
     await page.addStyleTag({
       content: `canvas{position:fixed;left:0;top:0;width:${width}px;height:${height}px}`,
     });
-    await page.evaluate(() => window.widmoGraph.step());
+    await page.evaluate(() => window.mlekoGraph.step());
     const frame = PNG.sync.read(await page.locator("canvas").screenshot());
     expect([frame.width, frame.height]).toEqual([width, height]);
     for (const [band, rgb] of colors.entries()) {
@@ -240,7 +240,7 @@ for (const { width, height, probes } of [
         new URL("../../../verification/fixtures/shader-polar.milk", import.meta.url).pathname,
       );
     await expect(status).toHaveText("Loaded shader-polar.milk");
-    const gpu = await page.evaluate(() => window.widmoProbe.stats);
+    const gpu = await page.evaluate(() => window.mlekoProbe.stats);
     expect(gpu.adapter).toBeTruthy();
     expect(gpu.fallback).toBe(false);
     for (const [tick, rgbOffset] of [
@@ -248,9 +248,9 @@ for (const { width, height, probes } of [
       [60, 5],
     ] as const) {
       await page.evaluate((target) => {
-        while (window.widmoGraph.stats().tick < target) window.widmoGraph.step();
+        while (window.mlekoGraph.stats().tick < target) window.mlekoGraph.step();
       }, tick);
-      expect(await page.evaluate(() => window.widmoGraph.stats().tick)).toBe(tick);
+      expect(await page.evaluate(() => window.mlekoGraph.stats().tick)).toBe(tick);
       const frame = PNG.sync.read(await page.locator("canvas").screenshot());
       expect([frame.width, frame.height]).toEqual([width, height]);
       for (const probe of probes) {
@@ -281,7 +281,7 @@ test("interpolates the native composite hue grid across position and time", asyn
       new URL("../../../verification/fixtures/shader-hue.milk", import.meta.url).pathname,
     );
   await expect(status).toHaveText("Loaded shader-hue.milk");
-  const adapter = await page.evaluate(() => window.widmoProbe.stats);
+  const adapter = await page.evaluate(() => window.mlekoProbe.stats);
   expect(adapter.adapter).toBeTruthy();
   expect(adapter.fallback).toBe(false);
   // Four corners, an asymmetric interior point and two points in the amplified interpolation patch.
@@ -333,9 +333,9 @@ test("interpolates the native composite hue grid across position and time", asyn
     ],
   ] as const) {
     await page.evaluate((target) => {
-      while (window.widmoGraph.stats().tick < target) window.widmoGraph.step();
+      while (window.mlekoGraph.stats().tick < target) window.mlekoGraph.step();
     }, tick);
-    expect(await page.evaluate(() => window.widmoGraph.stats().tick)).toBe(tick);
+    expect(await page.evaluate(() => window.mlekoGraph.stats().tick)).toBe(tick);
     const frame = PNG.sync.read(await page.locator("canvas").screenshot());
     expect([frame.width, frame.height]).toEqual([640, 400]);
     for (const [i, [x, y]] of points.entries()) {
@@ -371,7 +371,7 @@ for (const wrap of [0, 1]) {
         buffer: Buffer.from(source),
       });
       await expect(status).toHaveText("Loaded composite-main-wrap.milk");
-      const gpu = await page.evaluate(() => window.widmoProbe.stats);
+      const gpu = await page.evaluate(() => window.mlekoProbe.stats);
       expect(gpu.adapter).toBeTruthy();
       expect(gpu.fallback).toBe(false);
       const png = await page
@@ -416,7 +416,7 @@ test("matches native luminance weights and color mixes in warp and composite", a
       new URL("../../../verification/fixtures/shader-luminance.milk", import.meta.url).pathname,
     );
   await expect(status).toHaveText("Loaded shader-luminance.milk");
-  const adapter = await page.evaluate(() => window.widmoProbe.stats);
+  const adapter = await page.evaluate(() => window.mlekoProbe.stats);
   expect(adapter.adapter).toBeTruthy();
   expect(adapter.fallback).toBe(false);
   const frame = PNG.sync.read(await page.locator("canvas").screenshot());
@@ -454,7 +454,7 @@ test("normalizes the blur kernel before writing half-level colors to feedback ta
       new URL("../../../verification/fixtures/blur-rounding.milk", import.meta.url).pathname,
     );
   await expect(status).toHaveText("Loaded blur-rounding.milk");
-  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  expect(await page.evaluate(() => window.mlekoProbe.stats.fallback)).toBe(false);
   const frame = PNG.sync.read(await page.locator("canvas").screenshot());
   expect([frame.width, frame.height]).toEqual([640, 400]);
   // The fixture amplifies alternating low-intensity rows by 32 after blur.
@@ -481,7 +481,7 @@ test("accumulates the four horizontal blur pairs across RGBA8 rounding boundarie
         .pathname,
     );
   await expect(status).toHaveText("Loaded horizontal-blur-stripes.milk");
-  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  expect(await page.evaluate(() => window.mlekoProbe.stats.fallback)).toBe(false);
   const rendered = PNG.sync.read(await page.locator("canvas").screenshot());
   const native = PNG.sync.read(
     readFileSync(
@@ -520,10 +520,10 @@ test("drops a programmable scene, resizes its blur targets and releases its buff
   expect(
     image.data[4 * (Math.floor(image.height / 2) * image.width + Math.floor(image.width / 2))],
   ).toBeGreaterThan(100);
-  const held = await page.evaluate(() => window.widmoProbe.stats);
+  const held = await page.evaluate(() => window.mlekoProbe.stats);
   await page.addStyleTag({ content: "canvas{width:640px;height:400px}" });
   await step.click();
-  const resized = await page.evaluate(() => window.widmoProbe.stats);
+  const resized = await page.evaluate(() => window.mlekoProbe.stats);
   // Two feedback textures, six blur targets, the full-resolution warp and composite targets and
   // the flipped rows the shape is filled on.
   expect(resized.textures - held.textures).toBe(11);
@@ -535,10 +535,10 @@ test("drops a programmable scene, resizes its blur targets and releases its buff
     );
   await expect(status).toHaveText("Loaded first-light.milk");
   await step.click();
-  expect(await page.evaluate(() => window.widmoGraph.stats().pipelines)).toBe(4);
+  expect(await page.evaluate(() => window.mlekoGraph.stats().pipelines)).toBe(4);
   await page.getByRole("button", { name: "Close session" }).click();
   await expect(status).toHaveText("Session closed");
-  const final = await page.evaluate(() => window.widmoProbe.stats);
+  const final = await page.evaluate(() => window.mlekoProbe.stats);
   expect(final.buffers).toBe(final.destroyedBuffers);
   expect(final.textures).toBe(final.destroyedTextures);
   expect(final.fallback).toBe(false);
@@ -587,7 +587,7 @@ test("recovers from a missing image, samples its texels and releases it on scene
   const png = PNG.sync.read(await page.locator("canvas").screenshot());
   const at = 4 * (Math.floor(png.height / 2) * png.width + Math.floor(png.width / 2));
   rgb.forEach((v, i) => expect(Math.abs(v - png.data[at + i]!)).toBeLessThan(2));
-  const stats = () => page.evaluate(() => ({ ...window.widmoProbe.stats }));
+  const stats = () => page.evaluate(() => ({ ...window.mlekoProbe.stats }));
   const held = await stats();
   // Two feedback textures, the warp and composite targets and the image.
   expect(held.textures - held.destroyedTextures).toBe(5);
@@ -637,7 +637,7 @@ for (const [name, warpSample, sample, liveTextures] of [
     await expect(status).toHaveText("Loaded dual-noise.milk");
     const live = () =>
       page.evaluate(
-        () => window.widmoProbe.stats.textures - window.widmoProbe.stats.destroyedTextures,
+        () => window.mlekoProbe.stats.textures - window.mlekoProbe.stats.destroyedTextures,
       );
     await expect.poll(live).toBe(liveTextures);
     if (liveTextures === 6) {
@@ -681,7 +681,7 @@ test("presents the native warp and composite random colours at every logical fra
   await expect(status).toHaveText("Loaded rand-frame.milk");
   const canvas = page.locator("canvas");
   for (let frame = 0; frame < 120; frame++) {
-    if (frame) await page.evaluate(() => window.widmoGraph.step());
+    if (frame) await page.evaluate(() => window.mlekoGraph.step());
     const image = PNG.sync.read(await canvas.screenshot());
     for (const [stage, channels] of [
       [0, [0, 1, 2]],
@@ -703,7 +703,7 @@ test("presents the native warp and composite random colours at every logical fra
     }
   }
 });
-const manifest = process.env.WIDMO_MILK_CORPUS;
+const manifest = process.env.MLEKO_MILK_CORPUS;
 {
   const external = (manifest ? JSON.parse(readFileSync(manifest, "utf8")) : []) as {
     name: string;
@@ -840,19 +840,19 @@ const manifest = process.env.WIDMO_MILK_CORPUS;
         });
         await page.getByLabel("MilkDrop preset").setInputFiles(item.file);
         await expect(page.getByRole("status")).toHaveText("Loaded " + item.name + ".milk");
-        const gpu = await page.evaluate(() => window.widmoProbe.stats);
+        const gpu = await page.evaluate(() => window.mlekoProbe.stats);
         expect(gpu.adapter).toBeTruthy();
         expect(gpu.fallback).toBe(false);
         const dir = info.outputPath("comparison");
         await mkdir(dir, { recursive: true });
         const results: Record<string, ReturnType<typeof compare>> = {};
         const checkpoints =
-          !retained.includes(item) && process.env.WIDMO_ALL_FRAMES
+          !retained.includes(item) && process.env.MLEKO_ALL_FRAMES
             ? Array.from({ length: 120 }, (_, i) => i + 1)
             : [1, 30, 60, 90, 120];
         for (const frame of checkpoints) {
           await page.evaluate((n) => {
-            for (let i = window.widmoGraph.stats().tick; i < n; i++) window.widmoGraph.step();
+            for (let i = window.mlekoGraph.stats().tick; i < n; i++) window.mlekoGraph.step();
           }, frame);
           const png = await page.locator("canvas").screenshot();
           await writeFile(join(dir, frame + ".png"), png);
@@ -972,30 +972,30 @@ const manifest = process.env.WIDMO_MILK_CORPUS;
           results[frame] = compare(
             image,
             reference,
-            retained.includes(item) || projectM === "4.1.8" || process.env.WIDMO_RGB_MASK
+            retained.includes(item) || projectM === "4.1.8" || process.env.MLEKO_RGB_MASK
               ? "rgb"
               : "red",
           );
         }
         await writeFile(join(dir, "metrics.json"), JSON.stringify(results, null, 2));
-        if (process.env.WIDMO_CORPUS_TIMING) {
+        if (process.env.MLEKO_CORPUS_TIMING) {
           await page.setViewportSize({ width: 1920, height: 1200 });
           await page.addStyleTag({
             content:
               "main{padding:0;gap:0;grid-template-rows:50px 1080px 70px}canvas{position:static;width:1920px;height:1080px}",
           });
-          await page.evaluate(() => window.widmoGraph.step());
-          const before = await page.evaluate(() => window.widmoProbe.stats);
+          await page.evaluate(() => window.mlekoGraph.step());
+          const before = await page.evaluate(() => window.mlekoProbe.stats);
           await page.getByRole("button", { name: "Resume" }).click();
           await expect
-            .poll(() => page.evaluate(() => window.widmoGraph.stats().intervals.length), {
+            .poll(() => page.evaluate(() => window.mlekoGraph.stats().intervals.length), {
               timeout: 40000,
             })
             .toBeGreaterThanOrEqual(600);
           await page.getByRole("button", { name: "Pause", exact: true }).click();
-          const stats = await page.evaluate(() => window.widmoGraph.stats());
+          const stats = await page.evaluate(() => window.mlekoGraph.stats());
           expect([stats.width, stats.height]).toEqual([1920, 1080]);
-          const held = await page.evaluate(() => window.widmoProbe.stats);
+          const held = await page.evaluate(() => window.mlekoProbe.stats);
           expect(held).toEqual(before);
           expect(held.fallback).toBe(false);
           const timings = stats.intervals.sort((a, b) => a - b);
@@ -1057,7 +1057,7 @@ for (const blur of [true, false]) {
       buffer: Buffer.from(source),
     });
     await expect(page.getByRole("status")).toHaveText("Loaded border.milk");
-    expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+    expect(await page.evaluate(() => window.mlekoProbe.stats.fallback)).toBe(false);
     const widths = [640, 640, 512, 512, 513, 513];
     // Native corner red levels. The last resize preserves the rounded blur framebuffer size.
     const red = blur ? [0, 128, 0, 128, 128, 191] : [128, 191, 128, 191, 128, 191];
@@ -1065,9 +1065,9 @@ for (const blur of [true, false]) {
       if (i > 0)
         await page.evaluate((w) => {
           document.querySelector("canvas")!.style.width = w + "px";
-          window.widmoGraph.step();
+          window.mlekoGraph.step();
         }, width);
-      expect(await page.evaluate(() => window.widmoGraph.stats().tick)).toBe(i + 1);
+      expect(await page.evaluate(() => window.mlekoGraph.stats().tick)).toBe(i + 1);
       const image = PNG.sync.read(await page.locator("canvas").screenshot());
       expect(image.width).toBe(width);
       expect.soft([...image.data.subarray(0, 3)], "frame " + (i + 1)).toEqual([red[i], 0, 0]);
@@ -1090,7 +1090,7 @@ test("blends moving shape outlines over known background colors", async ({ page 
         .pathname,
     );
   await expect(status).toHaveText("Loaded shape-outline-coverage.milk");
-  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  expect(await page.evaluate(() => window.mlekoProbe.stats.fallback)).toBe(false);
   // Native RGB after a 70% red outline crosses each controlled background.
   for (const [frame, row, samples] of [
     [52, 4, [[556, [52, 34, 32]]]],
@@ -1113,7 +1113,7 @@ test("blends moving shape outlines over known background colors", async ({ page 
     ],
   ] as const) {
     await page.evaluate((target) => {
-      while (window.widmoGraph.stats().tick < target) window.widmoGraph.step();
+      while (window.mlekoGraph.stats().tick < target) window.mlekoGraph.step();
     }, frame);
     const image = PNG.sync.read(await page.locator("canvas").screenshot());
     expect([image.width, image.height]).toEqual([640, 400]);
@@ -1140,7 +1140,7 @@ test("samples a warped edge on the native side of a filter boundary", async ({ p
         .pathname,
     );
   await expect(status).toHaveText("Loaded warp-filter-boundaries.milk");
-  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  expect(await page.evaluate(() => window.mlekoProbe.stats.fallback)).toBe(false);
   for (const [frame, x, y, expectedRed] of [
     [19, 583, 156, 176],
     [23, 74, 156, 22],
@@ -1149,7 +1149,7 @@ test("samples a warped edge on the native side of a filter boundary", async ({ p
     [96, 560, 351, 91],
   ] as const) {
     await page.evaluate((tick) => {
-      while (window.widmoGraph.stats().tick < tick) window.widmoGraph.step();
+      while (window.mlekoGraph.stats().tick < tick) window.mlekoGraph.step();
     }, frame);
     const image = PNG.sync.read(await page.locator("canvas").screenshot());
     expect([image.width, image.height]).toEqual([640, 400]);
@@ -1194,11 +1194,11 @@ for (const fixture of [
             .pathname,
         );
       await expect(status).toHaveText("Loaded " + fixture.name + ".milk");
-      expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+      expect(await page.evaluate(() => window.mlekoProbe.stats.fallback)).toBe(false);
       // Native RGB levels when the authored warp or composite exposes feedback alpha.
       for (const [frame, left, right] of fixture.levels) {
         await page.evaluate((n) => {
-          while (window.widmoGraph.stats().tick < n) window.widmoGraph.step();
+          while (window.mlekoGraph.stats().tick < n) window.mlekoGraph.step();
         }, frame);
         const image = PNG.sync.read(await page.locator("canvas").screenshot());
         expect([image.width, image.height]).toEqual([640, 400]);
@@ -1230,7 +1230,7 @@ test("alternates shape instance draws without allocating new GPU resources", asy
         .pathname,
     );
   await expect(status).toHaveText("Loaded animated-shape-instances.milk");
-  const resources = () => page.evaluate(() => ({ ...window.widmoProbe.stats }));
+  const resources = () => page.evaluate(() => ({ ...window.mlekoProbe.stats }));
   const initial = await resources();
   expect(initial.fallback).toBe(false);
   const expected = [
@@ -1261,7 +1261,7 @@ test("alternates shape instance draws without allocating new GPU resources", asy
   ];
   for (const [i, samples] of expected.entries()) {
     await page.evaluate((n) => {
-      while (window.widmoGraph.stats().tick < n) window.widmoGraph.step();
+      while (window.mlekoGraph.stats().tick < n) window.mlekoGraph.step();
     }, i + 1);
     const image = PNG.sync.read(await page.locator("canvas").screenshot());
     for (const [j, [x, y]] of (
@@ -1283,7 +1283,7 @@ test("alternates shape instance draws without allocating new GPU resources", asy
     }
   }
   await page.evaluate(() => {
-    while (window.widmoGraph.stats().tick < 240) window.widmoGraph.step();
+    while (window.mlekoGraph.stats().tick < 240) window.mlekoGraph.step();
   });
   expect(await resources()).toEqual(initial);
 });
@@ -1299,10 +1299,10 @@ test("samples the warped main image during composite blur allocation", async ({ 
         .pathname,
     );
   await expect(page.getByRole("status")).toHaveText("Loaded composite-blur-allocation.milk");
-  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  expect(await page.evaluate(() => window.mlekoProbe.stats.fallback)).toBe(false);
   for (const frame of [1, 30]) {
     await page.evaluate((n) => {
-      while (window.widmoGraph.stats().tick < n) window.widmoGraph.step();
+      while (window.mlekoGraph.stats().tick < n) window.mlekoGraph.step();
     }, frame);
     const image = PNG.sync.read(await page.locator("canvas").screenshot());
     const i = 4 * (Math.floor(image.height / 2) * image.width + Math.floor(image.width / 2));
@@ -1323,7 +1323,7 @@ test("blends overlapping native border triangles when a radius crosses zero", as
       new URL("../../../verification/fixtures/folded-borders.milk", import.meta.url).pathname,
     );
   await expect(page.getByRole("status")).toHaveText("Loaded folded-borders.milk");
-  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  expect(await page.evaluate(() => window.mlekoProbe.stats.fallback)).toBe(false);
   const image = PNG.sync.read(await page.locator("canvas").screenshot());
   for (const [x, y, color] of [
     [320, 200, [239, 0, 0]],
@@ -1364,9 +1364,9 @@ for (const fixture of [
       .getByLabel("MilkDrop preset")
       .setInputFiles(new URL("../../../verification/fixtures/" + file, import.meta.url).pathname);
     await expect(page.getByRole("status")).toHaveText("Loaded " + file);
-    expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+    expect(await page.evaluate(() => window.mlekoProbe.stats.fallback)).toBe(false);
     await page.evaluate((frame) => {
-      while (window.widmoGraph.stats().tick < frame) window.widmoGraph.step();
+      while (window.mlekoGraph.stats().tick < frame) window.mlekoGraph.step();
     }, fixture.frame);
     const image = PNG.sync.read(await page.locator("canvas").screenshot());
     expect(fixture.columns.map((x) => image.data[4 * (fixture.row * image.width + x)])).toEqual(
@@ -1394,12 +1394,12 @@ for (const dots of [false, true]) {
       buffer: Buffer.from(source.replace("bWaveDots=0", "bWaveDots=" + Number(dots))),
     });
     await expect(page.getByRole("status")).toHaveText("Loaded " + file);
-    expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+    expect(await page.evaluate(() => window.mlekoProbe.stats.fallback)).toBe(false);
     // The reference crosses the boundary between frames 41 and 42 at 640 × 400.
     const intensity = dots ? 32 : 64;
     for (const frame of [1, 41, 42, 61, 120]) {
       await page.evaluate((n) => {
-        while (window.widmoGraph.stats().tick < n) window.widmoGraph.step();
+        while (window.mlekoGraph.stats().tick < n) window.mlekoGraph.step();
       }, frame);
       const image = PNG.sync.read(await page.locator("canvas").screenshot());
       const colors = [198, 199, 200, 201, 202].map((y) => image.data[4 * (640 * y + 320)]);
@@ -1448,9 +1448,9 @@ for (const fixture of [
           .pathname,
       );
     await expect(page.getByRole("status")).toHaveText("Loaded " + fixture.name + ".milk");
-    expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+    expect(await page.evaluate(() => window.mlekoProbe.stats.fallback)).toBe(false);
     await page.evaluate(() => {
-      while (window.widmoGraph.stats().tick < 2) window.widmoGraph.step();
+      while (window.mlekoGraph.stats().tick < 2) window.mlekoGraph.step();
     });
     const image = PNG.sync.read(await page.locator("canvas").screenshot());
     for (const [row, values] of fixture.nativeBlue.entries()) {
@@ -1475,7 +1475,7 @@ test("matches projectM coverage on both axes of a rotated shape outline", async 
         .pathname,
     );
   await expect(page.getByRole("status")).toHaveText("Loaded rotated-outline-coverage.milk");
-  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  expect(await page.evaluate(() => window.mlekoProbe.stats.fallback)).toBe(false);
   const image = PNG.sync.read(await page.locator("canvas").screenshot());
   for (const [x, y, red] of [
     [288, 135, 9],
@@ -1502,7 +1502,7 @@ test("places spiro dots in the native cells on both sides of a pixel boundary", 
       new URL("../../../verification/fixtures/spiro-point-ties.milk", import.meta.url).pathname,
     );
   await expect(page.getByRole("status")).toHaveText("Loaded spiro-point-ties.milk");
-  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  expect(await page.evaluate(() => window.mlekoProbe.stats.fallback)).toBe(false);
   for (const [frame, left, top] of [
     [4, 319, 199],
     [5, 319, 200],
@@ -1510,7 +1510,7 @@ test("places spiro dots in the native cells on both sides of a pixel boundary", 
     [8, 320, 200],
   ] as const) {
     await page.evaluate((n) => {
-      while (window.widmoGraph.stats().tick < n) window.widmoGraph.step();
+      while (window.mlekoGraph.stats().tick < n) window.mlekoGraph.step();
     }, frame);
     const { data, width } = PNG.sync.read(await page.locator("canvas").screenshot());
     const bright = [];
@@ -1541,10 +1541,10 @@ test("lights the native pixels where a spiro line crosses a pixel corner", async
       new URL("../../../verification/fixtures/spiro-corner-tie.milk", import.meta.url).pathname,
     );
   await expect(page.getByRole("status")).toHaveText("Loaded spiro-corner-tie.milk");
-  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  expect(await page.evaluate(() => window.mlekoProbe.stats.fallback)).toBe(false);
   for (const frame of [35, 41]) {
     await page.evaluate((n) => {
-      while (window.widmoGraph.stats().tick < n) window.widmoGraph.step();
+      while (window.mlekoGraph.stats().tick < n) window.mlekoGraph.step();
     }, frame);
     const image = PNG.sync.read(await page.locator("canvas").screenshot());
     const reference = PNG.sync.read(
@@ -1581,9 +1581,9 @@ test("covers motion-vector pixels as projectM does at an alpha of 894", async ({
       new URL("../../../verification/fixtures/motion-vector-quad.milk", import.meta.url).pathname,
     );
   await expect(page.getByRole("status")).toHaveText("Loaded motion-vector-quad.milk");
-  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  expect(await page.evaluate(() => window.mlekoProbe.stats.fallback)).toBe(false);
   await page.evaluate(() => {
-    while (window.widmoGraph.stats().tick < 79) window.widmoGraph.step();
+    while (window.mlekoGraph.stats().tick < 79) window.mlekoGraph.step();
   });
   const image = PNG.sync.read(await page.locator("canvas").screenshot());
   const reference = PNG.sync.read(
@@ -1621,9 +1621,9 @@ test("folds a literal after a blur term into the warp coordinate as projectM doe
       new URL("../../../verification/fixtures/literal-after-term.milk", import.meta.url).pathname,
     );
   await expect(page.getByRole("status")).toHaveText("Loaded literal-after-term.milk");
-  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  expect(await page.evaluate(() => window.mlekoProbe.stats.fallback)).toBe(false);
   await page.evaluate(() => {
-    while (window.widmoGraph.stats().tick < 79) window.widmoGraph.step();
+    while (window.mlekoGraph.stats().tick < 79) window.mlekoGraph.step();
   });
   const image = PNG.sync.read(await page.locator("canvas").screenshot());
   const reference = PNG.sync.read(
@@ -1661,10 +1661,10 @@ test("darkens the first blur's edges by the coordinate projectM's quad interpola
       new URL("../../../verification/fixtures/blur-edge-quad.milk", import.meta.url).pathname,
     );
   await expect(page.getByRole("status")).toHaveText("Loaded blur-edge-quad.milk");
-  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  expect(await page.evaluate(() => window.mlekoProbe.stats.fallback)).toBe(false);
   for (const frame of [71, 90]) {
     await page.evaluate((frame) => {
-      while (window.widmoGraph.stats().tick < frame) window.widmoGraph.step();
+      while (window.mlekoGraph.stats().tick < frame) window.mlekoGraph.step();
     }, frame);
     const image = PNG.sync.read(await page.locator("canvas").screenshot());
     const reference = PNG.sync.read(
@@ -1705,13 +1705,13 @@ test("rounds a blur sample's product with its range before adding the minimum", 
       new URL("../../../verification/fixtures/blur-range-sample.milk", import.meta.url).pathname,
     );
   await expect(page.getByRole("status")).toHaveText("Loaded blur-range-sample.milk");
-  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  expect(await page.evaluate(() => window.mlekoProbe.stats.fallback)).toBe(false);
   for (const [frame, lit] of [
     [80, 196258],
     [120, 245430],
   ] as const) {
     await page.evaluate((frame) => {
-      while (window.widmoGraph.stats().tick < frame) window.widmoGraph.step();
+      while (window.mlekoGraph.stats().tick < frame) window.mlekoGraph.step();
     }, frame);
     const image = PNG.sync.read(await page.locator("canvas").screenshot());
     const reference = PNG.sync.read(
@@ -1753,14 +1753,14 @@ test("rounds a held coordinate before an offset and fuses the offset's second la
       new URL("../../../verification/fixtures/held-sum-lanes.milk", import.meta.url).pathname,
     );
   await expect(page.getByRole("status")).toHaveText("Loaded held-sum-lanes.milk");
-  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  expect(await page.evaluate(() => window.mlekoProbe.stats.fallback)).toBe(false);
   for (const [frame, lit] of [
     [8, 228458],
     [35, 255970],
     [120, 256000],
   ] as const) {
     await page.evaluate((frame) => {
-      while (window.widmoGraph.stats().tick < frame) window.widmoGraph.step();
+      while (window.mlekoGraph.stats().tick < frame) window.mlekoGraph.step();
     }, frame);
     const image = PNG.sync.read(await page.locator("canvas").screenshot());
     const reference = PNG.sync.read(
@@ -1798,9 +1798,9 @@ test("samples the cells image exactly as projectM loads it", async ({ page }) =>
       new URL("../../../verification/fixtures/soil-texture.milk", import.meta.url).pathname,
     );
   await expect(page.getByRole("status")).toHaveText("Loaded soil-texture.milk");
-  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  expect(await page.evaluate(() => window.mlekoProbe.stats.fallback)).toBe(false);
   await page.evaluate(() => {
-    while (window.widmoGraph.stats().tick < 1) window.widmoGraph.step();
+    while (window.mlekoGraph.stats().tick < 1) window.mlekoGraph.step();
   });
   const image = PNG.sync.read(await page.locator("canvas").screenshot());
   const reference = PNG.sync.read(
@@ -1830,9 +1830,9 @@ test("runs init equations on projectM's clock at load", async ({ page }) => {
       new URL("../../../verification/fixtures/init-clock.milk", import.meta.url).pathname,
     );
   await expect(page.getByRole("status")).toHaveText("Loaded init-clock.milk");
-  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  expect(await page.evaluate(() => window.mlekoProbe.stats.fallback)).toBe(false);
   await page.evaluate(() => {
-    while (window.widmoGraph.stats().tick < 1) window.widmoGraph.step();
+    while (window.mlekoGraph.stats().tick < 1) window.mlekoGraph.step();
   });
   const image = PNG.sync.read(await page.locator("canvas").screenshot());
   const reference = PNG.sync.read(
@@ -1863,9 +1863,9 @@ test("fuses the noise product into the warp's blue lane as projectM does", async
       new URL("../../../verification/fixtures/blue-lane-fusion.milk", import.meta.url).pathname,
     );
   await expect(page.getByRole("status")).toHaveText("Loaded blue-lane-fusion.milk");
-  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  expect(await page.evaluate(() => window.mlekoProbe.stats.fallback)).toBe(false);
   await page.evaluate(() => {
-    while (window.widmoGraph.stats().tick < 30) window.widmoGraph.step();
+    while (window.mlekoGraph.stats().tick < 30) window.mlekoGraph.step();
   });
   const image = PNG.sync.read(await page.locator("canvas").screenshot());
   const reference = PNG.sync.read(
@@ -1898,9 +1898,9 @@ test("takes a NaN through max and sign and divides by the stretch as projectM do
       new URL("../../../verification/fixtures/orb-nan-stretch.milk", import.meta.url).pathname,
     );
   await expect(page.getByRole("status")).toHaveText("Loaded orb-nan-stretch.milk");
-  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  expect(await page.evaluate(() => window.mlekoProbe.stats.fallback)).toBe(false);
   await page.evaluate(() => {
-    while (window.widmoGraph.stats().tick < 30) window.widmoGraph.step();
+    while (window.mlekoGraph.stats().tick < 30) window.mlekoGraph.step();
   });
   const image = PNG.sync.read(await page.locator("canvas").screenshot());
   const reference = PNG.sync.read(
@@ -1933,9 +1933,9 @@ test("subtracts a literal from a sampled term before a product as projectM does"
       new URL("../../../verification/fixtures/literal-first.milk", import.meta.url).pathname,
     );
   await expect(page.getByRole("status")).toHaveText("Loaded literal-first.milk");
-  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  expect(await page.evaluate(() => window.mlekoProbe.stats.fallback)).toBe(false);
   await page.evaluate(() => {
-    while (window.widmoGraph.stats().tick < 3) window.widmoGraph.step();
+    while (window.mlekoGraph.stats().tick < 3) window.mlekoGraph.step();
   });
   const image = PNG.sync.read(await page.locator("canvas").screenshot());
   const reference = PNG.sync.read(
@@ -1968,9 +1968,9 @@ test("rounds a Julia step's product lane before a constant offset as projectM do
       new URL("../../../verification/fixtures/julia-lanes.milk", import.meta.url).pathname,
     );
   await expect(page.getByRole("status")).toHaveText("Loaded julia-lanes.milk");
-  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  expect(await page.evaluate(() => window.mlekoProbe.stats.fallback)).toBe(false);
   await page.evaluate(() => {
-    while (window.widmoGraph.stats().tick < 30) window.widmoGraph.step();
+    while (window.mlekoGraph.stats().tick < 30) window.mlekoGraph.step();
   });
   const image = PNG.sync.read(await page.locator("canvas").screenshot());
   const reference = PNG.sync.read(
@@ -2001,10 +2001,10 @@ test("draws a derivative line on projectM's rows", async ({ page }) => {
       new URL("../../../verification/fixtures/derivative-line-rows.milk", import.meta.url).pathname,
     );
   await expect(page.getByRole("status")).toHaveText("Loaded derivative-line-rows.milk");
-  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  expect(await page.evaluate(() => window.mlekoProbe.stats.fallback)).toBe(false);
   for (const frame of [1, 39]) {
     await page.evaluate((n) => {
-      while (window.widmoGraph.stats().tick < n) window.widmoGraph.step();
+      while (window.mlekoGraph.stats().tick < n) window.mlekoGraph.step();
     }, frame);
     const image = PNG.sync.read(await page.locator("canvas").screenshot());
     const reference = PNG.sync.read(
@@ -2038,9 +2038,9 @@ test("reads a name split across two equation lines as MilkDrop 2 does", async ({
       new URL("../../../verification/fixtures/split-name.milk", import.meta.url).pathname,
     );
   await expect(page.getByRole("status")).toHaveText("Loaded split-name.milk");
-  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  expect(await page.evaluate(() => window.mlekoProbe.stats.fallback)).toBe(false);
   await page.evaluate(() => {
-    while (window.widmoGraph.stats().tick < 30) window.widmoGraph.step();
+    while (window.mlekoGraph.stats().tick < 30) window.mlekoGraph.step();
   });
   const image = PNG.sync.read(await page.locator("canvas").screenshot());
   const reference = PNG.sync.read(
@@ -2067,9 +2067,9 @@ test("matches native feedback where the warp equation leaves the real domain", a
       new URL("../../../verification/fixtures/warp-nan.milk", import.meta.url).pathname,
     );
   await expect(page.getByRole("status")).toHaveText("Loaded warp-nan.milk");
-  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  expect(await page.evaluate(() => window.mlekoProbe.stats.fallback)).toBe(false);
   await page.evaluate(() => {
-    while (window.widmoGraph.stats().tick < 60) window.widmoGraph.step();
+    while (window.mlekoGraph.stats().tick < 60) window.mlekoGraph.step();
   });
   const { data, width } = PNG.sync.read(await page.locator("canvas").screenshot());
   expect([220, 228, 236, 245, 260].map((x) => data[4 * (200 * width + x)])).toEqual([

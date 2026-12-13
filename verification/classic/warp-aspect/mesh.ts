@@ -2,8 +2,8 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { importMilk } from "../../../packages/widmo/src/import-milk";
-import { warpVertexStart, warpVertexStride } from "../../../packages/widmo/src/legacy-gpu";
+import { importMilk } from "../../../packages/mleko/src/import-milk";
+import { warpVertexStart, warpVertexStride } from "../../../packages/mleko/src/legacy-gpu";
 
 const directory = process.argv[2];
 if (!directory) throw Error("Supply the capture directory");

@@ -6,12 +6,12 @@ source = Path(sys.argv[1]) / "src/libprojectM/MilkdropPreset/CustomWaveform.cpp"
 text = source.read_text()
 marker = "    std::vector<ColoredPoint> pointsTransformed(sampleCount);"
 draw = "        glDrawArrays(drawType, 0, smoothedVertexCount);"
-if text.count(marker) != 1 or text.count(draw) != 1 or "WIDMO_WAVE_CAPTURE" in text:
+if text.count(marker) != 1 or text.count(draw) != 1 or "MLEKO_WAVE_CAPTURE" in text:
     raise ValueError("Expected a fresh copy of the pinned waveform implementation")
 
 setup = r"""
-    const char* captureDir = std::getenv("WIDMO_WAVE_CAPTURE");
-    const std::string mode = std::getenv("WIDMO_WAVE_MODE") ? std::getenv("WIDMO_WAVE_MODE") : "normal";
+    const char* captureDir = std::getenv("MLEKO_WAVE_CAPTURE");
+    const std::string mode = std::getenv("MLEKO_WAVE_MODE") ? std::getenv("MLEKO_WAVE_MODE") : "normal";
     static int frame = 0;
     const bool capture = captureDir && m_index == 0 && ++frame <= 2;
 """

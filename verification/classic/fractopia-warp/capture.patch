@@ -4,9 +4,9 @@
      {
 -        m_shader.CompileProgram(MilkdropStaticShaders::Get()->GetPresetWarpVertexShader(), generator.GetResult());
 +        std::string source = generator.GetResult();
-+            if (std::getenv("WIDMO_FRACTOPIA_CAPTURE"))
++            if (std::getenv("MLEKO_FRACTOPIA_CAPTURE"))
 +            {
-+                const char* frame = std::getenv("WIDMO_FRACTOPIA_FRAME");
++                const char* frame = std::getenv("MLEKO_FRACTOPIA_FRAME");
 +                auto frameIndex = std::to_string(frame ? std::atoi(frame) - 1 : 2);
 +                auto insertAfter = [&](const std::string& instruction, const std::string& probe) {
 +                    auto position = source.find(instruction);
@@ -25,7 +25,7 @@
 @@ -242,3 +242,5 @@
      // Create the offscreen rendering surfaces.
 -    m_motionVectorUVMap = std::make_shared<Renderer::TextureAttachment>(GL_RG16F, GL_RG, GL_FLOAT, 0, 0);
-+    m_motionVectorUVMap = std::getenv("WIDMO_FRACTOPIA_CAPTURE")
++    m_motionVectorUVMap = std::getenv("MLEKO_FRACTOPIA_CAPTURE")
 +        ? std::make_shared<Renderer::TextureAttachment>(GL_RGBA32F, GL_RGBA, GL_FLOAT, 0, 0)
 +        : std::make_shared<Renderer::TextureAttachment>(GL_RG16F, GL_RG, GL_FLOAT, 0, 0);
      m_framebuffer.CreateColorAttachment(0, 0); // Main image 1
@@ -38,8 +38,8 @@
 
 @@ -394,2 +396,43 @@
 
-+    const char* directory = std::getenv("WIDMO_FRACTOPIA_CAPTURE");
-+    const char* captureFrame = std::getenv("WIDMO_FRACTOPIA_FRAME");
++    const char* directory = std::getenv("MLEKO_FRACTOPIA_CAPTURE");
++    const char* captureFrame = std::getenv("MLEKO_FRACTOPIA_FRAME");
 +    if (directory && *perFrameContext.frame == (captureFrame ? std::atoi(captureFrame) - 1 : 2))
 +    {
 +        auto save = [&](const char* name, const void* data, size_t length) {

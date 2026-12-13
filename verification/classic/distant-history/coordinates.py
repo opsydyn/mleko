@@ -12,7 +12,7 @@ for name,term in {
 }.items():
  target=out/name;target.mkdir(exist_ok=True);f=target/(name+'.milk')
  f.write_bytes(source.replace(b'warp_22=`}',b'warp_22=`if(q32>0){ret='+term.encode()+b';}}')+b'\nper_frame_27=q32=equal(frame,1);\n')
- with (target/'log').open('w') as fp: subprocess.run([reference.resolve(),f,target],env=dict(os.environ,DISTANT_TRACE=str(target),WIDMO_TRACE=str(target/'signals'),WIDMO_TEXTURE_DIR=str(Path('packages/widmo/assets').resolve())),stdout=fp,stderr=fp,check=True)
+ with (target/'log').open('w') as fp: subprocess.run([reference.resolve(),f,target],env=dict(os.environ,DISTANT_TRACE=str(target),MLEKO_TRACE=str(target/'signals'),MLEKO_TEXTURE_DIR=str(Path('packages/mleko/assets').resolve())),stdout=fp,stderr=fp,check=True)
  assert (target/'1-warpRaw.rgba').read_bytes()==(d/'native/1-warpRaw.rgba').read_bytes()
  assert (target/'2-incoming.rgba').read_bytes()==(d/'native/2-incoming.rgba').read_bytes()
  assert (target/'2-warpRaw.rgba').read_bytes()!=(d/'native/2-warpRaw.rgba').read_bytes()

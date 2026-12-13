@@ -1,5 +1,5 @@
---- a/packages/widmo/src/legacy-gpu.ts
-+++ b/packages/widmo/src/legacy-gpu.ts
+--- a/packages/mleko/src/legacy-gpu.ts
++++ b/packages/mleko/src/legacy-gpu.ts
 @@ -11,27 +11,31 @@
  `;
  const fullscreen = `@vertex fn vertex(@builtin(vertex_index) id:u32)->V {

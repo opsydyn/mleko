@@ -26,9 +26,9 @@ import {
   maxMilkBytes,
   type MilkPreset,
   type Perturbation,
-} from "@widmo/visuals";
-import { GpuTarget, makeHost } from "@widmo/ui-webgpu";
-import { openGraphSession } from "@widmo/webgpu";
+} from "@mleko/visuals";
+import { GpuTarget, makeHost } from "@mleko/ui-webgpu";
+import { openGraphSession } from "@mleko/webgpu";
 import {
   beatSpanAt,
   type BeatSpan,
@@ -41,7 +41,7 @@ import {
   openLineIn,
   type LineIn,
   type LineInFailure,
-} from "@widmo/audio";
+} from "@mleko/audio";
 import {
   LoadTrack,
   MoveTransport,
@@ -920,7 +920,7 @@ export const showFirstLight = (
     );
     const root = yield* Renderer.mount(VisualScene, initial, container).pipe(
       Effect.provide(Renderer.layer(host)),
-      Effect.provideService(GpuTarget, { kind: "WidmoGpuTarget" }),
+      Effect.provideService(GpuTarget, { kind: "MlekoGpuTarget" }),
     );
     const stop = yield* Deferred.make<void>();
     let closed = false,
@@ -1620,13 +1620,13 @@ export const showFirstLight = (
     onDropReady(dropPresets);
     if (query.has("probe")) {
       Object.assign(window, {
-        widmoGraph: { step: session.step, stats: session.stats },
-        widmoRackSession: { stats: rack.stats },
+        mlekoGraph: { step: session.step, stats: session.stats },
+        mlekoRackSession: { stats: rack.stats },
       });
       yield* Effect.addFinalizer(() =>
         Effect.sync(() => {
-          Reflect.deleteProperty(window, "widmoGraph");
-          Reflect.deleteProperty(window, "widmoRackSession");
+          Reflect.deleteProperty(window, "mlekoGraph");
+          Reflect.deleteProperty(window, "mlekoRackSession");
         }),
       );
     }

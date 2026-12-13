@@ -21,9 +21,9 @@ for index, observed in enumerate(observations):
     directory.mkdir()
     frame = observed["frame"]
     onset = observed["firstHistoryDifference"]["frame"]
-    env = dict(os.environ, WIDMO_TEXTURE_DIR=str(textures.resolve()),
-               WIDMO_TRACE=str(directory / "signals.f32"), WIDMO_ORB_DRAWS=str(directory))
-    env.pop("WIDMO_TRACE_DIGESTS", None)
+    env = dict(os.environ, MLEKO_TEXTURE_DIR=str(textures.resolve()),
+               MLEKO_TRACE=str(directory / "signals.f32"), MLEKO_ORB_DRAWS=str(directory))
+    env.pop("MLEKO_TRACE_DIGESTS", None)
     command = [reference.resolve(), preset, directory]
     subprocess.run(command, env=dict(env, ORB_FRAME=str(frame)), check=True)
     golden = Path(entry["reference"]) / f"{frame}.ppm"
@@ -32,7 +32,7 @@ for index, observed in enumerate(observations):
     for raw in directory.glob("*.rgba"):
         raw.with_suffix(".gz").write_bytes(gzip.compress(raw.read_bytes(), compresslevel=1))
         raw.unlink()
-    result = subprocess.run(command, env=dict(env, ORB_FRAME=str(onset), WIDMO_TRACE_DIGESTS="1"),
+    result = subprocess.run(command, env=dict(env, ORB_FRAME=str(onset), MLEKO_TRACE_DIGESTS="1"),
                             check=True, stdout=subprocess.PIPE, text=True)
     digests = {}
     for line in result.stdout.splitlines():
@@ -46,7 +46,7 @@ for index, observed in enumerate(observations):
         first = observed["firstHistoryDifference"]
         with tempfile.TemporaryDirectory(dir=directory) as scratch:
             subprocess.run([reference.resolve(), preset, scratch], check=True,
-                           env=dict(env, ORB_FRAME=str(onset), WIDMO_ORB_DRAWS=scratch))
+                           env=dict(env, ORB_FRAME=str(onset), MLEKO_ORB_DRAWS=scratch))
             pixels = (Path(scratch) / (first["key"] + ".rgba")).read_bytes()
             if hashlib.sha256(pixels).hexdigest() != first["native"]:
                 raise ValueError(f"Startup stage differs for {preset}")

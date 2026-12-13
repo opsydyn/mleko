@@ -58,7 +58,7 @@ try {
     // Inject only PCM at the fixture site and expose the existing reset for frame zero.
     for (const [from, to] of [
       ["k3(m,we)", "(we.set(window.score.subarray(e*1600,e*1600+1600)),window.blocks++)"],
-      ["widmoGraph:{step:ye.step", "widmoGraph:{reset:ye.reset,step:ye.step"],
+      ["mlekoGraph:{step:ye.step", "mlekoGraph:{reset:ye.reset,step:ye.step"],
     ]) {
       assert.equal(src.split(from).length, 2);
       src = src.replace(from, to);
@@ -89,7 +89,7 @@ try {
   );
   const result = await page.evaluate(
     async ({ w, h, count }) => {
-      const graph = window.widmoGraph,
+      const graph = window.mlekoGraph,
         dev = window.dev;
       await dev.queue.onSubmittedWorkDone();
       graph.reset();
@@ -132,7 +132,7 @@ try {
       }
       await dev.queue.onSubmittedWorkDone();
       buf?.destroy();
-      return { times, blocks: window.blocks, ...graph.stats(), ...window.widmoProbe.stats };
+      return { times, blocks: window.blocks, ...graph.stats(), ...window.mlekoProbe.stats };
     },
     { w, h, count },
   );

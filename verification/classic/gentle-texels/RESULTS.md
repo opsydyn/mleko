@@ -1,6 +1,6 @@
 # Frame-3 feedback in gentle happiness
 
-The warp wrote RGB (1, 1, 1) in projectM and (2, 2, 2) in Widmo at twelve raw texels. Both renders used the original preset, synthetic audio, native frame-3 history and native level-one blur at 640 × 400 on an Apple M4 Pro. Input readbacks matched byte for byte on every probe. [Texture hashes, witness coordinates and float32 words](measurements.json)
+The warp wrote RGB (1, 1, 1) in projectM and (2, 2, 2) in Mleko at twelve raw texels. Both renders used the original preset, synthetic audio, native frame-3 history and native level-one blur at 640 × 400 on an Apple M4 Pro. Input readbacks matched byte for byte on every probe. [Texture hashes, witness coordinates and float32 words](measurements.json)
 
 Across all 256,000 fragments, the three main channels, three decoded blur channels and interpolated radius matched projectM exactly. The interpolated vertical coordinate differed at 568 other fragments, with identical sampled RGB. At eight witnesses the first difference was in the RGB value named `crisp`. At the other four, `crisp` and its luminance were exact and the first observed difference was in the blur-modulated luminance. The luminance weights were held fixed.
 

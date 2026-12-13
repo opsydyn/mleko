@@ -509,7 +509,7 @@ test("turns the Mix's blend and depth and the Beat's rate and shape from the key
   await load(page, "B", "blue.milk", colourPreset(0, 0, 1));
   await expect.poll(() => centre(picture(page, "Main"))).toEqual([188, 0, 188]);
   const asked = () =>
-    page.evaluate((): ReadonlyArray<string> => Reflect.get(window, "widmoRackView").asked.slice());
+    page.evaluate((): ReadonlyArray<string> => Reflect.get(window, "mlekoRackView").asked.slice());
   // Fade to Add: half of red plus blue laid onto red keeps red whole, and brings in blue.
   const blend = page.getByRole("slider", { name: "Blend" });
   await blend.focus();

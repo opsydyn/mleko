@@ -67,7 +67,7 @@ function components(side) {
         x: peak.x,
         y: peak.y,
         native: peak.native,
-        widmo: side ? peak.after : peak.before,
+        mleko: side ? peak.after : peak.before,
         error: peak.maxError[side],
       },
     });
@@ -104,5 +104,5 @@ save("frame-120.json", {
   afterComponents: components(1),
   outliers,
 });
-for (const [i, name] of ["native-120.png", "before-120.png", "widmo-120.png"].entries())
+for (const [i, name] of ["native-120.png", "before-120.png", "mleko-120.png"].entries())
   copyFileSync(files[i], join(outputDir, name));

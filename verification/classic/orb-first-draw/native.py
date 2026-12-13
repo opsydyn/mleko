@@ -11,7 +11,7 @@ static int selectedOrbFrame() {
     return frame ? std::atoi(frame) : 0;
 }
 static void captureOrb(const std::string& name) {
-    const char* dir = std::getenv("WIDMO_ORB_DRAWS");
+    const char* dir = std::getenv("MLEKO_ORB_DRAWS");
     if (!dir) return;
     GLint draw, read, buffer;
     glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &draw);

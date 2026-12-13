@@ -50,7 +50,7 @@
   "frame1": {
     "pixel": [133, 1],
     "projectM": [0, 0, 0],
-    "widmoBefore": [66, 255, 92],
+    "mlekoBefore": [66, 255, 92],
     "segment": {
       "copy": "the fourth thick copy, one pixel up",
       "windowCoordinates": {
@@ -59,17 +59,17 @@
       },
       "heightAtColumnCentre": 0.999264
     },
-    "widmoBefore_movedVertexHeight": 1.00390625,
-    "widmoBefore_heightAtColumnCentre": 1.001418,
-    "note": "The second vertex lies 0.001096 of a pixel above the boundary between rows 0 and 1, inside the 1/512 within which Widmo moved a mode 4 vertex to 1/256 of a pixel past the boundary."
+    "mlekoBefore_movedVertexHeight": 1.00390625,
+    "mlekoBefore_heightAtColumnCentre": 1.001418,
+    "note": "The second vertex lies 0.001096 of a pixel above the boundary between rows 0 and 1, inside the 1/512 within which Mleko moved a mode 4 vertex to 1/256 of a pixel past the boundary."
   },
   "frame39": {
     "pixel": [364, 1],
     "projectM": [255, 119, 35],
-    "widmoFlippedWithFloat64Vertices": [0, 0, 0],
+    "mlekoFlippedWithFloat64Vertices": [0, 0, 0],
     "vertexHeightIn256thsOfAPixel": {
       "projectM": 249.505615234375,
-      "widmoFloat64": 249.49951171875
+      "mlekoFloat64": 249.49951171875
     },
     "otherEndHeightIn256ths": 259.769,
     "thirdCopyHeightAtColumnCentreIn256ths": {
@@ -78,7 +78,7 @@
     }
   },
   "vertices": {
-    "method": "projectM's smoothed vertices, written as hexadecimal floats before the first thick copy is drawn (vertex-dump.patch), against Widmo's classicWave and its emitted midpoint order, for all 120 frames of the fixture.",
+    "method": "projectM's smoothed vertices, written as hexadecimal floats before the first thick copy is drawn (vertex-dump.patch), against Mleko's classicWave and its emitted midpoint order, for all 120 frames of the fixture.",
     "smoothedCoordinates": 76560,
     "equalBefore": 38397,
     "largestDifferenceBeforeInClipUnits": 3.5762786865234375e-7,

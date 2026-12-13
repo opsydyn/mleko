@@ -1,12 +1,12 @@
 import { Component, View } from "effect/ui";
 import { Context } from "effect";
-import type { Geometry, Stage } from "@widmo/webgpu";
+import type { Geometry, Stage } from "@mleko/webgpu";
 
 // The service marker makes the vocabulary a distinct renderer target.
 export interface GpuTarget {
-  readonly kind: "WidmoGpuTarget";
+  readonly kind: "MlekoGpuTarget";
 }
-export const GpuTarget = Context.Service<GpuTarget>("widmo/GpuTarget");
+export const GpuTarget = Context.Service<GpuTarget>("mleko/GpuTarget");
 
 interface Tags<M> {
   readonly scene: View.Shorthand<View.ContainerBuilder<M>>;
@@ -20,7 +20,7 @@ interface Elements extends View.Elements {
 }
 
 export const vocabulary: View.Vocabulary<Elements> = {
-  name: "widmo-webgpu",
+  name: "mleko-webgpu",
   tags: {
     scene: View.shorthand(new View.ContainerBuilder<never>("scene")),
     pass: new View.ElementBuilder<never>("pass"),

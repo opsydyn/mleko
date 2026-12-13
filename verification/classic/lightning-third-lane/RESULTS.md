@@ -6,7 +6,7 @@ _martin - lightning [Goody tunnel artifact tweak]_ first fails at frame 90 again
 ret1 = -blur*.1+ crisp*1.1;
 ```
 
-Widmo rounds each product before the sum, as projectM's `mult0` keeps them. That matched projectM's red and green lanes but not its blue lane, which projectM computes as `fma(crisp, 1.1, -blur*.1)`: the second product fused into the first. projectM's compiler evaluates the three-lane sum as two lanes and one, and fuses only in the one. Widmo now emits the same split for a three-lane sum of exactly two products.
+Mleko rounds each product before the sum, as projectM's `mult0` keeps them. That matched projectM's red and green lanes but not its blue lane, which projectM computes as `fma(crisp, 1.1, -blur*.1)`: the second product fused into the first. projectM's compiler evaluates the three-lane sum as two lanes and one, and fuses only in the one. Mleko now emits the same split for a three-lane sum of exactly two products.
 
 The history copy now first differs at frame 10 instead of frame 3. _lightning_'s error fell at every checkpoint, by about half at frames 30 to 90, but it still fails from frame 90. A [fixture](../../fixtures/third-lane-fusion.milk) matches projectM byte for byte at all five checkpoints. Replaying the 35 importable originals whose translated shaders change gained no checkpoints and lost none:
 
@@ -15,9 +15,9 @@ The history copy now first differs at frame 10 instead of frame 3. _lightning_'s
 
 The ledger still records **532 matches, 9 visual divergences and 11 original-byte import failures**. [Complete ledger](corpus.json) · [Checkpoint summary](checkpoint-summary.json)
 
-![Frame 30 of the third-lane fixture: projectM, Widmo and the pixels that differ, before and after](fixture-frame-30.png)
+![Frame 30 of the third-lane fixture: projectM, Mleko and the pixels that differ, before and after](fixture-frame-30.png)
 
-_Frame 30 of the [third-lane fixture](../../fixtures/third-lane-fusion.milk), whose composite writes the low bits of `-blur*.1 + crisp*1.1`. Left: projectM. Middle: Widmo. Right: the pixels that differ, grey by 1 to 3 levels, red by more, each drawn three pixels wide. Top: before, with 129 pixels differing. Bottom: after, with none._
+_Frame 30 of the [third-lane fixture](../../fixtures/third-lane-fusion.milk), whose composite writes the low bits of `-blur*.1 + crisp*1.1`. Left: projectM. Middle: Mleko. Right: the pixels that differ, grey by 1 to 3 levels, red by more, each drawn three pixels wide. Top: before, with 129 pixels differing. Bottom: after, with none._
 
 ## Where the frames diverged
 
@@ -39,7 +39,7 @@ Copies that evaluated `ret1` in other ways at frame 3:
 
 ## Production change
 
-[shader-width.ts](../../../packages/widmo/src/shader-width.ts) emits `vec3f((a + b).xy, fma(x, y, a).z)` for a three-lane sum `a + x*y` in which `a` and `x*y` are both products rounded by the existing rule, and the sum is the whole of its expression or parenthesis. Every other sum keeps its rounding.
+[shader-width.ts](../../../packages/mleko/src/shader-width.ts) emits `vec3f((a + b).xy, fma(x, y, a).z)` for a three-lane sum `a + x*y` in which `a` and `x*y` are both products rounded by the existing rule, and the sum is the whole of its expression or parenthesis. Every other sum keeps its rounding.
 
 The first version split any such sum, also the first two terms of a longer one. Replaying it cost _Geiss - Blur Mix 3_ its byte identity at four checkpoints, in `tex2D(sampler_main, uv).xyz*1 + GetBlur1(uv)*3 + GetBlur2(uv)*0 + GetBlur3(uv)*0`. Restricting the split to a sum of exactly two products left that shader as it was.
 

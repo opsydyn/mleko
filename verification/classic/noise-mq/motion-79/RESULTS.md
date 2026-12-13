@@ -10,7 +10,7 @@ The earliest visible difference in both originals comes from the effective alpha
 | Pixels with unblended alpha difference greater than 16, fixed endpoints | 138 | 138 |
 | Maximum blend-only RGB / alpha error, single-fragment pixels | 1 / 1 | 1 / 1 |
 
-Endpoint distances are maximum Euclidean distances in screen pixels, rounded up. The probe evaluates the production endpoint arithmetic on the GPU using all nine captured Widmo parameters and its actual RG16F motion map. Substituting the native map and native parameters gave the same maxima. Every endpoint lay within 0.01 pixels of native transform feedback.
+Endpoint distances are maximum Euclidean distances in screen pixels, rounded up. The probe evaluates the production endpoint arithmetic on the GPU using all nine captured Mleko parameters and its actual RG16F motion map. Substituting the native map and native parameters gave the same maxima. Every endpoint lay within 0.01 pixels of native transform feedback.
 
 With blending disabled and a transparent target, all 150 unequal alpha pixels had the same count in both presets; 138 exceeded 16 levels. As a separate control we counted native fragments with additive red increments of 1/255, then replayed the native unblended RGBA8 values over the original background through the WebGPU blender. Across 75,868 pixels touched by exactly one fragment, the largest difference was one level in both RGB and alpha. These pixels accounted for 127 of 128 ordinary Inferno outliers and 117 of 118 Quicksand outliers. In each original the last outlier was a pixel with zero native fragments. The blend-only comparison excludes overlap because a last-fragment readout cannot reconstruct the blend sequence.
 
@@ -24,7 +24,7 @@ Start from the disposable native and browser checkouts described in the [first v
 
 ```sh
 study=verification/classic/noise-mq/motion-79
-WIDMO_TEXTURE_DIR="$PWD/packages/widmo/assets" python3 "$study/capture.py" "$reference" "$manifest" "$scratch"
+MLEKO_TEXTURE_DIR="$PWD/packages/mleko/assets" python3 "$study/capture.py" "$reference" "$manifest" "$scratch"
 patch -p1 <"$study/inputs.patch"
 patch -p1 <"$study/controls.patch"
 cp verification/classic/motion-vectors/control.spec.js apps/playground/browser/orb-lines.spec.js

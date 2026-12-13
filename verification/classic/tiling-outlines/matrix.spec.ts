@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { PNG } from "pngjs";
 import { observeGpu } from "./gpu-probe";
 
-const root = process.env.WIDMO_MATRIX!;
+const root = process.env.MLEKO_MATRIX!;
 const plan = JSON.parse(readFileSync(join(root, "matrix.json"), "utf8")) as {
   poses: { frame: number; originalFrame: number; points: [number, number][] }[];
   controls: { label: string; fillRow: number; lineRow: number }[];
@@ -23,15 +23,15 @@ for (const file of readdirSync(root)
     });
     await page.getByLabel("MilkDrop preset").setInputFiles(join(root, file));
     await expect(status).toHaveText("Loaded " + file);
-    const gpu = await page.evaluate(() => window.widmoProbe.stats);
+    const gpu = await page.evaluate(() => window.mlekoProbe.stats);
     expect(gpu.adapter).toBeTruthy();
     expect(gpu.fallback).toBe(false);
     const output = [];
     for (const { frame, originalFrame, points } of plan.poses) {
       await page.evaluate((t) => {
-        while (window.widmoGraph.stats().tick < t) window.widmoGraph.step();
+        while (window.mlekoGraph.stats().tick < t) window.mlekoGraph.step();
       }, frame);
-      expect(await page.evaluate(() => window.widmoGraph.stats().tick)).toBe(frame);
+      expect(await page.evaluate(() => window.mlekoGraph.stats().tick)).toBe(frame);
       const image = PNG.sync.read(await page.locator("canvas").screenshot());
       expect([image.width, image.height]).toEqual([640, 400]);
       const pixel = (x: number, y: number) => [

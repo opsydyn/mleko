@@ -61,7 +61,7 @@ source = source[:source.index('    for (int frame=0;')] + """
         float pcm[1600];
         if (fread(pcm,sizeof(float),1600,music)!=1600) return 10;
         auto startTime=std::chrono::steady_clock::now();
-""" + source[source.index('        for (int start=0;'):source.index('        if (std::getenv("WIDMO_ALL_FRAMES")')] + r"""
+""" + source[source.index('        for (int start=0;'):source.index('        if (std::getenv("MLEKO_ALL_FRAMES")')] + r"""
         if (!video) {
             glFinish();
             double ms=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-startTime).count();

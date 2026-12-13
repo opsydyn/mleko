@@ -1,5 +1,5 @@
 import { Effect, Exit, Fiber, Match, Scope, Semaphore } from "effect";
-import type { LineIn } from "@widmo/audio";
+import type { LineIn } from "@mleko/audio";
 import { browserStore, keptText, recalledText } from "./choices";
 import {
   keptRack,
@@ -11,7 +11,7 @@ import {
 } from "./rack-keep";
 import { freshRack, isTv, normalsIn, type RackShape } from "./rack-shelf";
 import { BrowserHost } from "effect/ui/html";
-import { maxMilkBytes } from "@widmo/visuals";
+import { maxMilkBytes } from "@mleko/visuals";
 import { openRackProgram, type BeatReading } from "./rack-program";
 import type { OutputPcm } from "./preset-layer";
 import type { BeatSource } from "./rack-beat";

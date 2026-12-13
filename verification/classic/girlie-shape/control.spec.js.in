@@ -27,7 +27,7 @@ for (const mode of [
     });
     await page.getByLabel("MilkDrop preset").setInputFiles(file);
     await expect(page.getByRole("status")).toHaveText("Loaded " + basename(file));
-    expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+    expect(await page.evaluate(() => window.mlekoProbe.stats.fallback)).toBe(false);
     const pairs =
       mode === "matched" || mode === "native-fill" ? { background: "warp", texture: "motion" } : {};
     if (mode === "native-fill") pairs.outlineInput = "shape-fill";
@@ -67,7 +67,7 @@ for (const mode of [
     const scores = {};
     for (const frame of [1, 30, 60, 90, 120]) {
       await page.evaluate((n) => {
-        while (window.widmoGraph.stats().tick < n) window.widmoGraph.step();
+        while (window.mlekoGraph.stats().tick < n) window.mlekoGraph.step();
       }, frame);
       if (frame === 30 && !variant) {
         for (const k of ["background", "texture", "fill", "outlineInput", "outline"]) {

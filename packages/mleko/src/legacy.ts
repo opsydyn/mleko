@@ -1,6 +1,6 @@
 import { fillCompositePolar, fillHueCorners } from "./hue-shader";
-import { createAnalysis, fillFixture } from "@widmo/audio";
-import type { FrameInput, Stage } from "@widmo/webgpu";
+import { createAnalysis, fillFixture } from "@mleko/audio";
+import type { FrameInput, Stage } from "@mleko/webgpu";
 import { legacyGeometry } from "./legacy-geometry";
 import {
   imageStage,

@@ -10,6 +10,6 @@
 +        std::printf("mq %d %s %d\n",sampleFrame,name.c_str(),count);
 +        return;
 +    }
-     if(std::getenv("WIDMO_TRACE_DIGESTS")) {
+     if(std::getenv("MLEKO_TRACE_DIGESTS")) {
          std::vector<unsigned char> flipped(bytes.size());
          for(int y=0;y<400;y++) std::copy_n(bytes.data()+(399-y)*640*4,640*4,flipped.data()+y*640*4);

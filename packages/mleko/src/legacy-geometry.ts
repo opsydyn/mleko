@@ -1,5 +1,5 @@
-import type { Stage } from "@widmo/webgpu";
-import type { Signals } from "@widmo/audio";
+import type { Stage } from "@mleko/webgpu";
+import type { Signals } from "@mleko/audio";
 import {
   texturedShapeStage,
   geometryStage,

@@ -1,5 +1,5 @@
 {
-  "name": "@widmo/webgpu",
+  "name": "@mleko/webgpu",
   "private": true,
   "type": "module",
   "exports": "./src/index.ts",

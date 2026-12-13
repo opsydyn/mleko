@@ -1,10 +1,10 @@
 # Frame-2 line coverage in gentle happiness
 
-On the Apple M4 Pro, 30 of the 32 differing waveform pixels came from the horizontal tail of the centered-spiro line strip. It lies on framebuffer Y = 200. Widmo drew one extra contribution at X = 338 through 352 on row 199 and missed one at each of the same columns on row 200. ProjectM drew those contributions on row 200. Each contribution changed an RGB channel by five levels. [Pixel coordinates and measurements](coverage.json)
+On the Apple M4 Pro, 30 of the 32 differing waveform pixels came from the horizontal tail of the centered-spiro line strip. It lies on framebuffer Y = 200. Mleko drew one extra contribution at X = 338 through 352 on row 199 and missed one at each of the same columns on row 200. ProjectM drew those contributions on row 200. Each contribution changed an RGB channel by five levels. [Pixel coordinates and measurements](coverage.json)
 
 ## Vertices, color and coverage
 
-The seeded projectM 4.1.3 capture contains 959 vertices in draw order. We compared these with the Widmo vertex function evaluated on hardware using the actual frame-2 storage. The maximum absolute clip-coordinate error was 1.49e-8 among the original vertices and 4.47e-8 among the inserted smoothing vertices. Replacing the positions, color, or both with native values left all 32 pixels different at the same locations. [Counts, native color and vertex hashes](vertices.json)
+The seeded projectM 4.1.3 capture contains 959 vertices in draw order. We compared these with the Mleko vertex function evaluated on hardware using the actual frame-2 storage. The maximum absolute clip-coordinate error was 1.49e-8 among the original vertices and 4.47e-8 among the inserted smoothing vertices. Replacing the positions, color, or both with native values left all 32 pixels different at the same locations. [Counts, native color and vertex hashes](vertices.json)
 
 The uniform control replaced the warp output with RGBA (32, 64, 96, 255). Native vertex and color records were byte-identical between the uniform and original runs through all 120 frames. The WebGPU controls used the captured attachment immediately before the stock wave, the 640 × 400 viewport, a one-pixel line strip, and source-alpha additive blending.
 
@@ -36,7 +36,7 @@ The hardware replay covered all 55 originals selected by comparing scene descrip
 
 ## Reproduction
 
-Use the pinned corpus, seeded projectM executable and synthetic audio fixture from the [preceding study](../dual-composite/RESULTS.md). On the original and on a copy with the warp body replaced by `ret=float3(.125,.25,.375);`, set ORB_FRAME=2, WIDMO_ORB_DRAWS and WAVE_POINTS to a fresh capture directory, WIDMO_TRACE to a file inside it, and WIDMO_TEXTURE_DIR to the Widmo texture directory. Use the native point-dump instrumentation from the [spiro point study](../spiro-point-cells/native-points.patch). The frame-2 record begins at byte 7700. Its header contains the frame, copy index, vertex count and four float color lanes, followed by float32 XY pairs.
+Use the pinned corpus, seeded projectM executable and synthetic audio fixture from the [preceding study](../dual-composite/RESULTS.md). On the original and on a copy with the warp body replaced by `ret=float3(.125,.25,.375);`, set ORB_FRAME=2, MLEKO_ORB_DRAWS and WAVE_POINTS to a fresh capture directory, MLEKO_TRACE to a file inside it, and MLEKO_TEXTURE_DIR to the Mleko texture directory. Use the native point-dump instrumentation from the [spiro point study](../spiro-point-cells/native-points.patch). The frame-2 record begins at byte 7700. Its header contains the frame, copy index, vertex count and four float color lanes, followed by float32 XY pairs.
 
 For the draw controls use the [previous storage capture](../spiro-point-cells/capture-input.ts.in) with the line-strip stage selected. Upload wave-3.rgba as the background and compare the draw with wave.rgba. Draw one copy of 959 vertices, using source-alpha and one as the RGB blend factors. To isolate a segment, clear to black and draw two vertices starting at its index. Read at the two pixel coordinates above, converting top-down Y to height − 1 − Y for OpenGL.
 

@@ -1,14 +1,14 @@
 # Working with infinity: the Julia step's lanes before an offset
 
-_Flexi - working with infinity_ passed against projectM 4.1.3, but after _Goody - Vertigo_ it carried the most error of any passing original: 0.361 at frame 90, with 4,121 pixels more than three levels apart. Its warp samples the first blur around a Julia step, `float2(u² − v², 2uv) + c` with `float2 c = float2(0.4,0.74)`, offset by `float2(1,0)*d` and `float2(0,1)*d`. projectM fuses the product lane with its literal and rounds it before adding `d.y`, but folds `d.x` into the plain lane's literal. Widmo's compiled shader folded the offset into both lanes. Widmo now rounds the product lane alone.
+_Flexi - working with infinity_ passed against projectM 4.1.3, but after _Goody - Vertigo_ it carried the most error of any passing original: 0.361 at frame 90, with 4,121 pixels more than three levels apart. Its warp samples the first blur around a Julia step, `float2(u² − v², 2uv) + c` with `float2 c = float2(0.4,0.74)`, offset by `float2(1,0)*d` and `float2(0,1)*d`. projectM fuses the product lane with its literal and rounds it before adding `d.y`, but folds `d.x` into the plain lane's literal. Mleko's compiled shader folded the offset into both lanes. Mleko now rounds the product lane alone.
 
 **The stored image of _working with infinity_ now matches projectM at all 120 frames, and its error at frame 90 fell from 0.361 to 0.0001.** Replaying every importable original changed the translation of 9. Four rendered differently, each lower at every checkpoint where it changed, and none lost a byte-identical checkpoint. Byte-identical checkpoints rose from 1126 to 1132, and mean RGB error over the corpus fell from 0.008288 to 0.007835.
 
 The ledger still records **539 matches, 2 visual divergences and 11 original-byte import failures**. [Complete ledger](corpus.json) · [Checkpoint summary](checkpoint-summary.json) · [Measurements](measurements.json)
 
-![Frame 90 of working with infinity: projectM, Widmo and the pixels that differ, before and after](frame-90-differences.png)
+![Frame 90 of working with infinity: projectM, Mleko and the pixels that differ, before and after](frame-90-differences.png)
 
-_Frame 90 of Flexi - working with infinity. Left: projectM. Middle: Widmo. Right: pixels that differ, red where Widmo is brighter and blue where it is darker, at full colour from four levels. Top: before, with 122,518 pixels differing, by up to 9 levels. Bottom: after, with 59 differing, each by one level._
+_Frame 90 of Flexi - working with infinity. Left: projectM. Middle: Mleko. Right: pixels that differ, red where Mleko is brighter and blue where it is darker, at full colour from four levels. Top: before, with 122,518 pixels differing, by up to 9 levels. Bottom: after, with 59 differing, each by one level._
 
 ## The first difference
 
@@ -20,7 +20,7 @@ The output first differed at frame 7, at one composite pixel. A copy whose compo
 
 From the readouts of `uv_orig`, with `x` and `y` its centred and scaled lanes, each float32 form was compared with the readouts at 27,824 pixels away from the border:
 
-| Coordinate     | Form                            | projectM | Widmo before |
+| Coordinate     | Form                            | projectM | Mleko before |
 | -------------- | ------------------------------- | -------: | -----------: |
 | `my_uv2.y`     | `fma(2x, y, 0.74)`              |   27,824 |       27,824 |
 | `uv_d.y + d.y` | `round(fma(2x, y, 0.74)) + d.y` |   27,824 |       20,602 |
@@ -28,17 +28,17 @@ From the readouts of `uv_orig`, with `x` and `y` its centred and scaled lanes, e
 | `uv_d.x + d.x` | `t + round(0.4 + d.x)`          |   27,814 |       27,814 |
 | `uv_d.x + d.x` | `round(t + 0.4) + d.x`          |   15,080 |            — |
 
-Here `t = round(x²) − round(y²)`. The subtractions fit the same way. projectM contracts the product lane with its literal into a fused multiply-add when it computes the Julia step, and adds the offset to that rounded result. Its plain lane keeps the literal and the offset together, as a constant. Widmo's shader left the step unrounded, and Metal folded the offset into the literal of both lanes.
+Here `t = round(x²) − round(y²)`. The subtractions fit the same way. projectM contracts the product lane with its literal into a fused multiply-add when it computes the Julia step, and adds the offset to that rounded result. Its plain lane keeps the literal and the offset together, as a constant. Mleko's shader left the step unrounded, and Metal folded the offset into the literal of both lanes.
 
 Rounding the whole step before the offset fixed `dy.y` but broke `dx.y`, at 50 pixels. The stored image then first differed at frame 9, and at 28,398 pixels by frame 30.
 
 ## Production change
 
-In [shader-width.ts](../../../packages/widmo/src/shader-width.ts) and [milk-shader.ts](../../../packages/widmo/src/milk-shader.ts), a vector constructor of numeric literals, and a local holding one, now counts as a literal in a sum. A vector constructor records which of its lanes are varying products, and a sum of one with a literal keeps that record, also through locals. When a value constant over the frame is added to such a sum, only its product lanes are rounded first. A term that varies is still added to the whole rounded sum, as before. Unit tests check both lanes, the varying term, a vector with a term that is not a literal, and a constructor without a product lane. They failed without the change.
+In [shader-width.ts](../../../packages/mleko/src/shader-width.ts) and [milk-shader.ts](../../../packages/mleko/src/milk-shader.ts), a vector constructor of numeric literals, and a local holding one, now counts as a literal in a sum. A vector constructor records which of its lanes are varying products, and a sum of one with a literal keeps that record, also through locals. When a value constant over the frame is added to such a sum, only its product lanes are rounded first. A term that varies is still added to the whole rounded sum, as before. Unit tests check both lanes, the varying term, a vector with a term that is not a literal, and a constructor without a product lane. They failed without the change.
 
 ## Fixture
 
-The [fixture](../../fixtures/julia-lanes.milk) is _working with infinity_ with its composite showing the stored image at its texel centres. A browser test compares Widmo's frame 30 with [projectM's](fixture/30.png) and requires every pixel to be equal. It passes with the change and fails without it, at 3,392 pixels. [Fixture measurements](fixture-metrics.json)
+The [fixture](../../fixtures/julia-lanes.milk) is _working with infinity_ with its composite showing the stored image at its texel centres. A browser test compares Mleko's frame 30 with [projectM's](fixture/30.png) and requires every pixel to be equal. It passes with the change and fails without it, at 3,392 pixels. [Fixture measurements](fixture-metrics.json)
 
 ## Corpus replay
 

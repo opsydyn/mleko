@@ -6,7 +6,7 @@ test("holds and releases inverted warp attachment across mismatched aspect and p
   page,
 }) => {
   test.setTimeout(120000);
-  const dir = process.env.WIDMO_HOLDOUT_DIR;
+  const dir = process.env.MLEKO_HOLDOUT_DIR;
   const data = {};
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
@@ -16,8 +16,8 @@ test("holds and releases inverted warp attachment across mismatched aspect and p
   await expect(status).toHaveText("Ready");
   const stats = async () =>
     page.evaluate(() => {
-      const s = window.widmoProbe.stats;
-      const g = window.widmoGraph.stats();
+      const s = window.mlekoProbe.stats;
+      const g = window.mlekoGraph.stats();
       return {
         textures: s.textures,
         freed: s.destroyedTextures,
@@ -35,7 +35,7 @@ test("holds and releases inverted warp attachment across mismatched aspect and p
     });
   const step = async (n) =>
     page.evaluate((n) => {
-      for (let i = 0; i < n; ++i) window.widmoGraph.step();
+      for (let i = 0; i < n; ++i) window.mlekoGraph.step();
     }, n);
   const dims = async (w, h) =>
     page.locator("canvas").evaluate(
@@ -106,7 +106,7 @@ test("holds and releases inverted warp attachment across mismatched aspect and p
   );
   await page.getByRole("button", { name: "Close session" }).dispatchEvent("click");
   await expect(status).toHaveText("Session closed");
-  data.close = await page.evaluate(() => window.widmoProbe.stats);
+  data.close = await page.evaluate(() => window.mlekoProbe.stats);
   data.pageErrors = errors;
   writeFileSync(dir + "/lifecycle.json", JSON.stringify(data, null, 2));
   expect(data.close.textures).toBe(data.close.destroyedTextures);

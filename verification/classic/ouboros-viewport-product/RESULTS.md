@@ -1,6 +1,6 @@
 # Ouboros and the viewport product
 
-Over 120 consecutive frames, *Stahlregen + Geiss + Martin - Ouboros (Metal Finish 2)* now matches projectM 4.1.3 on the Apple M4 Pro byte for byte at every frame. Before, it matched at 116 and differed at 104 pixels. At frame 12 a classic waveform dot lay just past a row tie, and projectM drew it one row lower than Widmo. The GPU's viewport transform does not round its multiplication to the nearest float32: it adds its rounding bit before it normalises the product. Widmo now computes each dot's window coordinate with that product, on both axes. The rule reproduces every dot of three sets, 914,038 in all, including the 336 columns the [dot-tie results](../ouboros-dot-ties/RESULTS.md) left unexplained. Replaying the 196 importable originals of the dot cohort gained no checkpoints and lost none. Mean RGB error fell at 19 checkpoints and rose at none, byte-identical checkpoints rose from 492 to 493, and mean RGB error over the corpus fell from 0.22811 to 0.22805. The ledger still records **522 matches, 19 visual divergences and 11 original-byte import failures**. [Complete ledger](corpus.json) · [Checkpoint summary](checkpoint-summary.json)
+Over 120 consecutive frames, *Stahlregen + Geiss + Martin - Ouboros (Metal Finish 2)* now matches projectM 4.1.3 on the Apple M4 Pro byte for byte at every frame. Before, it matched at 116 and differed at 104 pixels. At frame 12 a classic waveform dot lay just past a row tie, and projectM drew it one row lower than Mleko. The GPU's viewport transform does not round its multiplication to the nearest float32: it adds its rounding bit before it normalises the product. Mleko now computes each dot's window coordinate with that product, on both axes. The rule reproduces every dot of three sets, 914,038 in all, including the 336 columns the [dot-tie results](../ouboros-dot-ties/RESULTS.md) left unexplained. Replaying the 196 importable originals of the dot cohort gained no checkpoints and lost none. Mean RGB error fell at 19 checkpoints and rose at none, byte-identical checkpoints rose from 492 to 493, and mean RGB error over the corpus fell from 0.22811 to 0.22805. The ledger still records **522 matches, 19 visual divergences and 11 original-byte import failures**. [Complete ledger](corpus.json) · [Checkpoint summary](checkpoint-summary.json)
 
 ## Where the frame diverged
 
@@ -59,9 +59,9 @@ Among the classic dots of *Ouboros* and of the classic-circle fixture, 57,480 ea
 
 ## Production change
 
-Classic and custom-wave dots now snap through one rule on both axes. A shader function computes the viewport product from the two operands' bits in integer arithmetic: the 48-bit product of the mantissas in two 24-bit limbs, plus the rounding bit, shifted by 23 or 24 places as it carries. Integer steps leave Metal nothing to fuse or reorder, so the barrier the column rule needed is gone. Zero and values outside the normal float range keep the plain product. Lines keep their own tie rules. [Wave geometry](../../../packages/widmo/src/legacy-gpu.ts)
+Classic and custom-wave dots now snap through one rule on both axes. A shader function computes the viewport product from the two operands' bits in integer arithmetic: the 48-bit product of the mantissas in two 24-bit limbs, plus the rounding bit, shifted by 23 or 24 places as it carries. Integer steps leave Metal nothing to fuse or reorder, so the barrier the column rule needed is gone. Zero and values outside the normal float range keep the plain product. Lines keep their own tie rules. [Wave geometry](../../../packages/mleko/src/legacy-gpu.ts)
 
-The rule describes the Apple GPU that renders the reference. Widmo places each dot at the centre of the resulting cell, so its own output does not depend on the GPU it runs on.
+The rule describes the Apple GPU that renders the reference. Mleko places each dot at the centre of the resulting cell, so its own output does not depend on the GPU it runs on.
 
 A unit test runs the emitted shader function as JavaScript, which is sound because every step is an integer operation. It requires the measured projectM cell for eight sweep dots that rounding to nearest places in another cell, four in columns and four in rows. It pins a tie and a ¾ case on each side of the carry. A property test compares the function with exact integer arithmetic on 20,000 random pairs of a coordinate and a viewport half-size. Another test pins the emitted snap and checks that line stages do not receive it. Each of 18 targeted mutations fails these tests, such as moving or dropping the rounding bit, ignoring the carry, dropping a limb's carry, the plain product on either axis, a tie rounded down and rows counted from the top.
 
@@ -105,7 +105,7 @@ bunx playwright test -c apps/playground/playwright.config.ts -g 'retained classi
 To regenerate the native fixture frames on macOS, build the pinned reference with `bash verification/native/build.sh` and set `REFERENCE` to the executable it prints.
 
 ```sh
-WIDMO_CAPTURE_ONLY=1 WIDMO_TEXTURE_DIR="$PWD/packages/widmo/assets" \
+MLEKO_CAPTURE_ONLY=1 MLEKO_TEXTURE_DIR="$PWD/packages/mleko/assets" \
   bun verification/native/corpus.ts "$REFERENCE" verification/fixtures/dot-viewport-rounding.milk
 ```
 

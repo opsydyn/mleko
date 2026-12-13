@@ -22,7 +22,7 @@ for name, content in {
     file = source if name == "original" else dest / (name + ".milk")
     if name != "original":
         file.write_bytes(content)
-    env = dict(os.environ, ORB_FRAME="30", WIDMO_TRACE=str(dest/"signals"), WIDMO_ORB_DRAWS=str(dest))
+    env = dict(os.environ, ORB_FRAME="30", MLEKO_TRACE=str(dest/"signals"), MLEKO_ORB_DRAWS=str(dest))
     with (dest/"native.log").open("w") as log:
         subprocess.run([reference, file, dest], env=env, stdout=log, stderr=log, check=True)
 for frame in [1, 30, 60, 90, 120]:

@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "widmo-workspace",
+      "name": "mleko-workspace",
       "dependencies": {
         "@pleat/core": "file:./vendor/pleat/pleat-core-0.2.0-a732e0b1a264ea45f9e538d51ee2aa1c29842e09.tgz",
         "@pleat/ui": "file:./vendor/pleat/pleat-ui-0.2.0-a732e0b1a264ea45f9e538d51ee2aa1c29842e09.tgz",
@@ -30,13 +30,13 @@
       },
     },
     "apps/playground": {
-      "name": "@widmo/playground",
+      "name": "@mleko/playground",
       "dependencies": {
+        "@mleko/audio": "workspace:*",
+        "@mleko/ui-webgpu": "workspace:*",
+        "@mleko/visuals": "workspace:*",
+        "@mleko/webgpu": "workspace:*",
         "@opsydyn/effect-knobs": "workspace:*",
-        "@widmo/audio": "workspace:*",
-        "@widmo/ui-webgpu": "workspace:*",
-        "@widmo/visuals": "workspace:*",
-        "@widmo/webgpu": "workspace:*",
       },
     },
     "apps/promo": {
@@ -51,7 +51,7 @@
       },
     },
     "apps/showcase": {
-      "name": "@widmo/showcase",
+      "name": "@mleko/showcase",
       "dependencies": {
         "@opsydyn/effect-knobs": "workspace:*",
         "astro": "7.4.13",
@@ -102,7 +102,7 @@
       },
     },
     "packages/audio": {
-      "name": "@widmo/audio",
+      "name": "@mleko/audio",
       "peerDependencies": {
         "effect": "4.2.1",
       },
@@ -123,6 +123,17 @@
         "effect": "^4.2.0",
       },
     },
+    "packages/mleko": {
+      "name": "@mleko/visuals",
+      "dependencies": {
+        "@mleko/audio": "workspace:*",
+        "@mleko/ui-webgpu": "workspace:*",
+        "@mleko/webgpu": "workspace:*",
+      },
+      "peerDependencies": {
+        "effect": "4.2.1",
+      },
+    },
     "packages/night-current": {
       "name": "@opsydyn/night-current",
       "version": "1.0.0",
@@ -138,27 +149,16 @@
       },
     },
     "packages/ui-webgpu": {
-      "name": "@widmo/ui-webgpu",
+      "name": "@mleko/ui-webgpu",
       "dependencies": {
-        "@widmo/webgpu": "workspace:*",
+        "@mleko/webgpu": "workspace:*",
       },
       "peerDependencies": {
         "effect": "4.2.1",
       },
     },
     "packages/webgpu": {
-      "name": "@widmo/webgpu",
-      "peerDependencies": {
-        "effect": "4.2.1",
-      },
-    },
-    "packages/widmo": {
-      "name": "@widmo/visuals",
-      "dependencies": {
-        "@widmo/audio": "workspace:*",
-        "@widmo/ui-webgpu": "workspace:*",
-        "@widmo/webgpu": "workspace:*",
-      },
+      "name": "@mleko/webgpu",
       "peerDependencies": {
         "effect": "4.2.1",
       },
@@ -458,11 +458,23 @@
 
     "@mleko/app-infra": ["@mleko/app-infra@workspace:infra/mleko"],
 
+    "@mleko/audio": ["@mleko/audio@workspace:packages/audio"],
+
+    "@mleko/playground": ["@mleko/playground@workspace:apps/playground"],
+
     "@mleko/promo": ["@mleko/promo@workspace:apps/promo"],
 
     "@mleko/promo-infra": ["@mleko/promo-infra@workspace:infra/promo"],
 
+    "@mleko/showcase": ["@mleko/showcase@workspace:apps/showcase"],
+
     "@mleko/showcase-infra": ["@mleko/showcase-infra@workspace:infra/showcase"],
+
+    "@mleko/ui-webgpu": ["@mleko/ui-webgpu@workspace:packages/ui-webgpu"],
+
+    "@mleko/visuals": ["@mleko/visuals@workspace:packages/mleko"],
+
+    "@mleko/webgpu": ["@mleko/webgpu@workspace:packages/webgpu"],
 
     "@moonrepo/cli": ["@moonrepo/cli@2.6.8", "", { "dependencies": { "detect-libc": "^2.1.2" }, "optionalDependencies": { "@moonrepo/core-linux-arm64-gnu": "2.6.8", "@moonrepo/core-linux-arm64-musl": "2.6.8", "@moonrepo/core-linux-x64-gnu": "2.6.8", "@moonrepo/core-linux-x64-musl": "2.6.8", "@moonrepo/core-macos-arm64": "2.6.8", "@moonrepo/core-macos-x64": "2.6.8", "@moonrepo/core-windows-x64-msvc": "2.6.8" }, "bin": { "moon": "moon.js", "moonx": "moonx.js" } }, "sha512-WHlyAfneBCRf5RRieZS50+DArfn6ULTPSDN7vpD0++R0gcf8shwHZS51mVhoPSleDhxdx3CPfE/xkTbEfMABdA=="],
 
@@ -721,18 +733,6 @@
     "@vitest/spy": ["@vitest/spy@5.1.1", "", {}, "sha512-6K8C6alQG1/Yc8/ZI22iJS7JEsxPdVzqtqDq+/xM4Z0mGVykemMVjLhqMy/q6/IHYG3kKD8hKSwRen/ZdyI9vQ=="],
 
     "@webgpu/types": ["@webgpu/types@0.1.74", "", {}, "sha512-lgiI4hbuLcI9unnm2cL/tvCaQU45dp0xcLWJh5uB/9MBGvIA4F8XIk7nSiBeg+K4xWGYwgZKn80LmERI5CxoTA=="],
-
-    "@widmo/audio": ["@widmo/audio@workspace:packages/audio"],
-
-    "@widmo/playground": ["@widmo/playground@workspace:apps/playground"],
-
-    "@widmo/showcase": ["@widmo/showcase@workspace:apps/showcase"],
-
-    "@widmo/ui-webgpu": ["@widmo/ui-webgpu@workspace:packages/ui-webgpu"],
-
-    "@widmo/visuals": ["@widmo/visuals@workspace:packages/widmo"],
-
-    "@widmo/webgpu": ["@widmo/webgpu@workspace:packages/webgpu"],
 
     "@xstate/effect": ["@xstate/effect@1.0.0-alpha.12", "", { "peerDependencies": { "@oxlint/plugins": "^1.76.0", "effect": "^4.0.0", "xstate": "^6.0.0-alpha.73" }, "optionalPeers": ["@oxlint/plugins"] }, "sha512-D72whH2VWGnvMefc3CrylVwgqu2Ph2jfA861RG3gbLOk0mkXH8ZUn9h+IZO//xRKaCPFfKMXkXnqy4aIED1THg=="],
 

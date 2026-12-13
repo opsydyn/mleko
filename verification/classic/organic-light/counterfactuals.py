@@ -16,7 +16,7 @@ for k,change,view in [
  if change in ('cos','before'):
   b=b.replace(b'uv3 = .4',b'float2 pre=uv3;uv3 = .4').replace(b'comp_42=`ret=ret;}',b'comp_42=`ret.xy='+ (b'cos(42*pre)' if change=='cos' else b'pre*.25+.5') +b';ret.z=0;}')
  f.write_bytes(b)
- env=dict(os.environ,COMPOSITE_CAP=str(out),COMPOSITE_LEVELS='0',WIDMO_TEXTURE_DIR=str(Path('packages/widmo/assets').resolve()),WIDMO_TRACE=str(out/'signals'))
+ env=dict(os.environ,COMPOSITE_CAP=str(out),COMPOSITE_LEVELS='0',MLEKO_TEXTURE_DIR=str(Path('packages/mleko/assets').resolve()),MLEKO_TRACE=str(out/'signals'))
  with (out/'native.log').open('w') as fp:subprocess.run([reference.resolve(),f,out],env=env,stdout=fp,stderr=fp,check=True)
  assert (out/'1-main.rgba').read_bytes()==(d/'first/1-main.rgba').read_bytes()
  rows.append(dict(i=k,file=str(f),ref=str(out),frames=[1],levels=[]))

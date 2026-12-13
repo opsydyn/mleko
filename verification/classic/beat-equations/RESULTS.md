@@ -7,7 +7,7 @@ per_frame_25=k1 =  is_
 per_frame_26=beat*equal(index%2,0);
 ```
 
-projectM's PresetFileParser inserts a newline between consecutive numbered values. The bundled EEL compiler reads two identifiers and reports `syntax error, unexpected VAR` in column 1 of the second entry. Widmo reports `Unexpected equation token beat` at the same token. The earlier assignments to the variable named beat compile successfully. The original frame block therefore yields no runtime register values in either engine. [Source hashes, exact line numbers and load outcomes](outcomes.json)
+projectM's PresetFileParser inserts a newline between consecutive numbered values. The bundled EEL compiler reads two identifiers and reports `syntax error, unexpected VAR` in column 1 of the second entry. Mleko reports `Unexpected equation token beat` at the same token. The earlier assignments to the variable named beat compile successfully. The original frame block therefore yields no runtime register values in either engine. [Source hashes, exact line numbers and load outcomes](outcomes.json)
 
 ## Controls
 
@@ -19,13 +19,13 @@ The complete native renderer separately loaded the original bytes and a temporar
 
 ## Ledger
 
-Classify these eight as **both reject before render**, within the 80 Widmo import failures. The full rescan reproduced the hashes and import diagnostics for all 552 files. Zero originals became newly importable, so the visual replay set for this batch is empty. The measured corpus totals remain 384 five-checkpoint matches, 88 rendered differences and 80 import failures. The other 72 import failures are outside this audit. [Visual corpus ledger](../multi-images/corpus.json)
+Classify these eight as **both reject before render**, within the 80 Mleko import failures. The full rescan reproduced the hashes and import diagnostics for all 552 files. Zero originals became newly importable, so the visual replay set for this batch is empty. The measured corpus totals remain 384 five-checkpoint matches, 88 rendered differences and 80 import failures. The other 72 import failures are outside this audit. [Visual corpus ledger](../multi-images/corpus.json)
 
 A regression covers the split identifier through the production importer and verifies a joined control with the newline before the operator. The implementation already preserved native token boundaries.
 
 ## Reproduction
 
-Use the seeded projectM source, build directory and native reference executable produced by verification/native/build.sh. From the Widmo repository root:
+Use the seeded projectM source, build directory and native reference executable produced by verification/native/build.sh. From the Mleko repository root:
 
 ```sh
 cd verification/classic/beat-equations

@@ -20,7 +20,7 @@ const mime = {
   ".jpg": "image/jpeg",
 };
 const tapCode = readFileSync(new URL("./audio-tap.js", import.meta.url), "utf8");
-const fixtures = await mkdtemp(resolve(tmpdir(), "widmo-signal-"));
+const fixtures = await mkdtemp(resolve(tmpdir(), "mleko-signal-"));
 function mp3(name, source) {
   const file = resolve(fixtures, name + ".mp3");
   execFileSync("ffmpeg", [
@@ -177,7 +177,7 @@ async function attach(page, route) {
       const url = URL.createObjectURL(new Blob([tapCode], { type: "application/javascript" }));
       await context.audioWorklet.addModule(url);
       URL.revokeObjectURL(url);
-      const tap = new AudioWorkletNode(context, "widmo-measure-pulse");
+      const tap = new AudioWorkletNode(context, "mleko-measure-pulse");
       const run = (window.measurement = { node, audio: [], video: [], levels: [] });
       tap.port.onmessage = ({ data }) => run.audio.push(data);
       node.connect(tap);
@@ -204,7 +204,7 @@ async function timing(route) {
   }
   const r = await page.evaluate(() => {
     const { audio, video, node } = window.measurement;
-    const { width, height, intervals } = window.widmoGraph.stats();
+    const { width, height, intervals } = window.mlekoGraph.stats();
     return { audio, video, intervals, width, height, sink: node.context.sinkId.type };
   });
   await page.close();
@@ -310,10 +310,10 @@ async function lineContinuity() {
   await load(page, resolve("apps/playground/browser/fixtures/left-tone.mp3"));
   await page.getByRole("button", { name: "Play", exact: true }).waitFor();
   const motion = async () => {
-    const first = await page.evaluate(() => window.widmoGraph.stats().tick);
+    const first = await page.evaluate(() => window.mlekoGraph.stats().tick);
     await page.waitForTimeout(500);
     return page.evaluate((first) => {
-      const s = window.widmoGraph.stats();
+      const s = window.mlekoGraph.stats();
       return { running: s.running, frames: s.tick - first };
     }, first);
   };

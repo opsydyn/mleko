@@ -2,9 +2,9 @@
 +++ b/src/libprojectM/MilkdropPreset/MilkdropPreset.cpp
 @@ -44,6 +44,8 @@
  static void captureOrb(const std::string& name) {
-     const char* dir = std::getenv("WIDMO_ORB_DRAWS");
+     const char* dir = std::getenv("MLEKO_ORB_DRAWS");
      if (!dir) return;
-+    if (std::getenv("WIDMO_HISTORY_SERIES") &&
++    if (std::getenv("MLEKO_HISTORY_SERIES") &&
 +        name != "previous" && name != "motion" && name != "warp" && name != "border") return;
      GLint draw, read, buffer;
      glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &draw);
@@ -14,7 +14,7 @@
          return;
      }
 -    auto path = std::string(dir) + "/" + name + ".rgba";
-+    auto path = std::string(dir) + "/" + (std::getenv("WIDMO_HISTORY_SERIES") ? std::to_string(sampleFrame) + "-" : "") + name + ".rgba";
++    auto path = std::string(dir) + "/" + (std::getenv("MLEKO_HISTORY_SERIES") ? std::to_string(sampleFrame) + "-" : "") + name + ".rgba";
      FILE* f = std::fopen(path.c_str(),"wb");
      if (!f) std::abort();
      for (int y=399; y>=0; --y)
@@ -22,8 +22,8 @@
      glViewport(0, 0, renderContext.viewportSizeX, renderContext.viewportSizeY);
  
      m_framebuffer.Bind(m_previousFrameBuffer);
--    static int frame = 0; sampleFrame=++frame; bool trace = std::getenv("WIDMO_TRACE_DIGESTS") ? frame<=selectedOrbFrame() : frame==selectedOrbFrame(); if(trace) captureOrb("previous");
-+    static int frame = 0; sampleFrame=++frame; bool trace = (std::getenv("WIDMO_TRACE_DIGESTS") || std::getenv("WIDMO_HISTORY_SERIES")) ? frame<=selectedOrbFrame() : frame==selectedOrbFrame(); if(trace) captureOrb("previous");
+-    static int frame = 0; sampleFrame=++frame; bool trace = std::getenv("MLEKO_TRACE_DIGESTS") ? frame<=selectedOrbFrame() : frame==selectedOrbFrame(); if(trace) captureOrb("previous");
++    static int frame = 0; sampleFrame=++frame; bool trace = (std::getenv("MLEKO_TRACE_DIGESTS") || std::getenv("MLEKO_HISTORY_SERIES")) ? frame<=selectedOrbFrame() : frame==selectedOrbFrame(); if(trace) captureOrb("previous");
      // Motion vector field. Drawn to the previous frame texture before warping it.
      // Only do it after drawing one frame after init or resize.
      if (!m_isFirstFrame)

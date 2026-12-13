@@ -19,8 +19,8 @@ test(r.i+"-"+frame+"-"+mode,async({page})=>{
   await page.evaluate(({inputs,frame,levels})=>{window.compositeProbe={frame,levels,inputs:Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,Uint8Array.from(atob(v),c=>c.charCodeAt(0))])),uploads:[],reads:{}};},{inputs,frame,levels:r.levels});
   await page.getByLabel("MilkDrop preset").setInputFiles(r.file);
   await expect(page.getByRole("status")).toHaveText("Loaded "+basename(r.file));
-  expect(await page.evaluate(()=>window.widmoProbe.stats.fallback)).toBe(false);
-  await page.evaluate(n=>{while(window.widmoGraph.stats().tick<n)window.widmoGraph.step()},frame);
+  expect(await page.evaluate(()=>window.mlekoProbe.stats.fallback)).toBe(false);
+  await page.evaluate(n=>{while(window.mlekoGraph.stats().tick<n)window.mlekoGraph.step()},frame);
   const png=await page.locator("canvas").screenshot();
   const metrics=compare(PNG.sync.read(png),PNG.sync.read(readFileSync(join(r.ref,frame+".png"))),"rgb");
   const hashes={};

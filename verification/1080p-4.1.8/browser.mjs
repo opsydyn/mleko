@@ -64,7 +64,7 @@ async function open(row) {
 async function close(page) {
   await page.getByRole("button", { name: "Close session", exact: true }).click();
   await page.getByRole("status").filter({ hasText: "Session closed" }).waitFor();
-  const result = await page.evaluate(() => window.widmoProbe.stats);
+  const result = await page.evaluate(() => window.mlekoProbe.stats);
   await page.close();
   return result;
 }
@@ -74,14 +74,14 @@ async function measure(row, i) {
   const out = { name: row.name, sha256: row.sha256, frames: [] };
   for (const n of native.checkpoints) {
     const stats = await page.evaluate(async (n) => {
-      const graph = window.widmoGraph;
+      const graph = window.mlekoGraph;
       for (let tick = graph.stats().tick; tick < n; tick++) {
         graph.step();
         if ((tick + 1) % 16 === 0) await window.queue.onSubmittedWorkDone();
       }
       await window.queue.onSubmittedWorkDone();
       const { tick, width, height, pipelines, history, running } = graph.stats();
-      return { tick, width, height, pipelines, history, running, ...window.widmoProbe.stats };
+      return { tick, width, height, pipelines, history, running, ...window.mlekoProbe.stats };
     }, n);
     if (
       stats.tick !== n ||
@@ -131,7 +131,7 @@ async function live(row) {
     queue.submit = function (commands) {
       const result = submit.call(this, commands);
       const i = log.frames.push(document.timeline.currentTime);
-      if (i % 600 === 1) log.resources.push({ frame: i, ...window.widmoProbe.stats });
+      if (i % 600 === 1) log.resources.push({ frame: i, ...window.mlekoProbe.stats });
       const canvas = document.querySelector("canvas");
       const key = canvas.width + "x" + canvas.height;
       log.sizes[key] = (log.sizes[key] || 0) + 1;
@@ -145,7 +145,7 @@ async function live(row) {
   const data = await page.evaluate(async () => {
     await window.queue.onSubmittedWorkDone();
     const { frames, resources, sizes } = window.measurement;
-    const { tick, pipelines, history } = window.widmoGraph.stats();
+    const { tick, pipelines, history } = window.mlekoGraph.stats();
     return {
       resources,
       sizes,
@@ -154,7 +154,7 @@ async function live(row) {
       history,
       state: document.visibilityState,
       intervals: frames.slice(1).map((v, i) => Math.round((v - frames[i]) * 10) / 10),
-      beforeClose: window.widmoProbe.stats,
+      beforeClose: window.mlekoProbe.stats,
     };
   });
   if (

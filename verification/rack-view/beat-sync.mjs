@@ -124,18 +124,18 @@ try {
     const url = URL.createObjectURL(new Blob([tapCode], { type: "application/javascript" }));
     await context.audioWorklet.addModule(url);
     URL.revokeObjectURL(url);
-    const tap = new AudioWorkletNode(context, "widmo-measure-pulse");
+    const tap = new AudioWorkletNode(context, "mleko-measure-pulse");
     const run = (window.measurement = { node, audio: [], video: [] });
     tap.port.onmessage = ({ data }) => run.audio.push(data);
     node.connect(tap);
     tap.connect(context.destination);
   }, tapCode);
-  const before = await page.evaluate(() => window.widmoRackSession.stats().samples);
+  const before = await page.evaluate(() => window.mlekoRackSession.stats().samples);
   await page.locator('[data-rack-module="track"]').getByRole("button", { name: "Play" }).click();
   await page.waitForFunction(() => window.sawEnd, {}, { timeout: 60000 });
   const r = await page.evaluate(() => {
     const { audio, video, node } = window.measurement;
-    const stats = window.widmoRackSession.stats();
+    const stats = window.mlekoRackSession.stats();
     return { audio, video, stats, sink: node.context.sinkId.type };
   });
   // The program keeps its last minute of intervals: the run's are the newest.

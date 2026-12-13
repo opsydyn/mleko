@@ -18,7 +18,7 @@ end = s.index('\n}',start)
 p.write_text(s[:start] + '    for (auto& offset : hueRandomOffsets) offset = 0.0f;' + s[end:])
 replace('ProjectM.cpp', '#include "ProjectM.hpp"', '#include <cstdio>\n#include <cstdlib>\n#include "ProjectM.hpp"')
 replace('ProjectM.cpp', 'auto renderContext = GetRenderContext();', '''auto renderContext = GetRenderContext();
-    static FILE* trace = std::fopen(std::getenv("WIDMO_TRACE"), "wb");
+    static FILE* trace = std::fopen(std::getenv("MLEKO_TRACE"), "wb");
     if (!trace) std::abort();
     const float scalars[] = {renderContext.time, audioData.bassAtt, audioData.vol};
     std::fwrite(scalars, sizeof(float), 3, trace);
@@ -42,7 +42,7 @@ replace('MilkdropPreset/MilkdropShader.cpp', '''m_shader.SetUniformFloat4("rand_
                                              floatRand(),
                                              floatRand()});''', '''const glm::vec4 frameRandom{floatRand(), floatRand(), floatRand(), floatRand()};
     m_shader.SetUniformFloat4("rand_frame", frameRandom);
-    if (const char* path = std::getenv("WIDMO_RAND_TRACE")) {
+    if (const char* path = std::getenv("MLEKO_RAND_TRACE")) {
         static FILE* trace = std::fopen(path, "w");
         if (!trace) std::abort();
         std::fprintf(trace, "%d %s %.9g %.9g %.9g %.9g\\n", presetState.renderContext.frame,
@@ -62,7 +62,7 @@ replace('MilkdropPreset/MilkdropPreset.cpp', '#include "MilkdropPreset.hpp"',
 echo_clamp = '    *m_perFrameContext.echo_zoom = std::max(0.001, std::min(1000.0, *m_perFrameContext.echo_zoom));'
 replace('MilkdropPreset/MilkdropPreset.cpp', echo_clamp,
         '    const auto rawEchoZoom = *m_perFrameContext.echo_zoom;\n' + echo_clamp + '''
-    if (const char* path = std::getenv("WIDMO_ECHO_ZOOM_TRACE")) {
+    if (const char* path = std::getenv("MLEKO_ECHO_ZOOM_TRACE")) {
         static FILE* trace = std::fopen(path, "w");
         if (!trace) std::abort();
         std::fprintf(trace, "%.0f %.17g %.17g %.9g\\n", *m_perFrameContext.frame,
@@ -70,10 +70,10 @@ replace('MilkdropPreset/MilkdropPreset.cpp', echo_clamp,
         std::fflush(trace);
     }''')
 
-# Opt-in trace for comparing native overload selection with Widmo's WGSL lowering.
+# Opt-in trace for comparing native overload selection with Mleko's WGSL lowering.
 replace('MilkdropPreset/MilkdropShader.cpp',
         '    // Now we have GLSL source for the preset shader program (hopefully it\'s valid!)',
-        '''    if (const char* directory = std::getenv("WIDMO_SHADER_DUMP")) {
+        '''    if (const char* directory = std::getenv("MLEKO_SHADER_DUMP")) {
         const auto path = std::string(directory) + "/" +
                           (m_type == ShaderType::WarpShader ? "warp.glsl" : "comp.glsl");
         auto* output = std::fopen(path.c_str(), "w");

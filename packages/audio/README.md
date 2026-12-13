@@ -1,4 +1,4 @@
-# @widmo/audio
+# @mleko/audio
 
 Stereo playback, mixing and analysis for Mleko. Run commands from the [workspace root](../../README.md).
 

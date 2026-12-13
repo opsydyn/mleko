@@ -7,7 +7,7 @@ import {
   openDevice,
   openLayer,
   type Picture as Layered,
-} from "@widmo/webgpu";
+} from "@mleko/webgpu";
 import type { PatchCable, PatchNormal } from "@opsydyn/effect-knobs";
 import { openPresetLayer, presetFailure, type OutputPcm } from "./preset-layer";
 import {

@@ -1,4 +1,4 @@
-"""Record native checkpoint digests for selected originals blocked at Widmo import."""
+"""Record native checkpoint digests for selected originals blocked at Mleko import."""
 import hashlib
 import json
 import os
@@ -17,7 +17,7 @@ for row in json.loads(cohort.read_text())["rows"]:
         raise ValueError(preset)
     with tempfile.TemporaryDirectory() as dirname:
         folder = Path(dirname)
-        env = {**os.environ, "WIDMO_TRACE": str(folder / "signals.f32"), "WIDMO_TEXTURE_DIR": str(assets)}
+        env = {**os.environ, "MLEKO_TRACE": str(folder / "signals.f32"), "MLEKO_TEXTURE_DIR": str(assets)}
         run = subprocess.run([native, preset, folder], env=env, capture_output=True, text=True)
         entry = {"name": row["name"], "exit": run.returncode}
         if run.returncode:

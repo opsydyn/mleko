@@ -61,16 +61,16 @@ index 0000000..1666b37
 +import { observeGpu } from "./gpu-probe";
 +
 +test("captures three stage textures at frames 4 and 30", async ({ page }, info) => {
-+  const preset = process.env.WIDMO_STAGE_PRESET!;
++  const preset = process.env.MLEKO_STAGE_PRESET!;
 +  await page.addInitScript(observeGpu);
 +  await page.goto("/?probe&clock=manual");
 +  await expect(page.getByRole("status")).toHaveText("Ready");
 +  await page.addStyleTag({ content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}" });
 +  await page.getByLabel("MilkDrop preset").setInputFiles(preset);
 +  await expect(page.getByRole("status")).toHaveText("Loaded " + basename(preset));
-+  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
++  expect(await page.evaluate(() => window.mlekoProbe.stats.fallback)).toBe(false);
 +  for (const frame of [4, 30]) {
-+    await page.evaluate(n => { while (window.widmoGraph.stats().tick < n) window.widmoGraph.step(); }, frame);
++    await page.evaluate(n => { while (window.mlekoGraph.stats().tick < n) window.mlekoGraph.step(); }, frame);
 +    for (const stage of ["feedback", "warp", "overlay"]) {
 +      const pixels = await page.evaluate(name =>
 +        (window as unknown as Record<string, () => Promise<number[]>>)["read_" + name]!(), stage);

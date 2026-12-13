@@ -71,14 +71,14 @@ async function load(browser, job, opts) {
   }, opts);
   await page.getByLabel("MilkDrop preset").setInputFiles(job.file);
   await expect(page.getByRole("status")).toHaveText("Loaded " + basename(job.file));
-  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  expect(await page.evaluate(() => window.mlekoProbe.stats.fallback)).toBe(false);
   return page;
 }
 const step = (page, n) =>
   page.evaluate((frame) => {
-    while (window.widmoGraph.stats().tick < frame) {
+    while (window.mlekoGraph.stats().tick < frame) {
       if (window.singleTrace) window.singleTrace.draws = {};
-      window.widmoGraph.step();
+      window.mlekoGraph.step();
     }
   }, n);
 const attachment = async (page, key) =>
@@ -90,14 +90,14 @@ for (const row of observations) {
     test.setTimeout(180000);
     const job = manifest.find((j) => j.sha256 === row.sha256);
     expect(digest(readFileSync(job.file))).toBe(row.sha256);
-    const dir = mkdtempSync(join(tmpdir(), "widmo-draw-"));
+    const dir = mkdtempSync(join(tmpdir(), "mleko-draw-"));
     const run = (frame, extra = {}) =>
       execFileSync(process.env.DRAW_REFERENCE, [job.file, dir], {
         env: {
           ...process.env,
           ORB_FRAME: String(frame),
-          WIDMO_ORB_DRAWS: dir,
-          WIDMO_TRACE: join(dir, "signals"),
+          MLEKO_ORB_DRAWS: dir,
+          MLEKO_TRACE: join(dir, "signals"),
           ...extra,
         },
         encoding: "utf8",
@@ -105,7 +105,7 @@ for (const row of observations) {
         stdio: ["ignore", "pipe", "pipe"],
       });
     try {
-      const log = run(row.frame, { WIDMO_TRACE_DIGESTS: "1", WIDMO_ALL_FRAMES: "1" });
+      const log = run(row.frame, { MLEKO_TRACE_DIGESTS: "1", MLEKO_ALL_FRAMES: "1" });
       const native = {};
       for (const line of log.split("\n"))
         if (line.startsWith("digest ")) {
@@ -129,14 +129,14 @@ for (const row of observations) {
           expect(native[frame][key]).toBeTruthy();
           previous = draws[key] ?? previous;
           if (previous !== native[frame][key]) {
-            observed = { frame, stage: key, native: native[frame][key], widmo: previous };
+            observed = { frame, stage: key, native: native[frame][key], mleko: previous };
             break;
           }
         }
         if (!observed) {
           const a = digest(rgb(await screen(page))),
             b = digest(ppm(dir, frame));
-          if (a !== b) observed = { frame, stage: "composite", native: b, widmo: a };
+          if (a !== b) observed = { frame, stage: "composite", native: b, mleko: a };
         }
       }
       expect(observed).toBeTruthy();

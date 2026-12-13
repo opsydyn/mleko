@@ -46,8 +46,8 @@ for (const job of jobs) {
       expect(createHash("sha256").update(readFileSync(job.file)).digest("hex")).toBe(job.sha256);
       await page.getByLabel("MilkDrop preset").setInputFiles(job.file);
       await expect(page.getByRole("status")).toHaveText("Loaded " + job.name + ".milk");
-      expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
-      await page.evaluate(n => { while (window.widmoGraph.stats().tick < n) window.widmoGraph.step(); }, frame);
+      expect(await page.evaluate(() => window.mlekoProbe.stats.fallback)).toBe(false);
+      await page.evaluate(n => { while (window.mlekoGraph.stats().tick < n) window.mlekoGraph.step(); }, frame);
       const fetch = async key => Buffer.from(await page.evaluate(k => window.singleTrace.draws[k](), key), "base64");
       if (inject) expect((await fetch("sampleInput")).equals(read("input.rgba"))).toBe(true);
       const labels = mode === "onset" ? await page.evaluate(() => Object.keys(window.singleTrace.draws)) : ["warp"];

@@ -23,8 +23,8 @@ Use a native reference built from the pinned projectM source and the original pr
 python3 verification/native/batch.py "$presets" "$reference" "$newOutput" \
   --baseline verification/classic/tiling-frame-120/corpus.json \
   --select 'Unsupported nested shader block or initializer'
-WIDMO_CAPTURE_ONLY=1 bun verification/native/corpus.ts "$reference" verification/fixtures/shader-scopes.milk
+MLEKO_CAPTURE_ONLY=1 bun verification/native/corpus.ts "$reference" verification/fixtures/shader-scopes.milk
 bun run build
-WIDMO_RGB_MASK=1 WIDMO_MILK_CORPUS="$fixtureManifest" bunx playwright test \
+MLEKO_RGB_MASK=1 MLEKO_MILK_CORPUS="$fixtureManifest" bunx playwright test \
   -c apps/playground/playwright.config.ts programmable.spec.ts -g 'native comparison'
 ```

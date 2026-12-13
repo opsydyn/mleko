@@ -1,4 +1,4 @@
-import { estimateBeatOffset, estimateBpm, trackBeats } from "@widmo/audio";
+import { estimateBeatOffset, estimateBpm, trackBeats } from "@mleko/audio";
 import { envelope } from "@opsydyn/effect-knobs";
 
 const analyse = (samples: Float32Array, sampleRate: number) => {

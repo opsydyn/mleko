@@ -23,7 +23,7 @@ Run the unit and hardware suites from the repository root. The native fixture im
 ```sh
 bun run test
 bun run gpu
-WIDMO_CAPTURE_ONLY=1 bun verification/native/corpus.ts "$reference" verification/fixtures/animated-shape-instances.milk
+MLEKO_CAPTURE_ONLY=1 bun verification/native/corpus.ts "$reference" verification/fixtures/animated-shape-instances.milk
 python3 verification/native/batch.py "$presets" "$reference" "$newOutput" \
   --baseline verification/classic/feedback-alpha/corpus.json --full
 ```

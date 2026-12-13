@@ -1,4 +1,4 @@
-# @widmo/playground
+# @mleko/playground
 
 Mleko’s browser app combines the Player, two-deck DJ desk and visual Rack.
 

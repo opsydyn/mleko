@@ -1,5 +1,5 @@
 tags: ["vitest"]
-dependsOn: [audio, effect-knobs, ui-webgpu, webgpu, widmo]
+dependsOn: [audio, effect-knobs, ui-webgpu, webgpu, mleko]
 
 fileGroups:
   shared:
@@ -16,10 +16,10 @@ fileGroups:
     - "/packages/webgpu/src/**/*"
     - "!/packages/webgpu/src/**/*.test.ts"
     - "/packages/webgpu/package.json"
-    - "/packages/widmo/src/**/*"
-    - "!/packages/widmo/src/**/*.test.ts"
-    - "/packages/widmo/package.json"
-    - "/packages/widmo/assets/**/*"
+    - "/packages/mleko/src/**/*"
+    - "!/packages/mleko/src/**/*.test.ts"
+    - "/packages/mleko/package.json"
+    - "/packages/mleko/assets/**/*"
     - "/verification/reference/signals.f32"
     - "/verification/fixtures/first-light.milk"
     - "/verification/fixtures/product-chain-order.milk"
@@ -63,13 +63,13 @@ tasks:
       - "/verification/audio-sync/physical/pulses.mp3"
       - "/verification/classic/**/*.{png,json,txt}"
       - "$MLEKO_URL"
-      - "$WIDMO_MATCH_FIXTURES"
-      - "$WIDMO_MILK_CORPUS"
-      - "$WIDMO_ALL_FRAMES"
-      - "$WIDMO_RGB_MASK"
-      - "$WIDMO_CORPUS_TIMING"
-      - "$WIDMO_REFERENCE_DIR"
-      - "$WIDMO_FULL_EDGE_SWEEP"
+      - "$MLEKO_MATCH_FIXTURES"
+      - "$MLEKO_MILK_CORPUS"
+      - "$MLEKO_ALL_FRAMES"
+      - "$MLEKO_RGB_MASK"
+      - "$MLEKO_CORPUS_TIMING"
+      - "$MLEKO_REFERENCE_DIR"
+      - "$MLEKO_FULL_EDGE_SWEEP"
   smoke:
     description: browser checks for hosted runners without a physical GPU
     script: >-

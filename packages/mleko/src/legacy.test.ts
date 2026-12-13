@@ -1,7 +1,7 @@
 import { displayPasses } from "./classic-display";
 import { classicWave } from "./classic-wave";
 import fc from "fast-check";
-import { createAnalysis, fillFixture } from "@widmo/audio";
+import { createAnalysis, fillFixture } from "@mleko/audio";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { describe, it, expect } from "vitest";
@@ -61,7 +61,7 @@ describe("programmable preset equations", () => {
 import { programmableMilk } from "./legacy";
 import { legacyGeometry } from "./legacy-geometry";
 import { legacyPreset } from "./legacy-preset";
-import type { Stage } from "@widmo/webgpu";
+import type { Stage } from "@mleko/webgpu";
 // The composite renders to an intermediate target, which the final stage presents.
 const compositeStage = (stages: readonly Stage[]) =>
   stages.find((stage) => stage.target === "target:composite")!;
@@ -171,7 +171,7 @@ it("draws smoothed classic lines in projectM's flipped frame", () => {
   }
   // Centered-spiro lines follow the same rule. At frames 35, 41, 47, 53 and 59 of martin - gentle
   // happiness, a segment crossed a pixel row through the corner of two pixels' diamonds and lit
-  // the other column under Widmo's own row and corner biases.
+  // the other column under Mleko's own row and corner biases.
   for (const instances of [1, 4]) {
     const spiro = geometryStage(0, 8, "line-strip", true, "centered-spiro", instances);
     expect(spiro).toMatchObject({ target: "target:flipped-rows", loadIntermediate: true });
@@ -204,7 +204,7 @@ it("draws smoothed classic lines in projectM's flipped frame", () => {
 
 it("draws custom-wave lines in projectM's flipped frame, thin or thick", () => {
   // A thin custom line whose samples sit on a row boundary lights the other row in projectM.
-  // On 120 frames of Psychotic Roulette's beat wave drawn alone, Widmo's rows differed at 31
+  // On 120 frames of Psychotic Roulette's beat wave drawn alone, Mleko's rows differed at 31
   // frames and projectM's flipped rows at none.
   for (const additive of [false, true])
     for (const instances of [1, 4]) {
@@ -221,7 +221,7 @@ it("draws custom-wave lines in projectM's flipped frame, thin or thick", () => {
 it("fills an untextured shape on the rows projectM rasterizes", () => {
   // A fan's interpolated colour lands on a half level at single pixels, and the row decides
   // which way it rounds. On 120 frames of shifter - liquid circuitry's additive shape, drawn
-  // alone, Widmo's rows differed at 17 pixels by one level and projectM's at none.
+  // alone, Mleko's rows differed at 17 pixels by one level and projectM's at none.
   for (const additive of [false, true]) {
     const fill = geometryStage(0, 9, "triangle-list", additive);
     expect(fill).toMatchObject({ target: "target:flipped-rows", loadIntermediate: true });
@@ -2385,7 +2385,7 @@ it("rasterizes a textured shape in projectM's bottom-up rows", () => {
   // projectM draws shapes into an OpenGL framebuffer whose first row is the bottom of the image.
   // The GPU interpolates a textured shape's texture coordinate from those window positions, and a
   // coordinate a few units in the last place away moves a filter weight to the next 1/256 step.
-  // Widmo copies its top-down history into a target with the rows reversed, draws the shape there
+  // Mleko copies its top-down history into a target with the rows reversed, draws the shape there
   // with y negated, and copies the rows back.
   const { stages } = programmableMilk(
     "[preset00]\nshapecode_0_enabled=1\nshapecode_0_sides=4\nshapecode_0_textured=1\nshapecode_0_a=1",
@@ -2664,7 +2664,7 @@ it("rounds a stored product before a constant scales it, alone or in a vector co
 
 it("fuses a product without a literal factor into a sampled scalar, even when a factor is a sum", () => {
   // martin - mucus cervix, measured at frame 15: projectM fuses `dx += f1*(noise.x - .5)` into
-  // one multiply-add. Widmo rounded the product, leaving zz one unit in the last place away.
+  // one multiply-add. Mleko rounded the product, leaving zz one unit in the last place away.
   const lower = (body: string) => translateShader("shader_body {" + body + "}", "warp").body;
   const noise =
     "float dx=lum(GetPixel(uv+.01)-GetPixel(uv-.01));float f1=.15+.1*q28;float2 uv4=uv+time/100;";

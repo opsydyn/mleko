@@ -31,7 +31,7 @@ const projectM = version.stdout.trim();
 if (version.status !== 0 || !["4.1.3", "4.1.8"].includes(projectM))
   throw new Error("Rebuild the comparator with verification/native/build.sh or build-4.1.8.sh");
 console.log("Native projectM", projectM);
-const root = mkdtempSync(join(tmpdir(), "widmo-corpus-"));
+const root = mkdtempSync(join(tmpdir(), "mleko-corpus-"));
 const entries = files.map((path, index) => {
   const file = resolve(path);
   const reference = join(root, String(index));
@@ -41,10 +41,10 @@ const entries = files.map((path, index) => {
   if (whole !== undefined) writeFileSync(source, whole, "latin1");
   const run = spawnSync(resolve(native), [source, reference], {
     stdio: "inherit",
-    env: { ...process.env, WIDMO_TRACE: join(reference, "signals.f32") },
+    env: { ...process.env, MLEKO_TRACE: join(reference, "signals.f32") },
   });
   if (run.status !== 0) throw new Error("Native capture failed for " + file);
-  const frames = process.env.WIDMO_ALL_FRAMES
+  const frames = process.env.MLEKO_ALL_FRAMES
     ? Array.from({ length: 120 }, (_, i) => i + 1)
     : [1, 30, 60, 90, 120];
   for (const frame of frames) {
@@ -78,9 +78,9 @@ const entries = files.map((path, index) => {
 const manifest = join(root, "manifest.json");
 writeFileSync(manifest, JSON.stringify(entries, null, 2));
 console.log("Native comparison manifest", manifest);
-if (process.env.WIDMO_CAPTURE_ONLY) process.exit(0);
+if (process.env.MLEKO_CAPTURE_ONLY) process.exit(0);
 const result = spawnSync("bun", ["run", "gpu"], {
   stdio: "inherit",
-  env: { ...process.env, WIDMO_MILK_CORPUS: manifest },
+  env: { ...process.env, MLEKO_MILK_CORPUS: manifest },
 });
 process.exitCode = result.status ?? 1;

@@ -1,6 +1,6 @@
 # Native texture binding census
 
-The prior corpus ledger identifies 15 originals whose first import error names a missing texture and eight whose first error reports multiple named images. We traced the active samplers on native frames 0 and 1 in the warp and composite programs. On Apple M4 Pro, all 23 originals ran for 120 frames in both the control and instrumented projectM 4.1.3 builds. The PPM files at frames 1, 30, 60, 90 and 120 matched byte for byte in all 115 pairs. These are native-to-native controls. Widmo’s last measured corpus totals are 371 matches, 85 visual differences and 96 import failures.
+The prior corpus ledger identifies 15 originals whose first import error names a missing texture and eight whose first error reports multiple named images. We traced the active samplers on native frames 0 and 1 in the warp and composite programs. On Apple M4 Pro, all 23 originals ran for 120 frames in both the control and instrumented projectM 4.1.3 builds. The PPM files at frames 1, 30, 60, 90 and 120 matched byte for byte in all 115 pairs. These are native-to-native controls. Mleko’s last measured corpus totals are 371 matches, 85 visual differences and 96 import failures.
 
 | Active binding observed | Originals | Details |
 | --- | ---: | --- |
@@ -26,7 +26,7 @@ On macOS, build the control with the repository’s normal reference build and a
 
 ```sh
 bash verification/native/build.sh "$work/control-reference-images"
-WIDMO_BINDING_PROBE=1 bash verification/native/build.sh "$work/probe-reference-images"
+MLEKO_BINDING_PROBE=1 bash verification/native/build.sh "$work/probe-reference-images"
 ```
 
 Use the two printed reference executable paths to locate the corresponding library directories. Supply the pinned preset pack, the repository asset directory and a fresh output path:
@@ -34,7 +34,7 @@ Use the two printed reference executable paths to locate the corresponding libra
 ```sh
 python3 verification/classic/texture-bindings/capture.py \
   "$control/reference" "$control/lib/lib" "$probe/lib/lib" \
-  "$pack" packages/widmo/assets "$work/binding-census"
+  "$pack" packages/mleko/assets "$work/binding-census"
 ```
 
 The runner verifies every input preset hash, starts separate native processes for control and probe, requires binding observations on both frames, and checks all five checkpoint hashes before writing the ledger. The output directory retains raw images, native shader dumps, signal traces and process logs.

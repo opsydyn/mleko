@@ -18,14 +18,14 @@ replace("(frame == 47 || frame == 48)", "(frame == 59 || frame == 60)")
 replace("BlurTexture::BlurLevel::Blur3", "BlurTexture::BlurLevel::Blur1")
 marker = '    capture("feedback", m_state.mainTexture.lock(), false);'
 replace(marker, marker + '''
-    if (frame == 60 && std::getenv("WIDMO_STAGES")) {
+    if (frame == 60 && std::getenv("MLEKO_STAGES")) {
         auto prior = m_state.blurTexture.GetDescriptorsForBlurLevel(BlurTexture::BlurLevel::Blur1);
         capture("prior1", prior.at(0).Texture(), false);
     }''')
 marker = '    capture("overlay", m_state.mainTexture.lock(), false);'
 replace(marker, marker + '''
-    if (frame == 60 && std::getenv("WIDMO_STAGES")) {
-        auto path = std::string(std::getenv("WIDMO_STAGES")) + "/uniforms.tsv";
+    if (frame == 60 && std::getenv("MLEKO_STAGES")) {
+        auto path = std::string(std::getenv("MLEKO_STAGES")) + "/uniforms.tsv";
         FILE* uniforms = std::fopen(path.c_str(), "w");
         if (!uniforms) std::abort();
         std::fprintf(uniforms, "frame\\ttime\\tq1\\tq2\\tq28\\tq30\\n%u\\t%.9g\\t%.9g\\t%.9g\\t%.9g\\t%.9g\\n", frame,
@@ -34,7 +34,7 @@ replace(marker, marker + '''
                      static_cast<double>(m_state.frameQVariables[29]));
         if (std::fclose(uniforms)) std::abort();
 
-        if (const char* input = std::getenv("WIDMO_COMPOSITE_MAIN_RGBA")) {
+        if (const char* input = std::getenv("MLEKO_COMPOSITE_MAIN_RGBA")) {
             // The main texture has already been y-flipped. Its GL row order matches capture("overlay").
             auto tex = m_state.mainTexture.lock();
             const auto width = tex->Width(), height = tex->Height();
@@ -52,7 +52,7 @@ replace(marker, marker + '''
     }''')
 marker = '    PerFrameUpdate();'
 replace(marker, marker + r'''
-    if (const char* path = std::getenv("WIDMO_Q_TRACE")) {
+    if (const char* path = std::getenv("MLEKO_Q_TRACE")) {
         static FILE* trace = std::fopen(path, "w");
         if (!trace) std::abort();
         if (frame == 1) {

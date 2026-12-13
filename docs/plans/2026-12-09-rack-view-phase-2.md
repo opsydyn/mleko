@@ -22,12 +22,12 @@ Status: approved, 2026-12-09, with all three recommendations below. Nothing is b
   track time of what is being heard. The Player's beat lamp uses the same number. The
   Beat's signal is worked out from it each frame, so a beat on Main lands with the sound.
 - **The beat grid.** `first-light.ts` keeps deck A's followed beat as `gridA`, and DJ mode
-  knows its beat count and downbeat. `beatPhase(grid, seconds)` in `@widmo/audio` already
+  knows its beat count and downbeat. `beatPhase(grid, seconds)` in `@mleko/audio` already
   says how far into its beat a moment is.
 - **Kinds.** The library has `Control` as a kind, coloured blue, and lets audio and
   control join, as voltages do. A `Port` lamp already shows a control reading, and
   whether it is negative.
-- **The blend.** `openCompositor` in `@widmo/webgpu` mixes two pictures by `amounts.z`. Its
+- **The blend.** `openCompositor` in `@mleko/webgpu` mixes two pictures by `amounts.z`. Its
   fourth uniform, `amounts.w`, is unused: the blend mode goes there. DJ mode passes 0 and
   is unchanged.
 - **Controls.** `Selector` (a knob that clicks between named positions), `Knob`, `Fader`,
@@ -69,7 +69,7 @@ Each step is one commit, with its tests, and leaves every existing check passing
 
 ### 1. Blend modes in the compositor
 
-In `@widmo/webgpu`, `openCompositor.draw` takes a blend mode. In linear light:
+In `@mleko/webgpu`, `openCompositor.draw` takes a blend mode. In linear light:
 
 | Mode       | B onto A, at the fader's amount `t` |
 | ---------- | ----------------------------------- |

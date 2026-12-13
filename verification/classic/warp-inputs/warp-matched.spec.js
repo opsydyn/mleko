@@ -44,9 +44,9 @@ for (const job of JSON.parse(readFileSync(join(root, "jobs.json")))) {
     expect(createHash("sha256").update(readFileSync(job.file)).digest("hex")).toBe(job.sha256);
     await page.getByLabel("MilkDrop preset").setInputFiles(job.file);
     await expect(page.getByRole("status")).toHaveText("Loaded " + job.name + ".milk");
-    expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+    expect(await page.evaluate(() => window.mlekoProbe.stats.fallback)).toBe(false);
     await page.evaluate((n) => {
-      while (window.widmoGraph.stats().tick < n) window.widmoGraph.step();
+      while (window.mlekoGraph.stats().tick < n) window.mlekoGraph.step();
     }, job.frame);
     const fetch = async (k) =>
       Buffer.from(await page.evaluate((k) => window.singleTrace.draws[k](), k), "base64");

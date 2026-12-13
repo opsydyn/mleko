@@ -7,32 +7,36 @@ import { Command } from "effect/ui";
 // missing, refuses or holds something else is never an error: a recall answers null, so
 // the caller falls back to its default, and a keep answers whether storage took it.
 
+// Read older sessions in place. A new value, including a reset rack, takes
+// precedence. Never duplicate large saved presets or modify the previous keys.
+const read = Effect.fnUntraced(function* (key: string) {
+  const store = yield* KeyValueStore.KeyValueStore;
+  const value = yield* store.get(key);
+  if (value !== undefined || !key.startsWith("mleko/")) return value;
+  return yield* store.get(key.replace(/^mleko\//, "widmo/"));
+});
+
+/** Text kept under `key` just as it was written, or null if there is none or it is unreadable. */
+export const recalledText = (key: string) =>
+  read(key).pipe(
+    Effect.map((text) => text ?? null),
+    Effect.orElseSucceed(() => null),
+  );
+
 const shelf = KeyValueStore.KeyValueStore.useSync((store) =>
   KeyValueStore.toSchemaStore(store, Schema.String),
 );
 
 // The choice kept under `key`, or null if there is none to read, from the store provided.
+const decodeChoice = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.String));
 const recalledChoice = (key: string) =>
-  Effect.flatMap(shelf, (store) =>
-    store.get(key).pipe(
-      Effect.map(Option.getOrNull),
-      Effect.orElseSucceed(() => null),
-    ),
-  );
+  recalledText(key).pipe(Effect.map((text) => Option.getOrNull(decodeChoice(text))));
 // Keeps `value` under `key` in the store provided, and says whether it took it.
 const keptChoice = (key: string, value: string) =>
   Effect.flatMap(shelf, (store) =>
     store.set(key, value).pipe(Effect.match({ onSuccess: () => true, onFailure: () => false })),
   );
 const plain = KeyValueStore.KeyValueStore.useSync((store) => store);
-/** Text kept under `key` just as it was written, or null if there is none or it is unreadable. */
-export const recalledText = (key: string) =>
-  Effect.flatMap(plain, (store) =>
-    store.get(key).pipe(
-      Effect.map((text) => text ?? null),
-      Effect.orElseSucceed(() => null),
-    ),
-  );
 /** Keeps `text` under `key` just as it is, and says whether storage took it. */
 export const keptText = (key: string, text: string) =>
   Effect.flatMap(plain, (store) =>
@@ -42,7 +46,7 @@ export const keptText = (key: string, text: string) =>
 export const browserStore = KeyValueStore.layerStorage(() => globalThis.localStorage);
 
 /** The choice kept under `key`, or null if there is none to read. */
-export class RecallChoice extends Command.Service<RecallChoice>()("widmo/RecallChoice", {
+export class RecallChoice extends Command.Service<RecallChoice>()("mleko/RecallChoice", {
   args: { key: Schema.String },
   success: Schema.NullOr(Schema.String),
 }) {
@@ -57,7 +61,7 @@ export class RecallChoice extends Command.Service<RecallChoice>()("widmo/RecallC
 }
 
 /** Keeps `value` under `key`, and says whether storage took it. */
-export class KeepChoice extends Command.Service<KeepChoice>()("widmo/KeepChoice", {
+export class KeepChoice extends Command.Service<KeepChoice>()("mleko/KeepChoice", {
   args: { key: Schema.String, value: Schema.String },
   success: Schema.Boolean,
 }) {

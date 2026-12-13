@@ -8,7 +8,7 @@ for zoom, quality in [(1, "lq"), (4, "hq")]:
     start = source.index(f"auto textureData = generate3D(32, {zoom});")
     end = source.index(upload, start) + len(upload)
     source = source[:end] + f'''
-        if (const auto dir = std::getenv("WIDMO_VOLUME_OUTPUT")) {{
+        if (const auto dir = std::getenv("MLEKO_VOLUME_OUTPUT")) {{
             glGetTexImage(GL_TEXTURE_3D, 0, GL_RGBA, GL_UNSIGNED_BYTE, textureData.data());
             std::ofstream out(std::string(dir) + "/noisevol-{quality}.rgba", std::ios::binary);
             out.write(reinterpret_cast<const char*>(textureData.data()), textureData.size()*4);

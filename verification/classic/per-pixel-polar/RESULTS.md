@@ -1,6 +1,6 @@
 # Per-pixel radius and angle
 
-Per-pixel equations now receive projectM 4.1.3’s float32 mesh radius and angle on the Apple M4 Pro. projectM rounds each vertex’s aspect-scaled coordinates to float32, takes `hypotf` and `atan2f` of them and widens the results to double. Widmo computed both values from the exact products in float64. Controls that read the last bits of `rad` or `ang` therefore differed from projectM at nearly every pixel. Four of the five controls now match exactly. The fifth reads the last bit of every angle. It still differs around the 52 of 825 vertices where macOS `atan2f` does not return the nearest float32. Replaying the 214 importable originals whose per-pixel equations name `rad` or `ang` gained 3 checkpoints and lost none. *Bmelgren & Krash - Rainbow Orb Peacock (Lonely Signal Gone Mad Mix)* now matches projectM at all five, with at most 18 pixels per checkpoint differing by no more than 2 levels. *martin - unholy amulet* now matches byte for byte at all five, and byte-identical checkpoints rose from 440 to 451. The ledger records **518 matches, 23 visual divergences and 11 original-byte import failures**. [Complete ledger](corpus.json) · [Checkpoint summary](checkpoint-summary.json)
+Per-pixel equations now receive projectM 4.1.3’s float32 mesh radius and angle on the Apple M4 Pro. projectM rounds each vertex’s aspect-scaled coordinates to float32, takes `hypotf` and `atan2f` of them and widens the results to double. Mleko computed both values from the exact products in float64. Controls that read the last bits of `rad` or `ang` therefore differed from projectM at nearly every pixel. Four of the five controls now match exactly. The fifth reads the last bit of every angle. It still differs around the 52 of 825 vertices where macOS `atan2f` does not return the nearest float32. Replaying the 214 importable originals whose per-pixel equations name `rad` or `ang` gained 3 checkpoints and lost none. *Bmelgren & Krash - Rainbow Orb Peacock (Lonely Signal Gone Mad Mix)* now matches projectM at all five, with at most 18 pixels per checkpoint differing by no more than 2 levels. *martin - unholy amulet* now matches byte for byte at all five, and byte-identical checkpoints rose from 440 to 451. The ledger records **518 matches, 23 visual divergences and 11 original-byte import failures**. [Complete ledger](corpus.json) · [Checkpoint summary](checkpoint-summary.json)
 
 ## Where the values differed
 
@@ -18,15 +18,15 @@ After the [warp-mesh correction](../ouboros-warp-mesh/RESULTS.md), a control who
 
 ## projectM’s rule
 
-`PerPixelMesh.cpp` computes `hypotf(x * aspectX, y * aspectY)` and `atan2f(y * aspectY, x * aspectX)` in float32 when the viewport changes. It sets the centre vertex’s angle to zero. The per-pixel context receives both values converted to double. At each of 13 viewport sizes, Widmo’s float64 angle differed from macOS `atan2f` at 808 of 825 vertices: every vertex whose angle is not zero. The float32 rounding of V8’s `Math.hypot` of the rounded products equals macOS `hypotf` at all 10,725 vertices of those sizes.
+`PerPixelMesh.cpp` computes `hypotf(x * aspectX, y * aspectY)` and `atan2f(y * aspectY, x * aspectX)` in float32 when the viewport changes. It sets the centre vertex’s angle to zero. The per-pixel context receives both values converted to double. At each of 13 viewport sizes, Mleko’s float64 angle differed from macOS `atan2f` at 808 of 825 vertices: every vertex whose angle is not zero. The float32 rounding of V8’s `Math.hypot` of the rounded products equals macOS `hypotf` at all 10,725 vertices of those sizes.
 
 ## The remaining angle difference
 
 macOS `atan2f` is not correctly rounded. Over the 10,712 vertices of those sizes other than the centres, it returned the neighbour of the nearest float32 at 720: 484 below it and 236 above. At 640 × 400 that happens at 52 of 825 vertices. Sixteen of them lie on the negative x axis. There `atan2f(+0, −1)` returns `0x1.921fb4p+1`, the float32 just below `0x1.921fb6p+1`, which is the one nearest π. It also differed at 115,240 of 2,000,000 random inputs. Neither `atan` nor `atanf` of the float32 quotient reproduces it.
 
-Widmo supplies the nearest float32. At every vertex of those sizes whose angle a float32 cannot represent exactly, V8’s double `atan2` lies at least 247,944 double ulps from a float32 rounding midpoint. Rounding it therefore picks the nearest float32.
+Mleko supplies the nearest float32. At every vertex of those sizes whose angle a float32 cannot represent exactly, V8’s double `atan2` lies at least 247,944 double ulps from a float32 rounding midpoint. Rounding it therefore picks the nearest float32.
 
-In the last-bit control, 42,713 pixels still differ at frame 1. Each lies in a mesh cell with one of the 52 vertices at a corner, and each of the 52 has differing pixels beside it. With rows counted from the bottom instead, 19,627 differing pixels fall outside those cells, so the match does not follow from the cell size alone. Widmo does not reproduce one platform’s maths library, so this control keeps its residual on the macOS reference.
+In the last-bit control, 42,713 pixels still differ at frame 1. Each lies in a mesh cell with one of the 52 vertices at a corner, and each of the 52 has differing pixels beside it. With rows counted from the bottom instead, 19,627 differing pixels fall outside those cells, so the match does not follow from the cell size alone. Mleko does not reproduce one platform’s maths library, so this control keeps its residual on the macOS reference.
 
 ![Last-bit angle control at frame 30 after the change, with the 52 vertices marked](angle-residual.png)
 
@@ -34,7 +34,7 @@ In the last-bit control, 42,713 pixels still differ at frame 1. Each lies in a m
 
 ## Production change
 
-The vertex loop rounds the aspect-scaled coordinates to float32 once. It sets `rad` to the float32 rounding of their `Math.hypot` and `ang` to the float32 rounding of their `Math.atan2`. The same radius still feeds the warp vertex shader, so the loop computes one radius per vertex instead of two. At the centre, `atan2` of two positive zeros is zero, as projectM’s explicit rule requires. Frame timing was not measured for this change. [Mesh values](../../../packages/widmo/src/legacy.ts)
+The vertex loop rounds the aspect-scaled coordinates to float32 once. It sets `rad` to the float32 rounding of their `Math.hypot` and `ang` to the float32 rounding of their `Math.atan2`. The same radius still feeds the warp vertex shader, so the loop computes one radius per vertex instead of two. At the centre, `atan2` of two positive zeros is zero, as projectM’s explicit rule requires. Frame timing was not measured for this change. [Mesh values](../../../packages/mleko/src/legacy.ts)
 
 ## Regression fixture
 
@@ -72,7 +72,7 @@ bunx playwright test -c apps/playground/playwright.config.ts -g 'retained classi
 To regenerate the native fixture frames on macOS, build the pinned reference with `bash verification/native/build.sh` and set `REFERENCE` to the executable it prints.
 
 ```sh
-WIDMO_CAPTURE_ONLY=1 WIDMO_TEXTURE_DIR="$PWD/packages/widmo/assets" \
+MLEKO_CAPTURE_ONLY=1 MLEKO_TEXTURE_DIR="$PWD/packages/mleko/assets" \
   bun verification/native/corpus.ts "$REFERENCE" verification/fixtures/per-pixel-polar-precision.milk
 ```
 

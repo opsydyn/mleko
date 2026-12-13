@@ -1,10 +1,10 @@
 # Integer remainder in *astral projection*
 
-*Flexi + Martin - astral projection* and *Flexi - braggadocio* now match projectM 4.1.3 at all five checkpoints on the Apple M4 Pro. Both failed at frame 1. Widmo’s remainder operator kept the exact value of an out-of-range dividend, whereas projectM converts each operand to a 32-bit integer. Replaying the 270 renderable originals that use the operator gained four checkpoints and lost none. The ledger now records **513 matches, 28 visual divergences and 11 original-byte import failures**. [Complete ledger](corpus.json) · [Checkpoint summary](checkpoint-summary.json)
+*Flexi + Martin - astral projection* and *Flexi - braggadocio* now match projectM 4.1.3 at all five checkpoints on the Apple M4 Pro. Both failed at frame 1. Mleko’s remainder operator kept the exact value of an out-of-range dividend, whereas projectM converts each operand to a 32-bit integer. Replaying the 270 renderable originals that use the operator gained four checkpoints and lost none. The ledger now records **513 matches, 28 visual divergences and 11 original-byte import failures**. [Complete ledger](corpus.json) · [Checkpoint summary](checkpoint-summary.json)
 
 ## Where the frames diverged
 
-At frame 1 Widmo drew 933 pixels that projectM left black or dimmer, scattered across the whole frame in 2 × 2 blocks. Custom wave 0 draws 512 thick additive dots. Each dot’s position starts from a pseudo-random remainder.
+At frame 1 Mleko drew 933 pixels that projectM left black or dimmer, scattered across the whole frame in 2 × 2 blocks. Custom wave 0 draws 512 thick additive dots. Each dot’s position starts from a pseudo-random remainder.
 
 ```
 xx = ((sample*0983624912364)%10000000+100)/10000000;
@@ -12,13 +12,13 @@ yy = ((xx*1896575575)%10000000+100)/10000000;
 zz = ((yy*58652340875)%10000000+100)/10000000;
 ```
 
-projectM-eval computes `%` as `(int)a % (int)b` in C. On arm64 that cast truncates toward zero, clamps to the signed 32-bit range and converts NaN to zero. Every sample above about 0.0022 makes a dividend beyond 2³¹ − 1, so nearly all 512 dots share one remainder and one position. Widmo truncated without clamping, so each dot kept a distinct remainder and its own position. The cast is in `prjm_eval_func_mod` in the pinned crate’s `vendor/projectm-eval/projectm-eval/TreeFunctions.c`.
+projectM-eval computes `%` as `(int)a % (int)b` in C. On arm64 that cast truncates toward zero, clamps to the signed 32-bit range and converts NaN to zero. Every sample above about 0.0022 makes a dividend beyond 2³¹ − 1, so nearly all 512 dots share one remainder and one position. Mleko truncated without clamping, so each dot kept a distinct remainder and its own position. The cast is in `prjm_eval_func_mod` in the pinned crate’s `vendor/projectm-eval/projectm-eval/TreeFunctions.c`.
 
 ## Native controls
 
 The [fixture](../../fixtures/remainder-clamp.milk) places four shapes by one remainder each. Clamping and plain truncation place each shape differently, so projectM’s own frames decide between them.
 
-| Shape | Remainder | projectM x | Widmo before | Widmo after |
+| Shape | Remainder | projectM x | Mleko before | Mleko after |
 | --- | --- | ---: | ---: | ---: |
 | Red | `3000000000 % 10000000` | 0.4727 | 0.0984 | 0.4727 |
 | Green | `(0-3000000000) % 10000000` | 0.5242 | 0.8984 | 0.5242 |
@@ -29,7 +29,7 @@ Each position is the shape’s horizontal centroid as a fraction of the 640-pixe
 
 ## Production change
 
-The remainder in the equation evaluator converts both operands as the arm64 cast does. It still reads the dividend first, because a native trace of `rand(100)%rand(20)` fixes the order of random draws. A zero divisor still yields zero, and the result is never negative zero. A unit test covers large positive and negative dividends, a large divisor, NaN, and negative operands. [Equation evaluator](../../../packages/widmo/src/eel.ts)
+The remainder in the equation evaluator converts both operands as the arm64 cast does. It still reads the dividend first, because a native trace of `rand(100)%rand(20)` fixes the order of random draws. A zero divisor still yields zero, and the result is never negative zero. A unit test covers large positive and negative dividends, a large divisor, NaN, and negative operands. [Equation evaluator](../../../packages/mleko/src/eel.ts)
 
 ## Full corpus replay
 
@@ -60,7 +60,7 @@ bunx playwright test -c apps/playground/playwright.config.ts -g 'retained classi
 To regenerate the native fixture frames on macOS, build the pinned reference with `bash verification/native/build.sh` and set `REFERENCE` to the executable it prints. The capture prints a manifest whose reference directory holds the five PNG frames.
 
 ```sh
-WIDMO_CAPTURE_ONLY=1 WIDMO_TEXTURE_DIR="$PWD/packages/widmo/assets" \
+MLEKO_CAPTURE_ONLY=1 MLEKO_TEXTURE_DIR="$PWD/packages/mleko/assets" \
   bun verification/native/corpus.ts "$REFERENCE" verification/fixtures/remainder-clamp.milk
 ```
 

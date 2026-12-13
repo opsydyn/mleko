@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import fc from "fast-check";
-import { estimateBpm } from "@widmo/audio";
+import { estimateBpm } from "@mleko/audio";
 import {
   demoBars,
   demoCycle,

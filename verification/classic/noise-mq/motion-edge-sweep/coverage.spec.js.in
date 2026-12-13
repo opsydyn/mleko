@@ -2,7 +2,7 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { motionStage } from "../../../packages/widmo/src/legacy-gpu";
+import { motionStage } from "../../../packages/mleko/src/legacy-gpu";
 
 const work = process.env.LINE_SWEEP;
 const jobs = JSON.parse(readFileSync(process.env.MOTION_JOBS));

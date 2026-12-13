@@ -21,7 +21,7 @@ export default Alchemy.Stack(
   "mleko",
   {
     providers: Cloudflare.providers(),
-    // Widmo's own store, apart from the account's default one that fold-kit-experiments uses,
+    // Mleko's own store, apart from the account's default one that fold-kit-experiments uses,
     // so the two repositories can each move to a new Alchemy when they choose.
     state: Cloudflare.state({ workerName: "mleko-state-store" }),
   },

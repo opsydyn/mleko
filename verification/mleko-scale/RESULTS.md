@@ -12,7 +12,7 @@
 
 ## Decision and scope
 
-Try `?profile=enhanced&scale=reference` in the Player. Remove the scale parameter to restore approved Enhanced. The [Effect program](../../apps/playground/src/first-light.ts) chooses the policy. The [graph session](../../packages/webgpu/src/graph-session.ts) separates simulation and presentation textures. [The presentation stage](../../packages/widmo/src/legacy-gpu.ts) performs area reduction for smaller outputs. At 4K the final programmable composite still runs at 3840×2160. History, geometry and blur are computed on the reference grid, 1920×1080 at 16:9. The option changes scene dimensions visible to preset equations. It cannot recover native 4K detail already absent from the feedback. No preset-specific adjustments, global gain, audio or scheduling changes.
+Try `?profile=enhanced&scale=reference` in the Player. Remove the scale parameter to restore approved Enhanced. The [Effect program](../../apps/playground/src/first-light.ts) chooses the policy. The [graph session](../../packages/webgpu/src/graph-session.ts) separates simulation and presentation textures. [The presentation stage](../../packages/mleko/src/legacy-gpu.ts) performs area reduction for smaller outputs. At 4K the final programmable composite still runs at 3840×2160. History, geometry and blur are computed on the reference grid, 1920×1080 at 16:9. The option changes scene dimensions visible to preset equations. It cannot recover native 4K detail already absent from the feedback. No preset-specific adjustments, global gain, audio or scheduling changes.
 
 ## Controlled experiment
 

@@ -12,7 +12,7 @@ const cases = [
   ["apps/promo/src/site.ts", ["promo"], ["promo:browser"]],
   ["apps/showcase/src/pages/index.astro", ["showcase"], ["showcase:browser"]],
   ["apps/playground/src/main.ts", ["playground"], ["playground:gpu"]],
-  ["packages/audio/src/fft-window.ts", ["playground"], ["audio:test", "widmo:test"]],
+  ["packages/audio/src/fft-window.ts", ["playground"], ["audio:test", "mleko:test"]],
   [
     "packages/opensubsonic-effect/src/index.ts",
     [],

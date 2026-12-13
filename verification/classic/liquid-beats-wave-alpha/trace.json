@@ -9,13 +9,13 @@
    "float32": 1.4544421434402466
   },
   "alpha": {
-   "widmoBefore": 0.8304720520973206,
+   "mlekoBefore": 0.8304720520973206,
    "projectM": 0.8304722905158997,
    "float32StepsApart": 4
   },
   "fadeFrames": "The volume lies inside the preset's fade range, 0.97 to 1.67, with an alpha below 1 at 41 of the 120 frames. The alpha before the change differed from the float32 chain at 39 of them."
  },
- "cause": "projectM sums the three band levels and scales them by 0.333 as floats, and computes the wave's alpha from the volume in three float operations. Widmo summed and scaled in float64 and computed the fade in float64, rounding once. The alpha differed by a few float32 steps, which moves a blended pixel by one level where the blend lands on a rounding boundary.",
+ "cause": "projectM sums the three band levels and scales them by 0.333 as floats, and computes the wave's alpha from the volume in three float operations. Mleko summed and scaled in float64 and computed the fade in float64, rounding once. The alpha differed by a few float32 steps, which moves a blended pixel by one level where the blend lands on a rounding boundary.",
  "consecutiveFrames": {
   "description": "Over 120 consecutive frames against projectM. A frame passes within the usual tolerances.",
   "original": {

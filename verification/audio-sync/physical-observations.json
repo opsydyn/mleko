@@ -14,10 +14,10 @@
     "audioWindowMs": 4,
     "screen": "Primary Dell U2422H, 1920x1080, 60 Hz",
     "speaker": "Mac mini speakers",
-    "fileSource": "Widmo local MP3",
-    "lineSource": "Independent system MP3 playback through the speakers, default Yeti stereo microphone into Widmo",
+    "fileSource": "Mleko local MP3",
+    "lineSource": "Independent system MP3 playback through the speakers, default Yeti stereo microphone into Mleko",
     "geometry": "1200x919 CSS pixel viewport at DPR 1 on the primary display",
-    "feedback": "The live input feeds visualization only. It is not sent to the speakers by Widmo.",
+    "feedback": "The live input feeds visualization only. It is not sent to the speakers by Mleko.",
     "sensorSession": "Continuous AVFoundation camera and microphone acquisition for both physical routes and the reference segment",
     "numericAcquisitionSha256": "9cce8af0e69ad2279bbe00188722614dfc7919745d5f917989a31162c4587181"
   },

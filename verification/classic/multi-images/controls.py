@@ -22,8 +22,8 @@ def capture(name, source):
     path.mkdir()
     preset = path / "preset.milk"
     preset.write_text(source)
-    env = dict(os.environ, WIDMO_TRACE=str(path / "signals.f32"),
-               WIDMO_TEXTURE_DIR=str(root / "packages/widmo/assets"))
+    env = dict(os.environ, MLEKO_TRACE=str(path / "signals.f32"),
+               MLEKO_TEXTURE_DIR=str(root / "packages/mleko/assets"))
     subprocess.run([reference, preset, path], env=env, check=True)
     images = {}
     for n in frames:

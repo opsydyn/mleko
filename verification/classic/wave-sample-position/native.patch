@@ -13,7 +13,7 @@
          LoadPerPointEvaluationVariables(sampleIndex, sampleDataL[sample], sampleDataR[sample]);
 
          m_perPointContext.ExecutePerPointCode();
-+        if (std::getenv("WIDMO_SAMPLE_TRACE") && sample == 3 && (sampleCount == 8 || m_index == 3))
++        if (std::getenv("MLEKO_SAMPLE_TRACE") && sample == 3 && (sampleCount == 8 || m_index == 3))
 +        {
 +            std::printf("sample %d %d %.17g %.17g %.17g %.17g %.17g\n", m_index, sampleCount,
 +                static_cast<double>(sampleIndex), *m_perPointContext.x, *m_perPointContext.y,

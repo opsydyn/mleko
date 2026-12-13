@@ -1,4 +1,4 @@
-"""Capture native composite inputs. Run from the Widmo root with a patched reference."""
+"""Capture native composite inputs. Run from the Mleko root with a patched reference."""
 import hashlib
 import json
 import os
@@ -20,7 +20,7 @@ for i, record in enumerate(json.loads((study / "controls.json").read_text())):
     out.mkdir()
     levels = record["levels"]
     env = dict(os.environ, COMPOSITE_CAP=str(out), COMPOSITE_LEVELS=str(max(levels, default=0)),
-               WIDMO_TEXTURE_DIR=str(Path("packages/widmo/assets").resolve()), WIDMO_TRACE=str(out/"signals"))
+               MLEKO_TEXTURE_DIR=str(Path("packages/mleko/assets").resolve()), MLEKO_TRACE=str(out/"signals"))
     subprocess.run([reference.resolve(), file, out], env=env, check=True)
     for frame in (1, 30, 60, 90, 120):
         assert (out/f"{frame}.ppm").read_bytes() == (Path(entry["reference"])/f"{frame}.ppm").read_bytes()

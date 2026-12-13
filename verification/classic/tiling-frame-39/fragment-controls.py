@@ -1,4 +1,4 @@
-"""Add reversible measurement hooks to a disposable Widmo checkout from either side of this correction."""
+"""Add reversible measurement hooks to a disposable Mleko checkout from either side of this correction."""
 from pathlib import Path
 import sys
 
@@ -8,8 +8,8 @@ def insert(text, marker, replacement):
     return text.replace(marker, replacement)
 
 repo = Path(sys.argv[1])
-renderer = repo / "packages/widmo/src/legacy-gpu.ts"
-runtime = repo / "packages/widmo/src/legacy.ts"
+renderer = repo / "packages/mleko/src/legacy-gpu.ts"
+runtime = repo / "packages/mleko/src/legacy.ts"
 shader = renderer.read_text()
 source = runtime.read_text()
 fragment_helpers = r'''

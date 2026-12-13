@@ -50,7 +50,7 @@ test("applies local preset data, plays decoded MP3 samples and preserves active 
   await level.press("Home");
   await page.getByRole("button", { name: "Play", exact: true }).click();
   // The playhead advances through the tone while the output is muted.
-  await expect.poll(() => page.evaluate(() => window.widmoGraph.stats().tick)).toBeGreaterThan(37);
+  await expect.poll(() => page.evaluate(() => window.mlekoGraph.stats().tick)).toBeGreaterThan(37);
   expect(await page.evaluate(() => Reflect.get(window, "lastWave"))).toEqual([0, 0]);
   await level.press("End");
   await expect
@@ -62,9 +62,9 @@ test("applies local preset data, plays decoded MP3 samples and preserves active 
     )
     .toBe(true);
   await page.getByRole("button", { name: "Pause", exact: true }).click();
-  const tick = await page.evaluate(() => window.widmoGraph.stats().tick);
+  const tick = await page.evaluate(() => window.mlekoGraph.stats().tick);
   await page.waitForTimeout(100);
-  expect(await page.evaluate(() => window.widmoGraph.stats().tick)).toBe(tick);
+  expect(await page.evaluate(() => window.mlekoGraph.stats().tick)).toBe(tick);
   await audio.setInputFiles({
     name: "bad.mp3",
     mimeType: "audio/mpeg",
@@ -114,11 +114,11 @@ test("a paused cue updates the transport and a delayed scratch reaches the pictu
   await page.waitForTimeout(600);
   await page.getByRole("spinbutton", { name: "Scrub" }).press("ArrowRight");
   await page.waitForTimeout(300);
-  const early = await page.evaluate(() => window.widmoGraph.stats().tick);
+  const early = await page.evaluate(() => window.mlekoGraph.stats().tick);
   await expect
-    .poll(() => page.evaluate(() => window.widmoGraph.stats().tick))
+    .poll(() => page.evaluate(() => window.mlekoGraph.stats().tick))
     .toBeGreaterThan(early + 2);
-  expect(await page.evaluate(() => window.widmoGraph.stats().running)).toBe(false);
+  expect(await page.evaluate(() => window.mlekoGraph.stats().running)).toBe(false);
 });
 
 test("a newer track owns playback if an earlier file read finishes later", async ({ page }) => {

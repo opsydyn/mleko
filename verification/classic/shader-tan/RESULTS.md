@@ -25,7 +25,7 @@ From the repository root, run the unit and GPU suites, then compare the cohort a
 ```sh
 bun run test
 bun run gpu
-WIDMO_CAPTURE_ONLY=1 bun verification/native/corpus.ts "$reference" verification/fixtures/shader-tan.milk
+MLEKO_CAPTURE_ONLY=1 bun verification/native/corpus.ts "$reference" verification/fixtures/shader-tan.milk
 python3 verification/native/batch.py "$presets" "$reference" "$newOutput" \
   --baseline verification/classic/animated-shapes/corpus.json --select 'Unsupported shader symbol tan$'
 ```

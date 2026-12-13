@@ -82,7 +82,7 @@ import {
   type TvChoice,
 } from "./rack-shelf";
 import { programFile, programIndex, programNames } from "./programs";
-import { blends } from "@widmo/webgpu";
+import { blends } from "@mleko/webgpu";
 
 // The Rack view: three screens over a rack of modules, a Track, three Milks, a Mix and the
 // Outputs, patched with cables. It keeps the patch and the layout; the session owns the

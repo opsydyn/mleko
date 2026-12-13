@@ -12,4 +12,4 @@ class PulseTap extends AudioWorkletProcessor {
     return true;
   }
 }
-registerProcessor("widmo-measure-pulse", PulseTap);
+registerProcessor("mleko-measure-pulse", PulseTap);

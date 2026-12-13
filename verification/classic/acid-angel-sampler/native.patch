@@ -15,7 +15,7 @@
      m_state.mainTexture = m_flipTexture.Texture();
  
 +    static unsigned draws = 0;
-+    const char* directory = std::getenv("WIDMO_CAPTURE");
++    const char* directory = std::getenv("MLEKO_CAPTURE");
 +    const bool trace = ++draws == 9 && directory;
 +    const auto dump = [&](auto texture, const char* name, bool floating, bool flip) {
 +        if (texture->Width() != 640 || texture->Height() != 400) std::abort();
@@ -34,7 +34,7 @@
 +    };
 +    if (trace) {
 +        auto texture = m_state.mainTexture.lock();
-+        if (const char* input = std::getenv("WIDMO_INPUT")) {
++        if (const char* input = std::getenv("MLEKO_INPUT")) {
 +            std::vector<unsigned char> bytes(640*400*4);
 +            FILE* file = std::fopen(input,"rb");
 +            if (!file || std::fread(bytes.data(),1,bytes.size(),file)!=bytes.size() || std::fgetc(file)!=EOF || std::fclose(file)) std::abort();
@@ -75,7 +75,7 @@
      found = program.rfind('}');
      if (found != std::string::npos)
      {
-+        if (m_type == ShaderType::WarpShader && !std::getenv("WIDMO_UV_ONLY")) {
++        if (m_type == ShaderType::WarpShader && !std::getenv("MLEKO_UV_ONLY")) {
 +            program.replace(int(found), 1, "_mv_tex_coords = float4(ret.xyz, 1.0); _return_value = float4(ret.xyz, 1.0); }\n");
 +        } else
          program.replace(int(found), 1, "_return_value = float4(ret.xyz, 1.0);\n"

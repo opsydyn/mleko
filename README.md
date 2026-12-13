@@ -95,11 +95,11 @@ To regenerate the independent native reference on macOS, install Xcode Command L
 
 ```sh
 reference_dir=$(mktemp -d)
-WIDMO_ALL_FRAMES=1 bash verification/native/build.sh "$reference_dir"
-WIDMO_REFERENCE_DIR="$reference_dir" bun run check --force
+MLEKO_ALL_FRAMES=1 bash verification/native/build.sh "$reference_dir"
+MLEKO_REFERENCE_DIR="$reference_dir" bun run check --force
 ```
 
-For a five-checkpoint native run, omit `WIDMO_ALL_FRAMES`. The retained five reference PNGs and signal file can be compared byte-for-byte on the recorded environment. Pixel thresholds are used for comparisons across renderers. First Light is qualified with synthetic and recorded input. The programmable corpus has a separate fixed-clock comparison. [Corpus verification](verification/programmable/RESULTS.md)
+For a five-checkpoint native run, omit `MLEKO_ALL_FRAMES`. The retained five reference PNGs and signal file can be compared byte-for-byte on the recorded environment. Pixel thresholds are used for comparisons across renderers. First Light is qualified with synthetic and recorded input. The programmable corpus has a separate fixed-clock comparison. [Corpus verification](verification/programmable/RESULTS.md)
 
 ### Effect linting
 
@@ -125,7 +125,7 @@ To audit a deferred rule, remove its workspace `"off"` entry in a scratch checko
 │   ├── opensubsonic-effect/  Media server client
 │   ├── ui-webgpu/            Effect UI scene vocabulary and host
 │   ├── webgpu/               Device sessions and render graph
-│   └── widmo/                MilkDrop interpreter and visuals
+│   └── mleko/                MilkDrop interpreter and visuals
 ├── infra/
 │   ├── mleko/                Player hosting
 │   ├── promo/                Website hosting and redirects
@@ -146,7 +146,7 @@ To audit a deferred rule, remove its workspace `"off"` entry in a scratch checko
 | [`packages/ui-webgpu`](packages/ui-webgpu/README.md)                     | Effect UI vocabulary, keyed host nodes, ordered render commits                               |
 | [`packages/webgpu`](packages/webgpu/README.md)                           | Scoped canvas/device lifetime, retained pipelines, render targets, scheduling and submission |
 | [`packages/audio`](packages/audio/README.md)                             | Stereo PCM, spectral analysis and waveform alignment                                         |
-| [`packages/widmo`](packages/widmo/README.md)                             | Preset interpretation, visual composition, WGSL and audio-to-uniform bindings                |
+| [`packages/mleko`](packages/mleko/README.md)                             | Preset interpretation, visual composition, WGSL and audio-to-uniform bindings                |
 | [`packages/effect-knobs`](packages/effect-knobs/README.md)               | Audio controls, displays, panels and MIDI support                                            |
 | [`packages/opensubsonic-effect`](packages/opensubsonic-effect/README.md) | OpenSubsonic client, generated API and streaming support                                     |
 | [`packages/night-current`](packages/night-current/README.md)             | Offline synthesiser, score and stem verification for an original track                       |
@@ -173,7 +173,7 @@ Classic presets can use the default waveform modes, stereo spectrum data, feedba
 
 The First Light view declares four keyed passes. The GPU host executes them in scene order. The frame clock moves signal data directly into reusable arrays. Pausing, resuming and stepping act on the same scoped session. The workspace shares one Bun lockfile and imports Effect UI from Effect 4.2.1. [Architecture decision](docs/adr/0001-first-light.md)
 
-The controls use Effect UI. The renderer and audio packages retain the Widmo name. The Player uses two hosts. The HTML host handles controls and the WebGPU host presents the picture. [Effect Knobs](packages/effect-knobs/README.md), the [Player and DJ layouts](apps/playground/src/styles/index.ts) and the [showcase](apps/showcase/src/layouts/Shell.astro) use Pleat. See [how to compare production builds locally](verification/pleat/LAYOUTS.md). The GPU vocabulary lets a scene describe meshes and render passes independently of the HTML layout. See [the GPU design](docs/adr/0007-gpu-packages-rework.md).
+The controls use Effect UI. The Player uses two hosts. The HTML host handles controls and the WebGPU host presents the picture. [Effect Knobs](packages/effect-knobs/README.md), the [Player and DJ layouts](apps/playground/src/styles/index.ts) and the [showcase](apps/showcase/src/layouts/Shell.astro) use Pleat. See [how to compare production builds locally](verification/pleat/LAYOUTS.md). The GPU vocabulary lets a scene describe meshes and render passes independently of the HTML layout. See [the GPU design](docs/adr/0007-gpu-packages-rework.md).
 
 ## Credits
 
