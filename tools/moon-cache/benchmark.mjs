@@ -16,6 +16,9 @@ const host = "https://mleko-cache-buildcacheworker-pilot-pyqml3qbkwsqkclb.opsydy
 const read = process.env.MOON_CACHE_READ_TOKEN;
 const write = process.env.MOON_CACHE_WRITE_TOKEN;
 assert(read && write && read !== write, "Two distinct pilot credentials required");
+// The affected-task selector spawns Moon with the inherited environment.
+delete process.env.MOON_CACHE_READ_TOKEN;
+delete process.env.MOON_CACHE_WRITE_TOKEN;
 const src = resolve(import.meta.dirname, "../..");
 const apps = ["playground", "showcase", "promo"];
 const { HOME, PATH, TMPDIR } = process.env;
@@ -69,9 +72,9 @@ remote:
   return cwd;
 }
 
-function manifest(cwd) {
+function manifest(cwd, selected) {
   const files = {};
-  for (const app of apps) {
+  for (const app of selected) {
     const dir = join(cwd, "apps", app, "dist");
     const entries = readdirSync(dir, { recursive: true, withFileTypes: true }).filter((entry) =>
       entry.isFile(),
@@ -85,12 +88,12 @@ function manifest(cwd) {
   return files;
 }
 
-function build(cwd, label, credentials, expected) {
+function build(cwd, label, credentials, expected, selected = apps) {
   const start = performance.now();
   const log = run(
     cwd,
     "bun",
-    ["run", "moon", "run", ...apps.map((app) => app + ":build")],
+    ["run", "moon", "run", ...selected.map((app) => app + ":build")],
     credentials,
   );
   const ms = Math.round(performance.now() - start);
@@ -106,13 +109,20 @@ function build(cwd, label, credentials, expected) {
     hits.filter((match) => match[2]).length,
     "remote",
   );
-  assert.equal(hits.length, expected === "miss" ? 0 : apps.length, label);
-  assert.equal(
-    hits.filter((match) => match[2]).length,
-    expected === "remote" ? apps.length : 0,
+  for (const app of selected) {
+    assert(log.includes(app + ":build ("), "Missing build for " + app);
+  }
+  assert.deepEqual(
+    hits.map((match) => match[1]).sort(),
+    expected === "miss" ? [] : [...selected].sort(),
     label,
   );
-  return manifest(cwd);
+  assert.equal(
+    hits.filter((match) => match[2]).length,
+    expected === "remote" ? selected.length : 0,
+    label,
+  );
+  return manifest(cwd, selected);
 }
 
 await probe("/status", undefined, 401);
@@ -124,26 +134,89 @@ await probe("/other" + key, read, 403);
 console.log("Access checks passed");
 const reader = { MOON_REMOTE_CACHE_TOKEN: read };
 const writer = { CI: "true", MOON_REMOTE_CACHE_TOKEN: write };
-const trials = process.env.GITHUB_ACTIONS === "true" ? 3 : 1;
-for (let i = 1; i <= trials; i++) {
-  const root = mkdtempSync(join(tmpdir(), "mleko-pilot-"));
-  try {
-    console.log("Trial", i);
-    const nonce = randomUUID();
-    const baseline = checkout(root, "baseline", nonce);
-    build(baseline, "Uncached local", { CI: "true" }, "miss");
-    const cold = checkout(root, "writer", nonce, host);
-    const original = build(cold, "Cold writer", writer, "miss");
-    assert.deepEqual(build(cold, "Warm local", writer, "local"), original);
-    const fresh = checkout(root, "reader", nonce, host);
-    assert.deepEqual(build(fresh, "Fresh reader", reader, "remote"), original);
-    console.log(Object.keys(original).length, "files matched SHA-256");
-    if (i === 1) {
-      appendFileSync(join(fresh, "packages/effect-knobs/src/button.ts"), "\n// " + nonce + "\n");
-      build(fresh, "Shared change", reader, "miss");
-      build(checkout(root, "anonymous", nonce, host), "Anonymous", {}, "miss");
-      build(checkout(root, "offline", nonce, "http://127.0.0.1:1"), "Offline", reader, "miss");
+if (process.argv.includes("--replay")) {
+  await replay();
+} else {
+  runTrials();
+}
+
+function runTrials() {
+  const trials = process.env.GITHUB_ACTIONS === "true" ? 3 : 1;
+  for (let i = 1; i <= trials; i++) {
+    const root = mkdtempSync(join(tmpdir(), "mleko-pilot-"));
+    try {
+      console.log("Trial", i);
+      const nonce = randomUUID();
+      const baseline = checkout(root, "baseline", nonce);
+      build(baseline, "Uncached local", { CI: "true" }, "miss");
+      const cold = checkout(root, "writer", nonce, host);
+      const original = build(cold, "Cold writer", writer, "miss");
+      assert.deepEqual(build(cold, "Warm local", writer, "local"), original);
+      const fresh = checkout(root, "reader", nonce, host);
+      assert.deepEqual(build(fresh, "Fresh reader", reader, "remote"), original);
+      console.log(Object.keys(original).length, "files matched SHA-256");
+      if (i === 1) {
+        appendFileSync(join(fresh, "packages/effect-knobs/src/button.ts"), "\n// " + nonce + "\n");
+        build(fresh, "Shared change", reader, "miss");
+        build(checkout(root, "anonymous", nonce, host), "Anonymous", {}, "miss");
+        build(checkout(root, "offline", nonce, "http://127.0.0.1:1"), "Offline", reader, "miss");
+      }
+    } finally {
+      rmSync(root, { recursive: true, force: true });
     }
+  }
+}
+
+// Single-input changes from one clean baseline, using the same selectors as CI.
+// Every case has its own Moon store. Only the seed checkout can upload.
+async function replay() {
+  process.chdir(src);
+  const { select, hostedChecks } = await import("../../infra/affected.mjs");
+  const changes = [
+    ["README.md", "skip"],
+    [".github/workflows/ci.yml", "remote"],
+    ["apps/showcase/browser/rack.spec.ts", "remote"],
+    ["apps/playground/src/first-light.ts", "miss"],
+    ["apps/showcase/src/stories.ts", "miss"],
+    ["apps/promo/src/site.ts", "miss"],
+    ["packages/effect-knobs/src/button.ts", "miss"],
+    ["apps/promo/browser/desk.spec.ts", "remote"],
+    ["packages/audio/src/band.ts", "miss"],
+    ["apps/playground/browser/header.spec.ts", "remote"],
+  ];
+  const nonce = randomUUID();
+  const originals = new Map();
+  const totals = Object.fromEntries(apps.map((app) => [app, { hits: 0, builds: 0 }]));
+  const root = mkdtempSync(join(tmpdir(), "mleko-replay-"));
+  try {
+    const local = checkout(root, "local", nonce);
+    const seed = checkout(root, "seed", nonce, host);
+    for (const app of apps) {
+      build(local, app + " local", { CI: "true" }, "miss", [app]);
+      originals.set(app, build(seed, app + " upload", writer, "miss", [app]));
+    }
+    for (const [file, expected] of changes) {
+      const checks = hostedChecks(select([file]).checks);
+      const selected = apps.filter((app) =>
+        checks.includes(app + (app === "playground" ? ":smoke" : ":browser")),
+      );
+      assert.equal(selected.length === 0, expected === "skip", file);
+      if (!selected.length) {
+        console.log(file, "skipped");
+        continue;
+      }
+      const cwd = checkout(root, "change", nonce, host);
+      appendFileSync(join(cwd, file), file.endsWith(".yml") ? "\n# replay\n" : "\n// replay\n");
+      const outputs = build(cwd, file, reader, expected, selected);
+      if (expected === "remote")
+        assert.deepEqual(outputs, Object.assign({}, ...selected.map((app) => originals.get(app))));
+      for (const app of selected) {
+        totals[app].builds++;
+        if (expected === "remote") totals[app].hits++;
+      }
+      rmSync(cwd, { recursive: true, force: true });
+    }
+    console.log("Verified remote restores by app", JSON.stringify(totals));
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

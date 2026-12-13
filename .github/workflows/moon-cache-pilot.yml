@@ -1,6 +1,11 @@
 name: Moon cache pilot
 on:
   workflow_dispatch:
+    inputs:
+      replay:
+        description: Measure per-app uploads and replay affected builds
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -24,8 +29,11 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: 1.4.4
+      - name: Install the affected-task selector
+        if: inputs.replay
+        run: bun install --frozen-lockfile --ignore-scripts
       - name: Compare clean builds with remote restores
         env:
           MOON_CACHE_READ_TOKEN: ${{ secrets.MOON_CACHE_READ_TOKEN }}
           MOON_CACHE_WRITE_TOKEN: ${{ secrets.MOON_CACHE_WRITE_TOKEN }}
-        run: node tools/moon-cache/benchmark.mjs
+        run: node tools/moon-cache/benchmark.mjs ${{ inputs.replay && '--replay' || '' }}
