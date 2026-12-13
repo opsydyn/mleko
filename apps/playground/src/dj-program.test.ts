@@ -2,13 +2,13 @@
 import { Effect } from "effect";
 import { expect, it } from "@effect/vitest";
 import { afterEach, vi } from "vitest";
-import type { FrameInput } from "@widmo/webgpu";
-import { warpVertexStart } from "../../../packages/widmo/src/legacy-gpu";
+import type { FrameInput } from "@mleko/webgpu";
+import { warpVertexStart } from "../../../packages/mleko/src/legacy-gpu";
 import { openDjProgram } from "./dj-program";
 
 const layers: { ticks: number; uniforms: Float32Array; storage: Float32Array }[] = [];
-vi.mock("@widmo/webgpu", async (original) => ({
-  ...(await original<typeof import("@widmo/webgpu")>()),
+vi.mock("@mleko/webgpu", async (original) => ({
+  ...(await original<typeof import("@mleko/webgpu")>()),
   openGraphMixer: () =>
     Effect.succeed({
       // Observe the real fixed/programmable frame inputs at the upload boundary.

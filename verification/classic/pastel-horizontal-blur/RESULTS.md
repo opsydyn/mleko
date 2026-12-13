@@ -4,9 +4,9 @@
 
 ## Which blur texel reaches frame 10?
 
-The level-one blur at frame 7 differed from projectM in one byte. At storage coordinate (121, 7), projectM wrote red 231 and Widmo wrote 232. We changed just that byte before the next warp and let both renderers continue with their ordinary feedback. Frame 10 still differed at the same ten pixels and had the same whole-image hash. A write of red 0 at the same address changed eleven frame-8 warp pixels, confirming the test writes to a texture the warp actually reads.
+The level-one blur at frame 7 differed from projectM in one byte. At storage coordinate (121, 7), projectM wrote red 231 and Mleko wrote 232. We changed just that byte before the next warp and let both renderers continue with their ordinary feedback. Frame 10 still differed at the same ten pixels and had the same whole-image hash. A write of red 0 at the same address changed eleven frame-8 warp pixels, confirming the test writes to a texture the warp actually reads.
 
-Frame 9 also had one differing blur byte. At (7, 75), projectM wrote green 16 and Widmo wrote 17. Substituting the native frame-9 blur before frame 10 cleared all ten differences. In a separate run, fixing just the upstream horizontal texel at (15, 150) before the frame-9 vertical pass produced the same result. Coordinates below use storage rows beginning at zero. [Control runs, pixels and hashes](trace.json)
+Frame 9 also had one differing blur byte. At (7, 75), projectM wrote green 16 and Mleko wrote 17. Substituting the native frame-9 blur before frame 10 cleared all ten differences. In a separate run, fixing just the upstream horizontal texel at (15, 150) before the frame-9 vertical pass produced the same result. Coordinates below use storage rows beginning at zero. [Control runs, pixels and hashes](trace.json)
 
 | Intervention on the previous build | Frame-7 blur errors | Frame-9 blur errors | Frame-10 warp errors |
 | --- | ---: | ---: | ---: |
@@ -19,7 +19,7 @@ Frame 9 also had one differing blur byte. At (7, 75), projectM wrote green 16 an
 
 The 640 × 400 warp image entering the blur matched projectM at both frames. The eight horizontal samples in the affected channel, the first three partial sums and the normalization factor also agreed. The completed four-pair sum differed by one float32 step. After normalization the two values fell on opposite sides of an RGBA8 rounding boundary.
 
-| Frame and channel | Horizontal texel | projectM sum | Previous Widmo sum | Horizontal byte, previous → reference |
+| Frame and channel | Horizontal texel | projectM sum | Previous Mleko sum | Horizontal byte, previous → reference |
 | --- | --- | ---: | ---: | ---: |
 | 7, red | (243, 14) | 33.65764617919922 | 33.657649993896484 | 235 → 234 |
 | 9, green | (15, 150) | 2.3682353496551514 | 2.3682355880737305 | 17 → 16 |

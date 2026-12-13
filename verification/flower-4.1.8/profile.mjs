@@ -41,7 +41,7 @@ if (mode !== "full") {
 }
 async function sample({ w, h, count }) {
   const dev = window.dev,
-    graph = window.widmoGraph;
+    graph = window.mlekoGraph;
   await dev.queue.onSubmittedWorkDone();
   graph.reset();
   window.blocks = 0;
@@ -108,10 +108,10 @@ async function sample({ w, h, count }) {
     window.blocks !== count ||
     stats.width !== w ||
     stats.height !== h ||
-    window.widmoProbe.stats.fallback
+    window.mlekoProbe.stats.fallback
   )
     throw Error("invalid capture");
-  return { timed, layout, frames, stats, adapter: window.widmoProbe.stats.adapter };
+  return { timed, layout, frames, stats, adapter: window.mlekoProbe.stats.adapter };
 }
 const code =
   "const changes=" +

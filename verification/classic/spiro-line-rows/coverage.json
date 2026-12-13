@@ -2,7 +2,7 @@
   "original": {
     "before": [
       {
-        "control": "widmo",
+        "control": "mleko",
         "differingPixels": 32,
         "peakChannelError": 5,
         "totalAbsoluteRGBError": 480
@@ -247,7 +247,7 @@
       }
     ],
     "after": {
-      "control": "widmo",
+      "control": "mleko",
       "differingPixels": 2,
       "peakChannelError": 5,
       "totalAbsoluteRGBError": 30
@@ -270,7 +270,7 @@
   "uniform": {
     "before": [
       {
-        "control": "widmo",
+        "control": "mleko",
         "differingPixels": 32,
         "peakChannelError": 5,
         "totalAbsoluteRGBError": 480
@@ -515,7 +515,7 @@
       }
     ],
     "after": {
-      "control": "widmo",
+      "control": "mleko",
       "differingPixels": 2,
       "peakChannelError": 5,
       "totalAbsoluteRGBError": 30

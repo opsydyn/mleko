@@ -2,7 +2,7 @@
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { programmableMilk } from "../../../packages/widmo/src/legacy";
+import { programmableMilk } from "../../../packages/mleko/src/legacy";
 
 const [directory, output, mode] = process.argv.slice(2);
 if (!directory || !output || !["own", "native-bands"].includes(mode ?? ""))

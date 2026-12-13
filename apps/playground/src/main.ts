@@ -1,8 +1,8 @@
 import { Renderer } from "effect/ui";
 import { BrowserHost } from "effect/ui/html";
 import { Cause, Deferred, Effect, Fiber } from "effect";
-import { GpuTarget, makeHost } from "@widmo/ui-webgpu";
-import { openSession } from "@widmo/webgpu";
+import { GpuTarget, makeHost } from "@mleko/ui-webgpu";
+import { openSession } from "@mleko/webgpu";
 import { Controls } from "./controls";
 import type { RepairOffer } from "./preset-repair";
 import { Shell } from "./shell";
@@ -10,7 +10,7 @@ import { Triangle } from "./triangle";
 import { showScreens } from "./screens";
 import { showRack } from "./rack-scene";
 import { showRackView } from "./rack-view-scene";
-import "./style.css";
+import "virtual:mleko.css";
 import { showFirstLight } from "./first-light";
 import { browserChoices } from "./choices";
 import type { Skin } from "./brand/brand";
@@ -26,7 +26,7 @@ const showTriangle = (canvas: HTMLCanvasElement, status: HTMLOutputElement) =>
     const { host, container } = makeHost(session.present);
     const root = yield* Renderer.mount(Triangle, {}, container).pipe(
       Effect.provide(Renderer.layer(host)),
-      Effect.provideService(GpuTarget, { kind: "WidmoGpuTarget" }),
+      Effect.provideService(GpuTarget, { kind: "MlekoGpuTarget" }),
     );
     const stop = yield* Deferred.make<void>();
     yield* BrowserHost.mountEffect(Controls, {}, document.querySelector("#controls")!, {

@@ -1,3 +1,4 @@
+dependsOn: [webgpu]
 tags: ["vitest", "mutants"]
 
 tasks:

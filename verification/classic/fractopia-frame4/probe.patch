@@ -9,11 +9,11 @@
 @@ -674,8 +675,28 @@
                      source.insert(position + instruction.size(), "\n" + probe);
                  };
-+                if (!std::getenv("WIDMO_PROBE_GENERIC")) {
++                if (!std::getenv("MLEKO_PROBE_GENERIC")) {
                  insertAfter("((ret).y = (texture(sampler_fc_main, (my_uv - floor(my_uv)))).y);", "float measuredGreen = ret.y;");
                  insertAfter("((ret).z = (texture(sampler_fw_main, (my_uv - floor(my_uv)))).z);", "float measuredBlue = ret.z;");
 +                }
-+                if (const char* probes = std::getenv("WIDMO_PROBE_INSERTS")) {
++                if (const char* probes = std::getenv("MLEKO_PROBE_INSERTS")) {
 +                    FILE* in = std::fopen(probes, "r");
 +                    if (!in) std::abort();
 +                    char anchor[4096], code[4096];
@@ -24,11 +24,11 @@
 +                    }
 +                    std::fclose(in);
 +                }
-+                const char* output = std::getenv("WIDMO_PROBE_OUTPUT");
++                const char* output = std::getenv("MLEKO_PROBE_OUTPUT");
                  insertAfter("(_return_value = vec4((ret).xyz, float(1)));",
 -                            "if (_c2.z == " + frameIndex + ".) _mv_tex_coords = vec4(_uv.xy, measuredGreen, measuredBlue);");
 +                            "if (_c2.z == " + frameIndex + ".) _mv_tex_coords = " + std::string(output ? output : "vec4(_uv.xy, measuredGreen, measuredBlue)") + ";");
-+                if (const char* dump = std::getenv("WIDMO_PROBE_DUMP")) {
++                if (const char* dump = std::getenv("MLEKO_PROBE_DUMP")) {
 +                    FILE* out = std::fopen(dump, "w");
 +                    if (!out) std::abort();
 +                    std::fputs(source.c_str(), out);

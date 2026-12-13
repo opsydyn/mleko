@@ -1,8 +1,8 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { importMilk } from "../../../packages/widmo/src/import-milk";
-import { outlineStage } from "../../../packages/widmo/src/legacy-gpu";
+import { importMilk } from "../../../packages/mleko/src/import-milk";
+import { outlineStage } from "../../../packages/mleko/src/legacy-gpu";
 const root = process.env.EDGE_ROOT;
 const read = (mode, name) => readFileSync(join(root, mode, name));
 const points = [

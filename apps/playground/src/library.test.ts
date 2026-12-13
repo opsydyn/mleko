@@ -2,7 +2,7 @@ import { expect, it } from "@effect/vitest";
 import { Effect, Layer, Option, Redacted } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
 
-import type { TrackTags } from "@widmo/audio";
+import type { TrackTags } from "@mleko/audio";
 
 import { makeLibrary, serverAddress } from "./library";
 import type { Arriving } from "./music-source";

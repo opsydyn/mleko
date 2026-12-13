@@ -1,7 +1,7 @@
 // Runs a preset's frame equations for 120 frames with the reference harness's clock and audio,
 // and returns q1 to q8 after each frame as float32 bits, as the shaders receive them.
 import { createAnalysis, fillFixture } from "../../../packages/audio/src/index.ts";
-import { legacyPreset } from "../../../packages/widmo/src/legacy-preset.ts";
+import { legacyPreset } from "../../../packages/mleko/src/legacy-preset.ts";
 
 function frames(text: string): string[] {
   const preset = legacyPreset(text);

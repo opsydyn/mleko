@@ -1,31 +1,87 @@
 tags: ["vitest"]
+dependsOn: [audio, effect-knobs, ui-webgpu, webgpu, mleko]
+
+fileGroups:
+  shared:
+    - "/vendor/pleat/*.tgz"
+    - "/packages/audio/src/**/*"
+    - "!/packages/audio/src/**/*.test.ts"
+    - "/packages/audio/package.json"
+    - "/packages/effect-knobs/src/**/*"
+    - "!/packages/effect-knobs/src/**/*.test.ts"
+    - "/packages/effect-knobs/package.json"
+    - "/packages/ui-webgpu/src/**/*"
+    - "!/packages/ui-webgpu/src/**/*.test.ts"
+    - "/packages/ui-webgpu/package.json"
+    - "/packages/webgpu/src/**/*"
+    - "!/packages/webgpu/src/**/*.test.ts"
+    - "/packages/webgpu/package.json"
+    - "/packages/mleko/src/**/*"
+    - "!/packages/mleko/src/**/*.test.ts"
+    - "/packages/mleko/package.json"
+    - "/packages/mleko/assets/**/*"
+    - "/verification/reference/signals.f32"
+    - "/verification/fixtures/first-light.milk"
+    - "/verification/fixtures/product-chain-order.milk"
+    - "/verification/fixtures/textured-shape-rows.milk"
+    - "/verification/fixtures/sampled-compound-product.milk"
+    - "/verification/fixtures/init-clock.milk"
+    - "/verification/fixtures/stored-product-offset.milk"
+    - "/verification/fixtures/warp-angle.milk"
+    - "/verification/fixtures/shape-outline-lines.milk"
+  site:
+    - "src/**/*"
+    - "!src/**/*.test.ts"
+    - "public/**/*"
+    - "package.json"
+    - "index.html"
+    - "vite.config.ts"
+    - "pleat.ts"
 
 tasks:
   test:
-    # The packages it imports, without their own tests.
-    inputs:
-      - "/packages/*/src/**/*"
-      - "!/packages/*/src/**/*.test.ts"
+    inputs: ["@group(shared)"]
+  build:
+    script: vite build
+    inputs: ["@group(site)", "@group(shared)"]
+    outputs: ["dist/**/*"]
   gpu:
-    description: the playground built and driven in Chrome with WebGPU
-    script: vite build apps/playground && playwright test --config apps/playground/playwright.config.ts
-    # Everything the page is built from. A package's tests are not part of it.
+    script: playwright test --config apps/playground/playwright.config.ts
+    options:
+      runFromWorkspaceRoot: true
+    deps: ["build"]
     inputs:
-      - "**/*"
-      - "/packages/widmo/assets/**/*"
+      - "@group(site)"
+      - "@group(shared)"
+      - "browser/**/*"
+      - "playwright.config.ts"
       - "/verification/fixtures/*.milk"
+      - "/verification/reference/**/*"
+      - "/verification/mleko-*/*.milk"
       - "/verification/dj-mode/offline-audio.ts"
       - "/verification/audio-sync/audio-tap.js"
       - "/verification/audio-sync/physical/pulses.mp3"
-      - "/verification/classic/blur-levels/*.png"
-      - "/verification/classic/component-writes/*.png"
-      - "/verification/classic/noise-lq/*.png"
-      - "/verification/classic/rand-frame/*.png"
-      - "/verification/classic/shader-conversions/*.png"
-      - "/verification/classic/warp-unit-zero/*.png"
-      - "/verification/classic/sampler-coordinates/*.png"
-      - "/verification/classic/rand-frame/warp-composite.txt"
-      - "/packages/*/src/**/*"
-      - "!/packages/*/src/**/*.test.ts"
+      - "/verification/classic/**/*.{png,json,txt}"
+      - "$MLEKO_URL"
+      - "$MLEKO_MATCH_FIXTURES"
+      - "$MLEKO_MILK_CORPUS"
+      - "$MLEKO_ALL_FRAMES"
+      - "$MLEKO_RGB_MASK"
+      - "$MLEKO_CORPUS_TIMING"
+      - "$MLEKO_REFERENCE_DIR"
+      - "$MLEKO_FULL_EDGE_SWEEP"
+  smoke:
+    description: browser checks for hosted runners without a physical GPU
+    script: >-
+      playwright test --config apps/playground/playwright.config.ts
+      dj-audio.spec.ts triangle.spec.ts --grep 'dj-audio.spec.ts|reports unavailable WebGPU'
+    deps: ["build"]
     options:
       runFromWorkspaceRoot: true
+    inputs:
+      - "@group(site)"
+      - "@group(shared)"
+      - "browser/**/*"
+      - "playwright.config.ts"
+      - "/verification/dj-mode/offline-audio.ts"
+      - "$MLEKO_URL"

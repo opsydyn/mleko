@@ -74,7 +74,7 @@
       "expression": "(corr*uv/2+q23).x with q23 = 1",
       "productRoundedFirst": 254443,
       "productFused": 221680,
-      "widmoBeforeDiffering": 32908
+      "mlekoBeforeDiffering": 32908
     }
   },
   "historyCopy": {
@@ -88,7 +88,7 @@
       "firstDifferingFrame": 4,
       "atMostThreePixelsPerFrameThrough": 10,
       "from": 11,
-      "cause": "The custom wave drawn on the beat lands on row 149 in Widmo and row 150 in projectM."
+      "cause": "The custom wave drawn on the beat lands on row 149 in Mleko and row 150 in projectM."
     }
   }
 }

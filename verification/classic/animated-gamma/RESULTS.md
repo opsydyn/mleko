@@ -29,7 +29,7 @@ Type checking, lint, formatting, dead-code analysis, the production build, 420 u
 Build a native reference with the gamma probe enabled, then use the pinned preset pack and a fresh output directory:
 
 ```sh
-WIDMO_GAMMA_PROBE=1 bash verification/native/build.sh "$work/native-smoke"
+MLEKO_GAMMA_PROBE=1 bash verification/native/build.sh "$work/native-smoke"
 python3 verification/classic/animated-gamma/controls.py "$reference" "$pack" "$work/gamma-controls"
 cmp verification/classic/animated-gamma/checks.json "$work/gamma-controls/checks.json"
 bun run build

@@ -36,7 +36,7 @@ def captures(out, executable, checkouts):
             dest = out / f"{case}-{layout}"
             dest.mkdir()
             cmd = [executable, preset, dest] + (["--portrait"] if layout == "portrait" else [])
-            env = {**os.environ, "WIDMO_TRACE": str(dest / "signals.f32"), "WIDMO_VERTEX_OUTPUTS": str(dest)}
+            env = {**os.environ, "MLEKO_TRACE": str(dest / "signals.f32"), "MLEKO_VERTEX_OUTPUTS": str(dest)}
             with (dest / "log.txt").open("w") as log:
                 subprocess.run(cmd, env=env, stdout=log, stderr=log, check=True)
             for name, checkout in zip(("prior", "shipping"), checkouts, strict=True):
@@ -67,7 +67,7 @@ def summarize(out):
                 for name, cpu in cpus.items():
                     values = cpu[str(frame)]
                     if len(values) != 1650:
-                        raise ValueError("Incomplete Widmo grid")
+                        raise ValueError("Incomplete Mleko grid")
                     errors[name].extend(
                         abs(values[2*i+axis] - grid[i][axis]) * extent
                         for i in range(825) for axis, extent in enumerate((w, h))

@@ -2,15 +2,28 @@ import { Command, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { Schema } from "effect";
 import { StatusLine } from "@opsydyn/effect-knobs";
-
-import { presetDropHint } from "./controls.css";
+import { Style } from "@pleat/core";
+import { css } from "@pleat/ui";
 import { brandName, skins, wordmark, type Skin } from "./brand/brand";
 import { KeepChoice, oneOf, RecallChoice } from "./choices";
+
+const presetDropHint = Style.make({
+  position: "fixed",
+  inset: "8px",
+  zIndex: "1",
+  pointerEvents: "none",
+  display: "grid",
+  placeItems: "center",
+  border: "2px dashed #e8ad76",
+  background: "rgb(16 17 19 / 65%)",
+  color: "white",
+  fontSize: "clamp(1rem, 3vw, 2rem)",
+});
 
 const files = { files: Schema.Array(Schema.instanceOf(File)) };
 // The theme is kept between visits under this key.
 const Skin = Schema.Literals(skins);
-const skinKey = "widmo/skin";
+const skinKey = "mleko/skin";
 const Messages = UiSchema.TaggedEnum({
   Enter: {},
   Leave: {},
@@ -129,7 +142,7 @@ export const Shell = Html.component({
       ),
       h.props.acceptsPresets &&
         dragging &&
-        h.div.class(presetDropHint).children("Drop to load preset"),
+        h.div.pipe(css(presetDropHint)).children("Drop to load preset"),
     );
   },
 });

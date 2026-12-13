@@ -39,7 +39,7 @@ Each deliberate error below failed the standard image thresholds at every checkp
 
 | Fixture | Mean RGB error on the 0–255 scale | Pixels outside tolerance |
 | --- | ---: | ---: |
-| Widmo against native | 0.72 | 2.16% |
+| Mleko against native | 0.72 | 2.16% |
 | Use low-quality noise for both 2D reads | 22.85 | 85.3% |
 | Use linear filtering for the nearest read | 10.95 | 66.5% |
 | Always sample volume depth zero | 15.74 | 78.8% |

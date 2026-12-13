@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 const [repo, preset, dest, width, height] = process.argv.slice(2);
-const { importMilk } = await import(resolve(repo, "packages/widmo/src/import-milk.ts"));
+const { importMilk } = await import(resolve(repo, "packages/mleko/src/import-milk.ts"));
 const parsed = importMilk(readFileSync(preset, "utf8"));
 if (parsed.kind !== "graph") throw Error("Missing graph");
 const { input, stages } = parsed.scene;

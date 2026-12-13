@@ -1,5 +1,5 @@
 ---
-import { Code } from "astro:components";
+import Example from "../layouts/Example.astro";
 import Shell from "../layouts/Shell.astro";
 
 const dependencies = `{
@@ -56,7 +56,7 @@ Knob(h, {
       <tr><th scope="row"><code>@opsydyn/effect-knobs</code></th><td>The tarball, kept in your project beside Pleat's.</td></tr>
     </tbody>
   </table>
-  <Code code={dependencies} lang="json" theme="github-dark-default" />
+  <Example code={dependencies} lang="json" />
   <p>
     The <code>overrides</code> entry is for Pleat. Pleat 0.2.0 still lists <code>@effect/ui</code> as
     a peer. That package was never published, and Pleat imports nothing from it, but without
@@ -69,15 +69,15 @@ Knob(h, {
     Pleat's tarballs hold TypeScript source only, behind an export condition. Your bundler and
     TypeScript both need to be told to use it.
   </p>
-  <Code code={vite} lang="ts" theme="github-dark-default" />
-  <Code code={tsconfig} lang="json" theme="github-dark-default" />
+  <Example code={vite} lang="ts" />
+  <Example code={tsconfig} lang="json" />
 
   <h2>3. Use a control</h2>
   <p>
     Importing the package registers its themes. Each control reports what the user asked for and
     shows the value you pass back.
   </p>
-  <Code code={usage} lang="ts" theme="github-dark-default" />
+  <Example code={usage} lang="ts" />
 
   <h2>Limits</h2>
   <table>

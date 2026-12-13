@@ -1,0 +1,311 @@
+{
+  "chrome": "159.0.8154.58",
+  "rows": [
+    {
+      "view": "desktop",
+      "name": "player",
+      "pixels": 0,
+      "sameLayout": true
+    },
+    {
+      "view": "desktop",
+      "name": "focus",
+      "pixels": 0,
+      "sameLayout": true
+    },
+    {
+      "view": "desktop",
+      "name": "brand",
+      "pixels": 0,
+      "sameLayout": true
+    },
+    {
+      "view": "desktop",
+      "name": "dj-brand",
+      "pixels": 0,
+      "sameLayout": true
+    },
+    {
+      "view": "desktop",
+      "name": "dj",
+      "pixels": 0,
+      "sameLayout": true
+    },
+    {
+      "view": "desktop",
+      "name": "disco",
+      "pixels": 0,
+      "sameLayout": true
+    },
+    {
+      "view": "desktop",
+      "name": "rack",
+      "pixels": 0,
+      "sameLayout": true
+    },
+    {
+      "view": "desktop",
+      "name": "showcase-index",
+      "pixels": 0,
+      "sameLayout": true
+    },
+    {
+      "view": "desktop",
+      "name": "showcase-icons",
+      "pixels": 0,
+      "sameLayout": true
+    },
+    {
+      "view": "desktop",
+      "name": "showcase-knob",
+      "pixels": 0,
+      "sameLayout": true
+    },
+    {
+      "view": "phone",
+      "name": "player",
+      "pixels": 0,
+      "sameLayout": true
+    },
+    {
+      "view": "phone",
+      "name": "brand",
+      "pixels": 0,
+      "sameLayout": true
+    },
+    {
+      "view": "phone",
+      "name": "dj-brand",
+      "pixels": 0,
+      "sameLayout": true
+    },
+    {
+      "view": "phone",
+      "name": "dj",
+      "pixels": 0,
+      "sameLayout": true
+    },
+    {
+      "view": "phone",
+      "name": "disco",
+      "pixels": 0,
+      "sameLayout": true
+    },
+    {
+      "view": "phone",
+      "name": "rack",
+      "pixels": 0,
+      "sameLayout": true
+    },
+    {
+      "view": "phone",
+      "name": "showcase-index",
+      "pixels": 0,
+      "sameLayout": true
+    },
+    {
+      "view": "phone",
+      "name": "showcase-icons",
+      "pixels": 0,
+      "sameLayout": true
+    },
+    {
+      "view": "phone",
+      "name": "showcase-knob",
+      "pixels": 0,
+      "sameLayout": true
+    },
+    {
+      "view": "low",
+      "name": "player",
+      "pixels": 0,
+      "sameLayout": true
+    },
+    {
+      "view": "low",
+      "name": "brand",
+      "pixels": 0,
+      "sameLayout": true
+    },
+    {
+      "view": "low",
+      "name": "dj-brand",
+      "pixels": 0,
+      "sameLayout": true
+    },
+    {
+      "view": "low",
+      "name": "dj",
+      "pixels": 0,
+      "sameLayout": true
+    },
+    {
+      "view": "square",
+      "name": "player",
+      "pixels": 0,
+      "sameLayout": true
+    },
+    {
+      "view": "square",
+      "name": "brand",
+      "pixels": 0,
+      "sameLayout": true
+    },
+    {
+      "view": "square",
+      "name": "dj-brand",
+      "pixels": 0,
+      "sameLayout": true
+    },
+    {
+      "view": "square",
+      "name": "dj",
+      "pixels": 0,
+      "sameLayout": true
+    },
+    {
+      "view": "cases",
+      "name": "Standard-Stack",
+      "pixels": 0,
+      "sameLayout": true
+    },
+    {
+      "view": "cases",
+      "name": "Standard-Rhythm-box",
+      "pixels": 0,
+      "sameLayout": true
+    },
+    {
+      "view": "cases",
+      "name": "Standard-Flight-case",
+      "pixels": 0,
+      "sameLayout": true
+    },
+    {
+      "view": "cases",
+      "name": "Standard-Mono-synth",
+      "pixels": 0,
+      "sameLayout": true
+    },
+    {
+      "view": "cases",
+      "name": "Standard-Tape-echo",
+      "pixels": 0,
+      "sameLayout": true
+    },
+    {
+      "view": "cases",
+      "name": "Standard-Hi-fi",
+      "pixels": 0,
+      "sameLayout": true
+    },
+    {
+      "view": "cases",
+      "name": "Mleko-Stack",
+      "pixels": 0,
+      "sameLayout": true
+    },
+    {
+      "view": "cases",
+      "name": "Mleko-Rhythm-box",
+      "pixels": 0,
+      "sameLayout": true
+    },
+    {
+      "view": "cases",
+      "name": "Mleko-Flight-case",
+      "pixels": 0,
+      "sameLayout": true
+    },
+    {
+      "view": "cases",
+      "name": "Mleko-Mono-synth",
+      "pixels": 0,
+      "sameLayout": true
+    },
+    {
+      "view": "cases",
+      "name": "Mleko-Tape-echo",
+      "pixels": 0,
+      "sameLayout": true
+    },
+    {
+      "view": "cases",
+      "name": "Mleko-Hi-fi",
+      "pixels": 0,
+      "sameLayout": true
+    },
+    {
+      "view": "forced",
+      "name": "player",
+      "pixels": 0,
+      "sameLayout": true
+    },
+    {
+      "view": "forced",
+      "name": "brand",
+      "pixels": 0,
+      "sameLayout": true
+    },
+    {
+      "view": "forced",
+      "name": "dj-brand",
+      "pixels": 0,
+      "sameLayout": true
+    },
+    {
+      "view": "forced",
+      "name": "dj",
+      "pixels": 0,
+      "sameLayout": true
+    },
+    {
+      "view": "forced",
+      "name": "showcase-index",
+      "pixels": 0,
+      "sameLayout": true
+    },
+    {
+      "view": "forced",
+      "name": "showcase-index-800",
+      "pixels": 0,
+      "sameLayout": true
+    },
+    {
+      "view": "forced",
+      "name": "showcase-index-1600",
+      "pixels": 0,
+      "sameLayout": true
+    },
+    {
+      "view": "forced",
+      "name": "showcase-index-2400",
+      "pixels": 0,
+      "sameLayout": true
+    },
+    {
+      "view": "forced",
+      "name": "showcase-icons",
+      "pixels": 0,
+      "sameLayout": true
+    },
+    {
+      "view": "forced",
+      "name": "showcase-icons-800",
+      "pixels": 0,
+      "sameLayout": true
+    },
+    {
+      "view": "forced",
+      "name": "showcase-knob",
+      "pixels": 0,
+      "sameLayout": true
+    },
+    {
+      "view": "forced",
+      "name": "showcase-knob-800",
+      "pixels": 0,
+      "sameLayout": true
+    }
+  ]
+}

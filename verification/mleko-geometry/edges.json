@@ -1,0 +1,24 @@
+[
+  {
+    "x": 752,
+    "y": 880,
+    "channel": 0
+  },
+  {
+    "x": 2496,
+    "y": 1080,
+    "channel": 1
+  },
+  {
+    "label": "reference",
+    "partial": 5840,
+    "red": 356684,
+    "greenPerWidth": 2.5968749999999754
+  },
+  {
+    "label": "geometry",
+    "partial": 0,
+    "red": 359435,
+    "greenPerWidth": 1.29765522875817
+  }
+]

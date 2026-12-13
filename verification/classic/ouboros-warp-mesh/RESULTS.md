@@ -1,6 +1,6 @@
 # Ouboros and the warp mesh coordinates
 
-Frame 3 of *Stahlregen + Geiss + Martin - Ouboros (Metal Finish 2)* now matches projectM 4.1.3 byte for byte on the Apple M4 Pro. projectM raises the zoom exponent to a power and evaluates the warp sines in its warp vertex shader, in float32. It computes each vertex radius from float32 coordinates. Widmo did these calculations in float64 on the CPU, so some interpolated warp coordinates differed in their last bits. The *Ouboros* warp magnifies those differences into visible pixels. Replaying all 541 importable originals gained 1 checkpoint and lost none. *blarfff [Zebra puke mash-up by Stahlregen]* now matches at all five. Byte-identical checkpoints rose from 431 to 440. The ledger records **517 matches, 24 visual divergences and 11 original-byte import failures**. [Complete ledger](corpus.json) · [Checkpoint summary](checkpoint-summary.json)
+Frame 3 of *Stahlregen + Geiss + Martin - Ouboros (Metal Finish 2)* now matches projectM 4.1.3 byte for byte on the Apple M4 Pro. projectM raises the zoom exponent to a power and evaluates the warp sines in its warp vertex shader, in float32. It computes each vertex radius from float32 coordinates. Mleko did these calculations in float64 on the CPU, so some interpolated warp coordinates differed in their last bits. The *Ouboros* warp magnifies those differences into visible pixels. Replaying all 541 importable originals gained 1 checkpoint and lost none. *blarfff [Zebra puke mash-up by Stahlregen]* now matches at all five. Byte-identical checkpoints rose from 431 to 440. The ledger records **517 matches, 24 visual divergences and 11 original-byte import failures**. [Complete ledger](corpus.json) · [Checkpoint summary](checkpoint-summary.json)
 
 ## Where the frames diverged
 
@@ -12,13 +12,13 @@ Four more controls wrote the low bits of the warp coordinate at every frame, usi
 
 ## projectM’s rule
 
-projectM computes each vertex radius with `hypotf` after rounding the aspect-scaled coordinates to float32. Widmo used the exact products. At 640 × 400 the radius then differed at 86 of 825 vertices. With Widmo’s float64 `hypot` on the rounded products, all 825 radii agreed.
+projectM computes each vertex radius with `hypotf` after rounding the aspect-scaled coordinates to float32. Mleko used the exact products. At 640 × 400 the radius then differed at 86 of 825 vertices. With Mleko’s float64 `hypot` on the rounded products, all 825 radii agreed.
 
-The warp vertex shader raises the zoom exponent to the power 2r − 1, where r is the vertex radius, in float32. A Metal compute kernel on the same GPU computed that power for every vertex. In the control without warp, feeding Widmo the kernel’s fast-math `pow` values reproduced projectM at all five sampled frames. The precise `pow` values left up to 2,781 pixels differing per frame. Plain `pow` in Widmo’s vertex shader gave the same results as the fast-math kernel.
+The warp vertex shader raises the zoom exponent to the power 2r − 1, where r is the vertex radius, in float32. A Metal compute kernel on the same GPU computed that power for every vertex. In the control without warp, feeding Mleko the kernel’s fast-math `pow` values reproduced projectM at all five sampled frames. The precise `pow` values left up to 2,781 pixels differing per frame. Plain `pow` in Mleko’s vertex shader gave the same results as the fast-math kernel.
 
 projectM’s shader source adds the four warp terms one at a time. Its compiled shader instead behaves as if it adds each sine and cosine pair first and then applies the warp amount once:
 
-| Warp terms in Widmo’s vertex shader | Differing pixels at frames 1, 2, 3, 4 and 30, warp only |
+| Warp terms in Mleko’s vertex shader | Differing pixels at frames 1, 2, 3, 4 and 30, warp only |
 | --- | --- |
 | Four additions in source order | 16,485, 19,418, 21,039, 22,688, 22,940 |
 | CPU sines and cosines, each pair added in float32, one fused multiply-add | 94, 145, 145, 0, 0 |
@@ -28,7 +28,7 @@ projectM’s shader source adds the four warp terms one at a time. Its compiled 
 
 ## Production change
 
-Each mesh vertex now carries the zoom exponent and projectM’s float32 radius. Each frame carries the warp time, the inverse warp scale and the four warp factors. The warp vertex shader evaluates the power and the four sines and cosines. It adds each pair in float32 and applies the warp amount with one fused multiply-add. Each vertex now needs 12 floats instead of 13, and each frame six more. The CPU no longer evaluates 3,300 sines and cosines per frame. The mesh has 825 vertices at every resolution. Frame timing was not measured for this change. [Warp mesh shader](../../../packages/widmo/src/legacy-gpu.ts) · [Mesh values](../../../packages/widmo/src/legacy.ts)
+Each mesh vertex now carries the zoom exponent and projectM’s float32 radius. Each frame carries the warp time, the inverse warp scale and the four warp factors. The warp vertex shader evaluates the power and the four sines and cosines. It adds each pair in float32 and applies the warp amount with one fused multiply-add. Each vertex now needs 12 floats instead of 13, and each frame six more. The CPU no longer evaluates 3,300 sines and cosines per frame. The mesh has 825 vertices at every resolution. Frame timing was not measured for this change. [Warp mesh shader](../../../packages/mleko/src/legacy-gpu.ts) · [Mesh values](../../../packages/mleko/src/legacy.ts)
 
 ## Regression fixture
 
@@ -49,7 +49,7 @@ Further controls added one group of settings to the fixture each. The change mad
 | Per-pixel equations reading `rad` | 3,889–6,316 | 0 |
 | Per-pixel equations reading `ang` | 3,847–8,741 | 243–606 |
 
-projectM supplies `ang` as `atan2f` of the float32 coordinates, and Widmo supplied a float64 angle. The [per-pixel radius and angle correction](../per-pixel-polar/RESULTS.md) confirmed that cause: the `ang` control now matches at all five checkpoints. [Configuration controls](trace.json)
+projectM supplies `ang` as `atan2f` of the float32 coordinates, and Mleko supplied a float64 angle. The [per-pixel radius and angle correction](../per-pixel-polar/RESULTS.md) confirmed that cause: the `ang` control now matches at all five checkpoints. [Configuration controls](trace.json)
 
 ## Corpus replay
 
@@ -78,7 +78,7 @@ bunx playwright test -c apps/playground/playwright.config.ts -g 'retained classi
 To regenerate the native fixture frames on macOS, build the pinned reference with `bash verification/native/build.sh` and set `REFERENCE` to the executable it prints.
 
 ```sh
-WIDMO_CAPTURE_ONLY=1 WIDMO_TEXTURE_DIR="$PWD/packages/widmo/assets" \
+MLEKO_CAPTURE_ONLY=1 MLEKO_TEXTURE_DIR="$PWD/packages/mleko/assets" \
   bun verification/native/corpus.ts "$REFERENCE" verification/fixtures/warp-mesh-precision.milk
 ```
 

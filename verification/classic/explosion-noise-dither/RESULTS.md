@@ -9,7 +9,7 @@ float2 dither_uv = uv_orig*texsize.xy*texsize_noise_lq.zw + rand_frame.xy;
 ret.xyz += (tex2D(sampler_noise_lq, dither_uv).xyz-0.5)/256.0*15;
 ```
 
-projectM rounds the product, then adds `rand_frame`. Widmo already rounded such a product through `modf`, recombining its whole and fractional parts so that Metal could not fuse the product into the sum. Metal instead added the whole part after `rand_frame`, which rounded the sum twice and left the coordinate one float32 step low at some pixels. Where a bilinear weight lay near a rounding point, that step moved the noise sample by one level, and the shader's feedback grew the differences. Widmo now also observes the recombined product through its bits before the sum.
+projectM rounds the product, then adds `rand_frame`. Mleko already rounded such a product through `modf`, recombining its whole and fractional parts so that Metal could not fuse the product into the sum. Metal instead added the whole part after `rand_frame`, which rounded the sum twice and left the coordinate one float32 step low at some pixels. Where a bilinear weight lay near a rounding point, that step moved the noise sample by one level, and the shader's feedback grew the differences. Mleko now also observes the recombined product through its bits before the sum.
 
 Replaying the 214 importable originals whose shaders change gained 4 checkpoints and lost 1:
 
@@ -19,9 +19,9 @@ Replaying the 214 importable originals whose shaders change gained 4 checkpoints
 
 The ledger now records **529 matches, 12 visual divergences and 11 original-byte import failures**. [Complete ledger](corpus.json) · [Checkpoint summary](checkpoint-summary.json)
 
-![Frame 120 of Geiss - Explosion 3: projectM, Widmo and the pixels that differ, before and after the change](frame-120.png)
+![Frame 120 of Geiss - Explosion 3: projectM, Mleko and the pixels that differ, before and after the change](frame-120.png)
 
-_Frame 120 of Geiss - Explosion 3. Left: projectM. Middle: Widmo. Right: the pixels that differ, grey by 1 to 3 levels, red by more. Top: before the change, 85,743 pixels differ, 70,174 of them by more than 3 levels. Bottom: after it, none._
+_Frame 120 of Geiss - Explosion 3. Left: projectM. Middle: Mleko. Right: the pixels that differ, grey by 1 to 3 levels, red by more. Top: before the change, 85,743 pixels differ, 70,174 of them by more than 3 levels. Bottom: after it, none._
 
 ## Where the frames diverged
 
@@ -37,9 +37,9 @@ The preset first differed from projectM at frame 27, at 3 pixels by one level, a
 
 Diagnostic copies ruled out each input of the dither:
 
-- **The random offset.** projectM's `rand_frame` values, traced from the library, equal Widmo's in all 240 warp and composite draws: 368 constructor draws, then 28 for each shader in each frame.
+- **The random offset.** projectM's `rand_frame` values, traced from the library, equal Mleko's in all 240 warp and composite draws: 368 constructor draws, then 28 for each shader in each frame.
 - **The filter.** A copy that sampled an 8-bit image at swept sub-texel offsets matched byte for byte. Both sides use the same hardware filter, with weights in steps of 1/256 and results rounded to 1/16 of a level.
-- **The coordinate's parts.** Copies that wrote the low bits of `uv_orig` and of the product matched byte for byte. The sum with the offset did not: Widmo's was one float32 step low at some pixels, and never high.
+- **The coordinate's parts.** Copies that wrote the low bits of `uv_orig` and of the product matched byte for byte. The sum with the offset did not: Mleko's was one float32 step low at some pixels, and never high.
 
 A copy that samples the noise at the preset's coordinate, with offsets from `q` values in place of `rand_frame`, reproduced the difference deterministically. At its worst frame, 25,976 pixels differed, all where the horizontal weight lay 1/128 of a step below a rounding point. Above a coordinate of 1, one float32 step of the coordinate is 1/128 of a weight step.
 
@@ -51,7 +51,7 @@ Three builds of the translator's rounding helper were each compared with project
 
 ## Production change
 
-[shader-width.ts](../../../packages/widmo/src/shader-width.ts) rounds a product that a sum adds to a varying term with a new helper, `roundedTerm`. [legacy-gpu.ts](../../../packages/widmo/src/legacy-gpu.ts) defines it as the `modf` observer followed by the select barrier on the value's bits. Products on the right of a compound `+=` or `-=` keep the `modf` observer alone, which matched projectM for _Flexi - mindblob 2.0_.
+[shader-width.ts](../../../packages/mleko/src/shader-width.ts) rounds a product that a sum adds to a varying term with a new helper, `roundedTerm`. [legacy-gpu.ts](../../../packages/mleko/src/legacy-gpu.ts) defines it as the `modf` observer followed by the select barrier on the value's bits. Products on the right of a compound `+=` or `-=` keep the `modf` observer alone, which matched projectM for _Flexi - mindblob 2.0_.
 
 The unit test for products in sums now expects the new helper for each sum it covers, including `uv_orig*texsize.xy*texsize_noise_lq.zw + rand_frame.xy`. It failed before the change.
 

@@ -1,6 +1,6 @@
 {
   "nativeSHA256": "797764a93858b46af09ac945e7b8e5427e7e339f8f947b7305eed4ef212cd718",
-  "widmoSHA256": "b8d956d08c15f8831bf0e7ce79c4a88c61128c0565b78f5e84c6a02fd0e4b3cd",
+  "mlekoSHA256": "b8d956d08c15f8831bf0e7ce79c4a88c61128c0565b78f5e84c6a02fd0e4b3cd",
   "pixels": 256000,
   "absoluteU": {
     "mean": 2.0513474009931086e-06,
@@ -30,6 +30,6 @@
   "differentRepeatTile": 0,
   "maxIdentityErrorTexels": {
     "native": 0.0013038133574734406,
-    "widmo": 0.001328588467961731
+    "mleko": 0.001328588467961731
   }
 }

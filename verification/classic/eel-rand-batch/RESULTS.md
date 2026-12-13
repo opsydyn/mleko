@@ -1,6 +1,6 @@
 # Visual qualification of the 56 pending EEL rand originals
 
-Twenty originals matched projectM at all five checkpoints. Thirty-five rendered with at least one visual difference. One imported but failed GPU shader preparation. This resolves the entire [pending list](../eel-rand/pending-imports.json) at Widmo revision `db29f57`. [Every preset outcome and frame measurement](corpus.json)
+Twenty originals matched projectM at all five checkpoints. Thirty-five rendered with at least one visual difference. One imported but failed GPU shader preparation. This resolves the entire [pending list](../eel-rand/pending-imports.json) at Mleko revision `db29f57`. [Every preset outcome and frame measurement](corpus.json)
 
 | Outcome | New batch | Full collection after merging |
 | --- | ---: | ---: |
@@ -11,15 +11,15 @@ Twenty originals matched projectM at all five checkpoints. Thirty-five rendered 
 | Pending comparison | 0 | 0 |
 | Total | 56 | 552 |
 
-ProjectM produced all 280 reference images. Widmo rendered 275 corresponding images, of which 168 passed all four tolerances. Every rendered original passed frame 1. Frame 90 had the most failures, with 31 of 55 images outside tolerance. Three originals missed only one checkpoint: *Mstress & Zylot - Acid UFO* at frame 90, *Unchained - In Memory Of Peg* at frame 120, and *yin - 290 - Sonic brainstorm* at frame 30.
+ProjectM produced all 280 reference images. Mleko rendered 275 corresponding images, of which 168 passed all four tolerances. Every rendered original passed frame 1. Frame 90 had the most failures, with 31 of 55 images outside tolerance. Three originals missed only one checkpoint: *Mstress & Zylot - Acid UFO* at frame 90, *Unchained - In Memory Of Peg* at frame 120, and *yin - 290 - Sonic brainstorm* at frame 30.
 
-*Flexi - gold plated maelstrom of chaos* produced five native captures but no Widmo image. Chrome rejected a multiplication of vec3<f32> by vec2<f32> at generated WGSL line 68. An isolated retry reproduced the compiler error. Its ledger row preserves the diagnostic. The next bounded renderer investigation is to isolate that mixed-width expression, verify projectM's component conversion with a small fixture, and qualify the original at the same checkpoints.
+*Flexi - gold plated maelstrom of chaos* produced five native captures but no Mleko image. Chrome rejected a multiplication of vec3<f32> by vec2<f32> at generated WGSL line 68. An isolated retry reproduced the compiler error. Its ledger row preserves the diagnostic. The next bounded renderer investigation is to isolate that mixed-width expression, verify projectM's component conversion with a small fixture, and qualify the original at the same checkpoints.
 
 The hardware Chrome batch reported 20 passes, 36 failures, zero skipped and zero flaky cases. The failures consist of the 35 image mismatches and the shader error above. The build, type checking, linting, formatting, dead-code checks and 289 unit tests passed. The native harness emitted its previously recorded GL 0x500 startup/readback messages. The new evidence covers five images per rendered preset on one Apple M4 Pro with synthetic audio.
 
 ## Reproduce
 
-Use Widmo revision `db29f57`, the [pinned original collection and projectM reference build](../RESULTS.md#reproduce-the-collection-run-on-macos), and a fresh output directory. The preceding ledger marks exactly the [56 selected originals](../eel-rand/pending-imports.json) as pending. From the repository root run:
+Use Mleko revision `db29f57`, the [pinned original collection and projectM reference build](../RESULTS.md#reproduce-the-collection-run-on-macos), and a fresh output directory. The preceding ledger marks exactly the [56 selected originals](../eel-rand/pending-imports.json) as pending. From the repository root run:
 
 ```sh
 python3 verification/native/batch.py "$presets" "$native" "$work/rand-batch" \

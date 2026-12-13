@@ -6,7 +6,7 @@
 
 We captured the native attachment after each horizontal and vertical draw. For each WebGPU pass at levels 2 and 3, we supplied the output of the immediately preceding **native** pass and compared all four output channels across all 120 frames. Each measurement therefore isolates one draw from earlier rounding errors and from recursive feedback. The table counts pixels that differed across those 120 images. Each affected channel differed by one byte value. [Raw measurements, capture hashes and first differing texels](trace.json)
 
-| Original | First level-2 horizontal difference, Widmo → projectM | Level-2 horizontal pixels | Level-3 horizontal pixels | Vertical pixels at either level |
+| Original | First level-2 horizontal difference, Mleko → projectM | Level-2 horizontal pixels | Level-3 horizontal pixels | Vertical pixels at either level |
 | --- | --- | ---: | ---: | ---: |
 | predator-prey-spirals | Frame 1, (51, 19), red 10 → 11 | 109 | 198 | 0 |
 | smashing fractals | Frame 3, (25, 21), blue 23 → 22 | 111 | 28 | 0 |
@@ -18,7 +18,7 @@ The horizontal pass now accumulates its four weighted sample pairs with an expli
 
 Correcting both blur levels alone made 7.069% of the frame-120 pixels in *Fractopia Kaleidoscope* exceed tolerance. Its first two feedback histories matched projectM byte for byte. On frame 3, four pixels in the warp differed with identical input history and blur. Probing texture coordinates and shader terms traced a difference to the incoming warp UV. In the 33 × 25 mesh, 432 horizontal and 345 vertical translations differed from the native values. [Warp pixels and shader probes](fractopia.json)
 
-projectM’s `PerPixelMesh.cpp` rounds the completed viewport coordinate to float32 before widening it into the double-precision per-pixel equation register. Applying the same rule to X and Y matched native translations at all 825 vertices. A control that also rounded the intermediate product left 132 differing translations on each axis. An independent preset that directly scales X and Y reproduced all 825 native translations in both a 640 × 400 landscape viewport and a 401 × 641 portrait viewport. The regression retains samples from both. Ordinary frame 3 still has three one-byte warp-pixel differences. Their cause remains open. [Native-coordinate regression](../../../packages/widmo/src/legacy.test.ts)
+projectM’s `PerPixelMesh.cpp` rounds the completed viewport coordinate to float32 before widening it into the double-precision per-pixel equation register. Applying the same rule to X and Y matched native translations at all 825 vertices. A control that also rounded the intermediate product left 132 differing translations on each axis. An independent preset that directly scales X and Y reproduced all 825 native translations in both a 640 × 400 landscape viewport and a 401 × 641 portrait viewport. The regression retains samples from both. Ordinary frame 3 still has three one-byte warp-pixel differences. Their cause remains open. [Native-coordinate regression](../../../packages/mleko/src/legacy.test.ts)
 
 ## Ordinary playback
 
@@ -46,14 +46,14 @@ bunx playwright test -c apps/playground/playwright.config.ts -g 'retained classi
 To repeat the controlled pass trace, build the pinned native reference on macOS with blur attachment readback enabled. The build prints the path to the reference executable. Start the built playground preview in a separate terminal. For each original, use a fresh capture directory and supply that original’s path, the printed executable path and the preview URL.
 
 ```sh
-WIDMO_BLUR_PROBE=1 bash verification/native/build.sh "$REFERENCE_OUTPUT"
+MLEKO_BLUR_PROBE=1 bash verification/native/build.sh "$REFERENCE_OUTPUT"
 bun run preview --host 127.0.0.1
 ```
 
 ```sh
 mkdir -p "$CAPTURE"
-WIDMO_BLUR_CAPTURE="$CAPTURE" WIDMO_TRACE="$CAPTURE/signals.f32" \
-  WIDMO_TEXTURE_DIR="$PWD/packages/widmo/assets" "$REFERENCE" "$ORIGINAL" "$CAPTURE"
+MLEKO_BLUR_CAPTURE="$CAPTURE" MLEKO_TRACE="$CAPTURE/signals.f32" \
+  MLEKO_TEXTURE_DIR="$PWD/packages/mleko/assets" "$REFERENCE" "$ORIGINAL" "$CAPTURE"
 bun verification/classic/deep-blur/verify.ts "$ORIGINAL" "$CAPTURE" "$PREVIEW"
 ```
 

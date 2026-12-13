@@ -82,11 +82,11 @@ try {
       'canvas[aria-label^="Monitor"]{width:640px!important;height:360px!important}',
   });
   await page.evaluate(
-    (text) => Promise.all(["A", "B", "C"].map((milk) => window.widmoRack.load(milk, text))),
+    (text) => Promise.all(["A", "B", "C"].map((milk) => window.mlekoRack.load(milk, text))),
     preset,
   );
   // Both sides of the Mix drawn on Main, every frame.
-  await page.evaluate(() => window.widmoRack.mix(0.5));
+  await page.evaluate(() => window.mlekoRack.mix(0.5));
   const report = {
     started: new Date().toISOString(),
     chrome: browser.version(),
@@ -101,11 +101,11 @@ try {
     phases: {},
   };
   for (const phase of phases) {
-    await page.evaluate((cables) => window.widmoRack.patch(cables), phase.cables);
+    await page.evaluate((cables) => window.mlekoRack.patch(cables), phase.cables);
     // Let the dissolve and any resize settle before counting.
     await page.waitForTimeout(2000);
     const before = await page.evaluate(() => ({
-      stats: window.widmoRack.stats(),
+      stats: window.mlekoRack.stats(),
       passes: window.rackPasses,
     }));
     const intervals = [];
@@ -113,12 +113,12 @@ try {
     // The program keeps a minute of intervals: collect them every 20 seconds.
     for (let left = phase.seconds; left > 0; left -= 20) {
       await page.waitForTimeout(Math.min(20, left) * 1000);
-      const { samples, intervals: last } = await page.evaluate(() => window.widmoRack.stats());
+      const { samples, intervals: last } = await page.evaluate(() => window.mlekoRack.stats());
       intervals.push(...last.slice(last.length - (samples - seen)));
       seen = samples;
     }
     const after = await page.evaluate(() => ({
-      stats: window.widmoRack.stats(),
+      stats: window.mlekoRack.stats(),
       passes: window.rackPasses,
     }));
     const frames = after.stats.frames - before.stats.frames;

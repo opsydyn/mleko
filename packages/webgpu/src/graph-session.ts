@@ -1,3 +1,4 @@
+import { openDisplaySmoothing } from "./display-smoothing";
 import {
   type SampledPixels,
   decodeVolume,
@@ -17,6 +18,16 @@ import {
 
 interface FeedbackOptions {
   readonly format: "rgba16float";
+  readonly smoothDisplay?: boolean;
+  /** A scene with this intermediate can size feedback independently of presentation. */
+  readonly reference?:
+    | {
+        readonly required: `target:${string}`;
+        readonly composite: `target:${string}`;
+        readonly shortSide: number;
+        readonly maxLongSide: number;
+      }
+    | undefined;
   readonly intermediates: readonly `target:${string}`[];
 }
 
@@ -48,6 +59,11 @@ export const openGraphEngine = (
         (feedback?.intermediates.includes(stage.target) ? historyFormat : "rgba8unorm")
       );
     }
+    const smooth =
+      !offscreen && feedback?.smoothDisplay
+        ? yield* openDisplaySmoothing(device, format)
+        : undefined;
+    let present: ((encoder: GPUCommandEncoder, view: GPUTextureView) => void) | undefined;
     let output: GPUTexture | undefined;
     let outputView: GPUTextureView | undefined;
     let uniformData = new Float32Array(input.uniformFloats ?? 16),
@@ -61,8 +77,11 @@ export const openGraphEngine = (
       { binding: 0, visibility, buffer: { type: "uniform" } },
       { binding: 3, visibility, buffer: { type: "read-only-storage" } },
     ];
-    const dataEntries = (): GPUBindGroupEntry[] => [
-      { binding: 0, resource: { buffer: uniform } },
+    let displayReady = false;
+    let displayUniform: GPUBuffer | undefined;
+    let displayGroup: GPUBindGroup | undefined;
+    const dataEntries = (params = uniform): GPUBindGroupEntry[] => [
+      { binding: 0, resource: { buffer: params } },
       { binding: 3, resource: { buffer: storage } },
     ];
     const localLayout = device.createBindGroupLayout({ entries: dataLayout });
@@ -228,8 +247,8 @@ export const openGraphEngine = (
       return texture.createView();
     }
     function target(
-      width = canvas.width,
-      height = canvas.height,
+      width: number,
+      height: number,
       textureFormat: GPUTextureFormat = historyFormat,
     ) {
       const texture = device.createTexture({
@@ -250,17 +269,25 @@ export const openGraphEngine = (
         });
       return { texture, view, group: bind(sampler), repeated: bind(repeatSampler) };
     }
+    function freePresentation() {
+      displayReady = false;
+      displayUniform?.destroy();
+      displayUniform = undefined;
+      displayGroup = undefined;
+      for (const depth of depths.values()) depth.destroy();
+      depths.clear();
+      present = undefined;
+      output?.destroy();
+      output = undefined;
+      outputView = undefined;
+      auxGroups.clear();
+    }
     function freeTargets() {
       for (const h of history) h.texture.destroy();
       for (const t of scratch.values()) t.texture.destroy();
       scratch.clear();
-      for (const depth of depths.values()) depth.destroy();
-      depths.clear();
-      auxGroups.clear();
+      freePresentation();
       history = [];
-      output?.destroy();
-      output = undefined;
-      outputView = undefined;
       previous = 0;
     }
     const prepared = new WeakMap<Stage, GPURenderPipeline>();
@@ -323,6 +350,7 @@ export const openGraphEngine = (
         }),
       );
     }
+    let reference: FeedbackOptions["reference"];
     function reconcile(stages: readonly Stage[], nextInput?: FrameInput) {
       if (closed) return;
       if (!stages.length) {
@@ -391,6 +419,9 @@ export const openGraphEngine = (
           seen.set(stage, occurrence + 1);
           return occurrence;
         });
+        const policy = feedback?.reference;
+        reference =
+          policy && stages.some((stage) => stage.target === policy.required) ? policy : undefined;
         ordered = stages;
       } catch (error) {
         if (offscreen) throw error;
@@ -408,26 +439,64 @@ export const openGraphEngine = (
           device.limits.maxTextureDimension2D / width,
           device.limits.maxTextureDimension2D / height,
         );
-        const w = Math.max(1, Math.round(width * scale)),
-          h = Math.max(1, Math.round(height * scale));
-        if (history[0]?.texture.width !== w || history[0].texture.height !== h) {
-          freeTargets();
-          if (canvas.width !== w) canvas.width = w;
-          if (canvas.height !== h) canvas.height = h;
-          if (offscreen) {
+        const cw = Math.max(1, Math.round(width * scale)),
+          ch = Math.max(1, Math.round(height * scale));
+        const ratio = reference
+          ? Math.min(
+              reference.shortSide / Math.min(cw, ch),
+              Math.min(reference.maxLongSide, device.limits.maxTextureDimension2D) /
+                Math.max(cw, ch),
+            )
+          : 1;
+        const w = Math.max(1, Math.round(cw * ratio)),
+          h = Math.max(1, Math.round(ch * ratio));
+        const resizeScene = history[0]?.texture.width !== w || history[0].texture.height !== h;
+        const resizeDisplay = canvas.width !== cw || canvas.height !== ch;
+        if (resizeScene || resizeDisplay) {
+          if (resizeScene) freeTargets();
+          else {
+            // A same-aspect display resize can keep the entire recursion alive.
+            freePresentation();
+            for (const stage of ordered) {
+              if (!stage.displayOnly && stage.target !== reference?.composite) continue;
+              scratch.get(stage.target)?.texture.destroy();
+              scratch.delete(stage.target);
+            }
+          }
+          if (canvas.width !== cw) canvas.width = cw;
+          if (canvas.height !== ch) canvas.height = ch;
+          if (offscreen || smooth) {
             output = device.createTexture({
-              size: [w, h],
+              size: [cw, ch],
               format,
               usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT,
             });
             outputView = output.createView();
+            present = smooth?.(outputView);
           }
-          history = [target(), target()];
-          for (const stage of ordered)
+          if (resizeScene) history = [target(w, h), target(w, h)];
+          if (
+            ratio < 1 &&
+            ordered.some((stage) => stage.displayOnly) &&
+            ((cw === w * 2 && ch === h * 2) || !ordered.some((stage) => stage.doubleGrid))
+          ) {
+            displayUniform = buffer(16, GPUBufferUsage.UNIFORM);
+            device.queue.writeBuffer(displayUniform, 0, new Float32Array([cw, ch, 0, 0]));
+            displayGroup = device.createBindGroup({
+              layout: localLayout,
+              entries: dataEntries(displayUniform),
+            });
+          }
+          for (const stage of ordered) {
+            if (stage.displayOnly && !displayGroup) continue;
             if (stage.target.startsWith("target:") && !scratch.has(stage.target)) {
-              const [sw, sh] = stage.dimensions?.(w, h) ?? [w, h];
+              const [sw, sh] =
+                stage.displayOnly || (stage.target === reference?.composite && ratio <= 1)
+                  ? [cw, ch]
+                  : (stage.dimensions?.(w, h) ?? [w, h]);
               scratch.set(stage.target, target(sw, sh, attachment(stage)));
             }
+          }
         }
         input.fill(tick, w, h, uniformData, storageData);
         device.queue.writeBuffer(uniform, 0, uniformData);
@@ -442,6 +511,7 @@ export const openGraphEngine = (
         for (let i = 0; i < ordered.length; i++) {
           const stage = ordered[i]!,
             screen = stage.target === "screen";
+          if (stage.displayOnly && !displayGroup) continue;
           const occurrence = occurrences[i]!;
           const count = stage.vertexRange
             ? stage.vertexRange.count(storageData, occurrence)
@@ -477,8 +547,8 @@ export const openGraphEngine = (
                 ? {
                     depthStencilAttachment: {
                       view: depthView(
-                        scratch.get(stage.target)?.texture.width ?? canvas.width,
-                        scratch.get(stage.target)?.texture.height ?? canvas.height,
+                        scratch.get(stage.target)?.texture.width ?? (screen ? cw : w),
+                        scratch.get(stage.target)?.texture.height ?? (screen ? ch : h),
                       ),
                       depthClearValue: 0,
                       depthLoadOp: "clear" as const,
@@ -490,10 +560,21 @@ export const openGraphEngine = (
           }
           historyWritten ||= stage.target === "history";
           pass.setPipeline(compiled.get(stage)!);
+          // On a new display surface seed retained display reads from the live simulation.
           const source =
-            scratch.get(stage.read) ?? history[stage.read === "current" ? next : previous]!;
+            stage.displayOnly && stage.readFrame === "previous" && !displayReady
+              ? history[previous]!
+              : (scratch.get(stage.displayRead && displayGroup ? stage.displayRead : stage.read) ??
+                history[stage.read === "current" ? next : previous]!);
           const repeat = stage.addressMode === "repeat";
-          let group = stage.read === "none" ? localGroup : repeat ? source.repeated : source.group;
+          let group =
+            stage.read === "none"
+              ? stage.displayOnly
+                ? displayGroup!
+                : localGroup
+              : repeat
+                ? source.repeated
+                : source.group;
           if (stage.auxiliary) {
             let groups = auxGroups.get(stage);
             if (!groups) {
@@ -524,7 +605,9 @@ export const openGraphEngine = (
           pass.draw(count, stage.instances ?? 1, occurrence * (stage.vertexRange?.stride ?? 0));
         }
         pass?.end();
+        present?.(encoder, context.getCurrentTexture().createView());
         device.queue.submit([encoder.finish()]);
+        displayReady = !!displayGroup;
         previous = next;
         tick++;
       } catch (err) {

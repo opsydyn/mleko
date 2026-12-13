@@ -1,6 +1,8 @@
 // The client against a real Navidrome serving the generated tones (navidrome/compose.yaml).
 // These run only when OPENSUBSONIC_NAVIDROME_URL names that server, and are skipped, not
 // passed, when it does not: `bun run test:navidrome` in this package starts it and runs them.
+import { join } from "node:path";
+
 import { NodeFileSystem } from "@effect/platform-node";
 import { describe, expect, it } from "@effect/vitest";
 import { Effect, Fiber, FileSystem, Layer, Option, Redacted, Stream } from "effect";
@@ -22,9 +24,9 @@ const password = Credentials.Password({ username, password: Redacted.make(fixtur
 const fixture = (name: string) =>
   Effect.gen(function* () {
     const files = yield* FileSystem.FileSystem;
-    const path = new URL(`../navidrome/music/Fixture Artist/Fixture Album/${name}`, import.meta.url)
-      .pathname;
-    return Uint8Array.from(yield* files.readFile(decodeURIComponent(path)));
+    // fixture.sh generates these files at test time, outside the module graph.
+    const path = join(import.meta.dirname, "../navidrome/music/Fixture Artist/Fixture Album", name);
+    return Uint8Array.from(yield* files.readFile(path));
   });
 
 const toneFile = fixture("01 - Tone 440.flac");

@@ -12,7 +12,7 @@
 
 ## Precision
 
-The [blur stage](../../packages/widmo/src/legacy-gpu.ts) requests RGBA16Float for both axes of each active Enhanced blur level. Samples remain normalised even when a preset narrows its range. The Effect graph uses the stage format at pipeline compilation and attachment allocation. Previous-frame feedback, blur weights, dimensions and presentation stay unchanged. This costs up to 11.13 MiB of additional texture payload at 4K with all three levels active.
+The [blur stage](../../packages/mleko/src/legacy-gpu.ts) requests RGBA16Float for both axes of each active Enhanced blur level. Samples remain normalised even when a preset narrows its range. The Effect graph uses the stage format at pipeline compilation and attachment allocation. Previous-frame feedback, blur weights, dimensions and presentation stay unchanged. This costs up to 11.13 MiB of additional texture payload at 4K with all three levels active.
 
 [The diagnostic](blur-ramp.milk) supplies a 0–0.001 horizontal ramp. It reads levels 1, 2 and 3 into red, green and blue and multiplies by 800 in the composite to reveal precision loss. The [stacked capture](ramp.png) shows the original Enhanced above and the candidate below. The test counts distinct 8-bit values per channel on the centre row of a 640×400 canvas. This is an amplified synthetic probe.
 

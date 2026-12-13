@@ -54,7 +54,7 @@ test("a plugged-in line input drives the picture, and unplugging gives it back",
   const track = new URL("./fixtures/left-tone.mp3", import.meta.url).pathname;
   await page.getByLabel("MP3 audio").setInputFiles(track);
   await expect(status).toContainText("left-tone.mp3 ready");
-  const graph = () => page.evaluate(() => window.widmoGraph.stats());
+  const graph = () => page.evaluate(() => window.mlekoGraph.stats());
   expect.soft((await graph()).running).toBe(true);
   await page.getByRole("button", { name: "Play", exact: true }).click();
   await expect(status).toContainText("Finished left-tone.mp3");

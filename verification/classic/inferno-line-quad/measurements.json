@@ -46,13 +46,13 @@
     "description": "ORB - Inferno with a warp that copies the image exactly and borders off; interior pixels, 12 from each edge, that differ at frame 79.",
     "before": {
       "differing": 78,
-      "widmoDark": 31,
+      "mlekoDark": 31,
       "projectMDark": 6,
       "bothLit": 41
     },
     "after": {
       "differing": 59,
-      "widmoDark": 0,
+      "mlekoDark": 0,
       "projectMDark": 2,
       "bothLit": 57
     }

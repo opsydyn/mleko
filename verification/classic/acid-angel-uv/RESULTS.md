@@ -23,8 +23,8 @@ The bilinear bound uses the largest possible 8-bit change between adjacent texel
 ## Reproduce
 
 1. Follow the [native reference build](../../native/build.sh) through its existing deterministic instrumentation. Apply [native.patch](native.patch) in the extracted libprojectM root before configuring CMake. Finish building and linking the reference executable.
-2. Run a fresh native process per preset, setting `WIDMO_UV_TRACE` to the output file, `WIDMO_TRACE` to a separate signals file and `WIDMO_TEXTURE_DIR` to the Widmo assets directory. Supply the original Acid Angel file and then the identity fixture using separate output directories. Set `WIDMO_ALL_FRAMES=1` to retain frame 9’s presented image for the colour control.
-3. In an isolated checkout of Widmo at `e413d13`, apply [browser.patch](browser.patch), build the playground and run the hardware probe with the absolute preset path in `WIDMO_STAGE_PRESET`. Use separate Playwright output directories:
+2. Run a fresh native process per preset, setting `MLEKO_UV_TRACE` to the output file, `MLEKO_TRACE` to a separate signals file and `MLEKO_TEXTURE_DIR` to the Mleko assets directory. Supply the original Acid Angel file and then the identity fixture using separate output directories. Set `MLEKO_ALL_FRAMES=1` to retain frame 9’s presented image for the colour control.
+3. In an isolated checkout of Mleko at `e413d13`, apply [browser.patch](browser.patch), build the playground and run the hardware probe with the absolute preset path in `MLEKO_STAGE_PRESET`. Use separate Playwright output directories:
 
 ```sh
 bun run build

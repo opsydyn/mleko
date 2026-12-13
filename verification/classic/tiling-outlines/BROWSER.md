@@ -12,7 +12,7 @@ Each frame below introduces a one-level red error at the outline draw. The follo
 | 57 | (564–566, 12) | 87 | 88 | (344, 180) |
 | 58 | (584–585, 13) | 133 | 132 | (346, 183) |
 
-Enabling the change only on frame 58 also introduced a different outlier at (342, 177). Its Widmo RGB was (35, 55, 55) and projectM RGB was (51, 71, 72). Enabling direct distance on frames 52, 57 and 58 together or throughout produced zero outliers. The earlier isolated frame-2 control retains a one-level discrepancy on white and on the original red. [All temporal controls and sampled triples](browser-observations.json) · [Prior per-draw attribution](../tiling-six-pixels/overlay-attribution.json)
+Enabling the change only on frame 58 also introduced a different outlier at (342, 177). Its Mleko RGB was (35, 55, 55) and projectM RGB was (51, 71, 72). Enabling direct distance on frames 52, 57 and 58 together or throughout produced zero outliers. The earlier isolated frame-2 control retains a one-level discrepancy on white and on the original red. [All temporal controls and sampled triples](browser-observations.json) · [Prior per-draw attribution](../tiling-six-pixels/overlay-attribution.json)
 
 ## Model selection
 
@@ -33,7 +33,7 @@ Two fixtures draw 64 four-sided shapes on a flat background. The angle varies by
 
 ## Reproduce
 
-Use a disposable checkout at `cfa322da3fa60efdcb6136793d54495f42028503`, the pre-change Widmo commit. Set `evidence` to this directory in the checkout containing the measurements, `native` to the ordinary pinned projectM capture executable and `work` to an absolute writable directory. Run these commands from the disposable checkout root. The first patch adds a top-row-first post-overlay readback. The second changes just the experimental shader constructor. Each mode runs its own feedback history. The experimental readback does not replace any rendered texture.
+Use a disposable checkout at `cfa322da3fa60efdcb6136793d54495f42028503`, the pre-change Mleko commit. Set `evidence` to this directory in the checkout containing the measurements, `native` to the ordinary pinned projectM capture executable and `work` to an absolute writable directory. Run these commands from the disposable checkout root. The first patch adds a top-row-first post-overlay readback. The second changes just the experimental shader constructor. Each mode runs its own feedback history. The experimental readback does not replace any rendered texture.
 
 ```sh
 git apply "$evidence/../tiling-the-tube/browser.patch"
@@ -44,21 +44,21 @@ cp "$evidence/outline-models.spec.js" "$evidence/rotated-holdout.spec.js" apps/p
 bun install --frozen-lockfile
 bun run build
 
-WIDMO_CAPTURE_ONLY=1 bun verification/native/corpus.ts "$native" \
+MLEKO_CAPTURE_ONLY=1 bun verification/native/corpus.ts "$native" \
   "$evidence/phase.milk" > "$work/phase.log"
 phase_manifest=$(sed -n 's/^Native comparison manifest //p' "$work/phase.log")
-export WIDMO_PHASE_PNG="$(dirname "$phase_manifest")/0/1.png"
+export MLEKO_PHASE_PNG="$(dirname "$phase_manifest")/0/1.png"
 
-WIDMO_CAPTURE_ONLY=1 bun verification/native/corpus.ts "$native" \
+MLEKO_CAPTURE_ONLY=1 bun verification/native/corpus.ts "$native" \
   "$evidence/rotated-thin.milk" "$evidence/rotated-thick.milk" > "$work/holdout.log"
-export WIDMO_HOLDOUT=$(sed -n 's/^Native comparison manifest //p' "$work/holdout.log")
-export WIDMO_STAGE_PRESET="$presets/Milkdrop-Original/martin - tiling the tube.milk"
+export MLEKO_HOLDOUT=$(sed -n 's/^Native comparison manifest //p' "$work/holdout.log")
+export MLEKO_STAGE_PRESET="$presets/Milkdrop-Original/martin - tiling the tube.milk"
 config=apps/playground/playwright.config.ts
 
-WIDMO_CANDIDATES=original,direct,direct+round8,direct+floor256 WIDMO_CHOICE=original,direct \
+MLEKO_CANDIDATES=original,direct,direct+round8,direct+floor256 MLEKO_CHOICE=original,direct \
   bunx playwright test -c "$config" outline-models.spec.js rotated-holdout.spec.js \
   --output "$work/models"
-WIDMO_CANDIDATES=direct WIDMO_ACTIVE='52;57;58;52,57,58' \
+MLEKO_CANDIDATES=direct MLEKO_ACTIVE='52;57;58;52,57,58' \
   bunx playwright test -c "$config" outline-models.spec.js -g 'outline direct only' \
   --output "$work/timing"
 ```

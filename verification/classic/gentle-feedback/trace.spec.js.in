@@ -42,9 +42,9 @@ for (const r of rows)
         );
         await page.getByLabel("MilkDrop preset").setInputFiles(r.file);
         await expect(page.getByRole("status")).toHaveText("Loaded " + basename(r.file));
-        expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+        expect(await page.evaluate(() => window.mlekoProbe.stats.fallback)).toBe(false);
         await page.evaluate((n) => {
-          while (window.widmoGraph.stats().tick < n) window.widmoGraph.step();
+          while (window.mlekoGraph.stats().tick < n) window.mlekoGraph.step();
         }, frame);
         const observations = {};
         for (const name of await page.evaluate(() => Object.keys(window.compositeProbe.reads))) {

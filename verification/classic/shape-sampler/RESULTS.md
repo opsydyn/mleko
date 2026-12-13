@@ -10,7 +10,7 @@ For each of the three originals that missed frame 30 alone, we compared 30 conse
 
 At each textured draw, the native probe queried the actual texture, sampler object, minification, magnification and both address modes on texture unit zero. All 120 triangle draws in *Tumbler Demon* and 480 shape draws in *Fractal Grinder* used nearest for both filters and repeat on both axes. *Snapshot* drew no textured shapes. The first candidate used the host’s nearest-repeat sampler for every textured shape. In the wider replay it lost frames 30, 60 and 90 on both *Blame Hoffman* and *The Wild Vort*. Native measurements showed a linear-clamp sampler object bound on all 120 shape draws in each. The blur pass leaves this sampler bound on unit zero. The first textured shape instance consumes it and then unbinds it. Subsequent textured instances use the texture’s own nearest-repeat filter. The final renderer sets the selection per instance in draw order, including animated texture enablement. [Per-binding observation counts](gl-state.json)
 
-Frame 30, *Fractal Grinder*: [prior Widmo](grinder-prior.png) · [corrected Widmo](grinder-corrected.png) · [native projectM](grinder-projectm.png).
+Frame 30, *Fractal Grinder*: [prior Mleko](grinder-prior.png) · [corrected Mleko](grinder-corrected.png) · [native projectM](grinder-projectm.png).
 
 ## Independent fixtures
 
@@ -18,8 +18,8 @@ A red square occupies part of the first frame. On the second frame a larger poly
 
 | x | 233 | 234 | 235 | 287 | 288 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Prior Widmo | 4 | 50 | 234 | 180 | 20 |
-| projectM and corrected Widmo | 0 | 58 | 255 | 255 | 0 |
+| Prior Mleko | 4 | 50 | 234 | 180 | 20 |
+| projectM and corrected Mleko | 0 | 58 | 255 | 255 | 0 |
 
 A second fixture requests blur and draws two textured instances with the same sampled image. On each of the 120 frames, native GL reported linear-clamp for the first instance and nearest-repeat for the second. At frame 30, nearest-only and linear-only filtering each produced 274 outliers. The final renderer reproduced every RGB byte. At x coordinates 102, 136, 422 and 456 on row 200 the native red values were 227, 223, 255 and 255. This distinguishes both instances from the opposite binding.
 
@@ -37,7 +37,7 @@ The final production build passed all 425 unit tests and 91 ordinary hardware-br
 
 Use the seeded projectM reference, original pack and input fixture from the [collection instructions](../RESULTS.md#reproduce-the-collection-run-on-macos). The prior renderer is 07b03fc. For the native series, apply the [attachment probe](../one-checkpoint/native.patch) and [all-draw series patch](native-series.patch) after the normal reference instrumentation. For the sampler query apply [native-sampler.patch](native-sampler.patch) and set SHAPE_SAMPLERS=1 on the native run. It prints side count, texture ID, sampler ID, min/mag filter and S/T address modes.
 
-For browser readbacks, use a disposable Widmo checkout. Apply the [all-draw readback patch](browser.patch). Copy [the probe template](draws.spec.js.in) to apps/playground/browser/draws.spec.js. Follow the [series runner setup](../feedback-growth/RESULTS.md#reproduction) with [subjects.json](subjects.json) as WIDMO_CONTROLS, an ordinary native batch manifest as WIDMO_TRACE_JOBS, and the corresponding prior or corrected ledger as WIDMO_EXPECTED_CORPUS. Run the installed probe after building. Native PNGs and PPMs must both be present. The reference logs its existing initialization/readback GL 0x0500 diagnostic and, for some corpus files, unloadable texture-unit messages.
+For browser readbacks, use a disposable Mleko checkout. Apply the [all-draw readback patch](browser.patch). Copy [the probe template](draws.spec.js.in) to apps/playground/browser/draws.spec.js. Follow the [series runner setup](../feedback-growth/RESULTS.md#reproduction) with [subjects.json](subjects.json) as MLEKO_CONTROLS, an ordinary native batch manifest as MLEKO_TRACE_JOBS, and the corresponding prior or corrected ledger as MLEKO_EXPECTED_CORPUS. Run the installed probe after building. Native PNGs and PPMs must both be present. The reference logs its existing initialization/readback GL 0x0500 diagnostic and, for some corpus files, unloadable texture-unit messages.
 
 Each compressed JSON Lines record contains 30 stage comparisons and 30 display scores per playback mode. Stage arrays give summed absolute RGB error, pixels exceeding 16 in any channel, peak channel error, unequal alpha count and unequal RGB pixel count. The production compatibility gate uses ordinary playback at frames 1, 30, 60, 90 and 120.
 

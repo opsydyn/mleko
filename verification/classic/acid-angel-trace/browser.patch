@@ -48,16 +48,16 @@ index 0000000..59a1609
 +import { observeGpu } from "./gpu-probe";
 +
 +test("captures the composite main texture on frame 30", async ({ page }, info) => {
-+  const preset = process.env.WIDMO_STAGE_PRESET!;
++  const preset = process.env.MLEKO_STAGE_PRESET!;
 +  await page.addInitScript(observeGpu);
 +  await page.goto("/?probe&clock=manual");
 +  await expect(page.getByRole("status")).toHaveText("Ready");
 +  await page.addStyleTag({ content: "canvas{position:fixed;left:0;top:0;width:640px;height:400px}" });
 +  await page.getByLabel("MilkDrop preset").setInputFiles(preset);
 +  await expect(page.getByRole("status")).toHaveText("Loaded " + basename(preset));
-+  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
++  expect(await page.evaluate(() => window.mlekoProbe.stats.fallback)).toBe(false);
 +  const pixels = await page.evaluate(async () => {
-+    while (window.widmoGraph.stats().tick < 30) window.widmoGraph.step();
++    while (window.mlekoGraph.stats().tick < 30) window.mlekoGraph.step();
 +    return (window as unknown as { readMain(): Promise<number[]> }).readMain();
 +  });
 +  expect(pixels.length).toBe(640 * 400 * 4);

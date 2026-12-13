@@ -1,10 +1,10 @@
 // Compare shader text and pass descriptors for all previously rendering originals.
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { importMilk } from "../../../packages/widmo/src/import-milk";
+import { importMilk } from "../../../packages/mleko/src/import-milk";
 const [pack, baseline, checkout] = process.argv.slice(2);
 const { importMilk: before } = await import(
-  join(resolve(checkout!), "packages/widmo/src/import-milk.ts")
+  join(resolve(checkout!), "packages/mleko/src/import-milk.ts")
 );
 const changes: string[] = [];
 const describe = (graph: ReturnType<typeof importMilk>) =>

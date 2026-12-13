@@ -12,16 +12,16 @@ float2 my_uv = uv_y + float2(dx,dy)*texsize.zw*48;
 
 Two things differed, both in how the sums on `uv_y` are grouped.
 
-1. projectM rounds `uv_y` to float32 before anything is added to it. Its `0.5` fuses with the product, as `fma(e, 0.99, 0.5)`, and that is the value every later sum starts from. In Widmo, Metal folded the `0.5` into the next term instead: `uv_y + d` was `fma(e, 0.99, 0.5 + d)`.
-2. projectM adds the scaled offset of `my_uv` one lane at a time. The first lane is `uv_y.x + round(p.x*48)`; the second is `fma(p.y, 48, uv_y.y)`, where `p` is the rounded `float2(dx,dy)*texsize.zw`. Widmo rounded the scaled product in both lanes.
+1. projectM rounds `uv_y` to float32 before anything is added to it. Its `0.5` fuses with the product, as `fma(e, 0.99, 0.5)`, and that is the value every later sum starts from. In Mleko, Metal folded the `0.5` into the next term instead: `uv_y + d` was `fma(e, 0.99, 0.5 + d)`.
+2. projectM adds the scaled offset of `my_uv` one lane at a time. The first lane is `uv_y.x + round(p.x*48)`; the second is `fma(p.y, 48, uv_y.y)`, where `p` is the rounded `float2(dx,dy)*texsize.zw`. Mleko rounded the scaled product in both lanes.
 
-Widmo's translator now does both.
+Mleko's translator now does both.
 
 **The original's stored image now matches projectM at every pixel of all 120 frames.** On screen, 13 pixels of frame 120 differ, each by one level, in place of 94,758; those come from the composite shader. All 552 originals still match, and mean RGB error over the corpus fell from 0.001145 to 0.001053. [Complete ledger](corpus.json) · [Checkpoint summary](checkpoint-summary.json) · [Measurements](measurements.json)
 
-![Frame 120 of what to do [Phat edit]: projectM, Widmo and the pixels that differ, before and after](frame-120-differences.png)
+![Frame 120 of what to do [Phat edit]: projectM, Mleko and the pixels that differ, before and after](frame-120-differences.png)
 
-_Frame 120 of what to do [Phat edit]. Left: projectM. Middle: Widmo. Right: pixels that differ, grey where up to three levels apart and red where more. Top: before, with 94,758 pixels differing. Bottom: after, with 13._
+_Frame 120 of what to do [Phat edit]. Left: projectM. Middle: Mleko. Right: pixels that differ, grey where up to three levels apart and red where more. Top: before, with 94,758 pixels differing. Bottom: after, with 13._
 
 ## Where the difference starts
 
@@ -42,7 +42,7 @@ Copies of the original with the shape off then wrote one value of the warp shade
 
 `uv_y.x` itself is `fma(e, 0.99, 0.5)` at all 178,158.
 
-The same readout from Widmo, before the change and at frame 8, fitted the second row at all 170,596 pixels compared and the first at 144,099. So Metal had moved the `0.5` across the statement and into the term added later.
+The same readout from Mleko, before the change and at frame 8, fitted the second row at all 170,596 pixels compared and the first at 144,099. So Metal had moved the `0.5` across the statement and into the term added later.
 
 ## The two lanes of the offset
 
@@ -65,7 +65,7 @@ So the second lane fuses when the offset is added to the held sum, and not when 
 
 ## Production change
 
-Both rules are in [shader-width.ts](../../../packages/widmo/src/shader-width.ts).
+Both rules are in [shader-width.ts](../../../packages/mleko/src/shader-width.ts).
 
 - A literal added before a product that has a literal factor, as in `0.5 + (… - 0.5)*0.99`, now counts as a sum ending with a literal. The translator already rounds such a sum, or a variable holding one, before a term without a literal is added to or taken from it.
 - A two-lane sum of a held literal sum and `float2(a,b)*v*literal` is emitted lane by lane: the first lane adds the rounded scaled product, the second is an `fma`. The result's bits are observed, so Metal cannot take the fused lane apart where a later statement subtracts from it.
@@ -125,7 +125,7 @@ The second rule applies in five of the 18. Four of them scale the offset by 4 or
 - **The composite.** 109 of the original's 120 frames still differ on screen, at 382 pixels in all and never more than 13, each by one level. The stored image is equal, so these come from the composite shader, which combines three blurs with `sin(time + tex2D(sampler_main, uv))`. Not traced.
 - **Why the lanes differ.** The rule for the second lane is what three shaders measured, not a reading of projectM's compiled code. A difference, a longer sum, a scale that is not a literal and an offset not built from two scalars were not measured and keep both lanes rounded.
 - **A sum with the literal last.** A held `x*k + 0.5` takes the second rule too, since the translator treats it as the same kind of sum. Only the literal-first form was measured.
-- **Readouts that read `uv`.** A copy that reads `uv`, or a value computed from it without a texture in between, a second time changed Widmo's picture from frame 1, at 702 pixels in its outer rows, and projectM's not at all. The fits above use projectM's values and interior pixels only. The cause was not traced.
+- **Readouts that read `uv`.** A copy that reads `uv`, or a value computed from it without a texture in between, a second time changed Mleko's picture from frame 1, at 702 pixels in its outer rows, and projectM's not at all. The fits above use projectM's values and interior pixels only. The cause was not traced.
 - **The highest error left.** _stahlregen + flexi - what's on a moebius beasts mind_, at 0.283, which an [earlier round](../moebius-libm/RESULTS.md) traced to macOS libm's double-precision functions. Next are _shifter - robotopia_ at 0.162 and _Flexi - the distant point between_ at 0.139.
 
 ## Reproduce the comparison

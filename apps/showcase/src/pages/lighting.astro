@@ -1,5 +1,5 @@
 ---
-import { Code } from "astro:components";
+import Example from "../layouts/Example.astro";
 import Shell from "../layouts/Shell.astro";
 
 const usage = `Lighting(h, { scheme: "Disco", tempo: 128 }).children(
@@ -22,7 +22,7 @@ const usage = `Lighting(h, { scheme: "Disco", tempo: 128 }).children(
   <div data-lighting-demo></div>
 
   <h2>Usage</h2>
-  <Code code={usage} lang="ts" theme="github-dark-default" />
+  <Example code={usage} lang="ts" />
 
   <h2>Schemes</h2>
   <table>

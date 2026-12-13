@@ -12,7 +12,7 @@ export function observeGpu() {
     fallback: false,
   };
   const probe = { stats, loseDevice: () => {} };
-  Object.assign(window, { widmoProbe: probe });
+  Object.assign(window, { mlekoProbe: probe });
   const request = GPUAdapter.prototype.requestDevice;
   GPUAdapter.prototype.requestDevice = async function (descriptor) {
     const info = this.info;
@@ -70,6 +70,6 @@ export function observeGpu() {
 
 declare global {
   interface Window {
-    readonly widmoProbe: ReturnType<typeof observeGpu>;
+    readonly mlekoProbe: ReturnType<typeof observeGpu>;
   }
 }

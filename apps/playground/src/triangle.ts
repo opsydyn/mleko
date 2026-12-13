@@ -1,7 +1,7 @@
 import { UiSchema } from "effect/ui";
 import { Schema } from "effect";
-import { component, vertices } from "@widmo/ui-webgpu";
-import type { Geometry } from "@widmo/webgpu";
+import { component, vertices } from "@mleko/ui-webgpu";
+import type { Geometry } from "@mleko/webgpu";
 
 const prism: Geometry = [
   [-0.76, -0.65, 0.12, 0.94, 0.85],

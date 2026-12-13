@@ -16,7 +16,7 @@ On matched incoming textures, the whole warp image had 36, 35 and 44 unequal RGB
 
 ## Interpolation and filtering
 
-At frame 19 the three X coordinates projectM supplied at the contributing triangle's vertices already agreed with Widmo. Supplying all 825 native transformed vertices or just those three still produced red 175. Supplying the actual native **interpolated X** at (583, 156) produced red 176 and restored all three frame-39 pixels. Replacing interpolated Y alone left 175. Substituting the primary sample's X also restored 176. Fused multiply-add, explicit rounding of the displacement product and reassociating its factors all preserved the baseline. A separate diagnostic pass bitcasts each shader float to four exact bytes before readback. The corresponding ordinary passes retain the original color output. [Lane substitutions and exact float readings](fragment-observations.json) · [Native vertex outputs](warp-vertices.json)
+At frame 19 the three X coordinates projectM supplied at the contributing triangle's vertices already agreed with Mleko. Supplying all 825 native transformed vertices or just those three still produced red 175. Supplying the actual native **interpolated X** at (583, 156) produced red 176 and restored all three frame-39 pixels. Replacing interpolated Y alone left 175. Substituting the primary sample's X also restored 176. Fused multiply-add, explicit rounding of the displacement product and reassociating its factors all preserved the baseline. A separate diagnostic pass bitcasts each shader float to four exact bytes before readback. The corresponding ordinary passes retain the original color output. [Lane substitutions and exact float readings](fragment-observations.json) · [Native vertex outputs](warp-vertices.json)
 
 | Frame | Native and corrected mesh UV | Native and corrected primary sample UV | Filtered red in byte levels | Stored red, baseline → corrected / native |
 | ---: | --- | --- | ---: | --- |
@@ -36,7 +36,7 @@ The selected model increased the number of frames with no channel error above 16
 
 ## Reproduction
 
-Set `evidence` to this directory, `work` to an absolute writable directory and `WIDMO_STAGE_PRESET` to the original file. Set `WIDMO_NATIVE_DIR` to the directory of `N.ppm` and the top-row-first `N-{feedback,prior1,warp,fill,shapes,basic,overlay,blur1}.rgba` from the native capture. Begin with a disposable copy of `184c5a148aedb66a71316919dfd7d6821d0d5fe1` for the baseline. Repeat on the corrected revision to read the shared shader's float values. The probe adapts to the added row-restoration stage. All case coordinates and texture readbacks stay top-row-first, including when the warp raster itself is vertically inverted. The first two patches provide the command-encoder readbacks. The Python probe then adds controls for the original shader and per-frame vertex data to that disposable checkout. [Native capture procedure](NATIVE.md)
+Set `evidence` to this directory, `work` to an absolute writable directory and `MLEKO_STAGE_PRESET` to the original file. Set `MLEKO_NATIVE_DIR` to the directory of `N.ppm` and the top-row-first `N-{feedback,prior1,warp,fill,shapes,basic,overlay,blur1}.rgba` from the native capture. Begin with a disposable copy of `184c5a148aedb66a71316919dfd7d6821d0d5fe1` for the baseline. Repeat on the corrected revision to read the shared shader's float values. The probe adapts to the added row-restoration stage. All case coordinates and texture readbacks stay top-row-first, including when the warp raster itself is vertically inverted. The first two patches provide the command-encoder readbacks. The Python probe then adds controls for the original shader and per-frame vertex data to that disposable checkout. [Native capture procedure](NATIVE.md)
 
 ```sh
 git apply "$evidence/../tiling-the-tube/browser.patch"
@@ -45,16 +45,16 @@ python3 "$evidence/fragment-controls.py" "$PWD"
 cp "$evidence/causal.spec.js" apps/playground/browser/
 bun install --frozen-lockfile
 bun run build
-export WIDMO_TRACE_WORK="$work"
-export WIDMO_BATCH=stages
+export MLEKO_TRACE_WORK="$work"
+export MLEKO_BATCH=stages
 config=apps/playground/playwright.config.ts
 bunx playwright test -c "$config" causal.spec.js -g 'natural' --output "$work/capture-tests"
 
-export WIDMO_CASE_FILE="$evidence/frame39-cases.json"
+export MLEKO_CASE_FILE="$evidence/frame39-cases.json"
 bunx playwright test -c "$config" causal.spec.js -g 'isolate' --output "$work/stage-tests"
 python3 "$evidence/fragment-cases.py" "$work/fragment-cases.json" "$native_vertex_capture"
-export WIDMO_CASE_FILE="$work/fragment-cases.json" WIDMO_BATCH=fragment
+export MLEKO_CASE_FILE="$work/fragment-cases.json" MLEKO_BATCH=fragment
 bunx playwright test -c "$config" causal.spec.js -g 'isolate' --output "$work/fragment-tests"
 ```
 
-The optional final argument to `fragment-cases.py` supplies native `N-triangle-output.f32` files for full-grid replacements. Omitting it still runs the three-corner controls. The browser writes stage textures to `$work/browser-history`, final metrics and optional stage readbacks to `$work/$WIDMO_BATCH`. The debug readbacks encode one little-endian float32 in four RGBA bytes at the selected (x, y). For example, `normal-19-debug1-warp.rgba` holds mesh X at byte offset `4 * (156 * 640 + 583)`. Debug indices 1–6 select mesh X, mesh Y, sample X, sample Y, filtered red and decayed red.
+The optional final argument to `fragment-cases.py` supplies native `N-triangle-output.f32` files for full-grid replacements. Omitting it still runs the three-corner controls. The browser writes stage textures to `$work/browser-history`, final metrics and optional stage readbacks to `$work/$MLEKO_BATCH`. The debug readbacks encode one little-endian float32 in four RGBA bytes at the selected (x, y). For example, `normal-19-debug1-warp.rgba` holds mesh X at byte offset `4 * (156 * 640 + 583)`. Debug indices 1–6 select mesh X, mesh Y, sample X, sample Y, filtered red and decayed red.

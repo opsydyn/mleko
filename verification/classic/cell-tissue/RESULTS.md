@@ -1,6 +1,6 @@
 # Flexi – cell tissue
 
-On 2 December 2026, the original preset passed all 120 frames in standalone Widmo against native projectM 4.1.3. Both engines ran on an Apple M4 Pro, at 640 × 400 and 60 logical frames per second, with the same 48 kHz synthetic stereo input. The browser was Chrome 158.0.8127.107 with hardware WebGPU. The standalone checkout used for the change was based on `6821b7c`. [Per-frame measurements](metrics.json) · [Widmo frame 120](widmo-120.png) · [Native frame 120](native-120.png)
+On 2 December 2026, the original preset passed all 120 frames in standalone Mleko against native projectM 4.1.3. Both engines ran on an Apple M4 Pro, at 640 × 400 and 60 logical frames per second, with the same 48 kHz synthetic stereo input. The browser was Chrome 158.0.8127.107 with hardware WebGPU. The standalone checkout used for the change was based on `6821b7c`. [Per-frame measurements](metrics.json) · [Mleko frame 120](mleko-120.png) · [Native frame 120](native-120.png)
 
 | Across 120 frames | Measured | Existing limit |
 | --- | ---: | ---: |
@@ -11,7 +11,7 @@ On 2 December 2026, the original preset passed all 120 frames in standalone Widm
 
 The screenshot shows the original file dropped onto the localhost playground, advanced to frame 60. The player uses the synthetic stereo source. These measurements establish fixed-step audio-reactive rendering. Measuring live MP3 speaker-to-display latency requires a separate timing experiment.
 
-[![Standalone Widmo rendering Flexi at frame 60](playground.png)](playground.png)
+[![Standalone Mleko rendering Flexi at frame 60](playground.png)](playground.png)
 
 ## Inputs and controls
 
@@ -25,7 +25,7 @@ The screenshot shows the original file dropped onto the localhost playground, ad
 
 The same 552 hashed originals yielded 150 imports, 78 five-checkpoint matches, 72 visual differences and 402 import errors. Of 750 measured checkpoints, 531 passed. Of the 59 earlier shader-body diagnostics, 42 still stop there, 16 now report a later unsupported construct, and Flexi passed. [Per-preset results and the next diagnostic for each advanced file](corpus.json)
 
-Two earlier visual outcomes also changed. *shifter - tumbling cubes* now passes. *Bmelgren - Pentultimate Nerual Slipstream (Tweak 2)* now fails foreground precision at frame 90. Three foreground pixels agree. At (343, 190) Widmo’s green channel is 49 and projectM’s is 47, crossing the threshold of 48. This gives 75% precision, 100% recall and mean RGB error 0.00188. The earlier code passed that checkpoint in the same browser. This is a recorded regression. The corpus comparison exits nonzero.
+Two earlier visual outcomes also changed. *shifter - tumbling cubes* now passes. *Bmelgren - Pentultimate Nerual Slipstream (Tweak 2)* now fails foreground precision at frame 90. Three foreground pixels agree. At (343, 190) Mleko’s green channel is 49 and projectM’s is 47, crossing the threshold of 48. This gives 75% precision, 100% recall and mean RGB error 0.00188. The earlier code passed that checkpoint in the same browser. This is a recorded regression. The corpus comparison exits nonzero.
 
 All eight full-sequence cases passed in the delivered production build, 960 comparisons in total. They include afterglow, club, evolving, 003, Airhandler, Swirlie 4, A Million Miles from Earth and Flexi. The separate First Light PCM and recorded-signal checks also passed all 120 frames in the integration worktree.
 
@@ -40,14 +40,14 @@ work=$(mktemp -d)
 git clone https://github.com/projectM-visualizer/presets-milkdrop-original.git "$work/presets"
 git -C "$work/presets" checkout --detach e03b83e3338d8f1ed6cbcf908c719f249ef24288
 preset="$work/presets/Milkdrop-Original/Flexi - cell tissue.milk"
-shasum -a 256 "$preset" packages/widmo/assets/cells.jpg
+shasum -a 256 "$preset" packages/mleko/assets/cells.jpg
 bash verification/native/build.sh "$work/first-light" > "$work/build.log"
 native=$(sed -n 's/^Reference executable: //p' "$work/build.log")
-WIDMO_ALL_FRAMES=1 WIDMO_CAPTURE_ONLY=1 WIDMO_TEXTURE_DIR="$PWD/packages/widmo/assets" \
+MLEKO_ALL_FRAMES=1 MLEKO_CAPTURE_ONLY=1 MLEKO_TEXTURE_DIR="$PWD/packages/mleko/assets" \
   bun verification/native/corpus.ts "$native" "$preset" > "$work/capture.log"
 manifest=$(sed -n 's/^Native comparison manifest //p' "$work/capture.log")
 bun run build
-WIDMO_ALL_FRAMES=1 WIDMO_RGB_MASK=1 WIDMO_MILK_CORPUS="$manifest" \
+MLEKO_ALL_FRAMES=1 MLEKO_RGB_MASK=1 MLEKO_MILK_CORPUS="$manifest" \
   bunx playwright test -c apps/playground/playwright.config.ts -g 'native comparison Flexi' \
   --output="$work/browser"
 ```

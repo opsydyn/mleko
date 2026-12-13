@@ -33,7 +33,7 @@ report = {
     "baselineRevision": "042712c6fcea53de3d118ab7b253429f001aba09",
     "width": 640, "height": 400, "thresholdExclusive": 16,
     "baseline": {key:baseline[key] for key in metrics},
-    "outlierColumns": ["x","y","projectM.r","projectM.g","projectM.b","Widmo.r","Widmo.g","Widmo.b","originFrame"],
+    "outlierColumns": ["x","y","projectM.r","projectM.g","projectM.b","Mleko.r","Mleko.g","Mleko.b","originFrame"],
     "outliers": [row + [50 if tuple(row[:2]) in by_frame[50] else 96] for row in baseline["failed"]],
     "controlColumns": ["id","restoredOriginFrames",*metrics],
     "controls": {}, "sources": [],

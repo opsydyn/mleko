@@ -1,6 +1,6 @@
 # Ouboros and products in sums
 
-*Stahlregen + Geiss + Martin - Ouboros (Metal Finish 2)* now matches projectM 4.1.3 on the Apple M4 Pro at all five checkpoints and passes all 120 consecutive frames. Its first 47 frames match byte for byte. Frame 8 of its warp shader added a varying product to a coordinate. projectM rounds the product and then adds it. Chrome's Metal compiler fused the two into one multiply-add, so the coordinate's last bit differed and some texture samples moved. Control shaders showed that projectM does this for any product added to a term that varies, and fuses only with a constant term. Widmo now rounds such products. Replaying the 229 importable originals whose shaders change gained 11 checkpoints and lost none. Four originals now match at all five checkpoints, byte-identical checkpoints rose from 462 to 487, and mean RGB error over the corpus fell from 0.2841 to 0.2287. The ledger now records **522 matches, 19 visual divergences and 11 original-byte import failures**. [Complete ledger](corpus.json) · [Checkpoint summary](checkpoint-summary.json)
+*Stahlregen + Geiss + Martin - Ouboros (Metal Finish 2)* now matches projectM 4.1.3 on the Apple M4 Pro at all five checkpoints and passes all 120 consecutive frames. Its first 47 frames match byte for byte. Frame 8 of its warp shader added a varying product to a coordinate. projectM rounds the product and then adds it. Chrome's Metal compiler fused the two into one multiply-add, so the coordinate's last bit differed and some texture samples moved. Control shaders showed that projectM does this for any product added to a term that varies, and fuses only with a constant term. Mleko now rounds such products. Replaying the 229 importable originals whose shaders change gained 11 checkpoints and lost none. Four originals now match at all five checkpoints, byte-identical checkpoints rose from 462 to 487, and mean RGB error over the corpus fell from 0.2841 to 0.2287. The ledger now records **522 matches, 19 visual divergences and 11 original-byte import failures**. [Complete ledger](corpus.json) · [Checkpoint summary](checkpoint-summary.json)
 
 ## Where the frame diverged
 
@@ -27,11 +27,11 @@ Copies whose warp wrote the low bits of one intermediate at frame 8 located the 
 | `ret2`, each channel | 5 |
 | `uv_echo + grad2*texsize.zw`, x and y | 1,133 and 2,801 |
 
-The clamped gradient differed too: projectM rounds `grad` before computing `grad*0.5+0.5`, and Metal folded the chain into one multiply-add. Rounding `grad` in Widmo made the clamp match at every pixel but changed no rendered pixel over 120 frames, because texture filtering resolves too few sub-texel bits for those differences to reach the image. The rule below does not include it.
+The clamped gradient differed too: projectM rounds `grad` before computing `grad*0.5+0.5`, and Metal folded the chain into one multiply-add. Rounding `grad` in Mleko made the clamp match at every pixel but changed no rendered pixel over 120 frames, because texture filtering resolves too few sub-texel bits for those differences to reach the image. The rule below does not include it.
 
 ## projectM's rule
 
-Computed from projectM's own bits of `uv_echo` and `grad2`, rounding the product `grad2*texsize.zw` and then adding it reproduced projectM's coordinate at all 251,064 pixels in both lanes. The fused form reproduced 249,931 in x and 248,263 in y. A Widmo variant that rounded only that product matched projectM at frame 8, and over 120 frames *Ouboros* then differed at 267,405 pixels instead of 6,328,976.
+Computed from projectM's own bits of `uv_echo` and `grad2`, rounding the product `grad2*texsize.zw` and then adding it reproduced projectM's coordinate at all 251,064 pixels in both lanes. The fused form reproduced 249,931 in x and 248,263 in y. A Mleko variant that rounded only that product matched projectM at frame 8, and over 120 frames *Ouboros* then differed at 267,405 pixels instead of 6,328,976.
 
 Control shaders then wrote the low bits of twelve sums, one per channel. With the translation before the change, eleven differed from projectM, between 89 and 51,784 pixels per frame. Rounding every product before a sum broke the mirrored local `(uv - 0.5)*float2(-1,-1) + 0.5`, which projectM folds with its constant, and the sums that read it differed at about 5,000 pixels. Rounding only products of two varying factors missed `uv*0.9 + g*texsize.zw`. Rounding a product only when the other term varies matched every control at every checkpoint.
 
@@ -50,7 +50,7 @@ Control shaders then wrote the low bits of twelve sums, one per channel. With th
 
 ## Production change
 
-The translator now rounds a non-integer product before adding it to, or subtracting it from, another term when both terms vary. A value varies when it reads a texture or names a shader variable or uniform. A compound `+=` or `-=` whose right-hand side is a varying product rounds the product too. Products with a constant term, products of constants and integer arithmetic keep their emitted form. Two narrower rules already rounded such products: the scaled vectors forming the main texture address and the offset added to the UV accumulator. The new rule skips operands they already observe. [Shader widths](../../../packages/widmo/src/shader-width.ts) · [Shader translator](../../../packages/widmo/src/milk-shader.ts)
+The translator now rounds a non-integer product before adding it to, or subtracting it from, another term when both terms vary. A value varies when it reads a texture or names a shader variable or uniform. A compound `+=` or `-=` whose right-hand side is a varying product rounds the product too. Products with a constant term, products of constants and integer arithmetic keep their emitted form. Two narrower rules already rounded such products: the scaled vectors forming the main texture address and the offset added to the UV accumulator. The new rule skips operands they already observe. [Shader widths](../../../packages/mleko/src/shader-width.ts) · [Shader translator](../../../packages/mleko/src/milk-shader.ts)
 
 The product is observed through `modf`, as the tangent rule's products are: the whole and fractional parts reconstruct it exactly, so Metal cannot fuse it into the sum. The select barrier that the other rules use did not hold for `grad`: Metal folded the arithmetic through it, and the clamp still differed at the same 1,846 pixels.
 
@@ -84,7 +84,7 @@ Of the 1,145 replayed checkpoints, mean RGB error fell at 523 and was unchanged 
 
 ## Next difference
 
-Over 120 consecutive frames, *Ouboros* now passes all 120 and matches byte for byte at frames 1 to 47 and 74 to 110. It first differs at frame 48, at 22 pixels around a classic waveform dot that projectM draws two rows lower. The dot copy in the [dot-tie results](../ouboros-dot-ties/RESULTS.md#remaining-differences) differs at the same frame: Widmo's classic waveform vertex differs from projectM's by a few float32 ulps there, so the dot snaps to the other row. The [classic-circle correction](../ouboros-classic-circle/RESULTS.md) traces it. [Ouboros over 120 frames](trace.json)
+Over 120 consecutive frames, *Ouboros* now passes all 120 and matches byte for byte at frames 1 to 47 and 74 to 110. It first differs at frame 48, at 22 pixels around a classic waveform dot that projectM draws two rows lower. The dot copy in the [dot-tie results](../ouboros-dot-ties/RESULTS.md#remaining-differences) differs at the same frame: Mleko's classic waveform vertex differs from projectM's by a few float32 ulps there, so the dot snaps to the other row. The [classic-circle correction](../ouboros-classic-circle/RESULTS.md) traces it. [Ouboros over 120 frames](trace.json)
 
 ## Reproduce the comparison
 
@@ -98,7 +98,7 @@ bunx playwright test -c apps/playground/playwright.config.ts -g 'retained classi
 To regenerate the native fixture frames on macOS, build the pinned reference with `bash verification/native/build.sh` and set `REFERENCE` to the executable it prints.
 
 ```sh
-WIDMO_CAPTURE_ONLY=1 WIDMO_TEXTURE_DIR="$PWD/packages/widmo/assets" \
+MLEKO_CAPTURE_ONLY=1 MLEKO_TEXTURE_DIR="$PWD/packages/mleko/assets" \
   bun verification/native/corpus.ts "$REFERENCE" verification/fixtures/product-sums.milk
 ```
 

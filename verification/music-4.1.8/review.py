@@ -7,7 +7,7 @@ data=[dict(name=r['name'].split('/')[-1][:-5],width=r['width'],index=r['index'],
            pm=r['pm']['p95'],web=r['web']['p95'],mae=r['mae']) for r in rows]
 html="""<!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<title>Widmo · Music comparison</title>
+<title>Mleko · Music comparison</title>
 <style>
 body{background:#101216;color:#fafafa;font:16px/1.5 system-ui;margin:4vh auto;padding:0 4vw;max-width:1050px}
 h1{font-size:clamp(20px,3vw,32px);letter-spacing:-.03em}
@@ -19,7 +19,7 @@ button{cursor:pointer}button:hover{background:#394653}
 video{display:block;width:100%;background:black;aspect-ratio:32/9}
 p{color:#b6bdcb}section{margin-top:1em}select#track{flex:1}
 </style>
-<header>WIDMO &nbsp; / &nbsp; 20 ORIGINALS <select aria-label="Source render size" id="resolution"><option value="1920">1080p source</option><option value="3840">4K source</option></select></header>
+<header>MLEKO &nbsp; / &nbsp; 20 ORIGINALS <select aria-label="Source render size" id="resolution"><option value="1920">1080p source</option><option value="3840">4K source</option></select></header>
 <h1 id="title"></h1>
 <nav><button id="previous">Previous</button><select id="track" aria-label="Preset"></select><button id="next">Next</button></nav>
 <div class="labels"><span id="left">A</span><span id="right">B</span></div>
@@ -35,7 +35,7 @@ function display(){
  const r=rows.find(r=>r.index===index&&r.width===Number(el('resolution').value))
  el('title').textContent=r.name
  el('left').textContent=shown?'projectM 4.1.8':'A'
- el('right').textContent=shown?'Widmo Authentic':'B'
+ el('right').textContent=shown?'Mleko Authentic':'B'
  el('reveal').textContent=shown?'Hide renderers':'Reveal renderers'
  el('numbers').textContent=shown?'Render and wait p95 · '+r.pm.toFixed(2)+' ms vs '+r.web.toFixed(2)+' ms. Sampled mean RGB error · '+r.mae.toFixed(3)+' / 255.':''
  track.value=index

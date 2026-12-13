@@ -17,7 +17,7 @@
         "differing": 269,
         "over3": 132,
         "projectMBrighter": 109,
-        "widmoBrighter": 23,
+        "mlekoBrighter": 23,
         "mae": 0.008
       },
       "120": { "differing": 147204, "over3": 79772, "mae": 3.258 }
@@ -32,7 +32,7 @@
       "differing": 87,
       "over3": 67,
       "projectMBrighter": 46,
-      "widmoBrighter": 21
+      "mlekoBrighter": 21
     },
     "mvs-exact-copy": {
       "grid": [32, 24],
@@ -53,7 +53,7 @@
     }
   },
   "controls": {
-    "description": "Widmo builds replayed against the mvs probes; differing pixels at frame 4",
+    "description": "Mleko builds replayed against the mvs probes; differing pixels at frame 4",
     "baseline": 118,
     "mapBottomUpSampledAtOneMinusY": {
       "differing": 114,

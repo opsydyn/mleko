@@ -248,3 +248,15 @@ test("each setup panel is put away by Escape or a press outside it, and its swit
     await expect(panel).toBeHidden();
   }
 });
+
+test("the view buttons use the vinyl cursor and respect forced colours", async ({ page }) => {
+  await page.goto("/");
+  const icons = page.locator("#view-controls button svg");
+  await expect(icons).toHaveCount(4);
+  for (const icon of await icons.all()) {
+    await icon.hover();
+    await expect(icon).toHaveCSS("cursor", /vinyl\.svg"\) 2 2, pointer$/, { timeout: 1500 });
+  }
+  await page.emulateMedia({ forcedColors: "active" });
+  await expect(icons.first()).toHaveCSS("cursor", "pointer");
+});

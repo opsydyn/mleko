@@ -70,19 +70,19 @@ ref418=$(sed -n 's/^Reference executable: //p' "$work/build418.log")
 bun run build
 
 capture() {
-  WIDMO_TEXTURE_DIR="$PWD/packages/widmo/assets" WIDMO_CAPTURE_ONLY=1 \
+  MLEKO_TEXTURE_DIR="$PWD/packages/mleko/assets" MLEKO_CAPTURE_ONLY=1 \
     bun verification/native/corpus.ts "$@" > "$work/capture.log" || return 1
   manifest=$(sed -n 's/^Native comparison manifest //p' "$work/capture.log")
-  WIDMO_RGB_MASK=1 WIDMO_MILK_CORPUS="$manifest" \
+  MLEKO_RGB_MASK=1 MLEKO_MILK_CORPUS="$manifest" \
     bunx playwright test -c apps/playground/playwright.config.ts programmable.spec.ts \
     -g 'native comparison' --output "$(mktemp -d "$work/run.XXXXXX")"
 }
-WIDMO_ALL_FRAMES=1 capture "$ref418" verification/fixtures/shader-bands.milk verification/fixtures/feedback-decay.milk
-WIDMO_ALL_FRAMES=1 capture "$ref413" verification/fixtures/shader-bands.milk verification/fixtures/feedback-decay.milk
+MLEKO_ALL_FRAMES=1 capture "$ref418" verification/fixtures/shader-bands.milk verification/fixtures/feedback-decay.milk
+MLEKO_ALL_FRAMES=1 capture "$ref413" verification/fixtures/shader-bands.milk verification/fixtures/feedback-decay.milk
 capture "$ref418" verification/fixtures/first-light.milk apps/playground/src/brand/mleko.milk apps/playground/src/brand/afterglow.milk verification/fixtures/split-name.milk
 ```
 
-The last command returns a failing status for the four open comparisons. For the original build, build a separate checkout of `1d18c60` with frozen dependencies. In that checkout run the same filtered Playwright command with the absolute 4.1.8 manifest path and the same value of `WIDMO_ALL_FRAMES`. That harness always uses the old rendering rules. The new harness selects the replay profile for 4.1.3. Use [the pinned collection checkout](../classic/RESULTS.md#reproduce-the-collection-run-on-macos) as `PACK` for the additional comparisons.
+The last command returns a failing status for the four open comparisons. For the original build, build a separate checkout of `1d18c60` with frozen dependencies. In that checkout run the same filtered Playwright command with the absolute 4.1.8 manifest path and the same value of `MLEKO_ALL_FRAMES`. That harness always uses the old rendering rules. The new harness selects the replay profile for 4.1.3. Use [the pinned collection checkout](../classic/RESULTS.md#reproduce-the-collection-run-on-macos) as `PACK` for the additional comparisons.
 
 ```sh
 selection='Dragon Science|what to do .Phat edit|postcard from Fractopia'

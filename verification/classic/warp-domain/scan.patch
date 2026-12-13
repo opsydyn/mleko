@@ -1,5 +1,5 @@
---- a/packages/widmo/src/eel.ts
-+++ b/packages/widmo/src/eel.ts
+--- a/packages/mleko/src/eel.ts
++++ b/packages/mleko/src/eel.ts
 @@ -95,7 +95,7 @@
        take(")");
        if (!Object.hasOwn(binary, token)) throw new Error("Unsupported equation function " + token);

@@ -1,4 +1,4 @@
-"""Combine a Widmo importer scan and a Playwright JSON run into a portable per-file ledger."""
+"""Combine a Mleko importer scan and a Playwright JSON run into a portable per-file ledger."""
 import json
 import sys
 import re

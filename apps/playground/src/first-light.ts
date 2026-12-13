@@ -28,9 +28,9 @@ import {
   maxMilkBytes,
   type MilkPreset,
   type Perturbation,
-} from "@widmo/visuals";
-import { GpuTarget, makeHost } from "@widmo/ui-webgpu";
-import { openGraphSession } from "@widmo/webgpu";
+} from "@mleko/visuals";
+import { GpuTarget, makeHost } from "@mleko/ui-webgpu";
+import { openGraphSession } from "@mleko/webgpu";
 import {
   beatSpanAt,
   type BeatSpan,
@@ -45,7 +45,7 @@ import {
   openLineIn,
   type LineIn,
   type LineInFailure,
-} from "@widmo/audio";
+} from "@mleko/audio";
 import {
   LoadTrack,
   MoveTransport,
@@ -100,7 +100,6 @@ import {
   type Over,
   type Peak,
 } from "@opsydyn/effect-knobs";
-import "./player.css";
 import { demoTags } from "./dj-demo";
 import { brandName, skins, type Skin } from "./brand/brand";
 import { casedFor, dressedFor } from "./brand/dress";
@@ -1146,6 +1145,8 @@ export const showFirstLight = (
         profile,
       ),
     });
+    const referenceGrid = enhanced && query.get("scale") === "reference";
+    const balanced = referenceGrid && query.get("feedback") === "balanced";
     const initial = properties(builtIn);
     const session = yield* openGraphSession(
       canvas,
@@ -1153,7 +1154,21 @@ export const showFirstLight = (
       enhanced
         ? {
             format: "rgba16float",
-            intermediates: ["target:warp", "target:flipped-rows"],
+            intermediates: [
+              "target:warp",
+              "target:flipped-rows",
+              "target:geometry",
+              "target:picture",
+            ],
+            reference: referenceGrid
+              ? {
+                  required: "target:warp",
+                  composite: "target:composite",
+                  shortSide: 1080,
+                  maxLongSide: 3840,
+                }
+              : undefined,
+            smoothDisplay: query.get("aa") === "display",
           }
         : undefined,
     );
@@ -1180,7 +1195,7 @@ export const showFirstLight = (
     );
     const root = yield* Renderer.mount(VisualScene, initial, container).pipe(
       Effect.provide(Renderer.layer(host)),
-      Effect.provideService(GpuTarget, { kind: "WidmoGpuTarget" }),
+      Effect.provideService(GpuTarget, { kind: "MlekoGpuTarget" }),
     );
     const stop = yield* Deferred.make<void>();
     let closed = false,
@@ -1639,6 +1654,7 @@ export const showFirstLight = (
           () => zoomTrim,
           profile,
           enhanced ? "bounded" : "native",
+          balanced ? "balanced" : referenceGrid,
         );
         const next = imported.kind === "graph" ? imported.scene : properties(imported.preset);
         if ("stages" in next) await session.prepare(next.stages);
@@ -2021,13 +2037,13 @@ export const showFirstLight = (
     onDropReady(dropPresets);
     if (query.has("probe")) {
       Object.assign(window, {
-        widmoGraph: { step: session.step, stats: session.stats },
-        widmoRackSession: { stats: rack.stats },
+        mlekoGraph: { step: session.step, stats: session.stats },
+        mlekoRackSession: { stats: rack.stats },
       });
       yield* Effect.addFinalizer(() =>
         Effect.sync(() => {
-          Reflect.deleteProperty(window, "widmoGraph");
-          Reflect.deleteProperty(window, "widmoRackSession");
+          Reflect.deleteProperty(window, "mlekoGraph");
+          Reflect.deleteProperty(window, "mlekoRackSession");
         }),
       );
     }

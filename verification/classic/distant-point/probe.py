@@ -23,7 +23,7 @@ for name, term in terms.items():
     file = case/(name+".milk")
     file.write_bytes(source.replace(b"comp_18=`}", ("comp_18=`ret="+term+";}").encode()))
     env = dict(os.environ, COMPOSITE_CAP=str(case), COMPOSITE_LEVELS="1",
-               WIDMO_TEXTURE_DIR=str(Path("packages/widmo/assets").resolve()), WIDMO_TRACE=str(case/"signals"))
+               MLEKO_TEXTURE_DIR=str(Path("packages/mleko/assets").resolve()), MLEKO_TRACE=str(case/"signals"))
     with (case/"native.log").open("w") as log:
         subprocess.run([reference,file,case],env=env,stdout=log,stderr=log,check=True)
     for key in ("main","blur1"):

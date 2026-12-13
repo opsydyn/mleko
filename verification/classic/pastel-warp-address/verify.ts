@@ -124,11 +124,11 @@ try {
       const state = window as unknown as {
         armCapture: boolean;
         readCapture: () => Promise<string>;
-        widmoGraph: { step(): void };
+        mlekoGraph: { step(): void };
       };
       if (step) {
         state.armCapture = true;
-        state.widmoGraph.step();
+        state.mlekoGraph.step();
       }
       if (state.armCapture) throw new Error("Missing reference attachment");
       return state.readCapture();

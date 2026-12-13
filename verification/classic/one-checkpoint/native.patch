@@ -15,7 +15,7 @@
 +static int sampleFrame;
 +static GLint historyDraw;
 +static void captureOrb(const std::string& name) {
-+    const char* dir = std::getenv("WIDMO_ORB_DRAWS");
++    const char* dir = std::getenv("MLEKO_ORB_DRAWS");
 +    if (!dir) return;
 +    GLint draw, read, buffer;
 +    glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &draw);
@@ -28,7 +28,7 @@
 +    glReadPixels(0,0,640,400,GL_RGBA,GL_UNSIGNED_BYTE,bytes.data());
 +    glReadBuffer(buffer);
 +    glBindFramebuffer(GL_READ_FRAMEBUFFER,read);
-+    if(std::getenv("WIDMO_TRACE_DIGESTS")) {
++    if(std::getenv("MLEKO_TRACE_DIGESTS")) {
 +        std::vector<unsigned char> flipped(bytes.size());
 +        for(int y=0;y<400;y++) std::copy_n(bytes.data()+(399-y)*640*4,640*4,flipped.data()+y*640*4);
 +        unsigned char digest[CC_SHA256_DIGEST_LENGTH]; CC_SHA256(flipped.data(),flipped.size(),digest);
@@ -50,7 +50,7 @@
      glViewport(0, 0, renderContext.viewportSizeX, renderContext.viewportSizeY);
  
      m_framebuffer.Bind(m_previousFrameBuffer);
-+    static int frame = 0; sampleFrame=++frame; bool trace = std::getenv("WIDMO_TRACE_DIGESTS") ? frame<=selectedOrbFrame() : frame==selectedOrbFrame(); if(trace) captureOrb("previous");
++    static int frame = 0; sampleFrame=++frame; bool trace = std::getenv("MLEKO_TRACE_DIGESTS") ? frame<=selectedOrbFrame() : frame==selectedOrbFrame(); if(trace) captureOrb("previous");
      // Motion vector field. Drawn to the previous frame texture before warping it.
      // Only do it after drawing one frame after init or resize.
      if (!m_isFirstFrame)

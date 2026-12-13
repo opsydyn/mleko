@@ -1,6 +1,6 @@
 # Girlie affairs and snapped motion-vector lines
 
-_martin - girlie affairs_ first differed from projectM 4.1.3 on the Apple M4 Pro at frame 2, at 4,710 pixels across the image. The difference starts in its motion vectors. projectM draws them as 1-pixel smooth lines, and on the reference GPU each line's endpoints snap to a 1/256-pixel grid on its major axis before coverage is computed. Widmo measured coverage from the unsnapped line, which left most pixels a fraction of a level brighter. Widmo now applies the snap. A native probe measured 16,110 line pixels; the new rule reproduces them within 0.0001 for 98.5% of lines, and gives projectM's 8-bit value for 99.2% of pixels instead of 80.3%. Frame 2 of _girlie affairs_ now differs at 873 pixels, and differing pixels over 120 frames fell from 6.0 million to 3.7 million. It still fails at frame 60, from a second, independent difference that starts at frame 24. Replaying the 148 importable originals that draw motion vectors gained no checkpoints and lost none. Mean RGB error fell at 312 checkpoints and rose at 5, byte-identical checkpoints rose from 525 to 528, and mean RGB error over the corpus fell from 0.19125 to 0.18639. The ledger still records **524 matches, 17 visual divergences and 11 original-byte import failures**. [Complete ledger](corpus.json) · [Checkpoint summary](checkpoint-summary.json)
+_martin - girlie affairs_ first differed from projectM 4.1.3 on the Apple M4 Pro at frame 2, at 4,710 pixels across the image. The difference starts in its motion vectors. projectM draws them as 1-pixel smooth lines, and on the reference GPU each line's endpoints snap to a 1/256-pixel grid on its major axis before coverage is computed. Mleko measured coverage from the unsnapped line, which left most pixels a fraction of a level brighter. Mleko now applies the snap. A native probe measured 16,110 line pixels; the new rule reproduces them within 0.0001 for 98.5% of lines, and gives projectM's 8-bit value for 99.2% of pixels instead of 80.3%. Frame 2 of _girlie affairs_ now differs at 873 pixels, and differing pixels over 120 frames fell from 6.0 million to 3.7 million. It still fails at frame 60, from a second, independent difference that starts at frame 24. Replaying the 148 importable originals that draw motion vectors gained no checkpoints and lost none. Mean RGB error fell at 312 checkpoints and rose at 5, byte-identical checkpoints rose from 525 to 528, and mean RGB error over the corpus fell from 0.19125 to 0.18639. The ledger still records **524 matches, 17 visual divergences and 11 original-byte import failures**. [Complete ledger](corpus.json) · [Checkpoint summary](checkpoint-summary.json)
 
 ## Where the frame diverged
 
@@ -13,13 +13,13 @@ After the [wave-alpha correction](../liquid-beats-wave-alpha/RESULTS.md), _girli
 | The same, with motion vectors off                     |                    24 |           28 |
 | Only the motion vectors, white at full alpha on black |                     3 |          501 |
 
-The 497 feedback pixels have the preset's motion-vector colour, 0.6, 0.2 and 0.7. In the white copy, Widmo was one level brighter at 497 of the 501 and never darker, at every brightness from 10 to 253.
+The 497 feedback pixels have the preset's motion-vector colour, 0.6, 0.2 and 0.7. In the white copy, Mleko was one level brighter at 497 of the 501 and never darker, at every brightness from 10 to 253.
 
 ## projectM's smooth lines
 
 projectM draws motion vectors with `GL_LINES` and `GL_LINE_SMOOTH` at width 1. A probe drew one such line at a time through the same OpenGL implementation into a 32-bit float target with blending off, so the alpha it writes is the line's coverage. It drew 3,000 lines of 1 to 5 pixels in random directions, and controlled sweeps of horizontal lines. [Probe](lines.mm) · [Retained measurements](line-coverage.json)
 
-Widmo's coverage was `1 − |offset|`, with the offset measured along the minor axis from the pixel centre to the line. That fits projectM to within 0.003, but projectM's coverage was lower by 0.00077 on average, independent of the coverage and the slope. The sweeps showed where it comes from:
+Mleko's coverage was `1 − |offset|`, with the offset measured along the minor axis from the pixel centre to the line. That fits projectM to within 0.003, but projectM's coverage was lower by 0.00077 on average, independent of the coverage and the slope. The sweeps showed where it comes from:
 
 - A horizontal line from x 100.3 to 106.7 lost 3, 2, 1, 0, 0.97, 1.97 and 2.97 of 1/4096 in its seven columns, the same in every row it touched.
 - Lines from x 100.3 of nine other lengths lost 3.19/4096 in every column.
@@ -49,7 +49,7 @@ The remaining 0.8% of 8-bit misses are pixels where the rule is within 1/2048 of
 
 ## Production change
 
-The motion-vector stage computes each line's ends in projectM's window coordinates, through the GPU's [viewport product](../ouboros-viewport-product/RESULTS.md), and evaluates the rule above in a shader function at each pixel centre. The line's quad reaches 1/128 of a pixel past each end so the snapped span stays inside it. The motion map, the minimum length, the colour and the blend are unchanged. [Motion-vector stage](../../../packages/widmo/src/legacy-gpu.ts)
+The motion-vector stage computes each line's ends in projectM's window coordinates, through the GPU's [viewport product](../ouboros-viewport-product/RESULTS.md), and evaluates the rule above in a shader function at each pixel centre. The line's quad reaches 1/128 of a pixel past each end so the snapped span stays inside it. The motion map, the minimum length, the colour and the blend are unchanged. [Motion-vector stage](../../../packages/mleko/src/legacy-gpu.ts)
 
 A unit test runs the emitted shader function as JavaScript against 68 retained native lines: the first 40 random lines, 12 with pixels on snapped ends, and 16 horizontal lines from the sweeps. It requires each lit pixel within 0.0001 of projectM's coverage and each unlit one to be 0. The rule before the change misses by up to 0.0029 on the random lines and lights pixels projectM leaves dark at the ends. Each of nine targeted mutations fails the test: no snapping, snapping to 1/512, keeping the shift, measuring from the unsnapped line, closing the span at the top, opening it at the bottom, taking the span from the unsnapped ends, choosing the major axis differently and snapping the minor coordinates too.
 
@@ -101,7 +101,7 @@ echo "-0.6865625 0.0025 -0.6665625 0.0025" | "$work/lines"
 To regenerate the native fixture frames, build the pinned reference with `bash verification/native/build.sh` and set `REFERENCE` to the executable it prints.
 
 ```sh
-WIDMO_CAPTURE_ONLY=1 WIDMO_TEXTURE_DIR="$PWD/packages/widmo/assets" \
+MLEKO_CAPTURE_ONLY=1 MLEKO_TEXTURE_DIR="$PWD/packages/mleko/assets" \
   bun verification/native/corpus.ts "$REFERENCE" verification/fixtures/motion-vector-snap.milk
 ```
 

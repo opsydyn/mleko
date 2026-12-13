@@ -1,4 +1,4 @@
-"""Pair the projectM PPM readbacks with the Widmo hardware browser measurements."""
+"""Pair the projectM PPM readbacks with the Mleko hardware browser measurements."""
 
 import json
 from pathlib import Path
@@ -60,7 +60,7 @@ def compare(inputs, native, browser):
                 "y": n["y"],
                 "background": n["back"],
                 "native": {k: n[k] for k in STAGES},
-                "widmo": {k: w[k] for k in STAGES},
+                "mleko": {k: w[k] for k in STAGES},
             })
     if len(rows) != 108:
         raise ValueError(f"Incomplete matrix ({len(rows)} rows)")
@@ -76,7 +76,7 @@ def report(rows):
             return [color for group in values for color in group]
 
         native = colors("native")
-        pairs = list(zip(native, colors("widmo"), strict=True))
+        pairs = list(zip(native, colors("mleko"), strict=True))
         mismatches = sum(a != b for a, b in pairs)
         maximum = max(abs(x - y) for a, b in pairs for x, y in zip(a, b, strict=True))
         print(stage, len(pairs), mismatches, maximum)

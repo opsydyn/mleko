@@ -21,10 +21,10 @@ def capture(name, source, trace=False):
     dest.mkdir()
     preset = dest / "preset.milk"
     preset.write_bytes(source)
-    env = dict(os.environ, WIDMO_TRACE=str(dest / "signals.f32"),
-               WIDMO_TEXTURE_DIR=str(root / "packages/widmo/assets"))
+    env = dict(os.environ, MLEKO_TRACE=str(dest / "signals.f32"),
+               MLEKO_TEXTURE_DIR=str(root / "packages/mleko/assets"))
     if trace:
-        env["WIDMO_Q_TRACE"] = str(dest / "q.bin")
+        env["MLEKO_Q_TRACE"] = str(dest / "q.bin")
     with (dest / "log").open("w") as log:
         subprocess.run([reference, preset, dest], env=env, check=True, stdout=log, stderr=log)
     header = b"P6\n640 400\n255\n"

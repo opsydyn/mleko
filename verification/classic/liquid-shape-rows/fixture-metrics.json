@@ -18,7 +18,7 @@
         "120": 27224
       }
     },
-    "firstDifferenceAfter": "frame 22, green 160 in projectM and 0 in Widmo at (190,397) and (221,397)"
+    "firstDifferenceAfter": "frame 22, green 160 in projectM and 0 in Mleko at (190,397) and (221,397)"
   },
   "projectMRows": {
     "framesDiffering": 0,
@@ -33,7 +33,7 @@
       "120": 0
     }
   },
-  "widmoRowsAsBefore": {
+  "mlekoRowsAsBefore": {
     "framesDiffering": 80,
     "pixelsDiffering": 348,
     "overThreeLevels": 0,
@@ -51,7 +51,7 @@
     "projectMRows": {
       "pixelsDiffering": 0
     },
-    "widmoRowsAsBefore": {
+    "mlekoRowsAsBefore": {
       "framesDiffering": 13,
       "pixelsDiffering": 17,
       "overThreeLevels": 0,

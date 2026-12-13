@@ -43,7 +43,7 @@
         "90": 37320,
         "120": 27224
       },
-      "firstDifference": "(242,76), blue 128 in projectM and 129 in Widmo, drawn by the additive shape after the warp"
+      "firstDifference": "(242,76), blue 128 in projectM and 129 in Mleko, drawn by the additive shape after the warp"
     },
     "roundedAsBefore": {
       "firstDifferingFrame": 4,
@@ -64,7 +64,7 @@
     }
   },
   "warpReadoutsAtFrame5": {
-    "description": "Pixels at which Widmo differs from projectM in the exact readout of each value in the fixture's warp at frame 5, with the history and the shape, after the change.",
+    "description": "Pixels at which Mleko differs from projectM in the exact readout of each value in the fixture's warp at frame 5, with the history and the shape, after the change.",
     "ret.z": 0,
     "ret.x": 0,
     "tex.z": 0,

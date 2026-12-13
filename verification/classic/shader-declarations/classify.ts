@@ -2,7 +2,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { legacyPreset } from "../../../packages/widmo/src/legacy-preset";
+import { legacyPreset } from "../../../packages/mleko/src/legacy-preset";
 
 const [directory, ledgerPath] = process.argv.slice(2);
 if (!directory || !ledgerPath) throw new Error("Supply the preset directory and baseline ledger");

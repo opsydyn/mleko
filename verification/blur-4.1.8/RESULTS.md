@@ -12,7 +12,7 @@
 
 ## Frame 30
 
-The [native render sequence](https://github.com/projectM-visualizer/projectm/blob/v4.1.8/src/libprojectM/MilkdropPreset/MilkdropPreset.cpp#L98-L158) draws motion vectors on the previous framebuffer. Blur reads that framebuffer before composite reuses it. The previous Widmo build used the current warp output. The fix changes one WebGPU input binding. The blur kernel, shader equations, PCM and comparison thresholds are unchanged.
+The [native render sequence](https://github.com/projectM-visualizer/projectm/blob/v4.1.8/src/libprojectM/MilkdropPreset/MilkdropPreset.cpp#L98-L158) draws motion vectors on the previous framebuffer. Blur reads that framebuffer before composite reuses it. The previous Mleko build used the current warp output. The fix changes one WebGPU input binding. The blur kernel, shader equations, PCM and comparison thresholds are unchanged.
 
 The [pulse fixture](../fixtures/blur-source.milk) switches a four-colour warp on at frame 30. Before the correction all pixels changed a frame early. The new result matches native RGB on all 120 frames, including the black composite at 30 and its four quadrants at 31.
 
@@ -53,7 +53,7 @@ All 552 source hashes match the [historical ledger](../classic/phat-held-sum/cor
 
 ## Reproduction
 
-Follow the [collection procedure](../classic/RESULTS.md#reproduce-the-collection-run-on-macos) with [build-4.1.8.sh](../native/build-4.1.8.sh) in place of build.sh. Use preset revision `e03b83e3338d8f1ed6cbcf908c719f249ef24288`. Scan and build baseline `58a16ff` and this revision separately. Use one native manifest for both browser builds with separate output directories. This run split the sorted scan into 24 groups by index modulo 24, combined four groups per Playwright run and used four workers. The same procedure works in a single batch. Collect metrics even when Playwright exits nonzero for visual differences. Use [ledger.py](../native/ledger.py) for each build and [closeout.py](../native/closeout.py) on the paired ledgers. Use `WIDMO_ALL_FRAMES=1` on both sides for the pulse and two focused presets.
+Follow the [collection procedure](../classic/RESULTS.md#reproduce-the-collection-run-on-macos) with [build-4.1.8.sh](../native/build-4.1.8.sh) in place of build.sh. Use preset revision `e03b83e3338d8f1ed6cbcf908c719f249ef24288`. Scan and build baseline `58a16ff` and this revision separately. Use one native manifest for both browser builds with separate output directories. This run split the sorted scan into 24 groups by index modulo 24, combined four groups per Playwright run and used four workers. The same procedure works in a single batch. Collect metrics even when Playwright exits nonzero for visual differences. Use [ledger.py](../native/ledger.py) for each build and [closeout.py](../native/closeout.py) on the paired ledgers. Use `MLEKO_ALL_FRAMES=1` on both sides for the pulse and two focused presets.
 
 The changed unit expectation and the new pulse browser assertion both failed against the baseline. A transient Chrome launch error on the first assertion run cleared on retry. The final build passed 28 targeted Playwright checks, type checking, lint, formatting, dead-code checks and all 21 retained checksums. Two DJ synthesis tests timed out under concurrent load. The standalone suite passed 1,326 tests with nine skipped. Vite retained the large-chunk warning.
 

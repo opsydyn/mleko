@@ -1,5 +1,5 @@
 {
-  "name": "widmo-workspace",
+  "name": "mleko-workspace",
   "private": true,
   "workspaces": [
     "packages/*",
@@ -20,9 +20,9 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "lint": "oxlint --config oxlint.config.ts packages apps/playground apps/showcase/src apps/promo infra oxlint.config.ts",
-    "format": "oxfmt --check packages apps/playground apps/showcase/src apps/promo infra oxlint.config.ts",
-    "format:fix": "oxfmt packages apps/playground apps/showcase/src apps/promo infra oxlint.config.ts",
+    "lint": "oxlint --config oxlint.config.ts packages apps/playground apps/showcase/src apps/promo infra verification/pleat/compare.mjs oxlint.config.ts",
+    "format": "oxfmt --check packages apps/playground apps/showcase/src apps/promo infra verification/pleat/compare.mjs oxlint.config.ts",
+    "format:fix": "oxfmt packages apps/playground apps/showcase/src apps/promo infra verification/pleat/compare.mjs oxlint.config.ts",
     "test": "vitest run --config apps/playground/vitest.config.ts",
     "build": "vite build apps/playground",
     "dev": "vite apps/playground",
@@ -31,7 +31,9 @@
     "knobs:mutants": "moon run effect-knobs:mutants",
     "knobs:pack-check": "bun packages/effect-knobs/pack-check.ts",
     "dead-code": "fallow dead-code",
-    "check": "moon run root:typecheck root:lint root:format root:dead-code root:deploy-gate :test playground:gpu showcase:browser promo:browser effect-knobs:pack-check opensubsonic-effect:generated app-infra:typecheck showcase-infra:typecheck promo-infra:typecheck server:typecheck",
+    "ci:affected": "node infra/affected.mjs",
+    "ci:matrix": "node --test infra/*.test.mjs",
+    "check": "moon run root:matrix root:typecheck root:lint root:format root:dead-code root:deploy-gate :test playground:gpu showcase:browser promo:browser effect-knobs:pack-check opensubsonic-effect:generated app-infra:typecheck showcase-infra:typecheck promo-infra:typecheck server:typecheck",
     "preview": "vite preview apps/playground",
     "showcase": "bun run --cwd apps/showcase dev",
     "showcase:build": "bun run --cwd apps/showcase build",
@@ -46,11 +48,10 @@
   "devDependencies": {
     "@effect/vitest": "4.2.1",
     "@moonrepo/cli": "2.6.8",
-    "@opsydyn/oxlint-effect": "2.6.0",
+    "@opsydyn/oxlint-effect": "2.7.0",
     "@playwright/test": "1.65.0",
     "@types/node": "26.6.10",
     "@types/pngjs": "6.0.5",
-    "@vanilla-extract/vite-plugin": "5.2.6",
     "@webgpu/types": "0.1.74",
     "fallow": "3.52.0",
     "fast-check": "4.11.0",

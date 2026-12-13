@@ -2,34 +2,34 @@
 
 _Goody - Vertigo_ passed against projectM 4.1.3 on the Apple M4 Pro, but carried the most error of any original: 1.713 at frame 90. An [earlier round](../vertigo-blur/RESULTS.md) traced that to one texel of the first blur texture, one level apart at frame 70, and could not find the arithmetic that decided it. This round found it.
 
-projectM draws each blur pass as a quad of two triangles, and the GPU interpolates a texture coordinate across them. The first blur's vertical pass darkens toward the edges by `1 − max(x, y)` of that coordinate. Widmo drew the pass as one oversized triangle. Its interpolated coordinate was a float32 step away from projectM's at two columns in three, and near the far edges that step is enough to move a value across a rounding tie.
+projectM draws each blur pass as a quad of two triangles, and the GPU interpolates a texture coordinate across them. The first blur's vertical pass darkens toward the edges by `1 − max(x, y)` of that coordinate. Mleko drew the pass as one oversized triangle. Its interpolated coordinate was a float32 step away from projectM's at two columns in three, and near the far edges that step is enough to move a value across a rounding tie.
 
-Widmo now draws every blur pass as projectM's two triangles.
+Mleko now draws every blur pass as projectM's two triangles.
 
 **_Vertigo_ now matches projectM byte for byte at all 120 frames.** Replaying the 198 originals with a blur stage changed the measurements of 7, each lower wherever it changed. All 552 originals still match, and mean RGB error over the corpus fell from 0.002333 to 0.001334. [Complete ledger](corpus.json) · [Checkpoint summary](checkpoint-summary.json) · [Measurements](measurements.json)
 
-![Frame 90 of Goody - Vertigo: projectM, Widmo and the pixels that differ, before and after](frame-90-differences.png)
+![Frame 90 of Goody - Vertigo: projectM, Mleko and the pixels that differ, before and after](frame-90-differences.png)
 
-_Frame 90 of Goody - Vertigo. Left: projectM. Middle: Widmo. Right: pixels that differ, red where Widmo is brighter and blue where it is darker, at full colour from four levels. Top: before, with 208,460 pixels differing. Bottom: after, with none._
+_Frame 90 of Goody - Vertigo. Left: projectM. Middle: Mleko. Right: pixels that differ, red where Mleko is brighter and blue where it is darker, at full colour from four levels. Top: before, with 208,460 pixels differing. Bottom: after, with none._
 
 ## projectM's passes, one at a time
 
 A [second probe patch](source.patch) makes the instrumented projectM write, each frame, the image its blur reads and the texels each pass stores. That image is the warp's result before shapes and waves are drawn, so no captured frame shows it.
 
-[passes.ts](passes.ts) then runs each of Widmo's blur stages alone, on projectM's own input for that pass, and compares the result with projectM's texels. Over all 120 frames of _Vertigo_:
+[passes.ts](passes.ts) then runs each of Mleko's blur stages alone, on projectM's own input for that pass, and compares the result with projectM's texels. Over all 120 frames of _Vertigo_:
 
 | Pass                         | Values compared | Differing before | After |
 | ---------------------------- | --------------: | ---------------: | ----: |
 | First level, horizontal pass |      23,040,000 |                0 |     0 |
 | First level, vertical pass   |       5,760,000 |                2 |     0 |
 
-The two are both green, both in row 98 of 100, and both one level low in Widmo: frame 70 at column 64, the texel the earlier round found, and frame 74 at column 90. So the horizontal pass was exact, and the whole difference lay in the vertical pass.
+The two are both green, both in row 98 of 100, and both one level low in Mleko: frame 70 at column 64, the texel the earlier round found, and frame 74 at column 90. So the horizontal pass was exact, and the whole difference lay in the vertical pass.
 
 A second original, _Aderrasi + Flexi - Airhandler (Last Breath - Calm) [moebius morbid vision edit]_, uses all three blur levels. Its first vertical pass differed at 20 values in 18 frames, and at none after. The four that were listed lay in the last three columns or in row 98. Its other five passes were exact before and after.
 
 ## The value sits on a tie
 
-At that texel of frame 70, Widmo's vertical pass computed 97.49999 levels before the target rounded it, and stored 97.
+At that texel of frame 70, Mleko's vertical pass computed 97.49999 levels before the target rounded it, and stored 97.
 
 A [native probe](blur2.mm) runs projectM's own vertical shader on the reference GPU into a float target, from projectM's [horizontal texels](frame-70-horizontal.rgba) for that frame. Rounded, its colour equals projectM's [stored blur](frame-70-blur1.rgba) at all 48,000 values. At the texel it computes 97.50002, which stores as 98.
 
@@ -37,7 +37,7 @@ The blur's two columns there are averaged equally, so its samples are half-level
 
 ## The coordinate
 
-The probe also writes the interpolated coordinate and `t`, the edge distance `min(min(x, y), 1 − max(x, y))`, for all 16,000 texels. The same values were read out of WebGPU for Widmo's triangle and for projectM's quad:
+The probe also writes the interpolated coordinate and `t`, the edge distance `min(min(x, y), 1 − max(x, y))`, for all 16,000 texels. The same values were read out of WebGPU for Mleko's triangle and for projectM's quad:
 
 | Drawn in WebGPU as                         | x equal to projectM's | y equal | `t` equal |
 | ------------------------------------------ | --------------------: | ------: | --------: |
@@ -53,7 +53,7 @@ Two shortcuts also gave projectM's blur at all 5,760,000 values of _Vertigo_: ta
 
 ## Production change
 
-In [legacy-gpu.ts](../../../packages/widmo/src/legacy-gpu.ts), every blur pass now draws six vertices: the two triangles of projectM's strip, (0, 1, 2) and (2, 1, 3), over the whole target, with the coordinate (0, 0) at the top left. The fragment shaders are unchanged.
+In [legacy-gpu.ts](../../../packages/mleko/src/legacy-gpu.ts), every blur pass now draws six vertices: the two triangles of projectM's strip, (0, 1, 2) and (2, 1, 3), over the whole target, with the coordinate (0, 0) at the top left. The fragment shaders are unchanged.
 
 Only the first level's vertical pass was shown to need it. The other passes use the coordinate only to place their samples, and were exact with either shape on both originals. They draw the quad too, because it is what projectM draws.
 
@@ -89,18 +89,18 @@ The seventh, _Airhandler_, fell at a checkpoint that was not its worst.
 
 - **The highest error left.** _ORB - Inferno_ at frame 120, at 0.466, now carries the most error of any original. It comes from one motion-vector pixel three levels dark at frame 79. Next is _stahlregen + flexi - what's on a moebius beasts mind_, at 0.283.
 - **Other target sizes.** The quad's coordinate was compared with projectM's at 160×100 only. The deeper levels' passes were checked through their stored texels, not their coordinates.
-- **The first pass's flip.** projectM flips the coordinate's y at the vertices of the first horizontal pass, and Widmo subtracts its offset from an unflipped one. The two were not compared bit for bit. The pass's stored texels were equal at all 46,080,000 values compared.
+- **The first pass's flip.** projectM flips the coordinate's y at the vertices of the first horizontal pass, and Mleko subtracts its offset from an unflipped one. The two were not compared bit for bit. The pass's stored texels were equal at all 46,080,000 values compared.
 - **Other GPUs.** The quad reproduces this GPU's interpolation because the same hardware draws it. Another GPU's was not measured.
 
 ## Next difference
 
-_Inferno_'s motion-vector pixel was traced next. The reference GPU's driver draws a smooth line as one line two pixels wide, which the GPU interpolates as it does the triangle on the line's first end; the quad's second triangle is interpolated its own way. Widmo now covers each vector with copies of the first triangle, and frame 79 matches projectM at every pixel. _Inferno_'s frame 120 did not move: another difference starts at frame 80. [The wide line behind a smooth line](../inferno-wide-line/RESULTS.md)
+_Inferno_'s motion-vector pixel was traced next. The reference GPU's driver draws a smooth line as one line two pixels wide, which the GPU interpolates as it does the triangle on the line's first end; the quad's second triangle is interpolated its own way. Mleko now covers each vector with copies of the first triangle, and frame 79 matches projectM at every pixel. _Inferno_'s frame 120 did not move: another difference starts at frame 80. [The wide line behind a smooth line](../inferno-wide-line/RESULTS.md)
 
 ## Reproduce the comparison
 
 ```sh
-WIDMO_BLUR_PROBE=1 WIDMO_BLUR_SOURCE_PROBE=1 verification/native/build.sh "$OUT"
-WIDMO_BLUR_CAPTURE="$CAPTURE" WIDMO_TEXTURE_DIR=packages/widmo/assets WIDMO_CAPTURE_ONLY=1 WIDMO_ALL_FRAMES=1 bun verification/native/corpus.ts "$PROBE_REFERENCE" "$PACK/Milkdrop-Original/Goody - Vertigo.milk"
+MLEKO_BLUR_PROBE=1 MLEKO_BLUR_SOURCE_PROBE=1 verification/native/build.sh "$OUT"
+MLEKO_BLUR_CAPTURE="$CAPTURE" MLEKO_TEXTURE_DIR=packages/mleko/assets MLEKO_CAPTURE_ONLY=1 MLEKO_ALL_FRAMES=1 bun verification/native/corpus.ts "$PROBE_REFERENCE" "$PACK/Milkdrop-Original/Goody - Vertigo.milk"
 bun verification/classic/vertigo-blur-quad/passes.ts "$PACK/Milkdrop-Original/Goody - Vertigo.milk" "$CAPTURE"
 
 clang++ -std=c++17 -Wno-deprecated-declarations -framework OpenGL -framework AppKit verification/classic/vertigo-blur-quad/blur2.mm -o blur2

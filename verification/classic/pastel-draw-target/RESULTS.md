@@ -19,7 +19,7 @@ Of the nine final discrepancies, the first appeared at (342,198) on copy 0. At t
 
 For each native target we replayed the captured submitted vertices in their original order. Four controls isolated coverage (constant white, blending disabled), interpolated RGBA (vertex colors, blending disabled), each source-alpha additive draw over black, and all four draws accumulated over black. All 32 full-image RGBA hashes matched projectM exactly. Forcing window orientation on frame 2 produced 16 RGB differences after the fourth copy. The matching orientation follows the bound target.
 
-Blur texture allocation in projectM happens before the blur pass saves its draw binding. On the initial allocation this leaves the default framebuffer bound. Independently reading the actual history attachment during ordinary playback showed the same SHA-256 before and after wave 0 on frame 1. Frame 2 wrote to history and changed its digest. Widmo already masks the overlay contribution when the blur target is reallocated. The playground regression loads two translucent waves over a colored background, with and without blur, and checks which colors reach the first two presented frames. [Upload-path regression](../../../apps/playground/browser/programmable.spec.ts) · [Hardware color and blend regression](../../../apps/playground/browser/pastel-draw-target.spec.ts)
+Blur texture allocation in projectM happens before the blur pass saves its draw binding. On the initial allocation this leaves the default framebuffer bound. Independently reading the actual history attachment during ordinary playback showed the same SHA-256 before and after wave 0 on frame 1. Frame 2 wrote to history and changed its digest. Mleko already masks the overlay contribution when the blur target is reallocated. The playground regression loads two translucent waves over a colored background, with and without blur, and checks which colors reach the first two presented frames. [Upload-path regression](../../../apps/playground/browser/programmable.spec.ts) · [Hardware color and blend regression](../../../apps/playground/browser/pastel-draw-target.spec.ts)
 
 ## Ordinary replay
 
@@ -27,7 +27,7 @@ All 101 thick-custom-line originals were re-imported and replayed at frames 1, 3
 
 ## Reproduce
 
-From the Widmo root, build the playground and run both startup controls on a WebGPU-capable browser.
+From the Mleko root, build the playground and run both startup controls on a WebGPU-capable browser.
 
 ```sh
 bun run build
@@ -42,8 +42,8 @@ cmake --build "$PROJECTM_BUILD"
 cmake --install "$PROJECTM_BUILD"
 for mode in white replace single normal; do
   mkdir -p "$OUT/$mode"
-  WIDMO_WAVE_MODE="$mode" WIDMO_WAVE_CAPTURE="$OUT/$mode" \
-    WIDMO_TRACE="$OUT/$mode/signals" WIDMO_TEXTURE_DIR="$PWD/packages/widmo/assets" \
+  MLEKO_WAVE_MODE="$mode" MLEKO_WAVE_CAPTURE="$OUT/$mode" \
+    MLEKO_TRACE="$OUT/$mode/signals" MLEKO_TEXTURE_DIR="$PWD/packages/mleko/assets" \
     "$REF" "$PASTEL" "$OUT/$mode"
 done
 ```

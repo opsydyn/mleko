@@ -6,8 +6,8 @@ import { PNG } from "pngjs";
 import { observeGpu } from "./gpu-probe";
 
 test("measures smooth outline coverage over black", async ({ page }, info) => {
-  const preset = process.env.WIDMO_COVERAGE_PRESET!;
-  const native = process.env.WIDMO_COVERAGE_NATIVE!;
+  const preset = process.env.MLEKO_COVERAGE_PRESET!;
+  const native = process.env.MLEKO_COVERAGE_NATIVE!;
   const points = [
     [2, 308, 27],
     [52, 556, 4],
@@ -27,13 +27,13 @@ test("measures smooth outline coverage over black", async ({ page }, info) => {
   });
   await page.getByLabel("MilkDrop preset").setInputFiles(preset);
   await expect(status).toHaveText("Loaded " + basename(preset));
-  const gpu = await page.evaluate(() => window.widmoProbe.stats);
+  const gpu = await page.evaluate(() => window.mlekoProbe.stats);
   expect(gpu.adapter).toBeTruthy();
   expect(gpu.fallback).toBe(false);
 
   for (const frame of [2, 52, 57, 58]) {
     await page.evaluate((target) => {
-      while (window.widmoGraph.stats().tick < target) window.widmoGraph.step();
+      while (window.mlekoGraph.stats().tick < target) window.mlekoGraph.step();
     }, frame);
     const capture = PNG.sync.read(await page.locator("canvas").screenshot());
     expect([capture.width, capture.height]).toEqual([640, 400]);
@@ -46,7 +46,7 @@ test("measures smooth outline coverage over black", async ({ page }, info) => {
       const w = capture.data[pixel]!;
       expect([...reference.subarray(pixel, pixel + 3)]).toEqual([n, n, n]);
       expect([...capture.data.subarray(pixel, pixel + 3)]).toEqual([w, w, w]);
-      samples.push({ frame, x, y, nativeCoverageLevel: n, widmoCoverageLevel: w });
+      samples.push({ frame, x, y, nativeCoverageLevel: n, mlekoCoverageLevel: w });
     }
   }
 

@@ -4,7 +4,7 @@
  "established": [
   "A copy whose composite shows the feedback texels matches projectM byte for byte at frames 1 and 2, so the frame-1 difference is in the composite shader.",
   "The composite's rad and ang differed from projectM; with projectM's float32 grid values they match bit for bit at every pixel.",
-  "rad2 = length(uv1) matches bit for bit when it is an output. rad1 = -1*rad2 + 0.05/(rad2-0.08) differs in its low bits at most pixels when rad2 feeds only rad1; neither side's rad1 fits float32 evaluation of the measured rad2 (native 58%, Widmo 77% of pixels), and rounding the quotient before the sum changed nothing.",
+  "rad2 = length(uv1) matches bit for bit when it is an output. rad1 = -1*rad2 + 0.05/(rad2-0.08) differs in its low bits at most pixels when rad2 feeds only rad1; neither side's rad1 fits float32 evaluation of the measured rad2 (native 58%, Mleko 77% of pixels), and rounding the quotient before the sum changed nothing.",
   "The same expression on uv.x*0.5 in place of rad2 matches byte for byte."
  ],
  "before": [

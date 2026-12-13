@@ -1,5 +1,5 @@
 ---
-import { Code } from "astro:components";
+import Example from "../layouts/Example.astro";
 import Shell from "../layouts/Shell.astro";
 
 const usage = `HeadlessSlider(h, {
@@ -24,7 +24,7 @@ const usage = `HeadlessSlider(h, {
   <div data-headless></div>
 
   <h2>Usage</h2>
-  <Code code={usage} lang="ts" theme="github-dark-default" />
+  <Example code={usage} lang="ts" />
 
   <h2>Parts</h2>
   <table>

@@ -17,8 +17,8 @@ for equations, expected in [
         instrumented = directory / "probe.milk"
         instrumented.write_bytes(preset.read_bytes() + b"\nper_pixel_8=t=pow(-1,0.5);" + equations.encode() + b"\n")
         subprocess.run([reference.resolve(), instrumented, directory], check=True,
-                       env=dict(os.environ, ORB_FRAME="30", WIDMO_ORB_DRAWS=temp, WIDMO_WARP_CONTROL="1",
-                                WIDMO_TRACE=str(directory / "signals"), WIDMO_TEXTURE_DIR=str(assets.resolve())))
+                       env=dict(os.environ, ORB_FRAME="30", MLEKO_ORB_DRAWS=temp, MLEKO_WARP_CONTROL="1",
+                                MLEKO_TRACE=str(directory / "signals"), MLEKO_TEXTURE_DIR=str(assets.resolve())))
         vertices = list(struct.iter_unpack("<14f", (directory / "mesh.f32").read_bytes()))
         assert len(vertices) == 825
         for vertex in vertices:

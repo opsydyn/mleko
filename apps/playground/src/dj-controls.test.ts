@@ -571,7 +571,7 @@ it.effect("keeps the platter choice for the next visit, and the last choice wins
 it.effect("starts Classic when storage holds something else, or refuses", () =>
   Effect.gen(function* () {
     for (const junk of ["Gold", "not json", '{"platter":"Halo"}'])
-      expect((yield* mountDesk(storage({ "widmo/dj/platter": junk }))).desk()).toBe("Classic");
+      expect((yield* mountDesk(storage({ "mleko/dj/platter": junk }))).desk()).toBe("Classic");
     // Storage that refuses still lets the choice dress the desk, and says it will not last.
     const desk = yield* mountDesk(refusing);
     expect(desk.desk()).toBe("Classic");
@@ -667,5 +667,16 @@ it.effect("offers a match across half and double time, and none the tempo fader 
     yield* painted;
     expect(key().disabled).toBe(true);
     expect(key().title).toContain("more than 8% away");
+  }),
+);
+
+it.effect("reads the previous platter setting without overwriting it", () =>
+  Effect.gen(function* () {
+    const store = storage({ "widmo/dj/platter": '"Halo"' });
+    const desk = yield* mountDesk(store);
+    expect(desk.desk()).toBe("Halo");
+    yield* desk.choose("Turntable");
+    expect(store.getItem("widmo/dj/platter")).toBe('"Halo"');
+    expect((yield* mountDesk(store)).desk()).toBe("Turntable");
   }),
 );

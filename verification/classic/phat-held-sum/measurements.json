@@ -78,7 +78,7 @@
       "mainSample": 7,
       "finalGreen": 7
     },
-    "widmoPlusD": {
+    "mlekoPlusD": {
       "compared": 170596,
       "foldedIntoTerm": 170596,
       "roundedFirst": 144099
@@ -105,7 +105,7 @@
       "roundedProduct": 188939,
       "fused": 190400
     },
-    "widmoFirstRuleOnly": {
+    "mlekoFirstRuleOnly": {
       "fractionOfMyUvXDiffering": 0,
       "fractionOfMyUvYDiffering": 1480,
       "mainSampleDiffering": 1
@@ -143,7 +143,7 @@
     }
   },
   "readoutsThatReadUv": {
-    "widmoPixelsChangedAtFrame1": 702,
+    "mlekoPixelsChangedAtFrame1": 702,
     "projectMPixelsChanged": 0,
     "traced": false
   },

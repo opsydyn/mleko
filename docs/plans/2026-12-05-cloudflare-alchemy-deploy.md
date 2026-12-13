@@ -1,9 +1,13 @@
 # Plan: deploy the showcase and Mleko to Cloudflare with Alchemy
 
+Update, 13 December 2026. The Vanilla Extract references below describe the original deployment. The preparation branch now uses Pleat for both sites. See the [updated hosting decision](../adr/0010-cloudflare-hosting.md).
+
 Status: steps 1 to 8 are done. Both sites are live at <https://mleko.opsydyn.xyz/> and
 <https://effect-knobs.opsydyn.xyz/>, deployed from `main` at `e19df75` on 2026-12-06, and
 ADR 0010 is accepted. Nothing has been pushed: step 9, the remote and CI, still needs the
 user's go-ahead.
+
+Update, 12 December 2026. The build notes below describe the original deployment. The current Player uses Pleat for its controls. See [the updated hosting decision](../adr/0010-cloudflare-hosting.md) for the browser checks.
 
 Sources:
 
@@ -34,8 +38,8 @@ Sources:
 | ----------------- | ------------------------------------------------------------------------------------------------------------ |
 | Production hosts  | `mleko.opsydyn.xyz` for Mleko, `effect-knobs.opsydyn.xyz` for the showcase, on fold-kit's `opsydyn.xyz` zone |
 | Alchemy resources | The framework resources the docs recommend: `Website.Vite` for Mleko, `Website.Astro` for the showcase       |
-| State store       | Widmo's own store, named `mleko-state-store`                                                                 |
-| Naming            | New deploy names use mleko. The existing `@widmo/*` packages and the repo name stay as they are for now.     |
+| State store       | Mleko's own store, named `mleko-state-store`                                                                 |
+| Naming            | Deployment names use mleko. The private app and renderer packages now use the `@mleko` scope.     |
 | Profile           | Reuse fold-kit's `tech-radar` profile (same Cloudflare account)                                              |
 | Showcase 404      | Add `apps/showcase/src/pages/404.astro` and `notFoundHandling: "404-page"`                                   |
 | Stacks            | Two, one per site                                                                                            |
@@ -139,7 +143,7 @@ Changes outside `infra/` (made in step 2, uncommitted):
   deployed URL.
 - **`.moon/workspace.yml`.**
   - Add `showcase-infra: 'infra/showcase'` and `app-infra: 'infra/mleko'` under
-    `projects.sources`. Widmo names its projects there explicitly, and this avoids an id
+    `projects.sources`. Mleko names its projects there explicitly, and this avoids an id
     clash between `infra/showcase` and `apps/showcase`.
   - Add `'**/.alchemy/**'` to `hasher.ignorePatterns`.
 - **`.gitignore`.** Add `.alchemy/`.
@@ -158,13 +162,13 @@ cached.
 ### Versions
 
 The registry confirms that the beta.88 packages peer on `effect ~4.2.0`,
-`@effect/platform-{bun,node} ~4.2.0`, `vite ^7 || ^8` and `astro ^7.4.0`. Widmo is on
+`@effect/platform-{bun,node} ~4.2.0`, `vite ^7 || ^8` and `astro ^7.4.0`. Mleko is on
 Effect 4.2.0, Vite 8.3.8 and Astro 7.4.13, so nothing else moves. The beta.88 post says
 `~4.1.7`, but the published packages say `~4.2.0`. fold-kit's release note found the same.
 
 `@alchemy.run/cloudflare` requires `@cloudflare/workers-types ^5` as a peer, hence the
 catalog pin. After the install, `bun pm ls effect` must show a single `effect@4.2.0`.
-fold-kit checks this with `check-single-effect.ts`. Widmo has no such check, so do it by
+fold-kit checks this with `check-single-effect.ts`. Mleko has no such check, so do it by
 hand once.
 
 ### The two stacks (drafts)
@@ -181,7 +185,7 @@ export default Alchemy.Stack(
   "mleko",
   {
     providers: Cloudflare.providers(),
-    // Widmo's own store, so its Alchemy upgrades never touch fold-kit's.
+    // Mleko's own store, so its Alchemy upgrades never touch fold-kit's.
     state: Cloudflare.state({ workerName: "mleko-state-store" }),
   },
   Effect.gen(function* () {
@@ -194,7 +198,7 @@ export default Alchemy.Stack(
       memo: {
         // Everything under the app, plus the two files it imports from outside any
         // workspace. `workspaces: "auto"` (the default) already hashes the workspace
-        // packages the build reaches: effect-knobs, audio, webgpu, ui-webgpu and widmo.
+        // packages the build reaches: effect-knobs, audio, webgpu, ui-webgpu and mleko.
         include: [
           "**/*",
           "../../verification/fixtures/first-light.milk",
@@ -270,7 +274,7 @@ named twice, or `--stage` with no name, is refused. Each infra package has:
 gate first. Only calling `alchemy deploy` directly bypasses it.
 
 The clean-tree check covers the whole checkout, so the other session's uncommitted work
-also blocks a production deploy. That is intended: the build reads `packages/widmo` and
+also blocks a production deploy. That is intended: the build reads `packages/mleko` and
 `verification/`.
 
 ## Headers and settings Mleko needs
@@ -409,17 +413,17 @@ Preview options for later, once there is a remote:
 
 - `sessionKVBindingName: false`. tech-radar is server-rendered; a static Astro site gets no
   session namespace anyway.
-- Sharing the account's default state store. Widmo gets `mleko-state-store`.
+- Sharing the account's default state store. Mleko gets `mleko-state-store`.
 - zloz-team's stacks: `@alchemy.run/domain`, `DomainCloudflare.providers()`,
   `Secrets.ProcessEnv()`, `Alchemy.localState()` and the `.env.example`. They serve its
-  Domain model, auth and qualification runs. Widmo has no Domain model and no app secrets.
+  Domain model, auth and qualification runs. Mleko has no Domain model and no app secrets.
 - `observability` tuning (zloz sets traces). Requests are answered by the asset layer, so keep
   the default.
 - The GitHub Actions workflows themselves (there is no remote and CI is paused), and the
   `TECH_RADAR_`-prefixed secret names.
 - `deploy-cf.yml` (it deploys `apps/web` with wrangler-action, not Alchemy) and `pages.yml`
   (GitHub Pages). Neither is the model here.
-- `check-single-effect.ts`. Widmo has no equivalent, so do a one-off manual check.
+- `check-single-effect.ts`. Mleko has no equivalent, so do a one-off manual check.
 
 ## Where beta.88 affects that setup
 
@@ -429,10 +433,10 @@ current. The points that matter here:
 1. **Default compatibility date.** Workers that pin none move to `2026-11-17`. zloz pins
    `2026-11-08`. Pin `2026-11-17` here, so a later Alchemy upgrade can't move it silently.
 2. **Effect peer.** The post says `~4.1.7`, but the published packages peer on `~4.2.0`,
-   which matches Widmo.
-3. **"Upgrade everyone who deploys a project together."** This is why Widmo gets its own
+   which matches Mleko.
+3. **"Upgrade everyone who deploys a project together."** This is why Mleko gets its own
    `mleko-state-store`. fold-kit's v8 store warns that an older CLI "risks losing its
-   encryption key". The `infra` catalog keeps Widmo's two stacks in step with each other.
+   encryption key". The `infra` catalog keeps Mleko's two stacks in step with each other.
 4. **`memo.workspaces` works on every framework resource.** Its default, `"auto"`, hashes
    the workspace packages the build reaches, so the memo lists above stay short. Framework
    sites also hash root `.env*` files, and `Worker.URL` and other env values reach the

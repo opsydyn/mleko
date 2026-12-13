@@ -24,7 +24,7 @@ Hardware Chrome rendered forced horizontal and vertical coverage at each exact i
 
 ## Reproduce
 
-Use the [native viewport-origin setup](../outline-viewport-origin/RESULTS.md#measurement-and-reproduction), including both instrumentation patches, and export REFERENCE and EDGE_PRESET. In a disposable Widmo checkout, set OUTLINE_STUDY to a fresh absolute scratch directory.
+Use the [native viewport-origin setup](../outline-viewport-origin/RESULTS.md#measurement-and-reproduction), including both instrumentation patches, and export REFERENCE and EDGE_PRESET. In a disposable Mleko checkout, set OUTLINE_STUDY to a fresh absolute scratch directory.
 
 ```sh
 study=verification/classic/outline-origin-staircase

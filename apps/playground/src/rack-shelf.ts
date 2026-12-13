@@ -1,5 +1,5 @@
 import type { Colourway, PatchNormal, PortInfo, RackModule } from "@opsydyn/effect-knobs";
-import type { Blend } from "@widmo/webgpu";
+import type { Blend } from "@mleko/webgpu";
 import type { BeatRate, BeatShape } from "./rack-beat";
 import { milks, rackNormals, rackPorts, type Milk, type Screen } from "./rack-graph";
 

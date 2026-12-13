@@ -5,8 +5,8 @@
      capture("warp", m_framebuffer.GetColorAttachmentTexture(m_currentFrameBuffer, 0), true);
 
 +
-+    if ((frame==19 || frame==23 || frame==33) && std::getenv("WIDMO_UV_TRACE")) {
-+        auto path=std::string(std::getenv("WIDMO_UV_TRACE"))+"/"+std::to_string(frame)+".rg32f";
++    if ((frame==19 || frame==23 || frame==33) && std::getenv("MLEKO_UV_TRACE")) {
++        auto path=std::string(std::getenv("MLEKO_UV_TRACE"))+"/"+std::to_string(frame)+".rg32f";
 +        const auto tex=m_motionVectorUVMap->Texture(); GLint saved;
 +        glGetIntegerv(GL_TEXTURE_BINDING_2D,&saved);
 +        glBindTexture(GL_TEXTURE_2D,tex->TextureID());
@@ -36,7 +36,7 @@
      }
      // Calculate the dynamic movement values
      CalculateMesh(presetState, perFrameContext, perPixelContext);
-+    if (const char* dir = std::getenv("WIDMO_MESH_INPUTS")) {
++    if (const char* dir = std::getenv("MLEKO_MESH_INPUTS")) {
 +        static int frame = 0;
 +        ++frame;
 +        if(frame==19 || frame==23 || frame==33) {
@@ -54,7 +54,7 @@
 
 +    static int frameNumber=0;
 +    ++frameNumber;
-+    const char* vertexOutput=std::getenv("WIDMO_VERTEX_OUTPUTS");
++    const char* vertexOutput=std::getenv("MLEKO_VERTEX_OUTPUTS");
 +    FILE* vertices=nullptr;
 +    if(vertexOutput && (frameNumber==19 || frameNumber==23 || frameNumber==33)) {
 +        auto name=std::string(vertexOutput)+"/"+std::to_string(frameNumber)+"-triangle-output.f32";
@@ -113,7 +113,7 @@
      glAttachShader(m_shaderProgram, vertexShader);
      glAttachShader(m_shaderProgram, fragmentShader);
 
-+    if (std::getenv("WIDMO_VERTEX_OUTPUTS") && vertexShaderSource.find("zoom2Inverse")!=std::string::npos) {
++    if (std::getenv("MLEKO_VERTEX_OUTPUTS") && vertexShaderSource.find("zoom2Inverse")!=std::string::npos) {
 +        const char* varyings[]={"gl_Position","frag_TEXCOORD0"};
 +        glTransformFeedbackVaryings(m_shaderProgram,2,varyings,GL_INTERLEAVED_ATTRIBS);
 +    }

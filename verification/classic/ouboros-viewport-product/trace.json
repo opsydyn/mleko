@@ -1,7 +1,7 @@
 {
  "reference": "projectM 4.1.3 (projectm-sys 1.2.2) on an Apple M4 Pro under macOS, 640x400",
  "frame12": {
-  "difference": "After the classic-circle correction, frame 12 of Ouboros (Metal Finish 2) differed from projectM at 4 pixels in columns 169 and 170: a classic waveform dot and its copies that projectM drew one row lower than Widmo. Frames 13 to 15 differed at 37, 54 and 9 pixels as the feedback carried the dot on.",
+  "difference": "After the classic-circle correction, frame 12 of Ouboros (Metal Finish 2) differed from projectM at 4 pixels in columns 169 and 170: a classic waveform dot and its copies that projectM drew one row lower than Mleko. Frames 13 to 15 differed at 37, 54 and 9 pixels as the feedback carried the dot on.",
   "dot": {
    "smoothedIndex": 169,
    "clipX": -0.47097352147102356,
@@ -128,7 +128,7 @@
    "frames": 120,
    "differingPixelsBefore": 76621,
    "differingPixelsAfter": 0,
-   "note": "Predicted from projectM's dumped vertices with each rule, and equal to the counts measured from Widmo's rendered frames."
+   "note": "Predicted from projectM's dumped vertices with each rule, and equal to the counts measured from Mleko's rendered frames."
   },
   "classicDotsTheRuleMoves": {
    "ouboros": "one dot of 57,480 over 120 frames: frame 12, to projectM's row",

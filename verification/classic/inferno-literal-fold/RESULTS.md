@@ -8,15 +8,15 @@ The warp samples its image at
 ((uv-0.5)*(0.97 + rad*0.02)) + 0.5 + GetBlur1((uv - 0.5)*0.9 + 0.5)*0.1 - 0.01
 ```
 
-projectM's compiler folds the two literals, `0.5` and `- 0.01`, into one, and fuses the product with it. Widmo's translation left the `- 0.01` at the end, where Metal added it to the blur term. The two coordinates differed at one pixel in seven.
+projectM's compiler folds the two literals, `0.5` and `- 0.01`, into one, and fuses the product with it. Mleko's translation left the `- 0.01` at the end, where Metal added it to the blur term. The two coordinates differed at one pixel in seven.
 
-Widmo's translator now folds the second literal into the first.
+Mleko's translator now folds the second literal into the first.
 
 **All 552 originals now match projectM at all five checkpoints.** _Inferno_'s error at frame 120 fell from 2.084 to 0.466, and the share of its pixels over the tolerance fell from 4.95% to 0.54%, under the limit of 3%. [Complete ledger](corpus.json) · [Checkpoint summary](checkpoint-summary.json) · [Measurements](measurements.json)
 
-![Frame 120 of ORB - Inferno: projectM, Widmo and the pixels that differ, before and after](frame-120-differences.png)
+![Frame 120 of ORB - Inferno: projectM, Mleko and the pixels that differ, before and after](frame-120-differences.png)
 
-_Frame 120 of ORB - Inferno. Left: projectM. Middle: Widmo. Right: pixels that differ, red where Widmo is brighter and blue where it is darker, at full colour from four levels. Top: before, with 131,192 pixels differing. Bottom: after, with 59,959._
+_Frame 120 of ORB - Inferno. Left: projectM. Middle: Mleko. Right: pixels that differ, red where Mleko is brighter and blue where it is darker, at full colour from four levels. Top: before, with 131,192 pixels differing. Bottom: after, with 59,959._
 
 ## Reading a coordinate out of both renderers
 
@@ -33,7 +33,7 @@ Write `m` for `uv - 0.5` after the noise shift, `k` for `0.97 + rad*0.02` and `T
 | Renderer      | Coordinate                                |
 | ------------- | ----------------------------------------- |
 | projectM      | `round(fma(m, k, 0.49) + T)`              |
-| Widmo, before | `round(fma(m, k, 0.5) + round(T - 0.01))` |
+| Mleko, before | `round(fma(m, k, 0.5) + round(T - 0.01))` |
 
 projectM's `0.49` is the float32 sum of `0.5` and `-0.01`. The formula equals projectM's value at 3,498 of 3,504 sampled pixels. The other six have a `rad` of 1 or more, whose whole part the readout drops.
 
@@ -41,7 +41,7 @@ The blur sample is constant over this frame, so the readout cannot tell whether 
 
 ## Production change
 
-In [shader-width.ts](../../../packages/widmo/src/shader-width.ts), the translator already rounds a varying product together with the literal that follows it, before a term without a literal is added. It now remembers that sum. When a scalar literal follows the term, it folds that literal into the first in float32 and emits the rounded sum plus the term:
+In [shader-width.ts](../../../packages/mleko/src/shader-width.ts), the translator already rounds a varying product together with the literal that follows it, before a term without a literal is added. It now remembers that sum. When a scalar literal follows the term, it folds that literal into the first in float32 and emits the rounded sum plus the term:
 
 ```
 roundedUvOffset(( m_uv - 0.5 ) * ( 0.97 + m_rad * 0.02 ) + 0.49000000953674316) + roundedTerm2(…)
@@ -65,7 +65,7 @@ Translating all 552 originals with and without the rule changed the shaders of f
 | _ORB - Planetary Alignment Acid Burn_ | `(… + 0.5 + T - 0.5)*0.98 + 0.5`             |
 | _ORB - Quicksand Lab_                 | `((… + 0.5 + T - 0.01) - 0.5)*(1 + …) + 0.5` |
 
-The last two forms were read out the same way. With the rule, Widmo's coordinate equals projectM's at all 256,000 pixels in x and in y. Without the rule, x was already equal at every pixel in both. So the rule changes their shader text but not their result on this GPU.
+The last two forms were read out the same way. With the rule, Mleko's coordinate equals projectM's at all 256,000 pixels in x and in y. Without the rule, x was already equal at every pixel in both. So the rule changes their shader text but not their result on this GPU.
 
 For _Planetary Alignment_'s form the two literals cancel, and projectM's value fits `fma(round(round(m*k) + T), 0.98, 0.5)` at 236,925 of 237,604 interior pixels.
 
@@ -102,7 +102,7 @@ The other four were byte-identical to projectM at all five checkpoints before, a
 
 ## Next difference
 
-_Goody - Vertigo_ was taken up next. Its one differing blur texel, found in an earlier round, sat on a rounding tie in the first blur's vertical pass. The pass darkens the edges by a coordinate the GPU interpolates across projectM's quad of two triangles; Widmo drew one oversized triangle, whose coordinate differed in its last bit at most columns. Widmo now draws the quad, and _Vertigo_ matches projectM at all 120 frames. [The blur's coordinate across projectM's quad](../vertigo-blur-quad/RESULTS.md)
+_Goody - Vertigo_ was taken up next. Its one differing blur texel, found in an earlier round, sat on a rounding tie in the first blur's vertical pass. The pass darkens the edges by a coordinate the GPU interpolates across projectM's quad of two triangles; Mleko drew one oversized triangle, whose coordinate differed in its last bit at most columns. Mleko now draws the quad, and _Vertigo_ matches projectM at all 120 frames. [The blur's coordinate across projectM's quad](../vertigo-blur-quad/RESULTS.md)
 
 ## Reproduce the comparison
 

@@ -23,7 +23,7 @@ checked against an outside reference.
 
 Step 6 is built as well (2026-12-06): `packages/audio/src/track-tags.ts` and its test,
 with `readTags`, `pictureUrl`, `TagFailure` and the `TrackTags` type exported from
-`@widmo/audio`. Steps 1 to 6 are the whole of this plan's library and parser work; what
+`@mleko/audio`. Steps 1 to 6 are the whole of this plan's library and parser work; what
 is left is section 7, the app, which waits for its own go-ahead. Still untried: a file
 tagged by real software.
 
@@ -78,7 +78,7 @@ dj-controls,first-light}.ts`; `apps/showcase/src/{stories.ts,stage/stage.ts}`.
 | Sizes                           | None named. Like `Slot`, it fills the caller's box and scales by container units.                           |
 | Fallback                        | 14 genre families and a neutral one, each a CSS-only background with the genre named on a plate             |
 | Genre mapping                   | `genreFamily(name)` in the library, a pure ordered keyword match. Numeric codes are resolved by the parser. |
-| Parser                          | A new, dependency-free ID3 reader in `@widmo/audio` (`packages/audio/src/id3.ts`)                           |
+| Parser                          | A new, dependency-free ID3 reader in `@mleko/audio` (`packages/audio/src/id3.ts`)                           |
 | New dependencies                | None                                                                                                        |
 | App                             | A follow-up, after the library part is complete: the Player and the DJ desk's deck summaries                |
 
@@ -93,7 +93,7 @@ In scope, in this order:
 1. `Sleeve`, `SleeveStatus`, `SleeveEvent`, `genreFamily` and `genreFamilies` in the
    library, with unit, property and play tests, and a showcase story that shows every
    variant.
-2. The ID3 reader in `@widmo/audio`, with unit and property tests.
+2. The ID3 reader in `@mleko/audio`, with unit and property tests.
 3. Later, and only once 1 is complete: the Player and the DJ desk use both.
 
 Out of scope: M4A, FLAC and Ogg tags (the app's slot accepts MP3 only); compressed or
@@ -353,13 +353,13 @@ questions.
 
 ### Where it lives
 
-In `@widmo/audio`, as `packages/audio/src/id3.ts` (pure), `genres.ts` (the 192 names)
+In `@mleko/audio`, as `packages/audio/src/id3.ts` (pure), `genres.ts` (the 192 names)
 and `track-tags.ts` (the Effect shell).
 
 - It is not a control, and the library is a library of controls. A consumer of the
   library may get its tags from a server, a database or the Media Session; `Sleeve`
   should not care.
-- `@widmo/audio` already owns everything else about a local file (`local-track.ts`,
+- `@mleko/audio` already owns everything else about a local file (`local-track.ts`,
   the decode, tempo and beat grid), and the app already depends on it.
 - The package is private, so the reader's shape can change freely while it settles.
 - It is written in idiomatic Effect at its edges, per ADR 0006, and the byte loop stays
@@ -579,7 +579,7 @@ Not part of this work. Written down so the library's shape is checked against it
    coarsely. Should House and Techno be apart?
 3. **Reggae's red, gold and green.** Recognisable, and a cliché. Keep it, or use the
    sound-system speaker alone on a dark ground?
-4. **The parser's home.** `@widmo/audio` is recommended. The alternative is a small
+4. **The parser's home.** `@mleko/audio` is recommended. The alternative is a small
    publishable package of its own, with a mleko name, if people using the library
    outside this repository should get a reader too.
 5. **A round variant.** The desk's decks are disc players. Should `Cover` have a disc

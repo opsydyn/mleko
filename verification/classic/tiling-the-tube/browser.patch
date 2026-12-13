@@ -19,9 +19,9 @@ index 0000000..0c83260
 +  blur1: [160, 100],
 +} as const;
 +type StageName = keyof typeof sizes;
-+const preset = process.env.WIDMO_STAGE_PRESET!;
-+const reference = process.env.WIDMO_NATIVE_DIR!;
-+const warpReference = process.env.WIDMO_WARP_REFERENCE!;
++const preset = process.env.MLEKO_STAGE_PRESET!;
++const reference = process.env.MLEKO_NATIVE_DIR!;
++const warpReference = process.env.MLEKO_WARP_REFERENCE!;
 +const modes: Record<string, Partial<Record<StageName, StageName>>> = {
 +  normal: {},
 +  feedback: { feedback: "feedback" },
@@ -56,8 +56,8 @@ index 0000000..0c83260
 +  }
 +  return image;
 +}
-+const frame = Number(process.env.WIDMO_TRACE_FRAME || "60");
-+for (const mode of (process.env.WIDMO_MODES || Object.keys(modes).join(",")).split(",")) {
++const frame = Number(process.env.MLEKO_TRACE_FRAME || "60");
++for (const mode of (process.env.MLEKO_MODES || Object.keys(modes).join(",")).split(",")) {
 +  test("tube frame " + frame + " " + mode, async ({ page }, info) => {
 +    const selected = modes[mode];
 +    if (!selected) throw Error("Unknown isolation mode " + mode);
@@ -93,13 +93,13 @@ index 0000000..0c83260
 +    );
 +    await page.getByLabel("MilkDrop preset").setInputFiles(preset);
 +    await expect(page.getByRole("status")).toHaveText("Loaded " + basename(preset));
-+    const gpu = await page.evaluate(() => window.widmoProbe.stats);
++    const gpu = await page.evaluate(() => window.mlekoProbe.stats);
 +    expect(gpu.adapter).toBeTruthy();
 +    expect(gpu.fallback).toBe(false);
 +    await page.evaluate((frame) => {
-+      while (window.widmoGraph.stats().tick < frame) window.widmoGraph.step();
++      while (window.mlekoGraph.stats().tick < frame) window.mlekoGraph.step();
 +    }, frame);
-+    expect(await page.evaluate(() => window.widmoGraph.stats().tick)).toBe(frame);
++    expect(await page.evaluate(() => window.mlekoGraph.stats().tick)).toBe(frame);
 +    const stages: Record<string, ReturnType<typeof compare>> = {};
 +    for (const [k, [width, height]] of Object.entries(sizes)) {
 +      const name = k as StageName;

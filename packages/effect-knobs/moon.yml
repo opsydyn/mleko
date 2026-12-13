@@ -1,16 +1,27 @@
 tags: ["vitest", "mutants"]
 
 tasks:
+  test:
+    inputs: ["/vendor/pleat/*.tgz"]
   build:
     description: dist, as JavaScript and declarations
     script: bun run build
-    inputs: ["src/**/*", "declarations.ts", "tsconfig.build.json", "package.json"]
+    inputs:
+      [
+        "src/**/*",
+        "!src/**/*.test.ts",
+        "/vendor/pleat/*.tgz",
+        "declarations.ts",
+        "tsconfig.build.json",
+        "package.json",
+      ]
     outputs: ["dist/**/*"]
   pack-check:
     description: >-
       publint and attw on the tarball, then the tarball installed into a clean
       project and driven in a browser
     script: bun pack-check.ts
+    inputs: ["**/*", "!src/**/*.test.ts", "/vendor/pleat/*.tgz"]
     # It installs from the registry, so its result is not a function of these files.
     options:
       cache: false

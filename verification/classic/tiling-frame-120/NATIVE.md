@@ -32,28 +32,28 @@ previous="$PWD/verification/classic/tiling-frame-39"
 python3 "$dir/native-probe.py" "$src"
 ```
 
-Repeat the previous procedure's plain and stage runs with `WIDMO_ALL_FRAMES=1`. Use the new verifier to check the entire sequence.
+Repeat the previous procedure's plain and stage runs with `MLEKO_ALL_FRAMES=1`. Use the new verifier to check the entire sequence.
 
 ```sh
 python3 "$dir/verify-native.py" "$out/plain" "$out/native" > "$out/native-controls.json"
 cmp "$dir/native-controls.json" "$out/native-controls.json"
 ```
 
-Create a separate float harness from the stage source. After applying both steps below, rebuild, install and link the standard harness as `float_reference`. Set `baseline` to a checkout of Widmo at `042712c6fcea53de3d118ab7b253429f001aba09` with its Bun dependencies installed.
+Create a separate float harness from the stage source. After applying both steps below, rebuild, install and link the standard harness as `float_reference`. Set `baseline` to a checkout of Mleko at `042712c6fcea53de3d118ab7b253429f001aba09` with its Bun dependencies installed.
 
 ```sh
 patch -d "$src" -p1 < "$previous/warp-vertex.patch"
 python3 "$dir/select-vertices.py" "$src"
 # Rebuild and link float_reference as in the previous procedure.
-export WIDMO_TEXTURE_DIR="$PWD/packages/widmo/assets"
+export MLEKO_TEXTURE_DIR="$PWD/packages/mleko/assets"
 for f in 50 96; do
-  WIDMO_PROBE_FRAME="$f" python3 "$previous/capture-vertices.py" "$float_reference" "$preset" "$out/native" "$out/float-$f"
+  MLEKO_PROBE_FRAME="$f" python3 "$previous/capture-vertices.py" "$float_reference" "$preset" "$out/native" "$out/float-$f"
 done
 python3 "$dir/mesh-evidence.py" "$out" "$baseline" "$preset" > "$out/warp-samples.json"
 cmp "$dir/warp-samples.json" "$out/warp-samples.json"
 python3 "$dir/sample-history.py" "$float_reference" "$preset" "$out/plain" "$out/uv-history"
 mkdir "$out/full-vertices"
-WIDMO_VERTEX_OUTPUTS="$out/full-vertices" WIDMO_MESH_INPUTS="$out/full-vertices" WIDMO_TRACE="$out/full-vertices/signals.f32" "$float_reference" "$preset" "$out/full-vertices"
+MLEKO_VERTEX_OUTPUTS="$out/full-vertices" MLEKO_MESH_INPUTS="$out/full-vertices" MLEKO_TRACE="$out/full-vertices/signals.f32" "$float_reference" "$preset" "$out/full-vertices"
 clang++ -std=c++17 -Wno-deprecated-declarations -framework Foundation -framework Metal "$dir/metal-zoom.mm" -o "$out/metal-zoom"
 python3 "$dir/verify-zoom.py" "$out" "$out/metal-zoom" > "$out/zoom-model.json"
 cmp "$dir/zoom-model.json" "$out/zoom-model.json"

@@ -21,9 +21,9 @@ patterns = [re.compile(p, re.I) for p in args.select]
 presets, native, out = (p.resolve() for p in (args.presets, args.reference, args.output))
 baseline = json.loads(args.baseline.read_text())
 old = {r["name"]: r for r in baseline["rows"]}
-env = dict(os.environ, WIDMO_TEXTURE_DIR=str(root / "packages/widmo/assets"), WIDMO_RGB_MASK="1")
-env.pop("WIDMO_ALL_FRAMES", None)
-env.pop("WIDMO_CORPUS_TIMING", None)
+env = dict(os.environ, MLEKO_TEXTURE_DIR=str(root / "packages/mleko/assets"), MLEKO_RGB_MASK="1")
+env.pop("MLEKO_ALL_FRAMES", None)
+env.pop("MLEKO_CORPUS_TIMING", None)
 
 
 def run(*cmd, **kwargs):
@@ -54,12 +54,12 @@ if selected:
     native_output = out / "native"
     native_output.mkdir()
     capture = run("bun", "verification/native/corpus.ts", native, "--scan", out / "cohort.json", presets,
-                  env=dict(env, TMPDIR=str(native_output), WIDMO_CAPTURE_ONLY="1"), stdout=subprocess.PIPE, check=True)
+                  env=dict(env, TMPDIR=str(native_output), MLEKO_CAPTURE_ONLY="1"), stdout=subprocess.PIPE, check=True)
     manifest = next(line.removeprefix("Native comparison manifest ") for line in capture.stdout.splitlines()
                     if line.startswith("Native comparison manifest "))
     entries = json.loads(Path(manifest).read_text())
     save("native-manifest.json", entries)
-    env["WIDMO_MILK_CORPUS"] = str(out / "native-manifest.json")
+    env["MLEKO_MILK_CORPUS"] = str(out / "native-manifest.json")
     run("bun", "run", "build", check=True)
     with (out / "browser.json").open("w") as report:
         browser = run("bunx", "playwright", "test", "-c", "apps/playground/playwright.config.ts",
@@ -70,7 +70,7 @@ if selected:
     if result["projectM"] != entries[0]["projectM"]:
         sys.exit("Browser and native comparator versions differ.")
     # projectM rejects a name split across two equation lines; its reference for such an original
-    # is a copy with the name whole, as MilkDrop 2 and Widmo read the original.
+    # is a copy with the name whole, as MilkDrop 2 and Mleko read the original.
     joined = {entry["file"] for entry in entries if entry.get("nativeSource")}
     for row in result["rows"]:
         if str(presets / row["name"]) in joined:

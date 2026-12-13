@@ -15,7 +15,7 @@ for (const frame of [4, 30]) {
     if (reference.data.length !== 640 * 400 * 4) throw new Error("Unexpected native capture size");
     const actual = PNG.sync.read(readFileSync(join(browser, label + ".png")));
     results.push({ frame, stage, ...compare(actual, reference, "rgb") });
-    for (const [engine, image] of Object.entries({ native: reference, widmo: actual })) {
+    for (const [engine, image] of Object.entries({ native: reference, mleko: actual })) {
       for (let i = 3; i < image.data.length; i += 4) image.data[i] = 255;
       writeFileSync(join(output, engine + "-" + label + ".png"), PNG.sync.write(image));
     }

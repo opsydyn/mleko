@@ -1,5 +1,5 @@
 import { readFileSync, writeFileSync } from "node:fs";
-import { importMilk } from "../../../packages/widmo/src/import-milk";
+import { importMilk } from "../../../packages/mleko/src/import-milk";
 
 const [preset, output, width = "640", height = "400"] = process.argv.slice(2);
 if (!preset || !output) throw new Error("Supply original .milk and output JSON paths");

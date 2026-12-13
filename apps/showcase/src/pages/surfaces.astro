@@ -1,5 +1,5 @@
 ---
-import { Code } from "astro:components";
+import Example from "../layouts/Example.astro";
 import Shell from "../layouts/Shell.astro";
 
 const usage = `Panel(h, { label: "Deck A", finish: "Brushed", colourway: "Teal" }).children(
@@ -26,7 +26,7 @@ const usage = `Panel(h, { label: "Deck A", finish: "Brushed", colourway: "Teal" 
   <div data-surfaces></div>
 
   <h2>Usage</h2>
-  <Code code={usage} lang="ts" theme="github-dark-default" />
+  <Example code={usage} lang="ts" />
 
   <h2>Parts</h2>
   <table>

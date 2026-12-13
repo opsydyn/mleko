@@ -4,8 +4,8 @@
  * answers every request. effect-knobs is brand-free, so production has its own host.
  *
  *   bun run plan                  what a deploy would change, for your live_$USER stage
- *   bun run deploy                deploy your live_$USER stage, on workers.dev
- *   bun run deploy --stage prod   the production gate (../deploy.ts), then effect-knobs.opsydyn.xyz
+ *   bun run deploy                rehearse a local deployment without contacting Cloudflare
+ *   bun run deploy --stage prod   rehearse the production gate without deploying
  *   bun run destroy               remove your stage
  *
  * See docs/plans/2026-12-05-cloudflare-alchemy-deploy.md and docs/adr/0010-cloudflare-hosting.md.
@@ -41,7 +41,17 @@ export default Alchemy.Stack(
       memo: {
         // astro.config.mjs reads the Pleat and effect-knobs source aliases from pleat.ts. The
         // default `workspaces: "auto"` hashes effect-knobs itself.
-        include: ["**/*", "../playground/pleat.ts"],
+        include: [
+          "src/**",
+          "public/**",
+          "package.json",
+          "astro.config.*",
+          "../playground/pleat.ts",
+          "../../vendor/pleat/*.tgz",
+          "../../tsconfig.json",
+          "../../package.json",
+        ],
+        exclude: ["**/*.test.ts"],
         lockfile: true,
       },
     });

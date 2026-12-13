@@ -20,11 +20,11 @@ def change(original, replacement):
         raise ValueError(f"Baseline probe no longer contains exactly one {original!r}")
     source = source.replace(original, replacement)
 
-change("WIDMO_FRAME || 39", "WIDMO_FRAME || 120")
+change("MLEKO_FRAME || 39", "MLEKO_FRAME || 120")
 change('["warp", "fill", "shapes", "basic", "overlay", "blur1"]',
-       '(process.env.WIDMO_STAGES || "warp,fill,shapes,basic,overlay,blur1").split(",")')
+       '(process.env.MLEKO_STAGES || "warp,fill,shapes,basic,overlay,blur1").split(",")')
 change("Array.from({ length: target - 1 }, (_, i) => i + 1)",
-       'process.env.WIDMO_FRAMES ? process.env.WIDMO_FRAMES.split(",").map(Number) : Array.from({ length: target - 1 }, (_, i) => i + 1)')
+       'process.env.MLEKO_FRAMES ? process.env.MLEKO_FRAMES.split(",").map(Number) : Array.from({ length: target - 1 }, (_, i) => i + 1)')
 # The second individual byte must be replaced on the state inherited from the first.
 # Read that state on one playback and verify the upload on an identical second playback.
 change("    await load(page, { n: row.frame, names: [...new Set([...keys, ...extra])], replacements }, row);",

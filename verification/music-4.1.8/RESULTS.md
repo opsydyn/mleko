@@ -1,4 +1,4 @@
-# Music comparison · projectM 4.1.8 and Widmo Authentic
+# Music comparison · projectM 4.1.8 and Mleko Authentic
 
 | Field | Finding |
 | --- | --- |
@@ -12,14 +12,14 @@
 
 ## Timing and motion
 
-| Source | Median of preset p95, native / Widmo | Native lower | Frames over 16.67 ms, native / Widmo | Highest p95, native / Widmo |
+| Source | Median of preset p95, native / Mleko | Native lower | Frames over 16.67 ms, native / Mleko | Highest p95, native / Mleko |
 | --- | ---: | ---: | ---: | ---: |
 | 1920×1080 | 2.82 / 5.55 ms | 18/20 | 0 / 48 of 2400 | 9.55 / 17.40 ms |
 | 3840×2160 | 4.81 / 9.80 ms | 20/20 | 0 / 36 of 2400 | 10.26 / 19.40 ms |
 
 Each time is one synchronous step including audio analysis, render submission and GPU completion. Native uses glFinish on the back buffer without swapping. Chrome uses onSubmittedWorkDone on the canvas queue. Neither timed path reads pixels. Wait and process overhead differ. Drop the first 30 of 150 steps per case. These short serial measurements show available headroom under this harness. They cannot rank presentation smoothness or isolate GPU time.
 
-**Performance concern.** Chapter 09 (Psychotic Flower Gelatine Burst) accounts for 83 of Widmo's 84 over-budget steps. Chapter 18 accounts for one at 4K. On the browser's normal scheduler with repeating fixture blocks, [1080p](live-1920.json) recorded 1,803 intervals in 30.05 seconds, max 16.8 ms. [4K](live-3840.json) recorded 1,802 in 30.03 seconds, one 33.3 ms gap. These are document timeline stamps on submit. No native presentation, speaker, input hardware or panel timing was captured.
+**Performance concern.** Chapter 09 (Psychotic Flower Gelatine Burst) accounts for 83 of Mleko's 84 over-budget steps. Chapter 18 accounts for one at 4K. On the browser's normal scheduler with repeating fixture blocks, [1080p](live-1920.json) recorded 1,803 intervals in 30.05 seconds, max 16.8 ms. [4K](live-3840.json) recorded 1,802 in 30.03 seconds, one 33.3 ms gap. These are document timeline stamps on submit. No native presentation, speaker, input hardware or panel timing was captured.
 
 The median of peak device utilisation samples per timing process was 79.5% / 61.5% at 1080p and 88% / 70% at 4K (native / browser). These are machine-wide AGX readings from ioreg roughly every 200 ms, including startup and other processes. Sample counts differ and some runs are very short. **No GPU efficiency winner can be inferred.**
 
@@ -28,7 +28,7 @@ The median of peak device utilisation samples per timing process was 79.5% / 61.
 Each engine rendered 480 consecutive 60 Hz ticks at source resolution. Frame 1 and every fourth frame thereafter use the same 320×180 centre-point grid. Metrics precede video compression. This sampling can alias fine detail and miss short events. It does not replace full-resolution gates. In 15 of 20 presets at each resolution, sampled mean absolute RGB error was below 0.01 on a 0–255 scale. Four pairs had byte-identical sampled streams. Raw hashes distinguish exact from rounded scores.
 
 - **Likely equivalent at preview scale** for the low-error group. Similar darkness limits the evidence in chapters 03 and 20 at 4K. Chapter 13 had 11 identical adjacent samples per engine at each resolution. No renderer-specific freeze is demonstrated.
-- **Differences to review** in chapters 06 and 08 (Mindblob variants). In the glass texture mix at 1080p, average adjacent-frame change fell from 15.33 to 12.77 and horizontal contrast from 20.09 to 19.23. At 4K motion was 13.79 versus 13.85. The ordinary Mindblob at 1080p had higher mean colour range in Widmo (153.67 versus 148.47). Neither stronger colour nor greater motion automatically improves the artwork.
+- **Differences to review** in chapters 06 and 08 (Mindblob variants). In the glass texture mix at 1080p, average adjacent-frame change fell from 15.33 to 12.77 and horizontal contrast from 20.09 to 19.23. At 4K motion was 13.79 versus 13.85. The ordinary Mindblob at 1080p had higher mean colour range in Mleko (153.67 versus 148.47). Neither stronger colour nor greater motion automatically improves the artwork.
 - **Different patterns with similar overall movement** in chapters 01, 04 and 15. Volcano at 1080p had sampled error 4.12 but mean brightness 18.41 versus 18.38 and motion 10.78 versus 10.77. The previous 60-second test used another signal. An eight-second match cannot clear its later misses.
 - **Beat response** uses the difference between mean movement in three samples starting at each beat and the preceding three, averaged over 15 beats. Largest absolute gap between engines was 0.111 RGB levels or less. This is a coarse movement proxy. It cannot resolve onset latency or establish whether a scene responded musically.
 - Native OpenGL emitted zero-texture warnings in 14 of 20 video runs per resolution including both Mindblob variants. Their effect remains unresolved. No artistic defect or improvement is established from these statistics alone.

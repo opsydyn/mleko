@@ -4,7 +4,7 @@ import { fftWindow } from "../../../packages/audio/src/fft-window";
 import { fillFixture } from "../../../packages/audio/src/index";
 
 const path = process.argv[2];
-if (!path) throw Error("Supply a WIDMO_FFT_TRACE capture");
+if (!path) throw Error("Supply a MLEKO_FFT_TRACE capture");
 const bytes = readFileSync(path);
 const expected = 480 + 512 + 20 + 120 * 2 * 576;
 if (bytes.length !== 4 * expected) throw Error("Incomplete stereo FFT trace");

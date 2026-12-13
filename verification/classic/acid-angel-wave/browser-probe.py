@@ -1,6 +1,6 @@
 """Apply in the disposable checkout after the early-frame browser patch."""
 from pathlib import Path
-p = Path("packages/widmo/src/legacy.ts")
+p = Path("packages/mleko/src/legacy.ts")
 s = p.read_text()
 marker = 'storageFloats: randomOffset'
 assert s.count(marker)==1
@@ -12,7 +12,7 @@ s=s.replace(marker,'''      const probe = window as unknown as {peak?: number; w
       if (out[start] === 2) out.set(probe.vertices!, start+1);
 '''+marker)
 p.write_text(s)
-p = Path("packages/widmo/src/legacy-geometry.ts")
+p = Path("packages/mleko/src/legacy-geometry.ts")
 s = p.read_text()
 marker='code: stages[last]!.code + "\\n// trace-custom"'
 assert s.count(marker)==1

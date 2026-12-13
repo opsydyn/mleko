@@ -20,7 +20,7 @@ function summarize(before: Buffer, after: Buffer) {
 for (const preset of ["original", "constant", "constant-no-blur"]) {
   for (const frame of [1, 2]) {
     test(preset + " frame " + frame, async ({ page }, info) => {
-      const root = process.env.WIDMO_BORDER_DIR!;
+      const root = process.env.MLEKO_BORDER_DIR!;
       await page.addInitScript(observeGpu);
       await page.goto("/?probe&clock=manual");
       await expect(page.getByRole("status")).toHaveText("Ready");
@@ -32,10 +32,10 @@ for (const preset of ["original", "constant", "constant-no-blur"]) {
         .getByLabel("MilkDrop preset")
         .setInputFiles(join(root, "controls", preset + ".milk"));
       await expect(page.getByRole("status")).toHaveText("Loaded " + preset + ".milk");
-      expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+      expect(await page.evaluate(() => window.mlekoProbe.stats.fallback)).toBe(false);
       const result = await page.evaluate(async (target) => {
-        while (window.widmoGraph.stats().tick < target) window.widmoGraph.step();
-        if (window.widmoGraph.stats().tick !== target) throw Error("Unexpected frame");
+        while (window.mlekoGraph.stats().tick < target) window.mlekoGraph.step();
+        if (window.mlekoGraph.stats().tick !== target) throw Error("Unexpected frame");
         const probe = window as unknown as {
           observedBorder: number[];
           captures: Record<string, () => Promise<string>>;
@@ -68,7 +68,7 @@ for (const preset of ["original", "constant", "constant-no-blur"]) {
           drawFramebuffer,
           ...summarize(await nativeFile("basic"), nativeBorder),
         },
-        widmo: {
+        mleko: {
           rgba: result.rgba,
           ...summarize(Buffer.from(result.before, "base64"), Buffer.from(result.after, "base64")),
         },

@@ -25,7 +25,7 @@ The batch selects newly admitted files and changed diagnostics automatically. Th
 ```sh
 bun run test
 bun run gpu
-WIDMO_CAPTURE_ONLY=1 bun verification/native/corpus.ts "$reference" verification/fixtures/wave-mode.milk
+MLEKO_CAPTURE_ONLY=1 bun verification/native/corpus.ts "$reference" verification/fixtures/wave-mode.milk
 readers=$(python3 -c 'import json,re; print("^("+"|".join(re.escape(r["name"]) for r in json.load(open("verification/classic/wave-mode/cohort.json")) if r["previous"]!="import-error")+")$")')
 python3 verification/native/batch.py "$presets" "$reference" "$newOutput" \
   --baseline verification/classic/noise-hq/corpus.json \

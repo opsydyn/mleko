@@ -84,3 +84,45 @@ it("loads an intermediate attachment only after a same-frame writer", () => {
   expect(() => validateGraph([warp, draw, screen])).toThrow();
   expect(() => validateGraph([warp, { ...draw, target: "history" }, screen])).toThrow();
 });
+
+it("keeps optional display draws out of required simulation inputs", () => {
+  const picture = { target: "target:picture", read: "previous", displayOnly: true } as const;
+  const composite = {
+    target: "target:composite",
+    read: "current",
+    displayRead: picture.target,
+  } as const;
+  const present = { ...screen, auxiliary: composite.target } as const;
+  expect(() => validateGraph([picture, warp, composite, present])).not.toThrow();
+  for (const stages of [
+    [warp, composite, present],
+    [picture, { ...warp, read: picture.target }, screen],
+    [picture, { ...warp, auxiliary: picture.target }, screen],
+    [picture, { ...warp, displayOnly: true }, screen],
+    [picture, { ...picture, displayOnly: false }, warp, screen],
+  ] as const)
+    expect(() => validateGraph(stages)).toThrow();
+});
+
+it("isolates retained display feedback from simulation reads, including prior-frame reads", () => {
+  const fine = { target: "target:fine", read: "current", displayOnly: true } as const;
+  const draw = {
+    target: "target:draw",
+    read: "target:fine",
+    readFrame: "previous",
+    displayOnly: true,
+    doubleGrid: true,
+  } as const;
+  expect(() => validateGraph([draw, warp, fine, screen])).not.toThrow();
+  expect(() =>
+    validateGraph([{ ...warp, read: "target:fine", readFrame: "previous" }, fine, screen]),
+  ).toThrow();
+  expect(() =>
+    validateGraph([
+      { ...warp, auxiliary: "target:fine", auxiliaryFrame: "previous" },
+      fine,
+      screen,
+    ]),
+  ).toThrow();
+  expect(() => validateGraph([{ ...warp, doubleGrid: true }, screen])).toThrow();
+});

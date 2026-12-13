@@ -1,0 +1,70 @@
+[
+  {
+    "port": 48769,
+    "profile": "enhanced",
+    "suffix": "",
+    "readings": [
+      {
+        "partial": 0,
+        "sum": 3106410,
+        "max": 255
+      },
+      {
+        "partial": 0,
+        "sum": 211650,
+        "max": 255
+      }
+    ]
+  },
+  {
+    "port": 48768,
+    "profile": "enhanced",
+    "suffix": "",
+    "readings": [
+      {
+        "partial": 0,
+        "sum": 3106410,
+        "max": 255
+      },
+      {
+        "partial": 0,
+        "sum": 211650,
+        "max": 255
+      }
+    ]
+  },
+  {
+    "port": 48768,
+    "profile": "authentic",
+    "suffix": "&aa=4",
+    "readings": [
+      {
+        "partial": 0,
+        "sum": 3106410,
+        "max": 255
+      },
+      {
+        "partial": 0,
+        "sum": 211650,
+        "max": 255
+      }
+    ]
+  },
+  {
+    "port": 48768,
+    "profile": "enhanced",
+    "suffix": "&aa=4",
+    "readings": [
+      {
+        "partial": 303,
+        "sum": 3114364,
+        "max": 255
+      },
+      {
+        "partial": 1255,
+        "sum": 211108,
+        "max": 255
+      }
+    ]
+  }
+]

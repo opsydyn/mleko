@@ -7,7 +7,7 @@ d, pack = map(Path,sys.argv[1:3])
 cases = json.loads((d/'manifest.json').read_text())['cases']
 def run(tag, args, video=False):
     output = d/(tag+('.rgb' if video else '.txt'))
-    env = dict(os.environ,WIDMO_TRACE='/dev/null',WIDMO_TEXTURE_DIR=str(here.parents[1]/'packages/widmo/assets'))
+    env = dict(os.environ,MLEKO_TRACE='/dev/null',MLEKO_TEXTURE_DIR=str(here.parents[1]/'packages/mleko/assets'))
     samples = []
     with output.open('xb') as out, (d/(tag+'.log')).open('x') as log:
         proc = subprocess.Popen(args,stdout=out,stderr=log,env=env)

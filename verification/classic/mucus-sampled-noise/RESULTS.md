@@ -11,7 +11,7 @@ dx += f1*(tex2D(sampler_noise_hq,uv4).x-.5);
 dy += f1*(tex2D(sampler_noise_hq,uv4).y-.5);
 ```
 
-projectM fuses each noise term into the gradient as one multiply-add. Widmo already fused a product into a scalar that holds a sampled value, but not when a factor is itself a sum, as `noise - .5` is, so it rounded the product first. It now fuses such a product when neither factor is a literal, which is how projectM's translation tells its products apart.
+projectM fuses each noise term into the gradient as one multiply-add. Mleko already fused a product into a scalar that holds a sampled value, but not when a factor is itself a sum, as `noise - .5` is, so it rounded the product first. It now fuses such a product when neither factor is a literal, which is how projectM's translation tells its products apart.
 
 **_mucus cervix_ now matches projectM at all five checkpoints**, byte for byte at frame 90, and its error at frame 120 fell from 7.393 to 0.018. A [fixture](../../fixtures/sampled-noise-color.milk) matches projectM byte for byte at all 120 frames. Only _mucus cervix_'s import changes, and replaying it:
 
@@ -21,15 +21,15 @@ projectM fuses each noise term into the gradient as one multiply-add. Widmo alre
 
 The ledger now records **538 matches, 3 visual divergences and 11 original-byte import failures**. [Complete ledger](corpus.json) · [Checkpoint summary](checkpoint-summary.json)
 
-![Frame 90 of mucus cervix: projectM, Widmo and the pixels that differ, before and after](original-frame-90.png)
+![Frame 90 of mucus cervix: projectM, Mleko and the pixels that differ, before and after](original-frame-90.png)
 
-_Frame 90 of martin - mucus cervix. Left: projectM. Middle: Widmo. Right: the pixels that differ, grey by 1 to 3 levels, red by more, each drawn three pixels wide. Top: before, with 13,775 pixels differing, 2,725 of them by more than three levels. Bottom: after, with none._
+_Frame 90 of martin - mucus cervix. Left: projectM. Middle: Mleko. Right: the pixels that differ, grey by 1 to 3 levels, red by more, each drawn three pixels wide. Top: before, with 13,775 pixels differing, 2,725 of them by more than three levels. Bottom: after, with none._
 
 ## Measuring the gradient
 
 Copies of the history copy read values exactly, as earlier rounds did. Each wrote bits 2^-1 to 2^-32 of a value's magnitude, and its sign, at frame 15. The final `ret` and `ret1` differed in their last bits at about 60,000 pixels. `crisp`'s two samples, their mean and `color` matched projectM at every pixel. `length(zz)` differed at 53,395 pixels, and `zz.x` and `zz.y` at 71,336 and 65,992.
 
-Each part of `dx` matched: the three lanes of the sample difference, their `lum`, the noise sample and `f1`. Over the 136,958 pixels whose values read exactly, `fma(f1, noise - .5, lum)` gave projectM's `dx` at 133,561 and Widmo's at 97,204, and `lum + round(f1*(noise - .5))` gave Widmo's at 133,599 and projectM's at 97,227. With both noise terms fused, `zz` and `length(zz)` matched projectM at every pixel at frame 15.
+Each part of `dx` matched: the three lanes of the sample difference, their `lum`, the noise sample and `f1`. Over the 136,958 pixels whose values read exactly, `fma(f1, noise - .5, lum)` gave projectM's `dx` at 133,561 and Mleko's at 97,204, and `lum + round(f1*(noise - .5))` gave Mleko's at 133,599 and projectM's at 97,227. With both noise terms fused, `zz` and `length(zz)` matched projectM at every pixel at frame 15.
 
 An [earlier round](../mucus-uniform-products/RESULTS.md) had found the same fusion, but then the displacement still differed from frame 7 and the noise terms changed nothing visible. The [sampled compound sum](../liquid-sampled-compound/RESULTS.md) had excluded factors that are sums, because fusing them in originals such as _Flexi - predator-prey-spirals_' `ret += (noise - 0.5)*0.04` made some originals better and others worse. Those products carry a literal factor, which projectM's translation does not keep behind `mult0`'s zero test; `f1*(noise - .5)` carries none.
 
@@ -53,7 +53,7 @@ Neither differs anywhere by more than three levels.
 
 ## Production change
 
-In [milk-shader.ts](../../../packages/widmo/src/milk-shader.ts), a compound sum or difference of a varying product into a scalar lane that holds a sampled value is written `v = fma(x, y, v)` when one factor is a sum, provided neither factor is a literal. A product with a literal factor keeps its rounded form, as before.
+In [milk-shader.ts](../../../packages/mleko/src/milk-shader.ts), a compound sum or difference of a varying product into a scalar lane that holds a sampled value is written `v = fma(x, y, v)` when one factor is a sum, provided neither factor is a literal. A product with a literal factor keeps its rounded form, as before.
 
 A unit test checks the fused sum and difference in _mucus cervix_'s form. It checks that a product with a literal factor, and a variable holding no sampled value, keep the product rounded. It fails without the change.
 
@@ -79,7 +79,7 @@ A fresh scan confirmed the SHA-256 values of all 552 originals. Comparing every 
 
 Three originals still diverge, all first failing at frame 90: _ORB - Inferno_, _ORB - Quicksand_ and _martin - gentle happiness_.
 
-_mucus cervix_'s history copy still differs at two pixels at frame 16, through `color = .9+.1*roam_cos`. projectM computes `roam_cos` on the CPU and passes it as a uniform; Widmo computes it in the shader. Written to the image, its bits 2^-18 to 2^-25 differed from projectM's at 11 of the first 60 frames, by one or two units, while bits 2^-10 to 2^-17 matched. Holding `.1*roam_cos` before adding `.9` happened to cancel that and moved the copy's first difference to frame 101. With `q13` to `q16` in place of `roam_cos`, projectM fused `.9+.1*_qd` at every frame from 2 to 20, so the hold was dropped.
+_mucus cervix_'s history copy still differs at two pixels at frame 16, through `color = .9+.1*roam_cos`. projectM computes `roam_cos` on the CPU and passes it as a uniform; Mleko computes it in the shader. Written to the image, its bits 2^-18 to 2^-25 differed from projectM's at 11 of the first 60 frames, by one or two units, while bits 2^-10 to 2^-17 matched. Holding `.1*roam_cos` before adding `.9` happened to cancel that and moved the copy's first difference to frame 101. With `q13` to `q16` in place of `roam_cos`, projectM fused `.9+.1*_qd` at every frame from 2 to 20, so the hold was dropped.
 
 ## Next difference
 

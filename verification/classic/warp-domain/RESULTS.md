@@ -31,7 +31,7 @@ Run the native comparison matrix with the instrumented reference and the origina
 ```sh
 study=verification/classic/warp-domain
 prior=verification/classic/spiro-point-cells/corpus.json
-python3 "$study/probe-clamp.py" "$reference" "$pack/Milkdrop-Original/Rozzor & Esotic - Pixie Party Light (With Liquid Refreshment Mix).milk" packages/widmo/assets
+python3 "$study/probe-clamp.py" "$reference" "$pack/Milkdrop-Original/Rozzor & Esotic - Pixie Party Light (With Liquid Refreshment Mix).milk" packages/mleko/assets
 # Disposable scan checkout
 git apply "$study/scan.patch"
 cp "$study/scan.ts.in" "$study/scan.ts"

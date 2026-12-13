@@ -7,7 +7,7 @@ import {
   PatchMove,
   type RackModule,
 } from "@opsydyn/effect-knobs";
-import { blends } from "@widmo/webgpu";
+import { blends } from "@mleko/webgpu";
 import { beatRates, beatShapes } from "./rack-beat";
 import { milks, rackStep, type Milk } from "./rack-graph";
 import { freshRack, portsIn, rackRoom, rackShelf, tvChoices, type RackShape } from "./rack-shelf";
@@ -19,7 +19,7 @@ import { freshRack, portsIn, rackRoom, rackShelf, tvChoices, type RackShape } fr
 // not a kept rack at all gives a fresh one.
 
 /** Where the rack is kept. */
-export const keptRackKey = "widmo/rack";
+export const keptRackKey = "mleko/rack";
 /** The most of a dropped preset kept with the rack, in bytes; a larger one keeps its name. */
 export const keptPresetLimit = 256 * 1024;
 const version = 1;

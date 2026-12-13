@@ -1,7 +1,7 @@
 {
   "reference": "projectM 4.1.3, Apple M4 Pro, 640x400",
   "texture": {
-    "file": "packages/widmo/assets/cells.jpg",
+    "file": "packages/mleko/assets/cells.jpg",
     "sha256": "73c63dafb7f61ea742ba0612cd9b070a62d66e5e4c28abfac738acfa9aaeeaf8",
     "size": [256, 256],
     "channelValues": 196608
@@ -18,7 +18,7 @@
     }
   },
   "cellTissue120Frames": {
-    "description": "Widmo's mean RGB error against projectM at frames 1, 30, 60, 90, 120, with the texture Widmo sampled replaced; every other frame of 120 measured as well.",
+    "description": "Mleko's mean RGB error against projectM at frames 1, 30, 60, 90, 120, with the texture Mleko sampled replaced; every other frame of 120 measured as well.",
     "chromeDecode": [0.3568, 0.3502, 0.3508, 0.3467, 0.3496],
     "stbDecode": [0.335, 0.329, 0.331, 0.326, 0.327],
     "chromeDecodeWithSoilMultiply": [0.066, 0.066, 0.066, 0.066, 0.067],

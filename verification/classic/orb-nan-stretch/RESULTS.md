@@ -1,14 +1,14 @@
 # Speak with the orb: NaN in max and sign, and the stretch divided
 
-_Eo.S.+Phat Speak with the orb_rotation_mix_time_mod_ passed against projectM 4.1.3, but after _Goody - Vertigo_ it carried the most error of any passing original: 0.757 at frame 30, with 6,017 pixels more than three levels apart. Two differences in how Widmo computes the warp caused it. Its per-pixel equations set the stretch from `log(sqrt(2) - rd)`, which is NaN at a corner, and projectM's `max` and `sign` turn that NaN into a finite stretch where Widmo's kept it. And projectM divides by the stretch in its vertex shader, where Widmo multiplied by a reciprocal it had rounded on the CPU. Widmo now does both as projectM does.
+_Eo.S.+Phat Speak with the orb_rotation_mix_time_mod_ passed against projectM 4.1.3, but after _Goody - Vertigo_ it carried the most error of any passing original: 0.757 at frame 30, with 6,017 pixels more than three levels apart. Two differences in how Mleko computes the warp caused it. Its per-pixel equations set the stretch from `log(sqrt(2) - rd)`, which is NaN at a corner, and projectM's `max` and `sign` turn that NaN into a finite stretch where Mleko's kept it. And projectM divides by the stretch in its vertex shader, where Mleko multiplied by a reciprocal it had rounded on the CPU. Mleko now does both as projectM does.
 
 **The error of _Speak with the orb_ at frame 30 fell from 0.757 to 0.0006, with no pixel more than one level apart.** Without its motion vectors, its stored image matches projectM byte for byte at all 120 frames. Replaying every importable original changed 75, all of them originals that set a stretch, and lowered the total error of every one. Byte-identical checkpoints rose from 1046 to 1107, and mean RGB error over the corpus fell from 0.010420 to 0.009825.
 
 The ledger still records **539 matches, 2 visual divergences and 11 original-byte import failures**. [Complete ledger](corpus.json) · [Checkpoint summary](checkpoint-summary.json) · [Measurements](measurements.json)
 
-![Frame 30 of Speak with the orb: projectM, Widmo and the pixels that differ, before and after](frame-30-differences.png)
+![Frame 30 of Speak with the orb: projectM, Mleko and the pixels that differ, before and after](frame-30-differences.png)
 
-_Frame 30 of Eo.S.+Phat Speak with the orb_rotation_mix_time_mod. Left: projectM. Middle: Widmo. Right: pixels that differ, red where Widmo is brighter and blue where it is darker, at full colour from four levels. Top: before, with 19,440 pixels differing, by up to 193 levels. Bottom: after, with 481 differing, each by one level, along the motion vectors._
+_Frame 30 of Eo.S.+Phat Speak with the orb_rotation_mix_time_mod. Left: projectM. Middle: Mleko. Right: pixels that differ, red where Mleko is brighter and blue where it is darker, at full colour from four levels. Top: before, with 19,440 pixels differing, by up to 193 levels. Bottom: after, with 481 differing, each by one level, along the motion vectors._
 
 ## The preset
 
@@ -18,15 +18,15 @@ The preset has no shaders. Its per-pixel equations compute `rd`, an elliptical d
 
 Copies of the preset with a warp shader wrote `uv` bit-exactly, at two scales, with shapes, border and motion vectors off and a composite showing the stored image at its texel centres. A copy needs `MILKDROP_PRESET_VERSION=201` before its first line, or projectM ignores its shaders. At frame 1, `uv.x` differed at 5,531 pixels and `uv.y` at 9,801, each by about 2⁻²⁴, one unit in the last place, over 78 whole cells of the 32×24 mesh. Setting the rotation to 0 left them; setting `sx = sy = 1` removed every one.
 
-projectM's warp vertex shader computes `u = (u - cx)/sx + cx`. Widmo uploaded `1/sx`, rounded to float32 on the CPU, and multiplied by it, which rounds twice. With the division in Widmo's vertex shader as well, `uv` matched at every pixel of frames 1 to 7.
+projectM's warp vertex shader computes `u = (u - cx)/sx + cx`. Mleko uploaded `1/sx`, rounded to float32 on the CPU, and multiplied by it, which rounds twice. With the division in Mleko's vertex shader as well, `uv` matched at every pixel of frames 1 to 7.
 
 ## The NaN
 
-At frame 8, `uv` still differed at 166 pixels, which Widmo left black in every channel: one triangle of the top-left mesh cell was not drawn. There `rd` passes √2, so `log` sees a negative number. Widmo's `max` and `sign` kept the NaN, and the vertex's stretch was NaN.
+At frame 8, `uv` still differed at 166 pixels, which Mleko left black in every channel: one triangle of the top-left mesh cell was not drawn. There `rd` passes √2, so `log` sees a negative number. Mleko's `max` and `sign` kept the NaN, and the vertex's stretch was NaN.
 
 The frame equations of another copy computed each function of a NaN into a `q` variable, and its composite showed each value in its own band. In projectM:
 
-| Expression                       | projectM | Widmo before |
+| Expression                       | projectM | Mleko before |
 | -------------------------------- | -------: | -----------: |
 | `max(NaN, .75)`, `max(.75, NaN)` |      .75 |          NaN |
 | `min(NaN, .25)`, `min(.25, NaN)` |      .25 |          NaN |
@@ -38,15 +38,15 @@ So `zm` is `.99·(−1)` where `log` fails. projectm-eval's C source reads `max`
 
 ## Bisecting the drawing
 
-With the division in place, the original without motion vectors first differed at frame 8. Its stored image differed at three pixels just inside the inner border's corner, lit in projectM and black in Widmo. Without shapes it matched at every frame; with only the 100-sided shape it differed from frame 8. That shape is drawn over the warped image, whose corner Widmo had left undrawn.
+With the division in place, the original without motion vectors first differed at frame 8. Its stored image differed at three pixels just inside the inner border's corner, lit in projectM and black in Mleko. Without shapes it matched at every frame; with only the 100-sided shape it differed from frame 8. That shape is drawn over the warped image, whose corner Mleko had left undrawn.
 
 ## Production change
 
-In [eel.ts](../../../packages/widmo/src/eel.ts), `max` and `min` return the other operand when one is NaN, and `sign` returns −1 for a NaN. In [legacy.ts](../../../packages/widmo/src/legacy.ts), the mesh holds each vertex's float32 stretch, and the warp vertex shader in [legacy-gpu.ts](../../../packages/widmo/src/legacy-gpu.ts) divides by it. Unit tests check the functions of a NaN and the stretch the mesh holds, and fail without each change.
+In [eel.ts](../../../packages/mleko/src/eel.ts), `max` and `min` return the other operand when one is NaN, and `sign` returns −1 for a NaN. In [legacy.ts](../../../packages/mleko/src/legacy.ts), the mesh holds each vertex's float32 stretch, and the warp vertex shader in [legacy-gpu.ts](../../../packages/mleko/src/legacy-gpu.ts) divides by it. Unit tests check the functions of a NaN and the stretch the mesh holds, and fail without each change.
 
 ## Fixture
 
-The [fixture](../../fixtures/orb-nan-stretch.milk) is _Speak with the orb_ with its motion vectors off, its warp `ret = tex2D(sampler_main, uv).xyz` and its composite showing the stored image at its texel centres. A browser test compares Widmo's frame 30 with [projectM's](fixture/30.png) and requires every pixel to be equal. It passes with both changes. It fails at 1,899 pixels without either, at 1,894 without the NaN rule, and at 5 without the division. [Fixture measurements](fixture-metrics.json)
+The [fixture](../../fixtures/orb-nan-stretch.milk) is _Speak with the orb_ with its motion vectors off, its warp `ret = tex2D(sampler_main, uv).xyz` and its composite showing the stored image at its texel centres. A browser test compares Mleko's frame 30 with [projectM's](fixture/30.png) and requires every pixel to be equal. It passes with both changes. It fails at 1,899 pixels without either, at 1,894 without the NaN rule, and at 5 without the division. [Fixture measurements](fixture-metrics.json)
 
 ## Corpus replay
 
@@ -76,7 +76,7 @@ _Speak with the orb_ still differs where its motion vectors are drawn. A copy th
 
 ## Next difference
 
-_Hexcollie, Flexi, ORB, Eo.S. n DaNOnE - Pineal Massage_, the passing original with the next most remaining error, was traced next. Its warp's blue subtracts a literal after a product, and projectM's compiler subtracts it from the sampled term first. Widmo now groups it the same way, and 12 originals came closer to projectM. [A literal subtracted from the sampled term first](../literal-first/RESULTS.md)
+_Hexcollie, Flexi, ORB, Eo.S. n DaNOnE - Pineal Massage_, the passing original with the next most remaining error, was traced next. Its warp's blue subtracts a literal after a product, and projectM's compiler subtracts it from the sampled term first. Mleko now groups it the same way, and 12 originals came closer to projectM. [A literal subtracted from the sampled term first](../literal-first/RESULTS.md)
 
 ## Reproduce the comparison
 

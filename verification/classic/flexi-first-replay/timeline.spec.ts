@@ -5,8 +5,8 @@ import { PNG } from "pngjs";
 import { observeGpu } from "../../../apps/playground/browser/gpu-probe";
 import { compare } from "../../../apps/playground/browser/pixels";
 
-const preset = process.env.WIDMO_STAGE_PRESET!;
-const native = process.env.WIDMO_NATIVE_DIR!;
+const preset = process.env.MLEKO_STAGE_PRESET!;
+const native = process.env.MLEKO_NATIVE_DIR!;
 const width = 640;
 const height = 400;
 const header = Buffer.from("P6\n640 400\n255\n");
@@ -45,9 +45,9 @@ for (const mode of ["untouched", "native-history"]) {
     );
     await page.getByLabel("MilkDrop preset").setInputFiles(preset);
     await expect(page.getByRole("status")).toHaveText("Loaded " + basename(preset));
-    expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+    expect(await page.evaluate(() => window.mlekoProbe.stats.fallback)).toBe(false);
     const readback = await page.evaluate(async () => {
-      if (window.widmoGraph.stats().tick !== 1) throw Error("Unexpected import frame");
+      if (window.mlekoGraph.stats().tick !== 1) throw Error("Unexpected import frame");
       const probe = window as unknown as {
         peak?: number;
         replace?: object;
@@ -64,8 +64,8 @@ for (const mode of ["untouched", "native-history"]) {
     const rows = [];
     for (const frame of Array.from({ length: 120 }, (_, i) => i + 1)) {
       await page.evaluate((target) => {
-        while (window.widmoGraph.stats().tick < target) window.widmoGraph.step();
-        if (window.widmoGraph.stats().tick !== target) throw Error("Unexpected capture frame");
+        while (window.mlekoGraph.stats().tick < target) window.mlekoGraph.step();
+        if (window.mlekoGraph.stats().tick !== target) throw Error("Unexpected capture frame");
       }, frame);
       const screenshot = await page.locator("canvas").screenshot();
       if (frame === 120) await writeFile(info.outputPath(frame + ".png"), screenshot);

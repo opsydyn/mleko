@@ -2,7 +2,7 @@
 
 12 December 2026 · [ADR-0012](../../docs/adr/0012-milkdrop-fidelity.md) · [Measurements and image hashes](measurements.json) · [Baseline](../waveform-4.1.8/RESULTS.md)
 
-The [Mleko preset](../../apps/playground/src/brand/mleko.milk) spells the second shape's flag `thickoutline`. Native projectM looks up `thickOutline` by exact spelling. Case folding caused Widmo to add four offset strokes where native added one. Feedback accumulated that extra light. Authentic now honours the first exact key and reads the integer flag. The shaders, blend factors, preset and comparison thresholds are unchanged.
+The [Mleko preset](../../apps/playground/src/brand/mleko.milk) spells the second shape's flag `thickoutline`. Native projectM looks up `thickOutline` by exact spelling. Case folding caused Mleko to add four offset strokes where native added one. Feedback accumulated that extra light. Authentic now honours the first exact key and reads the integer flag. The shaders, blend factors, preset and comparison thresholds are unchanged.
 
 ## Results
 

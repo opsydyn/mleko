@@ -7,8 +7,8 @@ import { PNG } from "pngjs";
 import { observeGpu } from "./gpu-probe";
 import { compare } from "./pixels";
 
-const jobs = JSON.parse(readFileSync(process.env.WIDMO_TRACE_JOBS, "utf8"));
-const modes = process.env.WIDMO_CHECKPOINT_CONTROLS
+const jobs = JSON.parse(readFileSync(process.env.MLEKO_TRACE_JOBS, "utf8"));
+const modes = process.env.MLEKO_CHECKPOINT_CONTROLS
   ? ["control", "previous", "warp", "precomp"]
   : ["onset"];
 const digest = (bytes) => createHash("sha256").update(bytes).digest("hex");
@@ -45,9 +45,9 @@ for (const job of jobs.filter((j) => j.observed.frame > 1))
       }
       await page.getByLabel("MilkDrop preset").setInputFiles(job.file);
       await expect(page.getByRole("status")).toHaveText("Loaded " + job.name + ".milk");
-      expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+      expect(await page.evaluate(() => window.mlekoProbe.stats.fallback)).toBe(false);
       await page.evaluate((n) => {
-        while (window.widmoGraph.stats().tick < n) window.widmoGraph.step();
+        while (window.mlekoGraph.stats().tick < n) window.mlekoGraph.step();
       }, frame);
       if (mode !== "control") {
         expect(await page.evaluate(() => window.singleTrace.applied)).toBe(true);
@@ -55,7 +55,7 @@ for (const job of jobs.filter((j) => j.observed.frame > 1))
         expect(digest(Buffer.from(bytes, "base64"))).toBe(nativeHash);
       }
       await page.evaluate((n) => {
-        while (window.widmoGraph.stats().tick < n) window.widmoGraph.step();
+        while (window.mlekoGraph.stats().tick < n) window.mlekoGraph.step();
       }, job.observed.frame);
       const image = PNG.sync.read(await page.locator("canvas").screenshot());
       const reference = PNG.sync.read(

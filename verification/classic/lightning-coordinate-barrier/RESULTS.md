@@ -2,7 +2,7 @@
 
 _martin - lightning [Goody tunnel artifact tweak]_ failed from frame 90. The [earlier trace of its frame-14 sample](../lightning-sample-coordinate/RESULTS.md) found that the warp's sample `tex2D(sampler_main, uv-zz*.02)` differed at single pixels while its inputs matched. Fusing the coordinate helped _lightning_ but hurt _martin - volcano_, so nothing changed. That trace measured the coordinate only through arithmetic projectM's compiler could fold into it. This round measured it exactly.
 
-projectM computes the coordinate as `uv - round(zz*.02)`, which is the form Widmo already emitted, as `uv - roundedTerm2(zz*.02)`. But Metal contracted that subtraction through `roundedTerm` at a few hundred pixels per lane, so Widmo's coordinate was the fused `fma(-zz, .02, uv)` there. Widmo now writes a product added to or subtracted from a texture coordinate as `fma(x, y, 0)`. That rounds the product exactly as `roundedTerm` intends, and Metal cannot fold it back into the sum.
+projectM computes the coordinate as `uv - round(zz*.02)`, which is the form Mleko already emitted, as `uv - roundedTerm2(zz*.02)`. But Metal contracted that subtraction through `roundedTerm` at a few hundred pixels per lane, so Mleko's coordinate was the fused `fma(-zz, .02, uv)` there. Mleko now writes a product added to or subtracted from a texture coordinate as `fma(x, y, 0)`. That rounds the product exactly as `roundedTerm` intends, and Metal cannot fold it back into the sum.
 
 **_lightning_ now matches at all five checkpoints**, and its history copy matches projectM byte for byte at all 120 frames instead of differing from frame 14. Replaying the 139 importable originals whose shaders change:
 
@@ -12,15 +12,15 @@ projectM computes the coordinate as `uv - round(zz*.02)`, which is the form Widm
 
 The ledger now records **534 matches, 7 visual divergences and 11 original-byte import failures**. [Complete ledger](corpus.json) · [Checkpoint summary](checkpoint-summary.json)
 
-![Frame 90 of lightning: projectM, Widmo and the pixels that differ, before and after](original-frame-90.png)
+![Frame 90 of lightning: projectM, Mleko and the pixels that differ, before and after](original-frame-90.png)
 
-_Frame 90 of martin - lightning [Goody tunnel artifact tweak]. Left: projectM. Middle: Widmo. Right: the pixels that differ, grey by 1 to 3 levels, red by more, each drawn three pixels wide. Top: before, with 87,561 pixels differing. Bottom: after, with 595, all by 1 to 3 levels._
+_Frame 90 of martin - lightning [Goody tunnel artifact tweak]. Left: projectM. Middle: Mleko. Right: the pixels that differ, grey by 1 to 3 levels, red by more, each drawn three pixels wide. Top: before, with 87,561 pixels differing. Bottom: after, with 595, all by 1 to 3 levels._
 
 ## Measuring the coordinate
 
-Copies whose warp wrote one value at frame 14 read it exactly. Each wrote `floor(frac(abs(v)*s*float3(q27,q28,q29))*256)/255` at `s` = 1 and `s` = 256, with q27, q28 and q29 holding 1, 256 and 65536. A third copy wrote the sign. Together they give a value's fractional bits from 2^-1 to 2^-32. Scales that are powers of two are exact, so even if the compiler folds them into the arithmetic they cannot change its result. A first attempt that read the exponent through `log2` failed for `zz`, and Widmo does not translate `log2`.
+Copies whose warp wrote one value at frame 14 read it exactly. Each wrote `floor(frac(abs(v)*s*float3(q27,q28,q29))*256)/255` at `s` = 1 and `s` = 256, with q27, q28 and q29 holding 1, 256 and 65536. A third copy wrote the sign. Together they give a value's fractional bits from 2^-1 to 2^-32. Scales that are powers of two are exact, so even if the compiler folds them into the arithmetic they cannot change its result. A first attempt that read the exponent through `log2` failed for `zz`, and Mleko does not translate `log2`.
 
-| Value at frame 14           | Pixels where Widmo differs from projectM |
+| Value at frame 14           | Pixels where Mleko differs from projectM |
 | --------------------------- | ---------------------------------------: |
 | `uv.x`, `uv.y`              |                                     0, 0 |
 | `zz.x`, `zz.y`              |                                     0, 0 |
@@ -28,9 +28,9 @@ Copies whose warp wrote one value at frame 14 read it exactly. Each wrote `floor
 | the sample at `uv`          |                                        0 |
 | the sample at `uv - zz*.02` |               2, at (216,26) and (21,43) |
 
-Evaluated in float32 from the exact inputs, `uv - round(zz*.02)` matched projectM's coordinate at 254,965 and 254,812 of 256,000 pixels per lane; the fused form matched at 254,204 and 254,014. The misses of both are at the right edge, where the readout loses bits. At (21,43) the two forms differ, and projectM's value is the rounded one. Widmo's coordinate matched the rounded form at 471 fewer pixels in x and 537 fewer in y; at the pixels examined, it equalled the fused form.
+Evaluated in float32 from the exact inputs, `uv - round(zz*.02)` matched projectM's coordinate at 254,965 and 254,812 of 256,000 pixels per lane; the fused form matched at 254,204 and 254,014. The misses of both are at the right edge, where the readout loses bits. At (21,43) the two forms differ, and projectM's value is the rounded one. Mleko's coordinate matched the rounded form at 471 fewer pixels in x and 537 fewer in y; at the pixels examined, it equalled the fused form.
 
-Written as `uv - fma(zz, .02, 0)`, Widmo's coordinate matched projectM's at every pixel in both lanes. Wrapping the product in `roundedTerm` per lane, or twice, still left all 472 and 545.
+Written as `uv - fma(zz, .02, 0)`, Mleko's coordinate matched projectM's at every pixel in both lanes. Wrapping the product in `roundedTerm` per lane, or twice, still left all 472 and 545.
 
 ## Fixture
 
@@ -45,7 +45,7 @@ The comparison requires byte identity at all five checkpoints.
 
 ## Production change
 
-[shader-width.ts](../../../packages/widmo/src/shader-width.ts) rounds a varying product before it is added to or subtracted from another varying term, as `mult0` does. Inside a texture-sample call, a product whose two factors are known at the sum's width is now written `fma(x, y, 0)` instead of `roundedTerm(x * y)`. Both give +0 for a product of −0, so they agree wherever `roundedTerm` held.
+[shader-width.ts](../../../packages/mleko/src/shader-width.ts) rounds a varying product before it is added to or subtracted from another varying term, as `mult0` does. Inside a texture-sample call, a product whose two factors are known at the sum's width is now written `fma(x, y, 0)` instead of `roundedTerm(x * y)`. Both give +0 for a product of −0, so they agree wherever `roundedTerm` held.
 
 The same form for every rounded product changed 222 originals. It also made _lightning_ match, but it lost 15 byte-identical checkpoints and raised _martin - volcano_'s error at frame 60 from 0.115 to 0.377. Elsewhere, then, `roundedTerm`'s weakness gives projectM's result, and those sums need their own measurements. Keeping the change to texture coordinates lost none.
 

@@ -1,5 +1,5 @@
 {
-  "name": "@widmo/audio",
+  "name": "@mleko/audio",
   "private": true,
   "type": "module",
   "exports": {

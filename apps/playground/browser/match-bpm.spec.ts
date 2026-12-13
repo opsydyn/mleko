@@ -5,7 +5,7 @@ const tapCode = readFileSync(
   new URL("../../../verification/audio-sync/audio-tap.js", import.meta.url),
   "utf8",
 );
-const longFiles = process.env.WIDMO_MATCH_FIXTURES;
+const longFiles = process.env.MLEKO_MATCH_FIXTURES;
 const duration = longFiles ? 120 : 8;
 const fixture = new URL("./fixtures/left-tone.mp3", import.meta.url).pathname;
 
@@ -130,7 +130,7 @@ test("matches the rendered tempo of both decks and keeps manual control", async 
         master.connect(split);
         const hits: number[][] = [[], []];
         const taps = hits.map((onsets, side) => {
-          const tap = new AudioWorkletNode(ctx, "widmo-measure-pulse");
+          const tap = new AudioWorkletNode(ctx, "mleko-measure-pulse");
           tap.port.onmessage = ({ data }: MessageEvent<number>) => onsets.push(data);
           split.connect(tap, side);
           tap.connect(ctx.destination);

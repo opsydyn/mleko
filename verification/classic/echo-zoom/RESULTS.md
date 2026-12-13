@@ -1,6 +1,6 @@
 # Animated video-echo zoom
 
-All ten originals cleared the echo_zoom diagnostic. Five now render. Four meet the projectM 4.1.3 image tolerances at frames 1, 30, 60, 90 and 120 on the M4 Pro at 640 × 400. The two fiShbRaiN originals, *ORB – Blue Emotion* and PieturP’s *ultimate-trip-mix* pass all five checkpoints. PieturP’s *getting_concrete_visions_through_a_diafragma_version* passes the last four. At frame 1 Widmo has 213 foreground pixels in the measured interior and the reference has zero. The mean RGB error is 0.235 levels. The cause of the foreground difference remains open.
+All ten originals cleared the echo_zoom diagnostic. Five now render. Four meet the projectM 4.1.3 image tolerances at frames 1, 30, 60, 90 and 120 on the M4 Pro at 640 × 400. The two fiShbRaiN originals, *ORB – Blue Emotion* and PieturP’s *ultimate-trip-mix* pass all five checkpoints. PieturP’s *getting_concrete_visions_through_a_diafragma_version* passes the last four. At frame 1 Mleko has 213 foreground pixels in the measured interior and the reference has zero. The mean RGB error is 0.235 levels. The cause of the foreground difference remains open.
 
 The five remaining imports reach echo_orient (three), echo_orientation (one) and echo_alpha (one). The scan verified every original’s hash. All 379 previously importable originals emit byte-identical stage shaders, and none contains an uncommented echo_zoom token. Their measurements carry forward. [Ten original outcomes](cohort.json) · [Full 552-original ledger](corpus.json)
 
@@ -22,11 +22,11 @@ The browser fixture stayed below 0.000012 mean absolute RGB levels at all five c
 
 ## Reproduction
 
-Build the native comparator with this revision’s instrumentation. Set WIDMO_ECHO_ZOOM_TRACE for a single fixture per invocation because each native process opens the trace for writing. The native echo trace uses zero-based frame numbers. The capture filenames use one-based checkpoints.
+Build the native comparator with this revision’s instrumentation. Set MLEKO_ECHO_ZOOM_TRACE for a single fixture per invocation because each native process opens the trace for writing. The native echo trace uses zero-based frame numbers. The capture filenames use one-based checkpoints.
 
 ```sh
 bash verification/native/build.sh "$nativeControlDirectory"
-WIDMO_ECHO_ZOOM_TRACE="$tracePath" WIDMO_CAPTURE_ONLY=1 bun verification/native/corpus.ts \
+MLEKO_ECHO_ZOOM_TRACE="$tracePath" MLEKO_CAPTURE_ONLY=1 bun verification/native/corpus.ts \
   "$reference" verification/fixtures/echo-zoom.milk
 bun run test
 bun run gpu

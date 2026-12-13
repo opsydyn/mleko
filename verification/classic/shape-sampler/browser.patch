@@ -1,5 +1,5 @@
---- a/packages/widmo/src/legacy.ts
-+++ b/packages/widmo/src/legacy.ts
+--- a/packages/mleko/src/legacy.ts
++++ b/packages/mleko/src/legacy.ts
 @@ -152,6 +152,7 @@
          )
        : classicDisplay(v),
@@ -8,8 +8,8 @@
    const frame = preset.equations("per_frame"),
      pixel = preset.equations("per_pixel", 33 * 25),
      init = preset.equations("per_frame_init");
---- a/packages/widmo/src/legacy-geometry.ts
-+++ b/packages/widmo/src/legacy-geometry.ts
+--- a/packages/mleko/src/legacy-geometry.ts
++++ b/packages/mleko/src/legacy-geometry.ts
 @@ -51,6 +51,7 @@
      }
    }

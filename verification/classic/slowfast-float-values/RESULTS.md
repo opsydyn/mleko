@@ -1,6 +1,6 @@
 # Slowfast and float32 preset values
 
-Over 120 consecutive frames, *fed - slowfast 1.1* now passes every frame against projectM 4.1.3 on the Apple M4 Pro, instead of 106, and matches byte for byte at frames 1 to 49 instead of 1 to 3. At frame 4 its warped texture coordinate differed from projectM's by one float32 step across bands of the image. projectM holds every numeric preset field as a float and widens it into the EEL register before the equations run. Widmo held the decimal value as a double, so the preset's `zoom+0.15` rounded to a different float32 zoom on every second frame. Widmo now rounds each parsed field, and each default, to float32. Replaying all 541 importable originals gained one checkpoint and lost none: *fed - slowfast 1.1* now matches at all five. Byte-identical checkpoints rose from 493 to 508 and mean RGB error over the corpus fell from 0.22805 to 0.22781. The ledger now records **523 matches, 18 visual divergences and 11 original-byte import failures**. [Complete ledger](corpus.json) · [Checkpoint summary](checkpoint-summary.json)
+Over 120 consecutive frames, *fed - slowfast 1.1* now passes every frame against projectM 4.1.3 on the Apple M4 Pro, instead of 106, and matches byte for byte at frames 1 to 49 instead of 1 to 3. At frame 4 its warped texture coordinate differed from projectM's by one float32 step across bands of the image. projectM holds every numeric preset field as a float and widens it into the EEL register before the equations run. Mleko held the decimal value as a double, so the preset's `zoom+0.15` rounded to a different float32 zoom on every second frame. Mleko now rounds each parsed field, and each default, to float32. Replaying all 541 importable originals gained one checkpoint and lost none: *fed - slowfast 1.1* now matches at all five. Byte-identical checkpoints rose from 493 to 508 and mean RGB error over the corpus fell from 0.22805 to 0.22781. The ledger now records **523 matches, 18 visual divergences and 11 original-byte import failures**. [Complete ledger](corpus.json) · [Checkpoint summary](checkpoint-summary.json)
 
 ## Where the frame diverged
 
@@ -30,7 +30,7 @@ A copy that wrote the low bits of `uv` on every frame differed at frames 2, 4, 6
 
 The preset sets `zoom=1.33450`. While the bass and treble are high, its per-frame code sets the zoom to `zoom+0.15-0.3*(normalframez%2)`, alternating each frame. projectM's preset state holds `zoom` as a float, 1.3344999551773071, and widens that into the EEL register.
 
-| Frames | projectM's sum | As float32 | Widmo's sum before | As float32 |
+| Frames | projectM's sum | As float32 | Mleko's sum before | As float32 |
 | --- | ---: | ---: | ---: | ---: |
 | Even | 1.484499955177307 | 1.4844999313354492 | 1.4845 | 1.4845000505447388 |
 | Odd | 1.184499955177307 | 1.184499979019165 | 1.1845 | 1.184499979019165 |
@@ -41,7 +41,7 @@ projectM reads every numeric field with `std::stof` into a float: the warp and w
 
 ## Production change
 
-The preset parser now rounds each numeric field to float32 as it reads it. The five defaults that are not exact in binary are rounded too: 0.98 for the decay, 0.8 for the wave alpha, 0.9 for the motion-vector length, 0.01 for both border sizes and 0.1 for a shape's radius. [Preset parser](../../../packages/widmo/src/legacy-preset.ts) · [Frame registers](../../../packages/widmo/src/legacy.ts) · [Shape defaults](../../../packages/widmo/src/legacy-geometry.ts)
+The preset parser now rounds each numeric field to float32 as it reads it. The five defaults that are not exact in binary are rounded too: 0.98 for the decay, 0.8 for the wave alpha, 0.9 for the motion-vector length, 0.01 for both border sizes and 0.1 for a shape's radius. [Preset parser](../../../packages/mleko/src/legacy-preset.ts) · [Frame registers](../../../packages/mleko/src/legacy.ts) · [Shape defaults](../../../packages/mleko/src/legacy-geometry.ts)
 
 A unit test requires the mesh zoom of a preset with `zoom=1.3345` and `zoom=zoom+0.15` to be projectM's float32 and not the one the decimal gives. It reads five explicit fields and five defaults back through equations that magnify the gap between a decimal and its float32, checks a shape field and a wave field at the parser, and checks a shape's default radius through an equation that turns the gap into a side count. Each of seven targeted mutations fails it: the parsed value or any one of the six defaults kept as a double.
 
@@ -72,7 +72,7 @@ Of the 2,705 checkpoints, mean RGB error fell at 423 and was unchanged at 2,184.
 
 ## Next difference
 
-Over 120 consecutive frames, *fed - slowfast 1.1* now passes all 120 and matches byte for byte at frames 1 to 49. It first differs at frame 50, at 6 pixels in columns 303 and 304 of rows 143 to 145, where the classic waveform line crosses: Widmo and projectM light different pixels of the same short segment. The feedback then carries the difference on, to 25,341 pixels by frame 120. The [line-tie correction](../slowfast-line-ties/RESULTS.md) traces it. [Slowfast over 120 frames](trace.json)
+Over 120 consecutive frames, *fed - slowfast 1.1* now passes all 120 and matches byte for byte at frames 1 to 49. It first differs at frame 50, at 6 pixels in columns 303 and 304 of rows 143 to 145, where the classic waveform line crosses: Mleko and projectM light different pixels of the same short segment. The feedback then carries the difference on, to 25,341 pixels by frame 120. The [line-tie correction](../slowfast-line-ties/RESULTS.md) traces it. [Slowfast over 120 frames](trace.json)
 
 ## Reproduce the comparison
 
@@ -86,7 +86,7 @@ bunx playwright test -c apps/playground/playwright.config.ts -g 'retained classi
 To regenerate the native fixture frames on macOS, build the pinned reference with `bash verification/native/build.sh` and set `REFERENCE` to the executable it prints.
 
 ```sh
-WIDMO_CAPTURE_ONLY=1 WIDMO_TEXTURE_DIR="$PWD/packages/widmo/assets" \
+MLEKO_CAPTURE_ONLY=1 MLEKO_TEXTURE_DIR="$PWD/packages/mleko/assets" \
   bun verification/native/corpus.ts "$REFERENCE" verification/fixtures/preset-float-values.milk
 ```
 

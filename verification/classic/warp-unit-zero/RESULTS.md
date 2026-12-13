@@ -1,6 +1,6 @@
 # Warp sampler addressing and animated wrap
 
-Acid Angel now meets the native image thresholds on 73 of 120 frames, up from 10. At frame 30, the fraction of pixels differing by more than 16 RGB levels fell from 17.07% to 3.06%, still above the 3% limit. Frame 120 now matches exactly. Across the five standard checkpoints its mean absolute RGB error fell from 10.034 levels to 0.488. [Full sequence and source hash](sequence.json) · [Updated frame 30](acid-angel-widmo-30.png) · [Original native frame 30](../sampler-coordinates/acid-angel-native-30.png)
+Acid Angel now meets the native image thresholds on 73 of 120 frames, up from 10. At frame 30, the fraction of pixels differing by more than 16 RGB levels fell from 17.07% to 3.06%, still above the 3% limit. Frame 120 now matches exactly. Across the five standard checkpoints its mean absolute RGB error fell from 10.034 levels to 0.488. [Full sequence and source hash](sequence.json) · [Updated frame 30](acid-angel-mleko-30.png) · [Original native frame 30](../sampler-coordinates/acid-angel-native-30.png)
 
 The first remaining failure is foreground precision at frame 4. The largest broad colour errors occur at frames 47–48: mean error reaches 3.82 levels at frame 47, and 8.35% of pixels exceed 16 levels at frame 48. Neither the error at those frames nor the sequence as a whole has been qualified as matched.
 
@@ -23,7 +23,7 @@ The ledger carries forward outcomes for 539 originals outside this cohort. It do
 
 ## Reproduce
 
-Use the [pinned original collection and native build](../RESULTS.md#reproduce-the-collection-run-on-macos). The workspace browser suite includes the multi-sampler fixture. To compare all affected originals, run from the Widmo repository root with the preset directory, native executable and a fresh output directory:
+Use the [pinned original collection and native build](../RESULTS.md#reproduce-the-collection-run-on-macos). The workspace browser suite includes the multi-sampler fixture. To compare all affected originals, run from the Mleko repository root with the preset directory, native executable and a fresh output directory:
 
 ```sh
 python3 - "$work/presets" "$native" "$work/warp-regression" <<'PY'
@@ -38,6 +38,6 @@ sys.exit(subprocess.call(args))
 PY
 ```
 
-For the consecutive frames, pass the original Acid Angel file to `verification/native/corpus.ts` with `WIDMO_ALL_FRAMES=1`, `WIDMO_RGB_MASK=1` and `WIDMO_TEXTURE_DIR` set to the repository's `packages/widmo/assets`. The assertions report the remaining divergent frames and write the measured differences.
+For the consecutive frames, pass the original Acid Angel file to `verification/native/corpus.ts` with `MLEKO_ALL_FRAMES=1`, `MLEKO_RGB_MASK=1` and `MLEKO_TEXTURE_DIR` set to the repository's `packages/mleko/assets`. The assertions report the remaining divergent frames and write the measured differences.
 
 The [peak-frame stage trace](../acid-angel-peaks/RESULTS.md) compares the remaining errors at frames 47 and 48 and tests the composite with native inputs.

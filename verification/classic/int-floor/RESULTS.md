@@ -1,12 +1,12 @@
 # `int()` rounds down
 
-*Flexi + Geiss - antagonizing beat detection codes* now matches projectM 4.1.3 at all five checkpoints on the Apple M4 Pro. Before, it passed only frame 1. projectM registers the EEL function `int()` as `floor`, but Widmo truncated toward zero, so a negative fraction landed one integer higher. Replaying all 75 renderable originals that call `int()` in their equations gained four checkpoints and lost none. The ledger now records **514 matches, 27 visual divergences and 11 original-byte import failures**. [Complete ledger](corpus.json) · [Checkpoint summary](checkpoint-summary.json)
+*Flexi + Geiss - antagonizing beat detection codes* now matches projectM 4.1.3 at all five checkpoints on the Apple M4 Pro. Before, it passed only frame 1. projectM registers the EEL function `int()` as `floor`, but Mleko truncated toward zero, so a negative fraction landed one integer higher. Replaying all 75 renderable originals that call `int()` in their equations gained four checkpoints and lost none. The ledger now records **514 matches, 27 visual divergences and 11 original-byte import failures**. [Complete ledger](corpus.json) · [Checkpoint summary](checkpoint-summary.json)
 
 ## Source and native controls
 
 projectM-eval’s function table maps `int` to `prjm_eval_func_floor`, in the pinned crate’s `vendor/projectm-eval/projectm-eval/TreeFunctions.c`. The [fixture](../../fixtures/int-floor.milk) places four shapes at `x = 0.5 + 0.1*int(…)`. Floor and truncation disagree for the two negative fractions and agree for the two controls.
 
-| Shape | Argument | Floor | Truncation | projectM x | Widmo before | Widmo after |
+| Shape | Argument | Floor | Truncation | projectM x | Mleko before | Mleko after |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
 | Red | −1.5 | −2 | −1 | 0.2984 | 0.3984 | 0.2984 |
 | Green | −0.25 | −1 | 0 | 0.3984 | 0.4984 | 0.3984 |
@@ -17,7 +17,7 @@ Each position is the shape’s horizontal centroid as a fraction of the 640-pixe
 
 ## Production change
 
-The equation evaluator now computes `int()` with `Math.floor`. A unit test covers both negative fractions, a positive fraction and a negative integer. Mesh equations use the same evaluator, so per-pixel code changes with it. [Equation evaluator](../../../packages/widmo/src/eel.ts)
+The equation evaluator now computes `int()` with `Math.floor`. A unit test covers both negative fractions, a positive fraction and a negative integer. Mesh equations use the same evaluator, so per-pixel code changes with it. [Equation evaluator](../../../packages/mleko/src/eel.ts)
 
 ## Full corpus replay
 
@@ -44,7 +44,7 @@ bunx playwright test -c apps/playground/playwright.config.ts -g 'retained classi
 To regenerate the native fixture frames on macOS, build the pinned reference with `bash verification/native/build.sh` and set `REFERENCE` to the executable it prints.
 
 ```sh
-WIDMO_CAPTURE_ONLY=1 WIDMO_TEXTURE_DIR="$PWD/packages/widmo/assets" \
+MLEKO_CAPTURE_ONLY=1 MLEKO_TEXTURE_DIR="$PWD/packages/mleko/assets" \
   bun verification/native/corpus.ts "$REFERENCE" verification/fixtures/int-floor.milk
 ```
 

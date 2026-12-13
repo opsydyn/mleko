@@ -82,7 +82,7 @@ The unchanged [comparison](../../apps/playground/browser/pixels.ts) requires mea
 Use the [native build instructions and capture function](../projectm-4.1.8/RESULTS.md#method-and-reproduction) from the checkout root. The function creates a fresh manifest for each run in Bash or Zsh. Save its path for each baseline replay. Use the same preset files from this checkout in both runs.
 
 ```sh
-WIDMO_ALL_FRAMES=1 capture "$ref418" verification/fixtures/warp-{texel-alignment,equation-coordinates,stationary}.milk
+MLEKO_ALL_FRAMES=1 capture "$ref418" verification/fixtures/warp-{texel-alignment,equation-coordinates,stationary}.milk
 capture "$ref418" verification/fixtures/warp-{stereo-border,aspect-readout,wave-only}.milk
 capture "$ref413" verification/fixtures/warp-{texel-alignment,equation-coordinates,stationary}.milk
 ```

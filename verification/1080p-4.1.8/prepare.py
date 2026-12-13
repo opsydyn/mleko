@@ -14,13 +14,13 @@ change('/?probe&clock=manual','/?probe&clock=manual&profile=authentic')
 change('s.lastPassCount = passes;', """s.lastPassCount = passes;
     s.sizes[surface.width+"x"+surface.height]=(s.sizes[surface.width+"x"+surface.height]||0)+1;
     s.draws[passes]=(s.draws[passes]||0)+1;
-    if(s.frameStamps.length % 600 === 0) s.resources.push({frame:s.frameStamps.length,...window.widmoProbe.stats});""")
+    if(s.frameStamps.length % 600 === 0) s.resources.push({frame:s.frameStamps.length,...window.mlekoProbe.stats});""")
 change('frameStamps: [],','frameStamps: [], sizes:{}, draws:{}, resources:[],')
-change('audio: s.audio,','audio: s.audio, sizes:s.sizes, draws:s.draws, resources:s.resources, beforeClose:window.widmoProbe.stats,')
+change('audio: s.audio,','audio: s.audio, sizes:s.sizes, draws:s.draws, resources:s.resources, beforeClose:window.mlekoProbe.stats,')
 change('await page.close();',"""await page.evaluate(()=>{for(const b of window.longRun.free)b.destroy()});
   await page.getByRole("button",{name:"Close session",exact:true}).click();
   await page.getByRole("status").filter({hasText:"Session closed"}).waitFor();
-  raw.afterClose=await page.evaluate(()=>window.widmoProbe.stats);
+  raw.afterClose=await page.evaluate(()=>window.mlekoProbe.stats);
   await page.close();""")
 change('started: new Date().toISOString(),','profile:"authentic", started: new Date().toISOString(),')
 (dst/'run.generated.mjs').write_text(s)

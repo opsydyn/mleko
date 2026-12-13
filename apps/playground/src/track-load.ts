@@ -5,7 +5,7 @@ import {
   SlotStatus,
   type GridSpan,
 } from "@opsydyn/effect-knobs";
-import { pictureUrl, readTags, type TagFailure, type TrackTags } from "@widmo/audio";
+import { pictureUrl, readTags, type TagFailure, type TrackTags } from "@mleko/audio";
 import { Data, Effect, Schema } from "effect";
 
 /** The steps a track goes through before a deck holds it. */

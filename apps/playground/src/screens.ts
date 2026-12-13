@@ -1,5 +1,5 @@
 import { Deferred, Effect } from "effect";
-import { attachCanvas, openDevice } from "@widmo/webgpu";
+import { attachCanvas, openDevice } from "@mleko/webgpu";
 
 // A test scene, as the triangle is: one device presenting to three screens, each cleared to
 // its own colour. It proves the Rack view's screens can share one device.

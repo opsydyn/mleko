@@ -42,7 +42,7 @@ test("point positions and blend", async ({ page }) => {
       const native = decode(ref),
         rows = [];
       for (const [label, pos, color, rule] of [
-        ["widmo", false, false],
+        ["mleko", false, false],
         ["native-color", false, true],
         ["native-positions", true, false],
         ["native-both", true, true],
@@ -53,7 +53,7 @@ test("point positions and blend", async ({ page }) => {
           ],
         ),
       ]) {
-        if (stage.code.includes("let subpixel=") && label !== "widmo") continue;
+        if (stage.code.includes("let subpixel=") && label !== "mleko") continue;
         const override =
           (pos
             ? "let j=" +

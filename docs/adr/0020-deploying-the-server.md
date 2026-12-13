@@ -30,6 +30,10 @@ The plan for `live_alancurrie`, read on 13 December 2026, created six things and
 
 Workers, Durable Objects, D1 and R2 each have a free allowance. Past it, R2 charges for what is stored and the others for use. A handful of tracks on a personal stage sits inside the allowances; a real library's files would not, and that cost is R2's storage price for their size.
 
+## After the merge with main
+
+`main` had meanwhile made `infra/deploy.ts` a dry run for every stack, while the change matrix of its CI is qualified: it names the stage and stops, and calls nothing. The server's `bun run deploy` goes through that wrapper, so since the merge it is a rehearsal too. The stage above was deployed before the merge, with the wrapper as it was. `bun run plan` still reads Cloudflare. Deploying again waits for the wrapper to deploy again, for the sites and the server alike. The server is not yet one of the matrix's candidates.
+
 ## What this does not settle
 
 - **Destroy erases what the library knows.** `bun run destroy` removes the Worker, and with it the Durable Objects that hold every import and every key. R2 refuses to delete a bucket that has files in it, so the files survive and the destroy stops there. Nothing yet protects a `prod` stage from it.

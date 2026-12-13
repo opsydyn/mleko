@@ -1,20 +1,20 @@
 # Ouboros and the classic circle
 
-Over 120 consecutive frames, *Stahlregen + Geiss + Martin - Ouboros (Metal Finish 2)* now matches projectM 4.1.3 on the Apple M4 Pro byte for byte at 116 frames instead of 84, and differs at 104 pixels instead of 9,017. At frame 48 a classic waveform dot landed two rows from projectM's. Widmo computed the circle waveform's vertices in float64 and smoothed them in a different order, so a vertex differed from projectM's by a few float32 ulps and its dot snapped to another cell. Widmo now computes the waveform filter and the circle in projectM's float32 steps and smooths every classic wave in projectM's order. Its dot positions equal projectM's except where macOS's sine and cosine differ from the correctly rounded ones. Replaying the 530 importable originals that draw a classic waveform gained no checkpoints and lost none. Byte-identical checkpoints rose from 487 to 492, *Ouboros* is now byte-identical at all five, and mean RGB error over the corpus fell from 0.2287 to 0.2281. The ledger still records **522 matches, 19 visual divergences and 11 original-byte import failures**. [Complete ledger](corpus.json) · [Checkpoint summary](checkpoint-summary.json)
+Over 120 consecutive frames, *Stahlregen + Geiss + Martin - Ouboros (Metal Finish 2)* now matches projectM 4.1.3 on the Apple M4 Pro byte for byte at 116 frames instead of 84, and differs at 104 pixels instead of 9,017. At frame 48 a classic waveform dot landed two rows from projectM's. Mleko computed the circle waveform's vertices in float64 and smoothed them in a different order, so a vertex differed from projectM's by a few float32 ulps and its dot snapped to another cell. Mleko now computes the waveform filter and the circle in projectM's float32 steps and smooths every classic wave in projectM's order. Its dot positions equal projectM's except where macOS's sine and cosine differ from the correctly rounded ones. Replaying the 530 importable originals that draw a classic waveform gained no checkpoints and lost none. Byte-identical checkpoints rose from 487 to 492, *Ouboros* is now byte-identical at all five, and mean RGB error over the corpus fell from 0.2287 to 0.2281. The ledger still records **522 matches, 19 visual divergences and 11 original-byte import failures**. [Complete ledger](corpus.json) · [Checkpoint summary](checkpoint-summary.json)
 
 Exact positions also exposed a limit of the dot-cell rule. Within about 0.005 of a 1/256-pixel step past a row tie, projectM's row depends on screen position in a way no formula tried here reproduces. One such dot now differs at frame 12 of *Ouboros*, where the old arithmetic had landed in projectM's row by accident.
 
 ## Where the frame diverged
 
-After the [product-sum correction](../ouboros-product-sums/RESULTS.md), frame 48 of *Ouboros* differed from projectM at 22 pixels around (561, 156). projectM drew a classic waveform dot at row 157 and Widmo drew it at row 155. The copy of the original that draws only its waves, as dots, differed at the same dot.
+After the [product-sum correction](../ouboros-product-sums/RESULTS.md), frame 48 of *Ouboros* differed from projectM at 22 pixels around (561, 156). projectM drew a classic waveform dot at row 157 and Mleko drew it at row 155. The copy of the original that draws only its waves, as dots, differed at the same dot.
 
-A copy of the pinned projectM build wrote the inputs and outputs of its waveform code as hexadecimal floats for 120 frames: the raw and filtered PCM samples, the circle's vertices and the smoothed vertices. Widmo's vertex formula reproduced 552 of the 28,800 vertices bit for bit. The rest differed by a few float32 ulps, because Widmo computed in float64 and rounded once at the end. [Frame-48 trace](trace.json)
+A copy of the pinned projectM build wrote the inputs and outputs of its waveform code as hexadecimal floats for 120 frames: the raw and filtered PCM samples, the circle's vertices and the smoothed vertices. Mleko's vertex formula reproduced 552 of the 28,800 vertices bit for bit. The rest differed by a few float32 ulps, because Mleko computed in float64 and rounded once at the end. [Frame-48 trace](trace.json)
 
 ## projectM's arithmetic
 
 The disassembly of the pinned build shows where projectM rounds to float32 and where the compiler fused a multiply and an add. Fitted to the dump, that arithmetic reproduced every filtered sample and, with macOS's own sine and cosine, every vertex.
 
-| Value | Of | Widmo before | projectM's float32 steps |
+| Value | Of | Mleko before | projectM's float32 steps |
 | --- | ---: | ---: | ---: |
 | Filtered PCM samples | 114,960 | — | 114,960 |
 | Circle vertices, platform sine and cosine | 28,800 | 552 | 28,800 |
@@ -25,9 +25,9 @@ The disassembly of the pinned build shows where projectM rounds to float32 and w
 
 The filter scales the first sample and then computes each later one as one fused multiply-add of the raw sample and the rounded product of the previous output and the smoothing factor. The circle's radius is a fused multiply-add plus the mystery parameter, rounded. Its first 24 vertices blend toward the far end of the waveform with weights that depend only on the vertex index. The angle is one fused multiply-add of the rounded vertex fraction and 6.28 with the rounded product of time and 0.2. Each coordinate is one fused multiply-add of the aspect, the rounded product of the cosine or sine and the radius, and the centre.
 
-macOS computes the sine and cosine together, and 23 of the 57,600 results are the float32 next to the correctly rounded one. Widmo rounds JavaScript's sine and cosine to float32 and does not reproduce those, so 17 vertices in 28,800 still differ.
+macOS computes the sine and cosine together, and 23 of the 57,600 results are the float32 next to the correctly rounded one. Mleko rounds JavaScript's sine and cosine to float32 and does not reproduce those, so 17 vertices in 28,800 still differ.
 
-Classic waves pass through the same `SmoothWave` function as custom waves. Widmo smoothed custom waves in its order already, but used a symmetric form for classic waves, which reproduced about half the midpoints.
+Classic waves pass through the same `SmoothWave` function as custom waves. Mleko smoothed custom waves in its order already, but used a symmetric form for classic waves, which reproduced about half the midpoints.
 
 ## Effect on dot cells
 
@@ -46,11 +46,11 @@ Both parts are needed. The fixture's 120 frames and a copy with other wave param
 
 ## Production change
 
-The classic waveform filter, the wave centre, the aspect, the time and the mystery parameter are now float32 values, as projectM holds them, for every classic mode. The circle, mode 0, follows projectM's compiled steps, rounding and fusing where it does. The other modes keep their formulas and only read the float32 inputs. [Classic waveform](../../../packages/widmo/src/classic-wave.ts)
+The classic waveform filter, the wave centre, the aspect, the time and the mystery parameter are now float32 values, as projectM holds them, for every classic mode. The circle, mode 0, follows projectM's compiled steps, rounding and fusing where it does. The other modes keep their formulas and only read the float32 inputs. [Classic waveform](../../../packages/mleko/src/classic-wave.ts)
 
-JavaScript has no fused multiply-add. The product of two float32 values is exact in float64, so the float64 sum is the exact result rounded once. Rounding that again to float32 goes wrong only when the float64 sum lands exactly halfway between two float32 values and the part it dropped lay to one side. `fma32` recovers the dropped part exactly and uses it to decide the tie. [Fused multiply-add](../../../packages/widmo/src/float32.ts)
+JavaScript has no fused multiply-add. The product of two float32 values is exact in float64, so the float64 sum is the exact result rounded once. Rounding that again to float32 goes wrong only when the float64 sum lands exactly halfway between two float32 values and the part it dropped lay to one side. `fma32` recovers the dropped part exactly and uses it to decide the tie. [Fused multiply-add](../../../packages/mleko/src/float32.ts)
 
-Every classic wave now computes its smoothed midpoints in the `SmoothWave` order. [Wave geometry](../../../packages/widmo/src/legacy-gpu.ts)
+Every classic wave now computes its smoothed midpoints in the `SmoothWave` order. [Wave geometry](../../../packages/mleko/src/legacy-gpu.ts)
 
 A unit test draws five frames from projectM's dumped inputs and requires all 240 vertices of each to equal projectM's bit for bit. Four frames come from the fixture and *Ouboros*. The fifth uses wave parameters chosen so that no intermediate value is exact in float32. A property test compares `fma32` with exact integer arithmetic on 20,000 random float32 triples, and a unit test pins two ties that the plain float64 form rounds the wrong way. A third test checks the midpoint order for every classic wave kind. Twenty-two of 23 targeted mutations fail these tests, such as fusing on the other side, rounding in two steps, holding the time or the filter gain in float64 and restoring the symmetric midpoint. The survivor makes the y coordinate's fused step two steps, which is the same value in a landscape viewport, where the x aspect is exactly 1. [Vertex oracle](circle-vertices.json)
 
@@ -98,7 +98,7 @@ Of the 2,650 replayed checkpoints, mean RGB error fell at 76 and was unchanged a
 
 ## Next difference
 
-Over 120 consecutive frames, *Ouboros* now passes all 120 and matches byte for byte at frames 1 to 11 and 16 to 120. It differs at frames 12 to 15, at 4, 37, 54 and 9 pixels. Frame 12 is the first table row above: a classic dot that projectM draws one row lower than the rule predicts, at columns 169 and 170. The dot copy of the original differs only there, at 4 pixels of frame 12. Before the change those frames matched, because Widmo's vertex was a few ulps off and happened to fall on projectM's side of the tie. The [viewport-product correction](../ouboros-viewport-product/RESULTS.md) traces it and finds the rule. [Ouboros over 120 frames](trace.json)
+Over 120 consecutive frames, *Ouboros* now passes all 120 and matches byte for byte at frames 1 to 11 and 16 to 120. It differs at frames 12 to 15, at 4, 37, 54 and 9 pixels. Frame 12 is the first table row above: a classic dot that projectM draws one row lower than the rule predicts, at columns 169 and 170. The dot copy of the original differs only there, at 4 pixels of frame 12. Before the change those frames matched, because Mleko's vertex was a few ulps off and happened to fall on projectM's side of the tie. The [viewport-product correction](../ouboros-viewport-product/RESULTS.md) traces it and finds the rule. [Ouboros over 120 frames](trace.json)
 
 ## Reproduce the comparison
 
@@ -112,7 +112,7 @@ bunx playwright test -c apps/playground/playwright.config.ts -g 'retained classi
 To regenerate the native fixture frames on macOS, build the pinned reference with `bash verification/native/build.sh` and set `REFERENCE` to the executable it prints.
 
 ```sh
-WIDMO_CAPTURE_ONLY=1 WIDMO_TEXTURE_DIR="$PWD/packages/widmo/assets" \
+MLEKO_CAPTURE_ONLY=1 MLEKO_TEXTURE_DIR="$PWD/packages/mleko/assets" \
   bun verification/native/corpus.ts "$REFERENCE" verification/fixtures/classic-circle-precision.milk
 ```
 

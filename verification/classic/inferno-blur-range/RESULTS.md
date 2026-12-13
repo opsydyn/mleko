@@ -2,15 +2,15 @@
 
 _ORB - Inferno_ passed against projectM 4.1.3 on the Apple M4 Pro, but carried the most error of any original: 0.466 at frame 120. The [previous round](../inferno-wide-line/RESULTS.md) made frame 79 match and left a difference that starts at frame 80, the first frame whose warp reads a blur that is not black.
 
-The preset keeps its first blur between 0.05 and 1. projectM's `GetBlur1` is `tex2D(sampler_blur1,uv).xyz*_c5.x + _c5.y`, the stored texel times the range's width plus its minimum. On the reference GPU the product is rounded to float32 before the minimum is added. Widmo emitted the same expression, and Metal fused the two into one rounding.
+The preset keeps its first blur between 0.05 and 1. projectM's `GetBlur1` is `tex2D(sampler_blur1,uv).xyz*_c5.x + _c5.y`, the stored texel times the range's width plus its minimum. On the reference GPU the product is rounded to float32 before the minimum is added. Mleko emitted the same expression, and Metal fused the two into one rounding.
 
-Widmo now keeps the product and the sum apart.
+Mleko now keeps the product and the sum apart.
 
 **_Inferno_ now matches projectM byte for byte at all 120 frames.** All 552 originals still match. Byte-identical checkpoints rose from 1191 to 1193 of 2760, and mean RGB error over the corpus fell from 0.001322 to 0.001145. [Complete ledger](corpus.json) · [Checkpoint summary](checkpoint-summary.json) · [Measurements](measurements.json)
 
-![Frame 120 of ORB - Inferno: projectM, Widmo and the pixels that differ, before and after](frame-120-differences.png)
+![Frame 120 of ORB - Inferno: projectM, Mleko and the pixels that differ, before and after](frame-120-differences.png)
 
-_Frame 120 of ORB - Inferno. Left: projectM. Middle: Widmo. Right: pixels that differ, grey where up to three levels apart and red where more. Top: before, with 59,959 pixels differing. Bottom: after, with none._
+_Frame 120 of ORB - Inferno. Left: projectM. Middle: Mleko. Right: pixels that differ, grey where up to three levels apart and red where more. Top: before, with 59,959 pixels differing. Bottom: after, with none._
 
 ## Where the difference starts
 
@@ -25,24 +25,24 @@ Copies of the preset then wrote one value of the warp shader as a colour at fram
 | The warp's coordinate, x         |                   6,282 |     0 |
 | The warp's coordinate, y         |                     123 |     0 |
 
-The texel was equal and the decoded sample was not: 62,172 of the 62,525 were one float32 step apart. The coordinate adds a tenth of the sample, so it differed at fewer. Running each of Widmo's blur stages on projectM's own input for all 120 frames gave projectM's texels at every value of both passes, so the blur texture itself was never different.
+The texel was equal and the decoded sample was not: 62,172 of the 62,525 were one float32 step apart. The coordinate adds a tenth of the sample, so it differed at fewer. Running each of Mleko's blur stages on projectM's own input for all 120 frames gave projectM's texels at every value of both passes, so the blur texture itself was never different.
 
 ## Fused or not
 
 [rounding.ts](rounding.ts) takes the texel [read out of projectM](readout) at each pixel, computes both groupings exactly, and compares them with the sample projectM gave. A fifth copy writes a constant, which shows the 4,888 pixels that something draws over after the warp; 155 more have a black texel. Over the other 250,957:
 
-| Model                                 | Equals projectM | Equals Widmo, before |
+| Model                                 | Equals projectM | Equals Mleko, before |
 | ------------------------------------- | --------------: | -------------------: |
 | `round(round(texel*0.95) + 0.05)`     |         250,957 |              189,480 |
 | `round(texel*0.95 + 0.05)`, one round |         189,480 |              250,957 |
 
-So projectM's sample is the first at every pixel it could be read at, and Widmo's was the second. `0.95` and `0.05` stand for the float32 values projectM passes: the minimum, and one less it.
+So projectM's sample is the first at every pixel it could be read at, and Mleko's was the second. `0.95` and `0.05` stand for the float32 values projectM passes: the minimum, and one less it.
 
-With the change, Widmo's sample equals projectM's at all 256,000 pixels. The same holds in the composite shader: a readout of `GetBlur1(uv)` there differed at 57,259 pixels of frame 80 before and at none after.
+With the change, Mleko's sample equals projectM's at all 256,000 pixels. The same holds in the composite shader: a readout of `GetBlur1(uv)` there differed at 57,259 pixels of frame 80 before and at none after.
 
 ## Production change
 
-In [legacy-gpu.ts](../../../packages/widmo/src/legacy-gpu.ts), a blur sample whose range has both a width other than one and a minimum other than zero now binds the product to a name and observes its bits before adding the minimum. Ranges from zero, the whole range, and a collapsed range are unchanged. A unit test requires the emitted text for each case and fails without the change.
+In [legacy-gpu.ts](../../../packages/mleko/src/legacy-gpu.ts), a blur sample whose range has both a width other than one and a minimum other than zero now binds the product to a name and observes its bits before adding the minimum. Ranges from zero, the whole range, and a collapsed range are unchanged. A unit test requires the emitted text for each case and fails without the change.
 
 ## Fixture
 
@@ -71,7 +71,7 @@ _cope - digital sea_ keeps its first blur between 0.4 and 1. Its checkpoints did
 
 ## Next difference
 
-_Flexi + bdrv - what to do [Phat edit]_ was traced next, since the original with more error had already been traced to macOS libm. Its warp holds a coordinate `0.5 + (… - 0.5)*0.99` in a variable. projectM rounds it before anything is added to it, where Metal folded the `0.5` into the next term; and projectM fuses the scaled offset added to it in the second lane only. Widmo's translator now does both, and the original's stored image matches projectM at all 120 frames. [A held coordinate, rounded before its offsets](../phat-held-sum/RESULTS.md)
+_Flexi + bdrv - what to do [Phat edit]_ was traced next, since the original with more error had already been traced to macOS libm. Its warp holds a coordinate `0.5 + (… - 0.5)*0.99` in a variable. projectM rounds it before anything is added to it, where Metal folded the `0.5` into the next term; and projectM fuses the scaled offset added to it in the second lane only. Mleko's translator now does both, and the original's stored image matches projectM at all 120 frames. [A held coordinate, rounded before its offsets](../phat-held-sum/RESULTS.md)
 
 ## Reproduce the comparison
 

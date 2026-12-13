@@ -1,6 +1,6 @@
 # Frame 39 of *martin – tiling the tube*
 
-On Apple M4 Pro at 640 × 400, the original preset went from **141 pixels over tolerance to zero** at frame 39. Peak channel error fell from **109 to 13** and mean absolute RGB error from **0.037238 to 0.000380** levels out of 255. Seventy-eight pixels still differ by at least one level. Both runs used the ordinary standalone player, the same 48 kHz synthetic signal and native projectM 4.1.3. [Native frame](native-39.png) · [Previous Widmo frame](before-39.png) · [Corrected Widmo frame](widmo-39.png) · [Pixels and error histograms](frame-39.json)
+On Apple M4 Pro at 640 × 400, the original preset went from **141 pixels over tolerance to zero** at frame 39. Peak channel error fell from **109 to 13** and mean absolute RGB error from **0.037238 to 0.000380** levels out of 255. Seventy-eight pixels still differ by at least one level. Both runs used the ordinary standalone player, the same 48 kHz synthetic signal and native projectM 4.1.3. [Native frame](native-39.png) · [Previous Mleko frame](before-39.png) · [Corrected Mleko frame](mleko-39.png) · [Pixels and error histograms](frame-39.json)
 
 ## From screen pixels to their first differing draw
 
@@ -8,7 +8,7 @@ The eight visible clusters sampled 23 distinct red texels that already differed 
 
 Thirty-eight independent runs replaced one earlier frame of history apiece. At three onsets, we supplied identical native incoming textures, compared the warp and each subsequent draw, and then replayed ordinary history with just one red byte replaced. Coordinates below start at the top left. [Per-draw and single-byte interventions](BROWSER.md)
 
-| Earliest causal draw | Warp texel | Previous Widmo red | projectM and corrected Widmo red | Original frame-39 positions explained |
+| Earliest causal draw | Warp texel | Previous Mleko red | projectM and corrected Mleko red | Original frame-39 positions explained |
 | --- | --- | ---: | ---: | ---: |
 | Frame 19 warp | (583, 156) | 175 | 176 | 3 |
 | Frame 23 warp | (74, 156) | 23 | 22 | 137 |
@@ -18,7 +18,7 @@ At the frame-19 texel, all three horizontal vertex UVs already agreed. The origi
 
 ## Correction and playback
 
-The warp now uses projectM’s raster orientation. A full-screen pass copies each RGBA8 texel from the opposite row into feedback history before blur and overlays. The CPU applies the measured float32 mesh-transform rounding. On the matched inputs, Widmo now reproduces the native interpolated mesh UV, final sampling UV and stored red at all three traced draws. An authored fixture exercises all three via the normal importer. The intermediate texture costs 8,294,400 bytes at 1920 × 1080, before driver overhead. Frame timing at that resolution was outside this measurement. [Architecture decision](../../../docs/adr/0003-programmable-milk.md) · [Regression fixture](../../fixtures/warp-filter-boundaries.milk) · [Exact browser readbacks](fragment-observations.json)
+The warp now uses projectM’s raster orientation. A full-screen pass copies each RGBA8 texel from the opposite row into feedback history before blur and overlays. The CPU applies the measured float32 mesh-transform rounding. On the matched inputs, Mleko now reproduces the native interpolated mesh UV, final sampling UV and stored red at all three traced draws. An authored fixture exercises all three via the normal importer. The intermediate texture costs 8,294,400 bytes at 1920 × 1080, before driver overhead. Frame timing at that resolution was outside this measurement. [Architecture decision](../../../docs/adr/0003-programmable-milk.md) · [Regression fixture](../../fixtures/warp-filter-boundaries.milk) · [Exact browser readbacks](fragment-observations.json)
 
 All 120 frames passed the existing image criteria before and after the correction. The number of frames with zero over-threshold pixels increased from 10 to 39. Across the sequence, 969 over-threshold pixel observations fell to 510. Frame 120 now has the most remaining outliers. [All frame measurements](sequence.json)
 
@@ -48,7 +48,7 @@ Frame 120 is the next bounded investigation for this original. Its 92 remaining 
 
 ## Reproduction
 
-Use baseline `184c5a1` and the corrected checkout, the upstream preset revision and macOS build instructions in the [collection report](../RESULTS.md), and a fresh native executable. Set `preset` to the original whose SHA-256 is `0feb561573fa97f3172ed715e98efe729fa2bfb7f65a658bdbac2521ddfb6ae1`. Set `ev` to this evidence directory and `out` to a scratch directory. Capture the native preset with `WIDMO_ALL_FRAMES=1 WIDMO_CAPTURE_ONLY=1`; use its manifest for each ordinary browser build, with `WIDMO_ALL_FRAMES=1 WIDMO_RGB_MASK=1 WIDMO_MILK_CORPUS="$manifest"`. Pass each Playwright run’s `comparison` directory to the sequence extractor.
+Use baseline `184c5a1` and the corrected checkout, the upstream preset revision and macOS build instructions in the [collection report](../RESULTS.md), and a fresh native executable. Set `preset` to the original whose SHA-256 is `0feb561573fa97f3172ed715e98efe729fa2bfb7f65a658bdbac2521ddfb6ae1`. Set `ev` to this evidence directory and `out` to a scratch directory. Capture the native preset with `MLEKO_ALL_FRAMES=1 MLEKO_CAPTURE_ONLY=1`; use its manifest for each ordinary browser build, with `MLEKO_ALL_FRAMES=1 MLEKO_RGB_MASK=1 MLEKO_MILK_CORPUS="$manifest"`. Pass each Playwright run’s `comparison` directory to the sequence extractor.
 
 ```sh
 bun "$ev/sequence.mjs" "$manifest" "$beforeComparison" "$afterComparison" "$out"
@@ -66,11 +66,11 @@ for family in coordinates sampler; do
   for fixture in "$out/$family"/*.milk; do
     name=$(basename "$fixture" .milk)
     mkdir -p "$out/$family-native/$name"
-    WIDMO_ALL_FRAMES=1 WIDMO_TRACE="$out/native-scratch/signals.f32" \
+    MLEKO_ALL_FRAMES=1 MLEKO_TRACE="$out/native-scratch/signals.f32" \
       "$plain" "$fixture" "$out/native-scratch"
     cp "$out/native-scratch/39.ppm" "$out/$family-native/$name/39.ppm"
   done
-  WIDMO_TAP_PROBES="$out/$family" WIDMO_TAP_OUT="$out/$family-webgpu" \
+  MLEKO_TAP_PROBES="$out/$family" MLEKO_TAP_OUT="$out/$family-webgpu" \
     bunx playwright test -c apps/playground/playwright.config.ts values.spec.ts
 done
 bun "$ev/trace.mjs" "$out/native" "$out/browser-history" \

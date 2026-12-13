@@ -6,7 +6,7 @@ import {
   type ByteRange,
   type Client,
 } from "@opsydyn/opensubsonic-effect";
-import { pictureFrom } from "@widmo/audio";
+import { pictureFrom } from "@mleko/audio";
 import { Effect, Match, Option, type Redacted, Stream } from "effect";
 import {
   joined,

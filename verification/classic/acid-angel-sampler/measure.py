@@ -38,7 +38,7 @@ result = {"inputSHA256": sha256(source).hexdigest(),
           "sampleDifference": summary([abs(a-b) for a,b in zip(*rgb)]),
           "storedDifference": summary([abs(a-b) for a,b in zip(*quantized)]),
           "writeError": {label: summary([abs(a-b) for a,b in zip(values,raw)])
-                         for label,values,raw in zip(("native","widmo"), rgb, quantized)}}
+                         for label,values,raw in zip(("native","mleko"), rgb, quantized)}}
 interior_failures = 0
 edge_pixels = 0
 for i in range(count):
@@ -65,5 +65,5 @@ for mode in ("repeat", "clamp"):
             expected.append((1-fy)*((1-fx)*source[a+k]+fx*source[b+k]) +
                             fy*((1-fx)*source[c+k]+fx*source[d+k]))
     result[mode] = {label:summary([abs(a-b) for a,b in zip(values,expected)])
-                    for label,values in zip(("native","widmo"), rgb)}
+                    for label,values in zip(("native","mleko"), rgb)}
 print(json.dumps(result,indent=2))

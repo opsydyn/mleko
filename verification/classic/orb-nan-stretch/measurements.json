@@ -33,7 +33,7 @@
       },
       "frame8": {
         "pixelsDiffering": 166,
-        "widmo": "0 in every channel: one triangle of the top-left mesh cell not drawn",
+        "mleko": "0 in every channel: one triangle of the top-left mesh cell not drawn",
         "projectM": "finite coordinates"
       }
     }
@@ -47,7 +47,7 @@
     "motionVectorsAloneOverBlack": "no lines drawn: projectM draws them on the previous frame before warping it",
     "storedImageWithoutMotionVectors": {
       "firstDifferingFrame": 8,
-      "pixels": "10,6 11,6 10,7: projectM lit, Widmo black"
+      "pixels": "10,6 11,6 10,7: projectM lit, Mleko black"
     },
     "withoutShapes": {
       "pixelsDiffering": 0
@@ -75,7 +75,7 @@
       "above(NaN,0)": 0,
       "above(0,NaN)": 0
     },
-    "widmoBefore": {
+    "mlekoBefore": {
       "max(NaN,x)": "NaN",
       "min(NaN,x)": "NaN",
       "sign(NaN)": "NaN"

@@ -1,7 +1,7 @@
 {
   "original": "Milkdrop-Original/Stahlregen + Geiss + Martin - Ouboros (Metal Finish 2).milk",
   "mainImage": {
-    "note": "Composite replaced by ret=tex2D(sampler_main,uv).xyz; active pixels Widmo/projectM before the correction",
+    "note": "Composite replaced by ret=tex2D(sampler_main,uv).xyz; active pixels Mleko/projectM before the correction",
     "frames": {
       "1": {
         "active": [
@@ -41,9 +41,9 @@
     }
   },
   "commentRemoved": {
-    "note": "Same pass-through copy with only //GetBlur1 deleted: projectM frame 1 against Widmo frame 1 before the correction",
+    "note": "Same pass-through copy with only //GetBlur1 deleted: projectM frame 1 against Mleko frame 1 before the correction",
     "nativeLitPixels": 252095,
-    "widmoLitPixels": 252095,
+    "mlekoLitPixels": 252095,
     "differingPixels": 22
   },
   "sequence": {

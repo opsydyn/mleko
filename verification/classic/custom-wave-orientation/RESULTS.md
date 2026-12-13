@@ -35,9 +35,9 @@ Four originals gained a five-checkpoint match.
 
 ## Reproduce the native-mask audit
 
-Run from the Widmo root on a WebGPU-capable browser. The strict sweep loads the captured raw waveform points and expected cell digests for both sets.
+Run from the Mleko root on a WebGPU-capable browser. The strict sweep loads the captured raw waveform points and expected cell digests for both sets.
 
 ```sh
 bun run build
-WIDMO_FULL_EDGE_SWEEP=1 bunx playwright test -c apps/playground/playwright.config.ts custom-line.spec.ts
+MLEKO_FULL_EDGE_SWEEP=1 bunx playwright test -c apps/playground/playwright.config.ts custom-line.spec.ts
 ```

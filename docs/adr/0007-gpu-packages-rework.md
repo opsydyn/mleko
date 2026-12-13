@@ -4,19 +4,19 @@ Accepted, 2026-12-01; amended the same day to begin with a Schema for the preset
 
 ## Context
 
-Three packages draw the visualiser: `@widmo/webgpu` (a device, a canvas and a graph of render passes), `@widmo/ui-webgpu` (an Effect UI host that turns a view into those passes) and `@widmo/visuals` in `packages/widmo` (MilkDrop presets parsed and turned into passes and per-frame inputs). They are verified from the outside: 12 browser tests drive real WebGPU, and a native projectM build is the reference for what the pixels should be ([0001](0001-first-light.md), [0003](0003-programmable-milk.md)).
+Three packages draw the visualiser: `@mleko/webgpu` (a device, a canvas and a graph of render passes), `@mleko/ui-webgpu` (an Effect UI host that turns a view into those passes) and `@mleko/visuals` in `packages/mleko` (MilkDrop presets parsed and turned into passes and per-frame inputs). They are verified from the outside: 12 browser tests drive real WebGPU, and a native projectM build is the reference for what the pixels should be ([0001](0001-first-light.md), [0003](0003-programmable-milk.md)).
 
 From the inside they are thinly tested. mutant.cafe was run over each on 1 December 2026. It breaks one function at a time in a way that still type-checks and reports whether any unit test notices.
 
 | Package | Mutants | Caught | Missed | No test reaches it | Unit tests |
 | --- | --- | --- | --- | --- | --- |
-| `@widmo/audio` (for comparison) | 56 | 54 | 0 | 2 | 32 |
+| `@mleko/audio` (for comparison) | 56 | 54 | 0 | 2 | 32 |
 | `@opsydyn/effect-knobs` (for comparison) | 597 | about 561 | about 36 | 0 | 176 |
-| `@widmo/webgpu` | 30 | 4 | 0 | 24 | 4 |
-| `@widmo/ui-webgpu` | 23 | 8 | 13 | 0 | 2 |
-| `@widmo/visuals` | 129 | 43 | 71 | 15 | 12 |
+| `@mleko/webgpu` | 30 | 4 | 0 | 24 | 4 |
+| `@mleko/ui-webgpu` | 23 | 8 | 13 | 0 | 2 |
+| `@mleko/visuals` | 129 | 43 | 71 | 15 | 12 |
 
-The low counts for the GPU packages understate the gap. mutant.cafe mutates named functions, and it left 36 sites in `@widmo/webgpu` and 63 in `@widmo/visuals` alone because the code is long closures with nothing to name. `graph-session.ts` is one 339-line function; the tool found 12 mutants in it and no unit test reaches any of them.
+The low counts for the GPU packages understate the gap. mutant.cafe mutates named functions, and it left 36 sites in `@mleko/webgpu` and 63 in `@mleko/visuals` alone because the code is long closures with nothing to name. `graph-session.ts` is one 339-line function; the tool found 12 mutants in it and no unit test reaches any of them.
 
 Reading the code gives the reasons. In order of how much they matter:
 
@@ -61,7 +61,7 @@ Optics are for building and updating descriptions: the preset, the uniform table
 
 Both come from the installed `effect` 4.1.6. `Optic` is marked stable. `Newtype` is marked unstable, and its wrap and unwrap are identity casts: the distinction exists only in the type checker and nothing is allocated, which is what allows it inside loops that must not allocate.
 
-`ui-webgpu` needs little: its host is mutable because Effect UI's host interface is. It gains tests for the 13 mutants that survive, and its hand-written checks of a stage and a frame input are replaced by the ones `@widmo/webgpu` exports.
+`ui-webgpu` needs little: its host is mutable because Effect UI's host interface is. It gains tests for the 13 mutants that survive, and its hand-written checks of a stage and a frame input are replaced by the ones `@mleko/webgpu` exports.
 
 The perturbations move out of `firstLightInput` into the test that uses them, and the fixture import becomes a parameter.
 
@@ -87,5 +87,5 @@ The perturbations move out of `firstLightInput` into the test that uses them, an
 ## Follow-ups and review
 
 - Owner: Alan. Step 1 can start when this is accepted. Steps 2 and 3 build on it. None of this depends on [0006](0006-audio-in-idiomatic-effect.md).
-- Rename `packages/widmo` to match its package name, `visuals`, and drop "legacy" from the names of the programmable path, which is the main one. Left out of the steps because it touches every import and changes no behaviour.
+- Rename `packages/mleko` to match its package name, `visuals`, and drop "legacy" from the names of the programmable path, which is the main one. Left out of the steps because it touches every import and changes no behaviour.
 - Review if a step cannot be finished without changing a browser test's assertion about pixels, as opposed to its assertion about a message.

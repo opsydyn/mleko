@@ -166,7 +166,7 @@ const rows = (v) =>
   JSON.stringify(v, (_, x) => (typeof x === "number" ? Number(x.toPrecision(9)) : x));
 writeFileSync(
   output,
-  '{\n  "frame": 60,\n  "engines": ["projectM", "Widmo"],\n  "composite": [\n    ' +
+  '{\n  "frame": 60,\n  "engines": ["projectM", "Mleko"],\n  "composite": [\n    ' +
     pointTrace.map(rows).join(",\n    ") +
     '\n  ],\n  "warpSources": [\n    ' +
     [...warpPoints.values()].map(rows).join(",\n    ") +

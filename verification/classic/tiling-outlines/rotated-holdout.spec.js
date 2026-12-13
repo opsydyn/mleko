@@ -4,8 +4,8 @@ import { join } from "node:path";
 import { PNG } from "pngjs";
 import { observeGpu } from "./gpu-probe";
 import { compare } from "./pixels";
-const manifest = JSON.parse(readFileSync(process.env.WIDMO_HOLDOUT, "utf8"));
-for (const variant of (process.env.WIDMO_CHOICE ?? "original,direct").split(","))
+const manifest = JSON.parse(readFileSync(process.env.MLEKO_HOLDOUT, "utf8"));
+for (const variant of (process.env.MLEKO_CHOICE ?? "original,direct").split(","))
   for (const item of manifest) {
     test("rotated holdout " + variant + " " + item.name, async ({ page }, info) => {
       await page.addInitScript(observeGpu);
@@ -17,11 +17,11 @@ for (const variant of (process.env.WIDMO_CHOICE ?? "original,direct").split(",")
       });
       await page.getByLabel("MilkDrop preset").setInputFiles(item.file);
       await expect(page.getByRole("status")).toHaveText("Loaded " + item.name + ".milk");
-      expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+      expect(await page.evaluate(() => window.mlekoProbe.stats.fallback)).toBe(false);
       const frames = {};
       for (const tick of [1, 30, 60, 90, 120]) {
         await page.evaluate((n) => {
-          while (window.widmoGraph.stats().tick < n) window.widmoGraph.step();
+          while (window.mlekoGraph.stats().tick < n) window.mlekoGraph.step();
         }, tick);
         const img = PNG.sync.read(
           await page.locator("canvas").screenshot({ path: info.outputPath(tick + ".png") }),

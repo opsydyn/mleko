@@ -10,7 +10,7 @@
 
 ## First shared coordinate error
 
-In both *operation fatcap II* and *predator-prey-spirals [stahlregens gelatine finish]*, frame equation 46 copies `aspecty` to `q2`. The second pixel equation scales the vertical displacement from center by that Q value. At 640 × 400, Widmo gave frame equations 0.625. projectM gave them 1.600000023841858. Pixel equations in both renderers correctly received 0.625. The frame and pixel inputs come from different members of projectM 4.1.3’s render context: `PerFrameContext::LoadStateVariables` uses the inverse aspect and `PerPixelContext::LoadStateReadOnlyVariables` uses the direct aspect.
+In both *operation fatcap II* and *predator-prey-spirals [stahlregens gelatine finish]*, frame equation 46 copies `aspecty` to `q2`. The second pixel equation scales the vertical displacement from center by that Q value. At 640 × 400, Mleko gave frame equations 0.625. projectM gave them 1.600000023841858. Pixel equations in both renderers correctly received 0.625. The frame and pixel inputs come from different members of projectM 4.1.3’s render context: `PerFrameContext::LoadStateVariables` uses the inverse aspect and `PerPixelContext::LoadStateReadOnlyVariables` uses the direct aspect.
 
 The [fixture](../../fixtures/warp-aspect-contexts.milk) routes both frame aspects through q1 and q2 into the mesh center and both pixel aspects into the translation. All 825 projectM vertices returned (1, 1.600000023841858, 1, 0.625). The regression failed with the previous evaluator. It now checks the landscape, portrait and square cases; landscape was also measured directly on native hardware.
 
@@ -54,4 +54,4 @@ WARP_POST_MOTION=1 WARP_MATCHED=input-own bunx playwright test -c apps/playgroun
 WARP_POST_MOTION=1 WARP_UV=1 WARP_MATCHED=input-native bunx playwright test -c apps/playground/playwright.config.ts warp-matched.spec.js
 ```
 
-For the independent fixture, run the native warp capture with ORB_FRAME=1, WIDMO_WARP_CONTROL=1 and the new fixture. Read float lanes 8–11 of each 14-float mesh vertex. For ordinary playback, build the uninstrumented checkout, select the corpus manifest rows named in cohort.json, and run the existing programmable.spec.ts native comparator with WIDMO_RGB_MASK=1. Recommendation: merge.
+For the independent fixture, run the native warp capture with ORB_FRAME=1, MLEKO_WARP_CONTROL=1 and the new fixture. Read float lanes 8–11 of each 14-float mesh vertex. For ordinary playback, build the uninstrumented checkout, select the corpus manifest rows named in cohort.json, and run the existing programmable.spec.ts native comparator with MLEKO_RGB_MASK=1. Recommendation: merge.

@@ -18,7 +18,7 @@ Copies whose composite wrote the low bits of one intermediate showed where it be
 
 ## projectM's rule
 
-Widmo variants with a barrier that observes the float bits, each in its own composite shader, located the rounding. Rounding the cosine before the scale matched projectM at every pixel. Rounding the product afterwards differed at the same pixels as the unrounded expression, so Metal had already folded 0.3 into the cosine's evaluation. In a shader that also needed the rounded cosine, the unrounded product matched as well, because Metal then evaluated the cosine once.
+Mleko variants with a barrier that observes the float bits, each in its own composite shader, located the rounding. Rounding the cosine before the scale matched projectM at every pixel. Rounding the product afterwards differed at the same pixels as the unrounded expression, so Metal had already folded 0.3 into the cosine's evaluation. In a shader that also needed the rounded cosine, the unrounded product matched as well, because Metal then evaluated the cosine once.
 
 Further shapes, each in its own shader, set the rule's limits. `cos(a)*.3` behaved like `.3*cos(a)`. Unrounded, `.3*sin(a)`, `uv.yx*cos(a)` and `.3*sqrt(uv1 + 1.7)` all matched projectM. Rounding the cosine in `cos(a) + .3` or `cos(a)/3` instead made them differ at about 60,000 pixels each, so projectM's compiler folds those literals as Chrome's does.
 
@@ -37,7 +37,7 @@ With the cosine rounded in the original's composite, frames 1 to 6 of *Ouboros* 
 
 ## Production change
 
-The translator now observes the float bits of a `cos` call's result when a numeric literal multiplies it, on either side. Other functions, other operators and products with a varying factor keep their emitted form. [Shader widths](../../../packages/widmo/src/shader-width.ts)
+The translator now observes the float bits of a `cos` call's result when a numeric literal multiplies it, on either side. Other functions, other operators and products with a varying factor keep their emitted form. [Shader widths](../../../packages/mleko/src/shader-width.ts)
 
 A unit test checks the emitted code for a literal on each side and for a three-component cosine, and checks that a sine, a varying factor, a sum, a quotient and a square root stay unobserved. Each of five targeted mutations of the rule fails it: dropping either side, accepting any factor, any function or any operator.
 
@@ -77,7 +77,7 @@ bunx playwright test -c apps/playground/playwright.config.ts -g 'retained classi
 To regenerate the native fixture frames on macOS, build the pinned reference with `bash verification/native/build.sh` and set `REFERENCE` to the executable it prints.
 
 ```sh
-WIDMO_CAPTURE_ONLY=1 WIDMO_TEXTURE_DIR="$PWD/packages/widmo/assets" \
+MLEKO_CAPTURE_ONLY=1 MLEKO_TEXTURE_DIR="$PWD/packages/mleko/assets" \
   bun verification/native/corpus.ts "$REFERENCE" verification/fixtures/scaled-cosine.milk
 ```
 

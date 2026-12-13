@@ -1,0 +1,26 @@
+---
+import { Code } from "astro:components";
+
+interface Props {
+  code: string;
+  lang: "ts" | "json";
+}
+const { code, lang } = Astro.props;
+---
+
+<Code
+  code={code}
+  lang={lang}
+  theme="github-dark-default"
+  transformers={[
+    {
+      // Leave syntax colours to Shiki and the panel background to Pleat.
+      pre(node) {
+        const style = node.properties.style;
+        if (typeof style === "string") {
+          node.properties.style = style.replace(/background-color:[^;]+;?/, "");
+        }
+      },
+    },
+  ]}
+/>

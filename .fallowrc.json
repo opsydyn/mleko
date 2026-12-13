@@ -1,6 +1,7 @@
 {
   "$schema": "./node_modules/fallow/schema.json",
   "supportEntry": [
+    "infra/*.mjs",
     "verification/native/*.ts",
     "verification/1080p-4.1.8/alignment.ts",
     "verification/1080p-4.1.8/browser.mjs",
@@ -9,6 +10,8 @@
     "verification/music-4.1.8/metrics.mjs",
     "verification/mleko-temporal/replay.ts",
     "verification/mleko-blur/ramp.mjs",
+    "verification/mleko-aa/edges.mjs",
+    "verification/mleko-display/edges.mjs",
     "verification/classic/remaining-originals/affected.ts",
     "verification/classic/beat-equations/compare.ts",
     "verification/classic/warp-inputs/capture.mjs",
@@ -25,6 +28,8 @@
     "verification/audio-sync/*.mjs",
     "verification/dj-mode/*.mjs",
     "verification/rack-view/*.mjs",
+    "verification/pleat/compare.mjs",
+    "verification/mleko-geometry/edges.mjs",
     "verification/audio-sync/audio-tap.js",
     "verification/classic/acid-angel-stages/measure.ts",
     "verification/classic/orb-first-draw/measure.mjs",
@@ -60,9 +65,5 @@
   "ignoreExports": [
     { "file": "packages/opensubsonic-effect/src/generated/httpclient.ts", "exports": ["*"] }
   ],
-  "ignoreDependencies": [
-    "mutant-cafe",
-    "@alchemy.run/frontend-frameworks",
-    "@cloudflare/workers-types"
-  ]
+  "ignoreDependencies": ["mutant-cafe", "@alchemy.run/frontend-frameworks"]
 }

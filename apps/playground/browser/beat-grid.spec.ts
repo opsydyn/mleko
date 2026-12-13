@@ -45,6 +45,7 @@ test("grids a track's waveform on its beats, and draws only the lines there is r
     };
   });
   await page.goto("/");
+  await expect(page.getByRole("status")).toHaveText("Ready");
   const player = page.getByRole("slider", { name: "Track position" });
   await expect(player).not.toHaveAttribute("data-grid");
   await page.getByLabel("MP3 audio").setInputFiles(tone);

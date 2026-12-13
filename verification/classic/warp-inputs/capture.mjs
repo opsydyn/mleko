@@ -20,11 +20,11 @@ for (const job of jobs) {
   execFileSync(reference, [job.file, directory], {
     env: {
       ...process.env,
-      WIDMO_ORB_DRAWS: directory,
-      WIDMO_TRACE: join(directory, "signals"),
+      MLEKO_ORB_DRAWS: directory,
+      MLEKO_TRACE: join(directory, "signals"),
       ORB_FRAME: String(job.frame),
-      WIDMO_WARP_CONTROL: "1",
-      WIDMO_TEXTURE_DIR: resolve("packages/widmo/assets"),
+      MLEKO_WARP_CONTROL: "1",
+      MLEKO_TEXTURE_DIR: resolve("packages/mleko/assets"),
     },
   });
   for (const frame of [1, 30, 60, 90, 120]) {

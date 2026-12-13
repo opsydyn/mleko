@@ -1,6 +1,6 @@
 # Inferno: the smooth line's interpolation along its length
 
-_ORB - Inferno_ and _ORB - Quicksand_ still fail. After the [snapped quad](../inferno-line-quad/RESULTS.md), Widmo lights every motion-vector pixel projectM lights at Inferno's frame 79. Across the line's width, Widmo's coverage already matched projectM's exactly. Along the line, projectM's coverage falls short by whole multiples of 2⁻¹⁷, which Widmo's rule does not reproduce pixel for pixel. At an alpha of 894 each such step is about two levels of red. This round swept single lines to find that term. It found what limits it, but no rule. No production code changes, and the ledger is unchanged. [Measurements](measurements.json)
+_ORB - Inferno_ and _ORB - Quicksand_ still fail. After the [snapped quad](../inferno-line-quad/RESULTS.md), Mleko lights every motion-vector pixel projectM lights at Inferno's frame 79. Across the line's width, Mleko's coverage already matched projectM's exactly. Along the line, projectM's coverage falls short by whole multiples of 2⁻¹⁷, which Mleko's rule does not reproduce pixel for pixel. At an alpha of 894 each such step is about two levels of red. This round swept single lines to find that term. It found what limits it, but no rule. No production code changes, and the ledger is unchanged. [Measurements](measurements.json)
 
 ## The position along the line
 

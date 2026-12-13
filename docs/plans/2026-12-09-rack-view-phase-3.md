@@ -22,8 +22,8 @@ Status: approved, 2026-12-09, with all three recommendations below. Nothing is b
 - **Kept choices.** `choices.ts` keeps short strings between visits through `RecallChoice`
   and `KeepChoice`, on whatever `KeyValueStore` is provided. Storage that is missing,
   refuses or holds something else is never an error: a recall answers null. The theme
-  (`widmo/skin`) and the platter look (`widmo/dj/platter`) use it. The rack is one more
-  key, `widmo/rack`, holding JSON, decoded through a Schema.
+  (`mleko/skin`) and the platter look (`mleko/dj/platter`) use it. The rack is one more
+  key, `mleko/rack`, holding JSON, decoded through a Schema.
 - **The rack's state.** The view's model holds the rows, cables, fader, blend, depth,
   rate and shape. The session already keeps the cables, blend, depth and beat across
   view switches, and hands them back to the program when it opens. Keeping them across
@@ -34,7 +34,7 @@ Status: approved, 2026-12-09, with all three recommendations below. Nothing is b
 - **Absent pictures.** The graph already has a `Nothing` picture, for an input with no
   source. A removed module's sockets give `Nothing`, so a Mix input normalled to a
   removed Milk shows black, as an unpatched input would on hardware.
-- **Line in.** `@widmo/audio`'s `openLineIn` opens an input the user plugs in, reads it as
+- **Line in.** `@mleko/audio`'s `openLineIn` opens an input the user plugs in, reads it as
   the analyser reads a track, and says why when it cannot (`Refused`, `NoInput`,
   `Unreadable`). The Player's line-in jack uses it from `first-light.ts`.
 - **Disco.** DJ mode's Disco (`dj-session.ts`) puts the program surface in fullscreen,
@@ -231,7 +231,7 @@ Likely split, to be planned before any of it is built:
 
 - **The housing**, in `@opsydyn/effect-knobs`, as a bit beside `Bezel`: the cabinet, the
   curved glass and its reflections, drawn once and used wherever a screen is shown.
-- **The picture**, as a last pass in `@widmo/webgpu`, so the effect is drawn on the GPU
+- **The picture**, as a last pass in `@mleko/webgpu`, so the effect is drawn on the GPU
   over whatever reaches the screen, at its own size.
 - **Where it shows**: a look a screen can be switched to, on Main, the monitors, or both.
   Under reduced motion there is no flicker or roll, and in forced colours the plain

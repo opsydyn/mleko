@@ -30,13 +30,13 @@ All 526 native sheets repeated byte-for-byte. A second hardware WebGPU replay re
 
 ## Reproduction
 
-Start from the [preceding sweep’s native build](../outline-axis-sweep/RESULTS.md#reproduction), including its native patch, and a disposable Widmo checkout at f82213b. Set OUTLINE_STUDY to a fresh absolute output directory, EDGE_PRESET to the original girlie affairs preset and reference to the seeded native runner. The score triples in the per-segment archive contain outlier count, summed absolute alpha error and peak error, in that order.
+Start from the [preceding sweep’s native build](../outline-axis-sweep/RESULTS.md#reproduction), including its native patch, and a disposable Mleko checkout at f82213b. Set OUTLINE_STUDY to a fresh absolute output directory, EDGE_PRESET to the original girlie affairs preset and reference to the seeded native runner. The score triples in the per-segment archive contain outlier count, summed absolute alpha error and peak error, in that order.
 
 ```sh
 study=verification/classic/outline-axis-transitions
 python3 "$study/fixtures.py" "$OUTLINE_STUDY"
 mkdir -p "$OUTLINE_STUDY/native"
-OUTLINE_SWEEP="$OUTLINE_STUDY/vertices.bin" ORB_FRAME=30 WIDMO_ORB_DRAWS="$OUTLINE_STUDY/native" WIDMO_TRACE="$OUTLINE_STUDY/native/signals" WIDMO_TEXTURE_DIR="$PWD/packages/widmo/assets" "$reference" "$EDGE_PRESET" "$OUTLINE_STUDY/native"
+OUTLINE_SWEEP="$OUTLINE_STUDY/vertices.bin" ORB_FRAME=30 MLEKO_ORB_DRAWS="$OUTLINE_STUDY/native" MLEKO_TRACE="$OUTLINE_STUDY/native/signals" MLEKO_TEXTURE_DIR="$PWD/packages/mleko/assets" "$reference" "$EDGE_PRESET" "$OUTLINE_STUDY/native"
 cp "$study/sweep.spec.js.in" apps/playground/browser/axis-transitions.spec.js
 export OUTLINE_STUDY
 bun run build

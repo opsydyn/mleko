@@ -8,7 +8,7 @@ The broader replay also recovered *Unchained - Ribald Ballad*.
 
 ## What changed in the renderer
 
-Six originals lost visible color on the frame that first allocated blur targets. In four, history at presentation was byte-identical in RGBA. The other two had a mean history RGB error of 0.00003125 levels. Widmo nevertheless produced visibly different composites. A constant warp separated the main texture from blur. On frame 1 projectM's plain main, blur and clamp-main reads produced RGB (64, 128, 191). Widmo produced (0, 128, 0). On frame 30 both produced (64, 128, 191). The composite now samples the warped image during allocation. The overlay visibility and warp sampling paths retain their existing allocation behavior. The isolated composite change recovered all six originals and four additional checkpoints across 128 replays, with zero checkpoint losses. [Control preset](../../fixtures/composite-blur-allocation.milk) · [Intermediate replay](composite-only.json)
+Six originals lost visible color on the frame that first allocated blur targets. In four, history at presentation was byte-identical in RGBA. The other two had a mean history RGB error of 0.00003125 levels. Mleko nevertheless produced visibly different composites. A constant warp separated the main texture from blur. On frame 1 projectM's plain main, blur and clamp-main reads produced RGB (64, 128, 191). Mleko produced (0, 128, 0). On frame 30 both produced (64, 128, 191). The composite now samples the warped image during allocation. The overlay visibility and warp sampling paths retain their existing allocation behavior. The isolated composite change recovered all six originals and four additional checkpoints across 128 replays, with zero checkpoint losses. [Control preset](../../fixtures/composite-blur-allocation.milk) · [Intermediate replay](composite-only.json)
 
 Two other originals drive their borders through the center on frame 1. *triptrap* evaluated an outer size of 1.949 and an inner size of 0.100. *Psychodelic Highway* evaluated an inner size of 2.953. The native reference draws four rotated triangle fans per border. Crossing zero folds the triangles across one another, and repeated fragments blend with results already stored in RGBA8. The previous fullscreen fragment shader selected one border at each pixel. In the half-alpha fixture it produced 128 red at the center where projectM produced 239. The renderer now emits the two triangles of each fan in native order, after drawing the darkened center. The hardware regression checks four points with distinct layer coverage. [Border control](../../fixtures/folded-borders.milk) · [Rendering decision](../../../docs/adr/0003-programmable-milk.md#composite-sampling-and-folded-borders)
 
@@ -46,10 +46,10 @@ For the historical probes, save the absolute path to this evidence directory as 
 
 ```sh
 python3 "$ev/trace.py" "$nativeManifest" "$tracedReference" "$textures" "$newTraceDirectory"
-export WIDMO_TRACE_JOBS="$newTraceDirectory/jobs.json"
+export MLEKO_TRACE_JOBS="$newTraceDirectory/jobs.json"
 ```
 
-In a disposable Widmo checkout at `3a52305`, apply the [stage probe](browser.patch) and copy [trace.spec.js](trace.spec.js) into `apps/playground/browser/`. Build and run the two trace checks per original. Then apply the [substitution probe](substitute.patch), copy [substitute.spec.js](substitute.spec.js) alongside the first test, rebuild and run the startup interventions.
+In a disposable Mleko checkout at `3a52305`, apply the [stage probe](browser.patch) and copy [trace.spec.js](trace.spec.js) into `apps/playground/browser/`. Build and run the two trace checks per original. Then apply the [substitution probe](substitute.patch), copy [substitute.spec.js](substitute.spec.js) alongside the first test, rebuild and run the startup interventions.
 
 ```sh
 bun run build
@@ -59,4 +59,4 @@ bun run build
 bunx playwright test -c apps/playground/playwright.config.ts substitute.spec.js
 ```
 
-For the failing-frame interventions, replace only `packages/widmo/src/legacy-gpu.ts` in the instrumented browser checkout with the corrected version from this report. Rebuild and set `WIDMO_CHECKPOINT_CONTROLS=1` for the substitution test. The four runs write control, previous, warp and precomp metrics to each job directory. The instrumentation and GPU readbacks run exclusively in the verification checkout.
+For the failing-frame interventions, replace only `packages/mleko/src/legacy-gpu.ts` in the instrumented browser checkout with the corrected version from this report. Rebuild and set `MLEKO_CHECKPOINT_CONTROLS=1` for the substitution test. The four runs write control, previous, warp and precomp metrics to each job directory. The instrumentation and GPU readbacks run exclusively in the verification checkout.

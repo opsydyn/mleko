@@ -6,7 +6,7 @@ _Flexi - infused with the spiral_ failed at frame 120 against projectM 4.1.3 on 
 ret.z = (GetPixel(uv_dz).z + (GetPixel(uv).z - GetBlur1(uv).z)*200*length(uv_dz-uv))*0.96 - 0.02;
 ```
 
-projectM's translation wraps the product in `mult0`, which returns zero when either factor is zero. When a factor is a numeric literal the zero test can go, and the product stays rounded before a sum reads it, which Widmo already reproduced. Here neither factor is a literal, and added to a texture sample the product is fused into the sum: projectM computes `fma(x, y, GetPixel(uv_dz).z)`. Widmo rounded the product first. The translator now emits that `fma` for a product without a literal factor added to, or subtracted from, a bare texture sample.
+projectM's translation wraps the product in `mult0`, which returns zero when either factor is zero. When a factor is a numeric literal the zero test can go, and the product stays rounded before a sum reads it, which Mleko already reproduced. Here neither factor is a literal, and added to a texture sample the product is fused into the sum: projectM computes `fma(x, y, GetPixel(uv_dz).z)`. Mleko rounded the product first. The translator now emits that `fma` for a product without a literal factor added to, or subtracted from, a bare texture sample.
 
 _spiral_ now matches projectM at all five checkpoints. A [fixture](../../fixtures/sampled-product-fusion.milk) matches byte for byte at all 120 frames. Replaying the 8 importable originals whose translated shaders change gained 1 checkpoint and lost none:
 
@@ -15,9 +15,9 @@ _spiral_ now matches projectM at all five checkpoints. A [fixture](../../fixture
 
 The ledger now records **532 matches, 9 visual divergences and 11 original-byte import failures**. [Complete ledger](corpus.json) · [Checkpoint summary](checkpoint-summary.json)
 
-![Frame 120 of the sampled-product fixture: projectM, Widmo and the pixels that differ, before and after](fixture-frame-120.png)
+![Frame 120 of the sampled-product fixture: projectM, Mleko and the pixels that differ, before and after](fixture-frame-120.png)
 
-_Frame 120 of the [sampled-product fixture](../../fixtures/sampled-product-fusion.milk). Left: projectM. Middle: Widmo. Right: the pixels that differ, grey by 1 to 3 levels, red by more. Top: before, with 8,309 pixels differing. Bottom: after, with none._
+_Frame 120 of the [sampled-product fixture](../../fixtures/sampled-product-fusion.milk). Left: projectM. Middle: Mleko. Right: the pixels that differ, grey by 1 to 3 levels, red by more. Top: before, with 8,309 pixels differing. Bottom: after, with none._
 
 ## Where the frames diverged
 
@@ -53,7 +53,7 @@ Here `A` is `GetPixel(uv).z - GetBlur1(uv).z` and `d` is `uv_dz-uv`, and each co
 
 ## Production change
 
-[shader-width.ts](../../../packages/widmo/src/shader-width.ts) records each product's two factors and whether one is a numeric literal or a vector built from literals. A sum or difference of such a product without a literal factor and a bare texture sample, at the same width, becomes `fma(x, y, sample)` or `fma(-(x), y, sample)`. Every other product in a varying sum keeps the existing rounding.
+[shader-width.ts](../../../packages/mleko/src/shader-width.ts) records each product's two factors and whether one is a numeric literal or a vector built from literals. A sum or difference of such a product without a literal factor and a bare texture sample, at the same width, becomes `fma(x, y, sample)` or `fma(-(x), y, sample)`. Every other product in a varying sum keeps the existing rounding.
 
 The first version fused into any term containing a sample, and counted only scalar literals. Replaying it raised mean RGB error at 27 checkpoints and cost three their byte identity, in sums such as `c.w*GetBlur3(uv) + (c.z*GetBlur2(uv) + …)` and `GetPixel(uv).z*float3(-0.6,1,2)`. Restricting the rule to a bare sample and to literal vectors left those shaders as they were.
 

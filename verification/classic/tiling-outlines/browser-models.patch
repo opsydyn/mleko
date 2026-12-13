@@ -1,7 +1,7 @@
-diff --git a/packages/widmo/src/legacy-gpu.ts b/packages/widmo/src/legacy-gpu.ts
+diff --git a/packages/mleko/src/legacy-gpu.ts b/packages/mleko/src/legacy-gpu.ts
 index 54c005a..37f11e9 100644
---- a/packages/widmo/src/legacy-gpu.ts
-+++ b/packages/widmo/src/legacy-gpu.ts
+--- a/packages/mleko/src/legacy-gpu.ts
++++ b/packages/mleko/src/legacy-gpu.ts
 @@ -212,6 +212,20 @@ export function outlineStage(
    additive: boolean,
    thick = false,

@@ -51,13 +51,13 @@
 @@ -14,7 +14,11 @@
    await page.getByLabel("MilkDrop preset").setInputFiles(preset);
    await expect(page.getByRole("status")).toHaveText("Loaded " + basename(preset));
-   expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+   expect(await page.evaluate(() => window.mlekoProbe.stats.fallback)).toBe(false);
 -  for (let frame = 4; frame <= 30; frame++) {
-+  const input = await readFile(process.env.WIDMO_NATIVE_INPUT!);
++  const input = await readFile(process.env.MLEKO_NATIVE_INPUT!);
 +  await page.evaluate(base64 => Object.assign(window, {
 +    nativeInput: Uint8Array.from(atob(base64), c => c.charCodeAt(0))
 +  }) && undefined, input.toString("base64"));
 +  for (let frame = 9; frame <= 9; frame++) {
-     await page.evaluate(n => { while (window.widmoGraph.stats().tick < n) window.widmoGraph.step(); }, frame);
+     await page.evaluate(n => { while (window.mlekoGraph.stats().tick < n) window.mlekoGraph.step(); }, frame);
      for (const stage of ["feedback", "warp", "overlay"]) {
        const pixels = await page.evaluate(name =>

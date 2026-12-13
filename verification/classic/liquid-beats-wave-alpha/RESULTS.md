@@ -1,6 +1,6 @@
 # Liquid Beats and the wave's float32 alpha
 
-Over 120 consecutive frames, _Geiss - Liquid Beats (janky ripple warp reflecto)_ now passes every frame against projectM 4.1.3 on the Apple M4 Pro, instead of 74, and its feedback image matches byte for byte at every frame instead of at frames 1 to 48. At frame 49 three pixels of its classic waveform line were one level of red darker than projectM's. The preset fades the wave's alpha with the volume. projectM sums the volume and computes the fade as floats, rounding after each step; Widmo did both in float64 and rounded once, which left the alpha four float32 steps away. Widmo now follows projectM's float steps for the volume, the alpha and the wave's colour. Replaying all 541 importable originals gained one checkpoint and lost none: _Liquid Beats_ now matches at all five. Mean RGB error over the corpus fell from 0.20146 to 0.19125, and no checkpoint's error rose. The ledger now records **524 matches, 17 visual divergences and 11 original-byte import failures**. [Complete ledger](corpus.json) · [Checkpoint summary](checkpoint-summary.json)
+Over 120 consecutive frames, _Geiss - Liquid Beats (janky ripple warp reflecto)_ now passes every frame against projectM 4.1.3 on the Apple M4 Pro, instead of 74, and its feedback image matches byte for byte at every frame instead of at frames 1 to 48. At frame 49 three pixels of its classic waveform line were one level of red darker than projectM's. The preset fades the wave's alpha with the volume. projectM sums the volume and computes the fade as floats, rounding after each step; Mleko did both in float64 and rounded once, which left the alpha four float32 steps away. Mleko now follows projectM's float steps for the volume, the alpha and the wave's colour. Replaying all 541 importable originals gained one checkpoint and lost none: _Liquid Beats_ now matches at all five. Mean RGB error over the corpus fell from 0.20146 to 0.19125, and no checkpoint's error rose. The ledger now records **524 matches, 17 visual divergences and 11 original-byte import failures**. [Complete ledger](corpus.json) · [Checkpoint summary](checkpoint-summary.json)
 
 ## Where the frame diverged
 
@@ -8,7 +8,7 @@ After the [line-tie correction](../slowfast-line-ties/RESULTS.md), _Liquid Beats
 
 A copy whose composite shader shows the feedback image's texels separated two things. The feedback image matched projectM byte for byte at frames 1 to 48, so the early single-level differences arise in the composite shader. At frame 49 the feedback image itself differed, at three pixels on the waveform line.
 
-| Pixel      | Widmo         | projectM      |
+| Pixel      | Mleko         | projectM      |
 | ---------- | ------------- | ------------- |
 | (140, 111) | 215, 143, 180 | 216, 143, 180 |
 | (298, 289) | 215, 144, 182 | 216, 144, 182 |
@@ -20,7 +20,7 @@ The warp shader bends its sample coordinate by the tangent of a blurred copy of 
 
 The preset sets `bModWaveAlphaByVolume=1` with a fade range of 0.97 to 1.67 and `fWaveAlpha=1.2`. projectM holds the volume as a float: it adds the bass, middle and treble levels as floats and multiplies by `0.333f`. The fade is then `alpha * ((vol - start) / (end - start))`, each operation rounded to float.
 
-| At frame 49 |       Widmo before |           projectM |
+| At frame 49 |       Mleko before |           projectM |
 | ----------- | -----------------: | -----------------: |
 | Volume      | 1.4544419896602632 | 1.4544421434402466 |
 | Wave alpha  | 0.8304720520973206 | 0.8304722905158997 |
@@ -31,7 +31,7 @@ projectM computes the rest of the wave's alpha and colour the same way. Modes 2 
 
 ## Production change
 
-The analysis now sums the three band levels in float32 and scales the sum by the float32 nearest 0.333. The classic wave computes its alpha in projectM's float steps for the mode scales and the volume fade, and rounds the colour to float32 before dividing it by its largest channel. [Audio analysis](../../../packages/audio/src/index.ts) · [Classic wave](../../../packages/widmo/src/classic-wave.ts)
+The analysis now sums the three band levels in float32 and scales the sum by the float32 nearest 0.333. The classic wave computes its alpha in projectM's float steps for the mode scales and the volume fade, and rounds the colour to float32 before dividing it by its largest channel. [Audio analysis](../../../packages/audio/src/index.ts) · [Classic wave](../../../packages/mleko/src/classic-wave.ts)
 
 A unit test requires the volume to equal the float32 chain at 60 frames of the test signal, and requires that the float64 sum gives another value at some of them. Another requires projectM's float32 alpha for a fade, for the mode-5 scale and for the mode-3 chain, at inputs where one rounding of the float64 result gives the neighbouring float32. It checks that the fade replaces the mode's scale, that the alpha is 0 below the range and the preset's alpha above it, and that the colour is rounded before it is divided. Each of eleven targeted mutations fails them, such as the volume summed in float64 or scaled by the decimal, the fade in one rounding, the fade keeping the mode's scale and the colour divided before rounding. A twelfth, scaling the colour by a reciprocal, gives the same float32 for every input tried and was dropped as equivalent.
 
@@ -74,7 +74,7 @@ bunx playwright test -c apps/playground/playwright.config.ts -g 'retained classi
 To regenerate the native fixture frames on macOS, build the pinned reference with `bash verification/native/build.sh` and set `REFERENCE` to the executable it prints.
 
 ```sh
-WIDMO_CAPTURE_ONLY=1 WIDMO_TEXTURE_DIR="$PWD/packages/widmo/assets" \
+MLEKO_CAPTURE_ONLY=1 MLEKO_TEXTURE_DIR="$PWD/packages/mleko/assets" \
   bun verification/native/corpus.ts "$REFERENCE" verification/fixtures/wave-alpha-float32.milk
 ```
 

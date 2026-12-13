@@ -19,7 +19,7 @@ for (const mode of ["ordinary", "two", "full", "off"]) {
     });
     await page.getByLabel("MilkDrop preset").setInputFiles(file);
     await expect(page.getByRole("status")).toHaveText("Loaded " + basename(file));
-    expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+    expect(await page.evaluate(() => window.mlekoProbe.stats.fallback)).toBe(false);
     if (!off)
       await page.evaluate(
         ({ mode, b }) => {
@@ -31,7 +31,7 @@ for (const mode of ["ordinary", "two", "full", "off"]) {
       hashes = {};
     for (const n of [1, 2, 30, 60, 90, 120]) {
       await page.evaluate((n) => {
-        while (window.widmoGraph.stats().tick < n) window.widmoGraph.step();
+        while (window.mlekoGraph.stats().tick < n) window.mlekoGraph.step();
       }, n);
       if (n === 2) {
         if (!off)

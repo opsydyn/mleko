@@ -1,6 +1,6 @@
 # The final 18 import failures
 
-Seeded projectM 4.1.3 rendered seven of the 18 originals that Widmo previously rejected. Widmo now imports all seven. On Apple M4 Pro, five passed every checkpoint at 640 × 400 using the synthetic audio fixture. Native preset loading failed for the other eleven. They retain their import-error classification. Across the pinned 552 originals there are 495 matches, 46 visual divergences and 11 import errors. [Corpus with per-frame measurements](corpus.json)
+Seeded projectM 4.1.3 rendered seven of the 18 originals that Mleko previously rejected. Mleko now imports all seven. On Apple M4 Pro, five passed every checkpoint at 640 × 400 using the synthetic audio fixture. Native preset loading failed for the other eleven. They retain their import-error classification. Across the pinned 552 originals there are 495 matches, 46 visual divergences and 11 import errors. [Corpus with per-frame measurements](corpus.json)
 
 | Newly importable original | Behavior exercised | Passing frames out of 1, 30, 60, 90, 120 |
 | --- | --- | --- |

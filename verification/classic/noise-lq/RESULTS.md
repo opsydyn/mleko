@@ -1,10 +1,10 @@
 # Low-quality noise texture
 
-Widmo supports the built-in `sampler_noise_lq`, its point-wrapped variant `sampler_pw_noise_lq`, and `texsize_noise_lq` in warp and composite shaders. A dimensions-only shader can read `(256, 256, 1/256, 1/256)` without allocating the texture.
+Mleko supports the built-in `sampler_noise_lq`, its point-wrapped variant `sampler_pw_noise_lq`, and `texsize_noise_lq` in warp and composite shaders. A dimensions-only shader can read `(256, 256, 1/256, 1/256)` without allocating the texture.
 
 ## Texture and sampling evidence
 
-The pinned native projectM 4.1.3 generator normally uses a wall-clock seed. The verification build sets its low-quality 2D noise seed to 1. On an M4 Pro, a native preset rendered the RGB texels in image columns 0–255 and their alpha in columns 256–511. Reassembling the first 256 rows reproduced all 262,144 bytes of Widmo's independently generated RGBA buffer. Its SHA-256 is `95cfd8dd4087e87812f37306d0782809c53abfa76d67b477099eb6c5af67882f`. [Texel readout preset](../../fixtures/noise-lq-texels.milk)
+The pinned native projectM 4.1.3 generator normally uses a wall-clock seed. The verification build sets its low-quality 2D noise seed to 1. On an M4 Pro, a native preset rendered the RGB texels in image columns 0–255 and their alpha in columns 256–511. Reassembling the first 256 rows reproduced all 262,144 bytes of Mleko's independently generated RGBA buffer. Its SHA-256 is `95cfd8dd4087e87812f37306d0782809c53abfa76d67b477099eb6c5af67882f`. [Texel readout preset](../../fixtures/noise-lq-texels.milk)
 
 A second fixture samples wrapped, fractional coordinates with both filters. Two fresh native processes produced identical captures at all five checkpoints. Hardware Chrome compared the fixture with those captures at 640 × 400, DPR 1. Mean absolute RGB error was 0.1251 levels out of 255; no pixel exceeded the 16-level threshold. [Fractional sampling preset](../../fixtures/noise-lq.milk) · [Measurements and native frame hashes](control.json)
 

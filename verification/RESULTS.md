@@ -1,12 +1,14 @@
 # First Light qualification
 
-Measured on 2026-12-01 on an Apple M4 Pro, macOS 26.6.2 and Chrome 158.0.8127.37. Native projectM 4.1.3 loaded the original MIT-licensed First Light preset. Widmo rendered a separate Effect UI composition with WGSL. The fixture SHA-256 is `86ab8fe4f9ad0421786d2276b701a1e5d276017ed69a2cd3546b84791ad9031c`. The local copy and its attribution travel with this repository.
+These measurements predate the Mleko rename. The reports, filenames and commands use the current name. The measurements, images and [original check log](clean-check.txt) are unchanged.
 
-| Native projectM, frame 60 | Widmo, independent PCM analysis, frame 60 |
+Measured on 2026-12-01 on an Apple M4 Pro, macOS 26.6.2 and Chrome 158.0.8127.37. Native projectM 4.1.3 loaded the original MIT-licensed First Light preset. Mleko rendered a separate Effect UI composition with WGSL. The fixture SHA-256 is `86ab8fe4f9ad0421786d2276b701a1e5d276017ed69a2cd3546b84791ad9031c`. The local copy and its attribution travel with this repository.
+
+| Native projectM, frame 60 | Mleko, independent PCM analysis, frame 60 |
 | --- | --- |
-| ![Native reference](reference/60.png) | ![Widmo render](browser/pcm-60.png) |
+| ![Native reference](reference/60.png) | ![Mleko render](browser/pcm-60.png) |
 
-The comparison film places projectM on the left and Widmo on the right. It contains 120 successive screenshots at 60 frames per second. The measurements use the original PNG pixels before video encoding. [Comparison film](browser/first-light.mp4)
+The comparison film places projectM on the left and Mleko on the right. It contains 120 successive screenshots at 60 frames per second. The measurements use the original PNG pixels before video encoding. [Comparison film](browser/first-light.mp4)
 
 ## Visual and signal evidence
 
@@ -26,7 +28,7 @@ The graph used two live history textures, two GPU buffers and four pipelines dur
 
 ## Clean checkout
 
-A fresh local Git clone of standalone source commit `0f51511cc0a3530b62998660d48196f08dd59d56` started with empty dependency and build directories. The retained evidence manifest verified, `bun install --frozen-lockfile` succeeded and `moon run widmo:verify` passed all seven unit/property tests and five browser tests. The clone finished with a clean Git status. The separate full-sequence run supplied 120 native reference images through `WIDMO_REFERENCE_DIR`. A fresh native source build also reproduced the five retained PNGs and signal trace. [Clean-run transcript](clean-check.txt) · [Input and evidence hashes](SHA256SUMS)
+A fresh local Git clone of standalone source commit `0f51511cc0a3530b62998660d48196f08dd59d56` started with empty dependency and build directories. The retained evidence manifest verified, `bun install --frozen-lockfile` succeeded and the original verification task passed all seven unit/property tests and five browser tests. The clone finished with a clean Git status. The separate full-sequence run supplied 120 native reference images through the reference directory override. A fresh native source build also reproduced the five retained PNGs and signal trace. [Clean-run transcript](clean-check.txt) · [Input and evidence hashes](SHA256SUMS)
 
 ## Boundary and next comparison
 

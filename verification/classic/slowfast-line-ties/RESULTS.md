@@ -1,16 +1,16 @@
 # Slowfast and line row ties
 
-Over 120 consecutive frames, *fed - slowfast 1.1* now matches projectM 4.1.3 on the Apple M4 Pro byte for byte at every frame, instead of at frames 1 to 49. At frame 50 its classic waveform line passed the centre of a pixel column exactly on the boundary between two rows, and projectM lit the other row. projectM draws the waveform into a framebuffer whose rows run from the bottom, so the rasterizer's tie rule picks the opposite row there. Widmo now draws these lines in a frame flipped the same way. Replaying the 242 importable originals that draw such a line gained two checkpoints and lost none: *Geiss - Liquid Beats (janky ripple warp reflecto)* now passes frames 30 and 60 and fails only at frame 90. Byte-identical checkpoints rose from 508 to 525 and mean RGB error over the corpus fell from 0.22781 to 0.20146. The ledger still records **523 matches, 18 visual divergences and 11 original-byte import failures**. [Complete ledger](corpus.json) · [Checkpoint summary](checkpoint-summary.json)
+Over 120 consecutive frames, *fed - slowfast 1.1* now matches projectM 4.1.3 on the Apple M4 Pro byte for byte at every frame, instead of at frames 1 to 49. At frame 50 its classic waveform line passed the centre of a pixel column exactly on the boundary between two rows, and projectM lit the other row. projectM draws the waveform into a framebuffer whose rows run from the bottom, so the rasterizer's tie rule picks the opposite row there. Mleko now draws these lines in a frame flipped the same way. Replaying the 242 importable originals that draw such a line gained two checkpoints and lost none: *Geiss - Liquid Beats (janky ripple warp reflecto)* now passes frames 30 and 60 and fails only at frame 90. Byte-identical checkpoints rose from 508 to 525 and mean RGB error over the corpus fell from 0.22781 to 0.20146. The ledger still records **523 matches, 18 visual divergences and 11 original-byte import failures**. [Complete ledger](corpus.json) · [Checkpoint summary](checkpoint-summary.json)
 
 ## Where the frame diverged
 
 After the [float-value correction](../slowfast-float-values/RESULTS.md), frame 50 of *slowfast* differed from projectM at 6 pixels in columns 303 and 304 of rows 143 to 145, where the classic waveform line crosses. The feedback carried the difference on, to 25,341 pixels by frame 120. [Frame-50 trace](trace.json)
 
-A copy that draws only the waveform line on a black image differed at 2 pixels of that frame: Widmo lit (304, 145) and projectM lit (304, 144). A copy of the pinned projectM build wrote each vertex as hexadecimal floats. The segment there runs from (304.35813, 145.02929) to (305.09059, 144.87303) in window coordinates, and passes the centre of column 304 at y 145.000.
+A copy that draws only the waveform line on a black image differed at 2 pixels of that frame: Mleko lit (304, 145) and projectM lit (304, 144). A copy of the pinned projectM build wrote each vertex as hexadecimal floats. The segment there runs from (304.35813, 145.02929) to (305.09059, 144.87303) in window coordinates, and passes the centre of column 304 at y 145.000.
 
-Over 120 frames the line-only copy differed at 15 frames and 48 pixels. Every one is half of a pair in one column, on either side of a row boundary, where the nearest segment passes the column's centre within 0.47 of a 1/256-pixel step of that boundary. Widmo lit one row and projectM the other.
+Over 120 frames the line-only copy differed at 15 frames and 48 pixels. Every one is half of a pair in one column, on either side of a row boundary, where the nearest segment passes the column's centre within 0.47 of a 1/256-pixel step of that boundary. Mleko lit one row and projectM the other.
 
-| Frames | Row boundary, from the top | Widmo lit | projectM lit |
+| Frames | Row boundary, from the top | Mleko lit | projectM lit |
 | --- | ---: | --- | --- |
 | 50 | 145 | Row below | Row above |
 | 60 | 269 | Row below | Row above |
@@ -21,17 +21,17 @@ Over 120 frames the line-only copy differed at 15 frames and 48 pixels. Every on
 
 *Rows 100 and 300 are the top and bottom of the waveform's circle, where the line runs level. Frame 111 has a pair at each.*
 
-Neither renderer always takes the upper row or the lower one, so no fixed tie direction in Widmo's frame reproduces projectM. In every case projectM's choice is the mirror image of Widmo's.
+Neither renderer always takes the upper row or the lower one, so no fixed tie direction in Mleko's frame reproduces projectM. In every case projectM's choice is the mirror image of Mleko's.
 
 ## projectM's frame
 
-projectM renders the waveform into an OpenGL framebuffer, whose row 0 is at the bottom, and the image is turned over when it is shown. Widmo's WebGPU target has row 0 at the top. The two place a line at the same pixels except where a sample falls exactly on a row boundary: the rasterizer's tie rule is fixed in framebuffer coordinates, so in the mirrored frame it lights the mirrored row.
+projectM renders the waveform into an OpenGL framebuffer, whose row 0 is at the bottom, and the image is turned over when it is shown. Mleko's WebGPU target has row 0 at the top. The two place a line at the same pixels except where a sample falls exactly on a row boundary: the rasterizer's tie rule is fixed in framebuffer coordinates, so in the mirrored frame it lights the mirrored row.
 
-Widmo already drew thick custom-wave lines in a flipped intermediate image for the same reason.
+Mleko already drew thick custom-wave lines in a flipped intermediate image for the same reason.
 
 ## Production change
 
-A classic waveform that draws a smoothed line strip, thin or thick, is now drawn as thick custom-wave lines are: the image is copied into an intermediate target with its rows reversed, the line is drawn there with its y negated, and the result is copied back with its rows reversed again. This covers waveform modes 0, 1, 5, 6 and 8. Dots keep their measured cells, and the centred spiral, the row-aligned line and the derivative line keep their own row rules. [Wave geometry](../../../packages/widmo/src/legacy-gpu.ts) · [Flip passes](../../../packages/widmo/src/legacy-geometry.ts)
+A classic waveform that draws a smoothed line strip, thin or thick, is now drawn as thick custom-wave lines are: the image is copied into an intermediate target with its rows reversed, the line is drawn there with its y negated, and the result is copied back with its rows reversed again. This covers waveform modes 0, 1, 5, 6 and 8. Dots keep their measured cells, and the centred spiral, the row-aligned line and the derivative line keep their own row rules. [Wave geometry](../../../packages/mleko/src/legacy-gpu.ts) · [Flip passes](../../../packages/mleko/src/legacy-geometry.ts)
 
 A unit test requires the flipped target, the load of the intermediate image and the negated y for thin and thick smoothed lines, and requires that dots and the three other line kinds draw straight into the feedback image. Another pins the order of the stages around the line. Each of seven targeted mutations fails them: lines not flipped, dots or every classic line flipped too, y not negated, the intermediate image not loaded, the line drawn straight into the feedback image and the flip passes dropped.
 
@@ -77,7 +77,7 @@ bunx playwright test -c apps/playground/playwright.config.ts -g 'retained classi
 To regenerate the native fixture frames on macOS, build the pinned reference with `bash verification/native/build.sh` and set `REFERENCE` to the executable it prints.
 
 ```sh
-WIDMO_CAPTURE_ONLY=1 WIDMO_TEXTURE_DIR="$PWD/packages/widmo/assets" \
+MLEKO_CAPTURE_ONLY=1 MLEKO_TEXTURE_DIR="$PWD/packages/mleko/assets" \
   bun verification/native/corpus.ts "$REFERENCE" verification/fixtures/classic-line-row-ties.milk
 ```
 

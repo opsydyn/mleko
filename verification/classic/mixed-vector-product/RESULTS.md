@@ -1,6 +1,6 @@
 # Mixed-width shader arithmetic in Flexi's gold plated maelstrom
 
-The original now renders in hardware Chrome. It passes the existing projectM limits at frames 1, 30, 60 and 90. At frame 120, 5.726% of pixels differ by more than 16 RGB levels, above the 3% limit. Mean RGB error at that frame is 2.634 levels, foreground precision is 0.99979 and recall is 0.99988. The original moves from GPU preparation failure to visual divergence. [Native frame 120](native-120.png) · [Widmo frame 120](widmo-120.png) · [Compatibility ledger](corpus.json)
+The original now renders in hardware Chrome. It passes the existing projectM limits at frames 1, 30, 60 and 90. At frame 120, 5.726% of pixels differ by more than 16 RGB levels, above the 3% limit. Mean RGB error at that frame is 2.634 levels, foreground precision is 0.99979 and recall is 0.99988. The original moves from GPU preparation failure to visual divergence. [Native frame 120](native-120.png) · [Mleko frame 120](mleko-120.png) · [Compatibility ledger](corpus.json)
 
 The warp shader multiplies the three channels of a noise sample by the two reciprocal dimensions in texsize.zw. Even though the author later multiplies this term by zero, the intermediate operation needs a valid GPU type. The translator now resolves widths at each arithmetic operator in precedence order. For two vectors it selects their common leading lanes, and for a scalar and vector it retains the vector width.
 

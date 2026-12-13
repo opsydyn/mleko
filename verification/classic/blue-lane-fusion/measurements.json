@@ -17,21 +17,21 @@
   "fit": {
     "description": "The blue value before the last statement, from the sampled image a, blur b and noise n, at every second interior pixel (62,964), against float32 forms.",
     "forms": {
-      "round(round(a - round(round(a - b)*0.02)) + round((n - 0.5)*0.04)), as Widmo wrote it": {
+      "round(round(a - round(round(a - b)*0.02)) + round((n - 0.5)*0.04)), as Mleko wrote it": {
         "projectM": 57578,
-        "widmoBefore": 62800
+        "mlekoBefore": 62800
       },
       "fma(n - 0.5, 0.04, round(a - round(round(a - b)*0.02)))": {
         "projectM": 62799,
-        "widmoBefore": 57579
+        "mlekoBefore": 57579
       },
       "fma(n - 0.5, 0.04, fma(-(a - b), 0.02, a))": {
         "projectM": 62670,
-        "widmoBefore": 57462
+        "mlekoBefore": 57462
       },
       "round(round(a - round(round(a - b)*0.02)) + round(round(n*0.04) - 0.02))": {
         "projectM": 49876,
-        "widmoBefore": 52759
+        "mlekoBefore": 52759
       }
     }
   },

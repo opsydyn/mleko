@@ -41,7 +41,7 @@ The importer proves literal start and end values, a straight-line body and a fin
 
 ## Single ampersand in EEL
 
-projectM’s expression guide describes a bitwise operator. The bundled executable’s scanner instead maps the single ampersand character to its remainder token. Widmo now sends both spellings through its existing remainder evaluator. This is scoped to the pinned projectM dialect.
+projectM’s expression guide describes a bitwise operator. The bundled executable’s scanner instead maps the single ampersand character to its remainder token. Mleko now sends both spellings through its existing remainder evaluator. This is scoped to the pinned projectM dialect.
 
 | Native equation | Result |
 | --- | ---: |
@@ -56,9 +56,9 @@ The [native fixture](../../fixtures/eel-ampersand.milk) writes q1 through q6. Th
 
 ## Reproduction
 
-Start with the [pinned collection and seeded native comparator](../RESULTS.md#reproduce-the-collection-run-on-macos). Set WIDMO_SHADER_DUMP to a private output directory for each target to inspect the generated GLSL. For the EEL fixture apply the [native register trace](../rotation-q/native.patch) to the seeded comparator and set WIDMO_Q_TRACE to the output file. Read six little-endian doubles beginning at byte 72 of its first record.
+Start with the [pinned collection and seeded native comparator](../RESULTS.md#reproduce-the-collection-run-on-macos). Set MLEKO_SHADER_DUMP to a private output directory for each target to inspect the generated GLSL. For the EEL fixture apply the [native register trace](../rotation-q/native.patch) to the seeded comparator and set MLEKO_Q_TRACE to the output file. Read six little-endian doubles beginning at byte 72 of its first record.
 
-The 411 prior imports used their retained native reference images. Capture fresh reference images for each newly admitted original with verification/native/corpus.ts. Set WIDMO_TEXTURE_DIR to packages/widmo/assets. Combine the manifests, verify the source hashes against the scan, build the production playground and run its native comparison suite with WIDMO_RGB_MASK=1. The suite checks frames 1, 30, 60, 90 and 120 on hardware Chrome. Keep unchanged import failures in the ledger. For a fresh all-original native capture and replay, the batch entry point is:
+The 411 prior imports used their retained native reference images. Capture fresh reference images for each newly admitted original with verification/native/corpus.ts. Set MLEKO_TEXTURE_DIR to packages/mleko/assets. Combine the manifests, verify the source hashes against the scan, build the production playground and run its native comparison suite with MLEKO_RGB_MASK=1. The suite checks frames 1, 30, 60, 90 and 120 on hardware Chrome. Keep unchanged import failures in the ledger. For a fresh all-original native capture and replay, the batch entry point is:
 
 ```sh
 python3 verification/native/batch.py "$PRESETS" "$REFERENCE" "$NEW_OUTPUT_DIRECTORY" --full

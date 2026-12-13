@@ -4,7 +4,7 @@
      // Clamp gamma and echo zoom values
 +    const double rawGamma = *m_perFrameContext.gamma;
      *m_perFrameContext.gamma = std::max(0.0, std::min(8.0, *m_perFrameContext.gamma));
-+    if (const char* path = std::getenv("WIDMO_GAMMA_TRACE")) {
++    if (const char* path = std::getenv("MLEKO_GAMMA_TRACE")) {
 +        static FILE* trace = std::fopen(path, "w");
 +        if (!trace) std::abort();
 +        std::fprintf(trace, "%.0f %.17g %.17g %.17g\n", *m_perFrameContext.frame,

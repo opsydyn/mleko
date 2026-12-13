@@ -1,10 +1,10 @@
 {
   "sources": {
-    "packages/widmo/src/legacy.ts": {
+    "packages/mleko/src/legacy.ts": {
       "replayedSource": "95236551e0d8d2b64e3ed84aa0efe70fbfe387613966d013f35192ceaa7393be",
       "finalSource": "c2a426d3a999988f3c9e02ae418019e73d7226f54dcd73c059bedef010f3ef9b"
     },
-    "packages/widmo/src/legacy-gpu.ts": {
+    "packages/mleko/src/legacy-gpu.ts": {
       "replayedSource": "67952f8aa695b142da034f30c09e6f847b463a54d2ec77ba9fd3b372ec9bb962",
       "finalSource": "2d74f5ff010ca414c7e2a129d5b6293c8693842ec66460976d0f0d6313df6626"
     }

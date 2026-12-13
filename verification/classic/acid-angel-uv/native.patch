@@ -15,7 +15,7 @@
      m_perPixelMesh.Draw(m_state, m_perFrameContext, m_perPixelContext);
  
 +    static unsigned draws = 0;
-+    if (++draws == 9 && std::getenv("WIDMO_UV_TRACE")) {
++    if (++draws == 9 && std::getenv("MLEKO_UV_TRACE")) {
 +        auto uv = m_motionVectorUVMap->Texture();
 +        if (uv->Width() != 640 || uv->Height() != 400) std::abort();
 +        GLint binding;
@@ -24,7 +24,7 @@
 +        std::vector<float> values(640 * 400 * 2);
 +        glGetTexImage(GL_TEXTURE_2D, 0, GL_RG, GL_FLOAT, values.data());
 +        glBindTexture(GL_TEXTURE_2D, binding);
-+        FILE* out = std::fopen(std::getenv("WIDMO_UV_TRACE"), "wb");
++        FILE* out = std::fopen(std::getenv("MLEKO_UV_TRACE"), "wb");
 +        if (!out) std::abort();
 +        for (int y = 399; y >= 0; --y)
 +            if (std::fwrite(values.data() + y*1280, sizeof(float), 1280, out) != 1280) std::abort();

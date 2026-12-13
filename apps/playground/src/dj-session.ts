@@ -1,7 +1,7 @@
 import { matchPitch } from "./tempo-match";
 import { Cause, Duration, Effect, Exit, FiberHandle, Option, Scope, Semaphore } from "effect";
 import { BrowserHost } from "effect/ui/html";
-import type { DjMixer, Track } from "@widmo/audio";
+import type { DjMixer, Track } from "@mleko/audio";
 import {
   DjControls,
   initialDjDesk,

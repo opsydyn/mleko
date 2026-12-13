@@ -26,8 +26,8 @@
   "finalBlueSha256": "bf4ed0d469ca4998449d343d1ac79736ab6d93e1c1b4588ccd97e4bb7911f2c6",
   "coordinates": "pixel positions use top-left display origin (row = 399 - attachment row); hashes use WebGPU warp attachment row order",
   "nativeCapture": {
-    "frameSelector": "WIDMO_FRACTOPIA_FRAME=4 with the frame-3 capture patch",
-    "finalBlueProbe": "probe.patch with WIDMO_PROBE_OUTPUT='vec4(ret.z, measuredBlue, 0., 0.)' and no inserted probes",
+    "frameSelector": "MLEKO_FRACTOPIA_FRAME=4 with the frame-3 capture patch",
+    "finalBlueProbe": "probe.patch with MLEKO_PROBE_OUTPUT='vec4(ret.z, measuredBlue, 0., 0.)' and no inserted probes",
     "warpUnchangedByProbes": true
   },
   "statement": {
@@ -517,9 +517,9 @@
       "floats": 256000,
       "bytes": 256000
     },
-    "previousWidmo": {
+    "previousMleko": {
       "model": "fma(b1, 0.95, fma(-mainGreen, 0.05, 0.03 - blur3X))",
-      "widmoFloats": 256000,
+      "mlekoFloats": 256000,
       "nativeFloats": 220999,
       "nativeBytes": 255980
     },
@@ -585,8 +585,8 @@
       "e3Residual": {
         "nativeModel": "fma(x,0.95,0.03) - (X + round(Y*0.05))",
         "nativeFloats": 256000,
-        "widmoModel": "fma(x,0.95,0.03) - fma(Y,0.05,X)",
-        "widmoFloats": 256000,
+        "mlekoModel": "fma(x,0.95,0.03) - fma(Y,0.05,X)",
+        "mlekoFloats": 256000,
         "explainedByInnerContraction": 139,
         "note": "the replicas share one Y*0.05 product across three lines; projectM then leaves it unfused"
       }

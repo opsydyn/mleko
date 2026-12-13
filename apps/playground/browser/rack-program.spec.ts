@@ -10,7 +10,7 @@ interface Cable {
 }
 declare global {
   interface Window {
-    readonly widmoRack: {
+    readonly mlekoRack: {
       patch(cables: ReadonlyArray<Cable>): void;
       mix(value: number): void;
       blend(mode: "Fade" | "Add" | "Screen" | "Multiply" | "Difference"): void;
@@ -64,18 +64,18 @@ async function open(page: Page) {
   await page.evaluate(
     ([a, b, c]) =>
       Promise.all([
-        window.widmoRack.load("A", a!),
-        window.widmoRack.load("B", b!),
-        window.widmoRack.load("C", c!),
+        window.mlekoRack.load("A", a!),
+        window.mlekoRack.load("B", b!),
+        window.mlekoRack.load("C", c!),
       ]),
     [colourPreset(1, 0, 0), colourPreset(0, 0, 1), colourPreset(0, 1, 0)],
   );
   await expect.poll(() => centre(screen(page, "Monitor 2"))).toEqual(green);
   return errors;
 }
-const stats = (page: Page) => page.evaluate(() => window.widmoRack.stats());
+const stats = (page: Page) => page.evaluate(() => window.mlekoRack.stats());
 const patch = (page: Page, cables: ReadonlyArray<Cable>) =>
-  page.evaluate((it) => window.widmoRack.patch(it), cables);
+  page.evaluate((it) => window.mlekoRack.patch(it), cables);
 
 test("with no cables, Main shows the Mix of A and B and the monitors show A and C", async ({
   page,
@@ -83,9 +83,9 @@ test("with no cables, Main shows the Mix of A and B and the monitors show A and 
   const errors = await open(page);
   await expect.poll(() => centre(screen(page, "Main"))).toEqual(red);
   await expect.poll(() => centre(screen(page, "Monitor 1"))).toEqual(red);
-  await page.evaluate(() => window.widmoRack.mix(1));
+  await page.evaluate(() => window.mlekoRack.mix(1));
   await expect.poll(() => centre(screen(page, "Main"))).toEqual(blue);
-  await page.evaluate(() => window.widmoRack.mix(0.5));
+  await page.evaluate(() => window.mlekoRack.mix(0.5));
   await expect.poll(() => centre(screen(page, "Main"))).toEqual([188, 0, 188]);
   expect((await stats(page)).awake).toEqual(["A", "B", "C"]);
   expect(errors).toEqual([]);
@@ -148,7 +148,7 @@ test("a Milk no screen reaches is not stepped, and wakes when one does", async (
 test("a preset that fails leaves its Milk's picture running", async ({ page }) => {
   const errors = await open(page);
   const failed = await page.evaluate(() =>
-    window.widmoRack
+    window.mlekoRack
       .load("C", "PSVERSION_COMP=2\n[preset00]\ncomp_1=`shader_body { ret=missing_function(uv); }")
       .then(
         () => "",
@@ -175,12 +175,12 @@ test("lays B onto A in each blend mode, as the same sum on the CPU does", async 
   const errors = await open(page);
   // Two mid colours, so no blend is trivially black or white.
   await page.evaluate(
-    ([a, b]) => Promise.all([window.widmoRack.load("A", a!), window.widmoRack.load("B", b!)]),
+    ([a, b]) => Promise.all([window.mlekoRack.load("A", a!), window.mlekoRack.load("B", b!)]),
     [colourPreset(0.6, 0.3, 0.1), colourPreset(0.2, 0.5, 0.8)],
   );
-  await page.evaluate(() => window.widmoRack.mix(0));
+  await page.evaluate(() => window.mlekoRack.mix(0));
   await expect.poll(() => centre(screen(page, "Main"))).toEqual([153, 77, 26]);
-  await page.evaluate(() => window.widmoRack.mix(1));
+  await page.evaluate(() => window.mlekoRack.mix(1));
   await expect.poll(() => centre(screen(page, "Main"))).toEqual([51, 128, 204]);
   // What each picture holds, as stored: the reference starts from the same bytes.
   const a = [153, 77, 26].map((c) => linear(c / 255));
@@ -189,8 +189,8 @@ test("lays B onto A in each blend mode, as the same sum on the CPU does", async 
     for (const amount of [0.5, 1]) {
       await page.evaluate(
         ([m, t]) => {
-          window.widmoRack.blend(m as "Fade");
-          window.widmoRack.mix(t as number);
+          window.mlekoRack.blend(m as "Fade");
+          window.mlekoRack.mix(t as number);
         },
         [mode, amount] as const,
       );
@@ -221,28 +221,28 @@ const purple = [188, 0, 188];
 test("the Beat into the Mix's fade swings Main between A and B on the beat", async ({ page }) => {
   const errors = await open(page);
   await page.evaluate((source) => {
-    window.widmoRack.mix(0.5);
-    window.widmoRack.beats(source);
-    window.widmoRack.beat("Beat", "Pulse");
+    window.mlekoRack.mix(0.5);
+    window.mlekoRack.beats(source);
+    window.mlekoRack.beat("Beat", "Pulse");
   }, twoBeats);
   await patch(page, [fadeIn]);
   // On the beat, Pulse is up: the fader's centre plus half of it, all B.
-  await page.evaluate(() => window.widmoRack.hear(10));
+  await page.evaluate(() => window.mlekoRack.hear(10));
   await expect.poll(() => centre(screen(page, "Main"))).toEqual(blue);
   // In the second half of the beat it is down: all A.
-  await page.evaluate(() => window.widmoRack.hear(10.3));
+  await page.evaluate(() => window.mlekoRack.hear(10.3));
   await expect.poll(() => centre(screen(page, "Main"))).toEqual(red);
   // Swing a quarter of the way through a beat is at its middle: the fader alone.
   await page.evaluate(() => {
-    window.widmoRack.beat("Beat", "Swing");
-    window.widmoRack.hear(10.125);
+    window.mlekoRack.beat("Beat", "Swing");
+    window.mlekoRack.hear(10.125);
   });
   await expect.poll(() => centre(screen(page, "Main"))).toEqual(purple);
   // Half the depth moves the fade half as far: from the centre to three quarters.
   await page.evaluate(() => {
-    window.widmoRack.beat("Beat", "Pulse");
-    window.widmoRack.depth(0.5);
-    window.widmoRack.hear(10);
+    window.mlekoRack.beat("Beat", "Pulse");
+    window.mlekoRack.depth(0.5);
+    window.mlekoRack.hear(10);
   });
   await expect
     .poll(async () => (await stats(page)).fade)
@@ -253,8 +253,8 @@ test("the Beat into the Mix's fade swings Main between A and B on the beat", asy
     });
   // Running, it swings both ways within a second, as the beat goes by.
   await page.evaluate(() => {
-    window.widmoRack.depth(1);
-    window.widmoRack.hear(20, true);
+    window.mlekoRack.depth(1);
+    window.mlekoRack.hear(20, true);
   });
   const seen = new Set<number>();
   await expect
@@ -273,10 +273,10 @@ test("with no cable in the fade, the fader alone decides Main, whatever the beat
 }) => {
   const errors = await open(page);
   await page.evaluate((source) => {
-    window.widmoRack.beats(source);
-    window.widmoRack.beat("Beat", "Pulse");
-    window.widmoRack.mix(0);
-    window.widmoRack.hear(10);
+    window.mlekoRack.beats(source);
+    window.mlekoRack.beat("Beat", "Pulse");
+    window.mlekoRack.mix(0);
+    window.mlekoRack.hear(10);
   }, twoBeats);
   await expect.poll(() => centre(screen(page, "Main"))).toEqual(red);
   expect((await stats(page)).fade).toEqual({ source: "Nothing", signal: 0, amount: 0 });
@@ -291,10 +291,10 @@ test("with no cable in the fade, the fader alone decides Main, whatever the beat
 test("a beat-less track leaves the fade at the fader", async ({ page }) => {
   const errors = await open(page);
   await page.evaluate(() => {
-    window.widmoRack.beats({ spans: [], count: 1, downbeat: null });
-    window.widmoRack.beat("Beat", "Pulse");
-    window.widmoRack.mix(0.5);
-    window.widmoRack.hear(10);
+    window.mlekoRack.beats({ spans: [], count: 1, downbeat: null });
+    window.mlekoRack.beat("Beat", "Pulse");
+    window.mlekoRack.mix(0.5);
+    window.mlekoRack.hear(10);
   });
   await patch(page, [fadeIn]);
   await expect
@@ -314,11 +314,11 @@ test("under reduced motion the Beat only swings, so Main never cuts on the beat"
   await page.emulateMedia({ reducedMotion: "reduce" });
   const errors = await open(page);
   await page.evaluate((source) => {
-    window.widmoRack.mix(0.5);
-    window.widmoRack.beats(source);
-    window.widmoRack.beat("Beat", "Pulse");
+    window.mlekoRack.mix(0.5);
+    window.mlekoRack.beats(source);
+    window.mlekoRack.beat("Beat", "Pulse");
     // A quarter into the beat: Pulse would be all B; a Swing is at the fader.
-    window.widmoRack.hear(10.125);
+    window.mlekoRack.hear(10.125);
   }, twoBeats);
   await patch(page, [fadeIn]);
   await expect.poll(() => centre(screen(page, "Main"))).toEqual(purple);
@@ -328,14 +328,14 @@ test("under reduced motion the Beat only swings, so Main never cuts on the beat"
 test("the Track's audio into the fade brings B in as the track gets louder", async ({ page }) => {
   const errors = await open(page);
   await page.evaluate(() => {
-    window.widmoRack.mix(0.5);
-    window.widmoRack.level(1);
+    window.mlekoRack.mix(0.5);
+    window.mlekoRack.level(1);
   });
   await patch(page, [{ from: "track-out", to: "mix-fade-in" }]);
   await expect.poll(() => centre(screen(page, "Main"))).toEqual(blue);
   expect((await stats(page)).fade.source).toBe("Track");
   // Silent, the level sinks as the meter's does, and A comes back.
-  await page.evaluate(() => window.widmoRack.level(0));
+  await page.evaluate(() => window.mlekoRack.level(0));
   await expect.poll(() => centre(screen(page, "Main"))).toEqual(red);
   expect(errors).toEqual([]);
 });
@@ -366,7 +366,7 @@ test("a screen switched to a television bends, lines and masks its picture, and 
 }) => {
   const errors = await open(page);
   await expect.poll(() => centre(screen(page, "Main"))).toEqual(red);
-  await page.evaluate(() => window.widmoRack.tube("Main", true));
+  await page.evaluate(() => window.mlekoRack.tube("Main", true));
   // Warming up, the picture opens from a line across the middle: the top is still dark.
   const warming = await tubeLook(screen(page, "Main"));
   expect(warming.top).toEqual([0, 0, 0]);
@@ -382,7 +382,7 @@ test("a screen switched to a television bends, lines and masks its picture, and 
   await expect.poll(() => centre(screen(page, "Monitor 1"))).toEqual(red);
   expect((await tubeLook(screen(page, "Monitor 1"))).lines).toBe(1);
   // Switched off, Main is plain again.
-  await page.evaluate(() => window.widmoRack.tube("Main", false));
+  await page.evaluate(() => window.mlekoRack.tube("Main", false));
   await expect.poll(() => centre(screen(page, "Main"))).toEqual(red);
   expect((await tubeLook(screen(page, "Main"))).corner).toEqual(red);
   expect(errors).toEqual([]);
@@ -391,7 +391,7 @@ test("a screen switched to a television bends, lines and masks its picture, and 
 test("under reduced motion a television comes on at once and holds still", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   const errors = await open(page);
-  await page.evaluate(() => window.widmoRack.tube("Monitor 2", true));
+  await page.evaluate(() => window.mlekoRack.tube("Monitor 2", true));
   await expect
     .poll(async () => (await tubeLook(screen(page, "Monitor 2"))).corner)
     .toEqual([0, 0, 0]);

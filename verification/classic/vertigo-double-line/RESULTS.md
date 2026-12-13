@@ -2,7 +2,7 @@
 
 _Goody - Vertigo_ and _Goody - Vertigo - revisited_ now match projectM 4.1.3 on the Apple M4 Pro byte for byte for their first four frames, instead of three. At frame 4 both differed at the same 8 pixels: their thick double line, waveform mode 7, stepped down a row one column later than in projectM.
 
-projectM draws its classic lines into a framebuffer whose rows run from the bottom, so a line sample exactly on a row boundary lights the other row. Widmo already drew the other classic lines in a frame flipped the same way, after the [line-tie trace](../slowfast-line-ties/RESULTS.md). Mode 7 still used an earlier rule that moved a vertex within 1/256 of a row boundary down by 1/128 of a row. Mode 7 now uses the flipped frame too, and the earlier rule is gone from it.
+projectM draws its classic lines into a framebuffer whose rows run from the bottom, so a line sample exactly on a row boundary lights the other row. Mleko already drew the other classic lines in a frame flipped the same way, after the [line-tie trace](../slowfast-line-ties/RESULTS.md). Mode 7 still used an earlier rule that moved a vertex within 1/256 of a row boundary down by 1/128 of a row. Mode 7 now uses the flipped frame too, and the earlier rule is gone from it.
 
 Replaying the 111 importable originals that draw mode 7 as lines gained 2 checkpoints and lost none:
 
@@ -11,9 +11,9 @@ Replaying the 111 importable originals that draw mode 7 as lines gained 2 checkp
 
 _Geiss - Explosion 3_ now passes frames 60 and 90, and fails only at frame 120. The ledger still records **527 matches, 14 visual divergences and 11 original-byte import failures**. [Complete ledger](corpus.json) · [Checkpoint summary](checkpoint-summary.json)
 
-![Frame 4 of Goody - Vertigo near (587, 200), magnified 16 times: projectM, Widmo before and Widmo after](frame-4.png)
+![Frame 4 of Goody - Vertigo near (587, 200), magnified 16 times: projectM, Mleko before and Mleko after](frame-4.png)
 
-_Frame 4 of Goody - Vertigo, columns 578 to 597 and rows 196 to 204, magnified 16 times. Left: projectM. Middle: Widmo before the change, whose thick line steps down one column later. Right: Widmo after it, identical to projectM._
+_Frame 4 of Goody - Vertigo, columns 578 to 597 and rows 196 to 204, magnified 16 times. Left: projectM. Middle: Mleko before the change, whose thick line steps down one column later. Right: Mleko after it, identical to projectM._
 
 ## Where the frames diverged
 
@@ -36,7 +36,7 @@ Three builds were each replayed against the same projectM capture:
 
 ## Production change
 
-[classic-wave.ts](../../../packages/widmo/src/classic-wave.ts) draws mode 7 as a smoothed line, like modes 0, 1, 5, 6 and 8. The geometry stage no longer offers the row-aligned variant, whose bias only mode 7 used. The centred spiro keeps its own boundary rule. [Geometry stage](../../../packages/widmo/src/legacy-gpu.ts)
+[classic-wave.ts](../../../packages/mleko/src/classic-wave.ts) draws mode 7 as a smoothed line, like modes 0, 1, 5, 6 and 8. The geometry stage no longer offers the row-aligned variant, whose bias only mode 7 used. The centred spiro keeps its own boundary rule. [Geometry stage](../../../packages/mleko/src/legacy-gpu.ts)
 
 The unit test for the flipped frame now covers mode 7, thin and thick. It failed before the change. The [flat double line](../../fixtures/flat-double-line.milk), which the earlier rule was introduced for, still lands on projectM's rows.
 

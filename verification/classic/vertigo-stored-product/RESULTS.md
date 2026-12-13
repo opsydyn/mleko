@@ -7,7 +7,7 @@ float2 bl = .034*GetPixel(GetBlur1(uv)+(.75*sin(uv.x*5+.1*time)));
 ret=tex2D(sampler_main, uv-bl);
 ```
 
-projectM's translation wraps every product in `mult0`, which returns zero when either factor is zero. That test keeps the product `.034*…` rounded on its own before `uv-bl` subtracts it. Widmo's translation already rounds a product written inside such a sum, but not one held in a local, so Metal fused `uv - .034*…` into one multiply-add. The translator now rounds a local whose last assignment was a varying product before a sum with a varying term reads it.
+projectM's translation wraps every product in `mult0`, which returns zero when either factor is zero. That test keeps the product `.034*…` rounded on its own before `uv-bl` subtracts it. Mleko's translation already rounds a product written inside such a sum, but not one held in a local, so Metal fused `uv - .034*…` into one multiply-add. The translator now rounds a local whose last assignment was a varying product before a sum with a varying term reads it.
 
 A copy without the textured shape now matches projectM through frame 50 instead of frame 9, and the [fixture](../../fixtures/stored-product-offset.milk) matches byte for byte at all 120 frames. _Vertigo revisited_ itself still fails from frame 30. What remains of its difference starts in its textured shape, described below.
 
@@ -18,9 +18,9 @@ Replaying the 56 importable originals whose translated shaders change gained no 
 
 The ledger still records **529 matches, 12 visual divergences and 11 original-byte import failures**. [Complete ledger](corpus.json) · [Checkpoint summary](checkpoint-summary.json)
 
-![Frame 60 of the stored-product fixture: projectM, Widmo and the pixels that differ, before and after](fixture-frame-60.png)
+![Frame 60 of the stored-product fixture: projectM, Mleko and the pixels that differ, before and after](fixture-frame-60.png)
 
-_Frame 60 of the [stored-product fixture](../../fixtures/stored-product-offset.milk). Left: projectM. Middle: Widmo. Right: the pixels that differ, grey by 1 to 3 levels, red by more. Top: before, with 37,322 pixels differing. Bottom: after, with none._
+_Frame 60 of the [stored-product fixture](../../fixtures/stored-product-offset.milk). Left: projectM. Middle: Mleko. Right: the pixels that differ, grey by 1 to 3 levels, red by more. Top: before, with 37,322 pixels differing. Bottom: after, with none._
 
 ## Where the frames diverged
 
@@ -41,7 +41,7 @@ vec2 bl = vec2( mult0(vec3 (float(0.034)),(texture(sampler_main, …)).xyz) );
 (ret = vec3 (texture(sampler_main, ((_uv).xy - bl))));
 ```
 
-The gate these copies used, `ret = ret*(1-g) + (x)*g`, also showed that projectM's parser reads it as `(ret*(1-g) + x)*g`. Widmo reads it the same way, so the copies agreed on the black frames before the gate opened. Copies with the gate split into two statements gave the findings above. In one of them the full warp matched at frame 10, because the gate's arithmetic changed how Metal compiled it, so the history copy without a gate is the one that locates the difference.
+The gate these copies used, `ret = ret*(1-g) + (x)*g`, also showed that projectM's parser reads it as `(ret*(1-g) + x)*g`. Mleko reads it the same way, so the copies agreed on the black frames before the gate opened. Copies with the gate split into two statements gave the findings above. In one of them the full warp matched at frame 10, because the gate's arithmetic changed how Metal compiled it, so the history copy without a gate is the one that locates the difference.
 
 | Copy without the shape | First differing frame, before | After |
 | ---------------------- | ----------------------------: | ----: |
@@ -50,7 +50,7 @@ The gate these copies used, `ret = ret*(1-g) + (x)*g`, also showed that projectM
 
 ## Production change
 
-[milk-shader.ts](../../../packages/widmo/src/milk-shader.ts) records each top-level local whose last assignment was a varying product, and forgets it at the next assignment. [shader-width.ts](../../../packages/widmo/src/shader-width.ts) treats such a local as a product in the existing rule that rounds a product before a sum with a varying term reads it. The sum with a constant term still fuses, as it does in both renderers.
+[milk-shader.ts](../../../packages/mleko/src/milk-shader.ts) records each top-level local whose last assignment was a varying product, and forgets it at the next assignment. [shader-width.ts](../../../packages/mleko/src/shader-width.ts) treats such a local as a product in the existing rule that rounds a product before a sum with a varying term reads it. The sum with a constant term still fuses, as it does in both renderers.
 
 A unit test checks that `uv-bl` reads `roundedTerm2(m_bl)`, and that a sum with a literal or a later assignment does not. It fails without the change.
 

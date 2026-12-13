@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import fc from "fast-check";
-import { importMilk } from "@widmo/visuals";
+import { importMilk } from "@mleko/visuals";
 import { skins } from "./brand";
 import { houseFile, housePresets, takesHousePreset, type PresetOrigin } from "./house-preset";
 

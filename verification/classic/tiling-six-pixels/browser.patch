@@ -9,9 +9,9 @@ index 0000000..6f01b7a
 +import { join, basename } from "node:path";
 +import { PNG } from "pngjs";
 +import { observeGpu } from "./gpu-probe";
-+const dir = process.env.WIDMO_HISTORY_OUT!,
-+  source = process.env.WIDMO_NATIVE_DIR!,
-+  preset = process.env.WIDMO_STAGE_PRESET!;
++const dir = process.env.MLEKO_HISTORY_OUT!,
++  source = process.env.MLEKO_NATIVE_DIR!,
++  preset = process.env.MLEKO_STAGE_PRESET!;
 +const names = ["feedback", "prior1", "warp", "overlay", "blur1"];
 +const positions = [
 +  [342, 176],
@@ -48,13 +48,13 @@ index 0000000..6f01b7a
 +  );
 +  await page.getByLabel("MilkDrop preset").setInputFiles(preset);
 +  await expect(page.getByRole("status")).toHaveText("Loaded " + basename(preset));
-+  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
++  expect(await page.evaluate(() => window.mlekoProbe.stats.fallback)).toBe(false);
 +}
 +async function step(page: Page, n: number) {
 +  await page.evaluate((n) => {
-+    while (window.widmoGraph.stats().tick < n) window.widmoGraph.step();
++    while (window.mlekoGraph.stats().tick < n) window.mlekoGraph.step();
 +  }, n);
-+  expect(await page.evaluate(() => window.widmoGraph.stats().tick)).toBe(n);
++  expect(await page.evaluate(() => window.mlekoGraph.stats().tick)).toBe(n);
 +}
 +async function bytes(page: Page, name: string) {
 +  return Buffer.from(
@@ -81,11 +81,11 @@ index 0000000..6f01b7a
 +  }
 +  await writeFile(join(dir, "pixels.json"), JSON.stringify(await final(page)));
 +});
-+for (const frame of (process.env.WIDMO_REPLACE_FRAMES || "")
++for (const frame of (process.env.MLEKO_REPLACE_FRAMES || "")
 +  .split(",")
 +  .filter(Boolean)
 +  .map(Number)) {
-+  for (const name of (process.env.WIDMO_REPLACE_STAGES || "overlay").split(",")) {
++  for (const name of (process.env.MLEKO_REPLACE_STAGES || "overlay").split(",")) {
 +    test("single " + name + " frame " + frame, async ({ page }, info) => {
 +      const reference = await readFile(
 +        join(source, name === "prior1" ? frame - 1 + "-blur1.rgba" : frame + "-" + name + ".rgba"),
@@ -258,10 +258,10 @@ index e1cfe23..fc698a2 100644
      function reset() {
        freeTargets();
        tick = 0;
-diff --git a/packages/widmo/src/legacy.ts b/packages/widmo/src/legacy.ts
+diff --git a/packages/mleko/src/legacy.ts b/packages/mleko/src/legacy.ts
 index 191eb40..5ec5463 100644
---- a/packages/widmo/src/legacy.ts
-+++ b/packages/widmo/src/legacy.ts
+--- a/packages/mleko/src/legacy.ts
++++ b/packages/mleko/src/legacy.ts
 @@ -259,10 +259,12 @@ export function programmableMilk(
          d = 11.49 + 4 * Math.cos(t * 0.933 + 5);
        Object.assign(p, f);

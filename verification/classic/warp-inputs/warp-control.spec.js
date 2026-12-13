@@ -6,8 +6,8 @@ import {
   imageStage,
   warpVertexStart,
   warpVertexStride,
-} from "../../../packages/widmo/src/legacy-gpu";
-import { importMilk } from "../../../packages/widmo/src/import-milk";
+} from "../../../packages/mleko/src/legacy-gpu";
+import { importMilk } from "../../../packages/mleko/src/import-milk";
 const root = process.env.WARP_STUDY,
   output = join(root, process.env.WARP_RESULT);
 mkdirSync(output, { recursive: true });

@@ -23,7 +23,7 @@ An integer viewport translation adds exactly 256 to both endpoint Y coordinates 
 
 ## Reproduce
 
-From a disposable Widmo checkout, set scratch to a fresh directory and archive to the original [blind capture study](../outline-blind-y/RESULTS.md) scratch directory containing vertices.bin, the native attachments for both origins and the hardware WebGPU controls.
+From a disposable Mleko checkout, set scratch to a fresh directory and archive to the original [blind capture study](../outline-blind-y/RESULTS.md) scratch directory containing vertices.bin, the native attachments for both origins and the hardware WebGPU controls.
 
 ```sh
 study=verification/classic/outline-origin-conflict

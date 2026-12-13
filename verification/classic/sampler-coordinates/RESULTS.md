@@ -4,10 +4,10 @@ Both Goody originals now load and render in hardware Chrome. Both differ from na
 
 | Preset | Frames within tolerance | First failure | What crossed the threshold |
 | --- | ---: | ---: | --- |
-| Goody – Acid Angel – Fallen Angel | 10 / 120 | 4 | Foreground precision was 0.545 with 11 active Widmo pixels and 6 native pixels. At frame 30, 17.07% of the image differed by over 16 levels. |
+| Goody – Acid Angel – Fallen Angel | 10 / 120 | 4 | Foreground precision was 0.545 with 11 active Mleko pixels and 6 native pixels. At frame 30, 17.07% of the image differed by over 16 levels. |
 | Goody – Vertigo – revisited | 5 / 120 | 6 | 3.47% of pixels differed by over 16 levels, exceeding the 3% limit. By frame 120 this reached 76.45%. |
 
-Compare Acid Angel at frame 30 in [Widmo](acid-angel-widmo-30.png) and [native projectM](acid-angel-native-30.png).
+Compare Acid Angel at frame 30 in [Mleko](acid-angel-mleko-30.png) and [native projectM](acid-angel-native-30.png).
 
 Native projectM 4.1.3 emitted a macOS OpenGL warning about an unloadable texture on unit 1 during Vertigo capture. The warning leaves the native reference for that texture uncertain. [Per-frame measurements and original hashes](sequences.json)
 
@@ -24,7 +24,7 @@ All 552 original file hashes were checked. A before-and-after comparison of seri
 Follow the [collection setup](../RESULTS.md#reproduce-the-collection-run-on-macos) to build the native reference and retrieve the pinned preset bytes. The normal hardware browser suite includes the coordinate control. For the complete original sequences, run from the repository root:
 
 ```sh
-export WIDMO_TEXTURE_DIR="$PWD/packages/widmo/assets" WIDMO_ALL_FRAMES=1 WIDMO_RGB_MASK=1
+export MLEKO_TEXTURE_DIR="$PWD/packages/mleko/assets" MLEKO_ALL_FRAMES=1 MLEKO_RGB_MASK=1
 bun verification/native/corpus.ts "$native" \
   "$work/presets/Milkdrop-Original/Goody - Acid Angel - Fallen Angel.milk" \
   "$work/presets/Milkdrop-Original/Goody - Vertigo - revisited.milk"

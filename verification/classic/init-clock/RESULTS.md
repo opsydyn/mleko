@@ -1,22 +1,22 @@
 # Init equations on projectM's clock at load
 
-_Redi Jedi - i dont think those were portabello mushrooms_ passed against projectM 4.1.3, but it carried the most error of any passing original: 2.320 at frame 60. Its first difference was at frame 1, in the outer border. The border's hue and alpha grow with `time − lbbtime`, and its init equations set `lbbtime = time`. projectM runs init equations when it loads the preset, between frames, with the clock as it stands then. In the reference harness that reads 1/60, a frame before the first rendered frame. Widmo gave its init equations no clock at all, so `lbbtime` was 0, `phase` was twice projectM's, and every border drawn after that had a slightly different colour. Widmo's init equations now see the clock and frame inputs projectM holds at load.
+_Redi Jedi - i dont think those were portabello mushrooms_ passed against projectM 4.1.3, but it carried the most error of any passing original: 2.320 at frame 60. Its first difference was at frame 1, in the outer border. The border's hue and alpha grow with `time − lbbtime`, and its init equations set `lbbtime = time`. projectM runs init equations when it loads the preset, between frames, with the clock as it stands then. In the reference harness that reads 1/60, a frame before the first rendered frame. Mleko gave its init equations no clock at all, so `lbbtime` was 0, `phase` was twice projectM's, and every border drawn after that had a slightly different colour. Mleko's init equations now see the clock and frame inputs projectM holds at load.
 
 **Frame 1 of _portabello mushrooms_ is now byte-identical, and its error at frame 60 fell from 2.320 to 0.0013.** Byte-identical checkpoints across the corpus rose from 1042 to 1043, and mean RGB error over the corpus fell from 0.013797 to 0.010973.
 
 The ledger still records **539 matches, 2 visual divergences and 11 original-byte import failures**. [Complete ledger](corpus.json) · [Checkpoint summary](checkpoint-summary.json) · [Measurements](measurements.json)
 
-![Frame 60 of portabello mushrooms: projectM, Widmo and the pixels that differ, before and after](frame-60-differences.png)
+![Frame 60 of portabello mushrooms: projectM, Mleko and the pixels that differ, before and after](frame-60-differences.png)
 
-_Frame 60 of Redi Jedi - i dont think those were portabello mushrooms. Left: projectM. Middle: Widmo. Right: pixels that differ, red where Widmo is brighter and blue where it is darker, at full colour from four levels. Top: before, with 255,983 pixels differing, by up to 9 levels. Bottom: after, with 977 differing, each by one level._
+_Frame 60 of Redi Jedi - i dont think those were portabello mushrooms. Left: projectM. Middle: Mleko. Right: pixels that differ, red where Mleko is brighter and blue where it is darker, at full colour from four levels. Top: before, with 255,983 pixels differing, by up to 9 levels. Bottom: after, with 977 differing, each by one level._
 
 ## Reading the values
 
-The preset has no shaders. Its frame equations set the outer border's colour from a hue, `hue = mtime*.01 + phase*.5`, and its alpha from `.3 + phase*.6`. `phase` is `(time − lbbtime)*(60/avgbeatrate)*const`, clamped to 0 to 1, and `lbbtime` moves to `time` on each detected beat. At frame 1, projectM's border was a level greener and a level less blue than Widmo's at the 2,819 pixels that differed.
+The preset has no shaders. Its frame equations set the outer border's colour from a hue, `hue = mtime*.01 + phase*.5`, and its alpha from `.3 + phase*.6`. `phase` is `(time − lbbtime)*(60/avgbeatrate)*const`, clamped to 0 to 1, and `lbbtime` moves to `time` on each detected beat. At frame 1, projectM's border was a level greener and a level less blue than Mleko's at the 2,819 pixels that differed.
 
 A copy of the preset gained a composite shader that writes frame-equation values bit-exactly through `q` variables, each at two scales. At the first rendered frame:
 
-| Value     |     projectM |        Widmo |
+| Value     |     projectM |        Mleko |
 | --------- | -----------: | -----------: |
 | `time`    | 0.0333333351 | 0.0333333351 |
 | `lbbtime` | 0.0166666675 |            0 |
@@ -33,13 +33,13 @@ A copy of the preset gained a composite shader that writes frame-equation values
 
 ## Production change
 
-In [legacy.ts](../../../packages/widmo/src/legacy.ts), the frame equations' init context now holds `time` one frame before the fixture clock's first frame, `frame` 0, `fps` 60, `progress` 0, the 32×24 mesh and silent audio. In [legacy-geometry.ts](../../../packages/widmo/src/legacy-geometry.ts), the wave and shape init contexts receive the same inputs. Under a track, whose clock starts with the track, the init clock is 0.
+In [legacy.ts](../../../packages/mleko/src/legacy.ts), the frame equations' init context now holds `time` one frame before the fixture clock's first frame, `frame` 0, `fps` 60, `progress` 0, the 32×24 mesh and silent audio. In [legacy-geometry.ts](../../../packages/mleko/src/legacy-geometry.ts), the wave and shape init contexts receive the same inputs. Under a track, whose clock starts with the track, the init clock is 0.
 
 A unit test runs init equations that copy `time`, `frame`, `fps`, `meshx`, `meshy` and the audio into `q` variables and checks them against projectM's load. It fails without the change, where `time`, `fps` and the mesh read 0.
 
 ## Fixture
 
-The [fixture](../../fixtures/init-clock.milk) is _portabello mushrooms_, unchanged. A browser test compares Widmo's frame 1 with [projectM's](fixture/1.png) and requires every pixel to be equal. It passes with the change and fails without it, at 2,819 pixels. [Fixture measurements](fixture-metrics.json)
+The [fixture](../../fixtures/init-clock.milk) is _portabello mushrooms_, unchanged. A browser test compares Mleko's frame 1 with [projectM's](fixture/1.png) and requires every pixel to be equal. It passes with the change and fails without it, at 2,819 pixels. [Fixture measurements](fixture-metrics.json)
 
 ## Corpus replay
 
@@ -62,7 +62,7 @@ A fresh scan confirmed the SHA-256 values of all 552 originals. Four originals' 
 
 ## What remains
 
-From frame 2, a few pixels of _portabello mushrooms_ differ by one level, 977 at frame 60, scattered through the warped feedback. Wave init equations would also see the `q` values projectM's frame init leaves, which Widmo does not pass; the one original that reads them, _shifter - liquid circuitry_, reads `q5` before anything sets it, so both renderers see 0.
+From frame 2, a few pixels of _portabello mushrooms_ differ by one level, 977 at frame 60, scattered through the warped feedback. Wave init equations would also see the `q` values projectM's frame init leaves, which Mleko does not pass; the one original that reads them, _shifter - liquid circuitry_, reads `q5` before anything sets it, so both renderers see 0.
 
 ## Next difference
 

@@ -2,10 +2,10 @@
 
 _Unchained - Free to Feel (Valium Remix)_ now matches projectM 4.1.3 on the Apple M4 Pro at all five checkpoints, and passes all 120 consecutive frames. After the [outline correction](../girlie-shape-outlines/RESULTS.md) it failed only at frame 90, where 140,005 pixels differed. Two separate causes explain it:
 
-- **Video echo passes.** projectM draws the classic display in additive passes into an eight-bit target. Widmo rounded each pass separately and summed the results, with ties to even, which left 435 border pixels a level off at frame 1.
-- **Motion-vector counts.** projectM caps the motion-vector counts after taking their whole parts. Widmo capped the values themselves, which moved every motion vector at the three frames where the preset's `mv_y` lay between 48 and 49.
+- **Video echo passes.** projectM draws the classic display in additive passes into an eight-bit target. Mleko rounded each pass separately and summed the results, with ties to even, which left 435 border pixels a level off at frame 1.
+- **Motion-vector counts.** projectM caps the motion-vector counts after taking their whole parts. Mleko capped the values themselves, which moved every motion vector at the three frames where the preset's `mv_y` lay between 48 and 49.
 
-Widmo now follows projectM in both. Over 120 frames, the preset's differing pixels fell from 5.6 million to 429,185.
+Mleko now follows projectM in both. Over 120 frames, the preset's differing pixels fell from 5.6 million to 429,185.
 
 Replaying all 541 importable originals gained one checkpoint and lost none:
 
@@ -14,9 +14,9 @@ Replaying all 541 importable originals gained one checkpoint and lost none:
 
 The ledger now records **526 matches, 15 visual divergences and 11 original-byte import failures**. [Complete ledger](corpus.json) · [Checkpoint summary](checkpoint-summary.json)
 
-![Frame 90 of Free to Feel: projectM, Widmo before and Widmo after, with the pixels that differ](frame-90.png)
+![Frame 90 of Free to Feel: projectM, Mleko before and Mleko after, with the pixels that differ](frame-90.png)
 
-_Frame 90. Top: projectM, Widmo before the motion-vector change, Widmo after it. Bottom: the pixels that differ from projectM, in grey by 1 to 3 levels and in red by more. Before: 140,005 pixels, 81,862 of them by more than 3 levels. After: 3,877, with 63 by more than 3._
+_Frame 90. Top: projectM, Mleko before the motion-vector change, Mleko after it. Bottom: the pixels that differ from projectM, in grey by 1 to 3 levels and in red by more. Before: 140,005 pixels, 81,862 of them by more than 3 levels. After: 3,877, with 63 by more than 3._
 
 ## Where the frames diverged
 
@@ -37,7 +37,7 @@ After the display change, the error series still jumped at frames 29, 89 and 104
 These jumps are not caused by randomness or audio:
 
 - The preset draws `rand(3)` when its `pulse` wraps, and `rand(10)` for each vertex. A copy with both replaced by constants jumped the same way.
-- projectM's traced `bass_att` equals Widmo's to the bit.
+- projectM's traced `bass_att` equals Mleko's to the bit.
 
 A map of the difference at the jump showed the motion-vector grid moved across the whole image. The preset sets `mv_x` from `beat` and `mv_y` from `pulse`, and both pass through MilkDrop's caps of 64 and 48. Frames 29, 89 and 104 are the only frames where either lies between its cap and the next whole number: `mv_y` is 48.22, 48.25 and 48.56.
 
@@ -58,7 +58,7 @@ Two probes measured the rounding on the reference GPU. Each wrote known levels w
 | From level 0   | 0 to 118       |                                  640,201 |    29 |
 | From level 136 | 136 to 254     |                                1,280,628 |   102 |
 
-A float written to the eight-bit target takes the nearest level, and an exact half rounds up. A later pass reads the stored level back as a float, adds its own colour in float32, and is rounded again on writing. All 35 measured ties fit this. Rounding each pass on its own and summing, as Widmo did, does not fit them.
+A float written to the eight-bit target takes the nearest level, and an exact half rounds up. A later pass reads the stored level back as a float, adds its own colour in float32, and is rounded again on writing. All 35 measured ties fit this. Rounding each pass on its own and summing, as Mleko did, does not fit them.
 
 ## Production change
 
@@ -69,9 +69,9 @@ The classic display now draws projectM's passes in one fragment, each added to t
 - A `modf` observer keeps Metal from fusing a pass's product into the sum.
 - The brighten, darken and solarize filters round with `written` too.
 
-[Classic display](../../../packages/widmo/src/classic-display.ts)
+[Classic display](../../../packages/mleko/src/classic-display.ts)
 
-The motion-vector stage caps each count only when its whole part passes 64 or 48, as projectM's `MotionVectors.cpp` does. A value of 48.48 therefore keeps 48 rows spread over 48.48 cells, as projectM draws them. [Motion-vector stage](../../../packages/widmo/src/legacy-gpu.ts)
+The motion-vector stage caps each count only when its whole part passes 64 or 48, as projectM's `MotionVectors.cpp` does. A value of 48.48 therefore keeps 48 rows spread over 48.48 cells, as projectM draws them. [Motion-vector stage](../../../packages/mleko/src/legacy-gpu.ts)
 
 Unit tests:
 

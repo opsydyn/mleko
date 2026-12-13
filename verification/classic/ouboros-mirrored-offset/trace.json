@@ -75,8 +75,8 @@
   "location": "All but about 400 of the differing pixels lie in the right half of the image, where uv.x is at least 0.5 and the mirrored coordinate is at most 0.5."
  },
  "rounding": {
-  "description": "Widmo variants of (uv_echo + offset).x and (uv_echo - offset).x at frame 3, compared with projectM's output for the original expression. roundedScalar observes the float bits so Metal cannot reassociate across it.",
-  "unpinnedRewritesRenderedIdentically": "(0.5 + o) - (uv - 0.5), (1 + o) - uv and (1 - uv) + o, written without barriers, rendered the same bytes as the original expression in Widmo",
+  "description": "Mleko variants of (uv_echo + offset).x and (uv_echo - offset).x at frame 3, compared with projectM's output for the original expression. roundedScalar observes the float bits so Metal cannot reassociate across it.",
+  "unpinnedRewritesRenderedIdentically": "(0.5 + o) - (uv - 0.5), (1 + o) - uv and (1 - uv) + o, written without barriers, rendered the same bytes as the original expression in Mleko",
   "pinnedAgainstProjectM": {
    "round(uv_echo.x) + o": 0,
    "round(1 - uv.x) + o": 0,
@@ -85,9 +85,9 @@
    "round(uv_echo.x) - o": 0,
    "round(0.5 - o) - round(uv.x - 0.5)": 116976
   },
-  "widmoBefore": "Widmo's unrounded result equals round(1 + o) - uv.x: both differ from projectM at the same 125,293 pixels.",
+  "mlekoBefore": "Mleko's unrounded result equals round(1 + o) - uv.x: both differ from projectM at the same 125,293 pixels.",
   "projectMForms": {
-   "description": "Pinned round(uv_echo.x) + o in Widmo against projectM's output for three spellings; differing pixels at frame 3",
+   "description": "Pinned round(uv_echo.x) + o in Mleko against projectM's output for three spellings; differing pixels at frame 3",
    "inline vector sum": 0,
    "inline scalar sum": 0,
    "scalar local then sum": 0
@@ -116,7 +116,7 @@
     5,
     6
    ],
-   "frame4": "1 pixel at (47, 231): Widmo 217,217,217, projectM 218,218,218",
+   "frame4": "1 pixel at (47, 231): Mleko 217,217,217, projectM 218,218,218",
    "frame7DifferingPixels": 2,
    "frame8DifferingPixels": 7
   }

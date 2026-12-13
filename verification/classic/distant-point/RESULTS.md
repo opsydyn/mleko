@@ -18,13 +18,13 @@ The fixed-input composite went from 16.594% of pixels above the 16-level error t
 
 ## Coordinate alias
 
-In projectM 4.1.3, MilkdropShader.cpp defines both composite coordinate names, `uv` and `uv_orig`, as `_uv.xy`. The warp shader defines `uv_orig` as `_uv.zw`. Widmo used a separate interpolated value for composite `uv_orig`, bypassing the half-texel adjustment on `uv`. The original takes all four blur samples through `uv_orig` and uses the resulting gradients to displace main-texture samples.
+In projectM 4.1.3, MilkdropShader.cpp defines both composite coordinate names, `uv` and `uv_orig`, as `_uv.xy`. The warp shader defines `uv_orig` as `_uv.zw`. Mleko used a separate interpolated value for composite `uv_orig`, bypassing the half-texel adjustment on `uv`. The original takes all four blur samples through `uv_orig` and uses the resulting gradients to displace main-texture samples.
 
 The translator now resolves the composite alias before parsing reads and writes. A two-direction fixture checks the initial coordinates, a read of `uv_orig` after writing `uv`, and a read of `uv` after writing `uv_orig`. The native center pixel is RGB (128, 128, 191). A unit regression covers the separate warp coordinates. [Fixture](../../fixtures/composite-uv-alias.milk) · [Native reference](fixture/30.png)
 
 ## Reproduce the controls
 
-Use the pinned seeded projectM runner and the native attachment instrumentation from the [eight-composite study](../eight-composites/RESULTS.md). Start from Widmo commit 09c1ce8 for the prior measurements. Use absolute paths for the variables below. HELD is the directory containing the unmodified original's frame-30 main and blur1 attachments. Run from the repository root with copies of the current study files.
+Use the pinned seeded projectM runner and the native attachment instrumentation from the [eight-composite study](../eight-composites/RESULTS.md). Start from Mleko commit 09c1ce8 for the prior measurements. Use absolute paths for the variables below. HELD is the directory containing the unmodified original's frame-30 main and blur1 attachments. Run from the repository root with copies of the current study files.
 
 ```sh
 python3 "$STUDY/probe.py" "$REFERENCE" "$ORIGINAL" "$HELD" "$OUTPUT"

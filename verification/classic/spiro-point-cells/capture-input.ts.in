@@ -1,6 +1,6 @@
 import {readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
-import {programmableMilk} from '../../../packages/widmo/src/legacy';
+import {programmableMilk} from '../../../packages/mleko/src/legacy';
 const [file,output]=process.argv.slice(2);
 const scene=programmableMilk(readFileSync(file,'utf8'));
 const stage=scene.stages.find(s=>s.topology==='point-list');

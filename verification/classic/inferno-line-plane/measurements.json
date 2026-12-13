@@ -55,7 +55,7 @@
         "overThreeLevels": 48
       },
       {
-        "motionVectors": "quad and position on Widmo's rows",
+        "motionVectors": "quad and position on Mleko's rows",
         "pixelsDiffering": 52,
         "overThreeLevels": 40
       },
@@ -70,12 +70,12 @@
         "overThreeLevels": 0
       },
       {
-        "motionVectors": "Widmo's GPU starts, projectM's ends",
+        "motionVectors": "Mleko's GPU starts, projectM's ends",
         "pixelsDiffering": 23,
         "overThreeLevels": 19
       },
       {
-        "motionVectors": "projectM's starts, Widmo's arithmetic to the end",
+        "motionVectors": "projectM's starts, Mleko's arithmetic to the end",
         "pixelsDiffering": 1,
         "overThreeLevels": 0
       },
@@ -85,7 +85,7 @@
         "overThreeLevels": 0,
         "pixel": [150, 377],
         "projectM": 60,
-        "widmo": 57
+        "mleko": 57
       }
     ]
   },

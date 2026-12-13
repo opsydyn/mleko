@@ -52,3 +52,25 @@ Use the [blur study](../../verification/mleko-blur/RESULTS.md) to check gradient
 ### Visual review · 12 December 2026
 
 Approved the brighter trails and increased motion in chapter 03, *The Drain to Heaven*, at 1080p. The richer glow fits the intended MilkDrop character of Mleko Enhanced. Keep the bounded half-float blur without applying a global brightness boost. Check future changes for clipped highlights, lost shadow detail and excessive saturation. Authentic remains the default and the fidelity reference. This approval covers the blur comparison only.
+
+## Geometry coverage experiment · 12 December 2026
+
+Keep the approved Enhanced profile available unchanged. In the Player only, add `&aa=4` to `?profile=enhanced` to compare four-sample coverage. Authentic ignores the option.
+
+Use one four-sample RGBA16Float colour attachment for the uninterrupted warp pass and its leading native-oriented geometry. Resolve once into the ordinary warp texture before the first reader. Discard the samples and reuse the attachment across frames. Release it with the other size-dependent textures. Reject a split pass, missing initial clear, extra clear, depth, custom dimensions or explicit format on the selected intermediate. This preserves draw order and adds no full-screen draws.
+
+Coverage applies to geometry in that pass, including eligible polygon fills, outlines and thin waves. The first history-oriented draw ends coverage. Later geometry and presentation remain single-sampled. This does not address aliasing inside shader equations. Each programmable warp incurs the allocation even if there is no eligible geometry. The additional logical colour storage is 63.28 MiB at 1080p or 253.13 MiB at 4K. Actual residency depends on the driver.
+
+The resolve feeds the next frame. Small edge changes can therefore alter an entire scene. Use the [edge and motion study](../../verification/mleko-aa/RESULTS.md) to assess both native pixels and changes in trail brightness before considering wider use.
+
+## Presentation-only smoothing · 12 December 2026
+
+Retire the experimental `aa=4` path. The [four-sample study](../../verification/mleko-aa/RESULTS.md) showed a repeatable loss of trail brightness in Liquid Beats. Retain its evidence and use commit `e381842` for replay.
+
+To enable presentation-only smoothing select `?profile=enhanced&aa=display`. The Player renders the ordinary final composite into a single texture in the canvas format. One extra full-screen triangle reads it and writes to the canvas. The graph never binds that output as feedback. Reuse the texture and binding until resize or graph replacement and release them with the other render targets. Additional logical storage is 7.91 MiB at 1080p or 31.64 MiB at 4K. Authentic, unflagged Enhanced and offscreen engines bypass the pass.
+
+Each adjacent pair of pixels exchanges up to one eighth of its encoded colour difference when it crosses a high-contrast edge with variation along that edge. Symmetric weights preserve channel sums before rounding. Straight axis-aligned steps and low contrast regions remain sharp. This operates on the completed image, including shader detail. It can soften small highlights and does not reconstruct missing subpixel geometry. Assess [history hashes, edge coverage, brightness and pacing](../../verification/mleko-display/RESULTS.md) before wider use.
+
+### Visual review · 12 December 2026
+
+Approved presentation-only smoothing as an opt-in Enhanced Player feature after the [display comparison](../../verification/mleko-display/RESULTS.md). Accept the slight softening of small highlights with this option enabled. Keep Authentic as the default and preserve the brighter blur in Enhanced with or without smoothing. The earlier four-sample feedback experiment remains retired.

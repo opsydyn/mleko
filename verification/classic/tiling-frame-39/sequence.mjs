@@ -48,5 +48,5 @@ save("frame-39.json", {
   afterHistogram: histograms[1],
   outliers,
 });
-for (const [i, name] of ["native-39.png", "before-39.png", "widmo-39.png"].entries())
+for (const [i, name] of ["native-39.png", "before-39.png", "mleko-39.png"].entries())
   copyFileSync(join(stages[i], "39.png"), join(outDir, name));

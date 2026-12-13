@@ -88,20 +88,20 @@
       "values": 512000,
       "equal": 511965,
       "differByOneFloat16Step": 35,
-      "method": "Widmo's map written as float16 bits through a point-sampled copy warp, with the borders off, against projectM's RG16F attachment read with glGetTexImage before the draw"
+      "method": "Mleko's map written as float16 bits through a point-sampled copy warp, with the borders off, against projectM's RG16F attachment read with glGetTexImage before the draw"
     },
     "segmentEnds": {
       "emulation": "bilinear sample at texel centres with weights rounded to 1/256 and the result rounded to float16, then projectM's length rule",
       "withinOneSubpixelFromProjectMMap": 2920,
-      "withinOneSubpixelFromWidmoMap": 2920,
+      "withinOneSubpixelFromMlekoMap": 2920,
       "note": "Both maps give the same ends at every segment. The other 41 lie in one grid row, where the emulation rounds a value 0.004 of a float16 step above a tie the other way from the GPU."
     },
     "copyWarpDifferences": {
       "pixels": 287,
       "maxImpliedCoverageDifference": 0.00086,
       "coveragePerRedLevel": 4.386426192033443e-6,
-      "widmoZeroWhereProjectMLit": 30,
-      "projectMZeroWhereWidmoLit": 4
+      "mlekoZeroWhereProjectMLit": 30,
+      "projectMZeroWhereMlekoLit": 4
     }
   }
 }

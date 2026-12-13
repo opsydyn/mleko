@@ -1,0 +1,8 @@
+MILKDROP_PRESET_VERSION=201
+PSVERSION_WARP=2
+PSVERSION_COMP=2
+[preset00]
+fWaveAlpha=0
+mv_a=0
+warp_1=`shader_body { ret=GetPixel(uv_orig)*0.9+float3(0.5+0.3*sin(uv_orig.x*texsize.x*6.2831853),0.25,0.0)*saturate(1-frame); }
+comp_1=`shader_body { ret=GetPixel(uv-texsize.zw*0.5); }

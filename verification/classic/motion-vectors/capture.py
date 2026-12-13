@@ -17,8 +17,8 @@ for entry in controls:
         raise ValueError(f"Source changed: {source}")
     folder = (output / entry["sha256"]).resolve()
     folder.mkdir(parents=True, exist_ok=True)
-    env = dict(os.environ, WIDMO_MOTION_CONTROL="1", WIDMO_ORB_DRAWS=str(folder),
-               ORB_FRAME=str(entry["frame"]), WIDMO_TRACE=str(folder / "signals"))
+    env = dict(os.environ, MLEKO_MOTION_CONTROL="1", MLEKO_ORB_DRAWS=str(folder),
+               ORB_FRAME=str(entry["frame"]), MLEKO_TRACE=str(folder / "signals"))
     subprocess.run([reference.resolve(), source, folder], env=env, check=True)
     for frame in (1, 30, 60, 90, 120):
         image = f"{frame}.ppm"

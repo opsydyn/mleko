@@ -1,14 +1,14 @@
 # Acid Angel at the composite boundary
 
-On Apple M4 Pro, the two engines supply substantially different main textures to the original Acid Angel composite on frame 30. Widmo has 54,482 active foreground pixels against 104,571 in projectM. Its foreground precision is 1.000 and recall is 0.572 under the existing neighbourhood tolerance. The difference is already present upstream of this frame's composite. The trace does not establish which earlier stage introduced it or how the composite would behave with identical main and blur inputs.
+On Apple M4 Pro, the two engines supply substantially different main textures to the original Acid Angel composite on frame 30. Mleko has 54,482 active foreground pixels against 104,571 in projectM. Its foreground precision is 1.000 and recall is 0.572 under the existing neighbourhood tolerance. The difference is already present upstream of this frame's composite. The trace does not establish which earlier stage introduced it or how the composite would behave with identical main and blur inputs.
 
 | Measurement at 640 × 400 | Main texture before composite | Final image |
 | --- | ---: | ---: |
 | Mean absolute RGB error, 0–255 | 19.192 | 11.929 |
 | Pixels with any channel differing by over 16 | 41.19% | 17.07% |
-| Widmo / native active foreground pixels | 54,482 / 104,571 | 1,413 / 26,627 |
+| Mleko / native active foreground pixels | 54,482 / 104,571 | 1,413 / 26,627 |
 
-[Widmo input](widmo-main-30.png) · [Native input](native-main-30.png) · [Widmo output](../sampler-coordinates/acid-angel-widmo-30.png) · [Native output](../sampler-coordinates/acid-angel-native-30.png) · [Measurements](metrics.json)
+[Mleko input](mleko-main-30.png) · [Native input](native-main-30.png) · [Mleko output](../sampler-coordinates/acid-angel-mleko-30.png) · [Native output](../sampler-coordinates/acid-angel-native-30.png) · [Measurements](metrics.json)
 
 ## Capture and controls
 
@@ -18,9 +18,9 @@ The asymmetric [gradient fixture](../../fixtures/sampler-coordinates.milk) check
 
 ## Reproduction
 
-1. Use a disposable Widmo worktree at `e76c0cb` and the projectM crate specified by [the native build script](../../native/build.sh). Follow that script through its normal instrumentation step. Before CMake configuration, apply [native.patch](native.patch) with `patch -d "$src" -p1 < "$evidence/native.patch"`, where `$evidence` is the absolute path to this evidence directory. Finish the same build and link steps.
-2. Run the native reference in a fresh process for each preset. Set `WIDMO_FRAME30_MAIN` to a writable output filename, `WIDMO_TRACE` to a separate signal filename and `WIDMO_TEXTURE_DIR` to the Widmo assets directory. Supply the preset path and an existing output directory as positional arguments. The probe writes tightly packed 640 × 400 RGBA8 in texture-coordinate row order. The standard harness writes the final image to `30.ppm`.
-3. In the disposable worktree run `git apply "$evidence/browser.patch"` and `bun run build`. Set `WIDMO_STAGE_PRESET` to the absolute preset path and run `bunx playwright test -c apps/playground/playwright.config.ts acid-trace.spec --output "$output"`. Repeat with the gradient fixture and a separate output directory. The browser writes `main.png` and `final.png` inside each test's output directory.
+1. Use a disposable Mleko worktree at `e76c0cb` and the projectM crate specified by [the native build script](../../native/build.sh). Follow that script through its normal instrumentation step. Before CMake configuration, apply [native.patch](native.patch) with `patch -d "$src" -p1 < "$evidence/native.patch"`, where `$evidence` is the absolute path to this evidence directory. Finish the same build and link steps.
+2. Run the native reference in a fresh process for each preset. Set `MLEKO_FRAME30_MAIN` to a writable output filename, `MLEKO_TRACE` to a separate signal filename and `MLEKO_TEXTURE_DIR` to the Mleko assets directory. Supply the preset path and an existing output directory as positional arguments. The probe writes tightly packed 640 × 400 RGBA8 in texture-coordinate row order. The standard harness writes the final image to `30.ppm`.
+3. In the disposable worktree run `git apply "$evidence/browser.patch"` and `bun run build`. Set `MLEKO_STAGE_PRESET` to the absolute preset path and run `bunx playwright test -c apps/playground/playwright.config.ts acid-trace.spec --output "$output"`. Repeat with the gradient fixture and a separate output directory. The browser writes `main.png` and `final.png` inside each test's output directory.
 4. Compare the RGB channels with the existing [pixel comparator](../../../apps/playground/browser/pixels.ts) in RGB foreground mode. Run the row-reversal control on the gradient and compare the final Acid Angel RGB bytes against the previously retained images. The patches are for isolated verification builds only.
 
 The [feedback, warp and overlay trace](../acid-angel-stages/RESULTS.md) follows this discrepancy upstream at frames 4 and 30.

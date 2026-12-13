@@ -1,5 +1,5 @@
 import { ByteRange } from "@opsydyn/opensubsonic-effect";
-import type { TrackTags } from "@widmo/audio";
+import type { TrackTags } from "@mleko/audio";
 import { Data, Effect, Option, Schedule, Stream } from "effect";
 
 // A place the Player gets music from: Mleko's own server, or any OpenSubsonic server such

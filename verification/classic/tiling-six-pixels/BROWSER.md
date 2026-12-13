@@ -4,14 +4,14 @@ At frame 60, substituting native previous-frame feedback alone brought five of t
 
 A second set of runs replaced smaller subsets of unequal texels on each onset frame. The browser read each upload back and compared its bytes before continuing. Replacing just the following red bytes gave the same six final RGB readings as replacing the entire indicated stage for that frame.
 
-| Frame | Texture | Texels (x, y) | Widmo red → projectM red | Corrected output pixels on frame 60 |
+| Frame | Texture | Texels (x, y) | Mleko red → projectM red | Corrected output pixels on frame 60 |
 | ---: | --- | --- | --- | --- |
 | 43 | Warp before overlays | (305, 66) | 49 → 48 | (298, 203), (296, 204) |
 | 52 | Post-overlay | (556, 4) | 53 → 52 | (342, 176), (343, 177) |
 | 57 | Post-overlay | (564–566, 12) | 87 → 88 | (344, 180) |
 | 58 | Post-overlay | (584–585, 13) | 133 → 132 | (346, 183) |
 
-The mesh-row precision control changed when Widmo rounded its Y vertex value. Enabling native rounding on frame 43 alone produced red 48 at (305, 66) and reproduced both native output pixels exactly. Enabling native rounding on every frame except frame 43 produced red 49 and left both output discrepancies intact. These two runs had no texture uploads. At the other three onsets the native and browser RGB values agree immediately after shape fill. The red differences appear immediately after drawing the shape outline. The basic wave leaves those six source texels' RGB values intact. [Per-draw RGB and alpha readings](six-pixel-interventions.json)
+The mesh-row precision control changed when Mleko rounded its Y vertex value. Enabling native rounding on frame 43 alone produced red 48 at (305, 66) and reproduced both native output pixels exactly. Enabling native rounding on every frame except frame 43 produced red 49 and left both output discrepancies intact. These two runs had no texture uploads. At the other three onsets the native and browser RGB values agree immediately after shape fill. The red differences appear immediately after drawing the shape outline. The basic wave leaves those six source texels' RGB values intact. [Per-draw RGB and alpha readings](six-pixel-interventions.json)
 
 ## Reproduction
 
@@ -21,17 +21,17 @@ Use the original preset, fixed synthetic audio, manual clock, 640 × 400 resolut
 git apply "$evidence_root/tiling-the-tube/browser.patch"
 git apply "$evidence_root/tiling-six-pixels/browser.patch"
 bun run build
-export WIDMO_STAGE_PRESET="$presets/Milkdrop-Original/martin - tiling the tube.milk"
-export WIDMO_NATIVE_DIR="$native_stage_directory"
-export WIDMO_WARP_REFERENCE="$native_raw_warp_directory"
-export WIDMO_HISTORY_OUT="$work/browser-history"
+export MLEKO_STAGE_PRESET="$presets/Milkdrop-Original/martin - tiling the tube.milk"
+export MLEKO_NATIVE_DIR="$native_stage_directory"
+export MLEKO_WARP_REFERENCE="$native_raw_warp_directory"
+export MLEKO_HISTORY_OUT="$work/browser-history"
 config=apps/playground/playwright.config.ts
-WIDMO_MODES=normal,warpInputs,feedback,prior,warp,overlay,blur,composite,rawComposite \
+MLEKO_MODES=normal,warpInputs,feedback,prior,warp,overlay,blur,composite,rawComposite \
   bunx playwright test -c "$config" tube.spec.ts --output "$work/stages"
 bunx playwright test -c "$config" -g 'sequential natural layers' --output "$work/natural"
-WIDMO_REPLACE_FRAMES=$(seq -s , 1 59) WIDMO_REPLACE_STAGES=overlay \
+MLEKO_REPLACE_FRAMES=$(seq -s , 1 59) MLEKO_REPLACE_STAGES=overlay \
   bunx playwright test -c "$config" -g 'single overlay frame' --output "$work/temporal"
-WIDMO_REPLACE_FRAMES=43,52,56,57,58 WIDMO_REPLACE_STAGES=feedback,prior1,warp \
+MLEKO_REPLACE_FRAMES=43,52,56,57,58 MLEKO_REPLACE_STAGES=feedback,prior1,warp \
   bunx playwright test -c "$config" -g 'single .* frame' --output "$work/onsets"
 bunx playwright test -c "$config" -g 'isolate texels|mesh row only|overlay draws' --output "$work/texels"
 ```

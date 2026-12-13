@@ -2,7 +2,7 @@
 # of its inputs, so one that has nothing new to look at is not run again.
 #
 #   bun run check                  every check, cached
-#   bun moon run root:test         one task
+#   bun moon run playground:test   one task
 #   bun moon run showcase:build    one task and whatever it depends on
 projects:
   globs: ['packages/*']
@@ -18,6 +18,8 @@ projects:
     # A feasibility spike for Mleko's own music server; never deployed (ADR 0014).
     server: 'infra/server'
 defaultProject: playground
+vcs:
+  defaultBranch: main
 
 # Outputs are stored by content, and every git worktree of this repository shares
 # one cache, so a check that passed in one checkout is not repeated in another.

@@ -21,7 +21,7 @@ The first group of five passing controls localizes those checkpoint failures ups
 
 ## Confirmed shader translation difference
 
-The native GLSL dump shows that the subtraction in the first UV assignment of *what to do* is inside the multiplication's right operand. projectM's HLSL parser resets binary precedence on a parenthesized type constructor. After a binary expression inside that group, the parser can continue past its closing parenthesis at the reset precedence. Widmo previously applied conventional arithmetic precedence. [Generated native assignment](native-uv-assignment.glsl)
+The native GLSL dump shows that the subtraction in the first UV assignment of *what to do* is inside the multiplication's right operand. projectM's HLSL parser resets binary precedence on a parenthesized type constructor. After a binary expression inside that group, the parser can continue past its closing parenthesis at the reset precedence. Mleko previously applied conventional arithmetic precedence. [Generated native assignment](native-uv-assignment.glsl)
 
 A two-region fixture distinguishes that form from an otherwise identical constructor with no internal addition. Native red/green values are (102, 153) for the compound constructor and (77, 128) for the plain constructor. Hardware WebGPU matched the native fixture with zero mean RGB error at all five checkpoints. The ordinary playground browser suite now includes the fixture. [Preset](../../fixtures/shader-grouped-constructor.milk) · [Native frame](fixture/1.png)
 
@@ -29,7 +29,7 @@ With the same native textures at frame 30, the mean RGB error on the original fe
 
 ## Reproduction
 
-Run the initial controls on the Widmo checkout at 81cc795. Use the seeded projectM native reference and the same preset revision and 640 × 400 synthetic-audio run as the previous ledger. Supply a native corpus manifest from the ordinary replay that includes all eight originals. Apply the native instrumentation from the [single-frame study](../girlie-composite/RESULTS.md), then apply this directory's native.patch with `patch -p1` from the projectM source tree and rebuild its library. From the disposable Widmo checkout, using copies of this study's files:
+Run the initial controls on the Mleko checkout at 81cc795. Use the seeded projectM native reference and the same preset revision and 640 × 400 synthetic-audio run as the previous ledger. Supply a native corpus manifest from the ordinary replay that includes all eight originals. Apply the native instrumentation from the [single-frame study](../girlie-composite/RESULTS.md), then apply this directory's native.patch with `patch -p1` from the projectM source tree and rebuild its library. From the disposable Mleko checkout, using copies of this study's files:
 
 ```sh
 python3 "$STUDY/capture.py" "$MANIFEST" "$REFERENCE" "$NEW_OUTPUT"

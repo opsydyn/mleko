@@ -5,7 +5,7 @@
     "segment": 30,
     "category": "endpoint",
     "nativeOnly": [],
-    "widmoOnly": [
+    "mlekoOnly": [
       [
         332,
         202
@@ -23,7 +23,7 @@
         198
       ]
     ],
-    "widmoOnly": []
+    "mlekoOnly": []
   },
   {
     "frame": 1,
@@ -31,7 +31,7 @@
     "segment": 578,
     "category": "endpoint",
     "nativeOnly": [],
-    "widmoOnly": [
+    "mlekoOnly": [
       [
         307,
         209
@@ -49,7 +49,7 @@
         209
       ]
     ],
-    "widmoOnly": []
+    "mlekoOnly": []
   },
   {
     "frame": 1,
@@ -57,7 +57,7 @@
     "segment": 824,
     "category": "endpoint",
     "nativeOnly": [],
-    "widmoOnly": [
+    "mlekoOnly": [
       [
         308,
         194
@@ -75,7 +75,7 @@
         194
       ]
     ],
-    "widmoOnly": []
+    "mlekoOnly": []
   },
   {
     "frame": 1,
@@ -88,7 +88,7 @@
         219
       ]
     ],
-    "widmoOnly": []
+    "mlekoOnly": []
   },
   {
     "frame": 1,
@@ -96,7 +96,7 @@
     "segment": 899,
     "category": "endpoint",
     "nativeOnly": [],
-    "widmoOnly": [
+    "mlekoOnly": [
       [
         307,
         219
@@ -114,7 +114,7 @@
         268
       ]
     ],
-    "widmoOnly": []
+    "mlekoOnly": []
   },
   {
     "frame": 1,
@@ -122,7 +122,7 @@
     "segment": 355,
     "category": "endpoint",
     "nativeOnly": [],
-    "widmoOnly": [
+    "mlekoOnly": [
       [
         267,
         268
@@ -140,7 +140,7 @@
         191
       ]
     ],
-    "widmoOnly": []
+    "mlekoOnly": []
   },
   {
     "frame": 1,
@@ -148,7 +148,7 @@
     "segment": 793,
     "category": "endpoint",
     "nativeOnly": [],
-    "widmoOnly": [
+    "mlekoOnly": [
       [
         305,
         191
@@ -166,7 +166,7 @@
         199
       ]
     ],
-    "widmoOnly": []
+    "mlekoOnly": []
   },
   {
     "frame": 2,
@@ -174,7 +174,7 @@
     "segment": 249,
     "category": "endpoint",
     "nativeOnly": [],
-    "widmoOnly": [
+    "mlekoOnly": [
       [
         339,
         206
@@ -192,7 +192,7 @@
         206
       ]
     ],
-    "widmoOnly": []
+    "mlekoOnly": []
   },
   {
     "frame": 2,
@@ -205,7 +205,7 @@
         243
       ]
     ],
-    "widmoOnly": []
+    "mlekoOnly": []
   },
   {
     "frame": 2,
@@ -213,7 +213,7 @@
     "segment": 254,
     "category": "endpoint",
     "nativeOnly": [],
-    "widmoOnly": [
+    "mlekoOnly": [
       [
         232,
         243
@@ -231,7 +231,7 @@
         164
       ]
     ],
-    "widmoOnly": []
+    "mlekoOnly": []
   },
   {
     "frame": 2,
@@ -239,7 +239,7 @@
     "segment": 383,
     "category": "endpoint",
     "nativeOnly": [],
-    "widmoOnly": [
+    "mlekoOnly": [
       [
         322,
         164
@@ -252,7 +252,7 @@
     "segment": 467,
     "category": "endpoint",
     "nativeOnly": [],
-    "widmoOnly": [
+    "mlekoOnly": [
       [
         337,
         194
@@ -270,7 +270,7 @@
         194
       ]
     ],
-    "widmoOnly": []
+    "mlekoOnly": []
   },
   {
     "frame": 2,
@@ -278,7 +278,7 @@
     "segment": 492,
     "category": "endpoint",
     "nativeOnly": [],
-    "widmoOnly": [
+    "mlekoOnly": [
       [
         266,
         274
@@ -296,7 +296,7 @@
         274
       ]
     ],
-    "widmoOnly": []
+    "mlekoOnly": []
   },
   {
     "frame": 2,
@@ -304,7 +304,7 @@
     "segment": 33,
     "category": "endpoint",
     "nativeOnly": [],
-    "widmoOnly": [
+    "mlekoOnly": [
       [
         441,
         59
@@ -322,7 +322,7 @@
         169
       ]
     ],
-    "widmoOnly": []
+    "mlekoOnly": []
   },
   {
     "frame": 2,
@@ -330,7 +330,7 @@
     "segment": 407,
     "category": "endpoint",
     "nativeOnly": [],
-    "widmoOnly": [
+    "mlekoOnly": [
       [
         305,
         169
@@ -343,7 +343,7 @@
     "segment": 410,
     "category": "endpoint",
     "nativeOnly": [],
-    "widmoOnly": [
+    "mlekoOnly": [
       [
         287,
         224
@@ -361,7 +361,7 @@
         224
       ]
     ],
-    "widmoOnly": []
+    "mlekoOnly": []
   },
   {
     "frame": 3,
@@ -369,7 +369,7 @@
     "segment": 18,
     "category": "endpoint",
     "nativeOnly": [],
-    "widmoOnly": [
+    "mlekoOnly": [
       [
         262,
         204
@@ -387,7 +387,7 @@
         204
       ]
     ],
-    "widmoOnly": []
+    "mlekoOnly": []
   },
   {
     "frame": 3,
@@ -395,7 +395,7 @@
     "segment": 61,
     "category": "endpoint",
     "nativeOnly": [],
-    "widmoOnly": [
+    "mlekoOnly": [
       [
         251,
         206
@@ -413,7 +413,7 @@
         13
       ]
     ],
-    "widmoOnly": []
+    "mlekoOnly": []
   },
   {
     "frame": 3,
@@ -421,7 +421,7 @@
     "segment": 323,
     "category": "endpoint",
     "nativeOnly": [],
-    "widmoOnly": [
+    "mlekoOnly": [
       [
         483,
         13
@@ -439,7 +439,7 @@
         193
       ]
     ],
-    "widmoOnly": []
+    "mlekoOnly": []
   },
   {
     "frame": 3,
@@ -447,7 +447,7 @@
     "segment": 499,
     "category": "endpoint",
     "nativeOnly": [],
-    "widmoOnly": [
+    "mlekoOnly": [
       [
         292,
         193
@@ -460,7 +460,7 @@
     "segment": 505,
     "category": "endpoint",
     "nativeOnly": [],
-    "widmoOnly": [
+    "mlekoOnly": [
       [
         213,
         284
@@ -478,7 +478,7 @@
         284
       ]
     ],
-    "widmoOnly": []
+    "mlekoOnly": []
   },
   {
     "frame": 3,
@@ -491,7 +491,7 @@
         17
       ]
     ],
-    "widmoOnly": [
+    "mlekoOnly": [
       [
         483,
         18
@@ -509,7 +509,7 @@
         285
       ]
     ],
-    "widmoOnly": []
+    "mlekoOnly": []
   },
   {
     "frame": 3,
@@ -517,7 +517,7 @@
     "segment": 644,
     "category": "endpoint",
     "nativeOnly": [],
-    "widmoOnly": [
+    "mlekoOnly": [
       [
         518,
         38
@@ -530,7 +530,7 @@
     "segment": 813,
     "category": "endpoint",
     "nativeOnly": [],
-    "widmoOnly": [
+    "mlekoOnly": [
       [
         205,
         282
@@ -548,6 +548,6 @@
         282
       ]
     ],
-    "widmoOnly": []
+    "mlekoOnly": []
   }
 ]

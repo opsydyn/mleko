@@ -27,8 +27,8 @@ try {
         "canvas{position:fixed!important;left:0;top:0;width:640px!important;height:400px!important}",
     });
     await page.evaluate(() => {
-      window.widmoGraph.step();
-      window.widmoGraph.step();
+      window.mlekoGraph.step();
+      window.mlekoGraph.step();
     });
     const image = PNG.sync.read(await page.locator("canvas").screenshot());
     assert.equal(image.width, 640);

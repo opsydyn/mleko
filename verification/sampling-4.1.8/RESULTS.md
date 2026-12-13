@@ -24,7 +24,7 @@ Baseline `0b8fec7`. Mean absolute RGB channel error uses a 0–255 scale. Sets o
 
 Frame 60 · [before](thin-before-60.png) · [after](thin-after-60.png) · [native](thin-native-60.png)
 
-The [thin-line fixture](../fixtures/thin-custom-line-rows.milk) asks for 512 points and separation 120. Widmo previously drew 360 points. Native expands 480 PCM inputs to 512 points starting at zero. Exactly 41 of the 120 baseline frames matched native RGB. All 120 match after the correction.
+The [thin-line fixture](../fixtures/thin-custom-line-rows.milk) asks for 512 points and separation 120. Mleko previously drew 360 points. Native expands 480 PCM inputs to 512 points starting at zero. Exactly 41 of the 120 baseline frames matched native RGB. All 120 match after the correction.
 
 The separate animated control switches between a skipped draw, an oversized request, two points and 137 points. The baseline rejected the per-frame assignment to samples. The new build matches native RGB at all five checkpoints. No baseline pixel score exists for this control.
 
@@ -36,7 +36,7 @@ Use the [previous capture procedure](../waveform-4.1.8/RESULTS.md#reproduction) 
 
 ```sh
 python3 verification/sampling-4.1.8/controls.py "$work/samples"
-WIDMO_ALL_FRAMES=1 capture "$ref418" "$work/samples/sampling-thin.milk"
+MLEKO_ALL_FRAMES=1 capture "$ref418" "$work/samples/sampling-thin.milk"
 capture "$ref418" "$work"/samples/{short,expanded,spectrum,clamped,sampling-thin}.milk
 capture "$ref418" "$work/samples/animated.milk"
 ```

@@ -48,7 +48,7 @@ for (const name of ["Dark Omen", "Lava Lamp", "Magma Pool", "Temporal Rift"]) {
             x: (i / 4) % 640,
             y: Math.floor(i / 2560),
             native: [...a.subarray(i, i + 3)],
-            widmo: [...b.subarray(i, i + 3)],
+            mleko: [...b.subarray(i, i + 3)],
           };
           different++;
         }

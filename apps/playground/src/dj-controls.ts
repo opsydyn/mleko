@@ -24,8 +24,7 @@ import {
 import { Schema } from "effect";
 import { Command, UiSchema } from "effect/ui";
 import { Html, HtmlSubscription } from "effect/ui/html";
-import { colours } from "@widmo/audio";
-import "./dj-controls.css";
+import { colours } from "@mleko/audio";
 import { brandName, wordmark } from "./brand/brand";
 import { KeepChoice, oneOf, RecallChoice } from "./choices";
 import { PresetLoadSchema, presetStatus } from "./preset-load";
@@ -101,7 +100,7 @@ const platters: Record<
   Turntable: { ring: "Halo", surface: "Turntable", follows: true, arm: false },
 };
 // The platter look is kept between visits under this key.
-const platterKey = "widmo/dj/platter";
+const platterKey = "mleko/dj/platter";
 // What the desk's knobs, faders and switches do at a detent: a nudge in the hand, where the
 // device can give one, and no click, which would be heard over the mix.
 const detent = "Nudge" as const;

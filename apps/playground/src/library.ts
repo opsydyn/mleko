@@ -1,5 +1,5 @@
 import { Effect, Layer, Option, type Redacted, Ref, Schema } from "effect";
-import type { TrackTags } from "@widmo/audio";
+import type { TrackTags } from "@mleko/audio";
 import { FetchHttpClient, type HttpClient } from "effect/http";
 import { Command } from "effect/ui";
 import { ProtocolFailure } from "@opsydyn/opensubsonic-effect";

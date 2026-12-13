@@ -12,7 +12,7 @@
 
 ## Change
 
-Authentic now rasterises interleaved outlines in the same reversed-row texture as their fills. Only the raster quad and fragment row change orientation. Endpoint coordinates, half-pixel offsets, coverage, blend selection and draw order remain in place. [Geometry planning](../../packages/widmo/src/legacy-geometry.ts) walks contiguous runs once and retains occurrence indices across skipped variants. The two 16-instance shape groups and following waveform can share one round trip. The first non-interleaved group retains its own pair. The 4.1.3 replay retains history-oriented outlines. No public API or audio changes.
+Authentic now rasterises interleaved outlines in the same reversed-row texture as their fills. Only the raster quad and fragment row change orientation. Endpoint coordinates, half-pixel offsets, coverage, blend selection and draw order remain in place. [Geometry planning](../../packages/mleko/src/legacy-geometry.ts) walks contiguous runs once and retains occurrence indices across skipped variants. The two 16-instance shape groups and following waveform can share one round trip. The first non-interleaved group retains its own pair. The 4.1.3 replay retains history-oriented outlines. No public API or audio changes.
 
 ## Flower measurements
 
@@ -58,7 +58,7 @@ set -e
 z=verification/shared-rows-4.1.8
 m=verification/music-4.1.8
 for i in 0 1 2 3 4 5; do
-  WIDMO_MILK_CORPUS="$S/batch$i.json" node_modules/.bin/playwright test -c apps/playground/playwright.config.ts -g 'native comparison' --fully-parallel --workers=4 --output "$O/run$i" --reporter=json > "$O/run$i.json"
+  MLEKO_MILK_CORPUS="$S/batch$i.json" node_modules/.bin/playwright test -c apps/playground/playwright.config.ts -g 'native comparison' --fully-parallel --workers=4 --output "$O/run$i" --reporter=json > "$O/run$i.json"
   python3 verification/native/ledger.py "$S/after$i-scan.json" "$O/run$i.json" "$O/run$i" e03b83e3338d8f1ed6cbcf908c719f249ef24288 > "$O/ledger$i.json"
 done
 python3 "$z/verify.py" "$S" "$O"

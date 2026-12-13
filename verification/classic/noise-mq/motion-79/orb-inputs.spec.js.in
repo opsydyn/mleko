@@ -12,9 +12,9 @@ for (const j of JSON.parse(readFileSync(process.env.MOTION_JOBS)))
     await page.evaluate(() => (window.singleTrace = { frame: 79, pixels: true, draws: {} }));
     await page.getByLabel("MilkDrop preset").setInputFiles(j.file);
     await expect(page.getByRole("status")).toHaveText("Loaded " + j.name + ".milk");
-    expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+    expect(await page.evaluate(() => window.mlekoProbe.stats.fallback)).toBe(false);
     await page.evaluate(() => {
-      while (window.widmoGraph.stats().tick < 79) window.widmoGraph.step();
+      while (window.mlekoGraph.stats().tick < 79) window.mlekoGraph.step();
     });
     for (const label of ["map", "previous", "motion"])
       writeFileSync(

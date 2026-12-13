@@ -33,17 +33,23 @@ const sqlite = (): runtime.D1Database => {
   return {
     prepare: (query: string) => statement(query, []),
     // As D1 does: every statement, or none of them.
-    batch: async (statements: ReadonlyArray<ReturnType<typeof statement>>) => {
+    batch: (statements: ReadonlyArray<ReturnType<typeof statement>>) => {
       database.exec("BEGIN");
-      try {
-        const results = [];
-        for (const each of statements) results.push(await each.run());
-        database.exec("COMMIT");
-        return results;
-      } catch (error) {
-        database.exec("ROLLBACK");
-        throw error;
-      }
+      return statements
+        .reduce(
+          (done, each) => done.then(async (results) => [...results, await each.run()]),
+          Promise.resolve<ReadonlyArray<unknown>>([]),
+        )
+        .then(
+          (results) => {
+            database.exec("COMMIT");
+            return results;
+          },
+          (error: unknown) => {
+            database.exec("ROLLBACK");
+            return Promise.reject(error);
+          },
+        );
     },
   } as unknown as runtime.D1Database;
 };

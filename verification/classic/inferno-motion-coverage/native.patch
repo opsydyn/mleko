@@ -12,8 +12,8 @@
  
      motionTexture->Bind(0, m_sampler);
  
-+    const char* out = std::getenv("WIDMO_MV_DIR");
-+    const char* wantFrame = std::getenv("WIDMO_MV_FRAME");
++    const char* out = std::getenv("MLEKO_MV_DIR");
++    const char* wantFrame = std::getenv("MLEKO_MV_FRAME");
 +    const bool capture = out && wantFrame && m_presetState.renderContext.frame == std::atoi(wantFrame);
 +    FILE* points=nullptr;
 +    if(capture) {
@@ -75,7 +75,7 @@
      glAttachShader(m_shaderProgram, vertexShader);
      glAttachShader(m_shaderProgram, fragmentShader);
  
-+    if (std::getenv("WIDMO_MV_FRAME") && vertexShaderSource.find("length_multiplier")!=std::string::npos) {
++    if (std::getenv("MLEKO_MV_FRAME") && vertexShaderSource.find("length_multiplier")!=std::string::npos) {
 +        const char* varyings[]={"gl_Position","fragment_color"};
 +        glTransformFeedbackVaryings(m_shaderProgram,2,varyings,GL_INTERLEAVED_ATTRIBS);
 +    }

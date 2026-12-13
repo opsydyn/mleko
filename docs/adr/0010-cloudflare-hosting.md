@@ -2,6 +2,14 @@
 
 Accepted, 2026-12-06. The choices in it were settled with the user on 2026-12-05, and both sites were deployed to production on 2026-12-06. The full plan, with the evidence behind each setting, is [docs/plans/2026-12-05-cloudflare-alchemy-deploy.md](../plans/2026-12-05-cloudflare-alchemy-deploy.md).
 
+### Implementation update, 13 December 2026
+
+Vite emits the Player and DJ page styles as CSS and Astro includes the showcase styles in static HTML. Both use Pleat. The hosting configuration is unchanged. The [layout comparison](../../verification/pleat/LAYOUTS.md) covers local production builds. Hosted assets still need verification after deployment.
+
+### Implementation update, 12 December 2026
+
+The Player now uses Pleat for the triangle buttons and preset drop hint. The [local visual comparison](../../verification/pleat/RESULTS.md) covers these controls. The hosted build still needs its own browser check after deployment.
+
 ## Context
 
 Two sites are ready to be public:
@@ -49,7 +57,7 @@ The user's other repository, `opsydyn/fold-kit-experiments`, already deploys sit
 - **The deployed build is not the tested build.**
   - `Website.Vite` adds Alchemy's Cloudflare Vite plugin to `apps/playground/vite.config.ts`.
   - `Website.Astro` injects a Cloudflare adapter and prerenders the pages in workerd.
-  - So the GPU browser suite must also run against each deployed Mleko. `apps/playground/playwright.config.ts` takes `MLEKO_URL` for that. If the Alchemy build breaks the audio worklet, the module Worker or the vanilla-extract styles, Mleko moves to `StaticSite`.
+  - So the GPU browser suite must also run against each deployed Mleko. `apps/playground/playwright.config.ts` takes `MLEKO_URL` for that. If the Alchemy build breaks the audio worklet, the module Worker or the Pleat control styles, Mleko moves to `StaticSite`.
   - If workerd cannot prerender a showcase page, the showcase sets `prerenderEnvironment: "node"`.
 - **`apps/showcase` carries a build-only dev dependency**, `@alchemy.run/frontend-frameworks`. `Website.Astro` loads it from the app.
 - **Uncommitted work from other sessions blocks a production deploy.** The gate reads the whole checkout. That is intended: the Mleko build reads `packages/` and `verification/`.

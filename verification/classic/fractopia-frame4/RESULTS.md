@@ -1,8 +1,8 @@
 # Fractopia Kaleidoscope frame-4 warp
 
-The 20 frame-4 pixels now match projectM 4.1.3 on the Apple M4 Pro. With projectM’s incoming history and both blur textures fixed, Widmo reproduced every RGBA8 byte of the 640 × 400 warp. Both UV components, both sampled main-texture channels and all 256,000 final blue values matched as float32. The frame-3 verifier still reproduces every retained hash. [Inputs, measurements and hashes](trace.json)
+The 20 frame-4 pixels now match projectM 4.1.3 on the Apple M4 Pro. With projectM’s incoming history and both blur textures fixed, Mleko reproduced every RGBA8 byte of the 640 × 400 warp. Both UV components, both sampled main-texture channels and all 256,000 final blue values matched as float32. The frame-3 verifier still reproduces every retained hash. [Inputs, measurements and hashes](trace.json)
 
-| Display pixels | Channel | projectM byte | Widmo before → after | projectM final blue × 255 |
+| Display pixels | Channel | projectM byte | Mleko before → after | projectM final blue × 255 |
 | --- | --- | ---: | ---: | ---: |
 | 20 | Blue | 20–23 | one higher → equal | 20.499999–23.499999 |
 
@@ -15,7 +15,7 @@ ret.z *= 0.95;
 ret.z += 0.03-GetBlur3(uv-floor(uv)).x - tex2D( sampler_main, my_uv - floor(my_uv)).y*0.05;
 ```
 
-Widmo evaluated the source order. Metal fused it as `fma(b, 0.95, fma(−m, 0.05, 0.03 − x))`. projectM computed `fma(b, 0.95, 0.03) − fma(m, 0.05, x)`. Here `b` is the blue value before decay, `x` the blur-3 red channel and `m` the main-texture green channel. That model reproduced every native float and byte. The previous order differed in 35,004 final values; 34,692 of them were one to three units in the last place apart. Twenty of those crossed an RGBA8 rounding boundary. [Model scores](trace.json)
+Mleko evaluated the source order. Metal fused it as `fma(b, 0.95, fma(−m, 0.05, 0.03 − x))`. projectM computed `fma(b, 0.95, 0.03) − fma(m, 0.05, x)`. Here `b` is the blue value before decay, `x` the blur-3 red channel and `m` the main-texture green channel. That model reproduced every native float and byte. The previous order differed in 35,004 final values; 34,692 of them were one to three units in the last place apart. Twenty of those crossed an RGBA8 rounding boundary. [Model scores](trace.json)
 
 Observing intermediate values changes projectM’s fused operations. A capture that recorded the steps changed 34,908 final values, and one that recorded the inputs changed 97. The reference therefore records only the final value, beside the sampled blue that was already observed. Every probe left the RGBA8 warp unchanged.
 
@@ -36,7 +36,7 @@ All 139 residual differences in e3 are in the inner product. The three lines sha
 
 ## Production change
 
-The importer emits `v = roundedScalar(v + c) - roundedScalar(s + t)` for a scalar `v += c - s - t`. It applies only when `c` is a numeric literal and both `s` and `t` read textures. Both observations are needed because Metal otherwise keeps the source order. One subtraction, interpolated operands, vector destinations and plain assignment keep the source order. A unit test covers each excluded form. Disabling the rule made both that test and the frame-4 verifier fail. [Shader translation](../../../packages/widmo/src/milk-shader.ts)
+The importer emits `v = roundedScalar(v + c) - roundedScalar(s + t)` for a scalar `v += c - s - t`. It applies only when `c` is a numeric literal and both `s` and `t` read textures. Both observations are needed because Metal otherwise keeps the source order. One subtraction, interpolated operands, vector destinations and plain assignment keep the source order. A unit test covers each excluded form. Disabling the rule made both that test and the frame-4 verifier fail. [Shader translation](../../../packages/mleko/src/milk-shader.ts)
 
 ## Regression fixture
 
@@ -84,16 +84,16 @@ bun run preview --host 127.0.0.1
 bun verification/classic/fractopia-frame4/verify.ts "$ORIGINAL" "$PREVIEW"
 ```
 
-To regenerate the native observations on macOS, build the pinned reference with both probes. Set `REFERENCE` to the executable printed by the build, and `CAPTURE` and `FINAL` to new directories. `WIDMO_FRACTOPIA_FRAME` selects the captured frame and defaults to 3. `WIDMO_PROBE_OUTPUT` replaces the recorded float attachment. [Expression probe](probe.patch) · [Expected hashes](trace.json)
+To regenerate the native observations on macOS, build the pinned reference with both probes. Set `REFERENCE` to the executable printed by the build, and `CAPTURE` and `FINAL` to new directories. `MLEKO_FRACTOPIA_FRAME` selects the captured frame and defaults to 3. `MLEKO_PROBE_OUTPUT` replaces the recorded float attachment. [Expression probe](probe.patch) · [Expected hashes](trace.json)
 
 ```sh
-WIDMO_FRACTOPIA_PROBE=1 WIDMO_EXPRESSION_PROBE=1 bash verification/native/build.sh "$REFERENCE_OUTPUT"
+MLEKO_FRACTOPIA_PROBE=1 MLEKO_EXPRESSION_PROBE=1 bash verification/native/build.sh "$REFERENCE_OUTPUT"
 mkdir -p "$CAPTURE" "$FINAL"
-WIDMO_FRACTOPIA_FRAME=4 WIDMO_FRACTOPIA_CAPTURE="$CAPTURE" WIDMO_TRACE="$CAPTURE/signals.f32" \
-  WIDMO_TEXTURE_DIR="$PWD/packages/widmo/assets" "$REFERENCE" "$ORIGINAL" "$CAPTURE"
-WIDMO_FRACTOPIA_FRAME=4 WIDMO_FRACTOPIA_CAPTURE="$FINAL" WIDMO_TRACE="$FINAL/signals.f32" \
-  WIDMO_PROBE_OUTPUT='vec4(ret.z, measuredBlue, 0., 0.)' \
-  WIDMO_TEXTURE_DIR="$PWD/packages/widmo/assets" "$REFERENCE" "$ORIGINAL" "$FINAL"
+MLEKO_FRACTOPIA_FRAME=4 MLEKO_FRACTOPIA_CAPTURE="$CAPTURE" MLEKO_TRACE="$CAPTURE/signals.f32" \
+  MLEKO_TEXTURE_DIR="$PWD/packages/mleko/assets" "$REFERENCE" "$ORIGINAL" "$CAPTURE"
+MLEKO_FRACTOPIA_FRAME=4 MLEKO_FRACTOPIA_CAPTURE="$FINAL" MLEKO_TRACE="$FINAL/signals.f32" \
+  MLEKO_PROBE_OUTPUT='vec4(ret.z, measuredBlue, 0., 0.)' \
+  MLEKO_TEXTURE_DIR="$PWD/packages/mleko/assets" "$REFERENCE" "$ORIGINAL" "$FINAL"
 shasum -a 256 "$CAPTURE"/*.rgba "$CAPTURE/uv-and-samples.f32" "$FINAL/uv-and-samples.f32"
 ```
 

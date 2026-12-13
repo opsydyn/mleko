@@ -6,7 +6,7 @@ All 16 originals previously blocked first on `rad` or `ang` advanced. Seven now 
 
 Both shaders receive vertex-interpolated radius and angle. In projectM 4.1.3, `PerPixelMesh.cpp` initializes the warp mesh as 32 × 24 uniform cells. With centered coordinates in [−1, 1], each axis is scaled by its viewport dimension divided by the larger dimension. Warp radius is the length of that scaled vector. The center vertex gets angle zero. Signed angles wrap across the negative horizontal axis, and interpolation carries that discontinuity into the adjacent row of cells.
 
-For composite, `FinalComposite.cpp` uses cubic vertex spacing with 30 × 22 visible cells and duplicated center lines. It divides radius by the length of the aspect vector, so corner vertices have radius one. The four center vertices carry angles 5π/4, 7π/4, 3π/4 and π/4 in reading order. On the right horizontal axis the upper cells approach 2π and the lower cells approach zero. Widmo uses this same composite grid when a shader reads both hue and polar coordinates.
+For composite, `FinalComposite.cpp` uses cubic vertex spacing with 30 × 22 visible cells and duplicated center lines. It divides radius by the length of the aspect vector, so corner vertices have radius one. The four center vertices carry angles 5π/4, 7π/4, 3π/4 and π/4 in reading order. On the right horizontal axis the upper cells approach 2π and the lower cells approach zero. Mleko uses this same composite grid when a shader reads both hue and polar coordinates.
 
 ## Center, edges and seams
 
@@ -37,7 +37,7 @@ The 16 originals use polar coordinates in composite only (10), warp only (4), or
 | martin – starfield sectors | 30 | 34.26 | 82.74% |
 | martin – tiling the tube | 60 | 4.61 | 8.89% |
 
-The first replay exposed a WGSL compile error in *tiling the tube*. Its shader clamps an RGB blur sample with scalar bounds. Matching the native compiler's operand widths allowed the original to finish all five checkpoints. It passed frames 1, 30 and 120. These captures show its first failing checkpoint. [Native frame 60](tiling-native-60.png) · [Widmo frame 60](tiling-widmo-60.png)
+The first replay exposed a WGSL compile error in *tiling the tube*. Its shader clamps an RGB blur sample with scalar bounds. Matching the native compiler's operand widths allowed the original to finish all five checkpoints. It passed frames 1, 30 and 120. These captures show its first failing checkpoint. [Native frame 60](tiling-native-60.png) · [Mleko frame 60](tiling-mleko-60.png)
 
 | Still blocked original | Next importer diagnostic |
 | --- | --- |
@@ -55,17 +55,17 @@ Type checking, lint, formatting, dead-code checks, 346 unit tests and all 37 sta
 
 ## Reproduction
 
-Build the pinned native reference and check out the original collection using the [macOS instructions](../RESULTS.md#reproduce-the-collection-run-on-macos). Run from the Widmo checkout with the same `work` and `native` variables.
+Build the pinned native reference and check out the original collection using the [macOS instructions](../RESULTS.md#reproduce-the-collection-run-on-macos). Run from the Mleko checkout with the same `work` and `native` variables.
 
 ```sh
 fixture=verification/fixtures/shader-polar.milk
 mkdir -p "$work/polar-landscape" "$work/polar-portrait"
-WIDMO_TRACE="$work/polar-portrait/signals.f32" "$native" "$fixture" "$work/polar-portrait" --portrait
-WIDMO_TRACE="$work/polar-landscape/signals.f32" "$native" "$fixture" "$work/polar-landscape"
-WIDMO_CAPTURE_ONLY=1 bun verification/native/corpus.ts "$native" "$fixture" > "$work/polar-control.log"
+MLEKO_TRACE="$work/polar-portrait/signals.f32" "$native" "$fixture" "$work/polar-portrait" --portrait
+MLEKO_TRACE="$work/polar-landscape/signals.f32" "$native" "$fixture" "$work/polar-landscape"
+MLEKO_CAPTURE_ONLY=1 bun verification/native/corpus.ts "$native" "$fixture" > "$work/polar-control.log"
 manifest=$(sed -n 's/^Native comparison manifest //p' "$work/polar-control.log")
 bun run build
-WIDMO_RGB_MASK=1 WIDMO_MILK_CORPUS="$manifest" bunx playwright test -c apps/playground/playwright.config.ts \
+MLEKO_RGB_MASK=1 MLEKO_MILK_CORPUS="$manifest" bunx playwright test -c apps/playground/playwright.config.ts \
   -g 'native comparison shader-polar|renders projectM polar mesh coordinates'
 python3 verification/native/batch.py "$work/presets" "$native" "$work/polar-originals" \
   --baseline verification/classic/shader-hue/corpus.json \

@@ -10,7 +10,7 @@ retro feel without changing what they draw.
 
 ## Parts
 
-1. **The picture**, `openCathodeRay` in `@widmo/webgpu`: one last pass over whatever
+1. **The picture**, `openCathodeRay` in `@mleko/webgpu`: one last pass over whatever
    reaches a screen, at the screen's own size. Barrel distortion with black rounded
    corners, a slight misconvergence of red and blue, bloom, scanlines that bright colours
    bleed through, an aperture-grille phosphor mask, a vignette, a faint flicker and a slow

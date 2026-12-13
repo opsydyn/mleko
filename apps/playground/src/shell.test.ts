@@ -9,9 +9,7 @@ import { RecallChoice } from "./choices";
 import { Shell } from "./shell";
 import { keptIn, refusing, storage } from "./test-storage";
 
-// The drop hint's style comes from vanilla-extract, which these tests do not build.
-vi.mock("./controls.css", () => ({ presetDropHint: "preset-drop-hint" }));
-// happy-dom lacks CSS cascade layers, which the message line's styles are written in.
+// happy-dom lacks the CSS cascade layers used by the status line and drop hint.
 // Playwright exercises them in Chromium.
 vi.mock("@pleat/ui", () => ({ css: () => identity }));
 
@@ -66,7 +64,7 @@ it.effect("switches the theme from the wordmark and keeps it for the next visit"
 it.effect("starts Standard on anything else, and says when the theme will not last", () =>
   Effect.gen(function* () {
     for (const junk of ["Gold", '"Gold"', "not json"])
-      expect((yield* mountPage(storage({ "widmo/skin": junk }))).skin()).toBe("Standard");
+      expect((yield* mountPage(storage({ "mleko/skin": junk }))).skin()).toBe("Standard");
     const page = yield* mountPage(refusing);
     expect(page.toggle().title).toBe("Mleko theme");
     yield* page.click();
@@ -119,4 +117,15 @@ it.effect(
         .drop(Locator.tag("canvas"), { files: [milk] })
         .emitted({ _tag: "Drop", files: [milk] });
     }),
+);
+
+it.effect("uses a legacy theme until a new choice is saved", () =>
+  Effect.gen(function* () {
+    const store = storage({ "widmo/skin": '"Mleko"' });
+    const page = yield* mountPage(store);
+    expect(page.skin()).toBe("Mleko");
+    yield* page.click();
+    expect(store.getItem("mleko/skin")).toBe('"Standard"');
+    expect((yield* mountPage(store)).skin()).toBe("Standard");
+  }),
 );

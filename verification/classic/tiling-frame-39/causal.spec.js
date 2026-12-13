@@ -3,10 +3,10 @@ import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { PNG } from "pngjs";
 import { observeGpu } from "./gpu-probe";
-const root = process.env.WIDMO_TRACE_WORK,
-  native = process.env.WIDMO_NATIVE_DIR;
-const preset = process.env.WIDMO_STAGE_PRESET;
-const target = Number(process.env.WIDMO_FRAME || 39),
+const root = process.env.MLEKO_TRACE_WORK,
+  native = process.env.MLEKO_NATIVE_DIR;
+const preset = process.env.MLEKO_STAGE_PRESET;
+const target = Number(process.env.MLEKO_FRAME || 39),
   width = 640,
   height = 400;
 const names = ["warp", "fill", "shapes", "basic", "overlay", "blur1"];
@@ -24,13 +24,13 @@ async function load(page, first, control = {}) {
   if (first) await set(page, first.n, first.names, first.replacements);
   await page.getByLabel("MilkDrop preset").setInputFiles(preset);
   await expect(page.getByRole("status")).toHaveText("Loaded " + basename(preset));
-  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  expect(await page.evaluate(() => window.mlekoProbe.stats.fallback)).toBe(false);
 }
 async function step(page, n) {
   await page.evaluate((n) => {
-    while (window.widmoGraph.stats().tick < n) window.widmoGraph.step();
+    while (window.mlekoGraph.stats().tick < n) window.mlekoGraph.step();
   }, n);
-  expect(await page.evaluate(() => window.widmoGraph.stats().tick)).toBe(n);
+  expect(await page.evaluate(() => window.mlekoGraph.stats().tick)).toBe(n);
 }
 async function set(page, n, names, repls = {}) {
   await page.evaluate(
@@ -102,12 +102,12 @@ for (const [label, frames] of [
     }
   });
 }
-const cases = process.env.WIDMO_CASE_FILE
-  ? JSON.parse(await readFile(process.env.WIDMO_CASE_FILE, "utf8"))
+const cases = process.env.MLEKO_CASE_FILE
+  ? JSON.parse(await readFile(process.env.MLEKO_CASE_FILE, "utf8"))
   : [];
 for (const row of cases) {
   test("isolate " + row.id, async ({ page }, info) => {
-    const dest = join(root, process.env.WIDMO_BATCH || "interventions");
+    const dest = join(root, process.env.MLEKO_BATCH || "interventions");
     await mkdir(dest, { recursive: true });
     const keys = Object.keys(row.input || {}),
       replacements = {};

@@ -29,13 +29,8 @@ export type Asked = Data.TaggedEnum<{
 export const Asked = Data.taggedEnum<Asked>();
 
 /** A path's part as it was written, or none where it cannot be read. */
-const part = (encoded: string) => {
-  try {
-    return decodeURIComponent(encoded);
-  } catch {
-    return undefined;
-  }
-};
+const part = (encoded: string) =>
+  Option.getOrUndefined(Option.liftThrowable(decodeURIComponent)(encoded));
 
 const tracks = (method: string, id: string | undefined, leaf: string | undefined): Asked => {
   if (id === undefined) return method === "GET" ? Asked.ListTracks() : Asked.Nothing();

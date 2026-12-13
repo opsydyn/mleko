@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import fc from "fast-check";
-import { estimateBpm } from "@widmo/audio";
+import { estimateBpm } from "@mleko/audio";
 import {
   demoBars,
   demoCycle,
@@ -20,13 +20,21 @@ import { TrackLoad } from "./track-load";
 
 const sides = ["A", "B"] as const;
 
-it("synthesises the same whole number of bars every time, within full scale", () => {
-  for (const side of sides) {
+// Each deck synthesises about a minute of stereo audio twice, alongside the browser builds.
+it.each(sides)(
+  "synthesises deck %s deterministically over whole bars within full scale",
+  { timeout: 15_000 },
+  (side) => {
     const first = synthesise(side),
       again = synthesise(side);
     expect(first.left.length).toBe(Math.round((demoBars * 240 * 48000) / demoTempo[side]));
     expect(first.right.length).toBe(first.left.length);
-    expect(again.left).toEqual(first.left);
+    // Compare the PCM directly so the matcher needn't enumerate millions of samples.
+    for (const channel of ["left", "right"] as const) {
+      const original = first[channel];
+      expect(again[channel].length).toBe(original.length);
+      expect(again[channel].findIndex((sample, i) => !Object.is(sample, original[i]))).toBe(-1);
+    }
     let peak = 0,
       apart = 0;
     for (let i = 0; i < first.left.length; i++) {
@@ -37,10 +45,8 @@ it("synthesises the same whole number of bars every time, within full scale", ()
     expect(peak).toBeLessThanOrEqual(1);
     // The decks' visuals read both channels, so the two must differ.
     expect(apart).toBeGreaterThan(0.05);
-  }
-  // Four tracks of some three million samples each: a second alone, and eight when every
-  // other check runs beside it, so it is given longer than a test's usual five.
-}, 60_000);
+  },
+);
 
 it("gives each deck a tempo the analyser finds, close enough for Match to align them", () => {
   for (const side of sides)

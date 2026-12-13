@@ -17,13 +17,13 @@ replace_once(preset, "if (!dir || frame > 60)", "if (!dir || frame > 39)")
 replace_once(preset, "if (frame <= 60 &&", "if (frame <= 39 &&")
 replace_once(
     preset,
-    'if (frame == 60 && std::getenv("WIDMO_STAGES")) {\n        auto prior',
-    'if (frame >= 2 && frame <= 39 && std::getenv("WIDMO_STAGES")) {\n        auto prior',
+    'if (frame == 60 && std::getenv("MLEKO_STAGES")) {\n        auto prior',
+    'if (frame >= 2 && frame <= 39 && std::getenv("MLEKO_STAGES")) {\n        auto prior',
 )
 replace_once(
     preset,
-    'if (frame == 60 && std::getenv("WIDMO_STAGES")) {\n        auto path',
-    'if (frame == 39 && std::getenv("WIDMO_STAGES")) {\n        auto path',
+    'if (frame == 60 && std::getenv("MLEKO_STAGES")) {\n        auto path',
+    'if (frame == 39 && std::getenv("MLEKO_STAGES")) {\n        auto path',
 )
 replace_once(
     directory / "CustomShape.cpp",

@@ -18,7 +18,7 @@
     70,
     149
    ],
-   "widmo": [
+   "mleko": [
     117,
     117,
     117
@@ -34,7 +34,7 @@
     476,
     160
    ],
-   "widmo": [
+   "mleko": [
     5,
     9,
     5
@@ -50,7 +50,7 @@
     374,
     201
    ],
-   "widmo": [
+   "mleko": [
     5,
     5,
     5
@@ -66,7 +66,7 @@
     344,
     331
    ],
-   "widmo": [
+   "mleko": [
     6,
     14,
     6
@@ -82,7 +82,7 @@
     516,
     383
    ],
-   "widmo": [
+   "mleko": [
     105,
     105,
     105
@@ -100,7 +100,7 @@
     374,
     201
    ],
-   "widmo": [
+   "mleko": [
     5,
     5,
     5
@@ -116,7 +116,7 @@
     344,
     331
    ],
-   "widmo": [
+   "mleko": [
     6,
     14,
     6
@@ -176,7 +176,7 @@
    "u-noexp": "fZoomExponent 1, warp 0.01",
    "u-neither": "fZoomExponent 1, warp 0"
   },
-  "widmoVariants": {
+  "mlekoVariants": {
    "before": "CPU float64 exponent from the unrounded radius; CPU float64 sum of the four warp terms",
    "gpuPowFloat64Radius": "pow(zoomExp, 2r-1) in WGSL, radius from exact products",
    "cpuPowFloat32Radius": "CPU float64 exponent, radius from float32 products",
@@ -331,7 +331,7 @@
   }
  },
  "zoomExponent": {
-  "description": "pow(0.42, 2r - 1) for the 825 vertex radii at 640x400, computed in a Metal compute kernel on the same GPU and compared with Widmo's previous float64 value rounded to float32",
+  "description": "pow(0.42, 2r - 1) for the 825 vertex radii at 640x400, computed in a Metal compute kernel on the same GPU and compared with Mleko's previous float64 value rounded to float32",
   "verticesDifferingFromFloat64": {
    "fast::pow": 339,
    "precise::pow": 267,
@@ -341,7 +341,7 @@
    "precise::powr": 267
   },
   "fastPowVersusFastExp2Log2": "equal except at the two vertices where 2r - 1 is exactly 1",
-  "injectedAsWidmoExponent": {
+  "injectedAsMlekoExponent": {
    "fast::pow": {
     "u-base": [
      97,
@@ -590,7 +590,7 @@
     243
    ]
   },
-  "remaining": "Per-pixel equations that read ang. projectM supplies atan2f of the float32 aspect-scaled coordinates, widened to double; Widmo supplies a float64 atan2 of exact products. That likely cause was not tested further."
+  "remaining": "Per-pixel equations that read ang. projectM supplies atan2f of the float32 aspect-scaled coordinates, widened to double; Mleko supplies a float64 atan2 of exact products. That likely cause was not tested further."
  },
  "originalOverOneHundredTwentyFrames": {
   "description": "The unmodified original, RGB comparison with the usual tolerances",

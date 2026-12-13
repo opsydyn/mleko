@@ -21,7 +21,7 @@ The reference behavior depends on an unwritten GLSL value and the pinned native 
 
 ## Reproduction
 
-Use the 640 × 400 synthetic audio capture on projectM 4.1.3 described in the [preceding study](../eight-composites/RESULTS.md). Build that study's patched native library and use its native reference executable (a frame-one build also suffices for the intermediate probes). Run the following from the Widmo root with absolute paths. HELD is the native frame-one main texture from the eight-composite capture. Use checkout 956e6d0 for the pre-fix measurements, copying the study files from this revision.
+Use the 640 × 400 synthetic audio capture on projectM 4.1.3 described in the [preceding study](../eight-composites/RESULTS.md). Build that study's patched native library and use its native reference executable (a frame-one build also suffices for the intermediate probes). Run the following from the Mleko root with absolute paths. HELD is the native frame-one main texture from the eight-composite capture. Use checkout 956e6d0 for the pre-fix measurements, copying the study files from this revision.
 
 ```sh
 python3 "$STUDY/probe.py" "$ORIGINAL" "$REFERENCE" "$HELD" "$OUTPUT"

@@ -1,8 +1,0 @@
-tags: ["vitest", "mutants"]
-
-tasks:
-  test:
-    inputs:
-      - "/packages/webgpu/src/**/*"
-      - "/packages/audio/src/**/*"
-      - "/packages/ui-webgpu/src/**/*"

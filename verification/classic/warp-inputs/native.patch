@@ -12,7 +12,7 @@
      glAttachShader(m_shaderProgram, vertexShader);
      glAttachShader(m_shaderProgram, fragmentShader);
  
-+    if (std::getenv("WIDMO_WARP_CONTROL") && vertexShaderSource.find("zoom2Inverse") != std::string::npos) {
++    if (std::getenv("MLEKO_WARP_CONTROL") && vertexShaderSource.find("zoom2Inverse") != std::string::npos) {
 +        const char* varying = "frag_TEXCOORD0";
 +        glTransformFeedbackVaryings(m_shaderProgram, 1, &varying, GL_INTERLEAVED_ATTRIBS);
 +    }
@@ -26,9 +26,9 @@
      }
  
 +    static int measuredFrame=0;
-+    if (++measuredFrame==std::atoi(std::getenv("ORB_FRAME")?std::getenv("ORB_FRAME"):"0") && std::getenv("WIDMO_WARP_CONTROL")) {
++    if (++measuredFrame==std::atoi(std::getenv("ORB_FRAME")?std::getenv("ORB_FRAME"):"0") && std::getenv("MLEKO_WARP_CONTROL")) {
 +        auto save=[](const char* name,const void* bytes,size_t count) {
-+            auto path=std::string(std::getenv("WIDMO_ORB_DRAWS"))+"/"+name;
++            auto path=std::string(std::getenv("MLEKO_ORB_DRAWS"))+"/"+name;
 +            FILE* file=std::fopen(path.c_str(),"wb");
 +            if (!file || std::fwrite(bytes,1,count,file)!=count || std::fclose(file))std::abort();
 +        };

@@ -20,7 +20,7 @@ Its bits and library changes are built: every part named below exists in
 - `first-light.ts` runs the Player's picture on its own graph session and canvas.
 - `dj-session.ts` opens the DJ Program lazily, on its own canvas and device, through
   `openDjProgram` and `openGraphMixer`. `switchView` moves the canvas and resumes it.
-- `openSurface` in `@widmo/webgpu` asks for a device per canvas. Three screens that share
+- `openSurface` in `@mleko/webgpu` asks for a device per canvas. Three screens that share
   pictures need one device with three canvas contexts.
 - `openGraphMixer.draw(view, a, b, mix)` already blends two pictures into any texture
   view, with each picture's own dissolve. Mix and each screen can be that same pass.
@@ -31,7 +31,7 @@ Each step is one commit, with its tests, and leaves every existing check passing
 
 ### 1. One device, several surfaces
 
-In `@widmo/webgpu`, split `openSurface` into `openDevice` and `attachCanvas(device,
+In `@mleko/webgpu`, split `openSurface` into `openDevice` and `attachCanvas(device,
 canvas)`. `openSurface` becomes the two together, so Player and DJ are unchanged.
 
 - Tests: the existing browser suites pass unchanged. A new browser test opens one device,

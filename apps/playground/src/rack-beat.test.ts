@@ -1,5 +1,5 @@
 import * as fc from "fast-check";
-import { beatSpanAt, type BeatSpan } from "@widmo/audio";
+import { beatSpanAt, type BeatSpan } from "@mleko/audio";
 import { expect, it } from "vitest";
 import {
   beatNumber,

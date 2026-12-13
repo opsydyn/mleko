@@ -28,7 +28,7 @@ All nine zero-offset native tiles matched the historical captures byte-for-byte.
 
 ## Reproduce
 
-Use the [instrumented projectM setup](../outline-axis-sweep/RESULTS.md#reproduction), the original girlie affairs preset, and a disposable Widmo checkout at 20708b7 with this study available. Export REFERENCE and EDGE_PRESET as absolute paths. Set scratch to a fresh absolute directory. The reader uses complete 32 × 32 alpha tiles and a 16-level tolerance.
+Use the [instrumented projectM setup](../outline-axis-sweep/RESULTS.md#reproduction), the original girlie affairs preset, and a disposable Mleko checkout at 20708b7 with this study available. Export REFERENCE and EDGE_PRESET as absolute paths. Set scratch to a fresh absolute directory. The reader uses complete 32 × 32 alpha tiles and a 16-level tolerance.
 
 ```sh
 study=verification/classic/outline-endpoint-thresholds

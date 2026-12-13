@@ -1,5 +1,5 @@
 import { Effect, Exit, Scope, Semaphore } from "effect";
-import { openGraphMixer } from "@widmo/webgpu";
+import { openGraphMixer } from "@mleko/webgpu";
 import { openPresetLayer, presetFailure, type OutputPcm } from "./preset-layer";
 
 type Deck = "A" | "B";

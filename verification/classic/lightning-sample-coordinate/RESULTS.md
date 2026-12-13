@@ -10,7 +10,7 @@ Copies that wrote one intermediate of the frame-14 warp showed:
 - `uv`, `zz`, `dx` and `dy` matched projectM to their last bits;
 - the displaced sample `tex2D(sampler_main, uv-zz*.02)` differed at two pixels, (216,26) and (21,43).
 
-Widmo emits the coordinate as `uv - round(zz*.02)`, the product rounded as projectM's `mult0` keeps it. A copy that wrote the exact bits of `uv.x`, `zz.x` and `uv.x - zz.x*.02` at three pixels where the coordinate differed gave projectM's value as `uv.x - round(zz.x*.02)` in float32 at all three. At one of them a fused `fma(-zz.x, .02, uv.x)` gives a different value, so projectM did not fuse that expression. Widmo's own copy differed there only because Metal regrouped the expression that wrote the bits out.
+Mleko emits the coordinate as `uv - round(zz*.02)`, the product rounded as projectM's `mult0` keeps it. A copy that wrote the exact bits of `uv.x`, `zz.x` and `uv.x - zz.x*.02` at three pixels where the coordinate differed gave projectM's value as `uv.x - round(zz.x*.02)` in float32 at all three. At one of them a fused `fma(-zz.x, .02, uv.x)` gives a different value, so projectM did not fuse that expression. Mleko's own copy differed there only because Metal regrouped the expression that wrote the bits out.
 
 ## Forms tried
 
@@ -52,4 +52,4 @@ _cope - the drain to heaven_'s first difference, a literal added to the next ter
 
 ## Resolved
 
-A later trace read the coordinate's bits exactly and found that projectM rounds the product, as Widmo emitted, while Metal folded through Widmo's barrier. [A product held rounded in a texture coordinate](../lightning-coordinate-barrier/RESULTS.md)
+A later trace read the coordinate's bits exactly and found that projectM rounds the product, as Mleko emitted, while Metal folded through Mleko's barrier. [A product held rounded in a texture coordinate](../lightning-coordinate-barrier/RESULTS.md)

@@ -29,11 +29,11 @@ if __name__ == "__main__":
         instrumented.write_bytes(program)
         env = {
             **os.environ,
-            "WIDMO_UV_TRACE": str(dest),
-            "WIDMO_TRACE": str(dest / "signals.f32"),
+            "MLEKO_UV_TRACE": str(dest),
+            "MLEKO_TRACE": str(dest / "signals.f32"),
         }
         if case == "mesh":
-            env.update(WIDMO_VERTEX_OUTPUTS=str(dest), WIDMO_MESH_INPUTS=str(dest))
+            env.update(MLEKO_VERTEX_OUTPUTS=str(dest), MLEKO_MESH_INPUTS=str(dest))
         with (dest / "run.log").open("w") as log:
             subprocess.run([exe, instrumented, dest], env=env, stdout=log, stderr=log, check=True)
         for frame in (1, 30, 60, 90, 120):

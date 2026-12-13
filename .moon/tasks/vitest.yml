@@ -9,7 +9,10 @@ tasks:
     description: this project's unit and scene tests
     script: vitest run --config apps/playground/vitest.config.ts $projectSource/
     inputs:
-      - '**/*'
+      - 'src/**/*'
+      - 'test/**/*'
+      - 'package.json'
+      - 'tsconfig*.json'
       - '/apps/playground/vitest.config.ts'
       - '/apps/playground/pleat.ts'
     options:

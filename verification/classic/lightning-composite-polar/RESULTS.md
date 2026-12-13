@@ -2,7 +2,7 @@
 
 _martin - lightning [Goody tunnel artifact tweak]_ differed from projectM 4.1.3 on the Apple M4 Pro from frame 1, at 70 pixels by one level. After the [noise-dither correction](../explosion-noise-dither/RESULTS.md) it fails from frame 60. Part of that frame-1 difference came from the composite shader's `rad` and `ang`.
 
-projectM computes each composite grid vertex's radius and angle on the CPU in float32, from its float32 grid coordinates, with `sqrtf` and macOS `atan2f`. Widmo computed them in its vertex shader, with the GPU's `length` and `atan2` of grid positions it also computed on the GPU. Widmo now stores projectM's values for each grid point. The composite's `rad` and `ang` match projectM bit for bit at every pixel, and _lightning_ differs at 39 pixels at frame 1 instead of 70.
+projectM computes each composite grid vertex's radius and angle on the CPU in float32, from its float32 grid coordinates, with `sqrtf` and macOS `atan2f`. Mleko computed them in its vertex shader, with the GPU's `length` and `atan2` of grid positions it also computed on the GPU. Mleko now stores projectM's values for each grid point. The composite's `rad` and `ang` match projectM bit for bit at every pixel, and _lightning_ differs at 39 pixels at frame 1 instead of 70.
 
 _lightning_ still fails from frame 60. A second difference in its composite, in `-1*rad2 + 0.05/(rad2-0.08)`, remains and is described below.
 
@@ -13,9 +13,9 @@ Replaying the 34 importable originals whose composite shaders read `rad` or `ang
 
 The ledger still records **529 matches, 12 visual divergences and 11 original-byte import failures**. [Complete ledger](corpus.json) · [Checkpoint summary](checkpoint-summary.json)
 
-![Frame 1 of the composite-polar fixture: projectM, Widmo and the pixels that differ, for three rules](fixture-frame-1.png)
+![Frame 1 of the composite-polar fixture: projectM, Mleko and the pixels that differ, for three rules](fixture-frame-1.png)
 
-_Frame 1 of the [composite-polar fixture](../../fixtures/composite-polar-precision.milk). Left: projectM. Middle: Widmo. Right: the pixels that differ, grey by 1 to 3 levels, red by more. Top: the GPU's `length` and `atan2`, as before, with 179,475 pixels differing. Middle: projectM's float32 values with the nearest float32 angle, with 4,172. Bottom: projectM's values with macOS `atan2f`, with none._
+_Frame 1 of the [composite-polar fixture](../../fixtures/composite-polar-precision.milk). Left: projectM. Middle: Mleko. Right: the pixels that differ, grey by 1 to 3 levels, red by more. Top: the GPU's `length` and `atan2`, as before, with 179,475 pixels differing. Middle: projectM's float32 values with the nearest float32 angle, with 4,172. Bottom: projectM's values with macOS `atan2f`, with none._
 
 ## Where the frames diverged
 
@@ -55,7 +55,7 @@ The rasterizer interpolates both across each cell, as it does the texture coordi
 
 ## Production change
 
-[hue-shader.ts](../../../packages/widmo/src/hue-shader.ts) computes each of the 31 × 23 distinct grid points' radius and angle as `UvToMathSpace` does. It uses the float32 grid coordinates Widmo already shared with projectM, [macOS `atan2f`](../vertigo-warp-angle/RESULTS.md), and a fused sum under each `sqrtf`. [legacy.ts](../../../packages/widmo/src/legacy.ts) stores the values after the warp's when a composite shader reads `rad` or `ang`, and refills them when the size changes. The composite vertex shader reads them. It keeps the fixed angles projectM gives the vertices on the centre lines.
+[hue-shader.ts](../../../packages/mleko/src/hue-shader.ts) computes each of the 31 × 23 distinct grid points' radius and angle as `UvToMathSpace` does. It uses the float32 grid coordinates Mleko already shared with projectM, [macOS `atan2f`](../vertigo-warp-angle/RESULTS.md), and a fused sum under each `sqrtf`. [legacy.ts](../../../packages/mleko/src/legacy.ts) stores the values after the warp's when a composite shader reads `rad` or `ang`, and refills them when the size changes. The composite vertex shader reads them. It keeps the fixed angles projectM gives the vertices on the centre lines.
 
 A unit test checks the stored values at grid points where the unfused sum gives another radius, and where macOS `atan2f` misses the nearest float32 angle, at 640 × 400 and 401 × 641. It fails without the change.
 
@@ -91,7 +91,7 @@ Mean RGB error fell at 94 checkpoints and rose at 8, by at most 0.00016, at fram
 `rad1 = -1*rad2 + 0.05/(rad2-0.08)` still differs from projectM in its low bits at most pixels. Near the pole at `rad2 = 0.08`, those bits move the tube's noise sample. Copies that write each part in full precision showed:
 
 - `rad2` matches bit for bit when the copy also writes it out;
-- when `rad2` feeds only `rad1`, neither side's `rad1` equals the float32 evaluation of that `rad2`: projectM's does at 58% of pixels, Widmo's at 77%;
+- when `rad2` feeds only `rad1`, neither side's `rad1` equals the float32 evaluation of that `rad2`: projectM's does at 58% of pixels, Mleko's at 77%;
 - rounding the quotient before the sum changed nothing;
 - the same expression applied to `uv.x*0.5` in place of `rad2` matches byte for byte.
 

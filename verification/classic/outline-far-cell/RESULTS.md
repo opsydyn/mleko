@@ -20,7 +20,7 @@ The upper input's native transition coincides with the upper staged cell edge. T
 
 ## Reproduce
 
-Use the [native outline-axis setup](../outline-axis-sweep/RESULTS.md#reproduction) at viewport origin zero. Apply crop.patch after the axis-sweep patch, then rebuild and install the instrumented library. This patch writes only the 32 × 32 RGBA tile at top-left (64, 320) after native readback. Use hardware Chrome, a disposable Widmo checkout, exported REFERENCE and EDGE_PRESET, and a fresh absolute scratch directory for OUTLINE_STUDY.
+Use the [native outline-axis setup](../outline-axis-sweep/RESULTS.md#reproduction) at viewport origin zero. Apply crop.patch after the axis-sweep patch, then rebuild and install the instrumented library. This patch writes only the 32 × 32 RGBA tile at top-left (64, 320) after native readback. Use hardware Chrome, a disposable Mleko checkout, exported REFERENCE and EDGE_PRESET, and a fresh absolute scratch directory for OUTLINE_STUDY.
 
 ```sh
 study=verification/classic/outline-far-cell

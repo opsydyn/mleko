@@ -16,14 +16,14 @@ _spiral_ now passes at frames 30, 60 and 90 and fails only at frame 120. A [fixt
 
 The ledger still records **531 matches, 10 visual divergences and 11 original-byte import failures**. [Complete ledger](corpus.json) · [Checkpoint summary](checkpoint-summary.json)
 
-![Frame 120 of the product-chain fixture: projectM, Widmo and the pixels that differ, before and after](fixture-frame-120.png)
+![Frame 120 of the product-chain fixture: projectM, Mleko and the pixels that differ, before and after](fixture-frame-120.png)
 
-_Frame 120 of the [product-chain fixture](../../fixtures/product-chain-order.milk). Left: projectM. Middle: Widmo. Right: the pixels that differ, grey by 1 to 3 levels, red by more. Top: before, with 30,004 pixels differing. Bottom: after, with none._
+_Frame 120 of the [product-chain fixture](../../fixtures/product-chain-order.milk). Left: projectM. Middle: Mleko. Right: the pixels that differ, grey by 1 to 3 levels, red by more. Top: before, with 30,004 pixels differing. Bottom: after, with none._
 
 ## Where the frames diverged
 
 - The original's composite differed from frame 3 at about 100 pixels by one level, while its history still matched. Those are rounding ties in the composite's `emboss`, and the composite does not feed back.
-- A copy that shows the history through point sampling first differed at frame 5, at one pixel of blue. projectM's readback probe showed its textured shape setting that texel to 153 from a warp value of 204; Widmo's 154 needs a warp value of 205 there.
+- A copy that shows the history through point sampling first differed at frame 5, at one pixel of blue. projectM's readback probe showed its textured shape setting that texel to 153 from a warp value of 204; Mleko's 154 needs a warp value of 205 there.
 - Hiding the shape from frame 3 left a warp difference at frame 5, again in blue, which the warp writes as `ret.z`.
 
 Copies that wrote one intermediate of the warp at frame 5 showed:
@@ -41,7 +41,7 @@ Rounding `float2(dy.z,-dx.z)*texsize.zw` before the multiplication by 60, and th
 
 ## Production change
 
-[shader-width.ts](../../../packages/widmo/src/shader-width.ts) marks an identifier the shader does not declare, such as `texsize` or `q1`, as a uniform, and keeps the mark through a swizzle. `uv_orig` varies per pixel and is not marked. A product whose operand is a varying product and whose other operand is a literal or a uniform now rounds that operand with the existing `roundedTerm` observation. A product of varying factors, or of constants alone, is left to the compiler.
+[shader-width.ts](../../../packages/mleko/src/shader-width.ts) marks an identifier the shader does not declare, such as `texsize` or `q1`, as a uniform, and keeps the mark through a swizzle. `uv_orig` varies per pixel and is not marked. A product whose operand is a varying product and whose other operand is a literal or a uniform now rounds that operand with the existing `roundedTerm` observation. A product of varying factors, or of constants alone, is left to the compiler.
 
 The rule also rounds `uv_orig*texsize.xy` in `uv_orig*texsize.xy*texsize_noise_lq.zw + rand_frame.xy`, the coordinate from _Geiss - Explosion 3_. Its fixture still matches projectM byte for byte.
 

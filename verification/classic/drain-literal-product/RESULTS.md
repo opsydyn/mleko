@@ -7,7 +7,7 @@ float2 ruv = 0.5 + (uv-0.5)*(1+(rc.y*0.03));
 ruv = frac(float2(ruv.x+pow(rc.x,0), ruv.y+pow(rc.x, 0.005)));
 ```
 
-projectM's compiler does not evaluate `ruv.y + pow(rc.x, 0.005)` as written. It adds the literal `0.5` to the `pow` term first and fuses the product into that sum, as `fma(uv.y - 0.5, s, 0.5 + pow(rc.x, 0.005))`, also across the two statements. Widmo now emits that form for a literal plus a varying product followed by another varying term, in one expression or through a local, when the product has no literal factor.
+projectM's compiler does not evaluate `ruv.y + pow(rc.x, 0.005)` as written. It adds the literal `0.5` to the `pow` term first and fuses the product into that sum, as `fma(uv.y - 0.5, s, 0.5 + pow(rc.x, 0.005))`, also across the two statements. Mleko now emits that form for a literal plus a varying product followed by another varying term, in one expression or through a local, when the product has no literal factor.
 
 The rule accounts for most of the difference but not all of it: fixtures that isolate the sum differ from projectM at about half as many pixels as before, not at none. _drain to heaven_'s history copy now first differs at frame 7 instead of 5, and its error at frame 30 fell from 0.204 to 0.076, but it still fails from frame 60. Replaying the 6 importable originals whose translated shaders change gained no passing checkpoints and lost none:
 
@@ -16,9 +16,9 @@ The rule accounts for most of the difference but not all of it: fixtures that is
 
 The ledger still records **532 matches, 9 visual divergences and 11 original-byte import failures**. [Complete ledger](corpus.json) · [Checkpoint summary](checkpoint-summary.json)
 
-![Frame 30 of drain to heaven: projectM, Widmo and the pixels that differ, before and after](original-frame-30.png)
+![Frame 30 of drain to heaven: projectM, Mleko and the pixels that differ, before and after](original-frame-30.png)
 
-_Frame 30 of cope - the drain to heaven. Left: projectM. Middle: Widmo. Right: the pixels that differ, grey by 1 to 3 levels, red by more, each drawn three pixels wide. Top: before, with 22,275 pixels differing. Bottom: after, with 12,457._
+_Frame 30 of cope - the drain to heaven. Left: projectM. Middle: Mleko. Right: the pixels that differ, grey by 1 to 3 levels, red by more, each drawn three pixels wide. Top: before, with 22,275 pixels differing. Bottom: after, with 12,457._
 
 ## Where the frames diverged
 
@@ -54,7 +54,7 @@ The comparison allows at most 5 differing pixels at each checkpoint, none by mor
 
 ## Production change
 
-[shader-width.ts](../../../packages/widmo/src/shader-width.ts) marks a sum of a numeric literal and a varying product without a literal factor, and emits `fma(x, y, c + t)` when a varying term that is neither a literal nor a product is added to it, with `c + t` rounded. [milk-shader.ts](../../../packages/widmo/src/milk-shader.ts) carries the mark through a top-level local and its lanes, and forgets it when the local or an input of its factors is assigned again.
+[shader-width.ts](../../../packages/mleko/src/shader-width.ts) marks a sum of a numeric literal and a varying product without a literal factor, and emits `fma(x, y, c + t)` when a varying term that is neither a literal nor a product is added to it, with `c + t` rounded. [milk-shader.ts](../../../packages/mleko/src/milk-shader.ts) carries the mark through a top-level local and its lanes, and forgets it when the local or an input of its factors is assigned again.
 
 The first version also fused products with a literal factor. It cost _Flexi - Milkcore_ and _Flexi - Milkcore [Martin's ripple on water insertion]_ their byte identity at frame 120, in `0.5 + p*aspect.zw*3.3 + float2(q25,q26)`. projectM's `mult0` keeps such a product rounded, as the [product-chain change](../spiral-product-chain/RESULTS.md) measured, so the rule leaves it out.
 

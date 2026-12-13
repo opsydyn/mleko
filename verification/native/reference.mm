@@ -59,7 +59,7 @@ int main(int argc, char** argv) { @autoreleasepool {
     auto engine = projectm_create();
     if (!engine) return 4;
     for (auto e = glGetError(); e; e = glGetError()) fprintf(stderr, "After context and engine creation: GL %x\n", e);
-    if (const char* directory = std::getenv("WIDMO_TEXTURE_DIR")) {
+    if (const char* directory = std::getenv("MLEKO_TEXTURE_DIR")) {
         projectm_set_texture_search_paths(engine, &directory, 1);
     }
     projectm_set_window_size(engine, w, h);
@@ -78,7 +78,7 @@ int main(int argc, char** argv) { @autoreleasepool {
         for (int start=0; start<800; start+=400)
             projectm_pcm_add_float(engine, pcm+2*start, 400, PROJECTM_STEREO);
         projectm_opengl_render_frame(engine);
-        if (std::getenv("WIDMO_ALL_FRAMES") || frame==0 || (frame+1)%30==0) {
+        if (std::getenv("MLEKO_ALL_FRAMES") || frame==0 || (frame+1)%30==0) {
             auto path = std::string(argv[2]) + "/" + std::to_string(frame+1) + ".ppm";
             if (!capture(path.c_str(),w,h)) return 5;
         }

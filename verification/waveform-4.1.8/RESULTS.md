@@ -88,9 +88,9 @@ Use the [build commands and capture function](../projectm-4.1.8/RESULTS.md#metho
 
 ```sh
 python3 verification/waveform-4.1.8/controls.py "$work/controls"
-WIDMO_ALL_FRAMES=1 capture "$ref418" verification/fixtures/{warp-wave-only,wave-projection-line,wave-projection-stereo}.milk
-WIDMO_ALL_FRAMES=1 capture "$ref418" verification/fixtures/first-light.milk apps/playground/src/brand/mleko.milk "$PACK/Milkdrop-Original/3dRaGoNs & Unchained - Dragon Science.milk"
-WIDMO_ALL_FRAMES=1 capture "$ref418" "$work/controls/mleko-border-muted.milk"
+MLEKO_ALL_FRAMES=1 capture "$ref418" verification/fixtures/{warp-wave-only,wave-projection-line,wave-projection-stereo}.milk
+MLEKO_ALL_FRAMES=1 capture "$ref418" verification/fixtures/first-light.milk apps/playground/src/brand/mleko.milk "$PACK/Milkdrop-Original/3dRaGoNs & Unchained - Dragon Science.milk"
+MLEKO_ALL_FRAMES=1 capture "$ref418" "$work/controls/mleko-border-muted.milk"
 capture "$ref418" "$work"/controls/{mode-*,mleko-wave,mleko-shapes,mleko-no-outline}.milk
 ```
 

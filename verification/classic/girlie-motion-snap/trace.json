@@ -5,7 +5,7 @@
   "difference": "Over 120 consecutive frames the original matched projectM at frame 1 only. Frame 2 differed at 4,710 pixels, by one level in one or two channels, across the whole image.",
   "feedbackImage": "A copy whose composite shader shows the feedback image's texels differed at 497 pixels of frame 2, mostly by one level. Their colours follow the preset's motion-vector colour, 0.6, 0.2, 0.7.",
   "withoutMotionVectors": "A copy of that with mv_a=0 matched projectM byte for byte at frames 1 to 23.",
-  "whiteMotionVectors": "A copy that draws only the motion vectors, in white at full alpha over black, differed at 501 of about 4,800 lit pixels of frame 3, the first frame they reach the image. At 497 Widmo was one level brighter, and it was never darker."
+  "whiteMotionVectors": "A copy that draws only the motion vectors, in white at full alpha over black, differed at 501 of about 4,800 lit pixels of frame 3, the first frame they reach the image. At 497 Mleko was one level brighter, and it was never darker."
  },
  "nativeLines": {
   "probe": "lines.mm draws one GL_LINE_SMOOTH line of width 1 at a time into an RGBA32F target with blending off and reads the alpha written, which is the coverage.",
@@ -16,7 +16,7 @@
     5
    ],
    "litPixels": 16110,
-   "widmoBefore": {
+   "mlekoBefore": {
     "meanError": 0.000774,
     "largestError": 0.0029,
     "segmentsWithin1e-4": "38 of the first 40 exceed it",

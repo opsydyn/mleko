@@ -1,0 +1,14 @@
+{
+  "name": "@mleko/visuals",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@mleko/audio": "workspace:*",
+    "@mleko/ui-webgpu": "workspace:*",
+    "@mleko/webgpu": "workspace:*"
+  },
+  "peerDependencies": {
+    "effect": "4.2.1"
+  }
+}

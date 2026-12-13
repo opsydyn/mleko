@@ -15,18 +15,18 @@ evidence="$PWD/verification/classic/tiling-outlines"
 python3 "$evidence/native-coverage.py" "$src"
 ```
 
-After building, set `native` to that executable and `work` to a fresh directory. Run from the Widmo repository root.
+After building, set `native` to that executable and `work` to a fresh directory. Run from the Mleko repository root.
 
 ```sh
 mkdir -p "$work/original"
-export WIDMO_TEXTURE_DIR="$PWD/packages/widmo/assets"
+export MLEKO_TEXTURE_DIR="$PWD/packages/mleko/assets"
 preset="$presets/Milkdrop-Original/martin - tiling the tube.milk"
-WIDMO_TRACE="$work/original/signals.f32" WIDMO_FLOAT_PROBE=source \
+MLEKO_TRACE="$work/original/signals.f32" MLEKO_FLOAT_PROBE=source \
   "$native" "$preset" "$work/original" > "$work/original.log" 2>&1
 for fraction in 05 25 50 75 95; do
   mkdir -p "$work/$fraction"
   sed "s/instance+\.25/instance+.$fraction/g" "$evidence/phase.milk" > "$work/phase-$fraction.milk"
-  WIDMO_TRACE="$work/$fraction/signals.f32" WIDMO_FLOAT_PROBE=phase \
+  MLEKO_TRACE="$work/$fraction/signals.f32" MLEKO_FLOAT_PROBE=phase \
     "$native" "$work/phase-$fraction.milk" "$work/$fraction" > "$work/$fraction.log" 2>&1
 done
 python3 "$evidence/coverage-readback.py" "$work/original.log" \

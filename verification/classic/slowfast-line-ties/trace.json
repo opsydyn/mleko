@@ -3,10 +3,10 @@
  "original": "Milkdrop-Original/fed - slowfast 1.1.milk",
  "frame50": {
   "difference": "Frame 50 differed from projectM at 6 pixels in columns 303 and 304 of rows 143 to 145, where the classic waveform line crosses. Frames 1 to 49 matched byte for byte.",
-  "lineOnly": "A copy that draws only the classic waveform line on a black image differed at 2 pixels of frame 50: Widmo lit (304, 145) and projectM lit (304, 144). The segment runs from (304.35813, 145.02929) to (305.09059, 144.87303) in window coordinates counted from the top, and passes the centre of column 304 at y 145.000, on the boundary between rows 144 and 145."
+  "lineOnly": "A copy that draws only the classic waveform line on a black image differed at 2 pixels of frame 50: Mleko lit (304, 145) and projectM lit (304, 144). The segment runs from (304.35813, 145.02929) to (305.09059, 144.87303) in window coordinates counted from the top, and passes the centre of column 304 at y 145.000, on the boundary between rows 144 and 145."
  },
  "lineCopy": {
-  "description": "The line-only copy over 120 consecutive frames. Each differing pixel is one of a pair in one column, on either side of a row boundary: Widmo lit one row and projectM the other. Widmo lit the lower row at frames 50, 60, 77 and 117 and the upper row at the others. 'boundary' is the window y, from the top, at which the nearest segment passes that column's centre, rounded to the 1/256-pixel grid.",
+  "description": "The line-only copy over 120 consecutive frames. Each differing pixel is one of a pair in one column, on either side of a row boundary: Mleko lit one row and projectM the other. Mleko lit the lower row at frames 50, 60, 77 and 117 and the upper row at the others. 'boundary' is the window y, from the top, at which the nearest segment passes that column's centre, rounded to the 1/256-pixel grid.",
   "largestDistanceFromBoundaryIn256ths": 0.464,
   "before": {
    "differingFrames": 15,
@@ -26,7 +26,7 @@
     "boundary": [
      145
     ],
-    "widmoRow": [
+    "mlekoRow": [
      145
     ],
     "projectMRow": [
@@ -42,7 +42,7 @@
     "boundary": [
      269
     ],
-    "widmoRow": [
+    "mlekoRow": [
      269
     ],
     "projectMRow": [
@@ -58,7 +58,7 @@
     "boundary": [
      328
     ],
-    "widmoRow": [
+    "mlekoRow": [
      328
     ],
     "projectMRow": [
@@ -75,7 +75,7 @@
     "boundary": [
      100
     ],
-    "widmoRow": [
+    "mlekoRow": [
      99
     ],
     "projectMRow": [
@@ -92,7 +92,7 @@
     "boundary": [
      300
     ],
-    "widmoRow": [
+    "mlekoRow": [
      299
     ],
     "projectMRow": [
@@ -108,7 +108,7 @@
     "boundary": [
      300
     ],
-    "widmoRow": [
+    "mlekoRow": [
      299
     ],
     "projectMRow": [
@@ -124,7 +124,7 @@
     "boundary": [
      300
     ],
-    "widmoRow": [
+    "mlekoRow": [
      299
     ],
     "projectMRow": [
@@ -141,7 +141,7 @@
     "boundary": [
      300
     ],
-    "widmoRow": [
+    "mlekoRow": [
      299
     ],
     "projectMRow": [
@@ -158,7 +158,7 @@
     "boundary": [
      100
     ],
-    "widmoRow": [
+    "mlekoRow": [
      99
     ],
     "projectMRow": [
@@ -175,7 +175,7 @@
     "boundary": [
      300
     ],
-    "widmoRow": [
+    "mlekoRow": [
      299
     ],
     "projectMRow": [
@@ -192,7 +192,7 @@
     "boundary": [
      100
     ],
-    "widmoRow": [
+    "mlekoRow": [
      99
     ],
     "projectMRow": [
@@ -210,7 +210,7 @@
      100,
      300
     ],
-    "widmoRow": [
+    "mlekoRow": [
      99,
      299
     ],
@@ -228,7 +228,7 @@
     "boundary": [
      100
     ],
-    "widmoRow": [
+    "mlekoRow": [
      99
     ],
     "projectMRow": [
@@ -244,7 +244,7 @@
     "boundary": [
      112
     ],
-    "widmoRow": [
+    "mlekoRow": [
      112
     ],
     "projectMRow": [
@@ -261,7 +261,7 @@
     "boundary": [
      100
     ],
-    "widmoRow": [
+    "mlekoRow": [
      99
     ],
     "projectMRow": [
@@ -270,7 +270,7 @@
    }
   ]
  },
- "cause": "projectM draws the waveform into a framebuffer whose rows run from the bottom. A line that passes a column's centre exactly on a row boundary lights the row the rasterizer's tie rule picks in that frame, which is the other row in Widmo's top-down frame.",
+ "cause": "projectM draws the waveform into a framebuffer whose rows run from the bottom. A line that passes a column's centre exactly on a row boundary lights the row the rasterizer's tie rule picks in that frame, which is the other row in Mleko's top-down frame.",
  "consecutiveFrames": {
   "description": "fed - slowfast 1.1 over 120 consecutive frames against projectM.",
   "before": {

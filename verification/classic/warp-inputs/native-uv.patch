@@ -1,5 +1,5 @@
---- a/packages/widmo/src/legacy.ts
-+++ b/packages/widmo/src/legacy.ts
+--- a/packages/mleko/src/legacy.ts
++++ b/packages/mleko/src/legacy.ts
 @@ -235,7 +235,7 @@
    };
    reset();
@@ -9,8 +9,8 @@
      uniformFloats: 4,
      reset,
      fill(tick, w, h, u, out) {
---- a/packages/widmo/src/legacy-gpu.ts
-+++ b/packages/widmo/src/legacy-gpu.ts
+--- a/packages/mleko/src/legacy-gpu.ts
++++ b/packages/mleko/src/legacy-gpu.ts
 @@ -61,7 +61,8 @@
  let co=data[offset+9u];let si=data[offset+10u];
  let delta=vec2f(data[offset+11u],data[offset+12u]);

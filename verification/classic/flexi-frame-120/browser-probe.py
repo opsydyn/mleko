@@ -1,4 +1,4 @@
-"""Apply in the disposable Widmo checkout after the Acid Angel peak browser patch."""
+"""Apply in the disposable Mleko checkout after the Acid Angel peak browser patch."""
 from pathlib import Path
 
 p = Path("packages/webgpu/src/graph-session.ts")

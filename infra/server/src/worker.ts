@@ -1,6 +1,6 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import { layerDurableObjects } from "@alchemy.run/domain/Cloudflare";
-import { tagsIn } from "@widmo/audio/tags";
+import { tagsIn } from "@mleko/audio/tags";
 import { Config, Context, Effect, Layer, Option, Redacted, type Scope } from "effect";
 import { HttpServerRequest, HttpServerResponse } from "effect/http";
 

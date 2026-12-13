@@ -116,12 +116,12 @@
       "blue": 0.2984,
       "white": 0.7984
     },
-    "previousWidmo": {
+    "previousMleko": {
       "red": 0.0984,
       "green": 0.8984,
       "blue": 0.6984,
       "white": 0.1984
     },
-    "note": "Horizontal centroid of each shape as a fraction of the 640-pixel width at frame 1. The corrected Widmo frames equal projectM byte for byte."
+    "note": "Horizontal centroid of each shape as a fraction of the 640-pixel width at frame 1. The corrected Mleko frames equal projectM byte for byte."
   }
 }

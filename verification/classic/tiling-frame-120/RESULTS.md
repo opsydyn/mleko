@@ -1,12 +1,12 @@
 # Frame 120 of *martin – tiling the tube*
 
-At 640 × 400 on the reference M4 Pro, all **92** frame-120 pixels that exceeded 16 RGB levels now fall within tolerance. Peak channel error fell from **122 to 14**, mean absolute RGB error from **0.033174 to 0.000960**, and the number of pixels differing by any amount from **2,015 to 144**. Frames 39 and 60 also have zero pixels over 16. Two ordinary hardware WebGPU runs reproduced the sequence against native projectM 4.1.3. [Native frame](native-120.png) · [Previous Widmo](before-120.png) · [Corrected Widmo](widmo-120.png) · [All 92 positions and histograms](frame-120.json)
+At 640 × 400 on the reference M4 Pro, all **92** frame-120 pixels that exceeded 16 RGB levels now fall within tolerance. Peak channel error fell from **122 to 14**, mean absolute RGB error from **0.033174 to 0.000960**, and the number of pixels differing by any amount from **2,015 to 144**. Frames 39 and 60 also have zero pixels over 16. Two ordinary hardware WebGPU runs reproduced the sequence against native projectM 4.1.3. [Native frame](native-120.png) · [Previous Mleko](before-120.png) · [Corrected Mleko](mleko-120.png) · [All 92 positions and histograms](frame-120.json)
 
 ## The first differing draws
 
 The frame-120 composite amplified 52 unequal red texels into five clusters. Reconstructing the composite from its measured inputs predicted the screen colors within one channel level for both engines at every outlier. Replacing each of the 119 preceding frames of history in independent runs split the pixels into two disjoint sets. Following their sample footprints backward through the native warp identified one origin per set. Coordinates start at the top left. [Composite footprints](composite-footprints.json) · [Trace through previous frames](ancestry.json)
 
-| First causal draw | Warp texel | Previous Widmo red | Native and corrected red | Frame-120 positions restored by changing that byte alone |
+| First causal draw | Warp texel | Previous Mleko red | Native and corrected red | Frame-120 positions restored by changing that byte alone |
 | --- | --- | ---: | ---: | ---: |
 | Frame 50 warp | (148, 372) | 152 | 151 | 41 |
 | Frame 96 warp | (560, 351) | 90 | 91 | 51 |
@@ -38,15 +38,15 @@ For this original, the next measurable target is the first draw responsible for 
 
 The clean checkout passed 385 unit tests, 45 hardware browser tests, type checking, linting, formatting, dead-code checks and the production build. One earlier browser teardown timed out. The complete rerun passed with the same timeout and zero skips or retries. [Check results](checks.json)
 
-An authored preset with `zoom=-1`, unit zoom exponent and no warp previously produced a finite mirrored mesh in Widmo. The native M4 Pro reference emitted non-finite UVs for that input. The corrected renderer reproduced all 256,000 final pixels of the fixture on this device. Negative-zoom output on other devices remains unverified.
+An authored preset with `zoom=-1`, unit zoom exponent and no warp previously produced a finite mirrored mesh in Mleko. The native M4 Pro reference emitted non-finite UVs for that input. The corrected renderer reproduced all 256,000 final pixels of the fixture on this device. Negative-zoom output on other devices remains unverified.
 
 ## Reproduction
 
-Use the [pinned collection and native runner](../RESULTS.md) and the original with SHA-256 `0feb561573fa97f3172ed715e98efe729fa2bfb7f65a658bdbac2521ddfb6ae1`. Capture all frames in a fresh native process with `WIDMO_CAPTURE_ONLY=1 WIDMO_ALL_FRAMES=1`. Supply its manifest to baseline `042712c6fcea53de3d118ab7b253429f001aba09` and to the corrected checkout. Run each with a distinct output directory on a hardware WebGPU browser.
+Use the [pinned collection and native runner](../RESULTS.md) and the original with SHA-256 `0feb561573fa97f3172ed715e98efe729fa2bfb7f65a658bdbac2521ddfb6ae1`. Capture all frames in a fresh native process with `MLEKO_CAPTURE_ONLY=1 MLEKO_ALL_FRAMES=1`. Supply its manifest to baseline `042712c6fcea53de3d118ab7b253429f001aba09` and to the corrected checkout. Run each with a distinct output directory on a hardware WebGPU browser.
 
 ```sh
 bun run build
-WIDMO_ALL_FRAMES=1 WIDMO_RGB_MASK=1 WIDMO_MILK_CORPUS="$manifest" \
+MLEKO_ALL_FRAMES=1 MLEKO_RGB_MASK=1 MLEKO_MILK_CORPUS="$manifest" \
   bunx playwright test -c apps/playground/playwright.config.ts programmable.spec.ts \
   -g 'native comparison' --output "$output"
 ```
@@ -70,12 +70,12 @@ mkdir -p "$evidence/coordinate-webgpu" "$evidence/native-scratch"
 for fixture in "$evidence/coordinates"/*.milk; do
   dest="$evidence/coordinate-native/$(basename "$fixture" .milk)"
   mkdir -p "$dest"
-  WIDMO_ALL_FRAMES=1 WIDMO_TRACE="$evidence/native-scratch/signals.f32" \
+  MLEKO_ALL_FRAMES=1 MLEKO_TRACE="$evidence/native-scratch/signals.f32" \
     "$plain" "$fixture" "$evidence/native-scratch"
   cp "$evidence/native-scratch/120.ppm" "$dest/120.ppm"
 done
 bun run build
-WIDMO_TAP_FRAME=120 WIDMO_TAP_PROBES="$evidence/coordinates" WIDMO_TAP_OUT="$evidence/coordinate-webgpu" \
+MLEKO_TAP_FRAME=120 MLEKO_TAP_PROBES="$evidence/coordinates" MLEKO_TAP_OUT="$evidence/coordinate-webgpu" \
   bunx playwright test -c apps/playground/playwright.config.ts values.spec.ts
 bun "$ev/../tiling-frame-39/trace.mjs" "$captures/native" "$captures/browser-history" \
   "$evidence/coordinate-native" "$evidence/coordinate-webgpu" "$evidence/composite-footprints.json" 120 92

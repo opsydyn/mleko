@@ -18,12 +18,12 @@
     "firstDiffering": 42,
     "valuesDifferingInFrames1To120": 632,
     "valuesCompared": 960,
-    "q1AtFrame42": { "projectM": "0.57420737", "widmo": "0.57422239" }
+    "q1AtFrame42": { "projectM": "0.57420737", "mleko": "0.57422239" }
   },
   "replay": {
-    "method": "replay.ts runs the preset's init and frame equations through Widmo's evaluator with the reference harness's clock and audio, and prints q1 to q8 as float32 bits after each frame.",
+    "method": "replay.ts runs the preset's init and frame equations through Mleko's evaluator with the reference harness's clock and audio, and prints q1 to q8 as float32 bits after each frame.",
     "withMacosLibm": { "matchesProjectMReadout": "960 of 960" },
-    "inChrome": { "matchesWidmoReadout": "960 of 960" }
+    "inChrome": { "matchesMlekoReadout": "960 of 960" }
   },
   "mathCallsThroughFrame42": {
     "distinctCalls": { "cos": 802, "atan2": 459, "sin": 202, "asin": 1 },

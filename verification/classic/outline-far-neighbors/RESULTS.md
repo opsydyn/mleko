@@ -25,7 +25,7 @@ Every phase in the fitted interval reproduced the 1,970 local axis decisions. Ke
 
 ## Reproduce
 
-Use the [previous native instrumentation and hardware Chrome setup](../outline-far-cell/RESULTS.md#reproduce) at viewport origin zero, including its crop patch. Export REFERENCE, EDGE_PRESET and a fresh absolute OUTLINE_STUDY scratch directory in a disposable Widmo checkout.
+Use the [previous native instrumentation and hardware Chrome setup](../outline-far-cell/RESULTS.md#reproduce) at viewport origin zero, including its crop patch. Export REFERENCE, EDGE_PRESET and a fresh absolute OUTLINE_STUDY scratch directory in a disposable Mleko checkout.
 
 ```sh
 study=verification/classic/outline-far-neighbors

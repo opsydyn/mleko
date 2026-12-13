@@ -19,8 +19,8 @@ for row in json.loads(manifest.read_text()):
                         ("count", {"ORB_COUNT": "1"})]:
         dest = folder if mode == "ordinary" else folder / mode
         dest.mkdir(parents=True, exist_ok=True)
-        env = dict(os.environ, WIDMO_MOTION_CONTROL="1", ORB_FRAME="2",
-                   WIDMO_ORB_DRAWS=str(dest), WIDMO_TRACE=str(dest / "signals.f32"), **flags)
+        env = dict(os.environ, MLEKO_MOTION_CONTROL="1", ORB_FRAME="2",
+                   MLEKO_ORB_DRAWS=str(dest), MLEKO_TRACE=str(dest / "signals.f32"), **flags)
         with (dest / "log").open("w") as log:
             subprocess.run([reference, source, dest], env=env, check=True, stdout=log, stderr=log)
         if mode == "ordinary":
@@ -40,5 +40,5 @@ off = output / "motion-off.milk"
 off.write_bytes(source + f"\nper_frame_{index}=mv_a=0;\n".encode())
 dest = output / "off"
 dest.mkdir()
-subprocess.run([reference, off, dest], env=dict(os.environ, WIDMO_TRACE=str(dest / "signals")), check=True)
+subprocess.run([reference, off, dest], env=dict(os.environ, MLEKO_TRACE=str(dest / "signals")), check=True)
 (output / "jobs.json").write_text(json.dumps(jobs, indent=2))

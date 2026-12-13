@@ -1,18 +1,18 @@
 import { Context, Effect, Layer, Schema, Stream } from "effect";
 import { Command } from "effect/ui";
-import type { Track } from "@widmo/audio";
+import type { Track } from "@mleko/audio";
 
 export const transportActions = Schema.Literals(["Pause", "Resume", "Step", "Reset"]);
-export class MoveTransport extends Command.Service<MoveTransport>()("widmo/MoveTransport", {
+export class MoveTransport extends Command.Service<MoveTransport>()("mleko/MoveTransport", {
   args: { action: transportActions },
   mode: "switch",
 }) {}
-export class LoadTrack extends Command.Service<LoadTrack>()("widmo/LoadTrack", {
+export class LoadTrack extends Command.Service<LoadTrack>()("mleko/LoadTrack", {
   args: { file: Schema.instanceOf(File) },
   mode: "switch",
 }) {}
 export class TrackReports extends Context.Service<TrackReports, () => Track["reports"]>()(
-  "widmo/TrackReports",
+  "mleko/TrackReports",
 ) {}
 
 export const trackControlsLayer = (

@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { PNG } from "pngjs";
-import { milkNoisePixels } from "../../packages/widmo/src/milk-noise";
+import { milkNoisePixels } from "../../packages/mleko/src/milk-noise";
 
 const image = PNG.sync.read(readFileSync(process.argv[2]!));
 if (image.width !== 640 || image.height !== 400) throw new Error("Expected a 640 × 400 capture");

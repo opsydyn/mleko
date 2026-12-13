@@ -1,5 +1,5 @@
 // MilkDrop 2 joins a block's numbered equation lines with nothing between them, so a name split
-// across two lines is one name. Widmo reads them the same way. projectM joins the lines with a
+// across two lines is one name. Mleko reads them the same way. projectM joins the lines with a
 // newline and rejects such a preset. This returns a copy with each split name whole on its
 // first line, which projectM reads as MilkDrop reads the original, or undefined when no line
 // splits a name.

@@ -1,5 +1,5 @@
 ---
-import { Code } from "astro:components";
+import Example from "../layouts/Example.astro";
 import Shell from "../layouts/Shell.astro";
 
 const usage = `import { Badge, Cabinet, Grille, kits, Panel } from "@opsydyn/effect-knobs";
@@ -25,7 +25,7 @@ Cabinet(h, { label: "Road", kit: "FlightCase", trim: "Piping" })`;
   <div data-mods></div>
 
   <h2>Usage</h2>
-  <Code code={usage} lang="ts" theme="github-dark-default" />
+  <Example code={usage} lang="ts" />
 
   <h2>Slots</h2>
   <table>

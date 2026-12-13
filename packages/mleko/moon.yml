@@ -1,0 +1,12 @@
+dependsOn: [audio, ui-webgpu, webgpu]
+tags: ["vitest", "mutants"]
+
+tasks:
+  test:
+    inputs:
+      - "/packages/webgpu/src/**/*"
+      - "/packages/audio/src/**/*"
+      - "/packages/ui-webgpu/src/**/*"
+      - "assets/**/*"
+      - "/verification/fixtures/*.milk"
+      - "/verification/classic/**/*.json"

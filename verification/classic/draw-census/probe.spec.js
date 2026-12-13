@@ -73,14 +73,14 @@ async function load(browser, job, opts) {
   }, opts);
   await page.getByLabel("MilkDrop preset").setInputFiles(job.file);
   await expect(page.getByRole("status")).toHaveText("Loaded " + basename(job.file));
-  expect(await page.evaluate(() => window.widmoProbe.stats.fallback)).toBe(false);
+  expect(await page.evaluate(() => window.mlekoProbe.stats.fallback)).toBe(false);
   return page;
 }
 const step = (page, n) =>
   page.evaluate((frame) => {
-    while (window.widmoGraph.stats().tick < frame) {
+    while (window.mlekoGraph.stats().tick < frame) {
       if (window.singleTrace) window.singleTrace.draws = {};
-      window.widmoGraph.step();
+      window.mlekoGraph.step();
     }
   }, n);
 const attachment = async (page, key) =>
@@ -92,14 +92,14 @@ for (const row of observations.filter((r) => mode === "census" || r.shapeControl
     test.setTimeout(180000);
     const job = manifest.find((j) => j.sha256 === row.sha256);
     expect(digest(readFileSync(job.file))).toBe(row.sha256);
-    const dir = mkdtempSync(join(tmpdir(), "widmo-draw-"));
+    const dir = mkdtempSync(join(tmpdir(), "mleko-draw-"));
     const run = (frame, extra = {}) =>
       execFileSync(process.env.DRAW_REFERENCE, [job.file, dir], {
         env: {
           ...process.env,
           ORB_FRAME: String(frame),
-          WIDMO_ORB_DRAWS: dir,
-          WIDMO_TRACE: join(dir, "signals"),
+          MLEKO_ORB_DRAWS: dir,
+          MLEKO_TRACE: join(dir, "signals"),
           ...extra,
         },
         encoding: "utf8",
@@ -111,7 +111,7 @@ for (const row of observations.filter((r) => mode === "census" || r.shapeControl
       if (mode !== "census") {
         const slot = Number(first.stage.slice(6)),
           muted = mode === "fill";
-        run(first.frame, muted ? { WIDMO_MUTE_SLOT: String(slot) } : {});
+        run(first.frame, muted ? { MLEKO_MUTE_SLOT: String(slot) } : {});
         const page = await load(browser, job, {
           frame: first.frame,
           pixels: true,
@@ -130,10 +130,10 @@ for (const row of observations.filter((r) => mode === "census" || r.shapeControl
             digest(readFileSync(join(dir, prior + ".rgba"))),
           );
           expect(digest(native)).toBe(row.shapeControl.nativeFillDigest);
-          expect(digest(actual)).toBe(row.shapeControl.widmoFillDigest);
+          expect(digest(actual)).toBe(row.shapeControl.mlekoFillDigest);
         } else {
           expect(digest(native)).toBe(first.native);
-          if (mode === "before") expect(digest(actual)).toBe(first.widmo);
+          if (mode === "before") expect(digest(actual)).toBe(first.mleko);
         }
         expect(compareAttachment(actual, native)).toEqual(
           muted ? row.shapeControl.withoutOutline : row.shapeControl[mode],
@@ -141,7 +141,7 @@ for (const row of observations.filter((r) => mode === "census" || r.shapeControl
         await page.close();
         return;
       }
-      const log = run(first.frame, { WIDMO_TRACE_DIGESTS: "1", WIDMO_ALL_FRAMES: "1" });
+      const log = run(first.frame, { MLEKO_TRACE_DIGESTS: "1", MLEKO_ALL_FRAMES: "1" });
       const native = {};
       for (const line of log.split("\n"))
         if (line.startsWith("digest ")) {
@@ -165,14 +165,14 @@ for (const row of observations.filter((r) => mode === "census" || r.shapeControl
           expect(native[frame][key]).toBeTruthy();
           previous = draws[key] ?? previous;
           if (previous !== native[frame][key]) {
-            observed = { frame, stage: key, native: native[frame][key], widmo: previous };
+            observed = { frame, stage: key, native: native[frame][key], mleko: previous };
             break;
           }
         }
         if (!observed) {
           const a = digest(rgb(await screen(page))),
             b = digest(ppm(dir, frame));
-          if (a !== b) observed = { frame, stage: "composite", native: b, widmo: a };
+          if (a !== b) observed = { frame, stage: "composite", native: b, mleko: a };
         }
       }
       expect(observed).toEqual(first);

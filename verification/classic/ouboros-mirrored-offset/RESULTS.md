@@ -18,7 +18,7 @@ Here the offset is `texsize.zw * d.xz`, a fraction of a texel. All but about 400
 
 ## projectM's rule
 
-Widmo variants computed the sum with barriers that observe the float bits, so Metal cannot reassociate across them. Rounding `uv_echo` and then adding the offset reproduced projectM at every pixel, for the sum and for the difference. Rounding `1 + offset` and then subtracting `uv` differed at the same 125,293 pixels as Widmo's unrounded result. projectM gave the same output whether the preset wrote the sum through a vector local, inline or through a scalar local.
+Mleko variants computed the sum with barriers that observe the float bits, so Metal cannot reassociate across them. Rounding `uv_echo` and then adding the offset reproduced projectM at every pixel, for the sum and for the difference. Rounding `1 + offset` and then subtracting `uv` differed at the same 125,293 pixels as Mleko's unrounded result. projectM gave the same output whether the preset wrote the sum through a vector local, inline or through a scalar local.
 
 The first rule rounded every sum whose last operation adds or subtracts a numeric literal, both before a further addition or subtraction and when such a sum is assigned to a local. It made frame 3 exact, but the corpus replay lost frames 30, 60, 90 and 120 of *ORB - Pastel Primer*. That warp shader computes `color = tex2D(sampler_noise_lq, uv2) - 0.5;` and then adds `tex2D(sampler_noise_mq, uv2) - 0.5` to it. Rounding the first difference prevented the two literals from folding together, as they do in projectM.
 
@@ -26,7 +26,7 @@ Controls at every checkpoint wrote the low bits of three sums each. Where both s
 
 ## Production change
 
-The translator now observes the float bits of a non-integer sum that ends by adding or subtracting a numeric literal, when a term without a trailing literal or a literal of its own is added to or subtracted from it. A top-level local assigned such a sum keeps that property until it is reassigned. The translator observes the local where a later expression adds to it, or where a compound assignment adds a term without a literal. Swizzles of such a value keep the property. Any other assignment to the local clears it, including a masked write, a compound assignment and any assignment inside a nested scope. [Shader widths](../../../packages/widmo/src/shader-width.ts) · [Shader translator](../../../packages/widmo/src/milk-shader.ts)
+The translator now observes the float bits of a non-integer sum that ends by adding or subtracting a numeric literal, when a term without a trailing literal or a literal of its own is added to or subtracted from it. A top-level local assigned such a sum keeps that property until it is reassigned. The translator observes the local where a later expression adds to it, or where a compound assignment adds a term without a literal. Swizzles of such a value keep the property. Any other assignment to the local clears it, including a masked write, a compound assignment and any assignment inside a nested scope. [Shader widths](../../../packages/mleko/src/shader-width.ts) · [Shader translator](../../../packages/mleko/src/milk-shader.ts)
 
 A unit test checks the emitted code for the mirrored sum inline, through a vector local and its swizzle, through compound scalar assignments and for a four-component local. It also checks fifteen sums that must stay unobserved, including both two-literal forms and each way of clearing a local. Each of six targeted mutations of the rule, such as dropping the check on the added term or the property's survival through a swizzle, fails the test.
 
@@ -72,7 +72,7 @@ bunx playwright test -c apps/playground/playwright.config.ts -g 'retained classi
 To regenerate the native fixture frames on macOS, build the pinned reference with `bash verification/native/build.sh` and set `REFERENCE` to the executable it prints.
 
 ```sh
-WIDMO_CAPTURE_ONLY=1 WIDMO_TEXTURE_DIR="$PWD/packages/widmo/assets" \
+MLEKO_CAPTURE_ONLY=1 MLEKO_TEXTURE_DIR="$PWD/packages/mleko/assets" \
   bun verification/native/corpus.ts "$REFERENCE" verification/fixtures/mirrored-uv-offset.milk verification/fixtures/literal-sum-order.milk
 ```
 

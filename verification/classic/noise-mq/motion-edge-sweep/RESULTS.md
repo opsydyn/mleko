@@ -1,12 +1,12 @@
 # Subpixel motion-vector edge coverage
 
-Widmo now passes the original screen-space endpoints to the fragment shader and evaluates minor-axis distance at the pixel center. The vertex shader still uses the same major-axis extrusion, the same motion map and the same blend factors. With projectM’s 2,961 endpoints and background held fixed for each complete frame-79 draw, RGB outliers fell from 128 to 72 in Inferno and from 118 to 67 in Quicksand. The shipping shader reproduced these controlled measurements.
+Mleko now passes the original screen-space endpoints to the fragment shader and evaluates minor-axis distance at the pixel center. The vertex shader still uses the same major-axis extrusion, the same motion map and the same blend factors. With projectM’s 2,961 endpoints and background held fixed for each complete frame-79 draw, RGB outliers fell from 128 to 72 in Inferno and from 118 to 67 in Quicksand. The shipping shader reproduced these controlled measurements.
 
 ## Single-line evidence
 
 Segment 2844 (zero-based native draw order) is the sole contributor to pixel (79, 1). Its isolated OpenGL draw reproduced projectM’s effective 8-bit alpha of 68 there. We displaced the line horizontally through 513 positions at source alpha 1 and again at 894.023621. At each position we read pixels (79, 1) and (78, 1) before blending. This produces 2,052 measured values per renderer on the M4 Pro at 640 × 400. The native sweep repeated byte for byte. [Native samples](native-sweep.csv) · [Hardware comparison](controls.json)
 
-At high alpha the original WebGPU edge varying produced a plateau across nearby positions. Evaluating distance at the pixel center reduced summed absolute error across the 2,052 samples from 3,533 to 2,805 levels. The unshifted diagonal sample still saturates at 255 in Widmo. At regular alpha both renderers round it to zero.
+At high alpha the original WebGPU edge varying produced a plateau across nearby positions. Evaluating distance at the pixel center reduced summed absolute error across the 2,052 samples from 3,533 to 2,805 levels. The unshifted diagonal sample still saturates at 255 in Mleko. At regular alpha both renderers round it to zero.
 
 An inset of 0.001167 pixels, derived from this one diagonal sample, brought the analytic sweep within two levels at every measured position. On seven held-out segment lengths along the same infinite line, this inset missed five high-alpha samples by more than 16. The uncalibrated analytic shader and baseline both matched all seven at both measured pixels and alphas. An independent vertical sweep also favored the analytic shader. These controls and the corpus replay ruled out a global inset.
 
@@ -26,7 +26,7 @@ The other 343 graph imports retain their prior measurements. Overall the ledger 
 
 ## Reproduction
 
-Use the Apple M4 Pro reference setup, the pinned original pack and the [native frame-79 endpoint captures](../motion-79/RESULTS.md). From the updated Widmo checkout, compile the small OpenGL probe and compare the captured CSV:
+Use the Apple M4 Pro reference setup, the pinned original pack and the [native frame-79 endpoint captures](../motion-79/RESULTS.md). From the updated Mleko checkout, compile the small OpenGL probe and compare the captured CSV:
 
 ```sh
 study=verification/classic/noise-mq/motion-edge-sweep

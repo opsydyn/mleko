@@ -1,14 +1,13 @@
 {
-  "name": "@widmo/playground",
+  "name": "@mleko/playground",
   "private": true,
   "type": "module",
   "dependencies": {
+    "@mleko/audio": "workspace:*",
+    "@mleko/ui-webgpu": "workspace:*",
+    "@mleko/visuals": "workspace:*",
+    "@mleko/webgpu": "workspace:*",
     "@opsydyn/effect-knobs": "workspace:*",
-    "@opsydyn/opensubsonic-effect": "workspace:*",
-    "@vanilla-extract/css": "1.21.3",
-    "@widmo/audio": "workspace:*",
-    "@widmo/ui-webgpu": "workspace:*",
-    "@widmo/visuals": "workspace:*",
-    "@widmo/webgpu": "workspace:*"
+    "@opsydyn/opensubsonic-effect": "workspace:*"
   }
 }
