@@ -138,6 +138,12 @@ test("patches by pointer: a drag from an output to an input, and the plug pulled
   await preset(page, "Empty").click();
   await expect(cables(page)).toHaveCount(0);
 
+  // Font metrics can push the lower row below the viewport. Scroll before
+  // measuring either end so both coordinates belong to the same viewport.
+  const output = page.locator('[data-port="lfo-out"]');
+  await output.scrollIntoViewIfNeeded();
+  await expect(output).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('[data-port="vcf-cv"]')).toBeInViewport({ ratio: 1 });
   await drag(
     page,
     await centreOf(page, '[data-port="lfo-out"]'),

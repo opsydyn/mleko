@@ -41,6 +41,8 @@ Moon also schedules browser checks when a spec changes. The suite can restore it
 
 Pull requests compare the base commit with GitHub’s merge result. A push to main compares the previous tip with the new tip. Git diffs include deletions and both sides of a rename. An initial push checks the whole tree.
 
+To replay a range on GitHub, choose **Mleko CI → Run workflow**, select `main` and supply the full SHA of an ancestor as `base`. Replays ignore deployment markers and report only changes since that commit.
+
 For a pending deployment, set the appropriate non-secret repository variable to the full Git SHA last successfully deployed to that site. Use `LAST_DEPLOYED_MLEKO`, `LAST_DEPLOYED_SHOWCASE` or `LAST_DEPLOYED_PROMO`. A missing variable falls back to the event range. A malformed, unavailable or non-ancestor SHA stops the rehearsal. Leave a failed deployment’s baseline unchanged. Dry runs never advance these markers. Before enabling writes, establish known baselines for all three sites and verify a retry across consecutive pushes.
 
 ### Use

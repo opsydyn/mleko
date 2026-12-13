@@ -1,5 +1,11 @@
 name: Mleko CI
 on:
+  workflow_dispatch:
+    inputs:
+      base:
+        description: Full base commit SHA for a dry-run replay against main
+        required: true
+        type: string
   pull_request:
     branches: [main]
   push:
@@ -15,6 +21,7 @@ concurrency:
 
 jobs:
   verify:
+    if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
@@ -41,15 +48,20 @@ jobs:
       - name: Verify affected targets and report Cloudflare candidates
         id: verify
         env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          BASE: ${{ inputs.base || github.event.pull_request.base.sha || github.event.before }}
           LAST_DEPLOYED_MLEKO: ${{ github.event_name == 'push' && vars.LAST_DEPLOYED_MLEKO || '' }}
           LAST_DEPLOYED_SHOWCASE: ${{ github.event_name == 'push' && vars.LAST_DEPLOYED_SHOWCASE || '' }}
           LAST_DEPLOYED_PROMO: ${{ github.event_name == 'push' && vars.LAST_DEPLOYED_PROMO || '' }}
-        run: bun run ci:affected "$BASE" "$GITHUB_SHA" --check
+        run: |
+          [[ "$BASE" =~ ^[0-9a-f]{40}$ ]]
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            git merge-base --is-ancestor "$BASE" "$GITHUB_SHA"
+          fi
+          bun run ci:affected "$BASE" "$GITHUB_SHA" --check
 
   cloudflare-dry-run:
     needs: verify
-    if: github.event_name == 'push' && needs.verify.outputs.stacks != '[]'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.verify.outputs.stacks != '[]'
     permissions: {}
     runs-on: ubuntu-24.04
     timeout-minutes: 3
