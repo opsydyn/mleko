@@ -25,7 +25,6 @@ import { Schema } from "effect";
 import { Command, UiSchema } from "effect/ui";
 import { Html, HtmlSubscription } from "effect/ui/html";
 import { colours } from "@widmo/audio";
-import "./dj-controls.css";
 import { brandName, wordmark } from "./brand/brand";
 import { KeepChoice, oneOf, RecallChoice } from "./choices";
 import { PresetLoadSchema, presetStatus } from "./preset-load";

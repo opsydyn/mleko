@@ -1,5 +1,6 @@
 import { Global, When } from "@pleat/core";
 import { gridReadingOrder } from "../reading-order";
+
 const phone = When.media("(max-width: 640px)");
 const landscapePhone = When.media("(max-height: 500px) and (min-width: 641px)");
 
