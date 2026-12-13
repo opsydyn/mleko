@@ -40,7 +40,7 @@ The Player already had a reader for an MP3's ID3 tags. It had none for FLAC, and
 - **Real libraries.** Two files were imported, one of them tagged by my own script. Tags in the wild are wrong in more ways than these tests know.
 - **Other kinds of file.** WAV, Ogg, Opus and M4A are stored and get no tags. A FLAC file's picture is not read.
 - **A large file.** The Worker holds a whole upload in memory to hash it and now to read its tags. That limit was there before; this leans on it again.
-- **The D1 store still has no test in the gate.** Its new columns and search were run by hand, as above.
+- **The D1 store had no test in the gate** when this was written. It has since: see [ADR 0017](0017-track-list.md).
 - **Sorting beyond title.** There is no list by artist or by album, and no album or artist of its own to browse.
 - **Stars across sources.** The server now gives the id a match would go by. Nothing matches yet.
 

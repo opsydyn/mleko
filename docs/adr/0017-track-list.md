@@ -35,7 +35,7 @@ In Alchemy Domain each track is its own Durable Object, and no object holds them
 
 ## What this did not show
 
-- **The D1 store has no test in the gate.** Its SQL was run by hand against a local database, as above. The gate tests the memory store, which is a second implementation of the same ordering and matching, and the two could drift.
+- **The D1 store had no test in the gate.** Its SQL was run by hand against a local database, as above, while the gate tested only the memory store. Since then [track-store.test.ts](../../infra/server/src/track-store.test.ts) runs one set of checks against both: the server's SQL over a real SQLite database made by the migration files, and the memory store. Six deliberate breaks to the SQL each failed it. It is SQLite as Node has it and not D1 itself, and titles outside the common alphabets could still order differently between the two.
 - **Only titles.** A track had no artist, album or year, so the search box's "Title, artist or album" was more than our server could do. [ADR 0018](0018-tags-on-import.md) has since added them.
 - **Only the first page reaches the Player.** The adapter asks for one page of fifty and never the next.
 - **A list just behind an import.** The first list asked for straight after two imports did not have them; one asked for a few seconds later did. The query can wait for a given import, and nothing passes it the receipt to wait for.

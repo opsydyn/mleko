@@ -6,8 +6,14 @@ tasks:
     script: tsc --noEmit
     inputs: ["alchemy.run.ts", "tsconfig.json", "src/**/*", "migrations/**/*"]
   test:
-    description: the library's stories, the search pattern and the Range header's reading
+    description: the library's stories, both track stores and the Range header's reading
     script: vitest run --config apps/playground/vitest.config.ts infra/server
-    inputs: ["src/**/*", "/apps/playground/vitest.config.ts", "/apps/playground/pleat.ts"]
+    inputs:
+      [
+        "src/**/*",
+        "migrations/**/*",
+        "/apps/playground/vitest.config.ts",
+        "/apps/playground/pleat.ts",
+      ]
     options:
       runFromWorkspaceRoot: true

@@ -85,24 +85,29 @@ const read =
   "SELECT id, title, media, content_type, bytes, artist, album, genre, year, musicbrainz " +
   "FROM tracks WHERE search LIKE ? ESCAPE '\\' AND (sort, id) > (?, ?) ORDER BY sort, id LIMIT ?";
 
+/** The list as kept in `database`, whose table the files in `migrations` have made. */
+export const trackStoreOver = (
+  database: Cloudflare.D1.QueryDatabaseClient,
+): TrackStore["Service"] => ({
+  record: (rows) =>
+    // Nothing is sent for an empty batch, which D1 refuses.
+    rows.length === 0
+      ? Effect.void
+      : Effect.asVoid(
+          database.batch(rows.map((row) => database.prepare(write).bind(...valuesOf(row)))),
+        ),
+  find: (text, page) => {
+    // Every place comes after the empty one, so no cursor reads from the start.
+    const [sort, id] = Option.getOrElse(placeOf(page.after), () => ["", ""] as const);
+    return database
+      .prepare(read)
+      .bind(holding(text), sort, id, page.take + 1)
+      .all<Stored>()
+      .pipe(Effect.map((found) => pageOf(found.results.map(rowOf), page.take)));
+  },
+});
+
 export const D1TrackStore = Layer.effect(
   TrackStore,
-  Effect.map(Cloudflare.D1.QueryDatabase(Tracks), (database) => ({
-    record: (rows) =>
-      // Nothing is sent for an empty batch, which D1 refuses.
-      rows.length === 0
-        ? Effect.void
-        : Effect.asVoid(
-            database.batch(rows.map((row) => database.prepare(write).bind(...valuesOf(row)))),
-          ),
-    find: (text, page) => {
-      // Every place comes after the empty one, so no cursor reads from the start.
-      const [sort, id] = Option.getOrElse(placeOf(page.after), () => ["", ""] as const);
-      return database
-        .prepare(read)
-        .bind(holding(text), sort, id, page.take + 1)
-        .all<Stored>()
-        .pipe(Effect.map((found) => pageOf(found.results.map(rowOf), page.take)));
-    },
-  })),
+  Effect.map(Cloudflare.D1.QueryDatabase(Tracks), trackStoreOver),
 );
