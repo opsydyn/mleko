@@ -23,4 +23,6 @@ From the [workspace root](../../README.md), run `bun moon run ui-webgpu:test`. O
 
 ## Explanation
 
+[How Mleko renders with Effect UI and WebGPU](../../docs/explanation/effect-ui-renderer.md) walks through the triangle and the Player, from mounting a component to releasing its GPU resources.
+
 The [host](src/host.ts) preserves the identity of keyed nodes when their order changes. This lets the renderer reuse resources while presenting meshes in the new order. A removed mesh leaves the scene. The GPU session owns the lifetime of the underlying resources.

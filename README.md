@@ -171,6 +171,8 @@ Classic presets can use the default waveform modes, stereo spectrum data, feedba
 
 ### Architecture
 
+[How Mleko renders with Effect UI and WebGPU](docs/explanation/effect-ui-renderer.md) follows a click from an HTML button to a GPU buffer, then shows how the Player turns audio into moving pictures.
+
 The First Light view declares four keyed passes. The GPU host executes them in scene order. The frame clock moves signal data directly into reusable arrays. Pausing, resuming and stepping act on the same scoped session. The workspace shares one Bun lockfile and imports Effect UI from Effect 4.2.1. [Architecture decision](docs/adr/0001-first-light.md)
 
 The controls use Effect UI. The Player uses two hosts. The HTML host handles controls and the WebGPU host presents the picture. [Effect Knobs](packages/effect-knobs/README.md), the [Player and DJ layouts](apps/playground/src/styles/index.ts) and the [showcase](apps/showcase/src/layouts/Shell.astro) use Pleat. See [how to compare production builds locally](verification/pleat/LAYOUTS.md). The GPU vocabulary lets a scene describe meshes and render passes independently of the HTML layout. See [the GPU design](docs/adr/0007-gpu-packages-rework.md).
