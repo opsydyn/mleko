@@ -23,10 +23,13 @@ import {
   LibraryHandlers,
   MemoryTrackStore,
   NotImported,
+  RemoveTrack,
   Track,
   TrackDescribed,
   TrackId,
   TrackImported,
+  TrackRemoved,
+  TracksHolding,
   TrackSummary,
 } from "./library.ts";
 
@@ -209,16 +212,96 @@ it.effect("refuses to describe a track that was never imported", () =>
   ),
 );
 
-it.effect("lets a listener find tracks, and refuses one who would add or describe a track", () =>
+it.effect(
+  "lets a listener find tracks, and refuses one who would add, describe or remove a track",
+  () =>
+    story(
+      Story.given(track, new TrackImported(file)),
+      asListener,
+      Story.query(FindTracks, { text: "" }, [{ id: track.id }]),
+      Story.when(new ImportTrack({ trackId: TrackId.make("t-2"), ...file })),
+      Story.rejected(new NotOwner()),
+      Story.when(new DescribeTrack({ trackId: track.id, ...tags })),
+      Story.rejected(new NotOwner()),
+      Story.when(new RemoveTrack({ trackId: track.id })),
+      Story.rejected(new NotOwner()),
+      Story.state(track, { _tag: "Imported", ...file }),
+      Story.query(FindTracks, { text: "" }, [{ id: track.id }]),
+    ),
+);
+
+it.effect("removes a track from wherever a track is read", () =>
   story(
-    Story.given(track, new TrackImported(file)),
-    asListener,
-    Story.query(FindTracks, { text: "" }, [{ id: track.id }]),
-    Story.when(new ImportTrack({ trackId: TrackId.make("t-2"), ...file })),
-    Story.rejected(new NotOwner()),
+    asOwner,
+    Story.given(track, new TrackImported({ ...file, ...tags })),
+    Story.when(new RemoveTrack({ trackId: track.id })),
+    Story.then(track, new TrackRemoved({})),
+    Story.state(track, { _tag: "Absent" }),
+    Story.view(TrackSummary, track, { title: "", media: null, contentType: "", bytes: 0 }),
+    Story.query(FindTracks, { text: "" }, []),
+    Story.query(TracksHolding, { media: file.media }, 0),
+  ),
+);
+
+it.effect(
+  "changes nothing when a track that is not there is removed, or one is removed twice",
+  () =>
+    story(
+      asOwner,
+      Story.when(new RemoveTrack({ trackId: track.id })),
+      Story.then(track),
+      Story.given(track, new TrackImported(file)),
+      Story.when(new RemoveTrack({ trackId: track.id })),
+      Story.then(track, new TrackRemoved({})),
+      Story.when(new RemoveTrack({ trackId: track.id })),
+      Story.then(track),
+    ),
+);
+
+it.effect(
+  "leaves the other tracks, and counts those that still have the removed one's file",
+  () => {
+    const twin = Track.ref(TrackId.make("t-2"));
+    const other = Track.ref(TrackId.make("t-3"));
+    return story(
+      asOwner,
+      Story.given(track, new TrackImported(file)),
+      Story.given(twin, new TrackImported({ ...file, title: "Twin" })),
+      Story.given(other, new TrackImported({ ...file, title: "Other", media: "sha256-bb" })),
+      Story.query(TracksHolding, { media: file.media }, 2),
+      Story.when(new RemoveTrack({ trackId: track.id })),
+      Story.then(track, new TrackRemoved({})),
+      Story.query(TracksHolding, { media: file.media }, 1),
+      Story.query(TracksHolding, { media: "sha256-bb" }, 1),
+      Story.query(TracksHolding, { media: "sha256-none" }, 0),
+      Story.query(FindTracks, { text: "" }, [id("t-3"), id("t-2")]),
+      Story.state(twin, { _tag: "Imported", ...file, title: "Twin" }),
+    );
+  },
+);
+
+it.effect("takes a removed track's id for another file, and forgets the first", () =>
+  story(
+    asOwner,
+    Story.given(track, new TrackImported({ ...file, ...tags })),
+    Story.when(new RemoveTrack({ trackId: track.id })),
+    Story.then(track, new TrackRemoved({})),
+    Story.when(new ImportTrack({ trackId: track.id, ...file, title: "Again", media: "sha256-cc" })),
+    Story.then(track, new TrackImported({ ...file, title: "Again", media: "sha256-cc" })),
+    Story.view(TrackSummary, track, { ...file, title: "Again", media: "sha256-cc" }),
+    // Nothing of the first file's tags is left on the track.
+    Story.query(FindTracks, { text: "the tones" }, []),
+    Story.query(FindTracks, { text: "" }, [{ id: track.id, title: "Again", media: "sha256-cc" }]),
+    Story.query(TracksHolding, { media: file.media }, 0),
+  ),
+);
+
+it.effect("refuses to describe a track that was removed", () =>
+  story(
+    asOwner,
+    Story.given(track, new TrackImported(file), new TrackRemoved({})),
     Story.when(new DescribeTrack({ trackId: track.id, ...tags })),
-    Story.rejected(new NotOwner()),
-    Story.state(track, { _tag: "Imported", ...file }),
+    Story.rejected(new NotImported()),
   ),
 );
 

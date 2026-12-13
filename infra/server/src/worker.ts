@@ -13,6 +13,7 @@ import {
   Library,
   LibraryApi,
   LibraryHandlers,
+  RemoveTrack,
   Track,
   TrackId,
   TrackSummary,
@@ -34,6 +35,8 @@ import { D1TrackStore } from "./track-store-d1.ts";
 //   PUT    /tracks/<id>?title=<title>   the file as the body; its tags are read, and name
 //                                       it where no title is given
 //   POST   /tracks/<id>/tags            read its file's tags again, and record what they say
+//   DELETE /tracks/<id>                 take it out of the library, and its file where no
+//                                       other track has it
 //   POST   /keys?listener=<name>        a new key for that listener, shown this once
 //   GET    /keys                        every key's id, whose it is, and when it was revoked
 //   DELETE /keys/<id>                   revoke a key
@@ -149,6 +152,31 @@ const retag = ({ media, tracks }: Shelf, id: TrackId, key: string) =>
     return yield* HttpServerResponse.json({ tags, version: receipt.version }, { headers: cors });
   }).pipe(
     Effect.catchTag("NotImported", () => Effect.sync(() => notFound)),
+    Effect.catchTag("NotOwner", () => Effect.sync(() => notTheirs)),
+  );
+
+/**
+ * Takes a track out of the library, then its file out of the bucket unless another track
+ * has the same file. The track's own state is read, not its summary, which can lag: a
+ * track just imported can be removed at once.
+ */
+const remove = ({ hosted, media, tracks }: Shelf, id: TrackId) =>
+  Effect.gen(function* () {
+    const track = yield* tracks.get(Track.ref(id));
+    if (track._tag === "Absent") return notFound;
+    const receipt = yield* tracks.send(new RemoveTrack({ trackId: id }));
+    const library = yield* Effect.provide(
+      LibraryApi.clientInProcess,
+      trusting(yield* CurrentActor),
+    );
+    // Asked once the list has taken the removal in, so this track is not counted.
+    const others = yield* library.TracksHolding({ media: track.media }, { atLeast: receipt });
+    // A file that could not be cleared is left for another day: the track is gone already.
+    if (others === 0) yield* media.delete(track.media);
+    return HttpServerResponse.empty({ status: 204, headers: cors });
+  }).pipe(
+    Effect.scoped,
+    Effect.provide(hosted),
     Effect.catchTag("NotOwner", () => Effect.sync(() => notTheirs)),
   );
 
@@ -307,6 +335,8 @@ const answerTo = (shelf: Shelf, asked: Asked, request: Request, url: URL, actor:
         return yield* withTrack(shelf, asked.id, (trackId, file) =>
           retag(shelf, trackId, file.media),
         );
+      case "RemoveTrack":
+        return yield* remove(shelf, TrackId.make(asked.id));
       case "TrackAudio":
         return yield* withTrack(shelf, asked.id, (_id, file) =>
           audio(shelf, file.media, file.contentType, request),

@@ -81,6 +81,20 @@ export class DescribeTrack extends Domain.Command("DescribeTrack", {
   middleware: [Session],
 }) {}
 
+/** The track is no longer in the library. Its id is free to be imported again. */
+export class TrackRemoved extends Domain.Event("TrackRemoved", {}) {}
+
+/**
+ * Take a track out of the library. Its file is the Worker's to clear away, since the
+ * model holds no bytes. Removing a track that is not there changes nothing.
+ */
+export class RemoveTrack extends Domain.Command("RemoveTrack", {
+  input: { trackId: TrackId },
+  events: [TrackRemoved],
+  rejects: [NotOwner],
+  middleware: [Session],
+}) {}
+
 /** Whether two records of a track say the same. */
 const same = (a: Stored, b: Stored) => JSON.stringify(storedOf(a)) === JSON.stringify(storedOf(b));
 
@@ -93,7 +107,7 @@ export class Track extends Domain.Aggregate("Track", {
   id: TrackId,
   state: TrackState,
   initial: { _tag: "Absent" },
-  commands: [ImportTrack, DescribeTrack],
+  commands: [ImportTrack, DescribeTrack, RemoveTrack],
   keyOf: (command) => command.trackId,
   decide: {
     ImportTrack: Effect.fn(function* (track, file) {
@@ -113,22 +127,31 @@ export class Track extends Domain.Aggregate("Track", {
       });
       return same(track, described) ? [] : [new TrackDescribed(described)];
     }),
+    RemoveTrack: Effect.fn(function* (track) {
+      yield* ownerOnly;
+      return track._tag === "Absent" ? [] : [new TrackRemoved({})];
+    }),
   },
   evolve: {
     TrackImported: (_, event) => ({ _tag: "Imported" as const, ...storedOf(event) }),
     TrackDescribed: (_, event) => ({ _tag: "Imported" as const, ...storedOf(event) }),
+    TrackRemoved: () => ({ _tag: "Absent" as const }),
   },
 }) {}
+
+/** What a client reads of a track that is not in the library. */
+const unknownTrack = { title: "", media: null, contentType: "", bytes: 0 };
 
 /** What a client may read of a track: enough to list it and to fetch its audio. */
 export class TrackSummary extends Domain.View("TrackSummary", {
   from: [Track],
   key: Track,
   state: Schema.Struct({ ...stored, media: Schema.NullOr(Schema.String) }),
-  initial: { title: "", media: null, contentType: "", bytes: 0 },
+  initial: unknownTrack,
   evolve: {
     TrackImported: (_, event) => storedOf(event),
     TrackDescribed: (_, event) => storedOf(event),
+    TrackRemoved: () => unknownTrack,
   },
 }) {}
 
@@ -162,6 +185,10 @@ export class TrackStore extends Context.Service<
   {
     /** Writes each row over any with its id, so the same track recorded twice is one row. */
     readonly record: (rows: ReadonlyArray<TrackRow>) => Effect.Effect<void, never, RuntimeContext>;
+    /** Takes the rows with these ids out. An id with no row is passed over. */
+    readonly remove: (ids: ReadonlyArray<TrackId>) => Effect.Effect<void, never, RuntimeContext>;
+    /** How many tracks have this file. */
+    readonly holding: (media: string) => Effect.Effect<number, never, RuntimeContext>;
     /** Tracks whose title, artist or album holds `text`, by title and then id, a page at a time. */
     readonly find: (text: string, page: Page) => Effect.Effect<Found, never, RuntimeContext>;
   }
@@ -187,6 +214,12 @@ export const MemoryTrackStore = Layer.sync(TrackStore, () => {
       Effect.sync(() => {
         for (const row of rows) held.set(row.id, row);
       }),
+    remove: (ids) =>
+      Effect.sync(() => {
+        for (const id of ids) held.delete(id);
+      }),
+    holding: (media) =>
+      Effect.sync(() => [...held.values()].filter((row) => row.media === media).length),
     find: (text, page) =>
       Effect.sync(() => {
         const after = placeOf(page.after);
@@ -199,18 +232,29 @@ export const MemoryTrackStore = Layer.sync(TrackStore, () => {
   };
 });
 
-/** Keeps the list of tracks: one row for each track, as it was last imported or described. */
+/**
+ * Keeps the list of tracks: one row for each track, as it was last imported or described,
+ * and none for a track that was removed.
+ */
 class TrackList extends Domain.Projection("TrackList", {
   from: [Track],
   key: Track,
-  on: [TrackImported, TrackDescribed],
+  on: [TrackImported, TrackDescribed, TrackRemoved],
 }) {}
 
 const TrackListLive = TrackList.toLayer(
   Effect.gen(function* () {
     const store = yield* TrackStore;
     return Effect.fn(function* (batch) {
-      yield* store.record(batch.map(({ key, event }) => ({ id: key.id, ...storedOf(event) })));
+      // A batch may hold several events of one track. Only its last says how it ends up.
+      const last = new Map(batch.map((each) => [each.key.id, each.event] as const));
+      const rows: Array<TrackRow> = [];
+      const gone: Array<TrackId> = [];
+      for (const [id, event] of last)
+        if (event._tag === "TrackRemoved") gone.push(id);
+        else rows.push({ id, ...storedOf(event) });
+      yield* store.record(rows);
+      yield* store.remove(gone);
     });
   }),
 );
@@ -237,20 +281,40 @@ const FindTracksLive = FindTracks.toLayer(
   { take: { default: 50, max: 200 } },
 );
 
+/**
+ * How many tracks in the library have this file. A file is kept once however many tracks
+ * have it, so it may be cleared away only when this is none.
+ */
+export class TracksHolding extends Domain.Query("TracksHolding", {
+  input: { media: Schema.String },
+  success: Schema.Int,
+  waitsFor: [TrackList],
+  middleware: [Session],
+}) {}
+
+const TracksHoldingLive = TracksHolding.toLayer(
+  Effect.gen(function* () {
+    const store = yield* TrackStore;
+    return Effect.fn(function* ({ media }) {
+      return yield* store.holding(media);
+    });
+  }),
+);
+
 export class Library extends Domain.Model("Library", {
   aggregates: [Track, KeyRing],
   views: [TrackSummary],
   projections: [TrackList],
-  queries: [FindTracks],
+  queries: [FindTracks, TracksHolding],
 }) {}
 
-/** The list's writer and its reader, which both need a `TrackStore`. */
-export const LibraryHandlers = Layer.mergeAll(TrackListLive, FindTracksLive);
+/** The list's writer and its readers, which all need a `TrackStore`. */
+export const LibraryHandlers = Layer.mergeAll(TrackListLive, FindTracksLive, TracksHoldingLive);
 
 /** What the Worker asks of the model across tracks, for an actor it has already found. */
 export class LibraryApi extends Domain.Api("LibraryApi", {
   model: Library,
   commands: [],
   views: [],
-  queries: ["FindTracks"],
+  queries: ["FindTracks", "TracksHolding"],
 }) {}
