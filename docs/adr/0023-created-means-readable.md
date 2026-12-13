@@ -24,9 +24,13 @@ An importer that checks its own upload, or a Player that loads what was just add
 - The slowest import in those runs took 0.13 seconds with the wait and 0.06 without.
 - The 27 removal checks and the 60 checks of every other route still pass locally, and the full gate passes.
 
+## On the deployed stage
+
+The same check was run on `live_alancurrie` on both sides of a deploy from this branch, whose plan showed the Worker as the one update. Before it, over 10 imports, every read by id, every read of the audio and every look in the list missed its track, and 7 of the 10 retags were answered `404`. After it, over 40 imports, nothing was missed. The check removed its own tracks, and the library was left with the two it had.
+
+The slowest import took 1.22 seconds before and 3.40 after. That is one figure from each run, of small files, so it bounds the cost on that day and does not measure it.
+
 ## What this did not show
 
-- **It is not deployed.** The deployed stage still answers before the track is readable.
 - **The Worker's handler is not in the gate**, as [ADR 0019](0019-who-is-asking.md) says of all of them. The evidence is the local run, and the check that made it is not kept in the repository.
-- **The cost on the deployed stage is not measured.** Locally the wait added under a tenth of a second; on Cloudflare the lag that was seen was longer, so imports there will take longer to answer by about that much.
 - **The path where a read stays behind** was not made to happen.
