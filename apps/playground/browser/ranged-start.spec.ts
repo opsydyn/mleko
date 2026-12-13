@@ -5,6 +5,8 @@ import { test, expect, type Page } from "@playwright/test";
 // One of Mleko's own servers, made here for the test, holding one long track. It answers
 // a Range as infra/server does, and lets a page on another origin read which part it sent.
 const server = "http://mleko.test";
+// A key this stand-in server knows, as its owner would have given a listener.
+const key = "mleko_fixture";
 
 // A long MP3, made of the short tone's frames many times over: each frame decodes alone.
 const tone = new Uint8Array(
@@ -18,7 +20,7 @@ for (let copy = 0; copy < 200; copy++) track.set(frames, copy * frames.length);
 
 const cors = {
   "access-control-allow-origin": "*",
-  "access-control-allow-headers": "range, content-type, traceparent, b3",
+  "access-control-allow-headers": "authorization, range, content-type, traceparent, b3",
   "access-control-expose-headers": "content-range, content-length, accept-ranges, etag",
 };
 const json = (body: object) => ({
@@ -37,6 +39,9 @@ async function serve(page: Page, ranges: Array<string | undefined>, headOnly = f
     const request = route.request();
     const { pathname } = new URL(request.url());
     if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+    // As the server's door does: nothing is answered without the listener's key.
+    if (request.headers()["authorization"] !== `Bearer ${key}`)
+      return route.fulfill({ ...json({ mleko: { asks: "key" } }), status: 401 });
     if (pathname === "/") return route.fulfill(json({ mleko: { id: "test", name: "mleko test" } }));
     const summary = {
       title: "Long Tone",
@@ -83,8 +88,8 @@ async function loadLongTone(page: Page) {
   await page.goto("/");
   await page.getByRole("button", { name: "Music library" }).click();
   await page.getByLabel("Library address").fill("mleko.test");
-  await page.getByLabel("Library username").fill("listener");
-  await page.getByLabel("Library username").press("Enter");
+  await page.getByLabel("Library password or key").fill(key);
+  await page.getByLabel("Library password or key").press("Enter");
   const library = page.getByRole("group", { name: "Music library" });
   await expect(library.getByRole("status")).toContainText("mleko test");
   await page.getByLabel("Search the library").fill("long");

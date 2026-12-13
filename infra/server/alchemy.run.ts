@@ -5,8 +5,12 @@
  *
  *   bun run dev    run it on this machine, in workerd, with nothing deployed
  *
+ * Every request must carry a key (docs/adr/0019-who-is-asking.md). The owner's is the
+ * secret MLEKO_OWNER_KEY, at least 32 characters, which `bun run dev` reads from a `.env`
+ * file beside this one. Git ignores that file. Never put the key in a command line.
+ *
  * It has no deploy script on purpose. Deploying it would create a bucket, a database and
- * Durable Objects on the Cloudflare account, and nothing here checks who is asking for a track.
+ * Durable Objects on the Cloudflare account, which waits for its own decision.
  */
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import { providers as domainProviders } from "@alchemy.run/domain/Cloudflare";

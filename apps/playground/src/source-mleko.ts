@@ -1,5 +1,5 @@
 import { parseContentRange, rangeHeader, type ByteRange } from "@opsydyn/opensubsonic-effect";
-import { Effect, Option, Schema, Stream } from "effect";
+import { Data, Effect, Option, Redacted, Schema, Stream } from "effect";
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 import {
   SourceFailure,
@@ -10,12 +10,19 @@ import {
 
 // Mleko's own server as a source of music, as far as the server goes today
 // (infra/server): its tracks are listed and searched by title, artist and album, and a
-// track's audio comes whole or by range, with the part it sent readable from any origin. It has no login yet.
+// track's audio comes whole or by range, with the part it sent readable from any origin.
+// Every request carries a key the server's owner gave the listener (docs/adr/0019-who-is-asking.md).
 
 /** What the server says it is, at its root. */
 const Server = Schema.Struct({
   mleko: Schema.Struct({ id: Schema.String, name: Schema.String }),
 });
+
+/** What the server says to a caller it does not know: that it is Mleko's, and wants a key. */
+const Asks = Schema.Struct({ mleko: Schema.Struct({ asks: Schema.Literal("key") }) });
+
+/** Nothing at the address answers as one of Mleko's own servers. */
+export class NotMleko extends Data.TaggedError("NotMleko") {}
 
 /** What the server knows of a track. */
 const Summary = Schema.Struct({
@@ -51,6 +58,13 @@ const unreachable = () =>
   new SourceFailure({ reason: "The library did not answer at that address" });
 const missing = () => new SourceFailure({ reason: "The library has no such track" });
 const refused = () => new SourceFailure({ reason: "The library could not send the track" });
+const keyNeeded = () =>
+  new SourceFailure({ reason: "This library asks for a key, where the password goes" });
+const keyRefused = () => new SourceFailure({ reason: "The library did not accept that key" });
+// A key that worked a moment ago and does not now has been revoked.
+const keyGone = () => new SourceFailure({ reason: "The library no longer accepts that key" });
+const unknownNow = <E, R>(asked: Effect.Effect<HttpClientResponse.HttpClientResponse, E, R>) =>
+  Effect.filterOrFail(asked, (response) => response.status !== 401, keyGone);
 
 const trackOf = (source: string, id: string, summary: typeof Summary.Type): SourceTrack => {
   const suffix = suffixes[summary.contentType];
@@ -81,6 +95,7 @@ const sourceOver = (
   const track = (wanted: string) =>
     http.get(at(wanted)).pipe(
       Effect.mapError(unreachable),
+      unknownNow,
       Effect.filterOrFail((response) => response.status !== 404, missing),
       Effect.flatMap((response) =>
         Effect.mapError(HttpClientResponse.schemaBodyJson(Summary)(response), unreadable),
@@ -98,6 +113,7 @@ const sourceOver = (
       )
       .pipe(
         Effect.mapError(unreachable),
+        unknownNow,
         Effect.filterOrFail((response) => response.status !== 404, missing),
         Effect.filterOrFail(
           (response) => response.status === 200 || response.status === 206,
@@ -124,6 +140,7 @@ const sourceOver = (
     search: (query) =>
       http.get(`${address}/tracks`, { urlParams: { search: query.trim() } }).pipe(
         Effect.mapError(unreachable),
+        unknownNow,
         Effect.flatMap((response) =>
           Effect.mapError(HttpClientResponse.schemaBodyJson(Listed)(response), unreadable),
         ),
@@ -135,11 +152,24 @@ const sourceOver = (
   };
 };
 
-/** One of Mleko's own servers at `address`, if that is what answers there. */
-export const mlekoSource = (address: string) =>
+/**
+ * One of Mleko's own servers at `address`, if that is what answers there, reached with
+ * `key`. The address is asked what it is before the key is sent: what was typed may be
+ * the password to some other kind of server, and goes only to one that says it is Mleko's.
+ */
+export const mlekoSource = (address: string, key: Redacted.Redacted<string>) =>
   Effect.gen(function* () {
-    const http = yield* HttpClient.HttpClient;
-    const response = yield* http.get(`${address}/`);
-    const { mleko } = yield* HttpClientResponse.schemaBodyJson(Server)(response);
+    const plain = yield* HttpClient.HttpClient;
+    const stranger = yield* plain.get(`${address}/`);
+    yield* HttpClientResponse.schemaBodyJson(Schema.Union([Asks, Server]))(stranger);
+    if (Redacted.value(key) === "") return yield* keyNeeded();
+    const http = HttpClient.mapRequest(plain, HttpClientRequest.bearerToken(key));
+    const known = yield* http.get(`${address}/`);
+    if (known.status === 401) return yield* keyRefused();
+    const { mleko } = yield* HttpClientResponse.schemaBodyJson(Server)(known);
     return sourceOver(http, address, mleko);
-  }).pipe(Effect.withSpan("Mleko.connect"));
+  }).pipe(
+    // Whatever else went wrong, the address did not answer as a Mleko server does.
+    Effect.mapError((error) => (error instanceof SourceFailure ? error : new NotMleko())),
+    Effect.withSpan("Mleko.connect"),
+  );

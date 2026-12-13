@@ -1,6 +1,6 @@
 # Who is asking: login for Mleko's own server
 
-Proposed, 13 December 2026. Nothing here is built. It is a design to be agreed before any code, because it sets who may do what on a server that holds someone's music, and it is the last thing between the server of [ADR 0014](0014-own-server-feasibility.md) to [ADR 0018](0018-tags-on-import.md) and a deploy.
+Accepted, 13 December 2026: option A, as proposed, and built the same day. It sets who may do what on a server that holds someone's music, and it was the last thing between the server of [ADR 0014](0014-own-server-feasibility.md) to [ADR 0018](0018-tags-on-import.md) and a deploy. The server is still not deployed; that waits for its own decision.
 
 ## Context
 
@@ -45,7 +45,7 @@ So whatever a listener uses to sign in, an app that speaks OpenSubsonic to our s
 - For: no login code of ours at all, and strong sign-in.
 - Against: it ties the server to one Cloudflare product and its setup. A browser page calling a server behind Access from another address is fragile. OpenSubsonic apps cannot pass through it. Listeners must be people the owner's Cloudflare account knows.
 
-## Proposed decision
+## Decision
 
 **Build A now, in a shape that B or C can be added to without changing the model.**
 
@@ -69,6 +69,31 @@ So whatever a listener uses to sign in, an app that speaks OpenSubsonic to our s
 - **Answering OpenSubsonic.** Keys make it possible. The routes are their own piece of work.
 - **Sharing one track or playlist with someone who has no key.**
 
-## The decision that is needed
+## What was built
 
-Whether to go ahead with A as described, or to start from B or C instead.
+- **An actor.** `actor.ts` declares the owner and a listener with an id, the request context that carries one to wherever a command is decided, and the middleware that says a command or query needs one. Every command, and the track search, declares it. A command sent without an actor does not compile, in the Worker or in a story.
+- **Owner-only commands.** Importing a track, reading its tags again, issuing a key and revoking one each reject with `NotOwner` for anyone else. The check is in `decide`, so it holds however the command arrives.
+- **A ring of keys.** `keys.ts` is one aggregate that holds every key the owner has issued: its id, its listener, when it was made and when it was revoked. A key's id is the SHA-256 of the key. The key itself is never stored, so nothing the model holds can be sent back as a key. A revoked key stays on the ring and can never be issued again.
+- **A door.** `door.ts` names each request as one of eleven things and says who each is for: nobody (a browser's preflight only), any actor, or the owner. The Worker answers nothing that was not named there, so a route cannot be added without saying who it is for. The owner's uploads are refused at the door, before a byte is stored, as well as in the model.
+- **Keys over HTTP, for the owner.** `POST /keys?listener=<name>` makes a key of 256 random bits and answers with it once. `GET /keys` lists ids, never keys. `DELETE /keys/<id>` revokes one. A revoked key stops working on the next request, because the ring is read from the aggregate itself and not from a view that lags.
+- **The owner's key is a secret of the deploy**, `MLEKO_OWNER_KEY`. A key shorter than 32 characters matches nothing, so a careless one locks the owner out instead of letting a guesser in. Locally it lives in `infra/server/.env`, which git ignores.
+- **What a stranger is told.** Every route answers a caller it does not know with `401` and `{"mleko":{"asks":"key"}}`, a route that does not exist included. That says what kind of server this is and nothing else.
+- **The Player.** A Mleko server takes what is typed where the password goes as its key, and the field now says so. The Player first asks the address what it is, with no key. Only an address that answers as a Mleko server is then sent the key, so a password typed for some other server is never sent in the clear. It says "did not accept that key", "asks for a key" or "no longer accepts that key" as the case is. The key is held only while the page is open, as a password already was. A username is no longer demanded, since a Mleko server has no use for one.
+
+One thing differs from the proposal. Reading one track's summary is guarded at the door and not also in the model, because the Worker reads the view directly and a view's own check would need a second handler. The search and every command are guarded in both places.
+
+## Evidence
+
+- 67 tests of the server pass, 16 of them new for the door and 6 new stories for keys and owner-only commands. They cover every route's name, who each is for, a listener refused each owner's command, a key issued, taken, revoked and never reissued, and names such as `__proto__` sent as a key's id.
+- 21 tests of the Player's library and its sources pass, 5 of them new: the order requests go in, that the first carries no key, that four kinds of other server are never sent what was typed, and each of the three refusals.
+- 26 deliberate breakages of the door, the ring, the commands and the Player's connecting were each caught by a test. Among them: any owner's route opened to a listener, a revoked key accepted, an empty owner's key matching, and the key sent before the server said what it was.
+- On the local server, 60 checks passed. All eleven routes refused a caller with no key and one with an unknown key. A listener's key read the library and a byte range, and was refused all five owner's routes with nothing stored. The owner imported, re-read tags, issued, listed and revoked. The revoked key was refused on the very next request.
+- In a real browser, the Player on one origin reached the local server on another with a listener's key, searched, and loaded a track. That exercises the browser's preflight for the `Authorization` header, which no stand-in does. Every request after the first question carried the key.
+
+## What this did not show
+
+- **The Worker's wiring is not in the gate.** The door's rules and the model's are tested. That the Worker passes every request through them was shown by hand against the local server, and would have to be shown again after a change to `worker.ts`.
+- **Nothing is deployed**, so the owner's key as a real Cloudflare secret is untried.
+- **One lookup for every byte range.** Each request reads the ring from its Durable Object. It was not timed. The remedy if it is slow is the signed token named above.
+- **No limit on how often a key may be guessed or used.** A key is 256 random bits, so guessing is not the worry; a flood of requests is.
+- **A listener's key reaches the whole library.** There is no narrower grant.

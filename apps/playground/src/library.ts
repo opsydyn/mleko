@@ -87,13 +87,16 @@ type Load = (take: Arriving, tags: TrackTags) => Effect.Effect<void>;
 /**
  * The library at `address`. An OpenSubsonic server is tried first. Where one is there and
  * refuses the login, that is the answer; where the address is no such server, it may be
- * one of Mleko's own, and the first failure stands if it is not.
+ * one of Mleko's own, which takes what was typed as the password for its key, and the
+ * first failure stands if it is not.
  */
 const sourceAt = (address: string, username: string, password: Redacted.Redacted<string>) =>
   openSubsonicSource(address, username, password).pipe(
     Effect.catchIf(
       (error) => !(error instanceof ProtocolFailure),
-      (error) => Effect.mapError(mlekoSource(address), () => error),
+      (error) =>
+        // A Mleko server that refuses the key is the answer too.
+        Effect.catchTag(mlekoSource(address, password), "NotMleko", () => Effect.fail(error)),
     ),
   );
 

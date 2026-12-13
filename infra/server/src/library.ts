@@ -2,10 +2,14 @@ import * as Domain from "@alchemy.run/domain";
 import type { RuntimeContext } from "alchemy/RuntimeContext";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 
+import { NotOwner, ownerOnly, Session } from "./actor.ts";
+import { KeyRing } from "./keys.ts";
+
 // Mleko's library as a model: a track is imported once, a view says what a client may
 // know of one track, and a list of every track is kept in a store that can be searched.
 // The audio itself never passes through here: the model records where a track's bytes
-// are, not the bytes.
+// are, not the bytes. Only the owner may change it, and only a known actor may read it
+// (actor.ts).
 
 export const TrackId = Schema.String.pipe(Schema.brand("TrackId"));
 export type TrackId = typeof TrackId.Type;
@@ -54,7 +58,8 @@ export class AlreadyImported extends Domain.Rejection("AlreadyImported") {}
 export class ImportTrack extends Domain.Command("ImportTrack", {
   input: { trackId: TrackId, ...stored },
   events: [TrackImported],
-  rejects: [AlreadyImported],
+  rejects: [AlreadyImported, NotOwner],
+  middleware: [Session],
 }) {}
 
 /** A track's file has been read again, and this is all that is now recorded of the track. */
@@ -72,7 +77,8 @@ export class NotImported extends Domain.Rejection("NotImported") {}
 export class DescribeTrack extends Domain.Command("DescribeTrack", {
   input: { trackId: TrackId, title: Schema.optional(Schema.String), ...tagged },
   events: [TrackDescribed],
-  rejects: [NotImported],
+  rejects: [NotImported, NotOwner],
+  middleware: [Session],
 }) {}
 
 /** Whether two records of a track say the same. */
@@ -90,14 +96,14 @@ export class Track extends Domain.Aggregate("Track", {
   commands: [ImportTrack, DescribeTrack],
   keyOf: (command) => command.trackId,
   decide: {
-    ImportTrack: (track, file) =>
-      track._tag === "Absent"
-        ? [new TrackImported(storedOf(file))]
-        : track.media === file.media
-          ? []
-          : new AlreadyImported(),
-    DescribeTrack: (track, { trackId, title, ...tags }) => {
-      if (track._tag === "Absent") return new NotImported();
+    ImportTrack: Effect.fn(function* (track, file) {
+      yield* ownerOnly;
+      if (track._tag === "Absent") return [new TrackImported(storedOf(file))];
+      return track.media === file.media ? [] : yield* new AlreadyImported();
+    }),
+    DescribeTrack: Effect.fn(function* (track, { trackId, title, ...tags }) {
+      yield* ownerOnly;
+      if (track._tag === "Absent") return yield* new NotImported();
       const described = storedOf({
         ...tags,
         title: track.title === trackId ? (title ?? track.title) : track.title,
@@ -106,7 +112,7 @@ export class Track extends Domain.Aggregate("Track", {
         bytes: track.bytes,
       });
       return same(track, described) ? [] : [new TrackDescribed(described)];
-    },
+    }),
   },
   evolve: {
     TrackImported: (_, event) => ({ _tag: "Imported" as const, ...storedOf(event) }),
@@ -218,6 +224,7 @@ export class FindTracks extends Domain.Query("FindTracks", {
   success: TrackRow,
   paged: true,
   waitsFor: [TrackList],
+  middleware: [Session],
 }) {}
 
 const FindTracksLive = FindTracks.toLayer(
@@ -231,7 +238,7 @@ const FindTracksLive = FindTracks.toLayer(
 );
 
 export class Library extends Domain.Model("Library", {
-  aggregates: [Track],
+  aggregates: [Track, KeyRing],
   views: [TrackSummary],
   projections: [TrackList],
   queries: [FindTracks],
@@ -240,7 +247,7 @@ export class Library extends Domain.Model("Library", {
 /** The list's writer and its reader, which both need a `TrackStore`. */
 export const LibraryHandlers = Layer.mergeAll(TrackListLive, FindTracksLive);
 
-/** What the Worker asks of the model across tracks. Nothing here checks who is asking. */
+/** What the Worker asks of the model across tracks, for an actor it has already found. */
 export class LibraryApi extends Domain.Api("LibraryApi", {
   model: Library,
   commands: [],

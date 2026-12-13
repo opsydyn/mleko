@@ -5,8 +5,8 @@ import { HttpClient, HttpClientResponse } from "effect/http";
 // The server's own reading of a Range header, so this stand-in answers as the server does.
 import { asked, contentRange } from "../../../infra/server/src/range.ts";
 import { makeLibrary } from "./library";
-import { arriving, trackKey, type Arriving } from "./music-source";
-import { mlekoSource } from "./source-mleko";
+import { arriving, SourceFailure, trackKey, type Arriving } from "./music-source";
+import { mlekoSource, NotMleko } from "./source-mleko";
 
 // One of Mleko's own servers, holding one track of four mebibytes, answered here as
 // infra/server/src/worker.ts answers.
@@ -36,43 +36,55 @@ const summary = {
   contentType: "audio/flac",
   bytes: audio.length,
 };
+// A key the stand-in's owner gave out, and what a request that carries it says.
+const key = Redacted.make("mleko_fixture");
+const withKey = "Bearer mleko_fixture";
+type Seen = { path: string; range: string | undefined; authorization?: string | undefined };
 const server = (
-  seen: Array<{ path: string; range: string | undefined }>,
+  seen: Array<Seen>,
   // How many times the rest of the track is refused before it is sent.
   refusals = 0,
+  // How many requests are answered before the key is revoked.
+  revokedAfter = Infinity,
 ) =>
   Layer.succeed(
     HttpClient.HttpClient,
     HttpClient.make((request, url) => {
       const range = request.headers["range"];
-      seen.push({ path: url.pathname, range });
+      const authorization = request.headers["authorization"];
+      seen.push({ path: url.pathname, range, authorization });
       const answer =
-        url.pathname === "/"
-          ? json({ mleko: { id: "spike", name: "mleko spike" } })
-          : url.pathname === "/tracks"
-            ? json({
-                // The server matches a title whatever its case.
-                entries: summary.title.toLowerCase().includes(url.searchParams.get("search") ?? "")
-                  ? [{ id: "t-1", ...summary }]
-                  : [],
-                cursor: null,
-              })
-            : url.pathname === "/tracks/t-1"
-              ? json(summary)
-              : url.pathname === "/tracks/t-1/audio"
-                ? range !== "bytes=0-1572863" &&
-                  seen.filter((ask) => ask.range === range).length <= refusals
-                  ? new Response("Busy", { status: 503 })
-                  : partOf(range)
-                : // An OpenSubsonic client that tries this address gets nothing it can read.
-                  new Response("Not found", { status: 404 });
+        // As the server's door does: nobody without a key it knows is told anything else.
+        authorization !== withKey || seen.length > revokedAfter
+          ? json({ mleko: { asks: "key" } }, 401)
+          : url.pathname === "/"
+            ? json({ mleko: { id: "spike", name: "mleko spike" } })
+            : url.pathname === "/tracks"
+              ? json({
+                  // The server matches a title whatever its case.
+                  entries: summary.title
+                    .toLowerCase()
+                    .includes(url.searchParams.get("search") ?? "")
+                    ? [{ id: "t-1", ...summary }]
+                    : [],
+                  cursor: null,
+                })
+              : url.pathname === "/tracks/t-1"
+                ? json(summary)
+                : url.pathname === "/tracks/t-1/audio"
+                  ? range !== "bytes=0-1572863" &&
+                    seen.filter((ask) => ask.range === range).length <= refusals
+                    ? new Response("Busy", { status: 503 })
+                    : partOf(range)
+                  : // An OpenSubsonic client that tries this address gets nothing it can read.
+                    new Response("Not found", { status: 404 });
       return Effect.succeed(HttpClientResponse.fromWeb(request, answer));
     }),
   );
 
 it.effect("knows a track by its server and its id, and the recording by its file's hash", () =>
   Effect.gen(function* () {
-    const source = yield* mlekoSource("http://music.test");
+    const source = yield* mlekoSource("http://music.test", key);
     const track = yield* source.track("t-1");
     expect(source.name).toBe("mleko spike");
     expect(trackKey(track.ref)).toBe("mleko:spike#t-1");
@@ -91,13 +103,13 @@ it.effect("knows a track by its server and its id, and the recording by its file
 );
 
 const headOfTheTrack = Effect.gen(function* () {
-  const source = yield* mlekoSource("http://music.test");
+  const source = yield* mlekoSource("http://music.test", key);
   return yield* arriving(source, yield* source.track("t-1"));
 });
 
 it.effect("gives a deck the head of a track first, and the rest only when asked", () =>
   Effect.gen(function* () {
-    const seen: Array<{ path: string; range: string | undefined }> = [];
+    const seen: Array<Seen> = [];
     const take = yield* headOfTheTrack.pipe(Effect.provide(server(seen)));
     expect(take.name).toBe("Long Tone.flac");
     expect(take.total).toBe(audio.length);
@@ -111,13 +123,12 @@ it.effect("gives a deck the head of a track first, and the rest only when asked"
   }),
 );
 
-const restAsks = (seen: Array<{ path: string; range: string | undefined }>) =>
-  seen.filter((ask) => ask.range === "bytes=1572864-").length;
+const restAsks = (seen: Array<Seen>) => seen.filter((ask) => ask.range === "bytes=1572864-").length;
 
 // These wait out real pauses between tries, so they run on the real clock.
 it.live("asks again for a rest that did not come, and gets it", () =>
   Effect.gen(function* () {
-    const seen: Array<{ path: string; range: string | undefined }> = [];
+    const seen: Array<Seen> = [];
     const take = yield* headOfTheTrack.pipe(Effect.provide(server(seen, 1)));
     expect(yield* Option.getOrThrow(take.whole)).toEqual(audio);
     expect(restAsks(seen)).toBe(2);
@@ -126,7 +137,7 @@ it.live("asks again for a rest that did not come, and gets it", () =>
 
 it.live("gives up on a rest refused three times, and says so", () =>
   Effect.gen(function* () {
-    const seen: Array<{ path: string; range: string | undefined }> = [];
+    const seen: Array<Seen> = [];
     const take = yield* headOfTheTrack.pipe(Effect.provide(server(seen, 9)));
     const failure = yield* Effect.flip(Option.getOrThrow(take.whole));
     expect(failure.reason).toBe("The library could not send the track");
@@ -157,7 +168,7 @@ const taggedServer = Layer.succeed(
 
 it.effect("carries what a file's tags said, and both names that hold on any server", () =>
   Effect.gen(function* () {
-    const source = yield* mlekoSource("http://music.test");
+    const source = yield* mlekoSource("http://music.test", key);
     expect(yield* source.track("t-1")).toEqual({
       ref: { source: "mleko:spike", id: "t-1" },
       title: "Long Tone",
@@ -178,7 +189,7 @@ it.effect("is found at an address where no OpenSubsonic server answers", () =>
     const name = yield* library.connect({
       url: "music.test/",
       username: "",
-      password: Redacted.make(""),
+      password: key,
     });
     expect(name).toBe("mleko spike");
     expect(yield* library.search({ query: "long" })).toEqual([{ id: "t-1", title: "Long Tone" }]);
@@ -186,5 +197,108 @@ it.effect("is found at an address where no OpenSubsonic server answers", () =>
     expect(loaded.map((take) => [take.name, take.bytes.length, take.total])).toEqual([
       ["Long Tone.flac", 1536 * 1024, audio.length],
     ]);
+  }),
+);
+
+const refusal = (seen: Array<Seen>, sent: string) =>
+  Effect.flip(mlekoSource("http://music.test", Redacted.make(sent))).pipe(
+    Effect.provide(server(seen)),
+  );
+
+it.effect(
+  "asks what the server is before it sends the key, and sends it with all that follows",
+  () =>
+    Effect.gen(function* () {
+      const seen: Array<Seen> = [];
+      const source = yield* mlekoSource("http://music.test", key).pipe(
+        Effect.provide(server(seen)),
+      );
+      yield* source.search("");
+      yield* arriving(source, yield* source.track("t-1"));
+      expect(seen.map((ask) => [ask.path, ask.authorization])).toEqual([
+        ["/", undefined],
+        ["/", withKey],
+        ["/tracks", withKey],
+        ["/tracks/t-1", withKey],
+        ["/tracks/t-1/audio", withKey],
+      ]);
+    }),
+);
+
+it.effect("says a key was refused, and that one is needed where none was typed", () =>
+  Effect.gen(function* () {
+    const seen: Array<Seen> = [];
+    expect(yield* refusal(seen, "mleko_another")).toEqual(
+      new SourceFailure({ reason: "The library did not accept that key" }),
+    );
+    expect(yield* refusal(seen, "")).toEqual(
+      new SourceFailure({ reason: "This library asks for a key, where the password goes" }),
+    );
+    // Nothing was sent as a key that was not typed as one.
+    expect(seen.map((ask) => ask.authorization)).toEqual([
+      undefined,
+      "Bearer mleko_another",
+      undefined,
+    ]);
+  }),
+);
+
+/** Some other kind of server, which answers every path as a Mleko server never does. */
+const elsewhere = (seen: Array<Seen>, answer: () => Response) =>
+  Layer.succeed(
+    HttpClient.HttpClient,
+    HttpClient.make((request, url) => {
+      seen.push({
+        path: url.pathname,
+        range: undefined,
+        authorization: request.headers["authorization"],
+      });
+      return Effect.succeed(HttpClientResponse.fromWeb(request, answer()));
+    }),
+  );
+
+it.effect("never sends what was typed to an address that does not say it is Mleko's", () =>
+  Effect.gen(function* () {
+    for (const answer of [
+      () => new Response("Not found", { status: 404 }),
+      () => new Response("Unauthorized", { status: 401 }),
+      () => json({ status: "ok" }),
+      () => json({ mleko: { asks: "password" } }, 401),
+    ]) {
+      const seen: Array<Seen> = [];
+      const failure = yield* Effect.flip(
+        mlekoSource("http://other.test", Redacted.make("a-password")),
+      ).pipe(Effect.provide(elsewhere(seen, answer)));
+      expect(failure).toEqual(new NotMleko());
+      expect(seen).toEqual([{ path: "/", range: undefined, authorization: undefined }]);
+    }
+  }),
+);
+
+it.effect("says so when a key that worked is no longer accepted", () =>
+  Effect.gen(function* () {
+    // The two requests that connect are answered, and nothing after them.
+    const source = yield* mlekoSource("http://music.test", key).pipe(
+      Effect.provide(server([], 0, 2)),
+    );
+    const gone = new SourceFailure({ reason: "The library no longer accepts that key" });
+    expect(yield* Effect.flip(source.search(""))).toEqual(gone);
+    expect(yield* Effect.flip(source.track("t-1"))).toEqual(gone);
+  }),
+);
+
+it.effect("tells a listener their key was refused, not that no server answered", () =>
+  Effect.gen(function* () {
+    const library = makeLibrary(() => Effect.void, server([]));
+    const refused = (password: string) =>
+      Effect.flip(
+        library.connect({ url: "music.test", username: "", password: Redacted.make(password) }),
+      );
+    expect(yield* refused("mleko_another")).toEqual({
+      reason: "The library did not accept that key",
+    });
+    expect(yield* refused("")).toEqual({
+      reason: "This library asks for a key, where the password goes",
+    });
   }),
 );

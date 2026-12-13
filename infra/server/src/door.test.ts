@@ -1,0 +1,183 @@
+import { describe, expect, it } from "@effect/vitest";
+import { Effect, Option } from "effect";
+import * as fc from "fast-check";
+
+import { type Actor, listener, ListenerId, owner } from "./actor.ts";
+import {
+  Asked,
+  bearer,
+  keyIdOf,
+  keyPrefix,
+  needs,
+  newKey,
+  ownerKeyLength,
+  routeOf,
+  ruling,
+} from "./door.ts";
+import { actorFor, type Ring } from "./keys.ts";
+
+const methods = ["GET", "HEAD", "PUT", "POST", "DELETE", "PATCH"] as const;
+const everything: ReadonlyArray<Asked> = [
+  Asked.Preflight(),
+  Asked.Server(),
+  Asked.ListTracks(),
+  Asked.StoreTrack({ id: "t" }),
+  Asked.ReadTrack({ id: "t" }),
+  Asked.RetagTrack({ id: "t" }),
+  Asked.TrackAudio({ id: "t" }),
+  Asked.IssueKey(),
+  Asked.ListKeys(),
+  Asked.RevokeKey({ id: "k" }),
+  Asked.Nothing(),
+];
+const nobody = Option.none<Actor>();
+const ada = Option.some(listener("ada"));
+const theOwner = Option.some(owner);
+
+describe("what a request asks for", () => {
+  it("names each route the server has", () => {
+    expect(routeOf("GET", "/")).toEqual(Asked.Server());
+    expect(routeOf("GET", "/tracks")).toEqual(Asked.ListTracks());
+    expect(routeOf("GET", "/tracks/")).toEqual(Asked.ListTracks());
+    expect(routeOf("PUT", "/tracks/t-1")).toEqual(Asked.StoreTrack({ id: "t-1" }));
+    expect(routeOf("GET", "/tracks/t-1")).toEqual(Asked.ReadTrack({ id: "t-1" }));
+    expect(routeOf("POST", "/tracks/t-1/tags")).toEqual(Asked.RetagTrack({ id: "t-1" }));
+    expect(routeOf("GET", "/tracks/t-1/audio")).toEqual(Asked.TrackAudio({ id: "t-1" }));
+    expect(routeOf("HEAD", "/tracks/t-1/audio")).toEqual(Asked.TrackAudio({ id: "t-1" }));
+    expect(routeOf("POST", "/keys")).toEqual(Asked.IssueKey());
+    expect(routeOf("GET", "/keys")).toEqual(Asked.ListKeys());
+    expect(routeOf("DELETE", "/keys/abc")).toEqual(Asked.RevokeKey({ id: "abc" }));
+  });
+
+  it("reads an id as it was written, and names nothing for one it cannot read", () => {
+    expect(routeOf("GET", "/tracks/a%20b")).toEqual(Asked.ReadTrack({ id: "a b" }));
+    expect(routeOf("GET", "/tracks/%E0%A4%A")).toEqual(Asked.Nothing());
+    expect(routeOf("GET", "/tracks//audio")).toEqual(Asked.Nothing());
+  });
+
+  it("names nothing for a method a route does not take, or a path it does not have", () => {
+    expect(routeOf("DELETE", "/tracks/t-1")).toEqual(Asked.Nothing());
+    expect(routeOf("PUT", "/tracks/t-1/audio")).toEqual(Asked.Nothing());
+    expect(routeOf("GET", "/tracks/t-1/tags")).toEqual(Asked.Nothing());
+    expect(routeOf("GET", "/tracks/t-1/audio/more")).toEqual(Asked.Nothing());
+    expect(routeOf("POST", "/")).toEqual(Asked.Nothing());
+    expect(routeOf("GET", "/keys/abc")).toEqual(Asked.Nothing());
+    expect(routeOf("DELETE", "/keys")).toEqual(Asked.Nothing());
+    expect(routeOf("POST", "/keys/abc/again")).toEqual(Asked.Nothing());
+    expect(routeOf("GET", "/elsewhere")).toEqual(Asked.Nothing());
+  });
+
+  it("names a preflight for OPTIONS alone, whatever the path", () =>
+    fc.assert(
+      fc.property(fc.constantFrom(...methods), fc.webPath(), (method, path) => {
+        expect(routeOf("OPTIONS", path)).toEqual(Asked.Preflight());
+        expect(routeOf(method, path)._tag).not.toBe("Preflight");
+      }),
+    ));
+});
+
+describe("who may ask", () => {
+  it("answers nobody but a preflight", () => {
+    for (const asked of everything)
+      expect(ruling(asked, nobody), asked._tag).toBe(
+        asked._tag === "Preflight" ? "Answer" : "Unknown",
+      );
+  });
+
+  it("answers the owner everything", () => {
+    for (const asked of everything) expect(ruling(asked, theOwner), asked._tag).toBe("Answer");
+  });
+
+  it("lets a listener read the library, and nothing else", () => {
+    const theirs = ["Preflight", "Server", "ListTracks", "ReadTrack", "TrackAudio", "Nothing"];
+    for (const asked of everything)
+      expect(ruling(asked, ada), asked._tag).toBe(
+        theirs.includes(asked._tag) ? "Answer" : "NotTheirs",
+      );
+  });
+
+  it("keeps everything that changes the library or its keys for the owner", () => {
+    const owners = everything.filter((asked) => needs(asked) === "Owner").map((a) => a._tag);
+    expect(owners).toEqual(["StoreTrack", "RetagTrack", "IssueKey", "ListKeys", "RevokeKey"]);
+  });
+
+  it("never answers a path's request for nobody", () =>
+    fc.assert(
+      fc.property(fc.constantFrom(...methods), fc.webPath(), (method, path) => {
+        expect(ruling(routeOf(method, path), nobody)).toBe("Unknown");
+      }),
+    ));
+});
+
+describe("the key a request carries", () => {
+  it("reads a bearer key, and nothing else", () => {
+    expect(bearer("Bearer mleko_abc")).toEqual(Option.some("mleko_abc"));
+    expect(bearer("bearer mleko_abc")).toEqual(Option.some("mleko_abc"));
+    expect(bearer(undefined)).toEqual(Option.none());
+    expect(bearer("")).toEqual(Option.none());
+    expect(bearer("Bearer ")).toEqual(Option.none());
+    expect(bearer("Bearer a b")).toEqual(Option.none());
+    expect(bearer("Basic bGlzdGVuZXI6eA==")).toEqual(Option.none());
+    expect(bearer("mleko_abc")).toEqual(Option.none());
+  });
+
+  it.effect("makes a key that is long, marked and never the same twice", () =>
+    Effect.gen(function* () {
+      const [one, other] = [yield* newKey, yield* newKey];
+      expect(one).toMatch(/^mleko_[0-9a-f]{64}$/);
+      expect(one.startsWith(keyPrefix)).toBe(true);
+      expect(one.length).toBeGreaterThanOrEqual(ownerKeyLength);
+      expect(other).not.toBe(one);
+      expect(bearer(`Bearer ${one}`)).toEqual(Option.some(one));
+    }),
+  );
+
+  it.effect("gives a key the id its SHA-256 is, which is not the key", () =>
+    Effect.gen(function* () {
+      // The digest of "abc", from FIPS 180-2.
+      expect(yield* keyIdOf("abc")).toBe(
+        "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+      );
+      const key = yield* newKey;
+      expect(yield* keyIdOf(key)).toBe(yield* keyIdOf(key));
+      expect(yield* keyIdOf(key)).not.toContain(key.slice(keyPrefix.length));
+    }),
+  );
+});
+
+describe("who a key makes its sender", () => {
+  const at = "2026-12-13T09:00:00.000Z";
+  const held = (revoked?: string) => ({
+    listener: ListenerId.make("ada"),
+    issued: at,
+    ...(revoked === undefined ? {} : { revoked }),
+  });
+  const ring: Ring = { keys: { live: held(), dead: held(at) } };
+
+  it("is the owner for the owner's key, a listener for a live key, and nobody otherwise", () => {
+    expect(actorFor("own", "own", ring)).toEqual(theOwner);
+    expect(actorFor("live", "own", ring)).toEqual(ada);
+    expect(actorFor("dead", "own", ring)).toEqual(nobody);
+    expect(actorFor("other", "own", ring)).toEqual(nobody);
+    expect(actorFor("", "own", ring)).toEqual(nobody);
+  });
+
+  it("makes nobody the owner where the server has no owner's key", () => {
+    expect(actorFor("", "", ring)).toEqual(nobody);
+    expect(actorFor("live", "", ring)).toEqual(ada);
+  });
+
+  it("is not fooled by a key named as something every object has", () => {
+    expect(actorFor("constructor", "own", ring)).toEqual(nobody);
+    expect(actorFor("__proto__", "own", ring)).toEqual(nobody);
+    expect(actorFor("toString", "own", { keys: {} })).toEqual(nobody);
+  });
+
+  it("makes nobody of a key that is neither the owner's nor on the ring", () =>
+    fc.assert(
+      fc.property(fc.string(), fc.string({ minLength: 1 }), (sent, ownerId) => {
+        fc.pre(sent !== ownerId && sent !== "live");
+        expect(actorFor(sent, ownerId, ring)).toEqual(nobody);
+      }),
+    ));
+});

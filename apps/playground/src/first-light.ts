@@ -459,8 +459,8 @@ const Controls = Html.component({
         return $.evolve(typedInto(a.field, a.value));
       case "Connect": {
         const { address, username, password } = $.model;
-        if (address.trim() === "" || username === "")
-          return $.evolve({ refused: "Fill in the address and username" });
+        // One of Mleko's own servers knows a listener by their key alone, so no name is asked for here.
+        if (address.trim() === "") return $.evolve({ refused: "Fill in the address" });
         return $.evolve({ refused: "", server: "", found: [], searched: false }).run(
           ConnectLibrary.make({ url: address, username, password: Redacted.make(password) }).pipe(
             Command.match({
@@ -905,8 +905,8 @@ const Controls = Html.component({
                     Entry(h, {
                       key: "password",
                       props: {
-                        label: "Library password",
-                        legend: "PASSWORD",
+                        label: "Library password or key",
+                        legend: "PASSWORD / KEY",
                         value: model.password,
                         kind: "Secret",
                       },
