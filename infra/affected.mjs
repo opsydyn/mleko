@@ -1,4 +1,5 @@
 // Planning never needs Cloudflare credentials. Only the production job applies the plan.
+import { cacheVerification } from "./verification-cache.mjs";
 import { execFileSync } from "node:child_process";
 import { appendFileSync, readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
@@ -122,6 +123,8 @@ export function hostedChecks(checks) {
 }
 
 function main() {
+  const writer = process.env.MLEKO_VERIFICATION_WRITER;
+  delete process.env.MLEKO_VERIFICATION_WRITER;
   const [from, to = "HEAD", mode] = process.argv.slice(2);
   if (
     !from ||
@@ -187,10 +190,12 @@ function main() {
   if (process.env.GITHUB_OUTPUT)
     appendFileSync(process.env.GITHUB_OUTPUT, "stacks=" + JSON.stringify(stacks) + "\n");
   if (mode !== "--check" || !checks.length) return;
-  if (checks.includes("playground:smoke")) {
+  const remaining = cacheVerification(checks, writer);
+  if (!remaining.length) return;
+  if (remaining.includes("playground:smoke")) {
     // Playwright records the Player suite even with system Chrome.
     execFileSync("node_modules/.bin/playwright", ["install", "ffmpeg"], { stdio: "inherit" });
   }
-  execFileSync("node_modules/.bin/moon", ["run", ...checks], { stdio: "inherit" });
+  execFileSync("node_modules/.bin/moon", ["run", ...remaining], { stdio: "inherit" });
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
