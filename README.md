@@ -1,10 +1,24 @@
-# Mleko
+<h1 align="center">
+  <img src="docs/readme/hat.svg" width="58" alt="">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/wordmark-cream.svg">
+    <img src="docs/readme/wordmark.svg" width="196" alt="Mleko">
+  </picture>
+</h1>
 
-Mleko renders MilkDrop presets in a WebGPU browser. Play a local track, mix two decks in DJ mode or patch visuals together in the Rack. The controls use Effect UI. The renderer and audio packages retain the Widmo name.
+<p align="center">
+  <em>a little of the old ultra-effect.</em>
+</p>
 
-![First Light, frame 60, rendered by Mleko from stereo PCM](verification/browser/pcm-60.png)
+<p align="center">
+  <a href="https://mleko.opsydyn.xyz/">Open Mleko</a> ·
+  <a href="https://effect-knobs.opsydyn.xyz/">Try the controls</a> ·
+  <a href="ROADMAP.md">Roadmap</a>
+</p>
 
-[Mleko roadmap](ROADMAP.md) · Musical responsiveness, transitions, DJ integration, reliability and accessibility.
+Mleko is a music visualiser and two-deck DJ desk for WebGPU browsers. Play a local track with a MilkDrop preset, mix two decks or patch visuals together in the Rack. The crossfader blends the sound and the picture.
+
+[![Mleko in DJ mode with both decks playing, the mixer between them and the live Program picture above](docs/readme/dj-desk.png)](https://mleko.opsydyn.xyz/)
 
 [Tutorial](#tutorial) · [How-to guides](#how-to-guides) · [Folder structure](#folder-structure) · [Package guides](#package-guides) · [Explanation](#explanation)
 
@@ -20,11 +34,24 @@ bun install --frozen-lockfile
 bun run dev --host 127.0.0.1 --port 5202 --strictPort
 ```
 
-Open [the Player](http://127.0.0.1:5202/) and wait for **Ready**. The opening preset follows the theme. Choose **Demo** to hear two synthesised tracks mixed on the DJ desk. Switch to **Player** and press **Pause** to stop the demo or **Play** to take over Deck A.
+Open [the Player](http://127.0.0.1:5202/) and wait for **Ready**. Click the Mleko wordmark to switch between themes. Each theme opens with its own preset.
 
 Choose **Rack** to route the pictures from three Milk modules to Main and two monitors. Main starts with a mix of A and B. Patch Beat into the mix fade to move between them in time with a track. The sockets work with a pointer or keyboard.
 
-For the First Light test scene use `/?probe&clock=manual`. Step advances one frame and Reset clears history. Add `&source=recorded` to replay the captured native signals. Use `/?scene=triangle` for a scene without audio.
+### Ibiza Afterglow
+
+In the **Standard** theme, choose **Demo** to mix two synthesised tracks on the DJ desk. Switch to **Player** and press **Play** to hear Deck A on its own, or **Pause** to stop both decks. The waves below the sun move with the music. To use the same visual with your own track, load [Afterglow.milk](apps/playground/src/brand/afterglow.milk).
+
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/ibiza-afterglow.png">
+    <img src="docs/readme/ibiza-afterglow.gif" width="630" alt="Ibiza Afterglow in Mleko. A golden sun hangs over rippling pink waves as violet and blue beams sweep the sky.">
+  </picture>
+</p>
+
+### First Light test scene
+
+Use `/?probe&clock=manual`. Step advances one frame and Reset clears history. Add `&source=recorded` to replay the captured native signals. Use `/?scene=triangle` for a scene without audio.
 
 ## How-to guides
 
@@ -144,4 +171,4 @@ Classic presets can use the default waveform modes, stereo spectrum data, feedba
 
 The First Light view declares four keyed passes. The GPU host executes them in scene order. The frame clock moves signal data directly into reusable arrays. Pausing, resuming and stepping act on the same scoped session. The workspace shares one Bun lockfile and imports Effect UI from Effect 4.2.1. [Architecture decision](docs/adr/0001-first-light.md)
 
-The Player uses two hosts. The HTML host handles controls and the WebGPU host presents the picture. [Effect Knobs](packages/effect-knobs/README.md), the [Player and DJ layouts](apps/playground/src/styles/index.ts) and the [showcase](apps/showcase/src/layouts/Shell.astro) use Pleat. See [how to compare production builds locally](verification/pleat/LAYOUTS.md). The GPU vocabulary lets a scene describe meshes and render passes independently of the HTML layout. See [the GPU design](docs/adr/0007-gpu-packages-rework.md).
+The controls use Effect UI. The renderer and audio packages retain the Widmo name. The Player uses two hosts. The HTML host handles controls and the WebGPU host presents the picture. [Effect Knobs](packages/effect-knobs/README.md), the [Player and DJ layouts](apps/playground/src/styles/index.ts) and the [showcase](apps/showcase/src/layouts/Shell.astro) use Pleat. See [how to compare production builds locally](verification/pleat/LAYOUTS.md). The GPU vocabulary lets a scene describe meshes and render passes independently of the HTML layout. See [the GPU design](docs/adr/0007-gpu-packages-rework.md).
