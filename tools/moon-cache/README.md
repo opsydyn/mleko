@@ -1,8 +1,16 @@
-# Mleko Moon Cache pilot
+# Mleko Moon Cache
 
 ## Tutorial
 
-Read the **Moon cache pilot** workflow log. Each trial times the three app builds with no remote, a cold upload, a warm local cache and a remote restore in another clone. Expect three remote hits and the same SHA-256 for every output file. The first trial also checks a shared input change, missing credentials and an unreachable cache.
+Look for **Remote verification tasks** in a protected main push with eligible changes. Only the affected subset of the four tasks listed in [the CI guide](../../infra/README.md#worktrees-and-remote-caching) should appear. A fresh runner with matching inputs can report `cached from remote`. Ordinary local hits and HTTP request counts do not establish a remote task hit.
+
+For experiments, read the **Moon cache pilot** workflow log. Each trial times the three app builds with no remote, a cold upload, a warm local cache and a remote restore in another clone. Expect three remote hits and the same SHA-256 for every output file. The first trial also checks a shared input change, missing credentials and an unreachable cache.
+
+## How to operate production verification
+
+The production stack in [verification.run.ts](verification.run.ts) owns a separate private R2 bucket and Worker. The stack and instance are `mleko-verification`, with stage `production`, seven-day retention and 10% log sampling. Preserve the deploying checkout’s ignored `.alchemy` state. From this directory use `bun install --no-env-file --frozen-lockfile`, then `bun --env-file=.env.production run alchemy plan --config verification.run.ts --profile tech-radar --stage production`. Run the CLI and stack from the same dependency tree.
+
+Use independent random 32-byte hex values for `VERIFICATION_READ_TOKEN` and `VERIFICATION_WRITE_TOKEN` in the ignored mode-0600 `.env.production`. Only the latter is provisioned to GitHub, as `MLEKO_VERIFICATION_WRITER` in the main-only `moon-cache-production` environment. Never reuse pilot credentials. To rotate, disable the writer in GitHub first, update the local values, review the plan, deploy the approved change and verify that the old credential fails before restoring the environment secret.
 
 ## How to run the pilot
 
@@ -36,4 +44,4 @@ An independent lockfile keeps deployment dependencies out of app build hashes. S
 
 The experimental `pilot-pack` task copies the app build command and inputs in the temporary clones. It writes one gzip file containing a sorted table of paths and lengths followed by the original bytes. Only regular website assets are supported. The reader rejects traversal, duplicate paths, oversized input and extraction into an existing directory. The pilot caps the archive at 8 MiB and decoded content at 32 MiB. Combining files trades individual blob reuse for fewer requests. Never use the prototype as a deployment artifact.
 
-Use the measured upload cost and hit rate to decide whether remote caching pays off. A fast restore alone does not justify production writes. Main now requires an up-to-date verification check on pull requests. Keep production writes disabled until measurements show repeatable savings.
+Use the measured upload cost and hit rate to decide whether remote caching pays off. A fast restore alone does not justify production writes. Main now requires an up-to-date verification check on pull requests. Production app and browser caching remains disabled. Keep the pilot independent of the verification stack.
