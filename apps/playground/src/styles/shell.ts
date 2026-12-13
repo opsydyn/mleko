@@ -108,6 +108,7 @@ Global.rule("#view-controls div", {
   borderRadius: "7px",
 });
 Global.rule("#view-controls button", {
+  cursor: "pointer",
   padding: "7px 13px",
   border: "0",
   borderRadius: "4px",
@@ -115,6 +116,13 @@ Global.rule("#view-controls button", {
   color: "#b6bdbb",
   font: "600 14px system-ui",
 });
+
+// Keep the hotspot on the arrow tip. Use the system hand in forced colours.
+Global.rule(
+  "#view-controls button",
+  { cursor: 'url("/vinyl.svg") 2 2, pointer' },
+  { when: When.media("(hover: hover) and (pointer: fine) and (forced-colors: none)") },
+);
 
 /* The buttons are icons, sized by the button's type so the compact desk shrinks them too. */
 Global.rule("#view-controls button svg", {
