@@ -94,6 +94,46 @@ for (const [where, layer] of stores) {
     );
 
   check(
+    "takes rows out by id, passes over an id it has not, and leaves the rest",
+    Effect.gen(function* () {
+      const store = yield* TrackStore;
+      yield* store.record([row("t-1", "Alpha"), row("t-2", "Beta"), row("t-3", "Gamma")]);
+      yield* store.remove([]);
+      yield* store.remove([TrackId.make("t-2"), TrackId.make("t-9")]);
+      expect(ids(yield* store.find("", { take: 10 }))).toEqual(["t-1", "t-3"]);
+      // A wildcard is an id like any other, and takes out nothing but itself.
+      yield* store.remove([TrackId.make("%"), TrackId.make("t-_")]);
+      expect(ids(yield* store.find("", { take: 10 }))).toEqual(["t-1", "t-3"]);
+      // Its id may be recorded again.
+      yield* store.record([row("t-2", "Beta Again")]);
+      expect(ids(yield* store.find("beta", { take: 10 }))).toEqual(["t-2"]);
+    }),
+  );
+
+  check(
+    "counts the tracks that have a file, exactly as its name is written",
+    Effect.gen(function* () {
+      const store = yield* TrackStore;
+      yield* store.record([
+        row("t-1", "One", { media: "sha256-aa" }),
+        row("t-2", "Two", { media: "sha256-aa" }),
+        row("t-3", "Three", { media: "sha256-bb" }),
+      ]);
+      expect(yield* store.holding("sha256-aa")).toBe(2);
+      expect(yield* store.holding("sha256-bb")).toBe(1);
+      expect(yield* store.holding("sha256-AA")).toBe(0);
+      expect(yield* store.holding("sha256-%")).toBe(0);
+      expect(yield* store.holding("")).toBe(0);
+      yield* store.remove([TrackId.make("t-1")]);
+      expect(yield* store.holding("sha256-aa")).toBe(1);
+      // Recorded again with another file, a track no longer counts for its first.
+      yield* store.record([row("t-2", "Two", { media: "sha256-bb" })]);
+      expect(yield* store.holding("sha256-aa")).toBe(0);
+      expect(yield* store.holding("sha256-bb")).toBe(2);
+    }),
+  );
+
+  check(
     "lists tracks by title whatever its case, and by id where titles are the same",
     Effect.gen(function* () {
       const store = yield* TrackStore;

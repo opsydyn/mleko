@@ -19,6 +19,8 @@ export type Asked = Data.TaggedEnum<{
   /** Read the track's file's tags again. */
   RetagTrack: { readonly id: string };
   TrackAudio: { readonly id: string };
+  /** Take the track out of the library, and its file with it where no other track has it. */
+  RemoveTrack: { readonly id: string };
   /** Make a key for a listener. */
   IssueKey: {};
   ListKeys: {};
@@ -39,7 +41,9 @@ const tracks = (method: string, id: string | undefined, leaf: string | undefined
       ? Asked.StoreTrack({ id })
       : method === "GET"
         ? Asked.ReadTrack({ id })
-        : Asked.Nothing();
+        : method === "DELETE"
+          ? Asked.RemoveTrack({ id })
+          : Asked.Nothing();
   if (leaf === "tags") return method === "POST" ? Asked.RetagTrack({ id }) : Asked.Nothing();
   if (leaf === "audio")
     return method === "GET" || method === "HEAD" ? Asked.TrackAudio({ id }) : Asked.Nothing();
@@ -84,6 +88,7 @@ export const needs: (asked: Asked) => "Nobody" | "Actor" | "Owner" = Asked.$matc
   Nothing: () => "Actor" as const,
   StoreTrack: () => "Owner" as const,
   RetagTrack: () => "Owner" as const,
+  RemoveTrack: () => "Owner" as const,
   IssueKey: () => "Owner" as const,
   ListKeys: () => "Owner" as const,
   RevokeKey: () => "Owner" as const,

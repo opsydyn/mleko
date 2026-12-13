@@ -85,6 +85,9 @@ const read =
   "SELECT id, title, media, content_type, bytes, artist, album, genre, year, musicbrainz " +
   "FROM tracks WHERE search LIKE ? ESCAPE '\\' AND (sort, id) > (?, ?) ORDER BY sort, id LIMIT ?";
 
+const drop = "DELETE FROM tracks WHERE id = ?";
+const count = "SELECT COUNT(*) AS held FROM tracks WHERE media = ?";
+
 /** The list as kept in `database`, whose table the files in `migrations` have made. */
 export const trackStoreOver = (
   database: Cloudflare.D1.QueryDatabaseClient,
@@ -96,6 +99,16 @@ export const trackStoreOver = (
       : Effect.asVoid(
           database.batch(rows.map((row) => database.prepare(write).bind(...valuesOf(row)))),
         ),
+  remove: (ids) =>
+    ids.length === 0
+      ? Effect.void
+      : Effect.asVoid(database.batch(ids.map((id) => database.prepare(drop).bind(id)))),
+  holding: (media) =>
+    database
+      .prepare(count)
+      .bind(media)
+      .all<{ readonly held: number }>()
+      .pipe(Effect.map((found) => found.results[0]?.held ?? 0)),
   find: (text, page) => {
     // Every place comes after the empty one, so no cursor reads from the start.
     const [sort, id] = Option.getOrElse(placeOf(page.after), () => ["", ""] as const);
