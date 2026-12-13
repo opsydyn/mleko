@@ -11,7 +11,7 @@
     "@alchemy.run/cloudflare": "2.0.0-beta.88",
     "@effect/platform-bun": "4.2.1",
     "@effect/platform-node": "4.2.1",
-    "@opsydyn/moon-cache": "github:opsydyn/moon-alchemy-cache#7edc18791030391f834a24af5eb0368ae68d1e61",
+    "@opsydyn/moon-cache": "github:opsydyn/moon-alchemy-cache#28fd793d238a8cbb9b5b38f11bd38d7c45d6983d",
     "alchemy": "2.0.0-beta.88",
     "effect": "4.2.1"
   },
