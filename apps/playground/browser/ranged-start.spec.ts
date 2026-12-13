@@ -85,7 +85,7 @@ const marks = (page: Page) =>
 
 /** Connects to the server and puts its one track on the deck. */
 async function loadLongTone(page: Page) {
-  await page.goto("/");
+  await page.goto("/?library");
   await page.getByRole("button", { name: "Music library" }).click();
   await page.getByLabel("Library address").fill("mleko.test");
   await page.getByLabel("Library password or key").fill(key);

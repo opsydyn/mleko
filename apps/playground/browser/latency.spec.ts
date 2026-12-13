@@ -110,7 +110,7 @@ for (const track of tracks) {
   });
 
   test(`a ${track.title} track fetched from Navidrome`, async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/?library");
     await page.getByRole("button", { name: "Music library" }).click();
     await page.getByLabel("Library address").fill("127.0.0.1:4534");
     await page.getByLabel("Library username").fill("admin");

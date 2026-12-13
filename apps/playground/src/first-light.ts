@@ -359,6 +359,9 @@ const Controls = Html.component({
   }),
   // `time` and `bpm` are already formatted for the display.
   props: Schema.Struct({
+    // Whether the music library is on offer: its key, its panel and its mention on the
+    // empty display. It is, with `?library` in the address, and is not without.
+    libraryOffered: Schema.Boolean,
     level: Schema.Number,
     filter: Schema.Number,
     track: Schema.String,
@@ -558,7 +561,12 @@ const Controls = Html.component({
                 h.div
                   .class("player-wave-hint")
                   .children(
-                    Legend(h, "Open an MP3, WAV or FLAC, pick one from Library, or press Demo"),
+                    Legend(
+                      h,
+                      h.props.libraryOffered
+                        ? "Open an MP3, WAV or FLAC, pick one from Library, or press Demo"
+                        : "Open an MP3, or press Demo to hear a mix",
+                    ),
                   ),
               Waveform(h, {
                 props: {
@@ -828,20 +836,21 @@ const Controls = Html.component({
                   onEmit: { Pressed: () => Action.Setup(), Released: () => undefined },
                 }),
               ),
-              h.span.class("player-setup-key").children(
-                PushButton(h, {
-                  key: "library",
-                  props: {
-                    label: "Music library",
-                    legend: "LIBRARY",
-                    shape: "Key",
-                    ring: "#8fe08a",
-                    lit: model.library,
-                    discloses: { panel: libraryPanel, open: model.library },
-                  },
-                  onEmit: { Pressed: () => Action.Library(), Released: () => undefined },
-                }),
-              ),
+              h.props.libraryOffered &&
+                h.span.class("player-setup-key").children(
+                  PushButton(h, {
+                    key: "library",
+                    props: {
+                      label: "Music library",
+                      legend: "LIBRARY",
+                      shape: "Key",
+                      ring: "#8fe08a",
+                      lit: model.library,
+                      discloses: { panel: libraryPanel, open: model.library },
+                    },
+                    onEmit: { Pressed: () => Action.Library(), Released: () => undefined },
+                  }),
+                ),
               h.div
                 .id(setupPanel)
                 .class("player-setup-panel")
@@ -869,100 +878,101 @@ const Controls = Html.component({
                     Action.Finished({ finish }),
                   ),
                 ),
-              h.div
-                .id(libraryPanel)
-                .class("player-setup-panel")
-                .attrs({
-                  role: "group",
-                  "aria-label": "Music library",
-                  hidden: model.library ? undefined : "",
-                })
-                .children(
-                  h.div.class("player-library-login").children(
-                    Entry(h, {
-                      key: "address",
-                      props: {
-                        label: "Library address",
-                        legend: "ADDRESS",
-                        value: model.address,
-                        kind: "Address",
-                        placeholder: "http://127.0.0.1:4533",
-                      },
-                      onEmit: {
-                        Changed: ({ value }) => Action.Typed({ field: "Address", value }),
-                        Submitted: () => Action.Connect(),
-                      },
-                    }),
-                    Entry(h, {
-                      key: "username",
-                      props: { label: "Library username", legend: "USER", value: model.username },
-                      onEmit: {
-                        Changed: ({ value }) => Action.Typed({ field: "Username", value }),
-                        Submitted: () => Action.Connect(),
-                      },
-                    }),
-                    Entry(h, {
-                      key: "password",
-                      props: {
-                        label: "Library password or key",
-                        legend: "PASSWORD / KEY",
-                        value: model.password,
-                        kind: "Secret",
-                      },
-                      onEmit: {
-                        Changed: ({ value }) => Action.Typed({ field: "Password", value }),
-                        Submitted: () => Action.Connect(),
-                      },
-                    }),
-                    h.span.class("player-library-connect").children(
-                      PushButton(h, {
-                        key: "connect",
+              h.props.libraryOffered &&
+                h.div
+                  .id(libraryPanel)
+                  .class("player-setup-panel")
+                  .attrs({
+                    role: "group",
+                    "aria-label": "Music library",
+                    hidden: model.library ? undefined : "",
+                  })
+                  .children(
+                    h.div.class("player-library-login").children(
+                      Entry(h, {
+                        key: "address",
                         props: {
-                          label: "Connect to the library",
-                          legend: "CONNECT",
-                          shape: "Key",
-                          ring: "#8fe08a",
-                          lit: model.server !== "",
+                          label: "Library address",
+                          legend: "ADDRESS",
+                          value: model.address,
+                          kind: "Address",
+                          placeholder: "http://127.0.0.1:4533",
                         },
-                        onEmit: { Pressed: () => Action.Connect(), Released: () => undefined },
+                        onEmit: {
+                          Changed: ({ value }) => Action.Typed({ field: "Address", value }),
+                          Submitted: () => Action.Connect(),
+                        },
                       }),
+                      Entry(h, {
+                        key: "username",
+                        props: { label: "Library username", legend: "USER", value: model.username },
+                        onEmit: {
+                          Changed: ({ value }) => Action.Typed({ field: "Username", value }),
+                          Submitted: () => Action.Connect(),
+                        },
+                      }),
+                      Entry(h, {
+                        key: "password",
+                        props: {
+                          label: "Library password or key",
+                          legend: "PASSWORD / KEY",
+                          value: model.password,
+                          kind: "Secret",
+                        },
+                        onEmit: {
+                          Changed: ({ value }) => Action.Typed({ field: "Password", value }),
+                          Submitted: () => Action.Connect(),
+                        },
+                      }),
+                      h.span.class("player-library-connect").children(
+                        PushButton(h, {
+                          key: "connect",
+                          props: {
+                            label: "Connect to the library",
+                            legend: "CONNECT",
+                            shape: "Key",
+                            ring: "#8fe08a",
+                            lit: model.server !== "",
+                          },
+                          onEmit: { Pressed: () => Action.Connect(), Released: () => undefined },
+                        }),
+                      ),
                     ),
+                    h.p
+                      .class("player-library-note")
+                      .attrs({ role: "status" })
+                      .children(
+                        model.refused === ""
+                          ? libraryNote(model.server, model.searched, model.found.length)
+                          : model.refused,
+                      ),
+                    Entry(h, {
+                      key: "search",
+                      props: {
+                        label: "Search the library",
+                        legend: "SEARCH",
+                        value: model.query,
+                        kind: "Search",
+                        placeholder: "Title, artist or album",
+                        disabled: model.server === "",
+                      },
+                      onEmit: {
+                        Changed: ({ value }) => Action.Typed({ field: "Query", value }),
+                        Submitted: () => Action.Search(),
+                      },
+                    }),
+                    TrackList(h, {
+                      key: "results",
+                      props: {
+                        label: "Search results",
+                        rows: model.found,
+                        empty: model.searched ? "No matches" : "Search to list tracks",
+                        current: model.asked,
+                        disabled: model.server === "",
+                      },
+                      onEmit: ({ id }) => Action.Chosen({ id }),
+                    }),
                   ),
-                  h.p
-                    .class("player-library-note")
-                    .attrs({ role: "status" })
-                    .children(
-                      model.refused === ""
-                        ? libraryNote(model.server, model.searched, model.found.length)
-                        : model.refused,
-                    ),
-                  Entry(h, {
-                    key: "search",
-                    props: {
-                      label: "Search the library",
-                      legend: "SEARCH",
-                      value: model.query,
-                      kind: "Search",
-                      placeholder: "Title, artist or album",
-                      disabled: model.server === "",
-                    },
-                    onEmit: {
-                      Changed: ({ value }) => Action.Typed({ field: "Query", value }),
-                      Submitted: () => Action.Search(),
-                    },
-                  }),
-                  TrackList(h, {
-                    key: "results",
-                    props: {
-                      label: "Search results",
-                      rows: model.found,
-                      empty: model.searched ? "No matches" : "Search to list tracks",
-                      current: model.asked,
-                      disabled: model.server === "",
-                    },
-                    onEmit: ({ id }) => Action.Chosen({ id }),
-                  }),
-                ),
               h.span.class("player-close").children(
                 PushButton(h, {
                   key: "close",
@@ -1025,6 +1035,8 @@ export const showFirstLight = (
         : undefined;
     // Historical Player captures use a bare probe URL. Normal playback uses authored values.
     const enhanced = query.get("profile") === "enhanced";
+    // The music library is shown only where the address asks for it.
+    const libraryOffered = query.has("library");
     const profile =
       !enhanced && query.has("probe") && query.get("profile") !== "authentic"
         ? "projectm-4.1.3"
@@ -1218,6 +1230,7 @@ export const showFirstLight = (
         generation,
         djVisible: dj?.mode === "DJ",
         mixed: dj?.enabled === true && dj.mode === "Player",
+        libraryOffered,
         level,
         filter,
         track: trackName,

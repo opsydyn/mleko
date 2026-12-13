@@ -82,6 +82,8 @@ So whatever a listener uses to sign in, an app that speaks OpenSubsonic to our s
 
 One thing differs from the proposal. Reading one track's summary is guarded at the door and not also in the model, because the Worker reads the view directly and a view's own check would need a second handler. The search and every command are guarded in both places.
 
+After this was built, the library was put behind a flag. The Player shows its Library key, its panel and its mention on the empty display only with `?library` in the address. Without it the Player looks as it did before there was a library. A browser test checks both.
+
 ## Evidence
 
 - 67 tests of the server pass, 16 of them new for the door and 6 new stories for keys and owner-only commands. They cover every route's name, who each is for, a listener refused each owner's command, a key issued, taken, revoked and never reissued, and names such as `__proto__` sent as a key's id.

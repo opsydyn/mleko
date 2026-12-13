@@ -52,7 +52,7 @@ test("keeps where the library is and who logged in, never the password, and offe
 }) => {
   const asked: Array<string> = [];
   await serve(page, asked);
-  await page.goto("/");
+  await page.goto("/?library");
   await logIn(page, "dj");
   await expect(note(page)).toContainText("navidrome 0.65.0");
   // The password went as a salted token, and is not kept anywhere.
@@ -76,9 +76,29 @@ test("keeps where the library is and who logged in, never the password, and offe
   await expect(note(page)).toHaveText("Not connected");
 });
 
+test("offers the library only where the address asks for it", async ({ page }) => {
+  // With no flag the Player is as it was before there was a library.
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "Player setup" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Music library" })).toHaveCount(0);
+  await expect(page.getByRole("group", { name: "Music library" })).toHaveCount(0);
+  await expect(page.getByLabel("Library address")).toHaveCount(0);
+  await expect(page.locator(".player-wave-hint")).toHaveText(
+    "Open an MP3, or press Demo to hear a mix",
+  );
+
+  await page.goto("/?library");
+  await expect(page.getByRole("button", { name: "Music library" })).toBeVisible();
+  await expect(page.locator(".player-wave-hint")).toHaveText(
+    "Open an MP3, WAV or FLAC, pick one from Library, or press Demo",
+  );
+  await page.getByRole("button", { name: "Music library" }).click();
+  await expect(page.getByLabel("Library address")).toBeVisible();
+});
+
 test("keeps nothing from a login the library refused", async ({ page }) => {
   await serve(page);
-  await page.goto("/");
+  await page.goto("/?library");
   await logIn(page, "stranger");
   await expect(note(page)).toHaveText("Wrong username or password");
   expect(await kept(page)).toEqual({});
