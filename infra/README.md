@@ -16,8 +16,8 @@ deployed.
 Every other stage answers only at its workers.dev address.
 
 A fourth stack, `mleko-server` in `server` (`@mleko/server`), is Mleko's own music server:
-a Worker with Durable Objects, an R2 bucket and a D1 database. It is not deployed. How it
-would be is in [ADR 0020](../docs/adr/0020-deploying-the-server.md).
+a Worker with Durable Objects, an R2 bucket and a D1 database. Only a personal stage is
+deployed. How is in [ADR 0020](../docs/adr/0020-deploying-the-server.md).
 
 ## Versions
 

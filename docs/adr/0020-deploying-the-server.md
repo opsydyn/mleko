@@ -1,6 +1,6 @@
 # How Mleko's own server is deployed
 
-Proposed, 13 December 2026. The path is built and a plan has been read. Nothing is deployed: that is a decision for the account's owner, made on the plan below. It follows [ADR 0019](0019-who-is-asking.md), which was the last thing between the server and a deploy.
+Accepted, 13 December 2026. The account's owner read the plan below and approved it, and the `live_alancurrie` stage was deployed the same day. There is no production stage. It follows [ADR 0019](0019-who-is-asking.md), which was the last thing between the server and a deploy.
 
 ## Context
 
@@ -17,9 +17,9 @@ A deploy differs from the three sites of [ADR 0010](0010-cloudflare-hosting.md) 
 - **A key of its own.** `bun run key` writes 256 random bits to `.env.deploy` as `MLEKO_OWNER_KEY`, readable only by its owner, and does nothing if the file is there. Plan, deploy and destroy read that file and not `.env`, so the key that guards a deployed library is never the one a local run uses. Alchemy binds it to the Worker as a secret. Git ignores the file. The key is never in a command line.
 - **No key, no deploy.** Without `.env.deploy` the command stops before it reaches Cloudflare. A key shorter than 32 characters deploys but matches nothing, which locks the owner out and lets nobody in.
 
-## What a deploy would create
+## What the deploy created
 
-The plan for `live_alancurrie`, read on 13 December 2026, creates six things and changes nothing that exists:
+The plan for `live_alancurrie`, read on 13 December 2026, created six things and changed nothing that existed:
 
 | Resource                                                                        | What it is                                                                                            |
 | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
@@ -42,4 +42,14 @@ Workers, Durable Objects, D1 and R2 each have a free allowance. Past it, R2 char
 - `bun run plan` reads the stage's state from the shared store and lists the six creations above. It created nothing.
 - A plan given a key file that does not exist stops with "not found" before any request to Cloudflare.
 - `bun run dev` after the change still used the state on the machine: the 60 checks of every route as nobody, a stranger, a listener and the owner all passed against it.
-- A deploy itself is untried.
+- The deploy of `live_alancurrie` created the six resources in 37 seconds, at a workers.dev address.
+- The owner's key works as a Cloudflare secret: with the key from `.env.deploy` the owner imported a tagged MP3, and the server read its tags.
+- The 60 checks of every route passed against the deployed server, as they had against the local one.
+- In a real browser, the Player built from this branch and served on this machine reached the deployed server with a listener's key, searched by artist and loaded the track. Its first request carried no key and every one after it did. The key was then revoked.
+
+## What the deploy showed
+
+- **Cloudflare refuses a client with no name.** A request with Python's default `User-Agent` was answered `403` with error 1010 by Cloudflare, before the Worker. A browser is not affected. A script that talks to the server must name itself.
+- **Approval needs a terminal.** `bun run deploy` asks for a yes and stops when there is nobody to ask. `--yes` answers it, and also lets Alchemy upgrade the state store unasked, so it is for a plan already read.
+- **The checks left things behind.** The stage holds two tracks, the tagged MP3 and a 50-byte "Door Check" that is not audio, and two revoked keys. The server has no way to remove a track yet.
+- **The deployed Player is older than this.** The Player at mleko.opsydyn.xyz was built from `main`, which cannot yet send a key, so it cannot use this server until this branch is merged and it is deployed again.
