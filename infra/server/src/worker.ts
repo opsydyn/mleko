@@ -108,8 +108,9 @@ const described = (bytes: ArrayBuffer) => {
  * Stores the file under its content's hash, then records the track with what its tags
  * say. A title given with the request is used before the tags' own, and the id after it.
  */
-const store = ({ media, tracks }: Shelf, id: TrackId, title: string | null, request: Request) =>
+const store = (shelf: Shelf, id: TrackId, title: string | null, request: Request) =>
   Effect.gen(function* () {
+    const { media, tracks } = shelf;
     const bytes = yield* request.arrayBuffer;
     const digest = yield* Effect.promise(() => crypto.subtle.digest("SHA-256", bytes));
     const key = `sha256-${hex(digest)}`;
@@ -126,6 +127,7 @@ const store = ({ media, tracks }: Shelf, id: TrackId, title: string | null, requ
         bytes: bytes.byteLength,
       }),
     );
+    yield* readable(shelf, id, receipt);
     return yield* HttpServerResponse.json(
       { media: key, version: receipt.version },
       { status: 201, headers: cors },
@@ -143,12 +145,14 @@ const store = ({ media, tracks }: Shelf, id: TrackId, title: string | null, requ
  * Reads a track's file from the bucket again and records what its tags say now: for a
  * track imported before its tags were read, or before the reader could read them.
  */
-const retag = ({ media, tracks }: Shelf, id: TrackId, key: string) =>
+const retag = (shelf: Shelf, id: TrackId, key: string) =>
   Effect.gen(function* () {
+    const { media, tracks } = shelf;
     const object = yield* media.get(key);
     if (object === null) return notFound;
     const tags = described(yield* object.arrayBuffer());
     const receipt = yield* tracks.send(new DescribeTrack({ ...tags, trackId: id }));
+    yield* readable(shelf, id, receipt);
     return yield* HttpServerResponse.json({ tags, version: receipt.version }, { headers: cors });
   }).pipe(
     Effect.catchTag("NotImported", () => Effect.sync(() => notFound)),
@@ -220,6 +224,31 @@ const count = (given: string | null) =>
 /** The door has found the actor already, so the model's own check is told to trust it. */
 const trusting = (actor: Actor) =>
   Layer.succeed(Session, (effect) => Effect.provideService(effect, CurrentActor, actor));
+
+/**
+ * Holds an answer until what the command at `receipt` recorded can be read: by the
+ * track's summary, which `GET /tracks/<id>` and its audio are answered from, and by the
+ * list. Without it a caller told "created" could ask for the track at once and be told
+ * there is none. A read that is still behind after the model's own wait is let go: the
+ * command is recorded all the same, and saying otherwise would be the worse answer.
+ */
+const readable = (
+  { hosted, summaries }: Shelf,
+  id: TrackId,
+  receipt: { readonly stream: string; readonly version: number },
+) =>
+  Effect.gen(function* () {
+    yield* summaries.get(Track.ref(id), { atLeast: receipt });
+    const library = yield* Effect.provide(
+      LibraryApi.clientInProcess,
+      trusting(yield* CurrentActor),
+    );
+    yield* library.FindTracks({ text: "" }, { take: 1, atLeast: receipt });
+  }).pipe(
+    Effect.scoped,
+    Effect.provide(hosted),
+    Effect.catchTag("ConsistencyTimeout", () => Effect.void),
+  );
 
 /** A page of the library's tracks, through the model's own query. */
 const list = ({ hosted }: Shelf, url: URL) => {
