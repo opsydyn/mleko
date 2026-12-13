@@ -10,7 +10,7 @@ import { Triangle } from "./triangle";
 import { showScreens } from "./screens";
 import { showRack } from "./rack-scene";
 import { showRackView } from "./rack-view-scene";
-import "./style.css";
+import "virtual:mleko.css";
 import { showFirstLight } from "./first-light";
 import { browserChoices } from "./choices";
 import type { Skin } from "./brand/brand";
