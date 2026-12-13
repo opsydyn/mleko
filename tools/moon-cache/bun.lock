@@ -8,7 +8,7 @@
         "@alchemy.run/cloudflare": "2.0.0-beta.88",
         "@effect/platform-bun": "4.2.1",
         "@effect/platform-node": "4.2.1",
-        "@opsydyn/moon-cache": "github:opsydyn/moon-alchemy-cache#7edc18791030391f834a24af5eb0368ae68d1e61",
+        "@opsydyn/moon-cache": "github:opsydyn/moon-alchemy-cache#28fd793d238a8cbb9b5b38f11bd38d7c45d6983d",
         "alchemy": "2.0.0-beta.88",
         "effect": "4.2.1",
       },
@@ -130,7 +130,7 @@
 
     "@jridgewell/sourcemap-codec": ["@jridgewell/sourcemap-codec@1.6.0", "", {}, "sha512-T7jf+5zgsZHwNJ4lvQ7/aezbyk0nNX+zJVWpmHA7VYsEx7a7qr5Rg5IbtJFqkgze5Y2sruq1RUY8Q837Od7iFw=="],
 
-    "@opsydyn/moon-cache": ["@opsydyn/moon-cache@github:opsydyn/moon-alchemy-cache#7edc187", { "peerDependencies": { "@alchemy.run/cloudflare": "2.0.0-beta.85 || 2.0.0-beta.88", "@effect/platform-bun": "4.1.2 || 4.2.1", "@effect/platform-node": "4.1.2 || 4.2.1", "alchemy": "2.0.0-beta.85 || 2.0.0-beta.88", "effect": "4.1.2 || 4.2.1" }, "hasInstallScript": true }, "opsydyn-moon-alchemy-cache-7edc187", "sha512-gsU3ZH9cKGcVg8nSPFEdjJ4eqkQo6ytSt4HCTOM8kFOJ0kaZ8us5j8UU0Ttv0zWAOn1V02zTMmuUiJPtdPo94A=="],
+    "@opsydyn/moon-cache": ["@opsydyn/moon-cache@github:opsydyn/moon-alchemy-cache#28fd793", { "peerDependencies": { "@alchemy.run/cloudflare": "2.0.0-beta.85 || 2.0.0-beta.88", "@effect/platform-bun": "4.1.2 || 4.2.1", "@effect/platform-node": "4.1.2 || 4.2.1", "alchemy": "2.0.0-beta.85 || 2.0.0-beta.88", "effect": "4.1.2 || 4.2.1" }, "hasInstallScript": true }, "opsydyn-moon-alchemy-cache-28fd793", "sha512-WJ/kin92g+J/dNM7cfpPrcAEaPJ4ivtT4s9o7kPrMy2MMoIrKPfX3ae+Pm5kcuN8b55qo2MzK32ewEWfGX8TyQ=="],
 
     "@oxc-project/types": ["@oxc-project/types@0.156.0", "", {}, "sha512-1Duyg48TdJNdyhEB8Xn1L36bT9Pv6GUtlKjHxOys8xkaF/rQq3XJE+bAurSK/AgIz5mGFsb77cn9Pb20+WCScw=="],
 
