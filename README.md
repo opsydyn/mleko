@@ -65,7 +65,7 @@ Choose **Disco mode** above the DJ Program picture for fullscreen playback with 
 
 To match tempos, press **Match A** on Deck B or **Match B** on Deck A. The receiving deck moves its tempo fader once, using the other deck’s current local BPM, beat count and pitch setting. Check the ½× / 2× beat count if the detected tempo sounds wrong. Match works within the ±8% fader range and preserves your cue point. Use the nudge buttons to bring the kicks together by ear. Changing platter speed also changes musical pitch.
 
-To make a track for the Player, follow the [Night Current render instructions](packages/night-current/README.md). Rendering is separate from the workspace checks. The WAVs, stems, MIDI and MP3 stay in the ignored `packages/night-current/dist/` directory.
+[Night Current](packages/night-current/README.md) and [Afterglow](packages/afterglow/README.md) are reference projects for the [offline music engine](packages/music-engine/README.md). Run `bun --filter @mleko/music-engine verify:references` to rebuild both records in temporary directories and check the original SHA-256 manifests. Full renders are separate from the fast workspace tests.
 
 ### DJ mode
 
@@ -125,7 +125,9 @@ To audit a deferred rule, remove its workspace `"off"` entry in a scratch checko
 │   ├── audio/                Playback, mixing and signal analysis
 │   ├── effect-knobs/         Effect UI controls and MIDI
 │   │   └── fixture/          Standalone tarball consumer
-│   ├── night-current/        Offline music project
+│   ├── music-engine/         Headless C++17 synthesis and mixing
+│   ├── night-current/        Techno reference project
+│   ├── afterglow/            Trance reference project
 │   ├── opensubsonic-effect/  Media server client
 │   ├── ui-webgpu/            Effect UI scene vocabulary and host
 │   ├── webgpu/               Device sessions and render graph
@@ -153,7 +155,9 @@ To audit a deferred rule, remove its workspace `"off"` entry in a scratch checko
 | [`packages/mleko`](packages/mleko/README.md)                             | Preset interpretation, visual composition, WGSL and audio-to-uniform bindings                |
 | [`packages/effect-knobs`](packages/effect-knobs/README.md)               | Audio controls, displays, panels and MIDI support                                            |
 | [`packages/opensubsonic-effect`](packages/opensubsonic-effect/README.md) | OpenSubsonic client, generated API and streaming support                                     |
-| [`packages/night-current`](packages/night-current/README.md)             | Offline synthesiser, score and stem verification for an original track                       |
+| [`packages/music-engine`](packages/music-engine/README.md)               | Standalone instruments, DSP, effects and offline rendering                                   |
+| [`packages/night-current`](packages/night-current/README.md)             | Techno score, arrangement and reference checks                                               |
+| [`packages/afterglow`](packages/afterglow/README.md)                     | Trance score, patch bank and reference checks                                                |
 | [`apps/playground`](apps/playground/README.md)                           | Mleko Player, DJ desk and Rack (`bun run dev`)                                               |
 | [`apps/showcase`](apps/showcase/README.md)                               | Interactive Effect Knobs examples (`bun run showcase`)                                       |
 | [`apps/promo`](apps/promo/README.md)                                     | Mleko website (`bun run promo`)                                                              |

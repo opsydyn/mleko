@@ -1,0 +1,10 @@
+tasks:
+  test:
+    description: Check offline voices, bus routing and block boundaries
+    script: sh tests/run.sh
+    inputs: ["include/**/*.hpp", "tests/engine.cpp", "tests/run.sh", "package.json"]
+  references:
+    description: Rebuild both records from a packed engine and verify every original checksum
+    script: sh tests/references.sh
+    options:
+      cache: false

@@ -1,0 +1,14 @@
+{
+  "name": "@mleko/music-engine",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Headless C++17 instruments, effects and deterministic stereo rendering",
+  "files": [
+    "include",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "sh tests/run.sh",
+    "verify:references": "sh tests/references.sh"
+  }
+}

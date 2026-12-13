@@ -1,0 +1,11 @@
+{
+  "name": "@opsydyn/afterglow",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "render": "sh render.sh"
+  },
+  "dependencies": {
+    "@mleko/music-engine": "workspace:*"
+  }
+}
