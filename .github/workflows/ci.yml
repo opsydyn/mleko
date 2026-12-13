@@ -26,6 +26,9 @@ jobs:
     if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    environment:
+      name: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.ref_protected && 'moon-cache-production' || 'ci-checks' }}
+      deployment: false
     env:
       BASE: ${{ inputs.base || github.event.pull_request.base.sha || github.event.before }}
       MOON_CONCURRENCY: "3"
@@ -89,6 +92,8 @@ jobs:
       - name: Verify affected targets
         if: steps.preflight.outputs.skip != 'true'
         id: verify
+        env:
+          MLEKO_VERIFICATION_WRITER: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.ref_protected && secrets.MLEKO_VERIFICATION_WRITER || '' }}
         run: bun run ci:affected "$BASE" "$GITHUB_SHA" --check
 
   cloudflare-production:

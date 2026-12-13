@@ -4,6 +4,7 @@
     "infra/*.mjs",
     "infra/server/routes.check.mjs",
     "tools/moon-cache/alchemy.run.ts",
+    "tools/moon-cache/verification.run.ts",
     "verification/native/*.ts",
     "verification/1080p-4.1.8/alignment.ts",
     "verification/1080p-4.1.8/browser.mjs",
