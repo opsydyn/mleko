@@ -2,6 +2,7 @@
   "$schema": "./node_modules/fallow/schema.json",
   "supportEntry": [
     "infra/*.mjs",
+    "tools/moon-cache/alchemy.run.ts",
     "verification/native/*.ts",
     "verification/1080p-4.1.8/alignment.ts",
     "verification/1080p-4.1.8/browser.mjs",

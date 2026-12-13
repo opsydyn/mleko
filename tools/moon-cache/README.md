@@ -1,0 +1,23 @@
+# Mleko Moon Cache pilot
+
+## Tutorial
+
+Read the **Moon cache pilot** workflow log. Each trial times the three app builds with no remote, a cold upload, a warm local cache and a remote restore in another clone. Expect three remote hits and the same SHA-256 for every output file. The first trial also checks a shared input change, missing credentials and an unreachable cache.
+
+## How to run the pilot
+
+From this directory, run `bun install --frozen-lockfile`, then `bun run typecheck`. The pinned Git dependency needs its trusted preparation script. Keep the two independent 32-byte hex credentials in the ignored `.env` with mode 0600. Keep the original local Alchemy state on the deploying machine. Review `bun run plan` with the tech-radar profile before any separately approved infrastructure changes.
+
+For one authorised trial use `node --env-file=.env benchmark.mjs` against a reviewed HEAD. This writes to the pilot. For three Linux trials, temporarily set the two environment secrets in the main-only GitHub environment below. Dispatch **Moon cache pilot** on a reviewed main revision and remove the secrets afterwards. Never supply Cloudflare credentials to the benchmark.
+
+## Reference
+
+- The stack is `mleko-cache`, stage `pilot`, instance `mleko`. Its private R2 bucket expires objects after seven days. The Worker origin is pinned in [benchmark.mjs](benchmark.mjs).
+- The GitHub environment is `moon-cache-pilot`. It uses `MOON_CACHE_READ_TOKEN` and `MOON_CACHE_WRITE_TOKEN`. Only the simulated CI writer gets the write token. Installers receive neither.
+- Timings include Moon invocation and exclude clone, install and manifest comparison. A unique implicit input prevents cross-trial action hits. Identical blobs can already exist in R2.
+
+## Explanation
+
+An independent lockfile keeps deployment dependencies out of app build hashes. Separate clones avoid Moon’s shared worktree cache. Only the disposable clones receive HTTP cache settings. Reads verify integrity. The benchmark rejects incomplete restores and checks that the read token cannot write or cross instances.
+
+Use the measured upload cost and hit rate to decide whether remote caching pays off. A fast restore alone does not justify production writes. Keep those disabled until trusted branch controls and repeatable savings are established.
