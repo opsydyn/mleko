@@ -32,8 +32,11 @@ Two things make removal more than deleting a row. The model records where a trac
 - On the local server, 27 requests were answered as they should be. Nobody, a stranger and a listener were refused and nothing changed. With two tracks on one file, removing the first left the second playing, and removing the second left neither. A track on another file was untouched throughout. A removed id took another file, and was removed again at once. The library ended as it began, and so did the count of files on disk under the local bucket.
 - The 60 checks of every other route still pass against the local server.
 
+## On the deployed stage
+
+The same day, the plan for `live_alancurrie` showed two updates, the Worker and the database, and nothing else. It was deployed from this branch, before the branch reached `main`. The 27 removal requests were then answered on the deployed server as they had been locally, and left its library as they found it. "Door Check" was removed by the owner after a listener's key was refused: it reads `404`, has no audio, and a listener's list now holds the one real track, which still plays.
+
 ## What this did not show
 
-- **Nothing here is deployed.** The deployed stage still has its "Door Check", and the new index is applied only by a deploy.
 - **The Worker's handler is not in the gate**, as [ADR 0019](0019-who-is-asking.md) says of all of them. That the file is deleted only at a count of none is shown by the local run, not by a test.
 - **The file's deletion was seen from outside**: its track stopped playing and the local bucket's file count returned to where it started. The bucket was not listed.
