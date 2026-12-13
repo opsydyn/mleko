@@ -1,3 +1,4 @@
+import { musicBrainzId } from "./flac-tags";
 import { genreOf, id3Genres } from "./genres";
 
 // An MP3's tags, read from its bytes. No browser hands these over, so they are read
@@ -21,6 +22,8 @@ export interface TrackTags {
   readonly genre?: string;
   /** Four digits. */
   readonly year?: string;
+  /** The recording's id at MusicBrainz, which names it wherever the file is kept. */
+  readonly musicBrainz?: string;
   readonly picture?: Picture;
 }
 
@@ -79,12 +82,25 @@ export function resynchronised(bytes: Uint8Array): Uint8Array {
   return out.subarray(0, length);
 }
 
+// Made when first needed: a Worker may make nothing of the kind while it is loading.
+const made = new Map<string, TextDecoder>();
+function decoder(label: string) {
+  // A mark at the start of UTF-16 is read here, not by the decoder; UTF-8's is its own to drop.
+  const found = made.get(label) ?? new TextDecoder(label, { ignoreBOM: label === "utf-16le" });
+  made.set(label, found);
+  return found;
+}
 const decoders = {
   // Encoding 0 is called ISO-8859-1, and what is found in it is Windows-1252.
-  latin: new TextDecoder("windows-1252"),
-  utf16le: new TextDecoder("utf-16le", { ignoreBOM: true }),
-  utf16be: new TextDecoder("utf-16be", { ignoreBOM: true }),
-  utf8: new TextDecoder("utf-8"),
+  latin: { decode: (bytes: Uint8Array) => decoder("windows-1252").decode(bytes) },
+  utf16le: { decode: (bytes: Uint8Array) => decoder("utf-16le").decode(bytes) },
+  // Not every runtime reads UTF-16 high byte first, so each pair is turned round and
+  // read low byte first.
+  utf16be: {
+    decode: (bytes: Uint8Array) =>
+      decoder("utf-16le").decode(bytes.map((_, at) => bytes[at ^ 1] ?? 0)),
+  },
+  utf8: { decode: (bytes: Uint8Array) => decoder("utf-8").decode(bytes) },
 };
 const even = (bytes: Uint8Array) => bytes.subarray(0, bytes.length - (bytes.length % 2));
 /** Text in one of the tag's four encodings, or nothing for an encoding it has no number for. */
@@ -210,12 +226,23 @@ const fields: Readonly<Record<string, Field>> = {
 const genres = new Set(["TCON", "TCO"]);
 const years = new Set(["TYER", "TYE", "TDRC"]);
 
+// MusicBrainz's taggers write a recording's id as a file identifier under this owner.
+const musicBrainzOwner = "http://musicbrainz.org";
+/** The recording's MusicBrainz id in a `UFID` frame, or nothing for another owner's. */
+function recordingOf(data: Uint8Array): string | undefined {
+  const end = data.indexOf(0);
+  if (end < 0 || decoders.latin.decode(data.subarray(0, end)) !== musicBrainzOwner)
+    return undefined;
+  return musicBrainzId(decoders.latin.decode(data.subarray(end + 1)));
+}
+
 interface Reading {
   title?: string | undefined;
   artist?: string | undefined;
   album?: string | undefined;
   genre?: string | undefined;
   year?: string | undefined;
+  musicBrainz?: string | undefined;
   found?: Found | undefined;
 }
 // The first of each field is kept, and the best of the pictures.
@@ -224,6 +251,7 @@ function take(reading: Reading, id: string, data: Uint8Array) {
   if (field) reading[field] ??= firstOf(data);
   else if (genres.has(id)) reading.genre ??= genreOf(textOf(data) ?? "");
   else if (years.has(id)) reading.year ??= yearOf(data);
+  else if (id === "UFID" || id === "UFI") reading.musicBrainz ??= recordingOf(data);
   else if (id === "APIC" || id === "PIC") {
     const found = pictureOf(data, id === "PIC");
     if (found && (!reading.found || found.rank < reading.found.rank)) reading.found = found;
@@ -245,13 +273,14 @@ function unwrapped(version: 3 | 4, flags: number, tagUnsync: boolean, data: Uint
 }
 
 function tagsOf(reading: Reading): TrackTags {
-  const { title, artist, album, genre, year, found } = reading;
+  const { title, artist, album, genre, year, musicBrainz, found } = reading;
   return {
     ...(title === undefined ? {} : { title }),
     ...(artist === undefined ? {} : { artist }),
     ...(album === undefined ? {} : { album }),
     ...(genre === undefined ? {} : { genre }),
     ...(year === undefined ? {} : { year }),
+    ...(musicBrainz === undefined ? {} : { musicBrainz }),
     ...(found === undefined ? {} : { picture: found.picture }),
   };
 }

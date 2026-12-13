@@ -17,7 +17,29 @@ const stored = {
   media: Schema.String,
   contentType: Schema.String,
   bytes: Schema.Int,
+  // What the file's own tags said of it, where they said anything.
+  artist: Schema.optional(Schema.String),
+  album: Schema.optional(Schema.String),
+  genre: Schema.optional(Schema.String),
+  /** Four digits. */
+  year: Schema.optional(Schema.String),
+  /** The recording's id at MusicBrainz, which names it on any server. */
+  musicBrainz: Schema.optional(Schema.String),
 };
+type Stored = Schema.Struct.Type<typeof stored>;
+
+/** Just what is recorded of a track, from anything that holds it; a tag not there stays left out. */
+const storedOf = (from: Stored): Stored => ({
+  title: from.title,
+  media: from.media,
+  contentType: from.contentType,
+  bytes: from.bytes,
+  ...(from.artist === undefined ? {} : { artist: from.artist }),
+  ...(from.album === undefined ? {} : { album: from.album }),
+  ...(from.genre === undefined ? {} : { genre: from.genre }),
+  ...(from.year === undefined ? {} : { year: from.year }),
+  ...(from.musicBrainz === undefined ? {} : { musicBrainz: from.musicBrainz }),
+});
 
 export class TrackImported extends Domain.Event("TrackImported", stored) {}
 
@@ -45,26 +67,13 @@ export class Track extends Domain.Aggregate("Track", {
   decide: {
     ImportTrack: (track, file) =>
       track._tag === "Absent"
-        ? [
-            new TrackImported({
-              title: file.title,
-              media: file.media,
-              contentType: file.contentType,
-              bytes: file.bytes,
-            }),
-          ]
+        ? [new TrackImported(storedOf(file))]
         : track.media === file.media
           ? []
           : new AlreadyImported(),
   },
   evolve: {
-    TrackImported: (_, event) => ({
-      _tag: "Imported" as const,
-      title: event.title,
-      media: event.media,
-      contentType: event.contentType,
-      bytes: event.bytes,
-    }),
+    TrackImported: (_, event) => ({ _tag: "Imported" as const, ...storedOf(event) }),
   },
 }) {}
 
@@ -72,20 +81,10 @@ export class Track extends Domain.Aggregate("Track", {
 export class TrackSummary extends Domain.View("TrackSummary", {
   from: [Track],
   key: Track,
-  state: Schema.Struct({
-    title: Schema.String,
-    media: Schema.NullOr(Schema.String),
-    contentType: Schema.String,
-    bytes: Schema.Int,
-  }),
+  state: Schema.Struct({ ...stored, media: Schema.NullOr(Schema.String) }),
   initial: { title: "", media: null, contentType: "", bytes: 0 },
   evolve: {
-    TrackImported: (_, event) => ({
-      title: event.title,
-      media: event.media,
-      contentType: event.contentType,
-      bytes: event.bytes,
-    }),
+    TrackImported: (_, event) => storedOf(event),
   },
 }) {}
 
@@ -93,8 +92,12 @@ export class TrackSummary extends Domain.View("TrackSummary", {
 const TrackRow = Schema.Struct({ id: TrackId, ...stored });
 export type TrackRow = typeof TrackRow.Type;
 
-/** How a title is ordered and matched: without regard to case, or to space around it. */
+/** How a title is ordered, and text matched: without regard to case, or to space around it. */
 export const sortOf = (title: string) => title.trim().toLowerCase();
+
+/** What a search looks in: a track's title, artist and album, as text is matched. */
+export const searchOf = (row: Pick<TrackRow, "title" | "artist" | "album">) =>
+  sortOf([row.title, row.artist, row.album].filter((part) => part !== undefined).join("\n"));
 
 /** A row's place in the list's order: by title, and by id where titles are the same. */
 type Place = readonly [sort: string, id: string];
@@ -115,7 +118,7 @@ export class TrackStore extends Context.Service<
   {
     /** Writes each row over any with its id, so the same track recorded twice is one row. */
     readonly record: (rows: ReadonlyArray<TrackRow>) => Effect.Effect<void, never, RuntimeContext>;
-    /** Tracks whose title holds `text`, by title and then id, a page at a time. */
+    /** Tracks whose title, artist or album holds `text`, by title and then id, a page at a time. */
     readonly find: (text: string, page: Page) => Effect.Effect<Found, never, RuntimeContext>;
   }
 >()("Library/TrackStore") {}
@@ -144,7 +147,7 @@ export const MemoryTrackStore = Layer.sync(TrackStore, () => {
       Effect.sync(() => {
         const after = placeOf(page.after);
         const rows = [...held.values()]
-          .filter((row) => sortOf(row.title).includes(sortOf(text)))
+          .filter((row) => searchOf(row).includes(sortOf(text)))
           .filter((row) => Option.isNone(after) || before(after.value, placeIn(row)))
           .toSorted((a, b) => (before(placeIn(a), placeIn(b)) ? -1 : 1));
         return pageOf(rows.slice(0, page.take + 1), page.take);
@@ -163,20 +166,15 @@ const TrackListLive = TrackList.toLayer(
   Effect.gen(function* () {
     const store = yield* TrackStore;
     return Effect.fn(function* (batch) {
-      yield* store.record(
-        batch.map(({ key, event }) => ({
-          id: key.id,
-          title: event.title,
-          media: event.media,
-          contentType: event.contentType,
-          bytes: event.bytes,
-        })),
-      );
+      yield* store.record(batch.map(({ key, event }) => ({ id: key.id, ...storedOf(event) })));
     });
   }),
 );
 
-/** The library's tracks whose title holds `text`, in order of title; every track where it is empty. */
+/**
+ * The library's tracks whose title, artist or album holds `text`, in order of title; every
+ * track where it is empty.
+ */
 export class FindTracks extends Domain.Query("FindTracks", {
   input: { text: Schema.String },
   success: TrackRow,

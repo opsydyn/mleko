@@ -1,5 +1,6 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import { layerDurableObjects } from "@alchemy.run/domain/Cloudflare";
+import { tagsIn } from "@widmo/audio/tags";
 import { Context, Effect, Layer, Option, type Scope } from "effect";
 import { HttpServerRequest, HttpServerResponse } from "effect/http";
 
@@ -21,7 +22,8 @@ import { D1TrackStore } from "./track-store-d1.ts";
 //
 //   GET  /                            what this server is
 //   GET  /tracks?search=<text>        its tracks by title, a page at a time (after, take)
-//   PUT  /tracks/<id>?title=<title>   the file as the body
+//   PUT  /tracks/<id>?title=<title>   the file as the body; its tags are read, and name
+//                                     it where no title is given
 //   GET  /tracks/<id>                 what the library knows of the track
 //   GET  /tracks/<id>/audio           its audio; HEAD and Range are answered
 
@@ -64,16 +66,33 @@ type Shelf = {
   readonly summaries: Effect.Success<typeof TrackSummary>;
 };
 
-/** Stores the file under its content's hash, then records the track. */
-const store = ({ media, tracks }: Shelf, id: TrackId, title: string, request: Request) =>
+/** What a file's tags say of it, as the model records them: all but its picture. */
+const described = (bytes: ArrayBuffer) => {
+  const { picture: _, ...tags } = tagsIn(new Uint8Array(bytes));
+  return tags;
+};
+
+/**
+ * Stores the file under its content's hash, then records the track with what its tags
+ * say. A title given with the request is used before the tags' own, and the id after it.
+ */
+const store = ({ media, tracks }: Shelf, id: TrackId, title: string | null, request: Request) =>
   Effect.gen(function* () {
     const bytes = yield* request.arrayBuffer;
     const digest = yield* Effect.promise(() => crypto.subtle.digest("SHA-256", bytes));
     const key = `sha256-${hex(digest)}`;
     const contentType = request.headers["content-type"] ?? "application/octet-stream";
     yield* media.put(key, bytes, { httpMetadata: { contentType } });
+    const tags = described(bytes);
     const receipt = yield* tracks.send(
-      new ImportTrack({ trackId: id, title, media: key, contentType, bytes: bytes.byteLength }),
+      new ImportTrack({
+        ...tags,
+        trackId: id,
+        title: title ?? tags.title ?? id,
+        media: key,
+        contentType,
+        bytes: bytes.byteLength,
+      }),
     );
     return yield* HttpServerResponse.json(
       { media: key, version: receipt.version },
@@ -157,7 +176,7 @@ const answer = (shelf: Shelf) =>
       return request.method === "GET" ? yield* list(shelf, url) : notFound;
     const trackId = TrackId.make(decodeURIComponent(id));
     if (request.method === "PUT" && leaf === undefined)
-      return yield* store(shelf, trackId, url.searchParams.get("title") ?? id, request);
+      return yield* store(shelf, trackId, url.searchParams.get("title"), request);
     const summary = Option.getOrUndefined(yield* shelf.summaries.get(Track.ref(trackId)));
     if (summary === undefined || summary.media === null) return notFound;
     if (leaf === "audio") return yield* audio(shelf, summary.media, summary.contentType, request);

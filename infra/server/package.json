@@ -13,6 +13,7 @@
     "@cloudflare/workers-types": "catalog:infra",
     "@effect/platform-bun": "4.2.1",
     "@effect/platform-node": "4.2.1",
+    "@widmo/audio": "workspace:*",
     "alchemy": "catalog:infra",
     "bun-types": "1.4.4",
     "effect": "4.2.1",

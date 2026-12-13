@@ -1,7 +1,15 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import { Effect, Layer, Option } from "effect";
 
-import { pageOf, placeOf, sortOf, TrackId, TrackStore, type TrackRow } from "./library.ts";
+import {
+  pageOf,
+  placeOf,
+  searchOf,
+  sortOf,
+  TrackId,
+  TrackStore,
+  type TrackRow,
+} from "./library.ts";
 
 // The list of tracks in D1: one row a track, ordered and searched by title.
 
@@ -14,6 +22,11 @@ type Stored = {
   readonly media: string;
   readonly content_type: string;
   readonly bytes: number;
+  readonly artist: string | null;
+  readonly album: string | null;
+  readonly genre: string | null;
+  readonly year: string | null;
+  readonly musicbrainz: string | null;
 };
 
 const rowOf = (stored: Stored): TrackRow => ({
@@ -22,18 +35,55 @@ const rowOf = (stored: Stored): TrackRow => ({
   media: stored.media,
   contentType: stored.content_type,
   bytes: stored.bytes,
+  ...(stored.artist === null ? {} : { artist: stored.artist }),
+  ...(stored.album === null ? {} : { album: stored.album }),
+  ...(stored.genre === null ? {} : { genre: stored.genre }),
+  ...(stored.year === null ? {} : { year: stored.year }),
+  ...(stored.musicbrainz === null ? {} : { musicBrainz: stored.musicbrainz }),
 });
+
+/** A row's values in the order `write` names its columns. */
+const valuesOf = (row: TrackRow) => [
+  row.id,
+  row.title,
+  sortOf(row.title),
+  searchOf(row),
+  row.media,
+  row.contentType,
+  row.bytes,
+  row.artist ?? null,
+  row.album ?? null,
+  row.genre ?? null,
+  row.year ?? null,
+  row.musicBrainz ?? null,
+];
 
 /** `text` as a LIKE pattern that matches it anywhere, with its own wildcards made plain. */
 export const holding = (text: string) => `%${sortOf(text).replaceAll(/[\\%_]/g, "\\$&")}%`;
 
+const columns = [
+  "id",
+  "title",
+  "sort",
+  "search",
+  "media",
+  "content_type",
+  "bytes",
+  "artist",
+  "album",
+  "genre",
+  "year",
+  "musicbrainz",
+];
 const write =
-  "INSERT INTO tracks (id, title, sort, media, content_type, bytes) VALUES (?, ?, ?, ?, ?, ?) " +
-  "ON CONFLICT (id) DO UPDATE SET title = excluded.title, sort = excluded.sort, " +
-  "media = excluded.media, content_type = excluded.content_type, bytes = excluded.bytes";
+  `INSERT INTO tracks (${columns.join(", ")}) VALUES (${columns.map(() => "?").join(", ")}) ` +
+  `ON CONFLICT (id) DO UPDATE SET ${columns
+    .slice(1)
+    .map((column) => `${column} = excluded.${column}`)
+    .join(", ")}`;
 const read =
-  "SELECT id, title, media, content_type, bytes FROM tracks " +
-  "WHERE sort LIKE ? ESCAPE '\\' AND (sort, id) > (?, ?) ORDER BY sort, id LIMIT ?";
+  "SELECT id, title, media, content_type, bytes, artist, album, genre, year, musicbrainz " +
+  "FROM tracks WHERE search LIKE ? ESCAPE '\\' AND (sort, id) > (?, ?) ORDER BY sort, id LIMIT ?";
 
 export const D1TrackStore = Layer.effect(
   TrackStore,
@@ -43,20 +93,7 @@ export const D1TrackStore = Layer.effect(
       rows.length === 0
         ? Effect.void
         : Effect.asVoid(
-            database.batch(
-              rows.map((row) =>
-                database
-                  .prepare(write)
-                  .bind(
-                    row.id,
-                    row.title,
-                    sortOf(row.title),
-                    row.media,
-                    row.contentType,
-                    row.bytes,
-                  ),
-              ),
-            ),
+            database.batch(rows.map((row) => database.prepare(write).bind(...valuesOf(row)))),
           ),
     find: (text, page) => {
       // Every place comes after the empty one, so no cursor reads from the start.

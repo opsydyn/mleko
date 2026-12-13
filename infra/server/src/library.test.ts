@@ -12,6 +12,7 @@ import {
   Track,
   TrackId,
   TrackImported,
+  TrackSummary,
 } from "./library.ts";
 
 const story = Story.make(Library, {
@@ -88,3 +89,40 @@ it.effect("keeps one row for a track imported twice", () =>
     Story.query(FindTracks, { text: "" }, [id("t-1")]),
   ),
 );
+
+const tagged = {
+  ...file,
+  title: "Tone",
+  media: "sha256-tagged",
+  artist: "The Tones",
+  album: "First Light",
+  genre: "Ambient",
+  year: "2026",
+  musicBrainz: "6b9a3f0c-1d2e-4f5a-8b7c-0123456789ab",
+};
+
+it.effect("records what a file's tags said, and shows it to a client and in the list", () => {
+  const ref = Track.ref(TrackId.make("t-9"));
+  return story(
+    Story.when(new ImportTrack({ trackId: ref.id, ...tagged })),
+    Story.then(ref, new TrackImported(tagged)),
+    Story.state(ref, { _tag: "Imported", ...tagged }),
+    Story.view(TrackSummary, ref, tagged),
+    Story.query(FindTracks, { text: "" }, [{ id: ref.id, ...tagged }]),
+  );
+});
+
+it.effect("finds a track by its artist or its album as well as its title", () => {
+  const ref = Track.ref(TrackId.make("t-9"));
+  return story(
+    ...titled("t-1", "Silence"),
+    Story.when(new ImportTrack({ trackId: ref.id, ...tagged })),
+    Story.then(ref, new TrackImported(tagged)),
+    Story.query(FindTracks, { text: "the tones" }, [id("t-9")]),
+    Story.query(FindTracks, { text: "FIRST" }, [id("t-9")]),
+    Story.query(FindTracks, { text: "tone" }, [id("t-9")]),
+    // A text is looked for in each of them, never across two.
+    Story.query(FindTracks, { text: "tone the" }, []),
+    Story.query(FindTracks, { text: "ambient" }, []),
+  );
+});

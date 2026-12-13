@@ -9,8 +9,8 @@ import {
 } from "./music-source";
 
 // Mleko's own server as a source of music, as far as the server goes today
-// (infra/server): its tracks are listed and searched by title, and a track's audio comes
-// whole or by range, with the part it sent readable from any origin. It has no login yet.
+// (infra/server): its tracks are listed and searched by title, artist and album, and a
+// track's audio comes whole or by range, with the part it sent readable from any origin. It has no login yet.
 
 /** What the server says it is, at its root. */
 const Server = Schema.Struct({
@@ -23,6 +23,12 @@ const Summary = Schema.Struct({
   media: Schema.String,
   contentType: Schema.String,
   bytes: Schema.Number,
+  // What the file's own tags said, where they said anything.
+  artist: Schema.optional(Schema.String),
+  album: Schema.optional(Schema.String),
+  genre: Schema.optional(Schema.String),
+  year: Schema.optional(Schema.String),
+  musicBrainz: Schema.optional(Schema.String),
 });
 
 /** A page of the server's list of tracks. Only its first page is asked for here. */
@@ -51,9 +57,17 @@ const trackOf = (source: string, id: string, summary: typeof Summary.Type): Sour
   return {
     ref: { source, id },
     title: summary.title,
+    ...(summary.artist === undefined ? {} : { artist: summary.artist }),
+    ...(summary.album === undefined ? {} : { album: summary.album }),
+    ...(summary.genre === undefined ? {} : { genre: summary.genre }),
+    ...(summary.year === undefined ? {} : { year: Number(summary.year) }),
     ...(suffix === undefined ? {} : { suffix }),
-    // The server keeps a file under its content's hash, which names the recording anywhere.
-    same: summary.media.startsWith("sha256-") ? { sha256: summary.media.slice(7) } : {},
+    // The server keeps a file under its content's hash, which names the recording
+    // anywhere, as does the MusicBrainz id its tags gave.
+    same: {
+      ...(summary.media.startsWith("sha256-") ? { sha256: summary.media.slice(7) } : {}),
+      ...(summary.musicBrainz === undefined ? {} : { musicBrainz: summary.musicBrainz }),
+    },
   };
 };
 
@@ -106,7 +120,7 @@ const sourceOver = (
     id,
     name: server.name,
     ranges: true,
-    // Tracks whose title holds what was typed, by title; every track where nothing was.
+    // Tracks whose title, artist or album holds what was typed; every track where nothing was.
     search: (query) =>
       http.get(`${address}/tracks`, { urlParams: { search: query.trim() } }).pipe(
         Effect.mapError(unreachable),

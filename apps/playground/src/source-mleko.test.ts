@@ -134,6 +134,43 @@ it.live("gives up on a rest refused three times, and says so", () =>
   }),
 );
 
+const tagged = {
+  ...summary,
+  artist: "The Tones",
+  album: "First Light",
+  genre: "Ambient",
+  year: "2026",
+  musicBrainz: "6b9a3f0c-1d2e-4f5a-8b7c-0123456789ab",
+};
+/** A server whose one track's file was tagged. */
+const taggedServer = Layer.succeed(
+  HttpClient.HttpClient,
+  HttpClient.make((request, url) =>
+    Effect.succeed(
+      HttpClientResponse.fromWeb(
+        request,
+        url.pathname === "/" ? json({ mleko: { id: "spike", name: "mleko spike" } }) : json(tagged),
+      ),
+    ),
+  ),
+);
+
+it.effect("carries what a file's tags said, and both names that hold on any server", () =>
+  Effect.gen(function* () {
+    const source = yield* mlekoSource("http://music.test");
+    expect(yield* source.track("t-1")).toEqual({
+      ref: { source: "mleko:spike", id: "t-1" },
+      title: "Long Tone",
+      artist: "The Tones",
+      album: "First Light",
+      genre: "Ambient",
+      year: 2026,
+      suffix: "flac",
+      same: { sha256: "abc", musicBrainz: tagged.musicBrainz },
+    });
+  }).pipe(Effect.provide(taggedServer)),
+);
+
 it.effect("is found at an address where no OpenSubsonic server answers", () =>
   Effect.gen(function* () {
     const loaded: Array<Arriving> = [];
