@@ -1,0 +1,292 @@
+import { Global, When } from "@pleat/core";
+
+/* The Player's transport: one faceplate under the picture. A scrubber across the top;
+   then what is playing, with the program memory beside it; then one line of what a hand
+   reaches for: the slots, the keys, the display and the controls; and last a thin strip
+   for how the unit is dressed. Everything printed takes the panel's ink. */
+Global.rule(".player", {
+  "--player-dim": "color-mix(in srgb, currentColor 70%, transparent)",
+  "--player-line": "color-mix(in srgb, currentColor 22%, transparent)",
+  display: "grid",
+  gap: "10px",
+  /* What the panel shows that changes is in the library's display face; what is printed
+     on it, the title apart, is a Legend in its engraving face. */
+  font: '500 12px/1.3 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace',
+});
+Global.rule(".player-deck", {
+  display: "grid",
+  gridTemplateColumns: "minmax(0, 1fr) auto auto",
+  alignItems: "center",
+  gap: "12px 28px",
+});
+
+/* What is playing, across the panel's top line: the sleeve, the title, and at the far
+   end the program memory. The title is the largest thing on the panel. */
+Global.rule(".player-now", {
+  gridColumn: "1 / -1",
+  display: "grid",
+  gridTemplateColumns: "auto minmax(0, 1fr) auto",
+  gridTemplateRows: "auto 1fr",
+  gap: "4px 14px",
+  minWidth: "0",
+});
+
+/* The track's sleeve stands beside everything said about it. */
+Global.rule(".player-sleeve", {
+  gridRow: "1 / span 2",
+  alignSelf: "start",
+  width: "84px",
+});
+Global.rule(".player-now > :not(.player-sleeve)", {
+  gridColumn: "2",
+});
+Global.rule(".player-title", {
+  alignSelf: "end",
+});
+Global.rule(".player-title", {
+  font: "700 clamp(20px, 2.3vw, 30px) / 1.1 system-ui, sans-serif",
+  letterSpacing: "-0.045em",
+});
+Global.rule(".player-title, .player-sub", {
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+});
+Global.rule(".player-sub", {
+  color: "var(--player-dim)",
+  fontVariantNumeric: "tabular-nums",
+});
+Global.rule(".player-sources", {
+  display: "flex",
+  flexWrap: "wrap",
+  alignItems: "center",
+  gap: "6px 8px",
+  minWidth: "0",
+});
+
+/* Where tracks and presets go in: a disc slot and a cartridge port. */
+Global.rule(".player-disc", {
+  display: "block",
+  width: "220px",
+  height: "40px",
+});
+Global.rule(".player-cart", {
+  display: "block",
+  width: "200px",
+  height: "28px",
+});
+
+/* Ten presets to hand, as a synth's program memory, at the end of the top line. */
+Global.rule(".player-now > .player-programs", {
+  gridColumn: "3",
+  gridRow: "1 / span 2",
+  alignSelf: "center",
+  width: "380px",
+  minWidth: "0",
+});
+
+/* A key that offers something once, such as a repaired copy of a preset. */
+Global.rule(".player-open", {
+  position: "relative",
+  display: "inline-flex",
+  alignItems: "center",
+  gap: "0.4em",
+  padding: "6px 12px",
+  border: "1px solid var(--player-line)",
+  borderRadius: "999px",
+  fontWeight: "600",
+  cursor: "pointer",
+  overflow: "hidden",
+});
+Global.rule(".player-open:hover", {
+  borderColor: "currentColor",
+});
+Global.rule(".player-open:focus-within", {
+  outline: "2px solid currentColor",
+  outlineOffset: "2px",
+});
+Global.rule(".player-link", {
+  color: "var(--player-dim)",
+  textUnderlineOffset: "3px",
+});
+Global.rule(".player-link:hover", {
+  color: "currentColor",
+});
+
+/* The transport keys, with Play standing larger than the rest. */
+Global.rule(".player-keys", {
+  display: "flex",
+  alignItems: "center",
+  gap: "10px",
+});
+Global.rule(".player-key", {
+  width: "50px",
+});
+Global.rule('.player-key[data-key="Resume"]', {
+  width: "70px",
+});
+
+/* The rack: the display, then the controls a hand reaches for. */
+Global.rule(".player-rack", {
+  display: "flex",
+  alignItems: "flex-end",
+  justifyContent: "flex-end",
+  gap: "2px",
+});
+Global.rule(".player-display", {
+  alignSelf: "center",
+  marginRight: "10px",
+});
+Global.rule(".player-dial", {
+  display: "grid",
+  justifyItems: "center",
+  gap: "5px",
+  /* A fixed width, so a readout changing length cannot move the controls about. */
+  width: "76px",
+  fontSize: "11px",
+  fontVariantNumeric: "tabular-nums",
+  whiteSpace: "nowrap",
+  textAlign: "center",
+  userSelect: "none",
+});
+Global.rule(".player-knob", {
+  width: "58px",
+});
+Global.rule(".player-jog", {
+  width: "84px",
+});
+Global.rule('.player-dial[data-dial="scrub"]', {
+  width: "92px",
+});
+
+/* Tall and narrow, so the jack stands as high as the knobs beside it. */
+Global.rule(".player-jack", {
+  width: "32px",
+});
+Global.rule(".player-level", {
+  display: "flex",
+  alignItems: "flex-start",
+  gap: "6px",
+});
+
+/* The fader's figures are printed on its left, so it stands clear of the knob before it. */
+Global.rule(".player-fader", {
+  width: "32px",
+  marginLeft: "12px",
+});
+Global.rule(".player-meters > [data-meter-scale]", {
+  width: "14px",
+  fontSize: "11px",
+});
+Global.rule(".player-meters", {
+  display: "flex",
+  gap: "3px",
+  height: "84px",
+});
+Global.rule(".player-meters > div", {
+  width: "8px",
+});
+
+/* How the unit is dressed: a key at the bottom edge, and the panel of switches it opens. */
+Global.rule(".player-setup", {
+  position: "relative",
+  display: "flex",
+  alignItems: "center",
+  gap: "12px",
+  paddingTop: "8px",
+  borderTop: "1px solid var(--player-line)",
+});
+Global.rule(".player-setup-key, .player-close", {
+  display: "block",
+  flex: "none",
+  height: "24px",
+});
+Global.rule(".player-setup-key", {
+  position: "relative",
+  zIndex: "3",
+  width: "72px",
+});
+
+/* Behind the panel and over everything else: a press on it is a press outside the panel. */
+Global.rule(".player-setup-away", {
+  position: "fixed",
+  inset: "0",
+  zIndex: "2",
+});
+Global.rule(".player-close", {
+  width: "124px",
+  marginLeft: "auto",
+});
+Global.rule(".player-setup-panel", {
+  position: "absolute",
+  zIndex: "3",
+  left: "0",
+  bottom: "calc(100% + 8px)",
+  display: "grid",
+  gap: "14px",
+  width: "min(620px, 100%)",
+  padding: "14px 16px",
+  border: "1px solid #ffffff14",
+  borderRadius: "10px",
+  background: "linear-gradient(180deg, #23211e, #171614)",
+  boxShadow: "inset 0 1px 1px #ffffff12, 0 10px 28px #000a",
+  /* The panel is its own dark plate, so its legends are printed for one. */
+  "--surface-ink": "#faedda",
+  "--surface-ink-dim": "#b3a795",
+});
+Global.rule(".player-setup-panel[hidden]", {
+  display: "none",
+});
+Global.rule(".player-dress", {
+  display: "grid",
+  gridTemplateColumns: "56px minmax(0, 1fr)",
+  alignItems: "center",
+  gap: "12px",
+});
+
+/* The empty display's own words, where the waveform will be. */
+Global.rule(".player-wave", {
+  position: "relative",
+  /* Its words stay its own: nothing in here is raised over the picture above the panel. */
+  isolation: "isolate",
+  zIndex: "0",
+});
+Global.rule(".player-wave-hint", {
+  position: "absolute",
+  inset: "0",
+  zIndex: "1",
+  display: "grid",
+  placeItems: "center",
+  pointerEvents: "none",
+  "--surface-ink-dim": "#8d8f8a",
+});
+
+/* A link is still a link: printed on the panel like any legend, and underlined. */
+Global.rule(".player-link", {
+  font: "500 10px/1 ui-sans-serif, system-ui, sans-serif",
+  letterSpacing: "0.14em",
+  textTransform: "uppercase",
+});
+
+/* The panel runs the full width under the picture, with the status line beneath it. */
+Global.rule('main:not([data-view="DJ"], [data-view="Rack"]) > footer', {
+  display: "grid",
+  gridTemplateColumns: "minmax(0, 1fr)",
+  gap: "6px",
+});
+Global.rule('main:not([data-view="DJ"], [data-view="Rack"]) [data-status-line]', {
+  justifySelf: "end",
+  width: "min(100%, 420px)",
+});
+
+/* The Player page fills the screen with the picture taking what the panel leaves. Where
+   that would squeeze the picture, the page scrolls and the picture keeps half the screen. */
+Global.rule(
+  'main:not([data-view="DJ"], [data-view="Rack"])',
+  {
+    height: "auto",
+    minHeight: "100dvh",
+    gridTemplateRows: "auto var(--player-picture, 52dvh) auto",
+  },
+  { when: When.media("(max-width: 1180px), (max-height: 760px)") },
+);

@@ -92,7 +92,6 @@ import {
   type Over,
   type Peak,
 } from "@opsydyn/effect-knobs";
-import "./player.css";
 import { demoTags } from "./dj-demo";
 import { brandName, skins, type Skin } from "./brand/brand";
 import { casedFor, dressedFor } from "./brand/dress";
