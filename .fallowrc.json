@@ -2,6 +2,7 @@
   "$schema": "./node_modules/fallow/schema.json",
   "supportEntry": [
     "infra/*.mjs",
+    "infra/server/routes.check.mjs",
     "tools/moon-cache/alchemy.run.ts",
     "tools/moon-cache/verification.run.ts",
     "verification/native/*.ts",

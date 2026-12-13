@@ -33,7 +33,7 @@
     "dead-code": "fallow dead-code",
     "ci:affected": "node infra/affected.mjs",
     "ci:matrix": "node --test infra/*.test.mjs",
-    "check": "moon run root:matrix root:typecheck root:lint root:format root:dead-code root:deploy-gate :test playground:gpu showcase:browser promo:browser effect-knobs:pack-check opensubsonic-effect:generated app-infra:typecheck showcase-infra:typecheck promo-infra:typecheck server:typecheck",
+    "check": "moon run root:matrix root:typecheck root:lint root:format root:dead-code root:deploy-gate :test playground:gpu showcase:browser promo:browser effect-knobs:pack-check opensubsonic-effect:generated app-infra:typecheck showcase-infra:typecheck promo-infra:typecheck server:typecheck server:routes",
     "preview": "vite preview apps/playground",
     "showcase": "bun run --cwd apps/showcase dev",
     "showcase:build": "bun run --cwd apps/showcase build",
