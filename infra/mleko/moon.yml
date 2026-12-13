@@ -1,7 +1,15 @@
+dependsOn: [playground]
 # The Alchemy stack's own checks. plan, deploy and destroy stay package scripts: they need
 # Cloudflare credentials and the network, so moon neither runs nor caches them.
 tasks:
   typecheck:
     description: tsc over the stack and the shared deploy wrapper
     script: tsc --noEmit
-    inputs: ["alchemy.run.ts", "tsconfig.json", "/infra/deploy.ts", "/infra/deploy.test.ts"]
+    inputs:
+      [
+        "package.json",
+        "alchemy.run.ts",
+        "tsconfig.json",
+        "/infra/deploy.ts",
+        "/infra/deploy.test.ts",
+      ]

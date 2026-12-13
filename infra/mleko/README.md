@@ -8,7 +8,7 @@ From the [workspace root](../../README.md#tutorial), run `bun moon run app-infra
 
 ## How-to guides
 
-- When adding an asset outside the app or workspace dependencies, check `memo.include`. It already names the First Light preset and reference signals. Update the build inputs and the [GPU task](../../apps/playground/moon.yml) together.
+- When adding an asset outside the app or workspace dependencies, check `memo.include`. It names the eight external presets and the reference signals. Update the [Moon build inputs](../../apps/playground/moon.yml) and run `bun run ci:matrix` from the repository root.
 - To check delivery, follow the [hosting guide](../README.md#after-a-deploy). Exercise the audio worklet, analysis worker, Pleat controls and preset drop in Chrome.
 
 ## Reference

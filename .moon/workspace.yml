@@ -16,6 +16,8 @@ projects:
     showcase-infra: 'infra/showcase'
     promo-infra: 'infra/promo'
 defaultProject: playground
+vcs:
+  defaultBranch: main
 
 # Outputs are stored by content, and every git worktree of this repository shares
 # one cache, so a check that passed in one checkout is not repeated in another.

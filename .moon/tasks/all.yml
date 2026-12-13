@@ -3,3 +3,4 @@ implicitInputs:
   - '/bun.lock'
   - '/package.json'
   - '/tsconfig.json'
+  - '/.prototools'

@@ -5,20 +5,20 @@ tasks:
   typecheck:
     description: tsc over the workspace
     script: tsc --noEmit
-    inputs: ['/packages/**/*', '/apps/**/*']
+    inputs: ['/packages/**/*', '/apps/**/*', '!/apps/**/*.md', '!/packages/**/*.md', '/vendor/pleat/*.tgz']
   lint:
     description: oxlint with the Effect rules
     script: oxlint --config oxlint.config.ts packages apps/playground apps/showcase/src apps/promo infra verification/pleat/compare.mjs oxlint.config.ts
-    inputs: ['/packages/**/*', '/apps/**/*', '/infra/**/*', '/verification/pleat/*.mjs', '/oxlint.config.ts']
+    inputs: ['/packages/**/*', '/apps/**/*', '!/apps/**/*.md', '!/packages/**/*.md', '/vendor/pleat/*.tgz', '/infra/**/*', '!/infra/**/*.md', '/verification/pleat/*.mjs', '/oxlint.config.ts']
   format:
     description: oxfmt --check
     script: oxfmt --check packages apps/playground apps/showcase/src apps/promo infra verification/pleat/compare.mjs oxlint.config.ts
-    inputs: ['/packages/**/*', '/apps/**/*', '/infra/**/*', '/verification/pleat/*.mjs', '/oxlint.config.ts', '/.oxfmtrc.json']
+    inputs: ['/packages/**/*', '/apps/**/*', '!/apps/**/*.md', '!/packages/**/*.md', '/vendor/pleat/*.tgz', '/infra/**/*', '!/infra/**/*.md', '/verification/pleat/*.mjs', '/oxlint.config.ts', '/.oxfmtrc.json']
   dead-code:
     description: fallow, for files, exports and dependencies nothing uses
     script: fallow dead-code
     inputs:
-      ['/packages/**/*', '/apps/**/*', '/infra/**/*', '/verification/native/*.ts', '/verification/pleat/*.mjs', '/.fallowrc.json']
+      ['/packages/**/*', '/apps/**/*', '!/apps/**/*.md', '!/packages/**/*.md', '/vendor/pleat/*.tgz', '/infra/**/*', '!/infra/**/*.md', '/verification/native/*.ts', '/verification/pleat/*.mjs', '/.fallowrc.json']
   # The deploy wrapper the stacks share belongs to no stack's project, so its test is the
   # root's. The stacks themselves are checked by app-infra:typecheck, showcase-infra:typecheck
   # and promo-infra:typecheck.
@@ -26,3 +26,7 @@ tasks:
     description: the production deploy gate's stage parsing and refusals
     script: vitest run --config apps/playground/vitest.config.ts infra/
     inputs: ['/infra/deploy.ts', '/infra/deploy.test.ts', '/apps/playground/vitest.config.ts']
+  matrix:
+    description: verify affected tasks and dry-run deployment selection
+    script: bun run ci:matrix
+    inputs: ['/.moon/**/*.yml', '/**/moon.yml', '/infra/*.mjs', '/infra/*/alchemy.run.ts', '/apps/playground/src/{programs,first-light,dj-session,rack-session}.ts', '/.github/workflows/*.yml']

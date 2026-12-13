@@ -1,11 +1,5 @@
-// Deploys the Alchemy stack in the current folder. Both stacks run it as `bun run deploy`.
-//
-//   bun run deploy                 your own live_$USER stage, on workers.dev
-//   bun run deploy --stage prod    the production gate, then production
-//
-// Production deploys only from a clean `main` whose `bun run check` passes. The stage the gate
-// decides on is always handed to Alchemy as `--stage`, which outranks ALCHEMY_STAGE in the
-// shell, `.env` or `--env-file`, so no other source can move a deploy past the gate.
+// Dry-run only during change-matrix qualification. Do not invoke Alchemy or
+// forward arbitrary provider flags. Production rehearsals retain the local gate.
 import { spawnSync } from "node:child_process";
 import { Array, Boolean, Match, Option, Result } from "effect";
 
@@ -145,7 +139,9 @@ const main = () => {
     onFailure: stop,
     onSuccess: (stage) => {
       Boolean.match(stage === production, { onTrue: () => gate(here), onFalse: () => undefined });
-      process.exit(run(here, "alchemy", "deploy", "--stage", stage, ...flags.rest));
+      console.log(
+        `Dry run only. Would deploy ${here} to stage ${stage}. No Cloudflare request made.`,
+      );
     },
   });
 };

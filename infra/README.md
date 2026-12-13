@@ -12,26 +12,42 @@ From the root, run `bun moon run app-infra:typecheck showcase-infra:typecheck pr
 
 ## How-to guides
 
-### Credentials
+### Check the deployment matrix
 
-Local deploys use the `tech-radar` Alchemy profile, which reaches the same Cloudflare account
-as fold-kit-experiments; the package scripts pass `--profile tech-radar`. None of the three sites has
-runtime secrets. Never paste a token into a chat, a command line or a commit.
+**Dry run only.** The [workflow](../.github/workflows/ci.yml) and local deploy wrapper cannot publish a Worker. The [selector](affected.mjs) reports which sites need a build. It does not compare provider state, run Alchemy or publish an npm package.
+
+Run these commands from the repository root after installing the frozen workspace.
+
+```sh
+bun run ci:matrix
+bun run ci:affected HEAD~1 HEAD
+bun run ci:affected HEAD~1 HEAD --check
+```
+
+The first command exercises the pinned Moon CLI with synthetic file paths. The next two compare committed trees and optionally run the selected checks in the current checkout. Use the merge base as the first argument for a feature branch. Commit changes in a disposable checkout when testing the range selector. Local edits affect the checkout being tested but are absent from the commit diff.
+
+| Changed input                                                          | Cloudflare candidates     |
+| ---------------------------------------------------------------------- | ------------------------- |
+| Root documentation, test-only edits, deploy guard                      | None                      |
+| Player, audio, WebGPU, imported MilkDrop fixtures or reference signals | Mleko                     |
+| Showcase pages or promo copy                                           | Corresponding site        |
+| Effect Knobs runtime, Pleat aliases or vendored Pleat tarballs         | All three                 |
+| One stack definition or its package manifest                           | That stack                |
+| Shared lockfile or TypeScript configuration                            | All three, conservatively |
+
+Moon also schedules browser checks when a spec changes. The suite can restore its prerequisite build from cache without making the site a deployment candidate. CI configuration changes select the full verification gate. Root script-only edits rerun checks without queuing sites. Changes to the shared lockfile still invalidate all apps until we have a reliable per-workspace dependency comparison.
+
+### Compare with the last successful deployment
+
+Pull requests compare the base commit with GitHub’s merge result. A push to main compares the previous tip with the new tip. Git diffs include deletions and both sides of a rename. An initial push checks the whole tree.
+
+For a pending deployment, set the appropriate non-secret repository variable to the full Git SHA last successfully deployed to that site. Use `LAST_DEPLOYED_MLEKO`, `LAST_DEPLOYED_SHOWCASE` or `LAST_DEPLOYED_PROMO`. A missing variable falls back to the event range. A malformed, unavailable or non-ancestor SHA stops the rehearsal. Leave a failed deployment’s baseline unchanged. Dry runs never advance these markers. Before enabling writes, establish known baselines for all three sites and verify a retry across consecutive pushes.
 
 ### Use
 
-From `infra/mleko`, `infra/showcase` or `infra/promo`:
+From `infra/mleko`, `infra/showcase` or `infra/promo`, run `bun run deploy` to print the target stage. Use `bun run deploy --stage prod` to rehearse the full local production gate. Neither command calls Cloudflare.
 
-```sh
-bun run plan                  # what a deploy would change, for your live_$USER stage
-bun run deploy                # deploy your live_$USER stage, on workers.dev
-bun run plan --stage prod     # what a production deploy would change
-bun run deploy --stage prod   # the production gate, then production
-bun run destroy               # remove your stage
-```
-
-Read every plan before deploying. Never pass `--adopt` to take over resources this stack did
-not create.
+The separate `bun run plan --stage prod` command contacts Cloudflare through the local `tech-radar` Alchemy profile. It requires credentials and is outside automated CI. Direct Alchemy and destroy commands bypass the rehearsal. Do not use them for validation.
 
 ### After a deploy
 
@@ -74,11 +90,12 @@ key.
 
 ### The production gate
 
-`bun run deploy` runs [`deploy.ts`](deploy.ts). For the `prod` stage it refuses unless the
-checkout has no uncommitted or untracked files, `main` is checked out, and `bun run check`
-passes. It always hands Alchemy the stage it checked as `--stage`, so `ALCHEMY_STAGE` in the
-shell, a `.env` file or `--env-file` cannot move a deploy past the gate. Running
-`alchemy deploy` directly skips the gate: don't, for production.
+The [local wrapper](deploy.ts) checks the chosen stage, a clean checkout on main and the full workspace gate for production. It stops after reporting the target. GitHub Actions verifies affected checks and summarises candidates in separate, permissionless jobs on main. Each site has its own concurrency group. No Cloudflare credentials are used.
 
-The gate reads the whole checkout. Another session's uncommitted work blocks a production
-deploy too, since the build reads `packages/` and `verification/`.
+Hosted CI uses `playground:smoke` for offline audio and the missing-WebGPU error path. The full `playground:gpu` suite rejects software adapters. Keep hardware qualification on a trusted machine before any production approval. A successful CI summary alone cannot qualify a deploy.
+
+### Worktrees and remote caching
+
+Each site has a cacheable build with declared `dist` outputs. Linked worktrees share Moon’s local content-addressed cache. To verify restoration, start with two clean worktrees at the same revision, install frozen dependencies in each and run `bun moon run playground:build showcase:build promo:build` in both. Check for three cache hits in the second tree and compare output hashes. Browser tasks use fixed local ports, so run those suites in one worktree at a time.
+
+Opsydyn Moon Cache integration is deferred until the service is ready. No remote endpoint, cache token or alternate remote cache is configured. As the final step, verify isolated read and write access, restrict writes to trusted main builds, keep pull requests credential-free and compare restored bytes in two fresh checkouts. Repeat with a changed shared dependency and with the cache offline.

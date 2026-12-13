@@ -20,7 +20,7 @@ Mleko is a music visualiser and two-deck DJ desk for WebGPU browsers. Play a loc
 
 [![Mleko in DJ mode with both decks playing, the mixer between them and the live Program picture above](docs/readme/dj-desk.png)](https://mleko.opsydyn.xyz/)
 
-[Tutorial](#tutorial) · [How-to guides](#how-to-guides) · [Folder structure](#folder-structure) · [Package guides](#package-guides) · [Explanation](#explanation)
+[Tutorial](#tutorial) · [How-to guides](#how-to-guides) · [Folder structure](#folder-structure) · [Package guides](#package-guides) · [Explanation](#explanation) · [Credits](#credits)
 
 ## Tutorial
 
@@ -82,6 +82,8 @@ The Player starts in Authentic. Open [Enhanced](http://127.0.0.1:5202/?profile=e
 [Balanced](http://127.0.0.1:5202/?profile=enhanced&scale=reference&feedback=balanced) retains fine feedback and adds 25% of its detail to the displayed image before the preset composite. It runs on programmable Player scenes when both canvas dimensions are exactly twice the reference dimensions, such as 3840×2160 over 1920×1080. Other sizes use reference feedback. At 4K it adds about 190 MiB of colour textures. Remove `&feedback=balanced` to use the approved grid alone. [Measurements and trade-offs](verification/mleko-balanced/RESULTS.md)
 
 ### Verify
+
+Run `bun run ci:affected HEAD~1 HEAD` to preview checks and Cloudflare candidates for the latest commit. Add `--check` to run the checks. [GitHub Actions](.github/workflows/ci.yml) reports deployment candidates in dry-run mode. The [hosting guide](infra/README.md#check-the-deployment-matrix) covers the change matrix, hardware verification and shared worktree cache.
 
 For quick feedback run `bun run typecheck`, `bun run lint`, `bun run format`, `bun run dead-code` and `bun run test`. The full gate also checks generated OpenSubsonic sources, infrastructure types, the deployment guard, the installed Effect Knobs tarball and all three apps in Chrome. It runs locally with `MLEKO_URL` unset and ports 48761–48763 free.
 
@@ -172,3 +174,13 @@ Classic presets can use the default waveform modes, stereo spectrum data, feedba
 The First Light view declares four keyed passes. The GPU host executes them in scene order. The frame clock moves signal data directly into reusable arrays. Pausing, resuming and stepping act on the same scoped session. The workspace shares one Bun lockfile and imports Effect UI from Effect 4.2.1. [Architecture decision](docs/adr/0001-first-light.md)
 
 The controls use Effect UI. The renderer and audio packages retain the Widmo name. The Player uses two hosts. The HTML host handles controls and the WebGPU host presents the picture. [Effect Knobs](packages/effect-knobs/README.md), the [Player and DJ layouts](apps/playground/src/styles/index.ts) and the [showcase](apps/showcase/src/layouts/Shell.astro) use Pleat. See [how to compare production builds locally](verification/pleat/LAYOUTS.md). The GPU vocabulary lets a scene describe meshes and render passes independently of the HTML layout. See [the GPU design](docs/adr/0007-gpu-packages-rework.md).
+
+## Credits
+
+Thank you to **Ryan Geiss** for creating [MilkDrop for Winamp](https://www.geisswerks.com/milkdrop/). One of the joys of MilkDrop was finding a preset you loved, opening its equations and changing one number to see what the music would do next.
+
+To the **preset artists** who shared their work and remixed each other’s ideas, thank you. The credits on *Machine Code (Relief Block Mix)* alone tell a story of collaboration between Stahlregen, Boz, Eo.S, Geiss, Phat, Rovastar and Zylot.
+
+The [projectM](https://github.com/projectM-visualizer/projectm) contributors brought MilkDrop to an open-source, cross-platform renderer. Their renderer is our reference for details as small as the curve of a wave or the fading edge of a trail. We [compare Mleko’s output with native projectM](verification/classic/RESULTS.md) across 552 original presets.
+
+A tip of the hat to [Butterchurn](https://github.com/jberg/butterchurn) for bringing MilkDrop to the browser with WebGL long before Mleko’s first WebGPU frame.

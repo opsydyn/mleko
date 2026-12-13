@@ -1,27 +1,32 @@
 tags: ["vitest"]
+dependsOn: [effect-knobs]
+
+fileGroups:
+  shared:
+    - "/vendor/pleat/*.tgz"
+    - "/apps/playground/pleat.ts"
+    - "/packages/effect-knobs/src/**/*"
+    - "!/packages/effect-knobs/src/**/*.test.ts"
+    - "/packages/effect-knobs/package.json"
+  site:
+    - "src/**/*"
+    - "!src/**/*.test.ts"
+    - "public/**/*"
+    - "package.json"
+    - "astro.config.*"
 
 tasks:
-  build:
-    description: the static promo site
-    script: bun run build
-    # The site reads the library and the Pleat aliases from source.
-    inputs:
-      - "**/*"
-      - "/packages/effect-knobs/src/**/*"
-      - "!/packages/effect-knobs/src/**/*.test.ts"
-      - "/apps/playground/pleat.ts"
-    outputs: ["dist/**/*"]
   test:
-    # The library it imports, without the library's own tests.
-    inputs:
-      - "/packages/effect-knobs/src/**/*"
-      - "!/packages/effect-knobs/src/**/*.test.ts"
+    inputs: ["@group(shared)"]
+  build:
+    script: bun run build
+    inputs: ["@group(site)", "@group(shared)"]
+    outputs: ["dist/**/*"]
   browser:
-    description: the built site driven in Chrome
     script: playwright test --config playwright.config.ts
     deps: ["build"]
     inputs:
-      - "**/*"
-      - "/packages/effect-knobs/src/**/*"
-      - "!/packages/effect-knobs/src/**/*.test.ts"
-      - "/apps/playground/pleat.ts"
+      - "@group(site)"
+      - "@group(shared)"
+      - "browser/**/*"
+      - "playwright.config.ts"
