@@ -10,9 +10,12 @@ From this directory, run `bun install --frozen-lockfile`, then `bun run typechec
 
 For one authorised trial use `node --env-file=.env benchmark.mjs` against a reviewed HEAD. This writes to the pilot. For three Linux trials, temporarily set the two environment secrets in the main-only GitHub environment below. Dispatch **Moon cache pilot** on a reviewed main revision and remove the secrets afterwards. Never supply Cloudflare credentials to the benchmark.
 
+For the ten-change replay, install frozen dependencies at the repository root and run `node --env-file=tools/moon-cache/.env tools/moon-cache/benchmark.mjs --replay` there. In the manual workflow select **replay** instead of the three standard trials. The replay times each app separately, seeds the pilot once per app and uses read-only credentials for the changed clones. It compares each restored output manifest with the corresponding seed.
+
 ## Reference
 
 - The stack is `mleko-cache`, stage `pilot`, instance `mleko`. Its private R2 bucket expires objects after seven days. The Worker origin is pinned in [benchmark.mjs](benchmark.mjs).
+- The pilot requests 10% Worker log sampling with automatic invocation logs disabled. Count task hits from Moon output. A task can generate many HTTP requests.
 - The GitHub environment is `moon-cache-pilot`. It uses `MOON_CACHE_READ_TOKEN` and `MOON_CACHE_WRITE_TOKEN`. Only the simulated CI writer gets the write token. Installers receive neither.
 - Timings include Moon invocation and exclude clone, install and manifest comparison. A unique implicit input prevents cross-trial action hits. Identical blobs can already exist in R2.
 
@@ -20,4 +23,4 @@ For one authorised trial use `node --env-file=.env benchmark.mjs` against a revi
 
 An independent lockfile keeps deployment dependencies out of app build hashes. Separate clones avoid Moon’s shared worktree cache. Only the disposable clones receive HTTP cache settings. Reads verify integrity. The benchmark rejects incomplete restores and checks that the read token cannot write or cross instances.
 
-Use the measured upload cost and hit rate to decide whether remote caching pays off. A fast restore alone does not justify production writes. Keep those disabled until trusted branch controls and repeatable savings are established.
+Use the measured upload cost and hit rate to decide whether remote caching pays off. A fast restore alone does not justify production writes. Main now requires an up-to-date verification check on pull requests. Keep production writes disabled until measurements show repeatable savings.

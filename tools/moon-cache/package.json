@@ -1,23 +1,25 @@
 {
   "name": "@mleko/moon-cache-pilot",
   "private": true,
-  "type": "module",
   "workspaces": [],
+  "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
     "plan": "alchemy plan --profile tech-radar --stage pilot"
   },
-  "trustedDependencies": ["@opsydyn/moon-cache"],
   "dependencies": {
     "@alchemy.run/cloudflare": "2.0.0-beta.88",
     "@effect/platform-bun": "4.2.1",
     "@effect/platform-node": "4.2.1",
-    "@opsydyn/moon-cache": "github:opsydyn/moon-alchemy-cache#9a5d9c7114f20c587ec0aecfba094ab735f2b912",
+    "@opsydyn/moon-cache": "github:opsydyn/moon-alchemy-cache#7edc18791030391f834a24af5eb0368ae68d1e61",
     "alchemy": "2.0.0-beta.88",
     "effect": "4.2.1"
   },
   "devDependencies": {
     "bun-types": "1.4.4",
     "typescript": "7.0.2"
-  }
+  },
+  "trustedDependencies": [
+    "@opsydyn/moon-cache"
+  ]
 }
