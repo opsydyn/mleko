@@ -1,4 +1,5 @@
 ---
+import { grid, heading, storyLink } from "../styles/overview";
 import Shell from "../layouts/Shell.astro";
 import { stories } from "../stories";
 ---
@@ -9,12 +10,12 @@ import { stories } from "../stories";
     Audio controls for Effect UI that behave like hardware: fixed lighting, weighted motion, a
     detent you can feel, and full keyboard and screen-reader support. Every control below is live.
   </p>
-  <div class="grid">
+  <div class={grid}>
     {
       stories.map((story) => (
         <section>
-          <h2>
-            <a href={`/${story.slug}`}>{story.title}</a>
+          <h2 class={heading}>
+            <a class={storyLink} href={`/${story.slug}`}>{story.title}</a>
           </h2>
           <div data-stage={story.slug} data-panel="false" />
         </section>
@@ -22,24 +23,6 @@ import { stories } from "../stories";
     }
   </div>
 </Shell>
-
-<style>
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-    gap: 8px 24px;
-  }
-  h2 {
-    margin-top: 20px;
-  }
-  h2 a {
-    color: inherit;
-    text-decoration: none;
-  }
-  h2 a:hover {
-    color: #e8e5dd;
-  }
-</style>
 
 <script>
   import { mountStages } from "../stage/stage";

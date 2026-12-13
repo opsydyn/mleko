@@ -1,5 +1,5 @@
 ---
-import { Code } from "astro:components";
+import Example from "../layouts/Example.astro";
 import Shell from "../layouts/Shell.astro";
 
 const usage = `import { Lamp, Screw, screwSize, screwTurns } from "@opsydyn/effect-knobs";
@@ -22,7 +22,7 @@ Lamp(h, { kind: "Round", colour: "Green", level: signal, label: "Signal" });`;
   <div data-bits-story></div>
 
   <h2>Usage</h2>
-  <Code code={usage} lang="ts" theme="github-dark-default" />
+  <Example code={usage} lang="ts" />
 
   <h2>Bits</h2>
   <table>

@@ -1,4 +1,6 @@
 ---
+import { Sheet } from "@pleat/core";
+import "../styles/shell";
 import { stories } from "../stories";
 
 interface Props {
@@ -7,6 +9,9 @@ interface Props {
   wide?: boolean;
 }
 const { title, wide = false } = Astro.props;
+// Collect only the page's atoms. The live examples register theirs when mounted.
+const body = await Astro.slots.render("default");
+const styles = Sheet.styleTag(body);
 const current = Astro.url.pathname.replace(/\/$/, "") || "/";
 const links = [
   { href: "/", text: "Overview" },
@@ -30,6 +35,7 @@ const links = [
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>{title} · effect-knobs</title>
+    <Fragment set:html={styles} />
   </head>
   <body>
     <a class="skip" href="#content">Skip to content</a>
@@ -48,7 +54,7 @@ const links = [
       </ul>
     </nav>
     <main id="content" class:list={{ wide }}>
-      <slot />
+      <Fragment set:html={body} />
     </main>
     <script is:inline>
       // On a phone the links are one scrolling row: bring this page's own into view.
@@ -58,168 +64,3 @@ const links = [
     </script>
   </body>
 </html>
-
-<style is:global>
-  * {
-    box-sizing: border-box;
-  }
-  :root {
-    color-scheme: dark;
-    font-family: ui-sans-serif, system-ui, sans-serif;
-    background: #101113;
-    color: #e8e5dd;
-  }
-  body {
-    margin: 0;
-    min-height: 100dvh;
-    display: grid;
-    /* minmax, so a wide code example scrolls in its own box and cannot widen the page. */
-    grid-template-columns: minmax(0, 1fr);
-  }
-  @media (min-width: 760px) {
-    body {
-      grid-template-columns: 220px minmax(0, 1fr);
-    }
-  }
-  nav {
-    padding: 24px 20px;
-    border-bottom: 1px solid #24262a;
-  }
-  @media (min-width: 760px) {
-    nav {
-      border-bottom: 0;
-      border-right: 1px solid #24262a;
-    }
-  }
-  nav ul {
-    list-style: none;
-    margin: 20px 0 0;
-    padding: 0;
-    display: grid;
-    gap: 2px;
-  }
-  nav a {
-    display: block;
-    padding: 7px 10px;
-    border-radius: 6px;
-    color: #b9b9b0;
-    text-decoration: none;
-    font-size: 14px;
-  }
-  nav a:hover {
-    color: #e8e5dd;
-    background: #1b1d20;
-  }
-  nav a[aria-current="page"] {
-    color: #101113;
-    background: #e8e5dd;
-  }
-  nav a.brand {
-    padding: 0 10px;
-    font: 600 15px/1 ui-monospace, monospace;
-    color: #e8e5dd;
-    background: none;
-  }
-  /* On a phone the links are one row that scrolls sideways, so the page starts near the top. */
-  @media (max-width: 759.98px) {
-    nav {
-      min-width: 0;
-      padding: 14px 12px 10px;
-    }
-    nav ul {
-      margin-top: 10px;
-      display: flex;
-      gap: 4px;
-      overflow-x: auto;
-      scrollbar-width: none;
-      scroll-snap-type: x proximity;
-    }
-    nav li {
-      flex: none;
-      scroll-snap-align: start;
-    }
-    nav ul a {
-      padding: 10px 12px;
-      white-space: nowrap;
-    }
-  }
-  a:focus-visible {
-    outline: 2px solid #3aa0ff;
-    outline-offset: 2px;
-  }
-  .skip {
-    position: absolute;
-    left: -999px;
-  }
-  .skip:focus {
-    left: 12px;
-    top: 12px;
-    z-index: 1;
-    padding: 8px 12px;
-    background: #e8e5dd;
-    color: #101113;
-  }
-  main {
-    padding: clamp(20px, 4vw, 48px);
-    max-width: 1040px;
-    width: 100%;
-  }
-  main.wide {
-    max-width: 1320px;
-  }
-  h1 {
-    margin: 0 0 10px;
-    font-size: clamp(28px, 4vw, 40px);
-    letter-spacing: -0.03em;
-  }
-  h2 {
-    margin: 36px 0 12px;
-    font-size: 13px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
-    color: #8d8f8a;
-  }
-  p {
-    margin: 0 0 24px;
-    max-width: 62ch;
-    line-height: 1.55;
-    color: #b9b9b0;
-  }
-  pre {
-    margin: 0;
-    padding: 18px 20px;
-    overflow-x: auto;
-    border: 1px solid #2a2c30;
-    border-radius: 14px;
-    background: #17181b;
-    font: 13px/1.6 ui-monospace, monospace;
-    color: #d6d3cb;
-  }
-  /* Highlighted examples keep the page's panel colour, not the theme's own. */
-  pre.astro-code {
-    background-color: #17181b !important;
-  }
-  kbd {
-    padding: 1px 6px;
-    border: 1px solid #34363b;
-    border-radius: 4px;
-    background: #1e2023;
-    font: 12px ui-monospace, monospace;
-  }
-  table {
-    border-collapse: collapse;
-    font-size: 14px;
-    color: #b9b9b0;
-  }
-  th,
-  td {
-    padding: 7px 24px 7px 0;
-    text-align: left;
-    border-bottom: 1px solid #24262a;
-  }
-  th {
-    font-weight: 500;
-    color: #e8e5dd;
-  }
-</style>
