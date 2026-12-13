@@ -1,6 +1,6 @@
-// Dry-run only during change-matrix qualification. Do not invoke Alchemy or
-// forward arbitrary provider flags. Production rehearsals retain the local gate.
-import { spawnSync } from "node:child_process";
+// Local production requires an explicit stage. Never forward arbitrary provider flags.
+import { basename } from "node:path";
+import { execFileSync, spawnSync } from "node:child_process";
 import { Array, Boolean, Match, Option, Result } from "effect";
 
 export const production = "prod";
@@ -12,7 +12,7 @@ export interface StageFlags {
    * another flag names the empty stage, which is refused.
    */
   readonly stages: ReadonlyArray<string>;
-  /** Everything else, passed on to Alchemy unchanged. */
+  /** Remaining words are checked against the package script. */
   readonly rest: ReadonlyArray<string>;
   /** A `--stage` with no name after it. */
   readonly dangling: boolean;
@@ -106,13 +106,22 @@ export const refusals = (checkout: Checkout): ReadonlyArray<string> =>
   rules.filter((rule) => !rule.holds(checkout)).map((rule) => rule.refusal);
 
 const read = (cwd: string, command: string, ...args: ReadonlyArray<string>) =>
-  spawnSync(command, args, { cwd, encoding: "utf8" }).stdout.trim();
+  execFileSync(command, args, { cwd, encoding: "utf8" }).trim();
 const run = (cwd: string, command: string, ...args: ReadonlyArray<string>) =>
   spawnSync(command, args, { cwd, stdio: "inherit" }).status ?? 1;
 const stop = (message: string): never => {
   console.error(`deploy: ${message}`);
   return process.exit(1);
 };
+
+export const explicitProduction = (flags: StageFlags) =>
+  !flags.dangling &&
+  flags.stages.length === 1 &&
+  flags.stages[0] === production &&
+  flags.rest.length === 3 &&
+  flags.rest[0] === "--profile" &&
+  flags.rest[1] === "tech-radar" &&
+  flags.rest[2] === "--publish";
 
 const gate = (here: string) => {
   const root = read(here, "git", "rev-parse", "--show-toplevel");
@@ -124,11 +133,18 @@ const gate = (here: string) => {
     onEmpty: () => undefined,
     onNonEmpty: (reasons) => stop(`refusing to deploy ${production}: ${reasons.join("; ")}`),
   });
+  const sha = read(root, "git", "rev-parse", "HEAD");
   console.log(`deploy: ${production} gate: clean main; running bun run check`);
   Boolean.match(run(root, "bun", "run", "check") === 0, {
     onTrue: () => undefined,
     onFalse: () => stop(`refusing to deploy ${production}: bun run check failed`),
   });
+  if (
+    read(root, "git", "rev-parse", "HEAD") !== sha ||
+    read(root, "git", "branch", "--show-current") !== "main" ||
+    read(root, "git", "status", "--porcelain") !== ""
+  )
+    stop("checkout changed during verification");
 };
 
 const main = () => {
@@ -138,10 +154,32 @@ const main = () => {
   Result.match(chooseStage(flags, env), {
     onFailure: stop,
     onSuccess: (stage) => {
-      Boolean.match(stage === production, { onTrue: () => gate(here), onFalse: () => undefined });
-      console.log(
-        `Dry run only. Would deploy ${here} to stage ${stage}. No Cloudflare request made.`,
-      );
+      if (flags.rest.includes("--publish") && !explicitProduction(flags))
+        stop("use bun run deploy --stage prod --publish without extra flags");
+      if (stage !== production) {
+        console.log(`Preview only. Target stage ${stage}.`);
+        return;
+      }
+      gate(here);
+      if (!explicitProduction(flags)) {
+        console.log("Production rehearsal complete. No provider request made.");
+        return;
+      }
+      if (
+        run(
+          here,
+          "node_modules/.bin/alchemy",
+          "deploy",
+          "--profile",
+          "tech-radar",
+          "--stage",
+          production,
+        ) !== 0
+      )
+        stop("Alchemy deployment failed");
+      const root = read(here, "git", "rev-parse", "--show-toplevel");
+      if (run(root, "node", "infra/delivery.mjs", basename(here)) !== 0)
+        stop("Alchemy completed but delivery could not be verified");
     },
   });
 };

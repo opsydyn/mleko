@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Result, Schema } from "effect";
-import { chooseStage, production, refusals, splitStage } from "./deploy";
+import { chooseStage, explicitProduction, production, refusals, splitStage } from "./deploy";
 
 const stageOf = (args: ReadonlyArray<string>, env = {}) => chooseStage(splitStage(args), env);
 const stageName = Schema.String.check(Schema.isPattern(/^[a-z0-9][a-z0-9_-]{0,30}$/));
@@ -107,6 +107,20 @@ describe("the stage a deploy targets", () => {
 });
 
 describe("the production gate", () => {
+  it("requires an explicit production request and the pinned profile", () => {
+    const profile = ["--profile", "tech-radar"];
+    expect(explicitProduction(splitStage(profile))).toBe(false);
+    expect(explicitProduction(splitStage([...profile, "--stage", "prod"]))).toBe(false);
+    expect(explicitProduction(splitStage([...profile, "--stage", "prod", "--publish"]))).toBe(true);
+    expect(explicitProduction(splitStage([...profile, "--publish"]))).toBe(false);
+    expect(
+      explicitProduction(splitStage([...profile, "--stage=prod", "--publish", "--force"])),
+    ).toBe(false);
+    expect(
+      explicitProduction(splitStage(["--profile", "other", "--stage=prod", "--publish"])),
+    ).toBe(false);
+  });
+
   it("lets a clean main through", () => {
     expect(refusals({ changes: "", branch: "main" })).toEqual([]);
     expect(refusals({ changes: "\n", branch: "main\n" })).toEqual([]);
