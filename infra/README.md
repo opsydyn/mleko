@@ -83,6 +83,21 @@ MLEKO_URL="https://mleko.opsydyn.xyz" bunx playwright test --config apps/playgro
 
 Every other stage answers only at its workers.dev address.
 
+A fourth stack, `mleko-server` in [`server`](server/alchemy.run.ts) (`@mleko/server`), is
+Mleko's own music server: a Worker with Durable Objects, an R2 bucket and a D1 database. It
+is outside the deployment matrix and the production job, and has no production stage. One
+personal stage of it is deployed. From `infra/server`, `bun run plan` shows what a deploy to
+your own stage would change and `bun run deploy` makes it, by calling Alchemy directly. Its
+`destroy` also erases everything the library knows of its tracks and keys, and stops at a
+bucket that still holds files. [ADR 0020](../docs/adr/0020-deploying-the-server.md) has the
+details.
+
+### Secrets
+
+The sites have no runtime secrets. The server has one, its owner's key. `bun run key` in
+`infra/server` writes it to `.env.deploy`, which git ignores and which its plan and deploy
+read. Never paste a token or a key into a chat, a command line or a commit.
+
 ### Versions
 
 Every Alchemy package comes from the root's `infra` catalog, pinned at `2.0.0-beta.88`, so

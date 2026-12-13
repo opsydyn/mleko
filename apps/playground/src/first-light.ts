@@ -2,16 +2,18 @@ import { analyseTrack } from "./track-analysis";
 import { mountDj } from "./dj-session";
 import { sharedInput } from "./line-share";
 import { mountRack } from "./rack-session";
-import { Renderer, Subscription, UiSchema } from "effect/ui";
+import { Command, Renderer, Subscription, UiSchema } from "effect/ui";
 import { BrowserHost, Html, HtmlSubscription } from "effect/ui/html";
 import { Style } from "@pleat/core";
 import { css } from "@pleat/ui";
 import {
   Deferred,
   Effect,
+  Option,
   Fiber,
   FiberHandle,
   Match,
+  Redacted,
   Schema,
   Scope,
   ScopedRef,
@@ -33,10 +35,12 @@ import {
   beatSpanAt,
   type BeatSpan,
   openTrack,
+  openingBytes,
   openDjMixer,
   type DjMixer,
   TrackFailure,
   type Track,
+  type TrackTags,
   lowBand,
   openLineIn,
   type LineIn,
@@ -49,6 +53,8 @@ import {
   trackControlsLayer,
   type transportActions,
 } from "./track-controls";
+import { ConnectLibrary, FetchSong, LibraryRow, SearchLibrary, libraryLayer } from "./library";
+import { browserChoices, KeepChoice, RecallChoice } from "./choices";
 import { repairedCopy, type RepairOffer } from "./preset-repair";
 import presetUrl from "../../../verification/fixtures/first-light.milk?url&no-inline";
 import traceUrl from "../../../verification/reference/signals.f32?url";
@@ -57,6 +63,7 @@ import {
   Badge,
   beatLit,
   Cabinet,
+  Entry,
   envelope,
   Fader,
   Feet,
@@ -85,6 +92,7 @@ import {
   surface,
   Ticker,
   Toggle,
+  TrackList,
   Valve,
   Waveform,
   type Colourway,
@@ -111,6 +119,26 @@ import {
   type LoadStage,
   type ShownTags,
 } from "./track-load";
+import { reached } from "./milestones";
+import type { Arriving } from "./music-source";
+
+/** A track on its way onto a deck: a file that was picked, or audio arriving from a library. */
+type Take = File | Arriving;
+const isPicked = (take: Take): take is File => take instanceof File;
+/** How long the whole file is, in bytes. */
+const sizeOf = (take: Take) => (isPicked(take) ? take.size : take.total);
+// What can be typed into the library panel.
+const libraryFields = ["Address", "Username", "Password", "Query"] as const;
+// What of it is kept between visits, and under which keys. The password never is.
+const rememberedFields = ["Address", "Username"] as const;
+const keptUnder = {
+  Address: "widmo/library/address",
+  Username: "widmo/library/username",
+} as const satisfies Record<(typeof rememberedFields)[number], string>;
+const recallInto = (
+  field: (typeof rememberedFields)[number],
+  model: { readonly address: string; readonly username: string },
+) => (field === "Address" ? model.address : model.username);
 const Action = UiSchema.TaggedEnum({
   Frame: { delta: Schema.Number },
   TrackEnded: { generation: Schema.Number },
@@ -141,11 +169,42 @@ const Action = UiSchema.TaggedEnum({
   Kitted: { kit: Schema.String },
   Setup: {},
   SetupClosed: {},
+  // The library panel: its key, what is typed into it, and what its server answers.
+  Library: {},
+  Typed: {
+    field: Schema.Literals(libraryFields),
+    value: Schema.String,
+  },
+  Connect: {},
+  Connected: { server: Schema.String },
+  Search: {},
+  Found: { rows: Schema.Array(LibraryRow) },
+  Chosen: { id: Schema.String },
+  Fetched: { id: Schema.String },
+  LibraryFailed: { reason: Schema.String },
+  // What was kept of the library's login on an earlier visit, or null if nothing was.
+  Recalled: { field: Schema.Literals(rememberedFields), value: Schema.NullOr(Schema.String) },
   // The page's theme changed.
   Skinned: { skin: Schema.Literals(skins) },
 });
 // A preset's name as the Player prints it: its file name without the extension.
 const presetTitle = (name: string) => name.replace(/\.milk$/i, "");
+/**
+ * A decoded opening without its last tenth of a second. Its final samples, a fraction of a
+ * millisecond of them, differ from the whole track's, which carries on past where the
+ * opening was cut; everything before them is the very same.
+ */
+const openingEdge = 4800;
+const withoutEdge = (opening: AudioBuffer) => {
+  const length = Math.max(1, opening.length - openingEdge);
+  return {
+    sampleRate: opening.sampleRate,
+    length,
+    duration: length / opening.sampleRate,
+    numberOfChannels: opening.numberOfChannels,
+    getChannelData: (channel: number) => opening.getChannelData(channel).subarray(0, length),
+  };
+};
 // Printed beside the level fader: decibels below full, with none at all at the bottom.
 const levelDecibels = levelFigures([0, 6, 12]);
 const lineStates = ["Empty", "Asking", "Live"] as const;
@@ -187,6 +246,23 @@ const caseTitles: Readonly<Record<(typeof cases)[number], string>> = {
   HiFi: "Hi-fi",
 };
 const setupPanel = "player-setup-panel";
+const libraryPanel = "player-library-panel";
+// Which of the library panel's fields takes what was typed.
+const typedInto = (field: (typeof libraryFields)[number], value: string) =>
+  Match.value(field).pipe(
+    Match.when("Address", () => ({ address: value })),
+    Match.when("Username", () => ({ username: value })),
+    Match.when("Password", () => ({ password: value })),
+    Match.when("Query", () => ({ query: value })),
+    Match.exhaustive,
+  );
+// What the library panel says under its login: how far it has got.
+const libraryNote = (server: string, searched: boolean, found: number) =>
+  server === ""
+    ? "Not connected"
+    : !searched
+      ? `${server} · type a search and press Enter`
+      : `${server} · ${found} ${found === 1 ? "track" : "tracks"}`;
 // One line of the setup panel: what is chosen, and a switch with a position for each choice.
 const dress = <M>(
   h: Html.H<M>,
@@ -261,6 +337,21 @@ const Controls = Html.component({
     kit: Schema.Literals(cases),
     // Whether the setup panel is open.
     setup: Schema.Boolean,
+    // Whether the library panel is open, and what is typed into it. The password is held
+    // only until it has been turned into a token.
+    library: Schema.Boolean,
+    address: Schema.String,
+    username: Schema.String,
+    password: Schema.String,
+    query: Schema.String,
+    // The server connected to, as it names itself, or "" before one is.
+    server: Schema.String,
+    // What the latest search found, whether there has been one, and the track last asked for.
+    found: Schema.Array(LibraryRow),
+    searched: Schema.Boolean,
+    asked: Schema.String,
+    // Why the library last stopped, or "" while it has not.
+    refused: Schema.String,
     // How the panel was dressed before the Mleko theme dressed it, to put back after.
     undressed: Schema.NullOr(
       Schema.Struct({ colourway: Schema.Literals(colourways), finish: Schema.Literals(finishes) }),
@@ -268,6 +359,9 @@ const Controls = Html.component({
   }),
   // `time` and `bpm` are already formatted for the display.
   props: Schema.Struct({
+    // Whether the music library is on offer: its key, its panel and its mention on the
+    // empty display. It is, with `?library` in the address, and is not without.
+    libraryOffered: Schema.Boolean,
     level: Schema.Number,
     filter: Schema.Number,
     track: Schema.String,
@@ -312,14 +406,32 @@ const Controls = Html.component({
     beat: Schema.Boolean,
   }),
 }).make({
-  init: () => ({
-    zoom: 1,
-    colourway: "Graphite" as const,
-    finish: "Brushed" as const,
-    kit: "None" as const,
-    setup: false,
-    undressed: null,
-  }),
+  init: ($) =>
+    $.set({
+      zoom: 1,
+      colourway: "Graphite" as const,
+      finish: "Brushed" as const,
+      kit: "None" as const,
+      setup: false,
+      library: false,
+      address: "",
+      username: "",
+      password: "",
+      query: "",
+      server: "",
+      found: [],
+      searched: false,
+      asked: "",
+      refused: "",
+      undressed: null,
+    }).run(
+      // Where the library was and who logged in to it, as last kept. Never the password.
+      ...rememberedFields.map((field) =>
+        RecallChoice.make({ key: keptUnder[field] }).pipe(
+          Command.map((value) => Action.Recalled({ field, value })),
+        ),
+      ),
+    ),
   update: ($, a) => {
     switch (a._tag) {
       case "Audio":
@@ -340,9 +452,64 @@ const Controls = Html.component({
         return finish === undefined ? $.model : $.evolve({ finish });
       }
       case "Setup":
-        return $.evolve({ setup: !$.model.setup });
+        return $.evolve({ setup: !$.model.setup, library: false });
       case "SetupClosed":
-        return $.evolve({ setup: false });
+        return $.evolve({ setup: false, library: false });
+      case "Library":
+        return $.evolve({ library: !$.model.library, setup: false });
+      case "Typed":
+        return $.evolve(typedInto(a.field, a.value));
+      case "Connect": {
+        const { address, username, password } = $.model;
+        // One of Mleko's own servers knows a listener by their key alone, so no name is asked for here.
+        if (address.trim() === "") return $.evolve({ refused: "Fill in the address" });
+        return $.evolve({ refused: "", server: "", found: [], searched: false }).run(
+          ConnectLibrary.make({ url: address, username, password: Redacted.make(password) }).pipe(
+            Command.match({
+              onSuccess: (server) => Action.Connected({ server }),
+              onFailure: ({ reason }) => Action.LibraryFailed({ reason }),
+            }),
+          ),
+        );
+      }
+      case "Connected":
+        // What logged in is kept for the next visit: the server said it was right.
+        return $.evolve({ server: a.server, password: "", refused: "" }).run(
+          KeepChoice.make({ key: keptUnder.Address, value: $.model.address }).pipe(Command.asNoop),
+          KeepChoice.make({ key: keptUnder.Username, value: $.model.username }).pipe(
+            Command.asNoop,
+          ),
+        );
+      case "Recalled":
+        // What was kept fills an empty field, never one already typed into.
+        return a.value === null || recallInto(a.field, $.model) !== ""
+          ? $.model
+          : $.evolve(typedInto(a.field, a.value));
+      case "Search":
+        if ($.model.server === "" || $.model.query.trim() === "") return $.model;
+        return $.evolve({ refused: "" }).run(
+          SearchLibrary.make({ query: $.model.query }).pipe(
+            Command.match({
+              onSuccess: (rows) => Action.Found({ rows }),
+              onFailure: ({ reason }) => Action.LibraryFailed({ reason }),
+            }),
+          ),
+        );
+      case "Found":
+        return $.evolve({ found: a.rows, searched: true });
+      case "Chosen":
+        return $.evolve({ asked: a.id, refused: "" }).run(
+          FetchSong.make({ id: a.id }).pipe(
+            Command.match({
+              onSuccess: () => Action.Fetched({ id: a.id }),
+              onFailure: ({ reason }) => Action.LibraryFailed({ reason }),
+            }),
+          ),
+        );
+      case "Fetched":
+        return $.model;
+      case "LibraryFailed":
+        return $.evolve({ refused: a.reason });
       case "Skinned":
         return $.set(dressedFor(a.skin, $.model));
       case "Kitted": {
@@ -357,8 +524,8 @@ const Controls = Html.component({
     }
   },
   subscriptions: ({ props, model }) => [
-    // Escape puts the setup panel away, from wherever the keyboard is.
-    model.setup &&
+    // Escape puts the setup or library panel away, from wherever the keyboard is.
+    (model.setup || model.library) &&
       HtmlSubscription.onDocument("keydown", ({ key }) =>
         key === "Escape" ? Action.SetupClosed() : undefined,
       ),
@@ -393,7 +560,14 @@ const Controls = Html.component({
               !h.props.track &&
                 h.div
                   .class("player-wave-hint")
-                  .children(Legend(h, "Open an MP3, or press Demo to hear a mix")),
+                  .children(
+                    Legend(
+                      h,
+                      h.props.libraryOffered
+                        ? "Open an MP3, WAV or FLAC, pick one from Library, or press Demo"
+                        : "Open an MP3, or press Demo to hear a mix",
+                    ),
+                  ),
               Waveform(h, {
                 props: {
                   label: h.props.track ? "Track position" : "Track position, no track loaded",
@@ -455,7 +629,7 @@ const Controls = Html.component({
                       label: "MP3 audio",
                       legend: "LOAD TRACK",
                       media: "Disc",
-                      accept: [".mp3", "audio/mpeg"],
+                      accept: [".mp3", ".wav", ".flac", "audio/mpeg", "audio/wav", "audio/flac"],
                       status: trackStatus(h.props.load, h.props.track),
                       accent: "currentColor",
                     },
@@ -646,7 +820,8 @@ const Controls = Html.component({
             // How the unit is dressed, kept apart from what plays: behind a key, on switches.
             h.div.class("player-setup").children(
               // While the panel is open, a press anywhere else on the page puts it away.
-              model.setup && h.div.class("player-setup-away").on("click", Action.SetupClosed()),
+              (model.setup || model.library) &&
+                h.div.class("player-setup-away").on("click", Action.SetupClosed()),
               h.span.class("player-setup-key").children(
                 PushButton(h, {
                   key: "setup",
@@ -661,6 +836,21 @@ const Controls = Html.component({
                   onEmit: { Pressed: () => Action.Setup(), Released: () => undefined },
                 }),
               ),
+              h.props.libraryOffered &&
+                h.span.class("player-setup-key").children(
+                  PushButton(h, {
+                    key: "library",
+                    props: {
+                      label: "Music library",
+                      legend: "LIBRARY",
+                      shape: "Key",
+                      ring: "#8fe08a",
+                      lit: model.library,
+                      discloses: { panel: libraryPanel, open: model.library },
+                    },
+                    onEmit: { Pressed: () => Action.Library(), Released: () => undefined },
+                  }),
+                ),
               h.div
                 .id(setupPanel)
                 .class("player-setup-panel")
@@ -688,6 +878,101 @@ const Controls = Html.component({
                     Action.Finished({ finish }),
                   ),
                 ),
+              h.props.libraryOffered &&
+                h.div
+                  .id(libraryPanel)
+                  .class("player-setup-panel")
+                  .attrs({
+                    role: "group",
+                    "aria-label": "Music library",
+                    hidden: model.library ? undefined : "",
+                  })
+                  .children(
+                    h.div.class("player-library-login").children(
+                      Entry(h, {
+                        key: "address",
+                        props: {
+                          label: "Library address",
+                          legend: "ADDRESS",
+                          value: model.address,
+                          kind: "Address",
+                          placeholder: "http://127.0.0.1:4533",
+                        },
+                        onEmit: {
+                          Changed: ({ value }) => Action.Typed({ field: "Address", value }),
+                          Submitted: () => Action.Connect(),
+                        },
+                      }),
+                      Entry(h, {
+                        key: "username",
+                        props: { label: "Library username", legend: "USER", value: model.username },
+                        onEmit: {
+                          Changed: ({ value }) => Action.Typed({ field: "Username", value }),
+                          Submitted: () => Action.Connect(),
+                        },
+                      }),
+                      Entry(h, {
+                        key: "password",
+                        props: {
+                          label: "Library password or key",
+                          legend: "PASSWORD / KEY",
+                          value: model.password,
+                          kind: "Secret",
+                        },
+                        onEmit: {
+                          Changed: ({ value }) => Action.Typed({ field: "Password", value }),
+                          Submitted: () => Action.Connect(),
+                        },
+                      }),
+                      h.span.class("player-library-connect").children(
+                        PushButton(h, {
+                          key: "connect",
+                          props: {
+                            label: "Connect to the library",
+                            legend: "CONNECT",
+                            shape: "Key",
+                            ring: "#8fe08a",
+                            lit: model.server !== "",
+                          },
+                          onEmit: { Pressed: () => Action.Connect(), Released: () => undefined },
+                        }),
+                      ),
+                    ),
+                    h.p
+                      .class("player-library-note")
+                      .attrs({ role: "status" })
+                      .children(
+                        model.refused === ""
+                          ? libraryNote(model.server, model.searched, model.found.length)
+                          : model.refused,
+                      ),
+                    Entry(h, {
+                      key: "search",
+                      props: {
+                        label: "Search the library",
+                        legend: "SEARCH",
+                        value: model.query,
+                        kind: "Search",
+                        placeholder: "Title, artist or album",
+                        disabled: model.server === "",
+                      },
+                      onEmit: {
+                        Changed: ({ value }) => Action.Typed({ field: "Query", value }),
+                        Submitted: () => Action.Search(),
+                      },
+                    }),
+                    TrackList(h, {
+                      key: "results",
+                      props: {
+                        label: "Search results",
+                        rows: model.found,
+                        empty: model.searched ? "No matches" : "Search to list tracks",
+                        current: model.asked,
+                        disabled: model.server === "",
+                      },
+                      onEmit: ({ id }) => Action.Chosen({ id }),
+                    }),
+                  ),
               h.span.class("player-close").children(
                 PushButton(h, {
                   key: "close",
@@ -750,6 +1035,8 @@ export const showFirstLight = (
         : undefined;
     // Historical Player captures use a bare probe URL. Normal playback uses authored values.
     const enhanced = query.get("profile") === "enhanced";
+    // The music library is shown only where the address asks for it.
+    const libraryOffered = query.has("library");
     const profile =
       !enhanced && query.has("probe") && query.get("profile") !== "authentic"
         ? "projectm-4.1.3"
@@ -943,6 +1230,7 @@ export const showFirstLight = (
         generation,
         djVisible: dj?.mode === "DJ",
         mixed: dj?.enabled === true && dj.mode === "Player",
+        libraryOffered,
         level,
         filter,
         track: trackName,
@@ -1055,6 +1343,64 @@ export const showFirstLight = (
         ? String(error.message)
         : String(error);
     const audioFailure = (error: unknown) => new TrackFailure({ message: detail(error) });
+    const decodeIn = (audio: AudioContext, part: ArrayBuffer) =>
+      Effect.tryPromise({ try: () => audio.decodeAudioData(part), catch: audioFailure });
+    /**
+     * A long MP3 or FLAC's first `cut` bytes, decoded alone so they can play while the rest
+     * decodes. Decoding takes the bytes it is given, so the opening is decoded from a copy
+     * of its own. One that will not decode alone is left out, and the whole decoded at once.
+     */
+    const openingIn = (audio: AudioContext, bytes: ArrayBuffer, cut: number) =>
+      decodeIn(audio, bytes.slice(0, cut)).pipe(
+        Effect.map(withoutEdge),
+        Effect.tapError((error) => Effect.logWarning("Decoding the whole track at once", error)),
+        Effect.orElseSucceed(() => undefined),
+      );
+    /**
+     * The whole of a track that opened on its opening, decoded. Where the rest cannot be
+     * had, or will not decode, the opening is all there is: the track is told to end
+     * there, not wait, and the load fails saying how much of it came.
+     */
+    const restIn = (
+      track: Track,
+      audio: AudioContext,
+      bytes: ArrayBuffer,
+      rest: Effect.Effect<ArrayBuffer, TrackFailure> | undefined,
+    ) =>
+      Effect.flatMap(rest ?? Effect.sync(() => bytes), (all) => decodeIn(audio, all)).pipe(
+        Effect.tapError(() => track.endAtOpening),
+        Effect.mapError(
+          (failure) =>
+            new TrackFailure({
+              message: `only its first ${Math.round(track.duration)} s arrived (${failure.message})`,
+            }),
+        ),
+      );
+    /**
+     * The rest of a load, behind a deck whose track already plays: the whole track, unless
+     * it was decoded at once, then what analysis finds in it.
+     */
+    const finishLoad = (
+      side: "A" | "B",
+      track: Track,
+      audio: AudioContext,
+      bytes: ArrayBuffer,
+      // All of the track's bytes, where `bytes` is only its head: fetched from its library here.
+      rest: Effect.Effect<ArrayBuffer, TrackFailure> | undefined,
+      whole: AudioBuffer | undefined,
+    ) =>
+      Effect.gen(function* () {
+        // Until it is analysed, the track's load is not over, and can still fail.
+        const decoded = whole ?? (yield* restIn(track, audio, bytes, rest));
+        if (whole === undefined) {
+          yield* track.extend(decoded);
+          if (side === "B") mediaB = { ...mediaB, duration: decoded.duration };
+          yield* reached("extended", { seconds: decoded.duration });
+        }
+        const found = yield* analyseTrack(decoded);
+        yield* reached("analysed");
+        settle(side, track, found);
+      });
     // A browser can hold sound back, by its autoplay rules or for want of an output it can
     // open, and then never settles the resume. Its promise cannot be called off, so this
     // settles on whichever comes first, the resume or two seconds, and says which.
@@ -1090,17 +1436,34 @@ export const showFirstLight = (
         );
         return Effect.sync(() => clearTimeout(held));
       });
+    const readFile = (file: File) =>
+      Effect.tryPromise({ try: () => file.arrayBuffer(), catch: audioFailure });
+    /** All of a library's track, where only its head has arrived: fetched when this is run. */
+    const restOf = (take: Take) =>
+      isPicked(take)
+        ? undefined
+        : Option.getOrUndefined(take.whole)?.pipe(
+            Effect.map((bytes) => bytes.buffer),
+            Effect.mapError((failure) => new TrackFailure({ message: failure.reason })),
+          );
     const loadSteps = (
-      file: File,
+      file: Take,
       side: "A" | "B",
       reach: (stage: LoadStage) => Effect.Effect<void>,
       ready: () => void,
+      failed: (error: TrackFailure) => Effect.Effect<void>,
+      // What is known of the track already, such as from the library it came from.
+      given?: TrackTags,
     ) =>
       Effect.gen(function* () {
+        yield* reached("load started", { name: file.name, side, bytes: sizeOf(file) });
         yield* reach("starting audio");
-        // The pickers offer MP3. The demo's synthesised tracks arrive as WAV.
-        if (!/\.(mp3|wav)$/i.test(file.name))
-          return yield* Effect.fail(new TrackFailure({ message: "Choose an MP3 file" }));
+        // The pickers offer MP3, WAV and FLAC, as a library may send. The demo's
+        // synthesised tracks arrive as WAV.
+        if (!/\.(mp3|wav|flac)$/i.test(file.name))
+          return yield* Effect.fail(
+            new TrackFailure({ message: "Choose an MP3, WAV or FLAC file" }),
+          );
         status.textContent = "Decoding " + file.name;
         const audio = yield* Effect.try({
           try: () => (context ??= new AudioContext({ sampleRate: 48000 })),
@@ -1116,51 +1479,54 @@ export const showFirstLight = (
         });
         const bus = yield* mixerEffect;
         yield* reach("decoding");
-        // The demo's own tracks are tagged here. Any other file is read for its tags.
-        const tags = demoTags(file.name) ?? (yield* tagsOf(file));
+        // The demo's own tracks are tagged here, and a library's by what it says of them.
+        // Any other file is read for its tags.
+        const tags = given ?? demoTags(file.name) ?? (isPicked(file) ? yield* tagsOf(file) : {});
         let shown: ShownTags = {};
-        const bytes = yield* Effect.tryPromise({
-          try: () => file.arrayBuffer(),
-          catch: audioFailure,
-        });
-        const decoded = yield* Effect.tryPromise({
-          try: () => audio.decodeAudioData(bytes),
-          catch: audioFailure,
-        });
-        yield* reach("analysing");
-        const { tempo, offset, spans, waveform } = yield* analyseTrack(decoded);
-        // The beat for the deck's gate to keep: followed through the track where it could be,
-        // else one beat and the track's tempo overall, else none.
-        const grid =
-          spans.length > 0 || tempo === undefined ? spans : [{ from: 0, bpm: tempo, beat: offset }];
+        // What is in hand: all of a picked file, and as much of a library's as has arrived.
+        const bytes = isPicked(file) ? yield* readFile(file) : file.bytes.buffer;
+        const toCome = restOf(file);
+        yield* reached("decode started", { bytes: bytes.byteLength, of: sizeOf(file) });
+        const cut = openingBytes(new Uint8Array(bytes), undefined, sizeOf(file));
+        const opening = cut === undefined ? undefined : yield* openingIn(audio, bytes, cut);
+        // Decoded at once where there is no opening, and otherwise once the deck is ready.
+        const whole =
+          opening === undefined
+            ? yield* decodeIn(audio, toCome === undefined ? bytes : yield* toCome)
+            : undefined;
+        const first = opening ?? whole!;
+        yield* reached("decoded", { seconds: first.duration, opening: opening ? 1 : 0 });
         // A superseding command can interrupt the decode. Once the new scope replaces the old
         // one, publish its transport and label together, even if another file has just arrived.
         // The picture's address is made in the track's own scope, so it lasts as long as
         // the track does, and the last track's goes when this one has taken its place.
-        const dressed = (track: Track) =>
-          showTags(tags).pipe(
-            Effect.map((made) => {
-              shown = made;
-              track.setGrid(grid);
-            }),
-          );
-        const opened = openTrack(audio, decoded, bus.inputs[side], bus.beats[side]).pipe(
-          Effect.tap(dressed),
+        const dressed = showTags(tags).pipe(
+          Effect.map((made) => {
+            shown = made;
+          }),
         );
+        const opened = openTrack(
+          audio,
+          first,
+          bus.inputs[side],
+          bus.beats[side],
+          opening === undefined,
+        ).pipe(Effect.tap(() => dressed));
         const install = ScopedRef.set(side === "A" ? tracks : tracksB, opened).pipe(
           Effect.andThen(() =>
             Effect.sync(() => {
               ready();
+              // Its tempo, beat and waveform come once the whole track is analysed.
               if (side === "B") {
-                beatsB = spans;
+                beatsB = [];
                 mediaB = {
                   track: file.name,
                   tags: shown,
-                  beatSpans: grid,
-                  duration: decoded.duration,
-                  bpm: tempo ?? 0,
-                  lowWave: waveform.low,
-                  highWave: waveform.high,
+                  beatSpans: [],
+                  duration: first.duration,
+                  bpm: 0,
+                  lowWave: [],
+                  highWave: [],
                 };
                 dj?.loaded("B");
                 status.textContent = "Deck B · " + file.name + " ready";
@@ -1172,11 +1538,11 @@ export const showFirstLight = (
               generation++;
               trackName = file.name;
               tagsA = shown;
-              bpm = tempo;
-              beatOffset = offset;
-              beats = spans;
-              gridA = grid;
-              shape = waveform;
+              bpm = undefined;
+              beatOffset = 0;
+              beats = [];
+              gridA = [];
+              shape = { low: [], high: [] };
               dj?.loaded("A");
               if (!lineIn) {
                 session.pause();
@@ -1190,7 +1556,47 @@ export const showFirstLight = (
           Effect.uninterruptible,
         );
         yield* install;
+        yield* reached("ready", { name: file.name, side });
+        const track = (side === "A" ? activeTrack : () => ScopedRef.getUnsafe(tracksB))();
+        if (!track) return;
+        // The rest goes on behind the deck. A later load on this deck interrupts it.
+        const rest = finishLoad(side, track, audio, bytes, toCome, whole).pipe(
+          Effect.catch(failed),
+        );
+        yield* FiberHandle.run(settling[side], rest);
       });
+    // Deck by deck, the work still going on behind a track that is already playable.
+    const settling = { A: yield* FiberHandle.make(), B: yield* FiberHandle.make() };
+    /** Gives a deck's track the tempo, beat and waveform its analysis found. */
+    const settle = (
+      side: "A" | "B",
+      track: Track,
+      { tempo, offset, spans, waveform }: Effect.Success<ReturnType<typeof analyseTrack>>,
+    ) => {
+      // The beat for the deck's gate to keep: followed through the track where it could be,
+      // else one beat and the track's tempo overall, else none.
+      const grid =
+        spans.length > 0 || tempo === undefined ? spans : [{ from: 0, bpm: tempo, beat: offset }];
+      track.setGrid(grid);
+      if (side === "B") {
+        beatsB = spans;
+        mediaB = {
+          ...mediaB,
+          beatSpans: grid,
+          bpm: tempo ?? 0,
+          lowWave: waveform.low,
+          highWave: waveform.high,
+        };
+        return;
+      }
+      bpm = tempo;
+      beatOffset = offset;
+      beats = spans;
+      gridA = grid;
+      shape = waveform;
+      describe();
+      if (!closed) controls.setProps(readings());
+    };
     // Each deck's latest track load, as far as it has got. A load that a later one on the
     // same deck has superseded no longer speaks for the deck.
     const loads: Record<"A" | "B", TrackLoad> = { A: TrackLoad.Idle(), B: TrackLoad.Idle() };
@@ -1200,7 +1606,7 @@ export const showFirstLight = (
     const ports = presetLoads((side) => {
       if (side === "A" && !closed) controls.setProps(readings());
     });
-    const loadAudio = (file: File, side: "A" | "B" = "A") =>
+    const loadAudio = (file: Take, side: "A" | "B" = "A", given?: TrackTags) =>
       Effect.suspend(() => {
         const turn = ++loadTurns[side];
         const mark = (load: TrackLoad) => {
@@ -1211,16 +1617,27 @@ export const showFirstLight = (
         };
         const reach = (stage: LoadStage) =>
           Effect.sync(() => mark(TrackLoad.Loading({ name: file.name, stage })));
-        return loadSteps(file, side, reach, () => mark(TrackLoad.Ready({ name: file.name }))).pipe(
-          Effect.catch((error) =>
-            Effect.sync(() => {
-              mark(TrackLoad.Failed({ name: file.name, reason: error.message }));
-              status.textContent = file.name + " · " + error.message;
-            }),
-          ),
-        );
+        const failed = (error: TrackFailure) =>
+          Effect.sync(() => {
+            mark(TrackLoad.Failed({ name: file.name, reason: error.message }));
+            status.textContent = file.name + " · " + error.message;
+          });
+        return loadSteps(
+          file,
+          side,
+          reach,
+          () => mark(TrackLoad.Ready({ name: file.name })),
+          failed,
+          given,
+        ).pipe(Effect.catch(failed));
       });
-    async function loadPreset(file: File, side: "A" | "B" = "A", origin: PresetOrigin = "Chosen") {
+    async function loadPreset(
+      file: File,
+      side: "A" | "B" = "A",
+      origin: PresetOrigin = "Chosen",
+      // The page's own preset, put in as it starts, loads without a word unless it fails.
+      announce = true,
+    ) {
       const selection = ++repairRevision;
       offerRepair(undefined);
       const revision = side === "A" ? ++presetRevision : ++bPresetRevision;
@@ -1265,7 +1682,7 @@ export const showFirstLight = (
         dj?.setPresetName("A", file.name);
         presetName = file.name;
         describe();
-        status.textContent = "Loaded " + file.name;
+        if (announce) status.textContent = "Loaded " + file.name;
       } catch (error) {
         if (!current()) return;
         status.textContent = file.name + " · " + detail(error);
@@ -1299,10 +1716,17 @@ export const showFirstLight = (
         const track = activeTrack();
         if (track && context) {
           const audio = context;
+          yield* reached("play asked");
           yield* resumeWithin(audio);
           if (track !== activeTrack()) return;
           if (dj?.enabled) track.playImmediate();
           else track.play();
+          // The track starts with the context's next render; what it takes from there to the
+          // speakers is the context's own latency, given here in seconds.
+          yield* reached("sounding", {
+            outputLatency: audio.outputLatency,
+            baseLatency: audio.baseLatency,
+          });
           status.textContent = "Playing " + trackName;
         }
         // With no track the pictures still move, on a signal of their own that is not heard,
@@ -1322,10 +1746,10 @@ export const showFirstLight = (
       );
     // A track chosen in the Player takes deck A from a running demo. The demo's own
     // tracks arrive this way too, while it is still loading, and take nothing.
-    const loadOwnTrack = (file: File) =>
+    const loadOwnTrack = (file: Take, given?: TrackTags) =>
       Effect.gen(function* () {
         dj?.takeOver();
-        return yield* loadAudio(file);
+        return yield* loadAudio(file, "A", given);
       });
     const moveTransport = (action: typeof transportActions.Type) =>
       Effect.gen(function* () {
@@ -1498,7 +1922,13 @@ export const showFirstLight = (
           }
         },
       },
-    ).pipe(Effect.provide(trackControlsLayer(loadOwnTrack, moveTransport, activeTrack)));
+    ).pipe(
+      Effect.provide(trackControlsLayer(loadOwnTrack, moveTransport, activeTrack)),
+      // A song from a library loads as a file the user picked would.
+      Effect.provide(libraryLayer(loadOwnTrack)),
+      // The library's address and username are kept in the browser's own storage.
+      Effect.provide(browserChoices),
+    );
     const controls = yield* mountControls;
     // The Player's picture rests while the Rack shows its own; it wakes as it was left.
     let restingPicture = false;
@@ -1632,8 +2062,10 @@ export const showFirstLight = (
     }
     // The page opens on the theme's own preset, which is calm with no music playing. The
     // harness that measures the picture keeps the built-in one it measures against.
-    if (!query.has("probe")) yield* Effect.promise(() => loadPreset(houseFile(skin), "A", skin));
-    status.textContent = "Ready";
+    if (!query.has("probe"))
+      yield* Effect.promise(() => loadPreset(houseFile(skin), "A", skin, false));
+    // A track picked while the page was starting can be ready already, and says so itself.
+    if (loads.A._tag === "Idle" && loads.B._tag === "Idle") status.textContent = "Ready";
     if (query.get("clock") !== "manual") session.resume();
     // The Play key lights from the first frame the picture runs.
     controls.setProps(readings());

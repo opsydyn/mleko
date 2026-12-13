@@ -66,7 +66,7 @@ it("plays where the needle is in the beat on a second output, as the needle move
       return phase;
     };
     const tone = new Float32Array(48000).fill(0.5);
-    send({ _tag: "Load", left: tone, right: tone });
+    send({ _tag: "Load", left: tone, right: tone, complete: true });
     // Before a grid arrives, every sample is at the start of a beat.
     send({ _tag: "Transport", on: true });
     expect([...new Set(block())]).toEqual([0]);
@@ -113,7 +113,12 @@ it("bridges a stereo cue jump and immediate stop without an isolated full-scale 
     };
     const signal = new Float32Array(4096).fill(0.8);
     signal.fill(-0.8, 2048);
-    send({ _tag: "Load", left: signal, right: Float32Array.from(signal, (v) => -v) });
+    send({
+      _tag: "Load",
+      left: signal,
+      right: Float32Array.from(signal, (v) => -v),
+      complete: true,
+    });
     send({ _tag: "Transport", on: true });
     const start = block();
     send({ _tag: "Seek", seconds: 2048 / 48000, jump: 1 });

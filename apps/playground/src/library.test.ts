@@ -1,0 +1,220 @@
+import { expect, it } from "@effect/vitest";
+import { Effect, Layer, Option, Redacted } from "effect";
+import { HttpClient, HttpClientResponse } from "effect/http";
+
+import type { TrackTags } from "@mleko/audio";
+
+import { makeLibrary, serverAddress } from "./library";
+import type { Arriving } from "./music-source";
+
+// A server that answers as Navidrome does, for one user, with one album of two songs.
+const envelope = (body: object) => ({
+  "subsonic-response": {
+    status: "ok",
+    version: "1.16.1",
+    type: "navidrome",
+    serverVersion: "0.65.0",
+    openSubsonic: true,
+    ...body,
+  },
+});
+const refused = (code: number, message: string) => ({
+  "subsonic-response": {
+    status: "failed",
+    version: "1.16.1",
+    type: "navidrome",
+    serverVersion: "0.65.0",
+    openSubsonic: true,
+    error: { code, message },
+  },
+});
+const songs = [
+  {
+    id: "s1",
+    isDir: false,
+    title: "Tone 440",
+    artist: "Fixture Artist",
+    album: "Fixture Album",
+    suffix: "flac",
+    contentType: "audio/flac",
+    genre: "Test",
+    year: 2026,
+    coverArt: "al-1",
+  },
+  { id: "s2", isDir: false, title: "Untitled" },
+  // A song whose cover the server lists but cannot send.
+  { id: "s3", isDir: false, title: "Lost Sleeve", suffix: "flac", coverArt: "al-gone" },
+];
+const cover = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 9, 9]);
+const flac = new Uint8Array([0x66, 0x4c, 0x61, 0x43, 1, 2, 3]);
+const json = (body: object) =>
+  new Response(JSON.stringify(body), { headers: { "content-type": "application/json" } });
+
+const songOf = (url: URL) =>
+  songs.find((song) => song.id !== "s2" && song.id === url.searchParams.get("id"));
+
+const server = (seen: Array<URL>) =>
+  Layer.succeed(
+    HttpClient.HttpClient,
+    HttpClient.make((request, url) => {
+      seen.push(url);
+      const answer =
+        url.searchParams.get("u") !== "admin"
+          ? json(refused(40, "Wrong username or password"))
+          : url.pathname === "/rest/ping"
+            ? json(envelope({}))
+            : url.pathname === "/rest/search3"
+              ? json(envelope({ searchResult3: { song: songs } }))
+              : url.pathname === "/rest/getSong" && songOf(url) !== undefined
+                ? json(envelope({ song: songOf(url) }))
+                : url.pathname === "/rest/stream"
+                  ? new Response(flac, { headers: { "content-type": "audio/flac" } })
+                  : url.pathname === "/rest/getCoverArt" && url.searchParams.get("id") === "al-1"
+                    ? new Response(cover, { headers: { "content-type": "image/jpeg" } })
+                    : json(refused(70, "Not found"));
+      return Effect.succeed(HttpClientResponse.fromWeb(request, answer));
+    }),
+  );
+
+const library = (
+  seen: Array<URL>,
+  loaded: Array<Arriving>,
+  tagged: Array<TrackTags | undefined> = [],
+) =>
+  makeLibrary(
+    (take, tags) =>
+      Effect.sync(() => {
+        loaded.push(take);
+        tagged.push(tags);
+      }),
+    server(seen),
+  );
+
+const login = (shelf: ReturnType<typeof library>, username: string) =>
+  shelf.connect({ url: "127.0.0.1:4533/", username, password: Redacted.make("fixture-password") });
+
+it("reads an address as typed, with a scheme and without a trailing slash", () => {
+  expect(serverAddress(" 127.0.0.1:4533/ ")).toBe("http://127.0.0.1:4533");
+  expect(serverAddress("https://music.example/navidrome//")).toBe(
+    "https://music.example/navidrome",
+  );
+});
+
+it.effect("connects with a salted token, never the password, and names the server", () =>
+  Effect.gen(function* () {
+    const seen: Array<URL> = [];
+    const server = yield* login(library(seen, []), "admin");
+    expect(server).toBe("navidrome 0.65.0");
+    const [ping] = seen;
+    expect(ping?.origin).toBe("http://127.0.0.1:4533");
+    expect(ping?.searchParams.get("t")).toMatch(/^[0-9a-f]{32}$/);
+    expect(ping?.searchParams.get("s")).toMatch(/^[0-9a-f]{16}$/);
+    expect(ping?.searchParams.has("p")).toBe(false);
+    expect(ping?.toString()).not.toContain("fixture-password");
+  }),
+);
+
+it.effect("says plainly when the login is refused", () =>
+  Effect.gen(function* () {
+    const failure = yield* Effect.flip(login(library([], []), "nobody"));
+    expect(failure).toEqual({ reason: "Wrong username or password" });
+  }),
+);
+
+it.effect("asks to connect before it searches", () =>
+  Effect.gen(function* () {
+    const failure = yield* Effect.flip(library([], []).search({ query: "Tone" }));
+    expect(failure).toEqual({ reason: "Connect to a library first" });
+  }),
+);
+
+it.effect("lists the songs a search finds, with artist and album where they are known", () =>
+  Effect.gen(function* () {
+    const shelf = library([], []);
+    yield* login(shelf, "admin");
+    const rows = yield* shelf.search({ query: " Tone " });
+    expect(rows).toEqual([
+      { id: "s1", title: "Tone 440", detail: "Fixture Artist · Fixture Album" },
+      { id: "s2", title: "Untitled" },
+      { id: "s3", title: "Lost Sleeve" },
+    ]);
+  }),
+);
+
+it.effect("hands a fetched song over named and typed, untranscoded", () =>
+  Effect.gen(function* () {
+    const seen: Array<URL> = [];
+    const loaded: Array<Arriving> = [];
+    const shelf = library(seen, loaded);
+    yield* login(shelf, "admin");
+    yield* shelf.fetch({ id: "s1" });
+    expect(loaded).toHaveLength(1);
+    const [take] = loaded;
+    expect(take?.name).toBe("Fixture Artist - Tone 440.flac");
+    expect(take?.contentType).toBe("audio/flac");
+    // This server gives no ranges a page can read, so the whole file came at once.
+    expect(take?.bytes).toEqual(flac);
+    expect(take?.total).toBe(flac.length);
+    expect(take?.whole).toEqual(Option.none());
+    expect(seen.find((url) => url.pathname === "/rest/stream")).toBeDefined();
+    const stream = seen.find((url) => url.pathname === "/rest/stream");
+    expect(stream?.searchParams.get("format")).toBe("raw");
+  }),
+);
+
+it.effect("loads nothing for a song the server does not have", () =>
+  Effect.gen(function* () {
+    const loaded: Array<Arriving> = [];
+    const shelf = library([], loaded);
+    yield* login(shelf, "admin");
+    const failure = yield* Effect.flip(shelf.fetch({ id: "gone" }));
+    expect(failure).toEqual({ reason: "The library has no such track" });
+    expect(loaded).toEqual([]);
+  }),
+);
+
+it.effect("forgets the last server when a new login is refused", () =>
+  Effect.gen(function* () {
+    const shelf = library([], []);
+    yield* login(shelf, "admin");
+    yield* Effect.flip(login(shelf, "nobody"));
+    const failure = yield* Effect.flip(shelf.search({ query: "Tone" }));
+    expect(failure).toEqual({ reason: "Connect to a library first" });
+  }),
+);
+
+it.effect("hands the deck what the server says of the song, cover and all", () =>
+  Effect.gen(function* () {
+    const seen: Array<URL> = [];
+    const tagged: Array<TrackTags | undefined> = [];
+    const shelf = library(seen, [], tagged);
+    yield* login(shelf, "admin");
+    yield* shelf.fetch({ id: "s1" });
+    expect(tagged).toEqual([
+      {
+        title: "Tone 440",
+        artist: "Fixture Artist",
+        album: "Fixture Album",
+        genre: "Test",
+        year: "2026",
+        picture: { type: "image/jpeg", bytes: cover },
+      },
+    ]);
+    // A cover no larger than the sleeve is drawn, and the song's details asked for once.
+    const asked = seen.find((url) => url.pathname === "/rest/getCoverArt");
+    expect(asked?.searchParams.get("size")).toBe("600");
+    expect(seen.filter((url) => url.pathname === "/rest/getSong")).toHaveLength(1);
+  }),
+);
+
+it.effect("loads a song without its cover when the cover cannot be fetched", () =>
+  Effect.gen(function* () {
+    const loaded: Array<Arriving> = [];
+    const tagged: Array<TrackTags | undefined> = [];
+    const shelf = library([], loaded, tagged);
+    yield* login(shelf, "admin");
+    yield* shelf.fetch({ id: "s3" });
+    expect(loaded.map((take) => take.name)).toEqual(["Lost Sleeve.flac"]);
+    expect(tagged).toEqual([{ title: "Lost Sleeve" }]);
+  }),
+);

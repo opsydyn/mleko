@@ -3,7 +3,7 @@ import { HttpClient, HttpClientRequest } from "effect/http";
 
 import { authParams, type Credentials } from "./credentials.ts";
 import { make as makeGenerated } from "./generated/httpclient.ts";
-import { trackStream } from "./stream.ts";
+import { coverArt, trackStream } from "./stream.ts";
 
 /** The protocol version this client speaks, sent as `v` with every request. */
 export const protocolVersion = "1.16.1";
@@ -36,10 +36,10 @@ export const authenticated = (connection: Connection) =>
 
 /**
  * A client for one server: `api` is the generated operations, whose JSON results still
- * need `unwrap`, and `stream` fetches a track's bytes.
+ * need `unwrap`; `stream` fetches a track's bytes and `coverArt` an image.
  */
 export const connect = (connection: Connection) =>
   Effect.map(HttpClient.HttpClient, (http) => {
     const client = authenticated(connection)(http);
-    return { api: makeGenerated(client), stream: trackStream(client) };
+    return { api: makeGenerated(client), stream: trackStream(client), coverArt: coverArt(client) };
   });

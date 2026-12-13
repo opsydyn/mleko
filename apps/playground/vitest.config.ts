@@ -9,6 +9,7 @@ export default defineConfig({
       "apps/promo/src/**/*.test.ts",
       "apps/showcase/src/**/*.test.ts",
       "infra/*.test.ts",
+      "infra/server/src/**/*.test.ts",
     ],
   },
 });

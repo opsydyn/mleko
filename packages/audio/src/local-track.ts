@@ -47,19 +47,25 @@ const liveAudio = (context: AudioContext, destination: AudioNode, beats?: AudioN
       }),
   });
 
-/** Opens one track in the caller's scope, with its output and transport subscriptions. */
-export const makeTrack = (
-  buffer: Pick<
-    AudioBuffer,
-    "sampleRate" | "length" | "duration" | "numberOfChannels" | "getChannelData"
-  >,
-) =>
+/** Decoded audio, as much of an AudioBuffer as a track reads. */
+type Decoded = Pick<
+  AudioBuffer,
+  "sampleRate" | "length" | "duration" | "numberOfChannels" | "getChannelData"
+>;
+
+/**
+ * Opens one track in the caller's scope, with its output and transport subscriptions.
+ * `complete` is false where `buffer` is only the track's opening: it plays while the rest
+ * decodes, and `extend` hands the track the whole of it.
+ */
+export const makeTrack = (buffer: Decoded, complete = true) =>
   Effect.gen(function* () {
     const { context, createPlatter, destination, beats } = yield* TrackAudio;
     if (buffer.sampleRate !== 48000 || context.sampleRate !== buffer.sampleRate || !buffer.length)
       return yield* new TrackFailure({ message: "Expected non-empty 48 kHz decoded audio" });
-    const sourceLeft = buffer.getChannelData(0);
-    const sourceRight = buffer.numberOfChannels > 1 ? buffer.getChannelData(1) : sourceLeft;
+    let source = buffer;
+    let sourceLeft = buffer.getChannelData(0);
+    let sourceRight = buffer.numberOfChannels > 1 ? buffer.getChannelData(1) : sourceLeft;
     const reports = yield* Effect.acquireRelease(
       PubSub.sliding<PlatterReport>({ capacity: 64, replay: 1 }),
       PubSub.shutdown,
@@ -86,6 +92,14 @@ export const makeTrack = (
     );
     const send = (command: PlatterCommand, transfer: Transferable[] = []) =>
       node.port.postMessage(command, transfer);
+    // The worklet gets its own copy of the samples, which the page's stay alongside.
+    const load = (whole: boolean) => {
+      const copyLeft = sourceLeft.slice();
+      const copyRight = sourceRight === sourceLeft ? copyLeft : sourceRight.slice();
+      send({ _tag: "Load", left: copyLeft, right: copyRight, complete: whole }, [
+        ...new Set([copyLeft.buffer, copyRight.buffer]),
+      ]);
+    };
     yield* Effect.try({
       try: () => {
         // Off is a wire: even an all-pass biquad would change waveform phase.
@@ -95,11 +109,7 @@ export const makeTrack = (
         splitter.connect(left, 0);
         splitter.connect(right, 1);
         if (beats) node.connect(beats, 1);
-        const copyLeft = sourceLeft.slice();
-        const copyRight = sourceRight === sourceLeft ? copyLeft : sourceRight.slice();
-        send({ _tag: "Load", left: copyLeft, right: copyRight }, [
-          ...new Set([copyLeft.buffer, copyRight.buffer]),
-        ]);
+        load(complete);
       },
       catch: trackFailure,
     });
@@ -120,7 +130,7 @@ export const makeTrack = (
         at = data.seconds;
         if (data._tag === "Ended") {
           finished = true;
-          at = buffer.duration;
+          at = source.duration;
           if (playing) pendingEnd = { ...data, seconds: at };
           else
             PubSub.publishUnsafe<PlatterReport>(reports, {
@@ -144,7 +154,7 @@ export const makeTrack = (
     function seek(seconds: number) {
       pendingEnd = undefined;
       finished = false;
-      at = clamp(seconds, 0, buffer.duration);
+      at = clamp(seconds, 0, source.duration);
       send({ _tag: "Seek", seconds: at, jump: ++jump });
     }
     function pause() {
@@ -160,20 +170,43 @@ export const makeTrack = (
           (report) => report.jump === jump && (report._tag !== "Ended" || (finished && !playing)),
         ),
       ),
-      duration: buffer.duration,
+      /** How long the track is: only as long as its opening, until it is extended. */
+      get duration() {
+        return source.duration;
+      },
+      /**
+       * Gives a track opened on its opening the whole of itself, decoded. The needle goes
+       * on where it is, through samples the opening shared with the whole.
+       */
+      extend: (whole: Decoded) =>
+        Effect.gen(function* () {
+          if (whole.sampleRate !== source.sampleRate || whole.length < source.length)
+            return yield* new TrackFailure({
+              message: "The whole track is shorter than its opening",
+            });
+          source = whole;
+          sourceLeft = whole.getChannelData(0);
+          sourceRight = whole.numberOfChannels > 1 ? whole.getChannelData(1) : sourceLeft;
+          yield* Effect.try({ try: () => load(true), catch: trackFailure });
+        }),
+      /**
+       * Says the opening is all of the track there will be, where the rest could not be
+       * had. The needle then ends where the opening does, and no longer waits for more.
+       */
+      endAtOpening: Effect.try({ try: () => load(true), catch: trackFailure }),
       position: () => at,
       /** The track position currently reaching the output device, including pending seeks. */
       audiblePosition: () => timeline.at(outputTime(context)),
       playing: () => playing,
       play() {
         if (playing && !pendingEnd) return;
-        if (at >= buffer.duration) seek(0);
+        if (at >= source.duration) seek(0);
         playing = true;
         send({ _tag: "Motor", on: true });
       },
       playImmediate() {
         if (playing && !pendingEnd) return;
-        if (at >= buffer.duration) seek(0);
+        if (at >= source.duration) seek(0);
         playing = true;
         send({ _tag: "Transport", on: true });
       },
@@ -238,7 +271,7 @@ export const makeTrack = (
       scrub(seconds: number) {
         // A hand can pull a finished record back into the groove. Re-arm its EOF
         // generation at the last sample, even when the device is draining the tail.
-        if (finished && seconds < 0) seek((buffer.length - 1) / buffer.sampleRate);
+        if (finished && seconds < 0) seek((source.length - 1) / source.sampleRate);
         send({ _tag: "Move", seconds });
       },
       /** Audio at the output device's estimated playhead, including hand, filter and gain. */
@@ -247,7 +280,7 @@ export const makeTrack = (
       },
       /** Explicit paused cue or step: inspect source samples at the chosen track position. */
       preview(pcm: Float32Array) {
-        const end = Math.floor(at * buffer.sampleRate);
+        const end = Math.floor(at * source.sampleRate);
         for (let i = 0; i < frames; i++) {
           const j = end - frames + i;
           pcm[2 * i] = sourceLeft[j] ?? 0;
@@ -261,7 +294,8 @@ export const makeTrack = (
 export type Track = Effect.Success<ReturnType<typeof makeTrack>>;
 export const openTrack = (
   context: AudioContext,
-  buffer: AudioBuffer,
+  buffer: Decoded,
   destination: AudioNode = context.destination,
   beats?: AudioNode,
-) => makeTrack(buffer).pipe(Effect.provide(liveAudio(context, destination, beats)));
+  complete = true,
+) => makeTrack(buffer, complete).pipe(Effect.provide(liveAudio(context, destination, beats)));

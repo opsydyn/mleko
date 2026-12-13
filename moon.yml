@@ -24,7 +24,7 @@ tasks:
   # and promo-infra:typecheck.
   deploy-gate:
     description: the production deploy gate's stage parsing and refusals
-    script: vitest run --config apps/playground/vitest.config.ts infra/
+    script: vitest run --config apps/playground/vitest.config.ts infra/deploy.test.ts
     inputs: ['/infra/deploy.ts', '/infra/deploy.test.ts', '/apps/playground/vitest.config.ts']
   matrix:
     description: verify affected tasks and dry-run deployment selection

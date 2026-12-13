@@ -6,3 +6,6 @@ test-results/
 .astro/
 .alchemy/
 mutants.out*/
+# Secrets for a local run, such as the server's owner key.
+.env
+.env.*

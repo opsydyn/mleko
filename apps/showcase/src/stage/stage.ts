@@ -23,12 +23,14 @@ import {
   PushButton,
   scaleMarks,
   Selector,
+  Entry,
   Slot,
   SlotStatus,
   StepRow,
   ProgramMemory,
   ProgramSkip,
   Toggle,
+  TrackList,
   Waveform,
 } from "@opsydyn/effect-knobs";
 
@@ -327,6 +329,7 @@ const sizes = {
   Slots: Style.make({ display: "grid", gap: "26px", justifyItems: "center" }),
   Disc: Style.make({ width: "250px", height: "48px" }),
   Cartridge: Style.make({ width: "210px", height: "30px" }),
+  Library: Style.make({ display: "grid", gap: "14px", width: "min(320px, 100%)" }),
   Lcd: Style.make({ display: "grid", justifyItems: "center", gap: "26px" }),
   Steps: Style.make({ width: "min(560px, 100%)" }),
   Program: Style.make({ display: "grid", gap: "18px", width: "min(420px, 100%)" }),
@@ -380,6 +383,8 @@ const Message = UiSchema.TaggedEnum({
   Killed: { killed: Schema.Boolean },
   Plugged: { plugged: Schema.Boolean },
   Inserted: { media: Schema.Literals(slotMedia), name: Schema.String },
+  Searched: { query: Schema.String },
+  Picked: { id: Schema.String },
   PickedMaterial: { material: Schema.Literals(materials) },
   PickedTaper: { taper: Schema.Literals(tapers) },
   Resized: { length: Schema.String },
@@ -414,6 +419,9 @@ const Model = Schema.Struct({
   // The slot story's disc slot and cartridge port.
   disc: SlotState,
   cartridge: SlotState,
+  // The library story: what is typed in its search, and the track last asked for.
+  search: Schema.String,
+  picked: Schema.String,
   ink: Schema.Literals(inkNames),
   // The step sequencer: its pattern, where playback is, and time toward the next step.
   pattern: Schema.Array(Schema.Boolean),
@@ -576,6 +584,7 @@ const valueTextOf = (story: Story, model: Model) =>
     Match.when("Kill", () => killText(model)),
     Match.when("Jack", () => jackText(model)),
     Match.when("Slot", () => slotText(model)),
+    Match.when("Library", () => libraryText(model)),
     Match.when("Jog", () => format(story.unit, model.value) + heldText(model)),
     Match.orElse(() => format(story.unit, model.value)),
   );
@@ -971,6 +980,48 @@ const slotStage = (h: H, { model }: Scene) =>
     ),
   );
 
+// A small library of made-up tracks for the library story to search.
+const library = [
+  { id: "t1", title: "Night Signal", detail: "Kites · Low Orbit" },
+  { id: "t2", title: "Slipstream", detail: "Kites · Low Orbit" },
+  { id: "t3", title: "Paper Moons", detail: "Halden · Small Hours" },
+  { id: "t4", title: "Afterglow", detail: "Halden · Small Hours" },
+  { id: "t5", title: "Signal Fires", detail: "Marrow Bay · Coastline" },
+  { id: "t6", title: "Undertow", detail: "Marrow Bay · Coastline" },
+];
+// The tracks whose title or detail has what is typed in it, ignoring case.
+const found = (query: string) =>
+  library.filter((track) =>
+    `${track.title} ${track.detail}`.toLowerCase().includes(query.trim().toLowerCase()),
+  );
+const titleOf = (id: string) => library.find((track) => track.id === id)?.title ?? "nothing";
+const libraryText = (model: Model) =>
+  `${found(model.search).length} of ${library.length} tracks · asked for ${titleOf(model.picked)}`;
+const libraryStage = (h: H, { model }: Scene) =>
+  h.div.pipe(css(sizes.Library)).children(
+    Entry(h, {
+      key: "search",
+      props: {
+        label: "Search the library",
+        legend: "SEARCH",
+        value: model.search,
+        kind: "Search",
+        placeholder: "Title, artist or album",
+      },
+      onEmit: ({ value }) => Message.Searched({ query: value }),
+    }),
+    TrackList(h, {
+      key: "results",
+      props: {
+        label: "Search results",
+        rows: found(model.search),
+        empty: "No matches",
+        current: model.picked,
+      },
+      onEmit: ({ id }) => Message.Picked({ id }),
+    }),
+  );
+
 const cueText = (set: boolean) => Bool.match(set, { onTrue: () => "set", onFalse: () => "empty" });
 const padsStage = (h: H, { model }: Scene) =>
   h.div.pipe(css(sizes.Pads)).children(
@@ -1090,6 +1141,7 @@ const controlOf = (h: H, scene: Scene) =>
     Match.when("Kill", () => killStage(h, scene)),
     Match.when("Jack", () => jackStage(h, scene)),
     Match.when("Slot", () => slotStage(h, scene)),
+    Match.when("Library", () => libraryStage(h, scene)),
     Match.when("Pads", () => padsStage(h, scene)),
     Match.when("Jog", () => jogStage(h, scene)),
     Match.when("Knob", () => knobStage(h, scene)),
@@ -1138,6 +1190,8 @@ const Stage = Html.component({
       jack: "Empty" as const,
       disc: emptySlot,
       cartridge: emptySlot,
+      search: "",
+      picked: "",
       ink: "Material" as const,
       pattern: Array.from({ length: 16 }, (_, index) => index % 4 === 0 || index === 10),
       playhead: 0,
@@ -1201,6 +1255,10 @@ const Stage = Html.component({
         clock: 0,
         ...logged(`Plugged { plugged: ${plugged} }`),
       }),
+    Searched: ($, { query }) =>
+      $.evolve({ search: query, ...logged(`Changed { value: ${JSON.stringify(query)} }`) }),
+    Picked: ($, { id }) =>
+      $.evolve({ picked: id, ...logged(`Chosen { id: ${JSON.stringify(id)} }`) }),
     Inserted: ($, { media, name }) =>
       $.evolve({
         disc: (slot) =>

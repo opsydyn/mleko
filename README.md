@@ -75,6 +75,10 @@ The central crossfader mixes the audio and the Program picture. Double-click it 
 
 On a destination exposing four discrete output channels, enable headphones to route stereo master to 1–2 and private cue to 3–4. Cue/master blend and headphone level are independent of the master. Stereo destinations support mixing through the main output. [Approved layout and routing decision](docs/adr/0008-dj-mode-program-output.md)
 
+### Music library
+
+The Player shows its music library only when asked. Add `?library` to the address for the Library key, which connects to one of Mleko's own servers with a key, or to Navidrome with a username and password. Without it the Player is as it was before there was a library. [ADR 0016](docs/adr/0016-music-source.md) · [ADR 0019](docs/adr/0019-who-is-asking.md)
+
 ### Player rendering options
 
 The Player starts in Authentic. Open [Enhanced](http://127.0.0.1:5202/?profile=enhanced) on a local Player running on port 5202 to try floating-point feedback. Enable optional display smoothing with `?profile=enhanced&aa=display`. It smooths high-contrast edges after compositing and adds a 31.64 MiB colour target at 4K. For programmable scenes, try [reference feedback](docs/adr/0014-resolution-independent-rendering.md) with `?profile=enhanced&scale=reference`. This keeps the simulation at a 1080-pixel short side even on a 4K display. Remove the query to return to Authentic. [ADR-0013](docs/adr/0013-enhanced-milkdrop-rendering.md) describes the limits and measurements.
@@ -181,7 +185,7 @@ The controls use Effect UI. The Player uses two hosts. The HTML host handles con
 
 Thank you to **Ryan Geiss** for creating [MilkDrop for Winamp](https://www.geisswerks.com/milkdrop/). One of the joys of MilkDrop was finding a preset you loved, opening its equations and changing one number to see what the music would do next.
 
-To the **preset artists** who shared their work and remixed each other’s ideas, thank you. The credits on *Machine Code (Relief Block Mix)* alone tell a story of collaboration between Stahlregen, Boz, Eo.S, Geiss, Phat, Rovastar and Zylot.
+To the **preset artists** who shared their work and remixed each other’s ideas, thank you. The credits on _Machine Code (Relief Block Mix)_ alone tell a story of collaboration between Stahlregen, Boz, Eo.S, Geiss, Phat, Rovastar and Zylot.
 
 The [projectM](https://github.com/projectM-visualizer/projectm) contributors brought MilkDrop to an open-source, cross-platform renderer. Their renderer is our reference for details as small as the curve of a wave or the fading edge of a trail. We [compare Mleko’s output with native projectM](verification/classic/RESULTS.md) across 552 original presets.
 

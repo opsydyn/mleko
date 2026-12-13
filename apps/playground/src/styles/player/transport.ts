@@ -237,6 +237,23 @@ Global.rule(".player-setup-panel", {
 Global.rule(".player-setup-panel[hidden]", {
   display: "none",
 });
+/* The library's login: where, who and the password on one line, and the key that connects. */
+Global.rule(".player-library-login", {
+  display: "grid",
+  gridTemplateColumns: "minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr) 84px",
+  alignItems: "end",
+  gap: "10px",
+});
+Global.rule(".player-library-connect", {
+  display: "block",
+  height: "24px",
+  marginBottom: "3px",
+});
+Global.rule(".player-library-note", {
+  margin: "0",
+  fontSize: "11px",
+  color: "var(--surface-ink-dim)",
+});
 Global.rule(".player-dress", {
   display: "grid",
   gridTemplateColumns: "56px minmax(0, 1fr)",
@@ -257,6 +274,9 @@ Global.rule(".player-wave-hint", {
   zIndex: "1",
   display: "grid",
   placeItems: "center",
+  /* On a narrow panel the words wrap: kept off the edges, and centred line by line. */
+  padding: "0 14px",
+  textAlign: "center",
   pointerEvents: "none",
   "--surface-ink-dim": "#8d8f8a",
 });

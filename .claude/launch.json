@@ -8,6 +8,12 @@
       "port": 5199
     },
     {
+      "name": "playground-build",
+      "runtimeExecutable": "bun",
+      "runtimeArgs": ["run", "preview", "--port", "5197", "--strictPort"],
+      "port": 5197
+    },
+    {
       "name": "showcase",
       "runtimeExecutable": "bun",
       "runtimeArgs": ["run", "--cwd", "apps/showcase", "dev", "--port", "5198"],

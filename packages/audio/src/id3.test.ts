@@ -5,6 +5,7 @@ import {
   id3v2Length,
   maxPicture,
   maxTag,
+  pictureFrom,
   readId3v1,
   readId3v2,
   resynchronised,
@@ -584,4 +585,17 @@ it("returns for a good tag that is cut short or has a byte changed", () => {
     ),
     { numRuns: 500 },
   );
+});
+
+it("takes bytes from elsewhere as a picture by how they open, up to the largest kept", () => {
+  const jpeg = (length: number) => {
+    const bytes = new Uint8Array(new ArrayBuffer(length));
+    bytes.set([0xff, 0xd8, 0xff]);
+    return bytes;
+  };
+  expect(pictureFrom(jpeg(16))?.type).toBe("image/jpeg");
+  expect(pictureFrom(jpeg(maxPicture))?.bytes.length).toBe(maxPicture);
+  expect(pictureFrom(jpeg(maxPicture + 1))).toBeUndefined();
+  // A server's error page is not a picture, whatever it was sent as.
+  expect(pictureFrom(new TextEncoder().encode("<html>"))).toBeUndefined();
 });

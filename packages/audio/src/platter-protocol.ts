@@ -6,7 +6,8 @@ const positive = Schema.Finite.check(Schema.isGreaterThan(0));
 const span = Schema.Struct({ from: Schema.Finite, bpm: positive, beat: Schema.Finite });
 
 export const PlatterCommand = Schema.TaggedUnion({
-  Load: { left: channel, right: channel },
+  /** The track's samples; `complete` is false while more of them are still decoding. */
+  Load: { left: channel, right: channel, complete: Schema.Boolean },
   /** The beat through the track and how the DJ counts it, for the beat output. */
   Grid: { spans: Schema.Array(span), count: positive },
   Motor: { on: Schema.Boolean },

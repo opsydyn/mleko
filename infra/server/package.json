@@ -1,0 +1,26 @@
+{
+  "name": "@mleko/server",
+  "private": true,
+  "description": "Mleko's own music server: an Alchemy Domain model, and a Worker that streams a track from R2 by byte range.",
+  "type": "module",
+  "scripts": {
+    "dev": "alchemy dev",
+    "key": "test -e .env.deploy || (umask 077 && printf 'MLEKO_OWNER_KEY=%s\\n' \"$(openssl rand -hex 32)\" > .env.deploy)",
+    "plan": "alchemy plan --profile tech-radar --env-file .env.deploy",
+    "deploy": "alchemy deploy --profile tech-radar --env-file .env.deploy",
+    "destroy": "alchemy destroy --profile tech-radar --env-file .env.deploy",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@alchemy.run/cloudflare": "catalog:infra",
+    "@alchemy.run/domain": "catalog:infra",
+    "@cloudflare/workers-types": "catalog:infra",
+    "@effect/platform-bun": "4.2.1",
+    "@effect/platform-node": "4.2.1",
+    "@mleko/audio": "workspace:*",
+    "alchemy": "catalog:infra",
+    "bun-types": "1.4.4",
+    "effect": "4.2.1",
+    "typescript": "7.0.2"
+  }
+}

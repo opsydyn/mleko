@@ -176,6 +176,41 @@ it("plays the final decoded sample once at normal speed before falling silent", 
   expect(platter.ended).toBe(true);
 });
 
+it("waits, silent and still at speed, at the edge of a track still decoding", () => {
+  const platter = createPlatter();
+  platter.motor = platter.rate = 1;
+  const opening = Float32Array.of(0, 0.25, -0.5, 0.75);
+  const out = new Float32Array(5);
+  render(platter, opening, opening, out, out, rate, false);
+  expect(out).toEqual(Float32Array.of(0.25, -0.5, 0.75, 0, 0));
+  expect(platter.ended).toBe(false);
+  expect(platter.rate).toBe(1);
+  // The rest arrives: the needle goes on from the sample after the last it had, at once.
+  const whole = Float32Array.of(0, 0.25, -0.5, 0.75, 0.125, -0.375, 0.5, 0, 0);
+  const next = new Float32Array(3);
+  render(platter, whole, whole, next, next, rate, true);
+  expect(next).toEqual(Float32Array.of(0.125, -0.375, 0.5));
+});
+
+it("plays an opening exactly as the whole track plays it, swapped in mid-flight", () => {
+  const whole = createPlatter();
+  const opened = createPlatter();
+  whole.motor = opened.motor = 1;
+  const out = new Float32Array(block);
+  const heardWhole: number[] = [];
+  const heardOpened: number[] = [];
+  const opening = ramp.subarray(0, rate);
+  for (let done = 0; done < 2 * rate; done += block) {
+    render(whole, ramp, ramp, out, out, rate);
+    heardWhole.push(...out);
+    // The rest arrives half a second in, well before the opening's second runs out.
+    const arrived = done >= rate / 2;
+    render(opened, arrived ? ramp : opening, arrived ? ramp : opening, out, out, rate, arrived);
+    heardOpened.push(...out);
+  }
+  expect(heardOpened).toEqual(heardWhole);
+});
+
 it.each(["start", "end"])("returns control to the motor after dragging beyond the %s", (edge) => {
   let platter = at(2);
   platter.motor = 1;
@@ -247,7 +282,12 @@ it.prop(
 );
 
 it("accepts structured-cloned stereo loads and timestamped end reports", () => {
-  const load = { _tag: "Load", left: Float32Array.of(-1), right: Float32Array.of(0.5) };
+  const load = {
+    _tag: "Load",
+    left: Float32Array.of(-1),
+    right: Float32Array.of(0.5),
+    complete: false,
+  };
   const report = { _tag: "Ended", seconds: 1, contextTime: 1.25, jump: 2 };
   expect(Schema.is(PlatterCommand)(structuredClone(load))).toBe(true);
   expect(Schema.is(PlatterReport)(structuredClone(report))).toBe(true);

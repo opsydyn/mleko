@@ -19,7 +19,8 @@ export interface Story {
     | "Waveform"
     | "Meter"
     | "Jack"
-    | "Slot";
+    | "Slot"
+    | "Library";
   readonly label: string;
   readonly min: number;
   readonly max: number;
@@ -476,6 +477,51 @@ Slot(h, {
       : SlotStatus.Empty(),
   },
   onEmit: ({ files }) => Message.ChosePreset({ files }),
+})`,
+  },
+  {
+    slug: "library",
+    title: "Entry and track list",
+    summary:
+      "The two controls a player's library browser is made of. An entry is a window to type into: a caption printed above a recessed display, what is typed lit in it, and Enter to act on it. It brings the keyboard and the browser's help that suit what it takes: words, a secret, a web address or a search. A track list shows tracks on a display, one to a line with a dimmer second line, and each line is a key: press it, or Tab to it and press Enter, to ask for that track. The track you hold is lit. Here typing searches a small made-up library as you go.",
+    control: "Library",
+    label: "Search the library",
+    min: 0,
+    max: 1,
+    rest: 0,
+    taper: "Linear",
+    orientation: "Vertical",
+    length: 0,
+    unit: "ratio",
+    usage: `Entry(h, {
+  props: {
+    label: "Search the library",
+    legend: "SEARCH",
+    // What is typed is yours to keep and pass back.
+    value: model.search,
+    kind: "Search",
+    placeholder: "Title, artist or album",
+  },
+  // Changed as each key is typed, Submitted on Enter.
+  onEmit: (event) =>
+    event._tag === "Submitted"
+      ? Message.Searched({ query: event.value })
+      : Message.Typed({ query: event.value }),
+})
+
+TrackList(h, {
+  props: {
+    label: "Search results",
+    rows: model.results.map((track) => ({
+      id: track.id,
+      title: track.title,
+      detail: track.artist + " · " + track.album,
+    })),
+    empty: model.searching ? "Searching" : "No matches",
+    // The track you hold, lit in the list.
+    current: model.loaded,
+  },
+  onEmit: ({ id }) => Message.Chose({ id }),
 })`,
   },
   {
