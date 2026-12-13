@@ -5,7 +5,7 @@
  *   bun run dev        run it on this machine, in workerd, with nothing deployed
  *   bun run key        make the deployed server's owner key, in `.env.deploy`, if there is none
  *   bun run plan       what a deploy would change, for your live_$USER stage
- *   bun run deploy     say which stage a deploy would go to (../deploy.ts is a dry run for now)
+ *   bun run deploy     deploy your live_$USER stage, on workers.dev (add --dry-run to rehearse)
  *   bun run destroy    remove your stage, and with it everything the library knows
  *
  * Every request must carry a key (docs/adr/0019-who-is-asking.md). The owner's is the

@@ -1,6 +1,6 @@
 # Deploys return through the local wrapper
 
-Proposed, 13 December 2026. Nothing here is built. It is a design to be agreed before `infra/deploy.ts` changes, because that file is the only thing between a command and production.
+Accepted, 13 December 2026: option A, as proposed, and built the same day. It was agreed before `infra/deploy.ts` changed, because that file is the only thing between a command and production. Nothing has been deployed through it yet.
 
 ## Context
 
@@ -27,7 +27,7 @@ The notes do not say what "enabled" will mean: the wrapper has no switch, and th
 
 **C. Stay as it is** until the matrix has more history. Nothing can be published meanwhile, a fix included.
 
-## Proposed decision
+## Decision
 
 **Option A. `bun run deploy` deploys again, for the stage the wrapper chose, and passes Alchemy only the flags it knows. CI keeps reporting and holds no credentials.**
 
@@ -53,6 +53,21 @@ Return the wrapper to a dry run, and say why in this ADR, if either holds:
 - CI reports no site pending for a change that a deploy then shows did change one.
 - The wrapper passes a flag to Alchemy that is not one of the three named above.
 
-## The decision that is needed
+## What was built
 
-Whether to build option A as described. Two details can be chosen differently without changing the rest: whether a rehearsal should stay the default and a deploy be asked for with a flag, and whether the first deploys should wait for baselines found some other way.
+`infra/deploy.ts` reads the whole command line before anything runs. `passFlags` turns what is left after `--stage` into what Alchemy is handed, or a refusal that names the word it would not pass. `baselineCommand` gives the command that records a production deploy, for the three sites only. The wrapper reads the commit before it calls Alchemy and prints that command only when Alchemy succeeds. A bad flag is refused before the production gate starts its checks.
+
+## Evidence
+
+- 20 tests of the wrapper pass, 8 of them new. They cover each flag in both spellings, `--dry-run` kept from Alchemy, `--adopt` refused however spelt, six unknown words each named in its refusal, six ways of leaving a value out, and a property over arbitrary command lines that nothing but the three flags and their values is ever passed.
+- 19 deliberate breakages of the flag reading and the baseline were tried. 18 were caught by a test. The other cannot change behaviour: it adds `--adopt` to the flags that take a value, where the refusal above it has already answered.
+- By hand, from `infra/mleko` and `infra/server`: `--dry-run` named `live_alancurrie` and stopped, and `--adopt`, `--force` and a `--stage` with no name were each refused. None of these calls Cloudflare.
+
+## What this did not show
+
+- **No deploy has gone through the restored wrapper.** The line that calls Alchemy, and the printing of the baseline after it, are not under test: they start a process. The first deploy will show them.
+- **The retry on GitHub** waits for the first baseline, as decided above.
+
+## The decision that was needed
+
+Whether to build option A as described. It was. Two details could have been chosen differently without changing the rest: whether a rehearsal should stay the default and a deploy be asked for with a flag, and whether the first deploys should wait for baselines found some other way.

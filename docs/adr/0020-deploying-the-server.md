@@ -32,7 +32,7 @@ Workers, Durable Objects, D1 and R2 each have a free allowance. Past it, R2 char
 
 ## After the merge with main
 
-`main` had meanwhile made `infra/deploy.ts` a dry run for every stack, while the change matrix of its CI is qualified: it names the stage and stops, and calls nothing. The server's `bun run deploy` goes through that wrapper, so since the merge it is a rehearsal too. The stage above was deployed before the merge, with the wrapper as it was. `bun run plan` still reads Cloudflare. Deploying again waits for the wrapper to deploy again, for the sites and the server alike. The server is not yet one of the matrix's candidates.
+`main` had meanwhile made `infra/deploy.ts` a dry run for every stack, while the change matrix of its CI is qualified: it names the stage and stops, and calls nothing. The server's `bun run deploy` goes through that wrapper, so since the merge it is a rehearsal too. The stage above was deployed before the merge, with the wrapper as it was. `bun run plan` still reads Cloudflare. [ADR 0021](0021-deploys-return-through-the-wrapper.md) then made the wrapper deploy again, for the sites and the server alike. The server is not yet one of the matrix's candidates.
 
 ## What this does not settle
 

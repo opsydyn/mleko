@@ -4,8 +4,9 @@
  * answers every request. effect-knobs is brand-free, so production has its own host.
  *
  *   bun run plan                  what a deploy would change, for your live_$USER stage
- *   bun run deploy                rehearse a local deployment without contacting Cloudflare
- *   bun run deploy --stage prod   rehearse the production gate without deploying
+ *   bun run deploy                deploy your live_$USER stage, on workers.dev
+ *   bun run deploy --stage prod   the production gate (../deploy.ts), then production
+ *   bun run deploy --dry-run      name the stage, run the gate for production, and stop
  *   bun run destroy               remove your stage
  *
  * See docs/plans/2026-12-05-cloudflare-alchemy-deploy.md and docs/adr/0010-cloudflare-hosting.md.
