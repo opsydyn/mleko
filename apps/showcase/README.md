@@ -23,4 +23,6 @@ After [workspace setup](../../README.md#tutorial), run `bun run showcase` at the
 
 ## Explanation
 
-The showcase reads the library source through [shared aliases](../playground/pleat.ts), so edits appear without packing a release. The [consumer fixture](../../packages/effect-knobs/fixture/README.md) checks the separate question of what an installed tarball provides.
+The showcase reads the library source through [shared aliases](../playground/pleat.ts), so edits appear without packing a release. The [shell](src/layouts/Shell.astro) uses `Sheet.styleTag(body)` to include [shared rules](src/styles/shell.ts) and the Pleat classes used by each page in the static HTML. Navigation, [icons](src/styles/icons.ts) and [overview](src/styles/overview.ts) layouts are available before the interactive examples mount. [Code examples](src/layouts/Example.astro) keep Shiki’s syntax colours and let Pleat set the panel background.
+
+The [consumer fixture](../../packages/effect-knobs/fixture/README.md) checks the separate question of what an installed tarball provides.

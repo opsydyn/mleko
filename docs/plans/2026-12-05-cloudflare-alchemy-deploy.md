@@ -1,5 +1,7 @@
 # Plan: deploy the showcase and Mleko to Cloudflare with Alchemy
 
+Update, 13 December 2026. The Vanilla Extract references below describe the original deployment. The preparation branch now uses Pleat for both sites. See the [updated hosting decision](../adr/0010-cloudflare-hosting.md).
+
 Status: steps 1 to 8 are done. Both sites are live at <https://mleko.opsydyn.xyz/> and
 <https://effect-knobs.opsydyn.xyz/>, deployed from `main` at `e19df75` on 2026-12-06, and
 ADR 0010 is accepted. Nothing has been pushed: step 9, the remote and CI, still needs the

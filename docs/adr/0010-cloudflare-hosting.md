@@ -2,6 +2,10 @@
 
 Accepted, 2026-12-06. The choices in it were settled with the user on 2026-12-05, and both sites were deployed to production on 2026-12-06. The full plan, with the evidence behind each setting, is [docs/plans/2026-12-05-cloudflare-alchemy-deploy.md](../plans/2026-12-05-cloudflare-alchemy-deploy.md).
 
+### Implementation update, 13 December 2026
+
+Vite emits the Player and DJ page styles as CSS and Astro includes the showcase styles in static HTML. Both use Pleat. The hosting configuration is unchanged. The [layout comparison](../../verification/pleat/LAYOUTS.md) covers local production builds. Hosted assets still need verification after deployment.
+
 ### Implementation update, 12 December 2026
 
 The Player now uses Pleat for the triangle buttons and preset drop hint. The [local visual comparison](../../verification/pleat/RESULTS.md) covers these controls. The hosted build still needs its own browser check after deployment.

@@ -25,4 +25,6 @@ The [entry point](src/main.ts) selects the scene. [Pleat aliases](pleat.ts) reso
 
 ## Explanation
 
-The HTML shell owns interaction and status. A separate GPU host presents the picture. Both use Effect UI, so a control can send a scene update without replacing the canvas. Pleat supplies component styles. The [page stylesheet](src/style.css) still handles the layout shared across modes.
+The HTML shell owns interaction and status. A separate GPU host presents the picture. Both use Effect UI, so a control can send a scene update without replacing the canvas. Pleat supplies both component styles and [page rules](src/styles/index.ts). The import order matters when the desk and Player share selectors.
+
+The [Vite plugin](vite.config.ts) loads the rules in an isolated Pleat registry with `runnerImport` and watches their dependencies. It serves `virtual:mleko.css` in development and emits a stylesheet in production. The `mleko` cascade layer follows `pleat` so page layouts can override component atoms. After changing either layer, [compare both builds](../../verification/pleat/LAYOUTS.md).

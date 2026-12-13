@@ -1,5 +1,7 @@
 # Pleat control comparison
 
+For the subsequent page migration, see the [Player, DJ and showcase comparison](LAYOUTS.md).
+
 On 12 December 2026 the production build at `f460710` and the local Pleat build produced identical screenshots and measured control styles in all 15 comparisons. Both ran on localhost in Chrome 159.0.8154.58 on macOS, at device scale 1 with reduced motion. These are browser viewports, including an emulated forced-colours setting.
 
 | Viewport                  | Resting buttons | Tab to each button | Drop hint | Pixels changed |

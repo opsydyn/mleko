@@ -64,6 +64,7 @@ export default defineConfig({
         "apps/playground/pleat.ts",
         "apps/playground/browser/**",
         "apps/promo/browser/**",
+        "verification/pleat/compare.mjs",
         "infra/**",
       ],
       rules: {
