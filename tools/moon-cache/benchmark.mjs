@@ -134,7 +134,19 @@ await probe("/other" + key, read, 403);
 console.log("Access checks passed");
 const reader = { MOON_REMOTE_CACHE_TOKEN: read };
 const writer = { CI: "true", MOON_REMOTE_CACHE_TOKEN: write };
-if (process.argv.includes("--replay")) {
+if (process.argv.includes("--compare")) {
+  const { compare } = await import("./compare.mjs");
+  await compare({
+    host,
+    read,
+    write,
+    apps,
+    env,
+    checkout,
+    manifest,
+    diagnostics: process.argv.includes("--metrics"),
+  });
+} else if (process.argv.includes("--replay")) {
   await replay();
 } else {
   runTrials();
