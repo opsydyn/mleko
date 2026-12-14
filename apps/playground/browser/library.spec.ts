@@ -24,7 +24,8 @@ async function serve(page: Page, asked: Array<string> = []) {
     asked.push(url.toString());
     return route.fulfill(
       url.searchParams.get("u") === "dj"
-        ? answer({ status: "ok" })
+        ? // The Player lists the library as soon as it is in, and this one holds no songs.
+          answer({ status: "ok", ...(url.pathname.endsWith("/search3") && { searchResult3: {} }) })
         : answer({ status: "failed", error: { code: 40, message: "Wrong username or password" } }),
     );
   });
@@ -102,6 +103,46 @@ test("keeps nothing from a login the library refused", async ({ page }) => {
   await logIn(page, "stranger");
   await expect(note(page)).toHaveText("Wrong username or password");
   expect(await kept(page)).toEqual({});
+});
+
+test("lists the library's tracks on connecting, and again when the search is emptied", async ({
+  page,
+}) => {
+  const songs = [
+    { id: "s1", isDir: false, title: "Tone 440", artist: "Fixture Artist" },
+    { id: "s2", isDir: false, title: "Long Sweep" },
+  ];
+  const searched: Array<string> = [];
+  await serve(page);
+  // The library holds two songs, and finds those whose title holds what was typed.
+  await page.route(`${server}/rest/search3**`, (route) => {
+    const query = new URL(route.request().url()).searchParams.get("query") ?? "";
+    searched.push(query);
+    return route.fulfill(
+      answer({
+        status: "ok",
+        searchResult3: {
+          song: songs.filter((song) => song.title.toLowerCase().includes(query.toLowerCase())),
+        },
+      }),
+    );
+  });
+  await page.goto("/?library");
+  await logIn(page, "dj");
+  // Nothing was typed, and the listener is shown what there is.
+  const results = page.getByRole("list", { name: "Search results" });
+  await expect(note(page)).toHaveText("navidrome 0.65.0 · 2 tracks");
+  await expect(results.getByRole("button")).toHaveCount(2);
+  expect(searched).toEqual([""]);
+
+  const search = page.getByLabel("Search the library");
+  await search.fill("sweep");
+  await search.press("Enter");
+  await expect(note(page)).toHaveText("navidrome 0.65.0 · 1 track");
+  await search.fill("");
+  await search.press("Enter");
+  await expect(note(page)).toHaveText("navidrome 0.65.0 · 2 tracks");
+  expect(searched).toEqual(["", "sweep", ""]);
 });
 
 test("a control pressed while a panel is open is pressed, and the panel is put away", async ({

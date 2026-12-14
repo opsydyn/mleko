@@ -260,12 +260,20 @@ const typedInto = (field: (typeof libraryFields)[number], value: string) =>
     Match.when("Query", () => ({ query: value })),
     Match.exhaustive,
   );
+// A search of the library, and what the Player is told when it answers or fails.
+const searching = (query: string) =>
+  SearchLibrary.make({ query }).pipe(
+    Command.match({
+      onSuccess: (rows) => Action.Found({ rows }),
+      onFailure: ({ reason }) => Action.LibraryFailed({ reason }),
+    }),
+  );
 // What the library panel says under its login: how far it has got.
 const libraryNote = (server: string, searched: boolean, found: number) =>
   server === ""
     ? "Not connected"
     : !searched
-      ? `${server} · type a search and press Enter`
+      ? `${server} · reading the library`
       : `${server} · ${found} ${found === 1 ? "track" : "tracks"}`;
 // One line of the setup panel: what is chosen, and a switch with a position for each choice.
 const dress = <M>(
@@ -477,8 +485,10 @@ const Controls = Html.component({
         );
       }
       case "Connected":
-        // What logged in is kept for the next visit: the server said it was right.
+        // What logged in is kept for the next visit: the server said it was right. The
+        // library is listed at once, by whatever is in the search, which may be nothing.
         return $.evolve({ server: a.server, password: "", refused: "" }).run(
+          searching($.model.query),
           KeepChoice.make({ key: keptUnder.Address, value: $.model.address }).pipe(Command.asNoop),
           KeepChoice.make({ key: keptUnder.Username, value: $.model.username }).pipe(
             Command.asNoop,
@@ -490,15 +500,9 @@ const Controls = Html.component({
           ? $.model
           : $.evolve(typedInto(a.field, a.value));
       case "Search":
-        if ($.model.server === "" || $.model.query.trim() === "") return $.model;
-        return $.evolve({ refused: "" }).run(
-          SearchLibrary.make({ query: $.model.query }).pipe(
-            Command.match({
-              onSuccess: (rows) => Action.Found({ rows }),
-              onFailure: ({ reason }) => Action.LibraryFailed({ reason }),
-            }),
-          ),
-        );
+        // An empty search is a search too: it lists what the library has.
+        if ($.model.server === "") return $.model;
+        return $.evolve({ refused: "" }).run(searching($.model.query));
       case "Found":
         return $.evolve({ found: a.rows, searched: true });
       case "Chosen":
@@ -974,7 +978,7 @@ const Controls = Html.component({
                       props: {
                         label: "Search results",
                         rows: model.found,
-                        empty: model.searched ? "No matches" : "Search to list tracks",
+                        empty: model.searched ? "No matches" : "Connect to list tracks",
                         current: model.asked,
                         disabled: model.server === "",
                       },
