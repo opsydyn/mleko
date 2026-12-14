@@ -247,6 +247,10 @@ const caseTitles: Readonly<Record<(typeof cases)[number], string>> = {
 };
 const setupPanel = "player-setup-panel";
 const libraryPanel = "player-library-panel";
+// Whether a place in the viewport is on the setup's keys or an open panel of theirs. A
+// press heard on the document says where it was and not what it was on.
+const onSetup = (x: number, y: number) =>
+  document.elementFromPoint(x, y)?.closest(".player-setup") != null;
 // Which of the library panel's fields takes what was typed.
 const typedInto = (field: (typeof libraryFields)[number], value: string) =>
   Match.value(field).pipe(
@@ -528,6 +532,13 @@ const Controls = Html.component({
     (model.setup || model.library) &&
       HtmlSubscription.onDocument("keydown", ({ key }) =>
         key === "Escape" ? Action.SetupClosed() : undefined,
+      ),
+    // So does a pointer's press anywhere outside it. The press is heard here and not taken,
+    // so a control pressed with the panel open is pressed all the same. A press from the
+    // keyboard has no place on the page, and Escape is the keyboard's way out.
+    (model.setup || model.library) &&
+      HtmlSubscription.onDocument("click", ({ pointerType, x, y }) =>
+        pointerType === "" || onSetup(x, y) ? undefined : Action.SetupClosed(),
       ),
     !props.djVisible &&
       (props.generation > 0 || props.mixed || props.line === "Live") &&
@@ -819,9 +830,6 @@ const Controls = Html.component({
             ),
             // How the unit is dressed, kept apart from what plays: behind a key, on switches.
             h.div.class("player-setup").children(
-              // While the panel is open, a press anywhere else on the page puts it away.
-              (model.setup || model.library) &&
-                h.div.class("player-setup-away").on("click", Action.SetupClosed()),
               h.span.class("player-setup-key").children(
                 PushButton(h, {
                   key: "setup",

@@ -207,12 +207,6 @@ Global.rule(".player-setup-key", {
   width: "72px",
 });
 
-/* Behind the panel and over everything else: a press on it is a press outside the panel. */
-Global.rule(".player-setup-away", {
-  position: "fixed",
-  inset: "0",
-  zIndex: "2",
-});
 Global.rule(".player-close", {
   width: "124px",
   marginLeft: "auto",
