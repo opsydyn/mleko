@@ -349,7 +349,7 @@ const answerTo = (shelf: Shelf, asked: Asked, request: Request, url: URL, actor:
       // What this is, for a player that has an address and a key.
       case "Server":
         return yield* HttpServerResponse.json(
-          { mleko: { id: "spike", name: "mleko spike" }, actor: actor._tag },
+          { mleko: { id: "spike", name: "mleko" }, actor: actor._tag },
           { headers: cors },
         );
       case "ListTracks":
