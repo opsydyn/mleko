@@ -9,6 +9,7 @@ async function startDemo(page: Page) {
   await expect(
     page.locator("#dj-desk").getByRole("button", { name: "Pause deck A" }),
   ).toBeVisible();
+  await expect(page).toHaveURL(/\?mode=dj$/);
   await page.getByRole("button", { name: "Player", exact: true }).click();
   return demo;
 }

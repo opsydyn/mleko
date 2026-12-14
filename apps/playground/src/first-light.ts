@@ -2077,6 +2077,7 @@ export const showFirstLight = (
     if (query.get("clock") !== "manual") session.resume();
     // The Play key lights from the first frame the picture runs.
     controls.setProps(readings());
+    dj.openLinkedView();
     const legacyFailure = Effect.catch(session.failure, (error) => {
       if (!dj?.enabled) return Effect.fail(error);
       status.textContent = "Player picture lost · DJ audio remains active · " + error.message;

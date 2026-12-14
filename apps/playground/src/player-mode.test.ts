@@ -2,7 +2,7 @@
 import { BrowserHost } from "effect/ui/html";
 import { expect, it } from "@effect/vitest";
 import { Effect } from "effect";
-import { PlayerMode } from "./player-mode";
+import { PlayerMode, viewFromUrl } from "./player-mode";
 
 it.effect("offers the demo beside the view switch and names what a click will do", () =>
   Effect.gen(function* () {
@@ -61,3 +61,18 @@ it.effect("offers the demo beside the view switch and names what a click will do
       expect(button.getAttribute("title")).toMatch(/\S/);
   }),
 );
+
+it("reads shareable views and falls back to the Player", () => {
+  for (const [value, expected] of [
+    ["DJ", "DJ"],
+    ["dj", "DJ"],
+    ["rack", "Rack"],
+    ["player", "Player"],
+    ["video", "Player"],
+    ["demo", "Player"],
+    ["", "Player"],
+  ]) {
+    expect(viewFromUrl(new URLSearchParams("mode=" + value))).toBe(expected);
+  }
+  expect(viewFromUrl(new URLSearchParams())).toBe("Player");
+});
