@@ -50,6 +50,23 @@ test("each DJ deck has its own program keys", async ({ page }) => {
   await expect(key(page, "Deck A programs", 5)).toHaveAttribute("aria-pressed", "false");
 });
 
+test("a desk control pressed while the setup panel is open is pressed, and the panel is put away", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await expect(page.getByRole("status")).toHaveText("Ready");
+  await page.getByRole("button", { name: "DJ", exact: true }).click();
+  const panel = page.getByRole("group", { name: "Desk setup" });
+  await page.getByRole("button", { name: "Desk setup" }).click();
+  await expect(panel).toBeVisible();
+  // One press, where the pointer is: it reaches the key, and is not spent on the panel.
+  const box = (await key(page, "Deck B programs", 5).boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(key(page, "Deck B programs", 5)).toHaveAttribute("aria-pressed", "true");
+  await expect(panel).toBeHidden();
+});
+
 // A square desk's deck cards are narrow: beside the port, ten keys squeezed it to nothing.
 // Upright, the cards have the height for the keys on a line of their own; on its side they
 // have not, and the port shares its line with a pair of skip keys.

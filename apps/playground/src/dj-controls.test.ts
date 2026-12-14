@@ -609,10 +609,19 @@ it.effect("keeps setup behind a key that says whether its panel is open", () =>
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     yield* painted;
     expect(panel.hidden).toBe(true);
-    expect(page.querySelector(".dj-setup-away")).toBeNull();
+    // A pointer's press on the page, off the setup: heard on the document, taken by nothing.
     tap(key);
     yield* painted;
-    page.querySelector<HTMLElement>(".dj-setup-away")!.click();
+    document.body.dispatchEvent(new MouseEvent("click", { detail: 1, bubbles: true }));
+    yield* painted;
+    expect(panel.hidden).toBe(true);
+    // A press from the keyboard has no place on the page, and leaves it open.
+    tap(key);
+    yield* painted;
+    document.body.dispatchEvent(new MouseEvent("click", { detail: 0, bubbles: true }));
+    yield* painted;
+    expect(panel.hidden).toBe(false);
+    tap(key);
     yield* painted;
     expect(panel.hidden).toBe(true);
     // A key that is not Escape leaves it open.

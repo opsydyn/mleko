@@ -17,12 +17,6 @@ Global.rule(".dj-setup", {
   flex: "none",
 });
 
-/* Behind the panel and over everything else: a press on it is a press outside the panel. */
-Global.rule(".dj-setup-away", {
-  position: "fixed",
-  inset: "0",
-  zIndex: "2",
-});
 Global.rule(".dj-setup-key", {
   position: "relative",
   zIndex: "3",
