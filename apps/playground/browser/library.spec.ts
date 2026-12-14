@@ -103,3 +103,27 @@ test("keeps nothing from a login the library refused", async ({ page }) => {
   await expect(note(page)).toHaveText("Wrong username or password");
   expect(await kept(page)).toEqual({});
 });
+
+test("a control pressed while a panel is open is pressed, and the panel is put away", async ({
+  page,
+}) => {
+  await page.goto("/?library");
+  await expect(page.getByRole("status").first()).toHaveText("Ready");
+  // The library's panel, then the setup's: each takes a program key of its own.
+  for (const [name, program] of [
+    ["Music library", 3],
+    ["Player setup", 5],
+  ] as const) {
+    const panel = page.getByRole("group", { name });
+    const key = page
+      .getByRole("group", { name: "Programs", exact: true })
+      .getByRole("button", { name: new RegExp(`^Program ${program}, `) });
+    await page.getByRole("button", { name }).click();
+    await expect(panel).toBeVisible();
+    // One press, where the pointer is: it reaches the key, and is not spent on the panel.
+    const box = (await key.boundingBox())!;
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(key).toHaveAttribute("aria-pressed", "true");
+    await expect(panel).toBeHidden();
+  }
+});
