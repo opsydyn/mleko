@@ -38,9 +38,13 @@ const Summary = Schema.Struct({
   musicBrainz: Schema.optional(Schema.String),
 });
 
-/** A page of the server's list of tracks. Only its first page is asked for here. */
+/**
+ * A page of the server's list of tracks. Only its first page is asked for here. `cursor` is
+ * where the next would start, and is null on the last.
+ */
 const Listed = Schema.Struct({
   entries: Schema.Array(Schema.Struct({ id: Schema.String, ...Summary.fields })),
+  cursor: Schema.NullOr(Schema.String),
 });
 
 /** The extension a deck knows a file by, for the kinds the server may hold. */
@@ -144,7 +148,10 @@ const sourceOver = (
         Effect.flatMap((response) =>
           Effect.mapError(HttpClientResponse.schemaBodyJson(Listed)(response), unreadable),
         ),
-        Effect.map((listed) => listed.entries.map((entry) => trackOf(id, entry.id, entry))),
+        Effect.map((listed) => ({
+          tracks: listed.entries.map((entry) => trackOf(id, entry.id, entry)),
+          more: listed.cursor !== null,
+        })),
       ),
     track,
     cover: () => Effect.succeed(Option.none()),

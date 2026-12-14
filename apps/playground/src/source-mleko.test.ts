@@ -46,6 +46,8 @@ const server = (
   refusals = 0,
   // How many requests are answered before the key is revoked.
   revokedAfter = Infinity,
+  // Where the next page of the list starts, when the server holds more than it sent.
+  cursor: string | null = null,
 ) =>
   Layer.succeed(
     HttpClient.HttpClient,
@@ -67,7 +69,7 @@ const server = (
                     .includes(url.searchParams.get("search") ?? "")
                     ? [{ id: "t-1", ...summary }]
                     : [],
-                  cursor: null,
+                  cursor,
                 })
               : url.pathname === "/tracks/t-1"
                 ? json(summary)
@@ -82,6 +84,13 @@ const server = (
     }),
   );
 
+it.effect("says there is more where the server's page ends on a place to go on from", () =>
+  Effect.gen(function* () {
+    const source = yield* mlekoSource("http://music.test", key);
+    expect((yield* source.search("")).more).toBe(true);
+  }).pipe(Effect.provide(server([], 0, Infinity, '["long tone","t-1"]'))),
+);
+
 it.effect("knows a track by its server and its id, and the recording by its file's hash", () =>
   Effect.gen(function* () {
     const source = yield* mlekoSource("http://music.test", key);
@@ -95,9 +104,9 @@ it.effect("knows a track by its server and its id, and the recording by its file
       same: { sha256: "abc" },
     });
     // What is typed is sent trimmed, and an empty search lists every track.
-    expect(yield* source.search(" tone ")).toEqual([track]);
-    expect(yield* source.search("")).toEqual([track]);
-    expect(yield* source.search("nothing")).toEqual([]);
+    expect(yield* source.search(" tone ")).toEqual({ tracks: [track], more: false });
+    expect(yield* source.search("")).toEqual({ tracks: [track], more: false });
+    expect(yield* source.search("nothing")).toEqual({ tracks: [], more: false });
     expect((yield* Effect.flip(source.track("gone"))).reason).toBe("The library has no such track");
   }).pipe(Effect.provide(server([]))),
 );
@@ -192,7 +201,10 @@ it.effect("is found at an address where no OpenSubsonic server answers", () =>
       password: key,
     });
     expect(name).toBe("mleko spike");
-    expect(yield* library.search({ query: "long" })).toEqual([{ id: "t-1", title: "Long Tone" }]);
+    expect(yield* library.search({ query: "long" })).toEqual({
+      rows: [{ id: "t-1", title: "Long Tone" }],
+      more: false,
+    });
     yield* library.fetch({ id: "t-1" });
     expect(loaded.map((take) => [take.name, take.bytes.length, take.total])).toEqual([
       ["Long Tone.flac", 1536 * 1024, audio.length],

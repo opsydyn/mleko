@@ -178,7 +178,7 @@ const Action = UiSchema.TaggedEnum({
   Connect: {},
   Connected: { server: Schema.String },
   Search: {},
-  Found: { rows: Schema.Array(LibraryRow), query: Schema.String },
+  Found: { rows: Schema.Array(LibraryRow), more: Schema.Boolean, query: Schema.String },
   Chosen: { id: Schema.String },
   Fetched: { id: Schema.String },
   LibraryFailed: { reason: Schema.String },
@@ -264,17 +264,20 @@ const typedInto = (field: (typeof libraryFields)[number], value: string) =>
 const searching = (query: string) =>
   SearchLibrary.make({ query }).pipe(
     Command.match({
-      onSuccess: (rows) => Action.Found({ rows, query }),
+      onSuccess: ({ rows, more }) => Action.Found({ rows, more, query }),
       onFailure: ({ reason }) => Action.LibraryFailed({ reason }),
     }),
   );
 // What the library panel says under its login: how far it has got.
-const libraryNote = (server: string, searched: boolean, found: number) =>
+const libraryNote = (server: string, searched: boolean, found: number, more: boolean) =>
   server === ""
     ? "Not connected"
     : !searched
       ? `${server} · reading the library`
-      : `${server} · ${found} ${found === 1 ? "track" : "tracks"}`;
+      : more
+        ? // The library holds more that match than it listed, and only a search reaches them.
+          `${server} · first ${found} tracks, search for others`
+        : `${server} · ${found} ${found === 1 ? "track" : "tracks"}`;
 // What the list says when it holds nothing. Only a search for nothing that found nothing
 // shows the library to be empty.
 const emptyNote = (searched: boolean, sought: string) =>
@@ -365,6 +368,7 @@ const Controls = Html.component({
     // What the latest search found, whether there has been one, what it asked for, and the
     // track last asked for.
     found: Schema.Array(LibraryRow),
+    more: Schema.Boolean,
     searched: Schema.Boolean,
     sought: Schema.String,
     asked: Schema.String,
@@ -438,6 +442,7 @@ const Controls = Html.component({
       query: "",
       server: "",
       found: [],
+      more: false,
       searched: false,
       sought: "",
       asked: "",
@@ -511,7 +516,7 @@ const Controls = Html.component({
         if ($.model.server === "") return $.model;
         return $.evolve({ refused: "" }).run(searching($.model.query));
       case "Found":
-        return $.evolve({ found: a.rows, searched: true, sought: a.query });
+        return $.evolve({ found: a.rows, more: a.more, searched: true, sought: a.query });
       case "Chosen":
         return $.evolve({ asked: a.id, refused: "" }).run(
           FetchSong.make({ id: a.id }).pipe(
@@ -962,7 +967,12 @@ const Controls = Html.component({
                       .attrs({ role: "status" })
                       .children(
                         model.refused === ""
-                          ? libraryNote(model.server, model.searched, model.found.length)
+                          ? libraryNote(
+                              model.server,
+                              model.searched,
+                              model.found.length,
+                              model.more,
+                            )
                           : model.refused,
                       ),
                     Entry(h, {

@@ -22,6 +22,9 @@ import {
 /** What the Player calls itself to a server. */
 const clientName = "mleko";
 
+/** How many songs one search lists. */
+const listed = 50;
+
 /** The largest the sleeve is drawn, so a server need send no bigger a cover than this. */
 const coverSize = 600;
 
@@ -112,11 +115,16 @@ const sourceOver = (address: string, name: string, client: Client): MusicSource 
     search: (query) =>
       Effect.flatMap(
         client.api.search3({
-          params: { query: query.trim(), songCount: 50, artistCount: 0, albumCount: 0 },
+          // One more than is listed, which a server sends only where it has it: a search
+          // is not told how many songs matched.
+          params: { query: query.trim(), songCount: listed + 1, artistCount: 0, albumCount: 0 },
         }),
         unwrap,
       ).pipe(
-        Effect.map(({ searchResult3 }) => (searchResult3.song ?? []).map(track)),
+        Effect.map(({ searchResult3 }) => {
+          const songs = searchResult3.song ?? [];
+          return { tracks: songs.slice(0, listed).map(track), more: songs.length > listed };
+        }),
         Effect.mapError(failed),
       ),
     track: (song) =>

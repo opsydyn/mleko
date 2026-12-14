@@ -53,7 +53,7 @@ const json = (body: object) =>
 const songOf = (url: URL) =>
   songs.find((song) => song.id !== "s2" && song.id === url.searchParams.get("id"));
 
-const server = (seen: Array<URL>) =>
+const server = (seen: Array<URL>, held: ReadonlyArray<object> = songs) =>
   Layer.succeed(
     HttpClient.HttpClient,
     HttpClient.make((request, url) => {
@@ -64,7 +64,14 @@ const server = (seen: Array<URL>) =>
           : url.pathname === "/rest/ping"
             ? json(envelope({}))
             : url.pathname === "/rest/search3"
-              ? json(envelope({ searchResult3: { song: songs } }))
+              ? // As a server does: no more songs than were asked for.
+                json(
+                  envelope({
+                    searchResult3: {
+                      song: held.slice(0, Number(url.searchParams.get("songCount") ?? 20)),
+                    },
+                  }),
+                )
               : url.pathname === "/rest/getSong" && songOf(url) !== undefined
                 ? json(envelope({ song: songOf(url) }))
                 : url.pathname === "/rest/stream"
@@ -132,12 +139,35 @@ it.effect("lists the songs a search finds, with artist and album where they are 
   Effect.gen(function* () {
     const shelf = library([], []);
     yield* login(shelf, "admin");
-    const rows = yield* shelf.search({ query: " Tone " });
-    expect(rows).toEqual([
-      { id: "s1", title: "Tone 440", detail: "Fixture Artist · Fixture Album" },
-      { id: "s2", title: "Untitled" },
-      { id: "s3", title: "Lost Sleeve" },
-    ]);
+    const found = yield* shelf.search({ query: " Tone " });
+    expect(found).toEqual({
+      rows: [
+        { id: "s1", title: "Tone 440", detail: "Fixture Artist · Fixture Album" },
+        { id: "s2", title: "Untitled" },
+        { id: "s3", title: "Lost Sleeve" },
+      ],
+      more: false,
+    });
+  }),
+);
+
+const numbered = (count: number) =>
+  Array.from({ length: count }, (_, at) => ({ id: `n${at}`, isDir: false, title: `Song ${at}` }));
+
+it.effect("lists fifty songs, and says there are more only where the server held another", () =>
+  Effect.gen(function* () {
+    const searching = (held: number) =>
+      Effect.gen(function* () {
+        const shelf = makeLibrary(() => Effect.void, server([], numbered(held)));
+        yield* login(shelf, "admin");
+        const { rows, more } = yield* shelf.search({ query: "" });
+        return { listed: rows.length, more };
+      });
+    expect(yield* searching(49)).toEqual({ listed: 49, more: false });
+    // Exactly a full list is all of it.
+    expect(yield* searching(50)).toEqual({ listed: 50, more: false });
+    expect(yield* searching(51)).toEqual({ listed: 50, more: true });
+    expect(yield* searching(200)).toEqual({ listed: 50, more: true });
   }),
 );
 

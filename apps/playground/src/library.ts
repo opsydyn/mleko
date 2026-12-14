@@ -36,7 +36,8 @@ export class ConnectLibrary extends Command.Service<ConnectLibrary>()("mleko/Con
 
 export class SearchLibrary extends Command.Service<SearchLibrary>()("mleko/SearchLibrary", {
   args: { query: Schema.String },
-  success: Schema.Array(LibraryRow),
+  // The tracks to list, and whether the library holds more that match.
+  success: Schema.Struct({ rows: Schema.Array(LibraryRow), more: Schema.Boolean }),
   error: LibraryFailure,
   mode: "switch",
 }) {}
@@ -136,7 +137,7 @@ export const makeLibrary = (
       }).pipe(Effect.provide(http), Effect.mapError(failed), Effect.withSpan("Library.connect")),
     search: ({ query }: { readonly query: string }) =>
       Effect.flatMap(source, (from) => from.search(query)).pipe(
-        Effect.map((tracks) => tracks.map(rowOf)),
+        Effect.map(({ tracks, more }) => ({ rows: tracks.map(rowOf), more })),
         Effect.mapError(failed),
         Effect.withSpan("Library.search"),
       ),
