@@ -1,7 +1,5 @@
 /*
- * Mleko on Cloudflare: apps/playground built by Alchemy's Vite resource and served as an
- * assets-only Worker. The page has no server code, so no script is uploaded and Cloudflare's
- * asset layer answers every request.
+ * Serve the Vite build directly except for the root, where shared links select a card.
  *
  *   bun run plan                  what a deploy would change, for your live_$USER stage
  *   bun run deploy                rehearse a local deployment without contacting Cloudflare
@@ -33,6 +31,8 @@ export default Alchemy.Stack(
     );
     const site = yield* Cloudflare.Website.Vite("Mleko", {
       rootDir: "../../apps/playground",
+      main: "../../infra/mleko/worker.ts",
+      assets: { runWorkerFirst: ["/"] },
       domain,
       // Pinned, so a later Alchemy's default date cannot move it.
       compatibility: { date: "2026-11-17" },
@@ -43,6 +43,7 @@ export default Alchemy.Stack(
         // `workspaces: "auto"` hashes the workspace packages the build reaches.
         include: [
           "src/**",
+          "../../infra/mleko/worker.ts",
           "public/**",
           "package.json",
           "index.html",

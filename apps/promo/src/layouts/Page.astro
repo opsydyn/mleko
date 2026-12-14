@@ -1,4 +1,5 @@
 ---
+import SocialHead from "../../../social/Head.astro";
 import { Sheet } from "@pleat/core";
 
 import wordmark from "../brand/wordmark.svg";
@@ -7,6 +8,7 @@ import { site } from "../site";
 import { classes } from "../styles/page";
 
 interface Props {
+  notFound?: boolean;
   title: string;
   description?: string;
 }
@@ -27,12 +29,11 @@ const styles = Sheet.styleTag(`${header}${body}${own}`);
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>{title}</title>
-    <meta name="description" content={description} />
     <meta name="theme-color" content="#090807" />
-    <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
-    <meta property="og:type" content="website" />
-    <meta property="og:image" content={new URL("/media/mleko-desk.jpg", Astro.site ?? Astro.url)} />
+    {Astro.props.notFound ? <meta name="robots" content="noindex" /> :
+      <SocialHead title={title} description={description} brand={site.name} type="WebApplication"
+        card="mleko" alt="Mleko’s twin decks and mixer with the live visualiser between the two waveforms." />}
+    <link rel="apple-touch-icon" href="/icon-180.png" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <Fragment set:html={styles} />
   </head>

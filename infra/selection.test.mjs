@@ -4,6 +4,9 @@ import { hostedChecks, select } from "./affected.mjs";
 const all = ["mleko", "showcase", "promo"];
 for (const [file, expected] of [
   ["README.md", []],
+  ["infra/mleko/worker.ts", ["mleko"]],
+  ["apps/social/Head.astro", ["showcase", "promo"]],
+  ["verification/social/check.mjs", []],
   ["apps/playground/browser/dj-mode.spec.ts", []],
   ["apps/showcase/README.md", []],
   ["apps/promo/src/site.ts", ["promo"]],

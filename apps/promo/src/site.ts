@@ -3,7 +3,7 @@ export const site = {
   name: "Mleko",
   tagline: "a little of the old ultra-effect.",
   description:
-    "Mleko is a music visualiser and a two-deck DJ desk that runs in your browser, on WebGPU, with your own files.",
+    "Play your own music with MilkDrop visuals, mix two decks and patch visuals in the Rack. Mleko runs in your browser with WebGPU.",
   app: "https://mleko.opsydyn.xyz/",
   showcase: "https://effect-knobs.opsydyn.xyz/",
 } as const;

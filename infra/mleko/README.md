@@ -1,6 +1,6 @@
 # @mleko/app-infra
 
-The Alchemy stack for the [Mleko Player](../../apps/playground/README.md) serves the Vite build as static Cloudflare assets.
+The Alchemy stack for the [Mleko Player](../../apps/playground/README.md) serves Vite assets and uses a [Worker](worker.ts) to select [link previews](../../docs/social-sharing.md) at `/`. Other asset paths use Cloudflare’s static routing.
 
 ## Tutorial
 
@@ -21,5 +21,7 @@ From the [workspace root](../../README.md#tutorial), run `bun moon run app-infra
 | Headers         | [Player headers](../../apps/playground/public/_headers) |
 
 ## Explanation
+
+The Alchemy build writes the homepage to `dist/client/index.html` and the Worker to `dist/ssr/`. A plain local Vite build writes `dist/index.html`. The delivery check compares the unmodified root page byte for byte and verifies each mode’s Open Graph URL and image.
 
 The Player keeps scene choices in the query string. A request for an unknown path should return a 404. The deployed build includes Alchemy’s Vite integration, so the hosted browser check covers a build path that the local preview cannot exercise.

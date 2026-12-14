@@ -1,7 +1,7 @@
 {
   "name": "@mleko/app-infra",
   "private": true,
-  "description": "The Alchemy stack that builds apps/playground (Mleko) and deploys it to Cloudflare as an assets-only Worker.",
+  "description": "The Alchemy stack that builds apps/playground (Mleko) and deploys it to Cloudflare with mode-specific previews.",
   "type": "module",
   "scripts": {
     "plan": "alchemy plan --profile tech-radar",

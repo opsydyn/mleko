@@ -30,6 +30,7 @@ fileGroups:
     - "/verification/fixtures/warp-angle.milk"
     - "/verification/fixtures/shape-outline-lines.milk"
   site:
+    - "/infra/mleko/worker.ts"
     - "src/**/*"
     - "!src/**/*.test.ts"
     - "public/**/*"
@@ -46,13 +47,14 @@ tasks:
     inputs: ["@group(site)", "@group(shared)"]
     outputs: ["dist/**/*"]
   gpu:
-    script: playwright test --config apps/playground/playwright.config.ts
+    script: bun verification/social/check.mjs playground && playwright test --config apps/playground/playwright.config.ts
     options:
       runFromWorkspaceRoot: true
     deps: ["build"]
     inputs:
       - "@group(site)"
       - "@group(shared)"
+      - "/verification/social/check.mjs"
       - "browser/**/*"
       - "playwright.config.ts"
       - "/verification/fixtures/*.milk"
@@ -73,7 +75,7 @@ tasks:
   smoke:
     description: browser checks for hosted runners without a physical GPU
     script: >-
-      playwright test --config apps/playground/playwright.config.ts
+      bun verification/social/check.mjs playground && playwright test --config apps/playground/playwright.config.ts
       dj-audio.spec.ts triangle.spec.ts --grep 'dj-audio.spec.ts|reports unavailable WebGPU'
     deps: ["build"]
     options:
@@ -81,6 +83,7 @@ tasks:
     inputs:
       - "@group(site)"
       - "@group(shared)"
+      - "/verification/social/check.mjs"
       - "browser/**/*"
       - "playwright.config.ts"
       - "/verification/dj-mode/offline-audio.ts"

@@ -8,6 +8,7 @@ After [workspace setup](../../README.md#tutorial), run `bun run promo` at the ro
 
 ## How-to guides
 
+- [Check link previews and refresh social artwork](../../docs/social-sharing.md).
 - Change the shared tempo limits or loop length in [desk state](src/state/desk.ts). Exercise the calculations with `bun moon run promo:test`.
 - To add an interactive section, inspect the [island registry](src/islands.ts) and [island components](src/islands). Scroll the section into view when testing hydration.
 - Run `bun run promo:build` for the static output or `bun moon run promo:browser` for the built site in Chrome. The [desk tests](browser/desk.spec.ts) check shared tempo, transport and viewport layouts.

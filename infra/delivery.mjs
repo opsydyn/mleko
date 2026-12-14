@@ -3,7 +3,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 
 const sites = {
-  mleko: ["mleko.opsydyn.xyz", "playground/dist"],
+  mleko: ["mleko.opsydyn.xyz", "playground/dist/client"],
   showcase: ["effect-knobs.opsydyn.xyz", "showcase/dist/client"],
   promo: ["mleko.app", "promo/dist/client"],
 };
@@ -19,6 +19,24 @@ export async function verifyDelivery(stack, expected, request = fetch) {
     !expected.equals(Buffer.from(await home.arrayBuffer()))
   )
     throw new Error("Unexpected homepage or headers at " + host);
+  if (stack === "mleko") {
+    for (const mode of ["dj", "rack", "player"]) {
+      const url = "https://" + host + "/?mode=" + mode;
+      const page = await get(url);
+      const head = (await page.text()).split("</head>")[0];
+      const image = "https://" + host + "/social/" + mode + ".jpg";
+      if (
+        page.status !== 200 ||
+        !head.includes('property="og:url" content="' + url + '"') ||
+        !head.includes('property="og:image" content="' + image + '"')
+      )
+        throw new Error("Missing mode preview at " + url);
+      const card = await get(image);
+      if (card.status !== 200 || !card.headers.get("content-type")?.startsWith("image/jpeg"))
+        throw new Error("Missing card at " + image);
+      await card.body?.cancel();
+    }
+  }
   if (stack === "promo") {
     const path = "/favicon.svg?check=1";
     const redirect = await get("https://www.mleko.app" + path);

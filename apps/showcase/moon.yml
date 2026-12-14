@@ -2,6 +2,7 @@ dependsOn: [effect-knobs]
 
 fileGroups:
   shared:
+    - "/apps/social/**/*"
     - "/vendor/pleat/*.tgz"
     - "/apps/playground/pleat.ts"
     - "/packages/effect-knobs/src/**/*"
@@ -20,10 +21,11 @@ tasks:
     inputs: ["@group(site)", "@group(shared)"]
     outputs: ["dist/**/*"]
   browser:
-    script: playwright test --config playwright.config.ts
+    script: bun ../../verification/social/check.mjs showcase && playwright test --config playwright.config.ts
     deps: ["build"]
     inputs:
       - "@group(site)"
       - "@group(shared)"
+      - "/verification/social/check.mjs"
       - "browser/**/*"
       - "playwright.config.ts"

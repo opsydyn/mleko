@@ -51,3 +51,25 @@ test("only accept the built page, headers and a path-preserving promo redirect",
     /headers/,
   );
 });
+
+test("delivery rejects generic previews on mode links", async () => {
+  const expected = Buffer.from("current");
+  const serve = (generic) => async (url) => {
+    const { pathname, searchParams } = new URL(url);
+    const mode = searchParams.get("mode");
+    if (pathname.endsWith(".jpg"))
+      return new Response("card", { headers: { "content-type": "image/jpeg" } });
+    if (!mode || generic)
+      return new Response(expected, {
+        headers: {
+          "x-content-type-options": "nosniff",
+          "referrer-policy": "strict-origin-when-cross-origin",
+        },
+      });
+    return new Response(
+      `<meta property="og:url" content="${url}"><meta property="og:image" content="https://mleko.opsydyn.xyz/social/${mode}.jpg">`,
+    );
+  };
+  await verifyDelivery("mleko", expected, serve(false));
+  await assert.rejects(verifyDelivery("mleko", expected, serve(true)), /mode preview/);
+});

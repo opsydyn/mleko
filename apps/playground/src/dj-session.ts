@@ -1,3 +1,4 @@
+import { modeTitles, linkedMode } from "./linked-mode";
 import { matchPitch } from "./tempo-match";
 import { Cause, Duration, Effect, Exit, FiberHandle, Option, Scope, Semaphore } from "effect";
 import { BrowserHost } from "effect/ui/html";
@@ -484,6 +485,8 @@ export const mountDj = (api: {
         url.searchParams.set("mode", mode.toLowerCase());
         window.history.pushState(window.history.state, "", url);
       }
+      const linked = linkedMode(url.searchParams);
+      document.title = linked ? modeTitles[linked] : "Mleko · Mix sound and vision";
       api.active(mode);
       refresh();
     }
