@@ -8,6 +8,7 @@ Follow the [workspace setup](../../README.md#tutorial) and wait for **Ready**. S
 
 ## How-to guides
 
+- **Share a view.** Select DJ, Rack or Player and copy the URL. Opening the link selects that view without loading your files or starting Demo. Back and Forward switch views within the current session. Reloading restores only the view.
 - **Change the controls.** Use `Style.make` from `@pleat/core` and pipe a builder through `css` from `@pleat/ui`. Follow the [triangle buttons](src/controls.ts) for a shared style, a primary variant and keyboard focus. Keep the [drop hint](src/shell.ts) transparent to pointer events. See the [visual comparison](../../verification/pleat/RESULTS.md) for the expected appearance.
 - **Check a change.** Run `bun moon run playground:test` and `bun moon run playground:gpu` at the workspace root. The [triangle tests](browser/triangle.spec.ts) cover keyboard focus and GPU lifetime. The [file tests](browser/files.spec.ts) exercise drag and drop.
 - **Recover from a rejected preset.** Read the status line, leave the current picture running and select another file. Try **Example .milk** to isolate a file-specific failure.
@@ -16,12 +17,15 @@ Follow the [workspace setup](../../README.md#tutorial) and wait for **Ready**. S
 
 | Query                  | What opens                    |
 | ---------------------- | ----------------------------- |
+| `/?mode=dj`            | Two-deck DJ desk              |
+| `/?mode=rack`          | Visual Rack                   |
+| `/?mode=player`        | Player (also `/?mode=video`)  |
 | `/?clock=manual`       | Player with manual stepping   |
 | `/?probe&clock=manual` | First Light reference scene   |
 | `/?scene=triangle`     | Mesh controls and GPU session |
 | `/?scene=rack-view`    | Rack view test scene          |
 
-The [entry point](src/main.ts) selects the scene. [Pleat aliases](pleat.ts) resolve the vendored sources for Vite and Vitest. The [root guide](../../README.md#player-rendering-options) lists the rendering profiles.
+Missing or unknown modes open Player. The [entry point](src/main.ts) selects the scene. [Pleat aliases](pleat.ts) resolve the vendored sources for Vite and Vitest. The [root guide](../../README.md#player-rendering-options) lists the rendering profiles.
 
 ## Explanation
 

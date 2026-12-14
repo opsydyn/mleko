@@ -6,6 +6,13 @@ import { Icon, type IconName } from "@opsydyn/effect-knobs";
 /** The session's views, in the order their buttons stand. */
 const playerModes = ["Player", "DJ", "Rack"] as const;
 export type PlayerView = (typeof playerModes)[number];
+/** The video view is the single-screen Player. Demo is an action, never a link. */
+export function viewFromUrl(query: URLSearchParams): PlayerView {
+  const mode = query.get("mode")?.toLowerCase();
+  if (mode === "video") return "Player";
+  return playerModes.find((view) => view.toLowerCase() === mode) ?? "Player";
+}
+
 const Select = UiSchema.TaggedEnum({
   View: { mode: Schema.Literals(playerModes) },
   Demo: {},

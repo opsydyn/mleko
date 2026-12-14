@@ -10,7 +10,7 @@ import {
   type DjDeckProps,
   type DjDeskProps,
 } from "./dj-controls";
-import { PlayerMode, type DemoState, type PlayerView } from "./player-mode";
+import { PlayerMode, viewFromUrl, type DemoState, type PlayerView } from "./player-mode";
 import { browserChoices } from "./choices";
 import { openDjProgram } from "./dj-program";
 import { fitDesk } from "./dj-layout";
@@ -477,6 +477,13 @@ export const mountDj = (api: {
         slot.append(canvas);
         main.dataset.program = "mixed";
       }
+      // Commit only the view that actually opened. Back and Forward already
+      // have the right URL, so they must not append another history entry.
+      const url = new URL(window.location.href);
+      if (viewFromUrl(url.searchParams) !== mode) {
+        url.searchParams.set("mode", mode.toLowerCase());
+        window.history.pushState(window.history.state, "", url);
+      }
       api.active(mode);
       refresh();
     }
@@ -591,41 +598,55 @@ export const mountDj = (api: {
             toggleDemo();
             return;
           }
-          const next = event.mode;
-          requested = next;
-          if (next === "Rack") {
-            api.status("Preparing the Rack");
-            launch(
-              api.rack.enter.pipe(
-                Effect.andThen(() =>
-                  Effect.sync(() => {
-                    if (requested !== "Rack") return api.rack.leave();
-                    switchView("Rack");
-                    api.status("Rack ready");
-                    api.rack.settled();
-                  }),
-                ),
-              ),
-            );
-            return;
-          }
-          if (next === "Player" || program) {
-            switchView(next);
-            return;
-          }
-          api.status("Preparing DJ Program");
-          launch(
-            initialize.pipe(
-              Effect.andThen(() =>
-                Effect.sync(() => {
-                  switchView(requested);
-                  api.status("DJ Program ready");
-                }),
-              ),
-            ),
-          );
+          selectView(event.mode);
         },
       },
+    );
+    function selectView(next: PlayerView) {
+      requested = next;
+      if (next === "Rack") {
+        api.status("Preparing the Rack");
+        launch(
+          api.rack.enter.pipe(
+            Effect.andThen(() =>
+              Effect.sync(() => {
+                if (requested !== "Rack") return api.rack.leave();
+                switchView("Rack");
+                api.status("Rack ready");
+                api.rack.settled();
+              }),
+            ),
+          ),
+        );
+        return;
+      }
+      if (next === "Player" || program) {
+        switchView(next);
+        return;
+      }
+      api.status("Preparing DJ Program");
+      launch(
+        initialize.pipe(
+          Effect.andThen(() =>
+            Effect.sync(() => {
+              if (requested === "Rack") {
+                if (mode === "Rack") program?.pause();
+                return;
+              }
+              switchView(requested);
+              api.status("DJ Program ready");
+            }),
+          ),
+        ),
+      );
+    }
+    const restoreView = () => {
+      const next = viewFromUrl(new URLSearchParams(window.location.search));
+      if (next !== mode || next !== requested) selectView(next);
+    };
+    yield* Effect.acquireRelease(
+      Effect.sync(() => window.addEventListener("popstate", restoreView)),
+      () => Effect.sync(() => window.removeEventListener("popstate", restoreView)),
     );
     // A deck holds its demo track once the track plays and its tempo is known: a track is
     // playable before it is analysed, and the demo's setup counts on the tempo.
@@ -706,6 +727,9 @@ export const mountDj = (api: {
       Effect.runFork(FiberHandle.run(demoRun, playDemo));
     }
     return {
+      openLinkedView() {
+        if (requested === "Player") restoreView();
+      },
       get enabled() {
         return engaged;
       },

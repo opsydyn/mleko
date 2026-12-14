@@ -19,7 +19,9 @@
 
 Mleko is a music visualiser and two-deck DJ desk for WebGPU browsers. Play a local track with a MilkDrop preset, mix two decks or patch visuals together in the Rack. The crossfader blends the sound and the picture.
 
-[![Mleko in DJ mode with both decks playing, the mixer between them and the live Program picture above](docs/readme/dj-desk.png)](https://mleko.opsydyn.xyz/)
+[![Mleko in DJ mode with both decks playing, the mixer between them and the live Program picture above](docs/readme/dj-desk.png)](https://mleko.opsydyn.xyz/?mode=dj)
+
+Open [DJ](https://mleko.opsydyn.xyz/?mode=dj), [Rack](https://mleko.opsydyn.xyz/?mode=rack) or [Player](https://mleko.opsydyn.xyz/?mode=player) directly. [Share a view](#share-a-view) without sharing your tracks.
 
 [Tutorial](#tutorial) · [How-to guides](#how-to-guides) · [Folder structure](#folder-structure) · [Package guides](#package-guides) · [Explanation](#explanation) · [Credits](#credits)
 
@@ -75,6 +77,12 @@ Open the playground and choose **DJ**. A track already loaded in Player is Deck 
 The central crossfader mixes the audio and the Program picture. Double-click it for the centre detent. Use the Program fullscreen control for a clean audience display. Switching back to Player keeps the mix running and identifies the audible decks. Its transport controls Deck A.
 
 On a destination exposing four discrete output channels, enable headphones to route stereo master to 1–2 and private cue to 3–4. Cue/master blend and headphone level are independent of the master. Stereo destinations support mixing through the main output. [Approved layout and routing decision](docs/adr/0008-dj-mode-program-output.md)
+
+### Share a view
+
+Switch to DJ, Rack or Player and copy the URL. Back and Forward change views while keeping your decks loaded. Refreshing opens the selected view again with an empty session. Opening a shared link never starts Demo.
+
+Other URL options carry over when you switch views. For example, `/?mode=player&library` opens the Player with the Library key visible. See the [playground query reference](apps/playground/README.md#reference) for all view names.
 
 ### Music library
 
