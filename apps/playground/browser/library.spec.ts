@@ -145,6 +145,27 @@ test("lists the library's tracks on connecting, and again when the search is emp
   expect(searched).toEqual(["", "sweep", ""]);
 });
 
+test("says a library with no tracks is empty, and a search that found none had no matches", async ({
+  page,
+}) => {
+  await serve(page);
+  await page.goto("/?library");
+  const panel = page.getByRole("group", { name: "Music library" });
+  await logIn(page, "dj");
+  // Nothing was asked for and nothing came back: there is nothing to find.
+  await expect(note(page)).toHaveText("navidrome 0.65.0 · 0 tracks");
+  await expect(panel.getByText("The library is empty")).toBeVisible();
+  await expect(panel.getByText("No matches")).toHaveCount(0);
+
+  const search = page.getByLabel("Search the library");
+  await search.fill("sweep");
+  // Typing is not searching: the list still speaks of the search that was answered.
+  await expect(panel.getByText("The library is empty")).toBeVisible();
+  await search.press("Enter");
+  await expect(panel.getByText("No matches")).toBeVisible();
+  await expect(panel.getByText("The library is empty")).toHaveCount(0);
+});
+
 test("a control pressed while a panel is open is pressed, and the panel is put away", async ({
   page,
 }) => {
