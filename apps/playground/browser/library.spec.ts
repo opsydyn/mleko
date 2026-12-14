@@ -145,6 +145,41 @@ test("lists the library's tracks on connecting, and again when the search is emp
   expect(searched).toEqual(["", "sweep", ""]);
 });
 
+test("says so when the library holds more tracks than it listed", async ({ page }) => {
+  const songs = Array.from({ length: 60 }, (_, at) => ({
+    id: `n${at}`,
+    isDir: false,
+    title: at === 59 ? "Long Sweep" : `Tone ${at}`,
+  }));
+  await serve(page);
+  // As a server does: those whose title holds what was typed, and no more than were asked for.
+  await page.route(`${server}/rest/search3**`, (route) => {
+    const asked = new URL(route.request().url()).searchParams;
+    const query = (asked.get("query") ?? "").toLowerCase();
+    return route.fulfill(
+      answer({
+        status: "ok",
+        searchResult3: {
+          song: songs
+            .filter((song) => song.title.toLowerCase().includes(query))
+            .slice(0, Number(asked.get("songCount") ?? 20)),
+        },
+      }),
+    );
+  });
+  await page.goto("/?library");
+  await logIn(page, "dj");
+  const results = page.getByRole("list", { name: "Search results" });
+  await expect(note(page)).toHaveText("navidrome 0.65.0 · first 50 tracks, search for others");
+  await expect(results.getByRole("button")).toHaveCount(50);
+
+  // A search that finds all there is says how many, as before.
+  const search = page.getByLabel("Search the library");
+  await search.fill("sweep");
+  await search.press("Enter");
+  await expect(note(page)).toHaveText("navidrome 0.65.0 · 1 track");
+});
+
 test("says a library with no tracks is empty, and a search that found none had no matches", async ({
   page,
 }) => {
