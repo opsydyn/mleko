@@ -105,6 +105,10 @@ const platterKey = "mleko/dj/platter";
 // device can give one, and no click, which would be heard over the mix.
 const detent = "Nudge" as const;
 const setupPanel = "dj-setup-panel";
+// Whether a place in the viewport is on the setup's key or its open panel. A press heard
+// on the document says where it was and not what it was on.
+const onSetup = (x: number, y: number) =>
+  document.elementFromPoint(x, y)?.closest(".dj-setup") != null;
 // One turn of the wheel scrubs this many seconds, which is also a record's turn at 33⅓ rpm.
 const secondsPerTurn = 1.8;
 const Message = UiSchema.TaggedEnum({
@@ -1263,6 +1267,13 @@ export const DjControls = Html.component({
       HtmlSubscription.onDocument("keydown", ({ key }) =>
         key === "Escape" ? Message.SetupClosed() : undefined,
       ),
+    // So does a pointer's press anywhere outside it. The press is heard here and not taken,
+    // so a control pressed with the panel open is pressed all the same. A press from the
+    // keyboard has no place on the page, and Escape is the keyboard's way out.
+    model.setup &&
+      HtmlSubscription.onDocument("click", ({ pointerType, x, y }) =>
+        pointerType === "" || onSetup(x, y) ? undefined : Message.SetupClosed(),
+      ),
   ],
   view: (h, { clear: clearSide, platter, kept, setup }) =>
     h.div
@@ -1287,8 +1298,6 @@ export const DjControls = Html.component({
         h.div.class("dj-routing").children(
           headphoneControls(h, h.props),
           h.div.class("dj-setup").children(
-            // While the panel is open, a press anywhere else on the page puts it away.
-            setup && h.div.class("dj-setup-away").on("click", Message.SetupClosed()),
             h.span.class("dj-setup-key").children(
               PushButton(h, {
                 key: "setup",
