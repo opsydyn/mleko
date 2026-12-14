@@ -1,9 +1,12 @@
 ---
+import SocialHead from "../../../social/Head.astro";
 import { Sheet } from "@pleat/core";
 import "../styles/shell";
+import { guides } from "../guides";
 import { stories } from "../stories";
 
 interface Props {
+  notFound?: boolean;
   title: string;
   // Lets a page use the full width, for a layout wider than prose.
   wide?: boolean;
@@ -13,6 +16,9 @@ const { title, wide = false } = Astro.props;
 const body = await Astro.slots.render("default");
 const styles = Sheet.styleTag(body);
 const current = Astro.url.pathname.replace(/\/$/, "") || "/";
+const story = stories.find(item => "/" + item.slug === current);
+const pageTitle = current === "/" ? "Effect Knobs · Audio controls for Effect UI" : title + " · effect-knobs";
+const description = story?.summary ?? guides[current];
 const links = [
   { href: "/", text: "Overview" },
   { href: "/deck", text: "Full deck" },
@@ -34,7 +40,15 @@ const links = [
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>{title} · effect-knobs</title>
+    <title>{pageTitle}</title>
+    <meta name="theme-color" content="#151719" />
+    <link rel="apple-touch-icon" href="/icon-180.png" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    {Astro.props.notFound ? <meta name="robots" content="noindex" /> :
+      <SocialHead title={pageTitle} description={description} brand="Effect Knobs"
+        card={story?.slug ?? "controls"} type={current === "/" ? "CollectionPage" : "TechArticle"}
+        alt={story ? story.title + " control from Effect Knobs." : "Two decks of Effect Knobs controls and a central mixer."} />}
+
     <Fragment set:html={styles} />
   </head>
   <body>

@@ -82,6 +82,8 @@ On a destination exposing four discrete output channels, enable headphones to ro
 
 Switch to DJ, Rack or Player and copy the URL. Back and Forward change views while keeping your decks loaded. Refreshing opens the selected view again with an empty session. Opening a shared link never starts Demo.
 
+[Preview artwork and metadata](docs/social-sharing.md) describes how to check what a shared link shows.
+
 Other URL options carry over when you switch views. For example, `/?mode=player&library` opens the Player with the Library key visible. See the [playground query reference](apps/playground/README.md#reference) for all view names.
 
 ### Music library

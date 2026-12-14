@@ -43,6 +43,7 @@ export default Alchemy.Stack(
         // default `workspaces: "auto"` hashes effect-knobs itself.
         include: [
           "src/**",
+          "../social/**",
           "public/**",
           "package.json",
           "astro.config.*",

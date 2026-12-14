@@ -10,10 +10,12 @@ test("shared DJ and Rack links survive reload and history without losing the dec
   await expect(dj).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#dj-desk")).toBeVisible();
   await expect(page.locator("#demo")).toHaveAttribute("data-demo", "idle");
+  await expect(page).toHaveTitle(/Mleko DJ/);
   await rack.click();
   await expect(page.locator("#rack-view")).toBeVisible();
   await expect(page).toHaveURL(/mode=rack#mix$/);
   expect(new URL(page.url()).searchParams.has("library")).toBe(true);
+  await expect(page).toHaveTitle(/Mleko Rack/);
   await page.reload();
   await expect(rack).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#rack-view")).toBeVisible();
@@ -26,8 +28,10 @@ test("shared DJ and Rack links survive reload and history without losing the dec
   await expect(desk).toContainText("left-tone.mp3");
   await player.click();
   await expect(page).toHaveURL(/mode=player#mix$/);
+  await expect(page).toHaveTitle(/Mleko Player/);
   await player.click();
   await page.goBack();
+  await expect(page).toHaveTitle(/Mleko DJ/);
   await expect(dj).toHaveAttribute("aria-pressed", "true");
   await expect(desk).toContainText("left-tone.mp3");
   await page.goBack();

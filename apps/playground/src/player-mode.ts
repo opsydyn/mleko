@@ -1,3 +1,4 @@
+import { linkedMode } from "./linked-mode";
 import { Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -8,8 +9,7 @@ const playerModes = ["Player", "DJ", "Rack"] as const;
 export type PlayerView = (typeof playerModes)[number];
 /** The video view is the single-screen Player. Demo is an action, never a link. */
 export function viewFromUrl(query: URLSearchParams): PlayerView {
-  const mode = query.get("mode")?.toLowerCase();
-  if (mode === "video") return "Player";
+  const mode = linkedMode(query);
   return playerModes.find((view) => view.toLowerCase() === mode) ?? "Player";
 }
 

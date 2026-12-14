@@ -13,5 +13,5 @@
     "verbatimModuleSyntax": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["alchemy.run.ts", "../deploy.ts", "../deploy.test.ts"]
+  "include": ["alchemy.run.ts", "worker.ts", "../deploy.ts", "../deploy.test.ts"]
 }

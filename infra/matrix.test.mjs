@@ -4,6 +4,9 @@ import { query } from "./affected.mjs";
 import { readFileSync } from "node:fs";
 
 const cases = [
+  ["infra/mleko/worker.ts", ["playground"], ["app-infra:typecheck", "playground:gpu"]],
+  ["apps/social/Head.astro", ["promo", "showcase"], ["promo:browser", "showcase:browser"]],
+  ["verification/social/check.mjs", [], ["playground:gpu", "promo:browser", "showcase:browser"]],
   ["README.md", [], []],
   ["apps/promo/README.md", [], []],
   ["apps/promo/browser/desk.spec.ts", [], ["promo:browser"], ["promo:test"]],

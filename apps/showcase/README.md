@@ -8,6 +8,7 @@ After [workspace setup](../../README.md#tutorial), run `bun run showcase` at the
 
 ## How-to guides
 
+- [Check link previews and refresh social artwork](../../docs/social-sharing.md).
 - To add a control example, start in the [story catalogue](src/stories.ts). Choose a slug, label, range, rest point and unit. Check the [story template](src/pages/%5Bstory%5D.astro) and the [stage](src/stage) for the rendering path.
 - Run `bun run showcase:build` to produce static pages. Run `bun moon run showcase:browser` to build and drive them in Chrome. Use [Rack tests](browser/rack.spec.ts) for pointer, keyboard and cable behaviour.
 

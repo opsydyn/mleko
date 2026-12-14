@@ -8,6 +8,7 @@ Follow the [workspace setup](../../README.md#tutorial) and wait for **Ready**. S
 
 ## How-to guides
 
+- [Check link previews and refresh social artwork](../../docs/social-sharing.md).
 - **Share a view.** Select DJ, Rack or Player and copy the URL. Opening the link selects that view without loading your files or starting Demo. Back and Forward switch views within the current session. Reloading restores only the view.
 - **Change the controls.** Use `Style.make` from `@pleat/core` and pipe a builder through `css` from `@pleat/ui`. Follow the [triangle buttons](src/controls.ts) for a shared style, a primary variant and keyboard focus. Keep the [drop hint](src/shell.ts) transparent to pointer events. See the [visual comparison](../../verification/pleat/RESULTS.md) for the expected appearance.
 - **Check a change.** Run `bun moon run playground:test` and `bun moon run playground:gpu` at the workspace root. The [triangle tests](browser/triangle.spec.ts) cover keyboard focus and GPU lifetime. The [file tests](browser/files.spec.ts) exercise drag and drop.

@@ -9,6 +9,8 @@ tasks:
       [
         "package.json",
         "alchemy.run.ts",
+        "worker.ts",
+        "/apps/playground/src/linked-mode.ts",
         "tsconfig.json",
         "/infra/deploy.ts",
         "/infra/deploy.test.ts",
