@@ -12,7 +12,8 @@
 
 <p align="center">
   <a href="https://mleko.opsydyn.xyz/">Open Mleko</a> ·
-  <a href="https://effect-knobs.opsydyn.xyz/">Try the controls</a> ·
+  <a href="https://mleko.app/">Visit mleko.app</a> ·
+  <a href="https://effect-knobs.opsydyn.xyz/">Explore Effect Knobs</a> ·
   <a href="ROADMAP.md">Roadmap</a>
 </p>
 
