@@ -313,8 +313,25 @@ Global.rule(".player-browser-picked", {
   padding: "10px 12px",
   border: "1px solid #ffffff10",
   borderRadius: "8px",
-  overflow: "auto",
+  overflow: "hidden",
   color: "var(--surface-ink)",
+});
+// What is known of the picked track scrolls by where the pane is short; the key under it does not.
+Global.rule(".player-browser-facts", {
+  flex: "1 1 0",
+  display: "flex",
+  flexDirection: "column",
+  gap: "8px",
+  minHeight: "0",
+  overflow: "auto",
+});
+// Its artwork, with its title beside it.
+Global.rule(".player-browser-head", {
+  flex: "none",
+  display: "grid",
+  gridTemplateColumns: "72px minmax(0, 1fr)",
+  gap: "10px",
+  alignItems: "center",
 });
 Global.rule(".player-browser-title", {
   fontSize: "14px",

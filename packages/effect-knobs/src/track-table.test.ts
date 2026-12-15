@@ -3,7 +3,14 @@ import { Locator } from "effect/ui/testing";
 import { expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 
-import { LineFocus, TrackTable, TrackTableEvent, sortedBy, sortedTracks } from "./track-table.ts";
+import {
+  LineFocus,
+  TrackTable,
+  TrackTableEvent,
+  sortedBy,
+  sortedTracks,
+  trackTime,
+} from "./track-table.ts";
 
 const rows = [
   { id: "a1", title: "Night Signal", artist: "Kites", album: "Low Orbit", year: 2021 },
@@ -25,7 +32,7 @@ it.effect("lists a line to a track under a heading for each column", () =>
     s.expect(grid)
       .toExist()
       .expect(HtmlLocator.role("columnheader"))
-      .toHaveCount(6)
+      .toHaveCount(7)
       .expect(lines)
       .toHaveCount(4)
       .expect(Locator.inside(line("a1"), Locator.text("Low Orbit")))
@@ -117,6 +124,74 @@ it.effect("takes nothing while it is out of use", () =>
     s.click(line("a1")).expectIgnored().keydown(line("a1"), "Enter").expectIgnored();
   }),
 );
+
+it.effect(
+  "prints how long a track runs, and gives a line a place for its picture when told to",
+  () =>
+    Effect.gen(function* () {
+      const timed = [
+        { id: "a1", title: "Night Signal", seconds: 215.4, picture: "blob:night" },
+        { id: "b2", title: "afterglow", seconds: 3725 },
+      ];
+      const art = Locator.attr("data-art");
+      const plain = yield* HtmlScene.make(TrackTable, { ...props, rows: timed });
+      plain.expectMount(LineFocus());
+      plain
+        .expect(Locator.inside(line("a1"), Locator.text("3:35")))
+        .toExist()
+        .expect(Locator.inside(line("b2"), Locator.text("1:02:05")))
+        .toExist()
+        // No line has a place for a picture unless the table is told its lines have them.
+        .expect(art)
+        .toHaveCount(0);
+      const pictured = yield* HtmlScene.make(TrackTable, { ...props, rows: timed, pictured: true });
+      pictured.expectMount(LineFocus());
+      pictured
+        .expect(art)
+        .toHaveCount(2)
+        .expect(Locator.inside(line("a1"), Locator.attr("data-art", "picture")))
+        .toHaveAttribute("src", "blob:night")
+        // A track without a picture keeps the place, empty.
+        .expect(Locator.inside(line("b2"), Locator.attr("data-art", "none")))
+        .toExist();
+    }),
+);
+
+it("prints a length as minutes and seconds, with hours past the first", () => {
+  expect([0, 0.4, 9, 59.5, 60, 600, 3599, 3600, 36_061].map(trackTime)).toEqual([
+    "0:00",
+    "0:00",
+    "0:09",
+    "1:00",
+    "1:00",
+    "10:00",
+    "59:59",
+    "1:00:00",
+    "10:01:01",
+  ]);
+  expect(trackTime(-3)).toBe("0:00");
+});
+
+it("orders by length as a number, not as it is printed", () => {
+  const timed = [
+    { id: "a", title: "A", seconds: 600 },
+    { id: "b", title: "B", seconds: 95 },
+    { id: "c", title: "C" },
+    { id: "d", title: "D", seconds: 3600 },
+  ];
+  expect(ids(sortedTracks(timed, { column: "Time", descending: false }))).toEqual([
+    "b",
+    "a",
+    "d",
+    "c",
+  ]);
+  expect(ids(sortedTracks(timed, { column: "Time", descending: true }))).toEqual([
+    "d",
+    "a",
+    "b",
+    "c",
+  ]);
+});
 
 it("orders by words without regard to case, and by numbers as numbers", () => {
   expect(ids(sortedTracks(rows, { column: "Title", descending: false }))).toEqual([

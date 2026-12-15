@@ -119,6 +119,34 @@ for (const [where, layer] of stores) {
   );
 
   check(
+    "keeps a track's picture and length, and counts the tracks that have a picture",
+    Effect.gen(function* () {
+      const store = yield* TrackStore;
+      const pictured = row("t-1", "One", { picture: "sha256-pp", seconds: 215.25 });
+      yield* store.record([
+        pictured,
+        row("t-2", "Two", { picture: "sha256-pp" }),
+        row("t-3", "Three", { picture: "sha256-qq", seconds: 0.5 }),
+        row("t-4", "Four"),
+      ]);
+      const found = yield* store.find({ text: "" }, byTitle, { take: 50 });
+      expect(found.entries).toContainEqual(pictured);
+      // A track with neither says neither, and not that they are nothing.
+      expect(found.entries).toContainEqual(row("t-4", "Four"));
+      expect(yield* store.showing("sha256-pp")).toBe(2);
+      expect(yield* store.showing("sha256-qq")).toBe(1);
+      expect(yield* store.showing("sha256-PP")).toBe(0);
+      expect(yield* store.showing("sha256-%")).toBe(0);
+      expect(yield* store.showing("")).toBe(0);
+      yield* store.remove([TrackId.make("t-1")]);
+      expect(yield* store.showing("sha256-pp")).toBe(1);
+      // Recorded again with no picture, a track no longer counts for the one it had.
+      yield* store.record([row("t-2", "Two")]);
+      expect(yield* store.showing("sha256-pp")).toBe(0);
+    }),
+  );
+
+  check(
     "counts the tracks that have a file, exactly as its name is written",
     Effect.gen(function* () {
       const store = yield* TrackStore;
@@ -283,6 +311,7 @@ for (const [where, layer] of stores) {
     album: "One",
     genre: "Techno",
     year: "2001",
+    seconds: 300,
   });
   const alpha = row("t-b", "alpha", {
     artist: "abe",
@@ -290,6 +319,7 @@ for (const [where, layer] of stores) {
     genre: "ambient",
     year: "1998-05-01",
     contentType: "audio/mpeg",
+    seconds: 61.5,
   });
   const charlie = row("t-c", "Charlie", { contentType: "application/octet-stream" });
   const delta = row("t-d", "Delta", {
@@ -297,6 +327,7 @@ for (const [where, layer] of stores) {
     album: "One",
     genre: "techno",
     year: "2001",
+    seconds: 300,
   });
   const four = [bravo, alpha, charlie, delta];
 
@@ -312,6 +343,7 @@ for (const [where, layer] of stores) {
         genre: ["t-b", "t-a", "t-d", "t-c"],
         year: ["t-b", "t-a", "t-d", "t-c"],
         format: ["t-a", "t-d", "t-b", "t-c"],
+        length: ["t-b", "t-a", "t-d", "t-c"],
       };
       const downward = {
         title: ["t-d", "t-c", "t-a", "t-b"],
@@ -320,6 +352,7 @@ for (const [where, layer] of stores) {
         genre: ["t-a", "t-d", "t-b", "t-c"],
         year: ["t-a", "t-d", "t-b", "t-c"],
         format: ["t-b", "t-a", "t-d", "t-c"],
+        length: ["t-a", "t-d", "t-b", "t-c"],
       };
       for (const sort of trackSorts) {
         const by = (descending: boolean) =>

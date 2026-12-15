@@ -32,6 +32,7 @@ import {
   TrackImported,
   TrackRemoved,
   TracksHolding,
+  TracksShowing,
   TrackSummary,
 } from "./library.ts";
 
@@ -267,6 +268,76 @@ it.effect(
       Story.query(FindTracks, { text: "" }, [{ id: track.id }]),
     ),
 );
+
+const seen = { picture: `sha256-${"ab".repeat(32)}`, seconds: 215.25 };
+
+it.effect("records a file's picture and length, and gives them wherever a track is read", () =>
+  story(
+    asOwner,
+    Story.when(new ImportTrack({ trackId: track.id, ...file, ...seen })),
+    Story.then(track, new TrackImported({ ...file, ...seen })),
+    Story.state(track, { _tag: "Imported", ...file, ...seen }),
+    Story.view(TrackSummary, track, { ...file, ...seen }),
+    Story.query(FindTracks, { text: "" }, [{ id: track.id, ...file, ...seen }]),
+    Story.query(TracksShowing, { picture: seen.picture }, 1),
+  ),
+);
+
+it.effect(
+  "gives a track imported before either was read its picture and length, and drops them again",
+  () =>
+    story(
+      asOwner,
+      Story.given(track, new TrackImported(file)),
+      Story.when(new DescribeTrack({ trackId: track.id, ...seen })),
+      Story.then(track, new TrackDescribed({ ...file, ...seen })),
+      Story.view(TrackSummary, track, { ...file, ...seen }),
+      Story.query(TracksShowing, { picture: seen.picture }, 1),
+      // Told the same again, nothing is recorded.
+      Story.when(new DescribeTrack({ trackId: track.id, ...seen })),
+      Story.then(track),
+      // A file that has another picture now, and then none.
+      Story.when(new DescribeTrack({ trackId: track.id, ...seen, picture: "sha256-other" })),
+      Story.then(track, new TrackDescribed({ ...file, ...seen, picture: "sha256-other" })),
+      Story.query(TracksShowing, { picture: seen.picture }, 0),
+      Story.query(TracksShowing, { picture: "sha256-other" }, 1),
+      Story.when(new DescribeTrack({ trackId: track.id })),
+      Story.then(track, new TrackDescribed(file)),
+      Story.state(track, { _tag: "Imported", ...file }),
+      Story.query(TracksShowing, { picture: "sha256-other" }, 0),
+    ),
+);
+
+it.effect("counts the tracks that have a picture, as one of them is removed", () => {
+  const twin = Track.ref(TrackId.make("t-2"));
+  return story(
+    asOwner,
+    Story.given(track, new TrackImported({ ...file, ...seen })),
+    Story.given(twin, new TrackImported({ ...file, title: "Twin", media: "sha256-bb", ...seen })),
+    Story.query(TracksShowing, { picture: seen.picture }, 2),
+    Story.when(new RemoveTrack({ trackId: track.id })),
+    Story.then(track, new TrackRemoved({})),
+    Story.query(TracksShowing, { picture: seen.picture }, 1),
+    Story.query(TracksShowing, { picture: "sha256-none" }, 0),
+  );
+});
+
+it.effect("orders the list by length either way, a track of unknown length last", () => {
+  const long = Track.ref(TrackId.make("t-2"));
+  const unknown = Track.ref(TrackId.make("t-3"));
+  return story(
+    asOwner,
+    Story.given(track, new TrackImported({ ...file, seconds: 61.5 })),
+    Story.given(long, new TrackImported({ ...file, title: "Long", seconds: 600 })),
+    Story.given(unknown, new TrackImported({ ...file, title: "Unknown" })),
+    Story.query(FindTracks, { text: "", sort: "length" }, [id("t-1"), id("t-2"), id("t-3")]),
+    Story.query(FindTracks, { text: "", sort: "length", descending: true }, [
+      id("t-2"),
+      id("t-1"),
+      id("t-3"),
+    ]),
+  );
+});
 
 it.effect("refuses to describe a track that was never imported", () =>
   story(

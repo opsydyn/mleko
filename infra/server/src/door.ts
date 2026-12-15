@@ -21,6 +21,8 @@ export type Asked = Data.TaggedEnum<{
   /** Read the track's file's tags again. */
   RetagTrack: { readonly id: string };
   TrackAudio: { readonly id: string };
+  /** A picture the bucket keeps, by its content's hash. */
+  ReadPicture: { readonly hash: string };
   /** Take the track out of the library, and its file with it where no other track has it. */
   RemoveTrack: { readonly id: string };
   /** Make a key for a listener. */
@@ -63,6 +65,9 @@ const keys = (method: string, id: string | undefined, leaf: string | undefined):
   return method === "DELETE" ? Asked.RevokeKey({ id }) : Asked.Nothing();
 };
 
+/** What a picture is kept under: the SHA-256 of its bytes, and nothing a path could hide in. */
+const pictureHash = /^sha256-[0-9a-f]{64}$/;
+
 /** What a request for `pathname` with `method` asks for. */
 export const routeOf = (method: string, pathname: string): Asked => {
   if (method === "OPTIONS") return Asked.Preflight();
@@ -79,6 +84,10 @@ export const routeOf = (method: string, pathname: string): Asked => {
   // Beside `/tracks` and not under it, where it would be a track of that name.
   if (root === "facets")
     return id === undefined && method === "GET" ? Asked.ListFacets() : Asked.Nothing();
+  if (root === "pictures")
+    return id !== undefined && leaf === undefined && method === "GET" && pictureHash.test(id)
+      ? Asked.ReadPicture({ hash: id })
+      : Asked.Nothing();
   return Asked.Nothing();
 };
 
@@ -90,6 +99,7 @@ export const needs: (asked: Asked) => "Nobody" | "Actor" | "Owner" = Asked.$matc
   ListFacets: () => "Actor" as const,
   ReadTrack: () => "Actor" as const,
   TrackAudio: () => "Actor" as const,
+  ReadPicture: () => "Actor" as const,
   // To someone with no key, a route that is not there looks like every other.
   Nothing: () => "Actor" as const,
   StoreTrack: () => "Owner" as const,

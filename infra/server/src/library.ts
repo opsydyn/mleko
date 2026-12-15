@@ -23,6 +23,13 @@ const tagged = {
   year: Schema.optional(Schema.String),
   /** The recording's id at MusicBrainz, which names it on any server. */
   musicBrainz: Schema.optional(Schema.String),
+  /**
+   * The file's picture, by its content's hash: the bucket keeps the picture under it, so
+   * tracks with the same picture have it stored once, and no event holds a picture.
+   */
+  picture: Schema.optional(Schema.String),
+  /** How long the file runs, where the file says. */
+  seconds: Schema.optional(Schema.Number),
 };
 
 /** What is recorded of a track when its file has been stored. */
@@ -47,6 +54,8 @@ const storedOf = (from: Stored): Stored => ({
   ...(from.genre === undefined ? {} : { genre: from.genre }),
   ...(from.year === undefined ? {} : { year: from.year }),
   ...(from.musicBrainz === undefined ? {} : { musicBrainz: from.musicBrainz }),
+  ...(from.picture === undefined ? {} : { picture: from.picture }),
+  ...(from.seconds === undefined ? {} : { seconds: from.seconds }),
 });
 
 export class TrackImported extends Domain.Event("TrackImported", stored) {}
@@ -167,7 +176,15 @@ export const searchOf = (row: Pick<TrackRow, "title" | "artist" | "album">) =>
   sortOf([row.title, row.artist, row.album].filter((part) => part !== undefined).join("\n"));
 
 /** The columns the list can be ordered by. */
-export const trackSorts = ["title", "artist", "album", "genre", "year", "format"] as const;
+export const trackSorts = [
+  "title",
+  "artist",
+  "album",
+  "genre",
+  "year",
+  "format",
+  "length",
+] as const;
 export type TrackSortBy = (typeof trackSorts)[number];
 
 /** The short name of each kind of file, by the content type it is stored with. */
@@ -196,10 +213,10 @@ const sorted = (said: string | undefined) => (said === undefined ? undefined : s
 
 /**
  * What a row is ordered by in each column, and matched by in a filter: text without
- * regard to case, a year as a number. Nothing where the track does not say.
+ * regard to case, a year and a length as numbers. Nothing where the track does not say.
  */
 export const keysOf = (
-  row: Pick<TrackRow, "title" | "artist" | "album" | "genre" | "year" | "contentType">,
+  row: Pick<TrackRow, "title" | "artist" | "album" | "genre" | "year" | "contentType" | "seconds">,
 ): Record<TrackSortBy, string | number | undefined> => ({
   title: sortOf(row.title),
   artist: sorted(row.artist),
@@ -207,6 +224,7 @@ export const keysOf = (
   genre: sorted(row.genre),
   year: yearOf(row.year),
   format: formatOf(row.contentType),
+  length: row.seconds,
 });
 
 /** Which tracks are asked for: those a text is in, of one genre, year or kind of file. */
@@ -281,6 +299,8 @@ export class TrackStore extends Context.Service<
     readonly remove: (ids: ReadonlyArray<TrackId>) => Effect.Effect<void, never, RuntimeContext>;
     /** How many tracks have this file. */
     readonly holding: (media: string) => Effect.Effect<number, never, RuntimeContext>;
+    /** How many tracks have this picture. */
+    readonly showing: (picture: string) => Effect.Effect<number, never, RuntimeContext>;
     /**
      * The tracks asked for, a page at a time, in the order asked for. A track that says
      * nothing in the order's column comes last whichever way it runs, and tracks level in
@@ -363,6 +383,8 @@ export const MemoryTrackStore = Layer.sync(TrackStore, () => {
       }),
     holding: (media) =>
       Effect.sync(() => [...held.values()].filter((row) => row.media === media).length),
+    showing: (picture) =>
+      Effect.sync(() => [...held.values()].filter((row) => row.picture === picture).length),
     find: (asking, ordering, page) =>
       Effect.sync(() => {
         const after = placeOf(page.after, ordering);
@@ -513,11 +535,31 @@ const TracksHoldingLive = TracksHolding.toLayer(
   }),
 );
 
+/**
+ * How many tracks in the library have this picture. As with a file, a picture is kept
+ * once however many tracks have it, and may be cleared away only when this is none.
+ */
+export class TracksShowing extends Domain.Query("TracksShowing", {
+  input: { picture: Schema.String },
+  success: Schema.Int,
+  waitsFor: [TrackList],
+  middleware: [Session],
+}) {}
+
+const TracksShowingLive = TracksShowing.toLayer(
+  Effect.gen(function* () {
+    const store = yield* TrackStore;
+    return Effect.fn(function* ({ picture }) {
+      return yield* store.showing(picture);
+    });
+  }),
+);
+
 export class Library extends Domain.Model("Library", {
   aggregates: [Track, KeyRing],
   views: [TrackSummary],
   projections: [TrackList],
-  queries: [FindTracks, CountTracks, TrackFacets, TracksHolding],
+  queries: [FindTracks, CountTracks, TrackFacets, TracksHolding, TracksShowing],
 }) {}
 
 /** The list's writer and its readers, which all need a `TrackStore`. */
@@ -527,6 +569,7 @@ export const LibraryHandlers = Layer.mergeAll(
   CountTracksLive,
   TrackFacetsLive,
   TracksHoldingLive,
+  TracksShowingLive,
 );
 
 /** What the Worker asks of the model across tracks, for an actor it has already found. */
@@ -534,5 +577,5 @@ export class LibraryApi extends Domain.Api("LibraryApi", {
   model: Library,
   commands: [],
   views: [],
-  queries: ["FindTracks", "CountTracks", "TrackFacets", "TracksHolding"],
+  queries: ["FindTracks", "CountTracks", "TrackFacets", "TracksHolding", "TracksShowing"],
 }) {}

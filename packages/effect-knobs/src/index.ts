@@ -177,6 +177,7 @@ export {
   sortedBy,
   sortedTracks,
   trackColumns,
+  trackTime,
   type TrackColumn,
   type TrackRow,
   type TrackSort,

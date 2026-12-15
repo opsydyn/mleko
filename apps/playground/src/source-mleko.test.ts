@@ -255,6 +255,62 @@ const taggedServer = Layer.succeed(
   ),
 );
 
+const hash = `sha256-${"ab".repeat(32)}`;
+const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 7, 7]);
+/** A server whose one track's file had a picture, and said how long it ran. */
+const picturedServer = (seen: Array<Seen>) =>
+  Layer.succeed(
+    HttpClient.HttpClient,
+    HttpClient.make((request, url) => {
+      const authorization = request.headers["authorization"];
+      seen.push({ path: url.pathname, range: undefined, authorization });
+      const answer =
+        url.pathname === "/"
+          ? json({ mleko: { id: "spike", name: "mleko" } })
+          : url.pathname === `/pictures/${hash}` && authorization === withKey
+            ? new Response(jpeg, { headers: { "content-type": "image/jpeg" } })
+            : url.pathname === "/pictures/sha256-words"
+              ? new Response("not a picture")
+              : url.pathname === "/tracks/t-1"
+                ? json({ ...summary, picture: hash, seconds: 215.25 })
+                : new Response("Not found", { status: 404 });
+      return Effect.succeed(HttpClientResponse.fromWeb(request, answer));
+    }),
+  );
+
+it.effect("says how long a track runs, and fetches its picture by the hash the server gave", () => {
+  const seen: Array<Seen> = [];
+  return Effect.gen(function* () {
+    const source = yield* mlekoSource("http://music.test", key);
+    const track = yield* source.track("t-1");
+    expect(track.seconds).toBe(215.25);
+    expect(track.cover).toBe(hash);
+    const picture = { type: "image/jpeg", bytes: jpeg };
+    expect(yield* source.cover(track)).toEqual(Option.some(picture));
+    expect(yield* source.thumb(hash)).toEqual(Option.some(picture));
+    // The picture is asked for with the key, as everything is.
+    expect(seen.filter((ask) => ask.path === `/pictures/${hash}`)).toEqual([
+      { path: `/pictures/${hash}`, range: undefined, authorization: withKey },
+      { path: `/pictures/${hash}`, range: undefined, authorization: withKey },
+    ]);
+    // One the server does not have, and an answer that is no picture, give none and fail nothing.
+    expect(yield* source.thumb("sha256-none")).toEqual(Option.none());
+    expect(yield* source.thumb("sha256-words")).toEqual(Option.none());
+  }).pipe(Effect.provide(picturedServer(seen)));
+});
+
+it.effect("asks for no picture of a track that has none", () => {
+  const seen: Array<Seen> = [];
+  return Effect.gen(function* () {
+    const source = yield* mlekoSource("http://music.test", key);
+    const track = yield* source.track("t-1");
+    expect(track.cover).toBeUndefined();
+    expect(track.seconds).toBeUndefined();
+    expect(yield* source.cover(track)).toEqual(Option.none());
+    expect(seen.some((ask) => ask.path.startsWith("/pictures"))).toBe(false);
+  }).pipe(Effect.provide(server(seen)));
+});
+
 it.effect("carries what a file's tags said, and both names that hold on any server", () =>
   Effect.gen(function* () {
     const source = yield* mlekoSource("http://music.test", key);

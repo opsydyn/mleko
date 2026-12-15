@@ -99,6 +99,80 @@ it("returns for any bytes at all, opening as FLAC or not", () => {
   );
 });
 
+// --- A FLAC file's picture -----------------------------------------------------------
+
+const big = (value: number) => [24, 16, 8, 0].map((shift) => (value >>> shift) & 0xff);
+const jpeg = (mark: number) => Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, mark, mark, mark]);
+const text8 = (text: string) => {
+  const encoded = utf8.encode(text);
+  return bytes(big(encoded.length), encoded);
+};
+/** A PICTURE block's contents: what it is of, its type, a description, its size, its bytes. */
+const pictured = (kind: number, image: Uint8Array, described = "") =>
+  bytes(
+    big(kind),
+    text8("image/jpeg"),
+    text8(described),
+    new Uint8Array(16),
+    big(image.length),
+    image,
+  );
+const opened = (...blocks: ReadonlyArray<Uint8Array>) =>
+  bytes([0x66, 0x4c, 0x61, 0x43], streamInfo, ...blocks);
+
+it("reads a file's picture, with its comments or with none", () => {
+  const file = opened(
+    block(6, pictured(3, jpeg(1), "the front")),
+    block(4, comment(["TITLE=Tone"]), true),
+  );
+  expect(readFlacTags(file)).toEqual({
+    title: "Tone",
+    picture: { type: "image/jpeg", bytes: jpeg(1) },
+  });
+  expect(readFlacTags(opened(block(6, pictured(3, jpeg(1)), true)))).toEqual({
+    picture: { type: "image/jpeg", bytes: jpeg(1) },
+  });
+  // A whole file's tags are its picture alone, where that is all it has.
+  expect(tagsIn(opened(block(6, pictured(3, jpeg(1)), true))).picture?.bytes).toEqual(jpeg(1));
+});
+
+it("prefers a front cover, then a picture of no stated kind, then the first of any other", () => {
+  const artist = block(6, pictured(8, jpeg(8)));
+  const other = block(6, pictured(0, jpeg(0)));
+  const front = block(6, pictured(3, jpeg(3)));
+  const last = block(1, new Uint8Array(4), true);
+  expect(readFlacTags(opened(artist, other, front, last)).picture?.bytes).toEqual(jpeg(3));
+  expect(readFlacTags(opened(artist, other, last)).picture?.bytes).toEqual(jpeg(0));
+  expect(readFlacTags(opened(artist, block(6, pictured(4, jpeg(4))), last)).picture?.bytes).toEqual(
+    jpeg(8),
+  );
+});
+
+it("passes over a picture that is not one, is cut short, or is too large to keep", () => {
+  const text = Uint8Array.from([1, 2, 3, 4, 5, 6, 7, 8]);
+  expect(readFlacTags(opened(block(6, pictured(3, text), true)))).toEqual({});
+  // The block says its picture is longer than the block.
+  const whole = pictured(3, jpeg(1));
+  expect(readFlacTags(opened(block(6, whole.subarray(0, whole.length - 3), true)))).toEqual({});
+  expect(readFlacTags(opened(block(6, whole.subarray(0, 20), true)))).toEqual({});
+  // And a smaller picture after one passed over is the one kept.
+  const large = new Uint8Array(10 * 1024 * 1024 + 1);
+  large.set(jpeg(9));
+  const head = pictured(3, new Uint8Array(0)).subarray(0, -4);
+  const heavy = new Uint8Array(head.length + 4 + large.length);
+  heavy.set(head);
+  heavy.set(big(large.length), head.length);
+  heavy.set(large, head.length + 4);
+  const blockHead = [6, heavy.length >> 16, (heavy.length >> 8) & 0xff, heavy.length & 0xff];
+  const file = new Uint8Array(4 + streamInfo.length + 4 + heavy.length + 4 + 60);
+  file.set([0x66, 0x4c, 0x61, 0x43]);
+  file.set(streamInfo, 4);
+  file.set(blockHead, 4 + streamInfo.length);
+  file.set(heavy, 8 + streamInfo.length);
+  file.set(block(6, pictured(0, jpeg(2)), true), 8 + streamInfo.length + heavy.length);
+  expect(readFlacTags(file).picture?.bytes).toEqual(jpeg(2));
+});
+
 // --- A whole file's tags ------------------------------------------------------------
 
 const ascii = (text: string) => Array.from(text, (character) => character.charCodeAt(0));

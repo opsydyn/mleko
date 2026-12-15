@@ -17,7 +17,15 @@ import { faces, tokens } from "./skin.ts";
 // which is picked are the caller's.
 
 /** The columns, in the order they stand. */
-export const trackColumns = ["Title", "Artist", "Album", "Genre", "Year", "Format"] as const;
+export const trackColumns = [
+  "Title",
+  "Artist",
+  "Album",
+  "Genre",
+  "Year",
+  "Format",
+  "Time",
+] as const;
 export type TrackColumn = (typeof trackColumns)[number];
 const Column = Schema.Literals(trackColumns);
 
@@ -42,6 +50,10 @@ const Row = Schema.Struct({
   year: Schema.optionalKey(Schema.Number),
   /** The kind of file, such as `flac`. */
   format: Schema.optionalKey(Schema.String),
+  /** How long the track runs, in seconds. */
+  seconds: Schema.optionalKey(Schema.Number),
+  /** The track's artwork: anything an `<img>` can load, an object URL included. */
+  picture: Schema.optionalKey(Schema.String),
 });
 export type TrackRow = typeof Row.Type;
 
@@ -61,9 +73,29 @@ const Props = Schema.Struct({
   selected: Schema.optionalKey(Schema.String),
   /** The track the caller holds or is fetching, lit as the current one. */
   current: Schema.optionalKey(Schema.String),
+  /**
+   * Whether a line has a place for its picture. A track without one shows the place
+   * empty, so the titles stand in one column as pictures arrive.
+   */
+  pictured: Schema.optionalKey(Schema.Boolean),
   /** Out of use: dimmed, and it takes nothing. */
   disabled: Schema.optionalKey(Schema.Boolean),
 });
+
+const two = (value: number) => String(value).padStart(2, "0");
+/** A length as a deck prints it: minutes and seconds, and hours before them past the first. */
+export const trackTime = (seconds: number): string => {
+  const whole = Math.max(0, Math.round(seconds));
+  const [hours, minutes, rest] = [
+    Math.floor(whole / 3600),
+    Math.floor(whole / 60) % 60,
+    whole % 60,
+  ];
+  return Bool.match(hours > 0, {
+    onTrue: () => `${hours}:${two(minutes)}:${two(rest)}`,
+    onFalse: () => `${minutes}:${two(rest)}`,
+  });
+};
 
 /** What a column shows of a track, or nothing where the track does not say. */
 const shown = (row: TrackRow, column: TrackColumn): string | undefined =>
@@ -74,6 +106,7 @@ const shown = (row: TrackRow, column: TrackColumn): string | undefined =>
     Genre: row.genre,
     Year: given(row.year, String),
     Format: row.format?.toUpperCase(),
+    Time: given(row.seconds, trackTime),
   })[column];
 
 const words = new Intl.Collator(undefined, { sensitivity: "base", numeric: true });
@@ -83,6 +116,7 @@ const worded: Order.Order<string> = (left, right) =>
 const inColumn = (column: TrackColumn): Order.Order<TrackRow> =>
   Match.value(column).pipe(
     Match.when("Year", () => Order.mapInput(Order.Number, (row: TrackRow) => row.year ?? 0)),
+    Match.when("Time", () => Order.mapInput(Order.Number, (row: TrackRow) => row.seconds ?? 0)),
     Match.orElse(() => Order.mapInput(worded, (row: TrackRow) => shown(row, column) ?? "")),
   );
 
@@ -177,12 +211,13 @@ const table = Style.make({
 });
 /** How wide each column stands. The words take what the numbers leave. */
 const widths: Record<TrackColumn, string> = {
-  Title: "30%",
-  Artist: "22%",
-  Album: "22%",
-  Genre: "14%",
+  Title: "32%",
+  Artist: "21%",
+  Album: "21%",
+  Genre: "13%",
   Year: "58px",
   Format: "64px",
+  Time: "76px",
 };
 // The headings stay in view as the lines go by under them.
 const head = Style.make({
@@ -254,6 +289,18 @@ const titled = cell.pipe(
   ),
 );
 const mark = Style.make({ display: "inline-block", width: "14px", flex: "none" });
+// A line's picture is a small window let into the display, dark until a picture is in it.
+const thumb = Style.make({
+  display: "inline-block",
+  width: "28px",
+  height: "28px",
+  marginRight: "9px",
+  verticalAlign: "middle",
+  borderRadius: "2px",
+  objectFit: "cover",
+  background: "#050908",
+  boxShadow: "inset 0 0 0 1px rgb(255 255 255 / 0.08), 0 1px 0 rgb(255 255 255 / 0.05)",
+});
 const numbered = cell.pipe(Style.merge(Style.make({ fontVariantNumeric: "tabular-nums" })));
 const note = Style.make({
   padding: "18px 12px",
@@ -266,6 +313,7 @@ const cellOf = (column: TrackColumn) =>
   Match.value(column).pipe(
     Match.when("Title", () => titled),
     Match.when("Year", () => numbered),
+    Match.when("Time", () => numbered),
     Match.orElse(() => cell),
   );
 
@@ -300,6 +348,17 @@ const sign = (on: boolean) => Bool.match(on, { onTrue: () => "▶", onFalse: () 
 const marked = (on: boolean) =>
   Bool.match(on, { onTrue: () => "true" as const, onFalse: () => undefined });
 
+/** The place for a line's picture: the picture, or the place left empty. */
+const thumbOf = <M>(h: Html.H<M>, picture: string | undefined) =>
+  Option.match(Option.fromUndefinedOr(picture), {
+    onNone: () => h.span.attrs({ "aria-hidden": "true", "data-art": "none" }).pipe(css(thumb)),
+    onSome: (src) =>
+      h.img
+        .attrs({ src, alt: "", decoding: "async", loading: "lazy", draggable: "false" })
+        .attr("data-art", "picture")
+        .pipe(css(thumb)),
+  });
+
 export const TrackTable = Html.component({
   name: "TrackTable",
   props: Props,
@@ -311,7 +370,7 @@ export const TrackTable = Html.component({
   // The order, the pick and the track held are all the caller's, so each goes straight out.
   update: ($, event) => $.emit(event),
   view: (h) => {
-    const { label, rows, empty, sort, selected, current, disabled } = h.props;
+    const { label, rows, empty, sort, selected, current, pictured, disabled } = h.props;
     const out = disabled === true;
     // Tab stops on the picked line, or on the first where none of these is picked.
     const stop = Option.getOrElse(
@@ -401,6 +460,7 @@ export const TrackTable = Html.component({
                                     .attrs({ "aria-hidden": "true" })
                                     .pipe(css(mark))
                                     .children(sign(current === row.id)),
+                                column === "Title" && pictured === true && thumbOf(h, row.picture),
                                 text,
                               );
                           }),

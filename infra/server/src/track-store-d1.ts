@@ -32,6 +32,8 @@ type Stored = {
   readonly genre: string | null;
   readonly year: string | null;
   readonly musicbrainz: string | null;
+  readonly picture: string | null;
+  readonly seconds: number | null;
 };
 
 const rowOf = (stored: Stored): TrackRow => ({
@@ -45,6 +47,8 @@ const rowOf = (stored: Stored): TrackRow => ({
   ...(stored.genre === null ? {} : { genre: stored.genre }),
   ...(stored.year === null ? {} : { year: stored.year }),
   ...(stored.musicbrainz === null ? {} : { musicBrainz: stored.musicbrainz }),
+  ...(stored.picture === null ? {} : { picture: stored.picture }),
+  ...(stored.seconds === null ? {} : { seconds: stored.seconds }),
 });
 
 /** A row's values in the order `write` names its columns. */
@@ -68,6 +72,8 @@ const valuesOf = (row: TrackRow) => {
     keys.genre ?? null,
     keys.year ?? null,
     keys.format ?? null,
+    row.picture ?? null,
+    row.seconds ?? null,
   ];
 };
 
@@ -92,6 +98,8 @@ const columns = [
   "genre_sort",
   "year_number",
   "format",
+  "picture",
+  "seconds",
 ];
 const write =
   `INSERT INTO tracks (${columns.join(", ")}) VALUES (${columns.map(() => "?").join(", ")}) ` +
@@ -100,7 +108,8 @@ const write =
     .map((column) => `${column} = excluded.${column}`)
     .join(", ")}`;
 const read =
-  "SELECT id, title, media, content_type, bytes, artist, album, genre, year, musicbrainz FROM tracks";
+  "SELECT id, title, media, content_type, bytes, artist, album, genre, year, musicbrainz, " +
+  "picture, seconds FROM tracks";
 
 /** The column each order goes by. None of these is ever what a caller wrote. */
 const columnOf: Record<TrackSortBy, string> = {
@@ -110,6 +119,7 @@ const columnOf: Record<TrackSortBy, string> = {
   genre: "genre_sort",
   year: "year_number",
   format: "format",
+  length: "seconds",
 };
 
 type Clause = readonly [sql: string, values: ReadonlyArray<string | number>];
@@ -163,6 +173,7 @@ type Tally = { readonly value: string; readonly tracks: number };
 
 const drop = "DELETE FROM tracks WHERE id = ?";
 const count = "SELECT COUNT(*) AS held FROM tracks WHERE media = ?";
+const shown = "SELECT COUNT(*) AS held FROM tracks WHERE picture = ?";
 
 /** The clauses for a page: which rows are asked for, and where the page starts. */
 const paged = (asking: Asking, ordering: Ordering, after: string | undefined) => {
@@ -193,6 +204,12 @@ export const trackStoreOver = (
     database
       .prepare(count)
       .bind(media)
+      .all<{ readonly held: number }>()
+      .pipe(Effect.map((found) => found.results[0]?.held ?? 0)),
+  showing: (picture) =>
+    database
+      .prepare(shown)
+      .bind(picture)
       .all<{ readonly held: number }>()
       .pipe(Effect.map((found) => found.results[0]?.held ?? 0)),
   find: (asking, ordering, page) => {

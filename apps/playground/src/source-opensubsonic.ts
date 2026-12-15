@@ -34,6 +34,8 @@ const offsetOf = (from: string | undefined) => {
 
 /** The largest the sleeve is drawn, so a server need send no bigger a cover than this. */
 const coverSize = 600;
+/** The largest a cover is drawn beside a list of tracks, on a screen of two dots to the point. */
+const thumbSize = 320;
 
 /** What to tell someone whose library did not answer as hoped. */
 const refusal = (failure: ProtocolFailure) =>
@@ -62,6 +64,7 @@ type Song = {
   readonly year?: number | undefined;
   readonly suffix?: string | undefined;
   readonly coverArt?: string | undefined;
+  readonly duration?: number | undefined;
   readonly musicBrainzId?: string | undefined;
 };
 
@@ -76,13 +79,14 @@ const trackOf =
     ...(song.genre ? { genre: song.genre } : {}),
     ...(song.year ? { year: song.year } : {}),
     ...(song.suffix ? { suffix: song.suffix } : {}),
+    ...(song.duration ? { seconds: song.duration } : {}),
     ...(song.coverArt ? { cover: song.coverArt } : {}),
     same: song.musicBrainzId ? { musicBrainz: song.musicBrainzId } : {},
   });
 
-const fetchCover = (client: Client) => (id: string) =>
+const fetchCover = (client: Client, size: number) => (id: string) =>
   Effect.gen(function* () {
-    const media = yield* client.coverArt({ id, size: coverSize });
+    const media = yield* client.coverArt({ id, size });
     const chunks = yield* Stream.runCollect(media.bytes);
     return Option.fromUndefinedOr(pictureFrom(joined(chunks)));
   }).pipe(
@@ -111,7 +115,7 @@ const sourceOver = (address: string, name: string, client: Client): MusicSource 
   const cover = (found: SourceTrack) =>
     Option.match(Option.fromUndefinedOr(found.cover), {
       onNone: () => Effect.succeed(Option.none()),
-      onSome: fetchCover(client),
+      onSome: fetchCover(client, coverSize),
     });
   return {
     id,
@@ -154,6 +158,7 @@ const sourceOver = (address: string, name: string, client: Client): MusicSource 
         Effect.mapError(failed),
       ),
     cover,
+    thumb: fetchCover(client, thumbSize),
     audio: audioFrom(client),
   };
 };

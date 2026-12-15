@@ -1,6 +1,6 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import { layerDurableObjects } from "@alchemy.run/domain/Cloudflare";
-import { tagsIn } from "@mleko/audio/tags";
+import { secondsIn, tagsIn } from "@mleko/audio/tags";
 import {
   Config,
   Context,
@@ -45,12 +45,13 @@ import { D1TrackStore } from "./track-store-d1.ts";
 //   GET    /facets                      each genre, year and format, with its tracks counted
 //   GET    /tracks/<id>                 what the library knows of the track
 //   GET    /tracks/<id>/audio           its audio; HEAD and Range are answered
+//   GET    /pictures/<hash>             a picture a track names, which never changes
 // and for the owner alone:
-//   PUT    /tracks/<id>?title=<title>   the file as the body; its tags are read, and name
-//                                       it where no title is given
-//   POST   /tracks/<id>/tags            read its file's tags again, and record what they say
-//   DELETE /tracks/<id>                 take it out of the library, and its file where no
-//                                       other track has it
+//   PUT    /tracks/<id>?title=<title>   the file as the body; its tags, picture and length
+//                                       are read, and the tags name it where no title is given
+//   POST   /tracks/<id>/tags            read its file again, and record what it says now
+//   DELETE /tracks/<id>                 take it out of the library, and its file and its
+//                                       picture where no other track has them
 //   POST   /keys?listener=<name>        a new key for that listener, shown this once
 //   GET    /keys                        every key's id, whose it is, and when it was revoked
 //   DELETE /keys/<id>                   revoke a key
@@ -112,11 +113,55 @@ type Shelf = {
   readonly ownerKey: Redacted.Redacted<string>;
 };
 
-/** What a file's tags say of it, as the model records them: all but its picture. */
-const described = (bytes: ArrayBuffer) => {
-  const { picture: _, ...tags } = tagsIn(new Uint8Array(bytes));
-  return tags;
-};
+/** Where the bucket keeps a picture: beside the audio, under its own content's hash. */
+const pictureAt = (hash: string) => `pictures/${hash}`;
+
+/**
+ * What a file says of itself, as the model records it: its tags, how long it runs, and
+ * its picture by its hash. The picture's bytes go to the bucket and nowhere else, and
+ * are there before any track names them.
+ */
+const described = ({ media }: Shelf, bytes: ArrayBuffer) =>
+  Effect.gen(function* () {
+    const whole = new Uint8Array(bytes);
+    const { picture, ...tags } = tagsIn(whole);
+    const seconds = secondsIn(whole);
+    const timed: typeof tags & { readonly seconds?: number; readonly picture?: string } = {
+      ...tags,
+      ...(seconds === undefined ? {} : { seconds }),
+    };
+    if (picture === undefined) return timed;
+    const digest = yield* Effect.promise(() => crypto.subtle.digest("SHA-256", picture.bytes));
+    const hash = `sha256-${hex(digest)}`;
+    yield* media.put(pictureAt(hash), picture.bytes, {
+      httpMetadata: { contentType: picture.type },
+    });
+    return { ...timed, picture: hash };
+  });
+
+/**
+ * Clears a picture out of the bucket where no track has it any longer, asked once the
+ * list has taken in what `receipt` recorded. One that could not be counted or cleared
+ * is left for another day.
+ */
+const unpictured = (
+  { hosted, media }: Shelf,
+  picture: string | undefined,
+  receipt: { readonly stream: string; readonly version: number },
+) =>
+  Effect.gen(function* () {
+    if (picture === undefined) return;
+    const library = yield* Effect.provide(
+      LibraryApi.clientInProcess,
+      trusting(yield* CurrentActor),
+    );
+    const others = yield* library.TracksShowing({ picture }, { atLeast: receipt });
+    if (others === 0) yield* media.delete(pictureAt(picture));
+  }).pipe(
+    Effect.scoped,
+    Effect.provide(hosted),
+    Effect.catchTag("ConsistencyTimeout", () => Effect.void),
+  );
 
 /**
  * Stores the file under its content's hash, then records the track with what its tags
@@ -130,7 +175,7 @@ const store = (shelf: Shelf, id: TrackId, title: string | null, request: Request
     const key = `sha256-${hex(digest)}`;
     const contentType = request.headers["content-type"] ?? "application/octet-stream";
     yield* media.put(key, bytes, { httpMetadata: { contentType } });
-    const tags = described(bytes);
+    const tags = yield* described(shelf, bytes);
     const receipt = yield* tracks.send(
       new ImportTrack({
         ...tags,
@@ -156,17 +201,21 @@ const store = (shelf: Shelf, id: TrackId, title: string | null, request: Request
   );
 
 /**
- * Reads a track's file from the bucket again and records what its tags say now: for a
- * track imported before its tags were read, or before the reader could read them.
+ * Reads a track's file from the bucket again and records what it says now: for a track
+ * imported before its tags, picture or length were read, or before the reader could
+ * read them. A picture the track had, and no track has now, is cleared away.
  */
 const retag = (shelf: Shelf, id: TrackId, key: string) =>
   Effect.gen(function* () {
     const { media, tracks } = shelf;
     const object = yield* media.get(key);
     if (object === null) return notFound;
-    const tags = described(yield* object.arrayBuffer());
+    const before = yield* tracks.get(Track.ref(id));
+    const tags = yield* described(shelf, yield* object.arrayBuffer());
     const receipt = yield* tracks.send(new DescribeTrack({ ...tags, trackId: id }));
     yield* readable(shelf, id, receipt);
+    const had = before._tag === "Imported" ? before.picture : undefined;
+    if (had !== tags.picture) yield* unpictured(shelf, had, receipt);
     return yield* HttpServerResponse.json({ tags, version: receipt.version }, { headers: cors });
   }).pipe(
     Effect.catchTag("NotImported", () => Effect.sync(() => notFound)),
@@ -174,12 +223,13 @@ const retag = (shelf: Shelf, id: TrackId, key: string) =>
   );
 
 /**
- * Takes a track out of the library, then its file out of the bucket unless another track
- * has the same file. The track's own state is read, not its summary, which can lag: a
- * track just imported can be removed at once.
+ * Takes a track out of the library, then its file and its picture out of the bucket
+ * unless another track has the same. The track's own state is read, not its summary,
+ * which can lag: a track just imported can be removed at once.
  */
-const remove = ({ hosted, media, tracks }: Shelf, id: TrackId) =>
+const remove = (shelf: Shelf, id: TrackId) =>
   Effect.gen(function* () {
+    const { media, tracks } = shelf;
     const track = yield* tracks.get(Track.ref(id));
     if (track._tag === "Absent") return notFound;
     const receipt = yield* tracks.send(new RemoveTrack({ trackId: id }));
@@ -191,10 +241,11 @@ const remove = ({ hosted, media, tracks }: Shelf, id: TrackId) =>
     const others = yield* library.TracksHolding({ media: track.media }, { atLeast: receipt });
     // A file that could not be cleared is left for another day: the track is gone already.
     if (others === 0) yield* media.delete(track.media);
+    yield* unpictured(shelf, track.picture, receipt);
     return HttpServerResponse.empty({ status: 204, headers: cors });
   }).pipe(
     Effect.scoped,
-    Effect.provide(hosted),
+    Effect.provide(shelf.hosted),
     Effect.catchTag("NotOwner", () => Effect.sync(() => notTheirs)),
   );
 
@@ -229,6 +280,28 @@ const audio = ({ media }: Shelf, key: string, contentType: string, request: Requ
     return object.readable === undefined
       ? HttpServerResponse.stream(object.body, { status, headers: sent })
       : HttpServerResponse.raw(object.readable, { status, headers: sent });
+  });
+
+/**
+ * A picture from the bucket. Its address is its content's hash, so what is at it never
+ * changes and a caller may keep it for good. It is sent as the kind of picture it was
+ * found to be when it was stored, and a browser is told to take it as nothing else.
+ */
+const picture = ({ media }: Shelf, hash: string) =>
+  Effect.gen(function* () {
+    const object = yield* media.get(pictureAt(hash));
+    if (object === null) return notFound;
+    const headers = {
+      ...cors,
+      "content-type": object.httpMetadata?.contentType ?? "application/octet-stream",
+      "content-length": String(object.size),
+      "cache-control": "private, max-age=31536000, immutable",
+      "x-content-type-options": "nosniff",
+      etag: object.httpEtag,
+    };
+    return object.readable === undefined
+      ? HttpServerResponse.stream(object.body, { headers })
+      : HttpServerResponse.raw(object.readable, { headers });
   });
 
 /** A whole number a caller gave, or none where it gave nothing that reads as one. */
@@ -448,6 +521,8 @@ const answerTo = (shelf: Shelf, asked: Asked, request: Request, url: URL, actor:
         return yield* withTrack(shelf, asked.id, (_id, file) =>
           audio(shelf, file.media, file.contentType, request),
         );
+      case "ReadPicture":
+        return yield* picture(shelf, asked.hash);
       case "IssueKey":
         return yield* issue(shelf, url);
       case "ListKeys":

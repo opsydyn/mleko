@@ -25,6 +25,8 @@ export type SourceTrack = {
   readonly year?: number;
   /** A file extension without its dot, such as `flac`, where the source knows one. */
   readonly suffix?: string;
+  /** How long the track runs, in seconds, where the source says. */
+  readonly seconds?: number;
   /** The source's id for the track's cover, where it has one. */
   readonly cover?: string;
   /**
@@ -62,7 +64,15 @@ type Found = {
 };
 
 /** What a source that arranges its library can order it by. */
-export const sourceSorts = ["title", "artist", "album", "genre", "year", "format"] as const;
+export const sourceSorts = [
+  "title",
+  "artist",
+  "album",
+  "genre",
+  "year",
+  "format",
+  "length",
+] as const;
 
 /**
  * How a search's tracks are asked for, of a source that arranges its library: in an
@@ -111,6 +121,11 @@ export type MusicSource = {
   readonly track: (id: string) => Effect.Effect<SourceTrack, SourceFailure>;
   /** A track's cover, or none: a track plays without one, so this never fails. */
   readonly cover: (track: SourceTrack) => Effect.Effect<Option.Option<Picture>>;
+  /**
+   * A cover by the source's id for it, no larger than a list of tracks shows it where
+   * the source can make it smaller. As with `cover`, this never fails.
+   */
+  readonly thumb: (cover: string) => Effect.Effect<Option.Option<Picture>>;
   /** A track's audio as the source holds it, all of it or one range. */
   readonly audio: (
     track: SourceTrack,

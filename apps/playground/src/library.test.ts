@@ -1,3 +1,5 @@
+import { resolveObjectURL } from "node:buffer";
+
 import { expect, it } from "@effect/vitest";
 import { Effect, Layer, Option, Redacted } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
@@ -39,6 +41,7 @@ const songs = [
     contentType: "audio/flac",
     genre: "Test",
     year: 2026,
+    duration: 215,
     coverArt: "al-1",
   },
   { id: "s2", isDir: false, title: "Untitled" },
@@ -159,15 +162,55 @@ it.effect("lists the songs a search finds, with artist and album where they are 
           genre: "Test",
           year: 2026,
           format: "flac",
+          seconds: 215,
+          cover: "al-1",
         },
         { id: "s2", title: "Untitled" },
-        { id: "s3", title: "Lost Sleeve", format: "flac" },
+        { id: "s3", title: "Lost Sleeve", format: "flac", cover: "al-gone" },
       ],
       next: null,
       // Such a server does not say how many matched.
       total: null,
     });
   }),
+);
+
+it.effect(
+  "gives a cover one address to show it from, none where there is no picture, and lets it go with its page",
+  () =>
+    Effect.gen(function* () {
+      const seen: Array<URL> = [];
+      const shelf = library(seen, []);
+      // Before any library is connected to there is nothing to ask.
+      expect(yield* shelf.cover({ cover: "al-1" })).toEqual({ cover: "al-1", address: null });
+      yield* login(shelf, "admin");
+      yield* shelf.search({ query: "" });
+      const first = yield* shelf.cover({ cover: "al-1" });
+      const address = first.address ?? "";
+      expect(address).toMatch(/^blob:/);
+      const shown = resolveObjectURL(address);
+      expect(shown?.type).toBe("image/jpeg");
+      expect(new Uint8Array(yield* Effect.promise(() => shown!.arrayBuffer()))).toEqual(cover);
+      // Asked for again, it is the same address, and the server is not asked again.
+      expect(yield* shelf.cover({ cover: "al-1" })).toEqual(first);
+      const asks = seen.filter((url) => url.pathname === "/rest/getCoverArt");
+      expect(asks.map((url) => url.searchParams.get("id"))).toEqual(["al-1"]);
+      // No larger than a list of tracks shows it.
+      expect(asks[0]?.searchParams.get("size")).toBe("320");
+      // A cover the server lists and cannot send has no address, and nothing fails.
+      expect(yield* shelf.cover({ cover: "al-gone" })).toEqual({ cover: "al-gone", address: null });
+
+      // A page that still has the cover keeps its address; one that has not lets it go.
+      yield* shelf.search({ query: "" });
+      expect(resolveObjectURL(address)).toBeDefined();
+      yield* shelf.search({ query: "", from: "50" });
+      expect(resolveObjectURL(address)).toBeUndefined();
+      const again = yield* shelf.cover({ cover: "al-1" });
+      expect(again.address).not.toBe(address);
+      // And another library's covers are its own: connecting lets every address go.
+      yield* login(shelf, "admin");
+      expect(resolveObjectURL(again.address ?? "")).toBeUndefined();
+    }),
 );
 
 const numbered = (count: number) =>
