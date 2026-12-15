@@ -68,7 +68,11 @@ const server = (seen: Array<URL>, held: ReadonlyArray<object> = songs) =>
                 json(
                   envelope({
                     searchResult3: {
-                      song: held.slice(0, Number(url.searchParams.get("songCount") ?? 20)),
+                      song: held.slice(
+                        Number(url.searchParams.get("songOffset") ?? 0),
+                        Number(url.searchParams.get("songOffset") ?? 0) +
+                          Number(url.searchParams.get("songCount") ?? 20),
+                      ),
                     },
                   }),
                 )
@@ -142,11 +146,19 @@ it.effect("lists the songs a search finds, with artist and album where they are 
     const found = yield* shelf.search({ query: " Tone " });
     expect(found).toEqual({
       rows: [
-        { id: "s1", title: "Tone 440", detail: "Fixture Artist · Fixture Album" },
+        {
+          id: "s1",
+          title: "Tone 440",
+          artist: "Fixture Artist",
+          album: "Fixture Album",
+          genre: "Test",
+          year: 2026,
+          format: "flac",
+        },
         { id: "s2", title: "Untitled" },
-        { id: "s3", title: "Lost Sleeve" },
+        { id: "s3", title: "Lost Sleeve", format: "flac" },
       ],
-      more: false,
+      next: null,
     });
   }),
 );
@@ -154,20 +166,37 @@ it.effect("lists the songs a search finds, with artist and album where they are 
 const numbered = (count: number) =>
   Array.from({ length: count }, (_, at) => ({ id: `n${at}`, isDir: false, title: `Song ${at}` }));
 
-it.effect("lists fifty songs, and says there are more only where the server held another", () =>
+it.effect("lists fifty songs a page, and a next page only where the server held another", () =>
   Effect.gen(function* () {
     const searching = (held: number) =>
       Effect.gen(function* () {
         const shelf = makeLibrary(() => Effect.void, server([], numbered(held)));
         yield* login(shelf, "admin");
-        const { rows, more } = yield* shelf.search({ query: "" });
-        return { listed: rows.length, more };
+        const { rows, next } = yield* shelf.search({ query: "" });
+        return { listed: rows.length, next };
       });
-    expect(yield* searching(49)).toEqual({ listed: 49, more: false });
-    // Exactly a full list is all of it.
-    expect(yield* searching(50)).toEqual({ listed: 50, more: false });
-    expect(yield* searching(51)).toEqual({ listed: 50, more: true });
-    expect(yield* searching(200)).toEqual({ listed: 50, more: true });
+    expect(yield* searching(49)).toEqual({ listed: 49, next: null });
+    // Exactly a full page is all of it.
+    expect(yield* searching(50)).toEqual({ listed: 50, next: null });
+    expect(yield* searching(51)).toEqual({ listed: 50, next: "50" });
+    expect(yield* searching(200)).toEqual({ listed: 50, next: "50" });
+  }),
+);
+
+it.effect("goes on from where a page ended, to the last page", () =>
+  Effect.gen(function* () {
+    const shelf = makeLibrary(() => Effect.void, server([], numbered(120)));
+    yield* login(shelf, "admin");
+    const second = yield* shelf.search({ query: "", from: "50" });
+    expect(second.rows.map((row) => row.id)).toEqual(
+      numbered(120)
+        .slice(50, 100)
+        .map((s) => s.id),
+    );
+    expect(second.next).toBe("100");
+    const third = yield* shelf.search({ query: "", from: "100" });
+    expect(third.rows).toHaveLength(20);
+    expect(third.next).toBeNull();
   }),
 );
 

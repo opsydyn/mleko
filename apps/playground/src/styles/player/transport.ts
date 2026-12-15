@@ -231,6 +231,154 @@ Global.rule(".player-setup-panel", {
 Global.rule(".player-setup-panel[hidden]", {
   display: "none",
 });
+/* The library's browse screen. While it is open it is the Player's display: the picture
+   above is drawn down to a strip, the panel takes the room, and the screen fills the
+   panel above the transport. The waveform and the line that says what is playing are put
+   away until it closes; the screen says what is playing itself. */
+const browsing = ".player-browser:not([hidden])";
+Global.rule(`main:has(${browsing})`, {
+  gridTemplateRows: "auto 56px minmax(0, 1fr)",
+});
+/* The panel takes all the footer has, and the line under it what it needs. */
+Global.rule(`footer:has(${browsing})`, {
+  gridTemplateRows: "minmax(0, 1fr) auto",
+});
+Global.rule(`footer > div:has(${browsing}), :has(> .player > ${browsing})`, {
+  boxSizing: "border-box",
+  height: "100%",
+  minHeight: "0",
+});
+Global.rule(`.player:has(> ${browsing})`, {
+  height: "100%",
+  minHeight: "0",
+  gridTemplateRows: "minmax(0, 1fr)",
+  gridAutoRows: "auto",
+});
+Global.rule(`.player:has(> ${browsing}) > .player-wave, .player:has(> ${browsing}) .player-now`, {
+  display: "none",
+});
+Global.rule(".player-browser", {
+  display: "flex",
+  flexDirection: "column",
+  gap: "12px",
+  minWidth: "0",
+  /* Where the page scrolls it has this much, and the page scrolls to the transport. */
+  minHeight: "340px",
+  padding: "14px 16px",
+  border: "1px solid #ffffff14",
+  borderRadius: "10px",
+  background: "linear-gradient(180deg, #23211e, #171614)",
+  boxShadow: "inset 0 1px 1px #ffffff12",
+  /* The screen is its own dark plate, so its legends are printed for one. */
+  "--surface-ink": "#faedda",
+  "--surface-ink-dim": "#b3a795",
+});
+Global.rule(".player-browser[hidden]", {
+  display: "none",
+});
+/* The search, what the library says of it, and the keys for the login and for closing. */
+Global.rule(".player-browser-bar", {
+  display: "grid",
+  gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1.5fr) 84px 84px",
+  alignItems: "end",
+  gap: "10px",
+});
+Global.rule(".player-browser-bar > .player-library-note", {
+  paddingBottom: "7px",
+  overflow: "hidden",
+  whiteSpace: "nowrap",
+  textOverflow: "ellipsis",
+});
+Global.rule(".player-browser-key", {
+  display: "block",
+  flex: "none",
+  width: "84px",
+  height: "24px",
+  marginBottom: "3px",
+});
+/* The table, and beside it what is known of the track picked in it. */
+Global.rule(".player-browser-body", {
+  flex: "1 1 0",
+  display: "grid",
+  gridTemplateColumns: "minmax(0, 1fr) 208px",
+  gap: "12px",
+  minHeight: "0",
+});
+Global.rule(".player-browser-picked", {
+  display: "flex",
+  flexDirection: "column",
+  gap: "8px",
+  minWidth: "0",
+  minHeight: "0",
+  padding: "10px 12px",
+  border: "1px solid #ffffff10",
+  borderRadius: "8px",
+  overflow: "auto",
+  color: "var(--surface-ink)",
+});
+Global.rule(".player-browser-title", {
+  fontSize: "14px",
+  fontWeight: "600",
+  lineHeight: "1.25",
+  overflowWrap: "anywhere",
+});
+Global.rule(".player-browser-known", {
+  display: "grid",
+  gap: "2px",
+  minWidth: "0",
+  fontSize: "12px",
+});
+Global.rule(".player-browser-known > span:last-child", {
+  overflow: "hidden",
+  whiteSpace: "nowrap",
+  textOverflow: "ellipsis",
+});
+Global.rule(".player-browser-load", {
+  display: "block",
+  flex: "none",
+  height: "28px",
+  marginTop: "auto",
+});
+Global.rule(".player-browser-foot", {
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "flex-end",
+  gap: "10px",
+});
+Global.rule(".player-browser-playing", {
+  flex: "1 1 0",
+  minWidth: "0",
+  margin: "0",
+  overflow: "hidden",
+  whiteSpace: "nowrap",
+  textOverflow: "ellipsis",
+  fontSize: "12px",
+  color: "var(--surface-ink)",
+});
+Global.rule(".player-browser-foot > .player-browser-key", {
+  marginBottom: "0",
+});
+/* On a narrow screen the table has the width, and the picked track is known by its line. */
+Global.rule(
+  ".player-browser-body",
+  { gridTemplateColumns: "minmax(0, 1fr)" },
+  { when: When.media("(max-width: 720px)") },
+);
+Global.rule(
+  ".player-browser-picked",
+  { display: "none" },
+  { when: When.media("(max-width: 720px)") },
+);
+Global.rule(
+  ".player-browser-bar",
+  { gridTemplateColumns: "minmax(0, 1fr) 84px 84px" },
+  { when: When.media("(max-width: 720px)") },
+);
+Global.rule(
+  ".player-browser-bar > .player-library-note",
+  { gridColumn: "1 / -1", gridRow: "2", paddingBottom: "0" },
+  { when: When.media("(max-width: 720px)") },
+);
 /* The library's login: where, who and the password on one line, and the key that connects. */
 Global.rule(".player-library-login", {
   display: "grid",

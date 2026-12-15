@@ -94,8 +94,10 @@ async function loadLongTone(page: Page) {
   await expect(library.getByRole("status")).toContainText("mleko test");
   await page.getByLabel("Search the library").fill("long");
   await page.getByLabel("Search the library").press("Enter");
-  await library.getByRole("button", { name: "Long Tone" }).click();
+  await library.getByRole("row", { name: /^Long Tone/ }).dblclick();
   await expect.poll(async () => (await marks(page))["ready"]).toBeDefined();
+  // The library stays open over the deck's display until it is closed.
+  await page.getByRole("button", { name: "Close the library" }).click();
 }
 
 test("starts a track from Mleko's own server on its first bytes, and fetches the rest behind it", async ({
