@@ -38,10 +38,7 @@ const Summary = Schema.Struct({
   musicBrainz: Schema.optional(Schema.String),
 });
 
-/**
- * A page of the server's list of tracks. Only its first page is asked for here. `cursor` is
- * where the next would start, and is null on the last.
- */
+/** A page of the server's list of tracks. `cursor` is where the next starts, and is null on the last. */
 const Listed = Schema.Struct({
   entries: Schema.Array(Schema.Struct({ id: Schema.String, ...Summary.fields })),
   cursor: Schema.NullOr(Schema.String),
@@ -141,18 +138,22 @@ const sourceOver = (
     name: server.name,
     ranges: true,
     // Tracks whose title, artist or album holds what was typed; every track where nothing was.
-    search: (query) =>
-      http.get(`${address}/tracks`, { urlParams: { search: query.trim() } }).pipe(
-        Effect.mapError(unreachable),
-        unknownNow,
-        Effect.flatMap((response) =>
-          Effect.mapError(HttpClientResponse.schemaBodyJson(Listed)(response), unreadable),
+    search: (query, from) =>
+      http
+        .get(`${address}/tracks`, {
+          urlParams: { search: query.trim(), ...(from === undefined ? {} : { after: from }) },
+        })
+        .pipe(
+          Effect.mapError(unreachable),
+          unknownNow,
+          Effect.flatMap((response) =>
+            Effect.mapError(HttpClientResponse.schemaBodyJson(Listed)(response), unreadable),
+          ),
+          Effect.map((listed) => ({
+            tracks: listed.entries.map((entry) => trackOf(id, entry.id, entry)),
+            next: Option.fromNullOr(listed.cursor),
+          })),
         ),
-        Effect.map((listed) => ({
-          tracks: listed.entries.map((entry) => trackOf(id, entry.id, entry)),
-          more: listed.cursor !== null,
-        })),
-      ),
     track,
     cover: () => Effect.succeed(Option.none()),
     audio,

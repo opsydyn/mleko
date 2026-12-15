@@ -39,7 +39,12 @@ const summary = {
 // A key the stand-in's owner gave out, and what a request that carries it says.
 const key = Redacted.make("mleko_fixture");
 const withKey = "Bearer mleko_fixture";
-type Seen = { path: string; range: string | undefined; authorization?: string | undefined };
+type Seen = {
+  path: string;
+  range: string | undefined;
+  authorization?: string | undefined;
+  after?: string | null;
+};
 const server = (
   seen: Array<Seen>,
   // How many times the rest of the track is refused before it is sent.
@@ -54,7 +59,12 @@ const server = (
     HttpClient.make((request, url) => {
       const range = request.headers["range"];
       const authorization = request.headers["authorization"];
-      seen.push({ path: url.pathname, range, authorization });
+      seen.push({
+        path: url.pathname,
+        range,
+        authorization,
+        ...(url.searchParams.has("after") ? { after: url.searchParams.get("after") } : {}),
+      });
       const answer =
         // As the server's door does: nobody without a key it knows is told anything else.
         authorization !== withKey || seen.length > revokedAfter
@@ -86,9 +96,16 @@ const server = (
 
 it.effect("says there is more where the server's page ends on a place to go on from", () =>
   Effect.gen(function* () {
-    const source = yield* mlekoSource("http://music.test", key);
-    expect((yield* source.search("")).more).toBe(true);
-  }).pipe(Effect.provide(server([], 0, Infinity, '["long tone","t-1"]'))),
+    const seen: Array<Seen> = [];
+    const source = yield* mlekoSource("http://music.test", key).pipe(
+      Effect.provide(server(seen, 0, Infinity, '["long tone","t-1"]')),
+    );
+    const { next } = yield* source.search("");
+    expect(next).toEqual(Option.some('["long tone","t-1"]'));
+    // The next page is asked for from where this one ended.
+    yield* source.search("", Option.getOrThrow(next));
+    expect(seen.at(-1)?.after).toBe('["long tone","t-1"]');
+  }),
 );
 
 it.effect("knows a track by its server and its id, and the recording by its file's hash", () =>
@@ -104,9 +121,10 @@ it.effect("knows a track by its server and its id, and the recording by its file
       same: { sha256: "abc" },
     });
     // What is typed is sent trimmed, and an empty search lists every track.
-    expect(yield* source.search(" tone ")).toEqual({ tracks: [track], more: false });
-    expect(yield* source.search("")).toEqual({ tracks: [track], more: false });
-    expect(yield* source.search("nothing")).toEqual({ tracks: [], more: false });
+    const all = { tracks: [track], next: Option.none() };
+    expect(yield* source.search(" tone ")).toEqual(all);
+    expect(yield* source.search("")).toEqual(all);
+    expect(yield* source.search("nothing")).toEqual({ tracks: [], next: Option.none() });
     expect((yield* Effect.flip(source.track("gone"))).reason).toBe("The library has no such track");
   }).pipe(Effect.provide(server([]))),
 );
@@ -202,8 +220,8 @@ it.effect("is found at an address where no OpenSubsonic server answers", () =>
     });
     expect(name).toBe("mleko spike");
     expect(yield* library.search({ query: "long" })).toEqual({
-      rows: [{ id: "t-1", title: "Long Tone" }],
-      more: false,
+      rows: [{ id: "t-1", title: "Long Tone", format: "flac" }],
+      next: null,
     });
     yield* library.fetch({ id: "t-1" });
     expect(loaded.map((take) => [take.name, take.bytes.length, take.total])).toEqual([

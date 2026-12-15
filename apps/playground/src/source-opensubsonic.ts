@@ -22,8 +22,14 @@ import {
 /** What the Player calls itself to a server. */
 const clientName = "mleko";
 
-/** How many songs one search lists. */
+/** How many songs one page of a search lists. */
 const listed = 50;
+
+/** How many songs a page starts after: what an earlier page's `next` said, or none. */
+const offsetOf = (from: string | undefined) => {
+  const offset = Number(from ?? 0);
+  return Number.isSafeInteger(offset) && offset > 0 ? offset : 0;
+};
 
 /** The largest the sleeve is drawn, so a server need send no bigger a cover than this. */
 const coverSize = 600;
@@ -112,18 +118,28 @@ const sourceOver = (address: string, name: string, client: Client): MusicSource 
     // Navidrome answers a range, but does not let a page on another origin read which
     // part it sent (apps/playground/bench/README.md). Until a server says it does, none is asked for.
     ranges: false,
-    search: (query) =>
+    search: (query, from) =>
       Effect.flatMap(
         client.api.search3({
           // One more than is listed, which a server sends only where it has it: a search
           // is not told how many songs matched.
-          params: { query: query.trim(), songCount: listed + 1, artistCount: 0, albumCount: 0 },
+          params: {
+            query: query.trim(),
+            songCount: listed + 1,
+            songOffset: offsetOf(from),
+            artistCount: 0,
+            albumCount: 0,
+          },
         }),
         unwrap,
       ).pipe(
         Effect.map(({ searchResult3 }) => {
           const songs = searchResult3.song ?? [];
-          return { tracks: songs.slice(0, listed).map(track), more: songs.length > listed };
+          return {
+            tracks: songs.slice(0, listed).map(track),
+            next:
+              songs.length > listed ? Option.some(String(offsetOf(from) + listed)) : Option.none(),
+          };
         }),
         Effect.mapError(failed),
       ),

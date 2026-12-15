@@ -92,7 +92,11 @@ import {
   surface,
   Ticker,
   Toggle,
-  TrackList,
+  TrackTable,
+  sortedBy,
+  sortedTracks,
+  trackColumns,
+  type TrackSort,
   Valve,
   Waveform,
   type Colourway,
@@ -129,6 +133,9 @@ const isPicked = (take: Take): take is File => take instanceof File;
 const sizeOf = (take: Take) => (isPicked(take) ? take.size : take.total);
 // What can be typed into the library panel.
 const libraryFields = ["Address", "Username", "Password", "Query"] as const;
+/** Where a page of a search starts: what its source goes on from, and how many tracks come before. */
+const PageStart = Schema.Struct({ from: Schema.String, before: Schema.Number });
+type PageStart = typeof PageStart.Type;
 // What of it is kept between visits, and under which keys. The password never is.
 const rememberedFields = ["Address", "Username"] as const;
 const keptUnder = {
@@ -178,7 +185,18 @@ const Action = UiSchema.TaggedEnum({
   Connect: {},
   Connected: { server: Schema.String },
   Search: {},
-  Found: { rows: Schema.Array(LibraryRow), more: Schema.Boolean, query: Schema.String },
+  Found: {
+    rows: Schema.Array(LibraryRow),
+    next: Schema.NullOr(Schema.String),
+    query: Schema.String,
+    trail: Schema.Array(PageStart),
+  },
+  // The library's table: the login shown or put away, the column to order by, the line
+  // picked, and a step to the page after or before.
+  Source: {},
+  Sorted: { column: Schema.Literals(trackColumns) },
+  Selected: { id: Schema.String },
+  Paged: { to: Schema.Literals(["Next", "Previous"]) },
   Chosen: { id: Schema.String },
   Fetched: { id: Schema.String },
   LibraryFailed: { reason: Schema.String },
@@ -260,28 +278,346 @@ const typedInto = (field: (typeof libraryFields)[number], value: string) =>
     Match.when("Query", () => ({ query: value })),
     Match.exhaustive,
   );
-// A search of the library, and what the Player is told when it answers or fails.
-const searching = (query: string) =>
-  SearchLibrary.make({ query }).pipe(
+/**
+ * A search of the library, and what the Player is told when it answers or fails. `trail`
+ * is the pages gone through to the one asked for, which starts where the last of them
+ * says; with none it is the first page. A search made as its words are typed is `settle`d.
+ */
+const searching = (query: string, trail: ReadonlyArray<PageStart> = [], settle = false) => {
+  const start = Option.match(Option.fromUndefinedOr(trail.at(-1)), {
+    onNone: () => ({}),
+    onSome: ({ from }) => ({ from }),
+  });
+  return SearchLibrary.make({ query, ...start, ...(settle ? { settle } : {}) }).pipe(
     Command.match({
-      onSuccess: ({ rows, more }) => Action.Found({ rows, more, query }),
+      onSuccess: ({ rows, next }) => Action.Found({ rows, next, query, trail }),
       onFailure: ({ reason }) => Action.LibraryFailed({ reason }),
     }),
   );
-// What the library panel says under its login: how far it has got.
-const libraryNote = (server: string, searched: boolean, found: number, more: boolean) =>
+};
+/**
+ * The pages gone through to the page a key asks for, or nothing where there is no such
+ * page: the first has none before it, and the last none after.
+ */
+const pagesTo = (
+  to: "Next" | "Previous",
+  held: {
+    readonly trail: ReadonlyArray<PageStart>;
+    readonly next: string | null;
+    readonly found: ReadonlyArray<unknown>;
+  },
+): ReadonlyArray<PageStart> | undefined => {
+  const { trail, next, found } = held;
+  const before = trail.at(-1)?.before ?? 0;
+  const pages =
+    to === "Previous"
+      ? Option.liftPredicate(trail.slice(0, -1), () => trail.length > 0)
+      : Option.map(Option.fromNullOr(next), (from) => [
+          ...trail,
+          { from, before: before + found.length },
+        ]);
+  return Option.getOrUndefined(pages);
+};
+/** What the library says of the page it shows, and of where that stands among the rest. */
+const pageNote = (found: number, before: number, more: boolean) =>
+  before === 0 && !more
+    ? `${found} ${found === 1 ? "track" : "tracks"}`
+    : more
+      ? // A search is not told how many tracks matched, only that more follow.
+        `tracks ${before + 1}–${before + found} · more follow`
+      : `tracks ${before + 1}–${before + found} of ${before + found}`;
+// What the library says beside its search: how far it has got.
+const libraryNote = (server: string, searched: boolean, page: string) =>
   server === ""
     ? "Not connected"
     : !searched
       ? `${server} · reading the library`
-      : more
-        ? // The library holds more that match than it listed, and only a search reaches them.
-          `${server} · first ${found} tracks, search for others`
-        : `${server} · ${found} ${found === 1 ? "track" : "tracks"}`;
+      : `${server} · ${page}`;
 // What the list says when it holds nothing. Only a search for nothing that found nothing
 // shows the library to be empty.
 const emptyNote = (searched: boolean, sought: string) =>
   !searched ? "Connect to list tracks" : sought === "" ? "The library is empty" : "No matches";
+type Action = (typeof Action)["Type"];
+/** What the library's screen shows of the Player. */
+type LibraryShown = {
+  readonly library: boolean;
+  readonly address: string;
+  readonly username: string;
+  readonly password: string;
+  readonly query: string;
+  readonly server: string;
+  readonly found: ReadonlyArray<typeof LibraryRow.Type>;
+  readonly searched: boolean;
+  readonly sought: string;
+  readonly asked: string;
+  readonly next: string | null;
+  readonly trail: ReadonlyArray<PageStart>;
+  readonly sort: TrackSort | null;
+  readonly selected: string;
+  readonly login: boolean;
+  readonly refused: string;
+};
+// The line the table has picked, where the page shown still holds it.
+const pickedIn = (model: Pick<LibraryShown, "found" | "selected">) =>
+  Option.fromUndefinedOr(model.found.find((row) => row.id === model.selected));
+// One thing known of the picked track: what it is, and what the track says.
+const known = <M>(h: Html.H<M>, caption: string, value: string | undefined) =>
+  value !== undefined &&
+  h.div
+    .class("player-browser-known")
+    .key(caption)
+    .children(Legend(h, caption, { size: "Small" }), h.span.attr("title", value).children(value));
+// The library as the Player's browse screen: it stands over the picture, above the deck,
+// which plays on under it. A search and what it found as a table, the track picked in it,
+// and the pages before and after.
+const libraryScreen = (h: Html.H<Action>, model: LibraryShown, playing: string) => {
+  const connected = model.server !== "";
+  const before = model.trail.at(-1)?.before ?? 0;
+  const paged = model.trail.length > 0 || model.next !== null;
+  const picked = pickedIn(model);
+  const nonePicked = Option.isNone(picked);
+  // The key is lit while the picked track is the one asked for.
+  const loading = !nonePicked && model.asked === model.selected;
+  const load = () =>
+    Option.match(picked, {
+      onNone: () => undefined,
+      onSome: ({ id }) => Action.Chosen({ id }),
+    });
+  return h.div
+    .id(libraryPanel)
+    .class("player-browser")
+    .attrs({
+      role: "group",
+      "aria-label": "Music library",
+      hidden: model.library ? undefined : "",
+    })
+    .children(
+      h.div.class("player-browser-bar").children(
+        Entry(h, {
+          key: "search",
+          props: {
+            label: "Search the library",
+            legend: "SEARCH",
+            value: model.query,
+            kind: "Search",
+            placeholder: "Title, artist or album",
+            disabled: !connected,
+          },
+          onEmit: {
+            Changed: ({ value }) => Action.Typed({ field: "Query", value }),
+            Submitted: () => Action.Search(),
+          },
+        }),
+        h.p
+          .class("player-library-note")
+          .attrs({ role: "status" })
+          .children(
+            model.refused === ""
+              ? libraryNote(
+                  model.server,
+                  model.searched,
+                  pageNote(model.found.length, before, model.next !== null) +
+                    // The table orders the page it holds, and no more of the library than that.
+                    (paged && model.sort !== null ? " · ordered within this page" : ""),
+                )
+              : model.refused,
+          ),
+        h.span.class("player-browser-key").children(
+          PushButton(h, {
+            key: "source",
+            props: {
+              label: "Library login",
+              legend: "SOURCE",
+              shape: "Key",
+              ring: "#8fe08a",
+              lit: connected,
+              on: !connected || model.login,
+              hint: "Where the library is, and who is asking",
+            },
+            onEmit: { Pressed: () => Action.Source(), Released: () => undefined },
+          }),
+        ),
+        h.span.class("player-browser-key").children(
+          PushButton(h, {
+            key: "shut",
+            props: {
+              label: "Close the library",
+              legend: "CLOSE",
+              shape: "Key",
+              ring: "#f4cc56",
+              lit: false,
+            },
+            onEmit: { Pressed: () => Action.Library(), Released: () => undefined },
+          }),
+        ),
+      ),
+      // The login stands open until a library answers, and behind its key after.
+      (!connected || model.login) &&
+        h.div
+          .class("player-library-login")
+          .key("login")
+          .children(
+            Entry(h, {
+              key: "address",
+              props: {
+                label: "Library address",
+                legend: "ADDRESS",
+                value: model.address,
+                kind: "Address",
+                placeholder: "http://127.0.0.1:4533",
+              },
+              onEmit: {
+                Changed: ({ value }) => Action.Typed({ field: "Address", value }),
+                Submitted: () => Action.Connect(),
+              },
+            }),
+            Entry(h, {
+              key: "username",
+              props: { label: "Library username", legend: "USER", value: model.username },
+              onEmit: {
+                Changed: ({ value }) => Action.Typed({ field: "Username", value }),
+                Submitted: () => Action.Connect(),
+              },
+            }),
+            Entry(h, {
+              key: "password",
+              props: {
+                label: "Library password or key",
+                legend: "PASSWORD / KEY",
+                value: model.password,
+                kind: "Secret",
+              },
+              onEmit: {
+                Changed: ({ value }) => Action.Typed({ field: "Password", value }),
+                Submitted: () => Action.Connect(),
+              },
+            }),
+            h.span.class("player-library-connect").children(
+              PushButton(h, {
+                key: "connect",
+                props: {
+                  label: "Connect to the library",
+                  legend: "CONNECT",
+                  shape: "Key",
+                  ring: "#8fe08a",
+                  lit: connected,
+                },
+                onEmit: { Pressed: () => Action.Connect(), Released: () => undefined },
+              }),
+            ),
+          ),
+      h.div
+        .class("player-browser-body")
+        .key("body")
+        .children(
+          TrackTable(h, {
+            key: "tracks",
+            props: {
+              label: "Tracks",
+              rows: sortedTracks(model.found, model.sort ?? undefined),
+              empty: emptyNote(model.searched, model.sought),
+              ...(model.sort === null ? {} : { sort: model.sort }),
+              selected: model.selected,
+              current: model.asked,
+              disabled: !connected,
+            },
+            onEmit: {
+              Sorted: ({ column }) => Action.Sorted({ column }),
+              Selected: ({ id }) => Action.Selected({ id }),
+              Chosen: ({ id }) => Action.Chosen({ id }),
+            },
+          }),
+          h.div
+            .class("player-browser-picked")
+            .attrs({ role: "group", "aria-label": "Picked track" })
+            .children(
+              Option.match(picked, {
+                onNone: () => [
+                  h.p
+                    .class("player-library-note")
+                    .key("none")
+                    .children(connected ? "Pick a track to see what is known of it" : ""),
+                ],
+                onSome: (row) => [
+                  h.div
+                    .class("player-browser-title")
+                    .key("title")
+                    .attr("title", row.title)
+                    .children(row.title),
+                  known(h, "Artist", row.artist),
+                  known(h, "Album", row.album),
+                  known(h, "Genre", row.genre),
+                  known(h, "Year", row.year === undefined ? undefined : String(row.year)),
+                  known(h, "Format", row.format?.toUpperCase()),
+                ],
+              }),
+              h.span
+                .class("player-browser-load")
+                .key("load")
+                .children(
+                  PushButton(h, {
+                    key: "load",
+                    props: {
+                      label: "Load the picked track",
+                      legend: "LOAD",
+                      shape: "Key",
+                      ring: "#8fe08a",
+                      lit: loading,
+                      disabled: nonePicked,
+                      hint: "Or press a line twice, or Enter on it",
+                    },
+                    onEmit: {
+                      Pressed: load,
+                      Released: () => undefined,
+                    },
+                  }),
+                ),
+            ),
+        ),
+      h.div
+        .class("player-browser-foot")
+        .key("foot")
+        .children(
+          // The line that says what is playing is put away under the screen, so it is said here.
+          h.p
+            .class("player-browser-playing")
+            .attr("title", playing)
+            .children(playing === "" ? "No track loaded" : `▶ ${playing}`),
+          Legend(h, "Page", { size: "Small" }),
+          h.span.class("player-browser-key").children(
+            PushButton(h, {
+              key: "previous",
+              props: {
+                label: "Previous page",
+                legend: "PREV",
+                shape: "Key",
+                ring: "#8fe08a",
+                lit: false,
+                disabled: model.trail.length === 0,
+              },
+              onEmit: {
+                Pressed: () => Action.Paged({ to: "Previous" }),
+                Released: () => undefined,
+              },
+            }),
+          ),
+          h.span.class("player-browser-key").children(
+            PushButton(h, {
+              key: "next",
+              props: {
+                label: "Next page",
+                legend: "NEXT",
+                shape: "Key",
+                ring: "#8fe08a",
+                lit: false,
+                disabled: model.next === null,
+              },
+              onEmit: { Pressed: () => Action.Paged({ to: "Next" }), Released: () => undefined },
+            }),
+          ),
+        ),
+    );
+};
 // One line of the setup panel: what is chosen, and a switch with a position for each choice.
 const dress = <M>(
   h: Html.H<M>,
@@ -368,10 +704,20 @@ const Controls = Html.component({
     // What the latest search found, whether there has been one, what it asked for, and the
     // track last asked for.
     found: Schema.Array(LibraryRow),
-    more: Schema.Boolean,
     searched: Schema.Boolean,
     sought: Schema.String,
     asked: Schema.String,
+    // Where the next page of that search starts, or null on the last, and the pages gone
+    // through to reach the one shown.
+    next: Schema.NullOr(Schema.String),
+    trail: Schema.Array(PageStart),
+    // The column the table is ordered by, or null for the order the library gave; the
+    // line picked in it, or ""; and whether the login is shown over it once connected.
+    sort: Schema.NullOr(
+      Schema.Struct({ column: Schema.Literals(trackColumns), descending: Schema.Boolean }),
+    ),
+    selected: Schema.String,
+    login: Schema.Boolean,
     // Why the library last stopped, or "" while it has not.
     refused: Schema.String,
     // How the panel was dressed before the Mleko theme dressed it, to put back after.
@@ -442,10 +788,14 @@ const Controls = Html.component({
       query: "",
       server: "",
       found: [],
-      more: false,
       searched: false,
       sought: "",
       asked: "",
+      next: null,
+      trail: [],
+      sort: null,
+      selected: "",
+      login: false,
       refused: "",
       undressed: null,
     }).run(
@@ -482,12 +832,23 @@ const Controls = Html.component({
       case "Library":
         return $.evolve({ library: !$.model.library, setup: false });
       case "Typed":
-        return $.evolve(typedInto(a.field, a.value));
+        // The search is made as its words are typed, from the first page.
+        return a.field === "Query" && $.model.server !== ""
+          ? $.evolve({ query: a.value, refused: "" }).run(searching(a.value, [], true))
+          : $.evolve(typedInto(a.field, a.value));
       case "Connect": {
         const { address, username, password } = $.model;
         // One of Mleko's own servers knows a listener by their key alone, so no name is asked for here.
         if (address.trim() === "") return $.evolve({ refused: "Fill in the address" });
-        return $.evolve({ refused: "", server: "", found: [], searched: false }).run(
+        return $.evolve({
+          refused: "",
+          server: "",
+          found: [],
+          searched: false,
+          next: null,
+          trail: [],
+          selected: "",
+        }).run(
           ConnectLibrary.make({ url: address, username, password: Redacted.make(password) }).pipe(
             Command.match({
               onSuccess: (server) => Action.Connected({ server }),
@@ -499,7 +860,7 @@ const Controls = Html.component({
       case "Connected":
         // What logged in is kept for the next visit: the server said it was right. The
         // library is listed at once, by whatever is in the search, which may be nothing.
-        return $.evolve({ server: a.server, password: "", refused: "" }).run(
+        return $.evolve({ server: a.server, password: "", refused: "", login: false }).run(
           searching($.model.query),
           KeepChoice.make({ key: keptUnder.Address, value: $.model.address }).pipe(Command.asNoop),
           KeepChoice.make({ key: keptUnder.Username, value: $.model.username }).pipe(
@@ -516,7 +877,27 @@ const Controls = Html.component({
         if ($.model.server === "") return $.model;
         return $.evolve({ refused: "" }).run(searching($.model.query));
       case "Found":
-        return $.evolve({ found: a.rows, more: a.more, searched: true, sought: a.query });
+        return $.evolve({
+          found: a.rows,
+          next: a.next,
+          trail: a.trail,
+          searched: true,
+          sought: a.query,
+          // A line stays picked while the page still holds it.
+          selected: a.rows.some((row) => row.id === $.model.selected) ? $.model.selected : "",
+        });
+      case "Source":
+        return $.evolve({ login: !$.model.login });
+      case "Sorted":
+        return $.evolve({ sort: sortedBy($.model.sort ?? undefined, a.column) });
+      case "Selected":
+        return $.evolve({ selected: a.id });
+      case "Paged": {
+        const pages = pagesTo(a.to, $.model);
+        return pages === undefined
+          ? $.model
+          : $.evolve({ refused: "" }).run(searching($.model.sought, pages));
+      }
       case "Chosen":
         return $.evolve({ asked: a.id, refused: "" }).run(
           FetchSong.make({ id: a.id }).pipe(
@@ -544,15 +925,16 @@ const Controls = Html.component({
     }
   },
   subscriptions: ({ props, model }) => [
-    // Escape puts the setup or library panel away, from wherever the keyboard is.
+    // Escape puts the setup panel or the library away, from wherever the keyboard is.
     (model.setup || model.library) &&
       HtmlSubscription.onDocument("keydown", ({ key }) =>
         key === "Escape" ? Action.SetupClosed() : undefined,
       ),
-    // So does a pointer's press anywhere outside it. The press is heard here and not taken,
-    // so a control pressed with the panel open is pressed all the same. A press from the
-    // keyboard has no place on the page, and Escape is the keyboard's way out.
-    (model.setup || model.library) &&
+    // So does a pointer's press anywhere outside the setup panel. The press is heard here
+    // and not taken, so a control pressed with the panel open is pressed all the same. A
+    // press from the keyboard has no place on the page, and Escape is the keyboard's way
+    // out. The library is a screen, not a panel: it stays while the deck under it is played.
+    model.setup &&
       HtmlSubscription.onDocument("click", ({ pointerType, x, y }) =>
         pointerType === "" || onSetup(x, y) ? undefined : Action.SetupClosed(),
       ),
@@ -582,6 +964,15 @@ const Controls = Html.component({
           .dropTarget({ accepts: ["Files"], dropEffect: "copy" })
           .on("drop", ({ files }) => Action.Dropped({ files }))
           .children(
+            // The library's screen stands first, where the display is.
+            h.props.libraryOffered &&
+              libraryScreen(
+                h,
+                model,
+                [trackTitle(h.props.track, h.props.tags), h.props.tags.artist]
+                  .filter(Boolean)
+                  .join(" · "),
+              ),
             h.div.class("player-wave").children(
               // An empty display says what would fill it.
               !h.props.track &&
@@ -902,106 +1293,6 @@ const Controls = Html.component({
                     Action.Finished({ finish }),
                   ),
                 ),
-              h.props.libraryOffered &&
-                h.div
-                  .id(libraryPanel)
-                  .class("player-setup-panel")
-                  .attrs({
-                    role: "group",
-                    "aria-label": "Music library",
-                    hidden: model.library ? undefined : "",
-                  })
-                  .children(
-                    h.div.class("player-library-login").children(
-                      Entry(h, {
-                        key: "address",
-                        props: {
-                          label: "Library address",
-                          legend: "ADDRESS",
-                          value: model.address,
-                          kind: "Address",
-                          placeholder: "http://127.0.0.1:4533",
-                        },
-                        onEmit: {
-                          Changed: ({ value }) => Action.Typed({ field: "Address", value }),
-                          Submitted: () => Action.Connect(),
-                        },
-                      }),
-                      Entry(h, {
-                        key: "username",
-                        props: { label: "Library username", legend: "USER", value: model.username },
-                        onEmit: {
-                          Changed: ({ value }) => Action.Typed({ field: "Username", value }),
-                          Submitted: () => Action.Connect(),
-                        },
-                      }),
-                      Entry(h, {
-                        key: "password",
-                        props: {
-                          label: "Library password or key",
-                          legend: "PASSWORD / KEY",
-                          value: model.password,
-                          kind: "Secret",
-                        },
-                        onEmit: {
-                          Changed: ({ value }) => Action.Typed({ field: "Password", value }),
-                          Submitted: () => Action.Connect(),
-                        },
-                      }),
-                      h.span.class("player-library-connect").children(
-                        PushButton(h, {
-                          key: "connect",
-                          props: {
-                            label: "Connect to the library",
-                            legend: "CONNECT",
-                            shape: "Key",
-                            ring: "#8fe08a",
-                            lit: model.server !== "",
-                          },
-                          onEmit: { Pressed: () => Action.Connect(), Released: () => undefined },
-                        }),
-                      ),
-                    ),
-                    h.p
-                      .class("player-library-note")
-                      .attrs({ role: "status" })
-                      .children(
-                        model.refused === ""
-                          ? libraryNote(
-                              model.server,
-                              model.searched,
-                              model.found.length,
-                              model.more,
-                            )
-                          : model.refused,
-                      ),
-                    Entry(h, {
-                      key: "search",
-                      props: {
-                        label: "Search the library",
-                        legend: "SEARCH",
-                        value: model.query,
-                        kind: "Search",
-                        placeholder: "Title, artist or album",
-                        disabled: model.server === "",
-                      },
-                      onEmit: {
-                        Changed: ({ value }) => Action.Typed({ field: "Query", value }),
-                        Submitted: () => Action.Search(),
-                      },
-                    }),
-                    TrackList(h, {
-                      key: "results",
-                      props: {
-                        label: "Search results",
-                        rows: model.found,
-                        empty: emptyNote(model.searched, model.sought),
-                        current: model.asked,
-                        disabled: model.server === "",
-                      },
-                      onEmit: ({ id }) => Action.Chosen({ id }),
-                    }),
-                  ),
               h.span.class("player-close").children(
                 PushButton(h, {
                   key: "close",

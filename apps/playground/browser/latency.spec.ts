@@ -120,11 +120,11 @@ for (const track of tracks) {
     await expect(panel.getByRole("status")).toContainText("navidrome");
     await page.getByLabel("Search the library").fill(track.title);
     await page.getByLabel("Search the library").press("Enter");
-    const row = panel.getByRole("button", { name: new RegExp(`^${track.title}`) });
+    const row = panel.getByRole("row", { name: new RegExp(`^${track.title}`) });
     const all: Array<Run> = [];
     for (let run = 0; run < runs; run++) {
       await clear(page);
-      await row.click();
+      await row.dblclick();
       await markedReady(page);
       all.push(loadRun(await milestones(page), "library asked"));
     }

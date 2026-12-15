@@ -12,11 +12,16 @@ import { openSubsonicSource, reasonFor } from "./source-opensubsonic";
 // as Navidrome. Log in, look for tracks, and fetch one onto deck A. The server's address
 // and the user's name stay only while the page is open.
 
-/** A track a search found, as a track list shows it. */
+/** A track a search found, as the library's table shows it. */
 export const LibraryRow = Schema.Struct({
   id: Schema.String,
   title: Schema.String,
-  detail: Schema.optionalKey(Schema.String),
+  artist: Schema.optionalKey(Schema.String),
+  album: Schema.optionalKey(Schema.String),
+  genre: Schema.optionalKey(Schema.String),
+  year: Schema.optionalKey(Schema.Number),
+  /** The kind of file, such as `flac`. */
+  format: Schema.optionalKey(Schema.String),
 });
 
 /** Why the library could not do what was asked, as the panel prints it. */
@@ -35,9 +40,16 @@ export class ConnectLibrary extends Command.Service<ConnectLibrary>()("mleko/Con
 }) {}
 
 export class SearchLibrary extends Command.Service<SearchLibrary>()("mleko/SearchLibrary", {
-  args: { query: Schema.String },
-  // The tracks to list, and whether the library holds more that match.
-  success: Schema.Struct({ rows: Schema.Array(LibraryRow), more: Schema.Boolean }),
+  // What to look for, and where the page starts: an earlier page's `next`, or the start.
+  // `settle` is for a search made as its words are typed: it waits a moment first, and
+  // the next key typed takes its place before it is sent.
+  args: {
+    query: Schema.String,
+    from: Schema.optionalKey(Schema.String),
+    settle: Schema.optionalKey(Schema.Boolean),
+  },
+  // A page of the tracks that match, and where the next starts, or null on the last.
+  success: Schema.Struct({ rows: Schema.Array(LibraryRow), next: Schema.NullOr(Schema.String) }),
   error: LibraryFailure,
   mode: "switch",
 }) {}
@@ -56,19 +68,19 @@ export const serverAddress = (typed: string) => {
   return /^https?:\/\//i.test(trimmed) ? trimmed : `http://${trimmed}`;
 };
 
-/** A track's second line: its artist and its album, where it has them. */
-const detailOf = (track: SourceTrack) =>
-  Option.liftPredicate(
-    [track.artist, track.album].filter((part) => part !== undefined && part !== "").join(" · "),
-    (detail) => detail !== "",
-  );
+/** A track as the table shows it: its title, and whatever else the source knows of it. */
+const rowOf = (track: SourceTrack): typeof LibraryRow.Type => ({
+  id: track.ref.id,
+  title: track.title,
+  ...(track.artist ? { artist: track.artist } : {}),
+  ...(track.album ? { album: track.album } : {}),
+  ...(track.genre ? { genre: track.genre } : {}),
+  ...(track.year ? { year: track.year } : {}),
+  ...(track.suffix ? { format: track.suffix } : {}),
+});
 
-/** A track as the results list shows it: its title, and a second line where there is one. */
-const rowOf = (track: SourceTrack) =>
-  Option.match(detailOf(track), {
-    onNone: () => ({ id: track.ref.id, title: track.title }),
-    onSome: (detail) => ({ id: track.ref.id, title: track.title, detail }),
-  });
+/** How long a search made while typing waits for the next key, in milliseconds. */
+const settling = 250;
 
 type Picture = NonNullable<TrackTags["picture"]>;
 
@@ -135,12 +147,21 @@ export const makeLibrary = (
         yield* Ref.set(held, Option.some(found));
         return found.name;
       }).pipe(Effect.provide(http), Effect.mapError(failed), Effect.withSpan("Library.connect")),
-    search: ({ query }: { readonly query: string }) =>
-      Effect.flatMap(source, (from) => from.search(query)).pipe(
-        Effect.map(({ tracks, more }) => ({ rows: tracks.map(rowOf), more })),
-        Effect.mapError(failed),
-        Effect.withSpan("Library.search"),
-      ),
+    search: ({
+      query,
+      from,
+      settle,
+    }: {
+      readonly query: string;
+      readonly from?: string;
+      readonly settle?: boolean;
+    }) =>
+      Effect.gen(function* () {
+        yield* Effect.sleep(settle === true ? settling : 0);
+        const asked = yield* source;
+        const { tracks, next } = yield* asked.search(query, from);
+        return { rows: tracks.map(rowOf), next: Option.getOrNull(next) };
+      }).pipe(Effect.mapError(failed), Effect.withSpan("Library.search")),
     fetch: ({ id }: { readonly id: string }) =>
       Effect.gen(function* () {
         const from = yield* source;

@@ -105,79 +105,176 @@ test("keeps nothing from a login the library refused", async ({ page }) => {
   expect(await kept(page)).toEqual({});
 });
 
-test("lists the library's tracks on connecting, and again when the search is emptied", async ({
-  page,
-}) => {
-  const songs = [
-    { id: "s1", isDir: false, title: "Tone 440", artist: "Fixture Artist" },
-    { id: "s2", isDir: false, title: "Long Sweep" },
-  ];
-  const searched: Array<string> = [];
+// A library of songs made here: it finds those whose title holds what was typed, and
+// sends a page of them from where it is asked to start, as a server does.
+type Song = {
+  id: string;
+  isDir: false;
+  title: string;
+  artist?: string;
+  album?: string;
+  year?: number;
+  suffix?: string;
+};
+async function hold(page: Page, songs: ReadonlyArray<Song>, searched: Array<string> = []) {
   await serve(page);
-  // The library holds two songs, and finds those whose title holds what was typed.
-  await page.route(`${server}/rest/search3**`, (route) => {
-    const query = new URL(route.request().url()).searchParams.get("query") ?? "";
-    searched.push(query);
-    return route.fulfill(
-      answer({
-        status: "ok",
-        searchResult3: {
-          song: songs.filter((song) => song.title.toLowerCase().includes(query.toLowerCase())),
-        },
-      }),
-    );
-  });
-  await page.goto("/?library");
-  await logIn(page, "dj");
-  // Nothing was typed, and the listener is shown what there is.
-  const results = page.getByRole("list", { name: "Search results" });
-  await expect(note(page)).toHaveText("navidrome 0.65.0 · 2 tracks");
-  await expect(results.getByRole("button")).toHaveCount(2);
-  expect(searched).toEqual([""]);
-
-  const search = page.getByLabel("Search the library");
-  await search.fill("sweep");
-  await search.press("Enter");
-  await expect(note(page)).toHaveText("navidrome 0.65.0 · 1 track");
-  await search.fill("");
-  await search.press("Enter");
-  await expect(note(page)).toHaveText("navidrome 0.65.0 · 2 tracks");
-  expect(searched).toEqual(["", "sweep", ""]);
-});
-
-test("says so when the library holds more tracks than it listed", async ({ page }) => {
-  const songs = Array.from({ length: 60 }, (_, at) => ({
-    id: `n${at}`,
-    isDir: false,
-    title: at === 59 ? "Long Sweep" : `Tone ${at}`,
-  }));
-  await serve(page);
-  // As a server does: those whose title holds what was typed, and no more than were asked for.
   await page.route(`${server}/rest/search3**`, (route) => {
     const asked = new URL(route.request().url()).searchParams;
     const query = (asked.get("query") ?? "").toLowerCase();
+    const from = Number(asked.get("songOffset") ?? 0);
+    searched.push(query);
     return route.fulfill(
       answer({
         status: "ok",
         searchResult3: {
           song: songs
             .filter((song) => song.title.toLowerCase().includes(query))
-            .slice(0, Number(asked.get("songCount") ?? 20)),
+            .slice(from, from + Number(asked.get("songCount") ?? 20)),
         },
       }),
     );
   });
+}
+const screen = (page: Page) => page.getByRole("group", { name: "Music library" });
+const lines = (page: Page) => page.getByRole("grid", { name: "Tracks" }).locator("tr[data-id]");
+const titles = (page: Page) => lines(page).locator("td:first-child").allInnerTexts();
+const few: ReadonlyArray<Song> = [
+  {
+    id: "s1",
+    isDir: false,
+    title: "Tone 440",
+    artist: "Fixture Artist",
+    year: 2026,
+    suffix: "flac",
+  },
+  { id: "s2", isDir: false, title: "Long Sweep", album: "Sweeps", year: 1998 },
+  { id: "s3", isDir: false, title: "afterglow", artist: "Halden" },
+];
+
+test("lists the library's tracks on connecting, and searches as the words are typed", async ({
+  page,
+}) => {
+  const searched: Array<string> = [];
+  await hold(page, few, searched);
   await page.goto("/?library");
   await logIn(page, "dj");
-  const results = page.getByRole("list", { name: "Search results" });
-  await expect(note(page)).toHaveText("navidrome 0.65.0 · first 50 tracks, search for others");
-  await expect(results.getByRole("button")).toHaveCount(50);
+  // Nothing was typed, and the listener is shown what there is.
+  await expect(note(page)).toHaveText("navidrome 0.65.0 · 3 tracks");
+  await expect(lines(page)).toHaveCount(3);
+  expect(searched).toEqual([""]);
+  // The login has done its work, and is put away behind its key.
+  await expect(page.getByLabel("Library address")).toHaveCount(0);
 
-  // A search that finds all there is says how many, as before.
+  // No Enter: the search is made once the typing stops.
   const search = page.getByLabel("Search the library");
   await search.fill("sweep");
-  await search.press("Enter");
   await expect(note(page)).toHaveText("navidrome 0.65.0 · 1 track");
+  await expect(lines(page)).toHaveCount(1);
+  await search.fill("");
+  await expect(note(page)).toHaveText("navidrome 0.65.0 · 3 tracks");
+  expect(searched).toEqual(["", "sweep", ""]);
+});
+
+test("pages through a library that holds more tracks than a page lists", async ({ page }) => {
+  await hold(
+    page,
+    Array.from({ length: 120 }, (_, at) => ({
+      id: `n${at}`,
+      isDir: false as const,
+      title: at === 119 ? "Long Sweep" : `Tone ${at}`,
+    })),
+  );
+  await page.goto("/?library");
+  await logIn(page, "dj");
+  const previous = page.getByRole("button", { name: "Previous page" });
+  const next = page.getByRole("button", { name: "Next page" });
+  await expect(note(page)).toHaveText("navidrome 0.65.0 · tracks 1–50 · more follow");
+  await expect(lines(page)).toHaveCount(50);
+  await expect(previous).toBeDisabled();
+
+  await next.click();
+  await expect(note(page)).toHaveText("navidrome 0.65.0 · tracks 51–100 · more follow");
+  await expect(lines(page).first()).toContainText("Tone 50");
+  // The last page knows how many there were.
+  await next.click();
+  await expect(note(page)).toHaveText("navidrome 0.65.0 · tracks 101–120 of 120");
+  await expect(lines(page)).toHaveCount(20);
+  await expect(next).toBeDisabled();
+
+  await previous.click();
+  await expect(note(page)).toHaveText("navidrome 0.65.0 · tracks 51–100 · more follow");
+  await previous.click();
+  await expect(note(page)).toHaveText("navidrome 0.65.0 · tracks 1–50 · more follow");
+  await expect(lines(page).first()).toContainText("Tone 0");
+
+  // A new search starts from its first page, and one that finds all there is says how many.
+  await next.click();
+  await page.getByLabel("Search the library").fill("sweep");
+  await expect(note(page)).toHaveText("navidrome 0.65.0 · 1 track");
+  await expect(previous).toBeDisabled();
+});
+
+test("orders the table by the column whose heading is pressed, and back the other way", async ({
+  page,
+}) => {
+  await hold(page, few);
+  await page.goto("/?library");
+  await logIn(page, "dj");
+  await expect(lines(page)).toHaveCount(3);
+  // As the library gave them, until a heading is pressed.
+  expect(await titles(page)).toEqual(["Tone 440", "Long Sweep", "afterglow"]);
+  const heading = (name: string) => page.getByRole("columnheader", { name });
+
+  await heading("Title").getByRole("button").click();
+  await expect(heading("Title")).toHaveAttribute("aria-sort", "ascending");
+  // Without regard to case.
+  expect(await titles(page)).toEqual(["afterglow", "Long Sweep", "Tone 440"]);
+  await heading("Title").getByRole("button").click();
+  await expect(heading("Title")).toHaveAttribute("aria-sort", "descending");
+  expect(await titles(page)).toEqual(["Tone 440", "Long Sweep", "afterglow"]);
+
+  // A track that names no year stands last.
+  await heading("Year").getByRole("button").click();
+  await expect(heading("Title")).toHaveAttribute("aria-sort", "none");
+  expect(await titles(page)).toEqual(["Long Sweep", "Tone 440", "afterglow"]);
+});
+
+test("picks a line with a press or the arrow keys, says what is known of it, and asks for it on Enter", async ({
+  page,
+}) => {
+  await hold(page, few);
+  await page.goto("/?library");
+  await logIn(page, "dj");
+  const picked = page.getByRole("group", { name: "Picked track" });
+  const load = page.getByRole("button", { name: "Load the picked track" });
+  await expect(lines(page)).toHaveCount(3);
+  await expect(load).toBeDisabled();
+
+  await lines(page).nth(0).click();
+  await expect(lines(page).nth(0)).toHaveAttribute("aria-selected", "true");
+  await expect(picked).toContainText("Tone 440");
+  await expect(picked).toContainText("Fixture Artist");
+  await expect(picked).toContainText("FLAC");
+  await expect(load).toBeEnabled();
+
+  // The arrows move the pick, and the keyboard's focus with it.
+  await page.keyboard.press("ArrowDown");
+  await expect(lines(page).nth(1)).toHaveAttribute("aria-selected", "true");
+  await expect(lines(page).nth(1)).toBeFocused();
+  await expect(picked).toContainText("Sweeps");
+  await page.keyboard.press("End");
+  await expect(lines(page).nth(2)).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(lines(page).nth(2)).toBeFocused();
+  await page.keyboard.press("Home");
+  await expect(lines(page).nth(0)).toHaveAttribute("aria-selected", "true");
+
+  // Enter asks for the track, and so does a second press on its line.
+  await page.keyboard.press("Enter");
+  await expect(lines(page).nth(0)).toHaveAttribute("aria-current", "true");
+  await lines(page).nth(1).dblclick();
+  await expect(lines(page).nth(1)).toHaveAttribute("aria-current", "true");
+  await expect(lines(page).nth(0)).not.toHaveAttribute("aria-current", "true");
 });
 
 test("says a library with no tracks is empty, and a search that found none had no matches", async ({
@@ -185,42 +282,79 @@ test("says a library with no tracks is empty, and a search that found none had n
 }) => {
   await serve(page);
   await page.goto("/?library");
-  const panel = page.getByRole("group", { name: "Music library" });
   await logIn(page, "dj");
   // Nothing was asked for and nothing came back: there is nothing to find.
   await expect(note(page)).toHaveText("navidrome 0.65.0 · 0 tracks");
-  await expect(panel.getByText("The library is empty")).toBeVisible();
-  await expect(panel.getByText("No matches")).toHaveCount(0);
+  await expect(screen(page).getByText("The library is empty")).toBeVisible();
+  await expect(screen(page).getByText("No matches")).toHaveCount(0);
 
-  const search = page.getByLabel("Search the library");
-  await search.fill("sweep");
-  // Typing is not searching: the list still speaks of the search that was answered.
-  await expect(panel.getByText("The library is empty")).toBeVisible();
-  await search.press("Enter");
-  await expect(panel.getByText("No matches")).toBeVisible();
-  await expect(panel.getByText("The library is empty")).toHaveCount(0);
+  await page.getByLabel("Search the library").fill("sweep");
+  await expect(screen(page).getByText("No matches")).toBeVisible();
+  await expect(screen(page).getByText("The library is empty")).toHaveCount(0);
 });
 
-test("a control pressed while a panel is open is pressed, and the panel is put away", async ({
+test("shows the login again behind its key, and is closed by its own key or Escape", async ({
+  page,
+}) => {
+  await hold(page, few);
+  await page.goto("/?library");
+  await logIn(page, "dj");
+  await expect(lines(page)).toHaveCount(3);
+  await expect(page.getByLabel("Library address")).toHaveCount(0);
+  await page.getByRole("button", { name: "Library login" }).click();
+  await expect(page.getByLabel("Library address")).toHaveValue("music.test/");
+  await page.getByRole("button", { name: "Library login" }).click();
+  await expect(page.getByLabel("Library address")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Close the library" }).click();
+  await expect(screen(page)).toBeHidden();
+  // What was found is still there when it is opened again.
+  await page.getByRole("button", { name: "Music library" }).click();
+  await expect(lines(page)).toHaveCount(3);
+  await page.keyboard.press("Escape");
+  await expect(screen(page)).toBeHidden();
+});
+
+test("stands as the Player's display, with the transport in reach under it", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 860 });
+  await page.goto("/?probe&clock=manual&library");
+  await expect(page.getByRole("status").first()).toHaveText("Ready");
+  await page.getByRole("button", { name: "Music library" }).click();
+  await expect(screen(page)).toBeVisible();
+  // It has most of the window's height, and nothing of the page is pushed out of it.
+  const box = (await screen(page).boundingBox())!;
+  expect(box.height).toBeGreaterThan(400);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(860);
+  // The waveform and the line for what is playing make room; the screen says it itself.
+  await expect(page.getByRole("slider", { name: /^Track position/ })).toBeHidden();
+  await expect(screen(page).getByText("No track loaded")).toBeVisible();
+
+  // One press on a transport key, where the pointer is: it is taken, and the screen stays.
+  const tick = () => page.evaluate(() => window.mlekoGraph.stats().tick);
+  const before = await tick();
+  const step = (await page.getByRole("button", { name: "Step", exact: true }).boundingBox())!;
+  await page.mouse.click(step.x + step.width / 2, step.y + step.height / 2);
+  expect(await tick()).toBe(before + 1);
+  await expect(screen(page)).toBeVisible();
+
+  await page.getByRole("button", { name: "Close the library" }).click();
+  await expect(page.getByRole("slider", { name: /^Track position/ })).toBeVisible();
+});
+
+test("a control pressed while the setup panel is open is pressed, and the panel is put away", async ({
   page,
 }) => {
   await page.goto("/?library");
   await expect(page.getByRole("status").first()).toHaveText("Ready");
-  // The library's panel, then the setup's: each takes a program key of its own.
-  for (const [name, program] of [
-    ["Music library", 3],
-    ["Player setup", 5],
-  ] as const) {
-    const panel = page.getByRole("group", { name });
-    const key = page
-      .getByRole("group", { name: "Programs", exact: true })
-      .getByRole("button", { name: new RegExp(`^Program ${program}, `) });
-    await page.getByRole("button", { name }).click();
-    await expect(panel).toBeVisible();
-    // One press, where the pointer is: it reaches the key, and is not spent on the panel.
-    const box = (await key.boundingBox())!;
-    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-    await expect(key).toHaveAttribute("aria-pressed", "true");
-    await expect(panel).toBeHidden();
-  }
+  const panel = page.getByRole("group", { name: "Player setup" });
+  const key = page
+    .getByRole("group", { name: "Programs", exact: true })
+    .getByRole("button", { name: /^Program 5, / });
+  await page.getByRole("button", { name: "Player setup" }).click();
+  await expect(panel).toBeVisible();
+  // One press, where the pointer is: it reaches the key, and is not spent on the panel.
+  const box = (await key.boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(key).toHaveAttribute("aria-pressed", "true");
+  await expect(panel).toBeHidden();
 });

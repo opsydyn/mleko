@@ -170,6 +170,16 @@ export { ButtonEvent, PushButton } from "./button.ts";
 export { Slot, SlotEvent, SlotStatus } from "./slot.ts";
 export { Entry, EntryEvent } from "./entry.ts";
 export { TrackList, TrackListEvent } from "./track-list.ts";
+export {
+  TrackTable,
+  TrackTableEvent,
+  sortedBy,
+  sortedTracks,
+  trackColumns,
+  type TrackColumn,
+  type TrackRow,
+  type TrackSort,
+} from "./track-table.ts";
 export { Sleeve, SleeveEvent, SleeveStatus } from "./sleeve.ts";
 export { genreFamilies, genreFamily, type GenreFamily } from "./genre.ts";
 export { Icon, iconNames, iconPaths, type IconName } from "./icons.ts";

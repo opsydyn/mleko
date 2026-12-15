@@ -51,10 +51,13 @@ export class SourceFailure extends Data.TaggedError("SourceFailure")<{
 type Picture = NonNullable<TrackTags["picture"]>;
 
 /**
- * What a search found: the tracks the source gave, and whether it holds more that match
- * than it gave.
+ * What a search found: a page of the tracks that match, and where the next page starts
+ * where the source holds more. `next` means something only to the source that gave it.
  */
-type Found = { readonly tracks: ReadonlyArray<SourceTrack>; readonly more: boolean };
+type Found = {
+  readonly tracks: ReadonlyArray<SourceTrack>;
+  readonly next: Option.Option<string>;
+};
 
 export type MusicSource = {
   /** Which library this is. It is the `source` of every track it gives. */
@@ -66,7 +69,8 @@ export type MusicSource = {
    * Without it a track is fetched whole before any of it can be decoded.
    */
   readonly ranges: boolean;
-  readonly search: (query: string) => Effect.Effect<Found, SourceFailure>;
+  /** A page of what matches `query`: the first, or the one `from` an earlier page's `next`. */
+  readonly search: (query: string, from?: string) => Effect.Effect<Found, SourceFailure>;
   readonly track: (id: string) => Effect.Effect<SourceTrack, SourceFailure>;
   /** A track's cover, or none: a track plays without one, so this never fails. */
   readonly cover: (track: SourceTrack) => Effect.Effect<Option.Option<Picture>>;
