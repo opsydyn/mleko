@@ -166,18 +166,110 @@ export const sortOf = (title: string) => title.trim().toLowerCase();
 export const searchOf = (row: Pick<TrackRow, "title" | "artist" | "album">) =>
   sortOf([row.title, row.artist, row.album].filter((part) => part !== undefined).join("\n"));
 
-/** A row's place in the list's order: by title, and by id where titles are the same. */
-type Place = readonly [sort: string, id: string];
-const Place = Schema.fromJsonString(Schema.Tuple([Schema.String, Schema.String]));
+/** The columns the list can be ordered by. */
+export const trackSorts = ["title", "artist", "album", "genre", "year", "format"] as const;
+export type TrackSortBy = (typeof trackSorts)[number];
 
-/** Where a page ended: the last row's place, which the next page starts after. */
-const cursorOf = (row: TrackRow) => JSON.stringify([sortOf(row.title), row.id]);
-/** The place a cursor names, or none where it is absent or cannot be read: the very start. */
-export const placeOf = (cursor: string | undefined): Option.Option<Place> =>
-  Option.flatMap(Option.fromNullishOr(cursor), Schema.decodeUnknownOption(Place));
+/** The short name of each kind of file, by the content type it is stored with. */
+const formats: Record<string, string> = {
+  "audio/mpeg": "mp3",
+  "audio/flac": "flac",
+  "audio/x-flac": "flac",
+  "audio/wav": "wav",
+  "audio/x-wav": "wav",
+  "audio/wave": "wav",
+  "audio/ogg": "ogg",
+  "audio/opus": "opus",
+  "audio/mp4": "m4a",
+  "audio/x-m4a": "m4a",
+  "audio/aac": "aac",
+};
+/** The kind of file a content type names, or nothing where the list has no name for it. */
+const formatOf = (contentType: string): string | undefined =>
+  formats[sortOf(contentType.split(";")[0]!)];
+/** A year as a number: the first four digits of what the tags gave, or nothing. */
+const yearOf = (year: string | undefined): number | undefined => {
+  const digits = /^\d{4}/.exec(year ?? "")?.[0];
+  return digits === undefined ? undefined : Number(digits);
+};
+const sorted = (said: string | undefined) => (said === undefined ? undefined : sortOf(said));
+
+/**
+ * What a row is ordered by in each column, and matched by in a filter: text without
+ * regard to case, a year as a number. Nothing where the track does not say.
+ */
+export const keysOf = (
+  row: Pick<TrackRow, "title" | "artist" | "album" | "genre" | "year" | "contentType">,
+): Record<TrackSortBy, string | number | undefined> => ({
+  title: sortOf(row.title),
+  artist: sorted(row.artist),
+  album: sorted(row.album),
+  genre: sorted(row.genre),
+  year: yearOf(row.year),
+  format: formatOf(row.contentType),
+});
+
+/** Which tracks are asked for: those a text is in, of one genre, year or kind of file. */
+export type Asking = {
+  readonly text: string;
+  readonly genre?: string | undefined;
+  readonly year?: number | undefined;
+  readonly format?: string | undefined;
+};
+/** The order they are asked for in. */
+export type Ordering = { readonly sort: TrackSortBy; readonly descending: boolean };
+/** The list's own order: by title, upward. */
+export const byTitle: Ordering = { sort: "title", descending: false };
+
+/**
+ * A row's place in an order: what it says in the order's column, or null where it says
+ * nothing, then its title and its id, which settle rows the column leaves level.
+ */
+type Place = readonly [key: string | number | null, title: string, id: string];
+/** A place, with the order it is a place in. */
+const Marked = Schema.fromJsonString(
+  Schema.Tuple([
+    Schema.Literals(trackSorts),
+    Schema.Boolean,
+    Schema.NullOr(Schema.Union([Schema.String, Schema.Number])),
+    Schema.String,
+    Schema.String,
+  ]),
+);
+
+const placeIn = (row: TrackRow, { sort }: Ordering): Place => [
+  keysOf(row)[sort] ?? null,
+  sortOf(row.title),
+  row.id,
+];
+/** Where a page ended: its order, and the last row's place in it, which the next page starts after. */
+const cursorOf = (row: TrackRow, ordering: Ordering) =>
+  JSON.stringify([ordering.sort, ordering.descending, ...placeIn(row, ordering)]);
+/**
+ * The place a cursor names, or none where it is absent, cannot be read, or was made
+ * under another order: the very start.
+ */
+export const placeOf = (cursor: string | undefined, ordering: Ordering): Option.Option<Place> =>
+  Option.fromNullishOr(cursor).pipe(
+    Option.flatMap(Schema.decodeUnknownOption(Marked)),
+    Option.filter(
+      ([sort, descending]) => sort === ordering.sort && descending === ordering.descending,
+    ),
+    Option.map(([, , key, title, id]): Place => [key, title, id]),
+  );
 
 type Page = { readonly after?: string | undefined; readonly take: number };
 type Found = { readonly entries: ReadonlyArray<TrackRow>; readonly cursor: string | null };
+
+/** One value a filter can take, and how many tracks have it. */
+const Facet = Schema.Struct({ value: Schema.String, tracks: Schema.Int });
+/** Every value each filter can take in this library. */
+const Facets = Schema.Struct({
+  genres: Schema.Array(Facet),
+  years: Schema.Array(Facet),
+  formats: Schema.Array(Facet),
+});
+type Facets = typeof Facets.Type;
 
 /** Where the list of tracks is kept: a database on the server, and memory in a story. */
 export class TrackStore extends Context.Service<
@@ -189,8 +281,20 @@ export class TrackStore extends Context.Service<
     readonly remove: (ids: ReadonlyArray<TrackId>) => Effect.Effect<void, never, RuntimeContext>;
     /** How many tracks have this file. */
     readonly holding: (media: string) => Effect.Effect<number, never, RuntimeContext>;
-    /** Tracks whose title, artist or album holds `text`, by title and then id, a page at a time. */
-    readonly find: (text: string, page: Page) => Effect.Effect<Found, never, RuntimeContext>;
+    /**
+     * The tracks asked for, a page at a time, in the order asked for. A track that says
+     * nothing in the order's column comes last whichever way it runs, and tracks level in
+     * it stand by title and then id.
+     */
+    readonly find: (
+      asking: Asking,
+      ordering: Ordering,
+      page: Page,
+    ) => Effect.Effect<Found, never, RuntimeContext>;
+    /** How many tracks are asked for, on every page of them together. */
+    readonly count: (asking: Asking) => Effect.Effect<number, never, RuntimeContext>;
+    /** Each genre, year and kind of file in the library, in order, with its tracks counted. */
+    readonly facets: Effect.Effect<Facets, never, RuntimeContext>;
   }
 >()("Library/TrackStore") {}
 
@@ -198,13 +302,52 @@ export class TrackStore extends Context.Service<
  * A page of `rows`, which are in order and one more than `take` where more follow, with
  * the cursor to the next page where there is one.
  */
-export const pageOf = (rows: ReadonlyArray<TrackRow>, take: number): Found => ({
+export const pageOf = (rows: ReadonlyArray<TrackRow>, take: number, ordering: Ordering): Found => ({
   entries: rows.slice(0, take),
-  cursor: rows.length > take ? cursorOf(rows[take - 1]!) : null,
+  cursor: rows.length > take ? cursorOf(rows[take - 1]!, ordering) : null,
 });
 
-const before = (a: Place, b: Place) => a[0] < b[0] || (a[0] === b[0] && a[1] < b[1]);
-const placeIn = (row: TrackRow): Place => [sortOf(row.title), row.id];
+const level = <A>(a: A, b: A) => (a === b ? 0 : a < b ? -1 : 1);
+/** How two places stand in an order: -1 where the first comes first. */
+const standing =
+  ({ descending }: Ordering) =>
+  (a: Place, b: Place) =>
+    a[0] === null || b[0] === null
+      ? Number(a[0] === null) - Number(b[0] === null) || level(a[1], b[1]) || level(a[2], b[2])
+      : level(a[0], b[0]) * (descending ? -1 : 1) || level(a[1], b[1]) || level(a[2], b[2]);
+
+/** Whether a row is one of those asked for. */
+const asked =
+  ({ text, genre, year, format }: Asking) =>
+  (row: TrackRow) => {
+    const keys = keysOf(row);
+    return (
+      searchOf(row).includes(sortOf(text)) &&
+      (genre === undefined || keys.genre === sortOf(genre)) &&
+      (year === undefined || keys.year === year) &&
+      (format === undefined || keys.format === sortOf(format))
+    );
+  };
+
+/** The values `said` gives across `rows`, in order, with the rows that give each counted. */
+const tally = <K extends string | number>(
+  rows: ReadonlyArray<TrackRow>,
+  said: (row: TrackRow) => readonly [key: K, value: string] | undefined,
+) => {
+  const held = new Map<K, { value: string; tracks: number }>();
+  for (const row of rows) {
+    const each = said(row);
+    if (each === undefined) continue;
+    const [key, value] = each;
+    const before = held.get(key);
+    // Where a value is written more than one way, the first as text is ordered is shown.
+    held.set(key, {
+      value: before === undefined || value < before.value ? value : before.value,
+      tracks: (before?.tracks ?? 0) + 1,
+    });
+  }
+  return [...held.entries()].toSorted(([a], [b]) => level(a, b)).map(([, facet]) => facet);
+};
 
 /** The list held in memory, for stories and tests. */
 export const MemoryTrackStore = Layer.sync(TrackStore, () => {
@@ -220,15 +363,33 @@ export const MemoryTrackStore = Layer.sync(TrackStore, () => {
       }),
     holding: (media) =>
       Effect.sync(() => [...held.values()].filter((row) => row.media === media).length),
-    find: (text, page) =>
+    find: (asking, ordering, page) =>
       Effect.sync(() => {
-        const after = placeOf(page.after);
+        const after = placeOf(page.after, ordering);
+        const stand = standing(ordering);
         const rows = [...held.values()]
-          .filter((row) => searchOf(row).includes(sortOf(text)))
-          .filter((row) => Option.isNone(after) || before(after.value, placeIn(row)))
-          .toSorted((a, b) => (before(placeIn(a), placeIn(b)) ? -1 : 1));
-        return pageOf(rows.slice(0, page.take + 1), page.take);
+          .filter(asked(asking))
+          .filter((row) => Option.isNone(after) || stand(after.value, placeIn(row, ordering)) < 0)
+          .toSorted((a, b) => stand(placeIn(a, ordering), placeIn(b, ordering)));
+        return pageOf(rows.slice(0, page.take + 1), page.take, ordering);
       }),
+    count: (asking) => Effect.sync(() => [...held.values()].filter(asked(asking)).length),
+    facets: Effect.sync(() => {
+      const rows = [...held.values()];
+      return {
+        genres: tally(rows, (row) =>
+          row.genre === undefined ? undefined : ([sortOf(row.genre), row.genre] as const),
+        ),
+        years: tally(rows, (row) => {
+          const year = yearOf(row.year);
+          return year === undefined ? undefined : ([year, String(year)] as const);
+        }),
+        formats: tally(rows, (row) => {
+          const format = formatOf(row.contentType);
+          return format === undefined ? undefined : ([format, format] as const);
+        }),
+      };
+    }),
   };
 });
 
@@ -259,12 +420,25 @@ const TrackListLive = TrackList.toLayer(
   }),
 );
 
+/** Which tracks a query is asked for: see `Asking`. */
+const asking = {
+  text: Schema.String,
+  genre: Schema.optional(Schema.String),
+  year: Schema.optional(Schema.Int),
+  format: Schema.optional(Schema.String),
+};
+
 /**
- * The library's tracks whose title, artist or album holds `text`, in order of title; every
- * track where it is empty.
+ * The library's tracks whose title, artist or album holds `text`, every track where it is
+ * empty, and of those only the ones of a genre, year or kind of file where one is given.
+ * They come in order of title unless another column is asked for.
  */
 export class FindTracks extends Domain.Query("FindTracks", {
-  input: { text: Schema.String },
+  input: {
+    ...asking,
+    sort: Schema.optional(Schema.Literals(trackSorts)),
+    descending: Schema.optional(Schema.Boolean),
+  },
   success: TrackRow,
   paged: true,
   waitsFor: [TrackList],
@@ -274,11 +448,49 @@ export class FindTracks extends Domain.Query("FindTracks", {
 const FindTracksLive = FindTracks.toLayer(
   Effect.gen(function* () {
     const store = yield* TrackStore;
-    return Effect.fn(function* ({ text }, page) {
-      return yield* store.find(text, page);
+    return Effect.fn(function* ({ sort, descending, ...which }, page) {
+      return yield* store.find(
+        which,
+        { sort: sort ?? byTitle.sort, descending: descending ?? byTitle.descending },
+        page,
+      );
     });
   }),
   { take: { default: 50, max: 200 } },
+);
+
+/** How many tracks `FindTracks` would give for the same asking, on all its pages together. */
+export class CountTracks extends Domain.Query("CountTracks", {
+  input: asking,
+  success: Schema.Int,
+  waitsFor: [TrackList],
+  middleware: [Session],
+}) {}
+
+const CountTracksLive = CountTracks.toLayer(
+  Effect.gen(function* () {
+    const store = yield* TrackStore;
+    return Effect.fn(function* (which) {
+      return yield* store.count(which);
+    });
+  }),
+);
+
+/** Each genre, year and kind of file in the library, with the tracks that have it counted. */
+export class TrackFacets extends Domain.Query("TrackFacets", {
+  input: {},
+  success: Facets,
+  waitsFor: [TrackList],
+  middleware: [Session],
+}) {}
+
+const TrackFacetsLive = TrackFacets.toLayer(
+  Effect.gen(function* () {
+    const store = yield* TrackStore;
+    return Effect.fn(function* () {
+      return yield* store.facets;
+    });
+  }),
 );
 
 /**
@@ -305,16 +517,22 @@ export class Library extends Domain.Model("Library", {
   aggregates: [Track, KeyRing],
   views: [TrackSummary],
   projections: [TrackList],
-  queries: [FindTracks, TracksHolding],
+  queries: [FindTracks, CountTracks, TrackFacets, TracksHolding],
 }) {}
 
 /** The list's writer and its readers, which all need a `TrackStore`. */
-export const LibraryHandlers = Layer.mergeAll(TrackListLive, FindTracksLive, TracksHoldingLive);
+export const LibraryHandlers = Layer.mergeAll(
+  TrackListLive,
+  FindTracksLive,
+  CountTracksLive,
+  TrackFacetsLive,
+  TracksHoldingLive,
+);
 
 /** What the Worker asks of the model across tracks, for an actor it has already found. */
 export class LibraryApi extends Domain.Api("LibraryApi", {
   model: Library,
   commands: [],
   views: [],
-  queries: ["FindTracks", "TracksHolding"],
+  queries: ["FindTracks", "CountTracks", "TrackFacets", "TracksHolding"],
 }) {}

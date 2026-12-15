@@ -10,6 +10,7 @@ import { pictureFrom } from "@mleko/audio";
 import { Effect, Match, Option, type Redacted, Stream } from "effect";
 import {
   joined,
+  noFacets,
   SourceFailure,
   type MusicSource,
   type SourceAudio,
@@ -118,6 +119,9 @@ const sourceOver = (address: string, name: string, client: Client): MusicSource 
     // Navidrome answers a range, but does not let a page on another origin read which
     // part it sent (apps/playground/bench/README.md). Until a server says it does, none is asked for.
     ranges: false,
+    // Its search takes no order and no filter, and does not say how many songs matched.
+    arranges: false,
+    facets: noFacets,
     search: (query, from) =>
       Effect.flatMap(
         client.api.search3({
@@ -139,6 +143,7 @@ const sourceOver = (address: string, name: string, client: Client): MusicSource 
             tracks: songs.slice(0, listed).map(track),
             next:
               songs.length > listed ? Option.some(String(offsetOf(from) + listed)) : Option.none(),
+            total: Option.none(),
           };
         }),
         Effect.mapError(failed),

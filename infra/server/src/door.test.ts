@@ -21,6 +21,7 @@ const everything: ReadonlyArray<Asked> = [
   Asked.Preflight(),
   Asked.Server(),
   Asked.ListTracks(),
+  Asked.ListFacets(),
   Asked.StoreTrack({ id: "t" }),
   Asked.ReadTrack({ id: "t" }),
   Asked.RetagTrack({ id: "t" }),
@@ -40,6 +41,11 @@ describe("what a request asks for", () => {
     expect(routeOf("GET", "/")).toEqual(Asked.Server());
     expect(routeOf("GET", "/tracks")).toEqual(Asked.ListTracks());
     expect(routeOf("GET", "/tracks/")).toEqual(Asked.ListTracks());
+    expect(routeOf("GET", "/facets")).toEqual(Asked.ListFacets());
+    // Under `/tracks` it is a track of that name, as any other word is.
+    expect(routeOf("GET", "/tracks/facets")).toEqual(Asked.ReadTrack({ id: "facets" }));
+    expect(routeOf("POST", "/facets")).toEqual(Asked.Nothing());
+    expect(routeOf("GET", "/facets/genre")).toEqual(Asked.Nothing());
     expect(routeOf("PUT", "/tracks/t-1")).toEqual(Asked.StoreTrack({ id: "t-1" }));
     expect(routeOf("GET", "/tracks/t-1")).toEqual(Asked.ReadTrack({ id: "t-1" }));
     expect(routeOf("POST", "/tracks/t-1/tags")).toEqual(Asked.RetagTrack({ id: "t-1" }));
@@ -94,7 +100,15 @@ describe("who may ask", () => {
   });
 
   it("lets a listener read the library, and nothing else", () => {
-    const theirs = ["Preflight", "Server", "ListTracks", "ReadTrack", "TrackAudio", "Nothing"];
+    const theirs = [
+      "Preflight",
+      "Server",
+      "ListTracks",
+      "ListFacets",
+      "ReadTrack",
+      "TrackAudio",
+      "Nothing",
+    ];
     for (const asked of everything)
       expect(ruling(asked, ada), asked._tag).toBe(
         theirs.includes(asked._tag) ? "Answer" : "NotTheirs",

@@ -16,6 +16,7 @@ import {
 } from "./keys.ts";
 import {
   AlreadyImported,
+  CountTracks,
   DescribeTrack,
   FindTracks,
   ImportTrack,
@@ -27,6 +28,7 @@ import {
   Track,
   TrackDescribed,
   TrackId,
+  TrackFacets,
   TrackImported,
   TrackRemoved,
   TracksHolding,
@@ -101,7 +103,7 @@ it.effect("gives a list a page at a time, each starting after the last", () =>
     Story.query(FindTracks, { text: "" }, [id("t-3"), id("t-1")], { take: 2 }),
     Story.query(FindTracks, { text: "" }, [id("t-2")], {
       take: 2,
-      after: JSON.stringify(["tone", "t-1"]),
+      after: JSON.stringify(["title", false, "tone", "tone", "t-1"]),
     }),
     // A cursor that cannot be read starts from the beginning.
     Story.query(FindTracks, { text: "" }, [id("t-3")], { take: 1, after: "nonsense" }),
@@ -139,6 +141,68 @@ it.effect("records what a file's tags said, and shows it to a client and in the 
     Story.query(FindTracks, { text: "" }, [{ id: ref.id, ...tagged }]),
   );
 });
+
+it.effect(
+  "lists in the order asked for, only the tracks of a genre, year or kind of file, and counts them",
+  () => {
+    const ref = Track.ref(TrackId.make("t-9"));
+    const old = { ...file, title: "Zebra", media: "sha256-old", artist: "Abe", year: "1998" };
+    const oldRef = Track.ref(TrackId.make("t-8"));
+    return story(
+      asOwner,
+      ...titled("t-1", "Silence"),
+      Story.when(new ImportTrack({ trackId: ref.id, ...tagged })),
+      Story.then(ref, new TrackImported(tagged)),
+      Story.when(new ImportTrack({ trackId: oldRef.id, ...old })),
+      Story.then(oldRef, new TrackImported(old)),
+      Story.query(FindTracks, { text: "" }, [id("t-1"), id("t-9"), id("t-8")]),
+      // A track that names no artist or year is last, whichever way the list runs.
+      Story.query(FindTracks, { text: "", sort: "artist" }, [id("t-8"), id("t-9"), id("t-1")]),
+      Story.query(FindTracks, { text: "", sort: "year", descending: true }, [
+        id("t-9"),
+        id("t-8"),
+        id("t-1"),
+      ]),
+      Story.query(FindTracks, { text: "", sort: "year" }, [id("t-9")], {
+        take: 1,
+        after: JSON.stringify(["year", false, 1998, "zebra", "t-8"]),
+      }),
+      Story.query(FindTracks, { text: "", genre: "ambient" }, [id("t-9")]),
+      Story.query(FindTracks, { text: "", year: 1998 }, [id("t-8")]),
+      Story.query(FindTracks, { text: "", format: "flac" }, [id("t-1"), id("t-9"), id("t-8")]),
+      Story.query(CountTracks, { text: "" }, 3),
+      Story.query(CountTracks, { text: "", year: 2026 }, 1),
+      Story.query(CountTracks, { text: "zebra", year: 2026 }, 0),
+      Story.query(
+        TrackFacets,
+        {},
+        {
+          genres: [{ value: "Ambient", tracks: 1 }],
+          years: [
+            { value: "1998", tracks: 1 },
+            { value: "2026", tracks: 1 },
+          ],
+          formats: [{ value: "flac", tracks: 3 }],
+        },
+      ),
+      // A listener may ask all of it.
+      asListener,
+      Story.query(CountTracks, { text: "" }, 3),
+      Story.query(
+        TrackFacets,
+        {},
+        {
+          genres: [{ value: "Ambient", tracks: 1 }],
+          years: [
+            { value: "1998", tracks: 1 },
+            { value: "2026", tracks: 1 },
+          ],
+          formats: [{ value: "flac", tracks: 3 }],
+        },
+      ),
+    );
+  },
+);
 
 it.effect("finds a track by its artist or its album as well as its title", () => {
   const ref = Track.ref(TrackId.make("t-9"));

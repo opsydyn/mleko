@@ -1,0 +1,206 @@
+import { test, expect, type Page } from "@playwright/test";
+
+// One of Mleko's own servers, made here for the test, that orders, filters and counts
+// its list as infra/server does (docs/adr/0025-ordering-filtering-and-counting-the-list.md).
+// The Player asks it for an order and shows what comes back; it orders nothing itself.
+const server = "http://mleko.test";
+const key = "mleko_fixture";
+
+type Held = { id: string; title: string; year?: string; genre?: string; contentType: string };
+// A hundred and thirty tracks. The later a title stands, the older its year, so the
+// oldest track is on the last page by title and on the first by year.
+const held: ReadonlyArray<Held> = Array.from({ length: 130 }, (_, at) => ({
+  id: `t${at}`,
+  title: `Track ${String(at).padStart(3, "0")}`,
+  // Every tenth says nothing of its year or genre.
+  ...(at % 10 === 9 ? {} : { year: String(2100 - at), genre: at % 3 === 0 ? "Techno" : "Ambient" }),
+  contentType: at % 2 === 0 ? "audio/flac" : "audio/mpeg",
+}));
+const formats: Record<string, string> = { "audio/flac": "flac", "audio/mpeg": "mp3" };
+const keyOf = (track: Held, sort: string) =>
+  sort === "year"
+    ? track.year && Number(track.year)
+    : sort === "genre"
+      ? track.genre?.toLowerCase()
+      : sort === "format"
+        ? formats[track.contentType]
+        : sort === "title"
+          ? track.title.toLowerCase()
+          : undefined;
+
+const cors = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-headers": "authorization, range, content-type, traceparent, b3",
+};
+const json = (body: object, status = 200) => ({
+  status,
+  contentType: "application/json",
+  headers: cors,
+  body: JSON.stringify(body),
+});
+const tally = (said: (track: Held) => string | undefined) => {
+  const counted = new Map<string, number>();
+  for (const track of held) {
+    const value = said(track);
+    if (value !== undefined) counted.set(value, (counted.get(value) ?? 0) + 1);
+  }
+  return [...counted].toSorted().map(([value, tracks]) => ({ value, tracks }));
+};
+
+/** Serves the list, and notes what each request for it asked. */
+async function serve(page: Page, asked: Array<string>) {
+  await page.route(`${server}/**`, (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+    if (request.headers()["authorization"] !== `Bearer ${key}`)
+      return route.fulfill(json({ mleko: { asks: "key" } }, 401));
+    if (url.pathname === "/")
+      return route.fulfill(json({ mleko: { id: "test", name: "mleko test" } }));
+    if (url.pathname === "/facets")
+      return route.fulfill(
+        json({
+          genres: tally((track) => track.genre),
+          years: tally((track) => track.year),
+          formats: tally((track) => formats[track.contentType]),
+        }),
+      );
+    if (url.pathname !== "/tracks")
+      return route.fulfill({ status: 404, headers: cors, body: "Not found" });
+    const wanted = url.searchParams;
+    asked.push(wanted.toString());
+    const [sort, down] = [wanted.get("sort") ?? "title", wanted.get("order") === "desc"];
+    const text = (wanted.get("search") ?? "").toLowerCase();
+    const matching = held
+      .filter((track) => track.title.toLowerCase().includes(text))
+      .filter((track) => !wanted.has("genre") || track.genre === wanted.get("genre"))
+      .filter((track) => !wanted.has("year") || track.year === wanted.get("year"))
+      .filter(
+        (track) => !wanted.has("format") || formats[track.contentType] === wanted.get("format"),
+      )
+      .toSorted((a, b) => {
+        const [left, right] = [keyOf(a, sort), keyOf(b, sort)];
+        // A track that says nothing in the column is last, whichever way the list runs.
+        if (left === undefined || right === undefined)
+          return (
+            Number(left === undefined) - Number(right === undefined) ||
+            a.title.localeCompare(b.title)
+          );
+        return left === right
+          ? a.title.localeCompare(b.title)
+          : (left < right ? -1 : 1) * (down ? -1 : 1);
+      });
+    const from = Number(wanted.get("after") ?? 0);
+    return route.fulfill(
+      json({
+        entries: matching
+          .slice(from, from + 50)
+          .map((track) => ({ ...track, media: "sha256-x", bytes: 1 })),
+        cursor: from + 50 < matching.length ? String(from + 50) : null,
+        total: matching.length,
+      }),
+    );
+  });
+}
+
+const screen = (page: Page) => page.getByRole("group", { name: "Music library" });
+const note = (page: Page) => screen(page).getByRole("status");
+const lines = (page: Page) => page.getByRole("grid", { name: "Tracks" }).locator("tr[data-id]");
+const heading = (page: Page, name: string) =>
+  page.getByRole("columnheader", { name }).getByRole("button");
+async function connect(page: Page) {
+  await page.goto("/?library");
+  await page.getByRole("button", { name: "Music library" }).click();
+  await page.getByLabel("Library address").fill("mleko.test");
+  await page.getByLabel("Library password or key").fill(key);
+  await page.getByLabel("Library password or key").press("Enter");
+}
+
+test("says how many tracks the library holds, on every page", async ({ page }) => {
+  await serve(page, []);
+  await connect(page);
+  await expect(note(page)).toHaveText("mleko test · tracks 1–50 of 130");
+  await page.getByRole("button", { name: "Next page" }).click();
+  await expect(note(page)).toHaveText("mleko test · tracks 51–100 of 130");
+  await page.getByRole("button", { name: "Next page" }).click();
+  await expect(note(page)).toHaveText("mleko test · tracks 101–130 of 130");
+  // A search that fits a page says how many it found.
+  await page.getByLabel("Search the library").fill("track 00");
+  await expect(note(page)).toHaveText("mleko test · 10 tracks");
+});
+
+test("orders the whole library by the heading pressed, and pages on in that order", async ({
+  page,
+}) => {
+  const asked: Array<string> = [];
+  await serve(page, asked);
+  await connect(page);
+  await expect(lines(page).first()).toContainText("Track 000");
+
+  // The oldest track is the last by title, and no page by title but the last holds it.
+  await heading(page, "Year").click();
+  await expect(lines(page).first()).toContainText("Track 128");
+  await expect(page.getByRole("columnheader", { name: "Year" })).toHaveAttribute(
+    "aria-sort",
+    "ascending",
+  );
+  // The library ordered it, so nothing is said of the page.
+  await expect(note(page)).toHaveText("mleko test · tracks 1–50 of 130");
+  expect(asked.at(-1)).toBe("search=&sort=year&order=asc");
+
+  await page.getByRole("button", { name: "Next page" }).click();
+  await expect(note(page)).toHaveText("mleko test · tracks 51–100 of 130");
+  expect(asked.at(-1)).toBe("search=&after=50&sort=year&order=asc");
+  // A track that names no year is last, whichever way the list runs.
+  await page.getByRole("button", { name: "Next page" }).click();
+  await expect(lines(page).last()).toContainText("Track 129");
+
+  // The other way starts again from the first page.
+  await heading(page, "Year").click();
+  await expect(note(page)).toHaveText("mleko test · tracks 1–50 of 130");
+  await expect(lines(page).first()).toContainText("Track 000");
+  expect(asked.at(-1)).toBe("search=&sort=year&order=desc");
+});
+
+test("shows only one genre, year or kind of file, with what the library holds of each", async ({
+  page,
+}) => {
+  const asked: Array<string> = [];
+  await serve(page, asked);
+  await connect(page);
+  const filters = screen(page).getByRole("group", { name: "Filters" });
+  const genre = filters.getByLabel("Genre filter");
+  await expect(genre.getByRole("option")).toHaveText(["All", "Ambient (78)", "Techno (39)"]);
+  await expect(filters.getByLabel("Format filter").getByRole("option")).toHaveText([
+    "All",
+    "FLAC (65)",
+    "MP3 (65)",
+  ]);
+
+  await genre.selectOption("Techno");
+  await expect(note(page)).toHaveText("mleko test · 39 tracks");
+  await expect(lines(page)).toHaveCount(39);
+  expect(asked.at(-1)).toBe("search=&genre=Techno");
+
+  // A filter holds through a search and an order, and each narrows what the other left.
+  await filters.getByLabel("Format filter").selectOption("flac");
+  await expect(note(page)).toHaveText("mleko test · 22 tracks");
+  await page.getByLabel("Search the library").fill("track 0");
+  await expect(note(page)).toHaveText("mleko test · 17 tracks");
+  await heading(page, "Title").click();
+  await heading(page, "Title").click();
+  await expect(lines(page).first()).toContainText("Track 096");
+  expect(asked.at(-1)).toBe("search=track+0&sort=title&order=desc&genre=Techno&format=flac");
+
+  await filters.getByLabel("Year filter").selectOption("2100");
+  await expect(note(page)).toHaveText("mleko test · 1 track");
+  // Nothing matches, and the library is not called empty for it.
+  await filters.getByLabel("Year filter").selectOption("2099");
+  await expect(screen(page).getByText("No matches")).toBeVisible();
+
+  await filters.getByLabel("Year filter").selectOption("");
+  await filters.getByLabel("Format filter").selectOption("");
+  await genre.selectOption("");
+  await page.getByLabel("Search the library").fill("");
+  await expect(note(page)).toHaveText("mleko test · tracks 1–50 of 130");
+});

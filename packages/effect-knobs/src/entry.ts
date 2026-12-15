@@ -94,6 +94,9 @@ const window = recess.pipe(
   Style.when(When.pseudoElement("::placeholder"), { color: "#5d615e", textShadow: "none" }),
 );
 
+// A picker is the same window with a list behind it.
+export { caption as entryCaption, root as entryRoot, window as entryWindow };
+
 export const Entry = Html.component({
   name: "Entry",
   props: Props,

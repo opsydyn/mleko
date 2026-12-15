@@ -1,6 +1,6 @@
 # The list is ordered, filtered and counted by the server
 
-Proposed, 15 December 2026. Nothing here is built. It follows [ADR 0017](0017-track-list.md), whose list goes by title only, and [ADR 0018](0018-tags-on-import.md), which gave each row an artist, album, genre and year and wrote down "Sorting beyond title" as not done.
+Accepted, 15 December 2026, and built the same day. It is not deployed. It follows [ADR 0017](0017-track-list.md), whose list goes by title only, and [ADR 0018](0018-tags-on-import.md), which gave each row an artist, album, genre and year and wrote down "Sorting beyond title" as not done.
 
 ## Context
 
@@ -42,9 +42,11 @@ The answer gains `total`: the number of tracks the search and filters match, on 
 
 **The count is a query of its own, `CountTracks`,** taking the same text and filters as `FindTracks` and waiting on the same projection. The Worker asks both and answers once. A page of rows and a number are different shapes, and a paged query answers only rows and a cursor.
 
-**The values a filter can take are listed by `GET /tracks/facets`:** each genre, year and format in the library with the number of tracks that have it. The Player draws its filter keys from this and never from the page it holds.
+**The values a filter can take are listed by `GET /facets`:** each genre, year and format in the library with the number of tracks that have it. The Player draws its filters from this and never from the page it holds. It stands beside `/tracks` and not under it, where `/tracks/facets` is already the track whose id is `facets`.
 
 **The Player's port says what a source can do.** `MusicSource` gains what it orders by and filters on, and `search` takes an order and filters. Mleko's server says all of them. OpenSubsonic says none, and for it the table keeps ordering the page it holds and keeps saying so.
+
+**A server that answers `/facets` is one that arranges its list.** The Player asks for them as it connects. A server from before this change answers 404, would pass an order over without a word, and so is asked for none: against it the Player behaves as it does against OpenSubsonic. The Player can then be released before or after the server.
 
 ## Alternatives
 
@@ -63,11 +65,21 @@ The answer gains `total`: the number of tracks the search and filters match, on 
 - **One value a filter.** `genre=techno` and not two genres at once. Several values is a later change that this contract leaves room for.
 - **Two sources that differ.** The Player's screen will do more against Mleko's server than against Navidrome, and has to say plainly which it is doing.
 
-## What will show it
+## Evidence
 
-- Stories and store tests for each order both ways, tracks with nothing in the column standing last, a tie broken by title, a second page under an order other than title, a cursor from another order, each filter alone and with a search, and the count on a first and a last page.
-- The routes check ([ADR 0024](0024-routes-in-the-gate.md)) for the new parameters, a refused value, `total` and `/tracks/facets`.
-- The Player's browser tests: a heading pressed on Mleko's server orders the whole library and the note gives the total; on OpenSubsonic it reads as it does today.
+- Five checks in [track-store.test.ts](../../infra/server/src/track-store.test.ts), each run against the SQL over a real SQLite database and against the memory store: every column both ways with a silent track last and level ones by title; every order paged one, two and three rows at a time giving the same rows as one page; a cursor from another order starting over; each filter alone, together and with a search, with the count; and the facets.
+- A story covers an order, a cursor under it, each filter, the count and the facets through the model's queries, for the owner and for a listener.
+- The routes check ([ADR 0024](0024-routes-in-the-gate.md)) asks a running server for every order both ways, a second page under one, each filter, six refused values and `/facets`, and the door's tests name the new route and who may ask for it.
+- The Player's unit tests cover what is sent to a server that arranges its list and to one that does not.
+- Three browser tests in [library-arranged.spec.ts](../../apps/playground/browser/library-arranged.spec.ts) run the Player against a stand-in that orders, filters and counts 130 tracks: the total on every page, a heading ordering the whole library and paging on in that order, and each filter with a search and an order. The OpenSubsonic test still reads "ordered within this page" and shows no filters.
+
+## What this did not show
+
+- **The deployed server.** Nothing is deployed, and the migration has run only against SQLite here and local D1 in the routes check.
+- **The Player against the real server by eye.** It was looked at against a stand-in. The real server's answers are what the routes check covers.
+- **Orders with tags, over HTTP.** The routes check imports files with no tags, so every order there but title is of level rows. Orders of rows that differ are shown by the store's checks.
+- **A large library.** The largest list here is 130 rows.
+- **Stale filters.** The Player reads the facets once, as it connects. A track imported after that is not counted in them until it connects again.
 
 ## To be reviewed when
 

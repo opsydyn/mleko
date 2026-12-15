@@ -44,6 +44,13 @@ type Seen = {
   range: string | undefined;
   authorization?: string | undefined;
   after?: string | null;
+  /** All that was asked of the list, as it was written. */
+  asked?: string;
+};
+const facets = {
+  genres: [{ value: "Techno", tracks: 2 }],
+  years: [{ value: "2001", tracks: 2 }],
+  formats: [{ value: "flac", tracks: 1 }],
 };
 const server = (
   seen: Array<Seen>,
@@ -53,6 +60,8 @@ const server = (
   revokedAfter = Infinity,
   // Where the next page of the list starts, when the server holds more than it sent.
   cursor: string | null = null,
+  // Whether the server orders, filters and counts its list, as one from before it could does not.
+  arranges = false,
 ) =>
   Layer.succeed(
     HttpClient.HttpClient,
@@ -64,6 +73,7 @@ const server = (
         range,
         authorization,
         ...(url.searchParams.has("after") ? { after: url.searchParams.get("after") } : {}),
+        ...(url.pathname === "/tracks" ? { asked: url.searchParams.toString() } : {}),
       });
       const answer =
         // As the server's door does: nobody without a key it knows is told anything else.
@@ -80,16 +90,19 @@ const server = (
                     ? [{ id: "t-1", ...summary }]
                     : [],
                   cursor,
+                  ...(arranges ? { total: 7 } : {}),
                 })
-              : url.pathname === "/tracks/t-1"
-                ? json(summary)
-                : url.pathname === "/tracks/t-1/audio"
-                  ? range !== "bytes=0-1572863" &&
-                    seen.filter((ask) => ask.range === range).length <= refusals
-                    ? new Response("Busy", { status: 503 })
-                    : partOf(range)
-                  : // An OpenSubsonic client that tries this address gets nothing it can read.
-                    new Response("Not found", { status: 404 });
+              : url.pathname === "/facets" && arranges
+                ? json(facets)
+                : url.pathname === "/tracks/t-1"
+                  ? json(summary)
+                  : url.pathname === "/tracks/t-1/audio"
+                    ? range !== "bytes=0-1572863" &&
+                      seen.filter((ask) => ask.range === range).length <= refusals
+                      ? new Response("Busy", { status: 503 })
+                      : partOf(range)
+                    : // An OpenSubsonic client that tries this address gets nothing it can read.
+                      new Response("Not found", { status: 404 });
       return Effect.succeed(HttpClientResponse.fromWeb(request, answer));
     }),
   );
@@ -108,6 +121,51 @@ it.effect("says there is more where the server's page ends on a place to go on f
   }),
 );
 
+it.effect(
+  "asks a server that arranges its list for an order and filters, and is told how many match",
+  () =>
+    Effect.gen(function* () {
+      const seen: Array<Seen> = [];
+      const source = yield* mlekoSource("http://music.test", key).pipe(
+        Effect.provide(server(seen, 0, Infinity, null, true)),
+      );
+      expect([source.arranges, source.facets]).toEqual([true, facets]);
+      const found = yield* source.search(" tone ", undefined, {
+        order: { by: "year", descending: true },
+        genre: "Techno",
+        year: 2001,
+        format: "flac",
+      });
+      expect(found.total).toEqual(Option.some(7));
+      expect(seen.at(-1)?.asked).toBe(
+        "search=tone&sort=year&order=desc&genre=Techno&year=2001&format=flac",
+      );
+      // Upward, and with nothing else asked for.
+      yield* source.search("", undefined, { order: { by: "artist", descending: false } });
+      expect(seen.at(-1)?.asked).toBe("search=&sort=artist&order=asc");
+      yield* source.search("");
+      expect(seen.at(-1)?.asked).toBe("search=");
+    }),
+);
+
+it.effect(
+  "asks a server from before it could order its list for no order, and says it cannot",
+  () =>
+    Effect.gen(function* () {
+      const seen: Array<Seen> = [];
+      const source = yield* mlekoSource("http://music.test", key).pipe(
+        Effect.provide(server(seen)),
+      );
+      expect([source.arranges, source.facets]).toEqual([
+        false,
+        { genres: [], years: [], formats: [] },
+      ]);
+      // It would pass the order over and say nothing, so none is sent.
+      yield* source.search("", undefined, { order: { by: "year", descending: true }, year: 2001 });
+      expect(seen.at(-1)?.asked).toBe("search=");
+    }),
+);
+
 it.effect("knows a track by its server and its id, and the recording by its file's hash", () =>
   Effect.gen(function* () {
     const source = yield* mlekoSource("http://music.test", key);
@@ -121,10 +179,14 @@ it.effect("knows a track by its server and its id, and the recording by its file
       same: { sha256: "abc" },
     });
     // What is typed is sent trimmed, and an empty search lists every track.
-    const all = { tracks: [track], next: Option.none() };
+    const all = { tracks: [track], next: Option.none(), total: Option.none() };
     expect(yield* source.search(" tone ")).toEqual(all);
     expect(yield* source.search("")).toEqual(all);
-    expect(yield* source.search("nothing")).toEqual({ tracks: [], next: Option.none() });
+    expect(yield* source.search("nothing")).toEqual({
+      tracks: [],
+      next: Option.none(),
+      total: Option.none(),
+    });
     expect((yield* Effect.flip(source.track("gone"))).reason).toBe("The library has no such track");
   }).pipe(Effect.provide(server([]))),
 );
@@ -218,10 +280,16 @@ it.effect("is found at an address where no OpenSubsonic server answers", () =>
       username: "",
       password: key,
     });
-    expect(name).toBe("mleko spike");
+    // This server is from before it could order its list, and says so by having no facets.
+    expect(name).toEqual({
+      name: "mleko spike",
+      arranges: false,
+      facets: { genres: [], years: [], formats: [] },
+    });
     expect(yield* library.search({ query: "long" })).toEqual({
       rows: [{ id: "t-1", title: "Long Tone", format: "flac" }],
       next: null,
+      total: null,
     });
     yield* library.fetch({ id: "t-1" });
     expect(loaded.map((take) => [take.name, take.bytes.length, take.total])).toEqual([
@@ -248,6 +316,7 @@ it.effect(
       expect(seen.map((ask) => [ask.path, ask.authorization])).toEqual([
         ["/", undefined],
         ["/", withKey],
+        ["/facets", withKey],
         ["/tracks", withKey],
         ["/tracks/t-1", withKey],
         ["/tracks/t-1/audio", withKey],

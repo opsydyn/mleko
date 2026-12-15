@@ -207,6 +207,14 @@ test("pages through a library that holds more tracks than a page lists", async (
   await expect(note(page)).toHaveText("navidrome 0.65.0 · tracks 1–50 · more follow");
   await expect(lines(page).first()).toContainText("Tone 0");
 
+  // This library's search takes no order, so the table orders the page it holds and says
+  // so, and there is nothing to filter by.
+  await page.getByRole("columnheader", { name: "Title" }).getByRole("button").click();
+  await expect(note(page)).toHaveText(
+    "navidrome 0.65.0 · tracks 1–50 · more follow · ordered within this page",
+  );
+  await expect(screen(page).getByRole("group", { name: "Filters" })).toHaveCount(0);
+
   // A new search starts from its first page, and one that finds all there is says how many.
   await next.click();
   await page.getByLabel("Search the library").fill("sweep");

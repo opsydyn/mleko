@@ -6,7 +6,15 @@ import { expect, it } from "@effect/vitest";
 import { RuntimeContext } from "alchemy/RuntimeContext";
 import { Effect, Layer } from "effect";
 
-import { MemoryTrackStore, TrackId, TrackStore, type TrackRow } from "./library.ts";
+import {
+  byTitle,
+  MemoryTrackStore,
+  TrackId,
+  TrackStore,
+  trackSorts,
+  type Asking,
+  type TrackRow,
+} from "./library.ts";
 import { trackStoreOver } from "./track-store-d1.ts";
 
 // The list of tracks is kept two ways: in memory for the model's stories, and in D1 on
@@ -100,13 +108,13 @@ for (const [where, layer] of stores) {
       yield* store.record([row("t-1", "Alpha"), row("t-2", "Beta"), row("t-3", "Gamma")]);
       yield* store.remove([]);
       yield* store.remove([TrackId.make("t-2"), TrackId.make("t-9")]);
-      expect(ids(yield* store.find("", { take: 10 }))).toEqual(["t-1", "t-3"]);
+      expect(ids(yield* store.find({ text: "" }, byTitle, { take: 10 }))).toEqual(["t-1", "t-3"]);
       // A wildcard is an id like any other, and takes out nothing but itself.
       yield* store.remove([TrackId.make("%"), TrackId.make("t-_")]);
-      expect(ids(yield* store.find("", { take: 10 }))).toEqual(["t-1", "t-3"]);
+      expect(ids(yield* store.find({ text: "" }, byTitle, { take: 10 }))).toEqual(["t-1", "t-3"]);
       // Its id may be recorded again.
       yield* store.record([row("t-2", "Beta Again")]);
-      expect(ids(yield* store.find("beta", { take: 10 }))).toEqual(["t-2"]);
+      expect(ids(yield* store.find({ text: "beta" }, byTitle, { take: 10 }))).toEqual(["t-2"]);
     }),
   );
 
@@ -144,7 +152,7 @@ for (const [where, layer] of stores) {
         row("t-4", " Zebra "),
         row("t-5", "Ábaco"),
       ]);
-      const found = yield* store.find("", { take: 50 });
+      const found = yield* store.find({ text: "" }, byTitle, { take: 50 });
       expect(ids(found)).toEqual(["t-2", "t-1", "t-3", "t-4", "t-5"]);
       expect(found.cursor).toBeNull();
     }),
@@ -163,7 +171,10 @@ for (const [where, layer] of stores) {
       });
       const bare = row("t-2", "Zero");
       yield* store.record([tagged, bare]);
-      expect((yield* store.find("", { take: 50 })).entries).toEqual([tagged, bare]);
+      expect((yield* store.find({ text: "" }, byTitle, { take: 50 })).entries).toEqual([
+        tagged,
+        bare,
+      ]);
     }),
   );
 
@@ -176,7 +187,8 @@ for (const [where, layer] of stores) {
         row("t-2", "Żółta Łódź", { album: "Café Sessions", genre: "Dairy" }),
         row("t-3", "Silence"),
       ]);
-      const finds = (text: string) => Effect.map(store.find(text, { take: 50 }), ids);
+      const finds = (text: string) =>
+        Effect.map(store.find({ text: text }, byTitle, { take: 50 }), ids);
       expect(yield* finds(" DAIRY ")).toEqual(["t-1"]);
       expect(yield* finds("pasteur")).toEqual(["t-1"]);
       expect(yield* finds("łódź")).toEqual(["t-2"]);
@@ -196,7 +208,8 @@ for (const [where, layer] of stores) {
         row("t-2", "a_b"),
         row("t-3", "axb 1000 tone"),
       ]);
-      const finds = (text: string) => Effect.map(store.find(text, { take: 50 }), ids);
+      const finds = (text: string) =>
+        Effect.map(store.find({ text: text }, byTitle, { take: 50 }), ids);
       expect(yield* finds("%")).toEqual(["t-1"]);
       expect(yield* finds("0% t")).toEqual(["t-1"]);
       expect(yield* finds("_")).toEqual(["t-2"]);
@@ -209,17 +222,25 @@ for (const [where, layer] of stores) {
     Effect.gen(function* () {
       const store = yield* TrackStore;
       yield* store.record(["e", "c", "a", "d", "b"].map((name) => row(`t-${name}`, name)));
-      const first = yield* store.find("", { take: 2 });
+      const first = yield* store.find({ text: "" }, byTitle, { take: 2 });
       expect(ids(first)).toEqual(["t-a", "t-b"]);
-      const second = yield* store.find("", { take: 2, after: first.cursor ?? undefined });
+      const second = yield* store.find({ text: "" }, byTitle, {
+        take: 2,
+        after: first.cursor ?? undefined,
+      });
       expect(ids(second)).toEqual(["t-c", "t-d"]);
-      const third = yield* store.find("", { take: 2, after: second.cursor ?? undefined });
+      const third = yield* store.find({ text: "" }, byTitle, {
+        take: 2,
+        after: second.cursor ?? undefined,
+      });
       expect(ids(third)).toEqual(["t-e"]);
       expect(third.cursor).toBeNull();
       // A page that ends exactly at the last row says there is no more.
-      expect((yield* store.find("", { take: 5 })).cursor).toBeNull();
+      expect((yield* store.find({ text: "" }, byTitle, { take: 5 })).cursor).toBeNull();
       // A cursor that cannot be read starts from the beginning.
-      expect(ids(yield* store.find("", { take: 1, after: "nonsense" }))).toEqual(["t-a"]);
+      expect(ids(yield* store.find({ text: "" }, byTitle, { take: 1, after: "nonsense" }))).toEqual(
+        ["t-a"],
+      );
     }),
   );
 
@@ -228,9 +249,15 @@ for (const [where, layer] of stores) {
     Effect.gen(function* () {
       const store = yield* TrackStore;
       yield* store.record([row("t-3", "Tone"), row("t-2", "Tone"), row("t-1", "Zebra")]);
-      const first = yield* store.find("", { take: 1 });
-      const second = yield* store.find("", { take: 1, after: first.cursor ?? undefined });
-      const third = yield* store.find("", { take: 1, after: second.cursor ?? undefined });
+      const first = yield* store.find({ text: "" }, byTitle, { take: 1 });
+      const second = yield* store.find({ text: "" }, byTitle, {
+        take: 1,
+        after: first.cursor ?? undefined,
+      });
+      const third = yield* store.find({ text: "" }, byTitle, {
+        take: 1,
+        after: second.cursor ?? undefined,
+      });
       expect([first, second, third].flatMap(ids)).toEqual(["t-2", "t-3", "t-1"]);
       expect(third.cursor).toBeNull();
     }),
@@ -243,8 +270,168 @@ for (const [where, layer] of stores) {
       yield* store.record([row("t-1", "Tone", { artist: "The Tones" })]);
       yield* store.record([]);
       yield* store.record([row("t-1", "Renamed")]);
-      expect((yield* store.find("", { take: 50 })).entries).toEqual([row("t-1", "Renamed")]);
-      expect(ids(yield* store.find("tones", { take: 50 }))).toEqual([]);
+      expect((yield* store.find({ text: "" }, byTitle, { take: 50 })).entries).toEqual([
+        row("t-1", "Renamed"),
+      ]);
+      expect(ids(yield* store.find({ text: "tones" }, byTitle, { take: 50 }))).toEqual([]);
+    }),
+  );
+
+  // Four tracks that differ in every column, and one that says nothing in any but its title.
+  const bravo = row("t-a", "Bravo", {
+    artist: "Zed",
+    album: "One",
+    genre: "Techno",
+    year: "2001",
+  });
+  const alpha = row("t-b", "alpha", {
+    artist: "abe",
+    album: "Two",
+    genre: "ambient",
+    year: "1998-05-01",
+    contentType: "audio/mpeg",
+  });
+  const charlie = row("t-c", "Charlie", { contentType: "application/octet-stream" });
+  const delta = row("t-d", "Delta", {
+    artist: "Abe",
+    album: "One",
+    genre: "techno",
+    year: "2001",
+  });
+  const four = [bravo, alpha, charlie, delta];
+
+  check(
+    "orders by any column either way, a track that says nothing there last, and level ones by title",
+    Effect.gen(function* () {
+      const store = yield* TrackStore;
+      yield* store.record(four);
+      const upward = {
+        title: ["t-b", "t-a", "t-c", "t-d"],
+        artist: ["t-b", "t-d", "t-a", "t-c"],
+        album: ["t-a", "t-d", "t-b", "t-c"],
+        genre: ["t-b", "t-a", "t-d", "t-c"],
+        year: ["t-b", "t-a", "t-d", "t-c"],
+        format: ["t-a", "t-d", "t-b", "t-c"],
+      };
+      const downward = {
+        title: ["t-d", "t-c", "t-a", "t-b"],
+        artist: ["t-a", "t-b", "t-d", "t-c"],
+        album: ["t-b", "t-a", "t-d", "t-c"],
+        genre: ["t-a", "t-d", "t-b", "t-c"],
+        year: ["t-a", "t-d", "t-b", "t-c"],
+        format: ["t-b", "t-a", "t-d", "t-c"],
+      };
+      for (const sort of trackSorts) {
+        const by = (descending: boolean) =>
+          Effect.map(store.find({ text: "" }, { sort, descending }, { take: 50 }), ids);
+        expect(yield* by(false), `${sort} upward`).toEqual(upward[sort]);
+        expect(yield* by(true), `${sort} downward`).toEqual(downward[sort]);
+      }
+    }),
+  );
+
+  check(
+    "pages through any order, across level rows and on into those that say nothing",
+    Effect.gen(function* () {
+      const store = yield* TrackStore;
+      yield* store.record([...four, row("t-e", "Echo", { contentType: "text/plain" })]);
+      for (const sort of trackSorts)
+        for (const descending of [false, true]) {
+          const whole = ids(yield* store.find({ text: "" }, { sort, descending }, { take: 50 }));
+          for (const take of [1, 2, 3]) {
+            const paged: Array<string> = [];
+            let after: string | undefined;
+            for (let pages = 0; pages < 6; pages += 1) {
+              const page = yield* store.find({ text: "" }, { sort, descending }, { take, after });
+              paged.push(...ids(page));
+              if (page.cursor === null) break;
+              after = page.cursor;
+            }
+            expect(paged, `${sort} ${descending} by ${take}`).toEqual(whole);
+          }
+        }
+    }),
+  );
+
+  check(
+    "starts from the beginning on a cursor made under another order",
+    Effect.gen(function* () {
+      const store = yield* TrackStore;
+      yield* store.record(four);
+      const byYear = { sort: "year", descending: false } as const;
+      const first = yield* store.find({ text: "" }, byYear, { take: 1 });
+      const after = first.cursor ?? undefined;
+      expect(ids(yield* store.find({ text: "" }, byYear, { take: 1, after }))).toEqual(["t-a"]);
+      const elsewhere = [
+        byTitle,
+        { sort: "year", descending: true },
+        { sort: "artist", descending: false },
+      ] as const;
+      for (const other of elsewhere) {
+        const fresh = yield* store.find({ text: "" }, other, { take: 1 });
+        expect(ids(yield* store.find({ text: "" }, other, { take: 1, after }))).toEqual(ids(fresh));
+      }
+    }),
+  );
+
+  check(
+    "gives only the tracks of a genre, a year or a kind of file, and counts all that match",
+    Effect.gen(function* () {
+      const store = yield* TrackStore;
+      yield* store.record(four);
+      const cases: ReadonlyArray<readonly [Asking, ReadonlyArray<string>]> = [
+        [{ text: "" }, ["t-b", "t-a", "t-c", "t-d"]],
+        [{ text: "", genre: " TECHNO " }, ["t-a", "t-d"]],
+        [{ text: "", genre: "tech" }, []],
+        [{ text: "", genre: "%" }, []],
+        [{ text: "", year: 2001 }, ["t-a", "t-d"]],
+        [{ text: "", year: 1998 }, ["t-b"]],
+        [{ text: "", year: 1999 }, []],
+        [{ text: "", format: "MP3" }, ["t-b"]],
+        [{ text: "", format: "flac" }, ["t-a", "t-d"]],
+        [{ text: "", format: "wav" }, []],
+        [{ text: "delta", genre: "techno" }, ["t-d"]],
+        [{ text: "abe", genre: "techno", year: 2001, format: "flac" }, ["t-d"]],
+        [{ text: "abe", genre: "techno", year: 2001, format: "mp3" }, []],
+      ];
+      for (const [asking, expected] of cases) {
+        const name = JSON.stringify(asking);
+        expect(ids(yield* store.find(asking, byTitle, { take: 50 })), name).toEqual(expected);
+        expect(yield* store.count(asking), name).toBe(expected.length);
+        // The count is of every page, not of the one given.
+        expect(ids(yield* store.find(asking, byTitle, { take: 1 })), name).toEqual(
+          expected.slice(0, 1),
+        );
+      }
+      yield* store.remove([TrackId.make("t-d")]);
+      expect(yield* store.count({ text: "", genre: "techno" })).toBe(1);
+    }),
+  );
+
+  check(
+    "lists each genre, year and kind of file once, in order, with its tracks counted",
+    Effect.gen(function* () {
+      const store = yield* TrackStore;
+      expect(yield* store.facets).toEqual({ genres: [], years: [], formats: [] });
+      yield* store.record(four);
+      expect(yield* store.facets).toEqual({
+        // One genre written two ways is one genre.
+        genres: [
+          { value: "ambient", tracks: 1 },
+          { value: "Techno", tracks: 2 },
+        ],
+        years: [
+          { value: "1998", tracks: 1 },
+          { value: "2001", tracks: 2 },
+        ],
+        // A file of a kind the list has no name for is in none of them.
+        formats: [
+          { value: "flac", tracks: 2 },
+          { value: "mp3", tracks: 1 },
+        ],
+      });
+      yield* store.remove([TrackId.make("t-b")]);
+      expect((yield* store.facets).genres).toEqual([{ value: "Techno", tracks: 2 }]);
     }),
   );
 }
