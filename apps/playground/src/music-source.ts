@@ -57,7 +57,33 @@ type Picture = NonNullable<TrackTags["picture"]>;
 type Found = {
   readonly tracks: ReadonlyArray<SourceTrack>;
   readonly next: Option.Option<string>;
+  /** How many tracks match on all the pages together, where the source says. */
+  readonly total: Option.Option<number>;
 };
+
+/** What a source that arranges its library can order it by. */
+export const sourceSorts = ["title", "artist", "album", "genre", "year", "format"] as const;
+
+/**
+ * How a search's tracks are asked for, of a source that arranges its library: in an
+ * order, and only those of a genre, a year or a kind of file.
+ */
+export type Arranged = {
+  readonly order?: { readonly by: (typeof sourceSorts)[number]; readonly descending: boolean };
+  readonly genre?: string;
+  readonly year?: number;
+  readonly format?: string;
+};
+
+type Facet = { readonly value: string; readonly tracks: number };
+/** Each genre, year and kind of file a library holds, with the tracks that have it counted. */
+export type SourceFacets = {
+  readonly genres: ReadonlyArray<Facet>;
+  readonly years: ReadonlyArray<Facet>;
+  readonly formats: ReadonlyArray<Facet>;
+};
+/** What a source that does not arrange its library has to filter by: nothing. */
+export const noFacets: SourceFacets = { genres: [], years: [], formats: [] };
 
 export type MusicSource = {
   /** Which library this is. It is the `source` of every track it gives. */
@@ -69,8 +95,19 @@ export type MusicSource = {
    * Without it a track is fetched whole before any of it can be decoded.
    */
   readonly ranges: boolean;
+  /**
+   * Whether the source orders and filters its whole library itself. One that does not
+   * passes `arranged` over, and its pages come in its own order.
+   */
+  readonly arranges: boolean;
+  /** What the library can be filtered by, as it stood when the source was connected to. */
+  readonly facets: SourceFacets;
   /** A page of what matches `query`: the first, or the one `from` an earlier page's `next`. */
-  readonly search: (query: string, from?: string) => Effect.Effect<Found, SourceFailure>;
+  readonly search: (
+    query: string,
+    from?: string,
+    arranged?: Arranged,
+  ) => Effect.Effect<Found, SourceFailure>;
   readonly track: (id: string) => Effect.Effect<SourceTrack, SourceFailure>;
   /** A track's cover, or none: a track plays without one, so this never fails. */
   readonly cover: (track: SourceTrack) => Effect.Effect<Option.Option<Picture>>;

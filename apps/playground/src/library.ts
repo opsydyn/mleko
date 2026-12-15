@@ -4,7 +4,14 @@ import { FetchHttpClient, type HttpClient } from "effect/http";
 import { Command } from "effect/ui";
 import { ProtocolFailure } from "@opsydyn/opensubsonic-effect";
 import { reached } from "./milestones";
-import { arriving, type Arriving, type MusicSource, type SourceTrack } from "./music-source";
+import {
+  arriving,
+  sourceSorts,
+  type Arranged,
+  type Arriving,
+  type MusicSource,
+  type SourceTrack,
+} from "./music-source";
 import { mlekoSource } from "./source-mleko";
 import { openSubsonicSource, reasonFor } from "./source-opensubsonic";
 
@@ -24,6 +31,14 @@ export const LibraryRow = Schema.Struct({
   format: Schema.optionalKey(Schema.String),
 });
 
+const Facet = Schema.Struct({ value: Schema.String, tracks: Schema.Number });
+/** Each genre, year and kind of file a library holds, with its tracks counted. */
+export const LibraryFacets = Schema.Struct({
+  genres: Schema.Array(Facet),
+  years: Schema.Array(Facet),
+  formats: Schema.Array(Facet),
+});
+
 /** Why the library could not do what was asked, as the panel prints it. */
 const LibraryFailure = Schema.Struct({ reason: Schema.String });
 
@@ -33,8 +48,13 @@ export class ConnectLibrary extends Command.Service<ConnectLibrary>()("mleko/Con
     username: Schema.String,
     password: Schema.Redacted(Schema.String),
   },
-  // The server's name and version, as it gives them.
-  success: Schema.String,
+  // The server's name and version, as it gives them; whether it orders and filters its
+  // whole library itself; and what it can be filtered by.
+  success: Schema.Struct({
+    name: Schema.String,
+    arranges: Schema.Boolean,
+    facets: LibraryFacets,
+  }),
   error: LibraryFailure,
   mode: "switch",
 }) {}
@@ -47,9 +67,21 @@ export class SearchLibrary extends Command.Service<SearchLibrary>()("mleko/Searc
     query: Schema.String,
     from: Schema.optionalKey(Schema.String),
     settle: Schema.optionalKey(Schema.Boolean),
+    // Asked of a library that arranges itself: the order, and one genre, year or kind of file.
+    order: Schema.optionalKey(
+      Schema.Struct({ by: Schema.Literals(sourceSorts), descending: Schema.Boolean }),
+    ),
+    genre: Schema.optionalKey(Schema.String),
+    year: Schema.optionalKey(Schema.Number),
+    format: Schema.optionalKey(Schema.String),
   },
-  // A page of the tracks that match, and where the next starts, or null on the last.
-  success: Schema.Struct({ rows: Schema.Array(LibraryRow), next: Schema.NullOr(Schema.String) }),
+  // A page of the tracks that match; where the next starts, or null on the last; and how
+  // many match on every page together, or null where the library does not say.
+  success: Schema.Struct({
+    rows: Schema.Array(LibraryRow),
+    next: Schema.NullOr(Schema.String),
+    total: Schema.NullOr(Schema.Number),
+  }),
   error: LibraryFailure,
   mode: "switch",
 }) {}
@@ -145,13 +177,14 @@ export const makeLibrary = (
         yield* Ref.set(held, Option.none());
         const found = yield* sourceAt(serverAddress(url), username, password);
         yield* Ref.set(held, Option.some(found));
-        return found.name;
+        return { name: found.name, arranges: found.arranges, facets: found.facets };
       }).pipe(Effect.provide(http), Effect.mapError(failed), Effect.withSpan("Library.connect")),
     search: ({
       query,
       from,
       settle,
-    }: {
+      ...arranged
+    }: Arranged & {
       readonly query: string;
       readonly from?: string;
       readonly settle?: boolean;
@@ -159,8 +192,12 @@ export const makeLibrary = (
       Effect.gen(function* () {
         yield* Effect.sleep(settle === true ? settling : 0);
         const asked = yield* source;
-        const { tracks, next } = yield* asked.search(query, from);
-        return { rows: tracks.map(rowOf), next: Option.getOrNull(next) };
+        const { tracks, next, total } = yield* asked.search(query, from, arranged);
+        return {
+          rows: tracks.map(rowOf),
+          next: Option.getOrNull(next),
+          total: Option.getOrNull(total),
+        };
       }).pipe(Effect.mapError(failed), Effect.withSpan("Library.search")),
     fetch: ({ id }: { readonly id: string }) =>
       Effect.gen(function* () {

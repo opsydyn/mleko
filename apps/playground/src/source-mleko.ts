@@ -2,9 +2,12 @@ import { parseContentRange, rangeHeader, type ByteRange } from "@opsydyn/opensub
 import { Data, Effect, Option, Redacted, Schema, Stream } from "effect";
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 import {
+  noFacets,
   SourceFailure,
+  type Arranged,
   type MusicSource,
   type SourceAudio,
+  type SourceFacets,
   type SourceTrack,
 } from "./music-source";
 
@@ -42,6 +45,24 @@ const Summary = Schema.Struct({
 const Listed = Schema.Struct({
   entries: Schema.Array(Schema.Struct({ id: Schema.String, ...Summary.fields })),
   cursor: Schema.NullOr(Schema.String),
+  /** How many tracks match on every page together. A server from before it could count says nothing. */
+  total: Schema.optional(Schema.Number),
+});
+
+const Facet = Schema.Struct({ value: Schema.String, tracks: Schema.Number });
+/** What the server's list can be filtered by. */
+const Facets = Schema.Struct({
+  genres: Schema.Array(Facet),
+  years: Schema.Array(Facet),
+  formats: Schema.Array(Facet),
+});
+
+/** How a search is arranged, as the server's list takes it. */
+const arrangedAs = ({ order, genre, year, format }: Arranged) => ({
+  ...(order === undefined ? {} : { sort: order.by, order: order.descending ? "desc" : "asc" }),
+  ...(genre === undefined ? {} : { genre }),
+  ...(year === undefined ? {} : { year: String(year) }),
+  ...(format === undefined ? {} : { format }),
 });
 
 /** The extension a deck knows a file by, for the kinds the server may hold. */
@@ -90,6 +111,8 @@ const sourceOver = (
   http: HttpClient.HttpClient,
   address: string,
   server: (typeof Server.Type)["mleko"],
+  // What the server's list can be filtered by, or none from a server that cannot arrange it.
+  facets: Option.Option<SourceFacets>,
 ): MusicSource => {
   const id = `mleko:${server.id}`;
   const at = (track: string) => `${address}/tracks/${encodeURIComponent(track)}`;
@@ -138,10 +161,18 @@ const sourceOver = (
     name: server.name,
     ranges: true,
     // Tracks whose title, artist or album holds what was typed; every track where nothing was.
-    search: (query, from) =>
+    // A server from before it could order its list would pass an order over and say
+    // nothing, so it is asked for none.
+    arranges: Option.isSome(facets),
+    facets: Option.getOrElse(facets, () => noFacets),
+    search: (query, from, arranged = {}) =>
       http
         .get(`${address}/tracks`, {
-          urlParams: { search: query.trim(), ...(from === undefined ? {} : { after: from }) },
+          urlParams: {
+            search: query.trim(),
+            ...(from === undefined ? {} : { after: from }),
+            ...(Option.isSome(facets) ? arrangedAs(arranged) : {}),
+          },
         })
         .pipe(
           Effect.mapError(unreachable),
@@ -152,6 +183,7 @@ const sourceOver = (
           Effect.map((listed) => ({
             tracks: listed.entries.map((entry) => trackOf(id, entry.id, entry)),
             next: Option.fromNullOr(listed.cursor),
+            total: Option.fromUndefinedOr(listed.total),
           })),
         ),
     track,
@@ -175,7 +207,11 @@ export const mlekoSource = (address: string, key: Redacted.Redacted<string>) =>
     const known = yield* http.get(`${address}/`);
     if (known.status === 401) return yield* keyRefused();
     const { mleko } = yield* HttpClientResponse.schemaBodyJson(Server)(known);
-    return sourceOver(http, address, mleko);
+    // A server that lists what it can be filtered by is one that orders and filters.
+    const facets = yield* http
+      .get(`${address}/facets`)
+      .pipe(Effect.flatMap(HttpClientResponse.schemaBodyJson(Facets)), Effect.option);
+    return sourceOver(http, address, mleko, facets);
   }).pipe(
     // Whatever else went wrong, the address did not answer as a Mleko server does.
     Effect.mapError((error) => (error instanceof SourceFailure ? error : new NotMleko())),

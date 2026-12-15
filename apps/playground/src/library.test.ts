@@ -115,7 +115,12 @@ it.effect("connects with a salted token, never the password, and names the serve
   Effect.gen(function* () {
     const seen: Array<URL> = [];
     const server = yield* login(library(seen, []), "admin");
-    expect(server).toBe("navidrome 0.65.0");
+    // An OpenSubsonic search takes no order and no filter.
+    expect(server).toEqual({
+      name: "navidrome 0.65.0",
+      arranges: false,
+      facets: { genres: [], years: [], formats: [] },
+    });
     const [ping] = seen;
     expect(ping?.origin).toBe("http://127.0.0.1:4533");
     expect(ping?.searchParams.get("t")).toMatch(/^[0-9a-f]{32}$/);
@@ -159,6 +164,8 @@ it.effect("lists the songs a search finds, with artist and album where they are 
         { id: "s3", title: "Lost Sleeve", format: "flac" },
       ],
       next: null,
+      // Such a server does not say how many matched.
+      total: null,
     });
   }),
 );

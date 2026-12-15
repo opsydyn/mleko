@@ -110,6 +110,7 @@ after(async () => {
 const routes = [
   ["GET", "/"],
   ["GET", "/tracks"],
+  ["GET", "/facets"],
   ["GET", "/tracks/" + seed],
   ["GET", "/tracks/" + seed + "/audio"],
   ["HEAD", "/tracks/" + seed + "/audio"],
@@ -212,6 +213,68 @@ test("makes a listener a key that reads the library and changes nothing, until r
   assert.equal(await status("DELETE", "/keys/" + "f".repeat(64), { key: owner }), 404);
   const revoked = (await ask("GET", "/keys", { key: owner })).json().keys;
   assert.ok("revoked" in revoked.find((each) => each.id === id));
+});
+
+test("lists in the order asked for, filters, counts, and refuses what it does not know", async () => {
+  const mine = "search=" + run;
+  const get = (query, key = owner) => ask("GET", "/tracks?" + query, { key });
+  // Two more tracks beside the seed. None has tags, so all are level in every column
+  // but the title, and the kind of file is what the upload said it was.
+  const [a, b] = ["a", "b"].map((each) => "rc-" + run + "-ord-" + each);
+  const put = (id, title) =>
+    status("PUT", "/tracks/" + id + "?title=" + title + "%20" + run, {
+      key: owner,
+      body: text(("ordered " + id + " ").repeat(8)),
+    });
+  assert.equal(await put(a, "Zulu"), 201);
+  assert.equal(await put(b, "Alpha"), 201);
+  const ids = (answered) => answered.json().entries.map((entry) => entry.id);
+
+  const plain = await get(mine);
+  assert.deepEqual(ids(plain), [b, seed, a]);
+  assert.equal(plain.json().total, 3);
+  assert.deepEqual(ids(await get(mine + "&sort=title&order=desc")), [a, seed, b]);
+  // Level in the column, they stand by title whichever way it runs.
+  for (const sort of ["artist", "album", "genre", "year", "format"])
+    for (const order of ["asc", "desc"])
+      assert.deepEqual(
+        ids(await get(mine + "&sort=" + sort + "&order=" + order)),
+        [b, seed, a],
+        sort + " " + order,
+      );
+
+  // A page at a time under an order, with the count of them all on each.
+  const first = await get(mine + "&sort=title&order=desc&take=2");
+  assert.deepEqual(ids(first), [a, seed]);
+  assert.equal(first.json().total, 3);
+  const cursor = encodeURIComponent(first.json().cursor);
+  const second = await get(mine + "&sort=title&order=desc&take=2&after=" + cursor);
+  assert.deepEqual(ids(second), [b]);
+  assert.equal(second.json().total, 3);
+  assert.equal(second.json().cursor, null);
+  // The same cursor under another order starts from the beginning.
+  assert.deepEqual(ids(await get(mine + "&take=1&after=" + cursor)), [b]);
+
+  assert.deepEqual(ids(await get(mine + "&format=mp3")), [b, seed, a]);
+  const none = await get(mine + "&format=flac");
+  assert.deepEqual([ids(none), none.json().total], [[], 0]);
+  assert.equal((await get(mine + "&genre=techno")).json().total, 0);
+  assert.equal((await get(mine + "&year=2001")).json().total, 0);
+
+  for (const wrong of ["sort=bytes", "sort=", "order=up", "year=01", "year=20011", "year=abcd"]) {
+    const refused = await get(mine + "&" + wrong);
+    assert.equal(refused.status, 400, wrong);
+    assert.equal(typeof refused.json().refused, "string", wrong);
+  }
+
+  const facets = (await ask("GET", "/facets", { key: owner })).json();
+  assert.deepEqual(Object.keys(facets).sort(), ["formats", "genres", "years"]);
+  assert.ok(facets.formats.find((each) => each.value === "mp3").tracks >= 3);
+  assert.equal(await status("POST", "/facets", { key: owner }), 404);
+
+  assert.equal(await status("DELETE", "/tracks/" + a, { key: owner }), 204);
+  assert.equal(await status("DELETE", "/tracks/" + b, { key: owner }), 204);
+  assert.equal((await get(mine)).json().total, 1);
 });
 
 test("answers an import only once the track can be read", async () => {

@@ -2,16 +2,21 @@ import * as Cloudflare from "@alchemy.run/cloudflare";
 import { Effect, Layer, Option } from "effect";
 
 import {
+  keysOf,
   pageOf,
   placeOf,
   searchOf,
   sortOf,
   TrackId,
   TrackStore,
+  type Asking,
+  type Ordering,
   type TrackRow,
+  type TrackSortBy,
 } from "./library.ts";
 
-// The list of tracks in D1: one row a track, ordered and searched by title.
+// The list of tracks in D1: one row a track, with what it is searched, ordered and
+// filtered by kept ready beside what it says.
 
 /** The database the list is kept in. Its table is made by the files in `migrations`. */
 const Tracks = Cloudflare.D1.Database("Tracks", { migrations: "./migrations" });
@@ -43,20 +48,28 @@ const rowOf = (stored: Stored): TrackRow => ({
 });
 
 /** A row's values in the order `write` names its columns. */
-const valuesOf = (row: TrackRow) => [
-  row.id,
-  row.title,
-  sortOf(row.title),
-  searchOf(row),
-  row.media,
-  row.contentType,
-  row.bytes,
-  row.artist ?? null,
-  row.album ?? null,
-  row.genre ?? null,
-  row.year ?? null,
-  row.musicBrainz ?? null,
-];
+const valuesOf = (row: TrackRow) => {
+  const keys = keysOf(row);
+  return [
+    row.id,
+    row.title,
+    keys.title,
+    searchOf(row),
+    row.media,
+    row.contentType,
+    row.bytes,
+    row.artist ?? null,
+    row.album ?? null,
+    row.genre ?? null,
+    row.year ?? null,
+    row.musicBrainz ?? null,
+    keys.artist ?? null,
+    keys.album ?? null,
+    keys.genre ?? null,
+    keys.year ?? null,
+    keys.format ?? null,
+  ];
+};
 
 /** `text` as a LIKE pattern that matches it anywhere, with its own wildcards made plain. */
 export const holding = (text: string) => `%${sortOf(text).replaceAll(/[\\%_]/g, "\\$&")}%`;
@@ -74,6 +87,11 @@ const columns = [
   "genre",
   "year",
   "musicbrainz",
+  "artist_sort",
+  "album_sort",
+  "genre_sort",
+  "year_number",
+  "format",
 ];
 const write =
   `INSERT INTO tracks (${columns.join(", ")}) VALUES (${columns.map(() => "?").join(", ")}) ` +
@@ -82,11 +100,79 @@ const write =
     .map((column) => `${column} = excluded.${column}`)
     .join(", ")}`;
 const read =
-  "SELECT id, title, media, content_type, bytes, artist, album, genre, year, musicbrainz " +
-  "FROM tracks WHERE search LIKE ? ESCAPE '\\' AND (sort, id) > (?, ?) ORDER BY sort, id LIMIT ?";
+  "SELECT id, title, media, content_type, bytes, artist, album, genre, year, musicbrainz FROM tracks";
+
+/** The column each order goes by. None of these is ever what a caller wrote. */
+const columnOf: Record<TrackSortBy, string> = {
+  title: "sort",
+  artist: "artist_sort",
+  album: "album_sort",
+  genre: "genre_sort",
+  year: "year_number",
+  format: "format",
+};
+
+type Clause = readonly [sql: string, values: ReadonlyArray<string | number>];
+const all = (clauses: ReadonlyArray<Clause>) => ({
+  sql: clauses.map(([sql]) => sql).join(" AND "),
+  values: clauses.flatMap(([, values]) => values),
+});
+
+/** Which rows are asked for. */
+const asked = ({ text, genre, year, format }: Asking): ReadonlyArray<Clause> => [
+  ["search LIKE ? ESCAPE '\\'", [holding(text)]],
+  ...(genre === undefined ? [] : [["genre_sort = ?", [sortOf(genre)]] as const]),
+  ...(year === undefined ? [] : [["year_number = ?", [year]] as const]),
+  ...(format === undefined ? [] : [["format = ?", [sortOf(format)]] as const]),
+];
+
+/**
+ * The rows after a place in an order. Rows that say nothing in the column are last, so
+ * after one that says something come the rest that do and then all that do not, and
+ * after one that says nothing only others that say nothing.
+ */
+const following = (
+  { sort, descending }: Ordering,
+  [key, title, id]: readonly [string | number | null, string, string],
+): Clause => {
+  const column = columnOf[sort];
+  return key === null
+    ? [`${column} IS NULL AND (sort, id) > (?, ?)`, [title, id]]
+    : [
+        `(${column} ${descending ? "<" : ">"} ? OR (${column} = ? AND (sort, id) > (?, ?)) OR ${column} IS NULL)`,
+        [key, key, title, id],
+      ];
+};
+const inOrder = ({ sort, descending }: Ordering) => {
+  const column = columnOf[sort];
+  return `ORDER BY ${column} IS NULL, ${column} ${descending ? "DESC" : "ASC"}, sort, id`;
+};
+
+const tallies = {
+  genres:
+    "SELECT MIN(genre) AS value, COUNT(*) AS tracks FROM tracks " +
+    "WHERE genre_sort IS NOT NULL GROUP BY genre_sort ORDER BY genre_sort",
+  years:
+    "SELECT CAST(year_number AS TEXT) AS value, COUNT(*) AS tracks FROM tracks " +
+    "WHERE year_number IS NOT NULL GROUP BY year_number ORDER BY year_number",
+  formats:
+    "SELECT format AS value, COUNT(*) AS tracks FROM tracks " +
+    "WHERE format IS NOT NULL GROUP BY format ORDER BY format",
+};
+type Tally = { readonly value: string; readonly tracks: number };
 
 const drop = "DELETE FROM tracks WHERE id = ?";
 const count = "SELECT COUNT(*) AS held FROM tracks WHERE media = ?";
+
+/** The clauses for a page: which rows are asked for, and where the page starts. */
+const paged = (asking: Asking, ordering: Ordering, after: string | undefined) => {
+  // No cursor, or one that cannot be read, reads from the start.
+  const from = Option.match(placeOf(after, ordering), {
+    onNone: () => [],
+    onSome: (place) => [following(ordering, place)],
+  });
+  return all([...asked(asking), ...from]);
+};
 
 /** The list as kept in `database`, whose table the files in `migrations` have made. */
 export const trackStoreOver = (
@@ -109,15 +195,33 @@ export const trackStoreOver = (
       .bind(media)
       .all<{ readonly held: number }>()
       .pipe(Effect.map((found) => found.results[0]?.held ?? 0)),
-  find: (text, page) => {
-    // Every place comes after the empty one, so no cursor reads from the start.
-    const [sort, id] = Option.getOrElse(placeOf(page.after), () => ["", ""] as const);
+  find: (asking, ordering, page) => {
+    const which = paged(asking, ordering, page.after);
     return database
-      .prepare(read)
-      .bind(holding(text), sort, id, page.take + 1)
+      .prepare(`${read} WHERE ${which.sql} ${inOrder(ordering)} LIMIT ?`)
+      .bind(...which.values, page.take + 1)
       .all<Stored>()
-      .pipe(Effect.map((found) => pageOf(found.results.map(rowOf), page.take)));
+      .pipe(Effect.map((found) => pageOf(found.results.map(rowOf), page.take, ordering)));
   },
+  count: (asking) => {
+    const which = all(asked(asking));
+    return database
+      .prepare(`SELECT COUNT(*) AS held FROM tracks WHERE ${which.sql}`)
+      .bind(...which.values)
+      .all<{ readonly held: number }>()
+      .pipe(Effect.map((found) => found.results[0]?.held ?? 0));
+  },
+  facets: Effect.all({
+    genres: database.prepare(tallies.genres).all<Tally>(),
+    years: database.prepare(tallies.years).all<Tally>(),
+    formats: database.prepare(tallies.formats).all<Tally>(),
+  }).pipe(
+    Effect.map(({ genres, years, formats }) => ({
+      genres: genres.results,
+      years: years.results,
+      formats: formats.results,
+    })),
+  ),
 });
 
 export const D1TrackStore = Layer.effect(

@@ -345,6 +345,12 @@ Global.rule(".player-browser-foot", {
   justifyContent: "flex-end",
   gap: "10px",
 });
+/* The filters stand in a row under the search, each no wider than it needs. */
+Global.rule(".player-browser-filters", {
+  display: "grid",
+  gridTemplateColumns: "repeat(3, minmax(0, 220px))",
+  gap: "10px 14px",
+});
 Global.rule(".player-browser-playing", {
   flex: "1 1 0",
   minWidth: "0",

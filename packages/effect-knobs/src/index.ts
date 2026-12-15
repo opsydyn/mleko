@@ -169,6 +169,7 @@ export { Toggle } from "./toggle.ts";
 export { ButtonEvent, PushButton } from "./button.ts";
 export { Slot, SlotEvent, SlotStatus } from "./slot.ts";
 export { Entry, EntryEvent } from "./entry.ts";
+export { Picker, PickerEvent } from "./picker.ts";
 export { TrackList, TrackListEvent } from "./track-list.ts";
 export {
   TrackTable,

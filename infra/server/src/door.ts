@@ -13,6 +13,8 @@ export type Asked = Data.TaggedEnum<{
   /** What this server is. */
   Server: {};
   ListTracks: {};
+  /** The values the list can be filtered by. */
+  ListFacets: {};
   /** Store a file as the track `id`. */
   StoreTrack: { readonly id: string };
   ReadTrack: { readonly id: string };
@@ -74,6 +76,9 @@ export const routeOf = (method: string, pathname: string): Asked => {
   if (root === undefined) return method === "GET" ? Asked.Server() : Asked.Nothing();
   if (root === "tracks") return tracks(method, id, leaf);
   if (root === "keys") return keys(method, id, leaf);
+  // Beside `/tracks` and not under it, where it would be a track of that name.
+  if (root === "facets")
+    return id === undefined && method === "GET" ? Asked.ListFacets() : Asked.Nothing();
   return Asked.Nothing();
 };
 
@@ -82,6 +87,7 @@ export const needs: (asked: Asked) => "Nobody" | "Actor" | "Owner" = Asked.$matc
   Preflight: () => "Nobody" as const,
   Server: () => "Actor" as const,
   ListTracks: () => "Actor" as const,
+  ListFacets: () => "Actor" as const,
   ReadTrack: () => "Actor" as const,
   TrackAudio: () => "Actor" as const,
   // To someone with no key, a route that is not there looks like every other.

@@ -1,7 +1,17 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import { layerDurableObjects } from "@alchemy.run/domain/Cloudflare";
 import { tagsIn } from "@mleko/audio/tags";
-import { Config, Context, Effect, Layer, Option, Redacted, type Scope } from "effect";
+import {
+  Config,
+  Context,
+  Effect,
+  Layer,
+  Option,
+  Redacted,
+  Result,
+  Schema,
+  type Scope,
+} from "effect";
 import { HttpServerRequest, HttpServerResponse } from "effect/http";
 
 import { type Actor, CurrentActor, ListenerId, Session } from "./actor.ts";
@@ -16,6 +26,7 @@ import {
   RemoveTrack,
   Track,
   TrackId,
+  trackSorts,
   TrackSummary,
 } from "./library.ts";
 import { asked, contentRange } from "./range.ts";
@@ -28,7 +39,10 @@ import { D1TrackStore } from "./track-store-d1.ts";
 // says which of these is whose.
 //
 //   GET    /                            what this server is, and who the key makes its sender
-//   GET    /tracks?search=<text>        its tracks by title, a page at a time (after, take)
+//   GET    /tracks?search=<text>        its tracks, a page at a time (after, take), in an
+//                                       order (sort, order), of a genre, year or format,
+//                                       with how many there are in all
+//   GET    /facets                      each genre, year and format, with its tracks counted
 //   GET    /tracks/<id>                 what the library knows of the track
 //   GET    /tracks/<id>/audio           its audio; HEAD and Range are answered
 // and for the owner alone:
@@ -250,22 +264,84 @@ const readable = (
     Effect.catchTag("ConsistencyTimeout", () => Effect.void),
   );
 
-/** A page of the library's tracks, through the model's own query. */
+const refusing = (refused: string) =>
+  HttpServerResponse.json({ refused }, { status: 400, headers: cors });
+const sortBy = Schema.decodeUnknownOption(Schema.Literals(trackSorts));
+const orders: Record<string, boolean> = { asc: false, desc: true };
+
+/**
+ * Which tracks a request asks for and in what order, or why it cannot be answered. An
+ * order or a year the server does not know is refused, never passed over: a list in
+ * another order than was asked for would be shown under a heading that says otherwise.
+ */
+const listing = (given: URLSearchParams) => {
+  const sort = Option.fromNullOr(given.get("sort")).pipe(Option.map(sortBy));
+  const descending = Option.fromNullOr(given.get("order")).pipe(
+    Option.map((order) => Option.fromUndefinedOr(orders[order])),
+  );
+  const year = Option.fromNullOr(given.get("year")).pipe(
+    Option.map(Option.liftPredicate((digits: string) => /^\d{4}$/.test(digits))),
+  );
+  const unknown = (said: Option.Option<Option.Option<unknown>>) =>
+    Option.isSome(said) && Option.isNone(said.value);
+  if (unknown(sort)) return Result.fail(`The list is ordered by one of: ${trackSorts.join(", ")}`);
+  if (unknown(descending)) return Result.fail("An order is asc or desc");
+  if (unknown(year)) return Result.fail("A year is four digits");
+  const [genre, format] = [given.get("genre"), given.get("format")];
+  const inYear = Option.match(Option.flatten(year), {
+    onNone: () => ({}),
+    onSome: (digits) => ({ year: Number(digits) }),
+  });
+  const sortedBy = Option.match(Option.flatten(sort), {
+    onNone: () => ({}),
+    onSome: (by) => ({ sort: by }),
+  });
+  const running = Option.match(Option.flatten(descending), {
+    onNone: () => ({}),
+    onSome: (down) => ({ descending: down }),
+  });
+  const which = {
+    text: given.get("search") ?? "",
+    ...(genre === null ? {} : { genre }),
+    ...(format === null ? {} : { format }),
+    ...inYear,
+  };
+  return Result.succeed({ which, ordered: { ...sortedBy, ...running } });
+};
+
+/**
+ * A page of the library's tracks and how many there are on all its pages, through the
+ * model's own queries.
+ */
 const list = ({ hosted }: Shelf, url: URL) => {
   const take = count(url.searchParams.get("take"));
   const after = url.searchParams.get("after");
+  const wanted = listing(url.searchParams);
+  if (Result.isFailure(wanted)) return refusing(wanted.failure);
+  const { which, ordered } = wanted.success;
   return Effect.gen(function* () {
     const library = yield* Effect.provide(
       LibraryApi.clientInProcess,
       trusting(yield* CurrentActor),
     );
     const page = yield* library.FindTracks(
-      { text: url.searchParams.get("search") ?? "" },
+      { ...which, ...ordered },
       { ...(take === undefined ? {} : { take }), ...(after === null ? {} : { after }) },
     );
-    return yield* HttpServerResponse.json(page, { headers: cors });
+    const total = yield* library.CountTracks(which);
+    return yield* HttpServerResponse.json({ ...page, total }, { headers: cors });
   }).pipe(Effect.scoped, Effect.provide(hosted));
 };
+
+/** The values the list can be filtered by, through the model's own query. */
+const facets = ({ hosted }: Shelf) =>
+  Effect.gen(function* () {
+    const library = yield* Effect.provide(
+      LibraryApi.clientInProcess,
+      trusting(yield* CurrentActor),
+    );
+    return yield* HttpServerResponse.json(yield* library.TrackFacets({}), { headers: cors });
+  }).pipe(Effect.scoped, Effect.provide(hosted));
 
 /** A name the owner may give a listener: short, and safe to put in a path or a log. */
 const listenerName = /^[\w.-]{1,64}$/;
@@ -354,6 +430,8 @@ const answerTo = (shelf: Shelf, asked: Asked, request: Request, url: URL, actor:
         );
       case "ListTracks":
         return yield* list(shelf, url);
+      case "ListFacets":
+        return yield* facets(shelf);
       case "StoreTrack":
         return yield* store(shelf, TrackId.make(asked.id), url.searchParams.get("title"), request);
       case "ReadTrack":

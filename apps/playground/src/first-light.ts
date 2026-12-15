@@ -53,7 +53,14 @@ import {
   trackControlsLayer,
   type transportActions,
 } from "./track-controls";
-import { ConnectLibrary, FetchSong, LibraryRow, SearchLibrary, libraryLayer } from "./library";
+import {
+  ConnectLibrary,
+  FetchSong,
+  LibraryFacets,
+  LibraryRow,
+  SearchLibrary,
+  libraryLayer,
+} from "./library";
 import { browserChoices, KeepChoice, RecallChoice } from "./choices";
 import { repairedCopy, type RepairOffer } from "./preset-repair";
 import presetUrl from "../../../verification/fixtures/first-light.milk?url&no-inline";
@@ -84,6 +91,7 @@ import {
   notOver,
   levelFigures,
   Panel,
+  Picker,
   Pilot,
   PushButton,
   Sleeve,
@@ -135,6 +143,16 @@ const sizeOf = (take: Take) => (isPicked(take) ? take.size : take.total);
 const libraryFields = ["Address", "Username", "Password", "Query"] as const;
 /** Where a page of a search starts: what its source goes on from, and how many tracks come before. */
 const PageStart = Schema.Struct({ from: Schema.String, before: Schema.Number });
+// What a library that arranges itself can be filtered by, and the one chosen of each,
+// or "" for all of them.
+const filterFields = ["Genre", "Year", "Format"] as const;
+const Filters = Schema.Struct({
+  genre: Schema.String,
+  year: Schema.String,
+  format: Schema.String,
+});
+const noFilters = { genre: "", year: "", format: "" };
+const noFacets = { genres: [], years: [], formats: [] };
 type PageStart = typeof PageStart.Type;
 // What of it is kept between visits, and under which keys. The password never is.
 const rememberedFields = ["Address", "Username"] as const;
@@ -183,14 +201,17 @@ const Action = UiSchema.TaggedEnum({
     value: Schema.String,
   },
   Connect: {},
-  Connected: { server: Schema.String },
+  Connected: { server: Schema.String, arranges: Schema.Boolean, facets: LibraryFacets },
   Search: {},
   Found: {
     rows: Schema.Array(LibraryRow),
     next: Schema.NullOr(Schema.String),
+    total: Schema.NullOr(Schema.Number),
     query: Schema.String,
     trail: Schema.Array(PageStart),
   },
+  // One of the library's filters was set, or cleared with "".
+  Filtered: { field: Schema.Literals(filterFields), value: Schema.String },
   // The library's table: the login shown or put away, the column to order by, the line
   // picked, and a step to the page after or before.
   Source: {},
@@ -283,18 +304,62 @@ const typedInto = (field: (typeof libraryFields)[number], value: string) =>
  * is the pages gone through to the one asked for, which starts where the last of them
  * says; with none it is the first page. A search made as its words are typed is `settle`d.
  */
-const searching = (query: string, trail: ReadonlyArray<PageStart> = [], settle = false) => {
+const searching = (
+  by: Arranging,
+  query: string,
+  trail: ReadonlyArray<PageStart> = [],
+  settle = false,
+) => {
   const start = Option.match(Option.fromUndefinedOr(trail.at(-1)), {
     onNone: () => ({}),
     onSome: ({ from }) => ({ from }),
   });
-  return SearchLibrary.make({ query, ...start, ...(settle ? { settle } : {}) }).pipe(
+  const asked = { query, ...start, ...(settle ? { settle } : {}), ...arrangedBy(by) };
+  return SearchLibrary.make(asked).pipe(
     Command.match({
-      onSuccess: ({ rows, next }) => Action.Found({ rows, next, query, trail }),
+      onSuccess: ({ rows, next, total }) => Action.Found({ rows, next, total, query, trail }),
       onFailure: ({ reason }) => Action.LibraryFailed({ reason }),
     }),
   );
 };
+/** How the Player has the library arranged: whether it arranges itself, and how it is asked to. */
+type Arranging = {
+  readonly arranges: boolean;
+  readonly sort: TrackSort | null;
+  readonly filters: typeof Filters.Type;
+};
+const lowered = {
+  Title: "title",
+  Artist: "artist",
+  Album: "album",
+  Genre: "genre",
+  Year: "year",
+  Format: "format",
+} as const;
+/**
+ * The order and filters a search carries. A library that does not arrange itself is asked
+ * for none: the table orders the page it holds, and there is nothing to filter by.
+ */
+const arrangedBy = ({ arranges, sort, filters }: Arranging) =>
+  !arranges
+    ? {}
+    : {
+        ...(sort === null
+          ? {}
+          : { order: { by: lowered[sort.column], descending: sort.descending } }),
+        ...(filters.genre === "" ? {} : { genre: filters.genre }),
+        ...(filters.year === "" ? {} : { year: Number(filters.year) }),
+        ...(filters.format === "" ? {} : { format: filters.format }),
+      };
+const filtering = (filters: typeof Filters.Type) =>
+  filters.genre !== "" || filters.year !== "" || filters.format !== "";
+const filteredBy = (field: (typeof filterFields)[number], value: string) =>
+  Match.value(field).pipe(
+    Match.when("Genre", () => ({ genre: value })),
+    Match.when("Year", () => ({ year: value })),
+    Match.when("Format", () => ({ format: value })),
+    Match.exhaustive,
+  );
 /**
  * The pages gone through to the page a key asks for, or nothing where there is no such
  * page: the first has none before it, and the last none after.
@@ -319,13 +384,15 @@ const pagesTo = (
   return Option.getOrUndefined(pages);
 };
 /** What the library says of the page it shows, and of where that stands among the rest. */
-const pageNote = (found: number, before: number, more: boolean) =>
+const pageNote = (found: number, before: number, more: boolean, total: number | null) =>
   before === 0 && !more
     ? `${found} ${found === 1 ? "track" : "tracks"}`
-    : more
-      ? // A search is not told how many tracks matched, only that more follow.
-        `tracks ${before + 1}–${before + found} · more follow`
-      : `tracks ${before + 1}–${before + found} of ${before + found}`;
+    : total !== null
+      ? `tracks ${before + 1}–${before + found} of ${total}`
+      : more
+        ? // Such a library does not say how many tracks matched, only that more follow.
+          `tracks ${before + 1}–${before + found} · more follow`
+        : `tracks ${before + 1}–${before + found} of ${before + found}`;
 // What the library says beside its search: how far it has got.
 const libraryNote = (server: string, searched: boolean, page: string) =>
   server === ""
@@ -335,8 +402,36 @@ const libraryNote = (server: string, searched: boolean, page: string) =>
       : `${server} · ${page}`;
 // What the list says when it holds nothing. Only a search for nothing that found nothing
 // shows the library to be empty.
-const emptyNote = (searched: boolean, sought: string) =>
-  !searched ? "Connect to list tracks" : sought === "" ? "The library is empty" : "No matches";
+const emptyNote = (searched: boolean, sought: string, filtered: boolean) =>
+  !searched
+    ? "Connect to list tracks"
+    : sought === "" && !filtered
+      ? "The library is empty"
+      : "No matches";
+/** A filter's window: every value the library has for it, each with its tracks counted. */
+const filterOf = (
+  h: Html.H<Action>,
+  field: (typeof filterFields)[number],
+  value: string,
+  facets: ReadonlyArray<{ readonly value: string; readonly tracks: number }>,
+  shown: (value: string) => string = (said) => said,
+) =>
+  Picker(h, {
+    key: field,
+    props: {
+      label: `${field} filter`,
+      legend: field,
+      value,
+      options: [
+        { value: "", text: "All" },
+        ...facets.map((facet) => ({
+          value: facet.value,
+          text: `${shown(facet.value)} (${facet.tracks})`,
+        })),
+      ],
+    },
+    onEmit: { Picked: ({ value: picked }) => Action.Filtered({ field, value: picked }) },
+  });
 type Action = (typeof Action)["Type"];
 /** What the library's screen shows of the Player. */
 type LibraryShown = {
@@ -356,6 +451,10 @@ type LibraryShown = {
   readonly selected: string;
   readonly login: boolean;
   readonly refused: string;
+  readonly arranges: boolean;
+  readonly facets: typeof LibraryFacets.Type;
+  readonly filters: typeof Filters.Type;
+  readonly total: number | null;
 };
 // The line the table has picked, where the page shown still holds it.
 const pickedIn = (model: Pick<LibraryShown, "found" | "selected">) =>
@@ -416,9 +515,12 @@ const libraryScreen = (h: Html.H<Action>, model: LibraryShown, playing: string) 
               ? libraryNote(
                   model.server,
                   model.searched,
-                  pageNote(model.found.length, before, model.next !== null) +
-                    // The table orders the page it holds, and no more of the library than that.
-                    (paged && model.sort !== null ? " · ordered within this page" : ""),
+                  pageNote(model.found.length, before, model.next !== null, model.total) +
+                    // Where the library does not order itself, the table orders the page it
+                    // holds, and no more of the library than that.
+                    (paged && model.sort !== null && !model.arranges
+                      ? " · ordered within this page"
+                      : ""),
                 )
               : model.refused,
           ),
@@ -451,6 +553,19 @@ const libraryScreen = (h: Html.H<Action>, model: LibraryShown, playing: string) 
           }),
         ),
       ),
+      // A library that arranges itself can be cut down to one genre, year or kind of file.
+      model.arranges &&
+        h.div
+          .class("player-browser-filters")
+          .key("filters")
+          .attrs({ role: "group", "aria-label": "Filters" })
+          .children(
+            filterOf(h, "Genre", model.filters.genre, model.facets.genres),
+            filterOf(h, "Year", model.filters.year, model.facets.years),
+            filterOf(h, "Format", model.filters.format, model.facets.formats, (kind) =>
+              kind.toUpperCase(),
+            ),
+          ),
       // The login stands open until a library answers, and behind its key after.
       (!connected || model.login) &&
         h.div
@@ -514,8 +629,11 @@ const libraryScreen = (h: Html.H<Action>, model: LibraryShown, playing: string) 
             key: "tracks",
             props: {
               label: "Tracks",
-              rows: sortedTracks(model.found, model.sort ?? undefined),
-              empty: emptyNote(model.searched, model.sought),
+              // A library that arranges itself has already ordered what it sent.
+              rows: model.arranges
+                ? model.found
+                : sortedTracks(model.found, model.sort ?? undefined),
+              empty: emptyNote(model.searched, model.sought, filtering(model.filters)),
               ...(model.sort === null ? {} : { sort: model.sort }),
               selected: model.selected,
               current: model.asked,
@@ -718,6 +836,12 @@ const Controls = Html.component({
     ),
     selected: Schema.String,
     login: Schema.Boolean,
+    // Whether the library orders and filters itself, what it can be filtered by, the
+    // filters set, and how many tracks the latest search matched where the library says.
+    arranges: Schema.Boolean,
+    facets: LibraryFacets,
+    filters: Filters,
+    total: Schema.NullOr(Schema.Number),
     // Why the library last stopped, or "" while it has not.
     refused: Schema.String,
     // How the panel was dressed before the Mleko theme dressed it, to put back after.
@@ -796,6 +920,10 @@ const Controls = Html.component({
       sort: null,
       selected: "",
       login: false,
+      arranges: false,
+      facets: noFacets,
+      filters: noFilters,
+      total: null,
       refused: "",
       undressed: null,
     }).run(
@@ -834,7 +962,7 @@ const Controls = Html.component({
       case "Typed":
         // The search is made as its words are typed, from the first page.
         return a.field === "Query" && $.model.server !== ""
-          ? $.evolve({ query: a.value, refused: "" }).run(searching(a.value, [], true))
+          ? $.evolve({ query: a.value, refused: "" }).run(searching($.model, a.value, [], true))
           : $.evolve(typedInto(a.field, a.value));
       case "Connect": {
         const { address, username, password } = $.model;
@@ -848,10 +976,15 @@ const Controls = Html.component({
           next: null,
           trail: [],
           selected: "",
+          arranges: false,
+          facets: noFacets,
+          filters: noFilters,
+          total: null,
         }).run(
           ConnectLibrary.make({ url: address, username, password: Redacted.make(password) }).pipe(
             Command.match({
-              onSuccess: (server) => Action.Connected({ server }),
+              onSuccess: ({ name, arranges, facets }) =>
+                Action.Connected({ server: name, arranges, facets }),
               onFailure: ({ reason }) => Action.LibraryFailed({ reason }),
             }),
           ),
@@ -860,8 +993,15 @@ const Controls = Html.component({
       case "Connected":
         // What logged in is kept for the next visit: the server said it was right. The
         // library is listed at once, by whatever is in the search, which may be nothing.
-        return $.evolve({ server: a.server, password: "", refused: "", login: false }).run(
-          searching($.model.query),
+        return $.evolve({
+          server: a.server,
+          arranges: a.arranges,
+          facets: a.facets,
+          password: "",
+          refused: "",
+          login: false,
+        }).run(
+          searching({ ...$.model, arranges: a.arranges }, $.model.query),
           KeepChoice.make({ key: keptUnder.Address, value: $.model.address }).pipe(Command.asNoop),
           KeepChoice.make({ key: keptUnder.Username, value: $.model.username }).pipe(
             Command.asNoop,
@@ -875,11 +1015,12 @@ const Controls = Html.component({
       case "Search":
         // An empty search is a search too: it lists what the library has.
         if ($.model.server === "") return $.model;
-        return $.evolve({ refused: "" }).run(searching($.model.query));
+        return $.evolve({ refused: "" }).run(searching($.model, $.model.query));
       case "Found":
         return $.evolve({
           found: a.rows,
           next: a.next,
+          total: a.total,
           trail: a.trail,
           searched: true,
           sought: a.query,
@@ -888,15 +1029,26 @@ const Controls = Html.component({
         });
       case "Source":
         return $.evolve({ login: !$.model.login });
-      case "Sorted":
-        return $.evolve({ sort: sortedBy($.model.sort ?? undefined, a.column) });
+      case "Sorted": {
+        const sort = sortedBy($.model.sort ?? undefined, a.column);
+        // A library that orders itself is asked again, from its first page in the new order.
+        return $.model.arranges
+          ? $.evolve({ sort, refused: "" }).run(searching({ ...$.model, sort }, $.model.query))
+          : $.evolve({ sort });
+      }
+      case "Filtered": {
+        const filters = { ...$.model.filters, ...filteredBy(a.field, a.value) };
+        return $.evolve({ filters, refused: "" }).run(
+          searching({ ...$.model, filters }, $.model.query),
+        );
+      }
       case "Selected":
         return $.evolve({ selected: a.id });
       case "Paged": {
         const pages = pagesTo(a.to, $.model);
         return pages === undefined
           ? $.model
-          : $.evolve({ refused: "" }).run(searching($.model.sought, pages));
+          : $.evolve({ refused: "" }).run(searching($.model, $.model.sought, pages));
       }
       case "Chosen":
         return $.evolve({ asked: a.id, refused: "" }).run(
