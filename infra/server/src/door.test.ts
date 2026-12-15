@@ -26,6 +26,7 @@ const everything: ReadonlyArray<Asked> = [
   Asked.ReadTrack({ id: "t" }),
   Asked.RetagTrack({ id: "t" }),
   Asked.TrackAudio({ id: "t" }),
+  Asked.ReadPicture({ hash: "h" }),
   Asked.RemoveTrack({ id: "t" }),
   Asked.IssueKey(),
   Asked.ListKeys(),
@@ -99,6 +100,28 @@ describe("who may ask", () => {
     for (const asked of everything) expect(ruling(asked, theOwner), asked._tag).toBe("Answer");
   });
 
+  it("names a picture only by a hash, whole and written as the server writes it", () => {
+    const hash = `sha256-${"0a".repeat(32)}`;
+    expect(routeOf("GET", `/pictures/${hash}`)).toEqual(Asked.ReadPicture({ hash }));
+    expect(routeOf("GET", `/pictures/${hash}/`)).toEqual(Asked.ReadPicture({ hash }));
+    const nothing = [
+      ["GET", "/pictures"],
+      ["GET", `/pictures/${hash}/large`],
+      ["GET", `/pictures/${hash.toUpperCase()}`],
+      ["GET", `/pictures/${hash.slice(0, -1)}`],
+      ["GET", `/pictures/${hash}0`],
+      ["GET", `/pictures/${"0a".repeat(32)}`],
+      // Nothing that would name another thing in the bucket.
+      ["GET", "/pictures/..%2Fsha256-aa"],
+      ["GET", `/pictures/${hash}%2F..`],
+      ["HEAD", `/pictures/${hash}`],
+      ["PUT", `/pictures/${hash}`],
+      ["DELETE", `/pictures/${hash}`],
+    ] as const;
+    for (const [method, path] of nothing)
+      expect(routeOf(method, path), `${method} ${path}`).toEqual(Asked.Nothing());
+  });
+
   it("lets a listener read the library, and nothing else", () => {
     const theirs = [
       "Preflight",
@@ -107,6 +130,7 @@ describe("who may ask", () => {
       "ListFacets",
       "ReadTrack",
       "TrackAudio",
+      "ReadPicture",
       "Nothing",
     ];
     for (const asked of everything)

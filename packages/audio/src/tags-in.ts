@@ -19,3 +19,5 @@ export function tagsIn(bytes: Uint8Array): TrackTags {
     ? first
     : { ...readId3v1(bytes.subarray(bytes.length - 128)), ...first };
 }
+
+export { secondsIn } from "./length";

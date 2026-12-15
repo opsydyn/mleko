@@ -1,4 +1,3 @@
-import { musicBrainzId } from "./flac-tags";
 import { genreOf, id3Genres } from "./genres";
 
 // An MP3's tags, read from its bytes. No browser hands these over, so they are read
@@ -6,6 +5,10 @@ import { genreOf, id3Genres } from "./genres";
 // its last 128 bytes. Tags are written by every sort of software and are often wrong
 // in small ways, so nothing here throws: what cannot be read is left out, and what was
 // read before a tag went wrong is kept.
+
+/** A MusicBrainz id is a UUID; anything else under that name is left out. */
+export const musicBrainzId = (text: string | undefined) =>
+  /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.exec(text?.trim() ?? "")?.[0].toLowerCase();
 
 type PictureType = "image/jpeg" | "image/png" | "image/gif" | "image/webp";
 interface Picture {

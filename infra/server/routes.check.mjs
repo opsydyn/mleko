@@ -114,6 +114,7 @@ const routes = [
   ["GET", "/tracks/" + seed],
   ["GET", "/tracks/" + seed + "/audio"],
   ["HEAD", "/tracks/" + seed + "/audio"],
+  ["GET", "/pictures/sha256-" + "0".repeat(64)],
   ["PUT", "/tracks/rc-" + run + "-refused"],
   ["POST", "/tracks/" + seed + "/tags"],
   ["DELETE", "/tracks/" + seed],
@@ -235,7 +236,7 @@ test("lists in the order asked for, filters, counts, and refuses what it does no
   assert.equal(plain.json().total, 3);
   assert.deepEqual(ids(await get(mine + "&sort=title&order=desc")), [a, seed, b]);
   // Level in the column, they stand by title whichever way it runs.
-  for (const sort of ["artist", "album", "genre", "year", "format"])
+  for (const sort of ["artist", "album", "genre", "year", "format", "length"])
     for (const order of ["asc", "desc"])
       assert.deepEqual(
         ids(await get(mine + "&sort=" + sort + "&order=" + order)),
@@ -330,4 +331,104 @@ test("removes a track, and its file only with the last track that has it", async
   assert.equal(await status("DELETE", "/tracks/" + c, { key: owner }), 204);
   assert.deepEqual(await listed(), [seed]);
   assert.deepEqual(await audio(seed), seedBytes);
+});
+
+// --- An MP3 with a tag, a picture and sound, written as the formats describe them ------
+
+const cat = (...parts) => Uint8Array.from(parts.flatMap((part) => Array.from(part)));
+const ascii = (words) => Array.from(words, (letter) => letter.charCodeAt(0));
+const big = (value) => [24, 16, 8, 0].map((shift) => (value >>> shift) & 0xff);
+const tagFrame = (id, data) => cat(ascii(id), big(data.length), [0, 0], data);
+/** Bytes that open as a PNG, and differ by what they are marked with. */
+const png = (mark) =>
+  cat([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], ascii(mark + " " + run));
+/** A frame of silence: MPEG 1 layer III, 128 kbit/s at 44.1 kHz. */
+const silence = () => {
+  const frame = new Uint8Array(417);
+  frame.set([0xff, 0xfb, 0x90, 0x00]);
+  return frame;
+};
+const perFrame = 1152 / 44100;
+const tune = (title, cover, frames) => {
+  const tags = cat(
+    tagFrame("TIT2", cat([0], ascii(title))),
+    tagFrame("APIC", cat([0], ascii("image/png"), [0, 3, 0], cover)),
+  );
+  const size = [21, 14, 7, 0].map((shift) => (tags.length >> shift) & 0x7f);
+  return cat(ascii("ID3"), [3, 0, 0], size, tags, ...Array.from({ length: frames }, silence));
+};
+
+test("keeps a file's picture and length, and its picture until the last track that has it is gone", async () => {
+  const [a, b, c] = ["a", "b", "c"].map((each) => "rc-" + run + "-pic-" + each);
+  const [front, other] = [png("front"), png("other")];
+  const put = (id, body) => status("PUT", "/tracks/" + id, { key: owner, body });
+  // Two tracks of one cover, as an album's are, and a third with its own.
+  assert.equal(await put(a, tune("Pic A " + run, front, 50)), 201);
+  assert.equal(await put(b, tune("Pic B " + run, front, 60)), 201);
+  assert.equal(await put(c, tune("Pic C " + run, other, 40)), 201);
+  const read = async (id) => (await ask("GET", "/tracks/" + id, { key: owner })).json();
+  const [first, second, third] = [await read(a), await read(b), await read(c)];
+  assert.equal(first.title, "Pic A " + run);
+  assert.match(first.picture, /^sha256-[0-9a-f]{64}$/);
+  assert.equal(second.picture, first.picture);
+  assert.notEqual(third.picture, first.picture);
+  assert.ok(Math.abs(first.seconds - 50 * perFrame) < 1e-9, "a's length: " + first.seconds);
+  assert.ok(Math.abs(third.seconds - 40 * perFrame) < 1e-9, "c's length: " + third.seconds);
+  // The list says the same of each, and nothing of a track with neither.
+  const entries = (
+    await ask("GET", "/tracks?search=" + run + "&sort=length", { key: owner })
+  ).json().entries;
+  assert.deepEqual(
+    entries.map((entry) => [entry.id, entry.picture]),
+    [
+      [c, third.picture],
+      [a, first.picture],
+      [b, first.picture],
+      [seed, undefined],
+    ],
+  );
+  assert.ok(!("seconds" in entries[3]), "the seed has a length");
+  const down = await ask("GET", "/tracks?search=" + run + "&sort=length&order=desc", {
+    key: owner,
+  });
+  assert.deepEqual(
+    down.json().entries.map((entry) => entry.id),
+    [b, a, c, seed],
+  );
+
+  const at = (hash) => "/pictures/" + hash;
+  const sent = await ask("GET", at(first.picture), { key: owner });
+  assert.equal(sent.status, 200);
+  assert.deepEqual(sent.bytes, front);
+  assert.equal(sent.headers.get("content-type"), "image/png");
+  assert.equal(sent.headers.get("x-content-type-options"), "nosniff");
+  assert.match(sent.headers.get("cache-control"), /immutable/);
+  assert.deepEqual((await ask("GET", at(third.picture), { key: owner })).bytes, other);
+  // A listener may see it; nobody and a stranger are told only that a key is asked for.
+  const { key, id } = (await ask("POST", "/keys?listener=pic-" + run, { key: owner })).json();
+  assert.deepEqual((await ask("GET", at(first.picture), { key })).bytes, front);
+  assert.equal(await status("GET", at(first.picture)), 401);
+  assert.equal(await status("GET", at(first.picture), { key: stranger }), 401);
+  assert.equal(await status("DELETE", "/keys/" + id, { key: owner }), 204);
+  // No picture has that hash, and audio is not to be had by this route.
+  assert.equal(await status("GET", at("sha256-" + "0".repeat(64)), { key: owner }), 404);
+  assert.equal(await status("GET", at(first.media), { key: owner }), 404);
+  assert.equal(await status("GET", "/pictures/..%2F" + first.media, { key: owner }), 404);
+  assert.equal(await status("PUT", at(first.picture), { key: owner, body: front }), 404);
+
+  // Read again, the file says what it said.
+  const again = await ask("POST", "/tracks/" + c + "/tags", { key: owner });
+  assert.equal(again.status, 200);
+  assert.equal(again.json().tags.picture, third.picture);
+  assert.equal(await status("GET", at(third.picture), { key: owner }), 200);
+
+  assert.equal(await status("DELETE", "/tracks/" + a, { key: owner }), 204);
+  // The other track of that cover still has it.
+  assert.deepEqual((await ask("GET", at(first.picture), { key: owner })).bytes, front);
+  assert.equal(await status("DELETE", "/tracks/" + b, { key: owner }), 204);
+  assert.equal(await status("GET", at(first.picture), { key: owner }), 404);
+  assert.equal(await status("GET", at(third.picture), { key: owner }), 200);
+  assert.equal(await status("DELETE", "/tracks/" + c, { key: owner }), 204);
+  assert.equal(await status("GET", at(third.picture), { key: owner }), 404);
+  assert.deepEqual(await listed(), [seed]);
 });

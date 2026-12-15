@@ -6,14 +6,37 @@ import { test, expect, type Page } from "@playwright/test";
 const server = "http://mleko.test";
 const key = "mleko_fixture";
 
-type Held = { id: string; title: string; year?: string; genre?: string; contentType: string };
+type Held = {
+  id: string;
+  title: string;
+  year?: string;
+  genre?: string;
+  contentType: string;
+  picture?: string;
+  seconds?: number;
+};
+// Two covers between all the tracks that have one, as the tracks of two albums would.
+const covers = ["a", "b"].map((each) => `sha256-${each.repeat(64)}`);
+// The smallest picture there is: one dot.
+const dot = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+  "base64",
+);
 // A hundred and thirty tracks. The later a title stands, the older its year, so the
 // oldest track is on the last page by title and on the first by year.
 const held: ReadonlyArray<Held> = Array.from({ length: 130 }, (_, at) => ({
   id: `t${at}`,
   title: `Track ${String(at).padStart(3, "0")}`,
-  // Every tenth says nothing of its year or genre.
-  ...(at % 10 === 9 ? {} : { year: String(2100 - at), genre: at % 3 === 0 ? "Techno" : "Ambient" }),
+  // Every tenth says nothing of its year or genre, and has no picture and no length.
+  ...(at % 10 === 9
+    ? {}
+    : {
+        year: String(2100 - at),
+        genre: at % 3 === 0 ? "Techno" : "Ambient",
+        picture: covers[at % 2]!,
+        // A minute, and a second more for each track after the first.
+        seconds: 60 + at,
+      }),
   contentType: at % 2 === 0 ? "audio/flac" : "audio/mpeg",
 }));
 const formats: Record<string, string> = { "audio/flac": "flac", "audio/mpeg": "mp3" };
@@ -26,7 +49,9 @@ const keyOf = (track: Held, sort: string) =>
         ? formats[track.contentType]
         : sort === "title"
           ? track.title.toLowerCase()
-          : undefined;
+          : sort === "length"
+            ? track.seconds
+            : undefined;
 
 const cors = {
   "access-control-allow-origin": "*",
@@ -47,8 +72,8 @@ const tally = (said: (track: Held) => string | undefined) => {
   return [...counted].toSorted().map(([value, tracks]) => ({ value, tracks }));
 };
 
-/** Serves the list, and notes what each request for it asked. */
-async function serve(page: Page, asked: Array<string>) {
+/** Serves the list and its pictures, and notes what each request for either asked. */
+async function serve(page: Page, asked: Array<string>, pictured: Array<string> = []) {
   await page.route(`${server}/**`, (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -65,6 +90,10 @@ async function serve(page: Page, asked: Array<string>) {
           formats: tally((track) => formats[track.contentType]),
         }),
       );
+    if (url.pathname.startsWith("/pictures/")) {
+      pictured.push(url.pathname.slice(10));
+      return route.fulfill({ status: 200, contentType: "image/png", headers: cors, body: dot });
+    }
     if (url.pathname !== "/tracks")
       return route.fulfill({ status: 404, headers: cors, body: "Not found" });
     const wanted = url.searchParams;
@@ -203,4 +232,44 @@ test("shows only one genre, year or kind of file, with what the library holds of
   await genre.selectOption("");
   await page.getByLabel("Search the library").fill("");
   await expect(note(page)).toHaveText("mleko test · tracks 1–50 of 130");
+});
+
+test("shows each track's picture and how long it runs, and asks for a picture once", async ({
+  page,
+}) => {
+  const asked: Array<string> = [];
+  const pictured: Array<string> = [];
+  await serve(page, asked, pictured);
+  await connect(page);
+  const grid = page.getByRole("grid", { name: "Tracks" });
+  await expect(lines(page).first()).toContainText("1:00");
+  // Forty-five of the page's fifty tracks have a picture, and the rest keep its place empty.
+  await expect(grid.locator('img[data-art="picture"][src^="blob:"]')).toHaveCount(45);
+  await expect(grid.locator('[data-art="none"]')).toHaveCount(5);
+  // Two pictures between them, each asked for once.
+  expect(pictured.toSorted()).toEqual(covers);
+
+  // The next page has the same two, and they are not asked for again.
+  await page.getByRole("button", { name: "Next page" }).click();
+  await expect(note(page)).toHaveText("mleko test · tracks 51–100 of 130");
+  await expect(grid.locator('img[data-art="picture"][src^="blob:"]')).toHaveCount(45);
+  expect(pictured).toHaveLength(2);
+
+  // The library orders by length, as by any column.
+  await heading(page, "Time").click();
+  await expect(note(page)).toHaveText("mleko test · tracks 1–50 of 130");
+  await expect(lines(page).first()).toContainText("Track 000");
+  expect(asked.at(-1)).toBe("search=&sort=length&order=asc");
+  await heading(page, "Time").click();
+  await expect(lines(page).first()).toContainText("Track 128");
+  expect(asked.at(-1)).toBe("search=&sort=length&order=desc");
+  await expect(lines(page).first()).toContainText("3:08");
+
+  // The picked track shows its picture and its length beside what else is known of it.
+  await lines(page).first().click();
+  const picked = screen(page).getByRole("group", { name: "Picked track" });
+  await expect(picked.locator('img[src^="blob:"]')).toBeVisible();
+  await expect(picked.getByText("3:08")).toBeVisible();
+  await expect(picked.getByRole("button", { name: "Load the picked track" })).toBeInViewport();
+  expect(pictured).toHaveLength(2);
 });

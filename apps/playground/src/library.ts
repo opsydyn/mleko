@@ -1,4 +1,4 @@
-import { Effect, Layer, Option, type Redacted, Ref, Schema } from "effect";
+import { Effect, Layer, Option, type Redacted, Ref, Schema, Semaphore } from "effect";
 import type { TrackTags } from "@mleko/audio";
 import { FetchHttpClient, type HttpClient } from "effect/http";
 import { Command } from "effect/ui";
@@ -29,6 +29,10 @@ export const LibraryRow = Schema.Struct({
   year: Schema.optionalKey(Schema.Number),
   /** The kind of file, such as `flac`. */
   format: Schema.optionalKey(Schema.String),
+  /** How long it runs, in seconds. */
+  seconds: Schema.optionalKey(Schema.Number),
+  /** The library's name for its cover, which `FetchCover` gives an address for. */
+  cover: Schema.optionalKey(Schema.String),
 });
 
 const Facet = Schema.Struct({ value: Schema.String, tracks: Schema.Number });
@@ -92,6 +96,19 @@ export class FetchSong extends Command.Service<FetchSong>()("mleko/FetchSong", {
   mode: "switch",
 }) {}
 
+/**
+ * A cover, by the name a found track gave for it, as an address an `<img>` can load: an
+ * object URL the library keeps while a page of tracks that has the cover is shown, or
+ * null where there is no picture to be had. Many are asked for at once, and a few are
+ * fetched at a time.
+ */
+export class FetchCover extends Command.Service<FetchCover>()("mleko/FetchCover", {
+  args: { cover: Schema.String },
+  success: Schema.Struct({ cover: Schema.String, address: Schema.NullOr(Schema.String) }),
+  error: LibraryFailure,
+  mode: "concurrent",
+}) {}
+
 const failed = (error: { readonly _tag: string }) => ({ reason: reasonFor(error) });
 
 /** An address as typed, without a trailing slash, with a scheme if none was given. */
@@ -109,7 +126,12 @@ const rowOf = (track: SourceTrack): typeof LibraryRow.Type => ({
   ...(track.genre ? { genre: track.genre } : {}),
   ...(track.year ? { year: track.year } : {}),
   ...(track.suffix ? { format: track.suffix } : {}),
+  ...(track.seconds ? { seconds: track.seconds } : {}),
+  ...(track.cover ? { cover: track.cover } : {}),
 });
+
+/** How many covers are fetched at once, so a page of them does not crowd out the audio. */
+const coversAtOnce = 4;
 
 /** How long a search made while typing waits for the next key, in milliseconds. */
 const settling = 250;
@@ -162,6 +184,43 @@ export const makeLibrary = (
       onSome: Effect.succeed,
     }),
   );
+  // The covers of the page of tracks shown, each as the object URL made for it. A URL
+  // holds its picture in memory until it is let go, so those of a page gone are let go.
+  const covers = new Map<string, string>();
+  const letGo = (kept: ReadonlySet<string>) => {
+    for (const [cover, address] of covers) {
+      if (kept.has(cover)) continue;
+      URL.revokeObjectURL(address);
+      covers.delete(cover);
+    }
+  };
+  const gate = Semaphore.makeUnsafe(coversAtOnce);
+  /** The address made for a cover: the one it has, or a new one for `picture`. */
+  const addressed = (cover: string, picture: Picture) => {
+    const had = covers.get(cover);
+    if (had !== undefined) return had;
+    const address = URL.createObjectURL(new Blob([picture.bytes], { type: picture.type }));
+    covers.set(cover, address);
+    return address;
+  };
+  /** A cover's address: the one it has, or one made for what the library sends now. */
+  const thumbnail = ({ cover }: { readonly cover: string }) =>
+    Effect.gen(function* () {
+      const had = covers.get(cover);
+      if (had !== undefined) return { cover, address: had };
+      const from = yield* source;
+      const picture = yield* gate.withPermits(1)(from.thumb(cover));
+      // Another library may have been connected to while this one was answering.
+      const still = Option.contains(yield* Ref.get(held), from);
+      const address = Option.match(
+        Option.filter(picture, () => still),
+        { onNone: () => null, onSome: (found) => addressed(cover, found) },
+      );
+      return { cover, address };
+    }).pipe(
+      Effect.orElseSucceed(() => ({ cover, address: null })),
+      Effect.withSpan("Library.thumb"),
+    );
   return {
     connect: ({
       url,
@@ -175,6 +234,8 @@ export const makeLibrary = (
       Effect.gen(function* () {
         // Until this server answers, nothing is connected: not it, nor the one before.
         yield* Ref.set(held, Option.none());
+        // Its covers go with it: another library's names for its covers are its own.
+        letGo(new Set());
         const found = yield* sourceAt(serverAddress(url), username, password);
         yield* Ref.set(held, Option.some(found));
         return { name: found.name, arranges: found.arranges, facets: found.facets };
@@ -193,12 +254,15 @@ export const makeLibrary = (
         yield* Effect.sleep(settle === true ? settling : 0);
         const asked = yield* source;
         const { tracks, next, total } = yield* asked.search(query, from, arranged);
+        const rows = tracks.map(rowOf);
+        letGo(new Set(rows.flatMap((row) => (row.cover === undefined ? [] : [row.cover]))));
         return {
-          rows: tracks.map(rowOf),
+          rows,
           next: Option.getOrNull(next),
           total: Option.getOrNull(total),
         };
       }).pipe(Effect.mapError(failed), Effect.withSpan("Library.search")),
+    cover: thumbnail,
     fetch: ({ id }: { readonly id: string }) =>
       Effect.gen(function* () {
         const from = yield* source;
@@ -220,6 +284,7 @@ export const libraryLayer = (load: Load) => {
   return Layer.mergeAll(
     ConnectLibrary.toLayer(library.connect),
     SearchLibrary.toLayer(library.search),
+    FetchCover.toLayer(library.cover),
     FetchSong.toLayer(library.fetch),
   );
 };

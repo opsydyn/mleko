@@ -1,4 +1,5 @@
 import { parseContentRange, rangeHeader, type ByteRange } from "@opsydyn/opensubsonic-effect";
+import { pictureFrom } from "@mleko/audio";
 import { Data, Effect, Option, Redacted, Schema, Stream } from "effect";
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 import {
@@ -39,6 +40,9 @@ const Summary = Schema.Struct({
   genre: Schema.optional(Schema.String),
   year: Schema.optional(Schema.String),
   musicBrainz: Schema.optional(Schema.String),
+  // The file's picture, by the hash the server keeps it under, and how long it runs.
+  picture: Schema.optional(Schema.String),
+  seconds: Schema.optional(Schema.Number),
 });
 
 /** A page of the server's list of tracks. `cursor` is where the next starts, and is null on the last. */
@@ -98,6 +102,8 @@ const trackOf = (source: string, id: string, summary: typeof Summary.Type): Sour
     ...(summary.genre === undefined ? {} : { genre: summary.genre }),
     ...(summary.year === undefined ? {} : { year: Number(summary.year) }),
     ...(suffix === undefined ? {} : { suffix }),
+    ...(summary.seconds === undefined ? {} : { seconds: summary.seconds }),
+    ...(summary.picture === undefined ? {} : { cover: summary.picture }),
     // The server keeps a file under its content's hash, which names the recording
     // anywhere, as does the MusicBrainz id its tags gave.
     same: {
@@ -156,6 +162,16 @@ const sourceOver = (
           };
         }),
       );
+  // A picture is kept under its content's hash, so one address is one picture for good.
+  // The server has no smaller copy to send: what it kept is what comes.
+  const pictured = (hash: string) =>
+    http.get(`${address}/pictures/${encodeURIComponent(hash)}`).pipe(
+      Effect.filterOrFail((response) => response.status === 200, missing),
+      Effect.flatMap((response) => response.arrayBuffer),
+      Effect.map((bytes) => Option.fromUndefinedOr(pictureFrom(new Uint8Array(bytes)))),
+      Effect.orElseSucceed(() => Option.none()),
+      Effect.withSpan("Mleko.picture"),
+    );
   return {
     id,
     name: server.name,
@@ -187,7 +203,9 @@ const sourceOver = (
           })),
         ),
     track,
-    cover: () => Effect.succeed(Option.none()),
+    cover: (wanted) =>
+      wanted.cover === undefined ? Effect.succeed(Option.none()) : pictured(wanted.cover),
+    thumb: pictured,
     audio,
   };
 };

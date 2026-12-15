@@ -55,6 +55,7 @@ import {
 } from "./track-controls";
 import {
   ConnectLibrary,
+  FetchCover,
   FetchSong,
   LibraryFacets,
   LibraryRow,
@@ -95,6 +96,7 @@ import {
   Pilot,
   PushButton,
   Sleeve,
+  SleeveStatus,
   Slot,
   ProgramMemory,
   surface,
@@ -104,6 +106,8 @@ import {
   sortedBy,
   sortedTracks,
   trackColumns,
+  trackTime,
+  type TrackRow,
   type TrackSort,
   Valve,
   Waveform,
@@ -210,6 +214,8 @@ const Action = UiSchema.TaggedEnum({
     query: Schema.String,
     trail: Schema.Array(PageStart),
   },
+  // A cover a found track named has an address to show it from, or null where it has none.
+  Covered: { cover: Schema.String, address: Schema.NullOr(Schema.String) },
   // One of the library's filters was set, or cleared with "".
   Filtered: { field: Schema.Literals(filterFields), value: Schema.String },
   // The library's table: the login shown or put away, the column to order by, the line
@@ -322,6 +328,31 @@ const searching = (
     }),
   );
 };
+/** Asks for the address of a cover a found track named. A cover that cannot be had has none. */
+const covering = (cover: string) =>
+  FetchCover.make({ cover }).pipe(
+    Command.match({
+      onSuccess: (covered) => Action.Covered(covered),
+      onFailure: () => Action.Covered({ cover, address: null }),
+    }),
+  );
+/** A found track as a line of the table: with its picture, where its cover has an address yet. */
+const lineOf =
+  (covers: Readonly<Record<string, string>>) =>
+  ({ cover, ...row }: typeof LibraryRow.Type): TrackRow => {
+    const picture = cover === undefined ? undefined : covers[cover];
+    return picture === undefined ? row : { ...row, picture };
+  };
+/** A line as a sleeve shows it: its artwork, or a face drawn for its genre where it has none. */
+const sleeveOf = (line: TrackRow) => ({
+  name: line.title,
+  title: line.title,
+  ...(line.artist === undefined ? {} : { artist: line.artist }),
+  ...(line.album === undefined ? {} : { album: line.album }),
+  ...(line.genre === undefined ? {} : { genre: line.genre }),
+  ...(line.year === undefined ? {} : { year: String(line.year) }),
+  ...(line.picture === undefined ? {} : { picture: line.picture }),
+});
 /** How the Player has the library arranged: whether it arranges itself, and how it is asked to. */
 type Arranging = {
   readonly arranges: boolean;
@@ -335,6 +366,7 @@ const lowered = {
   Genre: "genre",
   Year: "year",
   Format: "format",
+  Time: "length",
 } as const;
 /**
  * The order and filters a search carries. A library that does not arrange itself is asked
@@ -442,6 +474,7 @@ type LibraryShown = {
   readonly query: string;
   readonly server: string;
   readonly found: ReadonlyArray<typeof LibraryRow.Type>;
+  readonly covers: Readonly<Record<string, string>>;
   readonly searched: boolean;
   readonly sought: string;
   readonly asked: string;
@@ -474,6 +507,7 @@ const libraryScreen = (h: Html.H<Action>, model: LibraryShown, playing: string) 
   const before = model.trail.at(-1)?.before ?? 0;
   const paged = model.trail.length > 0 || model.next !== null;
   const picked = pickedIn(model);
+  const lines = model.found.map(lineOf(model.covers));
   const nonePicked = Option.isNone(picked);
   // The key is lit while the picked track is the one asked for.
   const loading = !nonePicked && model.asked === model.selected;
@@ -630,9 +664,9 @@ const libraryScreen = (h: Html.H<Action>, model: LibraryShown, playing: string) 
             props: {
               label: "Tracks",
               // A library that arranges itself has already ordered what it sent.
-              rows: model.arranges
-                ? model.found
-                : sortedTracks(model.found, model.sort ?? undefined),
+              rows: model.arranges ? lines : sortedTracks(lines, model.sort ?? undefined),
+              // A line has a place for a picture once any track on the page names a cover.
+              pictured: model.found.some((row) => row.cover !== undefined),
               empty: emptyNote(model.searched, model.sought, filtering(model.filters)),
               ...(model.sort === null ? {} : { sort: model.sort }),
               selected: model.selected,
@@ -649,26 +683,55 @@ const libraryScreen = (h: Html.H<Action>, model: LibraryShown, playing: string) 
             .class("player-browser-picked")
             .attrs({ role: "group", "aria-label": "Picked track" })
             .children(
-              Option.match(picked, {
-                onNone: () => [
-                  h.p
-                    .class("player-library-note")
-                    .key("none")
-                    .children(connected ? "Pick a track to see what is known of it" : ""),
-                ],
-                onSome: (row) => [
-                  h.div
-                    .class("player-browser-title")
-                    .key("title")
-                    .attr("title", row.title)
-                    .children(row.title),
-                  known(h, "Artist", row.artist),
-                  known(h, "Album", row.album),
-                  known(h, "Genre", row.genre),
-                  known(h, "Year", row.year === undefined ? undefined : String(row.year)),
-                  known(h, "Format", row.format?.toUpperCase()),
-                ],
-              }),
+              // What is known of it goes by under the key that loads it, which stays put.
+              h.div
+                .class("player-browser-facts")
+                .key("facts")
+                .children(
+                  Option.match(picked, {
+                    onNone: () => [
+                      h.p
+                        .class("player-library-note")
+                        .key("none")
+                        .children(connected ? "Pick a track to see what is known of it" : ""),
+                    ],
+                    onSome: (row) => [
+                      h.div
+                        .class("player-browser-head")
+                        .key("head")
+                        .children(
+                          h.div.class("player-browser-art").children(
+                            Sleeve(h, {
+                              // A sleeve remembers what became of its picture, so each track has its own.
+                              key: `art:${row.id}`,
+                              props: {
+                                label: "Picked track's artwork",
+                                layout: "Cover",
+                                status: SleeveStatus.Tagged({
+                                  tags: sleeveOf(lineOf(model.covers)(row)),
+                                }),
+                              },
+                              onEmit: () => undefined,
+                            }),
+                          ),
+                          h.div
+                            .class("player-browser-title")
+                            .attr("title", row.title)
+                            .children(row.title),
+                        ),
+                      known(h, "Artist", row.artist),
+                      known(h, "Album", row.album),
+                      known(h, "Genre", row.genre),
+                      known(h, "Year", row.year === undefined ? undefined : String(row.year)),
+                      known(h, "Format", row.format?.toUpperCase()),
+                      known(
+                        h,
+                        "Time",
+                        row.seconds === undefined ? undefined : trackTime(row.seconds),
+                      ),
+                    ],
+                  }),
+                ),
               h.span
                 .class("player-browser-load")
                 .key("load")
@@ -822,6 +885,8 @@ const Controls = Html.component({
     // What the latest search found, whether there has been one, what it asked for, and the
     // track last asked for.
     found: Schema.Array(LibraryRow),
+    // The address of each cover those tracks name, once it has been fetched.
+    covers: Schema.Record(Schema.String, Schema.String),
     searched: Schema.Boolean,
     sought: Schema.String,
     asked: Schema.String,
@@ -920,6 +985,7 @@ const Controls = Html.component({
       sort: null,
       selected: "",
       login: false,
+      covers: {},
       arranges: false,
       facets: noFacets,
       filters: noFilters,
@@ -972,6 +1038,7 @@ const Controls = Html.component({
           refused: "",
           server: "",
           found: [],
+          covers: {},
           searched: false,
           next: null,
           trail: [],
@@ -1016,8 +1083,17 @@ const Controls = Html.component({
         // An empty search is a search too: it lists what the library has.
         if ($.model.server === "") return $.model;
         return $.evolve({ refused: "" }).run(searching($.model, $.model.query));
-      case "Found":
+      case "Found": {
+        // An address is kept while the page still has a track of that cover, and each
+        // cover that has none yet is asked for once.
+        const named = new Set(
+          a.rows.flatMap((row) => (row.cover === undefined ? [] : [row.cover])),
+        );
+        const covers = Object.fromEntries(
+          Object.entries($.model.covers).filter(([cover]) => named.has(cover)),
+        );
         return $.evolve({
+          covers,
           found: a.rows,
           next: a.next,
           total: a.total,
@@ -1026,7 +1102,13 @@ const Controls = Html.component({
           sought: a.query,
           // A line stays picked while the page still holds it.
           selected: a.rows.some((row) => row.id === $.model.selected) ? $.model.selected : "",
-        });
+        }).run(...[...named].filter((cover) => !(cover in covers)).map(covering));
+      }
+      case "Covered":
+        // One that comes after its page has gone is for no track here, and is passed over.
+        return a.address === null || !$.model.found.some((row) => row.cover === a.cover)
+          ? $.model
+          : $.evolve({ covers: { ...$.model.covers, [a.cover]: a.address } });
       case "Source":
         return $.evolve({ login: !$.model.login });
       case "Sorted": {
