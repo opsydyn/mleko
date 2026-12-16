@@ -5,6 +5,8 @@
     "verification/social/*.mjs",
     "infra/mleko/worker.ts",
     "infra/server/routes.check.mjs",
+    "packages/import/import.check.mjs",
+    "packages/import/src/cli.ts",
     "tools/moon-cache/alchemy.run.ts",
     "tools/moon-cache/verification.run.ts",
     "verification/native/*.ts",

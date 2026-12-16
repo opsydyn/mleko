@@ -1,6 +1,6 @@
 # A folder of music is imported by a command
 
-Proposed, 16 December 2026. Nothing here is built. It follows [ADR 0027](0027-a-picture-given-to-a-track.md), which let the owner give a track a picture and said it was of little use by hand.
+Accepted, 16 December 2026, and built. It follows [ADR 0027](0027-a-picture-given-to-a-track.md), which let the owner give a track a picture and said it was of little use by hand.
 
 ## Context
 
@@ -26,9 +26,9 @@ What an importer has to get right:
 
 **A file the server already has is passed over,** by its hash against the list's `media`, whatever id it has there. The four real tracks imported by hand, under ids made up for them, are not imported again.
 
-**Only what the Player can play is imported:** MP3, FLAC and WAV, by a file's extension, checked against how its bytes begin. Anything else is listed as passed over.
+**Only what the Player can play is imported:** MP3, FLAC and WAV, by a file's extension, checked against how its bytes begin. Anything else is listed as passed over, but for pictures, and for files and folders whose names begin with a dot, which are not read.
 
-**A file over the size the server takes is passed over and named,** not sent to fail. The limit is a number in the importer, set from what is measured (see What will show it).
+**A file over the size the server takes is passed over and named,** not sent to fail. The limit is 60 MB, from what was measured (see What shows it).
 
 **A title is sent only where the tags have none:** the file's name without its extension. Otherwise the server would call the track by its id.
 
@@ -37,6 +37,8 @@ What an importer has to get right:
 1. An image named `cover`, `folder` or `front`, in that order, whatever its case.
 2. Failing that, the folder's only image, where it has exactly one.
 3. Failing that, nothing. A folder of several scans and none named for the front is left for the owner.
+
+A track the server has already, and shows no picture for, is given its folder's cover by the same rule. So an import that stopped between a track and its cover is finished by running it again.
 
 An image is a JPEG, PNG, GIF or WebP of up to 10 MB, as the server will take. The cover is sent with `PUT /tracks/<id>/picture` once the track is in. Tracks of one folder send the same bytes and share one stored picture.
 
@@ -62,16 +64,24 @@ An image is a JPEG, PNG, GIF or WebP of up to 10 MB, as the server will take. Th
 - **The same bytes are one track.** A file kept in two folders, as a compilation's track may be, is imported once.
 - **A file is read twice,** once to plan and once to send, unless its bytes are kept between. For a collection on a local disk that is seconds.
 - **The plan is only as fresh as the list it read.** Another import running at the same time could add a file between the plan and the sending. The server's own rules still hold: the second is recorded as the same track, or refused.
-- **Most of this collection still gets no cover.** Of its 145 files, 110 have no picture in their tags and none beside them. They show their genre's face in the library until the owner finds them one.
+- **Most of this collection still gets no cover.** Asked what it would do with the 145 files, the command would give a cover to 16. Twenty images sit in twelve folders; seven of those folders hold two or three scans named as a release names them, such as `…-front-vinyl-2005-oxd.jpg`, and the rule chooses none. The rest show their genre's face in the library until the owner finds them a picture.
 - **Nothing is removed, ever.** A track imported by mistake is taken out by hand.
 
-## What will show it
+## What shows it
 
-- Unit tests of the plan: a file the server has, by its hash under another id; a file it has not; the same bytes in two folders; a kind the Player cannot play; a file too large; a title sent only where the tags have none; and the cover chosen, by each rule in turn, and not chosen for a file with its own picture.
-- Properties of the plan: planning twice gives the same plan, and a plan made after it was carried out has nothing left to do.
-- A check over HTTP against the server in workerd, as the routes check is: a folder written for the test is imported, with a cover; imported again and nothing is sent; and a file that the server refuses is reported while the rest go in.
-- The size limit, measured: files of increasing size sent to the deployed server until one is refused, and the limit set under it.
-- One real folder imported to the deployed server, and seen in the Player.
+- Unit tests of the plan ([plan.test.ts](../../packages/import/src/plan.test.ts)): a file the server has, by its hash under another id; a file it has not; the same bytes in two folders; a title sent only where the tags have none; the cover chosen by each rule in turn, not chosen for a file with its own picture, and given to a track the server has without one.
+- Properties of the plan, over any folder and any server: it is the same however the folder was read; every file is accounted for once and no bytes are sent twice; and a plan made after one was carried out has nothing left to do.
+- Tests of the reader on folders written for them ([read.test.ts](../../packages/import/src/read.test.ts)): a file that is not music, one that is not what it is named, one over the limit and one at it, and what tags say of a title and a picture.
+- The command run against the server in workerd, in the gate as `import:command` ([import.check.mjs](../../packages/import/import.check.mjs)): asked plainly it sends nothing and does not print the key; told to go it imports three tracks with titles from their names and one cover shared by two, and reports the one the server refuses with a 409 while the rest go in; run again it sends nothing; a cover taken back is given again; and without a key, or with a wrong one, it sends nothing and says why.
+- The size limit, measured against the deployed server with files of random bytes, each removed: one file alone of 20, 40, 60, 80 and 100 MB was taken, and 120 MB was refused by Cloudflare with a 413 in under a second; three files of 60 MB sent at once were all taken.
+- The command asked what it would do with the real collection, against the deployed server: 145 files of music, 141 to import, 4 the server has already under the ids given them by hand, 16 covers, nothing passed over. Nothing was sent.
+
+## Not shown
+
+- **A real import.** No real file has been sent by the command to the deployed server. That is the owner's to start.
+- **Three files over 60 MB at once,** or a FLAC or WAV of any real size. The limit is what was measured, not the most the server can take.
+- **A run that is interrupted,** by a closed lid or a dropped network. Running again is shown to send only what is left; a file cut off half way was not tried.
+- **A library of more than 200 tracks,** which is when the server's list is read a page at a time.
 
 ## To be reviewed when
 

@@ -1,0 +1,14 @@
+tags: ["vitest", "mutants"]
+# `command` starts the server in workerd, as its own routes check does, on a stage of its
+# own, and runs the importer against it as an owner would. It needs no account.
+tasks:
+  command:
+    description: the importer run on a folder against the server in workerd
+    script: node --test import.check.mjs
+    inputs:
+      - "import.check.mjs"
+      - "src/**/*"
+      - "/packages/audio/src/**/*"
+      - "/infra/server/alchemy.run.ts"
+      - "/infra/server/src/**/*"
+      - "/infra/server/migrations/**/*"

@@ -139,6 +139,18 @@
         "effect": "^4.2.0",
       },
     },
+    "packages/import": {
+      "name": "@mleko/import",
+      "bin": {
+        "mleko-import": "./src/cli.ts",
+      },
+      "dependencies": {
+        "@mleko/audio": "workspace:*",
+      },
+      "peerDependencies": {
+        "effect": "4.2.1",
+      },
+    },
     "packages/mleko": {
       "name": "@mleko/visuals",
       "dependencies": {
@@ -478,6 +490,8 @@
     "@mleko/app-infra": ["@mleko/app-infra@workspace:infra/mleko"],
 
     "@mleko/audio": ["@mleko/audio@workspace:packages/audio"],
+
+    "@mleko/import": ["@mleko/import@workspace:packages/import"],
 
     "@mleko/playground": ["@mleko/playground@workspace:apps/playground"],
 

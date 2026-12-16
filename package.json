@@ -8,15 +8,6 @@
     "apps/promo",
     "infra/*"
   ],
-  "catalogs": {
-    "infra": {
-      "@alchemy.run/cloudflare": "2.0.0-beta.88",
-      "@alchemy.run/domain": "2.0.0-beta.88",
-      "@alchemy.run/frontend-frameworks": "2.0.0-beta.88",
-      "@cloudflare/workers-types": "5.20261203.1",
-      "alchemy": "2.0.0-beta.88"
-    }
-  },
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -33,7 +24,7 @@
     "dead-code": "fallow dead-code",
     "ci:affected": "node infra/affected.mjs",
     "ci:matrix": "node --test infra/*.test.mjs",
-    "check": "moon run root:matrix root:typecheck root:lint root:format root:dead-code root:deploy-gate :test playground:gpu showcase:browser promo:browser effect-knobs:pack-check opensubsonic-effect:generated app-infra:typecheck showcase-infra:typecheck promo-infra:typecheck server:typecheck server:routes",
+    "check": "moon run root:matrix root:typecheck root:lint root:format root:dead-code root:deploy-gate :test playground:gpu showcase:browser promo:browser effect-knobs:pack-check opensubsonic-effect:generated app-infra:typecheck showcase-infra:typecheck promo-infra:typecheck server:typecheck server:routes import:command",
     "preview": "vite preview apps/playground",
     "showcase": "bun run --cwd apps/showcase dev",
     "showcase:build": "bun run --cwd apps/showcase build",
@@ -64,8 +55,17 @@
     "vite": "8.3.8",
     "vitest": "5.1.1"
   },
-  "packageManager": "bun@1.4.4",
   "overrides": {
     "@effect/ui": "npm:effect@4.2.1"
+  },
+  "packageManager": "bun@1.4.4",
+  "catalogs": {
+    "infra": {
+      "@alchemy.run/cloudflare": "2.0.0-beta.88",
+      "@alchemy.run/domain": "2.0.0-beta.88",
+      "@alchemy.run/frontend-frameworks": "2.0.0-beta.88",
+      "@cloudflare/workers-types": "5.20261203.1",
+      "alchemy": "2.0.0-beta.88"
+    }
   }
 }

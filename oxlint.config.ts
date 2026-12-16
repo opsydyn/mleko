@@ -66,6 +66,13 @@ export default defineConfig({
         "apps/promo/browser/**",
         "verification/pleat/compare.mjs",
         "infra/**",
+        // The importer is a command run on the owner's machine. Its plan is not: that stays
+        // free of a disk and a network, for a page to use.
+        "packages/import/src/read.ts",
+        "packages/import/src/read.test.ts",
+        "packages/import/src/send.ts",
+        "packages/import/src/cli.ts",
+        "packages/import/import.check.mjs",
       ],
       rules: {
         "linteffect/no-node-platform-in-shared-code": "off",
