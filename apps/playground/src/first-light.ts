@@ -665,8 +665,8 @@ const libraryScreen = (h: Html.H<Action>, model: LibraryShown, playing: string) 
               label: "Tracks",
               // A library that arranges itself has already ordered what it sent.
               rows: model.arranges ? lines : sortedTracks(lines, model.sort ?? undefined),
-              // A line has a place for a picture once any track on the page names a cover.
-              pictured: model.found.some((row) => row.cover !== undefined),
+              // Every line has artwork: its cover, or its genre's face where it has none.
+              pictured: true,
               empty: emptyNote(model.searched, model.sought, filtering(model.filters)),
               ...(model.sort === null ? {} : { sort: model.sort }),
               selected: model.selected,

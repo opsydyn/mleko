@@ -1,7 +1,7 @@
-import { HtmlLocator, HtmlScene } from "effect/ui/html/testing";
-import { Locator } from "effect/ui/testing";
+import { HtmlLocator, HtmlPlay, HtmlScene, TestImages } from "effect/ui/html/testing";
+import { Locator, TestHost } from "effect/ui/testing";
 import { expect, it } from "@effect/vitest";
-import { Effect } from "effect";
+import { Effect, Layer } from "effect";
 
 import {
   LineFocus,
@@ -125,36 +125,76 @@ it.effect("takes nothing while it is out of use", () =>
   }),
 );
 
-it.effect(
-  "prints how long a track runs, and gives a line a place for its picture when told to",
-  () =>
-    Effect.gen(function* () {
-      const timed = [
-        { id: "a1", title: "Night Signal", seconds: 215.4, picture: "blob:night" },
-        { id: "b2", title: "afterglow", seconds: 3725 },
-      ];
-      const art = Locator.attr("data-art");
-      const plain = yield* HtmlScene.make(TrackTable, { ...props, rows: timed });
-      plain.expectMount(LineFocus());
-      plain
-        .expect(Locator.inside(line("a1"), Locator.text("3:35")))
-        .toExist()
-        .expect(Locator.inside(line("b2"), Locator.text("1:02:05")))
-        .toExist()
-        // No line has a place for a picture unless the table is told its lines have them.
-        .expect(art)
-        .toHaveCount(0);
-      const pictured = yield* HtmlScene.make(TrackTable, { ...props, rows: timed, pictured: true });
-      pictured.expectMount(LineFocus());
-      pictured
-        .expect(art)
-        .toHaveCount(2)
-        .expect(Locator.inside(line("a1"), Locator.attr("data-art", "picture")))
-        .toHaveAttribute("src", "blob:night")
-        // A track without a picture keeps the place, empty.
-        .expect(Locator.inside(line("b2"), Locator.attr("data-art", "none")))
-        .toExist();
-    }),
+const timed = [
+  { id: "a1", title: "Night Signal", seconds: 215.4, genre: "Deep House", picture: "blob:night" },
+  { id: "b2", title: "afterglow", seconds: 3725, genre: "Techno" },
+  { id: "c3", title: "Slipstream 10" },
+];
+const sleeves = Locator.attr("data-layout", "Cover");
+const sleeveOn = (id: string) => Locator.inside(line(id), sleeves);
+
+it.effect("prints how long a track runs, and shows no artwork unless told to", () =>
+  Effect.gen(function* () {
+    const plain = yield* HtmlScene.make(TrackTable, { ...props, rows: timed });
+    plain.expectMount(LineFocus());
+    plain
+      .expect(Locator.inside(line("a1"), Locator.text("3:35")))
+      .toExist()
+      .expect(Locator.inside(line("b2"), Locator.text("1:02:05")))
+      .toExist()
+      .expect(sleeves)
+      .toHaveCount(0);
+  }),
+);
+
+it.layer(Layer.mergeAll(TestHost.layer(), TestImages.layer), { buildPerTest: true })(
+  "a table told its lines have artwork",
+  (it) => {
+    it.effect("draws each line its genre's face, and its picture once that has loaded", () =>
+      Effect.gen(function* () {
+        const play = yield* HtmlPlay.make(TrackTable, { ...props, rows: timed, pictured: true });
+        yield* play.expect(sleeves).toHaveCount(3);
+        // A track with no picture has the face of its genre, and one with no genre a plain one.
+        yield* play
+          .expect(sleeveOn("b2"))
+          .toHaveAttributes({ "data-face": "Genre", "data-family": "Techno" });
+        yield* play
+          .expect(sleeveOn("c3"))
+          .toHaveAttributes({ "data-face": "Genre", "data-family": "Unknown" });
+        // A picture still to load leaves the genre showing, so no line is ever empty.
+        yield* play
+          .expect(sleeveOn("a1"))
+          .toHaveAttributes({ "data-face": "Genre", "data-family": "House" });
+        yield* TestImages.load({ src: "blob:night" });
+        yield* TestHost.settle;
+        yield* play.expect(sleeveOn("a1")).toHaveAttribute("data-face", "Art");
+        yield* play
+          .expect(Locator.inside(line("a1"), Locator.attr("src", "blob:night")))
+          .toHaveCount(1);
+        yield* play.expect(sleeveOn("b2")).toHaveAttribute("data-face", "Genre");
+      }),
+    );
+
+    it.effect("keeps a line's artwork from assistive technology, whose cells say it already", () =>
+      Effect.gen(function* () {
+        const play = yield* HtmlPlay.make(TrackTable, { ...props, rows: timed, pictured: true });
+        yield* play
+          .expect(Locator.inside(line("b2"), Locator.attr("data-part", "art")))
+          .toHaveAttribute("aria-hidden", "true");
+      }),
+    );
+
+    it.effect("shows the genre where a line's picture cannot be drawn", () =>
+      Effect.gen(function* () {
+        const play = yield* HtmlPlay.make(TrackTable, { ...props, rows: timed, pictured: true });
+        yield* TestImages.fail({ src: "blob:night" });
+        yield* TestHost.settle;
+        yield* play
+          .expect(sleeveOn("a1"))
+          .toHaveAttributes({ "data-face": "Genre", "data-art": "Broke" });
+      }),
+    );
+  },
 );
 
 it("prints a length as minutes and seconds, with hours past the first", () => {

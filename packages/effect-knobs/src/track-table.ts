@@ -9,6 +9,7 @@ import { given, present, spelled } from "./decide.ts";
 import { recess } from "./bezel.ts";
 import { listening } from "./press.ts";
 import { faces, tokens } from "./skin.ts";
+import { Sleeve, SleeveStatus } from "./sleeve.ts";
 
 // A library's tracks on a display as a table, as a player's browse screen shows them: a
 // line to a track, a column to each thing known of it, and a heading over each column
@@ -74,8 +75,9 @@ const Props = Schema.Struct({
   /** The track the caller holds or is fetching, lit as the current one. */
   current: Schema.optionalKey(Schema.String),
   /**
-   * Whether a line has a place for its picture. A track without one shows the place
-   * empty, so the titles stand in one column as pictures arrive.
+   * Whether a line shows its artwork. A track without a picture shows the face drawn
+   * for its genre, as a sleeve does, so every line has one and the titles stand in one
+   * column. The host must provide `HtmlImages.Images`, which a sleeve loads through.
    */
   pictured: Schema.optionalKey(Schema.Boolean),
   /** Out of use: dimmed, and it takes nothing. */
@@ -289,17 +291,13 @@ const titled = cell.pipe(
   ),
 );
 const mark = Style.make({ display: "inline-block", width: "14px", flex: "none" });
-// A line's picture is a small window let into the display, dark until a picture is in it.
+// A line's artwork is a small sleeve let into the display, sized here and drawn by Sleeve.
 const thumb = Style.make({
   display: "inline-block",
   width: "28px",
   height: "28px",
   marginRight: "9px",
   verticalAlign: "middle",
-  borderRadius: "2px",
-  objectFit: "cover",
-  background: "#050908",
-  boxShadow: "inset 0 0 0 1px rgb(255 255 255 / 0.08), 0 1px 0 rgb(255 255 255 / 0.05)",
 });
 const numbered = cell.pipe(Style.merge(Style.make({ fontVariantNumeric: "tabular-nums" })));
 const note = Style.make({
@@ -348,16 +346,38 @@ const sign = (on: boolean) => Bool.match(on, { onTrue: () => "▶", onFalse: () 
 const marked = (on: boolean) =>
   Bool.match(on, { onTrue: () => "true" as const, onFalse: () => undefined });
 
-/** The place for a line's picture: the picture, or the place left empty. */
-const thumbOf = <M>(h: Html.H<M>, picture: string | undefined) =>
-  Option.match(Option.fromUndefinedOr(picture), {
-    onNone: () => h.span.attrs({ "aria-hidden": "true", "data-art": "none" }).pipe(css(thumb)),
-    onSome: (src) =>
-      h.img
-        .attrs({ src, alt: "", decoding: "async", loading: "lazy", draggable: "false" })
-        .attr("data-art", "picture")
-        .pipe(css(thumb)),
+/** What a track says under `key`, as a sleeve's tags take it: left out where it says nothing. */
+const said = <K extends string>(key: K, value: string | undefined) =>
+  Option.match(Option.fromUndefinedOr(value), {
+    onNone: () => ({}),
+    onSome: (known) => ({ [key]: known }) as Readonly<Record<K, string>>,
   });
+
+/**
+ * A line's artwork: its picture, or the face drawn for its genre while the picture is
+ * still to load, where it cannot be drawn, and where the track has none. The line's own
+ * cells say its title and genre, so the sleeve says nothing.
+ */
+const thumbOf = <M>(h: Html.H<M>, row: TrackRow) => {
+  const genre = said("genre", row.genre);
+  const picture = said("picture", row.picture);
+  const tags = { name: row.title, ...genre, ...picture };
+  return h.span
+    .attrs({ "aria-hidden": "true", "data-part": "art" })
+    .pipe(css(thumb))
+    .children(
+      Sleeve(h, {
+        // A sleeve remembers what became of its picture, so each track has its own.
+        key: `art:${row.id}`,
+        props: {
+          label: "Artwork",
+          layout: "Cover",
+          status: SleeveStatus.Tagged({ tags }),
+        },
+        onEmit: () => undefined,
+      }),
+    );
+};
 
 export const TrackTable = Html.component({
   name: "TrackTable",
@@ -460,7 +480,7 @@ export const TrackTable = Html.component({
                                     .attrs({ "aria-hidden": "true" })
                                     .pipe(css(mark))
                                     .children(sign(current === row.id)),
-                                column === "Title" && pictured === true && thumbOf(h, row.picture),
+                                column === "Title" && pictured === true && thumbOf(h, row),
                                 text,
                               );
                           }),

@@ -73,7 +73,13 @@ const tally = (said: (track: Held) => string | undefined) => {
 };
 
 /** Serves the list and its pictures, and notes what each request for either asked. */
-async function serve(page: Page, asked: Array<string>, pictured: Array<string> = []) {
+async function serve(
+  page: Page,
+  asked: Array<string>,
+  pictured: Array<string> = [],
+  // `bare` is a library whose files carry no pictures.
+  { bare = false }: { bare?: boolean } = {},
+) {
   await page.route(`${server}/**`, (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -122,9 +128,12 @@ async function serve(page: Page, asked: Array<string>, pictured: Array<string> =
     const from = Number(wanted.get("after") ?? 0);
     return route.fulfill(
       json({
-        entries: matching
-          .slice(from, from + 50)
-          .map((track) => ({ ...track, media: "sha256-x", bytes: 1 })),
+        entries: matching.slice(from, from + 50).map(({ picture, ...track }) => ({
+          ...track,
+          ...(bare || picture === undefined ? {} : { picture }),
+          media: "sha256-x",
+          bytes: 1,
+        })),
         cursor: from + 50 < matching.length ? String(from + 50) : null,
         total: matching.length,
       }),
@@ -244,15 +253,17 @@ test("shows each track's picture and how long it runs, and asks for a picture on
   const grid = page.getByRole("grid", { name: "Tracks" });
   await expect(lines(page).first()).toContainText("1:00");
   // Forty-five of the page's fifty tracks have a picture, and the rest keep its place empty.
-  await expect(grid.locator('img[data-art="picture"][src^="blob:"]')).toHaveCount(45);
-  await expect(grid.locator('[data-art="none"]')).toHaveCount(5);
+  await expect(grid.locator('[data-face="Art"] img[src^="blob:"]')).toHaveCount(45);
+  // The five with none show their genre's face, as a sleeve does, and these name no genre.
+  await expect(grid.locator('[data-face="Genre"]')).toHaveCount(5);
+  await expect(grid.locator('[data-face="Genre"][data-family="Unknown"]')).toHaveCount(5);
   // Two pictures between them, each asked for once.
   expect(pictured.toSorted()).toEqual(covers);
 
   // The next page has the same two, and they are not asked for again.
   await page.getByRole("button", { name: "Next page" }).click();
   await expect(note(page)).toHaveText("mleko test · tracks 51–100 of 130");
-  await expect(grid.locator('img[data-art="picture"][src^="blob:"]')).toHaveCount(45);
+  await expect(grid.locator('[data-face="Art"] img[src^="blob:"]')).toHaveCount(45);
   expect(pictured).toHaveLength(2);
 
   // The library orders by length, as by any column.
@@ -272,4 +283,20 @@ test("shows each track's picture and how long it runs, and asks for a picture on
   await expect(picked.getByText("3:08")).toBeVisible();
   await expect(picked.getByRole("button", { name: "Load the picked track" })).toBeInViewport();
   expect(pictured).toHaveLength(2);
+});
+
+test("draws a track with no picture the face of its genre", async ({ page }) => {
+  // A library none of whose tracks has a picture: every line still has its artwork.
+  await serve(page, [], [], { bare: true });
+  await connect(page);
+  const grid = page.getByRole("grid", { name: "Tracks" });
+  await expect(grid.locator('[data-layout="Cover"]')).toHaveCount(50);
+  await expect(grid.locator('[data-face="Art"]')).toHaveCount(0);
+  await expect(grid.locator('[data-family="Techno"]')).toHaveCount(15);
+  await expect(grid.locator('[data-family="Ambient"]')).toHaveCount(30);
+  await expect(grid.locator('[data-family="Unknown"]')).toHaveCount(5);
+  // The face is drawn, not left dark: it has the ground a sleeve of that genre has.
+  const ground = lines(page).first().locator('[data-part="ground"]');
+  await expect(ground).toBeVisible();
+  expect((await ground.boundingBox())?.width).toBeCloseTo(28, 0);
 });
