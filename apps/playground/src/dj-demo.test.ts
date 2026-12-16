@@ -20,10 +20,9 @@ import { TrackLoad } from "./track-load";
 
 const sides = ["A", "B"] as const;
 
-// Each deck synthesises about a minute of stereo audio twice, alongside the browser builds.
+// Each deck synthesises about a minute of stereo audio twice.
 it.each(sides)(
   "synthesises deck %s deterministically over whole bars within full scale",
-  { timeout: 15_000 },
   (side) => {
     const first = synthesise(side),
       again = synthesise(side);

@@ -1,8 +1,9 @@
 import { defineConfig } from "vitest/config";
-import { sources } from "./pleat.ts";
+import { sources, testTimeout } from "./pleat.ts";
 export default defineConfig({
   resolve: { alias: sources },
   test: {
+    testTimeout,
     include: [
       "packages/**/*.test.ts",
       "apps/playground/**/*.test.ts",
