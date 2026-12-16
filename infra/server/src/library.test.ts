@@ -19,6 +19,7 @@ import {
   CountTracks,
   DescribeTrack,
   FindTracks,
+  GiveTrackPicture,
   ImportTrack,
   Library,
   LibraryHandlers,
@@ -30,10 +31,13 @@ import {
   TrackId,
   TrackFacets,
   TrackImported,
+  TrackPictureGiven,
+  TrackPictureWithdrawn,
   TrackRemoved,
   TracksHolding,
   TracksShowing,
   TrackSummary,
+  WithdrawTrackPicture,
 } from "./library.ts";
 
 const story = Story.make(Library, {
@@ -495,5 +499,141 @@ it.effect("refuses a listener who would issue or revoke a key, their own too", (
     Story.when(new RevokeKey({ keyId: key })),
     Story.rejected(new NotOwner()),
     Story.state(keys, { keys: { [key]: { listener: ada.id, issued: at } } }),
+  ),
+);
+
+// --- A picture the owner gives a track, in place of any its file has -------------------
+
+const cover = `sha256-${"cd".repeat(32)}`;
+const scan = `sha256-${"ef".repeat(32)}`;
+
+it.effect("gives a track a picture, shows it wherever the track is read, and replaces it", () =>
+  story(
+    asOwner,
+    Story.given(track, new TrackImported({ ...file, ...seen })),
+    Story.when(new GiveTrackPicture({ trackId: track.id, picture: cover })),
+    Story.then(track, new TrackPictureGiven({ ...file, ...seen, picture: cover })),
+    Story.state(track, { _tag: "Imported", ...file, ...seen, picture: cover, given: true }),
+    Story.view(TrackSummary, track, { ...file, ...seen, picture: cover }),
+    Story.query(FindTracks, { text: "" }, [{ id: track.id, ...file, ...seen, picture: cover }]),
+    // The file's own is shown by no track now, and so may be cleared.
+    Story.query(TracksShowing, { picture: seen.picture }, 0),
+    Story.query(TracksShowing, { picture: cover }, 1),
+    // Given the same again, nothing is recorded.
+    Story.when(new GiveTrackPicture({ trackId: track.id, picture: cover })),
+    Story.then(track),
+    Story.when(new GiveTrackPicture({ trackId: track.id, picture: scan })),
+    Story.then(track, new TrackPictureGiven({ ...file, ...seen, picture: scan })),
+    Story.query(TracksShowing, { picture: cover }, 0),
+    Story.query(TracksShowing, { picture: scan }, 1),
+  ),
+);
+
+it.effect("records as given a picture that is the one the file already has", () =>
+  story(
+    asOwner,
+    Story.given(track, new TrackImported({ ...file, ...seen })),
+    Story.when(new GiveTrackPicture({ trackId: track.id, picture: seen.picture })),
+    Story.then(track, new TrackPictureGiven({ ...file, ...seen })),
+    Story.state(track, { _tag: "Imported", ...file, ...seen, given: true }),
+  ),
+);
+
+it.effect("leaves a given picture standing when the file's tags are read again", () =>
+  story(
+    asOwner,
+    Story.given(track, new TrackImported(file)),
+    Story.given(track, new TrackPictureGiven({ ...file, picture: cover })),
+    // The file has a picture of its own, a length and an artist: all but the picture are taken.
+    Story.when(new DescribeTrack({ trackId: track.id, ...seen, artist: "Ada" })),
+    Story.then(
+      track,
+      new TrackDescribed({ ...file, artist: "Ada", seconds: seen.seconds, picture: cover }),
+    ),
+    Story.state(track, {
+      _tag: "Imported",
+      ...file,
+      artist: "Ada",
+      seconds: seen.seconds,
+      picture: cover,
+      given: true,
+    }),
+    Story.query(TracksShowing, { picture: seen.picture }, 0),
+    // Read again and saying the same, nothing is recorded; nor when the file has no picture.
+    Story.when(new DescribeTrack({ trackId: track.id, ...seen, artist: "Ada" })),
+    Story.then(track),
+    Story.when(new DescribeTrack({ trackId: track.id, seconds: seen.seconds, artist: "Ada" })),
+    Story.then(track),
+    Story.view(TrackSummary, track, {
+      ...file,
+      artist: "Ada",
+      seconds: seen.seconds,
+      picture: cover,
+    }),
+  ),
+);
+
+it.effect("takes a given picture back, for the file's own and then for none", () => {
+  const bare = Track.ref(TrackId.make("t-2"));
+  const other = { ...file, title: "Bare", media: "sha256-bb" };
+  return story(
+    asOwner,
+    Story.given(track, new TrackImported({ ...file, ...seen })),
+    Story.given(track, new TrackPictureGiven({ ...file, ...seen, picture: cover })),
+    Story.given(bare, new TrackImported(other)),
+    Story.given(bare, new TrackPictureGiven({ ...other, picture: cover })),
+    Story.query(TracksShowing, { picture: cover }, 2),
+    Story.when(new WithdrawTrackPicture({ trackId: track.id, picture: seen.picture })),
+    Story.then(track, new TrackPictureWithdrawn({ ...file, ...seen })),
+    Story.state(track, { _tag: "Imported", ...file, ...seen }),
+    Story.view(TrackSummary, track, { ...file, ...seen }),
+    // The other track given it still shows it.
+    Story.query(TracksShowing, { picture: cover }, 1),
+    Story.when(new WithdrawTrackPicture({ trackId: bare.id })),
+    Story.then(bare, new TrackPictureWithdrawn(other)),
+    Story.state(bare, { _tag: "Imported", ...other }),
+    Story.query(TracksShowing, { picture: cover }, 0),
+    // Its file's tags are its own again.
+    Story.when(new DescribeTrack({ trackId: bare.id, picture: scan })),
+    Story.then(bare, new TrackDescribed({ ...other, picture: scan })),
+  );
+});
+
+it.effect("records nothing when a track given no picture has one taken back", () =>
+  story(
+    asOwner,
+    Story.given(track, new TrackImported({ ...file, ...seen })),
+    Story.when(new WithdrawTrackPicture({ trackId: track.id })),
+    Story.then(track),
+    Story.state(track, { _tag: "Imported", ...file, ...seen }),
+  ),
+);
+
+it.effect("gives and takes back no picture for a track that is not there, or for a listener", () =>
+  story(
+    asOwner,
+    Story.when(new GiveTrackPicture({ trackId: track.id, picture: cover })),
+    Story.rejected(new NotImported()),
+    Story.when(new WithdrawTrackPicture({ trackId: track.id })),
+    Story.rejected(new NotImported()),
+    Story.given(track, new TrackImported(file)),
+    asListener,
+    Story.when(new GiveTrackPicture({ trackId: track.id, picture: cover })),
+    Story.rejected(new NotOwner()),
+    Story.when(new WithdrawTrackPicture({ trackId: track.id })),
+    Story.rejected(new NotOwner()),
+    Story.state(track, { _tag: "Imported", ...file }),
+  ),
+);
+
+it.effect("forgets a picture was given when its track is removed and imported again", () =>
+  story(
+    asOwner,
+    Story.given(track, new TrackImported(file)),
+    Story.given(track, new TrackPictureGiven({ ...file, picture: cover })),
+    Story.given(track, new TrackRemoved({})),
+    Story.given(track, new TrackImported(file)),
+    Story.when(new DescribeTrack({ trackId: track.id, picture: scan })),
+    Story.then(track, new TrackDescribed({ ...file, picture: scan })),
   ),
 );

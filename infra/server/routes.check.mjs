@@ -117,6 +117,8 @@ const routes = [
   ["GET", "/pictures/sha256-" + "0".repeat(64)],
   ["PUT", "/tracks/rc-" + run + "-refused"],
   ["POST", "/tracks/" + seed + "/tags"],
+  ["PUT", "/tracks/" + seed + "/picture"],
+  ["DELETE", "/tracks/" + seed + "/picture"],
   ["DELETE", "/tracks/" + seed],
   ["POST", "/keys?listener=eve"],
   ["GET", "/keys"],
@@ -194,7 +196,7 @@ test("makes a listener a key that reads the library and changes nothing, until r
   const theOwners = routes.filter(
     ([method, path]) => ["PUT", "POST", "DELETE"].includes(method) || path === "/keys",
   );
-  assert.equal(theOwners.length, 6);
+  assert.equal(theOwners.length, 8);
   for (const [method, path] of theOwners)
     assert.equal(
       await status(method, path, { ...sent(method), key }),
@@ -431,4 +433,100 @@ test("keeps a file's picture and length, and its picture until the last track th
   assert.equal(await status("DELETE", "/tracks/" + c, { key: owner }), 204);
   assert.equal(await status("GET", at(third.picture), { key: owner }), 404);
   assert.deepEqual(await listed(), [seed]);
+});
+
+test("gives a track a picture that stands when its file is read again, and takes it back", async () => {
+  const [a, b] = ["a", "b"].map((each) => "rc-" + run + "-given-" + each);
+  const [own, scan, second] = [png("own"), png("scan"), png("second")];
+  const at = (hash) => "/pictures/" + hash;
+  const read = async (id) => (await ask("GET", "/tracks/" + id, { key: owner })).json();
+  const give = (id, body) => ask("PUT", "/tracks/" + id + "/picture", { key: owner, body });
+  const held = (hash) => status("GET", at(hash), { key: owner });
+  // One track whose file has a picture, and one whose file has none.
+  assert.equal(
+    await status("PUT", "/tracks/" + a, { key: owner, body: tune("Given A " + run, own, 30) }),
+    201,
+  );
+  assert.equal(await status("PUT", "/tracks/" + b, { key: owner, body: seedBytes }), 201);
+  const file = (await read(a)).picture;
+  assert.equal(await held(file), 200);
+  assert.ok(!("picture" in (await read(b))), "a file with no picture has one");
+
+  // What is no picture is refused, whatever it is called, and so is one too large.
+  assert.equal((await give(a, text("not a picture"))).status, 400);
+  assert.equal((await give(a, seedBytes)).status, 400);
+  const large = new Uint8Array(10 * 1024 * 1024 + 1);
+  large.set(scan);
+  assert.equal((await give(a, large)).status, 400);
+  assert.equal((await read(a)).picture, file);
+  assert.equal((await give("rc-" + run + "-nowhere", scan)).status, 404);
+
+  const given = await give(a, scan);
+  assert.equal(given.status, 200);
+  const hash = given.json().picture;
+  assert.match(hash, /^sha256-[0-9a-f]{64}$/);
+  assert.notEqual(hash, file);
+  // It is sent back as it came, as what its bytes are and not what the request called it.
+  const back = await ask("GET", at(hash), { key: owner });
+  assert.deepEqual(back.bytes, scan);
+  assert.equal(back.headers.get("content-type"), "image/png");
+  // The track and the list show it, and the file's own, shown by no track, is gone.
+  assert.equal((await read(a)).picture, hash);
+  const entries = (await ask("GET", "/tracks?search=Given%20A%20" + run, { key: owner })).json()
+    .entries;
+  assert.deepEqual(
+    entries.map((entry) => [entry.id, entry.picture]),
+    [[a, hash]],
+  );
+  assert.equal(await held(file), 404);
+  // Given again, it is the same picture and nothing new is recorded.
+  const again = await give(a, scan);
+  assert.equal(again.json().picture, hash);
+  assert.equal(again.json().version, given.json().version);
+
+  // The same bytes given to another track are the same picture, kept once.
+  assert.equal((await give(b, scan)).json().picture, hash);
+  assert.equal((await read(b)).picture, hash);
+
+  // Read again, the file says what it said of everything but its picture.
+  const retagged = await ask("POST", "/tracks/" + a + "/tags", { key: owner });
+  assert.equal(retagged.status, 200);
+  assert.equal(retagged.json().tags.picture, hash);
+  assert.equal((await read(a)).picture, hash);
+  assert.equal((await read(a)).title, "Given A " + run);
+  assert.equal(await held(file), 404);
+
+  // Another given in its place: the first stays, since the other track shows it.
+  const replaced = (await give(a, second)).json().picture;
+  assert.notEqual(replaced, hash);
+  assert.equal((await read(a)).picture, replaced);
+  assert.equal(await held(hash), 200);
+
+  // Taken back, the track shows its file's own again, and the one given is gone.
+  const take = (id) => status("DELETE", "/tracks/" + id + "/picture", { key: owner });
+  assert.equal(await take(a), 204);
+  assert.equal((await read(a)).picture, file);
+  assert.deepEqual((await ask("GET", at(file), { key: owner })).bytes, own);
+  assert.equal(await held(replaced), 404);
+  // Taken back again, nothing changes.
+  const settled = (await ask("POST", "/tracks/" + a + "/tags", { key: owner })).json().version;
+  assert.equal(await take(a), 204);
+  assert.equal(
+    (await ask("POST", "/tracks/" + a + "/tags", { key: owner })).json().version,
+    settled,
+  );
+  assert.equal(await take("rc-" + run + "-nowhere"), 404);
+
+  // A track whose file has none shows none, and the picture goes with the last to show it.
+  assert.equal(await take(b), 204);
+  assert.ok(!("picture" in (await read(b))), "a picture taken back is still shown");
+  assert.equal(await held(hash), 404);
+
+  // A given picture goes with its track.
+  assert.equal((await give(b, scan)).status, 200);
+  assert.equal(await held(hash), 200);
+  assert.equal(await status("DELETE", "/tracks/" + b, { key: owner }), 204);
+  assert.equal(await held(hash), 404);
+  assert.equal(await status("DELETE", "/tracks/" + a, { key: owner }), 204);
+  assert.equal(await held(file), 404);
 });

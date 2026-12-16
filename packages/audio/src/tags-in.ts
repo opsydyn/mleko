@@ -20,4 +20,6 @@ export function tagsIn(bytes: Uint8Array): TrackTags {
     : { ...readId3v1(bytes.subarray(bytes.length - 128)), ...first };
 }
 
+// A picture sent on its own is read as one found in a tag is.
+export { pictureFrom } from "./id3";
 export { secondsIn } from "./length";
