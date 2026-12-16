@@ -4,5 +4,8 @@
   "private": true,
   "scripts": {
     "render": "sh render.sh"
+  },
+  "dependencies": {
+    "@mleko/music-engine": "workspace:*"
   }
 }

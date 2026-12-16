@@ -6,7 +6,7 @@ Original instrumental techno in F minor at 134 BPM, 4/4. Everything from the kic
 
 ### Render
 
-From this directory run `sh render.sh` or `bun run render`. The script replaces the renders in `dist/`. Allow 2 GB of space. Use Python 3.12+ with its standard library, a C++17 compiler and FFmpeg with libmp3lame, alimiter and ebur128. The reference build used macOS arm64, Python 3.14.4, Apple clang 21.0.0 and FFmpeg 9.0.1. Other compilers, math libraries and codecs may round samples differently.
+From this directory run `sh render.sh` or `bun run render`. The script replaces the renders in `dist/`. The default engine path is `../music-engine`. To use the [packed engine](../music-engine/README.md) elsewhere, set `MLEKO_ENGINE` to its absolute directory. Allow 2 GB of space. Use Python 3.12+ with its standard library, a C++17 compiler and FFmpeg with libmp3lame, alimiter and ebur128. The reference build used macOS arm64, Python 3.14.4, Apple clang 21.0.0 and FFmpeg 9.0.1. Other compilers, math libraries and codecs may round samples differently.
 
 The script writes the WAV master, an MP3 listening copy, Premaster.wav, twelve stereo stems, a type 1 MIDI file, the sample-indexed score, loudness measurements and checksums. To compare a rebuild with the supplied reference run `(cd dist && shasum -a 256 -c ../reference.sha256)`. The checksum list covers the audio, score and MIDI. The source files are the editable session.
 
@@ -17,7 +17,7 @@ Open `dist/Night Current.mp3` in the Player. Listen for the bass entering at bar
 ### Edit and remix
 
 - Edit `score.py` to change the harmony, arrangement, velocity, microtiming or note lengths. Bar numbers in code start at zero. The tempo and duration also appear in the renderer and validation code, so keep these fixed for a direct rebuild.
-- `synth.hpp` defines the instruments. Arc, Glass and Undertow share a custom four-times oversampled virtual analogue voice with detuned ramp oscillators and a driven four-stage feedback ladder. The bass adds a sine fundamental. Noise seeds derive from each note. Pressure uses MIDI note 60 for a downwash and 72 for a riser.
+- [The shared instrument library](../music-engine/include/mleko/instruments.hpp) defines the instruments. Arc, Glass and Undertow share a custom four-times oversampled virtual analogue voice with detuned ramp oscillators and a driven four-stage feedback ladder. The bass adds a sine fundamental. Noise seeds derive from each note. Pressure uses MIDI note 60 for a downwash and 72 for a riser.
 - `render.cpp` sets the effects sends, delay feedback, panning and kick-keyed compression. The kick feeds three short feedback delays for the rumble. The dub return alternates channels at dotted-eighth and eighth-note intervals.
 - Import all twelve WAV stems at time zero with stereo balance centred, gain at unity, warping disabled and no additional normalisation. They include sidechain gain changes and separate wet returns. They reconstruct the premaster within 24-bit rounding. Leave the master and premaster muted when playing the stems.
 - The MIDI has a conductor track and twelve note tracks. Set the DAW to 134 BPM. Standard MIDI tempo rounds to 447761 microseconds per quarter. MIDI carries note data and section markers. The patches, modulation, audio routing and effects live in the code.
