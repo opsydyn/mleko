@@ -14,6 +14,10 @@ const deployed = Option.filter(
 export default defineConfig({
   testDir: "./browser",
   workers: 1,
+  // How long an expectation waits for the page to come to what is expected. The suite runs
+  // beside builds and unit tests in the gate, where the page is slow to be given its turn;
+  // five seconds failed tests that were not wrong. A test that passes takes no longer for it.
+  expect: { timeout: 15_000 },
   use: {
     channel: "chrome",
     video: { mode: "on", size: { width: 960, height: 640 } },

@@ -26,18 +26,18 @@ test("a deck's state lamp fades out over a fifth of a second, and comes up faste
   await page.emulateMedia({ reducedMotion: "no-preference" });
   const lamp = await startDemo(page);
   await expect(lamp).toHaveAttribute("data-lit", "");
-  const times = (await lamp.evaluate((element) => getComputedStyle(element).transitionDuration))
-    .split(", ")
-    .map(parseFloat);
-  // Lit, the time it would take to light: under a twentieth of a second.
-  expect(Math.max(...times)).toBeLessThan(0.05);
-  const lit = await green(
-    page,
-    await lamp.evaluate((element) => getComputedStyle(element).backgroundColor),
-  );
-
-  // Switched off, it is held half way down, and read there.
-  const mid = await lamp.evaluate((element) => {
+  // The lamp is the running demo's, which may put it out or light it between one look and
+  // the next. So it is read lit, switched off, held half way down and read dark in one
+  // visit to the page, which the demo cannot come between, and put back as it was found.
+  const read = await lamp.evaluate((element) => {
+    const colour = () => getComputedStyle(element).backgroundColor;
+    const times = () => getComputedStyle(element).transitionDuration;
+    const settle = () => {
+      for (const fade of element.getAnimations()) fade.finish();
+    };
+    const wasLit = element.hasAttribute("data-lit");
+    element.setAttribute("data-lit", "");
+    const lit = { times: times(), colour: (settle(), colour()) };
     element.removeAttribute("data-lit");
     element.style.setProperty("--lamp-level", "0");
     const fades = element.getAnimations();
@@ -45,23 +45,24 @@ test("a deck's state lamp fades out over a fifth of a second, and comes up faste
       fade.pause();
       fade.currentTime = 90;
     }
-    return {
-      fading: fades.length,
-      colour: getComputedStyle(element).backgroundColor,
-      times: getComputedStyle(element).transitionDuration,
-    };
+    const mid = { fading: fades.length, colour: colour(), times: times() };
+    const dark = (settle(), colour());
+    element.style.removeProperty("--lamp-level");
+    element.toggleAttribute("data-lit", wasLit);
+    return { lit, mid, dark };
   });
-  expect(mid.fading).toBeGreaterThan(0);
-  expect(Math.max(...mid.times.split(", ").map(parseFloat))).toBeCloseTo(0.18, 2);
-  const dark = await green(
-    page,
-    await lamp.evaluate((element) => {
-      for (const fade of element.getAnimations()) fade.finish();
-      return getComputedStyle(element).backgroundColor;
-    }),
-  );
+  const longest = (times: string) => Math.max(...times.split(", ").map(parseFloat));
+  // Lit, the time it would take to light: under a twentieth of a second.
+  expect(longest(read.lit.times)).toBeLessThan(0.05);
+  // Switched off, it fades over a fifth of a second, and half way down is between the two.
+  expect(read.mid.fading).toBeGreaterThan(0);
+  expect(longest(read.mid.times)).toBeCloseTo(0.18, 2);
+  const [lit, between, dark] = [
+    await green(page, read.lit.colour),
+    await green(page, read.mid.colour),
+    await green(page, read.dark),
+  ];
   expect(dark).toBeLessThan(lit);
-  const between = await green(page, mid.colour);
   expect(between).toBeGreaterThan(dark + 0.05);
   expect(between).toBeLessThan(lit - 0.05);
 });

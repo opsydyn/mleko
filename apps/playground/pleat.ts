@@ -8,6 +8,16 @@ const pleatSources = {
   "@pleat/ui": source("ui/src/index.ts"),
 };
 
+/**
+ * How long a unit test may run, in milliseconds. Tests here do real work: they
+ * synthesise minutes of audio, find its tempo and check properties over many cases.
+ * The gate runs them beside builds and browser tests, and CI on two cores, where a
+ * test that takes two seconds alone has taken six to eight. Vitest's five seconds
+ * failed five different tests in one day that way, none of them wrong. This still
+ * catches a test that hangs.
+ */
+export const testTimeout = 30_000;
+
 // Inside the workspace effect-knobs is read from source too, so an edit needs no build.
 export const sources = {
   ...pleatSources,

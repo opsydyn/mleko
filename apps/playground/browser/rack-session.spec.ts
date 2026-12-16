@@ -344,15 +344,20 @@ test("the Beat follows deck A's beat: patched into the fade, Main swings while i
   await page.keyboard.press("Enter");
   await page.getByRole("button", { name: "Mix fade in" }).focus();
   await page.keyboard.press("Enter");
-  // Playing, the fade goes all the way to B and back to A, and the lamp blinks.
+  // Playing, the fade goes all the way to B and back to A, and the lamp blinks. Each
+  // look is one sample of a pulse two beats a second, and a busy machine looks seldom:
+  // it may be many looks before one lands on each end, so the looking is given time.
   const seen = { amounts: new Set<number>(), lit: new Set<boolean>() };
   await expect
-    .poll(async () => {
-      const stats = await rackStats(page);
-      seen.amounts.add(stats.fade.amount);
-      seen.lit.add(stats.beat.lit);
-      return seen.amounts.has(0) && seen.amounts.has(1) && seen.lit.size === 2;
-    })
+    .poll(
+      async () => {
+        const stats = await rackStats(page);
+        seen.amounts.add(stats.fade.amount);
+        seen.lit.add(stats.beat.lit);
+        return seen.amounts.has(0) && seen.amounts.has(1) && seen.lit.size === 2;
+      },
+      { timeout: 20_000 },
+    )
     .toBe(true);
   // Paused, the heard time stops, and so does the fade.
   await page.locator('[data-rack-module="track"]').getByRole("button", { name: "Pause" }).click();
