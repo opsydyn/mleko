@@ -90,6 +90,42 @@ export class DescribeTrack extends Domain.Command("DescribeTrack", {
   middleware: [Session],
 }) {}
 
+/**
+ * The owner has given the track a picture, and this is all that is now recorded of the
+ * track. The picture stands in place of any its file has until it is taken back.
+ */
+export class TrackPictureGiven extends Domain.Event("TrackPictureGiven", stored) {}
+
+/**
+ * Give a track a picture, by the hash the bucket keeps it under, in place of any its file
+ * has. Reading the file's tags again leaves it standing. Giving the picture it was last
+ * given changes nothing.
+ */
+export class GiveTrackPicture extends Domain.Command("GiveTrackPicture", {
+  input: { trackId: TrackId, picture: Schema.String },
+  events: [TrackPictureGiven],
+  rejects: [NotImported, NotOwner],
+  middleware: [Session],
+}) {}
+
+/**
+ * The owner has taken back the picture they gave, and this is all that is now recorded of
+ * the track: its file's own picture, or none.
+ */
+export class TrackPictureWithdrawn extends Domain.Event("TrackPictureWithdrawn", stored) {}
+
+/**
+ * Take back the picture a track was given. `picture` is what its file has, which the
+ * track shows from now on; left out, it shows none. A track given no picture is left as
+ * it is.
+ */
+export class WithdrawTrackPicture extends Domain.Command("WithdrawTrackPicture", {
+  input: { trackId: TrackId, picture: Schema.optional(Schema.String) },
+  events: [TrackPictureWithdrawn],
+  rejects: [NotImported, NotOwner],
+  middleware: [Session],
+}) {}
+
 /** The track is no longer in the library. Its id is free to be imported again. */
 export class TrackRemoved extends Domain.Event("TrackRemoved", {}) {}
 
@@ -109,14 +145,26 @@ const same = (a: Stored, b: Stored) => JSON.stringify(storedOf(a)) === JSON.stri
 
 const TrackState = Schema.Union([
   Schema.TaggedStruct("Absent", {}),
-  Schema.TaggedStruct("Imported", stored),
+  Schema.TaggedStruct("Imported", {
+    ...stored,
+    /** Whether the owner gave the track its picture, which its file's tags then leave alone. */
+    given: Schema.optional(Schema.Boolean),
+  }),
 ]);
+type TrackState = typeof TrackState.Type;
+
+/** A track as an event records it, with a picture the owner gave still marked as given. */
+const kept = (track: TrackState, event: Stored) => ({
+  _tag: "Imported" as const,
+  ...storedOf(event),
+  ...(track._tag === "Imported" && track.given === true ? { given: true } : {}),
+});
 
 export class Track extends Domain.Aggregate("Track", {
   id: TrackId,
   state: TrackState,
   initial: { _tag: "Absent" },
-  commands: [ImportTrack, DescribeTrack, RemoveTrack],
+  commands: [ImportTrack, DescribeTrack, GiveTrackPicture, WithdrawTrackPicture, RemoveTrack],
   keyOf: (command) => command.trackId,
   decide: {
     ImportTrack: Effect.fn(function* (track, file) {
@@ -129,12 +177,28 @@ export class Track extends Domain.Aggregate("Track", {
       if (track._tag === "Absent") return yield* new NotImported();
       const described = storedOf({
         ...tags,
+        // A picture the owner gave stands, whatever the file has.
+        picture: track.given === true ? track.picture : tags.picture,
         title: track.title === trackId ? (title ?? track.title) : track.title,
         media: track.media,
         contentType: track.contentType,
         bytes: track.bytes,
       });
       return same(track, described) ? [] : [new TrackDescribed(described)];
+    }),
+    GiveTrackPicture: Effect.fn(function* (track, { picture }) {
+      yield* ownerOnly;
+      if (track._tag === "Absent") return yield* new NotImported();
+      return track.given === true && track.picture === picture
+        ? []
+        : [new TrackPictureGiven(storedOf({ ...track, picture }))];
+    }),
+    WithdrawTrackPicture: Effect.fn(function* (track, { picture }) {
+      yield* ownerOnly;
+      if (track._tag === "Absent") return yield* new NotImported();
+      return track.given === true
+        ? [new TrackPictureWithdrawn(storedOf({ ...track, picture }))]
+        : [];
     }),
     RemoveTrack: Effect.fn(function* (track) {
       yield* ownerOnly;
@@ -143,7 +207,13 @@ export class Track extends Domain.Aggregate("Track", {
   },
   evolve: {
     TrackImported: (_, event) => ({ _tag: "Imported" as const, ...storedOf(event) }),
-    TrackDescribed: (_, event) => ({ _tag: "Imported" as const, ...storedOf(event) }),
+    TrackDescribed: kept,
+    TrackPictureGiven: (_, event) => ({
+      _tag: "Imported" as const,
+      ...storedOf(event),
+      given: true,
+    }),
+    TrackPictureWithdrawn: (_, event) => ({ _tag: "Imported" as const, ...storedOf(event) }),
     TrackRemoved: () => ({ _tag: "Absent" as const }),
   },
 }) {}
@@ -160,6 +230,8 @@ export class TrackSummary extends Domain.View("TrackSummary", {
   evolve: {
     TrackImported: (_, event) => storedOf(event),
     TrackDescribed: (_, event) => storedOf(event),
+    TrackPictureGiven: (_, event) => storedOf(event),
+    TrackPictureWithdrawn: (_, event) => storedOf(event),
     TrackRemoved: () => unknownTrack,
   },
 }) {}
@@ -416,13 +488,13 @@ export const MemoryTrackStore = Layer.sync(TrackStore, () => {
 });
 
 /**
- * Keeps the list of tracks: one row for each track, as it was last imported or described,
- * and none for a track that was removed.
+ * Keeps the list of tracks: one row for each track, as its last event records it, and
+ * none for a track that was removed.
  */
 class TrackList extends Domain.Projection("TrackList", {
   from: [Track],
   key: Track,
-  on: [TrackImported, TrackDescribed, TrackRemoved],
+  on: [TrackImported, TrackDescribed, TrackPictureGiven, TrackPictureWithdrawn, TrackRemoved],
 }) {}
 
 const TrackListLive = TrackList.toLayer(

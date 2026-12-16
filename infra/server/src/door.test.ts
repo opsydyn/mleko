@@ -25,6 +25,8 @@ const everything: ReadonlyArray<Asked> = [
   Asked.StoreTrack({ id: "t" }),
   Asked.ReadTrack({ id: "t" }),
   Asked.RetagTrack({ id: "t" }),
+  Asked.GivePicture({ id: "t" }),
+  Asked.WithdrawPicture({ id: "t" }),
   Asked.TrackAudio({ id: "t" }),
   Asked.ReadPicture({ hash: "h" }),
   Asked.RemoveTrack({ id: "t" }),
@@ -50,6 +52,8 @@ describe("what a request asks for", () => {
     expect(routeOf("PUT", "/tracks/t-1")).toEqual(Asked.StoreTrack({ id: "t-1" }));
     expect(routeOf("GET", "/tracks/t-1")).toEqual(Asked.ReadTrack({ id: "t-1" }));
     expect(routeOf("POST", "/tracks/t-1/tags")).toEqual(Asked.RetagTrack({ id: "t-1" }));
+    expect(routeOf("PUT", "/tracks/t-1/picture")).toEqual(Asked.GivePicture({ id: "t-1" }));
+    expect(routeOf("DELETE", "/tracks/t-1/picture")).toEqual(Asked.WithdrawPicture({ id: "t-1" }));
     expect(routeOf("GET", "/tracks/t-1/audio")).toEqual(Asked.TrackAudio({ id: "t-1" }));
     expect(routeOf("HEAD", "/tracks/t-1/audio")).toEqual(Asked.TrackAudio({ id: "t-1" }));
     expect(routeOf("DELETE", "/tracks/t-1")).toEqual(Asked.RemoveTrack({ id: "t-1" }));
@@ -71,6 +75,10 @@ describe("what a request asks for", () => {
     expect(routeOf("DELETE", "/tracks/t-1/tags")).toEqual(Asked.Nothing());
     expect(routeOf("PUT", "/tracks/t-1/audio")).toEqual(Asked.Nothing());
     expect(routeOf("GET", "/tracks/t-1/tags")).toEqual(Asked.Nothing());
+    // A track's picture is read by its hash, at `/pictures`, and never by its track.
+    expect(routeOf("GET", "/tracks/t-1/picture")).toEqual(Asked.Nothing());
+    expect(routeOf("POST", "/tracks/t-1/picture")).toEqual(Asked.Nothing());
+    expect(routeOf("PUT", "/tracks/t-1/picture/more")).toEqual(Asked.Nothing());
     expect(routeOf("GET", "/tracks/t-1/audio/more")).toEqual(Asked.Nothing());
     expect(routeOf("POST", "/")).toEqual(Asked.Nothing());
     expect(routeOf("GET", "/keys/abc")).toEqual(Asked.Nothing());
@@ -144,6 +152,8 @@ describe("who may ask", () => {
     expect(owners).toEqual([
       "StoreTrack",
       "RetagTrack",
+      "GivePicture",
+      "WithdrawPicture",
       "RemoveTrack",
       "IssueKey",
       "ListKeys",

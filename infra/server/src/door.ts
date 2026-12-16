@@ -23,6 +23,10 @@ export type Asked = Data.TaggedEnum<{
   TrackAudio: { readonly id: string };
   /** A picture the bucket keeps, by its content's hash. */
   ReadPicture: { readonly hash: string };
+  /** Give the track a picture, in place of any its file has. */
+  GivePicture: { readonly id: string };
+  /** Take back the picture the track was given. */
+  WithdrawPicture: { readonly id: string };
   /** Take the track out of the library, and its file with it where no other track has it. */
   RemoveTrack: { readonly id: string };
   /** Make a key for a listener. */
@@ -49,6 +53,12 @@ const tracks = (method: string, id: string | undefined, leaf: string | undefined
           ? Asked.RemoveTrack({ id })
           : Asked.Nothing();
   if (leaf === "tags") return method === "POST" ? Asked.RetagTrack({ id }) : Asked.Nothing();
+  if (leaf === "picture")
+    return method === "PUT"
+      ? Asked.GivePicture({ id })
+      : method === "DELETE"
+        ? Asked.WithdrawPicture({ id })
+        : Asked.Nothing();
   if (leaf === "audio")
     return method === "GET" || method === "HEAD" ? Asked.TrackAudio({ id }) : Asked.Nothing();
   return Asked.Nothing();
@@ -104,6 +114,8 @@ export const needs: (asked: Asked) => "Nobody" | "Actor" | "Owner" = Asked.$matc
   Nothing: () => "Actor" as const,
   StoreTrack: () => "Owner" as const,
   RetagTrack: () => "Owner" as const,
+  GivePicture: () => "Owner" as const,
+  WithdrawPicture: () => "Owner" as const,
   RemoveTrack: () => "Owner" as const,
   IssueKey: () => "Owner" as const,
   ListKeys: () => "Owner" as const,

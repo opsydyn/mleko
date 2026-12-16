@@ -1,6 +1,6 @@
 # The owner can give a track a picture
 
-Proposed, 16 December 2026. Nothing here is built. It follows [ADR 0026](0026-artwork-and-length.md), which keeps the picture a file carries in its own tags and has no other way for a track to get one.
+Accepted, 16 December 2026, and built the same day. It is not deployed. It follows [ADR 0026](0026-artwork-and-length.md), which keeps the picture a file carries in its own tags and has no other way for a track to get one.
 
 ## Context
 
@@ -25,9 +25,9 @@ What constrains the answer:
 
 **`PUT /tracks/<id>/picture` gives a track a picture.** The body is the picture's bytes. Only the owner may ask.
 
-- **What it is goes by its bytes,** as with a picture in a tag: JPEG, PNG, GIF or WebP, up to 10 MB. Anything else is refused, whatever its `content-type` says.
+- **What it is goes by its bytes,** as with a picture in a tag: JPEG, PNG, GIF or WebP, up to 10 MB. Anything else is refused with 400, whatever its `content-type` says.
 - **It is kept where a file's own picture is,** at `pictures/<hash>` in the bucket, once for however many tracks have it. Giving twelve tracks of an album the same image stores it once.
-- **The track records the hash,** in a new event, `TrackPictureGiven`. The same picture given again records nothing.
+- **The track records the hash,** in a new event, `TrackPictureGiven`. Like every event of a track, it holds all that is then recorded of the track, so the list and the summary are written from it as from any other. The same picture given again records nothing.
 - **Nothing else changes shape.** The row and the summary already have `picture`, and it now says the given picture where there is one. `GET /pictures/<hash>` sends it as it sends any other. There is no migration, and the Player needs no change.
 
 **A given picture stands until it is taken back.** A track's state says its picture was given. Reading its tags again then leaves the picture alone, and records the rest as before. A picture the file carries is not shown while a given one stands.
@@ -59,10 +59,27 @@ What constrains the answer:
 
 ## What will show it
 
+This was the plan. What was run is under Evidence.
+
 - Stories for a picture given, given again, and replaced; one that stands when tags are read again; one taken back, with the file's own returning; and a track with none given, where taking back records nothing.
 - The picture counted by the tracks that show it: given to two tracks, it outlives the first and goes with the second.
 - The door: both routes need the owner, and a listener is told they are not theirs.
 - The routes check over HTTP: a picture given and read back byte for byte with its type; bytes that are no picture, and bytes over the limit, refused; a track that is not there; the list and the track showing the new hash; and the file's own picture cleared once nothing shows it.
+
+## Evidence
+
+Run on 16 December 2026, on this machine. Nothing was deployed.
+
+- The server's model and both its stores: 101 tests, 7 new. A picture given reaches the event, the state, the summary and the list, and the file's own is then shown by no track. The same given again records nothing, and another replaces it. A given picture stands when the file's tags are read again, with the rest of the tags taken. Taken back, the track shows its file's own, or none, and its tags are its own again. A track given none, a track not there and a listener change nothing. A track removed and imported again is not remembered as given a picture.
+- The door: both routes are named, are the owner's, and are nothing under another method or a longer path.
+- The routes over HTTP, against the server in workerd: 8 tests, 1 new. A picture given is read back byte for byte as `image/png`, though the request called it audio. Text, audio and a picture of 10 MB and a byte are refused with 400 and leave the track as it was. The track and the list show the new hash. The file's own picture is gone from the bucket once given over, stays gone when the file is read again, and is back when the given one is taken back. The same bytes given to two tracks are one picture, which outlives the first to give it up and goes with the second. A given picture goes with its track. A listener is refused both routes, and nobody and a stranger are told only that a key is asked for.
+
+## What this did not show
+
+- The deployed server.
+- A real cover. Every picture here is a few bytes that open as a PNG. A scan of several megabytes, and what it costs the Player as a thumbnail, is not measured.
+- The Player. It was not changed and not run against this: it shows whatever hash the list gives it.
+- Two requests for one track at once. A picture given while another is being taken back is settled by the track's own order of events, and which bytes are then left in the bucket was not tried.
 
 ## To be reviewed when
 

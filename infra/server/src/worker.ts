@@ -1,6 +1,6 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import { layerDurableObjects } from "@alchemy.run/domain/Cloudflare";
-import { secondsIn, tagsIn } from "@mleko/audio/tags";
+import { pictureFrom, secondsIn, tagsIn } from "@mleko/audio/tags";
 import {
   Config,
   Context,
@@ -19,6 +19,7 @@ import { type Asked, bearer, keyIdOf, newKey, ownerKeyLength, routeOf, ruling } 
 import { actorFor, IssueKey, KeyId, KeyRing, RevokeKey, ring } from "./keys.ts";
 import {
   DescribeTrack,
+  GiveTrackPicture,
   ImportTrack,
   Library,
   LibraryApi,
@@ -28,6 +29,7 @@ import {
   TrackId,
   trackSorts,
   TrackSummary,
+  WithdrawTrackPicture,
 } from "./library.ts";
 import { asked, contentRange } from "./range.ts";
 import { D1TrackStore } from "./track-store-d1.ts";
@@ -50,6 +52,9 @@ import { D1TrackStore } from "./track-store-d1.ts";
 //   PUT    /tracks/<id>?title=<title>   the file as the body; its tags, picture and length
 //                                       are read, and the tags name it where no title is given
 //   POST   /tracks/<id>/tags            read its file again, and record what it says now
+//   PUT    /tracks/<id>/picture         a picture as the body, shown in place of any the
+//                                       file has, and left standing when it is read again
+//   DELETE /tracks/<id>/picture         take that picture back, for the file's own or none
 //   DELETE /tracks/<id>                 take it out of the library, and its file and its
 //                                       picture where no other track has them
 //   POST   /keys?listener=<name>        a new key for that listener, shown this once
@@ -93,6 +98,10 @@ const failed = HttpServerResponse.text("The server could not answer", {
   headers: cors,
 });
 
+/** For a request that cannot be answered as it was made. */
+const refusing = (refused: string) =>
+  HttpServerResponse.json({ refused }, { status: 400, headers: cors });
+
 const LibraryLive = Library.layer(LibraryHandlers).pipe(
   Layer.provide(D1TrackStore),
   Layer.provide(Layer.mergeAll(layerDurableObjects(), Cloudflare.D1.QueryDatabaseBinding)),
@@ -116,6 +125,20 @@ type Shelf = {
 /** Where the bucket keeps a picture: beside the audio, under its own content's hash. */
 const pictureAt = (hash: string) => `pictures/${hash}`;
 
+/** Puts a picture in the bucket under its content's hash, as what it was found to be, and gives the hash. */
+const shelved = (
+  media: Shelf["media"],
+  picture: { readonly type: string; readonly bytes: Uint8Array<ArrayBuffer> },
+) =>
+  Effect.gen(function* () {
+    const digest = yield* Effect.promise(() => crypto.subtle.digest("SHA-256", picture.bytes));
+    const hash = `sha256-${hex(digest)}`;
+    yield* media.put(pictureAt(hash), picture.bytes, {
+      httpMetadata: { contentType: picture.type },
+    });
+    return hash;
+  });
+
 /**
  * What a file says of itself, as the model records it: its tags, how long it runs, and
  * its picture by its hash. The picture's bytes go to the bucket and nowhere else, and
@@ -131,12 +154,7 @@ const described = ({ media }: Shelf, bytes: ArrayBuffer) =>
       ...(seconds === undefined ? {} : { seconds }),
     };
     if (picture === undefined) return timed;
-    const digest = yield* Effect.promise(() => crypto.subtle.digest("SHA-256", picture.bytes));
-    const hash = `sha256-${hex(digest)}`;
-    yield* media.put(pictureAt(hash), picture.bytes, {
-      httpMetadata: { contentType: picture.type },
-    });
-    return { ...timed, picture: hash };
+    return { ...timed, picture: yield* shelved(media, picture) };
   });
 
 /**
@@ -203,7 +221,8 @@ const store = (shelf: Shelf, id: TrackId, title: string | null, request: Request
 /**
  * Reads a track's file from the bucket again and records what it says now: for a track
  * imported before its tags, picture or length were read, or before the reader could
- * read them. A picture the track had, and no track has now, is cleared away.
+ * read them. A picture the track had, and no track has now, is cleared away. A picture
+ * the owner gave stands: the file's own is read, found unwanted, and cleared again.
  */
 const retag = (shelf: Shelf, id: TrackId, key: string) =>
   Effect.gen(function* () {
@@ -215,8 +234,70 @@ const retag = (shelf: Shelf, id: TrackId, key: string) =>
     const receipt = yield* tracks.send(new DescribeTrack({ ...tags, trackId: id }));
     yield* readable(shelf, id, receipt);
     const had = before._tag === "Imported" ? before.picture : undefined;
-    if (had !== tags.picture) yield* unpictured(shelf, had, receipt);
-    return yield* HttpServerResponse.json({ tags, version: receipt.version }, { headers: cors });
+    const stands = before._tag === "Imported" && before.given === true;
+    const { picture: own, ...rest } = tags;
+    const shown = stands ? had : own;
+    if (had !== shown) yield* unpictured(shelf, had, receipt);
+    if (own !== shown) yield* unpictured(shelf, own, receipt);
+    return yield* HttpServerResponse.json(
+      {
+        tags: { ...rest, ...(shown === undefined ? {} : { picture: shown }) },
+        version: receipt.version,
+      },
+      { headers: cors },
+    );
+  }).pipe(
+    Effect.catchTag("NotImported", () => Effect.sync(() => notFound)),
+    Effect.catchTag("NotOwner", () => Effect.sync(() => notTheirs)),
+  );
+
+/**
+ * Gives a track the picture sent as the request's body, in place of any its file has.
+ * What it is goes by its bytes, as with a picture in a tag. The picture it replaces is
+ * cleared away where no track shows it.
+ */
+const give = (shelf: Shelf, id: TrackId, request: Request) =>
+  Effect.gen(function* () {
+    const { media, tracks } = shelf;
+    const before = yield* tracks.get(Track.ref(id));
+    if (before._tag === "Absent") return notFound;
+    const sent = pictureFrom(new Uint8Array(yield* request.arrayBuffer));
+    if (sent === undefined)
+      return yield* refusing("A picture is a JPEG, PNG, GIF or WebP of up to 10 MB");
+    const hash = yield* shelved(media, sent);
+    const receipt = yield* tracks.send(new GiveTrackPicture({ trackId: id, picture: hash }));
+    yield* readable(shelf, id, receipt);
+    if (before.picture !== hash) yield* unpictured(shelf, before.picture, receipt);
+    return yield* HttpServerResponse.json(
+      { picture: hash, version: receipt.version },
+      { headers: cors },
+    );
+  }).pipe(
+    Effect.catchTag("NotImported", () => Effect.sync(() => notFound)),
+    Effect.catchTag("NotOwner", () => Effect.sync(() => notTheirs)),
+  );
+
+/**
+ * Takes back the picture a track was given. Its file is read again for its own, which
+ * the track shows from then on, and the one taken back is cleared away where no track
+ * shows it. A track given none is left as it is.
+ */
+const withdraw = (shelf: Shelf, id: TrackId) =>
+  Effect.gen(function* () {
+    const { media, tracks } = shelf;
+    const before = yield* tracks.get(Track.ref(id));
+    if (before._tag === "Absent") return notFound;
+    const done = HttpServerResponse.empty({ status: 204, headers: cors });
+    if (before.given !== true) return done;
+    const object = yield* media.get(before.media);
+    const own =
+      object === null ? undefined : (yield* described(shelf, yield* object.arrayBuffer())).picture;
+    const receipt = yield* tracks.send(
+      new WithdrawTrackPicture({ trackId: id, ...(own === undefined ? {} : { picture: own }) }),
+    );
+    yield* readable(shelf, id, receipt);
+    if (before.picture !== own) yield* unpictured(shelf, before.picture, receipt);
+    return done;
   }).pipe(
     Effect.catchTag("NotImported", () => Effect.sync(() => notFound)),
     Effect.catchTag("NotOwner", () => Effect.sync(() => notTheirs)),
@@ -337,8 +418,6 @@ const readable = (
     Effect.catchTag("ConsistencyTimeout", () => Effect.void),
   );
 
-const refusing = (refused: string) =>
-  HttpServerResponse.json({ refused }, { status: 400, headers: cors });
 const sortBy = Schema.decodeUnknownOption(Schema.Literals(trackSorts));
 const orders: Record<string, boolean> = { asc: false, desc: true };
 
@@ -515,6 +594,10 @@ const answerTo = (shelf: Shelf, asked: Asked, request: Request, url: URL, actor:
         return yield* withTrack(shelf, asked.id, (trackId, file) =>
           retag(shelf, trackId, file.media),
         );
+      case "GivePicture":
+        return yield* give(shelf, TrackId.make(asked.id), request);
+      case "WithdrawPicture":
+        return yield* withdraw(shelf, TrackId.make(asked.id));
       case "RemoveTrack":
         return yield* remove(shelf, TrackId.make(asked.id));
       case "TrackAudio":
