@@ -17,6 +17,7 @@ import {
   type Shelves,
   type SourceAudio,
   type SourceTrack,
+  SourceId,
 } from "./music-source";
 
 // An OpenSubsonic server, such as Navidrome, as a source of music. The password goes into
@@ -73,7 +74,7 @@ type Song = {
 
 /** A server's song as the Player knows a track. A field the server left out, or left empty, is left out. */
 const trackOf =
-  (source: string) =>
+  (source: SourceId) =>
   (song: Song): SourceTrack => ({
     ref: { source, id: song.id },
     title: song.title,
@@ -229,8 +230,21 @@ const audioFrom = (client: Client) => (track: SourceTrack, range?: ByteRange) =>
     }),
   ).pipe(Effect.mapError(failed));
 
+/**
+ * An OpenSubsonic server as a source: its address, with the scheme and host in lower case
+ * and no slash at the end, so one server typed two ways is one source. OpenSubsonic gives
+ * a server no id of its own, so a server moved to another address is another source.
+ */
+export const openSubsonicSourceId = (address: string) =>
+  SourceId.make(
+    `opensubsonic:${Option.match(Option.fromNullOr(URL.parse(address.trim())), {
+      onNone: () => address.trim(),
+      onSome: (url) => `${url.protocol}//${url.host}${url.pathname.replace(/\/+$/, "")}`,
+    })}`,
+  );
+
 const sourceOver = (address: string, name: string, client: Client): MusicSource => {
-  const id = `opensubsonic:${address}`;
+  const id = openSubsonicSourceId(address);
   const track = trackOf(id);
   const cover = (found: SourceTrack) =>
     Option.match(Option.fromUndefinedOr(found.cover), {

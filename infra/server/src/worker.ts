@@ -33,6 +33,7 @@ import {
 } from "./library.ts";
 import { albumSorts } from "./albums.ts";
 import { asked, contentRange } from "./range.ts";
+import { serverId } from "./server-id.ts";
 import { D1TrackStore } from "./track-store-d1.ts";
 
 // The server: a track goes in with PUT, the model records it and lists it, and GET sends
@@ -126,6 +127,8 @@ type Shelf = {
   readonly keys: Effect.Success<typeof KeyRing>;
   /** The owner's key, from the deploy's secrets. */
   readonly ownerKey: Redacted.Redacted<string>;
+  /** Asks the database which server this is. */
+  readonly server: Effect.Success<typeof serverId>;
 };
 
 /** Where the bucket keeps a picture: beside the audio, under its own content's hash. */
@@ -641,7 +644,7 @@ const answerTo = (shelf: Shelf, asked: Asked, request: Request, url: URL, actor:
       // What this is, for a player that has an address and a key.
       case "Server":
         return yield* HttpServerResponse.json(
-          { mleko: { id: "spike", name: "mleko" }, actor: actor._tag },
+          { mleko: { id: yield* shelf.server, name: "mleko" }, actor: actor._tag },
           { headers: cors },
         );
       case "ListTracks":
@@ -718,8 +721,15 @@ export default class Server extends Cloudflare.Worker<Server>()(
     summaries: TrackSummary,
     keys: KeyRing,
     ownerKey: Config.Redacted("MLEKO_OWNER_KEY"),
+    server: serverId,
   }).pipe(
     Effect.map((shelf) => ({ fetch: answer(shelf) })),
-    Effect.provide(Layer.mergeAll(LibraryLive, Cloudflare.R2.ReadWriteBucketBinding)),
+    Effect.provide(
+      Layer.mergeAll(
+        LibraryLive,
+        Cloudflare.R2.ReadWriteBucketBinding,
+        Cloudflare.D1.QueryDatabaseBinding,
+      ),
+    ),
   ),
 ) {}

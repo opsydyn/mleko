@@ -1,6 +1,6 @@
 # What a star names: a track on any source
 
-Accepted, 17 December 2026. Nothing is built yet. It settles the question [ADR 0015](0015-listener-log.md) left for stars and playlists, which [ADR 0016](0016-music-source.md) answered in part. The local log itself is deferred; this is what it will record when it comes.
+Accepted, 17 December 2026. A source's lasting id is built; the rest waits on the local log. It settles the question [ADR 0015](0015-listener-log.md) left for stars and playlists, which [ADR 0016](0016-music-source.md) answered in part. The local log itself is deferred; this is what it will record when it comes.
 
 ## Context
 
@@ -63,6 +63,18 @@ A track found by 1 to 3 is the same recording. A track found by 4 may be another
 - Navidrome's ids are trusted as far as its docs say they hold. A Navidrome whose owner changes `PID.Track` reassigns them. Steps 3 and 4 still find the tracks again.
 - Step 4 can be wrong both ways. Two recordings tagged the same are offered as one, and one recording tagged differently on two sources is not found. Only half the files here have a track number, so for many the five words are four.
 - Nothing here crosses into Navidrome's own stars. Whether the log mirrors them is still ADR 0015's open question.
+
+## A source's id, built
+
+- **Our server makes its id once,** in [`0008_server.sql`](../../infra/server/migrations/0008_server.sql): `srv-` and 32 hex digits from SQLite's `randomblob`, in a table of one row. A migration runs once on a database, so the id is never made again. A server whose database is destroyed is a new server, as its library is.
+- **The root gives it** in place of `spike`. [`server-id.ts`](../../infra/server/src/server-id.ts) reads it as a `ServerId`, a branded string that must have that form. A database that gives anything else fails the request, and is not taken for this server.
+- **The Player's `SourceId`** in [music-source.ts](../../apps/playground/src/music-source.ts) is a branded string too. Only the two adapters make one, so a key cannot be made from any other string. The Mleko adapter makes it from the server's id, and takes any id an older server gives, `spike` included. The OpenSubsonic adapter makes it from the address, normalised.
+- **Shown by:**
+  - the routes check, which starts the server on a database of its own and finds an id of the right form, the same on a second ask;
+  - unit tests of the form `ServerId` takes and refuses;
+  - unit tests of one Navidrome typed three ways being one source, and a scheme or a path kept apart;
+  - the Mleko adapter's test, where a track's key carries the server's id.
+- **Not yet shown:** the deployed server giving its id. That waits on a deploy of the server.
 
 ## What would show it
 
