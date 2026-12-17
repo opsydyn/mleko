@@ -1,0 +1,72 @@
+# Audio at the device's own rate
+
+Proposed, 17 December 2026. It revises the 48 kHz clock that [ADR 0002](0002-local-files.md) set and [ADR 0004](0004-platter-playback.md) kept, for what the listener hears. The picture keeps its 48 kHz input. It builds on ADR 0004's audiophile requirement: a track at 1× plays its decoded samples exactly, with nothing in the way when the filter is off.
+
+## Context
+
+Our own server keeps a track's file exactly as it was imported, and sends it back unchanged. A FLAC reaches the Player bit for bit. What the listener hears is then decided in the browser, and there the Player resamples every track at least once:
+
+- **The Player runs its audio at 48 kHz.** It opens its `AudioContext` at 48 kHz ([first-light.ts](../../apps/playground/src/first-light.ts)). A deck refuses any other rate ([local-track.ts](../../packages/audio/src/local-track.ts)), and so does the DJ mixer ([dj-mixer.ts](../../packages/audio/src/dj-mixer.ts)).
+- **The browser decodes a file to the context's rate.** `decodeAudioData` resamples to it, by the Web Audio specification. A CD-rate file at 44.1 kHz becomes 48 kHz audio before the deck sees it. A 96 kHz file is brought down to 48 kHz, and loses all it holds above 24 kHz.
+- **The output device runs at a rate of its own.** On the machine this was written on, an Apple M4 Pro on macOS 26.6.2, an `AudioContext` left to choose runs at 44.1 kHz, the device's rate. Chrome resamples the Player's 48 kHz to it.
+
+So a CD-rate FLAC, on that machine, is resampled from 44.1 to 48 kHz and back to 44.1 kHz on its way out. Both steps are the browser's, and neither is needed. The file and the device agreed from the start.
+
+**What 48 kHz buys.** One rate for both decks, so the DJ mixer adds them sample for sample. And the picture's input: ADR 0001 feeds MilkDrop 800 stereo frames a tick at 48 kHz, and verifies the picture against projectM at that rate. ADR 0004 feeds it from the samples leaving the fader.
+
+**What is already exact.** At 1× the platter copies decoded samples straight through (ADR 0004). A gain of 1 and a filter switched off change nothing. Thirty-two-bit floats hold a 24-bit sample exactly. Inside the Player, the only losses are the two resamplings.
+
+**What the browser cannot do.** A page cannot choose the device's rate, take the device for itself (exclusive mode), or step around the system's mixer. Those are the system's settings. On a Mac, Audio MIDI Setup sets the rate.
+
+**Slice 4a of [ADR 0032](0032-listening-like-a-streaming-service.md) adds a third resampling.** WebCodecs' `AudioDecoder` gives samples at the file's own rate, not the context's. Its design appends decoded pieces to the deck as they come, and the deck takes only 48 kHz. So 4a must resample each piece, a piece at a time, without a seam: a resampler of the Player's own. That design left this out. It is needed whatever is decided here, unless file and context agree.
+
+## Decision
+
+**The Player runs its audio at the output device's own rate.** It opens its `AudioContext` without a rate, and the browser gives it the device's. The 48 kHz checks in the deck and the mixer become checks that a track matches its context.
+
+**A track whose rate matches the device's is played untouched.** At 1×, with the filter off and the faders at unity, its samples reach the browser's output as they are in the file. On a 44.1 kHz device, every CD-rate file plays that way.
+
+**A track at another rate is resampled once, to the device's rate.**
+
+- A file in hand is decoded by `decodeAudioData` into the context, which resamples it, as today.
+- A track decoded as it arrives (ADR 0032, 4a) goes through the Player's own streaming resampler. It is a windowed-sinc resampler, kept in step across pieces, and tested against `decodeAudioData`'s output for quality, not for equal samples.
+- It happens once, where today it can happen twice.
+
+**The picture keeps 48 kHz.** The 800-sample window MilkDrop reads is taken from the output, as ADR 0004 says, and resampled to 48 kHz for the picture alone where the device runs at another rate. The picture's quality does not hang on that resampler, and its verification against projectM stays at 48 kHz.
+
+**The Player shows the path.** The deck's display says the file's rate and depth, and the rate it plays at: "44.1 kHz · 16-bit · played as is", or "96 kHz · 24-bit → 48 kHz". A listener who wants a 96 kHz file played at 96 kHz can see why it is not, and set the device's rate in the system.
+
+**The context's rate is read once, when the Player first makes sound.** A device changed mid-session, such as headphones plugged in, is resampled by the browser until the Player is reloaded. Making a new context then would stop both decks. It waits for a measured need.
+
+## How it is built, in order
+
+1. **A test that what leaves the deck is the file's samples.** A CD-rate FLAC fixture is played at 1×, through the deck and the mixer with the filter off, in a context at the file's rate. The samples reaching the destination are compared with the decoded file's, and must be equal. It runs before any change, at today's 48 kHz, with a fixture at 48 kHz, so that it starts by passing.
+2. **Every 48 kHz check becomes a check that rates match.** The test runs again at 44.1 kHz, and the deck, the mixer, the tempo and beat analysis and the platter's spin take the context's rate. Most of these already take a `sampleRate`. The check in `local-track.ts` and the one in `dj-mixer.ts` are the two that refuse.
+3. **The picture's window is resampled to 48 kHz** where the context runs at another rate. ADR 0001's projectM comparison and the picture's own browser checks stay green.
+4. **The path is shown on the deck's display,** by an effect-knobs component.
+5. **The streaming resampler,** with ADR 0032's slice 4a, which needs it.
+
+## Alternatives
+
+- **Keep 48 kHz.** One rate, nothing to change, and the picture's input as it is. Rejected: it resamples a CD-rate file twice on a 44.1 kHz device, which is most of the files a library holds, played through the most common rate a Mac's output runs at.
+- **Open the context at each track's own rate.** The file would never be resampled by the Player. Rejected: both decks share one context, and two tracks of different rates could not be mixed. A new context for each track would stop the other deck. And the device would still resample, unless it ran at that rate too.
+- **Decode every track at its own rate, and let the platter resample to the context.** One resampler for everything, and the most control. Rejected for now: it puts a windowed-sinc resampler in the platter's hot loop for every track, where most need none once the context runs at the device's rate. The streaming resampler can grow into this if a measurement asks.
+- **A native app with exclusive access to the device.** The only way past the system's mixer. Rejected: the Player is a page, and stays one.
+
+## Consequences
+
+- On a device whose rate matches the file, the Player hands the system exactly the file's samples. What the system then does is its own.
+- A 96 kHz or 192 kHz file is still played at the device's rate. The Player says so, and the listener can change it.
+- The picture's input is resampled on devices that do not run at 48 kHz. Its window then covers the same 16.7 ms of sound, so the picture sees the same music, with its comparison against projectM unchanged.
+- Code that took 48 kHz for granted now takes the context's rate. A test at 44.1 kHz and one at 48 kHz keep it honest.
+- The DJ desk's crossfader, EQ and headroom are not changed here. A track mixed below unity is no longer played untouched, and the display says only what reaches the fader.
+
+## What would show it
+
+- The first test passes at 48 kHz before any change, and at 44.1 kHz after.
+- On the machine above, a CD-rate FLAC plays in a 44.1 kHz context, and the display says it is played as it is.
+- The picture's browser checks and its projectM comparison pass on a 44.1 kHz context.
+
+## To be reviewed when
+
+The first test is written; slice 4a's resampler is built; or a listener's device changes rate during a session often enough to matter.
