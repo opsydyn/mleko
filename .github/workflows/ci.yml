@@ -59,7 +59,9 @@ jobs:
             sha=""
             if [[ -n "$record" ]]; then
               id=$(jq -r '.id' <<< "$record")
-              status=$(gh api "$api/$id/statuses" --jq '.[0].state')
+              # GitHub marks a finished release inactive once a later one, of any site, is
+              # made, so a release is judged by its newest status that is not that.
+              status=$(gh api "$api/$id/statuses" --jq 'map(select(.state != "inactive"))[0].state')
               [[ "$status" == success ]] || { echo "Incomplete release record for $stack"; exit 1; }
               sha=$(jq -r '.sha' <<< "$record")
             fi
