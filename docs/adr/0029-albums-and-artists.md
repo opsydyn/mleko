@@ -1,0 +1,97 @@
+# Albums and artists are read from the tracks' tags
+
+Proposed, 17 December 2026. Nothing here is built. Three decisions have waited on it: [ADR 0025](0025-ordering-filtering-and-counting-the-list.md) for browsing by album or artist, [ADR 0027](0027-a-picture-given-to-a-track.md) for a picture that belongs to an album, and [ADR 0028](0028-importing-a-folder.md) for a folder that is one.
+
+## Context
+
+The library knows tracks and nothing else. An album and an artist are words on a track, and the Player can order the list by them and search them. It cannot show an album as a thing: its sleeve, its tracks in their order, who it is by. A listener looks for music by album and by artist before by track.
+
+What the server has to go on is what files say. The collection to hand, 145 MP3 files in 53 folders, says this:
+
+| A file's tag             | Files that have it |
+| ------------------------ | ------------------ |
+| Album                    | 145                |
+| Artist                   | 145                |
+| Track number             | 69                 |
+| Album artist             | 0                  |
+| Disc number, compilation | 0                  |
+
+Every folder's files give one album name, and no name is used by two folders. Five folders are of several artists: compilations, and one record by two people credited apart.
+
+The server reads none of the last three rows today. A track has no number, so an album's tracks could only be listed by title.
+
+Two ways to be wrong pull against each other:
+
+- **Splitting.** An album told apart by name and artist becomes four albums when a compilation's four tracks are by four artists. With no album artist in any of these files, this collection would split five times.
+- **Merging.** An album told apart by name alone makes one album of two records called the same by different people.
+
+## Decision
+
+**An album and an artist are read from the tracks, not kept as things of their own.** There is no `Album` aggregate and no command for one. The list of tracks, which the model's projection already keeps in the database, is asked two new questions: its albums, and its artists. Like the list's genres and years, they are what the tracks say, counted.
+
+**Three more tags are read on import, and when tags are read again:** the album's artist, the track's number and the disc's. A track's number is the number before any `/`, so `3/12` is 3.
+
+**An album is its name and its artist.** Its artist is:
+
+1. The tracks' album artist, where they have one.
+2. Otherwise the one artist all its tracks have.
+3. Otherwise none, and it is shown as by various artists.
+
+So with no album artist, as in every file here, tracks of one album name are one album, and a compilation is not split. Two albums are told apart by name only when an album artist says they are by different people. Names are matched as the list already matches: trimmed, and without regard to case.
+
+**A track with no album is in no album.** It is listed with tracks, and under its artist.
+
+**An album shows:** its name, its artist, its year (the earliest its tracks give), how many tracks and how long they run, and a picture: the picture most of its tracks show, and the first track's where they tie.
+
+**An album's tracks are in order** of disc, then track number, then title. A track with no number comes after those with one.
+
+**An artist is a name a track or an album is by,** as written. `Smith & Selway` is one artist and not two; nothing is split on `&`, `and` or `feat.`. An artist shows how many albums and tracks are theirs.
+
+**Over HTTP, for any actor:**
+
+- `GET /albums`: a page of albums, with `search`, `artist`, `genre` and `year` to narrow it, ordered by name, artist or year, and the count of them all, as `/tracks` has.
+- `GET /artists`: a page of artists, with `search`, ordered by name.
+- `GET /tracks` takes `album` and `artist` to narrow it, with `albumArtist` where the album has one, and `sort=album` puts an album's tracks in their order.
+
+Nothing has an id of its own. An album is asked for by its name and artist, as it is told apart.
+
+**The Player's port gains albums and artists,** for a source that has them. Our server does; Navidrome has its own, through OpenSubsonic, and the adapter maps to them.
+
+**The work is three slices,** each one mergeable and deployable alone:
+
+1. Read the three tags, keep them with the track, and list them. Tracks already imported gain them when their tags are read again.
+2. The two questions and the routes above, in the gate's routes check.
+3. The Player's library gains Albums and Artists beside Tracks. Its parts are effect-knobs components, and the screen is designed in that slice, not here.
+
+## Alternatives
+
+- **An `Album` aggregate, with its own events and id.** It gives an album a stable address, and somewhere to keep what an owner decides of it. Nothing is decided of an album yet: no command would be sent to one. It would have to be made and unmade as tracks come and go, by a process that can fail half way, to hold what a query can read off the tracks. It is the right shape once an album can be edited, and this does not prevent it.
+- **Tell albums apart by name and track artist.** No two different albums are merged. Every compilation without an album artist is split into one album a track, which in this collection is five records in seventeen pieces.
+- **Tell albums apart by the folder they were imported from.** It matches how this collection is kept, exactly. The server does not know a file's folder, a file sent any other way has none, and a library kept as one folder would be one album.
+- **Ask MusicBrainz what album a recording is on.** The answer is better than any tag. It is a network call to someone else's service on every import, for files of which few carry a MusicBrainz id.
+- **Split an artist's name into the people in it.** A listener looking for one of two collaborators would find the record. `Smith & Selway` is a duo and `Hiroki Esashika And Dj Hal` is two people, and no rule tells those apart.
+
+## Consequences
+
+- **Two albums of one name can be shown as one,** where neither says its album artist: two labels' `Remixes`, two bands' `Greatest Hits`. It is put right in the files' tags, and by reading them again. Nothing in the collection to hand does this.
+- **An album has no address that outlasts its name.** Correcting a name's spelling in the tags makes it another album. Nothing may keep a reference to an album; a listener's star or playlist names tracks, as today.
+- **Tracks imported before this have no number,** and are listed by title within their album until their tags are read again. That is one request a track today, and six tracks.
+- **Half of this collection has no track numbers.** Those albums list by title, which in files named `01 - …` is often the order, and often is not.
+- **An album's picture can change as tracks are added,** since it is the most common among them. A picture given to an album, and kept, needs the aggregate this does not make.
+- **The list's database gains columns and indexes,** by a migration, as each earlier change to the list did. The count of albums is a count of distinct names, which is a scan; ADR 0025's caution about a large library applies to it too.
+- **The event of an import gains three optional fields,** so events recorded before still read.
+
+## What would show it
+
+- Stories of the model: a track's three new tags reaching its state, the view and the list, on import and on reading again.
+- Tests of the grouping, with properties: every track with an album name is in exactly one album; an album's track count is the number of tracks that name it; a compilation with no album artist is one album by various artists; two album artists make two albums of one name; and the order of an album's tracks.
+- Both stores, memory and D1, pass the same tests, as they do for the list.
+- The routes, in the gate's check over HTTP, as each kind of actor.
+- The tag reader's tests for the three tags in ID3v2.3, ID3v2.4 and FLAC comments, and over any bytes at all.
+- On the deployed server: the six tracks there shown as their albums, after their tags are read again.
+
+## To be reviewed when
+
+- An owner wants to rename an album, give it a picture, or join two. That is when an album is an aggregate.
+- Two real albums are shown as one.
+- A listener wants to star or share an album, which needs an address that lasts.
