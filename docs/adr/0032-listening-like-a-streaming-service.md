@@ -53,6 +53,7 @@ The numbers are a first guess at "feels at once" and "feels like a service". The
    - The next track's head is fetched and decoded while the current one has 30 seconds left, so that it is ready before it is needed.
    - The two are joined in the deck with no gap the files do not hold.
 4. **Bound the memory,** and only if the measurements ask for it. A track is decoded a piece at a time, by WebCodecs where the browser has it, and the deck holds a few seconds ahead of the needle, not the whole track. This is the largest change, and the one the review warned is costly to undo. It waits for a measured reason: a slow link that underruns, a long mix that runs out of memory, or a phone that cannot hold two decks.
+   - The slow link's underruns are that reason for its first half, decoding as the audio arrives, and the order now puts it first. Its second half, holding only a few seconds, still waits for its own reason. See "Slice 4, designed" below.
 
 **Shared buffers and one mixing worklet wait for a measured need,** as H4 advised. So does cross-origin isolation, which they would need. Nothing in slices 1 to 3 needs any of them.
 
@@ -103,6 +104,59 @@ The baseline's first finding was that the 1.5 MiB the deck asks for before it st
 
 So the order changes. The opening can shrink only once the rest plays as it arrives, which is slice 4. With that built, the head can also stop keeping blind room for tags, by reading where the audio starts before asking for it. Slice 4 comes next, before the cache and the queue.
 
+## Slice 4, designed, 17 December 2026
+
+The measurements give slice 4 a reason, but only for half of it. The deck starves because the rest of a track is decoded only once all of it has arrived. Nothing measured runs out of memory. So slice 4 is split:
+
+- **4a, play the audio as it arrives,** is built now.
+- **4b, hold only a few seconds,** still waits for a measured reason. The deck keeps the whole decoded track, as it does today, so a hand can pull the record back, a seek can go anywhere that has arrived, and analysis reads the whole track.
+
+### What 4a does
+
+**One request, read as it comes.** The Player asks for the whole file once and reads its body as a stream. Both sources already give their audio as a stream of bytes. The head and the rest are no longer two requests, so the round trip between them goes, and so does the blind room for tags. The reader finds where the audio starts in the bytes themselves. A source that gives byte ranges, our own server, lets a broken read go on from the last byte that came, up to three times as today. A source that does not, Navidrome, starts again from the beginning.
+
+**WebCodecs decodes it, a frame at a time.** The Player splits the bytes into the format's own frames: MP3 frames by their headers, and FLAC frames after its metadata, with its STREAMINFO block as the decoder's description. It hands them to one `AudioDecoder` for the whole track. One decoder holds its state from frame to frame, so the samples run on with no seam: an MP3's bit reservoir carries over, and nothing is decoded twice. Chrome's decoder takes both formats, checked on 17 December 2026 with `AudioDecoder.isConfigSupported`.
+
+**The deck grows the track in place.** The deck learns the track's length up front where the file gives it: a FLAC's STREAMINFO gives its samples, and an MP3's Xing or VBRI header gives its frames. It then makes room for all of the track once, and each decoded piece is copied into place by a new command, `Append`, at the sample it starts on. A track whose file does not say how long it is grows by doubling. The platter already waits at the edge of what has arrived, and counts the blocks it starves in. Today's `Load` sends a copy of the whole track, which done for every piece would copy a four-minute track many times over. `Append` sends only the piece.
+
+**The deck starts on a little, not on a mebibyte.** It is ready once one second of audio has been decoded. Over the slow link, the bench FLAC's second, at its 1.1 Mbit/s, takes about 0.7 s to arrive, and the MP3's about 0.2 s. With the 150 ms round trip, both fit inside the 1.5 s target. Over the good link, both arrive in under 0.1 s. The slow link carries about one and a half times the FLAC's bit rate, so what is ahead of the needle grows as it plays. One second is a first guess, measured like the targets, and changed only by amending this record. A cover picture stored ahead of the audio still costs its own bytes before the first frame; the bench tracks have none. A link slower than the file's own bit rate will still starve, and the deck says so: the Player's status line names the wait, as a streaming service shows a spinner. Waiting longer at the start to avoid that is left for a measured need.
+
+**What is not built in 4a:**
+
+- **A WAV** still comes whole. Its samples need no decoder, and it is rare from a library.
+- **A file picked on this machine** still decodes as today. It is all in hand at once.
+- **A browser without `AudioDecoder`,** or that refuses the format, keeps today's path: the opening, then the whole.
+
+### What must be proved first
+
+**That the samples match today's.** The first piece of work is a browser test. It decodes the fixtures through `AudioDecoder` and through `decodeAudioData`, and compares them sample by sample. An MP3 decoder may give an encoder's delay and padding that `decodeAudioData` trims. If it does, the Player trims them by the LAME header, as `decodeAudioData` does. Until the two agree, 4a is not built further. A track's cue points and beat grid are kept by time, and must land on the same sample however the track was decoded.
+
+### How it is built, in order
+
+1. The comparison test, and the trim it asks for.
+2. The frame splitter, for MP3 and FLAC, with property tests. Any cut of a file into pieces gives the same frames as the file whole.
+3. The deck's `Append` and a length given up front, with tests in `platter.test.ts`. Pieces in any size join to the same samples as one `Load`.
+4. The Player reads the stream, decodes it as it comes, and appends. The fallback stays for a browser without the decoder.
+5. The gate's timed check comes down from 1.5 s, to a budget measured against the stand-in server.
+6. The benchmark runs again, Navidrome too where Docker runs, and the numbers are written here beside the baseline.
+
+### Alternatives weighed for 4a
+
+- **`decodeAudioData` on each piece:** a FLAC frame decodes alone, so a piece behind its STREAMINFO would decode exactly. An MP3 frame leans on the frames before it, and each piece's edge would have to be decoded twice and trimmed. Rejected: two ways to decode, where one decoder does both.
+- **Decoding all of what has arrived, again and again:** exact, and simple, as the opening is today. Rejected: it decodes the start of a track again with every piece, and copies all of it to the deck each time.
+- **An `<audio>` element fed by Media Source Extensions:** the browser would stream, decode and buffer. Rejected: the deck needs the samples. A hand on the record, the tempo and the analysis all read them, and a media element gives none.
+- **A decoder of our own in WebAssembly:** full control, in every browser. Rejected for now: a new dependency, and the browser's own decoder is there in the browser the Player is built for.
+
+### What would show it
+
+- The comparison test passes for both formats.
+- The benchmark shows no underruns on the good link. On the slow link, no underruns for the MP3, and none for the FLAC, whose bit rate the link can carry.
+- The good-link start is within 300 ms, and the slow within 1.5 s, for our own server.
+
+### What it costs to undo
+
+4a keeps the deck's whole track and its present path for files in hand. Undoing it is removing the streaming path and its `Append` command. Nothing stored changes. 4b, holding only a few seconds, is the half that would be costly to undo, and it still waits.
+
 ## Alternatives
 
 - **Build the handoff's whole real-time engine first:** a decoder worker, an encoded-byte cache, shared ring buffers and one mixing worklet. It is the design that clears every target at once. It is also the most code, the hardest to change, and justified so far by no measurement. The present design met stage 3's numbers without it.
@@ -116,7 +170,7 @@ So the order changes. The opening can shrink only once the rest plays as it arri
 - The browser's storage of played tracks is the listener's, on their device. It needs a visible size and a way to clear it, which are effect-knobs controls.
 - A queue needs controls the Player does not have. The transport's round buttons are Reset, Pause, Resume and Step, and they act on the picture. Next and previous track are new effect-knobs controls, and where they sit beside the picture's own is decided in slice 3.
 - Gapless play needs the deck to start the next track at a sample, not when a message happens to land. That is the first of H4's timed commands, built here for listening; the DJ desk's crossfades can use it later.
-- Nothing here is promised for Navidrome beyond what its API allows. It gives no byte ranges a page can read, so a Navidrome track still starts only once all of it has arrived, and slices 2 and 3 help it only after a first play.
+- Nothing here is promised for Navidrome beyond what its API allows. It gives no byte ranges a page can read, so today a Navidrome track starts only once all of it has arrived. Slice 4a changes that: it reads the one request as it comes, and needs no ranges to start early. A broken read from Navidrome starts again from the beginning.
 
 ## What would show it
 
