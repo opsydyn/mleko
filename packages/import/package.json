@@ -1,0 +1,18 @@
+{
+  "name": "@mleko/import",
+  "private": true,
+  "description": "Imports a folder of music to one of Mleko's own servers.",
+  "bin": {
+    "mleko-import": "./src/cli.ts"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./src/plan.ts"
+  },
+  "dependencies": {
+    "@mleko/audio": "workspace:*"
+  },
+  "peerDependencies": {
+    "effect": "4.2.1"
+  }
+}
