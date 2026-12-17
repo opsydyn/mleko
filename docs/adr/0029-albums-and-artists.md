@@ -1,6 +1,6 @@
 # Albums and artists are read from the tracks' tags
 
-Accepted, 17 December 2026. The first of its three slices is built; the other two are not. Three decisions have waited on it: [ADR 0025](0025-ordering-filtering-and-counting-the-list.md) for browsing by album or artist, [ADR 0027](0027-a-picture-given-to-a-track.md) for a picture that belongs to an album, and [ADR 0028](0028-importing-a-folder.md) for a folder that is one.
+Accepted, 17 December 2026. The first two of its three slices are built; the Player's is not. Three decisions have waited on it: [ADR 0025](0025-ordering-filtering-and-counting-the-list.md) for browsing by album or artist, [ADR 0027](0027-a-picture-given-to-a-track.md) for a picture that belongs to an album, and [ADR 0028](0028-importing-a-folder.md) for a folder that is one.
 
 ## Context
 
@@ -102,4 +102,20 @@ The three tags are read by both readers: an MP3's `TPE2`, `TRCK` and `TPOS` in I
 
 What shows it: tests of both readers, in each version, with what is no number left out and over any bytes at all; two stories, of an import and of tags read again, renumbered and then dropped; one store test run against both stores, memory and SQLite with every migration; and the routes check, which imports a tagged MP3 into the server in workerd and reads the three back from the track, the list, and the track's tags read again.
 
-Not shown: the deployed server, whose database has not been migrated, and whose six tracks have none of the three until their tags are read again.
+Not shown at the time: the deployed server. It was deployed the same day and its six tracks' tags read again; three have a track number, one an album artist, none a disc number.
+
+## The second slice, built
+
+`GET /albums` and `GET /artists` answer as written above, for any actor, with a page, a cursor and the count of them all. `GET /tracks` takes `album`, `artist` and `albumArtist`, and `sort=album` gives an album's tracks together and in their order. Albums and artists are read by one pure function (`albums.ts`), given the tracks that name an album or an artist from either store, so the two stores cannot group differently. A migration adds the album artist in lower case and each track's place among the albums' tracks, and fills both in for rows already listed.
+
+Three things the decision left open were settled here:
+
+- **A track whose tags name no album artist is not of an album of its name that has one.** Where some of one album's tracks name its album artist and some do not, it is shown as two albums. Joining them would make an album whose tracks no single question of `/tracks` gives back. It is put right in the files' tags.
+- **An album with no album artist is asked for with `albumArtist=` and nothing after it,** which asks for the tracks whose tags name none.
+- **A track with no disc's number is on the first disc.**
+
+Asking for albums or artists reads every track that names either, and groups them on each request. For the library to hand, of a few hundred tracks, that is nothing. It is what to change first when the library is large: ADR 0025's caution, now for every album and artist request and not only for a count.
+
+What shows it: properties of the grouping over generated tracks (every track with an album in exactly one, each album's count its tracks', each artist's counts what asking for them finds, paging gives each once in every order); examples of a compilation, of two album artists of one name, of an album's year, length and picture, and of the order on an album; store tests of the new filters and the album order against both stores, and of the migration filling old rows as the server would write them; a story of the model's four new queries as tracks come and go, for the owner and a listener; and the routes check, which imports four tagged MP3s into the server in workerd and asks every new route and filter of them.
+
+Not shown: the deployed server, until it is deployed.

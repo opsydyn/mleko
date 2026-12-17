@@ -22,6 +22,8 @@ const everything: ReadonlyArray<Asked> = [
   Asked.Server(),
   Asked.ListTracks(),
   Asked.ListFacets(),
+  Asked.ListAlbums(),
+  Asked.ListArtists(),
   Asked.StoreTrack({ id: "t" }),
   Asked.ReadTrack({ id: "t" }),
   Asked.RetagTrack({ id: "t" }),
@@ -49,6 +51,11 @@ describe("what a request asks for", () => {
     expect(routeOf("GET", "/tracks/facets")).toEqual(Asked.ReadTrack({ id: "facets" }));
     expect(routeOf("POST", "/facets")).toEqual(Asked.Nothing());
     expect(routeOf("GET", "/facets/genre")).toEqual(Asked.Nothing());
+    expect(routeOf("GET", "/albums")).toEqual(Asked.ListAlbums());
+    expect(routeOf("GET", "/artists/")).toEqual(Asked.ListArtists());
+    // An album or artist has no address of its own: it is asked for by name, in a query.
+    expect(routeOf("GET", "/albums/Spoon")).toEqual(Asked.Nothing());
+    expect(routeOf("PUT", "/artists")).toEqual(Asked.Nothing());
     expect(routeOf("PUT", "/tracks/t-1")).toEqual(Asked.StoreTrack({ id: "t-1" }));
     expect(routeOf("GET", "/tracks/t-1")).toEqual(Asked.ReadTrack({ id: "t-1" }));
     expect(routeOf("POST", "/tracks/t-1/tags")).toEqual(Asked.RetagTrack({ id: "t-1" }));
@@ -136,6 +143,8 @@ describe("who may ask", () => {
       "Server",
       "ListTracks",
       "ListFacets",
+      "ListAlbums",
+      "ListArtists",
       "ReadTrack",
       "TrackAudio",
       "ReadPicture",
