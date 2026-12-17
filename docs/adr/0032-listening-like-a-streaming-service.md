@@ -77,6 +77,32 @@ What it shows:
 
 The gate now holds the start's shape. `browser/ranged-start.spec.ts` serves a 5 MB track from a stand-in server at the good link's pace, and requires the deck to be ready within 1.5 s. With the deck made to wait for the whole file, the check failed at 2.4 s, as it should.
 
+## A smaller opening, tried, 17 December 2026
+
+The baseline's first finding was that the 1.5 MiB the deck asks for before it starts sets every start time. So the same benchmark was run twice more, with the opening cut to a half and to a quarter. The head shrinks less than the opening: it keeps 512 KiB of room for tags and cover art, which come before the audio. Everything else was as in the baseline.
+
+| Our own server  | Start p95, 1 MiB opening (1.5 MiB head) | Start p95, 512 KiB (1 MiB head) | Start p95, 256 KiB (768 KiB head) |
+| --------------- | --------------------------------------- | ------------------------------- | --------------------------------- |
+| Good link, FLAC | 978 ms                                  | 773 ms                          | 611 ms                            |
+| Good link, MP3  | 829 ms                                  | 572 ms                          | 497 ms                            |
+| Slow link, FLAC | 8.3 s                                   | 5.6 s                           | 4.3 s                             |
+| Slow link, MP3  | 8.8 s                                   | 5.7 s                           | 4.3 s                             |
+
+| Silence in the first 30 s | 1 MiB opening | 512 KiB | 256 KiB |
+| ------------------------- | ------------- | ------- | ------- |
+| Good link, FLAC           | 4.4 s         | 9.2 s   | 11.0 s  |
+| Good link, MP3            | none          | none    | none    |
+| Slow link, FLAC           | 22.4 s        | 26.3 s  | 28.1 s  |
+| Slow link, MP3            | 3.9 s         | 17.0 s  | 23.6 s  |
+
+**The opening stays at a mebibyte.**
+
+- **A smaller one starts sooner,** by up to 0.37 s over the good link and 4.5 s over the slow one.
+- **It goes silent for longer.** The rest still plays only once all of it has arrived, and that takes no less time, so less opening means more waiting. The slow link's MP3 would go from 3.9 s of silence to 23.6 s. A listener would hear the track start sooner and then stop for most of half a minute.
+- **It still meets no start target.** Even the quarter opening's head takes 0.3 s over the good link and 3.9 s over the slow one, most of it the room kept for tags.
+
+So the order changes. The opening can shrink only once the rest plays as it arrives, which is slice 4. With that built, the head can also stop keeping blind room for tags, by reading where the audio starts before asking for it. Slice 4 comes next, before the cache and the queue.
+
 ## Alternatives
 
 - **Build the handoff's whole real-time engine first:** a decoder worker, an encoded-byte cache, shared ring buffers and one mixing worklet. It is the design that clears every target at once. It is also the most code, the hardest to change, and justified so far by no measurement. The present design met stage 3's numbers without it.
