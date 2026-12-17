@@ -83,19 +83,15 @@ export type Arranged = {
   readonly genre?: string;
   readonly year?: number;
   readonly format?: string;
-  /** Only the tracks of one album, as it is told apart: its name and its album artist, or "". */
-  readonly album?: { readonly name: string; readonly albumArtist: string };
-  /** Only the tracks of one artist: theirs, or on their album. */
-  readonly artist?: string;
 };
 
 /** What a source says of an album, read off its tracks (docs/adr/0029-albums-and-artists.md). */
 export type SourceAlbum = {
+  /** The source's own name for it, which its tracks are asked for by. */
+  readonly id: string;
   readonly name: string;
   /** Who it is by. Left out, it is by various artists. */
   readonly artist?: string;
-  /** Who its tracks' tags say it is by, which its tracks are asked for by; "" for none. */
-  readonly albumArtist: string;
   readonly year?: number;
   readonly tracks: number;
   readonly seconds: number;
@@ -105,9 +101,12 @@ export type SourceAlbum = {
 
 /** What a source says of an artist. */
 type SourceArtist = {
+  /** The source's own name for them, which their albums are asked for by. */
+  readonly id: string;
   readonly name: string;
-  readonly albums: number;
-  readonly tracks: number;
+  /** How many albums and tracks are theirs, where the source says. */
+  readonly albums?: number;
+  readonly tracks?: number;
 };
 
 /** What an album list can be ordered by. */
@@ -116,6 +115,7 @@ export const albumSorts = ["name", "artist", "year"] as const;
 /** How albums are asked for: in an order, and only those of an artist, genre or year. */
 export type AlbumsAsked = {
   readonly order?: { readonly by: (typeof albumSorts)[number]; readonly descending: boolean };
+  /** The id of the artist whose albums are asked for. */
   readonly artist?: string;
   readonly genre?: string;
   readonly year?: number;
@@ -141,6 +141,8 @@ export type Shelves = {
     query: string,
     from?: string,
   ) => Effect.Effect<Page<SourceArtist>, SourceFailure>;
+  /** Every track of the album with this id, in the album's own order. */
+  readonly album: (id: string) => Effect.Effect<ReadonlyArray<SourceTrack>, SourceFailure>;
 };
 
 type Facet = { readonly value: string; readonly tracks: number };

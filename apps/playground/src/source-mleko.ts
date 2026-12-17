@@ -64,14 +64,24 @@ const Facets = Schema.Struct({
 });
 
 /** How a search is arranged, as the server's list takes it. */
-const arrangedAs = ({ order, genre, year, format, album, artist }: Arranged) => ({
+const arrangedAs = ({ order, genre, year, format }: Arranged) => ({
   ...(order === undefined ? {} : { sort: order.by, order: order.descending ? "desc" : "asc" }),
   ...(genre === undefined ? {} : { genre }),
   ...(year === undefined ? {} : { year: String(year) }),
   ...(format === undefined ? {} : { format }),
-  ...(album === undefined ? {} : { album: album.name, albumArtist: album.albumArtist }),
-  ...(artist === undefined ? {} : { artist }),
 });
+
+/**
+ * An album's id as the Player holds it: its name and who its tracks' tags say it is by, ""
+ * for none, which the server tells it apart by and asks its tracks for by.
+ */
+const albumIdOf = (name: string, albumArtist: string) => `${name}\u0001${albumArtist}`;
+const albumAsked = (id: string) => {
+  const cut = id.lastIndexOf("\u0001");
+  return { album: id.slice(0, cut), albumArtist: id.slice(cut + 1) };
+};
+/** The most tracks the server sends on one page. */
+const mostTaken = 200;
 
 /** An album as the server gives it. */
 const Album = Schema.Struct({
@@ -147,7 +157,7 @@ const trackOf = (source: string, id: string, summary: typeof Summary.Type): Sour
 };
 
 /** The albums and artists of the server at `address`, which lists them. */
-const shelvesOver = (http: HttpClient.HttpClient, address: string): Shelves => {
+const shelvesOver = (http: HttpClient.HttpClient, address: string, source: string): Shelves => {
   const listed = <S extends Schema.Top & { readonly DecodingServices: never }>(
     path: string,
     schema: S,
@@ -169,9 +179,9 @@ const shelvesOver = (http: HttpClient.HttpClient, address: string): Shelves => {
       listed("albums", Albums, { ...page(query, from), ...albumsAs(asked) }).pipe(
         Effect.map((found) => ({
           entries: found.entries.map((album) => ({
+            id: albumIdOf(album.name, album.albumArtist ?? ""),
             name: album.name,
             ...(album.artist === undefined ? {} : { artist: album.artist }),
-            albumArtist: album.albumArtist ?? "",
             ...(album.year === undefined ? {} : { year: Number(album.year) }),
             tracks: album.tracks,
             seconds: album.seconds,
@@ -184,11 +194,31 @@ const shelvesOver = (http: HttpClient.HttpClient, address: string): Shelves => {
     artists: (query, from) =>
       listed("artists", Artists, page(query, from)).pipe(
         Effect.map((found) => ({
-          entries: found.entries,
+          // An artist is asked for by their name.
+          entries: found.entries.map((artist) => ({ id: artist.name, ...artist })),
           next: Option.fromNullOr(found.cursor),
           total: Option.fromUndefinedOr(found.total),
         })),
       ),
+    // An album's tracks, together and in their order, a page at a time to the last.
+    album: (id) =>
+      Stream.paginate(Option.none<string>(), (after) =>
+        listed("tracks", Listed, {
+          ...page("", Option.getOrUndefined(after)),
+          ...albumAsked(id),
+          sort: "album",
+          order: "asc",
+          take: String(mostTaken),
+        }).pipe(
+          Effect.map(
+            (found) =>
+              [
+                found.entries.map((entry) => trackOf(source, entry.id, entry)),
+                Option.map(Option.fromNullOr(found.cursor), Option.some),
+              ] as const,
+          ),
+        ),
+      ).pipe(Stream.runCollect),
   };
 };
 
@@ -262,7 +292,7 @@ const sourceOver = (
     // nothing, so it is asked for none.
     arranges: Option.isSome(facets),
     facets: Option.getOrElse(facets, () => noFacets),
-    shelves: shelved ? Option.some(shelvesOver(http, address)) : Option.none(),
+    shelves: shelved ? Option.some(shelvesOver(http, address, id)) : Option.none(),
     search: (query, from, arranged = {}) =>
       http
         .get(`${address}/tracks`, {

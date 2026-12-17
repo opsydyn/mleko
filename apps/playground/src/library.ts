@@ -48,10 +48,10 @@ export const LibraryFacets = Schema.Struct({
 
 /** An album the library's albums show, as the tracks make it. */
 export const LibraryAlbum = Schema.Struct({
+  /** The library's own name for it, which its tracks are asked for by. */
+  id: Schema.String,
   name: Schema.String,
   artist: Schema.optionalKey(Schema.String),
-  /** Who its tracks' tags say it is by, "" for none: with its name, how its tracks are asked for. */
-  albumArtist: Schema.String,
   year: Schema.optionalKey(Schema.Number),
   tracks: Schema.Number,
   seconds: Schema.Number,
@@ -60,9 +60,12 @@ export const LibraryAlbum = Schema.Struct({
 
 /** An artist the library's artists show. */
 export const LibraryArtist = Schema.Struct({
+  /** The library's own name for them, which their albums are asked for by. */
+  id: Schema.String,
   name: Schema.String,
-  albums: Schema.Number,
-  tracks: Schema.Number,
+  // How many albums and tracks are theirs, where the library says.
+  albums: Schema.optionalKey(Schema.Number),
+  tracks: Schema.optionalKey(Schema.Number),
 });
 
 /** Why the library could not do what was asked, as the panel prints it. */
@@ -102,9 +105,6 @@ export class SearchLibrary extends Command.Service<SearchLibrary>()("mleko/Searc
     genre: Schema.optionalKey(Schema.String),
     year: Schema.optionalKey(Schema.Number),
     format: Schema.optionalKey(Schema.String),
-    // Only one album's tracks, or one artist's.
-    album: Schema.optionalKey(Schema.Struct({ name: Schema.String, albumArtist: Schema.String })),
-    artist: Schema.optionalKey(Schema.String),
   },
   // A page of the tracks that match; where the next starts, or null on the last; and how
   // many match on every page together, or null where the library does not say.
@@ -155,6 +155,14 @@ export class BrowseArtists extends Command.Service<BrowseArtists>()("mleko/Brows
   mode: "switch",
 }) {}
 
+/** Every track of one album, in its own order. */
+export class OpenAlbum extends Command.Service<OpenAlbum>()("mleko/OpenAlbum", {
+  args: { id: Schema.String },
+  success: Schema.Struct({ rows: Schema.Array(LibraryRow) }),
+  error: LibraryFailure,
+  mode: "switch",
+}) {}
+
 export class FetchSong extends Command.Service<FetchSong>()("mleko/FetchSong", {
   args: { id: Schema.String },
   error: LibraryFailure,
@@ -197,9 +205,9 @@ const rowOf = (track: SourceTrack): typeof LibraryRow.Type => ({
 
 /** An album as the library's albums show it. */
 const albumOf = (album: SourceAlbum): typeof LibraryAlbum.Type => ({
+  id: album.id,
   name: album.name,
   ...(album.artist === undefined ? {} : { artist: album.artist }),
-  albumArtist: album.albumArtist,
   ...(album.year === undefined ? {} : { year: album.year }),
   tracks: album.tracks,
   seconds: album.seconds,
@@ -383,6 +391,13 @@ export const makeLibrary = (
         const { entries, next, total } = yield* shelves.artists(query, from);
         return { artists: entries, next: Option.getOrNull(next), total: Option.getOrNull(total) };
       }).pipe(Effect.mapError(failed), Effect.withSpan("Library.artists")),
+    album: ({ id }: { readonly id: string }) =>
+      Effect.gen(function* () {
+        const shelves = yield* shelvesOf;
+        const rows = (yield* shelves.album(id)).map(rowOf);
+        letGo(new Set(rows.flatMap((row) => (row.cover === undefined ? [] : [row.cover]))));
+        return { rows };
+      }).pipe(Effect.mapError(failed), Effect.withSpan("Library.album")),
     cover: thumbnail,
     fetch: ({ id }: { readonly id: string }) =>
       Effect.gen(function* () {
@@ -407,6 +422,7 @@ export const libraryLayer = (load: Load) => {
     SearchLibrary.toLayer(library.search),
     BrowseAlbums.toLayer(library.albums),
     BrowseArtists.toLayer(library.artists),
+    OpenAlbum.toLayer(library.album),
     FetchCover.toLayer(library.cover),
     FetchSong.toLayer(library.fetch),
   );

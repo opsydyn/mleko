@@ -12,7 +12,9 @@ import {
   joined,
   noFacets,
   SourceFailure,
+  type AlbumsAsked,
   type MusicSource,
+  type Shelves,
   type SourceAudio,
   type SourceTrack,
 } from "./music-source";
@@ -85,6 +87,123 @@ const trackOf =
     same: song.musicBrainzId ? { musicBrainz: song.musicBrainzId } : {},
   });
 
+type Album = {
+  readonly id: string;
+  readonly name: string;
+  readonly artist?: string | undefined;
+  readonly year?: number | undefined;
+  readonly songCount: number;
+  readonly duration: number;
+  readonly coverArt?: string | undefined;
+};
+
+/** A server's album as the Player knows one. An artist it leaves empty is left out. */
+const albumOf = (album: Album) => ({
+  id: album.id,
+  name: album.name,
+  ...(album.artist ? { artist: album.artist } : {}),
+  ...(album.year ? { year: album.year } : {}),
+  tracks: album.songCount,
+  seconds: album.duration,
+  ...(album.coverArt ? { cover: album.coverArt } : {}),
+});
+
+/**
+ * A page of what was listed, where the server sends one more than a page where it has it:
+ * the next page starts after this one if it did.
+ */
+const pageOf = <A>(entries: ReadonlyArray<A>, from: string | undefined) => ({
+  entries: entries.slice(0, listed),
+  next:
+    entries.length > listed ? Option.some(String(offsetOf(from) + listed)) : Option.none<string>(),
+  total: Option.none<number>(),
+});
+
+/** How the server lists albums in the order asked for: by name unless another is. */
+const albumListOf = (asked: AlbumsAsked) =>
+  Match.value(asked.order?.by ?? "name").pipe(
+    Match.when("name", () => ({ type: "alphabeticalByName" as const })),
+    Match.when("artist", () => ({ type: "alphabeticalByArtist" as const })),
+    // A year's list runs from the first year given to the second.
+    Match.when("year", () => ({ type: "byYear" as const, fromYear: 0, toYear: 9999 })),
+    Match.exhaustive,
+  );
+
+/**
+ * The server's own albums and artists, by its ids. Its albums are listed in an order, or
+ * found by a search, or are an artist's; it filters none of them by genre or year here, and
+ * does not say how many there are. Its artists come all at once, and are paged here.
+ */
+const shelvesOver = (client: Client, track: (song: Song) => SourceTrack): Shelves => ({
+  albums: (query, from, asked = {}) => {
+    const offset = offsetOf(from);
+    // An artist's albums, all at once, which are paged here.
+    const theirs = (artist: string) =>
+      client.api.getArtist({ params: { id: artist } }).pipe(
+        Effect.flatMap(unwrap),
+        Effect.map((found) => found.artist.album.slice(offset, offset + listed + 1)),
+      );
+    // The albums whose name holds what was typed.
+    const sought = client.api
+      .search3({
+        params: {
+          query: query.trim(),
+          albumCount: listed + 1,
+          albumOffset: offset,
+          songCount: 0,
+          artistCount: 0,
+        },
+      })
+      .pipe(
+        Effect.flatMap(unwrap),
+        Effect.map(({ searchResult3 }) => searchResult3.album ?? []),
+      );
+    // Every album, in the order asked for.
+    const inOrder = client.api
+      .getAlbumList2({ params: { ...albumListOf(asked), size: listed + 1, offset } })
+      .pipe(
+        Effect.flatMap(unwrap),
+        Effect.map(({ albumList2 }) => albumList2.album ?? []),
+      );
+    const found =
+      asked.artist !== undefined ? theirs(asked.artist) : query.trim() !== "" ? sought : inOrder;
+    return found.pipe(
+      Effect.map((albums) => pageOf(albums.map(albumOf), from)),
+      Effect.mapError(failed),
+    );
+  },
+  artists: (query, from) => {
+    const offset = offsetOf(from);
+    const sought = query.trim().toLowerCase();
+    return Effect.flatMap(client.api.getArtists(undefined), unwrap).pipe(
+      Effect.map(({ artists }) => {
+        const named = (artists.index ?? [])
+          .flatMap((index) => index.artist ?? [])
+          .filter((artist) => artist.name.toLowerCase().includes(sought));
+        const shown = named.slice(offset, offset + listed).map((artist) => ({
+          id: artist.id,
+          name: artist.name,
+          ...(artist.albumCount === undefined ? {} : { albums: artist.albumCount }),
+        }));
+        return {
+          entries: shown,
+          next:
+            offset + listed < named.length
+              ? Option.some(String(offset + listed))
+              : Option.none<string>(),
+          total: Option.some(named.length),
+        };
+      }),
+      Effect.mapError(failed),
+    );
+  },
+  album: (id) =>
+    Effect.flatMap(client.api.getAlbum({ params: { id } }), unwrap).pipe(
+      Effect.map(({ album }) => album.song.map(track)),
+      Effect.mapError(failed),
+    ),
+});
+
 const fetchCover = (client: Client, size: number) => (id: string) =>
   Effect.gen(function* () {
     const media = yield* client.coverArt({ id, size });
@@ -127,8 +246,8 @@ const sourceOver = (address: string, name: string, client: Client): MusicSource 
     // Its search takes no order and no filter, and does not say how many songs matched.
     arranges: false,
     facets: noFacets,
-    // Navidrome has albums and artists of its own; they are not reached yet (docs/adr/0029).
-    shelves: Option.none(),
+    // Its own albums and artists, by its own ids (docs/adr/0029-albums-and-artists.md).
+    shelves: Option.some(shelvesOver(client, track)),
     search: (query, from) =>
       Effect.flatMap(
         client.api.search3({

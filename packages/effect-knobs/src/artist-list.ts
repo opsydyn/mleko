@@ -9,6 +9,9 @@ import { recess } from "./bezel.ts";
 import { faces, tokens } from "./skin.ts";
 import { LineFocus } from "./track-table.ts";
 
+/** A count as a cell shows it, or nothing where there is none. */
+const counted = (count: number | undefined) =>
+  Option.match(Option.fromUndefinedOr(count), { onNone: () => "", onSome: String });
 // A library's artists on a display: a line to each, with how many albums and tracks are
 // theirs. A line is picked with a press or the arrow keys, and opened with a second press
 // or Enter, as a track table's is. Which artists it lists and which is picked are the
@@ -27,8 +30,9 @@ const Artist = Schema.Struct({
   /** The caller's own name for the artist, reported when it is picked or opened. */
   id: Schema.String,
   name: Schema.String,
-  albums: Schema.Number,
-  tracks: Schema.Number,
+  // How many albums and tracks are theirs, where the library says; a cell is empty where not.
+  albums: Schema.optionalKey(Schema.Number),
+  tracks: Schema.optionalKey(Schema.Number),
 });
 export type ArtistLine = typeof Artist.Type;
 
@@ -206,8 +210,8 @@ export const ArtistList = Html.component({
                             .attrs({ title: artist.name })
                             .pipe(css(named))
                             .children(artist.name),
-                          h.td.key("albums").pipe(css(cell)).children(String(artist.albums)),
-                          h.td.key("tracks").pipe(css(cell)).children(String(artist.tracks)),
+                          h.td.key("albums").pipe(css(cell)).children(counted(artist.albums)),
+                          h.td.key("tracks").pipe(css(cell)).children(counted(artist.tracks)),
                         ),
                     ),
                 }),
