@@ -23,6 +23,7 @@ export const PlatterCommand = Schema.TaggedUnion({
 export type PlatterCommand = typeof PlatterCommand.Type;
 
 // Track position and the audio graph clock at the end of the same render block.
-const stamp = { seconds: Schema.Finite, contextTime: Schema.Finite, jump };
+// `underruns` is how many blocks so far the moving needle had nothing to play.
+const stamp = { seconds: Schema.Finite, contextTime: Schema.Finite, jump, underruns: jump };
 export const PlatterReport = Schema.TaggedUnion({ Position: stamp, Ended: stamp });
 export type PlatterReport = typeof PlatterReport.Type;

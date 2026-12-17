@@ -30,6 +30,28 @@ docker compose -f apps/playground/bench/compose.yaml down
 
 Results go to `bench/results/latency.json`, which is not committed.
 
+## Listening over a network
+
+`browser/listening.spec.ts` measures ADR 0032's targets
+([listening like a streaming service](../../../docs/adr/0032-listening-like-a-streaming-service.md)):
+a track picked in the library to the deck ready, and Play to sound, over a good link
+(20 Mbit/s, 40 ms) and a slow one (1.6 Mbit/s, 150 ms), which Chrome imitates. The cache
+is off and each run starts on a fresh page. The first run of each case plays on for 30 s
+and counts the blocks the deck had nothing to play: its underruns.
+
+It asks our own server, which `own-up.sh` starts on this machine on a stage of its own,
+`bench`, with an owner key made for it in `bench/.own/`, and fills with the two tracks.
+It asks Navidrome too where `MLEKO_BENCH_NAVIDROME=1` says `up.sh` has started it.
+
+```sh
+./apps/playground/bench/own-up.sh        # our own server, at the address it prints
+bun run build
+MLEKO_BENCH=1 bunx playwright test --config apps/playground/playwright.config.ts listening
+./apps/playground/bench/own-down.sh
+```
+
+Results go to `bench/results/listening.json`. The baseline is written into ADR 0032.
+
 The tracks are four minutes of pink noise, different on each side, over a 120 BPM pulse:
 a 32.7 MB FLAC and a 9.6 MB 320 kbps MP3, the size of real songs.
 

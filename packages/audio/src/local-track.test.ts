@@ -77,9 +77,15 @@ const fixture = (decoded = buffer, { beats = false, complete = true } = {}) => {
     sent: () => commands.filter((command) => command._tag !== "Load"),
     loaded: () => commands.find((command) => command._tag === "Load"),
     loads: () => commands.filter((command) => command._tag === "Load"),
-    report: (seconds: number, jump = 0, ended = false, contextTime = context.currentTime) =>
+    report: (
+      seconds: number,
+      jump = 0,
+      ended = false,
+      contextTime = context.currentTime,
+      underruns = 0,
+    ) =>
       port.onmessage?.({
-        data: { seconds, jump, _tag: ended ? "Ended" : "Position", contextTime },
+        data: { seconds, jump, _tag: ended ? "Ended" : "Position", contextTime, underruns },
       }),
   };
 };
@@ -292,6 +298,33 @@ it.effect(
       expect(track.preview(pcm)).toBe(2.5);
       expect(pcm[1598]).toBe(2.5 * 48000 - 1);
     }),
+);
+
+it.effect("tells of a starved needle that has not moved, once for each new count", () =>
+  Effect.gen(function* () {
+    const { open, report } = fixture();
+    const track = yield* open;
+    const seen: Array<{ seconds: number; underruns: number }> = [];
+    yield* track.reports.pipe(
+      Stream.runForEach(({ seconds, underruns }) =>
+        Effect.sync(() => {
+          seen.push({ seconds, underruns });
+        }),
+      ),
+      Effect.forkScoped({ startImmediately: true }),
+    );
+    track.play();
+    report(0.5);
+    report(0.5, 0, false, undefined, 1);
+    report(0.5, 0, false, undefined, 1);
+    report(0.5, 0, false, undefined, 2);
+    yield* Effect.yieldNow;
+    expect(seen).toEqual([
+      { seconds: 0.5, underruns: 0 },
+      { seconds: 0.5, underruns: 1 },
+      { seconds: 0.5, underruns: 2 },
+    ]);
+  }),
 );
 
 it.effect("steps a paused track by one frame and ignores stale transport reports", () =>

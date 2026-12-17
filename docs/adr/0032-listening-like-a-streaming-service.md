@@ -1,6 +1,6 @@
 # Listening like a streaming service
 
-Accepted, 17 December 2026. Nothing in it is built yet. It answers, for the Player and our own server, the [architecture review](../reviews/2026-12-12-architecture-review.md)'s finding H4: that the real-time path is undecided and unrecorded. It does not take up H4's DJ items: commands timed to a sample, and headroom or a limiter. Those belong to the DJ desk, and wait for an ADR of their own.
+Accepted, 17 December 2026. Its first slice, measuring, is built, and the baseline is below. It answers, for the Player and our own server, the [architecture review](../reviews/2026-12-12-architecture-review.md)'s finding H4: that the real-time path is undecided and unrecorded. It does not take up H4's DJ items: commands timed to a sample, and headroom or a limiter. Those belong to the DJ desk, and wait for an ADR of their own.
 
 ## Context
 
@@ -55,6 +55,27 @@ The numbers are a first guess at "feels at once" and "feels like a service". The
 4. **Bound the memory,** and only if the measurements ask for it. A track is decoded a piece at a time, by WebCodecs where the browser has it, and the deck holds a few seconds ahead of the needle, not the whole track. This is the largest change, and the one the review warned is costly to undo. It waits for a measured reason: a slow link that underruns, a long mix that runs out of memory, or a phone that cannot hold two decks.
 
 **Shared buffers and one mixing worklet wait for a measured need,** as H4 advised. So does cross-origin isolation, which they would need. Nothing in slices 1 to 3 needs any of them.
+
+## Baseline, 17 December 2026
+
+Our own server on the same machine, with the link imitated by Chrome. The machine is an Apple M4 Pro on macOS 26.6.2, with Chrome through Playwright 1.65.0, on the production build. The tracks are the benchmark's four-minute pink noise: a 32.7 MB FLAC and a 9.6 MB 320 kbit/s MP3. The cache was off, and each of seven runs started on a fresh page. Navidrome was not measured: its benchmark needs Docker, which was not running.
+
+| Our own server  | Sound after a press, p50 / p95 (ms) | Target (ms) | Silence in the first 30 s of play |
+| --------------- | ----------------------------------- | ----------- | --------------------------------- |
+| Good link, FLAC | 758 / 978                           | 300         | 4.4 s (1,663 blocks)              |
+| Good link, MP3  | 788 / 829                           | 300         | none                              |
+| Slow link, FLAC | 8,237 / 8,300                       | 1,500       | 22.4 s (8,393 blocks)             |
+| Slow link, MP3  | 8,312 / 8,806                       | 1,500       | 3.9 s (1,465 blocks)              |
+
+"Sound after a press" is a track picked to the deck ready, plus Play to the deck sounding, which took about 1 ms. The output device adds about 22 ms more after that, as stage 0's benchmark found. A block is 128 samples, 2.7 ms.
+
+What it shows:
+
+- **No case meets its start target, and the opening is why.** A deck asks for 1.5 MiB before it starts. Over the good link that alone takes 0.67 s, and over the slow link 7.9 s: most of every number above. A start that meets the targets needs a smaller opening, or one sized to the link, and the opening must still hold enough audio to play while more arrives.
+- **Every case but one starves, and the whole-file decode is why.** The deck plays the opening, about 7.7 s of the FLAC and about 26 s of the MP3, and then has nothing until the whole of the rest has arrived and been decoded at once. Over the good link the FLAC's rest takes about 12.5 s to arrive. Over the slow link the MP3's takes about 40 s, and the FLAC's over two and a half minutes. So "no stop once playing" cannot be met by slices 2 and 3. It needs the rest decoded a piece at a time as it arrives, which is slice 4's work. The measurement has given slice 4 its reason.
+- **Play itself is not the problem:** about 1 ms, and the device's own latency.
+
+The gate now holds the start's shape. `browser/ranged-start.spec.ts` serves a 5 MB track from a stand-in server at the good link's pace, and requires the deck to be ready within 1.5 s. With the deck made to wait for the whole file, the check failed at 2.4 s, as it should.
 
 ## Alternatives
 

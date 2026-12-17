@@ -151,6 +151,19 @@ import { albumSorts, type Arriving } from "./music-source";
 /** A track on its way onto a deck: a file that was picked, or audio arriving from a library. */
 type Take = File | Arriving;
 const isPicked = (take: Take): take is File => take instanceof File;
+
+/**
+ * Marks the deck's count of starved blocks each time it grows, for as long as the track's
+ * scope lasts (docs/adr/0032-listening-like-a-streaming-service.md).
+ */
+const underrunsMarked = (track: Track, side: string) =>
+  track.reports.pipe(
+    Stream.map((report) => report.underruns),
+    Stream.filter((count) => count > 0),
+    Stream.changes,
+    Stream.runForEach((count) => reached("underran", { count, side })),
+    Effect.forkScoped,
+  );
 /** How long the whole file is, in bytes. */
 const sizeOf = (take: Take) => (isPicked(take) ? take.size : take.total);
 // What can be typed into the library panel.
@@ -2651,7 +2664,8 @@ export const showFirstLight = (
           bus.inputs[side],
           bus.beats[side],
           opening === undefined,
-        ).pipe(Effect.tap(() => dressed));
+          // Dressed, and watched for each time the deck starves while it holds the track.
+        ).pipe(Effect.tap((track) => Effect.andThen(dressed, underrunsMarked(track, side))));
         const install = ScopedRef.set(side === "A" ? tracks : tracksB, opened).pipe(
           Effect.andThen(() =>
             Effect.sync(() => {
