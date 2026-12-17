@@ -20,7 +20,7 @@ import { sorted } from "./ordering.ts";
 // filtered by kept ready beside what it says.
 
 /** The database the list is kept in. Its table is made by the files in `migrations`. */
-const Tracks = Cloudflare.D1.Database("Tracks", { migrations: "./migrations" });
+export const Tracks = Cloudflare.D1.Database("Tracks", { migrations: "./migrations" });
 
 type Stored = {
   readonly id: string;

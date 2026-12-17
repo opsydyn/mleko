@@ -12,6 +12,7 @@ import {
   type SourceAudio,
   type SourceFacets,
   type SourceTrack,
+  SourceId,
 } from "./music-source";
 
 // Mleko's own server as a source of music, as far as the server goes today
@@ -19,9 +20,18 @@ import {
 // track's audio comes whole or by range, with the part it sent readable from any origin.
 // Every request carries a key the server's owner gave the listener (docs/adr/0019-who-is-asking.md).
 
+/**
+ * The id a Mleko server made for itself, once, and gives at its root. Its form is the
+ * server's business; an older server gives `spike`.
+ */
+const ServerId = Schema.NonEmptyString.pipe(Schema.brand("ServerId"));
+
+/** One of Mleko's own servers as a source: the same for as long as that server is. */
+const mlekoSourceId = (server: typeof ServerId.Type) => SourceId.make(`mleko:${server}`);
+
 /** What the server says it is, at its root. */
 const Server = Schema.Struct({
-  mleko: Schema.Struct({ id: Schema.String, name: Schema.String }),
+  mleko: Schema.Struct({ id: ServerId, name: Schema.String }),
 });
 
 /** What the server says to a caller it does not know: that it is Mleko's, and wants a key. */
@@ -135,7 +145,7 @@ const keyGone = () => new SourceFailure({ reason: "The library no longer accepts
 const unknownNow = <E, R>(asked: Effect.Effect<HttpClientResponse.HttpClientResponse, E, R>) =>
   Effect.filterOrFail(asked, (response) => response.status !== 401, keyGone);
 
-const trackOf = (source: string, id: string, summary: typeof Summary.Type): SourceTrack => {
+const trackOf = (source: SourceId, id: string, summary: typeof Summary.Type): SourceTrack => {
   const suffix = suffixes[summary.contentType];
   return {
     ref: { source, id },
@@ -157,7 +167,7 @@ const trackOf = (source: string, id: string, summary: typeof Summary.Type): Sour
 };
 
 /** The albums and artists of the server at `address`, which lists them. */
-const shelvesOver = (http: HttpClient.HttpClient, address: string, source: string): Shelves => {
+const shelvesOver = (http: HttpClient.HttpClient, address: string, source: SourceId): Shelves => {
   const listed = <S extends Schema.Top & { readonly DecodingServices: never }>(
     path: string,
     schema: S,
@@ -231,7 +241,7 @@ const sourceOver = (
   // Whether the server lists its albums and artists.
   shelved: boolean,
 ): MusicSource => {
-  const id = `mleko:${server.id}`;
+  const id = mlekoSourceId(server.id);
   const at = (track: string) => `${address}/tracks/${encodeURIComponent(track)}`;
   const track = (wanted: string) =>
     http.get(at(wanted)).pipe(

@@ -1,16 +1,23 @@
 import { ByteRange } from "@opsydyn/opensubsonic-effect";
 import type { TrackTags } from "@mleko/audio";
-import { Data, Effect, Option, Schedule, Stream } from "effect";
+import { Data, Effect, Option, Schedule, Schema, Stream } from "effect";
 
 // A place the Player gets music from: Mleko's own server, or any OpenSubsonic server such
 // as Navidrome. The Player knows only this; which kind of server is behind it is the
 // adapter's business (docs/adr/0016-music-source.md).
 
 /**
+ * Which library a track is from, as a star remembers it (docs/adr/0031-a-track-on-any-source.md).
+ * Only an adapter makes one, from what names its library for good.
+ */
+export const SourceId = Schema.String.pipe(Schema.brand("SourceId"));
+export type SourceId = typeof SourceId.Type;
+
+/**
  * Which track, and where it is from. `id` means something only to the source that gave
  * it: two servers holding the same recording give it different ids.
  */
-type TrackRef = { readonly source: string; readonly id: string };
+type TrackRef = { readonly source: SourceId; readonly id: string };
 
 /** A track's key for anything that remembers it, such as a star: its source, then its id. */
 export const trackKey = (ref: TrackRef) => `${ref.source}#${ref.id}`;
@@ -157,7 +164,7 @@ export const noFacets: SourceFacets = { genres: [], years: [], formats: [] };
 
 export type MusicSource = {
   /** Which library this is. It is the `source` of every track it gives. */
-  readonly id: string;
+  readonly id: SourceId;
   /** What the library calls itself, to show once connected. */
   readonly name: string;
   /**

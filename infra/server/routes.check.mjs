@@ -159,6 +159,13 @@ test("lets a browser on another origin ask leave to send a key", async () => {
   assert.match(leave.headers.get("access-control-allow-methods"), /DELETE/);
 });
 
+test("says which server it is, with the id its database was made with, every time", async () => {
+  const { mleko } = (await ask("GET", "/", { key: owner })).json();
+  assert.match(mleko.id, /^srv-[0-9a-f]{32}$/);
+  assert.equal(mleko.name, "mleko");
+  assert.equal((await ask("GET", "/", { key: owner })).json().mleko.id, mleko.id);
+});
+
 test("makes a listener a key that reads the library and changes nothing, until revoked", async () => {
   assert.equal((await ask("GET", "/", { key: owner })).json().actor, "Owner");
   assert.equal(await status("POST", "/keys?listener=a%20b", { key: owner }), 400);

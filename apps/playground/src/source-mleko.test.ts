@@ -80,7 +80,7 @@ const server = (
         authorization !== withKey || seen.length > revokedAfter
           ? json({ mleko: { asks: "key" } }, 401)
           : url.pathname === "/"
-            ? json({ mleko: { id: "spike", name: "mleko spike" } })
+            ? json({ mleko: { id: "srv-0123456789abcdef0123456789abcdef", name: "mleko spike" } })
             : url.pathname === "/tracks"
               ? json({
                   // The server matches a title whatever its case.
@@ -171,9 +171,9 @@ it.effect("knows a track by its server and its id, and the recording by its file
     const source = yield* mlekoSource("http://music.test", key);
     const track = yield* source.track("t-1");
     expect(source.name).toBe("mleko spike");
-    expect(trackKey(track.ref)).toBe("mleko:spike#t-1");
+    expect(trackKey(track.ref)).toBe("mleko:srv-0123456789abcdef0123456789abcdef#t-1");
     expect(track).toEqual({
-      ref: { source: "mleko:spike", id: "t-1" },
+      ref: { source: "mleko:srv-0123456789abcdef0123456789abcdef", id: "t-1" },
       title: "Long Tone",
       suffix: "flac",
       same: { sha256: "abc" },
