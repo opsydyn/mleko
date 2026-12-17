@@ -1,6 +1,6 @@
 # Audio at the device's own rate
 
-Proposed, 17 December 2026. It revises the 48 kHz clock that [ADR 0002](0002-local-files.md) set and [ADR 0004](0004-platter-playback.md) kept, for what the listener hears. The picture keeps its 48 kHz input. It builds on ADR 0004's audiophile requirement: a track at 1× plays its decoded samples exactly, with nothing in the way when the filter is off.
+Accepted, 17 December 2026. Nothing in it is built yet. It revises the 48 kHz clock that [ADR 0002](0002-local-files.md) set and [ADR 0004](0004-platter-playback.md) kept, for what the listener hears. The picture keeps its 48 kHz input. It builds on ADR 0004's audiophile requirement: a track at 1× plays its decoded samples exactly, with nothing in the way when the filter is off.
 
 ## Context
 
