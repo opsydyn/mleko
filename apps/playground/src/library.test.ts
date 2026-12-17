@@ -48,6 +48,53 @@ const songs = [
   // A song whose cover the server lists but cannot send.
   { id: "s3", isDir: false, title: "Lost Sleeve", suffix: "flac", coverArt: "al-gone" },
 ];
+// Its albums, and its artists, indexed by letter as a server sends them.
+const albums = [
+  {
+    id: "al-1",
+    name: "Fixture Album",
+    artist: "Fixture Artist",
+    artistId: "ar-1",
+    year: 2026,
+    songCount: 2,
+    duration: 430,
+    coverArt: "al-1",
+    created: "2026-01-01T00:00:00Z",
+  },
+  // An album the server names no artist and no year of.
+  {
+    id: "al-2",
+    name: "Second Album",
+    songCount: 1,
+    duration: 100,
+    created: "2026-01-02T00:00:00Z",
+  },
+];
+const indexed = {
+  index: [
+    { name: "F", artist: [{ id: "ar-1", name: "Fixture Artist", albumCount: 1 }] },
+    { name: "S", artist: [{ id: "ar-2", name: "Somebody" }] },
+  ],
+};
+const asked = (url: URL, name: string, otherwise: number) =>
+  Number(url.searchParams.get(name) ?? otherwise);
+const shelved = (url: URL) =>
+  url.pathname === "/rest/getAlbumList2"
+    ? envelope({
+        albumList2: {
+          album: albums.slice(
+            asked(url, "offset", 0),
+            asked(url, "offset", 0) + asked(url, "size", 10),
+          ),
+        },
+      })
+    : url.pathname === "/rest/getArtists"
+      ? envelope({ artists: indexed })
+      : url.pathname === "/rest/getArtist" && url.searchParams.get("id") === "ar-1"
+        ? envelope({ artist: { id: "ar-1", name: "Fixture Artist", album: [albums[0]] } })
+        : url.pathname === "/rest/getAlbum" && url.searchParams.get("id") === "al-1"
+          ? envelope({ album: { ...albums[0], song: [songs[0], songs[1]] } })
+          : undefined;
 const cover = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 9, 9]);
 const flac = new Uint8Array([0x66, 0x4c, 0x61, 0x43, 1, 2, 3]);
 const json = (body: object) =>
@@ -61,31 +108,39 @@ const server = (seen: Array<URL>, held: ReadonlyArray<object> = songs) =>
     HttpClient.HttpClient,
     HttpClient.make((request, url) => {
       seen.push(url);
+      const shelf = shelved(url);
       const answer =
         url.searchParams.get("u") !== "admin"
           ? json(refused(40, "Wrong username or password"))
-          : url.pathname === "/rest/ping"
-            ? json(envelope({}))
-            : url.pathname === "/rest/search3"
-              ? // As a server does: no more songs than were asked for.
-                json(
-                  envelope({
-                    searchResult3: {
-                      song: held.slice(
-                        Number(url.searchParams.get("songOffset") ?? 0),
-                        Number(url.searchParams.get("songOffset") ?? 0) +
-                          Number(url.searchParams.get("songCount") ?? 20),
-                      ),
-                    },
-                  }),
-                )
-              : url.pathname === "/rest/getSong" && songOf(url) !== undefined
-                ? json(envelope({ song: songOf(url) }))
-                : url.pathname === "/rest/stream"
-                  ? new Response(flac, { headers: { "content-type": "audio/flac" } })
-                  : url.pathname === "/rest/getCoverArt" && url.searchParams.get("id") === "al-1"
-                    ? new Response(cover, { headers: { "content-type": "image/jpeg" } })
-                    : json(refused(70, "Not found"));
+          : shelf !== undefined
+            ? json(shelf)
+            : url.pathname === "/rest/ping"
+              ? json(envelope({}))
+              : url.pathname === "/rest/search3"
+                ? // As a server does: no more songs than were asked for.
+                  json(
+                    envelope({
+                      searchResult3: {
+                        album: albums
+                          .filter((album) =>
+                            album.name.toLowerCase().includes(url.searchParams.get("query") ?? ""),
+                          )
+                          .slice(asked(url, "albumOffset", 0), asked(url, "albumCount", 20)),
+                        song: held.slice(
+                          Number(url.searchParams.get("songOffset") ?? 0),
+                          Number(url.searchParams.get("songOffset") ?? 0) +
+                            Number(url.searchParams.get("songCount") ?? 20),
+                        ),
+                      },
+                    }),
+                  )
+                : url.pathname === "/rest/getSong" && songOf(url) !== undefined
+                  ? json(envelope({ song: songOf(url) }))
+                  : url.pathname === "/rest/stream"
+                    ? new Response(flac, { headers: { "content-type": "audio/flac" } })
+                    : url.pathname === "/rest/getCoverArt" && url.searchParams.get("id") === "al-1"
+                      ? new Response(cover, { headers: { "content-type": "image/jpeg" } })
+                      : json(refused(70, "Not found"));
       return Effect.succeed(HttpClientResponse.fromWeb(request, answer));
     }),
   );
@@ -123,8 +178,8 @@ it.effect("connects with a salted token, never the password, and names the serve
       name: "navidrome 0.65.0",
       arranges: false,
       facets: { genres: [], years: [], formats: [] },
-      // Nor does the Player reach its albums and artists yet.
-      shelved: false,
+      // Its albums and artists are its own, by its own ids.
+      shelved: true,
     });
     const [ping] = seen;
     expect(ping?.origin).toBe("http://127.0.0.1:4533");
@@ -327,5 +382,94 @@ it.effect("loads a song without its cover when the cover cannot be fetched", () 
     yield* shelf.fetch({ id: "s3" });
     expect(loaded.map((take) => take.name)).toEqual(["Lost Sleeve.flac"]);
     expect(tagged).toEqual([{ title: "Lost Sleeve" }]);
+  }),
+);
+
+const albumsAsked = (seen: Array<URL>) =>
+  seen
+    .filter((url) => url.pathname !== "/rest/ping")
+    .map((url) => {
+      const kept = new URLSearchParams(url.searchParams);
+      for (const each of ["u", "t", "s", "v", "c", "f"]) kept.delete(each);
+      return `${url.pathname}?${kept}`;
+    });
+
+it.effect("lists Navidrome's albums in the order asked, by its ids", () =>
+  Effect.gen(function* () {
+    const seen: Array<URL> = [];
+    const shelf = library(seen, []);
+    yield* login(shelf, "admin");
+    seen.length = 0;
+    expect(yield* shelf.albums({ query: "" })).toEqual({
+      albums: [
+        {
+          id: "al-1",
+          name: "Fixture Album",
+          artist: "Fixture Artist",
+          year: 2026,
+          tracks: 2,
+          seconds: 430,
+          cover: "al-1",
+        },
+        // An album with no artist is by various artists, and one with no year says none.
+        { id: "al-2", name: "Second Album", tracks: 1, seconds: 100 },
+      ],
+      next: null,
+      // The server does not say how many albums it has.
+      total: null,
+    });
+    yield* shelf.albums({ query: "", order: { by: "year", descending: false } });
+    yield* shelf.albums({ query: "", order: { by: "artist", descending: false } });
+    // One more than a page is asked for, which says whether another follows.
+    expect(albumsAsked(seen)).toEqual([
+      "/rest/getAlbumList2?type=alphabeticalByName&size=51&offset=0",
+      "/rest/getAlbumList2?type=byYear&size=51&offset=0&fromYear=0&toYear=9999",
+      "/rest/getAlbumList2?type=alphabeticalByArtist&size=51&offset=0",
+    ]);
+  }),
+);
+
+it.effect("finds Navidrome's albums by a search, and an artist's by their id", () =>
+  Effect.gen(function* () {
+    const seen: Array<URL> = [];
+    const shelf = library(seen, []);
+    yield* login(shelf, "admin");
+    const found = yield* shelf.albums({ query: " second " });
+    expect(found.albums.map((album) => album.id)).toEqual(["al-2"]);
+    const theirs = yield* shelf.albums({ query: "", artist: "ar-1" });
+    expect(theirs.albums.map((album) => album.id)).toEqual(["al-1"]);
+    expect(albumsAsked(seen).slice(-2)).toEqual([
+      "/rest/search3?query=second&artistCount=0&albumCount=51&albumOffset=0&songCount=0",
+      "/rest/getArtist?id=ar-1",
+    ]);
+  }),
+);
+
+it.effect("lists Navidrome's artists by name, a page of them, and how many there are", () =>
+  Effect.gen(function* () {
+    const shelf = library([], []);
+    yield* login(shelf, "admin");
+    expect(yield* shelf.artists({ query: "" })).toEqual({
+      // The server counts an artist's albums where it says, and never their tracks.
+      artists: [
+        { id: "ar-1", name: "Fixture Artist", albums: 1 },
+        { id: "ar-2", name: "Somebody" },
+      ],
+      next: null,
+      total: 2,
+    });
+    const sought = yield* shelf.artists({ query: "SOME" });
+    expect(sought.artists.map((artist) => artist.id)).toEqual(["ar-2"]);
+    expect(sought.total).toBe(1);
+  }),
+);
+
+it.effect("opens a Navidrome album to all its songs, in its order", () =>
+  Effect.gen(function* () {
+    const shelf = library([], []);
+    yield* login(shelf, "admin");
+    const { rows } = yield* shelf.album({ id: "al-1" });
+    expect(rows.map((row) => row.id)).toEqual(["s1", "s2"]);
+    expect(rows[0]).toMatchObject({ title: "Tone 440", album: "Fixture Album", cover: "al-1" });
   }),
 );

@@ -134,3 +134,16 @@ Settled here:
 What shows it: unit tests of both components (what they show, picked and opened by pointer and keys, the empty note, and a sleeve's face and cover); and browser tests against a server made for them, which list albums and open one in its own order, open one by nobody with \`albumArtist=\`, order albums by year, list an artist's albums and go back, search what is shown, and show no keys for a library that lists no albums.
 
 Not shown: the Player against the deployed server, and pressing an album twice in a unit test, which the test scene cannot do; the browser tests do it.
+
+## The fourth slice, built
+
+Navidrome's albums and artists are on the screen too, read from its own lists. To reach them, the music source's port changed in two ways:
+
+- **An album and an artist carry the source's own id.** The screen asks for an album's tracks, and an artist's albums, by that id. For one of Mleko's servers an album's id is its name and album artist, and an artist's is their name, so what it is asked is as before. For Navidrome both are its own ids.
+- **An album opened is fetched whole, in its own order,** by a new `album(id)` on the port. Mleko's server is asked `/tracks` for the album, in album order, 200 at a time, to the last page. Navidrome is asked `getAlbum`. The table orders it on the page when a heading is pressed, and there is no search within it, so its search box is off.
+
+Navidrome lists its albums by name (`alphabeticalByName`), artist (`alphabeticalByArtist`) or year (`byYear` from 0 to 9999), and by `search3` where something was typed. An artist's albums come from `getArtist`. It filters none of them by genre or year here: its facets are none, so the screen offers no such filter. It does not say how many albums there are. Its artists come all at once from `getArtists`, and are searched and paged in the Player. It counts an artist's albums where it says, never their tracks, so the artists list leaves that cell empty.
+
+What shows it: unit tests of the Navidrome source through the library, which ask for each list in each order, by a search and by an artist, and open an album; a unit test of an artist with no count; and the browser tests of the third slice, now asking an album's tracks as the port does.
+
+Not shown: either source against a running server. Navidrome's albums were not tried against a real Navidrome, and neither source's against the deployed server.

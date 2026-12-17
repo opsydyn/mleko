@@ -9,6 +9,8 @@ import { LineFocus } from "./track-table.ts";
 const artists = [
   { id: "cox", name: "Carl Cox", albums: 1, tracks: 2 },
   { id: "kanz", name: "Valentino Kanzyani", albums: 3, tracks: 14 },
+  // An artist whose library does not say how many tracks are theirs.
+  { id: "some", name: "Somebody", albums: 2 },
 ];
 const props = { label: "Artists", artists, empty: "No artists" };
 const grid = HtmlLocator.role("grid", { name: "Artists" });
@@ -24,7 +26,9 @@ it.effect("lists a line to an artist, with their albums and tracks counted", () 
       .expect(HtmlLocator.role("columnheader"))
       .toHaveCount(3)
       .expect(lines)
-      .toHaveCount(2)
+      .toHaveCount(3)
+      .expect(Locator.inside(line("some"), Locator.text("2")))
+      .toExist()
       .expect(Locator.inside(line("kanz"), Locator.text("14")))
       .toExist();
   }),
@@ -74,4 +78,12 @@ it.effect(
       out.expectMount(LineFocus());
       out.click(line("cox")).expectIgnored().keydown(line("cox"), "Enter").expectIgnored();
     }),
+);
+
+it.effect("leaves a count empty where the library does not say it", () =>
+  Effect.gen(function* () {
+    const s = yield* HtmlScene.make(ArtistList, props);
+    s.expectMount(LineFocus());
+    s.expect(Locator.inside(line("some"), Locator.text("undefined"))).toHaveCount(0);
+  }),
 );

@@ -220,9 +220,11 @@ test("lists the albums the tracks make, and opens one in its own order", async (
   // Its tracks come in their own order, not by title, and the screen says whose they are.
   await expect(lines(on)).toHaveText([/Zenith/, /Alpha/, /Middle/]);
   expect(asked.at(-1)).toBe(
-    "/tracks?search=&sort=album&order=asc&album=House+Soul+Remixes&albumArtist=Valentino+Kanzyani",
+    "/tracks?search=&album=House+Soul+Remixes&albumArtist=Valentino+Kanzyani&sort=album&order=asc&take=200",
   );
   await expect(crumb(on)).toContainText("Albums › House Soul Remixes");
+  // The album is listed whole, so there is nothing in it to search.
+  await expect(on.getByLabel("Search the library")).toBeDisabled();
 
   // Back is to the albums as they were left, the one opened still picked.
   await crumb(on).getByRole("button", { name: "Back to where the library was" }).click();
@@ -233,7 +235,7 @@ test("lists the albums the tracks make, and opens one in its own order", async (
   await sleeves(on).first().dblclick();
   await expect(lines(on)).toHaveText([/Café One/, /Café Two/]);
   expect(asked.at(-1)).toBe(
-    "/tracks?search=&sort=album&order=asc&album=Caf%C3%A9+Sessions&albumArtist=",
+    "/tracks?search=&album=Caf%C3%A9+Sessions&albumArtist=&sort=album&order=asc&take=200",
   );
 });
 
