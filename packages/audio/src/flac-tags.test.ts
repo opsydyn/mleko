@@ -50,6 +50,18 @@ it("reads the title, artist, album, genre, year and recording from a file's comm
   });
 });
 
+it("reads the album's artist, under each name taggers give it, and the track's and disc's numbers", () => {
+  for (const name of ["ALBUMARTIST", "Album Artist", "album_artist"])
+    expect(readFlacTags(flac([`${name}=Various Artists`])), name).toEqual({
+      albumArtist: "Various Artists",
+    });
+  expect(readFlacTags(flac(["TRACKNUMBER=03/12", "DISCNUMBER=2", "TOTALTRACKS=12"]))).toEqual({
+    trackNumber: 3,
+    discNumber: 2,
+  });
+  expect(readFlacTags(flac(["TRACKNUMBER=A1", "DISCNUMBER=0"]))).toEqual({});
+});
+
 it("keeps the first of a name written twice, and leaves out what is empty or not as it should be", () => {
   expect(
     readFlacTags(

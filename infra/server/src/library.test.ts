@@ -312,6 +312,39 @@ it.effect(
     ),
 );
 
+const placed = { albumArtist: "Various Artists", trackNumber: 3, discNumber: 2 };
+
+it.effect("records who a track's album is by and where it comes on it, wherever it is read", () =>
+  story(
+    asOwner,
+    Story.when(new ImportTrack({ trackId: track.id, ...file, ...placed })),
+    Story.then(track, new TrackImported({ ...file, ...placed })),
+    Story.state(track, { _tag: "Imported", ...file, ...placed }),
+    Story.view(TrackSummary, track, { ...file, ...placed }),
+    Story.query(FindTracks, { text: "" }, [{ id: track.id, ...file, ...placed }]),
+  ),
+);
+
+it.effect(
+  "gives a track imported before they were read its album's artist and numbers, and drops them",
+  () =>
+    story(
+      asOwner,
+      Story.given(track, new TrackImported(file)),
+      Story.when(new DescribeTrack({ trackId: track.id, ...placed })),
+      Story.then(track, new TrackDescribed({ ...file, ...placed })),
+      Story.view(TrackSummary, track, { ...file, ...placed }),
+      Story.when(new DescribeTrack({ trackId: track.id, ...placed })),
+      Story.then(track),
+      // Renumbered, and then with none.
+      Story.when(new DescribeTrack({ trackId: track.id, ...placed, trackNumber: 4 })),
+      Story.then(track, new TrackDescribed({ ...file, ...placed, trackNumber: 4 })),
+      Story.when(new DescribeTrack({ trackId: track.id })),
+      Story.then(track, new TrackDescribed(file)),
+      Story.query(FindTracks, { text: "" }, [{ id: track.id, ...file }]),
+    ),
+);
+
 it.effect("counts the tracks that have a picture, as one of them is removed", () => {
   const twin = Track.ref(TrackId.make("t-2"));
   return story(

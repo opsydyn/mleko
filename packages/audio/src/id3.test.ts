@@ -5,6 +5,7 @@ import {
   id3v2Length,
   maxPicture,
   maxTag,
+  numberOf,
   pictureFrom,
   readId3v1,
   readId3v2,
@@ -110,7 +111,17 @@ function write(tag: Written) {
 /** The four-letter frame, or the three-letter one 2.2 calls it by. */
 const named = (version: Version, id: string) =>
   version === 2
-    ? { TIT2: "TT2", TPE1: "TP1", TALB: "TAL", TCON: "TCO", TYER: "TYE", APIC: "PIC" }[id]!
+    ? {
+        TIT2: "TT2",
+        TPE1: "TP1",
+        TALB: "TAL",
+        TCON: "TCO",
+        TYER: "TYE",
+        APIC: "PIC",
+        TPE2: "TP2",
+        TRCK: "TRK",
+        TPOS: "TPA",
+      }[id]!
     : id;
 
 // Pictures made for these tests: the first bytes each format opens with, and no more.
@@ -142,6 +153,40 @@ it("reads the title, artist, album, genre and year from each version of the tag"
       year: "1997",
     });
   }
+});
+
+it("reads the album's artist and the track's and disc's numbers from each version", () => {
+  for (const version of [2, 3, 4] as const) {
+    const tag = write({
+      version,
+      frames: [
+        text(named(version, "TPE2"), "Various Artists"),
+        text(named(version, "TRCK"), "03/12"),
+        text(named(version, "TPOS"), "2"),
+      ],
+    });
+    expect(readId3v2(tag), `2.${version}`).toEqual({
+      albumArtist: "Various Artists",
+      trackNumber: 3,
+      discNumber: 2,
+    });
+  }
+  // A number that is no number is left out, and the first that is one is kept.
+  const odd = write({
+    version: 4,
+    frames: [text("TRCK", "A1"), text("TRCK", "4"), text("TPOS", "0/2")],
+  });
+  expect(readId3v2(odd)).toEqual({ trackNumber: 4 });
+});
+
+it("reads a track's or disc's number as taggers write it", () => {
+  expect(numberOf("3")).toBe(3);
+  expect(numberOf("03")).toBe(3);
+  expect(numberOf(" 3/12 ")).toBe(3);
+  expect(numberOf("3 / 12")).toBe(3);
+  expect(numberOf("1234")).toBe(1234);
+  for (const not of ["", " ", "0", "00/12", "-1", "3.5", "A1", "12345", "/12", "three", undefined])
+    expect(numberOf(not), `${not}`).toBeUndefined();
 });
 
 it("reads text in each encoding, with or without its byte-order mark", () => {
@@ -447,14 +492,14 @@ it("names every standard genre from each way of writing its number", () => {
 // --- ID3v1 ------------------------------------------------------------------------
 
 const field = (value: string, length: number) => ascii(value.padEnd(length, "\0"));
-const v1 = (genre: number, year = "1997") =>
+const v1 = (genre: number, year = "1997", comment: ArrayLike<number> = field("a comment", 30)) =>
   bytes(
     ascii("TAG"),
     field("Night Signal", 30),
     field("Kestrel   ", 30),
     field("Low Tide", 30),
     field(year, 4),
-    field("a comment", 30),
+    comment,
     [genre],
   );
 
@@ -473,6 +518,14 @@ it("reads the tag at a file's end, which fills in what the first leaves out", ()
     album: "Low Tide",
   });
   expect(readId3v1(v1(18).subarray(1))).toEqual({});
+  // Version 1.1: a zero, then the track's number, at the comment's end.
+  const eleven = bytes(field("a comment", 28), [0, 7]);
+  expect(readId3v1(v1(18, "1997", eleven)).trackNumber).toBe(7);
+  expect(readId3v1(v1(18, "1997", bytes(field("a comment", 28), [0, 0]))).trackNumber).toBe(
+    undefined,
+  );
+  // A comment that runs to its end is no number.
+  expect(readId3v1(v1(18, "1997", field("x".repeat(30), 30))).trackNumber).toBeUndefined();
   expect(readId3v1(bytes(ascii("TAX"), new Uint8Array(125)))).toEqual({});
 });
 
@@ -552,9 +605,18 @@ it("reads back whatever was written, in any version, encoding and layout", () =>
 });
 
 const sound = (tags: TrackTags) => {
-  for (const value of [tags.title, tags.artist, tags.album, tags.genre, tags.year]) {
+  for (const value of [
+    tags.title,
+    tags.artist,
+    tags.album,
+    tags.genre,
+    tags.year,
+    tags.albumArtist,
+  ]) {
     expect(value === undefined || (typeof value === "string" && value.trim() !== "")).toBe(true);
   }
+  for (const number of [tags.trackNumber, tags.discNumber])
+    expect(number === undefined || (Number.isInteger(number) && number >= 1)).toBe(true);
   expect(tags.picture?.bytes.length ?? 0).toBeLessThanOrEqual(maxPicture);
 };
 
