@@ -111,6 +111,8 @@ const routes = [
   ["GET", "/"],
   ["GET", "/tracks"],
   ["GET", "/facets"],
+  ["GET", "/albums"],
+  ["GET", "/artists"],
   ["GET", "/tracks/" + seed],
   ["GET", "/tracks/" + seed + "/audio"],
   ["HEAD", "/tracks/" + seed + "/audio"],
@@ -192,6 +194,8 @@ test("makes a listener a key that reads the library and changes nothing, until r
     416,
   );
   assert.equal(await status("GET", "/nowhere", { key }), 404);
+  assert.equal(await status("GET", "/albums", { key }), 200);
+  assert.equal(await status("GET", "/artists", { key }), 200);
 
   const theOwners = routes.filter(
     ([method, path]) => ["PUT", "POST", "DELETE"].includes(method) || path === "/keys",
@@ -359,6 +363,111 @@ const tune = (title, cover, frames) => {
   const size = [21, 14, 7, 0].map((shift) => (tags.length >> shift) & 0x7f);
   return cat(ascii("ID3"), [3, 0, 0], size, tags, ...Array.from({ length: frames }, silence));
 };
+
+test("reads albums and artists off the tracks, and gives an album's tracks in their order", async () => {
+  const words = (said) => cat([0], ascii(said));
+  const put = async (id, frames) => {
+    const tags = cat(...frames.map(([frame, said]) => tagFrame(frame, words(said))));
+    const size = [21, 14, 7, 0].map((shift) => (tags.length >> shift) & 0x7f);
+    const body = cat(ascii("ID3"), [3, 0, 0], size, tags, ascii(id), silence(), silence());
+    assert.equal(await status("PUT", "/tracks/" + id, { key: owner, body }), 201, id);
+  };
+  const mark = (said) => said + " " + run;
+  const [mix1, mix2, one, two] = ["mix-1", "mix-2", "one", "two"].map(
+    (each) => "rc-" + run + "-" + each,
+  );
+  // A compilation that names no album artist, its tracks out of order, and two albums of
+  // one name told apart by the album artist their tags name.
+  await put(mix2, [
+    ["TIT2", mark("Second")],
+    ["TALB", mark("Mix")],
+    ["TPE1", mark("Ada")],
+    ["TRCK", "2"],
+  ]);
+  await put(mix1, [
+    ["TIT2", mark("First")],
+    ["TALB", mark("Mix")],
+    ["TPE1", mark("Bo")],
+    ["TRCK", "1/2"],
+  ]);
+  await put(one, [
+    ["TIT2", mark("Hit")],
+    ["TALB", mark("Twin")],
+    ["TPE1", mark("One")],
+    ["TPE2", mark("One")],
+  ]);
+  await put(two, [
+    ["TIT2", mark("Hit")],
+    ["TALB", mark("Twin")],
+    ["TPE1", mark("Two")],
+    ["TPE2", mark("Two")],
+  ]);
+
+  const get = async (path) => {
+    const answered = await ask("GET", path, { key: owner });
+    assert.equal(answered.status, 200, path);
+    return answered.json();
+  };
+  const albums = await get("/albums?search=" + run);
+  assert.deepEqual(
+    albums.entries.map((album) => [album.name, album.artist, album.albumArtist, album.tracks]),
+    [
+      [mark("Mix"), undefined, undefined, 2],
+      [mark("Twin"), mark("One"), mark("One"), 1],
+      [mark("Twin"), mark("Two"), mark("Two"), 1],
+    ],
+  );
+  assert.equal(albums.total, 3);
+  // By various artists, it is last by artist whichever way the order runs.
+  const byArtist = await get("/albums?search=" + run + "&sort=artist&order=desc");
+  assert.deepEqual(
+    byArtist.entries.map((album) => album.artist),
+    [mark("Two"), mark("One"), undefined],
+  );
+  const ofBo = await get("/albums?search=" + run + "&artist=" + encodeURIComponent(mark("bo")));
+  assert.deepEqual([ofBo.entries.map((album) => album.name), ofBo.total], [[mark("Mix")], 1]);
+
+  const first = await get("/albums?search=" + run + "&take=2");
+  assert.equal(first.entries.length, 2);
+  const rest = await get(
+    "/albums?search=" + run + "&take=2&after=" + encodeURIComponent(first.cursor),
+  );
+  assert.deepEqual([rest.entries.map((album) => album.artist), rest.cursor], [[mark("Two")], null]);
+
+  for (const wrong of ["sort=title", "order=up", "year=01", "format=mp3", "album=x"]) {
+    const refused = await ask("GET", "/albums?" + wrong, { key: owner });
+    assert.equal(refused.status, 400, wrong);
+  }
+
+  // An album's tracks, asked for as it is told apart: its name and its album artist, or none.
+  const tracksOf = async (album, albumArtist) =>
+    (
+      await get(
+        "/tracks?sort=album&album=" +
+          encodeURIComponent(album) +
+          "&albumArtist=" +
+          encodeURIComponent(albumArtist),
+      )
+    ).entries.map((entry) => entry.id);
+  assert.deepEqual(await tracksOf(mark("Mix"), ""), [mix1, mix2]);
+  assert.deepEqual(await tracksOf(mark("twin"), mark("TWO")), [two]);
+  assert.deepEqual((await get("/tracks?artist=" + encodeURIComponent(mark("one")))).total, 1);
+
+  const artists = await get("/artists?search=" + run);
+  assert.deepEqual(artists.entries, [
+    { name: mark("Ada"), albums: 1, tracks: 1 },
+    { name: mark("Bo"), albums: 1, tracks: 1 },
+    { name: mark("One"), albums: 1, tracks: 1 },
+    { name: mark("Two"), albums: 1, tracks: 1 },
+  ]);
+  assert.equal(artists.total, 4);
+  assert.equal(await status("GET", "/albums/" + run, { key: owner }), 404);
+
+  for (const id of [mix1, mix2, one, two])
+    assert.equal(await status("DELETE", "/tracks/" + id, { key: owner }), 204);
+  assert.equal((await get("/albums?search=" + run)).total, 0);
+  assert.equal((await get("/artists?search=" + run)).total, 0);
+});
 
 test("keeps who a track's album is by and where it comes on it, and reads them again", async () => {
   const id = "rc-" + run + "-placed";

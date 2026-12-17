@@ -16,8 +16,12 @@ import {
 } from "./keys.ts";
 import {
   AlreadyImported,
+  CountAlbums,
+  CountArtists,
   CountTracks,
   DescribeTrack,
+  FindAlbums,
+  FindArtists,
   FindTracks,
   GiveTrackPicture,
   ImportTrack,
@@ -208,6 +212,52 @@ it.effect(
     );
   },
 );
+
+it.effect("reads albums and artists off the tracks, as they come and go, for any actor", () => {
+  const imported = (id: string, more: object) => {
+    const ref = Track.ref(TrackId.make(id));
+    const made = { ...file, title: id, media: `sha256-${id}`, ...more };
+    return [
+      Story.when(new ImportTrack({ trackId: ref.id, ...made })),
+      Story.then(ref, new TrackImported(made)),
+    ];
+  };
+  const spoon = { album: "Intec 50", artist: "Carl Cox", year: "2001", seconds: 300 };
+  return story(
+    asOwner,
+    ...imported("k-1", { ...spoon, trackNumber: 1 }),
+    ...imported("k-2", { ...spoon, trackNumber: 2 }),
+    ...imported("r-1", { album: "Remixes", artist: "Dj Q" }),
+    ...imported("r-2", { album: "Remixes", artist: "Audio Soul Project" }),
+    Story.query(FindAlbums, { text: "" }, [
+      { name: "Intec 50", artist: "Carl Cox", year: "2001", tracks: 2, seconds: 600 },
+      { name: "Remixes", tracks: 2, seconds: 0 },
+    ]),
+    Story.query(FindAlbums, { text: "", sort: "artist", descending: true }, [
+      { name: "Intec 50", artist: "Carl Cox", year: "2001", tracks: 2, seconds: 600 },
+      { name: "Remixes", tracks: 2, seconds: 0 },
+    ]),
+    Story.query(CountAlbums, { text: "", artist: "dj q" }, 1),
+    Story.query(FindArtists, { text: "" }, [
+      { name: "Audio Soul Project", albums: 1, tracks: 1 },
+      { name: "Carl Cox", albums: 1, tracks: 2 },
+      { name: "Dj Q", albums: 1, tracks: 1 },
+    ]),
+    Story.query(FindArtists, { text: "" }, [{ name: "Carl Cox", albums: 1, tracks: 2 }], {
+      take: 1,
+      after: JSON.stringify(["name", false, "audio soul project", "", ""]),
+    }),
+    // A track taken out is out of its album, and an artist with none left is gone.
+    Story.when(new RemoveTrack({ trackId: TrackId.make("r-1") })),
+    Story.then(Track.ref(TrackId.make("r-1")), new TrackRemoved({})),
+    asListener,
+    Story.query(CountAlbums, { text: "" }, 2),
+    Story.query(CountArtists, { text: "" }, 2),
+    Story.query(FindAlbums, { text: "remix" }, [
+      { name: "Remixes", artist: "Audio Soul Project", tracks: 1, seconds: 0 },
+    ]),
+  );
+});
 
 it.effect("finds a track by its artist or its album as well as its title", () => {
   const ref = Track.ref(TrackId.make("t-9"));

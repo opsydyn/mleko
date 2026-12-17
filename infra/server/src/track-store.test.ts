@@ -6,8 +6,10 @@ import { expect, it } from "@effect/vitest";
 import { RuntimeContext } from "alchemy/RuntimeContext";
 import { Effect, Layer } from "effect";
 
+import { albumPlaceOf } from "./albums.ts";
 import {
   byTitle,
+  keysOf,
   MemoryTrackStore,
   TrackId,
   TrackStore,
@@ -487,4 +489,114 @@ for (const [where, layer] of stores) {
       expect((yield* store.facets).genres).toEqual([{ value: "Techno", tracks: 2 }]);
     }),
   );
+
+  // Two albums of one name told apart by their album artists, a compilation that names
+  // none, and a track on no album.
+  const albums = [
+    row("h-1", "Zeta", { album: "Hits", albumArtist: "One", artist: "One", trackNumber: 2 }),
+    row("h-2", "Alpha", { album: "Hits", albumArtist: "One", artist: "Guest", trackNumber: 1 }),
+    row("h-3", "Mid", { album: "Hits", albumArtist: "Two", artist: "Two" }),
+    row("m-1", "Bravo", { album: "Mix", artist: "Kanzyani", discNumber: 2, trackNumber: 1 }),
+    row("m-2", "Delta", { album: "mix", artist: "Dj Q", trackNumber: 3 }),
+    row("m-3", "Charlie", { album: "Mix", artist: "One" }),
+    row("s-1", "Single", { artist: "One" }),
+  ];
+
+  check(
+    "gives the tracks of an album, of an artist who is the track's or its album's, and counts them",
+    Effect.gen(function* () {
+      const store = yield* TrackStore;
+      yield* store.record(albums);
+      const cases: ReadonlyArray<readonly [Asking, ReadonlyArray<string>]> = [
+        [{ text: "", album: " HITS " }, ["h-2", "h-3", "h-1"]],
+        [{ text: "", album: "Hits", albumArtist: "one" }, ["h-2", "h-1"]],
+        // An album artist of nothing asks for the tracks that name none.
+        [{ text: "", album: "Mix", albumArtist: "" }, ["m-1", "m-3", "m-2"]],
+        [{ text: "", album: "Hits", albumArtist: "" }, []],
+        [{ text: "", artist: "one" }, ["h-2", "m-3", "s-1", "h-1"]],
+        [{ text: "", artist: "guest" }, ["h-2"]],
+        [{ text: "", artist: "%" }, []],
+        [{ text: "", album: "Hi" }, []],
+      ];
+      for (const [asking, expected] of cases) {
+        const name = JSON.stringify(asking);
+        expect(ids(yield* store.find(asking, byTitle, { take: 50 })), name).toEqual(expected);
+        expect(yield* store.count(asking), name).toBe(expected.length);
+      }
+    }),
+  );
+
+  check(
+    "orders by album an album's tracks together, by disc and number, and those with none after",
+    Effect.gen(function* () {
+      const store = yield* TrackStore;
+      yield* store.record(albums);
+      const byAlbum = { sort: "album", descending: false } as const;
+      expect(ids(yield* store.find({ text: "" }, byAlbum, { take: 50 }))).toEqual([
+        "h-2",
+        "h-1",
+        "h-3",
+        // On the first disc where none is named: track 3, then one with no number, then disc 2.
+        "m-2",
+        "m-3",
+        "m-1",
+        "s-1",
+      ]);
+      const ofMix = { text: "", album: "mix", albumArtist: "" };
+      expect(ids(yield* store.find(ofMix, byAlbum, { take: 50 }))).toEqual(["m-2", "m-3", "m-1"]);
+    }),
+  );
+
+  check(
+    "gives the tracks that name an album or an artist, and no others",
+    Effect.gen(function* () {
+      const store = yield* TrackStore;
+      yield* store.record([...albums, row("x-1", "Nothing Said")]);
+      const credited = (yield* store.credited).map((each) => each.id).toSorted();
+      expect(credited).toEqual(albums.map((each) => each.id).toSorted());
+      expect(yield* store.credited).toContainEqual(albums[0]);
+    }),
+  );
 }
+
+it("fills in, for rows listed before it, what the server would write for an album", () => {
+  const database = new DatabaseSync(":memory:");
+  const files = Object.keys(migrations).toSorted();
+  const last = files.findIndex((file) => file.endsWith("0007_albums.sql"));
+  for (const file of files.slice(0, last)) database.exec(migrations[file]!);
+  const before = [
+    row("o-1", "One", { album: "Hits", albumArtist: "Two", discNumber: 2, trackNumber: 11 }),
+    row("o-2", "Two", { album: " Mix ", trackNumber: 3 }),
+    row("o-3", "Three", { album: "Mix" }),
+    row("o-4", "Four", { artist: "No Album" }),
+  ];
+  const insert = database.prepare(
+    "INSERT INTO tracks (id, title, sort, media, content_type, bytes, album, album_sort, " +
+      "album_artist, track_number, disc_number) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+  );
+  for (const each of before)
+    insert.run(
+      each.id,
+      each.title,
+      keysOf(each).title!,
+      each.media,
+      each.contentType,
+      each.bytes,
+      each.album ?? null,
+      each.album?.trim().toLowerCase() ?? null,
+      each.albumArtist ?? null,
+      each.trackNumber ?? null,
+      each.discNumber ?? null,
+    );
+  for (const file of files.slice(last)) database.exec(migrations[file]!);
+  const filled = database
+    .prepare("SELECT id, album_artist_sort, album_place FROM tracks ORDER BY id")
+    .all();
+  expect(filled).toEqual(
+    before.map((each) => ({
+      id: each.id,
+      album_artist_sort: each.albumArtist?.toLowerCase() ?? null,
+      album_place: albumPlaceOf(each) ?? null,
+    })),
+  );
+});

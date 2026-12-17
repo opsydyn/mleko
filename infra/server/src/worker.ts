@@ -31,6 +31,7 @@ import {
   TrackSummary,
   WithdrawTrackPicture,
 } from "./library.ts";
+import { albumSorts } from "./albums.ts";
 import { asked, contentRange } from "./range.ts";
 import { D1TrackStore } from "./track-store-d1.ts";
 
@@ -44,7 +45,12 @@ import { D1TrackStore } from "./track-store-d1.ts";
 //   GET    /tracks?search=<text>        its tracks, a page at a time (after, take), in an
 //                                       order (sort, order), of a genre, year or format,
 //                                       with how many there are in all
+//                                       on an album (album, albumArtist) or by an artist
 //   GET    /facets                      each genre, year and format, with its tracks counted
+//   GET    /albums?search=<text>        the albums the tracks make, a page at a time, in an
+//                                       order (sort, order), by an artist, of a genre or
+//                                       year, with how many there are in all
+//   GET    /artists?search=<text>       the artists of the tracks and albums, by name
 //   GET    /tracks/<id>                 what the library knows of the track
 //   GET    /tracks/<id>/audio           its audio; HEAD and Range are answered
 //   GET    /pictures/<hash>             a picture a track names, which never changes
@@ -418,15 +424,16 @@ const readable = (
     Effect.catchTag("ConsistencyTimeout", () => Effect.void),
   );
 
-const sortBy = Schema.decodeUnknownOption(Schema.Literals(trackSorts));
 const orders: Record<string, boolean> = { asc: false, desc: true };
 
 /**
- * Which tracks a request asks for and in what order, or why it cannot be answered. An
- * order or a year the server does not know is refused, never passed over: a list in
- * another order than was asked for would be shown under a heading that says otherwise.
+ * Which things a request asks for and in what order, by the columns `sorts` names, or
+ * why it cannot be answered. An order or a year the server does not know is refused,
+ * never passed over: a list in another order than was asked for would be shown under a
+ * heading that says otherwise.
  */
-const listing = (given: URLSearchParams) => {
+const listing = <S extends string>(given: URLSearchParams, sorts: ReadonlyArray<S>) => {
+  const sortBy = Schema.decodeUnknownOption(Schema.Literals(sorts));
   const sort = Option.fromNullOr(given.get("sort")).pipe(Option.map(sortBy));
   const descending = Option.fromNullOr(given.get("order")).pipe(
     Option.map((order) => Option.fromUndefinedOr(orders[order])),
@@ -436,10 +443,16 @@ const listing = (given: URLSearchParams) => {
   );
   const unknown = (said: Option.Option<Option.Option<unknown>>) =>
     Option.isSome(said) && Option.isNone(said.value);
-  if (unknown(sort)) return Result.fail(`The list is ordered by one of: ${trackSorts.join(", ")}`);
+  if (unknown(sort)) return Result.fail(`The list is ordered by one of: ${sorts.join(", ")}`);
   if (unknown(descending)) return Result.fail("An order is asc or desc");
   if (unknown(year)) return Result.fail("A year is four digits");
-  const [genre, format] = [given.get("genre"), given.get("format")];
+  const [genre, format, album, artist, albumArtist] = [
+    "genre",
+    "format",
+    "album",
+    "artist",
+    "albumArtist",
+  ].map((name) => given.get(name));
   const inYear = Option.match(Option.flatten(year), {
     onNone: () => ({}),
     onSome: (digits) => ({ year: Number(digits) }),
@@ -456,6 +469,9 @@ const listing = (given: URLSearchParams) => {
     text: given.get("search") ?? "",
     ...(genre === null ? {} : { genre }),
     ...(format === null ? {} : { format }),
+    ...(album === null ? {} : { album }),
+    ...(artist === null ? {} : { artist }),
+    ...(albumArtist === null ? {} : { albumArtist }),
     ...inYear,
   };
   return Result.succeed({ which, ordered: { ...sortedBy, ...running } });
@@ -468,7 +484,7 @@ const listing = (given: URLSearchParams) => {
 const list = ({ hosted }: Shelf, url: URL) => {
   const take = count(url.searchParams.get("take"));
   const after = url.searchParams.get("after");
-  const wanted = listing(url.searchParams);
+  const wanted = listing(url.searchParams, trackSorts);
   if (Result.isFailure(wanted)) return refusing(wanted.failure);
   const { which, ordered } = wanted.success;
   return Effect.gen(function* () {
@@ -484,6 +500,54 @@ const list = ({ hosted }: Shelf, url: URL) => {
     return yield* HttpServerResponse.json({ ...page, total }, { headers: cors });
   }).pipe(Effect.scoped, Effect.provide(hosted));
 };
+
+/** Where a page starts and how long it is, as a caller gave them. */
+const paging = (url: URL) => {
+  const take = count(url.searchParams.get("take"));
+  const after = url.searchParams.get("after");
+  return { ...(take === undefined ? {} : { take }), ...(after === null ? {} : { after }) };
+};
+
+/**
+ * A page of the albums the library's tracks make and how many there are on all its
+ * pages. A track's format and album filter no album, and are refused.
+ */
+const albums = ({ hosted }: Shelf, url: URL) => {
+  const wanted = listing(url.searchParams, albumSorts);
+  if (Result.isFailure(wanted)) return refusing(wanted.failure);
+  const { which, ordered } = wanted.success;
+  if (which.format !== undefined || which.album !== undefined || which.albumArtist !== undefined)
+    return refusing("Albums are asked for by search, artist, genre and year");
+  const { text, artist, genre, year } = which;
+  const asking = {
+    text,
+    ...(artist === undefined ? {} : { artist }),
+    ...(genre === undefined ? {} : { genre }),
+    ...(year === undefined ? {} : { year }),
+  };
+  return Effect.gen(function* () {
+    const library = yield* Effect.provide(
+      LibraryApi.clientInProcess,
+      trusting(yield* CurrentActor),
+    );
+    const page = yield* library.FindAlbums({ ...asking, ...ordered }, paging(url));
+    const total = yield* library.CountAlbums(asking);
+    return yield* HttpServerResponse.json({ ...page, total }, { headers: cors });
+  }).pipe(Effect.scoped, Effect.provide(hosted));
+};
+
+/** A page of the artists whose name holds the search, and how many there are in all. */
+const artists = ({ hosted }: Shelf, url: URL) =>
+  Effect.gen(function* () {
+    const text = url.searchParams.get("search") ?? "";
+    const library = yield* Effect.provide(
+      LibraryApi.clientInProcess,
+      trusting(yield* CurrentActor),
+    );
+    const page = yield* library.FindArtists({ text }, paging(url));
+    const total = yield* library.CountArtists({ text });
+    return yield* HttpServerResponse.json({ ...page, total }, { headers: cors });
+  }).pipe(Effect.scoped, Effect.provide(hosted));
 
 /** The values the list can be filtered by, through the model's own query. */
 const facets = ({ hosted }: Shelf) =>
@@ -584,6 +648,10 @@ const answerTo = (shelf: Shelf, asked: Asked, request: Request, url: URL, actor:
         return yield* list(shelf, url);
       case "ListFacets":
         return yield* facets(shelf);
+      case "ListAlbums":
+        return yield* albums(shelf, url);
+      case "ListArtists":
+        return yield* artists(shelf, url);
       case "StoreTrack":
         return yield* store(shelf, TrackId.make(asked.id), url.searchParams.get("title"), request);
       case "ReadTrack":

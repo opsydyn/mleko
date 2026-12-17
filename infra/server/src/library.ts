@@ -3,7 +3,21 @@ import type { RuntimeContext } from "alchemy/RuntimeContext";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 
 import { NotOwner, ownerOnly, Session } from "./actor.ts";
+import {
+  Album,
+  albumPlaceOf,
+  albumSorts,
+  Artist,
+  byName,
+  countAlbums,
+  countArtists,
+  findAlbums,
+  findArtists,
+} from "./albums.ts";
 import { KeyRing } from "./keys.ts";
+import { level, type Place, sortOf, sorted, standing, yearOf } from "./ordering.ts";
+
+export { sortOf };
 
 // Mleko's library as a model: a track is imported once, a view says what a client may
 // know of one track, and a list of every track is kept in a store that can be searched.
@@ -249,9 +263,6 @@ export class TrackSummary extends Domain.View("TrackSummary", {
 const TrackRow = Schema.Struct({ id: TrackId, ...stored });
 export type TrackRow = typeof TrackRow.Type;
 
-/** How a title is ordered, and text matched: without regard to case, or to space around it. */
-export const sortOf = (title: string) => title.trim().toLowerCase();
-
 /** What a search looks in: a track's title, artist and album, as text is matched. */
 export const searchOf = (row: Pick<TrackRow, "title" | "artist" | "album">) =>
   sortOf([row.title, row.artist, row.album].filter((part) => part !== undefined).join("\n"));
@@ -285,46 +296,57 @@ const formats: Record<string, string> = {
 /** The kind of file a content type names, or nothing where the list has no name for it. */
 const formatOf = (contentType: string): string | undefined =>
   formats[sortOf(contentType.split(";")[0]!)];
-/** A year as a number: the first four digits of what the tags gave, or nothing. */
-const yearOf = (year: string | undefined): number | undefined => {
-  const digits = /^\d{4}/.exec(year ?? "")?.[0];
-  return digits === undefined ? undefined : Number(digits);
-};
-const sorted = (said: string | undefined) => (said === undefined ? undefined : sortOf(said));
 
 /**
  * What a row is ordered by in each column, and matched by in a filter: text without
  * regard to case, a year and a length as numbers. Nothing where the track does not say.
+ * By album, an album's tracks come together and in their order on it.
  */
 export const keysOf = (
-  row: Pick<TrackRow, "title" | "artist" | "album" | "genre" | "year" | "contentType" | "seconds">,
+  row: Pick<
+    TrackRow,
+    | "title"
+    | "artist"
+    | "album"
+    | "genre"
+    | "year"
+    | "contentType"
+    | "seconds"
+    | "albumArtist"
+    | "discNumber"
+    | "trackNumber"
+  >,
 ): Record<TrackSortBy, string | number | undefined> => ({
   title: sortOf(row.title),
   artist: sorted(row.artist),
-  album: sorted(row.album),
+  album: albumPlaceOf(row),
   genre: sorted(row.genre),
   year: yearOf(row.year),
   format: formatOf(row.contentType),
   length: row.seconds,
 });
 
-/** Which tracks are asked for: those a text is in, of one genre, year or kind of file. */
+/**
+ * Which tracks are asked for: those a text is in, of one genre, year or kind of file, on
+ * an album, or by an artist, who is the track's or its album's. An album artist of ""
+ * asks for the tracks whose tags name none, which is how an album with none is asked for.
+ */
 export type Asking = {
   readonly text: string;
   readonly genre?: string | undefined;
   readonly year?: number | undefined;
   readonly format?: string | undefined;
+  readonly album?: string | undefined;
+  readonly artist?: string | undefined;
+  readonly albumArtist?: string | undefined;
 };
 /** The order they are asked for in. */
 export type Ordering = { readonly sort: TrackSortBy; readonly descending: boolean };
 /** The list's own order: by title, upward. */
 export const byTitle: Ordering = { sort: "title", descending: false };
 
-/**
- * A row's place in an order: what it says in the order's column, or null where it says
- * nothing, then its title and its id, which settle rows the column leaves level.
- */
-type Place = readonly [key: string | number | null, title: string, id: string];
+// A row's place in an order: what it says in the order's column, or null where it says
+// nothing, then its title and its id, which settle rows the column leaves level.
 /** A place, with the order it is a place in. */
 const Marked = Schema.fromJsonString(
   Schema.Tuple([
@@ -396,6 +418,8 @@ export class TrackStore extends Context.Service<
     readonly count: (asking: Asking) => Effect.Effect<number, never, RuntimeContext>;
     /** Each genre, year and kind of file in the library, in order, with its tracks counted. */
     readonly facets: Effect.Effect<Facets, never, RuntimeContext>;
+    /** Every track that names an album or an artist, which albums and artists are read from. */
+    readonly credited: Effect.Effect<ReadonlyArray<TrackRow>, never, RuntimeContext>;
   }
 >()("Library/TrackStore") {}
 
@@ -408,25 +432,21 @@ export const pageOf = (rows: ReadonlyArray<TrackRow>, take: number, ordering: Or
   cursor: rows.length > take ? cursorOf(rows[take - 1]!, ordering) : null,
 });
 
-const level = <A>(a: A, b: A) => (a === b ? 0 : a < b ? -1 : 1);
-/** How two places stand in an order: -1 where the first comes first. */
-const standing =
-  ({ descending }: Ordering) =>
-  (a: Place, b: Place) =>
-    a[0] === null || b[0] === null
-      ? Number(a[0] === null) - Number(b[0] === null) || level(a[1], b[1]) || level(a[2], b[2])
-      : level(a[0], b[0]) * (descending ? -1 : 1) || level(a[1], b[1]) || level(a[2], b[2]);
-
 /** Whether a row is one of those asked for. */
 const asked =
-  ({ text, genre, year, format }: Asking) =>
+  ({ text, genre, year, format, album, artist, albumArtist }: Asking) =>
   (row: TrackRow) => {
     const keys = keysOf(row);
     return (
       searchOf(row).includes(sortOf(text)) &&
       (genre === undefined || keys.genre === sortOf(genre)) &&
       (year === undefined || keys.year === year) &&
-      (format === undefined || keys.format === sortOf(format))
+      (format === undefined || keys.format === sortOf(format)) &&
+      (album === undefined || sorted(row.album) === sortOf(album)) &&
+      (artist === undefined ||
+        sorted(row.artist) === sortOf(artist) ||
+        sorted(row.albumArtist) === sortOf(artist)) &&
+      (albumArtist === undefined || (sorted(row.albumArtist) ?? "") === sortOf(albumArtist))
     );
   };
 
@@ -477,6 +497,12 @@ export const MemoryTrackStore = Layer.sync(TrackStore, () => {
         return pageOf(rows.slice(0, page.take + 1), page.take, ordering);
       }),
     count: (asking) => Effect.sync(() => [...held.values()].filter(asked(asking)).length),
+    credited: Effect.sync(() =>
+      [...held.values()].filter(
+        (row) =>
+          row.album !== undefined || row.artist !== undefined || row.albumArtist !== undefined,
+      ),
+    ),
     facets: Effect.sync(() => {
       const rows = [...held.values()];
       return {
@@ -529,6 +555,9 @@ const asking = {
   genre: Schema.optional(Schema.String),
   year: Schema.optional(Schema.Int),
   format: Schema.optional(Schema.String),
+  album: Schema.optional(Schema.String),
+  artist: Schema.optional(Schema.String),
+  albumArtist: Schema.optional(Schema.String),
 };
 
 /**
@@ -596,6 +625,95 @@ const TrackFacetsLive = TrackFacets.toLayer(
   }),
 );
 
+/** Which albums a query is asked for: see `AlbumAsking`. */
+const albumAsking = {
+  text: Schema.String,
+  artist: Schema.optional(Schema.String),
+  genre: Schema.optional(Schema.String),
+  year: Schema.optional(Schema.Int),
+};
+
+/**
+ * The albums the library's tracks make (albums.ts) whose name or artist holds `text`,
+ * and of those only the ones of an artist, genre or year where one is given. They come
+ * in order of name unless another column is asked for.
+ */
+export class FindAlbums extends Domain.Query("FindAlbums", {
+  input: {
+    ...albumAsking,
+    sort: Schema.optional(Schema.Literals(albumSorts)),
+    descending: Schema.optional(Schema.Boolean),
+  },
+  success: Album,
+  paged: true,
+  waitsFor: [TrackList],
+  middleware: [Session],
+}) {}
+
+const FindAlbumsLive = FindAlbums.toLayer(
+  Effect.gen(function* () {
+    const store = yield* TrackStore;
+    return Effect.fn(function* ({ sort, descending, ...which }, page) {
+      const ordering = { sort: sort ?? byName.sort, descending: descending ?? byName.descending };
+      return findAlbums(yield* store.credited, which, ordering, page);
+    });
+  }),
+  { take: { default: 50, max: 200 } },
+);
+
+/** How many albums `FindAlbums` would give for the same asking, on all its pages together. */
+export class CountAlbums extends Domain.Query("CountAlbums", {
+  input: albumAsking,
+  success: Schema.Int,
+  waitsFor: [TrackList],
+  middleware: [Session],
+}) {}
+
+const CountAlbumsLive = CountAlbums.toLayer(
+  Effect.gen(function* () {
+    const store = yield* TrackStore;
+    return Effect.fn(function* (which) {
+      return countAlbums(yield* store.credited, which);
+    });
+  }),
+);
+
+/** The artists of the library's tracks and albums whose name holds `text`, in order of name. */
+export class FindArtists extends Domain.Query("FindArtists", {
+  input: { text: Schema.String },
+  success: Artist,
+  paged: true,
+  waitsFor: [TrackList],
+  middleware: [Session],
+}) {}
+
+const FindArtistsLive = FindArtists.toLayer(
+  Effect.gen(function* () {
+    const store = yield* TrackStore;
+    return Effect.fn(function* ({ text }, page) {
+      return findArtists(yield* store.credited, text, page);
+    });
+  }),
+  { take: { default: 50, max: 200 } },
+);
+
+/** How many artists `FindArtists` would give for the same text, on all its pages together. */
+export class CountArtists extends Domain.Query("CountArtists", {
+  input: { text: Schema.String },
+  success: Schema.Int,
+  waitsFor: [TrackList],
+  middleware: [Session],
+}) {}
+
+const CountArtistsLive = CountArtists.toLayer(
+  Effect.gen(function* () {
+    const store = yield* TrackStore;
+    return Effect.fn(function* ({ text }) {
+      return countArtists(yield* store.credited, text);
+    });
+  }),
+);
+
 /**
  * How many tracks in the library have this file. A file is kept once however many tracks
  * have it, so it may be cleared away only when this is none.
@@ -640,7 +758,17 @@ export class Library extends Domain.Model("Library", {
   aggregates: [Track, KeyRing],
   views: [TrackSummary],
   projections: [TrackList],
-  queries: [FindTracks, CountTracks, TrackFacets, TracksHolding, TracksShowing],
+  queries: [
+    FindTracks,
+    CountTracks,
+    TrackFacets,
+    FindAlbums,
+    CountAlbums,
+    FindArtists,
+    CountArtists,
+    TracksHolding,
+    TracksShowing,
+  ],
 }) {}
 
 /** The list's writer and its readers, which all need a `TrackStore`. */
@@ -649,6 +777,10 @@ export const LibraryHandlers = Layer.mergeAll(
   FindTracksLive,
   CountTracksLive,
   TrackFacetsLive,
+  FindAlbumsLive,
+  CountAlbumsLive,
+  FindArtistsLive,
+  CountArtistsLive,
   TracksHoldingLive,
   TracksShowingLive,
 );
@@ -658,5 +790,15 @@ export class LibraryApi extends Domain.Api("LibraryApi", {
   model: Library,
   commands: [],
   views: [],
-  queries: ["FindTracks", "CountTracks", "TrackFacets", "TracksHolding", "TracksShowing"],
+  queries: [
+    "FindTracks",
+    "CountTracks",
+    "TrackFacets",
+    "FindAlbums",
+    "CountAlbums",
+    "FindArtists",
+    "CountArtists",
+    "TracksHolding",
+    "TracksShowing",
+  ],
 }) {}

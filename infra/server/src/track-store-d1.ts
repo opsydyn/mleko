@@ -14,6 +14,7 @@ import {
   type TrackRow,
   type TrackSortBy,
 } from "./library.ts";
+import { sorted } from "./ordering.ts";
 
 // The list of tracks in D1: one row a track, with what it is searched, ordered and
 // filtered by kept ready beside what it says.
@@ -74,7 +75,7 @@ const valuesOf = (row: TrackRow) => {
     row.year ?? null,
     row.musicBrainz ?? null,
     keys.artist ?? null,
-    keys.album ?? null,
+    sorted(row.album) ?? null,
     keys.genre ?? null,
     keys.year ?? null,
     keys.format ?? null,
@@ -83,6 +84,8 @@ const valuesOf = (row: TrackRow) => {
     row.albumArtist ?? null,
     row.trackNumber ?? null,
     row.discNumber ?? null,
+    sorted(row.albumArtist) ?? null,
+    keys.album ?? null,
   ];
 };
 
@@ -112,6 +115,8 @@ const columns = [
   "album_artist",
   "track_number",
   "disc_number",
+  "album_artist_sort",
+  "album_place",
 ];
 const write =
   `INSERT INTO tracks (${columns.join(", ")}) VALUES (${columns.map(() => "?").join(", ")}) ` +
@@ -127,7 +132,7 @@ const read =
 const columnOf: Record<TrackSortBy, string> = {
   title: "sort",
   artist: "artist_sort",
-  album: "album_sort",
+  album: "album_place",
   genre: "genre_sort",
   year: "year_number",
   format: "format",
@@ -141,11 +146,26 @@ const all = (clauses: ReadonlyArray<Clause>) => ({
 });
 
 /** Which rows are asked for. */
-const asked = ({ text, genre, year, format }: Asking): ReadonlyArray<Clause> => [
+const asked = ({
+  text,
+  genre,
+  year,
+  format,
+  album,
+  artist,
+  albumArtist,
+}: Asking): ReadonlyArray<Clause> => [
   ["search LIKE ? ESCAPE '\\'", [holding(text)]],
   ...(genre === undefined ? [] : [["genre_sort = ?", [sortOf(genre)]] as const]),
   ...(year === undefined ? [] : [["year_number = ?", [year]] as const]),
   ...(format === undefined ? [] : [["format = ?", [sortOf(format)]] as const]),
+  ...(album === undefined ? [] : [["album_sort = ?", [sortOf(album)]] as const]),
+  ...(artist === undefined
+    ? []
+    : [["(artist_sort = ? OR album_artist_sort = ?)", [sortOf(artist), sortOf(artist)]] as const]),
+  ...(albumArtist === undefined
+    ? []
+    : [["coalesce(album_artist_sort, '') = ?", [sortOf(albumArtist)]] as const]),
 ];
 
 /**
@@ -182,6 +202,8 @@ const tallies = {
     "WHERE format IS NOT NULL GROUP BY format ORDER BY format",
 };
 type Tally = { readonly value: string; readonly tracks: number };
+
+const credited = `${read} WHERE album IS NOT NULL OR artist IS NOT NULL OR album_artist IS NOT NULL`;
 
 const drop = "DELETE FROM tracks WHERE id = ?";
 const count = "SELECT COUNT(*) AS held FROM tracks WHERE media = ?";
@@ -240,6 +262,10 @@ export const trackStoreOver = (
       .all<{ readonly held: number }>()
       .pipe(Effect.map((found) => found.results[0]?.held ?? 0));
   },
+  credited: database
+    .prepare(credited)
+    .all<Stored>()
+    .pipe(Effect.map((found) => found.results.map(rowOf))),
   facets: Effect.all({
     genres: database.prepare(tallies.genres).all<Tally>(),
     years: database.prepare(tallies.years).all<Tally>(),
