@@ -118,4 +118,19 @@ Asking for albums or artists reads every track that names either, and groups the
 
 What shows it: properties of the grouping over generated tracks (every track with an album in exactly one, each album's count its tracks', each artist's counts what asking for them finds, paging gives each once in every order); examples of a compilation, of two album artists of one name, of an album's year, length and picture, and of the order on an album; store tests of the new filters and the album order against both stores, and of the migration filling old rows as the server would write them; a story of the model's four new queries as tracks come and go, for the owner and a listener; and the routes check, which imports four tagged MP3s into the server in workerd and asks every new route and filter of them.
 
-Not shown: the deployed server, until it is deployed.
+Not shown at the time: the deployed server. It was deployed the same day, and lists its six tracks as four albums and four artists.
+
+## The third slice, built
+
+The Player's library screen has three interlocking keys beside SOURCE: TRACKS, ALBUMS and ARTISTS. Only a library that answers `/albums` has them; one that does not, such as Navidrome for now or a server from before the second slice, shows tracks alone, as before. The music source's port gains an optional pair of lists, albums and artists, and the Mleko source reads them from `/albums` and `/artists`.
+
+ALBUMS shows the albums as sleeves on a grid (`AlbumGrid`, in effect-knobs), each with its name and who it is by, and beside them the one picked: its sleeve, its artist, its year, tracks and length, and OPEN. An album is opened by OPEN, by pressing it twice, or by Enter on it. An opened album lists its tracks in the table, asked for by its name and album artist and in its own order, under a line that says where it stands and a BACK key. BACK goes to the albums as they were left. Albums are listed by name, artist or year, and filtered by genre and year. ARTISTS lists the artists (`ArtistList`), with their albums and tracks counted. Opening one lists their albums, and BACK goes to the artists. The search searches what the screen lists, and PREV and NEXT page through it.
+
+Settled here:
+
+- **An album opened lists all its tracks,** whatever filters the tracks list has, and from no search. The words searched for came back when BACK is pressed.
+- **An album is told apart on the screen by its name and album artist,** as the server tells it apart.
+
+What shows it: unit tests of both components (what they show, picked and opened by pointer and keys, the empty note, and a sleeve's face and cover); and browser tests against a server made for them, which list albums and open one in its own order, open one by nobody with \`albumArtist=\`, order albums by year, list an artist's albums and go back, search what is shown, and show no keys for a library that lists no albums.
+
+Not shown: the Player against the deployed server, and pressing an album twice in a unit test, which the test scene cannot do; the browser tests do it.

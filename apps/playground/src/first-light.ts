@@ -54,9 +54,13 @@ import {
   type transportActions,
 } from "./track-controls";
 import {
+  BrowseAlbums,
+  BrowseArtists,
   ConnectLibrary,
   FetchCover,
   FetchSong,
+  LibraryAlbum,
+  LibraryArtist,
   LibraryFacets,
   LibraryRow,
   SearchLibrary,
@@ -103,6 +107,11 @@ import {
   Ticker,
   Toggle,
   TrackTable,
+  AlbumGrid,
+  albumFacts,
+  ArtistList,
+  variousArtists,
+  type AlbumTile,
   sortedBy,
   sortedTracks,
   trackColumns,
@@ -136,7 +145,7 @@ import {
   type ShownTags,
 } from "./track-load";
 import { reached } from "./milestones";
-import type { Arriving } from "./music-source";
+import { albumSorts, type Arriving } from "./music-source";
 
 /** A track on its way onto a deck: a file that was picked, or audio arriving from a library. */
 type Take = File | Arriving;
@@ -147,6 +156,19 @@ const sizeOf = (take: Take) => (isPicked(take) ? take.size : take.total);
 const libraryFields = ["Address", "Username", "Password", "Query"] as const;
 /** Where a page of a search starts: what its source goes on from, and how many tracks come before. */
 const PageStart = Schema.Struct({ from: Schema.String, before: Schema.Number });
+// The library's albums and artists before a library that lists them has answered.
+const unshelved = {
+  shelved: false,
+  view: "Tracks" as const,
+  albums: [],
+  albumShelf: { next: null, trail: [], total: null, sought: "" },
+  albumPicked: "",
+  artists: [],
+  artistShelf: { next: null, trail: [], total: null, sought: "" },
+  artistPicked: "",
+  opened: null,
+  byArtist: "",
+};
 // What a library that arranges itself can be filtered by, and the one chosen of each,
 // or "" for all of them.
 const filterFields = ["Genre", "Year", "Format"] as const;
@@ -158,6 +180,23 @@ const Filters = Schema.Struct({
 const noFilters = { genre: "", year: "", format: "" };
 const noFacets = { genres: [], years: [], formats: [] };
 type PageStart = typeof PageStart.Type;
+// What the library's screen lists: its tracks, its albums or its artists
+// (docs/adr/0029-albums-and-artists.md). Only a library that lists its albums has the last two.
+const views = ["Tracks", "Albums", "Artists"] as const;
+type View = (typeof views)[number];
+/** An album as its tracks are asked for: its name, and who they say it is by, or "". */
+const AlbumKey = Schema.Struct({ name: Schema.String, albumArtist: Schema.String });
+/** An album's id on the screen. Its name and who its tracks say it is by tell it apart. */
+const albumId = (album: typeof AlbumKey.Type) => `${album.name}\u0001${album.albumArtist}`;
+/** Where a list of albums or artists stands among its pages, and the words it was asked for by. */
+const Shelf = Schema.Struct({
+  next: Schema.NullOr(Schema.String),
+  trail: Schema.Array(PageStart),
+  total: Schema.NullOr(Schema.Number),
+  sought: Schema.String,
+});
+const firstShelf = { next: null, trail: [], total: null, sought: "" };
+const albumOrderTitles = { name: "Name", artist: "Artist", year: "Year" } as const;
 // What of it is kept between visits, and under which keys. The password never is.
 const rememberedFields = ["Address", "Username"] as const;
 const keptUnder = {
@@ -205,7 +244,12 @@ const Action = UiSchema.TaggedEnum({
     value: Schema.String,
   },
   Connect: {},
-  Connected: { server: Schema.String, arranges: Schema.Boolean, facets: LibraryFacets },
+  Connected: {
+    server: Schema.String,
+    arranges: Schema.Boolean,
+    facets: LibraryFacets,
+    shelved: Schema.Boolean,
+  },
   Search: {},
   Found: {
     rows: Schema.Array(LibraryRow),
@@ -227,6 +271,29 @@ const Action = UiSchema.TaggedEnum({
   Chosen: { id: Schema.String },
   Fetched: { id: Schema.String },
   LibraryFailed: { reason: Schema.String },
+  // The keys for what the screen lists, a page of albums or of artists, one picked or
+  // opened, the order albums are listed in, and the key that goes back to where one was.
+  Viewed: { view: Schema.Literals(views) },
+  AlbumsFound: {
+    albums: Schema.Array(LibraryAlbum),
+    next: Schema.NullOr(Schema.String),
+    total: Schema.NullOr(Schema.Number),
+    query: Schema.String,
+    trail: Schema.Array(PageStart),
+  },
+  ArtistsFound: {
+    artists: Schema.Array(LibraryArtist),
+    next: Schema.NullOr(Schema.String),
+    total: Schema.NullOr(Schema.Number),
+    query: Schema.String,
+    trail: Schema.Array(PageStart),
+  },
+  AlbumPicked: { id: Schema.String },
+  AlbumOpened: { id: Schema.String },
+  ArtistPicked: { id: Schema.String },
+  ArtistOpened: { id: Schema.String },
+  AlbumsOrdered: { value: Schema.String },
+  Back: {},
   // What was kept of the library's login on an earlier visit, or null if nothing was.
   Recalled: { field: Schema.Literals(rememberedFields), value: Schema.NullOr(Schema.String) },
   // The page's theme changed.
@@ -310,17 +377,18 @@ const typedInto = (field: (typeof libraryFields)[number], value: string) =>
  * is the pages gone through to the one asked for, which starts where the last of them
  * says; with none it is the first page. A search made as its words are typed is `settle`d.
  */
+const startOf = (trail: ReadonlyArray<PageStart>) =>
+  Option.match(Option.fromUndefinedOr(trail.at(-1)), {
+    onNone: () => ({}),
+    onSome: ({ from }) => ({ from }),
+  });
 const searching = (
   by: Arranging,
   query: string,
   trail: ReadonlyArray<PageStart> = [],
   settle = false,
 ) => {
-  const start = Option.match(Option.fromUndefinedOr(trail.at(-1)), {
-    onNone: () => ({}),
-    onSome: ({ from }) => ({ from }),
-  });
-  const asked = { query, ...start, ...(settle ? { settle } : {}), ...arrangedBy(by) };
+  const asked = { query, ...startOf(trail), ...(settle ? { settle } : {}), ...arrangedBy(by) };
   return SearchLibrary.make(asked).pipe(
     Command.match({
       onSuccess: ({ rows, next, total }) => Action.Found({ rows, next, total, query, trail }),
@@ -358,6 +426,8 @@ type Arranging = {
   readonly arranges: boolean;
   readonly sort: TrackSort | null;
   readonly filters: typeof Filters.Type;
+  // The album whose tracks are listed, or null for the whole library's.
+  readonly opened: typeof AlbumKey.Type | null;
 };
 const lowered = {
   Title: "title",
@@ -372,17 +442,20 @@ const lowered = {
  * The order and filters a search carries. A library that does not arrange itself is asked
  * for none: the table orders the page it holds, and there is nothing to filter by.
  */
-const arrangedBy = ({ arranges, sort, filters }: Arranging) =>
+const orderOf = (sort: TrackSort | null) =>
+  sort === null ? {} : { order: { by: lowered[sort.column], descending: sort.descending } };
+const arrangedBy = ({ arranges, sort, filters, opened }: Arranging) =>
   !arranges
     ? {}
-    : {
-        ...(sort === null
-          ? {}
-          : { order: { by: lowered[sort.column], descending: sort.descending } }),
-        ...(filters.genre === "" ? {} : { genre: filters.genre }),
-        ...(filters.year === "" ? {} : { year: Number(filters.year) }),
-        ...(filters.format === "" ? {} : { format: filters.format }),
-      };
+    : opened !== null
+      ? // An album's tracks are all of it, whatever the filters say.
+        { ...orderOf(sort), album: opened }
+      : {
+          ...orderOf(sort),
+          ...(filters.genre === "" ? {} : { genre: filters.genre }),
+          ...(filters.year === "" ? {} : { year: Number(filters.year) }),
+          ...(filters.format === "" ? {} : { format: filters.format }),
+        };
 const filtering = (filters: typeof Filters.Type) =>
   filters.genre !== "" || filters.year !== "" || filters.format !== "";
 const filteredBy = (field: (typeof filterFields)[number], value: string) =>
@@ -401,7 +474,7 @@ const pagesTo = (
   held: {
     readonly trail: ReadonlyArray<PageStart>;
     readonly next: string | null;
-    readonly found: ReadonlyArray<unknown>;
+    readonly found: { readonly length: number };
   },
 ): ReadonlyArray<PageStart> | undefined => {
   const { trail, next, found } = held;
@@ -415,16 +488,94 @@ const pagesTo = (
         ]);
   return Option.getOrUndefined(pages);
 };
+/** What the screen holds of the library's albums and artists, besides how it arranges tracks. */
+type Shelving = Arranging & {
+  readonly view: View;
+  readonly albumOrder: (typeof albumSorts)[number];
+  // The artist whose albums are listed, or "" for every album.
+  readonly byArtist: string;
+};
+/** A page of the library's albums, and what the Player is told when it answers or fails. */
+const listingAlbums = (
+  by: Shelving,
+  query: string,
+  trail: ReadonlyArray<PageStart> = [],
+  settle = false,
+) =>
+  BrowseAlbums.make({
+    query,
+    ...startOf(trail),
+    ...(settle ? { settle } : {}),
+    order: { by: by.albumOrder, descending: false },
+    ...(by.byArtist === "" ? {} : { artist: by.byArtist }),
+    ...(by.filters.genre === "" ? {} : { genre: by.filters.genre }),
+    ...(by.filters.year === "" ? {} : { year: Number(by.filters.year) }),
+  }).pipe(
+    Command.match({
+      onSuccess: ({ albums, next, total }) =>
+        Action.AlbumsFound({ albums, next, total, query, trail }),
+      onFailure: ({ reason }) => Action.LibraryFailed({ reason }),
+    }),
+  );
+/** A page of the library's artists. */
+const listingArtists = (query: string, trail: ReadonlyArray<PageStart> = [], settle = false) =>
+  BrowseArtists.make({ query, ...startOf(trail), ...(settle ? { settle } : {}) }).pipe(
+    Command.match({
+      onSuccess: ({ artists, next, total }) =>
+        Action.ArtistsFound({ artists, next, total, query, trail }),
+      onFailure: ({ reason }) => Action.LibraryFailed({ reason }),
+    }),
+  );
+/** What the screen shows: an album opened shows its tracks. */
+const shownOf = (model: Pick<Shelving, "view" | "opened">): View =>
+  model.view === "Albums" && model.opened !== null ? "Tracks" : model.view;
+/** Asks again for what the screen shows, by the words given, from the page `trail` reaches. */
+const relisting = (
+  by: Shelving,
+  query: string,
+  trail: ReadonlyArray<PageStart> = [],
+  settle = false,
+) =>
+  Match.value(shownOf(by)).pipe(
+    Match.when("Albums", () => listingAlbums(by, query, trail, settle)),
+    Match.when("Artists", () => listingArtists(query, trail, settle)),
+    Match.when("Tracks", () => searching(by, query, trail, settle)),
+    Match.exhaustive,
+  );
+/** An album as a sleeve on the grid: with its picture, where its cover has an address yet. */
+const tileOf =
+  (covers: Readonly<Record<string, string>>) =>
+  (album: typeof LibraryAlbum.Type): AlbumTile => {
+    const picture = album.cover === undefined ? undefined : covers[album.cover];
+    return {
+      id: albumId(album),
+      name: album.name,
+      ...(album.artist === undefined ? {} : { artist: album.artist }),
+      ...(album.year === undefined ? {} : { year: album.year }),
+      tracks: album.tracks,
+      seconds: album.seconds,
+      ...(picture === undefined ? {} : { picture }),
+    };
+  };
+/** The covers whose addresses are kept: those the list shown still names. */
+const keptCovers = (covers: Readonly<Record<string, string>>, named: ReadonlySet<string>) =>
+  Object.fromEntries(Object.entries(covers).filter(([cover]) => named.has(cover)));
 /** What the library says of the page it shows, and of where that stands among the rest. */
-const pageNote = (found: number, before: number, more: boolean, total: number | null) =>
+const pageNote = (
+  found: number,
+  before: number,
+  more: boolean,
+  total: number | null,
+  [one, many]: readonly [string, string] = ["track", "tracks"],
+) =>
   before === 0 && !more
-    ? `${found} ${found === 1 ? "track" : "tracks"}`
+    ? `${found} ${found === 1 ? one : many}`
     : total !== null
-      ? `tracks ${before + 1}–${before + found} of ${total}`
+      ? `${many} ${before + 1}–${before + found} of ${total}`
       : more
         ? // Such a library does not say how many tracks matched, only that more follow.
-          `tracks ${before + 1}–${before + found} · more follow`
-        : `tracks ${before + 1}–${before + found} of ${before + found}`;
+          `${many} ${before + 1}–${before + found} · more follow`
+        : `${many} ${before + 1}–${before + found} of ${before + found}`;
 // What the library says beside its search: how far it has got.
 const libraryNote = (server: string, searched: boolean, page: string) =>
   server === ""
@@ -488,6 +639,244 @@ type LibraryShown = {
   readonly facets: typeof LibraryFacets.Type;
   readonly filters: typeof Filters.Type;
   readonly total: number | null;
+  readonly shelved: boolean;
+  readonly view: View;
+  readonly albums: ReadonlyArray<typeof LibraryAlbum.Type>;
+  readonly albumShelf: typeof Shelf.Type;
+  readonly albumPicked: string;
+  readonly albumOrder: (typeof albumSorts)[number];
+  readonly artists: ReadonlyArray<typeof LibraryArtist.Type>;
+  readonly artistShelf: typeof Shelf.Type;
+  readonly artistPicked: string;
+  readonly opened: typeof AlbumKey.Type | null;
+  readonly byArtist: string;
+};
+/** The list shown, as its pages stand. */
+const heldOf = (model: LibraryShown) =>
+  Match.value(shownOf(model)).pipe(
+    Match.when("Albums", () => ({ ...model.albumShelf, found: model.albums.length })),
+    Match.when("Artists", () => ({ ...model.artistShelf, found: model.artists.length })),
+    Match.when("Tracks", () => ({
+      next: model.next,
+      trail: model.trail,
+      total: model.total,
+      sought: model.sought,
+      found: model.found.length,
+    })),
+    Match.exhaustive,
+  );
+const nouns = {
+  Tracks: ["track", "tracks"],
+  Albums: ["album", "albums"],
+  Artists: ["artist", "artists"],
+} as const satisfies Record<View, readonly [string, string]>;
+/** One of the keys for what the screen lists. They interlock: the one down is the one lit. */
+const viewKey = (h: Html.H<Action>, shown: View, view: View) =>
+  h.span
+    .class("player-browser-key")
+    .key(view)
+    .children(
+      PushButton(h, {
+        key: `view:${view}`,
+        props: {
+          label: `List the library's ${view.toLowerCase()}`,
+          legend: view.toUpperCase(),
+          shape: "Key",
+          ring: "#8fe08a",
+          lit: shown === view,
+          on: shown === view,
+        },
+        onEmit: { Pressed: () => Action.Viewed({ view }), Released: () => undefined },
+      }),
+    );
+/** Where in the library an album opened, or an artist's albums, stand. */
+const crumbOf = (model: LibraryShown) =>
+  [
+    model.byArtist === "" ? "Albums" : `Artists › ${model.byArtist}`,
+    ...(model.opened === null ? [] : [model.opened.name]),
+  ].join(" › ");
+/** What a list of albums or artists says when it holds nothing. */
+const shelfEmpty = (sought: string, filtered: boolean, noun: string) =>
+  sought === "" && !filtered ? `The library has no ${noun}` : "No matches";
+/** An album as a sleeve shows it: its cover, where it has an address yet, or its face. */
+const albumTags = (covers: Readonly<Record<string, string>>, album: typeof LibraryAlbum.Type) => {
+  const picture = album.cover === undefined ? undefined : covers[album.cover];
+  return {
+    name: album.name,
+    title: album.name,
+    album: album.name,
+    ...(album.artist === undefined ? {} : { artist: album.artist }),
+    ...(album.year === undefined ? {} : { year: String(album.year) }),
+    ...(picture === undefined ? {} : { picture }),
+  };
+};
+/** The library's albums as sleeves, and beside them what is known of the one picked. */
+const albumParts = (h: Html.H<Action>, model: LibraryShown) => {
+  const picked = Option.fromUndefinedOr(
+    model.albums.find((album) => albumId(album) === model.albumPicked),
+  );
+  const open = () =>
+    Option.match(picked, {
+      onNone: () => undefined,
+      onSome: (album) => Action.AlbumOpened({ id: albumId(album) }),
+    });
+  return [
+    AlbumGrid(h, {
+      key: "albums",
+      props: {
+        label: "Albums",
+        albums: model.albums.map(tileOf(model.covers)),
+        empty: shelfEmpty(
+          model.albumShelf.sought,
+          model.filters.genre !== "" || model.filters.year !== "" || model.byArtist !== "",
+          "albums",
+        ),
+        selected: model.albumPicked,
+      },
+      onEmit: {
+        Selected: ({ id }) => Action.AlbumPicked({ id }),
+        Chosen: ({ id }) => Action.AlbumOpened({ id }),
+      },
+    }),
+    h.div
+      .class("player-browser-picked")
+      .key("picked-album")
+      .attrs({ role: "group", "aria-label": "Picked album" })
+      .children(
+        h.div
+          .class("player-browser-facts")
+          .key("facts")
+          .children(
+            Option.match(picked, {
+              onNone: () => [
+                h.p
+                  .class("player-library-note")
+                  .key("none")
+                  .children("Pick an album to see what is known of it"),
+              ],
+              onSome: (album) => [
+                h.div
+                  .class("player-browser-head")
+                  .key("head")
+                  .children(
+                    h.div.class("player-browser-art").children(
+                      Sleeve(h, {
+                        key: `album:${albumId(album)}`,
+                        props: {
+                          label: "Picked album's artwork",
+                          layout: "Cover",
+                          status: SleeveStatus.Tagged({ tags: albumTags(model.covers, album) }),
+                        },
+                        onEmit: () => undefined,
+                      }),
+                    ),
+                    h.div
+                      .class("player-browser-title")
+                      .attr("title", album.name)
+                      .children(album.name),
+                  ),
+                known(h, "Artist", album.artist ?? variousArtists),
+                known(h, "Holds", albumFacts(album)),
+              ],
+            }),
+          ),
+        h.span
+          .class("player-browser-load")
+          .key("open")
+          .children(
+            PushButton(h, {
+              key: "open-album",
+              props: {
+                label: "Open the picked album",
+                legend: "OPEN",
+                shape: "Key",
+                ring: "#8fe08a",
+                lit: false,
+                disabled: Option.isNone(picked),
+                hint: "Or press an album twice, or Enter on it",
+              },
+              onEmit: { Pressed: open, Released: () => undefined },
+            }),
+          ),
+      ),
+  ];
+};
+/** The library's artists as a list, and beside it what is known of the one picked. */
+const artistParts = (h: Html.H<Action>, model: LibraryShown) => {
+  const picked = Option.fromUndefinedOr(
+    model.artists.find((artist) => artist.name === model.artistPicked),
+  );
+  const open = () =>
+    Option.match(picked, {
+      onNone: () => undefined,
+      onSome: ({ name }) => Action.ArtistOpened({ id: name }),
+    });
+  return [
+    ArtistList(h, {
+      key: "artists",
+      props: {
+        label: "Artists",
+        artists: model.artists.map(({ name, albums, tracks }) => ({
+          id: name,
+          name,
+          albums,
+          tracks,
+        })),
+        empty: shelfEmpty(model.artistShelf.sought, false, "artists"),
+        selected: model.artistPicked,
+      },
+      onEmit: {
+        Selected: ({ id }) => Action.ArtistPicked({ id }),
+        Chosen: ({ id }) => Action.ArtistOpened({ id }),
+      },
+    }),
+    h.div
+      .class("player-browser-picked")
+      .key("picked-artist")
+      .attrs({ role: "group", "aria-label": "Picked artist" })
+      .children(
+        h.div
+          .class("player-browser-facts")
+          .key("facts")
+          .children(
+            Option.match(picked, {
+              onNone: () => [
+                h.p
+                  .class("player-library-note")
+                  .key("none")
+                  .children("Pick an artist to see their albums"),
+              ],
+              onSome: (artist) => [
+                h.div
+                  .class("player-browser-title")
+                  .key("name")
+                  .attr("title", artist.name)
+                  .children(artist.name),
+                known(h, "Albums", String(artist.albums)),
+                known(h, "Tracks", String(artist.tracks)),
+              ],
+            }),
+          ),
+        h.span
+          .class("player-browser-load")
+          .key("open")
+          .children(
+            PushButton(h, {
+              key: "open-artist",
+              props: {
+                label: "List the picked artist's albums",
+                legend: "OPEN",
+                shape: "Key",
+                ring: "#8fe08a",
+                lit: false,
+                disabled: Option.isNone(picked),
+                hint: "Or press an artist twice, or Enter on them",
+              },
+              onEmit: { Pressed: open, Released: () => undefined },
+            }),
+          ),
+      ),
+  ];
 };
 // The line the table has picked, where the page shown still holds it.
 const pickedIn = (model: Pick<LibraryShown, "found" | "selected">) =>
@@ -504,8 +893,10 @@ const known = <M>(h: Html.H<M>, caption: string, value: string | undefined) =>
 // and the pages before and after.
 const libraryScreen = (h: Html.H<Action>, model: LibraryShown, playing: string) => {
   const connected = model.server !== "";
-  const before = model.trail.at(-1)?.before ?? 0;
-  const paged = model.trail.length > 0 || model.next !== null;
+  const shown = shownOf(model);
+  const held = heldOf(model);
+  const before = held.trail.at(-1)?.before ?? 0;
+  const paged = held.trail.length > 0 || held.next !== null;
   const picked = pickedIn(model);
   const lines = model.found.map(lineOf(model.covers));
   const nonePicked = Option.isNone(picked);
@@ -549,7 +940,7 @@ const libraryScreen = (h: Html.H<Action>, model: LibraryShown, playing: string) 
               ? libraryNote(
                   model.server,
                   model.searched,
-                  pageNote(model.found.length, before, model.next !== null, model.total) +
+                  pageNote(held.found, before, held.next !== null, held.total, nouns[shown]) +
                     // Where the library does not order itself, the table orders the page it
                     // holds, and no more of the library than that.
                     (paged && model.sort !== null && !model.arranges
@@ -558,6 +949,10 @@ const libraryScreen = (h: Html.H<Action>, model: LibraryShown, playing: string) 
                 )
               : model.refused,
           ),
+        h.span
+          .class("player-browser-views")
+          .attrs({ role: "group", "aria-label": "What the library lists" })
+          .children(model.shelved && views.map((view) => viewKey(h, model.view, view))),
         h.span.class("player-browser-key").children(
           PushButton(h, {
             key: "source",
@@ -589,6 +984,7 @@ const libraryScreen = (h: Html.H<Action>, model: LibraryShown, playing: string) 
       ),
       // A library that arranges itself can be cut down to one genre, year or kind of file.
       model.arranges &&
+        model.view === "Tracks" &&
         h.div
           .class("player-browser-filters")
           .key("filters")
@@ -598,6 +994,49 @@ const libraryScreen = (h: Html.H<Action>, model: LibraryShown, playing: string) 
             filterOf(h, "Year", model.filters.year, model.facets.years),
             filterOf(h, "Format", model.filters.format, model.facets.formats, (kind) =>
               kind.toUpperCase(),
+            ),
+          ),
+      // Albums are listed in an order, and can be cut down to one genre or year.
+      shown === "Albums" &&
+        h.div
+          .class("player-browser-filters")
+          .key("album-filters")
+          .attrs({ role: "group", "aria-label": "Filters" })
+          .children(
+            Picker(h, {
+              key: "Order",
+              props: {
+                label: "Album order",
+                legend: "Order",
+                value: model.albumOrder,
+                options: albumSorts.map((by) => ({ value: by, text: albumOrderTitles[by] })),
+              },
+              onEmit: { Picked: ({ value }) => Action.AlbumsOrdered({ value }) },
+            }),
+            filterOf(h, "Genre", model.filters.genre, model.facets.genres),
+            filterOf(h, "Year", model.filters.year, model.facets.years),
+          ),
+      // Where an album opened, or an artist's albums, stand, and the key back to where one was.
+      model.view === "Albums" &&
+        (model.opened !== null || model.byArtist !== "") &&
+        h.div
+          .class("player-browser-crumbs")
+          .key("crumbs")
+          .attrs({ role: "navigation", "aria-label": "Where in the library" })
+          .children(
+            h.p.class("player-browser-crumb").children(crumbOf(model)),
+            h.span.class("player-browser-key").children(
+              PushButton(h, {
+                key: "back",
+                props: {
+                  label: "Back to where the library was",
+                  legend: "BACK",
+                  shape: "Key",
+                  ring: "#8fe08a",
+                  lit: false,
+                },
+                onEmit: { Pressed: () => Action.Back(), Released: () => undefined },
+              }),
             ),
           ),
       // The login stands open until a library answers, and behind its key after.
@@ -659,101 +1098,113 @@ const libraryScreen = (h: Html.H<Action>, model: LibraryShown, playing: string) 
         .class("player-browser-body")
         .key("body")
         .children(
-          TrackTable(h, {
-            key: "tracks",
-            props: {
-              label: "Tracks",
-              // A library that arranges itself has already ordered what it sent.
-              rows: model.arranges ? lines : sortedTracks(lines, model.sort ?? undefined),
-              // Every line has artwork: its cover, or its genre's face where it has none.
-              pictured: true,
-              empty: emptyNote(model.searched, model.sought, filtering(model.filters)),
-              ...(model.sort === null ? {} : { sort: model.sort }),
-              selected: model.selected,
-              current: model.asked,
-              disabled: !connected,
-            },
-            onEmit: {
-              Sorted: ({ column }) => Action.Sorted({ column }),
-              Selected: ({ id }) => Action.Selected({ id }),
-              Chosen: ({ id }) => Action.Chosen({ id }),
-            },
-          }),
-          h.div
-            .class("player-browser-picked")
-            .attrs({ role: "group", "aria-label": "Picked track" })
-            .children(
-              // What is known of it goes by under the key that loads it, which stays put.
-              h.div
-                .class("player-browser-facts")
-                .key("facts")
-                .children(
-                  Option.match(picked, {
-                    onNone: () => [
-                      h.p
-                        .class("player-library-note")
-                        .key("none")
-                        .children(connected ? "Pick a track to see what is known of it" : ""),
-                    ],
-                    onSome: (row) => [
-                      h.div
-                        .class("player-browser-head")
-                        .key("head")
-                        .children(
-                          h.div.class("player-browser-art").children(
-                            Sleeve(h, {
-                              // A sleeve remembers what became of its picture, so each track has its own.
-                              key: `art:${row.id}`,
-                              props: {
-                                label: "Picked track's artwork",
-                                layout: "Cover",
-                                status: SleeveStatus.Tagged({
-                                  tags: sleeveOf(lineOf(model.covers)(row)),
-                                }),
-                              },
-                              onEmit: () => undefined,
-                            }),
-                          ),
-                          h.div
-                            .class("player-browser-title")
-                            .attr("title", row.title)
-                            .children(row.title),
-                        ),
-                      known(h, "Artist", row.artist),
-                      known(h, "Album", row.album),
-                      known(h, "Genre", row.genre),
-                      known(h, "Year", row.year === undefined ? undefined : String(row.year)),
-                      known(h, "Format", row.format?.toUpperCase()),
-                      known(
-                        h,
-                        "Time",
-                        row.seconds === undefined ? undefined : trackTime(row.seconds),
-                      ),
-                    ],
-                  }),
-                ),
-              h.span
-                .class("player-browser-load")
-                .key("load")
-                .children(
-                  PushButton(h, {
-                    key: "load",
+          ...(shown === "Albums"
+            ? albumParts(h, model)
+            : shown === "Artists"
+              ? artistParts(h, model)
+              : [
+                  TrackTable(h, {
+                    key: "tracks",
                     props: {
-                      label: "Load the picked track",
-                      legend: "LOAD",
-                      shape: "Key",
-                      ring: "#8fe08a",
-                      lit: loading,
-                      disabled: nonePicked,
-                      hint: "Or press a line twice, or Enter on it",
+                      label: "Tracks",
+                      // A library that arranges itself has already ordered what it sent.
+                      rows: model.arranges ? lines : sortedTracks(lines, model.sort ?? undefined),
+                      // Every line has artwork: its cover, or its genre's face where it has none.
+                      pictured: true,
+                      empty: emptyNote(model.searched, model.sought, filtering(model.filters)),
+                      ...(model.sort === null ? {} : { sort: model.sort }),
+                      selected: model.selected,
+                      current: model.asked,
+                      disabled: !connected,
                     },
                     onEmit: {
-                      Pressed: load,
-                      Released: () => undefined,
+                      Sorted: ({ column }) => Action.Sorted({ column }),
+                      Selected: ({ id }) => Action.Selected({ id }),
+                      Chosen: ({ id }) => Action.Chosen({ id }),
                     },
                   }),
-                ),
-            ),
+                  h.div
+                    .class("player-browser-picked")
+                    .attrs({ role: "group", "aria-label": "Picked track" })
+                    .children(
+                      // What is known of it goes by under the key that loads it, which stays put.
+                      h.div
+                        .class("player-browser-facts")
+                        .key("facts")
+                        .children(
+                          Option.match(picked, {
+                            onNone: () => [
+                              h.p
+                                .class("player-library-note")
+                                .key("none")
+                                .children(
+                                  connected ? "Pick a track to see what is known of it" : "",
+                                ),
+                            ],
+                            onSome: (row) => [
+                              h.div
+                                .class("player-browser-head")
+                                .key("head")
+                                .children(
+                                  h.div.class("player-browser-art").children(
+                                    Sleeve(h, {
+                                      // A sleeve remembers what became of its picture, so each track has its own.
+                                      key: `art:${row.id}`,
+                                      props: {
+                                        label: "Picked track's artwork",
+                                        layout: "Cover",
+                                        status: SleeveStatus.Tagged({
+                                          tags: sleeveOf(lineOf(model.covers)(row)),
+                                        }),
+                                      },
+                                      onEmit: () => undefined,
+                                    }),
+                                  ),
+                                  h.div
+                                    .class("player-browser-title")
+                                    .attr("title", row.title)
+                                    .children(row.title),
+                                ),
+                              known(h, "Artist", row.artist),
+                              known(h, "Album", row.album),
+                              known(h, "Genre", row.genre),
+                              known(
+                                h,
+                                "Year",
+                                row.year === undefined ? undefined : String(row.year),
+                              ),
+                              known(h, "Format", row.format?.toUpperCase()),
+                              known(
+                                h,
+                                "Time",
+                                row.seconds === undefined ? undefined : trackTime(row.seconds),
+                              ),
+                            ],
+                          }),
+                        ),
+                      h.span
+                        .class("player-browser-load")
+                        .key("load")
+                        .children(
+                          PushButton(h, {
+                            key: "load",
+                            props: {
+                              label: "Load the picked track",
+                              legend: "LOAD",
+                              shape: "Key",
+                              ring: "#8fe08a",
+                              lit: loading,
+                              disabled: nonePicked,
+                              hint: "Or press a line twice, or Enter on it",
+                            },
+                            onEmit: {
+                              Pressed: load,
+                              Released: () => undefined,
+                            },
+                          }),
+                        ),
+                    ),
+                ]),
         ),
       h.div
         .class("player-browser-foot")
@@ -774,7 +1225,7 @@ const libraryScreen = (h: Html.H<Action>, model: LibraryShown, playing: string) 
                 shape: "Key",
                 ring: "#8fe08a",
                 lit: false,
-                disabled: model.trail.length === 0,
+                disabled: held.trail.length === 0,
               },
               onEmit: {
                 Pressed: () => Action.Paged({ to: "Previous" }),
@@ -791,7 +1242,7 @@ const libraryScreen = (h: Html.H<Action>, model: LibraryShown, playing: string) 
                 shape: "Key",
                 ring: "#8fe08a",
                 lit: false,
-                disabled: model.next === null,
+                disabled: held.next === null,
               },
               onEmit: { Pressed: () => Action.Paged({ to: "Next" }), Released: () => undefined },
             }),
@@ -907,6 +1358,20 @@ const Controls = Html.component({
     facets: LibraryFacets,
     filters: Filters,
     total: Schema.NullOr(Schema.Number),
+    // Whether the library lists its albums and artists; which it shows; the latest page of
+    // each, where it stands, and the one picked; the order albums are listed in; the album
+    // opened, or null; and the artist whose albums are listed, or "".
+    shelved: Schema.Boolean,
+    view: Schema.Literals(views),
+    albums: Schema.Array(LibraryAlbum),
+    albumShelf: Shelf,
+    albumPicked: Schema.String,
+    albumOrder: Schema.Literals(albumSorts),
+    artists: Schema.Array(LibraryArtist),
+    artistShelf: Shelf,
+    artistPicked: Schema.String,
+    opened: Schema.NullOr(AlbumKey),
+    byArtist: Schema.String,
     // Why the library last stopped, or "" while it has not.
     refused: Schema.String,
     // How the panel was dressed before the Mleko theme dressed it, to put back after.
@@ -990,6 +1455,8 @@ const Controls = Html.component({
       facets: noFacets,
       filters: noFilters,
       total: null,
+      ...unshelved,
+      albumOrder: "name" as const,
       refused: "",
       undressed: null,
     }).run(
@@ -1028,7 +1495,7 @@ const Controls = Html.component({
       case "Typed":
         // The search is made as its words are typed, from the first page.
         return a.field === "Query" && $.model.server !== ""
-          ? $.evolve({ query: a.value, refused: "" }).run(searching($.model, a.value, [], true))
+          ? $.evolve({ query: a.value, refused: "" }).run(relisting($.model, a.value, [], true))
           : $.evolve(typedInto(a.field, a.value));
       case "Connect": {
         const { address, username, password } = $.model;
@@ -1047,11 +1514,12 @@ const Controls = Html.component({
           facets: noFacets,
           filters: noFilters,
           total: null,
+          ...unshelved,
         }).run(
           ConnectLibrary.make({ url: address, username, password: Redacted.make(password) }).pipe(
             Command.match({
-              onSuccess: ({ name, arranges, facets }) =>
-                Action.Connected({ server: name, arranges, facets }),
+              onSuccess: ({ name, arranges, facets, shelved }) =>
+                Action.Connected({ server: name, arranges, facets, shelved }),
               onFailure: ({ reason }) => Action.LibraryFailed({ reason }),
             }),
           ),
@@ -1064,6 +1532,7 @@ const Controls = Html.component({
           server: a.server,
           arranges: a.arranges,
           facets: a.facets,
+          shelved: a.shelved,
           password: "",
           refused: "",
           login: false,
@@ -1082,7 +1551,7 @@ const Controls = Html.component({
       case "Search":
         // An empty search is a search too: it lists what the library has.
         if ($.model.server === "") return $.model;
-        return $.evolve({ refused: "" }).run(searching($.model, $.model.query));
+        return $.evolve({ refused: "" }).run(relisting($.model, $.model.query));
       case "Found": {
         // An address is kept while the page still has a track of that cover, and each
         // cover that has none yet is asked for once.
@@ -1106,7 +1575,9 @@ const Controls = Html.component({
       }
       case "Covered":
         // One that comes after its page has gone is for no track here, and is passed over.
-        return a.address === null || !$.model.found.some((row) => row.cover === a.cover)
+        return a.address === null ||
+          (!$.model.found.some((row) => row.cover === a.cover) &&
+            !$.model.albums.some((album) => album.cover === a.cover))
           ? $.model
           : $.evolve({ covers: { ...$.model.covers, [a.cover]: a.address } });
       case "Source":
@@ -1121,16 +1592,116 @@ const Controls = Html.component({
       case "Filtered": {
         const filters = { ...$.model.filters, ...filteredBy(a.field, a.value) };
         return $.evolve({ filters, refused: "" }).run(
-          searching({ ...$.model, filters }, $.model.query),
+          relisting({ ...$.model, filters }, $.model.query),
         );
       }
       case "Selected":
         return $.evolve({ selected: a.id });
       case "Paged": {
-        const pages = pagesTo(a.to, $.model);
+        const held = heldOf($.model);
+        const pages = pagesTo(a.to, { ...held, found: { length: held.found } });
         return pages === undefined
           ? $.model
-          : $.evolve({ refused: "" }).run(searching($.model, $.model.sought, pages));
+          : $.evolve({ refused: "" }).run(relisting($.model, held.sought, pages));
+      }
+      case "Viewed": {
+        // A key pressed lists from the top what it is for, even the list already shown.
+        const listed = { view: a.view, opened: null, byArtist: "" };
+        return $.evolve({ ...listed, refused: "" }).run(
+          relisting({ ...$.model, ...listed }, $.model.query),
+        );
+      }
+      case "AlbumsFound": {
+        const named = new Set(
+          a.albums.flatMap((album) => (album.cover === undefined ? [] : [album.cover])),
+        );
+        const covers = keptCovers($.model.covers, named);
+        return $.evolve({
+          covers,
+          albums: a.albums,
+          albumShelf: { next: a.next, total: a.total, trail: a.trail, sought: a.query },
+          searched: true,
+          albumPicked: a.albums.some((album) => albumId(album) === $.model.albumPicked)
+            ? $.model.albumPicked
+            : "",
+        }).run(...[...named].filter((cover) => !(cover in covers)).map(covering));
+      }
+      case "ArtistsFound":
+        return $.evolve({
+          artists: a.artists,
+          artistShelf: { next: a.next, total: a.total, trail: a.trail, sought: a.query },
+          searched: true,
+          artistPicked: a.artists.some((artist) => artist.name === $.model.artistPicked)
+            ? $.model.artistPicked
+            : "",
+        });
+      case "AlbumPicked":
+        return $.evolve({ albumPicked: a.id });
+      case "ArtistPicked":
+        return $.evolve({ artistPicked: a.id });
+      case "AlbumOpened": {
+        const album = $.model.albums.find((held) => albumId(held) === a.id);
+        if (album === undefined) return $.model;
+        // An album opened lists its tracks in its own order, from its first, whatever was sought.
+        const opened = { name: album.name, albumArtist: album.albumArtist };
+        const sort = { column: "Album" as const, descending: false };
+        return $.evolve({
+          opened,
+          sort,
+          query: "",
+          albumPicked: a.id,
+          found: [],
+          selected: "",
+          trail: [],
+          next: null,
+          total: null,
+          refused: "",
+        }).run(searching({ ...$.model, opened, sort }, ""));
+      }
+      case "ArtistOpened": {
+        const artist = $.model.artists.find((held) => held.name === a.id);
+        if (artist === undefined) return $.model;
+        const listed = { view: "Albums" as const, byArtist: artist.name, opened: null };
+        return $.evolve({
+          ...listed,
+          query: "",
+          artistPicked: a.id,
+          albums: [],
+          albumShelf: firstShelf,
+          albumPicked: "",
+          refused: "",
+        }).run(listingAlbums({ ...$.model, ...listed }, ""));
+      }
+      case "Back": {
+        // Back from an album is to the albums it was among, as they were left, with their
+        // covers asked for again where its tracks let them go.
+        if ($.model.opened !== null) {
+          const { covers } = $.model;
+          const missing = new Set(
+            $.model.albums.flatMap((album) =>
+              album.cover === undefined || album.cover in covers ? [] : [album.cover],
+            ),
+          );
+          return $.evolve({ opened: null, query: $.model.albumShelf.sought, refused: "" }).run(
+            ...[...missing].map(covering),
+          );
+        }
+        // Back from an artist's albums is to the artists, as they were left.
+        return $.model.byArtist === ""
+          ? $.model
+          : $.evolve({
+              view: "Artists",
+              byArtist: "",
+              query: $.model.artistShelf.sought,
+              refused: "",
+            });
+      }
+      case "AlbumsOrdered": {
+        const albumOrder = albumSorts.find((by) => by === a.value);
+        if (albumOrder === undefined) return $.model;
+        return $.evolve({ albumOrder, refused: "" }).run(
+          listingAlbums({ ...$.model, albumOrder }, $.model.query),
+        );
       }
       case "Chosen":
         return $.evolve({ asked: a.id, refused: "" }).run(

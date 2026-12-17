@@ -49,6 +49,7 @@ export const reasonFor = (error: { readonly _tag: string }) =>
     Match.when(Match.instanceOf(ProtocolFailure), refusal),
     Match.when(Match.instanceOf(SourceFailure), (failure) => failure.reason),
     Match.when({ _tag: "NotConnected" }, () => "Connect to a library first"),
+    Match.when({ _tag: "NoShelves" }, () => "This library does not list its albums and artists"),
     Match.when({ _tag: "HttpClientError" }, () => "The library did not answer at that address"),
     Match.orElse(() => "The library's answer could not be read"),
   );
@@ -126,6 +127,8 @@ const sourceOver = (address: string, name: string, client: Client): MusicSource 
     // Its search takes no order and no filter, and does not say how many songs matched.
     arranges: false,
     facets: noFacets,
+    // Navidrome has albums and artists of its own; they are not reached yet (docs/adr/0029).
+    shelves: Option.none(),
     search: (query, from) =>
       Effect.flatMap(
         client.api.search3({

@@ -123,6 +123,8 @@ it.effect("connects with a salted token, never the password, and names the serve
       name: "navidrome 0.65.0",
       arranges: false,
       facets: { genres: [], years: [], formats: [] },
+      // Nor does the Player reach its albums and artists yet.
+      shelved: false,
     });
     const [ping] = seen;
     expect(ping?.origin).toBe("http://127.0.0.1:4533");
