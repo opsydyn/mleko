@@ -83,6 +83,64 @@ export type Arranged = {
   readonly genre?: string;
   readonly year?: number;
   readonly format?: string;
+  /** Only the tracks of one album, as it is told apart: its name and its album artist, or "". */
+  readonly album?: { readonly name: string; readonly albumArtist: string };
+  /** Only the tracks of one artist: theirs, or on their album. */
+  readonly artist?: string;
+};
+
+/** What a source says of an album, read off its tracks (docs/adr/0029-albums-and-artists.md). */
+export type SourceAlbum = {
+  readonly name: string;
+  /** Who it is by. Left out, it is by various artists. */
+  readonly artist?: string;
+  /** Who its tracks' tags say it is by, which its tracks are asked for by; "" for none. */
+  readonly albumArtist: string;
+  readonly year?: number;
+  readonly tracks: number;
+  readonly seconds: number;
+  /** The source's id for its cover, where it has one. */
+  readonly cover?: string;
+};
+
+/** What a source says of an artist. */
+type SourceArtist = {
+  readonly name: string;
+  readonly albums: number;
+  readonly tracks: number;
+};
+
+/** What an album list can be ordered by. */
+export const albumSorts = ["name", "artist", "year"] as const;
+
+/** How albums are asked for: in an order, and only those of an artist, genre or year. */
+export type AlbumsAsked = {
+  readonly order?: { readonly by: (typeof albumSorts)[number]; readonly descending: boolean };
+  readonly artist?: string;
+  readonly genre?: string;
+  readonly year?: number;
+};
+
+/** A page of something a source lists, where the next starts, and how many there are in all. */
+type Page<A> = {
+  readonly entries: ReadonlyArray<A>;
+  readonly next: Option.Option<string>;
+  readonly total: Option.Option<number>;
+};
+
+/** A source's albums and artists, for a source that has them. */
+export type Shelves = {
+  /** A page of the albums whose name or artist holds `query`. */
+  readonly albums: (
+    query: string,
+    from?: string,
+    asked?: AlbumsAsked,
+  ) => Effect.Effect<Page<SourceAlbum>, SourceFailure>;
+  /** A page of the artists whose name holds `query`, by name. */
+  readonly artists: (
+    query: string,
+    from?: string,
+  ) => Effect.Effect<Page<SourceArtist>, SourceFailure>;
 };
 
 type Facet = { readonly value: string; readonly tracks: number };
@@ -112,6 +170,8 @@ export type MusicSource = {
   readonly arranges: boolean;
   /** What the library can be filtered by, as it stood when the source was connected to. */
   readonly facets: SourceFacets;
+  /** Its albums and artists, where it has them. */
+  readonly shelves: Option.Option<Shelves>;
   /** A page of what matches `query`: the first, or the one `from` an earlier page's `next`. */
   readonly search: (
     query: string,

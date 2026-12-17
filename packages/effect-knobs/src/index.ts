@@ -182,6 +182,14 @@ export {
   type TrackRow,
   type TrackSort,
 } from "./track-table.ts";
+export {
+  AlbumGrid,
+  AlbumGridEvent,
+  albumFacts,
+  variousArtists,
+  type AlbumTile,
+} from "./album-grid.ts";
+export { ArtistList, ArtistListEvent, type ArtistLine } from "./artist-list.ts";
 export { Sleeve, SleeveEvent, SleeveStatus } from "./sleeve.ts";
 export { genreFamilies, genreFamily, type GenreFamily } from "./genre.ts";
 export { Icon, iconNames, iconPaths, type IconName } from "./icons.ts";

@@ -5,11 +5,14 @@ import { Command } from "effect/ui";
 import { ProtocolFailure } from "@opsydyn/opensubsonic-effect";
 import { reached } from "./milestones";
 import {
+  albumSorts,
   arriving,
   sourceSorts,
+  type AlbumsAsked,
   type Arranged,
   type Arriving,
   type MusicSource,
+  type SourceAlbum,
   type SourceTrack,
 } from "./music-source";
 import { mlekoSource } from "./source-mleko";
@@ -43,6 +46,25 @@ export const LibraryFacets = Schema.Struct({
   formats: Schema.Array(Facet),
 });
 
+/** An album the library's albums show, as the tracks make it. */
+export const LibraryAlbum = Schema.Struct({
+  name: Schema.String,
+  artist: Schema.optionalKey(Schema.String),
+  /** Who its tracks' tags say it is by, "" for none: with its name, how its tracks are asked for. */
+  albumArtist: Schema.String,
+  year: Schema.optionalKey(Schema.Number),
+  tracks: Schema.Number,
+  seconds: Schema.Number,
+  cover: Schema.optionalKey(Schema.String),
+});
+
+/** An artist the library's artists show. */
+export const LibraryArtist = Schema.Struct({
+  name: Schema.String,
+  albums: Schema.Number,
+  tracks: Schema.Number,
+});
+
 /** Why the library could not do what was asked, as the panel prints it. */
 const LibraryFailure = Schema.Struct({ reason: Schema.String });
 
@@ -58,6 +80,8 @@ export class ConnectLibrary extends Command.Service<ConnectLibrary>()("mleko/Con
     name: Schema.String,
     arranges: Schema.Boolean,
     facets: LibraryFacets,
+    // Whether it lists its albums and artists.
+    shelved: Schema.Boolean,
   }),
   error: LibraryFailure,
   mode: "switch",
@@ -78,11 +102,52 @@ export class SearchLibrary extends Command.Service<SearchLibrary>()("mleko/Searc
     genre: Schema.optionalKey(Schema.String),
     year: Schema.optionalKey(Schema.Number),
     format: Schema.optionalKey(Schema.String),
+    // Only one album's tracks, or one artist's.
+    album: Schema.optionalKey(Schema.Struct({ name: Schema.String, albumArtist: Schema.String })),
+    artist: Schema.optionalKey(Schema.String),
   },
   // A page of the tracks that match; where the next starts, or null on the last; and how
   // many match on every page together, or null where the library does not say.
   success: Schema.Struct({
     rows: Schema.Array(LibraryRow),
+    next: Schema.NullOr(Schema.String),
+    total: Schema.NullOr(Schema.Number),
+  }),
+  error: LibraryFailure,
+  mode: "switch",
+}) {}
+
+/** A page of the library's albums, as a search of its tracks is one of its tracks. */
+export class BrowseAlbums extends Command.Service<BrowseAlbums>()("mleko/BrowseAlbums", {
+  args: {
+    query: Schema.String,
+    from: Schema.optionalKey(Schema.String),
+    settle: Schema.optionalKey(Schema.Boolean),
+    order: Schema.optionalKey(
+      Schema.Struct({ by: Schema.Literals(albumSorts), descending: Schema.Boolean }),
+    ),
+    artist: Schema.optionalKey(Schema.String),
+    genre: Schema.optionalKey(Schema.String),
+    year: Schema.optionalKey(Schema.Number),
+  },
+  success: Schema.Struct({
+    albums: Schema.Array(LibraryAlbum),
+    next: Schema.NullOr(Schema.String),
+    total: Schema.NullOr(Schema.Number),
+  }),
+  error: LibraryFailure,
+  mode: "switch",
+}) {}
+
+/** A page of the library's artists. */
+export class BrowseArtists extends Command.Service<BrowseArtists>()("mleko/BrowseArtists", {
+  args: {
+    query: Schema.String,
+    from: Schema.optionalKey(Schema.String),
+    settle: Schema.optionalKey(Schema.Boolean),
+  },
+  success: Schema.Struct({
+    artists: Schema.Array(LibraryArtist),
     next: Schema.NullOr(Schema.String),
     total: Schema.NullOr(Schema.Number),
   }),
@@ -128,6 +193,17 @@ const rowOf = (track: SourceTrack): typeof LibraryRow.Type => ({
   ...(track.suffix ? { format: track.suffix } : {}),
   ...(track.seconds ? { seconds: track.seconds } : {}),
   ...(track.cover ? { cover: track.cover } : {}),
+});
+
+/** An album as the library's albums show it. */
+const albumOf = (album: SourceAlbum): typeof LibraryAlbum.Type => ({
+  name: album.name,
+  ...(album.artist === undefined ? {} : { artist: album.artist }),
+  albumArtist: album.albumArtist,
+  ...(album.year === undefined ? {} : { year: album.year }),
+  tracks: album.tracks,
+  seconds: album.seconds,
+  ...(album.cover === undefined ? {} : { cover: album.cover }),
 });
 
 /** How many covers are fetched at once, so a page of them does not crowd out the audio. */
@@ -181,6 +257,13 @@ export const makeLibrary = (
   const source = Effect.flatMap(Ref.get(held), (current) =>
     Option.match(current, {
       onNone: () => Effect.fail({ _tag: "NotConnected" as const }),
+      onSome: Effect.succeed,
+    }),
+  );
+  // Its albums and artists, which a library that has none is never asked for.
+  const shelvesOf = Effect.flatMap(source, (from) =>
+    Option.match(from.shelves, {
+      onNone: () => Effect.fail({ _tag: "NoShelves" as const }),
       onSome: Effect.succeed,
     }),
   );
@@ -238,7 +321,12 @@ export const makeLibrary = (
         letGo(new Set());
         const found = yield* sourceAt(serverAddress(url), username, password);
         yield* Ref.set(held, Option.some(found));
-        return { name: found.name, arranges: found.arranges, facets: found.facets };
+        return {
+          name: found.name,
+          arranges: found.arranges,
+          facets: found.facets,
+          shelved: Option.isSome(found.shelves),
+        };
       }).pipe(Effect.provide(http), Effect.mapError(failed), Effect.withSpan("Library.connect")),
     search: ({
       query,
@@ -262,6 +350,39 @@ export const makeLibrary = (
           total: Option.getOrNull(total),
         };
       }).pipe(Effect.mapError(failed), Effect.withSpan("Library.search")),
+    albums: ({
+      query,
+      from,
+      settle,
+      ...asked
+    }: AlbumsAsked & {
+      readonly query: string;
+      readonly from?: string;
+      readonly settle?: boolean;
+    }) =>
+      Effect.gen(function* () {
+        yield* Effect.sleep(settle === true ? settling : 0);
+        const shelves = yield* shelvesOf;
+        const { entries, next, total } = yield* shelves.albums(query, from, asked);
+        const albums = entries.map(albumOf);
+        letGo(new Set(albums.flatMap((album) => (album.cover === undefined ? [] : [album.cover]))));
+        return { albums, next: Option.getOrNull(next), total: Option.getOrNull(total) };
+      }).pipe(Effect.mapError(failed), Effect.withSpan("Library.albums")),
+    artists: ({
+      query,
+      from,
+      settle,
+    }: {
+      readonly query: string;
+      readonly from?: string;
+      readonly settle?: boolean;
+    }) =>
+      Effect.gen(function* () {
+        yield* Effect.sleep(settle === true ? settling : 0);
+        const shelves = yield* shelvesOf;
+        const { entries, next, total } = yield* shelves.artists(query, from);
+        return { artists: entries, next: Option.getOrNull(next), total: Option.getOrNull(total) };
+      }).pipe(Effect.mapError(failed), Effect.withSpan("Library.artists")),
     cover: thumbnail,
     fetch: ({ id }: { readonly id: string }) =>
       Effect.gen(function* () {
@@ -284,6 +405,8 @@ export const libraryLayer = (load: Load) => {
   return Layer.mergeAll(
     ConnectLibrary.toLayer(library.connect),
     SearchLibrary.toLayer(library.search),
+    BrowseAlbums.toLayer(library.albums),
+    BrowseArtists.toLayer(library.artists),
     FetchCover.toLayer(library.cover),
     FetchSong.toLayer(library.fetch),
   );

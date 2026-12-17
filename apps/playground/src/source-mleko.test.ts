@@ -341,6 +341,8 @@ it.effect("is found at an address where no OpenSubsonic server answers", () =>
       name: "mleko spike",
       arranges: false,
       facets: { genres: [], years: [], formats: [] },
+      // Nor does it list its albums and artists.
+      shelved: false,
     });
     expect(yield* library.search({ query: "long" })).toEqual({
       rows: [{ id: "t-1", title: "Long Tone", format: "flac" }],
@@ -373,6 +375,7 @@ it.effect(
         ["/", undefined],
         ["/", withKey],
         ["/facets", withKey],
+        ["/albums", withKey],
         ["/tracks", withKey],
         ["/tracks/t-1", withKey],
         ["/tracks/t-1/audio", withKey],

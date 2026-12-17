@@ -276,10 +276,11 @@ Global.rule(".player-browser", {
 Global.rule(".player-browser[hidden]", {
   display: "none",
 });
-/* The search, what the library says of it, and the keys for the login and for closing. */
+/* The search, what the library says of it, the keys for what it lists, and the keys for
+   the login and for closing. */
 Global.rule(".player-browser-bar", {
   display: "grid",
-  gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1.5fr) 84px 84px",
+  gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1.5fr) auto 84px 84px",
   alignItems: "end",
   gap: "10px",
 });
@@ -295,6 +296,33 @@ Global.rule(".player-browser-key", {
   width: "84px",
   height: "24px",
   marginBottom: "3px",
+});
+/* The keys for tracks, albums and artists stand together, a little narrower. */
+Global.rule(".player-browser-views", {
+  display: "flex",
+  gap: "6px",
+});
+Global.rule(".player-browser-views > .player-browser-key", {
+  width: "72px",
+});
+/* Where an album opened, or an artist's albums, stand, and the key back. */
+Global.rule(".player-browser-crumbs", {
+  display: "flex",
+  alignItems: "center",
+  gap: "10px",
+});
+Global.rule(".player-browser-crumb", {
+  flex: "1 1 0",
+  minWidth: "0",
+  margin: "0",
+  overflow: "hidden",
+  whiteSpace: "nowrap",
+  textOverflow: "ellipsis",
+  fontSize: "12px",
+  color: "var(--surface-ink)",
+});
+Global.rule(".player-browser-crumbs > .player-browser-key", {
+  marginBottom: "0",
 });
 /* The table, and beside it what is known of the track picked in it. */
 Global.rule(".player-browser-body", {
@@ -394,7 +422,7 @@ Global.rule(
 );
 Global.rule(
   ".player-browser-bar",
-  { gridTemplateColumns: "minmax(0, 1fr) 84px 84px" },
+  { gridTemplateColumns: "minmax(0, 1fr) auto 84px 84px" },
   { when: When.media("(max-width: 720px)") },
 );
 Global.rule(

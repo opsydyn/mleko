@@ -5,8 +5,10 @@ import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 import {
   noFacets,
   SourceFailure,
+  type AlbumsAsked,
   type Arranged,
   type MusicSource,
+  type Shelves,
   type SourceAudio,
   type SourceFacets,
   type SourceTrack,
@@ -62,11 +64,42 @@ const Facets = Schema.Struct({
 });
 
 /** How a search is arranged, as the server's list takes it. */
-const arrangedAs = ({ order, genre, year, format }: Arranged) => ({
+const arrangedAs = ({ order, genre, year, format, album, artist }: Arranged) => ({
   ...(order === undefined ? {} : { sort: order.by, order: order.descending ? "desc" : "asc" }),
   ...(genre === undefined ? {} : { genre }),
   ...(year === undefined ? {} : { year: String(year) }),
   ...(format === undefined ? {} : { format }),
+  ...(album === undefined ? {} : { album: album.name, albumArtist: album.albumArtist }),
+  ...(artist === undefined ? {} : { artist }),
+});
+
+/** An album as the server gives it. */
+const Album = Schema.Struct({
+  name: Schema.String,
+  artist: Schema.optional(Schema.String),
+  albumArtist: Schema.optional(Schema.String),
+  year: Schema.optional(Schema.String),
+  tracks: Schema.Number,
+  seconds: Schema.Number,
+  picture: Schema.optional(Schema.String),
+});
+const Artist = Schema.Struct({ name: Schema.String, albums: Schema.Number, tracks: Schema.Number });
+/** A page of what the server lists, as `/tracks` gives one. */
+const paged = <S extends Schema.Top>(entry: S) =>
+  Schema.Struct({
+    entries: Schema.Array(entry),
+    cursor: Schema.NullOr(Schema.String),
+    total: Schema.optional(Schema.Number),
+  });
+const Albums = paged(Album);
+const Artists = paged(Artist);
+
+/** How albums are asked for, as the server's list of them takes it. */
+const albumsAs = ({ order, artist, genre, year }: AlbumsAsked) => ({
+  ...(order === undefined ? {} : { sort: order.by, order: order.descending ? "desc" : "asc" }),
+  ...(artist === undefined ? {} : { artist }),
+  ...(genre === undefined ? {} : { genre }),
+  ...(year === undefined ? {} : { year: String(year) }),
 });
 
 /** The extension a deck knows a file by, for the kinds the server may hold. */
@@ -113,12 +146,60 @@ const trackOf = (source: string, id: string, summary: typeof Summary.Type): Sour
   };
 };
 
+/** The albums and artists of the server at `address`, which lists them. */
+const shelvesOver = (http: HttpClient.HttpClient, address: string): Shelves => {
+  const listed = <S extends Schema.Top & { readonly DecodingServices: never }>(
+    path: string,
+    schema: S,
+    params: Record<string, string>,
+  ) =>
+    http.get(`${address}/${path}`, { urlParams: params }).pipe(
+      Effect.mapError(unreachable),
+      unknownNow,
+      Effect.flatMap((response) =>
+        Effect.mapError(HttpClientResponse.schemaBodyJson(schema)(response), unreadable),
+      ),
+    );
+  const page = (query: string, from: string | undefined) => ({
+    search: query.trim(),
+    ...(from === undefined ? {} : { after: from }),
+  });
+  return {
+    albums: (query, from, asked = {}) =>
+      listed("albums", Albums, { ...page(query, from), ...albumsAs(asked) }).pipe(
+        Effect.map((found) => ({
+          entries: found.entries.map((album) => ({
+            name: album.name,
+            ...(album.artist === undefined ? {} : { artist: album.artist }),
+            albumArtist: album.albumArtist ?? "",
+            ...(album.year === undefined ? {} : { year: Number(album.year) }),
+            tracks: album.tracks,
+            seconds: album.seconds,
+            ...(album.picture === undefined ? {} : { cover: album.picture }),
+          })),
+          next: Option.fromNullOr(found.cursor),
+          total: Option.fromUndefinedOr(found.total),
+        })),
+      ),
+    artists: (query, from) =>
+      listed("artists", Artists, page(query, from)).pipe(
+        Effect.map((found) => ({
+          entries: found.entries,
+          next: Option.fromNullOr(found.cursor),
+          total: Option.fromUndefinedOr(found.total),
+        })),
+      ),
+  };
+};
+
 const sourceOver = (
   http: HttpClient.HttpClient,
   address: string,
   server: (typeof Server.Type)["mleko"],
   // What the server's list can be filtered by, or none from a server that cannot arrange it.
   facets: Option.Option<SourceFacets>,
+  // Whether the server lists its albums and artists.
+  shelved: boolean,
 ): MusicSource => {
   const id = `mleko:${server.id}`;
   const at = (track: string) => `${address}/tracks/${encodeURIComponent(track)}`;
@@ -181,6 +262,7 @@ const sourceOver = (
     // nothing, so it is asked for none.
     arranges: Option.isSome(facets),
     facets: Option.getOrElse(facets, () => noFacets),
+    shelves: shelved ? Option.some(shelvesOver(http, address)) : Option.none(),
     search: (query, from, arranged = {}) =>
       http
         .get(`${address}/tracks`, {
@@ -215,6 +297,16 @@ const sourceOver = (
  * `key`. The address is asked what it is before the key is sent: what was typed may be
  * the password to some other kind of server, and goes only to one that says it is Mleko's.
  */
+/** Whether the server lists its albums: one that does answers for them, one from before does not. */
+const listsAlbums = (http: HttpClient.HttpClient, address: string) =>
+  http
+    .get(`${address}/albums`, { urlParams: { take: "1" } })
+    .pipe(
+      Effect.flatMap(HttpClientResponse.schemaBodyJson(Albums)),
+      Effect.option,
+      Effect.map(Option.isSome),
+    );
+
 export const mlekoSource = (address: string, key: Redacted.Redacted<string>) =>
   Effect.gen(function* () {
     const plain = yield* HttpClient.HttpClient;
@@ -229,7 +321,8 @@ export const mlekoSource = (address: string, key: Redacted.Redacted<string>) =>
     const facets = yield* http
       .get(`${address}/facets`)
       .pipe(Effect.flatMap(HttpClientResponse.schemaBodyJson(Facets)), Effect.option);
-    return sourceOver(http, address, mleko, facets);
+    const shelved = yield* listsAlbums(http, address);
+    return sourceOver(http, address, mleko, facets, shelved);
   }).pipe(
     // Whatever else went wrong, the address did not answer as a Mleko server does.
     Effect.mapError((error) => (error instanceof SourceFailure ? error : new NotMleko())),
