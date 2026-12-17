@@ -74,7 +74,7 @@ A track found by 1 to 3 is the same recording. A track found by 4 may be another
   - unit tests of the form `ServerId` takes and refuses;
   - unit tests of one Navidrome typed three ways being one source, and a scheme or a path kept apart;
   - the Mleko adapter's test, where a track's key carries the server's id.
-- **Not yet shown:** the deployed server giving its id. That waits on a deploy of the server.
+- **On the deployed server,** deployed on 17 December, the root gave the same `srv-` id on five asks in a row. The first ask, made as the deploy finished, was still answered by the Worker before it, with `spike`.
 
 ## What would show it
 
