@@ -147,6 +147,26 @@ for (const [where, layer] of stores) {
   );
 
   check(
+    "keeps who a track's album is by and where it comes on it, and drops them when they go",
+    Effect.gen(function* () {
+      const store = yield* TrackStore;
+      const placed = row("t-1", "One", {
+        albumArtist: "Various Artists",
+        trackNumber: 3,
+        discNumber: 2,
+      });
+      yield* store.record([placed, row("t-2", "Two", { trackNumber: 1 }), row("t-3", "Three")]);
+      const found = yield* store.find({ text: "" }, byTitle, { take: 50 });
+      expect(found.entries).toContainEqual(placed);
+      expect(found.entries).toContainEqual(row("t-2", "Two", { trackNumber: 1 }));
+      expect(found.entries).toContainEqual(row("t-3", "Three"));
+      yield* store.record([row("t-1", "One")]);
+      const after = yield* store.find({ text: "one" }, byTitle, { take: 50 });
+      expect(after.entries).toEqual([row("t-1", "One")]);
+    }),
+  );
+
+  check(
     "counts the tracks that have a file, exactly as its name is written",
     Effect.gen(function* () {
       const store = yield* TrackStore;

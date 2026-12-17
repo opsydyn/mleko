@@ -34,6 +34,9 @@ type Stored = {
   readonly musicbrainz: string | null;
   readonly picture: string | null;
   readonly seconds: number | null;
+  readonly album_artist: string | null;
+  readonly track_number: number | null;
+  readonly disc_number: number | null;
 };
 
 const rowOf = (stored: Stored): TrackRow => ({
@@ -49,6 +52,9 @@ const rowOf = (stored: Stored): TrackRow => ({
   ...(stored.musicbrainz === null ? {} : { musicBrainz: stored.musicbrainz }),
   ...(stored.picture === null ? {} : { picture: stored.picture }),
   ...(stored.seconds === null ? {} : { seconds: stored.seconds }),
+  ...(stored.album_artist === null ? {} : { albumArtist: stored.album_artist }),
+  ...(stored.track_number === null ? {} : { trackNumber: stored.track_number }),
+  ...(stored.disc_number === null ? {} : { discNumber: stored.disc_number }),
 });
 
 /** A row's values in the order `write` names its columns. */
@@ -74,6 +80,9 @@ const valuesOf = (row: TrackRow) => {
     keys.format ?? null,
     row.picture ?? null,
     row.seconds ?? null,
+    row.albumArtist ?? null,
+    row.trackNumber ?? null,
+    row.discNumber ?? null,
   ];
 };
 
@@ -100,6 +109,9 @@ const columns = [
   "format",
   "picture",
   "seconds",
+  "album_artist",
+  "track_number",
+  "disc_number",
 ];
 const write =
   `INSERT INTO tracks (${columns.join(", ")}) VALUES (${columns.map(() => "?").join(", ")}) ` +
@@ -109,7 +121,7 @@ const write =
     .join(", ")}`;
 const read =
   "SELECT id, title, media, content_type, bytes, artist, album, genre, year, musicbrainz, " +
-  "picture, seconds FROM tracks";
+  "picture, seconds, album_artist, track_number, disc_number FROM tracks";
 
 /** The column each order goes by. None of these is ever what a caller wrote. */
 const columnOf: Record<TrackSortBy, string> = {

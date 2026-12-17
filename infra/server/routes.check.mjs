@@ -360,6 +360,39 @@ const tune = (title, cover, frames) => {
   return cat(ascii("ID3"), [3, 0, 0], size, tags, ...Array.from({ length: frames }, silence));
 };
 
+test("keeps who a track's album is by and where it comes on it, and reads them again", async () => {
+  const id = "rc-" + run + "-placed";
+  const text = (words) => cat([0], ascii(words));
+  const tags = cat(
+    tagFrame("TIT2", text("Placed " + run)),
+    tagFrame("TPE1", text("Kestrel")),
+    tagFrame("TPE2", text("Various Artists")),
+    tagFrame("TRCK", text("03/12")),
+    tagFrame("TPOS", text("2/2")),
+  );
+  const size = [21, 14, 7, 0].map((shift) => (tags.length >> shift) & 0x7f);
+  const body = cat(ascii("ID3"), [3, 0, 0], size, tags, silence(), silence());
+  assert.equal(await status("PUT", "/tracks/" + id, { key: owner, body }), 201);
+  const placed = { albumArtist: "Various Artists", trackNumber: 3, discNumber: 2 };
+  const read = async () => (await ask("GET", "/tracks/" + id, { key: owner })).json();
+  const { albumArtist, trackNumber, discNumber } = await read();
+  assert.deepEqual({ albumArtist, trackNumber, discNumber }, placed);
+  const listed = (await ask("GET", "/tracks?search=Placed%20" + run, { key: owner })).json();
+  assert.deepEqual(
+    listed.entries.map((entry) => [entry.albumArtist, entry.trackNumber, entry.discNumber]),
+    [["Various Artists", 3, 2]],
+  );
+  // Read again, they are what they were, and nothing is recorded.
+  assert.equal(await status("POST", "/tracks/" + id + "/tags", { key: owner }), 200);
+  assert.deepEqual(
+    (({ albumArtist, trackNumber, discNumber }) => ({ albumArtist, trackNumber, discNumber }))(
+      await read(),
+    ),
+    placed,
+  );
+  assert.equal(await status("DELETE", "/tracks/" + id, { key: owner }), 204);
+});
+
 test("keeps a file's picture and length, and its picture until the last track that has it is gone", async () => {
   const [a, b, c] = ["a", "b", "c"].map((each) => "rc-" + run + "-pic-" + each);
   const [front, other] = [png("front"), png("other")];

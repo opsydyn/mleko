@@ -28,7 +28,23 @@ export interface TrackTags {
   /** The recording's id at MusicBrainz, which names it wherever the file is kept. */
   readonly musicBrainz?: string;
   readonly picture?: Picture;
+  /** Who the album is by, where that is not who each track is by: a compilation's, say. */
+  readonly albumArtist?: string;
+  /** Where the track comes on its disc, counting from one. */
+  readonly trackNumber?: number;
+  /** Which of an album's discs the track is on, counting from one. */
+  readonly discNumber?: number;
 }
+
+/**
+ * A track's or a disc's number as a tag writes it: `3`, `03` or `3/12`, the number
+ * before any count of them all. Nothing else, and no number below one, is a number.
+ */
+export const numberOf = (text: string | undefined) => {
+  const found = /^\s*(\d{1,4})\s*(?:\/.*)?$/.exec(text ?? "")?.[1];
+  const number = Number(found);
+  return found === undefined || number < 1 ? undefined : number;
+};
 
 /** The largest ID3v2 tag that is read, header aside. A larger one is passed over whole. */
 export const maxTag = 16 * 1024 * 1024;
@@ -217,7 +233,7 @@ function sizeV4(body: Uint8Array, at: number): number {
 }
 
 // The frames that are read, under both their four-letter and their 2.2 names.
-type Field = "title" | "artist" | "album";
+type Field = "title" | "artist" | "album" | "albumArtist";
 const fields: Readonly<Record<string, Field>> = {
   TIT2: "title",
   TT2: "title",
@@ -225,6 +241,15 @@ const fields: Readonly<Record<string, Field>> = {
   TP1: "artist",
   TALB: "album",
   TAL: "album",
+  TPE2: "albumArtist",
+  TP2: "albumArtist",
+};
+type Numbered = "trackNumber" | "discNumber";
+const numbered: Readonly<Record<string, Numbered>> = {
+  TRCK: "trackNumber",
+  TRK: "trackNumber",
+  TPOS: "discNumber",
+  TPA: "discNumber",
 };
 const genres = new Set(["TCON", "TCO"]);
 const years = new Set(["TYER", "TYE", "TDRC"]);
@@ -246,12 +271,17 @@ interface Reading {
   genre?: string | undefined;
   year?: string | undefined;
   musicBrainz?: string | undefined;
+  albumArtist?: string | undefined;
+  trackNumber?: number | undefined;
+  discNumber?: number | undefined;
   found?: Found | undefined;
 }
 // The first of each field is kept, and the best of the pictures.
 function take(reading: Reading, id: string, data: Uint8Array) {
   const field = fields[id];
+  const number = numbered[id];
   if (field) reading[field] ??= firstOf(data);
+  else if (number) reading[number] ??= numberOf(firstOf(data));
   else if (genres.has(id)) reading.genre ??= genreOf(textOf(data) ?? "");
   else if (years.has(id)) reading.year ??= yearOf(data);
   else if (id === "UFID" || id === "UFI") reading.musicBrainz ??= recordingOf(data);
@@ -277,6 +307,7 @@ function unwrapped(version: 3 | 4, flags: number, tagUnsync: boolean, data: Uint
 
 function tagsOf(reading: Reading): TrackTags {
   const { title, artist, album, genre, year, musicBrainz, found } = reading;
+  const { albumArtist, trackNumber, discNumber } = reading;
   return {
     ...(title === undefined ? {} : { title }),
     ...(artist === undefined ? {} : { artist }),
@@ -285,6 +316,9 @@ function tagsOf(reading: Reading): TrackTags {
     ...(year === undefined ? {} : { year }),
     ...(musicBrainz === undefined ? {} : { musicBrainz }),
     ...(found === undefined ? {} : { picture: found.picture }),
+    ...(albumArtist === undefined ? {} : { albumArtist }),
+    ...(trackNumber === undefined ? {} : { trackNumber }),
+    ...(discNumber === undefined ? {} : { discNumber }),
   };
 }
 
@@ -333,6 +367,7 @@ const fixed = (bytes: Uint8Array, at: number, length: number) => {
 /**
  * The tags in an ID3v1 tag, given a file's last 128 bytes: fixed fields in one-byte
  * text, and the genre as a number. It is read to fill in what an ID3v2 tag left out.
+ * Version 1.1 gives the comment's last byte to the track's number, after a zero.
  */
 export function readId3v1(last: Uint8Array): TrackTags {
   if (last.length !== 128 || !starts(last, 0, 0x54, 0x41, 0x47)) return {};
@@ -343,5 +378,6 @@ export function readId3v1(last: Uint8Array): TrackTags {
     album: fixed(last, 63, 30),
     year,
     genre: id3Genres[last[127]!],
+    trackNumber: last[125] === 0 && last[126] !== 0 ? last[126] : undefined,
   });
 }

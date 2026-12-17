@@ -1,6 +1,6 @@
 # Albums and artists are read from the tracks' tags
 
-Proposed, 17 December 2026. Nothing here is built. Three decisions have waited on it: [ADR 0025](0025-ordering-filtering-and-counting-the-list.md) for browsing by album or artist, [ADR 0027](0027-a-picture-given-to-a-track.md) for a picture that belongs to an album, and [ADR 0028](0028-importing-a-folder.md) for a folder that is one.
+Accepted, 17 December 2026. The first of its three slices is built; the other two are not. Three decisions have waited on it: [ADR 0025](0025-ordering-filtering-and-counting-the-list.md) for browsing by album or artist, [ADR 0027](0027-a-picture-given-to-a-track.md) for a picture that belongs to an album, and [ADR 0028](0028-importing-a-folder.md) for a folder that is one.
 
 ## Context
 
@@ -95,3 +95,11 @@ Nothing has an id of its own. An album is asked for by its name and artist, as i
 - An owner wants to rename an album, give it a picture, or join two. That is when an album is an aggregate.
 - Two real albums are shown as one.
 - A listener wants to star or share an album, which needs an address that lasts.
+
+## The first slice, built
+
+The three tags are read by both readers: an MP3's `TPE2`, `TRCK` and `TPOS` in ID3v2.2 to 2.4, and the track's number in ID3v1.1, and a FLAC file's `ALBUMARTIST` (or `ALBUM ARTIST`, or `ALBUM_ARTIST`), `TRACKNUMBER` and `DISCNUMBER`. A number is what comes before any `/`; anything else, and a number below one, is left out. They are kept with a track as `albumArtist`, `trackNumber` and `discNumber`, in its events, its state, the view and the list, and a migration gives the list's table a column for each. Nothing groups tracks into albums yet.
+
+What shows it: tests of both readers, in each version, with what is no number left out and over any bytes at all; two stories, of an import and of tags read again, renumbered and then dropped; one store test run against both stores, memory and SQLite with every migration; and the routes check, which imports a tagged MP3 into the server in workerd and reads the three back from the track, the list, and the track's tags read again.
+
+Not shown: the deployed server, whose database has not been migrated, and whose six tracks have none of the three until their tags are read again.

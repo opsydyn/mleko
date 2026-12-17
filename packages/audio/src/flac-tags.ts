@@ -1,4 +1,4 @@
-import { musicBrainzId, pictureFrom, type TrackTags } from "./id3";
+import { musicBrainzId, numberOf, pictureFrom, type TrackTags } from "./id3";
 
 // A FLAC file's tags, read from its bytes: the Vorbis comment among the metadata blocks
 // that open the file. As with an MP3's tags, nothing here throws: what cannot be read is
@@ -90,7 +90,8 @@ function comments(block: Uint8Array): ReadonlyMap<string, string> {
 
 /**
  * The tags in a FLAC file, given its bytes from the start: title, artist, album, genre,
- * year, the recording's MusicBrainz id and its picture. Bytes cut short before the
+ * year, the recording's MusicBrainz id, its picture, the album's artist and the track's
+ * and disc's numbers. Bytes cut short before the
  * comments end give what was read, and bytes that are not FLAC give no tags.
  */
 export function readFlacTags(bytes: Uint8Array): TrackTags {
@@ -106,6 +107,12 @@ export function readFlacTags(bytes: Uint8Array): TrackTags {
     const value = found.get(name);
     return value === undefined ? {} : { [key]: value };
   };
+  // Taggers do not agree on what to call the album's artist.
+  const albumArtist = ["ALBUMARTIST", "ALBUM ARTIST", "ALBUM_ARTIST"]
+    .map((name) => found.get(name))
+    .find((value) => value !== undefined);
+  const trackNumber = numberOf(found.get("TRACKNUMBER"));
+  const discNumber = numberOf(found.get("DISCNUMBER"));
   return {
     ...text("TITLE", "title"),
     ...text("ARTIST", "artist"),
@@ -114,5 +121,8 @@ export function readFlacTags(bytes: Uint8Array): TrackTags {
     ...(year === undefined ? {} : { year }),
     ...(musicBrainz === undefined ? {} : { musicBrainz }),
     ...pictured,
+    ...(albumArtist === undefined ? {} : { albumArtist }),
+    ...(trackNumber === undefined ? {} : { trackNumber }),
+    ...(discNumber === undefined ? {} : { discNumber }),
   };
 }

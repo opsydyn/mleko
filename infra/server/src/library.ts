@@ -30,6 +30,12 @@ const tagged = {
   picture: Schema.optional(Schema.String),
   /** How long the file runs, where the file says. */
   seconds: Schema.optional(Schema.Number),
+  /** Who the album is by, where the tags say it apart from the track's artist. */
+  albumArtist: Schema.optional(Schema.String),
+  /** Where the track comes on its disc, from one. */
+  trackNumber: Schema.optional(Schema.Int),
+  /** Which of its album's discs the track is on, from one. */
+  discNumber: Schema.optional(Schema.Int),
 };
 
 /** What is recorded of a track when its file has been stored. */
@@ -56,6 +62,9 @@ const storedOf = (from: Stored): Stored => ({
   ...(from.musicBrainz === undefined ? {} : { musicBrainz: from.musicBrainz }),
   ...(from.picture === undefined ? {} : { picture: from.picture }),
   ...(from.seconds === undefined ? {} : { seconds: from.seconds }),
+  ...(from.albumArtist === undefined ? {} : { albumArtist: from.albumArtist }),
+  ...(from.trackNumber === undefined ? {} : { trackNumber: from.trackNumber }),
+  ...(from.discNumber === undefined ? {} : { discNumber: from.discNumber }),
 });
 
 export class TrackImported extends Domain.Event("TrackImported", stored) {}
