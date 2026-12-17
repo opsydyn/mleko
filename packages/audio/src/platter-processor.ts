@@ -83,6 +83,7 @@ class PlatterProcessor extends AudioWorkletProcessor {
         seconds: this.#platter.position / sampleRate,
         contextTime: (currentFrame + outLeft.length) / sampleRate,
         jump: this.#jump,
+        underruns: this.#platter.underruns,
       };
       this.port.postMessage(report);
     }

@@ -120,6 +120,7 @@ export const makeTrack = (buffer: Decoded, complete = true) =>
     let playing = false;
     let finished = false;
     let pendingEnd: PlatterReport | undefined;
+    let underruns = 0;
     let filterInCircuit = false;
     node.port.onmessage = ({ data }: MessageEvent<PlatterReport>) => {
       // Even pre-seek reports can still describe samples in the output device's queue.
@@ -138,9 +139,11 @@ export const makeTrack = (buffer: Decoded, complete = true) =>
               _tag: "Position",
               seconds: at,
             });
-        } else if (moved) {
+        } else if (moved || data.underruns > underruns) {
+          // A needle starved at the edge of what has arrived does not move, but is told.
           PubSub.publishUnsafe(reports, data);
         }
+        underruns = data.underruns;
       }
       // EOF is rendered ahead of a physical output. The worklet keeps reporting
       // while its last samples drain, so the device clock can finish the transport.

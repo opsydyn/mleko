@@ -192,6 +192,44 @@ it("waits, silent and still at speed, at the edge of a track still decoding", ()
   expect(next).toEqual(Float32Array.of(0.125, -0.375, 0.5));
 });
 
+it("counts each block the moving needle starves in, and only those", () => {
+  const platter = createPlatter();
+  platter.motor = platter.rate = 1;
+  const opening = Float32Array.of(0, 0.25, -0.5, 0.75);
+  const out = new Float32Array(3);
+  // The opening still has samples to give: nothing starves.
+  render(platter, opening, opening, out, out, rate, false);
+  expect(platter.underruns).toBe(0);
+  // Every sample of the next three blocks is past the edge; a block counts once.
+  for (let blocks = 0; blocks < 3; blocks++)
+    render(platter, opening, opening, out, out, rate, false);
+  expect(platter.underruns).toBe(3);
+  // The rest arrives, and the needle plays on: the count stands.
+  const whole = Float32Array.of(0, 0.25, -0.5, 0.75, 0.125, -0.375, 0.5, 0, 0);
+  render(platter, whole, whole, out, out, rate, true);
+  expect(platter.underruns).toBe(3);
+});
+
+it("does not count a track's end, a needle at rest at the edge, or one in a hand", () => {
+  const opening = Float32Array.of(0, 0.25, -0.5, 0.75);
+  const out = new Float32Array(8);
+  // A whole track that ends is not starved.
+  const ending = createPlatter();
+  ending.motor = ending.rate = 1;
+  render(ending, opening, opening, out, out, rate, true);
+  render(ending, opening, opening, out, out, rate, true);
+  expect(ending.underruns).toBe(0);
+  // A stopped record at the edge of an opening is waiting, not starved.
+  const resting = createPlatter();
+  resting.position = 3;
+  render(resting, opening, opening, out, out, rate, false);
+  expect(resting.underruns).toBe(0);
+  // A count survives the deck's commands.
+  const counted = { ...createPlatter(), underruns: 2 };
+  expect(step(counted, { _tag: "Seek", seconds: 0, jump: 1 }, rate).underruns).toBe(2);
+  expect(step(counted, { _tag: "Transport", on: true }, rate).underruns).toBe(2);
+});
+
 it("plays an opening exactly as the whole track plays it, swapped in mid-flight", () => {
   const whole = createPlatter();
   const opened = createPlatter();
@@ -288,10 +326,12 @@ it("accepts structured-cloned stereo loads and timestamped end reports", () => {
     right: Float32Array.of(0.5),
     complete: false,
   };
-  const report = { _tag: "Ended", seconds: 1, contextTime: 1.25, jump: 2 };
+  const report = { _tag: "Ended", seconds: 1, contextTime: 1.25, jump: 2, underruns: 3 };
   expect(Schema.is(PlatterCommand)(structuredClone(load))).toBe(true);
   expect(Schema.is(PlatterReport)(structuredClone(report))).toBe(true);
   expect(Schema.is(PlatterReport)({ ...report, contextTime: undefined })).toBe(false);
+  expect(Schema.is(PlatterReport)({ ...report, underruns: -1 })).toBe(false);
+  expect(Schema.is(PlatterReport)({ ...report, underruns: undefined })).toBe(false);
   const grid = { _tag: "Grid", spans: [{ from: 0, bpm: 124, beat: 0.2 }], count: 2 };
   expect(Schema.is(PlatterCommand)(structuredClone(grid))).toBe(true);
   expect(Schema.is(PlatterCommand)({ ...grid, count: 0 })).toBe(false);

@@ -15,7 +15,9 @@ type Milestone =
   | "extended"
   | "analysed"
   | "play asked"
-  | "sounding";
+  | "sounding"
+  // The deck had nothing to play: its count of starved blocks so far, in `detail`.
+  | "underran";
 
 /** The mark's name on the page's timeline. */
 const markName = (milestone: Milestone) => `mleko:${milestone}`;

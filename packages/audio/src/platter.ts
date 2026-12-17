@@ -19,6 +19,11 @@ export interface Platter {
   following: boolean;
   /** Set once the motor has carried the needle to the end of the buffer. */
   ended: boolean;
+  /**
+   * Blocks in which the moving needle waited at the edge of what had arrived: silence the
+   * file does not hold (docs/adr/0032-listening-like-a-streaming-service.md).
+   */
+  underruns: number;
 }
 
 export const createPlatter = (): Platter => ({
@@ -32,6 +37,7 @@ export const createPlatter = (): Platter => ({
   target: 0,
   following: false,
   ended: false,
+  underruns: 0,
 });
 
 // How long the motor takes to bring the record most of the way to speed or to rest.
@@ -85,6 +91,7 @@ export function render(
   const followSamples = followSeconds * sampleRate;
   const speed = platter.motor * platter.tempo * (1 + platter.bend);
   let { position, rate } = platter;
+  let starved = false;
   for (let index = 0; index < outLeft.length; index++) {
     if (platter.following) {
       const distance = platter.target - position;
@@ -108,6 +115,8 @@ export function render(
       if (platter.target < 0) platter.target = 0;
     } else if (position > last && !complete) {
       // The needle waits at the edge of what has arrived, keeping its speed for the rest.
+      // A needle that would have moved on is starved; one at rest is only waiting.
+      if (rate !== 0) starved = true;
       position = last;
       outLeft[index] = 0;
       outRight[index] = 0;
@@ -149,6 +158,7 @@ export function render(
   }
   platter.position = position;
   platter.rate = rate;
+  if (starved) platter.underruns += 1;
 }
 
 type MotionCommand = Exclude<PlatterCommand, { _tag: "Load" | "Grid" | "Dispose" }>;

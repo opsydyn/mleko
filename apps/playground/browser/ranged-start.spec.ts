@@ -34,8 +34,14 @@ const json = (body: object) => ({
  * Serves the track, and notes each range its audio was asked for by. With `headOnly`, the
  * rest of the track is never sent, as from a server that went away.
  */
-async function serve(page: Page, ranges: Array<string | undefined>, headOnly = false) {
-  await page.route(`${server}/**`, (route) => {
+async function serve(
+  page: Page,
+  ranges: Array<string | undefined>,
+  headOnly = false,
+  // Sends the audio at a link's pace, where given: its round trip, then its bytes at its rate.
+  link?: { readonly latency: number; readonly bytesPerSecond: number },
+) {
+  await page.route(`${server}/**`, async (route) => {
     const request = route.request();
     const { pathname } = new URL(request.url());
     if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
@@ -61,6 +67,10 @@ async function serve(page: Page, ranges: Array<string | undefined>, headOnly = f
     const [, first = "0", last = ""] = /^bytes=(\d+)-(\d*)$/.exec(range ?? "") ?? [];
     const from = Number(first);
     const to = last === "" ? track.length - 1 : Math.min(Number(last), track.length - 1);
+    if (link)
+      await new Promise((sent) =>
+        setTimeout(sent, link.latency + ((to + 1 - from) / link.bytesPerSecond) * 1000),
+      );
     return route.fulfill({
       status: range === undefined ? 200 : 206,
       contentType: "audio/mpeg",
@@ -72,6 +82,17 @@ async function serve(page: Page, ranges: Array<string | undefined>, headOnly = f
     });
   });
 }
+
+/** When each milestone was marked, in milliseconds from the page's start. */
+const times = (page: Page): Promise<Record<string, number>> =>
+  page.evaluate(() =>
+    Object.fromEntries(
+      performance
+        .getEntriesByType("mark")
+        .filter((mark) => mark.name.startsWith("mleko:"))
+        .map((mark) => [mark.name.slice("mleko:".length), mark.startTime]),
+    ),
+  );
 
 const marks = (page: Page) =>
   page.evaluate(() =>
@@ -118,6 +139,16 @@ test("starts a track from Mleko's own server on its first bytes, and fetches the
   expect(ranges).toEqual(["bytes=0-1572863", "bytes=1572864-"]);
   const whole = ((await marks(page))["extended"] as { seconds: number }).seconds;
   expect(whole).toBeGreaterThan(opening * 2);
+});
+
+// ADR 0032's good link: 20 Mbit/s with 40 ms of round trip. The opening comes in about
+// 0.67 s and the whole file in about 2 s, so a deck that waits for the whole is late.
+test("is ready on a good link well before the whole track could have come", async ({ page }) => {
+  await serve(page, [], false, { latency: 40, bytesPerSecond: 20e6 / 8 });
+  await loadLongTone(page);
+  const at = await times(page);
+  const ready = (at["ready"] ?? Number.NaN) - (at["library asked"] ?? Number.NaN);
+  expect(ready).toBeLessThan(1500);
 });
 
 test("sounds from its opening, before the rest of it has come", async ({ page }) => {
