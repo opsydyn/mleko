@@ -1,6 +1,6 @@
 # Albums and artists are read from the tracks' tags
 
-Accepted, 17 December 2026. The first two of its three slices are built; the Player's is not. Three decisions have waited on it: [ADR 0025](0025-ordering-filtering-and-counting-the-list.md) for browsing by album or artist, [ADR 0027](0027-a-picture-given-to-a-track.md) for a picture that belongs to an album, and [ADR 0028](0028-importing-a-folder.md) for a folder that is one.
+Accepted, 17 December 2026. All its slices are built: the server's, and the Player's for both kinds of library. Three decisions have waited on it: [ADR 0025](0025-ordering-filtering-and-counting-the-list.md) for browsing by album or artist, [ADR 0027](0027-a-picture-given-to-a-track.md) for a picture that belongs to an album, and [ADR 0028](0028-importing-a-folder.md) for a folder that is one.
 
 ## Context
 

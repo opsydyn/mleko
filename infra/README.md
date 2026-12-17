@@ -98,6 +98,16 @@ The sites have no runtime secrets. The server has one, its owner's key. `bun run
 `infra/server` writes it to `.env.deploy`, which git ignores and which its plan and deploy
 read. Never paste a token or a key into a chat, a command line or a commit.
 
+The server's keys are read through [varlock](https://varlock.dev)
+([ADR 0030](../docs/adr/0030-secrets-through-varlock.md)). `infra/server/.env.schema` says
+which keys there are and which are secret, and holds no value. The values stay in the
+git-ignored files beside it: `.env` for the server on this machine, `.env.deploy` for the
+deployed one's owner, and `.env.listener` for its address and a listener's key.
+`MLEKO_ENV` (`local`, `deploy` or `listener`) picks the file read over `.env`. A command
+that needs a key is run by `varlock run`, which hands it the key and masks it in output that
+is piped or written to a file. `varlock load --agent` shows what is set, masked;
+`bun run listen` asks the deployed server, as the listener, for its albums and artists.
+
 ### Versions
 
 Every Alchemy package comes from the root's `infra` catalog, pinned at `2.0.0-beta.88`, so

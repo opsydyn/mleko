@@ -9,3 +9,5 @@ mutants.out*/
 # Secrets for a local run, such as the server's owner key.
 .env
 .env.*
+# What the server's keys are, with no value of any (docs/adr/0030-secrets-through-varlock.md).
+!.env.schema

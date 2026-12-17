@@ -9,7 +9,8 @@
     "plan": "alchemy plan --profile tech-radar --env-file .env.deploy",
     "deploy": "alchemy deploy --profile tech-radar --env-file .env.deploy",
     "destroy": "alchemy destroy --profile tech-radar --env-file .env.deploy",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "listen": "MLEKO_ENV=listener varlock run -- node listen.mjs"
   },
   "devDependencies": {
     "@alchemy.run/cloudflare": "catalog:infra",
@@ -21,6 +22,7 @@
     "alchemy": "catalog:infra",
     "bun-types": "1.4.4",
     "effect": "4.2.1",
-    "typescript": "7.0.2"
+    "typescript": "7.0.2",
+    "varlock": "1.26.0"
   }
 }
