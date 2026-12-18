@@ -1,6 +1,6 @@
 # Audio work off the page's thread, by Effect's workers
 
-Proposed, 18 December 2026. Nothing in it is built yet. It adds a dependency, `@effect/platform-browser`, and moves the Player's heaviest audio work into workers that speak Effect's own RPC.
+Accepted, 18 December 2026. Nothing in it is built yet. It adds a dependency, `@effect/platform-browser`, and moves the Player's heaviest audio work into workers that speak Effect's own RPC.
 
 ## Context
 
