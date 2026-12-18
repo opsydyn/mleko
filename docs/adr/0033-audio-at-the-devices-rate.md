@@ -1,6 +1,6 @@
 # Audio at the device's own rate
 
-Accepted, 17 December 2026. Nothing in it is built yet. It revises the 48 kHz clock that [ADR 0002](0002-local-files.md) set and [ADR 0004](0004-platter-playback.md) kept, for what the listener hears. The picture keeps its 48 kHz input. It builds on ADR 0004's audiophile requirement: a track at 1× plays its decoded samples exactly, with nothing in the way when the filter is off.
+Accepted, 17 December 2026. Its first test is built, and what it found is below. It revises the 48 kHz clock that [ADR 0002](0002-local-files.md) set and [ADR 0004](0004-platter-playback.md) kept, for what the listener hears. The picture keeps its 48 kHz input. It builds on ADR 0004's audiophile requirement: a track at 1× plays its decoded samples exactly, with nothing in the way when the filter is off.
 
 ## Context
 
@@ -45,6 +45,19 @@ So a CD-rate FLAC, on that machine, is resampled from 44.1 to 48 kHz and back to
 3. **The picture's window is resampled to 48 kHz** where the context runs at another rate. ADR 0001's projectM comparison and the picture's own browser checks stay green.
 4. **The path is shown on the deck's display,** by an effect-knobs component.
 5. **The streaming resampler,** with ADR 0032's slice 4a, which needs it.
+
+## The first test, 17 December 2026
+
+[`sample-exact.spec.ts`](../../apps/playground/browser/sample-exact.spec.ts) plays a 48 kHz, 16-bit FLAC from a deck, through the DJ mixer as the Player leaves it, to the destination of a 48 kHz offline context, and reads every sample. The harness is [`verification/fidelity/offline-chain.ts`](../../verification/fidelity/offline-chain.ts). It passes at today's 48 kHz, before any change.
+
+- **Decoding at the file's own rate loses nothing.** Chrome turns a negative 16-bit sample into the whole number times 1/32768, and a positive one into the whole number times 1/32767, in 32-bit floats. Each float names its whole number exactly. Every sample of the fixture decodes that way.
+- **A 44.1 kHz file in today's 48 kHz context does not.** Its decoded samples are no longer 16-bit ones on either channel. The test holds that as today's loss, and step 2 turns it round.
+- **Started at once, every sample is the file's own but the first 63.** The worklet bridges a start or a seek from the last sample it played over 64 samples (1.33 ms), so that it does not click. That is by design, and the test says so.
+- **Started by Play, every sample is the file's own once the motor has locked on,** about 0.36 s into the track. Before that the motor is spinning up, which is the deck's intended sound.
+- **The mixer, as the Player leaves it, changes nothing.** Deck A at its default settings came out exact, as `dj-audio.spec.ts` already showed for the mixer alone.
+- **After the file ends, the output is silent.**
+
+The test fails when it should: with the deck's copy made one part in a million quieter, both playback tests failed. The crossfader and EQ away from their resting places are the DJ desk's, and are not tested here.
 
 ## Alternatives
 
