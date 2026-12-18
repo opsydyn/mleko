@@ -153,7 +153,12 @@ So 4a goes on, with two rules:
 ### How it is built, in order
 
 1. The comparison test, and the trim it asks for. Done, 18 December 2026; the splitter it needed is the start of step 2.
-2. The frame splitter, for MP3 and FLAC, with property tests. Any cut of a file into pieces gives the same frames as the file whole.
+2. The frame splitter, for MP3 and FLAC, with property tests. Any cut of a file into pieces gives the same frames as the file whole. Done, 18 December 2026: `arrivingFrames` in [`encoded-frames.ts`](../../packages/audio/src/encoded-frames.ts).
+   - **It gives each frame as soon as it can be known whole:** an MP3's with its last byte, and a FLAC's once the next frame's header can be read, at most 16 bytes later.
+   - **It decides what a file is only as the whole file would.** Until then it keeps every byte, and a file that ends before it can be placed is handed whole to `encodedFrames`.
+   - **A property test** cuts the fixtures, fixtures stopped short, and random bytes at up to 40 places. It ran 5,000 times, and the frames, the head and an MP3's trim always matched the whole file's.
+   - **A test byte by byte** tries every place a piece can end. It was needed. Random cuts seldom end within a header's few bytes, and a splitter that read a FLAC header before all of it had come passed the property test but failed this one.
+   - **A fault found on the way:** a FLAC's first frame can lie past what has come, behind 8 KB of padding. The splitter let go of bytes it had not yet received there, and every frame after was counted in the wrong place. It now lets go of no more than has come.
 3. The deck's `Append` and a length given up front, with tests in `platter.test.ts`. Pieces in any size join to the same samples as one `Load`.
 4. The Player reads the stream, decodes it as it comes, and appends. The fallback stays for a browser without the decoder.
 5. The gate's timed check comes down from 1.5 s, to a budget measured against the stand-in server.
