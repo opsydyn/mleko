@@ -1,6 +1,6 @@
 # Listening like a streaming service
 
-Accepted, 17 December 2026. Its first slice, measuring, is built, and the baseline is below. It answers, for the Player and our own server, the [architecture review](../reviews/2026-12-12-architecture-review.md)'s finding H4: that the real-time path is undecided and unrecorded. It does not take up H4's DJ items: commands timed to a sample, and headroom or a limiter. Those belong to the DJ desk, and wait for an ADR of their own.
+Accepted, 17 December 2026. Its first slice, measuring, is built, and the baseline is below. Slice 4a, playing the audio as it arrives, is built, and was measured against the baseline on 18 December 2026. It answers, for the Player and our own server, the [architecture review](../reviews/2026-12-12-architecture-review.md)'s finding H4: that the real-time path is undecided and unrecorded. It does not take up H4's DJ items: commands timed to a sample, and headroom or a limiter. Those belong to the DJ desk, and wait for an ADR of their own.
 
 ## Context
 
@@ -189,7 +189,7 @@ So 4a goes on, with two rules:
    - **Measured, five runs each:** a streamed start was ready 87 to 92 ms after it was asked for, and today's opening-then-whole path 769 to 806 ms. The budget leaves a streamed start three times its time on a busy machine, and fails the old path by more than twice over.
    - **It also asks that the track streamed.** Given a track that takes today's path, it failed there, before its time was read.
    - **The earlier note that the check's budget was still 1.5 s** is superseded.
-6. The benchmark runs again, Navidrome too where Docker runs, and the numbers are written here beside the baseline.
+6. The benchmark runs again, Navidrome too where Docker runs, and the numbers are written here beside the baseline. Done, 18 December 2026: see "Slice 4a, measured" below.
 
 ### Alternatives weighed for 4a
 
@@ -207,6 +207,34 @@ So 4a goes on, with two rules:
 ### What it costs to undo
 
 4a keeps the deck's whole track and its present path for files in hand. Undoing it is removing the streaming path and its `Append` command. Nothing stored changes. 4b, holding only a few seconds, is the half that would be costly to undo, and it still waits.
+
+## Slice 4a, measured, 18 December 2026
+
+The baseline's benchmark, run again with slice 4a built: the same machine, tracks, links and build steps, seven runs of each case, the cache off, each run on a fresh page. This time Navidrome 0.65.0 was measured too, in Docker on the same machine. The bench tracks are at 44.1 kHz, the test browser's own rate, so every case took the streaming path.
+
+| Sound after a press, p50 / p95 (ms) | Baseline, our own server | Our own server | Navidrome     | Target (ms) |
+| ----------------------------------- | ------------------------ | -------------- | ------------- | ----------- |
+| Good link, FLAC                     | 758 / 978                | 170 / 270      | 172 / 326     | 300         |
+| Good link, MP3                      | 788 / 829                | 125 / 134      | 127 / 146     | 300         |
+| Slow link, FLAC                     | 8,237 / 8,300            | 1,084 / 1,091  | 1,077 / 1,088 | 1,500       |
+| Slow link, MP3                      | 8,312 / 8,806            | 559 / 561      | 558 / 559     | 1,500       |
+
+| Silence in the first 30 s of play | Baseline, our own server | Our own server | Navidrome |
+| --------------------------------- | ------------------------ | -------------- | --------- |
+| Good link, FLAC                   | 4.4 s                    | none           | none      |
+| Good link, MP3                    | none                     | none           | none      |
+| Slow link, FLAC                   | 22.4 s                   | none           | none      |
+| Slow link, MP3                    | 3.9 s                    | none           | none      |
+
+What it shows:
+
+- **Seven of eight cases meet their start target.** The slow link's start falls from about 8.3 s to about 1.1 s for the FLAC and 0.56 s for the MP3, and the good link's to between 125 and 172 ms at the median.
+- **The one miss is Navidrome's FLAC over the good link:** 326 ms at p95, against 300. That p95 is its first run, which also starts the page's audio graph. Its median is 172 ms. Our own server's first FLAC run came in at 270 ms, under the target, so the first run's cold start is the margin both share. Starting the audio graph before a track is picked, as the stage 0 benchmark suggested, is the likely remedy, and waits until a measurement asks for it again.
+- **No case starves.** None played silence in its first 30 s, where the baseline went silent in three of four, for up to 22 s. Slice 4a's other promise is met: the slow link carries the FLAC's bit rate, so the deck stays ahead of the needle once it plays.
+- **The two servers are alike,** within a few milliseconds of each other in every case but the one above. With slice 4a, a server without byte ranges starts as soon as one with them.
+- **Play itself is still about 1 ms,** before the device's own latency.
+
+The targets for "a track heard again" and "no gap to the next" are not measured here. They belong to slices 2 and 3.
 
 ## Alternatives
 
