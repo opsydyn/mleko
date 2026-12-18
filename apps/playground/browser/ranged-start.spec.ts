@@ -262,6 +262,12 @@ test("starts a track from Mleko's own server on its first second, read as it com
   // Behind it, the same request goes on to the end, and the whole is analysed.
   await expect.poll(async () => (await marks(page))["analysed"], { timeout: 30_000 }).toBeDefined();
   expect(ranges).toEqual([undefined]);
+  // The analysis worker was made for the track, and is gone once it has answered
+  // (docs/adr/0034-audio-work-off-the-page.md). An idle worker closes itself when its
+  // protocol does, so this holds with or without the page terminating it.
+  await expect
+    .poll(() => page.workers().filter((worker) => worker.url().includes("track-analysis-worker")))
+    .toHaveLength(0);
   const whole = ((await marks(page))["extended"] as { seconds: number }).seconds;
   expect(whole).toBeGreaterThan(80);
   // As long as its file says, from the start.

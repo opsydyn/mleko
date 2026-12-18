@@ -1,6 +1,6 @@
 # Audio work off the page's thread, by Effect's workers
 
-Accepted, 18 December 2026. Nothing in it is built yet. It adds a dependency, `@effect/platform-browser`, and moves the Player's heaviest audio work into workers that speak Effect's own RPC.
+Accepted, 18 December 2026. Step 1, track analysis, is built, and what it found is below. It adds a dependency, `@effect/platform-browser`, and moves the Player's heaviest audio work into workers that speak Effect's own RPC.
 
 ## Context
 
@@ -35,7 +35,7 @@ Both are platform-neutral. The browser's half, `BrowserWorker.layer` for the pag
 
 **One module of the Player's own owns the wiring.** It holds the groups, spawns the workers, and gives the rest of the Player plain Effects and Streams. Nothing outside it imports `effect/rpc`, `effect/workers` or `@effect/platform-browser`. While Effect calls these modules unstable, a change to them is a change to that one module.
 
-**The page owns each worker's lifetime.** `BrowserWorker.layer` does not terminate the dedicated workers its spawner makes. So the spawner adds `worker.terminate()` to the scope that spawned it, as `track-analysis.ts` does today.
+**The page owns each worker's lifetime.** `BrowserWorker.layer` does not terminate the dedicated workers its spawner makes. Closing the protocol asks the worker to close itself, which an idle one does. A busy one reads that only once its work is done. So the scope that makes a worker also terminates it, as `track-analysis.ts` does today.
 
 **What moves, in order:**
 
@@ -74,6 +74,15 @@ Both are platform-neutral. The browser's half, `BrowserWorker.layer` for the pag
 1. Add `@effect/platform-browser` 4.2.1, and the wiring module with its first group, `Analyse`. Move analysis onto it, and remove the hand-made protocol. The gate passes.
 2. Add the decoding group, `Decode`, `Frames` and `End`, and its worker. Move `decodedPieces`'s work into it. The decoder comparison, the resampler comparison and the timed starts pass.
 3. Measure the picture's frame time during a resampled track's arrival over the good link, before and after step 2, and write it here.
+
+## Step 1, track analysis, 18 December 2026
+
+- **Track analysis runs by Effect's RPC.** `@effect/platform-browser` 4.2.1 is added to the Player, pinned. The calls' schemas are in [`audio-rpc.ts`](../../apps/playground/src/audio-rpc.ts), and the page's side is in [`audio-workers.ts`](../../apps/playground/src/audio-workers.ts). The worker, [`track-analysis-worker.ts`](../../apps/playground/src/track-analysis-worker.ts), serves `Analyse` by `RpcServer` over `BrowserWorkerRunner`. The hand-made protocol is gone.
+- **One worker for each analysis, as before.** It is made for the call, answers once, and ends with the call's scope. A worker that cannot start fails the call, and the load says "The track analyser could not start", as it did. The test that refuses the worker's script still passes, well inside its 10 s.
+- **The samples are transferred into the worker.** The page gives the worker a copy of the first channel, as before, and its buffer moves without a second copy.
+- **The worker's script grows a little.** It already carried Effect, by way of effect-knobs. It is 516 KB, 163 KB gzipped, against the live one's 486 KB and 154 KB.
+- **The tests can fail.** With the worker made to find no tempo, and with the answer's schema broken, three of the DJ and tempo-matching tests failed each time.
+- **An idle worker closes itself.** When the page closes the protocol, Effect's runner closes its own worker. So the check that the worker is gone after it answers, added to [`ranged-start.spec.ts`](../../apps/playground/browser/ranged-start.spec.ts), holds with or without the page terminating it. The page's `terminate` is for a busy worker, such as an analysis a newer load interrupts. No test yet reaches that case.
 
 ## What would show it
 
