@@ -51,7 +51,7 @@ const bitrates = [
 const rates = [44100, 48000, 32000] as const;
 
 /** The frame that starts at `at`, or nothing where what is there is no frame's header. */
-function frameAt(bytes: Uint8Array, at: number): Frame | undefined {
+export function mpegFrameAt(bytes: Uint8Array, at: number): Frame | undefined {
   if (at + 4 > bytes.length || bytes[at] !== 0xff || (bytes[at + 1]! & 0xe0) !== 0xe0)
     return undefined;
   // Two bits each: 3 is MPEG 1, 2 is MPEG 2, 0 is MPEG 2.5; and 3 is layer I, 1 layer III.
@@ -96,14 +96,14 @@ const searched = 64 * 1024;
 function mp3Seconds(bytes: Uint8Array): number | undefined {
   const from = id3v2Length(bytes.subarray(0, 10));
   for (let at = from; at < Math.min(bytes.length, from + searched); at++) {
-    const first = frameAt(bytes, at);
+    const first = mpegFrameAt(bytes, at);
     // A frame is one that is followed by another: two bytes alone can look like a header.
-    if (first === undefined || frameAt(bytes, at + first.bytes) === undefined) continue;
+    if (first === undefined || mpegFrameAt(bytes, at + first.bytes) === undefined) continue;
     const counted = framesCounted(bytes, at, first);
     if (counted !== undefined && counted > 0) return (counted * first.samples) / first.rate;
     let frames = 0;
     let frame: Frame | undefined = first;
-    for (let next = at; frame !== undefined; frame = frameAt(bytes, next)) {
+    for (let next = at; frame !== undefined; frame = mpegFrameAt(bytes, next)) {
       frames += 1;
       next += frame.bytes;
     }
