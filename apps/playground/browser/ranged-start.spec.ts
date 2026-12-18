@@ -138,6 +138,19 @@ async function streamable(page: Page) {
 }
 
 /**
+ * A long MP3 at another rate than the Player's output, which it streams resampled to the
+ * output's (docs/adr/0033-audio-at-the-devices-rate.md): the tone at 48 kHz where the
+ * output runs at 44.1 kHz, and the chain fixture at 44.1 kHz where it runs at another.
+ */
+async function otherRate(page: Page) {
+  await page.goto("/?library");
+  const rate = await page.evaluate(() => new AudioContext().sampleRate);
+  return rate === 44100
+    ? { track: longTrack("left-tone.mp3", 60), rate: 48000, output: rate }
+    : { track: longTrack("chain-44100.mp3", 60), rate: 44100, output: rate };
+}
+
+/**
  * Serves `track` from this machine at a link's pace, as a real server sends it: its round
  * trip, then its bytes a piece at a time at the link's rate. A stand-in answered by the
  * browser itself sends each response whole, which hides when the first of it could play.
@@ -274,6 +287,72 @@ test("is ready on a good link within 300 ms, on its first second as it streams",
     // Streamed, not readied on an opening, whatever the time.
     expect((await marks(page))["decoded"]).toMatchObject({ streamed: 1 });
     expect(ready).toBeLessThan(300);
+  } finally {
+    await server.close();
+  }
+});
+
+test("streams a track at another rate than the output's, resampled as it comes", async ({
+  page,
+}) => {
+  const ranges: Array<string | undefined> = [];
+  const { track, output } = await otherRate(page);
+  await serve(page, track, ranges);
+  await loadLongTone(page);
+
+  // Ready on about a second of it, at the output's rate, from frames decoded as they came.
+  const early = await marks(page);
+  expect(early["decode started"]).toMatchObject({ of: track.length, streamed: 1 });
+  expect(early["decoded"]).toMatchObject({ opening: 1, streamed: 1, rate: output });
+  const opening = (early["decoded"] as { seconds: number }).seconds;
+  expect(opening).toBeGreaterThanOrEqual(1);
+  expect(opening).toBeLessThan(2);
+
+  // The rest comes behind it, in the same request, and is as long as its file says.
+  await expect.poll(async () => (await marks(page))["analysed"], { timeout: 30_000 }).toBeDefined();
+  expect(ranges).toEqual([undefined]);
+  const whole = ((await marks(page))["extended"] as { seconds: number }).seconds;
+  expect(whole).toBeGreaterThan(80);
+  await expect(page.getByRole("slider", { name: "Track position", exact: true })).toHaveAttribute(
+    "aria-valuetext",
+    new RegExp(`of ${Math.floor(whole / 60)}:${String(Math.floor(whole % 60)).padStart(2, "0")}`),
+  );
+});
+
+// The same good link, for a track the Player resamples as it streams. The resampler runs on
+// the page's own thread, so the longest task it holds the page for is recorded too.
+test("is ready on a good link within 300 ms, resampled as it streams", async ({ page }) => {
+  const { track } = await otherRate(page);
+  const server = await paced(track, { latency: 40, bytesPerSecond: 20e6 / 8 });
+  try {
+    await page.addInitScript(() => {
+      const held: Array<number> = [];
+      Object.assign(window, { longTasks: held });
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries()) held.push(entry.duration);
+      }).observe({ type: "longtask", buffered: true });
+    });
+    await loadLongTone(page, server.address);
+    const at = await times(page);
+    const ready = (at["ready"] ?? Number.NaN) - (at["library asked"] ?? Number.NaN);
+    test.info().annotations.push({ type: "ready (ms)", description: ready.toFixed(0) });
+    expect((await marks(page))["decoded"]).toMatchObject({ streamed: 1 });
+    expect(ready).toBeLessThan(300);
+    await expect
+      .poll(async () => (await marks(page))["analysed"], { timeout: 30_000 })
+      .toBeDefined();
+    const after = await times(page);
+    const tasks = await page.evaluate(
+      () => (window as unknown as { longTasks: Array<number> }).longTasks,
+    );
+    test.info().annotations.push({
+      type: "ready to extended (ms)",
+      description: ((after["extended"] ?? 0) - (after["ready"] ?? 0)).toFixed(0),
+    });
+    test.info().annotations.push({
+      type: "longest task (ms)",
+      description: Math.max(0, ...tasks).toFixed(0),
+    });
   } finally {
     await server.close();
   }

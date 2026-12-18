@@ -134,7 +134,12 @@ export async function compareDecoders(file: ArrayBuffer, trimmed: boolean) {
  * frames as they come, decoded by one decoder once the head says the track can be, into
  * pieces. Says how many pieces came, and how many of their samples are decodeAudioData's.
  */
-export async function decodeAsItArrives(file: ArrayBuffer, chunk: number) {
+/**
+ * A file decoded as it arrives, `chunk` bytes at a time, for a deck at `rate`, against
+ * decodeAudioData's whole decode at that rate: how many of its samples are exactly equal,
+ * and, for a track resampled, how far apart the two are, in decibels below full scale.
+ */
+export async function decodeAsItArrives(file: ArrayBuffer, chunk: number, rate?: number) {
   const bytes = new Uint8Array(file);
   const splitter = arrivingFrames();
   let at = 0;
@@ -147,7 +152,8 @@ export async function decodeAsItArrives(file: ArrayBuffer, chunk: number) {
     early.push(...part.frames);
   }
   if (head === undefined) throw new Error("No head in the file");
-  const track = streamable(head, head.sampleRate);
+  const deck = rate ?? head.sampleRate;
+  const track = streamable(head, deck);
   if (typeof track === "string") throw new Error(`Not streamable: ${track}`);
   const later = Stream.suspend(() =>
     Stream.fromIterable(
@@ -160,7 +166,7 @@ export async function decodeAsItArrives(file: ArrayBuffer, chunk: number) {
   const pieces = await Effect.runPromise(
     Stream.runCollect(decodedPieces(track, Stream.concat(Stream.fromIterable(early), later))),
   );
-  const context = new OfflineAudioContext(head.numberOfChannels, 1, head.sampleRate);
+  const context = new OfflineAudioContext(head.numberOfChannels, 1, deck);
   const whole = await context.decodeAudioData(bytes.slice().buffer);
   const sides = (pick: (piece: (typeof pieces)[number]) => Float32Array) => {
     const out = new Float32Array(pieces.reduce((sum, piece) => sum + pick(piece).length, 0));
@@ -175,10 +181,46 @@ export async function decodeAsItArrives(file: ArrayBuffer, chunk: number) {
   const reference = [0, 1].map((channel) =>
     whole.getChannelData(Math.min(channel, whole.numberOfChannels - 1)),
   );
+  // Where they differ, by the largest gap and by its root mean square, over what both give.
+  const apart = (samples: Float32Array, against: Float32Array) => {
+    const shared = Math.min(samples.length, against.length);
+    let most = 0;
+    let squares = 0;
+    for (let i = 0; i < shared; i++) {
+      const gap = samples[i]! - against[i]!;
+      most = Math.max(most, Math.abs(gap));
+      squares += gap * gap;
+    }
+    const decibels = (value: number) => Math.round(20 * Math.log10(value) * 10) / 10;
+    return { most: decibels(most), rms: decibels(Math.sqrt(squares / shared)) };
+  };
+  // The same, below 15 kHz: both through one low-pass, four of the browser's own filters.
+  const below = async (samples: Float32Array<ArrayBuffer>) => {
+    const offline = new OfflineAudioContext(1, samples.length, deck);
+    const buffer = offline.createBuffer(1, samples.length, deck);
+    buffer.copyToChannel(samples, 0);
+    let node: AudioNode = Object.assign(offline.createBufferSource(), { buffer });
+    const source = node as AudioBufferSourceNode;
+    for (let pass = 0; pass < 4; pass++) {
+      const filter = offline.createBiquadFilter();
+      filter.frequency.value = 15000;
+      node = node.connect(filter);
+    }
+    node.connect(offline.destination);
+    source.start();
+    return (await offline.startRendering()).getChannelData(0);
+  };
+  const inBand = await Promise.all(
+    channels.map(async (samples, channel) =>
+      apart(await below(samples), await below(reference[channel]!)),
+    ),
+  );
   return {
     pieces: pieces.length,
     length: track.length,
+    inBand,
     lengths: [whole.length, channels[0]!.length],
+    apart: channels.map((samples, channel) => apart(samples, reference[channel]!)),
     exact: channels.map(
       (samples, channel) => samples.filter((sample, i) => sample === reference[channel]![i]).length,
     ),
