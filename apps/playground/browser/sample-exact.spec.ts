@@ -49,60 +49,88 @@ async function install(page: Page) {
 const fixture = (name: string) =>
   [...readFileSync(new URL(`fixtures/${name}`, import.meta.url))] as const;
 
-for (const start of ["at once", "spun up"] as const)
-  test(`a 48 kHz file started ${start} reaches the output as its own samples`, async ({ page }) => {
-    const processor = await install(page);
-    const file = fixture("chain-48000.flac");
-    const result = await page.evaluate(
-      ([bytes, code, how]) =>
-        window.chainVerification.playThrough(new Uint8Array(bytes).buffer, 48000, code, how),
-      [file, processor, start] as const,
-    );
-    await test.info().attach("chain.json", {
-      body: JSON.stringify(result, null, 2),
-      contentType: "application/json",
+const kHz = (rate: number) => `${rate / 1000} kHz`;
+
+for (const rate of [48000, 44100] as const)
+  for (const start of ["at once", "spun up"] as const)
+    test(`a ${kHz(rate)} file started ${start} reaches its own context's output as its own samples`, async ({
+      page,
+    }) => {
+      const processor = await install(page);
+      const file = fixture(`chain-${rate}.flac`);
+      const result = await page.evaluate(
+        ([bytes, at, code, how]) =>
+          window.chainVerification.playThrough(new Uint8Array(bytes).buffer, at, code, how),
+        [file, rate, processor, start] as const,
+      );
+      await test.info().attach("chain.json", {
+        body: JSON.stringify(result, null, 2),
+        contentType: "application/json",
+      });
+      expect(result.sampleRate).toBe(rate);
+      expect(result.found, "the file found in the output").toBe(true);
+      for (const [channel, played] of result.channels.entries()) {
+        expect(played.silentAfter, `channel ${channel} silent after the file`).toBe(true);
+        // Started at once, the worklet bridges from silence over 64 samples, so a start
+        // does not click. The bridge's last sample is the file's own, and so is all after.
+        if (start === "at once")
+          expect(played.exact, `channel ${channel}`).toBe(played.sourceLength - 63);
+        // Spun up, the motor comes up to speed and settles onto the file's samples, in
+        // about 0.36 s; from there on every sample is the file's own.
+        else
+          expect(played.exact, `channel ${channel}`).toBeGreaterThan(
+            played.sourceLength - 0.5 * rate,
+          );
+      }
     });
-    expect(result.sampleRate).toBe(48000);
-    expect(result.found, "the file found in the output").toBe(true);
-    for (const [channel, played] of result.channels.entries()) {
-      expect(played.silentAfter, `channel ${channel} silent after the file`).toBe(true);
-      // Started at once, the worklet bridges from silence over 64 samples (1.33 ms), so a
-      // start does not click. The bridge's last sample is the file's own, and so is all after.
-      if (start === "at once")
-        expect(played.exact, `channel ${channel}`).toBe(played.sourceLength - 63);
-      // Spun up, the motor comes up to speed and settles onto the file's samples, in about
-      // 0.36 s; from there on every sample is the file's own.
-      else
-        expect(played.exact, `channel ${channel}`).toBeGreaterThan(
-          played.sourceLength - 0.5 * 48000,
-        );
-    }
+
+for (const [rate, length] of [
+  [48000, 72000],
+  [44100, 66150],
+] as const)
+  test(`a ${kHz(rate)} file decodes to its own 16-bit samples in a context at its rate`, async ({
+    page,
+  }) => {
+    await install(page);
+    const decoded = await page.evaluate(
+      ([bytes, at]) => window.chainVerification.decodeAt(new Uint8Array(bytes).buffer, at),
+      [fixture(`chain-${rate}.flac`), rate] as const,
+    );
+    expect(decoded).toEqual({ sampleRate: rate, length, onGrid: [true, true] });
   });
 
-test("a 48 kHz file decodes to its own 16-bit samples in a 48 kHz context", async ({ page }) => {
-  await install(page);
-  const decoded = await page.evaluate(
-    (bytes) => window.chainVerification.decodeAt(new Uint8Array(bytes).buffer, 48000),
-    fixture("chain-48000.flac"),
-  );
-  expect(decoded).toEqual({ sampleRate: 48000, length: 72000, onGrid: [true, true] });
-});
-
-// Today's loss, which ADR 0033 removes: a CD-rate file in the Player's 48 kHz context is
-// resampled on decode, and its samples are no longer the file's.
+// Why the Player runs at the device's own rate: in a context at any other, a file is
+// resampled as it is decoded, and its samples are no longer the file's.
 test("a 44.1 kHz file is resampled in a 48 kHz context, and leaves its 16-bit grid", async ({
   page,
 }) => {
   await install(page);
-  const file = fixture("chain-44100.flac");
-  const [own, player] = await page.evaluate(
-    (bytes) =>
-      Promise.all([
-        window.chainVerification.decodeAt(new Uint8Array(bytes).buffer, 44100),
-        window.chainVerification.decodeAt(new Uint8Array(bytes).buffer, 48000),
-      ]),
-    file,
+  const decoded = await page.evaluate(
+    (bytes) => window.chainVerification.decodeAt(new Uint8Array(bytes).buffer, 48000),
+    fixture("chain-44100.flac"),
   );
-  expect(own).toEqual({ sampleRate: 44100, length: 22050, onGrid: [true, true] });
-  expect(player).toEqual({ sampleRate: 48000, length: 24000, onGrid: [false, false] });
+  expect(decoded).toEqual({ sampleRate: 48000, length: 72000, onGrid: [false, false] });
+});
+
+// The Player runs its audio at the output device's own rate, as a context left to choose
+// does, so a file at that rate is decoded as it is. A browser test's device may run at
+// either rate; whichever it is, the Player's track is at it.
+test("the Player decodes a picked file at the output device's own rate", async ({ page }) => {
+  await page.goto("/?probe&clock=manual");
+  await expect(page.getByRole("status")).toHaveText("Ready");
+  const device = await page.evaluate(async () => {
+    const probe = new AudioContext();
+    const rate = probe.sampleRate;
+    await probe.close();
+    return rate;
+  });
+  await page
+    .getByLabel("MP3 audio")
+    .setInputFiles(new URL("fixtures/chain-44100.flac", import.meta.url).pathname);
+  await expect(page.getByRole("status")).toContainText("chain-44100.flac ready");
+  const decoded = await page.evaluate(
+    () =>
+      (performance.getEntriesByName("mleko:decoded").at(-1) as PerformanceMark | undefined)?.detail,
+  );
+  expect(decoded).toMatchObject({ rate: device });
 });

@@ -1,6 +1,6 @@
 # Audio at the device's own rate
 
-Accepted, 17 December 2026. Its first test is built, and what it found is below. It revises the 48 kHz clock that [ADR 0002](0002-local-files.md) set and [ADR 0004](0004-platter-playback.md) kept, for what the listener hears. The picture keeps its 48 kHz input. It builds on ADR 0004's audiophile requirement: a track at 1× plays its decoded samples exactly, with nothing in the way when the filter is off.
+Accepted, 17 December 2026. Steps 1 to 3 are built, and what they found is below. The display of the path and the streaming resampler are not. It revises the 48 kHz clock that [ADR 0002](0002-local-files.md) set and [ADR 0004](0004-platter-playback.md) kept, for what the listener hears. The picture keeps its 48 kHz input. It builds on ADR 0004's audiophile requirement: a track at 1× plays its decoded samples exactly, with nothing in the way when the filter is off.
 
 ## Context
 
@@ -58,6 +58,16 @@ So a CD-rate FLAC, on that machine, is resampled from 44.1 to 48 kHz and back to
 - **After the file ends, the output is silent.**
 
 The test fails when it should: with the deck's copy made one part in a million quieter, both playback tests failed. The crossfader and EQ away from their resting places are the DJ desk's, and are not tested here.
+
+## Steps 2 and 3, 18 December 2026
+
+- **The Player opens its audio without a rate,** so the browser gives it the device's. The deck refuses only a track at another rate than its context. The DJ mixer takes any rate. The Player's `decoded` milestone now gives the track's rate.
+- **The picture's window is resampled to its 800 frames at 48 kHz.** At another rate, the newest 16.7 ms of sound, 735 samples at 44.1 kHz, is drawn evenly as 800 frames, each between its two nearest samples. At 48 kHz the samples are copied as before. The line input and the bass meter read the same window.
+- **The sample-exact test runs at 44.1 kHz too,** and a CD-rate file reaches its own context's output as its own samples, started either way. A file at another rate than its context is still resampled, and the test keeps that as the reason for this record.
+- **A browser test checks the Player's own rate.** On the machine above, a picked 44.1 kHz FLAC decodes at 44.1 kHz. With the Player forced back to 48 kHz it failed, as it should. On a device that runs at 48 kHz this check cannot tell the two apart.
+- **The picture's browser checks and its projectM comparison pass at 44.1 kHz,** since the whole browser suite ran at this machine's 44.1 kHz.
+
+**Found on the way:** the beat tracker is a twentieth of a percent less exact than one test assumed. It reads a 120 BPM click at 44.1 kHz as 120.06, because a beat is 200.45 of its 2.5 ms frames there, and at 48 kHz exactly 200, which had hidden this. Real tracks are no rounder at 48 kHz. The DJ test that doubles a tempo now allows for the display's rounding.
 
 ## Alternatives
 
