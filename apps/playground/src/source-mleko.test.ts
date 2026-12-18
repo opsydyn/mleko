@@ -1,11 +1,11 @@
 import { expect, it } from "@effect/vitest";
-import { Effect, Layer, Option, Redacted } from "effect";
+import { Effect, Layer, Option, Redacted, Stream } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
 
 // The server's own reading of a Range header, so this stand-in answers as the server does.
 import { asked, contentRange } from "../../../infra/server/src/range.ts";
 import { makeLibrary } from "./library";
-import { arriving, SourceFailure, trackKey, type Arriving } from "./music-source";
+import { arriving, joined, SourceFailure, trackKey, type Arriving } from "./music-source";
 import { mlekoSource, NotMleko } from "./source-mleko";
 
 // One of Mleko's own servers, holding one track of four mebibytes, answered here as
@@ -52,9 +52,28 @@ const facets = {
   years: [{ value: "2001", tracks: 2 }],
   formats: [{ value: "flac", tracks: 1 }],
 };
+/** The whole file, as a read that breaks after its first mebibyte. */
+const broken = () => {
+  let sent = false;
+  return new Response(
+    new ReadableStream({
+      // The first mebibyte is read before the read breaks.
+      pull(controller) {
+        if (controller.desiredSize === null) return;
+        if (sent) return controller.error(new TypeError("network error"));
+        sent = true;
+        controller.enqueue(audio.slice(0, 1024 * 1024));
+      },
+    }),
+    {
+      status: 200,
+      headers: { "content-type": "audio/flac", "content-length": String(audio.length) },
+    },
+  );
+};
 const server = (
   seen: Array<Seen>,
-  // How many times the rest of the track is refused before it is sent.
+  // How many times the read breaks: the first read, then each ask for the rest, refused.
   refusals = 0,
   // How many requests are answered before the key is revoked.
   revokedAfter = Infinity,
@@ -97,10 +116,12 @@ const server = (
                 : url.pathname === "/tracks/t-1"
                   ? json(summary)
                   : url.pathname === "/tracks/t-1/audio"
-                    ? range !== "bytes=0-1572863" &&
-                      seen.filter((ask) => ask.range === range).length <= refusals
-                      ? new Response("Busy", { status: 503 })
-                      : partOf(range)
+                    ? range === undefined && refusals > 0
+                      ? broken()
+                      : range !== undefined &&
+                          seen.filter((ask) => ask.range === range).length < refusals
+                        ? new Response("Busy", { status: 503 })
+                        : partOf(range)
                     : // An OpenSubsonic client that tries this address gets nothing it can read.
                       new Response("Not found", { status: 404 });
       return Effect.succeed(HttpClientResponse.fromWeb(request, answer));
@@ -191,46 +212,58 @@ it.effect("knows a track by its server and its id, and the recording by its file
   }).pipe(Effect.provide(server([]))),
 );
 
-const headOfTheTrack = Effect.gen(function* () {
+const theTrack = Effect.gen(function* () {
   const source = yield* mlekoSource("http://music.test", key);
   return yield* arriving(source, yield* source.track("t-1"));
 });
+const audioAsks = (seen: Array<Seen>) =>
+  seen.filter((ask) => ask.path === "/tracks/t-1/audio").map((ask) => ask.range);
+const readAll = (take: Arriving) => Effect.map(Stream.runCollect(take.bytes), joined);
 
-it.effect("gives a deck the head of a track first, and the rest only when asked", () =>
+it.effect("reads a track as one request, as it comes, to its end", () =>
   Effect.gen(function* () {
     const seen: Array<Seen> = [];
-    const take = yield* headOfTheTrack.pipe(Effect.provide(server(seen)));
+    const take = yield* theTrack.pipe(Effect.provide(server(seen)));
     expect(take.name).toBe("Long Tone.flac");
-    expect(take.total).toBe(audio.length);
-    expect(take.bytes).toEqual(audio.slice(0, 1536 * 1024));
-    const asks = () =>
-      seen.filter((ask) => ask.path === "/tracks/t-1/audio").map((ask) => ask.range);
-    expect(asks()).toEqual(["bytes=0-1572863"]);
-    const whole = yield* Option.getOrThrow(take.whole);
-    expect(asks()).toEqual(["bytes=0-1572863", "bytes=1572864-"]);
-    expect(whole).toEqual(audio);
+    expect(take.total).toEqual(Option.some(audio.length));
+    // Nothing is read until the deck reads it.
+    expect(audioAsks(seen)).toEqual([undefined]);
+    expect(yield* readAll(take)).toEqual(audio);
+    expect(audioAsks(seen)).toEqual([undefined]);
   }),
 );
-
-const restAsks = (seen: Array<Seen>) => seen.filter((ask) => ask.range === "bytes=1572864-").length;
 
 // These wait out real pauses between tries, so they run on the real clock.
-it.live("asks again for a rest that did not come, and gets it", () =>
+it.live("goes on from the last byte that came, where a read breaks", () =>
   Effect.gen(function* () {
     const seen: Array<Seen> = [];
-    const take = yield* headOfTheTrack.pipe(Effect.provide(server(seen, 1)));
-    expect(yield* Option.getOrThrow(take.whole)).toEqual(audio);
-    expect(restAsks(seen)).toBe(2);
+    const take = yield* theTrack.pipe(Effect.provide(server(seen, 1)));
+    expect(yield* readAll(take)).toEqual(audio);
+    expect(audioAsks(seen)).toEqual([undefined, "bytes=1048576-"]);
   }),
 );
 
-it.live("gives up on a rest refused three times, and says so", () =>
+it.live("asks again for the rest where it is refused, and gets it", () =>
   Effect.gen(function* () {
     const seen: Array<Seen> = [];
-    const take = yield* headOfTheTrack.pipe(Effect.provide(server(seen, 9)));
-    const failure = yield* Effect.flip(Option.getOrThrow(take.whole));
+    const take = yield* theTrack.pipe(Effect.provide(server(seen, 2)));
+    expect(yield* readAll(take)).toEqual(audio);
+    expect(audioAsks(seen)).toEqual([undefined, "bytes=1048576-", "bytes=1048576-"]);
+  }),
+);
+
+it.live("gives up on the rest refused three times, and says so", () =>
+  Effect.gen(function* () {
+    const seen: Array<Seen> = [];
+    const take = yield* theTrack.pipe(Effect.provide(server(seen, 9)));
+    const failure = yield* Effect.flip(readAll(take));
     expect(failure.reason).toBe("The library could not send the track");
-    expect(restAsks(seen)).toBe(3);
+    expect(audioAsks(seen)).toEqual([
+      undefined,
+      "bytes=1048576-",
+      "bytes=1048576-",
+      "bytes=1048576-",
+    ]);
   }),
 );
 
@@ -350,8 +383,8 @@ it.effect("is found at an address where no OpenSubsonic server answers", () =>
       total: null,
     });
     yield* library.fetch({ id: "t-1" });
-    expect(loaded.map((take) => [take.name, take.bytes.length, take.total])).toEqual([
-      ["Long Tone.flac", 1536 * 1024, audio.length],
+    expect(loaded.map((take) => [take.name, take.total])).toEqual([
+      ["Long Tone.flac", Option.some(audio.length)],
     ]);
   }),
 );

@@ -1,6 +1,6 @@
 import { ByteRange } from "@opsydyn/opensubsonic-effect";
 import type { TrackTags } from "@mleko/audio";
-import { Data, Effect, Option, Schedule, Schema, Stream } from "effect";
+import { Data, Effect, Option, Result, Schema, Stream } from "effect";
 
 // A place the Player gets music from: Mleko's own server, or any OpenSubsonic server such
 // as Navidrome. The Player knows only this; which kind of server is behind it is the
@@ -219,60 +219,90 @@ const fileName = (track: SourceTrack) =>
   (track.suffix ? `.${track.suffix}` : "");
 
 /**
- * A track's audio on its way to a deck. `bytes` is what has arrived: all of the file, or
- * only its head, which a deck can start on. `whole` is then how to get all of it, and
- * nothing more is asked of the source until it is run.
+ * A track's audio on its way to a deck, as one request read as it comes
+ * (docs/adr/0032-listening-like-a-streaming-service.md, slice 4a). Nothing is read until
+ * `bytes` is run, and it gives each piece once, in order, to the file's end.
  */
 export type Arriving = {
   readonly name: string;
   readonly contentType: string;
-  readonly bytes: Uint8Array<ArrayBuffer>;
-  /** How long the whole file is. */
-  readonly total: number;
-  /** Absent where `bytes` is already the whole file. */
-  readonly whole: Option.Option<Effect.Effect<Uint8Array<ArrayBuffer>, SourceFailure>>;
+  /** How long the whole file is, where the source said. */
+  readonly total: Option.Option<number>;
+  readonly bytes: Stream.Stream<Uint8Array, SourceFailure>;
 };
 
-/** How much of a track to ask for first: enough for a deck to cut an opening from. */
-const headBytes = 1536 * 1024;
+/** How many times a read that broke is asked for again before it is given up. */
+const tries = 3;
 
-const collected = (audio: SourceAudio) => Effect.map(Stream.runCollect(audio.bytes), joined);
-
-/**
- * The rest of a file after its `head`, joined to it. A deck is already playing the head by
- * now, so a rest that does not come is asked for twice more, a little later each time,
- * before it is given up.
- */
-const wholeAfter = (source: MusicSource, track: SourceTrack, head: Uint8Array<ArrayBuffer>) =>
-  source.audio(track, ByteRange.From({ first: head.length })).pipe(
-    Effect.flatMap(collected),
-    Effect.retry({ times: 2, schedule: Schedule.exponential("300 millis") }),
-    Effect.map((tail) => joined([head, tail])),
-  );
+const notSent = new SourceFailure({ reason: "The library could not send the track" });
 
 /**
- * A track's audio from `source`. Where the source gives ranges, the file's head comes
- * first and the rest waits to be asked for; otherwise all of it is fetched here.
+ * A track's audio from `source`, as one request read as it comes. A read that breaks, or
+ * ends short of the file's length, is asked for again, a little later each time, up to
+ * three times: from the last byte that came, where the source gives ranges, and otherwise
+ * from the start, with what came already left out.
  */
 export const arriving = Effect.fn("MusicSource.arriving")(function* (
   source: MusicSource,
   track: SourceTrack,
 ): Effect.fn.Return<Arriving, SourceFailure> {
-  const first = yield* source.audio(
-    track,
-    source.ranges ? ByteRange.Span({ first: 0, last: headBytes - 1 }) : undefined,
-  );
-  const bytes = yield* collected(first);
-  const total = Math.max(
-    bytes.length,
-    Option.getOrElse(first.total, () => bytes.length),
-  );
+  const first = yield* source.audio(track);
+  // How many of the file's bytes have been given on.
+  let given = 0;
+  const counted = (bytes: Stream.Stream<Uint8Array, SourceFailure>, skip: number) => {
+    let skipped = 0;
+    return bytes.pipe(
+      Stream.map((chunk) => {
+        const drop = Math.min(chunk.length, skip - skipped);
+        skipped += drop;
+        return drop === 0 ? chunk : chunk.subarray(drop);
+      }),
+      Stream.filter((chunk) => chunk.length > 0),
+      Stream.tap((chunk) =>
+        Effect.sync(() => {
+          given += chunk.length;
+        }),
+      ),
+      // A read that ends before the file's length broke on the way.
+      Stream.concat(
+        Stream.suspend(() =>
+          Option.isSome(first.total) && given < first.total.value
+            ? Stream.fail(notSent)
+            : Stream.empty,
+        ),
+      ),
+    );
+  };
+  /**
+   * After a pause, the file asked for again from where the read got to, read on with one
+   * try fewer. An ask that is refused is a read that broke at once.
+   */
+  const again = (left: number) =>
+    Effect.gen(function* () {
+      yield* Effect.sleep(`${300 * 2 ** (tries - left)} millis`);
+      const asked = yield* Effect.result(
+        source.audio(track, source.ranges ? ByteRange.From({ first: given }) : undefined),
+      );
+      return Result.isSuccess(asked)
+        ? read(asked.success.bytes, source.ranges ? 0 : given, left - 1)
+        : read(Stream.fail(asked.failure), 0, left - 1);
+    });
+  /** A read of the file, asked for again where it breaks, while it has tries left. */
+  const read = (
+    bytes: Stream.Stream<Uint8Array, SourceFailure>,
+    skip: number,
+    left: number,
+  ): Stream.Stream<Uint8Array, SourceFailure> =>
+    counted(bytes, skip).pipe(
+      Stream.catch((failure) => (left === 0 ? Stream.fail(failure) : Stream.unwrap(again(left)))),
+    );
   return {
     name: fileName(track),
     contentType: first.contentType,
-    bytes,
-    total,
-    // A short file came whole, and so did one from a source that sent no part after all.
-    whole: bytes.length < total ? Option.some(wholeAfter(source, track, bytes)) : Option.none(),
+    total: first.total,
+    bytes: Stream.suspend(() => {
+      given = 0;
+      return read(first.bytes, 0, tries);
+    }),
   };
 });

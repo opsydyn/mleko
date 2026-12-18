@@ -9,7 +9,9 @@ import { css } from "@pleat/ui";
 import {
   Deferred,
   Effect,
+  Exit,
   Option,
+  Pull,
   Fiber,
   FiberHandle,
   Match,
@@ -34,8 +36,14 @@ import { openGraphSession } from "@mleko/webgpu";
 import {
   beatSpanAt,
   type BeatSpan,
+  arrivingFrames,
+  decodedPieces,
+  decodes,
+  openArrivingTrack,
   openTrack,
   openingBytes,
+  roomFor,
+  streamable,
   openDjMixer,
   type DjMixer,
   TrackFailure,
@@ -146,10 +154,12 @@ import {
   type ShownTags,
 } from "./track-load";
 import { reached } from "./milestones";
-import { albumSorts, type Arriving } from "./music-source";
+import { albumSorts, joined, type Arriving } from "./music-source";
 
 /** A track on its way onto a deck: a file that was picked, or audio arriving from a library. */
 type Take = File | Arriving;
+/** One run of a streamed track's samples. */
+type Piece = { readonly left: Float32Array; readonly right: Float32Array };
 const isPicked = (take: Take): take is File => take instanceof File;
 
 /**
@@ -165,7 +175,7 @@ const underrunsMarked = (track: Track, side: string) =>
     Effect.forkScoped,
   );
 /** How long the whole file is, in bytes. */
-const sizeOf = (take: Take) => (isPicked(take) ? take.size : take.total);
+const sizeOf = (take: Take) => (isPicked(take) ? take.size : Option.getOrElse(take.total, () => 0));
 // What can be typed into the library panel.
 const libraryFields = ["Address", "Username", "Password", "Query"] as const;
 /** Where a page of a search starts: what its source goes on from, and how many tracks come before. */
@@ -2592,14 +2602,13 @@ export const showFirstLight = (
       });
     const readFile = (file: File) =>
       Effect.tryPromise({ try: () => file.arrayBuffer(), catch: audioFailure });
-    /** All of a library's track, where only its head has arrived: fetched when this is run. */
-    const restOf = (take: Take) =>
-      isPicked(take)
-        ? undefined
-        : Option.getOrUndefined(take.whole)?.pipe(
-            Effect.map((bytes) => bytes.buffer),
-            Effect.mapError((failure) => new TrackFailure({ message: failure.reason })),
-          );
+    /**
+     * How much of a library's track to hold before deciding it cannot stream, and how much
+     * a deck is readied on where it cannot: today's head.
+     */
+    const headBytes = 1536 * 1024;
+    /** How much of a streamed track is decoded before its deck is ready (ADR 0032, slice 4a). */
+    const startSeconds = 1;
     const loadSteps = (
       file: Take,
       side: "A" | "B",
@@ -2637,26 +2646,6 @@ export const showFirstLight = (
         // Any other file is read for its tags.
         const tags = given ?? demoTags(file.name) ?? (isPicked(file) ? yield* tagsOf(file) : {});
         let shown: ShownTags = {};
-        // What is in hand: all of a picked file, and as much of a library's as has arrived.
-        const bytes = isPicked(file) ? yield* readFile(file) : file.bytes.buffer;
-        const toCome = restOf(file);
-        yield* reached("decode started", { bytes: bytes.byteLength, of: sizeOf(file) });
-        const cut = openingBytes(new Uint8Array(bytes), undefined, sizeOf(file));
-        const opening = cut === undefined ? undefined : yield* openingIn(audio, bytes, cut);
-        // Decoded at once where there is no opening, and otherwise once the deck is ready.
-        const whole =
-          opening === undefined
-            ? yield* decodeIn(audio, toCome === undefined ? bytes : yield* toCome)
-            : undefined;
-        const first = opening ?? whole!;
-        // The rate is the audio's own, which is the output device's (ADR 0033).
-        yield* reached("decoded", {
-          seconds: first.duration,
-          opening: opening ? 1 : 0,
-          rate: first.sampleRate,
-        });
-        // A superseding command can interrupt the decode. Once the new scope replaces the old
-        // one, publish its transport and label together, even if another file has just arrived.
         // The picture's address is made in the track's own scope, so it lasts as long as
         // the track does, and the last track's goes when this one has taken its place.
         const dressed = showTags(tags).pipe(
@@ -2664,66 +2653,273 @@ export const showFirstLight = (
             shown = made;
           }),
         );
-        const opened = openTrack(
-          audio,
-          first,
-          bus.inputs[side],
-          bus.beats[side],
-          opening === undefined,
-          // Dressed, and watched for each time the deck starves while it holds the track.
-        ).pipe(Effect.tap((track) => Effect.andThen(dressed, underrunsMarked(track, side))));
-        const install = ScopedRef.set(side === "A" ? tracks : tracksB, opened).pipe(
-          Effect.andThen(() =>
-            Effect.sync(() => {
-              ready();
-              // Its tempo, beat and waveform come once the whole track is analysed.
-              if (side === "B") {
-                beatsB = [];
-                mediaB = {
-                  track: file.name,
-                  tags: shown,
-                  beatSpans: [],
-                  duration: first.duration,
-                  bpm: 0,
-                  lowWave: [],
-                  highWave: [],
-                };
-                dj?.loaded("B");
-                status.textContent = "Deck B · " + file.name + " ready";
-                return;
-              }
-              bus.setLevel("A", level);
-              bus.setFilter("A", filter);
-              followingHand = false;
-              generation++;
-              trackName = file.name;
-              tagsA = shown;
-              bpm = undefined;
-              beatOffset = 0;
-              beats = [];
-              gridA = [];
-              shape = { low: [], high: [] };
-              dj?.loaded("A");
-              if (!lineIn) {
-                session.pause();
-                session.reset();
-                drawCue();
-              }
-              describe();
-              status.textContent = file.name + " ready · Press Play";
-            }),
-          ),
-          Effect.uninterruptible,
+        /**
+         * Puts the track `opened` makes on the deck, in place of the last, dressed and watched
+         * for each time the deck starves while it holds the track, and says the deck is ready.
+         * A superseding command can interrupt the decode. Once the new scope replaces the old
+         * one, its transport and label are published together, even if another file has just
+         * arrived.
+         */
+        const placed = (
+          opened: Effect.Effect<Track, TrackFailure, Scope.Scope>,
+          duration: number,
+        ) =>
+          ScopedRef.set(
+            side === "A" ? tracks : tracksB,
+            opened.pipe(
+              Effect.tap((track) => Effect.andThen(dressed, underrunsMarked(track, side))),
+            ),
+          ).pipe(
+            Effect.andThen(() =>
+              Effect.sync(() => {
+                ready();
+                // Its tempo, beat and waveform come once the whole track is analysed.
+                if (side === "B") {
+                  beatsB = [];
+                  mediaB = {
+                    track: file.name,
+                    tags: shown,
+                    beatSpans: [],
+                    duration,
+                    bpm: 0,
+                    lowWave: [],
+                    highWave: [],
+                  };
+                  dj?.loaded("B");
+                  status.textContent = "Deck B · " + file.name + " ready";
+                  return;
+                }
+                bus.setLevel("A", level);
+                bus.setFilter("A", filter);
+                followingHand = false;
+                generation++;
+                trackName = file.name;
+                tagsA = shown;
+                bpm = undefined;
+                beatOffset = 0;
+                beats = [];
+                gridA = [];
+                shape = { low: [], high: [] };
+                dj?.loaded("A");
+                if (!lineIn) {
+                  session.pause();
+                  session.reset();
+                  drawCue();
+                }
+                describe();
+                status.textContent = file.name + " ready · Press Play";
+              }),
+            ),
+            Effect.uninterruptible,
+          );
+        /** The deck's track, once it is in place. */
+        const placedTrack = Effect.sync(() =>
+          (side === "A" ? activeTrack : () => ScopedRef.getUnsafe(tracksB))(),
         );
-        yield* install;
-        yield* reached("ready", { name: file.name, side });
-        const track = (side === "A" ? activeTrack : () => ScopedRef.getUnsafe(tracksB))();
-        if (!track) return;
+        /**
+         * Puts the track `opened` makes on the deck, in place of the last, dressed and watched
+         * for each time the deck starves while it holds the track, says the deck is ready, and
+         * gives the track. A superseding command can interrupt the decode. Once the new scope
+         * replaces the old one, its transport and label are published together, even if
+         * another file has just arrived.
+         */
+        const install = (
+          opened: Effect.Effect<Track, TrackFailure, Scope.Scope>,
+          duration: number,
+        ) =>
+          Effect.gen(function* () {
+            yield* placed(opened, duration);
+            yield* reached("ready", { name: file.name, side });
+            return yield* placedTrack;
+          });
+        /**
+         * Today's path, for a file in hand and a library's track that cannot stream: an
+         * opening decoded alone where the file is long, and the whole once it is all here.
+         * Gives the rest of the load, to go on behind the ready deck.
+         */
+        const fromBytes = (
+          bytes: ArrayBuffer,
+          toCome: Effect.Effect<ArrayBuffer, TrackFailure> | undefined,
+          size: number,
+        ) =>
+          Effect.gen(function* () {
+            yield* reached("decode started", { bytes: bytes.byteLength, of: size });
+            const cut = openingBytes(new Uint8Array(bytes), undefined, size);
+            const opening = cut === undefined ? undefined : yield* openingIn(audio, bytes, cut);
+            // Decoded at once where there is no opening, and otherwise once the deck is ready.
+            const whole =
+              opening === undefined
+                ? yield* decodeIn(audio, toCome === undefined ? bytes : yield* toCome)
+                : undefined;
+            const first = opening ?? whole!;
+            // The rate is the audio's own, which is the output device's (ADR 0033).
+            yield* reached("decoded", {
+              seconds: first.duration,
+              opening: opening ? 1 : 0,
+              rate: first.sampleRate,
+            });
+            const track = yield* install(
+              openTrack(audio, first, bus.inputs[side], bus.beats[side], opening === undefined),
+              first.duration,
+            );
+            return track && finishLoad(side, track, audio, bytes, toCome, whole);
+          });
+        /**
+         * The rest of a streamed track, behind its ready deck: each piece appended as it is
+         * decoded, then the whole analysed. Where the rest cannot be had, what came is all
+         * there is: the track ends there, and the load fails saying how much of it came.
+         */
+        const restStreamed = (
+          track: Track,
+          next: Effect.Effect<ReadonlyArray<Piece> | void, TrackFailure>,
+          finished: boolean,
+          room: { readonly getChannelData: (channel: number) => Float32Array<ArrayBuffer> },
+          rate: number,
+        ) =>
+          Effect.gen(function* () {
+            for (let ended = finished; !ended;) {
+              const pieces = yield* next;
+              if (pieces === undefined) ended = true;
+              else for (const piece of pieces) yield* track.append(piece);
+            }
+            // A track that stopped short of its length ends where it stopped.
+            yield* track.endAtOpening;
+            if (side === "B") mediaB = { ...mediaB, duration: track.duration };
+            yield* reached("extended", { seconds: track.duration });
+            const filled = Math.round(track.arrived() * rate);
+            const found = yield* analyseTrack({
+              sampleRate: rate,
+              getChannelData: (channel) => room.getChannelData(channel).subarray(0, filled),
+            });
+            yield* reached("analysed");
+            settle(side, track, found);
+          }).pipe(
+            Effect.tapError(() => track.endAtOpening),
+            Effect.mapError(
+              (failure) =>
+                new TrackFailure({
+                  message: `only its first ${Math.round(track.arrived())} s arrived (${failure.message})`,
+                }),
+            ),
+          );
+        /**
+         * A library's track, read as it comes in one request whose read lives in `scope`.
+         * Where its head says it can be, it is decoded a frame at a time and the deck is
+         * readied on its first second; where not, it goes today's path on the same bytes.
+         * Gives the rest of the load.
+         */
+        const readLibrary = (take: Arriving, scope: Scope.Closeable) =>
+          Effect.gen(function* () {
+            const total = Option.getOrUndefined(take.total);
+            const opened = Stream.toPull(take.bytes).pipe(Scope.provide(scope));
+            const pull = yield* opened;
+            const chunk = pull.pipe(
+              Pull.catchDone(() => Effect.void),
+              Effect.mapError((failure) => new TrackFailure({ message: failure.reason })),
+            );
+            const splitter = arrivingFrames();
+            const held: Array<Uint8Array> = [];
+            const early: Array<ReturnType<typeof splitter.push>["frames"][number]> = [];
+            let heldBytes = 0;
+            let ended = false;
+            let head: ReturnType<typeof splitter.push>["head"];
+            /** Holds what came, and cuts it into frames as it comes. */
+            const hold = (chunks: ReadonlyArray<Uint8Array> | void) => {
+              if (chunks === undefined) return void (ended = true);
+              for (const bytes of chunks) {
+                held.push(bytes);
+                heldBytes += bytes.length;
+                const part = splitter.push(bytes);
+                head ??= part.head;
+                early.push(...part.frames);
+              }
+            };
+            while (head === undefined && !ended && heldBytes < headBytes) hold(yield* chunk);
+            const decision =
+              head === undefined || ended
+                ? "it was in hand whole, or its head said nothing"
+                : streamable(head, audio.sampleRate, total);
+            const streams =
+              head !== undefined && typeof decision !== "string" && (yield* decodes(head));
+            if (!streams || typeof decision === "string") {
+              yield* Effect.logInfo(
+                `Decoding ${take.name} whole: ${typeof decision === "string" ? decision : "this browser's decoder refused it"}`,
+              );
+              while (!ended && heldBytes < headBytes) hold(yield* chunk);
+              const all = Effect.sync(() => joined(held).buffer);
+              const rest = Effect.andThen(
+                Effect.whileLoop({ while: () => !ended, body: () => chunk, step: hold }),
+                all,
+              );
+              return yield* fromBytes(
+                joined(held).buffer,
+                ended ? undefined : rest,
+                total ?? heldBytes,
+              );
+            }
+            // The head is decided: what is held goes on as frames, and is let go.
+            held.length = 0;
+            yield* reached("decode started", { bytes: heldBytes, of: total ?? 0, streamed: 1 });
+            const rate = audio.sampleRate;
+            const frames = Stream.concat(
+              Stream.fromIterable(early),
+              Stream.fromPull(Effect.sync(() => pull)).pipe(
+                Stream.mapError((failure) => new Error(failure.reason)),
+                Stream.flatMap((bytes) => Stream.fromIterable(splitter.push(bytes).frames)),
+                Stream.concat(Stream.suspend(() => Stream.fromIterable(splitter.end().frames))),
+              ),
+            );
+            const decoding = Stream.toPull(decodedPieces(decision, frames)).pipe(
+              Scope.provide(scope),
+            );
+            const pieces = yield* decoding;
+            const next = pieces.pipe(
+              Pull.catchDone(() => Effect.void),
+              Effect.mapError(audioFailure),
+            );
+            // Its first second, decoded before the deck is readied on it.
+            const opening: Array<Piece> = [];
+            let have = 0;
+            let finished = false;
+            while (!finished && have < startSeconds * rate) {
+              const got = yield* next;
+              if (got === undefined) finished = true;
+              else
+                for (const piece of got) {
+                  opening.push(piece);
+                  have += piece.left.length;
+                }
+            }
+            yield* reached("decoded", { seconds: have / rate, opening: 1, rate, streamed: 1 });
+            const room = roomFor(decision.length, rate, decision.head.numberOfChannels > 1);
+            const track = yield* install(
+              openArrivingTrack(audio, room, bus.inputs[side], bus.beats[side]),
+              room.duration,
+            );
+            if (!track) return undefined;
+            for (const piece of opening) yield* track.append(piece);
+            return restStreamed(track, next, finished, room, rate);
+          });
+        /** A library's track, its read closed once the load is over, or once it fails. */
+        const fromLibrary = (take: Arriving) =>
+          Effect.gen(function* () {
+            // The read outlives this load's own steps: it goes on behind the ready deck.
+            const scope = yield* Scope.make();
+            const reading = readLibrary(take, scope).pipe(
+              Effect.onExit((exit) =>
+                Exit.isSuccess(exit) && exit.value !== undefined
+                  ? Effect.void
+                  : Scope.close(scope, exit),
+              ),
+            );
+            const rest = yield* reading;
+            return rest?.pipe(Effect.ensuring(Scope.close(scope, Exit.void)));
+          });
+        const rest = isPicked(file)
+          ? yield* fromBytes(yield* readFile(file), undefined, file.size)
+          : yield* fromLibrary(file);
         // The rest goes on behind the deck. A later load on this deck interrupts it.
-        const rest = finishLoad(side, track, audio, bytes, toCome, whole).pipe(
-          Effect.catch(failed),
-        );
-        yield* FiberHandle.run(settling[side], rest);
+        if (rest) yield* FiberHandle.run(settling[side], rest.pipe(Effect.catch(failed)));
       });
     // Deck by deck, the work still going on behind a track that is already playable.
     const settling = { A: yield* FiberHandle.make(), B: yield* FiberHandle.make() };
