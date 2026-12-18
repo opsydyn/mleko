@@ -183,8 +183,12 @@ So 4a goes on, with two rules:
 
        An MP3 with no notes goes today's way, still from one request. With streaming turned off, the three streaming cases failed.
 
-     - **The good-link check's budget is still 1.5 s,** which today's path also meets. Bringing it down is step 5.
-5. The gate's timed check comes down from 1.5 s, to a budget measured against the stand-in server.
+     - **The good-link check's budget was still 1.5 s,** which today's path also met. Step 5 brought it down.
+5. The gate's timed check comes down from 1.5 s, to a budget measured against the stand-in server. Done, 18 December 2026.
+   - **The budget is 300 ms,** the good-link target above. The check in [`ranged-start.spec.ts`](../../apps/playground/browser/ranged-start.spec.ts) serves a long MP3 from a real local server at the good link's pace: 20 Mbit/s and 40 ms of round trip.
+   - **Measured, five runs each:** a streamed start was ready 87 to 92 ms after it was asked for, and today's opening-then-whole path 769 to 806 ms. The budget leaves a streamed start three times its time on a busy machine, and fails the old path by more than twice over.
+   - **It also asks that the track streamed.** Given a track that takes today's path, it failed there, before its time was read.
+   - **The earlier note that the check's budget was still 1.5 s** is superseded.
 6. The benchmark runs again, Navidrome too where Docker runs, and the numbers are written here beside the baseline.
 
 ### Alternatives weighed for 4a

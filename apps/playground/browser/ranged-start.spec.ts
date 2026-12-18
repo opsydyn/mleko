@@ -259,15 +259,21 @@ test("starts a track from Mleko's own server on its first second, read as it com
 });
 
 // ADR 0032's good link: 20 Mbit/s with 40 ms of round trip. The whole file takes about
-// 1.5 s to come over it, sent from a server of its own at the link's pace.
-test("is ready on a good link well before the whole track could have come", async ({ page }) => {
+// 1.5 s to come over it, sent from a server of its own at the link's pace. The budget is
+// the ADR's target for a good link. Measured on 18 December 2026, five runs each, a
+// streamed start took 87 to 92 ms, and today's opening-then-whole path 769 to 806 ms.
+test("is ready on a good link within 300 ms, on its first second as it streams", async ({
+  page,
+}) => {
   const server = await paced(await streamable(page), { latency: 40, bytesPerSecond: 20e6 / 8 });
   try {
     await loadLongTone(page, server.address);
     const at = await times(page);
     const ready = (at["ready"] ?? Number.NaN) - (at["library asked"] ?? Number.NaN);
     test.info().annotations.push({ type: "ready (ms)", description: ready.toFixed(0) });
-    expect(ready).toBeLessThan(1500);
+    // Streamed, not readied on an opening, whatever the time.
+    expect((await marks(page))["decoded"]).toMatchObject({ streamed: 1 });
+    expect(ready).toBeLessThan(300);
   } finally {
     await server.close();
   }
