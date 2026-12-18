@@ -1,0 +1,87 @@
+# Audio work off the page's thread, by Effect's workers
+
+Proposed, 18 December 2026. Nothing in it is built yet. It adds a dependency, `@effect/platform-browser`, and moves the Player's heaviest audio work into workers that speak Effect's own RPC.
+
+## Context
+
+The Player draws its picture on the page's own thread, and that thread also runs most of the work a track needs before and while it plays:
+
+- **Decoding as a track arrives** ([ADR 0032](0032-listening-like-a-streaming-service.md), slice 4a). WebCodecs' `AudioDecoder` decodes off the thread, but its output callback runs on the page. There each piece is trimmed, mapped and copied. A track at another rate than the device's is then resampled.
+- **The streaming resampler** ([ADR 0033](0033-audio-at-the-devices-rate.md), step 5). It is a windowed sinc of 64 taps at the lower rate. On an Apple M4 Pro a second of stereo audio costs about 12 ms of the page's thread, so a four-minute track costs about 3 s. Over a good link the whole of that comes within the 1.5 s the file takes to arrive, competing with the picture's frames.
+- **Track analysis** (tempo, beat grid and waveform) already runs in a worker: [`track-analysis.ts`](../../apps/playground/src/track-analysis.ts). That worker is made by hand. It is a `new Worker`, with messages posted and answered by `onmessage` and errors read from a bare event. Effect only scopes it.
+
+**What was measured.** A 48 kHz track resampled as it streamed held no task of the page for 50 ms or more, because the work comes in small pieces. Nothing has yet measured what the picture loses while a track arrives. A dropped frame needs no long task; many short ones will do.
+
+**What Effect has.** Effect 4.2.1, which the Player already uses, has two layers for workers:
+
+- **`effect/workers`.** A `Worker` sends messages and runs a handler for each one that comes back, and a `WorkerRunner` answers them in the worker. Its messages are `unknown`: no schema, no request ids, no way to tell one call's reply from another's.
+- **`effect/rpc` over a worker.** `RpcClient.layerProtocolWorker` and `RpcServer.layerProtocolWorkerRunner` carry Effect's typed RPC over that transport.
+  - Each request and reply is checked by its `Schema`.
+  - Calls carry ids, and interrupting a call on the page interrupts it in the worker.
+  - A call may answer with a stream (`stream: true`).
+  - A schema wrapped by `Transferable.schema` puts its `ArrayBuffer`s in `postMessage`'s transfer list, so samples move without a copy.
+
+  A call's payload cannot be a stream: only its answer can.
+
+Both are platform-neutral. The browser's half, `BrowserWorker.layer` for the page and `BrowserWorkerRunner.layer` in the worker, is in **`@effect/platform-browser`**, which the Player does not have. Version 4.2.1 is published. It depends on nothing but `effect` (a peer, `^4.2.1`). All of these modules are marked unstable by Effect.
+
+**What a worker can do here.** Chrome gives a dedicated worker `AudioDecoder`, and it takes both MP3 and FLAC there. This was checked on 18 December 2026 with `AudioDecoder.isConfigSupported` from inside a worker in the test browser. TypeScript's worker library does not yet declare it.
+
+## Decision
+
+**The Player adds `@effect/platform-browser`,** pinned exactly at the `effect` version it uses, as it pins `effect` itself: 4.2.1 today. The two move together.
+
+**Audio work goes to workers by Effect's RPC, not by bare `effect/workers`.** Each worker's calls are a `RpcGroup` of schemas, one source of truth shared by the page and the worker. Samples cross as transferred buffers.
+
+**One module of the Player's own owns the wiring.** It holds the groups, spawns the workers, and gives the rest of the Player plain Effects and Streams. Nothing outside it imports `effect/rpc`, `effect/workers` or `@effect/platform-browser`. While Effect calls these modules unstable, a change to them is a change to that one module.
+
+**The page owns each worker's lifetime.** `BrowserWorker.layer` does not terminate the dedicated workers its spawner makes. So the spawner adds `worker.terminate()` to the scope that spawned it, as `track-analysis.ts` does today.
+
+**What moves, in order:**
+
+1. **Track analysis, first,** because it is one request and one answer. The hand-made protocol becomes one call: `Analyse`, given a channel's samples, transferred, and its rate, answering a `TrackAnalysis`. Its failures become a schema'd error in place of a bare event. This proves the dependency, the bundling of a module worker by Vite, and transfers, on work whose output the gate already checks.
+2. **Decoding as a track arrives, with its resampling.** The decoder moves to a worker of its own, one for each track that streams.
+   - **One call answers with the pieces.** `Decode`, given the track's head and the deck's rate, answers with a stream of pieces at the deck's rate: trimmed, mapped or resampled as today.
+   - **Other calls feed it.** A call's payload cannot be a stream, so the encoded frames are sent in calls of their own: `Frames`, a batch of frames as they come, transferred. `End` says there are no more.
+   - **One track per worker.** Each worker decodes one track at a time, so these calls need no key but its own.
+   - **The page keeps the rest.** It still reads the bytes, splits them into frames, and puts pieces on the deck. The read and its retries stay on the page ([ADR 0016](0016-music-source.md)).
+3. **The picture's frame time is measured before and after step 2,** while a resampled track arrives over the good link. The result is written here.
+
+**The gate still holds.** Each step keeps every test that holds the work it moves:
+
+- the decoder comparison and the resampler's tests;
+- the timed start, 300 ms over the good link, for a track at the device's rate and one at another;
+- the analysis the DJ desk and the picture read.
+
+## Alternatives
+
+- **Leave the work on the page.** It is measured to hold no task for 50 ms. Kept until now for that reason. Rejected now: the cost grows with the track and the link, the picture is drawn on the same thread, and analysis already shows the work belongs off it. Step 3 measures what is gained. If nothing is, this record says so.
+- **Use `effect/workers` alone, without RPC.** It needs no schemas. But its messages are `unknown`, and the Player would write its own request ids, its own replies, its own errors and its own interruption. Those are what RPC gives.
+- **Write `postMessage` protocols by hand,** as analysis does today. No dependency. But every worker gets its own protocol, its own error handling, and no types across the boundary. There would soon be two, with more to come.
+- **A library such as Comlink.** Small and mature. But it is not Effect: no schemas, no interruption, no streams, and a second way to cross into a worker beside Effect's own.
+- **Resample in the platter's worklet.** [ADR 0033](0033-audio-at-the-devices-rate.md) rejected it: it puts a 64-tap filter in the real-time loop of every track.
+- **Hand the worker the response's `ReadableStream`,** which Chrome can transfer, and decode all in it. It would take the most work off the page. Rejected for now: the read's retries, resuming from the last byte, are Effect code on the page, and would have to move with it.
+
+## Consequences
+
+- **A dependency.** It is Effect's own, it brings nothing else, and it moves in step with `effect`. Its modules and RPC's are marked unstable, so an Effect upgrade may change them. The one wiring module is where that lands.
+- **Startup costs.** A worker costs a module load before its first answer. For analysis, that cost is behind a playing deck. For decoding, it is in front of the first sound, so step 2 must keep the 300 ms start. Making the worker before the track is picked is the remedy if it does not.
+- **Copies.** Samples crossing into a worker are transferred. A piece coming back is transferred too, and then copied once into the deck's room, as today.
+- **Testing.** A worker's code still runs as plain functions in unit tests. The RPC handlers are thin. The browser tests run the real workers.
+
+## How it is built
+
+1. Add `@effect/platform-browser` 4.2.1, and the wiring module with its first group, `Analyse`. Move analysis onto it, and remove the hand-made protocol. The gate passes.
+2. Add the decoding group, `Decode`, `Frames` and `End`, and its worker. Move `decodedPieces`'s work into it. The decoder comparison, the resampler comparison and the timed starts pass.
+3. Measure the picture's frame time during a resampled track's arrival over the good link, before and after step 2, and write it here.
+
+## What would show it
+
+- No hand-made `postMessage` protocol is left in the Player.
+- The page's thread does no decoding or resampling while a track arrives.
+- The timed starts stay within 300 ms over the good link.
+- Step 3's measurement shows the picture's frames no worse than before, and says by how much better.
+
+## To be reviewed when
+
+Effect marks its worker or RPC modules stable, or changes them; a browser without `AudioDecoder` in workers has to be served; or step 3 finds no gain.
