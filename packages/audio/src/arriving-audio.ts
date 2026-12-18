@@ -25,9 +25,10 @@ type Piece = { readonly left: Float32Array; readonly right: Float32Array };
  * Whether a file whose head is `head` can be decoded as it arrives, for a deck at `rate`:
  * the track's length, or why not. Only what the comparison test proved is taken: a FLAC of
  * 16 bits that says how long it is, and an MP3 whose notes give its trim. Its samples must
- * be at the deck's own rate, as there is no resampler for pieces yet.
+ * be at the deck's own rate, as there is no resampler for pieces yet. Where the file's
+ * length in bytes, `total`, is known, an MP3's notes must agree with it.
  */
-export function streamable(head: Head, rate: number): Streamable | string {
+export function streamable(head: Head, rate: number, total?: number): Streamable | string {
   if (head.sampleRate !== rate) return `its rate, ${head.sampleRate} Hz, is not the deck's`;
   if (head.numberOfChannels > 2) return `it has ${head.numberOfChannels} channels`;
   if (head.codec === "flac") {
@@ -36,6 +37,13 @@ export function streamable(head: Head, rate: number): Streamable | string {
     return { head, length: head.totalSamples };
   }
   if (head.trim === undefined) return "it has no encoder's notes to trim it by";
+  // Tags after the audio, and a little rounding, are allowed for; a file of two joined is not.
+  if (
+    head.span !== undefined &&
+    total !== undefined &&
+    Math.abs(total - head.span.from - head.span.bytes) > 4096 + total / 100
+  )
+    return "its notes do not count all of it";
   return { head, length: head.trim.length };
 }
 
@@ -52,6 +60,17 @@ const configOf = (head: Head): AudioDecoderConfig => ({
   numberOfChannels: head.numberOfChannels,
   ...(head.description ? { description: head.description } : {}),
 });
+
+/** Whether this browser's decoder takes the track, which a browser may refuse. */
+export const decodes = (head: Head) =>
+  Effect.promise(async () => {
+    if (typeof AudioDecoder === "undefined") return false;
+    try {
+      return (await AudioDecoder.isConfigSupported(configOf(head))).supported === true;
+    } catch {
+      return false;
+    }
+  });
 
 /**
  * The samples of `frames`, decoded by one decoder for the whole track, as pieces: each

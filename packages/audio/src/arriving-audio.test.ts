@@ -36,3 +36,13 @@ it("keeps to today's path what was not proved, saying why", () => {
   const { trim: __, ...untrimmed } = mp3;
   expect(streamable(untrimmed, 44100)).toBe("it has no encoder's notes to trim it by");
 });
+
+it("keeps to today's path an MP3 whose notes do not count all of the file", () => {
+  const bytes = fixture("chain-44100.mp3");
+  const head = headOf(bytes);
+  // The notes count the file from their own frame, after its tag, to its end.
+  expect(head.span!.from + head.span!.bytes).toBe(bytes.length);
+  expect(streamable(head, 44100, bytes.length)).toEqual({ head, length: 66150 });
+  // Twice as long, as two files joined end to end are.
+  expect(streamable(head, 44100, bytes.length * 2)).toBe("its notes do not count all of it");
+});

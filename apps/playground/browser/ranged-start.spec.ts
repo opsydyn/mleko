@@ -1,6 +1,9 @@
 import { readFileSync } from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { fileURLToPath } from "node:url";
 import { test, expect, type Page } from "@playwright/test";
+import { encodedFrames } from "../../../packages/audio/src/encoded-frames";
 
 // One of Mleko's own servers, made here for the test, holding one long track. It answers
 // a Range as infra/server does, and lets a page on another origin read which part it sent.
@@ -8,15 +11,45 @@ const server = "http://mleko.test";
 // A key this stand-in server knows, as its owner would have given a listener.
 const key = "mleko_fixture";
 
-// A long MP3, made of the short tone's frames many times over: each frame decodes alone.
-const tone = new Uint8Array(
-  readFileSync(fileURLToPath(new URL("./fixtures/left-tone.mp3", import.meta.url))),
-);
-const tag = tone[0] === 0x49 && tone[1] === 0x44 && tone[2] === 0x33;
-const tagLength = tag ? 10 + ((tone[6]! << 21) | (tone[7]! << 14) | (tone[8]! << 7) | tone[9]!) : 0;
-const frames = tone.subarray(tagLength);
-const track = new Uint8Array(frames.length * 200);
-for (let copy = 0; copy < 200; copy++) track.set(frames, copy * frames.length);
+/** An MP3 fixture, without its tag: its notes frame, and its frames of sound. */
+function parts(name: string) {
+  const file = new Uint8Array(
+    readFileSync(fileURLToPath(new URL(`./fixtures/${name}`, import.meta.url))),
+  );
+  const tagged = file[0] === 0x49 && file[1] === 0x44 && file[2] === 0x33;
+  const from = tagged ? 10 + ((file[6]! << 21) | (file[7]! << 14) | (file[8]! << 7) | file[9]!) : 0;
+  const { frames } = encodedFrames(file)!;
+  return {
+    notes: file.slice(from, frames[0]!.from),
+    sound: file.slice(frames[0]!.from, frames.at(-1)!.to),
+    count: frames.length,
+  };
+}
+
+/**
+ * A long MP3: a fixture's frames of sound many times over, behind its notes frame. Its
+ * notes are made to count all of them, as an encoder's would for a file this long. With
+ * `noted` false they are left out, and the track has nothing to trim it by.
+ */
+function longTrack(name: string, copies: number, noted = true) {
+  const { notes, sound, count } = parts(name);
+  const head = noted ? notes : new Uint8Array(0);
+  const track = new Uint8Array(head.length + sound.length * copies);
+  track.set(head);
+  for (let copy = 0; copy < copies; copy++) track.set(sound, head.length + copy * sound.length);
+  if (noted) {
+    const at = Math.max(indexOf(track, "Info"), indexOf(track, "Xing"));
+    const view = new DataView(track.buffer);
+    const flags = view.getUint32(at + 4);
+    if (flags & 1) view.setUint32(at + 8, count * copies);
+    if (flags & 2) view.setUint32(at + 8 + (flags & 1 ? 4 : 0), track.length);
+  }
+  return track;
+}
+const indexOf = (bytes: Uint8Array, word: string) =>
+  bytes.findIndex((_, at) =>
+    [...word].every((letter, i) => bytes[at + i] === letter.charCodeAt(0)),
+  );
 
 const cors = {
   "access-control-allow-origin": "*",
@@ -31,15 +64,22 @@ const json = (body: object) => ({
 });
 
 /**
- * Serves the track, and notes each range its audio was asked for by. With `headOnly`, the
- * rest of the track is never sent, as from a server that went away.
+ * Serves `track`, and notes each range its audio was asked for by. With `breakAt`, the
+ * first read breaks after that many bytes, and every ask for the rest is refused, as from
+ * a server that went away.
  */
 async function serve(
   page: Page,
+  track: Uint8Array,
   ranges: Array<string | undefined>,
-  headOnly = false,
-  // Sends the audio at a link's pace, where given: its round trip, then its bytes at its rate.
-  link?: { readonly latency: number; readonly bytesPerSecond: number },
+  {
+    breakAt,
+    link,
+  }: {
+    readonly breakAt?: number;
+    // Sends the audio at a link's pace, where given: its round trip, then its bytes at its rate.
+    readonly link?: { readonly latency: number; readonly bytesPerSecond: number };
+  } = {},
 ) {
   await page.route(`${server}/**`, async (route) => {
     const request = route.request();
@@ -62,25 +102,94 @@ async function serve(
       return route.fulfill({ status: 404, headers: cors, body: "Not found" });
     const range = request.headers()["range"];
     ranges.push(range);
-    if (headOnly && range !== "bytes=0-1572863")
+    if (breakAt !== undefined && range !== undefined)
       return route.fulfill({ status: 503, headers: cors, body: "Gone" });
     const [, first = "0", last = ""] = /^bytes=(\d+)-(\d*)$/.exec(range ?? "") ?? [];
     const from = Number(first);
-    const to = last === "" ? track.length - 1 : Math.min(Number(last), track.length - 1);
+    const to =
+      breakAt !== undefined
+        ? breakAt - 1
+        : last === ""
+          ? track.length - 1
+          : Math.min(Number(last), track.length - 1);
     if (link)
       await new Promise((sent) =>
         setTimeout(sent, link.latency + ((to + 1 - from) / link.bytesPerSecond) * 1000),
       );
+    // A read that breaks is sent as the part it was, of the whole file it should have been.
+    const part = range !== undefined || breakAt !== undefined;
     return route.fulfill({
-      status: range === undefined ? 200 : 206,
+      status: part ? 206 : 200,
       contentType: "audio/mpeg",
       headers: {
         ...cors,
-        ...(range === undefined ? {} : { "content-range": `bytes ${from}-${to}/${track.length}` }),
+        ...(part ? { "content-range": `bytes ${from}-${to}/${track.length}` } : {}),
       },
       body: Buffer.from(track.subarray(from, to + 1)),
     });
   });
+}
+
+/** A long MP3 the Player can stream, at its output's own rate: 90 s of the chain fixture or 120 s of the tone. */
+async function streamable(page: Page) {
+  await page.goto("/?library");
+  const rate = await page.evaluate(() => new AudioContext().sampleRate);
+  return rate === 44100 ? longTrack("chain-44100.mp3", 60) : longTrack("left-tone.mp3", 60);
+}
+
+/**
+ * Serves `track` from this machine at a link's pace, as a real server sends it: its round
+ * trip, then its bytes a piece at a time at the link's rate. A stand-in answered by the
+ * browser itself sends each response whole, which hides when the first of it could play.
+ */
+async function paced(
+  track: Uint8Array,
+  link: { readonly latency: number; readonly bytesPerSecond: number },
+) {
+  const piece = 16 * 1024;
+  const server = createServer((request, response) => {
+    const { pathname } = new URL(request.url ?? "/", "http://here");
+    const send = (status: number, body: object) => {
+      response.writeHead(status, { ...cors, "content-type": "application/json" });
+      response.end(JSON.stringify(body));
+    };
+    if (request.method === "OPTIONS") return void response.writeHead(204, cors).end();
+    if (request.headers.authorization !== `Bearer ${key}`)
+      return send(401, { mleko: { asks: "key" } });
+    const summary = {
+      title: "Long Tone",
+      media: "sha256-test",
+      contentType: "audio/mpeg",
+      bytes: track.length,
+    };
+    if (pathname === "/") return send(200, { mleko: { id: "test", name: "mleko test" } });
+    if (pathname === "/tracks")
+      return send(200, { entries: [{ id: "long", ...summary }], cursor: null });
+    if (pathname === "/tracks/long") return send(200, summary);
+    if (pathname !== "/tracks/long/audio") return send(404, {});
+    setTimeout(() => {
+      response.writeHead(200, {
+        ...cors,
+        "content-type": "audio/mpeg",
+        "content-length": String(track.length),
+      });
+      const next = (at: number) => {
+        if (at >= track.length || response.destroyed) return void response.end();
+        response.write(track.subarray(at, at + piece));
+        setTimeout(() => next(at + piece), (piece / link.bytesPerSecond) * 1000);
+      };
+      next(0);
+    }, link.latency);
+  });
+  await new Promise<void>((listening) => server.listen(0, "127.0.0.1", listening));
+  return {
+    address: `127.0.0.1:${(server.address() as AddressInfo).port}`,
+    close: () =>
+      new Promise<void>((closed) => {
+        server.closeAllConnections();
+        server.close(() => closed());
+      }),
+  };
 }
 
 /** When each milestone was marked, in milliseconds from the page's start. */
@@ -105,10 +214,10 @@ const marks = (page: Page) =>
   );
 
 /** Connects to the server and puts its one track on the deck. */
-async function loadLongTone(page: Page) {
+async function loadLongTone(page: Page, address = "mleko.test") {
   await page.goto("/?library");
   await page.getByRole("button", { name: "Music library" }).click();
-  await page.getByLabel("Library address").fill("mleko.test");
+  await page.getByLabel("Library address").fill(address);
   await page.getByLabel("Library password or key").fill(key);
   await page.getByLabel("Library password or key").press("Enter");
   const library = page.getByRole("group", { name: "Music library" });
@@ -121,58 +230,95 @@ async function loadLongTone(page: Page) {
   await page.getByRole("button", { name: "Close the library" }).click();
 }
 
-test("starts a track from Mleko's own server on its first bytes, and fetches the rest behind it", async ({
+test("starts a track from Mleko's own server on its first second, read as it comes in one request", async ({
   page,
 }) => {
   const ranges: Array<string | undefined> = [];
-  await serve(page, ranges);
+  const track = await streamable(page);
+  await serve(page, track, ranges);
   await loadLongTone(page);
 
-  // The deck is ready on the head alone: a mebibyte and a half of a file three times that.
+  // The deck is ready on about a second of it, decoded a frame at a time.
   const early = await marks(page);
-  expect(early["decode started"]).toEqual({ bytes: 1536 * 1024, of: track.length });
-  expect(early["decoded"]).toMatchObject({ opening: 1 });
+  expect(early["decode started"]).toMatchObject({ of: track.length, streamed: 1 });
+  expect(early["decoded"]).toMatchObject({ opening: 1, streamed: 1 });
   const opening = (early["decoded"] as { seconds: number }).seconds;
+  expect(opening).toBeGreaterThanOrEqual(1);
+  expect(opening).toBeLessThan(2);
 
-  // Behind it, the rest is asked for once, from where the head ended, and the track grows.
+  // Behind it, the same request goes on to the end, and the whole is analysed.
   await expect.poll(async () => (await marks(page))["analysed"], { timeout: 30_000 }).toBeDefined();
-  expect(ranges).toEqual(["bytes=0-1572863", "bytes=1572864-"]);
+  expect(ranges).toEqual([undefined]);
   const whole = ((await marks(page))["extended"] as { seconds: number }).seconds;
-  expect(whole).toBeGreaterThan(opening * 2);
+  expect(whole).toBeGreaterThan(80);
+  // As long as its file says, from the start.
+  await expect(page.getByRole("slider", { name: "Track position", exact: true })).toHaveAttribute(
+    "aria-valuetext",
+    new RegExp(`of ${Math.floor(whole / 60)}:${String(Math.floor(whole % 60)).padStart(2, "0")}`),
+  );
 });
 
-// ADR 0032's good link: 20 Mbit/s with 40 ms of round trip. The opening comes in about
-// 0.67 s and the whole file in about 2 s, so a deck that waits for the whole is late.
+// ADR 0032's good link: 20 Mbit/s with 40 ms of round trip. The whole file takes about
+// 1.5 s to come over it, sent from a server of its own at the link's pace.
 test("is ready on a good link well before the whole track could have come", async ({ page }) => {
-  await serve(page, [], false, { latency: 40, bytesPerSecond: 20e6 / 8 });
-  await loadLongTone(page);
-  const at = await times(page);
-  const ready = (at["ready"] ?? Number.NaN) - (at["library asked"] ?? Number.NaN);
-  expect(ready).toBeLessThan(1500);
+  const server = await paced(await streamable(page), { latency: 40, bytesPerSecond: 20e6 / 8 });
+  try {
+    await loadLongTone(page, server.address);
+    const at = await times(page);
+    const ready = (at["ready"] ?? Number.NaN) - (at["library asked"] ?? Number.NaN);
+    test.info().annotations.push({ type: "ready (ms)", description: ready.toFixed(0) });
+    expect(ready).toBeLessThan(1500);
+  } finally {
+    await server.close();
+  }
 });
 
-test("sounds from its opening, before the rest of it has come", async ({ page }) => {
-  await serve(page, [], true);
+test("sounds from what came, before the rest of it has come", async ({ page }) => {
+  await serve(page, await streamable(page), [], { breakAt: 512 * 1024 });
   await loadLongTone(page);
   await page.getByRole("button", { name: "Music library" }).click();
   const left = page.getByRole("meter", { name: "Left output" });
   await expect(left).toHaveAttribute("aria-valuetext", "silent");
   await page.getByRole("button", { name: "Play", exact: true }).click();
-  // The tone is on the left channel, and only the head of the file ever arrived.
+  // The tone is on the left channel, and only the first of the file ever arrived.
   await expect(left).not.toHaveAttribute("aria-valuetext", "silent");
 });
 
-test("keeps the opening on the deck when the rest never comes, and says how much arrived", async ({
+test("keeps what came on the deck when the rest never comes, and says how much arrived", async ({
   page,
 }) => {
   const ranges: Array<string | undefined> = [];
-  await serve(page, ranges, true);
+  await serve(page, await streamable(page), ranges, { breakAt: 512 * 1024 });
   await loadLongTone(page);
-  // The rest is asked for three times, and then the load is said to have failed.
+  // The rest is asked for three times, from the last byte that came, and then the load is
+  // said to have failed.
   await expect(page.locator("#status")).toContainText("only its first", { timeout: 15_000 });
   await expect(page.locator("#status")).toContainText("The library could not send the track");
-  expect(ranges).toEqual(["bytes=0-1572863", "bytes=1572864-", "bytes=1572864-", "bytes=1572864-"]);
-  // The deck still holds the track, as long as its opening and no longer.
+  expect(ranges).toEqual([undefined, ...Array(3).fill(`bytes=${512 * 1024}-`)]);
+  // The deck still holds the track, as long as what came and no longer.
   await expect(page.getByRole("slider", { name: "Track position", exact: true })).toBeVisible();
   expect((await marks(page))["extended"]).toBeUndefined();
+});
+
+test("goes today's way, opening then whole, for an MP3 with nothing to trim it by", async ({
+  page,
+}) => {
+  const ranges: Array<string | undefined> = [];
+  const track = longTrack("left-tone.mp3", 200, false);
+  await page.goto("/?library");
+  await serve(page, track, ranges);
+  await loadLongTone(page);
+  const early = await marks(page);
+  // As much as had come once its head was held: at least today's head.
+  expect(early["decode started"]).toMatchObject({ of: track.length });
+  expect((early["decode started"] as { bytes: number }).bytes).toBeGreaterThanOrEqual(1536 * 1024);
+  expect(early["decoded"]).toMatchObject({ opening: 1 });
+  expect(early["decoded"]).not.toHaveProperty("streamed");
+  const opening = (early["decoded"] as { seconds: number }).seconds;
+  await expect.poll(async () => (await marks(page))["analysed"], { timeout: 30_000 }).toBeDefined();
+  // Still one request, read to its end.
+  expect(ranges).toEqual([undefined]);
+  expect(((await marks(page))["extended"] as { seconds: number }).seconds).toBeGreaterThan(
+    opening * 2,
+  );
 });

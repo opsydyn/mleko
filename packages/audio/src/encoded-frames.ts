@@ -18,6 +18,12 @@ type EncodedStream = {
   /** For FLAC, the bits of each sample, and how many samples a channel has, where it says. */
   readonly bitsPerSample?: number;
   readonly totalSamples?: number;
+  /**
+   * For an MP3 whose notes say so: where its notes frame starts in the file, and how many
+   * bytes the notes count from there. A file whose length disagrees was not encoded as one,
+   * and its notes cannot be trusted to trim it.
+   */
+  readonly span?: { readonly from: number; readonly bytes: number };
   readonly frames: ReadonlyArray<EncodedFrame>;
   /**
    * The samples of the decoded frames that are the track, where the file says: an MP3
@@ -56,6 +62,7 @@ function notes(bytes: Uint8Array, at: number, counted: number) {
   const named = ["LAME", "Lavc", "Lavf", "GOGO"].some((name) => starts(bytes, lame, name));
   return {
     frames: flags & 1 ? u32(bytes, xing + 8) : undefined,
+    bytes: flags & 2 ? u32(bytes, xing + 8 + (flags & 1 ? 4 : 0)) : undefined,
     delay:
       named && gap + 3 <= bytes.length ? (bytes[gap]! << 4) | (bytes[gap + 1]! >> 4) : undefined,
     padding:
@@ -109,6 +116,7 @@ function mp3Frames(bytes: Uint8Array): EncodedStream | undefined {
       numberOfChannels,
       frames: sound,
       ...(trim ? { trim } : {}),
+      ...(said.bytes === undefined ? {} : { span: { from: at, bytes: said.bytes } }),
     };
   }
   return undefined;
@@ -264,6 +272,7 @@ function found(bytes: Uint8Array): Found | "none" | "wait" {
       sampleRate: first.rate,
       numberOfChannels,
       ...(early ? { trim: early } : {}),
+      ...(said?.bytes === undefined ? {} : { span: { from: at, bytes: said.bytes } }),
     };
     return said === undefined
       ? { kind: "mp3", head, sound: at, samples: first.samples }

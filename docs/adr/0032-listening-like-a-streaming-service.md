@@ -172,7 +172,18 @@ So 4a goes on, with two rules:
      - **A track opened on `roomFor` its whole length takes each piece with `append`.** The page keeps its own copy, for the picture and the analysis, and the deck is sent only the piece. `arrived` says how much has come.
      - **A seek goes only as far as has come.** It lands at the edge of what has arrived, as a seek past today's opening does. A seek further on, which waits there for the audio, is left until the Player is wired and a listener can say whether it is wanted.
      - **The proof is in [`decoders.spec.ts`](../../apps/playground/browser/decoders.spec.ts).** Each fixture arrives 997 bytes or 64 KiB at a time, and is cut, checked and decoded into pieces. Every sample of every fixture is `decodeAudioData`'s, at the same length. With the FLAC mapping off, the four FLAC cases failed. With the MP3 trim a sample late, the four MP3 cases failed.
-   - **The wiring, next:** the Player asks once for the whole file and reads it as it comes, and falls back to today's path for a track or a browser the engine does not take.
+   - **The wiring, done 18 December 2026,** in [`first-light.ts`](../../apps/playground/src/first-light.ts) and [`music-source.ts`](../../apps/playground/src/music-source.ts).
+     - **One request, read as it comes.** `arriving` asks once for the whole file. A read that breaks, or ends short of the file's length, is asked for again up to three times: from the last byte that came on our own server, and from the start, with what came left out, on one without ranges.
+     - **The Player decides from the head.** It holds the bytes until the head is known. If `streamable` takes the track and this browser's decoder accepts it (`isConfigSupported`), the deck is readied on its first second, and each piece is appended behind it. Otherwise it holds up to today's head of 1.5 MiB from the same request, and goes today's opening-then-whole path.
+     - **An MP3's notes must count all of the file.** Where the notes give their byte count, and it disagrees with the file's length by more than 1% and 4 KiB, the track takes today's path. Two files joined end to end carry the first's notes, which would cut the track short.
+     - **The proof is in [`ranged-start.spec.ts`](../../apps/playground/browser/ranged-start.spec.ts).** A long MP3 with honest notes, at the browser's own rate:
+       - is ready on about one second, from one request, as long as its file says from the start;
+       - on a good link, served by a real local server at the link's pace, is ready about 100 ms after it was asked for (101, 104 and 104 ms in three runs), against about 670 ms before;
+       - sounds from what came when the read breaks, asks again three times from the last byte, and then says how much arrived.
+
+       An MP3 with no notes goes today's way, still from one request. With streaming turned off, the three streaming cases failed.
+
+     - **The good-link check's budget is still 1.5 s,** which today's path also meets. Bringing it down is step 5.
 5. The gate's timed check comes down from 1.5 s, to a budget measured against the stand-in server.
 6. The benchmark runs again, Navidrome too where Docker runs, and the numbers are written here beside the baseline.
 

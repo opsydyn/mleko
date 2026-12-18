@@ -1,13 +1,13 @@
 import { resolveObjectURL } from "node:buffer";
 
 import { expect, it } from "@effect/vitest";
-import { Effect, Layer, Option, Redacted } from "effect";
+import { Effect, Layer, Option, Redacted, Stream } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
 
 import type { TrackTags } from "@mleko/audio";
 
 import { makeLibrary, serverAddress } from "./library";
-import type { Arriving } from "./music-source";
+import { joined, type Arriving } from "./music-source";
 
 // A server that answers as Navidrome does, for one user, with one album of two songs.
 const envelope = (body: object) => ({
@@ -318,10 +318,12 @@ it.effect("hands a fetched song over named and typed, untranscoded", () =>
     const [take] = loaded;
     expect(take?.name).toBe("Fixture Artist - Tone 440.flac");
     expect(take?.contentType).toBe("audio/flac");
-    // This server gives no ranges a page can read, so the whole file came at once.
-    expect(take?.bytes).toEqual(flac);
-    expect(take?.total).toBe(flac.length);
-    expect(take?.whole).toEqual(Option.none());
+    // This server gives no ranges a page can read: the one request is read to its end.
+    expect(take ? yield* Effect.map(Stream.runCollect(take.bytes), joined) : undefined).toEqual(
+      flac,
+    );
+    // Nor did it say how long the file is.
+    expect(take?.total).toEqual(Option.none());
     expect(seen.find((url) => url.pathname === "/rest/stream")).toBeDefined();
     const stream = seen.find((url) => url.pathname === "/rest/stream");
     expect(stream?.searchParams.get("format")).toBe("raw");

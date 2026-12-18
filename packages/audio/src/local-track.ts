@@ -371,6 +371,17 @@ export const makeTrack = (buffer: Decoded, complete = true, arrived?: "pieces") 
   });
 
 export type Track = Effect.Success<ReturnType<typeof makeTrack>>;
+/**
+ * Opens a track that will arrive in pieces, on room for all of it from `roomFor`. It is
+ * silent until its first piece comes, and each `append` gives it the next.
+ */
+export const openArrivingTrack = (
+  context: AudioContext,
+  room: Decoded,
+  destination: AudioNode = context.destination,
+  beats?: AudioNode,
+) => makeTrack(room, false, "pieces").pipe(Effect.provide(liveAudio(context, destination, beats)));
+
 export const openTrack = (
   context: AudioContext,
   buffer: Decoded,

@@ -408,7 +408,8 @@ export const makeLibrary = (
         const [take, picture] = yield* Effect.all([arriving(from, track), from.cover(track)], {
           concurrency: 2,
         });
-        yield* reached("library fetched", { bytes: take.bytes.length, total: take.total });
+        // The response has begun: its bytes are read as the deck takes them.
+        yield* reached("library fetched", { total: Option.getOrElse(take.total, () => 0) });
         yield* load(take, tagsFrom(track, picture));
       }).pipe(Effect.mapError(failed), Effect.withSpan("Library.fetch")),
   };
