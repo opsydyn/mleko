@@ -421,7 +421,7 @@ it.effect("releases every node and its worklet when the track scope closes", () 
   }),
 );
 
-it.effect("rejects audio outside the projectM clock through the typed error channel", () =>
+it.effect("rejects audio at another rate than its context, through the typed error channel", () =>
   Effect.gen(function* () {
     const { open, wiring } = fixture({ ...buffer, sampleRate: 44100 });
     expect((yield* Effect.flip(open))._tag).toBe("TrackFailure");

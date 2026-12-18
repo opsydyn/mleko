@@ -5,21 +5,47 @@ import { Deferred, Effect, Match, Option } from "effect";
 // whatever is playing in the room can drive the picture. Nothing is sent to the
 // speakers from here: a line-in that is also played back feeds on itself.
 
-/** The stereo frames the analyzer reads at a time. */
+/** The stereo frames the analyzer reads at a time: a sixtieth of a second at 48 kHz. */
 export const frames = 800;
-// The analyser nodes' window. A power of two, and at least `frames`.
-const windowSize = 1024;
 
-/** Writes the newest `frames` samples of each side into `pcm`, interleaved. */
+/**
+ * How many samples at `sampleRate` hold the sound of the analyzer's `frames` at 48 kHz
+ * (docs/adr/0033-audio-at-the-devices-rate.md). The picture reads 800 frames at 48 kHz
+ * whatever rate the audio runs at, so a window at another rate is resampled to them.
+ */
+export const spanAt = (sampleRate: number) => Math.round((frames * sampleRate) / 48000);
+
+/** An analyser window that holds `span` samples: a power of two, and at least 1024. */
+export const windowFor = (span: number) => Math.max(1024, 2 ** Math.ceil(Math.log2(span)));
+
+/**
+ * Writes the `span` samples of each side from `from` into `pcm` as `frames`, interleaved:
+ * as they are where `span` is `frames`, and otherwise drawn evenly across the span, each
+ * between its two nearest samples. It reads the newest `frames` by default.
+ */
 export const interleave = (
   left: Float32Array,
   right: Float32Array,
   pcm: Float32Array,
   from = left.length - frames,
+  span = frames,
 ) => {
+  if (span === frames) {
+    for (let index = 0; index < frames; index++) {
+      pcm[2 * index] = left[from + index]!;
+      pcm[2 * index + 1] = right[from + index]!;
+    }
+    return;
+  }
+  // The first and last frames land on the span's first and last samples.
+  const step = (span - 1) / (frames - 1);
   for (let index = 0; index < frames; index++) {
-    pcm[2 * index] = left[from + index]!;
-    pcm[2 * index + 1] = right[from + index]!;
+    const at = from + index * step;
+    const below = Math.floor(at);
+    const above = Math.min(below + 1, from + span - 1);
+    const part = at - below;
+    pcm[2 * index] = left[below]! + (left[above]! - left[below]!) * part;
+    pcm[2 * index + 1] = right[below]! + (right[above]! - right[below]!) * part;
   }
 };
 
@@ -91,6 +117,8 @@ export const openLineIn = (
         Effect.fail<LineInFailure>({ _tag: "NoInput", message: "The input has no audio track" }),
       onSome: Effect.succeed,
     });
+    const span = spanAt(context.sampleRate);
+    const windowSize = windowFor(span);
     const nodes = yield* Effect.acquireRelease(
       Effect.sync(() => {
         const source = context.createMediaStreamSource(stream);
@@ -124,7 +152,7 @@ export const openLineIn = (
         nodes.left.getFloatTimeDomainData(leftWindow);
         nodes.right.getFloatTimeDomainData(rightWindow);
         const right = stereo ? rightWindow : leftWindow;
-        interleave(leftWindow, right, pcm);
+        interleave(leftWindow, right, pcm, windowSize - span, span);
         level = Math.max(peakOf(leftWindow), peakOf(right));
         return context.currentTime;
       },

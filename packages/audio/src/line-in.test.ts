@@ -1,7 +1,28 @@
 import { expect, it } from "@effect/vitest";
 import { Effect, Exit, Fiber, Scope } from "effect";
 
-import { frames, interleave, lineInFailure, openLineIn } from "./line-in";
+import { frames, interleave, lineInFailure, openLineIn, spanAt, windowFor } from "./line-in";
+
+it("holds a sixtieth of a second at 48 kHz at any rate, in a window that fits it", () => {
+  expect([44100, 48000, 96000, 192000].map(spanAt)).toEqual([735, 800, 1600, 3200]);
+  expect([735, 800, 1600, 3200].map(windowFor)).toEqual([1024, 1024, 2048, 4096]);
+});
+
+it("draws a window at another rate evenly across its span, as 800 frames", () => {
+  // A ramp at 44.1 kHz, drawn as 800 frames, is still a ramp from the span's first sample
+  // to its last: each frame lies between its two nearest samples.
+  const left = Float32Array.from({ length: 1024 }, (_, index) => index);
+  const right = Float32Array.from({ length: 1024 }, (_, index) => -2 * index);
+  const pcm = new Float32Array(frames * 2);
+  const span = spanAt(44100);
+  interleave(left, right, pcm, 1024 - span, span);
+  const step = (span - 1) / (frames - 1);
+  for (const index of [0, 1, 399, 798, 799]) {
+    expect(pcm[2 * index]).toBeCloseTo(1024 - span + index * step, 3);
+    expect(pcm[2 * index + 1]).toBeCloseTo(-2 * (1024 - span + index * step), 3);
+  }
+  expect([pcm[0], pcm[2 * frames - 2]]).toEqual([1024 - span, 1023]);
+});
 
 it("takes the newest samples of each side, in step, for the analyzer", () => {
   const left = Float32Array.from({ length: 1024 }, (_, index) => index);
@@ -45,6 +66,7 @@ const open = (options: { channels?: number; refuse?: string } = {}) => {
   });
   const context = {
     currentTime: 12.5,
+    sampleRate: 48000,
     createMediaStreamSource: () => node("source"),
     createChannelSplitter: () => node("splitter"),
     createAnalyser: () => analysers[made++]!,

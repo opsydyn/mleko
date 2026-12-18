@@ -61,8 +61,11 @@ type Decoded = Pick<
 export const makeTrack = (buffer: Decoded, complete = true) =>
   Effect.gen(function* () {
     const { context, createPlatter, destination, beats } = yield* TrackAudio;
-    if (buffer.sampleRate !== 48000 || context.sampleRate !== buffer.sampleRate || !buffer.length)
-      return yield* new TrackFailure({ message: "Expected non-empty 48 kHz decoded audio" });
+    // A deck plays samples as they are, so a track must be at its context's own rate.
+    if (context.sampleRate !== buffer.sampleRate || !buffer.length)
+      return yield* new TrackFailure({
+        message: `Expected non-empty audio at ${context.sampleRate} Hz, the audio's own rate`,
+      });
     let source = buffer;
     let sourceLeft = buffer.getChannelData(0);
     let sourceRight = buffer.numberOfChannels > 1 ? buffer.getChannelData(1) : sourceLeft;

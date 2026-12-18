@@ -171,7 +171,6 @@ test("matches the rendered tempo of both decks and keeps manual control", async 
     contentType: "application/json",
     body: JSON.stringify({
       duration,
-      sampleRate: 48000,
       referencePitch,
       appliedPitch: matchedPitch,
       beforeBpm,

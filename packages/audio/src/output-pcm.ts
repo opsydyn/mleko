@@ -1,6 +1,6 @@
 import { Newtype } from "effect";
 
-import { frames, interleave } from "./line-in";
+import { interleave, spanAt, windowFor } from "./line-in";
 import type { PlatterReport } from "./platter-protocol";
 
 // Offline rendering has the same sample clock and no physical presentation timestamp.
@@ -38,7 +38,9 @@ export const outputTime = (context: OutputClock) => audibleTime(context, context
 // need a small window. Grow scratch arrays once when a slower output first needs them.
 const maxWindow = 32768;
 export function outputPcm(context: OutputClock, left: AnalyserNode, right: AnalyserNode) {
-  let size = 1024;
+  // The picture's 800 frames at 48 kHz, as so many samples at the context's own rate.
+  const span = spanAt(context.sampleRate);
+  let size = windowFor(span);
   left.fftSize = right.fftSize = size;
   let leftWindow = new Float32Array(size),
     rightWindow = new Float32Array(size);
@@ -49,9 +51,9 @@ export function outputPcm(context: OutputClock, left: AnalyserNode, right: Analy
     if (head !== sampledAt) {
       sampledAt = head;
       const audible = Newtype.value(audibleTime(context, head));
-      delay = Math.min(maxWindow - frames, Math.round((head - audible) * context.sampleRate));
-      if (delay + frames > size) {
-        size = 2 ** Math.ceil(Math.log2(delay + frames));
+      delay = Math.min(maxWindow - span, Math.round((head - audible) * context.sampleRate));
+      if (delay + span > size) {
+        size = 2 ** Math.ceil(Math.log2(delay + span));
         left.fftSize = right.fftSize = size;
         leftWindow = new Float32Array(size);
         rightWindow = new Float32Array(size);
@@ -59,7 +61,7 @@ export function outputPcm(context: OutputClock, left: AnalyserNode, right: Analy
       left.getFloatTimeDomainData(leftWindow);
       right.getFloatTimeDomainData(rightWindow);
     }
-    interleave(leftWindow, rightWindow, pcm, size - frames - delay);
+    interleave(leftWindow, rightWindow, pcm, size - span - delay, span);
     return contextSeconds.set(head - delay / context.sampleRate);
   };
 }

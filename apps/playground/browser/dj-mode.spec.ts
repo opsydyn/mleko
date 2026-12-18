@@ -128,12 +128,15 @@ test("Player line-in displays the selected A preset after visiting DJ", async ({
 
 test("corrects a half-time BPM without changing pitch or the other deck", async ({ page }) => {
   await page.addInitScript(() => {
+    // Twelve seconds of a click every half second, at the context's own rate, as a real
+    // decode gives (docs/adr/0033-audio-at-the-devices-rate.md).
     AudioContext.prototype.decodeAudioData = async function () {
-      const pcm = this.createBuffer(1, 48000 * 12, 48000),
+      const rate = this.sampleRate,
+        pcm = this.createBuffer(1, rate * 12, rate),
         samples = pcm.getChannelData(0);
-      for (let start = 0; start < samples.length; start += 24000)
-        for (let i = 0; i < 2400 && start + i < samples.length; i++)
-          samples[start + i] = Math.sin(i * 0.13) * Math.exp(-i / 500);
+      for (let start = 0; start < samples.length; start += rate / 2)
+        for (let i = 0; i < rate / 20 && start + i < samples.length; i++)
+          samples[start + i] = Math.sin((i / rate) * 6240) * Math.exp(-(i / rate) * 96);
       return pcm;
     };
   });
@@ -150,7 +153,11 @@ test("corrects a half-time BPM without changing pitch or the other deck", async 
   const bpm = deck.locator('.dj-facts [role="img"]').first();
   const detected = Number((await bpm.getAttribute("aria-label"))!.replace("BPM", ""));
   await count.getByText("2×", { exact: true }).click();
-  await expect(bpm).toHaveAttribute("aria-label", "BPM " + (detected * 2).toFixed(1));
+  // Doubled from the tempo the deck found, not from its rounded tenth: at 44.1 kHz the
+  // tracker finds this click at 120.06, shown as 120.1, and doubled as 240.1.
+  const reading = async () => Number((await bpm.getAttribute("aria-label"))!.replace("BPM", ""));
+  await expect.poll(reading).toBeGreaterThan(detected * 2 - 0.15);
+  expect(await reading()).toBeLessThan(detected * 2 + 0.15);
   await expect(desk.getByRole("slider", { name: "Deck B tempo", exact: true })).toHaveAttribute(
     "aria-valuenow",
     "0",

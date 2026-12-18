@@ -57,7 +57,7 @@ function crossfaderHistory() {
   };
 }
 
-/** The caller owns the 48 kHz context. The scope owns just the mixer graph and its routing. */
+/** The caller owns the context, at any rate. The scope owns just the mixer graph and its routing. */
 export const openDjMixer = (context: BaseAudioContext & OutputClock) =>
   Effect.gen(function* () {
     const nodes = yield* Effect.acquireRelease(
@@ -110,8 +110,6 @@ export const openDjMixer = (context: BaseAudioContext & OutputClock) =>
     };
     const graph = yield* Effect.try({
       try: () => {
-        if (context.sampleRate !== 48000)
-          throw new RangeError("DJ mixer requires a 48 kHz audio context");
         const master = gain();
         master.connect(context.destination);
         const readMaster = stereoTap(master);

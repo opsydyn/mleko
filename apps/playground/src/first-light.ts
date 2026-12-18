@@ -2206,14 +2206,14 @@ export const showFirstLight = (
     let mixer: DjMixer | undefined;
     let dj: Effect.Success<ReturnType<typeof mountDj>> | undefined;
     const audioContext = Effect.try({
-      try: () => (context ??= new AudioContext({ sampleRate: 48000 })),
+      try: () => (context ??= new AudioContext()),
       catch: (cause) => new TrackFailure({ message: String(cause) }),
     });
     // One line input, held by the Player's jack and the Rack's Line in: opened once by
     // whichever asks first, and let go of when neither holds it.
     const holdLine = yield* sharedInput(
       Effect.suspend(() => {
-        const audio = (context ??= new AudioContext({ sampleRate: 48000 }));
+        const audio = (context ??= new AudioContext());
         return Effect.andThen(
           Effect.promise(() => audio.resume()),
           openLineIn(audio),
@@ -2449,6 +2449,7 @@ export const showFirstLight = (
         overs.right = holdOver(overs.right, right, delta);
         // The low end is doubled: a bass note at full level is about half of full scale
         // once the two sides are averaged and the top rolled off.
+        // The window is the picture's 800 frames at 48 kHz, whatever rate the audio runs at.
         heard.bass = meterFall(heard.bass, Math.min(1, lowBand(meterPcm, 48000) * 2), delta);
         // Only a track has a tempo and a place in it to keep time by.
         heard.beat =
@@ -2619,7 +2620,7 @@ export const showFirstLight = (
           );
         status.textContent = "Decoding " + file.name;
         const audio = yield* Effect.try({
-          try: () => (context ??= new AudioContext({ sampleRate: 48000 })),
+          try: () => (context ??= new AudioContext()),
           catch: audioFailure,
         });
         yield* Effect.tryPromise({
@@ -2648,7 +2649,12 @@ export const showFirstLight = (
             ? yield* decodeIn(audio, toCome === undefined ? bytes : yield* toCome)
             : undefined;
         const first = opening ?? whole!;
-        yield* reached("decoded", { seconds: first.duration, opening: opening ? 1 : 0 });
+        // The rate is the audio's own, which is the output device's (ADR 0033).
+        yield* reached("decoded", {
+          seconds: first.duration,
+          opening: opening ? 1 : 0,
+          rate: first.sampleRate,
+        });
         // A superseding command can interrupt the decode. Once the new scope replaces the old
         // one, publish its transport and label together, even if another file has just arrived.
         // The picture's address is made in the track's own scope, so it lasts as long as
