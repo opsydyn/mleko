@@ -54,15 +54,42 @@ type Decoded = Pick<
 >;
 
 /**
+ * Room for a track that will arrive in pieces: all of its length, at its rate, silent
+ * until each piece is copied in (docs/adr/0032-listening-like-a-streaming-service.md).
+ */
+export const roomFor = (length: number, sampleRate: number, stereo: boolean): Decoded => {
+  const left = new Float32Array(length);
+  const right = stereo ? new Float32Array(length) : left;
+  return {
+    sampleRate,
+    length,
+    duration: length / sampleRate,
+    numberOfChannels: stereo ? 2 : 1,
+    getChannelData: (channel) => (channel === 0 ? left : right),
+  };
+};
+
+/** The first `length` samples of `whole`, as a track of their own. */
+const firstOf = (whole: Decoded, length: number): Decoded => ({
+  sampleRate: whole.sampleRate,
+  length,
+  duration: length / whole.sampleRate,
+  numberOfChannels: whole.numberOfChannels,
+  getChannelData: (channel) => whole.getChannelData(channel).subarray(0, length),
+});
+
+/**
  * Opens one track in the caller's scope, with its output and transport subscriptions.
  * `complete` is false where `buffer` is only the track's opening: it plays while the rest
- * decodes, and `extend` hands the track the whole of it.
+ * decodes, and `extend` hands the track the whole of it. Given `arrived`, `buffer` is
+ * instead room for the whole track, from `roomFor`, of which none has come yet: `append`
+ * copies each piece in as it comes.
  */
-export const makeTrack = (buffer: Decoded, complete = true) =>
+export const makeTrack = (buffer: Decoded, complete = true, arrived?: "pieces") =>
   Effect.gen(function* () {
     const { context, createPlatter, destination, beats } = yield* TrackAudio;
     // A deck plays samples as they are, so a track must be at its context's own rate.
-    if (context.sampleRate !== buffer.sampleRate || !buffer.length)
+    if (context.sampleRate !== buffer.sampleRate || !buffer.length || (arrived && complete))
       return yield* new TrackFailure({
         message: `Expected non-empty audio at ${context.sampleRate} Hz, the audio's own rate`,
       });
@@ -112,10 +139,29 @@ export const makeTrack = (buffer: Decoded, complete = true) =>
         splitter.connect(left, 0);
         splitter.connect(right, 1);
         if (beats) node.connect(beats, 1);
-        load(complete);
+        if (arrived) send({ _tag: "Open", length: buffer.length });
+        else load(complete);
       },
       catch: trackFailure,
     });
+    // How many samples of an arriving track have come; all of any other.
+    let filled = arrived ? 0 : buffer.length;
+    let whole = !arrived;
+    /** Copies the next piece of an arriving track in after the last, on the page and the deck. */
+    const appendPiece = (pieceLeft: Float32Array, pieceRight: Float32Array, last: boolean) => {
+      const count = Math.max(0, Math.min(pieceLeft.length, source.length - filled));
+      sourceLeft.set(pieceLeft.subarray(0, count), filled);
+      if (sourceRight !== sourceLeft) sourceRight.set(pieceRight.subarray(0, count), filled);
+      filled += count;
+      whole = last || filled === source.length;
+      const copyLeft = pieceLeft.slice(0, count);
+      const copyRight = pieceRight === pieceLeft ? copyLeft : pieceRight.slice(0, count);
+      send({ _tag: "Append", left: copyLeft, right: copyRight, last: whole }, [
+        ...new Set([copyLeft.buffer, copyRight.buffer]),
+      ]);
+      // A track that stopped short is as long as what came.
+      if (whole && filled < source.length) source = firstOf(source, filled);
+    };
     const sampleOutput = outputPcm(context, left, right);
     const timeline = outputPosition();
     let at = 0;
@@ -160,7 +206,8 @@ export const makeTrack = (buffer: Decoded, complete = true) =>
     function seek(seconds: number) {
       pendingEnd = undefined;
       finished = false;
-      at = clamp(seconds, 0, source.duration);
+      // An arriving track can be sought only as far as has come.
+      at = clamp(seconds, 0, whole ? source.duration : filled / source.sampleRate);
       send({ _tag: "Seek", seconds: at, jump: ++jump });
     }
     function pause() {
@@ -176,10 +223,30 @@ export const makeTrack = (buffer: Decoded, complete = true) =>
           (report) => report.jump === jump && (report._tag !== "Ended" || (finished && !playing)),
         ),
       ),
-      /** How long the track is: only as long as its opening, until it is extended. */
+      /**
+       * How long the track is: only as long as its opening, until it is extended. An arriving
+       * track is as long as its file says from the start.
+       */
       get duration() {
         return source.duration;
       },
+      /** How much of the track has come, in seconds: all of it, unless it is still arriving. */
+      arrived: () => filled / source.sampleRate,
+      /**
+       * Gives an arriving track its next piece, the samples after the last piece's. With
+       * `last`, no more will come: a track that stopped short ends where it stopped.
+       */
+      append: (
+        piece: { readonly left: Float32Array; readonly right: Float32Array },
+        last = false,
+      ) =>
+        Effect.try({
+          try: () => {
+            if (!arrived || whole) throw new Error("The track is not arriving");
+            appendPiece(piece.left, piece.right, last);
+          },
+          catch: trackFailure,
+        }),
       /**
        * Gives a track opened on its opening the whole of itself, decoded. The needle goes
        * on where it is, through samples the opening shared with the whole.
@@ -199,7 +266,13 @@ export const makeTrack = (buffer: Decoded, complete = true) =>
        * Says the opening is all of the track there will be, where the rest could not be
        * had. The needle then ends where the opening does, and no longer waits for more.
        */
-      endAtOpening: Effect.try({ try: () => load(true), catch: trackFailure }),
+      endAtOpening: Effect.try({
+        try: () => {
+          if (!arrived) return load(true);
+          if (!whole) appendPiece(new Float32Array(0), new Float32Array(0), true);
+        },
+        catch: trackFailure,
+      }),
       position: () => at,
       /** The track position currently reaching the output device, including pending seeks. */
       audiblePosition: () => timeline.at(outputTime(context)),

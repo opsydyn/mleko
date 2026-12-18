@@ -165,7 +165,14 @@ So 4a goes on, with two rules:
    - **A property test** cuts a track into any pieces, delivers them between any blocks, at 1×, 0.93× and 1.5×. Every block's samples, and the needle after it, are the same as a `Load` of the same samples gives. A test at the worklet plays a track sent as `Open` and `Append` exactly as one `Load` of it.
    - **Each fault was caught.** `render` reading past what had come failed three tests, and each piece copied a sample late failed three.
    - **The worklet's bundle grew past its 5 KiB budget,** to about 5.5 KiB. The budget is now 6 KiB.
-4. The Player reads the stream, decodes it as it comes, and appends. The fallback stays for a browser without the decoder.
+4. The Player reads the stream, decodes it as it comes, and appends. The fallback stays for a browser without the decoder. Built in two parts.
+   - **The engine, done 18 December 2026:** [`arriving-audio.ts`](../../packages/audio/src/arriving-audio.ts), and the track's side in [`local-track.ts`](../../packages/audio/src/local-track.ts).
+     - **`streamable` decides from the file's head alone which tracks stream,** and says why the others do not. It takes a 16-bit FLAC whose STREAMINFO gives its length, and an MP3 whose notes give its trim. Its samples must be at the deck's own rate. The head now carries a FLAC's bit depth and length, and an MP3's trim as soon as its notes count its frames.
+     - **`decodedPieces` decodes the frames with one `AudioDecoder` into pieces.** It trims each run to the track's own samples, and maps a FLAC's positive samples as `decodeAudioData` does.
+     - **A track opened on `roomFor` its whole length takes each piece with `append`.** The page keeps its own copy, for the picture and the analysis, and the deck is sent only the piece. `arrived` says how much has come.
+     - **A seek goes only as far as has come.** It lands at the edge of what has arrived, as a seek past today's opening does. A seek further on, which waits there for the audio, is left until the Player is wired and a listener can say whether it is wanted.
+     - **The proof is in [`decoders.spec.ts`](../../apps/playground/browser/decoders.spec.ts).** Each fixture arrives 997 bytes or 64 KiB at a time, and is cut, checked and decoded into pieces. Every sample of every fixture is `decodeAudioData`'s, at the same length. With the FLAC mapping off, the four FLAC cases failed. With the MP3 trim a sample late, the four MP3 cases failed.
+   - **The wiring, next:** the Player asks once for the whole file and reads it as it comes, and falls back to today's path for a track or a browser the engine does not take.
 5. The gate's timed check comes down from 1.5 s, to a budget measured against the stand-in server.
 6. The benchmark runs again, Navidrome too where Docker runs, and the numbers are written here beside the baseline.
 

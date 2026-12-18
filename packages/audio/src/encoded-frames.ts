@@ -15,6 +15,9 @@ type EncodedStream = {
   readonly numberOfChannels: number;
   /** For FLAC, its marker and description block, as WebCodecs asks for them. */
   readonly description?: Uint8Array<ArrayBuffer>;
+  /** For FLAC, the bits of each sample, and how many samples a channel has, where it says. */
+  readonly bitsPerSample?: number;
+  readonly totalSamples?: number;
   readonly frames: ReadonlyArray<EncodedFrame>;
   /**
    * The samples of the decoded frames that are the track, where the file says: an MP3
@@ -149,6 +152,44 @@ function flacFrameAt(bytes: Uint8Array, at: number): boolean {
 }
 
 /**
+ * What a FLAC's description block says of it, read from `from`, its marker, once all 42
+ * bytes of the marker and the block have come. `description` is the two, with the block
+ * marked as the last, as WebCodecs asks for them.
+ */
+function flacInfo(bytes: Uint8Array, from: number) {
+  // The first block is always the stream's description: 34 bytes after its own header.
+  const info = from + 8;
+  const sampleRate =
+    (bytes[info + 10]! << 12) | (bytes[info + 11]! << 4) | (bytes[info + 12]! >> 4);
+  const numberOfChannels = ((bytes[info + 12]! >> 1) & 7) + 1;
+  const bitsPerSample = (((bytes[info + 12]! & 1) << 4) | (bytes[info + 13]! >> 4)) + 1;
+  // Thirty-six bits; none means the encoder did not know.
+  const total = (bytes[info + 13]! & 0x0f) * 2 ** 32 + u32(bytes, info + 14);
+  const description = new Uint8Array(42);
+  description.set(bytes.subarray(from, from + 42));
+  description[4] = 0x80;
+  return {
+    codec: "flac" as const,
+    sampleRate,
+    numberOfChannels,
+    description,
+    bitsPerSample,
+    ...(total > 0 ? { totalSamples: total } : {}),
+  };
+}
+
+/** Where a FLAC's frames start: after every metadata block, once all their headers have come. */
+function flacAudio(bytes: Uint8Array, from: number) {
+  let at = from + 4;
+  for (;;) {
+    if (at + 4 > bytes.length) return undefined;
+    const last = (bytes[at]! & 0x80) !== 0;
+    at += 4 + ((bytes[at + 1]! << 16) | (bytes[at + 2]! << 8) | bytes[at + 3]!);
+    if (last) return at;
+  }
+}
+
+/**
  * A FLAC file's frames: after its marker and every metadata block, each from one header
  * to the next, and the last to the end of `bytes`. `description` is the marker and the
  * stream's description block, marked as the last.
@@ -156,26 +197,13 @@ function flacFrameAt(bytes: Uint8Array, at: number): boolean {
 function flacFrames(bytes: Uint8Array): EncodedStream | undefined {
   const from = id3v2Length(bytes.subarray(0, 10));
   if (!starts(bytes, from, "fLaC") || bytes.length < from + 42) return undefined;
-  // The first block is always the stream's description: 34 bytes after its own header.
-  const info = from + 8;
-  const sampleRate =
-    (bytes[info + 10]! << 12) | (bytes[info + 11]! << 4) | (bytes[info + 12]! >> 4);
-  const numberOfChannels = ((bytes[info + 12]! >> 1) & 7) + 1;
-  let at = from + 4;
-  for (;;) {
-    if (at + 4 > bytes.length) return undefined;
-    const last = (bytes[at]! & 0x80) !== 0;
-    at += 4 + ((bytes[at + 1]! << 16) | (bytes[at + 2]! << 8) | bytes[at + 3]!);
-    if (last) break;
-  }
+  const at = flacAudio(bytes, from);
+  if (at === undefined) return undefined;
   const heads: Array<number> = [];
   for (let next = at; next < bytes.length - 1; next++)
     if (flacFrameAt(bytes, next)) heads.push(next);
   const frames = heads.map((head, index) => ({ from: head, to: heads[index + 1] ?? bytes.length }));
-  const description = new Uint8Array(42);
-  description.set(bytes.subarray(from, from + 42));
-  description[4] = 0x80;
-  return { codec: "flac", sampleRate, numberOfChannels, description, frames };
+  return { ...flacInfo(bytes, from), frames };
 }
 
 /** The frames of an MP3 or a FLAC file, and what its decoder needs to know of it. */
@@ -229,7 +257,14 @@ function found(bytes: Uint8Array): Found | "none" | "wait" {
     if (mpegFrameAt(bytes, at + first.bytes) === undefined) continue;
     const numberOfChannels = bytes[at + 3]! >> 6 === 3 ? 1 : 2;
     const said = notes(bytes, at, first.counted);
-    const head = { codec: "mp3" as const, sampleRate: first.rate, numberOfChannels };
+    // Where the notes count the frames, the trim is known before any of them has come.
+    const early = said?.frames === undefined ? undefined : mp3Trim(said, 0, first.samples);
+    const head = {
+      codec: "mp3" as const,
+      sampleRate: first.rate,
+      numberOfChannels,
+      ...(early ? { trim: early } : {}),
+    };
     return said === undefined
       ? { kind: "mp3", head, sound: at, samples: first.samples }
       : { kind: "mp3", head, sound: at + first.bytes, said, samples: first.samples };
@@ -239,25 +274,8 @@ function found(bytes: Uint8Array): Found | "none" | "wait" {
 
 /** A FLAC's head and where its frames start, once every metadata block's header has come. */
 function flacHead(bytes: Uint8Array, from: number): Found | undefined {
-  const info = from + 8;
-  const sampleRate =
-    (bytes[info + 10]! << 12) | (bytes[info + 11]! << 4) | (bytes[info + 12]! >> 4);
-  const numberOfChannels = ((bytes[info + 12]! >> 1) & 7) + 1;
-  let at = from + 4;
-  for (;;) {
-    if (at + 4 > bytes.length) return undefined;
-    const last = (bytes[at]! & 0x80) !== 0;
-    at += 4 + ((bytes[at + 1]! << 16) | (bytes[at + 2]! << 8) | bytes[at + 3]!);
-    if (last) break;
-  }
-  const description = new Uint8Array(42);
-  description.set(bytes.subarray(from, from + 42));
-  description[4] = 0x80;
-  return {
-    kind: "flac",
-    head: { codec: "flac", sampleRate, numberOfChannels, description },
-    audio: at,
-  };
+  const audio = flacAudio(bytes, from);
+  return audio === undefined ? undefined : { kind: "flac", head: flacInfo(bytes, from), audio };
 }
 
 /** An MP3's trim, from what its notes said and how many frames of sound there were. */
