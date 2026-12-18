@@ -1,7 +1,8 @@
 import { expect, it } from "@effect/vitest";
 import { Schema } from "effect";
 import { PlatterCommand, PlatterReport } from "./platter-protocol";
-import { createPlatter, render, step, type Platter } from "./platter";
+import fc from "fast-check";
+import { append, createPlatter, loaded, opened, render, step, type Platter } from "./platter";
 
 const rate = 48000;
 // A buffer whose every sample is its own index, scaled, so output shows where it was read.
@@ -372,4 +373,106 @@ it("keeps treble at fractional DJ tempo and rejects ultrasonic source content wh
   expect(Math.abs(measure(20000, 0.92))).toBeLessThan(0.1);
   expect(measure(20000, 1.5)).toBeLessThan(-65);
   expect(measure(20000, 2)).toBeLessThan(-65);
+});
+
+/** A track whose every sample differs from its neighbours, and its two channels apart. */
+const track = (length: number) => ({
+  left: Float32Array.from({ length }, (_, index) => Math.sin(index * 0.37) * 0.8),
+  right: Float32Array.from({ length }, (_, index) => Math.cos(index * 0.11) * 0.6),
+});
+
+it("plays a track appended in pieces exactly as a Load of what has come, whenever they come", () => {
+  fc.assert(
+    fc.property(
+      fc.integer({ min: 1, max: 3000 }),
+      fc.array(fc.double({ min: 0, max: 1, noNaN: true }), { maxLength: 30 }),
+      // Before each block, how many of the pieces still to come arrive.
+      fc.array(fc.integer({ min: 0, max: 3 }), { minLength: 1, maxLength: 60 }),
+      fc.constantFrom(1, 0.93, 1.5),
+      fc.integer({ min: 1, max: 200 }),
+      (length, cuts, arrivals, tempo, size) => {
+        const whole = track(length);
+        const at = [...new Set(cuts.map((cut) => Math.floor(cut * length)))].sort((a, b) => a - b);
+        const ends = [...at, length].filter((end, index, all) => end > (all[index - 1] ?? 0));
+        const pieces = ends.map((end, index) => [ends[index - 1] ?? 0, end] as const);
+        const appended = opened(length);
+        const growing = { ...createPlatter(), motor: 1, rate: tempo, tempo };
+        const reference = { ...growing };
+        const outA = new Float32Array(size),
+          outB = new Float32Array(size);
+        const outC = new Float32Array(size),
+          outD = new Float32Array(size);
+        let given = 0;
+        for (const arriving of [...arrivals, pieces.length]) {
+          for (const [from, to] of pieces.slice(given, given + arriving))
+            append(
+              appended,
+              whole.left.slice(from, to),
+              whole.right.slice(from, to),
+              to === length,
+            );
+          given = Math.min(pieces.length, given + arriving);
+          const filled = pieces[given - 1]?.[1] ?? 0;
+          render(
+            growing,
+            appended.left,
+            appended.right,
+            outA,
+            outB,
+            rate,
+            appended.complete,
+            appended.filled,
+          );
+          // Today's path: the whole of what has come, sent again as one Load.
+          const sent = loaded(
+            whole.left.slice(0, filled),
+            whole.right.slice(0, filled),
+            filled === length,
+          );
+          render(reference, sent.left, sent.right, outC, outD, rate, sent.complete);
+          expect(appended.filled).toBe(filled);
+          expect(outA).toEqual(outC);
+          expect(outB).toEqual(outD);
+          expect(growing).toEqual(reference);
+        }
+        expect(appended.complete).toBe(true);
+        expect(appended.left).toEqual(whole.left);
+        expect(appended.right).toEqual(whole.right);
+      },
+    ),
+    { numRuns: 300 },
+  );
+});
+
+it("keeps a piece to the room the track was opened with, and ends a shorter one where it stops", () => {
+  const whole = track(10);
+  const room = opened(6);
+  append(room, whole.left.subarray(0, 4), whole.right.subarray(0, 4), false);
+  expect(room.complete).toBe(false);
+  // More than there is room for: what fits is kept, and the track is whole.
+  append(room, whole.left.subarray(4), whole.right.subarray(4), false);
+  expect(room.filled).toBe(6);
+  expect(room.complete).toBe(true);
+  expect(room.left).toEqual(whole.left.subarray(0, 6));
+  // A track that stops short of its room is whole at what came: the needle ends there.
+  const short = opened(10);
+  append(short, whole.left.subarray(0, 3), whole.right.subarray(0, 3), true);
+  expect(short.complete).toBe(true);
+  const platter = { ...createPlatter(), motor: 1, rate: 1 };
+  const out = new Float32Array(5);
+  render(platter, short.left, short.right, out, out, rate, short.complete, short.filled);
+  expect(platter.ended).toBe(true);
+  expect(platter.position).toBe(2);
+});
+
+it("waits at the start, counting the blocks it starves, while nothing of an opened track has come", () => {
+  const empty = opened(100);
+  const platter = { ...createPlatter(), motor: 1, rate: 1 };
+  const out = new Float32Array(8).fill(1);
+  render(platter, empty.left, empty.right, out, out, rate, empty.complete, empty.filled);
+  render(platter, empty.left, empty.right, out, out, rate, empty.complete, empty.filled);
+  expect(out).toEqual(new Float32Array(8));
+  expect(platter.position).toBe(0);
+  expect(platter.underruns).toBe(2);
+  expect(platter.ended).toBe(false);
 });

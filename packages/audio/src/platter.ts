@@ -74,6 +74,46 @@ function sample(buffer: Float32Array, j: number, last: number) {
   return buffer[j]!;
 }
 
+/**
+ * A track's samples on the deck: its buffers, how many of their samples have come, and
+ * whether the rest of the track has. Opened, its buffers are the track's whole length
+ * from the start, and pieces are copied in as they come: nothing is copied again.
+ */
+interface Track {
+  readonly left: Float32Array;
+  readonly right: Float32Array;
+  filled: number;
+  complete: boolean;
+}
+
+/** A track given whole, or the first of it, as a `Load` gives it. */
+export const loaded = (left: Float32Array, right: Float32Array, complete: boolean): Track => ({
+  left,
+  right,
+  filled: left.length,
+  complete,
+});
+
+/** Room for a track whose samples will come in pieces. */
+export const opened = (length: number): Track => ({
+  left: new Float32Array(length),
+  right: new Float32Array(length),
+  filled: 0,
+  complete: length === 0,
+});
+
+/**
+ * Copies the next piece of an opened track in after the last, as far as the room it was
+ * opened with. With `last`, the track is whole at what has come, though less than its room.
+ */
+export function append(track: Track, left: Float32Array, right: Float32Array, last: boolean) {
+  const count = Math.max(0, Math.min(left.length, right.length, track.left.length - track.filled));
+  track.left.set(left.subarray(0, count), track.filled);
+  track.right.set(right.subarray(0, count), track.filled);
+  track.filled += count;
+  if (last || track.filled === track.left.length) track.complete = true;
+}
+
 /** Fills an audio-thread block in place so playback needs no per-sample allocations. */
 export function render(
   platter: Platter,
@@ -85,8 +125,10 @@ export function render(
   // False while the rest of the track is still decoding: running off the end of what
   // has arrived waits there, silent, rather than ending the track.
   complete = true,
+  // How many of the buffers' samples have come; the rest is room for those to come.
+  filled = left.length,
 ) {
-  const last = left.length - 1;
+  const last = filled - 1;
   const motorPull = 1 - Math.exp(-1 / (spinSeconds * sampleRate));
   const followSamples = followSeconds * sampleRate;
   const speed = platter.motor * platter.tempo * (1 + platter.bend);
@@ -108,19 +150,20 @@ export function render(
     if (Math.abs(rate) < still && (platter.following || platter.motor === 0)) rate = 0;
     if (platter.firstFrame) platter.firstFrame = false;
     else position += rate;
-    if (position <= 0) {
+    if (position > last && !complete) {
+      // The needle waits at the edge of what has arrived, keeping its speed for the rest.
+      // A needle that would have moved on is starved; one at rest is only waiting. Before
+      // any of an opened track has come, the edge is its start.
+      if (rate !== 0) starved = true;
+      position = Math.max(0, last);
+      outLeft[index] = 0;
+      outRight[index] = 0;
+      continue;
+    } else if (position <= 0) {
       position = 0;
       if (rate < 0) rate = 0;
       // Give the hand a reachable target so releasing it returns control to the motor.
       if (platter.target < 0) platter.target = 0;
-    } else if (position > last && !complete) {
-      // The needle waits at the edge of what has arrived, keeping its speed for the rest.
-      // A needle that would have moved on is starved; one at rest is only waiting.
-      if (rate !== 0) starved = true;
-      position = last;
-      outLeft[index] = 0;
-      outRight[index] = 0;
-      continue;
     } else if (position > last) {
       position = last;
       if (rate > 0) {
@@ -161,7 +204,10 @@ export function render(
   if (starved) platter.underruns += 1;
 }
 
-type MotionCommand = Exclude<PlatterCommand, { _tag: "Load" | "Grid" | "Dispose" }>;
+type MotionCommand = Exclude<
+  PlatterCommand,
+  { _tag: "Load" | "Open" | "Append" | "Grid" | "Dispose" }
+>;
 
 /** Apply one control message between render quanta. Only render mutates the current platter. */
 export function step(platter: Platter, command: MotionCommand, sampleRate: number): Platter {

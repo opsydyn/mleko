@@ -45,8 +45,9 @@ it("bundles the platter worklet without any runtime dependencies", async () => {
   const chunk = chunks[0]!;
   expect(Object.keys(chunk.modules).filter((name) => name.includes("/node_modules/"))).toEqual([]);
   expect(chunk.imports).toEqual([]);
-  // Unminified whitespace counts too. The beat output took it past 4 KiB.
-  expect(Buffer.byteLength(chunk.code)).toBeLessThan(5120);
+  // Unminified whitespace counts too. The beat output took it past 4 KiB, and a track
+  // opened and appended to in pieces past 5 KiB.
+  expect(Buffer.byteLength(chunk.code)).toBeLessThan(6144);
 });
 
 it("plays where the needle is in the beat on a second output, as the needle moves", () => {
@@ -133,6 +134,48 @@ it("bridges a stereo cue jump and immediate stop without an isolated full-scale 
     expect(stop[63]).toBe(0);
     send({ _tag: "Dispose" });
     expect(unit.process([], [])).toBe(false);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("plays a track sent in pieces as Open and Append exactly as one Load of it", () => {
+  vi.stubGlobal("sampleRate", 48000);
+  vi.stubGlobal("currentFrame", 0);
+  try {
+    if (!registration.processor) throw new Error("No platter worklet registered");
+    const left = Float32Array.from({ length: 4000 }, (_, i) => Math.sin(i * 0.37) * 0.8);
+    const right = Float32Array.from(left, (v) => -v / 2);
+    const play = (send: (data: PlatterCommand) => void, unit: Worklet) => {
+      send({ _tag: "Transport", on: true });
+      const heard: number[] = [];
+      for (let blocks = 0; blocks < 40; blocks++) {
+        const outLeft = new Float32Array(128),
+          outRight = new Float32Array(128);
+        unit.process([], [[outLeft, outRight]]);
+        heard.push(...outLeft, ...outRight);
+      }
+      return heard;
+    };
+    const whole = new registration.processor();
+    const toWhole = (data: PlatterCommand) => whole.port.onmessage({ data });
+    toWhole({ _tag: "Load", left, right, complete: true });
+    const pieces = new registration.processor();
+    const toPieces = (data: PlatterCommand) => pieces.port.onmessage({ data });
+    toPieces({ _tag: "Open", length: left.length });
+    for (const [from, to] of [
+      [0, 1],
+      [1, 1000],
+      [1000, 1001],
+      [1001, 4000],
+    ] as const)
+      toPieces({
+        _tag: "Append",
+        left: left.slice(from, to),
+        right: right.slice(from, to),
+        last: to === left.length,
+      });
+    expect(play(toPieces, pieces)).toEqual(play(toWhole, whole));
   } finally {
     vi.unstubAllGlobals();
   }

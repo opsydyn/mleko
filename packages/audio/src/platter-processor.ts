@@ -1,5 +1,5 @@
 import { fillBeatPhase, type BeatGrid } from "./beat-grid";
-import { createPlatter, render, step } from "./platter";
+import { append, createPlatter, loaded, opened, render, step } from "./platter";
 import type { PlatterCommand, PlatterReport } from "./platter-protocol";
 
 // The audio thread's globals, which the page's type library does not describe.
@@ -17,7 +17,7 @@ const reportEvery = 2;
 class PlatterProcessor extends AudioWorkletProcessor {
   #platter = createPlatter();
   // Undefined while awaiting the initial PCM, null after the scope closes.
-  #audio: Extract<PlatterCommand, { _tag: "Load" }> | undefined | null;
+  #audio: ReturnType<typeof opened> | undefined | null;
   #jump = 0;
   #blocks = 0;
   #transition = false;
@@ -33,7 +33,15 @@ class PlatterProcessor extends AudioWorkletProcessor {
       }
       if (data._tag === "Load") {
         // A later Load is the same track with more of it: the needle stays where it is.
-        this.#audio = data;
+        this.#audio = loaded(data.left, data.right, data.complete);
+        return;
+      }
+      if (data._tag === "Open") {
+        this.#audio = opened(data.length);
+        return;
+      }
+      if (data._tag === "Append") {
+        if (this.#audio) append(this.#audio, data.left, data.right, data.last);
         return;
       }
       if (data._tag === "Grid") {
@@ -60,6 +68,7 @@ class PlatterProcessor extends AudioWorkletProcessor {
       output[1] ?? outLeft,
       sampleRate,
       this.#audio.complete,
+      this.#audio.filled,
     );
     for (let side = 0; side < output.length; side++) {
       const samples = output[side]!;

@@ -159,7 +159,12 @@ So 4a goes on, with two rules:
    - **A property test** cuts the fixtures, fixtures stopped short, and random bytes at up to 40 places. It ran 5,000 times, and the frames, the head and an MP3's trim always matched the whole file's.
    - **A test byte by byte** tries every place a piece can end. It was needed. Random cuts seldom end within a header's few bytes, and a splitter that read a FLAC header before all of it had come passed the property test but failed this one.
    - **A fault found on the way:** a FLAC's first frame can lie past what has come, behind 8 KB of padding. The splitter let go of bytes it had not yet received there, and every frame after was counted in the wrong place. It now lets go of no more than has come.
-3. The deck's `Append` and a length given up front, with tests in `platter.test.ts`. Pieces in any size join to the same samples as one `Load`.
+3. The deck's `Append` and a length given up front, with tests in `platter.test.ts`. Pieces in any size join to the same samples as one `Load`. Done, 18 December 2026.
+   - **`Open` gives the deck room for the track's length, and each `Append` copies its piece in after the last.** Nothing is copied again, where today each `Load` sends the whole of what has come.
+   - **`render` is told how much of the room has come,** and treats it as today's `Load` of that much: the needle waits at its edge, and a track still coming is not ended. With `last`, a track that stops short of its room ends where it stops.
+   - **A property test** cuts a track into any pieces, delivers them between any blocks, at 1×, 0.93× and 1.5×. Every block's samples, and the needle after it, are the same as a `Load` of the same samples gives. A test at the worklet plays a track sent as `Open` and `Append` exactly as one `Load` of it.
+   - **Each fault was caught.** `render` reading past what had come failed three tests, and each piece copied a sample late failed three.
+   - **The worklet's bundle grew past its 5 KiB budget,** to about 5.5 KiB. The budget is now 6 KiB.
 4. The Player reads the stream, decodes it as it comes, and appends. The fallback stays for a browser without the decoder.
 5. The gate's timed check comes down from 1.5 s, to a budget measured against the stand-in server.
 6. The benchmark runs again, Navidrome too where Docker runs, and the numbers are written here beside the baseline.
