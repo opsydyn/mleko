@@ -104,6 +104,12 @@ Both are platform-neutral. The browser's half, `BrowserWorker.layer` for the pag
   | The whole track in place, after | 703 ms              | 861–1,249 ms            | 671–710 ms        |
   | Longest task on the page        | none of 50 ms       | 52 ms, once             | none of 50 ms     |
 
+- **A decoder is given up on when it does not answer.** A worker can die while it waits, or while it starts, and nothing says so: whoever waits for it waits for ever.
+  - **When it is taken,** the decoder kept ready is asked `Ready` again, with 500 ms to answer. One that does not answer is ended, and another is made at the pick.
+  - **When it starts,** a new worker has 3 s to answer `Ready`. One that does not counts as one that cannot start, so the track is decoded on the page.
+  - **Each has a test that fails without it.** One test closes the waiting worker before the pick, and the track streams by a new decoder. Another serves a worker script that closes at once, and the track streams decoded on the page. With the check on taking removed, the first test's load hung; with the bound on starting removed, the second's did.
+  - **Found by the gate.** The first form of the first test sometimes closed the worker before it had answered, under the gate's load. The load then hung, which showed that starting needed its own bound.
+  - **They cost nothing measurable.** Over the good link, starts took 90 to 95 ms, and 90 to 103 ms resampled.
 - **Where no worker can start, the page decodes as before.** The track still streams, and the log says why. The `Ready` call is what makes this possible: without it, a worker that could not start was found only when the track's pieces were asked for, past the point where the page could take over.
 - **The tests can fail:**
   - with the pool taking one call at a time, six of the streamed-start tests failed;

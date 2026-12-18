@@ -1,5 +1,5 @@
 import { BrowserWorker } from "@effect/platform-browser";
-import { Effect, Exit, Fiber, Layer, Scope, Stream } from "effect";
+import { type Context, type Duration, Effect, Exit, Fiber, Layer, Scope, Stream } from "effect";
 import { RpcClient } from "effect/rpc";
 import { type arrivingFrames, decodedPieces } from "@mleko/audio";
 import { AnalysisRpcs, DecodeRpcs } from "./audio-rpc";
@@ -50,20 +50,32 @@ type Frame = ReturnType<ReturnType<typeof arrivingFrames>["push"]>["frames"][num
 const decodeWorker = () =>
   new Worker(new URL("./audio-decode-worker.ts", import.meta.url), { type: "module" });
 
+/** How long a new decoding worker has to start and answer, on the slowest machine. */
+const starting = "3 seconds";
+
 /**
  * A decoding worker, started and connected in `scope`, ready for a track. The pieces'
  * stream runs for the whole track, while each batch of frames, and then the end, is a
  * call of its own beside it, one at a time: two calls at once.
  */
+/** A decoding worker, started in `scope`, two calls at a time. */
+const workerIn = (scope: Scope.Scope) => Layer.buildWithScope(workerFor(decodeWorker, 2), scope);
+
+const clientIn = (scope: Scope.Scope, context: Context.Context<RpcClient.Protocol>) =>
+  RpcClient.make(DecodeRpcs).pipe(Effect.provideContext(context), Scope.provide(scope));
+
+/**
+ * Whether a connected decoder answers in `within`. One that cannot start, or dies starting,
+ * fails here, rather than leaving whoever waits for it waiting for ever.
+ */
+const answers = (within: Duration.Input) => (client: Effect.Success<ReturnType<typeof clientIn>>) =>
+  client.Ready().pipe(Effect.timeout(within));
+
 const connectIn = (scope: Scope.Scope) =>
   Effect.gen(function* () {
-    const context = yield* Layer.buildWithScope(workerFor(decodeWorker, 2), scope);
-    const client = yield* RpcClient.make(DecodeRpcs).pipe(
-      Effect.provideContext(context),
-      Scope.provide(scope),
-    );
-    // Connected once the worker has answered: one that cannot start fails here.
-    yield* client.Ready();
+    const context = yield* workerIn(scope);
+    const client = yield* clientIn(scope, context);
+    yield* answers(starting)(client);
     return client;
   });
 
@@ -99,13 +111,34 @@ export const prepareDecoder = Effect.suspend(() =>
     : Effect.void,
 );
 
-/** The decoder that is ready, or one made now; and the next, started behind it. */
+/** How long a decoder kept ready has to answer before it is taken for gone. */
+const answering = "500 millis";
+
+/**
+ * The decoder kept ready, if it still answers. Its worker may have died while it waited,
+ * and nothing would say so until a track depended on it; one that does not answer is ended.
+ */
+const stillThere = (decoder: Decoder) =>
+  answers(answering)(decoder.client).pipe(
+    Effect.map(() => decoder),
+    Effect.onError(() => Scope.close(decoder.scope, Exit.void)),
+  );
+
+/**
+ * The decoder that is ready, if it still answers, or else one made now; and the next,
+ * started behind it.
+ */
 const takeDecoder = Effect.suspend(() => {
   const ready = spare;
   spare = undefined;
-  return (ready === undefined ? connectDecoder : Fiber.join(ready)).pipe(
-    Effect.tap(() => prepareDecoder),
-  );
+  const taken =
+    ready === undefined
+      ? connectDecoder
+      : Fiber.join(ready).pipe(
+          Effect.flatMap(stillThere),
+          Effect.catch(() => connectDecoder),
+        );
+  return taken.pipe(Effect.tap(() => prepareDecoder));
 });
 
 /** A track's pieces from a connected decoder, fed its frames as they come. */

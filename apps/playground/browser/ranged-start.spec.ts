@@ -227,7 +227,12 @@ const marks = (page: Page) =>
   );
 
 /** Connects to the server and puts its one track on the deck. */
-async function loadLongTone(page: Page, address = "mleko.test") {
+/** Connects to the library at `address` and picks the long track, after `beforePick`. */
+async function loadLongTone(
+  page: Page,
+  address = "mleko.test",
+  beforePick: () => Promise<void> = async () => {},
+) {
   await page.goto("/?library");
   await page.getByRole("button", { name: "Music library" }).click();
   await page.getByLabel("Library address").fill(address);
@@ -235,6 +240,7 @@ async function loadLongTone(page: Page, address = "mleko.test") {
   await page.getByLabel("Library password or key").press("Enter");
   const library = page.getByRole("group", { name: "Music library" });
   await expect(library.getByRole("status")).toContainText("mleko test");
+  await beforePick();
   await page.getByLabel("Search the library").fill("long");
   await page.getByLabel("Search the library").press("Enter");
   await library.getByRole("row", { name: /^Long Tone/ }).dblclick();
@@ -372,6 +378,46 @@ test("is ready on a good link within 300 ms, resampled as it streams", async ({ 
 // the worker, and still streams (docs/adr/0034-audio-work-off-the-page.md).
 test("streams a track decoded on the page where no decoding worker can start", async ({ page }) => {
   await page.route(/audio-decode-worker/, (route) => route.abort());
+  const track = await streamable(page);
+  await serve(page, track, []);
+  await loadLongTone(page);
+  expect((await marks(page))["decoded"]).toMatchObject({ opening: 1, streamed: 1 });
+  await expect.poll(async () => (await marks(page))["analysed"], { timeout: 30_000 }).toBeDefined();
+  expect(((await marks(page))["extended"] as { seconds: number }).seconds).toBeGreaterThan(80);
+});
+
+// The decoder kept ready may die while it waits. It is found gone when a track is picked,
+// and another is made in its place (docs/adr/0034-audio-work-off-the-page.md).
+test("streams a track by a new decoder where the one kept ready has died", async ({ page }) => {
+  const workers: Array<string> = [];
+  page.on("worker", (worker) => workers.push(worker.url()));
+  const track = await streamable(page);
+  await serve(page, track, []);
+  await loadLongTone(page, "mleko.test", async () => {
+    const decoders = () =>
+      page.workers().filter((worker) => worker.url().includes("audio-decode-worker"));
+    await expect.poll(decoders).toHaveLength(1);
+    // Long enough that it has answered, and waits: then it closes, as a crashed one ends.
+    await page.waitForTimeout(1500);
+    await decoders()[0]!.evaluate(() => self.close());
+  });
+  expect((await marks(page))["decoded"]).toMatchObject({ opening: 1, streamed: 1 });
+  await expect.poll(async () => (await marks(page))["analysed"], { timeout: 30_000 }).toBeDefined();
+  expect(((await marks(page))["extended"] as { seconds: number }).seconds).toBeGreaterThan(80);
+  // A second decoder, made at the pick, did the work, and a third waits behind it.
+  expect(
+    workers.filter((url) => url.includes("audio-decode-worker")).length,
+  ).toBeGreaterThanOrEqual(3);
+});
+
+// A decoding worker that starts but never answers, as one that dies starting, is given up
+// on, and the track is decoded on the page (docs/adr/0034-audio-work-off-the-page.md).
+test("streams a track decoded on the page where the decoding worker never answers", async ({
+  page,
+}) => {
+  await page.route(/audio-decode-worker/, (route) =>
+    route.fulfill({ contentType: "text/javascript", body: "self.close();" }),
+  );
   const track = await streamable(page);
   await serve(page, track, []);
   await loadLongTone(page);
