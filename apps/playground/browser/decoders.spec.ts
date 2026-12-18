@@ -117,3 +117,46 @@ for (const name of ["chain-44100.flac", "chain-48000.flac", "chain-44100.mp3", "
       // It came as pieces, not as one.
       expect(result.pieces).toBeGreaterThan(10);
     });
+
+// A track at another rate than the deck's, resampled a piece at a time by the Player's own
+// resampler (docs/adr/0033-audio-at-the-devices-rate.md), against decodeAudioData's
+// whole decode, which the browser resamples by its own. The two resamplers differ, so the
+// samples are not equal: they are as long, and close. The chain fixtures' left channel
+// holds tones, and they agree within 85 dB. Their right holds noise up to the top of the
+// band, -48 dB of it above 20.3 kHz, where the two resamplers' filters differ: Chrome's
+// passes more of it. Below 15 kHz, through the same low-pass, both channels agree to
+// within 94 dB in their root mean square. An MP3 brought down from 48 kHz agrees a little
+// less closely. The floors are the worst measured on 18 December 2026, less 5 dB. A
+// channel that agrees exactly, as a silent one does, has no decibels to give, and passes.
+for (const [name, rate] of [
+  ["chain-44100.flac", 48000],
+  ["chain-44100.mp3", 48000],
+  ["chain-48000.flac", 44100],
+  ["left-tone.mp3", 44100],
+] as const)
+  test(`${name}, arriving as pieces, resamples to ${rate} Hz close to decodeAudioData`, async ({
+    page,
+  }) => {
+    harness ??= bundle();
+    await page.goto("/?library");
+    await page.addScriptTag({ content: await harness });
+    const result = await page.evaluate(
+      ([bytes, deck]) =>
+        window.decoderVerification.decodeAsItArrives(new Uint8Array(bytes).buffer, 997, deck),
+      [fixture(name), rate] as const,
+    );
+    test.info().annotations.push({ type: "result", description: JSON.stringify(result) });
+    // As long as the browser's own, to the sample, and from as many pieces.
+    expect(result.lengths[1]).toBe(result.lengths[0]);
+    expect(result.length).toBe(result.lengths[0]);
+    expect(result.pieces).toBeGreaterThan(10);
+    const decibels = (value: number | null) => value ?? Number.NEGATIVE_INFINITY;
+    const [left, right] = result.apart;
+    expect(decibels(left!.most)).toBeLessThan(-73);
+    expect(decibels(left!.rms)).toBeLessThan(-92);
+    expect(decibels(right!.rms)).toBeLessThan(-52);
+    for (const channel of result.inBand) {
+      expect(decibels(channel.most)).toBeLessThan(-63);
+      expect(decibels(channel.rms)).toBeLessThan(-89);
+    }
+  });

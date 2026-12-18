@@ -1,6 +1,6 @@
 # Audio at the device's own rate
 
-Accepted, 17 December 2026. Steps 1 to 3 are built, and what they found is below. The display of the path and the streaming resampler are not. It revises the 48 kHz clock that [ADR 0002](0002-local-files.md) set and [ADR 0004](0004-platter-playback.md) kept, for what the listener hears. The picture keeps its 48 kHz input. It builds on ADR 0004's audiophile requirement: a track at 1× plays its decoded samples exactly, with nothing in the way when the filter is off.
+Accepted, 17 December 2026. Steps 1 to 3 and step 5 are built, and what they found is below. The display of the path is not. It revises the 48 kHz clock that [ADR 0002](0002-local-files.md) set and [ADR 0004](0004-platter-playback.md) kept, for what the listener hears. The picture keeps its 48 kHz input. It builds on ADR 0004's audiophile requirement: a track at 1× plays its decoded samples exactly, with nothing in the way when the filter is off.
 
 ## Context
 
@@ -44,7 +44,7 @@ So a CD-rate FLAC, on that machine, is resampled from 44.1 to 48 kHz and back to
 2. **Every 48 kHz check becomes a check that rates match.** The test runs again at 44.1 kHz, and the deck, the mixer, the tempo and beat analysis and the platter's spin take the context's rate. Most of these already take a `sampleRate`. The check in `local-track.ts` and the one in `dj-mixer.ts` are the two that refuse.
 3. **The picture's window is resampled to 48 kHz** where the context runs at another rate. ADR 0001's projectM comparison and the picture's own browser checks stay green.
 4. **The path is shown on the deck's display,** by an effect-knobs component.
-5. **The streaming resampler,** with ADR 0032's slice 4a, which needs it.
+5. **The streaming resampler,** with ADR 0032's slice 4a, which needs it. Done, 18 December 2026: see below.
 
 ## The first test, 17 December 2026
 
@@ -68,6 +68,37 @@ The test fails when it should: with the deck's copy made one part in a million q
 - **The picture's browser checks and its projectM comparison pass at 44.1 kHz,** since the whole browser suite ran at this machine's 44.1 kHz.
 
 **Found on the way:** the beat tracker is a twentieth of a percent less exact than one test assumed. It reads a 120 BPM click at 44.1 kHz as 120.06, because a beat is 200.45 of its 2.5 ms frames there, and at 48 kHz exactly 200, which had hidden this. Real tracks are no rounder at 48 kHz. The DJ test that doubles a tempo now allows for the display's rounding.
+
+## Step 5, the streaming resampler, 18 December 2026
+
+[`resampler.ts`](../../packages/audio/src/resampler.ts) resamples a track decoded as it arrives, a piece at a time, to the deck's rate. [`arriving-audio.ts`](../../packages/audio/src/arriving-audio.ts) puts each decoded piece through it, so a library track at another rate than the device's now streams, as ADR 0032's slice 4a does for one at the same rate. Before, it took the opening-then-whole path.
+
+**How it works.**
+
+- **It is polyphase.** The two rates' ratio is a fraction of whole numbers, 160/147 from 44.1 to 48 kHz, so every output sample falls on one of a fixed number of places between two input samples. Each place's taps are worked out once.
+- **Its taps are a windowed sinc:** 32 input samples each side, at the lower of the two rates, under Kaiser's window with β = 8.
+- **It cuts at 0.92 of the lower rate's Nyquist frequency:** 20.3 kHz for a 44.1 kHz track or deck.
+- **Each place's taps sum to one,** so a constant comes through unchanged.
+- **It keeps what the next output needs of the last piece,** so the pieces join with no seam. However a track is cut into pieces, it gives the very samples one pass over the whole would give.
+- **It refuses a ratio with more than 4,096 places,** such as 44,100 to 44,101 Hz. A track at such a rate takes the opening-then-whole path, and the Player's log says why.
+- **Its length is Chrome's.** It counts a resampled track's samples as Chrome's `decodeAudioData` does: the length over the rates' ratio, in floating point. So 96,000 samples at 48 kHz make 88,199 at 44.1 kHz, not 88,200, and a track streamed is as long as the same file decoded whole.
+- **The FLAC remap is skipped where the track is resampled.** It matches `decodeAudioData`'s own samples, and resampled samples are no longer those.
+
+**What it was measured against.**
+
+- **Tones against the same tones made at the new rate,** away from the track's ends. The error was 97 to 105 dB below full scale for tones up to 10 kHz, and 86 dB at 18 kHz. That was from 44.1 to 48 kHz and back, 96 to 44.1 kHz, and 22.05 to 48 kHz. A 30 kHz tone brought down from 96 to 44.1 kHz came out 100 dB below where it went in. Unchecked, it would have folded down to 14.1 kHz.
+- **Chrome's own resampler, in [`decoders.spec.ts`](../../apps/playground/browser/decoders.spec.ts).** Each fixture was decoded as it arrives, 997 bytes at a time, at the other rate, and compared with what `decodeAudioData` gives at that rate. The two are as long as each other in every case. The chain fixtures' left channel holds tones, and the two agree within 85 dB at worst and 111 dB in their root mean square. Their right holds noise to the top of the band, 48 dB below full scale above 20.3 kHz, and there the two differ by up to 45 dB, because Chrome's filter passes more of it. Put through the same 15 kHz low-pass, the right agrees within 95 dB in its root mean square. So the two differ only where their filters do. An MP3 tone brought down from 48 kHz agrees less closely, within 79 dB at worst.
+- **Its cost.** A second of stereo audio takes about 12 ms of the page's own thread on the machine above, so a four-minute track takes about 3 s, spread over its arrival. It runs a piece at a time as the decoder gives them. Over the good link, a two-minute track at 48 kHz was ready 93 ms after it was asked for, and the whole of it was in place 0.7 s later. No task held the page for 50 ms or more.
+
+**The tests can fail.**
+
+- **Unit tests:** with the taps' places shifted by a hundredth of a sample, the window taken away, the cut not lowered for a lower rate, or the resampler letting go of an input sample too early or giving an output sample too soon, its tests failed. Each failed at least one test.
+- **Browser tests:** with resampling turned off, both new tests failed, in [`ranged-start.spec.ts`](../../apps/playground/browser/ranged-start.spec.ts).
+
+**Left for later:**
+
+- **Moving it off the page's thread,** into a worker, should a measurement show the page stutter while a track arrives.
+- **A track over two channels,** which still takes the opening-then-whole path.
 
 ## Alternatives
 
