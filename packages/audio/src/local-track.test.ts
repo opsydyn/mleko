@@ -1,7 +1,7 @@
 import { expect, it } from "@effect/vitest";
 import { Effect, Exit, Layer, Scope, Stream } from "effect";
 import { vi } from "vitest";
-import { filterSetting, levelGain, makeTrack, TrackAudio } from "./local-track";
+import { filterSetting, levelGain, makeTrack, roomFor, TrackAudio } from "./local-track";
 import type { PlatterCommand, PlatterReport } from "./platter-protocol";
 
 const seconds = 10;
@@ -16,7 +16,10 @@ const buffer = {
 
 // Record connections separately from audio samples. Each side of the output tap can
 // be fed a known signal, independently of what was decoded or where the needle moved.
-const fixture = (decoded = buffer, { beats = false, complete = true } = {}) => {
+const fixture = (
+  decoded: Parameters<typeof makeTrack>[0] = buffer,
+  { beats = false, complete = true, arrived = false } = {},
+) => {
   const wiring: string[] = [];
   const commands: PlatterCommand[] = [];
   const named = (name: string) => ({
@@ -66,7 +69,7 @@ const fixture = (decoded = buffer, { beats = false, complete = true } = {}) => {
     ...(beats ? { beats: named("beats") as unknown as AudioNode } : {}),
   });
   return {
-    open: makeTrack(decoded, complete).pipe(Effect.provide(layer)),
+    open: makeTrack(decoded, complete, arrived ? "pieces" : undefined).pipe(Effect.provide(layer)),
     context,
     gain,
     filter,
@@ -74,7 +77,20 @@ const fixture = (decoded = buffer, { beats = false, complete = true } = {}) => {
     wiring,
     signal,
     windows,
-    sent: () => commands.filter((command) => command._tag !== "Load"),
+    sent: () =>
+      commands.filter(
+        (command) =>
+          command._tag !== "Load" && command._tag !== "Open" && command._tag !== "Append",
+      ),
+    /** What an arriving track has sent the audio thread of its samples. */
+    pieces: (): Array<unknown> =>
+      commands.flatMap((command): Array<unknown> =>
+        command._tag === "Open"
+          ? [["Open", command.length]]
+          : command._tag === "Append"
+            ? [["Append", [...command.left], [...command.right], command.last]]
+            : [],
+      ),
     loaded: () => commands.find((command) => command._tag === "Load"),
     loads: () => commands.filter((command) => command._tag === "Load"),
     report: (
@@ -225,6 +241,68 @@ it.effect("ends at its opening where the rest will never come, and stops waiting
     ]);
     expect(sent().map((command) => command._tag)).toEqual(["Motor"]);
     expect(track.duration).toBe(buffer.duration);
+  }),
+);
+
+it.effect("opens room for a track arriving in pieces, and gives each piece once, as it comes", () =>
+  Effect.gen(function* () {
+    const room = roomFor(6, 48000, true);
+    const { open, pieces, sent, loads } = fixture(room, { complete: false, arrived: true });
+    const track = yield* open;
+    // As long as its file says from the start, with nothing of it come.
+    expect(track.duration).toBe(6 / 48000);
+    expect(track.arrived()).toBe(0);
+    expect(loads()).toEqual([]);
+    yield* track.append({ left: Float32Array.of(1, 2), right: Float32Array.of(-1, -2) });
+    track.play();
+    yield* track.append({
+      left: Float32Array.of(3, 4, 5, 6, 7),
+      right: Float32Array.of(-3, -4, -5, -6, -7),
+    });
+    // Only each piece goes to the audio thread, cut to the room, and the last says so.
+    expect(pieces()).toEqual([
+      ["Open", 6],
+      ["Append", [1, 2], [-1, -2], false],
+      ["Append", [3, 4, 5, 6], [-3, -4, -5, -6], true],
+    ]);
+    expect(sent().map((command) => command._tag)).toEqual(["Motor"]);
+    // The page keeps its own copy, for the picture and the analysis.
+    expect([...room.getChannelData(0)]).toEqual([1, 2, 3, 4, 5, 6]);
+    expect([...room.getChannelData(1)]).toEqual([-1, -2, -3, -4, -5, -6]);
+    expect(track.arrived()).toBe(6 / 48000);
+    // Once whole, it takes no more.
+    expect(
+      (yield* Effect.flip(track.append({ left: Float32Array.of(8), right: Float32Array.of(8) })))
+        ._tag,
+    ).toBe("TrackFailure");
+  }),
+);
+
+it.effect("seeks an arriving track only as far as has come", () =>
+  Effect.gen(function* () {
+    const { open } = fixture(roomFor(48000 * 4, 48000, false), { complete: false, arrived: true });
+    const track = yield* open;
+    const second = new Float32Array(48000);
+    yield* track.append({ left: second, right: second });
+    track.seek(3);
+    expect(track.position()).toBe(1);
+    yield* track.append({ left: second, right: second });
+    track.seek(1.5);
+    expect(track.position()).toBe(1.5);
+  }),
+);
+
+it.effect("ends an arriving track where it stopped, when the rest will never come", () =>
+  Effect.gen(function* () {
+    const { open, pieces } = fixture(roomFor(10, 48000, false), { complete: false, arrived: true });
+    const track = yield* open;
+    yield* track.append({ left: Float32Array.of(1, 2, 3), right: Float32Array.of(1, 2, 3) });
+    yield* track.endAtOpening;
+    expect(pieces().at(-1)).toEqual(["Append", [], [], true]);
+    // It is as long as what came, and a seek reaches all of it.
+    expect(track.duration).toBe(3 / 48000);
+    track.seek(1);
+    expect(track.position()).toBe(3 / 48000);
   }),
 );
 

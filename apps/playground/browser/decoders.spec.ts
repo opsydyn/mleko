@@ -2,14 +2,17 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { build } from "vite";
-import type { compareDecoders } from "../../../verification/fidelity/decoders";
+import type { compareDecoders, decodeAsItArrives } from "../../../verification/fidelity/decoders";
 
 // Whether WebCodecs' AudioDecoder, a frame at a time, gives the samples decodeAudioData
 // gives for the whole file (docs/adr/0032-listening-like-a-streaming-service.md, slice 4a).
 
 declare global {
   interface Window {
-    decoderVerification: { compareDecoders: typeof compareDecoders };
+    decoderVerification: {
+      compareDecoders: typeof compareDecoders;
+      decodeAsItArrives: typeof decodeAsItArrives;
+    };
   }
 }
 
@@ -92,3 +95,25 @@ for (const name of ["chain-44100.mp3", "left-tone.mp3"])
       expect(channel.exact).toBe(channel.compared);
     }
   });
+
+// As the Player will decode a track as it arrives: in pieces of any size, cut into frames
+// as they come, decoded once the head says it can be. Every sample is decodeAudioData's.
+for (const name of ["chain-44100.flac", "chain-48000.flac", "chain-44100.mp3", "left-tone.mp3"])
+  for (const chunk of [997, 65536])
+    test(`${name}, arriving ${chunk} bytes at a time, decodes to decodeAudioData's samples`, async ({
+      page,
+    }) => {
+      harness ??= bundle();
+      await page.goto("/?library");
+      await page.addScriptTag({ content: await harness });
+      const result = await page.evaluate(
+        ([bytes, size]) =>
+          window.decoderVerification.decodeAsItArrives(new Uint8Array(bytes).buffer, size),
+        [fixture(name), chunk] as const,
+      );
+      expect(result.lengths[1]).toBe(result.lengths[0]);
+      expect(result.length).toBe(result.lengths[0]);
+      expect(result.exact).toEqual([result.lengths[0], result.lengths[0]]);
+      // It came as pieces, not as one.
+      expect(result.pieces).toBeGreaterThan(10);
+    });

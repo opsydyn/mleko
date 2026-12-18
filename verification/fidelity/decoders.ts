@@ -1,4 +1,6 @@
-import { encodedFrames } from "../../packages/audio/src/encoded-frames";
+import { Effect, Stream } from "effect";
+import { decodedPieces, streamable } from "../../packages/audio/src/arriving-audio";
+import { arrivingFrames, encodedFrames } from "../../packages/audio/src/encoded-frames";
 
 // The two ways a browser can decode a track, side by side (docs/adr/0032, slice 4a): all
 // of it at once by `decodeAudioData`, and a frame at a time by WebCodecs' `AudioDecoder`.
@@ -124,5 +126,61 @@ export async function compareDecoders(file: ArrayBuffer, trimmed: boolean) {
     lengths: [whole.length, channels[0]!.length],
     shift,
     channels: reference.map((a, channel) => likeness(a, channels[channel]!, shift)),
+  };
+}
+
+/**
+ * Decodes `file` as the Player will as it arrives, in pieces of `chunk` bytes: cut into
+ * frames as they come, decoded by one decoder once the head says the track can be, into
+ * pieces. Says how many pieces came, and how many of their samples are decodeAudioData's.
+ */
+export async function decodeAsItArrives(file: ArrayBuffer, chunk: number) {
+  const bytes = new Uint8Array(file);
+  const splitter = arrivingFrames();
+  let at = 0;
+  let head: ReturnType<typeof splitter.push>["head"];
+  const early: Array<ReturnType<typeof splitter.push>["frames"][number]> = [];
+  const next = () => splitter.push(bytes.slice(at, (at += chunk)));
+  while (head === undefined && at < bytes.length) {
+    const part = next();
+    head = part.head;
+    early.push(...part.frames);
+  }
+  if (head === undefined) throw new Error("No head in the file");
+  const track = streamable(head, head.sampleRate);
+  if (typeof track === "string") throw new Error(`Not streamable: ${track}`);
+  const later = Stream.suspend(() =>
+    Stream.fromIterable(
+      (function* () {
+        while (at < bytes.length) yield* next().frames;
+        yield* splitter.end().frames;
+      })(),
+    ),
+  );
+  const pieces = await Effect.runPromise(
+    Stream.runCollect(decodedPieces(track, Stream.concat(Stream.fromIterable(early), later))),
+  );
+  const context = new OfflineAudioContext(head.numberOfChannels, 1, head.sampleRate);
+  const whole = await context.decodeAudioData(bytes.slice().buffer);
+  const sides = (pick: (piece: (typeof pieces)[number]) => Float32Array) => {
+    const out = new Float32Array(pieces.reduce((sum, piece) => sum + pick(piece).length, 0));
+    let to = 0;
+    for (const piece of pieces) {
+      out.set(pick(piece), to);
+      to += pick(piece).length;
+    }
+    return out;
+  };
+  const channels = [sides((piece) => piece.left), sides((piece) => piece.right)];
+  const reference = [0, 1].map((channel) =>
+    whole.getChannelData(Math.min(channel, whole.numberOfChannels - 1)),
+  );
+  return {
+    pieces: pieces.length,
+    length: track.length,
+    lengths: [whole.length, channels[0]!.length],
+    exact: channels.map(
+      (samples, channel) => samples.filter((sample, i) => sample === reference[channel]![i]).length,
+    ),
   };
 }
