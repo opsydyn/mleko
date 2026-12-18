@@ -1,4 +1,5 @@
 import { analyseTrack } from "./track-analysis";
+import { decodeInWorker } from "./audio-workers";
 import { mountDj } from "./dj-session";
 import { sharedInput } from "./line-share";
 import { mountRack } from "./rack-session";
@@ -37,7 +38,6 @@ import {
   beatSpanAt,
   type BeatSpan,
   arrivingFrames,
-  decodedPieces,
   decodes,
   openArrivingTrack,
   openTrack,
@@ -2869,7 +2869,8 @@ export const showFirstLight = (
                 Stream.concat(Stream.suspend(() => Stream.fromIterable(splitter.end().frames))),
               ),
             );
-            const decoding = Stream.toPull(decodedPieces(decision, frames)).pipe(
+            // Decoded off the page, by a worker of its own for this track.
+            const decoding = Stream.toPull(decodeInWorker(decision, frames)).pipe(
               Scope.provide(scope),
             );
             const pieces = yield* decoding;

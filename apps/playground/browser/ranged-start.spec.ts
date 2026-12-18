@@ -246,6 +246,8 @@ async function loadLongTone(page: Page, address = "mleko.test") {
 test("starts a track from Mleko's own server on its first second, read as it comes in one request", async ({
   page,
 }) => {
+  const workers: Array<string> = [];
+  page.on("worker", (worker) => workers.push(worker.url()));
   const ranges: Array<string | undefined> = [];
   const track = await streamable(page);
   await serve(page, track, ranges);
@@ -262,6 +264,8 @@ test("starts a track from Mleko's own server on its first second, read as it com
   // Behind it, the same request goes on to the end, and the whole is analysed.
   await expect.poll(async () => (await marks(page))["analysed"], { timeout: 30_000 }).toBeDefined();
   expect(ranges).toEqual([undefined]);
+  // It was decoded off the page, by a decoding worker (docs/adr/0034-audio-work-off-the-page.md).
+  expect(workers.some((url) => url.includes("audio-decode-worker"))).toBe(true);
   // The analysis worker was made for the track, and is gone once it has answered
   // (docs/adr/0034-audio-work-off-the-page.md). An idle worker closes itself when its
   // protocol does, so this holds with or without the page terminating it.
@@ -362,6 +366,18 @@ test("is ready on a good link within 300 ms, resampled as it streams", async ({ 
   } finally {
     await server.close();
   }
+});
+
+// Where no decoding worker can start, the track is decoded on the page, as it was before
+// the worker, and still streams (docs/adr/0034-audio-work-off-the-page.md).
+test("streams a track decoded on the page where no decoding worker can start", async ({ page }) => {
+  await page.route(/audio-decode-worker/, (route) => route.abort());
+  const track = await streamable(page);
+  await serve(page, track, []);
+  await loadLongTone(page);
+  expect((await marks(page))["decoded"]).toMatchObject({ opening: 1, streamed: 1 });
+  await expect.poll(async () => (await marks(page))["analysed"], { timeout: 30_000 }).toBeDefined();
+  expect(((await marks(page))["extended"] as { seconds: number }).seconds).toBeGreaterThan(80);
 });
 
 test("sounds from what came, before the rest of it has come", async ({ page }) => {
