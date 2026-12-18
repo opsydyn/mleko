@@ -131,9 +131,28 @@ The measurements give slice 4 a reason, but only for half of it. The deck starve
 
 **That the samples match today's.** The first piece of work is a browser test. It decodes the fixtures through `AudioDecoder` and through `decodeAudioData`, and compares them sample by sample. An MP3 decoder may give an encoder's delay and padding that `decodeAudioData` trims. If it does, the Player trims them by the LAME header, as `decodeAudioData` does. Until the two agree, 4a is not built further. A track's cue points and beat grid are kept by time, and must land on the same sample however the track was decoded.
 
+### What the comparison found, 18 December 2026
+
+[`decoders.spec.ts`](../../apps/playground/browser/decoders.spec.ts) decodes each fixture both ways in Chrome and compares every sample. The harness is [`verification/fidelity/decoders.ts`](../../verification/fidelity/decoders.ts), and it cuts each file with the new splitter, [`encoded-frames.ts`](../../packages/audio/src/encoded-frames.ts). Two FLACs, at 44.1 and 48 kHz, and two MP3s, at 320 kbit/s and 96 kbit/s, were compared.
+
+- **A FLAC decodes to the same 16-bit numbers either way, at the same place and the same length.** The two map them to floats differently. `AudioDecoder` gives each as the number over 32768. `decodeAudioData` gives a negative one the same way, and a positive one times 1/32767. Both lose nothing, and they differ by less than one part in 32,767. Mapped as `decodeAudioData` maps them, every sample of both files is the same.
+- **An MP3 decodes to the same floats either way,** once trimmed. A frame at a time, the decoder also gives what `decodeAudioData` leaves out:
+  - the frame of the encoder's notes ("Info" or "Xing"), which decodes to a frame of silence;
+  - the encoder's delay and the decoder's own 529 samples before the track;
+  - the encoder's padding after it.
+
+  The LAME extension in the notes says the delay and the padding: 576 and 1,242 samples for the first file. With the notes frame left out and the samples trimmed as they say, every sample of both files is the same, from the first, and the lengths agree.
+
+- **Each test fails when it should.** With the decoder's delay set one sample short, both MP3 tests failed.
+
+So 4a goes on, with two rules:
+
+- **A FLAC's 16-bit samples are mapped as `decodeAudioData` maps them,** so a track is the same samples however it arrives. The sample-exact test of [ADR 0033](0033-audio-at-the-devices-rate.md) then holds for both paths. A 24-bit FLAC's mapping is not yet compared, and stays on today's path until it is.
+- **An MP3 is trimmed by its notes.** One without LAME notes stays on today's path. How much `decodeAudioData` trims from such a file is not known, and a seam would come from guessing.
+
 ### How it is built, in order
 
-1. The comparison test, and the trim it asks for.
+1. The comparison test, and the trim it asks for. Done, 18 December 2026; the splitter it needed is the start of step 2.
 2. The frame splitter, for MP3 and FLAC, with property tests. Any cut of a file into pieces gives the same frames as the file whole.
 3. The deck's `Append` and a length given up front, with tests in `platter.test.ts`. Pieces in any size join to the same samples as one `Load`.
 4. The Player reads the stream, decodes it as it comes, and appends. The fallback stays for a browser without the decoder.
