@@ -8,6 +8,10 @@ const span = Schema.Struct({ from: Schema.Finite, bpm: positive, beat: Schema.Fi
 export const PlatterCommand = Schema.TaggedUnion({
   /** The track's samples; `complete` is false while more of them are still decoding. */
   Load: { left: channel, right: channel, complete: Schema.Boolean },
+  /** Room for a track whose samples will come in pieces: `length` of them a channel. */
+  Open: { length: jump },
+  /** The next piece of an opened track; `last` once no more will come. */
+  Append: { left: channel, right: channel, last: Schema.Boolean },
   /** The beat through the track and how the DJ counts it, for the beat output. */
   Grid: { spans: Schema.Array(span), count: positive },
   Motor: { on: Schema.Boolean },

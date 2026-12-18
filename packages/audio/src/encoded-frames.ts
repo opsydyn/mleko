@@ -181,3 +181,200 @@ function flacFrames(bytes: Uint8Array): EncodedStream | undefined {
 /** The frames of an MP3 or a FLAC file, and what its decoder needs to know of it. */
 export const encodedFrames = (bytes: Uint8Array): EncodedStream | undefined =>
   flacFrames(bytes) ?? (starts(bytes, 0, "RIFF") ? undefined : mp3Frames(bytes));
+
+/** One frame as it arrives: where it was in the file, and its own bytes. */
+type ArrivedFrame = EncodedFrame & { readonly bytes: Uint8Array<ArrayBuffer> };
+
+/** What a decoder needs to be told before the first frame, as `EncodedStream` says. */
+type EncodedHead = Omit<EncodedStream, "frames">;
+
+/** What the bytes so far have given: the head once it is known, and the frames now whole. */
+type Arrived = { readonly head?: EncodedHead; readonly frames: ReadonlyArray<ArrivedFrame> };
+
+/** The longest a FLAC frame's header can be, its checksum included. */
+const longestFlacHeader = 16;
+
+/** Where a file's sound starts, and how, once enough of it has come to say for certain. */
+type Found =
+  | { readonly kind: "flac"; readonly head: EncodedHead; readonly audio: number }
+  | {
+      readonly kind: "mp3";
+      readonly head: EncodedHead;
+      readonly sound: number;
+      /** The notes' count of frames of sound, and their delay and padding, where they give them. */
+      readonly said?: ReturnType<typeof notes>;
+      readonly samples: number;
+    };
+
+/**
+ * What `bytes`, the first of a file, say of it: where its sound starts, or that they are
+ * no such file, or nothing yet, where the bytes still to come could change the answer.
+ * It decides only as the whole file would, so `encodedFrames` agrees with it.
+ */
+function found(bytes: Uint8Array): Found | "none" | "wait" {
+  if (bytes.length < 10) return "wait";
+  const from = id3v2Length(bytes.subarray(0, 10));
+  if (bytes.length < from + 4) return "wait";
+  if (starts(bytes, from, "fLaC")) {
+    // Decided here only once all of its description has come; the whole file decides it.
+    const flac = bytes.length < from + 42 ? undefined : flacHead(bytes, from);
+    return flac ?? "wait";
+  }
+  if (starts(bytes, 0, "RIFF")) return "none";
+  for (let at = from; at < from + searched; at++) {
+    if (at + 4 > bytes.length) return "wait";
+    const first = mpegFrameAt(bytes, at);
+    if (first === undefined) continue;
+    if (at + first.bytes + 4 > bytes.length) return "wait";
+    if (mpegFrameAt(bytes, at + first.bytes) === undefined) continue;
+    const numberOfChannels = bytes[at + 3]! >> 6 === 3 ? 1 : 2;
+    const said = notes(bytes, at, first.counted);
+    const head = { codec: "mp3" as const, sampleRate: first.rate, numberOfChannels };
+    return said === undefined
+      ? { kind: "mp3", head, sound: at, samples: first.samples }
+      : { kind: "mp3", head, sound: at + first.bytes, said, samples: first.samples };
+  }
+  return "none";
+}
+
+/** A FLAC's head and where its frames start, once every metadata block's header has come. */
+function flacHead(bytes: Uint8Array, from: number): Found | undefined {
+  const info = from + 8;
+  const sampleRate =
+    (bytes[info + 10]! << 12) | (bytes[info + 11]! << 4) | (bytes[info + 12]! >> 4);
+  const numberOfChannels = ((bytes[info + 12]! >> 1) & 7) + 1;
+  let at = from + 4;
+  for (;;) {
+    if (at + 4 > bytes.length) return undefined;
+    const last = (bytes[at]! & 0x80) !== 0;
+    at += 4 + ((bytes[at + 1]! << 16) | (bytes[at + 2]! << 8) | bytes[at + 3]!);
+    if (last) break;
+  }
+  const description = new Uint8Array(42);
+  description.set(bytes.subarray(from, from + 42));
+  description[4] = 0x80;
+  return {
+    kind: "flac",
+    head: { codec: "flac", sampleRate, numberOfChannels, description },
+    audio: at,
+  };
+}
+
+/** An MP3's trim, from what its notes said and how many frames of sound there were. */
+const mp3Trim = (said: ReturnType<typeof notes>, frames: number, samples: number) =>
+  said?.delay === undefined || said.padding === undefined
+    ? undefined
+    : {
+        start: said.delay + decoderDelay,
+        length: (said.frames ?? frames) * samples - said.delay - said.padding,
+      };
+
+/**
+ * Cuts a file into its frames as its bytes arrive: `push` each piece as it comes, and
+ * `end` once there are no more. Each gives the frames that became whole with it, and the
+ * head once it is known; `end` gives the head again, with an MP3's trim where only the
+ * count of its frames could say it. However the file is cut into pieces, the frames, the
+ * head and the trim are those `encodedFrames` gives for the whole of it.
+ */
+export function arrivingFrames() {
+  // The bytes not yet given as frames, from `base` in the file. Until the file's head is
+  // found, all of them are kept: at the end, the whole file can still be asked.
+  let held = new Uint8Array(0);
+  let base = 0;
+  let decided: Found | "none" | undefined;
+  // MP3: where the next frame starts, and whether one that could not be a frame was met.
+  let next = 0;
+  let stopped = false;
+  let soundFrames = 0;
+  // FLAC: where the next header may be looked for, and where the frame now open began.
+  let scan = 0;
+  let open: number | undefined;
+
+  const take = (from: number, to: number): ArrivedFrame => ({
+    from,
+    to,
+    bytes: held.slice(from - base, to - base),
+  });
+  /**
+   * Lets go of every byte before `from`, which no frame still to come can need. Where
+   * `from` is past what has come, as a FLAC's first frame can be past its padding, it
+   * lets go of what has come and no more, so `base` stays where the bytes are.
+   */
+  const keep = (from: number) => {
+    const to = Math.min(from, base + held.length);
+    if (to <= base) return;
+    held = held.slice(to - base);
+    base = to;
+  };
+  const headNow = (): EncodedHead | undefined =>
+    decided === undefined || decided === "none" ? undefined : decided.head;
+
+  /** The frames that are whole now, as far as bytes up to `last` can say; all, at the end. */
+  function frames(ended: boolean): Array<ArrivedFrame> {
+    const out: Array<ArrivedFrame> = [];
+    const last = base + held.length;
+    if (decided === undefined || decided === "none") return out;
+    if (decided.kind === "mp3") {
+      for (;;) {
+        if (stopped || next + 4 > last) break;
+        const frame = mpegFrameAt(held, next - base);
+        if (frame === undefined) {
+          stopped = true;
+          break;
+        }
+        if (next + frame.bytes > last) break;
+        out.push(take(next, next + frame.bytes));
+        soundFrames += 1;
+        next += frame.bytes;
+      }
+      keep(next);
+      return out;
+    }
+    if (scan < decided.audio) scan = decided.audio;
+    // A header is looked for only where all of it has come, or at the end, where there is no more.
+    for (; scan < last - 1; scan++) {
+      if (!ended && scan + longestFlacHeader > last) break;
+      if (!flacFrameAt(held, scan - base)) continue;
+      if (open !== undefined) out.push(take(open, scan));
+      open = scan;
+    }
+    if (ended && open !== undefined && open < last) {
+      out.push(take(open, last));
+      open = undefined;
+    }
+    keep(Math.min(open ?? scan, scan));
+    return out;
+  }
+
+  return {
+    push(piece: Uint8Array): Arrived {
+      const joined = new Uint8Array(held.length + piece.length);
+      joined.set(held);
+      joined.set(piece, held.length);
+      held = joined;
+      if (decided === undefined) {
+        const now = found(held);
+        if (now !== "wait") decided = now;
+        if (now !== "wait" && now !== "none" && now.kind === "mp3") next = now.sound;
+      }
+      const head = headNow();
+      return { ...(head ? { head } : {}), frames: frames(false) };
+    },
+    end(): Arrived {
+      if (decided === undefined) {
+        // The file ended before it could be placed: the whole of it is asked, as it is.
+        const whole = encodedFrames(held);
+        decided = "none";
+        if (whole === undefined) return { frames: [] };
+        const { frames: all, ...head } = whole;
+        return { head, frames: all.map((frame) => take(frame.from, frame.to)) };
+      }
+      const out = frames(true);
+      const head = headNow();
+      if (head === undefined || decided === "none") return { frames: out };
+      const trim =
+        decided.kind === "mp3" ? mp3Trim(decided.said, soundFrames, decided.samples) : undefined;
+      return { head: { ...head, ...(trim ? { trim } : {}) }, frames: out };
+    },
+  };
+}
