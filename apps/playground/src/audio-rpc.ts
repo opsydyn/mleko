@@ -8,9 +8,10 @@ import { Transferable } from "effect/workers";
 // client in `audio-workers.ts` and the workers' own entries know RPC or workers exist.
 
 /** One channel's samples, moved into the worker, not copied. */
-const Samples = Transferable.schema(Schema.instanceOf(Float32Array), (samples) => [
-  samples.buffer as ArrayBuffer,
-]);
+const Samples = Transferable.schema(
+  Schema.instanceOf(globalThis.Float32Array<ArrayBufferLike>),
+  (samples) => [samples.buffer as ArrayBuffer],
+);
 
 const BeatSpan = Schema.Struct({ from: Schema.Number, bpm: Schema.Number, beat: Schema.Number });
 
@@ -32,4 +33,58 @@ export class AnalysisRpcs extends RpcGroup.make(
     payload: { samples: Samples, sampleRate: Schema.Number },
     success: TrackAnalysis,
   }),
+) {}
+
+/** An encoded frame of a track, its bytes moved into the worker, not copied. */
+const Frame = Schema.Struct({
+  from: Schema.Number,
+  to: Schema.Number,
+  bytes: Transferable.Uint8Array,
+});
+
+/** What a track's head says its decoder needs, as `streamable` gave it. */
+const Track = Schema.Struct({
+  head: Schema.Struct({
+    codec: Schema.Literals(["mp3", "flac"]),
+    sampleRate: Schema.Number,
+    numberOfChannels: Schema.Number,
+    description: Schema.optionalKey(Schema.instanceOf(Uint8Array<ArrayBuffer>)),
+    bitsPerSample: Schema.optionalKey(Schema.Number),
+    totalSamples: Schema.optionalKey(Schema.Number),
+    span: Schema.optionalKey(Schema.Struct({ from: Schema.Number, bytes: Schema.Number })),
+    trim: Schema.optionalKey(Schema.Struct({ start: Schema.Number, length: Schema.Number })),
+  }),
+  rate: Schema.Number,
+  own: Schema.Number,
+  length: Schema.Number,
+});
+
+/**
+ * One run of a track's samples at the deck's rate. A mono track's are one array, given as
+ * `left` alone: one buffer cannot be transferred twice.
+ */
+const Piece = Schema.Struct({ left: Samples, right: Schema.UndefinedOr(Samples) });
+
+/** Why a track could not be decoded as it arrived. */
+export class DecodeFailure extends Schema.TaggedError<DecodeFailure>()("DecodeFailure", {
+  message: Schema.String,
+}) {}
+
+/**
+ * Decoding a track as it arrives, one track to a worker. `Ready` answers once the worker
+ * is running, so a worker that cannot start is known before a track depends on it.
+ * `Decode` answers with the track's pieces at the deck's rate. A call cannot be given a stream, so the encoded
+ * frames are fed by calls of their own: `Frames` as they come, in order, and `End` once
+ * there are no more.
+ */
+export class DecodeRpcs extends RpcGroup.make(
+  Rpc.make("Ready"),
+  Rpc.make("Decode", {
+    payload: { track: Track },
+    success: Piece,
+    error: DecodeFailure,
+    stream: true,
+  }),
+  Rpc.make("Frames", { payload: { frames: Schema.Array(Frame) } }),
+  Rpc.make("End"),
 ) {}

@@ -1,6 +1,6 @@
 # Audio work off the page's thread, by Effect's workers
 
-Accepted, 18 December 2026. Step 1, track analysis, is built, and what it found is below. It adds a dependency, `@effect/platform-browser`, and moves the Player's heaviest audio work into workers that speak Effect's own RPC.
+Accepted, 18 December 2026. Steps 1 and 2, track analysis and decoding as a track arrives, are built, and what they found is below. It adds a dependency, `@effect/platform-browser`, and moves the Player's heaviest audio work into workers that speak Effect's own RPC.
 
 ## Context
 
@@ -83,6 +83,40 @@ Both are platform-neutral. The browser's half, `BrowserWorker.layer` for the pag
 - **The worker's script grows a little.** It already carried Effect, by way of effect-knobs. It is 516 KB, 163 KB gzipped, against the live one's 486 KB and 154 KB.
 - **The tests can fail.** With the worker made to find no tempo, and with the answer's schema broken, three of the DJ and tempo-matching tests failed each time.
 - **An idle worker closes itself.** When the page closes the protocol, Effect's runner closes its own worker. So the check that the worker is gone after it answers, added to [`ranged-start.spec.ts`](../../apps/playground/browser/ranged-start.spec.ts), holds with or without the page terminating it. The page's `terminate` is for a busy worker, such as an analysis a newer load interrupts. No test yet reaches that case.
+
+## Step 2, decoding as a track arrives, 18 December 2026
+
+- **A track that streams is decoded in a worker.** [`audio-decode-worker.ts`](../../apps/playground/src/audio-decode-worker.ts) runs `decodedPieces` as it was: WebCodecs' decoder, the trim, the FLAC mapping and the resampler.
+  - **The page feeds it.** `decodeInWorker` in [`audio-workers.ts`](../../apps/playground/src/audio-workers.ts) sends the frames as they come, a network read's batch to each `Frames` call, their bytes transferred. Then it sends `End`.
+  - **The pieces come back by transfer.** `Decode` answers with them, transferred. A mono piece is sent as its left side alone, since one buffer cannot be transferred twice.
+  - **The worker holds at most 4,096 frames.** Past that, the page's next batch waits.
+- **It needs two calls at once.** Effect's worker pool takes one call at a time unless told otherwise. `Decode` runs for the whole track, so the first `Frames` waited behind it for ever. The decoder's pool takes two calls, the stream and one feeding call.
+- **A worker made when the track is picked cost the start.** Over the good link, five runs each, a start was ready 127 to 207 ms after it was asked for, against 87 to 92 ms decoded on the page. The resampled one took 130 to 191 ms. One run held the page for 52 ms.
+- **So one decoder is kept ready.** Making a worker ahead does not help on its own. It says it is ready as soon as it starts, and a page not yet listening misses that, so its connection waits for ever. So the worker and its connection are made ahead together, and a `Ready` call must be answered before a decoder counts as connected.
+  - **When:** the library makes one when it connects, before any track is picked. A streamed track takes it, and taking it starts the next.
+  - **Its end:** the track's stream closes its scope.
+- **With one ready, the start is as quick as on the page.** Over the good link, five runs each:
+
+  | Good link                       | Decoded on the page | Worker made at the pick | Worker kept ready |
+  | ------------------------------- | ------------------- | ----------------------- | ----------------- |
+  | Ready, at the device's rate     | 87–92 ms            | 127–207 ms              | 89–93 ms          |
+  | Ready, resampled from 48 kHz    | about 93 ms         | 130–191 ms              | 102–104 ms        |
+  | The whole track in place, after | 703 ms              | 861–1,249 ms            | 671–710 ms        |
+  | Longest task on the page        | none of 50 ms       | 52 ms, once             | none of 50 ms     |
+
+- **A decoder is given up on when it does not answer.** A worker can die while it waits, or while it starts, and nothing says so: whoever waits for it waits for ever.
+  - **When it is taken,** the decoder kept ready is asked `Ready` again, with 500 ms to answer. One that does not answer is ended, and another is made at the pick.
+  - **When it starts,** a new worker has 3 s to answer `Ready`. One that does not counts as one that cannot start, so the track is decoded on the page.
+  - **Each has a test that fails without it.** One test closes the waiting worker before the pick, and the track streams by a new decoder. Another serves a worker script that closes at once, and the track streams decoded on the page. With the check on taking removed, the first test's load hung; with the bound on starting removed, the second's did.
+  - **Found by the gate.** The first form of the first test sometimes closed the worker before it had answered, under the gate's load. The load then hung, which showed that starting needed its own bound.
+  - **They cost nothing measurable.** Over the good link, starts took 90 to 95 ms, and 90 to 103 ms resampled.
+- **Where no worker can start, the page decodes as before.** The track still streams, and the log says why. The `Ready` call is what makes this possible: without it, a worker that could not start was found only when the track's pieces were asked for, past the point where the page could take over.
+- **The tests can fail:**
+  - with the pool taking one call at a time, six of the streamed-start tests failed;
+  - with the worker dropping the frames it was sent, six failed;
+  - with the fallback to the page taken away, the test that refuses the worker's script failed.
+- **Sizes:** the decoding worker's script is 169 KB, 55 KB gzipped. The page's own script grew by 2 KB.
+- **Left for step 3:** what the page's thread still does while a track arrives is reading the bytes, cutting them into frames, and copying each piece into the deck's room. Step 3 measures the picture's frames.
 
 ## What would show it
 

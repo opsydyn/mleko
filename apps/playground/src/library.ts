@@ -3,6 +3,7 @@ import type { TrackTags } from "@mleko/audio";
 import { FetchHttpClient, type HttpClient } from "effect/http";
 import { Command } from "effect/ui";
 import { ProtocolFailure } from "@opsydyn/opensubsonic-effect";
+import { prepareDecoder } from "./audio-workers";
 import { reached } from "./milestones";
 import {
   albumSorts,
@@ -329,6 +330,8 @@ export const makeLibrary = (
         letGo(new Set());
         const found = yield* sourceAt(serverAddress(url), username, password);
         yield* Ref.set(held, Option.some(found));
+        // Its tracks will stream: a decoding worker is made ready before one is picked.
+        yield* prepareDecoder;
         return {
           name: found.name,
           arranges: found.arranges,
