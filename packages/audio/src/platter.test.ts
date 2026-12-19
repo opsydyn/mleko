@@ -425,6 +425,34 @@ it("counts a needle that runs off the edge once it has played on from a sought p
   expect(platter.position).toBe(609);
 });
 
+// A hand on the jog wheel drags the record only as far as has come: the edge of what has
+// arrived stops it, as a track's end does. It is the hand, not a starved deck, and is not
+// counted. Let go, the motor plays on from there as the audio comes
+// (docs/adr/0032-listening-like-a-streaming-service.md).
+it("stops a hand dragging past what has come at its edge, uncounted, and plays on once it comes", () => {
+  const whole = track(1000);
+  const room = opened(1000);
+  append(room, whole.left.subarray(0, 100), whole.right.subarray(0, 100), false);
+  let platter = step({ ...createPlatter(), motor: 1, rate: 1 }, { _tag: "Grab" }, rate);
+  platter = step(platter, { _tag: "Move", seconds: 600 / rate }, rate);
+  const out = new Float32Array(32);
+  for (let blocks = 0; blocks < 8; blocks++)
+    render(platter, room.left, room.right, out, out, rate, room.complete, room.filled);
+  expect(platter.position).toBe(99);
+  expect(platter.target).toBe(99);
+  expect(platter.underruns).toBe(0);
+  // Let go: the motor spins the held record up from the edge, as the rest arrives. It
+  // does not run on to where the hand had reached for.
+  platter = step(platter, { _tag: "Release" }, rate);
+  append(room, whole.left.subarray(100, 700), whole.right.subarray(100, 700), false);
+  for (let blocks = 0; blocks < 8; blocks++)
+    render(platter, room.left, room.right, out, out, rate, room.complete, room.filled);
+  expect(platter.position).toBeGreaterThan(105);
+  expect(platter.position).toBeLessThan(99 + 8 * 32);
+  expect(platter.following).toBe(false);
+  expect(platter.underruns).toBe(0);
+});
+
 it("ends where a track stopped short, when it was sought past where it stopped", () => {
   const whole = track(1000);
   const room = opened(1000);

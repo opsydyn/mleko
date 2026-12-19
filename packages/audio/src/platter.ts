@@ -166,6 +166,13 @@ export function render(
         // Held exactly where it was put: its first sample, once it comes, is that one.
         position = before;
         platter.firstFrame = true;
+      } else if (platter.following) {
+        // A hand drags the record only as far as has come: the edge stops it, as the end
+        // does, and it is the hand, not a starved deck. Its target comes back to the edge,
+        // so the record does not run on to it once the audio comes.
+        position = Math.max(0, last);
+        platter.target = position;
+        rate = 0;
       } else {
         if (rate !== 0) starved = true;
         position = Math.max(0, last);

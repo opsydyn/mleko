@@ -253,6 +253,24 @@ The targets for "a track heard again" and "no gap to the next" are not measured 
   - The property test that plays an arriving track exactly as a whole one still passes: running off the edge is unchanged.
 - **The Player says nothing while it waits.** The time shows the sought place, and the deck is silent. Whether a listener needs to be told it is waiting for the audio is left until one says so.
 
+## The scrub dial past what has come, 19 December 2026
+
+- **A hand dragging the record past what had arrived was taken for a starved deck.** The needle waited at the edge, and every block it waited there counted as an underrun. The hand's target stayed where it had reached, so once the audio came, the record ran on to it, a jump the listener had not asked for at that moment.
+- **The edge of what has arrived now stops a hand, as a track's end does.** In [`platter.ts`](../../packages/audio/src/platter.ts), a needle in a hand that reaches the edge:
+  - stops there;
+  - has its target brought back to the edge;
+  - is not counted as an underrun.
+
+  Let go, the motor spins the record up from there as the audio comes, as it does any held record.
+
+- **A hand is not a seek.** A seek past what has come goes there and waits ("A seek past what has come", above). A hand stops at the edge, because dragging is heard as it goes, and a hand in silence past the edge would have nothing to hear.
+- **Tests:**
+  - **In the platter:** a hand moved 600 samples on, with 100 come, stops at 99 with its target at 99 and nothing counted; let go with the rest come, the record spins up from there and no further, still uncounted.
+  - **In the Player:** a track arrives at about 1.4 times its playing speed. The scrub dial is turned 80 eighths of a turn, 18 s on, with about a second come. The time stays under 10 s with no underrun marked, and 15 s later, with well over 18 s come, the record has not run on.
+  - **Fault checks:**
+    - without the edge rule, both tests failed; the Player marked an underrun;
+    - with the count cleared but the target kept, both failed; the Player's record ran on.
+
 ## 24-bit FLACs, 19 December 2026
 
 - **A 24-bit FLAC now streams as a 16-bit one does.** Before, `streamable` refused it, and a hi-res track was fetched and decoded whole, a much slower start than a CD-rate one.
