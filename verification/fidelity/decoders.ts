@@ -1,6 +1,7 @@
 import { Effect, Stream } from "effect";
 import { decodedPieces, streamable } from "../../packages/audio/src/arriving-audio";
 import { arrivingFrames, encodedFrames } from "../../packages/audio/src/encoded-frames";
+import { resampler } from "../../packages/audio/src/resampler";
 
 // The two ways a browser can decode a track, side by side (docs/adr/0032, slice 4a): all
 // of it at once by `decodeAudioData`, and a frame at a time by WebCodecs' `AudioDecoder`.
@@ -225,4 +226,38 @@ export async function decodeAsItArrives(file: ArrayBuffer, chunk: number, rate?:
       (samples, channel) => samples.filter((sample, i) => sample === reference[channel]![i]).length,
     ),
   };
+}
+
+/**
+ * What the streaming resampler costs where it runs, in ms a second of audio: `seconds` of a
+ * 48 kHz track to 44.1 kHz, in pieces of an MP3 frame's 1,152 samples, timed `runs` times
+ * (docs/adr/0033-audio-at-the-devices-rate.md, step 5). The signal does not matter to the
+ * cost; two tones keep the two sides apart.
+ */
+export function resamplerCost(seconds: number, stereo: boolean, runs = 5) {
+  const from = 48000;
+  const size = 1152;
+  const length = seconds * from;
+  const left = new Float32Array(length);
+  const right = new Float32Array(length);
+  for (let i = 0; i < length; i++) {
+    left[i] = Math.sin((2 * Math.PI * 440 * i) / from) / 2;
+    right[i] = Math.sin((2 * Math.PI * 660 * i) / from) / 2;
+  }
+  const costs: Array<number> = [];
+  let longest = 0;
+  for (let run = 0; run < runs; run++) {
+    const resampling = resampler(from, 44100)!;
+    const start = performance.now();
+    for (let at = 0; at < length; at += size) {
+      const began = performance.now();
+      const one = left.subarray(at, at + size);
+      resampling.push({ left: one, right: stereo ? right.subarray(at, at + size) : one });
+      longest = Math.max(longest, performance.now() - began);
+    }
+    resampling.end();
+    costs.push((performance.now() - start) / seconds);
+  }
+  costs.sort((a, b) => a - b);
+  return { perSecond: costs[costs.length >> 1]!, costs, longest };
 }
