@@ -507,6 +507,33 @@ test("waits at a place sought past what has come, and plays from it once it come
   }
 });
 
+// A FLAC from the library streams, at 16 bits or 24: decoded as it arrives by the decoding
+// worker, its samples are decodeAudioData's (decoders.spec.ts), and the display says what
+// it is. The worker is handed the FLAC's description block, which an MP3 has none of.
+for (const [name, rate, depth] of [
+  ["chain-44100.flac", 44100, "16-bit"],
+  ["tone24-96000.flac", 96000, "24-bit"],
+] as const)
+  test(`streams a ${depth} FLAC from the library, and says so on the display`, async ({ page }) => {
+    await page.goto("/?library");
+    const device = await page.evaluate(() => new AudioContext().sampleRate);
+    const kilohertz = (hertz: number) => `${Number((hertz / 1000).toFixed(1))} kHz`;
+    await serve(
+      page,
+      new Uint8Array(readFileSync(new URL(`./fixtures/${name}`, import.meta.url))),
+      [],
+    );
+    await loadLongTone(page);
+    expect((await marks(page))["decoded"]).toMatchObject({ opening: 1, streamed: 1 });
+    await expect
+      .poll(async () => (await marks(page))["analysed"], { timeout: 30_000 })
+      .toBeDefined();
+    const way = rate === device ? "played as is" : `resampled to ${kilohertz(device)}`;
+    await expect(
+      page.getByRole("img", { name: `Signal path: ${kilohertz(rate)}, ${depth}, ${way}` }),
+    ).toBeAttached();
+  });
+
 test("sounds from what came, before the rest of it has come", async ({ page }) => {
   await serve(page, await streamable(page), [], { breakAt: 512 * 1024 });
   await loadLongTone(page);

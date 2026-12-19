@@ -7,6 +7,7 @@ import { resampledLength, resampler, resamples } from "./resampler";
 // (docs/adr/0032-listening-like-a-streaming-service.md, slice 4a). The comparison test
 // proved two corrections, and this applies both: a FLAC's positive 16-bit samples are
 // mapped as decodeAudioData maps them, and an MP3 is trimmed as its encoder's notes say.
+// A 24-bit FLAC's samples are decodeAudioData's as they come, and are not mapped.
 // A track at another rate than the deck's is resampled to it, a piece at a time
 // (docs/adr/0033-audio-at-the-devices-rate.md).
 
@@ -31,7 +32,7 @@ type Piece = { readonly left: Float32Array; readonly right: Float32Array };
 /**
  * Whether a file whose head is `head` can be decoded as it arrives, for a deck at `rate`:
  * the track's length, or why not. Only what the comparison test proved is taken: a FLAC of
- * 16 bits that says how long it is, and an MP3 whose notes give its trim. A track at
+ * 16 or 24 bits that says how long it is, and an MP3 whose notes give its trim. A track at
  * another rate is resampled to the deck's, where the two rates' ratio is one the resampler
  * keeps. Where the file's length in bytes, `total`, is known, an MP3's notes must agree
  * with it.
@@ -47,7 +48,8 @@ export function streamable(head: Head, rate: number, total?: number): Streamable
   });
   if (head.numberOfChannels > 2) return `it has ${head.numberOfChannels} channels`;
   if (head.codec === "flac") {
-    if (head.bitsPerSample !== 16) return `it has ${head.bitsPerSample} bits a sample`;
+    if (head.bitsPerSample !== 16 && head.bitsPerSample !== 24)
+      return `it has ${head.bitsPerSample} bits a sample`;
     if (head.totalSamples === undefined) return "it does not say how long it is";
     return sized(head.totalSamples);
   }
@@ -100,7 +102,9 @@ export const decodedPieces = <E>(track: Streamable, frames: Stream.Stream<Frame,
       const { head, own } = track;
       const start = head.codec === "mp3" ? head.trim!.start : 0;
       const resampling = resampler(head.sampleRate, track.rate)!;
-      const remap = head.codec === "flac" && head.sampleRate === track.rate;
+      // Only a 16-bit FLAC's samples differ between the two decoders.
+      const remap =
+        head.codec === "flac" && head.bitsPerSample === 16 && head.sampleRate === track.rate;
       /** Gives a piece on, as the deck's rate has it, where there is any of it. */
       const give = (piece: Piece) => {
         if (piece.left.length > 0) Queue.offerUnsafe(queue, piece);

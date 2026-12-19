@@ -253,6 +253,21 @@ The targets for "a track heard again" and "no gap to the next" are not measured 
   - The property test that plays an arriving track exactly as a whole one still passes: running off the edge is unchanged.
 - **The Player says nothing while it waits.** The time shows the sought place, and the deck is silent. Whether a listener needs to be told it is waiting for the audio is left until one says so.
 
+## 24-bit FLACs, 19 December 2026
+
+- **A 24-bit FLAC now streams as a 16-bit one does.** Before, `streamable` refused it, and a hi-res track was fetched and decoded whole, a much slower start than a CD-rate one.
+- **Its samples need no mapping.** In Chrome 159, `AudioDecoder` and `decodeAudioData` gave every sample of a 24-bit FLAC alike: each the whole number over 8388608, positive or negative. The 16-bit mapping applies to 16-bit FLACs only; applied to 24-bit ones, it would change their positive samples.
+- **Only 16 and 24 bits are taken.** A FLAC of 20 or 32 bits a sample is still decoded whole, as nothing has been measured of it.
+- **Evidence,** in [`decoders.spec.ts`](../../apps/playground/browser/decoders.spec.ts), on stereo tones with a little noise at 44.1 and 96 kHz:
+  - frame by frame, and arriving in pieces of 997 and 65,536 bytes at the file's own rate, every sample is `decodeAudioData`'s;
+  - resampled to another rate, the largest gap from Chrome's own resampler is -66.7 dB, and the root mean square -88.5 dB. These are wider than on the chain fixtures, because the tones are near full scale: a 16-bit copy of the same tones differed by as much;
+  - in the Player, a 24-bit, 96 kHz FLAC from the library streams, and the display says "96 kHz, 24-bit, resampled".
+- **A fault found on the way: no FLAC from the library could be decoded in the worker.** The worker's protocol described a FLAC's description block as a bare `instanceOf`, which Effect cannot send. The call failed as it was sent, and the Player waited at "Decoding" for ever. It had been so since decoding moved into the worker ([ADR 0034](0034-audio-work-off-the-page.md), step 2), unseen, because every library test streamed an MP3, which has no such block. The block now crosses as `Schema.Uint8Array`, a copy, and the Player's test streams a 16-bit FLAC and a 24-bit one from the library.
+- **Fault checks:** each of these failed its test:
+  - mapping 24-bit samples as 16-bit ones;
+  - refusing 24 bits again;
+  - the bare `instanceOf` put back.
+
 ## Alternatives
 
 - **Build the handoff's whole real-time engine first:** a decoder worker, an encoded-byte cache, shared ring buffers and one mixing worklet. It is the design that clears every target at once. It is also the most code, the hardest to change, and justified so far by no measurement. The present design met stage 3's numbers without it.
