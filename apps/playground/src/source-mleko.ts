@@ -253,10 +253,17 @@ const sourceOver = (
       ),
       Effect.map((summary) => trackOf(id, wanted, summary)),
     );
+  // Asked by its file's hash, the server lets the browser keep a track's audio for good,
+  // and a track heard again comes from the browser's own cache. The id alone can take
+  // another file once its track is removed, so nothing asked by it is kept
+  // (docs/adr/0032-listening-like-a-streaming-service.md).
   const audio = (wanted: SourceTrack, range?: ByteRange) =>
     http
       .execute(
-        HttpClientRequest.get(`${at(wanted.ref.id)}/audio`).pipe(
+        HttpClientRequest.get(`${at(wanted.ref.id)}/audio`, {
+          urlParams:
+            wanted.same.sha256 === undefined ? {} : { media: `sha256-${wanted.same.sha256}` },
+        }).pipe(
           range === undefined
             ? (request) => request
             : HttpClientRequest.setHeader("range", rangeHeader(range)),

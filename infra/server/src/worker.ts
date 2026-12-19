@@ -53,7 +53,9 @@ import { D1TrackStore } from "./track-store-d1.ts";
 //                                       year, with how many there are in all
 //   GET    /artists?search=<text>       the artists of the tracks and albums, by name
 //   GET    /tracks/<id>                 what the library knows of the track
-//   GET    /tracks/<id>/audio           its audio; HEAD and Range are answered
+//   GET    /tracks/<id>/audio           its audio; HEAD and Range are answered. Asked with
+//                                       ?media=<its file's hash>, it may be kept for good;
+//                                       asked with a file the track has not, it is not found
 //   GET    /pictures/<hash>             a picture a track names, which never changes
 // and for the owner alone:
 //   PUT    /tracks/<id>?title=<title>   the file as the body; its tags, picture and length
@@ -339,9 +341,28 @@ const remove = (shelf: Shelf, id: TrackId) =>
     Effect.catchTag("NotOwner", () => Effect.sync(() => notTheirs)),
   );
 
-/** A track's audio from the bucket: all of it, or the part a Range header asks for. */
-const audio = ({ media }: Shelf, key: string, contentType: string, request: Request) =>
+/**
+ * What a browser is told of an address that names one file for good: it may keep what it
+ * was sent, for a year, for this listener alone, and need not ask again.
+ */
+const keptForGood = "private, max-age=31536000, immutable";
+
+/**
+ * A track's audio from the bucket: all of it, or the part a Range header asks for. A
+ * track's id can take another file once it is removed, so its address alone names no one
+ * file. Asked with the file's hash as `named`, it does, and may be kept for good
+ * (docs/adr/0032-listening-like-a-streaming-service.md); asked with a file the track has
+ * not, that file is not to be had here.
+ */
+const audio = (
+  { media }: Shelf,
+  key: string,
+  contentType: string,
+  request: Request,
+  named: string | null,
+) =>
   Effect.gen(function* () {
+    if (named !== null && named !== key) return notFound;
     const found = yield* media.head(key);
     if (found === null) return notFound;
     const headers = {
@@ -361,6 +382,7 @@ const audio = ({ media }: Shelf, key: string, contentType: string, request: Requ
       ...headers,
       "content-length": String(part.length),
       ...(range._tag === "Part" ? { "content-range": contentRange(part, found.size) } : {}),
+      ...(named === null ? {} : { "cache-control": keptForGood }),
     };
     const status = range._tag === "Part" ? 206 : 200;
     if (request.method === "HEAD") return HttpServerResponse.empty({ status, headers: sent });
@@ -385,7 +407,7 @@ const picture = ({ media }: Shelf, hash: string) =>
       ...cors,
       "content-type": object.httpMetadata?.contentType ?? "application/octet-stream",
       "content-length": String(object.size),
-      "cache-control": "private, max-age=31536000, immutable",
+      "cache-control": keptForGood,
       "x-content-type-options": "nosniff",
       etag: object.httpEtag,
     };
@@ -673,7 +695,7 @@ const answerTo = (shelf: Shelf, asked: Asked, request: Request, url: URL, actor:
         return yield* remove(shelf, TrackId.make(asked.id));
       case "TrackAudio":
         return yield* withTrack(shelf, asked.id, (_id, file) =>
-          audio(shelf, file.media, file.contentType, request),
+          audio(shelf, file.media, file.contentType, request, url.searchParams.get("media")),
         );
       case "ReadPicture":
         return yield* picture(shelf, asked.hash);

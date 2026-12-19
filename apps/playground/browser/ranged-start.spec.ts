@@ -55,6 +55,7 @@ const cors = {
   "access-control-allow-origin": "*",
   "access-control-allow-headers": "authorization, range, content-type, traceparent, b3",
   "access-control-expose-headers": "content-range, content-length, accept-ranges, etag",
+  "access-control-max-age": "3600",
 };
 const json = (body: object) => ({
   status: 200,
@@ -160,8 +161,11 @@ async function paced(
   link: { readonly latency: number; readonly bytesPerSecond: number },
 ) {
   const piece = 16 * 1024;
+  // The file each ask for the audio named, or null where it named none.
+  const asked: Array<string | null> = [];
   const server = createServer((request, response) => {
-    const { pathname } = new URL(request.url ?? "/", "http://here");
+    const url = new URL(request.url ?? "/", "http://here");
+    const { pathname } = url;
     const send = (status: number, body: object) => {
       response.writeHead(status, { ...cors, "content-type": "application/json" });
       response.end(JSON.stringify(body));
@@ -180,11 +184,17 @@ async function paced(
       return send(200, { entries: [{ id: "long", ...summary }], cursor: null });
     if (pathname === "/tracks/long") return send(200, summary);
     if (pathname !== "/tracks/long/audio") return send(404, {});
+    const media = url.searchParams.get("media");
+    asked.push(media);
+    // As infra/server does: asked by a file the track has not, it is not found, and asked
+    // by the one it has, the address names that file for good.
+    if (media !== null && media !== summary.media) return send(404, {});
     setTimeout(() => {
       response.writeHead(200, {
         ...cors,
         "content-type": "audio/mpeg",
         "content-length": String(track.length),
+        ...(media === null ? {} : { "cache-control": "private, max-age=31536000, immutable" }),
       });
       const next = (at: number) => {
         if (at >= track.length || response.destroyed) return void response.end();
@@ -197,6 +207,7 @@ async function paced(
   await new Promise<void>((listening) => server.listen(0, "127.0.0.1", listening));
   return {
     address: `127.0.0.1:${(server.address() as AddressInfo).port}`,
+    asked,
     close: () =>
       new Promise<void>((closed) => {
         server.closeAllConnections();
@@ -465,6 +476,36 @@ test("streams a track decoded on the page where the decoding worker never answer
 // A seek past what has arrived goes there, and the deck waits, silent, until the audio
 // comes, then plays on from the sought place. The wait is not counted as the deck starving
 // (docs/adr/0032-listening-like-a-streaming-service.md).
+// A track heard again comes from the browser's own cache, asked for by its file's hash,
+// which names that file for good (docs/adr/0032-listening-like-a-streaming-service.md).
+test("plays a track heard before from the browser's own cache, and asks for none of it again", async ({
+  page,
+}) => {
+  const track = await streamable(page);
+  // About ten times faster than the MP3 plays: its 3.8 MB take about 9.5 s to come.
+  const server = await paced(track, { latency: 150, bytesPerSecond: 400_000 });
+  // How long the whole file took to come and be decoded, from the deck's load.
+  const whole = async () => {
+    await expect
+      .poll(async () => (await marks(page))["extended"], { timeout: 30_000 })
+      .toBeDefined();
+    const at = await times(page);
+    return at["extended"]! - at["load started"]!;
+  };
+  try {
+    await loadLongTone(page, server.address);
+    const first = await whole();
+    // Picked again on a fresh page, as by a listener who comes back to it.
+    await loadLongTone(page, server.address);
+    const again = await whole();
+    expect(server.asked).toEqual(["sha256-test"]);
+    expect(first).toBeGreaterThan(5_000);
+    expect(again).toBeLessThan(2_000);
+  } finally {
+    await server.close();
+  }
+});
+
 test("waits at a place sought past what has come, and plays from it once it comes", async ({
   page,
 }) => {

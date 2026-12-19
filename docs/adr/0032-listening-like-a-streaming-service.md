@@ -45,7 +45,7 @@ The numbers are a first guess at "feels at once" and "feels like a service". The
    - The good-link start becomes a check in the gate, against a stand-in server, with a budget loose enough not to flake and tight enough to catch a start that waits for the whole file. The rest stays a benchmark run by hand.
    - The baseline is written into this record before the next slice is built.
 2. **Cache what never changes.**
-   - Our server marks a track's audio as it already marks a picture: private, immutable, for a year. The browser's own cache then serves a track played again.
+   - Our server marks a track's audio as it already marks a picture: private, immutable, for a year. The browser's own cache then serves a track played again. Since 19 December 2026 it does, for audio asked for by its file's hash: see "A track heard again" below.
    - The Player keeps the encoded bytes of the tracks it has played, in the browser's storage under the server's id and the track's file hash ([ADR 0031](0031-a-track-on-any-source.md)), up to a size the listener can see and clear. A track found there is not fetched at all, network or none.
    - Navidrome's audio is cached the same way, under its source and id, since it gives no file hash.
 3. **Play on.**
@@ -296,6 +296,47 @@ The targets for "a track heard again" and "no gap to the next" are not measured 
   - mapping 24-bit samples as 16-bit ones;
   - refusing 24 bits again;
   - the bare `instanceOf` put back.
+
+## A track heard again, 19 December 2026
+
+The first half of slice 2: the browser's own cache.
+
+- **A track's id names no one file.** The decision above marks a track's audio "as it already marks a picture". But a picture's address is its content's hash, while a track's audio is asked for by the track's id. An id can take another file once its track is removed, and the route checks ask for that ("A removed id takes another file"). Marked as kept for good, the id's address would have a browser play its old file for a year.
+- **So the address names the file.**
+  - The Player asks for a track's audio with its file's hash, `/tracks/<id>/audio?media=sha256-…`. It has the hash already, from the track's summary ([ADR 0031](0031-a-track-on-any-source.md)).
+  - The server answers it `private, max-age=31536000, immutable` when that is the track's file, and not found when it is not.
+  - Asked by the id alone, it answers as before, with nothing to keep.
+  - See `audio` in [`worker.ts`](../../infra/server/src/worker.ts) and in [`source-mleko.ts`](../../apps/playground/src/source-mleko.ts).
+- **Either side can be deployed first.** A server from before ignores the hash and sends the audio as before, for nothing to keep. A Player from before names no hash, and the server answers it as before.
+- **Measured.** The benchmark gained four cases of a track heard again.
+  - Each plays the track once, whole, then picks it again on a fresh page seven times, timed as the other cases are.
+  - They run on a Chrome profile of their own, with a cache on disk as a listener's Chrome has. Playwright's own contexts are private windows, whose cache in memory is no measure of a listener's.
+  - Our own server only, with the same machine, links, tracks and build steps as "Slice 4a, measured".
+
+| Sound after a press, p50 / p95 (ms) | First play, 18 December | Heard again | Target, heard again |
+| ----------------------------------- | ----------------------- | ----------- | ------------------- |
+| Good link, FLAC                     | 170 / 270               | 128 / 141   | 150                 |
+| Good link, MP3                      | 125 / 134               | 111 / 126   | 150                 |
+| Slow link, FLAC                     | 1,084 / 1,091           | 240 / 252   | 150                 |
+| Slow link, MP3                      | 559 / 561               | 230 / 241   | 150                 |
+
+What it shows:
+
+- **Every replay's audio came from the browser's cache:** 28 of 28, the 32.7 MB FLAC as well as the MP3.
+- **The good link meets the target, and the slow link misses it by one round trip.** On both links a replay is one round trip, then about 90 ms of the Player's own work. The round trip is the track's summary: a pick asks the server for it before the audio (`fetch` in [`library.ts`](../../apps/playground/src/library.ts)), and nothing keeps it. The slow link's 150 ms of latency is the whole budget.
+- **"With no network" is not met.** The summary needs the network. So does a browser's leave to send a key: every request that carries one is preflighted first, and the server lets a browser keep that leave for an hour (`access-control-max-age: 3600`). These replays came within the hour. After it, even audio the browser has kept waits a round trip for the preflight. This is reasoned from the Fetch standard, not measured.
+- **Tests:**
+  - **The route checks, against the real Worker in workerd:**
+    - asked by its file's hash, the audio and a part of it may be kept for good;
+    - asked by the id alone, they may not;
+    - a hash the track has not is not found;
+    - a removed id given another file is not found by its first file's hash, and sends its new file by the new one.
+  - **The Player's source:** the first read and the one that goes on from a break both name the file. A track whose server gave no hash is asked for by its id alone.
+  - **In the Player (`ranged-start.spec.ts`):** over a slowed link, the long track is played once, then picked again on a fresh page. It comes whole in under 2 s, where the first time took over 5 s, and the server is asked for its audio once.
+  - **Fault checks:**
+    - with the server sending a file asked for by a hash the track has not, keeping audio asked for by the id alone, or keeping none, the route checks failed;
+    - with the Player naming no file, or naming it without its `sha256-`, the source's test and the Player's test failed.
+- **What is left of the target:** the round trip for the summary, which the list a track is picked from already held, and the second half of slice 2, the Player keeping tracks in the browser's storage, which "with no network" needs.
 
 ## Alternatives
 

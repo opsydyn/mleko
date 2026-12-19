@@ -39,6 +39,10 @@ a track picked in the library to the deck ready, and Play to sound, over a good 
 is off and each run starts on a fresh page. The first run of each case plays on for 30 s
 and counts the blocks the deck had nothing to play: its underruns.
 
+The cases of a track heard again play the track once, whole, on a Chrome profile of their
+own with a cache on disk, then pick it again on a fresh page seven times. They say how
+many of the answers for its audio came from the cache.
+
 It asks our own server, which `own-up.sh` starts on this machine on a stage of its own,
 `bench`, with an owner key made for it in `bench/.own/`, and fills with the two tracks.
 It asks Navidrome too where `MLEKO_BENCH_NAVIDROME=1` says `up.sh` has started it.
