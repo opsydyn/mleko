@@ -200,6 +200,26 @@ test("makes a listener a key that reads the library and changes nothing, until r
     await status("GET", "/tracks/" + seed + "/audio", { key, headers: { range: "bytes=999999-" } }),
     416,
   );
+  // Asked by its file's hash, the audio may be kept for good; asked by the track's id
+  // alone, which can take another file, it may not.
+  const seedFile = (await ask("GET", "/tracks/" + seed, { key })).json().media;
+  const named = "/tracks/" + seed + "/audio?media=" + seedFile;
+  const kept = await ask("GET", named, { key });
+  assert.deepEqual(kept.bytes, seedBytes);
+  assert.equal(kept.headers.get("cache-control"), "private, max-age=31536000, immutable");
+  assert.equal(
+    (await ask("GET", "/tracks/" + seed + "/audio", { key })).headers.get("cache-control"),
+    null,
+  );
+  const keptPart = await ask("GET", named, { key, headers: { range: "bytes=10-109" } });
+  assert.equal(keptPart.status, 206);
+  assert.deepEqual(keptPart.bytes, seedBytes.slice(10, 110));
+  assert.equal(keptPart.headers.get("cache-control"), "private, max-age=31536000, immutable");
+  assert.equal(await status("HEAD", named, { key }), 200);
+  // A file the track has not is not to be had by it.
+  const elsewhere = "/tracks/" + seed + "/audio?media=sha256-" + "0".repeat(64);
+  assert.equal(await status("GET", elsewhere, { key }), 404);
+  assert.equal(await status("GET", named, {}), 401);
   assert.equal(await status("GET", "/nowhere", { key }), 404);
   assert.equal(await status("GET", "/albums", { key }), 200);
   assert.equal(await status("GET", "/artists", { key }), 200);
@@ -322,6 +342,8 @@ test("removes a track, and its file only with the last track that has it", async
   assert.equal(await put(a, one), 201);
   assert.equal(await put(b, one), 201);
   assert.equal(await put(c, two), 201);
+  const fileOf = async (id) => (await ask("GET", "/tracks/" + id, { key: owner })).json().media;
+  const had = await fileOf(a);
 
   assert.equal(await status("DELETE", "/tracks/" + a, { key: owner }), 204);
   assert.equal(await status("GET", "/tracks/" + a, { key: owner }), 404);
@@ -339,6 +361,13 @@ test("removes a track, and its file only with the last track that has it", async
   // A removed id takes another file, and can be removed again at once.
   assert.equal(await put(a, two), 201);
   assert.deepEqual(await audio(a), two);
+  // An address that named its first file by the id finds nothing now, so what a browser
+  // kept from it is never taken for the id's new file.
+  const has = await fileOf(a);
+  assert.notEqual(has, had);
+  const byFile = (file) => "/tracks/" + a + "/audio?media=" + file;
+  assert.equal(await status("GET", byFile(had), { key: owner }), 404);
+  assert.deepEqual((await ask("GET", byFile(has), { key: owner })).bytes, two);
   assert.equal(await status("DELETE", "/tracks/" + a, { key: owner }), 204);
   assert.deepEqual(await audio(c), two);
   assert.equal(await status("DELETE", "/tracks/" + c, { key: owner }), 204);

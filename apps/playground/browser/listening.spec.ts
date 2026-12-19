@@ -1,11 +1,14 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { test, expect, type Page } from "@playwright/test";
+import { chromium, test, expect, type Page } from "@playwright/test";
 
 // How the Player listens over a real network (docs/adr/0032-listening-like-a-streaming-service.md):
 // how long a track takes from being picked to sounding, and how often the deck then has
 // nothing to play, for our own server and for Navidrome, over a good link and a slow one,
-// which the browser imitates. Nothing is cached between runs.
+// which the browser imitates. Nothing is cached between runs, except in the cases of a track
+// heard again, which play it once and then pick it again.
 //
 // It needs four-minute tracks and servers of its own, so it runs only when asked:
 //
@@ -151,4 +154,88 @@ for (const server of servers)
         const name = `${server.name} ${link} ${title}`;
         results[name] = { runs: all, summary, underruns: { blocks: underruns, listenSeconds } };
         console.log(name, JSON.stringify(summary), `underruns ${underruns} in ${listenSeconds} s`);
+      });
+
+/**
+ * A track heard again, ADR 0032's third target: played once, whole, then picked again on a
+ * fresh page, and timed as the others are. It runs on a Chrome profile of its own, with a
+ * cache on disk as a listener's Chrome has. Playwright's own contexts are private windows,
+ * whose cache in memory keeps nothing the size of these tracks.
+ */
+for (const server of servers)
+  for (const [link, conditions] of Object.entries(links))
+    for (const title of tracks)
+      test(`${title} heard again from the ${server.name} server over a ${link} link`, async () => {
+        test.skip(!server.here(), `The ${server.name} server is not running`);
+        const { channel, baseURL, viewport, deviceScaleFactor, launchOptions } =
+          test.info().project.use;
+        const profile = mkdtempSync(join(tmpdir(), "mleko-heard-again-"));
+        const context = await chromium.launchPersistentContext(profile, {
+          ...launchOptions,
+          ...(channel === undefined ? {} : { channel }),
+          ...(baseURL === undefined ? {} : { baseURL }),
+          ...(viewport === undefined ? {} : { viewport }),
+          ...(deviceScaleFactor === undefined ? {} : { deviceScaleFactor }),
+        });
+        try {
+          const page = context.pages()[0] ?? (await context.newPage());
+          const cdp = await context.newCDPSession(page);
+          await cdp.send("Network.enable");
+          // Whether each answer for the audio came from the cache, in the order they came.
+          const cached: Array<boolean> = [];
+          cdp.on("Network.responseReceived", ({ response }) => {
+            if (new URL(response.url).pathname.endsWith("/audio"))
+              cached.push(response.fromDiskCache === true);
+          });
+          // Heard once, whole, over this machine's own link.
+          await (await find(page, server, title)).dblclick();
+          await expect
+            .poll(async () => (await milestones(page))["extended"], { timeout: 300_000 })
+            .toBeDefined();
+          const heard = cached.length;
+          const all: Array<Record<string, number>> = [];
+          for (let run = 0; run < runs; run++) {
+            const row = await find(page, server, title);
+            await cdp.send("Network.emulateNetworkConditions", { offline: false, ...conditions });
+            await page.evaluate(() => performance.clearMarks());
+            await row.dblclick();
+            await expect
+              .poll(async () => (await milestones(page))["ready"], { timeout: 120_000 })
+              .toBeDefined();
+            await page.getByRole("button", { name: "Play", exact: true }).click();
+            await expect.poll(async () => (await milestones(page))["sounding"]).toBeDefined();
+            const marks = await milestones(page);
+            const ready = between(marks, "library asked", "ready");
+            const play = between(marks, "play asked", "sounding");
+            all.push({ ready, play, sound: ready + play });
+            await cdp.send("Network.emulateNetworkConditions", {
+              offline: false,
+              latency: 0,
+              downloadThroughput: -1,
+              uploadThroughput: -1,
+            });
+          }
+          const again = cached.slice(heard);
+          const steps = ["ready", "play", "sound"] as const;
+          const summary = Object.fromEntries(
+            steps.map((step) => {
+              const values = all.map((one) => one[step] ?? Number.NaN);
+              return [
+                step,
+                { p50: quantile(values, 0.5), p95: quantile(values, 0.95), first: values[0] },
+              ];
+            }),
+          );
+          const fromCache = again.filter(Boolean).length;
+          const name = `${server.name} ${link} ${title} heard again`;
+          results[name] = { runs: all, summary, audio: { asked: again.length, fromCache } };
+          console.log(
+            name,
+            JSON.stringify(summary),
+            `audio from cache ${fromCache} of ${again.length}`,
+          );
+        } finally {
+          await context.close();
+          rmSync(profile, { recursive: true, force: true });
+        }
       });

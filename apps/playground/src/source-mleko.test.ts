@@ -46,6 +46,8 @@ type Seen = {
   after?: string | null;
   /** All that was asked of the list, as it was written. */
   asked?: string;
+  /** The file a track's audio was asked for by, if any. */
+  media?: string | null;
 };
 const facets = {
   genres: [{ value: "Techno", tracks: 2 }],
@@ -93,6 +95,7 @@ const server = (
         authorization,
         ...(url.searchParams.has("after") ? { after: url.searchParams.get("after") } : {}),
         ...(url.pathname === "/tracks" ? { asked: url.searchParams.toString() } : {}),
+        ...(url.pathname.endsWith("/audio") ? { media: url.searchParams.get("media") } : {}),
       });
       const answer =
         // As the server's door does: nobody without a key it knows is told anything else.
@@ -218,6 +221,9 @@ const theTrack = Effect.gen(function* () {
 });
 const audioAsks = (seen: Array<Seen>) =>
   seen.filter((ask) => ask.path === "/tracks/t-1/audio").map((ask) => ask.range);
+/** The file each ask for the track's audio named, or null where it named none. */
+const filesAsked = (seen: Array<Seen>) =>
+  seen.filter((ask) => ask.path === "/tracks/t-1/audio").map((ask) => ask.media);
 const readAll = (take: Arriving) => Effect.map(Stream.runCollect(take.bytes), joined);
 
 it.effect("reads a track as one request, as it comes, to its end", () =>
@@ -242,6 +248,29 @@ it.live("goes on from the last byte that came, where a read breaks", () =>
     expect(audioAsks(seen)).toEqual([undefined, "bytes=1048576-"]);
   }),
 );
+
+// Asked by its file's hash, the server lets the browser keep the audio for good: the id
+// alone can take another file once its track is removed
+// (docs/adr/0032-listening-like-a-streaming-service.md).
+it.live("asks for a track's audio by its file's hash, which the browser may keep", () =>
+  Effect.gen(function* () {
+    const seen: Array<Seen> = [];
+    const take = yield* theTrack.pipe(Effect.provide(server(seen, 1)));
+    expect(yield* readAll(take)).toEqual(audio);
+    // The read that broke, and the one that went on from where it broke.
+    expect(filesAsked(seen)).toEqual(["sha256-abc", "sha256-abc"]);
+  }),
+);
+
+it.effect("asks for the audio of a track its server gave no hash for by its id alone", () => {
+  const seen: Array<Seen> = [];
+  return Effect.gen(function* () {
+    const source = yield* mlekoSource("http://music.test", key);
+    const track = yield* source.track("t-1");
+    yield* source.audio({ ...track, same: {} });
+    expect(filesAsked(seen)).toEqual([null]);
+  }).pipe(Effect.provide(server(seen)));
+});
 
 it.live("asks again for the rest where it is refused, and gets it", () =>
   Effect.gen(function* () {
