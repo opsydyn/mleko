@@ -355,6 +355,55 @@ What it shows:
 - **Tests:** in the library, a song picked from a search or an album opened is not asked for again; one the last listing did not hold is; and after connecting again, nothing listed before is used. With a pick never taking the listed track, a new listing keeping the old, or a new connection keeping the old, the test failed.
 - **Still to come:** "with no network", which slice 2's second half needs.
 
+## Slice 2's second half, designed, 19 December 2026
+
+Proposed, for review before it is built. The first half left "a track heard again" short of one thing: with no network. The browser's cache needs the network for the browser's leave to send a key, once that leave is an hour old, and the browser may clear it whenever it likes. The listener can neither see nor clear what it holds.
+
+**What "with no network" means here.** The Player is open, and the track was played before. A track picked from the list that is showing, or from a list of what is kept, plays with no request at all. Opening the Player itself with no network needs a service worker to hold the page. That is not part of this.
+
+**The decision proposed:**
+
+- **Where: the browser's Cache Storage** (`caches.open("mleko-tracks")`), one entry for each file, holding the file's bytes and its content type.
+  - **A file is kept whole or not at all.** `cache.put` takes a response whose body is still coming, and keeps nothing if that body breaks. A track the listener left half way, or whose read failed, leaves nothing behind to be cleaned up.
+  - **It is read as it is played.** What `cache.match` gives back is a response whose body streams. The deck reads it exactly as it reads the network, through `arriving` in [`music-source.ts`](../../apps/playground/src/music-source.ts), so decoding, seeking and the waiting sign need no change.
+  - **It is the same in every browser** the Player runs in, and needs no service worker.
+- **Under what name:**
+  - **On our server:** the file's hash, as [ADR 0031](0031-a-track-on-any-source.md) names a recording. One file played from two of our servers is kept once.
+  - **On Navidrome:** the source and the track's id, since it gives no hash. The kept file is taken for the track only while the file's size, as the list gives it, matches. OpenSubsonic gives a song's size, but the Player does not keep it yet, so it would have to.
+  - The entry's address is a made-up one, `/kept/<name>`, never sent anywhere.
+- **When:**
+  - **Kept as it is played the first time:** the bytes `arriving` reads go to the deck and to the cache side by side. The second copy costs no request, and only memory while it is written.
+  - **Looked for first, on every pick:** a pick finds the file there before it asks the source. Found, nothing is asked: no summary, since the list holds it, no preflight, and no audio.
+- **How much, and who decides:**
+  - **A size the listener sets, 2 GB at first,** shown with what is used beside the library: "Kept: 1.4 GB of 2 GB". The listener can clear it.
+  - **Past it, the least lately played go first.** A small index in IndexedDB holds each kept file's name, size and when it was last played. Cache Storage keeps no such thing.
+  - **The browser is asked to keep it** (`navigator.storage.persist()`) when the listener first keeps a track, so that it is not cleared under pressure without asking. What the browser allows is read from `navigator.storage.estimate()`, and the size set never goes past it.
+- **Kept tracks and the browser's cache:** both stay. The browser's cache costs nothing and serves what the Player does not keep: covers, lists, and a track past the size set.
+
+**Alternatives:**
+
+- **The browser's HTTP cache alone,** as now. It works only while the browser keeps both the audio and its leave to send a key. The listener can neither see what it holds nor keep it.
+- **The origin private file system (OPFS):** a file for each track, written as it comes. It suits files edited in place, which these are not. Half-written files would have to be found and cleared, and writing from the page, outside a worker, is not in every browser.
+- **IndexedDB blobs:** a blob is stored whole, so a track must be gathered in memory first, or split into pieces and joined again to be played.
+- **A service worker** answering the Player's own requests from Cache Storage. It would also let the Player open with no network. But it brings its own lifecycle and update path, and every request the Player makes would pass through it. It is worth its own decision when opening offline is asked for, and would reuse the same cache.
+
+**How it would be shown:**
+
+- **The benchmark:** a case of a track heard again with the network off, after the list is shown. It should sound within 150 ms, and make no request.
+- **The Player's tests:**
+  - played once, a track is kept whole;
+  - one left half way is not kept;
+  - picked again with the network off, it plays;
+  - past the size set, the least lately played goes;
+  - cleared, nothing is kept.
+- **Fault checks:** a kept file the source has since replaced, and a kept file cut short, are never played.
+
+**Open questions for review:**
+
+- 2 GB as the first size: about 200 MP3s or 60 FLACs.
+- Whether tracks from Navidrome should be kept at all, given they are named by id alone.
+- Whether a list of kept tracks, to pick from with no network, is needed now, or once the Player can open with no network.
+
 ## Alternatives
 
 - **Build the handoff's whole real-time engine first:** a decoder worker, an encoded-byte cache, shared ring buffers and one mixing worklet. It is the design that clears every target at once. It is also the most code, the hardest to change, and justified so far by no measurement. The present design met stage 3's numbers without it.
