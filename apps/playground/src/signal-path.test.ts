@@ -47,14 +47,37 @@ it("says only the rate it plays at where the file's head could not be read", () 
   expect(path.label).toBe("Signal path: played at 48 kHz");
 });
 
-it("keeps three annunciators in every case, so the display keeps its shape", () => {
+it("keeps four annunciators in every case, so the display keeps its shape", () => {
   const paths = [
     noPath,
     signalPath(undefined, 44100),
     signalPath({ codec: "mp3", sampleRate: 44100 }, 44100),
     signalPath({ codec: "flac", sampleRate: 192000, bitsPerSample: 24 }, 44100),
+    signalPath({ codec: "flac", sampleRate: 48000, bitsPerSample: 16 }, 48000, 44100),
   ];
-  for (const path of paths) expect(path.items).toHaveLength(3);
+  for (const path of paths) expect(path.items).toHaveLength(4);
   expect(lit(noPath)).toEqual([]);
   expect(lit(paths[3]!)).toEqual(["192k", "24bit", "→44.1k"]);
+});
+
+// A device changed mid-session to another rate is resampled to by the browser, after the
+// Player: the display says so, and "DIRECT" goes out (docs/adr/0033-audio-at-the-devices-rate.md).
+it("says the browser resamples to a device changed to another rate since the Player opened", () => {
+  const asIs = signalPath({ codec: "flac", sampleRate: 48000, bitsPerSample: 16 }, 48000, 44100);
+  expect(lit(asIs)).toEqual(["48k", "16bit", "OUT 44.1k"]);
+  expect(asIs.label).toBe(
+    "Signal path: 48 kHz, 16-bit, played at 48 kHz, resampled by the browser to 44.1 kHz",
+  );
+  const twice = signalPath({ codec: "flac", sampleRate: 96000, bitsPerSample: 24 }, 48000, 44100);
+  expect(lit(twice)).toEqual(["96k", "24bit", "→48k", "OUT 44.1k"]);
+  expect(twice.label).toBe(
+    "Signal path: 96 kHz, 24-bit, resampled to 48 kHz, then by the browser to 44.1 kHz",
+  );
+  expect(signalPath(undefined, 48000, 96000).label).toBe(
+    "Signal path: played at 48 kHz, resampled by the browser to 96 kHz",
+  );
+  // Back at the Player's own rate, nothing more is said.
+  expect(signalPath({ codec: "mp3", sampleRate: 48000 }, 48000, 48000).label).toBe(
+    "Signal path: 48 kHz, MP3, played as is",
+  );
 });

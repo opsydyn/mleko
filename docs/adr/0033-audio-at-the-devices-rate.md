@@ -36,7 +36,7 @@ So a CD-rate FLAC, on that machine, is resampled from 44.1 to 48 kHz and back to
 
 **The Player shows the path.** The deck's display says the file's rate and depth, and the rate it plays at: "44.1 kHz · 16-bit · played as is", or "96 kHz · 24-bit → 48 kHz". A listener who wants a 96 kHz file played at 96 kHz can see why it is not, and set the device's rate in the system.
 
-**The context's rate is read once, when the Player first makes sound.** A device changed mid-session, such as headphones plugged in, is resampled by the browser until the Player is reloaded. Making a new context then would stop both decks. It waits for a measured need.
+**The context's rate is read once, when the Player first makes sound.** A device changed mid-session, such as headphones plugged in, is resampled by the browser until the Player is reloaded. Making a new context then would stop both decks. It waits for a measured need. Since 19 December 2026 the display says when it happens: see "A device changed mid-session" below.
 
 ## How it is built, in order
 
@@ -118,6 +118,25 @@ The test fails when it should: with the deck's copy made one part in a million q
 
 - **Moving it off the page's thread,** into a worker, should a measurement show the page stutter while a track arrives.
 - **A track over two channels,** which still takes the opening-then-whole path.
+
+## A device changed mid-session, 19 December 2026
+
+- **The display had stopped telling the truth after a device change.** The Player opens its audio once, at the device's rate then. Change to a device at another rate, and the browser resamples everything to it. The display still said "played as is".
+- **The Player now listens for the devices changing,** in [`output-device.ts`](../../apps/playground/src/output-device.ts).
+  - On each `devicechange`, it reads the default output's rate, by a context made only to ask and closed at once.
+  - Where the rate differs from the Player's own, [`signal-path.ts`](../../apps/playground/src/signal-path.ts) says so:
+    - "OUT 44.1k" lights as a fourth annunciator;
+    - "DIRECT" goes out;
+    - the label says, for example, "played at 48 kHz, resampled by the browser to 44.1 kHz", or "resampled to 48 kHz, then by the browser to 44.1 kHz".
+  - Back at the Player's rate, the display says nothing more.
+- **Still not done: reopening the audio at the new rate.** It would stop both decks, and the tracks already decoded would need resampling again. It waits for a measured need, as before.
+- **Not measured: what Chrome does when the device changes.** The browser tests cannot change the output device. Two things are open, to be measured by switching devices on a real machine:
+  - whether `devicechange` fires when a device's rate is changed in the system's settings, without changing device;
+  - whether the Player's context follows the new device at all, or stays on the old one.
+- **Tests:**
+  - **Unit:** the path's label and annunciators with the device at another rate, for a track played as is, for one the Player resamples, and for one whose head could not be read. Four annunciators in every case.
+  - **In the Player:** a context made after the test names a rate is given it, as one made after a real change is given the new device's. With a 16-bit FLAC at the device's rate on the deck, the test fires `devicechange` at the other rate, and the display says the browser resamples. Fired back at the Player's rate, it says "played as is" again.
+  - **Fault checks:** with the Player not listening for the change, or with the path ignoring the device's rate, that test failed.
 
 ## Alternatives
 
