@@ -251,7 +251,18 @@ The targets for "a track heard again" and "no gap to the next" are not measured 
   - in the Player, a track arrives at about ten times its playing speed. It is sought four fifths of the way in, about 6 s before that place arrives. It stays there, silent, then plays on from it, with no underrun marked. Three runs passed.
   - With the deck clamping again, or the platter forgetting a seek, the Player's test and a unit test failed.
   - The property test that plays an arriving track exactly as a whole one still passes: running off the edge is unchanged.
-- **The Player says nothing while it waits.** The time shows the sought place, and the deck is silent. Whether a listener needs to be told it is waiting for the audio is left until one says so.
+- **The Player says nothing while it waits.** The time shows the sought place, and the deck is silent. Whether a listener needs to be told it is waiting for the audio is left until one says so. Since 19 December 2026 the display says so: see "The waiting sign" below.
+
+## The waiting sign, 19 December 2026
+
+- **A deck sought past what has come now says it is waiting.** "WAIT" lights on the Player's display, as a fifth annunciator, and the display's label ends "waiting for the audio". It goes out as the audio reaches the place, not only once the whole track has come.
+- **Nothing new crosses from the audio thread.** Only a seek puts the needle past the edge of what has come: a hand stops at the edge ("The scrub dial past what has come", below), and so does a starved motor. So the deck works it out on the page from what it already knows: its position against how much has come, while the track is not whole. `waiting()` in [`local-track.ts`](../../packages/audio/src/local-track.ts) says it; `waitingOn` in [`signal-path.ts`](../../apps/playground/src/signal-path.ts) shows it.
+- **It fits.** In the widest state the display has, a 96 kHz, 24-bit file resampled after a device change, the row of five is 168 px wide in a display 196 px wide.
+- **Tests:**
+  - **In the deck:** it waits once sought past what has come, still waits as less than the place comes, and stops waiting once it does. Sought back within what has come, or on a whole track, it does not wait.
+  - **The label,** lit and said.
+  - **The Player's seek-ahead test now checks WAIT.** It is lit while the deck waits, and out once the deck plays, before the rest of the track has come. The link is slowed to bring the file in about 19 s, so that the place, at four fifths, plays well before the whole has come.
+  - **Fault checks:** with the deck never waiting, waiting on a whole track, or never clearing, the deck's test failed. The Player's test failed with the first and the last; a whole track never puts the needle past what has come, so it cannot show the second.
 
 ## The scrub dial past what has come, 19 December 2026
 

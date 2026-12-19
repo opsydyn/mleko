@@ -234,6 +234,12 @@ export const makeTrack = (buffer: Decoded, complete = true, arrived?: "pieces") 
       /** How much of the track has come, in seconds: all of it, unless it is still arriving. */
       arrived: () => filled / source.sampleRate,
       /**
+       * Whether the needle waits, silent, at a place sought past what has come, for the
+       * audio to reach it. Only a seek puts it there: a hand and a starved motor stop at the
+       * edge (docs/adr/0032-listening-like-a-streaming-service.md).
+       */
+      waiting: () => !whole && at * source.sampleRate >= filled,
+      /**
        * Gives an arriving track its next piece, the samples after the last piece's. With
        * `last`, no more will come: a track that stopped short ends where it stopped.
        */

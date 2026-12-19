@@ -26,6 +26,16 @@ export const noPath: SignalPath = {
 };
 
 /**
+ * A deck's path, and whether it waits at a place sought past what has come for the audio to
+ * reach it (docs/adr/0032-listening-like-a-streaming-service.md): "WAIT" is lit, and said.
+ * It keeps its place unlit otherwise, so the display keeps its shape.
+ */
+export const waitingOn = (path: SignalPath, waiting: boolean): SignalPath => ({
+  label: waiting ? `${path.label}, waiting for the audio` : path.label,
+  items: [...path.items, { text: "WAIT", lit: waiting }],
+});
+
+/**
  * The path of a track whose file says `source`, played by the Player at `played` Hz, out
  * of a device now at `device` Hz. The file's rate and depth are lit as annunciators: an MP3
  * has no depth of its own, so its codec is lit in that place. A file at the Player's rate

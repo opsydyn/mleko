@@ -300,6 +300,36 @@ it.effect(
     }),
 );
 
+// A deck sought past what has come waits there, silent, and says so, until the audio
+// reaches the place (docs/adr/0032-listening-like-a-streaming-service.md).
+it.effect("says it waits at a place sought past what has come, until the audio reaches it", () =>
+  Effect.gen(function* () {
+    const { open } = fixture(roomFor(48000 * 4, 48000, false), { complete: false, arrived: true });
+    const track = yield* open;
+    const second = new Float32Array(48000);
+    yield* track.append({ left: second, right: second });
+    expect(track.waiting()).toBe(false);
+    track.seek(3);
+    expect(track.waiting()).toBe(true);
+    // Two more seconds come: still short of the third.
+    yield* track.append({ left: second, right: second });
+    expect(track.waiting()).toBe(true);
+    // The third comes, and the place with it.
+    const more = new Float32Array(48000 + 1);
+    yield* track.append({ left: more, right: more });
+    expect(track.waiting()).toBe(false);
+    // Sought on past it, it waits again; sought back within what has come, it does not.
+    track.seek(3.5);
+    expect(track.waiting()).toBe(true);
+    track.seek(1);
+    expect(track.waiting()).toBe(false);
+    // Once the track is whole, nothing is to come: it never waits.
+    yield* track.append({ left: new Float32Array(0), right: new Float32Array(0) }, true);
+    track.seek(3.9);
+    expect(track.waiting()).toBe(false);
+  }),
+);
+
 it.effect("ends an arriving track where it stopped, when the rest will never come", () =>
   Effect.gen(function* () {
     const { open, pieces } = fixture(roomFor(10, 48000, false), { complete: false, arrived: true });
