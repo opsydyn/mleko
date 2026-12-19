@@ -7,7 +7,7 @@ Accepted, 18 December 2026. All three steps are done: track analysis and decodin
 The Player draws its picture on the page's own thread, and that thread also runs most of the work a track needs before and while it plays:
 
 - **Decoding as a track arrives** ([ADR 0032](0032-listening-like-a-streaming-service.md), slice 4a). WebCodecs' `AudioDecoder` decodes off the thread, but its output callback runs on the page. There each piece is trimmed, mapped and copied. A track at another rate than the device's is then resampled.
-- **The streaming resampler** ([ADR 0033](0033-audio-at-the-devices-rate.md), step 5). It is a windowed sinc of 64 taps at the lower rate. On an Apple M4 Pro a second of stereo audio costs about 12 ms of the page's thread, so a four-minute track costs about 3 s. Over a good link the whole of that comes within the 1.5 s the file takes to arrive, competing with the picture's frames.
+- **The streaming resampler** ([ADR 0033](0033-audio-at-the-devices-rate.md), step 5). It is a windowed sinc of 64 taps at the lower rate. On an Apple M4 Pro a second of stereo audio costs about 4.4 ms of the page's thread in Chrome, so a four-minute track costs about 1.1 s. (This was first written as 12 ms and 3 s, from ADR 0033's figure, which was wrong; see step 3.) Over a good link the whole of that comes within the 1.5 s the file takes to arrive, competing with the picture's frames.
 - **Track analysis** (tempo, beat grid and waveform) already runs in a worker: [`track-analysis.ts`](../../apps/playground/src/track-analysis.ts). That worker is made by hand. It is a `new Worker`, with messages posted and answered by `onmessage` and errors read from a bare event. Effect only scopes it.
 
 **What was measured.** A 48 kHz track resampled as it streamed held no task of the page for 50 ms or more, because the work comes in small pieces. Nothing has yet measured what the picture loses while a track arrives. A dropped frame needs no long task; many short ones will do.
@@ -132,7 +132,7 @@ The track was the 48 kHz one the Player resamples, 122 s long, over the good lin
 - **A profile of the page's thread** over the same window, at full speed, found:
   - about 1,300 ms of script decoding on the page, and 485 ms with the worker;
   - one function, gone with the worker, took 510 ms of it. The script is minified, so it is named here by elimination: the resampler.
-  - The profiler slows what it watches, so these are larger than the work itself. ADR 0033's 12 ms per second of audio would make 1.5 s for this track, and was measured outside the browser.
+  - The profiler slows what it watches, so these are larger than the work itself. ADR 0033 then gave 12 ms a second of audio, which would make 1.5 s for this track. Timed on its own in Chrome, on 19 December 2026, the resampler costs 4.4 ms a second, 0.54 s for this track, which agrees with the profile. ADR 0033 is corrected.
 - **The probe that came first was wrong.** A task posted every 4 ms found the thread held 250 to 350 ms either way. Work run while its timer waited was not seen, and the profile was. It is not kept.
 - **A test keeps the gain.** With the CPU slowed fourfold and the picture drawing, the whole resampled track must arrive within 10 s. It arrived in 1.7 to 2.6 s over five runs. With the decoding worker refused, it failed.
 - **The limit of the slowed measure.** Chrome's throttle slows only the page's own thread, not its workers. A slow machine slows its workers too, but on another core, beside the picture rather than against it.

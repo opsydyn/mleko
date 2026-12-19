@@ -2,7 +2,11 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { build } from "vite";
-import type { compareDecoders, decodeAsItArrives } from "../../../verification/fidelity/decoders";
+import type {
+  compareDecoders,
+  decodeAsItArrives,
+  resamplerCost,
+} from "../../../verification/fidelity/decoders";
 
 // Whether WebCodecs' AudioDecoder, a frame at a time, gives the samples decodeAudioData
 // gives for the whole file (docs/adr/0032-listening-like-a-streaming-service.md, slice 4a).
@@ -12,6 +16,7 @@ declare global {
     decoderVerification: {
       compareDecoders: typeof compareDecoders;
       decodeAsItArrives: typeof decodeAsItArrives;
+      resamplerCost: typeof resamplerCost;
     };
   }
 }
@@ -159,4 +164,24 @@ for (const [name, rate] of [
       expect(decibels(channel.most)).toBeLessThan(-63);
       expect(decibels(channel.rms)).toBeLessThan(-89);
     }
+  });
+
+// What the resampler costs in the Player's own browser, a second of 48 kHz audio at a time.
+// Measured on 19 December 2026, on an Apple M4 Pro in Chrome 159, a 122 s track took
+// 4.4 ms a second in stereo and 2.2 ms in mono, its longest piece under 4 ms
+// (docs/adr/0033-audio-at-the-devices-rate.md, step 5). The bounds are about twice that,
+// for a machine busy with the rest of the suite. Tripling one side's filtering fails them.
+for (const stereo of [true, false])
+  test(`resampling ${stereo ? "stereo" : "mono"} costs under ${stereo ? 8 : 5} ms a second of audio`, async ({
+    page,
+  }) => {
+    harness ??= bundle();
+    await page.goto("/?library");
+    await page.addScriptTag({ content: await harness });
+    const cost = await page.evaluate(
+      (both) => window.decoderVerification.resamplerCost(60, both),
+      stereo,
+    );
+    test.info().annotations.push({ type: "ms a second", description: cost.perSecond.toFixed(2) });
+    expect(cost.perSecond).toBeLessThan(stereo ? 8 : 5);
   });
