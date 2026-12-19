@@ -375,6 +375,33 @@ it.effect("hands the deck what the server says of the song, cover and all", () =
   }),
 );
 
+// A pick takes the track the table listed: a track heard again waits on no round trip
+// before its audio (docs/adr/0032-listening-like-a-streaming-service.md).
+it.effect("picks a listed song as it was listed, and asks only for one it did not list", () =>
+  Effect.gen(function* () {
+    const seen: Array<URL> = [];
+    const tagged: Array<TrackTags | undefined> = [];
+    const shelf = library(seen, [], tagged);
+    const asked = () => seen.filter((url) => url.pathname === "/rest/getSong").length;
+    yield* login(shelf, "admin");
+    yield* shelf.search({ query: "tone" });
+    yield* shelf.fetch({ id: "s1" });
+    expect(asked()).toBe(0);
+    expect(tagged.at(-1)).toMatchObject({ title: "Tone 440", artist: "Fixture Artist" });
+    // An album opened lists its own songs: one it does not hold is asked for again.
+    yield* shelf.album({ id: "al-1" });
+    yield* shelf.fetch({ id: "s1" });
+    expect(asked()).toBe(0);
+    yield* shelf.fetch({ id: "s3" });
+    expect(asked()).toBe(1);
+    // A library connected again knows nothing of what the last one listed.
+    yield* shelf.search({ query: "tone" });
+    yield* login(shelf, "admin");
+    yield* shelf.fetch({ id: "s1" });
+    expect(asked()).toBe(2);
+  }),
+);
+
 it.effect("loads a song without its cover when the cover cannot be fetched", () =>
   Effect.gen(function* () {
     const loaded: Array<Arriving> = [];

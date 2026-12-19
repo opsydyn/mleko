@@ -286,6 +286,14 @@ export const makeLibrary = (
       covers.delete(cover);
     }
   };
+  // The tracks the table shows, by id, as the source listed them. A pick takes its track
+  // from here and asks the source again only for one it did not list: a track heard again
+  // waits on no round trip before its audio (docs/adr/0032-listening-like-a-streaming-service.md).
+  const listed = new Map<string, SourceTrack>();
+  const shown = (tracks: ReadonlyArray<SourceTrack>, more: boolean) => {
+    if (!more) listed.clear();
+    for (const track of tracks) listed.set(track.ref.id, track);
+  };
   const gate = Semaphore.makeUnsafe(coversAtOnce);
   /** The address made for a cover: the one it has, or a new one for `picture`. */
   const addressed = (cover: string, picture: Picture) => {
@@ -326,8 +334,9 @@ export const makeLibrary = (
       Effect.gen(function* () {
         // Until this server answers, nothing is connected: not it, nor the one before.
         yield* Ref.set(held, Option.none());
-        // Its covers go with it: another library's names for its covers are its own.
+        // Its covers and tracks go with it: another library's names for them are its own.
         letGo(new Set());
+        listed.clear();
         const found = yield* sourceAt(serverAddress(url), username, password);
         yield* Ref.set(held, Option.some(found));
         // Its tracks will stream: a decoding worker is made ready before one is picked.
@@ -353,6 +362,7 @@ export const makeLibrary = (
         yield* Effect.sleep(settle === true ? settling : 0);
         const asked = yield* source;
         const { tracks, next, total } = yield* asked.search(query, from, arranged);
+        shown(tracks, from !== undefined);
         const rows = tracks.map(rowOf);
         letGo(new Set(rows.flatMap((row) => (row.cover === undefined ? [] : [row.cover]))));
         return {
@@ -397,7 +407,9 @@ export const makeLibrary = (
     album: ({ id }: { readonly id: string }) =>
       Effect.gen(function* () {
         const shelves = yield* shelvesOf;
-        const rows = (yield* shelves.album(id)).map(rowOf);
+        const tracks = yield* shelves.album(id);
+        shown(tracks, false);
+        const rows = tracks.map(rowOf);
         letGo(new Set(rows.flatMap((row) => (row.cover === undefined ? [] : [row.cover]))));
         return { rows };
       }).pipe(Effect.mapError(failed), Effect.withSpan("Library.album")),
@@ -406,7 +418,9 @@ export const makeLibrary = (
       Effect.gen(function* () {
         const from = yield* source;
         yield* reached("library asked", { id });
-        const track = yield* from.track(id);
+        const known = listed.get(id);
+        const track =
+          known !== undefined && known.ref.source === from.id ? known : yield* from.track(id);
         // The audio and the cover are fetched side by side, and the deck gets them together.
         const [take, picture] = yield* Effect.all([arriving(from, track), from.cover(track)], {
           concurrency: 2,
