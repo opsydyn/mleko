@@ -141,7 +141,31 @@ The track was the 48 kHz one the Player resamples, 122 s long, over the good lin
 
 - **What happened:** from step 2 until this was found, no FLAC from the library could be decoded in the worker. The track's head crossed to the worker by a schema that named its FLAC description block as a bare `instanceOf`, which Effect's RPC cannot send. The `Decode` call failed while it was sent: the client logged the failure, and the call never ended. The Player waited at "Decoding".
 - **The fix:** the block now crosses as `Schema.Uint8Array`, a copy. The page keeps its own, to decode on the page if the worker cannot. [ADR 0032](0032-listening-like-a-streaming-service.md) has the details, under "24-bit FLACs".
-- **What it shows of the fallback:** decoding falls back to the page only when no worker can be had. A call that fails once a worker has been taken is not caught, and the track never becomes ready. That gap is still open.
+- **What it shows of the fallback:** decoding falls back to the page only when no worker can be had. A call that fails once a worker has been taken is not caught, and the track never becomes ready. Closed on 19 December 2026: see "A worker that fails a track" below.
+
+## A worker that fails a track, 19 December 2026
+
+- **Two ways a worker could fail a track unsaid.**
+  - **A worker that dies quietly gives nothing back.** Closed partway through a track, it left the Player saying the track was ready, 20 s on, with the rest never decoded.
+  - **A call its transport cannot carry dies, not fails,** as the FLAC description did. The load path reports a failure, not a defect, so the load ended and the Player said "Decoding" for ever.
+- **The track's pieces are watched,** by `watched` in [`audio-workers.ts`](../../apps/playground/src/audio-workers.ts).
+  - **Silence:** once frames have been sent to the worker, a piece must come back within 5 s, or the pieces fail: "the decoding worker stopped answering". A worker decodes a batch in milliseconds.
+  - **Waiting for frames that have not come is not silence:** a slow link is not taken for a dead worker.
+  - **A defect** from the worker's stream becomes a failure, "the decoding worker failed", and the defect is logged.
+  - **A piece's arrival is noted a batch at a time,** by `Stream.mapArray`. Noted by `Stream.tap`, an effect for each piece, the step 3 test of a page slowed 4× had the whole track in anywhere from 0.9 s to over 10 s, and failed 2 runs in 5; on main it took 2.6–3.1 s. Noted a batch at a time, it took 2.2–3.4 s, and 8 runs in 8 passed. The watch had not fired in the slow runs.
+- **What the listener sees:**
+  - **Before the deck is ready,** the load fails with that message.
+  - **After it is ready,** the deck keeps what came and says "only its first N s arrived (…)", as where the network breaks.
+  - **Nothing is decoded on the page instead.** The frames already sent were moved into the worker, not copied, and are gone from the page. Decoding on the page would mean keeping a copy of every frame, or reading the track again. Neither is done until a failure in use shows it is needed.
+- **Tests:**
+  - in [`audio-workers.test.ts`](../../apps/playground/src/audio-workers.test.ts), on Effect's test clock:
+    - silence after frames fails at 5 s, not before;
+    - waiting a minute for frames that have not come does not fail;
+    - a worker that answers every 4 s for two minutes is never cut off;
+    - a defect becomes a failure.
+  - Removing each guard in turn failed exactly its test.
+  - In the Player, a test closes the decoding workers once the deck is ready on a track still arriving. The Player says the track stopped short, with the worker's message, and keeps what came. Without the watch, it failed.
+  - With the FLAC fault put back, the Player says "the decoding worker failed", where before it said "Decoding" for ever.
 
 ## What would show it
 

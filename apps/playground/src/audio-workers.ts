@@ -1,8 +1,18 @@
 import { BrowserWorker } from "@effect/platform-browser";
-import { type Context, type Duration, Effect, Exit, Fiber, Layer, Scope, Stream } from "effect";
+import {
+  Clock,
+  type Context,
+  type Duration,
+  Effect,
+  Exit,
+  Fiber,
+  Layer,
+  Scope,
+  Stream,
+} from "effect";
 import { RpcClient } from "effect/rpc";
 import { type arrivingFrames, decodedPieces } from "@mleko/audio";
-import { AnalysisRpcs, DecodeRpcs } from "./audio-rpc";
+import { AnalysisRpcs, DecodeFailure, DecodeRpcs } from "./audio-rpc";
 
 // The page's side of its audio workers (docs/adr/0034-audio-work-off-the-page.md): each
 // worker is made for a scope, spoken to by Effect's typed RPC, and terminated when the
@@ -141,22 +151,74 @@ const takeDecoder = Effect.suspend(() => {
   return taken.pipe(Effect.tap(() => prepareDecoder));
 });
 
-/** A track's pieces from a connected decoder, fed its frames as they come. */
+/**
+ * How long a worker that has been sent frames may give nothing back before it is taken for
+ * gone. It decodes a batch in milliseconds; one that has died, or whose call never ends,
+ * gives nothing, and nothing else would say so.
+ */
+const silence = 5000;
+
+/**
+ * A worker's `pieces`, while `feed` sends it frames, each batch after `sent`. Where the
+ * worker gives nothing back for `silence` after frames were sent to it, the pieces fail.
+ * Where its transport cannot carry a call, the call dies rather than fails; that too is
+ * the worker failing the track, and is said as a failure, not left to end the load unsaid.
+ * Waiting for frames that have not come is not the worker's silence.
+ */
+export const watched = <A, E, F>(
+  pieces: Stream.Stream<A, E>,
+  feed: (sent: Effect.Effect<void>) => Effect.Effect<void, F>,
+) => {
+  // When the oldest batch that nothing has come back for since was sent.
+  let unanswered: number | undefined;
+  const sent = Effect.flatMap(Clock.currentTimeMillis, (now) =>
+    Effect.sync(() => void (unanswered ??= now)),
+  );
+  const gone = new DecodeFailure({ message: "the decoding worker stopped answering" });
+  const watch = Effect.sleep("1 second").pipe(
+    Effect.andThen(Clock.currentTimeMillis),
+    Effect.flatMap((now) =>
+      unanswered !== undefined && now - unanswered > silence ? Effect.fail(gone) : Effect.void,
+    ),
+    Effect.forever,
+  );
+  const failed = (defect: unknown) =>
+    Effect.logError("The decoding worker failed", defect).pipe(
+      Effect.andThen(Effect.fail(new DecodeFailure({ message: "the decoding worker failed" }))),
+    );
+  return pieces.pipe(
+    // Noted a batch at a time: an effect for each piece takes the pieces one by one, which
+    // a page slowed by its picture cannot afford.
+    Stream.mapArray((arrived) => {
+      unanswered = undefined;
+      return arrived;
+    }),
+    Stream.merge(Stream.drain(Stream.fromEffect(feed(sent)))),
+    Stream.mergeEffect(watch),
+    Stream.catchDefect((defect) => Stream.fromEffect(failed(defect))),
+  );
+};
+
+/**
+ * A track's pieces from a connected decoder, fed its frames as they come, and watched: a
+ * worker that falls silent or fails fails the pieces, and the track is kept as far as it
+ * came, as where its bytes stop coming.
+ */
 const piecesFrom = <E>(
   { client, scope }: Decoder,
   track: Parameters<typeof decodedPieces>[0],
   frames: Stream.Stream<Frame, E>,
-) => {
-  const feed = frames.pipe(
-    Stream.runForEachArray((batch) => client.Frames({ frames: batch })),
-    Effect.andThen(client.End()),
-  );
-  return client.Decode({ track }).pipe(
-    Stream.map(({ left, right }) => ({ left, right: right ?? left })),
-    Stream.merge(Stream.drain(Stream.fromEffect(feed))),
-    Stream.ensuring(Scope.close(scope, Exit.void)),
-  );
-};
+) =>
+  watched(
+    client
+      .Decode({ track })
+      .pipe(Stream.map(({ left, right }) => ({ left, right: right ?? left }))),
+    (sent) =>
+      frames.pipe(
+        Stream.runForEachArray((batch) => Effect.andThen(sent, client.Frames({ frames: batch }))),
+        Effect.andThen(client.End()),
+      ),
+  ).pipe(Stream.ensuring(Scope.close(scope, Exit.void)));
 
 /** Without a worker, a track is decoded on the page, as it was before, and the log says why. */
 const onThePage =
