@@ -80,6 +80,21 @@ for (const name of ["chain-44100.flac", "chain-48000.flac"])
     }
   });
 
+// A 24-bit FLAC decodes to the same floats either way, as they come: each the whole number
+// over 8388608, positive or negative. Nothing is mapped. Measured on 19 December 2026 in
+// Chrome 159, on stereo tones with a little noise at 44.1 and 96 kHz.
+for (const name of ["tone24-44100.flac", "tone24-96000.flac"])
+  test(`a frame at a time gives ${name}'s samples as they come`, async ({ page }) => {
+    const result = await compare(page, name, false);
+    expect(result.lengths[1]).toBe(result.lengths[0]);
+    expect(result.shift).toBe(0);
+    for (const channel of result.channels) {
+      expect(channel.compared).toBe(result.lengths[0]);
+      expect(channel.exact).toBe(channel.compared);
+      expect(channel.largest).toBe(0);
+    }
+  });
+
 // An MP3 decodes to the same floats either way. A frame at a time gives the encoder's and
 // the decoder's delay before the track and the encoder's padding after it, which the
 // file's LAME notes say; decodeAudioData leaves them out. Trimmed by the notes, every
@@ -103,7 +118,14 @@ for (const name of ["chain-44100.mp3", "left-tone.mp3"])
 
 // As the Player will decode a track as it arrives: in pieces of any size, cut into frames
 // as they come, decoded once the head says it can be. Every sample is decodeAudioData's.
-for (const name of ["chain-44100.flac", "chain-48000.flac", "chain-44100.mp3", "left-tone.mp3"])
+for (const name of [
+  "chain-44100.flac",
+  "chain-48000.flac",
+  "tone24-44100.flac",
+  "tone24-96000.flac",
+  "chain-44100.mp3",
+  "left-tone.mp3",
+])
   for (const chunk of [997, 65536])
     test(`${name}, arriving ${chunk} bytes at a time, decodes to decodeAudioData's samples`, async ({
       page,
@@ -163,6 +185,37 @@ for (const [name, rate] of [
     for (const channel of result.inBand) {
       expect(decibels(channel.most)).toBeLessThan(-63);
       expect(decibels(channel.rms)).toBeLessThan(-89);
+    }
+  });
+
+// A 24-bit FLAC, resampled the same way. Its tones are near full scale, both channels, so
+// the two resamplers' gap is larger than on the chain fixtures: the largest -66.7 dB, and
+// -88.5 dB in its root mean square, measured on 19 December 2026. A 16-bit copy of the
+// same tones differed by as much, so it is the tones, not the bits. The floors are those
+// less 5 dB.
+for (const [name, rate] of [
+  ["tone24-44100.flac", 48000],
+  ["tone24-96000.flac", 48000],
+  ["tone24-96000.flac", 44100],
+] as const)
+  test(`${name}, arriving as pieces, resamples to ${rate} Hz close to decodeAudioData`, async ({
+    page,
+  }) => {
+    harness ??= bundle();
+    await page.goto("/?library");
+    await page.addScriptTag({ content: await harness });
+    const result = await page.evaluate(
+      ([bytes, deck]) =>
+        window.decoderVerification.decodeAsItArrives(new Uint8Array(bytes).buffer, 997, deck),
+      [fixture(name), rate] as const,
+    );
+    test.info().annotations.push({ type: "result", description: JSON.stringify(result) });
+    expect(result.lengths[1]).toBe(result.lengths[0]);
+    expect(result.length).toBe(result.lengths[0]);
+    expect(result.pieces).toBeGreaterThan(10);
+    for (const channel of [...result.apart, ...result.inBand]) {
+      expect(channel.most!).toBeLessThan(-61);
+      expect(channel.rms!).toBeLessThan(-83);
     }
   });
 

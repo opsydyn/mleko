@@ -39,7 +39,9 @@ it("keeps to today's path what was not proved, saying why", () => {
   expect(streamable({ ...flac, sampleRate: 44101 }, 48000)).toBe(
     "its rate, 44101 Hz, cannot be resampled to the deck's 48000 Hz",
   );
-  expect(streamable({ ...flac, bitsPerSample: 24 }, 44100)).toBe("it has 24 bits a sample");
+  expect(streamable({ ...flac, bitsPerSample: 24 }, 44100)).toMatchObject({ own: 66150 });
+  expect(streamable({ ...flac, bitsPerSample: 20 }, 44100)).toBe("it has 20 bits a sample");
+  expect(streamable({ ...flac, bitsPerSample: 32 }, 44100)).toBe("it has 32 bits a sample");
   const { totalSamples: _, ...unsized } = flac;
   expect(streamable(unsized, 44100)).toBe("it does not say how long it is");
   expect(streamable({ ...flac, numberOfChannels: 6 }, 44100)).toBe("it has 6 channels");

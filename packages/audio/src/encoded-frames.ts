@@ -14,7 +14,7 @@ type EncodedStream = {
   readonly sampleRate: number;
   readonly numberOfChannels: number;
   /** For FLAC, its marker and description block, as WebCodecs asks for them. */
-  readonly description?: Uint8Array<ArrayBuffer>;
+  readonly description?: Uint8Array<ArrayBufferLike>;
   /** For FLAC, the bits of each sample, and how many samples a channel has, where it says. */
   readonly bitsPerSample?: number;
   readonly totalSamples?: number;

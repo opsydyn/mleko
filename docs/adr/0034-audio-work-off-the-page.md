@@ -137,6 +137,12 @@ The track was the 48 kHz one the Player resamples, 122 s long, over the good lin
 - **A test keeps the gain.** With the CPU slowed fourfold and the picture drawing, the whole resampled track must arrive within 10 s. It arrived in 1.7 to 2.6 s over five runs. With the decoding worker refused, it failed.
 - **The limit of the slowed measure.** Chrome's throttle slows only the page's own thread, not its workers. A slow machine slows its workers too, but on another core, beside the picture rather than against it.
 
+## A FLAC the worker could not be handed, found 19 December 2026
+
+- **What happened:** from step 2 until this was found, no FLAC from the library could be decoded in the worker. The track's head crossed to the worker by a schema that named its FLAC description block as a bare `instanceOf`, which Effect's RPC cannot send. The `Decode` call failed while it was sent: the client logged the failure, and the call never ended. The Player waited at "Decoding".
+- **The fix:** the block now crosses as `Schema.Uint8Array`, a copy. The page keeps its own, to decode on the page if the worker cannot. [ADR 0032](0032-listening-like-a-streaming-service.md) has the details, under "24-bit FLACs".
+- **What it shows of the fallback:** decoding falls back to the page only when no worker can be had. A call that fails once a worker has been taken is not caught, and the track never becomes ready. That gap is still open.
+
 ## What would show it
 
 - No hand-made `postMessage` protocol is left in the Player.

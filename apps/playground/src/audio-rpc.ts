@@ -48,7 +48,9 @@ const Track = Schema.Struct({
     codec: Schema.Literals(["mp3", "flac"]),
     sampleRate: Schema.Number,
     numberOfChannels: Schema.Number,
-    description: Schema.optionalKey(Schema.instanceOf(Uint8Array<ArrayBuffer>)),
+    // A FLAC's description block, copied: the page keeps its own, to decode on the page if
+    // the worker cannot. A bare instanceOf has no form to cross by, and fails every FLAC.
+    description: Schema.optionalKey(Schema.Uint8Array),
     bitsPerSample: Schema.optionalKey(Schema.Number),
     totalSamples: Schema.optionalKey(Schema.Number),
     span: Schema.optionalKey(Schema.Struct({ from: Schema.Number, bytes: Schema.Number })),
