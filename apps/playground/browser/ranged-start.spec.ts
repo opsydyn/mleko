@@ -462,6 +462,51 @@ test("streams a track decoded on the page where the decoding worker never answer
   expect(((await marks(page))["extended"] as { seconds: number }).seconds).toBeGreaterThan(80);
 });
 
+// A seek past what has arrived goes there, and the deck waits, silent, until the audio
+// comes, then plays on from the sought place. The wait is not counted as the deck starving
+// (docs/adr/0032-listening-like-a-streaming-service.md).
+test("waits at a place sought past what has come, and plays from it once it comes", async ({
+  page,
+}) => {
+  const track = await streamable(page);
+  // About ten times faster than the MP3 plays: its 3.8 MB take about 9.5 s to come, and the
+  // place sought, four fifths of the way, about 7.5 s.
+  const server = await paced(track, { latency: 40, bytesPerSecond: 400_000 });
+  try {
+    await loadLongTone(page, server.address);
+    const time = page.getByRole("img", { name: /^Time / });
+    const seconds = async () => {
+      const [, minutes, rest] = /^Time (\d+):(\d+(?:\.\d)?)$/.exec(
+        (await time.getAttribute("aria-label")) ?? "",
+      )!;
+      return Number(minutes) * 60 + Number(rest);
+    };
+    await page.getByRole("button", { name: "Play", exact: true }).click();
+    // Sought at four fifths of the way: far past what has come.
+    const cue = page.getByRole("slider", { name: "Track position", exact: true });
+    const box = (await cue.boundingBox())!;
+    await cue.click({ position: { x: box.width * 0.8, y: box.height / 2 } });
+    await expect.poll(seconds).toBeGreaterThan(60);
+    const sought = await seconds();
+    expect((await marks(page))["extended"]).toBeUndefined();
+    const left = page.getByRole("meter", { name: "Left output" });
+    // It waits there, silent, while the audio is still on its way.
+    await page.waitForTimeout(1500);
+    expect((await marks(page))["extended"]).toBeUndefined();
+    expect(Math.abs((await seconds()) - sought)).toBeLessThan(0.2);
+    await expect(left).toHaveAttribute("aria-valuetext", "silent");
+    // The audio reaches it: the deck plays on from the sought place.
+    await expect
+      .poll(async () => (await seconds()) - sought, { timeout: 30_000 })
+      .toBeGreaterThan(1);
+    await expect(left).not.toHaveAttribute("aria-valuetext", "silent");
+    // Waiting where it was sent is not the deck starving.
+    expect((await marks(page))["underran"]).toBeUndefined();
+  } finally {
+    await server.close();
+  }
+});
+
 test("sounds from what came, before the rest of it has come", async ({ page }) => {
   await serve(page, await streamable(page), [], { breakAt: 512 * 1024 });
   await loadLongTone(page);

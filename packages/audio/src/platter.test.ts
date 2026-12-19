@@ -381,6 +381,68 @@ const track = (length: number) => ({
   right: Float32Array.from({ length }, (_, index) => Math.cos(index * 0.11) * 0.6),
 });
 
+// A seek past what has arrived goes there and waits, silent, for the audio to come
+// (docs/adr/0032-listening-like-a-streaming-service.md). It is not a starved deck.
+it("waits where it was sought past what has come, uncounted, and plays from there once it comes", () => {
+  const whole = track(1000);
+  const room = opened(1000);
+  append(room, whole.left.subarray(0, 100), whole.right.subarray(0, 100), false);
+  const platter = step(
+    { ...createPlatter(), motor: 1, rate: 1 },
+    { _tag: "Seek", seconds: 600 / rate, jump: 1 },
+    rate,
+  );
+  const out = new Float32Array(32).fill(1);
+  for (let blocks = 0; blocks < 3; blocks++)
+    render(platter, room.left, room.right, out, out, rate, room.complete, room.filled);
+  expect(out).toEqual(new Float32Array(32));
+  expect(platter.position).toBe(600);
+  expect(platter.underruns).toBe(0);
+  expect(platter.ended).toBe(false);
+  // The audio reaches the sought place: the needle plays on from it, at speed.
+  append(room, whole.left.subarray(100, 700), whole.right.subarray(100, 700), false);
+  const heardLeft = new Float32Array(4);
+  const heardRight = new Float32Array(4);
+  render(platter, room.left, room.right, heardLeft, heardRight, rate, room.complete, room.filled);
+  expect(heardLeft).toEqual(whole.left.subarray(600, 604));
+  expect(heardRight).toEqual(whole.right.subarray(600, 604));
+});
+
+it("counts a needle that runs off the edge once it has played on from a sought place", () => {
+  const whole = track(1000);
+  const room = opened(1000);
+  append(room, whole.left.subarray(0, 610), whole.right.subarray(0, 610), false);
+  const platter = step(
+    { ...createPlatter(), motor: 1, rate: 1 },
+    { _tag: "Seek", seconds: 600 / rate, jump: 1 },
+    rate,
+  );
+  const out = new Float32Array(32);
+  // It plays the ten samples from the sought place, then runs off the edge: that starves.
+  render(platter, room.left, room.right, out, out, rate, room.complete, room.filled);
+  render(platter, room.left, room.right, out, out, rate, room.complete, room.filled);
+  expect(platter.underruns).toBe(2);
+  expect(platter.position).toBe(609);
+});
+
+it("ends where a track stopped short, when it was sought past where it stopped", () => {
+  const whole = track(1000);
+  const room = opened(1000);
+  append(room, whole.left.subarray(0, 100), whole.right.subarray(0, 100), false);
+  const platter = step(
+    { ...createPlatter(), motor: 1, rate: 1 },
+    { _tag: "Seek", seconds: 600 / rate, jump: 1 },
+    rate,
+  );
+  const out = new Float32Array(32);
+  render(platter, room.left, room.right, out, out, rate, room.complete, room.filled);
+  // The rest will never come: the track is as long as what came, and the needle ends.
+  append(room, new Float32Array(0), new Float32Array(0), true);
+  render(platter, room.left, room.right, out, out, rate, room.complete, room.filled);
+  expect(platter.ended).toBe(true);
+  expect(platter.position).toBe(99);
+});
+
 it("plays a track appended in pieces exactly as a Load of what has come, whenever they come", () => {
   fc.assert(
     fc.property(
