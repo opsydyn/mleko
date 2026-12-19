@@ -338,6 +338,23 @@ What it shows:
     - with the Player naming no file, or naming it without its `sha256-`, the source's test and the Player's test failed.
 - **What is left of the target:** the round trip for the summary, which the list a track is picked from already held, and the second half of slice 2, the Player keeping tracks in the browser's storage, which "with no network" needs.
 
+### A pick without a round trip, 19 December 2026
+
+- **A pick takes the track the list already holds.** The library keeps the tracks its table shows, by id, as the source listed them: a search's pages, or an album opened. A pick takes its track from there, and asks the source only for one it did not list. A new search or album replaces what is kept, and a library connected again keeps nothing of the last one's. See `listed` in [`library.ts`](../../apps/playground/src/library.ts).
+- **What it costs:** a track picked from the list is as the list said when it was read. It was so before, between a pick and its summary.
+- **Measured** again, the same four cases on the same machine:
+
+| Sound after a press, p50 / p95 (ms) | Heard again, with the summary asked | Heard again, from the list | Target |
+| ----------------------------------- | ----------------------------------- | -------------------------- | ------ |
+| Good link, FLAC                     | 128 / 141                           | 77 / 79                    | 150    |
+| Good link, MP3                      | 111 / 126                           | 74 / 90                    | 150    |
+| Slow link, FLAC                     | 240 / 252                           | 79 / 106                   | 150    |
+| Slow link, MP3                      | 230 / 241                           | 74 / 91                    | 150    |
+
+- **All four meet the target,** within the hour a browser keeps its leave to send a key. Every replay's audio came from the cache, 28 of 28.
+- **Tests:** in the library, a song picked from a search or an album opened is not asked for again; one the last listing did not hold is; and after connecting again, nothing listed before is used. With a pick never taking the listed track, a new listing keeping the old, or a new connection keeping the old, the test failed.
+- **Still to come:** "with no network", which slice 2's second half needs.
+
 ## Alternatives
 
 - **Build the handoff's whole real-time engine first:** a decoder worker, an encoded-byte cache, shared ring buffers and one mixing worklet. It is the design that clears every target at once. It is also the most code, the hardest to change, and justified so far by no measurement. The present design met stage 3's numbers without it.
