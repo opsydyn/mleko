@@ -469,9 +469,9 @@ test("waits at a place sought past what has come, and plays from it once it come
   page,
 }) => {
   const track = await streamable(page);
-  // About ten times faster than the MP3 plays: its 3.8 MB take about 9.5 s to come, and the
-  // place sought, four fifths of the way, about 7.5 s.
-  const server = await paced(track, { latency: 40, bytesPerSecond: 400_000 });
+  // About five times faster than the MP3 plays: its 3.8 MB take about 19 s to come, and the
+  // place sought, four fifths of the way, about 15 s: it plays well before the rest has come.
+  const server = await paced(track, { latency: 40, bytesPerSecond: 200_000 });
   try {
     await loadLongTone(page, server.address);
     const time = page.getByRole("img", { name: /^Time / });
@@ -490,8 +490,11 @@ test("waits at a place sought past what has come, and plays from it once it come
     const sought = await seconds();
     expect((await marks(page))["extended"]).toBeUndefined();
     const left = page.getByRole("meter", { name: "Left output" });
-    // It waits there, silent, while the audio is still on its way.
+    // It waits there, silent, while the audio is still on its way, and the display says so.
+    const waiting = page.getByRole("img", { name: /^Signal path: .*, waiting for the audio$/ });
+    await expect(waiting).toBeAttached();
     await page.waitForTimeout(1500);
+    await expect(waiting).toBeAttached();
     expect((await marks(page))["extended"]).toBeUndefined();
     expect(Math.abs((await seconds()) - sought)).toBeLessThan(0.2);
     await expect(left).toHaveAttribute("aria-valuetext", "silent");
@@ -500,6 +503,9 @@ test("waits at a place sought past what has come, and plays from it once it come
       .poll(async () => (await seconds()) - sought, { timeout: 30_000 })
       .toBeGreaterThan(1);
     await expect(left).not.toHaveAttribute("aria-valuetext", "silent");
+    // WAIT goes out as the place comes, not only once all of it has.
+    await expect(waiting).not.toBeAttached();
+    expect((await marks(page))["extended"]).toBeUndefined();
     // Waiting where it was sent is not the deck starving.
     expect((await marks(page))["underran"]).toBeUndefined();
   } finally {

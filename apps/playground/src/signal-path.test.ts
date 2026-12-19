@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, it } from "@effect/vitest";
 import { sourceFormat } from "@mleko/audio";
 
-import { noPath, signalPath } from "./signal-path";
+import { noPath, signalPath, waitingOn } from "./signal-path";
 
 const fixture = (name: string) =>
   new Uint8Array(readFileSync(new URL(`../browser/fixtures/${name}`, import.meta.url)));
@@ -80,4 +80,18 @@ it("says the browser resamples to a device changed to another rate since the Pla
   expect(signalPath({ codec: "mp3", sampleRate: 48000 }, 48000, 48000).label).toBe(
     "Signal path: 48 kHz, MP3, played as is",
   );
+});
+
+// A deck sought past what has come waits there for the audio, and the display says so
+// (docs/adr/0032-listening-like-a-streaming-service.md).
+it("lights WAIT, and says so, while a deck waits at a place sought past what has come", () => {
+  const path = signalPath({ codec: "flac", sampleRate: 44100, bitsPerSample: 16 }, 44100);
+  const waiting = waitingOn(path, true);
+  expect(lit(waiting)).toEqual(["44.1k", "16bit", "DIRECT", "WAIT"]);
+  expect(waiting.label).toBe("Signal path: 44.1 kHz, 16-bit, played as is, waiting for the audio");
+  const playing = waitingOn(path, false);
+  expect(lit(playing)).toEqual(["44.1k", "16bit", "DIRECT"]);
+  expect(playing.label).toBe(path.label);
+  // Its place is kept, unlit, so the display keeps its shape.
+  expect(waitingOn(noPath, false).items).toHaveLength(5);
 });

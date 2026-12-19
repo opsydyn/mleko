@@ -56,7 +56,7 @@ import {
   type LineInFailure,
 } from "@mleko/audio";
 import { outputRates } from "./output-device";
-import { noPath, type PathOf, signalPath } from "./signal-path";
+import { noPath, type PathOf, signalPath, waitingOn } from "./signal-path";
 import {
   LoadTrack,
   MoveTransport,
@@ -2416,7 +2416,7 @@ export const showFirstLight = (
         playing: track ? track.playing() : session.stats().running,
         time: track ? clock(track.position()) : "-:--.-",
         bpm: bpm === undefined ? "---.-" : bpm.toFixed(1),
-        path: pathA(deviceRate),
+        path: waitingOn(pathA(deviceRate), track?.waiting() ?? false),
         low: shape.low,
         high: shape.high,
         grid: deckGrid(
