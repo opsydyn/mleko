@@ -206,8 +206,9 @@ export const makeTrack = (buffer: Decoded, complete = true, arrived?: "pieces") 
     function seek(seconds: number) {
       pendingEnd = undefined;
       finished = false;
-      // An arriving track can be sought only as far as has come.
-      at = clamp(seconds, 0, whole ? source.duration : filled / source.sampleRate);
+      // An arriving track can be sought anywhere in it: past what has come, the needle
+      // waits there for the audio (docs/adr/0032-listening-like-a-streaming-service.md).
+      at = clamp(seconds, 0, source.duration);
       send({ _tag: "Seek", seconds: at, jump: ++jump });
     }
     function pause() {

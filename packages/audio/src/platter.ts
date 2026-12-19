@@ -24,6 +24,11 @@ export interface Platter {
    * file does not hold (docs/adr/0032-listening-like-a-streaming-service.md).
    */
   underruns: number;
+  /**
+   * Set where the needle was put by a seek, until it plays a sample from there. A needle
+   * sought past what has arrived waits where it was put, and is not starved.
+   */
+  sought: boolean;
 }
 
 export const createPlatter = (): Platter => ({
@@ -38,6 +43,7 @@ export const createPlatter = (): Platter => ({
   following: false,
   ended: false,
   underruns: 0,
+  sought: false,
 });
 
 // How long the motor takes to bring the record most of the way to speed or to rest.
@@ -135,6 +141,7 @@ export function render(
   let { position, rate } = platter;
   let starved = false;
   for (let index = 0; index < outLeft.length; index++) {
+    const before = position;
     if (platter.following) {
       const distance = platter.target - position;
       rate = Math.min(maxRate, Math.max(-maxRate, distance / followSamples));
@@ -151,11 +158,18 @@ export function render(
     if (platter.firstFrame) platter.firstFrame = false;
     else position += rate;
     if (position > last && !complete) {
-      // The needle waits at the edge of what has arrived, keeping its speed for the rest.
-      // A needle that would have moved on is starved; one at rest is only waiting. Before
-      // any of an opened track has come, the edge is its start.
-      if (rate !== 0) starved = true;
-      position = Math.max(0, last);
+      // A needle sought past what has arrived waits where it was put, for the audio to
+      // reach it. One that ran off the edge waits at the edge, keeping its speed for the
+      // rest: if it would have moved on, it is starved; at rest, it is only waiting.
+      // Before any of an opened track has come, the edge is its start.
+      if (platter.sought) {
+        // Held exactly where it was put: its first sample, once it comes, is that one.
+        position = before;
+        platter.firstFrame = true;
+      } else {
+        if (rate !== 0) starved = true;
+        position = Math.max(0, last);
+      }
       outLeft[index] = 0;
       outRight[index] = 0;
       continue;
@@ -179,6 +193,7 @@ export function render(
       outRight[index] = 0;
       continue;
     }
+    platter.sought = false;
     const whole = Math.floor(position);
     const cutoff = 1 / Math.max(1, Math.abs(rate));
     if (position === whole && cutoff === 1) {
@@ -245,6 +260,7 @@ export function step(platter: Platter, command: MotionCommand, sampleRate: numbe
         firstFrame: platter.motor !== 0 && !platter.held,
         following: platter.held,
         ended: false,
+        sought: true,
         // A stopped record put down somewhere stays there, even mid spin-down.
         rate: platter.motor === 0 ? 0 : platter.rate,
       };

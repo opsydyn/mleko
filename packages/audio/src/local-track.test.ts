@@ -278,18 +278,26 @@ it.effect("opens room for a track arriving in pieces, and gives each piece once,
   }),
 );
 
-it.effect("seeks an arriving track only as far as has come", () =>
-  Effect.gen(function* () {
-    const { open } = fixture(roomFor(48000 * 4, 48000, false), { complete: false, arrived: true });
-    const track = yield* open;
-    const second = new Float32Array(48000);
-    yield* track.append({ left: second, right: second });
-    track.seek(3);
-    expect(track.position()).toBe(1);
-    yield* track.append({ left: second, right: second });
-    track.seek(1.5);
-    expect(track.position()).toBe(1.5);
-  }),
+it.effect(
+  "seeks an arriving track anywhere in it, past what has come, and no further than its end",
+  () =>
+    Effect.gen(function* () {
+      const { open, sent } = fixture(roomFor(48000 * 4, 48000, false), {
+        complete: false,
+        arrived: true,
+      });
+      const track = yield* open;
+      const second = new Float32Array(48000);
+      yield* track.append({ left: second, right: second });
+      // Past what has come: the needle goes there, and waits for it.
+      track.seek(3);
+      expect(track.position()).toBe(3);
+      expect(sent().at(-1)).toMatchObject({ _tag: "Seek", seconds: 3 });
+      track.seek(9);
+      expect(track.position()).toBe(4);
+      track.seek(1.5);
+      expect(track.position()).toBe(1.5);
+    }),
 );
 
 it.effect("ends an arriving track where it stopped, when the rest will never come", () =>

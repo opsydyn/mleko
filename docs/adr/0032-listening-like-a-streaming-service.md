@@ -170,7 +170,7 @@ So 4a goes on, with two rules:
      - **`streamable` decides from the file's head alone which tracks stream,** and says why the others do not. It takes a 16-bit FLAC whose STREAMINFO gives its length, and an MP3 whose notes give its trim. Its samples must be at the deck's own rate. The head now carries a FLAC's bit depth and length, and an MP3's trim as soon as its notes count its frames.
      - **`decodedPieces` decodes the frames with one `AudioDecoder` into pieces.** It trims each run to the track's own samples, and maps a FLAC's positive samples as `decodeAudioData` does.
      - **A track opened on `roomFor` its whole length takes each piece with `append`.** The page keeps its own copy, for the picture and the analysis, and the deck is sent only the piece. `arrived` says how much has come.
-     - **A seek goes only as far as has come.** It lands at the edge of what has arrived, as a seek past today's opening does. A seek further on, which waits there for the audio, is left until the Player is wired and a listener can say whether it is wanted.
+     - **A seek goes only as far as has come.** It lands at the edge of what has arrived, as a seek past today's opening does. A seek further on, which waits there for the audio, is left until the Player is wired and a listener can say whether it is wanted. Built on 19 December 2026: see "A seek past what has come" below.
      - **The proof is in [`decoders.spec.ts`](../../apps/playground/browser/decoders.spec.ts).** Each fixture arrives 997 bytes or 64 KiB at a time, and is cut, checked and decoded into pieces. Every sample of every fixture is `decodeAudioData`'s, at the same length. With the FLAC mapping off, the four FLAC cases failed. With the MP3 trim a sample late, the four MP3 cases failed.
    - **The wiring, done 18 December 2026,** in [`first-light.ts`](../../apps/playground/src/first-light.ts) and [`music-source.ts`](../../apps/playground/src/music-source.ts).
      - **One request, read as it comes.** `arriving` asks once for the whole file. A read that breaks, or ends short of the file's length, is asked for again up to three times: from the last byte that came on our own server, and from the start, with what came left out, on one without ranges.
@@ -235,6 +235,23 @@ What it shows:
 - **Play itself is still about 1 ms,** before the device's own latency.
 
 The targets for "a track heard again" and "no gap to the next" are not measured here. They belong to slices 2 and 3.
+
+## A seek past what has come, 19 December 2026
+
+- **A seek on a track still arriving goes where it was sent.** Before, it landed at the edge of what had come, so a listener who sought three quarters of the way into a track still on its way heard it from somewhere else. Now the needle goes to the place, waits there silent until the audio reaches it, and plays on from it.
+- **The deck no longer clamps.** `seek` in [`local-track.ts`](../../packages/audio/src/local-track.ts) takes any place up to the track's length, which an arriving track knows from its file's head.
+- **The platter tells a seek from a deck that ran out.** In [`platter.ts`](../../packages/audio/src/platter.ts), a `Seek` marks the needle as sought until it plays a sample.
+  - **A sought needle** past what has arrived holds exactly where it was put, and its first sample once the audio comes is that one.
+  - **A needle that ran off the edge** waits at the edge as before.
+  - **Underruns:** the wait at a sought place is not counted as one; it is where the listener sent the deck. Once the needle has played on from there, running off the edge again counts as before.
+- **A track that stops short ends.** Where the rest never comes, the track is as long as what came, and a needle waiting past that end ends there.
+- **Tests:**
+  - three in the platter: the wait, its count, and its end;
+  - the deck's test now expects a seek past what has come to stay there;
+  - in the Player, a track arrives at about ten times its playing speed. It is sought four fifths of the way in, about 6 s before that place arrives. It stays there, silent, then plays on from it, with no underrun marked. Three runs passed.
+  - With the deck clamping again, or the platter forgetting a seek, the Player's test and a unit test failed.
+  - The property test that plays an arriving track exactly as a whole one still passes: running off the edge is unchanged.
+- **The Player says nothing while it waits.** The time shows the sought place, and the deck is silent. Whether a listener needs to be told it is waiting for the audio is left until one says so.
 
 ## Alternatives
 
