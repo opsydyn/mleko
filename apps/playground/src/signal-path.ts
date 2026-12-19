@@ -9,7 +9,7 @@ import type { Annunciator } from "@opsydyn/effect-knobs";
 const kilohertz = (rate: number) => `${Number((rate / 1000).toFixed(1))}`;
 
 /** What the display shows of a track's path: its annunciators, and what they say in words. */
-export interface SignalPath {
+interface SignalPath {
   readonly label: string;
   readonly items: ReadonlyArray<Annunciator>;
 }
@@ -21,25 +21,38 @@ export const noPath: SignalPath = {
     { text: "--k", lit: false },
     { text: "--bit", lit: false },
     { text: "DIRECT", lit: false },
+    { text: "OUT", lit: false },
   ],
 };
 
 /**
- * The path of a track whose file says `source`, played on a device at `device` Hz. The
- * file's rate and depth are lit as annunciators: an MP3 has no depth of its own, so its codec
- * is lit in that place. A file at the device's rate is played as it is, and "DIRECT" is
- * lit; any other is resampled once, and the display says to which rate. A file whose
- * head could not be read says only the rate it plays at.
+ * The path of a track whose file says `source`, played by the Player at `played` Hz, out
+ * of a device now at `device` Hz. The file's rate and depth are lit as annunciators: an MP3
+ * has no depth of its own, so its codec is lit in that place. A file at the Player's rate
+ * is played as it is; any other is resampled once, and the display says to which rate.
+ * "DIRECT" is lit only where nothing resamples it on the way out. Where the device has
+ * changed to another rate since the Player opened its audio, the browser resamples
+ * everything to it, and "OUT" is lit with the device's rate. A file whose head could not
+ * be read says only the rate it plays at.
  */
-export function signalPath(source: SourceFormat | undefined, device: number): SignalPath {
-  const to = kilohertz(device);
+export function signalPath(
+  source: SourceFormat | undefined,
+  played: number,
+  device = played,
+): SignalPath {
+  const to = kilohertz(played);
+  const out = kilohertz(device);
+  const resampledOut = device !== played;
+  const outItem = resampledOut ? { text: `OUT ${out}k`, lit: true } : { text: "OUT", lit: false };
+  const byBrowser = resampledOut ? `, resampled by the browser to ${out} kHz` : "";
   if (source === undefined)
     return {
-      label: `Signal path: played at ${to} kHz`,
+      label: `Signal path: played at ${to} kHz${byBrowser}`,
       items: [
         { text: "--k", lit: false },
         { text: "--bit", lit: false },
         { text: `→${to}k`, lit: true },
+        outItem,
       ],
     };
   const from = kilohertz(source.sampleRate);
@@ -47,13 +60,25 @@ export function signalPath(source: SourceFormat | undefined, device: number): Si
     source.bitsPerSample === undefined
       ? { text: source.codec.toUpperCase(), said: source.codec.toUpperCase() }
       : { text: `${source.bitsPerSample}bit`, said: `${source.bitsPerSample}-bit` };
-  const direct = source.sampleRate === device;
+  const asIs = source.sampleRate === played;
+  const way = asIs
+    ? resampledOut
+      ? `played at ${to} kHz${byBrowser}`
+      : "played as is"
+    : `resampled to ${to} kHz${resampledOut ? `, then by the browser to ${out} kHz` : ""}`;
   return {
-    label: `Signal path: ${from} kHz, ${depth.said}, ${direct ? "played as is" : `resampled to ${to} kHz`}`,
+    label: `Signal path: ${from} kHz, ${depth.said}, ${way}`,
     items: [
       { text: `${from}k`, lit: true },
       { text: depth.text, lit: true },
-      direct ? { text: "DIRECT", lit: true } : { text: `→${to}k`, lit: true },
+      asIs ? { text: "DIRECT", lit: !resampledOut } : { text: `→${to}k`, lit: true },
+      outItem,
     ],
   };
 }
+
+/**
+ * A deck's path, for whatever rate the output device has come to run at, or the Player's
+ * own where it has not changed.
+ */
+export type PathOf = (device: number | undefined) => SignalPath;

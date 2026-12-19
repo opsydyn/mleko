@@ -55,7 +55,8 @@ import {
   type LineIn,
   type LineInFailure,
 } from "@mleko/audio";
-import { noPath, signalPath, type SignalPath } from "./signal-path";
+import { outputRates } from "./output-device";
+import { noPath, type PathOf, signalPath } from "./signal-path";
 import {
   LoadTrack,
   MoveTransport,
@@ -2386,7 +2387,9 @@ export const showFirstLight = (
       repairRevision = 0;
     let usesRecordedSignals = !!trace;
     let tagsA: ShownTags = {};
-    let pathA: SignalPath = noPath;
+    let pathA: PathOf = () => noPath;
+    // The output device's rate, where it has changed since the Player opened its audio.
+    let deviceRate: number | undefined;
     let trackName = "",
       presetName = "First Light";
     // What the display reads: the playhead to a tenth of a second and the track's tempo.
@@ -2413,7 +2416,7 @@ export const showFirstLight = (
         playing: track ? track.playing() : session.stats().running,
         time: track ? clock(track.position()) : "-:--.-",
         bpm: bpm === undefined ? "---.-" : bpm.toFixed(1),
-        path: pathA,
+        path: pathA(deviceRate),
         low: shape.low,
         high: shape.high,
         grid: deckGrid(
@@ -2673,7 +2676,7 @@ export const showFirstLight = (
         const placed = (
           opened: Effect.Effect<Track, TrackFailure, Scope.Scope>,
           duration: number,
-          path: SignalPath,
+          path: PathOf,
         ) =>
           ScopedRef.set(
             side === "A" ? tracks : tracksB,
@@ -2738,7 +2741,7 @@ export const showFirstLight = (
         const install = (
           opened: Effect.Effect<Track, TrackFailure, Scope.Scope>,
           duration: number,
-          path: SignalPath,
+          path: PathOf,
         ) =>
           Effect.gen(function* () {
             yield* placed(opened, duration, path);
@@ -2777,7 +2780,7 @@ export const showFirstLight = (
               openTrack(audio, first, bus.inputs[side], bus.beats[side], opening === undefined),
               first.duration,
               // The file's own head says what it is; the browser decodes it to the device's rate.
-              signalPath(source, audio.sampleRate),
+              (device) => signalPath(source, audio.sampleRate, device),
             );
             return track && finishLoad(side, track, audio, bytes, toCome, whole);
           });
@@ -2913,7 +2916,7 @@ export const showFirstLight = (
             const track = yield* install(
               openArrivingTrack(audio, room, bus.inputs[side], bus.beats[side]),
               room.duration,
-              signalPath(decision.head, audio.sampleRate),
+              (device) => signalPath(decision.head, audio.sampleRate, device),
             );
             if (!track) return undefined;
             for (const piece of opening) yield* track.append(piece);
@@ -3305,6 +3308,15 @@ export const showFirstLight = (
       Effect.provide(browserChoices),
     );
     const controls = yield* mountControls;
+    // Where the output device changes to another rate, the display says the browser now
+    // resamples to it; back at the Player's own rate, it says nothing more.
+    const followingDevice = Stream.runForEach(outputRates, (rate) =>
+      Effect.sync(() => {
+        deviceRate = rate;
+        if (!closed) controls.setProps(readings());
+      }),
+    );
+    yield* Effect.forkScoped(followingDevice);
     // The Player's picture rests while the Rack shows its own; it wakes as it was left.
     let restingPicture = false;
     const rack = yield* mountRack({

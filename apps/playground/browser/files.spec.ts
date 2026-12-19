@@ -382,3 +382,48 @@ test("says on the display whether a track is played as it is or resampled, and t
     await expect(page.getByRole("img", { name: path(rate, depth) })).toBeAttached();
   }
 });
+
+// The output device can change during a session, as headphones plugged in, and run at
+// another rate than the Player opened its audio at. The browser then resamples everything
+// to it, and the display says so; back at the Player's rate, it says nothing more
+// (docs/adr/0033-audio-at-the-devices-rate.md). A context made after the test names a
+// rate is given that rate, as one made after a real change is given the new device's.
+test("says on the display when the browser resamples to an output device changed mid-session", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const Opened = window.AudioContext;
+    window.AudioContext = class extends Opened {
+      constructor(options?: AudioContextOptions) {
+        const rate = (window as { deviceRate?: number }).deviceRate;
+        super(rate === undefined ? options : { ...options, sampleRate: rate });
+      }
+    };
+  });
+  await page.goto("/");
+  const status = page.getByRole("status");
+  await expect(status).toHaveText("Ready");
+  const device = await page.evaluate(() => new AudioContext().sampleRate);
+  const name = device === 44100 ? "chain-44100.flac" : "chain-48000.flac";
+  const own = device === 44100 ? "44.1" : "48";
+  const [other, otherSaid] = device === 44100 ? [48000, "48"] : [44100, "44.1"];
+  await page
+    .getByLabel("MP3 audio")
+    .setInputFiles(new URL(`./fixtures/${name}`, import.meta.url).pathname);
+  await expect(status).toContainText(`${name} ready`);
+  const changeTo = (rate: number) =>
+    page.evaluate((rate) => {
+      (window as { deviceRate?: number }).deviceRate = rate;
+      navigator.mediaDevices.dispatchEvent(new Event("devicechange"));
+    }, rate);
+  const asIs = `Signal path: ${own} kHz, 16-bit, played as is`;
+  await expect(page.getByRole("img", { name: asIs })).toBeAttached();
+  await changeTo(other);
+  await expect(
+    page.getByRole("img", {
+      name: `Signal path: ${own} kHz, 16-bit, played at ${own} kHz, resampled by the browser to ${otherSaid} kHz`,
+    }),
+  ).toBeAttached();
+  await changeTo(device);
+  await expect(page.getByRole("img", { name: asIs })).toBeAttached();
+});
