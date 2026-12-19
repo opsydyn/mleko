@@ -534,6 +534,31 @@ for (const [name, rate, depth] of [
     ).toBeAttached();
   });
 
+// A decoding worker that dies while a track is on its way gives nothing back, and nothing
+// else says so. Once it has been sent frames and given nothing for 5 s, the load fails,
+// saying how much came, and the deck keeps that (docs/adr/0034-audio-work-off-the-page.md).
+test("says the track stopped short where its decoding worker dies on the way", async ({ page }) => {
+  const track = await streamable(page);
+  // The whole file takes about 9.5 s to come: the worker dies with most of it to come.
+  const server = await paced(track, { latency: 40, bytesPerSecond: 400_000 });
+  try {
+    await loadLongTone(page, server.address);
+    // The track's worker, and the one kept ready for the next, close as a crashed one ends.
+    for (const worker of page.workers())
+      if (worker.url().includes("audio-decode-worker")) await worker.evaluate(() => self.close());
+    const status = page.locator("#status");
+    await expect(status).toContainText("the decoding worker stopped answering", {
+      timeout: 15_000,
+    });
+    await expect(status).toContainText("only its first");
+    // The deck still holds what came, and the track was not taken for whole.
+    await expect(page.getByRole("slider", { name: "Track position", exact: true })).toBeVisible();
+    expect((await marks(page))["extended"]).toBeUndefined();
+  } finally {
+    await server.close();
+  }
+});
+
 test("sounds from what came, before the rest of it has come", async ({ page }) => {
   await serve(page, await streamable(page), [], { breakAt: 512 * 1024 });
   await loadLongTone(page);
