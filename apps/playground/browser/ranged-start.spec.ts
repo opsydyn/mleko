@@ -559,6 +559,42 @@ test("says the track stopped short where its decoding worker dies on the way", a
   }
 });
 
+// The scrub dial drags the record only as far as has come: the edge of what has arrived
+// stops it, as a track's end does, and that is not the deck starving. Nor does the record
+// run on to where the hand reached once the audio comes
+// (docs/adr/0032-listening-like-a-streaming-service.md).
+test("stops the scrub dial at the edge of what has come, uncounted, and does not run on", async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  const track = await streamable(page);
+  // About 1.4 times faster than the MP3 plays: 18 s of it has come about 13 s in.
+  const server = await paced(track, { latency: 40, bytesPerSecond: 60_000 });
+  try {
+    await loadLongTone(page, server.address);
+    const time = page.getByRole("img", { name: /^Time / });
+    const seconds = async () => {
+      const [, minutes, rest] = /^Time (\d+):(\d+(?:\.\d)?)$/.exec(
+        (await time.getAttribute("aria-label")) ?? "",
+      )!;
+      return Number(minutes) * 60 + Number(rest);
+    };
+    // Eighty eighths of a turn: 18 s on, far past the second or so that has come.
+    const dial = page.getByRole("spinbutton", { name: "Scrub" });
+    for (let press = 0; press < 80; press++) await dial.press("PageUp");
+    await page.waitForTimeout(1500);
+    const stopped = await seconds();
+    expect(stopped).toBeLessThan(10);
+    expect((await marks(page))["underran"]).toBeUndefined();
+    // Long after 18 s of it has come, the record is still where the edge stopped it.
+    await page.waitForTimeout(15_000);
+    expect(await seconds()).toBeLessThan(stopped + 1);
+    expect((await marks(page))["underran"]).toBeUndefined();
+  } finally {
+    await server.close();
+  }
+});
+
 test("sounds from what came, before the rest of it has come", async ({ page }) => {
   await serve(page, await streamable(page), [], { breakAt: 512 * 1024 });
   await loadLongTone(page);
