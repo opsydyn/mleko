@@ -82,3 +82,45 @@ it.effect("never wraps its readouts, so a wider value cannot make the pane talle
     expect(Option.getOrUndefined(Style.get(style, "flexWrap"))).toBe("nowrap");
   }),
 );
+
+const Annunciated = Html.component({
+  name: "Annunciated",
+  message: Schema.Never,
+  model: Schema.Null,
+}).make({
+  init: () => null,
+  update: {},
+  view: (h) =>
+    Lcd(h, {
+      label: "Deck A",
+      readouts: [{ caption: "Time", value: "1" }],
+      annunciators: {
+        label: "96 kHz, 24-bit, resampled to 48 kHz",
+        items: [
+          { text: "96k", lit: true },
+          { text: "24bit", lit: true },
+          { text: "Direct", lit: false },
+        ],
+      },
+    }),
+});
+
+it.effect("names its annunciators in words, and lights only the lit ones", () =>
+  Effect.gen(function* () {
+    const s = yield* HtmlScene.make(Annunciated, {});
+    s.expect(HtmlLocator.role("img", { name: "96 kHz, 24-bit, resampled to 48 kHz" })).toExist();
+    s.expect(HtmlLocator.role("img", { name: "Time 1" })).toExist();
+    // A 1 lights two segments; two annunciators are lit, and the third is only printed.
+    expect(s.all(Locator.attr("data-lit"))).toHaveLength(4);
+    expect(s.all(Locator.text("Direct"))).toHaveLength(1);
+  }),
+);
+
+it.effect("stacks its annunciators under its readouts, which keep their one row", () =>
+  Effect.gen(function* () {
+    const s = yield* HtmlScene.make(Annunciated, {});
+    const pane = s.query(HtmlLocator.role("group", { name: "Deck A" }));
+    const style = Style.fromClassName(String(pane?.attrs?.["class"] ?? "")).style;
+    expect(Option.getOrUndefined(Style.get(style, "flexDirection"))).toBe("column");
+  }),
+);

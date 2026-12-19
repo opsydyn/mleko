@@ -281,6 +281,20 @@ function found(bytes: Uint8Array): Found | "none" | "wait" {
   return "none";
 }
 
+/** What a file is, as its own head says: its codec, its rate, and for FLAC its bits. */
+export type SourceFormat = Pick<EncodedHead, "codec" | "sampleRate" | "bitsPerSample">;
+
+/**
+ * What a file is, from its opening bytes, or nothing where they are not an MP3's or a
+ * FLAC's, or say too little yet.
+ */
+export function sourceFormat(bytes: Uint8Array): SourceFormat | undefined {
+  const known = found(bytes);
+  if (typeof known === "string") return undefined;
+  const { codec, sampleRate, bitsPerSample } = known.head;
+  return { codec, sampleRate, ...(bitsPerSample === undefined ? {} : { bitsPerSample }) };
+}
+
 /** A FLAC's head and where its frames start, once every metadata block's header has come. */
 function flacHead(bytes: Uint8Array, from: number): Found | undefined {
   const audio = flacAudio(bytes, from);

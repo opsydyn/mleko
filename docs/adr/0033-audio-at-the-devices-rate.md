@@ -1,6 +1,6 @@
 # Audio at the device's own rate
 
-Accepted, 17 December 2026. Steps 1 to 3 and step 5 are built, and what they found is below. The display of the path is not. It revises the 48 kHz clock that [ADR 0002](0002-local-files.md) set and [ADR 0004](0004-platter-playback.md) kept, for what the listener hears. The picture keeps its 48 kHz input. It builds on ADR 0004's audiophile requirement: a track at 1× plays its decoded samples exactly, with nothing in the way when the filter is off.
+Accepted, 17 December 2026. All five steps are built, the display of the path the last of them, and what they found is below. It revises the 48 kHz clock that [ADR 0002](0002-local-files.md) set and [ADR 0004](0004-platter-playback.md) kept, for what the listener hears. The picture keeps its 48 kHz input. It builds on ADR 0004's audiophile requirement: a track at 1× plays its decoded samples exactly, with nothing in the way when the filter is off.
 
 ## Context
 
@@ -43,7 +43,7 @@ So a CD-rate FLAC, on that machine, is resampled from 44.1 to 48 kHz and back to
 1. **A test that what leaves the deck is the file's samples.** A CD-rate FLAC fixture is played at 1×, through the deck and the mixer with the filter off, in a context at the file's rate. The samples reaching the destination are compared with the decoded file's, and must be equal. It runs before any change, at today's 48 kHz, with a fixture at 48 kHz, so that it starts by passing.
 2. **Every 48 kHz check becomes a check that rates match.** The test runs again at 44.1 kHz, and the deck, the mixer, the tempo and beat analysis and the platter's spin take the context's rate. Most of these already take a `sampleRate`. The check in `local-track.ts` and the one in `dj-mixer.ts` are the two that refuse.
 3. **The picture's window is resampled to 48 kHz** where the context runs at another rate. ADR 0001's projectM comparison and the picture's own browser checks stay green.
-4. **The path is shown on the deck's display,** by an effect-knobs component.
+4. **The path is shown on the deck's display,** by an effect-knobs component. Done, 19 December 2026: see below.
 5. **The streaming resampler,** with ADR 0032's slice 4a, which needs it. Done, 18 December 2026: see below.
 
 ## The first test, 17 December 2026
@@ -68,6 +68,25 @@ The test fails when it should: with the deck's copy made one part in a million q
 - **The picture's browser checks and its projectM comparison pass at 44.1 kHz,** since the whole browser suite ran at this machine's 44.1 kHz.
 
 **Found on the way:** the beat tracker is a twentieth of a percent less exact than one test assumed. It reads a 120 BPM click at 44.1 kHz as 120.06, because a beat is 200.45 of its 2.5 ms frames there, and at 48 kHz exactly 200, which had hidden this. Real tracks are no rounder at 48 kHz. The DJ test that doubles a tempo now allows for the display's rounding.
+
+## Step 4, the path on the display, 19 December 2026
+
+- **The library's `Lcd` takes annunciators.** These are words printed on a display's glass, lit or not, as a CD player's display says "24bit" or "DIRECT". They sit in a row under the readouts, lit in the segments' ink, or as the faint print an unlit one still shows. The readouts keep their one row above them. A screen reader hears the row as one image, named in words by the caller, since the annunciators are shorthand. Without them, an `Lcd` is drawn as it was.
+- **The Player's display lights three.**
+  - **The file's own rate,** such as "44.1k" or "96k".
+  - **Its depth, or its codec:** "16bit" or "24bit" for a FLAC. An MP3 has no depth of its own, so "MP3" is lit in that place.
+  - **The path:** "DIRECT" where the file's rate is the device's, or the rate it is resampled to, such as "→44.1k".
+  - **In words,** for example "Signal path: 96 kHz, 24-bit, resampled to 48 kHz". Before a track, all three are unlit. A file whose head cannot be read, such as a WAV, lights only the rate it plays at.
+- **Where it comes from.** `sourceFormat` in the audio package reads the file's head from its opening bytes, as the streamed path already did. A file in hand is read before the browser decodes it: decoding takes the bytes for its own, and reading them after failed the load. That was found by loading a file in the Player, not by a test. A streamed track gives the head it was already cut by.
+- **Shorthand from the ADR's wording.** The decision above asked for "44.1 kHz · 16-bit · played as is". The display is 147 px wide, so it lights "44.1k 16bit DIRECT", and keeps the words for its name.
+- **The display grew from 50 to 65 px tall** to hold the row. It keeps that height with no track loaded.
+- **Tests:**
+  - the library's pane names its annunciators and lights only the lit ones;
+  - `signalPath` and `sourceFormat` are tested on the fixtures and on a 96 kHz, 24-bit FLAC's figures;
+  - in the Player, a test loads a 44.1 kHz FLAC, a 48 kHz FLAC and an MP3, and reads the display's words against the device's own rate;
+  - the resampled streamed start checks its words.
+  - With "DIRECT" never lit, or the path never set on a load, the Player's test failed.
+- **The display says only what reaches the fader,** as the consequences below say. A tempo away from 1×, the filter, or a level below unity changes the samples, and is not shown here.
 
 ## Step 5, the streaming resampler, 18 December 2026
 

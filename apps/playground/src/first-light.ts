@@ -43,6 +43,7 @@ import {
   openTrack,
   openingBytes,
   roomFor,
+  sourceFormat,
   streamable,
   openDjMixer,
   type DjMixer,
@@ -54,6 +55,7 @@ import {
   type LineIn,
   type LineInFailure,
 } from "@mleko/audio";
+import { noPath, signalPath, type SignalPath } from "./signal-path";
 import {
   LoadTrack,
   MoveTransport,
@@ -1435,6 +1437,11 @@ const Controls = Html.component({
     djVisible: Schema.Boolean,
     time: Schema.String,
     bpm: Schema.String,
+    // The track's way to the speakers, as annunciators under the time and the tempo.
+    path: Schema.Struct({
+      label: Schema.String,
+      items: Schema.Array(Schema.Struct({ text: Schema.String, lit: Schema.Boolean })),
+    }),
     // The loaded track's loudness, column by column, and how far through it playback is.
     low: Schema.Array(Schema.Number),
     high: Schema.Array(Schema.Number),
@@ -1953,6 +1960,7 @@ const Controls = Html.component({
                       { caption: "Time", value: h.props.time, digits: 5 },
                       { caption: "BPM", value: h.props.bpm, digits: 4 },
                     ],
+                    annunciators: h.props.path,
                   }),
                 ),
                 h.div
@@ -2378,6 +2386,7 @@ export const showFirstLight = (
       repairRevision = 0;
     let usesRecordedSignals = !!trace;
     let tagsA: ShownTags = {};
+    let pathA: SignalPath = noPath;
     let trackName = "",
       presetName = "First Light";
     // What the display reads: the playhead to a tenth of a second and the track's tempo.
@@ -2404,6 +2413,7 @@ export const showFirstLight = (
         playing: track ? track.playing() : session.stats().running,
         time: track ? clock(track.position()) : "-:--.-",
         bpm: bpm === undefined ? "---.-" : bpm.toFixed(1),
+        path: pathA,
         low: shape.low,
         high: shape.high,
         grid: deckGrid(
@@ -2663,6 +2673,7 @@ export const showFirstLight = (
         const placed = (
           opened: Effect.Effect<Track, TrackFailure, Scope.Scope>,
           duration: number,
+          path: SignalPath,
         ) =>
           ScopedRef.set(
             side === "A" ? tracks : tracksB,
@@ -2695,6 +2706,7 @@ export const showFirstLight = (
                 generation++;
                 trackName = file.name;
                 tagsA = shown;
+                pathA = path;
                 bpm = undefined;
                 beatOffset = 0;
                 beats = [];
@@ -2726,9 +2738,10 @@ export const showFirstLight = (
         const install = (
           opened: Effect.Effect<Track, TrackFailure, Scope.Scope>,
           duration: number,
+          path: SignalPath,
         ) =>
           Effect.gen(function* () {
-            yield* placed(opened, duration);
+            yield* placed(opened, duration, path);
             yield* reached("ready", { name: file.name, side });
             return yield* placedTrack;
           });
@@ -2744,6 +2757,8 @@ export const showFirstLight = (
         ) =>
           Effect.gen(function* () {
             yield* reached("decode started", { bytes: bytes.byteLength, of: size });
+            // Read before decoding, which takes the bytes for its own.
+            const source = sourceFormat(new Uint8Array(bytes));
             const cut = openingBytes(new Uint8Array(bytes), undefined, size);
             const opening = cut === undefined ? undefined : yield* openingIn(audio, bytes, cut);
             // Decoded at once where there is no opening, and otherwise once the deck is ready.
@@ -2761,6 +2776,8 @@ export const showFirstLight = (
             const track = yield* install(
               openTrack(audio, first, bus.inputs[side], bus.beats[side], opening === undefined),
               first.duration,
+              // The file's own head says what it is; the browser decodes it to the device's rate.
+              signalPath(source, audio.sampleRate),
             );
             return track && finishLoad(side, track, audio, bytes, toCome, whole);
           });
@@ -2896,6 +2913,7 @@ export const showFirstLight = (
             const track = yield* install(
               openArrivingTrack(audio, room, bus.inputs[side], bus.beats[side]),
               room.duration,
+              signalPath(decision.head, audio.sampleRate),
             );
             if (!track) return undefined;
             for (const piece of opening) yield* track.append(piece);
