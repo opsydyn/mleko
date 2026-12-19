@@ -163,9 +163,9 @@ for (const server of servers)
  * whose cache in memory keeps nothing the size of these tracks.
  */
 for (const server of servers)
-  for (const [link, conditions] of Object.entries(links))
+  for (const [link, conditions] of [...Object.entries(links), ["no", undefined] as const])
     for (const title of tracks)
-      test(`${title} heard again from the ${server.name} server over a ${link} link`, async () => {
+      test(`${title} heard again from the ${server.name} server over ${link === "no" ? "no" : `a ${link}`} link`, async () => {
         test.skip(!server.here(), `The ${server.name} server is not running`);
         const { channel, baseURL, viewport, deviceScaleFactor, launchOptions } =
           test.info().project.use;
@@ -192,11 +192,24 @@ for (const server of servers)
           await expect
             .poll(async () => (await milestones(page))["extended"], { timeout: 300_000 })
             .toBeDefined();
+          // And kept whole by the Player, once all of it has been written.
+          await expect
+            .poll(() =>
+              page.evaluate(async () => (await (await caches.open("mleko-tracks")).keys()).length),
+            )
+            .toBe(1);
           const heard = cached.length;
           const all: Array<Record<string, number>> = [];
           for (let run = 0; run < runs; run++) {
             const row = await find(page, server, title);
-            await cdp.send("Network.emulateNetworkConditions", { offline: false, ...conditions });
+            // With no network, nothing at all can be asked: the track plays from where the
+            // Player kept it, or not at all.
+            await cdp.send(
+              "Network.emulateNetworkConditions",
+              conditions === undefined
+                ? { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 }
+                : { offline: false, ...conditions },
+            );
             await page.evaluate(() => performance.clearMarks());
             await row.dblclick();
             await expect

@@ -506,6 +506,68 @@ test("plays a track heard before from the browser's own cache, and asks for none
   }
 });
 
+// A track played is kept whole in the browser, and plays again with no network at all
+// (docs/adr/0032-listening-like-a-streaming-service.md, "Slice 2's second half").
+const keptFiles = (page: Page) =>
+  page.evaluate(async () => (await (await caches.open("mleko-tracks")).keys()).length);
+
+test("keeps a track played whole, and plays it again with no network", async ({ page }) => {
+  const track = await streamable(page);
+  const server = await paced(track, { latency: 40, bytesPerSecond: 2_000_000 });
+  // Only what the Player keeps itself: the browser's own cache is left out of it.
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Network.enable");
+  await cdp.send("Network.setCacheDisabled", { cacheDisabled: true });
+  try {
+    await loadLongTone(page, server.address);
+    await expect
+      .poll(async () => (await marks(page))["extended"], { timeout: 30_000 })
+      .toBeDefined();
+    await expect.poll(() => keptFiles(page)).toBe(1);
+    const library = page.getByRole("group", { name: "Music library" });
+    const kept = page.getByRole("group", { name: "Kept tracks" }).locator("p");
+    await page.getByRole("button", { name: "Music library" }).click();
+    await expect(kept).toHaveText(`Kept: 1 track, ${Math.round(track.length / 1e6)} MB of 2 GB`);
+    // With no network at all, the track picked again plays from where it is kept.
+    await page.context().setOffline(true);
+    await page.evaluate(() => performance.clearMarks());
+    await library.getByRole("row", { name: /^Long Tone/ }).dblclick();
+    await expect.poll(async () => (await marks(page))["ready"]).toBeDefined();
+    await page.getByRole("button", { name: "Close the library" }).click();
+    await page.getByRole("button", { name: "Play", exact: true }).click();
+    await expect(page.getByRole("meter", { name: "Left output" })).not.toHaveAttribute(
+      "aria-valuetext",
+      "silent",
+    );
+    expect(server.asked).toHaveLength(1);
+    // The listener can keep more, and can let it all go.
+    await page.getByRole("button", { name: "Music library" }).click();
+    await page.getByRole("button", { name: "How much to keep" }).click();
+    await expect(kept).toContainText("of 5 GB");
+    await page.getByRole("button", { name: "Clear the kept tracks" }).click();
+    await expect(kept).toHaveText("Kept: none yet, up to 5 GB");
+    expect(await keptFiles(page)).toBe(0);
+  } finally {
+    await page.context().setOffline(false);
+    await server.close();
+  }
+});
+
+test("keeps nothing of a track left before all of it came", async ({ page }) => {
+  const track = await streamable(page);
+  // About twenty seconds for the whole file to come.
+  const server = await paced(track, { latency: 40, bytesPerSecond: 200_000 });
+  try {
+    await loadLongTone(page, server.address);
+    // Left long before the rest came, for a page of its own.
+    await page.goto("/?library");
+    await page.waitForTimeout(500);
+    expect(await keptFiles(page)).toBe(0);
+  } finally {
+    await server.close();
+  }
+});
+
 test("waits at a place sought past what has come, and plays from it once it comes", async ({
   page,
 }) => {
@@ -667,6 +729,8 @@ test("keeps what came on the deck when the rest never comes, and says how much a
   // The deck still holds the track, as long as what came and no longer.
   await expect(page.getByRole("slider", { name: "Track position", exact: true })).toBeVisible();
   expect((await marks(page))["extended"]).toBeUndefined();
+  // Nothing of it is kept to play again: only a file that came whole is.
+  expect(await keptFiles(page)).toBe(0);
 });
 
 test("goes today's way, opening then whole, for an MP3 with nothing to trim it by", async ({

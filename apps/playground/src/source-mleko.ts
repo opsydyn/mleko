@@ -156,6 +156,7 @@ const trackOf = (source: SourceId, id: string, summary: typeof Summary.Type): So
     ...(summary.year === undefined ? {} : { year: Number(summary.year) }),
     ...(suffix === undefined ? {} : { suffix }),
     ...(summary.seconds === undefined ? {} : { seconds: summary.seconds }),
+    bytes: summary.bytes,
     ...(summary.picture === undefined ? {} : { cover: summary.picture }),
     // The server keeps a file under its content's hash, which names the recording
     // anywhere, as does the MusicBrainz id its tags gave.
