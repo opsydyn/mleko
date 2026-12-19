@@ -1,6 +1,6 @@
 # Audio work off the page's thread, by Effect's workers
 
-Accepted, 18 December 2026. Steps 1 and 2, track analysis and decoding as a track arrives, are built, and what they found is below. It adds a dependency, `@effect/platform-browser`, and moves the Player's heaviest audio work into workers that speak Effect's own RPC.
+Accepted, 18 December 2026. All three steps are done: track analysis and decoding as a track arrives are built, and the picture is measured. What each found is below. It adds a dependency, `@effect/platform-browser`, and moves the Player's heaviest audio work into workers that speak Effect's own RPC.
 
 ## Context
 
@@ -118,12 +118,31 @@ Both are platform-neutral. The browser's half, `BrowserWorker.layer` for the pag
 - **Sizes:** the decoding worker's script is 169 KB, 55 KB gzipped. The page's own script grew by 2 KB.
 - **Left for step 3:** what the page's thread still does while a track arrives is reading the bytes, cutting them into frames, and copying each piece into the deck's room. Step 3 measures the picture's frames.
 
+## Step 3, the picture while a track arrives, 18 December 2026
+
+The track was the 48 kHz one the Player resamples, 122 s long, over the good link, with the deck playing and the picture drawing. Decoding on the page was had in the same build by refusing the decoding worker's script, so the page took over, as it did before step 2.
+
+- **The picture lost no frames either way.**
+  - At full speed, five runs each: every frame came 16.7 ms after the last, with no frame skipped, while the track arrived.
+  - With Chrome's CPU slowed fourfold, three runs each: the picture drew at 39 to 42 frames a second either way, with 33 ms between frames at the 95th percentile.
+  - Chrome gives the picture's frames priority over other work. The work of decoding comes in pieces short enough to fit between frames.
+- **What decoding on the page cost was the track's arrival.**
+  - At full speed, the whole track was in place about 0.4 s sooner with the worker.
+  - Slowed fourfold, the whole track took 94 to 104 s to arrive decoded on the page, barely ahead of playback, against 2.3 to 2.5 s with the worker. A start was ready 1.5 to 4.4 s after the pick on the page, against 0.7 s with the worker.
+- **A profile of the page's thread** over the same window, at full speed, found:
+  - about 1,300 ms of script decoding on the page, and 485 ms with the worker;
+  - one function, gone with the worker, took 510 ms of it. The script is minified, so it is named here by elimination: the resampler.
+  - The profiler slows what it watches, so these are larger than the work itself. ADR 0033's 12 ms per second of audio would make 1.5 s for this track, and was measured outside the browser.
+- **The probe that came first was wrong.** A task posted every 4 ms found the thread held 250 to 350 ms either way. Work run while its timer waited was not seen, and the profile was. It is not kept.
+- **A test keeps the gain.** With the CPU slowed fourfold and the picture drawing, the whole resampled track must arrive within 10 s. It arrived in 1.7 to 2.6 s over five runs. With the decoding worker refused, it failed.
+- **The limit of the slowed measure.** Chrome's throttle slows only the page's own thread, not its workers. A slow machine slows its workers too, but on another core, beside the picture rather than against it.
+
 ## What would show it
 
 - No hand-made `postMessage` protocol is left in the Player.
 - The page's thread does no decoding or resampling while a track arrives.
 - The timed starts stay within 300 ms over the good link.
-- Step 3's measurement shows the picture's frames no worse than before, and says by how much better.
+- Step 3's measurement shows the picture's frames no worse than before, and says by how much better. It did: no worse, and no better, since Chrome kept the frames either way; the gain was the track's arrival on a slow page, 2.5 s against 100 s.
 
 ## To be reviewed when
 

@@ -374,6 +374,35 @@ test("is ready on a good link within 300 ms, resampled as it streams", async ({ 
   }
 });
 
+// A slow page, drawing its picture, while a resampled track arrives over the good link.
+// Chrome favours the picture's frames over other work, so decoding on the page lost: the
+// whole track took 94 to 104 s to arrive, barely ahead of playback. Decoded in a worker, it
+// takes 2.3 to 2.5 s (docs/adr/0034-audio-work-off-the-page.md, step 3). Chrome's throttle
+// slows only the page's own thread, not its workers.
+test("a slow page drawing its picture has the whole of a resampled track within 10 s", async ({
+  page,
+}) => {
+  const { track } = await otherRate(page);
+  const server = await paced(track, { latency: 40, bytesPerSecond: 20e6 / 8 });
+  try {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+    await loadLongTone(page, server.address);
+    await page.getByRole("button", { name: "Play", exact: true }).click();
+    await expect
+      .poll(async () => (await marks(page))["extended"], { timeout: 10_000 })
+      .toBeDefined();
+    const at = await times(page);
+    test.info().annotations.push({
+      type: "ready to extended, slowed (ms)",
+      description: ((at["extended"] ?? 0) - (at["ready"] ?? 0)).toFixed(0),
+    });
+    expect(((await marks(page))["extended"] as { seconds: number }).seconds).toBeGreaterThan(80);
+  } finally {
+    await server.close();
+  }
+});
+
 // Where no decoding worker can start, the track is decoded on the page, as it was before
 // the worker, and still streams (docs/adr/0034-audio-work-off-the-page.md).
 test("streams a track decoded on the page where no decoding worker can start", async ({ page }) => {
