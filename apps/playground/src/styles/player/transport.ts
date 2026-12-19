@@ -391,6 +391,21 @@ Global.rule(".player-browser-foot", {
   gap: "10px",
 });
 /* The filters stand in a row under the search, each no wider than it needs. */
+/* What is kept of the tracks played: how much, and the keys for its size and to clear it. */
+Global.rule(".player-browser-kept", {
+  display: "flex",
+  alignItems: "flex-end",
+  gap: "10px",
+});
+Global.rule(".player-browser-kept > .player-library-note", {
+  flex: "1 1 0",
+  minWidth: "0",
+  margin: "0",
+  paddingBottom: "7px",
+  overflow: "hidden",
+  whiteSpace: "nowrap",
+  textOverflow: "ellipsis",
+});
 Global.rule(".player-browser-filters", {
   display: "grid",
   gridTemplateColumns: "repeat(3, minmax(0, 220px))",

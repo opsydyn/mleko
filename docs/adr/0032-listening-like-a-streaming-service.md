@@ -357,7 +357,7 @@ What it shows:
 
 ## Slice 2's second half, designed, 19 December 2026
 
-Proposed, for review before it is built. The first half left "a track heard again" short of one thing: with no network. The browser's cache needs the network for the browser's leave to send a key, once that leave is an hour old, and the browser may clear it whenever it likes. The listener can neither see nor clear what it holds.
+Accepted on 19 December 2026, and built: see "Slice 2's second half, built" below. The first half left "a track heard again" short of one thing: with no network. The browser's cache needs the network for the browser's leave to send a key, once that leave is an hour old, and the browser may clear it whenever it likes. The listener can neither see nor clear what it holds.
 
 **What "with no network" means here.** The Player is open, and the track was played before. A track picked from the list that is showing, or from a list of what is kept, plays with no request at all. Opening the Player itself with no network needs a service worker to hold the page. That is not part of this.
 
@@ -403,6 +403,36 @@ Proposed, for review before it is built. The first half left "a track heard agai
 - 2 GB as the first size: about 200 MP3s or 60 FLACs.
 - Whether tracks from Navidrome should be kept at all, given they are named by id alone.
 - Whether a list of kept tracks, to pick from with no network, is needed now, or once the Player can open with no network.
+
+## Slice 2's second half, built, 19 December 2026
+
+- **Built as designed,** in [`kept-tracks.ts`](../../apps/playground/src/kept-tracks.ts), with these differences:
+  - **The index is in local storage, not IndexedDB.** It is a few hundred entries at most, read and written whole. It is counted again from Cache Storage itself whenever the panel counts, so it follows what the cache holds.
+  - **Each file's length is kept in a header of its own** on the kept response, and a kept file is taken only while that length matches the size the source gives. Both sources give one now: our server's summary always did, and a Navidrome song's `size` is carried on the track.
+  - **The panel counts what is kept** when it opens and after a pick, since a track is kept only once all of it has come.
+- **In the library panel:** "Kept: 3 tracks, 41 MB of 2 GB", a SIZE key that steps through 1, 2, 5 and 10 GB, and a CLEAR key. A smaller size lets the least lately played go at once.
+- **Measured** again, the replay cases with the kept files, and a case with no network at all:
+
+| Sound after a press, p50 / p95 (ms) | Heard again, from the list | Heard again, kept | Target |
+| ----------------------------------- | -------------------------- | ----------------- | ------ |
+| Good link, FLAC                     | 77 / 79                    | 61 / 84           | 150    |
+| Good link, MP3                      | 74 / 90                    | 58 / 61           | 150    |
+| Slow link, FLAC                     | 79 / 106                   | 68 / 72           | 150    |
+| Slow link, MP3                      | 74 / 91                    | 48 / 58           | 150    |
+| No network, FLAC                    | could not play             | 63 / 67           | 150    |
+| No network, MP3                     | could not play             | 55 / 57           | 150    |
+
+- **The target is met in full,** "with no network" included: no replay asked for its audio, on any link.
+- **Tests:**
+  - **In the Player (`ranged-start.spec.ts`):**
+    - a track played whole is kept, and the panel says so;
+    - picked again with the network off, and the browser's own cache off, it plays, and the server is asked for it once in all;
+    - SIZE steps the size, and CLEAR lets it all go;
+    - a track left before all of it came, and one whose rest never came, keep nothing.
+  - **Unit tests:** what a file is kept under, and which kept files go first.
+  - **Fault checks:** with nothing ever kept, nothing ever found, a file cut short kept, or CLEAR letting nothing go, a Player test failed.
+- **Not shown:** a kept file the source has since replaced. A kept file of another length than the source now gives is let go, but no test replaces a file under a track. Nor is a browser that refuses to keep, or keeps less than the size set.
+- **Still to come:** opening the Player itself with no network, which needs a service worker.
 
 ## Alternatives
 

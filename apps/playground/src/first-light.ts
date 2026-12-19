@@ -67,7 +67,10 @@ import {
 import {
   BrowseAlbums,
   BrowseArtists,
+  ClearKept,
   ConnectLibrary,
+  CountKept,
+  ResizeKept,
   OpenAlbum,
   FetchCover,
   FetchSong,
@@ -78,6 +81,7 @@ import {
   SearchLibrary,
   libraryLayer,
 } from "./library";
+import { keptSizes } from "./kept-tracks";
 import { browserChoices, KeepChoice, RecallChoice } from "./choices";
 import { repairedCopy, type RepairOffer } from "./preset-repair";
 import presetUrl from "../../../verification/fixtures/first-light.milk?url&no-inline";
@@ -295,6 +299,10 @@ const Action = UiSchema.TaggedEnum({
   Paged: { to: Schema.Literals(["Next", "Previous"]) },
   Chosen: { id: Schema.String },
   Fetched: { id: Schema.String },
+  // What the Player keeps of the tracks it has played: counted, its size stepped, cleared.
+  KeptCounted: { used: Schema.Number, size: Schema.Number, tracks: Schema.Number },
+  KeptSized: {},
+  KeptCleared: {},
   LibraryFailed: { reason: Schema.String },
   // The keys for what the screen lists, a page of albums or of artists, one picked or
   // opened, the order albums are listed in, and the key that goes back to where one was.
@@ -652,6 +660,13 @@ const filterOf = (
     onEmit: { Picked: ({ value: picked }) => Action.Filtered({ field, value: picked }) },
   });
 type Action = (typeof Action)["Type"];
+
+/** Asks how much of the tracks played is kept (docs/adr/0032-listening-like-a-streaming-service.md). */
+const counting = CountKept.make().pipe(Command.map(Action.KeptCounted));
+
+/** An amount of storage as the panel says it: megabytes under a gigabyte, gigabytes over. */
+const amount = (bytes: number) =>
+  bytes < 1e9 ? `${Math.round(bytes / 1e6)} MB` : `${Number((bytes / 1e9).toFixed(1))} GB`;
 /** What the library's screen shows of the Player. */
 type LibraryShown = {
   readonly library: boolean;
@@ -686,6 +701,7 @@ type LibraryShown = {
   readonly artistPicked: string;
   readonly opened: typeof Named.Type | null;
   readonly byArtist: typeof Named.Type | null;
+  readonly kept: { readonly used: number; readonly size: number; readonly tracks: number };
 };
 /** The list shown, as its pages stand. */
 const heldOf = (model: LibraryShown) =>
@@ -1014,6 +1030,50 @@ const libraryScreen = (h: Html.H<Action>, model: LibraryShown, playing: string) 
           }),
         ),
       ),
+      // What is kept of the tracks played, so that one heard again needs no network: how
+      // much, the key that steps how much may be kept, and the key that lets it all go.
+      h.div
+        .class("player-browser-kept")
+        .attrs({ role: "group", "aria-label": "Kept tracks" })
+        .children(
+          // Said as it changes, but not the panel's status, which says what the library is.
+          h.p
+            .class("player-library-note")
+            .attrs({ "aria-live": "polite" })
+            .children(
+              model.kept.tracks === 0
+                ? `Kept: none yet, up to ${amount(model.kept.size)}`
+                : `Kept: ${model.kept.tracks} track${model.kept.tracks === 1 ? "" : "s"}, ` +
+                    `${amount(model.kept.used)} of ${amount(model.kept.size)}`,
+            ),
+          h.span.class("player-browser-key").children(
+            PushButton(h, {
+              key: "kept-size",
+              props: {
+                label: "How much to keep",
+                legend: "SIZE",
+                shape: "Key",
+                ring: "#8fe08a",
+                lit: false,
+                hint: "How much of the tracks played is kept, to play again with no network",
+              },
+              onEmit: { Pressed: () => Action.KeptSized(), Released: () => undefined },
+            }),
+          ),
+          h.span.class("player-browser-key").children(
+            PushButton(h, {
+              key: "kept-clear",
+              props: {
+                label: "Clear the kept tracks",
+                legend: "CLEAR",
+                shape: "Key",
+                ring: "#f4cc56",
+                lit: false,
+              },
+              onEmit: { Pressed: () => Action.KeptCleared(), Released: () => undefined },
+            }),
+          ),
+        ),
       // A library that arranges itself can be cut down to one genre, year or kind of file.
       model.arranges &&
         model.view === "Tracks" &&
@@ -1411,6 +1471,8 @@ const Controls = Html.component({
     byArtist: Schema.NullOr(Named),
     // Why the library last stopped, or "" while it has not.
     refused: Schema.String,
+    // How much of the tracks played is kept, of how much may be, in how many tracks.
+    kept: Schema.Struct({ used: Schema.Number, size: Schema.Number, tracks: Schema.Number }),
     // How the panel was dressed before the Mleko theme dressed it, to put back after.
     undressed: Schema.NullOr(
       Schema.Struct({ colourway: Schema.Literals(colourways), finish: Schema.Literals(finishes) }),
@@ -1500,8 +1562,10 @@ const Controls = Html.component({
       ...unshelved,
       albumOrder: "name" as const,
       refused: "",
+      kept: { used: 0, size: keptSizes[1], tracks: 0 },
       undressed: null,
     }).run(
+      counting,
       // Where the library was and who logged in to it, as last kept. Never the password.
       ...rememberedFields.map((field) =>
         RecallChoice.make({ key: keptUnder[field] }).pipe(
@@ -1533,7 +1597,10 @@ const Controls = Html.component({
       case "SetupClosed":
         return $.evolve({ setup: false, library: false });
       case "Library":
-        return $.evolve({ library: !$.model.library, setup: false });
+        // Opened, it counts what is kept: a track is kept once all of it has come.
+        return $.model.library
+          ? $.evolve({ library: false, setup: false })
+          : $.evolve({ library: true, setup: false }).run(counting);
       case "Typed":
         // The search is made as its words are typed, from the first page.
         return a.field === "Query" && $.model.server !== ""
@@ -1759,7 +1826,17 @@ const Controls = Html.component({
           ),
         );
       case "Fetched":
-        return $.model;
+        // The track is kept as it comes: what is kept is counted again for the next look.
+        return $.run(counting);
+      case "KeptCounted":
+        return $.evolve({ kept: { used: a.used, size: a.size, tracks: a.tracks } });
+      case "KeptSized": {
+        const at = keptSizes.findIndex((size) => size === $.model.kept.size);
+        const size = keptSizes[(at + 1) % keptSizes.length] ?? keptSizes[1];
+        return $.run(ResizeKept.make({ size }).pipe(Command.map(Action.KeptCounted)));
+      }
+      case "KeptCleared":
+        return $.run(ClearKept.make().pipe(Command.map(Action.KeptCounted)));
       case "LibraryFailed":
         return $.evolve({ refused: a.reason });
       case "Skinned":

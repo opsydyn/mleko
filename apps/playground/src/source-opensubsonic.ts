@@ -69,6 +69,7 @@ type Song = {
   readonly suffix?: string | undefined;
   readonly coverArt?: string | undefined;
   readonly duration?: number | undefined;
+  readonly size?: number | undefined;
   readonly musicBrainzId?: string | undefined;
 };
 
@@ -84,6 +85,7 @@ const trackOf =
     ...(song.year ? { year: song.year } : {}),
     ...(song.suffix ? { suffix: song.suffix } : {}),
     ...(song.duration ? { seconds: song.duration } : {}),
+    ...(song.size ? { bytes: song.size } : {}),
     ...(song.coverArt ? { cover: song.coverArt } : {}),
     same: song.musicBrainzId ? { musicBrainz: song.musicBrainzId } : {},
   });

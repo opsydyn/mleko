@@ -16,6 +16,7 @@ import {
   type SourceAlbum,
   type SourceTrack,
 } from "./music-source";
+import { keptSizes, keptTracks, type KeptTracks } from "./kept-tracks";
 import { mlekoSource } from "./source-mleko";
 import { openSubsonicSource, reasonFor } from "./source-opensubsonic";
 
@@ -170,6 +171,32 @@ export class FetchSong extends Command.Service<FetchSong>()("mleko/FetchSong", {
   mode: "switch",
 }) {}
 
+/** How much the Player keeps of the tracks it has played, of how much it may keep. */
+const KeptUsage = Schema.Struct({
+  used: Schema.Number,
+  size: Schema.Number,
+  tracks: Schema.Number,
+});
+
+/** How much is kept (docs/adr/0032-listening-like-a-streaming-service.md, slice 2). */
+export class CountKept extends Command.Service<CountKept>()("mleko/CountKept", {
+  success: KeptUsage,
+  mode: "switch",
+}) {}
+
+/** Keeps no more than `size` bytes of played tracks, letting the least lately played go. */
+export class ResizeKept extends Command.Service<ResizeKept>()("mleko/ResizeKept", {
+  args: { size: Schema.Literals(keptSizes) },
+  success: KeptUsage,
+  mode: "switch",
+}) {}
+
+/** Lets every kept track go. */
+export class ClearKept extends Command.Service<ClearKept>()("mleko/ClearKept", {
+  success: KeptUsage,
+  mode: "switch",
+}) {}
+
 /**
  * A cover, by the name a found track gave for it, as an address an `<img>` can load: an
  * object URL the library keeps while a page of tracks that has the cover is shown, or
@@ -260,6 +287,8 @@ export const makeLibrary = (
   load: Load,
   // How requests are sent: the browser's fetch, unless a test answers them itself.
   http: Layer.Layer<HttpClient.HttpClient> = FetchHttpClient.layer,
+  // Where played tracks are kept: the browser's own storage, unless a test gives its own.
+  kept: KeptTracks = keptTracks(),
 ) => {
   // The source last connected to, which every search and fetch then goes to.
   const held = Ref.makeUnsafe(Option.none<MusicSource>());
@@ -321,7 +350,19 @@ export const makeLibrary = (
       Effect.orElseSucceed(() => ({ cover, address: null })),
       Effect.withSpan("Library.thumb"),
     );
+  /**
+   * A track's audio: a track kept whole plays from where it is kept, with no request for
+   * it. Any other comes from its source, and is kept as it is read.
+   */
+  const audioOf = (from: MusicSource, track: SourceTrack) => {
+    const fromSource = Effect.map(arriving(from, track), (take) => kept.keep(track, take));
+    return kept.find(track).pipe(
+      Effect.flatMap((found) => Effect.fromOption(found)),
+      Effect.catchTag("NoSuchElementError", () => fromSource),
+    );
+  };
   return {
+    kept,
     connect: ({
       url,
       username,
@@ -422,7 +463,7 @@ export const makeLibrary = (
         const track =
           known !== undefined && known.ref.source === from.id ? known : yield* from.track(id);
         // The audio and the cover are fetched side by side, and the deck gets them together.
-        const [take, picture] = yield* Effect.all([arriving(from, track), from.cover(track)], {
+        const [take, picture] = yield* Effect.all([audioOf(from, track), from.cover(track)], {
           concurrency: 2,
         });
         // The response has begun: its bytes are read as the deck takes them.
@@ -443,5 +484,8 @@ export const libraryLayer = (load: Load) => {
     OpenAlbum.toLayer(library.album),
     FetchCover.toLayer(library.cover),
     FetchSong.toLayer(library.fetch),
+    CountKept.toLayer(() => library.kept.usage),
+    ResizeKept.toLayer(({ size }) => library.kept.resize(size)),
+    ClearKept.toLayer(() => library.kept.clear),
   );
 };

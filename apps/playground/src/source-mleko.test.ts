@@ -200,6 +200,7 @@ it.effect("knows a track by its server and its id, and the recording by its file
       ref: { source: "mleko:srv-0123456789abcdef0123456789abcdef", id: "t-1" },
       title: "Long Tone",
       suffix: "flac",
+      bytes: audio.length,
       same: { sha256: "abc" },
     });
     // What is typed is sent trimmed, and an empty search lists every track.
@@ -384,6 +385,7 @@ it.effect("carries what a file's tags said, and both names that hold on any serv
       genre: "Ambient",
       year: 2026,
       suffix: "flac",
+      bytes: audio.length,
       same: { sha256: "abc", musicBrainz: tagged.musicBrainz },
     });
   }).pipe(Effect.provide(taggedServer)),

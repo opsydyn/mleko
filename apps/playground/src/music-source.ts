@@ -34,6 +34,8 @@ export type SourceTrack = {
   readonly suffix?: string;
   /** How long the track runs, in seconds, where the source says. */
   readonly seconds?: number;
+  /** How big its file is, in bytes, where the source says. */
+  readonly bytes?: number;
   /** The source's id for the track's cover, where it has one. */
   readonly cover?: string;
   /**
@@ -214,7 +216,7 @@ export const joined = (chunks: ReadonlyArray<Uint8Array>) => {
 };
 
 /** What a track's file is called: its artist and title, and its extension. */
-const fileName = (track: SourceTrack) =>
+export const fileName = (track: SourceTrack) =>
   (track.artist ? `${track.artist} - ${track.title}` : track.title) +
   (track.suffix ? `.${track.suffix}` : "");
 
