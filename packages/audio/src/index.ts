@@ -183,7 +183,7 @@ export {
   type Track,
 } from "./local-track";
 export { decodedPieces, decodes, streamable } from "./arriving-audio";
-export { arrivingFrames } from "./encoded-frames";
+export { arrivingFrames, sourceFormat, type SourceFormat } from "./encoded-frames";
 export { beatSpanAt, estimateBeatOffset, estimateBpm, trackBeats, type BeatSpan } from "./tempo";
 export { openLineIn, type LineIn, type LineInFailure } from "./line-in";
 export { lowBand } from "./band";

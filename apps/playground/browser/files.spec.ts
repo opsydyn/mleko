@@ -354,3 +354,31 @@ test("a preset that takes a while seats its cartridge in the port until it is in
   await expect(status).toHaveText("Loaded slow-b.milk");
   await expect(slot("Load preset for deck B")).toHaveAttribute("data-state", "Loaded");
 });
+
+// The display says each track's way to the speakers: its own rate and depth, and whether it
+// reaches the device as it is or resampled to the device's rate
+// (docs/adr/0033-audio-at-the-devices-rate.md, step 4).
+test("says on the display whether a track is played as it is or resampled, and to what", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const status = page.getByRole("status");
+  await expect(status).toHaveText("Ready");
+  await expect(page.getByRole("img", { name: "Signal path: no track" })).toBeAttached();
+  const device = await page.evaluate(() => new AudioContext().sampleRate);
+  const kilohertz = (rate: number) => `${Number((rate / 1000).toFixed(1))}`;
+  const path = (rate: number, depth: string) =>
+    rate === device
+      ? `Signal path: ${kilohertz(rate)} kHz, ${depth}, played as is`
+      : `Signal path: ${kilohertz(rate)} kHz, ${depth}, resampled to ${kilohertz(device)} kHz`;
+  const audio = page.getByLabel("MP3 audio");
+  for (const [name, rate, depth] of [
+    ["chain-44100.flac", 44100, "16-bit"],
+    ["chain-48000.flac", 48000, "16-bit"],
+    ["chain-44100.mp3", 44100, "MP3"],
+  ] as const) {
+    await audio.setInputFiles(new URL(`./fixtures/${name}`, import.meta.url).pathname);
+    await expect(status).toContainText(`${name} ready`);
+    await expect(page.getByRole("img", { name: path(rate, depth) })).toBeAttached();
+  }
+});

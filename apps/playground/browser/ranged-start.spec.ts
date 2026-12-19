@@ -338,7 +338,7 @@ test("streams a track at another rate than the output's, resampled as it comes",
 // The same good link, for a track the Player resamples as it streams. The resampler runs on
 // the page's own thread, so the longest task it holds the page for is recorded too.
 test("is ready on a good link within 300 ms, resampled as it streams", async ({ page }) => {
-  const { track } = await otherRate(page);
+  const { track, rate, output } = await otherRate(page);
   const server = await paced(track, { latency: 40, bytesPerSecond: 20e6 / 8 });
   try {
     await page.addInitScript(() => {
@@ -354,6 +354,13 @@ test("is ready on a good link within 300 ms, resampled as it streams", async ({ 
     test.info().annotations.push({ type: "ready (ms)", description: ready.toFixed(0) });
     expect((await marks(page))["decoded"]).toMatchObject({ streamed: 1 });
     expect(ready).toBeLessThan(300);
+    // The display says the track is resampled, from the rate its own head gave.
+    const kilohertz = (hertz: number) => `${Number((hertz / 1000).toFixed(1))}`;
+    await expect(
+      page.getByRole("img", {
+        name: `Signal path: ${kilohertz(rate)} kHz, MP3, resampled to ${kilohertz(output)} kHz`,
+      }),
+    ).toBeAttached();
     await expect
       .poll(async () => (await marks(page))["analysed"], { timeout: 30_000 })
       .toBeDefined();

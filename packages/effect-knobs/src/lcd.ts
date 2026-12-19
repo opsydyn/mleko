@@ -1,7 +1,7 @@
 import type { Html } from "effect/ui/html";
 import { Style, Var, When } from "@pleat/core";
 import { css } from "@pleat/ui";
-import { Boolean as Bool, Match } from "effect";
+import { Boolean as Bool, Match, Option } from "effect";
 
 import { given } from "./decide.ts";
 
@@ -147,6 +147,32 @@ const ghost = Style.make({ fill: ink, opacity: "0.08" }).pipe(
 );
 const unit = Style.make({ fontSize: of(10), lineHeight: "1", letterSpacing: "0.08em" });
 
+// With annunciators, the pane stacks its readouts over them; the readouts keep their one row.
+const stacked = Style.make({ flexDirection: "column", alignItems: "stretch", gap: of(6) });
+const line = Style.make({
+  display: "flex",
+  flexWrap: "nowrap",
+  justifyContent: "space-between",
+  alignItems: "flex-end",
+});
+// Annunciators are printed on the glass, as a real display's are: lit in the segments' ink, or
+// the faint print an unlit one still shows. The row keeps its height with nothing lit, and
+// the words keep the case they are given: "44.1k" and "24bit" are printed so.
+const annunciatorRow = Style.make({
+  display: "flex",
+  flexWrap: "nowrap",
+  gap: of(7),
+  height: of(9),
+  fontSize: of(8),
+  lineHeight: "1",
+  letterSpacing: "0.1em",
+  whiteSpace: "nowrap",
+});
+const annunciatorLit = Style.make({
+  textShadow: `0 0 3px color-mix(in srgb, ${ink} 65%, transparent)`,
+}).pipe(Style.when(forced, { textShadow: "none" }));
+const annunciatorUnlit = Style.make({ opacity: "0.16" }).pipe(Style.when(forced, { opacity: "1" }));
+
 export interface Readout {
   /** What the value is, e.g. "BPM". */
   readonly caption: string;
@@ -157,6 +183,16 @@ export interface Readout {
   /** A fixed number of digit cells, so the readout keeps its width. */
   readonly digits?: number;
   readonly size?: "Large" | "Small";
+}
+
+/**
+ * An annunciator: a word printed on the display's glass, lit or not, e.g. "24bit". A real
+ * display's are fixed in place; here the caller keeps their number fixed, so the pane keeps
+ * its shape.
+ */
+export interface Annunciator {
+  readonly text: string;
+  readonly lit: boolean;
 }
 
 // One bar of a digit: lit, or the ghost of itself that an unlit segment still shows.
@@ -188,9 +224,60 @@ const drawn = <M>(h: Html.H<M>, shown: Cell, at: number) =>
     Match.orElse(({ kind }) => markCell(h, kind, at)),
   );
 
+const readoutsOf = <M>(h: Html.H<M>, readouts: ReadonlyArray<Readout>) =>
+  readouts.map((item, index) =>
+    h.div
+      .key(`${index}`)
+      .attrs({
+        role: "img",
+        "aria-label": [item.caption, item.value, item.unit].filter(Boolean).join(" "),
+      })
+      .pipe(css(readout))
+      .children(
+        h.span.attr("aria-hidden", "true").pipe(css(caption)).children(item.caption),
+        h.div
+          .attr("aria-hidden", "true")
+          .pipe(css(row, sizes[item.size ?? "Small"]))
+          .children(
+            h.div
+              .pipe(css(digits))
+              .children(cells(item.value, item.digits).map((shown, at) => drawn(h, shown, at))),
+            item.unit !== undefined && h.span.pipe(css(unit)).children(item.unit),
+          ),
+      ),
+  );
+
+const annunciatorsOf = <M>(
+  h: Html.H<M>,
+  annunciators: { readonly label: string; readonly items: ReadonlyArray<Annunciator> },
+) =>
+  h.div
+    .key("annunciators")
+    .attrs({ role: "img", "aria-label": annunciators.label })
+    .pipe(css(annunciatorRow))
+    .children(
+      annunciators.items.map((item, index) =>
+        Bool.match(item.lit, {
+          onTrue: () =>
+            h.span
+              .key(`${index}`)
+              .attrs({ "aria-hidden": "true", "data-lit": "" })
+              .pipe(css(annunciatorLit))
+              .children(item.text),
+          onFalse: () =>
+            h.span
+              .key(`${index}`)
+              .attr("aria-hidden", "true")
+              .pipe(css(annunciatorUnlit))
+              .children(item.text),
+        }),
+      ),
+    );
+
 /**
- * An LCD pane: a row of readouts, each a caption over a value in lit segments. It only
- * displays. Each readout is one image to a screen reader, named in words.
+ * An LCD pane: a row of readouts, each a caption over a value in lit segments, and,
+ * where given, a row of annunciators under them. It only displays. Each readout is one
+ * image to a screen reader, named in words, and so is the row of annunciators.
  */
 export const Lcd = <M>(
   h: Html.H<M>,
@@ -206,6 +293,14 @@ export const Lcd = <M>(
      * The pane then takes the width its surroundings give it, so give it one.
      */
     readonly fit?: number | undefined;
+    /**
+     * Annunciators printed under the readouts, each lit or not, as a CD player's display
+     * says "24bit" or "DIRECT". `label` says in words what the lit ones mean, for a screen
+     * reader, since the annunciators themselves are shorthand.
+     */
+    readonly annunciators?:
+      | { readonly label: string; readonly items: ReadonlyArray<Annunciator> }
+      | undefined;
   },
 ) =>
   h.div
@@ -213,6 +308,7 @@ export const Lcd = <M>(
     .pipe(
       css(
         pane,
+        given(options.annunciators, () => stacked),
         given(options.ink, (colour) => Var.bind(ink, colour)),
         given(options.fit, () => fitted),
         // The pane's padding is no part of the room its readouts have.
@@ -220,25 +316,11 @@ export const Lcd = <M>(
       ),
     )
     .children(
-      options.readouts.map((item, index) =>
-        h.div
-          .key(`${index}`)
-          .attrs({
-            role: "img",
-            "aria-label": [item.caption, item.value, item.unit].filter(Boolean).join(" "),
-          })
-          .pipe(css(readout))
-          .children(
-            h.span.attr("aria-hidden", "true").pipe(css(caption)).children(item.caption),
-            h.div
-              .attr("aria-hidden", "true")
-              .pipe(css(row, sizes[item.size ?? "Small"]))
-              .children(
-                h.div
-                  .pipe(css(digits))
-                  .children(cells(item.value, item.digits).map((shown, at) => drawn(h, shown, at))),
-                item.unit !== undefined && h.span.pipe(css(unit)).children(item.unit),
-              ),
-          ),
-      ),
+      Option.match(Option.fromUndefinedOr(options.annunciators), {
+        onNone: () => readoutsOf(h, options.readouts),
+        onSome: (annunciators) => [
+          h.div.key("readouts").pipe(css(line)).children(readoutsOf(h, options.readouts)),
+          annunciatorsOf(h, annunciators),
+        ],
+      }),
     );
