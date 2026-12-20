@@ -1539,6 +1539,9 @@ const Controls = Html.component({
     playOn: Schema.Boolean,
     // When the deck last turned to a queued track: the same turn is not taken twice.
     turnedAt: Schema.Number,
+    // Whether the listener's own move through the queue, a pick, NEXT or PREV, is still
+    // loading. Until it is in, the deck's end or turn does not move the queue as well.
+    moving: Schema.Boolean,
     // How much of the tracks played is kept, of how much may be, in how many tracks.
     kept: Schema.Struct({ used: Schema.Number, size: Schema.Number, tracks: Schema.Number }),
     // How the panel was dressed before the Mleko theme dressed it, to put back after.
@@ -1634,6 +1637,7 @@ const Controls = Html.component({
       queueAt: -1,
       playOn: false,
       turnedAt: -1,
+      moving: false,
       kept: { used: 0, size: keptSizes[1], tracks: 0 },
       undressed: null,
     }).run(
@@ -1907,26 +1911,30 @@ const Controls = Html.component({
           queue,
           queueAt: queue.findIndex((row) => row.id === a.id),
           playOn: false,
-        }).run(
-          QueueTracks.make({ ids: queue.map((row) => row.id) }).pipe(Command.asNoop),
-          fetching(a.id),
-        );
+          moving: true,
+        })
+          .emit(a)
+          .run(
+            QueueTracks.make({ ids: queue.map((row) => row.id) }).pipe(Command.asNoop),
+            fetching(a.id),
+          );
       }
       case "Fetched":
         // The track is kept as it comes: what is kept is counted again for the next look.
         // A track played on to plays as soon as it is ready.
         // And the next in the queue is read ahead, once this one has come (slice 3b).
         return $.model.playOn
-          ? $.evolve({ playOn: false }).run(
+          ? $.evolve({ playOn: false, moving: false }).run(
               counting,
               MoveTransport.make({ action: "Resume" }).pipe(Command.asNoop),
               ...readingAhead($.model),
             )
-          : $.run(counting, ...readingAhead($.model));
+          : $.evolve({ moving: false }).run(counting, ...readingAhead($.model));
       case "TrackEnded": {
         // The deck's own end: on to the next in the queue, playing, or stopped at the last.
+        // Where the listener has moved on already, their move stands: it is not moved again.
         const next = $.model.queue[$.model.queueAt + 1];
-        return next === undefined
+        return next === undefined || $.model.moving
           ? $.emit(a)
           : $.evolve({ queueAt: $.model.queueAt + 1, asked: next.id, playOn: true })
               .emit(a)
@@ -1934,7 +1942,7 @@ const Controls = Html.component({
       }
       case "TrackTurned": {
         // On the sample: the queue moves on with the deck, and the one after is read ahead.
-        if (a.at === $.model.turnedAt) return $.model;
+        if (a.at === $.model.turnedAt || $.model.moving) return $.model;
         const queueAt = $.model.queueAt + 1;
         const now = $.model.queue[queueAt];
         return $.evolve({ turnedAt: a.at, queueAt, asked: now?.id ?? $.model.asked })
@@ -1949,7 +1957,10 @@ const Controls = Html.component({
               queueAt: $.model.queueAt + 1,
               asked: next.id,
               playOn: $.props.playing,
-            }).run(fetching(next.id));
+              moving: true,
+            })
+              .emit(a)
+              .run(fetching(next.id));
       }
       case "Previous":
         return $.run(
@@ -1965,7 +1976,10 @@ const Controls = Html.component({
               queueAt: $.model.queueAt - 1,
               asked: before.id,
               playOn: $.props.playing,
-            }).run(fetching(before.id));
+              moving: true,
+            })
+              .emit(a)
+              .run(fetching(before.id));
       }
       case "KeptCounted":
         return $.evolve({ kept: { used: a.used, size: a.size, tracks: a.tracks } });
@@ -1977,7 +1991,7 @@ const Controls = Html.component({
       case "KeptCleared":
         return $.run(ClearKept.make().pipe(Command.map(Action.KeptCounted)));
       case "LibraryFailed":
-        return $.evolve({ refused: a.reason });
+        return $.evolve({ refused: a.reason, moving: false });
       case "Skinned":
         return $.set(dressedFor(a.skin, $.model));
       case "Kitted": {
@@ -3372,6 +3386,13 @@ export const showFirstLight = (
           readonly track: Track;
         }
       | undefined;
+    /** Lets the track queued on deck A go, unplayed. */
+    const letGoOfQueued = () => {
+      const track = nextUp?.track;
+      nextUp = undefined;
+      // Letting go sends nothing that can be refused, but a closed deck may already be gone.
+      if (track) Effect.runFork(track.queue(undefined).pipe(Effect.orElseSucceed(() => undefined)));
+    };
     /** Lets a queued track go, and the turned one's picture, as a new load replaces both. */
     const letGoOfTurns = () => {
       nextUp = undefined;
@@ -3558,6 +3579,12 @@ export const showFirstLight = (
           }
           if (a._tag === "TrackTurned") {
             if (a.generation === generation) turnOver();
+            return;
+          }
+          // The listener moves through the queue: the track queued on the deck is not the
+          // next any more, and the deck lets it go.
+          if (a._tag === "Chosen" || a._tag === "Next" || a._tag === "PlaceKnown") {
+            letGoOfQueued();
             return;
           }
           if (a._tag === "TrackEnded") {
