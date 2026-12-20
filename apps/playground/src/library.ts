@@ -307,6 +307,8 @@ export const makeLibrary = (
   http: Layer.Layer<HttpClient.HttpClient> = FetchHttpClient.layer,
   // Where played tracks are kept: the browser's own storage, unless a test gives its own.
   kept: KeptTracks = keptTracks(),
+  // Where a track read ahead goes to be queued on the deck after the one playing.
+  queueNext: Load = () => Effect.void,
 ) => {
   // The source last connected to, which every search and fetch then goes to.
   const held = Ref.makeUnsafe(Option.none<MusicSource>());
@@ -405,6 +407,14 @@ export const makeLibrary = (
         yield* Effect.promise(() => after);
         const wanted = kept.keeps(track) && !(yield* kept.holds(track));
         if (wanted) yield* readWhole(from, track);
+        // Read, it is in the cache once its save has settled.
+        yield* kept.saved;
+        // Kept whole, it is queued on the deck to follow on the sample (slice 3c).
+        const found = yield* kept.find(track);
+        if (Option.isSome(found)) {
+          const picture = yield* from.cover(track);
+          yield* queueNext(found.value, tagsFrom(track, picture));
+        }
       }).pipe(
         // A read that fails costs nothing but the read: the track is asked for again when
         // its turn comes, as any pick is.
@@ -541,8 +551,8 @@ export const makeLibrary = (
 };
 
 /** The library's Commands, for the Transport to issue. */
-export const libraryLayer = (load: Load) => {
-  const library = makeLibrary(load);
+export const libraryLayer = (load: Load, queueNext?: Load) => {
+  const library = makeLibrary(load, FetchHttpClient.layer, keptTracks(), queueNext);
   return Layer.mergeAll(
     ConnectLibrary.toLayer(library.connect),
     SearchLibrary.toLayer(library.search),

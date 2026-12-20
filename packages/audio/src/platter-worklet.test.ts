@@ -45,9 +45,9 @@ it("bundles the platter worklet without any runtime dependencies", async () => {
   const chunk = chunks[0]!;
   expect(Object.keys(chunk.modules).filter((name) => name.includes("/node_modules/"))).toEqual([]);
   expect(chunk.imports).toEqual([]);
-  // Unminified whitespace counts too. The beat output took it past 4 KiB, and a track
-  // opened and appended to in pieces past 5 KiB.
-  expect(Buffer.byteLength(chunk.code)).toBeLessThan(6144);
+  // Unminified whitespace counts too. The beat output took it past 4 KiB, a track
+  // opened and appended to in pieces past 5 KiB, and a track queued to follow past 6 KiB.
+  expect(Buffer.byteLength(chunk.code)).toBeLessThan(7168);
 });
 
 it("plays where the needle is in the beat on a second output, as the needle moves", () => {
@@ -176,6 +176,95 @@ it("plays a track sent in pieces as Open and Append exactly as one Load of it", 
         last: to === left.length,
       });
     expect(play(toPieces, pieces)).toEqual(play(toWhole, whole));
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+// Playing on: a track queued to follow takes the needle at the sample the playing one
+// ends on (docs/adr/0032-listening-like-a-streaming-service.md, slice 3c).
+const playOn = (first: number, queued: number, filled = queued) => {
+  vi.stubGlobal("sampleRate", 48000);
+  vi.stubGlobal("currentFrame", 0);
+  try {
+    if (!registration.processor) throw new Error("No platter worklet registered");
+    const unit = new registration.processor();
+    const reports: Array<{ _tag: string; seconds: number }> = [];
+    (unit.port as unknown as { postMessage: (report: never) => void }).postMessage = (report) =>
+      void reports.push(report);
+    const send = (data: PlatterCommand) => unit.port.onmessage({ data });
+    // One ramp, cut in two: each sample says where it is in the whole.
+    const ramp = (from: number, length: number) =>
+      Float32Array.from({ length }, (_, i) => from + i);
+    send({ _tag: "Load", left: ramp(0, first), right: ramp(0, first), complete: true });
+    send({ _tag: "Queue", length: queued });
+    const second = ramp(first, filled);
+    send({
+      _tag: "Append",
+      left: second,
+      right: second.slice(),
+      last: filled === queued,
+      next: true,
+    });
+    send({ _tag: "Transport", on: true });
+    const played: Array<number> = [];
+    for (let block = 0; block * 128 < first + 256; block++) {
+      const left = new Float32Array(128),
+        right = new Float32Array(128);
+      unit.process([], [[left, right]]);
+      played.push(...left);
+    }
+    return { played, reports };
+  } finally {
+    vi.unstubAllGlobals();
+  }
+};
+
+it("plays a queued track from the sample after the last one's end, wherever in a block it falls", () => {
+  for (let place = 0; place < 128; place++) {
+    const first = 256 + place;
+    const { played, reports } = playOn(first, 1000);
+    // The first block eases in from silence as any start does; after it, the ramp runs on
+    // unbroken across the join: no sample repeated, none left out, no silence.
+    expect(played.slice(128, first + 200), `join at ${place}`).toEqual(
+      Array.from({ length: first + 72 }, (_, i) => 128 + i),
+    );
+    // Said once, in the block the join falls in, and never as an end.
+    expect(
+      reports.filter((report) => report._tag === "Turned"),
+      `join at ${place}`,
+    ).toHaveLength(1);
+    expect(reports.filter((report) => report._tag === "Ended")).toEqual([]);
+  }
+});
+
+it("ends where the queued track has not come far enough to fill the block, and plays nothing of it", () => {
+  const { played, reports } = playOn(300, 1000, 10);
+  expect(reports.filter((report) => report._tag === "Turned")).toEqual([]);
+  expect(reports.filter((report) => report._tag === "Ended")).toHaveLength(1);
+  expect(played.slice(300).every((sample) => sample === 0)).toBe(true);
+});
+
+it("lets a queued track go when it is queued with no length", () => {
+  vi.stubGlobal("sampleRate", 48000);
+  vi.stubGlobal("currentFrame", 0);
+  try {
+    if (!registration.processor) throw new Error("No platter worklet registered");
+    const unit = new registration.processor();
+    const reports: Array<{ _tag: string }> = [];
+    (unit.port as unknown as { postMessage: (report: never) => void }).postMessage = (report) =>
+      void reports.push(report);
+    const send = (data: PlatterCommand) => unit.port.onmessage({ data });
+    const tone = new Float32Array(300).fill(0.5);
+    send({ _tag: "Load", left: tone, right: tone, complete: true });
+    send({ _tag: "Queue", length: 300 });
+    send({ _tag: "Append", left: tone, right: tone, last: true, next: true });
+    send({ _tag: "Queue", length: 0 });
+    send({ _tag: "Transport", on: true });
+    for (let block = 0; block < 4; block++)
+      unit.process([], [[new Float32Array(128), new Float32Array(128)]]);
+    expect(reports.map((report) => report._tag)).toContain("Ended");
+    expect(reports.map((report) => report._tag)).not.toContain("Turned");
   } finally {
     vi.unstubAllGlobals();
   }

@@ -242,6 +242,9 @@ const recallInto = (
 const Action = UiSchema.TaggedEnum({
   Frame: { delta: Schema.Number },
   TrackEnded: { generation: Schema.Number },
+  // The track queued after the playing one took the deck on its last sample (slice 3c),
+  // as the deck said at `at`, its context's time.
+  TrackTurned: { generation: Schema.Number, at: Schema.Number },
   // On through the list a track was picked from, or back (ADR 0032, slice 3): the keys,
   // and where the needle is when PREV is pressed.
   Next: {},
@@ -1534,6 +1537,8 @@ const Controls = Html.component({
     queue: Schema.Array(LibraryRow),
     queueAt: Schema.Number,
     playOn: Schema.Boolean,
+    // When the deck last turned to a queued track: the same turn is not taken twice.
+    turnedAt: Schema.Number,
     // How much of the tracks played is kept, of how much may be, in how many tracks.
     kept: Schema.Struct({ used: Schema.Number, size: Schema.Number, tracks: Schema.Number }),
     // How the panel was dressed before the Mleko theme dressed it, to put back after.
@@ -1628,6 +1633,7 @@ const Controls = Html.component({
       queue: [],
       queueAt: -1,
       playOn: false,
+      turnedAt: -1,
       kept: { used: 0, size: keptSizes[1], tracks: 0 },
       undressed: null,
     }).run(
@@ -1926,6 +1932,15 @@ const Controls = Html.component({
               .emit(a)
               .run(fetching(next.id));
       }
+      case "TrackTurned": {
+        // On the sample: the queue moves on with the deck, and the one after is read ahead.
+        if (a.at === $.model.turnedAt) return $.model;
+        const queueAt = $.model.queueAt + 1;
+        const now = $.model.queue[queueAt];
+        return $.evolve({ turnedAt: a.at, queueAt, asked: now?.id ?? $.model.asked })
+          .emit(a)
+          .run(counting, ...readingAhead({ queue: $.model.queue, queueAt }));
+      }
       case "Next": {
         const next = $.model.queue[$.model.queueAt + 1];
         return next === undefined
@@ -1996,9 +2011,15 @@ const Controls = Html.component({
     props.generation > 0 &&
       Subscription.make("track ended", props.generation, (generation) =>
         Stream.unwrap(Effect.map(TrackReports, (current) => current())).pipe(
-          Stream.filter((report) => report._tag === "Ended"),
-          Stream.tap(() => reached("ended", { generation })),
-          Stream.map(() => Action.TrackEnded({ generation })),
+          Stream.filter((report) => report._tag === "Ended" || report._tag === "Turned"),
+          Stream.tap((report) =>
+            report._tag === "Ended" ? reached("ended", { generation }) : Effect.void,
+          ),
+          Stream.map((report) =>
+            report._tag === "Ended"
+              ? Action.TrackEnded({ generation })
+              : Action.TrackTurned({ generation, at: report.contextTime }),
+          ),
         ),
       ),
   ],
@@ -2452,6 +2473,9 @@ export const showFirstLight = (
     const mixerEffect = yield* Effect.cached(createMixer());
     const tracksB = yield* ScopedRef.make<Track | undefined>(() => undefined);
     const tracks = yield* ScopedRef.make<Track | undefined>(() => undefined);
+    // What a track turned to on deck A shows of itself, its picture's address made in this
+    // ref's scope: let go when the next turn, or the next load, takes its place.
+    const turnedTags = yield* ScopedRef.make<ShownTags>(() => ({}));
     const activeTrack = () => ScopedRef.getUnsafe(tracks);
     const loadB = yield* FiberHandle.makeRuntime<never>();
     let generation = 0;
@@ -2911,6 +2935,8 @@ export const showFirstLight = (
                 bus.setLevel("A", level);
                 bus.setFilter("A", filter);
                 followingHand = false;
+                // A track queued on the last deck went with it.
+                letGoOfTurns();
                 generation++;
                 trackName = file.name;
                 tagsA = shown;
@@ -3334,6 +3360,91 @@ export const showFirstLight = (
         dj?.takeOver();
         return yield* loadAudio(file, "A", given);
       });
+    // The track read ahead to follow deck A's on the sample, once it is queued there
+    // (docs/adr/0032-listening-like-a-streaming-service.md, slice 3c), and the scope its
+    // picture's address lives in. A turned track's picture lives until the next takes its place.
+    let nextUp:
+      | {
+          readonly name: string;
+          readonly given: TrackTags;
+          readonly path: PathOf;
+          readonly decoded: AudioBuffer;
+          readonly track: Track;
+        }
+      | undefined;
+    /** Lets a queued track go, and the turned one's picture, as a new load replaces both. */
+    const letGoOfTurns = () => {
+      nextUp = undefined;
+      Effect.runFork(ScopedRef.set(turnedTags, Effect.succeed({})));
+    };
+    /**
+     * Decodes a track the library has read ahead, and queues it on deck A to follow the
+     * track there on the sample. Where the deck has moved on meanwhile, it is let go: the
+     * next is then asked for at the end, as any pick is.
+     */
+    const queueOwnNext = (take: Arriving, given: TrackTags) =>
+      Effect.gen(function* () {
+        const track = activeTrack();
+        const audio = context;
+        if (track === undefined || audio === undefined || dj?.enabled) return;
+        const at = generation;
+        const bytes = joined(yield* Stream.runCollect(take.bytes)).buffer;
+        // Read before decoding, which takes the bytes for its own.
+        const source = sourceFormat(new Uint8Array(bytes));
+        const decoded = yield* decodeIn(audio, bytes);
+        if (generation !== at || activeTrack() !== track) return;
+        yield* track.queue(decoded);
+        nextUp = {
+          name: take.name,
+          given,
+          path: (device) => signalPath(source, audio.sampleRate, device),
+          decoded,
+          track,
+        };
+      }).pipe(Effect.orElseSucceed(() => undefined));
+    /**
+     * Deck A's track turned to the one queued after it, on the sample: the deck is shown
+     * as that one's from here, without a stop, and its beat and waveform are found again.
+     */
+    const turnOver = () => {
+      const up = nextUp;
+      if (up === undefined || activeTrack() !== up.track) return;
+      Effect.runSync(reached("turned", { generation }));
+      nextUp = undefined;
+      generation++;
+      const turn = generation;
+      trackName = up.name;
+      tagsA = {};
+      pathA = up.path;
+      bpm = undefined;
+      beatOffset = 0;
+      beats = [];
+      gridA = [];
+      shape = { low: [], high: [] };
+      describe();
+      status.textContent = "Playing " + trackName;
+      if (!closed) controls.setProps(readings());
+      // Its picture is made in the turned track's own scope, and shown once it is.
+      Effect.runFork(
+        Effect.gen(function* () {
+          yield* ScopedRef.set(turnedTags, showTags(up.given));
+          const shown = yield* ScopedRef.get(turnedTags);
+          if (turn !== generation || closed) return;
+          tagsA = shown;
+          describe();
+          controls.setProps(readings());
+        }),
+      );
+      Effect.runFork(
+        FiberHandle.run(
+          settling.A,
+          analyseTrack(up.decoded).pipe(
+            Effect.map((found) => settle("A", up.track, found)),
+            Effect.orElseSucceed(() => undefined),
+          ),
+        ),
+      );
+    };
     const moveTransport = (action: typeof transportActions.Type) =>
       Effect.gen(function* () {
         dj?.takeOver();
@@ -3445,6 +3556,10 @@ export const showFirstLight = (
             dropPresets(a.files);
             return;
           }
+          if (a._tag === "TrackTurned") {
+            if (a.generation === generation) turnOver();
+            return;
+          }
           if (a._tag === "TrackEnded") {
             if (a.generation === generation && !activeTrack()?.playing()) {
               if (!lineIn) {
@@ -3508,7 +3623,7 @@ export const showFirstLight = (
     ).pipe(
       Effect.provide(trackControlsLayer(loadOwnTrack, moveTransport, activeTrack)),
       // A song from a library loads as a file the user picked would.
-      Effect.provide(libraryLayer(loadOwnTrack)),
+      Effect.provide(libraryLayer(loadOwnTrack, queueOwnNext)),
       // The library's address and username are kept in the browser's own storage.
       Effect.provide(browserChoices),
     );
