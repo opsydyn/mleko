@@ -16,6 +16,8 @@ type Milestone =
   | "analysed"
   | "play asked"
   | "sounding"
+  // The deck reached the track's end, as the platter said.
+  | "ended"
   // The deck had nothing to play: its count of starved blocks so far, in `detail`.
   | "underran";
 

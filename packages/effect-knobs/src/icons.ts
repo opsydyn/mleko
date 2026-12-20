@@ -11,6 +11,8 @@ export const iconNames = [
   "stop",
   "cue",
   "step",
+  "next",
+  "previous",
   "return",
   "eject",
   "preset",
@@ -45,6 +47,10 @@ export const iconPaths: Readonly<Record<IconName, string>> = {
   cue: "M5 2.5H7.5V4H11.25V8.5a.75.75 0 0 0 1.5 0V4H20L16.5 8.5 20 13H7.5V21.5H5Z",
   step: "M4 4 16 11.3V4H20V20H16V12.7L4 20V12.75H9a.75.75 0 0 0 0-1.5H4Z",
   return: "M4 4H8V11.3L20 4V11.25H15a.75.75 0 0 0 0 1.5H20V20L8 12.7V20H4Z",
+  // Two arrowheads to a bar: on to the next track, and back to the one before.
+  next: "M2.5 4 11 10.6V4L19 10.6V4H21.5V20H19V13.4L11 20V13.4L2.5 20V12.75H7a.75.75 0 0 0 0-1.5H2.5Z",
+  previous:
+    "M21.5 4 13 10.6V4L5 10.6V4H2.5V20H5V13.4L13 20V13.4L21.5 20V12.75H17a.75.75 0 0 1 0-1.5H21.5Z",
   eject: "M12 3 21 14V15.25H5.5a.75.75 0 0 0 0 1.5H21V21H3V14Z",
   preset:
     "M5 2.5H14.5L19 7V10.25H8.5a.75.75 0 0 0 0 1.5H19V14.25H8.5a.75.75 0 0 0 0 1.5H19V21.5H5Z",

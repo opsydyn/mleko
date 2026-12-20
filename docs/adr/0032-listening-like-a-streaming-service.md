@@ -435,6 +435,112 @@ Accepted on 19 December 2026, and built: see "Slice 2's second half, built" belo
 - **Still to come:** opening the Player itself with no network, which needs a service worker.
 - **Checked live, 20 December 2026:** two MP3s from the deployed server were kept on first play. Picked again, each was ready in 78 and 72 ms, and no audio was asked of the server. The panel's Kept line lagged a pick behind: it counted when a track began to come, before its file was saved. It now counts once every track being saved has settled, and the Player test watches the line with the panel open, with no reopening.
 
+## Slice 3, play on, designed, 20 December 2026
+
+Accepted as written, 20 December 2026. The open questions below are settled as proposed: every list a track is picked from becomes the queue, PREV keeps its three seconds, and shuffle, repeat, editing the queue and a lasting queue stay out of this slice. It is for the one target no slice has touched: **no gap to the next**, "no more silence than the files hold", from one track's last sample to the next one's first.
+
+### Where the Player stands
+
+- **There is no next.** A pick loads one track onto the deck. When the needle reaches its end, the platter worklet reports `Ended`, and the Player pauses and says "Finished … · Play to replay". Measured against the target, the gap is the rest of the listener's evening.
+- **Each pick is a load of its own.** It is fetched, decoded into a new platter buffer, and given a new generation, which the time display, the grid, the analysis and the cover all follow.
+- **An MP3 is already trimmed.** On the streaming path, an MP3's first frame is read for the encoder's notes: its delay and padding. Only the samples the encoder was given reach the deck. A track decoded whole, by `decodeAudioData`, is trimmed as Chrome trims it, which is not yet measured.
+- **Every track reaches the deck at the device's rate** ([ADR 0033](0033-audio-at-the-devices-rate.md)). So two tracks in a row always have the same rate on the deck, whatever their files say.
+
+### What is proposed
+
+1. **The queue is the list the track was picked from,** from the picked track on: an album, which opens whole, an artist's albums, or the found tracks, as far as their pages have been loaded.
+   - A new pick from any list replaces it.
+   - It is held in the Player's model as the tracks the list gave ([`listed`](../../apps/playground/src/library.ts)), so moving to the next needs no round trip for its summary, as a pick needs none since #59.
+   - It is not kept across a reload. A queue that lasts is what a listener did, and belongs with the listener's log ([ADR 0015](0015-listener-log.md)), which is deferred.
+2. **Two keys on the Player's transport, NEXT and PREV,** from effect-knobs (`PushButton`, shape `Key`), and a line on the deck's display naming the next track.
+   - NEXT moves to the next track at once.
+   - PREV goes back to the start of the track playing, or to the track before when pressed in its first three seconds, as streaming services do.
+3. **The next track is made ready before it is needed.** With 30 seconds of the current track left, the next is fetched as a pick fetches it: from what is kept first, otherwise from its source, kept as it is read. It is decoded as it arrives, as slice 4a decodes any track, but into a second slot on the platter and not onto the deck. Its tags, cover and analysis are prepared beside it, off the deck's display.
+4. **The join is made in the platter worklet,** on the sample.
+   - A new command, `Queue`, opens the second slot, and `Append` gains which slot a piece is for.
+   - When the needle reaches the current track's last sample within a render block, the rest of that block is filled from the next track's first. The platter reports `Turned`, with the needle's new place and the context time, in place of `Ended`.
+   - The page then moves its generation, display, grid, analysis and cover to the next track, as a load does, but without stopping the deck or opening a new buffer.
+   - One node, one clock, one render block: no gap and no overlap, by construction.
+5. **A next track not ready in time** is said, and counted.
+   - If the next track's opening has not been decoded when the current one ends, the deck stops at the end, the WAIT sign is lit, and the next track starts once its opening is in.
+   - The deck's underrun count does not see this, since the needle is not moving. So the benchmark measures the gap from `Ended` to the next track's first sound itself.
+6. **What a turn does not change.** The tempo, the level and the filter carry over, as they would on a record deck. A seek or scrub stays within the track playing: only NEXT and PREV cross a join.
+
+### How it is built, in order
+
+Each step is measured before the next is begun.
+
+1. **3a, the queue and its keys.** At an end, the next track is picked as the listener would pick it. The gap is then a pick's own: its fetch and its start.
+2. **3b, ready before it is needed.** The next track is fetched and decoded at 30 seconds left, and loaded at the end. The gap is then a load: the time to swap buffers and start the deck again.
+3. **3c, the join.** The worklet's second slot, and `Turned`. The gap is then nothing the files do not hold.
+
+### What would show it
+
+- **The join, unit-tested in `platter.test.ts`.** Two buffers that are one ramp cut in two, at every place in a render block. The output is the ramp, sample for sample, with no repeat and no zero. A `Turned` report comes in the block where the join falls.
+- **In the Player (`ranged-start.spec.ts`).** A stand-in server serves an album of two tracks that are one tone cut in two at a sample: as FLAC, and as MP3 with an encoder's notes.
+  - Played from the album, the second follows the first.
+  - The deck never underruns across the join.
+  - The output never reads silent across it.
+  - The server is asked for the second track once, 30 seconds before the join.
+  - With the second track kept, it is asked for nothing.
+- **A track decoded whole,** as an MP3 at another rate than the device's is, across the same join. This shows whether Chrome trims it. If it does not, it is trimmed by the encoder's notes, as the streaming path is.
+- **In the benchmark,** a new case, "the next, played on", on both links, from our server and Navidrome. It measures the silence from the first track's last sample to the second's first, for each step: 3a, 3b and 3c.
+- **Fault checks,** for each step: a queue that skips one, a join a block late, a turn that leaves the old cover, a next track asked for twice.
+
+### What it costs
+
+- **Two tracks held whole near a join.** The platter opens a track's whole length when it starts. With the next track preparing, a 7-minute track at 48 kHz is about 160 MB a slot, so about 320 MB at a join. An hour's mix is about 1.4 GB a slot, already held for one today.
+  - This is the kind of measured reason slice 4's second half waits for, holding only seconds ahead of the needle.
+  - The benchmark adds a long track across a join, and reports the page's memory at the join.
+- **The worklet's protocol grows by one command and one report,** both covered by its schema. A deck with no queue behaves as it does today.
+- **To undo:** 3c is one worklet change behind one command. Without it, 3b's swap still plays on, with the small gap it measures.
+
+### Alternatives weighed
+
+- **Two platters, the second started on a scheduled time.** The DJ desk already has two decks. But a message reaches the audio thread at a block's edge, so a start can be up to a block late: about 2.7 ms of silence or overlap at 48 kHz. That is a gap the files do not hold. It would also run a second node all the time for the Player.
+- **One buffer, the next track appended to the current one.** This has no gap, but one track's time, grid, seek and analysis would run on into another's. A kept track would no longer be one file.
+- **An audio element with Media Source Extensions,** whose append windows can join tracks with no gap. But the Player's deck is the platter: its tempo, nudge, scratch and analysis would all have to be built again around an element. This is the larger change for the same result.
+- **A crossfade.** That is the DJ desk's work, and it makes the silence the files do hold disappear. For an album played on, a gap the artist put there is meant to be heard.
+
+### Open questions for the review
+
+1. **Which lists become the queue:** every list a track is picked from, or only an album and an artist's albums? Found tracks are a search, and playing on through them may not be what a listener expects.
+2. **PREV's three seconds:** the streaming services' rule, or always back a track?
+3. **Not in this slice:** shuffle, repeat, editing the queue, and a queue that lasts across a reload. Each is a later step of its own, the last with the listener's log.
+
+## Slice 3a, the queue and its keys, built, 20 December 2026
+
+- **Built as designed:**
+  - **The queue:** a track picked from a list makes that list the queue, in the order the table shows it.
+  - **At an end:** the deck's `Ended` asks for the next track as a pick would, and plays it once it is ready. The last track stops where it ends, as before.
+  - **The keys:** NEXT and PREV stand at either end of the Player's transport keys. Their icons, `next` and `previous`, were added to effect-knobs first.
+  - **On phones narrower than 380 px,** six keys a finger can press (44 px) do not fit on one line. Step, which moves the picture by a frame, gives way there, and the keys close up. The phone layout tests check every key left is wholly on the first screen and big enough to press.
+  - **The display:** "Next: Title · Artist" follows the artist on the deck.
+  - **What lets the queue go:** a file of the listener's own, or connecting again.
+- **One addition:** the library holds the queued tracks' summaries itself (`QueueTracks`). So the next track needs no round trip even after the listener has searched for something else.
+- **One thing found:** PREV to a track played whole brings back its kept copy, with no ask of the server. Slice 2's second half and this slice meet here, as the design meant them to.
+- **Measured.**
+  - **The new benchmark case, "the next, played on":** our own server on this machine, seven runs a link. The first listed bench track plays to its last two seconds, and the gap is timed from its end to the next one sounding. Nothing is kept between runs.
+
+    | Gap to the next, p50 / p95 (ms) | 3a        | Target                      |
+    | ------------------------------- | --------- | --------------------------- |
+    | Good link                       | 83 / 86   | no more than the files hold |
+    | Slow link                       | 451 / 458 | no more than the files hold |
+
+  - **No run underran.**
+  - **The gap is a pick's own,** fetch and start, as 3a expected. 3b and 3c are what close it.
+  - **In the Player's test against a stand-in** on this machine, with three short WAV tracks, the gap was 16 to 20 ms.
+- **Tests (`play-on.spec.ts`):**
+  - **Playing on:** three tracks play on in order, each asked for once, the display naming the next, and the last stops with "Finished".
+  - **NEXT:** moves on while playing, and plays. Past the last, it does nothing.
+  - **PREV:** past a track's first three seconds, it goes back to its start; within them, to the track before.
+  - **A file of the listener's own** lets the queue go.
+- **Fault checks:** a Player test failed for each of these faults: no play on at an end, a queue that skips one, NEXT that does not play on, PREV that always goes back, and a file of the listener's own that keeps the queue.
+- **Not shown:**
+  - Navidrome's gap, since Docker was not running.
+  - The live server's gap.
+  - An album opened from the albums view, since the tests pick from found tracks. Both views go through the same order, `shownLines`.
+
 ## Alternatives
 
 - **Build the handoff's whole real-time engine first:** a decoder worker, an encoded-byte cache, shared ring buffers and one mixing worklet. It is the design that clears every target at once. It is also the most code, the hardest to change, and justified so far by no measurement. The present design met stage 3's numbers without it.

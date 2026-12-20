@@ -60,6 +60,7 @@ import { noPath, type PathOf, signalPath, waitingOn } from "./signal-path";
 import {
   LoadTrack,
   MoveTransport,
+  TrackPlace,
   TrackReports,
   trackControlsLayer,
   type transportActions,
@@ -70,6 +71,7 @@ import {
   ClearKept,
   ConnectLibrary,
   CountKept,
+  QueueTracks,
   ResizeKept,
   OpenAlbum,
   FetchCover,
@@ -239,6 +241,11 @@ const recallInto = (
 const Action = UiSchema.TaggedEnum({
   Frame: { delta: Schema.Number },
   TrackEnded: { generation: Schema.Number },
+  // On through the list a track was picked from, or back (ADR 0032, slice 3): the keys,
+  // and where the needle is when PREV is pressed.
+  Next: {},
+  Previous: {},
+  PlaceKnown: { seconds: Schema.Number },
   Pause: {},
   Resume: {},
   Step: {},
@@ -444,6 +451,21 @@ const lineOf =
     const picture = cover === undefined ? undefined : covers[cover];
     return picture === undefined ? row : { ...row, picture };
   };
+/** The found tracks in the order the table shows them, which is the order they play on in. */
+const shownLines = (model: {
+  readonly found: ReadonlyArray<typeof LibraryRow.Type>;
+  readonly covers: Readonly<Record<string, string>>;
+  readonly arranges: boolean;
+  readonly opened: unknown;
+  readonly sort: TrackSort | null;
+}) => {
+  const lines = model.found.map(lineOf(model.covers));
+  // A library that arranges itself has already ordered what it sent. So has one that sent
+  // an album, all of it, in its own order, until the table is ordered by a heading.
+  return model.arranges && model.opened === null
+    ? lines
+    : sortedTracks(lines, model.sort ?? undefined);
+};
 /** A line as a sleeve shows it: its artwork, or a face drawn for its genre where it has none. */
 const sleeveOf = (line: TrackRow) => ({
   name: line.title,
@@ -660,6 +682,29 @@ const filterOf = (
     onEmit: { Picked: ({ value: picked }) => Action.Filtered({ field, value: picked }) },
   });
 type Action = (typeof Action)["Type"];
+
+/** Asks the library for a track, for the deck. */
+const fetching = (id: string) =>
+  FetchSong.make({ id }).pipe(
+    Command.match({
+      onSuccess: () => Action.Fetched({ id }),
+      onFailure: ({ reason }) => Action.LibraryFailed({ reason }),
+    }),
+  );
+
+/** The next track in the queue, as the deck's display names it. */
+const nextOf = (model: {
+  readonly queue: ReadonlyArray<typeof LibraryRow.Type>;
+  readonly queueAt: number;
+}) => {
+  const next = model.queue[model.queueAt + 1];
+  return next === undefined
+    ? undefined
+    : [next.title, next.artist].filter((part) => part !== undefined).join(" · ");
+};
+
+/** How far into a track PREV goes back to the one before, and not to its start. */
+const previousWithin = 3;
 
 /** Asks how much of the tracks played is kept (docs/adr/0032-listening-like-a-streaming-service.md). */
 const counting = CountKept.make().pipe(Command.map(Action.KeptCounted));
@@ -945,7 +990,6 @@ const libraryScreen = (h: Html.H<Action>, model: LibraryShown, playing: string) 
   const before = held.trail.at(-1)?.before ?? 0;
   const paged = held.trail.length > 0 || held.next !== null;
   const picked = pickedIn(model);
-  const lines = model.found.map(lineOf(model.covers));
   const nonePicked = Option.isNone(picked);
   // The key is lit while the picked track is the one asked for.
   const loading = !nonePicked && model.asked === model.selected;
@@ -1199,13 +1243,7 @@ const libraryScreen = (h: Html.H<Action>, model: LibraryShown, playing: string) 
                     key: "tracks",
                     props: {
                       label: "Tracks",
-                      // A library that arranges itself has already ordered what it sent.
-                      // So has one that sent an album, all of it, in its own order, until the
-                      // table is ordered by a heading.
-                      rows:
-                        model.arranges && model.opened === null
-                          ? lines
-                          : sortedTracks(lines, model.sort ?? undefined),
+                      rows: shownLines(model),
                       // Every line has artwork: its cover, or its genre's face where it has none.
                       pictured: true,
                       empty: emptyNote(model.searched, model.sought, filtering(model.filters)),
@@ -1390,15 +1428,25 @@ const filterText = (value: number) =>
 // The transport's keys, left to right. Play is the one the eye should find.
 const transportKeys = [
   // Each ring's colour is a page variable, so a theme can relight it.
+  { action: "Previous", icon: "previous", ring: "var(--player-key, #8fa3ad)" },
   { action: "Reset", icon: "return", ring: "var(--player-key, #8fa3ad)" },
   { action: "Pause", icon: "pause", ring: "var(--player-pause, #f4cc56)" },
   { action: "Resume", icon: "play", ring: "var(--player-play, #8fe08a)" },
   { action: "Step", icon: "step", ring: "var(--player-key, #8fa3ad)" },
+  { action: "Next", icon: "next", ring: "var(--player-key, #8fa3ad)" },
 ] as const;
 type TransportKey = (typeof transportKeys)[number]["action"];
 // With a track loaded the key plays it. With none it resumes the picture alone.
 const keyLabel = (action: TransportKey, track: string) =>
-  action === "Resume" ? (track ? "Play" : "Resume") : action;
+  action === "Resume"
+    ? track
+      ? "Play"
+      : "Resume"
+    : action === "Next"
+      ? "Next track"
+      : action === "Previous"
+        ? "Previous track"
+        : action;
 const keyLit = (action: TransportKey, playing: boolean) =>
   action === "Resume" ? playing : action === "Pause" ? !playing : false;
 const keyPressed = (action: TransportKey) => Action[action]();
@@ -1471,6 +1519,11 @@ const Controls = Html.component({
     byArtist: Schema.NullOr(Named),
     // Why the library last stopped, or "" while it has not.
     refused: Schema.String,
+    // The list a track was picked from, played on through, and where in it the deck is.
+    // Whether the track asked for plays once it is ready, as one played on to does.
+    queue: Schema.Array(LibraryRow),
+    queueAt: Schema.Number,
+    playOn: Schema.Boolean,
     // How much of the tracks played is kept, of how much may be, in how many tracks.
     kept: Schema.Struct({ used: Schema.Number, size: Schema.Number, tracks: Schema.Number }),
     // How the panel was dressed before the Mleko theme dressed it, to put back after.
@@ -1562,6 +1615,9 @@ const Controls = Html.component({
       ...unshelved,
       albumOrder: "name" as const,
       refused: "",
+      queue: [],
+      queueAt: -1,
+      playOn: false,
       kept: { used: 0, size: keptSizes[1], tracks: 0 },
       undressed: null,
     }).run(
@@ -1576,7 +1632,12 @@ const Controls = Html.component({
   update: ($, a) => {
     switch (a._tag) {
       case "Audio":
-        return a.files[0] ? $.run(LoadTrack.make({ file: a.files[0] })) : $.model;
+        // A file of the listener's own is played on its own: the queue is let go.
+        return a.files[0]
+          ? $.evolve({ queue: [], queueAt: -1, playOn: false }).run(
+              LoadTrack.make({ file: a.files[0] }),
+            )
+          : $.model;
       case "Pause":
       case "Resume":
       case "Step":
@@ -1645,6 +1706,9 @@ const Controls = Html.component({
           password: "",
           refused: "",
           login: false,
+          queue: [],
+          queueAt: -1,
+          playOn: false,
         }).run(
           searching({ ...$.model, arranges: a.arranges }, $.model.query),
           KeepChoice.make({ key: keptUnder.Address, value: $.model.address }).pipe(Command.asNoop),
@@ -1816,18 +1880,66 @@ const Controls = Html.component({
           listingAlbums({ ...$.model, albumOrder }, $.model.query),
         );
       }
-      case "Chosen":
-        return $.evolve({ asked: a.id, refused: "" }).run(
-          FetchSong.make({ id: a.id }).pipe(
-            Command.match({
-              onSuccess: () => Action.Fetched({ id: a.id }),
-              onFailure: ({ reason }) => Action.LibraryFailed({ reason }),
-            }),
-          ),
+      case "Chosen": {
+        // The list it is picked from becomes the queue, played on through from it.
+        const queue = shownLines($.model).flatMap(
+          (line) => $.model.found.find((row) => row.id === line.id) ?? [],
         );
+        return $.evolve({
+          asked: a.id,
+          refused: "",
+          queue,
+          queueAt: queue.findIndex((row) => row.id === a.id),
+          playOn: false,
+        }).run(
+          QueueTracks.make({ ids: queue.map((row) => row.id) }).pipe(Command.asNoop),
+          fetching(a.id),
+        );
+      }
       case "Fetched":
         // The track is kept as it comes: what is kept is counted again for the next look.
-        return $.run(counting);
+        // A track played on to plays as soon as it is ready.
+        return $.model.playOn
+          ? $.evolve({ playOn: false }).run(
+              counting,
+              MoveTransport.make({ action: "Resume" }).pipe(Command.asNoop),
+            )
+          : $.run(counting);
+      case "TrackEnded": {
+        // The deck's own end: on to the next in the queue, playing, or stopped at the last.
+        const next = $.model.queue[$.model.queueAt + 1];
+        return next === undefined
+          ? $.emit(a)
+          : $.evolve({ queueAt: $.model.queueAt + 1, asked: next.id, playOn: true })
+              .emit(a)
+              .run(fetching(next.id));
+      }
+      case "Next": {
+        const next = $.model.queue[$.model.queueAt + 1];
+        return next === undefined
+          ? $.model
+          : $.evolve({
+              queueAt: $.model.queueAt + 1,
+              asked: next.id,
+              playOn: $.props.playing,
+            }).run(fetching(next.id));
+      }
+      case "Previous":
+        return $.run(
+          TrackPlace.make().pipe(Command.map((seconds) => Action.PlaceKnown({ seconds }))),
+        );
+      case "PlaceKnown": {
+        // Past its first seconds, back to the start of the track playing; within them, to
+        // the track before it, as streaming services do.
+        const before = $.model.queue[$.model.queueAt - 1];
+        return before === undefined || a.seconds > previousWithin
+          ? $.run(MoveTransport.make({ action: "Reset" }).pipe(Command.asNoop))
+          : $.evolve({
+              queueAt: $.model.queueAt - 1,
+              asked: before.id,
+              playOn: $.props.playing,
+            }).run(fetching(before.id));
+      }
       case "KeptCounted":
         return $.evolve({ kept: { used: a.used, size: a.size, tracks: a.tracks } });
       case "KeptSized": {
@@ -1873,6 +1985,7 @@ const Controls = Html.component({
       Subscription.make("track ended", props.generation, (generation) =>
         Stream.unwrap(Effect.map(TrackReports, (current) => current())).pipe(
           Stream.filter((report) => report._tag === "Ended"),
+          Stream.tap(() => reached("ended", { generation })),
           Stream.map(() => Action.TrackEnded({ generation })),
         ),
       ),
@@ -1949,9 +2062,12 @@ const Controls = Html.component({
                   ),
                 // Under the title, who it is by. The preset and the time are on the displays
                 // made for them, and are not said again here.
-                h.div
-                  .class("player-sub")
-                  .children(h.props.tags.artist !== undefined && h.span(h.props.tags.artist)),
+                h.div.class("player-sub").children(
+                  h.props.tags.artist !== undefined && h.span(h.props.tags.artist),
+                  // And what plays next, where the track was picked from a list.
+                  nextOf(model) !== undefined &&
+                    h.span.class("player-next").children(`Next: ${nextOf(model)}`),
+                ),
                 // Ten presets to hand, on the top line with what is playing.
                 h.div.class("player-programs").children(
                   ProgramMemory(h, {

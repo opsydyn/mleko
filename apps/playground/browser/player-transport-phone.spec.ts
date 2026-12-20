@@ -16,10 +16,13 @@ const look = (page: Page) =>
       scrolled: scrollY,
       picture: box(document.querySelector("main > canvas")),
       scrubber: box(document.querySelector('[role="slider"][aria-label^="Track position"]')),
-      keys: [...document.querySelectorAll(".player-key button")].map((key) => ({
-        name: key.getAttribute("aria-label"),
-        ...box(key),
-      })),
+      // The keys drawn: one given way on a narrow phone has no box.
+      keys: [...document.querySelectorAll(".player-key button")]
+        .filter((key) => key.getClientRects().length > 0)
+        .map((key) => ({
+          name: key.getAttribute("aria-label"),
+          ...box(key),
+        })),
       title: box(document.querySelector(".player-now")),
       sources: box(document.querySelector(".player-sources")),
     };
@@ -38,7 +41,12 @@ for (const [width, height] of [
     await expect(page.locator(".player-keys")).toBeVisible();
     const seen = await look(page);
     expect(seen.scrolled).toBe(0);
-    expect(seen.keys.map((key) => key.name)).toEqual(["Reset", "Pause", "Resume", "Step"]);
+    // On the narrowest, Step gives way, so that every key left is big enough to press.
+    expect(seen.keys.map((key) => key.name)).toEqual(
+      width < 380
+        ? ["Previous track", "Reset", "Pause", "Resume", "Next track"]
+        : ["Previous track", "Reset", "Pause", "Resume", "Step", "Next track"],
+    );
     for (const key of seen.keys) {
       // Wholly on the screen without a scroll, with a little of the panel under it.
       expect(key.top).toBeGreaterThanOrEqual(seen.scrubber.bottom);

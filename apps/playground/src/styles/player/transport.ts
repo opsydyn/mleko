@@ -56,6 +56,10 @@ Global.rule(".player-sub", {
   color: "var(--player-dim)",
   fontVariantNumeric: "tabular-nums",
 });
+/* What plays next, after who the track is by. */
+Global.rule(".player-sub > .player-next", {
+  marginLeft: "1.2em",
+});
 Global.rule(".player-sources", {
   display: "flex",
   flexWrap: "wrap",
@@ -122,6 +126,15 @@ Global.rule(".player-keys", {
 Global.rule(".player-key", {
   width: "50px",
 });
+/* On the narrowest phones, six keys a finger can press do not fit on one line. Step, which
+   moves the picture by a frame, gives way, and the keys close up; NEXT, PREV, Reset and Play
+   stay, each big enough to press. */
+Global.rule(".player-keys", { gap: "6px" }, { when: When.media("(max-width: 379px)") });
+Global.rule(
+  '.player-key[data-key="Step"]',
+  { display: "none" },
+  { when: When.media("(max-width: 379px)") },
+);
 Global.rule('.player-key[data-key="Resume"]', {
   width: "70px",
 });
