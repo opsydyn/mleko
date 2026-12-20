@@ -508,6 +508,39 @@ Each step is measured before the next is begun.
 2. **PREV's three seconds:** the streaming services' rule, or always back a track?
 3. **Not in this slice:** shuffle, repeat, editing the queue, and a queue that lasts across a reload. Each is a later step of its own, the last with the listener's log.
 
+## Slice 3a, the queue and its keys, built, 20 December 2026
+
+- **Built as designed:**
+  - **The queue:** a track picked from a list makes that list the queue, in the order the table shows it.
+  - **At an end:** the deck's `Ended` asks for the next track as a pick would, and plays it once it is ready. The last track stops where it ends, as before.
+  - **The keys:** NEXT and PREV stand at either end of the Player's transport keys. Their icons, `next` and `previous`, were added to effect-knobs first.
+  - **On phones narrower than 380 px,** six keys a finger can press (44 px) do not fit on one line. Step, which moves the picture by a frame, gives way there, and the keys close up. The phone layout tests check every key left is wholly on the first screen and big enough to press.
+  - **The display:** "Next: Title · Artist" follows the artist on the deck.
+  - **What lets the queue go:** a file of the listener's own, or connecting again.
+- **One addition:** the library holds the queued tracks' summaries itself (`QueueTracks`). So the next track needs no round trip even after the listener has searched for something else.
+- **One thing found:** PREV to a track played whole brings back its kept copy, with no ask of the server. Slice 2's second half and this slice meet here, as the design meant them to.
+- **Measured.**
+  - **The new benchmark case, "the next, played on":** our own server on this machine, seven runs a link. The first listed bench track plays to its last two seconds, and the gap is timed from its end to the next one sounding. Nothing is kept between runs.
+
+    | Gap to the next, p50 / p95 (ms) | 3a        | Target                      |
+    | ------------------------------- | --------- | --------------------------- |
+    | Good link                       | 83 / 86   | no more than the files hold |
+    | Slow link                       | 451 / 458 | no more than the files hold |
+
+  - **No run underran.**
+  - **The gap is a pick's own,** fetch and start, as 3a expected. 3b and 3c are what close it.
+  - **In the Player's test against a stand-in** on this machine, with three short WAV tracks, the gap was 16 to 20 ms.
+- **Tests (`play-on.spec.ts`):**
+  - **Playing on:** three tracks play on in order, each asked for once, the display naming the next, and the last stops with "Finished".
+  - **NEXT:** moves on while playing, and plays. Past the last, it does nothing.
+  - **PREV:** past a track's first three seconds, it goes back to its start; within them, to the track before.
+  - **A file of the listener's own** lets the queue go.
+- **Fault checks:** a Player test failed for each of these faults: no play on at an end, a queue that skips one, NEXT that does not play on, PREV that always goes back, and a file of the listener's own that keeps the queue.
+- **Not shown:**
+  - Navidrome's gap, since Docker was not running.
+  - The live server's gap.
+  - An album opened from the albums view, since the tests pick from found tracks. Both views go through the same order, `shownLines`.
+
 ## Alternatives
 
 - **Build the handoff's whole real-time engine first:** a decoder worker, an encoded-byte cache, shared ring buffers and one mixing worklet. It is the design that clears every target at once. It is also the most code, the hardest to change, and justified so far by no measurement. The present design met stage 3's numbers without it.

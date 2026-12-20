@@ -87,7 +87,7 @@ for (const [width, height] of [
         window: { width: innerWidth, height: innerHeight },
       };
     });
-    expect(seen.keys).toHaveLength(4);
+    expect(seen.keys).toHaveLength(6);
     for (const key of seen.keys) {
       // On the first screen, at the end of the scrubber's own line.
       expect(key.bottom).toBeLessThanOrEqual(seen.window.height - 8);

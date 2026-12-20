@@ -171,6 +171,15 @@ export class FetchSong extends Command.Service<FetchSong>()("mleko/FetchSong", {
   mode: "switch",
 }) {}
 
+/**
+ * The tracks played on through, in order: the list a track was picked from
+ * (docs/adr/0032-listening-like-a-streaming-service.md, slice 3).
+ */
+export class QueueTracks extends Command.Service<QueueTracks>()("mleko/QueueTracks", {
+  args: { ids: Schema.Array(Schema.String) },
+  mode: "switch",
+}) {}
+
 /** How much the Player keeps of the tracks it has played, of how much it may keep. */
 const KeptUsage = Schema.Struct({
   used: Schema.Number,
@@ -319,6 +328,9 @@ export const makeLibrary = (
   // from here and asks the source again only for one it did not list: a track heard again
   // waits on no round trip before its audio (docs/adr/0032-listening-like-a-streaming-service.md).
   const listed = new Map<string, SourceTrack>();
+  // The tracks the listener plays on through, as the list they were picked from gave
+  // them: the listing may move on, and the next of them still needs no round trip.
+  let queued = new Map<string, SourceTrack>();
   const shown = (tracks: ReadonlyArray<SourceTrack>, more: boolean) => {
     if (!more) listed.clear();
     for (const track of tracks) listed.set(track.ref.id, track);
@@ -363,6 +375,16 @@ export const makeLibrary = (
   };
   return {
     kept,
+    /** Holds what the list gave of the tracks to be played on through. */
+    queue: (ids: ReadonlyArray<string>) =>
+      Effect.sync(() => {
+        const held = new Map<string, SourceTrack>();
+        for (const id of ids) {
+          const track = listed.get(id) ?? queued.get(id);
+          if (track !== undefined) held.set(id, track);
+        }
+        queued = held;
+      }),
     connect: ({
       url,
       username,
@@ -378,6 +400,7 @@ export const makeLibrary = (
         // Its covers and tracks go with it: another library's names for them are its own.
         letGo(new Set());
         listed.clear();
+        queued.clear();
         const found = yield* sourceAt(serverAddress(url), username, password);
         yield* Ref.set(held, Option.some(found));
         // Its tracks will stream: a decoding worker is made ready before one is picked.
@@ -459,7 +482,7 @@ export const makeLibrary = (
       Effect.gen(function* () {
         const from = yield* source;
         yield* reached("library asked", { id });
-        const known = listed.get(id);
+        const known = listed.get(id) ?? queued.get(id);
         const track =
           known !== undefined && known.ref.source === from.id ? known : yield* from.track(id);
         // The audio and the cover are fetched side by side, and the deck gets them together.
@@ -484,6 +507,7 @@ export const libraryLayer = (load: Load) => {
     OpenAlbum.toLayer(library.album),
     FetchCover.toLayer(library.cover),
     FetchSong.toLayer(library.fetch),
+    QueueTracks.toLayer(({ ids }) => library.queue(ids)),
     CountKept.toLayer(() => library.kept.usage),
     ResizeKept.toLayer(({ size }) => library.kept.resize(size)),
     ClearKept.toLayer(() => library.kept.clear),

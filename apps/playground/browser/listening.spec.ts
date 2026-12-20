@@ -100,7 +100,8 @@ async function find(page: Page, server: (typeof servers)[number], title: string)
   await page.getByLabel("Search the library").fill(title);
   await page.getByLabel("Search the library").press("Enter");
   const row = panel.getByRole("row", { name: new RegExp(`^${title}`) });
-  await expect(row).toBeVisible();
+  // A search may find more than one: the first of them is enough to know it has answered.
+  await expect(row.first()).toBeVisible();
   return row;
 }
 
@@ -155,6 +156,67 @@ for (const server of servers)
         results[name] = { runs: all, summary, underruns: { blocks: underruns, listenSeconds } };
         console.log(name, JSON.stringify(summary), `underruns ${underruns} in ${listenSeconds} s`);
       });
+
+/**
+ * The next, played on: ADR 0032's second target, no gap to the next. The first of the
+ * listed tracks is picked and played, the needle is sent to its last seconds, and the gap
+ * is timed from its end to the next one sounding. Nothing is kept between runs, so the next
+ * comes over the link each time.
+ */
+for (const server of servers)
+  for (const [link, conditions] of Object.entries(links))
+    test(`the next, played on, from the ${server.name} server over a ${link} link`, async ({
+      page,
+    }) => {
+      test.skip(!server.here(), `The ${server.name} server is not running`);
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send("Network.enable");
+      await cdp.send("Network.setCacheDisabled", { cacheDisabled: true });
+      const gaps: Array<number> = [];
+      let underruns = 0;
+      for (let run = 0; run < runs; run++) {
+        await find(page, server, "Bench");
+        await page.evaluate(async () => {
+          await caches.delete("mleko-tracks");
+          localStorage.removeItem("mleko/kept-tracks");
+        });
+        const panel = page.getByRole("group", { name: "Music library" });
+        const first = panel.getByRole("row").filter({ hasText: "Bench" }).first();
+        await first.dblclick();
+        await expect
+          .poll(async () => (await milestones(page))["ready"], { timeout: 120_000 })
+          .toBeDefined();
+        await page.getByRole("button", { name: "Close the library" }).click();
+        // The rest of the first arrives at full speed, and the next over the link.
+        await expect
+          .poll(async () => (await milestones(page))["extended"], { timeout: 120_000 })
+          .toBeDefined();
+        await cdp.send("Network.emulateNetworkConditions", { offline: false, ...conditions });
+        await page.getByRole("button", { name: "Play", exact: true }).click();
+        await expect.poll(async () => (await milestones(page))["sounding"]).toBeDefined();
+        // To its last two seconds or so.
+        const wave = page.getByRole("slider", { name: "Track position", exact: true });
+        const box = (await wave.boundingBox())!;
+        await page.mouse.click(box.x + box.width * 0.992, box.y + box.height / 2);
+        await page.evaluate(() => performance.clearMarks());
+        await expect
+          .poll(async () => (await milestones(page))["sounding"], { timeout: 120_000 })
+          .toBeDefined();
+        const marks = await milestones(page);
+        gaps.push(between(marks, "ended", "sounding"));
+        underruns = Math.max(underruns, marks["underran"]?.detail?.["count"] ?? 0);
+        await cdp.send("Network.emulateNetworkConditions", {
+          offline: false,
+          latency: 0,
+          downloadThroughput: -1,
+          uploadThroughput: -1,
+        });
+      }
+      const summary = { p50: quantile(gaps, 0.5), p95: quantile(gaps, 0.95), first: gaps[0] };
+      const name = `${server.name} ${link} played on`;
+      results[name] = { gaps, summary, underruns };
+      console.log(name, "gap", JSON.stringify(summary), `underruns ${underruns}`);
+    });
 
 /**
  * A track heard again, ADR 0032's third target: played once, whole, then picked again on a
