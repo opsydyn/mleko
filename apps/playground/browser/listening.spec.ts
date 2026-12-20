@@ -174,6 +174,7 @@ for (const server of servers)
       await cdp.send("Network.setCacheDisabled", { cacheDisabled: true });
       const gaps: Array<number> = [];
       let underruns = 0;
+      let turns = 0;
       for (let run = 0; run < runs; run++) {
         await find(page, server, "Bench");
         await page.evaluate(async () => {
@@ -207,11 +208,20 @@ for (const server of servers)
         const box = (await wave.boundingBox())!;
         await page.mouse.click(box.x + box.width * 0.992, box.y + box.height / 2);
         await page.evaluate(() => performance.clearMarks());
+        // Queued on the deck, the next takes it on the sample (slice 3c): no gap at all.
+        // Where it was not queued in time, the gap is from the end to the next sounding.
         await expect
-          .poll(async () => (await milestones(page))["sounding"], { timeout: 120_000 })
+          .poll(
+            async () => {
+              const marks = await milestones(page);
+              return marks["turned"] ?? marks["sounding"];
+            },
+            { timeout: 120_000 },
+          )
           .toBeDefined();
         const marks = await milestones(page);
-        gaps.push(between(marks, "ended", "sounding"));
+        gaps.push(marks["turned"] ? 0 : between(marks, "ended", "sounding"));
+        turns += marks["turned"] ? 1 : 0;
         underruns = Math.max(underruns, marks["underran"]?.detail?.["count"] ?? 0);
         await cdp.send("Network.emulateNetworkConditions", {
           offline: false,
@@ -222,8 +232,14 @@ for (const server of servers)
       }
       const summary = { p50: quantile(gaps, 0.5), p95: quantile(gaps, 0.95), first: gaps[0] };
       const name = `${server.name} ${link} played on`;
-      results[name] = { gaps, summary, underruns };
-      console.log(name, "gap", JSON.stringify(summary), `underruns ${underruns}`);
+      results[name] = { gaps, summary, underruns, turns };
+      console.log(
+        name,
+        "gap",
+        JSON.stringify(summary),
+        `turned ${turns}/${runs}`,
+        `underruns ${underruns}`,
+      );
     });
 
 /**

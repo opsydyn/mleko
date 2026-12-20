@@ -569,6 +569,52 @@ Each step is measured before the next is begun.
   - That a read-ahead never shares the link with the track on the deck: the stand-in sends each file at once.
   - Tracks that are not kept, such as a Navidrome song with no size, or one larger than the size set. These are read when their turn comes, as in 3a.
 
+## Slice 3c, the join on the sample, built, 20 December 2026
+
+- **What it does:** the deck's worklet holds a second slot, and the next track is decoded into it ahead of time. Where the track playing runs off its end, the queued track starts on the very next sample, in the same 128-sample block. The deck never stops. The page then shows the queued track as the deck's: its name, tags, cover, signal path, and its beat and waveform once they are found again.
+- **How, in the worklet** (`platter-processor.ts`, `platter.ts`):
+  - `Queue { length }` opens the slot, and `Append { next: true }` fills it. `Queue` with no length empties it.
+  - `render` gives the index where the motor first ran off the end. Where the slot holds enough to fill the rest of the block, the processor swaps it in, starts the platter again from 0 with its motor, tempo and bend (`turned`), clears the beat grid and renders the rest of the block from it.
+  - It reports `Turned` in place of `Ended`. Where the slot has not come far enough, the track ends as before, and none of the queued one plays.
+- **How, on the page:**
+  - Once `ReadAhead` has the next track kept whole, the library hands its bytes to `queueOwnNext`. That decodes them and queues them on deck A's track (`track.queue`).
+  - `Turned` moves the track's source to the queued one. The page moves its name, tags and path, starts the analysis of the new track, and moves the queue on one (`TrackTurned`).
+  - A new load on the deck lets a queued track go with the old one.
+- **Built differently from the design:**
+  - The next is decoded once it is kept, not at a fixed time before the end, as 3b already reads it then.
+  - The page waits for the keep's save to settle before looking for the kept copy (`kept.saved`). Without that, the copy was not yet in the cache and nothing was queued.
+  - Only deck A in the Player queues: the DJ desk chooses its next track itself.
+- **Measured:** the benchmark's "the next, played on", our own server on this machine, seven runs a link.
+
+  | Link | 3a gap, p50 / p95 (ms) | 3b gap, p50 / p95 (ms) | 3c                           |
+  | ---- | ---------------------- | ---------------------- | ---------------------------- |
+  | Good | 83 / 86                | 32 / 36                | turned on the sample, 7 of 7 |
+  | Slow | 451 / 458              | 32 / 34                | turned on the sample, 7 of 7 |
+
+  There were no underruns. Stage 3's target, no more gap than the files hold, is met.
+
+- **Tests:**
+  - `platter-worklet.test.ts`:
+    - the join is exact wherever in a block the end falls, at each of the 128 places;
+    - a queued track that has not come far enough is not played;
+    - an emptied slot plays nothing.
+  - `play-on.spec.ts`:
+    - three tracks play on with one start, two turns and one end;
+    - the read-ahead track turns over with no second start.
+- **Fault checks:** a test failed for each of these faults:
+  - joining a sample late;
+  - turning before the queued track has come;
+  - never queueing;
+  - the queue not moving on a turn;
+  - looking for the kept copy before its save has settled.
+- **Costs:**
+  - The queued track is held decoded twice, as a whole load is: once on the page for its analysis, and once in the worklet. A 5-minute stereo track at 48 kHz holds about 230 MB until it plays.
+  - The worklet's bundle passes 6 KiB.
+- **Not shown:**
+  - That a track cut in two joins without a click in each format. The worklet's join is exact, but whether an MP3's encoder delay and padding are trimmed by the browser's decoder at both ends is the decoder's business, and is not tested here.
+  - Tracks that are not kept are not queued, and are loaded when their turn comes, as in 3b.
+  - The listener's own NEXT or PREV, or a new pick, while a track is queued. The load that follows lets the queued track go, but no test checks that the old one never turns.
+
 ## Alternatives
 
 - **Build the handoff's whole real-time engine first:** a decoder worker, an encoded-byte cache, shared ring buffers and one mixing worklet. It is the design that clears every target at once. It is also the most code, the hardest to change, and justified so far by no measurement. The present design met stage 3's numbers without it.

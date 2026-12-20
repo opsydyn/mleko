@@ -1,5 +1,5 @@
 import { fillBeatPhase, type BeatGrid } from "./beat-grid";
-import { append, createPlatter, loaded, opened, render, step } from "./platter";
+import { append, createPlatter, loaded, opened, render, step, turned } from "./platter";
 import type { PlatterCommand, PlatterReport } from "./platter-protocol";
 
 // The audio thread's globals, which the page's type library does not describe.
@@ -18,6 +18,8 @@ class PlatterProcessor extends AudioWorkletProcessor {
   #platter = createPlatter();
   // Undefined while awaiting the initial PCM, null after the scope closes.
   #audio: ReturnType<typeof opened> | undefined | null;
+  // The track queued to follow, while it is.
+  #next: ReturnType<typeof opened> | undefined;
   #jump = 0;
   #blocks = 0;
   #transition = false;
@@ -41,7 +43,12 @@ class PlatterProcessor extends AudioWorkletProcessor {
         return;
       }
       if (data._tag === "Append") {
-        if (this.#audio) append(this.#audio, data.left, data.right, data.last);
+        const to = data.next ? this.#next : this.#audio;
+        if (to) append(to, data.left, data.right, data.last);
+        return;
+      }
+      if (data._tag === "Queue") {
+        this.#next = data.length > 0 ? opened(data.length) : undefined;
         return;
       }
       if (data._tag === "Grid") {
@@ -59,17 +66,42 @@ class PlatterProcessor extends AudioWorkletProcessor {
     const outLeft = output?.[0];
     if (!this.#audio || !outLeft) return this.#audio !== null;
     const wasEnded = this.#platter.ended;
-    const from = this.#platter.position;
-    render(
+    let from = this.#platter.position;
+    const outRight = output[1] ?? outLeft;
+    const endedAt = render(
       this.#platter,
       this.#audio.left,
       this.#audio.right,
       outLeft,
-      output[1] ?? outLeft,
+      outRight,
       sampleRate,
       this.#audio.complete,
       this.#audio.filled,
     );
+    // The track ran off its end: the one queued after it plays from the very next sample,
+    // where enough of it has come to fill the rest of the block.
+    const next = this.#next;
+    const turning =
+      endedAt >= 0 &&
+      next !== undefined &&
+      (next.complete || next.filled >= outLeft.length - endedAt);
+    if (turning) {
+      this.#audio = next;
+      this.#next = undefined;
+      this.#platter = turned(this.#platter);
+      this.#grid = { spans: [], count: 1 };
+      from = 0;
+      render(
+        this.#platter,
+        next.left,
+        next.right,
+        outLeft.subarray(endedAt),
+        outRight.subarray(endedAt),
+        sampleRate,
+        next.complete,
+        next.filled,
+      );
+    }
     for (let side = 0; side < output.length; side++) {
       const samples = output[side]!;
       if (this.#transition) {
@@ -86,9 +118,9 @@ class PlatterProcessor extends AudioWorkletProcessor {
     const beat = outputs[1]?.[0];
     if (beat) fillBeatPhase(beat, this.#grid, from, this.#platter.position, sampleRate);
     const ended = this.#platter.ended && !wasEnded;
-    if (ended || ++this.#blocks % reportEvery === 0) {
+    if (turning || ended || ++this.#blocks % reportEvery === 0) {
       const report: PlatterReport = {
-        _tag: ended ? "Ended" : "Position",
+        _tag: turning ? "Turned" : ended ? "Ended" : "Position",
         seconds: this.#platter.position / sampleRate,
         contextTime: (currentFrame + outLeft.length) / sampleRate,
         jump: this.#jump,

@@ -18,6 +18,8 @@ type Milestone =
   | "sounding"
   // The deck reached the track's end, as the platter said.
   | "ended"
+  // The track queued after it took the deck on the sample the last one ended on.
+  | "turned"
   // The deck had nothing to play: its count of starved blocks so far, in `detail`.
   | "underran";
 

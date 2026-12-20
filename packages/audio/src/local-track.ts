@@ -147,6 +147,8 @@ export const makeTrack = (buffer: Decoded, complete = true, arrived?: "pieces") 
     // How many samples of an arriving track have come; all of any other.
     let filled = arrived ? 0 : buffer.length;
     let whole = !arrived;
+    // The track queued to follow this one on the deck, while it is (ADR 0032, slice 3c).
+    let queued: Decoded | undefined;
     /** Copies the next piece of an arriving track in after the last, on the page and the deck. */
     const appendPiece = (pieceLeft: Float32Array, pieceRight: Float32Array, last: boolean) => {
       const count = Math.max(0, Math.min(pieceLeft.length, source.length - filled));
@@ -175,6 +177,23 @@ export const makeTrack = (buffer: Decoded, complete = true, arrived?: "pieces") 
       // Even pre-seek reports can still describe samples in the output device's queue.
       timeline.record(data);
       if (data.jump !== jump) return;
+      // The queued track took the needle where this one ended: it is the track now, read
+      // from its own start, and its beat is to be found again.
+      if (data._tag === "Turned" && queued !== undefined) {
+        source = queued;
+        sourceLeft = queued.getChannelData(0);
+        sourceRight = queued.numberOfChannels > 1 ? queued.getChannelData(1) : sourceLeft;
+        filled = queued.length;
+        whole = true;
+        queued = undefined;
+        finished = false;
+        pendingEnd = undefined;
+        at = data.seconds;
+        underruns = data.underruns;
+        grid = { spans: [], count: grid.count };
+        PubSub.publishUnsafe(reports, data);
+        return;
+      }
       if (!finished) {
         const moved = data.seconds !== at;
         at = data.seconds;
@@ -307,6 +326,27 @@ export const makeTrack = (buffer: Decoded, complete = true, arrived?: "pieces") 
       setNudge(bend: number) {
         if (Number.isFinite(bend)) send({ _tag: "Nudge", bend: clamp(bend, -0.08, 0.08) });
       },
+      /**
+       * Queues `next` to follow this track on the deck, from the sample this one ends on,
+       * with no gap and no overlap. The deck says `Turned` when it does, and this track is
+       * then `next`. A later queue takes its place; one with nothing lets it go.
+       */
+      queue: (next: Decoded | undefined) =>
+        Effect.try({
+          try: () => {
+            if (next !== undefined && next.sampleRate !== context.sampleRate)
+              throw new Error(`Expected the next track at ${context.sampleRate} Hz`);
+            queued = next;
+            send({ _tag: "Queue", length: next?.length ?? 0 });
+            if (next === undefined) return;
+            const copyLeft = next.getChannelData(0).slice();
+            const copyRight = next.numberOfChannels > 1 ? next.getChannelData(1).slice() : copyLeft;
+            send({ _tag: "Append", left: copyLeft, right: copyRight, last: true, next: true }, [
+              ...new Set([copyLeft.buffer, copyRight.buffer]),
+            ]);
+          },
+          catch: trackFailure,
+        }),
       /** The beat as the analyser followed it through this track. */
       setGrid(spans: ReadonlyArray<BeatSpan>) {
         grid = { ...grid, spans };

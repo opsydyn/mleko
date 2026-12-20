@@ -133,7 +133,9 @@ export function render(
   complete = true,
   // How many of the buffers' samples have come; the rest is room for those to come.
   filled = left.length,
-) {
+): number {
+  // Where in the block the motor ran off the track's end, or -1 where it did not.
+  let endedAt = -1;
   const last = filled - 1;
   const motorPull = 1 - Math.exp(-1 / (spinSeconds * sampleRate));
   const followSamples = followSeconds * sampleRate;
@@ -191,7 +193,12 @@ export function render(
         rate = 0;
         // Only the motor running off the end finishes the track; a hand can pull back.
         if (platter.following) platter.target = last;
-        else platter.ended = true;
+        else {
+          platter.ended = true;
+          // The motor keeps pulling at the end, and runs off it again each sample: the
+          // first is where the track ended.
+          if (endedAt < 0) endedAt = index;
+        }
       }
     }
     if (rate === 0) {
@@ -224,11 +231,27 @@ export function render(
   platter.position = position;
   platter.rate = rate;
   if (starved) platter.underruns += 1;
+  return endedAt;
 }
+
+/**
+ * The platter as the next track takes it at the sample the last one ended on: its start,
+ * at the speed the motor was turning it, ready to play its first sample next.
+ */
+export const turned = (platter: Platter): Platter => ({
+  ...platter,
+  position: 0,
+  target: 0,
+  rate: platter.motor * platter.tempo * (1 + platter.bend),
+  firstFrame: true,
+  ended: false,
+  sought: false,
+  following: false,
+});
 
 type MotionCommand = Exclude<
   PlatterCommand,
-  { _tag: "Load" | "Open" | "Append" | "Grid" | "Dispose" }
+  { _tag: "Load" | "Open" | "Append" | "Queue" | "Grid" | "Dispose" }
 >;
 
 /** Apply one control message between render quanta. Only render mutates the current platter. */

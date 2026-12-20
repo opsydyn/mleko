@@ -138,13 +138,12 @@ test("plays on through the list a track was picked from, each track once, and st
     // The last stops where it ends, as a track with nothing after it always has.
     await expect(page.locator("#status")).toContainText("Finished", { timeout: 10_000 });
     expect(server.asked).toEqual(["one", "two", "three"]);
-    expect((await each(page, "sounding")).length).toBe(3);
-    // The gap step 3a leaves: from one track's end to the next one sounding.
-    const ended = await each(page, "ended");
-    const sounding = await each(page, "sounding");
-    const gaps = [0, 1].map((at) => Math.round(sounding[at + 1]! - ended[at]!));
-    test.info().annotations.push({ type: "gap to the next (ms)", description: gaps.join(", ") });
-    for (const gap of gaps) expect(gap).toBeGreaterThan(0);
+    // Each next was read ahead and queued on the deck, which turned to it on the sample:
+    // started once, it never stopped until the last one ended (slice 3c).
+    expect((await each(page, "sounding")).length).toBe(1);
+    expect((await each(page, "turned")).length).toBe(2);
+    expect((await each(page, "ended")).length).toBe(1);
+    expect((await each(page, "underran")).length).toBe(0);
   } finally {
     await server.close();
   }
@@ -171,13 +170,9 @@ test("reads the next ahead once the track on the deck has come, and plays it on 
     await server.close();
     await page.getByRole("button", { name: "Play", exact: true }).click();
     await expect(title(page)).toContainText("Second", { timeout: 10_000 });
-    await expect.poll(async () => (await each(page, "sounding")).length).toBe(2);
-    const [ended] = await each(page, "ended");
-    const sounding = await each(page, "sounding");
-    test.info().annotations.push({
-      type: "gap to the next, read ahead (ms)",
-      description: String(Math.round(sounding[1]! - ended!)),
-    });
+    // Queued on the deck, it took the needle on the sample: no stop and no start again.
+    await expect.poll(async () => (await each(page, "turned")).length).toBe(1);
+    expect((await each(page, "sounding")).length).toBe(1);
   } finally {
     await server.close();
   }

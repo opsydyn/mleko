@@ -235,6 +235,10 @@ export const keptTracks = (place: Place = inTheBrowser()) => {
       keptName(track) !== undefined &&
       track.bytes !== undefined &&
       track.bytes <= size(),
+    /** Waits for every track being kept now to be in the cache, or to have failed to be. */
+    saved: settled(async () => {
+      await Promise.all(saving);
+    }, undefined),
     /** Whether the track is kept whole already, without counting it as played. */
     holds: (track: SourceTrack) =>
       settled(async () => {
