@@ -437,7 +437,7 @@ Accepted on 19 December 2026, and built: see "Slice 2's second half, built" belo
 
 ## Slice 3, play on, designed, 20 December 2026
 
-Proposed, for review before it is built. It is for the one target no slice has touched: **no gap to the next**, "no more silence than the files hold", from one track's last sample to the next one's first.
+Accepted as written, 20 December 2026. The open questions below are settled as proposed: every list a track is picked from becomes the queue, PREV keeps its three seconds, and shuffle, repeat, editing the queue and a lasting queue stay out of this slice. It is for the one target no slice has touched: **no gap to the next**, "no more silence than the files hold", from one track's last sample to the next one's first.
 
 ### Where the Player stands
 
