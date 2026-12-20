@@ -150,6 +150,39 @@ test("plays on through the list a track was picked from, each track once, and st
   }
 });
 
+/** How many tracks the Player keeps whole in the browser. */
+const keptFiles = (page: Page) =>
+  page.evaluate(async () => (await (await caches.open("mleko-tracks")).keys()).length);
+
+test("reads the next ahead once the track on the deck has come, and plays it on with the server gone", async ({
+  page,
+}) => {
+  const server = await serving([
+    { id: "one", title: "First", audio: tone(2, 440) },
+    { id: "two", title: "Second", audio: tone(2, 550) },
+  ]);
+  try {
+    await pickFirst(page, server.address);
+    // The first has come and is kept, and the second is read ahead beside it, unplayed.
+    await expect.poll(() => keptFiles(page)).toBe(2);
+    expect(server.asked).toEqual(["one", "two"]);
+    expect((await each(page, "sounding")).length).toBe(0);
+    // With the server gone, the second still plays on.
+    await server.close();
+    await page.getByRole("button", { name: "Play", exact: true }).click();
+    await expect(title(page)).toContainText("Second", { timeout: 10_000 });
+    await expect.poll(async () => (await each(page, "sounding")).length).toBe(2);
+    const [ended] = await each(page, "ended");
+    const sounding = await each(page, "sounding");
+    test.info().annotations.push({
+      type: "gap to the next, read ahead (ms)",
+      description: String(Math.round(sounding[1]! - ended!)),
+    });
+  } finally {
+    await server.close();
+  }
+});
+
 test("moves on with NEXT, back with PREV in a track's first seconds, and to its start after", async ({
   page,
 }) => {
