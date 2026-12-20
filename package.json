@@ -12,6 +12,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "lint": "oxlint --config oxlint.config.ts packages apps/playground apps/showcase/src apps/promo infra verification/pleat/compare.mjs oxlint.config.ts",
+    "lint:effect:audit": "oxlint --config oxlint.audit.ts packages apps infra tools verification oxlint.config.ts oxlint.audit.ts",
     "format": "oxfmt --check packages apps/playground apps/showcase/src apps/promo infra verification/pleat/compare.mjs oxlint.config.ts",
     "format:fix": "oxfmt packages apps/playground apps/showcase/src apps/promo infra verification/pleat/compare.mjs oxlint.config.ts",
     "test": "vitest run --config apps/playground/vitest.config.ts",
@@ -39,7 +40,7 @@
   "devDependencies": {
     "@effect/vitest": "4.2.1",
     "@moonrepo/cli": "2.6.8",
-    "@opsydyn/oxlint-effect": "2.7.0",
+    "@opsydyn/oxlint-effect": "2.8.0",
     "@playwright/test": "1.65.0",
     "@types/node": "26.6.10",
     "@types/pngjs": "6.0.5",

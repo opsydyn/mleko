@@ -118,9 +118,11 @@ For a five-checkpoint native run, omit `MLEKO_ALL_FRAMES`. The retained five ref
 
 ### Effect linting
 
-`bun run lint` applies the recommended and strict Effect UI rules from [Oxlint Effect](https://github.com/opsydyn/oxlint-effect) 2.7.0. The additional strict DDD preset is opt-in and remains outside the gate. [The configuration](oxlint.config.ts) lists the workspace exceptions and the stricter rules for Effect Knobs and the showcase and promo sources.
+`bun run lint` applies the recommended and strict Effect UI rules from [Oxlint Effect](https://github.com/opsydyn/oxlint-effect) 2.8.0. Strict DDD and strict functional programming remain opt-in. [The configuration](oxlint.config.ts) lists the workspace exceptions and the stricter rules for Effect Knobs and the showcase and promo sources.
 
-To audit a deferred rule, remove its workspace `"off"` entry in a scratch checkout and run `bun run lint`. This restores the preset’s options and keeps file-specific overrides in place. For a full audit, remove all 23 workspace exceptions while retaining the overrides. On 12 December 2026 the audit found 2,824 diagnostics, led by `prefer-extracted-concept` and `no-return-in-arrow`.
+For the [ADR 0006 rule review](docs/reviews/2026-12-17-effect-style.md), run `bun run lint:effect:audit -f json > /tmp/mleko-effect.json`. This wider diagnostic run enables all Effect 4 rules without workspace overrides and exits nonzero on findings. It is separate from CI.
+
+To audit a deferred rule, remove its workspace `"off"` entry in a scratch checkout and run `bun run lint`. This restores the preset’s options and keeps file-specific overrides in place. Restoring all 23 exceptions while retaining the overrides produced 4,094 diagnostics on 17 December 2026.
 
 ## Reference
 
