@@ -12,7 +12,7 @@
       "devDependencies": {
         "@effect/vitest": "4.2.1",
         "@moonrepo/cli": "2.6.8",
-        "@opsydyn/oxlint-effect": "2.7.0",
+        "@opsydyn/oxlint-effect": "2.8.0",
         "@playwright/test": "1.65.0",
         "@types/node": "26.6.10",
         "@types/pngjs": "6.0.5",
@@ -543,7 +543,7 @@
 
     "@opsydyn/opensubsonic-effect": ["@opsydyn/opensubsonic-effect@workspace:packages/opensubsonic-effect"],
 
-    "@opsydyn/oxlint-effect": ["@opsydyn/oxlint-effect@2.7.0", "", { "dependencies": { "@oxlint/plugins": "^1.71.0" } }, "sha512-fCMOLs9ZQAKirt5HeQ298P18N+gXJoalYifz6AFlDae41EW2IZutb3knhCEdTeR7U/A0SygQuutoBpcvOTx7rg=="],
+    "@opsydyn/oxlint-effect": ["@opsydyn/oxlint-effect@2.8.0", "", { "dependencies": { "@oxlint/plugins": "^1.71.0" } }, "sha512-DGabLkxbj+RqkJ8nqQmQkanYIVRIFWulfKdgi+8edK3Z+L5dDCOxQU/goT6WqwuqMFnd803RdwM2UpkOOLgRPg=="],
 
     "@oslojs/encoding": ["@oslojs/encoding@1.1.0", "", {}, "sha512-70wQhgYmndg4GCPxPPxPGevRKqTIJ2Nh4OkiMWmDAVYsTQ+Ta7Sq+rPevXyXGdzr30/qZBnyOalCszoMxlyldQ=="],
 
