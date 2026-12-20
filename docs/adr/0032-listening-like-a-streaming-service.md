@@ -611,7 +611,10 @@ Each step is measured before the next is begun.
   - The queued track is held decoded twice, as a whole load is: once on the page for its analysis, and once in the worklet. A 5-minute stereo track at 48 kHz holds about 230 MB until it plays.
   - The worklet's bundle passes 6 KiB.
 - **Not shown:**
-  - That a track cut in two joins without a click in each format. The worklet's join is exact, but whether an MP3's encoder delay and padding are trimmed by the browser's decoder at both ends is the decoder's business, and is not tested here.
+  - That a track cut in two joins without a click in each format: shown since, by `split-join.spec.ts`, on a 440 Hz tone cut at a sample on no MP3 frame's edge.
+    - **FLAC** joins cleanly. Each half has all of its samples, and the step at the cut is no larger than any in the tone.
+    - **MP3** joins at the right sample. The browser trims LAME's delay and padding exactly, with no silence and no slip. But the encoding is worst at a file's edges: the last and first few dozen samples are off the tone by about 100 times its error in the middle. At the cut that is a step about 4 times the tone's steepest, which may be heard as a faint click on a pure tone, though less so in music.
+    - It is the encoding's, not the decoder's or the deck's. Blending a few milliseconds across the join would hide it, at the cost of changing samples the deck now plays exactly. It is left as it is until a listener hears it in music.
   - Tracks that are not kept are not queued, and are loaded when their turn comes, as in 3b.
   - The listener's own NEXT or PREV, or a new pick, while a track is queued. The load that follows lets the queued track go, but no test checks that the old one never turns.
 
