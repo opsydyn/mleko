@@ -72,6 +72,7 @@ import {
   ConnectLibrary,
   CountKept,
   QueueTracks,
+  ReadAhead,
   ResizeKept,
   OpenAlbum,
   FetchCover,
@@ -701,6 +702,15 @@ const nextOf = (model: {
   return next === undefined
     ? undefined
     : [next.title, next.artist].filter((part) => part !== undefined).join(" · ");
+};
+
+/** Reads the next track in the queue ahead, where there is one. */
+const readingAhead = (model: {
+  readonly queue: ReadonlyArray<typeof LibraryRow.Type>;
+  readonly queueAt: number;
+}) => {
+  const next = model.queue[model.queueAt + 1];
+  return next === undefined ? [] : [ReadAhead.make({ id: next.id }).pipe(Command.asNoop)];
 };
 
 /** How far into a track PREV goes back to the one before, and not to its start. */
@@ -1899,12 +1909,14 @@ const Controls = Html.component({
       case "Fetched":
         // The track is kept as it comes: what is kept is counted again for the next look.
         // A track played on to plays as soon as it is ready.
+        // And the next in the queue is read ahead, once this one has come (slice 3b).
         return $.model.playOn
           ? $.evolve({ playOn: false }).run(
               counting,
               MoveTransport.make({ action: "Resume" }).pipe(Command.asNoop),
+              ...readingAhead($.model),
             )
-          : $.run(counting);
+          : $.run(counting, ...readingAhead($.model));
       case "TrackEnded": {
         // The deck's own end: on to the next in the queue, playing, or stopped at the last.
         const next = $.model.queue[$.model.queueAt + 1];

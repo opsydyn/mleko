@@ -227,6 +227,25 @@ export const keptTracks = (place: Place = inTheBrowser()) => {
       };
     },
     /**
+     * Whether the track would be kept if it were read: it has a name to be kept under,
+     * a length that fits in the size set, and the browser keeps anything at all.
+     */
+    keeps: (track: SourceTrack) =>
+      place.caches !== undefined &&
+      keptName(track) !== undefined &&
+      track.bytes !== undefined &&
+      track.bytes <= size(),
+    /** Whether the track is kept whole already, without counting it as played. */
+    holds: (track: SourceTrack) =>
+      settled(async () => {
+        const name = keptName(track);
+        const cache = name === undefined ? undefined : await shelf();
+        if (name === undefined || cache === undefined) return false;
+        const found = await cache.match(address(name));
+        const bytes = Number(found?.headers.get(lengthHeader));
+        return found !== undefined && (track.bytes === undefined || bytes === track.bytes);
+      }, false),
+    /**
      * How much is kept, of how much allowed, in how many tracks: counted once every track
      * being kept now is in the cache, or has failed to be.
      */

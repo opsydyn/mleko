@@ -541,6 +541,34 @@ Each step is measured before the next is begun.
   - The live server's gap.
   - An album opened from the albums view, since the tests pick from found tracks. Both views go through the same order, `shownLines`.
 
+## Slice 3b, the next read ahead, built, 20 December 2026
+
+- **Built differently from the design, for a measured reason.**
+  - **When:** the design read the next track ahead with 30 seconds of the current one left. But over the slow link, the 4-minute bench FLAC took about two and a half minutes to arrive. Thirty seconds is too late for a whole file, and a track that has not come whole cannot be kept.
+  - **So it is read ahead as soon as the track on the deck has come whole, or stopped coming,** and never beside it on the link.
+  - **Where:** it goes into the kept tracks (slice 2's second half). At the end, the next is picked as 3a picks it, and plays from there, with no network.
+  - **Decoding ahead moves to 3c,** which needs the platter's second slot anyway.
+- **How:**
+  - `ReadAhead` waits for the current track's bytes to end. It then reads the next track whole through `kept.keep`, unless it is kept already (`kept.holds`) or would not be kept at all (`kept.keeps`): with no name, no length, or more than the size set.
+  - A read that fails is let go, and the track is asked for again when its turn comes.
+- **Measured:** the benchmark's "the next, played on", our own server on this machine, seven runs a link, no underruns. The run waits for the read-ahead before the end.
+
+  | Gap to the next, p50 / p95 (ms) | 3a        | 3b      | Target                      |
+  | ------------------------------- | --------- | ------- | --------------------------- |
+  | Good link                       | 83 / 86   | 32 / 36 | no more than the files hold |
+  | Slow link                       | 451 / 458 | 32 / 34 | no more than the files hold |
+  - **The slow link no longer shows,** since nothing at the end waits on the network.
+  - **What is left** is the load: decoding the kept file and starting the deck again. 3c removes it.
+
+- **Tests (`play-on.spec.ts`):**
+  - Once the first track has come, the second is kept beside it, unplayed, and each is asked for once.
+  - With the server then shut, the second plays on.
+- **Fault checks:** a Player test failed for each of these faults: never reading ahead, reading a kept track again, and reading ahead but keeping nothing.
+- **Not shown:**
+  - A read-ahead cut short by the listener's own pick. `ReadAhead` runs in switch mode, and a broken read keeps nothing.
+  - That a read-ahead never shares the link with the track on the deck: the stand-in sends each file at once.
+  - Tracks that are not kept, such as a Navidrome song with no size, or one larger than the size set. These are read when their turn comes, as in 3a.
+
 ## Alternatives
 
 - **Build the handoff's whole real-time engine first:** a decoder worker, an encoded-byte cache, shared ring buffers and one mixing worklet. It is the design that clears every target at once. It is also the most code, the hardest to change, and justified so far by no measurement. The present design met stage 3's numbers without it.

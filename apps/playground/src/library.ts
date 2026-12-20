@@ -1,4 +1,4 @@
-import { Effect, Layer, Option, type Redacted, Ref, Schema, Semaphore } from "effect";
+import { Effect, Layer, Option, type Redacted, Ref, Schema, Semaphore, Stream } from "effect";
 import type { TrackTags } from "@mleko/audio";
 import { FetchHttpClient, type HttpClient } from "effect/http";
 import { Command } from "effect/ui";
@@ -180,6 +180,15 @@ export class QueueTracks extends Command.Service<QueueTracks>()("mleko/QueueTrac
   mode: "switch",
 }) {}
 
+/**
+ * Reads the next track whole into what is kept, once the track on the deck has come, so it
+ * plays with no network when its turn comes (ADR 0032, slice 3b).
+ */
+export class ReadAhead extends Command.Service<ReadAhead>()("mleko/ReadAhead", {
+  args: { id: Schema.String },
+  mode: "switch",
+}) {}
+
 /** How much the Player keeps of the tracks it has played, of how much it may keep. */
 const KeptUsage = Schema.Struct({
   used: Schema.Number,
@@ -331,6 +340,9 @@ export const makeLibrary = (
   // The tracks the listener plays on through, as the list they were picked from gave
   // them: the listing may move on, and the next of them still needs no round trip.
   let queued = new Map<string, SourceTrack>();
+  // Settles once the track on the deck has come whole, or stopped coming: the next is read
+  // ahead after it, so the two never share the link.
+  let arrivedWhole: Promise<void> = Promise.resolve();
   const shown = (tracks: ReadonlyArray<SourceTrack>, more: boolean) => {
     if (!more) listed.clear();
     for (const track of tracks) listed.set(track.ref.id, track);
@@ -373,8 +385,32 @@ export const makeLibrary = (
       Effect.catchTag("NoSuchElementError", () => fromSource),
     );
   };
+  /** Reads a track whole from its source into what is kept, with nothing played. */
+  const readWhole = (from: MusicSource, track: SourceTrack) =>
+    Effect.flatMap(arriving(from, track), (take) => Stream.runDrain(kept.keep(track, take).bytes));
   return {
     kept,
+    /**
+     * Reads a track whole into what is kept, after the track on the deck has come, unless
+     * it is kept already or would not be kept at all. A read that fails is let go: the
+     * track is asked for again when its turn comes.
+     */
+    readAhead: ({ id }: { readonly id: string }) =>
+      Effect.gen(function* () {
+        const from = yield* source;
+        const known = listed.get(id) ?? queued.get(id);
+        const track =
+          known !== undefined && known.ref.source === from.id ? known : yield* from.track(id);
+        const after = arrivedWhole;
+        yield* Effect.promise(() => after);
+        const wanted = kept.keeps(track) && !(yield* kept.holds(track));
+        if (wanted) yield* readWhole(from, track);
+      }).pipe(
+        // A read that fails costs nothing but the read: the track is asked for again when
+        // its turn comes, as any pick is.
+        Effect.orElseSucceed(() => undefined),
+        Effect.withSpan("Library.readAhead"),
+      ),
     /** Holds what the list gave of the tracks to be played on through. */
     queue: (ids: ReadonlyArray<string>) =>
       Effect.sync(() => {
@@ -491,7 +527,15 @@ export const makeLibrary = (
         });
         // The response has begun: its bytes are read as the deck takes them.
         yield* reached("library fetched", { total: Option.getOrElse(take.total, () => 0) });
-        yield* load(take, tagsFrom(track, picture));
+        let whole = () => {};
+        arrivedWhole = new Promise<void>((settle) => {
+          whole = settle;
+        });
+        const watched = {
+          ...take,
+          bytes: take.bytes.pipe(Stream.onExit(() => Effect.sync(() => whole()))),
+        };
+        yield* load(watched, tagsFrom(track, picture));
       }).pipe(Effect.mapError(failed), Effect.withSpan("Library.fetch")),
   };
 };
@@ -507,6 +551,7 @@ export const libraryLayer = (load: Load) => {
     OpenAlbum.toLayer(library.album),
     FetchCover.toLayer(library.cover),
     FetchSong.toLayer(library.fetch),
+    ReadAhead.toLayer(library.readAhead),
     QueueTracks.toLayer(({ ids }) => library.queue(ids)),
     CountKept.toLayer(() => library.kept.usage),
     ResizeKept.toLayer(({ size }) => library.kept.resize(size)),

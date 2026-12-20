@@ -160,8 +160,8 @@ for (const server of servers)
 /**
  * The next, played on: ADR 0032's second target, no gap to the next. The first of the
  * listed tracks is picked and played, the needle is sent to its last seconds, and the gap
- * is timed from its end to the next one sounding. Nothing is kept between runs, so the next
- * comes over the link each time.
+ * is timed from its end to the next one sounding. Nothing is kept between runs. Since slice
+ * 3b, the next is read ahead once the first has come, and the run waits for it.
  */
 for (const server of servers)
   for (const [link, conditions] of Object.entries(links))
@@ -187,10 +187,18 @@ for (const server of servers)
           .poll(async () => (await milestones(page))["ready"], { timeout: 120_000 })
           .toBeDefined();
         await page.getByRole("button", { name: "Close the library" }).click();
-        // The rest of the first arrives at full speed, and the next over the link.
+        // The rest of the first arrives at full speed, and the next is read ahead after it
+        // (slice 3b): the link is imitated for what the end itself asks.
         await expect
           .poll(async () => (await milestones(page))["extended"], { timeout: 120_000 })
           .toBeDefined();
+        await expect
+          .poll(
+            () =>
+              page.evaluate(async () => (await (await caches.open("mleko-tracks")).keys()).length),
+            { timeout: 120_000 },
+          )
+          .toBe(2);
         await cdp.send("Network.emulateNetworkConditions", { offline: false, ...conditions });
         await page.getByRole("button", { name: "Play", exact: true }).click();
         await expect.poll(async () => (await milestones(page))["sounding"]).toBeDefined();
