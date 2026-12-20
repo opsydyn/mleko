@@ -42,12 +42,18 @@ const tone = (seconds: number, hz: number) => {
   return bytes;
 };
 
-type Listed = { readonly id: string; readonly title: string; readonly audio: Uint8Array };
+type Listed = {
+  readonly id: string;
+  readonly title: string;
+  readonly audio: Uint8Array;
+  // How long its audio is held back before it is sent, in milliseconds.
+  readonly delay?: number;
+};
 
 /** One of Mleko's servers, listing `tracks` in order, and counting each ask for audio. */
 async function serving(tracks: ReadonlyArray<Listed>) {
   const asked: Array<string> = [];
-  const server = createServer((request, response) => {
+  const server = createServer(async (request, response) => {
     const { pathname } = new URL(request.url ?? "/", "http://here");
     const send = (status: number, body: object) => {
       response.writeHead(status, { ...cors, "content-type": "application/json" });
@@ -75,6 +81,7 @@ async function serving(tracks: ReadonlyArray<Listed>) {
     if (track === undefined) return send(404, {});
     if (audio === undefined) return send(200, summary(track));
     asked.push(track.id);
+    if (track.delay) await new Promise((later) => setTimeout(later, track.delay));
     response.writeHead(200, {
       ...cors,
       "content-type": "audio/wav",
@@ -207,6 +214,76 @@ test("moves on with NEXT, back with PREV in a track's first seconds, and to its 
     await expect.poll(async () => (await each(page, "sounding")).length).toBe(4);
     // Played whole once, the first is kept, and comes back with no ask.
     expect(server.asked).toEqual(["one", "two"]);
+  } finally {
+    await server.close();
+  }
+});
+
+/**
+ * Holds back every read of a kept track by `ms` from now on, as a busy device might, so
+ * a load from the kept tracks is still under way when the track playing ends.
+ */
+const slowKept = (page: Page, ms: number) =>
+  page.evaluate((hold) => {
+    const match = Cache.prototype.match;
+    Cache.prototype.match = function (...args: Parameters<Cache["match"]>) {
+      return new Promise((later) => setTimeout(later, hold)).then(() => match.apply(this, args));
+    };
+  }, ms);
+
+/** Plays the first and waits until the second is read ahead, kept and queued after it. */
+async function queuedSecond(page: Page) {
+  await expect.poll(() => keptFiles(page)).toBe(2);
+  // Kept, it is decoded and queued on the deck at once.
+  await page.waitForTimeout(500);
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+}
+
+test("a new pick lets the queued track go: the track playing ends and does not turn to it", async ({
+  page,
+}) => {
+  const server = await serving([
+    { id: "one", title: "First", audio: tone(2, 440) },
+    { id: "two", title: "Second", audio: tone(2, 550) },
+    { id: "three", title: "Third", audio: tone(2, 660), delay: 4_000 },
+  ]);
+  try {
+    await pickFirst(page, server.address);
+    await queuedSecond(page);
+    // Picked while the first plays, the third is still on its way when the first ends.
+    await page.getByRole("button", { name: "Music library" }).click();
+    await page
+      .getByRole("group", { name: "Music library" })
+      .getByRole("row", { name: /^Third/ })
+      .dblclick();
+    await page.getByRole("button", { name: "Close the library" }).click();
+    await expect.poll(async () => (await each(page, "ended")).length, { timeout: 5_000 }).toBe(1);
+    await expect(title(page)).toContainText("Third", { timeout: 10_000 });
+    expect((await each(page, "turned")).length).toBe(0);
+    await expect(next(page)).toHaveCount(0);
+  } finally {
+    await server.close();
+  }
+});
+
+test("NEXT moves the queue on once, even where the track playing ends before the next is in", async ({
+  page,
+}) => {
+  const server = await serving([
+    { id: "one", title: "First", audio: tone(2, 440) },
+    { id: "two", title: "Second", audio: tone(2, 550) },
+    { id: "three", title: "Third", audio: tone(2, 660) },
+  ]);
+  try {
+    await pickFirst(page, server.address);
+    await queuedSecond(page);
+    await slowKept(page, 3_000);
+    await page.getByRole("button", { name: "Next track" }).click();
+    await expect.poll(async () => (await each(page, "ended")).length, { timeout: 5_000 }).toBe(1);
+    await expect(title(page)).toContainText("Second", { timeout: 10_000 });
+    // The second is the one playing, and the third is still to come.
+    await expect(next(page)).toHaveText("Next: Third · The Tones");
+    expect((await each(page, "turned")).length).toBe(0);
   } finally {
     await server.close();
   }
