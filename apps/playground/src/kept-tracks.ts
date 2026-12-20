@@ -88,6 +88,8 @@ export const keptTracks = (place: Place = inTheBrowser()) => {
     const set = Number(place.storage?.getItem(sizeKey) ?? firstSize);
     return keptSizes.some((one) => one === set) ? set : firstSize;
   };
+  // The tracks being kept now: each settles once its file is in the cache, or is not.
+  const saving = new Set<Promise<void>>();
   const shelf = () =>
     place.caches === undefined ? Promise.resolve(undefined) : place.caches.open(cacheName);
 
@@ -200,7 +202,9 @@ export const keptTracks = (place: Place = inTheBrowser()) => {
           });
           let written = 0;
           let open = true;
-          stored(name, take.contentType, total, body).catch(() => undefined);
+          const saved = stored(name, take.contentType, total, body).catch(() => undefined);
+          saving.add(saved);
+          void saved.finally(() => saving.delete(saved));
           const end = (whole: boolean) => {
             if (!open) return;
             open = false;
@@ -222,8 +226,14 @@ export const keptTracks = (place: Place = inTheBrowser()) => {
         }),
       };
     },
-    /** How much is kept, of how much allowed, in how many tracks. */
-    usage: settled(counted, nothing),
+    /**
+     * How much is kept, of how much allowed, in how many tracks: counted once every track
+     * being kept now is in the cache, or has failed to be.
+     */
+    usage: settled(async () => {
+      await Promise.all(saving);
+      return counted();
+    }, nothing),
     /** Keeps no more than `bytes` from now on, letting the least lately played go. */
     resize: (bytes: number) =>
       settled(async () => {

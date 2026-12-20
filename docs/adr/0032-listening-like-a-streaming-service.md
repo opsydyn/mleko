@@ -433,6 +433,7 @@ Accepted on 19 December 2026, and built: see "Slice 2's second half, built" belo
   - **Fault checks:** with nothing ever kept, nothing ever found, a file cut short kept, or CLEAR letting nothing go, a Player test failed.
 - **Not shown:** a kept file the source has since replaced. A kept file of another length than the source now gives is let go, but no test replaces a file under a track. Nor is a browser that refuses to keep, or keeps less than the size set.
 - **Still to come:** opening the Player itself with no network, which needs a service worker.
+- **Checked live, 20 December 2026:** two MP3s from the deployed server were kept on first play. Picked again, each was ready in 78 and 72 ms, and no audio was asked of the server. The panel's Kept line lagged a pick behind: it counted when a track began to come, before its file was saved. It now counts once every track being saved has settled, and the Player test watches the line with the panel open, with no reopening.
 
 ## Alternatives
 

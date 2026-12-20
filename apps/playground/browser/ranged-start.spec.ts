@@ -520,14 +520,14 @@ test("keeps a track played whole, and plays it again with no network", async ({ 
   await cdp.send("Network.setCacheDisabled", { cacheDisabled: true });
   try {
     await loadLongTone(page, server.address);
-    await expect
-      .poll(async () => (await marks(page))["extended"], { timeout: 30_000 })
-      .toBeDefined();
-    await expect.poll(() => keptFiles(page)).toBe(1);
+    // The panel is open while the rest of the track comes, and says it is kept once all
+    // of it is, with no need to close it and open it again.
     const library = page.getByRole("group", { name: "Music library" });
     const kept = page.getByRole("group", { name: "Kept tracks" }).locator("p");
     await page.getByRole("button", { name: "Music library" }).click();
+    expect(await keptFiles(page)).toBe(0);
     await expect(kept).toHaveText(`Kept: 1 track, ${Math.round(track.length / 1e6)} MB of 2 GB`);
+    expect(await keptFiles(page)).toBe(1);
     // With no network at all, the track picked again plays from where it is kept.
     await page.context().setOffline(true);
     await page.evaluate(() => performance.clearMarks());
