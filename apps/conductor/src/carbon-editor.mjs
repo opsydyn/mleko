@@ -353,10 +353,10 @@ export function carbonSyntax(source) {
     counterpoint,scenes,setCounterpoint,setScene,insertScene,removeScene,
     conduct,arrangements,sections,choices,setConduct,setArrange,
     transition,onTension,onResolve,setTransition,setTransitionEffect,timbre,setTimbre,
-    replace,insert,remove,setMaster,setLock,setGrid,setPhrase,setPair,addCue,removeCue};
+    replace,insert,insertAfter,remove,removeStatement,setMaster,setLock,setGrid,setPhrase,setPair,addCue,removeCue};
 }
 
-export function installCarbonEditor(core,example,current,apply,getPhase) {
+export function installCarbonEditor(core,example,current,apply,getPhase,monitor) {
   const dialog=document.getElementById('studio');
   const $=id=>document.getElementById('ce-'+id);
   const code=$('code'),highlight=$('highlight'),plot=$('plot'),routes=$('routing');
@@ -386,6 +386,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
   // same events by beat, and a checked edit can move every token offset.
   const selectedMarker={cue:-1,key:-1};
   function bankFocus(view){
+    if(view==='patch')return syntax.routes[0]??syntax.reactions[0]??syntax.keys.at(-1);
     if(view==='phrases')return syntax.cues[selectedMarker.cue]??syntax.phrase??syntax.lock;
     if(view==='harmony')return syntax.overrides[selectedMarker.key]??syntax.harmony??syntax.lock;
     if(view==='handoff')return syntax.transition??syntax.counterpoint??syntax.harmony;
@@ -414,6 +415,8 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
     timbre.hidden=view!=='timbre';
     harmonies.hidden=view!=='harmony';
     routes.hidden=view!=='routing';
+    $('patch').hidden=view!=='patch';
+    if(view==='patch')patch?.();
     phrases.hidden=view!=='phrases';
     routes.parentElement.scrollTop=0;
     if(view==='routing' && draft?.ok)routing();
@@ -435,6 +438,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
       code.scrollTop=Math.max(0,line-(showConduct?8:showTone || showScenes?5:3))*parseFloat(getComputedStyle(code).lineHeight);
       code.scrollLeft=0;
     }
+    rehearsal?.panel(view);
     if(narrow.matches)dialog.scrollTop=0;
     sync();
   }
@@ -457,7 +461,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
   function render(){
     syntax=carbonSyntax(last);
     const frag=document.createDocumentFragment();
-    const marked=new Map([syntax.phrase,...syntax.pairs,...syntax.cues,syntax.harmony,...syntax.overrides,
+    const marked=new Map([...syntax.routes,...syntax.reactions,syntax.phrase,...syntax.pairs,...syntax.cues,syntax.harmony,...syntax.overrides,
       syntax.transition,syntax.onTension,syntax.onResolve,syntax.timbre,...syntax.stems,...syntax.sidechains,syntax.counterpoint,...syntax.scenes,
       syntax.conduct,...syntax.arrangements].filter(Boolean).map(t=>[t.start,t]));
     let parent=frag,end=-1;
@@ -467,7 +471,8 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
       if(rule){
         parent=document.createElement('span');
         end=rule.end;
-        if(rule.kind==='cue'||rule.kind==='key'){
+        if(syntax.routes.includes(rule)||syntax.reactions.includes(rule))parent.dataset.patch=rule.start;
+        else if(rule.kind==='cue'||rule.kind==='key'){
           const slot=(rule.kind==='cue'?syntax.cues:syntax.overrides).indexOf(rule);
           parent.dataset.marker=rule.kind;
           parent.dataset.slot=slot;
@@ -503,7 +508,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
     }
     highlight.replaceChildren(frag,'\n');sync();
     $('undo').disabled=!undo.length;$('redo').disabled=!redo.length;
-    $('timeline').disabled=routes.disabled=phrases.disabled=harmonies.disabled=handoff.disabled=timbre.disabled=stemPanel.disabled=scenePanel.disabled=conductPanel.disabled=$('apply').disabled=$('save').disabled=!draft.ok;
+    $('patch').disabled=$('timeline').disabled=routes.disabled=phrases.disabled=harmonies.disabled=handoff.disabled=timbre.disabled=stemPanel.disabled=scenePanel.disabled=conductPanel.disabled=$('apply').disabled=$('save').disabled=!draft.ok;
     $('filename').textContent=filename();
     $('status').textContent=draft.ok?'Checked · Blood':'Check score';
     $('message').classList.remove('ce-warning');
@@ -549,7 +554,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
   function change(text,{record=true,requireValid=false,select=index,sceneAt=sceneIndex,sectionAt=sectionIndex}={}){
     const checked=core.check(text);
     if(requireValid && !checked.ok){
-      render();warn(checked.message);
+      render();assist?.refresh();warn(checked.message);
       if(narrow.matches)$('message').scrollIntoView({block:'center'});
       return false;
     }
@@ -561,6 +566,9 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
       code.scrollTop=scrollTop;code.scrollLeft=scrollLeft;
     }
     render();
+    if(!$('patch').hidden)patch?.();
+    rehearsal?.refresh();
+    assist?.refresh();
     return true;
   }
   function update(token,value){
@@ -603,8 +611,8 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
       if(lane===field)svg('path',{d:d+'V170 H42 Z',fill:colour,opacity:.08});
       svg('path',{d,stroke:colour,fill:'none','stroke-width':field===lane?2.4:1.4,opacity:field===lane?1:.38});
     }
-    svg('path',{d:'M'+x(cycle*phase)+' 13V171',stroke:'#fff2df',opacity:.68,'stroke-dasharray':'3 4'});
-    svg('path',{d:'M'+(x(cycle*phase)-4)+' 9h8l-4 6Z',fill:'#fff2df'});
+    svg('path',{'data-head':'line',d:'M'+x(cycle*phase)+' 13V171',stroke:'#fff2df',opacity:.68,'stroke-dasharray':'3 4'});
+    svg('path',{'data-head':'arrow',d:'M'+(x(cycle*phase)-4)+' 9h8l-4 6Z',fill:'#fff2df'});
     const colour=inks[fields.indexOf(lane)];
     for(let i=0;i<n;i++){
       const pos={cx:x(keys[i].beat),cy:y(keys[i][lane])};
@@ -613,6 +621,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
       svg('circle',{...pos,r:12,fill:'transparent','data-index':i});
     }
     plot.replaceChildren(...body);
+    rehearsal?.plotChanged();
   }
   function choose(i) {
     index=(i+draft.keys.length)%draft.keys.length;
@@ -641,9 +650,10 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
     const {keys,cycle}=draft,k=syntax.keys[index];
     const changes=[[k[lane],round(clamp((170-pt.y)/148,0,1))]];
     if(index){
-      const left=Math.floor(keys[index-1].beat*4)+1;
-      const right=Math.ceil((keys[index+1]?.beat??cycle)*4)-1;
-      if(left<=right)changes.push([k.beat,clamp(Math.round((pt.x-42)/338*cycle*4),left,right)/4]);
+      const scale=e.altKey?1000:1/(rehearsal?.snap??.25);
+      const left=Math.floor(keys[index-1].beat*scale)+1;
+      const right=Math.ceil((keys[index+1]?.beat??cycle)*scale)-1;
+      if(left<=right)changes.push([k.beat,clamp(Math.round((pt.x-42)/338*cycle*scale),left,right)/scale]);
     }
     const next=syntax.replace(changes);
     if(next===last)return;
@@ -663,7 +673,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
     change(syntax.insert(index,point),{select:index+1,requireValid:true});
   };
   for(const el of views)el.onclick=()=>panel(el.dataset.view);
-  for(const el of lanes)el.onclick=()=>{lane=el.dataset.lane;draw();};
+  for(const el of lanes)el.onclick=()=>{if(rehearsal?.finish(true)===false)return;lane=el.dataset.lane;draw();};
   for(const id of ['beat',...fields]){
     $(id).onchange=e=>update(syntax.keys[index]?.[id],e.target.value);
   }
@@ -675,6 +685,39 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
 
   const kinds=['buildup','drop','breakdown'];
   const checkedEdit=text=>change(text,{requireValid:true});
+  const read=()=>({text:last,syntax,draft,index,lane,sectionIndex});
+  const assist=typeof installScoreAssist==='function'?installScoreAssist({
+    read,replace:text=>change(text),current
+  }):null;
+  function followPatch(rule){
+    if(!rule || narrow.matches || !draft?.ok)return;
+    const line=last.slice(0,rule.start).split('\n').length;
+    code.scrollTop=Math.max(0,line-4)*parseFloat(getComputedStyle(code).lineHeight);
+    code.scrollLeft=0;
+    sync();
+    for(const row of highlight.querySelectorAll('[data-patch]'))
+      row.classList.toggle('is-selected',+row.dataset.patch===rule.start);
+  }
+  const patch=typeof installPatchBay==='function'?installPatchBay({
+    read:()=>draft?.ok?draft:undefined,syntax:()=>syntax,commit:checkedEdit,focus:followPatch
+  }):null;
+  if(patch)views.find(el=>el.dataset.view==='patch').hidden=false;
+  const rehearsal=monitor?installRehearsal({
+    read,monitor,core,warn,commit:checkedEdit,
+    reveal:()=>{
+      if(dialog.dataset.panel!=='patch'||!draft?.ok)return;
+      const at=highlight.querySelector('[data-patch].is-selected')?.dataset.patch;
+      followPatch([...syntax.routes,...syntax.reactions].find(r=>r.start===Number(at))??bankFocus('patch'));
+    },
+    record:(text,beat)=>{
+      const i=carbonSyntax(text).keys.findIndex(k=>Number(k.beat.text)===beat);
+      const ok=change(text,{select:Math.max(0,i),requireValid:true});
+      if(ok)choose(index);
+      return ok;
+    },
+    follow:section=>{sectionIndex=section;drawConduct();followConduct();}
+  }):null;
+  
   const stem=name=>$('stem-'+name);
   const stemFocus=()=>(focusChain && syntax?.sidechains[stemSlot]) || syntax?.stems[stemSlot] || syntax?.lock;
   function followStem(){
@@ -850,7 +893,8 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
       rows[+active.dataset.scene]?.children[1+syntax.roles.indexOf(active.dataset.role)]?.focus({preventScroll:true});
   }
   function editScene(text,sceneAt=sceneIndex){
-    if(change(text,{requireValid:true,sceneAt}))followScene();
+    if(!change(text,{requireValid:true,sceneAt}))return false;
+    followScene();return true;
   }
   scene('enabled').onclick=()=>editScene(syntax.setCounterpoint(!draft.counterpoint?.enabled));
   scene('rows').onclick=e=>{
@@ -1318,14 +1362,21 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
   $('undo').onclick=()=>restore(undo,redo);
   $('redo').onclick=()=>restore(redo,undo);
   $('reset').onclick=()=>{mutedCues.clear();change(example,{select:0});};
-  $('close').onclick=()=>dialog.close();
+  function finish(){
+    rehearsal?.close();
+    assist?.close();
+  }
+  dialog.addEventListener('close',()=>{if(!dialog.open)finish();});
+  dialog.addEventListener('cancel',()=>rehearsal?.close());
+  $('close').onclick=()=>{rehearsal?.close();dialog.close();};
   $('apply').onclick=()=>{
     if(!draft?.ok)return;
-    try{apply(last,draft);dialog.close();}
+    try{if(rehearsal?.finish(true)===false)return;rehearsal?.close();apply(last,draft);assist?.applied();dialog.close();}
     catch(error){warn(error.message);if(narrow.matches)panel('source');}
   };
   $('save').onclick=()=>{
     if(!draft?.ok)return;
+    if(rehearsal?.finish(true)===false)return;
     const link=document.createElement('a');
     link.href=URL.createObjectURL(new Blob([last],{type:'text/plain;charset=utf-8'}));
     link.download=filename();link.click();
@@ -1347,6 +1398,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
     dialog.showModal();
     panel('timeline');
     change(current(),{record:false});
+    assist?.open();rehearsal?.open();
     code.scrollLeft=code.scrollTop=dialog.scrollTop=routes.parentElement.scrollTop=0;
     code.setSelectionRange(0,0);sync();
     if(view==='timbre' && draft.ok && !timbreTab.hidden)panel('timbre');
@@ -1357,6 +1409,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
   async function openFile(file){
     if(!file)return;
     open();
+    rehearsal?.stop();
     const id=++ticket;
     try{
       if(file.size>16384)throw Error('Choose a Carbon score up to 16 KiB.');
@@ -1412,6 +1465,13 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
   });
   narrow.addEventListener('change',()=>{if(dialog.open && !narrow.matches && dialog.dataset.panel==='source')panel('timeline');});
   // Surface reads the same checked draft as the text view, never the playing plan.
-  const surface=()=>draft?.ok?{plan:draft,session:ticket,focusMarker,key:index,scene:sceneIndex,stem:stemSlot,section:sectionIndex}:undefined;
+  function editSidechain(text,stem){
+    if(!checkedEdit(text))return false;
+    stemSlot=stem;focusChain=true;drawStems();followStem();return true;
+  }
+  const surface=()=>draft?.ok?{plan:draft,session:ticket,focusMarker,key:index,scene:sceneIndex,
+    stem:stemSlot,section:sectionIndex,syntax,editScenes:editScene,editSidechain,
+    auditionScene:i=>rehearsal?.toggle(i),auditioning:!!rehearsal?.playing,
+    auditionSceneIndex:rehearsal?.scene??null}:undefined;
   return {open,openFile,surface};
 }

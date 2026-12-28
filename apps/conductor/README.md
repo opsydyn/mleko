@@ -1,6 +1,36 @@
-# Mleko · Conductor console
+# Mleko · Conductor Patchbay
 
 Conductor listens to two local recordings and arranges their estimated vocals, drums, bass and harmony. Write the rules for a buildup, drop or breakdown in a typed `.mleko` score. Blood/WASM chooses the parts on the musical grid. Web Audio and the animated strands follow the same choices.
+
+[Open Conductor](dist/Carbon-Conductor.html) · [Eight illustrated exercises](evidence/ConductorPatchbayGuide.html) · [Patchbay score](Patchbay.mleko) · [Roadmap](ROADMAP.md)
+
+![Patching the draft with the live stage and highlighted score visible](evidence/ConductorPatchbay.png)
+
+## Rehearse a patch
+
+Start with the included pair of recordings. Choose **Edit score → Open score** and load **Patchbay.mleko**. Select **Patch → A → B** and press **Audition**. You should hear A’s sharp attacks make room in B. Drag **Bass** to **Duck** to hear a different response. You can also select the two jacks in sequence, by touch or keyboard. Adjust **Depth** and watch the corresponding line in the source. Press **Stage** to show or hide the artwork.
+
+Audition borrows the analysed tracks and holds the main decks. **Stop** restores the previous playheads and whichever decks were running. Closing the editor or making the draft invalid also stops the audition. **Apply score** changes the live arrangement. **Save .mleko** downloads the draft as text. The player starts with the original [Conductor score](Conductor.mleko) each time you load the HTML.
+
+| Bank | Exercise |
+| --- | --- |
+| [Patch](evidence/ConductorPatchSignals.png) | Route Energy, Bass, Air or Hit to the opposite deck’s Duck or Echo. Select a destination to adjust or remove its cable. Change direction to work on the other deck. [Section cues](evidence/ConductorPatchReactions.png) link flow, build, drop and break to Pull, Scatter, Flash and an optional Mix value. |
+| [Stems](evidence/ConductorSidechains.png) | Patch an output to another stem’s sidechain. Each target accepts one trigger. Connecting a different one replaces it. The existing pads and Off control edit the same connections. |
+| [Scenes](evidence/ConductorSceneTools.png) | Use the scene’s own Audition key to hold one arrangement. Copy and Paste transfer its four choices and fade. The fade shortens if needed. Earlier and Later swap complete spans. Duplicate appends a copy and extends the cycle by the span rounded up to a whole beat. Limits are 16 scenes and 256 beats. |
+| [Conductor](evidence/ConductorDecisions.png) | With Adaptive active, follow the current section, focus deck and part choices. Tap a part to pin A, B, Both or Rest for this audition. Clear releases all pins. Write saves the pins to the section sounding at the moment you press it. |
+| [Timeline](evidence/ConductorTake.png) | Choose Pull, Scatter or Mix. Choose a grid, press REC and turn the Write knob. Finish merges the take into the draft. Undo treats the whole take as one edit. Cancel abandons it. Finish before editing the source or closing. |
+
+The timeline grid supports whole, half, quarter and eighth beats. Free or Alt-drag places a point to 0.001 beat. Recording in Free samples at eighth beats. A take starts at the first movement and updates the same grid positions on successive passes. The score holds up to 64 points. New points interpolate the other lanes. Mix automation and section Mix values take effect with Counterpoint off. Pull and Scatter remain active. REC writes parameter values into the score and does not capture audio.
+
+### Source and recovery
+
+Use **Ctrl+Space** or **Complete** for [suggestions](evidence/ConductorCompletions.png). Arrows move through the list, Tab or Enter accepts a choice and Escape dismisses it. **F8** or **Go to error** selects the [Blood diagnostic](evidence/ConductorDiagnostic.png). Correct the highlighted text to enable the controls again.
+
+Recovery holds **one unapplied score**. If you see a recovery banner, choose **Restore** or **Discard** before editing again. While the banner is open, the older draft keeps that slot. By default the browser can restore the text after a reload in this tab. **Keep on device** opts into local storage across visits. When storage is unavailable, the draft stays in memory until you leave the page. Recovery stores score text and a timestamp. Audio and playback state are excluded. Export a score to keep a permanent copy.
+
+[Phone patch](evidence/ConductorPatchPhone.png) · [Phone sidechains](evidence/ConductorSidechainsPhone.png)
+
+## Console and handoff
 
 [Open the offline player](dist/Carbon-Conductor.html) · [Follow the handoff guide](evidence/ConductorConsoleGuide.html) · [Example score](Console.mleko) · [Default score](Conductor.mleko) · [Compiler reference](COMPILER.md#carbon-conductor)
 
@@ -44,7 +74,7 @@ Open **Edit score** and choose **Stems**, **Scenes** or **Conductor**. Press **R
 
 **Precision and keyboard control.** Drag a knob vertically. Releasing the pointer records one undo step. Type in the number underneath when you need an exact value. Normalised controls use 0–1. Use arrows for 0.02 steps and Shift with an arrow for 0.002. Scene timing steps by a quarter beat, or a hundredth with Shift. The decision interval uses whole beats. The scene start stays within its neighbours and respects both fades. On the pad matrix, move focus with arrows and press Space or Enter to assign the source. On [phones](evidence/ConductorStudioPhone.png) the adaptive grid turns so stems run across the top.
 
-**Draft safety.** An invalid score disables Apply, Save and hardware edits until you correct the source. Closing the editor discards the draft. Apply commits to the player. Save exports the score without recordings.
+**Draft safety.** An invalid score disables Apply, Save and hardware edits until you correct the source. Closing leaves the main score alone. See the recovery instructions above. Apply commits to the player. Save exports the score without recordings.
 
 [Front panel during playback](evidence/ConductorDecksLive.png) · [Phone stem routing](evidence/ConductorStudioPhoneStems.png) · [Hardware integration](hardware/README.md#score-editor)
 
@@ -146,7 +176,13 @@ Conductor is a deterministic musical scoring system. It cannot guarantee that tw
 
 ## Verification
 
-- The [build log](evidence/conductor-build.log) covers 108 Blood and 619 JavaScript tests, plus shared engine parity.
+- The [Patchbay example](evidence/conductor-example.json) was loaded through Open score. A cable change updated the audition while the live score stayed intact. The exported file matched the expected edit byte for byte. Applying it produced six keys, four routes and four section reactions.
+- [Audition and takes](evidence/conductor-rehearsal.json) measured a Web Audio peak of 0.343 and then silence after muting all draft stems. The test compared the original source, both held playheads, solo restoration, temporary and written choices, take recording, cancellation, undo and redo. Output was muted at the browser.
+- An early audition run missed one scheduling deadline during a whole-score replacement. Audition now queues 2.6 seconds ahead. The main player keeps its 1.4-second horizon. The rerun recorded zero misses in the measured interval. Sustained load and physical audio performance still need testing.
+- [Signal patch](evidence/conductor-patch.json) and [scene and sidechain checks](evidence/conductor-scene-tools.json) exercise cables, gestures, structural edits and scene audition down to 320 pixels.
+- [Editing and recovery](evidence/conductor-assist.json) verifies renamed decks, completion, Unicode diagnostic positions, reload, Restore, Discard and local storage opt-in. Managed Chromium blocked direct file navigation, so the test served the exact bytes at an intercepted offline origin. File storage rules vary by browser.
+
+- The [build log](evidence/conductor-build.log) covers 108 Blood and 623 JavaScript tests, plus shared engine parity.
 - [Editor checks](evidence/conductor-console.json) compare the applied plan, source text and downloaded score. They include invalid timing, mode changes, FX recall and undo.
 - [Gesture and playback checks](evidence/conductor-banks.json) exercise 11 widths from 320 to 1512 px, full cue and key memories, mouse and emulated touch editing, cancellation, the Console score and a complete transfer to deck B.
 - [Inspector checks](evidence/conductor-inspector.json) exercise both cue actions, cancellation, reopening and key navigation on both decks.
@@ -185,7 +221,21 @@ sha256sum --quiet -c CHECKSUMS.sha256
 ./verify-endurance.sh
 ```
 
-For the three new banks alone, run the following against the included player.
+To check Phase 2 alone against the included player, run
+
+```sh
+node --test tests/rehearsal.test.mjs
+node tools/check.mjs ./Patchbay.mleko
+python3 -B tests/conductor-rehearsal.py
+python3 -B tests/conductor-patch.py
+python3 -B tests/conductor-example.py
+python3 -B tests/conductor-scene-tools.py
+python3 -B tests/conductor-assist.py
+python3 -B tools/studio-guide.py --patchbay
+python3 -B tests/studio-guide.py --patchbay
+```
+
+For Phrases, Harmony and Handoff, run
 
 ```sh
 python3 -B tests/conductor-console.py

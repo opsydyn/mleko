@@ -37,6 +37,9 @@ process.chdir(fileURLToPath(new URL('../',import.meta.url)));
 const text = path => readFileSync(path,'utf8');
 const inline = data => JSON.stringify(data).replaceAll('<','\\u003c');
 
+const extensionFiles=['monitor','rehearsal','patch','assist'];
+const extensions=extensionFiles.map(name=>text('src/carbon-'+name+'.mjs').replace(/^export /gm,'')).join('\n');
+const extraStyles=['rehearsal','patch','scene-tools','assist'].map(name=>text('src/carbon-'+name+'.css')).join('\n');
 const track = JSON.parse(text('assets/track.json'));
 const wasm = readFileSync('dist/mleko.wasm');
 const engine = await makeEngine(wasm,track);
@@ -48,7 +51,7 @@ const plan = engine.compile(source);
 if(!plan.ok || plan.kind!=='carbon') throw Error(plan.message ?? 'Missing Carbon score');
 const parts={
   HARDWARE:hardware?text('hardware/controls.js').replace(/<\/script/gi,'<\\/script'):'',
-  CSS:text('src/carbon.css')+'\n'+text('src/carbon-editor.css')+'\n'+text('src/carbon-matches.css')+'\n'+text('src/carbon-keys.css')+'\n'+text('src/carbon-handoff.css')+'\n'+text('src/carbon-timbre.css')+'\n'+text('src/carbon-stems.css')+'\n'+text('src/carbon-counterpoint.css')+'\n'+text('src/carbon-conductor.css')+(hardware?'\n'+text('src/carbon-hardware.css')+'\n'+text('src/carbon-panel.css')+'\n'+text('src/carbon-studio.css')+'\n'+text('src/carbon-routing-hardware.css')+'\n'+text('src/carbon-banks.css')+'\n'+text('src/carbon-inspector.css'):''),
+  CSS:text('src/carbon.css')+'\n'+text('src/carbon-editor.css')+'\n'+text('src/carbon-matches.css')+'\n'+text('src/carbon-keys.css')+'\n'+text('src/carbon-handoff.css')+'\n'+text('src/carbon-timbre.css')+'\n'+text('src/carbon-stems.css')+'\n'+text('src/carbon-counterpoint.css')+'\n'+text('src/carbon-conductor.css')+(hardware?'\n'+text('src/carbon-hardware.css')+'\n'+text('src/carbon-panel.css')+'\n'+text('src/carbon-studio.css')+'\n'+text('src/carbon-routing-hardware.css')+'\n'+text('src/carbon-banks.css')+'\n'+text('src/carbon-inspector.css')+'\n'+extraStyles:''),
   EDITOR:text('src/carbon-editor.html'),
   WORDMARK:text('assets/wordmark.svg'),
   SCORE:inline(source),
@@ -58,7 +61,7 @@ const parts={
     createChroma,createEcho,createVariations,createRefrainDetector,readEnsemble,createMotionClock,
     createStyleClock,readEntityScore,detectStructure,arrangeSections,createMilkCatalogue,
     createMilkSource,createMilkCore,'const milkCore=createMilkCore();',createScoreLinker,
-    makeEngine].join('\n'),
+    makeEngine,hardware?extensions:''].join('\n'),
   APP:'const matched='+matched+';\n'+text('src/carbon-stems.js')+'\n'+text('src/carbon-counterpoint.js')+'\n'+text('src/carbon-conduct-ui.js')+'\n'+text('src/carbon-app.js')+'\n'+text('src/carbon-matches.js')+'\n'+text('src/carbon-keys.js')+'\n'+text('src/carbon-handoff-ui.js'),
 };
 const notices=['LICENSE','licenses/blood/LICENSE','licenses/blood/THIRD-PARTY-NOTICES.md']

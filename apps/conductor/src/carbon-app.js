@@ -36,7 +36,10 @@ function snapshot(row){
   const a=transport.state(0),b=transport.state(1);
   return evaluate(a.time,b.time,a.playing,b.playing,a.rate,b.rate);
 }
+const monitor=typeof createScoreMonitor==='function'?createScoreMonitor({transport,decks,busy,engine,prepareStems,notify}):undefined;
 window.mleko=Object.freeze({engine,transport,snapshot,
+  get audition(){return monitor?.snapshot;},
+  get auditionPlan(){return monitor?.activePlan;},
   // A silent read of both timelines for deterministic previews and export.
   frameAt:(timeA,timeB)=>({...evaluate(timeA,timeB,true,true,1,1),
     stems:matched?transport.stemSignals(timeA,timeB,true,true):undefined}),
@@ -198,7 +201,7 @@ function adjustTimbre(values){
 const editor=installCarbonEditor(engine.carbon,example,()=>{hardware?.flush();return source;},apply,()=>{
   const frame=snapshot();
   return (plan.master?frame.b:frame.a).beat<0?0:frame.phase;
-});
+},monitor);
 function measure(buffer){
   const a=buffer.getChannelData(0),b=buffer.numberOfChannels>1?buffer.getChannelData(1):a;
   const n=min(3600,a.length), bars=new Float32Array(n);

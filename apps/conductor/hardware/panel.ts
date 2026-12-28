@@ -1,6 +1,7 @@
 // Conductor's performance panel. The score owns enabled states and DSP
 // values, the transport owns actual synchronisation and the live clock.
 import { mountInspector } from "./inspector.ts";
+import { mountRehearsal } from "./rehearsal.ts";
 import { mountRouting } from "./routing.ts";
 import { mountStudio, type Draft } from "./studio.ts";
 import { Knob, Lcd, Led, PushButton, Screw } from "@opsydyn/effect-knobs";
@@ -273,6 +274,7 @@ export function mountPanel(score:Score){
       }
     }
     yield* mountInspector();
+    yield* mountRehearsal();
     draft.push(yield* mountStudio(score.draft));
     draft.push(yield* mountRouting());
     const studio=byId("studio");
@@ -282,6 +284,8 @@ export function mountPanel(score:Score){
       if(records.some(r=>!(r.target as Element).closest?.(".panelPart")))syncDraft();
     });
     watch.observe(studio,{subtree:true,childList:true,attributes:true,attributeFilter:["aria-pressed","hidden","open","disabled"]});
+    studio.addEventListener("mleko:monitor",syncDraft);
+    yield* Effect.addFinalizer(()=>Effect.sync(()=>studio.removeEventListener("mleko:monitor",syncDraft)));
     syncDraft();
     sync();
     yield* Effect.addFinalizer(()=>Effect.sync(()=>{

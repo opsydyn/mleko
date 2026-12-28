@@ -11,6 +11,13 @@ python3 -B tests/conductor-studio.py
 python3 -B tests/conductor-console.py
 python3 -B tests/conductor-inspector.py
 python3 -B tests/conductor-banks.py
+python3 -B tests/conductor-rehearsal.py
+python3 -B tests/conductor-assist.py
+python3 -B tests/conductor-scene-tools.py
+python3 -B tests/conductor-patch.py
+python3 -B tests/conductor-example.py
+python3 -B tools/studio-guide.py --patchbay
+python3 -B tests/studio-guide.py --patchbay
 python3 -B tools/studio-guide.py --console
 python3 -B tests/studio-guide.py --console
 python3 -B tests/conductor-undo.py

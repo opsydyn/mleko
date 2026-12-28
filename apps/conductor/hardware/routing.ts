@@ -1,6 +1,7 @@
 // Routing edits go through the same token-bound controls as the numeric fields.
 // Every accepted edit rebuilds that form. Reuse the hardware by parameter and
 // occurrence, independent of offsets in the source (which change on each edit).
+import { mountPatch } from "./patch.ts";
 import { Knob, PushButton } from "@opsydyn/effect-knobs";
 import { BrowserHost } from "effect/ui/html";
 import { Effect, Scope } from "effect";
@@ -32,6 +33,7 @@ function commit(field:Field){
 
 export function mountRouting(){
   return Effect.gen(function*(){
+    yield* mountPatch();
     const scope=yield* Scope.Scope;
     const panel=document.getElementById("ce-routing") as HTMLFieldSetElement;
     const parts=new Map<string,Part>();

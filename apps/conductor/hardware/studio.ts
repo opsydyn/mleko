@@ -1,6 +1,7 @@
 // Stable front-panel controls for the editor. The Blood-checked draft owns
 // every assignment. Proxies use the same undo, validation and text selection
 // path as number entry. No studio event goes to the live transport.
+import { mountSceneTools, type SceneSyntax } from "./scene-tools.ts";
 import { mountBanks, type Bank, type KeyFace } from "./banks.ts";
 import { Knob, Pad, PushButton } from "@opsydyn/effect-knobs";
 import { BrowserHost } from "effect/ui/html";
@@ -11,6 +12,12 @@ type Scene=Row & {beat:number;fade:number};
 type Stem={declared:boolean;mute:boolean;solo:boolean;by:number;motion:string};
 export type Draft={
   session:number;
+  syntax:SceneSyntax;
+  editScenes:(text:string,selectIndex:number)=>boolean;
+  editSidechain:(text:string,stem:number)=>boolean;
+  auditionScene:(index:number)=>void;
+  auditionSceneIndex:number|null;
+  auditioning:boolean;
   focusMarker:(kind:"cue"|"key",index:number)=>void;
   plan:{
     decks:readonly {name:string;ink:string}[];
@@ -500,6 +507,7 @@ export function mountStudio(read:()=>Draft|undefined){
     yield* dial("timeline",values,"pull","Pull",.5,colors[1]);
     yield* dial("timeline",values,"scatter","Scatter",.5,colors[2]);
     ce("timeline").querySelector(".ce-values")!.after(timeline);
+    yield* mountSceneTools({memories,sendGrid,key,read,render,sync});
     yield* mountBanks({rack,render,key,dial,move,sync,read});
     return sync;
   });

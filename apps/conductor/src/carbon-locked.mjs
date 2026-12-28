@@ -5,16 +5,19 @@ import {createCarbonClock} from './carbon-clock.mjs';
 // Web Audio always receives fixed-rate PCM. Blood stretches both recordings
 // against the same planned instants. Audio and UI sample the same rolling
 // table, independent of animation timing. The wet/dry graph spans all tiles.
-export function createLockedTransport(context,evaluate,onChange,engine){
-  const output=createCarbonOutput(context), sampleRate=48000, fps=100;
+export function createLockedTransport(context,evaluate,onChange,engine,borrowed){
+  const output=borrowed?.output??createCarbonOutput(context), sampleRate=48000, fps=100;
   // Extra launch margin for the first pair of projected 8-channel tiles.
   const lead=()=>plan.stems?.length ? .110 : .045;
-  const fade=.008, tile=16, horizon=1.40;
-  const decks=Array.from({length:2},()=>({
+  // Editing a whole score can block a browser's UI thread for over a
+  // second. Keep more rendered PCM in reserve while auditioning. Stem,
+  // mix and timbre changes rewrite the scheduled gains immediately.
+  const fade=.008, tile=16, horizon=borrowed?2.6:1.40;
+  const decks=borrowed?.decks??Array.from({length:2},()=>({
     grid:null,duration:0,stretch:null,playing:false,time:0,speed:1,tune:0,loop:false,ticket:0
   }));
   const slots=i=>i===null?[0,1]:[i];
-  let run=null,timer=null,resume,volume=.72,plan=engine.carbon.current;
+  let run=null,timer=null,resume,volume=.72,plan=borrowed?.plan??engine.carbon.current;
   let misses=0, rendered=0;
   const current=()=>context.currentTime;
   const active=row=>row.playA||row.playB;
@@ -313,10 +316,13 @@ export function createLockedTransport(context,evaluate,onChange,engine){
       // of expired audio. Both players resume at the last queued position.
       misses++;capture(now);retire(now);launch(now+lead());return;
     }
+    let blocks=0;
     while(!run.ended && run.next<index+horizon*fps){
       extend();
       // Refill incrementally to leave room for input and drawing.
-      if(plan.stems && run.next-index>38)break;
+      if(plan.stems && run.next-index>38){
+        if(!borrowed || ++blocks>=2)break;
+      }
     }
     const trim=Math.min(index-2-run.base,run.rows.length-2);
     if(trim>0){run.rows.splice(0,trim);run.base+=trim;}
@@ -507,7 +513,12 @@ export function createLockedTransport(context,evaluate,onChange,engine){
     const k=trimDeck(i);
     replace(()=>{decks[k].speed=Math.min(1.5,Math.max(.7,speed));});
   }
-  return {play,pause,seek,nudge,restartPair,cuePair,cueHandoff,load,setParts,stemSignals,configure,setLoop,setRate,setTune,performanceKeys,trimDeck,refresh,state,rowAt,preview,forecast,pump,enableMeters,levels,
+  function audition(score,grids,frame){
+    if(run || borrowed)throw Error('Pause the live queue before audition.');
+    const copies=decks.map((d,i)=>({...d,grid:grids[i],meter:undefined,playing:false,ticket:0}));
+    return createLockedTransport(context,frame,()=>{},engine,{decks:copies,output,plan:score});
+  }
+  return {play,pause,seek,nudge,audition,restartPair,cuePair,cueHandoff,load,setParts,stemSignals,configure,setLoop,setRate,setTune,performanceKeys,trimDeck,refresh,state,rowAt,preview,forecast,pump,enableMeters,levels,
     get stats(){return {misses,rendered,queued:run?.rows.length||0};},
     get volume(){return volume;},
     set volume(x){

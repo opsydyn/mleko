@@ -1,0 +1,97 @@
+/* Geometry is shared by the socket rows and the 400 × 160 cable viewport.
+   Only the cable width stretches on a narrower console. */
+.withHardware #studio #ce-patch{
+ --duck:#ffc27e;--echo:#75ebd0;--patch-source:#7adffc;
+ container-type:inline-size;padding:16px clamp(10px,1.6vw,20px)
+}
+#ce-patch .patchBar{display:flex;align-items:center;gap:6px;min-width:0}
+#ce-patch .patchBar>strong{margin-right:auto}
+.patchKey,.patchCap{min-width:0;height:34px}
+.patchBar .patchKey{width:79px}
+.withHardware #ce-patch .patchProxy{display:none}
+#ce-patch .patchPlugs{
+ --source:108px;--target:134px;
+ display:grid;grid-template-columns:var(--source) minmax(0,1fr) var(--target);
+ align-items:center;padding:11px 9px;margin:11px 0 0;
+ border:1px solid #050810;border-radius:6px;box-shadow:inset 0 3px 8px #000b,0 1px #7389b24a;
+ background:radial-gradient(#7590af35 .8px,transparent 1px) 0 0/10px 10px,#080e1a
+}
+.patchPorts{display:grid;align-items:center;height:160px;grid-auto-rows:1fr}
+#studio #ce-patch button.patchJack{
+ position:relative;display:grid;align-content:center;justify-content:start;
+ height:54px;min-width:0;padding:0 0 0 38px;border:1px solid #2b3a50;border-radius:5px;
+ text-align:left;gap:5px;touch-action:none;user-select:none;cursor:crosshair;
+ background:linear-gradient(#192438,#121a29);color:var(--ce-ink);
+ box-shadow:inset 0 1px #ffffff0b,0 2px 2px #020610
+}
+#ce-patch .patchJack b{font:600 14px/1 var(--ce-ui)}
+#ce-patch .patchJack small{font:11px/1.1 var(--ce-mono);color:var(--pin);letter-spacing:-.04em}
+#studio #ce-patch .patchSignals button.patchJack{
+ --pin:var(--patch-source);height:34px;min-height:34px;padding:0 37px 0 10px
+}
+#ce-patch [data-jack=duck]{--pin:var(--duck)}
+#ce-patch [data-jack=echo]{--pin:var(--echo)}
+#ce-patch .patchJack i{
+ position:absolute;top:50%;left:6px;width:24px;height:24px;
+ transform:translateY(-50%);border-radius:50%;
+ background:radial-gradient(circle,#010307 0 26%,#161c2d 29% 43%,transparent 46%),
+  conic-gradient(#48556a,#b2bfd0,#3b475b,#a2b0c5,#48556a);
+ border:2px solid #070c15;box-shadow:0 1px #ffffff29,0 -1px 2px #000
+}
+#ce-patch .patchSignals i{left:auto;right:6px}
+#ce-patch .patchJack.connected i:after{
+ content:"";position:absolute;inset:4px;border-radius:50%;background:var(--pin);box-shadow:0 0 7px var(--pin)
+}
+#studio #ce-patch .patchJack:is(.inspected,:hover:enabled){border-color:var(--pin)}
+#studio #ce-patch .patchJack:is([aria-pressed=true],.landing){border-color:var(--pin);
+ color:var(--pin);background:color-mix(in srgb,var(--pin) 16%,#101827);box-shadow:0 0 9px #6ceff334}
+.patchCables{margin-inline:-19px;pointer-events:none;position:relative;z-index:1;height:160px;min-width:0}
+.patchCables svg{display:block;width:100%;height:100%;overflow:visible}
+.patchWire{fill:none;stroke-linecap:round}
+.patchWire.duck{color:var(--duck)}
+.patchWire.echo{color:var(--echo)}
+.patchWire.pending{color:#fff7eb}
+.patchWire path:nth-child(1){stroke:#020509;stroke-width:8}
+.patchWire path:nth-child(2){stroke:color-mix(in srgb,currentColor 67%,#070812);stroke-width:5}
+.patchWire path:nth-child(3){stroke:currentColor;stroke-width:2.5}
+#ce-patch .patchHint,#ce-patch .patchCaption{color:var(--ce-dim);font:12px/1.4 var(--ce-ui);margin:9px 0}
+#ce-patch .patchInspector{background:#101929;border-radius:6px;border:1px solid #334057;padding:9px 12px}
+#ce-patch .patchAddress{font:600 13px/1.35 var(--ce-mono);color:#bde9fa;overflow-wrap:anywhere}
+#ce-patch .patchInspector .patchKey{height:34px}
+#ce-patch .patchKnobs{display:flex;margin:6px 0 1px;min-width:0;gap:7px;justify-content:space-evenly}
+#ce-patch .patchField{display:grid;min-width:0;justify-items:center;gap:4px;flex:1 1 0}
+#studio #ce-patch .patchField label{
+ color:#c5cfdf;font:600 10px/1.2 var(--ce-mono);text-transform:uppercase;letter-spacing:.055em;text-align:center
+}
+#ce-patch .patchKnob{width:52px;aspect-ratio:1;--knob-track:#3c4b60;--knob-indicator:var(--knob-accent)}
+#studio #ce-patch .patchField input{
+ width:min(100%,96px);height:27px;padding:0 1px;text-align:center;border:1px solid #25334a;
+ background:#070e19;box-shadow:inset 0 2px 4px #0008;border-radius:4px;font:600 13px var(--ce-mono);
+ color:#a8e6f8;appearance:textfield
+}
+#ce-patch input::-webkit-inner-spin-button{appearance:none}
+.patchBottom{margin-top:10px}
+#ce-patch .patchCaption{text-align:right}
+.patchCues{display:grid;grid-template-columns:17px repeat(4,minmax(0,1fr));align-items:center;gap:6px;margin-top:4px}
+.patchCues b{font:600 13px var(--ce-mono);color:var(--a)}
+.patchCues b:nth-of-type(2){color:var(--b)}
+.patchCues .inspected{outline:1px solid #edf3fc;outline-offset:1px;border-radius:5px}
+@container (max-width:430px){
+ #ce-patch .patchPlugs{--source:91px;--target:115px;padding-inline:6px}
+ #ce-patch .patchJack b{font-size:13px}
+ #ce-patch .patchJack small{font-size:10px}
+ #studio #ce-patch button.patchJack{padding-left:33px}
+ #studio #ce-patch .patchSignals button.patchJack{padding-left:6px;padding-right:32px}
+ #ce-patch .patchBar .patchKey{width:67px}
+ #ce-patch .patchCaption{width:44%;font-size:11px}
+ #ce-patch .patchAddress{font-size:12px}
+ #ce-patch .patchInspector{padding:9px 7px}
+}
+@container (max-width:325px){
+ #ce-patch .patchPlugs{--source:85px;--target:102px}
+ #ce-patch .patchJack small{font-size:9px}
+ #ce-patch .patchBar .stTitle{font-size:15px}
+ #ce-patch .patchKnob{width:46px}
+ .patchCues{grid-template-columns:10px repeat(4,minmax(0,1fr));gap:5px}
+ #ce-patch .patchBar [data-patch-key=mix]{width:46px}
+}

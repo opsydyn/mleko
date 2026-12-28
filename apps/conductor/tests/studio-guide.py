@@ -6,9 +6,11 @@ from playwright.sync_api import sync_playwright
 
 root=Path(__file__).resolve().parents[1]
 console='--console' in sys.argv
-guide='ConductorConsoleGuide.html' if console else 'ConductorStudioGuide.html'
-score=(root/('Console.mleko' if console else 'Conductor.mleko')).read_text()
-count=3 if console else 5
+patchbay='--patchbay' in sys.argv
+guide='ConductorPatchbayGuide.html' if patchbay else 'ConductorConsoleGuide.html' if console else 'ConductorStudioGuide.html'
+filename='Patchbay.mleko' if patchbay else 'Console.mleko' if console else 'Conductor.mleko'
+score=(root/filename).read_text()
+count=8 if patchbay else 3 if console else 5
 errors=[]
 with sync_playwright() as pw, pw.chromium.launch(executable_path=shutil.which('chromium'),
                                                   args=['--mute-audio']) as browser:
@@ -16,10 +18,10 @@ with sync_playwright() as pw, pw.chromium.launch(executable_path=shutil.which('c
     page.on('pageerror',lambda e:errors.append(str(e.stack or e)))
     page.on('request',lambda r:errors.append(r.url[:80]))
     page.set_content((root/'evidence'/guide).read_text())
-    if console:
+    if console or patchbay:
         with page.expect_download() as download:
             page.locator('nav a').click()
-        assert download.value.suggested_filename=='Console.mleko'
+        assert download.value.suggested_filename==filename
         assert download.value.path().read_bytes()==score.encode()
     for w in (1440,1024,791,790,390,320):
         page.set_viewport_size({'width':w,'height':960})

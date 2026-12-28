@@ -1,11 +1,14 @@
 # Conductor performance controls
 
-Conductor reuses the public `JogWheel`, `Knob`, `Fader`, `Pad`, `PushButton`, `Meter`, `Lcd`, `Led` and `Screw` components of `@opsydyn/effect-knobs`. No changes to the shared package are needed. Keep that package focused on audio hardware. Use Effect UI or local components for general interface elements such as editors, file pickers, dialogs and navigation.
+Conductor reuses the public `JogWheel`, `Knob`, `Fader`, `Pad`, `PushButton`, `Meter`, `Lcd`, `Led`, `Screw`, `Port` and `Cables` components of `@opsydyn/effect-knobs`. No changes to the shared package are needed. Keep that package focused on audio hardware. Use Effect UI or local components for general interface elements such as editors, file pickers, dialogs and navigation.
 
 ## Score editor
 
 [studio.ts](studio.ts) mounts the editor controls through Effect UI's BrowserHost. The editor uses public Pad, Knob and PushButton exports. The mounting code, mapping of the four instrument parts and responsive grid belong to this standalone instrument. The shared library is unchanged.
 
+- [patch.ts](patch.ts) mounts the patch keys, send controls and section knobs. The [signal patch](../src/carbon-patch.mjs) draws the two-deck connections and turns pointer and keyboard edits into source changes.
+- [scene-tools.ts](scene-tools.ts) uses the library’s Port and Cables for eight stem sources and eight destinations, along with scene keys for copying, pasting, moving, duplicating and listening to one scene.
+- [rehearsal.ts](rehearsal.ts) provides the audition transport, adaptive overrides, snap keys and Write knob. The [draft monitor](../src/carbon-monitor.mjs) uses the existing Web Audio transport with a separate plan. The [editor](../src/carbon-rehearsal.mjs) handles audition state and writes automation into checked source. Completion and recovery stay local to the editor.
 - [banks.ts](banks.ts) mounts 15 Effect Knobs dials and illuminated PushButton keys across Phrases, Harmony and Handoff. A key override uses twelve PushButtons arranged as a chromatic keyboard. Section weights, exact beat entry, the handoff curve, marker pagination and source selection belong to this instrument. Eight reusable memory keys per bank address up to 64 source rows. A capture listener commits any focused number before the next hardware press reads it.
 - [inspector.ts](inspector.ts) mounts temporary controls for each live match map. Cue keys commit on release and call the existing transport handlers. Previous and Next step through measured key spans on each deck without seeking. Closing the map releases its controls.
 - [Bank layout](../src/carbon-banks.css) and [inspector layout](../src/carbon-inspector.css) apply only to the Conductor build. The original score fields remain the fallback where hardware is unavailable.
@@ -67,6 +70,10 @@ python3 -B tests/conductor-hardware.py
 python3 -B tests/conductor-panel.py
 python3 -B tests/conductor-modes.py
 python3 -B tests/conductor-studio.py
+python3 -B tests/conductor-rehearsal.py
+python3 -B tests/conductor-patch.py
+python3 -B tests/conductor-scene-tools.py
+python3 -B tests/conductor-assist.py
 python3 -B tests/conductor-console.py
 python3 -B tests/conductor-banks.py
 python3 -B tests/conductor-inspector.py
