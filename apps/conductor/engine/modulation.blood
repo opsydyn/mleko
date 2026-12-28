@@ -1,0 +1,129 @@
+namespace mleko
+
+// Ages are in seconds. A negative age is a cue that has not yet fired.
+// Each event has a finite cubic release. Values depend only on absolute ages,
+// so a seek directly to a pearl matches playing through that same position.
+fn pulse_at(age: f64, duration: f64) -> f64 {
+    if age < 0.0 || age >= duration { return 0.0 }
+    let u = 1.0-age/duration
+    u*u*(3.0-2.0*u)
+}
+
+fn signal_index(x: f64, limit: u64) -> bool {
+    x >= 0.0 && x < limit.to_f64() && x == x.round()
+}
+
+// ABI live = stereo(4), nine (age,kind) pairs, manual age and key.
+// Outputs = 39 routed controls, the strongest envelope, and its 1-based key.
+// No heap allocation, mutable clock state, or generated executable code.
+@export("mleko_modulate")
+pub fn modulate(program: [f64], live: [f64], mut dst: [f64]) -> u32 {
+    if program.len() < 624 || live.len() < 24 || dst.len() < 41 ||
+       program[0] != 1.0 || !signal_index(program[1], 193) || program[1] == 0.0 ||
+       !(program[4] >= 0.05 && program[4] <= 5.0) { return 0 }
+    for i in 0..24 {
+        if !std.f64.is_finite(live[i]) { return 0 }
+    }
+    let inputs: [f64; 20] = [0.0; 20]
+    for i in 0..4 {
+        let minimum = if i == 3 { -1.0 } else { 0.0 }
+        inputs[i] = std.num.clamp(live[i], minimum, 1.0)
+    }
+    let key = 0u64
+    for i in 0..9 {
+        let value = pulse_at(live[4+i*2], program[4])
+        let event = live[5+i*2]
+        if !signal_index(event, 6) { return 0 }
+        inputs[11+i] = value
+        if event > 0.0 {
+            let at = 4+event.to_u64()
+            inputs[at] = std.num.max(inputs[at], value)
+        }
+        if value > inputs[4] { inputs[4] = value; key = i+1 }
+    }
+    if !signal_index(live[23], 10) { return 0 }
+    let played = live[23].to_u64()
+    let manual = pulse_at(live[22], program[4])
+    if played > 0 && manual > 0.0 {
+        inputs[10+played] = std.num.max(inputs[10+played], manual)
+        inputs[9] = std.num.max(inputs[9], manual)
+        if manual >= inputs[4] { inputs[4] = manual; key = played }
+    }
+    inputs[10] = key.to_f64()/9.0
+    let size = program[1].to_u64()
+    let regs: [f64; 192] = [0.0; 192]
+    for i in 0..size {
+        let at = 48+3*i
+        let op = program[at]
+        let a = program[at+1]
+        let b = program[at+2]
+        let value = 0.0
+        if !signal_index(op, 6) { return 0 }
+        if op == 0.0 {
+            if !(a >= 0.0 && a <= 32.0) { return 0 }
+            value = a
+        } else if op == 1.0 {
+            if !signal_index(a, 20) { return 0 }
+            value = inputs[a.to_u64()]
+        } else {
+            if !signal_index(a, i) || !signal_index(b, i) { return 0 }
+            let x = regs[a.to_u64()]
+            let y = regs[b.to_u64()]
+            value = if op == 2.0 { x+y } else if op == 3.0 { x-y }
+                else if op == 4.0 { x*y } else { -x }
+        }
+        regs[i] = std.num.clamp(value, -10000.0, 10000.0)
+    }
+    for i in 0..39 {
+        if !signal_index(program[6+i], size+1) { return 0 }
+    }
+    for i in 0..39 {
+        let address = program[6+i].to_u64()
+        let lo = if i < 2 { -1.0 } else if i < 7 { 0.0 } else { -32.0 }
+        let hi = if i < 7 { 1.0 } else { 32.0 }
+        dst[i] = if address == 0 { 0.0 } else { std.num.clamp(regs[address-1], lo, hi) }
+    }
+    dst[39] = inputs[4]
+    dst[40] = key.to_f64()
+    41
+}
+
+test "release is deterministic, finite and silent outside the event" {
+    assert pulse_at(-0.2, 1.0) == 0.0
+    assert pulse_at(0.0, 1.0) == 1.0
+    assert pulse_at(0.5, 1.0) == 0.5
+    assert pulse_at(1.0, 1.0) == 0.0
+}
+
+test "a forward reference in the register machine is refused before writing" {
+    let program: [f64; 624] = [0.0; 624]
+    let live: [f64; 24] = [0.0; 24]
+    let result: [f64; 41] = [77.0; 41]
+    program[0] = 1.0
+    program[1] = 1.0
+    program[4] = 1.0
+    program[48] = 2.0
+    assert modulate(program, live, mut result) == 0
+    assert result[0] == 77.0
+}
+
+test "a typed audio expression respects multiplication before summation" {
+    let p = Parser { code: "field.sideEnergy + 0.3 * pearls[2].pulse" }
+    p.next()?
+    p.bind("field", .StereoField, 0)?
+    p.bind("pearls", .PassageBank, 0)?
+    let r = Routing {}
+    let row = p.expression(mut r, 0, 0)?
+    assert row == 4
+    assert r.code[3].op == 4
+    assert r.code[4].op == 2
+}
+
+test "a stage signal cannot read an untyped property of the pitch memory" {
+    let p = Parser { code: "dots.pulse" }
+    p.next()?
+    p.bind("dots", .PitchBank, 0)?
+    let r = Routing {}
+    let bad = try p.expression(mut r, 0, 0)
+    assert bad.is_err()
+}

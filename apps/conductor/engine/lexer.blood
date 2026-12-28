@@ -2,7 +2,7 @@ namespace mleko
 
 // Offsets are UTF-8 bytes throughout the compiler and its exported ABI.
 struct Problem { at: u64, message: str }
-struct Binding { name: str, kind: Kind, form: Form = Form {} }
+struct Binding { name: str, kind: Kind, reg: u64 = 0, form: Form = Form {} }
 struct Parser { code: str, at: u64 = 0, end: u64 = 0, names: Vec<Binding> = [] }
 
 fn digit(b: u8) -> bool { b >= '0' && b <= '9' }

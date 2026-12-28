@@ -246,6 +246,7 @@ export async function playTaffeta({
     const items = bank.prepare(song, next, song.items);
     const compiled = host.revision(updated);
     plan = requireWeave(compiled);
+    ++scoreId;
     source = updated;
     song.items = items;
   }
@@ -441,9 +442,12 @@ export async function playTaffeta({
   function activate(code, compiled) {
     const next = requireWeave(compiled);
     const items = song && bank.prepare(song, next, song.items);
+    // Supersede background installation. The parent may immediately call
+    // loadAudio with the same pending File, which should reuse its scan.
+    if (suspended) ++loadId;
     ++scoreId;
     suspended = false;
-    main.inert = false;
+    refreshAvailability();
     closeDialogs();
     releaseAll();
     plan = next;
@@ -456,6 +460,7 @@ export async function playTaffeta({
   function suspend() {
     suspended = true;
     ++loadId;
+    pending = null;
     ++scoreId;
     pause(true);
     releaseAll();
@@ -525,36 +530,103 @@ export async function playTaffeta({
       else notify(e.message);
     }
   }
+  // Both views share one completed decode and one in-flight request. If
+  // another score requests the same file, only recompute its nine picks.
+  let pending;
+  async function readRecording(job) {
+    const { file } = job;
+    try {
+      const input = file ? await file.arrayBuffer() : bytes(example);
+      if (pending !== job) return null;
+      const data = await decodeAudio(input);
+      if (pending !== job) return null;
+      const name = file ? file.name.replace(/\.[^.]*$/, '') || file.name : 'Night Current';
+      const found = await discovery.scan(data, (x) => {
+        if (pending !== job) throw Error('Superseded by another recording');
+        job.progress?.(x);
+      });
+      if (pending !== job) return null;
+      return { ...data, file, name, discovery: found, wave: bank.waveform(data) };
+    } catch (error) {
+      if (pending !== job) return null;
+      throw error;
+    } finally {
+      if (pending === job) pending = null;
+    }
+  }
+  function recording(file, progress) {
+    if (song && song.file === file) {
+      pending = null;
+      return song;
+    }
+    if (pending && pending.file === file) {
+      pending.progress = progress;
+      return pending.promise;
+    }
+    const job = { file, progress };
+    pending = job;
+    job.promise = readRecording(job);
+    return job.promise;
+  }
+  function install(next, nextPlan) {
+    next.items = bank.prepare(next, nextPlan, next.items);
+    ++playId;
+    tx.reset();
+    releaseAll();
+    cursor = 0;
+    track = false;
+    current = next.file ? 0 : 3;
+    song = next;
+  }
+  // While Stage owns the transport, background analysis must never play,
+  // focus, unsuspend Weave or report a new foreground recording to the host.
+  function cancelSignals() {
+    if (suspended) {
+      ++loadId;
+      pending = null;
+    }
+  }
+  async function prepareSignals(file, nextPlan) {
+    if (!suspended) {
+      if (!song || song.file !== file) return null;
+      return bank.signals(song, nextPlan ? bank.prepare(song, nextPlan, song.items) : []);
+    }
+    const id = ++loadId;
+    let next;
+    try {
+      next = await recording(file);
+    } catch (error) {
+      if (id !== loadId) return null;
+      throw error;
+    }
+    if (!next || id !== loadId || !suspended) return null;
+    // Field-only scores have no pearl bank. Keep the hidden view's own
+    // passage data valid, but never invent event markers for Stage.
+    if (song !== next) install(next, nextPlan ?? plan);
+    else if (nextPlan) song.items = bank.prepare(song, nextPlan, song.items);
+    return bank.signals(song, nextPlan ? song.items : []);
+  }
+  function refreshAvailability() {
+    document.querySelectorAll('main section, main footer').forEach((el) => (el.inert = !song));
+    $('edit').disabled = !song;
+    main.inert = false;
+  }
   async function loadAudio(file) {
     if (suspended) return;
     const id = ++loadId;
     notify('Reading audio…', true);
     try {
-      const input = file ? await file.arrayBuffer() : bytes(example);
-      if (id !== loadId) return;
-      const data = await decodeAudio(input);
-      if (id !== loadId) return;
-      const name = file ? file.name.replace(/\.[^.]*$/, '') || file.name : 'Night Current';
-      const found = await discovery.scan(data, (x) => {
-        if (id !== loadId) throw Error('Superseded by another recording');
-        notify('Finding beats, attacks and width changes · ' + Math.round(x * 100) + '%', true);
-      });
-      if (id !== loadId) return;
-      const next = { ...data, name, discovery: found, wave: bank.waveform(data) };
-      next.items = bank.prepare(next, plan);
+      const next = await recording(file, (x) =>
+        notify('Finding beats, attacks and width changes · ' + Math.round(x * 100) + '%', true)
+      );
+      if (!next || id !== loadId) return;
+      install(next, plan);
       closeDialogs();
-      ++playId;
-      tx.reset();
-      releaseAll();
-      cursor = 0;
-      track = false;
-      current = file ? 0 : 3;
-      song = next;
       host.recording('weave', file);
       mode = plan.mode;
       sync();
       const message = clampNotice();
-      notify(message ? name + message : '');
+      notify(message ? next.name + message : '');
       return true;
     } catch (e) {
       if (id !== loadId) return;
@@ -564,11 +636,7 @@ export async function playTaffeta({
       }
       notify('Cannot read this recording. ' + e.message, !song);
     } finally {
-      if (id === loadId) {
-        document.querySelectorAll('main section, main footer').forEach((el) => (el.inert = !song));
-        $('edit').disabled = !song;
-        main.inert = false;
-      }
+      if (id === loadId) refreshAvailability();
     }
   }
   function download(data, type, name) {
@@ -837,11 +905,12 @@ export async function playTaffeta({
       return;
     }
     closeDialogs();
+    const ticket = ++scoreId;
     if (audio) {
       if (!(await loadAudio(audio))) return;
     }
-    if (score) await readScore(score, false);
+    if (score && ticket === scoreId) await readScore(score, false);
   });
   await loadAudio(null);
-  return { activate, suspend, loadAudio };
+  return { activate, suspend, loadAudio, prepareSignals, cancelSignals };
 }

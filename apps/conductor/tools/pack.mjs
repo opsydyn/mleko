@@ -51,6 +51,7 @@ for (const name of [
   'Midway',
   'Taffeta',
   'Duet',
+  'Moire',
 ]) {
   const score = text(name + '.mleko');
   const result = engine.compile(score);
@@ -59,7 +60,7 @@ for (const name of [
 }
 const inline = (object) => JSON.stringify(object).replaceAll('<', '\\u003c');
 const replacements = {
-  CSS: text('src/style.css') + '\n' + text('src/milk/panel.css'),
+  CSS: text('src/style.css') + '\n' + text('src/milk/panel.css') + '\n' + text('src/pearls.css'),
   MILK_PANEL: text('src/milk/panel.html'),
   MILK_EDITOR:
     'const milkExample = ' +
@@ -132,7 +133,9 @@ const replacements = {
     assemblyVertex: text('src/swarm/assembly.vert'),
     assembly: text('src/swarm/assembly.frag'),
   }),
-  PLAYER: text('src/player.js'),
+  PLAYER: ['pearls', 'membrane', 'signals', 'player']
+    .map((name) => text('src/' + name + '.js'))
+    .join('\n'),
   EDITOR: text('src/editor.js'),
   LOGO: text('assets/wordmark.svg'),
   DATA: 'window.parent.mleko.track',

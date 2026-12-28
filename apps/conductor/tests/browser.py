@@ -40,6 +40,7 @@ with sync_playwright() as pw, pw.chromium.launch(
         if capture:
             page.wait_for_timeout(450)
             page.screenshot(path=evidence / (capture + '.png'))
+    score('Ice')
     state('stage','stage','Ice','Ice')
     stage.locator('#play').click()
     expect(stage.locator('#play')).to_have_attribute('aria-pressed','true')

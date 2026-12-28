@@ -329,7 +329,8 @@ function makeMilkStage(canvas, display, fallback) {
     const paced = tick !== null;
     if (lastTrack !== track || lastStill !== still) clear();
     else if (time < lastTime) clear(paced || defer);
-    if (!paced && !defer && previous && (time === lastTime || still)) return;
+    if (!paced && !defer && previous && (still || (time === lastTime && !signals?.modulation)))
+      return;
     const reset = lastTime < 0;
     const dt = reset || paced ? 1 / 60 : Math.min(0.25, Math.max(0.001, time - lastTime));
     if (reset && !feedback) {

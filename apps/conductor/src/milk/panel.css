@@ -275,7 +275,7 @@
   }
 }
 #milkStage,
-#milkGPU {
+#milkGPU, #membrane {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -315,7 +315,7 @@
 }
 @media (max-width: 730px) {
   #milkStage,
-  #milkGPU {
+  #milkGPU, #membrane {
     height: calc(100% - 106px);
   }
   #milkQuality {
@@ -345,6 +345,7 @@
     top: 102px;
   }
 }
+.projecting #membrane,
 .projecting #milkGPU,
 .projecting #milkStage {
   height: 100%;

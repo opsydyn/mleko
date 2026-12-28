@@ -29,6 +29,39 @@ export function createBank(analysis, discovery) {
       return { ...f, reason, suggestion };
     });
   }
+  // The key order is stable across manual placements, even out of time
+  // order. Discovery events may be inside the audible passage. Manual and
+  // fallback passages use their actual (possibly clamped) starting sample.
+  function signals({ left, right, frames, rate }, items = []) {
+    const points = items.map(({ at, length, reason }, index) =>
+      Object.freeze({
+        key: index + 1,
+        time: (reason.event ?? at) / rate,
+        start: at / rate,
+        length: length / rate,
+        kind: reason.kind,
+      })
+    );
+    // Measure the same 80 ms window on a seek and during playback. Move
+    // the whole window inside the file at each edge, shortening only when
+    // the entire track is shorter. A stationary playhead costs no WASM work.
+    const length = Math.min(frames, Math.round(rate * 0.08));
+    const half = Math.floor(length / 2);
+    let prior = -1,
+      sample;
+    return Object.freeze({
+      points: Object.freeze(points),
+      sample(seconds) {
+        if (!Number.isFinite(seconds)) throw RangeError('Expected a finite playhead in seconds');
+        const at = Math.max(0, Math.min(frames - length, Math.round(seconds * rate) - half));
+        if (at !== prior) {
+          sample = Object.freeze(analysis.controls(left, right, at, length));
+          prior = at;
+        }
+        return sample;
+      },
+    });
+  }
   // Update just the numeric token of a placed pearl. Ignore comments
   // without changing their offsets in the original UTF-16 source.
   function place(source, plan, index, value) {
@@ -191,5 +224,5 @@ export function createBank(analysis, discovery) {
     }
     return out;
   }
-  return { measure, prepare, place, unplace, configure, waveform, csv, wav };
+  return { measure, prepare, signals, place, unplace, configure, waveform, csv, wav };
 }

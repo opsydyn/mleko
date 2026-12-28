@@ -129,6 +129,7 @@ function draw(t, wall) {
     ((a[f - 1] ?? a[0]) * 0.25) / 255 + ((a[f] + a[f + 1] + a[f + 2]) * 0.25) / 255;
   const high = still ? 0 : live ? engine.listening[7] : avg(data.air),
     body = still ? 0.5 : live ? engine.listening[6] : avg(data.body);
+  modulation = sampleSignals(t, wall);
   const motion = engine.frame(sampleAt(t));
   if (still) motion.fill(0, 9, 19);
   motion[20] = clock;
@@ -144,6 +145,7 @@ function draw(t, wall) {
     if (!still) motion[9 + k] += ev.g * exp(-age * 3.1) * cos(age * 11) * 0.19;
   }
   ctx = baseCtx;
+  if (!milkOn && !swarmOn) by('membrane').hidden = true;
   const cleanStage = (danceOn || milkOn) && projecting;
   if (!cleanStage) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -158,13 +160,17 @@ function draw(t, wall) {
       // The completed background and its matching actor pose enter the same
       // browser paint. No actors from a later score time can overtake it.
       const job = milkStage.pair(t, phrase, period, milkFast, signals);
+      const snapshot = modulation;
+      const frameData = snapshot ? motion.slice() : null;
       cadence.submit(job, () => {
+        if (snapshot) drawLinked(t, frameData, snapshot);
         drawDance(t, tick, wall, signals);
         submittedTime = t;
       });
     } else {
       if (milkOn) drawMilk(t, signals);
       if (danceOn) drawDance(t, tick, wall, signals);
+      drawLinked(t, motion, modulation);
     }
     if (!projecting) positionPads();
   } else if (objectsOn) drawScene(t, tick, wall, motion, clock, body, high);
@@ -173,7 +179,7 @@ function draw(t, wall) {
     ctx.translate(CX, CY);
     ctx.rotate(tilt);
     // Blood computes the projected membrane. Canvas only strokes the two halves.
-    const xy = engine.mesh(N);
+    const xy = engine.mesh(N, modulation);
     const angleN = N / 2,
       widthR = R * 0.0022;
     function ridge(j, front) {
@@ -240,6 +246,7 @@ function draw(t, wall) {
       Y[k] = py;
     }
   }
+  updatePearls(modulation, t);
   if (!cleanStage) drawPads(motion, wall);
   if (cleanStage && fixedStage && playing) return;
   const last =
@@ -275,8 +282,8 @@ function drawPads(motion, wall) {
   for (let k = 0; k < 9; k++) {
     const px = X[k],
       py = Y[k];
-    const filled = sampleReady(k);
-    const heat = motion[k];
+    const filled = pearlMode() || sampleReady(k);
+    const heat = pearlMode() ? pearlHeat(k) : motion[k];
     const radius =
       (danceOn || milkOn ? min(13, w / 27) : min(13, max(8, R * 0.02))) + (still ? 0 : heat * 4);
     const button = pins[k];
@@ -394,6 +401,7 @@ function drawStrip(pos) {
     line.fillStyle = sectionInk[change.kind];
     line.fillRect(round((change.time / period) * sw), 0, 2 * dpr, sh);
   }
+  drawPearlMarkers(sw, sh);
   line.fillStyle = patch.accent;
   line.fillRect(pos * (sw - 2 * dpr), 0, 2 * dpr, sh);
 }
@@ -417,11 +425,12 @@ function frame(stamp) {
     else if (live) listenTo(now());
     pollTrial();
     stageMeter(stamp);
-  } else if (redraw || playing || echoes.length) draw(now(), at);
+  } else if (redraw || playing || echoes.length || lastStrike) draw(now(), at);
   redraw = false;
   if (
     playing ||
     echoes.length ||
+    lastStrike ||
     bursting ||
     releaseForm ||
     (danceOn && brush[2] > 0 && pointer === null)
@@ -460,6 +469,7 @@ function boot() {
   return actx.resume();
 }
 function quiet(all = true) {
+  if (all) lastStrike = null;
   for (const s of speaking)
     if (all || s.auto) {
       const t = actx.currentTime;
@@ -519,6 +529,7 @@ function perform(k, save = false) {
     saveCut(k);
     return;
   }
+  if (pearlMode()) return playPearl(k);
   if (!sampleReady(k)) {
     announce(
       holding ? 'Release the bank to collect more cuts.' : 'Play the track to fill this dot.',
@@ -589,6 +600,7 @@ function stopTrack() {
 function suspend() {
   if (!stageActive) return;
   stageActive = false;
+  installSignals(null);
   // Invalidate any outstanding resume, decode, scan or editor import.
   ++loadId;
   ++imageTicket;
@@ -639,6 +651,7 @@ async function toggle() {
       demoMap = map;
       engine.setStructure(map);
       phrase = demoPhrase = audio;
+      showPearls(provider);
       updateMarkers();
       setAction();
     }
@@ -776,6 +789,7 @@ await prepareDemo();
 setupStage();
 setupInput();
 refreshInstrument();
+setupPearls();
 new ResizeObserver(() => {
   setup();
   invalidate();

@@ -182,6 +182,7 @@ function stageSignals(t, wall, motion, body, air) {
     air,
     kick: min(1, motion[18] + 0.26 * body),
     manualAbstract: override,
+    modulation,
     touch: min(1, weight),
     pan: weight ? sum / weight : 0,
   };

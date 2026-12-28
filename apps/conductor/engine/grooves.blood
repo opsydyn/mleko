@@ -56,6 +56,25 @@ pub fn mesh(plan: [f64], columns: u32, kernels: [f32], motion: [f64],
     let aspect = motion[21]
     let air = motion[22]
     let pressure = 0.080 + motion[23] * 0.054
+    // Optional signal lanes share the frame's transport sample. Validate the
+    // complete extension before writing any vertices. The original 24 lanes
+    // remain sufficient for a score with no routed modulation.
+    let bend = 0.0
+    let twist = 0.0
+    let ripple = 0.0
+    let key = 0u64
+    if motion.len() >= 28 {
+        if !(motion[24] >= -1.0 && motion[24] <= 1.0 &&
+             motion[25] >= -1.0 && motion[25] <= 1.0 &&
+             motion[26] >= 0.0 && motion[26] <= 1.0 &&
+             motion[27] >= 0.0 && motion[27] <= 9.0 &&
+             motion[27].round() == motion[27]) { return 0 }
+        bend = motion[24]
+        twist = motion[25]
+        ripple = motion[26]
+        key = motion[27].to_u64()
+    }
+    let deform = bend != 0.0 || twist != 0.0 || ripple != 0.0
     for i in 0..width {
         let a = 6.283185307179586 * i.to_f64() / columns.to_f64()
         let j = i * 6
@@ -82,6 +101,13 @@ pub fn mesh(plan: [f64], columns: u32, kernels: [f32], motion: [f64],
         let sd = 0.064 * std.f64.cos(phi2) * amp
         let rise = motion[18] * 0.071 * std.f64.sin(14.0 * r - 2.1) * amp
             + 0.012 * air * std.f64.sin(43.0 * r + clock * 24.0) * amp
+        // Twist winds outer threads about the anchored spindle. The two
+        // quadrature components of bend carry a smooth saddle across rows.
+        // All trigonometry is per row or column, never per vertex.
+        let turn = std.f64.sin_cos(0.82 * twist * q * q)
+        let bow = std.f64.sin_cos(4.5 * q - 2.0 * clock)
+        let depth = 0.158 * bend * amp
+        let ring = 0.037 * ripple * amp * std.f64.sin(28.0 * q + 8.0 * ripple)
         for i in 0..width {
             let at = j * width + i
             let ix = i * 6
@@ -91,17 +117,74 @@ pub fn mesh(plan: [f64], columns: u32, kernels: [f32], motion: [f64],
             }
             let y = sa * angles[ix + 2] + sb * angles[ix + 3] + sc * angles[ix + 4]
                 + sd * angles[ix + 5] + rise + force * amp
-            xy[2 * at] = (r * angles[ix] + 0.035 * y).to_f32()
-            xy[2 * at + 1] = (r * angles[ix + 1] * aspect - y).to_f32()
+            let x = angles[ix]
+            let z = angles[ix + 1]
+            if deform {
+                y += depth * ((x*x - z*z) * bow.1 + 2.0*x*z * bow.0) + ring
+                if key > 0 && ripple > 0.0 {
+                    // The impulse follows the same vertex as the selected
+                    // pearl, even as the mesh winds around the spindle.
+                    y += 0.205 * ripple * amp * kernels[at * 9 + key - 1].to_f64()
+                }
+                let old_x = x
+                x = old_x * turn.1 - z * turn.0
+                z = old_x * turn.0 + z * turn.1
+            }
+            xy[2 * at] = (r * x + 0.035 * y).to_f32()
+            xy[2 * at + 1] = (r * z * aspect - y).to_f32()
         }
     }
     // Let each mark follow a fraction of its own vertex's motion, so a note
     // stays easy to hit while the surface rises underneath it.
     for k in 0..9u64 {
         let pin = anchor(k, rows, columns.to_u64())
-        let up = 0.18 * (pin.1 * aspect - xy[2 * pin.2 + 1].to_f64())
-        pins[2 * k] = (pin.0 + 0.035 * up).to_f32()
-        pins[2 * k + 1] = (pin.1 * aspect - up).to_f32()
+        let x = pin.0
+        let z = pin.1
+        if twist != 0.0 {
+            let q = (pin.2 / width).to_f64() / rows.to_f64()
+            let turn = std.f64.sin_cos(0.82 * twist * q * q)
+            x = pin.0 * turn.1 - pin.1 * turn.0
+            z = pin.0 * turn.0 + pin.1 * turn.1
+        }
+        let up = 0.18 * (z * aspect - xy[2 * pin.2 + 1].to_f64())
+        pins[2 * k] = (x + 0.035 * up).to_f32()
+        pins[2 * k + 1] = (z * aspect - up).to_f32()
     }
     size.to_u32()
+}
+
+test "routed membrane keeps the baseline, twists the pins and localises the selected pearl" {
+    let plan: Vec<f64> = [1.0, 0.0, 0.0, 0.0, 24.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    let motion: Vec<f64> = []
+    let xy: Vec<f32> = []
+    let pins: Vec<f32> = []
+    let angles: Vec<f64> = []
+    let kernels: Vec<f32> = []
+    for i in 0..24 { motion.push(0.0) }
+    motion[21] = 0.45
+    for i in 0..18 { pins.push(0.0) }
+    for i in 0..114 { angles.push(0.0) }
+    for i in 0..950 { xy.push(0.0) }
+    for i in 0..4275 { kernels.push(0.0) }
+    assert layout(plan, 18, mut kernels) == 475
+    assert mesh(plan, 18, kernels, motion, mut angles, mut xy, mut pins) == 475
+    let baseline = xy.clone()
+    let x = pins[0]
+    for i in 0..4 { motion.push(0.0) }
+    assert mesh(plan, 18, kernels, motion, mut angles, mut xy, mut pins) == 475
+    for i in 0..950 { assert xy[i] == baseline[i] }
+    motion[25] = 0.75
+    assert mesh(plan, 18, kernels, motion, mut angles, mut xy, mut pins) == 475
+    assert pins[0] != x
+    motion[24] = 0.8
+    motion[26] = 1.0
+    motion[27] = 0.0
+    assert mesh(plan, 18, kernels, motion, mut angles, mut xy, mut pins) == 475
+    let at = anchor(0, 24, 18).2 * 2 + 1
+    let plane = xy[at]
+    motion[27] = 1.0
+    assert mesh(plan, 18, kernels, motion, mut angles, mut xy, mut pins) == 475
+    assert xy[at] < plane - 0.1
+    motion[27] = 10.0
+    assert mesh(plan, 18, kernels, motion, mut angles, mut xy, mut pins) == 0
 }

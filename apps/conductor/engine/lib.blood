@@ -1,6 +1,6 @@
 namespace mleko
 
-// Wire format 3. Slices cross the Wasm boundary as (address, element count).
+// Wire format 3, extended to 4 only for scores with routes. Slices cross the Wasm boundary as (address, element count).
 // Return zero on success or the one-based UTF-8 offset of the error.
 fn copy_text(s: str, mut dst: [u8]) {
     if dst.len() == 0 { return }
@@ -21,17 +21,28 @@ pub fn compile(source: [u8], mut plan: [f64], mut text: [u8]) -> u32 {
             return at.to_u32() + 1
         }
     }
+    let linked = patch.routes.count > 0
+    let size = if linked { 720u64 } else { 96u64 }
+    if plan.len() < size {
+        copy_text("Signal routing requires a 720-slot plan", mut text)
+        return 1
+    }
     // Commit one tagged record only after the entire program is valid.
     // Header: version, capabilities (1=stage, 2=weave), two section offsets.
     copy_text(patch.title, mut text)
-    for i in 0..96 { plan[i] = 0.0 }
+    for i in 0..size { plan[i] = 0.0 }
     plan[0] = 3.0
     plan[1] = if patch.stage { 1.0 } else { 0.0 }
     plan[2] = 4.0
     plan[3] = 67.0
     if patch.stage { write_stage(patch, mut plan, 4) }
-    if patch.fabric {
-        plan[1] += 2.0
+    if linked {
+        plan[0] = 4.0
+        plan[1] += 4.0
+        write_routes(patch.routes, patch.weave.bank_end > 0, mut plan)
+    }
+    if patch.fabric { plan[1] += 2.0 }
+    if patch.fabric || (linked && patch.weave.bank_end > 0) {
         write_weave(patch.weave, mut plan, 67)
     }
     0

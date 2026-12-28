@@ -26,14 +26,20 @@ export async function makeEngine(binary, data) {
   const input = reserve(Uint8Array, maxBytes);
   const output = reserve(Uint8Array, 512);
   // Compile into a transaction buffer, never the active render slots.
-  const wire = reserve(Float64Array, 96);
+  const wire = reserve(Float64Array, 720);
+  const routes = reserve(Float64Array, 624);
+  const audioSignals = reserve(Float64Array, 24);
+  const routed = reserve(Float64Array, 41);
+  const controls = ['bend', 'twist', 'ripple', 'opacity', 'abstract', 'morph', 'scatter'];
+  for (let i = 1; i <= 32; i++) controls.push('q' + i);
+  const categories = ['other', 'beat', 'transient', 'widen', 'narrow', 'manual'];
   const plan = reserve(Float64Array, 63);
   const swarmState = reserve(Float64Array, 4);
   const pose = reserve(Float64Array, 36);
   const notes = reserve(Uint32Array, data.events.length * 6);
   const kicks = reserve(Uint32Array, data.kicks.length * 2);
   const taps = reserve(Float64Array, 7 * 6);
-  const state = reserve(Float64Array, 24);
+  const state = reserve(Float64Array, 28);
   const kernels = reserve(Float32Array, maxPoints * 9);
   const scratch = reserve(Float64Array, 641 * 6);
   const vertices = reserve(Float32Array, maxPoints * 2);
@@ -166,15 +172,39 @@ export async function makeEngine(binary, data) {
     }
 
     const [abi, flags, start, split] = wire.view;
-    if (abi !== 3 || start !== 4 || split !== 67 || ![1, 2, 3].includes(flags))
+    const linked = abi === 4 && (flags === 5 || flags === 7);
+    if ((!linked && !(abi === 3 && [1, 2, 3].includes(flags))) || start !== 4 || split !== 67)
       throw Error('Unsupported Blood score ABI');
-    const kind = ['', 'stage', 'weave', 'hybrid'][flags];
+    const kind = ['', 'stage', 'weave', 'hybrid'][flags & 3];
     const record = { ok: true, kind, title: text };
-    if (flags & 2) {
+    if (linked) {
+      const ext = wire.view.subarray(96);
+      if (ext[0] !== 1) throw Error('Unsupported signal program');
+      const targets = controls.filter((_, i) => ext[6 + i] !== 0);
+      const conflict = visual.conduct?.outputs.find((out) => targets.includes(out.target));
+      if (conflict)
+        return diagnostic(
+          'A bind and conduct both write ' + conflict.target,
+          doc.address(conflict.at)
+        );
+      record.routes = Object.freeze({
+        targets: Object.freeze(targets),
+        operations: ext[1],
+        morphTarget: ext[11] ? ext[2] : null,
+        scatterTarget: ext[12] ? ext[3] : null,
+        release: ext[4],
+        pearls: !!ext[5],
+      });
+    }
+    if (flags & 2 || record.routes?.pearls) {
       const weave = readWeave(wire.view.subarray(split), text, (at) => skip + address(at), source);
       Object.freeze(weave.positions);
       if (weave.discovery) Object.freeze(weave.discovery);
-      record.weave = Object.freeze(weave);
+      if (flags & 2) record.weave = Object.freeze(weave);
+      else {
+        const { length, fade, discovery, positions, memory } = weave;
+        record.analysis = Object.freeze({ length, fade, discovery, positions, memory });
+      }
     }
     if (!(flags & 1) && (doc.preset || visual.timeline || visual.conduct))
       return diagnostic(
@@ -285,6 +315,7 @@ export async function makeEngine(binary, data) {
     if (!preview && !(flags & 1)) plan.view.fill(0);
     const result = Object.freeze(record);
     if (!preview) {
+      if (linked) routes.view.set(wire.view.subarray(96));
       current = result;
       setStructure(structure);
     }
@@ -409,9 +440,71 @@ export async function makeEngine(binary, data) {
       )
     )
       throw Error('Invalid note timeline');
-    return state.view;
+    return state.view.subarray(0, 24);
   }
-  function mesh(columns) {
+  // The host only supplies observations and event ages. Blood owns the
+  // envelopes, arithmetic, reuse of intermediate signals and target bounds.
+  function modulate(time, field, points = [], manualKey = 0, manualAge = -1) {
+    if (!current?.routes) return null;
+    if (
+      !Number.isFinite(time) ||
+      time < 0 ||
+      !Number.isInteger(manualKey) ||
+      manualKey < 0 ||
+      manualKey > 9
+    )
+      throw Error('Invalid signal clock or key');
+    refreshViews();
+    const src = audioSignals.view;
+    src.fill(0);
+    src[0] = field.sideEnergy;
+    src[1] = field.midEnergy;
+    src[2] = field.level;
+    src[3] = field.correlation;
+    for (let i = 0; i < 9; i++) src[4 + 2 * i] = -1;
+    if (current.routes.pearls) {
+      for (const point of points) {
+        if (!Number.isInteger(point.key) || point.key < 1 || point.key > 9)
+          throw Error('Invalid pearl key');
+        const i = 4 + 2 * (point.key - 1);
+        src[i] = time - point.time;
+        src[i + 1] = Math.max(0, categories.indexOf(point.kind));
+      }
+      src[22] = manualAge;
+      src[23] = manualKey;
+    }
+    if (
+      wasm.mleko_modulate(
+        routes.ptr,
+        routes.size,
+        audioSignals.ptr,
+        audioSignals.size,
+        routed.ptr,
+        routed.size
+      ) !== 41
+    )
+      throw Error('Invalid signal input');
+    const out = routed.view;
+    const frame = {
+      sideEnergy: src[0],
+      midEnergy: src[1],
+      level: src[2],
+      correlation: src[3],
+      pulse: out[39],
+      key: out[40],
+      bend: out[0],
+      twist: out[1],
+      ripple: out[2],
+      opacity: out[3],
+      abstract: out[4],
+      morph: out[5],
+      scatter: out[6],
+      milk: {},
+    };
+    for (let i = 7; i < 39; i++) if (routes.view[6 + i]) frame.milk[controls[i]] = out[i];
+    return frame;
+  }
+  function mesh(columns, modulation = null, snapshot = null) {
     if (!current?.rows) throw Error('No active stage');
     refreshViews();
     const points = (current.rows + 1) * (columns + 1);
@@ -426,6 +519,13 @@ export async function makeEngine(binary, data) {
       layoutColumns = columns;
       layoutRows = current.rows;
     }
+    if (snapshot) state.view.set(snapshot.subarray(0, 24), 0);
+    if (modulation) {
+      state.view[24] = modulation.bend;
+      state.view[25] = modulation.twist;
+      state.view[26] = modulation.ripple;
+      state.view[27] = modulation.key;
+    }
     const n = wasm.mleko_mesh(
       plan.ptr,
       plan.size,
@@ -433,7 +533,7 @@ export async function makeEngine(binary, data) {
       kernels.ptr,
       kernels.size,
       state.ptr,
-      state.size,
+      modulation ? 28 : 24,
       scratch.ptr,
       scratch.size,
       vertices.ptr,
@@ -516,7 +616,7 @@ export async function makeEngine(binary, data) {
       if (Number.isFinite(signals?.[key])) music[key] = signals[key];
     }
     if (arrangement) {
-      const layout = cueAt(beat, arrangement, music);
+      const layout = cueAt(beat, arrangement, { ...music, modulation: signals?.modulation });
       const cue = layout.cue;
       Object.assign(music, cue.controls, {
         abstract: signals?.manualAbstract ?? cue.abstract,
@@ -543,7 +643,9 @@ export async function makeEngine(binary, data) {
           )
         : 0;
     }
-    return { kind, music, values: current.conduct.values(music, kind) };
+    const values = current.conduct.values(music, kind);
+    if (current.routes && signals?.modulation) Object.assign(values, signals.modulation.milk);
+    return { kind, music, values };
   }
   // Choose the cue by absolute transport position. Blood still clamps the
   // transition and supplies the same continuous flight envelope as Swarm.
@@ -603,7 +705,7 @@ export async function makeEngine(binary, data) {
     };
     const clamp = (x) => Math.min(1, Math.max(0, x));
     const amount = (1 - q) * clamp(cue.before(input)) + q * clamp(cue.after(input));
-    return {
+    const layout = {
       index: id,
       next: to,
       source: forms[id],
@@ -627,9 +729,40 @@ export async function makeEngine(binary, data) {
         spread: flock?.spread ?? 1,
       },
     };
+    const m = signals.modulation;
+    const program = current.routes;
+    if (!m || !program) return layout;
+    // Envelopes add to the original score and decay back to its exact
+    // pose. Never swap targets halfway through a scripted morph.
+    const extra = clamp(m.abstract);
+    layout.cue.abstract += (1 - layout.cue.abstract) * extra;
+    if (m.morph > 0 && program.morphTarget !== null) {
+      const dest = program.morphTarget;
+      if (kind === 'morph' && to === dest) {
+        layout.phase += (1 - layout.phase) * clamp(m.morph);
+        layout.cue.arc = 2 * Math.sqrt(layout.phase * (1 - layout.phase));
+      } else if (kind !== 'morph' && id !== dest) {
+        layout.next = dest;
+        layout.target = forms[dest];
+        layout.phase = clamp(m.morph);
+        layout.cue.arc = 2 * Math.sqrt(layout.phase * (1 - layout.phase));
+        layout.cue.kind = 'morph';
+        layout.cue.twist = 0.28;
+      }
+    }
+    if (m.scatter > 0 && program.scatterTarget !== null) {
+      if (!layout.cue.member) {
+        layout.cue.member = forms[program.scatterTarget];
+        layout.cue.count = 96;
+        layout.cue.spread = 1.14;
+      }
+      layout.flight += (1 - layout.flight) * clamp(m.scatter);
+    }
+    return layout;
   }
   return {
     module,
+    modulate,
     wasm,
     compile,
     check(source, options) {

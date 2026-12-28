@@ -581,7 +581,7 @@ export function readEntityScore(source, milk = null, catalogue = [], presetAt) {
     // Synthetic solos go at the end of the score. That leaves all of
     // Blood's local binding slots available to the nested audio handlers.
     deferred = { at: at.at, code: ' ' + bindings.join(' ') + ' ' };
-    edit(where.at, token(-1).end, ' ');
+    edit(where.at, token(-1).end, ' @timeline ');
   }
   // The host validates typed connections before the fixed Blood grammar runs.
   // Keep the actual functions outside the serialised Milk.Preset (worker data).
@@ -682,7 +682,7 @@ export function readEntityScore(source, milk = null, catalogue = [], presetAt) {
           if (x < min || x > max || (field?.nonZero && !x))
             fail('Invalid constant for ' + path, tokens[begin]);
         }
-        list.push({ target, evaluate, min, max, nonZero: field?.nonZero });
+        list.push({ target, at: t.at, evaluate, min, max, nonZero: field?.nonZero });
       }
       if (section && !list.length) fail('Empty conduct handler', token(-1));
     }
@@ -708,6 +708,7 @@ export function readEntityScore(source, milk = null, catalogue = [], presetAt) {
       where,
       cueInput,
       groups: [...groups.keys()].slice(1),
+      outputs: [...groups.values()].flat().map(({ target, at }) => ({ target, at })),
     });
     edit(where.at, token(-1).end, ' @conduct ' + milk.name + ' ');
   }

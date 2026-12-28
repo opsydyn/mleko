@@ -25,7 +25,39 @@ function fail(error) {
 function recording(view, file) {
   // Share the source file by reference. Weave retains native sample positions
   // while Stage decodes its own 48 kHz performance copy when first displayed.
-  if (!active || active === view) files[view] = recordingFile = file;
+  if (!active || active === view) {
+    files[view] = recordingFile = file;
+    if (view === 'stage') connect();
+  }
+}
+let generation = 0;
+async function connect() {
+  const id = ++generation;
+  const stage = views.get('stage'),
+    weave = views.get('weave');
+  const plan = engine.current,
+    file = recordingFile;
+  stage.installSignals(null);
+  if (!plan.routes || files.stage !== file) {
+    weave.cancelSignals();
+    return;
+  }
+  try {
+    const input = await weave.prepareSignals(file, plan.weave ?? plan.analysis ?? null);
+    if (
+      !input ||
+      generation !== id ||
+      active !== 'stage' ||
+      engine.current !== plan ||
+      file !== recordingFile
+    )
+      return;
+    files.weave = file;
+    stage.installSignals(input);
+  } catch (error) {
+    if (generation === id && active === 'stage')
+      notify('Stereo analysis unavailable. ' + error.message);
+  }
 }
 function update(plan) {
   document.title = plan.title + ' · Mleko';
@@ -71,6 +103,8 @@ function display(target, initial = false) {
   const view = views.get(target);
   $(target).inert = false;
   if (!initial) view.activate(source, plan, options);
+  if (target === 'stage') connect();
+  else ++generation;
   if (files[target] !== recordingFile) view.loadAudio(recordingFile, false);
   update(plan);
   $(target).contentWindow.focus();
@@ -86,7 +120,8 @@ function apply(code, settings = {}, tab = undefined) {
     tab = original ?? (prior.kind === plan.kind ? selected : null);
   }
   remember(code, tab);
-  display(plan.kind === 'hybrid' ? active : plan.kind);
+  const target = plan.routes && (code === scores[tab] || !prior.routes) ? 'stage' : active;
+  display(plan.kind === 'hybrid' ? target : plan.kind);
   return plan;
 }
 function ready(view, key = 'stage') {
@@ -134,8 +169,8 @@ try {
     Uint8Array.from(atob(binary), (c) => c.charCodeAt(0)),
     track
   );
-  source = scores.Ice;
-  selected = 'Ice';
+  source = scores.Moire;
+  selected = 'Moire';
   const first = engine.compile(source);
   if (!first.ok) throw Error(first.message);
   const lib = {
@@ -160,6 +195,12 @@ try {
     revision,
     recording,
     fail,
+    get modulation() {
+      return views.get('stage')?.modulation ?? null;
+    },
+    get points() {
+      return views.get('stage')?.points ?? [];
+    },
     get active() {
       return active;
     },

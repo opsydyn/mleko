@@ -5,6 +5,7 @@ process.chdir(fileURLToPath(new URL('../', import.meta.url)));
 const read = (file) => readFileSync(file, 'utf8');
 const report = (name) => JSON.parse(read('evidence/' + name + '.json'));
 const browser = report('browser'),
+  composition = report('composition'),
   renders = Object.values(report('audio').renders);
 const log = read('evidence/build.log');
 const native = log.match(/passed=(\d+) failed=0/)[1];
@@ -13,7 +14,47 @@ assert.ok(
   browser.moduleIdentity && !browser.networkRequests.length && !browser.consoleErrors.length
 );
 assert.ok(log.includes('Parity passed for Ice, Lacquer, Phantom Midway and Taffeta'));
-const shots = [
+const { points, operations, targets, manual } = composition;
+assert.equal(points, 9);
+assert.ok(Number.isInteger(operations) && operations > 0);
+assert.equal(targets, 8);
+assert.equal(manual, true);
+assert.ok(composition.playback && composition.reducedMotion && composition.thread);
+assert.ok(!composition.errors.length && !composition.network.length);
+const thread = read('examples/Thread.mleko')
+  .split('  let stereo :')[1]
+  .split('  on kick')[0]
+  .trim();
+const threadCode = ('let stereo : ' + thread)
+  .replaceAll('\n  ', '\n')
+  .replaceAll('&', '&amp;')
+  .replaceAll('<', '&lt;')
+  .replaceAll('>', '&gt;')
+  .replace(/\b(let|bind|Signal|StereoField|Memory|Passage|envelope|discover)\b/g, '<b>$1</b>')
+  .replace(/\b(stereo|gems|ring|pull)\b/g, '<i>$1</i>');
+
+// Extract the actual links from the shipped score so the examples stay in
+// step with changes to the instruments and their coefficients.
+const links = read('Moire.mleko')
+  .split(/\r?\n/)
+  .map((line) => line.trim())
+  .filter((line) => /^(?:let \w+\s*:\s*Signal\b|bind (?:ring|backdrop)\.)/.test(line));
+assert.equal(links.filter((line) => line.startsWith('bind ')).length, targets);
+const code = links
+  .map((line) => {
+    const clean = line.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+    return clean
+      .replace(/\b(let|bind|Signal)\b/g, '<b>$1</b>')
+      .replace(/\b(pearls|field|ring|backdrop)\b/g, '<i>$1</i>');
+  })
+  .join('\n');
+const moire = [
+  ['Moire', 'Moiré / Stage', '64 grooves · 9 pearls'],
+  ['Moire-Scatter', 'Pearl 1 / Transient', 'Prisms scatter'],
+  ['Moire-Widen', 'Pearl 2 / Stereo width', 'Petals open'],
+  ['Moire-Weave', 'Moiré / Weave', 'Discover and pin passages'],
+];
+const originals = [
   ['Ice', 'Ice', '52 grooves · 5 repeats'],
   ['Lacquer', 'Lacquer', '108 grooves · 3 repeats'],
   ['Midway', 'Phantom Midway', 'Milk graph · Orrery'],
@@ -21,44 +62,68 @@ const shots = [
   ['Duet-Stage', 'Duet / Stage', 'Memory&lt;Pitch, Mark&lt;Clip&gt;&gt;'],
   ['Duet-Weave', 'Duet / Weave', 'Memory&lt;Passage&gt;'],
 ];
-const body = shots
-  .map(([key, title, description], i) => {
-    const png = readFileSync('evidence/' + key + '.png');
-    assert.equal(png.readUInt32BE(16), 1360);
-    assert.equal(png.readUInt32BE(20), 920);
-    return `<button aria-label="Enlarge ${title}"><img width="1360" height="920" alt="${title} performance view" src="data:image/png;base64,${png.toString('base64')}"><span><strong><small>0${i + 1}</small>${title}</strong><em>${description}</em></span></button>`;
-  })
-  .join('\n');
+function gallery(shots, start) {
+  return shots
+    .map(([key, title, description], i) => {
+      const png = readFileSync('evidence/' + key + '.png');
+      assert.equal(png.readUInt32BE(16), 1360);
+      assert.equal(png.readUInt32BE(20), 920);
+      const id = String(i + start + 1).padStart(2, '0');
+      return `<button aria-label="Enlarge ${title}"><img width="1360" height="920" alt="${title} performance view" src="data:image/png;base64,${png.toString('base64')}"><span><strong><small>${id}</small>${title}</strong><em>${description}</em></span></button>`;
+    })
+    .join('\n');
+}
 const frames = renders.reduce((a, r) => a + r.frames, 0).toLocaleString('en-US');
 const error = Math.max(...renders.map((r) => r.maxError)).toExponential(3);
 const logo = read('assets/wordmark.svg');
 writeFileSync(
   'dist/Verification.html',
-  `<!doctype html><html lang="en"><meta charset="utf-8"><title>Mleko · Phase 1 verification</title><meta name="viewport" content="width=device-width,initial-scale=1">
+  `<!doctype html><html lang="en"><meta charset="utf-8"><title>Mleko · Moiré · Phase 2 verification</title><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 *{box-sizing:border-box}body{background:#080b15;color:#fff0d9;font:16px/1.5 Arial,sans-serif;max-width:1450px;padding:0 4vw;margin:auto}
 header,span,strong{display:flex;align-items:center}header,span{justify-content:space-between}header{padding:24px 0;border-bottom:1px solid #fff3}svg{width:106px}
 small,em{font:12px/1.5 monospace}small{color:#ff81ab;letter-spacing:1px;margin-right:12px;text-transform:uppercase}
-h1{font-size:clamp(34px,4.7vw,72px);line-height:1.04;letter-spacing:-.06em;margin:40px 0 16px}
-p{color:#c1bfca;max-width:820px}section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin:32px 0}
+h1{font:italic clamp(60px,6.6vw,98px)/1 Georgia,serif;letter-spacing:-.06em;margin:28px 0 8px}h2{font-size:clamp(25px,3vw,42px);line-height:1.15;letter-spacing:-.05em;margin:32px 0 12px}
+p{color:#c1bfca;max-width:820px}section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin:26px 0}
 button{color:inherit;font:inherit;cursor:zoom-in;background:#121623;border:1px solid #fff2;padding:0;border-radius:8px;overflow:hidden;text-align:left}img{width:100%;height:auto;display:block}
 button:hover,button:focus-visible{border-color:#85e6e3}span{padding:16px;flex-wrap:wrap;gap:6px}em{color:#b4b1bd}
+details{border-block:1px solid #fff3;padding:16px 0}summary{cursor:pointer;color:#85e6e3;font-weight:bold}pre{overflow:auto;line-height:1.85;background:#121623;border-radius:8px;padding:20px}b{color:#ff81ab}i{color:#85e6e3;font-style:normal}
 footer{padding:10px 0 40px;border-top:1px solid #fff3}dialog{border:none;background:none;max-width:99vw;padding:0}dialog::backdrop{background:#030510ef}dialog button{cursor:zoom-out;display:block;margin:auto}dialog img{max-height:91vh;max-width:96vw;object-fit:contain}
 @media(max-width:850px){section{grid-template-columns:1fr}small{font-size:10px}svg{width:76px}}
 </style>
-<header>${logo}<small>Blood / WASM &nbsp; · &nbsp; Phase 1</small></header>
-<h1>Four instruments. One engine.</h1>
-<p>All four instruments matched the sampled outputs of their original engines. Duet uses a single compiled score for both views. Select a frame to inspect the full 1360 × 920 capture.</p>
-<section>${body}</section>
+<header>${logo}<small>Blood / WASM &nbsp; · &nbsp; Phase 2</small></header>
+<h1>Moiré</h1>
+<p>One score connects Taffeta’s stereo analysis and nine pearls to Ice’s grooves and Phantom Midway’s choreography. Compare the first two pearls to see how a sharp attack and a widening stereo image change the same stage.</p>
+<em>Select a frame to enlarge it. Use the arrow keys to compare captures.</em>
+<section aria-label="Moiré performance">${gallery(moire, 0)}</section>
+<details><summary>Inspect the signal bindings in Moire.mleko</summary><pre><code>${code}</code></pre></details>
+<h2>Thread</h2>
+<p>Eight lines add stereo deformation and nine playable pearls to Ice. Open <strong style="display:inline">examples/Thread.mleko</strong> in the player to try it.</p>
+<section aria-label="Thread example">${gallery([['Thread', 'Thread / Grooves', '52 grooves · 9 pearls']], moire.length)}<pre style="align-self:center; font-size:clamp(11px,1vw,15px);white-space:pre-wrap;overflow-wrap:anywhere"><code>${threadCode}</code></pre></section>
+<h2>Original instruments and Duet</h2>
+<p>Ice, Lacquer, Phantom Midway and Taffeta matched the sampled outputs of their original engines. Duet switches between Stage and Weave using a single compiled score.</p>
+<section aria-label="Original instruments and Duet">${gallery(originals, moire.length + 1)}</section>
 <footer><h2>Verification</h2>
-<p>${native} Blood tests and ${node} Node tests passed. The offline browser kept the same WASM instance across all four instruments and both Duet views. We checked successful edits, rejected drafts, local recording handoff and playback controls.</p>
-<p>The Web Audio comparison covered ${frames} stereo frames. The largest absolute sample error across loops, one-shot playback, track playback and monitor changes was ${error}.</p>
-<p>Chromium ${browser.browser} used software WebGL through SwiftShader. These screenshots document visual output. A physical GPU and sustained frame rates were outside this run.</p></footer>
+<p>The Moiré test found ${points} pearls and verified manual triggers, playback and reduced motion. A pin moved by one sample in Weave appeared at the same time in Stage. Blood compiled ${operations} signal operations for ${targets} targets, including the membrane, actor transitions and Milk lighting.</p>
+<p>${native} Blood tests and ${node} Node tests passed. The offline browser kept the same WASM instance across all four original instruments and both Duet views. We checked successful edits, rejected drafts, local recording handoff and playback controls.</p>
+<p>A separate test evaluated 108,000 control snapshots across simulated loops without growing the WASM heap. The Web Audio comparison covered ${frames} stereo frames. The largest absolute sample error across loops, one-shot playback, track playback and monitor changes was ${error}.</p>
+<p>Chromium ${browser.browser} used software WebGL through SwiftShader. These 1360 × 920 screenshots document visual output. A physical GPU and sustained frame rates were outside this run.</p></footer>
 <dialog aria-label="Full frame"><button title="Close" aria-label="Close"><img alt=""></button></dialog>
 <script>
 const modal=document.querySelector('dialog'), full=modal.querySelector('img');
-for(const button of document.querySelectorAll('section button'))button.onclick=()=>{
-  const img=button.querySelector('img'); full.src=img.src; full.alt=img.alt; modal.showModal();
+const frames=[...document.querySelectorAll('section img')];
+let index;
+function show(i) {
+  index=(i+frames.length)%frames.length;
+  full.src=frames[index].src;
+  full.alt=frames[index].alt;
+}
+frames.forEach((img,i)=>img.parentElement.onclick=()=>{show(i); modal.showModal();});
+modal.onkeydown=e=>{
+  if(e.key==='ArrowRight'||e.key==='ArrowLeft') {
+    e.preventDefault();
+    show(index+(e.key==='ArrowRight'?1:-1));
+  }
 };
 modal.onclick=()=>modal.close();
 </script></html>`

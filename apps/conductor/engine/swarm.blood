@@ -5,6 +5,7 @@ namespace mleko
 // so a score can reuse an actor under several names and in several forms.
 @derive(Copy)
 struct Form {
+    id: u64 = 0
     actor: f64 = 0.0
     ink: u32 = 0
     motion: f64 = 0.0

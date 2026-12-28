@@ -16,7 +16,7 @@ export function createAnalysis(wasm) {
     rightBlock = new Float32Array(heap, rp, capacity);
     state = new Float64Array(heap, sp, words);
   }
-  function measure(left, right, at, length) {
+  function accumulate(left, right, at, length) {
     if (
       !(left instanceof Float32Array && right instanceof Float32Array) ||
       left.length !== right.length
@@ -43,6 +43,21 @@ export function createAnalysis(wasm) {
         throw new RangeError('Invalid or non-finite audio in this passage');
       }
     }
+  }
+  // Stage samples this every frame. Read the four control lanes directly
+  // from the same Blood measurement, without building 96 visual bins in JS.
+  function controls(left, right, at, length) {
+    accumulate(left, right, at, length);
+    const power = state[2] + state[3];
+    return {
+      sideEnergy: state[10],
+      midEnergy: power ? state[2] / power : 0,
+      level: Math.min(1, Math.sqrt(power)),
+      correlation: state[9],
+    };
+  }
+  function measure(left, right, at, length) {
+    accumulate(left, right, at, length);
     const power = Array.from(state.subarray(0, 4));
     const peaks = Array.from(state.subarray(4, 8));
     const [l, r, mid, side] = power;
@@ -83,5 +98,5 @@ export function createAnalysis(wasm) {
     refresh();
     return Array.from(state.subarray(0, 4));
   }
-  return { measure, starts, matrix };
+  return { measure, controls, starts, matrix };
 }

@@ -124,7 +124,7 @@ iframe[inert] {
   font-weight: 600;
   box-shadow: 0 2px 20px #0005;
 }
-@media (max-width: 850px) {
+@media (max-width: 980px) {
   .label {
     display: none;
   }
@@ -133,7 +133,7 @@ iframe[inert] {
     gap: 16px;
   }
 }
-@media (max-width: 680px) {
+@media (max-width: 790px) {
   #open span {
     display: none;
   }

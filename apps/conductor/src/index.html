@@ -51,6 +51,7 @@
         <canvas id="milkStage" aria-hidden="true" hidden></canvas>
         <canvas id="milkGPU" aria-hidden="true" hidden></canvas>
         <canvas id="theatre" aria-hidden="true"></canvas>
+        <canvas id="membrane" aria-hidden="true" hidden></canvas>
         <canvas id="shine" aria-hidden="true"></canvas>
         <button id="hitObject" aria-label="Shatter object" title="Shatter object (B)"></button>
         <div id="intro">
@@ -244,7 +245,8 @@
       {{PLAYER}}
       {{EDITOR}}
       {{MILK_EDITOR}}
-      window.instrument = { activate, suspend, loadAudio };
+      window.instrument = { activate, suspend, loadAudio, installSignals,
+        get modulation(){return modulation;}, get points(){return provider?.points??[];} };
       window.parent.mleko.ready(window.instrument);
       }
       main().catch(error=>{

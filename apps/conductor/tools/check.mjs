@@ -17,7 +17,11 @@ for (const path of files) {
       console.error(`${path}:${record.line}:${record.column}: ${record.message}`);
       process.exitCode = 1;
     } else {
-      console.log(path, '·', record.kind, '·', record.title);
+      const routes = record.routes;
+      const details = routes
+        ? ['·', routes.operations, 'operations →', routes.targets.join(', ')]
+        : [];
+      console.log(path, '·', record.kind, '·', record.title, ...details);
     }
   } catch (error) {
     console.error(path, error.message);

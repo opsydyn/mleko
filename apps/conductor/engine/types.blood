@@ -9,6 +9,7 @@ enum Kind {
     Surface,
     Fabric,
     StereoField,
+    Signal,
     MilkPreset,
     EntityTemplate,
     Entity,
@@ -31,6 +32,7 @@ fn label(t: Kind) -> str {
         .Stem => "Stem"
         .Surface => "Surface"
         .Fabric => "Fabric"
+        .Signal => "Signal"
         .StereoField => "StereoField"
         .MilkPreset => "Milk.Preset"
         .EntityTemplate => "entity template"
@@ -90,6 +92,7 @@ fn Parser.property(mut p: Parser, kind: Kind, field: str) fails { Problem } {
 fn Parser.annotation(mut p: Parser) -> Kind fails { Problem } {
     let at = p.at
     let ty = p.identifier()?
+    if ty == "Signal" { return .Signal }
     if ty == "Track" { return .Track }
     if ty == "Stem" { return .Stem }
     if ty == "Surface" { return .Surface }
