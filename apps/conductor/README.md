@@ -1,14 +1,35 @@
-# Mleko · Conductor decks
+# Mleko · Conductor front panel
 
 Conductor listens to two local recordings and arranges their estimated vocals, drums, bass and harmony. Write the rules for a buildup, drop or breakdown in a typed `.mleko` score. Blood/WASM chooses the parts on the musical grid. Web Audio and the animated strands follow the same choices.
 
-[Open the offline player](dist/Carbon-Conductor.html) · [Explore the playback report](evidence/Endurance.html) · [Read the score](Conductor.mleko) · [Compiler reference](COMPILER.md#carbon-conductor)
+[Open the offline player](dist/Carbon-Conductor.html) · [Compare the previous and current panels](evidence/ConductorReview.html) · [Explore the playback report](evidence/Endurance.html) · [Read the score](Conductor.mleko) · [Compiler reference](COMPILER.md#carbon-conductor)
 
 ![Conductor during a drop with stem controls open](evidence/ConductorDecksLive.png)
 
-## Play the decks
+## Play the instrument
 
-There are 44 controls and displays from `@opsydyn/effect-knobs` 0.1.0. Load a track on either deck or press **Play both** to try the included pair. Open **Stems** to change the individual parts. Use **Reduce motion** to hold the artwork and stop the automatic platter rotation. Metering and transport controls remain active.
+Load a track on either deck or press **Play both** to try the included pair. Open **Stems** to change the individual parts. Use **Reduce motion** to hold the artwork and stop the automatic platter rotation. Metering and transport controls remain active.
+
+## Sync and Timbre
+
+The default score adds 15 live keys and knobs to the 44 existing deck and mixer controls and displays. The front panel uses `@opsydyn/effect-knobs` 0.1.0. Its clock and status lamp are separate from that count.
+
+| Panel | What it does |
+| --- | --- |
+| **Beat Lock** · L | Arm or release the shared clock. The key shows your setting. The lamp reports **Armed** while waiting, **Locked** while the decks follow the grid, or **Free** when released. Other states explain problems with the pulse, range or match. |
+| **Clock** | Read the lead deck, effective BPM, beat and cycle length. The strip below shows progress through the cycle. The display uses dashes when tempo is unavailable or the first beat is still ahead. |
+| **Phrase** · P and **Key Lock** · K | Control section alignment and harmonic matching. Both need Beat Lock. A dimmed key retains its setting in the score. |
+| **Adaptive** · C | Switch between the conductor and written scenes. Use **Rules** or **Scenes** to edit the current mode and **Phrases** to inspect the match. |
+| **Timbre** · T | Bypass or engage pitch correction for tone colour. Beat Lock and Key Lock must be on. The three knobs still accept changes during bypass. |
+| **Formants** | Keep the character of voices and instruments as pitch shifts. Double-click to return to 85%. |
+| **Bass** | Align low frequencies to reduce dips during stretching. Reset to 90%. |
+| **Transients** | Ease off the correction during sharp attacks. Reset to 80%. |
+
+Drag a knob vertically or use the arrow keys. Shift gives finer control. Edits on the front panel update the current `.mleko` score. During playback the knob moves immediately and the engine groups changes over 160 ms. Use **Edit** beside Timbre for [the detailed controls](evidence/ConductorTimbre.png), including precise values from 0 to 1 in 0.001 increments. Changes there remain in the draft until **Apply score**. **Save .mleko** exports the draft.
+
+Use the letter shortcuts outside focused controls and with the editor closed. [Panel design and implementation](hardware/README.md#performance-controls)
+
+## Play the decks
 
 | Control | How to use it |
 | --- | --- |
@@ -33,7 +54,7 @@ Open **Stems** to show four gain knobs per deck and the illuminated **M** (mute)
 
 - Drag a knob vertically or turn the wheel while it has focus. Drag the fader horizontally. Hold Shift for fine adjustments.
 - With a mixer knob or the A/B fader focused, use the arrow keys for 2 percentage points at a time, or Shift and an arrow for 0.2. Home and End move to the limits. Double-click to reset. Master returns to 72%, each stem to 100% and balance to centre.
-- Moving the fader takes manual control. Press **Auto balance** or **M** outside the mixer controls to follow the score again. Resetting the fader to centre keeps manual control active.
+- Moving the fader takes manual control. Press **Auto** or **M** outside the mixer controls to follow the score again. Resetting the fader to centre keeps manual control active.
 
 [Stem edits](evidence/ConductorHardware.png) · [Phone mixer](evidence/ConductorHardwarePhone.png) · [Control integration and rebuild](hardware/README.md)
 
@@ -47,7 +68,7 @@ Multichannel imports now preserve centre and surround information in the stereo 
 
 Open the HTML file in a recent desktop browser. Press **Play both** at a comfortable volume. The two included recordings were already part of Counterpoint. Press **C** or click **Adaptive** to compare the live choices with the fixed scenes at the same point in playback.
 
-The example checks every two beats and fades over half a beat. It accepts section confidence of at least 65%. The highest priority qualifying section has focus. During flow the more active deck takes focus. The two traces on each card show the upcoming stem envelopes from A above and B below. The brighter trace and letter show the selected source. The meters below show the actual blend through the fade.
+The example checks every two beats and fades over half a beat. It accepts section confidence of at least 65%. The highest priority qualifying section has focus. During flow the more active deck takes focus. The two traces on each pad show the upcoming stem envelopes from A above and B below. The brighter trace and letter show the selected source. The meters below show the actual blend through the fade.
 
 | Lead beat offset | What happens in the example |
 | ---: | --- |
@@ -60,7 +81,7 @@ The example checks every two beats and fades over half a beat. It accepts sectio
 ## Make your own rules
 
 1. Drop two local files onto the player in A, B order, or drop one onto the side you want to replace. Wait for analysis and separation. Playback uses local audio and requires no account, file tags or server.
-2. Click a role card to cycle its rule for the displayed section. Shift-click reverses direction. These edits go live immediately. For precise choices open **Edit rules**. The [visual editor](evidence/ConductorEditor.png) and highlighted text update each other.
+2. Click a role pad to cycle its rule for the displayed section. Shift-click reverses direction. These edits go live immediately. For precise choices open **Rules**. The [visual editor](evidence/ConductorEditor.png) and highlighted text update each other.
 3. In the example, try changing the drop's vocals from **Other** to **Auto** or set its bass to **Scene**. Change section priority to decide which musical event wins a conflict. Raise confidence to ignore more uncertain detections.
 4. **Apply score** commits a valid draft. **Save .mleko** exports the rules. Load the corresponding recordings separately. The mixer still supports solo, mute, stem level, visual depth, motion and dry WAV export.
 5. To start with an older Counterpoint score, open it, choose **Conductor** in the editor and turn it on. The editor adds all four rules. Disabling Adaptive preserves your written scenes and rules.
@@ -90,6 +111,7 @@ Conductor is a deterministic musical scoring system. It cannot guarantee that tw
 - [Browser checks](evidence/conductor-player.json) exercised 29 viewport widths from 320 to 1728 px, dropped recordings, all eight source choices, switching modes during playback, source round trips, invalid drafts and score downloads.
 - [Deck tests](evidence/conductor-decks.json) covered both jogs, transport keys, leader changes, linked and independent pitch faders, tuning, the crossfader and all four meter channels. [Touch performance](evidence/conductor-performance.json) exercised both wheels and faders on a 390 px simulated phone and changed tempo and tuning during beat-matched playback.
 - [Pitch accuracy](evidence/conductor-tune.json) used 12 frequency measurements on two known tones at 48 kHz, with both lead decks and automatic and manual offsets combined. [Meter calibration](evidence/conductor-meters.json) tested 15 signal conditions and compared 384,000 samples with and without the analyser taps.
+- [Panel checks](evidence/conductor-panel.json) verified lock dependencies, shortcuts, the Armed and Locked indications, coarse and fine knob steps, resets, draft isolation, exact score round trips, live changes and scheduled audio during bypass. [Editor mode checks](evidence/conductor-modes.json) exercised seven enable switches, undo, the compact layout, a 256-beat cycle and adding Timbre to a score that omitted the rule.
 - [Mixer tests](evidence/conductor-hardware.json) checked the mounted controls, pointer and keyboard edits, score round trips, automatic balance, and changes during playback. [Simulated touch](evidence/conductor-touch.json) checked stem gain, mute, and 24 fader drags followed by Auto balance taps across six widths.
 - [Deck A](evidence/endurance-A.json) and [deck B](evidence/endurance-B.json) each led a 90-second real-time run in muted Chromium. Both recordings were set to loop. The observer checked scheduling, routing, beat phase, tempo and buffer cleanup, and sampled the visible choices between fades. The map excludes decisions still queued at pause. The raw JSON also includes the lookahead. These are scheduling checks with browser audio enabled and device output muted.
 - [Six 30-minute simulations](evidence/conductor-laps.json) exercised short and long loops at 100 Hz, alternating lead decks. They compared native weights around each wrap against an independently calculated equal-power fade. The most compressed case had just 36 ms left for a fade. Simulated clocks use synthetic evidence and do not render audio.

@@ -35,6 +35,23 @@ with sync_playwright() as pw, pw.chromium.launch(
                 'type': 'touchMove' if k else 'touchStart',
                 'touchPoints': [dict(x=x+dx*k/5, y=y+dy*k/5)]})
         client.send('Input.dispatchTouchEvent', {'type':'touchEnd','touchPoints':[]})
+    beat=page.locator('[data-action="beatLock"] button')
+    timbre=page.locator('[data-action="timbreLock"] button')
+    beat.tap()
+    expect(timbre).to_be_disabled()
+    beat.tap()
+    expect(timbre).to_be_enabled()
+    timbre.tap()
+    expect(timbre).to_have_attribute('aria-pressed','false')
+    formants=page.locator('[data-tone="formants"] [role=slider]')
+    touch(formants,0,40)
+    expect(formants).to_have_attribute('aria-valuenow','0.65')
+    report['touchFormants'] = page.evaluate('mleko.plan.timbre.formants')
+    assert report['touchFormants'] == .65 and page.evaluate('!mleko.plan.timbre.enabled')
+    touch(formants,0,-40)
+    expect(formants).to_have_attribute('aria-valuenow','0.85')
+    timbre.tap()
+    expect(timbre).to_have_attribute('aria-pressed','true')
     touch(knobs.first,0,60)
     expect(knobs.first).to_have_attribute('aria-valuenow','0.7')
     report['touchGain'] = page.evaluate('mleko.plan.stems[0].gain')
@@ -60,7 +77,7 @@ with sync_playwright() as pw, pw.chromium.launch(
         page.wait_for_function('()=>Math.abs(mleko.snapshot().mix-.75)<.01')
         # Tap immediately after dragging, even when the viewport just changed.
         assert page.locator('#auto').get_attribute('aria-pressed')=='false'
-        page.locator('#auto').tap()
+        page.locator('[data-action="auto"] button').tap()
         expect(page.locator('#auto')).to_have_attribute('aria-pressed','true')
         expect(fader).to_have_attribute('aria-valuenow','0.5')
         assert page.evaluate('autoClicks')==n+1
@@ -69,7 +86,7 @@ with sync_playwright() as pw, pw.chromium.launch(
             page.screenshot(path=str(evidence/'ConductorHardwarePhone.png'),full_page=True)
     report['autoTaps'] = page.evaluate('autoClicks')
     assert report['autoTaps']==24
-    assert page.evaluate('document.querySelectorAll(".hw").length')==44
+    assert page.evaluate('document.querySelectorAll(".hw:not(.panelPart)").length')==44
     assert page.evaluate('mleko.plan.stems[0].gain===.7 && mleko.plan.stems[2].mute')
     key.tap()
     for i,steps in enumerate((0,2,1,3,4,1,2,1)):
@@ -79,14 +96,14 @@ with sync_playwright() as pw, pw.chromium.launch(
     page.locator('#level .hwKnob [role=slider]').press('PageDown')
     # Capture the live automated mix using the same UI as a performer.
     page.locator('#motion').click()
-    page.locator('#together').click()
+    page.locator('[data-action="together"] button').click()
     page.mouse.move(2,2)
     page.wait_for_function("""()=>mleko.snapshot().stems.conductor?.section==='drop' &&
         mleko.snapshot().stems.scene.progress===1 && document.getElementById('conductState').textContent==='Drop'""")
     page.screenshot(path=str(evidence/'ConductorHardware.png'),full_page=True)
     report['activeGains'] = page.evaluate('mleko.plan.stems.map(s=>s.gain)')
     assert page.evaluate('mleko.transport.rowAt().reason==="locked"')
-    page.locator('#together').click()
+    page.locator('[data-action="together"] button').click()
     report['stats'] = page.evaluate('mleko.transport.stats')
     assert not report['errors'] and not report['requests'] and not report['stats']['misses'],report
 (evidence/'conductor-touch.json').write_text(json.dumps(report,indent=2,allow_nan=False)+'\n')

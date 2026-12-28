@@ -925,8 +925,8 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
     const row=document.createElement('div');
     const field=document.createElement('input'),slider=document.createElement('input');
     const id='ce-timbre-'+key;
-    Object.assign(field,{type:'number',min:0,max:1,step:0.01,id});
-    Object.assign(slider,{type:'range',min:0,max:1,step:0.01,id:id+'-range'});
+    Object.assign(field,{type:'number',min:0,max:1,step:0.001,id});
+    Object.assign(slider,{type:'range',min:0,max:1,step:0.001,id:id+'-range'});
     slider.setAttribute('aria-label',label(key)+' strength');
     for(const el of [field,slider])el.setAttribute('aria-describedby',id+'-hint');
     slider.oninput=()=>{field.value=slider.value;};

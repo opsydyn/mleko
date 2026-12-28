@@ -27,7 +27,7 @@ with sync_playwright() as pw, pw.chromium.launch(
         window.mleko && !mleko.busy && [0,1].every(i=>mleko.deck(i)?.separated)''')
     assert js('mleko.source') == score
     js("""()=>{
-      const probe=window.hwAudit={starts:0, stops:0, initial:[...document.querySelectorAll('.hw')]};
+      const probe=window.hwAudit={starts:0, stops:0, initial:[...document.querySelectorAll('.hw:not(.panelPart)')]};
       const proto=AudioBufferSourceNode.prototype, start=proto.start, stop=proto.stop;
       proto.start=function(...args){probe.starts++;return start.apply(this,args)};
       proto.stop=function(...args){probe.stops++;return stop.apply(this,args)};
@@ -53,7 +53,7 @@ with sync_playwright() as pw, pw.chromium.launch(
         expect(page.locator('.deckSurface button')).to_have_count(10)
         assert not page.locator('.deckControls button:visible').count()
         assert js('''hwAudit.initial.length===44 && hwAudit.initial.every(el=>el.isConnected)
-          && document.querySelectorAll('.hw').length===44''')
+          && document.querySelectorAll('.hw:not(.panelPart)').length===44''')
         assert js('''[...document.querySelectorAll('#mix,#volume,.stemRow>input,.stemMute,.stemSolo')]
           .every(el=>!el.getClientRects().length)'''), 'Duplicate native controls'
         for item in [master, fader, *knobs]:
@@ -98,10 +98,10 @@ with sync_playwright() as pw, pw.chromium.launch(
     master.press('Shift+ArrowUp')
     check_value(master, .702)
     assert abs(js('mleko.transport.volume') - .702) < 1e-9
-    click('#mute')
+    click('[data-action="mute"] button')
     check_value(master, 0)
     assert js('mleko.transport.volume') == 0
-    click('#mute')
+    click('[data-action="mute"] button')
     check_value(master, .702)
     report['restoredVolume'] = round(js('mleko.transport.volume'), 3)
     assert report['restoredVolume'] == .702
@@ -135,11 +135,11 @@ with sync_playwright() as pw, pw.chromium.launch(
     click('#ce-apply')
     check_value(knobs[0], .61)
     assert js('mleko.source') == edited
-    click('#stemToggle')
+    click('[data-action="stemToggle"] button')
     expect(knobs[0]).to_be_hidden()
     expect(knobs[7]).to_be_hidden()
     expect(fader).to_be_visible()
-    click('#stemToggle')
+    click('[data-action="stemToggle"] button')
     check_mounts()
     check_value(knobs[0], .61)
     knobs[0].dblclick()
@@ -178,7 +178,7 @@ with sync_playwright() as pw, pw.chromium.launch(
     drag(fader, fader.bounding_box()['width'], 0)
     check_value(fader, 1)
     expect(page.locator('#auto')).to_have_attribute('aria-pressed','false')
-    click('#auto')
+    click('[data-action="auto"] button')
     check_value(fader, .5)
     expect(page.locator('#auto')).to_have_attribute('aria-pressed','true')
     assert js('mleko.source') == score
@@ -201,7 +201,7 @@ with sync_playwright() as pw, pw.chromium.launch(
 
     # No AudioBufferSourceNode.stop() should occur when changing live
     # levels. New queued buffers are expected as the transport rolls ahead.
-    click('#together')
+    click('[data-action="together"] button')
     wait('()=>mleko.transport.rowAt().reason==="locked" && mleko.transport.rowAt().timeA>.1')
     before = js('mleko.transport.rowAt().timeA')
     knobs[0].press('PageDown')
@@ -219,7 +219,7 @@ with sync_playwright() as pw, pw.chromium.launch(
     fader.press('Home')
     check_value(fader, 0)
     assert js('mleko.snapshot().gainB===0')
-    click('#auto')
+    click('[data-action="auto"] button')
     check_value(fader, .5)
     assert js('mleko.source') == score
     report['live'] = js('''()=>({started:hwAudit.starts,stopped:hwAudit.stops,
@@ -228,7 +228,7 @@ with sync_playwright() as pw, pw.chromium.launch(
     assert (report['live']['started'] > 0 and report['live']['stopped'] == 0 and
             report['live']['position'] > before and report['live']['locked'] and
             report['live']['misses'] == 0), report
-    click('#together')
+    click('[data-action="together"] button')
     wait('()=>!mleko.transport.state(0).playing && !mleko.transport.state(1).playing')
     assert js('hwAudit.stops>0'), 'Pause did not exercise the queue observer'
     assert not errors and not requests, report

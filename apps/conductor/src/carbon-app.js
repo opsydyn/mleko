@@ -61,6 +61,8 @@ function change(){
   bridgePreview=preview?.handoff;
   const both=playingPair();
   $('together').disabled=!decks.every(Boolean);
+  const map=$('sceneMap');
+  if(map)map.disabled=$('together').disabled;
   syncStemRacks();
   icon($('together'),both?'pause':'play');
   put($('together').lastElementChild,both?'Pause both':'Play both');
@@ -92,6 +94,7 @@ function change(){
     }else {v.faster.disabled=st.rate>=2;v.slower.disabled=st.rate<=.5;}
     v.seek.max=st.duration;put(v.duration,fmt(round(st.duration)));
   }
+  hardware?.syncPanel();
   refresh();
 }
 function setPlan(){
@@ -112,7 +115,7 @@ function setPlan(){
     $('timbreLock').setAttribute('aria-pressed',!!(armed && plan.timbre?.enabled));
     $('timbreLock').title=armed ? 'Toggle Timbre during playback (T)' : 'Enable beat and key lock for Timbre';
     if(plan.timbre){
-      const pc=k=>round(100*plan.timbre[k])+'%';
+      const pc=k=>round(1000*plan.timbre[k])/10+'%';
       $('timbreEdit').title='Formants '+pc('formants')+' · Bass '+pc('bass')+' · Transients '+pc('transients');
     }
     document.body.classList.toggle('harmonic',!!plan.harmony);
@@ -181,7 +184,18 @@ $('timbreEdit').onclick=()=>editor.open('timbre');
 $('handoffLock').onclick=()=>liveEdit(carbonSyntax(source).setTransition(!plan.transition.enabled));
 $('keyLock').onclick=()=>liveEdit(carbonSyntax(source).setHarmony(!plan.harmony?.enabled));
 $('phraseLock').onclick=()=>liveEdit(carbonSyntax(source).setPhrase(!plan.phrase?.enabled));
-const editor=installCarbonEditor(engine.carbon,example,()=>source,apply,()=>{
+function adjustTimbre(values){
+  const syntax=carbonSyntax(source);
+  if(!syntax.timbre)return;
+  const changes=Object.entries(values).filter(([key,n])=>syntax.timbre[key] && n!==plan.timbre[key])
+    .map(([key,n])=>[syntax.timbre[key],String(n)]);
+  if(!changes.length)return;
+  editStripScore(syntax.replace(changes));
+  const pc=k=>round(1000*plan.timbre[k])/10+'%';
+  $('timbreEdit').title='Formants '+pc('formants')+' · Bass '+pc('bass')+' · Transients '+pc('transients');
+  hardware?.syncPanel();
+}
+const editor=installCarbonEditor(engine.carbon,example,()=>{hardware?.flush();return source;},apply,()=>{
   const frame=snapshot();
   return (plan.master?frame.b:frame.a).beat<0?0:frame.phase;
 });
@@ -360,6 +374,12 @@ function draw(){
   const steps=$('steps').children;
   const before=(master?frame.b:frame.a).beat<0;
   const label=before ? plan.cycle+(plan.cycle===1?' beat':' beats') : 'Beat '+pad(floor(frame.cycleBeat)+1)+' / '+pad(plan.cycle);
+  if(hardware){
+    const bpm=master?frame.bpmB:frame.bpmA;
+    hardware.clock({lead:letters[master],beat:before?'--':pad(floor(frame.cycleBeat)+1),cycle:pad(plan.cycle),
+      bpm:decks[master]?.grid.reliable && bpm>0?bpm.toFixed(1):'---.-',
+      reason:decks.every(Boolean)?row.reason:'empty'});
+  }
   put($('clockLabel'),'Clock '+letters[master]+'  ·  '+label);
   for(let i=0;i<steps.length;i++)steps[i].classList.toggle('active',i<=(before?0:floor(frame.phase*steps.length)));
   for(const row of $('routes').children){
@@ -447,28 +467,6 @@ function mix(value){
 }
 $('mix').oninput=()=>mix(Number($('mix').value)/1000);
 $('auto').onclick=()=>mix(manual<0?Number($('mix').value)/1000:-1);
-// A quick tap after a fader drag can lose the browser's compatibility click
-// during a viewport change. Commit a clean tap once, leaving scrolling alone.
-if(typeof ConductorHardware!=='undefined'){
-  const auto=$('auto');
-  let start;
-  auto.addEventListener('touchstart',e=>{
-    start=e.touches.length===1?e.touches[0]:null;
-  },{passive:true});
-  const moved=t=>Math.hypot(t.clientX-start.clientX,t.clientY-start.clientY)>10;
-  auto.addEventListener('touchmove',e=>{
-    if(start && (e.touches.length!==1 || moved(e.touches[0])))start=null;
-  },{passive:true});
-  auto.addEventListener('touchcancel',()=>{start=null;});
-  auto.addEventListener('touchend',e=>{
-    const end=e.changedTouches[0];
-    const tap=start && !e.touches.length && end.identifier===start.identifier && !moved(end);
-    start=null;
-    if(!tap || !e.cancelable || !auto.contains(document.elementFromPoint(end.clientX,end.clientY)))return;
-    e.preventDefault();
-    auto.click();
-  },{passive:false});
-}
 let previous=72;
 function volume(n){
   transport.volume=n/100;
@@ -478,6 +476,7 @@ function volume(n){
   $('mute').title=n?'Mute':'Unmute';
   $('mute').setAttribute('aria-label',$('mute').title);
   icon($('mute'),n?'volume':'mute');
+  hardware?.syncPanel();
 }
 $('volume').oninput=e=>volume(+e.target.value);
 $('mute').onclick=()=>{if(transport.volume){previous=+$('volume').value;volume(0);}else volume(previous);};
@@ -485,7 +484,7 @@ document.addEventListener('keydown',e=>{
   if($('studio').open||$('alignment').open||$('tonality').open||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.target.matches('input,textarea,select')||e.target.closest('.hw'))return;
   if(e.key===' ' && e.target.closest('button'))return;
   const button={' ':$('together'),a:views[0].play,b:views[1].play,m:$('auto'),c:matched&&plan.counterpoint&&$('sceneLock'),t:matched&&plan.timbre&&$('timbreLock'),h:matched&&plan.transition&&$('handoffLock'),k:matched&&plan.harmony&&$('keyLock'),l:matched&&$('beatLock'),p:matched&&plan.phrase&&$('phraseLock')}[e.key.toLowerCase()];
-  if(button){e.preventDefault();button.click();}
+  if(button){e.preventDefault();hardware?.flush();button.click();}
 });
 let dragDepth=0;
 const fileEvent=e=>e.dataTransfer?.types.includes('Files');
@@ -514,7 +513,9 @@ document.addEventListener('drop',e=>{
   if(second){load(0,file);load(1,second);}else load(side(e),file);
 });
 setPlan();
-if(typeof ConductorHardware!=='undefined')hardware=ConductorHardware.install(transport);
+if(typeof ConductorHardware!=='undefined')hardware=ConductorHardware.install(transport,{
+  timbre:()=>plan.timbre,edit:adjustTimbre,playing:()=>transport.state(0).playing||transport.state(1).playing
+});
 resize();
 new ResizeObserver(resize).observe($('stage'));
 new ResizeObserver(resize).observe(views[0].canvas);

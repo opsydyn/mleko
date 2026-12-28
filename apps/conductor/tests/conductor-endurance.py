@@ -33,7 +33,7 @@ with sync_playwright() as pw, pw.chromium.launch(
     assert page.evaluate('mleko.plan.master') == leader
     assert page.evaluate('[0,1].every(i=>mleko.transport.state(i).loop) && mleko.plan.conduct.enabled')
     page.evaluate((root / 'tests/conductor-observer.js').read_text())
-    page.click('#together')
+    page.click('[data-action="together"] button')
     page.wait_for_function('()=>window.runningTime()>0')
     for target in [*range(30, args.seconds, 30), args.seconds]:
         page.wait_for_function('n=>runningTime()>=n', arg=target, timeout=60000, polling=80)

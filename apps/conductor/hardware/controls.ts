@@ -1,6 +1,7 @@
 // A scoped Effect UI boundary for Conductor. The input handlers remain the
 // owners of transport and DSL changes. Reconcile also covers edits made by
 // the score editor, restore from mute and automatic crossfader movement.
+import { mountPanel, type Score, type Clock } from "./panel.ts";
 import { deckSurface, type Transport } from "./decks.ts";
 import { Knob, Fader, PushButton, capLength } from "@opsydyn/effect-knobs";
 import { BrowserHost } from "effect/ui/html";
@@ -24,7 +25,8 @@ function request(input: HTMLInputElement, value: number) {
   input.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
-export function install(transport: Transport) {
+export function install(transport: Transport,score:Score) {
+  let panel: {sync():void,flush():void,clock(value:Clock):void}|undefined;
   const surfaces: Array<{ frame: (reduced:boolean)=>void, reset: ()=>void }> = [];
   const refresh: Array<() => void> = [];
   let balance = () => {};
@@ -124,6 +126,7 @@ export function install(transport: Transport) {
     }
     transport.enableMeters();
     for(const i of [0,1]) surfaces.push(yield* deckSurface(i,transport));
+    panel=yield* mountPanel(score);
     document.body.classList.add("withHardware");
     surfaces.forEach(deck=>deck.frame(true));
     refresh.forEach(fn => fn());
@@ -133,7 +136,9 @@ export function install(transport: Transport) {
   window.addEventListener("pagehide", event => {
     if (!event.persisted) Effect.runFork(Fiber.interrupt(fiber));
   });
-  return { sync: () => refresh.forEach(fn => fn()), balance: () => balance(),
+  return { syncPanel:()=>panel?.sync(), flush:()=>panel?.flush(),
+    clock:(value:Clock)=>panel?.clock(value),
+    sync: () => refresh.forEach(fn => fn()), balance: () => balance(),
     frame: (reduced:boolean) => surfaces.forEach(deck=>deck.frame(reduced)),
     resetDeck: (i:number) => surfaces[i]?.reset() };
 }

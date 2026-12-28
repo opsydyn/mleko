@@ -5,6 +5,8 @@ mkdir -p evidence
 python3 -B tests/conductor-audio.py
 python3 -B tests/conductor-player.py
 python3 -B tests/conductor-hardware.py
+python3 -B tests/conductor-panel.py
+python3 -B tests/conductor-modes.py
 python3 -B tests/conductor-decks.py
 python3 -B tests/conductor-meters.py
 python3 -B tests/conductor-tune.py

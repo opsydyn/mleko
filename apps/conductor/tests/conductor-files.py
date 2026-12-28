@@ -121,7 +121,7 @@ with sync_playwright() as pw, pw.chromium.launch(
         report['drops'][-1][f'export{i}'] = data
 
     def play():
-        page.click('#together')
+        page.click('[data-action="together"] button')
         wait('()=>t.state(0).playing && t.state(1).playing && !!mleko.snapshot().stems.conductor')
         wait('()=>[0,1].every(i=>t.state(i).time>.15)')
         frame = js('''()=>{
@@ -148,14 +148,14 @@ with sync_playwright() as pw, pw.chromium.launch(
     exported(1, 0, .25)
     frame = play()
     assert min(max(frame['levels'][i:i+4]) for i in (0, 4)) > .1
-    page.click('#together')
+    page.click('[data-action="together"] button')
     drop(0, 'empty.wav')
     assert 'Deck A could not read' in page.inner_text('#notice')
     drop(0, 'centre.wav', supersede='silence.wav')
     exported(0, .25 * .5**.5, .25 * .5**.5, same=True)
     frame = play()
     assert max(frame['levels'][:4]) > .1, frame
-    page.click('#together')
+    page.click('[data-action="together"] button')
     drop(0, 'hot.wav', 'effects.wav')
     exported(0, 1, .5)
     exported(1, 0, 0)
@@ -170,7 +170,7 @@ with sync_playwright() as pw, pw.chromium.launch(
     drop(0, 'silence.wav', 'silence.wav')
     frame = play()
     assert not any(frame['levels']) and frame['sources'] == [3]*4, frame
-    page.click('#together')
+    page.click('[data-action="together"] button')
     report['playerSHA256'] = hashlib.sha256(html).hexdigest()
     report['stats'] = js('t.stats')
     assert not report['errors'] and not report['requests'] and not report['stats']['misses'], report

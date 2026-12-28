@@ -68,8 +68,8 @@ with sync_playwright() as pw, pw.chromium.launch(
             const r=e.getBoundingClientRect(),b=e.closest('.deck,#master,#top,#stage,main').getBoundingClientRect();
             if(r.left<b.left-1||r.right>b.right+1||r.width<1||r.height<1)out.push(e.className||e.id);
           }
-          for(const el of [intro,clock]){
-            const r=el.getBoundingClientRect(),b=locks.getBoundingClientRect();
+          for(const el of [intro]){
+            const r=el.getBoundingClientRect(),b=link.getBoundingClientRect();
             if(r.left<b.right && r.right>b.left && r.top<b.bottom && r.bottom>b.top)out.push(el.id);
           }
           for(const b of document.querySelectorAll('#partChoices button,#reading')){
@@ -81,7 +81,7 @@ with sync_playwright() as pw, pw.chromium.launch(
         sizes.append(size)
         if w==390:
             shot('Phone')
-            click('#editRules')
+            click('[data-action="editRules"] button')
             assert p.is_visible('#ce-conduct')
             click('#ce-conduct-grid button[data-section="3"]')
             shot('PhoneEditor')
@@ -94,7 +94,7 @@ with sync_playwright() as pw, pw.chromium.launch(
     assert js('mleko.source')==score.replace('vocals: auto','vocals: dawn',1)
     click(vocal,modifiers=['Shift'])
     assert js('mleko.source')==score
-    click('#editRules')
+    click('[data-action="editRules"] button')
     assert p.input_value(choice(3,'bass'))=='5'
     click('#ce-conduct-grid button[data-section="3"]')
     assert p.input_value('#ce-conduct-priority')=='1'
@@ -118,10 +118,10 @@ with sync_playwright() as pw, pw.chromium.launch(
     assert saved.value.path().read_bytes()==edited.encode()
     click('#ce-apply')
     assert js('mleko.source')==edited
-    click('#editRules')
+    click('[data-action="editRules"] button')
     p.fill('#ce-code',score)
     click('#ce-apply')
-    click('#sceneMap')
+    click('[data-action="sceneMap"] button')
     assert p.is_visible('#alignment')
     click('#mapClose')
     click('#deck0 .hwPlay button')
@@ -135,7 +135,7 @@ with sync_playwright() as pw, pw.chromium.launch(
     click('#deck0 .hwLead button')
     assert js('mleko.source')==score
     wait("()=>!document.getElementById('notice').textContent")
-    click('#together')
+    click('[data-action="together"] button')
     wait('()=>s().conductor?.section==="flow" && s().scene.progress===1')
     current=js("""()=>{
       const head=t.rowAt().timeA, before=starts;
@@ -172,7 +172,7 @@ with sync_playwright() as pw, pw.chromium.launch(
     click('#motion')
     wait('()=>!document.querySelector("#partChoices.moving")')
     click('#motion')
-    click('#together')
+    click('[data-action="together"] button')
     assert js('!s().scene && !s().levels.some(Boolean)')
     click('#edit')
     p.fill('#ce-code',(root/'Counterpoint.mleko').read_text())
@@ -180,7 +180,7 @@ with sync_playwright() as pw, pw.chromium.launch(
     assert p.is_visible('#sceneGrid') and js('!cp() && !mleko.frameAt(1,1).stems.conductor')
     click('#edit')
     click('.ce-tabs [data-view="conduct"]')
-    click('#ce-conduct-enabled')
+    click('[data-action="ce-conduct-enabled"] button')
     assert 'conduct(every: 2beat' in p.input_value('#ce-code')
     click('#ce-apply')
     assert js('cp().enabled && mleko.plan.counterpoint.enabled')
@@ -199,9 +199,9 @@ with sync_playwright() as pw, pw.chromium.launch(
            for f in ('last-ride.mp3','loop.mp3')])
     wait('()=>!mleko.busy && [0,1].every(i=>mleko.deck(i)?.name==="Swap"+i && mleko.deck(i).separated)')
     assert js('mleko.source')==score
-    click('#together')
+    click('[data-action="together"] button')
     wait('()=>s().conductor && s().levels.some(v=>v>0)')
-    click('#together')
+    click('[data-action="together"] button')
     assert not errors and not requests,(errors,requests)
     report=dict(browser=browser.version,errors=errors,requests=requests,sizes=sizes,
                 liveEdits=current,stats=js('t.stats'),droppedFiles=2,roundTripBytes=len(edited.encode()))

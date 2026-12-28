@@ -129,7 +129,7 @@ with sync_playwright() as pw, pw.chromium.launch(
         state(i,'speed',1)
         assert js('mleko.source') == before
     assert js('mleko.source') == score
-    page.click('#beatLock')
+    page.click('[data-action="beatLock"] button')
     wait('()=>!mleko.plan.lock.enabled')
     unlocked = js('mleko.source')
     pitches[0].press('End')
@@ -139,7 +139,7 @@ with sync_playwright() as pw, pw.chromium.launch(
         pitch.dblclick()
         state(i,'speed',1)
     assert js('mleko.source') == unlocked
-    page.click('#beatLock')
+    page.click('[data-action="beatLock"] button')
     wait('()=>mleko.plan.lock.enabled')
     assert js('mleko.source') == score
 
@@ -170,7 +170,7 @@ with sync_playwright() as pw, pw.chromium.launch(
         expect(pitch).to_have_attribute('aria-valuemax','8')
         assert js('mleko.source') == score
 
-    page.click('#together')
+    page.click('[data-action="together"] button')
     wait("()=>t.rowAt().reason==='locked' && t.state(0).playing && t.state(1).playing")
     report['both'] = meter_state([0,1])
     balance = page.locator('.hwBalance [role=slider]')
@@ -179,8 +179,8 @@ with sync_playwright() as pw, pw.chromium.launch(
         wait('i=>mleko.snapshot().mix===i',arg=i)
         report['balance'].append(meter_state([i]))
         assert js("t.rowAt().reason==='locked'")
-    page.click('#auto')
-    page.click('#together')
+    page.click('[data-action="auto"] button')
+    page.click('[data-action="together"] button')
     wait("()=>!t.state(0).playing && !t.state(1).playing")
     report['paused'] = meter_state([])
     report['stats'] = js('t.stats')

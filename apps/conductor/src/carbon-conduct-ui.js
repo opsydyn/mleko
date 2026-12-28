@@ -13,7 +13,6 @@ function buildConduct(rack){
     '<span id="decisionLength"></span></div><div id="partChoices"></div></div>';
   $('editRules').onclick=()=>editor.open('conduct',conductView.index);
   $('sceneMap').hidden=!plan.phrase;
-  $('sceneMap').disabled=true;
   $('sceneMap').onclick=()=>$('phraseBar').click();
   const parts=stemNames.map((name,k)=>{
     const key=name.toLowerCase();
@@ -43,7 +42,6 @@ function drawConduct(frame,row){
   const solo=row.playA!==row.playB;
   const c=live??(!row.playA&&!row.playB?v.preview:undefined);
   const {every,fade,rules}=plan.conduct;
-  $('sceneMap').disabled=$('phraseBar').disabled;
   v.index=c?rules.findIndex(rule=>rule.section===c.section):0;
   const rule=rules[v.index];
   put($('conductState'),solo?'Single deck':!c?'Listening':conductNames[v.index]);

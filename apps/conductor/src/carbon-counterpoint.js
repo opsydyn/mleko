@@ -43,7 +43,6 @@ function buildScenes(){
     '<div class="cpLabels"><span class="tag">Beat</span></div><div class="cpScroll"><div id="sceneGrid"></div></div>';
   $('editScenes').onclick=()=>editor.open('scenes',sceneView.index??0);
   $('sceneMap').hidden=!plan.phrase;
-  $('sceneMap').disabled=true;
   $('sceneMap').onclick=()=>$('phraseBar').click();
   stemNames.forEach((name,k)=>{
     const el=document.createElement('span');
@@ -101,7 +100,6 @@ function drawScenes(frame,row){
   const lead=plan.master?frame.b:frame.a;
   put($('sceneState'),!cp.enabled?'Bypassed':solo?'Single deck':!state?'Standby':
     (lead.beat<0?'Pickup · ':'Scene ')+pad(index+1));
-  $('sceneMap').disabled=$('phraseBar').disabled;
   if(index!==sceneView.index){
     for(const [i,{col}] of columns.entries()){
       col.classList.toggle('current',i===index);

@@ -11,8 +11,8 @@ main #sceneLock[aria-pressed=true]:hover{background:#42233b}
 #sceneRack{--cell:24px;--header:21px;display:grid;grid-template-columns:clamp(114px,12vw,200px) 98px minmax(0,1fr);align-items:center;gap:14px;border-top:1px solid var(--line);padding:7px 0 12px}
 .cpTools{display:grid;justify-items:start;gap:5px}
 .cpTools strong{font-size:clamp(16px,1.48vw,26px);letter-spacing:-.035em;color:#ffb2d9;margin-bottom:4px}
-#sceneRack button{min-height:0;font-size:12px;gap:6px;padding:0}
-#sceneRack .cpTools button{min-height:29px;border:1px solid #3c4658;padding:0 9px 0 12px;font-weight:500}
+#sceneRack button:not(:where(.hw *)){min-height:0;font-size:12px;gap:6px;padding:0}
+#sceneRack .cpTools button:not(:where(.hw *)){min-height:29px;border:1px solid #3c4658;padding:0 9px 0 12px;font-weight:500}
 #sceneRack .cpTools svg{width:13px;height:13px}
 #sceneRack #sceneMap{border-color:transparent;color:#bcc5d5}
 .cpLabels,.cpColumn{display:grid;grid-template-rows:var(--header) repeat(4,var(--cell));gap:3px}
@@ -37,16 +37,16 @@ main #sceneLock[aria-pressed=true]:hover{background:#42233b}
 #sceneRack .current .cpCell:not([data-pick="3"]){color:#081123;background:var(--color)}
 #sceneRack .current .cpCell[data-pick="2"]{background:linear-gradient(105deg,var(--a),#e0c6ff,var(--b))}
 #sceneRack.bypassed .cpColumn{opacity:.72}
-#sceneGrid button:focus-visible{outline-offset:-2px;outline-color:#fff}
-#sceneRack button:hover{filter:brightness(1.31);border-color:var(--ink)}
+#sceneGrid button:not(:where(.hw *)):focus-visible{outline-offset:-2px;outline-color:#fff}
+#sceneRack button:not(:where(.hw *)):hover{filter:brightness(1.31);border-color:var(--ink)}
 @container (max-width:136px){.cpHead small{display:none}}
 @media(max-width:1390px){
- .counterpoint #locks button{font-size:13px;min-height:36px;gap:7px;padding-inline:12px}
+ .counterpoint #locks button:not(:where(.hw *)){font-size:13px;min-height:36px;gap:7px;padding-inline:12px}
  .counterpoint #locks svg{display:none}
 }
 @media(max-width:1180px){
  .counterpoint #locks .switch{display:none}
- .counterpoint #locks button{font-size:12px;min-height:33px;gap:6px;padding-inline:11px}
+ .counterpoint #locks button:not(:where(.hw *)){font-size:12px;min-height:33px;gap:6px;padding-inline:11px}
 }
 @media(max-height:810px) and (min-width:941px){
  #sceneRack{--cell:21px;padding:6px 0 9px}
@@ -54,7 +54,7 @@ main #sceneLock[aria-pressed=true]:hover{background:#42233b}
 }
 @media(max-width:955px){
  .counterpoint #locks{gap:4px}
- .counterpoint #locks button{font-size:11px;padding-inline:8px}
+ .counterpoint #locks button:not(:where(.hw *)){font-size:11px;padding-inline:8px}
  .counterpoint #clockLabel{font-size:10px}
  .counterpoint #steps{gap:2px}
  #sceneRack{gap:8px;grid-template-columns:110px 84px minmax(0,1fr)}
@@ -69,7 +69,7 @@ main #sceneLock[aria-pressed=true]:hover{background:#42233b}
  #sceneRack{--cell:29px;grid-template-columns:74px minmax(0,1fr);gap:5px;padding:7px 0 10px}
  .cpTools{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between}
  .cpTools strong{margin:0}
- #sceneRack .cpTools button{padding-inline:9px 5px;font-size:12px}
+ #sceneRack .cpTools button:not(:where(.hw *)){padding-inline:9px 5px;font-size:12px}
  .cpLabels>span{font-size:11px;gap:4px}
  .cpLabels svg{width:13px}
  .cpColumn{min-width:51px}
@@ -78,7 +78,7 @@ main #sceneLock[aria-pressed=true]:hover{background:#42233b}
  .counterpoint #auto{font-size:11px}
 }
 @media(max-width:355px){
- .counterpoint #locks button{font-size:10px;padding-inline:6px}
+ .counterpoint #locks button:not(:where(.hw *)){font-size:10px;padding-inline:6px}
  .counterpoint #auto .switch{display:none}
  .counterpoint #auto[aria-pressed=true]{color:var(--a)}
 }

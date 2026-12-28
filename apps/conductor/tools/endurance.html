@@ -200,7 +200,9 @@ el('compare').innerHTML=mix.sections.map(s=>{
 }).join('');
 el('facts').innerHTML=[
  ['Blood and Node tests',fmt(data.blood+data.node)],
- ['Effect Knobs controls',data.controls],
+ ['Deck and mixer controls',data.mixerDecks],
+ ['Live panel controls',data.panel],
+ ['Score switches checked',data.drafts],
  ['Pitch readings',data.measurements],
  ['Largest tuning error',data.pitch.toFixed(3)+' cents'],
  ['Stereo meter checks',data.levels],
@@ -214,7 +216,7 @@ el('facts').innerHTML=[
  ['Adaptive sample peak',mix.adaptive.peakDbFS.toFixed(2)+' dBFS'],
  ['Fixed sample peak',mix.fixed.peakDbFS.toFixed(2)+' dBFS']
 ].map(([k,v])=>'<div><span>'+k+'</span><strong>'+v+'</strong></div>').join('');
-show('method','Muted Chromium '+runs[0].chromium+' ran the standalone instrument with both tracks looping. The live totals exclude lookahead decisions after pause. Buffer counts include scheduled lookahead. The observer checked every 100 Hz control row and sampled displayed choices between fades.');
+show('method','Muted Chromium '+runs[0].chromium+' ran the standalone instrument with both tracks looping. The live totals exclude lookahead decisions after pause. Buffer counts include scheduled lookahead. The observer checked every 100 Hz control row and sampled displayed choices between fades. Separate panel checks exercised the lock keys, touch input and score editing. Bypassing Timbre and changing Adaptive mode kept the scheduled audio running.');
 show('fault','In separate fault tests the decks started together with an extra '+Math.floor(data.delay)+' ms of work on B. A short timer delay stayed within the buffer. A forced '+data.recovery.expired.elapsed.toFixed(2)+' s interruption exhausted the queue once. Both decks resumed together at the last queued position. This deliberate interruption is excluded from the live runs.');
 show('footer','Offline report · Player SHA-256 '+data.player);
 </script></body></html>

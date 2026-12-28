@@ -8,7 +8,7 @@ const built=await build({
   define:{"process.env.NODE_ENV":'"production"'}
 });
 const modules=Object.keys(built.metafile.inputs);
-for(const name of ["knob","fader","button","jog","meter"]){
+for(const name of ["knob","fader","button","jog","meter","screw","led","lcd"]){
   if(!modules.includes("node_modules/@opsydyn/effect-knobs/src/"+name+".ts"))throw Error("Missing control "+name);
 }
 const notices=["@opsydyn/effect-knobs/LICENSE","@pleat/core/LICENSE","@pleat/ui/LICENSE","effect/LICENSE",
@@ -19,7 +19,7 @@ writeFileSync("controls.js","/*!\n"+notices.replaceAll("*/","* /")+"\n*/\n"+js);
 console.log("Effect UI controls bundled", js.length, "bytes");
 // The source kit can repack a player offline even without node_modules.
 // Never silently use an older compiled control after a local edit.
-const inputs=["controls.ts","decks.ts","bundle.mjs","tsconfig.json","package.json","package-lock.json",
+const inputs=["controls.ts","decks.ts","panel.ts","bundle.mjs","tsconfig.json","package.json","package-lock.json",
   "vendor/effect-knobs.tgz","vendor/pleat-core.tgz","vendor/pleat-ui.tgz","controls.js"];
 writeFileSync("bundle.sha256",inputs.map(name=>
   createHash("sha256").update(readFileSync(name)).digest("hex")+"  "+name+"\n"

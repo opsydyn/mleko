@@ -73,7 +73,7 @@ with sync_playwright() as pw, pw.chromium.launch(
         get('Cue button').tap()
         wait('i=>t.state(i).time===0',arg=i)
         report['decks'].append(dict(quarterTurn=quarter,rate=trim,tune=tune))
-    p.locator('#together').tap()
+    p.locator('[data-action="together"] button').tap()
     wait("()=>t.rowAt().reason==='locked' && t.state(0).time>.25")
     # Move a linked tempo fader during playback, then independently tune B.
     p.locator('#deck1 .hwPitch [role=slider]').press('PageUp')
@@ -101,7 +101,7 @@ with sync_playwright() as pw, pw.chromium.launch(
       [...document.querySelectorAll('[role=meter]')].every(el=>+el.ariaValueNow>0)''')
     p.screenshot(path=str(evidence/'ConductorDecksLive.png'),full_page=True)
     assert js('t.rowAt().reason==="locked"')
-    p.locator('#together').tap()
+    p.locator('[data-action="together"] button').tap()
     wait('()=>!t.state(0).playing && !t.state(1).playing')
     report['stats']=js('t.stats')
     assert report['stats']['queued']==0 and report['stats']['misses']==0,report

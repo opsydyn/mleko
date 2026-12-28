@@ -33,7 +33,7 @@ with sync_playwright() as pw, pw.chromium.launch(executable_path=shutil.which('c
         return start.call(this,at,offset,...args);
       };
     }""")
-    page.click('#together')
+    page.click('[data-action="together"] button')
     page.wait_for_function('()=>t.stats.queued>140 && t.rowAt().timeA>.85')
     data=page.evaluate("""async()=>{
       const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));

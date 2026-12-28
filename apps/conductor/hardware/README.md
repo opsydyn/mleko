@@ -1,6 +1,28 @@
-# Conductor deck and mixer integration
+# Conductor performance controls
 
-Conductor reuses the public `JogWheel`, `Knob`, `Fader`, `PushButton` and `Meter` components of `@opsydyn/effect-knobs`. No changes to the shared package are needed. Keep that package focused on audio hardware. Use Effect UI or local components for general interface elements such as editors, file pickers, dialogs and navigation.
+Conductor reuses the public `JogWheel`, `Knob`, `Fader`, `PushButton`, `Meter`, `Lcd`, `Led` and `Screw` components of `@opsydyn/effect-knobs`. No changes to the shared package are needed. Keep that package focused on audio hardware. Use Effect UI or local components for general interface elements such as editors, file pickers, dialogs and navigation.
+
+## Performance controls
+
+The review separated functions a player needs under their hands from those used to organise a session. The controls in [panel.ts](panel.ts) use the existing Effect Knobs package. The [panel stylesheet](../src/carbon-panel.css) places them in a single row above the stem routing display and stacks the modules on small screens.
+
+| Area | Previous issue | Current behaviour |
+| --- | --- | --- |
+| Timing | Enabled switches could look like proof of synchronisation. | Four illuminated keys show the selected modes. An independent lamp and text show the transport state. The LCD shows the lead, effective tempo, beat and cycle. Handoff replaces the scene control when the score uses that mode. |
+| Timbre | Opening the score to adjust tone interrupted the performance. | Three aluminium knobs and a bypass key stay within reach. The Edit key brings up three matte knobs with precise fields, explanations and the highlighted rule. |
+| Shared controls | Master mute, dual transport, Stems and Auto used a different interaction from the decks. | These four actions use the same key component as the lock bank. A single press forwards one action to the existing handler. |
+| Routing | The adaptive decision and its settings shared a strip of text buttons. | Rules or Scenes and Phrases use hardware keys. Four local pads keep their live audio traces, source labels and forward or reverse cycling. |
+| Editor | On/off controls were inconsistent with the front panel. | The editor uses matching enable keys for Beat Lock, Phrase, Key Lock, Timbre, Handoff, Scenes and Adaptive. They act only on the draft. |
+| Utilities | File handling and navigation need distinct roles. | Load, Save, Reduce motion, Edit score, tab navigation, text fields and export use conventional local controls. The stage, routing pads and key map stay specific to this instrument. |
+
+The default performance count is 12 keys and three knobs. The LCD, status light, screws, hidden controls and optional editor views are excluded. The 44 deck and mixer elements below are counted separately.
+
+**State and timing**
+
+- The hidden buttons supply the original action, disabled state and accessible shortcut. One hardware instance follows each action across changes to the scene rack. In a draft, the editor can replace buttons as structure changes. An observer mirrors the new state while ignoring changes within hardware hosts.
+- Live edits replace only the changed numeric tokens in the current score. The Blood compiler checks the result and the transport keeps the analysed grid. While playing, changes across all three knobs share one 160 ms timer. Opening the editor flushes pending values. Changes to a strength require a replacement audio queue. Toggling just the bypass ramps the difference signal over 18 ms and leaves scheduled buffers in place.
+- A disabled lock cannot be toggled by its shortcut. Disabling Beat Lock leaves the Phrase and Key preferences intact. Timbre requires Beat and Key Lock. Editing its settings while bypassed keeps bypass engaged.
+- [Panel tests](../tests/conductor-panel.py) compare the entire source including comments, inspect the DSP plan and count starts and stops on Web Audio sources. [Touch tests](../tests/conductor-touch.py) also drag the Formants knob and operate the lock and bypass keys with simulated touch.
 
 ## Decks
 
@@ -16,7 +38,7 @@ Each dry and echo return meets at the deck output. A parallel channel splitter f
 
 [controls.ts](controls.ts) uses `BrowserHost.mountEffect` from `effect/ui/html`. Every component has a stable key. Its events go through the corresponding existing input or button. The mixer and score remain the source of truth. The app calls `sync()` after edits and `balance()` to follow automation. Only changed props are sent back to the controls. A ResizeObserver measures fader travel when the layout changes.
 
-The [host stylesheet](../src/carbon-hardware.css) provides sizing, spacing and public material tokens. Effect Knobs supplies the faces, indicators, keyboard behaviour, focus and accessible states. Once all controls have mounted, the underlying inputs and buttons leave the layout and tab order. The Effect scope finalizes on page exit. Only the Conductor target embeds this bundle. Its [player](../src/carbon-app.js) handles touch on the local Auto balance button after a fader drag.
+The [host stylesheet](../src/carbon-hardware.css) provides sizing, spacing and public material tokens. Effect Knobs supplies the faces, indicators, keyboard behaviour, focus and accessible states. Once all controls have mounted, the underlying inputs and buttons leave the layout and tab order. The Effect scope finalizes on page exit. Only the Conductor target embeds this bundle. The [player](../src/carbon-app.js) updates key states whenever transport, score or mixer state changes.
 
 ## Build from source
 
@@ -29,6 +51,8 @@ npm run build
 cd ..
 node tools/pack-carbon.mjs
 python3 -B tests/conductor-hardware.py
+python3 -B tests/conductor-panel.py
+python3 -B tests/conductor-modes.py
 python3 -B tests/conductor-touch.py
 python3 -B tests/conductor-decks.py
 python3 -B tests/conductor-performance.py
@@ -36,7 +60,7 @@ python3 -B tests/conductor-tune.py
 python3 -B tests/conductor-meters.py
 ```
 
-The build runs strict TypeScript checking and [esbuild](bundle.mjs) with the production and source export conditions. It verifies that all five hardware modules were bundled and embeds dependency notices in `controls.js`. Keep the generated bundle and checksum file together. The Python checks require Playwright and Chromium.
+The build runs strict TypeScript checking and [esbuild](bundle.mjs) with the production and source export conditions. It verifies that all eight hardware modules were bundled and embeds dependency notices in `controls.js`. Keep the generated bundle and checksum file together. The Python checks require Playwright and Chromium.
 
 ## Dependency sources
 

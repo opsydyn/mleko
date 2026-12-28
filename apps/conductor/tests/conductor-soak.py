@@ -168,7 +168,7 @@ with sync_playwright() as pw, pw.chromium.launch(
       };
       window.sampleNow=()=>inspect(t.rowAt(),false);
     }""")
-    page.click('#together')
+    page.click('[data-action="together"] button')
     page.wait_for_function('()=>mleko.transport.rowAt().playA && mleko.transport.rowAt().playB')
     report = page.evaluate("""async()=>{
       const t=mleko.transport, start=performance.now();

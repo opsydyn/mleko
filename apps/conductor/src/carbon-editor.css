@@ -2,11 +2,11 @@
 #studio::backdrop{background:#02060ebd;backdrop-filter:blur(12px)}
 #studio *,#studio{box-sizing:border-box}
 #studio [hidden]{display:none!important}
-#studio button{font:600 14px var(--ce-ui);letter-spacing:normal;min-width:auto;min-height:36px;display:inline-flex;justify-content:center;align-items:center;gap:8px;white-space:nowrap;border-radius:22px;background:none;color:inherit;border:1px solid transparent;cursor:pointer;padding:0 10px}
-#studio button:hover:enabled{background:#ffffff0e}
-#studio button:disabled,#studio fieldset:disabled{opacity:.44;cursor:default}
-#studio button svg{height:18px;width:18px;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round;fill:none}
-#studio :is(button,input,select,textarea):focus-visible{outline:2px solid var(--ce-cyan);outline-offset:2px}
+#studio button:not(:where(.hw *)){font:600 14px var(--ce-ui);letter-spacing:normal;min-width:auto;min-height:36px;display:inline-flex;justify-content:center;align-items:center;gap:8px;white-space:nowrap;border-radius:22px;background:none;color:inherit;border:1px solid transparent;cursor:pointer;padding:0 10px}
+#studio button:not(:where(.hw *)):hover:enabled{background:#ffffff0e}
+#studio button:not(:where(.hw *)):disabled,#studio fieldset:disabled{opacity:.44;cursor:default}
+#studio button:not(:where(.hw *)) svg{height:18px;width:18px;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round;fill:none}
+#studio :is(button:not(:where(.hw *)),input,select,textarea):focus-visible{outline:2px solid var(--ce-cyan);outline-offset:2px}
 #studio .ce-bar,#studio .ce-footer,#studio .ce-tabs,#studio .ce-lanes,#studio .ce-row,#studio .ce-source-title{display:flex;align-items:center;gap:9px}
 #studio .ce-bar,#studio .ce-footer{position:sticky;z-index:2;background:#101827;justify-content:flex-end;padding:15px 22px;margin:0;height:auto}
 #studio .ce-bar{top:0;border-bottom:1px solid var(--ce-line)}
@@ -19,8 +19,8 @@
 #studio .ce-body{display:grid;grid-template-columns:38% minmax(0,1fr);height:clamp(520px,72svh,720px)}
 #studio .ce-controls{overflow:auto;border-right:1px solid var(--ce-line)}
 #studio .ce-tabs{position:sticky;top:0;z-index:1;gap:15px;background:#101827;border-bottom:1px solid var(--ce-line);padding:0 22px}
-#studio .ce-tabs button{color:var(--ce-dim);min-height:48px;padding:0 3px;border:0;border-radius:0;border-bottom:2px solid transparent}
-#studio .ce-tabs button[aria-pressed=true]{color:var(--ce-ink);border-color:var(--ce-peach)}
+#studio .ce-tabs button:not(:where(.hw *)){color:var(--ce-dim);min-height:48px;padding:0 3px;border:0;border-radius:0;border-bottom:2px solid transparent}
+#studio .ce-tabs button:not(:where(.hw *))[aria-pressed=true]{color:var(--ce-ink);border-color:var(--ce-peach)}
 #studio [data-view="source"]{display:none}
 #studio fieldset{border:none;min-width:0;padding:19px 22px;margin:0}
 #studio .ce-fields{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px}
@@ -29,12 +29,12 @@
 #studio input:disabled{opacity:.55}
 #studio input[type="number"]{padding-right:2px}
 #studio .ce-lanes{margin:20px 0 10px;gap:6px}
-#studio .ce-lanes button{border-color:var(--ce-line);min-height:32px;color:var(--ce-dim);font-size:13px}
+#studio .ce-lanes button:not(:where(.hw *)){border-color:var(--ce-line);min-height:32px;color:var(--ce-dim);font-size:13px}
 #studio [data-lane="mix"]{--point:var(--ce-cyan)}
 #studio [data-lane="pull"]{--point:var(--ce-peach)}
 #studio [data-lane="scatter"]{--point:#c2a1ff}
-#studio .ce-lanes button:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--point)}
-#studio .ce-lanes button[aria-pressed=true]{border-color:var(--point);color:var(--ce-ink)}
+#studio .ce-lanes button:not(:where(.hw *)):before{content:"";width:7px;height:7px;border-radius:50%;background:var(--point)}
+#studio .ce-lanes button:not(:where(.hw *))[aria-pressed=true]{border-color:var(--point);color:var(--ce-ink)}
 #studio #ce-plot{display:block;width:100%;max-height:235px;height:auto;margin:0;background:#0a101d;border-radius:9px;border:1px solid var(--ce-line);touch-action:none;user-select:none}
 #studio #ce-plot text{font:12px var(--ce-mono)}
 #studio #ce-plot [data-index]{cursor:grab}
@@ -43,7 +43,7 @@
 #studio .ce-caption{margin:9px 0 15px}
 #studio .ce-help{margin:15px 0 0}
 #studio .ce-row{border-top:1px solid var(--ce-line);padding:13px 0;gap:6px}
-#studio .ce-row button{min-height:30px;font-size:13px;padding:0 4px}
+#studio .ce-row button:not(:where(.hw *)){min-height:30px;font-size:13px;padding:0 4px}
 #studio #ce-prev,#studio #ce-next{width:30px;border-color:#39465b;font:20px var(--ce-ui)}
 #studio #ce-counter{font:12px var(--ce-mono);white-space:nowrap}
 #studio #ce-add{margin-left:auto;color:var(--ce-cyan)}
@@ -81,17 +81,17 @@
 #studio[data-panel=source] .ce-source{display:flex;height:clamp(410px,67svh,680px)}
 #studio .ce-tabs{position:sticky;top:55px;z-index:2;padding:0 14px}
 #studio .ce-bar,#studio .ce-footer{padding:9px 13px;gap:4px;z-index:3}
-#studio button{font-size:13px}
-#studio .ce-tabs button{min-height:40px}
+#studio button:not(:where(.hw *)){font-size:13px}
+#studio .ce-tabs button:not(:where(.hw *)){min-height:40px}
 #studio .ce-source-title{min-height:39px}
 #studio h2{font-size:18px}
 #studio #ce-plot{max-height:none}
 }
 @media(max-width:500px){
 #studio .ce-bar,#studio .ce-footer{padding:9px 6px;gap:3px}
-#studio button{padding:0 5px;font-size:12px}
+#studio button:not(:where(.hw *)){padding:0 5px;font-size:12px}
 #studio #ce-apply{padding:0 10px;min-height:36px}
-#studio .ce-bar button:not(#ce-close) svg{display:none}
+#studio .ce-bar button:not(:where(.hw *)):not(#ce-close) svg{display:none}
 #studio .ce-tabs{gap:13px}
 #studio .ce-fields{gap:5px}
 #studio fieldset{padding:12px}
@@ -106,7 +106,7 @@
 @media(min-width:836px) and (max-height:800px){
 #studio .ce-body{height:clamp(385px,calc(95svh - 114px),640px)}
 #studio .ce-bar,#studio .ce-footer{padding:8px 18px}
-#studio .ce-tabs button{min-height:39px}
+#studio .ce-tabs button:not(:where(.hw *)){min-height:39px}
 #studio fieldset{padding:13px 18px}
 #studio .ce-lanes{margin:13px 0 9px}
 #studio #ce-plot{max-height:clamp(140px,27svh,210px)}
@@ -140,7 +140,7 @@
 #studio .ce-pair.drop{--tone:var(--ce-peach)}
 #studio .ce-pair input[type=range]{width:100%;min-width:0;margin:0;cursor:pointer;accent-color:var(--tone)}
 #studio .ce-cue-row{grid-template-columns:minmax(50px,.64fr) minmax(115px,1.4fr) minmax(65px,1fr) 54px}
-#studio .ce-cue-row button{min-height:32px;padding:0;font-size:20px;color:var(--ce-peach)}
+#studio .ce-cue-row button:not(:where(.hw *)){min-height:32px;padding:0;font-size:20px;color:var(--ce-peach)}
 #studio .ce-cue-row #ce-cue-add{border-color:#34536a;color:var(--ce-cyan);font-size:12px}
 #studio #ce-cues:not(:empty)+.ce-cue-row{padding-top:11px;margin-top:11px;border-top:1px solid var(--ce-line)}
 @media(max-width:400px),(min-width:836px) and (max-width:960px){
@@ -158,12 +158,12 @@
 #studio #ce-harmony h3{border-top:1px solid var(--ce-line);margin:16px 0 9px;padding-top:14px;font:500 15px var(--ce-ui)}
 #studio #ce-key-add{border-color:#5b5138;color:#ffdc88;font-size:12px;align-self:end}
 #studio #ce-harmony .ce-help{margin:9px 0 17px}
-@media(max-width:430px){#studio .ce-tabs{gap:0;justify-content:space-between;padding:0 8px}#studio .ce-tabs button{font-size:11px;padding:0 2px}}
+@media(max-width:430px){#studio .ce-tabs{gap:0;justify-content:space-between;padding:0 8px}#studio .ce-tabs button:not(:where(.hw *)){font-size:11px;padding:0 2px}}
 
 #studio .ce-tabs:has([data-view=handoff]:not([hidden])){gap:0;justify-content:space-between;padding-inline:16px}
 #studio #ce-handoff .ce-lock-bar{margin:0 0 5px;padding:0;border:0}
-#studio #ce-handoff button{min-height:30px;min-width:60px;border-color:#465878}
-#studio #ce-handoff button[aria-pressed=true]{background:#bfa8ff;color:#111526;border-color:#bfa8ff}
+#studio #ce-handoff button:not(:where(.hw *)){min-height:30px;min-width:60px;border-color:#465878}
+#studio #ce-handoff button:not(:where(.hw *))[aria-pressed=true]{background:#bfa8ff;color:#111526;border-color:#bfa8ff}
 #studio #ce-handoff .ce-arc{background:#0a101d;border:1px solid #28364f;border-radius:9px;margin:12px 0 15px;padding:10px 13px 8px}
 #studio #ce-handoff .ce-arc>div{display:flex;justify-content:space-between;align-items:center;gap:5px;font:12px/1.5 var(--ce-mono);color:var(--ce-dim)}
 #studio #ce-handoff svg{display:block;width:100%;height:39px;margin-top:5px}
@@ -171,23 +171,23 @@
 #studio #ce-handoff-hint{margin:0;align-self:center;font-size:12px;line-height:1.4}
 #studio #ce-handoff .ce-effects{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:17px;border-top:1px solid var(--ce-line);padding-top:13px}
 #studio #ce-handoff .ce-effects strong{font-size:14px}
-#studio #ce-handoff .ce-effects button{font-size:12px;min-width:41px;min-height:27px;padding:0 6px}
+#studio #ce-handoff .ce-effects button:not(:where(.hw *)){font-size:12px;min-width:41px;min-height:27px;padding:0 6px}
 #studio #ce-handoff .ce-effects .ce-lock-bar{margin-bottom:9px}
 @media(max-width:450px),(min-width:836px) and (max-width:1100px){
   #studio .ce-tabs:has([data-view=handoff]:not([hidden])){padding-inline:8px}
-  #studio .ce-tabs:has([data-view=handoff]:not([hidden])) button{font-size:12px;padding-inline:2px}
+  #studio .ce-tabs:has([data-view=handoff]:not([hidden])) button:not(:where(.hw *)){font-size:12px;padding-inline:2px}
   #studio #ce-handoff .ce-effects{gap:10px}
   #studio #ce-handoff .ce-effects strong,#studio #ce-handoff label{font-size:12px}
   #studio #ce-handoff :is(input,select){font-size:12px;padding-inline:5px}
   #studio #ce-handoff input::-webkit-inner-spin-button{display:none}
 }
 @media(max-width:385px){
-  #studio .ce-tabs:has([data-view=handoff]:not([hidden])) button{font-size:11px}
+  #studio .ce-tabs:has([data-view=handoff]:not([hidden])) button:not(:where(.hw *)){font-size:11px}
   #studio #ce-handoff-hint{font-size:11px}
 }
 @media(max-width:355px){
   #studio .ce-tabs:has([data-view=handoff]:not([hidden])){display:grid;grid-template-columns:repeat(3,1fr)}
-  #studio .ce-tabs:has([data-view=handoff]:not([hidden])) button{font-size:12px;min-height:32px}
+  #studio .ce-tabs:has([data-view=handoff]:not([hidden])) button:not(:where(.hw *)){font-size:12px;min-height:32px}
 }
 @media(max-height:760px){
   #studio #ce-handoff{padding-block:10px}
@@ -200,7 +200,7 @@
 }
 
 #studio .ce-tabs:has([data-view=timbre]:not([hidden])){gap:0;justify-content:space-between;padding-inline:14px}
-#studio .ce-tabs:has([data-view=timbre]:not([hidden])) button{font-size:13px;padding-inline:2px}
+#studio .ce-tabs:has([data-view=timbre]:not([hidden])) button:not(:where(.hw *)){font-size:13px;padding-inline:2px}
 #studio .ce-tabs [data-view=timbre][aria-pressed=true]{border-color:#8be6c5}
 #studio[data-panel=timbre] .ce-timbre-rule{background:#8be6c516;box-shadow:0 0 0 4px #8be6c516;border-radius:2px}
 #studio #ce-timbre .ce-lock-bar{margin:0 0 5px;padding:0;border:0}
@@ -210,13 +210,13 @@
 #studio .ce-tone:nth-child(2){--tone:var(--ce-cyan)}
 #studio .ce-tone:nth-child(3){--tone:var(--ce-peach)}
 #studio .ce-tone label{display:flex;align-items:center;gap:11px;color:var(--ce-ink);font-size:15px}
-#studio .ce-tone svg{width:35px;height:19px;stroke:var(--tone);fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8}
+#studio .ce-tone label svg{width:35px;height:19px;stroke:var(--tone);fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8}
 #studio .ce-tone>div{display:grid;grid-template-columns:minmax(0,1fr) 74px;gap:18px;align-items:center;margin-top:8px}
 #studio .ce-tone input[type=range]{width:100%;height:30px;min-width:0;margin:0;cursor:pointer;accent-color:var(--tone)}
 #studio .ce-tone .ce-help{margin-top:5px}
 @media(max-width:470px),(min-width:836px) and (max-width:1020px){
   #studio .ce-tabs:has([data-view=timbre]:not([hidden])){display:grid;grid-template-columns:repeat(3,1fr);padding-inline:8px}
-  #studio .ce-tabs:has([data-view=timbre]:not([hidden])) button{font-size:12px;min-height:33px}
+  #studio .ce-tabs:has([data-view=timbre]:not([hidden])) button:not(:where(.hw *)){font-size:12px;min-height:33px}
   #studio .ce-tone{margin-top:14px;padding-top:13px}
 }
 @media(max-width:470px){
@@ -226,7 +226,7 @@
 
 /* The stem tab shares space with every optional Carbon panel. */
 #studio .ce-tabs:has([data-view=stems]:not([hidden])){gap:0;justify-content:space-between;padding-inline:11px}
-#studio .ce-tabs:has([data-view=stems]:not([hidden])) button{padding-inline:2px;font-size:12px}
+#studio .ce-tabs:has([data-view=stems]:not([hidden])) button:not(:where(.hw *)){padding-inline:2px;font-size:12px}
 #studio .ce-tabs [data-view=stems][aria-pressed=true]{border-color:#d8bdff}
 #studio:is([data-panel=stems],[data-panel=source]) .ce-stem-rule.is-selected{background:#d8bdff18;box-shadow:0 0 0 3px #d8bdff18;border-radius:2px}
 #studio #ce-stems{--stem-ink:var(--ce-cyan)}
@@ -235,7 +235,7 @@
 #studio .ce-stem-group{margin-top:16px;padding-top:16px;border-top:1px solid var(--ce-line)}
 #studio .ce-stem-title{display:flex;align-items:center;gap:9px;margin-bottom:12px}
 #studio .ce-stem-title label{font-size:15px;color:var(--ce-ink);margin-right:auto}
-#studio .ce-stem-title button{height:32px;min-height:32px;min-width:64px;font-size:13px;border-color:#465878}
+#studio .ce-stem-title button:not(:where(.hw *)){height:32px;min-height:32px;min-width:64px;font-size:13px;border-color:#465878}
 #studio #ce-stem-solo[aria-pressed=true]{background:var(--stem-ink);border-color:var(--stem-ink);color:#07101a}
 #studio #ce-stem-mute[aria-pressed=true]{background:#ffb2d9;border-color:#ffb2d9;color:#07101a}
 #studio .ce-stem-title select{width:50%}
@@ -248,7 +248,7 @@
 #studio #ce-stem-duck-range{accent-color:#8be6c5}
 @media(max-width:515px),(min-width:836px) and (max-width:1150px){
   #studio .ce-tabs:has([data-view=stems]:not([hidden])){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding-inline:6px}
-  #studio .ce-tabs:has([data-view=stems]:not([hidden])) button{min-height:34px}
+  #studio .ce-tabs:has([data-view=stems]:not([hidden])) button:not(:where(.hw *)){min-height:34px}
   #studio .ce-tabs:has([data-view=handoff]:not([hidden])):has([data-view=timbre]:not([hidden])):has([data-view=stems]:not([hidden])) [data-view=source]{grid-column:auto}
 }
 @media(max-width:500px),(max-height:790px){
@@ -279,8 +279,8 @@
 #studio .ce-scene-line{display:grid;grid-template-columns:minmax(0,.82fr) repeat(4,minmax(0,1fr));gap:6px;padding:4px;border-radius:8px;align-items:center}
 #studio .ce-scene-line.is-selected{background:#ffffff12}
 #studio .ce-scene-head{position:sticky;top:0;z-index:1;background:#101827;padding-block:7px;color:var(--ce-dim);font:12px var(--ce-ui);text-align:center}
-#studio .ce-scene-line button{min-height:32px;min-width:0;border:1px solid #374660;overflow:hidden;font:13px var(--ce-mono);color:var(--ce-dim);padding:0 1px;border-radius:6px}
-#studio .ce-scene-line button[aria-pressed=true]{color:#101827;background:var(--ce-ink);border-color:var(--ce-ink)}
+#studio .ce-scene-line button:not(:where(.hw *)){min-height:32px;min-width:0;border:1px solid #374660;overflow:hidden;font:13px var(--ce-mono);color:var(--ce-dim);padding:0 1px;border-radius:6px}
+#studio .ce-scene-line button:not(:where(.hw *))[aria-pressed=true]{color:#101827;background:var(--ce-ink);border-color:var(--ce-ink)}
 #studio .ce-scene-line select{cursor:pointer;text-align:center;padding:0 4px;font:600 13px var(--ce-ui);color:var(--cell);border-color:color-mix(in srgb,var(--cell) 35%,transparent);background-color:color-mix(in srgb,var(--cell) 12%,#0a101d)}
 #studio .ce-scene-line select:hover{border-color:var(--cell)}
 #studio .ce-scene-line option{color:var(--ce-ink);background:#101827}
@@ -294,11 +294,11 @@
 #studio #ce-scene-hint{margin-top:10px}
 @media(min-width:836px) and (max-width:1210px){
   #studio .ce-tabs:has([data-view=scenes]:not([hidden])){display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
-  #studio .ce-tabs:has([data-view=scenes]:not([hidden])) button{min-height:34px}
+  #studio .ce-tabs:has([data-view=scenes]:not([hidden])) button:not(:where(.hw *)){min-height:34px}
 }
 @media(max-width:555px){
   #studio .ce-tabs:has([data-view=scenes]:not([hidden])){display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
-  #studio .ce-tabs:has([data-view=scenes]:not([hidden])) button{min-height:32px}
+  #studio .ce-tabs:has([data-view=scenes]:not([hidden])) button:not(:where(.hw *)){min-height:32px}
 }
 @media(max-width:405px),(min-width:836px) and (max-width:1010px){
   #studio .ce-scene-line{gap:4px;padding:4px 3px;grid-template-columns:minmax(0,.9fr) repeat(3,minmax(0,1fr)) minmax(0,1.1fr)}
@@ -317,7 +317,7 @@
 
 /* Conductor. Keep all four policies visible when the selected row changes. */
 #studio .ce-tabs:has([data-view=conduct]:not([hidden])){display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding-inline:8px}
-#studio .ce-tabs:has([data-view=conduct]:not([hidden])) button{min-height:32px}
+#studio .ce-tabs:has([data-view=conduct]:not([hidden])) button:not(:where(.hw *)){min-height:32px}
 #studio .ce-tabs [data-view=conduct][aria-pressed=true]{border-color:#ffb2d9}
 #studio:is([data-panel=conduct],[data-panel=source]) .ce-arrange-rule.is-selected{background:#ffb2d91c;box-shadow:0 0 0 3px #ffb2d91c;border-radius:2px}
 #studio[data-panel=conduct] .ce-conduct-rule{border-bottom:1px solid #ffb2d966}
@@ -329,9 +329,9 @@
 #studio .ce-arrange-line{display:grid;align-items:center;gap:5px;grid-template-columns:1.32fr repeat(4,minmax(0,1fr));padding:4px;border-radius:8px}
 #studio .ce-arrange-line.ce-scene-head{position:static}
 #studio .ce-arrange-line.is-selected{background:#ffb2d911}
-#studio .ce-arrange-line button{position:relative;font-size:12px;min-height:33px;padding:0 3px;color:var(--ce-dim);border-radius:6px;border-color:#34425b;overflow:hidden}
-#studio .ce-arrange-line button:after{content:"";position:absolute;bottom:0;left:0;width:var(--priority);height:2px;background:#ffb2d9}
-#studio .ce-arrange-line button[aria-pressed=true]{border-color:#ffb2d9;background:#ffb2d91a;color:#ffb2d9}
+#studio .ce-arrange-line button:not(:where(.hw *)){position:relative;font-size:12px;min-height:33px;padding:0 3px;color:var(--ce-dim);border-radius:6px;border-color:#34425b;overflow:hidden}
+#studio .ce-arrange-line button:not(:where(.hw *)):after{content:"";position:absolute;bottom:0;left:0;width:var(--priority);height:2px;background:#ffb2d9}
+#studio .ce-arrange-line button:not(:where(.hw *))[aria-pressed=true]{border-color:#ffb2d9;background:#ffb2d91a;color:#ffb2d9}
 #studio .ce-arrange-line select{cursor:pointer;font:600 13px var(--ce-ui);text-align:center;padding-inline:2px;border-color:color-mix(in srgb,var(--cell) 38%,transparent);background:color-mix(in srgb,var(--cell) 12%,#0a101d);color:var(--cell)}
 #studio .ce-arrange-line select:hover{border-color:var(--cell)}
 #studio .ce-arrange-line [data-source="3"]{background:#0a101d;border-style:dashed}
@@ -359,14 +359,14 @@
 }
 @container (max-width:390px){
   #studio .ce-arrange-line{grid-template-columns:1.48fr repeat(3,minmax(0,1fr)) minmax(0,1.11fr);gap:3px;font-size:11px}
-  #studio .ce-arrange-line button{font-size:11px;padding:0 2px}
+  #studio .ce-arrange-line button:not(:where(.hw *)){font-size:11px;padding:0 2px}
   #studio .ce-arrange-line select{font-size:12px;appearance:none;padding:0}
 }
 @media(max-height:820px),(max-width:420px){
   #studio #ce-conduct{padding-block:11px}
   #studio #ce-conduct .ce-fields{margin:9px 0}
   #studio .ce-arrange-line{padding-block:3px}
-  #studio .ce-arrange-line :is(button,select){height:31px;min-height:31px}
+  #studio .ce-arrange-line :is(button:not(:where(.hw *)),select){height:31px;min-height:31px}
   #studio #ce-conduct .ce-pair{margin-top:9px}
   #studio #ce-conduct .ce-help{font-size:12px}
   #studio .ce-conduct-key{padding-top:8px;margin-top:8px;gap:2px}

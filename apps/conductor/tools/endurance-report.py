@@ -33,6 +33,13 @@ laps=json.loads((e/'conductor-laps.json').read_text())
 require(len(laps)==6 and all(x['seconds']==1800 and x['curveError']<1e-8 for x in laps),'simulated wraps')
 hardware=read('conductor-hardware')
 touch=read('conductor-touch')
+panel=read('conductor-panel')
+modes=read('conductor-modes')
+require(len(modes['drafts'])==7 and modes['restoredTimbre'],'editor modes')
+require(panel['panelControls']==15 and panel['interlocks']==['beat','phrase','key','timbre']
+        and panel['editor']['transients']==.731 and panel['switches']['stops']==0
+        and panel['switches']['locked'] and panel['live']['locked'] and not panel['paused']['misses']
+        and touch['touchFormants']==.65,'synchronisation and Timbre controls')
 require(hardware['mounts']==44 and hardware['live']['locked'] and not hardware['live']['misses']
         and hardware['live']['stopped']==0 and hardware['unintendedStarts']==0,'Effect Knobs controls')
 require(len(touch['faderWidths'])==6 and touch['autoTaps']==24 and touch['touchGain']==.7 and not touch['stats']['misses'],'touch control')
@@ -63,7 +70,7 @@ require(cold['extraStartupMs']>=240 and all(x['tiles']['minMarginMs']>0 and x['s
         for x in [cold,soak]),'cold start and live schedule')
 require(all(mix[m]['clippedFrames']==0 for m in ['adaptive','fixed']) and mix['matchedClockRows']==2000,'stereo output')
 summary=dict(pitch=tuning['maxAbsCents'],measurements=samples,levels=len(meters['readings']),
-             controls=hardware['mounts'],touch=len(touch['faderWidths']),wraps=sum(x['wraps'] for x in laps),blood=int(blood[1]),node=int(node[1]),mix=mix,files=len(files['drops']),sizes=len(ui['sizes']),
+             mixerDecks=hardware['mounts'],panel=panel['panelControls'],drafts=len(modes['drafts']),touch=len(touch['faderWidths']),wraps=sum(x['wraps'] for x in laps),blood=int(blood[1]),node=int(node[1]),mix=mix,files=len(files['drops']),sizes=len(ui['sizes']),
              delay=cold['extraStartupMs'],recovery=recovery,player=player,runs=runs)
 page=(root/'tools/endurance.html').read_text()
 raw=json.dumps(summary,separators=(',',':'),allow_nan=False).replace('<',r'\u003c')
