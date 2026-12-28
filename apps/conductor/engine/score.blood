@@ -1,11 +1,13 @@
 namespace mleko
 
 // One Track can drive grooves, fabric, or both in the same lexical scope.
-// The browser receives a fixed-size plan only after the whole score type-checks.
+// The browser receives a bounded plan only after the whole score type-checks.
 struct Patch {
     title: str
     parts: Vec<Part> = []
     routes: Routing = Routing {}
+    styles: Vec<StyleRow> = []
+    styles_at: u64 = 0
     stage: bool = false
     fabric: bool = false
     weave: Weave = Weave {}
@@ -387,6 +389,11 @@ fn parse(source: [u8]) -> Patch fails { Problem } {
             group = if receiver == .Fabric { 2u32 } else { 0u32 }
             if receiver == .Surface || receiver == .MilkPreset { p.route(mut patch.routes)? }
             else { p.motion(mut patch.weave)? }
+        } else if p.take("styles")? {
+            group = 0
+            if patch.styles.len() > 0 { fail Problem { at: start, message: "Duplicate styles block" } }
+            patch.styles_at = start
+            p.styles(mut patch.styles)?
         } else if p.take("envelope")? {
             group = 0
             if patch.routes.release > 0.0 { fail Problem { at: start, message: "Duplicate envelope" } }
@@ -461,7 +468,7 @@ fn parse(source: [u8]) -> Patch fails { Problem } {
             p.declaration(mut patch)?
             group = declaration_group(p.names[p.names.len()-1].kind)
         } else {
-            fail Problem { at: p.at, message: "Expected source, let, listen, bind, discover, place, on, dance, swarm, show or closing brace" }
+            fail Problem { at: p.at, message: "Expected source, let, listen, bind, styles, discover, place, on, dance, swarm, show or closing brace" }
         }
         patch.parts.push(Part { at: start, group })
     }
@@ -469,6 +476,9 @@ fn parse(source: [u8]) -> Patch fails { Problem } {
     p.expect("}")?
     if p.at != p.code.len() { fail Problem { at: p.at, message: "Unexpected text after score" } }
     patch.routes.resolve(patch.forms, p.at)?
+    if patch.styles.len() > 0 && !patch.routes.uses_genre() {
+        fail Problem { at: patch.styles_at, message: "Styles require a bind using a Track.genre signal" }
+    }
     // A linked Stage can use a field or a passage bank as a sensor without
     // opening a second performance surface. Any Weave UI still needs both
     // bindings and monitor actions, including in hybrid scores.

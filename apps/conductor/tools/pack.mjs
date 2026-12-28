@@ -1,3 +1,5 @@
+import { createBlendSource } from '../src/blend-source.mjs';
+import { createBlendEditor } from '../src/blend-editor.mjs';
 import { createStyleMixer } from '../src/style-mixer.mjs';
 import { createGenreTags } from '../src/genre-tags.mjs';
 import { createGenreProfile } from '../src/genre-profile.mjs';
@@ -72,6 +74,7 @@ for (const name of [
   'Duet',
   'Moire',
   'Prism',
+  'Cascade',
   'Alloy',
 ]) {
   const project = loadProject(engine, name + '.mleko');
@@ -106,6 +109,8 @@ const replacements = {
     createGenreTags,
     createGenreProfile,
     createStyleMixer,
+    createBlendSource,
+    createBlendEditor,
     createMilkCatalogue,
     createMilkSource,
     createMilkCore,
@@ -239,7 +244,12 @@ const inputs = {
     '\n' +
     text('src/patch.css') +
     '\n' +
-    text('src/scene.css'),
+    text('src/scene.css') +
+    '\n' +
+    text('src/blend.css') +
+    '\n' +
+    text('src/blend-studio.css'),
+  BLENDS: text('src/blend.html'),
   SCENE: text('src/scene.html'),
   SCORES: inline(scores),
   STAGE: inline(stage),
@@ -257,6 +267,7 @@ const player = (initial) =>
   });
 mkdirSync('dist', { recursive: true });
 writeFileSync('dist/Mleko.html', player('Moire'));
+writeFileSync('dist/Cascade.html', player('Cascade'));
 writeFileSync('dist/Prism.html', player('Prism'));
 console.log(
   'Packed',

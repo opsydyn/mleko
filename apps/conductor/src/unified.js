@@ -27,10 +27,15 @@ function fail(error) {
   notify('Could not load the instrument. ' + error.message, true);
   console.error(error);
 }
-const genres = createGenreProfile(createGenreTags(), (profile) => {
-  mixer.sync(profile);
-  if (engine.current?.routes?.genre) views.get('stage')?.refreshGenre();
-});
+let auditionPlan = null;
+const genres = createGenreProfile(
+  createGenreTags(),
+  (profile) => {
+    mixer.sync(profile);
+    if (engine.current?.routes?.genre) views.get('stage')?.refreshGenre();
+  },
+  (time, weights) => engine.blendAt(time, weights, auditionPlan ?? engine.current)
+);
 const mixer = createStyleMixer(genres.profile, (fraction) =>
   views.get('stage')?.styleSeek(fraction)
 );
@@ -311,6 +316,21 @@ $('file').onchange = $('folder').onchange = async (e) => {
 const studio = createScoreStudio({
   archive,
   createScoreDraft,
+  blendEditor: (actions) =>
+    createBlendEditor({
+      ...actions,
+      createBlendSource,
+      profile: genres.profile,
+      stage: () => (active === 'stage' ? views.get('stage') : null),
+      audition(plan, dragging = false) {
+        if (auditionPlan === plan) return;
+        auditionPlan = plan;
+        if (dragging) {
+          genres.sample(genres.profile.position);
+          views.get('stage')?.refreshGenre();
+        } else genres.refresh();
+      },
+    }),
   sceneEditor: (actions) =>
     createSceneEditor({
       ...actions,

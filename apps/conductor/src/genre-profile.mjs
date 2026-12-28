@@ -1,6 +1,6 @@
 // The style mix lives independently of the recording. Only explicit, per-file
 // permission can start a metadata read. No tag text reaches the VM.
-export function createGenreProfile(tags, changed = () => {}) {
+export function createGenreProfile(tags, changed = () => {}, automate = (time, mix) => mix) {
   const keys = ['other', 'trance', 'techno', 'metal'];
   const palette = () => ({ other: 0, trance: 0.65, techno: 0.35, metal: 0 });
   const empty = Object.freeze({
@@ -50,7 +50,7 @@ export function createGenreProfile(tags, changed = () => {}) {
       ? 0.15 * Math.min(1, 3 * observed[tag])
       : 0;
   }
-  function resolve(observed) {
+  function resolve(observed, time = position, apply = automate) {
     const prior = hint(observed);
     const fixed = {},
       inferred = {};
@@ -63,10 +63,14 @@ export function createGenreProfile(tags, changed = () => {}) {
       result = {};
     // Normalise the allowed palettes first. Suppressing a dominant style
     // must not amplify the hint above the user-facing cap.
-    for (const k of keys) {
-      const guided = (1 - prior) * a[k] + (tag === k ? prior : 0);
-      result[k] = follow * guided + (1 - follow) * b[k];
-    }
+    if (!follow) return b;
+    for (const k of keys) a[k] = (1 - prior) * a[k] + (tag === k ? prior : 0);
+    // Faders and locks have final authority, even when a score requests
+    // 100% of an excluded style. Never mutate the caller's palette.
+    const styled = apply(time, a);
+    for (const k of keys) result[k] = excluded.has(k) ? 0 : styled[k];
+    const allowedMix = normalize(result);
+    for (const k of keys) result[k] = follow * allowedMix[k] + (1 - follow) * b[k];
     return normalize(result);
   }
   function sample(time) {
@@ -172,6 +176,9 @@ export function createGenreProfile(tags, changed = () => {}) {
     select,
     useTags,
     resolve,
+    previewAt(time, apply) {
+      return resolve(source?.styleAt?.(time) ?? empty, time, apply);
+    },
     setFollow(value) {
       follow = unit(value);
       custom();
@@ -211,5 +218,5 @@ export function createGenreProfile(tags, changed = () => {}) {
     source = provider;
     refresh();
   }
-  return { profile, load, attach, sample };
+  return { profile, load, attach, sample, refresh };
 }

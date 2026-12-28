@@ -94,7 +94,13 @@ export function createPatchSource(text) {
     const exprStart = list[index]?.start;
     sum(0);
     const exprEnd = list[index - 1].end;
-    const row = { expression: source.slice(exprStart, exprEnd), refs, numbers, exprStart, exprEnd };
+    const row = {
+      expression: source.slice(exprStart, exprEnd),
+      refs,
+      numbers,
+      exprStart,
+      exprEnd,
+    };
     return { row, index };
   }
 
@@ -117,10 +123,14 @@ export function createPatchSource(text) {
     'show',
     'choreograph',
     'conduct',
+    'styles',
     '}',
   ]);
   const word = (i) => list[i]?.word;
-  expect(word(0) === 'score' && word(1)?.startsWith('"') && word(2) === '{', 'Expected a score');
+  expect(
+    word(0) === 'score' && word(1)?.startsWith('"') && word(2) === '{',
+    'Expected a score'
+  );
   let depth = 1;
   for (let i = 3; i < list.length; i++) {
     if (word(i) === '{') {
@@ -172,7 +182,10 @@ export function createPatchSource(text) {
   const eol = text.match(/\r\n?|\n/)?.[0] ?? '\n';
   const close = list.at(-1).start;
   const prefix = (at) =>
-    text.slice(Math.max(text.lastIndexOf('\n', at - 1), text.lastIndexOf('\r', at - 1)) + 1, at);
+    text.slice(
+      Math.max(text.lastIndexOf('\n', at - 1), text.lastIndexOf('\r', at - 1)) + 1,
+      at
+    );
   const indent = prefix((bindings[0] ?? signals[0] ?? list[3]).start);
   function insert(at, code) {
     const leading = prefix(at);
@@ -216,7 +229,10 @@ export function createPatchSource(text) {
       const edited = text.slice(0, row.exprStart) + code + text.slice(row.exprEnd);
       return entity == null ? edited : argument(row, entity, edited);
     }
-    expect(typeof name === 'string' && destination.test(name), 'Unknown patch destination ' + name);
+    expect(
+      typeof name === 'string' && destination.test(name),
+      'Unknown patch destination ' + name
+    );
     const actor = /\.(morph|scatter)$/.test(name);
     if (actor)
       expect(

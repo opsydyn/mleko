@@ -27,7 +27,8 @@ const wave = (duration, f) => {
 };
 const tone = (t, f) => Math.sin(2 * Math.PI * f * t);
 const kinds = (events) => events.map((e) => e.kind);
-const near = (a, b, epsilon = 1e-6) => assert.ok(Math.abs(a - b) < epsilon, a + ' expected ' + b);
+const near = (a, b, epsilon = 1e-6) =>
+  assert.ok(Math.abs(a - b) < epsilon, a + ' expected ' + b);
 const at = (e, time, beat = time * 2) => e.swarm(beat, 0, -1, { time });
 function song(delay = 0) {
   return wave(21 + delay, (time) => {
@@ -61,6 +62,24 @@ test('actual Blood PCM levels find a rising top end, bass impact and sustained r
   assert.equal(at(e, 10.05).cue.kind, 'explode');
   assert.equal(at(e, 16.99).cue.kind, 'hold');
   assert.ok(at(e, 16.99).cue.abstract > 0.99);
+
+  // The same scan drives the real style VM, including the breakdown that
+  // is absent from the bundled excerpt. No hand-inserted section markers.
+  const source = read('Cascade.mleko').toString();
+  const files = Object.fromEntries(
+    ['Ice', 'Spectrum', 'Taffeta'].map((name) => [
+      name + '.mleko',
+      read(name + '.mleko').toString(),
+    ])
+  );
+  const plan = e.compile(source, { filename: 'Cascade.mleko', files });
+  assert.ok(plan.ok, plan.message);
+  assert.deepEqual(kinds(e.styleSections()), ['buildup', 'drop', 'breakdown']);
+  const weights = { other: 0, trance: 0, techno: 1, metal: 0 };
+  assert.ok(e.blendAt(hit.time, weights).metal >= 0.648);
+  const midBreak = breakdown.time + 1.5;
+  assert.ok(e.blendAt(midBreak, weights).other >= 0.72);
+  assert.ok(e.blendAt(rise.time + 3, weights).trance > 0.5);
 });
 
 test('the same gestures follow shifted, much quieter, phase-inverted stereo PCM', async () => {

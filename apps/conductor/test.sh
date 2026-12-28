@@ -4,4 +4,5 @@ cd "$(dirname "$0")"
 node --version
 node tools/check.mjs ./*.mleko examples/*.mleko
 node --test --test-isolation=none tests/*.test.mjs tests/stage/*.test.mjs tests/weave/*.test.mjs
+node tools/check-blends.cjs
 node tests/parity.mjs

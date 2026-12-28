@@ -10,6 +10,7 @@
   <header>
     <nav aria-label="Instrument scores" inert>
       <span class="label">Scores</span>
+      <button data-score="Cascade" title="Prism with a choreographed style timeline">Cascade</button>
       <button data-score="Prism">Prism</button>
       <button data-score="Moire">Moiré</button>
       <button data-score="Ice">Ice</button>
@@ -55,6 +56,7 @@
           <button id="patchCode" aria-pressed="true">Code</button>
           <button id="patchMode" aria-pressed="false">Canvas</button>
           <button id="sceneMode" aria-pressed="false" title="3D entities and choreography">Scene</button>
+          <button id="blendMode" aria-pressed="false" aria-controls="blendWorkspace" title="Choreograph style blends" hidden>Blends</button>
         </div>
         <button id="projectSave" title="Save the checked draft and its imports as a ZIP (Ctrl or ⌘ S)">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 3v13m-5-5 5 5 5-5M4 15v6h16v-6"/></svg>
@@ -117,6 +119,7 @@
         <div id="patchDetails" aria-label="Patch inspector"></div>
       </section>
       {{SCENE}}
+      {{BLENDS}}
       <div role="status" id="studioCheck">
         <button id="moduleStatus" type="button" disabled></button>
       </div>

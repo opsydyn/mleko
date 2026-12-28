@@ -1,0 +1,154 @@
+<section id="blendWorkspace" aria-label="Style blend timeline" tabindex="-1">
+  <div id="blendFault" hidden>
+    <p role="alert"></p>
+    <button id="blendRepair">Edit source</button>
+  </div>
+  <div id="blendBody">
+    <div class="blTools">
+      <button id="blendPlay" title="Play or pause the recording" aria-label="Play recording">
+        <svg viewBox="0 0 16 16" height="14" width="14" fill="currentColor">
+          <path d="M2 0L16 8 2 16Z" />
+          <path d="M1 1h5v14H1zM10 1h5v14h-5z" />
+        </svg>
+      </button>
+      <output id="blendTime">0:00.0</output>
+      <span id="blendDuration"></span>
+      <button id="blendAdd" title="Place a new mix at the playhead">＋ Add key</button>
+      <button
+        id="blendAudition"
+        aria-pressed="false"
+        title="Preview draft style weights on the live stage while this view is open"
+      >
+        Preview on stage
+      </button>
+      <span class="blSpace"></span>
+      <div class="blPair">
+        <button id="blendUndo" aria-label="Undo blend edit" title="Undo blend edit">↶</button>
+        <button id="blendRedo" aria-label="Redo blend edit" title="Redo blend edit">↷</button>
+      </div>
+      <div class="blPair">
+        <button id="blendOut" aria-label="Zoom out" title="Zoom out">−</button>
+        <button id="blendIn" aria-label="Zoom in" title="Zoom in on playhead">＋</button>
+      </div>
+    </div>
+
+    <div id="blPlot">
+      <canvas
+        id="blChart"
+        aria-label="Draft mix by time, with section reactions and mixer settings"
+      ></canvas>
+      <div id="blLens"><div id="blPlayhead"></div></div>
+      <div id="blPins"></div>
+      <div id="blSpans" role="group" aria-label="Detected sections"></div>
+      <input
+        id="blSeek"
+        type="range"
+        min="0"
+        max="1"
+        step="any"
+        value="0"
+        aria-label="Playhead in seconds"
+        title="Drag to seek · Double-click to add a key"
+      />
+    </div>
+    <input
+      id="blPan"
+      type="range"
+      min="0"
+      max="1"
+      step="any"
+      value="0"
+      aria-label="Scroll zoomed timeline"
+      hidden
+    />
+    <div id="blReadout"></div>
+    <div id="blWarning"></div>
+    <div id="blRules" class="blTools">
+      <b>Reactions</b>
+      <button data-bl-rule="buildup">
+        <i
+          ><svg
+            width="16"
+            height="14"
+            viewBox="0 0 16 14"
+            stroke="currentColor"
+            stroke-width="1.7"
+            fill="none"
+          >
+            <path d="M1 12L6 10 9 5 15 2" /></svg></i
+        >Buildup <small></small>
+      </button>
+      <button data-bl-rule="drop">
+        <i
+          ><svg
+            width="16"
+            height="14"
+            viewBox="0 0 16 14"
+            stroke="currentColor"
+            stroke-width="1.7"
+            fill="none"
+          >
+            <path d="M1 2H7V12H15" /></svg></i
+        >Drop <small></small>
+      </button>
+      <button data-bl-rule="breakdown">
+        <i
+          ><svg
+            width="16"
+            height="14"
+            viewBox="0 0 16 14"
+            stroke="currentColor"
+            stroke-width="1.7"
+            fill="none"
+          >
+            <path d="M1 2L5 5 8 10 15 12" /></svg></i
+        >Breakdown <small></small>
+      </button>
+      <span id="blRuleNote"></span>
+    </div>
+    <div id="blEmpty" hidden>
+      Follow the recording until the first key. Add a key or choose a section to create a
+      reaction.
+    </div>
+    <div id="blEdit">
+      <div class="blTools blSelection">
+        <select id="blSelect" aria-label="Selected key or section rule"></select>
+        <div id="blAt" class="blTools">
+          <label
+            >Time <input id="blTime" type="number" min="0" max="86400" step="any" /> s</label
+          >
+          <label
+            >Curve
+            <select id="blCurve" title="Transition from this key to the next">
+              <option value="smooth">Smooth</option>
+              <option value="linear">Linear</option>
+              <option value="hold">Hold</option>
+            </select>
+          </label>
+        </div>
+        <div id="blOn" class="blTools">
+          <label
+            >Attack <input id="blAttack" type="number" min="0" max="64" step="any"
+          /></label>
+          <label
+            >Release
+            <input id="blRelease" type="number" min="0" max="64" step="any" /> beats</label
+          >
+        </div>
+        <span class="blSpace"></span>
+        <button id="blSource" title="Show selected mix in .mleko">&lt;/&gt; Source</button>
+        <button id="blRemove" title="Remove selected key or reaction">Delete</button>
+      </div>
+      <div id="blWeights"></div>
+      <label id="blPower" for="blAmount"
+        >Influence
+        <input id="blAmount" type="range" min="0" max="100" step="0.1" />
+        <output for="blAmount"></output>
+      </label>
+    </div>
+    <div id="blNote" role="status"></div>
+    <div id="blHint">
+      Drag diamonds to retime. Double-click the chart to add a key. Faders set relative weights.
+    </div>
+  </div>
+</section>

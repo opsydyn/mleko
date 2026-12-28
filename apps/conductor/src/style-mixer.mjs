@@ -18,6 +18,7 @@ export function createStyleMixer(profile, seek) {
   function close() {
     open(false);
   }
+  $('blendOpen').addEventListener('click', close);
   $('mixClose').onclick = () => {
     close();
     $('mixOpen').focus();
@@ -94,7 +95,7 @@ export function createStyleMixer(profile, seek) {
       const t = u * u * (3 - 2 * u);
       const raw = {};
       for (const key of keys) raw[key] = a[key] * (1 - t) + b[key] * t;
-      const weights = profile.resolve(raw);
+      const weights = profile.resolve(raw, time);
       let top = 0,
         sum = 0;
       for (const key of keys) {
@@ -150,9 +151,7 @@ export function createStyleMixer(profile, seek) {
             ? 'Reading the local tag…'
             : profile.detected === 'other'
               ? 'No recognised genre. The tag has no influence.'
-              : 'Genre hint · ' +
-                pct(profile.influence) +
-                ' of the mix. Sound takes priority.'
+              : 'Genre hint · ' + pct(profile.influence) + ' of the mix. Sound takes priority.'
           : 'Genre tags are off. Enable a tag for this file to add up to 15% influence when the sound agrees.'
       );
     }

@@ -1,4 +1,29 @@
-# Mleko · Prism
+# Prism · Blend studio
+
+Open [Cascade.html](dist/Cascade.html) in a desktop browser with WebGL 2 and select **Timeline**. The player runs offline with the bundled Night Current excerpt or a recording dropped onto Stage. Cascade is an example of a Prism score with a five-key arc and three reactions. Switch to **Prism** for a blank timeline that follows the sound. This build is separate from the main app. The stage can flash and move quickly. **Reduce motion** holds the composite still.
+
+[Compare screenshots](dist/Blend-Guide.html) · [Open the project ZIP](dist/Cascade.zip) · [Read Cascade.mleko](Cascade.mleko) · [Style language](COMPILER.md#style-choreography) · [See the drop](evidence/BlendDrop.png) · [Mobile editor](evidence/BlendMobile.png)
+
+![A selected key at six seconds in Cascade, alongside the live Stage](evidence/BlendTimeline.png)
+
+## Make a visual phrase
+
+1. **Start with a key.** Select the diamond at six seconds. The chart shows the resulting mix after section reactions and mixer settings. The faders below it show the selected key's relative weights. Increase Techno and reduce Trance to shift the material from bloom to grid. Influence controls how much of that key replaces the mix from the recording.
+2. **Place the transition.** Drag a diamond, use its left and right arrow keys in tenths of a second, or type the exact time. Shift increases the step to one second. A key can cross its neighbours. Choose Smooth, Linear or Hold to control its path to the next key. Double-click empty space on the chart, or seek and press **Add key**. Use **+** and **−** to zoom around the playhead and the horizontal slider to pan.
+3. **React to the track.** Click a labelled section to seek there, or use the Buildup, Drop and Breakdown buttons. A plus sign adds a rule. The number beside an existing rule counts the matching sections. Try changing Drop to 0 Metal and 100 Techno. With attack at zero it hits immediately. Increase release to let the underlying keys gradually return. A rule with zero detections stays ready for the next track.
+4. **Rehearse.** The chart always shows the checked draft. **Preview on stage** temporarily sends its style weights through the applied score's existing bindings. **End preview**, switching views or closing the panel restores the applied weights. Small screens switch between the editor and stage when previewing. Use the style mixer for a manual override. A locked style bypasses the timeline. Exclusions remain active. Genre tags start off per recording.
+5. **Edit both ways.** **Source** selects that very statement in the [highlighted editor](evidence/BlendSource.png). Edit it, place the caret on a mix and choose **Blends**. The same row is selected visually. Every edit goes through the project compiler. An error keeps the previous performance live. Undo or redo a visual gesture, reset the draft, or use **Apply project** to commit all changes. The project footer can undo an apply.
+6. **Keep the work.** **Save project** downloads the checked entry and three imports. Reopen this ZIP with **Open score**. The ZIP contains the DSL only. Reattach the recording to regenerate the section map. Keys keep their time in seconds, and reactions move with the audio. The project does not store metadata permission or session mixer settings.
+
+The timeline supports 64 timed keys and one rule for each section type. It becomes available for imported scores using a Track genre signal. The detector is heuristic. The demo has two buildups and one drop. A [separate detector test](tests/stage/structure.test.mjs) follows all three section types from analysis to the WASM blend evaluator. The editor uses [one draft](src/blend-editor.mjs), [source spans](src/blend-source.mjs) and the [Blood parser and evaluator](engine/blends.blood).
+
+## Checks for this build
+
+[Browser results](evidence/blends.json) · [Same-frame comparison](evidence/blend-pixels.json) · [30,000 WASM samples](evidence/weights.json) · [Independent calculation](tools/check-blends.cjs) · [Integration tests](tests/blends.test.mjs) · [Source round trips](tests/blend-source.test.mjs) · [Build log](evidence/build.log)
+
+The offline browser check uses a muted Chromium instance with software WebGL. At 14.32 seconds, changing the drop's Metal weight from 72 to 0 shifted the live mix from 67% Metal to 97% Techno. The pixel test compares the central 390 × 280 stage region in the two captures. It checks visual and typed edits, playback, preview isolation, invalid code, dragging a key across a neighbour, application undo, ZIP export and reopening, and 10 viewport widths. The older Prism and Moiré galleries below document the underlying tools. Physical GPU performance remains unmeasured.
+
+# Prism · Original audio controls
 
 Open [dist/Prism.html](dist/Prism.html) locally in a modern browser with WebGL 2. Drop a recording on Stage or choose **Open audio**. **Follow audio** starts on, **Use genre tag** starts off. The included Night Current excerpt works immediately without a file. The Stage can flash and move quickly. **Reduce motion** holds the composite still and suppresses the moving controls.
 
@@ -229,7 +254,7 @@ The packer follows imports from the bundled example scores and includes each ref
 
 To change Blood code, install [Blood 0.0.19](https://github.com/anomalyco/blood/releases/tag/v0.0.19), Clang and wasm-ld on PATH. The verification build used Blood revision 5e13f0cd and LLVM 19. Run `./build.sh` from the kit. Blood generates a local store in `engine/.blood`.
 
-The optional `./verify-ui.sh` tests the Prism tag and patch flows, exports Prism.zip and Alloy.zip, then regenerates Prism-Guide.html. If FFmpeg is installed with the codecs listed in [the format test](tests/genre-formats.py), it also checks temporary conversions of the project's own excerpt. It then rebuilds Moire-Aurora.zip through the UI and checks the downloaded score against the example event trace with [tools/rehearse.mjs](tools/rehearse.mjs). See the [clock comparison](evidence/rehearsal.json). It uses Python 3, Playwright and a system Chromium executable on PATH. It loads the packed HTML into an offline page with muted output. It captures the score views, exercises file handoff and playback, and compares the Web Audio output to numeric references. The tests use software WebGL. Performance on a physical GPU remains unmeasured.
+The optional `./verify-ui.sh` starts with Cascade timeline edits and ZIP export, tests the Prism tag and patch flows, exports Prism.zip and Alloy.zip, then regenerates Prism-Guide.html. If FFmpeg is installed with the codecs listed in [the format test](tests/genre-formats.py), it also checks temporary conversions of the project's own excerpt. It then rebuilds Moire-Aurora.zip through the UI and checks the downloaded score against the example event trace with [tools/rehearse.mjs](tools/rehearse.mjs). See the [clock comparison](evidence/rehearsal.json). It uses Python 3, Playwright and a system Chromium executable on PATH. It loads the packed HTML into an offline page with muted output. It captures the score views, exercises file handoff and playback, and compares the Web Audio output to numeric references. The tests use software WebGL. Performance on a physical GPU remains unmeasured.
 
 [Screenshot gallery](dist/Verification.html) · [Build and regression log](evidence/build.log) · [Moiré checks](evidence/composition.json) · [Analysis tests](evidence/provider.json) · [Player checks](evidence/browser.json) · [File handoff](evidence/handoff.json) · [Stereo transport](evidence/audio.json) · [Original engine fixture](tests/fixtures/parity.json)
 

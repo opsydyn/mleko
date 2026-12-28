@@ -246,6 +246,9 @@
       {{EDITOR}}
       {{MILK_EDITOR}}
       window.instrument = { activate, suspend, loadAudio, installSignals, refreshGenre,
+        stylePlay: () => document.getElementById('play').click(),
+        get playing(){return playing;},
+        seekSeconds: (seconds) => seekTo(min(seconds, max(0,period - 1/data.sr))),
         styleSeek: (fraction) => seekTo(fraction * max(0, period - 1 / data.sr)),
         get modulation(){return modulation;}, get points(){return provider?.points??[];} };
       window.parent.mleko.ready(window.instrument);

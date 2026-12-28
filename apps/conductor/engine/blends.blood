@@ -1,0 +1,325 @@
+namespace mleko
+
+// Styles affect a routed mix, never the independent acoustic measurements.
+// Follow the forward-only register graph so an unused Signal cannot enable styles.
+fn Routing.uses_genre(r: Routing) -> bool {
+    let uses: [bool; 192] = [false; 192]
+    for i in 0..r.code.len() {
+        let op = r.code[i]
+        if op.op == 1 { uses[i] = op.a >= 20.0 && op.a <= 23.0 }
+        else if op.op >= 2 {
+            uses[i] = uses[op.a.to_u64()] || (op.op != 5 && uses[op.b.to_u64()])
+        }
+    }
+    for dest in r.destinations {
+        if dest > 0 && uses[dest-1] { return true }
+    }
+    false
+}
+
+struct StyleRow {
+    kind: u64 = 0    // time, buildup, drop, breakdown
+    seconds: f64 = 0.0
+    trance: f64 = 0.0
+    techno: f64 = 0.0
+    metal: f64 = 0.0
+    neutral: f64 = 0.0
+    amount: f64 = 0.0
+    curve: f64 = 0.0 // outgoing curve for a key, attack in beats for a rule
+    release: f64 = 0.0
+}
+
+fn Parser.styles(mut p: Parser, mut rows: Vec<StyleRow>) fails { Problem } {
+    p.expect("{")?
+    let previous = -1.0
+    let keys = 0u64
+    let used: [bool; 4] = [false; 4]
+    while p.word() != "}" {
+        let row = StyleRow {}
+        if p.take("at")? {
+            if keys >= 64 { fail Problem { at: p.at, message: "At most 64 style keys" } }
+            let at = p.at
+            row.seconds = p.number(0.0, 86400.0, false)?
+            p.expect("s")?
+            if row.seconds <= previous {
+                fail Problem { at, message: "Style times must be strictly increasing" }
+            }
+            previous = row.seconds
+            keys += 1
+        } else if p.take("on")? {
+            let at = p.at
+            if p.take("buildup")? { row.kind = 1 }
+            else if p.take("drop")? { row.kind = 2 }
+            else if p.take("breakdown")? { row.kind = 3 }
+            else { fail Problem { at, message: "Choose buildup, drop or breakdown" } }
+            if used[row.kind] { fail Problem { at, message: "Duplicate style rule for this section" } }
+            used[row.kind] = true
+        } else {
+            fail Problem { at: p.at, message: "Expected at, on or closing brace in styles" }
+        }
+        let mix_at = p.at
+        p.expect("mix")?
+        p.expect("(")?
+        p.argument("trance")?
+        row.trance = p.number(0.0, 100.0, false)?
+        p.expect(",")?
+        p.argument("techno")?
+        row.techno = p.number(0.0, 100.0, false)?
+        p.expect(",")?
+        p.argument("metal")?
+        row.metal = p.number(0.0, 100.0, false)?
+        p.expect(",")?
+        p.argument("neutral")?
+        row.neutral = p.number(0.0, 100.0, false)?
+        if row.trance + row.techno + row.metal + row.neutral == 0.0 {
+            fail Problem { at: mix_at, message: "At least one style weight must be positive" }
+        }
+        p.expect(",")?
+        p.argument("amount")?
+        row.amount = p.number(0.0, 1.0, false)?
+        p.expect(",")?
+        if row.kind == 0 {
+            p.argument("curve")?
+            if p.take("linear")? { row.curve = 0.0 }
+            else if p.take("smooth")? { row.curve = 1.0 }
+            else if p.take("hold")? { row.curve = 2.0 }
+            else { fail Problem { at: p.at, message: "Choose linear, smooth or hold" } }
+        } else {
+            p.argument("attack")?
+            row.curve = p.beats(0.0, 64.0, false)?
+            p.expect(",")?
+            p.argument("release")?
+            row.release = p.beats(0.0, 64.0, false)?
+        }
+        p.expect(")")?
+        rows.push(row)
+    }
+    if rows.len() == 0 { fail Problem { at: p.at, message: "Styles need a time key or section rule" } }
+    p.expect("}")?
+}
+
+// Optional trailer to a v4 routing plan, preserving source order and relative weights.
+fn write_styles(rows: [StyleRow], mut plan: [f64]) {
+    plan[720] = rows.len().to_f64()
+    for i in 0..rows.len() {
+        let j = 721+9*i
+        plan[j] = rows[i].kind.to_f64()
+        plan[j+1] = rows[i].seconds
+        plan[j+2] = rows[i].trance
+        plan[j+3] = rows[i].techno
+        plan[j+4] = rows[i].metal
+        plan[j+5] = rows[i].neutral
+        plan[j+6] = rows[i].amount
+        plan[j+7] = rows[i].curve
+        plan[j+8] = rows[i].release
+    }
+}
+
+fn style_smooth(x: f64) -> f64 {
+    let u = std.num.clamp(x, 0.0, 1.0)
+    u*u*(3.0-2.0*u)
+}
+
+fn style_envelope(attack: f64, release: f64, elapsed: f64, duration: f64) -> f64 {
+    // When the fades overlap, their meeting point keeps the attack:release ratio.
+    let length = attack+release
+    let scale = if length > duration { duration/length } else { 1.0 }
+    let a = attack*scale
+    let r = release*scale
+    if elapsed < a { return style_smooth(elapsed/a) }
+    if duration-elapsed < r { return style_smooth((duration-elapsed)/r) }
+    1.0
+}
+
+// A zero row offset means passthrough. Source order is trance/techno/metal/neutral,
+// while the Track.genre signal ABI starts with other (neutral).
+fn style_component(p: [f64], row: u64, channel: u64, base: f64, strength: f64) -> f64 {
+    if row == 0 { return base }
+    let sum = p[row+2]+p[row+3]+p[row+4]+p[row+5]
+    let weight = if channel == 0 { p[row+5] } else { p[row+1+channel] }
+    let amount = strength*p[row+6]
+    (1.0-amount)*base + amount*(weight/sum)
+}
+
+// No mutable playback state. Seeks, offline previews and live playback use the
+// same absolute time and position in the current section. Validate the entire
+// trailer before writing so even a malformed future cue fails atomically.
+@export("mleko_style_at")
+pub fn style_at(program: [f64], time: f64, section: u32, elapsed: f64, duration: f64,
+                input: [f64], mut dst: [f64]) -> u32 {
+    if program.len() == 0 || !signal_index(program[0], 68) || program[0] == 0.0 ||
+       program.len() != 1+9*program[0].to_u64() || input.len() != 4 || dst.len() < 4 ||
+       !std.f64.is_finite(time) || time < 0.0 || section > 3 ||
+       !std.f64.is_finite(duration) || !(elapsed >= 0.0 && elapsed <= duration) ||
+       (section > 0 && duration == 0.0) { return 0 }
+    let total = 0.0
+    for v in input {
+        if !(v >= 0.0 && v <= 1.0) { return 0 }
+        total += v
+    }
+    if std.f64.abs(total-1.0) > 0.000001 { return 0 }
+
+    let left = 0u64
+    let right = 0u64
+    let overlay = 0u64
+    let previous = -1.0
+    let keys = 0u64
+    let used: [bool; 4] = [false; 4]
+    for i in 0..program[0].to_u64() {
+        let j = 1+9*i
+        if !signal_index(program[j], 4) || !(program[j+6] >= 0.0 && program[j+6] <= 1.0) { return 0 }
+        let sum = 0.0
+        for k in j+2..j+6 {
+            if !(program[k] >= 0.0 && program[k] <= 100.0) { return 0 }
+            sum += program[k]
+        }
+        if sum == 0.0 { return 0 }
+        let kind = program[j].to_u64()
+        let seconds = program[j+1]
+        if kind == 0 {
+            keys += 1
+            if keys > 64 || !(seconds >= 0.0 && seconds <= 86400.0 && seconds > previous) ||
+               !signal_index(program[j+7], 3) || program[j+8] != 0.0 { return 0 }
+            previous = seconds
+            if seconds <= time { left = j }
+            else if right == 0 { right = j }
+        } else {
+            if used[kind] || seconds != 0.0 || !(program[j+7] >= 0.0 && program[j+7] <= 64.0) ||
+               !(program[j+8] >= 0.0 && program[j+8] <= 64.0) { return 0 }
+            used[kind] = true
+            if section.to_u64() == kind { overlay = j }
+        }
+    }
+
+    let fade = 0.0
+    if left != 0 && right != 0 {
+        let u = (time-program[left+1])/(program[right+1]-program[left+1])
+        if program[left+7] == 0.0 { fade = u }
+        else if program[left+7] == 1.0 { fade = style_smooth(u) }
+    }
+    let strength = if overlay == 0 { 0.0 } else {
+        style_envelope(program[overlay+7], program[overlay+8], elapsed, duration)
+    }
+    let result: [f64; 4] = [0.0; 4]
+    for c in 0..4 {
+        let a = style_component(program, left, c, input[c], 1.0)
+        let b = style_component(program, right, c, input[c], 1.0)
+        result[c] = style_component(program, overlay, c, (1.0-fade)*a+fade*b, strength)
+    }
+    for c in 0..4 { dst[c] = result[c] }
+    4
+}
+
+test "style trailer keeps source order, decimals and units, including comments" {
+    let p = Parser { code: "{ at 0.25s mix(trance: 4.5, techno: 1, metal: 0, neutral: 0, amount: 0.6, curve: smooth) # 🌈\n on breakdown mix(trance: 0, techno: 1, metal: 0, neutral: 0, amount: 1, attack: 0.5beat, release: 2beat) }" }
+    p.next()?
+    let rows: Vec<StyleRow> = []
+    p.styles(mut rows)?
+    let plan: [f64; 739] = [0.0; 739]
+    write_styles(rows, mut plan)
+    assert plan[720] == 2.0
+    assert plan[721] == 0.0 && plan[722] == 0.25 && plan[723] == 4.5
+    assert plan[727] == 0.6 && plan[728] == 1.0 && plan[730] == 3.0
+    assert plan[737] == 0.5 && plan[738] == 2.0
+}
+
+test "styles require an actual path from genre to a bound control" {
+    let r = Routing {}
+    let genre = r.emit(1, 21.0, 0.0, 0)?
+    let bass = r.emit(1, 25.0, 0.0, 0)?
+    r.destinations[0] = bass+1
+    assert !r.uses_genre()
+    let product = r.emit(4, bass.to_f64(), genre.to_f64(), 0)?
+    let negated = r.emit(5, product.to_f64(), 0.0, 0)?
+    r.destinations[1] = negated+1
+    assert r.uses_genre()
+}
+
+test "style keys interpolate endpoint mixes using the left key's curve" {
+    let program: [f64; 19] = [
+        2.0,
+        0.0, 1.0, 3.0, 1.0, 0.0, 0.0, 0.5, 0.0, 0.0,
+        0.0, 5.0, 0.0, 0.0, 2.0, 0.0, 1.0, 2.0, 0.0
+    ]
+    let input: [f64; 4] = [1.0, 0.0, 0.0, 0.0]
+    let out: [f64; 4] = [0.0; 4]
+    assert style_at(program, 0.0, 0, 0.0, 0.0, input, mut out) == 4
+    assert out[0] == 1.0
+    assert style_at(program, 3.0, 0, 0.0, 0.0, input, mut out) == 4
+    assert out[0] == 0.25 && out[1] == 0.1875 && out[2] == 0.0625 && out[3] == 0.5
+    program[8] = 1.0
+    assert style_at(program, 2.0, 0, 0.0, 0.0, input, mut out) == 4
+    assert out[3] == 0.15625
+    program[8] = 2.0
+    assert style_at(program, 4.99, 0, 0.0, 0.0, input, mut out) == 4
+    assert out[3] == 0.0 && out[1] == 0.375
+    assert style_at(program, 5.0, 0, 0.0, 0.0, input, mut out) == 4
+    assert out[3] == 1.0
+    assert style_at(program, 50.0, 0, 0.0, 0.0, input, mut out) == 4
+    assert out[3] == 1.0
+}
+
+test "style section fades scale together and overlay the timeline" {
+    let program: [f64; 19] = [
+        2.0,
+        2.0, 0.0, 0.0, 3.0, 0.0, 0.0, 0.5, 2.0, 4.0,
+        0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0
+    ]
+    let input: [f64; 4] = [1.0, 0.0, 0.0, 0.0]
+    let out: [f64; 4] = [0.0; 4]
+    assert style_at(program, 5.0, 1, 1.0, 3.0, input, mut out) == 4
+    assert out[1] == 1.0
+    assert style_at(program, 5.0, 2, 0.5, 3.0, input, mut out) == 4
+    assert out[1] == 0.75 && out[2] == 0.25
+    assert style_at(program, 5.0, 2, 1.0, 3.0, input, mut out) == 4
+    assert out[1] == 0.5 && out[2] == 0.5
+    assert style_at(program, 5.0, 2, 2.0, 3.0, input, mut out) == 4
+    assert out[1] == 0.75 && out[2] == 0.25
+    assert style_at(program, 5.0, 2, 3.0, 3.0, input, mut out) == 4
+    assert out[1] == 1.0
+    program[8] = 0.0
+    program[9] = 0.0
+    assert style_at(program, 5.0, 2, 0.0, 3.0, input, mut out) == 4
+    assert out[1] == 0.5 && out[2] == 0.5
+}
+
+test "style ABI rejects bad frames and even malformed future rules before writing" {
+    let program: [f64; 19] = [
+        2.0,
+        1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0,
+        2.0, 0.0, 0.0, 0.0, 2.0, 0.0, 1.0, 2.0, 0.0
+    ]
+    let input: [f64; 4] = [1.0, 0.0, 0.0, 0.0]
+    let out: [f64; 4] = [77.0; 4]
+    assert style_at(program, -1.0, 0, 0.0, 0.0, input, mut out) == 0
+    assert style_at(program, 1.0, 4, 0.0, 1.0, input, mut out) == 0
+    assert style_at(program, 1.0, 1, 2.0, 1.0, input, mut out) == 0
+    input[1] = 0.1
+    assert style_at(program, 1.0, 1, 0.0, 1.0, input, mut out) == 0
+    input[1] = 0.0
+    program[0] = 1.0
+    assert style_at(program, 1.0, 1, 0.0, 1.0, input, mut out) == 0
+    program[0] = 2.0
+    program[10] = 1.0
+    assert style_at(program, 1.0, 1, 0.0, 1.0, input, mut out) == 0
+    program[10] = 2.0
+    program[18] = 65.0
+    assert style_at(program, 1.0, 1, 0.0, 1.0, input, mut out) == 0
+    for v in out { assert v == 77.0 }
+}
+
+test "style syntax rejects ambiguous keys, duplicate sections and empty mixes" {
+    for code in [
+        "{}",
+        "{ at 1s mix(trance:1,techno:1,metal:0,neutral:0,amount:1,curve:hold) at 1s mix(trance:1,techno:1,metal:0,neutral:0,amount:1,curve:linear) }",
+        "{ on drop mix(trance:1,techno:1,metal:0,neutral:0,amount:1,attack:0beat,release:1beat) on drop mix(trance:1,techno:1,metal:0,neutral:0,amount:1,attack:0beat,release:1beat) }",
+        "{ at 2s mix(trance:0,techno:0,metal:0,neutral:0,amount:0,curve:linear) }",
+        "{ on buildup mix(trance:1,techno:1,metal:0,neutral:0,amount:1,attack:2s,release:1beat) }"
+    ] {
+        let p = Parser { code: code.clone() }
+        p.next()?
+        let rows: Vec<StyleRow> = []
+        let bad = try p.styles(mut rows)
+        assert bad.is_err()
+    }
+}

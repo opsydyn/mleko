@@ -2,6 +2,9 @@
 set -eu
 cd "$(dirname "$0")"
 mkdir -p evidence
+python3 -B tests/blends.py >evidence/blends.json
+node tools/blend-report.mjs
+python3 -B tests/blend-guide.py >evidence/blend-pixels.json
 python3 -B tests/genre.py >evidence/genre.json
 python3 -B tests/genre-render.py >evidence/genre-render.json
 if command -v ffmpeg >/dev/null 2>&1; then
@@ -26,4 +29,4 @@ python3 -B tests/weave/transport.py >evidence/audio.json
 node tools/genre-report.mjs
 python3 -B tests/genre-guide.py >evidence/genre-pixels.json
 node tools/report.mjs
-cat evidence/genre.json evidence/genre-pixels.json evidence/genre-render.json evidence/rehearsal.json evidence/scene.json evidence/scene-cues.json evidence/scene-events.json evidence/scene-layout.json evidence/patch-performance.json evidence/patch.json evidence/patch-tools.json evidence/studio.json evidence/studio-live.json evidence/imports.json evidence/composition.json evidence/provider.json evidence/browser.json evidence/handoff.json evidence/audio.json
+cat evidence/blends.json evidence/genre.json evidence/genre-pixels.json evidence/genre-render.json evidence/rehearsal.json evidence/scene.json evidence/scene-cues.json evidence/scene-events.json evidence/scene-layout.json evidence/patch-performance.json evidence/patch.json evidence/patch-tools.json evidence/studio.json evidence/studio-live.json evidence/imports.json evidence/composition.json evidence/provider.json evidence/browser.json evidence/handoff.json evidence/audio.json

@@ -28,7 +28,17 @@ export async function makeEngine(binary, data, defaults = {}) {
   const output = reserve(Uint8Array, 512);
   // Compile into a transaction buffer, never the active render slots.
   const partIndex = reserve(Uint32Array, 1025);
-  const wire = reserve(Float64Array, 720);
+  const wire = reserve(Float64Array, 1324);
+  // A checked draft owns a copy of its style program. Neither inspecting nor
+  // auditioning one writes to the live route or geometry buffers.
+  const stylePrograms = new WeakMap();
+  const styleCode = reserve(Float64Array, 604);
+  const styleInput = reserve(Float64Array, 4),
+    styleOutput = reserve(Float64Array, 4);
+  const sectionTypes = ['at', 'buildup', 'drop', 'breakdown'];
+  const curves = ['linear', 'smooth', 'hold'];
+  let installedStyle,
+    sectionCache = new WeakMap();
   const routes = reserve(Float64Array, 624);
   const audioSignals = reserve(Float64Array, 32);
   // The first four extended observations are effective visual weights.
@@ -85,6 +95,7 @@ export async function makeEngine(binary, data, defaults = {}) {
   let beatStarts = [];
   function setStructure(map) {
     structure = map;
+    sectionCache = new WeakMap();
     unlayeredEvents =
       current?.conduct && !current.swarm?.timeline
         ? (map?.events ?? []).filter((e) => e.confidence >= 0.6)
@@ -169,6 +180,7 @@ export async function makeEngine(binary, data, defaults = {}) {
       doc.address(visual.address(decoder.decode(bytes.subarray(0, at)).length));
     refreshViews();
     input.view.set(bytes);
+    wire.view.fill(0, 720);
     const error = (inspect ? wasm.mleko_inspect : wasm.mleko_compile)(
       input.ptr,
       bytes.length,
@@ -207,7 +219,28 @@ export async function makeEngine(binary, data, defaults = {}) {
     const record = { ok: true, kind, title: text };
     if (project) record.imports = project.imports;
     if (linked) {
-      const ext = wire.view.subarray(96);
+      const ext = wire.view.subarray(96, 720);
+      const n = wire.view[720];
+      if (n) {
+        if (!Number.isInteger(n) || n < 1 || n > 67) throw Error('Unsupported style program');
+        const program = wire.view.slice(720, 721 + 9 * n);
+        stylePrograms.set(record, program);
+        record.styles = Object.freeze(
+          Array.from({ length: n }, (_, i) => {
+            const [k, time, trance, techno, metal, neutral, amount, a, release] =
+              program.subarray(1 + 9 * i);
+            return Object.freeze({
+              kind: sectionTypes[k],
+              trance,
+              techno,
+              metal,
+              neutral,
+              amount,
+              ...(k ? { attack: a, release } : { time, curve: curves[a] }),
+            });
+          })
+        );
+      }
       if (ext[0] !== 1) throw Error('Unsupported signal program');
       const targets = controls.filter((_, i) => ext[6 + i] !== 0);
       const conflict = visual.conduct?.outputs.find((out) => targets.includes(out.target));
@@ -361,7 +394,7 @@ export async function makeEngine(binary, data, defaults = {}) {
     if (!preview && !(flags & 1)) plan.view.fill(0);
     const result = Object.freeze(record);
     if (!preview) {
-      if (linked) routes.view.set(wire.view.subarray(96));
+      if (linked) routes.view.set(wire.view.subarray(96, 720));
       current = result;
       setStructure(structure);
     }
@@ -668,6 +701,67 @@ export async function makeEngine(binary, data, defaults = {}) {
     const beat = (beatStarts[lo - 1] ?? 0) + ((time - (section?.time ?? 0)) * tempo) / 60;
     return { events, lo, section, kind, tempo, beat };
   }
+  // Styles can react even if no 3D actor has a cue for the section. Share the
+  // detector and sensitivity, but do not filter events by the actor's script.
+  function styleSections(score = current) {
+    if (!score) return [];
+    if (!sectionCache.has(score)) {
+      const threshold = Math.min(0.96, 0.6 / (score.swarm?.timeline?.sensitivity || 1));
+      const events = (structure?.events ?? []).filter(
+        (e) => e.confidence >= threshold && sectionTypes.indexOf(e.kind) > 0
+      );
+      sectionCache.set(
+        score,
+        Object.freeze(
+          events
+            .map((e, i) =>
+              Object.freeze({
+                ...e,
+                bpm: e.bpm || events[0]?.bpm || structure?.tempo || 120,
+                end: events[i + 1]?.time ?? structure.duration,
+              })
+            )
+            .filter((e) => e.end > e.time)
+        )
+      );
+    }
+    return sectionCache.get(score);
+  }
+  function blendAt(time, weights, score = current) {
+    const program = stylePrograms.get(score);
+    if (!program) return weights;
+    const events = styleSections(score);
+    let lo = 0,
+      hi = events.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1;
+      if (time >= events[mid].time) lo = mid + 1;
+      else hi = mid;
+    }
+    const e = events[lo - 1],
+      live = e && time < e.end;
+    refreshViews();
+    if (installedStyle !== program) {
+      styleCode.view.set(program);
+      installedStyle = program;
+    }
+    styleInput.view.set([weights.other, weights.trance, weights.techno, weights.metal]);
+    const written = wasm.mleko_style_at(
+      styleCode.ptr,
+      program.length,
+      time,
+      live ? sectionTypes.indexOf(e.kind) : 0,
+      live ? ((time - e.time) * e.bpm) / 60 : 0,
+      live ? ((e.end - e.time) * e.bpm) / 60 : 0,
+      styleInput.ptr,
+      4,
+      styleOutput.ptr,
+      4
+    );
+    if (written !== 4) throw Error('Invalid style mix or clock');
+    const [other, trance, techno, metal] = styleOutput.view;
+    return { other, trance, techno, metal };
+  }
   function driveMilk(time, signals = {}) {
     const { events, lo, section, kind, tempo, beat } = musicClock(time);
     const elapsed = section ? time - section.time : 0;
@@ -872,6 +966,8 @@ export async function makeEngine(binary, data, defaults = {}) {
     },
     scan,
     setStructure,
+    styleSections,
+    blendAt,
     musicalBeat: (time) => musicClock(time).beat,
     get sections() {
       return arrangement?.events ?? unlayeredEvents;

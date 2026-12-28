@@ -209,7 +209,35 @@ bind backdrop.q12 <- fire
 
 [The Blood estimator](engine/style.blood) compares roughly 20 ms RMS levels with the preceding 50 ms across four bands. It measures periodicity of the resulting onset envelope over candidate pulse rates of 84–190 BPM. It combines regularity with side power, bass, midrange sustain and brightness. Silence, very short clips, weak evidence and isolated hits favour Neutral. It returns 8 for a valid window, with the eight scalars in the table's order. It returns 0 for rejected input. The output is a heuristic visual control. It does not provide calibrated genre probabilities.
 
-[The signal provider](weave/src/bank.mjs) interpolates adjacent estimates with smoothstep using absolute time. `styles` contains the keyframes. `styleAt(seconds)` returns a repeatable snapshot at the requested time. The [mixer](src/genre-profile.mjs) removes excluded styles and normalizes the automatic and authored palettes separately. Empty palettes resolve to Neutral. The final mix is a linear interpolation from the authored palette to the acoustic palette with coefficient `follow`. The top strip uses the same mapping at 1440 display positions.
+[The signal provider](weave/src/bank.mjs) interpolates adjacent estimates with smoothstep using absolute time. `styles` contains the keyframes. `styleAt(seconds)` returns a repeatable snapshot at the requested time. The [mixer](src/genre-profile.mjs) removes excluded styles and normalizes the automatic and authored palettes separately. Empty palettes resolve to Neutral. An optional score timeline processes the acoustic mix before the mixer interpolates from the manual palette to that result with coefficient `follow`. Exclusions apply again after the timeline. The top strip uses the same mapping at 1440 display positions.
+
+### Style choreography
+
+An entry score with a binding that uses `Track.genre` may include one non-empty `styles` block. The binding can reference the field through a Signal. The examples below refer to the imported track named `song`. See [Cascade](Cascade.mleko) for the complete score.
+
+```mleko
+styles {
+  at 0s mix(trance: 0, techno: 0, metal: 0, neutral: 1, amount: 0, curve: smooth)
+  at 12s mix(trance: 3, techno: 1, metal: 0, neutral: 0, amount: 1, curve: hold)
+  on buildup mix(trance: 1, techno: 0, metal: 0, neutral: 0, amount: 0.6, attack: 4beat, release: 1beat)
+  on drop mix(trance: 0, techno: 2, metal: 3, neutral: 0, amount: 1, attack: 0beat, release: 8beat)
+  on breakdown mix(trance: 1, techno: 0, metal: 0, neutral: 4, amount: 0.9, attack: 2beat, release: 4beat)
+}
+bind backdrop.q10 <- song.genre.trance
+```
+
+| Field | Type and bounds | Playback |
+| --- | --- | --- |
+| `at` | Seconds, 0 to 86400, strictly increasing | Up to 64 keys on the recording clock. The sound supplies the mix before the first key. The last key continues to the end. |
+| `trance`, `techno`, `metal`, `neutral` | Relative numbers from 0 to 100, at least one positive | Normalized to sum to one. Neutral drives `genre.other`. |
+| `amount` | Ratio from 0 to 1 | At a key, 0 follows the acoustic mix, 1 uses the specified weights. A reaction overlays the keyed result using this ratio times its envelope. |
+| `curve` | `smooth`, `linear` or `hold` | The left key selects smoothstep, linear interpolation or no change up to the next key. Both endpoints mix against the sound at the current time. |
+| `on` | `buildup`, `drop`, `breakdown` | Each optional rule runs on every matching detected section until the next section or track end. |
+| `attack`, `release` | 0 to 64 beats each | Smooth fade in from the start and out before the end. A zero value is immediate. Short sections compress both ramps proportionally using the local tempo. |
+
+Arguments are required in the shown order. Decimal literals have a ten-character limit. The existing total score and compiler limits also apply. The [section detector](src/choreography/structure.mjs) supplies boundaries using the scene sensitivity, or 1 when absent. A section can drive a style even when no 3D cue listens to it. Missing sections leave a reaction dormant. Time keys stay at their authored seconds when the recording changes.
+
+The [visual editor](src/blend-editor.mjs) and [source map](src/blend-source.mjs) work on the entry file of imported compositions. Each gesture proposes a local text edit, checks the entire linked project and updates the same draft as Code. Reordering keys moves their statements while retaining surrounding comments and spacing. A 50-step visual undo history is local to that edit session. Text edits, project changes and resets invalidate it. Saving packages the checked sources. There is no separate timeline file.
 
 ### Consent and session controls
 
@@ -264,7 +292,7 @@ The JS API `engine.modulate(seconds, field, points, manualKey, manualAge, genre,
 
 ## WASM ABI v4 for linked scores
 
-The compiler takes the same arguments as v3. Supply 720 doubles for a general client. An unlinked score still writes just the original 96 slots. For linked programs, slot 0 is 4, the 0x04 capability flag denotes signal routing (values 5 or 7), and the previous section offsets remain unchanged. A Stage with a passage bank uses the Weave data slots even when it has no separate Weave view. The host exposes this subset as `plan.analysis`.
+The compiler takes the same arguments as v3. Supply 1324 doubles for a general client. A 720-slot linked buffer remains valid for scores without a styles block. An unlinked score still writes just the original 96 slots. For linked programs, slot 0 is 4, the 0x04 capability flag denotes signal routing (values 5 or 7), and the previous section offsets remain unchanged. A Stage with a passage bank uses the Weave data slots even when it has no separate Weave view. The host exposes this subset as `plan.analysis`.
 
 | Slots | Contents |
 | --- | --- |
@@ -274,6 +302,12 @@ The compiler takes the same arguments as v3. Supply 720 doubles for a general cl
 | 144–719 | Up to 192 triples of opcode and two operands. Opcodes 0 through 5 encode literal, input, add, subtract, multiply and negate. Instruction operands reference zero-based earlier registers. |
 
 [The VM](engine/modulation.blood) exports `mleko_modulate(programPtr, 624, livePtr, 32, outPtr, 41)` with f64 slices. Slots 24–31 are described under Track genre above. A legacy 25-slot call uses a whole style ordinal in slot 24, ordered other, trance, techno and metal. A 24-slot call selects Neutral. Both supply zero acoustic measurements. The program starts at plan slot 96. Live input holds Side power share, Mid power share, level and correlation, then nine pairs of age in seconds and kind, then manual age and key. Negative ages mean pending or absent. Kinds 0–5 mean generic, beat, transient, widening, narrowing and manual. Manual key zero disables the live trigger. The VM returns 41 on success and writes the 39 controls, strongest pulse and one-based key. A rejected program or invalid observation returns zero and leaves the output untouched. The mesh accepts the original 24 motion values or an extended 28 with bend, twist, ripple and key.
+
+### Optional style program
+
+Clear slot 720 before reuse. When present it holds the row count, followed by nine doubles per statement in source order. The fields are kind (0 key, 1 buildup, 2 drop, 3 breakdown), seconds, four relative weights in source order, amount, curve (0 linear, 1 smooth, 2 hold) or attack, then release. Unused seconds and release slots are zero. The 624-double routing slice still ends at slot 719.
+
+[Blood](engine/blends.blood) exports `mleko_style_at(programPtr, 1 + 9 * count, seconds, kind, elapsedBeats, durationBeats, inputPtr, 4, outputPtr, 4)`. Point the program at slot 720. Use kind 0 and zero timing outside sections. The two normalized vectors use VM order **other, trance, techno, metal**. Success returns 4. Invalid input returns 0 without writing. Pass the mixed result to the existing modulation VM. The host offers `engine.styleSections(plan)` and `engine.blendAt(seconds, weights, plan)` for a checked draft or, by default, the current plan. The mixer applies opt-in hints beforehand and manual faders and exclusions afterward. The separate `Track.audio` measurement lanes remain unchanged.
 
 ## WASM ABI v3 for unlinked scores
 

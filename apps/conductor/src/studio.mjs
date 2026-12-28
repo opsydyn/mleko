@@ -3,6 +3,7 @@
 export function createScoreStudio({
   archive,
   createScoreDraft,
+  blendEditor,
   sceneEditor,
   canvas,
   notify,
@@ -12,6 +13,8 @@ export function createScoreStudio({
   const $ = (id) => document.getElementById(id);
   const panel = $('modules'),
     trigger = $('imports'),
+    blendOpen = $('blendOpen'),
+    blendMode = $('blendMode'),
     list = $('moduleList');
   const editor = $('moduleEditor'),
     code = $('moduleCode'),
@@ -24,6 +27,7 @@ export function createScoreStudio({
     code: showCode,
     edit(changes) {
       patch.forget();
+      blend.forget();
       for (const [file, text] of Object.entries(changes)) draft.edit(file, text);
       check(Object.keys(changes)[0]);
     },
@@ -32,32 +36,67 @@ export function createScoreStudio({
     code: showCode,
     edit(text) {
       scene.forget();
+      blend.forget();
       draft.edit(entry(), text);
       check(entry());
     },
   });
-  const patching = () => panel.classList.contains('patching');
-  const scening = () => panel.classList.contains('scening');
-  function mode(visual) {
-    const isScene = visual === 'scene';
-    visual = !!visual;
-    panel.classList.toggle('scening', isScene);
-    $('sceneMode').setAttribute('aria-pressed', String(isScene));
-    panel.classList.toggle('patching', visual);
-    $('patchCode').setAttribute('aria-pressed', String(!visual));
-    $('patchMode').setAttribute('aria-pressed', String(visual && !isScene));
-    $('patchOpen').setAttribute('aria-expanded', String(visual && panel.open));
-    trigger.setAttribute('aria-expanded', String(!visual && panel.open));
-    $('moduleTitle').textContent = isScene
-      ? 'Scene studio'
-      : visual
-        ? 'Patch canvas'
-        : 'Score studio';
-    if (!visual || isScene) patch.hide();
-    if (!isScene) scene.hide();
+  const blend = blendEditor({
+    code: showCode,
+    edit(text) {
+      scene.forget();
+      patch.forget();
+      draft.edit(entry(), text);
+      check(entry());
+    },
+  });
+  const patchOpen = $('patchOpen');
+  const modes = {
+    code: { title: 'Score studio', button: $('patchCode'), opener: trigger, target: editor },
+    canvas: {
+      title: 'Patch canvas',
+      button: $('patchMode'),
+      opener: patchOpen,
+      target: $('patchCanvas'),
+      visual: patch,
+    },
+    scene: {
+      title: 'Scene studio',
+      button: $('sceneMode'),
+      opener: patchOpen,
+      target: $('scenePlay'),
+      visual: scene,
+    },
+    blends: {
+      title: 'Blend studio',
+      button: blendMode,
+      opener: blendOpen,
+      target: $('blendWorkspace'),
+      visual: blend,
+    },
+  };
+  let view = modes.code;
+  const hasBlends = (plan) => !!(plan?.imports?.length && plan.routes?.genre);
+  function offerBlends(plan) {
+    // Keep an incomplete draft accessible while the user repairs its source.
+    const show = hasBlends(plan) || (pending() && hasBlends(base.plan));
+    if (!show && view === modes.blends) mode(modes.code);
+    blendOpen.hidden = blendMode.hidden = !show;
+  }
+  function mode(next) {
+    if (view !== next) view.visual?.hide();
+    view = next;
+    panel.classList.toggle('blending', view === modes.blends);
+    panel.classList.toggle('scening', view === modes.scene);
+    panel.classList.toggle('patching', !!view.visual);
+    for (const item of Object.values(modes))
+      item.button.setAttribute('aria-pressed', String(item === view));
+    for (const opener of [trigger, patchOpen, blendOpen])
+      opener.setAttribute('aria-expanded', String(view.opener === opener && panel.open));
+    $('moduleTitle').textContent = view.title;
   }
   function showCode(name = entry(), range) {
-    mode(false);
+    mode(modes.code);
     if (!result?.ok && result) return jump();
     choose(name);
     editor.focus();
@@ -85,7 +124,10 @@ export function createScoreStudio({
     let a = 0,
       b = 0;
     while (a < Math.min(before.length, text.length) && before[a] === text[a]) a++;
-    while (b < Math.min(before.length, text.length) - a && before.at(-1 - b) === text.at(-1 - b))
+    while (
+      b < Math.min(before.length, text.length) - a &&
+      before.at(-1 - b) === text.at(-1 - b)
+    )
       b++;
     function offset(n) {
       let i = 0;
@@ -113,7 +155,7 @@ export function createScoreStudio({
     if (text.length > 65536) code.textContent = text;
     else {
       const tokens =
-        /#[^\r\n]*|"[^"\r\n]*"|\b(?:score|source|import|from|with|let|bind|on|as|entity|repeat|conduct|choreograph|envelope)\b|\b[A-Z]\w*\b|\b\d+(?:\.\d+)?(?:beat|ms|samples|s)?\b/g;
+        /#[^\r\n]*|"[^"\r\n]*"|\b(?:score|source|import|from|with|let|bind|on|as|entity|repeat|conduct|choreograph|envelope|styles|at|mix|curve|linear|smooth|hold|attack|release|amount|neutral|trance|techno|metal|buildup|drop|breakdown)\b|\b[A-Z]\w*\b|\b\d+(?:\.\d+)?(?:beat|ms|samples|s)?\b/g;
       const fragment = document.createDocumentFragment();
       let offset = 0;
       for (const match of text.matchAll(tokens)) {
@@ -200,8 +242,10 @@ export function createScoreStudio({
   function menu() {
     clearTimeout(menuTimer);
     swap.hidden = true;
-    if (!result?.ok || path === entry() || !panel.open || patching()) return;
-    const direct = base.engine.imports(draft.read(entry()), entry()).filter((e) => e.path === path);
+    if (!result?.ok || path === entry() || !panel.open || view.visual) return;
+    const direct = base.engine
+      .imports(draft.read(entry()), entry())
+      .filter((e) => e.path === path);
     if (!direct.length) return;
     swap.hidden = false;
     swap.disabled = true;
@@ -230,7 +274,9 @@ export function createScoreStudio({
       }
       swap.replaceChildren(
         new Option(
-          items.length ? 'Swap ' + (direct.length === 1 ? direct[0].role : 'import') : 'No matches',
+          items.length
+            ? 'Swap ' + (direct.length === 1 ? direct[0].role : 'import')
+            : 'No matches',
           ''
         ),
         ...items
@@ -264,9 +310,10 @@ export function createScoreStudio({
     }
     buttons();
     describe();
+    offerBlends(linked);
     menu();
-    $('sceneMode').hidden = !scening() && !linked?.swarm?.timeline?.reactions;
-    if (patching() && panel.open) (scening() ? scene : patch).show({ base, draft, result });
+    $('sceneMode').hidden = view !== modes.scene && !linked?.swarm?.timeline?.reactions;
+    if (panel.open) view.visual?.show({ base, draft, result });
     const tab = [...list.children].find((el) => el.dataset.module === name);
     if (tab && panel.open) tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
@@ -305,7 +352,7 @@ export function createScoreStudio({
   }
   function jump() {
     if (!result || result.ok) return;
-    mode(false);
+    mode(modes.code);
     choose(result.file);
     const text = draft.read(path);
     const at = normalized(text.slice(0, result.offset)).length;
@@ -326,17 +373,27 @@ export function createScoreStudio({
   }
   function close() {
     clearTimeout(menuTimer);
-    const opener = patching() ? $('patchOpen') : trigger;
+    const { opener } = view;
     panel.close();
-    mode(false);
-    opener.focus();
+    mode(modes.code);
+    if (opener.closest('[hidden]')) trigger.focus();
+    else opener.focus();
   }
-  function open(visual = false) {
+  function open(next = modes.code) {
+    if (next === modes.blends && blendMode.hidden) return;
+    const caret =
+      panel.open && next === modes.blends && view === modes.code && draft && path === entry()
+        ? editor.selectionStart
+        : null;
     if (!panel.open) panel.show();
-    mode(visual);
+    mode(next);
     if (!draft) begin(current());
     else if (!result) check();
     else choose(path);
+    if (view === modes.blends) {
+      if (caret !== null) blend.selectSource(caret);
+      view.target.focus({ preventScroll: true });
+    }
   }
   function sync() {
     if (committing || current().plan === base?.plan) return;
@@ -345,8 +402,10 @@ export function createScoreStudio({
     positions.clear();
     patch.reset();
     scene.reset();
+    blend.forget();
     previous = draft = base = linked = result = null;
     redo = false;
+    offerBlends(current().plan);
     if (panel.open) {
       if (trigger.hidden) close();
       else begin(current());
@@ -377,10 +436,9 @@ export function createScoreStudio({
       }
       previous = old;
       redo = undo && !redo;
+      blend.forget();
       begin(current(), preferred);
-      (scening() ? $('scenePlay') : patching() ? $('patchCanvas') : editor).focus({
-        preventScroll: true,
-      });
+      view.target.focus({ preventScroll: true });
     } finally {
       committing = false;
     }
@@ -393,7 +451,8 @@ export function createScoreStudio({
     // Import edits are private to the composition. Other bundled scores
     // still follow edits in their own tabs unless explicitly overridden.
     const overrides = { ...base.options.overrides };
-    for (const name of draft.changed()) if (name !== entry()) overrides[name] = draft.read(name);
+    for (const name of draft.changed())
+      if (name !== entry()) overrides[name] = draft.read(name);
     next.options.overrides = Object.freeze(overrides);
     install(next);
   }
@@ -419,6 +478,7 @@ export function createScoreStudio({
   editor.oninput = () => {
     scene.forget();
     patch.forget();
+    blend.forget();
     draft.edit(path, editedText(draft.read(path), editor.value));
     result = null;
     clearTimeout(timer);
@@ -435,18 +495,19 @@ export function createScoreStudio({
     try {
       patch.forget();
       scene.forget();
+      blend.forget();
       draft.swap(path, candidate, swap.selectedOptions[0].dataset.role);
       check(candidate);
     } catch (error) {
       report(error.message, 'bad');
     }
   };
-  trigger.onclick = () => (panel.open && !patching() ? close() : open());
-  $('patchOpen').onclick = () => (panel.open && patching() ? close() : open(true));
-  $('patchMode').onclick = () => open(true);
-  $('sceneMode').onclick = () => open('scene');
-  $('patchCode').onclick = () =>
-    scening() ? scene.reveal() : patching() ? patch.reveal() : editor.focus();
+  for (const item of [modes.code, modes.canvas, modes.blends])
+    item.opener.onclick = () =>
+      panel.open && view.opener === item.opener ? close() : open(item);
+  for (const item of [modes.canvas, modes.scene, modes.blends])
+    item.button.onclick = () => open(item);
+  modes.code.button.onclick = () => (view.visual ? view.visual.reveal() : editor.focus());
   $('moduleClose').onclick = close;
   $('moduleApply').onclick = applyProject;
   $('moduleUndo').onclick = () => {
@@ -455,6 +516,7 @@ export function createScoreStudio({
   $('moduleReset').onclick = () => {
     patch.forget();
     scene.forget();
+    blend.forget();
     draft.reset(detached().includes(path) ? path : undefined);
     const preferred = path;
     path = null;
@@ -463,6 +525,9 @@ export function createScoreStudio({
   $('moduleSave').onclick = () => download(path, draft.read(path), 'text/plain;charset=utf-8');
   $('projectSave').onclick = save;
   status.onclick = jump;
+  panel.addEventListener('keydown', (e) => {
+    if (view === modes.blends && !e.defaultPrevented) blend.key(e);
+  });
   document.addEventListener('keydown', (e) => {
     if (!panel.open || e.defaultPrevented) return;
     if (e.key === 'Escape') {

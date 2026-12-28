@@ -1,0 +1,30 @@
+/* Share the canvas split, including its compact toolbar and project footer. */
+#modules:not(.blending) #blendWorkspace,
+#modules.blending #patchWorkspace,
+#modules.blending #sceneWorkspace,
+#blendOpen[hidden] {
+  display: none;
+}
+
+/* Expanding the patch canvas should not hide the performance in Blends. */
+@media (min-width: 1200px) {
+  #modules.blending.patchFull {
+    width: 67%;
+  }
+  main:has(#modules.blending.patchFull[open]) iframe:not([inert]) {
+    visibility: visible;
+  }
+}
+
+/* Code is narrower than the other views, even on a large desktop. */
+#modules > header {
+  container-type: inline-size;
+}
+@container (max-width: 600px) {
+  #studioMode:has(#blendMode:not([hidden])) {
+    margin-right: auto;
+  }
+  #moduleTitle:has(+ #studioMode #blendMode:not([hidden])) {
+    display: none;
+  }
+}
