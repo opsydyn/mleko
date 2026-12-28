@@ -33,9 +33,22 @@ laps=json.loads((e/'conductor-laps.json').read_text())
 require(len(laps)==6 and all(x['seconds']==1800 and x['curveError']<1e-8 for x in laps),'simulated wraps')
 hardware=read('conductor-hardware')
 touch=read('conductor-touch')
-require(hardware['mounts']==26 and hardware['live']['locked'] and not hardware['live']['misses']
+require(hardware['mounts']==44 and hardware['live']['locked'] and not hardware['live']['misses']
         and hardware['live']['stopped']==0 and hardware['unintendedStarts']==0,'Effect Knobs controls')
 require(len(touch['faderWidths'])==6 and touch['autoTaps']==24 and touch['touchGain']==.7 and not touch['stats']['misses'],'touch control')
+decks=read('conductor-decks')
+performance=read('conductor-performance')
+tuning=read('conductor-tune')
+meters=read('conductor-meters')
+require(len(decks['meters'])==4 and decks['independentSpeeds']==[1.08,.92] and
+        len(decks['jog'])==2 and all(abs(d['quarter']-.45)<.025 for d in decks['jog']) and
+        not decks['stats']['misses'] and decks['paused']==[[0,0],[0,0]],'deck controls')
+require(len(performance['decks'])==2 and not performance['stats']['misses'] and
+        performance['playing']['lock']=='locked','live touch controls')
+require(meters['comparedSamples']==384000 and meters['meteredMaxError']<=4*2**-23 and
+        len(meters['readings'])>=15 and all(r['error']<1e-5 for r in meters['readings']),'deck levels')
+samples=sum(len(c['centsError']) for r in tuning['runs'] for c in r['checks'])
+require(samples>=12 and tuning['maxAbsCents']<2,'pitch accuracy')
 files=read('conductor-files')
 mix=read('conductor-mix')
 recovery=read('conductor-recovery')
@@ -49,7 +62,8 @@ require(len(ui['sizes'])>=29 and not ui['stats']['misses'] and ui['droppedFiles'
 require(cold['extraStartupMs']>=240 and all(x['tiles']['minMarginMs']>0 and x['stats']['misses']==0
         for x in [cold,soak]),'cold start and live schedule')
 require(all(mix[m]['clippedFrames']==0 for m in ['adaptive','fixed']) and mix['matchedClockRows']==2000,'stereo output')
-summary=dict(controls=hardware['mounts'],touch=len(touch['faderWidths']),wraps=sum(x['wraps'] for x in laps),blood=int(blood[1]),node=int(node[1]),mix=mix,files=len(files['drops']),sizes=len(ui['sizes']),
+summary=dict(pitch=tuning['maxAbsCents'],measurements=samples,levels=len(meters['readings']),
+             controls=hardware['mounts'],touch=len(touch['faderWidths']),wraps=sum(x['wraps'] for x in laps),blood=int(blood[1]),node=int(node[1]),mix=mix,files=len(files['drops']),sizes=len(ui['sizes']),
              delay=cold['extraStartupMs'],recovery=recovery,player=player,runs=runs)
 page=(root/'tools/endurance.html').read_text()
 raw=json.dumps(summary,separators=(',',':'),allow_nan=False).replace('<',r'\u003c')

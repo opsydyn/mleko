@@ -11,7 +11,7 @@ export function createLockedTransport(context,evaluate,onChange,engine){
   const lead=()=>plan.stems?.length ? .110 : .045;
   const fade=.008, tile=16, horizon=1.40;
   const decks=Array.from({length:2},()=>({
-    grid:null,duration:0,stretch:null,playing:false,time:0,speed:1,loop:false,ticket:0
+    grid:null,duration:0,stretch:null,playing:false,time:0,speed:1,tune:0,loop:false,ticket:0
   }));
   const slots=i=>i===null?[0,1]:[i];
   let run=null,timer=null,resume,volume=.72,plan=engine.carbon.current;
@@ -45,13 +45,43 @@ export function createLockedTransport(context,evaluate,onChange,engine){
   function state(i,at=current()){
     const row=rowAt(at),d=decks[i];
     return {time:i?row.timeB:row.timeA,playing:i?row.playB:row.playA,
-      rate:i?row.rateB:row.rateA,loop:d.loop,speed:d.speed,duration:d.duration};
+      rate:i?row.rateB:row.rateA,loop:d.loop,speed:d.speed,tune:d.tune,duration:d.duration};
+  }
+  // Fork each voice after its dry and echo returns, before master volume
+  // and limiting. During a seek both voices feed the same stereo tap.
+  // Neither analyser routes audio back to the mix.
+  function enableMeters(){
+    if(decks[0].meter)return;
+    decks.forEach((deck,i)=>{
+      const split=context.createChannelSplitter(2);
+      const channels=[0,1].map(channel=>{
+        const analyser=context.createAnalyser();
+        // Cover at least 50 ms between visual updates, including at 96 kHz.
+        analyser.fftSize=Math.min(32768,2**Math.ceil(Math.log2(context.sampleRate*.05)));
+        split.connect(analyser,channel);
+        const samples=new Float32Array(analyser.fftSize);
+        return ()=>{
+          analyser.getFloatTimeDomainData(samples);
+          let peak=0;
+          for(let n=0;n<samples.length;n++)peak=Math.max(peak,Math.abs(samples[n]));
+          return peak;
+        };
+      });
+      deck.meter={split,channels};
+      run?.voices[i]?.output.connect(split);
+    });
+  }
+  function levels(i){
+    const deck=decks[i];
+    if(!deck.playing || !deck.meter)return [0,0];
+    return deck.meter.channels.map(read=>read());
   }
   // Changing a DelayNode's delayTime on an audible signal bends the pitch.
   // Feed two fixed taps in parallel. Move only the silent one, then fade.
   const comparing=()=>!!(plan.timbre && plan.lock?.enabled && plan.harmony?.enabled);
   function makeVoice(start,d){
     const v=output.voice(start,fade);
+    if(d.meter)v.output.connect(d.meter.split);
     if(engine.carbon.handoff?.ready(plan)&&plan.transition.bass==='exchange'){
       const low=context.createBiquadFilter();
       low.type='lowshelf';
@@ -170,6 +200,18 @@ export function createLockedTransport(context,evaluate,onChange,engine){
       if(t>at+1e-8)automation(t,run.rows[j],false,true);
     }
   }
+  // One offset for the whole stem projection. The scored shift is still
+  // computed by Blood. Bound the sum to its six-semitone resampling bank.
+  function tuning(i,keys){
+    const base=(i?keys?.shiftB:keys?.shiftA)??0;
+    return Math.max(-6,Math.min(6,base+decks[i].tune));
+  }
+  function performanceKeys(keys){
+    if(!keys || (!decks[0].tune && !decks[1].tune))return keys;
+    const shiftA=tuning(0,keys),shiftB=tuning(1,keys);
+    const label=(key,n)=>key<0?key:12*Math.floor(key/12)+(key+12+Math.round(n))%12;
+    return {...keys,shiftA,shiftB,manualTune:true,outputA:label(keys.a.key,shiftA),outputB:label(keys.b.key,shiftB)};
+  }
   function renderTile(i,rows){
     const d=decks[i],compare=comparing();
     // A stem score opened over an old recording needs one initial split.
@@ -179,10 +221,10 @@ export function createLockedTransport(context,evaluate,onChange,engine){
     for(let j=0;j<rows.length;j+=2){
       const row=rows[j];
       positions.push(i?row.timeB:row.timeA);
-      shifts.push((i?row.harmony?.shiftB:row.harmony?.shiftA)??0);
+      shifts.push(tuning(i,row.harmony));
     }
     const pcm=d.stretch.render(positions,!!plan.phrase?.enabled && !!plan.lock?.enabled,
-      shifts.some(n=>n!==0)?shifts:undefined,!!rows[0].handoff,compare?plan.timbre:undefined,compare,
+      shifts.some(n=>n!==0)?shifts:undefined,!!rows[0].handoff || !!d.tune,compare?plan.timbre:undefined,compare,
       plan.stems?d.split.parts:undefined);
     return pcm.parts??[pcm];
   }
@@ -318,7 +360,7 @@ export function createLockedTransport(context,evaluate,onChange,engine){
     const set=()=>{
       resume=undefined;
       d.ticket++;
-      Object.assign(d,{grid,split,duration:buffer.duration,stretch,playing:false,loop:false,time:0,speed:1});
+      Object.assign(d,{grid,split,duration:buffer.duration,stretch,playing:false,loop:false,time:0,speed:1,tune:0});
     };
     if(run)replace(set);
     else {set();onChange();}
@@ -399,13 +441,16 @@ export function createLockedTransport(context,evaluate,onChange,engine){
       onChange();
     }else replace(()=>{resume=undefined;for(const k of selected)decks[k].playing=false;});
   }
-  function seek(i,time){
+  // A playing nudge must be relative to the scheduled replacement point,
+  // otherwise the render lookahead can reverse the smallest nudges.
+  function nudge(i,seconds){ seek(i,seconds,true); }
+  function seek(i,time,relative=false){
     const d=decks[i];
     if(!d.stretch||!Number.isFinite(time))return;
     replace(()=>{
       resume=undefined;
       d.ticket++;
-      d.time=Math.max(0,Math.min(d.duration,time));
+      d.time=Math.max(0,Math.min(d.duration,relative?d.time+time:time));
       if(d.time>=d.duration)d.playing=false;
     });
   }
@@ -452,12 +497,17 @@ export function createLockedTransport(context,evaluate,onChange,engine){
     if(row.handoff||resume)return (row.handoff??resume).leader??plan.master;
     return row.reason==='locked' || (row.reason==='armed' && !row.playA && !row.playB) ? plan.master : i;
   }
+  function setTune(i,semitones){
+    if(!Number.isFinite(semitones)||!decks[i]?.stretch)return;
+    const tune=Math.min(6,Math.max(-6,Math.round(semitones*1000)/1000));
+    if(decks[i].tune!==tune)replace(()=>{decks[i].tune=tune;});
+  }
   function setRate(i,speed){
     if(!Number.isFinite(speed))return;
     const k=trimDeck(i);
     replace(()=>{decks[k].speed=Math.min(1.5,Math.max(.7,speed));});
   }
-  return {play,pause,seek,restartPair,cuePair,cueHandoff,load,setParts,stemSignals,configure,setLoop,setRate,trimDeck,refresh,state,rowAt,preview,forecast,pump,
+  return {play,pause,seek,nudge,restartPair,cuePair,cueHandoff,load,setParts,stemSignals,configure,setLoop,setRate,setTune,performanceKeys,trimDeck,refresh,state,rowAt,preview,forecast,pump,enableMeters,levels,
     get stats(){return {misses,rendered,queued:run?.rows.length||0};},
     get volume(){return volume;},
     set volume(x){

@@ -27,9 +27,9 @@ with sync_playwright() as pw, pw.chromium.launch(
     page.set_content(args.player.read_text())
     page.wait_for_function('()=>window.mleko && !mleko.busy && [0,1].every(i=>mleko.deck(i)?.separated)')
     if leader:
-        page.click('#deck1 .sync')
+        page.click('#deck1 .hwLead button')
     for i in range(2):
-        page.click(f'#deck{i} .loop')
+        page.click(f'#deck{i} .hwLoop button')
     assert page.evaluate('mleko.plan.master') == leader
     assert page.evaluate('[0,1].every(i=>mleko.transport.state(i).loop) && mleko.plan.conduct.enabled')
     page.evaluate((root / 'tests/conductor-observer.js').read_text())

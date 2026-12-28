@@ -69,7 +69,7 @@ with sync_playwright() as pw, pw.chromium.launch(
             page.screenshot(path=str(evidence/'ConductorHardwarePhone.png'),full_page=True)
     report['autoTaps'] = page.evaluate('autoClicks')
     assert report['autoTaps']==24
-    assert page.evaluate('document.querySelectorAll(".hw").length')==26
+    assert page.evaluate('document.querySelectorAll(".hw").length')==44
     assert page.evaluate('mleko.plan.stems[0].gain===.7 && mleko.plan.stems[2].mute')
     key.tap()
     for i,steps in enumerate((0,2,1,3,4,1,2,1)):

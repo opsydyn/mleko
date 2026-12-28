@@ -1,20 +1,41 @@
-# Mleko · Conductor with Effect Knobs
+# Mleko · Conductor decks
 
 Conductor listens to two local recordings and arranges their estimated vocals, drums, bass and harmony. Write the rules for a buildup, drop or breakdown in a typed `.mleko` score. Blood/WASM chooses the parts on the musical grid. Web Audio and the animated strands follow the same choices.
 
 [Open the offline player](dist/Carbon-Conductor.html) · [Explore the playback report](evidence/Endurance.html) · [Read the score](Conductor.mleko) · [Compiler reference](COMPILER.md#carbon-conductor)
 
-![Conductor during a drop with stem controls open](evidence/ConductorHardware.png)
+![Conductor during a drop with stem controls open](evidence/ConductorDecksLive.png)
+
+## Play the decks
+
+There are 44 controls and displays from `@opsydyn/effect-knobs` 0.1.0. Load a track on either deck or press **Play both** to try the included pair. Open **Stems** to change the individual parts. Use **Reduce motion** to hold the artwork and stop the automatic platter rotation. Metering and transport controls remain active.
+
+| Control | How to use it |
+| --- | --- |
+| Jog wheel | Turn clockwise to move forward. The hub previews your position. Release to seek. One full turn moves 1.8 seconds. The deck continues to play during the gesture. |
+| Cue | Return to the start, keeping the current play or pause state. A locked follower can snap to the nearest aligned beat. |
+| Play / pause | Control just this deck. The centre button operates the pair. |
+| Loop | Repeat the entire recording. |
+| Lead | Make this deck the lead clock in the score. |
+| Pitch | Move the vertical fader to trim tempo by up to 8% either way while preserving pitch. When the pair is armed or beat locked, either fader controls the leader. Switch off Beat lock for independent trims. |
+| Tune | Press **Pitch** to switch the same fader to independent tuning. Press **Tune** to switch back. This offset changes pitch at the existing tempo. The automatic key shift and your trim add together, limited to ±6 semitones in total. The key inspector shows the effective offsets and nearest keys. |
+| L and R | Stereo sample peaks for this deck after mixing and echoes, before master volume and limiting. Values beside the ladders are held peaks in dBFS. A red over indicator remains lit for 1.5 seconds of playback after a full-scale reading. |
+
+Pitch and Tune retain their own settings when switching modes. Double-click the fader to centre the selected mode. Shift gives finer adjustments. Loading another track resets the deck's trims. These settings, playback position and loop state are local to the session. The Lead button edits the score.
+
+For exact positioning, pause and use the focused wheel. Arrows move 18.75 milliseconds. Shift and an arrow move 1.875 milliseconds. Page Up and Page Down move 225 milliseconds. Turn off Beat lock to place a follower between beats. The wheel sets cue positions and does not synthesize vinyl scratching.
+
+[Phone during playback](evidence/ConductorDecksPhone.png) · [Deck and mixer source guide](hardware/README.md)
 
 ## Play the mixer
 
-The player includes 26 controls from `@opsydyn/effect-knobs` 0.1.0. Open **Stems** to show four gain knobs per deck and the illuminated **M** (mute) and **S** (solo) keys. Adjusting these controls edits the score. Applying a score updates the controls. The aluminium master knob and A/B fader are live performance settings.
+Open **Stems** to show four gain knobs per deck and the illuminated **M** (mute) and **S** (solo) keys. Adjusting these controls edits the score. Applying a score updates the controls. The aluminium master knob and A/B fader are live performance settings.
 
 - Drag a knob vertically or turn the wheel while it has focus. Drag the fader horizontally. Hold Shift for fine adjustments.
-- With a knob or fader focused, use the arrow keys for 2 percentage points at a time, or Shift and an arrow for 0.2. Home and End move to the limits. Double-click to reset. Master returns to 72%, each stem to 100% and balance to centre.
+- With a mixer knob or the A/B fader focused, use the arrow keys for 2 percentage points at a time, or Shift and an arrow for 0.2. Home and End move to the limits. Double-click to reset. Master returns to 72%, each stem to 100% and balance to centre.
 - Moving the fader takes manual control. Press **Auto balance** or **M** outside the mixer controls to follow the score again. Resetting the fader to centre keeps manual control active.
 
-[Phone mixer](evidence/ConductorHardwarePhone.png) · [Control integration and rebuild](hardware/README.md)
+[Stem edits](evidence/ConductorHardware.png) · [Phone mixer](evidence/ConductorHardwarePhone.png) · [Control integration and rebuild](hardware/README.md)
 
 ## Playback and imports
 
@@ -67,6 +88,8 @@ Conductor is a deterministic musical scoring system. It cannot guarantee that tw
 - The [real-time run](evidence/conductor-soak.json) measured 20 seconds of muted Chromium playback and the scheduled lookahead. It checked both decks' sections, individual gain and light values, interpolation near beat boundaries, beat lock, timing and queue continuity.
 - An early run trimmed the second deck's first eight buffers. The player now prepares both decks before committing the start time. The [slow startup test](evidence/conductor-cold.json) adds 240 ms of work to the second deck and verifies that both decks still start together, with every buffer submitted ahead of schedule.
 - [Browser checks](evidence/conductor-player.json) exercised 29 viewport widths from 320 to 1728 px, dropped recordings, all eight source choices, switching modes during playback, source round trips, invalid drafts and score downloads.
+- [Deck tests](evidence/conductor-decks.json) covered both jogs, transport keys, leader changes, linked and independent pitch faders, tuning, the crossfader and all four meter channels. [Touch performance](evidence/conductor-performance.json) exercised both wheels and faders on a 390 px simulated phone and changed tempo and tuning during beat-matched playback.
+- [Pitch accuracy](evidence/conductor-tune.json) used 12 frequency measurements on two known tones at 48 kHz, with both lead decks and automatic and manual offsets combined. [Meter calibration](evidence/conductor-meters.json) tested 15 signal conditions and compared 384,000 samples with and without the analyser taps.
 - [Mixer tests](evidence/conductor-hardware.json) checked the mounted controls, pointer and keyboard edits, score round trips, automatic balance, and changes during playback. [Simulated touch](evidence/conductor-touch.json) checked stem gain, mute, and 24 fader drags followed by Auto balance taps across six widths.
 - [Deck A](evidence/endurance-A.json) and [deck B](evidence/endurance-B.json) each led a 90-second real-time run in muted Chromium. Both recordings were set to loop. The observer checked scheduling, routing, beat phase, tempo and buffer cleanup, and sampled the visible choices between fades. The map excludes decisions still queued at pause. The raw JSON also includes the lookahead. These are scheduling checks with browser audio enabled and device output muted.
 - [Six 30-minute simulations](evidence/conductor-laps.json) exercised short and long loops at 100 Hz, alternating lead decks. They compared native weights around each wrap against an independently calculated equal-power fade. The most compressed case had just 36 ms left for a fade. Simulated clocks use synthetic evidence and do not render audio.
@@ -74,7 +97,7 @@ Conductor is a deterministic musical scoring system. It cannot guarantee that tw
 - [File import checks](evidence/conductor-files.json) cover 10 drop scenarios including a centre-only 5.1 WAV, a corrupt file and overlapping imports.
 - [Interruption checks](evidence/conductor-recovery.json) hold the scheduling timer briefly, then for longer than the audio queue. The second hold deliberately causes an audible gap. The test requires exactly one reported queue miss and verifies the resumed positions, solo playback, seeks, speed changes and cleanup.
 
-Physical listening, touch on a physical device, sustained real-time performance on other devices and hardware GPU performance remain unverified. This is an independent prototype. The main app and the prior Counterpoint and Conductor releases are unchanged.
+Physical listening, touch on a physical device, sustained real-time performance on other devices and hardware GPU performance remain unverified. This is an independent prototype. The main app, shared Effect Knobs package and earlier prototypes are unchanged. The meters display sampled peaks in a rolling window. They are unsuitable for certified true-peak or integrated loudness measurements.
 
 ## Reproduce
 

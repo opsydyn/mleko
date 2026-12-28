@@ -5,6 +5,10 @@ mkdir -p evidence
 python3 -B tests/conductor-audio.py
 python3 -B tests/conductor-player.py
 python3 -B tests/conductor-hardware.py
+python3 -B tests/conductor-decks.py
+python3 -B tests/conductor-meters.py
+python3 -B tests/conductor-tune.py
+python3 -B tests/conductor-performance.py
 python3 -B tests/conductor-touch.py
 if [ "${1:-}" = "--soak" ]; then
   python3 -B tests/conductor-soak.py

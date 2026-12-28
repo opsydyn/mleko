@@ -80,3 +80,117 @@
  .withHardware.expandedStems .deckControls{margin-top:7px}
  .withHardware.expandedStems main .play{width:40px;height:40px}
 }
+
+/* The deck keeps its original actions as a fallback. Each front panel
+   uses the same components, measured against its own available width. */
+.deckSurface,.withHardware .deckControls{display:none}
+.withHardware .deck{container:deck / inline-size}
+.withHardware .deckSurface{
+ --knob-accent:var(--deck);--knob-track:#3c465a;
+ --wheel:clamp(112px,26cqi,164px);
+ display:grid;grid-template-columns:var(--wheel) minmax(0,1fr) 111px;
+ gap:clamp(12px,4.4cqi,32px);align-items:center;
+ margin:10px 0 13px;
+}
+.deckSurface .hwJog{width:var(--wheel);height:var(--wheel)}
+.deckSurface [inert]{opacity:.45}
+.deckBank{display:grid;gap:clamp(12px,3cqi,21px);align-self:center;min-width:0}
+.deckPeaks{
+ display:grid;grid-template-columns:8px minmax(0,1fr) 34px;
+ align-items:center;gap:3px 6px;font:11px var(--mono);color:var(--muted);
+}
+.deckPeaks .hw{height:15px}
+.peakText{text-align:right;font-variant-numeric:tabular-nums;letter-spacing:-.04em}
+.peakText.over{color:#ff856d}
+.deckKeys{display:grid;grid-template-columns:repeat(2,1fr) repeat(2,1fr);align-items:center;gap:clamp(5px,1.6cqi,14px)}
+.hwCue,.hwPlay{aspect-ratio:1;width:100%;max-width:60px;justify-self:center}
+.hwLoop,.hwLead{height:34px}
+.deckPitch{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.hwPitch{width:39px;height:calc(var(--wheel) - 4px);contain:size}
+.pitchInfo{display:grid;gap:7px;justify-items:center;min-width:55px;white-space:nowrap;font:11px var(--mono)}
+.hwMode{height:32px;width:55px}
+.pitchValue{color:var(--deck);font-size:12px;letter-spacing:-.04em}
+.pitchUnit{color:var(--muted);font-size:10px;letter-spacing:.03em}
+@media(min-width:941px){
+ .withHardware #console{grid-template-columns:minmax(0,1fr) clamp(173px,17.5vw,297px) minmax(0,1fr);gap:2.1vw;padding-block:13px 14px}
+ .withHardware #master{padding-inline:clamp(12px,1.5vw,29px)}
+ .withHardware #together{padding:0 16px}
+ .withHardware.expandedStems .stemRow{--diameter:35px;min-height:40px}
+ .withHardware .stemRow .hwGain{gap:5px}
+ .withHardware.expandedStems .strip{height:29px;margin-top:6px}
+ .withHardware.counterpoint #stage{min-height:255px}
+ .withHardware .deckSurface{margin-block:7px 10px}
+ .withHardware .stemRack{padding-block:0;margin:0;border-bottom:0}
+}
+@media(min-width:941px) and (max-height:940px){
+ .withHardware #top{height:62px}
+ .withHardware #console{padding-block:10px 8px}
+ .withHardware .deckSurface{--wheel:clamp(106px,25cqi,127px)}
+ .withHardware.expandedStems .stemRow{--diameter:33px;min-height:37px}
+ .withHardware .hwKey{height:28px}
+ .withHardware #intro,.withHardware #clock{top:20px}
+ .withHardware #sceneRack.conducting{padding-block:6px 8px}
+ .withHardware #choiceBank{gap:5px}
+ .withHardware #sceneRack button.choice{grid-template-rows:20px 33px 14px;padding-block:5px}
+ .withHardware .choice canvas{height:33px}
+}
+@media(min-width:941px) and (max-height:825px){
+ .withHardware.counterpoint #stage{min-height:225px}
+ .withHardware #console{padding-block:8px}
+ .withHardware .deckSurface{--wheel:106px;margin-block:4px 8px}
+ .withHardware .stemRow .hwGain{--diameter:30px}
+ .withHardware.expandedStems .stemRow{min-height:33px}
+}
+@container deck (max-width:465px){
+ .withHardware .deckSurface{--wheel:clamp(88px,24cqi,114px);grid-template-columns:var(--wheel) minmax(0,1fr) 90px;gap:3.5cqi}
+ .deckPitch{gap:5px}
+ .pitchInfo{gap:4px;min-width:51px}
+ .hwPitch{width:33px}
+ .hwMode{width:49px;height:28px}
+ .pitchValue{font-size:11px}
+ .deckKeys{gap:4px;grid-template-columns:repeat(2,1fr) repeat(2,1.1fr)}
+ .deckPeaks{gap:2px 4px}
+ .hwLoop,.hwLead{height:29px}
+}
+@container deck (max-width:383px){
+ .withHardware .deckSurface{grid-template-columns:var(--wheel) minmax(0,1fr) 76px;gap:9px}
+ .deckPitch{gap:1px}
+ .pitchInfo{min-width:46px}
+ .pitchValue{font-size:10px}
+ .hwPitch{width:29px}
+ .hwMode{width:45px}
+ .deckPeaks{grid-template-columns:8px minmax(0,1fr)}
+ .peakText{display:none}
+ .deckKeys{gap:3px}
+}
+@container deck (max-width:314px){
+ .withHardware .deckSurface{
+  --wheel:clamp(88px,54cqi,130px);
+  grid-template-areas:"jog fader" "bank bank";grid-template-columns:var(--wheel) minmax(0,1fr);
+  gap:14px 5cqi;margin-block:12px;
+ }
+ .deckPitch{grid-area:fader;justify-content:space-evenly;gap:3px}
+ .hwPitch{width:36px}
+ .deckBank{grid-area:bank;gap:9px}
+ .hwJog{grid-area:jog}
+ .deckKeys{gap:5px}
+ .deckPeaks{grid-template-columns:8px minmax(0,1fr) 33px}
+ .peakText{display:block}
+}
+@container deck (max-width:194px){
+ .withHardware .deckSurface{--wheel:clamp(84px,59cqi,108px)}
+ .deckPitch{flex-direction:column;gap:1px}
+ .hwPitch{height:calc(var(--wheel) - 12px);width:32px}
+ .hwMode{width:43px;height:25px}
+ .pitchInfo{gap:2px}
+ .pitchUnit{display:none}
+ .deckPeaks{grid-template-columns:8px minmax(0,1fr)}
+ .peakText{display:none}
+ .deckKeys{gap:4px;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .hwCue,.hwPlay{max-width:43px}
+ .hwLead,.hwLoop{height:29px}
+}
+.pitchValue.fine{font-size:10px;letter-spacing:-.06em}
+@container deck (max-width:383px){
+ .pitchValue.fine{font-size:9px}
+}

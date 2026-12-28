@@ -30,7 +30,7 @@ function snapshot(row){
     const r=row||transport.rowAt();
     const h=r.handoff??bridgePreview;
     return {...evaluate(r.timeA,r.timeB,r.playA,r.playB,r.rateA,r.rateB,h?{handoff:h}:r),
-      harmony:r.harmony??keyPreview,handoff:h,
+      harmony:transport.performanceKeys(r.harmony??keyPreview),handoff:h,
       stems:transport.stemSignals(r.timeA,r.timeB,r.playA,r.playB,r)};
   }
   const a=transport.state(0),b=transport.state(1);
@@ -268,6 +268,7 @@ async function load(i,file){
     }
     deck.grid=scan.gridFor(plan.decks[i],plan);
     decks[i]=deck;
+    hardware?.resetDeck(i);
     transport.load(i,buffer,deck.grid,deck.split);
   }catch(e){
     if(token===loading[i])notify('Deck '+letters[i]+' could not read this track. Try WAV, MP3 or FLAC.');
@@ -353,6 +354,7 @@ function draw(){
   dirty=false;
   if(manual<0)$('mix').value=round(frame.mix*1000);
   hardware?.balance();
+  hardware?.frame(reduced);
   const amount=round(frame.mix*100);
   $('mix').setAttribute('aria-valuetext',(plan.counterpoint?.enabled?'Balance ':'Fader ')+amount+'% toward B');
   const steps=$('steps').children;
@@ -512,7 +514,7 @@ document.addEventListener('drop',e=>{
   if(second){load(0,file);load(1,second);}else load(side(e),file);
 });
 setPlan();
-if(typeof ConductorHardware!=='undefined')hardware=ConductorHardware.install();
+if(typeof ConductorHardware!=='undefined')hardware=ConductorHardware.install(transport);
 resize();
 new ResizeObserver(resize).observe($('stage'));
 new ResizeObserver(resize).observe(views[0].canvas);

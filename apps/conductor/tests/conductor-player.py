@@ -63,7 +63,7 @@ with sync_playwright() as pw, pw.chromium.launch(
         p.wait_for_timeout(60)
         size=js("""()=>{
           const out=[];
-          for(const e of document.querySelectorAll('main button,#top button,.strip,.track,#mix,.stemRow input,.hw [role=slider]')){
+          for(const e of document.querySelectorAll('main button,#top button,.strip,.track,#mix,.stemRow input,.hw [role=slider],.hw [role=spinbutton],.hw [role=meter]')){
             if(!e.offsetWidth)continue;
             const r=e.getBoundingClientRect(),b=e.closest('.deck,#master,#top,#stage,main').getBoundingClientRect();
             if(r.left<b.left-1||r.right>b.right+1||r.width<1||r.height<1)out.push(e.className||e.id);
@@ -124,15 +124,15 @@ with sync_playwright() as pw, pw.chromium.launch(
     click('#sceneMap')
     assert p.is_visible('#alignment')
     click('#mapClose')
-    click('#deck0 .play')
+    click('#deck0 .hwPlay button')
     wait('()=>t.rowAt().playA && !t.rowAt().playB && !s().conductor && mleko.snapshot().mix===0')
     assert js('s().gains.slice(0,4).every(v=>v===1)')
-    click('#deck0 .play')
-    click('#deck0 .cue')
-    click('#deck1 .sync')
+    click('#deck0 .hwPlay button')
+    click('#deck0 .hwCue button')
+    click('#deck1 .hwLead button')
     assert js('mleko.plan.master===1 && cp().rules[1].sources.join()==="4,5,3,6"')
     assert js('mleko.frameAt(0,2.8).stems.conductor.at===4')
-    click('#deck0 .sync')
+    click('#deck0 .hwLead button')
     assert js('mleko.source')==score
     wait("()=>!document.getElementById('notice').textContent")
     click('#together')

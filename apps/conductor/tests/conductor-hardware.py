@@ -47,8 +47,13 @@ with sync_playwright() as pw, pw.chromium.launch(
         expect(page.locator('.hwKnob [role=slider]')).to_have_count(9)
         expect(page.locator('.hwBalance [role=slider]')).to_have_count(1)
         expect(page.locator('.hwKey button')).to_have_count(16)
-        assert js('''hwAudit.initial.length===26 && hwAudit.initial.every(el=>el.isConnected)
-          && document.querySelectorAll('.hw').length===26''')
+        expect(page.locator('.deckSurface [role=spinbutton]')).to_have_count(2)
+        expect(page.locator('.deckSurface [role=slider]')).to_have_count(2)
+        expect(page.locator('.deckSurface [role=meter]')).to_have_count(4)
+        expect(page.locator('.deckSurface button')).to_have_count(10)
+        assert not page.locator('.deckControls button:visible').count()
+        assert js('''hwAudit.initial.length===44 && hwAudit.initial.every(el=>el.isConnected)
+          && document.querySelectorAll('.hw').length===44''')
         assert js('''[...document.querySelectorAll('#mix,#volume,.stemRow>input,.stemMute,.stemSolo')]
           .every(el=>!el.getClientRects().length)'''), 'Duplicate native controls'
         for item in [master, fader, *knobs]:

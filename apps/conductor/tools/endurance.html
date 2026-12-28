@@ -85,8 +85,8 @@ footer{margin-top:15px;overflow-wrap:anywhere}
 </style></head>
 <body>
 <main>
-<header><div>{{LOGO}}<span class="tag">Conductor &nbsp; / &nbsp; Effect Knobs</span></div><span class="passed">Automated checks passed</span></header>
-<div class="title"><h1>Playback report</h1><p>Two decks, four stems and a decision every two beats. Explore both live runs below.</p></div>
+<header><div>{{LOGO}}<span class="tag">Conductor &nbsp; / &nbsp; Decks</span></div><span class="passed">Automated checks passed</span></header>
+<div class="title"><h1>Playback report</h1><p>Two decks, four stems and a decision every two beats. Switch the lead deck to explore each run.</p></div>
 <dl class="stats">
  <div><dd id="time"></dd><dt>Live playback</dt></div>
  <div><dd id="count"></dd><dt>Stem decisions</dt></div>
@@ -134,7 +134,7 @@ footer{margin-top:15px;overflow-wrap:anywhere}
 <details>
  <summary>Method and limits</summary>
  <p id="method"></p>
- <p>The hardware check exercised the master knob, eight stem gains, mute and solo buttons and balance fader. Simulated touch gestures checked the fader after each resize. The map shows target stem sources. Each change fades over half a beat. Drag across the map to inspect a time, or focus it and use the arrow keys to step between decisions. The dashed lines mark lead track loops.</p>
+ <p>The deck tests exercised jog wheels, playback, cue, loop, lead selection, linked and independent tempo, tuning and stereo levels. Pointer, keyboard and simulated touch tests included mixer edits during playback. The pitch test measured calibration tones at 48 kHz. The stereo checks compared all four meter channels against known levels and compared 384,000 output samples with and without the meter taps. The map shows target stem sources. Each change fades over half a beat. Drag across the map to inspect a time, or focus it and use the arrow keys to step between decisions. The dashed lines mark lead track loops.</p>
  <p>The stereo check rendered both arrangements offline at matching track positions, including effects and dynamics. Sample peaks measure digital clipping. They do not establish intersample peaks, perceived loudness, stem isolation or listening quality.</p>
  <p id="fault"></p>
  <p>Six separate 30-minute simulations checked the fade curve across repeated loops using synthetic signal levels. The browser tests used bundled recordings and diagnostic files. Physical listening, specific audio devices and hardware GPU performance remain unverified.</p>
@@ -201,6 +201,9 @@ el('compare').innerHTML=mix.sections.map(s=>{
 el('facts').innerHTML=[
  ['Blood and Node tests',fmt(data.blood+data.node)],
  ['Effect Knobs controls',data.controls],
+ ['Pitch readings',data.measurements],
+ ['Largest tuning error',data.pitch.toFixed(3)+' cents'],
+ ['Stereo meter checks',data.levels],
  ['Touch layouts checked',data.touch],
  ['Live buffers released',fmt(sum(r=>r.ended))+' / '+fmt(sum(r=>r.starts))],
  ['Control rows out of sync',sum(r=>r.unlocked)+' rows'],

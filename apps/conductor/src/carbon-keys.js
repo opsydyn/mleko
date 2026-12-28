@@ -10,6 +10,10 @@ function keyPath(keys,i){
   return letters[i]+'  '+keyName(input.key)+(input.key===output?'':' → '+keyName(output));
 }
 function keyResult(keys){
+  if(keys.manualTune){
+    const st=n=>(n>0?'+':'')+Number(n.toFixed(3));
+    return 'Tune A '+st(keys.shiftA)+' / B '+st(keys.shiftB)+' st';
+  }
   if(keys.status==='bridge'){
     const amount=keys.shift;
     return amount?(amount>0?'+':'−')+Math.abs(amount)+' st · '+(plan.transition.resolve==='native_key'?'Glide':'Hold'):'No shift';
@@ -29,7 +33,7 @@ function showKeys(keys,row){
   if(el.getAttribute('aria-label')!==label)el.setAttribute('aria-label',label);
 }
 function openKeys(){
-  const row=transport.rowAt(),keys=row.harmony??keyPreview;
+  const row=transport.rowAt(),keys=transport.performanceKeys(row.harmony??keyPreview);
   if(!keys||!decks.every(Boolean))return;
   const preview=!row.playA&&!row.playB;
   const position=preview?transport.preview():row;
@@ -44,8 +48,9 @@ function openKeys(){
     off:'Enable beat and key lock for matching.',solo:'Play both decks for matching.',
     relative:'Relative major and minor share a key signature.',fifth:'The keys are neighbours on the circle of fifths.',
     exact:'The keys have the same root and mode.'};
-  put($('toneResult'),kind+' · '+keyResult(keys)+'\n'+info[keys.status]+
-    (!keys.shift?' No pitch shift.':''));
+  put($('toneResult'),kind+' · '+keyResult(keys)+'\n'+(keys.manualTune?
+    'Manual tuning follows key matching. Disc labels show the nearest key. Total shift is limited to ±6 semitones.':
+    info[keys.status]+(!keys.shift?' No pitch shift.':'')));
   put($('tonePolicy'),titleCase(transition?.harmony??rule.mode)+' · ±'+rule.limit+' st · '+round(rule.confidence*100)+
     '% minimum'+(transition?' · '+transition.duration+'-beat handoff':
     keys.quantized?' · Every '+rule.change+' beat'+(rule.change===1?'':'s'):' · Source time'));
