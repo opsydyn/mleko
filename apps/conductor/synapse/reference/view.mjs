@@ -1,12 +1,14 @@
+import {phraseMap} from '../alignment/map.mjs';
 import {stage} from '../stage.mjs';
 import {compare,clock} from './compare.mjs';
-import {player} from './player.mjs';
+import {player,cueRange} from './player.mjs';
 const $=id=>document.getElementById(id);
 const text=(id,value)=>$(id).textContent=value;
 const el=(tag,value)=>{const n=document.createElement(tag);n.textContent=value;return n};
 const signed=v=>(v>0?'+':'')+v.toFixed(1);
 export function reference({binary,engine,palette,context,request,sync}){
   const dialog=$('reference'),files=[null,null],audio=player();
+  let highlight;
   let pair,focus,side=-1,working=false,frame,previous='',saved=false;
   const draw=stage($('pairGraph'),engine,id=>{
     const item=pair?.rows.find(f=>f.id===id);
@@ -36,9 +38,10 @@ export function reference({binary,engine,palette,context,request,sync}){
     $('savePair').disabled=working||saved||!idle;
     text('pairPrivacy',!p?.approved?'Local only. To attach a report set memory access to approved in Edit score.':
       'Only the reviewed report can go to agents. Both files and filenames stay in this tab.');
+    const mapping=p?.phrases?p.phrases.beats+' beats · '+(p.phrases.flexible?'flexible':'strict')+' · '+p.phrases.similarity+'% minimum':null;
     text('pairStatus',!allowed?'Enable Taffeta, experiments and comparison in the score.':
       !idle?'Wait for the team to finish.':lab.result?'Review the pending Laboratory result first.':
-      (p.reference.relative?'Relative position':'Elapsed time')+' · ~'+p.reference.window+' s windows · '+p.instruments.megabytes+' MB / '+p.instruments.seconds+' s per file · '+lab.used+' of '+p.laboratory.runs+' runs used. One approval uses one run.');
+      (mapping??((p.reference.relative?'Relative position':'Elapsed time')+' · ~'+p.reference.window+' s windows'))+' · '+p.instruments.megabytes+' MB / '+p.instruments.seconds+' s per file · '+lab.used+' of '+p.laboratory.runs+' runs used. One approval uses one run.');
   }
   function stop(){
     audio.stop();side=-1;
@@ -46,6 +49,7 @@ export function reference({binary,engine,palette,context,request,sync}){
     text('cueStatus','Select a finding to loop it. Switch A/B at the same playback position.');
   }
   function unload(){
+    if($('phraseMap'))$('phraseMap').replaceChildren();highlight=null;
     stop();cancelAnimationFrame(frame);pair=focus=null;saved=false;
     $('pairResults').hidden=true;$('attachPair').checked=false;
     $('citations').replaceChildren();previous='';
@@ -66,11 +70,11 @@ export function reference({binary,engine,palette,context,request,sync}){
     const matched=$('matchPair').checked&&Math.min(focus.mix.level,focus.ref.level)>-70;
     if(restart)audio.start(pair.songs,focus,index,matched).catch(e=>{stop();text('cueStatus',e.message)});
     else audio.switchTo(index,matched);
-    text('cueStatus','Looping '+(side?'B':'A')+' · '+Math.min(focus.mix.duration,focus.ref.duration).toFixed(2)+' s · '+(matched?'level matched':'original balance'));
+    text('cueStatus','Looping '+(side?'B':'A')+' · '+cueRange(focus).duration.toFixed(2)+' s · '+(matched?'level matched':'original balance'));
   }
   function select(row,play){
     const old=side;
-    stop();focus=row;
+    stop();focus=row;highlight?.(row);
     for(const b of $('findingList').children)b.setAttribute('aria-pressed',String(b.dataset.id===row.id));
     for(const [i,id] of ['profileA','profileB'].entries()){
       const cue=i?row.ref:row.mix;
@@ -79,7 +83,7 @@ export function reference({binary,engine,palette,context,request,sync}){
     }
     text('pairTimes',row.slot===6?'Change at A '+clock(row.mix.boundary)+' / B '+clock(row.ref.boundary):
       'A  '+clock(row.mix.at)+'   /   B  '+clock(row.ref.at));
-    text('cueTitle',row.name+' · A '+row.x.toFixed(2)+' / B '+row.y.toFixed(2)+' '+(row.slot===1?'LUFS':row.unit)+
+    text('cueTitle',(row.match?row.match+' · ':'')+row.name+' · A '+row.x.toFixed(2)+' / B '+row.y.toFixed(2)+' '+(row.slot===1?'LUFS':row.unit)+
       (row.slot===3?' · Mono '+row.mix.fold.toFixed(1)+' / '+row.ref.fold.toFixed(1)+' dB':''));
     if(play)listen(Math.max(0,old));
   }
@@ -100,6 +104,7 @@ export function reference({binary,engine,palette,context,request,sync}){
         bar.title=clock(window.at)+' · '+window.level.toFixed(1)+' LUFS';host.append(bar);
       }
     });
+    if($('phraseMap'))highlight=phraseMap($('phraseMap'),pair,clock,select);
     select(pair.rows[0],false);
     frame=requestAnimationFrame(paint);
   }

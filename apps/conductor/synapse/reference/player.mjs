@@ -1,4 +1,11 @@
 // Cue only the selected excerpts. Both sources start on one audio clock.
+// Irregular phrase lengths need the same pre-roll and tail on both decks.
+export function cueRange(row){
+  const pair=[row.mix,row.ref];
+  if(row.mix.boundary===undefined)return {duration:Math.min(...pair.map(p=>p.duration)),lead:0};
+  const lead=Math.min(...pair.map(p=>p.boundary-p.at));
+  return {lead,duration:lead+Math.min(...pair.map(p=>p.at+p.duration-p.boundary))};
+}
 export function player(){
   let context,active=[],generation=0;
   function stop(){
@@ -26,10 +33,10 @@ export function player(){
     await context.resume();
     if(ticket!==generation)return;
     const pair=[row.mix,row.ref];
-    const duration=Math.min(...pair.map(p=>p.duration));
+    const {lead,duration}=cueRange(row);
     const next=songs.map(({rate,left,right},i)=>{
       // For a transition, centre the same amount of lead-in on both sides.
-      const start=pair[i].boundary===undefined?pair[i].at:pair[i].boundary-duration/2;
+      const start=pair[i].boundary===undefined?pair[i].at:pair[i].boundary-lead;
       const at=Math.max(0,Math.round(rate*start)),n=Math.min(left.length-at,Math.round(rate*duration));
       const buffer=context.createBuffer(2,n,rate);
       for(const [c,data] of [left,right].entries()){

@@ -1,3 +1,4 @@
+import {analyseGrid,align} from '../alignment/phrases.mjs';
 import {decodeAudio} from '../../weave/src/decode.mjs';
 import {createAnalysis} from '../../weave/src/analysis.mjs';
 import {createFeatures} from '../../weave/src/features.mjs';
@@ -27,12 +28,17 @@ export const clock=t=>{
   const ms=Math.round(t*1000);
   return String(Math.floor(ms/60000)).padStart(2,'0')+':'+((ms%60000)/1000).toFixed(3).padStart(6,'0');
 };
-async function profile(song,w,windows,progress){
+async function prepare(song,w,progress){
   const {rate,frames,left,right}=song;
   const analysis=createAnalysis(w);
   const features=await createFeatures(w).scan(song,x=>progress(x*.45));
   const {events}=await createDiscovery(w,{scan:async()=>features}).scan(song,x=>progress(.45+x*.35));
   const hits=events.filter(e=>e.kind==='transient').sort((a,b)=>a.event-b.event);
+  return {features,events,hits,analysis};
+}
+async function profile(song,prepared,windows,progress){
+  const {rate,frames,left,right}=song;
+  const {features,hits,analysis}=prepared;
   const l=weighting(rate),r=weighting(rate);
   let at=0,cursor=0,deadline=performance.now()+30;
   const rows=[];
@@ -49,10 +55,18 @@ async function profile(song,w,windows,progress){
         sum+=features[key][i]*(Math.min(end,(i+1)*features.hop)-Math.max(at,i*features.hop));
       return sum;
     });
+    const shape=Array.from({length:16},(_,j)=>{
+      const first=Math.floor((at+n*j/16)/features.hop);
+      const limit=Math.min(features.count,Math.ceil((at+n*(j+1)/16)/features.hop));
+      let sum=0;
+      for(let h=first;h<limit;h++)sum+=features.level[h];
+      return Math.min(1,Math.sqrt(sum/Math.max(1,limit-first))/(peak||1));
+    });
+    const slope=db(shape.slice(-4).reduce((v,x)=>v+x*x,0))-db(shape.slice(0,4).reduce((v,x)=>v+x*x,0));
     const total=band.reduce((a,b)=>a+b);
     const start=cursor;
     while(cursor<hits.length&&hits[cursor].event<end)cursor++;
-    rows.push({at:at/rate,duration:n/rate,peak,level:Math.max(-120,db(energy/n)-.691),
+    rows.push({shape,slope,at:at/rate,duration:n/rate,peak,level:Math.max(-120,db(energy/n)-.691),
       crest:power?db(peak*peak/power):null,side:power?100*m.ratio:null,
       fold:power?Math.max(-120,m.fold):null,bands:band.map(x=>total?100*x/total:null),
       attacks:(cursor-start)*rate/n});
@@ -92,6 +106,8 @@ export function findings(a,b){
   // windows in the cue so the listener hears the lead-in and the change.
   let transition;
   for(let i=1;i<a.length;i++){
+    // A reordered or omitted phrase is not a transition in the original audio.
+    if([a,b].some(track=>Math.abs(track[i-1].at+track[i-1].duration-track[i].at)>1e-5))continue;
     const x=a[i].level-a[i-1].level,y=b[i].level-b[i-1].level;
     if(transition&&Math.abs(transition.delta)>=Math.abs(x-y))continue;
     const span=track=>{
@@ -120,20 +136,44 @@ export async function compare(files,binary,policy,progress=()=>{}){
   if(span<.25)throw Error('Both tracks must be at least 250 ms long.');
   // Avoid a tiny final segment whose attack rate would dominate the comparison.
   const count=Math.max(1,Math.round(span/window));
-  const profiles=[];
+  const prepared=[],grids=[];
+  let matcher;
   for(let i=0;i<2;i++){
     const {instance:{exports:w}}=await WebAssembly.instantiate(binary,{});
     w.__wasm_call_ctors?.();
-    const end=relative?lengths[i]:span;
-    const windows=Array.from({length:count},(_,j)=>end*(j+1)/count);
-    profiles.push(await profile(songs[i],w,windows,p=>progress((i+p)/2)));
+    matcher=w;
+    const scan=await prepare(songs[i],w,p=>progress((i+p)/2.5));
+    prepared.push(scan);
+    if(policy.phrases)grids.push(analyseGrid(songs[i],w,scan.features,scan.events,policy.phrases));
   }
-  const rows=findings(...profiles);
+  const profiles=[];
+  let alignment=null;
+  if(grids.length===2&&grids.every(Boolean)){
+    for(let i=0;i<2;i++)profiles.push(await profile(songs[i],prepared[i],grids[i].windows,()=>{}));
+    alignment=align(profiles,grids,matcher,policy.phrases);
+  }
+  const paired=!!alignment?.pairs.length;
+  if(!paired){
+    for(let i=0;i<2;i++){
+      const end=relative?lengths[i]:span;
+      const windows=Array.from({length:count},(_,j)=>end*(j+1)/count);
+      profiles[i]=await profile(songs[i],prepared[i],windows,()=>{});
+    }
+  }
+  const rows=paired?findings(alignment.pairs.map(p=>p.mix),alignment.pairs.map(p=>p.ref)):findings(...profiles);
+  const fallback=policy.phrases&&!paired?(alignment?'No match above threshold':'Weak or short beat grid'):'';
+  const mode=paired?alignment.pairs.length+' phrase pairs · '+alignment.bpm.map(v=>v.toFixed(1)).join(' / ')+' BPM · '+alignment.missing.join(' / ')+' unmatched':
+    (fallback?fallback+' · fallback ':'')+(relative?'relative':'elapsed')+' · '+count+' windows';
+  if(paired)for(const row of rows){
+    const p=alignment.pairs.find(p=>p.mix.at===row.mix.at);
+    if(p)row.match=p.a+' / '+p.b+' · '+p.score+'%';
+  }
+  progress(1);
   const key=crypto.randomUUID().slice(0,8);
   rows.forEach(row=>row.id=key+'-F'+row.slot);
-  const report=['Reference v1 · '+(relative?'relative':'elapsed')+' · '+count+' windows · A mix / B reference · ungated K-weighted loudness, −120 floor',
+  const report=['Reference v1 · '+mode+' · A mix / B reference · ungated K-weighted loudness, −120 floor',
     'Durations A '+clock(lengths[0])+' / B '+clock(lengths[1])+' · loudness in LUFS · pp = percentage points · energy shift compares adjacent windows',
     ...rows.map(f=>'['+f.id+'] '+f.name+' A '+clock(f.mix.at)+' '+f.x.toFixed(2)+' / B '+clock(f.ref.at)+' '+f.y.toFixed(2)+' '+(f.slot===1?'LUFS':f.unit)+
-      ' · A−B '+f.delta.toFixed(2)+(f.slot===6?' · change at '+clock(f.mix.boundary)+' / '+clock(f.ref.boundary):'')+(f.slot===3?' · mono change '+f.mix.fold.toFixed(2)+' / '+f.ref.fold.toFixed(2)+' dB':''))].join('\n');
-  return {songs,profiles,rows,report,lengths,relative};
+      ' · A−B '+f.delta.toFixed(2)+(f.match?' · estimated '+f.match:'')+(f.slot===6?' · change at '+clock(f.mix.boundary)+' / '+clock(f.ref.boundary):'')+(f.slot===3?' · mono change '+f.mix.fold.toFixed(2)+' / '+f.ref.fold.toFixed(2)+' dB':''))].join('\n');
+  return {songs,profiles,rows,report,lengths,relative,alignment,mode,fallback};
 }

@@ -1,0 +1,11 @@
+#phraseMap{font-size:12px;color:#9badc8;margin:10px 0 0;line-height:1.5}
+#phraseMap strong{display:block;color:#f5e3c9;font:13px var(--mono)}
+#phraseMap canvas{display:block;width:100%;height:48px;margin:8px 0;cursor:pointer}
+.phraseRows{max-height:112px;position:relative;overflow:auto}
+#reference .phraseRows button{width:100%;display:grid;grid-template-columns:1fr 1fr 44px;text-align:left;font:12px var(--mono);padding:6px 8px;margin:3px 0}
+.phraseRows span{color:#8ce8d3}
+.phraseRows span+span{color:#ffacbd}
+.phraseRows small{text-align:right}
+#reference:has(#phraseMap) #pairGraph{height:clamp(245px,31vh,340px)}
+#reference:has(#phraseMap) .levelProfile{height:17px}
+@media(max-width:540px){#reference .phraseRows button{font-size:10px;gap:3px;grid-template-columns:1fr 1fr 32px}}

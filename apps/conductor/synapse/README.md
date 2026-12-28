@@ -121,3 +121,7 @@ The scheduler runs on the browser thread in cooperative batches, so background t
 ## Synapse Reference
 
 [Compare a mix and reference](reference/README.md), audition aligned excerpts and review timestamped findings with agents.
+
+## Synapse Alignment
+
+[Find and audition corresponding musical phrases](alignment/README.md) across tempo changes, missing passages and reordered recordings.
