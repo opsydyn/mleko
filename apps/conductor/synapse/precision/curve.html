@@ -1,0 +1,23 @@
+<div id="envelopeEditor">
+<div class="micro">PHRASE CURVES · WET %</div>
+<div id="sectionScroll"><div id="sectionLane" aria-label="Matched mix phrases"></div></div>
+<div id="sectionHint"></div>
+<div id="curveModes"><button data-lane="eq">EQ</button><button data-lane="dynamics">Dynamics</button><button data-lane="width">Width</button></div>
+<svg id="curveGraph" viewBox="0 0 500 144" preserveAspectRatio="none" aria-label="Keyframe editor. Drag points or use the controls below."></svg>
+<div id="pointBar">
+<button id="prevKey" aria-label="Previous point">‹</button>
+<button id="nextKey" aria-label="Next point">›</button>
+<label>Time % <input type="number" id="keyTime" min="0" max="100"></label>
+<label>Wet % <input type="number" id="keyWet" min="0" max="100"></label>
+<button id="addKey">+ Point</button><button id="deleteKey">Remove</button>
+</div>
+<div id="curveActions"><button id="omitPhrase">Exclude phrase</button><span id="curveInfo"></span></div>
+<details id="targets"><summary>Stage targets</summary><div id="targetInputs"></div></details>
+<details id="phraseText"><summary>Edit phrase.mleko</summary>
+<textarea id="sectionCode" rows="7" spellcheck="false" aria-label="Phrase score"></textarea>
+<button id="applyEnvelope">Apply phrase</button>
+<button id="resetEnvelope" hidden>Undo text edit</button>
+<button id="exportEnvelope" hidden>Export phrase.mleko</button>
+</details>
+<div id="sectionError" role="alert"></div>
+</div>

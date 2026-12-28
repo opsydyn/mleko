@@ -1,3 +1,4 @@
+import {reader} from '../precision/curves.mjs';
 import {envelope} from '../adaptive/envelope.mjs';
 import {weighting} from '../reference/compare.mjs';
 
@@ -17,6 +18,7 @@ function bell(rate,hz,gain){
 }
 export async function processCue(buffer,p,cancelled=()=>false,offset=0){
   const {sampleRate:rate,length:n}=buffer;
+  const curves=p.precision?reader(p.precision,rate,offset):null;
   const wet=p.automation?envelope(p.automation,rate,offset):null;
   const l=bell(rate,p.hz,p.gain),r=bell(rate,p.hz,p.gain);
   const L=buffer.getChannelData(0),R=buffer.getChannelData(1);
@@ -32,12 +34,23 @@ export async function processCue(buffer,p,cancelled=()=>false,offset=0){
       }
       if(cancelled())return null;
     }
-    const x=l(L[i]),y=r(R[i]),amp=Math.max(Math.abs(x),Math.abs(y));
+    const weights=curves?.(i);
+    let x=l(L[i]),y=r(R[i]);
+    if(weights){
+      x=L[i]+weights[0]*(x-L[i]);y=R[i]+weights[0]*(y-R[i]);
+    }
+    const amp=Math.max(Math.abs(x),Math.abs(y));
     const target=amp>threshold?(amp/threshold)**slope:1;
     gain=target+(gain-target)*(target<gain?attack:release);
-    const mid=(x+y)*.5,side=(x-y)*p.width/200;
+    const width=weights?100+(p.width-100)*weights[2]:p.width;
+    const reduction=weights?1+(gain-1)*weights[1]:gain;
+    if(weights&&!weights[0]&&!weights[1]&&!weights[2]){
+      peak=Math.max(peak,Math.abs(L[i]),Math.abs(R[i]));
+      energy+=a(L[i])+b(R[i]);continue;
+    }
+    const mid=(x+y)*.5,side=(x-y)*width/200;
     const amount=wet?wet(i):1;
-    const outL=(mid+side)*gain,outR=(mid-side)*gain;
+    const outL=(mid+side)*reduction,outR=(mid-side)*reduction;
     L[i]=amount===1?outL:L[i]+amount*(outL-L[i]);
     R[i]=amount===1?outR:R[i]+amount*(outR-R[i]);
     peak=Math.max(peak,Math.abs(L[i]),Math.abs(R[i]));

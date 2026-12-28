@@ -1,6 +1,6 @@
 // Agent replies are data. Accept a single bounded tuple per current finding.
-export function instructions(p,automation){
-  return '\nIf justified, propose a reversible mix adjustment on a separate line exactly like PATCH [12345678-F1] eq 1000 -1.5 comp -18 2 width 105'+(automation?' section drop amount 80':'')+'. '+
+export function instructions(p,automation,precision){
+  return (precision?'\nEach patch targets only the numbered mix phrase of its finding. Explain your recommendation for that specific phrase. Optionally supply a second single line like CURVE [12345678-F1] phrase 2 { eq { at 0 wet 10 at 100 wet 60 } dynamics { at 0 wet 40 at 100 wet 40 } width { at 0 wet 0 at 100 wet 0 } }. Use the real ID and mix phrase number. Each lane must run from 0 to 100 in increasing integer percentages with 2 to '+precision.points+' points. Respect the wet ceiling for the cited role.':'')+'\nIf justified, propose a reversible mix adjustment on a separate line exactly like PATCH [12345678-F1] eq 1000 -1.5 comp -18 2 width 105'+(automation?' section drop amount 80':'')+'. '+
     'Use the real bracketed ID, one proposal per finding. EQ centre 40–16000 Hz, gain ±'+p.eq+
     ' dB, compressor threshold -48 to -6 dBFS, ratio 1–'+p.ratio+', width '+(100-p.width)+'–'+(100+p.width)+
     ' percent. Neutral values are 0 dB, ratio 1, width 100. Explain the tradeoff separately. Only the listener can approve.'+

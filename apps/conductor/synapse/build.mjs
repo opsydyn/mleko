@@ -30,12 +30,12 @@ const page=text('relay/index.html').replace('WORDMARK',()=>text('../assets/wordm
   .replace('/*JS*/',()=>relay.outputFiles[0].text.replace(/<\/script/gi,'<\\/script'));
 write('../dist/Synapse-Relay.html',page);
 console.log('Built Synapse-Relay.html',page.length);
-for(const product of ['Ensemble','Autonomy','Memory','Cognition','Reasoning','Laboratory','Instruments','Reference','Alignment','Translation','Correction','Mastering','Adaptive']){
-const autonomous=product!=='Ensemble',adaptive=product==='Adaptive',mastering=adaptive||product==='Mastering',correction=mastering||product==='Correction',translation=correction||product==='Translation',alignment=translation||product==='Alignment',reference=alignment||product==='Reference',instruments=reference||product==='Instruments',laboratory=instruments||product==='Laboratory',reasoning=laboratory||product==='Reasoning',cognition=reasoning||product==='Cognition',memory=product==='Memory'||cognition;
+for(const product of ['Ensemble','Autonomy','Memory','Cognition','Reasoning','Laboratory','Instruments','Reference','Alignment','Translation','Correction','Mastering','Adaptive','Precision']){
+const autonomous=product!=='Ensemble',precision=product==='Precision',adaptive=precision||product==='Adaptive',mastering=adaptive||product==='Mastering',correction=mastering||product==='Correction',translation=correction||product==='Translation',alignment=translation||product==='Alignment',reference=alignment||product==='Reference',instruments=reference||product==='Instruments',laboratory=instruments||product==='Laboratory',reasoning=laboratory||product==='Reasoning',cognition=reasoning||product==='Cognition',memory=product==='Memory'||cognition;
 const ensemble=await build({
   absWorkingDir:process.cwd(),entryPoints:['ensemble/app.mjs'],bundle:true,format:'iife',platform:'browser',target:'es2022',
   minify:true,write:false,define:{WASM:JSON.stringify(read('synapse.wasm').toString('base64')),SCORE:JSON.stringify(text('Synapse.mleko')),
-    ADAPTIVE:JSON.stringify(adaptive),MASTERING:JSON.stringify(mastering),CORRECTION:JSON.stringify(correction),TRANSLATION:JSON.stringify(translation),ALIGNMENT:JSON.stringify(alignment),REFERENCE:JSON.stringify(reference),INSTRUMENTS:JSON.stringify(instruments),LABORATORY:JSON.stringify(laboratory),REASONING:JSON.stringify(reasoning),COGNITION:JSON.stringify(cognition),MEMORY:JSON.stringify(memory),AUTONOMY:JSON.stringify(autonomous),ENSEMBLE:JSON.stringify(text(product.toLowerCase()+'/'+product+'.mleko'))}
+    PRECISION:JSON.stringify(precision),ADAPTIVE:JSON.stringify(adaptive),MASTERING:JSON.stringify(mastering),CORRECTION:JSON.stringify(correction),TRANSLATION:JSON.stringify(translation),ALIGNMENT:JSON.stringify(alignment),REFERENCE:JSON.stringify(reference),INSTRUMENTS:JSON.stringify(instruments),LABORATORY:JSON.stringify(laboratory),REASONING:JSON.stringify(reasoning),COGNITION:JSON.stringify(cognition),MEMORY:JSON.stringify(memory),AUTONOMY:JSON.stringify(autonomous),ENSEMBLE:JSON.stringify(text(product.toLowerCase()+'/'+product+'.mleko'))}
 });
 let template=text('ensemble/index.html');
 if(autonomous)template=template.replaceAll('Ensemble','Autonomy').replace('ENSEMBLE','AUTONOMY').replace('Delegate','Propose').replace('Review','Adapt').replace('Synthesise','Review &amp; deliver');
@@ -85,9 +85,14 @@ if(adaptive)template=template.replaceAll('Synapse Mastering','Synapse Adaptive')
   .replace('<h2>Mastering</h2>', '<h2>Adaptive</h2>').replace('SYNAPSE / MASTERING','SYNAPSE / ADAPTIVE').replace('>MASTERING<','>ADAPTIVE<')
   .replace('<h2>Mastering desk</h2>', '<h2>Adaptive mastering</h2>')
   .replace('MASTER BUS · FULL TRACK','MASTER BUS · SECTION AUTOMATION')
-  .replace('<div id="patchValues"></div>',()=>'<div id="patchValues"></div>'+text('adaptive/lane.html'));
+  .replace('<div id="patchValues"></div>',()=>'<div id="patchValues"></div>'+text(precision?'precision/curve.html':'adaptive/lane.html'));
+if(precision)template=template.replaceAll('Synapse Adaptive','Synapse Precision').replace('Adaptive.mleko','Precision.mleko')
+  .replace('<h2>Adaptive</h2>', '<h2>Precision</h2>').replace('SYNAPSE / ADAPTIVE','SYNAPSE / PRECISION').replace('>ADAPTIVE<','>PRECISION<')
+  .replace('<h2>Adaptive mastering</h2>', '<h2>Precision mastering</h2>')
+  .replace('MASTER BUS · SECTION AUTOMATION','MASTER BUS · PHRASE AUTOMATION')
+  .replace('<div id="patchBank"', '<div id="phraseAdvisor"></div><div id="patchBank"');
 const consoleHtml=template.replace('WORDMARK',()=>text('../assets/wordmark.svg'))
-  .replace('/*STYLE*/',()=>text('style.css')+text('relay/style.css')+(memory?text('memory/style.css'):'')+(cognition?text('cognition/style.css'):'')+(reasoning?text('reasoning/style.css'):'')+(laboratory?text('laboratory/style.css'):'')+(instruments?text('instruments/style.css'):'')+(reference?text('reference/style.css'):'')+(alignment?text('alignment/style.css'):'')+(translation?text('translation/style.css'):'')+(correction?text('correction/style.css'):'')+(mastering?text('mastering/style.css'):'')+(adaptive?text('adaptive/style.css'):'')+'#details,#slots{white-space:pre-wrap}#start{width:100%;background:#83ecd9;color:#0b1528;font-weight:600}')
+  .replace('/*STYLE*/',()=>text('style.css')+text('relay/style.css')+(memory?text('memory/style.css'):'')+(cognition?text('cognition/style.css'):'')+(reasoning?text('reasoning/style.css'):'')+(laboratory?text('laboratory/style.css'):'')+(instruments?text('instruments/style.css'):'')+(reference?text('reference/style.css'):'')+(alignment?text('alignment/style.css'):'')+(translation?text('translation/style.css'):'')+(correction?text('correction/style.css'):'')+(mastering?text('mastering/style.css'):'')+(adaptive?text('adaptive/style.css'):'')+(precision?text('precision/style.css'):'')+'#details,#slots{white-space:pre-wrap}#start{width:100%;background:#83ecd9;color:#0b1528;font-weight:600}')
   .replace('/*JS*/',()=>ensemble.outputFiles[0].text.replace(/<\/script/gi,'<\\/script'));
 write('../dist/Synapse-'+product+'.html',consoleHtml);
 }

@@ -8,6 +8,7 @@ root = Path(__file__).resolve().parents[1]
 offline=os.environ.get('CORRECTION_RULES')=='1'
 mastering=os.environ.get('SYNAPSE_MASTER_TEST')=='1'
 adaptive=os.environ.get('SYNAPSE_ADAPTIVE_TEST')=='1'
+precision=os.environ.get('SYNAPSE_PRECISION_TEST')=='1'
 calls=[]
 gate=threading.Event()
 class Provider(BaseHTTPRequestHandler):
@@ -30,6 +31,8 @@ class Provider(BaseHTTPRequestHandler):
                     role=re.search(re.escape(m[2])+r'[^\n]*? · section (\w+)',data['prompt'])
                     return m[1]+' section '+role[1]+' amount 80'
                 output=re.sub(r'(PATCH (\[\w+-F\d\])[^\n]+)',tagged,output)
+            if precision and citation:
+                output+='\nCURVE '+citation.group()+' phrase 2 { eq { at 0 wet 80 at 100 wet 80 } dynamics { at 0 wet 80 at 100 wet 80 } width { at 0 wet 80 at 100 wet 80 } }'
         self.wfile.write(json.dumps(dict(type='result',text=output)).encode())
 
 mock=ThreadingHTTPServer(('127.0.0.1',0),Provider)
@@ -41,8 +44,8 @@ with tempfile.TemporaryDirectory() as tmp:
     config=Path(tmp)/'agents.json'
     config.write_text(json.dumps([dict(name=name,kind='agent',model=name,url=f'http://127.0.0.1:{mock.server_port}/step')
         for name in ['Director','Scout','Designer','Critic','Editor']]))
-    proc=subprocess.Popen(['node','synapse/adaptive/server.mjs' if adaptive else 'synapse/mastering/server.mjs' if mastering else 'synapse/correction/server.mjs','synapse/correction/rules.mjs' if offline else str(config)],cwd=root,
-        env=dict(os.environ,PORT=str(port),SYNAPSE_CORRECTION_DIR=tmp,SYNAPSE_MASTERING_DIR=tmp,SYNAPSE_ADAPTIVE_DIR=tmp),stderr=subprocess.PIPE,text=True)
+    proc=subprocess.Popen(['node','synapse/precision/server.mjs' if precision else 'synapse/adaptive/server.mjs' if adaptive else 'synapse/mastering/server.mjs' if mastering else 'synapse/correction/server.mjs','synapse/correction/rules.mjs' if offline else str(config)],cwd=root,
+        env=dict(os.environ,PORT=str(port),SYNAPSE_CORRECTION_DIR=tmp,SYNAPSE_MASTERING_DIR=tmp,SYNAPSE_ADAPTIVE_DIR=tmp,SYNAPSE_PRECISION_DIR=tmp),stderr=subprocess.PIPE,text=True)
     try:
         private=proc.stderr.readline().strip().split()[-1]
         with sync_playwright() as pw:
@@ -114,7 +117,50 @@ with tempfile.TemporaryDirectory() as tmp:
             assert a[0]==b[0]==c[0] and a[2]==b[2]==c[2]==4
             page.mouse.move(0,0)
             if not offline and not mastering: page.screenshot(path=root/'dist/Synapse-Correction.png')
-            if adaptive:
+            if precision:
+                assert page.locator('#sectionLane button').count()==3
+                click('#phraseText summary')
+                code=page.input_value('#sectionCode')
+                page.fill('#sectionCode',code.replace('at 0','at 1',1))
+                click('#applyEnvelope')
+                assert page.inner_text('#sectionError') and page.is_disabled('#keepPatch')
+                page.fill('#sectionCode',code.replace('wet 80','wet 20',1))
+                click('#applyEnvelope');click('#phraseText summary')
+                if offline: click('[data-lane=width]')
+                click('#addKey')
+                dot=page.locator('#curveGraph circle').nth(1).bounding_box()
+                graph=page.locator('#curveGraph').bounding_box()
+                page.mouse.move(dot['x']+dot['width']/2,dot['y']+dot['height']/2)
+                page.mouse.down()
+                page.mouse.move(graph['x']+graph['width']*.64,graph['y']+graph['height']*.19,steps=6)
+                page.mouse.up()
+                assert 60<=int(page.input_value('#keyTime'))<=67
+                assert 90<=int(page.input_value('#keyWet'))<=96
+                assert page.is_disabled('#keepPatch')
+                if not offline:
+                    click('[data-lane=dynamics]');click('#addKey')
+                    page.fill('#keyWet','28');page.press('#keyWet','Tab')
+                    click('[data-lane=width]');click('#addKey')
+                    page.fill('#keyWet','54');page.press('#keyWet','Tab')
+                    click('[data-lane=eq]');click('#nextKey')
+                first=page.input_value('#sectionCode')
+                click('#dry');status('cueStatus','Looping A');page.wait_for_timeout(450)
+                click('#compareB');page.wait_for_timeout(450)
+                click('#wet');status('patchState','awaiting')
+                if not offline:
+                    page.mouse.move(0,0)
+                    page.eval_on_selector('#reference','el=>el.scrollTop=0')
+                    page.set_viewport_size(dict(width=1440,height=1060))
+                    page.wait_for_timeout(200)
+                    page.screenshot(path=root/'dist/Synapse-Precision.png')
+                page.locator('#sectionLane button').last.click()
+                assert page.is_disabled('#keepPatch')
+                assert first!=page.input_value('#sectionCode')
+                click('#dry');status('cueStatus','Looping A');page.wait_for_timeout(450)
+                click('#compareB');page.wait_for_timeout(450)
+                click('#wet');status('patchState','awaiting')
+                print('Precision drag, typed edits and second phrase approval passed')
+            elif adaptive:
                 assert page.locator('#sectionLane button').count()==3
                 click('#envelopeEditor summary')
                 code=page.input_value('#sectionCode')
@@ -143,7 +189,15 @@ with tempfile.TemporaryDirectory() as tmp:
             recipe=json.loads(download.value.path().read_text())
             assert recipe['width']==90 if offline else recipe['hz']==800 and recipe['width']==110 and recipe['ratio']==2
             assert 'private-mix' not in str(recipe)
-            if adaptive:
+            if precision:
+                assert len(recipe['precision']['clips'])==2
+                if not offline: assert recipe['suggested']['phrase']==2
+                assert page.is_disabled('#keyWet')
+                click('#phraseText summary')
+                with page.expect_download() as block: click('#exportEnvelope')
+                assert block.value.path().read_text().strip()==page.input_value('#sectionCode')
+                click('#phraseText summary')
+            elif adaptive:
                 assert recipe['automation']['levels']['fade']==180
                 assert page.is_disabled('[data-role=fade]')
                 click('#envelopeEditor summary')
@@ -151,7 +205,7 @@ with tempfile.TemporaryDirectory() as tmp:
                 assert block.value.path().read_text().strip()==page.input_value('#sectionCode')
                 click('#envelopeEditor summary')
             click('#dry')
-            assert page.evaluate('starts.length')==(6 if adaptive else 3)
+            assert page.evaluate('starts.length')==(9 if precision else 6 if adaptive else 3)
             if mastering:
                 assert page.is_visible('#bounce') and not page.is_visible('#exportMaster')
                 if not offline:
@@ -202,6 +256,20 @@ with tempfile.TemporaryDirectory() as tmp:
             page.set_viewport_size(dict(width=390,height=844))
             assert page.evaluate('document.querySelector("#reference").scrollWidth <= document.querySelector("#reference").clientWidth+1')
             click('#dropPatch')
+            if precision:
+                page.select_option('#phraseAdvisor select','3')
+                click('#phraseAdvisor button:has-text("New stage")')
+                status('sectionHint','P3')
+                assert page.is_disabled('#keepPatch')
+                page.fill('[data-target=gain]','-1.5')
+                page.press('[data-target=gain]','Tab')
+                status('patchValues','-1.5 dB')
+                click('#dropPatch')
+                if offline:
+                    click('#phraseAdvisor button:has-text("Local suggestion")')
+                    status('patchSource','Local analysis')
+                    status('sectionHint','P3')
+                    click('#dropPatch')
             click('#releasePair')
             click('#leavePair')
             assert page.locator('#citations button').count()==0

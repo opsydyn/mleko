@@ -29,6 +29,7 @@ export function desk({scope,stop,audition}){
       toggle.onchange=()=>{s.on=toggle.checked;invalidate()};
       const {patch:p,author,row:f}=s.item;
       const summary=[p.gain&&p.hz+' Hz '+p.gain+' dB',p.ratio>1&&p.threshold+' dBFS '+p.ratio+':1',p.width!==100&&p.width+'% width'].filter(Boolean);
+      if(p.precision)summary.push(p.precision.clips.map(c=>'P'+c.phrase).join(', '));
       if(p.automation)summary.push(Object.entries(p.automation.levels).filter(([role,v])=>role!=='fade'&&v).map(([role,v])=>role+' '+v+'%').join(', '));
       label.append(toggle,' '+(i+1)+' · '+f.name+' · '+author+' · '+summary.join(' / '));
       row.append(label);

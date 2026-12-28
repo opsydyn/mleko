@@ -14,6 +14,8 @@
     "synapse": "node synapse/bridge.mjs",
     "synapse:relay:test": "node --test --test-isolation=none tests/relay.test.mjs && python3 -B tests/relay.py",
     "synapse:relay": "node synapse/relay/server.mjs",
+    "synapse:precision": "node synapse/precision/server.mjs",
+    "synapse:precision:test": "node --test --test-isolation=none tests/synapse-precision.test.mjs && SYNAPSE_MASTER_TEST=1 SYNAPSE_ADAPTIVE_TEST=1 SYNAPSE_PRECISION_TEST=1 python3 -B tests/synapse-correction.py",
     "synapse:adaptive": "node synapse/adaptive/server.mjs",
     "synapse:adaptive:test": "node --test --test-isolation=none tests/synapse-adaptive.test.mjs && SYNAPSE_MASTER_TEST=1 SYNAPSE_ADAPTIVE_TEST=1 python3 -B tests/synapse-correction.py",
     "synapse:mastering": "node synapse/mastering/server.mjs",

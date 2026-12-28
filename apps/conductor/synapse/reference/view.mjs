@@ -9,7 +9,7 @@ const $=id=>document.getElementById(id);
 const text=(id,value)=>$(id).textContent=value;
 const el=(tag,value)=>{const n=document.createElement(tag);n.textContent=value;return n};
 const signed=v=>(v>0?'+':'')+v.toFixed(1);
-export function reference({binary,envelope,engine,palette,context,request,sync}){
+export function reference({binary,envelope,curve,engine,palette,context,request,sync}){
   const translation=$('monitorRack');
   const dialog=$('reference'),files=[null,null],audio=player(translation?binary:null);
   let settings,reviewPolicy,playTicket=0,prepared=false;
@@ -21,7 +21,7 @@ export function reference({binary,envelope,engine,palette,context,request,sync})
     }
   }):null;
   const review=$('correctionRack')?rack({open,listen,stop,changed:master?.update,
-    adaptive:envelope&&{compile:envelope,pair:()=>pair,limits:()=>context().policy.automation,seek:row=>select(row,true,true)}
+    adaptive:envelope&&{curve,policy:()=>context().policy,compile:envelope,pair:()=>pair,limits:()=>context().policy.automation,seek:row=>select(row,true,true)}
   }):null;
   function monitor(){
     if(!settings||!focus)return;
@@ -88,7 +88,7 @@ export function reference({binary,envelope,engine,palette,context,request,sync})
   }
   function unload(){
     if($('phraseMap'))$('phraseMap').replaceChildren();highlight=null;
-    stop();review?.clear();cancelAnimationFrame(frame);pair=focus=null;saved=false;
+    stop();review?.clear();cancelAnimationFrame(frame);pair=focus=null;saved=false;review?.advise();
     $('pairResults').hidden=true;$('attachPair').checked=false;
     $('citations').replaceChildren();previous='';
     for(const id of ['findingList','profileA','profileB','pairReport','cueTitle','pairTimes'])$(id).replaceChildren();
@@ -137,7 +137,7 @@ export function reference({binary,envelope,engine,palette,context,request,sync})
     if(play)listen(Math.max(0,old));
   }
   function display(){
-    $('pairResults').hidden=false;
+    $('pairResults').hidden=false;review?.advise();
     $('matchPair').checked=context().policy.reference.matched;
     if(translation)settings={...context().policy.translation};
     text('pairReport',pair.report);
@@ -213,7 +213,7 @@ export function reference({binary,envelope,engine,palette,context,request,sync})
       const rows=pair?.rows.filter(f=>output?.includes('['+f.id+']'))??[];
       const limits=review&&policy?.approved&&policy.reference.permit&&policy.instruments.taffeta&&policy.reasoning.experiments?
         policy.correction:null;
-      const scope=JSON.stringify([limits,policy?.mastering,policy?.automation]);
+      const scope=JSON.stringify([limits,policy?.mastering,policy?.automation,policy?.precision,curve&&policy?.correction]);
       if(review&&scope!==reviewPolicy){
         if(review.patch)stop();
         review.clear();reviewPolicy=scope;
