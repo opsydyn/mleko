@@ -1,12 +1,12 @@
 // Blood owns validation. Locate the editable values in a checked draft by
 // token boundaries, never by searching inside titles or comments.
 export function carbonSyntax(source) {
-  const parts=[], words=[], keys=[], routes=[], controls=[], projections=[], reactions=[], decks=[], pace=[], pairs=[], cues=[], overrides=[], scenes=[];
+  const parts=[], words=[], keys=[], routes=[], controls=[], gestures=[], projections=[], reactions=[], decks=[], pace=[], pairs=[], cues=[], overrides=[], scenes=[];
   const roles=['vocals','drums','bass','harmony'],motions=['veil','sparks','rings','threads'];
   const stems=Array(8).fill(null),sidechains=Array(8).fill(null),relays=Array(4).fill(null);
   const hotcues=[Array(4).fill(null),Array(4).fill(null)],beatloops=[null,null];
   const sections=['flow','buildup','breakdown','drop'],arrangements=Array(4).fill(null);
-  const nl=source.includes('\r\n')?'\r\n':'\n';
+  const nl=source.match(/\r\n?|\n/)?.[0]??'\n';
   const lex=/#[^\r\n]*|"[^"\r\n]*"?|\s+|[A-Za-z_]\w*|\d+(?:\.\d+)?|./gu;
   for(const m of source.matchAll(lex)) {
     const text=m[0];
@@ -25,7 +25,7 @@ export function carbonSyntax(source) {
   for(let i=0;i<words.length;i++){
     const cmd=word(i);
     const on=cmd==='on' && word(i+2)==='.' && word(i+4)==='{';
-    if(!on && (word(i+1)!=='(' || !['at','carbon','local','duck','echo','project','control','lock','pace','phrase','pair','cue','harmony','key','transition','hotcue','beatloop','relay','timbre','stem','sidechain','counterpoint','scene','conduct','arrange'].includes(cmd)))continue;
+    if(!on && (word(i+1)!=='(' || !['at','carbon','local','duck','echo','project','control','gesture','lock','pace','phrase','pair','cue','harmony','key','transition','hotcue','beatloop','relay','timbre','stem','sidechain','counterpoint','scene','conduct','arrange'].includes(cmd)))continue;
     const begin=i;
     const stmt={start:words[i].start,kind:cmd};
     // Each target uses the local deck's declaration order, even when
@@ -35,6 +35,25 @@ export function carbonSyntax(source) {
       const d=decks.findIndex(deck=>deck.name===word(i+2)),r=roles.indexOf(word(i+4));
       if(d>=0 && r>=0)stmt.slot=d*4+r;
       if(words[i+4])words[i+4].kind='value';
+    }
+    if(cmd==='gesture'){
+      // Only a call declares a point. The gesture.cue projection source
+      // and decks named gesture are ordinary identifiers.
+      words[i].kind='command';
+      if(word(i+3)!=='.'||word(i+5)!==','||word(i+7)!=='beat'||word(i+8)!==','||
+         word(i+10)!==','||word(i+12)!==')')continue;
+      stmt.owner=words[i+2];
+      stmt.field=words[i+4];
+      stmt.target=stmt.owner.text+'.'+stmt.field.text;
+      stmt.beat=words[i+6];
+      stmt.value=words[i+9];
+      stmt.curve=words[i+11];
+      stmt.owner.kind='field';
+      stmt.field.kind=stmt.curve.kind='value';
+      stmt.end=words[i+12].end;
+      gestures.push(stmt);
+      i+=12;
+      continue;
     }
     if(cmd==='control'){
       const type=words[i+8],osc=type?.text==='osc',end=i+(osc?12:14);
@@ -130,31 +149,30 @@ export function carbonSyntax(source) {
       result=result.slice(0,token.start)+value+result.slice(token.end);
     return result;
   }
+  const lineStart=key=>1+Math.max(source.lastIndexOf('\n',key.start-1),source.lastIndexOf('\r',key.start-1));
   function indentOf(key){
-    const line=source.lastIndexOf('\n',key.start-1)+1;
-    return source.slice(line,key.start).match(/^[ \t]*/)[0];
+    return source.slice(lineStart(key),key.start).match(/^[ \t]*/)[0];
   }
-  function insertAfter(key,text) {
+  function insertion(key,text) {
     const indent=indentOf(key);
-    const tail=source.slice(key.end).match(/^[ \t]*(?:#[^\r\n]*)?(?=\r?\n|$)/)?.[0]??'';
+    const tail=source.slice(key.end).match(/^[ \t]*(?:#[^\r\n]*)?(?=[\r\n]|$)/)?.[0]??'';
     const pos=key.end+tail.length;
-    return source.slice(0,pos)+nl+indent+text+source.slice(pos);
+    return [{start:pos,end:pos},nl+indent+text];
   }
+  const insertAfter=(key,text)=>replace([insertion(key,text)]);
   function insert(after,point) {
     return insertAfter(keys[after],
       'at('+point.beat+'beat, mix: '+point.mix+', pull: '+point.pull+', scatter: '+point.scatter+')');
   }
-  function removeStatement(key) {
-    if(!key)return source;
+  function deletion(key) {
     const comments=parts.filter(t=>t.kind==='comment' && key.start<t.start && t.end<key.end);
-    let left=source.slice(0,key.start),right=source.slice(key.end);
-    if(comments.length)return left+comments.map(t=>t.text+nl).join('')+right;
-    if(/^[ \t]*$/.test(left.slice(left.lastIndexOf('\n')+1)) && /^[ \t]*\r?\n/.test(right)){
-      left=left.slice(0,left.lastIndexOf('\n')+1);
-      right=right.replace(/^[ \t]*\r?\n/,'');
-    }
-    return left+right;
+    if(comments.length)return [key,comments.map(t=>t.text+nl).join('')];
+    const start=lineStart(key),tail=source.slice(key.end).match(/^[ \t]*(?:\r\n?|\n)/);
+    if(tail && /^[ \t]*$/.test(source.slice(start,key.start)))
+      return [{start,end:key.end+tail[0].length},''];
+    return [key,''];
   }
+  const removeStatement=key=>key?replace([deletion(key)]):source;
   const remove=index=>index===0?source:removeStatement(keys[index]);
   const removeCue=index=>removeStatement(cues[index]);
   // Match a source by protocol. MIDI and OSC may both drive the same
@@ -175,6 +193,67 @@ export function carbonSyntax(source) {
     const address=kind==='osc'?JSON.stringify(path):channel+', '+number;
     return insertAfter(controls.at(-1)??projections.at(-1)??keys.at(-1),
       'control('+target+', by: '+kind+'('+address+'))');
+  }
+  // Match by lane and beat before editing individual tokens. Inserting a
+  // point near the beginning must not move every later point's comments,
+  // reformat its literals or disturb intervening non-gesture statements.
+  function setGestures(points){
+    if(!Array.isArray(points)||points.length>128)throw Error('Use up to 128 gesture points');
+    const seen=new Set();
+    // Blood accepts at most ten characters per number and no exponents.
+    const decimal=n=>n.toFixed(9-String(Math.floor(n)).length).replace(/\.?0+$/,'');
+    const rows=points.map(({target,beat,value,curve})=>{
+      if(typeof target!=='string'||!/^[A-Za-z_]\w*\.[A-Za-z_]\w*$/.test(target))
+        throw Error('Choose a gesture target');
+      if(!Number.isFinite(beat)||beat<0||beat>65535)throw Error('Enter a beat between 0 and 65535');
+      if(!Number.isFinite(value)||value<0||value>1)throw Error('Enter a gesture value between 0 and 1');
+      if(!['linear','smooth','hold','release'].includes(curve))throw Error('Choose a gesture curve');
+      const time=decimal(beat),key=target+' '+time;
+      if(seen.has(key))throw Error('Use one point per beat on '+target);
+      seen.add(key);
+      return {target,beat:time,value:decimal(value),curve};
+    });
+    const format=p=>'gesture('+p.target+', '+p.beat+'beat, '+p.value+', '+p.curve+')';
+    const n=gestures.length,m=rows.length;
+    if(!n){
+      if(!m)return source;
+      const key=controls.at(-1)??projections.at(-1)??keys.at(-1);
+      return insertAfter(key,rows.map(format).join(nl+indentOf(key)));
+    }
+    // The longest common subsequence of coordinates anchors each batch of
+    // additions and deletions. The score limit bounds this table at 129².
+    const same=(i,j)=>gestures[i].target===rows[j].target && +gestures[i].beat.text===+rows[j].beat;
+    const keep=Array.from({length:n+1},()=>new Uint8Array(m+1));
+    for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)
+      keep[i][j]=same(i,j)?1+keep[i+1][j+1]:Math.max(keep[i+1][j],keep[i][j+1]);
+    const changes=[];
+    function patch(old,row){
+      const [owner,field]=row.target.split('.');
+      if(old.owner.text!==owner)changes.push([old.owner,owner]);
+      if(old.field.text!==field)changes.push([old.field,field]);
+      if(+old.beat.text!==+row.beat)changes.push([old.beat,row.beat]);
+      if(+old.value.text!==+row.value)changes.push([old.value,row.value]);
+      if(old.curve.text!==row.curve)changes.push([old.curve,row.curve]);
+    }
+    let i=0,j=0;
+    while(i<n||j<m){
+      let a=i,b=j;
+      while(a<n&&b<m&&!same(a,b)){
+        if(keep[a+1][b]>=keep[a][b+1])a++;
+        else b++;
+      }
+      if(a===n||b===m){a=n;b=m;}
+      while(i<a&&j<b)patch(gestures[i++],rows[j++]);
+      while(i<a)changes.push(deletion(gestures[i++]));
+      if(j<b){
+        const key=gestures[i]??gestures.at(-1),separator=nl+indentOf(key);
+        const text=rows.slice(j,b).map(format).join(separator);
+        changes.push(i===n?insertion(key,text):[{start:key.start,end:key.start},text+separator]);
+        j=b;
+      }
+      if(i<n)patch(gestures[i++],rows[j++]);
+    }
+    return replace(changes);
   }
   function setHarmony(enabled){
     if(harmony?.enabled)return replace([[harmony.enabled,String(enabled)]]);
@@ -481,7 +560,7 @@ export function carbonSyntax(source) {
     if(oldUnit)changes.push([oldUnit,'']);
     return replace(changes);
   }
-  return {controls,setControl,projections,setProjection,hotcues,beatloops,setPad,setBeatLoop,parts,keys,routes,reactions,decks,header,lock,pace,phrase,pairs,cues,harmony,overrides,setHarmony,addOverride,removeOverride,
+  return {controls,setControl,gestures,setGestures,projections,setProjection,hotcues,beatloops,setPad,setBeatLoop,parts,keys,routes,reactions,decks,header,lock,pace,phrase,pairs,cues,harmony,overrides,setHarmony,addOverride,removeOverride,
     roles,stems,sidechains,setStem,setSidechain,
     counterpoint,scenes,setCounterpoint,setScene,insertScene,removeScene,
     conduct,arrangements,sections,choices,setConduct,setArrange,
@@ -489,7 +568,7 @@ export function carbonSyntax(source) {
     replace,insert,insertAfter,remove,removeStatement,setMaster,setLock,setGrid,setPhrase,setPair,addCue,removeCue};
 }
 
-export function installCarbonEditor(core,example,current,apply,getPhase,monitor) {
+export function installCarbonEditor(core,example,current,apply,getPhase,monitor,beforeOpen) {
   const dialog=document.getElementById('studio');
   const $=id=>document.getElementById('ce-'+id);
   const code=$('code'),highlight=$('highlight'),plot=$('plot'),routes=$('routing');
@@ -516,7 +595,8 @@ export function installCarbonEditor(core,example,current,apply,getPhase,monitor)
   const pad=x=>String(x).padStart(2,'0');
   const round=x=>Math.round(x*1000)/1000;
   const label=(key)=>key[0].toUpperCase()+key.slice(1);
-  const filename=()=>draft?.controls||draft?.title==='Port'?'Carbon-Port.mleko':draft?.projections||draft?.title==='Stage'?'Carbon-Stage.mleko':draft?.performance&&draft?.title==='Take'?'Carbon-Take.mleko':draft?.performance?'Carbon-Cue.mleko':draft?.relay?'Carbon-Relay.mleko':draft?.conduct?'Carbon-Conductor.mleko':draft?.counterpoint?'Carbon-Counterpoint.mleko':((draft?.title??'').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,64)||'Carbon')+
+  const filename=()=>draft?.gestures||draft?.title==='Trace'?'Carbon-Trace.mleko':
+    draft?.controls||draft?.title==='Port'?'Carbon-Port.mleko':draft?.projections||draft?.title==='Stage'?'Carbon-Stage.mleko':draft?.performance&&draft?.title==='Take'?'Carbon-Take.mleko':draft?.performance?'Carbon-Cue.mleko':draft?.relay?'Carbon-Relay.mleko':draft?.conduct?'Carbon-Conductor.mleko':draft?.counterpoint?'Carbon-Counterpoint.mleko':((draft?.title??'').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,64)||'Carbon')+
     (draft?.stems?'-Stems':draft?.timbre?'-Timbre':draft?.transition?'-Handoff':draft?.harmony?'-Harmony':draft?.phrase?'-Phrase':draft?.lock?'-Lock':'')+'.mleko';
   // Keep marker references in source order. The playback plan can sort the
   // same events by beat, and a checked edit can move every token offset.
@@ -1579,7 +1659,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase,monitor)
     setTimeout(()=>URL.revokeObjectURL(link.href),2000);
   };
   function open(view,slot=0){
-    if(dialog.open)return;
+    if(dialog.open||beforeOpen?.()===false)return;
     ticket++;
     phase=clamp(getPhase()||0,0,1);
     undo.length=redo.length=0;
@@ -1607,6 +1687,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase,monitor)
   async function openFile(file){
     if(!file)return;
     open();
+    if(!dialog.open)return;
     rehearsal?.stop();
     const id=++ticket;
     try{

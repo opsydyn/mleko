@@ -1,5 +1,6 @@
 """Use synthetic Web MIDI ports at the browser boundary. Exercise the packed player."""
 from pathlib import Path
+from conductor_midi import emulate
 import hashlib
 import json
 import shutil
@@ -12,23 +13,6 @@ html = (root / 'dist/Carbon-Port.html').read_bytes()
 fixture = 'https://conductor.test/port'
 report = dict(playerSHA256=hashlib.sha256(html).hexdigest(), simulatedMidi=True,
               requests=[], errors=[], widths=[])
-emulate = """
-const controller=Object.assign(new EventTarget(),{id:'virtual-pad',name:'Virtual MIDI',state:'connected',
-  opens:0,closes:0,async open(){this.opens++;return this},async close(){this.closes++;return this}});
-const access=Object.assign(new EventTarget(),{inputs:new Map([[controller.id,controller]])});
-window.permissionsRequested=[];
-Object.defineProperty(navigator,'requestMIDIAccess',{value:async opts=>{
-  permissionsRequested.push(opts);
-  return access;
-}});
-window.sendMidi=bytes=>controller.dispatchEvent(Object.assign(new Event('midimessage'),
-  {data:Uint8Array.from(bytes)}));
-window.unplug=()=>{
-  controller.state='disconnected';
-  access.dispatchEvent(new Event('statechange'));
-  return controller.closes;
-};
-"""
 with sync_playwright() as pw, pw.chromium.launch(
     executable_path=shutil.which('chromium'), args=['--mute-audio']
 ) as browser:

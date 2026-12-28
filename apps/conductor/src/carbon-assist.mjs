@@ -222,6 +222,19 @@ export function installScoreAssist({read,replace,current,visual}){
     const cmd=inside?prefix[open-1]:brace>prefix.lastIndexOf('}')?
       (prefix[brace-4]==='on'?'on':prefix.slice(0,brace).lastIndexOf('transition')>prefix.slice(0,brace).lastIndexOf('carbon')?'transition':''):'';
     const arg=prefix[open+1];
+    if(cmd==='gesture' && visual?.gestureTargets){
+      const names=visual.gestureTargets({decks:decks.map(name=>({name}))})
+        .filter(name=>syntax.stems.some(Boolean)||!decks.includes(name.split('.')[0])||visual.projectionTargets.includes(name));
+      if(prev==='.')return names.filter(n=>n.startsWith(field+'.')).map(n=>n.split('.')[1]);
+      if(prev==='(')return [...new Set(names.map(n=>n.split('.')[0]))];
+      if(prev===','){
+        const index=prefix.slice(open).filter(t=>t===',').length;
+        if(index===1)return ['0beat','1beat','2beat','4beat','8beat','16beat'];
+        if(index===2)return ['0','0.25','0.5','0.75','1'];
+        if(index===3)return ['linear','smooth','hold','release'];
+      }
+      return [];
+    }
     if(cmd==='control' && visual?.controlTargets){
       const names=visual.controlTargets({decks:decks.map(name=>({name}))});
       if(prev==='.')return names.filter(n=>n.startsWith(field+'.')).map(n=>n.split('.')[1]);
@@ -293,6 +306,12 @@ export function installScoreAssist({read,replace,current,visual}){
     };
     const free=visual?.projectionTargets.find(t=>!syntax.projections.some(p=>p.target===t));
     if(free)names.project='('+free+', by: '+a+'.energy, depth: 0.8)';
+    if(visual?.gestureTargets && syntax.gestures.length<128){
+      const used=new Set(syntax.gestures.filter(p=>p.target==='mix.position').map(p=>+p.beat.text));
+      let beat=0;
+      while(used.has(beat))beat+=4;
+      names.gesture='(mix.position, '+beat+'beat, 0.5, linear)';
+    }
     if(visual?.controlTargets){
       const target=visual.controlTargets({decks:decks.map(name=>({name}))})
         .find(t=>!syntax.controls.some(b=>b.target===t && b.protocol==='midi'));

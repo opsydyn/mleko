@@ -10,7 +10,7 @@ if(!plan.ok)throw Error(plan.message);
 const context=new AudioContext();
 const hasStage=typeof createCarbonStageArt==='function';
 const art=hasStage?await createCarbonStageArt($('carbon'),binary):createCarbonArt($('carbon'),keyName);
-let hardware,takeControls,stageControls,portControls;
+let hardware,takeControls,stageControls,portControls,traceControls;
 let manual=-1,reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let renderId=0,dirty=true,toast,forecast,keyPreview,bridgePreview,displayed,lastKeys;
 const views=[],decks=[null,null],busy=[false,false];
@@ -23,18 +23,21 @@ function input(i,t,playing,rate){
   if(!d)return {beat:0,bpm:120,playing:false,section:'flow',energy:0,bass:0,air:0,hit:0};
   return d.scan.signals(d.grid,t,playing,rate);
 }
-function evaluate(ta,tb,pa,pb,ra,rb,row){
+function evaluate(ta,tb,pa,pb,ra,rb,row,gestures){
   const a=input(0,ta,pa,ra),b=input(1,tb,pb,rb);
-  const sampled=engine.carbon.frame({a,b,mix:manual,handoff:row?.handoff},plan);
-  return {...sampled,bpmA:a.bpm,bpmB:b.bpm,a,b};
+  if(!gestures&&plan.gestures?.length)gestures=transport.gesturesAt?.(ta,tb);
+  const position=manual>=0?manual:(gestures?.values['mix.position']??-1);
+  const sampled=engine.carbon.frame({a,b,mix:position,handoff:row?.handoff},plan);
+  return {...sampled,gestures,bpmA:a.bpm,bpmB:b.bpm,a,b};
 }
 function snapshot(row){
   if(matched){
     const r=row||transport.rowAt();
     const h=r.handoff??bridgePreview;
-    return {...evaluate(r.timeA,r.timeB,r.playA,r.playB,r.rateA,r.rateB,h?{handoff:h}:r),
+    const gestures=traceControls||plan.gestures?.length?transport.gesturesAt(r.timeA,r.timeB):undefined;
+    return {...evaluate(r.timeA,r.timeB,r.playA,r.playB,r.rateA,r.rateB,h?{handoff:h}:r,gestures),
       harmony:transport.performanceKeys(r.harmony??keyPreview),handoff:h,
-      stems:transport.stemSignals(r.timeA,r.timeB,r.playA,r.playB,h?.relay?{handoff:h}:r)};
+      stems:transport.stemSignals(r.timeA,r.timeB,r.playA,r.playB,h?.relay?{handoff:h}:r,gestures)};
   }
   const a=transport.state(0),b=transport.state(1);
   return evaluate(a.time,b.time,a.playing,b.playing,a.rate,b.rate);
@@ -43,13 +46,13 @@ const monitor=typeof createScoreMonitor==='function'?createScoreMonitor({transpo
 const performanceControls=typeof installCueSurface==='function'?installCueSurface():undefined;
 if(typeof installTakeSurface==='function')takeControls=installTakeSurface();
 window.mleko=Object.freeze({engine,transport,snapshot,performance:performanceControls,take:takeControls,
-  get stage(){return stageControls;},get port(){return portControls;},
+  get stage(){return stageControls;},get port(){return portControls;},get trace(){return traceControls;},
   get memory(){return deckJobs.memory(monitor?.splits);},
   get imports(){return deckJobs.stats;},
   get audition(){return monitor?.snapshot;},
   get auditionPlan(){return monitor?.activePlan;},
   // A silent read of both timelines for deterministic previews and export.
-  frameAt:(timeA,timeB)=>({...evaluate(timeA,timeB,true,true,1,1),
+  frameAt:(timeA,timeB)=>({...evaluate(timeA,timeB,true,true,1,1,undefined,traceControls?transport.gesturesAt(timeA,timeB):undefined),
     stems:matched?transport.stemSignals(timeA,timeB,true,true):undefined}),
   get source(){return source;},
   get plan(){return plan;},get busy(){return busy.some(Boolean);},
@@ -73,6 +76,7 @@ function change(){
   keyPreview=preview?.harmony;
   bridgePreview=preview?.handoff;
   performanceControls?.transportChanged();
+  traceControls?.panelChanged();
   takeControls?.transportChanged();
   const both=playingPair();
   $('together').disabled=!decks.every(Boolean);
@@ -113,7 +117,7 @@ function change(){
   refresh();
 }
 function setPlan(){
-  portControls?.onScore();
+  portControls?.onScore();traceControls?.onScore();
   const colors=plan.decks.map(d=>d.ink);
   for(const [i,d] of plan.decks.entries()){
     document.documentElement.style.setProperty(i?'--b':'--a',d.ink);
@@ -171,22 +175,22 @@ function setPlan(){
 function apply(text,draft,live=false,strike){
   const next=engine.compile(text);
   if(!next.ok)throw Error(next.message);
-  // A visual-only edit must not rebuild grids, reset the balance, interrupt
-  // an adaptive handoff or retire audio that has already been scheduled.
-  const justVisual=hasStage && !strike &&
-    JSON.stringify({...plan,projections:undefined,controls:undefined})===JSON.stringify({...next,projections:undefined,controls:undefined});
-  if(justVisual){
+  // Performance edits preserve grids and balance without interrupting
+  // an adaptive handoff or retiring already scheduled audio.
+  const performanceOnly=hasStage && !strike &&
+    JSON.stringify({...plan,projections:undefined,controls:undefined,gestures:undefined})===JSON.stringify({...next,projections:undefined,controls:undefined,gestures:undefined});
+  if(performanceOnly){
     source=text;plan=next;
     transport.configure(next,decks.map(d=>d?.grid));
     refresh();
-    portControls?.onScore();
+    portControls?.onScore();traceControls?.onScore();
     if(!live)notify(portControls?'Performance patch applied':'Stage applied');
     return;
   }
   const clocks=decks.map((d,i)=>d?.scan.gridFor(draft.decks[i],draft));
   const justStems=plan.stems && next.stems &&
-    JSON.stringify({...plan,stems:undefined,counterpoint:undefined,conduct:undefined,projections:undefined,controls:undefined})===
-    JSON.stringify({...next,stems:undefined,counterpoint:undefined,conduct:undefined,projections:undefined,controls:undefined});
+    JSON.stringify({...plan,stems:undefined,counterpoint:undefined,conduct:undefined,projections:undefined,controls:undefined,gestures:undefined})===
+    JSON.stringify({...next,stems:undefined,counterpoint:undefined,conduct:undefined,projections:undefined,controls:undefined,gestures:undefined});
   source=text;plan=next;
   clocks.forEach((grid,i)=>{
     if(grid){decks[i].grid=grid;if(!matched)transport.setGrid(i,grid);}
@@ -235,6 +239,7 @@ window.addEventListener('pagehide',event=>{
   takeControls?.suspend(event.persisted);
   transport.pause();
   if(event.persisted){portControls?.suspend();return;}
+  traceControls?.dispose();
   portControls?.dispose();
   stageControls?.dispose();
   deckJobs.dispose();
@@ -248,9 +253,10 @@ window.addEventListener('pagehide',event=>{
 const editor=installCarbonEditor(engine.carbon,example,()=>{hardware?.flush();return source;},apply,()=>{
   const frame=snapshot();
   return (plan.master?frame.b:frame.a).beat<0?0:frame.phase;
-},monitor);
+},monitor,()=>traceControls?.keep()??true);
 if(hasStage)stageControls=installCarbonStage(art);
 if(typeof installPort==='function')portControls=installPort();
+if(typeof installTrace==='function')traceControls=installTrace();
 async function measure(buffer,current){
   const a=buffer.getChannelData(0),b=buffer.numberOfChannels>1?buffer.getChannelData(1):a;
   const n=min(3600,a.length), bars=new Float32Array(n);
@@ -347,6 +353,7 @@ async function readDeck(i,file,current,draft,savedName){
   return deck;
 }
 function load(i,file){
+  if(traceControls&&!traceControls.keep())return;
   if(takeControls?.restoring)return;
   const v=views[i];
   monitor?.stop();
@@ -443,7 +450,7 @@ function draw(){
   const keys=frame.harmony;
   if(keys?.outputA!==lastKeys?.outputA||keys?.outputB!==lastKeys?.outputB)dirty=true;
   lastKeys=keys;
-  if(stageControls)stageControls.draw(frame,master);
+  if(stageControls){stageControls.draw(frame,master);traceControls?.frame(frame);}
   else if(dirty||(!reduced&&!$('studio').open&&!$('alignment').open&&!$('tonality').open)){
     const pose=reduced?{...frame,stems:undefined,...(keys?{mix:.5}:{}),merge:0,flash:0,scatter:.1,pull:.5,a:{...frame.a,beat:0,bass:0,energy:0,hit:0,air:0},b:{...frame.b,beat:0,bass:0,energy:0,hit:0,air:0}}:frame;
     art.draw(pose,plan.decks.map(d=>d.ink),plan.stems,stemInk);
@@ -555,7 +562,11 @@ function mix(value){
   manual=value;
   transport.refresh();change();
 }
-$('mix').oninput=()=>{mix(Number($('mix').value)/1000);stageControls?.strike('fader');};
+$('mix').oninput=()=>{
+  const value=Number($('mix').value)/1000;
+  if(!traceControls?.touch('mix.position',value))mix(value);
+  stageControls?.strike('fader');
+};
 $('auto').onclick=()=>mix(manual<0?Number($('mix').value)/1000:-1);
 let previous=72;
 function volume(n){

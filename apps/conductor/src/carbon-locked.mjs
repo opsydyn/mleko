@@ -195,25 +195,41 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
     v.seconds=seconds;
   }
   const decide=createConductorReader(engine.carbon,decks);
-  function stemSignals(ta,tb,pa,pb,row){
+  // Sample the original score clock, including through a handoff, loop or
+  // seek. Looking ahead at a queued row must never move a recording head.
+  let gestureOverride;
+  function gesturesAt(ta,tb){
+    const time=plan.master?tb:ta;
+    const beat=Math.max(0,decks[plan.master].grid?.beatAt(time)??0);
+    const values=plan.gestures?.length?engine.carbon.gestureFrame(plan,beat):{};
+    return {beat,values:gestureOverride?gestureOverride(values):values};
+  }
+  function setGestureOverride(fn){
+    gestureOverride=fn;
+  }
+  function scheduledGestures(ta,tb){
+    return plan.gestures?.length || gestureOverride ? gesturesAt(ta,tb) : undefined;
+  }
+  function stemSignals(ta,tb,pa,pb,row,gestures){
     if(!plan.stems)return;
+    const values=(gestures??scheduledGestures(ta,tb))?.values;
     const levels=[...(pa && decks[0].split?.at(ta)||[0,0,0,0]),
                   ...(pb && decks[1].split?.at(tb)||[0,0,0,0])];
     const relay=row?.handoff?.relay;
     if(relay){
-      const {gains,lights,weights}=engine.carbon.relayFrame(plan,levels,relay.schedule,relay.beat);
+      const {gains,lights,weights}=engine.carbon.relayFrame(plan,levels,relay.schedule,relay.beat,values);
       return {levels,gains,lights,relay:{...relay,weights}};
     }
     // Use the leader's actual source position. This keeps the arrangement
     // on the same grid as the visuals through seeks, loops and tempo drift.
     const beat=plan.counterpoint?.enabled ? decks[plan.master].grid?.beatAt(plan.master?tb:ta)??0 : 0;
     const conductor=pa&&pb?decide(plan,ta,tb,beat,row):undefined;
-    return {levels,...engine.carbon.stemFrame(levels,plan,beat,!!(pa&&pb),conductor),
+    return {levels,...engine.carbon.stemFrame(levels,plan,beat,!!(pa&&pb),conductor,values),
       ...(conductor?{conductor}:{})};
   }
-  function scheduleParts(at,row,prime=false){
+  function scheduleParts(at,row,prime=false,gestures){
     if(!plan.stems)return;
-    const {gains}=stemSignals(row.timeA,row.timeB,row.playA,row.playB,row);
+    const {gains}=stemSignals(row.timeA,row.timeB,row.playA,row.playB,row,gestures);
     run.voices.forEach((v,i)=>v?.parts?.forEach(({bus},k)=>{
       bus.gain[prime?'setValueAtTime':'linearRampToValueAtTime'](gains[i*4+k],at);
     }));
@@ -233,8 +249,12 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
     }
   }
   function automation(at,row,prime=false,refreshMix=false){
-    if(!refreshMix)scheduleParts(at,row,prime);
-    const f=evaluate(row.timeA,row.timeB,row.playA,row.playB,row.rateA,row.rateB,row);
+    const gestures=scheduledGestures(row.timeA,row.timeB);
+    if(!refreshMix)scheduleParts(at,row,prime,gestures);
+    const f=evaluate(row.timeA,row.timeB,row.playA,row.playB,row.rateA,row.rateB,row,gestures);
+    // Apply trim to both sends after the PFL tap. No score can raise the
+    // user's master, unmute it, or change the private monitoring matrix.
+    const trim=Math.max(0,Math.min(1,gestures?.values['mix.volume']??1));
     for(let i=0;i<2;i++){
       const v=run.voices[i];if(!v)continue;
       const time=i?row.timeB:row.timeA, rate=i?row.rateB:row.rateA;
@@ -242,8 +262,8 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
       const end=play?(decks[i].loop||v.beatLoop?1:Math.max(0,Math.min(1,(decks[i].duration-time)/(.014*rate)))):0;
       const method=prime?'setValueAtTime':'linearRampToValueAtTime';
       if(v.low&&!refreshMix)v.low.gain[method](row.handoff?(i?row.handoff.bassB:row.handoff.bassA):0,at);
-      v.dry.gain[method]((i?f.gainB:f.gainA)*end,at);
-      v.wet.gain[method]((i?f.wetB:f.wetA)*end,at);
+      v.dry.gain[method]((i?f.gainB:f.gainA)*end*trim,at);
+      v.wet.gain[method]((i?f.wetB:f.wetA)*end*trim,at);
       const delay=(i?f.delayB:f.delayA)*60/(i?f.bpmB:f.bpmA);
       if(!refreshMix)setTap(v,at,Math.max(0,Math.min(delay,8)));
     }
@@ -260,6 +280,10 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
       const t=run.start+(run.base+j)/fps;
       if(t>at+1e-8)automation(t,run.rows[j],false,true);
     }
+  }
+  function refreshGestures(target){
+    if(target==null || target==='mix.position' || target==='mix.volume')refresh();
+    if(plan.stems && (target==null || /\.(vocals|drums|sub|harmony)$/.test(target)))refreshParts();
   }
   // One offset for the whole stem projection. The scored shift is still
   // computed by Blood. Bound the sum to its six-semitone resampling bank.
@@ -565,7 +589,11 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
   function fingerprint(score){
     let value=fingerprints.get(score);
     if(!value){
-      const {decks,keys,routes,reactions,title,stems,counterpoint,conduct,relay,performance,projections,controls,...clock}=score;
+      const {decks,keys,routes,reactions,title,stems,counterpoint,conduct,relay,performance,projections,controls,gestures,...clock}=score;
+      // Only reschedule affected gains. A visual-only edit leaves all
+      // scheduled audio intact, including a handoff already in progress.
+      const partKeys=gestures?.filter(p=>/\.(vocals|drums|sub|harmony)$/.test(p.target))??[];
+      const mixKeys=gestures?.filter(p=>p.target.startsWith('mix.'))??[];
       value={
         audio:JSON.stringify([clock,!!stems,[0,1].map(i=>{
           const loop=performance?.[i].loop;
@@ -573,8 +601,8 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
         }),decks.map(d=>[d.tempo,d.origin]),
           routes.filter(r=>r.kind==='echo').map(r=>[r.target,r.delay])]),
         relay:JSON.stringify(relay),
-        parts:JSON.stringify([stems,counterpoint,conduct]),
-        mix:JSON.stringify([keys,routes,reactions,decks,counterpoint?.enabled,title])
+        parts:JSON.stringify([stems,counterpoint,conduct,partKeys]),
+        mix:JSON.stringify([keys,routes,reactions,decks,counterpoint?.enabled,title,mixKeys])
       };
       fingerprints.set(score,value);
     }
@@ -769,7 +797,7 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
     const copies=decks.map((d,i)=>({...d,grid:grids[i],meter:undefined,playing:false,ticket:0}));
     return createLockedTransport(context,frame,()=>{},engine,{decks:copies,output,phones,plan:score});
   }
-  return {takeIO,enablePerformance,play,pause,dispose,fire,seek,nudge,editReserve,audition,restartPair,cuePair,cueHandoff,load,setParts,stemSignals,configure,setLoop,setRate,setTune,performanceKeys,trimDeck,refresh,state,rowAt,preview,forecast,pump,enableMeters,levels,
+  return {gesturesAt,setGestureOverride,refreshGestures,takeIO,enablePerformance,play,pause,dispose,fire,seek,nudge,editReserve,audition,restartPair,cuePair,cueHandoff,load,setParts,stemSignals,configure,setLoop,setRate,setTune,performanceKeys,trimDeck,refresh,state,rowAt,preview,forecast,pump,enableMeters,levels,
     get manualClock(){return run?run.clock.manual:(looping()?'Loop':null);},
     get stats(){
       return {misses,rendered,launches,queued:run?.rows.length||0,peakQueue,

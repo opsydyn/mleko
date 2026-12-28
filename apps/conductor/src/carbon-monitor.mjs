@@ -1,3 +1,6 @@
+import { createConductorReader } from './carbon-conductor.mjs';
+import { createCarbonClock } from './carbon-clock.mjs';
+
 // An audition borrows the decoded audio and the two Blood stretch workspaces.
 // Exactly one queue can render at a time. Pausing retains the original clock,
 // including its handoff state. Neither the draft nor its grids become current.
@@ -6,13 +9,20 @@ export function createScoreMonitor({transport,decks,busy,engine,prepareStems,not
   let active=null,cache,version=0;
   const ready=()=>decks.every(Boolean)&&!busy.some(Boolean);
   const gridsFor=plan=>decks.map((d,i)=>d.scan.gridFor(plan.decks[i],plan));
+  function sample(plan,grids,ta,tb,pa,pb,ra,rb,row,gestures,manual){
+    const a=decks[0].scan.signals(grids[0],ta,pa,ra);
+    const b=decks[1].scan.signals(grids[1],tb,pb,rb);
+    const mix=manual??gestures?.values['mix.position']??-1;
+    return {...core.frame({a,b,handoff:row?.handoff,mix},plan),a,b,bpmA:a.bpm,bpmB:b.bpm,gestures};
+  }
   function probe(plan){
     if(!ready())return;
     const live=active?.player;
     if(live){
       const r=live.rowAt();
-      const frame=active.frame(r.timeA,r.timeB,r.playA,r.playB,r.rateA,r.rateB,r);
-      const stems=live.stemSignals(r.timeA,r.timeB,r.playA,r.playB,r);
+      const gestures=live.gesturesAt(r.timeA,r.timeB);
+      const frame=active.frame(r.timeA,r.timeB,r.playA,r.playB,r.rateA,r.rateB,r,gestures);
+      const stems=live.stemSignals(r.timeA,r.timeB,r.playA,r.playB,r,gestures);
       return {...frame,stems,handoff:r.handoff,harmony:live.performanceKeys(r.harmony),playing:r.playA||r.playB,leader:r.handoff?.leader??active.plan.master,
         timeA:r.timeA,timeB:r.timeB,stats:live.stats};
     }
@@ -22,21 +32,32 @@ export function createScoreMonitor({transport,decks,busy,engine,prepareStems,not
     if(cache?.plan!==plan || decks.some((d,i)=>cache.decks[i]!==d)){
       const grids=gridsFor(plan);
       const tracks=decks.map((d,i)=>({grid:grids[i],split:d.split,duration:d.buffer.duration}));
-      cache={plan,decks:decks.slice(),tracks,reader:createConductorReader(core,tracks)};
+      cache={plan,decks:decks.slice(),grids,tracks,reader:createConductorReader(core,tracks)};
     }
-    const {tracks,reader}=cache;
+    const {grids,tracks,reader}=cache;
     tracks.forEach((d,i)=>Object.assign(d,transport.state(i),{playing:true,split:decks[i].split}));
     const row=createCarbonClock(core,plan,tracks).next();
     const beat=tracks[plan.master].grid.beatAt(plan.master?row.timeB:row.timeA);
+    const at=Math.max(0,beat);
+    // Probe the draft's own grid. The live player's overrides and native
+    // record cannot leak into this calculation, even with both decks paused.
+    const gestures={beat:at,values:plan.gestures?.length?core.gestureFrame(plan,at):{}};
+    const preview={cycleBeat:at%plan.cycle,playing:false,leader:plan.master,gestures};
+    if(plan.gestures?.length)Object.assign(preview,
+      sample(plan,grids,row.timeA,row.timeB,true,true,row.rateA,row.rateB,row,gestures));
     if(row.handoff?.relay){
       const relay=row.handoff.relay;
       const levels=[...tracks[0].split.at(row.timeA),...tracks[1].split.at(row.timeB)];
-      const {gains,lights}=core.relayFrame(plan,levels,relay.schedule,relay.beat);
-      return {cycleBeat:Math.max(0,beat)%plan.cycle,handoff:row.handoff,
-        stems:{levels,gains,lights,relay},playing:false,leader:plan.master};
+      const {gains,lights}=core.relayFrame(plan,levels,relay.schedule,relay.beat,gestures.values);
+      return {...preview,handoff:row.handoff,stems:{levels,gains,lights,relay}};
     }
     const conductor=reader(plan,row.timeA,row.timeB,beat,row);
-    return {cycleBeat:Math.max(0,beat)%plan.cycle,stems:{conductor},playing:false,leader:plan.master};
+    const stems={conductor};
+    if(plan.gestures?.length && plan.stems && tracks.every(d=>d.split)){
+      stems.levels=[...tracks[0].split.at(row.timeA),...tracks[1].split.at(row.timeB)];
+      Object.assign(stems,core.stemFrame(stems.levels,plan,beat,true,conductor,gestures.values));
+    }
+    return {...preview,stems};
   }
   function stop(restore=true){
     ++version;
@@ -72,11 +93,8 @@ export function createScoreMonitor({transport,decks,busy,engine,prepareStems,not
     transport.pause();
     const session={plan,grids,running,splits,player:null};
     active=session;
-    session.frame=(ta,tb,pa,pb,ra,rb,row)=>{
-      const a=decks[0].scan.signals(session.grids[0],ta,pa,ra);
-      const b=decks[1].scan.signals(session.grids[1],tb,pb,rb);
-      return {...core.frame({a,b,handoff:row?.handoff,mix:session.mix??-1},session.plan),a,b,bpmA:a.bpm,bpmB:b.bpm};
-    };
+    session.frame=(ta,tb,pa,pb,ra,rb,row,gestures)=>
+      sample(session.plan,session.grids,ta,tb,pa,pb,ra,rb,row,gestures,session.mix);
     try{
       session.player=transport.audition(plan,grids,session.frame);
       splits.forEach((split,i)=>{

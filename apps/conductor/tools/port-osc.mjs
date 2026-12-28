@@ -169,15 +169,19 @@ export async function startBridge({http=8088,udp=9000,player=readFileSync(player
 
 async function main(args){
   const options={};
+  if(args[0]==='--trace'){
+    args.shift();
+    options.player=readFileSync(new URL('../dist/Carbon-Trace.html',import.meta.url));
+  }
   for(let i=0;i<args.length;i+=2){
     const flag=args[i],value=args[i+1];
     if(!['--http','--udp'].includes(flag)||!/^\d+$/.test(value??''))
-      throw Error('Usage: node tools/port-osc.mjs [--http 8088] [--udp 9000]');
+      throw Error('Usage: node tools/port-osc.mjs [--trace] [--http 8088] [--udp 9000]');
     options[flag.slice(2)]=port(Number(value));
   }
   const bridge=await startBridge(options);
-  console.log('Conductor Port · '+bridge.origin+'/');
-  console.log('Enable OSC in Port to listen on UDP '+host+':'+((options.udp??9000)||'auto'));
+  console.log('Conductor '+(options.player?'Trace':'Port')+' · '+bridge.origin+'/');
+  console.log('Enable OSC in I/O to listen on UDP '+host+':'+((options.udp??9000)||'auto'));
   for(const signal of ['SIGINT','SIGTERM'])process.once(signal,()=>bridge.close());
 }
 

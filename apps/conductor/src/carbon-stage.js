@@ -92,10 +92,12 @@ function installCarbonStage(visual){
     clock=now;
     try{
       const {values,params}=signals.read(score,sample,now);
+      const automation=draft&&!audition?engine.carbon.gestureFrame(score,frame.gestures?.beat??0):sample.gestures?.values;
+      if(automation)for(const name of engine.carbon.projectionTargets)if(name in automation)params[name]=automation[name];
       if(!draft&&!audition)portControls?.project(params);
       visual.draw(sample,params,reduced,{grid,leader});
       draws++;
-      last={values,params,visual:visual.last,preview:!!draft,audition:!!audition};
+      last={values,params,gestureBeat:sample.gestures?.beat,visual:visual.last,preview:!!draft,audition:!!audition};
       const count=plan.projections?.length??0;
       put(patch,count+(count===1?' PATCH':' PATCHES'));
     }catch(error){

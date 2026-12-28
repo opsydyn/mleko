@@ -1,3 +1,64 @@
+# Conductor · Trace
+
+[Open Trace](dist/Carbon-Trace.html) · [Starting score](Trace.mleko) · [Recorded performance](evidence/ConductorTraceRecorded.mleko) · [Phone layout](evidence/ConductorTracePhone.png) · [Gesture reference](COMPILER.md#carbon-trace)
+
+Press **Replay** to hear the opening of Trace. The balance sweeps across the decks. Deck A’s bass falls away as the ring disperses on beat eight. It returns with the picture on beat ten. The score hands the remaining controls back to the underlying arrangement on beat sixteen.
+
+![Trace playing the opening movement](evidence/ConductorTraceLive.png)
+
+## Record a performance
+
+1. Open **Carbon-Trace.html**. Start with the two demo tracks or drop a recording onto each deck. Wait for separation to finish. Use a track with a steady pulse on the master deck, or set its tempo and origin in **Edit score**.
+2. Select **ring.morph** as the destination and press **Write**. The keys now read **Keep**, **Play** and **Cancel**. Press **Play** and turn the **Perform** knob. Try the crossfader and the stem knobs in the mixer too. A stationary playhead writes one value per lane at the current beat.
+3. Press **Keep** to put the pass in the applied score. **Cancel** discards it. Keep leaves playback running. **Replay** lets go of live overrides and restarts the pair from the beginning with score automation enabled. A scored beat loop still applies.
+4. Use **Read** to compare the performance with the underlying arrangement. **Return** releases manual balance and live overrides. **Fold** hides the envelope display while keeping the transport keys available.
+5. Press **Edit score** and save the score to carry the choreography to another copy of Trace. **Session** saves the applied score with deck setup and audio. Opening the score, loading a track or saving a session first tries to keep an armed pass. Cancel the pass before switching if you want to discard it.
+
+The red **REC** key at the top still captures a stereo WAV. The **Write** key captures editable beat positions and values. Audio recording and gesture recording are independent. Both can run at once.
+
+## Perform from external hardware
+
+Press **I/O** and enable MIDI in a supported browser. Channel 1 CC 16 controls the fader, 17 the level, 18 scatter, 19 morph and 20–27 the eight stems. With **Pickup** lit, move the controller through the displayed position before it takes over. Use **Learn** and **Assign** to map a different device. Only accepted movements reach the recorder.
+
+For OSC, run `node tools/port-osc.mjs --trace` in the extracted kit. Open `http://127.0.0.1:8088/`, enable OSC in **I/O** and send floats between 0 and 1 to UDP port 9000 on 127.0.0.1. Try `/port/morph` and `/port/b/drums`. See [the bridge guide](OSC.md) for all eleven default paths, sender examples and limits. Both inputs start off. Recorded choreography needs no device or bridge to play back.
+
+![Recording controller movements](evidence/ConductorTraceWrite.png)
+
+## Shape a pass
+
+The bright line shows the selected destination. Fainter lines show other scored lanes. The amber line tracks the master beat and the pink line shows incoming movement. Tap the grid to create a point, or use **Add** at the playhead. Drag to move a point. Pick a grid in **Snap** to quantize recording and direct manipulation. Type exact beat or percentage values in the inspector. Use **Prev** and **Next** to select a point, then change its outgoing curve or press **Delete**. With the graph focused, arrow keys select points and adjust values. Gesture edits support **Undo** and **Redo** until another editor changes the source.
+
+```mleko
+    gesture(ring.scatter, 6beat, 0, smooth)
+    gesture(ring.scatter, 8beat, 0.95, smooth)
+    gesture(ring.scatter, 10beat, 0, release)
+```
+
+These three lines from [Trace.mleko](Trace.mleko) live inside `carbon(...)`. The ring begins to break up on beat six and reaches 95% at beat eight. At beat ten, the regular `project` rule regains control. The graph and source both edit these statements. Dropping [the exported test performance](evidence/ConductorTraceRecorded.mleko) on the player opens a second score. Apply it and press **Replay** to try the recorded movements.
+
+## Scope and limits
+
+- There are 21 lanes. They cover balance, performance level, eight stem gains and eleven visual controls. While writing, `mix.volume` is a performance trim applied before the protected master. The master dial and mute remain independent safety controls. Stem gestures preserve the base score level, routing, sidechains, mutes and solo choices.
+- The master deck's source grid is the clock. A seek or loop replays the corresponding beats, including after a tempo change. A stopped master holds its beat even when the follower plays. Transport commands, hot cue launches, monitoring, speed and tuning remain live. A note mapped to a continuous destination records its normalized velocity and release.
+- The pass stores up to 2,048 distinct lane and time pairs. Free capture resolves to 1/96 beat. Keep replaces points between the first and last recorded beat on each touched lane. It preserves endpoints, then fits the strongest changes into the remaining 128 points and 16 KiB per score. Dense movements can lose detail. If even the endpoints cannot fit, the previous score stays live.
+- This is the standalone browser player. It includes a dedicated session slot, the original visual modules and the same Effect Knobs package as Port. The main app remains separate.
+
+## Verify Trace
+
+[Browser and controller tests](evidence/conductor-trace-player.json) · [Rendered audio](evidence/conductor-trace-render.json) · [Clean build](evidence/conductor-trace-build.log)
+
+Use Blood 0.0.19, Node 24, Python with Playwright and Chromium. The hardware bundle is included. The tests use muted Chromium, synthetic MIDI and real loopback UDP. They generate a new local recording of the controller pass each time. The offline render checks compare the player with gestures removed to Port, measure the supplied choreography, isolate trim and stem changes, and render the pass just exported by the browser. Physical MIDI, Mac audio routing, listening and GPU endurance remain open.
+
+```sh
+sha256sum --quiet -c CHECKSUMS.sha256
+BLOOD_NO_VERDICT_CACHE=1 ./build.sh
+./verify-trace.sh
+```
+
+Use `./verify-trace.sh ../mleko-prism-carbon-port` to compare with the original Port release as in the supplied report. The default compares with Port rebuilt from this kit. Earlier release notes and evidence follow.
+
+---
+
 # Conductor · Port
 
 [Open Port](dist/Carbon-Port.html) · [Starting score](Port.mleko) · [Live decks](evidence/ConductorPortLive.png) · [Phone layout](evidence/ConductorPortPhone.png) · [Signal reference](COMPILER.md#carbon-port) · [OSC setup](OSC.md)

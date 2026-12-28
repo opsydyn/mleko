@@ -87,6 +87,7 @@ async function exportStem(i,k){
 }
 
 function editLiveStem(index,patch){
+  if(patch.gain!==undefined && traceControls?.touchStem(index,patch.gain))return;
   editStripScore(carbonSyntax(source).setStem(index,patch));
 }
 function editStripScore(text){
@@ -96,6 +97,7 @@ function editStripScore(text){
   plan=next;
   // No timeline or file has changed. Reuse the queue and grid.
   transport.configure(next,decks.map(d=>d?.grid));
+  traceControls?.onScore();
 }
 function buildStemRack(v,i){
   const rack=v.rack=v.root.querySelector('.stemRack');

@@ -104,3 +104,7 @@ The build runs strict TypeScript checking and [esbuild](bundle.mjs) with the pro
 ## Port hardware setup
 
 [Port](port.ts) mounts Effect Knobs PushButtons for the I/O key, input switches, output actions, bank and destination selectors, learning, assignment, pickup and bypass. Each key gets its label, light, disabled state and action from [the host](../src/carbon-port.js). The destination keys are reused when the player changes banks. Standard browser fields handle lists of permitted devices, channel numbers and exact OSC addresses. The player owns the input display and local dialog. No shared library change is required.
+
+## Trace performance automation
+
+The [Trace rack](../src/carbon-trace.html) reuses the [Port key mount](port.ts) for illuminated transport, editing and read/write commands. The [console](controls.ts) mounts another existing Effect Knobs dial for performing the selected destination. A readback updates the knob without emitting a new input event. Gesture capture, the envelope canvas, number fields and the score compiler remain in the application. No changes were made to the vendored package.

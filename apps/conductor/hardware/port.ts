@@ -5,16 +5,16 @@ import { BrowserHost } from "effect/ui/html";
 import { Effect, Scheduler } from "effect";
 
 type KeyState={legend:string;label:string;ring:string;on?:boolean;disabled?:boolean};
-export function mountPort(){
+export function mountPort(trace=false){
   return Effect.gen(function*(){
-    const rack=document.querySelector<HTMLDialogElement & {
+    const rack=document.querySelector<HTMLElement & {
       keys?:{face:(key:string)=>KeyState;press:(key:string)=>void}
-    }>("#portPanel");
+    }>(trace?"#traceRack":"#portPanel");
     const keys=rack?.keys;
     if(!keys)return;
     const scheduler=new Scheduler.MixedScheduler("sync");
-    for(const slot of document.querySelectorAll<HTMLElement>("[data-port-key]")){
-      const key=slot.dataset.portKey!;
+    for(const slot of document.querySelectorAll<HTMLElement>(trace?"[data-trace-key]":"[data-port-key]")){
+      const key=(trace?slot.dataset.traceKey:slot.dataset.portKey)!;
       slot.classList.add("hw","panelPart","ioKey");
       const props=()=>{
         const {legend,label,ring,on,disabled}=keys.face(key);
@@ -24,7 +24,7 @@ export function mountPort(){
       const initial=props();
       let previous=JSON.stringify(initial);
       const face=yield* BrowserHost.mountEffect(PushButton,initial,slot,{
-        key:"port-"+key,head:false,onEmit:e=>{
+        key:(trace?"trace-":"port-")+key,head:false,onEmit:e=>{
           if(e._tag==="Pressed"&&!keys.face(key).disabled)keys.press(key);
         }
       }).pipe(Effect.provideService(Scheduler.Scheduler,scheduler));

@@ -1,5 +1,37 @@
 # Mleko compiler and signal routing
 
+## Carbon Trace
+
+Inside a Carbon score, `gesture(destination, beat, value, curve)` assigns an absolute beat on the score master’s source grid. The Port binding carries a live message to a destination. Trace records the resulting normalized value, so playback works with no controller connected. Controller and gesture rules may coexist on a destination.
+
+```mleko
+    control(ring.morph, by: cc(1, 19))
+    gesture(ring.morph, 0beat, 0, smooth)
+    gesture(ring.morph, 4beat, 0.86, hold)
+    gesture(ring.morph, 6beat, 0.86, release)
+```
+
+The example fades into a new form, holds it for two beats and returns ownership to the score on beat six. A point’s curve governs its interval to the right.
+
+| Field | Accepted values |
+| --- | --- |
+| Destination | `mix.position`, `mix.volume`, `vocals`, `drums`, `sub` or `harmony` qualified by a declared deck name, or any of the eleven Stage destinations below |
+| Beat | A decimal from `0beat` through `65535beat`, including fractional beats |
+| Value | A unitless decimal between 0 and 1 inclusive |
+| Curve | `linear` interpolates, `smooth` uses cubic smoothstep, `hold` retains a constant value, `release` yields to the underlying signal |
+
+Before the first point and after a release, a lane is inactive. A release supplies the preceding curve’s endpoint and yields on its own beat. An ordinary final point stays active. Multiple destinations can share a beat. Two points on the same destination at one beat are a compiler error. Source order is unrestricted. A stem lane needs a stem bank. Buttons and tempo or pitch changes are outside this language feature.
+
+### Runtime and editing
+
+The compiler emits up to 128 points. Slot 1312 carries the count followed by five float64 values per point in lane and beat order. They are lane index, beat, value, curve index and original source index. The maximum length is 1953 slots. Scores without gestures retain the earlier record lengths. Lanes 0–1 address balance and trim, 2–9 address deck stem gains, and 10–20 match the visual target order. Curve IDs 0–3 correspond to linear, smooth, hold and release.
+
+The Blood export `mleko_carbon_gesture_frame` evaluates all 21 lanes at an arbitrary beat. A negative slot is inactive. The JS bridge exposes `core.gestureFrame(plan,beat)` as an object containing only active values. The native evaluator is stateless across seeks. `plan.gestures` preserves source order for the text editor. `carbonSyntax(source).setGestures(points)` preserves untouched tokens, comments and line endings. All edits pass the compiler before installation.
+
+The transport samples the master’s grid at each scheduled 100 Hz row. Balance feeds the ordinary native mixer. Performance level multiplies both dry and wet deck gains before the master. The stem engine reads temporary absolute gains for the active row and restores the underlying plan after evaluation. Its decisions and sidechains still apply. The browser ramps AudioParams between rows, so a held step can start changing up to one 10 ms row before reaching its target. The visual compositor replaces individual projection values at the current playhead. Draft audition uses separate clocks and the draft’s own compiled record.
+
+The recorder stores applied MIDI, OSC and panel values in a bounded working buffer. Quantization deduplicates same-lane moves within a tick. On Keep, each touched range replaces its old keys. An iterative fit preserves lane endpoints, adds holds before long gaps and retains the points of greatest vertical error until the deviation is within 0.003 or the remaining score budget is exhausted. Undo restores the previous text in one operation. See [the standalone guide](README.md#record-a-performance) for the controls.
+
 ## Carbon Port
 
 Use `control` inside the score’s `carbon` block. Blood checks the source, resolves the destination and evaluates each input as a normalized value or button state. The browser owns device access and schedules actions on the same live transport as the panel.

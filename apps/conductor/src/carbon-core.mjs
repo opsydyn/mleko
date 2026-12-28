@@ -3,7 +3,7 @@
 export function createCarbonCore(wasm, reserve, refreshViews, arrangement, harmonic, handoff) {
   const source = reserve(Uint8Array, 16384);
   const text = reserve(Uint8Array, 512);
-  const wire = reserve(Float64Array, 1312);
+  const wire = reserve(Float64Array, 1953);
   const state = reserve(Float64Array, 21);
   const relayModes = ['', 'auto','space','impact','blend','fixed'];
   const timelines = new WeakMap();
@@ -48,6 +48,18 @@ export function createCarbonCore(wasm, reserve, refreshViews, arrangement, harmo
     }
     return targets;
   }
+  // Mirror the continuous destinations accepted by carbon_gesture.blood.
+  const gestureLanes = new WeakMap();
+  const curves = ['linear','smooth','hold','release'];
+  function gestureTargets(plan){
+    let targets=gestureLanes.get(plan.decks);
+    if(!targets){
+      const names=controlTargets(plan);
+      targets=Object.freeze([...names.slice(0,2),...names.slice(14,18),...names.slice(29,33),...projectionTargets]);
+      gestureLanes.set(plan.decks,targets);
+    }
+    return targets;
+  }
   let current = null, installed = null;
 
   function check(raw) {
@@ -69,7 +81,8 @@ export function createCarbonCore(wasm, reserve, refreshViews, arrangement, harmo
     if (error) return fail(label,decoder.decode(bytes.subarray(0,error-1)).length);
     // Successful compiles clear the extension tags of shorter records.
     // Keep a private copy of just the occupied part of the wire.
-    const length=wire.view[1119]?1120+4*wire.view[1119]:wire.view[1096]?1119:wire.view[1079]?1096:wire.view[1062]?1079:wire.view[1033]?1062:wire.view[934]?937+6*wire.view[936]:wire.view[869]?934:wire.view[864]?869:wire.view[852]?864:wire.view[654]?660+3*wire.view[659]:
+    const length=wire.view[1312]?1313+5*wire.view[1312]:
+      wire.view[1119]?1120+4*wire.view[1119]:wire.view[1096]?1119:wire.view[1079]?1096:wire.view[1062]?1079:wire.view[1033]?1062:wire.view[934]?937+6*wire.view[936]:wire.view[869]?934:wire.view[864]?869:wire.view[852]?864:wire.view[654]?660+3*wire.view[659]:
       wire.view[62]?462+3*wire.view[63]:328+2*wire.view[60];
     const data = wire.view.slice(0,length);
     if (data[0]!==1) throw Error('Unsupported Carbon record');
@@ -176,7 +189,17 @@ export function createCarbonCore(wasm, reserve, refreshViews, arrangement, harmo
           {target,kind:kind===1?'cc':'note',channel:a,number:b});
       }));
     }
-    const plan = Object.freeze({ok:true,kind:'carbon',title:label,decks,master,cycle,keys,routes,reactions,lock,pace,phrase,harmony,transition,timbre,stems,counterpoint,conduct:conductor,...(relay?{relay}:{}),...(performance?{performance}:{}),...(projections?{projections}:{}),...(controls?{controls}:{})});
+    let gestures;
+    if(data[1312]){
+      const names=gestureTargets({decks});
+      gestures=new Array(data[1312]);
+      for(let i=0;i<gestures.length;i++){
+        const k=1313+5*i;
+        gestures[data[k+4]]=Object.freeze({target:names[data[k]],beat:data[k+1],value:data[k+2],curve:curves[data[k+3]]});
+      }
+      Object.freeze(gestures);
+    }
+    const plan = Object.freeze({ok:true,kind:'carbon',title:label,decks,master,cycle,keys,routes,reactions,lock,pace,phrase,harmony,transition,timbre,stems,counterpoint,conduct:conductor,...(relay?{relay}:{}),...(performance?{performance}:{}),...(projections?{projections}:{}),...(controls?{controls}:{}),...(gestures?{gestures}:{})});
     records.set(plan,data);
     installed=data;
     return plan;
@@ -213,6 +236,17 @@ export function createCarbonCore(wasm, reserve, refreshViews, arrangement, harmo
     if(n!==3)throw RangeError('Invalid controller binding');
     const v=output.view;
     return {target:controlTargets(plan)[v[0]],trigger:v[1]===1,value:v[2]};
+  }
+  function gestureFrame(plan,beat){
+    const length=install(plan);
+    if(!Number.isFinite(beat))throw RangeError('Expected a finite gesture beat');
+    if(!plan.gestures)return {};
+    const names=gestureTargets(plan);
+    const n=wasm.mleko_carbon_gesture_frame(wire.ptr,length,beat,output.ptr,output.size);
+    if(n!==names.length)throw RangeError('Invalid gesture schedule');
+    const result={};
+    for(let i=0;i<n;i++)if(output.view[i]>=0)result[names[i]]=output.view[i];
+    return result;
   }
   function project(plan,signals={}) {
     const length=install(plan);
@@ -265,7 +299,24 @@ export function createCarbonCore(wasm, reserve, refreshViews, arrangement, harmo
     const v=output.view;
     return {section:sections[v[0]],focus:v[1],confidence:v[2],index:v[3],sources:Array.from(v.subarray(4,8))};
   }
-  function stemFrame(levels,plan=current,beat=0,paired=true,decision) {
+  // Override absolute gain before Blood resolves mute, solo, ducking and
+  // handoff. Always restore the scratch record, even on rejected input.
+  function withStemGains(plan,values,render){
+    const names=gestureTargets(plan);
+    try{
+      for(let i=0;i<8;i++){
+        const name=names[2+i];
+        if(!Object.hasOwn(values,name))continue;
+        const value=values[name];
+        if(!Number.isFinite(value)||value<0||value>1)throw RangeError('Expected a stem gain from 0 to 1');
+        wire.view[871+i*8]=value;
+      }
+      return render();
+    }finally{
+      for(let i=0;i<8;i++)wire.view[871+i*8]=plan.stems[i].gain;
+    }
+  }
+  function stemFrame(levels,plan=current,beat=0,paired=true,decision,values) {
     if(!Number.isFinite(beat)||Math.abs(beat)>1e12||typeof paired!=='boolean')
       throw RangeError('Expected a valid clock beat and a boolean paired flag');
     const length=install(plan);
@@ -274,6 +325,10 @@ export function createCarbonCore(wasm, reserve, refreshViews, arrangement, harmo
       if(!Number.isFinite(levels[i]))throw RangeError('Expected numeric Carbon stem levels');
       state.view[i]=levels[i];
     }
+    if(values && plan.stems)return withStemGains(plan,values,()=>stemMix(length,plan,beat,paired,decision));
+    return stemMix(length,plan,beat,paired,decision);
+  }
+  function stemMix(length,plan,beat,paired,decision){
     let written;
     if(decision!=null && paired && plan.counterpoint?.enabled && plan.conduct?.enabled){
       const {from,to,elapsed}=decision;
@@ -314,12 +369,16 @@ export function createCarbonCore(wasm, reserve, refreshViews, arrangement, harmo
     timelines.set(schedule,raw);
     return schedule;
   }
-  function relayFrame(plan,levels,schedule,beat){
+  function relayFrame(plan,levels,schedule,beat,values){
     const length=install(plan),raw=timelines.get(schedule);
     if(!raw || levels?.length!==8 || !Number.isFinite(beat))
       throw RangeError('Expected a checked stem relay and eight levels');
     evidence.view.set(raw);
     state.view.set(levels);
+    if(values && plan.stems)return withStemGains(plan,values,()=>relayMix(length,beat));
+    return relayMix(length,beat);
+  }
+  function relayMix(length,beat){
     const n=wasm.mleko_carbon_relay_frame(wire.ptr,length,state.ptr,8,evidence.ptr,16,beat,output.ptr,output.size);
     if(n!==24)throw RangeError('Invalid relay levels or transfer point');
     const v=output.view;
@@ -373,5 +432,5 @@ export function createCarbonCore(wasm, reserve, refreshViews, arrangement, harmo
     const start=deck.grid.secondsAt(rule.at),end=deck.grid.secondsAt(rule.at+rule.length);
     return start>=-1e-8 && end>start && end<=deck.duration+1e-8?rule:null;
   }
-  return Object.freeze({control,controlTargets,project,projectionSources,projectionTargets,loopFor,captureBeat:wasm.mleko_carbon_capture_beat,loopBeat:wasm.mleko_carbon_loop_beat,check,compile,frame,conduct,stemFrame,relayPlan,relayFrame,pace,align,arrangement,harmonic,handoff,get current(){return current;}});
+  return Object.freeze({gestureFrame,gestureTargets,control,controlTargets,project,projectionSources,projectionTargets,loopFor,captureBeat:wasm.mleko_carbon_capture_beat,loopBeat:wasm.mleko_carbon_loop_beat,check,compile,frame,conduct,stemFrame,relayPlan,relayFrame,pace,align,arrangement,harmonic,handoff,get current(){return current;}});
 }

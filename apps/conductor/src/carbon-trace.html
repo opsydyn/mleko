@@ -1,0 +1,37 @@
+<section id="traceRack" aria-label="Performance automation">
+  <div class="trTop">
+    <div class="trLegend"><i></i> Gestures <b id="trCount"></b></div>
+    <div class="trKeys">
+      <span data-trace-key="read"></span><span data-trace-key="write"></span>
+      <span data-trace-key="replay"></span><span data-trace-key="return"></span>
+    </div>
+    <div id="trDisplay"><b id="trState">READ</b><span id="trClock">A 000.00</span></div>
+    <div class="trKeys trActions">
+      <span data-trace-key="undo"></span><span data-trace-key="redo"></span><span data-trace-key="fold"></span>
+    </div>
+  </div>
+  <div id="trSurface">
+    <div class="trChannel">
+      <label>Destination<select id="trLane" aria-label="Gesture destination"></select></label>
+      <div class="trKnob"><input id="traceTouch" type="range" min="0" max="1000" step="1" value="0" aria-label="Perform selected gesture"><span>Perform</span></div>
+    </div>
+    <div id="trScope">
+      <canvas id="trGraph" role="group" tabindex="0" aria-label="Automation envelope. Use left and right to select a point, up and down for its value, Delete to remove it."></canvas>
+      <div id="trHead"></div>
+    </div>
+    <div class="trInspector">
+      <label>Beat<input type="number" min="0" max="65535" step="any" id="trBeat"></label>
+      <label>Level %<input type="number" min="0" max="100" step="any" id="trLevel"></label>
+      <label>Curve<select id="trCurve"><option value="linear">Linear</option><option value="smooth">Smooth</option><option value="hold">Hold</option><option value="release">Release</option></select></label>
+      <div class="trKeys trPoint">
+        <span data-trace-key="prev"></span><span data-trace-key="next"></span>
+        <span data-trace-key="add"></span><span data-trace-key="delete"></span>
+      </div>
+    </div>
+    <div class="trTools">
+      <label>Snap<select id="trSnap" aria-label="Beat snap"><option value="0">Free</option><option value="0.0625">1/16</option><option value="0.25">1/4</option><option value="0.5">1/2</option><option value="1">1 beat</option></select></label>
+      <span id="trMessage" role="status"></span>
+      <span id="trIndex"></span>
+    </div>
+  </div>
+</section>

@@ -47,3 +47,7 @@ The [comparison report](evidence/ConductorRealtime.html) covers browser playback
 ## Phase 8 verification
 
 [Port](Port.mleko) adds 46 destinations for MIDI CC, note and local OSC input. The [hardware panel](evidence/ConductorPortHardware.png) writes assignments into the applied score. The browser can select an audio output where supported. The [verification script](verify-port.sh) checks all destinations with virtual MIDI, score recall, real loopback OSC, private cue safety with simulated interfaces and the stereo comparison with Stage. Physical MIDI and interface behavior, output latency, GPU load and sustained live runs remain deferred to phase 9.
+
+## Performance automation
+
+[Trace](Trace.mleko) extends Port while physical testing remains deferred. It introduces 21 typed beat-based gesture lanes, MIDI, OSC and console recording, graphical edits and replay. The [automated checks](verify-trace.sh) include an exported pass, session recall without the input devices, visual readbacks during playback and after seeks, rendered PCM and compatibility with Port. Hardware and listening checks still belong to phase 9.

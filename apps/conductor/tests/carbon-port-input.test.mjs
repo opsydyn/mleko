@@ -385,3 +385,17 @@ test('Held triggers stay latched across bypass, learning, pickup and unrelated s
   h.send(play,0);h.send(play,1);
   assert.deepEqual(h.output,[['mix.play',1,'midi']]);
 });
+
+test('Keeping a pass drains the final control value once and only once',()=>{
+  const h=harness();
+  h.router.pickup(false);
+  for(const x of [.1,.38,.9]){
+    h.send(fader,x);
+    h.send(scatter,x);
+  }
+  h.router.flush();
+  assert.equal(h.pending.size,0);
+  h.advance(200);
+  assert.deepEqual(h.output,[['mix.position',.1,'midi'],['ring.scatter',.1,'midi'],
+    ['mix.position',.9,'midi'],['ring.scatter',.9,'midi']]);
+});

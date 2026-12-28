@@ -36,6 +36,8 @@ function installPort(){
     !captured&&!$('studio').open&&(!document.querySelector('dialog[open]')||panel.open);
   const isVisual=name=>core.projectionTargets.includes(name);
   function level(name){
+    const live=traceControls?.level(name);
+    if(live!==undefined)return live;
     if(name==='mix.position')return manual>=0?manual:Number($('mix').value)/1000;
     if(name==='mix.volume')return transport.volume;
     const [deck,part]=name.split('.'),i=plan.decks.findIndex(d=>d.name===deck);
@@ -46,6 +48,7 @@ function installPort(){
     if(role>=0)return plan.stems?.[4*i+role]?.gain;
   }
   function applyControl(name,v,bus){
+    if(traceControls?.touch(name,v,bus))return;
     if(isVisual(name)){
       const fresh=!trims.has(name);
       trims.set(name,{value:v,bus});
@@ -100,7 +103,7 @@ function installPort(){
       sync();
     }});
   const io=createPortInput({receive:router.receive,reset(bus){
-    router.reset(bus);release(bus);
+    router.reset(bus);release(bus);traceControls?.disconnect(bus);
     if(router.state.learning)router.learn(false);
   },update:sync});
   const audio=createPortAudio(context,transport.enablePerformance().phones,message=>{
@@ -230,7 +233,7 @@ function installPort(){
       else router.learn(true);
     }
     if(id==='pickup')router.pickup(!router.state.pickup);
-    if(id==='bypass'){cancelLearn();router.bypass(!router.state.muted);release();}
+    if(id==='bypass'){cancelLearn();router.bypass(!router.state.muted);release();traceControls?.disconnect('midi');traceControls?.disconnect('osc');}
     if(id==='release'){router.cancelVisuals();release();notice='Visual controls returned to the score';}
     if(id==='assign'||id==='clear')return write(id==='clear');
     sync();
@@ -250,6 +253,13 @@ function installPort(){
   return Object.freeze({onScore,read:()=>({io:io.read(),audio:audio.read(),last,state:router.state,
     overrides:Object.fromEntries([...trims].map(([key,row])=>[key,row.value]))}),
     project(params){for(const [target,row] of trims)params[target]=row.value;},
+    flush:router.flush,
+    clearVisuals(name){
+      router.cancelVisuals(name);
+      if(name)trims.delete(name);
+      else release();
+      sync();
+    },
     reset(){cancelLearn();router.reset();release();onScore();sync();},
     suspend(){io.disconnect();cancelLearn();release();},
     dispose(){disposedIO=true;cancelAnimationFrame(paintId);io.dispose();router.dispose();audio.dispose();}});

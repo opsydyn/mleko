@@ -35,6 +35,7 @@ export function install(transport: Transport,score:Score & {performance?:Perform
   const surfaces: Array<{ frame: (reduced:boolean)=>void, reset: ()=>void }> = [];
   const refresh: Array<() => void> = [];
   let balance = () => {};
+  let traceDial = () => {};
   const hosts: HTMLElement[] = [];
   const host = (node: HTMLElement, name: string) => {
     const slot = document.createElement("div");
@@ -80,10 +81,10 @@ export function install(transport: Transport,score:Score & {performance?:Perform
       balance = () => {};
     }));
 
-    for (const input of document.querySelectorAll<HTMLInputElement>("#volume, .stemRow > input")) {
-      const master = input.id === "volume";
+    for (const input of document.querySelectorAll<HTMLInputElement>("#volume, .stemRow > input, #traceTouch")) {
+      const master = input.id === "volume", trace = input.id === "traceTouch";
       const index = input.closest<HTMLElement>(".stemRow")?.dataset.stem;
-      const key = master ? "master" : "gain-" + index;
+      const key = trace ? "trace-dial" : master ? "master" : "gain-" + index;
       const slot = host(input, "hwGain");
       const dial = document.createElement("div");
       dial.className = "hwKnob";
@@ -92,12 +93,12 @@ export function install(transport: Transport,score:Score & {performance?:Perform
       readout.className = "hwValue";
       readout.setAttribute("aria-hidden","true");
       slot.append(dial, readout);
-      const read = () => slider(input, master ? .72 : 1);
+      const read = () => slider(input, trace ? .5 : master ? .72 : 1);
       let state = read();
       const control = yield* BrowserHost.mountEffect(Knob, state, dial, {
         head: false, key, onEmit: e => request(input,e.value)
       });
-      refresh.push(() => {
+      const syncDial = () => {
         if (slot.inert !== input.disabled) slot.inert = input.disabled;
         const next = read();
         if (readout.textContent && state.value === next.value && state.label === next.label) return;
@@ -105,7 +106,9 @@ export function install(transport: Transport,score:Score & {performance?:Perform
         state = next;
         readout.textContent = state.valueText;
         dial.title = state.label + " · " + state.valueText + " · Drag vertically, Shift for fine adjustment, double-click to reset";
-      });
+      };
+      if(trace)traceDial=syncDial;
+      refresh.push(syncDial);
     }
 
     for (const button of document.querySelectorAll<HTMLButtonElement>(".stemMute, .stemSolo")) {
@@ -141,6 +144,7 @@ export function install(transport: Transport,score:Score & {performance?:Perform
     }
     panel=yield* mountPanel(score);
     if (document.getElementById("portPanel")) yield* mountPort();
+    if (document.getElementById("traceRack")) yield* mountPort(true);
     document.body.classList.add("withHardware");
     surfaces.forEach(deck=>deck.frame(true));
     refresh.forEach(fn => fn());
@@ -150,7 +154,7 @@ export function install(transport: Transport,score:Score & {performance?:Perform
   window.addEventListener("pagehide", event => {
     if (!event.persisted) Effect.runFork(Fiber.interrupt(fiber));
   });
-  return { syncTake:()=>takeRack?.sync(),openSessionFile:(file:File)=>takeRack?.openFile(file),
+  return { traceDial:()=>traceDial(),syncTake:()=>takeRack?.sync(),openSessionFile:(file:File)=>takeRack?.openFile(file),
     syncMeter:()=>performanceRack?.sync(),syncPanel:()=>panel?.sync(), flush:()=>panel?.flush(),
     clock:(value:Clock)=>panel?.clock(value),
     sync: () => refresh.forEach(fn => fn()), balance: () => balance(),

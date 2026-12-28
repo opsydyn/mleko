@@ -127,8 +127,8 @@ export function createPortRouter({core,plan,allowed,level,apply,signal,learned,
   const routes=new Map(),latches=new Map(),queue=new Map(),sent=new Map();
   const protocol=b=>b.kind==='osc'?'osc':'midi';
   const address=b=>b.kind==='osc'?b.path:b.kind+' '+b.channel+' '+b.number;
-  function cancelVisuals(){
-    for(const [target,row] of queue)if(core.projectionTargets.includes(target)){
+  function cancelVisuals(name){
+    for(const [target,row] of queue)if((!name||target===name)&&core.projectionTargets.includes(target)){
       cancel(row.timer);
       queue.delete(target);
     }
@@ -219,7 +219,17 @@ export function createPortRouter({core,plan,allowed,level,apply,signal,learned,
     }
     signal(binding,raw,status);
   }
-  return {receive,reset,sync,cancelVisuals,
+  function flush(){
+    sync();
+    for(const [target,row] of queue){
+      cancel(row.timer);
+      queue.delete(target);
+      if(!closed&&!muted&&!learning&&allowed()){
+        sent.set(target,now());apply(target,row.value,row.bus);
+      }
+    }
+  }
+  return {receive,reset,sync,cancelVisuals,flush,
     learn(value){reset(null,true);learning=!!value;},
     pickup(value){reset(null,true);pickup=!!value;},
     bypass(value){reset(null,true);muted=!!value;learning=false;},

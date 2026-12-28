@@ -2,6 +2,10 @@
 
 The optional Node bridge lets a controller, DAW or show-control tool on this computer send OSC over UDP. The player runs in a browser. The bridge handles small control messages and never receives the audio tracks or recording.
 
+## Trace
+
+For the Trace player use `node tools/port-osc.mjs --trace` instead of the Port command below. Put `--trace` before any HTTP or UDP options. Enable OSC under **I/O**, press **Write** on the gesture rack, then **Play**. Send values for any mapped continuous lane. Press **Keep** to write the movements into the applied score. Replaying a saved pass needs no OSC traffic.
+
 ## Connect
 
 1. From the extracted kit directory run `node tools/port-osc.mjs` with Node 24. No package installation is needed.
