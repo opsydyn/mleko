@@ -11,7 +11,7 @@ Conductor is an independent prototype. These milestones describe the standalone 
 | 5 | Add hot cues, beat loops, monitoring and professional metering. | Implemented in Cue |
 | 6 | Introduce session persistence and performance recording. | Implemented in Take |
 | 7 | Unify Conductor with the visual instrument and patching engine. | Implemented in Stage |
-| 8 | Add MIDI, OSC and desktop audio integration. | Next |
+| 8 | Add MIDI, OSC and desktop audio integration. | Implemented in Port |
 | 9 | Run endurance tests on physical GPU and audio hardware. | Deferred |
 
 ## Phase 2 scope
@@ -43,3 +43,7 @@ The [comparison report](evidence/ConductorRealtime.html) covers browser playback
 ## Phase 7 verification
 
 [Stage](Stage.mleko) connects the two decks to the Moiré visual archive with 37 typed signals and 11 visual inputs. [Stage Relay](StageRelay.mleko) follows each incoming stem independently. The [verification script](verify-stage.sh) exercises compiler diagnostics, the Effect Knobs panel, audible playback timing, session recall, all 11 rendered outputs and stereo parity with Take. The visual integration uses a Canvas 2D compositor and sampled 3D geometry. Dedicated GPU testing remains open.
+
+## Phase 8 verification
+
+[Port](Port.mleko) adds 46 destinations for MIDI CC, note and local OSC input. The [hardware panel](evidence/ConductorPortHardware.png) writes assignments into the applied score. The browser can select an audio output where supported. The [verification script](verify-port.sh) checks all destinations with virtual MIDI, score recall, real loopback OSC, private cue safety with simulated interfaces and the stereo comparison with Stage. Physical MIDI and interface behavior, output latency, GPU load and sustained live runs remain deferred to phase 9.

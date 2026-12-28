@@ -1,7 +1,7 @@
 // Blood owns validation. Locate the editable values in a checked draft by
 // token boundaries, never by searching inside titles or comments.
 export function carbonSyntax(source) {
-  const parts=[], words=[], keys=[], routes=[], projections=[], reactions=[], decks=[], pace=[], pairs=[], cues=[], overrides=[], scenes=[];
+  const parts=[], words=[], keys=[], routes=[], controls=[], projections=[], reactions=[], decks=[], pace=[], pairs=[], cues=[], overrides=[], scenes=[];
   const roles=['vocals','drums','bass','harmony'],motions=['veil','sparks','rings','threads'];
   const stems=Array(8).fill(null),sidechains=Array(8).fill(null),relays=Array(4).fill(null);
   const hotcues=[Array(4).fill(null),Array(4).fill(null)],beatloops=[null,null];
@@ -14,7 +14,7 @@ export function carbonSyntax(source) {
     if(text[0]==='#')kind='comment';
     else if(/^["\d]|^(auto|preserve|compatible|exact|gradual|linear|exchange|blend|impact|space|fixed|native_key|matched_key|none|veil|sparks|rings|threads|both|rest|[A-G]b?_(major|minor)|true|false|peach|ice|rose|gold|cream|lime|orange)$/.test(text))kind='value';
     else if(/^(Deck|beat|ms|s|bpm|st)$/.test(text))kind='unit';
-    else if(/^(score|source|local|carbon|at|duck|echo|project|on|pace|lock|pair|phrase|cue|harmony|key|transition|hotcue|beatloop|relay|timbre|stem|sidechain|counterpoint|scene|conduct|arrange)$/.test(text))kind='command';
+    else if(/^(score|source|local|carbon|at|duck|echo|project|control|note|cc|osc|on|pace|lock|pair|phrase|cue|harmony|key|transition|hotcue|beatloop|relay|timbre|stem|sidechain|counterpoint|scene|conduct|arrange)$/.test(text))kind='command';
     else if(/^\w/.test(text))kind='field';
     const token={text,kind,start:m.index,end:m.index+text.length};
     parts.push(token);
@@ -25,7 +25,7 @@ export function carbonSyntax(source) {
   for(let i=0;i<words.length;i++){
     const cmd=word(i);
     const on=cmd==='on' && word(i+2)==='.' && word(i+4)==='{';
-    if(!on && (word(i+1)!=='(' || !['at','carbon','local','duck','echo','project','lock','pace','phrase','pair','cue','harmony','key','transition','hotcue','beatloop','relay','timbre','stem','sidechain','counterpoint','scene','conduct','arrange'].includes(cmd)))continue;
+    if(!on && (word(i+1)!=='(' || !['at','carbon','local','duck','echo','project','control','lock','pace','phrase','pair','cue','harmony','key','transition','hotcue','beatloop','relay','timbre','stem','sidechain','counterpoint','scene','conduct','arrange'].includes(cmd)))continue;
     const begin=i;
     const stmt={start:words[i].start,kind:cmd};
     // Each target uses the local deck's declaration order, even when
@@ -35,6 +35,20 @@ export function carbonSyntax(source) {
       const d=decks.findIndex(deck=>deck.name===word(i+2)),r=roles.indexOf(word(i+4));
       if(d>=0 && r>=0)stmt.slot=d*4+r;
       if(words[i+4])words[i+4].kind='value';
+    }
+    if(cmd==='control'){
+      const type=words[i+8],osc=type?.text==='osc',end=i+(osc?12:14);
+      if(!type||word(end)!==')'||word(end-1)!==')')continue;
+      stmt.target=word(i+2)+'.'+word(i+4);
+      stmt.protocol=osc?'osc':'midi';
+      stmt.type=type;
+      stmt.first=words[i+10];
+      if(!osc)stmt.second=words[i+12];
+      stmt.end=words[end].end;
+      words[i+4].kind='value';
+      controls.push(stmt);
+      i=end;
+      continue;
     }
     if(cmd==='project'){
       stmt.target=word(i+2)+'.'+word(i+4);
@@ -143,6 +157,25 @@ export function carbonSyntax(source) {
   }
   const remove=index=>index===0?source:removeStatement(keys[index]);
   const removeCue=index=>removeStatement(cues[index]);
+  // Match a source by protocol. MIDI and OSC may both drive the same
+  // destination. Edits replace only the address tokens in checked text.
+  function setControl(target,protocol,binding){
+    const row=controls.find(c=>c.target===target&&c.protocol===protocol);
+    if(!binding)return row?removeStatement(row):source;
+    if(!/^[A-Za-z_]\w*\.[A-Za-z_]\w*$/.test(target))throw Error('Choose a target');
+    const {kind,path,channel,number}=binding;
+    if(protocol==='osc'){
+      if(kind!=='osc'||typeof path!=='string'||path.length>64||!/^\/[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*$/.test(path))
+        throw Error('Use an OSC path such as /stage/fold · maximum 64 characters');
+    }else if(protocol!=='midi'||!['note','cc'].includes(kind)||!Number.isInteger(channel)||
+      !Number.isInteger(number)||channel<1||channel>16||number<0||number>127)
+      throw Error('Use MIDI channel 1–16 and number 0–127');
+    if(row)return replace(protocol==='osc'?[[row.first,JSON.stringify(path)]]:
+      [[row.type,kind],[row.first,String(channel)],[row.second,String(number)]]);
+    const address=kind==='osc'?JSON.stringify(path):channel+', '+number;
+    return insertAfter(controls.at(-1)??projections.at(-1)??keys.at(-1),
+      'control('+target+', by: '+kind+'('+address+'))');
+  }
   function setHarmony(enabled){
     if(harmony?.enabled)return replace([[harmony.enabled,String(enabled)]]);
     if(harmony){
@@ -448,7 +481,7 @@ export function carbonSyntax(source) {
     if(oldUnit)changes.push([oldUnit,'']);
     return replace(changes);
   }
-  return {projections,setProjection,hotcues,beatloops,setPad,setBeatLoop,parts,keys,routes,reactions,decks,header,lock,pace,phrase,pairs,cues,harmony,overrides,setHarmony,addOverride,removeOverride,
+  return {controls,setControl,projections,setProjection,hotcues,beatloops,setPad,setBeatLoop,parts,keys,routes,reactions,decks,header,lock,pace,phrase,pairs,cues,harmony,overrides,setHarmony,addOverride,removeOverride,
     roles,stems,sidechains,setStem,setSidechain,
     counterpoint,scenes,setCounterpoint,setScene,insertScene,removeScene,
     conduct,arrangements,sections,choices,setConduct,setArrange,
@@ -483,7 +516,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase,monitor)
   const pad=x=>String(x).padStart(2,'0');
   const round=x=>Math.round(x*1000)/1000;
   const label=(key)=>key[0].toUpperCase()+key.slice(1);
-  const filename=()=>draft?.projections||draft?.title==='Stage'?'Carbon-Stage.mleko':draft?.performance&&draft?.title==='Take'?'Carbon-Take.mleko':draft?.performance?'Carbon-Cue.mleko':draft?.relay?'Carbon-Relay.mleko':draft?.conduct?'Carbon-Conductor.mleko':draft?.counterpoint?'Carbon-Counterpoint.mleko':((draft?.title??'').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,64)||'Carbon')+
+  const filename=()=>draft?.controls||draft?.title==='Port'?'Carbon-Port.mleko':draft?.projections||draft?.title==='Stage'?'Carbon-Stage.mleko':draft?.performance&&draft?.title==='Take'?'Carbon-Take.mleko':draft?.performance?'Carbon-Cue.mleko':draft?.relay?'Carbon-Relay.mleko':draft?.conduct?'Carbon-Conductor.mleko':draft?.counterpoint?'Carbon-Counterpoint.mleko':((draft?.title??'').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,64)||'Carbon')+
     (draft?.stems?'-Stems':draft?.timbre?'-Timbre':draft?.transition?'-Handoff':draft?.harmony?'-Harmony':draft?.phrase?'-Phrase':draft?.lock?'-Lock':'')+'.mleko';
   // Keep marker references in source order. The playback plan can sort the
   // same events by beat, and a checked edit can move every token offset.

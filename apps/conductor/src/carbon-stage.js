@@ -92,6 +92,7 @@ function installCarbonStage(visual){
     clock=now;
     try{
       const {values,params}=signals.read(score,sample,now);
+      if(!draft&&!audition)portControls?.project(params);
       visual.draw(sample,params,reduced,{grid,leader});
       draws++;
       last={values,params,visual:visual.last,preview:!!draft,audition:!!audition};

@@ -1,0 +1,159 @@
+score "Port" {
+  source dawn : Deck = local(ink: ice, trim: 0.92, tempo: auto, origin: auto)
+  source dusk : Deck = local(ink: peach, trim: 0.92, tempo: auto, origin: auto)
+
+  carbon(master: dawn, cycle: 16beat) {
+    # Launch from a measured beat. Press an empty pad to store a new cue.
+    hotcue(dawn, pad: 1, at: 0beat)
+    hotcue(dawn, pad: 2, at: 8beat)
+    hotcue(dawn, pad: 3, at: 16beat)
+    beatloop(dawn, at: 0beat, length: 4beat, enabled: false)
+    hotcue(dusk, pad: 1, at: 0beat)
+    hotcue(dusk, pad: 2, at: 8beat)
+    hotcue(dusk, pad: 3, at: 16beat)
+    beatloop(dusk, at: 0beat, length: 4beat, enabled: false)
+
+    # This arrangement is the live score. Record captures the stereo master.
+    # Follow the lead deck. Tempo changes preserve pitch.
+    lock(dusk, to: dawn, pitch: preserve, offset: 0beat, enabled: true)
+    pace(0beat, speed: 1)
+    pace(6beat, speed: 1.04)
+    pace(12beat, speed: 0.98)
+
+    # Set the confidence and pitch limits for the overlap.
+    harmony(mode: compatible, limit: 3st, confidence: 0.55, change: 4beat, enabled: true)
+
+    # Keep resonances and bass steady. Ease off on sharp attacks.
+    timbre(formants: 0.85, bass: 0.9, transients: 0.8, enabled: true)
+
+    # Each stem has its own level, motion and visual depth.
+    stem(dawn.vocals, gain: 1, motion: veil, depth: 0.85, mute: false, solo: false)
+    stem(dawn.drums, gain: 1, motion: sparks, depth: 0.9, mute: false, solo: false)
+    stem(dawn.bass, gain: 1, motion: rings, depth: 0.8, mute: false, solo: false)
+    stem(dawn.harmony, gain: 1, motion: threads, depth: 0.7, mute: false, solo: false)
+    stem(dusk.vocals, gain: 1, motion: veil, depth: 0.85, mute: false, solo: false)
+    stem(dusk.drums, gain: 1, motion: sparks, depth: 0.9, mute: false, solo: false)
+    stem(dusk.bass, gain: 1, motion: rings, depth: 0.8, mute: false, solo: false)
+    stem(dusk.harmony, gain: 1, motion: threads, depth: 0.7, mute: false, solo: false)
+
+    # Leave room in the other deck's harmony for each voice.
+    sidechain(dusk.harmony, by: dawn.vocals, depth: 0.35)
+    sidechain(dawn.harmony, by: dusk.vocals, depth: 0.35)
+
+    # Match like sections across both recordings. Give drops first priority.
+    phrase(length: 16beat, search: 32beat, confidence: 0.65, enabled: true)
+    pair(buildup, weight: 0.8)
+    pair(drop, weight: 1)
+    pair(breakdown, weight: 0.75)
+
+    # Map the overlap to the best matching pair of drops in these recordings.
+    transition(dawn, to: dusk) {
+      anticipate: 32beat
+      duration: 16beat
+      arrive: drop
+      harmony: compatible
+      tension: gradual
+      bass: blend
+      resolve: native_key
+      enabled: false
+    }
+
+    # Each at position is a fade start measured from the beginning of the overlap.
+    # Move the drums early, let the voices take turns and save bass for the drop.
+    relay(drums,   mode: auto,   at: 2beat,  window: 2beat, fade: 1beat)
+    relay(harmony, mode: blend,  at: 4beat,  window: 2beat, fade: 4beat)
+    relay(vocals,  mode: auto,   at: 9beat,  window: 2beat, fade: 2beat)
+    relay(bass,    mode: impact, at: 15beat, window: 2beat, fade: 1beat)
+
+    on transition.tension { scatter: 0.85, pull: 0.92 }
+    on transition.resolve { flash: 1, merge: 0.98 }
+
+    # Keep a fixed arrangement to compare or reference with the scene source.
+    counterpoint(enabled: true)
+    scene(0beat, fade: 0.5beat, vocals: dawn, drums: dusk, bass: dawn, harmony: dusk)
+    scene(4beat, fade: 1beat, vocals: dawn, drums: both, bass: dusk, harmony: rest)
+    scene(8beat, fade: 0.5beat, vocals: dusk, drums: dawn, bass: dusk, harmony: dawn)
+    scene(12beat, fade: 1beat, vocals: rest, drums: dusk, bass: dawn, harmony: both)
+
+    # Listen to both decks every two beats. Focus follows the highest
+    # priority section that clears the confidence threshold.
+    conduct(every: 2beat, fade: 0.5beat, confidence: 0.65, enabled: true)
+    arrange(flow, priority: 0, vocals: auto, drums: auto, bass: auto, harmony: auto)
+    arrange(buildup, priority: 0.8, vocals: auto, drums: focus, bass: rest, harmony: other)
+    arrange(breakdown, priority: 0.9, vocals: auto, drums: rest, bass: rest, harmony: auto)
+    arrange(drop, priority: 1, vocals: other, drums: focus, bass: focus, harmony: auto)
+
+    # Pull and scatter stay live. Mix keys resume when Counterpoint is off.
+    at(0beat, mix: 0.5, pull: 0.54, scatter: 0.12)
+    at(4beat, mix: 0.2, pull: 0.24, scatter: 0.34)
+    at(8beat, mix: 0.5, pull: 0.96, scatter: 0.08)
+    at(12beat, mix: 0.8, pull: 0.38, scatter: 0.57)
+
+    # The other deck opens an echo or makes room in the mix.
+    duck(dusk, by: dawn.bass, depth: 0.42)
+    duck(dawn, by: dusk.bass, depth: 0.28)
+    echo(dawn, by: dusk.hit, delay: 0.75beat, send: 0.4)
+    echo(dusk, by: dawn.air, delay: 0.5beat, send: 0.32)
+
+    on dawn.drop { pull: 0.92, scatter: 0.76, flash: 0.94 }
+    on dawn.buildup { pull: 0.83, scatter: 0.41, flash: 0.5 }
+    # Scatter on a breakdown. The mix override also waits for Counterpoint to be off.
+    on dusk.breakdown { pull: 0.28, scatter: 0.8, flash: 0.12, mix: 0.15 }
+
+    # Taffeta follows both decks. Band energy and individual stem buses
+    # are independent. The bass stem is sub, the low frequency band is bass.
+    project(silk.fold, by: dawn.bass, depth: 0.92)
+    project(silk.width, by: dusk.harmony, depth: 1)
+
+    # Ice and the Phantom Midway ring share one musical clock.
+    # A pitch correction opens the form. A hot cue throws it into flight.
+    project(ring.bend, by: mix.pull, depth: 0.78)
+    project(ring.twist, by: dusk.air, depth: 0.86)
+    project(ring.ripple, by: dawn.drums, depth: 1)
+    project(ring.morph, by: key.tension, depth: 0.95)
+    project(ring.scatter, by: gesture.cue, depth: 1)
+    project(ring.abstract, by: mix.scatter, depth: 0.85)
+    project(backdrop.q13, by: dusk.hit, depth: 0.92)
+
+    # Ports are silent until enabled. CC 16 and 17 mix the two decks.
+    control(mix.position, by: cc(1, 16))
+    control(mix.volume, by: cc(1, 17))
+    control(ring.scatter, by: cc(1, 18))
+    control(ring.morph, by: cc(1, 19))
+    control(dawn.vocals, by: cc(1, 20))
+    control(dawn.drums, by: cc(1, 21))
+    control(dawn.sub, by: cc(1, 22))
+    control(dawn.harmony, by: cc(1, 23))
+    control(dusk.vocals, by: cc(1, 24))
+    control(dusk.drums, by: cc(1, 25))
+    control(dusk.sub, by: cc(1, 26))
+    control(dusk.harmony, by: cc(1, 27))
+
+    # Eight cue pads and four transport keys
+    control(dawn.cue1, by: note(1, 36))
+    control(dawn.cue2, by: note(1, 37))
+    control(dawn.cue3, by: note(1, 38))
+    control(dawn.cue4, by: note(1, 39))
+    control(dusk.cue1, by: note(1, 40))
+    control(dusk.cue2, by: note(1, 41))
+    control(dusk.cue3, by: note(1, 42))
+    control(dusk.cue4, by: note(1, 43))
+    control(dawn.play, by: note(1, 44))
+    control(dusk.play, by: note(1, 45))
+    control(mix.play, by: note(1, 46))
+    control(mix.auto, by: note(1, 47))
+
+    # Local OSC. Send normalized floats, or 1 then 0 for a key.
+    control(mix.position, by: osc("/port/mix"))
+    control(mix.volume, by: osc("/port/main"))
+    control(mix.play, by: osc("/port/play"))
+    control(dawn.play, by: osc("/port/a/play"))
+    control(dusk.play, by: osc("/port/b/play"))
+    control(dawn.sub, by: osc("/port/a/bass"))
+    control(dusk.drums, by: osc("/port/b/drums"))
+    control(silk.fold, by: osc("/port/fold"))
+    control(ring.scatter, by: osc("/port/scatter"))
+    control(ring.morph, by: osc("/port/morph"))
+    control(ring.abstract, by: osc("/port/abstract"))
+  }
+}

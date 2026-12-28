@@ -1,5 +1,37 @@
 # Mleko compiler and signal routing
 
+## Carbon Port
+
+Use `control` inside the score’s `carbon` block. Blood checks the source, resolves the destination and evaluates each input as a normalized value or button state. The browser owns device access and schedules actions on the same live transport as the panel.
+
+```mleko
+    control(mix.position, by: cc(1, 16))
+    control(dawn.cue1, by: note(1, 36))
+    control(ring.scatter, by: osc("/port/scatter"))
+```
+
+| Scope | Continuous | Button |
+| --- | --- | --- |
+| `mix` | `position`, `volume` | `play`, `auto`, `mute` |
+| Either deck name | `vocals`, `drums`, `sub`, `harmony`, `speed`, `pitch` | `play`, `cue`, `loop`, `cue1` through `cue4`, `beatloop`, `pfl` |
+| `silk` | `fold`, `width`, `opacity` | — |
+| `ring` | `bend`, `twist`, `ripple`, `opacity`, `morph`, `scatter`, `abstract` | — |
+| `backdrop` | `q13` | — |
+
+The deck name follows the declared source. Scores with controls reserve `mix` for the mixer. As with the visual signals, `sub` addresses the bass stem. Stem gain requires a score with a stem bank. `cue` seeks the start, `loop` toggles track repeat and `beatloop` uses the saved beat length. Hot cues and beat loops require a reliable beat grid.
+
+- `cc(channel, number)` and `note(channel, number)` accept integer channels 1–16 and numbers 0–127. The source kinds have distinct identities. `osc("/path")` requires a case-sensitive address of 2–64 ASCII bytes including the leading slash. Each slash-delimited segment contains letters, digits, underscores or hyphens.
+- A score holds up to 48 assignments across 46 destinations. Each source is unique. One destination can take one MIDI source and one OSC path. The most recent live value wins. Independent button sources have independent release states.
+- Continuous values clamp to 0–1. Speed spans ±8% and follows the effective tempo leader under lock. Pitch spans ±6 semitones. MIDI 64 and OSC 0.5 are exact centers. Note velocity is normalized like a CC for continuous destinations. Note Off becomes zero.
+- Button mappings fire on the rising edge. A nonzero note velocity or CC/OSC value at least 0.5 counts as down. The host coalesces rapid continuous messages for the same destination over 16 ms, 60 ms for stem changes or 160 ms for speed and pitch. Assignment edits keep the transport queue alive. Live visual values temporarily replace `project` results.
+- The panel uses `carbonSyntax(source).setControl(target, protocol, binding)` to write the applied source. A null binding removes only that protocol. Mapping changes go through the full compiler. A failed check leaves the previous score live.
+
+### Control wire format
+
+The compiled record includes an optional count at float64 slot 1119. Slots 1120 onward store four values per assignment in source order. The first is the zero-based destination index in `controlTargets(plan)`. The second selects CC (1), note (2) or OSC (3). For MIDI the final pair contains channel and number. For OSC it contains the UTF-8 start and exclusive end of the literal path, without quotes. The maximum record length is 1312 float64 slots. Scores without assignments retain earlier record lengths.
+
+`mleko_carbon_control` returns the destination index, button flag and evaluated value. The JS bridge resolves names against the plan that received the event. Device discovery, pickup, trigger latches, throttling and the optional OSC bridge run outside WASM.
+
 ## Carbon Stage
 
 A `project` statement in the `carbon` block binds a normalized performance signal to one visual control. The compiler checks both paths, the named arguments, depth and uniqueness. Use one statement per target. An output may feed more than one target. Depth is a decimal from 0 to 1 inclusive.

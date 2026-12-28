@@ -1,3 +1,58 @@
+# Conductor · Port
+
+[Open Port](dist/Carbon-Port.html) · [Starting score](Port.mleko) · [Live decks](evidence/ConductorPortLive.png) · [Phone layout](evidence/ConductorPortPhone.png) · [Signal reference](COMPILER.md#carbon-port) · [OSC setup](OSC.md)
+
+Use one controller to play both decks, bring in a bass line and break the picture into a swarm. Port adds 46 destinations to the independent Conductor player. Its starting score has 24 MIDI and 11 OSC assignments. The two bundled recordings, visual modules, Blood/WASM engine and Effect Knobs controls run locally.
+
+![Hardware I/O with a virtual MIDI controller](evidence/ConductorPortHardware.png)
+
+## First performance with a controller
+
+1. Open **Carbon-Port.html** in a desktop browser. You can play both decks and replace either recording by dropping an audio file. To use the local OSC bridge or obtain a local secure browser context for MIDI, run `node tools/port-osc.mjs` from the extracted kit with Node 24 and open `http://127.0.0.1:8088/`.
+2. Press **I/O** below the picture. Enable **MIDI input** and approve access in a browser with Web MIDI. A single connected input is selected automatically. Choose one if several are available. OSC has its own **Enable** key and requires the bridge. Both inputs start off.
+3. Choose **Visuals → Scatter**. Press **Learn** and move a spare knob. Check the captured channel and number, then press **Assign**. You can also enter them directly. A conflict names the existing destination. Clear its assignment first to reuse the knob.
+4. Close the panel. Start both decks and move the knob to scatter the figure. Press **F** to project. Open I/O and press **Release** to let the score drive the visuals again. **Bypass** pauses both inputs and releases all manual visual overrides. Audio settings retain their last values.
+5. Press **Edit score** to see the mapping. Change its source and apply the score to see the new address on the hardware panel. **Save .mleko** exports the rules. **Session** saves the applied score in Port’s own slot or a portable session. Device names, permissions and live visual overrides stay out of the score.
+
+### Starter MIDI map
+
+All defaults use channel 1. Send absolute CC values from 0 to 127. A positive note velocity presses a button. Note Off or velocity zero rearms it.
+
+| Input | Action |
+| --- | --- |
+| CC 16, 17 | Crossfader and master level |
+| CC 18, 19 | Scatter and morph |
+| CC 20–23 | A vocals, drums, bass and harmony |
+| CC 24–27 | B vocals, drums, bass and harmony |
+| Notes 36–39, 40–43 | A and B hot cues 1–4. An empty pad stores a beat. |
+| Notes 44, 45, 46, 47 | Play A, play B, play both and auto mix |
+
+**Pickup** is on by default. Move a MIDI CC through the current mixer, stem, pitch or speed value before it takes over. The display shows which direction to move. A visual control takes effect immediately and overrides its projection until released, disconnected, bypassed or remapped. Incoming actions pause during score editing. **Clear** removes only the selected protocol. A destination can keep its other assignment.
+
+### Desktop audio
+
+Use **Scan** to see outputs the browser exposes. **Choose** opens the browser’s device picker when available. Port uses one Web Audio output and shows its reported channel capacity and estimated latency. If output selection is unavailable, choose your output in the operating system. Port requests no microphone access.
+
+**MAIN** sends the stereo master to outputs 1–2. **CUE** replaces the front output with the headphones mix. **SPLIT** places headphones on the left and main on the right. **4 CH** uses 1–2 for main and 3–4 for headphones on a compatible interface. A device change disarms private routing. Check the destination and volume before re-enabling monitoring. No native ASIO driver or independent second sound card is included.
+
+### Verification
+
+[MIDI and layouts](evidence/conductor-port-midi.json) · [Output safety](evidence/conductor-port-audio.json) · [OSC delivery](evidence/conductor-port-osc.json) · [Stereo comparison](evidence/conductor-port-mix.json) · [Build log](evidence/conductor-port-build.log)
+
+The packaged player ran in muted Chromium with synthetic Web MIDI and output devices. Real loopback UDP packets drove playback, stems and the picture. Offline PCM checks measure private routing during output changes and compare both demo mixes with Phase 7 Stage. Physical device latency, listening tests and GPU endurance remain open.
+
+To reproduce, use Blood 0.0.19, Node 24, Python with Playwright and Chromium. The hardware bundle is included. The verification script uses temporary loopback ports.
+
+```sh
+sha256sum --quiet -c CHECKSUMS.sha256
+BLOOD_NO_VERDICT_CACHE=1 ./build.sh
+./verify-port.sh
+```
+
+The default comparison uses Stage rebuilt from this kit. To use the original Phase 7 release as in the supplied report, run `./verify-port.sh ../mleko-prism-carbon-stage`. The following sections preserve previous release notes and refer to their respective players.
+
+---
+
 # Conductor · Stage
 
 [Open Stage](dist/Carbon-Stage.html) · [Starting score](Stage.mleko) · [Handoff score](StageRelay.mleko) · [Patch panel](evidence/ConductorStagePatch.png) · [Phone](evidence/ConductorStagePhonePatch.png) · [Signal reference](COMPILER.md#carbon-stage)

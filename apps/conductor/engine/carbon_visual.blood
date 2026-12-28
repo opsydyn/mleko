@@ -7,6 +7,10 @@ fn Parser.carbon_visual_target(mut p: Parser) -> u64 fails { Problem } {
     let start = p.at
     let name = p.identifier()?
     p.expect(".")?
+    p.carbon_visual_field(name,start)?
+}
+
+fn Parser.carbon_visual_field(mut p: Parser, name: str, start: u64) -> u64 fails { Problem } {
     if name == "silk" {
         if p.take("fold")? { return 0 }
         if p.take("width")? { return 1 }

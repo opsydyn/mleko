@@ -37,7 +37,7 @@ export async function checkScores(files, output = console) {
       }
       const routes = record.routes;
       const details = record.kind === 'carbon'
-        ? ['·', record.keys.length, 'keys ·', routes.length, 'routes ·', record.reactions.length, 'reactions', ...(record.projections ? ['·',record.projections.length,'visual patches'] : [])]
+        ? ['·', record.keys.length, 'keys ·', routes.length, 'routes ·', record.reactions.length, 'reactions', ...(record.projections ? ['·',record.projections.length,'visual patches'] : []), ...(record.controls ? ['·',record.controls.length,'external controls'] : [])]
         : routes
         ? ['·', routes.operations, 'operations →', routes.targets.join(', ')]
         : [];

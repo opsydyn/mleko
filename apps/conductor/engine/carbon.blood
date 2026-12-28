@@ -19,7 +19,8 @@ namespace mleko
 // Conductor starts at 1033 (see carbon_conductor). Relay appends a tag at
 // 1062 and four (mode, start, window, fade) tuples in canonical stem order.
 // Cue adds a tag and 16 slots from 1079. Stage adds a tag at 1096
-// and 11 (source+1, depth) pairs. Earlier record sizes stay unchanged.
+// and 11 (source+1, depth) pairs. Port adds a count at 1119 followed by
+// at most 48 (target,kind,A,B) bindings. Earlier record sizes stay unchanged.
 fn Parser.carbon_source(mut p: Parser, mut row: [f64]) fails { Problem } {
     p.expect("source")?
     let start = p.at
@@ -601,6 +602,7 @@ fn parse_carbon(source: [u8], mut plan: [f64]) -> str fails { Problem } {
         }
         else if p.take("duck")? { p.carbon_route(false, mut plan)? }
         else if p.take("echo")? { p.carbon_route(true, mut plan)? }
+        else if p.take("control")? { p.carbon_control_rule(mut plan)? }
         else if p.take("project")? { p.carbon_visual_rule(mut plan)? }
         else if p.take("hotcue")? { p.carbon_performance(mut plan,false)? }
         else if p.take("beatloop")? { p.carbon_performance(mut plan,true)? }
@@ -715,14 +717,15 @@ pub fn carbon_compile(source: [u8], mut plan: [f64], mut text: [u8]) -> u32 {
         copy_text("Carbon score buffers too small", mut text)
         return 1
     }
-    let next: [f64; 1119] = [0.0; 1119]
+    let next: [f64; 1312] = [0.0; 1312]
     let title = parse_carbon(source,mut next) catch {
         Problem { at, message } => {
             copy_text(message,mut text)
             return at.to_u32()+1
         }
     }
-    let size = if next[1096] > 0.0 { 1119u64 }
+    let size = if next[1119] > 0.0 { 1120+4*next[1119].to_u64() }
+        else if next[1096] > 0.0 { 1119u64 }
         else if next[1079] > 0.0 { 1096u64 }
         else if next[1062] > 0.0 { 1079u64 }
         else if next[1033] > 0.0 { 1062u64 }
@@ -747,6 +750,7 @@ pub fn carbon_compile(source: [u8], mut plan: [f64], mut text: [u8]) -> u32 {
     if plan.len() > 1033 && size <= 1033 { plan[1033] = 0.0 }
     // Legacy Conductor hosts can reserve a guard slot beyond 1062.
     // Only a destination large enough to hold a relay could have its tag.
+    if plan.len() >= 1124 && size <= 1119 { plan[1119] = 0.0 }
     if plan.len() >= 1119 && size <= 1096 { plan[1096] = 0.0 }
     if plan.len() >= 1096 && size <= 1079 { plan[1079] = 0.0 }
     if plan.len() >= 1079 && size <= 1062 { plan[1062] = 0.0 }

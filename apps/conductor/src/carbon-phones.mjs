@@ -3,9 +3,9 @@
 export function createCarbonPhones(context, output) {
   const {ceiling, hold} = output, destination = context.destination;
   const originalCount = destination.channelCount, originalLayout = destination.channelInterpretation;
-  const four = destination.maxChannelCount >= 4 || originalCount === 4;
-  let current = {pfl:[false,false], mode:'main', level:0.5, blend:0, four};
-  let disposed = false, rear = null;
+  const canFour = () => (destination.maxChannelCount || destination.channelCount) >= 4;
+  let current = {pfl:[false,false], mode:'main', level:0.5, blend:0, four:canFour()};
+  let disposed = false, rear = null, quad = null, quadActive = false, switching = false;
   const nodes = [], targets = new Map();
   function own(node) {
     nodes.push(node);
@@ -42,28 +42,35 @@ export function createCarbonPhones(context, output) {
   front.connect(destination);
 
   // Only negotiate a different hardware format on an explicit FOUR request.
-  // Keep it until disposal so later switches fade out 3/4 without downmixing.
+  // Keep it on this device so ordinary switches can fade out 3/4.
+  function restoreLayout() {
+    const count=Math.min(originalCount,destination.maxChannelCount || originalCount);
+    if(destination.channelCount!==count)destination.channelCount=count;
+    destination.channelInterpretation=originalLayout;
+  }
   function enableFour() {
     try {
       destination.channelInterpretation = 'discrete';
       if (destination.channelCount !== 4) destination.channelCount = 4;
       if (destination.channelCount !== 4) throw new RangeError();
     } catch {
-      destination.channelInterpretation = originalLayout;
-      if (destination.channelCount !== originalCount) destination.channelCount = originalCount;
+      restoreLayout();
       throw new RangeError('Four output channels are unavailable');
     }
-    rear = gain(0);
-    const quad = own(context.createChannelMerger(4));
-    const a = own(context.createChannelSplitter(2)), b = own(context.createChannelSplitter(2));
-    front.disconnect(destination);
-    front.connect(a);
-    phones.connect(rear).connect(b);
-    for (let i=0; i<2; i++) {
-      a.connect(quad,i,i);
-      b.connect(quad,i,i+2);
+    if(!quad){
+      rear = gain(0);
+      quad = own(context.createChannelMerger(4));
+      const a = own(context.createChannelSplitter(2)), b = own(context.createChannelSplitter(2));
+      front.connect(a);
+      phones.connect(rear).connect(b);
+      for (let i=0; i<2; i++) {
+        a.connect(quad,i,i);
+        b.connect(quad,i,i+2);
+      }
     }
+    front.disconnect(destination);
     quad.connect(destination);
+    quadActive=true;
   }
   function set(node, value, now) {
     if (targets.get(node) === value) return;
@@ -79,16 +86,40 @@ export function createCarbonPhones(context, output) {
     }
   }
   function snapshot() { return {...current, pfl:[...current.pfl]}; }
+  // A new physical output invalidates the operator's headphone assignment.
+  // Cut even ramps in flight and disconnect the quad merger before a stereo
+  // sink can downmix its rear channels. Keep deck taps, levels and PFL pads.
+  function outputChanged(pending=false) {
+    if(disposed)return;
+    switching=pending;
+    const now=context.currentTime;
+    for(const node of [left,right,preview,rear]){
+      if(!node)continue;
+      node.gain.cancelScheduledValues(0);
+      node.gain.setValueAtTime(0,now);
+      targets.set(node,0);
+    }
+    set(main,1,now);
+    if(quadActive){
+      quad.disconnect(destination);
+      front.connect(destination);
+      quadActive=false;
+      restoreLayout();
+    }
+    current={...current,mode:'main',four:!switching && canFour()};
+  }
   function configure(patch) {
     if (disposed) throw new Error('Monitor has been disposed');
     const {pfl:mask, mode, level, blend} = {...current,...patch};
     if (!Array.isArray(mask) || mask.length !== 2 || typeof mask[0] !== 'boolean' || typeof mask[1] !== 'boolean')
       throw new RangeError('Select PFL independently for decks A and B');
+    if(switching && mode!=='main')throw new Error('Wait for the output change');
+    const four=!switching && canFour();
     if (!['main','cue','split','four'].includes(mode) || (mode === 'four' && !four))
       throw new RangeError('Unavailable monitor mode');
     if (![level,blend].every(x => Number.isFinite(x) && x >= 0 && x <= 1))
       throw new RangeError('Phones level and blend must be within 0–1');
-    if (mode === 'four' && !rear) enableFour();
+    if (mode === 'four' && !quadActive) enableFour();
     const now = context.currentTime, weight = mask[0] && mask[1] ? 0.5 : 1;
     for (let i=0; i<2; i++) set(inputs[i],mask[i] ? weight : 0,now);
     set(pfl,1-blend,now);
@@ -112,11 +143,8 @@ export function createCarbonPhones(context, output) {
     disposed = true;
     for (const node of [main,reference,right]) ceiling.disconnect(node);
     for (const node of nodes) node.disconnect();
-    if (rear) {
-      if (destination.channelCount !== originalCount) destination.channelCount = originalCount;
-      destination.channelInterpretation = originalLayout;
-    }
+    if (quadActive) restoreLayout();
     ceiling.connect(destination);
   }
-  return {connect,configure,get state(){ return snapshot(); },dispose};
+  return {connect,configure,outputChanged,get state(){ return snapshot(); },dispose};
 }

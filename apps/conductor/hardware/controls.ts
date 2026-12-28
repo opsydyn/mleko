@@ -1,6 +1,7 @@
 // A scoped Effect UI boundary for Conductor. The input handlers remain the
 // owners of transport and DSL changes. Reconcile also covers edits made by
 // the score editor, restore from mute and automatic crossfader movement.
+import { mountPort } from "./port.ts";
 import { mountTake, type TakePort } from "./take.ts";
 import { mountPanel, type Score, type Clock } from "./panel.ts";
 import { deckSurface, type Transport } from "./decks.ts";
@@ -139,6 +140,7 @@ export function install(transport: Transport,score:Score & {performance?:Perform
       refresh.push(takeRack.sync);
     }
     panel=yield* mountPanel(score);
+    if (document.getElementById("portPanel")) yield* mountPort();
     document.body.classList.add("withHardware");
     surfaces.forEach(deck=>deck.frame(true));
     refresh.forEach(fn => fn());

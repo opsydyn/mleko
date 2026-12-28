@@ -100,3 +100,7 @@ The build runs strict TypeScript checking and [esbuild](bundle.mjs) with the pro
 - `vendor/effect-knobs.tgz` contains the unmodified package sources, manifest, README and licence from `packages/effect-knobs` at Mleko revision `d35ad6dc37ab91eb43920c0b38f8c89fc35b9ee7`. The archive omits unit tests. The package is version 0.1.0.
 - `vendor/pleat-core.tgz` and `vendor/pleat-ui.tgz` are the repository's verified Pleat 0.2.0 archives at revision `a732e0b1a264ea45f9e538d51ee2aa1c29842e09`.
 - [package-lock.json](package-lock.json) pins Effect 4.2.1, Foldkit Viz 1.0.1 and the build tools. The peer override in [package.json](package.json) follows the Effect Knobs fixture for Pleat's legacy `@effect/ui` peer name.
+
+## Port hardware setup
+
+[Port](port.ts) mounts Effect Knobs PushButtons for the I/O key, input switches, output actions, bank and destination selectors, learning, assignment, pickup and bypass. Each key gets its label, light, disabled state and action from [the host](../src/carbon-port.js). The destination keys are reused when the player changes banks. Standard browser fields handle lists of permitted devices, channel numbers and exact OSC addresses. The player owns the input display and local dialog. No shared library change is required.

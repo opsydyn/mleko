@@ -10,7 +10,7 @@ if(!plan.ok)throw Error(plan.message);
 const context=new AudioContext();
 const hasStage=typeof createCarbonStageArt==='function';
 const art=hasStage?await createCarbonStageArt($('carbon'),binary):createCarbonArt($('carbon'),keyName);
-let hardware,takeControls,stageControls;
+let hardware,takeControls,stageControls,portControls;
 let manual=-1,reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let renderId=0,dirty=true,toast,forecast,keyPreview,bridgePreview,displayed,lastKeys;
 const views=[],decks=[null,null],busy=[false,false];
@@ -43,7 +43,7 @@ const monitor=typeof createScoreMonitor==='function'?createScoreMonitor({transpo
 const performanceControls=typeof installCueSurface==='function'?installCueSurface():undefined;
 if(typeof installTakeSurface==='function')takeControls=installTakeSurface();
 window.mleko=Object.freeze({engine,transport,snapshot,performance:performanceControls,take:takeControls,
-  get stage(){return stageControls;},
+  get stage(){return stageControls;},get port(){return portControls;},
   get memory(){return deckJobs.memory(monitor?.splits);},
   get imports(){return deckJobs.stats;},
   get audition(){return monitor?.snapshot;},
@@ -113,6 +113,7 @@ function change(){
   refresh();
 }
 function setPlan(){
+  portControls?.onScore();
   const colors=plan.decks.map(d=>d.ink);
   for(const [i,d] of plan.decks.entries()){
     document.documentElement.style.setProperty(i?'--b':'--a',d.ink);
@@ -173,18 +174,19 @@ function apply(text,draft,live=false,strike){
   // A visual-only edit must not rebuild grids, reset the balance, interrupt
   // an adaptive handoff or retire audio that has already been scheduled.
   const justVisual=hasStage && !strike &&
-    JSON.stringify({...plan,projections:undefined})===JSON.stringify({...next,projections:undefined});
+    JSON.stringify({...plan,projections:undefined,controls:undefined})===JSON.stringify({...next,projections:undefined,controls:undefined});
   if(justVisual){
     source=text;plan=next;
     transport.configure(next,decks.map(d=>d?.grid));
     refresh();
-    if(!live)notify('Stage applied');
+    portControls?.onScore();
+    if(!live)notify(portControls?'Performance patch applied':'Stage applied');
     return;
   }
   const clocks=decks.map((d,i)=>d?.scan.gridFor(draft.decks[i],draft));
   const justStems=plan.stems && next.stems &&
-    JSON.stringify({...plan,stems:undefined,counterpoint:undefined,conduct:undefined,projections:undefined})===
-    JSON.stringify({...next,stems:undefined,counterpoint:undefined,conduct:undefined,projections:undefined});
+    JSON.stringify({...plan,stems:undefined,counterpoint:undefined,conduct:undefined,projections:undefined,controls:undefined})===
+    JSON.stringify({...next,stems:undefined,counterpoint:undefined,conduct:undefined,projections:undefined,controls:undefined});
   source=text;plan=next;
   clocks.forEach((grid,i)=>{
     if(grid){decks[i].grid=grid;if(!matched)transport.setGrid(i,grid);}
@@ -232,7 +234,8 @@ window.addEventListener('pagehide',event=>{
   monitor?.stop(false);
   takeControls?.suspend(event.persisted);
   transport.pause();
-  if(event.persisted)return;
+  if(event.persisted){portControls?.suspend();return;}
+  portControls?.dispose();
   stageControls?.dispose();
   deckJobs.dispose();
   cancelAnimationFrame(renderId);
@@ -247,6 +250,7 @@ const editor=installCarbonEditor(engine.carbon,example,()=>{hardware?.flush();re
   return (plan.master?frame.b:frame.a).beat<0?0:frame.phase;
 },monitor);
 if(hasStage)stageControls=installCarbonStage(art);
+if(typeof installPort==='function')portControls=installPort();
 async function measure(buffer,current){
   const a=buffer.getChannelData(0),b=buffer.numberOfChannels>1?buffer.getChannelData(1):a;
   const n=min(3600,a.length), bars=new Float32Array(n);
@@ -594,6 +598,7 @@ document.addEventListener('drop',e=>{
   if($('tonality').open)$('tonality').close();
   const [file,second]=e.dataTransfer.files;
   if(!file||takeControls?.restoring)return;
+  if($('portPanel')?.open)$('portPanel').close();
   if(takeControls && /\.mleko-session$/i.test(file.name)){
     if($('studio').open)return put($('ce-message'),'Close the editor before restoring a session.');
     return hardware?.openSessionFile(file);

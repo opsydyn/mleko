@@ -209,6 +209,7 @@ export function installScoreAssist({read,replace,current,visual}){
     conduct:'every fade confidence enabled',arrange:'priority vocals drums bass harmony',
     at:'mix pull scatter',duck:'by depth',echo:'by delay send',on:'pull scatter flash mix'
   };
+  if(visual?.controlTargets)parameters.control='by';
   if(visual)parameters.project='by depth';
   function candidates(text,syntax,start,end){
     const prefix=syntax.parts.filter(t=>t.end<=start && t.kind!=='comment' && !/^\s/.test(t.text)).map(t=>t.text);
@@ -221,6 +222,12 @@ export function installScoreAssist({read,replace,current,visual}){
     const cmd=inside?prefix[open-1]:brace>prefix.lastIndexOf('}')?
       (prefix[brace-4]==='on'?'on':prefix.slice(0,brace).lastIndexOf('transition')>prefix.slice(0,brace).lastIndexOf('carbon')?'transition':''):'';
     const arg=prefix[open+1];
+    if(cmd==='control' && visual?.controlTargets){
+      const names=visual.controlTargets({decks:decks.map(name=>({name}))});
+      if(prev==='.')return names.filter(n=>n.startsWith(field+'.')).map(n=>n.split('.')[1]);
+      if(prev==='(')return [...new Set(names.map(n=>n.split('.')[0]))];
+      if(prev===':'&&field==='by')return ['cc(1, 16)','note(1, 36)','osc("/port/level")'];
+    }
     if(cmd==='project' && visual){
       const sources=visual.projectionSources({decks:decks.map(name=>({name}))});
       const names=prefix.slice(open).includes('by')?sources:visual.projectionTargets;
@@ -286,6 +293,11 @@ export function installScoreAssist({read,replace,current,visual}){
     };
     const free=visual?.projectionTargets.find(t=>!syntax.projections.some(p=>p.target===t));
     if(free)names.project='('+free+', by: '+a+'.energy, depth: 0.8)';
+    if(visual?.controlTargets){
+      const target=visual.controlTargets({decks:decks.map(name=>({name}))})
+        .find(t=>!syntax.controls.some(b=>b.target===t && b.protocol==='midi'));
+      if(target)names.control='('+target+', by: cc(1, 1))';
+    }
     const existing=/^\s*\(/.test(text.slice(end));
     return Object.keys(names).map(name=>existing?name:name+names[name]);
   }

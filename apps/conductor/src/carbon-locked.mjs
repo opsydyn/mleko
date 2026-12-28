@@ -565,7 +565,7 @@ export function createLockedTransport(context,evaluate,onChange,engine,borrowed)
   function fingerprint(score){
     let value=fingerprints.get(score);
     if(!value){
-      const {decks,keys,routes,reactions,title,stems,counterpoint,conduct,relay,performance,projections,...clock}=score;
+      const {decks,keys,routes,reactions,title,stems,counterpoint,conduct,relay,performance,projections,controls,...clock}=score;
       value={
         audio:JSON.stringify([clock,!!stems,[0,1].map(i=>{
           const loop=performance?.[i].loop;
