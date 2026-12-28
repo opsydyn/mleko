@@ -8,30 +8,31 @@ export function carbonSyntax(source) {
     const text=m[0];
     let kind='';
     if(text[0]==='#')kind='comment';
-    else if(/^["\d]|^(auto|preserve|compatible|exact|none|[A-G]b?_(major|minor)|true|false|peach|ice|rose|gold|cream|lime|orange)$/.test(text))kind='value';
+    else if(/^["\d]|^(auto|preserve|compatible|exact|gradual|linear|exchange|blend|native_key|matched_key|none|[A-G]b?_(major|minor)|true|false|peach|ice|rose|gold|cream|lime|orange)$/.test(text))kind='value';
     else if(/^(Deck|beat|ms|s|bpm|st)$/.test(text))kind='unit';
-    else if(/^(score|source|local|carbon|at|duck|echo|on|pace|lock|pair|phrase|cue|harmony|key)$/.test(text))kind='command';
+    else if(/^(score|source|local|carbon|at|duck|echo|on|pace|lock|pair|phrase|cue|harmony|key|transition)$/.test(text))kind='command';
     else if(/^\w/.test(text))kind='field';
     const token={text,kind,start:m.index,end:m.index+text.length};
     parts.push(token);
     if(kind!=='comment' && !/^\s/.test(text))words.push(token);
   }
-  let header={},lock,phrase,harmony;
+  let header={},lock,phrase,harmony,transition,onTension,onResolve;
   const word=i=>words[i]?.text;
   for(let i=0;i<words.length;i++){
     const cmd=word(i);
     const on=cmd==='on' && word(i+2)==='.' && word(i+4)==='{';
-    if(!on && (word(i+1)!=='(' || !['at','carbon','local','duck','echo','lock','pace','phrase','pair','cue','harmony','key'].includes(cmd)))continue;
+    if(!on && (word(i+1)!=='(' || !['at','carbon','local','duck','echo','lock','pace','phrase','pair','cue','harmony','key','transition'].includes(cmd)))continue;
     const begin=i;
     const stmt={start:words[i].start,kind:cmd};
     if(cmd==='at'||cmd==='pace')stmt.beat=words[i+2];
     if(cmd==='lock')stmt.follower=words[i+2];
+    if(cmd==='transition')stmt.from=words[i+2];
     if(cmd==='pair')stmt.section=words[i+2];
     if(cmd==='key')stmt.deck=words[i+2];
     if(cmd==='cue'){stmt.deck=words[i+2];stmt.section=words[i+4];}
     if(cmd==='duck'||cmd==='echo')stmt.target=word(i+2);
     if(on){stmt.deck=word(i+1);stmt.section=words[i+3];}
-    for(;i<words.length && word(i)!==(on?'}':')');i++) {
+    for(;i<words.length && word(i)!==(on||cmd==='transition'?'}':')');i++) {
       if(word(i)===':' && i>begin && words[i+1]){
         stmt[word(i-1)]=words[i+1];
         if(word(i-1)==='by')stmt.signal=words[i+3];
@@ -41,7 +42,12 @@ export function carbonSyntax(source) {
     }
     if(i>=words.length)break;
     stmt.end=words[i].end;
-    if(on)reactions.push(stmt);
+    // A deck can itself be named "transition". Only these two events
+    // belong to the handoff. Ordinary section reactions stay in Routing.
+    if(on && stmt.deck==='transition' && stmt.section.text==='tension')onTension=stmt;
+    else if(on && stmt.deck==='transition' && stmt.section.text==='resolve')onResolve=stmt;
+    else if(on)reactions.push(stmt);
+    else if(cmd==='transition')transition=stmt;
     else if(cmd==='at')keys.push(stmt);
     else if(cmd==='carbon'){header=stmt;header.bodyAt=words[i+1]?.end;}
     else if(cmd==='local')decks.push(stmt);
@@ -60,9 +66,12 @@ export function carbonSyntax(source) {
       result=result.slice(0,token.start)+value+result.slice(token.end);
     return result;
   }
-  function insertAfter(key,text) {
+  function indentOf(key){
     const line=source.lastIndexOf('\n',key.start-1)+1;
-    const indent=source.slice(line,key.start).match(/^[ \t]*/)[0];
+    return source.slice(line,key.start).match(/^[ \t]*/)[0];
+  }
+  function insertAfter(key,text) {
+    const indent=indentOf(key);
     const tail=source.slice(key.end).match(/^[ \t]*(?:#[^\r\n]*)?(?=\r?\n|$)/)?.[0]??'';
     const pos=key.end+tail.length;
     return source.slice(0,pos)+nl+indent+text+source.slice(pos);
@@ -100,6 +109,41 @@ export function carbonSyntax(source) {
     return insertAfter(overrides.at(-1)??harmony,'key('+name+', at: '+beat+'beat, value: '+value+')');
   }
   const removeOverride=index=>removeStatement(overrides[index]);
+  function tensionCue(cue){
+    return 'on transition.tension { scatter: '+(cue?.scatter.text??'0.85')+', pull: '+(cue?.pull.text??'0.92')+' }';
+  }
+  function resolveCue(cue){
+    return 'on transition.resolve { flash: '+(cue?.flash.text??'1')+', merge: '+(cue?.merge.text??'0.98')+' }';
+  }
+  function setTransition(enabled){
+    if(transition?.enabled)return replace([[transition.enabled,String(enabled)]]);
+    if(transition){
+      if(enabled)return source;
+      // Keep a trailing comment on its own property. Reuse the closing
+      // brace's line only if the author put the block on one line.
+      const end=transition.end-1,start=source.lastIndexOf('\n',end)+1;
+      if(/^[ \t]*$/.test(source.slice(start,end)))
+        return source.slice(0,start)+indentOf(transition.resolve)+'enabled: false'+nl+source.slice(start);
+      return source.slice(0,transition.resolve.end)+' enabled: false'+source.slice(transition.resolve.end);
+    }
+    if(!enabled||!lock||!phrase||!harmony)return source;
+    const after=[harmony,phrase,pairs.at(-1),cues.at(-1),overrides.at(-1),lock]
+      .filter(Boolean).sort((a,b)=>b.end-a.end)[0];
+    const rule=[
+      'transition('+lock.to.text+', to: '+lock.follower.text+') {',
+      '  anticipate: 32beat','  duration: 16beat','  arrive: drop',
+      '  harmony: '+harmony.mode.text,'  tension: gradual','  bass: exchange',
+      '  resolve: native_key','  enabled: true','}',tensionCue(),resolveCue()
+    ];
+    return insertAfter(after,rule.join(nl+indentOf(after)));
+  }
+  function setTransitionEffect(name,enabled,prior){
+    if(!transition||!(name==='onTension'||name==='onResolve'))return source;
+    const effect=name==='onTension'?onTension:onResolve;
+    if(!enabled)return removeStatement(effect);
+    const after=name==='onResolve' && onTension?onTension:transition;
+    return effect?source:insertAfter(after,name==='onTension'?tensionCue(prior):resolveCue(prior));
+  }
   function setPhrase(enabled){
     if(phrase?.enabled)return replace([[phrase.enabled,String(enabled)]]);
     if(phrase){
@@ -125,6 +169,7 @@ export function carbonSyntax(source) {
   function setMaster(leader,follower) {
     const edits=[[header.master,leader]];
     if(lock)edits.push([lock.to,leader],[lock.follower,follower]);
+    if(transition)edits.push([transition.from,leader],[transition.to,follower]);
     return replace(edits);
   }
   function setLock(enabled,follower) {
@@ -154,6 +199,7 @@ export function carbonSyntax(source) {
     return replace(changes);
   }
   return {parts,keys,routes,reactions,decks,header,lock,pace,phrase,pairs,cues,harmony,overrides,setHarmony,addOverride,removeOverride,
+    transition,onTension,onResolve,setTransition,setTransitionEffect,
     replace,insert,remove,setMaster,setLock,setGrid,setPhrase,setPair,addCue,removeCue};
 }
 
@@ -164,6 +210,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
   const fields=['mix','pull','scatter'], inks=['#7adffc','#ff976f','#c2a1ff'];
   const views=[...dialog.querySelectorAll('[data-view]')],lanes=[...dialog.querySelectorAll('[data-lane]')];
   const harmonyTab=views.find(el=>el.dataset.view==='harmony'),harmonies=$('harmony');
+  const handoffTab=views.find(el=>el.dataset.view==='handoff'),handoff=$('handoff');
   const phraseTab=views.find(el=>el.dataset.view==='phrases'),phrases=$('phrases');
   const narrow=matchMedia('(max-width:835px)');
   const undo=[],redo=[];
@@ -173,11 +220,12 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
   const round=x=>Math.round(x*1000)/1000;
   const label=(key)=>key[0].toUpperCase()+key.slice(1);
   const filename=()=>((draft?.title??'').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,64)||'Carbon')+
-    (draft?.harmony?'-Harmony':draft?.phrase?'-Phrase':draft?.lock?'-Lock':'')+'.mleko';
+    (draft?.transition?'-Handoff':draft?.harmony?'-Harmony':draft?.phrase?'-Phrase':draft?.lock?'-Lock':'')+'.mleko';
   function panel(view){
     dialog.dataset.panel=view;
     views.forEach(el=>el.setAttribute('aria-pressed',el.dataset.view===view));
-    $('timeline').hidden=view==='routing' || view==='phrases'||view==='harmony';
+    $('timeline').hidden=view!=='timeline';
+    handoff.hidden=view!=='handoff';
     harmonies.hidden=view!=='harmony';
     routes.hidden=view!=='routing';
     phrases.hidden=view!=='phrases';
@@ -185,6 +233,14 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
     if(view==='routing' && draft?.ok)routing();
     if(view==='phrases' && draft?.ok)drawPhrases();
     if(view==='harmony' && draft?.ok)drawHarmony();
+    if(view==='handoff' && draft?.ok){
+      drawHandoff();
+      if(syntax.transition && !narrow.matches){
+        const line=last.slice(0,syntax.transition.start).split('\n').length;
+        code.scrollTop=Math.max(0,line-3)*parseFloat(getComputedStyle(code).lineHeight);
+        code.scrollLeft=0;
+      }
+    }
     if(narrow.matches)dialog.scrollTop=0;
     sync();
   }
@@ -214,7 +270,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
     }
     highlight.replaceChildren(frag,'\n');sync();
     $('undo').disabled=!undo.length;$('redo').disabled=!redo.length;
-    $('timeline').disabled=routes.disabled=phrases.disabled=harmonies.disabled=$('apply').disabled=$('save').disabled=!draft.ok;
+    $('timeline').disabled=routes.disabled=phrases.disabled=harmonies.disabled=handoff.disabled=$('apply').disabled=$('save').disabled=!draft.ok;
     $('filename').textContent=filename();
     $('status').textContent=draft.ok?'Checked · Blood':'Check score';
     $('message').classList.remove('ce-warning');
@@ -227,6 +283,8 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
       return;
     }
     harmonyTab.hidden=!draft.lock;
+    handoffTab.hidden=!(draft.lock && draft.phrase && draft.harmony);
+    if(handoffTab.hidden&&!handoff.hidden)panel('routing');
     if(harmonyTab.hidden&&!harmonies.hidden)panel('routing');
     phraseTab.hidden=!draft.lock;
     if(phraseTab.hidden && !phrases.hidden)panel('routing');
@@ -239,6 +297,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
     if(!routes.hidden)routing();
     if(!phrases.hidden)drawPhrases();
     if(!harmonies.hidden)drawHarmony();
+    if(!handoff.hidden)drawHandoff();
   }
   function change(text,{record=true,requireValid=false,select=index}={}){
     const checked=core.check(text);
@@ -369,6 +428,64 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
 
   const kinds=['buildup','drop','breakdown'];
   const checkedEdit=text=>change(text,{requireValid:true});
+  const control=name=>$('handoff-'+name);
+  const mutedCues=new Map();
+  const policy=['anticipate','duration','arrive','harmony','tension','bass','resolve'];
+  const effects=[['onTension','tension',['scatter','pull']],['onResolve','resolve',['flash','merge']]];
+  control('enabled').onclick=()=>checkedEdit(syntax.setTransition(!draft.transition?.enabled));
+  for(const key of policy)control(key).onchange=e=>update(syntax.transition[key],e.target.value);
+  for(const [name,,fields] of effects){
+    control(name).onclick=()=>{
+      const cue=syntax[name];
+      if(checkedEdit(syntax.setTransitionEffect(name,!cue,mutedCues.get(name))) && cue)
+        mutedCues.set(name,cue);
+    };
+    for(const key of fields)control(key).onchange=e=>update(syntax[name][key],e.target.value);
+  }
+  function drawHandoff(){
+    const t=draft.transition;
+    const toggle=(id,active)=>{
+      control(id).setAttribute('aria-pressed',!!active);
+      control(id).textContent=active?'On':'Off';
+    };
+    toggle('enabled',t?.enabled);
+    const ready=draft.lock.enabled && draft.phrase.enabled && draft.harmony.enabled;
+    control('status').textContent=!ready?'Enable beat, phrase and key lock to hand over.':
+      !t?.enabled?'Enable to pass the lead at a matched section.':
+      draft.phrase.weights[t.arrive]===0?'Raise the '+t.arrive+' weight in Phrases to allow this arrival.':
+      draft.decks[t.from].name+' → '+draft.decks[t.to].name+' · '+t.arrive;
+    control('settings').hidden=!t;
+    if(!t)return;
+    for(const key of policy)control(key).value=syntax.transition[key].text;
+    control('duration').max=Math.min(64,t.anticipate);
+    control('anticipate').min=t.duration;
+    control('hint').textContent=t.resolve==='native_key'?
+      'Share the pitch change so the new lead lands in its own key.':
+      'Keep the incoming deck at its matched pitch after the fade.';
+    for(const [name,event,fields] of effects){
+      const cue=syntax[name];
+      toggle(name,!!cue);
+      control(event+'-fields').hidden=!cue;
+      if(cue)for(const key of fields)control(key).value=cue[key].text;
+    }
+    // A schematic of the overlap inside the lookahead. Both ends follow
+    // the deck assignments, including a live swap in the Timeline tab.
+    for(const [label,curve] of [['from','out'],['to','in']]){
+      const deck=draft.decks[t[label]];
+      control(label).textContent='Deck '+(t[label]?'B':'A');
+      control(label).style.color=deck.ink;
+      control(curve).setAttribute('stroke',deck.ink);
+    }
+    control('span').textContent=t.duration+' beat'+(t.duration===1?'':'s')+' of '+t.anticipate;
+    const start=358-356*t.duration/t.anticipate,third=(358-start)/3;
+    control('grid').setAttribute('d',Array.from({length:17},(_,j)=>
+      'M'+(2+j*356/16)+' 2V37').join(''));
+    control('start').setAttribute('d','M'+start+' 1V38');
+    for(const [name,y,end] of [['out',5,34],['in',34,5]]){
+      const curve=t.tension==='linear'?'L':'C'+(start+third)+' '+y+' '+(358-third)+' '+end+' ';
+      control(name).setAttribute('d','M2 '+y+'H'+start+curve+'358 '+end);
+    }
+  }
   $('phrase-enabled').onclick=()=>checkedEdit(syntax.setPhrase(!draft.phrase?.enabled));
   for(const key of ['length','search','confidence']){
     $('phrase-'+key).onchange=e=>update(syntax.phrase[key],e.target.value);
@@ -422,6 +539,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
     toggle.setAttribute('aria-pressed',!!h?.enabled);
     toggle.textContent=h?.enabled?'On':'Off';
     $('harmony-status').textContent=!draft.lock.enabled?'Enable Beat lock to match keys.':
+      h?.enabled && draft.transition?.enabled?'The Handoff tab sets harmony during the fade.':
       h?.enabled?(draft.master?'B leads · A adapts':'A leads · B adapts'):'Enable to match the two keys.';
     $('harmony-settings').hidden=!h;
     if(!h)return;
@@ -538,7 +656,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
     if(syntax.lock){
       const readout=document.createElement('div');
       readout.className='ce-clock-note';
-      readout.textContent=leader+' → '+follower+' · '+(activeLock?'Pitch preserved':'Lock bypassed');
+      readout.textContent=leader+' → '+follower+' · '+(activeLock?'Tempo locked':'Lock bypassed');
       fragment.append(readout);
       group('Phase',[['Offset · beats',syntax.lock.offset,null,{id:'ce-lock-offset',step:.01}]]);
       if(syntax.pace.length){
@@ -616,7 +734,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
   }
   $('undo').onclick=()=>restore(undo,redo);
   $('redo').onclick=()=>restore(redo,undo);
-  $('reset').onclick=()=>change(example,{select:0});
+  $('reset').onclick=()=>{mutedCues.clear();change(example,{select:0});};
   $('close').onclick=()=>dialog.close();
   $('apply').onclick=()=>{
     if(!draft?.ok)return;
@@ -635,6 +753,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
     ticket++;
     phase=clamp(getPhase()||0,0,1);
     undo.length=redo.length=0;
+    mutedCues.clear();
     index=0;lane='mix';drag=null;
     $('key-deck').value='0';selector.value='C_major';$('key-beat').value='0';
     $('cue-deck').value='0';$('cue-kind').value='drop';$('cue-beat').value='0';
@@ -652,6 +771,7 @@ export function installCarbonEditor(core,example,current,apply,getPhase) {
       if(file.size>16384)throw Error('Choose a Carbon score up to 16 KiB.');
       const text=await file.text();
       if(id!==ticket||!dialog.open)return;
+      mutedCues.clear();
       if(narrow.matches)panel('source');
       change(text,{select:0});
       code.scrollLeft=code.scrollTop=0;sync();

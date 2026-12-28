@@ -1,5 +1,71 @@
 # Mleko compiler and signal routing
 
+## Carbon Handoff
+
+[Handoff.mleko](Handoff.mleko) contains one predictive transition between the two local decks. Carbon analyses both recordings on import, compares their upcoming sections and schedules a joint tempo and pitch trajectory. The score is the source of truth for **Edit score → Handoff**.
+
+```mleko
+score "Handoff" {
+  source dawn : Deck = local(ink: ice, trim: 0.92, tempo: auto, origin: auto)
+  source dusk : Deck = local(ink: peach, trim: 0.92, tempo: auto, origin: auto)
+  carbon(master: dawn, cycle: 16beat) {
+    lock(dusk, to: dawn, pitch: preserve, offset: 0beat)
+    harmony(mode: compatible, limit: 3st, confidence: 0.55, change: 4beat)
+    phrase(length: 16beat, search: 32beat, confidence: 0.65)
+    pair(drop, weight: 1)
+    transition(dawn, to: dusk) {
+      anticipate: 32beat
+      duration: 16beat
+      arrive: drop
+      harmony: compatible
+      tension: gradual
+      bass: exchange
+      resolve: native_key
+    }
+    on transition.tension { scatter: 0.85, pull: 0.92 }
+    on transition.resolve { flash: 1, merge: 0.98 }
+    at(0beat, mix: 0, pull: 0.35, scatter: 0.12)
+  }
+}
+```
+
+The compiler accepts one transition from the declared master to the other deck. Both names must match the lock. A transition requires a beat lock, phrase rule and harmony rule. The three locks must be enabled, both decks running and their grids reliable to start a transfer. Either visual cue may be omitted. Under each cue the two shown fields are required in order, with values from 0 to 1.
+
+| Field in order | Type and meaning |
+| --- | --- |
+| `anticipate` | Whole beats from 1 to 256. Search this far ahead on the outgoing source. |
+| `duration` | Whole beats from 1 to 64, at most the lookahead. The fade ends at the requested marker. |
+| `arrive` | `drop`, `buildup` or `breakdown`. Both sources must have a matching marker. |
+| `harmony` | `compatible` allows exact, relative and adjacent fifth relationships. `exact` requires the same tonic and mode where the evidence is strong. |
+| `tension` | `gradual` eases the fader in and out. `linear` uses a straight fader sweep. Both use equal-power gain and a smooth tempo change. |
+| `bass` | `exchange` hands the low end across the overlap. `blend` leaves the frequency balance unchanged. |
+| `resolve` | `native_key` returns the new lead to original pitch. `matched_key` retains the selected shift. |
+| `enabled` | Optional final Boolean, default `true`. Disabling Handoff restores ordinary Carbon routing. |
+
+### Choosing a transition
+
+[The host](src/carbon-handoff.mjs) projects source markers and key spans onto each recording's own beat grid. The phrase confidence, search distance, offset and enabled section types constrain the candidates. A weight of zero excludes a type. An explicit `cue` replaces that type's detections on its deck. Include multiple cues to compare several arrivals. The planner considers up to 32 eligible markers per deck. It only accepts a pair with room for the full overlap and valid stretch speeds from 0.5× to 2× at the sampled instants.
+
+[Blood](engine/carbon_handoff.blood) evaluates each overlap at half-beat steps. It compares integer shifts within the harmony limit against both key timelines. The middle of the overlap carries the greatest weight. One interval is selected for the full transition. For a nonzero correction, reliable evidence must cover at least a quarter of the weighted overlap, and the interval must fit at least half of that evidence. A manual `none` protects the overlap from retuning. In exact mode, a strongly evidenced pair without sufficient exact-key support is excluded. When evidence is insufficient Carbon can crossfade with zero pitch correction. The ordinary harmony rule's change interval applies outside Handoff.
+
+The ranking combines harmonic support (40%), section confidence (34%), tempo similarity (12%), cue proximity (7%) and time to arrival (7%), with a small penalty for larger transpositions. A score is a ranking, not a probability. With no eligible pair the outgoing deck stays in front. The search refreshes as new lead cues enter the horizon. The first chosen pair is held until completion or an explicit transport or score edit. This is a single transfer per run. The mix cycle never retriggers it.
+
+### Clock, audio and visuals
+
+The [100 Hz clock](src/carbon-clock.mjs) schedules each 10 ms row before playback. The incoming source can move silently into position before the fade. The two source grids share one interpolated BPM through the fade. Speed trim and score pace are evaluated against each deck's own beat. At the arrival the incoming recording takes ownership of the clock, including its own pace and trim. The original deck stays muted and can finish without stopping the new lead. Pause and resume preserve the chosen transition. Seeking, replacing a recording or applying a score replans from the new positions.
+
+For normalized progress `p`, the smooth curve is `s = p²(3 − 2p)`. Given a selected interval `d` in semitones, native resolution shifts the outgoing deck by `−sd` and the incoming deck by `(1 − s)d`. Their offset stays constant. Matched resolution holds the outgoing at zero and the incoming at `d`. [Fractional pitch kernels](engine/carbon_tune.blood) feed the stereo stretcher in 20 ms hops. A rate of one on every Web Audio source preserves the scheduler's sample times. These are whole-mix pitch changes. The renderer does not isolate voices or compensate for formants.
+
+[The transport](src/carbon-locked.mjs) schedules the output gain and two low shelves on the audio clock. Exchange moves an 18 dB cut at 135 Hz from incoming to outgoing between 34% and 66% of the fade. The inactive bass is attenuated and the leading bass returns to unity. Dragging the crossfader overrides only the gain curve. **Auto mix** returns it to the scored position. The timing, bass and pitch plans continue while the fader is manual.
+
+Tension blends the score's scatter and pull targets into the deck fields. Resolution brings the two centres together and flashes at the arrival, easing back over two incoming beats. Reduced motion suppresses the animation. The actual leader controls the active clock readout and cyclic visual timeline. The declared master remains the starting direction of the saved score.
+
+### Inspection and compatibility
+
+`mleko.plan.transition` is immutable. `mleko.transport.preview()` inspects the next joint launch. During playback use `mleko.transport.rowAt().handoff` or `mleko.snapshot().handoff`. The phase progresses through `searching`, `waiting`, `mixing` and `landed` as applicable. Inspect `options`, `pair`, `progress`, `leader`, `tempo`, `mix`, `shiftA`, `shiftB`, `bassA`, `bassB`, `tension` and `resolve`. The pitch offsets are fractional semitones. The disc labels round to the nearest key. The transport's separate `shift` remains the difference in source beats.
+
+The [Blood parser](engine/carbon.blood) appends slots 852–863 for lookahead, duration, section, harmony, tension, bass, resolution, enabled, scatter, pull, flash and merge. Absent visual cues use −1. Earlier records retain their lengths. The [adapter](src/carbon-core.mjs) installs the live leader for frame evaluation without changing the compiled score. [Clock tests](tests/handoff-clock.test.mjs) cover ranking, reversals, time boundaries and missing evidence. [Audio tests](tests/handoff-audio.py) measure the rendered channels.
+
 ## Carbon harmonic matching
 
 [Harmony.mleko](Harmony.mleko) uses local recordings. This minimal example leaves the first deck at its original pitch, detects both keys, overrides the second deck for eight source beats, then resumes detection.

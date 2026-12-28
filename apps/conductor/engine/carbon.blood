@@ -9,7 +9,10 @@ namespace mleko
 // Those store search, confidence, enabled, three pair weights and up to
 // 64 (deck, section, beat) markers. Harmony appends mode, limit, confidence,
 // change interval, enabled, override count and up to 64 (deck, beat, key)
-// triples at offset 654. Earlier record sizes stay unchanged.
+// triples at offset 654. The optional transition uses slots 852–859 for
+// anticipation, duration, section, harmony, tension, bass, resolution
+// and enabled. Slots 860–863 hold scatter, pull, flash and merge (-1
+// means no cue). Earlier record sizes stay unchanged.
 fn Parser.carbon_source(mut p: Parser, mut row: [f64]) fails { Problem } {
     p.expect("source")?
     let start = p.at
@@ -91,6 +94,77 @@ fn Parser.carbon_section(mut p: Parser, allow_flow: bool) -> u64 fails { Problem
     if p.take("drop")? { return 3 }
     if allow_flow { fail Problem { at: p.at, message: "Expected flow, buildup, breakdown or drop" } }
     fail Problem { at: p.at, message: "Expected buildup, breakdown or drop" }
+}
+
+fn Parser.carbon_transition(mut p: Parser, mut plan: [f64]) fails { Problem } {
+    if plan[852] > 0.0 { fail Problem { at: p.at, message: "Use one transition per score" } }
+    p.expect("(")?
+    let start = p.at
+    let from = p.deck_id()?
+    if from.to_f64() != plan[1] {
+        fail Problem { at: start, message: "Start the transition on the clock deck" }
+    }
+    p.expect(",")?
+    p.argument("to")?
+    let target = p.at
+    if p.deck_id()? == from {
+        fail Problem { at: target, message: "Transfer leadership to the other deck" }
+    }
+    p.expect(")")?
+    p.expect("{")?
+    p.argument("anticipate")?
+    plan[852] = p.beats(1.0,256.0,true)?
+    p.argument("duration")?
+    let duration = p.at
+    plan[853] = p.beats(1.0,64.0,true)?
+    if plan[853] > plan[852] {
+        fail Problem { at: duration, message: "Duration must fit within the anticipation window" }
+    }
+    p.argument("arrive")?
+    plan[854] = p.carbon_section(false)?.to_f64()
+    p.argument("harmony")?
+    if p.take("compatible")? { plan[855] = 1.0 }
+    else if p.take("exact")? { plan[855] = 2.0 }
+    else { fail Problem { at: p.at, message: "Expected compatible or exact" } }
+    p.argument("tension")?
+    if p.take("gradual")? { plan[856] = 1.0 }
+    else if !p.take("linear")? { fail Problem { at: p.at, message: "Expected gradual or linear" } }
+    p.argument("bass")?
+    if p.take("exchange")? { plan[857] = 1.0 }
+    else if !p.take("blend")? { fail Problem { at: p.at, message: "Expected exchange or blend" } }
+    p.argument("resolve")?
+    if p.take("native_key")? { plan[858] = 1.0 }
+    else if !p.take("matched_key")? { fail Problem { at: p.at, message: "Expected native_key or matched_key" } }
+    plan[859] = 1.0
+    if p.take("enabled")? {
+        p.expect(":")?
+        if p.take("false")? { plan[859] = 0.0 }
+        else { p.expect("true")? }
+    }
+    p.expect("}")?
+}
+
+// Keep "on transition.drop" available for a deck named transition.
+// Only the two new event names select the handoff namespace.
+fn Parser.carbon_transition_cue(mut p: Parser, mut plan: [f64]) -> bool fails { Problem } {
+    let start = p.at
+    let end = p.end
+    if !p.take("transition")? { return false }
+    p.expect(".")?
+    let rising = p.take("tension")?
+    if !rising && !p.take("resolve")? {
+        p.at = start
+        p.end = end
+        return false
+    }
+    let slot = if rising { 860u64 } else { 862u64 }
+    if plan[slot] >= 0.0 { fail Problem { at: start, message: "Duplicate transition cue" } }
+    p.expect("{")?
+    plan[slot] = p.carbon_amount(if rising { "scatter" } else { "flash" })?
+    p.expect(",")?
+    plan[slot+1] = p.carbon_amount(if rising { "pull" } else { "merge" })?
+    p.expect("}")?
+    true
 }
 
 fn Parser.carbon_reaction(mut p: Parser, mut plan: [f64]) fails { Problem } {
@@ -298,6 +372,7 @@ fn parse_carbon(source: [u8], mut plan: [f64]) -> str fails { Problem } {
     plan[0] = 1.0
     for slot in 320..328u64 { plan[slot] = -1.0 }
     for slot in 459..462u64 { plan[slot] = -1.0 }
+    for slot in 860..864u64 { plan[slot] = -1.0 }
     p.carbon_source(mut plan[4..10])?
     p.carbon_source(mut plan[10..16])?
     p.expect("carbon")?
@@ -315,6 +390,8 @@ fn parse_carbon(source: [u8], mut plan: [f64]) -> str fails { Problem } {
     let match_at = 0u64
     let harmony_at = 0u64
     let key_at = 0u64
+    let transition_at = 0u64
+    let transition_cue_at = 0u64
     let prior = -1.0
     plan[20] = 0.5
     plan[25] = 0.5
@@ -367,10 +444,24 @@ fn parse_carbon(source: [u8], mut plan: [f64]) -> str fails { Problem } {
         }
         else if p.take("duck")? { p.carbon_route(false, mut plan)? }
         else if p.take("echo")? { p.carbon_route(true, mut plan)? }
-        else if p.take("on")? { p.carbon_reaction(mut plan)? }
-        else { fail Problem { at: p.at, message: "Expected lock, pace, harmony, key, phrase, pair, cue, at, duck, echo or on" } }
+        else if p.take("transition")? {
+            transition_at = start
+            p.carbon_transition(mut plan)?
+        }
+        else if p.take("on")? {
+            if p.carbon_transition_cue(mut plan)? {
+                if transition_cue_at == 0 { transition_cue_at = start }
+            } else { p.carbon_reaction(mut plan)? }
+        }
+        else { fail Problem { at: p.at, message: "Expected lock, pace, harmony, key, phrase, pair, cue, transition, at, duck, echo or on" } }
     }
     if keys == 0 { fail Problem { at: p.at, message: "Write at least one key at 0beat" } }
+    if transition_at > 0 && (plan[58] == 0.0 || phrase_at == 0 || harmony_at == 0) {
+        fail Problem { at: transition_at, message: "A transition requires lock, phrase and harmony rules" }
+    }
+    if transition_cue_at > 0 && transition_at == 0 {
+        fail Problem { at: transition_cue_at, message: "Transition cues require a transition rule" }
+    }
     if pace_at > 0 && plan[58] == 0.0 {
         fail Problem { at: pace_at, message: "Pace requires a pitch-preserving lock" }
     }
@@ -401,14 +492,15 @@ pub fn carbon_compile(source: [u8], mut plan: [f64], mut text: [u8]) -> u32 {
         copy_text("Carbon score buffers too small", mut text)
         return 1
     }
-    let next: [f64; 852] = [0.0; 852]
+    let next: [f64; 864] = [0.0; 864]
     let title = parse_carbon(source,mut next) catch {
         Problem { at, message } => {
             copy_text(message,mut text)
             return at.to_u32()+1
         }
     }
-    let size = if next[654] > 0.0 { 660+3*next[659].to_u64() }
+    let size = if next[852] > 0.0 { 864u64 }
+        else if next[654] > 0.0 { 660+3*next[659].to_u64() }
         else if next[62] > 0.0 { 462+3*next[63].to_u64() }
         else { 328+2*next[60].to_u64() }
     if plan.len() < size {
@@ -418,6 +510,7 @@ pub fn carbon_compile(source: [u8], mut plan: [f64], mut text: [u8]) -> u32 {
     // Larger hosts can reuse the same destination for legacy previews.
     // Clear the optional extension tag only on a successful compilation.
     if plan.len() > 654 && size <= 654 { plan[654] = 0.0 }
+    if plan.len() > 852 && size <= 852 { plan[852] = 0.0 }
     for i in 0..size { plan[i] = next[i] }
     copy_text(title,mut text)
     0
@@ -673,4 +766,22 @@ test "Carbon harmony appends typed keys and clears the tag on a shorter successf
     assert carbon_compile(b"score",mut plan,mut text) > 0
     assert plan[654] == 1.0 && plan[665] == -2.0
     assert carbon_compile(old,mut plan,mut text) == 0 && plan[654] == 0.0
+}
+
+test "Carbon transitions use an atomic extension with mandatory deck and timing checks" {
+    let plan: [f64;864] = [0.0;864]
+    let text: [u8;128] = [0;128]
+    let src = b"score \"Set\" { source x : Deck = local(ink: ice, trim: 1) source y : Deck = local(ink: peach, trim: 1) carbon(master: y, cycle: 8beat) { on transition.resolve { flash: 0, merge: 1 } transition(y, to: x) { anticipate: 32beat duration: 8beat arrive: drop harmony: exact tension: gradual bass: blend resolve: native_key enabled: false } phrase(length: 8beat, search: 24beat, confidence: 0.7) lock(x, to: y, pitch: preserve, offset: 0beat) harmony(mode: compatible, limit: 2st, confidence: 0.55, change: 4beat) at(0beat, mix: 1, pull: 0, scatter: 0) } }"
+    let old = b"score \"Mix\" { source x : Deck = local(ink: ice, trim: 1) source y : Deck = local(ink: peach, trim: 1) carbon(master: x, cycle: 8beat) { at(0beat, mix: 0, pull: 0, scatter: 0) } }"
+    plan[0] = 123.0
+    assert carbon_compile(src,mut plan[0..863],mut text) > 0
+    assert plan[0] == 123.0
+    assert carbon_compile(src,mut plan,mut text) == 0
+    assert plan[852] == 32.0 && plan[853] == 8.0 && plan[854] == 3.0
+    assert plan[855] == 2.0 && plan[856] == 1.0 && plan[857] == 0.0
+    assert plan[858] == 1.0 && plan[859] == 0.0
+    assert plan[860] == -1.0 && plan[861] == -1.0
+    assert plan[862] == 0.0 && plan[863] == 1.0
+    assert carbon_compile(b"score",mut plan,mut text) > 0 && plan[852] == 32.0
+    assert carbon_compile(old,mut plan,mut text) == 0 && plan[852] == 0.0
 }

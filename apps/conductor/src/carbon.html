@@ -56,6 +56,10 @@
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V5l12-3v12M9 9l12-3"/><ellipse cx="5.5" cy="17.5" rx="3.5" ry="3"/><ellipse cx="17.5" cy="14.5" rx="3.5" ry="3"/></svg>
     Key lock <span class="switch"></span>
    </button>
+   <button id="handoffLock" hidden aria-pressed="true" aria-keyshortcuts="H" title="Toggle the scored transition (H)">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h3c6 0 7 14 14 14h3M2 19h3c6 0 7-14 14-14h3"/></svg>
+    Handoff <span class="switch"></span>
+   </button>
    </div>
    <button id="keyDetails" hidden aria-haspopup="dialog" title="Inspect the key maps and confidence">
     <strong id="keyA"></strong><strong id="keyB"></strong><span id="keyResult"></span><svg><use href="#i-next"/></svg>
@@ -108,6 +112,7 @@
   <button id="mapClose" aria-label="Close section matches">×</button></header>
  <div id="mapNames"></div><canvas id="mapPlot" role="img" aria-label="Source beat grids, section markers and matched pairs"></canvas>
  <div id="mapKey" class="tag"><span>△ Buildup</span><span>◇ Drop</span><span>▽ Breakdown</span></div>
+ <div id="bridgePlot" hidden><canvas id="bridgeCurve" aria-label="Outgoing and incoming gain through the transition"></canvas><div class="tag"><span id="bridgeStart"></span><span id="bridgeMode"></span><span id="bridgeEnd"></span></div></div>
  <div id="mapInfo"></div><div id="mapPairs"></div>
  <footer><span>Cue both decks up to four beats before the match.</span><button id="editMatches">Edit phrases</button></footer>
 </dialog>

@@ -40,7 +40,8 @@ export function createCarbonArt(canvas,keyName) {
     const {a,b,mix,scatter,pull,flash}=frame;
     const time=(a.beat+b.beat)*.15;
     const shift=(mix-.5)*r*.3;
-    const d=w*((compact ? .25 : .227)-.054*pull+.017*scatter);
+    const merge=frame.merge??0;
+    const d=w*((compact ? .25 : .227)-.054*pull+.017*scatter)*(1-.64*merge);
     const radius=[r*(1.05-.17*mix),r*(.88+.17*mix)];
     const ax=x-d-shift, bx=x+d-shift;
     const drift=r*.12*sin(time*.83+.3)*(1-pull);
@@ -144,7 +145,7 @@ export function createCarbonArt(canvas,keyName) {
       for(let j=0;j<9;j++)ring(record*(.59+.048*j),ink,.085+.16*pow(cos(j*.83+t),2),.85);
       const label=record*(keys ? .61 : .53);
       orb(0,0,label,ink,.96);
-      if(keys){
+      if(keys&&(i?keys.outputB:keys.outputA)>=0){
         // Read both discs clockwise. Relative keys occupy the same fifths slot.
         const key=i?keys.outputB:keys.outputA;
         const slot=key<0?-1:((key+(key>=12?3:0))*7)%12;
@@ -169,6 +170,14 @@ export function createCarbonArt(canvas,keyName) {
       ring(record*1.18,ink,.48,1,turn-.91,turn);
       const mx=record*1.18*cos(turn),my=record*1.18*sin(turn);
       bloom(mx,my,9,9,ink,.56);orb(mx,my,max(2,mag*.018),ink);
+      c.restore();
+    }
+    // The two fields close around a common centre on the arrival beat.
+    // Keep the labels separate even when their surrounding contours merge.
+    if(merge>0){
+      bloom(x-shift,y,r*1.4,r*1.08,'#fff1cb',merge*.32);
+      c.save();c.translate(x-shift,y);
+      for(let k=0;k<11;k++)ring(r*(.58+.048*k+1.6*(1-merge)),'#ffe5c1',merge*(.26-.021*k),1.2);
       c.restore();
     }
     deck(0,ax,y-drift,a,b,colA);

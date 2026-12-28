@@ -7,6 +7,13 @@ namespace mleko
 pub fn carbon_kernel(shift: f64, mut bank: [f32]) -> f64 {
     if bank.len() != 16384 || !(shift >= -6.0 && shift <= 6.0 &&
        shift.round() == shift && shift != 0.0) { return 0.0 }
+    carbon_glide_kernel(shift,mut bank)
+}
+
+// Fractional offsets are reserved for a continuous handoff glide.
+@export("mleko_carbon_glide_kernel")
+pub fn carbon_glide_kernel(shift: f64, mut bank: [f32]) -> f64 {
+    if bank.len() != 16384 || !(shift >= -6.0 && shift <= 6.0 && shift != 0.0) { return 0.0 }
     let pitch = std.f64.exp(shift*0.05776226504666211)
     let cutoff = 0.92/std.num.max(1.0,pitch)
     let pi = 3.141592653589793

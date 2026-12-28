@@ -10,7 +10,7 @@ if(!plan.ok)throw Error(plan.message);
 const context=new AudioContext();
 const art=createCarbonArt($('carbon'),keyName);
 let manual=-1,reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
-let renderId=0,dirty=true,toast,forecast,keyPreview,displayed,lastKeys;
+let renderId=0,dirty=true,toast,forecast,keyPreview,bridgePreview,displayed,lastKeys;
 const views=[],decks=[null,null],loading=[0,0],busy=[false,false];
 const transport=matched ? createLockedTransport(context,evaluate,change,engine)
   : createCarbonTransport(context,evaluate,change);
@@ -19,15 +19,17 @@ function input(i,t,playing,rate){
   if(!d)return {beat:0,bpm:120,playing:false,section:'flow',energy:0,bass:0,air:0,hit:0};
   return d.scan.signals(d.grid,t,playing,rate);
 }
-function evaluate(ta,tb,pa,pb,ra,rb){
+function evaluate(ta,tb,pa,pb,ra,rb,row){
   const a=input(0,ta,pa,ra),b=input(1,tb,pb,rb);
-  const sampled=engine.carbon.frame({a,b,mix:manual},plan);
+  const sampled=engine.carbon.frame({a,b,mix:manual,handoff:row?.handoff},plan);
   return {...sampled,bpmA:a.bpm,bpmB:b.bpm,a,b};
 }
 function snapshot(row){
   if(matched){
     const r=row||transport.rowAt();
-    return {...evaluate(r.timeA,r.timeB,r.playA,r.playB,r.rateA,r.rateB),harmony:r.harmony??keyPreview};
+    const h=r.handoff??bridgePreview;
+    return {...evaluate(r.timeA,r.timeB,r.playA,r.playB,r.rateA,r.rateB,h?{handoff:h}:r),
+      harmony:r.harmony??keyPreview,handoff:h};
   }
   const a=transport.state(0),b=transport.state(1);
   return evaluate(a.time,b.time,a.playing,b.playing,a.rate,b.rate);
@@ -52,7 +54,8 @@ function change(){
     ? transport.preview():undefined;
   forecast=preview?.phrase;
   keyPreview=preview?.harmony;
-  const both=transport.state(0).playing && transport.state(1).playing;
+  bridgePreview=preview?.handoff;
+  const both=playingPair();
   $('together').disabled=!decks.every(Boolean);
   icon($('together'),both?'pause':'play');
   put($('together').lastElementChild,both?'Pause both':'Play both');
@@ -94,10 +97,14 @@ function setPlan(){
     views[i].root.setAttribute('aria-label','Deck '+letters[i]+' · '+d.name);
   }
   put($('title'),plan.title);
-  document.title=plan.title+(matched?(plan.harmony?' · Harmony':plan.phrase?' · Phrase lock':' · Beat lock'):'')+' · Mleko';
+  document.title=plan.title+(matched?(plan.transition?' · Handoff':plan.harmony?' · Harmony':plan.phrase?' · Phrase lock':' · Beat lock'):'')+' · Mleko';
   if(matched){
     $('link').hidden=false;
     document.body.classList.toggle('harmonic',!!plan.harmony);
+    document.body.classList.toggle('handoff',!!plan.transition);
+    $('handoffLock').hidden=!plan.transition;
+    $('handoffLock').disabled=!(plan.lock?.enabled&&plan.phrase?.enabled&&plan.harmony?.enabled);
+    $('handoffLock').setAttribute('aria-pressed',!!engine.carbon.handoff.ready(plan));
     $('keyLock').hidden=$('keyDetails').hidden=!plan.harmony;
     $('keyLock').disabled=!plan.lock?.enabled;
     $('keyLock').setAttribute('aria-pressed',!!(plan.lock?.enabled&&plan.harmony?.enabled));
@@ -147,6 +154,7 @@ function liveEdit(text){
 }
 if(matched)$('beatLock').onclick=()=>liveEdit(carbonSyntax(source)
   .setLock(!plan.lock?.enabled,plan.decks[1-plan.master].name));
+$('handoffLock').onclick=()=>liveEdit(carbonSyntax(source).setTransition(!plan.transition.enabled));
 $('keyLock').onclick=()=>liveEdit(carbonSyntax(source).setHarmony(!plan.harmony?.enabled));
 $('phraseLock').onclick=()=>liveEdit(carbonSyntax(source).setPhrase(!plan.phrase?.enabled));
 const editor=installCarbonEditor(engine.carbon,example,()=>source,apply,()=>{
@@ -238,10 +246,16 @@ function draw(){
   renderId=0;
   const row=matched&&transport.rowAt();
   const frame=snapshot(row);
+  const master=frame.handoff?.leader??plan.master;
   if(matched){
     drawPhase(frame,row);
-    if(plan.phrase)showMatches(frame,row);
-    const lead=plan.master?frame.b:frame.a;
+    if(frame.handoff)showHandoff(frame.handoff,row);
+    else if(plan.phrase)showMatches(frame,row);
+    if(plan.transition){
+      for(const [i,v] of views.entries())v.sync.setAttribute('aria-pressed',master===i);
+      $('steps').style.setProperty('--clockInk',plan.decks[master].ink);
+    }
+    const lead=master?frame.b:frame.a;
     const pitch=plan.harmony?'':' · Pitch held';
     const status={locked:lead.bpm.toFixed(1)+' BPM'+pitch,pulse:'Set tempo in score',
       range:'Outside 0.5–2× range',short:'No matching beat',free:'Free'+pitch,
@@ -254,7 +268,7 @@ function draw(){
   if(keys?.outputA!==lastKeys?.outputA||keys?.outputB!==lastKeys?.outputB)dirty=true;
   lastKeys=keys;
   if(dirty||(!reduced&&!$('studio').open&&!$('alignment').open&&!$('tonality').open)){
-    const pose=reduced?{...frame,...(keys?{mix:.5}:{}),flash:0,scatter:.1,pull:.5,a:{...frame.a,beat:0,bass:0,energy:0,hit:0,air:0},b:{...frame.b,beat:0,bass:0,energy:0,hit:0,air:0}}:frame;
+    const pose=reduced?{...frame,...(keys?{mix:.5}:{}),merge:0,flash:0,scatter:.1,pull:.5,a:{...frame.a,beat:0,bass:0,energy:0,hit:0,air:0},b:{...frame.b,beat:0,bass:0,energy:0,hit:0,air:0}}:frame;
     art.draw(pose,plan.decks.map(d=>d.ink));
   }
   dirty=false;
@@ -262,9 +276,9 @@ function draw(){
   const amount=round(frame.mix*100);
   $('mix').setAttribute('aria-valuetext','Fader '+amount+'% toward B');
   const steps=$('steps').children;
-  const before=(plan.master?frame.b:frame.a).beat<0;
+  const before=(master?frame.b:frame.a).beat<0;
   const label=before ? plan.cycle+(plan.cycle===1?' beat':' beats') : 'Beat '+pad(floor(frame.cycleBeat)+1)+' / '+pad(plan.cycle);
-  put($('clockLabel'),'Clock '+letters[plan.master]+'  ·  '+label);
+  put($('clockLabel'),'Clock '+letters[master]+'  ·  '+label);
   for(let i=0;i<steps.length;i++)steps[i].classList.toggle('active',i<=(before?0:floor(frame.phase*steps.length)));
   for(const row of $('routes').children){
     const {kind,target}=row.route;
@@ -294,8 +308,13 @@ function resize(){
   }
   refresh();
 }
+function playingPair(){
+  const h=matched&&transport.rowAt().handoff;
+  if(h?.phase==='landed')return transport.state(h.leader).playing;
+  return transport.state(0).playing && transport.state(1).playing;
+}
 function toggle(i=null){
-  const pause=i===null ? transport.state(0).playing && transport.state(1).playing : transport.state(i).playing;
+  const pause=i===null ? playingPair() : transport.state(i).playing;
   if(pause)transport.pause(i);
   else transport.play(i).catch(()=>notify('Audio could not start. Check your output device.'));
 }
@@ -321,6 +340,10 @@ for(let i=0;i<2;i++){
   v.speed.onclick=()=>transport.setRate(i,1);
   v.sync.onclick=()=>{
     if(matched){
+      if(plan.transition&&snapshot().handoff?.leader===i)return;
+      if(plan.transition&&plan.master===i){
+        transport.restartPair();return;
+      }
       if(plan.master!==i)liveEdit(carbonSyntax(source).setMaster(plan.decks[i].name,plan.decks[1-i].name));
       return;
     }
@@ -354,7 +377,7 @@ $('mute').onclick=()=>{if(transport.volume){previous=+$('volume').value;volume(0
 document.addEventListener('keydown',e=>{
   if($('studio').open||$('alignment').open||$('tonality').open||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.target.matches('input,textarea,select'))return;
   if(e.key===' ' && e.target.closest('button'))return;
-  const button={' ':$('together'),a:views[0].play,b:views[1].play,m:$('auto'),k:matched&&plan.harmony&&$('keyLock'),l:matched&&$('beatLock'),p:matched&&plan.phrase&&$('phraseLock')}[e.key.toLowerCase()];
+  const button={' ':$('together'),a:views[0].play,b:views[1].play,m:$('auto'),h:matched&&plan.transition&&$('handoffLock'),k:matched&&plan.harmony&&$('keyLock'),l:matched&&$('beatLock'),p:matched&&plan.phrase&&$('phraseLock')}[e.key.toLowerCase()];
   if(button){e.preventDefault();button.click();}
 });
 let dragDepth=0;

@@ -1,3 +1,4 @@
+import { createCarbonHandoff } from '../src/carbon-handoff.mjs';
 import { createCarbonTonal } from '../src/carbon-tonal.mjs';
 import { createCarbonHarmonic } from '../src/carbon-harmonic.mjs';
 import { createCarbonPhrase } from '../src/carbon-phrase.mjs';
@@ -190,7 +191,7 @@ const replacements = {
     createMotionEditor,
     createEcho,
     createChroma,
-    createCarbonTonal,createCarbonHarmonic,createCarbonPhrase,createCarbonArrangement,createCarbonCore,createCarbonDeck,createCarbonDrift,createCarbonStretch,createAbsence,
+    createCarbonHandoff,createCarbonTonal,createCarbonHarmonic,createCarbonPhrase,createCarbonArrangement,createCarbonCore,createCarbonDeck,createCarbonDrift,createCarbonStretch,createAbsence,
     createVariations,
     createRefrainDetector,
     createRefrainSource,

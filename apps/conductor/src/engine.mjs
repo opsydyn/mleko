@@ -1,5 +1,6 @@
 // Fixed Wasm workspace. Views are refreshed if the compiler grows memory.
 // The visual front end adds typed geometry. Blood owns the audio and clock.
+import { createCarbonHandoff } from './carbon-handoff.mjs';
 import { createCarbonTonal } from './carbon-tonal.mjs';
 import { createCarbonHarmonic } from './carbon-harmonic.mjs';
 import { createCarbonPhrase } from './carbon-phrase.mjs';
@@ -259,7 +260,8 @@ export async function makeEngine(binary, data, defaults = {}) {
   let carbon;
   const carbonCore = () => carbon ??= createCarbonCore(wasm,reserve,refreshViews,
     createCarbonArrangement(wasm,reserve,refreshViews,createCarbonPhrase(wasm,reserve,refreshViews)),
-    createCarbonHarmonic(wasm,createCarbonTonal(wasm,reserve,refreshViews)));
+    createCarbonHarmonic(wasm,createCarbonTonal(wasm,reserve,refreshViews)),
+    createCarbonHandoff(wasm,reserve,refreshViews));
   // Select a compiler by the first typed declaration, ignoring leading comments.
   // Strings in a Milk archive or in a legacy score cannot switch the language.
   function isCarbon(source) {

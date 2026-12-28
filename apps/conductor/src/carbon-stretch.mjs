@@ -15,7 +15,8 @@ export function createCarbonStretch(wasm, reserve, refreshViews) {
       refreshViews();
     }
     if (bankShift !== shift) {
-      pitch = wasm.mleko_carbon_kernel(shift, bank.ptr, bank.size);
+      const kernel = Number.isInteger(shift) ? wasm.mleko_carbon_kernel : wasm.mleko_carbon_glide_kernel;
+      pitch = kernel(shift, bank.ptr, bank.size);
       if (!pitch) throw Error('Invalid Carbon pitch kernel');
       bankShift = shift;
     }
@@ -31,14 +32,14 @@ export function createCarbonStretch(wasm, reserve, refreshViews) {
       last = next = null;
       saved.fill(0);
     }
-    function render(positions,phrase=false,shifts=undefined) {
+    function render(positions,phrase=false,shifts=undefined,glide=false) {
       const count = positions?.length;
       if (!Number.isInteger(count) || count < 1 || count > 128)
         throw RangeError('Use 1 to 128 Carbon grain positions');
       if (shifts !== undefined && shifts?.length !== count)
         throw RangeError('Expected one semitone offset per Carbon grain');
       for (let i = 0; i < count; i++) {
-        if (shifts !== undefined && (!Number.isInteger(shifts[i]) || Math.abs(shifts[i]) > 6))
+        if (shifts !== undefined && (!Number.isFinite(shifts[i]) || (!glide && !Number.isInteger(shifts[i])) || Math.abs(shifts[i]) > 6))
           throw RangeError('Carbon tuning requires whole semitones from -6 to 6');
         if (!Number.isFinite(positions[i]) || Math.abs(positions[i]) > Number.MAX_SAFE_INTEGER / rate)
           throw RangeError('Invalid Carbon grain position');

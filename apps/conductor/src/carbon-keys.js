@@ -10,7 +10,11 @@ function keyPath(keys,i){
   return letters[i]+'  '+keyName(input.key)+(input.key===output?'':' → '+keyName(output));
 }
 function keyResult(keys){
-  const reason={exact:'Same key',relative:'Relative',fifth:'Fifth',unknown:'No clear key',
+  if(keys.status==='bridge'){
+    const amount=keys.shift;
+    return amount?(amount>0?'+':'−')+Math.abs(amount)+' st · '+(plan.transition.resolve==='native_key'?'Glide':'Hold'):'No shift';
+  }
+  const reason={arrived:'Landed',searching:'Listening',exact:'Same key',relative:'Relative',fifth:'Fifth',unknown:'No clear key',
     weak:'Low confidence',limit:'Over limit',mode:'Modes differ',off:'Off',solo:'Solo'}[keys.status];
   return (keys.shift?(keys.shift<0?'−':'+')+Math.abs(keys.shift)+' st · ':'')+reason;
 }
@@ -29,19 +33,22 @@ function openKeys(){
   if(!keys||!decks.every(Boolean))return;
   const preview=!row.playA&&!row.playB;
   const position=preview?transport.preview():row;
+  const transition=position.handoff?plan.transition:null;
   const rule=plan.harmony;
   const tracks=$('toneTracks');
   tracks.replaceChildren();
-  const kind=(preview?'Preview':'Snapshot')+' · Lead '+letters[plan.master];
-  const info={mode:'Transposing cannot change major into minor.',limit:'No permitted shift fits.',
+  const kind=(preview?'Preview':'Snapshot')+' · Lead '+letters[keys.leader];
+  const info={bridge:'Disc labels show the nearest key during the transition.',
+    searching:'Waiting for a shared section.',arrived:'The incoming deck now sets the clock.',mode:'Transposing cannot change major into minor.',limit:'No permitted shift fits.',
     weak:'An estimate falls below the confidence threshold.',unknown:'One or both keys are unclear.',
     off:'Enable beat and key lock for matching.',solo:'Play both decks for matching.',
     relative:'Relative major and minor share a key signature.',fifth:'The keys are neighbours on the circle of fifths.',
     exact:'The keys have the same root and mode.'};
   put($('toneResult'),kind+' · '+keyResult(keys)+'\n'+info[keys.status]+
     (!keys.shift?' No pitch shift.':''));
-  put($('tonePolicy'),titleCase(rule.mode)+' · ±'+rule.limit+' st · '+round(rule.confidence*100)+
-    '% minimum'+(keys.quantized?' · Every '+rule.change+' beat'+(rule.change===1?'':'s'):' · Source time'));
+  put($('tonePolicy'),titleCase(transition?.harmony??rule.mode)+' · ±'+rule.limit+' st · '+round(rule.confidence*100)+
+    '% minimum'+(transition?' · '+transition.duration+'-beat handoff':
+    keys.quantized?' · Every '+rule.change+' beat'+(rule.change===1?'':'s'):' · Source time'));
   for(const [i,d] of decks.entries()){
     const block=document.createElement('section');
     block.style.setProperty('--tone',plan.decks[i].ink);

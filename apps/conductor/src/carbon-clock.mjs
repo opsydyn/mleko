@@ -1,7 +1,10 @@
 // Source-time planner shared by the sound, mix automation and display. A row
 // describes one instant on the output clock. The follower is solved against
 // the inverse musical grid on every step. No accumulation of rounded BPMs.
-export function createCarbonClock(core,plan,tracks) {
+export function createCarbonClock(core,plan,tracks,resume) {
+  if(core.handoff?.ready(plan) && tracks.every(d=>d.grid?.reliable) &&
+     (tracks.every(d=>d.playing) || (resume?.phase==='landed' && tracks[plan.transition.to].playing)))
+    return core.handoff.clock(core,plan,tracks,resume);
   const leader=plan.master, follower=1-leader;
   const [a,b]=tracks.map(d=>({...d}));
   const decks=[a,b], m=decks[leader], f=decks[follower];

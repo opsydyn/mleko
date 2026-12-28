@@ -13,6 +13,7 @@
         <button data-view="routing" aria-pressed="false">Routing</button>
         <button data-view="phrases" aria-pressed="false" hidden>Phrases</button>
         <button data-view="harmony" aria-pressed="false" hidden>Harmony</button>
+        <button data-view="handoff" aria-pressed="false" hidden>Handoff</button>
         <button data-view="source" aria-pressed="false">Source</button>
       </div>
       <fieldset id="ce-timeline">
@@ -43,6 +44,78 @@
         <p class="ce-help">Mix moves from deck A (0) to B (1). Pull joins the two shapes. Scatter spreads them apart.</p>
       </fieldset>
       <fieldset id="ce-routing" hidden></fieldset>
+      <fieldset id="ce-handoff" hidden>
+        <div class="ce-lock-bar">
+          <strong>Predictive handoff</strong>
+          <button id="ce-handoff-enabled" aria-label="Predictive handoff" aria-pressed="false">Off</button>
+        </div>
+        <div class="ce-clock-note" id="ce-handoff-status"></div>
+        <div id="ce-handoff-settings" hidden>
+          <div class="ce-arc">
+            <div><span id="ce-handoff-from"></span><span id="ce-handoff-span"></span><span id="ce-handoff-to"></span></div>
+            <svg viewBox="0 0 360 39" preserveAspectRatio="none" aria-hidden="true">
+              <path id="ce-handoff-grid" stroke="#32425b" fill="none"/>
+              <path id="ce-handoff-start" stroke="#96a2b6" stroke-dasharray="3 3"/>
+              <path id="ce-handoff-out" fill="none" stroke-width="2.1" stroke-linecap="round"/>
+              <path id="ce-handoff-in" fill="none" stroke-width="2.1" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="ce-fields">
+            <label>Lookahead · beats<input type="number" min="1" max="256" step="1" id="ce-handoff-anticipate"></label>
+            <label>Duration · beats<input type="number" min="1" max="64" step="1" id="ce-handoff-duration"></label>
+          </div>
+          <div class="ce-fields">
+            <label>Arrive on<select id="ce-handoff-arrive">
+              <option value="drop">Drop</option>
+              <option value="buildup">Buildup</option>
+              <option value="breakdown">Breakdown</option>
+            </select></label>
+            <label>Harmony<select id="ce-handoff-harmony">
+              <option value="compatible">Compatible</option>
+              <option value="exact">Exact</option>
+            </select></label>
+          </div>
+          <div class="ce-fields">
+            <label>Tension<select id="ce-handoff-tension">
+              <option value="gradual">Gradual</option>
+              <option value="linear">Linear</option>
+            </select></label>
+            <label>Bass<select id="ce-handoff-bass">
+              <option value="exchange">Exchange</option>
+              <option value="blend">Blend</option>
+            </select></label>
+          </div>
+          <div class="ce-fields">
+            <label>Resolve to<select id="ce-handoff-resolve">
+              <option value="native_key">Native key</option>
+              <option value="matched_key">Matched key</option>
+            </select></label>
+            <p class="ce-help" id="ce-handoff-hint"></p>
+          </div>
+          <div class="ce-effects">
+            <div>
+              <div class="ce-lock-bar">
+                <strong>On tension</strong>
+                <button id="ce-handoff-onTension" aria-pressed="false" aria-label="Tension visuals">Off</button>
+              </div>
+              <div id="ce-handoff-tension-fields" class="ce-fields">
+                <label>Scatter<input id="ce-handoff-scatter" type="number" min="0" max="1" step=".01"></label>
+                <label>Pull<input id="ce-handoff-pull" type="number" min="0" max="1" step=".01"></label>
+              </div>
+            </div>
+            <div>
+              <div class="ce-lock-bar">
+                <strong>On resolve</strong>
+                <button id="ce-handoff-onResolve" aria-pressed="false" aria-label="Resolve visuals">Off</button>
+              </div>
+              <div id="ce-handoff-resolve-fields" class="ce-fields">
+                <label>Flash<input id="ce-handoff-flash" type="number" min="0" max="1" step=".01"></label>
+                <label>Merge<input id="ce-handoff-merge" type="number" min="0" max="1" step=".01"></label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </fieldset>
       <fieldset id="ce-harmony" hidden>
         <div class="ce-lock-bar"><strong>Key lock</strong>
           <button id="ce-harmony-enabled" aria-label="Key lock" aria-pressed="false">Off</button>

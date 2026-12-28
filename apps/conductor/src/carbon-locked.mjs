@@ -11,7 +11,7 @@ export function createLockedTransport(context,evaluate,onChange,engine){
     grid:null,duration:0,stretch:null,playing:false,time:0,speed:1,loop:false,ticket:0
   }));
   const slots=i=>i===null?[0,1]:[i];
-  let run=null,timer=null,volume=.72,plan=engine.carbon.current;
+  let run=null,timer=null,resume,volume=.72,plan=engine.carbon.current;
   let misses=0, rendered=0;
   const current=()=>context.currentTime;
   const active=row=>row.playA||row.playB;
@@ -28,11 +28,12 @@ export function createLockedTransport(context,evaluate,onChange,engine){
   function preview(){
     if(!decks.every(d=>d.grid))return;
     // Launch an independent, silent clock. Never consume a live row.
+    const restart=resume?.phase==='landed' && decks[plan.transition.to].time>=decks[plan.transition.to].duration;
     const tracks=decks.map((d,i)=>{
       const {time}=state(i);
-      return {...d,playing:true,time:time>=d.duration?0:time};
+      return {...d,playing:true,time:restart||time>=d.duration?0:time};
     });
-    return createCarbonClock(engine.carbon,plan,tracks).next();
+    return createCarbonClock(engine.carbon,plan,tracks,restart?undefined:resume).next();
   }
   function forecast(){
     if(!plan.phrase?.enabled || !plan.lock?.enabled)return;
@@ -47,6 +48,13 @@ export function createLockedTransport(context,evaluate,onChange,engine){
   // Feed two fixed taps in parallel. Move only the silent one, then fade.
   function makeVoice(start){
     const v=output.voice(start,fade);
+    if(engine.carbon.handoff?.ready(plan)&&plan.transition.bass==='exchange'){
+      const low=context.createBiquadFilter();
+      low.type='lowshelf';
+      low.frequency.value=135;
+      low.gain.value=0;
+      v.low=low;
+    }
     const taps=[v.delay,context.createDelay(8)].map(delay=>{
       const gain=context.createGain();
       gain.gain.value=0;
@@ -76,13 +84,14 @@ export function createLockedTransport(context,evaluate,onChange,engine){
     v.seconds=seconds;
   }
   function automation(at,row,prime=false,refreshMix=false){
-    const f=evaluate(row.timeA,row.timeB,row.playA,row.playB,row.rateA,row.rateB);
+    const f=evaluate(row.timeA,row.timeB,row.playA,row.playB,row.rateA,row.rateB,row);
     for(let i=0;i<2;i++){
       const v=run.voices[i];if(!v)continue;
       const time=i?row.timeB:row.timeA, rate=i?row.rateB:row.rateA;
       const play=i?row.playB:row.playA;
       const end=play?(decks[i].loop?1:Math.max(0,Math.min(1,(decks[i].duration-time)/(.014*rate)))):0;
       const method=prime?'setValueAtTime':'linearRampToValueAtTime';
+      if(v.low&&!refreshMix)v.low.gain[method](row.handoff?(i?row.handoff.bassB:row.handoff.bassA):0,at);
       v.dry.gain[method]((i?f.gainB:f.gainA)*end,at);
       v.wet.gain[method]((i?f.wetB:f.wetA)*end,at);
       const delay=(i?f.delayB:f.delayA)*60/(i?f.bpmB:f.bpmA);
@@ -112,14 +121,19 @@ export function createLockedTransport(context,evaluate,onChange,engine){
       shifts.push((i?row.harmony?.shiftB:row.harmony?.shiftA)??0);
     }
     const [l,r]=d.stretch.render(positions,!!plan.phrase?.enabled && !!plan.lock?.enabled,
-      shifts.some(n=>n!==0)?shifts:undefined);
+      shifts.some(n=>n!==0)?shifts:undefined,!!rows[0].handoff);
     const chunk=context.createBuffer(2,l.length,sampleRate);
     chunk.copyToChannel(l,0);
     chunk.copyToChannel(r,1);
     const node=context.createBufferSource();
     node.buffer=chunk;
-    node.connect(v.dry);
-    for(const tap of v.taps)node.connect(tap.delay);
+    const source=v.low??node;
+    if(v.low)node.connect(v.low);
+    if(!v.low||!v.connected){
+      source.connect(v.dry);
+      for(const tap of v.taps)source.connect(tap.delay);
+      v.connected=true;
+    }
     node.onended=()=>{
       v.sources.delete(node);node.disconnect();
       if(v.retired && !v.sources.size)disconnect(v);
@@ -144,6 +158,7 @@ export function createLockedTransport(context,evaluate,onChange,engine){
     if(!active(rows.at(-1)))run.ended=true;
   }
   function disconnect(v){
+    v.low?.disconnect();
     for(const {gain,delay} of v.taps){gain.disconnect();delay.disconnect();}
     for(const node of [v.dry,v.wet,v.output])node.disconnect();
   }
@@ -162,6 +177,7 @@ export function createLockedTransport(context,evaluate,onChange,engine){
   }
   function capture(at){
     const row=rowAt(at);
+    resume=row.handoff;
     decks[0].time=row.timeA;decks[0].playing=row.playA;
     decks[1].time=row.timeB;decks[1].playing=row.playB;
   }
@@ -187,7 +203,7 @@ export function createLockedTransport(context,evaluate,onChange,engine){
   }
   function launch(start){
     if(!decks.some(d=>d.playing))return;
-    const clock=createCarbonClock(engine.carbon,plan,decks);
+    const clock=createCarbonClock(engine.carbon,plan,decks,resume);
     const voices=decks.map(d=>{
       if(!d.playing)return null;
       d.stretch.reset();
@@ -200,7 +216,7 @@ export function createLockedTransport(context,evaluate,onChange,engine){
   function replace(edit){
     // Schedule old and replacement buses to cross at the same instant.
     const now=current(),at=now+lead;
-    capture(at);
+    if(run)capture(at);
     edit();
     const playing=decks.some(d=>d.playing);
     retire(playing?at:now);
@@ -213,6 +229,7 @@ export function createLockedTransport(context,evaluate,onChange,engine){
     if(stretch.hop!==sampleRate*2/fps)throw Error('Incompatible Carbon grain length');
     const d=decks[i];
     const set=()=>{
+      resume=undefined;
       d.ticket++;
       Object.assign(d,{grid,duration:buffer.duration,stretch,playing:false,loop:false,time:0,speed:1});
     };
@@ -221,7 +238,7 @@ export function createLockedTransport(context,evaluate,onChange,engine){
   }
   function configure(next,grids){
     replace(()=>{
-      plan=next;
+      plan=next;resume=undefined;
       grids.forEach((g,i)=>{if(g)decks[i].grid=g;});
     });
   }
@@ -233,9 +250,14 @@ export function createLockedTransport(context,evaluate,onChange,engine){
     const ready=pending.filter(([k,version])=>decks[k].ticket===version);
     if(!ready.length)return false;
     replace(()=>{
+      if(i===null&&resume?.phase==='landed'&&!decks.some(d=>d.playing)&&
+          decks[plan.transition.to].time>=decks[plan.transition.to].duration){
+        resume=undefined;
+        decks.forEach(d=>{d.time=0;});
+      }
       for(const [k] of ready){
         const d=decks[k];
-        if(d.time>=d.duration)d.time=0;
+        if(d.time>=d.duration && resume?.phase!=='landed'){d.time=0;resume=undefined;}
         d.playing=true;
       }
     });
@@ -250,16 +272,37 @@ export function createLockedTransport(context,evaluate,onChange,engine){
       capture(now);retire(now);
       selected.forEach(k=>{decks[k].playing=false;});
       onChange();
-    }else replace(()=>{for(const k of selected)decks[k].playing=false;});
+    }else replace(()=>{resume=undefined;for(const k of selected)decks[k].playing=false;});
   }
   function seek(i,time){
     const d=decks[i];
     if(!d.stretch||!Number.isFinite(time))return;
     replace(()=>{
+      resume=undefined;
       d.ticket++;
       d.time=Math.max(0,Math.min(d.duration,time));
       if(d.time>=d.duration)d.playing=false;
     });
+  }
+  function restartPair(){
+    replace(()=>{
+      resume=undefined;
+      for(const d of decks){d.ticket++;d.time=0;}
+    });
+  }
+  function cueHandoff(pair){
+    if(!pair||!engine.carbon.handoff?.ready(plan)||!decks.every(d=>d.grid?.reliable))return false;
+    const m=decks[plan.master],f=decks[1-plan.master];
+    const start=pair.leader-plan.transition.duration;
+    const x=m.grid.secondsAt(start),y=f.grid.secondsAt(start+pair.shift);
+    if(!(x>=-1e-7&&y>=-1e-7&&x<m.duration&&y<f.duration))return false;
+    replace(()=>{
+      m.time=Math.max(0,x);f.time=Math.max(0,y);
+      resume={phase:'mixing',leader:plan.master,options:[pair]};
+      m.ticket++;f.ticket++;
+      if(m.playing||f.playing)m.playing=f.playing=true;
+    });
+    return true;
   }
   function cuePair(pair){
     if(!plan.phrase?.enabled || !plan.lock?.enabled || !decks.every(d=>d.grid?.reliable))return false;
@@ -270,6 +313,7 @@ export function createLockedTransport(context,evaluate,onChange,engine){
     const a=m.grid.secondsAt(pair.leader-start),b=f.grid.secondsAt(pair.follower+bias-start);
     if(a>=m.duration||b>=f.duration)return false;
     replace(()=>{
+      resume=undefined;
       m.time=Math.max(0,a);f.time=Math.max(0,b);
       m.ticket++;f.ticket++;
     });
@@ -280,6 +324,7 @@ export function createLockedTransport(context,evaluate,onChange,engine){
   }
   function trimDeck(i){
     const row=rowAt();
+    if(row.handoff||resume)return (row.handoff??resume).leader??plan.master;
     return row.reason==='locked' || (row.reason==='armed' && !row.playA && !row.playB) ? plan.master : i;
   }
   function setRate(i,speed){
@@ -287,7 +332,7 @@ export function createLockedTransport(context,evaluate,onChange,engine){
     const k=trimDeck(i);
     replace(()=>{decks[k].speed=Math.min(1.5,Math.max(.7,speed));});
   }
-  return {play,pause,seek,cuePair,load,configure,setLoop,setRate,trimDeck,refresh,state,rowAt,preview,forecast,pump,
+  return {play,pause,seek,restartPair,cuePair,cueHandoff,load,configure,setLoop,setRate,trimDeck,refresh,state,rowAt,preview,forecast,pump,
     get stats(){return {misses,rendered,queued:run?.rows.length||0};},
     get volume(){return volume;},
     set volume(x){

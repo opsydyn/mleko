@@ -97,6 +97,12 @@ function showMatches(frame,row){
 }
 function showAlignment(){
   const {phrase,focus}=displayed;
+  $('bridgePlot').hidden=true;
+  if(displayed.handoff)return showTransitionMap(displayed.handoff);
+  put($('mapTitle'),'Section matches');
+  put($('alignment').querySelector('header .tag'),'Carbon  /  Phrase lock');
+  put($('alignment').querySelector('footer span'),'Cue both decks up to four beats before the match.');
+  put($('editMatches'),'Edit phrases');
   const pairs=phrase?.route.pairs??[];
   const items=$('mapPairs');
   items.replaceChildren();
@@ -134,5 +140,5 @@ $('phraseBar').onclick=showAlignment;
 $('mapClose').onclick=()=>$('alignment').close();
 $('editMatches').onclick=()=>{
   $('alignment').close();editor.open();
-  document.querySelector('[data-view=phrases]').click();
+  document.querySelector($('bridgePlot').hidden?'[data-view=phrases]':'[data-view=handoff]').click();
 };
