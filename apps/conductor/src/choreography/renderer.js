@@ -169,6 +169,7 @@ function makeChoreography(gl, program, shaders, engine, model, colour) {
         gl.uniform1i(u.activeCount, active);
       }
       if (u.adaptive) gl.uniform1i(u.adaptive, layout.weights ? 1 : 0);
+      if (u.smoothArc) gl.uniform1i(u.smoothArc, cue.smoothArc ? 1 : 0);
       gl.uniform4f(u.design, count, spread, twist, folds);
       if (u.pan) gl.uniform1f(u.pan, pan);
       gl.uniform1f(u.layerScale, layerScale);

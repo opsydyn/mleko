@@ -4,7 +4,7 @@ precision highp sampler2D;
 uniform sampler2D points, joints;
 uniform vec4 layers[8];  // atlas rows, present and preceding beat weights
 uniform int activeCount;
-uniform bool adaptive;
+uniform bool adaptive, smoothArc;
 uniform vec4 clock;   // seconds, beat, aspect, short edge
 uniform vec4 music;   // kick, air, touch, bass
 uniform vec4 travel;  // morph, morph envelope, swarm flight, abstraction
@@ -35,7 +35,7 @@ vec3 locate(vec2 rows,int id,out vec3 dye){
 vec3 surface(int slot,float lag,float phase,inout float arc,out vec3 dye){
   vec3 p=vec3(0.);
   dye=vec3(0.);
-  float sum=0.,squares=0.;
+  float sum=0.,squares=0.,pairs=0.;
   for(int i=0;i<8;i++){
     if(i>=activeCount) break;
     vec4 layer=layers[i];
@@ -44,6 +44,7 @@ vec3 surface(int slot,float lag,float phase,inout float arc,out vec3 dye){
     if(weight<=0.) continue;
     vec3 ink;
     vec3 point=locate(layer.xy,slot,ink);
+    if(pass==3 && smoothArc) pairs+=weight*(squares+weight*sum);
     sum+=weight;
     squares+=weight*weight;
     float q=weight/sum;
@@ -51,7 +52,7 @@ vec3 surface(int slot,float lag,float phase,inout float arc,out vec3 dye){
     p=mix(p,point,q);
     dye=mix(dye,ink,q);
   }
-  if(pass==3 && lag>0.) arc=sqrt(clamp(2.*(1.-squares),0.,1.));
+  if(pass==3 && lag>0.) arc=sqrt(clamp(smoothArc ? 4.*pairs : 2.*(1.-squares),0.,1.));
   return p;
 }
 // Each member retains its address during launch, free flight and return.
@@ -170,7 +171,11 @@ void main(){
       vec3 sheet=silk(TAU*fract(idx*.75487766),v);
       p=mix(p,sheet+.085*base,fold);
     }
-    p+=(.02+.048*seed)*haze*sin(vec3(13.1,17.4,11.3)*idx+t+base.yzx);
+    // Keep the dynamic phase small. At large particle IDs adding time to
+    // the raw phase would round sub-frame changes to 1/16 radian steps.
+    vec3 seedPhase=vec3(13.1,17.4,11.3)*idx;
+    if(smoothArc) seedPhase=mod(seedPhase,TAU);
+    p+=(.02+.048*seed)*haze*sin(seedPhase+t+base.yzx);
     p.xy+=music.z*.046*vec2(pan,1.)*sin(vec2(5.,6.)*p.yx+t);
     float hue=.51+.18*sin(base.x*2.-t)+base.y*.18+v*.11+.044*t+.09*music.z;
     vec3 dye=sqrt(max(vec3(.0),ink));

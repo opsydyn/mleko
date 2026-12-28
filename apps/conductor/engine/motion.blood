@@ -11,6 +11,7 @@ struct MotionRow {
     over: f64 = 0.0
     unit: f64 = 4.0
     value: f64 = 0.0
+    momentum: f64 = 0.0
     count: f64 = 0.0
     spread: f64 = 0.0
 }
@@ -67,6 +68,12 @@ fn Parser.motion_keys(mut p: Parser, mut rows: Vec<MotionRow>) fails { Problem }
                 p.argument("twist")?
                 let sign = if p.take("-")? { -1.0 } else { 1.0 }
                 row.value = sign*p.number(0.0, 2.0, false)?
+                if p.take(",")? {
+                    p.argument("momentum")?
+                    if p.take("carry")? { row.momentum = 1.0 }
+                    else if p.take("reset")? { row.momentum = 2.0 }
+                    else { fail Problem { at: p.at, message: "Choose carry or reset for morph momentum" } }
+                }
             }
         }
         p.expect(")")?
@@ -103,7 +110,8 @@ fn write_motion(rows: [MotionRow], mut plan: [f64]) {
         plan[j+5] = rows[i].over
         plan[j+6] = rows[i].unit
         plan[j+7] = rows[i].value
-        plan[j+8] = rows[i].count
+        // The payload is a tagged union. Only explosions have a population.
+        plan[j+8] = if rows[i].action == 2 { rows[i].momentum } else { rows[i].count }
         plan[j+9] = rows[i].spread
     }
 }
@@ -131,6 +139,8 @@ fn valid_motion(program: [f64]) -> bool {
         if op == 3.0 {
             if !signal_index(program[j+8], 2049) || program[j+8] < 8.0 ||
                !(program[j+9] >= 0.2 && program[j+9] <= 2.5) { return false }
+        } else if op == 2.0 {
+            if !signal_index(program[j+8], 3) || program[j+9] != 0.0 { return false }
         } else if program[j+8] != 0.0 || program[j+9] != 0.0 { return false }
     }
     true
@@ -179,49 +189,50 @@ fn insert_motion(resolved: [f64], mut order: [u64], used: u64, row: u64) -> u64 
     used+1
 }
 
+// All derivatives use the same time base. The standalone beat API returns
+// rates per beat. With a recording clock they are rates per real second.
 struct MotionPose {
     source: f64
     target: f64
     weights: [f64; 8] = [0.0; 8]
+    velocity: [f64; 8] = [0.0; 8]
     phase: f64 = 0.0
     flight: f64 = 0.0
+    lift: f64 = 0.0
     member: f64 = -1.0
     count: f64 = 0.0
     spread: f64 = 1.0
     twist: f64 = 0.0
+    spin: f64 = 0.0
 }
 
 fn MotionPose.land(mut s: MotionPose, actor: f64) {
-    for i in 0..8u64 { s.weights[i] = 0.0 }
+    for i in 0..8u64 { s.weights[i] = 0.0; s.velocity[i] = 0.0 }
     s.weights[actor.to_u64()] = 1.0
     s.source = actor
     s.target = actor
     s.phase = 0.0
     s.twist = 0.0
+    s.spin = 0.0
 }
 
-fn MotionPose.transition(mut s: MotionPose, actor: f64, twist: f64, q: f64) {
-    // Sample all contributing actors at the interruption. Ease that entire
-    // pose toward the new actor, including any weight it already has.
-    // Source/target remain labels for the two-actor ABI. Only the weights
-    // specify the full surface when three or more actors overlap.
-    let active = 0u64
-    s.source = actor
-    for i in 0..8u64 {
-        if s.weights[i] > 0.0 {
-            active += 1
-            if i.to_f64() != actor && s.source == actor { s.source = i.to_f64() }
-        }
-        s.weights[i] *= 1.0-q
-    }
-    s.weights[actor.to_u64()] += q
-    if active > 1 { s.twist += (twist-s.twist)*q }
-    else { s.twist = twist }
-    s.target = actor
-    s.phase = s.weights[actor.to_u64()]
+// Symmetric seventh-degree step. The fourth-order zeros keep the square
+// root of the morph envelope at rest on departure and arrival too.
+fn motion_step(t: f64) -> f64 {
+    t*t*t*t*(35.0-t*(84.0-t*(70.0-20.0*t)))
 }
 
-fn MotionPose.apply(mut s: MotionPose, program: [f64], j: u64, progress: f64) {
+// A common time parameter for every component preserves the tangent's
+// direction. The first possible boundary of any component bounds travel.
+// d(t) = t / sqrt(1 + (k*t)^2) has d'(0) = 1 and d(t) <= 1/k.
+// Here k is the reciprocal of the time to the first boundary.
+fn bound_rate(value: f64, velocity: f64, low: f64, high: f64) -> f64 {
+    if velocity < 0.0 && value > low { return -velocity/(value-low) }
+    if velocity > 0.0 && value < high { return velocity/(high-value) }
+    0.0
+}
+
+fn MotionPose.apply(mut s: MotionPose, program: [f64], j: u64, progress: f64, rate: f64) {
     let action = program[j+3]
     let actor = program[j+4]
     if action == 3.0 {
@@ -230,24 +241,77 @@ fn MotionPose.apply(mut s: MotionPose, program: [f64], j: u64, progress: f64) {
         s.count = program[j+8]
         s.spread = program[j+9]
         let t = 1.0-progress
+        s.lift = 3.0*(1.0-s.flight)*t*t*rate
         s.flight = 1.0-(1.0-s.flight)*t*t*t
+        s.spin = 0.0
+        for i in 0..8u64 { s.velocity[i] = 0.0 }
         return
     }
+    let carry = action == 2.0 && program[j+8] == 1.0
     let q = style_smooth(progress)
+    let keep = 1.0-q
+    let dq = 6.0*progress*(1.0-progress)*rate
+    let drift = 0.0
+    let slope = 0.0
+    if carry {
+        let t = std.num.min(progress, 1.0-progress)
+        let step = motion_step(t)
+        if progress < 0.5 { q = step; keep = 1.0-step }
+        else { keep = step; q = 1.0-step }
+        let edge = progress*(1.0-progress)
+        dq = 140.0*edge*edge*edge*rate
+        let k = std.num.max(bound_rate(s.twist, s.spin, -2.0, 2.0),
+                            bound_rate(s.flight, s.lift, 0.0, 1.0))
+        for i in 0..8u64 {
+            k = std.num.max(k, bound_rate(s.weights[i], s.velocity[i], 0.0, 1.0))
+        }
+        let elapsed = progress/rate
+        let z = elapsed*k
+        let scale = 1.0/std.f64.sqrt(1.0+z*z)
+        drift = elapsed*scale
+        slope = scale*scale*scale
+    }
     if action == 1.0 {
         s.land(actor)
         s.flight = 0.0
+        s.lift = 0.0
     } else {
-        // A reassembly normally starts at full flight. If a cue interrupts
-        // takeoff, retain its sampled flight and ease the visible core too.
         if action == 4.0 && (s.flight == 1.0 || q == 1.0) { s.land(actor) }
-        else { s.transition(actor, program[j+7], q) }
-        s.flight *= 1.0-q
+        else {
+            // Blend from the moving continuation w + d*v. Differentiate
+            // analytically so even another interruption needs no frame history.
+            let active = 0u64
+            s.source = actor
+            for i in 0..8u64 {
+                if s.weights[i] > 0.0 {
+                    active += 1
+                    if i.to_f64() != actor && s.source == actor { s.source = i.to_f64() }
+                }
+                let goal = if i.to_f64() == actor { 1.0 } else { 0.0 }
+                let w = s.weights[i]+drift*s.velocity[i]
+                s.velocity[i] = keep*slope*s.velocity[i]+dq*(goal-w)
+                // A tangent followed for billions of its original durations
+                // can round a boundary contact a fraction of an ulp below zero.
+                s.weights[i] = std.num.clamp(keep*w+q*goal, 0.0, 1.0)
+            }
+            let twist = program[j+7]
+            if active > 1 {
+                let angle = s.twist+drift*s.spin
+                s.spin = keep*slope*s.spin+dq*(twist-angle)
+                s.twist = if progress == 1.0 { twist } else { std.num.clamp(angle+(twist-angle)*q, -2.0, 2.0) }
+            } else { s.twist = twist; s.spin = 0.0 }
+            s.target = actor
+            s.phase = s.weights[actor.to_u64()]
+        }
+        let height = s.flight+drift*s.lift
+        s.lift = keep*slope*s.lift-dq*height
+        s.flight = std.num.clamp(keep*height, 0.0, 1.0)
     }
     if s.flight == 0.0 {
         s.member = -1.0
         s.count = 0.0
         s.spread = 1.0
+        s.lift = 0.0
     }
 }
 
@@ -266,6 +330,34 @@ fn motion_progress(resolved: [f64], order: [u64], i: u64, at: f64) -> f64 {
 @export("mleko_motion_at")
 pub fn motion_at(program: [f64], resolved: [f64], beat: f64, initial_actor: u32,
                  initial_abstract: f64, mut dst: [f64]) -> u32 {
+    return motion_sample(program, resolved, beat, initial_actor, initial_abstract,
+                         resolved[0..0], 0.0, mut dst)
+}
+
+// A tempo edit can change the number of seconds in the next beat. Keep
+// velocity in physical time between the resolved musical endpoints.
+@export("mleko_motion_at_time")
+pub fn motion_at_time(program: [f64], resolved: [f64], clock: [f64], seconds: f64,
+                      initial_actor: u32, initial_abstract: f64, mut dst: [f64]) -> u32 {
+    if !valid_grid(clock) || !(seconds >= -1e12 && seconds <= 1e12) { return 0 }
+    let beat = grid_walk(clock, seconds, false)-grid_walk(clock, clock[0], false)
+    motion_sample(program, resolved, beat, initial_actor, initial_abstract,
+                  clock, seconds, mut dst)
+}
+
+fn motion_tempo(clock: [f64], seconds: f64, from_left: bool) -> f64 {
+    let bpm = clock[3]
+    let i = 4u64
+    while i < clock.len() {
+        if clock[i] > seconds || (from_left && clock[i] >= seconds-1e-10) { break }
+        bpm = clock[i+1]
+        i += 3
+    }
+    bpm/60.0
+}
+
+fn motion_sample(program: [f64], resolved: [f64], beat: f64, initial_actor: u32,
+                 initial_abstract: f64, clock: [f64], seconds: f64, mut dst: [f64]) -> u32 {
     if !valid_motion(program) || resolved.len() != 3*program[0].to_u64() ||
         !(beat >= -1e12 && beat <= 1e12) || initial_actor >= 8 ||
         !(initial_abstract >= 0.0 && initial_abstract <= 1.0) || dst.len() < 14 { return 0 }
@@ -273,11 +365,13 @@ pub fn motion_at(program: [f64], resolved: [f64], beat: f64, initial_actor: u32,
     let levels: [u64; 64] = [0; 64]
     let n = 0u64
     let m = 0u64
+    let moving = false
     for i in 0..program[0].to_u64() {
         let t = resolved[3*i]
         let start = resolved[3*i+1]
         let over = resolved[3*i+2]
         let action = program[10*i+4]
+        if action == 2.0 && program[10*i+9] == 1.0 { moving = true }
         if !(start >= -1e12 && start <= 1e12) || !(over >= 0.0 && over <= 262144.0) ||
            (over == 0.0) != (action == 1.0) { return 0 }
         if t == -1.0 || t == -2.0 || t == -3.0 { continue }
@@ -289,9 +383,31 @@ pub fn motion_at(program: [f64], resolved: [f64], beat: f64, initial_actor: u32,
     let pose = MotionPose { source: initial_actor.to_f64(), target: initial_actor.to_f64() }
     pose.weights[initial_actor.to_u64()] = 1.0
     let progress = 0.0
+    let origin = if clock.len() > 0 { grid_walk(clock, clock[0], false) } else { 0.0 }
     for i in 0..n {
+        let j = 1+10*geometry[i]
+        let index = 3*geometry[i]
+        let duration = resolved[index+2]
         progress = motion_progress(resolved, geometry[0..n], i, beat)
-        pose.apply(program, 1+10*geometry[i], progress)
+        let rate = if duration == 0.0 { 0.0 } else { 1.0/duration }
+        if clock.len() > 0 && duration > 0.0 {
+            let time = if i+1 < n { resolved[3*geometry[i+1]] } else { seconds }
+            if program[j+3] == 2.0 && program[j+8] == 1.0 {
+                let end = grid_walk(clock, origin+resolved[index+1]+duration, true)
+                let span = end-resolved[index]
+                if !(span > 0.0) { return 0 }
+                rate = 1.0/span
+                // Use the identical subtraction in numerator and denominator
+                // for an exact 1 at the endpoint, even for fractional bars.
+                progress = std.num.clamp((time-resolved[index])/span, 0.0, 1.0)
+            } else {
+                // A legacy outgoing key is beat-linear. Carry its left-hand
+                // derivative even when the new key lands on a tempo marker.
+                rate *= motion_tempo(clock, time, i+1 < n)
+            }
+        }
+        if !(rate >= 0.0 && rate < 1e20) { return 0 }
+        pose.apply(program, j, progress, rate)
     }
     let level = initial_abstract
     let fade = 0.0
@@ -307,11 +423,26 @@ pub fn motion_at(program: [f64], resolved: [f64], beat: f64, initial_actor: u32,
     dst[5] = pose.count
     dst[6] = pose.spread
     dst[7] = pose.twist
-    // For two actors this is exactly the original 2*sqrt(p*(1-p)).
-    // On redirection the envelope depends only on the carried pose.
+    // The usual clamped blend arc has a corner when a third actor enters
+    // saturation. Carry scores use the weighted average of each actor's
+    // 4*w*(1-w) instead. It agrees for a pair and is differentiable at
+    // every multi-actor mix. Pair products avoid 1-w cancellation at rest.
     let squares = 0.0
-    for i in 0..8u64 { squares += pose.weights[i]*pose.weights[i] }
-    dst[8] = std.f64.sqrt(std.num.clamp(2.0*(1.0-squares), 0.0, 1.0))
+    let mass = 0.0
+    let pairs = 0.0
+    let derivative = 0.0
+    for i in 0..8u64 {
+        let w = pose.weights[i]
+        let v = pose.velocity[i]
+        pairs += w*(squares+w*mass)
+        squares += w*w
+        mass += w
+        if moving { derivative += 4.0*w*(2.0-3.0*w)*v }
+        else { derivative -= 4.0*w*v }
+    }
+    let arc2 = if moving { 4.0*pairs } else { 2.0*(1.0-squares) }
+    let arc = std.f64.sqrt(std.num.clamp(arc2, 0.0, 1.0))
+    dst[8] = arc
     dst[9] = if n > 0 { geometry[n-1].to_f64() } else { -1.0 }
     dst[10] = progress
     dst[11] = level
@@ -319,6 +450,13 @@ pub fn motion_at(program: [f64], resolved: [f64], beat: f64, initial_actor: u32,
     dst[13] = fade
     if dst.len() >= 22 {
         for i in 0..8u64 { dst[14+i] = pose.weights[i] }
+        if dst.len() >= 33 {
+            for i in 0..8u64 { dst[22+i] = pose.velocity[i] }
+            dst[30] = pose.spin
+            dst[31] = if arc > 0.0 && arc < 1.0 { derivative/(2.0*arc) } else { 0.0 }
+            dst[32] = pose.lift
+            return 33
+        }
         return 22
     }
     14
@@ -572,3 +710,57 @@ test "invalid motion programs, clocks, and frame data cannot partially commit" {
     }
     for value in dst { assert value == 71.0 }
 }
+
+test "typed morph momentum is optional and its values are closed" {
+    let p = Parser { code: "(r) { at 0s morph(a, over: 1bar, twist: 1) at 1beat morph(a, over: 2bar, twist: -0.5, momentum: carry) at 2beat morph(a, over: 1phrase, twist: 1, momentum: reset) }" }
+    p.next()?
+    p.bind("r", .Surface, 0)?
+    p.bind("a", .Entity, 0)?
+    let rows: Vec<MotionRow> = []
+    p.motion_keys(mut rows)?
+    let plan: [f64; 1359] = [0.0; 1359]
+    write_motion(rows, mut plan)
+    assert plan[1337] == 0.0 && plan[1347] == 1.0 && plan[1357] == 2.0
+}
+
+test "redirect inherits velocity in real seconds at a tempo marker and settles at the new deadline" {
+    let clock: [f64; 7] = [0.0,4.0,4.0,120.0, 2.0,60.0,2.0]
+    let program: [f64; 21] = [
+        2.0,
+        4.0,0.0,0.0, 2.0,1.0,8.0,4.0,0.65,0.0,0.0,
+        8.0,1.0,0.0, 2.0,2.0,4.0,4.0,-0.5,1.0,0.0
+    ]
+    let times: [f64; 6] = [0.0; 6]
+    let pose: [f64; 33] = [0.0; 33]
+    assert motion_resolve(program, clock, mut times) == 2
+    assert motion_at_time(program, times, clock, 2.0, 0, 0.0, mut pose) == 33
+    assert pose[14] == 0.5 && pose[15] == 0.5 && pose[16] == 0.0
+    assert pose[22] == -0.375 && pose[23] == 0.375 && pose[24] == 0.0
+    assert motion_at_time(program, times, clock, 2.01, 0, 0.0, mut pose) == 33
+    assert pose[15] > 0.5 && pose[16] > 0.0
+    assert motion_at_time(program, times, clock, 6.0, 0, 0.0, mut pose) == 33
+    assert pose[16] == 1.0 && pose[8] == 0.0
+    for i in 22..33u64 { assert pose[i] == 0.0 }
+    program[19] = 2.0
+    assert motion_at_time(program, times, clock, 2.0, 0, 0.0, mut pose) == 33
+    assert pose[15] == 0.5 && pose[23] == 0.0
+    clock[3] = 0.0
+    assert motion_at_time(program, times, clock, 0.0, 0, 0.0, mut pose) == 0
+    assert pose[15] == 0.5
+}
+
+test "a long follow-through after a tiny acceleration never leaves the cast simplex" {
+    let program: [f64; 21] = [
+        2.0,
+        4.0,0.0,0.0, 2.0,1.0,0.0000001,4.0,0.0,1.0,0.0,
+        4.0,0.00000001,0.0, 2.0,2.0,256.0,4.0,0.0,1.0,0.0
+    ]
+    let times: [f64; 6] = [0.0,0.0,0.0000001, 0.00000001,0.00000001,256.0]
+    let pose: [f64; 33] = [0.0; 33]
+    for i in 1..257u64 {
+        assert motion_at(program, times, i.to_f64(), 0, 0.0, mut pose) == 33
+        for j in 14..22u64 { assert pose[j] >= 0.0 && pose[j] <= 1.0 }
+        assert std.f64.abs(pose[14]+pose[15]+pose[16]-1.0) < 1e-12
+    }
+}
+

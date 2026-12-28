@@ -5,7 +5,7 @@ export function createMotionClock(wasm, reserve, refreshViews, styleClock) {
     cache = new WeakMap();
   const program = reserve(Float64Array, 641),
     times = reserve(Float64Array, 192);
-  const frame = reserve(Float64Array, 22);
+  const frame = reserve(Float64Array, 33);
   let live;
   const actions = ['', 'show', 'morph', 'explode', 'reassemble', 'abstract'];
   const units = ['s', '', '', '', 'beat', 'bar', 'phrase', 'buildup', 'drop', 'breakdown'];
@@ -29,6 +29,7 @@ export function createMotionClock(wasm, reserve, refreshViews, styleClock) {
           ...(kind === 'abstract' ? { to: value } : { target: actors[actor] }),
           ...(kind === 'show' ? {} : { over, durationUnit: units[length] }),
           ...(kind === 'morph' ? { twist: value } : {}),
+          ...(kind === 'morph' && count ? { momentum: count === 1 ? 'carry' : 'reset' } : {}),
           ...(kind === 'explode' ? { count, spread } : {}),
         });
       })
@@ -86,8 +87,9 @@ export function createMotionClock(wasm, reserve, refreshViews, styleClock) {
     // Never trace a trail through a deliberate hard cut.
     const cuts = entries
       .filter((e) => e.status === 'key' && score.motion[e.index].kind === 'show')
-      .map((e) => e.beat);
-    const output = { data, resolved, timeline, cuts };
+      .map((e) => e.time);
+    const carry = score.motion.some((row) => row.momentum === 'carry');
+    const output = { data, resolved, timeline, cuts, carry, bindClock: grid.bindClock };
     cache.set(grid, output);
     return output;
   }
@@ -102,12 +104,15 @@ export function createMotionClock(wasm, reserve, refreshViews, styleClock) {
       live = rec;
     }
     const sequence = score.swarm.timeline;
+    const [clock, width] = rec.bindClock();
     function sample(at) {
-      const n = wasm.mleko_motion_at(
+      const n = wasm.mleko_motion_at_time(
         program.ptr,
         data.length,
         times.ptr,
         resolved.length,
+        clock,
+        width,
         at,
         sequence.start,
         initial,
@@ -116,7 +121,7 @@ export function createMotionClock(wasm, reserve, refreshViews, styleClock) {
       );
       if (n !== frame.size) throw Error('Invalid adaptive scene pose');
     }
-    sample(beat);
+    sample(time);
     const [
       id,
       next,
@@ -145,15 +150,20 @@ export function createMotionClock(wasm, reserve, refreshViews, styleClock) {
       // clock sample, so scrubbing and live playback see the same path.
       const snapshot = () => Array.from(frame.view.subarray(14, 14 + forms.length));
       const weights = snapshot();
+      const velocity = Array.from(frame.view.subarray(22, 22 + forms.length));
+      const [twistVelocity, arcVelocity, flightVelocity] = frame.view.subarray(30);
       let tailWeights = weights;
       if (arc > 0) {
-        let earlier = beat - 1;
-        for (const cut of rec.cuts) if (cut <= beat) earlier = Math.max(earlier, cut);
+        // A fixed delay keeps the tail moving smoothly through tempo
+        // changes. Never cross a hard cut. Legacy scores use one beat.
+        let earlier = rec.carry ? time - 0.36 : timeline.secondsAt(beat - 1);
+        for (const cut of rec.cuts) if (cut <= time) earlier = Math.max(earlier, cut);
         sample(earlier);
         tailWeights = snapshot();
       }
       Object.assign(base, {
         weights,
+        velocity,
         tailWeights,
         index: id,
         next,
@@ -164,6 +174,11 @@ export function createMotionClock(wasm, reserve, refreshViews, styleClock) {
       });
       Object.assign(cue, {
         kind: row.kind,
+        momentum: row.momentum,
+        smoothArc: rec.carry,
+        twistVelocity,
+        arcVelocity,
+        flightVelocity,
         index: shape,
         progress,
         twist,

@@ -126,7 +126,17 @@ export function createScenePreview(
       layout,
       state,
       kind: cue.kind,
-      ...(weights ? { weights } : {}),
+      ...(weights
+        ? {
+            weights,
+            velocity: Object.fromEntries(
+              layout.velocity.map((v, i) => [plan.motionActors[i], v])
+            ),
+            momentum: cue.momentum,
+            twistVelocity: cue.twistVelocity,
+            arcVelocity: cue.arcVelocity,
+          }
+        : {}),
       phase,
       flight,
       count: cue.count,

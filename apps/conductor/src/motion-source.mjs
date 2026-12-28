@@ -56,7 +56,10 @@ export function createMotionSource(text, surface = 'ring') {
   };
   const labels = (kind, key) => (key === 'target' ? (kind === 'explode' ? 'into' : '') : key);
   const fields = (kind) => {
-    check(typeof kind === 'string' && Object.hasOwn(actions, kind), 'Expected a motion action');
+    check(
+      typeof kind === 'string' && Object.hasOwn(actions, kind),
+      'Expected a motion action'
+    );
     return actions[kind];
   };
   const durations = ['beat', 'bar', 'phrase'];
@@ -68,6 +71,7 @@ export function createMotionSource(text, surface = 'ring') {
     'kind',
     ...(sectional(r) ? ['occurrence', 'offset'] : ['time']),
     ...fields(r.kind),
+    ...(r.kind === 'morph' ? ['momentum'] : []),
     ...(r.kind === 'show' ? [] : ['durationUnit']),
   ];
   const limits = {
@@ -120,6 +124,8 @@ export function createMotionSource(text, surface = 'ring') {
     }
     if (r.kind !== 'show')
       check(durations.includes(r.durationUnit), 'Use beat, bar or phrase for over');
+    if (r.momentum !== undefined)
+      check(['carry', 'reset'].includes(r.momentum), 'Expected carry or reset for momentum');
     for (const key of fields(r.kind)) {
       if (key === 'target') name(r.target);
       else r[key] = bounded(key, r[key]);
@@ -199,6 +205,13 @@ export function createMotionSource(text, surface = 'ring') {
           }
         }
       }
+      if (row.kind === 'morph' && word(i) === ',') {
+        map.momentumStart = take(',');
+        take('momentum');
+        take(':');
+        map.momentum = tokens[i];
+        row.momentum = word(i++);
+      }
       row.end = take(')').end;
       rows.push(validate(row));
       slots.push(map);
@@ -221,6 +234,7 @@ export function createMotionSource(text, surface = 'ring') {
       const value = key === 'target' ? r.target : decimal(r[key]);
       return (label ? label + ': ' : '') + value + (key === 'over' ? r.durationUnit : '');
     });
+    if (r.momentum !== undefined) args.push('momentum: ' + r.momentum);
     return r.kind + '(' + args.join(', ') + ')';
   }
   function insert(data) {
@@ -315,6 +329,17 @@ export function createMotionSource(text, surface = 'ring') {
         }
       }
       if (row.kind !== 'show') field('durationUnit');
+      // Omission preserves legacy behaviour and source. Keep a trailing
+      // comment on twist outside the optional argument's edit span.
+      if (row.kind === 'morph' && old.momentum !== row.momentum) {
+        if (!map.momentum) {
+          const at = map.twist.end;
+          edits.push([{ start: at, end: at }, ', momentum: ' + row.momentum]);
+        } else if (row.momentum === undefined) {
+          const span = { start: map.momentumStart.start, end: map.momentum.end };
+          edits.push([span, comments(span).join('')]);
+        } else field('momentum');
+      }
     }
     // A replacement may start where an insertion belongs. Apply the longer
     // span first so neither edit consumes text introduced by the other.

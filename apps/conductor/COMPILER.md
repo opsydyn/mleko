@@ -83,6 +83,7 @@ All five actions accept the same [adaptive anchors](#adaptive-anchors) as style 
 | --- | --- | --- |
 | `show(actor)` | Shape | Cut immediately to the actor and clear the swarm. |
 | `morph(actor, over: D, twist: T)` | Shape | Blend to the target using smoothstep and a signed twist between −2 and 2. |
+| `morph(actor, over: D, twist: T, momentum: carry)` | Shape | Preserve the current velocity vector at the redirect and land at rest. `momentum: reset` explicitly requests the original smoothstep behaviour. |
 | `explode(into: actor, count: N, spread: S, over: D)` | Shape | Send 8–2048 members into flight with spread 0.2–2.5. Hold in flight until the next shape key. |
 | `reassemble(actor, over: D)` | Shape | Gather the current population into an actor. A partial flight returns from its current value. With no flock present, transition to the target. |
 | `abstract(to: A, over: D)` | Abstract | Fade independently from the previous value to A in [0,1]. Zero is solid, one is fully abstract. |
@@ -118,7 +119,40 @@ motion(ring) {
 
 [Blood](engine/motion.blood) evaluates the outgoing key at the new onset. Let `w` be the vector of weights there. At fraction `p` through the new duration, `q = p²(3 − 2p)`. Multiply every weight by `1 − q` and add `q` to the new destination. This includes any weight the destination already has. Repeat for further interruptions. The upper limit is the existing eight cast slots. The actors continue animating while their shares change. An explosion carries the current blend into flight. Use `show` for a deliberate cut.
 
-Twist eases from the outgoing twist when a blend is active. The arc is `sqrt(clamp(2 × (1 − sum(w²)), 0, 1))` using the current weights. This recovers the original two-actor envelope. The [particle shader](src/choreography/flow.vert) combines positions and colour at matching surface addresses, applying the organic bend in stable cast order. Trails use a second clock sample up to one beat earlier, bounded by the last cut. A seek reconstructs both samples from the score. The pose is continuous at the change of target. Each new easing curve starts at rest, so its velocity can change. The Milk inputs `morph` and `cuePhase` track the selected destination and current key respectively. They can reset when the key changes.
+For the original easing, twist starts at the outgoing twist when a blend is active. The arc is `sqrt(clamp(2 × (1 − sum(w²)), 0, 1))` using the current weights. This recovers the original two-actor envelope. The [particle shader](src/choreography/flow.vert) combines positions and colour at matching surface addresses, applying the organic bend in stable cast order. Trails use a second clock sample up to one beat earlier, bounded by the last cut. A seek reconstructs both samples from the score. The pose is continuous at the change of target. Each new easing curve starts at rest, so its velocity can change. The Milk inputs `morph` and `cuePhase` track the selected destination and current key respectively. They can reset when the key changes.
+
+### Carrying momentum
+
+The incoming morph determines how to turn. In [Momentum](Momentum.mleko) the initial curve matches Continuum. Twelve beats later the iris takes over while the lotus is still gaining weight.
+
+```mleko
+motion(ring) {
+  at 0beat show(halo)
+  at 1bar morph(bloom, over: 5bar, twist: 0.62)
+  at 1phrase morph(iris, over: 2bar, twist: -0.78, momentum: carry)
+}
+```
+
+The optional argument follows `twist` in a `motion` morph. Its two values are unquoted identifiers. Omitting it is equivalent to `momentum: reset`. Newly created morphs in the visual editor start with `carry`. On the demo grid, the redirection is beat 16 and the new deadline is beat 24. A reversal can keep moving toward the former target briefly, slow to zero and turn back.
+
+The evaluator reconstructs the full trajectory from the score on every seek. For each interrupted key it samples all cast weights and their signed derivatives, including twist and any existing flight. A carried morph resolves both musical endpoints on the recording clock, then uses elapsed **seconds** between them. The outgoing rate of a beat-based key uses the tempo immediately before the interruption. This retains speed even on a tempo marker. A tempo change inside a carried key adjusts the deadline. The other lanes retain their existing musical timing.
+
+For a carried component with initial value `w`, velocity `v`, destination `g`, duration `D` and elapsed time `t`, use the following equations.
+
+```text
+p     = clamp(t / D, 0, 1)
+d     = t / sqrt(1 + (k t)²)
+q     = p⁴ (35 − 84p + 70p² − 20p³)
+x     = w + d v
+value = (1 − q) x + q g
+rate  = (1 − q) v / (1 + (k t)²)^(3/2) + 140 p³ (1 − p)³ (g − x) / D
+```
+
+`k` is the greatest ratio of speed to remaining distance along each component's current direction. Stationary components contribute zero. Bounds are [0,1] for weights and flight and [−2,2] for twist. One common bound keeps the outgoing vector intact. The travel function has unit slope at zero and cannot reach beyond the first boundary. The curve inherits both value and derivative at takeover, arrives with zero velocity, and keeps the shares normalized. Acceleration may change. The fourth-order endpoint also brings the square-root arc to rest.
+
+Scores using carry use the smooth arc `sqrt(4 × sum(w² × (1 − w)))` throughout. It matches the original two-actor arc, with no saturation corner for three or more contributors. The trail samples up to 360 ms earlier and respects hard cuts. The GLSL renderer wraps each static particle angle before adding time to preserve small changes at high particle IDs. The velocity guarantee concerns the authored morph. An intentional `show`, a different audio input, a separate abstraction key, per-key Milk controls or a discontinuous rig expression can still change the picture independently.
+
+In **Motion**, overlap the shape blocks. **Blend** shows each entity's share in its ink colour. The arrows in the cast show the sign of the individual rates. The %/s readout is the sum of positive share derivatives in percentage points per second. It measures the rate of transfer between actors. **Lead-in** seeks two beats before the selected key. Choose **Go to start** to inspect the exact turn.
 
 ### Rehearsing agent events
 
@@ -401,11 +435,12 @@ Clear slots 720–1327 before reuse. A grid for a motion-only scene can use slot
 
 ### Optional motion program
 
-Allow 1969 f64 slots for scores with motion in either ABI, clearing the scratch record before reuse. Slot 1328 is the count, followed by 10 doubles per key. Each row has anchor kind, coordinate or occurrence, signed offset, action, actor index, duration, duration unit, twist or abstraction, count and spread. Actions 1–5 are show, morph, explode, reassemble and abstract. Units 4–6 are beat, bar and phrase. [Blood](engine/motion.blood) validates all references and resolves lexical entity identities to indices.
+Allow 1969 f64 slots for scores with motion in either ABI, clearing the scratch record before reuse. Slot 1328 is the count, followed by 10 doubles per key. Each row has anchor kind, coordinate or occurrence, signed offset, action, actor index, duration, duration unit, twist or abstraction, action payload and spread. For explosions the payload is the population. For morphs it is 0 for omitted momentum, 1 for carry, and 2 for reset. Other actions require zero. Actions 1–5 are show, morph, explode, reassemble and abstract. Units 4–6 are beat, bar and phrase. [Blood](engine/motion.blood) validates all references and resolves lexical entity identities to indices.
 
 * `mleko_motion_resolve(program, clock, output)` takes pointer and length pairs. The program starts at its count. The clock uses the same layout as the style grid. Success returns the key count, with three output doubles per key in original order giving start seconds, signed beat and duration in beats. Negative seconds −1, −2 and −3 indicate missing, early and late.
-* `mleko_motion_at(program, resolved, beat, initialActor, initialAbstract, output)` accepts the two input slices, three scalars and an output slice. For a buffer of 14–21 doubles it returns 14. These fields hold source, target, phase, flight, member, count, spread, twist, arc, shape key index, shape progress, abstraction, abstraction key index and abstraction progress. Missing indices are −1. With capacity for at least 22 doubles it returns 22, appending eight actor weights in cast order. Unused slots contain zero. In a morph, phase is the current destination’s share. Source is a single label. Use all eight weights to reconstruct an interrupted pose. Both exports return zero on invalid inputs.
-* [The host](src/motion-clock.mjs) caches per checked score and scan. Use `engine.motionTimeline(plan)` for the immutable timeline and `engine.motionAt(seconds, plan, signals)` for a deterministic pose. Once a shape key is active, the host exposes the cast-sized arrays `weights` and `tailWeights` in `plan.motionActors` order. The applied score is the default. Changing the recording invalidates the resolved tables without changing the source or recompiling the module.
+* `mleko_motion_at(program, resolved, beat, initialActor, initialAbstract, output)` accepts the two input slices, three scalars and an output slice. For a buffer of 14–21 doubles it returns 14. These fields hold source, target, phase, flight, member, count, spread, twist, arc, shape key index, shape progress, abstraction, abstraction key index and abstraction progress. Missing indices are −1. With capacity for 22–32 doubles it returns 22, appending eight actor weights in cast order. Unused slots contain zero. In a morph, phase is the current destination’s share. Source is a single label. Use all eight weights to reconstruct an interrupted pose. A 33-double or larger frame requests 33 values. Slots 22–29 give the eight signed weight rates, 30 gives the twist rate, 31 the arc rate and 32 the flight rate, all per beat. Invalid inputs return zero.
+* `mleko_motion_at_time(program, resolved, clock, seconds, initialActor, initialAbstract, output)` supplies the grid as an additional input slice. Frame lengths and offsets match the beat evaluator. Rates are per second. Use this entry point for recordings with tempo changes.
+* [The host](src/motion-clock.mjs) caches per checked score and scan. Use `engine.motionTimeline(plan)` for the immutable timeline and `engine.motionAt(seconds, plan, signals)` for a deterministic pose. Once a shape key is active, the host exposes the cast-sized arrays `weights`, `velocity` and `tailWeights` in `plan.motionActors` order. The cue also exposes `twistVelocity`, `arcVelocity` and `flightVelocity` per second. The applied score is the default. Changing the recording invalidates the resolved tables without changing the source or recompiling the module.
 
 ## WASM ABI v3 for unlinked scores
 

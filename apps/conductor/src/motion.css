@@ -103,10 +103,10 @@
   color: #ffd9c8;
   font: 600 13px Arial;
 }
-.moLabel:nth-child(4) {
+.moLabelAbstract {
   color: var(--sea);
 }
-.moLabel:nth-child(5) {
+.moLabelSections {
   color: #99a5c1;
   font-size: 12px;
 }
@@ -190,6 +190,7 @@
   border-right: 2px solid currentColor;
   opacity: 0.65;
 }
+.moBlend svg,
 .moAbstract svg {
   position: absolute;
   inset: 0;
@@ -200,6 +201,7 @@
   fill: none;
   stroke-width: 1.75;
 }
+.moBlend path,
 .moAbstract polyline {
   vector-effect: non-scaling-stroke;
 }
@@ -462,4 +464,47 @@ body:has(#modules.scening[open] .scMotion) #genreBar {
 #sceneWorkspace .moOverlap .moGem {
   width: 7px;
   height: 7px;
+}
+
+.moChart.moCurves {
+  --motionRows: var(--shapeHeight, 46px) 42px 42px 22px;
+  grid-template-rows: 18px var(--motionRows);
+  padding-block: 7px;
+}
+.moCurves .moTrack {
+  grid-area: 2/2/6/3;
+  grid-template-rows: var(--motionRows);
+}
+.moLabelBlend {
+  color: #ff91b3;
+}
+.moBlend svg {
+  stroke-width: 1.55;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.moBlend {
+  background: linear-gradient(transparent 49%, #ffffff12 49%, #ffffff12 51%, transparent 51%);
+}
+.scWeight:not(:empty)[data-direction='up']::before {
+  content: '↗ ';
+}
+.scWeight:not(:empty)[data-direction='down']::before {
+  content: '↘ ';
+}
+#sceneWorkspace.scMotion:has(.moCurves) .scActions {
+  gap: 6px;
+}
+#sceneWorkspace.scMotion:has(.moCurves) .scActions button {
+  font-size: 12px;
+}
+#sceneWorkspace.scMotion:has(.moCurves) .scActions .scLink {
+  font-size: 14px;
+}
+@media (max-height: 840px) and (min-width: 736px) {
+  .moChart.moCurves {
+    --motionRows: var(--shapeHeight, 34px) 31px 34px 20px;
+    grid-template-rows: 16px var(--motionRows);
+    padding-block: 5px;
+  }
 }

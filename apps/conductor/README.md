@@ -1,3 +1,49 @@
+# Continuum · Momentum
+
+[Open the standalone player](dist/Momentum.html) · [Watch the comparison](dist/Momentum.mp4) · [Browse the screenshots](dist/Momentum-Guide.html) · [Editable project](dist/Momentum.zip) · [Read Momentum.mleko](Momentum.mleko) · [Momentum reference](COMPILER.md#carrying-momentum)
+
+Open **Momentum.html** locally in a WebGL 2 browser. It includes the Blood/WASM engine, score, imports and demo recording. It starts silently. The stage can flash. **Reduce motion** holds it still.
+
+![The three-entity blend turning into iris halfway through the second morph](evidence/MomentumMorph.png)
+
+## Follow the turn
+
+1. On a wide desktop, the player opens in **Motion**. Choose key 3, the morph to `iris`. Press **Lead-in** and then **Play** to watch from two beats before the turn. Use **Go to start** to land on the exact instant.
+2. Select **Carry velocity** or **Reset velocity** under **Momentum** and replay the lead-in. Follow the cyan line in **Blend**. With carry, the lotus keeps growing briefly before giving way to the iris. The arrows show which shares are rising or falling. The %/s readout measures how many percentage points of the blend change hands each second.
+3. Choose **Source** to jump to the key in Code. Edit the duration or momentum, then return to **Scene**. Use **Apply project** and **Save project** to keep the draft with its imports. The ZIP reopens with **Open score**.
+4. Choose key 9 to follow the four-way blend after the last drop. A local recording with no detected drop leaves those keys inactive.
+
+```mleko
+motion(ring) {
+  at 0beat show(halo)
+  at 1bar morph(bloom, over: 5bar, twist: 0.62)
+  at 1phrase morph(iris, over: 2bar, twist: -0.78, momentum: carry)
+}
+```
+
+Set `momentum: carry` on the **incoming** morph. On the demo grid at beat 16, halo and bloom hold 35.2% and 64.8% of the shape. Bloom is still gaining 16.068 percentage points per second. Blood carries the current pose and signed rates through the turn and brings the blend to rest at 100% iris on beat 24. Seeking reconstructs the same motion directly from the score.
+
+New morphs created in the editor default to carry. Existing scores that omit the option retain the original reset behaviour. Carry keeps the morph velocity continuous. Acceleration can change, and independent audio, rig expressions and intentional cuts can still change the picture.
+
+## Verify Momentum
+
+Run `./build.sh` with Blood 0.0.19 and Node 24. The [build log](evidence/build.log) includes the native tests, Node suite, parity checks and [numerical checks](evidence/momentum-reference.json) across 10,080 redirects. [The evaluator](engine/motion.blood) runs in WASM. [The independent checker](tools/check-momentum.cjs) samples the compiled trajectories on both sides of each turn.
+
+With Playwright, Chromium and Pillow installed, run the following from the kit directory.
+
+```sh
+python3 -B tests/momentum.py
+python3 -B tests/momentum-vertices.py
+node tools/momentum-report.mjs
+python3 -B tests/momentum-guide.py
+```
+
+The [editor checks](evidence/momentum.json) cover editing in both directions, seeking and reopening the export. The [WebGL measurements](evidence/momentum-vertices.json) compare particle and trail velocities at three turns using offline Chromium with SwiftShader. With the rigs held still at beat 16, the measured particle speed immediately after the turn was 99.996% of the incoming RMS speed for carry and 0.035% for reset.
+
+Run `python3 -B tools/momentum-clip.py` with FFmpeg to recreate the silent 7.5-second comparison. The turn is three seconds in. The clip steps the actual preview at [30 samples per second](evidence/momentum-clip.json). Live frame rate and physical GPU performance are unmeasured.
+
+Earlier instruments and their original guides and evidence follow for reference.
+
 # Orbit · Continuum
 
 [Open the instrument](dist/Continuum.html) · [Watch the redirect](dist/Continuum.mp4) · [See the screenshots](dist/Continuum-Guide.html) · [Read Continuum.mleko](Continuum.mleko) · [Download the project](dist/Continuum.zip) · [Check the maths](COMPILER.md#redirecting-a-moving-shape)
@@ -13,7 +59,7 @@ Open **Continuum.html** locally in a WebGL 2 browser. The standalone player incl
 3. Drag the second morph earlier or stretch the first one. Overlapping blocks are on separate rows. **Source** selects the corresponding statement. Edit the destination or duration in Code and return to **Scene**. **Apply project** commits the draft. **Save project** exports the score and its three imports. Reopen the ZIP with **Open score**.
 4. Choose key 9 to see a second turn mid-morph. After the last drop, `iris` starts moving into `bloom`, turns toward `shards`, then resolves into `halo`. All four rigs are live at the midpoint. With a recording that has no detected drop, those keys stay inactive.
 
-The score uses the same typed motion syntax as Orbit. Overlap controls the change of direction. Up to eight actors can contribute. Each redirect preserves the pose and starts a fresh easing curve. Use `show` for an intentional hard cut.
+The score uses the same typed motion syntax as Orbit. Overlap controls the change of direction. Up to eight actors can contribute. In this original score each redirect preserves the pose and starts a fresh easing curve. Use `show` for an intentional hard cut.
 
 ## Verify Continuum
 

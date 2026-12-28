@@ -161,7 +161,7 @@ export function createMotionEditor({
       : { to: r.to ?? 0.85 }),
     ...(kind !== 'show' ? { over: r.over ?? 2, durationUnit: r.durationUnit ?? 'beat' } : {}),
     ...(kind === 'explode' ? { count: r.count ?? 96, spread: r.spread ?? 1.12 } : {}),
-    ...(kind === 'morph' ? { twist: r.twist ?? 0.35 } : {}),
+    ...(kind === 'morph' ? { twist: r.twist ?? 0.35, momentum: r.momentum ?? 'carry' } : {}),
   });
   const snapUnit = () => $('moSnap').value;
   const step = () =>
@@ -349,7 +349,23 @@ export function createMotionEditor({
         })
       );
     }
-    if (r.kind === 'morph') numeric('twist', 'Twist', -2, 2, 0.05);
+    if (r.kind === 'morph') {
+      numeric('twist', 'Twist', -2, 2, 0.05);
+      control(
+        'Momentum',
+        'Momentum',
+        menu(
+          'Morph momentum',
+          [
+            ['', 'Default · ease'],
+            ['carry', 'Carry velocity'],
+            ['reset', 'Reset velocity'],
+          ],
+          r.momentum ?? '',
+          (v) => edit({ momentum: v || undefined })
+        )
+      );
+    }
     if (r.kind === 'explode') {
       numeric('count', 'Members', 8, 2048, 1);
       numeric('spread', 'Spread', 0.2, 2.5, 0.05);
@@ -368,8 +384,16 @@ export function createMotionEditor({
     }
     const jump = button('Go to start', () => seek(e.time), 'scSoft', 'Seek to key onset');
     jump.disabled = e.time == null || e.time > length;
+    const lead = button(
+      'Lead-in',
+      () => seek(Math.max(0, grid.secondsAt(e.beat - 2))),
+      'scSoft',
+      'Seek two beats before this morph'
+    );
+    lead.disabled = jump.disabled;
     row(
       jump,
+      ...(r.kind === 'morph' && r.momentum ? [lead] : []),
       button(
         'Beat grid',
         () => select({ tab: 'motionGrid' }),
@@ -403,8 +427,14 @@ export function createMotionEditor({
       const incoming =
         onset.weights?.map((w, j) => w > 0 && draft.result.motionActors[j]).filter(Boolean) ??
         [];
-      if (incoming.length > 1)
-        note('Starts from the live blend of ' + incoming.join(' + ') + '.');
+      if (incoming.length > 1) {
+        const mix = incoming.join(' + ');
+        note(
+          r.momentum === 'carry'
+            ? 'Carries the speed and direction of ' + mix + ' into this morph.'
+            : 'Starts from the live blend of ' + mix + '.'
+        );
+      }
     }
   }
   function seek(t) {
@@ -520,14 +550,17 @@ export function createMotionEditor({
     count.disabled = !idle.length;
     count.id = 'moInactive';
     chart.append(count, ruler);
+    const blend = doc.rows.some((row) => row.momentum);
+    chart.classList.toggle('moCurves', blend);
     const group = el('div', 'moTrack');
     for (const [lane, caption] of [
       ['shape', 'Shape'],
+      ...(blend ? [['blend', 'Blend']] : []),
       ['abstract', 'Abstract'],
       ['sections', 'Sections'],
     ]) {
       const l = el('div', 'moLane mo' + cap(lane));
-      const tag = el('div', 'moLabel', caption);
+      const tag = el('div', 'moLabel moLabel' + cap(lane), caption);
       chart.append(tag);
       lanes[lane] = l;
       group.append(l);
@@ -535,7 +568,10 @@ export function createMotionEditor({
         if (ev.target !== l) return;
         seek(((ev.clientX - l.getBoundingClientRect().left) / l.clientWidth) * length);
       };
-      if (lane !== 'sections') {
+      if (lane === 'blend')
+        l.title =
+          'Entity shares over time. Click to seek. Arrows show rising and falling shares in the cast.';
+      if (lane === 'shape' || lane === 'abstract') {
         l.ondblclick = (ev) => {
           if (ev.target === l) add(lane === 'shape' ? 'morph' : 'abstract');
         };
@@ -576,9 +612,47 @@ export function createMotionEditor({
     curve.setAttribute('preserveAspectRatio', 'none');
     const line = document.createElementNS(curve.namespaceURI, 'polyline');
     const points = [];
-    for (let i = 0; i <= 360; i++) {
-      const amount = state.base.engine.motionAt((i * length) / 360, state.result).cue.abstract;
-      points.push(i + ',' + (41 - 38 * amount).toFixed(2));
+    // The blend lane uses the same WASM samples as the abstract lane.
+    // Include key boundaries so sub-beat turns remain visible on long tracks.
+    const paths = blend ? state.result.motionActors.map(() => []) : [];
+    const marks = new Set(Array.from({ length: 361 }, (_, i) => (i * length) / 360));
+    if (blend)
+      for (const key of shapes) {
+        marks.add(key.time);
+        if (key.duration && key.end <= length) marks.add(key.end);
+      }
+    for (const time of [...marks].sort((a, b) => a - b)) {
+      const pose = state.base.engine.motionAt(time, state.result);
+      const x = ((360 * time) / length).toFixed(4);
+      points.push(x + ',' + (41 - 38 * pose.cue.abstract).toFixed(2));
+      if (blend && pose.weights)
+        pose.weights.forEach((v, i) => {
+          if (pose.flight >= 1 || v <= 0) {
+            if (paths[i].length && paths[i].at(-1)) paths[i].push(null);
+            return;
+          }
+          paths[i].push((paths[i].at(-1) ? 'L' : 'M') + x + ' ' + (41 - 38 * v).toFixed(2));
+        });
+    }
+    if (blend) {
+      const plot = curve.cloneNode(false);
+      plot.setAttribute('aria-label', 'Entity blend weights');
+      const cast = new Map(
+        Array.from($('sceneCast').children, (a) => [
+          a.dataset.actor,
+          a.style.getPropertyValue('--ink'),
+        ])
+      );
+      paths.forEach((d, i) => {
+        if (!d.length) return;
+        const path = document.createElementNS(curve.namespaceURI, 'path');
+        const name = state.result.motionActors[i];
+        path.dataset.actorCurve = name;
+        path.setAttribute('d', d.join(' '));
+        path.setAttribute('stroke', cast.get(name) || '#adedff');
+        plot.append(path);
+      });
+      lanes.blend.append(plot);
     }
     line.setAttribute('points', points.join(' '));
     curve.append(line);
@@ -597,6 +671,10 @@ export function createMotionEditor({
         b.style.top = 'calc(' + pct(tier.row / tier.ends.length) + ' + 2px)';
         b.style.bottom = 'calc(' + pct(1 - (tier.row + 1) / tier.ends.length) + ' + 2px)';
         b.classList.add('moOverlap');
+      }
+      if (r.momentum) {
+        b.dataset.momentum = r.momentum;
+        b.title += ' · ' + cap(r.momentum) + ' velocity';
       }
       b.dataset.motion = k.index;
       b.dataset.status = k.status;
